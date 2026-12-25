@@ -1,7 +1,8 @@
 /** What is kept between visits: the orchard that is open, the Almanac, the notebook and the settings. */
 import { isRecord, isWhole } from '@game/check';
 import { NOTHING, type Carry } from '@game/newGame';
-import { isState, type GameState } from '@game/state';
+import { isRun } from '@game/saved';
+import type { GameState } from '@game/state';
 
 export interface Settings { readonly sound: boolean; /** The dog waits as long as it takes. */ readonly patient: boolean; readonly large: boolean; readonly calm: boolean }
 export interface Profile {
@@ -37,7 +38,7 @@ export function parseProfile(text: string | null): { readonly profile: Profile; 
   return {
     writable: true,
     profile: {
-      version: 1, settings: { sound: set('sound'), patient: set('patient'), large: set('large'), calm: set('calm') }, run: isState(raw['run']) ? (raw['run'] as GameState) : null, pages: words(raw['pages']), unread: words(raw['unread']),
+      version: 1, settings: { sound: set('sound'), patient: set('patient'), large: set('large'), calm: set('calm') }, run: isRun(raw['run']) ? (raw['run'] as GameState) : null, pages: words(raw['pages']), unread: words(raw['unread']),
       note: typeof raw['note'] === 'string' ? raw['note'].slice(0, 400) : '', orchards: amount(raw['orchards']), bestKg: amount(raw['bestKg']), wins: amount(raw['wins']),
       carry: { cash: Math.min(12_000, amount(carry['cash'])), reputation: Math.min(2, amount(carry['reputation'])), mudge: carry['mudge'] === true },
     },
