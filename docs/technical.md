@@ -30,6 +30,7 @@ The design was checked against itself before and while building. It is left as i
 | Hired dog | $150 a day | $750 for the winter, which is five days |
 | Grants | 10 to 25% of the setup | One card, worth $1,500 |
 | Music | Tightens at harvest | The same single notes all year |
+| Who hunts for you | Mudge. Several dogs, and pigs that hunt, are left out of the first version | Mudge, a dachshund, a cavalier, a beagle or a piglet, one a run and all at $2,500. The owner asked for them later. See "The five companions" |
 | Event labels | True, Inspired, Tall tale | The buttons say "It happened", "Half and half" and "Tall tale" |
 
 ### What only players can settle
@@ -141,15 +142,38 @@ The ground keeps notes as things go wrong. At the end of a run, `replay.ts` take
 
 - **Scent drifts with the wind**, far downwind and hardly at all upwind.
 - **The dog says it with its body.** It slows down where it smells something, and its tail beats faster. A better dog notices from further off. When it is close for a third of a second, it sits.
-- **Praise it** before it digs by itself, which Mudge does after about ten seconds and the hired dog after nine.
-- **Lift slowly.** Pulling faster than the skin can bear costs a grade each time, and so does a dog that has dug by itself.
-- **The morning lasts 80 seconds of walking.** Standing still costs nothing.
+- **Praise it** before it digs by itself, which Mudge does after about ten seconds and the hired dog after nine. The other companions wait between six and twelve.
+- **Lift slowly.** Pulling faster than the skin can bear costs a grade each time, and so does a dog that has dug by itself. A piglet that has costs two.
+- **The morning lasts 80 seconds of walking** with Mudge or a hired dog, and 67 or 73 with the others. Standing still costs nothing.
 
 One morning stands for the whole winter. The share of truffles found sets how much of all blocks' fruit comes in, and the grades set the price. Left to it, a dog finds 92% of its usual share, at 95% of the price. A perfect morning brings 108% and 112%. A rake needs no morning: it finds 60%, nearly half of it unripe, and tears the roots of every block that bears.
 
 "Patient dogs" in the settings stops the dog from digging, and adds a button that lifts the truffle. The hunt can also be left to the dog.
 
 A lesson is the same hunt with one to three targets.
+
+### The five companions
+
+A run has one companion. Mudge is the measure, and `NATURE` in `src/game/dog.ts` says how each of the others differs. All these numbers are invented for the game. They are not facts about breeds.
+
+| | Mudge | Dachshund | Cavalier | Beagle | Piglet |
+|---|---|---|---|---|---|
+| Nose, of 5 | 3 | 3 | 2 | 4 | 5 |
+| Drive, of 5 | 4 | 2 | 3 | 4 | 3 |
+| Stamina, of 5 | 5 | 4 | 3 | 4 | 4 |
+| Steadiness, of 5 | 4 | 2 | 5 | 2 | 1 |
+| Digs by itself after | 10 s | 7 s | 12 s | 7 s | 6 s |
+| Trust on the first day | 3 | 4 | 5 | 4 | 3 |
+| Trust from a season's play | 1.2 | 1.2 | 1.8 | 1.2 | 1.2 |
+| Most trust, of 10 | 10 | 8 | 9 | 8 | 7 |
+| What a lesson is worth | 1 | 1.2 | 1 | 0.85 | 1.25 |
+
+- **The beagle** leans towards what it smells instead of going straight where it is led.
+- **The piglet** eats 3% of what it finds.
+- **Nose** adds or takes 2 points of the share found for each step from Mudge's.
+- **Fully trained**, none finds more than Mudge. The others are ahead only while they learn.
+
+A save or a next orchard that has a companion but does not say which has Mudge. An open run that names an unknown companion is dropped, like any run that fails its checks.
 
 ## Saves
 
@@ -159,7 +183,7 @@ Everything is in one entry of `localStorage`, `trufflewick.profile.1`: the open 
 - **Every field of a run is checked** when it is read. TypeScript refuses a new field in the state that has no check. `src/game/saved.ts` then checks that the fields agree with each other, such as a market that has a crop to sell. A run that fails either is dropped, and the Almanac, the note and the settings stay.
 - **A save from a newer version is never written over**, unless the player clears it. The title says so.
 - **Two tabs** share one save. When one saves, the other takes that in and goes back to its title.
-- **The next orchard** gets a tenth of the cash (at most $12,000), up to 2 reputation, and Mudge, if there was one, half trained. Almanac pages stay for good.
+- **The next orchard** gets a tenth of the cash (at most $12,000), up to 2 reputation, and the companion, if there was one, half trained. Almanac pages stay for good.
 
 A field that old saves lack makes their open run fail the check, and it is dropped. Before publishing such a change, fill the field in `parseProfile` before `isRun` looks at the run. Raising the version does not help by itself: `parseProfile` takes version 2 or above for a later game's save, and nothing converts old ones.
 
@@ -236,7 +260,7 @@ For each player the report gives how many win and when, how many need the Lifeli
 
 They see only what a person could: their own tests, the ledger, and whether there is truffle to look for, which the app tells everybody.
 
-`balance.test.ts` fails when the balance shifts: when a careful grower stops winning or strays from the design's harvests, when a mistake that should lose starts to win, when cheap trees stop being a gamble, or when irrigation stops paying in dry years. Its limits lie well outside what chance does to 400 runs. After changing a number, look at the whole table too:
+`balance.test.ts` fails when the balance shifts: when a careful grower stops winning or strays from the design's harvests, when a mistake that should lose starts to win, when cheap trees stop being a gamble, when irrigation stops paying in dry years, or when one companion becomes a better or worse choice than Mudge. Its limits lie well outside what chance does to 400 runs. After changing a number, look at the whole table too:
 
 ```bash
 REPORT=1 npx vitest run tests/balance/report.test.ts --reporter=verbose
@@ -247,7 +271,11 @@ REPORT=1 npx vitest run tests/balance/report.test.ts --reporter=verbose
 | Player | Wins | In year | Needs the Lifeline | kg in year 8 | kg in year 10 | Cash after year 10 |
 |---|---|---|---|---|---|---|
 | Careful | 93% | 8.8 | 6% | 20.7 | 48.6 | $71,400 |
-| Trains Mudge instead of hiring | 98% | 8.6 | 8% | 25.4 | 58.6 | $94,200 |
+| Trains Mudge instead of hiring | 98% | 8.6 | 9% | 25.3 | 58.5 | $92,500 |
+| Trains a dachshund | 98% | 8.6 | 9% | 25.2 | 58.1 | $91,600 |
+| Trains a cavalier | 96% | 8.6 | 9% | 25.1 | 58.0 | $91,400 |
+| Trains a beagle | 96% | 8.6 | 8% | 25.3 | 58.5 | $92,700 |
+| Trains a piglet | 96% | 8.7 | 9% | 24.6 | 56.8 | $88,400 |
 | Only oak | 86% | 9.4 | 24% | 13.6 | 51.3 | $50,600 |
 | Half oak, half hazel | 90% | 9.2 | 8% | 17.7 | 49.9 | $61,900 |
 | Bargain trees | 53% | 9.6 | 0% | 8.7 | 20.0 | $29,400 |
@@ -265,13 +293,15 @@ REPORT=1 npx vitest run tests/balance/report.test.ts --reporter=verbose
 | Learner without paid work | 68% | 9.5 | 14% | 16.9 | 34.8 | $27,800 |
 | First-timer | 0% | | 97% | 1.6 | 2.0 | -$100 |
 
-The learner trains Mudge, hunts less well, promises less, plants a third in oak, and neither tests, tops up nor weeds. The one without paid work plants only hazel, weeds, and borrows when short. The first-timer limes twice, never tops up, tests or takes paid work, trains Mudge, and plants a third in oak.
+Those who train a companion refuse the Season Card that brings Mudge for less, so that all five start alike. The learner trains Mudge, hunts less well, promises less, plants a third in oak, and neither tests, tops up nor weeds. The one without paid work plants only hazel, weeds, and borrows when short. The first-timer limes twice, never tops up, tests or takes paid work, trains Mudge, and plants a third in oak.
 
 What it shows:
 
 - **The good orchard is where the design wants it.** The design's ledger harvests 1, 4, 10, 20, 40 and 50 kg in years 5 to 10. The careful grower's mean is 1.2, 4.0, 9.8, 20.7, 36.7 and 48.6.
 - **Lime decides the run.** Two dressings without top-ups never win, however good the rest is.
 - **Cheap trees leave more cash early and less truffle late**, and win about half to three quarters of the time.
+- **No companion is a wrong choice.** Over eight other draws of 400 seeds, a learner's wins with any of them were within 3 points of those with Mudge. The piglet is furthest behind, with 3% less truffle and 5% less cash in year 10. A late buyer sees the difference sooner: for one who brings the companion home in the spring of year 5, that winter's harvest is about a tenth above Mudge's with the dachshund or the piglet, 2% above with the cavalier and 3% below with the beagle.
+- **The piglet is hard on a player who is slow to praise**, which the table cannot show, because it gives every companion the same score for the hunt. In 1,000 runs with the mornings really walked, a learner who always took seven seconds won 73% with the piglet and 84% with Mudge. One who took a second and a half did as well with either, to within a point. "Patient dogs" in the settings takes the difference away.
 - **The Lifeline is not at 30% for a script that errs like a beginner.** It is at 97% for the first-timer. That says how hard those habits are punished, not how often people will have them.
 
 **Does irrigation pay?** On hazel, yes, unless the summers are kind. This compares cash less all debts at the end, for the careful grower with and without it, over 2,400 other seeds:
