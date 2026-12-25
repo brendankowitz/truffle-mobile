@@ -222,7 +222,9 @@ def animal(who, s, fine=.008):
         out = H[1] * y; hang = unit(down * .8 - H[2] * .45); swing = s['ears']
         if pig:
             # Big soft triangles, upright so that the near one is not foreshortened from above, with tips that nod forward.
-            base, d = at(-.04, y * .54, .66), unit(H[2] * .95 + out * .14 + H[0] * (.06 - .4 * swing)); n_ = unit(H[0] + out * .45); n_ = unit(n_ - d * np.dot(n_, d)); half, peak = base + d * R * .38, base + d * R * .94 + n_ * R * .16
+            base, d = at(-.04, y * .54, .66), unit(H[2] * .95 + out * .14 + H[0] * (.06 - .4 * swing)); tall, bend = .94, .16
+            if s['nod'] < 0: base, d, tall, bend = at(-.24, y * .54, .70), unit(V(-.25, 0, .95) + out * .02), 1.08, 0   # head down: up and back, or they look like cross eyebrows
+            n_ = unit(H[0] + out * .45); n_ = unit(n_ - d * np.dot(n_, d)); half, peak = base + d * R * .38, base + d * R * tall + n_ * R * bend
             add([limb(base, half, R * .34, R * .36, flat=(n_, .50), k=.02), limb(half, peak, R * .36, R * .09, flat=(n_, .50), k=.03)], flat('#4a302a'), fine=fine * .8)
             add([limb(base + d * R * .16 + n_ * R * .20, half + d * R * .32 + n_ * R * .26, R * .25, R * .09, flat=(n_, .30))], flat('#f0b3a0'), fine=fine * .7); continue
         if who == 'mudge':
