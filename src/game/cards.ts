@@ -19,7 +19,8 @@ export const CARDS = {
   tractor: { when: () => true, play: (s) => { book(s, 'Tractor hire', 300); s.perks.labour -= 1; } },
   tank: { when: (s) => !s.irrigation && seasonOf(s.season) !== 'summer', play: (s) => { s.perks.rain = Math.max(s.perks.rain, 12); } },
   almanac: { when: (s) => s.perks.forecast === null && seasonOf(s.season) !== 'summer', play: (s) => { s.perks.forecast = roll(s) < 0.34 ? 'dry' : roll(s) < 0.6 ? 'fair' : 'wet'; } },
-  nursery: { when: (s) => s.season < 5 && s.blocks.some(({ tree }) => tree === null), play: (s) => { s.perks.treesOff = true; } },
+  // Its discount lasts the next season, and nothing can be planted in summer.
+  nursery: { when: (s) => s.season < 5 && seasonOf(s.season + 1) !== 'summer' && s.blocks.some(({ tree }) => tree === null), play: (s) => { s.perks.treesOff = true; } },
   students: { when: (s) => planted(s) && s.blocks.some((b) => b.tree !== null && b.known.roots === null), weight: 2, play: (s) => {
     const untested = s.blocks.filter((b) => b.tree !== null && b.known.roots === null);
     for (let i = 0; i < 4 && untested.length > 0; i += 1) { const [block] = untested.splice(Math.floor(roll(s) * untested.length), 1); if (block !== undefined) readRoots(s, block.id); }

@@ -24,8 +24,8 @@ describe('the evening deal', () => {
     }
   });
 
-  // Pinned, so that mending the thin evenings leaves every other deal as it was.
-  it.each([[1, ['nursery', 'tank'], 396495927], [2, ['holiday', 'tractor'], 446828784], [3, ['holiday', 'sleep'], 430051165]])('deals a full pool as before (seed %i)', (seed, cards, rng) => {
+  // Pinned, so that mending the thin evenings leaves every other deal as it was. These are spring evenings, so the nursery is not in the pool.
+  it.each([[1, ['almanac', 'tank'], 396495927], [2, ['holiday', 'tractor'], 446828784], [3, ['holiday', 'sleep'], 430051165]])('deals a full pool as before (seed %i)', (seed, cards, rng) => {
     const state = newGame(seed);
     apply(state, { type: 'end' });
     expect([state.cards, state.rng]).toEqual([cards, rng]);
@@ -73,6 +73,13 @@ describe('a walk at dusk', () => {
 
   it('is not dealt when every planted block has a ring', () => { expect(walking([true, true])).toBe(false); });
   it('is dealt when a planted block has none', () => { expect(walking([true, false])).toBe(true); });
+});
+
+describe('the nursery’s open day', () => {
+  // The discount is for the next season, and nothing can be planted in summer.
+  it.each([['spring', 0, false], ['summer', 1, true], ['autumn', 2, true], ['winter', 3, true], ['spring', 4, false]])('held in %s (season %i) is offered: %s', (_, season, offered) => {
+    expect(CARDS.nursery.when({ ...newGame(1), season })).toBe(offered);
+  });
 });
 
 /** An orchard with two planted blocks, the second of them the better, and nothing owed to anybody's memory. */
