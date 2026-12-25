@@ -7,10 +7,10 @@ import type { Crop, GameState } from './state';
 const winter = (crop: Partial<Crop>): GameState => ({ ...newGame(1), crop: { black: 0, over: 0, unripe: 0, rival: 0, quality: 1, way: 'hire', ...crop } });
 
 describe('washing, grading and freight', () => {
-  it.each([false, true])('is on the sale sheet, and is what selling books (passed off: %s)', (passOff) => {
-    const state = winter({ black: 4, over: 1, unripe: 2, rival: 3 }), sale = saleOf(state, passOff), before = state.cash;
+  it('is on the sale sheet, and is what selling books', () => {
+    const state = winter({ black: 4, over: 1, unripe: 2, rival: 3 }), sale = saleOf(state), before = state.cash;
     expect(sale.freight).toBe(250);
-    sell(state, passOff);
+    sell(state);
     expect(state.news.find(({ what }) => what === 'Washing, grading, freight')?.amount).toBe(-sale.freight);
     expect(state.cash - before).toBe(sale.money - sale.lost - sale.fine - sale.freight);
   });
@@ -140,10 +140,6 @@ describe('what truffle fetches', () => {
 
   it('is shared with whoever bought a quarter', () => {
     expect(sold({ black: 10 }, { lifeline: 'share' })).toMatchObject({ money: 7_000, lost: 1_750 });
-  });
-
-  it('includes winter truffle at full price only when it is passed off', () => {
-    expect(saleOf(winter({ black: 2, rival: 2 }), true)).toMatchObject({ money: 2_800, rival: 0 });
   });
 
   it.each([[5, false, 4], [15, true, 2]])('for a contract of %i kg moves the good name (fined: %s)', (signed, fined, reputation) => {

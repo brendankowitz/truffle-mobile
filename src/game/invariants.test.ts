@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { isCard } from './cards';
 import { BLOCKS, CONTRACTS, GOAL, LIFELINES, seasonOf } from './content';
-import { saleOf, sell } from './money';
+import { saleOf } from './money';
 import { newGame } from './newGame';
 import { createRng } from './rng';
 import type { GameState, Phase } from './state';
@@ -210,9 +210,9 @@ describe('the market sheet', () => {
       state.market = 0.5 + rng.next() * 1.5;
       state.perks.chef = rng.next() < 0.5;
       state.lifeline = [null, ...Object.keys(LIFELINES) as (keyof typeof LIFELINES)[]][Math.floor(rng.next() * 4)] ?? null;
-      const passOff = rng.next() < 0.3, sale = saleOf(state, passOff), { cash, signed } = state;
+      const sale = saleOf(state), { cash, signed } = state;
       expect(sale.restaurant + sale.missing, `seed ${seed}`).toBeCloseTo(signed, 9);
-      if (passOff) sell(state, true); else apply(state, { type: 'sell' });
+      apply(state, { type: 'sell' });
       expect(state.cash - cash, `seed ${seed}`).toBe(sale.money - sale.lost - sale.fine - sale.freight);
       expect([state.signed, state.crop], `seed ${seed}`).toEqual([0, null]);
     }
