@@ -16,6 +16,7 @@ export class Stage {
   readonly #app: Application; readonly #art: Art; readonly #orchard: Orchard;
   #morning: Morning | null = null;
   #room = { top: 0, bottom: 0 };
+  #fitted: () => void = () => undefined;
   private constructor(app: Application, art: Art) {
     this.#app = app; this.#art = art; this.#orchard = new Orchard(art); app.stage.addChild(this.#orchard.view);
     app.renderer.on('resize', () => { this.#fit(); });
@@ -42,11 +43,15 @@ export class Stage {
 
   /** The panels say how much of the screen they cover. */
   room(top: number, bottom: number): void { if (top === this.#room.top && bottom === this.#room.bottom) return; this.#room = { top, bottom }; this.#fit(); }
-  #fit(): void { const { width, height } = this.#app.screen, { top, bottom } = this.#room; this.#orchard.fit(width, height, top, bottom); this.#morning?.fit(width, height, top, bottom); }
+  #fit(): void { const { width, height } = this.#app.screen, { top, bottom } = this.#room; this.#orchard.fit(width, height, top, bottom); this.#morning?.fit(width, height, top, bottom); this.#fitted(); }
+  /** The picture has another size or place now. */
+  onFit(fitted: () => void): void { this.#fitted = fitted; }
 
   drawOrchard(state: GameState, look: Look, seconds: number): void { this.#orchard.draw(state, look, seconds); }
   puff(ids: readonly number[], color: number): void { this.#orchard.puff(ids, color); }
   blockAt(point: Point): number | null { return blockAt(this.#orchard.toLand(point)); }
+
+  spotOf(id: number): Point & { readonly up: number } { return this.#orchard.spotOf(id); }
 
   async openHunt(hunt: Hunt, tree: Tree, who: DogName, still: boolean): Promise<void> {
     await this.#art.hunt();

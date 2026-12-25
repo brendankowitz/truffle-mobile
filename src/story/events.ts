@@ -22,7 +22,7 @@ export const EVENT_WORDS: Readonly<Record<EventId, EventWords>> = {
       guarded: 'Three nights, one saucepan. They go home hungry.', guardedSome: 'You nod off at four in the morning. They do not. Three blocks are turned over.',
       held: 'The fence holds. The pigs lean on it and think.', gap: 'They find the one loose staple. Three blocks are turned over.', eaten: 'They come through in a line, like guests. Nine blocks are turned over before breakfast.',
     },
-    truth: 'It happened in Gisborne in 1993. The country’s first black truffles came up there. The grower kept the first one, and pigs threatened the rest.',
+    truth: 'It happened in Gisborne in 1993. The country’s first black truffles were found there, and pigs threatened the rest.',
   },
   wrong: {
     title: 'The wrong truffle', who: 'pip',
@@ -36,7 +36,7 @@ export const EVENT_WORDS: Readonly<Record<EventId, EventWords>> = {
       honest: 'The broker raises an eyebrow, then their price for next year.', pulled: 'It takes a weekend and most of your pride. The ground is clean, and empty.',
       caught: 'A chef cuts one open at the table. The money goes back, and so does the word.', away: 'Nobody looks closely. You do, every night, for a week.',
     },
-    truth: 'The story is made up, but the problem is not. Winter truffle, Tuber brumale, does get into black truffle orchards, often on the roots of poor seedlings, and a laboratory can tell them apart.',
+    truth: 'The story is made up, but the problem is not. Winter truffle, Tuber brumale, does get into black truffle orchards, most likely on seedlings from the nursery, and a laboratory can tell them apart.',
   },
   cabbage: {
     title: 'Cabbage day', who: 'ferris',
@@ -50,7 +50,7 @@ export const EVENT_WORDS: Readonly<Record<EventId, EventWords>> = {
       waited: 'By noon the wind turns, and so do the dogs.', bribed: 'The pot goes off the stove. The lamb goes in. Everybody wins, except the lamb.',
       ferrisRight: 'He walks straight to it. Nobody is more surprised than Ferris, who hides it well.', ferrisWrong: 'He walks straight to the neighbour’s kitchen. A good part of the harvest stays in the ground.',
     },
-    truth: 'We made this one up. There is something in it, though: sulphur gives both truffles and cabbage part of their smell.',
+    truth: 'We made this one up. There is something in it, though: a sulphur compound found in truffles also gives cooked cabbage its smell.',
   },
 };
 export const LABEL_WORDS = { true: 'It happened', inspired: 'Half and half', tall: 'Tall tale' } as const;

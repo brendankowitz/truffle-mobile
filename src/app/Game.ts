@@ -7,7 +7,7 @@ import { newGame } from '@game/newGame';
 import { mixSeed } from '@game/rng';
 import type { GameState, Way } from '@game/state';
 import { apply, billOf, fits, truffleCount, type Bill, type Command } from '@game/step';
-import { carryFrom, newProfile, parseProfile, type Profile, type ProfileStore, type Settings } from '@progress/profile';
+import { carryFrom, KEY, newProfile, parseProfile, type Profile, type ProfileStore, type Settings } from '@progress/profile';
 import type { Look } from '@render/Orchard';
 import type { Stage } from '@render/Stage';
 import type { Cue, CueName } from './audio/cues';
@@ -35,6 +35,8 @@ export class Game {
   tab: Tab = 'ground';
   held: Held = null;
   chosen: number | null = null;
+  /** The block that the keys are on. */
+  focused: number | null = null;
   below = false;
   /** Who goes looking, while a block to start in is being picked. */
   way: Way | null = null;
@@ -69,8 +71,8 @@ export class Game {
     this.#lessMotion.addEventListener('change', () => { this.#settle(); });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') this.#leave(); else this.#sound.resume(); this.#stage?.rest(document.visibilityState === 'hidden'); });
     window.addEventListener('pagehide', () => { this.#leave(); });
-    // Another tab has played on. What it saved is the later game, so this one steps back.
-    window.addEventListener('storage', () => { const other = parseProfile(this.#store.read()); if (!other.writable || this.screen === 'loading') { this.kept &&= other.writable; return; } this.profile = other.profile; this.state = null; this.outing = null; this.#stage?.closeHunt(); this.#go('title'); });
+    // Another tab has played on. What it saved is the later game, so this one steps back. Other pages of the same site write things too.
+    window.addEventListener('storage', ({ key }) => { if (key !== KEY && key !== null) return; const other = parseProfile(this.#store.read()); if (!other.writable || this.screen === 'loading') { this.kept &&= other.writable; return; } this.profile = other.profile; this.#letGo(); this.state = null; this.outing = null; this.#stage?.closeHunt(); this.#go('title'); });
     // A browser only lets sound start inside a tap.
     window.addEventListener('pointerup', () => { if (this.profile.settings.sound) this.#sound.unlock(); });
   }
@@ -90,6 +92,7 @@ export class Game {
       this.#stage = stage;
       stage.onFrame((seconds) => { this.#frame(seconds); });
       stage.onGraphics((lost) => { this.graphics = lost ? 'lost' : 'fine'; this.#changed(); });
+      stage.onFit(() => { if (this.focused !== null) this.#changed(); });
       stage.rest(false);
       this.#settle();
       this.title();
@@ -98,7 +101,9 @@ export class Game {
   get calm(): boolean { return this.profile.settings.calm || this.#lessMotion.matches; }
   #settle(): void { if (this.#stage !== null) this.#stage.still = this.calm; this.#changed(); }
 
-  title(): void { this.#save(); this.#show ??= showpiece(); this.held = null; this.chosen = null; this.below = false; this.way = null; this.state = null; this.#go('title'); }
+  /** Whatever was picked up belongs to the orchard that is being left. */
+  #letGo(): void { this.held = null; this.chosen = null; this.below = false; this.way = null; }
+  title(): void { this.#save(); this.#show ??= showpiece(); this.#letGo(); this.state = null; this.#go('title'); }
   begin(): void { this.state = newGame(freshSeed(), this.profile.carry); this.profile = { ...this.profile, orchards: this.profile.orchards + 1 }; this.tab = 'ground'; this.letter = true; this.sound('season'); this.#save(); this.#go('play'); }
   goOn(): void {
     const { run } = this.profile;
@@ -172,6 +177,9 @@ export class Game {
   #choose(id: number | null): void { this.chosen = id !== this.chosen || this.way !== null ? id : null; if (id !== null) this.sound('tap'); this.#changed(); }
   /** The same for whoever plays with keys or a screen reader. */
   tapBlock(id: number): void { if (this.state?.phase !== 'work') return; if (this.held !== null) this.mark(id, !this.held.blocks.includes(id)); else this.#choose(id); }
+  focus(id: number | null): void { if (id === this.focused) return; this.focused = id; this.#changed(); }
+  /** Where a block is on the screen just now. */
+  spotOf(id: number): ReturnType<Stage['spotOf']> | null { return this.#stage?.spotOf(id) ?? null; }
   drag(x: number, y: number): void {
     if (this.outing !== null) { if (this.#lead !== null) this.#lead = this.#stage?.toField({ x, y }) ?? null; return; }
     if (this.#paint === null) return;
@@ -247,7 +255,7 @@ export class Game {
       return;
     }
     const state = this.screen === 'title' || this.state === null ? (this.profile.run ?? this.#show) : this.state;
-    if (state !== null) { const playing = this.screen === 'play', look: Look = { below: playing && this.below, open: playing ? this.openBlocks : null, marked: playing ? (this.held?.blocks ?? []) : [], chosen: playing ? this.chosen : null, evening: playing && state.phase === 'evening' }; stage.drawOrchard(state, look, seconds); this.#murmur(state, seconds); }
+    if (state !== null) { const playing = this.screen === 'play', look: Look = { below: playing && this.below, open: playing ? this.openBlocks : null, marked: playing ? (this.held?.blocks ?? []) : [], chosen: playing ? this.chosen : null, focused: playing ? this.focused : null, clues: !playing ? 'off' : this.way !== null ? 'plain' : 'seen', evening: playing && state.phase === 'evening' }; stage.drawOrchard(state, look, seconds); this.#murmur(state, seconds); }
   }
   /** Birds by day, crickets in summer, a far bell in winter, and now and then a string. */
   #murmur(state: GameState, seconds: number): void {

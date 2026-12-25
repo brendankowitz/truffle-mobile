@@ -6,7 +6,8 @@ import { canChoose, LABELS } from '@game/events';
 import { kiloPrice, saleOf } from '@game/money';
 import { replayOf } from '@game/replay';
 import type { GameState, Note } from '@game/state';
-import { nameOf } from '@render/layout';
+import { nameOf, rootsOf } from '@render/layout';
+import { urlOf } from '@render/urls';
 import { MAGS, OPENING } from '../../story/almanac';
 import { CARD_WORDS } from '../../story/cards';
 import { CAUSES, ENDINGS, LIFELINE_WORDS, SKY_WORDS, TALES } from '../../story/endings';
@@ -122,6 +123,11 @@ const NOTE_WORDS: Readonly<Record<Note['kind'], (value: number) => string>> = {
   planted: (ph) => `Planted, at pH ${ph.toFixed(1)}`, sour: (ph) => `Too sour: pH ${ph.toFixed(1)}`, dry: () => 'Too little water in summer', rival: (share) => `Winter truffle on ${Math.round(share)}% of the roots`, thin: (share) => `Black truffle down to ${Math.round(share)}% of the roots`,
   raked: () => 'Raked, and torn', pigs: () => 'Turned over by pigs', brule: () => 'A bare ring came up', mating: (share) => `Mating types ${Math.round(share)} to ${100 - Math.round(share)}`,
 };
+/** The roots as they are drawn under the grass: white on the picture, so they get their colour and their earth here. */
+function Roots({ share }: { readonly share: number }): ReactElement {
+  const { name, tint } = rootsOf(share), url = `url("${urlOf(name)}")`;
+  return <span className="earthy" aria-hidden="true"><i style={{ backgroundImage: url, backgroundColor: `#${tint.toString(16).padStart(6, '0')}`, maskImage: url, WebkitMaskImage: url }} /></span>;
+}
 /** The end of a run, and then what the ground knew all along. */
 function Over({ game, state }: Props): ReactElement {
   const { ending } = state, [page, setPage] = useState<'end' | 'ground'>('end'), [text, setText] = useState(game.profile.note), replay = replayOf(state);
@@ -136,7 +142,7 @@ function Over({ game, state }: Props): ReactElement {
       {replay === null ? <p>Nothing was ever planted here, so it has nothing to say.</p> : (
         <>
           <p>Block <b>{nameOf(replay.block)}</b> gave the least: {replay.given < 0.05 ? 'nothing at all' : `${kilos(replay.given)} kg in all those years`}.</p>
-          <div className="under"><Picture name={`roots-${replay.roots > 60 ? 2 : replay.roots > 30 ? 1 : 0}`} /><p className="came">{CAUSES[replay.cause].was}</p></div>
+          <div className="under"><Roots share={replay.roots} /><p className="came">{CAUSES[replay.cause].was}</p></div>
           <ol className="notes">{replay.notes.map(({ at, kind, value }) => <li key={kind} className={at === replay.caught ? 'caught' : ''}><small>{whenOf(at)}</small>{NOTE_WORDS[kind](value)}</li>)}</ol>
           <p>{CAUSES[replay.cause].could}</p>
         </>

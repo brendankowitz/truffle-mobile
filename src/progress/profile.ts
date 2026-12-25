@@ -16,7 +16,7 @@ export interface Profile {
   readonly carry: Carry;
 }
 export interface ProfileStore { read(): string | null; write(text: string): void }
-const KEY = 'trufflewick.profile.1';
+export const KEY = 'trufflewick.profile.1';
 export const browserStore: ProfileStore = {
   read: () => { try { return localStorage.getItem(KEY); } catch { return null; } },
   // A full or forbidden store must not stop the game.

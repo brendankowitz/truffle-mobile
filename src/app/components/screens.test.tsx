@@ -1,0 +1,165 @@
+/** The title, the four panels, the settings and the Almanac, worked by their buttons. */
+import '@testing-library/jest-dom/vitest';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { newDog } from '@game/cards';
+import { newGame } from '@game/newGame';
+import type { GameState } from '@game/state';
+import { hasFruit } from '@game/step';
+import { newProfile, type Profile } from '@progress/profile';
+import { PAGE_IDS, PAGES } from '../../story/almanac';
+import { App } from '../App';
+import { reach, store, stubMedia, type Kept } from '../drive.testkit';
+import { Game } from '../Game';
+
+vi.mock('@render/Stage', async () => ({ Stage: (await import('../drive.testkit')).StageStub }));
+let clock = 0;
+beforeEach(() => { stubMedia(); clock = 1000; vi.spyOn(performance, 'now').mockImplementation(() => clock); });
+afterEach(() => { vi.restoreAllMocks(); });
+
+const click = (name: string | RegExp, role = 'button'): void => { fireEvent.click(screen.getByRole(role, { name })); };
+const tap = (testid: string): void => { fireEvent.click(screen.getByTestId(testid)); };
+async function title(profile: Partial<Profile> = {}): Promise<{ game: Game; kept: Kept }> {
+  const kept = store(profile), game = new Game(kept);
+  render(<App game={game} />);
+  await screen.findByTestId('start');
+  return { game, kept };
+}
+/** Gone on with the given orchard, at the named tab. */
+async function at(run: GameState, tab?: 'Farm' | 'Kennel' | 'Bank'): Promise<{ game: Game; state: GameState }> {
+  const { game } = await title({ run });
+  tap('continue');
+  if (tab !== undefined) click(tab);
+  return { game, state: game.state as GameState };
+}
+const orchard = (change: Partial<GameState>): GameState => Object.assign(newGame(5), change);
+
+it('opens a first orchard with one tap', async () => {
+  const { game } = await title();
+  expect(screen.queryByTestId('continue')).toBeNull();
+  click('Open the gate');
+  expect(game.screen).toBe('play');
+});
+it('asks twice before leaving an orchard for a new one, and goes on with the old one', async () => {
+  const { game } = await title({ run: orchard({ cash: 1234 }), orchards: 1 });
+  expect(screen.getByTestId('continue')).toHaveTextContent('Spring, year 0');
+  tap('start');
+  expect(screen.getByTestId('start')).toHaveTextContent('Leave the old one?');
+  tap('start');
+  expect(game.screen).toBe('title');
+  clock += 300;
+  tap('start');
+  expect([game.screen, game.state?.cash]).toEqual(['play', 70_000]);
+});
+it('goes on where it was', async () => {
+  const { state } = await at(orchard({ cash: 1234 }));
+  expect(state.cash).toBe(1234);
+  expect(screen.getByTestId('cash')).toHaveTextContent('$1,234');
+});
+
+it('borrows, repays a part and clears the loan at the bank', async () => {
+  const { state } = await at(orchard({ cash: 45_000, loan: 20_000 }), 'Bank');
+  tap('borrow');
+  expect([state.loan, state.cash]).toEqual([22_000, 47_000]);
+  click('Repay $2,000');
+  click('Repay $10,000');
+  expect([state.loan, state.cash]).toEqual([10_000, 35_000]);
+  expect(screen.getByTestId('repay')).toHaveTextContent('Clear the loan');
+  tap('repay');
+  expect([state.loan, state.cash]).toEqual([0, 25_000]);
+  expect(screen.queryByTestId('repay')).toBeNull();
+});
+it('repays what there is when it is not enough, and buys back the caravan', async () => {
+  const { state } = await at(orchard({ cash: 10_000, owed: 9_000 }), 'Bank');
+  click(/Buy back the caravan/);
+  expect([state.owed, state.cash]).toEqual([0, 1000]);
+  expect(screen.getByTestId('repay')).toHaveTextContent('Repay all you have');
+  tap('repay');
+  expect([state.loan, state.cash]).toEqual([29_000, 0]);
+  expect(screen.getByTestId('repay')).toBeDisabled();
+});
+it('takes a promise to the restaurants in autumn', async () => {
+  const { state } = await at(orchard({ season: 22 }), 'Bank');
+  const promise = screen.getByRole('radiogroup', { name: 'Kilograms to promise' });
+  fireEvent.click(within(promise).getByRole('radio', { name: '10' }));
+  expect(state.signed).toBe(10);
+  expect(within(promise).getByRole('radio', { name: '10' })).toBeChecked();
+  fireEvent.click(within(promise).getByRole('radio', { name: 'None' }));
+  expect(state.signed).toBe(0);
+});
+
+it('buys and earns on the farm, and offers tours only after the first truffle', async () => {
+  const { state } = await at(orchard({}), 'Farm');
+  expect(screen.getByTestId('tour')).toBeDisabled();
+  tap('fence'); tap('water'); tap('work'); tap('work');
+  expect([state.fence, state.irrigation, state.worked, state.labour]).toEqual([true, true, 2, 1]);
+  for (const id of ['fence', 'water', 'work']) expect(screen.getByTestId(id)).toBeDisabled();
+});
+it('gives a tour once there has been a truffle', async () => {
+  const { state } = await at(orchard({ firstTruffle: 3 }), 'Farm');
+  tap('tour');
+  expect([state.tours, state.cash]).toEqual([1, 70_164]);
+});
+
+it('brings Mudge home, plays, and gives a quick lesson', async () => {
+  const { state } = await at(orchard({}), 'Kennel');
+  tap('puppy');
+  expect(state.dog).not.toBeNull();
+  tap('play'); tap('quick');
+  expect([state.dog?.played, state.dog?.lessons, state.labour]).toEqual([true, 1, 3]);
+  expect(screen.getByTestId('play')).toBeDisabled();
+});
+it('takes Mudge training', async () => {
+  const { game } = await at(orchard({ dog: newDog() }), 'Kennel');
+  tap('train');
+  expect(game.outing?.lesson).toBe(true);
+  expect(screen.getByTestId('home')).toBeInTheDocument();
+});
+it('asks who goes looking and where they start', async () => {
+  const winter = reach((s) => s.phase === 'work' && hasFruit(s) && !s.harvested && s.labour >= 2 && s.dog === null);
+  const { game, state } = await at(winter);
+  expect(screen.getByTestId('way-mudge')).toBeDisabled();
+  tap('way-rake');
+  expect(screen.getByTestId('setout')).toBeDisabled();
+  tap('block-6');
+  expect(screen.getByRole('button', { name: 'Rake it all' })).toBeEnabled();
+  tap('setout');
+  expect([state.start, state.harvested, game.way]).toEqual([6, true, null]);
+});
+
+it('keeps each switch as it is flipped', async () => {
+  const { game, kept } = await title();
+  click('Settings');
+  for (const name of [/^Sound/, /^Patient dogs/, /^Larger text/, /^Less movement/]) click(name, 'switch');
+  expect(kept.profile().settings).toEqual({ sound: false, patient: true, large: true, calm: false });
+  expect(screen.getByRole('switch', { name: /^Patient dogs/ })).toBeChecked();
+  expect(screen.getByRole('switch', { name: /^Sound/ })).not.toBeChecked();
+  click('Done');
+  expect(game.screen).toBe('title');
+});
+it('forgets everything only when asked twice', async () => {
+  const { game, kept } = await title({ run: orchard({}), note: 'mine', orchards: 2 });
+  click('Settings');
+  click('Clear the save');
+  click(/Forget everything\?/);
+  expect(kept.profile().note).toBe('mine');
+  clock += 300;
+  click(/Forget everything\?/);
+  expect(kept.profile()).toEqual(newProfile());
+  expect([game.screen, game.state]).toEqual(['title', null]);
+});
+
+it('shows the pages found, blanks for the rest, and keeps the line in the notebook', async () => {
+  const { game, kept } = await title({ pages: ['soil', 'brule'], unread: ['brule'] });
+  expect(screen.getByLabelText('1 new page')).toBeInTheDocument();
+  click(/Almanac/);
+  expect(screen.getAllByText('A blank page')).toHaveLength(PAGE_IDS.length - 2);
+  expect(screen.getByText(PAGES.brule.text[0])).toBeInTheDocument();
+  click(PAGES.soil.title);
+  expect(screen.getByText(PAGES.soil.text[0])).toBeInTheDocument();
+  expect(screen.queryByText(PAGES.brule.text[0])).toBeNull();
+  click('Mags’s notebook', 'tab');
+  fireEvent.change(screen.getByLabelText('Your line'), { target: { value: 'Test first.' } });
+  click('Close');
+  expect([game.screen, kept.profile().note, kept.profile().unread]).toEqual(['title', 'Test first.', []]);
+});
