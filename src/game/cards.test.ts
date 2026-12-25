@@ -32,6 +32,27 @@ describe('the evening deal', () => {
   });
 });
 
+describe('what was dealt before', () => {
+  it('is not dealt again the next evening while there is plenty else', () => {
+    for (let rng = 0; rng < 200; rng += 1) {
+      const state = newGame(1);
+      state.rng = rng;
+      deal(state);
+      const before = state.cards;
+      deal(state);
+      expect(state.cards.filter((id) => before.includes(id)), `rng ${rng}`).toEqual([]);
+    }
+  });
+
+  it('is forgotten oldest first when there is little else', () => {
+    const state = newGame(1), turnsUp = (Object.keys(CARDS) as CardId[]).filter((id) => CARDS[id].when(state));
+    // The newest first, as they are kept.
+    state.dealt = [...turnsUp];
+    deal(state);
+    expect([...state.cards].sort()).toEqual(turnsUp.slice(-2).sort());
+  });
+});
+
 describe('oyster shells', () => {
   it('sweetens every block a little and never sours one', () => {
     const state = newGame(1), before = [6, 8.05, 8.1, 8.6];
