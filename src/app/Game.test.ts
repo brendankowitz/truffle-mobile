@@ -66,6 +66,13 @@ describe('saving', () => {
     if (phase === 'hunt') await vi.waitFor(() => { expect(game.outing?.ready).toBe(true); });
     else expect(stage.openHunt).not.toHaveBeenCalled();
   });
+  it('notes a page of the Almanac when it turns up, and only once', async () => {
+    const { game, kept } = await playing(newGame(5));
+    game.do({ type: 'job', job: 'lime', blocks: [0] });
+    expect([game.fresh, game.profile.pages, game.profile.unread]).toEqual(['soil', ['soil'], ['soil']]);
+    game.do({ type: 'job', job: 'lime', blocks: [1] });
+    expect([game.fresh, kept.profile().pages, kept.profile().unread]).toEqual([null, ['soil'], ['soil']]);
+  });
   it('saves when the page is hidden or left', async () => {
     const { game, kept } = await playing(newGame(5));
     (game.state as GameState).cash = 123;
