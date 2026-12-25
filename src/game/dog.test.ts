@@ -137,16 +137,19 @@ describe('no companion is second to another in everything', () => {
       return home;
     });
   };
-  const pairs = COMPANIONS.flatMap((one) => COMPANIONS.filter((other) => other !== one).map((other) => [one, other] as const));
+  // The cavalier is left out as the first of a pair: its soft nose keeps it behind some of the others all the way. What it has instead is looked at below.
+  const pairs = COMPANIONS.filter((one) => one !== 'cavalier').flatMap((one) => COMPANIONS.filter((other) => other !== one).map((other) => [one, other] as const));
 
-  it.each(pairs)('the %s brings home more than the %s at some stage, or is better on a morning', (one, other) => {
+  it.each(pairs)('the %s brings home more than the %s at some stage', (one, other) => {
     for (const carried of [false, true]) for (const well of [0, 0.25, 0.5, 0.75, 1]) {
       const [mine, theirs] = [path(one, carried, well), path(other, carried, well)];
-      const ahead = mine.some((home, season) => home > (theirs[season] ?? 1) + 0.0005);
-      // The soft nose of the cavalier leaves it behind some of the others all the way. What it has instead is that it waits longest to be told.
-      if (one === 'cavalier') expect(ahead || NATURE[one].steadiness > NATURE[other].steadiness).toBe(true);
-      else expect(ahead, `carried ${String(carried)}, lessons ${well}`).toBe(true);
+      expect(mine.some((home, season) => home > (theirs[season] ?? 1) + 0.0005), `carried ${String(carried)}, lessons ${well}`).toBe(true);
     }
+  });
+
+  it('the cavalier has its patience instead: it waits longer to be told than any other, and is faster than the dachshund', () => {
+    for (const other of COMPANIONS) if (other !== 'cavalier') expect(NATURE.cavalier.steadiness, other).toBeGreaterThan(NATURE[other].steadiness);
+    expect(NATURE.cavalier.drive).toBeGreaterThan(NATURE.dachshund.drive);
   });
 });
 

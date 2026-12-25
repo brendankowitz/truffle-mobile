@@ -22,7 +22,7 @@ const careful = sample('careful'), bargain = sample('bargain', { stock: 'bargain
 const neverLimes = sample('never limes', { doses: 0, top: false }), twoDoses = sample('two dressings, no top-ups', { doses: 2, top: false }), rake = sample('rake', { way: 'rake' }), noWater = sample('no water', NO_WATER);
 /** Learns the game with a companion at heel: half as deft, and without tests, top-ups or tending. */
 const LEARNER: Partial<Habits> = { tests: false, top: false, tends: false, well: 0.5, signs: 0.5 };
-// The learner brings it home before planting is over, and has it trained by the first harvest. Somebody careful who does so in the spring of year 5 still has it at school then, which shows how fast it learns. A hundred seeds are plenty for that, being the same for all five.
+// The learner brings it home before planting is over, and has it trained by the first harvest. Somebody careful who does so in the spring of year 5 has only just got the quick ones through school by then, and the slower ones are still at it, which shows how fast each learns. A hundred seeds are plenty for that, being the same for all five.
 const raised = COMPANIONS.map((who) => ({ who, late: sample(`${who}, late`, { ...raises(who), buysIn: 20 }, SEEDS.slice(0, 100)), learner: sample(`${who}, learner`, { ...raises(who), ...LEARNER }) }));
 
 describe('a careful grower', () => {
@@ -58,7 +58,7 @@ describe('the choice of a companion', () => {
     expect(Math.abs(cash(theirs, 10) / cash(his, 10) - 1)).toBeLessThan(0.1);
   });
 
-  // Against Mudge's 1.31 kg: 11% more with the dachshund, 2% with the cavalier and 10% with the piglet, and 3% less with the beagle. The seeds are the same for all five, and in 24 draws of these hundred none was more than about a point from the figures here.
+  // Against Mudge's 1.26 kg: 11% more with the dachshund, 2% with the cavalier and 10% with the piglet, and 3% less with the beagle. The seeds are the same for all five, and in 24 draws of these hundred none was more than about a point from the figures here.
   it.each([['dachshund', 1.11], ['cavalier', 1.02], ['beagle', 0.97], ['piglet', 1.1]] as const)('shows in the first harvest of a late buyer: with the %s, %f times that with Mudge', (who, expected) => {
     const theirs = raised.find((one) => one.who === who)?.late ?? [];
     expect(Math.abs(kg(theirs, 5) / kg(mudge.late, 5) - expected)).toBeLessThan(0.02);
