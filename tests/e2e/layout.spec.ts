@@ -206,8 +206,12 @@ for (const [name, moment] of [['work', 'young'], ['a morning', 'hunt']] as const
 
 /** The screens on which the land is only looked at: from where, and the tab. */
 const AT_REST = { Ground: ['young', 'Ground'], Farm: ['young', 'Farm'], Bank: ['autumn', 'Bank'], 'summer Kennel': ['untrained', 'Kennel'], 'winter Kennel': ['winter', 'Kennel'] } as const;
-/** Where blocks at rest may be lower than a thumb for now: screen, size and text. Nothing is spent there by a tap, and picking makes them large. Everything else is held to 44. */
-const SMALL_AT_REST: readonly string[] = ['Bank, 360x640, plain', 'Bank, 360x640, large', 'winter Kennel, 360x640, plain', 'winter Kennel, 360x640, large', 'Farm, 360x640, large', 'Ground, 360x640, large'];
+/**
+ * Where blocks at rest may be lower than a thumb for now, and how high they are there: screen, size and text. Nothing is
+ * spent there by a tap, and picking makes them large. They may not shrink any further, and whatever reaches 44 has to
+ * leave the list. Everything else is held to 44.
+ */
+const SMALL_AT_REST: Readonly<Record<string, number>> = { 'Bank, 360x640, plain': 20.2, 'Bank, 360x640, large': 17.3, 'winter Kennel, 360x640, plain': 42.6, 'winter Kennel, 360x640, large': 36.3, 'Farm, 360x640, large': 42.1, 'Ground, 360x640, large': 40 };
 
 for (const large of [false, true]) {
   test.describe(large ? 'large text' : 'plain text', () => {
@@ -221,12 +225,17 @@ for (const large of [false, true]) {
       expect(await missed(page, name === 'planting')).toEqual([]);
     });
     for (const [name, [moment, its]] of Object.entries(AT_REST)) for (const size of SIZES) {
-      const here = `${name}, ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, small = SMALL_AT_REST.includes(here);
+      const here = `${name}, ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, low = SMALL_AT_REST[here];
       const open = async (page: Page): Promise<void> => { await page.setViewportSize(size); await goOn(page, at(moment), { settings: { ...newProfile().settings, large } }); await tab(page, its); await settled(page); };
-      test(`blocks at rest ${small ? 'can be hit, small as they are' : 'are large enough for a thumb'}: ${here}`, async ({ page }) => {
+      test(`blocks at rest ${low !== undefined ? 'can be hit, small as they are' : 'are large enough for a thumb'}: ${here}`, async ({ page }) => {
         await open(page);
+        if (low !== undefined) {
+          const high = Math.min(...(await placesOf(page, [5, 6])).map(({ up }) => up * 2));
+          expect(high).toBeGreaterThan(low - 1);
+          expect(high, 'Large enough now: take it off the list').toBeLessThan(THUMB);
+        }
         const tidy = async (): Promise<void> => { await tab(page, its); await settled(page); };
-        expect(await missed(page, false, small ? SIDES.slice(0, 1) : SIDES.slice(1, 3), its === 'Ground' ? tidy : undefined)).toEqual([]);
+        expect(await missed(page, false, low !== undefined ? SIDES.slice(0, 1) : SIDES.slice(1, 3), its === 'Ground' ? tidy : undefined)).toEqual([]);
       });
       test(`a tap on a block at rest spends nothing: ${here}`, async ({ page }) => {
         await open(page);
