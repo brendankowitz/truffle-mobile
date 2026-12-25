@@ -1,4 +1,5 @@
 /** The title, the four panels, the settings and the Almanac, worked by their buttons. */
+import { readFileSync } from 'node:fs';
 import '@testing-library/jest-dom/vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -164,6 +165,33 @@ it('keeps the keys out of the morning while a truffle is lifted, and while the b
   expect(within(screen.getByRole('dialog', { name: 'The basket' })).getByRole('heading')).toHaveFocus();
   tap('done');
   expect(game.outing).toBeNull();
+});
+it.each([false, true])('gives the keys a way out of a lift that nobody asked for, and a finger only when dogs are patient: %s', async (patient) => {
+  // More than one to find, so that the morning goes on.
+  const style = document.head.appendChild(document.createElement('style')); style.textContent = readFileSync('src/app/app.css', 'utf8');
+  const { game } = await at(orchard({ dog: { ...newDog(), schooling: 4 } }), 'Kennel');
+  game.set({ patient });
+  tap('train');
+  await vi.waitFor(() => { expect(game.outing?.ready).toBe(true); });
+  const { hunt } = game.outing as Outing, frame = StageStub.last.onFrame.mock.calls[0]?.[0] as (seconds: number) => void, wait = (until: () => boolean): void => { act(() => { for (let i = 0; i < 300 && !until(); i += 1) frame(0.2); }); };
+  Object.assign(hunt, { at: hunt.truffles[0], dog: { ...hunt.dog, mood: 'sit' } });
+  // Left alone, only a patient dog waits to be told.
+  wait(() => hunt.lift !== null);
+  expect(hunt.lift === null).toBe(patient);
+  if (patient) { act(() => { game.seeFresh(); }); tap('praise'); }
+  // jsdom works a style out anew only when the page has changed, and the focus is no change to it.
+  const button = within(screen.getByTestId('lift')).getByRole('button', { name: 'Lift it for me' }), seen = (): string[] => { style.append(' '); const { opacity, pointerEvents } = getComputedStyle(button); return [opacity === '0' ? 'unseen' : 'seen', pointerEvents === 'none' ? 'let through' : 'touched']; };
+  expect(screen.getByTestId('lift')).toHaveFocus();
+  expect(button.tabIndex).toBe(0);
+  expect(seen()).toEqual(patient ? ['seen', 'touched'] : ['unseen', 'let through']);
+  act(() => { button.focus(); });
+  expect(seen()).toEqual(['seen', 'touched']);
+  fireEvent.click(button);
+  wait(() => hunt.lift === null);
+  expect(hunt.grades).toHaveLength(1);
+  expect(screen.queryByTestId('lift')).toBeNull();
+  expect(screen.getByTestId('home').closest('[inert]')).toBeNull();
+  style.remove();
 });
 it('asks who goes looking and where they start', async () => {
   const winter = reach((s) => s.phase === 'work' && hasFruit(s) && !s.harvested && s.labour >= 2 && s.dog === null);
