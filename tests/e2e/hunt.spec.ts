@@ -106,7 +106,8 @@ test('a dog that nobody praises digs by itself, and nicks the truffle', async ({
   await goOn(page, state);
   await lead(page, walk(twin));
   await expect(page.getByText('Biscotti could not wait, and has dug.')).toBeVisible({ timeout: 45_000 });
-  await expect(page.getByRole('button', { name: 'Lift it for me' })).toHaveCount(0);
+  // There for keys, but a finger neither sees it nor hits it.
+  await expect(page.getByRole('button', { name: 'Lift it for me' })).toHaveCSS('opacity', '0');
   await lift(page);
   while (twin.lift === null) stepHunt(twin, null);
   dig(twin);
@@ -115,6 +116,21 @@ test('a dog that nobody praises digs by itself, and nicks the truffle', async ({
   await tap(page, 'home');
   await comes(page, 'market');
   expect((await kept(page)).run?.crop?.quality).toBeCloseTo(0.4 + 0.6 * GRADES[twin.grades[0] ?? 'pieces'].worth, 5);
+});
+
+test('whoever plays with keys can lift a truffle for any dog', async ({ page }) => {
+  const state = at('hunt');
+  await goOn(page, state);
+  await lead(page, walk(morningOf(state)));
+  await tap(page, 'praise');
+  const button = page.getByRole('button', { name: 'Lift it for me' });
+  await expect(button).toHaveCSS('opacity', '0');
+  await page.keyboard.press('Tab');
+  await expect(button).toBeFocused();
+  await expect(button).toHaveCSS('opacity', '1');
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('lift')).toHaveCount(0);
+  await expect(page.getByText('1 truffle', { exact: true })).toBeVisible();
 });
 
 test('a patient dog never digs by itself, and the truffle can be lifted with one tap', async ({ page }) => {
