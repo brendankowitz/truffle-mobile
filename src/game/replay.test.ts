@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { begin } from './events';
+import { growGround } from './ground';
 import { newGame } from './newGame';
 import { replayOf } from './replay';
-import type { GameState, Note } from './state';
+import type { Block, GameState, Note } from './state';
+import { apply } from './step';
 
 /** A run whose first block is the only planted one, and so the one looked back on. */
 function orchard(season: number, late: number, notes: Note[], hurt = 0): GameState {
@@ -67,4 +70,67 @@ describe('what the ground knew', () => {
   });
 
   it('has nothing to tell of an orchard never planted', () => { expect(replayOf(newGame(1))).toBeNull(); });
+});
+
+/** An orchard whose first block alone is planted, and sound, in the given season. */
+function planted(season: number, more: Partial<Block> = {}): { state: GameState; block: Block } {
+  const state: GameState = { ...newGame(1), season, late: 0 }, block = state.blocks[0];
+  if (block === undefined) throw new Error('no block');
+  state.years = Array.from({ length: Math.floor(season / 4) + 1 }, (_, year) => ({ year, kg: 0, income: 0, costs: 0, repaid: 0, cash: 0 }));
+  Object.assign(block, { tree: 'hazel', stock: 'certified', planted: 0, ph: 7.9, roots: 80, room: 90, mating: 50, ...more });
+  return { state, block };
+}
+/** The same season a year on, with its work still to do. */
+function yearOn(state: GameState): void {
+  Object.assign(state, { season: state.season + 4, phase: 'work', labour: 5, harvested: false, event: null, crop: null });
+  state.years.push({ year: state.years.length, kg: 0, income: 0, costs: 0, repaid: 0, cash: 0 });
+}
+const plant = (state: GameState): void => { apply(state, { type: 'job', job: 'plant', blocks: [0], stock: 'bargain' }); };
+/** Bare ground in autumn, from the first dice that give bargain trees winter truffle. */
+function infected(): { state: GameState; block: Block } {
+  for (let seed = 0; seed < 100; seed += 1) {
+    const state = { ...newGame(seed), season: 2 }, trial = JSON.parse(JSON.stringify(state)) as GameState, block = state.blocks[0];
+    plant(trial);
+    if ((trial.blocks[0]?.rival ?? 0) > 0 && block !== undefined) return { state, block };
+  }
+  throw new Error('no winter truffle from any seed');
+}
+const bare = (): { state: GameState; block: Block } => {
+  const state = { ...newGame(1), season: 2 }, block = state.blocks[0];
+  if (block === undefined) throw new Error('no block');
+  return { state, block };
+};
+
+describe('what is written down as it happens', () => {
+  it.each<[Note['kind'], () => { state: GameState; block: Block }, (state: GameState, block: Block) => void]>([
+    ['planted', bare, plant],
+    ['rival', infected, plant],
+    ['sour', () => planted(8, { ph: 7.2 }), growGround],
+    ['thin', () => planted(8, { roots: 20 }), growGround],
+    ['mating', () => planted(8, { mating: 90 }), growGround],
+    ['dry', () => planted(9), (state) => { state.sky = 'dry'; growGround(state); }],
+    ['brule', () => planted(40), (state, block) => { block.brule = false; for (let i = 0; i < 50 && !(block.brule as boolean); i += 1) growGround(state); }],
+    ['raked', () => planted(39), (state) => { apply(state, { type: 'harvest', way: 'rake', start: 0 }); }],
+    ['pigs', () => planted(18), (state) => { begin(state, 'pigs'); apply(state, { type: 'answer', choice: 2 }); }],
+  ])('notes %s with its season, the first time only', (kind, ready, happen) => {
+    const { state, block } = ready(), first = state.season;
+    happen(state, block);
+    yearOn(state);
+    happen(state, block);
+    expect(block.notes.filter((one) => one.kind === kind).map(({ at }) => at)).toEqual([first]);
+  });
+
+  it('adds what each harvest lifts to what the block has given back', () => {
+    const { state, block } = planted(39), lifted: number[] = [];
+    for (let winter = 0; winter < 2; winter += 1) {
+      const before = block.given;
+      apply(state, { type: 'harvest', way: 'hire', start: 0 });
+      apply(state, { type: 'hunted', result: { found: 5, of: 5, quality: 1 } });
+      lifted.push((state.crop?.black ?? 0) + (state.crop?.over ?? 0));
+      expect(block.given - before).toBeGreaterThan(0);
+      yearOn(state);
+    }
+    // The crop is weighed to the nearest ten grams, and the ground keeps count more finely.
+    expect(Math.abs(block.given - (lifted[0] ?? 0) - (lifted[1] ?? 0))).toBeLessThan(0.03);
+  });
 });
