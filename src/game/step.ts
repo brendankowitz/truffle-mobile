@@ -5,7 +5,7 @@ import { BLOCKS, COSTS, CONTRACTS, FENCE, GROUND, IRRIGATION, JOBS, LABOUR, LAST
 import { findRate, playWith, teach } from './dog';
 import { answer, begin, canChoose, happens, LABELS } from './events';
 import { cropOf, growGround, note, showFlies } from './ground';
-import type { HuntResult } from './hunt';
+import { GRADES, type HuntResult } from './hunt';
 import { closeYear, creditLeft, goalMet, seasonCosts, sell, tourPays } from './money';
 import { between, book, clamp, roll, type Block, type GameState, type Sky, type Way } from './state';
 
@@ -159,7 +159,7 @@ function hunted(state: GameState, result: HuntResult | null): void {
     else { crop.black += kg * 0.95; crop.over += kg * 0.05; }
     crop.rival += rival * rate; block.given += kg;
   }
-  crop.quality = crop.way === 'rake' ? 0.85 : result === null ? 0.95 : 0.4 + 0.6 * result.quality;
+  crop.quality = crop.way === 'rake' ? 0.85 : result === null ? 0.95 : 0.4 + 0.6 * Math.min(result.quality, GRADES.extra);
   for (const key of ['black', 'over', 'unripe', 'rival'] as const) crop[key] = Math.round(crop[key] * 100) / 100;
   year.kg = Math.round((crop.black + crop.over) * 100) / 100; state.bestKg = Math.max(state.bestKg, year.kg);
   if (state.firstTruffle === null && crop.black > 0) state.firstTruffle = state.season;
