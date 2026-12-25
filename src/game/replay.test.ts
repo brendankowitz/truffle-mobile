@@ -33,7 +33,7 @@ describe('a slow orchard', () => {
   });
 
   // Six winters is inside the two years for which a slow orchard of hazel waits.
-  it.each([['sour', { ph: 6.5 }, 'sour'], ['thin on the roots', { roots: 30 }, 'thin'], ['full of winter truffle', { rival: 60 }, 'rival'], ['torn', { hurt: 0.6 }, 'hurt'], ['only a little torn', { hurt: 0.1 }, 'late']])('still says what was wrong with a block that is %s while it waits', (_, more, cause) => {
+  it.each([['sour', { ph: 6.5 }, 'sour'], ['thin on the roots', { roots: 30 }, 'thin'], ['full of winter truffle', { rival: 60 }, 'rival'], ['torn', { hurt: 0.6 }, 'hurt'], ['only a little torn', { hurt: 0.1 }, 'late'], ['torn by a quarter', { hurt: 0.25 }, 'hurt']])('still says what was wrong with a block that is %s while it waits', (_, more, cause) => {
     const state = orchard(6 * 4 + 3, 2, cause === 'sour' ? [note('sour', 9)] : []);
     Object.assign(state.blocks[0] ?? {}, more);
     expect(replayOf(state)?.cause).toBe(cause);
@@ -109,9 +109,14 @@ const bare = (): { state: GameState; block: Block } => {
 };
 
 describe('what is written down as it happens', () => {
+  // Ground is planted once, so these two cannot happen to it again.
+  it.each([['planted', bare], ['rival', infected]] as const)('notes %s with its season', (kind, ready) => {
+    const { state, block } = ready(), first = state.season;
+    plant(state);
+    expect(block.notes.filter((one) => one.kind === kind).map(({ at }) => at)).toEqual([first]);
+  });
+
   it.each<[Note['kind'], () => { state: GameState; block: Block }, (state: GameState, block: Block) => void]>([
-    ['planted', bare, plant],
-    ['rival', infected, plant],
     ['sour', () => planted(8, { ph: 7.2 }), growGround],
     ['thin', () => planted(8, { roots: 20 }), growGround],
     ['mating', () => planted(8, { mating: 90 }), growGround],

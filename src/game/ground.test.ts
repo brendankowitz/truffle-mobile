@@ -153,7 +153,6 @@ describe('a bare ring', () => {
     expect([after(27), after(28)]).toEqual([false, true]);
   });
 
-
   /** Whether one shows after a spring, over many seeds. */
   const rings = (age: number, more: Partial<Block> = {}): boolean => Array.from({ length: 50 }, (_, rng) => {
     // The spring of the year in which the trees will be that many winters old.

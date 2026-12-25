@@ -75,7 +75,7 @@ describe('a saved run', () => {
     }
   });
 
-  it.each([{}, [], 'x'])('is dropped alone when it is %j', (run) => {
+  it.each([[{}], [[]], ['x']])('is dropped alone when it is %j', (run) => {
     expect(reload(run)).toEqual({ ...kept, run: null });
   });
 
