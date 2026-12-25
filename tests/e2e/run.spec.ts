@@ -1,0 +1,157 @@
+/** Whole runs and every way that one can end, by taps alone. */
+import { expect, test, type Page } from '@playwright/test';
+import { LIFELINES, type Lifeline } from '@game/content';
+import { apply } from '@game/step';
+import { carryFrom } from '@progress/profile';
+import { CAUSES, ENDINGS, LIFELINE_WORDS } from '../../src/story/endings';
+import { dollars } from '../../src/app/words';
+import { answer, begin, comes, endSeason, job, phase, pick, setOut, settle, sure, tab, tap, tapBlock } from './playing';
+import { at, goOn, kept } from './saves';
+
+/** From the last page of a run to the title, by way of the replay and the notebook. */
+async function closeTheGate(page: Page, ending: keyof typeof ENDINGS): Promise<void> {
+  await expect(page.getByRole('dialog', { name: ENDINGS[ending].title })).toBeVisible();
+  await tap(page, 'ground');
+  const replay = page.getByRole('dialog', { name: 'What the ground knew' });
+  await expect(replay).toContainText(/Block [A-E][1-4] gave the least/);
+  // The cause, and the season in which each thing happened out of sight.
+  const text = await replay.innerText();
+  expect(Object.values(CAUSES).filter(({ was }) => text.includes(was))).toHaveLength(1);
+  await expect(replay.getByRole('listitem').first()).toContainText('Planted, at pH');
+  await replay.getByRole('textbox').fill('Lime first, then patience.');
+  await tap(page, 'leave');
+  await expect(page.getByRole('heading', { name: 'Trufflewick' })).toBeVisible();
+  await expect(page.getByTestId('continue')).toHaveCount(0);
+  await page.getByRole('button', { name: /^Almanac/ }).tap();
+  await page.getByRole('tab', { name: /notebook/ }).tap();
+  await expect(page.getByRole('textbox')).toHaveValue('Lime first, then patience.');
+  await page.getByRole('button', { name: 'Close' }).tap();
+}
+
+test('one run from the gate to the end, with whatever comes', async ({ page }) => {
+  test.slow();
+  // Over a hundred sheets, and each would take its time to come up.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  // This orchard meets pigs, cabbage, the wrong truffle and the bank on the way.
+  await page.addInitScript(() => { crypto.getRandomValues = (into) => { if (into instanceof Uint32Array) into.fill(3); return into; }; });
+  await page.goto('./');
+  await tap(page, 'start');
+  await expect(page.getByRole('dialog', { name: 'Trufflewick is yours' })).toBeVisible();
+  await tap(page, 'letter');
+  const met = new Set<string>();
+  for (let season = 0; await phase(page) === 'work' && season < 44; season += 1) {
+    if (season < 3) expect(await job(page, 'lime')).toBe(true);
+    if (season === 3) expect(await job(page, 'plant', /Hazel/)).toBe(true);
+    if (season % 4 === 3 && season > 3) {
+      await tab(page, 'Kennel');
+      const hire = page.getByTestId('way-hire');
+      if (await hire.count() > 0) { await setOut(page, await hire.isEnabled() ? 'hire' : 'rake'); for (const one of await settle(page)) met.add(one); }
+    }
+    for (const one of await endSeason(page)) met.add(one);
+  }
+  expect([...met].sort()).toEqual(['evening', 'event', 'first', 'hunt', 'lifeline', 'market']);
+  await comes(page, 'over');
+  await closeTheGate(page, 'short');
+  const { carry, bestKg, run } = await kept(page);
+  expect(run).toBeNull();
+  expect(bestKg).toBeGreaterThan(0);
+  // The next orchard starts with what this one left: $70,000, and a tenth of the rest.
+  await tap(page, 'start');
+  await tap(page, 'letter');
+  await expect(page.getByTestId('cash')).toContainText(dollars(70_000 + carry.cash));
+});
+
+test('a thumb marks blocks on the picture, and does the work on them', async ({ page }) => {
+  await begin(page);
+  await tap(page, 'job-lime');
+  await tapBlock(page, 9); await tapBlock(page, 10); await tapBlock(page, 0);
+  await expect(page.getByTestId('do')).toContainText('3 blocks');
+  await tapBlock(page, 10);
+  await expect(page.getByTestId('do')).toContainText('2 blocks');
+  await tap(page, 'do');
+  await expect(page.getByTestId('cash')).toContainText(dollars(70_000 - 2 * 65));
+  await tapBlock(page, 9);
+  await expect(page.getByText('Bare ground, limed 1 time')).toBeVisible();
+});
+
+test('clearing the loan in the Bank wins, and whoever stays goes on working', async ({ page }) => {
+  const state = at('nearlyWon');
+  await goOn(page, state);
+  await tab(page, 'Bank');
+  await expect(page.getByTestId('repay')).toContainText('Clear the loan');
+  await tap(page, 'repay');
+  await comes(page, 'won');
+  await expect(page.getByRole('dialog', { name: ENDINGS.won.title })).toBeVisible();
+  await tap(page, 'stay');
+  await comes(page, 'work');
+  await expect(page.getByText('Loan cleared')).toBeVisible();
+  await expect(page.getByTestId('cash')).toContainText(dollars(state.cash - state.loan));
+  await sure(page, 'end');
+  await comes(page, 'evening');
+});
+
+test('whoever closes the book has won, and takes the good name, the dog and some savings along', async ({ page }) => {
+  const state = at('nearlyWon');
+  await goOn(page, state);
+  await tab(page, 'Bank');
+  await tap(page, 'repay');
+  await tap(page, 'finish');
+  await comes(page, 'over');
+  await closeTheGate(page, 'won');
+  await expect(page.getByText(/1 loan cleared/)).toBeVisible();
+  apply(state, { type: 'repay', amount: state.loan });
+  const { carry, wins } = await kept(page), brought = carryFrom(state);
+  expect(wins).toBe(1);
+  expect(carry).toEqual(brought);
+  await expect(page.getByTestId('start')).toContainText('You bring');
+  await tap(page, 'start');
+  await tap(page, 'letter');
+  await expect(page.getByTestId('cash')).toContainText(dollars(70_000 + brought.cash));
+  if (brought.mudge) { await tab(page, 'Kennel'); await expect(page.getByTestId('train')).toBeVisible(); }
+});
+
+test('ten years without the goal end the run, and the sign stays up', async ({ page }) => {
+  await goOn(page, at('lastEvening'));
+  await pick(page);
+  await comes(page, 'over');
+  await closeTheGate(page, 'short');
+});
+
+test('two bad years after a Lifeline leave the ground fallow', async ({ page }) => {
+  await goOn(page, at('helped'));
+  await pick(page);
+  await comes(page, 'over');
+  await closeTheGate(page, 'fallow');
+});
+
+for (const way of Object.keys(LIFELINES) as Lifeline[]) {
+  test(`two bad years bring a Lifeline: ${LIFELINE_WORDS[way].title.toLowerCase()}`, async ({ page }) => {
+    const state = at('secondBadYear');
+    await goOn(page, state);
+    await pick(page);
+    await comes(page, 'lifeline');
+    // One tap only asks.
+    await tap(page, `way-${way}`);
+    await expect(page.getByTestId(`way-${way}`)).toContainText('Shake on it?');
+    await comes(page, 'lifeline');
+    await sure(page, `way-${way}`);
+    await comes(page, 'work');
+    apply(state, { type: 'card', pick: 0 });
+    await expect(page.getByTestId('cash')).toContainText(dollars(state.cash + LIFELINES[way].cash));
+    expect((await kept(page)).run?.lifeline).toBe(way);
+    await tab(page, 'Bank');
+    await expect(page.getByRole('button', { name: /Buy back the caravan/ })).toHaveCount(way === 'caravan' ? 1 : 0);
+  });
+}
+
+for (const [id, choice] of [['pigs', 2], ['wrong', 0], ['cabbage', 2]] as const) {
+  test(`an event is answered, guessed at and explained: ${id}`, async ({ page }) => {
+    await goOn(page, at(id));
+    await answer(page, choice);
+    await expect(page.getByRole('heading', { name: 'True or Truffle?' })).toBeVisible();
+    await tap(page, `guess-${{ pigs: 'true', wrong: 'inspired', cabbage: 'tall' }[id]}`);
+    await expect(page.getByText('You had it right.')).toBeVisible();
+    await tap(page, 'goon');
+    await comes(page, id === 'wrong' ? 'market' : 'work');
+  });
+}
