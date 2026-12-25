@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { FIELD, GENTLE, newHunt, praise, pull, resultOf, scentAt, stepHunt, type Hunt, type HuntEvent, type HuntSetup, type Truffle } from './hunt';
+import { newDog } from './cards';
+import { COMPANIONS, type Companion } from './content';
+import { findRate, NATURE, SCHOOL } from './dog';
+import { FIELD, GENTLE, newHunt, praise, pull, resultOf, scentAt, stepHunt, type Hunt, type HuntEvent, type HuntSetup, type Spot, type Truffle } from './hunt';
+import { newGame } from './newGame';
 
 const SETUP: HuntSetup = { seed: 1, truffles: 4, skill: 0.8, drive: 4, steadiness: 4, patient: false };
 const hunt = (more: Partial<HuntSetup> = {}): Hunt => newHunt({ ...SETUP, ...more });
@@ -157,6 +161,123 @@ describe('lifting', () => {
     praise(of);
     expect(lift(of).slice(-2)).toEqual(['out', 'over']);
     expect(scentAt(of, 50, 50)).toMatchObject({ strength: 0, of: null });
+  });
+});
+
+describe('a companion’s nature, on a morning', () => {
+  /** Where a finger might be: somewhere in the field, moved every second and a half. */
+  const wandering = (tick: number): Spot => ({ x: 10 + ((Math.floor(tick / 45) * 37) % 80), y: 12 + ((Math.floor(tick / 45) * 53) % 95) });
+  const apart = (a: Spot, b: Spot): number => Math.sqrt((a.x - b.x) ** 2 + (a.y - b.y) ** 2);
+
+  it('changes nothing when nothing is said of it, or what is said is Mudge’s', () => {
+    const { stamina, wander, bite } = NATURE.mudge;
+    for (let seed = 0; seed < 60; seed += 1) {
+      const plain = hunt({ seed }), said = hunt({ seed, stamina, wander, bite });
+      for (let tick = 0; tick < 3_000; tick += 1) {
+        for (const of of [plain, said]) if (of.lift === null) stepHunt(of, wandering(tick)); else pull(of, GENTLE);
+        if (tick % 50 === 0) expect({ ...said, setup: null }, `seed ${seed}, tick ${tick}`).toEqual({ ...plain, setup: null });
+      }
+    }
+  });
+
+  it('makes the morning shorter for less stamina', () => {
+    const ticks = (stamina: number): number => { const of = hunt({ truffles: 0, stamina }); let n = 0; for (; !of.over && n < 5_000; n += 1) stepHunt(of, { x: n % 400 < 200 ? 0 : FIELD.w, y: FIELD.h / 2 }); return n; };
+    const lengths = [1, 2, 3, 4, 5].map(ticks);
+    [1_600, 1_800, 2_000, 2_200, 2_400].forEach((expected, i) => { expect(Math.abs((lengths[i] ?? 0) - expected)).toBeLessThanOrEqual(1); });
+  });
+
+  it('takes the dachshund least far in the same time', () => {
+    const gone = (who: Companion): number => { const of = hunt({ ...NATURE[who], truffles: 0 }), from = { ...of.dog }; for (let tick = 0; tick < 60; tick += 1) stepHunt(of, { x: 50, y: 10 }); return apart(from, of.dog); };
+    for (const who of COMPANIONS) if (who !== 'dachshund') expect(gone('dachshund'), who).toBeLessThan(gone(who));
+  });
+
+  it('pulls the beagle off its line towards what it smells, and Mudge not at all', () => {
+    // Led straight past a truffle that lies to the right of its way, level with it after a while.
+    const passed = (who: Companion): number => {
+      const of = hunt({ ...NATURE[who], truffles: 1 }); of.truffles[0] = { ...truffle(of), x: 59, y: 70 }; of.wind = { x: -1, y: 0 };
+      for (let tick = 0; tick < 1_000 && of.dog.y > 74 && of.dog.mood !== 'sit'; tick += 1) stepHunt(of, { x: 50, y: 10 });
+      return of.dog.x;
+    };
+    expect(passed('mudge')).toBe(50);
+    expect(passed('beagle')).toBeGreaterThan(50.5);
+  });
+
+  it('never keeps a wanderer from where it is led, nor lets it out of the field', () => {
+    const lost: string[] = [];
+    for (const wander of [NATURE.beagle.wander, 0.8]) for (let seed = 0; seed < 100; seed += 1) {
+      const of = hunt({ seed, truffles: 6, wander });
+      for (let tick = 0; tick < 2_400 && !of.over; tick += 1) {
+        if (of.lift !== null) { pull(of, GENTLE); continue; }
+        const lead = wandering(tick), before = apart(of.dog, lead), { x, y } = of.dog;
+        stepHunt(of, lead);
+        const inside = of.dog.x >= 3 && of.dog.x <= FIELD.w - 3 && of.dog.y >= 6 && of.dog.y <= FIELD.h - 3, moved = of.dog.x !== x || of.dog.y !== y;
+        if (!inside || (moved && apart(of.dog, lead) >= before)) lost.push(`seed ${seed}, tick ${tick}, wander ${wander}`);
+        if (of.dog.mood === 'sit') praise(of);
+      }
+    }
+    expect(lost).toEqual([]);
+  });
+
+  it.each(COMPANIONS)('leaves no truffle that the %s cannot be led to', (who) => {
+    for (let seed = 0; seed < 100; seed += 1) {
+      const of = hunt({ ...NATURE[who], seed, truffles: 7 });
+      while (!of.over) { seek(of); praise(of); lift(of); }
+      expect(resultOf(of).found, `seed ${seed}`).toBe(of.truffles.length);
+    }
+  });
+
+  it('decides how long each waits to be told, the piglet least and the cavalier longest', () => {
+    const waits = (who: Companion, patient = false): number => { const of = hunt({ ...NATURE[who], patient }); seek(of); let n = 0; while (n < 9_000 && of.lift === null) { stepHunt(of, null); n += 1; } return n; };
+    for (const who of COMPANIONS) {
+      if (who !== 'piglet') expect(waits('piglet'), who).toBeLessThan(waits(who));
+      if (who !== 'cavalier') expect(waits('cavalier'), who).toBeGreaterThan(waits(who));
+      expect(waits(who, true), `${who}, patient`).toBe(9_000);
+    }
+  });
+
+  it('has the piglet tear what it digs up by itself worse, and nothing that it is praised for', () => {
+    const lifted = (who: Companion, told: boolean): string | undefined => {
+      const of = hunt({ ...NATURE[who], truffles: 1 }); of.truffles[0] = { ...truffle(of), fine: 0.9 };
+      seek(of);
+      if (told) praise(of); else while (of.lift === null) stepHunt(of, null);
+      lift(of);
+      return of.grades[0];
+    };
+    for (const who of COMPANIONS) expect([lifted(who, true), lifted(who, false)], who).toEqual(['extra', who === 'piglet' ? 'second' : 'first']);
+  });
+
+  /**
+   * What the winter makes of the mornings of somebody who walks the rows without knowing where anything lies, praises after so many seconds and lifts gently.
+   * Each companion is trained and trusts as far as it will. A morning's worth is what the harvest is multiplied by: the share found, by the mean grade.
+   */
+  const worth = (who: Companion, seconds: number): number => {
+    const skill = findRate({ ...newGame(1), dog: { ...newDog(who), schooling: SCHOOL, bond: NATURE[who].trust } }, 'mudge');
+    let sum = 0;
+    for (let seed = 0; seed < 300; seed += 1) {
+      const of = hunt({ ...NATURE[who], seed, truffles: 3 + (seed % 5), skill });
+      let right = true, y = FIELD.h - 10;
+      for (let tick = 0; tick < 20_000 && !of.over; tick += 1) {
+        if (of.lift !== null) { pull(of, GENTLE); continue; }
+        if (of.dog.mood === 'sit' && of.waited >= seconds * 30) { praise(of); continue; }
+        if (apart(of.dog, { x: right ? FIELD.w - 8 : 8, y }) < 2) { right = !right; y = y > 32 ? y - 24 : FIELD.h - 10; }
+        stepHunt(of, { x: right ? FIELD.w - 8 : 8, y });
+      }
+      const { found, of: all, quality } = resultOf(of);
+      sum += (0.72 + 0.36 * Math.min(1, found / Math.max(4, all))) * quality;
+    }
+    return sum / 300;
+  };
+
+  // Measured over these 300 mornings: 1.108 with Mudge, the piglet and the cavalier, 1.110 with the dachshund, which overlooks less for being slow, and 1.123 with the beagle.
+  // It is the same at 1 s and 3 s, since even the piglet waits nearly six. At 6 s the piglet makes 0.634 and the others what they did.
+  it.each([1, 3])('makes no companion a poor choice for somebody who answers in %i s', (seconds) => {
+    const mudge = worth('mudge', seconds);
+    for (const who of COMPANIONS) expect(Math.abs(worth(who, seconds) / mudge - 1), who).toBeLessThan(0.1);
+  });
+
+  it('costs whoever is slower than the piglet can bear, and only with the piglet', () => {
+    const quick = COMPANIONS.map((who) => worth(who, 1)), slow = COMPANIONS.map((who) => worth(who, 6));
+    COMPANIONS.forEach((who, i) => { if (who === 'piglet') expect(slow[i], who).toBeLessThan((quick[i] ?? 0) * 0.75); else expect(slow[i], who).toBe(quick[i]); });
   });
 });
 

@@ -90,12 +90,12 @@ describe('the share of ripe truffle found', () => {
 const others = COMPANIONS.filter((one) => one !== 'mudge');
 describe('the natures of the five', () => {
   it('are ratings from 1 to 5, and those of Mudge and the hired dog are what they always were', () => {
-    for (const one of COMPANIONS) for (const key of ['nose', 'drive', 'steadiness'] as const) expect([1, 2, 3, 4, 5], `${one} ${key}`).toContain(NATURE[one][key]);
-    expect(NATURE.mudge).toMatchObject({ nose: 3, drive: 4, steadiness: 4 });
+    for (const one of COMPANIONS) for (const key of ['nose', 'drive', 'stamina', 'steadiness'] as const) expect([1, 2, 3, 4, 5], `${one} ${key}`).toContain(NATURE[one][key]);
+    expect(NATURE.mudge).toMatchObject({ nose: 3, drive: 4, stamina: 5, steadiness: 4 });
     expect(NATURE.hire).toEqual({ drive: 4, steadiness: 3 });
   });
 
-  it.each([['nose', 'piglet', 1], ['drive', 'dachshund', -1], ['steadiness', 'cavalier', 1], ['steadiness', 'piglet', -1], ['trust', 'mudge', 1], ['learns', 'dachshund', 1], ['play', 'cavalier', 1]] as const)('put %s at its end with the %s alone', (key, who, way) => {
+  it.each([['nose', 'piglet', 1], ['drive', 'dachshund', -1], ['steadiness', 'cavalier', 1], ['steadiness', 'piglet', -1], ['stamina', 'cavalier', -1], ['wander', 'beagle', 1], ['bite', 'piglet', 1], ['trust', 'mudge', 1], ['learns', 'dachshund', 1], ['play', 'cavalier', 1]] as const)('put %s at its end with the %s alone', (key, who, way) => {
     for (const other of COMPANIONS) if (other !== who) expect((NATURE[who][key] - NATURE[other][key]) * way, other).toBeGreaterThan(0);
   });
 
