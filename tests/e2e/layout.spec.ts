@@ -41,6 +41,22 @@ const faults = (page: Page): Promise<string[]> => page.evaluate(() => {
     if (cover !== null) wrong.add(`covered: ${name} by ${nameOf(cover)}`);
   }
 
+  for (const one of [top, ...top.querySelectorAll('*')]) {
+    if (!one.matches('button, a[href], summary, textarea, input, [role=switch], [role=radio], [role=tab]') || !seen(one) || one.matches(':disabled')) continue;
+    const moved = show(one), box = one.getBoundingClientRect(), view = windowOf(one), name = nameOf(one);
+    if (box.width < LEAST - 0.5 || box.height < LEAST - 0.5) wrong.add(`too small: ${name} is ${px(box.width)} by ${px(box.height)}`);
+    const over = Math.max(view.left - box.left, box.right - view.right, view.top - box.top, box.bottom - view.bottom);
+    if (over > 1) { wrong.add(`out of reach: ${name} by ${px(over)}${moved ? ', and nothing there scrolls' : ''}`); continue; }
+    const cover = hit(one, box.left + box.width / 2, box.top + box.height / 2);
+    if (cover !== null) wrong.add(`covered: ${name} by ${nameOf(cover)}`);
+  }
+
+  for (const one of [top, ...top.querySelectorAll('*')]) {
+    if (!seen(one) || one === main || one.textContent.trim() === '') continue;
+    const { overflowY, fontSize } = getComputedStyle(one);
+    if ((overflowY === 'hidden' || overflowY === 'clip') && one.scrollHeight > one.clientHeight + parseFloat(fontSize) * 0.3) wrong.add(`cuts off its own text: ${nameOf(one)}, ${one.scrollHeight} in ${one.clientHeight}`);
+  }
+
   const words = document.createTreeWalker(top, NodeFilter.SHOW_TEXT);
   while (words.nextNode() !== null) {
     const text = words.currentNode, one = text.parentElement;
@@ -108,6 +124,9 @@ const SCREENS = {
   'the advice, all of it': from('tested', (page) => tap(page, 'advice')),
   'the work, when the advice is closed again': from('tested', async (page) => { await tap(page, 'advice'); await tap(page, 'advice'); await expect(page.getByTestId('advice')).toHaveAttribute('aria-expanded', 'false'); }),
   'a header with a forecast': from('forecast', (page) => expect(page.getByTestId('forecast')).toBeVisible()),
+  'news from the Almanac': title(null, async (page) => { await tap(page, 'start'); await tap(page, 'letter'); await tap(page, 'job-lime'); await tap(page, 'all'); await tap(page, 'do'); await expect(page.getByText('New in the Almanac')).toBeVisible(); }),
+  'leaving the truffles, asked twice': from('winter', async (page) => { await tap(page, 'end'); await expect(page.getByTestId('end')).toHaveText('Leave the truffles?'); }),
+  'a game that could not start': async (page, more) => { await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; }); await lay(page, null, more); await page.goto('./'); await expect(page.getByRole('alert')).toContainText('The game could not start'); },
   'planting': from('limed', async (page) => { await tab(page, 'Ground'); await tap(page, 'job-plant'); await tap(page, 'all'); }),
   'a job without choices': from('young', (page) => tap(page, 'job-soil')),
   'a block that has been tested': from('tested', async (page) => { await tap(page, 'job-roots'); await tap(page, 'all'); await tap(page, 'do'); await page.getByTestId('block-1').dispatchEvent('click'); await expect(page.getByText('Mating types')).toBeVisible(); }),
@@ -123,6 +142,7 @@ const SCREENS = {
   'a dog that sits': from('hunt', async (page) => { await lead(page, walk(morningOf(at('hunt'), { patient: true }))); }),
   'the lift': from('hunt', (page) => digging(page, 'hunt')),
   'the basket': from('hunt', async (page) => { const twin = await digging(page, 'hunt'); await lift(page); dig(twin); while (!twin.over) { await lead(page, walk(twin)); await tap(page, 'praise'); await lift(page); dig(twin); } await expect(page.getByTestId('done')).toBeVisible(); }),
+  'the basket of a lesson': from('untrained', async (page) => { const twin = morningOf(at('untrained'), { lesson: true, patient: true }); await tab(page, 'Kennel'); await tap(page, 'train'); while (!twin.over) { await lead(page, walk(twin)); await tap(page, 'praise'); await lift(page); dig(twin); } await expect(page.getByTestId('done')).toBeVisible(); }),
   'the first truffle': from('firstHunt', async (page) => { await tap(page, 'skip'); await expect(page.getByTestId('first')).toBeVisible(); }),
   'the pigs': from('pigs'), 'the wrong truffle': from('wrong'), 'cabbage day': from('cabbage'),
   'what came of an event': from('wrong', (page) => answer(page)),
@@ -130,6 +150,7 @@ const SCREENS = {
   'the market': from('market'),
   'an evening': from('evening', (page) => page.locator('summary').tap()),
   'the Lifeline': from('lifeline'),
+  'the Lifeline, asked twice': from('lifeline', async (page) => { await tap(page, 'way-coop'); await expect(page.getByTestId('way-coop')).toContainText('Shake on it?'); }),
   'the loan cleared': from('won'),
   'the end: won': from('won', async (page) => { await tap(page, 'finish'); await comes(page, 'over'); }),
   'the end: short': from('lastEvening', end),
@@ -147,6 +168,8 @@ test('looking a screen over finds what is wrong with it', async ({ page }) => {
   const after = async (css: string): Promise<string> => { const style = await page.addStyleTag({ content: css }), found = (await faults(page)).join('\n'); await style.evaluate((element) => { (element as Element).remove(); }); return found; };
   expect(await after('[data-testid=cash] { width: 40px !important }')).toMatch(/too small: button "Ledger[^]*spills out of its button/);
   expect(await after('[data-testid=end] { position: relative; top: 60px }')).toContain('out of reach: button "End season');
+  expect(await after('[data-testid=job-soil] small { max-height: 8px; overflow: hidden }')).toContain('cuts off its own text: small');
+  expect(await after('[data-testid=job-soil] small { max-height: 8px; overflow: clip }')).toContain('cuts off its own text: small');
   expect(await after('nav { width: 130% }')).toContain('wider than the screen: nav');
   expect(await after('[data-testid=board] { z-index: 9 }')).toContain('covered: button "Ledger');
   expect(await after('[data-testid=advice] { height: 20px; min-height: 0 !important; overflow: hidden }')).toMatch(/too small: button[^]*cut off above or below/);
