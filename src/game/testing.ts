@@ -67,9 +67,9 @@ function sensible(rng: Rng, state: GameState): Command {
   }
 }
 
-/** Plays one run to its end. `step` is handed each command, and is the one to apply it. The same seed presses the same things. */
-export function randomRun(seed: number, step: (state: GameState, command: Command) => void): GameState {
-  const rng = createRng(mixSeed(seed, 0x5eed)), state = newGame(seed);
+/** Plays one run to its end. `step` is handed each command, and is the one to apply it. The same seed presses the same things. A test may hand in a state to start from. */
+export function randomRun(seed: number, step: (state: GameState, command: Command) => void, state: GameState = newGame(seed)): GameState {
+  const rng = createRng(mixSeed(seed, 0x5eed));
   // Some people poke at everything, and some mostly tend the orchard.
   const wild = seed % 3 === 0 ? 0.5 : 0.04;
   for (let pressed = 0; state.phase !== 'over' && pressed < 5_000; pressed += 1) step(state, rng.next() < wild ? ANY[pick(rng, TYPES)](rng) : sensible(rng, state));

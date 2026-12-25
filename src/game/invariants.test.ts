@@ -1,7 +1,7 @@
 /** What must be true of every run, whatever is pressed. Each is tried over many seeded runs, and a failure names its seed. */
 import { describe, expect, it } from 'vitest';
 import { isCard } from './cards';
-import { BLOCKS, CONTRACTS, LIFELINES, seasonOf } from './content';
+import { BLOCKS, CONTRACTS, GOAL, LIFELINES, seasonOf } from './content';
 import { saleOf, sell } from './money';
 import { newGame } from './newGame';
 import { createRng } from './rng';
@@ -132,24 +132,32 @@ describe('a run', () => {
       apply(trial, command);
       expect(JSON.stringify(trial), `${why}: ${at(seed, state, command)}`).toBe(before);
     };
-    for (const seed of SEEDS) {
+    const run = (seed: number, from?: GameState): GameState => {
+      const seen = new Set<Phase>();
       let pressed = 0;
-      randomRun(seed, (state, command) => {
+      return randomRun(seed, (state, command) => {
         phases.add(state.phase);
         tryOn(seed, state, command);
-        // Every few steps, one of every command is tried against the state as it stands.
-        if (pressed % 23 === 0) for (const make of Object.values(ANY)) tryOn(seed, state, make(rng));
+        // One of every command is tried the first time that a run is in a phase, and every few steps after.
+        if (!seen.has(state.phase) || pressed % 23 === 0) for (const make of Object.values(ANY)) tryOn(seed, state, make(rng));
+        seen.add(state.phase);
         pressed += 1;
         apply(state, command);
-      });
-      const over = randomRun(seed, apply);
+      }, from);
+    };
+    for (const seed of SEEDS) {
+      const over = run(seed);
       for (const make of Object.values(ANY)) tryOn(seed, over, make(rng));
+      // Few runs are ever won, so these begin with the crop that wins already seen.
+      run(seed, Object.assign(newGame(seed), { bestKg: GOAL.kg }));
     }
     expect([...phases].sort()).toEqual(['evening', 'event', 'hunt', 'lifeline', 'market', 'won', 'work']);
     // Or else the test would prove less than it says.
+    const unheard = Object.entries(HEARD).flatMap(([phase, heard]) => Object.keys(ANY).filter((type) => !(heard as readonly string[]).includes(type)).map((type) => `${type} in ${phase}`));
+    expect(unheard.filter((why) => !met.has(why))).toEqual([]);
     expect([...met]).toEqual(expect.arrayContaining([
       'too little labour', 'too little money', 'unfit block', 'bad season', 'second harvest', 'no dog', 'no debt', 'contract size not offered', 'tour before the first truffle', 'an answer that cannot be afforded',
-      'no such block', 'end in over', 'sell in work', 'card in work', 'end in evening', 'harvest in market',
+      'no such block',
     ]));
   });
 
