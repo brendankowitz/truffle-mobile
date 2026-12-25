@@ -16,9 +16,10 @@ export default defineConfig({
   reporter: 'list',
   // Only tests/e2e/offline.spec.ts lets the service worker in. It serves the game itself.
   use: { baseURL: 'http://localhost:4173', trace: 'on-first-retry', serviceWorkers: 'block' },
+  // One pixel to a point is a quarter of the drawing, and nothing here looks at the pictures.
   projects: [
-    { name: 'phone', use: { ...devices['iPhone 13'], browserName: 'chromium' } },
-    { name: 'phone-webkit', use: { ...devices['iPhone 13'] } },
+    { name: 'phone', use: { ...devices['iPhone 13'], browserName: 'chromium', deviceScaleFactor: 1 } },
+    { name: 'phone-webkit', use: { ...devices['iPhone 13'], deviceScaleFactor: 1 } },
   ],
   // Always builds. A server left running would quietly test whatever it was built from.
   webServer: { command: 'npm run build && npm run preview -- --port 4173 --strictPort', url: 'http://localhost:4173', reuseExistingServer: false, timeout: 180_000 },
