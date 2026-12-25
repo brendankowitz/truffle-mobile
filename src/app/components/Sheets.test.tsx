@@ -117,6 +117,7 @@ it.each(ENDS)('ends the run %s, tells what the ground knew, and keeps the notebo
   const { game, state, kept } = await at(run());
   tap(last);
   expect(state.ending).toBe(ending);
+  expect(kept.profile().wins).toBe(ending === 'won' ? 1 : 0);
   expect(heading()).toBe(ENDINGS[ending].title);
   expect(screen.getByRole('dialog')).toHaveTextContent(ENDINGS[ending].told);
   tap('ground');
