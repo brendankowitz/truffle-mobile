@@ -63,6 +63,8 @@ const MOMENTS = {
   limed: [CAREFUL, (s) => working(s) && s.season === 3],
   /** Trees in, nothing tested yet, and enough money for more. */
   young: [{ ...CAREFUL, tests: false }, (s) => working(s) && s.season === 5],
+  /** Somebody has said what the summer will bring, and there is a lot of money to show beside it. */
+  forecast: [CAREFUL, (s) => working(s) && s.perks.forecast !== null && s.cash > 10_000],
   untrained: [{ ...CAREFUL, dog: true }, (s) => working(s) && s.season === 5 && s.dog !== null && s.dog.lessons === 0],
   tested: [CAREFUL, (s) => working(s) && s.season > 16 && s.cash > 3_000 && s.blocks.some(({ brule }) => brule) && s.blocks.some(({ known }) => known.mating !== null && Math.abs(known.mating.value - 50) > 4)],
   autumn: [{ ...CAREFUL, repays: false }, (s) => working(s) && s.season > 28 && seasonOf(s.season) === 'autumn' && s.loan > 10_000 && s.cash > 10_500],

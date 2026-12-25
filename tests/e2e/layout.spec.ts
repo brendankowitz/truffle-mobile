@@ -10,8 +10,9 @@ const SIZES = [{ width: 390, height: 844 }, { width: 360, height: 640 }] as cons
 
 /** Looks over whatever is up, and says in words what is wrong with it. */
 const faults = (page: Page): Promise<string[]> => page.evaluate(() => {
+  // What lies over the rest is all that can be used: a sheet, or the advice while it is open, which another tap closes.
   const LEAST = 44, wrong = new Set<string>(), { innerWidth: wide, innerHeight: high } = window, main = document.querySelector('main') ?? document.body;
-  const dialogs = [...main.querySelectorAll('[role=dialog], [role=alert]')], top = dialogs.at(-1) ?? main;
+  const dialogs = [...main.querySelectorAll('[role=dialog], [role=alert]')], top = dialogs.at(-1) ?? main.querySelector('[data-testid=advice][aria-expanded=true]') ?? main;
   /** The blocks as buttons for a screen reader are out of sight on purpose. */
   const seen = (one: Element): boolean => one.closest('[inert], [aria-hidden=true], [aria-label=Blocks]') === null && one.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && one.getBoundingClientRect().width > 0;
   const nameOf = (one: Element): string => `${one.tagName.toLowerCase()} "${(one.getAttribute('aria-label') ?? one.textContent).trim().replace(/\s+/g, ' ').slice(0, 40)}"`;
@@ -19,6 +20,8 @@ const faults = (page: Page): Promise<string[]> => page.evaluate(() => {
   const parents = (one: Element): Element[] => { const all: Element[] = []; for (let at = one.parentElement; at !== null; at = at.parentElement) all.push(at); return all; };
   /** What a finger cannot scroll. A page can, which would hide that something is out of reach. */
   const stuck = (one: Element): boolean => { const { overflowX, overflowY } = getComputedStyle(one); return overflowX === 'hidden' || overflowY === 'hidden' || one === document.documentElement; };
+  /** Whether it stays where it is, because nothing round it scrolls. */
+  const still = (one: Element): boolean => getComputedStyle(one).overflowY !== 'auto';
   const show = (one: Element): boolean => { one.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' }); let moved = false; for (const at of parents(one)) if (stuck(at) && (at.scrollTop !== 0 || at.scrollLeft !== 0)) { at.scrollTop = 0; at.scrollLeft = 0; moved = true; } return moved; };
   /** The part of the screen in which something can be seen, after whatever is round it has cut off the rest. */
   const windowOf = (one: Element): { left: number; right: number; top: number; bottom: number } => {
@@ -28,8 +31,8 @@ const faults = (page: Page): Promise<string[]> => page.evaluate(() => {
   };
   const hit = (one: Element, x: number, y: number): Element | null => { const on = document.elementFromPoint(x, y); return on === null || one.contains(on) || on.contains(one) ? null : on; };
 
-  for (const one of top.querySelectorAll('button, a[href], summary, textarea, input, [role=switch], [role=radio], [role=tab]')) {
-    if (!seen(one) || one.matches(':disabled')) continue;
+  for (const one of [top, ...top.querySelectorAll('*')]) {
+    if (!one.matches('button, a[href], summary, textarea, input, [role=switch], [role=radio], [role=tab]') || !seen(one) || one.matches(':disabled')) continue;
     const moved = show(one), box = one.getBoundingClientRect(), view = windowOf(one), name = nameOf(one);
     if (box.width < LEAST - 0.5 || box.height < LEAST - 0.5) wrong.add(`too small: ${name} is ${px(box.width)} by ${px(box.height)}`);
     const over = Math.max(view.left - box.left, box.right - view.right, view.top - box.top, box.bottom - view.bottom);
@@ -51,7 +54,7 @@ const faults = (page: Page): Promise<string[]> => page.evaluate(() => {
     // What is taller than its window can be scrolled through.
     if (box.height <= view.bottom - view.top && (box.top < view.top - slack || box.bottom > view.bottom + slack)) wrong.add(`cut off above or below: ${name} by ${px(Math.max(view.top - box.top, box.bottom - view.bottom))}`);
     const holder = one.closest('button, summary, [role=switch], td, th, dd, dt');
-    if (holder !== null) { const round = holder.getBoundingClientRect(); if (box.left < round.left - 1 || box.right > round.right + 1 || box.top < round.top - slack || box.bottom > round.bottom + slack) wrong.add(`spills out of its ${holder.tagName.toLowerCase()}: ${name}`); }
+    if (holder !== null && getComputedStyle(one).position !== 'absolute') { const round = holder.getBoundingClientRect(); if (box.left < round.left - 1 || box.right > round.right + 1 || box.top < round.top - slack || box.bottom > round.bottom + slack) wrong.add(`spills out of its ${holder.tagName.toLowerCase()}: ${name}`); }
     if (getComputedStyle(one).pointerEvents === 'none') continue;
     const [line] = range.getClientRects();
     if (line === undefined) continue;
@@ -61,8 +64,9 @@ const faults = (page: Page): Promise<string[]> => page.evaluate(() => {
 
   for (const one of [top, ...top.querySelectorAll('*')]) {
     if (!seen(one) || one.closest('[data-testid=board], svg') !== null) continue;
-    const { left, right } = one.getBoundingClientRect(), { overflowX, overflowY } = getComputedStyle(one);
+    const { left, right, top: above, bottom } = one.getBoundingClientRect(), { overflowX, overflowY } = getComputedStyle(one);
     if (left < -1 || right > wide + 1) wrong.add(`wider than the screen: ${nameOf(one)} from ${px(left)} to ${px(right)}`);
+    if (overflowY === 'auto' && parents(one).every(still) && (above < -1 || bottom > high + 1)) wrong.add(`leaves the screen: ${nameOf(one)} from ${px(above)} to ${px(bottom)}`);
     if ((overflowX !== 'visible' || overflowY !== 'visible') && one.scrollWidth > one.clientWidth + 1 && one !== main) wrong.add(`scrolls sideways: ${nameOf(one)}, ${one.scrollWidth} in ${one.clientWidth}`);
   }
   return [...wrong];
@@ -102,6 +106,8 @@ const SCREENS = {
   'the Ground at the start': title(null, async (page) => { await tap(page, 'start'); await tap(page, 'letter'); }),
   'the Ground with every job': from('tested'),
   'the advice, all of it': from('tested', (page) => tap(page, 'advice')),
+  'the work, when the advice is closed again': from('tested', async (page) => { await tap(page, 'advice'); await tap(page, 'advice'); await expect(page.getByTestId('advice')).toHaveAttribute('aria-expanded', 'false'); }),
+  'a header with a forecast': from('forecast', (page) => expect(page.getByTestId('forecast')).toBeVisible()),
   'planting': from('limed', async (page) => { await tab(page, 'Ground'); await tap(page, 'job-plant'); await tap(page, 'all'); }),
   'a job without choices': from('young', (page) => tap(page, 'job-soil')),
   'a block that has been tested': from('tested', async (page) => { await tap(page, 'job-roots'); await tap(page, 'all'); await tap(page, 'do'); await page.getByTestId('block-1').dispatchEvent('click'); await expect(page.getByText('Mating types')).toBeVisible(); }),
