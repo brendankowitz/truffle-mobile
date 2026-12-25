@@ -47,7 +47,7 @@ function Known({ game, state, block }: { readonly game: Game; readonly state: Ga
   const age = tree === null ? 0 : ageOf(block, state.season);
   return (
     <div className="known">
-      <div className="top"><div><b>Block {nameOf(id)}</b><small>{tree === null || stock === null ? `Bare ground${block.doses > 0 ? `, limed ${count(block.doses, 'time')}` : ''}` : `${TREE_WORDS[tree].name}, ${STOCK_WORDS[stock].name.toLowerCase()}, ${age === 0 ? 'just planted' : count(age, 'year')}`}</small></div><button type="button" className="link" onClick={() => { game.tapBlock(id); }}>Back</button></div>
+      <div className="top"><div><b>Block {nameOf(id)}</b><small>{tree === null || stock === null ? `Bare ground${block.doses > 0 ? `, limed ${count(block.doses, 'time')}` : ''}` : `${TREE_WORDS[tree].name}, ${STOCK_WORDS[stock].name.toLowerCase()}, ${age === 0 ? 'just planted' : count(age, 'year')}`}</small></div><button type="button" className="link" onClick={({ detail }) => { game.tapBlock(id); if (detail === 0) document.querySelector<HTMLElement>(`[data-testid=block-${id}]`)?.focus(); }}>Back</button></div>
       <dl>
         <div><dt>pH</dt><dd className={known.ph !== null && known.ph.value < 7.5 ? 'red' : ''}>{known.ph === null ? 'Not tested' : `${known.ph.value.toFixed(1)}${old(known.ph.at)}`}</dd></div>
         <div><dt>Water</dt><dd>{known.water === null ? 'Not tested' : known.water.value < 30 ? 'Dry' : known.water.value > 60 ? 'Plenty' : 'Enough'}</dd></div>

@@ -17,6 +17,7 @@ import { Kennel } from './Kennel';
 import { Ledger } from './Ledger';
 import { Face, Meter, Picture } from './Parts';
 import { Sheets } from './Sheets';
+import { useBack } from './useBack';
 import { useRoom } from './useRoom';
 import { useSure } from './useSure';
 
@@ -25,10 +26,10 @@ const TABS: readonly { readonly id: Tab; readonly name: string; readonly icon: s
 export function Play({ game, state }: { readonly game: Game; readonly state: GameState }): ReactElement {
   const top = useRef<HTMLDivElement>(null), bottom = useRef<HTMLDivElement>(null), [ledger, setLedger] = useState(false), hunting = game.outing !== null, working = state.phase === 'work' && !hunting;
   // While blocks are being picked, the land gets the room.
-  const picking = game.held !== null || game.way !== null;
+  const picking = game.held !== null || game.way !== null, covered = !working || ledger || game.letter;
   useRoom(game, top, bottom, !hunting, picking);
+  useBack(game, bottom, covered);
   if (game.outing !== null) return <HuntView game={game} outing={game.outing} top={top} bottom={bottom} />;
-  const covered = !working || ledger || game.letter;
   return (
     <>
       <div className="head" ref={top} inert={covered}>
@@ -42,7 +43,7 @@ export function Play({ game, state }: { readonly game: Game; readonly state: Gam
       <button type="button" className="below" aria-pressed={game.below} inert={covered} onClick={() => { game.lift(); }}>{game.below ? 'Put the grass back' : 'Look below'}</button>
       <div className={`dock ${picking ? 'picking' : ''}`} ref={bottom} inert={covered}>
         {!picking && <Advice game={game} state={state} />}
-        <div className="panel" key={game.tab}>
+        <div className="panel" key={game.tab} tabIndex={-1}>
           {game.tab === 'ground' && <Ground game={game} state={state} />}{game.tab === 'farm' && <Farm game={game} state={state} />}{game.tab === 'kennel' && <Kennel game={game} state={state} />}{game.tab === 'bank' && <Bank game={game} state={state} />}
         </div>
         <nav className="tabs">{TABS.map(({ id, name, icon }) => <button key={id} type="button" aria-current={game.tab === id ? 'page' : undefined} onClick={() => { game.go(id); }}><Picture name={`icon-${icon}`} />{name}</button>)}<End game={game} state={state} /></nav>

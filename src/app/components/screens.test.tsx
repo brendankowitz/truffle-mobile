@@ -116,6 +116,39 @@ it('takes Mudge training', async () => {
   expect(game.outing?.lesson).toBe(true);
   expect(screen.getByTestId('home')).toBeInTheDocument();
 });
+it('hands the focus to Back when blocks are to be picked, and to the tile again afterwards', async () => {
+  const { game } = await at(orchard({}));
+  const back = (): HTMLElement => screen.getByRole('button', { name: 'Back' });
+  tap('job-lime');
+  expect(back()).toHaveFocus();
+  fireEvent.click(back());
+  expect(screen.getByTestId('job-lime')).toHaveFocus();
+  tap('job-lime'); tap('block-3'); tap('do');
+  expect(screen.getByTestId('job-lime')).toHaveFocus();
+  tap('job-lime'); act(() => { screen.getByTestId('block-3').focus(); });
+  fireEvent.keyDown(screen.getByTestId('block-3'), { key: 'Escape' });
+  expect(game.held).toBeNull();
+  expect(screen.getByTestId('job-lime')).toHaveFocus();
+  tap('job-lime');
+  // Without labour there is no tile to go to.
+  act(() => { Object.assign(game.state as GameState, { labour: 0 }); game.look(null); });
+  expect(screen.getByTestId('job-lime')).toBeDisabled();
+  expect(document.activeElement).toHaveClass('panel');
+  act(() => { screen.getByTestId('block-3').focus(); }); tap('block-3'); fireEvent.click(back());
+  expect(screen.getByTestId('block-3')).toHaveFocus();
+});
+it('does the same for who goes looking, and leaves the focus on a tab that was chosen instead', async () => {
+  const { game } = await at(reach((s) => s.phase === 'work' && hasFruit(s) && !s.harvested && s.labour >= 2));
+  tap('way-rake');
+  expect(screen.getByRole('button', { name: 'Back' })).toHaveFocus();
+  fireEvent.keyDown(document.body, { key: 'Escape' });
+  expect(game.way).toBeNull();
+  expect(screen.getByTestId('way-rake')).toHaveFocus();
+  tap('way-rake');
+  const farm = screen.getByRole('button', { name: 'Farm' });
+  act(() => { farm.focus(); }); click('Farm');
+  expect(farm).toHaveFocus();
+});
 it('keeps the keys out of the morning while a truffle is lifted, and while the basket is up', async () => {
   const { game } = await at(orchard({ dog: newDog() }), 'Kennel');
   tap('train');
