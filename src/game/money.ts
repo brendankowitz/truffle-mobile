@@ -51,14 +51,16 @@ export function sell(state: GameState): void {
 
 export const goalMet = (state: GameState): boolean => state.bestKg >= GOAL.kg && state.loan <= 0 && state.owed <= 0;
 
-const DOWN: Readonly<Record<Rating, Rating>> = { A: 'C', B: 'C', C: 'D', D: 'D' }, UP: Readonly<Record<Rating, Rating>> = { D: 'C', C: 'B', B: 'A', A: 'A' };
+// One losing year takes a rating no lower than C. D is for two in a row.
+const DOWN: Readonly<Record<Rating, Rating>> = { A: 'C', B: 'C', C: 'C', D: 'D' }, UP: Readonly<Record<Rating, Rating>> = { D: 'C', C: 'B', B: 'A', A: 'A' };
 /** Closes a year. Returns whether the bank has lost patience. */
 export function closeYear(state: GameState): boolean {
   const year = state.years.at(-1);
   if (year === undefined) return false;
   year.cash = state.cash;
   if (state.cash < 0) {
-    state.strikes += 1; state.goodYears = 0; state.rating = DOWN[state.rating];
+    state.strikes += 1; state.goodYears = 0;
+    state.rating = state.strikes >= 2 ? 'D' : DOWN[state.rating];
     return state.strikes >= 2;
   }
   state.strikes = 0;

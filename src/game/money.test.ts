@@ -88,8 +88,12 @@ describe('the end of a year', () => {
   }
   const bad = [-1, false] as const, good = [0, true] as const, flat = [0, false] as const;
 
-  it.each(['A', 'B'] as const)('below zero takes a rating of %s to C, and a second in a row to D and a Lifeline', (rating) => {
+  it.each(['A', 'B', 'C'] as const)('below zero takes a rating of %s to C, and a second in a row to D and a Lifeline', (rating) => {
     expect(years(rating, bad, bad)).toEqual([['C', false], ['D', true]]);
+  });
+
+  it('leaves a D as it is after one losing year', () => {
+    expect(years('D', bad)).toEqual([['D', false]]);
   });
 
   it('mends a C with one profitable year, and a B with two more', () => {
