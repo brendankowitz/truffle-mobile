@@ -70,7 +70,7 @@ export class Game {
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') this.#leave(); else this.#sound.resume(); this.#stage?.rest(document.visibilityState === 'hidden'); });
     window.addEventListener('pagehide', () => { this.#leave(); });
     // Another tab has played on. What it saved is the later game, so this one steps back.
-    window.addEventListener('storage', () => { const other = parseProfile(this.#store.read()); if (!other.writable || this.screen === 'loading') { this.kept &&= other.writable; return; } this.profile = other.profile; this.state = null; this.outing = null; this.#stage?.closeHunt(); this.#go('title'); });
+    window.addEventListener('storage', () => { const other = parseProfile(this.#store.read()); if (!other.writable || this.screen === 'loading') { this.kept &&= other.writable; return; } this.profile = other.profile; this.#letGo(); this.state = null; this.outing = null; this.#stage?.closeHunt(); this.#go('title'); });
     // A browser only lets sound start inside a tap.
     window.addEventListener('pointerup', () => { if (this.profile.settings.sound) this.#sound.unlock(); });
   }
@@ -98,7 +98,9 @@ export class Game {
   get calm(): boolean { return this.profile.settings.calm || this.#lessMotion.matches; }
   #settle(): void { if (this.#stage !== null) this.#stage.still = this.calm; this.#changed(); }
 
-  title(): void { this.#save(); this.#show ??= showpiece(); this.held = null; this.chosen = null; this.below = false; this.way = null; this.state = null; this.#go('title'); }
+  /** Whatever was picked up belongs to the orchard that is being left. */
+  #letGo(): void { this.held = null; this.chosen = null; this.below = false; this.way = null; }
+  title(): void { this.#save(); this.#show ??= showpiece(); this.#letGo(); this.state = null; this.#go('title'); }
   begin(): void { this.state = newGame(freshSeed(), this.profile.carry); this.profile = { ...this.profile, orchards: this.profile.orchards + 1 }; this.tab = 'ground'; this.letter = true; this.sound('season'); this.#save(); this.#go('play'); }
   goOn(): void {
     const { run } = this.profile;

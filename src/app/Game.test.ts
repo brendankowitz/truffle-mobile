@@ -101,6 +101,17 @@ describe('another tab', () => {
     game.goOn();
     expect(game.state).toMatchObject({ seed: 9 });
   });
+  it.each([
+    ['a held job and the look below', (game: Game) => { game.hold('lime'); game.mark(1, true); game.lift(); }],
+    ['a chosen block', (game: Game) => { game.tapBlock(2); }],
+    ['who goes looking, and where', (game: Game) => { game.look('hire'); game.tapBlock(5); }],
+  ])('lets go of %s when it steps back', async (_, take) => {
+    const { game } = await playing(newGame(5));
+    take(game);
+    window.dispatchEvent(new StorageEvent('storage'));
+    game.goOn();
+    expect([game.held, game.chosen, game.way, game.below]).toEqual([null, null, null, false]);
+  });
   const NEWER = JSON.stringify({ version: 2, everything: 'else' });
   it('never writes over a save from a later game', async () => {
     const { game, kept } = await open(store(NEWER));
