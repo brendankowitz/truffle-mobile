@@ -129,8 +129,13 @@ describe('what comes of cabbage day', () => {
     const outcomes = answered('cabbage', 2, ready);
     expect([...outcomes.keys()].sort()).toEqual(['ferrisRight', 'ferrisWrong']);
     expect(Math.abs((outcomes.get('ferrisRight')?.times ?? 0) / 1_000 - 0.35)).toBeLessThan(0.05);
-    expect(outcomes.get('ferrisRight')?.state.luck).toBeGreaterThan(1);
-    expect(outcomes.get('ferrisWrong')?.state.luck).toBeLessThan(0.9);
+    // What is told and what is found have to agree on every throw, not only the first.
+    for (let rng = 0; rng < 1_000; rng += 1) {
+      const state = ready();
+      state.rng = rng;
+      begin(state, 'cabbage');
+      if (answer(state, 2) === 'ferrisRight') expect(state.luck, `rng ${rng}`).toBeGreaterThan(1); else expect(state.luck, `rng ${rng}`).toBeLessThan(0.9);
+    }
   });
 });
 
