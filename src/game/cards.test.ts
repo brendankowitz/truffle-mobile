@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isCard } from './cards';
+import { CARDS, isCard } from './cards';
 import { newGame } from './newGame';
 import { apply } from './step';
 
@@ -28,5 +28,14 @@ describe('the evening deal', () => {
     const state = newGame(seed);
     apply(state, { type: 'end' });
     expect([state.cards, state.rng]).toEqual([cards, rng]);
+  });
+});
+
+describe('oyster shells', () => {
+  it('sweetens every block a little and never sours one', () => {
+    const state = newGame(1), before = [6, 8.05, 8.1, 8.6];
+    before.forEach((ph, id) => { const block = state.blocks[id]; if (block !== undefined) block.ph = ph; });
+    CARDS.shells.play(state);
+    [6.08, 8.1, 8.1, 8.6].forEach((ph, id) => { expect(state.blocks[id]?.ph, `block ${id}`).toBeCloseTo(ph, 10); });
   });
 });
