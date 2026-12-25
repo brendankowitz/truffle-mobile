@@ -1,16 +1,9 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { newGame, type Carry } from '@game/newGame';
 import type { GameState, Phase } from '@game/state';
-import type * as Step from '@game/step';
-import { CAREFUL, play, type Habits } from '../../tests/balance/players';
+import { apply } from '@game/step';
+import { randomRun } from '@game/testing';
 import { newProfile, parseProfile, type Profile } from './profile';
-
-const met = vi.hoisted((): { look: (value: unknown) => void } => ({ look: () => undefined }));
-// The players' every command is followed by a look at the state that it leaves.
-vi.mock('@game/step', async (original) => {
-  const step = await original<typeof Step>();
-  return { ...step, apply: (state: GameState, command: Step.Command): void => { step.apply(state, command); met.look(state); } };
-});
 
 const carry: Carry = { cash: 4_000, reputation: 1, mudge: true };
 const kept: Profile = { ...newProfile(), settings: { sound: false, patient: true, large: true, calm: true }, pages: ['brule'], unread: ['brule'], note: 'Lime first.', orchards: 3, bestKg: 12, wins: 1, carry };
@@ -54,17 +47,20 @@ describe('a saved run', () => {
     expect(reload(run)).toEqual({ ...kept, run: null });
   });
 
-  it('is kept in every state met in whole played runs', () => {
-    const players: Habits[] = [CAREFUL, { ...CAREFUL, way: 'mudge', borrows: true }, { ...CAREFUL, doses: 0, way: 'rake', works: false, fence: false }];
-    const phases = new Set<Phase>(), lost: string[] = [];
-    let seed = 0;
-    met.look = (value) => {
-      const state = value as GameState;
-      phases.add(state.phase);
-      if (reload(state).run === null) lost.push(`seed ${seed}, season ${state.season}, ${state.phase}`);
+  it('comes back exactly as it was from every state met in whole runs of anything pressed', () => {
+    const phases = new Set<Phase>();
+    let steps = 0, last: Phase | null = null;
+    const look = (seed: number, state: GameState): void => {
+      const { run } = reload(state), where = `seed ${seed}, season ${state.season}, ${state.phase}`;
+      if (run === null) expect.fail(`dropped: ${where}`);
+      // Strictly, so that a field that JSON drops or changes shows. It is slow, so not at every step of the same phase.
+      if (state.phase !== last || steps % 10 === 0) expect(run, where).toStrictEqual(state);
+      phases.add(state.phase); last = state.phase; steps += 1;
     };
-    for (const habits of players) for (seed = 0; seed < 8; seed += 1) { met.look(newGame(seed)); play(seed, habits); }
-    expect(lost).toEqual([]);
+    for (let seed = 0; seed < 40; seed += 1) {
+      look(seed, newGame(seed));
+      randomRun(seed, (state, command) => { apply(state, command); look(seed, state); });
+    }
     expect([...phases].sort()).toEqual(['evening', 'event', 'hunt', 'lifeline', 'market', 'over', 'won', 'work']);
   });
 });
