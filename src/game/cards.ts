@@ -54,11 +54,15 @@ export function readRoots(state: GameState, id: number): void {
   block.known.mating = { value: Math.round(block.mating), at };
 }
 
-/** Two different cards, and not the ones from last time. */
+/** Two different cards, and not the ones from last time unless there is too little else. An evening with no card could never be left. */
 export function deal(state: GameState): void {
-  const pool = (Object.entries(CARDS) as [CardId, Card][]).filter(([id, card]) => card.when(state) && !state.dealt.includes(id)).flatMap(([id, { weight = 1 }]) => Array.from({ length: weight }, () => id)), cards: CardId[] = [];
+  const turnsUp = (Object.entries(CARDS) as [CardId, Card][]).filter(([, card]) => card.when(state)), cards: CardId[] = [];
+  let dealt = state.dealt;
+  // The oldest are forgotten first. Some cards can always turn up, so this ends with two to choose from.
+  while (dealt.length > 0 && turnsUp.filter(([id]) => !dealt.includes(id)).length < 2) dealt = dealt.slice(0, -1);
+  const pool = turnsUp.filter(([id]) => !dealt.includes(id)).flatMap(([id, { weight = 1 }]) => Array.from({ length: weight }, () => id));
   while (cards.length < 2 && pool.some((id) => !cards.includes(id))) { const left = pool.filter((id) => !cards.includes(id)), card = left[Math.floor(roll(state) * left.length)]; if (card !== undefined) cards.push(card); }
   state.cards = cards;
-  state.dealt = [...cards, ...state.dealt].slice(0, 6);
+  state.dealt = [...cards, ...dealt].slice(0, 6);
 }
 
