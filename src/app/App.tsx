@@ -14,7 +14,8 @@ export function App({ game }: { readonly game: Game }): ReactElement {
   const host = useCallback((element: HTMLDivElement | null) => { if (element !== null) game.attach(element); }, [game]), [failed, setFailed] = useState(false), { screen } = game;
   return (
     <main className={`tw ${game.calm ? 'calm' : 'lively'} ${game.profile.settings.large ? 'large' : ''}`} data-screen={screen} data-phase={game.state?.phase} onKeyDown={(event) => { if (event.repeat && event.key === 'Enter') event.preventDefault(); }}>
-      <div className="canvas" ref={host} data-testid="board"
+      {/* The click does nothing. But browsers move a touch to the nearest thing that can be clicked, and without it a tap on a block went to the button beside it. */}
+      <div className="canvas" ref={host} data-testid="board" onClick={() => undefined}
         onPointerDown={(event) => { if (!event.isPrimary) return; event.currentTarget.setPointerCapture(event.pointerId); game.press(...where(event)); }} onPointerMove={(event) => { if (event.isPrimary) game.drag(...where(event)); }}
         onPointerUp={() => { game.release(); }} onPointerCancel={() => { game.release(); }} />
       {screen === 'loading' && <div className="over solid"><div className="loading"><p>Opening the gate</p><div className="bar"><i style={{ width: `${game.loaded * 100}%` }} /></div></div></div>}

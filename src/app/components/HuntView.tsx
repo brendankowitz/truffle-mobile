@@ -39,7 +39,8 @@ const RISE = 124;
 function Lift({ game, up, nicks, dug, patient, name }: { readonly game: Game; readonly up: number; readonly nicks: number; readonly dug: boolean; readonly patient: boolean; readonly name: string }): ReactElement {
   const from = useRef<number | null>(null), torn = dug ? nicks - 1 : nicks;
   return (
-    <div className="lift" data-testid="lift" role="dialog" aria-label="Lift the truffle" ref={land} tabIndex={-1}
+    // The click does nothing, but a finger that starts well beside the button is not taken for a tap on it, as on the board.
+    <div className="lift" data-testid="lift" role="dialog" aria-label="Lift the truffle" ref={land} tabIndex={-1} onClick={() => undefined}
       onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); from.current = event.clientY; }}
       onPointerMove={(event) => { if (from.current === null) return; game.pull((from.current - event.clientY) / REACH); from.current = event.clientY; }}
       onPointerUp={() => { from.current = null; }} onPointerCancel={() => { from.current = null; }}>
