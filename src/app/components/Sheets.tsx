@@ -84,7 +84,7 @@ function Market({ game, state }: Props): ReactElement | null {
       <Picture name={crop.quality >= 0.95 ? 'truffle-extra' : crop.quality >= 0.8 ? 'truffle-good' : 'truffle-nicked'} className="big" />
       <p>{kg >= GOAL.kg ? `That is a ${GOAL.kg} kilo winter.` : kg < 0.5 ? 'It is not much. It is not nothing, either.' : `The best winter so far is ${kilos(state.bestKg)} kg.`} A kilo fetches {dollars(kiloPrice(state))} this year.</p>
       <table className="entries"><tbody>{rows.filter(([, value]) => value !== '').map(([what, value]) => <tr key={what}><th scope="row">{what}</th><td>{value}</td></tr>)}
-        <tr className="sum"><th scope="row">Sold for</th><td className="green">{dollars(sale.money - sale.lost)}</td></tr>{sale.fine > 0 && <tr><th scope="row">For the broken promise</th><td className="red">{dollars(-sale.fine)}</td></tr>}</tbody></table>
+        <tr className="sum"><th scope="row">Sold for</th><td className="green">{dollars(sale.money - sale.lost)}</td></tr>{sale.freight > 0 && <tr><th scope="row">Washing, grading, freight</th><td className="red">{dollars(-sale.freight)}</td></tr>}{sale.fine > 0 &&<tr><th scope="row">For the broken promise</th><td className="red">{dollars(-sale.fine)}</td></tr>}</tbody></table>
       <button type="button" className="go whole" data-testid="sell" onClick={() => { game.do({ type: 'sell' }); }}>Sell</button>
     </Sheet>
   );

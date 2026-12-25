@@ -1,8 +1,9 @@
 /** Every sheet that wants an answer, and what the answer does. */
 import '@testing-library/jest-dom/vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { newGame } from '@game/newGame';
+import { saleOf } from '@game/money';
 import type { Cause } from '@game/replay';
 import type { Block, GameState, Note } from '@game/state';
 import { apply } from '@game/step';
@@ -80,6 +81,29 @@ it('weighs the crop and sells it', async () => {
   tap('sell');
   expect([state.crop, state.phase === 'market']).toEqual([null, false]);
   expect(state.cash).toBeGreaterThan(cash);
+});
+it('adds the money rows up to what the sale books', async () => {
+  const run = reach((s) => s.phase === 'market' && s.season > 26 && (s.crop?.black ?? 0) > 1);
+  Object.assign(run, { signed: (run.crop?.black ?? 0) + 1 });
+  const { state } = await at(run), sheet = screen.getByRole('dialog', { name: 'Market' }), sale = saleOf(state), cash = state.cash;
+  // The sheet's own numbers, read off the screen: a minus sign is the only sign it writes.
+  const money = (label: string): number => {
+    const text = within(sheet).getByRole('rowheader', { name: label }).closest('tr')?.querySelector('td')?.textContent ?? '';
+    return (text.startsWith('−') ? -1 : 1) * Number(text.replace(/\D/g, ''));
+  };
+  const shown = money('Sold for') + money('For the broken promise') + money('Washing, grading, freight');
+  expect(sale.fine).toBeGreaterThan(0);
+  expect(sale.freight).toBeGreaterThan(0);
+  expect(shown).toBe(sale.money - sale.lost - sale.fine - sale.freight);
+  tap('sell');
+  expect(state.cash - cash).toBe(shown);
+});
+it('leaves out the freight row when there is no crop to weigh', async () => {
+  const run = reach((s) => s.phase === 'market' && s.season > 26);
+  Object.assign(run, { signed: 0, crop: { ...run.crop, black: 0, over: 0, unripe: 0, rival: 0 } });
+  await at(run);
+  expect(screen.getByRole('dialog', { name: 'Market' }).querySelector('tr')).not.toBeNull();
+  expect(screen.queryByRole('rowheader', { name: 'Washing, grading, freight' })).toBeNull();
 });
 it('sums up the evening and deals the cards', async () => {
   const { game, state } = await at(reach((s) => s.phase === 'evening' && s.tale.length > 0 && s.cards.length === 2)), sent = vi.spyOn(game, 'do');
