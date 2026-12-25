@@ -72,7 +72,7 @@ export class Game {
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') this.#leave(); else this.#sound.resume(); this.#stage?.rest(document.visibilityState === 'hidden'); });
     window.addEventListener('pagehide', () => { this.#leave(); });
     // Another tab has played on. What it saved is the later game, so this one steps back. Other pages of the same site write things too.
-    window.addEventListener('storage', ({ key }) => { if (key !== KEY && key !== null) return; const other = parseProfile(this.#store.read()); this.kept &&= other.writable; if (!other.writable) return; this.profile = other.profile; if (this.screen === 'loading' || this.screen === 'failed') return; this.#letGo(); this.state = null; this.outing = null; this.#stage?.closeHunt(); this.#go('title'); });
+    window.addEventListener('storage', ({ key }) => { if (key !== KEY && key !== null) return; const other = parseProfile(this.#store.read()); this.kept &&= other.writable; if (!other.writable) return; this.profile = other.profile; this.#settle(); if (this.screen === 'loading' || this.screen === 'failed') return; this.#letGo(); this.state = null; this.outing = null; this.#stage?.closeHunt(); this.#go('title'); });
     // A browser only lets sound start inside a tap.
     window.addEventListener('pointerup', () => { if (this.profile.settings.sound) this.#sound.unlock(); });
   }

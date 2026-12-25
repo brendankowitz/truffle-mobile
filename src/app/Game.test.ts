@@ -152,6 +152,13 @@ describe('another tab', () => {
     expect([game.screen, game.profile.note]).toEqual(['play', '']);
     expect(game.state).toBe(state);
   });
+  it.each([true, false])('takes over less movement set to %s there, on the picture too', async (calm) => {
+    const { game, kept, stage } = await playing(newGame(5), { settings: { ...settings, calm: !calm } });
+    expect(stage.still).toBe(!calm);
+    kept.text = JSON.stringify({ ...newProfile(), settings: { ...settings, calm } });
+    window.dispatchEvent(new StorageEvent('storage', { key: KEY }));
+    expect([game.calm, stage.still]).toEqual([calm, calm]);
+  });
   /** A game whose picture is still on its way, when another tab writes. */
   async function overtaken(text: string): Promise<{ game: Game; kept: Kept }> {
     const kept = store({ note: 'old' }), game = new Game(kept);
