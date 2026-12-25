@@ -1,0 +1,52 @@
+/** Whatever the rules can produce has words for the player. */
+import { expect, it } from 'vitest';
+import { CARDS, type CardId } from '@game/cards';
+import { LIFELINES, SEASONS } from '@game/content';
+import { answer, begin, choicesOf, LABELS } from '@game/events';
+import { newGame } from '@game/newGame';
+import type { EventId } from '@game/state';
+import { apply } from '@game/step';
+import { orchard } from '../app/drive.testkit';
+import { CARD_WORDS } from './cards';
+import { CAUSES, ENDINGS, LIFELINE_WORDS, SKY_WORDS, TALES } from './endings';
+import { EVENT_WORDS, LABEL_WORDS } from './events';
+import { PEOPLE } from './people';
+
+const worded = (words: object, name: string): void => { for (const [key, value] of Object.entries(words)) if (!(name === 'empty' && key === 'could')) expect(value, `${name}.${key}`).not.toBe(''); };
+
+it('has a title, a line and what it does for every card', () => {
+  for (const id of Object.keys(CARDS) as CardId[]) worded(CARD_WORDS[id], id);
+  expect(Object.keys(CARD_WORDS).sort()).toEqual(Object.keys(CARDS).sort());
+});
+it('has words for every event, each of its choices and everything that can come of them', () => {
+  for (const id of Object.keys(LABELS) as EventId[]) {
+    const words = EVENT_WORDS[id], came = new Set<string>();
+    expect(Object.keys(PEOPLE)).toContain(words.who);
+    expect(LABEL_WORDS[LABELS[id]]).toBeTruthy();
+    for (const fence of [false, true]) for (let seed = 1; seed <= 60; seed += 1) {
+      const state = Object.assign(newGame(seed), { fence });
+      begin(state, id);
+      const choices = choicesOf(state, id);
+      expect(words.choices).toHaveLength(choices.length);
+      for (let choice = 0; choice < choices.length; choice += 1) came.add(answer(structuredClone(state), choice));
+    }
+    expect([...came].sort(), id).toEqual(Object.keys(words.outcomes).sort());
+  }
+});
+it('has words for every lifeline, and books each under a name', () => {
+  for (const way of Object.keys(LIFELINES) as (keyof typeof LIFELINES)[]) {
+    worded(LIFELINE_WORDS[way], way);
+    const state = Object.assign(newGame(1), { phase: 'lifeline' });
+    apply(state, { type: 'lifeline', way });
+    expect(state.lifeline).toBe(way);
+  }
+});
+it('has a tale for every one that a season can leave, and no spare ones', () => {
+  const told = new Set<string>();
+  for (let seed = 1; seed <= 80; seed += 1) for (const state of orchard(seed)) for (const id of state.tale) told.add(id);
+  expect([...told].sort()).toEqual(Object.keys(TALES).sort());
+});
+it('has a name for every sky in every season, and words for every ending and cause', () => {
+  for (const season of SEASONS) for (const sky of ['fair', 'dry', 'wet', 'frost', 'storm', 'still'] as const) expect(SKY_WORDS[season][sky]).toBeTruthy();
+  for (const [name, words] of [...Object.entries(ENDINGS), ...Object.entries(CAUSES)]) worded(words, name);
+});
