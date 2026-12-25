@@ -266,7 +266,7 @@ def turned(g, heading, shift):
 
 def printing(path, size, room, **k):
     """Prints one picture. Shadows fade out before the edge, and an animal that comes too near it is an error."""
-    pull(path, size, size, seed=7, **k); im = np.asarray(Image.open(path)).astype(np.float32); left, top, right, bottom = room; h, w = im.shape[:2]; a = im[..., 3]
+    pull(path, size, size, **{'seed': 7, **k}); im = np.asarray(Image.open(path)).astype(np.float32); left, top, right, bottom = room; h, w = im.shape[:2]; a = im[..., 3]
     ramp = lambda n, before, after: np.clip(np.minimum(np.arange(n) / max(before, 1e-3), np.arange(n)[::-1] / max(after, 1e-3)), 0, 1)
     for name, edge in (('left', a[:, :2]), ('right', a[:, -2:]), ('top', a[:2]), ('bottom', a[-2:])):
         if edge.max() > 160: raise SystemExit(f'{path}: cut off at the {name}')
