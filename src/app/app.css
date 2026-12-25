@@ -211,9 +211,12 @@ body { position: fixed; inset: 0; }
 .notebook > p { font: 900 calc(18px * var(--k)) / 1.25 Vollkorn, serif; }
 
 .head.hunt { flex-wrap: nowrap; padding: 7px 8px 7px 12px; }
-.left { flex: 1; }
+.head.hunt .when b { white-space: nowrap; }
+.left { display: flex; align-items: center; gap: 9px; margin-top: 3px; white-space: nowrap; }
 .dock.hunt { padding-top: 11px; padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
-.mood { min-height: 44px; font-weight: 700; font-size: calc(17px * var(--k)); text-align: center; display: grid; place-items: center; margin-bottom: 8px !important; }
+/* Two lines and one height of button, whatever they say, or the picture would jump. */
+.dock.hunt .go { min-height: calc(20px + 36px * var(--k)); }
+.mood { height: 2.6em; font-weight: 700; font-size: calc(17px * var(--k)); text-align: center; display: grid; place-items: center; margin-bottom: 8px !important; }
 .lift { position: absolute; inset: 0; z-index: 4; touch-action: none; background: #231b18c4; color: var(--paper); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 20px; }
 .lift > p { font: 900 calc(24px * var(--k)) / 1.15 Vollkorn, serif; text-align: center; }
 .lift .meter { flex: none; width: 200px; border-color: var(--paper); background: #0004; }

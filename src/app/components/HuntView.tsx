@@ -13,7 +13,7 @@ export function HuntView({ game, outing, top, bottom }: Props): ReactElement {
   const line = !ready ? 'Finding the lead' : sits ? `${name} sits, and looks at you.` : dog.mood === 'sniff' ? `${name} slows down. Nose to the ground.` : grades.length === 0 ? `Lead ${name} with your finger. Watch how fast the dog goes.` : 'On to the next. The scent drifts with the wind.';
   return (
     <>
-      <div className="head hunt" ref={top}><div className="when"><b>{lesson ? 'A lesson' : 'Winter morning'}</b><small>{lesson ? 'Buried targets' : count(grades.length, 'truffle')}</small></div><div className="left"><small>Morning</small><Meter of={hunt.left} name="What is left of the morning" /></div>
+      <div className="head hunt" ref={top}><div className="when"><b>{lesson ? 'A lesson' : 'Winter morning'}</b><div className="left"><small>{lesson ? 'Buried targets' : count(grades.length, 'truffle')}</small><Meter of={hunt.left} name="What is left of the morning" /></div></div>
         <button type="button" className="go dim slim" data-testid="home" onClick={() => { game.endOuting(); }}>Go home</button></div>
       <div className="dock hunt" ref={bottom}>
         <p className="mood" role="status" data-mood={dog.mood}>{line}</p>
