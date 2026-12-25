@@ -49,7 +49,8 @@ function Lift({ game, up, nicks, dug, patient, name }: { readonly game: Game; re
         <div className="mouth"><div className="truffle" key={torn} data-torn={torn > 0} style={{ transform: `translateY(${(1 - up) * RISE}px)` }}><Picture name={nicks === 0 ? 'truffle-extra' : nicks === 1 ? 'truffle-good' : nicks === 2 ? 'truffle-nicked' : 'truffle-pieces'} /></div></div>
         <svg viewBox="0 0 290 290" aria-hidden="true"><path className="lip" d="M35 200A110 32 0 0 0 255 200" /><path className={`hint ${up > 0 ? 'known' : ''}`} d="M145 276v-30M132 258l13-13 13 13" /></svg>
       </div>
-      {patient && <button type="button" className="go dim" onPointerDown={(event) => { event.stopPropagation(); }} onClick={() => { game.ease(); }}>Lift it for me</button>}
+      {/* Who asked for patient dogs sees it. For everybody else it is there for keys and screen readers, as a dog may dig before anybody has touched anything. */}
+      <button type="button" className={`go dim ${patient ? '' : 'keys'}`} onPointerDown={(event) => { event.stopPropagation(); }} onClick={() => { game.ease(); }}>Lift it for me</button>
     </div>
   );
 }
