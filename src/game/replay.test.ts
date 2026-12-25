@@ -22,3 +22,14 @@ describe('when torn roots could have been caught', () => {
     expect([replay?.cause, replay?.caught]).toEqual(['hurt', caught]);
   });
 });
+
+describe('a slow orchard', () => {
+  // Hazel planted in season 3 is as old as the year. It first fruits at five, or at seven where the ground is two years slow.
+  it.each([[4, 'young'], [5, 'late'], [6, 'late'], [7, 'late']])('calls trees of %i winters %s', (age, cause) => {
+    expect(replayOf(orchard(age * 4 + 3, 2, []))?.cause).toBe(cause);
+  });
+
+  it.each([[4, 'young'], [5, 'fine']])('and an orchard on time calls trees of %i winters %s', (age, cause) => {
+    expect(replayOf(orchard(age * 4 + 3, 0, []))?.cause).toBe(cause);
+  });
+});
