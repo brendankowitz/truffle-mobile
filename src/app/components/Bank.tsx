@@ -13,16 +13,17 @@ export function Bank({ game, state }: { readonly game: Game; readonly state: Gam
         <div><dt>Loan</dt><dd>{dollars(state.loan)}</dd></div><div><dt>Rating</dt><dd>{state.rating}, {(RATINGS[state.rating].rate * 100).toFixed(1).replace('.0', '')}% a year</dd></div>
         <div><dt>Each season</dt><dd>{dollars(upkeep + interest + dog)}</dd></div><div><dt>Lasts</dt><dd className={left !== null && left <= 3 ? 'red' : ''}>{left === null ? 'Over two years' : count(left, 'season')}</dd></div>
       </dl>
+      {/* Above the loan, which can be five buttons: a promise below the edge of a small screen would look like no choice at all. */}
+      {seasonOf(state.season) === 'autumn' && (state.season > 12 || state.bestKg > 0) && (
+        <div className="contract"><p><b>Promise the restaurants</b> <small>They pay the full price, the broker {SALE.broker * 100}%. Each kilo you miss costs {SALE.penalty * 100}%.</small></p>
+          <div className="picks" role="radiogroup" aria-label="Kilograms to promise">{CONTRACTS.map((kg) => <button key={kg} type="button" role="radio" aria-checked={state.signed === kg} onClick={() => { game.do({ type: 'sign', kg }); game.sound('tap'); }}><b>{kg === 0 ? 'None' : kg}</b></button>)}</div></div>
+      )}
       <div className="row">
         <button type="button" className="go dim" data-testid="borrow" disabled={lend <= 0} onClick={() => { game.do({ type: 'borrow', amount: lend }); }}>{lend > 0 ? `Borrow ${dollars(lend)}` : 'Borrow'}<small>{credit > 0 ? `Up to ${dollars(credit)}` : 'No credit left'}</small></button>
         {pay.map((amount) => <button key={amount} type="button" className="go dim" onClick={() => { game.do({ type: 'repay', amount }); }}>Repay {dollars(amount)}</button>)}
         {state.loan > 0 && <button type="button" className={`go ${state.bestKg >= GOAL.kg ? '' : 'dim'}`} data-testid="repay" disabled={whole <= 0} onClick={() => { game.do({ type: 'repay', amount: whole }); }}>{whole >= state.loan ? 'Clear the loan' : 'Repay all you have'}{whole > 0 && <small>{dollars(whole)}</small>}</button>}
         {state.owed > 0 && <button type="button" className="go" disabled={state.cash < state.owed} onClick={() => { game.do({ type: 'repayFerris' }); }}>Buy back the caravan<small>{dollars(state.owed)}</small></button>}
       </div>
-      {seasonOf(state.season) === 'autumn' && (state.season > 12 || state.bestKg > 0) && (
-        <div className="contract"><p><b>Promise the restaurants</b> <small>They pay the full price, the broker {SALE.broker * 100}%. Each kilo you miss costs {SALE.penalty * 100}%.</small></p>
-          <div className="picks" role="radiogroup" aria-label="Kilograms to promise">{CONTRACTS.map((kg) => <button key={kg} type="button" role="radio" aria-checked={state.signed === kg} onClick={() => { game.do({ type: 'sign', kg }); game.sound('tap'); }}><b>{kg === 0 ? 'None' : kg}</b></button>)}</div></div>
-      )}
       {seasonOf(state.season) === 'winter' && <p className="aside">Black truffle fetches {dollars(kiloPrice(state))} a kilo this winter.{state.signed > 0 ? ` You promised ${state.signed} kg.` : ''}</p>}
     </div>
   );
