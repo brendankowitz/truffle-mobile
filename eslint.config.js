@@ -11,12 +11,12 @@ const BROWSER_GLOBALS = [
 
 const IMPURE = [
   { object: 'Math', property: 'random', message: 'Use createRng from @game/rng. Determinism is a requirement.' },
-  { object: 'Math', property: 'hypot', message: 'Math.hypot is implementation-approximated. Use distance() from @game/board.' },
+  { object: 'Math', property: 'hypot', message: 'Math.hypot is implementation-approximated. Use Math.sqrt of the sum of squares (Math.sqrt is exact everywhere).' },
   { object: 'Date', property: 'now', message: 'The simulation never reads wall-clock time. dt is passed in.' },
   { object: 'globalThis', property: 'window', message: 'src/game must not touch browser globals.' },
 ];
 const INEXACT = ['sin', 'cos', 'tan', 'atan', 'atan2', 'exp', 'log', 'pow'].map((property) => ({
-  object: 'Math', property, message: 'Browsers may differ in its last digit, and then so would two phones with one belt code. Use @game/angle.',
+  object: 'Math', property, message: 'Browsers may differ in its last digit, and then two phones with one seed would play different games. Work it out with + - * / and Math.sqrt instead.',
 }));
 
 export default defineConfig([
@@ -73,7 +73,7 @@ export default defineConfig([
     },
   },
 
-  // A test may measure an angle the usual way.
+  // A test may use them.
   {
     files: ['src/game/**/*.test.ts'],
     rules: { 'no-restricted-properties': ['error', ...IMPURE] },
