@@ -33,7 +33,8 @@ export function Play({ game, state }: { readonly game: Game; readonly state: Gam
     return () => { watch.disconnect(); window.removeEventListener('resize', measure); };
   }, [game, hunting]);
   if (game.outing !== null) return <HuntView game={game} outing={game.outing} top={top} bottom={bottom} />;
-  const covered = !working || ledger || game.letter;
+  // While blocks are being picked, the land gets the room.
+  const covered = !working || ledger || game.letter, picking = game.held !== null || game.way !== null;
   return (
     <>
       <div className="head" ref={top} inert={covered}>
@@ -45,8 +46,8 @@ export function Play({ game, state }: { readonly game: Game; readonly state: Gam
       </div>
       <Blocks game={game} state={state} inert={covered} />
       <button type="button" className="below" aria-pressed={game.below} inert={covered} onClick={() => { game.lift(); }}>{game.below ? 'Put the grass back' : 'Look below'}</button>
-      <div className="dock" ref={bottom} inert={covered}>
-        <Advice game={game} state={state} />
+      <div className={`dock ${picking ? 'picking' : ''}`} ref={bottom} inert={covered}>
+        {!picking && <Advice game={game} state={state} />}
         <div className="panel" key={game.tab}>
           {game.tab === 'ground' && <Ground game={game} state={state} />}{game.tab === 'farm' && <Farm game={game} state={state} />}{game.tab === 'kennel' && <Kennel game={game} state={state} />}{game.tab === 'bank' && <Bank game={game} state={state} />}
         </div>
