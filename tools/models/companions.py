@@ -226,12 +226,15 @@ def animal(who, s, fine=.008):
             add([limb(base, half, R * .34, R * .36, flat=(n_, .36), k=.02), limb(half, peak, R * .36, R * .09, flat=(n_, .36), k=.03)], flat('#a3582a'), fine=fine * .8)
             add([limb(base + d * R * .14 + n_ * R * .10, half + d * R * .26 + n_ * R * .19, R * .22, R * .07, flat=(n_, .30))], flat('#e8a48f'), fine=fine * .7); continue
         if who == 'mudge' and y > 0:
-            # One ear is up,
+            # The one ear.
             base, d = at(-.12, y * .52, .66), unit(H[2] * .95 + out * .34 - H[0] * (.05 + .5 * swing)); n_ = unit(H[0] - out * .45); n_ = unit(n_ - d * np.dot(n_, d)); half, peak = base + d * R * .32, base + d * R * 1.06
             add([limb(base, half, R * .36, R * .37, flat=(n_, .36), k=.02), limb(half, peak, R * .37, R * .06, flat=(n_, .36), k=.03)], flat('#4a3029'), fine=fine * .8)
             add([limb(base + d * R * .10 + n_ * R * .09, half + d * R * .34 + n_ * R * .10, R * .22, R * .05, flat=(n_, .30))], flat('#d99a86'), fine=fine * .7); continue
-        lift, reach, w0, w1, fold = {'dachshund': (.42, 1.45, .26, .40, .10), 'cavalier': (.46, 1.62, .30, .46, .20), 'beagle': (.44, 1.38, .28, .42, .16), 'mudge': (.60, .92, .28, .32, 0), 'biscotti': (.44, 1.02, .30, .44, 0)}[who]
-        base = at(-.22, y * .74, lift); shoulder = base + (out * .34 - H[2] * .10) * R; d = unit(hang + out * (.10 + swing) - H[0] * swing * .5); end = shoulder + d * R * reach; n_ = unit(out - d * np.dot(out, d)); fl = (n_, .34); colour = {'dachshund': '#74452f', 'cavalier': '#93411f', 'beagle': '#a85a26', 'mudge': '#4a3029', 'biscotti': '#c79a5c'}[who]   # and the other is down
+        if who == 'mudge':
+            # Where the other was: a tuft, long healed.
+            r0 = at(-.10, y * .56, .66); add([limb(r0, r0 + (H[2] * .16 + out * .12 - H[0] * .10 * j) * R, R * .15, R * .05, k=.014) for j in (-1, .3, 1.6)], flat('#93491f'), fine=fine * .7); continue
+        lift, reach, w0, w1, fold = {'dachshund': (.42, 1.45, .26, .40, .10), 'cavalier': (.46, 1.62, .30, .46, .20), 'beagle': (.44, 1.38, .28, .42, .16), 'biscotti': (.44, 1.02, .30, .44, 0)}[who]
+        base = at(-.22, y * .74, lift); shoulder = base + (out * .34 - H[2] * .10) * R; d = unit(hang + out * (.10 + swing) - H[0] * swing * .5); end = shoulder + d * R * reach; n_ = unit(out - d * np.dot(out, d)); fl = (n_, .34); colour = {'dachshund': '#74452f', 'cavalier': '#93411f', 'beagle': '#a85a26', 'biscotti': '#c79a5c'}[who]
         ear = [limb(base, shoulder, R * w0 * .8, R * w0, k=.03), limb(shoulder, (shoulder + end) / 2, R * w0, R * w1, flat=fl, k=.03), limb((shoulder + end) / 2, end - d * R * w1 * .5, R * w1, R * w1 * .86, flat=fl, k=.02)]
         if who == 'cavalier': ear += [limb(end - d * R * .55 + H[0] * R * x, end + d * R * (.24 - abs(x) * .6) + H[0] * R * x * 1.35 + out * R * .05, R * .17, R * .04, flat=(n_, .5), k=.014) for x in (-.34, -.12, .12, .34)]   # feathers
         add(ear, flat(colour), fine=fine * .8, tuft=curls if curly else None)
