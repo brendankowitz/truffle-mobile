@@ -52,7 +52,7 @@ describe('the bank', () => {
     expect(worth(state)).toBe(70_000);
   });
 
-  it.each([['A', 25_000], ['B', 3_000], ['C', 0], ['D', 0]] as const)('at %s will lend $%i more against $30,000 owed', (rating, more) => {
+  it.each([['A', 25_000], ['B', 3_000], ['C', 0], ['D', 0]] as const)('at %s will lend $%i more against a debt of 30,000', (rating, more) => {
     expect(creditLeft(planted(rating, 30_000))).toBe(more);
   });
 
@@ -60,7 +60,7 @@ describe('the bank', () => {
     expect(creditLeft(planted(rating, 0))).toBe(most);
   });
 
-  it.each([['A', 450, 510], ['B', 563, 638], ['C', 750, 850], ['D', 1_050, 1_190]] as const)('at %s charges $%i a quarter on $30,000, and $%i with $4,000 overdrawn as well', (rating, plain, over) => {
+  it.each([['A', 450, 510], ['B', 563, 638], ['C', 750, 850], ['D', 1_050, 1_190]] as const)('at %s charges $%i a quarter on a debt of 30,000, and $%i when 4,000 overdrawn as well', (rating, plain, over) => {
     const state = planted(rating, 30_000);
     expect(seasonCosts(state).interest).toBe(plain);
     state.cash = -4_000;
@@ -121,7 +121,7 @@ describe('what truffle fetches', () => {
     expect(kiloPrice({ ...newGame(1), market: 1.3 })).toBe(1_300);
   });
 
-  it.each([['black', 7_000], ['over', 3_500], ['unripe', 1_400], ['rival', 1_750]] as const)('to the broker is 70%%, and less for %s truffle: ten kilos fetch $%i', (kind, money) => {
+  it.each([['black', 7_000], ['over', 3_500], ['unripe', 1_400], ['rival', 1_750]] as const)('to the broker is seven tenths of the price, and less for lower grades: ten kilos of %s truffle fetch $%i', (kind, money) => {
     expect(sold({ [kind]: 10 }).money).toBe(money);
   });
 

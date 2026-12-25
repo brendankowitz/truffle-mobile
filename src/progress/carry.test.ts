@@ -6,7 +6,7 @@ import { carryFrom, newProfile, parseProfile } from './profile';
 const finished = (cash: number, reputation: number, dog = false): ReturnType<typeof carryFrom> => carryFrom({ ...newGame(1), cash, reputation, dog: dog ? newDog() : null });
 
 describe('what goes along to the next orchard', () => {
-  it.each([[0, 0], [-20_000, 0], [400, 0], [500, 100], [82_000, 8_200], [120_000, 12_000], [500_000, 12_000]])('of $%i in the bank is $%i: a tenth, to the hundred, and at most $12,000', (cash, carried) => {
+  it.each([[0, 0], [-20_000, 0], [400, 0], [500, 100], [82_000, 8_200], [120_000, 12_000], [500_000, 12_000]])('of $%i in the bank is $%i: a tenth, to the hundred, and never more than 12,000', (cash, carried) => {
     expect(finished(cash, 0).cash).toBe(carried);
   });
 
