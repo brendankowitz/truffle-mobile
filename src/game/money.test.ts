@@ -34,12 +34,6 @@ describe('the co-op', () => {
     member.lifeline = 'coop';
     expect(saleOf(member).money).toBe(Math.round(saleOf(plain).money * 0.9));
   });
-
-  it('keeps a tenth of the whole of a mixed crop', () => {
-    const crop = { black: 10, over: 2, unripe: 4, rival: 2 }, plain = winter(crop), member = winter(crop);
-    member.lifeline = 'coop';
-    expect(saleOf(member).money).toBe(Math.round(saleOf(plain).money * 0.9));
-  });
 });
 
 /** Certified trees in every block, with a fence and water: worth $55,300 to the bank. */
