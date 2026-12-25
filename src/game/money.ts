@@ -30,7 +30,8 @@ export function saleOf(state: GameState, passOff = false): Sale {
   if (crop === null) return none;
   const kilo = kiloPrice(state), good = crop.black + (passOff ? crop.rival : 0), restaurant = Math.min(state.signed, good), broker = good - restaurant, missing = state.signed - restaurant;
   const chef = state.perks.chef ? 1.1 : 1, table = state.lifeline === 'coop' ? 0.9 : 1;
-  const money = kilo * crop.quality * table * (restaurant * SALE.restaurant * chef + broker * SALE.broker) + kilo * SALE.broker * (crop.over * SALE.over + crop.unripe * SALE.unripe + (passOff ? 0 : crop.rival * SALE.brumale));
+  // The co-op keeps its share of everything sold, whatever the grade.
+  const money = table * (kilo * crop.quality * (restaurant * SALE.restaurant * chef + broker * SALE.broker) + kilo * SALE.broker * (crop.over * SALE.over + crop.unripe * SALE.unripe + (passOff ? 0 : crop.rival * SALE.brumale)));
   // Whoever bought a share takes it before anybody else.
   const lost = state.lifeline === 'share' ? money * 0.25 : 0;
   // Rounded as money going out is rounded in the books, a half towards zero.

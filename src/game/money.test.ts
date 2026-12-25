@@ -26,3 +26,17 @@ describe('washing, grading and freight', () => {
     expect(saleOf(newGame(1)).freight).toBe(0);
   });
 });
+
+describe('the co-op', () => {
+  it.each(['black', 'over', 'unripe', 'rival'] as const)('keeps a tenth of what %s truffle sells for', (kind) => {
+    const plain = winter({ [kind]: 10 }), member = winter({ [kind]: 10 });
+    member.lifeline = 'coop';
+    expect(saleOf(member).money).toBe(Math.round(saleOf(plain).money * 0.9));
+  });
+
+  it('keeps a tenth of the whole of a mixed crop', () => {
+    const crop = { black: 10, over: 2, unripe: 4, rival: 2 }, plain = winter(crop), member = winter(crop);
+    member.lifeline = 'coop';
+    expect(saleOf(member).money).toBe(Math.round(saleOf(plain).money * 0.9));
+  });
+});
