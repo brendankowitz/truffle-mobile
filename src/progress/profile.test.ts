@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { GOAL } from '@game/content';
 import { newGame, type Carry } from '@game/newGame';
 import type { GameState, Phase } from '@game/state';
 import { apply } from '@game/step';
@@ -90,8 +91,11 @@ describe('a saved run', () => {
       phases.add(state.phase); last = state.phase; steps += 1;
     };
     for (let seed = 0; seed < 40; seed += 1) {
-      look(seed, newGame(seed));
-      randomRun(seed, (state, command) => { apply(state, command); look(seed, state); });
+      // Few runs are ever won by chance, so each seed also begins once with the crop that wins already seen.
+      for (const from of [newGame(seed), Object.assign(newGame(seed), { bestKg: GOAL.kg })]) {
+        look(seed, from);
+        randomRun(seed, (state, command) => { apply(state, command); look(seed, state); }, from);
+      }
     }
     expect([...phases].sort()).toEqual(['evening', 'event', 'hunt', 'lifeline', 'market', 'over', 'won', 'work']);
   });

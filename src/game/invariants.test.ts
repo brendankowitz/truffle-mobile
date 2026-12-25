@@ -15,6 +15,7 @@ const freeze = <T>(value: T): T => {
   if (typeof value === 'object' && value !== null) Object.values(value).forEach(freeze);
   return Object.freeze(value);
 };
+const nearWin = (seed: number): GameState => Object.assign(newGame(seed), { bestKg: GOAL.kg });
 const at = (seed: number, state: GameState, command: Command): string => `seed ${seed}, season ${state.season}, ${state.phase}, ${JSON.stringify(command, (_, value: unknown) => (typeof value === 'number' && !Number.isFinite(value) ? String(value) : value))}`;
 
 /** Which commands a phase listens to. Every other one is to be ignored. */
@@ -148,8 +149,7 @@ describe('a run', () => {
     for (const seed of SEEDS) {
       const over = run(seed);
       for (const make of Object.values(ANY)) tryOn(seed, over, make(rng));
-      // Few runs are ever won, so these begin with the crop that wins already seen.
-      run(seed, Object.assign(newGame(seed), { bestKg: GOAL.kg }));
+      run(seed, nearWin(seed));
     }
     expect([...phases].sort()).toEqual(['evening', 'event', 'hunt', 'lifeline', 'market', 'won', 'work']);
     // Or else the test would prove less than it says.
@@ -163,7 +163,8 @@ describe('a run', () => {
 
   it('ends within 44 seasons with an ending, and every evening before that offers two different cards', () => {
     const phases = new Set<Phase>(), endings = new Set<string>();
-    for (const seed of SEEDS) {
+    // Few runs are ever won by chance, so each seed also begins once with the crop that wins already seen.
+    for (const [seed, from] of SEEDS.flatMap((seed) => [[seed, newGame(seed)], [seed, nearWin(seed)]] as const)) {
       const end = randomRun(seed, (state, command) => {
         apply(state, command);
         phases.add(state.phase);
@@ -173,7 +174,7 @@ describe('a run', () => {
           expect(state.cards.filter(isCard), where).toHaveLength(2);
           expect(new Set(state.cards).size, where).toBe(2);
         }
-      });
+      }, from);
       expect(end.phase, `seed ${seed}`).toBe('over');
       expect(['won', 'short', 'fallow'], `seed ${seed}`).toContain(end.ending);
       endings.add(end.ending ?? 'none');
