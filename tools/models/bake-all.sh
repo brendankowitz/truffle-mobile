@@ -28,4 +28,16 @@ dogs.py mudge-trot
 dogs.py mudge-sniff
 dogs.py biscotti-trot
 dogs.py biscotti-sniff
+companions.py dachshund-kennel dachshund-sit dachshund-dig
+companions.py dachshund-trot
+companions.py dachshund-sniff
+companions.py cavalier-kennel cavalier-sit cavalier-dig
+companions.py cavalier-trot
+companions.py cavalier-sniff
+companions.py beagle-kennel beagle-sit beagle-dig
+companions.py beagle-trot
+companions.py beagle-sniff
+companions.py piglet-kennel piglet-sit piglet-dig
+companions.py piglet-trot
+companions.py piglet-sniff
 BAKES
