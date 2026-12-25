@@ -128,6 +128,7 @@ body { position: fixed; inset: 0; }
 .ask { margin-bottom: 7px !important; font-weight: 700; }
 
 .over { position: absolute; inset: 0; z-index: 5; display: flex; overflow-y: auto; padding: calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom)); background: #231b1866; }
+.over:has(.foot) { scroll-padding-bottom: 100px; }
 .over.solid { background: var(--tan); }
 .sheet { margin: auto; width: 100%; max-width: 430px; padding: 18px 16px 17px; border-radius: 15px 19px 14px 20px; display: flex; flex-direction: column; gap: 11px; box-shadow: 0 5px 0 var(--ink); }
 .lively .sheet { animation: rise .24s ease-out; }
@@ -209,6 +210,7 @@ body { position: fixed; inset: 0; }
 .sides { display: flex; border-bottom: 2.5px solid var(--ink); }
 .tw .sides button { flex: 1; min-height: 44px; text-align: center; font-weight: 700; border-radius: 9px 9px 0 0; }
 .tw .sides button[aria-selected='true'] { background: var(--ink); color: var(--paper); }
+.foot { position: sticky; z-index: 1; bottom: -12px; margin: 0 -16px -17px; padding: 10px 16px 17px; background: var(--paper); border-top: 2px solid var(--shade); border-radius: 0 0 12px 18px; }
 .pages li { border-bottom: 1.5px dotted #a3947a; }
 .tw .pages button { width: 100%; min-height: 46px; font-weight: 800; font-size: calc(17px * var(--k)); }
 .pages li > div { padding: 0 0 13px; display: flex; flex-direction: column; gap: 7px; }
