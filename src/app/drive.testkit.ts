@@ -1,7 +1,8 @@
 /** For the tests of the shell: real orchards played with apply, and stand-ins for the store, the phone and the picture. */
 import { seasonOf, yearOf, type JobId, type Stock } from '@game/content';
 import { newGame } from '@game/newGame';
-import type { GameState, Way } from '@game/state';
+import { createRng } from '@game/rng';
+import type { Block, GameState, Way } from '@game/state';
 import { apply, billOf, fits, hasFruit, type Command } from '@game/step';
 import { newProfile, type Profile, type ProfileStore } from '@progress/profile';
 
@@ -52,6 +53,18 @@ export function reach(wanted: (state: GameState) => boolean, seeds = 400): GameS
   throw new Error('No orchard came to that');
 }
 
+/** The same orchard to look at, with everything out of sight made otherwise. */
+export function otherwise(state: GameState, seed: number): GameState {
+  const rng = createRng(seed), some = (most: number): number => rng.next() * most, other = structuredClone(state);
+  for (const block of other.blocks) {
+    Object.assign(block, { ph: 5 + some(4), water: some(100), thirsty: some(1) < 0.5, roots: 1 + some(99), room: some(95), rival: some(90), mating: some(100), hurt: some(0.8), given: some(9) } satisfies Partial<Block>);
+    block.notes = [{ at: 0, kind: 'sour', value: 6 }];
+  }
+  // The weather is only seen at once in winter, which is also when the price of the year is told.
+  if (seasonOf(state.season) !== 'winter') Object.assign(other, { sky: some(1) < 0.5 ? 'dry' : 'storm' } satisfies Partial<GameState>);
+  Object.assign(other, { rng: Math.floor(some(1e9)), late: Math.floor(some(3)), storm: some(1) < 0.5 ? null : 19, luck: 0.5 + some(1), market: 0.5 + some(1), seed: Math.floor(some(1e9)) });
+  return other;
+}
 export interface Kept extends ProfileStore { text: string | null; writes: number; readonly profile: () => Profile }
 /** A store that remembers. Faces and leaves keep still, so that nothing runs on a timer. */
 export function store(profile: Partial<Profile> | string = {}): Kept {

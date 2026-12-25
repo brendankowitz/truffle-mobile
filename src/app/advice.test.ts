@@ -1,25 +1,14 @@
 import { expect, it } from 'vitest';
 import { newDog } from '@game/cards';
 import { newGame } from '@game/newGame';
-import { createRng } from '@game/rng';
 import type { Block, GameState } from '@game/state';
 import { hasFruit } from '@game/step';
 import { PEOPLE } from '../story/people';
 import { adviceFor, type Advice } from './advice';
-import { orchard } from './drive.testkit';
+import { orchard, otherwise } from './drive.testkit';
 
 /** A line that runs to more than two rows of a small phone's card is too long. */
 const FITS = 80;
-/** The same orchard to look at, with everything out of sight made otherwise. */
-function otherwise(state: GameState, seed: number): GameState {
-  const rng = createRng(seed), some = (most: number): number => rng.next() * most, other = structuredClone(state);
-  for (const block of other.blocks) {
-    Object.assign(block, { ph: 5 + some(4), water: some(100), thirsty: some(1) < 0.5, roots: 1 + some(99), room: some(95), rival: some(90), mating: some(100), hurt: some(0.8), given: some(9) } satisfies Partial<Block>);
-    block.notes = [{ at: 0, kind: 'sour', value: 6 }];
-  }
-  Object.assign(other, { rng: Math.floor(some(1e9)), late: Math.floor(some(3)), storm: some(1) < 0.5 ? null : 19, luck: 0.5 + some(1), market: 0.5 + some(1), seed: Math.floor(some(1e9)) });
-  return other;
-}
 const fits = ({ who, line, more }: Advice): void => { expect(Object.keys(PEOPLE)).toContain(who); expect(line.length, line).toBeLessThanOrEqual(FITS); expect(more).not.toBe(''); };
 
 it('never goes by anything that is out of sight', () => {
