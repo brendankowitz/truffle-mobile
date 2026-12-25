@@ -106,7 +106,8 @@ body { position: fixed; inset: 0; }
 .short { display: none; }
 .top { display: flex; align-items: center; gap: 9px; }
 .top > div { flex: 1; min-width: 0; }
-.top > img { width: 42px; height: 40px; object-fit: contain; transform: scale(1.4); }
+.top > img { width: 42px; height: 40px; object-fit: contain; }
+.top > img[src*='basket'] { transform: scale(1.4); }
 .top b { font-weight: 800; font-size: calc(18px * var(--k)); display: block; line-height: 1.1; }
 .top small { display: block; margin-top: 2px; color: var(--quiet); }
 .picks { display: flex; gap: 6px; }
@@ -120,6 +121,7 @@ body { position: fixed; inset: 0; }
 .contract { line-height: 1.15; }
 .tw dl { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 16px; }
 .tw dl > div { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1.5px dotted #a3947a; }
+.known dl > :nth-child(3) { grid-column: 1 / -1; }
 .tw dt { color: var(--quiet); }
 .tw dd { font-weight: 700; text-align: right; }
 .kennel { display: flex; gap: 12px; align-items: center; }
