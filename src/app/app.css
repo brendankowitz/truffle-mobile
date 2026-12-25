@@ -61,7 +61,8 @@ body { position: fixed; inset: 0; }
 .tw .below { top: calc(112px + env(safe-area-inset-top)); bottom: auto; min-height: 44px; padding: 0 13px; border-radius: 10px 13px 11px 12px; border: 2.5px solid var(--ink); background: var(--paper); font-weight: 700; font-size: calc(15px * var(--k)); }
 .tw .below[aria-pressed='true'] { background: var(--ink); color: var(--paper); }
 
-.dock { position: absolute; left: 0; right: 0; bottom: 0; border-width: 2.5px 0 0; padding: 0 10px env(safe-area-inset-bottom); }
+/* A hair short of opaque. Chromium leaves out what an opaque dock hides of the canvas, but takes it off the wrong end: a black band under the header, as high as the dock. */
+.dock { position: absolute; left: 0; right: 0; bottom: 0; border-width: 2.5px 0 0; padding: 0 10px env(safe-area-inset-bottom); background: #f4eeddfe; }
 .tw .advice { position: relative; display: flex; align-items: center; gap: 9px; width: 100%; min-height: 62px; margin: -30px 0 0; padding: 7px 13px 7px 5px; border: 2.5px solid var(--ink); background: var(--paper); border-radius: 14px 11px 13px 12px; line-height: 1.2; }
 .advice small { display: block; color: var(--quiet); }
 .advice b { font-weight: 700; }
