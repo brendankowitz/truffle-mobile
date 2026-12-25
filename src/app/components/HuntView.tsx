@@ -6,22 +6,24 @@ import { count } from '../words';
 import { Meter, Picture } from './Parts';
 
 export const GRADE_WORDS: Readonly<Record<Grade, { readonly name: string; readonly art: string }>> = { extra: { name: 'Extra grade', art: 'truffle-extra' }, first: { name: 'First grade', art: 'truffle-good' }, second: { name: 'Second grade', art: 'truffle-nicked' }, pieces: { name: 'Pieces', art: 'truffle-pieces' } };
+/** Whoever goes by keys lands on what has come up over the rows. */
+const land = (element: HTMLElement | null): void => { element?.focus({ preventScroll: true }); };
 interface Props { readonly game: Game; readonly outing: Outing; readonly top: RefObject<HTMLDivElement | null>; readonly bottom: RefObject<HTMLDivElement | null> }
 
 export function HuntView({ game, outing, top, bottom }: Props): ReactElement {
-  const { hunt, lesson, who, ready } = outing, name = who === 'mudge' ? 'Mudge' : 'Biscotti', { dog, lift, over, grades } = hunt, sits = dog.mood === 'sit' && lift === null;
+  const { hunt, lesson, who, ready } = outing, name = who === 'mudge' ? 'Mudge' : 'Biscotti', { dog, lift, over, grades } = hunt, sits = dog.mood === 'sit' && lift === null, covered = lift !== null || over;
   const line = !ready ? 'Finding the lead' : lift !== null ? `${name} watches you.` : sits ? `${name} sits, and looks at you.` : dog.mood === 'sniff' ? `${name} slows down. Nose to the ground.` : grades.length === 0 ? `Lead ${name} with your finger. Watch how fast the dog goes.` : 'On to the next. The scent drifts with the wind.';
   return (
     <>
-      <div className="head hunt" ref={top}><div className="when"><b>{lesson ? 'A lesson' : 'Winter morning'}</b><div className="left"><small>{lesson ? 'Buried targets' : count(grades.length, 'truffle')}</small><Meter of={hunt.left} name="What is left of the morning" /></div></div>
+      <div className="head hunt" ref={top} inert={covered}><div className="when"><b>{lesson ? 'A lesson' : 'Winter morning'}</b><div className="left"><small>{lesson ? 'Buried targets' : count(grades.length, 'truffle')}</small><Meter of={hunt.left} name="What is left of the morning" /></div></div>
         <button type="button" className="go dim slim" data-testid="home" onClick={() => { game.endOuting(); }}>Go home</button></div>
-      <div className="dock hunt" ref={bottom}>
+      <div className="dock hunt" ref={bottom} inert={covered}>
         <p className="mood" role="status" data-mood={dog.mood}>{line}</p>
         <div className="row">{sits ? <button type="button" className="go whole" data-testid="praise" onClick={() => { game.praise(); }}>Good dog</button> : <button type="button" className="go whole dim" data-testid="skip" disabled={!ready} onClick={() => { game.skipOuting(); }}>Leave it to {name}<small>{lesson ? 'A plain lesson' : 'Finds a little less'}</small></button>}</div>
       </div>
       {lift !== null && <Lift game={game} up={lift.up} nicks={lift.nicks} dug={lift.dug} patient={hunt.setup.patient} name={name} />}
       {over && lift === null && (
-        <div className="over"><div className="sheet" role="dialog" aria-label="The basket"><h2>{lesson ? 'Well done' : grades.length === hunt.truffles.length ? 'That was all of it' : 'The morning is over'}</h2>
+        <div className="over"><div className="sheet" role="dialog" aria-label="The basket"><h2 ref={land} tabIndex={-1}>{lesson ? 'Well done' : grades.length === hunt.truffles.length ? 'That was all of it' : 'The morning is over'}</h2>
           <ul className="basket">{grades.map((grade, i) => <li key={i}><Picture name={lesson ? 'icon-basket' : GRADE_WORDS[grade].art} /><small>{lesson ? 'Found' : GRADE_WORDS[grade].name}</small></li>)}</ul>
           <p>{grades.length === 0 ? 'Nothing this time. The dog enjoyed it anyway.' : lesson ? `${grades.length} of ${hunt.truffles.length} targets. ${name} would like it known who did the work.` : `${name} and the others go on through the rest of the rows.`}</p>
           <button type="button" className="go whole" data-testid="done" onClick={() => { game.endOuting(); }}>{lesson ? 'Home' : 'Weigh it'}</button></div></div>
@@ -37,7 +39,7 @@ const RISE = 124;
 function Lift({ game, up, nicks, dug, patient, name }: { readonly game: Game; readonly up: number; readonly nicks: number; readonly dug: boolean; readonly patient: boolean; readonly name: string }): ReactElement {
   const from = useRef<number | null>(null), torn = dug ? nicks - 1 : nicks;
   return (
-    <div className="lift" data-testid="lift" role="dialog" aria-label="Lift the truffle"
+    <div className="lift" data-testid="lift" role="dialog" aria-label="Lift the truffle" ref={land} tabIndex={-1}
       onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); from.current = event.clientY; }}
       onPointerMove={(event) => { if (from.current === null) return; game.pull((from.current - event.clientY) / REACH); from.current = event.clientY; }}
       onPointerUp={() => { from.current = null; }} onPointerCancel={() => { from.current = null; }}>

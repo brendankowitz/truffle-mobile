@@ -3,6 +3,7 @@ import '@testing-library/jest-dom/vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { newDog } from '@game/cards';
+import type { Hunt } from '@game/hunt';
 import { newGame } from '@game/newGame';
 import type { GameState } from '@game/state';
 import { hasFruit } from '@game/step';
@@ -10,7 +11,7 @@ import { KEY, newProfile, type Profile } from '@progress/profile';
 import { PAGE_IDS, PAGES } from '../../story/almanac';
 import { App } from '../App';
 import { reach, StageStub, store, stubMedia, type Kept } from '../drive.testkit';
-import { Game } from '../Game';
+import { Game, type Outing } from '../Game';
 
 vi.mock('@render/Stage', async () => ({ Stage: (await import('../drive.testkit')).StageStub }));
 let clock = 0;
@@ -114,6 +115,22 @@ it('takes Mudge training', async () => {
   tap('train');
   expect(game.outing?.lesson).toBe(true);
   expect(screen.getByTestId('home')).toBeInTheDocument();
+});
+it('keeps the keys out of the morning while a truffle is lifted, and while the basket is up', async () => {
+  const { game } = await at(orchard({ dog: newDog() }), 'Kennel');
+  tap('train');
+  const { hunt } = game.outing as Outing, inert = (): boolean[] => ['home', 'skip'].map((id) => screen.getByTestId(id).closest('[inert]') !== null), show = (change: Partial<Hunt>): void => { Object.assign(hunt, change); act(() => { game.seeFresh(); }); };
+  expect(inert()).toEqual([false, false]);
+  show({ lift: { up: 0.2, nicks: 0, calm: 0, dug: false } });
+  expect(inert()).toEqual([true, true]);
+  expect(screen.getByTestId('lift')).toHaveFocus();
+  show({ lift: null });
+  expect(inert()).toEqual([false, false]);
+  show({ over: true });
+  expect(inert()).toEqual([true, true]);
+  expect(within(screen.getByRole('dialog', { name: 'The basket' })).getByRole('heading')).toHaveFocus();
+  tap('done');
+  expect(game.outing).toBeNull();
 });
 it('asks who goes looking and where they start', async () => {
   const winter = reach((s) => s.phase === 'work' && hasFruit(s) && !s.harvested && s.labour >= 2 && s.dog === null);

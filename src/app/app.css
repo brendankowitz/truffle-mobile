@@ -233,6 +233,7 @@ body { position: fixed; inset: 0; }
 /* Two lines and one height of button, whatever they say, or the picture would jump. */
 .dock.hunt .go, .dock.picking .go { min-height: calc(20px + 36px * var(--k)); }
 .mood { height: 2.6em; font-weight: 700; font-size: calc(17px * var(--k)); text-align: center; display: grid; place-items: center; margin-bottom: 8px !important; }
+.tw .lift { outline: none; }
 .lift { position: absolute; inset: 0; z-index: 4; touch-action: none; background: #231b1880; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 76px 15px calc(140px + env(safe-area-inset-bottom)); }
 /* Over the dock's own button, out of the way of a thumb that pulls. */
 .lift .go { position: absolute; left: 10px; right: 10px; bottom: calc(14px + env(safe-area-inset-bottom)); min-height: calc(20px + 36px * var(--k)); }
