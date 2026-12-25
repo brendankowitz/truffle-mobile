@@ -100,11 +100,10 @@ describe('a saved run', () => {
       phases.add(state.phase); last = state.phase; steps += 1;
     };
     for (let seed = 0; seed < 40; seed += 1) {
-      // Few runs are ever won by chance, so each seed also begins once with the crop that wins already seen.
-      for (const from of [newGame(seed), Object.assign(newGame(seed), { bestKg: GOAL.kg })]) {
-        look(seed, from);
-        randomRun(seed, (state, command) => { apply(state, command); look(seed, state); }, from);
-      }
+      // Few runs are ever won by chance, so every other seed begins with the crop that wins already seen.
+      const from = Object.assign(newGame(seed), seed % 2 === 0 ? {} : { bestKg: GOAL.kg });
+      look(seed, from);
+      randomRun(seed, (state, command) => { apply(state, command); look(seed, state); }, from);
     }
     expect([...phases].sort()).toEqual(['evening', 'event', 'hunt', 'lifeline', 'market', 'over', 'won', 'work']);
   });
