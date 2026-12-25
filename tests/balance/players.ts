@@ -1,6 +1,5 @@
 /** People who play whole runs, each with habits of their own. */
 import { BLOCKS, CONTRACTS, GOAL, seasonOf, yearOf, type JobId, type Stock, type Tree } from '@game/content';
-import { cropOf } from '@game/ground';
 import { creditLeft } from '@game/money';
 import { newGame } from '@game/newGame';
 import type { GameState, Way } from '@game/state';
@@ -39,7 +38,8 @@ export function play(seed: number, habits: Habits): Run {
       if (habits.way === 'mudge') { if (state.season === 7) apply(state, { type: 'buy', what: 'puppy' }); if (state.dog !== null && state.dog.schooling < 5) apply(state, { type: 'train', well: habits.well }); else apply(state, { type: 'work', what: 'play' }); }
       if (season === 'spring' && year > 0) { if (habits.tests && year % 2 === 0) all('soil'); if (habits.tests && year === 2) all('roots', {}, (id) => id % 2 === 0); if (habits.top) all('top', {}, (id) => habits.tests ? (state.blocks[id]?.known.ph?.value ?? 9) < 7.75 : year % 4 === 2); if (habits.tests && year < 6) all('traps', {}, (id) => Math.abs((state.blocks[id]?.known.mating?.value ?? 50) - 50) > 14); }
       if (season === 'summer' && habits.tends) all('tend');
-      if (season === 'autumn' && habits.signs > 0) { const guess = state.blocks.reduce((sum, block) => sum + cropOf({ ...state, season: state.season + 1 }, block).black, 0) * 0.75 * habits.signs; apply(state, { type: 'sign', kg: [...CONTRACTS].reverse().find((kg) => kg <= guess) ?? 0 }); }
+      // Nobody can see the crop in the ground, so a promise goes by the last harvest in the ledger.
+      if (season === 'autumn' && habits.signs > 0) { const guess = (state.years.at(-2)?.kg ?? 0) * habits.signs; apply(state, { type: 'sign', kg: [...CONTRACTS].reverse().find((kg) => kg <= guess) ?? 0 }); }
       if (season === 'winter' && hasFruit(state) && !state.harvested) { for (const way of [habits.way, 'hire', 'rake'] as const) { apply(state, { type: 'harvest', way, start: 0 }); if ((state.phase as string) !== 'work') break; } if ((state.phase as string) !== 'work') continue; }
       if (habits.works) while (state.labour > 0) { const before = state.labour; apply(state, { type: 'work', what: 'tour' }); apply(state, { type: 'work', what: 'offFarm' }); if (state.labour === before) break; }
       if (habits.borrows && state.cash < 1_500 && creditLeft(state) > 0) apply(state, { type: 'borrow', amount: 5_000 });
