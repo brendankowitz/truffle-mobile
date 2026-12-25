@@ -15,7 +15,7 @@ if (loadTextures.config !== undefined) { loadTextures.config.preferWorkers = fal
 export class Stage {
   readonly #app: Application; readonly #art: Art; readonly #orchard: Orchard;
   #morning: Morning | null = null;
-  #room = { top: 0, bottom: 0 };
+  #room = { top: 0, bottom: 0, near: false };
   #fitted: () => void = () => undefined;
   private constructor(app: Application, art: Art) {
     this.#app = app; this.#art = art; this.#orchard = new Orchard(art); app.stage.addChild(this.#orchard.view);
@@ -41,9 +41,9 @@ export class Stage {
   rest(hidden: boolean): void { const { ticker } = this.#app; ticker.maxFPS = this.#morning === null ? 32 : 0; if (hidden) ticker.stop(); else ticker.start(); }
   set still(still: boolean) { this.#orchard.still = still; if (this.#morning !== null) this.#morning.still = still; }
 
-  /** The panels say how much of the screen they cover. */
-  room(top: number, bottom: number): void { if (top === this.#room.top && bottom === this.#room.bottom) return; this.#room = { top, bottom }; this.#fit(); }
-  #fit(): void { const { width, height } = this.#app.screen, { top, bottom } = this.#room; this.#orchard.fit(width, height, top, bottom); this.#morning?.fit(width, height, top, bottom); this.#fitted(); }
+  /** The panels say how much of the screen they cover, and whether the blocks are there to be tapped. */
+  room(top: number, bottom: number, near: boolean): void { if (top === this.#room.top && bottom === this.#room.bottom && near === this.#room.near) return; this.#room = { top, bottom, near }; this.#fit(); }
+  #fit(): void { const { width, height } = this.#app.screen, { top, bottom } = this.#room; this.#orchard.fit({ w: width, h: height, ...this.#room }); this.#morning?.fit(width, height, top, bottom); this.#fitted(); }
   /** The picture has another size or place now. */
   onFit(fitted: () => void): void { this.#fitted = fitted; }
 

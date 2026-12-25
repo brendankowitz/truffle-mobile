@@ -4,7 +4,7 @@ import { seasonOf, type Season } from '@game/content';
 import { ageOf } from '@game/ground';
 import type { Block, GameState } from '@game/state';
 import type { Art } from './art';
-import { BACK_TO_FRONT, HALF, placeOf, rootsOf, SLAB, type Point } from './layout';
+import { BACK_TO_FRONT, fitOf, HALF, placeOf, rootsOf, type Point, type Room } from './layout';
 
 /** What the player is doing with it. */
 export interface Look {
@@ -51,7 +51,7 @@ export class Orchard {
   readonly #puffLayer = new Container();
   readonly #shade = new Graphics();
   #season: Season | null = null;
-  #room = { w: 390, h: 844, top: 0, bottom: 0 };
+  #room: Room = { w: 390, h: 844, top: 0, bottom: 0, near: false };
   #time = 0;
   still = false;
 
@@ -76,11 +76,10 @@ export class Orchard {
     this.view.addChild(this.#sky, this.#oldSky, this.#world, this.#weather);
   }
 
-  /** The middle of the screen that the panels leave free. */
-  fit(w: number, h: number, top: number, bottom: number): void {
-    this.#room = { w, h, top, bottom };
-    const free = Math.max(120, h - top - bottom), scale = Math.min(w / SLAB.w, free / (SLAB.h - 40), 1.9);
-    this.#world.scale.set(scale); this.#world.position.set(w / 2, top + free / 2 + 2 * scale);
+  fit(room: Room): void {
+    this.#room = room;
+    const { x, y, scale } = fitOf(room);
+    this.#world.scale.set(scale); this.#world.position.set(x, y);
     this.#fitSky();
   }
   #fitSky(): void {

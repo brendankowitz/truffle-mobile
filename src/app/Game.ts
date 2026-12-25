@@ -236,7 +236,7 @@ export class Game {
   quickLesson(): void { this.do({ type: 'train', well: 0.4 }); this.sound('bark'); }
   lifeline(way: Lifeline): void { this.do({ type: 'lifeline', way }); }
 
-  room(top: number, bottom: number): void { this.#stage?.room(top, bottom); }
+  room(top: number, bottom: number, near: boolean): void { this.#stage?.room(top, bottom, near); }
   #frame(seconds: number): void {
     const stage = this.#stage, { outing } = this;
     if (stage === null) return;

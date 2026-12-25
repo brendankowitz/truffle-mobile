@@ -24,10 +24,11 @@ const TABS: readonly { readonly id: Tab; readonly name: string; readonly icon: s
 
 export function Play({ game, state }: { readonly game: Game; readonly state: GameState }): ReactElement {
   const top = useRef<HTMLDivElement>(null), bottom = useRef<HTMLDivElement>(null), [ledger, setLedger] = useState(false), hunting = game.outing !== null, working = state.phase === 'work' && !hunting;
-  useRoom(game, top, bottom, hunting);
-  if (game.outing !== null) return <HuntView game={game} outing={game.outing} top={top} bottom={bottom} />;
   // While blocks are being picked, the land gets the room.
-  const covered = !working || ledger || game.letter, picking = game.held !== null || game.way !== null;
+  const picking = game.held !== null || game.way !== null;
+  useRoom(game, top, bottom, !hunting, picking);
+  if (game.outing !== null) return <HuntView game={game} outing={game.outing} top={top} bottom={bottom} />;
+  const covered = !working || ledger || game.letter;
   return (
     <>
       <div className="head" ref={top} inert={covered}>
