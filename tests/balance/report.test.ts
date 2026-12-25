@@ -9,7 +9,9 @@ const PLAYERS: Record<string, Partial<Habits>> = {
   learnerDry: { tests: false, top: false, well: 0.5, signs: 0.5, works: false, way: 'mudge', borrows: true },
   firstTimer: { doses: 2, tests: false, top: false, works: false, well: 0.5, signs: 0.4, tree: (id) => (id % 3 ? 'hazel' : 'oak'), way: 'mudge' },
 };
-it('reports', () => {
+// The whole table, for reading while tuning. The rules that must hold are asserted in balance.test.ts.
+// REPORT=1 npx vitest run tests/balance/report.test.ts --reporter=verbose
+it.skipIf(!process.env['REPORT'])('reports', () => {
   for (const [name, habits] of Object.entries(PLAYERS)) {
     const runs = Array.from({ length: N }, (_, i) => play(i * 977 + 5, { ...CAREFUL, ...habits })), years = Array.from({ length: 11 }, (_, y) => mean(runs.map(({ state }) => state.years[y]?.kg ?? 0)).toFixed(1)), cash = [0, 4, 5, 6, 7, 8, 9, 10].map((y) => Math.round(mean(runs.map(({ state }) => state.years[y]?.cash ?? 0)) / 100) / 10);
     console.log(name.padEnd(11), `won ${Math.round(100 * runs.filter(({ wonIn }) => wonIn !== null).length / N)}% y${mean(runs.flatMap(({ wonIn }) => (wonIn === null ? [] : [wonIn]))).toFixed(1)}  lifeline ${Math.round(100 * runs.filter(({ lifelineIn }) => lifelineIn !== null).length / N)}%  fallow ${Math.round(100 * runs.filter(({ state }) => state.ending === 'fallow').length / N)}%  kg ${years.slice(5).join(' ')}  cash(0,4..10) ${cash.join(' ')}`);
