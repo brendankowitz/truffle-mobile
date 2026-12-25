@@ -23,6 +23,9 @@ it('has words for every event, each of its choices and everything that can come 
     const words = EVENT_WORDS[id], came = new Set<string>();
     expect(Object.keys(PEOPLE)).toContain(words.who);
     expect(LABEL_WORDS[LABELS[id]]).toBeTruthy();
+    const texts = [words.title, words.truth, ...words.told, ...Object.values(words.outcomes), ...words.choices.flatMap(({ label, does, fenced }) => [label, does, ...(fenced === undefined ? [] : [fenced.label, fenced.does])])];
+    expect(words.told.length).toBeGreaterThan(0);
+    for (const text of texts) expect(text.trim(), id).not.toBe('');
     for (const fence of [false, true]) for (let seed = 1; seed <= 60; seed += 1) {
       const state = Object.assign(newGame(seed), { fence });
       begin(state, id);
