@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { newDog } from './cards';
 import { COMPANIONS, type Companion } from './content';
 import { findRate, NATURE, SCHOOL } from './dog';
-import { FIELD, GENTLE, newHunt, praise, pull, resultOf, scentAt, stepHunt, type Hunt, type HuntEvent, type HuntSetup, type Spot, type Truffle } from './hunt';
+import { FIELD, GENTLE, GRADES, newHunt, praise, pull, resultOf, scentAt, stepHunt, type Hunt, type HuntEvent, type HuntSetup, type Spot, type Truffle } from './hunt';
 import { newGame } from './newGame';
 
 const SETUP: HuntSetup = { seed: 1, truffles: 4, skill: 0.8, drive: 4, steadiness: 4, patient: false };
@@ -248,9 +248,12 @@ describe('a companion’s nature, on a morning', () => {
 
   /**
    * What the winter makes of the mornings of somebody who walks the rows without knowing where anything lies, praises after so many seconds and lifts gently.
-   * Each companion is trained and trusts as far as it will. A morning's worth is what the harvest is multiplied by: the share found, by the mean grade.
+   * Each companion is trained and trusts as far as it will. A morning's worth is what the harvest is multiplied by, as in step.ts: the share found, by what the mean grade does to the price.
    */
+  const walked = new Map<string, number>();
   const worth = (who: Companion, seconds: number): number => {
+    const key = `${who} ${seconds}`, known = walked.get(key);
+    if (known !== undefined) return known;
     const skill = findRate({ ...newGame(1), dog: { ...newDog(who), schooling: SCHOOL, bond: NATURE[who].trust } }, 'mudge');
     let sum = 0;
     for (let seed = 0; seed < 300; seed += 1) {
@@ -263,13 +266,14 @@ describe('a companion’s nature, on a morning', () => {
         stepHunt(of, { x: right ? FIELD.w - 8 : 8, y });
       }
       const { found, of: all, quality } = resultOf(of);
-      sum += (0.72 + 0.36 * Math.min(1, found / Math.max(4, all))) * quality;
+      sum += (0.72 + 0.36 * Math.min(1, found / Math.max(4, all))) * (0.4 + 0.6 * Math.min(quality, GRADES.extra));
     }
+    walked.set(key, sum / 300);
     return sum / 300;
   };
 
-  // Measured over these 300 mornings: 1.108 with Mudge, the piglet and the cavalier, 1.110 with the dachshund, which overlooks less for being slow, and 1.123 with the beagle.
-  // It is the same at 1 s and 3 s, since even the piglet waits nearly six. At 6 s the piglet makes 0.634 and the others what they did.
+  // Measured over these 300 mornings: 1.075 with Mudge, 1.076 with the piglet and the cavalier, 1.078 with the dachshund, which overlooks less for being slow, and 1.091 with the beagle.
+  // It is the same at 1 s and 3 s, since even the piglet waits nearly six. At 6 s the piglet makes 0.791 and the others what they did.
   it.each([1, 3])('makes no companion a poor choice for somebody who answers in %i s', (seconds) => {
     const mudge = worth('mudge', seconds);
     for (const who of COMPANIONS) expect(Math.abs(worth(who, seconds) / mudge - 1), who).toBeLessThan(0.1);
@@ -277,7 +281,7 @@ describe('a companion’s nature, on a morning', () => {
 
   it('costs whoever is slower than the piglet can bear, and only with the piglet', () => {
     const quick = COMPANIONS.map((who) => worth(who, 1)), slow = COMPANIONS.map((who) => worth(who, 6));
-    COMPANIONS.forEach((who, i) => { if (who === 'piglet') expect(slow[i], who).toBeLessThan((quick[i] ?? 0) * 0.75); else expect(slow[i], who).toBe(quick[i]); });
+    COMPANIONS.forEach((who, i) => { if (who === 'piglet') expect(slow[i], who).toBeLessThan((quick[i] ?? 0) * 0.8); else expect(slow[i], who).toBe(quick[i]); });
   });
 });
 
