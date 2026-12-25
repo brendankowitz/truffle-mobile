@@ -74,12 +74,13 @@ it('weighs the crop and sells it', async () => {
   expect(state.cash).toBeGreaterThan(cash);
 });
 it('sums up the evening and deals the cards', async () => {
-  const { state } = await at(reach((s) => s.phase === 'evening' && s.tale.length > 0 && s.cards.length === 2));
+  const { game, state } = await at(reach((s) => s.phase === 'evening' && s.tale.length > 0 && s.cards.length === 2)), sent = vi.spyOn(game, 'do');
   const { season, sky, tale, cards } = structuredClone(state);
   expect(heading()).toBe(SKY_WORDS[(['spring', 'summer', 'autumn', 'winter'] as const)[season % 4] ?? 'spring'][sky]);
   for (const id of tale) expect(screen.getByText(TALES[id] ?? 'no such tale')).toBeInTheDocument();
   cards.forEach((id, pick) => { expect(screen.getByTestId(`card-${pick}`)).toHaveTextContent(CARD_WORDS[id as CardId].title); });
   tap('card-1');
+  expect(sent).toHaveBeenCalledExactlyOnceWith({ type: 'card', pick: 1 });
   expect(state.season === season && state.phase === 'evening').toBe(false);
 });
 it('takes a lifeline only when asked twice', async () => {
