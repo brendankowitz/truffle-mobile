@@ -27,6 +27,15 @@ it('waits with the pigs until the story has been told', () => {
   state.seen = ['pigs']; state.event = event('pigs', 'ask');
   expect(newPages(state, [])).not.toContain('pigs');
 });
+/** Just short of what brings each. */
+const SHORT: readonly (readonly [PageId, (state: GameState) => void])[] = [
+  ['cash', (s) => { s.season = 11; }], ['yields', (s) => { s.bestKg = 7.9; }], ['rivals', (s) => { first(s).known.rival = { lo: 0, hi: 0, at: 0 }; }],
+];
+it.each(SHORT)('holds back the page %s until there is enough for it', (id, almost) => {
+  const state = newGame(1);
+  almost(state);
+  expect(newPages(state, [])).not.toContain(id);
+});
 it('can fill the whole Almanac through play', () => {
   const had: string[] = [];
   for (let seed = 1; seed <= 60 && had.length < PAGE_IDS.length; seed += 1) for (const state of orchard(seed)) had.push(...newPages(state, had));
