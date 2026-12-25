@@ -1,22 +1,25 @@
 /** Whole runs and every way that one can end, by taps alone. */
 import { expect, test, type Page } from '@playwright/test';
-import { LIFELINES, type Lifeline } from '@game/content';
-import { apply } from '@game/step';
+import { LAST_SEASON, LIFELINES, type Lifeline } from '@game/content';
+import { replayOf } from '@game/replay';
+import type { GameState } from '@game/state';
 import { carryFrom } from '@progress/profile';
 import { CAUSES, ENDINGS, LIFELINE_WORDS } from '../../src/story/endings';
 import { dollars } from '../../src/app/words';
-import { answer, begin, comes, endSeason, job, phase, pick, setOut, settle, sure, tab, tap, tapBlock } from './playing';
-import { at, goOn, kept } from './saves';
+import { answer, begin, comes, endSeason, job, pick, setOut, settle, sure, tab, tap, tapBlock } from './playing';
+import { after, at, goOn, kept } from './saves';
 
-/** From the last page of a run to the title, by way of the replay and the notebook. */
-async function closeTheGate(page: Page, ending: keyof typeof ENDINGS): Promise<void> {
+/** From the last page of a run to the title, by way of the replay and the notebook. `last` is the same orchard at its end in node. */
+async function closeTheGate(page: Page, last: GameState): Promise<void> {
+  const ending = last.ending ?? 'none', cause = replayOf(last)?.cause ?? 'empty';
+  if (ending === 'none') throw new Error('This orchard is not at its end');
   await expect(page.getByRole('dialog', { name: ENDINGS[ending].title })).toBeVisible();
   await tap(page, 'ground');
   const replay = page.getByRole('dialog', { name: 'What the ground knew' });
   await expect(replay).toContainText(/Block [A-E][1-4] gave the least/);
-  // The cause, and the season in which each thing happened out of sight.
-  const text = await replay.innerText();
-  expect(Object.values(CAUSES).filter(({ was }) => text.includes(was))).toHaveLength(1);
+  // The cause, how it could have been caught, and the season in which each thing happened out of sight.
+  await expect(replay).toContainText(CAUSES[cause].was);
+  await expect(replay).toContainText(CAUSES[cause].could);
   await expect(replay.getByRole('listitem').first()).toContainText('Planted, at pH');
   await replay.getByRole('textbox').fill('Lime first, then patience.');
   await tap(page, 'leave');
@@ -39,19 +42,27 @@ test('one run from the gate to the end, with whatever comes', async ({ page }) =
   await expect(page.getByRole('dialog', { name: 'Trufflewick is yours' })).toBeVisible();
   await tap(page, 'letter');
   const met = new Set<string>();
-  for (let season = 0; await phase(page) === 'work' && season < 44; season += 1) {
+  const winter = async (): Promise<void> => {
+    await tab(page, 'Kennel');
+    const hire = page.getByTestId('way-hire');
+    if (await hire.count() > 0) { await setOut(page, await hire.isEnabled() ? 'hire' : 'rake'); for (const one of await settle(page)) met.add(one); }
+  };
+  for (let season = 0; season < LAST_SEASON; season += 1) {
     if (season < 3) expect(await job(page, 'lime')).toBe(true);
     if (season === 3) expect(await job(page, 'plant', /Hazel/)).toBe(true);
-    if (season % 4 === 3 && season > 3) {
-      await tab(page, 'Kennel');
-      const hire = page.getByTestId('way-hire');
-      if (await hire.count() > 0) { await setOut(page, await hire.isEnabled() ? 'hire' : 'rake'); for (const one of await settle(page)) met.add(one); }
-    }
+    if (season % 4 === 3 && season > 3) await winter();
+    await comes(page, 'work');
     for (const one of await endSeason(page)) met.add(one);
   }
+  await winter();
+  await sure(page, 'end');
+  await comes(page, 'evening');
+  const evening = (await kept(page)).run;
+  if (evening === null) throw new Error('The last evening was not saved');
+  await pick(page);
   expect([...met].sort()).toEqual(['evening', 'event', 'first', 'hunt', 'lifeline', 'market']);
   await comes(page, 'over');
-  await closeTheGate(page, 'short');
+  await closeTheGate(page, after(evening, { type: 'card', pick: 0 }));
   const { carry, bestKg, run } = await kept(page);
   expect(run).toBeNull();
   expect(bestKg).toBeGreaterThan(0);
@@ -97,31 +108,37 @@ test('whoever closes the book has won, and takes the good name, the dog and some
   await tap(page, 'repay');
   await tap(page, 'finish');
   await comes(page, 'over');
-  await closeTheGate(page, 'won');
+  const last = after(state, { type: 'repay', amount: state.loan }, { type: 'finish' });
+  await closeTheGate(page, last);
   await expect(page.getByText(/1 loan cleared/)).toBeVisible();
-  apply(state, { type: 'repay', amount: state.loan });
-  const { carry, wins } = await kept(page), brought = carryFrom(state);
+  const { carry, wins } = await kept(page), brought = carryFrom(last);
   expect(wins).toBe(1);
   expect(carry).toEqual(brought);
+  expect(brought.mudge).toBe(true);
   await expect(page.getByTestId('start')).toContainText('You bring');
   await tap(page, 'start');
   await tap(page, 'letter');
   await expect(page.getByTestId('cash')).toContainText(dollars(70_000 + brought.cash));
-  if (brought.mudge) { await tab(page, 'Kennel'); await expect(page.getByTestId('train')).toBeVisible(); }
+  await tab(page, 'Kennel');
+  await expect(page.getByTestId('train')).toBeVisible();
 });
 
 test('ten years without the goal end the run, and the sign stays up', async ({ page }) => {
-  await goOn(page, at('lastEvening'));
+  const state = at('lastEvening');
+  await goOn(page, state);
   await pick(page);
   await comes(page, 'over');
-  await closeTheGate(page, 'short');
+  await closeTheGate(page, after(state, { type: 'card', pick: 0 }));
 });
 
 test('two bad years after a Lifeline leave the ground fallow', async ({ page }) => {
-  await goOn(page, at('helped'));
+  const state = at('helped');
+  await goOn(page, state);
   await pick(page);
   await comes(page, 'over');
-  await closeTheGate(page, 'fallow');
+  const last = after(state, { type: 'card', pick: 0 });
+  expect(last.ending).toBe('fallow');
+  await closeTheGate(page, last);
 });
 
 for (const way of Object.keys(LIFELINES) as Lifeline[]) {
@@ -136,8 +153,7 @@ for (const way of Object.keys(LIFELINES) as Lifeline[]) {
     await comes(page, 'lifeline');
     await sure(page, `way-${way}`);
     await comes(page, 'work');
-    apply(state, { type: 'card', pick: 0 });
-    await expect(page.getByTestId('cash')).toContainText(dollars(state.cash + LIFELINES[way].cash));
+    await expect(page.getByTestId('cash')).toContainText(dollars(after(state, { type: 'card', pick: 0 }).cash + LIFELINES[way].cash));
     expect((await kept(page)).run?.lifeline).toBe(way);
     await tab(page, 'Bank');
     await expect(page.getByRole('button', { name: /Buy back the caravan/ })).toHaveCount(way === 'caravan' ? 1 : 0);

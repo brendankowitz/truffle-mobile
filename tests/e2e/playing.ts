@@ -1,7 +1,6 @@
 /** Plays the game the way a thumb does, for the tests and for the pictures in the README. */
 import { expect, type Page } from '@playwright/test';
 import { FIELD, type Spot } from '@game/hunt';
-import { placeOf, SLAB } from '@render/layout';
 
 export const tap = async (page: Page, id: string): Promise<void> => { await page.getByTestId(id).tap(); };
 export const phase = async (page: Page): Promise<string | null> => page.locator('main').getAttribute('data-phase');
@@ -66,15 +65,34 @@ export async function setOut(page: Page, way: 'mudge' | 'hire' | 'rake', block =
   await tapBlock(page, block);
   await tap(page, 'setout');
 }
-/** Where a block is on the screen. The orchard is drawn in the middle of what the head and the dock leave free. */
-export async function placeOnScreen(page: Page, id: number): Promise<{ readonly x: number; readonly y: number }> {
-  const { top, bottom, width } = await free(page), room = Math.max(120, bottom - top), scale = Math.min(width / SLAB.w, room / (SLAB.h - 40), 1.9), { x, y } = placeOf(id);
-  return { x: width / 2 + x * scale, y: top + room / 2 + (2 + y) * scale };
+/** Where the middle of a block is on the screen, and how far it is from there up to its corner. */
+export interface Place { readonly x: number; readonly y: number; readonly up: number }
+/** Asks the game itself: whoever goes by keys gets a label at the block, on its upper corner or on its lower one. */
+export async function placesOf(page: Page, ids: readonly number[]): Promise<Place[]> {
+  const corners = await page.evaluate(async (all) => {
+    const said: { x: number; y: number; side: number }[] = [];
+    for (const id of all) for (const one of [id, id % 4 < 3 ? id + 1 : id - 1]) {
+      document.querySelector<HTMLElement>(`[data-testid=block-${one}]`)?.focus();
+      await new Promise(requestAnimationFrame);
+      const label = document.querySelector<HTMLElement>('main > .tag');
+      if (label === null) throw new Error(`Block ${one} has no label when the keys are on it`);
+      said.push({ x: parseFloat(label.style.left), y: parseFloat(label.style.top), side: label.style.transform.includes('calc') ? -1 : 1 });
+    }
+    (document.activeElement as HTMLElement | null)?.blur();
+    return said;
+  }, ids);
+  return ids.map((id, i) => {
+    const own = corners[i * 2], next = corners[i * 2 + 1], step = id % 4 < 3 ? 1 : -1;
+    if (own === undefined || next === undefined) throw new Error('A block is not on the screen');
+    // The next block along a row lies half a block lower, and the one before it half a block higher.
+    const up = (next.y - own.y) / (step + next.side - own.side);
+    return { x: own.x, y: own.y - own.side * up, up };
+  });
 }
 /** A tap on a block of the picture. */
-export async function tapBlock(page: Page, id: number): Promise<void> { const { x, y } = await placeOnScreen(page, id); await page.touchscreen.tap(x, y); }
+export async function tapBlock(page: Page, id: number): Promise<void> { const [place] = await placesOf(page, [id]); if (place !== undefined) await page.touchscreen.tap(place.x, place.y); }
 /** The part of the screen between the head and the dock. */
-async function free(page: Page): Promise<{ readonly top: number; readonly bottom: number; readonly width: number }> {
+export async function free(page: Page): Promise<{ readonly top: number; readonly bottom: number; readonly width: number }> {
   const board = await page.getByTestId('board').boundingBox(), head = await page.locator('.head').boundingBox(), dock = await page.locator('.dock').boundingBox();
   if (board === null || head === null || dock === null) throw new Error('There is no picture between a head and a dock');
   return { top: head.y + head.height, bottom: dock.y, width: board.width };

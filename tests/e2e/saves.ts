@@ -7,7 +7,7 @@ import { newHunt, praise, pull, stepHunt, type Hunt, type Spot } from '@game/hun
 import { newGame } from '@game/newGame';
 import { mixSeed } from '@game/rng';
 import type { EventId, GameState, Way } from '@game/state';
-import { apply, billOf, fits, hasFruit, truffleCount } from '@game/step';
+import { apply, billOf, fits, hasFruit, truffleCount, type Command } from '@game/step';
 import { newProfile, type Profile } from '@progress/profile';
 import { PAGE_IDS } from '../../src/story/almanac';
 
@@ -55,6 +55,9 @@ function play(seed: number, habits: Habits, stop: Stop): GameState | null {
   return null;
 }
 
+/** The orchard after one more command, and the first one as it was. */
+export function after(state: GameState, ...commands: readonly Command[]): GameState { const next = JSON.parse(JSON.stringify(state)) as GameState; for (const command of commands) apply(next, command); return next; }
+
 const working: Stop = ({ phase }) => phase === 'work', asked = (id: EventId): Stop => ({ phase, event }) => phase === 'event' && event?.id === id, dealt: Stop = ({ phase, cards }) => phase === 'evening' && cards.length === 2;
 const broke: Stop = (state) => dealt(state) && seasonOf(state.season) === 'winter' && state.strikes === 1 && state.cash < -2_000;
 const ready: Stop = (state) => working(state) && hasFruit(state) && !state.harvested;
@@ -76,6 +79,10 @@ const MOMENTS = {
   /** The very first one, when nobody yet knows that there are any. */
   firstHunt: [CAREFUL, (s) => s.phase === 'hunt' && s.firstTruffle === null],
   pigs: [CAREFUL, asked('pigs')], wrong: [CAREFUL, asked('wrong')], cabbage: [CAREFUL, asked('cabbage')],
+  /** The moment just before each, so that a test can walk into it. */
+  pigsComing: [CAREFUL, (s) => dealt(s) && asked('pigs')(after(s, { type: 'card', pick: 0 }))], cabbageComing: [CAREFUL, (s) => dealt(s) && asked('cabbage')(after(s, { type: 'card', pick: 0 }))],
+  wrongComing: [CAREFUL, (s) => s.phase === 'hunt' && s.firstTruffle !== null && asked('wrong')(after(s, { type: 'hunted', result: null }))],
+  marketComing: [CAREFUL, (s) => s.phase === 'hunt' && s.firstTruffle !== null && after(s, { type: 'hunted', result: null }).phase === 'market'],
   market: [CAREFUL, (s) => s.phase === 'market' && s.season > 28],
   evening: [CAREFUL, (s) => dealt(s) && s.tale.length > 1 && s.season > 20],
   /** A second year ends below zero, and nobody has come to help yet. */
@@ -85,7 +92,7 @@ const MOMENTS = {
   helped: [{ ...CARELESS, repays: false }, (s) => broke(s) && s.lifeline !== null],
   lastEvening: [{ ...CAREFUL, repays: false }, (s) => dealt(s) && s.season === LAST_SEASON && !s.won],
   /** Only the loan is still in the way, and the money for it is there. */
-  nearlyWon: [{ ...CAREFUL, repays: false }, (s) => working(s) && s.bestKg >= GOAL.kg && s.owed === 0 && s.cash > s.loan + 3_000 && s.season < LAST_SEASON - 1],
+  nearlyWon: [{ ...CAREFUL, repays: false }, (s) => working(s) && s.bestKg >= GOAL.kg && s.owed === 0 && s.dog !== null && s.cash > s.loan + 3_000 && s.season < LAST_SEASON - 1],
   won: [CAREFUL, ({ phase }) => phase === 'won'],
 } as const satisfies Record<string, readonly [Habits, Stop]>;
 export type Moment = keyof typeof MOMENTS;

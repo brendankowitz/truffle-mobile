@@ -1,8 +1,9 @@
 /** Mornings with a dog. The saves fix the ground, so a test knows where the truffles lie and leads the dog straight there. */
 import { expect, test, type Page } from '@playwright/test';
+import { stepHunt } from '@game/hunt';
 import { newProfile } from '@progress/profile';
 import { comes, lead, lift, setOut, tab, tap, yank } from './playing';
-import { at, dig, goOn, kept, morningOf, walk } from './saves';
+import { after, at, dig, goOn, kept, morningOf, walk } from './saves';
 
 const patient = { settings: { ...newProfile().settings, patient: true } };
 const GRADES = { extra: { name: 'Extra grade', worth: 1.2 }, first: { name: 'First grade', worth: 1 }, second: { name: 'Second grade', worth: 0.75 }, pieces: { name: 'Pieces', worth: 0.45 } } as const;
@@ -20,7 +21,10 @@ test('the dog sits where a truffle lies, waits for praise, and a slow hand lifts
   await expect(mood(page)).toContainText('Biscotti sits, and looks at you.');
   await tap(page, 'praise');
   await expect(page.getByText('Draw it up slowly.')).toBeVisible();
+  // Nothing behind the lift can be reached, by keys either.
+  for (const behind of ['.head', '.dock']) await expect(page.locator(behind)).toHaveAttribute('inert');
   await lift(page);
+  for (const behind of ['.head', '.dock']) await expect(page.locator(behind)).not.toHaveAttribute('inert');
   await expect(page.getByText('1 truffle', { exact: true })).toBeVisible();
   // Home early, with the one that was found.
   dig(twin);
@@ -46,6 +50,7 @@ test('everything can be found, and a pull that is too fast shows in the basket',
   expect(twin.grades).not.toEqual(whole.grades);
   const basket = page.getByRole('dialog', { name: 'The basket' });
   await expect(basket.getByRole('heading', { name: 'That was all of it' })).toBeVisible();
+  for (const behind of ['.head', '.dock']) await expect(page.locator(behind)).toHaveAttribute('inert');
   await expect(basket.getByRole('listitem')).toHaveText(twin.grades.map((grade) => GRADES[grade].name));
   await tap(page, 'done');
   await comes(page, 'market');
@@ -56,9 +61,11 @@ test('the dog can be left to it, and the harvest is sold all the same', async ({
   await goOn(page, state);
   await tap(page, 'skip');
   await comes(page, 'market');
+  const left = after(state, { type: 'hunted', result: null });
+  expect((await kept(page)).run?.crop).toEqual(left.crop);
   await tap(page, 'sell');
   await comes(page, 'work');
-  await expect.poll(async () => (await kept(page)).run?.cash).toBeGreaterThan(state.cash);
+  await expect.poll(async () => (await kept(page)).run?.cash).toBe(after(left, { type: 'sell' }).cash);
 });
 
 test('the very first truffle is looked at before it is weighed', async ({ page }) => {
@@ -95,11 +102,35 @@ test('a lesson hides targets in the yard, and finding them teaches', async ({ pa
 });
 
 test('a dog that nobody praises digs by itself, and nicks the truffle', async ({ page }) => {
+  const state = at('hunt'), twin = morningOf(state), whole = morningOf(state);
+  await goOn(page, state);
+  await lead(page, walk(twin));
+  await expect(page.getByText('Biscotti could not wait, and has dug.')).toBeVisible({ timeout: 45_000 });
+  // There for keys, but a finger neither sees it nor hits it.
+  await expect(page.getByRole('button', { name: 'Lift it for me' })).toHaveCSS('opacity', '0');
+  await lift(page);
+  while (twin.lift === null) stepHunt(twin, null);
+  dig(twin);
+  walk(whole); dig(whole);
+  expect(twin.grades).not.toEqual(whole.grades);
+  await tap(page, 'home');
+  await comes(page, 'market');
+  expect((await kept(page)).run?.crop?.quality).toBeCloseTo(0.4 + 0.6 * GRADES[twin.grades[0] ?? 'pieces'].worth, 5);
+});
+
+test('whoever plays with keys can lift a truffle for any dog', async ({ page }) => {
   const state = at('hunt');
   await goOn(page, state);
   await lead(page, walk(morningOf(state)));
-  await expect(page.getByText('Biscotti could not wait, and has dug.')).toBeVisible({ timeout: 45_000 });
-  await expect(page.getByRole('button', { name: 'Lift it for me' })).toHaveCount(0);
+  await tap(page, 'praise');
+  const button = page.getByRole('button', { name: 'Lift it for me' });
+  await expect(button).toHaveCSS('opacity', '0');
+  await page.keyboard.press('Tab');
+  await expect(button).toBeFocused();
+  await expect(button).toHaveCSS('opacity', '1');
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('lift')).toHaveCount(0);
+  await expect(page.getByText('1 truffle', { exact: true })).toBeVisible();
 });
 
 test('a patient dog never digs by itself, and the truffle can be lifted with one tap', async ({ page }) => {
