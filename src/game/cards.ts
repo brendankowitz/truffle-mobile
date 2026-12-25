@@ -24,7 +24,7 @@ export const CARDS = {
     const untested = s.blocks.filter((b) => b.tree !== null && b.known.roots === null);
     for (let i = 0; i < 4 && untested.length > 0; i += 1) { const [block] = untested.splice(Math.floor(roll(s) * untested.length), 1); if (block !== undefined) readRoots(s, block.id); }
   } },
-  walk: { when: (s) => planted(s) && s.season > 8 && !s.blocks.every(({ brule }) => brule), play: (s) => {
+  walk: { when: (s) => s.season > 8 && s.blocks.some(({ tree, brule }) => tree !== null && !brule), play: (s) => {
     // The two best blocks that show nothing yet, known a little better.
     for (const block of [...s.blocks].filter((b) => b.tree !== null && !b.brule).sort((a, b) => b.roots - a.roots).slice(0, 2)) readRoots(s, block.id);
   } },

@@ -39,3 +39,16 @@ describe('oyster shells', () => {
     [6.08, 8.1, 8.1, 8.6].forEach((ph, id) => { expect(state.blocks[id]?.ph, `block ${id}`).toBeCloseTo(ph, 10); });
   });
 });
+
+describe('a walk at dusk', () => {
+  // Two planted blocks in a season when the card may turn up, and the rest left empty.
+  const walking = (rings: readonly boolean[]): boolean => {
+    const state = newGame(1);
+    state.season = 12;
+    rings.forEach((brule, id) => { const block = state.blocks[id]; if (block !== undefined) Object.assign(block, { tree: 'hazel', stock: 'certified', planted: 2, brule }); });
+    return CARDS.walk.when(state);
+  };
+
+  it('is not dealt when every planted block has a ring', () => { expect(walking([true, true])).toBe(false); });
+  it('is dealt when a planted block has none', () => { expect(walking([true, false])).toBe(true); });
+});
