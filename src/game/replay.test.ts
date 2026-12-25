@@ -33,3 +33,38 @@ describe('a slow orchard', () => {
     expect(replayOf(orchard(age * 4 + 3, 0, []))?.cause).toBe(cause);
   });
 });
+
+describe('what the ground knew', () => {
+  const sound = { tree: 'hazel', stock: 'certified', planted: 3, ph: 7.9, roots: 90, rival: 0, mating: 50, hurt: 0, thirsty: false };
+  const looked = (more: object, notes: Note[] = [], late = 0, season = 43): ReturnType<typeof replayOf> => {
+    const state = orchard(season, late, notes);
+    Object.assign(state.blocks[0] ?? {}, sound, { notes }, more);
+    return replayOf(state);
+  };
+
+  it.each([
+    ['sour', { ph: 6.5 }, 'sour'], ['thin on the roots', { roots: 30 }, 'thin'], ['full of winter truffle', { rival: 60 }, 'rival'], ['out of balance', { mating: 95 }, 'mating'], ['dry', { thirsty: true }, 'dry'], ['torn', { hurt: 0.6 }, 'raked'],
+  ] as const)('says why a block that is %s did worst, and when that could have been seen', (_, more, kind) => {
+    const replay = looked(more, [note('planted', 3), note(kind, 9), note(kind, 13)]);
+    expect([replay?.cause, replay?.caught]).toEqual([kind === 'raked' ? 'hurt' : kind, 9]);
+  });
+
+  it('names the worst of several things', () => {
+    expect(looked({ ph: 6.5, roots: 30, rival: 60 }, [note('sour', 5)])?.cause).toBe('sour');
+  });
+
+  it('finds nothing wrong with a good block on time, and only slowness in a slow one', () => {
+    expect([looked({})?.cause, looked({}, [], 2)?.cause]).toEqual(['fine', 'late']);
+    // With nothing that could have been seen, the planting is the moment.
+    expect(looked({})?.caught).toBe(3);
+  });
+
+  it('looks at the planted block that gave least back', () => {
+    const state = orchard(43, 0, []);
+    Object.assign(state.blocks[0] ?? {}, { given: 9 });
+    Object.assign(state.blocks[7] ?? {}, sound, { given: 2 });
+    expect(replayOf(state)?.block).toBe(7);
+  });
+
+  it('has nothing to tell of an orchard never planted', () => { expect(replayOf(newGame(1))).toBeNull(); });
+});
