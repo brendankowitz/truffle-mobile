@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { newGame } from '@game/newGame';
 import type { Cause } from '@game/replay';
 import type { Block, GameState, Note } from '@game/state';
+import { apply } from '@game/step';
 import { CARD_WORDS } from '../../story/cards';
 import type { CardId } from '@game/cards';
 import { CAUSES, ENDINGS, SKY_WORDS, TALES } from '../../story/endings';
@@ -37,11 +38,16 @@ it('hands over the letter on the first day', async () => {
   expect(screen.queryByRole('dialog')).toBeNull();
 });
 it('stops to look at the first truffle there ever was', async () => {
-  const run = reach((s) => s.phase === 'market' && s.firstTruffle === s.season);
-  const { game } = await at(run);
-  game.firstEver = true;
-  fireEvent.click(screen.getByRole('button', { name: 'Almanac' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+  // One where raking now brings up the first ripe one.
+  const run = reach((s) => {
+    if (s.phase !== 'work' || s.firstTruffle !== null) return false;
+    const after = structuredClone(s);
+    apply(after, { type: 'harvest', way: 'rake', start: 5 });
+    return after.firstTruffle !== null;
+  });
+  await at(run);
+  fireEvent.click(screen.getByRole('button', { name: 'Kennel' }));
+  tap('way-rake'); tap('block-5'); tap('setout');
   expect(heading()).toBe('The first one');
   tap('first');
   expect(screen.getByRole('dialog', { name: 'Market' })).toBeInTheDocument();
