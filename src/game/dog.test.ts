@@ -95,14 +95,14 @@ describe('the natures of the five', () => {
     expect(NATURE.hire).toEqual({ drive: 4, steadiness: 3 });
   });
 
-  it.each([['nose', 'piglet', 1], ['drive', 'dachshund', -1], ['steadiness', 'cavalier', 1], ['steadiness', 'piglet', -1], ['stamina', 'cavalier', -1], ['wander', 'beagle', 1], ['bite', 'piglet', 1], ['trust', 'mudge', 1], ['learns', 'dachshund', 1], ['play', 'cavalier', 1]] as const)('put %s at its end with the %s alone', (key, who, way) => {
+  it.each([['nose', 'piglet', 1], ['drive', 'dachshund', -1], ['steadiness', 'cavalier', 1], ['steadiness', 'piglet', -1], ['stamina', 'cavalier', -1], ['wander', 'beagle', 1], ['bite', 'piglet', 1], ['trust', 'mudge', 1], ['learns', 'piglet', 1], ['learns', 'beagle', -1], ['play', 'cavalier', 1]] as const)('put %s at its end with the %s alone', (key, who, way) => {
     for (const other of COMPANIONS) if (other !== who) expect((NATURE[who][key] - NATURE[other][key]) * way, other).toBeGreaterThan(0);
   });
 
-  it('let the quick learner through school first, and nobody in less than four seasons or more than six', () => {
+  it('let the two quick learners through school first, and nobody in less than four seasons or more than six', () => {
     const seasons = (who: Companion, well: number): number => { const dog = newDog(who); let taken = 0; for (; dog.schooling < 5; taken += 1) { dog.lessons = 0; teach(dog, well); } return taken; };
     for (const who of COMPANIONS) expect([4, 5, 6], who).toContain(seasons(who, 0.7));
-    for (const other of COMPANIONS) if (other !== 'dachshund') expect(seasons('dachshund', 0.7), other).toBeLessThan(seasons(other, 0.7));
+    for (const quick of ['dachshund', 'piglet'] as const) for (const other of ['mudge', 'cavalier', 'beagle'] as const) expect(seasons(quick, 0.7), `${quick}, ${other}`).toBeLessThan(seasons(other, 0.7));
     // The second lesson of a season is worth more to it as well.
     const [quick, slow] = (['dachshund', 'mudge'] as const).map((who) => { const dog = { ...newDog(who), lessons: 1 }; teach(dog, 1); return dog.schooling; });
     expect(quick).toBeGreaterThan(slow ?? Infinity);
@@ -122,6 +122,31 @@ describe('the natures of the five', () => {
     }
     expect(NATURE.mudge.trust).toBe(10);
     for (const who of COMPANIONS) expect(newGame(1, { cash: 0, reputation: 0, mudge: true, who }).dog?.bond, `${who}, carried over`).toBeLessThanOrEqual(NATURE[who].trust);
+  });
+});
+
+describe('no companion is second to another in everything', () => {
+  /** What comes home, of all that is ripe, in each season from the first: a lesson a season until school is done, and play after. */
+  const path = (who: Companion, carried: boolean, well: number): number[] => {
+    const dog = carried ? newGame(1, { cash: 0, reputation: 0, mudge: true, who }).dog : newDog(who);
+    if (dog === null) throw new Error('no dog came along');
+    return Array.from({ length: 24 }, () => {
+      const home = findRate(owner(dog), 'mudge') * (1 - NATURE[who].eats);
+      if (dog.schooling < 5) teach(dog, well); else playWith(dog);
+      dog.lessons = 0; dog.played = false;
+      return home;
+    });
+  };
+  const pairs = COMPANIONS.flatMap((one) => COMPANIONS.filter((other) => other !== one).map((other) => [one, other] as const));
+
+  it.each(pairs)('the %s brings home more than the %s at some stage, or is better on a morning', (one, other) => {
+    for (const carried of [false, true]) for (const well of [0, 0.25, 0.5, 0.75, 1]) {
+      const [mine, theirs] = [path(one, carried, well), path(other, carried, well)];
+      const ahead = mine.some((home, season) => home > (theirs[season] ?? 1) + 0.0005);
+      // The soft nose of the cavalier leaves it behind some of the others all the way. What it has instead is that it waits longest to be told.
+      if (one === 'cavalier') expect(ahead || NATURE[one].steadiness > NATURE[other].steadiness).toBe(true);
+      else expect(ahead, `carried ${String(carried)}, lessons ${well}`).toBe(true);
+    }
   });
 });
 

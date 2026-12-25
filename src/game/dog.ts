@@ -11,7 +11,8 @@ export interface Nature {
   /** The share of what it finds that never comes home. */ readonly eats: number;
   /** How far it leans towards what it smells, and how often it nicks what it digs up by itself. As in HuntSetup. */ readonly wander: number; readonly bite: number;
 }
-/** Mudge is the measure. The rules are written so that these numbers for Mudge change nothing, and the others are better at one thing and worse at another. */
+/** Mudge is the measure. The rules are written so that these numbers for Mudge change nothing.
+ * The others are of more use on the first day. When there is no more to teach and no more trust to win, none finds more than Mudge, and each has a shorter morning and trusts the player less. */
 export const NATURE = {
   // Slow to start, and the deepest trust of them all.
   mudge: { nose: 3, drive: 4, stamina: 5, steadiness: 4, bond: 3, play: 1.2, trust: 10, learns: 1, eats: 0, wander: 0, bite: 1 },
@@ -19,10 +20,10 @@ export const NATURE = {
   dachshund: { nose: 3, drive: 2, stamina: 4, steadiness: 2, bond: 4, play: 1.2, trust: 8, learns: 1.2, eats: 0, wander: 0, bite: 1 },
   // Loves everybody at once. The nose is soft and the morning short.
   cavalier: { nose: 2, drive: 3, stamina: 3, steadiness: 5, bond: 5, play: 1.8, trust: 9, learns: 1, eats: 0, wander: 0, bite: 1 },
-  // Follows its nose, wherever it is led.
-  beagle: { nose: 4, drive: 4, stamina: 4, steadiness: 2, bond: 4, play: 1.2, trust: 8, learns: 1, eats: 0, wander: 0.5, bite: 1 },
-  // Needs little teaching, and would rather eat it.
-  piglet: { nose: 5, drive: 3, stamina: 4, steadiness: 1, bond: 3, play: 1.2, trust: 7, learns: 1, eats: 0.03, wander: 0, bite: 2 },
+  // Follows its nose wherever it is led, and so is slow to learn.
+  beagle: { nose: 4, drive: 4, stamina: 4, steadiness: 2, bond: 4, play: 1.2, trust: 8, learns: 0.85, eats: 0, wander: 0.5, bite: 1 },
+  // Needs the least teaching, and would rather eat it.
+  piglet: { nose: 5, drive: 3, stamina: 4, steadiness: 1, bond: 3, play: 1.2, trust: 7, learns: 1.25, eats: 0.03, wander: 0, bite: 2 },
   hire: { drive: 4, steadiness: 3 },
 } as const satisfies Record<Companion, Nature> & Record<'hire', Pick<Nature, 'drive' | 'steadiness'>>;
 /** What a point of nose above or below Mudge's adds to the share found. */
