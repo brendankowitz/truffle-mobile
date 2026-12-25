@@ -107,7 +107,9 @@ test('a dog that nobody praises digs by itself, and nicks the truffle', async ({
   await lead(page, walk(twin));
   await expect(page.getByText('Biscotti could not wait, and has dug.')).toBeVisible({ timeout: 45_000 });
   // There for keys, but a finger neither sees it nor hits it.
-  await expect(page.getByRole('button', { name: 'Lift it for me' })).toHaveCSS('opacity', '0');
+  const unseen = page.getByRole('button', { name: 'Lift it for me' });
+  await expect(unseen).toHaveCSS('opacity', '0');
+  await expect(unseen).toHaveCSS('pointer-events', 'none');
   await lift(page);
   while (twin.lift === null) stepHunt(twin, null);
   dig(twin);
