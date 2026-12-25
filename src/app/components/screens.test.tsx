@@ -81,7 +81,7 @@ it('repays what there is when it is not enough, and buys back the caravan', asyn
   expect(screen.getByTestId('repay')).toBeDisabled();
 });
 it('takes a promise to the restaurants in autumn', async () => {
-  const { state } = await at(orchard({ season: 22 }), 'Bank');
+  const { state } = await at(reach((s) => s.phase === 'work' && s.season === 22 && s.signed === 0), 'Bank');
   const promise = screen.getByRole('radiogroup', { name: 'Kilograms to promise' });
   fireEvent.click(within(promise).getByRole('radio', { name: '10' }));
   expect(state.signed).toBe(10);

@@ -136,7 +136,7 @@ it('lets the winner stay', async () => {
 const lastEvening = (change: Partial<GameState>): GameState => Object.assign(reach((s) => s.phase === 'evening' && s.season % 4 === 3 && s.season > 26), { won: false }, change);
 const ENDS: readonly (readonly ['won' | 'short' | 'fallow', () => GameState, string])[] = [
   ['won', () => reach((s) => s.phase === 'won'), 'finish'],
-  ['short', () => lastEvening({ season: 43 }), 'card-0'],
+  ['short', () => reach((s) => s.phase === 'evening' && s.season === 43 && !s.won), 'card-0'],
   ['fallow', () => lastEvening({ cash: -90_000, strikes: 1, lifeline: 'coop' }), 'card-0'],
 ];
 it.each(ENDS)('ends the run %s, tells what the ground knew, and keeps the notebook line', async (ending, run, last) => {
@@ -163,7 +163,7 @@ const replay = (state: GameState): HTMLElement => { render(<Sheets game={new Gam
 const note = (kind: Note['kind'], value: number): Note => ({ at: 5, kind, value });
 const WHY: readonly (readonly [Cause, () => GameState])[] = [
   ['sour', () => ended({ ph: 6.2, notes: [note('sour', 6.2)] })], ['thin', () => ended({ roots: 10 })], ['rival', () => ended({ rival: 70 })], ['mating', () => ended({ mating: 95 })], ['dry', () => ended({ thirsty: true })], ['hurt', () => ended({ hurt: 0.7 })],
-  ['late', () => ended({ planted: 27 }, 2)], ['young', () => ended({ planted: 39 })], ['fine', () => ended({})],
+  ['late', () => ended({ planted: 23 }, 2)], ['young', () => ended({ planted: 39 })], ['fine', () => ended({})],
 ];
 it.each(WHY)('says why the worst block was %s', (cause, state) => {
   const sheet = replay(state());
