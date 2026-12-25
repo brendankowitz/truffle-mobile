@@ -182,7 +182,7 @@ def animal(who, s, fine=.008):
         t, y, z, f, hy, hu = places(p); body, head, leg, tl = tag == 0, tag == 1, (tag >= 2) & (tag <= 5), tag == 6; e = ripple(np.stack([t, y, z], 1), 1.4, 3) * .10; ay, g = np.abs(hy), p[:, 2]; n = len(p); front = t > .55
         if who == 'mudge':
             tan, cream = '#d79a5c', '#f0d3a2'
-            return pick(n, '#ad5a2b', (body & (((t - .36) / .50) ** 2 + (y / .92) ** 2 + ((z - .95) / .80) ** 2 < 1 + e * 2), '#4a3029'), (head & (f > .80 + .25 * np.clip(hu + .1, 0, 1)) & (hu < .10), tan),
+            return pick(n, '#ad5a2b', (body & (((t - .27) / .46) ** 2 + (y / .92) ** 2 + ((z - .95) / .80) ** 2 < 1 + e * 2), '#4a3029'), (head & (f > .80 + .25 * np.clip(hu + .1, 0, 1)) & (hu < .10), tan),
                         (head & (f > .15) & (hu < -.42), tan), (body & (t > 1.02) & (np.abs(y) < .62 + e) & (z < .10 + e), cream), (leg & (g < np.where((tag > 3) & s['sit'], .062, .125) + e * .15), tan), (tl, '#4a3029'), (tl & (np.linalg.norm(p - pts[-1], axis=1) < T * .14), cream))
         if curly: return pick(n, '#ead6ae', (head & (((f - .02) / .62) ** 2 + (hy / .60) ** 2 + ((hu - 1.0) / .42) ** 2 < 1 + e * 3), '#d6b57e'), (head & (f > .74) & (hu < .08), '#f8eed8'), (tl, '#d6b57e'), (leg & (g < np.where((tag > 3) & s['sit'], .062, .11) + e * .15), '#f8eed8'),
                               ((f < .55) & (g > .13) & (knots(p - chest, .062) < knots(p - chest + V(.004, 0, .016), .062) - .20), '#d6bb88'))   # the shaded side of every curl
@@ -228,8 +228,8 @@ def animal(who, s, fine=.008):
         if who == 'mudge' and y > 0:
             # The one ear.
             base, d = at(-.12, y * .52, .66), unit(H[2] * .95 + out * .34 - H[0] * (.05 + .5 * swing)); n_ = unit(H[0] - out * .45); n_ = unit(n_ - d * np.dot(n_, d)); half, peak = base + d * R * .32, base + d * R * 1.06
-            add([limb(base, half, R * .36, R * .37, flat=(n_, .36), k=.02), limb(half, peak, R * .37, R * .06, flat=(n_, .36), k=.03)], flat('#4a3029'), fine=fine * .8)
-            add([limb(base + d * R * .10 + n_ * R * .09, half + d * R * .34 + n_ * R * .10, R * .22, R * .05, flat=(n_, .30))], flat('#d99a86'), fine=fine * .7); continue
+            add([limb(base, half, R * .36, R * .37, flat=(n_, .36), k=.02), limb(half, peak, R * .37, R * .06, flat=(n_, .36), k=.03)], flat('#d79a5c'), fine=fine * .8)
+            add([limb(base + d * R * .12 + n_ * R * .16, half + d * R * .34 + n_ * R * .17, R * .24, R * .08, flat=(n_, .30))], flat('#eab09a'), fine=fine * .7); continue
         if who == 'mudge':
             # Where the other was: a tuft, long healed.
             r0 = at(-.10, y * .56, .66); add([limb(r0, r0 + (H[2] * .16 + out * .12 - H[0] * .10 * j) * R, R * .15, R * .05, k=.014) for j in (-1, .3, 1.6)], flat('#93491f'), fine=fine * .7); continue
