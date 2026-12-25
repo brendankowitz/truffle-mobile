@@ -112,12 +112,32 @@ describe('another tab', () => {
     ['a held job and the look below', (game: Game) => { game.hold('lime'); game.mark(1, true); game.lift(); }],
     ['a chosen block', (game: Game) => { game.tapBlock(2); }],
     ['who goes looking, and where', (game: Game) => { game.look('hire'); game.tapBlock(5); }],
+    ['the letter and the news of a page', (game: Game) => { game.begin(); game.do({ type: 'job', job: 'lime', blocks: [0] }); }],
+    ['the first truffle', (game: Game) => { game.firstEver = true; }],
   ])('lets go of %s when it steps back', async (_, take) => {
     const { game } = await playing(newGame(5));
     take(game);
     window.dispatchEvent(new StorageEvent('storage'));
     game.goOn();
-    expect([game.held, game.chosen, game.way, game.below]).toEqual([null, null, null, false]);
+    expect([game.held, game.chosen, game.way, game.below, game.letter, game.firstEver, game.fresh]).toEqual([null, null, null, false, false, false, null]);
+  });
+  it('loses nothing that is still to be seen on the way to the title and back', async () => {
+    const { game } = await open();
+    game.begin();
+    expect(game.letter).toBe(true);
+    game.readLetter();
+    game.do({ type: 'job', job: 'lime', blocks: [0] });
+    game.open('settings');
+    game.back();
+    expect([game.screen, game.fresh]).toEqual(['play', 'soil']);
+    const run = structuredClone(game.state);
+    game.title();
+    game.goOn();
+    // The card in the dock goes, and the page stays marked as unread.
+    expect([game.screen, game.state, game.fresh, game.profile.unread]).toEqual(['play', run, null, ['soil']]);
+    game.title();
+    game.begin();
+    expect(game.letter).toBe(true);
   });
   it.each([['the profile has been written', KEY], ['all storage has been cleared', null]])('steps back when %s', async (_, key) => {
     const { game, kept } = await playing(newGame(5));
