@@ -1,15 +1,15 @@
 /** The title, the four panels, the settings and the Almanac, worked by their buttons. */
 import '@testing-library/jest-dom/vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { newDog } from '@game/cards';
 import { newGame } from '@game/newGame';
 import type { GameState } from '@game/state';
 import { hasFruit } from '@game/step';
-import { newProfile, type Profile } from '@progress/profile';
+import { KEY, newProfile, type Profile } from '@progress/profile';
 import { PAGE_IDS, PAGES } from '../../story/almanac';
 import { App } from '../App';
-import { reach, store, stubMedia, type Kept } from '../drive.testkit';
+import { reach, StageStub, store, stubMedia, type Kept } from '../drive.testkit';
 import { Game } from '../Game';
 
 vi.mock('@render/Stage', async () => ({ Stage: (await import('../drive.testkit')).StageStub }));
@@ -125,6 +125,21 @@ it('asks who goes looking and where they start', async () => {
   expect(screen.getByRole('button', { name: 'Rake it all' })).toBeEnabled();
   tap('setout');
   expect([state.start, state.harvested, game.way]).toEqual([6, true, null]);
+});
+
+it('stays on the failed start when another tab saves, and has that save on trying again', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  vi.spyOn(StageStub, 'create').mockRejectedValueOnce(new Error('no net'));
+  const kept = store({ note: 'old' }), game = new Game(kept);
+  render(<App game={game} />);
+  await screen.findByRole('button', { name: 'Try again' });
+  kept.text = JSON.stringify({ ...newProfile(), note: 'from next door', run: newGame(9) });
+  act(() => { window.dispatchEvent(new StorageEvent('storage', { key: KEY })); });
+  expect(game.screen).toBe('failed');
+  expect(screen.getByRole('alert')).toHaveTextContent('The game could not start');
+  click('Try again');
+  await screen.findByTestId('continue');
+  expect([game.screen, game.profile.note, kept.profile().run?.seed]).toEqual(['title', 'from next door', 9]);
 });
 
 it('keeps each switch as it is flipped', async () => {
