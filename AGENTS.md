@@ -32,8 +32,8 @@ npm run screenshots  # the pictures in the README
 
 - The game changes only through `apply(state, command)` in `src/game/step.ts`. Randomness comes from `roll(state)`.
 - Show the player `block.known`, never the true values of a block. The end-of-run replay is the exception.
-- Numbers belong in `src/game/content.ts`, and words in `src/story`. The words on a button or card must say truly what it does.
-- A new field in `GameState` needs a check in `isState`, and a plan for saves that lack it.
+- Shared numbers belong in `src/game/content.ts`, and the words of cards, events and endings in `src/story`. The words on a button or card must say truly what it does.
+- A new field in `GameState` needs a check in `isState`, and a default in `parseProfile` for saves that lack it.
 - Facts in the Almanac and labels on events must match the design. Say so where something is not verified. Do not add a fact without a source.
 - After changing a number, look at what `tests/balance` reports.
 - Never remove `sw.js` from a published site. See "Without a net" in the technical notes.
