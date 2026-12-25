@@ -55,9 +55,9 @@ export default defineConfig([
       'no-restricted-imports': ['error', {
         patterns: [
           {
-            group: ['@render/*', '@app/*', '@progress/*', '@theme/*',
-                    '**/render/**', '**/app/**', '**/progress/**', '**/theme/**'],
-            message: 'src/game is the pure simulation. It must not depend on rendering, UI, persistence or theming.',
+            group: ['@render/*', '@app/*', '@progress/*', '@theme/*', '@story/*', '@offline/*',
+                    '**/render/**', '**/app/**', '**/progress/**', '**/theme/**', '**/story/**', '**/offline/**'],
+            message: 'src/game is the pure simulation. It must not depend on rendering, UI, persistence, theming, the story or offline modules.',
           },
           {
             group: ['react', 'react-dom', 'pixi.js', 'pixi.js/*', '@capacitor/*'],
