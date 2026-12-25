@@ -305,6 +305,44 @@ describe('other work', () => {
   });
 });
 
+describe('playing with the dog', () => {
+  it('is once a season, and again in the next', () => {
+    const state = Object.assign(newGame(1), { dog: newDog() });
+    const play = (): number => spent(state, () => { apply(state, { type: 'work', what: 'play' }); })[0];
+    expect([play(), play()]).toEqual([1, 0]);
+    pass(state);
+    expect(play()).toBe(1);
+  });
+});
+
+describe('paying off the loan', () => {
+  it('adds up what was repaid over the year', () => {
+    const state = newGame(1);
+    apply(state, { type: 'repay', amount: 1_000 });
+    pass(state);
+    apply(state, { type: 'repay', amount: 500 });
+    expect(state.years.at(-1)?.repaid).toBe(1_500);
+  });
+});
+
+describe('Ferris’s hunch', () => {
+  it('is the best block 35 times in a hundred, and by luck one time in twenty of the rest', () => {
+    const autumnal = ready('work');
+    Object.assign(autumnal, { season: 30, dog: null });
+    // One block stands well above the others, and stays there through the autumn.
+    for (const block of autumnal.blocks) block.roots = block.id === 7 ? 90 : 40;
+    apply(autumnal, { type: 'end' });
+    autumnal.cards = ['honey'];
+    let right = 0;
+    for (let rng = 0; rng < 4_000; rng += 1) {
+      const state = { ...JSON.parse(JSON.stringify(autumnal)) as GameState, rng };
+      apply(state, { type: 'card', pick: 0 });
+      if (state.ferris === 7) right += 1;
+    }
+    expect(Math.abs(right / 4_000 - (0.35 + 0.65 / BLOCKS))).toBeLessThan(0.03);
+  });
+});
+
 describe('the end of a season', () => {
   const ended = (more: Partial<GameState>): Record<string, number> => {
     const state = Object.assign(newGame(1), more);
