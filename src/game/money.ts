@@ -23,25 +23,27 @@ export function runway(state: GameState): number | null {
 export const tourPays = (state: GameState): number => TOUR.base + TOUR.each * Math.round(state.reputation) + (state.perks.tours > 0 ? 100 : 0);
 export const kiloPrice = (state: GameState): number => Math.round(PRICE * state.market);
 
-export interface Sale { readonly restaurant: number; readonly broker: number; readonly rival: number; readonly missing: number; readonly money: number; readonly fine: number; readonly lost: number }
+export interface Sale { readonly restaurant: number; readonly broker: number; readonly rival: number; readonly missing: number; readonly money: number; readonly fine: number; readonly lost: number; /** Washing, grading and freight, in whole dollars. */ readonly freight: number }
 /** What this winter's crop would bring. The market sheet shows exactly what `sell` does. */
 export function saleOf(state: GameState, passOff = false): Sale {
-  const { crop } = state, none = { restaurant: 0, broker: 0, rival: 0, missing: state.signed, money: 0, fine: Math.round(state.signed * kiloPrice(state) * SALE.penalty), lost: 0 };
+  const { crop } = state, none = { restaurant: 0, broker: 0, rival: 0, missing: state.signed, money: 0, fine: Math.round(state.signed * kiloPrice(state) * SALE.penalty), lost: 0, freight: 0 };
   if (crop === null) return none;
   const kilo = kiloPrice(state), good = crop.black + (passOff ? crop.rival : 0), restaurant = Math.min(state.signed, good), broker = good - restaurant, missing = state.signed - restaurant;
   const chef = state.perks.chef ? 1.1 : 1, table = state.lifeline === 'coop' ? 0.9 : 1;
   const money = kilo * crop.quality * table * (restaurant * SALE.restaurant * chef + broker * SALE.broker) + kilo * SALE.broker * (crop.over * SALE.over + crop.unripe * SALE.unripe + (passOff ? 0 : crop.rival * SALE.brumale));
   // Whoever bought a share takes it before anybody else.
   const lost = state.lifeline === 'share' ? money * 0.25 : 0;
-  return { restaurant, broker, rival: passOff ? 0 : crop.rival, missing, money: Math.round(money), fine: Math.round(missing * kilo * SALE.penalty), lost: Math.round(lost) };
+  // Rounded as money going out is rounded in the books, a half towards zero.
+  const freight = -Math.round(-(crop.black + crop.over + crop.unripe + crop.rival) * COSTS.kilo);
+  return { restaurant, broker, rival: passOff ? 0 : crop.rival, missing, money: Math.round(money), fine: Math.round(missing * kilo * SALE.penalty), lost: Math.round(lost), freight };
 }
 export function sell(state: GameState, passOff = false): void {
-  const sale = saleOf(state, passOff), { crop } = state;
+  const sale = saleOf(state, passOff);
   if (sale.money > 0) book(state, 'Truffles sold', sale.money);
   if (sale.lost > 0) book(state, 'Aurum’s quarter', -sale.lost);
   if (sale.fine > 0) { book(state, 'Short on the contract', -sale.fine); state.reputation = Math.max(0, state.reputation - 1); }
   else if (state.signed > 0) state.reputation = Math.min(10, state.reputation + 1);
-  if (crop !== null) book(state, 'Washing, grading, freight', -(crop.black + crop.over + crop.unripe + crop.rival) * COSTS.kilo);
+  book(state, 'Washing, grading, freight', -sale.freight);
   state.signed = 0;
   state.crop = null;
 }
