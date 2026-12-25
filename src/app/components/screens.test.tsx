@@ -205,6 +205,14 @@ it('asks who goes looking and where they start', async () => {
   expect([state.start, state.harvested, game.way]).toEqual([6, true, null]);
 });
 
+it('says so as soon as another tab brings a save from a newer version', async () => {
+  const { game, kept } = await title();
+  expect(screen.queryByText(/newer version/)).toBeNull();
+  kept.text = JSON.stringify({ version: 2 });
+  act(() => { window.dispatchEvent(new StorageEvent('storage', { key: KEY })); });
+  expect(game.screen).toBe('title');
+  expect(screen.getByText(/newer version/)).toBeInTheDocument();
+});
 it('stays on the failed start when another tab saves, and has that save on trying again', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
   vi.spyOn(StageStub, 'create').mockRejectedValueOnce(new Error('no net'));
