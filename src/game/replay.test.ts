@@ -32,6 +32,13 @@ describe('a slow orchard', () => {
     expect(replayOf(orchard(age * 4 + 3, 2, []))?.cause).toBe(cause);
   });
 
+  // Six winters is inside the two years for which a slow orchard of hazel waits.
+  it.each([['sour', { ph: 6.5 }, 'sour'], ['thin on the roots', { roots: 30 }, 'thin'], ['full of winter truffle', { rival: 60 }, 'rival'], ['torn', { hurt: 0.6 }, 'hurt'], ['only a little torn', { hurt: 0.1 }, 'late']])('still says what was wrong with a block that is %s while it waits', (_, more, cause) => {
+    const state = orchard(6 * 4 + 3, 2, [note('sour', 9)]);
+    Object.assign(state.blocks[0] ?? {}, more);
+    expect(replayOf(state)?.cause).toBe(cause);
+  });
+
   it.each([[4, 'young'], [5, 'fine']])('and an orchard on time calls trees of %i winters %s', (age, cause) => {
     expect(replayOf(orchard(age * 4 + 3, 0, []))?.cause).toBe(cause);
   });
