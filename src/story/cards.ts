@@ -4,7 +4,7 @@ import type { CardId } from '@game/cards';
 export interface CardWords { readonly title: string; readonly line: string; readonly does: string }
 export const CARD_WORDS: Readonly<Record<CardId, CardWords>> = {
   bore: { title: 'A cheap bore', line: 'The driller is in the district, and bored.', does: 'Irrigation at half price: $2,500' },
-  puppy: { title: 'A box by the road', line: 'Two ears that never agree, four large feet, and an opinion of you already.', does: 'Mudge comes home for $800' },
+  puppy: { title: 'A box by the road', line: 'Two big ears, four large feet, and an opinion of you already.', does: 'Mudge comes home for $800' },
   limeTruck: { title: 'Trevor’s truck', line: '“I was passing. With nine tonnes.”', does: 'Lime at half price next season' },
   shells: { title: 'Oyster shells', line: 'The fish shop has a mountain of them, and a deadline.', does: 'Every block a little sweeter. One less labour next season' },
   sheep: { title: 'Somebody’s sheep', line: 'They mow for nothing, and tread where they like.', does: '$400 now. Every block’s roots suffer a little' },
