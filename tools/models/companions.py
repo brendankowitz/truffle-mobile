@@ -22,7 +22,7 @@ KINDS = {
     # r: chest, belly and hip. long: from hip to chest. leg: how far the hip and the chest stand above the ground, and how thick a leg is.
     # head: how big the skull is. neck: where the skull is from the chest, forward and up. size: how big it stands in its frame. shift: moves the animal to the middle of its frame.
     # paw: how large a foot is for its leg. near: how close the Kennel's picture is taken.
-    'dachshund': dict(r=(.112, .100, .104), long=.44, stand=(.170, .178), leg=.036, head=.122, neck=(.115, .150), shift=-.085, collar='#c9445a', nose='#1d1615', eye=.029, eyes=(.74, .50, .20),
+    'dachshund': dict(r=(.112, .100, .104), long=.44, stand=(.170, .178), leg=.036, head=.122, neck=(.115, .150), shift=-.085, collar='#f6e6bd', nose='#1d1615', eye=.029, eyes=(.74, .50, .20),
                       muzzle=(.150, .066, .042, -.25), tail=.25, sit=(.105, .285, .33), size=.95),
     'cavalier': dict(r=(.122, .108, .112), long=.27, stand=(.235, .245), leg=.036, head=.142, neck=(.085, .185), shift=-.02, collar='#3f6f9c', nose='#1d1615', eye=.041, eyes=(.76, .52, .02),
                      muzzle=(.052, .066, .056, -.38), tail=.24, sit=(.115, .300, .19), size=1.16),
@@ -187,8 +187,8 @@ def animal(who, s, fine=.008):
         if curly: return pick(n, '#ead6ae', (head & (((f - .02) / .62) ** 2 + (hy / .60) ** 2 + ((hu - 1.0) / .42) ** 2 < 1 + e * 3), '#d6b57e'), (head & (f > .74) & (hu < .08), '#f8eed8'), (tl, '#d6b57e'), (leg & (g < np.where((tag > 3) & s['sit'], .062, .11) + e * .15), '#f8eed8'),
                               ((f < .55) & (g > .13) & (knots(p - chest, .062) < knots(p - chest + V(.004, 0, .016), .062) - .20), '#d6bb88'))   # the shaded side of every curl
         if who == 'dachshund':
-            tan = '#cf8440'; brow = ((f - .74) / .17) ** 2 + ((ay - .36) / .15) ** 2 + ((hu - .56) / .17) ** 2 < 1
-            return pick(n, '#44322d', (head & (hu < -.12 + .10 * np.clip(f - .9, 0, 1)) & (f > .15), tan), (head & (f > .95) & (ay > .16) & (hu < .02), tan), (head & brow, tan), (leg & (g < .085), tan), (body & front & (z < -.12) & (np.abs(y) < .95) & (t > 1.0), tan), (body & (z < -.72), tan))
+            tan = '#dc9450'; brow = ((f - .74) / .17) ** 2 + ((ay - .36) / .15) ** 2 + ((hu - .56) / .17) ** 2 < 1
+            return pick(n, '#44322d', (head & (hu < -.12 + .10 * np.clip(f - .9, 0, 1)) & (f > .15), tan), (head & (f > .95) & (ay > .16) & (hu < .02), tan), (head & brow, tan), (leg & (g < .105), tan), ((body | leg) & (t < -.02) & (((y / .72) ** 2 + ((z + .15) / .62) ** 2) < 1 + e), tan), (body & front & (z < -.12) & (np.abs(y) < .95) & (t > 1.0), tan), (body & (z < -.72), tan))
         if who == 'cavalier':
             red = '#b2562a'; blot = lambda ct, cy, cz, r: ((t - ct) / .42) ** 2 + (y - cy) ** 2 + (z - cz) ** 2 * .8 < (r + e) ** 2
             return pick(n, WHITE, (body & (blot(.42, .35, .85, .72) | blot(-.18, -.35, .5, .78) | blot(.75, -.75, .75, .55) | blot(.12, -1.0, .25, .50)), red), ((tag == 5) & (g > .135 + e * .12 + .25 * np.clip(t - .2, 0, 1)), red),
@@ -201,7 +201,7 @@ def animal(who, s, fine=.008):
         return pick(n, ginger, ((body | leg) & (t > .72 + e * 1.2) & (t < 1.35), cream), (body & (blot(.12, .55, .70, .56) | blot(-.35, -.75, .40, .50)), dark), (((tag == 5) | body) & blot(.02, -1.05, .10, .52), dark), (leg & (tag < 4), cream), (head & (ay < .16 + .10 * np.clip(f, 0, 1) - .1 * np.clip(hu - .5, 0, 1)) & (f > .1), cream), (head & (f > .86) & (hu < .18), cream), (leg & (g < .038), dark))
     # A collar, so that anybody can see whose it is; and a smile, in the picture that is big enough for one.
     low = chest + V(.01, 0, .035); neck = skull - H[0] * R * .15 - H[2] * R * .2; mid = low * .50 + neck * .50; u = unit(neck - low); wide = rc * .40 + R * .33
-    round_ = lambda p: (np.abs((p - mid) @ u) < .017) & (np.linalg.norm(p - mid, axis=-1) < wide * 1.9)
+    round_ = lambda p: (np.abs((p - mid) @ u) < (.025 if who == 'dachshund' else .017)) & (np.linalg.norm(p - mid, axis=-1) < wide * 1.9)
     front = (tip - skull) @ H[0] / R + m1 / R; line = (tip - skull) @ H[2] / R - m1 / R * .42
     def paint(p, tag):
         out = coat(p, tag); out[round_(p) & ((tag < 2) | (tag > 5))] = c['collar']
