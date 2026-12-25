@@ -159,6 +159,7 @@ describe('another tab', () => {
     expect(game.screen).toBe('loading');
     kept.text = text;
     window.dispatchEvent(new StorageEvent('storage', { key: KEY }));
+    expect(game.screen).toBe('loading');
     await vi.waitFor(() => { expect(game.screen).toBe('title'); });
     return { game, kept };
   }
@@ -188,6 +189,7 @@ describe('another tab', () => {
     kept.text = NEWER;
     const writes = kept.writes;
     window.dispatchEvent(new StorageEvent('storage'));
+    expect(game.screen).toBe('play');
     game.do({ type: 'end' });
     game.title();
     expect([game.kept, kept.writes, kept.text]).toEqual([false, writes, NEWER]);
