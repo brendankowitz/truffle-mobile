@@ -1,4 +1,5 @@
 /** People who play whole runs, each with habits of their own. */
+import type { CardId } from '@game/cards';
 import { BLOCKS, CONTRACTS, GOAL, seasonOf, yearOf, type JobId, type Stock, type Tree } from '@game/content';
 import { creditLeft } from '@game/money';
 import { newGame } from '@game/newGame';
@@ -8,13 +9,17 @@ import { apply, billOf, fits, hasFruit } from '@game/step';
 export interface Habits {
   readonly doses: number; readonly tree: (id: number) => Tree; readonly stock: Stock; readonly fence: boolean; readonly water: boolean; readonly tests: boolean; readonly tends: boolean; readonly top: boolean;
   readonly way: Way; readonly works: boolean; readonly signs: number; readonly repays: boolean; readonly well: number; readonly borrows: boolean;
+  /** Cards that it will not take. It takes the other one. */
+  readonly refuses?: readonly CardId[];
 }
 export const CAREFUL: Habits = { doses: 3, tree: () => 'hazel', stock: 'certified', fence: true, water: true, tests: true, tends: true, top: true, way: 'hire', works: true, signs: 0.7, repays: true, well: 0.7, borrows: false };
-/** `hands` holds the cards that each evening dealt, so that the deal can be checked over whole runs. */
-export interface Run { readonly state: GameState; readonly wonIn: number | null; readonly lifelineIn: number | null; readonly hands: readonly (readonly string[])[] }
+/** Goes without water, and so will not take the card that brings it. */
+export const NO_WATER: Partial<Habits> = { water: false, refuses: ['bore'] };
+/** `hands` holds the cards that each evening dealt, so that the deal can be checked over whole runs. `drySummers` counts those of years 5 to 10, when there is a crop to lose. */
+export interface Run { readonly state: GameState; readonly wonIn: number | null; readonly lifelineIn: number | null; readonly hands: readonly (readonly string[])[]; readonly drySummers: number }
 
 export function play(seed: number, habits: Habits): Run {
-  const state = newGame(seed), hands: (readonly string[])[] = []; let wonIn: number | null = null, lifelineIn: number | null = null;
+  const state = newGame(seed), hands: (readonly string[])[] = []; let wonIn: number | null = null, lifelineIn: number | null = null, drySummers = 0;
   const all = (job: JobId, more: { tree?: Tree; stock?: Stock } = {}, which: (id: number) => boolean = () => true): void => {
     const blocks = state.blocks.filter((block) => fits(state, job, block) && which(block.id)).map(({ id }) => id);
     while (blocks.length > 0) { const bill = billOf(state, job, blocks.length, more.stock); if (bill.labour <= state.labour && bill.cash <= state.cash) break; blocks.pop(); }
@@ -27,7 +32,11 @@ export function play(seed: number, habits: Habits): Run {
       else apply(state, step === 'told' ? { type: 'guess', label: 'true' } : { type: 'goOn' });
     } else if (state.phase === 'hunt') apply(state, { type: 'hunted', result: { found: Math.round(5 * habits.well), of: 5, quality: 0.6 + 0.5 * habits.well } });
     else if (state.phase === 'market') apply(state, { type: 'sell' });
-    else if (state.phase === 'evening') { hands.push([...state.cards]); apply(state, { type: 'card', pick: guard % 2 }); }
+    else if (state.phase === 'evening') {
+      const year = yearOf(state.season), refused = habits.refuses?.some((id) => id === state.cards[guard % 2]) ?? false;
+      if (seasonOf(state.season) === 'summer' && state.sky === 'dry' && year >= 5 && year <= 10) drySummers += 1;
+      hands.push([...state.cards]); apply(state, { type: 'card', pick: refused ? 1 - (guard % 2) : guard % 2 });
+    }
     else if (state.phase === 'lifeline') { lifelineIn = yearOf(state.season); apply(state, { type: 'lifeline', way: 'share' }); }
     else if (state.phase === 'won') { wonIn = yearOf(state.season); apply(state, { type: 'stay' }); }
     else {
@@ -48,6 +57,6 @@ export function play(seed: number, habits: Habits): Run {
       if ((state.phase as string) === 'work') apply(state, { type: 'end' });
     }
   }
-  return { state, wonIn, lifelineIn, hands };
+  return { state, wonIn, lifelineIn, hands, drySummers };
 }
 export const BLOCK_COUNT = BLOCKS;

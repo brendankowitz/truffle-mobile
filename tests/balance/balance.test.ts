@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { LAST_SEASON } from '@game/content';
-import { CAREFUL, play, type Habits, type Run } from './players';
+import { CAREFUL, NO_WATER, play, type Habits, type Run } from './players';
 
 const SEEDS = Array.from({ length: 400 }, (_, i) => i * 977 + 5);
 const everyRun: { readonly name: string; readonly seed: number; readonly run: Run }[] = [];
@@ -19,7 +19,7 @@ const kg = (runs: readonly Run[], year: number): number => mean(runs.map(({ stat
 const cash = (runs: readonly Run[], year: number): number => mean(runs.map(({ state }) => state.years[year]?.cash ?? 0));
 
 const careful = sample('careful'), bargain = sample('bargain', { stock: 'bargain' }), diy = sample('diy', { stock: 'diy' });
-const neverLimes = sample('never limes', { doses: 0, top: false }), twoDoses = sample('two dressings, no top-ups', { doses: 2, top: false }), rake = sample('rake', { way: 'rake' });
+const neverLimes = sample('never limes', { doses: 0, top: false }), twoDoses = sample('two dressings, no top-ups', { doses: 2, top: false }), rake = sample('rake', { way: 'rake' }), noWater = sample('no water', NO_WATER);
 
 describe('a careful grower', () => {
   // Measured 94%, and 88% to 96% over eight draws of 400 seeds.
@@ -30,6 +30,15 @@ describe('a careful grower', () => {
   it.each([[5, 1.3], [6, 4.2], [7, 10.4], [8, 21.6], [9, 37.8], [10, 49.5]])('harvests in year %i about %f kg', (year, expected) => {
     expect(kg(careful, year)).toBeGreaterThan(expected * 0.85);
     expect(kg(careful, year)).toBeLessThan(expected * 1.15);
+  });
+});
+
+describe('irrigation', () => {
+  // Money is cash less the loan and what Ferris is owed. About 240 of each 400 runs have two or more dry summers in years 5 to 10.
+  // Twelve draws of 400 seeds put the watered grower $14,000 to $22,000 ahead in those, with a standard error of the difference of about $3,100, so "more" has over four of them to spare.
+  it('pays where two or more of the bearing summers are dry', () => {
+    const money = (runs: readonly Run[]): number => mean(runs.filter(({ drySummers }) => drySummers >= 2).map(({ state }) => state.cash - state.loan - state.owed));
+    expect(money(careful)).toBeGreaterThan(money(noWater));
   });
 });
 

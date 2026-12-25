@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import { CONTRACTS } from '@game/content';
 import type * as Step from '@game/step';
-import { CAREFUL, play } from './players';
+import { CAREFUL, NO_WATER, play } from './players';
 
 const promises = vi.hoisted((): { kg: number; last: number }[] => []);
 // Each promise is noted beside what the ledger showed when it was made: the harvest of the last year to close.
@@ -20,5 +20,12 @@ it.each([0.7, 0.5, 0.4])('promises a share of %f of last winter’s harvest, and
     const fromLedger = promises.map(({ last }) => ({ last, kg: [...CONTRACTS].reverse().find((kg) => kg <= last * signs) ?? 0 }));
     expect(promises.map(({ kg, last }) => ({ last, kg })), `seed ${String(seed)}`).toEqual(fromLedger);
     expect(promises.some(({ kg }) => kg > 0), `seed ${String(seed)} never promised anything`).toBe(true);
+  }
+});
+
+it('never has irrigation when it goes without water, not even from the bore card', () => {
+  for (let i = 0; i < 200; i += 1) {
+    const seed = i * 977 + 5;
+    expect(play(seed, { ...CAREFUL, ...NO_WATER }).state.irrigation, `seed ${String(seed)}`).toBe(false);
   }
 });
