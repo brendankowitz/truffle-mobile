@@ -1,0 +1,69 @@
+/**
+ * The balance of the game, as bands round what was measured. A change to a number that moves play a long way should fail here.
+ * The seeds are fixed, so a run of this file always gives the same figures. The bands allow for what another draw of seeds would give, which any change to the order of random numbers amounts to.
+ * With 400 seeds the standard error of a share p is sqrt(p(1 - p) / 400): 1.1 points at 95%, 2.5 points at 50%.
+ */
+import { describe, expect, it } from 'vitest';
+import { LAST_SEASON } from '@game/content';
+import { CAREFUL, play, type Habits, type Run } from './players';
+
+const SEEDS = Array.from({ length: 400 }, (_, i) => i * 977 + 5);
+const everyRun: { readonly name: string; readonly seed: number; readonly run: Run }[] = [];
+function sample(name: string, habits: Partial<Habits> = {}): readonly Run[] {
+  return SEEDS.map((seed) => { const run = play(seed, { ...CAREFUL, ...habits }); everyRun.push({ name, seed, run }); return run; });
+}
+const mean = (of: readonly number[]): number => of.reduce((a, b) => a + b, 0) / of.length;
+const won = (runs: readonly Run[]): number => mean(runs.map(({ wonIn }) => (wonIn === null ? 0 : 1)));
+// A run that ended early counts as nothing harvested and nothing in the bank.
+const kg = (runs: readonly Run[], year: number): number => mean(runs.map(({ state }) => state.years[year]?.kg ?? 0));
+const cash = (runs: readonly Run[], year: number): number => mean(runs.map(({ state }) => state.years[year]?.cash ?? 0));
+
+const careful = sample('careful'), bargain = sample('bargain', { stock: 'bargain' }), diy = sample('diy', { stock: 'diy' });
+const neverLimes = sample('never limes', { doses: 0, top: false }), twoDoses = sample('two dressings, no top-ups', { doses: 2, top: false }), rake = sample('rake', { way: 'rake' });
+
+describe('a careful grower', () => {
+  // Measured 94%, and 88% to 96% over eight draws of 400 seeds.
+  it('nearly always wins', () => { expect(won(careful)).toBeGreaterThanOrEqual(0.85); });
+
+  // The design's good orchard harvests 1, 4, 10, 20, 40 and 50 kg in years 5 to 10. The figures here are its means over 3,200 seeds, a little kinder than the table in years 5 and 7.
+  // One standard error with 400 seeds is 3% of the mean in year 5, falling to 1% in year 10, so 15% either way is five or more of them, and a crop that is a quarter more or less fails.
+  it.each([[5, 1.3], [6, 4.2], [7, 10.4], [8, 21.6], [9, 37.8], [10, 49.5]])('harvests in year %i about %f kg', (year, expected) => {
+    expect(kg(careful, year)).toBeGreaterThan(expected * 0.85);
+    expect(kg(careful, year)).toBeLessThan(expected * 1.15);
+  });
+});
+
+describe('the mistakes that lose', () => {
+  it('never wins without lime', () => { expect(won(neverLimes)).toBe(0); });
+  it('never wins with two dressings and no top-ups', () => { expect(won(twoDoses)).toBe(0); });
+  // A rake wins about one run in a thousand, when everything else goes right.
+  it('all but never wins with a rake', () => { expect(won(rake)).toBeLessThanOrEqual(0.01); });
+});
+
+describe('cheap trees', () => {
+  // Measured 52% for bargain trees (49% to 56% over eight draws) and 72% for home-grown ones (64% to 77%). The bands are about four standard errors each way.
+  it.each([['bargain', bargain, 0.42, 0.62], ['home-grown', diy, 0.59, 0.79]])('make %s trees a gamble', (_, runs, low, high) => {
+    expect(won(runs)).toBeGreaterThan(low);
+    expect(won(runs)).toBeLessThan(high);
+    expect(won(runs)).toBeLessThan(won(careful));
+  });
+
+  // Certified trees leave about $26,900 after year 0 and $9,800 after year 4 against $42,000 and more, and give 50 kg in year 10 against about 20.
+  it.each([['bargain', bargain], ['home-grown', diy]])('leave more money early and less truffle late: %s', (_, runs) => {
+    for (const year of [0, 4]) expect(cash(runs, year)).toBeGreaterThan(cash(careful, year));
+    for (const year of [8, 9, 10]) expect(kg(runs, year)).toBeLessThan(kg(careful, year));
+  });
+});
+
+describe('every run above', () => {
+  const failing = (bad: (run: Run) => boolean): string[] => everyRun.filter(({ run }) => bad(run)).map(({ name, seed }) => `${name}, seed ${String(seed)}`);
+
+  it('ends by itself within 44 seasons', () => {
+    // A run that the player loop had to give up on would not be over.
+    expect(failing(({ state }) => state.phase !== 'over' || state.ending === null || state.season > LAST_SEASON)).toEqual([]);
+  });
+
+  it('deals two different cards every evening', () => {
+    expect(failing(({ hands }) => hands.length === 0 || hands.some((hand) => hand.length !== 2 || hand[0] === hand[1]))).toEqual([]);
+  });
+});

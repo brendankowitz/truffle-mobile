@@ -10,10 +10,11 @@ export interface Habits {
   readonly way: Way; readonly works: boolean; readonly signs: number; readonly repays: boolean; readonly well: number; readonly borrows: boolean;
 }
 export const CAREFUL: Habits = { doses: 3, tree: () => 'hazel', stock: 'certified', fence: true, water: true, tests: true, tends: true, top: true, way: 'hire', works: true, signs: 0.7, repays: true, well: 0.7, borrows: false };
-export interface Run { readonly state: GameState; readonly wonIn: number | null; readonly lifelineIn: number | null }
+/** `hands` holds the cards that each evening dealt, so that the deal can be checked over whole runs. */
+export interface Run { readonly state: GameState; readonly wonIn: number | null; readonly lifelineIn: number | null; readonly hands: readonly (readonly string[])[] }
 
 export function play(seed: number, habits: Habits): Run {
-  const state = newGame(seed); let wonIn: number | null = null, lifelineIn: number | null = null;
+  const state = newGame(seed), hands: (readonly string[])[] = []; let wonIn: number | null = null, lifelineIn: number | null = null;
   const all = (job: JobId, more: { tree?: Tree; stock?: Stock } = {}, which: (id: number) => boolean = () => true): void => {
     const blocks = state.blocks.filter((block) => fits(state, job, block) && which(block.id)).map(({ id }) => id);
     while (blocks.length > 0) { const bill = billOf(state, job, blocks.length, more.stock); if (bill.labour <= state.labour && bill.cash <= state.cash) break; blocks.pop(); }
@@ -26,7 +27,7 @@ export function play(seed: number, habits: Habits): Run {
       else apply(state, step === 'told' ? { type: 'guess', label: 'true' } : { type: 'goOn' });
     } else if (state.phase === 'hunt') apply(state, { type: 'hunted', result: { found: Math.round(5 * habits.well), of: 5, quality: 0.6 + 0.5 * habits.well } });
     else if (state.phase === 'market') apply(state, { type: 'sell' });
-    else if (state.phase === 'evening') apply(state, { type: 'card', pick: guard % 2 });
+    else if (state.phase === 'evening') { hands.push([...state.cards]); apply(state, { type: 'card', pick: guard % 2 }); }
     else if (state.phase === 'lifeline') { lifelineIn = yearOf(state.season); apply(state, { type: 'lifeline', way: 'share' }); }
     else if (state.phase === 'won') { wonIn = yearOf(state.season); apply(state, { type: 'stay' }); }
     else {
@@ -47,6 +48,6 @@ export function play(seed: number, habits: Habits): Run {
       if ((state.phase as string) === 'work') apply(state, { type: 'end' });
     }
   }
-  return { state, wonIn, lifelineIn };
+  return { state, wonIn, lifelineIn, hands };
 }
 export const BLOCK_COUNT = BLOCKS;
