@@ -15,6 +15,7 @@ const block = (state: GameState, id: number, more: object): void => { Object.ass
 
 /** Each leaves every field sound by itself, and a run that cannot be gone on with. */
 const DAMAGE: Readonly<Record<string, (state: GameState) => void>> = {
+  '19 blocks': (s) => { s.blocks.pop(); },
   'a season past the last': (s) => { s.season = 44; s.years = Array.from({ length: 12 }, (_, n) => year(n)); },
   'a year too few': (s) => { s.season = 4; },
   'a year too many': (s) => { s.years.push(year(1)); },
@@ -36,6 +37,21 @@ const DAMAGE: Readonly<Record<string, (state: GameState) => void>> = {
   'an end with no ending': (s) => { s.phase = 'over'; },
 };
 
+/** A run with something in every field and list, so that none goes untried. */
+function rich(): GameState {
+  const state = newGame(5), reading = { value: 7, at: 0 }, range = { lo: 1, hi: 2, at: 0 };
+  Object.assign(state, {
+    phase: 'event', event: { ...event }, seen: ['pigs'], cards: ['honey'], dealt: ['sleep'], tale: ['storm'], news: [{ what: 'Upkeep', amount: -700 }], storm: 14, start: 0, ferris: 0, firstTruffle: 0, lifeline: 'coop', ending: 'short',
+    dog: { name: 'mudge', schooling: 1, bond: 3, lessons: 0, played: false }, crop: { black: 1, over: 0, unripe: 0, rival: 0, quality: 1, way: 'hire' },
+  });
+  state.perks.forecast = 'dry';
+  block(state, 0, { tree: 'hazel', stock: 'certified', planted: 0, known: { ph: reading, water: reading, roots: range, rival: range, mating: reading }, notes: [{ at: 0, kind: 'planted', value: 6 }] });
+  return state;
+}
+/** The way to every value in it that holds no others. */
+const leaves = (value: unknown, path: readonly string[] = []): (readonly string[])[] =>
+  typeof value === 'object' && value !== null ? Object.entries(value).flatMap(([key, inner]) => leaves(inner, [...path, key])) : [path];
+
 describe('a saved run', () => {
   it('is kept when sound', () => {
     expect(reload(newGame(5))).toEqual({ ...kept, run: newGame(5) });
@@ -44,6 +60,22 @@ describe('a saved run', () => {
   it.each(Object.entries(DAMAGE))('is dropped alone when it has %s', (_, damage) => {
     const run = newGame(5);
     damage(run);
+    expect(reload(run)).toEqual({ ...kept, run: null });
+  });
+
+  it('is dropped alone when any one field of it is of the wrong kind or missing', () => {
+    expect(reload(rich())).toEqual({ ...kept, run: rich() });
+    for (const path of leaves(rich())) {
+      for (const how of ['wrong', 'missing'] as const) {
+        const run = rich(), keys = [...path], last = keys.pop() ?? '';
+        const holder = keys.reduce((inner, key) => inner[key] as Record<string, unknown>, run as unknown as Record<string, unknown>);
+        if (how === 'missing') Reflect.deleteProperty(holder, last); else holder[last] = typeof holder[last] === 'string' ? 7 : 'x';
+        expect(reload(run), `${path.join('.')} ${how}`).toEqual({ ...kept, run: null });
+      }
+    }
+  });
+
+  it.each([{}, [], 'x'])('is dropped alone when it is %j', (run) => {
     expect(reload(run)).toEqual({ ...kept, run: null });
   });
 
