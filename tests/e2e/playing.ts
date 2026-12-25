@@ -1,9 +1,19 @@
 /** Plays the game the way a thumb does, for the tests and for the pictures in the README. */
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { FIELD, type Spot } from '@game/hunt';
+import { placeOf, SLAB } from '@render/layout';
 
-export const tap = async (page: Page, id: string): Promise<void> => { await page.getByTestId(id).click(); };
+export const tap = async (page: Page, id: string): Promise<void> => { await page.getByTestId(id).tap(); };
 export const phase = async (page: Page): Promise<string | null> => page.locator('main').getAttribute('data-phase');
-export const tab = async (page: Page, name: 'Ground' | 'Farm' | 'Kennel' | 'Bank'): Promise<void> => { await page.locator('.tabs').getByRole('button', { name, exact: true }).click(); };
+/** Waits for the game to be in a phase. */
+export const comes = async (page: Page, to: string): Promise<void> => { await expect(page.locator('main')).toHaveAttribute('data-phase', to); };
+export const tab = async (page: Page, name: 'Ground' | 'Farm' | 'Kennel' | 'Bank'): Promise<void> => { await page.getByRole('navigation').getByRole('button', { name, exact: true }).tap(); };
+/** What costs something asks first, and takes a second tap that comes at once for a slip. So this taps until the game has moved on. */
+export async function sure(page: Page, id: string): Promise<void> {
+  const was = await phase(page), moved = async (): Promise<boolean> => (await phase(page)) !== was;
+  await tap(page, id);
+  await expect(async () => { if (!await moved()) await page.getByTestId(id).tap({ timeout: 2_000 }); await expect.poll(moved, { timeout: 500 }).toBe(true); }).toPass({ timeout: 20_000 });
+}
 
 /** Opens the gate and puts the letter away. */
 export async function begin(page: Page): Promise<void> { await page.goto('./'); await tap(page, 'start'); await tap(page, 'letter'); }
@@ -12,47 +22,89 @@ export async function job(page: Page, name: string, tree?: RegExp): Promise<bool
   await tab(page, 'Ground');
   const button = page.getByTestId(`job-${name}`);
   if (await button.count() === 0 || await button.isDisabled()) return false;
-  await button.click();
-  if (tree !== undefined) await page.getByRole('radio', { name: tree }).click();
+  await button.tap();
+  if (tree !== undefined) await page.getByRole('radio', { name: tree }).tap();
   await tap(page, 'all');
-  if (await page.getByTestId('do').isDisabled()) { await page.getByRole('button', { name: 'Back', exact: true }).click(); return false; }
+  if (await page.getByTestId('do').isDisabled()) { await page.getByRole('button', { name: 'Back', exact: true }).tap(); return false; }
   await tap(page, 'do');
   return true;
 }
-/** Answers whatever lies over the orchard, until there is work again. */
-export async function settle(page: Page): Promise<void> {
-  for (let i = 0; i < 8; i += 1) {
-    if (await page.getByTestId('first').isVisible()) { await tap(page, 'first'); continue; }
-    const now = await phase(page);
-    if (now === 'evening') await tap(page, 'card-0');
-    else if (now === 'event') { const id = await page.getByTestId('choice-0').isVisible() ? ['choice-0', 'choice-1', 'choice-2'] : await page.getByTestId('guess-true').isVisible() ? ['guess-true'] : ['goon']; for (const one of id) if (await page.getByTestId(one).isEnabled()) { await tap(page, one); break; } }
+/** Answers an event with the first thing that can be done, or with the one that is asked for. */
+export async function answer(page: Page, choice?: number): Promise<void> {
+  for (const i of choice === undefined ? [0, 1, 2] : [choice]) if (await page.getByTestId(`choice-${i}`).isEnabled()) { await tap(page, `choice-${i}`); return; }
+  throw new Error('None of the answers can be given');
+}
+/** Picks a Season Card. An evening without any cannot be left, so it is said here and not after a long wait. */
+export async function pick(page: Page, card = 0): Promise<void> {
+  await expect(page.getByRole('dialog', { name: 'Evening' })).toBeVisible();
+  if (await page.getByTestId('card-0').count() === 0) throw new Error('The evening shows no Season Cards, so the game cannot go on');
+  await tap(page, `card-${card}`);
+}
+/** Answers whatever lies over the orchard, until there is work again or the run is over. Returns what it met. */
+export async function settle(page: Page): Promise<string[]> {
+  const met: string[] = [];
+  for (let i = 0; i < 16; i += 1) {
+    if (await page.getByTestId('first').isVisible()) { await tap(page, 'first'); met.push('first'); continue; }
+    const now = await phase(page) ?? '';
+    if (now === 'work' || now === 'over') return met;
+    met.push(now);
+    if (now === 'evening') await pick(page);
+    else if (now === 'event') { if (await page.getByTestId('choice-0').isVisible()) await answer(page); else await tap(page, await page.getByTestId('guess-true').isVisible() ? 'guess-true' : 'goon'); }
+    else if (now === 'hunt') await tap(page, 'skip');
     else if (now === 'market') await tap(page, 'sell');
-    else return;
+    else if (now === 'lifeline') await sure(page, 'way-share');
+    else if (now === 'won') await tap(page, 'stay');
   }
+  throw new Error(`There is no end to it: ${met.join(', ')}`);
 }
-export async function endSeason(page: Page): Promise<void> { await tap(page, 'end'); await settle(page); }
+/** Ends the season, also when truffles are left in the ground, and answers what comes of it. */
+export async function endSeason(page: Page): Promise<string[]> { await sure(page, 'end'); return settle(page); }
+/** Sends somebody looking for truffles, from a block that is tapped on the picture's own buttons. */
+export async function setOut(page: Page, way: 'mudge' | 'hire' | 'rake', block = 9): Promise<void> {
+  await tab(page, 'Kennel');
+  await tap(page, `way-${way}`);
+  await tapBlock(page, block);
+  await tap(page, 'setout');
+}
+/** A tap on a block of the picture. The orchard is drawn in the middle of what the head and the dock leave free. */
+export async function tapBlock(page: Page, id: number): Promise<void> {
+  const { top, bottom, width } = await free(page), room = Math.max(120, bottom - top), scale = Math.min(width / SLAB.w, room / (SLAB.h - 40), 1.9), { x, y } = placeOf(id);
+  await page.touchscreen.tap(width / 2 + x * scale, top + room / 2 + (2 + y) * scale);
+}
+/** The part of the screen between the head and the dock. */
+async function free(page: Page): Promise<{ readonly top: number; readonly bottom: number; readonly width: number }> {
+  const board = await page.getByTestId('board').boundingBox(), head = await page.locator('.head').boundingBox(), dock = await page.locator('.dock').boundingBox();
+  if (board === null || head === null || dock === null) throw new Error('There is no picture between a head and a dock');
+  return { top: head.y + head.height, bottom: dock.y, width: board.width };
+}
 
-/** Draws the truffle out as slowly as it wants. */
+/** How far a finger goes for a whole lift, and how little of that never tears, however slowly the pictures come. */
+const REACH = 300, GENTLY = 9;
+/** Draws the truffle out as slowly as it wants: a little, and then a look at how far it has come. */
 export async function lift(page: Page): Promise<void> {
-  const lifting = page.getByTestId('lift'), { width, height } = page.viewportSize() ?? { width: 390, height: 844 };
-  for (let pull = 0; pull < 6 && await lifting.isVisible(); pull += 1) {
-    await page.mouse.move(width / 2, height * 0.8); await page.mouse.down();
-    for (let y = height * 0.8; y > height * 0.3 && await lifting.isVisible(); y -= 5) { await page.mouse.move(width / 2, y); await page.waitForTimeout(25); }
-    await page.mouse.up();
+  const lifting = page.getByTestId('lift'), { width, height } = page.viewportSize() ?? { width: 390, height: 844 }, x = width * 0.12, from = height * 0.85;
+  await expect(lifting).toBeVisible();
+  await page.mouse.move(x, from); await page.mouse.down();
+  for (let y = from - GENTLY; y > from - REACH * 1.3 && await lifting.isVisible(); y -= GENTLY) {
+    const was = await lifted(page);
+    await page.mouse.move(x, y);
+    await page.waitForFunction((before) => { const now = document.querySelector('[data-testid=lift] [role=meter]')?.getAttribute('aria-valuenow'); return now === undefined || Number(now) > before; }, was);
   }
+  await page.mouse.up();
+  await expect(lifting).toBeHidden();
 }
-/** Leads the dog up and down the rows until it sits. Returns whether it did. */
-export async function lead(page: Page): Promise<boolean> {
-  const board = await page.getByTestId('board').boundingBox(), top = await page.locator('.head').boundingBox(), dock = await page.locator('.dock').boundingBox();
-  if (board === null || top === null || dock === null) return false;
-  const from = top.y + top.height + 40, to = dock.y - 30, praise = page.getByTestId('praise'), stop = page.getByTestId('done');
-  await page.mouse.move(board.width / 2, to); await page.mouse.down();
-  try {
-    for (let row = 0; row < 14; row += 1) {
-      const y = to - ((to - from) * (row % 7)) / 6, x = row % 2 === 0 ? board.width * 0.9 : board.width * 0.1;
-      await page.mouse.move(x, y, { steps: 3 });
-      for (let i = 0; i < 24; i += 1) { if (await praise.isVisible() || await page.getByTestId('lift').isVisible()) return true; if (await stop.isVisible()) return false; await page.waitForTimeout(90); }
-    }
-  } finally { await page.mouse.up(); }
-  return false;
+const lifted = async (page: Page): Promise<number> => page.evaluate(() => Number(document.querySelector('[data-testid=lift] [role=meter]')?.getAttribute('aria-valuenow') ?? 0));
+/** Pulls at it far too fast, once. */
+export async function yank(page: Page): Promise<void> {
+  const { width, height } = page.viewportSize() ?? { width: 390, height: 844 };
+  await expect(page.getByTestId('lift')).toBeVisible();
+  await page.mouse.move(width * 0.12, height * 0.85); await page.mouse.down(); await page.mouse.move(width * 0.12, height * 0.85 - REACH * 0.7); await page.mouse.up();
+}
+/** Leads the dog with a finger to a place in the rows, and holds it there until the dog sits. */
+export async function lead(page: Page, to: Spot): Promise<void> {
+  const { top, bottom, width } = await free(page), room = bottom - top, scale = Math.min(width / FIELD.w, room / FIELD.h);
+  await expect(page.getByTestId('skip')).toBeEnabled();
+  await page.mouse.move(width / 2, bottom - 20); await page.mouse.down();
+  await page.mouse.move((width - FIELD.w * scale) / 2 + to.x * scale, top + (room - FIELD.h * scale) / 2 + to.y * scale, { steps: 4 });
+  try { await expect(page.getByTestId('praise')).toBeVisible({ timeout: 40_000 }); } finally { await page.mouse.up(); }
 }
