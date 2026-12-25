@@ -55,7 +55,7 @@ export function reach(wanted: (state: GameState) => boolean, seeds = 400): GameS
   throw new Error('No orchard came to that');
 }
 
-/** The same orchard to look at, with everything out of sight made otherwise. What a card has told of next summer, in `perks`, is in sight. */
+/** The same orchard to look at, with everything out of sight made otherwise. What a card has told of next summer, in `perks`, is in sight, and so is `dryYear`: the evening sheet named that summer's sky. */
 export function otherwise(state: GameState, seed: number): GameState {
   const rng = createRng(seed), some = (most: number): number => rng.next() * most, other = structuredClone(state);
   for (const block of other.blocks) {

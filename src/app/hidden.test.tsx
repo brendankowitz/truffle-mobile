@@ -4,6 +4,8 @@ import { beforeAll, expect, it } from 'vitest';
 import { JOBS, seasonOf, type JobId } from '@game/content';
 import type { GameState } from '@game/state';
 import { hasFruit } from '@game/step';
+import { Bank } from './components/Bank';
+import { Farm } from './components/Farm';
 import { Ground } from './components/Ground';
 import { Kennel } from './components/Kennel';
 import { Play } from './components/Play';
@@ -26,8 +28,8 @@ beforeAll(() => {
   }
 });
 /** Shows both, with the game as `set` leaves it, and wants them the same to the letter. */
-function same(show: (state: GameState) => React.ReactElement, set: () => void): void {
-  for (const { state, other } of samples) {
+function same(show: (state: GameState) => React.ReactElement, set: () => void, pairs: readonly Sample[] = samples): void {
+  for (const { state, other } of pairs) {
     const shown = [state, other].map((one) => { game.state = one; game.held = null; game.chosen = null; game.way = null; set(); return renderToStaticMarkup(show(one)); });
     expect(shown[1], `seed ${state.seed}, season ${state.season}`).toBe(shown[0]);
   }
@@ -47,4 +49,10 @@ it('offers the same work, on the same blocks, for the same price', () => {
 it('tells nothing more in the kennel', () => {
   same((state) => <Kennel game={game} state={state} />, () => undefined);
   same((state) => <Kennel game={game} state={state} />, () => { game.way = 'hire'; game.chosen = 3; });
+});
+it('tells nothing more on the farm', () => { same((state) => <Farm game={game} state={state} />, () => undefined); });
+it('tells nothing more at the bank', () => {
+  // In winter the Bank rightly names the price of truffle.
+  const priced = samples.map(({ state, other }) => ({ state, other: seasonOf(state.season) === 'winter' ? { ...other, market: state.market } : other }));
+  same((state) => <Bank game={game} state={state} />, () => undefined, priced);
 });
