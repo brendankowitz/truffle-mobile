@@ -236,7 +236,7 @@ describe('spore traps', () => {
     return { state, block, cash: spent(state, () => { job(state, 'traps'); })[1] };
   };
 
-  it.each([[80, 70], [20, 30], [57, 50]])('nudge a balance of %i to %i, for $40', (from, to) => {
+  it.each([[80, 70], [20, 30], [57, 50]])('nudge a balance of %i to %i, for forty dollars', (from, to) => {
     const { block, cash } = trapped(from);
     expect([block.mating, block.known.mating?.value, cash]).toEqual([to, to, 40]);
   });
