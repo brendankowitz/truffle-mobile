@@ -6,7 +6,7 @@ import type { Block, GameState } from '@game/state';
 import { fits } from '@game/step';
 import { nameOf } from '@render/layout';
 import type { Game } from '../Game';
-import { count, dollars, JOB_WORDS, STOCK_WORDS, TREE_WORDS, whenOf } from '../words';
+import { count, dollars, JOB_WORDS, STOCK_WORDS, TREE_WORDS } from '../words';
 import { Picture } from './Parts';
 
 export function Ground({ game, state }: { readonly game: Game; readonly state: GameState }): ReactElement {
@@ -43,7 +43,7 @@ function Holding({ game, state, held }: { readonly game: Game; readonly state: G
 
 const between = ({ lo, hi }: { readonly lo: number; readonly hi: number }): string => (hi === 0 ? 'None' : `${lo} to ${hi}%`);
 function Known({ game, state, block }: { readonly game: Game; readonly state: GameState; readonly block: Block }): ReactElement {
-  const { tree, stock, known, id } = block, old = (at: number): string => (state.season - at > 7 ? ` (${whenOf(at).toLowerCase()})` : '');
+  const { tree, stock, known, id } = block, old = (at: number): string => (state.season - at > 7 ? ` (year ${yearOf(at)})` : '');
   const age = tree === null ? 0 : ageOf(block, state.season);
   return (
     <div className="known">

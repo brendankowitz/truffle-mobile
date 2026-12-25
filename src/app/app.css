@@ -17,8 +17,8 @@ body { position: fixed; inset: 0; }
 .tw img { display: block; max-width: 100%; }
 .canvas { position: absolute; inset: 0; touch-action: none; }
 .canvas canvas { display: block; }
-.red { color: var(--clay); }
-.green { color: var(--deep); }
+.tw .red { color: var(--clay); }
+.tw .green { color: var(--deep); }
 .aside { color: var(--quiet); font-size: calc(14.5px * var(--k)); }
 .center { text-align: center; }
 .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -84,8 +84,10 @@ body { position: fixed; inset: 0; }
 .tw .tile:disabled { border-color: #b3a486; color: #75684f; }
 .tile:disabled img { opacity: .45; }
 .tiles.two { grid-template-columns: 1fr 1fr; }
+.tiles.two > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 .tw .tile.wide { flex-direction: row; justify-content: flex-start; gap: 7px; padding: 7px 8px; text-align: left; }
 .tile.wide img { width: 46px; height: 46px; flex: none; }
+.tile.wide img[src*='icon-'] { transform: scale(1.45); }
 .tile.wide small { display: block; margin-top: 2px; }
 .tabs { display: flex; gap: 2px; padding: 5px 0 8px; border-top: 2px solid var(--shade); }
 .tw .tabs button { flex: 1; min-width: 0; min-height: 56px; border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 700; font-size: calc(14px * var(--k)); line-height: 1.1; }
@@ -102,7 +104,7 @@ body { position: fixed; inset: 0; }
 .short { display: none; }
 .top { display: flex; align-items: center; gap: 9px; }
 .top > div { flex: 1; min-width: 0; }
-.top > img { width: 42px; height: 40px; object-fit: contain; }
+.top > img { width: 42px; height: 40px; object-fit: contain; transform: scale(1.4); }
 .top b { font-weight: 800; font-size: calc(18px * var(--k)); display: block; line-height: 1.1; }
 .top small { display: block; margin-top: 2px; color: var(--quiet); }
 .picks { display: flex; gap: 6px; }
@@ -194,7 +196,8 @@ body { position: fixed; inset: 0; }
 .menu { pointer-events: auto; display: flex; flex-direction: column; gap: 11px; max-width: 430px; width: 100%; margin: 0 auto; }
 .pair { display: flex; gap: 10px; }
 .pair .go { flex: 1; flex-direction: row; gap: 7px; }
-.pair img { width: 28px; }
+/* The things in these pictures fill a third of them. */
+.pair img { width: 30px; height: 30px; transform: scale(1.75) translate(1px, -4px); }
 .best { text-align: center; font-weight: 700; }
 .cover { background: var(--tan); }
 .loading { margin: auto; width: 220px; text-align: center; font: 900 24px Vollkorn, serif; display: flex; flex-direction: column; gap: 12px; }
@@ -202,7 +205,7 @@ body { position: fixed; inset: 0; }
 .bar i { display: block; height: 100%; background: var(--leaf); }
 .switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; border-bottom: 1.5px dotted #a3947a !important; width: 100%; }
 .switch b { display: block; font-weight: 800; font-size: calc(17px * var(--k)); }
-.switch small { color: var(--quiet); }
+.switch small { display: block; margin-top: 2px; color: var(--quiet); }
 .switch i { flex: none; width: 54px; height: 31px; border: 2.5px solid var(--ink); border-radius: 17px; background: var(--shade); position: relative; }
 .switch i::after { content: ''; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--ink); }
 .switch[aria-checked='true'] i { background: var(--leaf); }
