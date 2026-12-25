@@ -31,7 +31,7 @@ export function Play({ game, state }: { readonly game: Game; readonly state: Gam
   return (
     <>
       <div className="head" ref={top} inert={covered}>
-        <div className="when"><b>{SEASON_NAMES[seasonOf(state.season)]}</b><small>{yearOf(state.season) === 0 ? 'Before the trees' : `Year ${yearOf(state.season)} of ${YEARS - 1}`}</small></div>
+        <div className="when"><b>{SEASON_NAMES[seasonOf(state.season)]}</b><small>{yearOf(state.season) === 0 ? 'Before the trees' : `Year ${yearOf(state.season)} of ${YEARS - 1}`}</small><Forecast state={state} /></div>
         <button type="button" className={`cash ${state.cash < 0 ? 'red' : ''}`} data-testid="cash" aria-label={`Ledger. Cash ${dollars(state.cash)}`} onClick={() => { game.sound('card'); setLedger(true); }}><b>{dollars(state.cash)}</b><small>{state.strikes > 0 ? 'One strike' : 'Ledger'}</small></button>
         <button type="button" className="round" aria-label="Almanac" onClick={() => { game.open('almanac'); }}><Picture name="icon-book" />{game.profile.unread.length > 0 && <i className="dot" />}</button>
         <button type="button" className="round" aria-label="Menu" onClick={() => { game.title(); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg></button>
@@ -51,6 +51,9 @@ export function Play({ game, state }: { readonly game: Game; readonly state: Gam
     </>
   );
 }
+
+/** What the forecaster said, for as long as that summer is not over. */
+const Forecast = ({ state }: { readonly state: GameState }): ReactElement | null => (state.perks.forecast === null ? null : <small className="forecast" data-testid="forecast">{seasonOf(state.season) === 'summer' ? 'This' : 'Next'} summer: <b>{state.perks.forecast}</b></small>);
 
 function Advice({ game, state }: { readonly game: Game; readonly state: GameState }): ReactElement {
   const { who, line, more } = adviceFor(state), [open, setOpen] = useState<string | null>(null), here = `${line} ${game.tab} ${game.chosen ?? ''}`, shown = open === here;

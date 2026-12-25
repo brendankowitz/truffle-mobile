@@ -45,6 +45,8 @@ body { position: fixed; inset: 0; }
 .when { flex: 1; min-width: 0; }
 .when b { display: block; font: 900 calc(20px * var(--k)) / 1.1 Vollkorn, Georgia, serif; }
 .when small, .cash small { color: var(--quiet); display: block; }
+.tw .forecast { white-space: nowrap; color: var(--ink); }
+.tw .forecast b { display: inline; font: inherit; font-weight: 800; }
 .cash { min-height: 44px; padding: 0 10px !important; text-align: right !important; }
 .cash b { display: block; font-size: calc(20px * var(--k)); font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .cash small { text-decoration: underline; text-underline-offset: 2px; }
