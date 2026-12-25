@@ -30,6 +30,7 @@ The design was checked against itself before and while building. It is left as i
 | Hired dog | $150 a day | $750 for the winter, which is five days |
 | Grants | 10 to 25% of the setup | One card, worth $1,500 |
 | Music | Tightens at harvest | The same single notes all year |
+| Mudge | One-eared | Has two ears. The owner chose this after seeing the pictures, where one ear looked like a mistake |
 | Who hunts for you | Mudge. Several dogs, and pigs that hunt, are left out of the first version | Mudge, a dachshund, a cavalier, a beagle or a piglet, one a run and all at $2,500. The owner asked for them later. See "The five companions" |
 | Event labels | True, Inspired, Tall tale | The buttons say "It happened", "Half and half" and "Tall tale" |
 
