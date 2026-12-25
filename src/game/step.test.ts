@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newDog } from './cards';
-import { BLOCKS, type JobId, type Stock, type Tree } from './content';
+import { BLOCKS, COMPANIONS, type JobId, type Stock, type Tree } from './content';
 import { kiloPrice } from './money';
 import { newGame } from './newGame';
 import type { Block, Crop, GameState, Way } from './state';
@@ -283,6 +283,35 @@ describe('buying', () => {
     expect(spent(state, buy)).toEqual([labour, cash]);
     expect([state.fence, state.irrigation, state.dog !== null]).toEqual([what === 'fence', what === 'water', what === 'puppy']);
     expect(spent(state, buy)).toEqual([0, 0]);
+  });
+
+  it.each([['mudge', 'Mudge'], ['dachshund', 'Dachshund'], ['cavalier', 'Cavalier'], ['beagle', 'Beagle'], ['piglet', 'Piglet']] as const)('a %s costs what any other does, and is called %s in the ledger', (who, line) => {
+    const state = newGame(1);
+    expect(spent(state, () => { apply(state, { type: 'buy', what: 'puppy', who }); })).toEqual([0, 2_500]);
+    expect([state.dog?.name, state.news]).toEqual([who, [{ what: line, amount: -2_500 }]]);
+    // One a run, whichever is asked for next.
+    for (const other of COMPANIONS) expect(spent(state, () => { apply(state, { type: 'buy', what: 'puppy', who: other }); })).toEqual([0, 0]);
+    expect(state.dog?.name).toBe(who);
+  });
+
+  it('brings Mudge when nobody is named', () => {
+    const [unsaid, said] = [{}, { who: 'mudge' }].map((who) => { const state = newGame(1); apply(state, { type: 'buy', what: 'puppy', ...who } as Command); return state; });
+    expect(unsaid?.dog?.name).toBe('mudge');
+    expect(unsaid).toEqual(said);
+  });
+
+  it.each(['ferret', 'toString', '__proto__', 'hire', '', null, 0])('brings no companion called %j, and takes no money', (who) => {
+    const state = newGame(1);
+    apply(state, { type: 'buy', what: 'puppy', who } as unknown as Command);
+    expect(state).toEqual(newGame(1));
+  });
+
+  it('takes no notice of a companion named with a fence or with water', () => {
+    for (const what of ['fence', 'water'] as const) {
+      const [plain, named] = [{}, { who: 'ferret' }].map((who) => { const state = newGame(1); apply(state, { type: 'buy', what, ...who } as Command); return state; });
+      expect(named).toEqual(plain);
+      expect(named).not.toEqual(newGame(1));
+    }
   });
 });
 

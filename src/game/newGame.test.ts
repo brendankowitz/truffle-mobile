@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { COMPANIONS } from './content';
 import { newGame } from './newGame';
 
 describe('a new orchard', () => {
@@ -36,5 +37,11 @@ describe('a new orchard', () => {
     expect(state).toMatchObject({ cash: 75_000, loan: 30_000, reputation: 5, dog: { name: 'mudge', schooling: 2.5, bond: 6 } });
     // The ground is dealt by the seed alone.
     expect(state.blocks).toEqual(newGame(1).blocks);
+  });
+
+  it.each(COMPANIONS)('takes along the %s that the player had, as far on as Mudge would be', (who) => {
+    const state = newGame(1, { cash: 0, reputation: 0, mudge: true, who });
+    expect(state).toEqual({ ...newGame(1), dog: { name: who, schooling: 2.5, bond: 6, lessons: 0, played: false } });
+    expect(newGame(1, { cash: 0, reputation: 0, mudge: false, who }).dog).toBeNull();
   });
 });

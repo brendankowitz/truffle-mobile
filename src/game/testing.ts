@@ -1,5 +1,5 @@
 /** A player who presses anything at all, for the tests that hold the rules. Game code does not import it. */
-import { BLOCKS, CONTRACTS, GOAL, JOBS, seasonOf, STOCKS, TREES, type JobId, type Lifeline, type Stock, type Tree } from './content';
+import { BLOCKS, COMPANIONS, CONTRACTS, GOAL, JOBS, seasonOf, STOCKS, TREES, type Companion, type JobId, type Lifeline, type Stock, type Tree } from './content';
 import { newGame } from './newGame';
 import { createRng, mixSeed, type Rng } from './rng';
 import type { GameState, Way } from './state';
@@ -19,7 +19,8 @@ function someBlocks(rng: Rng): number[] {
 
 export const ANY: Readonly<Record<Command['type'], (rng: Rng) => Command>> = {
   job: (rng) => ({ type: 'job', job: pick(rng, Object.keys(JOBS) as JobId[]), blocks: someBlocks(rng), tree: pick(rng, Object.keys(TREES) as Tree[]), stock: pick(rng, Object.keys(STOCKS) as Stock[]) }),
-  buy: (rng) => ({ type: 'buy', what: pick(rng, ['fence', 'water', 'puppy'] as const) }),
+  // Every companion, none named, and one that no kennel has.
+  buy: (rng) => ({ type: 'buy', what: pick(rng, ['fence', 'water', 'puppy'] as const), ...pick(rng, [{}, ...[...COMPANIONS, 'toString' as Companion].map((who) => ({ who }))]) }),
   work: (rng) => ({ type: 'work', what: pick(rng, ['offFarm', 'tour', 'play'] as const) }),
   train: (rng) => ({ type: 'train', well: oddOr(rng, rng.next()) }),
   borrow: (rng) => ({ type: 'borrow', amount: oddOr(rng, Math.floor(rng.next() * 20) * 500) }),

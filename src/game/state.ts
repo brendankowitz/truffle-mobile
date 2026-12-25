@@ -1,6 +1,6 @@
 /** Everything there is to know about one run. It is plain data, so that it can be saved as it is. */
 import { count, flag, list, number, one, orNull, shape, text, type Check } from './check';
-import { ACROSS, BLOCKS, JOBS, LIFELINES, RATINGS, STOCKS, TREES, type Lifeline, type Rating, type Season, type Stock, type Tree } from './content';
+import { ACROSS, BLOCKS, isCompanion, JOBS, LIFELINES, RATINGS, STOCKS, TREES, type Companion, type Lifeline, type Rating, type Season, type Stock, type Tree } from './content';
 import { createRng } from './rng';
 
 export type Sky = 'fair' | 'dry' | 'wet' | 'frost' | 'storm' | 'still';
@@ -43,12 +43,13 @@ export interface Block {
   notes: Note[];
 }
 
-export interface Dog { name: 'mudge'; /** Seasons of schooling so far, of 5. */ schooling: number; bond: number; /** Lessons this season. */ lessons: number; played: boolean }
+export interface Dog { name: Companion; /** Seasons of schooling so far, of 5. */ schooling: number; bond: number; /** Lessons this season. */ lessons: number; played: boolean }
 /** One year in the ledger. */
 export interface Year { readonly year: number; kg: number; income: number; costs: number; repaid: number; cash: number }
 /** One line of money in or out. */
 export interface Entry { readonly what: string; readonly amount: number }
 export interface Crop { black: number; over: number; unripe: number; rival: number; /** Price against that of first grade. */ quality: number; way: Way }
+/** 'mudge' is the player's own companion, whoever that is. */
 export type Way = 'mudge' | 'hire' | 'rake';
 export type EventId = 'pigs' | 'wrong' | 'cabbage';
 export interface Happening { readonly id: EventId; step: 'ask' | 'told' | 'guessed'; choice: number; /** What came of it. */ outcome: string; right: boolean }
@@ -137,7 +138,7 @@ const event = one('pigs', 'wrong', 'cabbage');
 /** Whether a save holds a run that can be gone on with. One bad field can stop a game for good, so each is looked at. */
 export const isState: Check = shape<GameState>({
   version: one(1), seed: count, rng: count, season: count, phase: one('work', 'event', 'hunt', 'market', 'evening', 'lifeline', 'won', 'over'), labour: count, cash: number, loan: number, owed: number, rating: keysOf(RATINGS), strikes: count, goodYears: count,
-  reputation: number, blocks: (value) => list(block)(value) && (value as unknown[]).length === BLOCKS, fence: flag, irrigation: flag, dog: orNull(shape<Dog>({ name: one('mudge'), schooling: number, bond: number, lessons: count, played: flag })), sky, late: count, storm: orNull(count), dryYear: flag, market: number, signed: number,
+  reputation: number, blocks: (value) => list(block)(value) && (value as unknown[]).length === BLOCKS, fence: flag, irrigation: flag, dog: orNull(shape<Dog>({ name: isCompanion, schooling: number, bond: number, lessons: count, played: flag })), sky, late: count, storm: orNull(count), dryYear: flag, market: number, signed: number,
   worked: count, tours: count, harvested: flag, start: orNull(count), ferris: orNull(count), crop: orNull(shape<Crop>({ black: number, over: number, unripe: number, rival: number, quality: number, way: one('mudge', 'hire', 'rake') })), luck: number,
   event: orNull(shape<Happening>({ id: event, step: one('ask', 'told', 'guessed'), choice: number, outcome: text, right: flag })), seen: list(event), cards: list(text), dealt: list(text),
   perks: shape<GameState['perks']>({ limeHalf: flag, treesOff: flag, labour: number, rain: number, chef: flag, forecast: orNull(sky), tours: count, noInterest: flag }),

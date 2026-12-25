@@ -1,8 +1,8 @@
 /** The Season Cards: what each does, and when it can turn up. Their words are in src/story/cards.ts. */
-import { IRRIGATION, seasonOf, yearOf } from './content';
+import { IRRIGATION, seasonOf, yearOf, type Companion } from './content';
 import { book, clamp, roll, type Dog, type GameState } from './state';
 
-export const newDog = (): Dog => ({ name: 'mudge', schooling: 0, bond: 3, lessons: 0, played: false });
+export const newDog = (name: Companion = 'mudge'): Dog => ({ name, schooling: 0, bond: 3, lessons: 0, played: false });
 const planted = (state: GameState): boolean => state.blocks.some(({ tree }) => tree !== null);
 const fruiting = (state: GameState): boolean => state.firstTruffle !== null;
 const can = (state: GameState, dollars: number): boolean => state.cash >= dollars;

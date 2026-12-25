@@ -1,17 +1,17 @@
-import { BLOCKS, GROUND, LABOUR, START } from './content';
+import { BLOCKS, GROUND, LABOUR, START, type Companion } from './content';
 import { newDog } from './cards';
 import { mixSeed, createRng } from './rng';
 import { between, roll, type Block, type GameState } from './state';
 
 /** What a finished orchard leaves for the next. */
-export interface Carry { readonly cash: number; readonly reputation: number; readonly mudge: boolean }
+export interface Carry { readonly cash: number; readonly reputation: number; /** Whether the companion comes along. */ readonly mudge: boolean; /** Which one. Mudge, when none is named. */ readonly who?: Companion }
 export const NOTHING: Carry = { cash: 0, reputation: 0, mudge: false };
 
 export function newGame(seed: number, carry: Carry = NOTHING): GameState {
   const luck = createRng(mixSeed(seed, 77)), slow = luck.next(), stormy = luck.next(), when = luck.next();
   const state: GameState = {
     version: 1, seed: seed >>> 0, rng: mixSeed(seed, 1), season: 0, phase: 'work', labour: LABOUR, cash: START.cash + START.loan + carry.cash, loan: START.loan, owed: 0, rating: 'B', strikes: 0, goodYears: 0,
-    reputation: START.reputation + carry.reputation, blocks: [], fence: false, irrigation: false, dog: carry.mudge ? { ...newDog(), schooling: 2.5, bond: 6 } : null, sky: 'fair',
+    reputation: START.reputation + carry.reputation, blocks: [], fence: false, irrigation: false, dog: carry.mudge ? { ...newDog(carry.who), schooling: 2.5, bond: 6 } : null, sky: 'fair',
     late: slow < 0.62 ? 0 : slow < 0.9 ? 1 : 2, storm: stormy < 0.5 ? [14, 15, 18, 19, 22][Math.floor(when * 5)] ?? 15 : null, dryYear: false, market: 1, signed: 0, worked: 0, tours: 0, harvested: false, start: null, ferris: null, crop: null, luck: 1,
     event: null, seen: [], cards: [], dealt: [], perks: { limeHalf: false, treesOff: false, labour: 0, rain: 0, chef: false, forecast: null, tours: 0, noInterest: false }, news: [], tale: [],
     years: [{ year: 0, kg: 0, income: 0, costs: 0, repaid: 0, cash: START.cash + START.loan }], bestKg: 0, firstTruffle: null, lifeline: null, won: false, ending: null,

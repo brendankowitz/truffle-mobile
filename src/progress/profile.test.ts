@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GOAL } from '@game/content';
+import { COMPANIONS, GOAL } from '@game/content';
 import { newGame, type Carry } from '@game/newGame';
 import type { GameState, Phase } from '@game/state';
 import { apply } from '@game/step';
@@ -74,6 +74,15 @@ describe('a saved run', () => {
         expect(reload(run), `${path.join('.')} ${how}`).toEqual({ ...kept, run: null });
       }
     }
+  });
+
+  it.each(COMPANIONS)('keeps its %s', (name) => {
+    const run = { ...rich(), dog: { name, schooling: 1, bond: 3, lessons: 0, played: false } };
+    expect(reload(run)).toEqual({ ...kept, run });
+  });
+
+  it.each(['ferret', 'toString', 'hire', ''])('is dropped alone when its companion is called %j', (name) => {
+    expect(reload({ ...rich(), dog: { name, schooling: 1, bond: 3, lessons: 0, played: false } })).toEqual({ ...kept, run: null });
   });
 
   it.each([[{}], [[]], ['x']])('is dropped alone when it is %j', (run) => {

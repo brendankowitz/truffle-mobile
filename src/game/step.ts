@@ -1,7 +1,7 @@
 /** The only way the game moves on: one command from the player at a time. There is no clock. */
 import { CARDS, deal, isCard, newDog, readRoots } from './cards';
 import { isWhole } from './check';
-import { BLOCKS, COSTS, CONTRACTS, FENCE, GROUND, IRRIGATION, JOBS, LABOUR, LAST_SEASON, LIFELINES, OFF_FARM, PUPPY, SALE, seasonOf, STOCKS, TOUR, TREES_A_BLOCK, yearOf, type JobId, type Lifeline, type Stock, type Tree } from './content';
+import { BLOCKS, COSTS, CONTRACTS, FENCE, GROUND, IRRIGATION, isCompanion, JOBS, LABOUR, LAST_SEASON, LIFELINES, OFF_FARM, PUPPY, SALE, seasonOf, STOCKS, TOUR, TREES_A_BLOCK, yearOf, type Companion, type JobId, type Lifeline, type Stock, type Tree } from './content';
 import { findRate, playWith, teach } from './dog';
 import { answer, begin, canChoose, happens, LABELS } from './events';
 import { cropOf, growGround, note, showFlies } from './ground';
@@ -11,7 +11,8 @@ import { between, book, clamp, roll, type Block, type GameState, type Sky, type 
 
 export type Command =
   | { readonly type: 'job'; readonly job: JobId; readonly blocks: readonly number[]; readonly tree?: Tree; readonly stock?: Stock }
-  | { readonly type: 'buy'; readonly what: 'fence' | 'water' | 'puppy' }
+  /** `who` is for a puppy alone, and Mudge when nobody is named. */
+  | { readonly type: 'buy'; readonly what: 'fence' | 'water' | 'puppy'; readonly who?: Companion }
   | { readonly type: 'work'; readonly what: 'offFarm' | 'tour' | 'play' }
   /** A lesson, and how well it went between 0 and 1. */
   | { readonly type: 'train'; readonly well: number }
@@ -175,10 +176,10 @@ export function apply(state: GameState, command: Command): void {
     case 'job': if (phase === 'work') doJob(state, command.job, command.blocks, command.tree ?? 'hazel', command.stock ?? 'certified'); return;
     case 'buy': {
       if (phase !== 'work') return;
-      const { what } = command, price = { fence: FENCE, water: IRRIGATION, puppy: PUPPY }[what], has = { fence: state.fence, water: state.irrigation, puppy: state.dog !== null }[what], labour = what === 'puppy' ? 0 : 1;
-      if (has || state.cash < price || state.labour < labour) return;
+      const { what, who = 'mudge' } = command, price = { fence: FENCE, water: IRRIGATION, puppy: PUPPY }[what], has = { fence: state.fence, water: state.irrigation, puppy: state.dog !== null }[what], labour = what === 'puppy' ? 0 : 1;
+      if (has || (what === 'puppy' && !isCompanion(who)) || state.cash < price || state.labour < labour) return;
       state.labour -= labour;
-      if (what === 'fence') { state.fence = true; book(state, 'Fence', -price); } else if (what === 'water') { state.irrigation = true; book(state, 'Irrigation', -price); } else { state.dog = newDog(); book(state, 'Mudge', -price); }
+      if (what === 'fence') { state.fence = true; book(state, 'Fence', -price); } else if (what === 'water') { state.irrigation = true; book(state, 'Irrigation', -price); } else { state.dog = newDog(who); book(state, { mudge: 'Mudge', dachshund: 'Dachshund', cavalier: 'Cavalier', beagle: 'Beagle', piglet: 'Piglet' }[who], -price); }
       return;
     }
     case 'work': {

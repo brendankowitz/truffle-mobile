@@ -1,7 +1,7 @@
 /** What must be true of every run, whatever is pressed. Each is tried over many seeded runs, and a failure names its seed. */
 import { describe, expect, it } from 'vitest';
 import { isCard } from './cards';
-import { BLOCKS, CONTRACTS, GOAL, LIFELINES, seasonOf } from './content';
+import { BLOCKS, COMPANIONS, CONTRACTS, GOAL, LIFELINES, seasonOf } from './content';
 import { saleOf } from './money';
 import { newGame } from './newGame';
 import { createRng } from './rng';
@@ -68,6 +68,7 @@ function refused(state: GameState, command: Command): string | null {
     case 'buy': {
       const price = { fence: 6_000, water: 5_000, puppy: 2_500 }[command.what];
       if ({ fence: state.fence, water: state.irrigation, puppy: dog !== null }[command.what]) return 'owned already';
+      if (command.what === 'puppy' && !['mudge', 'dachshund', 'cavalier', 'beagle', 'piglet', undefined].includes(command.who)) return 'no such companion';
       return cash < price ? 'cannot pay for it' : command.what !== 'puppy' && labour < 1 ? 'no labour to put it in' : null;
     }
     case 'work':
@@ -157,12 +158,12 @@ describe('a run', () => {
     expect(unheard.filter((why) => !met.has(why))).toEqual([]);
     expect([...met]).toEqual(expect.arrayContaining([
       'too little labour', 'too little money', 'unfit block', 'bad season', 'second harvest', 'no dog', 'no debt', 'contract size not offered', 'tour before the first truffle', 'an answer that cannot be afforded',
-      'no such block',
+      'no such block', 'no such companion',
     ]));
   });
 
   it('ends within 44 seasons with an ending, and every evening before that offers two different cards', () => {
-    const phases = new Set<Phase>(), endings = new Set<string>();
+    const phases = new Set<Phase>(), endings = new Set<string>(), companions = new Set<string>();
     // Few runs are ever won by chance, so each seed also begins once with the crop that wins already seen.
     for (const [seed, from] of SEEDS.flatMap((seed) => [[seed, newGame(seed)], [seed, nearWin(seed)]] as const)) {
       const end = randomRun(seed, (state, command) => {
@@ -178,9 +179,11 @@ describe('a run', () => {
       expect(end.phase, `seed ${seed}`).toBe('over');
       expect(['won', 'short', 'fallow'], `seed ${seed}`).toContain(end.ending);
       endings.add(end.ending ?? 'none');
+      if (end.dog !== null) companions.add(end.dog.name);
     }
     expect([...phases].sort()).toEqual(['evening', 'event', 'hunt', 'lifeline', 'market', 'over', 'won', 'work']);
     expect([...endings].sort()).toEqual(['fallow', 'short', 'won']);
+    expect([...companions].sort()).toEqual([...COMPANIONS].sort());
   });
 
   it('gains and loses money only as the books say, borrowing and repaying apart', () => {

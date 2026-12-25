@@ -1,5 +1,6 @@
 /** What is kept between visits: the orchard that is open, the Almanac, the notebook and the settings. */
 import { isRecord, isWhole } from '@game/check';
+import { isCompanion } from '@game/content';
 import { NOTHING, type Carry } from '@game/newGame';
 import { isRun } from '@game/saved';
 import type { GameState } from '@game/state';
@@ -40,9 +41,9 @@ export function parseProfile(text: string | null): { readonly profile: Profile; 
     profile: {
       version: 1, settings: { sound: set('sound'), patient: set('patient'), large: set('large'), calm: set('calm') }, run: isRun(raw['run']) ? (raw['run'] as GameState) : null, pages: words(raw['pages']), unread: words(raw['unread']),
       note: typeof raw['note'] === 'string' ? raw['note'].slice(0, 400) : '', orchards: amount(raw['orchards']), bestKg: amount(raw['bestKg']), wins: amount(raw['wins']),
-      carry: { cash: Math.min(12_000, amount(carry['cash'])), reputation: Math.min(2, amount(carry['reputation'])), mudge: carry['mudge'] === true },
+      carry: { cash: Math.min(12_000, amount(carry['cash'])), reputation: Math.min(2, amount(carry['reputation'])), mudge: carry['mudge'] === true, ...(isCompanion(carry['who']) ? { who: carry['who'] } : {}) },
     },
   };
 }
-/** What goes along to the next orchard: a tenth of the money, some of the good name, and the dog. */
-export const carryFrom = ({ cash, reputation, dog }: GameState): Carry => ({ cash: Math.min(12_000, Math.round(Math.max(0, cash) / 1000) * 100), reputation: Math.min(2, Math.floor(reputation / 4)), mudge: dog !== null });
+/** What goes along to the next orchard: a tenth of the money, some of the good name, and the companion. */
+export const carryFrom = ({ cash, reputation, dog }: GameState): Carry => ({ cash: Math.min(12_000, Math.round(Math.max(0, cash) / 1000) * 100), reputation: Math.min(2, Math.floor(reputation / 4)), mudge: dog !== null, ...(dog === null ? {} : { who: dog.name }) });
