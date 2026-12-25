@@ -11,7 +11,7 @@ export function Bank({ game, state }: { readonly game: Game; readonly state: Gam
     <div className="bank">
       <dl>
         <div><dt>Loan</dt><dd>{dollars(state.loan)}</dd></div><div><dt>Rating</dt><dd>{state.rating}, {(RATINGS[state.rating].rate * 100).toFixed(1).replace('.0', '')}% a year</dd></div>
-        <div><dt>Each season</dt><dd>{dollars(upkeep + interest + dog)}</dd></div><div><dt>Lasts</dt><dd className={left !== null && left <= 3 ? 'red' : ''}>{left === null ? 'More than two years' : count(left, 'season')}</dd></div>
+        <div><dt>Each season</dt><dd>{dollars(upkeep + interest + dog)}</dd></div><div><dt>Lasts</dt><dd className={left !== null && left <= 3 ? 'red' : ''}>{left === null ? 'Over two years' : count(left, 'season')}</dd></div>
       </dl>
       <div className="row">
         <button type="button" className="go dim" data-testid="borrow" disabled={lend <= 0} onClick={() => { game.do({ type: 'borrow', amount: lend }); }}>{lend > 0 ? `Borrow ${dollars(lend)}` : 'Borrow'}<small>{credit > 0 ? `Up to ${dollars(credit)}` : 'No credit left'}</small></button>
