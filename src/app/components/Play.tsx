@@ -59,11 +59,11 @@ export function Play({ game, state }: { readonly game: Game; readonly state: Gam
 }
 
 function Advice({ game, state }: { readonly game: Game; readonly state: GameState }): ReactElement {
-  const { who, line, more } = adviceFor(state), [open, setOpen] = useState<string | null>(null), shown = open === line;
+  const { who, line, more } = adviceFor(state), [open, setOpen] = useState<string | null>(null), here = `${line} ${game.tab} ${game.chosen ?? ''}`, shown = open === here;
   if (game.fresh !== null && Object.hasOwn(PAGES, game.fresh)) return <button type="button" className="advice news" onClick={() => { game.open('almanac'); }}><Picture name="icon-book" /><span><small>New in the Almanac</small><b>{PAGES[game.fresh as PageId].title}</b></span></button>;
   return (
-    <button type="button" className="advice" aria-expanded={shown} data-testid="advice" onClick={() => { game.sound('tap'); setOpen(shown ? null : line); }}>
-      <Face who={who} line={line} still={game.calm} small /><span><small>{PEOPLE[who].name}</small><b>{line}</b>{shown && <em>{more}</em>}</span>
+    <button type="button" className="advice" aria-expanded={shown} data-testid="advice" onClick={() => { game.sound('tap'); setOpen(shown ? null : here); }}>
+      <Face who={who} line={line} still={game.calm} small /><span><small>{PEOPLE[who].name}</small><b>{line}</b></span>{shown && <em>{more}</em>}
     </button>
   );
 }
