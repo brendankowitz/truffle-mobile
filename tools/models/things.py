@@ -39,8 +39,8 @@ def icon(out, name):
     elif name == 'tour': [cyl(.05, .60, (0, y, -.1), '#8a5a35', n=10) for y in (-.0,)]; box((.05, .62, .20), (.03, .06, .42), '#4f7a3a', rot=(0, 0, 0)); box((.05, .46, .16), (.03, -.05, .18), '#e0b03c'); ball(.1, (0, 0, .70), '#b5482f')
     elif name == 'clear': tube([(0, -.40, -.05), (0, .22, .72)], .04, '#a5763f', smooth=False); prism([(-.14, 0), (.16, -.05), (.20, .26), (-.12, .18)], .05, (.02, .26, .62), '#76706a', rot=(math.pi / 2, 0, math.pi / 2)); cyl(.22, .16, (.1, -.12, -.1), '#a5763f', n=20)
     elif name == 'dog':
-        from dogs import dog, pose
-        group(dog('mudge', {**pose('sit', 0), 'head': .34}), (0, 0, -.1), (0, 0, .5), 1.25)
+        from companions import animal, stance
+        group([animal('mudge', stance('mudge', 'sit', 0))], (0, 0, -.1), (0, 0, .2), 1.3)
     elif name == 'basket': lathe([(.24, 0), (.36, .28)], (0, 0, -.1), '#c98a4d'); [tube([(.36 * math.cos(a), .36 * math.sin(a), .18) for a in (math.pi * i / 8 for i in range(17))], .03, '#a5662f')]; tube([(0, -.35, .18), (0, -.28, .62), (0, .28, .62), (0, .35, .18)], .03, '#a5662f'); [ball(.13, (x, y, .22), '#2e2420', rough=.2, seed=x) for x, y in ((0, -.14), (.1, .1), (-.12, .08))]
     elif name == 'bank': box((.46, .66, .30), (0, 0, -.1), '#d8cba9'); [cyl(.045, .30, (.25, y, -.1), '#fbf6e8', n=10) for y in (-.26, -.09, .09, .26)]; prism([(-.40, 0), (.40, 0), (0, .24)], .54, (.28, 0, .20), '#b5482f', rot=(math.pi / 2, 0, -math.pi / 2))
     elif name == 'book': box((.44, .60, .14), (0, 0, .0), '#4f6a3a', rot=(0, -.35, .1)); box((.41, .57, .10), (.02, 0, .02), '#f4eedd', rot=(0, -.35, .1)); box((.45, .10, .15), (0, -.20, .0), '#b5482f', rot=(0, -.35, .1)) if False else None
