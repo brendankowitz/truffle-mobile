@@ -1,0 +1,138 @@
+import { describe, expect, it } from 'vitest';
+import type { Tree } from './content';
+import { ageOf, cropOf, growGround, matingShare, phShare } from './ground';
+import { newGame } from './newGame';
+import type { Block, GameState, Sky } from './state';
+
+/** The winter after so many winters, for a block planted in the first spring. */
+const winterOf = (age: number): number => age * 4 - 1;
+/** One full-grown block in perfect ground. */
+function orchard(tree: Tree = 'hazel', more: Partial<Block> = {}, season = winterOf(10)): { state: GameState; block: Block } {
+  const state: GameState = { ...newGame(1), season, late: 0 }, block = state.blocks[0];
+  if (block === undefined) throw new Error('no block');
+  Object.assign(block, { tree, stock: 'certified', planted: 0, ph: 7.9, roots: 100, room: 100, mating: 50, ...more });
+  return { state, block };
+}
+const black = (tree: Tree, more: Partial<Block> = {}, season?: number): number => { const { state, block } = orchard(tree, more, season); return cropOf(state, block).black; };
+
+describe('sour ground', () => {
+  it.each([[6, 0.2], [6.99, 0.2], [7, 0.6], [7.49, 0.6], [7.5, 1], [8.3, 1], [8.31, 0.7]])('at pH %f lets through a share of %f', (ph, share) => {
+    expect(phShare(ph)).toBe(share);
+    expect(black('hazel', { ph }) / black('hazel')).toBeCloseTo(share, 10);
+  });
+});
+
+describe('the mating balance', () => {
+  it('is best at 50, and as bad on either side of it', () => {
+    expect(matingShare(50)).toBe(1);
+    for (const off of [10, 30, 50]) {
+      expect(matingShare(50 - off)).toBe(matingShare(50 + off));
+      expect(matingShare(50 + off)).toBeLessThan(matingShare(50 + off - 10));
+    }
+    expect(matingShare(100)).toBeGreaterThan(0);
+  });
+});
+
+describe('a thirsty summer', () => {
+  it('halves what hazel bears, and takes less from oak', () => {
+    expect(black('hazel', { thirsty: true }) / black('hazel')).toBeCloseTo(0.5, 10);
+    expect(black('oak', { thirsty: true }) / black('oak')).toBeCloseTo(0.85, 10);
+  });
+
+  const summer = (sky: Sky, irrigation: boolean, rain = 0): Block => {
+    const { state, block } = orchard('hazel', {}, 1);
+    Object.assign(state, { sky, irrigation });
+    state.perks.rain = rain;
+    growGround(state);
+    return block;
+  };
+
+  it('is one with the water below 30', () => {
+    expect(summer('dry', false)).toMatchObject({ thirsty: true });
+    expect(summer('dry', false).water).toBeLessThan(30);
+    expect(summer('fair', false)).toMatchObject({ thirsty: false });
+  });
+
+  it('does not happen under irrigation, which holds the water at 50', () => {
+    expect(summer('dry', true)).toMatchObject({ water: 50, thirsty: false });
+  });
+
+  it('is wetter with a rain tank', () => {
+    expect(summer('dry', false, 12).water - summer('dry', false).water).toBeCloseTo(12, 10);
+  });
+});
+
+describe('the age of trees', () => {
+  // The season planted, then the winter looked at, both counted from the first spring.
+  it.each([
+    ['spring', 0, 3, 1], ['spring', 4, 7, 1], ['autumn', 2, 3, 0], ['autumn', 6, 7, 0], ['autumn', 6, 11, 1], ['winter', 3, 3, 0], ['winter', 3, 7, 1], ['winter', 7, 11, 1],
+  ])('planted in %s (season %i) is, by season %i, %i winters', (_, planted, season, winters) => {
+    expect(ageOf(orchard('hazel', { planted }).block, season)).toBe(winters);
+  });
+
+  it.each([['hazel', 4], ['oak', 6]] as const)('%s first bears a little at %i winters', (tree, first) => {
+    expect(black(tree, {}, winterOf(first - 1))).toBe(0);
+    expect(black(tree, {}, winterOf(first))).toBeGreaterThan(0);
+  });
+
+  it('counts for two years less in a slow orchard', () => {
+    const { state, block } = orchard('hazel', {}, winterOf(8));
+    expect(cropOf({ ...state, late: 2 }, block).black).toBeCloseTo(black('hazel', {}, winterOf(6)), 10);
+  });
+
+  it('lets hazel lead early and oak overtake it', () => {
+    expect(black('hazel', {}, winterOf(7))).toBeGreaterThan(black('oak', {}, winterOf(7)));
+    expect(black('oak', {}, winterOf(10))).toBeGreaterThan(black('hazel', {}, winterOf(10)));
+  });
+});
+
+describe('winter truffle on the roots', () => {
+  it('takes from the black and bears under its own name', () => {
+    const { state, block } = orchard('hazel', { rival: 50 }), crop = cropOf(state, block);
+    expect(crop.rival).toBeGreaterThan(0);
+    expect(crop.black).toBeLessThan(black('hazel'));
+  });
+});
+
+describe('lime', () => {
+  it('washes out a little each season, and ground never limed stays as it was', () => {
+    for (const [doses, lost] of [[3, 0.013], [0, 0]] as const) {
+      const { state, block } = orchard('hazel', { doses, ph: 7.8 });
+      growGround(state);
+      expect(7.8 - block.ph).toBeCloseTo(lost, 10);
+    }
+  });
+});
+
+describe('roots', () => {
+  const after = (more: Partial<Block>): number => { const { state, block } = orchard('hazel', { roots: 50, ...more }); growGround(state); return block.roots; };
+
+  it('die back in sour ground, and fill faster where tended', () => {
+    expect(after({ ph: 6.5 })).toBeLessThan(after({ ph: 7.2 }));
+    expect(after({ ph: 7.2 })).toBeLessThan(50);
+    expect(after({})).toBeGreaterThan(50);
+    expect(after({ tended: true })).toBeGreaterThan(after({}));
+  });
+
+  it('fill no further than there is room', () => {
+    expect(after({ roots: 80, room: 80, tended: true })).toBe(80);
+  });
+});
+
+describe('a bare ring', () => {
+  /** Whether one shows after a spring, over many seeds. */
+  const rings = (age: number, more: Partial<Block> = {}): boolean => Array.from({ length: 50 }, (_, rng) => {
+    // The spring of the year in which the trees will be that many winters old.
+    const { state, block } = orchard('hazel', more, age * 4 - 4);
+    state.rng = rng;
+    growGround(state);
+    return block.brule;
+  }).some(Boolean);
+
+  it('shows round strong trees a year or two before they bear', () => {
+    // Hazel bears from five years old.
+    expect([rings(2), rings(3)]).toEqual([false, true]);
+  });
+
+  it('does not show round weak ones', () => { expect(rings(8, { roots: 20 })).toBe(false); });
+});
