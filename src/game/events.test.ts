@@ -140,6 +140,17 @@ describe('what comes of cabbage day', () => {
 });
 
 describe('Ferris’s luck', () => {
+  it.each([0.7, 1.1])('at %f brings that share of the usual harvest from the same morning', (luck) => {
+    const picked = (share: number): number => {
+      const state = Object.assign(orchard(winter(6)), { luck: share });
+      apply(state, { type: 'harvest', way: 'hire', start: 0 });
+      apply(state, { type: 'hunted', result: { found: 5, of: 5, quality: 1 } });
+      return state.crop?.black ?? 0;
+    };
+    // The crop is weighed to the nearest ten grams.
+    expect(picked(luck) / picked(1)).toBeCloseTo(luck, 2);
+  });
+
   it('lasts for the season of cabbage day and no longer', () => {
     const state = orchard(winter(6));
     begin(state, 'cabbage');

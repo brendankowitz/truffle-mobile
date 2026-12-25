@@ -305,6 +305,16 @@ describe('other work', () => {
   });
 });
 
+describe('a lesson for the dog', () => {
+  it('takes one labour, and cannot be had with none left', () => {
+    const state = Object.assign(newGame(1), { dog: newDog(), labour: 1 });
+    const train = (): number => spent(state, () => { apply(state, { type: 'train', well: 1 }); })[0];
+    expect(train()).toBe(1);
+    const taught = { ...state.dog };
+    expect([train(), state.labour, state.dog]).toEqual([0, 0, taught]);
+  });
+});
+
 describe('playing with the dog', () => {
   it('is once a season, and again in the next', () => {
     const state = Object.assign(newGame(1), { dog: newDog() });
