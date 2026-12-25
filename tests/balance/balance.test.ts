@@ -9,8 +9,8 @@ import { CAREFUL, NO_WATER, play, raises, type Habits, type Run } from './player
 
 const SEEDS = Array.from({ length: 400 }, (_, i) => i * 977 + 5);
 const everyRun: { readonly name: string; readonly seed: number; readonly run: Run }[] = [];
-function sample(name: string, habits: Partial<Habits> = {}): readonly Run[] {
-  return SEEDS.map((seed) => { const run = play(seed, { ...CAREFUL, ...habits }); everyRun.push({ name, seed, run }); return run; });
+function sample(name: string, habits: Partial<Habits> = {}, seeds: readonly number[] = SEEDS): readonly Run[] {
+  return seeds.map((seed) => { const run = play(seed, { ...CAREFUL, ...habits }); everyRun.push({ name, seed, run }); return run; });
 }
 const mean = (of: readonly number[]): number => of.reduce((a, b) => a + b, 0) / of.length;
 const won = (runs: readonly Run[]): number => mean(runs.map(({ wonIn }) => (wonIn === null ? 0 : 1)));
@@ -22,7 +22,8 @@ const careful = sample('careful'), bargain = sample('bargain', { stock: 'bargain
 const neverLimes = sample('never limes', { doses: 0, top: false }), twoDoses = sample('two dressings, no top-ups', { doses: 2, top: false }), rake = sample('rake', { way: 'rake' }), noWater = sample('no water', NO_WATER);
 /** Learns the game with a companion at heel: half as deft, and without tests, top-ups or tending. */
 const LEARNER: Partial<Habits> = { tests: false, top: false, tends: false, well: 0.5, signs: 0.5 };
-const raised = COMPANIONS.map((who) => ({ who, careful: sample(who, raises(who)), learner: sample(`${who}, learner`, { ...raises(who), ...LEARNER }) }));
+// The learner brings it home before planting is over, and has it trained by the first harvest. Somebody careful who does so in the spring of year 5 still has it at school then, which shows how fast it learns. A hundred seeds are plenty for that, being the same for all five.
+const raised = COMPANIONS.map((who) => ({ who, late: sample(`${who}, late`, { ...raises(who), buysIn: 20 }, SEEDS.slice(0, 100)), learner: sample(`${who}, learner`, { ...raises(who), ...LEARNER }) }));
 
 describe('a careful grower', () => {
   // Measured 94%, and 91% to 96% over eight draws of 400 seeds.
@@ -46,19 +47,25 @@ describe('irrigation', () => {
 });
 
 describe('the choice of a companion', () => {
-  // Measured over eight draws of 400 seeds, in the order of the list: 98.2%, 98.2%, 98.1%, 98.2% and 97.6% for somebody careful, and 83.6%, 83.0%, 83.3%, 83.6% and 82.3% for a learner. No draw put one more than 2 points from Mudge.
-  // The furthest behind in year 10 is the piglet, which eats some: 3% less truffle, and 4% to 5% less money. The seeds are the same for all five, so little of a difference is chance.
+  // Measured over twelve draws of 400 seeds, in the order of the list: 83.5%, 83.1%, 83.1%, 83.5% and 82.1%, with single draws up to 3 points from Mudge. Somebody careful wins 97.5% to 98.1% with any of them, too near to always for a difference to show.
+  // The furthest behind in year 10 is the piglet, which eats some: 3% less truffle, and 5% less money (6% in the worst draw).
   const [mudge, ...others] = raised;
-  it.each(others)('is no mistake with the $who: wins within 5 points of Mudge’s, and a harvest and savings within a tenth', ({ careful: runs, learner }) => {
-    if (mudge === undefined) throw new Error('nobody to compare with');
-    for (const [theirs, his] of [[runs, mudge.careful], [learner, mudge.learner]] as const) {
-      expect(Math.abs(won(theirs) - won(his))).toBeLessThanOrEqual(0.05);
-      expect(Math.abs(kg(theirs, 10) / kg(his, 10) - 1)).toBeLessThan(0.1);
-      expect(Math.abs(cash(theirs, 10) / cash(his, 10) - 1)).toBeLessThan(0.1);
-    }
+  if (mudge === undefined) throw new Error('nobody to compare with');
+  it.each(others)('is no mistake with the $who: wins within 5 points of Mudge’s, and a harvest and savings within a tenth', ({ learner: theirs }) => {
+    const his = mudge.learner;
+    expect(Math.abs(won(theirs) - won(his))).toBeLessThanOrEqual(0.05);
+    expect(Math.abs(kg(theirs, 10) / kg(his, 10) - 1)).toBeLessThan(0.1);
+    expect(Math.abs(cash(theirs, 10) / cash(his, 10) - 1)).toBeLessThan(0.1);
   });
+
+  // Against Mudge's 1.31 kg: 11% more with the dachshund, 2% with the cavalier and 10% with the piglet, and 3% less with the beagle. The seeds are the same for all five, and in 24 draws of these hundred none was more than about a point from the figures here.
+  it.each([['dachshund', 1.11], ['cavalier', 1.02], ['beagle', 0.97], ['piglet', 1.1]] as const)('shows in the first harvest of a late buyer: with the %s, %f times that with Mudge', (who, expected) => {
+    const theirs = raised.find((one) => one.who === who)?.late ?? [];
+    expect(Math.abs(kg(theirs, 5) / kg(mudge.late, 5) - expected)).toBeLessThan(0.02);
+  });
+
   it('is the player’s own: whoever was asked for is who is there at the end', () => {
-    for (const { who, careful: runs } of raised) expect(new Set(runs.map(({ state }) => state.dog?.name)), who).toEqual(new Set([who]));
+    for (const { who, learner } of raised) expect(new Set(learner.map(({ state }) => state.dog?.name)), who).toEqual(new Set([who]));
   });
 });
 

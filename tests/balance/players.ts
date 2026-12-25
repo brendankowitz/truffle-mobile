@@ -11,6 +11,8 @@ export interface Habits {
   readonly way: Way; readonly works: boolean; readonly signs: number; readonly repays: boolean; readonly well: number; readonly borrows: boolean;
   /** The companion it brings home, if its way is to raise one. */
   readonly who?: Companion;
+  /** The season in which it does so, and the eighth if not said. */
+  readonly buysIn?: number;
   /** Cards that it will not take. It takes the other one. */
   readonly refuses?: readonly CardId[];
 }
@@ -49,7 +51,7 @@ export function play(seed: number, habits: Habits): Run {
       if (state.season === 1 && habits.fence) apply(state, { type: 'buy', what: 'fence' });
       if (state.season === 2 && habits.water) apply(state, { type: 'buy', what: 'water' });
       if (state.season >= habits.doses && state.season < 8) for (const tree of ['hazel', 'oak'] as const) all('plant', { tree, stock: habits.stock }, (id) => habits.tree(id) === tree);
-      if (habits.way === 'mudge') { if (state.season === 7) apply(state, { type: 'buy', what: 'puppy', who: habits.who ?? 'mudge' }); if (state.dog !== null && state.dog.schooling < 5) apply(state, { type: 'train', well: habits.well }); else apply(state, { type: 'work', what: 'play' }); }
+      if (habits.way === 'mudge') { if (state.season === (habits.buysIn ?? 7)) apply(state, { type: 'buy', what: 'puppy', who: habits.who ?? 'mudge' }); if (state.dog !== null && state.dog.schooling < 5) apply(state, { type: 'train', well: habits.well }); else apply(state, { type: 'work', what: 'play' }); }
       if (season === 'spring' && year > 0) { if (habits.tests && year % 2 === 0) all('soil'); if (habits.tests && year === 2) all('roots', {}, (id) => id % 2 === 0); if (habits.top) all('top', {}, (id) => habits.tests ? (state.blocks[id]?.known.ph?.value ?? 9) < 7.75 : year % 4 === 2); if (habits.tests && year < 6) all('traps', {}, (id) => Math.abs((state.blocks[id]?.known.mating?.value ?? 50) - 50) > 14); }
       if (season === 'summer' && habits.tends) all('tend');
       // Nobody can see the crop in the ground, so a promise goes by the last harvest in the ledger.
