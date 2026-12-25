@@ -1,6 +1,6 @@
 /** People who play whole runs, each with habits of their own. */
 import type { CardId } from '@game/cards';
-import { BLOCKS, CONTRACTS, GOAL, seasonOf, yearOf, type JobId, type Stock, type Tree } from '@game/content';
+import { BLOCKS, CONTRACTS, GOAL, seasonOf, yearOf, type Companion, type JobId, type Stock, type Tree } from '@game/content';
 import { creditLeft } from '@game/money';
 import { newGame } from '@game/newGame';
 import type { GameState, Way } from '@game/state';
@@ -9,12 +9,16 @@ import { apply, billOf, fits, hasFruit } from '@game/step';
 export interface Habits {
   readonly doses: number; readonly tree: (id: number) => Tree; readonly stock: Stock; readonly fence: boolean; readonly water: boolean; readonly tests: boolean; readonly tends: boolean; readonly top: boolean;
   readonly way: Way; readonly works: boolean; readonly signs: number; readonly repays: boolean; readonly well: number; readonly borrows: boolean;
+  /** The companion it brings home, if its way is to raise one. */
+  readonly who?: Companion;
   /** Cards that it will not take. It takes the other one. */
   readonly refuses?: readonly CardId[];
 }
 export const CAREFUL: Habits = { doses: 3, tree: () => 'hazel', stock: 'certified', fence: true, water: true, tests: true, tends: true, top: true, way: 'hire', works: true, signs: 0.7, repays: true, well: 0.7, borrows: false };
 /** Goes without water, and so will not take the card that brings it. */
 export const NO_WATER: Partial<Habits> = { water: false, refuses: ['bore'] };
+/** Raises a companion of its choice, and so will not take the card that brings Mudge first. */
+export const raises = (who: Companion): Partial<Habits> => ({ way: 'mudge', who, refuses: ['puppy'] });
 /** `hands` holds the cards that each evening dealt, so that the deal can be checked over whole runs. `drySummers` counts those of years 5 to 10, when there is a crop to lose. */
 export interface Run { readonly state: GameState; readonly wonIn: number | null; readonly lifelineIn: number | null; readonly hands: readonly (readonly string[])[]; readonly drySummers: number }
 
@@ -45,7 +49,7 @@ export function play(seed: number, habits: Habits): Run {
       if (state.season === 1 && habits.fence) apply(state, { type: 'buy', what: 'fence' });
       if (state.season === 2 && habits.water) apply(state, { type: 'buy', what: 'water' });
       if (state.season >= habits.doses && state.season < 8) for (const tree of ['hazel', 'oak'] as const) all('plant', { tree, stock: habits.stock }, (id) => habits.tree(id) === tree);
-      if (habits.way === 'mudge') { if (state.season === 7) apply(state, { type: 'buy', what: 'puppy' }); if (state.dog !== null && state.dog.schooling < 5) apply(state, { type: 'train', well: habits.well }); else apply(state, { type: 'work', what: 'play' }); }
+      if (habits.way === 'mudge') { if (state.season === 7) apply(state, { type: 'buy', what: 'puppy', who: habits.who ?? 'mudge' }); if (state.dog !== null && state.dog.schooling < 5) apply(state, { type: 'train', well: habits.well }); else apply(state, { type: 'work', what: 'play' }); }
       if (season === 'spring' && year > 0) { if (habits.tests && year % 2 === 0) all('soil'); if (habits.tests && year === 2) all('roots', {}, (id) => id % 2 === 0); if (habits.top) all('top', {}, (id) => habits.tests ? (state.blocks[id]?.known.ph?.value ?? 9) < 7.75 : year % 4 === 2); if (habits.tests && year < 6) all('traps', {}, (id) => Math.abs((state.blocks[id]?.known.mating?.value ?? 50) - 50) > 14); }
       if (season === 'summer' && habits.tends) all('tend');
       // Nobody can see the crop in the ground, so a promise goes by the last harvest in the ledger.

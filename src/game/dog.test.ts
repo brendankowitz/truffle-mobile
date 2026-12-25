@@ -136,10 +136,10 @@ describe('the share that never comes home', () => {
     return [state.crop?.black ?? 0, state.crop?.over ?? 0, state.crop?.rival ?? 0];
   };
 
-  it('is about one in twenty-five with a piglet, and nothing with the others', () => {
+  it('is about three in a hundred with a piglet, and nothing with the others', () => {
     const whole = basket('mudge', 'mudge'), eaten = basket('piglet', 'mudge');
     expect(whole.every((kg) => kg > 0)).toBe(true);
-    whole.forEach((kg, i) => { expect(Math.abs((eaten[i] ?? 0) - kg * 0.96)).toBeLessThan(0.011); });
+    whole.forEach((kg, i) => { expect(Math.abs((eaten[i] ?? 0) - kg * 0.97)).toBeLessThan(0.011); });
     for (const who of ['dachshund', 'cavalier', 'beagle'] as const) expect(basket(who, 'mudge'), who).toEqual(whole);
   });
 

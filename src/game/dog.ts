@@ -22,7 +22,7 @@ export const NATURE = {
   // Follows its nose, wherever it is led.
   beagle: { nose: 4, drive: 4, stamina: 4, steadiness: 2, bond: 4, play: 1.2, trust: 8, learns: 1, eats: 0, wander: 0.5, bite: 1 },
   // Needs little teaching, and would rather eat it.
-  piglet: { nose: 5, drive: 3, stamina: 4, steadiness: 1, bond: 3, play: 1.2, trust: 7, learns: 1, eats: 0.04, wander: 0, bite: 2 },
+  piglet: { nose: 5, drive: 3, stamina: 4, steadiness: 1, bond: 3, play: 1.2, trust: 7, learns: 1, eats: 0.03, wander: 0, bite: 2 },
   hire: { drive: 4, steadiness: 3 },
 } as const satisfies Record<Companion, Nature> & Record<'hire', Pick<Nature, 'drive' | 'steadiness'>>;
 /** What a point of nose above or below Mudge's adds to the share found. */

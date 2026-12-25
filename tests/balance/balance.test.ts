@@ -4,8 +4,8 @@
  * With 400 seeds the standard error of a share p is sqrt(p(1 - p) / 400): 1.1 points at 95%, 2.5 points at 50%.
  */
 import { describe, expect, it } from 'vitest';
-import { LAST_SEASON } from '@game/content';
-import { CAREFUL, NO_WATER, play, type Habits, type Run } from './players';
+import { COMPANIONS, LAST_SEASON } from '@game/content';
+import { CAREFUL, NO_WATER, play, raises, type Habits, type Run } from './players';
 
 const SEEDS = Array.from({ length: 400 }, (_, i) => i * 977 + 5);
 const everyRun: { readonly name: string; readonly seed: number; readonly run: Run }[] = [];
@@ -20,6 +20,9 @@ const cash = (runs: readonly Run[], year: number): number => mean(runs.map(({ st
 
 const careful = sample('careful'), bargain = sample('bargain', { stock: 'bargain' }), diy = sample('diy', { stock: 'diy' });
 const neverLimes = sample('never limes', { doses: 0, top: false }), twoDoses = sample('two dressings, no top-ups', { doses: 2, top: false }), rake = sample('rake', { way: 'rake' }), noWater = sample('no water', NO_WATER);
+/** Learns the game with a companion at heel: half as deft, and without tests, top-ups or tending. */
+const LEARNER: Partial<Habits> = { tests: false, top: false, tends: false, well: 0.5, signs: 0.5 };
+const raised = COMPANIONS.map((who) => ({ who, careful: sample(who, raises(who)), learner: sample(`${who}, learner`, { ...raises(who), ...LEARNER }) }));
 
 describe('a careful grower', () => {
   // Measured 94%, and 91% to 96% over eight draws of 400 seeds.
@@ -39,6 +42,23 @@ describe('irrigation', () => {
   it('pays where two or more of the bearing summers are dry', () => {
     const money = (runs: readonly Run[]): number => mean(runs.filter(({ drySummers }) => drySummers >= 2).map(({ state }) => state.cash - state.loan - state.owed));
     expect(money(careful)).toBeGreaterThan(money(noWater));
+  });
+});
+
+describe('the choice of a companion', () => {
+  // Measured over eight draws of 400 seeds, in the order of the list: 98.2%, 98.2%, 98.1%, 98.2% and 97.6% for somebody careful, and 83.6%, 83.0%, 83.3%, 83.6% and 82.3% for a learner. No draw put one more than 2 points from Mudge.
+  // The furthest behind in year 10 is the piglet, which eats some: 3% less truffle, and 4% to 5% less money. The seeds are the same for all five, so little of a difference is chance.
+  const [mudge, ...others] = raised;
+  it.each(others)('is no mistake with the $who: wins within 5 points of Mudge’s, and a harvest and savings within a tenth', ({ careful: runs, learner }) => {
+    if (mudge === undefined) throw new Error('nobody to compare with');
+    for (const [theirs, his] of [[runs, mudge.careful], [learner, mudge.learner]] as const) {
+      expect(Math.abs(won(theirs) - won(his))).toBeLessThanOrEqual(0.05);
+      expect(Math.abs(kg(theirs, 10) / kg(his, 10) - 1)).toBeLessThan(0.1);
+      expect(Math.abs(cash(theirs, 10) / cash(his, 10) - 1)).toBeLessThan(0.1);
+    }
+  });
+  it('is the player’s own: whoever was asked for is who is there at the end', () => {
+    for (const { who, careful: runs } of raised) expect(new Set(runs.map(({ state }) => state.dog?.name)), who).toEqual(new Set([who]));
   });
 });
 
