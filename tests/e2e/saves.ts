@@ -59,6 +59,8 @@ const working: Stop = ({ phase }) => phase === 'work', asked = (id: EventId): St
 const broke: Stop = (state) => dealt(state) && seasonOf(state.season) === 'winter' && state.strikes === 1 && state.cash < -2_000;
 const ready: Stop = (state) => working(state) && hasFruit(state) && !state.harvested;
 const MOMENTS = {
+  /** The ground is sweet, and still bare. */
+  limed: [CAREFUL, (s) => working(s) && s.season === 3],
   /** Trees in, nothing tested yet, and enough money for more. */
   young: [{ ...CAREFUL, tests: false }, (s) => working(s) && s.season === 5],
   untrained: [{ ...CAREFUL, dog: true }, (s) => working(s) && s.season === 5 && s.dog !== null && s.dog.lessons === 0],

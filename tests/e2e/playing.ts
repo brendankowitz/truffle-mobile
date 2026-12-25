@@ -59,18 +59,20 @@ export async function settle(page: Page): Promise<string[]> {
 }
 /** Ends the season, also when truffles are left in the ground, and answers what comes of it. */
 export async function endSeason(page: Page): Promise<string[]> { await sure(page, 'end'); return settle(page); }
-/** Sends somebody looking for truffles, from a block that is tapped on the picture's own buttons. */
+/** Sends somebody looking for truffles, from a block that is tapped on the picture. */
 export async function setOut(page: Page, way: 'mudge' | 'hire' | 'rake', block = 9): Promise<void> {
   await tab(page, 'Kennel');
   await tap(page, `way-${way}`);
   await tapBlock(page, block);
   await tap(page, 'setout');
 }
-/** A tap on a block of the picture. The orchard is drawn in the middle of what the head and the dock leave free. */
-export async function tapBlock(page: Page, id: number): Promise<void> {
+/** Where a block is on the screen. The orchard is drawn in the middle of what the head and the dock leave free. */
+export async function placeOnScreen(page: Page, id: number): Promise<{ readonly x: number; readonly y: number }> {
   const { top, bottom, width } = await free(page), room = Math.max(120, bottom - top), scale = Math.min(width / SLAB.w, room / (SLAB.h - 40), 1.9), { x, y } = placeOf(id);
-  await page.touchscreen.tap(width / 2 + x * scale, top + room / 2 + (2 + y) * scale);
+  return { x: width / 2 + x * scale, y: top + room / 2 + (2 + y) * scale };
 }
+/** A tap on a block of the picture. */
+export async function tapBlock(page: Page, id: number): Promise<void> { const { x, y } = await placeOnScreen(page, id); await page.touchscreen.tap(x, y); }
 /** The part of the screen between the head and the dock. */
 async function free(page: Page): Promise<{ readonly top: number; readonly bottom: number; readonly width: number }> {
   const board = await page.getByTestId('board').boundingBox(), head = await page.locator('.head').boundingBox(), dock = await page.locator('.dock').boundingBox();
