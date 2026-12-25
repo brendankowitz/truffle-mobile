@@ -263,6 +263,8 @@ for (const large of [false, true]) {
       const promises = page.getByRole('radiogroup', { name: 'Kilograms to promise' }).getByRole('radio');
       await expect(promises).toHaveCount(CONTRACTS.length);
       for (const one of await promises.all()) await expect(one).toBeInViewport({ ratio: 0.99 });
+      await settled(page);
+      expect(await faults(page)).toEqual([]);
     });
   });
 }
