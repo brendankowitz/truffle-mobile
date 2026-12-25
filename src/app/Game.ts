@@ -98,7 +98,9 @@ export class Game {
       this.title();
     } catch (error) { console.error(error); this.#go('failed'); }
   }
-  get calm(): boolean { return this.profile.settings.calm || this.#lessMotion.matches; }
+  /** The phone itself asks for less movement. */
+  get phoneCalm(): boolean { return this.#lessMotion.matches; }
+  get calm(): boolean { return this.profile.settings.calm || this.phoneCalm; }
   #settle(): void { if (this.#stage !== null) this.#stage.still = this.calm; this.#changed(); }
 
   /** Whatever was picked up belongs to the orchard that is being left. */

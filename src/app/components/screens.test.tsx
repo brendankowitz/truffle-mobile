@@ -169,6 +169,19 @@ it('keeps each switch as it is flipped', async () => {
   click('Done');
   expect(game.screen).toBe('title');
 });
+it('says that the phone asks for less movement, and leaves the switch alone while it does', async () => {
+  let asks = true, told = (): void => undefined;
+  window.matchMedia = () => ({ get matches() { return asks; }, addEventListener: (_: string, tell: () => void) => { told = tell; } }) as unknown as MediaQueryList;
+  const { game, kept } = await title({ settings: { ...newProfile().settings, calm: false } });
+  click('Settings');
+  const calm = screen.getByRole('switch', { name: /^Less movement/ });
+  expect(calm).toHaveTextContent('Your phone asks for this');
+  expect(calm).toBeChecked(); expect(calm).toBeDisabled();
+  asks = false; act(() => { told(); });
+  expect(calm).not.toHaveTextContent('Your phone'); expect(calm).not.toBeChecked();
+  fireEvent.click(calm);
+  expect([game.calm, kept.profile().settings.calm]).toEqual([true, true]);
+});
 it('forgets everything only when asked twice', async () => {
   const { game, kept } = await title({ run: orchard({}), note: 'mine', orchards: 2 });
   click('Settings');
