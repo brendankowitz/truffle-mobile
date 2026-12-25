@@ -269,7 +269,6 @@ export class Game {
   }
 }
 
-
 /** An orchard in its good years, for behind the title. */
 export function showpiece(): GameState {
   const state = newGame(41);
