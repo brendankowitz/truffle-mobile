@@ -1,5 +1,6 @@
 /** The only way the game moves on: one command from the player at a time. There is no clock. */
 import { CARDS, deal, isCard, newDog, readRoots } from './cards';
+import { isWhole } from './check';
 import { BLOCKS, COSTS, CONTRACTS, FENCE, GROUND, IRRIGATION, JOBS, LABOUR, LAST_SEASON, LIFELINES, OFF_FARM, PUPPY, SALE, seasonOf, STOCKS, TOUR, TREES_A_BLOCK, yearOf, type JobId, type Lifeline, type Stock, type Tree } from './content';
 import { findRate, playWith, teach } from './dog';
 import { answer, begin, canChoose, happens, LABELS } from './events';
@@ -140,15 +141,15 @@ function open(state: GameState): void {
 }
 
 function harvest(state: GameState, way: Way, start: number): void {
-  if (!hasFruit(state) || state.harvested || state.labour < HARVEST_LABOUR || (way === 'mudge' && state.dog === null) || (way === 'hire' && state.cash < COSTS.hire)) return;
+  if (!hasFruit(state) || state.harvested || state.labour < HARVEST_LABOUR || (way === 'mudge' && state.dog === null) || (way === 'hire' && state.cash < COSTS.hire) || !isWhole(start, 0, BLOCKS - 1)) return;
   state.labour -= HARVEST_LABOUR;
   if (way === 'hire') book(state, 'Dog and handler', -COSTS.hire);
-  state.start = clamp(start, 0, BLOCKS - 1); state.crop = { black: 0, over: 0, unripe: 0, rival: 0, quality: 1, way }; state.harvested = true;
+  state.start = start; state.crop = { black: 0, over: 0, unripe: 0, rival: 0, quality: 1, way }; state.harvested = true;
   if (way === 'rake') hunted(state, null); else state.phase = 'hunt';
 }
 function hunted(state: GameState, result: HuntResult | null): void {
   const { crop } = state, year = state.years.at(-1);
-  if (crop === null || year === undefined) return;
+  if (crop === null || year === undefined || (result !== null && ![result.found, result.of, result.quality].every((value) => Number.isFinite(value) && value >= 0))) return;
   // The morning that the player walks sets the measure for the winter. Few truffles in poor rows teach little.
   const went = crop.way === 'rake' ? 1 : result === null ? 0.92 : 0.72 + 0.36 * Math.min(1, result.found / Math.max(4, result.of)), rate = Math.min(0.98, findRate(state, crop.way) * went * state.luck);
   for (const block of state.blocks) {
@@ -189,11 +190,12 @@ export function apply(state: GameState, command: Command): void {
       state.labour -= 1;
       return;
     }
-    case 'train': if (phase === 'work' && state.dog !== null && state.labour >= 1) { state.labour -= 1; teach(state.dog, clamp(command.well, 0, 1)); } return;
+    case 'train': if (phase === 'work' && state.dog !== null && state.labour >= 1 && Number.isFinite(command.well)) { state.labour -= 1; teach(state.dog, clamp(command.well, 0, 1)); } return;
     case 'borrow': { if (phase !== 'work') return; const amount = Math.min(command.amount, creditLeft(state)); if (amount > 0) { state.loan += amount; state.cash += amount; } return; }
     case 'repay': {
       const amount = Math.min(command.amount, state.loan, state.cash), year = state.years.at(-1);
-      if (phase !== 'work' || amount <= 0) return;
+      // Not `amount <= 0`, which lets through an amount that is not a number.
+      if (phase !== 'work' || !(amount > 0)) return;
       state.loan -= amount; state.cash -= amount;
       if (year !== undefined) year.repaid += amount;
       checkGoal(state);
