@@ -221,9 +221,9 @@ describe('the wrong truffle', () => {
     expect([state.event?.outcome, state.reputation, state.blocks[0]?.tree, state.blocks[1]?.tree]).toEqual(['pulled', 4, null, 'hazel']);
   });
 
-  it('passed off goes with the black truffle, and is sometimes found out', () => {
+  it('passed off goes with the black truffle unless it is found out, and then earns nothing', () => {
     const runs = Array.from({ length: 1_000 }, (_, rng) => ({ state: after(2, rng), cash: ready().cash }));
-    expect(runs.every(({ state }) => state.crop?.black === 6 && state.crop.rival === 0)).toBe(true);
+    for (const [rng, { state }] of runs.entries()) expect([state.crop?.black, state.crop?.rival], `rng ${rng}`).toEqual([state.event?.outcome === 'caught' ? 4 : 6, 0]);
     const caught = runs.filter(({ state }) => state.event?.outcome === 'caught');
     expect(Math.abs(caught.length / 1_000 - 0.5)).toBeLessThan(0.05);
     for (const { state, cash } of runs) expect([state.event?.outcome, state.reputation, cash - state.cash]).toEqual(state.event?.outcome === 'caught' ? ['caught', 0, 1_500] : ['away', 3, 0]);

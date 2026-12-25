@@ -207,8 +207,8 @@ export function apply(state: GameState, command: Command): void {
       const { event } = state;
       if (phase !== 'event' || event?.step !== 'ask' || !canChoose(state, event.id, command.choice)) return;
       event.outcome = answer(state, command.choice); event.choice = command.choice; event.step = 'told';
-      // Passing it off sells it as the real thing, there and then.
-      if (event.id === 'wrong' && command.choice === 2 && state.crop !== null) { state.crop.black += state.crop.rival; state.crop.rival = 0; }
+      // Passing it off sells it as the real thing. Found out, it earns nothing, and it leaves the basket so that the market sheet shows only what is sold.
+      if (event.id === 'wrong' && command.choice === 2 && state.crop !== null) { if (event.outcome !== 'caught') state.crop.black += state.crop.rival; state.crop.rival = 0; }
       if (event.id === 'wrong' && command.choice === 1) for (const block of state.blocks) if (block.rival > 20) uproot(block);
       return;
     }
