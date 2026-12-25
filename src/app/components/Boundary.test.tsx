@@ -1,0 +1,52 @@
+import '@testing-library/jest-dom/vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { Boundary } from './Boundary';
+
+let clock = 0;
+const again = vi.fn<(broke: boolean) => void>(), reload = vi.fn(), broke = vi.fn(), clear = vi.fn();
+function Child({ breaks }: { readonly breaks: boolean }): React.ReactElement { if (breaks) throw new Error('broken'); return <p>all well</p>; }
+const show = (breaks = true): void => { render(<Boundary broke={broke} clear={clear}><Child breaks={breaks} /></Boundary>); };
+const button = (name: string): HTMLElement => screen.getByRole('button', { name });
+/** As if the page had been fetched afresh because it broke. */
+const triedAfresh = (): void => { sessionStorage.setItem('trufflewick.afresh', ''); };
+
+beforeEach(() => {
+  clock = 1000;
+  window.again = again;
+  vi.spyOn(performance, 'now').mockImplementation(() => clock);
+  vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  vi.stubGlobal('location', { reload });
+});
+afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.clearAllMocks(); sessionStorage.clear(); });
+
+it('stays out of the way while all is well, and forgets the last breakage after a minute of it', () => {
+  vi.useFakeTimers();
+  triedAfresh();
+  show(false);
+  expect(screen.getByText('all well')).toBeInTheDocument();
+  act(() => { vi.advanceTimersByTime(59_000); });
+  expect(sessionStorage.getItem('trufflewick.afresh')).toBe('');
+  act(() => { vi.advanceTimersByTime(1000); });
+  expect(sessionStorage.getItem('trufflewick.afresh')).toBeNull();
+});
+it('saves what it can, and offers to try again but not yet to clear', () => {
+  show();
+  expect(screen.getByRole('alert')).toHaveTextContent('Something broke');
+  expect(broke).toHaveBeenCalled();
+  expect(screen.queryByRole('button', { name: 'Clear the save' })).toBeNull();
+  fireEvent.click(button('Try again'));
+  expect(again).toHaveBeenCalledExactlyOnceWith(true);
+  expect(button('One moment')).toBeDisabled();
+});
+it('offers clearing once the newest release has broken too, and asks twice', () => {
+  triedAfresh();
+  show();
+  fireEvent.click(button('Clear the save'));
+  clock += 299;
+  fireEvent.click(button('Really lose everything?'));
+  expect([clear.mock.calls.length, reload.mock.calls.length]).toEqual([0, 0]);
+  clock += 1;
+  fireEvent.click(button('Really lose everything?'));
+  expect([clear.mock.calls.length, reload.mock.calls.length]).toEqual([1, 1]);
+});
