@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Tree } from './content';
-import { ageOf, cropOf, growGround, matingShare, phShare } from './ground';
+import { ageOf, cropOf, growGround, matingShare, phShare, showFlies } from './ground';
 import { newGame } from './newGame';
 import type { Block, GameState, Sky } from './state';
 
@@ -119,7 +119,41 @@ describe('roots', () => {
   });
 });
 
+describe('torn roots', () => {
+  it('mend by 0.03 a season', () => {
+    const { state, block } = orchard('hazel', { hurt: 0.5 });
+    growGround(state);
+    expect(block.hurt).toBeCloseTo(0.47, 10);
+  });
+});
+
+describe('winter truffle left alone', () => {
+  it('spreads by 0.9 a season, and by 0.3 where the block is tended', () => {
+    for (const [tended, spread] of [[false, 0.9], [true, 0.3]] as const) {
+      const { state, block } = orchard('hazel', { rival: 10, tended });
+      growGround(state);
+      expect(block.rival - 10).toBeCloseTo(spread, 10);
+    }
+  });
+});
+
+describe('flies', () => {
+  it.each(['still', 'fair', 'dry', 'wet', 'frost', 'storm'] as const)('over ripe truffle show on a still morning only (%s)', (sky) => {
+    const { state, block } = orchard();
+    state.sky = sky;
+    const seen = Array.from({ length: 50 }, (_, rng) => { state.rng = rng; showFlies(state); return block.flies; });
+    expect(seen.some(Boolean)).toBe(sky === 'still');
+  });
+});
+
 describe('a bare ring', () => {
+  it('fades when the vigour of its block falls below 0.28', () => {
+    // In perfect ground the vigour is the share of the roots held, which fills by 0.4 in the season.
+    const after = (roots: number): boolean => { const { state, block } = orchard('hazel', { roots, brule: true }, 40); growGround(state); return block.brule; };
+    expect([after(27), after(28)]).toEqual([false, true]);
+  });
+
+
   /** Whether one shows after a spring, over many seeds. */
   const rings = (age: number, more: Partial<Block> = {}): boolean => Array.from({ length: 50 }, (_, rng) => {
     // The spring of the year in which the trees will be that many winters old.
