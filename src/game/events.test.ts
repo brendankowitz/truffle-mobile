@@ -139,6 +139,21 @@ describe('what comes of cabbage day', () => {
   });
 });
 
+describe('Ferris’s luck', () => {
+  it('lasts for the season of cabbage day and no longer', () => {
+    const state = orchard(winter(6));
+    begin(state, 'cabbage');
+    apply(state, { type: 'answer', choice: 2 });
+    apply(state, { type: 'guess', label: 'tall' });
+    apply(state, { type: 'goOn' });
+    expect(state.luck).not.toBe(1);
+    apply(state, { type: 'end' });
+    state.cards = ['honey'];
+    apply(state, { type: 'card', pick: 0 });
+    expect([state.season, state.luck]).toEqual([winter(6) + 1, 1]);
+  });
+});
+
 describe('the wrong truffle', () => {
   /** Winter truffle on the first two blocks, much of it on the first and a little on the second, and some in the basket. */
   const ready = (): GameState => {
@@ -160,6 +175,40 @@ describe('the wrong truffle', () => {
     apply(state, { type: 'harvest', way: 'hire', start: 0 });
     apply(state, { type: 'hunted', result: { found: 5, of: 5, quality: 1 } });
     expect([state.phase, state.event?.id, state.seen]).toEqual(['event', 'wrong', ['wrong']]);
+  });
+
+  /** The morning of a winter in which every block has plenty of it. */
+  const morning = (state: GameState): void => {
+    apply(state, { type: 'harvest', way: 'hire', start: 0 });
+    apply(state, { type: 'hunted', result: { found: 5, of: 5, quality: 1 } });
+  };
+  const heard = (state: GameState): void => {
+    apply(state, { type: 'answer', choice: 0 });
+    apply(state, { type: 'guess', label: 'true' });
+    apply(state, { type: 'goOn' });
+  };
+  const riddled = (): GameState => {
+    const state = orchard(winter(5));
+    for (const block of state.blocks) block.rival = 60;
+    morning(state);
+    return state;
+  };
+
+  it('leads on to the market, with the crop still to be sold', () => {
+    const state = riddled(), crop = { ...state.crop };
+    heard(state);
+    expect([state.phase, state.event, state.crop]).toEqual(['market', null, crop]);
+  });
+
+  it('comes once, whatever the next harvest brings up', () => {
+    const state = riddled();
+    heard(state);
+    apply(state, { type: 'sell' });
+    Object.assign(state, { season: winter(6), harvested: false, labour: 5 });
+    state.years.push({ year: 6, kg: 0, income: 0, costs: 0, repaid: 0, cash: 0 });
+    morning(state);
+    expect(state.crop?.rival).toBeGreaterThan(0.12);
+    expect([state.phase, state.event]).toEqual(['market', null]);
   });
 
   it('sold as what it is does the name good', () => {
