@@ -4,7 +4,7 @@ import { seasonOf, type Season } from '@game/content';
 import { ageOf } from '@game/ground';
 import type { Block, GameState } from '@game/state';
 import type { Art } from './art';
-import { BACK_TO_FRONT, fitOf, HALF, placeOf, rootsOf, type Point, type Room } from './layout';
+import { BACK_TO_FRONT, fitOf, goesUnder, HALF, placeOf, rootsOf, type Point, type Room } from './layout';
 
 /** What the player is doing with it. */
 export interface Look {
@@ -20,6 +20,7 @@ export interface Look {
   /** Whether the season's weather is being shown. */
   readonly evening: boolean;
 }
+export interface Spot extends Point { readonly up: number; readonly under: boolean }
 export const PLAIN: Look = { below: false, open: null, marked: [], chosen: null, focused: null, clues: 'off', evening: false };
 const INK = 0x231b18, PAPER = 0xf4eedd, OCHRE = 0xe0a030, LEAF = 0x4f7a3a;
 
@@ -97,8 +98,8 @@ export class Orchard {
   /** From the screen to the picture of the land. */
   toLand({ x, y }: Point): Point { const { scale, position } = this.#world; return { x: (x - position.x) / scale.x, y: (y - position.y) / scale.y }; }
 
-  /** And back: the middle of a block on the screen, and how far it is from there to its top corner. */
-  spotOf(id: number): Point & { readonly up: number } { const { scale, position } = this.#world, { x, y } = placeOf(id); return { x: position.x + x * scale.x, y: position.y + y * scale.y, up: HALF.h * scale.y }; }
+  /** And back: the middle of a block on the screen, how far it is from there to its top corner, and whether its label goes under it. */
+  spotOf(id: number): Spot { const { scale, position } = this.#world, { h, top, bottom } = this.#room, at = placeOf(id), y = position.y + at.y * scale.y, up = HALF.h * scale.y; return { x: position.x + at.x * scale.x, y, up, under: goesUnder(y - up - top, h - bottom - y - up) }; }
 
   draw(state: GameState, look: Look, seconds: number): void {
     this.#time += this.still ? 0 : seconds;

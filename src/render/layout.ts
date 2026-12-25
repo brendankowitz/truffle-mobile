@@ -38,6 +38,10 @@ export function blockAt({ x, y }: Point): number | null {
 }
 /** Where a label for a point goes on a screen `w` wide: this much of its own width to the left of it. At the edges it leans inwards, so it never leaves the screen. */
 export const leanOf = (x: number, w: number): number => Math.max(0, Math.min(1, x / w));
+/** How high a label is with large text and its gap, and how far down the button under the header reaches. */
+const LABEL = 46, BUTTON = 56;
+/** Whether the label of a block goes under it, for the room there is above the block and beneath it. Above it would lie over the header or the button there. Without any room beneath, only the header counts. */
+export const goesUnder = (above: number, beneath: number): boolean => above < LABEL || (above < LABEL + BUTTON && beneath >= LABEL);
 /** The three pictures of roots are white. This is which one, and in what colour, for a share of black truffle in percent. */
 export const rootsOf = (share: number): { readonly name: string; readonly tint: number } => (share < 34 ? { name: 'roots-0', tint: 0xd9b98a } : share < 62 ? { name: 'roots-1', tint: 0xc7cf7a } : { name: 'roots-2', tint: 0x9fd27a });
 /** From the back to the front, so that nearer trees are drawn over those behind. */

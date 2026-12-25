@@ -84,7 +84,7 @@ function Blocks({ game, state, inert }: { readonly game: Game; readonly state: G
     <>
       <div className="unseen" role="group" aria-label="Blocks" inert={inert}>{state.blocks.map((block) => { const { id } = block; return <button key={id} type="button" data-testid={`block-${id}`} aria-pressed={game.held?.blocks.includes(id) ?? game.chosen === id} disabled={open !== null && !open.includes(id)} onFocus={() => { game.focus(id); }} onBlur={() => { game.focus(null); }} onClick={() => { game.tapBlock(id); }}>{says(block)}</button>; })}</div>
       {/* Whoever goes by keys and by sight reads it at the block itself. */}
-      {at !== null && <span className="tag" aria-hidden="true" style={{ left: at.x, top: at.y - at.up, transform: `translate(${leanOf(at.x, window.innerWidth) * -100}%, -100%)` }}>{state.blocks.filter(({ id }) => id === focused).map(says)}</span>}
+      {at !== null && <span className="tag" aria-hidden="true" style={{ left: at.x, top: at.under ? at.y + at.up : at.y - at.up, transform: `translate(${leanOf(at.x, window.innerWidth) * -100}%, ${at.under ? '8px' : 'calc(-100% - 8px)'})` }}>{state.blocks.filter(({ id }) => id === focused).map(says)}</span>}
     </>
   );
 }

@@ -51,7 +51,7 @@ export class Stage {
   puff(ids: readonly number[], color: number): void { this.#orchard.puff(ids, color); }
   blockAt(point: Point): number | null { return blockAt(this.#orchard.toLand(point)); }
 
-  spotOf(id: number): Point & { readonly up: number } { return this.#orchard.spotOf(id); }
+  spotOf(id: number): ReturnType<Orchard['spotOf']> { return this.#orchard.spotOf(id); }
 
   async openHunt(hunt: Hunt, tree: Tree, who: DogName, still: boolean): Promise<void> {
     await this.#art.hunt();

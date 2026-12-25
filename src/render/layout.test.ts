@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BLOCKS } from '@game/content';
-import { BACK_TO_FRONT, blockAt, BOARD, fitOf, HALF, leanOf, placeOf, SLAB, type Room } from './layout';
+import { BACK_TO_FRONT, blockAt, BOARD, fitOf, goesUnder, HALF, leanOf, placeOf, SLAB, type Room } from './layout';
 
 describe('blocks on the picture', () => {
   it('a tap anywhere well inside a block finds that block', () => {
@@ -37,4 +37,8 @@ it('a label that fits the screen stays on it, wherever its block is', () => {
     const left = Math.max(0, Math.min(w, x)) - leanOf(x, w) * wide;
     expect(left).toBeGreaterThanOrEqual(-1e-9); expect(left + wide).toBeLessThanOrEqual(w + 1e-9);
   }
+});
+it('a label goes under its block rather than over the header, and over the button up there only when it must', () => {
+  expect([10, 45, 46, 101, 102, 400].map((above) => goesUnder(above, 200))).toEqual([true, true, true, true, false, false]);
+  expect([10, 45, 46, 101].map((above) => goesUnder(above, 10))).toEqual([true, true, false, false]);
 });
