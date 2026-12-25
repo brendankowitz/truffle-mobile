@@ -1,18 +1,27 @@
 /** A phone may close the page at any moment. Whatever was going on then is still going on afterwards. */
 import { expect, test, type Page } from '@playwright/test';
+import type { GameState, Phase } from '@game/state';
+import type { Command } from '@game/step';
+import { carryFrom } from '@progress/profile';
 import { dollars } from '../../src/app/words';
-import { answer, begin, comes, job, lead, pick, sure, tab, tap } from './playing';
-import { at, goOn, kept, morningOf, walk, type Moment } from './saves';
+import { answer, begin, comes, job, lead, phase, pick, setOut, sure, tab, tap } from './playing';
+import { after, at, goOn, kept, morningOf, walk, type Moment } from './saves';
 
-/** Reloads, goes on from the title, and finds the same season, cash and phase. */
-async function again(page: Page): Promise<void> {
-  const { run: before } = await kept(page), shown = page.getByTestId('cash');
-  expect(before).not.toBeNull();
+/**
+ * Reloads in a phase that was played into, goes on from the title, and finds the same season, cash and phase. What the
+ * screen says before is what has to be saved: a save that was laid there and never written again would agree with itself.
+ */
+async function again(page: Page, now: Phase, as?: GameState): Promise<void> {
+  await comes(page, now);
+  const { run: before } = await kept(page), cash = page.getByTestId('cash'), hunting = now === 'hunt', shown = hunting ? '' : await cash.innerText();
+  expect(before?.phase).toBe(await phase(page));
+  if (!hunting) expect(shown).toContain(dollars(before?.cash ?? NaN));
+  if (as !== undefined) expect(before).toEqual(as);
   await page.reload();
   await tap(page, 'continue');
-  await comes(page, before?.phase ?? '');
+  await comes(page, now);
   expect((await kept(page)).run).toEqual(before);
-  if (before?.phase !== 'hunt') await expect(shown).toContainText(dollars(before?.cash ?? NaN));
+  if (!hunting) expect(await cash.innerText()).toBe(shown);
 }
 
 test('work, half done', async ({ page }) => {
@@ -21,68 +30,84 @@ test('work, half done', async ({ page }) => {
   await tab(page, 'Farm');
   await tap(page, 'work');
   await expect(page.getByTestId('cash')).toContainText(dollars(70_000 - 20 * 65 + 150));
-  await again(page);
+  await again(page, 'work');
   // The labour is spent, and stays so.
   await expect(page.getByLabel('0 labour left')).toBeVisible();
   await sure(page, 'end');
   await comes(page, 'evening');
 });
 
-for (const id of ['pigs', 'wrong', 'cabbage'] as const) {
+const CARD: Command = { type: 'card', pick: 0 }, LEFT: Command = { type: 'hunted', result: null };
+for (const [id, moment, into, command] of [['pigs', 'pigsComing', pick, CARD], ['wrong', 'wrongComing', (page: Page) => tap(page, 'skip'), LEFT], ['cabbage', 'cabbageComing', pick, CARD]] as const) {
   test(`an event at each of its steps: ${id}`, async ({ page }) => {
-    await goOn(page, at(id));
-    await again(page);
+    const state = at(moment);
+    await goOn(page, state);
+    await into(page);
+    await again(page, 'event', after(state, command));
     await answer(page);
-    await again(page);
+    await expect(page.getByTestId('guess-tall')).toBeVisible();
+    await again(page, 'event');
     await tap(page, 'guess-tall');
-    await again(page);
+    await expect(page.getByTestId('goon')).toBeVisible();
+    await again(page, 'event');
     await tap(page, 'goon');
-    await comes(page, id === 'wrong' ? 'market' : 'work');
-    await again(page);
+    await again(page, id === 'wrong' ? 'market' : 'work');
   });
 }
 
 test('a morning that was cut short is walked again from its start', async ({ page }) => {
-  const state = at('hunt');
-  await goOn(page, state);
-  await lead(page, walk(morningOf(state)));
+  const state = after(at('winter'), { type: 'harvest', way: 'mudge', start: 9 }), first = walk(morningOf(state));
+  await goOn(page, at('winter'));
+  await setOut(page, 'mudge', 9);
+  await lead(page, first);
   await tap(page, 'praise');
   await expect(page.getByTestId('lift')).toBeVisible();
-  await again(page);
-  await expect(page.getByRole('status')).toContainText('Lead Biscotti with your finger');
-  await lead(page, walk(morningOf(state)));
+  await again(page, 'hunt', state);
+  await expect(page.getByRole('status')).toContainText('Lead Mudge with your finger');
+  await lead(page, first);
   await tap(page, 'praise');
   await expect(page.getByTestId('lift')).toBeVisible();
 });
 
-const ON: readonly (readonly [Moment, string, (page: Page) => Promise<void>])[] = [
-  ['market', 'work', (page) => tap(page, 'sell')], ['evening', 'work', (page) => pick(page)], ['lifeline', 'work', (page) => sure(page, 'way-coop')], ['won', 'over', (page) => tap(page, 'finish')],
+interface Step { readonly by: (page: Page) => Promise<void>; readonly as: readonly Command[] }
+/** From where, how to walk into the phase, and how out of it again. */
+const SHEETS: readonly (readonly [Phase, Moment, Step, Step])[] = [
+  ['market', 'marketComing', { by: (page) => tap(page, 'skip'), as: [LEFT] }, { by: (page) => tap(page, 'sell'), as: [{ type: 'sell' }] }],
+  ['evening', 'tested', { by: (page) => sure(page, 'end'), as: [{ type: 'end' }] }, { by: pick, as: [CARD] }],
+  ['lifeline', 'secondBadYear', { by: pick, as: [CARD] }, { by: (page) => sure(page, 'way-coop'), as: [{ type: 'lifeline', way: 'coop' }] }],
+  ['won', 'nearlyWon', { by: async (page) => { await tab(page, 'Bank'); await tap(page, 'repay'); }, as: [{ type: 'repay', amount: 1_000_000 }] }, { by: (page) => tap(page, 'stay'), as: [{ type: 'stay' }] }],
 ];
-for (const [moment, next, on] of ON) {
-  test(`the ${moment} sheet comes back, and can be left`, async ({ page }) => {
-    await goOn(page, at(moment));
-    await again(page);
-    await on(page);
-    await comes(page, next);
+for (const [now, moment, into, out] of SHEETS) {
+  test(`the ${now} sheet comes back, and can be left`, async ({ page }) => {
+    const state = at(moment), there = after(state, ...into.as), next = after(there, ...out.as);
+    await goOn(page, state);
+    await into.by(page);
+    await again(page, now, there);
+    await out.by(page);
+    await comes(page, next.phase);
+    expect((await kept(page)).run).toEqual(next);
   });
 }
 
 test('a run that is over stays over, and the title offers a new orchard', async ({ page }) => {
-  await goOn(page, at('lastEvening'));
+  const state = at('lastEvening');
+  await goOn(page, state);
   await pick(page);
   await comes(page, 'over');
-  const { carry } = await kept(page);
   await page.reload();
   await expect(page.getByTestId('start')).toContainText('A new orchard');
   await expect(page.getByTestId('continue')).toHaveCount(0);
-  expect((await kept(page)).carry).toEqual(carry);
+  expect((await kept(page)).carry).toEqual(carryFrom(after(state, CARD)));
   await tap(page, 'start');
   await expect(page.getByRole('dialog', { name: 'Trufflewick is yours' })).toBeVisible();
 });
 
 test('leaving for the title and coming back changes nothing either', async ({ page }) => {
   await goOn(page, at('tested'));
+  await tab(page, 'Farm');
+  await tap(page, 'work');
   const before = (await kept(page)).run;
+  expect(before).toEqual(after(at('tested'), { type: 'work', what: 'offFarm' }));
   await page.getByRole('button', { name: 'Menu' }).tap();
   await tap(page, 'continue');
   await comes(page, 'work');
