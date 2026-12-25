@@ -1,7 +1,7 @@
 /** What a player can change about the game, and that it is still so the next time. */
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { begin, tab, tap } from './playing';
-import { at, goOn, kept, lay } from './saves';
+import { begin, free, tab, tap } from './playing';
+import { at, goOn, kept, lay, type Moment } from './saves';
 
 type Name = 'Sound' | 'Patient dogs' | 'Larger text' | 'Less movement';
 const flip = (page: Page, name: Name): Locator => page.getByRole('switch', { name: new RegExp(`^${name}`) });
@@ -31,9 +31,13 @@ test('with the sound on, a tap is heard', async ({ page }) => {
   const heard = await listen(page);
   await page.goto('./');
   test.skip(!await page.evaluate(() => 'AudioContext' in window), 'This build of the browser has no Web Audio');
-  await open(page);
-  await done(page);
+  await begin(page);
   expect((await heard()).contexts).toBe(1);
+  // A context needs a moment to wake, and what is tapped before that is not heard.
+  await expect(async () => { await tab(page, 'Farm'); await tab(page, 'Bank'); expect((await heard()).sources).toBeGreaterThan(0); }).toPass();
+  const { sources } = await heard();
+  await tab(page, 'Farm');
+  await expect.poll(async () => (await heard()).sources).toBeGreaterThan(sources);
 });
 
 test('with the sound off nothing is, also after a reload', async ({ page }) => {
@@ -99,11 +103,29 @@ test('a phone that asks for less movement gets it without being told twice', asy
   await page.reload();
   await open(page);
   await expect(flip(page, 'Less movement')).toHaveAttribute('aria-checked', 'true');
+  await expect(flip(page, 'Less movement')).toBeDisabled();
   expect((await kept(page)).settings.calm).toBe(false);
   // Changed its mind while the game is open.
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await expect(flip(page, 'Less movement')).toHaveAttribute('aria-checked', 'false');
 });
+
+/** The picture between the head and the dock, as it is just now. */
+async function picture(page: Page): Promise<string> { const { top, bottom, width } = await free(page); return (await page.screenshot({ clip: { x: 0, y: top, width, height: bottom - top } })).toString('base64'); }
+/** Whether the picture never changes, once it has settled. A season's sky takes a moment to fade in. */
+async function still(page: Page): Promise<boolean> {
+  let last = await picture(page);
+  const same = async (times: number): Promise<boolean> => { for (let i = 0; i < times; i += 1) { await page.evaluate(async () => { for (let frame = 0; frame < 6; frame += 1) await new Promise(requestAnimationFrame); }); const now = await picture(page), held = now === last; last = now; if (!held) return false; } return true; };
+  for (let tries = 0; tries < 8; tries += 1) if (await same(6)) return true;
+  return false;
+}
+const PICTURES: readonly (readonly [string, Moment])[] = [['the orchard', 'winter'], ['a morning', 'hunt']];
+for (const [name, moment] of PICTURES) {
+  const open = async (page: Page, calm: boolean): Promise<void> => { await goOn(page, at(moment), { settings: { sound: true, patient: false, large: false, calm } }); if (moment === 'hunt') await expect(page.getByTestId('skip')).toBeEnabled(); };
+  test(`${name} is never quite still`, async ({ page }) => { await open(page, false); expect(await still(page)).toBe(false); });
+  test(`${name} keeps still with less movement`, async ({ page }) => { await open(page, true); expect(await still(page)).toBe(true); });
+  test(`${name} keeps still when the phone asks for it`, async ({ page }) => { await page.emulateMedia({ reducedMotion: 'reduce' }); await open(page, false); expect(await still(page)).toBe(true); });
+}
 
 test('patient dogs are asked for once, and stay patient', async ({ page }) => {
   await lay(page, at('hunt'));

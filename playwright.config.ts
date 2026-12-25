@@ -16,7 +16,7 @@ export default defineConfig({
   reporter: 'list',
   // Only tests/e2e/offline.spec.ts lets the service worker in. It serves the game itself.
   use: { baseURL: 'http://localhost:4173', trace: 'on-first-retry', serviceWorkers: 'block' },
-  // One pixel to a point is a quarter of the drawing, and nothing here looks at the pictures.
+  // One pixel to a point is a quarter of the drawing, and the tests only ask of the pictures whether they move.
   projects: [
     { name: 'phone', use: { ...devices['iPhone 13'], browserName: 'chromium', deviceScaleFactor: 1 } },
     { name: 'phone-webkit', use: { ...devices['iPhone 13'], deviceScaleFactor: 1 } },
