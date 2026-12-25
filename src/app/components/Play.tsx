@@ -1,9 +1,9 @@
 /** The orchard: a line of numbers above it, the work below it, and now and then a sheet of paper over it. */
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { GOAL, LABOUR, seasonOf, yearOf, YEARS } from '@game/content';
-import type { GameState } from '@game/state';
+import type { Block, GameState } from '@game/state';
 import { hasFruit } from '@game/step';
-import { nameOf } from '@render/layout';
+import { leanOf, nameOf } from '@render/layout';
 import { PAGES, type PageId } from '../../story/almanac';
 import { PEOPLE } from '../../story/people';
 import { adviceFor } from '../advice';
@@ -79,11 +79,14 @@ function End({ game, state }: { readonly game: Game; readonly state: GameState }
 
 /** The blocks again, as buttons, for keys and for screen readers. The picture says all of it to everybody else. */
 function Blocks({ game, state, inert }: { readonly game: Game; readonly state: GameState; readonly inert: boolean }): ReactElement {
-  const open = game.openBlocks;
+  const open = game.openBlocks, { focused } = game, at = focused === null || inert ? null : game.spotOf(focused);
+  useEffect(() => () => { game.focus(null); }, [game]);
+  const says = ({ id, tree, brule, flies, known }: Block): string => [nameOf(id), tree === null ? 'bare' : TREE_WORDS[tree].name.toLowerCase(), brule ? 'bare ring' : '', flies ? 'flies' : '', known.ph === null ? '' : `pH ${known.ph.value.toFixed(1)}`].filter((one) => one !== '').join(', ');
   return (
-    <div className="unseen" role="group" aria-label="Blocks" inert={inert}>{state.blocks.map((block) => {
-      const { id, tree, brule, flies, known } = block, said = [nameOf(id), tree === null ? 'bare' : TREE_WORDS[tree].name.toLowerCase(), brule ? 'bare ring' : '', flies ? 'flies' : '', known.ph === null ? '' : `pH ${known.ph.value.toFixed(1)}`].filter((one) => one !== '').join(', ');
-      return <button key={id} type="button" data-testid={`block-${id}`} aria-pressed={game.held?.blocks.includes(id) ?? game.chosen === id} disabled={open !== null && !open.includes(id)} onClick={() => { game.tapBlock(id); }}>{said}</button>;
-    })}</div>
+    <>
+      <div className="unseen" role="group" aria-label="Blocks" inert={inert}>{state.blocks.map((block) => { const { id } = block; return <button key={id} type="button" data-testid={`block-${id}`} aria-pressed={game.held?.blocks.includes(id) ?? game.chosen === id} disabled={open !== null && !open.includes(id)} onFocus={() => { game.focus(id); }} onBlur={() => { game.focus(null); }} onClick={() => { game.tapBlock(id); }}>{says(block)}</button>; })}</div>
+      {/* Whoever goes by keys and by sight reads it at the block itself. */}
+      {at !== null && <span className="tag" aria-hidden="true" style={{ left: at.x, top: at.y - at.up, transform: `translate(${leanOf(at.x, window.innerWidth) * -100}%, -100%)` }}>{state.blocks.filter(({ id }) => id === focused).map(says)}</span>}
+    </>
   );
 }

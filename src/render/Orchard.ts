@@ -13,10 +13,12 @@ export interface Look {
   readonly open: readonly number[] | null;
   readonly marked: readonly number[];
   readonly chosen: number | null;
+  /** The block that the keys are on. */
+  readonly focused: number | null;
   /** Whether the season's weather is being shown. */
   readonly evening: boolean;
 }
-export const PLAIN: Look = { below: false, open: null, marked: [], chosen: null, evening: false };
+export const PLAIN: Look = { below: false, open: null, marked: [], chosen: null, focused: null, evening: false };
 const INK = 0x231b18, PAPER = 0xf4eedd, OCHRE = 0xe0a030, LEAF = 0x4f7a3a;
 
 /** The outline of all the blocks together, a little wider than they are. */
@@ -86,6 +88,9 @@ export class Orchard {
   /** From the screen to the picture of the land. */
   toLand({ x, y }: Point): Point { const { scale, position } = this.#world; return { x: (x - position.x) / scale.x, y: (y - position.y) / scale.y }; }
 
+  /** And back: the middle of a block on the screen, and how far it is from there to its top corner. */
+  spotOf(id: number): Point & { readonly up: number } { const { scale, position } = this.#world, { x, y } = placeOf(id); return { x: position.x + x * scale.x, y: position.y + y * scale.y, up: HALF.h * scale.y }; }
+
   draw(state: GameState, look: Look, seconds: number): void {
     this.#time += this.still ? 0 : seconds;
     const season = seasonOf(state.season);
@@ -110,9 +115,9 @@ export class Orchard {
   #plot(state: GameState, block: Block, look: Look): void {
     const plot = this.#plots[block.id];
     if (plot === undefined) return;
-    const { below } = look, { known } = block, tile = tileOf(block, state.season), size = sizeOf(block, state.season), tree = block.tree === null ? null : `${block.tree}-${size}-${seasonOf(state.season)}`, open = look.open === null || look.open.includes(block.id), marked = look.marked.includes(block.id), chosen = look.chosen === block.id;
+    const { below } = look, { known } = block, tile = tileOf(block, state.season), size = sizeOf(block, state.season), tree = block.tree === null ? null : `${block.tree}-${size}-${seasonOf(state.season)}`, open = look.open === null || look.open.includes(block.id), marked = look.marked.includes(block.id), chosen = look.chosen === block.id, focused = look.focused === block.id;
     const mid = known.roots === null ? 0 : (known.roots.lo + known.roots.hi) / 2, bad = known.rival !== null && known.rival.hi > 0;
-    const shown = [below, tile, tree, block.brule, open, marked, chosen, look.open === null, mid, bad, known.ph?.value].join();
+    const shown = [below, tile, tree, block.brule, open, marked, chosen, focused, look.open === null, mid, bad, known.ph?.value].join();
     if (shown !== plot.shown) {
       plot.shown = shown;
       plot.tile.visible = !below && tile !== null; if (tile !== null) this.#art.dress(plot.tile, tile);
@@ -122,14 +127,14 @@ export class Orchard {
       plot.roots.visible = below && known.roots !== null; this.#art.dress(plot.roots, `roots-${mid < 34 ? 0 : mid < 62 ? 1 : 2}`); plot.roots.tint = mid < 34 ? 0xd9b98a : mid < 62 ? 0xc7cf7a : 0x9fd27a;
       plot.rival.visible = below && bad; plot.rival.tint = 0xe58a78; plot.rival.scale.set(-0.17, 0.17); plot.rival.alpha = 0.85;
       const ph = known.ph === null ? '' : known.ph.value.toFixed(1); plot.words.visible = below; plot.words.text = ph === '' && known.roots === null ? '?' : ph; plot.words.alpha = ph === '' && known.roots === null ? 0.5 : 1; plot.words.tint = known.ph === null ? 0xffffff : known.ph.value < 7 ? 0xff9d86 : known.ph.value < 7.5 ? 0xffd58a : known.ph.value <= 8.3 ? 0xcdf0a4 : 0xffd58a;
-      this.#mark(plot.mark, { below, open: look.open !== null && open, marked, chosen, empty: block.tree === null && tile === null });
+      this.#mark(plot.mark, { below, open: look.open !== null && open, marked, chosen, focused, empty: block.tree === null && tile === null });
     }
     // Leaves are never quite still.
     if (plot.tree.visible) plot.tree.skew.x = Math.sin(this.#time * 1.1 + block.id * 0.9) * 0.012;
     plot.flies.visible = block.flies && !below;
     if (plot.flies.visible) { plot.flies.clear(); for (let i = 0; i < 7; i += 1) { const a = this.#time * (1.6 + i * 0.23) + i * 2.4; plot.flies.circle(Math.sin(a) * (9 + i * 2), -12 - i * 3 + Math.cos(a * 1.7) * 6, 1.5).fill(INK); } }
   }
-  #mark(mark: Graphics, { below, open, marked, chosen, empty }: { readonly below: boolean; readonly open: boolean; readonly marked: boolean; readonly chosen: boolean; readonly empty: boolean }): void {
+  #mark(mark: Graphics, { below, open, marked, chosen, focused, empty }: { readonly below: boolean; readonly open: boolean; readonly marked: boolean; readonly chosen: boolean; readonly focused: boolean; readonly empty: boolean }): void {
     const w = HALF.w - 2.5, h = HALF.h - 1.6, shape = [0, -h, w, 0, 0, h, -w, 0];
     mark.clear();
     if (marked) {
@@ -139,6 +144,7 @@ export class Orchard {
     else if (chosen) mark.poly(shape).stroke({ color: INK, width: 4 }).poly(shape).stroke({ color: OCHRE, width: 2.2 });
     else if (below) mark.poly(shape).stroke({ color: 0x8a6a50, width: 1.2, alpha: 0.8 });
     else if (empty) mark.poly(shape).stroke({ color: INK, width: 1.2, alpha: 0.4 });
+    if (focused) { const round = shape.map((one) => one * 1.12); mark.poly(round).stroke({ color: INK, width: 7 }).poly(round).stroke({ color: PAPER, width: 3.4 }); }
   }
 
   /** A little dust where work was done. */

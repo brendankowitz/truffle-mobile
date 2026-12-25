@@ -16,6 +16,8 @@ export function blockAt({ x, y }: Point): number | null {
   if (across < 0 || across >= ACROSS || along < 0 || along >= ALONG) return null;
   return along * ACROSS + across;
 }
+/** Where a label for a point goes on a screen `w` wide: this much of its own width to the left of it. At the edges it leans inwards, so it never leaves the screen. */
+export const leanOf = (x: number, w: number): number => Math.max(0, Math.min(1, x / w));
 /** From the back to the front, so that nearer trees are drawn over those behind. */
 export const BACK_TO_FRONT: readonly number[] = Array.from({ length: BLOCKS }, (_, id) => id).sort((a, b) => placeOf(a).y - placeOf(b).y);
 /** Names as on Dr Pip's map: a letter for the row and a number along it. */

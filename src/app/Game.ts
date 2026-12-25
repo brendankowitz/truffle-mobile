@@ -35,6 +35,8 @@ export class Game {
   tab: Tab = 'ground';
   held: Held = null;
   chosen: number | null = null;
+  /** The block that the keys are on. */
+  focused: number | null = null;
   below = false;
   /** Who goes looking, while a block to start in is being picked. */
   way: Way | null = null;
@@ -90,6 +92,7 @@ export class Game {
       this.#stage = stage;
       stage.onFrame((seconds) => { this.#frame(seconds); });
       stage.onGraphics((lost) => { this.graphics = lost ? 'lost' : 'fine'; this.#changed(); });
+      stage.onFit(() => { if (this.focused !== null) this.#changed(); });
       stage.rest(false);
       this.#settle();
       this.title();
@@ -172,6 +175,9 @@ export class Game {
   #choose(id: number | null): void { this.chosen = id !== this.chosen || this.way !== null ? id : null; if (id !== null) this.sound('tap'); this.#changed(); }
   /** The same for whoever plays with keys or a screen reader. */
   tapBlock(id: number): void { if (this.state?.phase !== 'work') return; if (this.held !== null) this.mark(id, !this.held.blocks.includes(id)); else this.#choose(id); }
+  focus(id: number | null): void { if (id === this.focused) return; this.focused = id; this.#changed(); }
+  /** Where a block is on the screen just now. */
+  spotOf(id: number): ReturnType<Stage['spotOf']> | null { return this.#stage?.spotOf(id) ?? null; }
   drag(x: number, y: number): void {
     if (this.outing !== null) { if (this.#lead !== null) this.#lead = this.#stage?.toField({ x, y }) ?? null; return; }
     if (this.#paint === null) return;
@@ -247,7 +253,7 @@ export class Game {
       return;
     }
     const state = this.screen === 'title' || this.state === null ? (this.profile.run ?? this.#show) : this.state;
-    if (state !== null) { const playing = this.screen === 'play', look: Look = { below: playing && this.below, open: playing ? this.openBlocks : null, marked: playing ? (this.held?.blocks ?? []) : [], chosen: playing ? this.chosen : null, evening: playing && state.phase === 'evening' }; stage.drawOrchard(state, look, seconds); this.#murmur(state, seconds); }
+    if (state !== null) { const playing = this.screen === 'play', look: Look = { below: playing && this.below, open: playing ? this.openBlocks : null, marked: playing ? (this.held?.blocks ?? []) : [], chosen: playing ? this.chosen : null, focused: playing ? this.focused : null, evening: playing && state.phase === 'evening' }; stage.drawOrchard(state, look, seconds); this.#murmur(state, seconds); }
   }
   /** Birds by day, crickets in summer, a far bell in winter, and now and then a string. */
   #murmur(state: GameState, seconds: number): void {
