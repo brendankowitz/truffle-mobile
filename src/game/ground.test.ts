@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { CARDS } from './cards';
 import type { Tree } from './content';
 import { ageOf, cropOf, growGround, matingShare, phShare, showFlies } from './ground';
 import { newGame } from './newGame';
@@ -59,6 +60,15 @@ describe('a thirsty summer', () => {
 
   it('is wetter with a rain tank', () => {
     expect(summer('dry', false, 12).water - summer('dry', false).water).toBeCloseTo(12, 10);
+  });
+
+  it('leaves no block thirsty when a tank has been filled for it, however dry', () => {
+    for (let seed = 0; seed < 500; seed += 1) {
+      const state: GameState = { ...newGame(seed), season: 1, sky: 'dry' };
+      CARDS.tank.play(state);
+      growGround(state);
+      expect(state.blocks.filter(({ thirsty }) => thirsty), `seed ${seed}`).toEqual([]);
+    }
   });
 });
 

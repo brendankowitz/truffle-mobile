@@ -17,7 +17,8 @@ export const CARDS = {
   sheep: { when: (s) => planted(s) && s.season > 4, play: (s) => { book(s, 'Grazing', 400); for (const block of s.blocks) if (block.tree !== null) block.roots = Math.max(0, block.roots - 1.5); } },
   volunteers: { when: known, play: (s) => { s.perks.labour += 2; } },
   tractor: { when: () => true, play: (s) => { book(s, 'Tractor hire', 300); s.perks.labour -= 1; } },
-  tank: { when: (s) => !s.irrigation && seasonOf(s.season) !== 'summer', play: (s) => { s.perks.rain = Math.max(s.perks.rain, 12); } },
+  // Enough that the driest summer, with 21 of its own and 5 short of that, still leaves no block thirsty.
+  tank: { when: (s) => !s.irrigation && seasonOf(s.season) !== 'summer', play: (s) => { s.perks.rain = Math.max(s.perks.rain, 14); } },
   almanac: { when: (s) => s.perks.forecast === null && seasonOf(s.season) !== 'summer', play: (s) => { s.perks.forecast = roll(s) < 0.34 ? 'dry' : roll(s) < 0.6 ? 'fair' : 'wet'; } },
   // Its discount lasts the next season, and nothing can be planted in summer.
   nursery: { when: (s) => s.season < 5 && seasonOf(s.season + 1) !== 'summer' && s.blocks.some(({ tree }) => tree === null), play: (s) => { s.perks.treesOff = true; } },
