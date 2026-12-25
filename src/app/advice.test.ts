@@ -36,6 +36,8 @@ const later = (season: number, more: Edit = () => undefined): Edit => (s) => { p
 const BRANCHES: readonly (readonly [string, Edit, RegExp])[] = [
   ['overdrawn', (s) => { s.cash = -1; }, /overdrawn/],
   ['the first day', () => undefined, /The soil is sour/],
+  ['the first dressing, in the first spring', (s) => { (s.blocks[0] as Block).limed = true; (s.blocks[0] as Block).doses = 1; }, /got a fence/],
+  ['the first dressing, fenced already', (s) => { s.fence = true; each(s, (b) => { b.doses = 1; b.limed = true; }); }, /Same again/],
   ['after a dressing', (s) => { s.season = 1; each(s, (b) => { b.doses = 1; b.limed = true; }); }, /got a fence/],
   ['after a dressing, fenced', (s) => { s.season = 1; s.fence = true; each(s, (b) => { b.doses = 1; b.limed = true; }); }, /Same again/],
   ['another dressing due', (s) => { s.season = 1; each(s, (b) => { b.doses = 1; }); }, /Another dressing/],
