@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { newDog } from './cards';
-import { findRate, playWith, stageOf, STAGES, teach } from './dog';
+import { CARDS, newDog } from './cards';
+import { COMPANIONS, type Companion } from './content';
+import { findRate, NATURE, playWith, stageOf, STAGES, teach } from './dog';
 import { newGame } from './newGame';
-import type { Dog, GameState } from './state';
+import type { Dog, GameState, Way } from './state';
+import { apply } from './step';
 
 const trained = (schooling: number, bond = 3): Dog => ({ ...newDog(), schooling, bond });
 const owner = (dog: Dog | null): GameState => ({ ...newGame(1), dog });
@@ -73,4 +75,75 @@ describe('the share of ripe truffle found', () => {
   });
 
   it('is nothing without a dog', () => { expect(findRate(owner(null), 'mudge')).toBe(0); });
+
+  it('goes by the nose, for two that have learned and trust as much', () => {
+    const rate = (name: Companion, schooling = 2, bond = 3): number => findRate(owner({ ...newDog(name), schooling, bond }), 'mudge');
+    for (const one of COMPANIONS) {
+      expect(Math.sign(rate(one) - rate('mudge')), one).toBe(Math.sign(NATURE[one].nose - NATURE.mudge.nose));
+      expect(rate(one, 0, 0), one).toBeGreaterThan(0);
+      expect(rate(one, 5, 10), one).toBeLessThanOrEqual(0.95);
+    }
+    expect(Math.max(...COMPANIONS.map((one) => rate(one)))).toBe(rate('piglet'));
+  });
+});
+
+const others = COMPANIONS.filter((one) => one !== 'mudge');
+describe('the natures of the five', () => {
+  it('are ratings from 1 to 5, and those of Mudge and the hired dog are what they always were', () => {
+    for (const one of COMPANIONS) for (const key of ['nose', 'drive', 'steadiness'] as const) expect([1, 2, 3, 4, 5], `${one} ${key}`).toContain(NATURE[one][key]);
+    expect(NATURE.mudge).toMatchObject({ nose: 3, drive: 4, steadiness: 4 });
+    expect(NATURE.hire).toEqual({ drive: 4, steadiness: 3 });
+  });
+
+  it.each([['nose', 'piglet', 1], ['drive', 'dachshund', -1], ['steadiness', 'cavalier', 1], ['steadiness', 'piglet', -1], ['trust', 'mudge', 1], ['learns', 'dachshund', 1], ['play', 'cavalier', 1]] as const)('put %s at its end with the %s alone', (key, who, way) => {
+    for (const other of COMPANIONS) if (other !== who) expect((NATURE[who][key] - NATURE[other][key]) * way, other).toBeGreaterThan(0);
+  });
+
+  it('let the quick learner through school first, and nobody in less than four seasons or more than six', () => {
+    const seasons = (who: Companion, well: number): number => { const dog = newDog(who); let taken = 0; for (; dog.schooling < 5; taken += 1) { dog.lessons = 0; teach(dog, well); } return taken; };
+    for (const who of COMPANIONS) expect([4, 5, 6], who).toContain(seasons(who, 0.7));
+    for (const other of COMPANIONS) if (other !== 'dachshund') expect(seasons('dachshund', 0.7), other).toBeLessThan(seasons(other, 0.7));
+    // The second lesson of a season is worth more to it as well.
+    const [quick, slow] = (['dachshund', 'mudge'] as const).map((who) => { const dog = { ...newDog(who), lessons: 1 }; teach(dog, 1); return dog.schooling; });
+    expect(quick).toBeGreaterThan(slow ?? Infinity);
+  });
+
+  it('have Mudge find least on the first day', () => {
+    const first = (who: Companion): number => findRate(owner(newDog(who)), 'mudge');
+    for (const other of others) expect(first(other), other).toBeGreaterThan(first('mudge'));
+  });
+
+  it('let only Mudge come to trust the player wholly, however it is won', () => {
+    const ways: Record<string, (state: GameState) => void> = { play: ({ dog }) => { if (dog !== null) { dog.played = false; playWith(dog); } }, 'a day at the river': (state) => { CARDS.rest.play(state); } };
+    for (const [name, more] of Object.entries(ways)) for (const who of COMPANIONS) {
+      const state = owner(newDog(who));
+      for (let i = 0; i < 20; i += 1) more(state);
+      expect(state.dog?.bond, `${who}, by ${name}`).toBe(NATURE[who].trust);
+    }
+    expect(NATURE.mudge.trust).toBe(10);
+    for (const who of COMPANIONS) expect(newGame(1, { cash: 0, reputation: 0, mudge: true, who }).dog?.bond, `${who}, carried over`).toBeLessThanOrEqual(NATURE[who].trust);
+  });
+});
+
+describe('the share that never comes home', () => {
+  /** The basket after one winter's morning, with the same dice and a dog that finds the same. */
+  const basket = (who: Companion, way: Way): number[] => {
+    const state = owner({ ...newDog(who), schooling: 5, bond: 7 }), years = Array.from({ length: 11 }, (_, year) => ({ year, kg: 0, income: 0, costs: 0, repaid: 0, cash: 0 }));
+    Object.assign(state, { season: 43, late: 0, years, phase: 'hunt', crop: { black: 0, over: 0, unripe: 0, rival: 0, quality: 1, way } });
+    for (const block of state.blocks) Object.assign(block, { tree: 'hazel', stock: 'certified', planted: 0, ph: 7.9, roots: 80, room: 90, mating: 50, rival: 30 });
+    state.luck = 0.9 / findRate(state, way);
+    apply(state, { type: 'hunted', result: null });
+    return [state.crop?.black ?? 0, state.crop?.over ?? 0, state.crop?.rival ?? 0];
+  };
+
+  it('is about one in twenty-five with a piglet, and nothing with the others', () => {
+    const whole = basket('mudge', 'mudge'), eaten = basket('piglet', 'mudge');
+    expect(whole.every((kg) => kg > 0)).toBe(true);
+    whole.forEach((kg, i) => { expect(Math.abs((eaten[i] ?? 0) - kg * 0.96)).toBeLessThan(0.011); });
+    for (const who of ['dachshund', 'cavalier', 'beagle'] as const) expect(basket(who, 'mudge'), who).toEqual(whole);
+  });
+
+  it('is the piglet’s own doing: a hired dog or a rake brings home as much with one at the farm', () => {
+    for (const way of ['hire', 'rake'] as const) expect(basket('piglet', way)).toEqual(basket('mudge', way));
+  });
 });

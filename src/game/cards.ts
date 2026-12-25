@@ -1,8 +1,9 @@
 /** The Season Cards: what each does, and when it can turn up. Their words are in src/story/cards.ts. */
 import { IRRIGATION, seasonOf, yearOf, type Companion } from './content';
+import { befriend, NATURE } from './dog';
 import { book, clamp, roll, type Dog, type GameState } from './state';
 
-export const newDog = (name: Companion = 'mudge'): Dog => ({ name, schooling: 0, bond: 3, lessons: 0, played: false });
+export const newDog = (name: Companion = 'mudge'): Dog => ({ name, schooling: 0, bond: NATURE[name].bond, lessons: 0, played: false });
 const planted = (state: GameState): boolean => state.blocks.some(({ tree }) => tree !== null);
 const fruiting = (state: GameState): boolean => state.firstTruffle !== null;
 const can = (state: GameState, dollars: number): boolean => state.cash >= dollars;
@@ -37,7 +38,7 @@ export const CARDS = {
   chef: { when: (s) => fruiting(s) || yearOf(s.season) >= 4, play: (s) => { s.perks.chef = true; } },
   holiday: { when: (s) => s.loan > 0, play: (s) => { s.perks.noInterest = true; } },
   grant: { when: (s) => s.season < 8 && known(s), play: (s) => { book(s, 'The Long Furrow Fund', 1_500); s.perks.labour -= 2; } },
-  rest: { when: (s) => s.dog !== null, play: (s) => { if (s.dog !== null) s.dog.bond = Math.min(10, s.dog.bond + 1.5); } },
+  rest: { when: (s) => s.dog !== null, play: (s) => { if (s.dog !== null) befriend(s.dog, 1.5); } },
   oldDog: { when: (s) => s.dog !== null && s.dog.schooling < 4, play: (s) => { if (s.dog !== null) s.dog.schooling = Math.min(5, s.dog.schooling + 0.5); } },
   honey: { when: (s) => s.season > 4, play: (s) => { book(s, 'Honey at the gate', 160); } },
   sleep: { when: () => true, play: (s) => { s.perks.labour += 1; } },

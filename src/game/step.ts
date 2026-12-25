@@ -2,7 +2,7 @@
 import { CARDS, deal, isCard, newDog, readRoots } from './cards';
 import { isWhole } from './check';
 import { BLOCKS, COSTS, CONTRACTS, FENCE, GROUND, IRRIGATION, isCompanion, JOBS, LABOUR, LAST_SEASON, LIFELINES, OFF_FARM, PUPPY, SALE, seasonOf, STOCKS, TOUR, TREES_A_BLOCK, yearOf, type Companion, type JobId, type Lifeline, type Stock, type Tree } from './content';
-import { findRate, playWith, teach } from './dog';
+import { findRate, NATURE, playWith, teach } from './dog';
 import { answer, begin, canChoose, happens, LABELS } from './events';
 import { cropOf, growGround, note, showFlies } from './ground';
 import { GRADES, type HuntResult } from './hunt';
@@ -153,12 +153,14 @@ function hunted(state: GameState, result: HuntResult | null): void {
   if (crop === null || year === undefined || (result !== null && ![result.found, result.of, result.quality].every((value) => Number.isFinite(value) && value >= 0))) return;
   // The morning that the player walks sets the measure for the winter. Few truffles in poor rows teach little.
   const went = crop.way === 'rake' ? 1 : result === null ? 0.92 : 0.72 + 0.36 * Math.min(1, result.found / Math.max(4, result.of)), rate = Math.min(0.98, findRate(state, crop.way) * went * state.luck);
+  // Some of what the player's own companion finds never gets as far as the basket.
+  const home = crop.way === 'mudge' && state.dog !== null ? 1 - NATURE[state.dog.name].eats : 1;
   for (const block of state.blocks) {
     const { black, rival } = cropOf(state, block), kg = black * rate * between(state, 0.88, 1.12);
     if (black + rival <= 0) continue;
     if (crop.way === 'rake') { crop.black += kg * 0.45; crop.over += kg * 0.1; crop.unripe += kg * 0.45; block.hurt = Math.min(0.8, block.hurt + 0.15); note(state, block, 'raked', 1); }
-    else { crop.black += kg * 0.95; crop.over += kg * 0.05; }
-    crop.rival += rival * rate; block.given += kg;
+    else { crop.black += kg * 0.95 * home; crop.over += kg * 0.05 * home; }
+    crop.rival += rival * rate * home; block.given += kg;
   }
   crop.quality = crop.way === 'rake' ? 0.85 : result === null ? 0.95 : 0.4 + 0.6 * Math.min(result.quality, GRADES.extra);
   for (const key of ['black', 'over', 'unripe', 'rival'] as const) crop[key] = Math.round(crop[key] * 100) / 100;
