@@ -7,7 +7,7 @@ import { newGame } from '@game/newGame';
 import { mixSeed } from '@game/rng';
 import type { GameState, Way } from '@game/state';
 import { apply, billOf, fits, truffleCount, type Bill, type Command } from '@game/step';
-import { carryFrom, newProfile, parseProfile, type Profile, type ProfileStore, type Settings } from '@progress/profile';
+import { carryFrom, KEY, newProfile, parseProfile, type Profile, type ProfileStore, type Settings } from '@progress/profile';
 import type { Look } from '@render/Orchard';
 import type { Stage } from '@render/Stage';
 import type { Cue, CueName } from './audio/cues';
@@ -69,8 +69,8 @@ export class Game {
     this.#lessMotion.addEventListener('change', () => { this.#settle(); });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') this.#leave(); else this.#sound.resume(); this.#stage?.rest(document.visibilityState === 'hidden'); });
     window.addEventListener('pagehide', () => { this.#leave(); });
-    // Another tab has played on. What it saved is the later game, so this one steps back.
-    window.addEventListener('storage', () => { const other = parseProfile(this.#store.read()); if (!other.writable || this.screen === 'loading') { this.kept &&= other.writable; return; } this.profile = other.profile; this.#letGo(); this.state = null; this.outing = null; this.#stage?.closeHunt(); this.#go('title'); });
+    // Another tab has played on. What it saved is the later game, so this one steps back. Other pages of the same site write things too.
+    window.addEventListener('storage', ({ key }) => { if (key !== KEY && key !== null) return; const other = parseProfile(this.#store.read()); if (!other.writable || this.screen === 'loading') { this.kept &&= other.writable; return; } this.profile = other.profile; this.#letGo(); this.state = null; this.outing = null; this.#stage?.closeHunt(); this.#go('title'); });
     // A browser only lets sound start inside a tap.
     window.addEventListener('pointerup', () => { if (this.profile.settings.sound) this.#sound.unlock(); });
   }

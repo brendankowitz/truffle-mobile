@@ -4,7 +4,7 @@ import { newDog } from '@game/cards';
 import { newGame } from '@game/newGame';
 import type { GameState, Phase } from '@game/state';
 import { hasFruit } from '@game/step';
-import { newProfile, type Profile } from '@progress/profile';
+import { KEY, newProfile, type Profile } from '@progress/profile';
 import { SoundEngine } from './audio/SoundEngine';
 import { reach, StageStub, store, stubMedia, type Kept } from './drive.testkit';
 import { Game } from './Game';
@@ -111,6 +111,19 @@ describe('another tab', () => {
     window.dispatchEvent(new StorageEvent('storage'));
     game.goOn();
     expect([game.held, game.chosen, game.way, game.below]).toEqual([null, null, null, false]);
+  });
+  it.each([['the profile has been written', KEY], ['all storage has been cleared', null]])('steps back when %s', async (_, key) => {
+    const { game, kept } = await playing(newGame(5));
+    kept.text = later();
+    window.dispatchEvent(new StorageEvent('storage', { key }));
+    expect([game.screen, game.state]).toEqual(['title', null]);
+  });
+  it('stays with the run when some other page writes something of its own', async () => {
+    const { game, kept, state } = await playing(newGame(5));
+    kept.text = later();
+    window.dispatchEvent(new StorageEvent('storage', { key: 'someone.elses.key' }));
+    expect([game.screen, game.profile.note]).toEqual(['play', '']);
+    expect(game.state).toBe(state);
   });
   const NEWER = JSON.stringify({ version: 2, everything: 'else' });
   it('never writes over a save from a later game', async () => {
