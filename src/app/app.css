@@ -175,7 +175,8 @@ body { position: fixed; inset: 0; }
 .basket li { width: 82px; text-align: center; }
 .basket img { width: 74px; height: 58px; object-fit: contain; margin: 0 auto; }
 .under { display: flex; align-items: center; gap: 12px; }
-.under img { width: 120px; }
+.earthy { flex: none; width: 124px; height: 92px; padding: 9px; background: #3b2a22; border: 2.5px solid var(--ink); border-radius: 12px 10px 13px 11px; }
+.earthy i { display: block; height: 100%; background: center / contain no-repeat; background-blend-mode: multiply; mask: center / contain no-repeat; -webkit-mask: center / contain no-repeat; }
 .notes { border-left: 3px solid var(--ink); padding-left: 14px !important; display: flex; flex-direction: column; gap: 7px; }
 .notes li { position: relative; line-height: 1.15; }
 .notes li::before { content: ''; position: absolute; left: -21px; top: 5px; width: 10px; height: 10px; border-radius: 50%; background: var(--ink); }

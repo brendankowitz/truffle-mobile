@@ -4,7 +4,7 @@ import { seasonOf, type Season } from '@game/content';
 import { ageOf } from '@game/ground';
 import type { Block, GameState } from '@game/state';
 import type { Art } from './art';
-import { BACK_TO_FRONT, HALF, placeOf, SLAB, type Point } from './layout';
+import { BACK_TO_FRONT, HALF, placeOf, rootsOf, SLAB, type Point } from './layout';
 
 /** What the player is doing with it. */
 export interface Look {
@@ -126,7 +126,7 @@ export class Orchard {
       plot.ring.visible = !below && block.brule && size > 0;
       plot.tree.visible = tree !== null; if (tree !== null) this.#art.dress(plot.tree, tree);
       plot.tree.alpha = below ? 0.09 : look.clues === 'plain' ? 0.22 : look.open !== null && !marked ? 0.72 : 1;
-      plot.roots.visible = below && known.roots !== null; this.#art.dress(plot.roots, `roots-${mid < 34 ? 0 : mid < 62 ? 1 : 2}`); plot.roots.tint = mid < 34 ? 0xd9b98a : mid < 62 ? 0xc7cf7a : 0x9fd27a;
+      plot.roots.visible = below && known.roots !== null; const roots = rootsOf(mid); this.#art.dress(plot.roots, roots.name); plot.roots.tint = roots.tint;
       plot.rival.visible = below && bad; plot.rival.tint = 0xe58a78; plot.rival.scale.set(-0.17, 0.17); plot.rival.alpha = 0.85;
       const ph = known.ph === null ? '' : known.ph.value.toFixed(1); plot.words.visible = below; plot.words.text = ph === '' && known.roots === null ? '?' : ph; plot.words.alpha = ph === '' && known.roots === null ? 0.5 : 1; plot.words.tint = known.ph === null ? 0xffffff : known.ph.value < 7 ? 0xff9d86 : known.ph.value < 7.5 ? 0xffd58a : known.ph.value <= 8.3 ? 0xcdf0a4 : 0xffd58a;
       this.#bare(plot.bare, !below && block.brule ? look.clues : 'off');
