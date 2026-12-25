@@ -1,0 +1,219 @@
+# Technical notes
+
+How the game in [the functional design](functional-design.md) is built, and where the two differ.
+
+## What analysing the design found
+
+The design was checked against itself before and while building. It is left as it was written. This is what did not add up, and what the game does about it.
+
+| The design says | The trouble | The game |
+|---|---|---|
+| A run is "10 years, or 40 seasons" | Its ledgers run from year 0 to year 10, which is 11 years | 11 years, 44 seasons. Year 0 is for the ground |
+| Tap a 3×3 block of trees; 400 trees | 400 does not divide by 9 | 20 blocks of 20 trees, 4 across and 5 along, like the grid of the paper prototype |
+| In the bad-luck run "years 6 and 7 are strikes" | Its table is also below zero in year 8, at −$6,400 | Every year that ends below zero is a strike. Two in a row bring the Lifeline, which sets the count back to none |
+| Hazel peaks in year 8 | The good-orchard table still grows in year 10. It does not say which trees it has, but only hazel among the first version's trees fruits by year 5 | Follows the table: hazel bears 55% of a full crop at 8 years, 90% at 9 and 105% at 10 (`TREES` in `content.ts`) |
+| Truffles sell at $1,000/kg in the ledgers | That is the full price. The first version's broker pays 70% | Restaurants pay the full price, so contracts matter. They are signed in autumn, before the winter's price is known, and each kilo short costs 40% of that price |
+| The credit line is a share of "orchard value" | The value is never defined | `worth()` in `src/game/money.ts`, below |
+| The good-orchard ledger lists its setup costs | A puppy ($2,500) and the soil and root tests are not among them | Both cost money, so a player who buys them has less than the ledger shows |
+| Do-it-yourself seedlings cost $14, bargain ones $30 | The cheaper ones are also contaminated less often (15% against 25%) and found out sooner. Both average 35% colonisation, and only bargain trees can do better than 50% | One labour plants three blocks of do-it-yourself trees, and five of any other |
+
+**What the bank thinks the orchard is worth** is the land at $40,000, 35% of what the seedlings cost, half of the fence and the irrigation, and $1,500 for each kilo of the better of this year's and last year's harvest. It goes by what a banker could count, and knows nothing of the roots. With 400 certified trees, a fence and irrigation that is $55,300. A B rating lends 60% of it, or $33,180, so there is $3,000 left to borrow on top of the first loan. Credit is given in steps of $500.
+
+**Where the upkeep comes from.** A quiet year in the ledger costs $5,050. Interest on $30,000 at 7.5% is $2,250 of that, and the remaining $2,800 is the $700 a season that the game charges.
+
+### What only players can settle
+
+No test here answers these. Scripted players have habits, but they are never bored, confused or charmed.
+
+- **How often a first run needs the Lifeline.** The design aims at about 30%. A scripted beginner gives a figure for that script, not for people.
+- **Whether waiting is fun**, which is what the first version is for.
+- **How long a run takes.** The design's 29 minutes are a sum: 28 seasons of 30 seconds and 12 of 75. Four more quiet seasons would make it 31. Nobody has been timed.
+
+### The Almanac's facts
+
+The figures and all eight links in `src/story/almanac.ts` come from the design document. **They were not checked again**, and neither was whether the linked pages still say so. The design lists what it could not verify itself, such as how fast lime works in Gisborne soil.
+
+Some sentences around those figures are in neither the design nor a linked source on their page. They still need a source or a check:
+
+- `partners`: what the tree and the fungus give each other.
+- `brule`: that the fungus kills the grass.
+- `water`: that truffles start in early summer and swell for months.
+- `rivals`: that winter truffle looks much like black truffle.
+- `ripe`: that an unripe truffle has hardly any scent.
+- `pigs`, and the end of the pigs event in `events.ts`: that the truffles of 1993 were New Zealand's first black ones. The design only says that it happened in Gisborne in 1993.
+- `noses`: that androstenone is a boar's scent often named beside truffles.
+- The cabbage event in `events.ts`: that sulphur gives truffles and cabbage part of their smell.
+
+The labels of the three events are the design's: the pigs are true, the wrong truffle is inspired, and cabbage day is a tall tale (`LABELS` in `src/game/events.ts`).
+
+## Technology
+
+The same stack as Fractured Alliance: TypeScript, PixiJS 8 and React, built by Vite. The game is a web page that can go on the home screen. The rules on layers, the service worker, the sound engine and the workflows come from there too.
+
+| Layer | Rule | Why |
+|---|---|---|
+| `src/game` | The simulation. No browser, no clock, no `Math.random` | The same seed and the same commands give the same run, so whole runs can be played in a test |
+| `src/render` | PixiJS. Reads the state, never changes it | A picture can be wrong without spoiling a game |
+| `src/app` | React panels, sound, and `Game.ts`, which joins everything | React stops at the canvas |
+| `src/story` | Every word people say, as plain data | Words can change without touching a rule |
+| `src/progress` | What is kept between visits | One place decides what of a save can be trusted |
+| `src/offline` | The service worker | It runs apart from the page |
+| `tools/models` | The art, run by hand. Its output is committed | Neither the app nor its players need Blender |
+
+Two checks guard the first layer. ESLint refuses imports from the other layers, browser globals, `Math.random`, `Date.now` and the functions whose last digit may differ between browsers, such as `Math.sin`. `tsconfig.game.json` compiles it without the browser's types. ESLint also keeps `src/render` from importing `src/app`.
+
+### Where things are
+
+| File | Job |
+|---|---|
+| `src/game/content.ts` | Nearly every number that is the same for everyone: prices, trees, seedlings, jobs, credit |
+| `src/game/state.ts` | Everything there is to know about a run, as plain data, and the check that a save holds one |
+| `src/game/step.ts` | `apply(state, command)`, the only way the game moves on |
+| `src/game/ground.ts` | What goes on under the trees |
+| `src/game/money.ts` | Credit, costs, sales and the end of a year |
+| `src/game/cards.ts`, `events.ts` | What the 23 Season Cards and the three events do |
+| `src/game/hunt.ts`, `dog.ts` | A morning with a dog, and how a dog learns |
+| `src/game/replay.ts` | "What the ground knew": the worst block, and when its trouble could have been seen |
+| `src/app/Game.ts` | Screens, saves, sound, and what the player is holding |
+| `src/app/advice.ts` | The one line of advice above the panels |
+| `src/app/pages.ts` | When each page of the Almanac turns up |
+| `src/render/Stage.ts` | The one canvas |
+| `src/render/Orchard.ts`, `Morning.ts` | The two pictures it shows: the orchard, and the hunt |
+
+## A season
+
+There is no clock outside the hunt. The state has a `phase`, each command is only heard in its own phase, and anything else is ignored.
+
+1. **Open.** The season gets 5 labour, more or less by a Season Card, and its weather. In winter it also gets a market price, flies on still mornings, and the block Ferris swears by. An event may come first.
+2. **Work.** The player spends labour and money. Winter adds the harvest: choose who looks and where to start, hunt, then sell.
+3. **End.** The weather acts on the ground. Upkeep, interest and dog food go out, and hay money comes in.
+4. **Evening.** The weather is told, and two Season Cards are dealt. The last six dealt do not come again. Taking one opens the next season.
+
+Winter's weather shows at once, because it decides whether there are flies. In the other seasons it shows in the evening, unless a card forecast the summer.
+
+After winter's card the year is closed. Below zero it is a strike, and the rating drops. A second strike in a row brings the Lifeline, and after that has been used it ends the run. A year in profit lifts a C or a D by one step, and two in a row lift a B to an A.
+
+The run is won when the best winter so far is 20 kg or more, the loan is nil and Ferris has been paid back. The player may then stay until year 10.
+
+## What is hidden, and what is shown
+
+A block holds the truth: `ph`, `water`, `roots`, `rival` (winter truffle), `mating`, `hurt` and more. Beside it is `known`, which holds what was measured and in which season. **The panels and the picture show `known`, never the truth.** A reading does not follow the ground, so an old one can be wrong. After more than seven seasons the panel says how old the pH and black truffle readings are.
+
+| Clue | What the player gets |
+|---|---|
+| Soil test, $25 a block | pH to one decimal, and water |
+| Root test, $90 a block | A range for black truffle and one for winter truffle, and the mating balance. The black truffle range is at most 18 points wide, or 10 the second time. It is shifted a little, but always holds the truth of that day. Winter truffle that is not there is reported as none |
+| Bare ring | In spring or summer, on a block that is doing well, from two years before its first fruit |
+| Flies | On a still winter's day, on 70% of the blocks with more than 50 g of ripe truffle |
+| Ferris | The best block 35% of the time, and otherwise any block |
+
+Two things are decided by the seed and never told. In 38% of runs the fruit comes a year or two late, and half of the runs have a storm that costs $5,000.
+
+**What a block bears** is the crop for its trees' age × pH × roots × mating balance, less what rakes and pigs have done, less a dry summer, less what winter truffle has taken. `cropOf` in `ground.ts` is that sum. Contamination is winter truffle only. The design's Chinese truffle is not in the game.
+
+The ground keeps notes as things go wrong. At the end of a run, `replay.ts` takes the planted block that gave least, finds its weakest factor, and marks the first season in which it could have been noticed.
+
+## The hunt
+
+`src/game/hunt.ts` runs 30 steps a second. `Game.ts` counts the time and hands it the finger's place. The field is four rows of three trees with up to seven truffles, more of them where the starting block bears more.
+
+- **Scent drifts with the wind**, far downwind and hardly at all upwind.
+- **The dog says it with its body.** It slows down where it smells something, and its tail beats faster. A better dog notices from further off. When it is close for a third of a second, it sits.
+- **Praise it** before it digs by itself, which Mudge does after about ten seconds and the hired dog after nine.
+- **Lift slowly.** Pulling faster than the skin can bear costs a grade each time, and so does a dog that has dug by itself.
+- **The morning lasts 80 seconds of walking.** Standing still costs nothing.
+
+One morning stands for the whole winter. The share of truffles found sets how much of all blocks' fruit comes in, and the grades set the price. Leaving it to the dog brings in slightly less than a good morning. A rake needs no morning: it finds 60%, nearly half of it unripe, and tears the roots of every block that bears.
+
+"Patient dogs" in the settings stops the dog from digging, and adds a button that lifts the truffle. The hunt can also be left to the dog.
+
+A lesson is the same hunt with one to three targets.
+
+## Saves
+
+Everything is in one entry of `localStorage`, `trufflewick.profile.1`: the open run, the Almanac, the player's note, the settings, and what goes along to the next orchard. It is written after every command and when the game is put away.
+
+- **A hunt is not saved halfway.** It starts again with the same truffles, because its seed comes from the run and the season. A lesson that is cut short has cost nothing.
+- **Every field of a run is checked** when it is read. TypeScript refuses a new field in the state that has no check. A run with one bad field is dropped, and the Almanac, the note and the settings stay.
+- **A save from a newer version is never written over**, unless the player clears it. The title says so.
+- **Two tabs** share one save. When one saves, the other takes that in and goes back to its title.
+- **The next orchard** gets a tenth of the cash (at most $12,000), up to 2 reputation, and Mudge, half trained. Almanac pages stay for good.
+
+A change to the state that old saves lack will drop their open run. Give the field a default in `parseProfile`, or raise the version, before publishing one.
+
+## Without a net
+
+`src/offline/worker.ts` is the service worker, and `release.ts` holds its decisions so that they can be tested. The build writes the worker to `sw.js` with a list of every file and its hash (`listRelease` in `vite.config.ts`). `vite dev` has none.
+
+- **Once the title is up**, it fetches the whole game, three files at a time. It goes to work only when all of them are there and match their hashes.
+- **Each release has its own cache**, and a page gets files of one release only, `index.html` too. Otherwise an older game could meet a newer save.
+- **A new release** is looked for at every start, and when the player comes back to a game that last looked an hour ago or more. It takes over when the game is closed everywhere, or when the player taps "A new version is ready" on the title. It never reloads a game being played.
+- **Old caches go** at a later start, once no other window or release wants them.
+- **Without a worker**, as in some private windows, the game loads as any page does.
+
+If a published worker is ever broken, set `RETIRED` in `worker.ts` to `true` and publish. It then deletes the caches and takes itself away. `sw.js` must never vanish from the site, because a phone that finds none keeps the old one.
+
+If a published release breaks, "Try again" drops the worker and the caches and loads the newest one, but only after the net has answered. That code is in `index.html`, so it works even when the game's own does not. The game's address with `?fresh` at the end does the same. Neither touches the save.
+
+## How the art is made
+
+The pictures are modelled in Python, rendered with Blender and printed like a linocut.
+
+| File in `tools/models` | Makes |
+|---|---|
+| `press.py` | Shapes, camera, light, and the print itself |
+| `land.py` | The slab of land in four seasons, fence, irrigation, gate, and what lies on a block |
+| `trees.py` | Hazel and oak at four sizes, in four seasons |
+| `dogs.py` | Mudge and the hired dog, Biscotti |
+| `people.py` | The four people: looking, blinking and talking |
+| `things.py` | Truffles, icons, the trees and ground of the hunt, skies, roots |
+| `pack.py` | Trims them and writes the small files |
+
+**The print.** `press.py` renders each scene three times: flat colour, light, and the direction of each surface. From these it cuts the picture. Bright parts are gouged out as strokes, darker ones are hatched, and the darkest are solid ink. Lines go where the surface turns or the colour changes, and small specks are left where the ink did not take. The lines wobble a little, as a hand does.
+
+**Not everything is a model.** The roots seen under "Look below" are drawn as branching lines and turned into watercolour with numpy: soft inside, darker at the edge. The skies and the ground of the hunt are painted in the same way, without Blender.
+
+**Dogs** are rendered at 16 headings with the light held still. Turning a finished picture would turn its shadows too.
+
+**Packing.** `pack.py` cuts off empty margins, which cost memory on the graphics chip, and notes what it cut in `design/art/frames.json`. `src/render/art.ts` uses that to put each picture in its place. The 98 pictures are 3.7 MB. The dogs and the field are loaded at the first hunt, the rest of the canvas before the title.
+
+To bake them again:
+
+```bash
+npm ci   # the gate is lettered with the game's own font
+python3 -m venv .venv && .venv/bin/pip install bpy numpy pillow fonttools brotli
+tools/models/bake-all.sh "$PWD/.venv/bin/python" "$PWD/bake"
+.venv/bin/python tools/models/pack.py bake design/art public
+```
+
+`JOBS` sets how many bakes run at once, and is 3 if left out. `public` at the end also writes the icons of the app. `bpy` is Blender as a Python package, and each release of it wants one version of Python.
+
+## Sound
+
+There are no sound files. `src/app/audio/synth.ts` holds a recipe for each sound: a few layers of swept tones or filtered noise, each with a level and a length. Web Audio plays them. The music is single plucked strings, and birds, crickets or a bell come by season.
+
+At most six sounds play at once, and nine when one of them matters, such as a dog sitting down. A browser only allows sound after a touch, so the engine wakes at the first one. After a minute in the background it is made anew, because an iPhone's old one may stay silent. The switch on the side of an iPhone silences it. If anything about sound fails, the game goes on without it.
+
+## Testing
+
+| Command | What it does |
+|---|---|
+| `npm run verify` | Lint, types, unit and balance tests, and the production build |
+| `npm run test:e2e` | Runs `tests/e2e` against the built game in Chromium and WebKit, on the screen of an iPhone 13 |
+| `npm run screenshots` | Takes the pictures for the README |
+
+GitHub runs the first two for every pull request, and the first again before it publishes.
+
+`tests/lint` checks the rules on layers. One test lints a file that breaks them on purpose, so that a rule that stops working is noticed.
+
+### Balance
+
+`tests/balance/players.ts` holds scripted players. Each has habits: how often they lime, which trees and seedlings they buy, whether they test, weed, sign contracts or work in town, who hunts for them, and how well the hunt goes. They play whole runs through the same commands as the game, on many seeds, all of them on the same ones. Changing one habit and nothing else shows what that habit is worth.
+
+For each player the report gives how many win and when, how many need the Lifeline, how many lose the orchard, and the harvest and cash by year. The hunt is not played but given a result by the player's skill. The yearly figures can be laid beside the design's two ledgers, bearing in mind what those leave out.
+
+The figures are not in this document yet.
+
+## Publishing
+
+`vite build` writes a site with relative links, so one build runs from GitHub Pages or a preview. `deploy-pages.yml` tests and publishes every push to `main`. It needs **Settings, Pages, Source: GitHub Actions** turned on once.
