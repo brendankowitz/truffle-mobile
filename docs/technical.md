@@ -42,23 +42,29 @@ No test here answers these. Scripted players have habits, but they are never bor
 
 ### The Almanac's facts
 
-The figures and all eight links in `src/story/almanac.ts` come from the design document. **They were not checked again**, and neither was whether the linked pages still say so. The design lists what it could not verify itself, such as how fast lime works in Gisborne soil.
+The figures come from the design document. In December 2026 the sources were opened and read, and claims without one were cut back to what the design says or moved to the page's "In the game" line.
 
-**Some sentences around those figures are not in the design**, and nobody has looked for them on the linked pages. They need a source or a check:
+| Page or event | Checked against |
+|---|---|
+| `soil` | [Hall and others, 2017](https://italianmycology.unibo.it/article/download/6794/6583): New Zealand's soils are mostly sour, pH 7.9 is best, and one orchard took about 90 tonnes of lime a hectare before planting. The range 7.5 to 8.3 is the game's |
+| `partners` | [The Truffle Association](https://nztruffles.org.nz/Purchasing-Trees): prices and tests of seedlings |
+| `brule` | [Rural Delivery](https://www.ruraldelivery.net.nz/posts/New-Zealand-truffle-growing-industry): a sign that the fungus does well. That fruit is one or two years behind is the game's. In the first Gisborne orchard rings came in the first year and fruit in the fifth |
+| `water`, `yields` | [Matarau](https://matarau.nz/whenua-uses-and-data/truffles/): little summer rain hurts the next season; nine years to 40 kg a hectare |
+| `rivals`, the wrong-truffle event | [A paper in Mycorrhiza, 2023](https://par.nsf.gov/servlets/purl/10486748): looks alike, sells for much less, most likely comes from the nursery |
+| `dogs` | [truffle-shop.com](https://www.truffle-shop.com/truffle-dog-truffle-pig/): it says **three years**, not the 12 to 18 months for which the design cites it |
+| `ripe` | [Oregon State University](https://extension.oregonstate.edu/catalog/em-9369-oregon-native-edible-truffles), on Oregon's truffles. That raking hurts the roots is from the design |
+| `spores` | [A paper in Scientific Reports, 2020](https://pmc.ncbi.nlm.nih.gov/articles/PMC7064507/): how they are made, that Spain uses them widely, and that how they work is open |
+| `cash` | [NZ Herald](https://www.nzherald.co.nz/nz/bay-of-plenty-truffle-company-encouraging-landowners-to-grow-black-diamonds/DZKSOGWYW2VSXKRAPPKHIDQHRY/): the cost. That it takes many years to pay is on Matarau, not there |
+| `barren` | [RNZ](https://www.rnz.co.nz/news/country/445448/truffle-hunt-in-full-swing-with-expectations-of-supply-outstripping-demand): a third of 75 growers could produce truffles in 2017 |
+| `price` | [Scoop](https://www.scoop.co.nz/stories/BU2605/S00058/400-truffieres-and-growing-nz-truffle-sector-launches-first-national-truffle-day.htm) |
+| `noses` | [The 1989 study](https://pubmed.ncbi.nlm.nih.gov/2813372/), its summary only |
+| The cabbage event | [Bristol University](https://www.chm.bris.ac.uk/motm/dimethylsulphide/dmsh.htm): dimethyl sulphide is in truffles and is the smell of cooked cabbage |
 
-- `soil`: that much of New Zealand is sour and growers lime heavily. The design's pH range is a game value, and the page gives it as a fact.
-- `partners`: what tree and fungus give each other, and that a seedling without the right fungus is not worth planting.
-- `brule`: that the fungus kills the grass.
-- `water`: that truffles start in early summer and swell for months.
-- `rivals`: that winter truffle looks much like black truffle.
-- `dogs`: that training starts with a scented toy.
-- `ripe`: that an unripe truffle has hardly any scent.
-- `spores`: that truffles need two mating types, how traps are made, and that most believe in them. The design only says that scientists dispute how they work.
-- `barren`: that the cause is mostly something nobody measured.
-- `pigs`, and the end of the pigs event: that the truffles of 1993 were New Zealand's first black ones. The design only says that it happened in Gisborne in 1993.
-- `noses`: that androstenone is a boar's scent often named beside truffles.
-- The wrong-truffle event: that winter truffle often comes on the roots of poor seedlings.
-- The cabbage event: that sulphur gives truffles and cabbage part of their smell.
+**Not checked:**
+
+- The New Zealand Geographic page behind `pigs` and the pigs event refused to open. The [Truffle Association](https://nztruffles.org.nz/Dr-Ian-Hall-ONZM-Tribute-Page) confirms the first black truffles near Gisborne in 1993. For the pigs there was only a search engine's extract of that page.
+- The article at Stuff that the design cites for barren orchards would not show its text, so `barren` uses RNZ.
+- How fast lime works in Gisborne soil. The design could not confirm it either.
 
 The labels of the three events are the design's: the pigs are true, the wrong truffle is inspired, and cabbage day is a tall tale (`LABELS` in `src/game/events.ts`).
 
