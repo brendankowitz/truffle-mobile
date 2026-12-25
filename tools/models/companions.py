@@ -28,7 +28,7 @@ KINDS = {
                      muzzle=(.052, .066, .056, -.38), tail=.24, sit=(.115, .300, .19), size=1.16),
     'beagle': dict(r=(.122, .106, .110), long=.29, stand=(.270, .280), leg=.038, head=.132, neck=(.100, .185), shift=-.04, collar='#4f8a4c', nose='#1d1615', eye=.034, eyes=(.76, .48, .12),
                    muzzle=(.090, .070, .057, -.34), tail=.26, sit=(.115, .325, .20), size=1.14),
-    'piglet': dict(r=(.158, .172, .158), long=.19, stand=(.235, .235), leg=.044, head=.150, neck=(.120, .115), shift=-.03, collar='#7d5ba6', nose='#eda394', eye=.034, eyes=(.80, .50, .16),
+    'piglet': dict(near=.96, r=(.158, .172, .158), long=.19, stand=(.235, .235), leg=.044, head=.150, neck=(.120, .115), shift=-.03, collar='#7d5ba6', nose='#eda394', eye=.034, eyes=(.80, .50, .16),
                    muzzle=(.056, .076, .062, -.22), tail=.10, sit=(.150, .285, .15), size=1.17),
 }
 
@@ -221,10 +221,10 @@ def animal(who, s, fine=.008):
     for y in (-1, 1):
         out = H[1] * y; hang = unit(down * .8 - H[2] * .45); swing = s['ears']
         if pig:
-            # Big soft triangles that lean forward over the brow.
-            base, d = at(-.02, y * .60, .62), unit(H[2] * .70 + out * .66 + H[0] * (.10 - .5 * swing)); n_ = unit(H[0] + out * .30); n_ = unit(n_ - d * np.dot(n_, d)); half, peak = base + d * R * .34, base + d * R * .80 + n_ * R * .20
-            add([limb(base, half, R * .34, R * .36, flat=(n_, .36), k=.02), limb(half, peak, R * .36, R * .09, flat=(n_, .36), k=.03)], flat('#a3582a'), fine=fine * .8)
-            add([limb(base + d * R * .14 + n_ * R * .10, half + d * R * .26 + n_ * R * .19, R * .22, R * .07, flat=(n_, .30))], flat('#e8a48f'), fine=fine * .7); continue
+            # Big soft triangles, upright so that the near one is not foreshortened from above, with tips that nod forward.
+            base, d = at(-.04, y * .54, .66), unit(H[2] * .95 + out * .14 + H[0] * (.06 - .4 * swing)); n_ = unit(H[0] + out * .45); n_ = unit(n_ - d * np.dot(n_, d)); half, peak = base + d * R * .38, base + d * R * .94 + n_ * R * .16
+            add([limb(base, half, R * .34, R * .36, flat=(n_, .50), k=.02), limb(half, peak, R * .36, R * .09, flat=(n_, .50), k=.03)], flat('#4a302a'), fine=fine * .8)
+            add([limb(base + d * R * .16 + n_ * R * .20, half + d * R * .32 + n_ * R * .26, R * .25, R * .09, flat=(n_, .30))], flat('#f0b3a0'), fine=fine * .7); continue
         if who == 'mudge':
             # Two big pricked ears, upright so that the near one is not foreshortened from above.
             base, d = at(-.10, y * .50, .66), unit(H[2] * .95 + out * .10 - H[0] * (.02 + .4 * swing)); n_ = unit(H[0] + out * .10); n_ = unit(n_ - d * np.dot(n_, d)); half, peak = base + d * R * .36, base + d * R * 1.20
