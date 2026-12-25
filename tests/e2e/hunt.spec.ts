@@ -1,0 +1,117 @@
+/** Mornings with a dog. The saves fix the ground, so a test knows where the truffles lie and leads the dog straight there. */
+import { expect, test, type Page } from '@playwright/test';
+import { newProfile } from '@progress/profile';
+import { comes, lead, lift, setOut, tab, tap, yank } from './playing';
+import { at, dig, goOn, kept, morningOf, walk } from './saves';
+
+const patient = { settings: { ...newProfile().settings, patient: true } };
+const GRADES = { extra: { name: 'Extra grade', worth: 1.2 }, first: { name: 'First grade', worth: 1 }, second: { name: 'Second grade', worth: 0.75 }, pieces: { name: 'Pieces', worth: 0.45 } } as const;
+const mood = (page: Page): ReturnType<Page['getByRole']> => page.getByRole('status');
+/** Lets the morning go on for so many seconds of its own time, which runs slower than a clock where pictures come slowly. */
+const goesBy = async (page: Page, seconds: number): Promise<void> => page.evaluate(async (all) => {
+  await new Promise<void>((done) => { let left = all, last = performance.now(); const frame = (now: number): void => { left -= Math.min(0.1, (now - last) / 1000); last = now; if (left > 0) requestAnimationFrame(frame); else done(); }; requestAnimationFrame(frame); });
+}, seconds);
+
+test('the dog sits where a truffle lies, waits for praise, and a slow hand lifts it whole', async ({ page }) => {
+  const state = at('hunt'), twin = morningOf(state);
+  await goOn(page, state);
+  await expect(mood(page)).toContainText('Lead Biscotti with your finger');
+  await lead(page, walk(twin));
+  await expect(mood(page)).toContainText('Biscotti sits, and looks at you.');
+  await tap(page, 'praise');
+  await expect(page.getByText('Draw it up slowly.')).toBeVisible();
+  await lift(page);
+  await expect(page.getByText('1 truffle', { exact: true })).toBeVisible();
+  // Home early, with the one that was found.
+  dig(twin);
+  await tap(page, 'home');
+  await comes(page, 'market');
+  const { run } = await kept(page), { worth } = GRADES[twin.grades[0] ?? 'pieces'];
+  expect(run?.crop?.quality).toBeCloseTo(0.4 + 0.6 * worth, 5);
+});
+
+test('everything can be found, and a pull that is too fast shows in the basket', async ({ page }) => {
+  test.slow();
+  const state = at('hunt'), twin = morningOf(state), whole = morningOf(state), all = twin.truffles.length;
+  await goOn(page, state);
+  for (let one = 0; one < all; one += 1) {
+    await lead(page, walk(twin));
+    await tap(page, 'praise');
+    if (one === 0) { await yank(page); await expect(page.getByText('Gently. The skin tears.')).toBeVisible(); }
+    await lift(page);
+    dig(twin, one === 0);
+    walk(whole); dig(whole);
+  }
+  // The same basket as in node, where the first one is a grade worse than it could have been.
+  expect(twin.grades).not.toEqual(whole.grades);
+  const basket = page.getByRole('dialog', { name: 'The basket' });
+  await expect(basket.getByRole('heading', { name: 'That was all of it' })).toBeVisible();
+  await expect(basket.getByRole('listitem')).toHaveText(twin.grades.map((grade) => GRADES[grade].name));
+  await tap(page, 'done');
+  await comes(page, 'market');
+});
+
+test('the dog can be left to it, and the harvest is sold all the same', async ({ page }) => {
+  const state = at('hunt');
+  await goOn(page, state);
+  await tap(page, 'skip');
+  await comes(page, 'market');
+  await tap(page, 'sell');
+  await comes(page, 'work');
+  await expect.poll(async () => (await kept(page)).run?.cash).toBeGreaterThan(state.cash);
+});
+
+test('the very first truffle is looked at before it is weighed', async ({ page }) => {
+  await goOn(page, at('firstHunt'));
+  await tap(page, 'skip');
+  await expect(page.getByRole('dialog', { name: 'The first one' })).toBeVisible();
+  await tap(page, 'first');
+  await expect(page.getByRole('dialog', { name: /Market|The wrong truffle/ })).toBeVisible();
+});
+
+test('a morning starts in the Kennel, from the block that was tapped', async ({ page }) => {
+  await goOn(page, at('winter'));
+  await setOut(page, 'mudge', 6);
+  await comes(page, 'hunt');
+  await expect(mood(page)).toContainText('Lead Mudge with your finger');
+  const { run } = await kept(page);
+  expect(run?.start).toBe(6);
+  expect(run?.crop?.way).toBe('mudge');
+});
+
+test('a lesson hides targets in the yard, and finding them teaches', async ({ page }) => {
+  const state = at('untrained'), twin = morningOf(state, { lesson: true });
+  await goOn(page, state);
+  await tab(page, 'Kennel');
+  await tap(page, 'train');
+  await expect(page.getByText('A lesson', { exact: true })).toBeVisible();
+  for (let one = 0; one < twin.truffles.length; one += 1) { await lead(page, walk(twin)); await tap(page, 'praise'); await lift(page); dig(twin); }
+  await expect(page.getByRole('dialog', { name: 'The basket' })).toContainText('Well done');
+  await tap(page, 'done');
+  await expect(page.getByTestId('train')).toContainText('Tired');
+  const dog = (await kept(page)).run?.dog;
+  expect(dog?.lessons).toBe(1);
+  expect(dog?.schooling).toBeCloseTo((state.dog?.schooling ?? 0) + 1.15, 5);
+});
+
+test('a dog that nobody praises digs by itself, and nicks the truffle', async ({ page }) => {
+  const state = at('hunt');
+  await goOn(page, state);
+  await lead(page, walk(morningOf(state)));
+  await expect(page.getByText('Biscotti could not wait, and has dug.')).toBeVisible({ timeout: 45_000 });
+  await expect(page.getByRole('button', { name: 'Lift it for me' })).toHaveCount(0);
+});
+
+test('a patient dog never digs by itself, and the truffle can be lifted with one tap', async ({ page }) => {
+  const state = at('mudge');
+  await goOn(page, state, patient);
+  await lead(page, walk(morningOf(state, { patient: true })));
+  // The steadiest of the others gives up after ten and a half.
+  await goesBy(page, 13);
+  await expect(page.getByTestId('lift')).toHaveCount(0);
+  await expect(mood(page)).toContainText('Mudge sits, and looks at you.');
+  await tap(page, 'praise');
+  await page.getByRole('button', { name: 'Lift it for me' }).tap();
+  await expect(page.getByTestId('lift')).toBeHidden({ timeout: 20_000 });
+  await expect(page.getByText('1 truffle', { exact: true })).toBeVisible();
+});
