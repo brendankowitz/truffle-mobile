@@ -132,7 +132,27 @@ describe('another tab', () => {
     expect([game.screen, game.profile.note]).toEqual(['play', '']);
     expect(game.state).toBe(state);
   });
+  /** A game whose picture is still on its way, when another tab writes. */
+  async function overtaken(text: string): Promise<{ game: Game; kept: Kept }> {
+    const kept = store({ note: 'old' }), game = new Game(kept);
+    game.attach(document.createElement('div'));
+    expect(game.screen).toBe('loading');
+    kept.text = text;
+    window.dispatchEvent(new StorageEvent('storage', { key: KEY }));
+    await vi.waitFor(() => { expect(game.screen).toBe('title'); });
+    return { game, kept };
+  }
+  it('keeps what another tab saved while this one was loading', async () => {
+    const { game, kept } = await overtaken(later());
+    expect([game.profile.note, kept.profile().note, kept.profile().run?.seed]).toEqual(['from next door', 'from next door', 9]);
+  });
   const NEWER = JSON.stringify({ version: 2, everything: 'else' });
+  it('leaves a later game alone that arrived while this one was loading', async () => {
+    const { game, kept } = await overtaken(NEWER);
+    game.begin();
+    game.title();
+    expect([game.kept, kept.writes, kept.text]).toEqual([false, 0, NEWER]);
+  });
   it('never writes over a save from a later game', async () => {
     const { game, kept } = await open(store(NEWER));
     game.begin();
