@@ -1,0 +1,21 @@
+/** When each page of the Almanac turns up. */
+import type { GameState } from '@game/state';
+import { PAGE_IDS, type PageId } from '../story/almanac';
+
+const WHEN: Readonly<Record<PageId, (state: GameState) => boolean>> = {
+  soil: ({ blocks }) => blocks.some(({ doses }) => doses > 0),
+  partners: ({ blocks }) => blocks.some(({ tree }) => tree !== null),
+  brule: ({ blocks }) => blocks.some(({ brule }) => brule),
+  water: ({ blocks }) => blocks.some(({ thirsty, tree }) => thirsty && tree !== null),
+  rivals: ({ blocks, seen }) => seen.includes('wrong') || blocks.some(({ known }) => (known.rival?.hi ?? 0) > 0),
+  dogs: ({ dog }) => (dog?.schooling ?? 0) > 0,
+  pigs: ({ seen, event }) => seen.includes('pigs') && (event === null || event.step === 'guessed'),
+  ripe: ({ firstTruffle }) => firstTruffle !== null,
+  spores: ({ blocks }) => blocks.some(({ known }) => known.mating !== null),
+  cash: ({ season }) => season >= 12,
+  yields: ({ bestKg }) => bestKg >= 8,
+  barren: ({ strikes, lifeline, ending }) => strikes > 0 || lifeline !== null || ending === 'fallow' || ending === 'short',
+  price: ({ years }) => years.some(({ kg }) => kg > 0),
+  noses: ({ ferris }) => ferris !== null,
+};
+export const newPages = (state: GameState, had: readonly string[]): PageId[] => PAGE_IDS.filter((id) => !had.includes(id) && WHEN[id](state));

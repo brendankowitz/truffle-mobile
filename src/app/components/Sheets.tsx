@@ -1,0 +1,149 @@
+/** Whatever wants an answer before the work goes on. */
+import { useState, type ReactElement } from 'react';
+import { GOAL, LIFELINES, seasonOf, yearOf, type Lifeline } from '@game/content';
+import { isCard } from '@game/cards';
+import { canChoose, LABELS } from '@game/events';
+import { kiloPrice, saleOf } from '@game/money';
+import { replayOf } from '@game/replay';
+import type { GameState, Note } from '@game/state';
+import { nameOf } from '@render/layout';
+import { MAGS, OPENING } from '../../story/almanac';
+import { CARD_WORDS } from '../../story/cards';
+import { CAUSES, ENDINGS, LIFELINE_WORDS, SKY_WORDS, TALES } from '../../story/endings';
+import { EVENT_WORDS, LABEL_WORDS } from '../../story/events';
+import type { Game } from '../Game';
+import { count, dollars, kilos, whenOf } from '../words';
+import { Entries } from './Ledger';
+import { Picture, Says, Sheet } from './Parts';
+import { useSure } from './useSure';
+
+interface Props { readonly game: Game; readonly state: GameState }
+export function Sheets({ game, state }: Props): ReactElement | null {
+  if (game.letter) return <Letter game={game} />;
+  if (game.firstEver) return <First game={game} />;
+  switch (state.phase) {
+    case 'event': return <Event game={game} state={state} />;
+    case 'market': return <Market game={game} state={state} />;
+    case 'evening': return <Evening game={game} state={state} />;
+    case 'lifeline': return <Saved game={game} state={state} />;
+    case 'won': return <Won game={game} state={state} />;
+    case 'over': return <Over game={game} state={state} />;
+    default: return null;
+  }
+}
+
+function Letter({ game }: { readonly game: Game }): ReactElement {
+  return (
+    <Sheet title="Trufflewick is yours" name="letter">
+      <Picture name="gate-old" className="gate" />{OPENING.map((line) => <p key={line}>{line}</p>)}
+      <p className="goal">One winter with <b>{GOAL.kg} kg</b> of black truffle, and the <b>loan paid back</b>.</p>
+      <button type="button" className="go whole" data-testid="letter" onClick={() => { game.readLetter(); }}>Walk in</button>
+    </Sheet>
+  );
+}
+function First({ game }: { readonly game: Game }): ReactElement {
+  return (
+    <Sheet title="The first one" kicker="It is real" name="first"><Picture name="truffle-extra" className="big" />
+      <p>Black, lumpy, still cold. You hold it up to the light, although there is nothing to see through. It smells of earth and a little of trouble.</p><p className="aside">All those years, it was under there, taking its time.</p>
+      <button type="button" className="go whole" data-testid="first" onClick={() => { game.seeFirst(); }}>Put it in the basket</button></Sheet>
+  );
+}
+
+function Event({ game, state }: Props): ReactElement | null {
+  const { event } = state;
+  if (event === null) return null;
+  const words = EVENT_WORDS[event.id];
+  if (event.step === 'ask') return (
+    <Sheet title={words.title} kicker={whenOf(state.season)} name="event">
+      <Says who={words.who} line={words.told[0] ?? ''} still={game.calm} />{words.told.slice(1).map((line) => <p key={line}>{line}</p>)}
+      <div className="choices">{words.choices.map((choice, i) => { const { label, does } = state.fence && choice.fenced !== undefined ? choice.fenced : choice; return <button key={label} type="button" data-testid={`choice-${i}`} disabled={!canChoose(state, event.id, i)} onClick={() => { game.do({ type: 'answer', choice: i }); }}><b>{label}</b><small>{does}</small></button>; })}</div>
+    </Sheet>
+  );
+  return (
+    <Sheet title={words.title} kicker={whenOf(state.season)} name="event" label={`${words.title}, what came of it`}>
+      <p className="came">{words.outcomes[event.outcome]}</p>
+      {event.step === 'told' ? (
+        <div className="guess"><h3>True or Truffle?</h3><p>Did something like this really happen?</p><div className="choices">{(['true', 'inspired', 'tall'] as const).map((label) => <button key={label} type="button" data-testid={`guess-${label}`} onClick={() => { game.do({ type: 'guess', label }); game.sound(state.event?.right === true ? 'praise' : 'card'); }}><b>{LABEL_WORDS[label]}</b></button>)}</div></div>
+      ) : (
+        <div className="guess"><h3>{LABEL_WORDS[LABELS[event.id]]}</h3><p>{words.truth}</p><p className="aside">{event.right ? 'You had it right. Word gets round that you know things.' : 'Not what you guessed. Nobody saw.'}</p><button type="button" className="go whole" data-testid="goon" onClick={() => { game.do({ type: 'goOn' }); }}>Back to work</button></div>
+      )}
+    </Sheet>
+  );
+}
+
+function Market({ game, state }: Props): ReactElement | null {
+  const { crop } = state;
+  if (crop === null) return null;
+  const sale = saleOf(state), kg = crop.black + crop.over, rows: readonly (readonly [string, string])[] = [
+    ['Ripe', crop.black > 0 ? `${kilos(crop.black)} kg` : ''], ['Past its best', crop.over >= 0.05 ? `${kilos(crop.over)} kg` : ''], ['Unripe', crop.unripe >= 0.05 ? `${kilos(crop.unripe)} kg` : ''], ['The wrong truffle', crop.rival >= 0.05 ? `${kilos(crop.rival)} kg` : ''],
+    ['To the restaurants', sale.restaurant > 0 ? `${kilos(sale.restaurant)} kg` : ''], ['To the broker', sale.broker > 0 ? `${kilos(sale.broker)} kg` : ''], ['Short of your promise', sale.missing > 0 ? `${kilos(sale.missing)} kg` : ''],
+  ];
+  return (
+    <Sheet title={`${kilos(kg)} kg`} kicker="On the scales" name="market" label="Market">
+      <Picture name={crop.quality >= 0.95 ? 'truffle-extra' : crop.quality >= 0.8 ? 'truffle-good' : 'truffle-nicked'} className="big" />
+      <p>{kg >= GOAL.kg ? `That is a ${GOAL.kg} kilo winter.` : kg < 0.5 ? 'It is not much. It is not nothing, either.' : `The best winter so far is ${kilos(state.bestKg)} kg.`} A kilo fetches {dollars(kiloPrice(state))} this year.</p>
+      <table className="entries"><tbody>{rows.filter(([, value]) => value !== '').map(([what, value]) => <tr key={what}><th scope="row">{what}</th><td>{value}</td></tr>)}
+        <tr className="sum"><th scope="row">Sold for</th><td className="green">{dollars(sale.money - sale.lost)}</td></tr>{sale.fine > 0 && <tr><th scope="row">For the broken promise</th><td className="red">{dollars(-sale.fine)}</td></tr>}</tbody></table>
+      <button type="button" className="go whole" data-testid="sell" onClick={() => { game.do({ type: 'sell' }); }}>Sell</button>
+    </Sheet>
+  );
+}
+
+function Evening({ game, state }: Props): ReactElement {
+  const season = seasonOf(state.season), sum = state.news.reduce((all, { amount }) => all + amount, 0), last = season === 'winter';
+  return (
+    <Sheet title={SKY_WORDS[season][state.sky]} kicker={`${whenOf(state.season)} is over`} name="evening" label="Evening">
+      <Picture name={`sky-${season}`} className="sky" />
+      {state.tale.map((id) => <p key={id}>{TALES[id]}</p>)}
+      <details><summary>{last && state.cash < 0 ? 'The year ends below zero' : 'This season'}<b className={sum < 0 ? 'red' : 'green'}>{sum > 0 ? '+' : ''}{dollars(sum)}</b></summary><Entries news={state.news} /></details>
+      <h3>Pick one</h3>
+      <div className="cards">{state.cards.map((id, pick) => { if (!isCard(id)) return null; const { title, line, does } = CARD_WORDS[id]; return <button key={id} type="button" data-testid={`card-${pick}`} onClick={() => { game.sound('card'); game.do({ type: 'card', pick }); }}><b>{title}</b><em>{line}</em><small>{does}</small></button>; })}</div>
+    </Sheet>
+  );
+}
+
+function Saved({ game, state }: Props): ReactElement {
+  const { asked, ask } = useSure<Lifeline>();
+  return (
+    <Sheet title="A second bad year" name="lifeline">
+      <Says who="okafor" line="“I have to call it in. Unless somebody walks through that door.”" still={game.calm} /><p>Three people walk through that door. You are {dollars(-state.cash)} short, and this happens only once.</p>
+      <div className="choices">{(Object.keys(LIFELINES) as Lifeline[]).map((way) => <button key={way} type="button" className={asked === way ? 'hot' : ''} data-testid={`way-${way}`} onClick={() => { ask(way, () => { game.lifeline(way); }); }}><b>{asked === way ? 'Shake on it?' : LIFELINE_WORDS[way].title}</b><em>{LIFELINE_WORDS[way].line}</em><small>{LIFELINE_WORDS[way].does}</small></button>)}</div>
+    </Sheet>
+  );
+}
+function Won({ game, state }: Props): ReactElement {
+  return (
+    <Sheet title={ENDINGS.won.title} kicker={`Year ${yearOf(state.season)}`} name="won"><Picture name="gate-new" className="gate" /><Says who="okafor" line={ENDINGS.won.said} still={game.calm} /><p>{ENDINGS.won.told}</p>
+      <div className="row"><button type="button" className="go dim" data-testid="stay" onClick={() => { game.do({ type: 'stay' }); }}>Stay a while</button><button type="button" className="go" data-testid="finish" onClick={() => { game.do({ type: 'finish' }); }}>Close the book</button></div></Sheet>
+  );
+}
+
+const NOTE_WORDS: Readonly<Record<Note['kind'], (value: number) => string>> = {
+  planted: (ph) => `Planted, at pH ${ph.toFixed(1)}`, sour: (ph) => `Too sour: pH ${ph.toFixed(1)}`, dry: () => 'Too little water in summer', rival: (share) => `Winter truffle on ${Math.round(share)}% of the roots`, thin: (share) => `Black truffle down to ${Math.round(share)}% of the roots`,
+  raked: () => 'Raked, and torn', pigs: () => 'Turned over by pigs', brule: () => 'A bare ring came up', mating: (share) => `Mating types ${Math.round(share)} to ${100 - Math.round(share)}`,
+};
+/** The end of a run, and then what the ground knew all along. */
+function Over({ game, state }: Props): ReactElement {
+  const { ending } = state, [page, setPage] = useState<'end' | 'ground'>('end'), [text, setText] = useState(game.profile.note), replay = replayOf(state);
+  const words = ENDINGS[ending ?? 'short'], leave = (): void => { if (text !== game.profile.note) game.write(text); game.title(); };
+  if (page === 'end') return (
+    <Sheet title={words.title} kicker={`Year ${yearOf(state.season)}`} name="ending" solid><Picture name={ending === 'won' ? 'gate-new' : 'gate-old'} className="gate" /><Says who={words.who} line={words.said} still={game.calm} /><p>{words.told}</p>
+      <dl><div><dt>Best winter</dt><dd>{kilos(state.bestKg)} kg</dd></div><div><dt>In all</dt><dd>{kilos(state.years.reduce((all, { kg }) => all + kg, 0))} kg</dd></div><div><dt>Loan left</dt><dd>{dollars(state.loan)}</dd></div></dl>
+      <button type="button" className="go whole" data-testid="ground" onClick={() => { game.sound('card'); setPage('ground'); }}>What the ground knew</button></Sheet>
+  );
+  return (
+    <Sheet title="What the ground knew" name="replay" solid>
+      {replay === null ? <p>Nothing was ever planted here, so it has nothing to say.</p> : (
+        <>
+          <p>Block <b>{nameOf(replay.block)}</b> gave the least: {replay.given < 0.05 ? 'nothing at all' : `${kilos(replay.given)} kg in all those years`}.</p>
+          <div className="under"><Picture name={`roots-${replay.roots > 60 ? 2 : replay.roots > 30 ? 1 : 0}`} /><p className="came">{CAUSES[replay.cause].was}</p></div>
+          <ol className="notes">{replay.notes.map(({ at, kind, value }) => <li key={kind} className={at === replay.caught ? 'caught' : ''}><small>{whenOf(at)}</small>{NOTE_WORDS[kind](value)}</li>)}</ol>
+          <p>{CAUSES[replay.cause].could}</p>
+        </>
+      )}
+      <label htmlFor="own">In the notebook, under Mags’s last line</label><p className="aside">{MAGS[MAGS.length - 1]}</p><textarea id="own" rows={2} maxLength={400} value={text} onChange={(event) => { setText(event.target.value); }} />
+      <button type="button" className="go whole" data-testid="leave" onClick={leave}>Close the gate</button>
+      <p className="aside center">{count(state.years.length - 1, 'year')} at Trufflewick</p>
+    </Sheet>
+  );
+}

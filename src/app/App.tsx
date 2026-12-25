@@ -1,0 +1,35 @@
+import { useCallback, useState, useSyncExternalStore, type PointerEvent, type ReactElement } from 'react';
+import { startAfresh } from './afresh';
+import type { Game } from './Game';
+import { Almanac } from './components/Almanac';
+import { Play } from './components/Play';
+import { SettingsScreen } from './components/Settings';
+import { Title } from './components/Title';
+
+/** Where on the picture a finger is. */
+function where(event: PointerEvent): readonly [number, number] { const box = event.currentTarget.getBoundingClientRect(); return [event.clientX - box.left, event.clientY - box.top]; }
+
+export function App({ game }: { readonly game: Game }): ReactElement {
+  useSyncExternalStore(game.watch, () => game.version);
+  const host = useCallback((element: HTMLDivElement | null) => { if (element !== null) game.attach(element); }, [game]), [failed, setFailed] = useState(false), { screen } = game;
+  return (
+    <main className={`tw ${game.calm ? 'calm' : 'lively'} ${game.profile.settings.large ? 'large' : ''}`} data-screen={screen} data-phase={game.state?.phase} onKeyDown={(event) => { if (event.repeat && event.key === 'Enter') event.preventDefault(); }}>
+      <div className="canvas" ref={host} data-testid="board"
+        onPointerDown={(event) => { if (!event.isPrimary) return; event.currentTarget.setPointerCapture(event.pointerId); game.press(...where(event)); }} onPointerMove={(event) => { if (event.isPrimary) game.drag(...where(event)); }}
+        onPointerUp={() => { game.release(); }} onPointerCancel={() => { game.release(); }} />
+      {screen === 'loading' && <div className="over solid"><div className="loading"><p>Opening the gate</p><div className="bar"><i style={{ width: `${game.loaded * 100}%` }} /></div></div></div>}
+      {screen === 'failed' && (
+        <div className="over solid" role="alert"><div className="sheet">
+          <h2>The game could not start</h2><p>Check your connection and try again. It also needs a browser with 3D graphics turned on.</p>
+          {/* What fails twice may be the release that is kept. */}
+          <button type="button" className="go whole" onClick={() => { if (failed) startAfresh(true); else { setFailed(true); void game.start(); } }}>Try again</button>
+        </div></div>
+      )}
+      {screen === 'title' && <Title game={game} />}
+      {screen === 'play' && game.state !== null && <Play game={game} state={game.state} />}
+      {screen === 'almanac' && <Almanac game={game} />}
+      {screen === 'settings' && <SettingsScreen game={game} />}
+      {game.graphics === 'lost' && <div className="over" role="alert"><div className="sheet"><h2>The picture is gone</h2><p>Your phone needed the memory. The orchard is saved.</p><button type="button" className="go whole" onClick={() => { location.reload(); }}>Bring it back</button></div></div>}
+    </main>
+  );
+}

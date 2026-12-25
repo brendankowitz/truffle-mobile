@@ -1,0 +1,269 @@
+/** Runs everything outside the interface: which screen is up, what is saved, what is held, and what is on the canvas. */
+import { seasonOf, type JobId, type Stock, type Tree, type Lifeline } from '@game/content';
+import { findRate, NATURE } from '@game/dog';
+import { cropOf } from '@game/ground';
+import { newHunt, praise, pull, resultOf, stepHunt, type Hunt, type HuntEvent, type Spot } from '@game/hunt';
+import { newGame } from '@game/newGame';
+import { mixSeed } from '@game/rng';
+import type { GameState, Way } from '@game/state';
+import { apply, billOf, fits, truffleCount, type Bill, type Command } from '@game/step';
+import { carryFrom, newProfile, parseProfile, type Profile, type ProfileStore, type Settings } from '@progress/profile';
+import type { Look } from '@render/Orchard';
+import type { Stage } from '@render/Stage';
+import type { Cue, CueName } from './audio/cues';
+import { SoundEngine } from './audio/SoundEngine';
+import { newPages } from './pages';
+
+export type Screen = 'loading' | 'failed' | 'title' | 'play' | 'almanac' | 'settings';
+export type Tab = 'ground' | 'farm' | 'kennel' | 'bank';
+/** What is waiting for blocks to be tapped. */
+export type Held = { readonly job: JobId; readonly blocks: readonly number[]; readonly tree: Tree; readonly stock: Stock } | null;
+export interface Outing { readonly hunt: Hunt; readonly lesson: boolean; readonly who: 'mudge' | 'biscotti'; ready: boolean; /** What was last lifted. */ last: string | null }
+
+const TICK = 1 / 30, LESS_MOTION = '(prefers-reduced-motion: reduce)';
+const freshSeed = (): number => crypto.getRandomValues(new Uint32Array(1))[0] ?? 1;
+const JOB_CUES: Readonly<Record<JobId, CueName>> = { lime: 'spread', top: 'spread', plant: 'plant', soil: 'test', roots: 'test', tend: 'spread', traps: 'plant', clear: 'plant' };
+const DUST: Readonly<Record<JobId, number>> = { lime: 0xfffaf0, top: 0xfffaf0, plant: 0x8a6a48, soil: 0xcfe0dd, roots: 0xcfe0dd, tend: 0x8fb06a, traps: 0x4a3a32, clear: 0x8a6a48 };
+
+export class Game {
+  screen: Screen = 'loading';
+  /** Where the Almanac and the settings go back to. */
+  #from: Screen = 'title';
+  loaded = 0;
+  profile: Profile;
+  state: GameState | null = null;
+  tab: Tab = 'ground';
+  held: Held = null;
+  chosen: number | null = null;
+  below = false;
+  /** Who goes looking, while a block to start in is being picked. */
+  way: Way | null = null;
+  outing: Outing | null = null;
+  graphics: 'fine' | 'lost' | 'back' = 'fine';
+  /** Something that has just turned up in the Almanac. */
+  fresh: string | null = null;
+  /** The first truffle there ever was, until it has been looked at. */
+  firstEver = false;
+  /** The letter that comes with a new orchard. */
+  letter = false;
+  version = 0;
+  kept: boolean;
+  readonly #store: ProfileStore;
+  readonly #sound = new SoundEngine(() => { this.#leave(); });
+  readonly #watchers = new Set<() => void>();
+  readonly #lessMotion = window.matchMedia(LESS_MOTION);
+  #stage: Stage | null = null;
+  #host: HTMLElement | null = null;
+  #show: GameState | null = null;
+  #lead: Spot | null = null;
+  #owed = 0;
+  #lift = 0;
+  #easing = false;
+  #ambient = 4;
+  #paint: { readonly on: boolean; last: number | null } | null = null;
+
+  constructor(store: ProfileStore) {
+    this.#store = store;
+    const { profile, writable } = parseProfile(store.read());
+    this.profile = profile; this.kept = writable;
+    this.#lessMotion.addEventListener('change', () => { this.#settle(); });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') this.#leave(); else this.#sound.resume(); this.#stage?.rest(document.visibilityState === 'hidden'); });
+    window.addEventListener('pagehide', () => { this.#leave(); });
+    // Another tab has played on. What it saved is the later game, so this one steps back.
+    window.addEventListener('storage', () => { const other = parseProfile(this.#store.read()); if (!other.writable || this.screen === 'loading') { this.kept &&= other.writable; return; } this.profile = other.profile; this.state = null; this.outing = null; this.#stage?.closeHunt(); this.#go('title'); });
+    // A browser only lets sound start inside a tap.
+    window.addEventListener('pointerup', () => { if (this.profile.settings.sound) this.#sound.unlock(); });
+  }
+  readonly watch = (watcher: () => void): (() => void) => { this.#watchers.add(watcher); return () => { this.#watchers.delete(watcher); }; };
+  #changed(): void { this.version += 1; for (const watcher of this.#watchers) watcher(); }
+  #go(screen: Screen): void { this.screen = screen; this.#changed(); }
+  #leave(): void { this.#save(); this.#sound.suspend(); this.#lead = null; }
+  #save(): void { if (!this.kept) return; this.profile = { ...this.profile, run: this.state === null ? this.profile.run : this.state.phase === 'over' ? null : this.state }; this.#store.write(JSON.stringify(this.profile)); }
+  sound(name: CueName, more: Partial<Cue> = {}): void { if (this.profile.settings.sound) this.#sound.play([{ name, ...more }]); }
+
+  attach(host: HTMLElement): void { if (this.#host !== null) return; this.#host = host; void this.start(); }
+  async start(): Promise<void> {
+    if (this.#host === null) return;
+    this.#go('loading');
+    try {
+      const { Stage: Canvas } = await import('@render/Stage'), stage = await Canvas.create(this.#host, (done) => { this.loaded = done; this.#changed(); });
+      this.#stage = stage;
+      stage.onFrame((seconds) => { this.#frame(seconds); });
+      stage.onGraphics((lost) => { this.graphics = lost ? 'lost' : 'fine'; this.#changed(); });
+      stage.rest(false);
+      this.#settle();
+      this.title();
+    } catch (error) { console.error(error); this.#go('failed'); }
+  }
+  get calm(): boolean { return this.profile.settings.calm || this.#lessMotion.matches; }
+  #settle(): void { if (this.#stage !== null) this.#stage.still = this.calm; this.#changed(); }
+
+  title(): void { this.#save(); this.#show ??= showpiece(); this.held = null; this.chosen = null; this.below = false; this.way = null; this.state = null; this.#go('title'); }
+  begin(): void { this.state = newGame(freshSeed(), this.profile.carry); this.profile = { ...this.profile, orchards: this.profile.orchards + 1 }; this.tab = 'ground'; this.letter = true; this.sound('season'); this.#save(); this.#go('play'); }
+  goOn(): void {
+    const { run } = this.profile;
+    if (run === null) return;
+    // A morning that was cut short is walked again.
+    this.state = run; this.tab = run.phase === 'work' && seasonOf(run.season) === 'winter' ? 'kennel' : 'ground'; this.sound('pluck'); this.#go('play');
+    if (run.phase === 'hunt') void this.#openHunt(false);
+  }
+  open(screen: 'almanac' | 'settings'): void { if (this.screen === 'title' || this.screen === 'play') this.#from = this.screen; if (screen === 'almanac') this.fresh = null; this.#go(screen); }
+  back(): void { if (this.screen === 'almanac') this.profile = { ...this.profile, unread: [] }; this.#save(); this.#go(this.#from); }
+  set(settings: Partial<Settings>): void { this.profile = { ...this.profile, settings: { ...this.profile.settings, ...settings } }; if (!this.profile.settings.sound) this.#sound.close(); this.#settle(); this.#save(); }
+  write(note: string): void { this.profile = { ...this.profile, note: note.slice(0, 400) }; this.#save(); this.#changed(); }
+  forget(): void { this.profile = newProfile(); this.state = null; this.#store.write(JSON.stringify(this.profile)); this.kept = true; this.#from = 'title'; this.title(); }
+  broke(): void { this.#leave(); }
+  clear(): void { this.#store.write(JSON.stringify(newProfile())); }
+
+  /** Every command goes through here, and is saved. */
+  do(command: Command): void {
+    const { state } = this;
+    if (state === null) return;
+    const { phase, cash, season, firstTruffle } = state;
+    apply(state, command);
+    this.fresh = null;
+    if (state.season !== season) { this.held = null; this.chosen = null; this.way = null; this.below = false; this.sound('season', { pitch: [0, 2, -2, -5][state.season % 4] ?? 0 }); if (seasonOf(state.season) === 'winter') this.tab = 'kennel'; else if (this.tab === 'kennel') this.tab = 'ground'; }
+    if (firstTruffle === null && state.firstTruffle !== null) { this.firstEver = true; this.sound('first'); }
+    else if (state.phase !== phase) { if (state.phase === 'event' || state.phase === 'lifeline') this.sound('event'); if (state.phase === 'won') this.sound('won'); if (state.phase === 'over') this.sound(state.ending === 'won' ? 'won' : 'lost'); }
+    if (state.season === season && state.cash !== cash && command.type !== 'job') this.sound(state.cash > cash ? 'coin' : 'pay');
+    const pages = newPages(state, this.profile.pages);
+    if (pages.length > 0) { this.fresh = pages[0] ?? null; this.profile = { ...this.profile, pages: [...this.profile.pages, ...pages], unread: [...this.profile.unread, ...pages] }; }
+    if (state.phase === 'over' && phase !== 'over') this.profile = { ...this.profile, carry: carryFrom(state), wins: this.profile.wins + (state.ending === 'won' ? 1 : 0), bestKg: Math.max(this.profile.bestKg, state.bestKg) };
+    this.#save(); this.#changed();
+  }
+  readLetter(): void { this.letter = false; this.sound('card'); this.#changed(); }
+  seeFirst(): void { this.firstEver = false; this.#changed(); }
+  seeFresh(): void { this.fresh = null; this.#changed(); }
+
+  go(tab: Tab): void { this.tab = tab; this.held = null; this.way = null; this.chosen = null; this.sound('tap'); this.#changed(); }
+  lift(): void { this.below = !this.below; this.sound('card'); this.#changed(); }
+  hold(job: JobId | null): void { const { state } = this; this.chosen = null; this.held = job === null || state === null ? null : { job, blocks: [], tree: this.held?.tree ?? 'hazel', stock: this.held?.stock ?? 'certified' }; if (job === 'top' || job === 'traps' || job === 'soil' || job === 'roots') this.below = true; else if (job !== null) this.below = false; this.sound('tap'); this.#changed(); }
+  choose(of: { readonly tree?: Tree; readonly stock?: Stock }): void { if (this.held !== null) { this.held = { ...this.held, ...of }; this.held = { ...this.held, blocks: this.#within(this.held.blocks) }; this.sound('tap'); this.#changed(); } }
+  /** The blocks that what is held can be done on. */
+  get openBlocks(): readonly number[] | null { const { held, state } = this; return held === null || state === null ? null : state.blocks.filter((block) => fits(state, held.job, block)).map(({ id }) => id); }
+  bill(blocks = this.held?.blocks ?? []): Bill { const { held, state } = this; return held === null || state === null ? { labour: 0, cash: 0 } : billOf(state, held.job, blocks.length, held.stock); }
+  /** As many of them as there is labour and money for. */
+  #within(blocks: readonly number[]): readonly number[] { const { state } = this, some = [...blocks]; if (state === null) return []; while (some.length > 0) { const { labour, cash } = this.bill(some); if (labour <= state.labour && (cash === 0 || cash <= state.cash)) break; some.pop(); } return some; }
+  markAll(): void { if (this.held === null) return; const all = this.#within(this.openBlocks ?? []); this.held = { ...this.held, blocks: this.held.blocks.length === all.length ? [] : all }; this.sound('tap'); this.#changed(); }
+  mark(id: number, on: boolean): void {
+    const { held } = this;
+    if (held === null || held.blocks.includes(id) === on || !(this.openBlocks ?? []).includes(id)) return;
+    const blocks = on ? this.#within([...held.blocks, id]) : held.blocks.filter((other) => other !== id);
+    if (blocks.length === held.blocks.length) { this.sound('refuse'); return; }
+    this.held = { ...held, blocks }; this.sound('tap', { pitch: on ? blocks.length % 8 : -3 }); this.#changed();
+  }
+  doHeld(): void {
+    const { held } = this;
+    if (held === null || held.blocks.length === 0) return;
+    const { job, blocks, tree, stock } = held;
+    this.held = null; this.#stage?.puff(blocks, DUST[job]); this.sound(JOB_CUES[job]);
+    if (job !== 'soil' && job !== 'roots' && job !== 'traps' && job !== 'top') this.below = false;
+    this.do({ type: 'job', job, blocks, tree, stock });
+  }
+
+  // ---------------------------------------------------------------- the finger on the picture
+  press(x: number, y: number): void {
+    if (this.outing !== null) { this.#lead = this.#stage?.toField({ x, y }) ?? null; return; }
+    const id = this.#stage?.blockAt({ x, y }) ?? null;
+    if (this.state?.phase !== 'work' || this.screen !== 'play') return;
+    if (this.held !== null) { if (id === null) return; const on = !this.held.blocks.includes(id); this.#paint = { on, last: id }; this.mark(id, on); return; }
+    this.#choose(id);
+  }
+  #choose(id: number | null): void { this.chosen = id !== this.chosen || this.way !== null ? id : null; if (id !== null) this.sound('tap'); this.#changed(); }
+  /** The same for whoever plays with keys or a screen reader. */
+  tapBlock(id: number): void { if (this.state?.phase !== 'work') return; if (this.held !== null) this.mark(id, !this.held.blocks.includes(id)); else this.#choose(id); }
+  drag(x: number, y: number): void {
+    if (this.outing !== null) { if (this.#lead !== null) this.#lead = this.#stage?.toField({ x, y }) ?? null; return; }
+    if (this.#paint === null) return;
+    const id = this.#stage?.blockAt({ x, y }) ?? null;
+    if (id === null || id === this.#paint.last) return;
+    this.#paint.last = id; this.mark(id, this.#paint.on);
+  }
+  release(): void { this.#lead = null; this.#paint = null; }
+
+  // ---------------------------------------------------------------- mornings with a dog
+  look(way: Way | null): void { this.way = way; this.chosen = null; this.held = null; this.sound('tap'); this.#changed(); }
+  setOut(): void { const { way, chosen, state } = this; if (way === null || chosen === null || state === null) return; this.way = null; this.chosen = null; this.do({ type: 'harvest', way, start: chosen }); if (this.now() === 'hunt') void this.#openHunt(false); }
+  /** The phase as it is by now. A command may have changed it. */
+  now(): GameState['phase'] | null { return this.state?.phase ?? null; }
+  train(): void { if (this.state?.dog != null && this.state.labour >= 1) void this.#openHunt(true); }
+  async #openHunt(lesson: boolean): Promise<void> {
+    const { state } = this, stage = this.#stage;
+    if (state === null || stage === null) return;
+    const hired = !lesson && state.crop?.way === 'hire', who = hired ? 'biscotti' : 'mudge', { drive, steadiness } = hired ? NATURE.hire : NATURE.mudge, schooling = state.dog?.schooling ?? 0;
+    const start = state.blocks[state.start ?? 0], kg = start === undefined ? 0 : cropOf(state, start).black, skill = Math.max(0.15, Math.min(1, findRate(state, hired ? 'hire' : 'mudge')));
+    const hunt = newHunt({ seed: mixSeed(state.seed, state.season * 7 + (lesson ? 3 + (state.dog?.lessons ?? 0) : 1)), truffles: lesson ? 1 + Math.floor(schooling / 1.7) : truffleCount(kg), skill: lesson ? Math.max(0.5, skill) : skill, drive, steadiness, patient: this.profile.settings.patient });
+    const outing: Outing = { hunt, lesson, who, ready: false, last: null };
+    this.outing = outing; this.#lead = null; this.#owed = 0; this.#changed();
+    try { await stage.openHunt(hunt, start?.tree ?? 'hazel', who, this.calm); } catch (error) { console.error(error); this.#skip(); return; }
+    // The player may have left in the meantime.
+    if (this.outing !== outing) { stage.closeHunt(); return; }
+    outing.ready = true; this.sound('bark'); this.#changed();
+  }
+  praise(): void { if (this.outing !== null) { this.#hear(praise(this.outing.hunt)); this.#changed(); } }
+  /** How far a finger has pulled the truffle since the last time, of the whole way. */
+  pull(by: number): void { this.#lift += Math.max(0, by); }
+  /** Lifts it slowly and surely, for whoever would rather not drag. */
+  ease(): void { this.#easing = true; }
+  #hear(events: readonly HuntEvent[]): void {
+    const { outing } = this;
+    for (const event of events) {
+      if (event === 'sat') { this.sound('sit'); this.#lead = null; try { (navigator as { vibrate?: Navigator['vibrate'] }).vibrate?.([30, 60, 30]); } catch { /* Not every phone lets a page do so. */ } }
+      else if (event === 'whiff') this.sound('whiff'); else if (event === 'praised') this.sound('praise'); else if (event === 'dug') this.sound('bark'); else if (event === 'nick') this.sound('tear');
+      else if (event === 'out') { this.sound('lift'); if (outing !== null) outing.last = outing.hunt.grades.at(-1) ?? null; }
+    }
+    if (events.length > 0) this.#changed();
+  }
+  /** Goes home, with whatever has been found. */
+  endOuting(): void {
+    const { outing } = this;
+    if (outing === null) return;
+    const result = resultOf(outing.hunt);
+    this.outing = null; this.#stage?.closeHunt();
+    if (outing.lesson) this.do({ type: 'train', well: result.of === 0 ? 0 : result.found / result.of }); else this.do({ type: 'hunted', result });
+  }
+  /** Leaves the dog and its handler to it. */
+  #skip(): void { const { outing } = this; this.outing = null; this.#stage?.closeHunt(); if (outing?.lesson === true) this.do({ type: 'train', well: 0.4 }); else this.do({ type: 'hunted', result: null }); }
+  skipOuting(): void { this.#skip(); }
+  quickLesson(): void { this.do({ type: 'train', well: 0.4 }); this.sound('bark'); }
+  lifeline(way: Lifeline): void { this.do({ type: 'lifeline', way }); }
+
+  room(top: number, bottom: number): void { this.#stage?.room(top, bottom); }
+  #frame(seconds: number): void {
+    const stage = this.#stage, { outing } = this;
+    if (stage === null) return;
+    if (outing !== null && outing.ready) {
+      this.#owed = Math.min(0.2, this.#owed + seconds);
+      // What a finger did in a slow frame was not done in one tick.
+      const ticks = Math.floor(this.#owed / TICK), each = ticks > 0 ? this.#lift / ticks : 0;
+      if (ticks > 0) this.#lift = 0;
+      for (let tick = 0; tick < ticks; tick += 1) {
+        this.#owed -= TICK;
+        const { hunt } = outing, events = stepHunt(hunt, this.#lead);
+        if (hunt.lift === null) this.#easing = false; else { const by = this.#easing ? 0.02 : each, more = pull(hunt, by); this.#hear(more); if (more.length === 0 && by > 0) this.#changed(); }
+        this.#hear(events);
+      }
+      stage.drawHunt(outing.hunt, this.#lead, seconds);
+      return;
+    }
+    const state = this.screen === 'title' || this.state === null ? (this.profile.run ?? this.#show) : this.state;
+    if (state !== null) { const playing = this.screen === 'play', look: Look = { below: playing && this.below, open: playing ? this.openBlocks : null, marked: playing ? (this.held?.blocks ?? []) : [], chosen: playing ? this.chosen : null, evening: playing && state.phase === 'evening' }; stage.drawOrchard(state, look, seconds); this.#murmur(state, seconds); }
+  }
+  /** Birds by day, crickets in summer, a far bell in winter, and now and then a string. */
+  #murmur(state: GameState, seconds: number): void {
+    this.#ambient -= seconds;
+    if (this.#ambient > 0) return;
+    this.#ambient = 4 + Math.random() * 7;
+    const season = seasonOf(state.season), pick = Math.random();
+    if (pick < 0.45) this.sound(season === 'summer' ? 'cricket' : season === 'winter' ? 'bell' : 'bird', { pitch: Math.floor(Math.random() * 5) - 2 }); else if (pick < 0.8) this.sound('pluck', { pitch: [0, 2, 4, 7, 9, 12][Math.floor(Math.random() * 6)] ?? 0 });
+  }
+}
+
+
+/** An orchard in its good years, for behind the title. */
+export function showpiece(): GameState {
+  const state = newGame(41);
+  state.season = 34; state.fence = true; state.irrigation = true; state.firstTruffle = 23;
+  for (const block of state.blocks) { block.tree = block.id % 3 === 1 ? 'oak' : 'hazel'; block.stock = 'certified'; block.planted = 3; block.doses = 3; block.tended = true; block.brule = block.id % 2 === 0; }
+  return state;
+}

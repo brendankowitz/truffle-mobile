@@ -1,0 +1,67 @@
+/** What goes on under the trees. The player sees none of it, only what they have paid or waited to learn. */
+import { GROUND, seasonOf, TREES, yearOf } from './content';
+import { between, clamp, roll, type Block, type GameState, type Note } from './state';
+
+/** How many winters old a block's trees are this winter. */
+export const ageOf = (block: Block, season: number): number => (block.planted === null ? 0 : Math.max(0, yearOf(season) - Math.round(block.planted / 4 - 0.75 + 0.01)));
+/** What the soil lets through: nearly nothing in sour ground. */
+export const phShare = (ph: number): number => (ph < GROUND.some ? 0.2 : ph < GROUND.full ? 0.6 : ph <= GROUND.most ? 1 : 0.7);
+export const matingShare = (mating: number): number => 1 - 0.8 * (Math.abs(mating - 50) / 50);
+/** Everything but the age of the trees and last summer. */
+export const vigour = (block: Block): number => phShare(block.ph) * (block.roots / 100) * matingShare(block.mating) * (1 - block.hurt);
+
+/** Kilograms of a full-grown block with perfect ground. */
+const FULL = 3.6;
+/** What will lie under a block this winter, black truffle first. */
+export function cropOf(state: GameState, block: Block): { readonly black: number; readonly rival: number } {
+  if (block.tree === null) return { black: 0, rival: 0 };
+  const { crop, thirst } = TREES[block.tree], age = ageOf(block, state.season) - state.late, share = crop[clamp(age, 0, crop.length - 1)] ?? 0;
+  const base = FULL * share * (block.thirsty ? thirst : 1), rival = block.rival / 100;
+  return { black: base * vigour(block) * (1 - rival * 0.7), rival: base * rival * 0.8 * (1 - block.hurt) };
+}
+
+export function note(state: GameState, block: Block, kind: Note['kind'], value: number): void {
+  if (!block.notes.some((other) => other.kind === kind)) block.notes.push({ at: state.season, kind, value });
+}
+
+/** One season under the ground, after the weather. */
+export function growGround(state: GameState): void {
+  const season = seasonOf(state.season);
+  for (const block of state.blocks) {
+    const wet = { fair: 46, dry: 21, wet: 62, frost: 48, storm: 60, still: 44 }[state.sky];
+    if (season === 'summer') {
+      const rain = wet + state.perks.rain + between(state, -5, 5);
+      block.water = clamp(state.irrigation ? Math.max(GROUND.irrigated, rain) : rain, 0, 100);
+      block.thirsty = block.water < GROUND.dry;
+      if (block.thirsty && block.tree !== null) note(state, block, 'dry', block.water);
+    } else block.water = clamp(wet + 12 + between(state, -5, 5), 0, 100);
+    if (block.doses > 0) block.ph = Math.max(GROUND.start - 0.1, block.ph - GROUND.drift);
+    if (block.tree !== null) {
+      const change = block.ph < GROUND.some ? -4 : block.ph < GROUND.full ? -1 : block.tended ? 1.6 : 0.4;
+      block.roots = clamp(block.roots + change, 0, block.room);
+      // Weeds and rivals both like ground that nobody looks after.
+      if (block.rival > 0) block.rival = clamp(block.rival + (block.tended ? 0.3 : 0.9), 0, 90);
+      if (block.ph < GROUND.full) note(state, block, 'sour', block.ph);
+      if (block.roots < 35) note(state, block, 'thin', block.roots);
+      if (Math.abs(block.mating - 50) > 28) note(state, block, 'mating', block.mating);
+    }
+    block.hurt = Math.max(0, block.hurt - 0.03);
+    block.limed = false;
+  }
+  if (season === 'spring' || season === 'summer') showRings(state);
+}
+
+/** A bare ring shows a year or two before fruit, round trees that are doing well. */
+function showRings(state: GameState): void {
+  for (const block of state.blocks) {
+    if (block.tree === null) continue;
+    const { first } = TREES[block.tree], soon = ageOf(block, state.season) - state.late >= first - 2, well = vigour(block);
+    if (!block.brule && soon && well > 0.42 && roll(state) < 0.75) { block.brule = true; note(state, block, 'brule', well); }
+    else if (block.brule && well < 0.28) block.brule = false;
+  }
+}
+
+/** Flies dance over ripe truffle on still mornings, and are easily missed. */
+export function showFlies(state: GameState): void {
+  for (const block of state.blocks) block.flies = state.sky === 'still' && cropOf(state, block).black > 0.05 && roll(state) < 0.7;
+}

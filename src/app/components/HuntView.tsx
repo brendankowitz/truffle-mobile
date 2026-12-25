@@ -1,0 +1,48 @@
+/** A morning with a dog. The picture and the dog say nearly everything, and this says the rest. */
+import { useRef, type ReactElement, type RefObject } from 'react';
+import type { Grade } from '@game/hunt';
+import type { Game, Outing } from '../Game';
+import { count } from '../words';
+import { Meter, Picture } from './Parts';
+
+export const GRADE_WORDS: Readonly<Record<Grade, { readonly name: string; readonly art: string }>> = { extra: { name: 'Extra grade', art: 'truffle-extra' }, first: { name: 'First grade', art: 'truffle-good' }, second: { name: 'Second grade', art: 'truffle-nicked' }, pieces: { name: 'Pieces', art: 'truffle-pieces' } };
+interface Props { readonly game: Game; readonly outing: Outing; readonly top: RefObject<HTMLDivElement | null>; readonly bottom: RefObject<HTMLDivElement | null> }
+
+export function HuntView({ game, outing, top, bottom }: Props): ReactElement {
+  const { hunt, lesson, who, ready } = outing, name = who === 'mudge' ? 'Mudge' : 'Biscotti', { dog, lift, over, grades } = hunt, sits = dog.mood === 'sit' && lift === null;
+  const line = !ready ? 'Finding the lead' : sits ? `${name} sits, and looks at you.` : dog.mood === 'sniff' ? `${name} slows down. Nose to the ground.` : grades.length === 0 ? `Lead ${name} with your finger. Watch how fast the dog goes.` : 'On to the next. The scent drifts with the wind.';
+  return (
+    <>
+      <div className="head hunt" ref={top}><div className="when"><b>{lesson ? 'A lesson' : 'Winter morning'}</b><small>{lesson ? 'Buried targets' : count(grades.length, 'truffle')}</small></div><div className="left"><small>Morning</small><Meter of={hunt.left} name="What is left of the morning" /></div>
+        <button type="button" className="go dim slim" data-testid="home" onClick={() => { game.endOuting(); }}>Go home</button></div>
+      <div className="dock hunt" ref={bottom}>
+        <p className="mood" role="status" data-mood={dog.mood}>{line}</p>
+        <div className="row">{sits ? <button type="button" className="go whole" data-testid="praise" onClick={() => { game.praise(); }}>Good dog</button> : <button type="button" className="go whole dim" data-testid="skip" disabled={!ready} onClick={() => { game.skipOuting(); }}>Leave it to {name}<small>{lesson ? 'A plain lesson' : 'Finds a little less'}</small></button>}</div>
+      </div>
+      {lift !== null && <Lift game={game} up={lift.up} nicks={lift.nicks} dug={lift.dug} patient={hunt.setup.patient} name={name} />}
+      {over && lift === null && (
+        <div className="over"><div className="sheet" role="dialog" aria-label="The basket"><h2>{lesson ? 'Well done' : grades.length === hunt.truffles.length ? 'That was all of it' : 'The morning is over'}</h2>
+          <ul className="basket">{grades.map((grade, i) => <li key={i}><Picture name={lesson ? 'icon-basket' : GRADE_WORDS[grade].art} /><small>{lesson ? 'Found' : GRADE_WORDS[grade].name}</small></li>)}</ul>
+          <p>{grades.length === 0 ? 'Nothing this time. The dog enjoyed it anyway.' : lesson ? `${grades.length} of ${hunt.truffles.length} targets. ${name} would like it known who did the work.` : `${name} and the others go on through the rest of the rows.`}</p>
+          <button type="button" className="go whole" data-testid="done" onClick={() => { game.endOuting(); }}>{lesson ? 'Home' : 'Weigh it'}</button></div></div>
+      )}
+    </>
+  );
+}
+
+/** How far a finger goes for a whole lift. */
+const REACH = 300;
+function Lift({ game, up, nicks, dug, patient, name }: { readonly game: Game; readonly up: number; readonly nicks: number; readonly dug: boolean; readonly patient: boolean; readonly name: string }): ReactElement {
+  const from = useRef<number | null>(null), torn = dug ? nicks - 1 : nicks;
+  return (
+    <div className="lift" data-testid="lift" role="dialog" aria-label="Lift the truffle"
+      onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); from.current = event.clientY; }}
+      onPointerMove={(event) => { if (from.current === null) return; game.pull((from.current - event.clientY) / REACH); from.current = event.clientY; }}
+      onPointerUp={() => { from.current = null; }} onPointerCancel={() => { from.current = null; }}>
+      <p>{dug ? `${name} could not wait, and has dug.` : torn > 0 ? 'Gently. The skin tears.' : 'Draw it up slowly.'}</p>
+      <div className="hole"><div className="truffle" key={torn} data-torn={torn > 0} style={{ transform: `translateY(${(1 - up) * 62}%)` }}><Picture name={nicks === 0 ? 'truffle-extra' : nicks === 1 ? 'truffle-good' : nicks === 2 ? 'truffle-nicked' : 'truffle-pieces'} /></div><div className="earth" /></div>
+      <Meter of={up} name="Lifted" />
+      {patient && <button type="button" className="go dim" onPointerDown={(event) => { event.stopPropagation(); }} onClick={() => { game.ease(); }}>Lift it for me</button>}
+    </div>
+  );
+}

@@ -1,0 +1,64 @@
+/** The Season Cards: what each does, and when it can turn up. Their words are in src/story/cards.ts. */
+import { IRRIGATION, seasonOf, yearOf } from './content';
+import { book, clamp, roll, type Dog, type GameState } from './state';
+
+export const newDog = (): Dog => ({ name: 'mudge', schooling: 0, bond: 3, lessons: 0, played: false });
+const planted = (state: GameState): boolean => state.blocks.some(({ tree }) => tree !== null);
+const fruiting = (state: GameState): boolean => state.firstTruffle !== null;
+const can = (state: GameState, dollars: number): boolean => state.cash >= dollars;
+const known = (state: GameState): boolean => state.reputation >= 4;
+
+interface Card { readonly when: (state: GameState) => boolean; readonly play: (state: GameState) => void; readonly weight?: number }
+export const CARDS = {
+  bore: { when: (s) => !s.irrigation && yearOf(s.season) < 6 && can(s, 2_600), play: (s) => { s.irrigation = true; book(s, 'A second-hand bore', -IRRIGATION / 2); } },
+  puppy: { when: (s) => s.dog === null && yearOf(s.season) >= 1 && can(s, 900), weight: 2, play: (s) => { s.dog = newDog(); book(s, 'Mudge', -800); } },
+  limeTruck: { when: (s) => s.season < 3 || (planted(s) && s.blocks.some(({ ph }) => ph < 7.6)), play: (s) => { s.perks.limeHalf = true; } },
+  shells: { when: planted, play: (s) => { for (const block of s.blocks) block.ph = Math.min(8.1, block.ph + 0.08); s.perks.labour -= 1; } },
+  sheep: { when: (s) => planted(s) && s.season > 4, play: (s) => { book(s, 'Grazing', 400); for (const block of s.blocks) if (block.tree !== null) block.roots = Math.max(0, block.roots - 1.5); } },
+  volunteers: { when: known, play: (s) => { s.perks.labour += 2; } },
+  tractor: { when: () => true, play: (s) => { book(s, 'Tractor hire', 300); s.perks.labour -= 1; } },
+  tank: { when: (s) => !s.irrigation && seasonOf(s.season) !== 'summer', play: (s) => { s.perks.rain = Math.max(s.perks.rain, 12); } },
+  almanac: { when: (s) => s.perks.forecast === null && seasonOf(s.season) !== 'summer', play: (s) => { s.perks.forecast = roll(s) < 0.34 ? 'dry' : roll(s) < 0.6 ? 'fair' : 'wet'; } },
+  nursery: { when: (s) => s.season < 5 && s.blocks.some(({ tree }) => tree === null), play: (s) => { s.perks.treesOff = true; } },
+  students: { when: (s) => planted(s) && s.blocks.some((b) => b.tree !== null && b.known.roots === null), weight: 2, play: (s) => {
+    const untested = s.blocks.filter((b) => b.tree !== null && b.known.roots === null);
+    for (let i = 0; i < 4 && untested.length > 0; i += 1) { const [block] = untested.splice(Math.floor(roll(s) * untested.length), 1); if (block !== undefined) readRoots(s, block.id); }
+  } },
+  walk: { when: (s) => planted(s) && s.season > 8 && !s.blocks.every(({ brule }) => brule), play: (s) => {
+    // The two best blocks that show nothing yet, known a little better.
+    for (const block of [...s.blocks].filter((b) => b.tree !== null && !b.brule).sort((a, b) => b.roots - a.roots).slice(0, 2)) readRoots(s, block.id);
+  } },
+  spores: { when: (s) => planted(s), play: (s) => { for (const block of s.blocks) block.mating += Math.sign(50 - block.mating) * Math.min(4, Math.abs(50 - block.mating)); } },
+  school: { when: planted, play: (s) => { s.reputation = Math.min(10, s.reputation + 1); s.perks.labour -= 1; } },
+  paper: { when: (s) => fruiting(s), play: (s) => { s.perks.tours = 4; } },
+  butter: { when: fruiting, play: (s) => { book(s, 'Truffle butter', 120 + 25 * Math.round(s.reputation)); } },
+  chef: { when: (s) => fruiting(s) || yearOf(s.season) >= 4, play: (s) => { s.perks.chef = true; } },
+  holiday: { when: (s) => s.loan > 0, play: (s) => { s.perks.noInterest = true; } },
+  grant: { when: (s) => s.season < 8 && known(s), play: (s) => { book(s, 'The Long Furrow Fund', 1_500); s.perks.labour -= 2; } },
+  rest: { when: (s) => s.dog !== null, play: (s) => { if (s.dog !== null) s.dog.bond = Math.min(10, s.dog.bond + 1.5); } },
+  oldDog: { when: (s) => s.dog !== null && s.dog.schooling < 4, play: (s) => { if (s.dog !== null) s.dog.schooling = Math.min(5, s.dog.schooling + 0.5); } },
+  honey: { when: (s) => s.season > 4, play: (s) => { book(s, 'Honey at the gate', 160); } },
+  sleep: { when: () => true, play: (s) => { s.perks.labour += 1; } },
+} as const satisfies Record<string, Card>;
+export type CardId = keyof typeof CARDS;
+export const isCard = (id: string): id is CardId => Object.hasOwn(CARDS, id);
+
+/** What a laboratory says of a block: a span, never a point, and the narrower for being asked twice. */
+export function readRoots(state: GameState, id: number): void {
+  const block = state.blocks[id];
+  if (block === undefined) return;
+  const wide = block.known.roots === null ? 9 : 5, off = (roll(state) - 0.5) * wide, at = state.season, span = (value: number, w: number): { lo: number; hi: number; at: number } => ({ lo: Math.round(clamp(value + off - w, 0, 100)), hi: Math.round(clamp(value + off + w, 0, 100)), at });
+  block.known.roots = span(block.roots, wide);
+  // A laboratory can say for certain that there is none.
+  block.known.rival = block.rival === 0 ? { lo: 0, hi: 0, at } : span(Math.max(6, block.rival), 6);
+  block.known.mating = { value: Math.round(block.mating), at };
+}
+
+/** Two different cards, and not the ones from last time. */
+export function deal(state: GameState): void {
+  const pool = (Object.entries(CARDS) as [CardId, Card][]).filter(([id, card]) => card.when(state) && !state.dealt.includes(id)).flatMap(([id, { weight = 1 }]) => Array.from({ length: weight }, () => id)), cards: CardId[] = [];
+  while (cards.length < 2 && pool.some((id) => !cards.includes(id))) { const left = pool.filter((id) => !cards.includes(id)), card = left[Math.floor(roll(state) * left.length)]; if (card !== undefined) cards.push(card); }
+  state.cards = cards;
+  state.dealt = [...cards, ...state.dealt].slice(0, 6);
+}
+

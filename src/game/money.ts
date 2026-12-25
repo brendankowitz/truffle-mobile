@@ -1,0 +1,66 @@
+/** Credit, costs and sales. */
+import { COSTS, FENCE, GOAL, IRRIGATION, LAND, PRICE, RATINGS, SALE, STOCKS, TOUR, TREES_A_BLOCK, type Rating } from './content';
+import { book, type GameState } from './state';
+
+/** What the bank thinks the orchard is worth. It can count trees, fences and last year's harvest, and nothing else. */
+export function worth(state: GameState): number {
+  const trees = state.blocks.reduce((sum, { stock }) => sum + (stock === null ? 0 : STOCKS[stock].price * TREES_A_BLOCK * 0.35), 0);
+  const last = state.years.at(-2)?.kg ?? 0, now = state.years.at(-1)?.kg ?? 0;
+  return Math.round((LAND + trees + (state.fence ? FENCE * 0.5 : 0) + (state.irrigation ? IRRIGATION * 0.5 : 0) + Math.max(last, now) * PRICE * 1.5) / 100) * 100;
+}
+/** How much more can be borrowed. */
+export const creditLeft = (state: GameState): number => Math.max(0, Math.floor((worth(state) * RATINGS[state.rating].line - state.loan) / 500) * 500);
+/** What a season costs, whatever is done in it. */
+export function seasonCosts(state: GameState): { readonly upkeep: number; readonly interest: number; readonly dog: number } {
+  const { rate } = RATINGS[state.rating];
+  return { upkeep: COSTS.upkeep, interest: state.perks.noInterest ? 0 : Math.round(((state.loan + Math.max(0, -state.cash)) * rate) / 4), dog: state.dog === null ? 0 : COSTS.dog };
+}
+/** The seasons that the money lasts if nothing comes in, or null when it lasts a good while. */
+export function runway(state: GameState): number | null {
+  const { upkeep, interest, dog } = seasonCosts(state), all = Math.floor(Math.max(0, state.cash) / (upkeep + interest + dog));
+  return all <= 8 ? all : null;
+}
+export const tourPays = (state: GameState): number => TOUR.base + TOUR.each * Math.round(state.reputation) + (state.perks.tours > 0 ? 100 : 0);
+export const kiloPrice = (state: GameState): number => Math.round(PRICE * state.market);
+
+export interface Sale { readonly restaurant: number; readonly broker: number; readonly rival: number; readonly missing: number; readonly money: number; readonly fine: number; readonly lost: number }
+/** What this winter's crop would bring. The market sheet shows exactly what `sell` does. */
+export function saleOf(state: GameState, passOff = false): Sale {
+  const { crop } = state, none = { restaurant: 0, broker: 0, rival: 0, missing: state.signed, money: 0, fine: Math.round(state.signed * kiloPrice(state) * SALE.penalty), lost: 0 };
+  if (crop === null) return none;
+  const kilo = kiloPrice(state), good = crop.black + (passOff ? crop.rival : 0), restaurant = Math.min(state.signed, good), broker = good - restaurant, missing = state.signed - restaurant;
+  const chef = state.perks.chef ? 1.1 : 1, table = state.lifeline === 'coop' ? 0.9 : 1;
+  const money = kilo * crop.quality * table * (restaurant * SALE.restaurant * chef + broker * SALE.broker) + kilo * SALE.broker * (crop.over * SALE.over + crop.unripe * SALE.unripe + (passOff ? 0 : crop.rival * SALE.brumale));
+  // Whoever bought a share takes it before anybody else.
+  const lost = state.lifeline === 'share' ? money * 0.25 : 0;
+  return { restaurant, broker, rival: passOff ? 0 : crop.rival, missing, money: Math.round(money), fine: Math.round(missing * kilo * SALE.penalty), lost: Math.round(lost) };
+}
+export function sell(state: GameState, passOff = false): void {
+  const sale = saleOf(state, passOff), { crop } = state;
+  if (sale.money > 0) book(state, 'Truffles sold', sale.money);
+  if (sale.lost > 0) book(state, 'Aurum’s quarter', -sale.lost);
+  if (sale.fine > 0) { book(state, 'Short on the contract', -sale.fine); state.reputation = Math.max(0, state.reputation - 1); }
+  else if (state.signed > 0) state.reputation = Math.min(10, state.reputation + 1);
+  if (crop !== null) book(state, 'Washing, grading, freight', -(crop.black + crop.over + crop.unripe + crop.rival) * COSTS.kilo);
+  state.signed = 0;
+  state.crop = null;
+}
+
+export const goalMet = (state: GameState): boolean => state.bestKg >= GOAL.kg && state.loan <= 0 && state.owed <= 0;
+
+const DOWN: Readonly<Record<Rating, Rating>> = { A: 'C', B: 'C', C: 'D', D: 'D' }, UP: Readonly<Record<Rating, Rating>> = { D: 'C', C: 'B', B: 'A', A: 'A' };
+/** Closes a year. Returns whether the bank has lost patience. */
+export function closeYear(state: GameState): boolean {
+  const year = state.years.at(-1);
+  if (year === undefined) return false;
+  year.cash = state.cash;
+  if (state.cash < 0) {
+    state.strikes += 1; state.goodYears = 0; state.rating = DOWN[state.rating];
+    return state.strikes >= 2;
+  }
+  state.strikes = 0;
+  state.goodYears = year.income > year.costs ? state.goodYears + 1 : 0;
+  // One good year mends a C. An A takes two.
+  if (state.goodYears >= (state.rating === 'B' ? 2 : 1) && state.rating !== 'A') { state.rating = UP[state.rating]; state.goodYears = 0; }
+  return false;
+}

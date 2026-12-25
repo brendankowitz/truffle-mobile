@@ -1,0 +1,47 @@
+/** What is kept between visits: the orchard that is open, the Almanac, the notebook and the settings. */
+import { isRecord, isWhole } from '@game/check';
+import { NOTHING, type Carry } from '@game/newGame';
+import { isState, type GameState } from '@game/state';
+
+export interface Settings { readonly sound: boolean; /** The dog waits as long as it takes. */ readonly patient: boolean; readonly large: boolean; readonly calm: boolean }
+export interface Profile {
+  readonly version: 1;
+  readonly settings: Settings;
+  readonly run: GameState | null;
+  /** Pages of the Almanac, and those that nobody has looked at yet. */
+  readonly pages: readonly string[]; readonly unread: readonly string[];
+  /** The player's own line under Mags's. */
+  readonly note: string;
+  readonly orchards: number; readonly bestKg: number; readonly wins: number;
+  readonly carry: Carry;
+}
+export interface ProfileStore { read(): string | null; write(text: string): void }
+const KEY = 'trufflewick.profile.1';
+export const browserStore: ProfileStore = {
+  read: () => { try { return localStorage.getItem(KEY); } catch { return null; } },
+  // A full or forbidden store must not stop the game.
+  write: (text) => { try { localStorage.setItem(KEY, text); } catch { /* The game goes on, unsaved. */ } },
+};
+export const newProfile = (): Profile => ({ version: 1, settings: { sound: true, patient: false, large: false, calm: false }, run: null, pages: [], unread: [], note: '', orchards: 0, bestKg: 0, wins: 0, carry: NOTHING });
+
+const words = (value: unknown): string[] => (Array.isArray(value) ? value.filter((one) => typeof one === 'string') : []);
+const amount = (value: unknown): number => (typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : 0);
+/** Takes from a save whatever can be trusted. A run that cannot is dropped, and nothing else is lost with it. */
+export function parseProfile(text: string | null): { readonly profile: Profile; /** False for a save from a later game, which is left alone. */ readonly writable: boolean } {
+  const fresh = newProfile();
+  let raw: unknown;
+  try { raw = JSON.parse(text ?? 'null'); } catch { return { profile: fresh, writable: true }; }
+  if (!isRecord(raw)) return { profile: fresh, writable: true };
+  if (isWhole(raw['version'], 2)) return { profile: fresh, writable: false };
+  const settings = isRecord(raw['settings']) ? raw['settings'] : {}, carry = isRecord(raw['carry']) ? raw['carry'] : {}, set = (key: keyof Settings): boolean => (typeof settings[key] === 'boolean' ? settings[key] : fresh.settings[key]);
+  return {
+    writable: true,
+    profile: {
+      version: 1, settings: { sound: set('sound'), patient: set('patient'), large: set('large'), calm: set('calm') }, run: isState(raw['run']) ? (raw['run'] as GameState) : null, pages: words(raw['pages']), unread: words(raw['unread']),
+      note: typeof raw['note'] === 'string' ? raw['note'].slice(0, 400) : '', orchards: amount(raw['orchards']), bestKg: amount(raw['bestKg']), wins: amount(raw['wins']),
+      carry: { cash: Math.min(12_000, amount(carry['cash'])), reputation: Math.min(2, amount(carry['reputation'])), mudge: carry['mudge'] === true },
+    },
+  };
+}
+/** What goes along to the next orchard: a tenth of the money, some of the good name, and the dog. */
+export const carryFrom = ({ cash, reputation, dog }: GameState): Carry => ({ cash: Math.min(12_000, Math.round(Math.max(0, cash) / 1000) * 100), reputation: Math.min(2, Math.floor(reputation / 4)), mudge: dog !== null });
