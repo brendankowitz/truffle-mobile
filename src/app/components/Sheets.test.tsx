@@ -61,6 +61,8 @@ it.each(['pigs', 'wrong', 'cabbage'] as const)('tells of %s, hears the answer, a
   tap('guess-true');
   expect(state.event?.step).toBe('guessed');
   expect(screen.getByText(words.truth)).toBeInTheDocument();
+  // Only the pigs happened as told, so 'true' is right for them and wrong for the others.
+  expect(screen.getByRole('dialog')).toHaveTextContent(id === 'pigs' ? 'You had it right.' : 'Not what you guessed.');
   expect(Object.values(LABEL_WORDS)).toContain(screen.getByRole('heading', { level: 3 }).textContent);
   tap('goon');
   expect(state.event).toBeNull();
