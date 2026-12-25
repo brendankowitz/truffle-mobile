@@ -22,7 +22,7 @@ const careful = sample('careful'), bargain = sample('bargain', { stock: 'bargain
 const neverLimes = sample('never limes', { doses: 0, top: false }), twoDoses = sample('two dressings, no top-ups', { doses: 2, top: false }), rake = sample('rake', { way: 'rake' }), noWater = sample('no water', NO_WATER);
 
 describe('a careful grower', () => {
-  // Measured 94%, and 88% to 96% over eight draws of 400 seeds.
+  // Measured 94%, and 91% to 96% over eight draws of 400 seeds.
   it('nearly always wins', () => { expect(won(careful)).toBeGreaterThanOrEqual(0.85); });
 
   // The design's good orchard harvests 1, 4, 10, 20, 40 and 50 kg in years 5 to 10. The figures here are its means over 3,200 seeds, a little kinder than the table in years 5 and 7.
@@ -45,19 +45,19 @@ describe('irrigation', () => {
 describe('the mistakes that lose', () => {
   it('never wins without lime', () => { expect(won(neverLimes)).toBe(0); });
   it('never wins with two dressings and no top-ups', () => { expect(won(twoDoses)).toBe(0); });
-  // A rake wins about one run in a thousand, when everything else goes right.
+  // A rake wins fewer than one run in a thousand, when everything else goes right.
   it('all but never wins with a rake', () => { expect(won(rake)).toBeLessThanOrEqual(0.01); });
 });
 
 describe('cheap trees', () => {
-  // Measured 52% for bargain trees (49% to 56% over eight draws) and 72% for home-grown ones (64% to 77%). The bands are about four standard errors each way.
+  // Measured 52% for bargain trees (48% to 58% over eight draws) and 74% for home-grown ones (69% to 74%). The bands are three standard errors or more from the means of those draws.
   it.each([['bargain', bargain, 0.42, 0.62], ['home-grown', diy, 0.59, 0.79]])('make %s trees a gamble', (_, runs, low, high) => {
     expect(won(runs)).toBeGreaterThan(low);
     expect(won(runs)).toBeLessThan(high);
     expect(won(runs)).toBeLessThan(won(careful));
   });
 
-  // Certified trees leave about $26,900 after year 0 and $9,800 after year 4 against $42,000 and more, and give 50 kg in year 10 against about 20.
+  // Certified trees leave about $27,100 after year 0 and $10,000 after year 4 against $42,000 and more, and give 50 kg in year 10 against about 20.
   it.each([['bargain', bargain], ['home-grown', diy]])('leave more money early and less truffle late: %s', (_, runs) => {
     for (const year of [0, 4]) expect(cash(runs, year)).toBeGreaterThan(cash(careful, year));
     for (const year of [8, 9, 10]) expect(kg(runs, year)).toBeLessThan(kg(careful, year));
