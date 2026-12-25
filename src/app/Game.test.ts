@@ -1,0 +1,233 @@
+/** Everything round the rules: what is saved, what is held, the mornings out, and the other tab. */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { newDog } from '@game/cards';
+import { newGame } from '@game/newGame';
+import type { GameState, Phase } from '@game/state';
+import { hasFruit } from '@game/step';
+import { newProfile, type Profile } from '@progress/profile';
+import { SoundEngine } from './audio/SoundEngine';
+import { reach, StageStub, store, stubMedia, type Kept } from './drive.testkit';
+import { Game } from './Game';
+
+vi.mock('@render/Stage', async () => ({ Stage: (await import('./drive.testkit')).StageStub }));
+/** A game listens to the page for as long as it lives, so each test takes its games' ears away again. */
+const heard: (() => void)[] = [];
+beforeEach(() => {
+  stubMedia();
+  for (const target of [window, document]) {
+    const add = target.addEventListener.bind(target);
+    vi.spyOn(target, 'addEventListener').mockImplementation((type: string, listener: EventListenerOrEventListenerObject) => { add(type, listener); heard.push(() => { target.removeEventListener(type, listener); }); });
+  }
+});
+afterEach(() => { for (const remove of heard.splice(0)) remove(); vi.restoreAllMocks(); });
+
+const settings = { ...newProfile().settings, calm: true };
+/** A game with its picture up, on the title. */
+async function open(kept: Kept = store()): Promise<{ game: Game; kept: Kept; stage: StageStub }> {
+  const game = new Game(kept);
+  game.attach(document.createElement('div'));
+  await vi.waitFor(() => { expect(game.screen).toBe('title'); });
+  return { game, kept, stage: StageStub.last };
+}
+/** One that has gone on with the given orchard. */
+async function playing(run: GameState, profile: Partial<Profile> = {}): Promise<{ game: Game; kept: Kept; stage: StageStub; state: GameState }> {
+  const up = await open(store({ run, ...profile }));
+  up.game.goOn();
+  return { ...up, state: up.game.state as GameState };
+}
+const winter = (): GameState => reach((s) => s.phase === 'work' && s.season > 26 && hasFruit(s) && !s.harvested && s.labour >= 3 && s.cash > 1000 && s.seen.includes('wrong'));
+
+describe('saving', () => {
+  it('keeps a new orchard at once, and counts it', async () => {
+    const { game, kept } = await open();
+    game.begin();
+    expect([game.screen, game.letter, kept.profile().orchards]).toEqual(['play', true, 1]);
+    expect(kept.profile().run).toEqual(game.state);
+  });
+  it('keeps what came of every command', async () => {
+    const { game, kept } = await playing(newGame(5));
+    for (const command of [{ type: 'job', job: 'lime', blocks: [0, 1] }, { type: 'borrow', amount: 1000 }, { type: 'end' }, { type: 'card', pick: 0 }] as const) {
+      const writes = kept.writes;
+      game.do(command);
+      expect(kept.writes).toBeGreaterThan(writes);
+      expect(kept.profile().run).toEqual(JSON.parse(JSON.stringify(game.state)));
+    }
+    expect(game.state?.season).toBe(1);
+  });
+  const PHASES: readonly (readonly [string, Phase, (s: GameState) => boolean])[] = [
+    ['work', 'work', () => true], ['an event unanswered', 'event', (s) => s.event?.step === 'ask'], ['an event told', 'event', (s) => s.event?.step === 'told'], ['an event guessed', 'event', (s) => s.event?.step === 'guessed'],
+    ['a hunt', 'hunt', () => true], ['the market', 'market', () => true], ['an evening', 'evening', () => true], ['a lifeline', 'lifeline', () => true], ['the loan cleared', 'won', () => true],
+  ];
+  it.each(PHASES)('comes back to %s after a reload', async (_, phase, more) => {
+    const run = reach((s) => s.phase === phase && more(s));
+    const { game, stage } = await playing(run);
+    expect(game.screen).toBe('play');
+    expect(game.state).toEqual(run);
+    if (phase === 'hunt') await vi.waitFor(() => { expect(game.outing?.ready).toBe(true); });
+    else expect(stage.openHunt).not.toHaveBeenCalled();
+  });
+  it('saves when the page is hidden or left', async () => {
+    const { game, kept } = await playing(newGame(5));
+    (game.state as GameState).cash = 123;
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(kept.profile().run?.cash).toBe(123);
+    (game.state as GameState).cash = 456;
+    window.dispatchEvent(new Event('pagehide'));
+    expect(kept.profile().run?.cash).toBe(456);
+  });
+  it('carries over money and the dog when the book is closed, and drops the run', async () => {
+    const run = reach((s) => s.phase === 'won');
+    Object.assign(run, { cash: 25_000, reputation: 9, dog: newDog() });
+    const { game, kept } = await playing(run);
+    game.do({ type: 'finish' });
+    expect(kept.profile()).toMatchObject({ run: null, wins: 1, bestKg: run.bestKg, carry: { cash: 2500, reputation: 2, mudge: true } });
+    game.title();
+    expect([game.state, kept.profile().run]).toEqual([null, null]);
+    game.begin();
+    expect(game.state).toMatchObject({ cash: 72_500, dog: { name: 'mudge' } });
+  });
+});
+
+describe('another tab', () => {
+  const later = (): string => JSON.stringify({ ...newProfile(), note: 'from next door', run: newGame(9) });
+  it('makes this one step back, and take what was saved there', async () => {
+    const { game, kept, stage } = await playing(newGame(5));
+    kept.text = later();
+    const writes = kept.writes;
+    window.dispatchEvent(new StorageEvent('storage'));
+    expect([game.screen, game.state, game.outing, game.profile.note, kept.writes]).toEqual(['title', null, null, 'from next door', writes]);
+    expect(stage.closeHunt).toHaveBeenCalled();
+    game.goOn();
+    expect(game.state).toMatchObject({ seed: 9 });
+  });
+  const NEWER = JSON.stringify({ version: 2, everything: 'else' });
+  it('never writes over a save from a later game', async () => {
+    const { game, kept } = await open(store(NEWER));
+    game.begin();
+    game.do({ type: 'job', job: 'lime', blocks: [0] });
+    game.set({ sound: false });
+    game.write('mine');
+    game.title();
+    window.dispatchEvent(new Event('pagehide'));
+    expect([game.kept, kept.writes, kept.text]).toEqual([false, 0, NEWER]);
+  });
+  it('nor over one that another tab has brought', async () => {
+    const { game, kept } = await playing(newGame(5));
+    kept.text = NEWER;
+    const writes = kept.writes;
+    window.dispatchEvent(new StorageEvent('storage'));
+    game.do({ type: 'end' });
+    game.title();
+    expect([game.kept, kept.writes, kept.text]).toEqual([false, writes, NEWER]);
+  });
+});
+
+describe('what is held', () => {
+  const held = (game: Game): number => game.held?.blocks.length ?? -1;
+  it('takes no more blocks than there is money for', async () => {
+    const { game, state } = await playing(newGame(5));
+    state.cash = 200;
+    game.hold('lime');
+    for (let id = 0; id < 5; id += 1) game.mark(id, true);
+    expect(game.held?.blocks).toEqual([0, 1, 2]);
+    game.markAll();
+    expect(held(game)).toBe(0);
+    game.markAll();
+    expect(held(game)).toBe(3);
+  });
+  it('takes no more than there is labour for, and lets go of blocks again', async () => {
+    const { game, state } = await playing(newGame(5));
+    state.labour = 1;
+    game.hold('lime');
+    game.markAll();
+    expect(held(game)).toBe(5);
+    game.mark(19, true);
+    expect(held(game)).toBe(5);
+    game.tapBlock(0);
+    expect(game.held?.blocks).toEqual([1, 2, 3, 4]);
+  });
+  it('lets blocks go when the trees that are picked are slower to plant', async () => {
+    const { game, state } = await playing(newGame(5));
+    state.labour = 1;
+    game.hold('plant');
+    game.markAll();
+    expect(held(game)).toBe(5);
+    game.choose({ stock: 'diy' });
+    expect(held(game)).toBe(3);
+  });
+  it('is done on the marked blocks, and then let go', async () => {
+    const { game, state, stage } = await playing(newGame(5));
+    game.hold('lime');
+    game.doHeld();
+    expect(game.held).not.toBeNull();
+    game.mark(2, true); game.mark(7, true);
+    game.doHeld();
+    expect(state.blocks.flatMap(({ id, doses }) => (doses > 0 ? [id] : []))).toEqual([2, 7]);
+    expect([game.held, state.labour, stage.puff.mock.calls[0]?.[0]]).toEqual([null, 4, [2, 7]]);
+  });
+});
+
+describe('a morning out', () => {
+  async function setOut(patient = false): Promise<{ game: Game; kept: Kept; stage: StageStub; state: GameState }> {
+    const up = await playing(winter(), { settings: { ...settings, patient } });
+    up.game.look('hire'); up.game.tapBlock(5); up.game.setOut();
+    return up;
+  }
+  it('opens with the harvest, and tells the dog how patient to be', async () => {
+    for (const patient of [true, false]) {
+      const { game, stage, state } = await setOut(patient);
+      await vi.waitFor(() => { expect(game.outing?.ready).toBe(true); });
+      expect([state.phase, state.start, game.outing?.who, game.outing?.hunt.setup.patient]).toEqual(['hunt', 5, 'biscotti', patient]);
+      expect(stage.openHunt.mock.calls[0]?.[0]).toBe(game.outing?.hunt);
+    }
+  });
+  it.each(['endOuting', 'skipOuting'] as const)('goes to market on %s', async (way) => {
+    const { game, stage, state } = await setOut();
+    const writes = vi.spyOn(game, 'do');
+    game[way]();
+    expect([game.outing, state.phase]).toEqual([null, 'market']);
+    expect(stage.closeHunt).toHaveBeenCalled();
+    expect(writes.mock.calls[0]?.[0]).toMatchObject(way === 'endOuting' ? { type: 'hunted', result: { found: 0 } } : { type: 'hunted', result: null });
+  });
+  it('leaves it to the dog when the picture of the hunt cannot be had', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const { game, stage, state } = await playing(winter());
+    stage.openHunt.mockRejectedValueOnce(new Error('no net'));
+    game.look('hire'); game.tapBlock(5); game.setOut();
+    await vi.waitFor(() => { expect(state.phase).toBe('market'); });
+    expect(game.outing).toBeNull();
+    expect(error).toHaveBeenCalled();
+  });
+  it.each([['endOuting', 0.8], ['skipOuting', 0.94]] as const)('is a lesson when training, ended by %s', async (way, schooling) => {
+    const run = newGame(5);
+    run.dog = newDog();
+    const { game, state } = await playing(run);
+    game.train();
+    expect([game.outing?.lesson, state.phase]).toEqual([true, 'work']);
+    game[way]();
+    expect([game.outing, state.dog?.lessons, state.labour]).toEqual([null, 1, 4]);
+    expect(state.dog?.schooling).toBeCloseTo(schooling);
+  });
+});
+
+describe('the settings', () => {
+  it('are kept for next time', async () => {
+    const { game, kept, stage } = await open(store({ settings: newProfile().settings }));
+    game.set({ sound: false, large: true, patient: true, calm: true });
+    expect(stage.still).toBe(true);
+    expect((await open(kept)).game.profile.settings).toEqual({ sound: false, large: true, patient: true, calm: true });
+  });
+  it('make no sound at all with sound off, and some with it on', async () => {
+    const play = vi.spyOn(SoundEngine.prototype, 'play'), unlock = vi.spyOn(SoundEngine.prototype, 'unlock');
+    const { game } = await open(store({ settings: { ...settings, sound: false } }));
+    game.begin(); game.hold('lime'); game.markAll(); game.doHeld(); game.do({ type: 'end' });
+    window.dispatchEvent(new Event('pointerup'));
+    expect([play.mock.calls.length, unlock.mock.calls.length]).toEqual([0, 0]);
+    game.set({ sound: true });
+    game.go('farm');
+    window.dispatchEvent(new Event('pointerup'));
+    expect(play).toHaveBeenCalled();
+    expect(unlock).toHaveBeenCalled();
+  });
+});

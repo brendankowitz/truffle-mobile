@@ -1,5 +1,7 @@
 /** For the tests of the shell: real orchards played with apply, and stand-ins for the store, the phone and the picture. */
+import { vi } from 'vitest';
 import { seasonOf, yearOf, type JobId, type Stock } from '@game/content';
+import type { Hunt } from '@game/hunt';
 import { newGame } from '@game/newGame';
 import { createRng } from '@game/rng';
 import type { Block, GameState, Way } from '@game/state';
@@ -53,7 +55,7 @@ export function reach(wanted: (state: GameState) => boolean, seeds = 400): GameS
   throw new Error('No orchard came to that');
 }
 
-/** The same orchard to look at, with everything out of sight made otherwise. */
+/** The same orchard to look at, with everything out of sight made otherwise. What a card has told of next summer, in `perks`, is in sight. */
 export function otherwise(state: GameState, seed: number): GameState {
   const rng = createRng(seed), some = (most: number): number => rng.next() * most, other = structuredClone(state);
   for (const block of other.blocks) {
@@ -78,3 +80,12 @@ export function store(profile: Partial<Profile> | string = {}): Kept {
 }
 /** jsdom has no media queries. */
 export function stubMedia(): void { window.matchMedia = (media) => ({ matches: false, media, addEventListener: () => undefined, removeEventListener: () => undefined }) as unknown as MediaQueryList; }
+/** The canvas, which jsdom cannot draw. Each test sees what was asked of the last one made. */
+export class StageStub {
+  static last: StageStub;
+  static create(): Promise<StageStub> { return Promise.resolve(StageStub.last = new StageStub()); }
+  still = false;
+  onFrame = vi.fn(); onGraphics = vi.fn(); rest = vi.fn(); room = vi.fn(); puff = vi.fn(); drawHunt = vi.fn(); drawOrchard = vi.fn(); closeHunt = vi.fn();
+  openHunt = vi.fn<(hunt: Hunt, tree: string, who: string, calm: boolean) => Promise<void>>(() => Promise.resolve());
+  toField = vi.fn(() => null); blockAt = vi.fn<() => number | null>(() => null);
+}
