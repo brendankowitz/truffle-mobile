@@ -113,7 +113,7 @@ There is no clock outside the hunt. The state has a `phase`, each command is onl
 
 Winter's weather shows at once, because it decides whether there are flies. In the other seasons it shows in the evening. The card "An old forecaster" settles next summer's weather, but the game does not tell the player yet.
 
-After winter's card the year is closed. Below zero it is a strike, and the rating drops. A second strike in a row brings the Lifeline, and after that has been used it ends the run. A year in profit lifts a C or a D by one step, and two in a row lift a B to an A.
+After winter's card the year is closed. Below zero it is a strike, and an A or a B drops to C. A second strike in a row drops it to D and brings the Lifeline, and after that has been used it ends the run. A year in profit lifts a C or a D by one step, and two in a row lift a B to an A.
 
 The run is won when the best winter so far is 20 kg or more, the loan is nil and Ferris has been paid back. The player may then stay until year 10.
 
@@ -156,12 +156,12 @@ A lesson is the same hunt with one to three targets.
 Everything is in one entry of `localStorage`, `trufflewick.profile.1`: the open run, the Almanac, the player's note, the settings, and what goes along to the next orchard. It is written after every command and when the game is put away.
 
 - **A hunt is not saved halfway.** It starts again with the same truffles, because its seed comes from the run and the season. A lesson that is cut short has cost nothing.
-- **Every field of a run is checked** when it is read. TypeScript refuses a new field in the state that has no check. A run with one bad field is dropped, and the Almanac, the note and the settings stay.
+- **Every field of a run is checked** when it is read. TypeScript refuses a new field in the state that has no check. `src/game/saved.ts` then checks that the fields agree with each other, such as a market that has a crop to sell. A run that fails either is dropped, and the Almanac, the note and the settings stay.
 - **A save from a newer version is never written over**, unless the player clears it. The title says so.
 - **Two tabs** share one save. When one saves, the other takes that in and goes back to its title.
 - **The next orchard** gets a tenth of the cash (at most $12,000), up to 2 reputation, and Mudge, if there was one, half trained. Almanac pages stay for good.
 
-A field that old saves lack makes their open run fail the check, and it is dropped. Before publishing such a change, fill the field in `parseProfile` before `isState` looks at the run. Raising the version does not help by itself: `parseProfile` takes version 2 or above for a later game's save, and nothing converts old ones.
+A field that old saves lack makes their open run fail the check, and it is dropped. Before publishing such a change, fill the field in `parseProfile` before `isRun` looks at the run. Raising the version does not help by itself: `parseProfile` takes version 2 or above for a later game's save, and nothing converts old ones.
 
 ## Without a net
 
@@ -234,9 +234,57 @@ GitHub runs the first two for every pull request, and the first again before it 
 
 For each player the report gives how many win and when, how many need the Lifeline, how many lose the orchard, and the harvest and cash by year. The hunt is not played but given a result by the player's skill. The yearly figures can be laid beside the design's two ledgers, bearing in mind what those leave out.
 
-Two limits. The scripted players know the true crop when they sign a contract, which no person does, so contracts look better in the report than they are. And the report only prints: it fails nothing when the balance shifts.
+They see only what a person could: their own tests, the ledger, and whether there is truffle to look for, which the app tells everybody.
 
-The figures are not in this document yet.
+`balance.test.ts` fails when the balance shifts: when a careful grower stops winning or strays from the design's harvests, when a mistake that should lose starts to win, when cheap trees stop being a gamble, or when irrigation stops paying in dry years. Its limits lie well outside what chance does to 400 runs. After changing a number, look at the whole table too:
+
+```bash
+REPORT=1 npx vitest run tests/balance/report.test.ts --reporter=verbose
+```
+
+**The careful grower** limes three times before planting, tops up, buys 400 certified hazels, a fence and irrigation, tests, weeds, works in town and gives tours, promises 70% of last winter's harvest, and hires a dog. The others differ from that only as the table says. Each played the same 120 seeds, so a share of wins can be off by up to 9 points either way.
+
+| Player | Wins | In year | Needs the Lifeline | kg in year 8 | kg in year 10 | Cash after year 10 |
+|---|---|---|---|---|---|---|
+| Careful | 93% | 8.8 | 6% | 20.7 | 48.6 | $71,400 |
+| Trains Mudge instead of hiring | 98% | 8.6 | 8% | 25.4 | 58.6 | $94,200 |
+| Only oak | 86% | 9.4 | 24% | 13.6 | 51.3 | $50,600 |
+| Half oak, half hazel | 90% | 9.2 | 8% | 17.7 | 49.9 | $61,900 |
+| Bargain trees | 53% | 9.6 | 0% | 8.7 | 20.0 | $29,400 |
+| Do-it-yourself trees | 72% | 9.6 | 0% | 9.3 | 21.3 | $35,800 |
+| Limes once, then plants | 33% | 9.9 | 13% | 6.2 | 20.8 | $13,200 |
+| Never limes | 0% | | 42% | 0.0 | 0.0 | $2,500 |
+| No town work or tours | 83% | 9.4 | 82% | 18.7 | 45.8 | $36,200 |
+| No irrigation | 93% | 9.0 | 0% | 18.0 | 44.1 | $61,800 |
+| No tests | 91% | 8.7 | 1% | 20.4 | 41.1 | $68,600 |
+| No weeding | 90% | 9.1 | 8% | 17.7 | 42.6 | $58,400 |
+| Never promises anything | 91% | 9.0 | 6% | 20.7 | 48.6 | $56,200 |
+| Rakes | 0% | | 6% | 7.8 | 16.5 | $13,600 |
+| Hunts badly | 87% | 9.3 | 7% | 16.4 | 38.4 | $37,800 |
+| Learner | 77% | 9.4 | 2% | 12.5 | 28.8 | $32,800 |
+| Learner without paid work | 68% | 9.5 | 14% | 16.9 | 34.8 | $27,800 |
+| First-timer | 0% | | 97% | 1.6 | 2.0 | -$100 |
+
+The learner trains Mudge, hunts less well, promises less, plants a third in oak, and neither tests, tops up nor weeds. The one without paid work plants only hazel, weeds, and borrows when short. The first-timer limes twice, never tops up, tests or takes paid work, trains Mudge, and plants a third in oak.
+
+What it shows:
+
+- **The good orchard is where the design wants it.** The design's ledger harvests 1, 4, 10, 20, 40 and 50 kg in years 5 to 10. The careful grower's mean is 1.2, 4.0, 9.8, 20.7, 36.7 and 48.6.
+- **Lime decides the run.** Two dressings without top-ups never win, however good the rest is.
+- **Cheap trees leave more cash early and less truffle late**, and win about half to three quarters of the time.
+- **The Lifeline is not at 30% for a script that errs like a beginner.** It is at 97% for the first-timer. That says how hard those habits are punished, not how often people will have them.
+
+**Does irrigation pay?** On hazel, yes, unless the summers are kind. This compares cash less all debts at the end, for the careful grower with and without it, over 2,400 other seeds:
+
+| Dry summers in years 5 to 10 | With | Without | Difference |
+|---|---|---|---|
+| None | $65,400 | $68,200 | -$2,800 |
+| One | $71,200 | $65,800 | $5,400 |
+| Two | $74,300 | $63,700 | $10,600 |
+| Three or more | $80,600 | $59,200 | $21,500 |
+| All runs | $74,200 | $63,500 | $10,700 |
+
+The first row rests on about 230 runs a side, so it says little more than that irrigation then earns nothing.
 
 ## Publishing
 
