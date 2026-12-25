@@ -17,21 +17,14 @@ import { Kennel } from './Kennel';
 import { Ledger } from './Ledger';
 import { Face, Meter, Picture } from './Parts';
 import { Sheets } from './Sheets';
+import { useRoom } from './useRoom';
 import { useSure } from './useSure';
 
 const TABS: readonly { readonly id: Tab; readonly name: string; readonly icon: string }[] = [{ id: 'ground', name: 'Ground', icon: 'lime' }, { id: 'farm', name: 'Farm', icon: 'work' }, { id: 'kennel', name: 'Kennel', icon: 'dog' }, { id: 'bank', name: 'Bank', icon: 'bank' }];
 
 export function Play({ game, state }: { readonly game: Game; readonly state: GameState }): ReactElement {
   const top = useRef<HTMLDivElement>(null), bottom = useRef<HTMLDivElement>(null), [ledger, setLedger] = useState(false), hunting = game.outing !== null, working = state.phase === 'work' && !hunting;
-  useEffect(() => {
-    const measure = (): void => { const high = top.current?.getBoundingClientRect(), low = bottom.current?.getBoundingClientRect(); game.room(high?.bottom ?? 0, low === undefined ? 0 : window.innerHeight - low.top); };
-    measure();
-    if (typeof ResizeObserver === 'undefined') return;
-    const watch = new ResizeObserver(measure);
-    for (const one of [top.current, bottom.current]) if (one !== null) watch.observe(one);
-    window.addEventListener('resize', measure);
-    return () => { watch.disconnect(); window.removeEventListener('resize', measure); };
-  }, [game, hunting]);
+  useRoom(game, top, bottom, hunting);
   if (game.outing !== null) return <HuntView game={game} outing={game.outing} top={top} bottom={bottom} />;
   // While blocks are being picked, the land gets the room.
   const covered = !working || ledger || game.letter, picking = game.held !== null || game.way !== null;

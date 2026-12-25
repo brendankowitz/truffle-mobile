@@ -1,18 +1,20 @@
-import type { ReactElement } from 'react';
+import { useRef, type ReactElement } from 'react';
 import type { Game } from '../Game';
 import { count, kilos, whenOf } from '../words';
 import { Picture } from './Parts';
 import { Leaving, NewVersion, useLeaving } from './Phone';
+import { useRoom } from './useRoom';
 import { useSure } from './useSure';
 
 export function Title({ game }: { readonly game: Game }): ReactElement {
-  const { run, orchards, bestKg, wins, unread, carry } = game.profile, { asked, ask } = useSure<'new'>(), leaving = useLeaving();
+  const { run, orchards, bestKg, wins, unread, carry } = game.profile, { asked, ask } = useSure<'new'>(), leaving = useLeaving(), top = useRef<HTMLElement>(null), bottom = useRef<HTMLDivElement>(null);
+  useRoom(game, top, bottom);
   const left = [carry.cash > 0 ? 'some savings' : '', carry.mudge ? 'Mudge' : '', carry.reputation > 0 ? 'a good name' : ''].filter((one) => one !== '');
   return (
     <>
       <div className="title" inert={leaving}>
-        <header><h1>Trufflewick</h1><p>A truffle orchard story</p></header>
-        <div className="menu">
+        <header ref={top}><h1>Trufflewick</h1><p>A truffle orchard story</p></header>
+        <div className="menu" ref={bottom}>
           <NewVersion />
           {run !== null && <button type="button" className="go whole" data-testid="continue" onClick={() => { game.goOn(); }}>Go on<small>{whenOf(run.season)}</small></button>}
           <button type="button" className={`go whole ${run === null ? '' : asked === null ? 'dim' : 'hot'}`} data-testid="start" onClick={() => { if (run === null) game.begin(); else ask('new', () => { game.begin(); }); }}>

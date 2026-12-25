@@ -134,7 +134,7 @@ export class Orchard {
     }
     // Leaves are never quite still.
     if (plot.tree.visible) plot.tree.skew.x = Math.sin(this.#time * 1.1 + block.id * 0.9) * 0.012;
-    plot.flies.visible = block.flies && !below;
+    plot.flies.visible = block.flies && !below && look.clues !== 'off';
     if (plot.flies.visible) {
       const plain = look.clues === 'plain', big = plain ? 1.3 : 1;
       plot.flies.clear();
