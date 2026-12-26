@@ -495,6 +495,28 @@ describe('a later save of the same version that no event told of', () => {
     game.do({ type: 'card', pick: 0 });
     expect([kept.profile().version, kept.profile().run]).toEqual([newProfile().version, state]);
   });
+  it.each(['loading', 'failed'] as const)('is the first game that the version before saves, when there was nothing yet for this page to read, with the screen still at %s', async (screen) => {
+    const kept = store();
+    kept.text = null;
+    const game = new Game(kept);
+    if (screen === 'failed') { vi.spyOn(StageStub, 'create').mockRejectedValueOnce(new Error('no picture')); vi.spyOn(console, 'error').mockImplementation(() => undefined); }
+    game.attach(document.createElement('div'));
+    await vi.waitFor(() => { expect(game.screen).toBe(screen); });
+    kept.text = old(newGame(9));
+    if (screen === 'failed') void game.start();
+    await vi.waitFor(() => { expect(game.screen).toBe('title'); });
+    expect([game.profile.run?.seed, kept.profile().version, kept.profile().run?.seed]).toEqual([9, newProfile().version, 9]);
+  });
+  it('is not the first game of the version before once this page plays one of its own, though it could never save it', async () => {
+    const kept = store();
+    kept.text = null; kept.full = true;
+    const { game } = await open(kept);
+    game.begin();
+    const { state } = game;
+    kept.text = old(newGame(9));
+    game.do({ type: 'end' });
+    expect([game.screen, game.state === state]).toEqual(['play', true]);
+  });
   // Two windows on the version before, and one of them loads the new release: until it has a picture it has read the old save, and written nothing yet.
   it.each(['loading', 'failed'] as const)('is what the version before played on from the save that this page read, with the screen still at %s', async (screen) => {
     const run = newGame(5), kept = store(old(run)), game = new Game(kept);

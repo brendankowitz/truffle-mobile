@@ -108,7 +108,13 @@ export class Game {
   /** Takes what another tab has saved for the later game, also one that only a newer version can read, and goes back to the title. */
   #take({ profile, writable }: ReturnType<typeof parseProfile>): void { this.kept = writable; if (!writable) this.#own = []; this.profile = writable ? profile : { ...profile, settings: this.profile.settings }; this.#settle(); if (this.screen === 'loading' || this.screen === 'failed') return; this.#letGo(); this.state = null; this.outing = null; this.#from = 'title'; this.#stage?.closeHunt(); this.#go('title'); }
   /** What there is in the store that this page does not hold. Nothing, when the browser has cleared or damaged it, or has lost the last writes: then what is played here is all there is. */
-  #later(): string | null { const now = this.#store.read(); return now === null || now === this.#seen || this.#own.includes(now) || !whole(now, this.kept, this.#holds) ? null : now; }
+  #later(): string | null {
+    const now = this.#store.read();
+    if (now === null || now === this.#seen || this.#own.includes(now)) return null;
+    // Before its first picture, a page that found nothing holds nothing either, so a save of any version is later.
+    const early = this.screen === 'loading' || this.screen === 'failed';
+    return whole(now, this.kept, this.#holds ?? (early ? versionOf(now) : undefined)) ? now : null;
+  }
   /** What is there by now. A save from a newer version is never this page's own. */
   #saw(text: string | null): void { if (this.kept && this.#seen !== null && text !== this.#seen) this.#own = [...this.#own, this.#seen].slice(-8); this.#seen = text; }
   /** Steps back when there is a later game by now, and says whether it did. No event tells a page that was asleep. That a newer version is needed is told once, on the title. */
