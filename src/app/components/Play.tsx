@@ -19,6 +19,7 @@ import { Face, Meter, Picture } from './Parts';
 import { Sheets } from './Sheets';
 import { useBack } from './useBack';
 import { useRoom } from './useRoom';
+import { useSlipsAfter } from './useSlips';
 import { useSure } from './useSure';
 
 const TABS: readonly { readonly id: Tab; readonly name: string; readonly icon: string }[] = [{ id: 'ground', name: 'Ground', icon: 'lime' }, { id: 'farm', name: 'Farm', icon: 'work' }, { id: 'kennel', name: 'Kennel', icon: 'dog' }, { id: 'bank', name: 'Bank', icon: 'bank' }];
@@ -29,6 +30,8 @@ export function Play({ game, state }: { readonly game: Game; readonly state: Gam
   const picking = game.held !== null || game.way !== null, covered = !working || ledger || game.letter;
   useRoom(game, top, bottom, !hunting, picking);
   useBack(game, bottom, covered);
+  // The tabs that were away on a small screen come back, with End season among them.
+  useSlipsAfter(picking);
   if (game.outing !== null) return <HuntView game={game} outing={game.outing} top={top} bottom={bottom} />;
   return (
     <>

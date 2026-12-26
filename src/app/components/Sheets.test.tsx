@@ -209,6 +209,8 @@ const CLOSES: readonly (readonly [string, () => Promise<unknown>, () => void])[]
   ['the lift', async () => { lifting = (await at({ ...newGame(5), dog: newDog() })).game; button('Kennel'); tap('train'); show({ up: 0, nicks: 0, calm: 0, dug: false }); }, () => { show(null); }],
   ['the basket', async () => { const { game } = await at({ ...newGame(5), dog: newDog() }); button('Kennel'); tap('train'); act(() => { (game.outing as Outing).hunt.over = true; game.seeFresh(); }); }, () => { tap('done'); }],
   ['a morning that is left to the dog', async () => { const { game } = await at({ ...newGame(5), dog: newDog() }); button('Kennel'); tap('train'); await vi.waitFor(() => { expect((game.outing as Outing).ready).toBe(true); }); }, () => { tap('skip'); }],
+  ['picking blocks, when the job is done', async () => { await at(newGame(5)); tap('job-lime'); tap('all'); }, () => { tap('do'); }],
+  ['picking blocks, when it is put away', async () => { await at(newGame(5)); tap('job-lime'); }, () => { button('Back'); }],
   ['the title', async () => { render(<App game={new Game(store({ run: newGame(5) }))} />); await screen.findByTestId('continue'); }, () => { tap('continue'); }],
   ['the lost picture', async () => { await at(newGame(5)); lost(true); }, () => { lost(false); }],
 ];

@@ -125,17 +125,17 @@ it('hands the focus to Back when blocks are to be picked, and to the tile again 
   const back = (): HTMLElement => screen.getByRole('button', { name: 'Back' });
   tap('job-lime');
   expect(back()).toHaveFocus();
-  fireEvent.click(back());
+  fireEvent.click(back()); wait();
   expect(screen.getByTestId('job-lime')).toHaveFocus();
-  tap('job-lime'); tap('block-3'); tap('do');
+  tap('job-lime'); tap('block-3'); tap('do'); wait();
   expect(screen.getByTestId('job-lime')).toHaveFocus();
   tap('job-lime'); act(() => { screen.getByTestId('block-3').focus(); });
   fireEvent.keyDown(screen.getByTestId('block-3'), { key: 'Escape' });
-  expect(game.held).toBeNull();
+  expect(game.held).toBeNull(); wait();
   expect(screen.getByTestId('job-lime')).toHaveFocus();
   tap('job-lime');
   // Without labour there is no tile to go to.
-  act(() => { Object.assign(game.state as GameState, { labour: 0 }); game.look(null); });
+  act(() => { Object.assign(game.state as GameState, { labour: 0 }); game.look(null); }); wait();
   expect(screen.getByTestId('job-lime')).toBeDisabled();
   expect(document.activeElement).toHaveClass('panel');
   act(() => { screen.getByTestId('block-3').focus(); }); tap('block-3'); fireEvent.click(back());

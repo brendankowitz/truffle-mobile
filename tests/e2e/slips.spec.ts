@@ -197,6 +197,41 @@ test('a morning that is left to the dog does not end the season', async ({ page 
   expect((await kept(page)).run).toMatchObject({ season: run.season, phase: 'work' });
 });
 
+for (const gap of [0, 250, 450]) test(`a job done with two taps does not end the season, ${gap} ms`, async ({ page }) => {
+  await page.setViewportSize(SIZES[2]);
+  let end: At = { x: 0, y: 0 };
+  await slip(page, async () => {
+    await goOn(page, plain);
+    end = await middle(page.getByTestId('end'));
+    await tap(page, 'job-lime'); await tap(page, 'all');
+    const done = await page.getByTestId('do').boundingBox(), tabs = await page.locator('.tabs').boundingBox();
+    // The tabs are away while blocks are picked, and come back right under the finger.
+    expect(tabs).toBeNull();
+    if (done === null) throw new Error('The job cannot be done');
+    const x = Math.min(end.x, done.x + done.width - 8), y = Math.min(end.y, done.y + done.height - 5);
+    await mark(page);
+    await page.touchscreen.tap(x, y);
+    await rest(page, gap);
+    await page.touchscreen.tap(x, y);
+  });
+  await rest(page, 300);
+  const { run } = await kept(page);
+  expect(run?.blocks.filter(({ doses }) => doses > 0).length).toBeGreaterThan(0);
+  expect([run?.season, run?.phase]).toEqual([0, 'work']);
+});
+test('blocks can be picked as fast as anybody taps', async ({ page }) => {
+  await page.setViewportSize(SIZES[2]);
+  await watch(page);
+  await goOn(page, plain);
+  await tap(page, 'job-lime');
+  const places = await placesOf(page, [5, 6, 9, 10]), picked = page.locator('[data-testid^=block-][aria-pressed=true]');
+  await press(page.getByRole('button', { name: 'Back', exact: true }));
+  await awake(page); await mark(page);
+  await page.getByTestId('job-lime').tap();
+  for (const { x, y } of places) await page.touchscreen.tap(x, y);
+  await expect(picked).toHaveCount(4);
+});
+
 test('what cannot be undone takes no second tap that comes at once', async ({ page }) => {
   await slip(page, async () => {
     await goOn(page, plain);
