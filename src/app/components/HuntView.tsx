@@ -70,7 +70,7 @@ function Lift({ game, up, nicks, dug, patient, name }: { readonly game: Game; re
         const singly = (nativeEvent as { getCoalescedEvents?: PointerEvent['getCoalescedEvents'] }).getCoalescedEvents?.() ?? [];
         for (const { clientY: y, timeStamp: at } of [...singly, nativeEvent]) { if (from.current === null) return; game.pull((from.current.y - y) / REACH, from.current.at, at); from.current = { y, at }; }
       }}
-      onPointerUp={() => { from.current = null; }} onPointerCancel={() => { from.current = null; game.dropPull(); }}>
+      onPointerUp={(event) => { if (event.isPrimary) from.current = null; }} onPointerCancel={(event) => { if (!event.isPrimary) return; from.current = null; game.dropPull(); }}>
       <div className="told"><p>{dug ? `${name} could not wait, and has dug.` : torn > 0 ? 'Gently. The skin tears.' : 'Draw it up slowly.'}</p><Meter of={up} name="Lifted" /></div>
       <div className="hole">
         <svg viewBox="0 0 290 290" aria-hidden="true"><ellipse className="earth" cx="145" cy="214" rx="141" ry="72" /><path className="cut" d="M22 232l26 14M40 252l30 12M76 270l30 6M130 278l34 1M190 274l28-7M226 260l26-13M250 240l20-12M18 204l12 5M262 206l12-6" /><ellipse className="dark" cx="145" cy="200" rx="110" ry="32" /></svg>
