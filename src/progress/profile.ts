@@ -2,6 +2,7 @@
 import { isRecord, isWhole } from '@game/check';
 import { isCompanion, STOCKS } from '@game/content';
 import { APOLOGY } from '@game/events';
+import { readPh } from '@game/ground';
 import { NOTHING, type Carry } from '@game/newGame';
 import { isRun } from '@game/saved';
 import type { Block, GameState } from '@game/state';
@@ -37,6 +38,11 @@ function unsoured(block: Record<string, unknown>, season: number): number {
   if (!Array.isArray(notes) || !notes.some((note: unknown) => isRecord(note) && note['kind'] === 'sour') || typeof stock !== 'string' || !Object.hasOwn(STOCKS, stock)) return held;
   return Math.max(held, Math.min(Number(room), Number(room) - STOCKS[stock].room + 0.4 * (season - Number(planted))));
 }
+/** What a soil test found, which was rounded across the limits. It can be read anew where the ground is still as it was then. */
+function reading(block: Record<string, unknown>): unknown {
+  const { ph, known } = block, was = isRecord(known) ? known['ph'] : null;
+  return typeof ph === 'number' && isRecord(was) && was['value'] === Math.round(ph * 10) / 10 ? { ...(known as object), ph: { ...was, value: readPh(ph) } } : known;
+}
 /** A run as the first release saved it, with what version 2 keeps besides. Whatever is damaged is left as it is, for the checks to find. */
 function fromFirst(run: unknown): unknown {
   if (!isRecord(run) || !Array.isArray(run['years'])) return run;
@@ -45,7 +51,7 @@ function fromFirst(run: unknown): unknown {
     ...run,
     // Its ledger had no line for borrowing, so what was borrowed then is not known.
     years: run['years'].map((year: unknown) => (isRecord(year) ? { borrowed: 0, ...year } : year)),
-    ...(Array.isArray(blocks) ? { blocks: blocks.map((block: unknown) => (isRecord(block) ? { ...block, unsoured: unsoured(block, Number(season)) } : block)) } : {}),
+    ...(Array.isArray(blocks) ? { blocks: blocks.map((block: unknown) => (isRecord(block) ? { ...block, unsoured: unsoured(block, Number(season)), known: reading(block) } : block)) } : {}),
     // It left the wrong truffle among the black after somebody had noticed. The ledger holds what was dug, and the news of a season last until the next.
     ...(isRecord(crop) && isRecord(last) && Array.isArray(news) && news.some((entry) => isRecord(entry) && entry['what'] === APOLOGY) ? { crop: { ...crop, black: Math.round((Number(last['kg']) - Number(crop['over'])) * 100) / 100 } } : {}),
   };

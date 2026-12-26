@@ -142,6 +142,11 @@ describe('the version of a save', () => {
     expect(parseProfile(save1)).toStrictEqual({ writable: true, profile: { ...old, version: 2, run: { ...old.run, years, blocks } } });
   });
 
+  it.each([['just past the limit', 8.31, 8.3, 8.4], ['just short of it', 7.47, 7.5, 7.4], ['well within', 7.93, 7.9, 7.9], ['older than the ground is now', 8.1, 8.3, 8.3]])('reads anew what it noted of ground %s', (_, ph, noted, read) => {
+    const run = structuredClone(old.run);
+    Object.assign(run.blocks[0] ?? {}, { ph, known: { ...run.blocks[0]?.known, ph: { value: noted, at: 30 } } });
+    expect(parseProfile(JSON.stringify({ ...old, run })).profile.run?.blocks[0]?.known.ph).toEqual({ value: read, at: 30 });
+  });
   // Hazel of the first spring from the best stock, which adds 28 to its room, and 28 seasons to grow in at 0.4 or more each.
   it.each([[30, 85, 68.2], [80, 85, 80], [30, 90, 73.2]])('takes the least that trees with roots %i and room %i would have by now without the sour ground', (roots, room, unsoured) => {
     const run = structuredClone(old.run);
