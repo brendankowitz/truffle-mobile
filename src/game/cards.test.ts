@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { BOX, CARDS, COMPANION_NAMES, deal, isCard, newDog, type CardId } from './cards';
 import { COMPANIONS } from './content';
+import { NATURE, playWith, teach } from './dog';
 import { newGame } from './newGame';
 import type { GameState } from './state';
 import { apply, billOf } from './step';
+import { randomRun } from './testing';
 
 describe('the evening deal', () => {
   // Somebody who plants nothing has few cards that can turn up at all.
@@ -51,6 +53,52 @@ describe('what was dealt before', () => {
     state.dealt = [...turnsUp];
     deal(state);
     expect([...state.cards].sort()).toEqual(turnsUp.slice(-2).sort());
+  });
+});
+
+describe('a day at the river', () => {
+  it.each(COMPANIONS)('is dealt while the %s can still trust more, and then not', (name) => {
+    const { trust } = NATURE[name], state = newGame(1), offered = (bond: number): boolean => CARDS.rest.when({ ...state, dog: { ...newDog(name), bond } });
+    expect([offered(0), offered(trust - 0.1), offered(trust)]).toEqual([true, true, false]);
+    expect(CARDS.rest.when(state), 'with nobody there').toBe(false);
+  });
+  it('is not dealt when rounding alone keeps a carried Mudge short of all its trust', () => {
+    const dog = { ...newDog(), bond: 6 };
+    for (const twice of [false, false, false, true, true]) {
+      Object.assign(dog, { lessons: 0, played: false });
+      if (twice) { teach(dog, 1); teach(dog, 1); }
+      playWith(dog);
+    }
+    expect(dog.bond).toBeLessThan(10);
+    expect(dog.bond).toBeCloseTo(10, 10);
+    expect(CARDS.rest.when({ ...newGame(1), dog })).toBe(false);
+  });
+  it('is dealt while a tenth can still be won', () => {
+    expect(CARDS.rest.when({ ...newGame(1), dog: { ...newDog('dachshund'), bond: 7.9 } })).toBe(true);
+  });
+  it.each(COMPANIONS)('can still be taken when a save holds it, however much the %s trusts', (name) => {
+    const { trust } = NATURE[name], state = newGame(1);
+    apply(state, { type: 'end' });
+    Object.assign(state, { cards: ['rest', 'sleep'], dog: { ...newDog(name), bond: trust } });
+    const { season } = state;
+    apply(state, { type: 'card', pick: 0 });
+    expect([state.season, state.phase, state.cards, state.dog?.bond]).toEqual([season + 1, 'work', [], trust]);
+  });
+  it('leaves two cards for every evening, whoever is there and with all its trust', () => {
+    let deals = 0;
+    for (let seed = 0; seed < 60; seed += 1) randomRun(seed, (run, command) => {
+      apply(run, command);
+      if (run.phase !== 'evening') return;
+      for (const name of COMPANIONS) for (const schooling of [0, 5]) {
+        const state = JSON.parse(JSON.stringify(run)) as GameState;
+        state.dog = { ...newDog(name), bond: NATURE[name].trust, schooling };
+        for (let evening = 0; evening < 4; evening += 1) {
+          deal(state); deals += 1;
+          expect([state.cards.filter(isCard).length, new Set(state.cards).size, state.cards.includes('rest')], `seed ${seed}, season ${state.season}, ${name}: ${state.cards.join()}`).toEqual([2, 2, false]);
+        }
+      }
+    });
+    expect(deals).toBeGreaterThan(5_000);
   });
 });
 

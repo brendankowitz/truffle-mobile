@@ -82,7 +82,31 @@ for (const large of [false, true]) for (const size of [{ width: 390, height: 844
     expect(await page.getByTestId('puppy').evaluate((button) => { const { left, top, bottom, width } = button.getBoundingClientRect(); return [top + 2, bottom - 2].every((y) => button.contains(document.elementFromPoint(left + width / 2, y))); }), `the button for the ${who}`).toBe(true);
   }
   expect([...places], 'one place for all five').toHaveLength(1);
-  if (size.width === 390) expect(await page.evaluate(() => [...document.querySelectorAll('.panel, [role=dialog]')].filter((one) => one.scrollHeight > one.clientHeight + 1).length), 'what has to be scrolled').toBe(0);
+  // All the words are in sight above the button. Only a forecast in the header takes a line from them, on the small phone with large text.
+  const hidden = await page.evaluate(() => Math.max(...[...document.querySelectorAll('.panel, .over, .sheet')].map((one) => one.scrollHeight - one.clientHeight)));
+  expect(hidden, 'what has to be scrolled').toBeLessThanOrEqual(moment === 'forecast' && size.width === 360 && large ? 20 : 1);
+});
+
+for (const large of [false, true]) for (const size of [{ width: 390, height: 844 }, { width: 360, height: 640 }]) for (const lesson of [true, false]) for (const who of ['dachshund', 'beagle', 'piglet'] as const) test(`it is said in time that the ${who} will not wait long, and it fits: ${lesson ? 'a lesson' : 'a morning'}, ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
+  await page.setViewportSize(size);
+  const run = having(lesson ? 'untrained' : 'winter', who), mood = said(page), dock = page.locator('.dock.hunt');
+  await goOn(page, run, { settings: { ...newProfile().settings, large, calm: true } });
+  if (lesson) { await tab(page, 'Kennel'); await tap(page, 'train'); } else await setOut(page, 'mudge', 9);
+  await expect(page.getByTestId('skip')).toBeEnabled();
+  const before = await dock.boundingBox();
+  await lead(page, walk(morningOf(lesson ? run : after(run, { type: 'harvest', way: 'mudge', start: 9 }), { lesson })));
+  // One look, as it does not wait.
+  const { text, over, beside, now } = await mood.evaluate((line) => {
+    const range = document.createRange(), box = line.getBoundingClientRect(), { top, bottom, height } = line.closest('.dock')?.getBoundingClientRect() ?? box;
+    range.selectNodeContents(line);
+    const words = range.getBoundingClientRect();
+    return { text: line.textContent, over: words.height - box.height, beside: Math.max(-words.left, words.right - innerWidth, top - words.top, words.bottom - bottom), now: height };
+  });
+  expect(text).toBe(`${CALLED[who].The} sits, and looks at you. It will not wait long.`);
+  // A font draws in a taller box than its line has, so a third line is what this would find.
+  expect(over).toBeLessThan(10);
+  expect(beside).toBeLessThan(0);
+  expect(now).toBe(before?.height);
 });
 
 test('the choice is read out and made by keys', async ({ page }) => {

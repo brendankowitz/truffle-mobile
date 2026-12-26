@@ -3,7 +3,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { awake, begin, free, press, tab, tap } from './playing';
 import { at, goOn, kept, lay, type Moment } from './saves';
 
-type Name = 'Sound' | 'Patient dogs' | 'Larger text' | 'Less movement';
+type Name = 'Sound' | 'Patient animals' | 'Larger text' | 'Less movement';
 const flip = (page: Page, name: Name): Locator => page.getByRole('switch', { name: new RegExp(`^${name}`) });
 const open = async (page: Page): Promise<void> => { await press(page.getByRole('button', { name: 'Settings' })); await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible(); };
 const done = async (page: Page): Promise<void> => { await press(page.getByRole('button', { name: 'Done' })); };
@@ -140,13 +140,13 @@ for (const [name, moment] of PICTURES) {
   test(`${name} keeps still when the phone asks for it`, async ({ page }) => { await page.emulateMedia({ reducedMotion: 'reduce' }); await open(page, false); expect(await still(page)).toBe(true); });
 }
 
-test('patient dogs are asked for once, and stay patient', async ({ page }) => {
+test('patient animals are asked for once, and stay patient', async ({ page }) => {
   await lay(page, at('hunt'));
   await page.goto('./');
-  await set(page, 'Patient dogs', true);
+  await set(page, 'Patient animals', true);
   await page.reload();
   await open(page);
-  await expect(flip(page, 'Patient dogs')).toHaveAttribute('aria-checked', 'true');
+  await expect(flip(page, 'Patient animals')).toHaveAttribute('aria-checked', 'true');
   await done(page);
   expect((await kept(page)).settings).toEqual({ sound: true, patient: true, large: false, calm: false });
 });

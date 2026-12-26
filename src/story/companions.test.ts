@@ -10,8 +10,8 @@ import { PAGES } from './almanac';
 import { CARD_WORDS, cardWordsFor } from './cards';
 import { CALLED, natureOf, schoolOf } from './companions';
 
-/** The seasons that school takes with a lesson in each, all as good as `well`. */
-const seasons = (who: Companion, well: number): number => { const dog = newDog(who); let taken = 0; for (; dog.schooling < SCHOOL; taken += 1) { dog.lessons = 0; teach(dog, well); } return taken; };
+/** The seasons that school takes with so many lessons in each, all as good as `well`. */
+const seasons = (who: Companion, well: number, lessons = 1): number => { const dog = newDog(who); let taken = 0; for (; dog.schooling < SCHOOL; taken += 1) { dog.lessons = 0; for (let i = 0; i < lessons; i += 1) teach(dog, well); } return taken; };
 const NUMBERS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
 /** Whoever is at the end of a scale, alone or with others. */
 const ends = (key: 'nose' | 'drive' | 'stamina' | 'learns' | 'trust', way: 1 | -1): Companion[] => { const most = Math.max(...COMPANIONS.map((who) => NATURE[who][key] * way)); return COMPANIONS.filter((who) => NATURE[who][key] * way === most); };
@@ -39,15 +39,19 @@ it('says who will not wait, and says nothing of it where nobody digs unasked', (
   expect(saying(/will not wait/)).toEqual(COMPANIONS.filter((who) => NATURE[who].steadiness < 3));
   expect(saying(/Waits for you/)).toEqual(COMPANIONS.filter((who) => NATURE[who].steadiness === 5));
   expect(saying(/wait/i, true)).toEqual([]);
-  // As the hunt has it: with patient dogs even the piglet sits for a minute.
+  // As the hunt has it: with patient animals even the piglet sits for a minute.
   const digs = (patient: boolean): boolean => { const { drive, steadiness } = NATURE.piglet, hunt = newHunt({ seed: 1, truffles: 1, skill: 1, drive, steadiness, patient }); hunt.dog.mood = 'sit'; for (let i = 0; i < 1_800; i += 1) stepHunt(hunt, null); return hunt.lift !== null; };
   expect([digs(false), digs(true)]).toEqual([true, false]);
 });
 it.each(COMPANIONS)('names the seasons that school takes the %s, with good lessons and with plain ones', (who) => {
-  expect(schoolOf(who).toLowerCase()).toBe(`${NUMBERS[seasons(who, 1)] ?? '?'} or ${NUMBERS[seasons(who, 0.4)] ?? '?'} seasons`);
+  expect(schoolOf(who).toLowerCase()).toBe(`${NUMBERS[seasons(who, 1)] ?? '?'} or ${NUMBERS[seasons(who, 0.4)] ?? '?'} seasons to train, with a lesson in each.`);
+});
+it('has to say that it means a lesson in each season, as some are done sooner with two', () => {
+  expect(COMPANIONS.filter((who) => seasons(who, 1, 2) < seasons(who, 1))).toEqual(expect.arrayContaining(['dachshund', 'piglet']));
+  expect([seasons('dachshund', 1, 2), seasons('piglet', 1, 2)]).toEqual([3, 3]);
 });
 it('names the same span for all of them together, in the Almanac and by Ferris', () => {
-  const all = COMPANIONS.flatMap((who) => [seasons(who, 1), seasons(who, 0.4)]), span = `${NUMBERS[Math.min(...all)] ?? '?'} to ${NUMBERS[Math.max(...all)] ?? '?'} seasons`, state = Object.assign(newGame(3), { season: 5 });
+  const all = COMPANIONS.flatMap((who) => [seasons(who, 1), seasons(who, 0.4)]), span = `about ${NUMBERS[Math.min(...all)] ?? '?'} to ${NUMBERS[Math.max(...all)] ?? '?'} seasons, with a lesson in each`, state = Object.assign(newGame(3), { season: 5 });
   for (const block of state.blocks) Object.assign(block, { tree: 'oak', stock: 'certified', planted: 4, tended: true, known: { ...block.known, ph: { value: 7.8, at: 4 } } });
   expect(PAGES.dogs.game).toContain(span);
   expect(adviceFor(state)).toMatchObject({ who: 'ferris', more: expect.stringContaining(span) as string });

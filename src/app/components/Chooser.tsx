@@ -20,7 +20,7 @@ export function Chooser({ price, off = false, patient, look, bring }: Props): Re
     <div className="choose">
       <div className="whos" role="radiogroup" aria-label="Who comes home" ref={tiles} onKeyDown={step}>{COMPANIONS.map((one) => <button key={one} type="button" role="radio" aria-checked={one === who} aria-label={`${CALLED[one].name}. ${natureOf(one, patient)}`} tabIndex={one === who ? 0 : -1} data-testid={`who-${one}`} onClick={() => { pick(one); }}><Picture name={`kennel-${one}`} /><b>{CALLED[one].name}</b></button>)}</div>
       {/* All five lie on top of each other, so that it is as high for one as for another. The land would jump under the finger otherwise. */}
-      <div className="about">{COMPANIONS.map((one) => <div key={one} className={one === who ? '' : 'away'}><Picture name={`kennel-${one}`} /><p><b>{CALLED[one].name}</b> <span>{natureOf(one, patient)}</span> <small>{schoolOf(one)} to train. {dollars(COSTS.dog)} a season in biscuits.</small></p></div>)}</div>
+      <div className="about">{COMPANIONS.map((one) => <div key={one} className={one === who ? '' : 'away'}><Picture name={`kennel-${one}`} /><p><b>{CALLED[one].name}</b> <span>{natureOf(one, patient)}</span> <small>{schoolOf(one)} {dollars(COSTS.dog)} a season in biscuits.</small></p></div>)}</div>
       <button type="button" className="go whole" data-testid="puppy" disabled={off} onClick={() => { bring(who); }}>Bring {CALLED[who].the} home<small>{dollars(price)}</small></button>
     </div>
   );

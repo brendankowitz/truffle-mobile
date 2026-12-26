@@ -9,7 +9,7 @@ export const CALLED: Readonly<Record<Companion | 'biscotti', Called>> = {
   mudge: named(COMPANION_NAMES.mudge), dachshund: oneOf(COMPANION_NAMES.dachshund), cavalier: oneOf(COMPANION_NAMES.cavalier), beagle: oneOf(COMPANION_NAMES.beagle), piglet: oneOf(COMPANION_NAMES.piglet, 'pig'), biscotti: named('Biscotti'),
 };
 
-interface Nature { readonly line: string; /** The same where everybody waits to be praised, as patient dogs do. */ readonly patient?: string; /** With good lessons and with plain ones, one a season. */ readonly school: string }
+interface Nature { readonly line: string; /** The same where everybody waits to be praised, as patient animals do. */ readonly patient?: string; /** With good lessons and with plain ones, and no more than one a season. A second one makes it shorter. */ readonly school: string }
 const NATURES: Readonly<Record<Companion, Nature>> = {
   mudge: { line: 'Two big ears, four large feet. Slow to start, and nobody will trust you more.', school: 'Five or six seasons' },
   dachshund: { line: 'Short legs and a mind of its own. Learns fast, walks slowly, will not wait long.', patient: 'Short legs and a mind of its own. Learns fast, and walks slowly.', school: 'Four or five seasons' },
@@ -18,4 +18,4 @@ const NATURES: Readonly<Record<Companion, Nature>> = {
   piglet: { line: 'The best nose of all. Learns fast, will not wait for slow praise, and eats some of what it finds.', patient: 'The best nose of all. Learns fast, and eats some of what it finds.', school: 'Four or five seasons' },
 };
 export const natureOf = (who: Companion, patient: boolean): string => { const { line, patient: calm = line } = NATURES[who]; return patient ? calm : line; };
-export const schoolOf = (who: Companion): string => NATURES[who].school;
+export const schoolOf = (who: Companion): string => `${NATURES[who].school} to train, with a lesson in each.`;
