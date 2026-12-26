@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BOX, CARDS, COMPANION_NAMES, deal, isCard, newDog, type CardId } from './cards';
 import { COMPANIONS } from './content';
-import { NATURE } from './dog';
+import { NATURE, playWith, teach } from './dog';
 import { newGame } from './newGame';
 import type { GameState } from './state';
 import { apply, billOf } from './step';
@@ -61,6 +61,20 @@ describe('a day at the river', () => {
     const { trust } = NATURE[name], state = newGame(1), offered = (bond: number): boolean => CARDS.rest.when({ ...state, dog: { ...newDog(name), bond } });
     expect([offered(0), offered(trust - 0.1), offered(trust)]).toEqual([true, true, false]);
     expect(CARDS.rest.when(state), 'with nobody there').toBe(false);
+  });
+  it('is not dealt when rounding alone keeps a carried Mudge short of all its trust', () => {
+    const dog = { ...newDog(), bond: 6 };
+    for (const twice of [false, false, false, true, true]) {
+      Object.assign(dog, { lessons: 0, played: false });
+      if (twice) { teach(dog, 1); teach(dog, 1); }
+      playWith(dog);
+    }
+    expect(dog.bond).toBeLessThan(10);
+    expect(dog.bond).toBeCloseTo(10, 10);
+    expect(CARDS.rest.when({ ...newGame(1), dog })).toBe(false);
+  });
+  it('is dealt while a tenth can still be won', () => {
+    expect(CARDS.rest.when({ ...newGame(1), dog: { ...newDog('dachshund'), bond: 7.9 } })).toBe(true);
   });
   it.each(COMPANIONS)('can still be taken when a save holds it, however much the %s trusts', (name) => {
     const { trust } = NATURE[name], state = newGame(1);

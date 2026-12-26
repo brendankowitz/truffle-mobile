@@ -42,8 +42,8 @@ export const CARDS = {
   chef: { when: (s) => fruiting(s) || yearOf(s.season) >= 4, play: (s) => { s.perks.chef = true; } },
   holiday: { when: (s) => s.loan > 0, play: (s) => { s.perks.noInterest = true; } },
   grant: { when: (s) => s.season < 8 && known(s), play: (s) => { book(s, 'The Long Furrow Fund', 1_500); s.perks.labour -= 2; } },
-  // Whoever trusts as far as it ever will has nothing to gain by the river.
-  rest: { when: (s) => s.dog !== null && s.dog.bond < NATURE[s.dog.name].trust, play: (s) => { if (s.dog !== null) befriend(s.dog, 1.5); } },
+  // Whoever trusts as far as it ever will has nothing to gain by the river. Trust is a sum of fractions, so a hair under counts as there.
+  rest: { when: (s) => s.dog !== null && NATURE[s.dog.name].trust - s.dog.bond > 0.01, play: (s) => { if (s.dog !== null) befriend(s.dog, 1.5); } },
   oldDog: { when: (s) => s.dog !== null && s.dog.schooling < 4, play: (s) => { if (s.dog !== null) s.dog.schooling = Math.min(5, s.dog.schooling + 0.5); } },
   honey: { when: (s) => s.season > 4, play: (s) => { book(s, 'Honey at the gate', 160); } },
   sleep: { when: () => true, play: (s) => { s.perks.labour += 1; } },
