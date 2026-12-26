@@ -65,6 +65,11 @@ describe('what the ground knew', () => {
     expect(looked({ ph: 6.5, roots: 30, rival: 60 }, [note('sour', 5)])?.cause).toBe('sour');
   });
 
+  it.each([['the mating types', 80, 'mating'], ['the winter truffle', 75, 'rival']])('weighs winter truffle by what it takes from the crop, and so names %s', (_, mating, cause) => {
+    // It has 60% of the roots, and costs 42% of the crop.
+    expect(looked({ rival: 60, mating })?.cause).toBe(cause);
+  });
+
   it('finds nothing wrong with a good block on time, and only slowness in a slow one', () => {
     expect([looked({})?.cause, looked({}, [], 2)?.cause]).toEqual(['fine', 'late']);
     // With nothing that could have been seen, the planting is the moment.

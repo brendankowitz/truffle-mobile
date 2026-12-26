@@ -7,6 +7,8 @@ export const ageOf = (block: Block, season: number): number => (block.planted ==
 /** What the soil lets through: nearly nothing in sour ground. */
 export const phShare = (ph: number): number => (ph < GROUND.some ? 0.2 : ph < GROUND.full ? 0.6 : ph <= GROUND.most ? 1 : 0.7);
 export const matingShare = (mating: number): number => 1 - 0.8 * (Math.abs(mating - 50) / 50);
+/** Winter truffle takes most of the roots that it has, but not all. */
+export const rivalShare = (rival: number): number => 1 - (rival / 100) * 0.7;
 /** Everything but the age of the trees and last summer. */
 export const vigour = (block: Block): number => phShare(block.ph) * (block.roots / 100) * matingShare(block.mating) * (1 - block.hurt);
 
@@ -17,7 +19,7 @@ export function cropOf(state: GameState, block: Block): { readonly black: number
   if (block.tree === null) return { black: 0, rival: 0 };
   const { crop, thirst } = TREES[block.tree], age = ageOf(block, state.season) - state.late, share = crop[clamp(age, 0, crop.length - 1)] ?? 0;
   const base = FULL * share * (block.thirsty ? thirst : 1), rival = block.rival / 100;
-  return { black: base * vigour(block) * (1 - rival * 0.7), rival: base * rival * 0.8 * (1 - block.hurt) };
+  return { black: base * vigour(block) * rivalShare(block.rival), rival: base * rival * 0.8 * (1 - block.hurt) };
 }
 
 export function note(state: GameState, block: Block, kind: Note['kind'], value: number): void {
