@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { isWhole } from '@game/check';
-import { COMPANIONS, GOAL } from '@game/content';
+import { COMPANIONS, GOAL, LAST_SEASON } from '@game/content';
 import { newGame, type Carry } from '@game/newGame';
 import type { GameState, Phase } from '@game/state';
 import { apply } from '@game/step';
@@ -40,6 +40,7 @@ const DAMAGE: Readonly<Record<string, (state: GameState) => void>> = {
   'a second lifeline': (s) => { s.phase = 'lifeline'; s.lifeline = 'share'; },
   'a tale that nobody can tell': (s) => { s.phase = 'evening'; s.cards = ['honey']; s.tale = ['__proto__' as 'storm']; },
   'an outcome that nobody can tell': (s) => { s.phase = 'event'; s.event = { ...event, step: 'told', outcome: '__proto__' as 'held' }; },
+  'a lifeline after the last winter': (s) => { s.phase = 'lifeline'; s.season = LAST_SEASON; s.years = Array.from({ length: 11 }, (_, i) => year(i)); },
   'an end with no ending': (s) => { s.phase = 'over'; },
 };
 

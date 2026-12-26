@@ -7,10 +7,11 @@ import { isState, type GameState } from './state';
 const isBlockOrNone = (id: number | null): boolean => id === null || isWhole(id, 0, BLOCKS - 1);
 
 /** Whether there is what the phase needs, so that the player has a way out of it. */
-function canLeave({ phase, crop, cards, lifeline, ending }: GameState): boolean {
+function canLeave({ phase, season, crop, cards, lifeline, ending }: GameState): boolean {
   if (phase === 'hunt' || phase === 'market') return crop !== null;
   if (phase === 'evening') return cards.some(isCard);
-  if (phase === 'lifeline') return lifeline === null;
+  // It is for the seasons after it, and after the last there are none.
+  if (phase === 'lifeline') return lifeline === null && season < LAST_SEASON;
   return phase !== 'over' || ending !== null;
 }
 
