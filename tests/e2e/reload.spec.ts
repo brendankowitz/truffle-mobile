@@ -113,3 +113,24 @@ test('leaving for the title and coming back changes nothing either', async ({ pa
   await comes(page, 'work');
   expect((await kept(page)).run).toEqual(before);
 });
+
+test('a window that slept through what was played in another one gives way to it, and writes nothing over it', async ({ page, context }) => {
+  // It hears nothing of the other one, as a page that is asleep does not.
+  await page.addInitScript(() => { window.addEventListener('storage', (event) => { event.stopImmediatePropagation(); }, true); });
+  await goOn(page, at('tested'));
+  await tab(page, 'Farm');
+  const other = await context.newPage();
+  await other.goto('./');
+  await tap(other, 'continue');
+  await comes(other, 'work');
+  await sure(other, 'end');
+  await comes(other, 'evening');
+  const later = await kept(other);
+  await tap(page, 'work');
+  await expect(page.getByTestId('continue')).toBeVisible();
+  expect(await kept(page)).toEqual(later);
+  await tap(page, 'continue');
+  await comes(page, 'evening');
+  await pick(page);
+  expect((await kept(page)).run?.season).toBe((later.run?.season ?? NaN) + 1);
+});

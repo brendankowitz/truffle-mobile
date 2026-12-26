@@ -1,4 +1,5 @@
 /** Runs everything outside the interface: which screen is up, what is saved, what is held, and what is on the canvas. */
+import { isRecord } from '@game/check';
 import { seasonOf, type JobId, type Stock, type Tree, type Lifeline } from '@game/content';
 import { findRate, NATURE } from '@game/dog';
 import { cropOf } from '@game/ground';
@@ -51,6 +52,8 @@ export class Game {
   version = 0;
   kept: boolean;
   readonly #store: ProfileStore;
+  /** What this page last read or wrote there, to the letter. Anything else that can be read is a later game. */
+  #seen: string | null;
   readonly #sound = new SoundEngine(() => { this.#leave(); });
   readonly #watchers = new Set<() => void>();
   readonly #lessMotion = window.matchMedia(LESS_MOTION);
@@ -68,14 +71,15 @@ export class Game {
 
   constructor(store: ProfileStore) {
     this.#store = store;
-    const { profile, writable } = parseProfile(store.read());
+    this.#seen = store.read();
+    const { profile, writable } = parseProfile(this.#seen);
     this.profile = profile; this.kept = writable;
     this.#lessMotion.addEventListener('change', () => { this.#settle(); });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') this.#leave(); else { this.#sound.resume(); this.#overtaken(); } this.#stage?.rest(document.visibilityState === 'hidden'); });
     window.addEventListener('pagehide', () => { this.#leave(); });
     window.addEventListener('pageshow', () => { this.#overtaken(); });
     // Other pages of the same site write things too.
-    window.addEventListener('storage', ({ key }) => { if (key === KEY || key === null) this.#stepBack(); });
+    window.addEventListener('storage', ({ key }) => { if (key === KEY || key === null) this.#overtaken(); });
     // A browser only lets sound start inside a tap.
     window.addEventListener('pointerup', () => { if (this.profile.settings.sound) this.#sound.unlock(); });
   }
@@ -83,15 +87,24 @@ export class Game {
   #changed(): void { this.version += 1; for (const watcher of this.#watchers) watcher(); }
   #go(screen: Screen): void { this.screen = screen; this.#changed(); }
   /** Another tab has played on. What it saved is the later game, so this one steps back, also from one that only a newer version can read. */
-  #stepBack(): void { const other = parseProfile(this.#store.read()); this.kept = other.writable; this.profile = other.writable ? other.profile : { ...other.profile, settings: this.profile.settings }; this.#settle(); if (this.screen === 'loading' || this.screen === 'failed') return; this.#letGo(); this.state = null; this.outing = null; this.#from = 'title'; this.#stage?.closeHunt(); this.#go('title'); }
-  /** Whether what is saved is from a newer version by now. No event tells a page that was asleep. The first time it is found out, the player is told so on the title. */
-  #overtaken(): boolean { if (parseProfile(this.#store.read()).writable) return false; if (this.kept) this.#stepBack(); return true; }
+  #stepBack({ profile, writable }: ReturnType<typeof parseProfile>): void { this.kept = writable; this.profile = writable ? profile : { ...profile, settings: this.profile.settings }; this.#settle(); if (this.screen === 'loading' || this.screen === 'failed') return; this.#letGo(); this.state = null; this.outing = null; this.#from = 'title'; this.#stage?.closeHunt(); this.#go('title'); }
+  /** What somebody else has saved since this page last read or wrote. Nothing, when the browser has cleared or damaged it: then what is played here is all there is. */
+  #later(): string | null { const now = this.#store.read(); return now === null || now === this.#seen || !whole(now) ? null : now; }
+  /** Whether there is a later game by now. No event tells a page that was asleep. That a newer version is needed is told once, on the title. */
+  #overtaken(): boolean { const now = this.#later(); if (now === null) return false; this.#seen = now; const other = parseProfile(now); if (other.writable || this.kept) this.#stepBack(other); return true; }
   /** Nothing moves on a page that is being left. It looks again when it comes back. */
-  #leave(): void { if (parseProfile(this.#store.read()).writable) this.#save(); this.#sound.suspend(); this.#letLead(); }
+  #leave(): void { if (this.#later() === null) this.#save(); this.#sound.suspend(); this.#letLead(); }
   /** Whether the game is still where it was, and has not stepped back to the title. */
   #save(): boolean { if (!this.kept) return true; this.profile = { ...this.profile, run: this.state === null ? this.profile.run : this.state.phase === 'over' ? null : this.state }; return this.#write(); }
-  /** Nothing else writes. A save that only a newer version can read is left alone. */
-  #write(): boolean { if (this.#overtaken()) return false; this.kept = true; this.#store.write(JSON.stringify(this.profile)); return true; }
+  /** Nothing else writes. A later game is given way to, and one that only a newer version can read is left alone. */
+  #write(): boolean {
+    if (this.#overtaken() || (!this.kept && !parseProfile(this.#seen).writable)) return false;
+    const before = this.#store.read(), text = JSON.stringify(this.profile);
+    this.kept = true; this.#store.write(text);
+    // A store may refuse. Then what was there is still what this page has seen.
+    this.#seen = this.#store.read() === before ? before : text;
+    return true;
+  }
   sound(name: CueName, more: Partial<Cue> = {}): void { if (this.profile.settings.sound) this.#sound.play([{ name, ...more }]); }
 
   attach(host: HTMLElement): void { if (this.#host !== null) return; this.#host = host; void this.start(); }
@@ -282,6 +295,10 @@ export class Game {
   }
 }
 
+/** Whether a save can be taken for what somebody played, and has not lost its run. */
+function whole(text: string): boolean {
+  try { const raw: unknown = JSON.parse(text), { profile, writable } = parseProfile(text); return !writable || (isRecord(raw) && raw['version'] === 1 && (raw['run'] === null || profile.run !== null)); } catch { return false; }
+}
 /** An orchard in its good years, for behind the title. */
 export function showpiece(): GameState {
   const state = newGame(41);

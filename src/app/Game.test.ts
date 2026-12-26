@@ -134,8 +134,9 @@ describe('another tab', () => {
     ['the letter and the news of a page', (game: Game) => { game.begin(); game.do({ type: 'job', job: 'lime', blocks: [0] }); }],
     ['the first truffle', (game: Game) => { game.firstEver = true; }],
   ])('lets go of %s when it steps back', async (_, take) => {
-    const { game } = await playing(newGame(5));
+    const { game, kept } = await playing(newGame(5));
     take(game);
+    kept.text = later();
     window.dispatchEvent(new StorageEvent('storage'));
     game.goOn();
     expect([game.held, game.chosen, game.way, game.below, game.letter, game.firstEver, game.fresh]).toEqual([null, null, null, false, false, false, null]);
@@ -304,12 +305,14 @@ describe('a save from a later game that no event told of', () => {
       expect([game.kept, kept.profile()]).toEqual([true, newProfile()]);
     }
   });
-  it('is no longer in the way of forgetting everything once a save that can be read is there, also when no event told of it', async () => {
+  it('is no longer in the way once a save that can be read is there, also when no event told of it: that one is shown first, and can then be forgotten', async () => {
     const { game, kept } = await open(store(NEWER));
     expect(game.kept).toBe(false);
     kept.text = JSON.stringify({ ...newProfile(), note: 'back again' });
     game.forget();
-    expect([game.kept, kept.profile()]).toEqual([true, newProfile()]);
+    expect([game.kept, game.screen, kept.profile().note]).toEqual([true, 'title', 'back again']);
+    game.forget();
+    expect(kept.profile()).toEqual(newProfile());
     game.begin();
     expect(kept.profile().run).toEqual(game.state);
   });
@@ -321,6 +324,105 @@ describe('a save from a later game that no event told of', () => {
     expect([game.kept, game.profile.note]).toEqual([true, 'back again']);
     game.write('and mine');
     expect(kept.profile().note).toBe('and mine');
+  });
+});
+
+describe('a later save of the same version that no event told of', () => {
+  const later = (): string => JSON.stringify({ ...newProfile(), settings, note: 'from next door', orchards: 3, run: newGame(9) });
+  const spring = (): GameState => newGame(5);
+  const leaves = (): void => { window.dispatchEvent(new Event('pagehide')); }, returns = (): void => { window.dispatchEvent(new Event('pageshow')); };
+  const WAYS: readonly (readonly [string, (game: Game) => void, () => GameState])[] = [
+    ['a command', (game) => { game.do({ type: 'end' }); }, spring],
+    ['a note', (game) => { game.write('sour'); }, spring],
+    ['a setting', (game) => { game.open('settings'); game.set({ large: true }); }, spring],
+    ['the way back from the Almanac', (game) => { game.open('almanac'); game.write('sour'); game.back(); }, spring],
+    ['a new orchard', (game) => { game.begin(); }, spring],
+    ['the way to the title', (game) => { game.title(); }, spring],
+    ['a morning out', (game) => { game.look('mudge'); game.tapBlock(3); game.setOut(); }, winter],
+    ['the end of a lesson', (game) => { game.train(); game.endOuting(); }, winter],
+    ['forgetting everything', (game) => { game.forget(); }, spring],
+    ['clearing the save after the interface broke', (game) => { game.broke(); game.clear(); }, spring],
+    ['a return by Back', () => { leaves(); returns(); }, spring],
+    ['a return from behind another window', () => { look('hidden'); look('visible'); }, spring],
+    ['a return of a page that was never told that it was left', () => { returns(); }, spring],
+  ];
+  it.each(WAYS)('is given way to at %s', async (_, go, run) => {
+    const { game, kept } = await playing(run()), text = later();
+    kept.text = text;
+    go(game);
+    expect([game.screen, game.state, game.outing, game.profile.note, kept.text]).toEqual(['title', null, null, 'from next door', text]);
+    game.goOn(); game.do({ type: 'end' });
+    expect([game.state?.seed, kept.profile().run?.seed, kept.profile().run?.phase, kept.profile().orchards]).toEqual([9, 9, 'evening', 3]);
+  });
+  it.each([['by Back', leaves], ['behind another window', () => { look('hidden'); }]] as const)('is left alone while the page is being left %s, and nothing moves', async (_, away) => {
+    const { game, kept, state } = await playing(newGame(5)), text = later();
+    kept.text = text;
+    const { writes } = kept;
+    away();
+    expect([game.screen, kept.writes, kept.text]).toEqual(['play', writes, text]);
+    expect(game.state).toBe(state);
+  });
+  it.each(['loading', 'failed'] as const)('is taken up before there is a picture, with the screen still at %s', async (screen) => {
+    const kept = store({ note: 'old' }), game = new Game(kept), text = later();
+    if (screen === 'failed') { vi.spyOn(StageStub, 'create').mockRejectedValueOnce(new Error('no picture')); vi.spyOn(console, 'error').mockImplementation(() => undefined); }
+    game.attach(document.createElement('div'));
+    await vi.waitFor(() => { expect(game.screen).toBe(screen); });
+    kept.text = text;
+    returns();
+    expect([game.screen, kept.text]).toEqual([screen, text]);
+    if (screen === 'failed') void game.start();
+    await vi.waitFor(() => { expect(game.screen).toBe('title'); });
+    expect([game.profile.note, game.profile.run?.seed, kept.profile().run?.seed]).toEqual(['from next door', 9, 9]);
+  });
+  it('is found again each time, when two windows are played in turn', async () => {
+    const kept = store({ run: newGame(5) }), one = (await open(kept)).game, two = (await open(kept)).game;
+    one.goOn(); one.do({ type: 'end' });
+    two.goOn(); two.do({ type: 'end' });
+    expect([two.screen, two.profile.run?.phase]).toEqual(['title', 'evening']);
+    two.goOn(); two.do({ type: 'card', pick: 0 });
+    const text = kept.text;
+    one.do({ type: 'card', pick: 1 });
+    expect([one.screen, kept.text]).toEqual(['title', text]);
+  });
+  it('is not read twice when the event comes after all', async () => {
+    const { game, kept } = await playing(newGame(5));
+    kept.text = later();
+    game.do({ type: 'end' });
+    game.goOn();
+    window.dispatchEvent(new StorageEvent('storage', { key: KEY }));
+    expect([game.screen, game.state?.seed]).toEqual(['play', 9]);
+  });
+});
+
+describe('a player alone', () => {
+  const away = (): void => { look('hidden'); window.dispatchEvent(new Event('pagehide')); window.dispatchEvent(new Event('pageshow')); look('visible'); window.dispatchEvent(new StorageEvent('storage', { key: KEY })); };
+  /** Plays a year, and is called away after every command. */
+  function year(game: Game, after: () => void = () => undefined): void {
+    for (let i = 0; i < 4; i += 1) for (const command of [{ type: 'job', job: 'lime', blocks: [i] }, { type: 'end' }, { type: 'card', pick: 0 }] as const) { game.do(command); after(); away(); expect(game.screen).toBe('play'); }
+    expect([game.state?.season, game.state?.blocks.filter(({ doses }) => doses > 0).length]).toEqual([4, 4]);
+  }
+  it('is never sent back to the title, from a first start with nothing stored', async () => {
+    const kept = store(); kept.text = null;
+    const { game } = await open(kept);
+    game.begin();
+    year(game, () => { expect(kept.profile().run).toEqual(JSON.parse(JSON.stringify(game.state))); });
+  });
+  it.each([['refuses to write', () => store()], ['keeps nothing at all', () => { const kept = store(); kept.text = null; return kept; }]] as const)('plays on over a store that %s', async (_, made) => {
+    const kept = made(), { text } = kept;
+    kept.write = () => { kept.writes += 1; };
+    const { game } = await open(kept);
+    game.begin();
+    year(game);
+    expect(kept.text).toBe(text);
+  });
+  it.each([['has cleared it', null], ['has cut it short', '{"version":1,"run":'], ['has put something else there', '[1, 2]'], ['has damaged the run', JSON.stringify({ ...newProfile(), run: { version: 1 } })]])('keeps the run when the browser %s, and saves it again', async (_, text) => {
+    const { game, kept, state } = await playing(newGame(5));
+    kept.text = text;
+    away();
+    game.do({ type: 'end' });
+    expect([game.screen, game.kept]).toEqual(['play', true]);
+    expect(game.state).toBe(state);
+    expect(kept.profile().run).toEqual(JSON.parse(JSON.stringify(state)));
   });
 });
 
