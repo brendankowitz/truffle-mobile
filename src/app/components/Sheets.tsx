@@ -75,8 +75,8 @@ function Event({ game, state }: Props): ReactElement | null {
 /** A weight on the scales. What is there is never nothing, however little. */
 const weighed = (kg: number): string => (kg > 0 && kilos(kg) === '0' ? 'Under 50 g' : `${kilos(kg)} kg`);
 /** What there is to say of a winter that brought `own` of the `kg` in the title, the rest of them being winter truffle that is passed off. */
-function harvestLine(own: number, kg: number, { unripe, rival }: Crop, bestKg: number): string {
-  if (own === 0) return kg + unripe + rival === 0 ? 'There is next to nothing on the scales.' : unripe > 0 ? 'None of it is ripe black truffle, so none of it counts.' : 'None of it is black truffle, and only that counts.';
+function harvestLine(own: number, kg: number, { rival }: Crop, bestKg: number): string {
+  if (own === 0) return kg + rival === 0 ? 'There is next to nothing on the scales.' : 'None of it is black truffle, and only that counts.';
   const passed = kilos(own) !== kilos(kg);
   if (passed && kilos(own) === '0') return 'Next to none of it is black truffle, and only that counts.';
   return `${passed ? `${kilos(own)} kg of it is black truffle, and only that counts. ` : ''}${own >= GOAL.kg ? `That is a ${GOAL.kg} kilo winter.` : own < 0.5 ? 'It is not much. It is not nothing, either.' : `The best winter so far is ${kilos(bestKg)} kg.`}`;
