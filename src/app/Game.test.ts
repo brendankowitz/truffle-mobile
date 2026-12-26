@@ -4,7 +4,7 @@ import { newDog } from '@game/cards';
 import { FIELD, praise, pull, type Hunt, type Spot } from '@game/hunt';
 import { newGame } from '@game/newGame';
 import type { GameState, Phase } from '@game/state';
-import { hasFruit } from '@game/step';
+import { apply, hasFruit } from '@game/step';
 import { browserStore, KEY, newProfile, type Profile } from '@progress/profile';
 import { SoundEngine } from './audio/SoundEngine';
 import { reach, StageStub, store, stubMedia, type Kept } from './drive.testkit';
@@ -478,6 +478,25 @@ describe('a later save of the same version that no event told of', () => {
     game.do({ type: 'card', pick: 0 });
     expect([kept.profile().version, kept.profile().run]).toEqual([newProfile().version, state]);
     expect(state.season).toBe(1);
+  });
+  // Two windows on the version before, and one of them loads the new release: until it has a picture it has read the old save, and written nothing yet.
+  it.each(['loading', 'failed'] as const)('is what the version before played on from the save that this page read, with the screen still at %s', async (screen) => {
+    const old = (run: GameState): string => JSON.stringify({ ...newProfile(), version: 1, run }, (key, value: unknown) => (key === 'borrowed' ? undefined : value));
+    const run = newGame(5), kept = store(old(run)), game = new Game(kept);
+    if (screen === 'failed') { vi.spyOn(StageStub, 'create').mockRejectedValueOnce(new Error('no picture')); vi.spyOn(console, 'error').mockImplementation(() => undefined); }
+    game.attach(document.createElement('div'));
+    await vi.waitFor(() => { expect(game.screen).toBe(screen); });
+    for (const command of [{ type: 'end' }, { type: 'card', pick: 0 }] as const) apply(run, command);
+    const text = old(run);
+    kept.text = text;
+    if (screen === 'failed') void game.start();
+    await vi.waitFor(() => { expect(game.screen).toBe('title'); });
+    game.goOn(); game.do({ type: 'end' });
+    expect([kept.profile().version, kept.profile().run?.season, kept.profile().run?.phase]).toEqual([newProfile().version, 1, 'evening']);
+    // From here on the old window is the one that is behind.
+    kept.text = text;
+    game.do({ type: 'card', pick: 0 });
+    expect([game.screen, kept.profile().version, kept.profile().run?.season]).toEqual(['play', newProfile().version, 2]);
   });
   it('is found again each time, when two windows are played in turn', async () => {
     const kept = store({ run: newGame(5) }), one = (await open(kept)).game, two = (await open(kept)).game;
