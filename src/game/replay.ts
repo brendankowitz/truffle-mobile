@@ -1,9 +1,9 @@
-/** "What the ground knew": which block did worst, why, and the first moment somebody could have seen it. */
+/** "What the ground knew": which block did worst, or which was left unpicked, why, and the first moment somebody could have seen it. */
 import { TREES } from './content';
-import { ageOf, matingShare, phShare } from './ground';
+import { ageOf, cropOf, matingShare, phShare } from './ground';
 import type { Block, GameState, Note } from './state';
 
-export type Cause = 'sour' | 'thin' | 'rival' | 'mating' | 'dry' | 'hurt' | 'late' | 'young' | 'fine' | 'empty';
+export type Cause = 'sour' | 'thin' | 'rival' | 'mating' | 'dry' | 'hurt' | 'late' | 'young' | 'fine' | 'empty' | 'left';
 export interface Replay { readonly block: number; readonly cause: Cause; readonly notes: readonly Note[]; /** The season in which it could have been caught. */ readonly caught: number | null; readonly given: number; readonly ph: number; readonly roots: number; readonly rival: number }
 
 function whyOf(state: GameState, block: Block): Cause {
@@ -17,9 +17,12 @@ function whyOf(state: GameState, block: Block): Cause {
   return worst === undefined || worst[1] > 0.8 ? (state.late > 0 ? 'late' : 'fine') : worst[0];
 }
 export function replayOf(state: GameState): Replay | null {
-  const worst = [...state.blocks].sort((a, b) => Number(a.tree === null) - Number(b.tree === null) || a.given - b.given)[0];
+  // A run that never brought anything home is shown the most that was there to find, whatever else was wrong.
+  const under = (block: Block): number => cropOf(state, block).black;
+  const left = state.blocks.some((block) => block.given > 0) ? undefined : state.blocks.filter((block) => under(block) > 0.004).sort((a, b) => under(b) - under(a))[0];
+  const worst = left ?? [...state.blocks].sort((a, b) => Number(a.tree === null) - Number(b.tree === null) || a.given - b.given)[0];
   if (worst === undefined || worst.tree === null) return null;
   // Roots can be torn by a rake or by pigs, and whichever came first was the moment to see it.
-  const cause = whyOf(state, worst), kinds = ({ sour: ['sour'], thin: ['thin'], rival: ['rival'], mating: ['mating'], dry: ['dry'], hurt: ['pigs', 'raked'] } as Partial<Record<Cause, readonly Note['kind'][]>>)[cause] ?? [], notes = [...worst.notes].sort((a, b) => a.at - b.at);
+  const cause = left === undefined ? whyOf(state, worst) : 'left', kinds = ({ sour: ['sour'], thin: ['thin'], rival: ['rival'], mating: ['mating'], dry: ['dry'], hurt: ['pigs', 'raked'], left: ['brule'] } as Partial<Record<Cause, readonly Note['kind'][]>>)[cause] ?? [], notes = [...worst.notes].sort((a, b) => a.at - b.at);
   return { block: worst.id, cause, notes, caught: notes.find((note) => kinds.includes(note.kind))?.at ?? worst.planted, given: worst.given, ph: worst.ph, roots: worst.roots, rival: worst.rival };
 }

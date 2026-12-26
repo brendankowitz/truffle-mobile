@@ -6,10 +6,10 @@ import { replayOf } from './replay';
 import type { Block, GameState, Note } from './state';
 import { apply } from './step';
 
-/** A run whose first block is the only planted one, and so the one looked back on. */
+/** A run whose first block is the only planted one, and so the one looked back on. Something came home from it once. */
 function orchard(season: number, late: number, notes: Note[], hurt = 0): GameState {
   const state: GameState = { ...newGame(1), season, late };
-  Object.assign(state.blocks[0] ?? {}, { tree: 'hazel', stock: 'certified', planted: 3, ph: 7.9, roots: 90, mating: 50, hurt, notes });
+  Object.assign(state.blocks[0] ?? {}, { tree: 'hazel', stock: 'certified', planted: 3, ph: 7.9, roots: 90, mating: 50, hurt, notes, given: 1 });
   return state;
 }
 const note = (kind: Note['kind'], at: number): Note => ({ kind, at, value: 1 });
@@ -77,6 +77,54 @@ describe('what the ground knew', () => {
   });
 
   it('has nothing to tell of an orchard never planted', () => { expect(replayOf(newGame(1))).toBeNull(); });
+});
+
+/** A run that brought nothing home: trees too young to bear in the first block, and older ones, bearing, in the eighth. */
+function unpicked(more: Partial<Block> = {}, notes: Note[] = []): GameState {
+  const state = orchard(43, 0, []);
+  Object.assign(state.blocks[7] ?? {}, state.blocks[0], { id: 7, given: 0, notes }, more);
+  Object.assign(state.blocks[0] ?? {}, { planted: 35, given: 0 });
+  return state;
+}
+
+describe('a run that never harvested', () => {
+  it.each([['sound', {}], ['sour', { ph: 6.5 }], ['torn', { hurt: 0.6 }]])('is shown the block that bore and was left, though it is %s', (_, more) => {
+    const state = unpicked(more), before = JSON.parse(JSON.stringify(state)) as GameState, replay = replayOf(state);
+    expect([replay?.block, replay?.cause]).toEqual([7, 'left']);
+    // Looking back changes nothing, the dice included.
+    expect(state).toEqual(before);
+  });
+
+  it('is shown the block with the most under it', () => {
+    const state = unpicked();
+    Object.assign(state.blocks[3] ?? {}, state.blocks[7], { id: 3, roots: 40 });
+    expect(replayOf(state)?.block).toBe(7);
+  });
+
+  it.each([
+    ['the ring', [note('planted', 3), note('sour', 9), note('brule', 20)], 20],
+    ['the planting, where no ring came', [note('planted', 3), note('sour', 9)], 3],
+  ])('could have been caught at %s', (_, notes, caught) => {
+    expect(replayOf(unpicked({ ph: 6.5 }, notes))?.caught).toBe(caught);
+  });
+
+  it('is not said of an orchard harvested once, from any block', () => {
+    const state = unpicked();
+    Object.assign(state.blocks[12] ?? {}, { given: 2 });
+    const replay = replayOf(state);
+    expect([replay?.block, replay?.cause]).toEqual([0, 'young']);
+  });
+
+  it('is not said of a trace too small to find', () => {
+    expect(replayOf(unpicked({ roots: 0.05 }))?.cause).toBe('young');
+  });
+
+  // Hazel has a little under it at four winters, a year before the age at which it is said to fruit.
+  it.each([[3, 'young'], [4, 'left']])('calls an unpicked orchard of %i winters %s', (age, cause) => {
+    const state = orchard(age * 4 + 3, 0, []);
+    Object.assign(state.blocks[0] ?? {}, { given: 0 });
+    expect(replayOf(state)?.cause).toBe(cause);
+  });
 });
 
 /** An orchard whose first block alone is planted, and sound, in the given season. */
