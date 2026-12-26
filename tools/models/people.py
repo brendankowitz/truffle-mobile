@@ -3,7 +3,7 @@ import math, random, sys
 from press import *
 SIZE = 220
 
-def head(skin, dark, wide=1.0, tall=1.0, jaw=1.0, nose=(1, 1, 1), eyes='open', mouth='shut', brow=INK, lid=None, smile=.03, iris='#4a3423'):
+def head(skin, dark, wide=1.0, tall=1.0, jaw=1.0, nose=(1, 1, 1), eyes='open', mouth='shut', brow=INK, lid=None, smile=.03, iris='#4a3423', gaze=(0, 0)):
     p = [ball(.5, (0, 0, 0), skin, (.86 * wide, .84, 1.04 * tall)), ball(.36, (0, .10, -.30 * tall), skin, (.98 * jaw, .86, .80)),
          cyl(.19, .5, (0, -.04, -.95), skin), ball(.115, (-.43 * wide, 0, -.05), skin, (.5, .8, 1.2)), ball(.115, (.43 * wide, 0, -.05), skin, (.5, .8, 1.2))]
     nx, ny, nz = nose
@@ -11,13 +11,18 @@ def head(skin, dark, wide=1.0, tall=1.0, jaw=1.0, nose=(1, 1, 1), eyes='open', m
     for x in (-1, 1):
         ex = .175 * wide * x
         if eyes == 'open':
-            p += [ball(.092, (ex, .345, .07), '#fbf6e8', (1.1, .8, .92)), ball(.052, (ex * .97, .409, .068), iris, (1, .5, 1)), ball(.027, (ex * .97, .434, .068), INK, (1, .4, 1)), ball(.100, (ex, .338, .098), lid or skin, (1.12, .82, .78), rot=(-.2, 0, 0))]
+            p += [ball(.092, (ex, .345, .07), '#fbf6e8', (1.1, .8, .92)), *pupil(ex, gaze, iris), ball(.100, (ex, .338, .098), lid or skin, (1.12, .82, .78), rot=(-.2, 0, 0))]
         else: p += [ball(.098, (ex, .345, .07), lid or skin, (1.12, .82, .92)), tube([(ex - .085, .405, .055), (ex, .432, .030), (ex + .085, .405, .055)], .010, INK)]
         p.append(tube([(ex - .10, .385, .235 - (.03 if x < 0 else -.0)), (ex, .43, .265), (ex + .10, .385, .235 - (.03 if x > 0 else -.0))], .026, brow))
     z = -.315 * tall
     if mouth == 'shut': p.append(tube([(-.125, .395, z + smile), (0, .44, z), (.125, .395, z + smile)], .017, dark))
+    elif mouth == 'smile': p += [tube([(-.155, .385, z + smile + .022), (-.08, .430, z + .008), (0, .445, z - .002), (.08, .430, z + .008), (.155, .385, z + smile + .022)], .017, dark)]
+    elif mouth == 'wide': p += [ball(.085, (0, .385, z + .004), '#5a2320', (1.55, .6, .42)), ball(.05, (0, .428, z + .020), '#fbf6e8', (1.75, .4, .26))]
     else: p += [ball(.085, (0, .385, z - .01), '#5a2320', (1.25, .6, .80)), ball(.05, (0, .425, z + .032), '#fbf6e8', (1.3, .4, .45))]
     return p
+def pupil(ex, gaze, iris):
+    """The coloured part of an eye. gaze moves it over the white: to our right and up."""
+    x, z = gaze; back = (x * x + z * z) * 2.2; return [ball(.052, (ex * .97 + x, .409 - back, .068 + z), iris, (1, .5, 1)), ball(.027, (ex * .97 + x * 1.06, .434 - back, .068 + z * 1.06), INK, (1, .4, 1))]
 def shoulders(col, wide=1.0, z=-1.02): return [ball(.62, (0, -.08, z - .34), col, (1.28 * wide, .72, .82)), ball(.30, (-.62 * wide, -.06, z - .34), col, (1, .9, 1.3)), ball(.30, (.62 * wide, -.06, z - .34), col, (1, .9, 1.3))]
 
 def ferris(**k):
@@ -63,9 +68,11 @@ def _ring(r, t, loc, col, flat=False):
     o = tube(pts, t, col, smooth=False); o.location = loc; return o
 
 WHO = {'ferris': (ferris, '#cdbfd8', -.52), 'pip': (pip, '#c7d3a4', .42), 'okafor': (okafor, '#e6c79a', -.40), 'trevor': (trevor, '#b9cdd0', .42)}
-def bake(out, name):
+FRAMES = {'look': {}, 'blink': {'eyes': 'closed'}, 'talk': {'mouth': 'open'}}
+MORE = {'glance': {'gaze': (.036, .020)}, 'smile': {'mouth': 'smile'}, 'talk2': {'mouth': 'wide'}}   # printed by idle.py, which keeps only what moves
+def bake(out, name, frames=FRAMES):
     make, back, turn = WHO[name]
-    for frame, k in (('look', {}), ('blink', {'eyes': 'closed'}), ('talk', {'mouth': 'open'})):
+    for frame, k in frames.items():
         reset(); stage(SIZE, SIZE, 110, 104, px=104, elev=math.radians(4), azim=-90, ground=False, scale=2, sun=(-1.0, .9, 1.1))
         group(make(**k), rot=(0, 0, turn))
         path = f'{out}/_{name}.png'; pull(path, SIZE, SIZE, spp=40, shadow=0, seed=5, pitch=7, outline=2, turn=(.34, .62)); im = Image.open(path); os.unlink(path)
