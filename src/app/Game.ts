@@ -58,6 +58,8 @@ export class Game {
   #host: HTMLElement | null = null;
   #show: GameState | null = null;
   #lead: Spot | null = null;
+  /** A finger is down on the rows. It may have been so before there was a picture of them. */
+  #leads = false;
   #owed = 0;
   #lift = 0;
   #easing = false;
@@ -79,7 +81,7 @@ export class Game {
   readonly watch = (watcher: () => void): (() => void) => { this.#watchers.add(watcher); return () => { this.#watchers.delete(watcher); }; };
   #changed(): void { this.version += 1; for (const watcher of this.#watchers) watcher(); }
   #go(screen: Screen): void { this.screen = screen; this.#changed(); }
-  #leave(): void { this.#save(); this.#sound.suspend(); this.#lead = null; }
+  #leave(): void { this.#save(); this.#sound.suspend(); this.#letLead(); }
   #save(): void { if (!this.kept) return; this.profile = { ...this.profile, run: this.state === null ? this.profile.run : this.state.phase === 'over' ? null : this.state }; this.#store.write(JSON.stringify(this.profile)); }
   sound(name: CueName, more: Partial<Cue> = {}): void { if (this.profile.settings.sound) this.#sound.play([{ name, ...more }]); }
 
@@ -170,7 +172,7 @@ export class Game {
 
   // ---------------------------------------------------------------- the finger on the picture
   press(x: number, y: number): void {
-    if (this.outing !== null) { this.#lead = this.#stage?.toField({ x, y }) ?? null; return; }
+    if (this.outing !== null) { this.#leads = true; this.drag(x, y); return; }
     const id = this.#stage?.blockAt({ x, y }) ?? null;
     if (this.state?.phase !== 'work' || this.screen !== 'play') return;
     if (this.held !== null) { if (id === null) return; const on = !this.held.blocks.includes(id); this.#paint = { on, last: id }; this.mark(id, on); return; }
@@ -183,13 +185,14 @@ export class Game {
   /** Where a block is on the screen just now. */
   spotOf(id: number): ReturnType<Stage['spotOf']> | null { return this.#stage?.spotOf(id) ?? null; }
   drag(x: number, y: number): void {
-    if (this.outing !== null) { if (this.#lead !== null) this.#lead = this.#stage?.toField({ x, y }) ?? null; return; }
+    if (this.outing !== null) { if (this.#leads) this.#lead = this.#stage?.toField({ x, y }) ?? null; return; }
     if (this.#paint === null) return;
     const id = this.#stage?.blockAt({ x, y }) ?? null;
     if (id === null || id === this.#paint.last) return;
     this.#paint.last = id; this.mark(id, this.#paint.on);
   }
-  release(): void { this.#lead = null; this.#paint = null; }
+  release(): void { this.#letLead(); this.#paint = null; }
+  #letLead(): void { this.#lead = null; this.#leads = false; }
 
   // ---------------------------------------------------------------- mornings with a dog
   look(way: Way | null): void { this.way = way; this.chosen = null; this.held = null; this.sound('tap'); this.#changed(); }
@@ -204,7 +207,7 @@ export class Game {
     const start = state.blocks[state.start ?? 0], kg = start === undefined ? 0 : cropOf(state, start).black, skill = Math.max(0.15, Math.min(1, findRate(state, hired ? 'hire' : 'mudge')));
     const hunt = newHunt({ seed: mixSeed(state.seed, state.season * 7 + (lesson ? 3 + (state.dog?.lessons ?? 0) : 1)), truffles: lesson ? 1 + Math.floor(schooling / 1.7) : truffleCount(kg), skill: lesson ? Math.max(0.5, skill) : skill, drive, steadiness, patient: this.profile.settings.patient });
     const outing: Outing = { hunt, lesson, who, ready: false, last: null };
-    this.outing = outing; this.#lead = null; this.#owed = 0; this.#changed();
+    this.outing = outing; this.#letLead(); this.#owed = 0; this.#changed();
     try { await stage.openHunt(hunt, start?.tree ?? 'hazel', who, this.calm); } catch (error) { console.error(error); this.#skip(); return; }
     // The player may have left in the meantime.
     if (this.outing !== outing) { stage.closeHunt(); return; }
@@ -218,7 +221,7 @@ export class Game {
   #hear(events: readonly HuntEvent[]): void {
     const { outing } = this;
     for (const event of events) {
-      if (event === 'sat') { this.sound('sit'); this.#lead = null; try { (navigator as { vibrate?: Navigator['vibrate'] }).vibrate?.([30, 60, 30]); } catch { /* Not every phone lets a page do so. */ } }
+      if (event === 'sat') { this.sound('sit'); this.#letLead(); try { (navigator as { vibrate?: Navigator['vibrate'] }).vibrate?.([30, 60, 30]); } catch { /* Not every phone lets a page do so. */ } }
       else if (event === 'whiff') this.sound('whiff'); else if (event === 'praised') this.sound('praise'); else if (event === 'dug') this.sound('bark'); else if (event === 'nick') this.sound('tear');
       else if (event === 'out') { this.sound('lift'); if (outing !== null) outing.last = outing.hunt.grades.at(-1) ?? null; }
     }

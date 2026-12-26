@@ -29,6 +29,17 @@ it('takes the first tap after half a second, and every one from then on', () => 
 it('takes that tap also when one before it was held back', () => { slips.changed(); now += 100; tap(); now += 400; tap(); expect(heard()).toEqual([1, 1]); });
 it('counts anew from the next sheet', () => { slips.changed(); now += 400; slips.changed(); now += 400; tap(); expect(heard()).toEqual([0, 0]); now += 100; tap(); expect(heard()).toEqual([1, 1]); });
 
+it('lets a finger through at any time where one is held and moved, but not to a button there', () => {
+  const rows = document.body.appendChild(document.createElement('div')), drag = vi.fn(), down = (on: Element): void => { on.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true })); };
+  rows.addEventListener('pointerdown', drag);
+  slips.changed(); down(rows);
+  expect(drag).not.toHaveBeenCalled();
+  rows.dataset['free'] = ''; down(rows);
+  expect(drag).toHaveBeenCalledOnce();
+  rows.append(button); down(button);
+  expect(drag).toHaveBeenCalledOnce(); expect(pressed).not.toHaveBeenCalled();
+  rows.remove();
+});
 it('holds back a press that begins inside it and ends long after', () => {
   slips.changed(); now += 300; send('pointerdown'); now += 5000; send('pointerup'); send('click');
   expect(heard()).toEqual([0, 0]);

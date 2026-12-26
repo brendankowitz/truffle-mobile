@@ -3,8 +3,8 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { newGame } from '@game/newGame';
 import type { GameState } from '@game/state';
 import { newProfile } from '@progress/profile';
-import { answer, awake, comes, placesOf, tab, tap } from './playing';
-import { after, at, EVERY_PAGE, goOn, kept, KEY } from './saves';
+import { answer, awake, comes, free, onScreen, placesOf, tab, tap } from './playing';
+import { after, at, EVERY_PAGE, goOn, kept, KEY, morningOf, walk } from './saves';
 
 // Whatever goes wrong here now and then is a fault of the game. `slip` sees to a machine that is too slow.
 test.describe.configure({ retries: 0 });
@@ -195,6 +195,23 @@ test('a morning that is left to the dog does not end the season', async ({ page 
   });
   await rest(page, 300);
   expect((await kept(page)).run).toMatchObject({ season: run.season, phase: 'work' });
+});
+
+test('a finger put down as soon as a morning starts leads the dog', async ({ page }) => {
+  const run = at('untrained'), twin = morningOf(run, { lesson: true });
+  await slip(page, async () => {
+    await goOn(page, run);
+    await tab(page, 'Kennel');
+    await mark(page);
+    await page.getByTestId('train').tap();
+    const { bottom, width } = await free(page);
+    await page.mouse.move(width / 2, bottom - 20); await page.mouse.down();
+  });
+  await expect(page.getByTestId('skip')).toBeEnabled();
+  const to = await onScreen(page, walk(twin));
+  await page.mouse.move(to.x, to.y, { steps: 4 });
+  await expect(page.getByTestId('praise')).toBeVisible({ timeout: 40_000 });
+  await page.mouse.up();
 });
 
 test('a tap that is meant works as soon as the half second is over', async ({ page }) => {

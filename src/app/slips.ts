@@ -2,7 +2,8 @@
  * A finger, a mouse or a key that comes down twice at once means the first time only. The first tap closes a sheet, and
  * the second would press whatever lay under it. So for half a second after a sheet has closed or changed, no press and
  * no click gets through, wherever it lands: a dock button, the next sheet, or the picture. Nothing is made inert, and
- * scrolling, focus and reading go on as ever.
+ * scrolling, focus and reading go on as ever. What is marked `data-free` still takes a finger at any time, but not the
+ * buttons on it. It is for where a finger is held and moved, and no tap costs anything.
  *
  * Only the times are compared. A timer that comes late therefore holds nobody up.
  */
@@ -10,6 +11,7 @@ const SLIP_MS = 500;
 /** How long after it was made a tap may be handed over by a page that was busy, and still count as made in time. */
 const LATE_MS = 1_000;
 const PRESSES = ['Enter', ' '];
+const isFree = (on: EventTarget | null): boolean => on instanceof Element && on.closest('button, [data-free]')?.hasAttribute('data-free') === true;
 
 export class Slips {
   readonly #now: () => number;
@@ -38,7 +40,7 @@ export class Slips {
   listen(page: Document): () => void {
     const stop = new AbortController(), first = { capture: true, signal: stop.signal };
     this.#page = page; this.#until = 0; this.#owed = 0;
-    const press = (event: Event): boolean => { const early = this.#early(event); this.#owed = early ? Infinity : 0; return early; };
+    const press = (event: Event): boolean => { const early = !isFree(event.target) && this.#early(event); this.#owed = early ? Infinity : 0; return early; };
     // The click comes right after this, and may be on its way when the half second ends.
     const release = (): void => { if (this.#owed === Infinity) this.#owed = this.#now() + SLIP_MS; };
     // The picture goes by presses and not by clicks. Not `preventDefault`, or a finger could not scroll.

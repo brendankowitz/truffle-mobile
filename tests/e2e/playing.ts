@@ -124,11 +124,16 @@ export async function yank(page: Page): Promise<void> {
   await expect(page.getByTestId('lift')).toBeVisible(); await awake(page);
   await page.mouse.move(width * 0.12, height * 0.85); await page.mouse.down(); await page.mouse.move(width * 0.12, height * 0.85 - REACH * 0.7); await page.mouse.up();
 }
-/** Leads the dog with a finger to a place in the rows, and holds it there until the dog sits. */
-export async function lead(page: Page, to: Spot): Promise<void> {
+/** Where a place in the rows is on the screen. */
+export async function onScreen(page: Page, { x, y }: Spot): Promise<{ readonly x: number; readonly y: number }> {
   const { top, bottom, width } = await free(page), room = bottom - top, scale = Math.min(width / FIELD.w, room / FIELD.h);
-  await expect(page.getByTestId('skip')).toBeEnabled(); await awake(page);
+  return { x: (width - FIELD.w * scale) / 2 + x * scale, y: top + (room - FIELD.h * scale) / 2 + y * scale };
+}
+/** Leads the dog with a finger to a place in the rows, and holds it there until the dog sits. The rows take a finger at any time. */
+export async function lead(page: Page, spot: Spot): Promise<void> {
+  const { bottom, width } = await free(page), to = await onScreen(page, spot);
+  await expect(page.getByTestId('skip')).toBeEnabled();
   await page.mouse.move(width / 2, bottom - 20); await page.mouse.down();
-  await page.mouse.move((width - FIELD.w * scale) / 2 + to.x * scale, top + (room - FIELD.h * scale) / 2 + to.y * scale, { steps: 4 });
+  await page.mouse.move(to.x, to.y, { steps: 4 });
   try { await expect(page.getByTestId('praise')).toBeVisible({ timeout: 40_000 }); } finally { await page.mouse.up(); }
 }

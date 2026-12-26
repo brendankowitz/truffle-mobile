@@ -249,6 +249,17 @@ describe('what is held', () => {
 });
 
 describe('a morning out', () => {
+  it('follows a finger that was down before there was a picture, until it is lifted', async () => {
+    const { game, stage } = await playing({ ...newGame(5), dog: newDog() }), frame = stage.onFrame.mock.calls[0]?.[0] as (seconds: number) => void, led = (): unknown => { frame(0); return stage.drawHunt.mock.lastCall?.[1]; };
+    game.train(); game.press(10, 20);
+    await vi.waitFor(() => { expect(game.outing?.ready).toBe(true); });
+    expect(led()).toBeNull();
+    stage.toField.mockImplementation(((at: unknown) => at) as () => null);
+    game.drag(30, 40);
+    expect(led()).toEqual({ x: 30, y: 40 });
+    game.release(); game.drag(50, 60);
+    expect(led()).toBeNull();
+  });
   async function setOut(patient = false): Promise<{ game: Game; kept: Kept; stage: StageStub; state: GameState }> {
     const up = await playing(winter(), { settings: { ...settings, patient } });
     up.game.look('hire'); up.game.tapBlock(5); up.game.setOut();
