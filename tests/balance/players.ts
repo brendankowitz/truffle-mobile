@@ -24,13 +24,17 @@ export const raises = (who: Companion): Partial<Habits> => ({ way: 'mudge', who,
 /** `hands` holds the cards that each evening dealt, so that the deal can be checked over whole runs. `drySummers` counts those of years 5 to 10, when there is a crop to lose. */
 export interface Run { readonly state: GameState; readonly wonIn: number | null; readonly lifelineIn: number | null; readonly hands: readonly (readonly string[])[]; readonly drySummers: number }
 
+interface Trees { readonly tree?: Tree; readonly stock?: Stock }
+/** Does a job on as many blocks as there is labour and money for. */
+export function workAll(state: GameState, job: JobId, more: Trees = {}, which: (id: number) => boolean = () => true): void {
+  const blocks = state.blocks.filter((block) => fits(state, job, block) && which(block.id)).map(({ id }) => id);
+  while (blocks.length > 0) { const bill = billOf(state, job, blocks.length, more.stock); if (bill.labour <= state.labour && (bill.cash === 0 || bill.cash <= state.cash)) break; blocks.pop(); }
+  if (blocks.length > 0) apply(state, { type: 'job', job, blocks, ...more });
+}
+
 export function play(seed: number, habits: Habits): Run {
   const state = newGame(seed), hands: (readonly string[])[] = []; let wonIn: number | null = null, lifelineIn: number | null = null, drySummers = 0;
-  const all = (job: JobId, more: { tree?: Tree; stock?: Stock } = {}, which: (id: number) => boolean = () => true): void => {
-    const blocks = state.blocks.filter((block) => fits(state, job, block) && which(block.id)).map(({ id }) => id);
-    while (blocks.length > 0) { const bill = billOf(state, job, blocks.length, more.stock); if (bill.labour <= state.labour && bill.cash <= state.cash) break; blocks.pop(); }
-    if (blocks.length > 0) apply(state, { type: 'job', job, blocks, ...more });
-  };
+  const all = (job: JobId, more: Trees = {}, which: (id: number) => boolean = () => true): void => { workAll(state, job, more, which); };
   for (let guard = 0; state.phase !== 'over' && guard < 2000; guard += 1) {
     if (state.phase === 'event' && state.event !== null) {
       const { step } = state.event;

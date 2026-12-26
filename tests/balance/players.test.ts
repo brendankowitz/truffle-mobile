@@ -1,7 +1,9 @@
 import { expect, it, vi } from 'vitest';
 import { CONTRACTS } from '@game/content';
+import { newGame } from '@game/newGame';
+import type { GameState } from '@game/state';
 import type * as Step from '@game/step';
-import { CAREFUL, NO_WATER, play } from './players';
+import { CAREFUL, NO_WATER, play, workAll } from './players';
 
 const promises = vi.hoisted((): { kg: number; last: number }[] => []);
 // Each promise is noted beside what the ledger showed when it was made: the harvest of the last year to close.
@@ -28,4 +30,23 @@ it('never has irrigation when it goes without water, not even from the bore card
     const seed = i * 977 + 5;
     expect(play(seed, { ...CAREFUL, ...NO_WATER }).state.irrigation, `seed ${String(seed)}`).toBe(false);
   }
+});
+
+/** An orchard with less than nothing in the bank, and every block planted. */
+const owing = (): GameState => {
+  const state = { ...newGame(1), cash: -500 };
+  for (const block of state.blocks) Object.assign(block, { tree: 'hazel', stock: 'certified', planted: 0 });
+  return state;
+};
+
+it('does the work that is free with less than nothing in the bank', () => {
+  const state = owing();
+  workAll(state, 'tend');
+  expect([state.blocks.every(({ tended }) => tended), state.cash]).toEqual([true, -500]);
+});
+
+it('does no work that costs money then', () => {
+  const state = owing(), before = JSON.stringify(state);
+  workAll(state, 'soil');
+  expect(JSON.stringify(state)).toBe(before);
 });
