@@ -16,7 +16,7 @@ POSES = {'trot': 6, 'sniff': 6, 'sit': 2, 'dig': 2}   # how many frames each has
 V = lambda *p: np.array(p, np.float64)
 WHITE, BLACK = '#f6ecda', '#3b2b28'
 KINDS = {
-    'mudge': dict(r=(.128, .108, .114), long=.30, stand=(.285, .297), leg=.040, head=.138, neck=(.100, .200), shift=-.045, collar='#2f8a88', nose='#1d1615', eye=.024, eyes=(.86, .41, .08),
+    'mudge': dict(r=(.128, .108, .114), long=.30, stand=(.285, .297), leg=.040, head=.134, neck=(.100, .212), shift=-.045, collar='#2f8a88', nose='#1d1615', eye=.024, eyes=(.86, .41, .08),
                   muzzle=(.108, .068, .052, -.36), tail=.27, sit=(.115, .335, .20), size=1.13, paw=1.42, near=.83),
     'biscotti': dict(r=(.134, .124, .126), long=.27, stand=(.268, .280), leg=.044, head=.138, neck=(.085, .195), shift=-.02, collar='#c2371f', nose='#5a3427', eye=.024, eyes=(.87, .41, .05),
                      muzzle=(.066, .080, .072, -.36), tail=.19, sit=(.125, .325, .19), size=1.12, near=.90),
@@ -185,7 +185,8 @@ def animal(who, s, fine=.008, camera=None):
     soft = who in SOFT; ml, m0, m1, drop = c['muzzle']; bridge = at(.55, 0, drop); tip = at(.72, 0, drop - .08) + H[0] * ml
     solids += [egg(skull, (R * 1.02, R * .98, R * .96), H, k=.03, tag=1), egg(at(.30, .42, -.30), (R * .58,) * 3, H, k=.03, tag=1), egg(at(.30, -.42, -.30), (R * .58,) * 3, H, k=.03, tag=1)]
     if soft:
-        solids += [egg(at(0, 0, .02), (R * .98, R * 1.08, R * .95), H, k=.03, tag=1)] + [egg(at(.28, y * .52, -.30), (R * .58,) * 3, H, k=.03, tag=1) for y in (-1, 1)]
+        full = 1.0 if who == 'mudge' else 1.08   # how broad the head is
+        solids += [egg(at(0, 0, .02), (R * .98, R * full, R * .95), H, k=.03, tag=1)] + [egg(at(.28, y * (full - .56), -.30), (R * .58,) * 3, H, k=.03, tag=1) for y in (-1, 1)]
         # A short round muzzle: a dome, two soft lips side by side, and a little chin under them.
         long_ = SOFT[who]; solids += [egg(at(.62 + long_ * .5, 0, drop), (R * (.34 + long_ * .5), R * .43, R * .36), H, k=.03, tag=1), egg(at(.70 + long_ * .8, 0, drop - .26), (R * .24, R * .22, R * .17), H, k=.02, tag=1)] + [egg(at(.80 + long_, y * .17, drop - .08), (R * .25, R * .25, R * .24), H, k=.02, tag=1) for y in (-1, 1)]
     # The lips hang a little on either side, which is where the smile is.
@@ -246,7 +247,11 @@ def animal(who, s, fine=.008, camera=None):
                 # Where a leg lies against the body, and between the toes: a sitting puppy, not a bag.
                 own = {i: np.min([q['d'](p) for q in solids if q['tag'] == i], 0) for i in range(6)}
                 for i, high in ((2, .56), (3, .56), (4, .95), (5, .95)):
-                    rest = np.min([own[j] for j in own if j != i], 0); out[(np.abs(own[i] - rest) < .0045) & (own[i] < .02) & (tag != 1) & (tag < 6) & (p[:, 2] < chest[2] * high) & (p[:, 2] > .012)] = INK
+                    rest = np.min([own[j] for j in own if j != i], 0); out[(np.abs(own[i] - rest) < .0045) & (own[i] < .04) & (tag != 1) & (tag < 6) & (p[:, 2] < chest[2] * high) & (p[:, 2] > .012)] = INK
+                if who == 'cavalier':
+                    # Tufts of long hair down the chest.
+                    q = (p - chest) / rc
+                    for yc, zc in ((-.62, -.18), (-.16, -.42), (-.74, -.72)): u = (q[:, 1] - yc) / .22; out[(tag == 0) & (q[:, 0] > 0) & (np.abs(u) < 1) & (np.abs(q[:, 2] - zc - .13 * np.abs(2 * np.abs(u) - 1)) < .030)] = INK
                 for foot, wide_ in feet: q = p - foot; out[(tag > 1) & (tag < 6) & (q[:, 0] > wide_ * .75) & (p[:, 2] < wide_ * .95) & (np.abs(np.abs(q[:, 1]) - wide_ * .34) < .0035)] = INK
             if soft:
                 # From under the nose a short line down, and from there a small curve under either lip with a corner that turns up.
@@ -382,7 +387,7 @@ def piglet(s, fine, camera):
 
 LIDS = {'mudge': '#ad5a2b', 'biscotti': '#ead6ae', 'dachshund': '#44322d', 'cavalier': '#b2562a', 'beagle': '#c97a36'}
 BROW, BROWS = .50, {'mudge': '#6e3517', 'biscotti': '#a87b42', 'cavalier': '#6b2d14', 'beagle': '#7d431b'}   # how high above the eye, and what colour
-SOFT = {'mudge': .38, 'cavalier': .12, 'beagle': .20, 'biscotti': .14}   # dogs with a short round muzzle and eyes set into the face, and how far the muzzle stands out
+SOFT = {'mudge': .58, 'cavalier': .20, 'beagle': .20, 'biscotti': .14}   # dogs with a short round muzzle and eyes set into the face, and how far the muzzle stands out
 EYES = {'cavalier': '#7a3a1c', 'dachshund': '#94602f', 'mudge': '#6e3517'}   # a rim, where the coat is dark
 SUN = (-.8, .3, 2.3)   # for the Kennel's pictures
 
@@ -471,7 +476,7 @@ def sheet(out, who, name, headings=range(HEADINGS), columns=None):
 def sitting(out, who, moved={}, grid=None, after=None, path=None):
     """The picture for the kennel. moved is what differs from how it sits there, and after is done to the model before it is printed."""
     reset(); stage(200, 200, KINDS[who].get('middle', 96), 168, px=250 * KINDS[who].get('near', 1), elev=math.radians(14), azim=90, scale=2, sun=SUN if who != 'piglet' else (-.45, .3, 2.3)); s = stance(who, 'sit', 0); s['nod'] = .14
-    if who in SOFT: s.update(nod=.12, look=-.32, tilt=s['tilt'] * .8)   # it looks at us
+    if who in SOFT: s.update(nod=.12, look=-.32 if who != 'mudge' else -.20, tilt=s['tilt'] * .8)   # it looks at us
     if who == 'piglet': s = stance(who, 'trot', 0); s.update(nod=.14, tilt=.08, look=-.42, ears=0, legs=[.10, -.12, -.10, .12], lift=[0, 0, 0, 0])   # it stands: sitting up straight is for dogs
     s.update(who=who, nape=s['tilt'], rest=s['tail'][1], grid=grid); s.update({k: v(s[k]) if callable(v) else v for k, v in moved.items()}); g = animal(who, s, fine=.0045, camera=seen_from(1.0, 14))
     if after: after(g, s)
