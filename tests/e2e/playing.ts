@@ -1,12 +1,16 @@
 /** Plays the game the way a thumb does, for the tests and for the pictures in the README. */
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { FIELD, type Spot } from '@game/hunt';
 
-export const tap = async (page: Page, id: string): Promise<void> => { await page.getByTestId(id).tap(); };
+/** For half a second after a sheet has closed or changed, the game takes no taps, and the page says so. */
+export const awake = async (page: Page): Promise<void> => { await expect(page.locator('html[data-settling]')).toHaveCount(0); };
+/** A tap that is meant. It waits until it could be made, as the sheet before may still be closing, and then until the game listens. */
+export const press = async (one: Locator): Promise<void> => { await one.tap({ trial: true }); await awake(one.page()); await one.tap(); };
+export const tap = async (page: Page, id: string): Promise<void> => { await press(page.getByTestId(id)); };
 export const phase = async (page: Page): Promise<string | null> => page.locator('main').getAttribute('data-phase');
 /** Waits for the game to be in a phase. */
 export const comes = async (page: Page, to: string): Promise<void> => { await expect(page.locator('main')).toHaveAttribute('data-phase', to); };
-export const tab = async (page: Page, name: 'Ground' | 'Farm' | 'Kennel' | 'Bank'): Promise<void> => { await page.getByRole('navigation').getByRole('button', { name, exact: true }).tap(); };
+export const tab = async (page: Page, name: 'Ground' | 'Farm' | 'Kennel' | 'Bank'): Promise<void> => { await press(page.getByRole('navigation').getByRole('button', { name, exact: true })); };
 /** What costs something asks first, and takes a second tap that comes at once for a slip. So this taps until the game has moved on. */
 export async function sure(page: Page, id: string): Promise<void> {
   const was = await phase(page), moved = async (): Promise<boolean> => (await phase(page)) !== was;
@@ -21,7 +25,7 @@ export async function job(page: Page, name: string, tree?: RegExp): Promise<bool
   await tab(page, 'Ground');
   const button = page.getByTestId(`job-${name}`);
   if (await button.count() === 0 || await button.isDisabled()) return false;
-  await button.tap();
+  await press(button);
   if (tree !== undefined) await page.getByRole('radio', { name: tree }).tap();
   await tap(page, 'all');
   if (await page.getByTestId('do').isDisabled()) { await page.getByRole('button', { name: 'Back', exact: true }).tap(); return false; }
@@ -90,7 +94,7 @@ export async function placesOf(page: Page, ids: readonly number[]): Promise<Plac
   });
 }
 /** A tap on a block of the picture. */
-export async function tapBlock(page: Page, id: number): Promise<void> { const [place] = await placesOf(page, [id]); if (place !== undefined) await page.touchscreen.tap(place.x, place.y); }
+export async function tapBlock(page: Page, id: number): Promise<void> { const [place] = await placesOf(page, [id]); await awake(page); if (place !== undefined) await page.touchscreen.tap(place.x, place.y); }
 /** The part of the screen between the head and the dock. */
 export async function free(page: Page): Promise<{ readonly top: number; readonly bottom: number; readonly width: number }> {
   const board = await page.getByTestId('board').boundingBox(), head = await page.locator('.head').boundingBox(), dock = await page.locator('.dock').boundingBox();
@@ -104,7 +108,7 @@ const REACH = 300, GENTLY = 9;
 export async function lift(page: Page): Promise<void> {
   const lifting = page.getByTestId('lift'), { width, height } = page.viewportSize() ?? { width: 390, height: 844 }, x = width * 0.12, from = height * 0.85;
   await expect(lifting).toBeVisible();
-  await page.mouse.move(x, from); await page.mouse.down();
+  await awake(page); await page.mouse.move(x, from); await page.mouse.down();
   for (let y = from - GENTLY; y > from - REACH * 1.3 && await lifting.isVisible(); y -= GENTLY) {
     const was = await lifted(page);
     await page.mouse.move(x, y);
@@ -117,13 +121,13 @@ const lifted = async (page: Page): Promise<number> => page.evaluate(() => Number
 /** Pulls at it far too fast, once. */
 export async function yank(page: Page): Promise<void> {
   const { width, height } = page.viewportSize() ?? { width: 390, height: 844 };
-  await expect(page.getByTestId('lift')).toBeVisible();
+  await expect(page.getByTestId('lift')).toBeVisible(); await awake(page);
   await page.mouse.move(width * 0.12, height * 0.85); await page.mouse.down(); await page.mouse.move(width * 0.12, height * 0.85 - REACH * 0.7); await page.mouse.up();
 }
 /** Leads the dog with a finger to a place in the rows, and holds it there until the dog sits. */
 export async function lead(page: Page, to: Spot): Promise<void> {
   const { top, bottom, width } = await free(page), room = bottom - top, scale = Math.min(width / FIELD.w, room / FIELD.h);
-  await expect(page.getByTestId('skip')).toBeEnabled();
+  await expect(page.getByTestId('skip')).toBeEnabled(); await awake(page);
   await page.mouse.move(width / 2, bottom - 20); await page.mouse.down();
   await page.mouse.move((width - FIELD.w * scale) / 2 + to.x * scale, top + (room - FIELD.h * scale) / 2 + to.y * scale, { steps: 4 });
   try { await expect(page.getByTestId('praise')).toBeVisible({ timeout: 40_000 }); } finally { await page.mouse.up(); }

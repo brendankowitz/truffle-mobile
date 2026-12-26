@@ -4,6 +4,7 @@ import type { Grade } from '@game/hunt';
 import type { Game, Outing } from '../Game';
 import { count } from '../words';
 import { Meter, Picture } from './Parts';
+import { useSlips } from './useSlips';
 
 export const GRADE_WORDS: Readonly<Record<Grade, { readonly name: string; readonly art: string }>> = { extra: { name: 'Extra grade', art: 'truffle-extra' }, first: { name: 'First grade', art: 'truffle-good' }, second: { name: 'Second grade', art: 'truffle-nicked' }, pieces: { name: 'Pieces', art: 'truffle-pieces' } };
 /** Whoever goes by keys lands on what has come up over the rows. */
@@ -13,6 +14,8 @@ interface Props { readonly game: Game; readonly outing: Outing; readonly top: Re
 export function HuntView({ game, outing, top, bottom }: Props): ReactElement {
   const { hunt, lesson, who, ready } = outing, name = who === 'mudge' ? 'Mudge' : 'Biscotti', { dog, lift, over, grades } = hunt, sits = dog.mood === 'sit' && lift === null, covered = lift !== null || over;
   const line = !ready ? 'Finding the lead' : lift !== null ? `${name} watches you.` : sits ? `${name} sits, and looks at you.` : dog.mood === 'sniff' ? `${name} slows down. Nose to the ground.` : grades.length === 0 ? `Lead ${name} with your finger. Watch how fast the dog goes.` : 'On to the next. The scent drifts with the wind.';
+  // The whole morning lies over the dock, and the basket over the morning.
+  useSlips(over && lift === null);
   return (
     <>
       <div className="head hunt" ref={top} inert={covered}><div className="when"><b>{lesson ? 'A lesson' : 'Winter morning'}</b><div className="left"><small>{lesson ? 'Buried targets' : count(grades.length, 'truffle')}</small><Meter of={hunt.left} name="What is left of the morning" /></div></div>

@@ -10,6 +10,7 @@ import type { EventId, GameState, Way } from '@game/state';
 import { apply, billOf, fits, hasFruit, truffleCount, type Command } from '@game/step';
 import { newProfile, type Profile } from '@progress/profile';
 import { PAGE_IDS } from '../../src/story/almanac';
+import { awake } from './playing';
 
 export const KEY = 'trufflewick.profile.1';
 
@@ -114,12 +115,13 @@ export async function lay(page: Page, run: GameState | null, more: Partial<Profi
 }
 /** What the game has saved by now. */
 export const kept = async (page: Page): Promise<Profile> => JSON.parse(await page.evaluate((key) => localStorage.getItem(key) ?? 'null', KEY)) as Profile;
-/** Opens a save on the title, and goes on with it. */
+/** Opens a save on the title, and goes on with it until taps count. */
 export async function goOn(page: Page, run: GameState, more: Partial<Profile> = {}): Promise<void> {
   await lay(page, run, more);
   await page.goto('./');
   await page.getByTestId('continue').tap();
   await expect(page.locator('main')).toHaveAttribute('data-screen', 'play');
+  await awake(page);
 }
 export const EVERY_PAGE: Partial<Profile> = { pages: PAGE_IDS, unread: PAGE_IDS.slice(0, 2), note: 'Lime first.', bestKg: 21.4, wins: 1 };
 

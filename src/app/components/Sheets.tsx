@@ -55,13 +55,13 @@ function Event({ game, state }: Props): ReactElement | null {
   if (event === null) return null;
   const words = EVENT_WORDS[event.id];
   if (event.step === 'ask') return (
-    <Sheet title={words.title} kicker={whenOf(state.season)} name="event">
+    <Sheet title={words.title} kicker={whenOf(state.season)} name="event" step={event.step}>
       <Says who={words.who} line={words.told[0] ?? ''} still={game.calm} />{words.told.slice(1).map((line) => <p key={line}>{line}</p>)}
       <div className="choices">{words.choices.map((choice, i) => { const { label, does } = state.fence && choice.fenced !== undefined ? choice.fenced : choice; return <button key={label} type="button" data-testid={`choice-${i}`} disabled={!canChoose(state, event.id, i)} onClick={() => { game.do({ type: 'answer', choice: i }); }}><b>{label}</b><small>{does}</small></button>; })}</div>
     </Sheet>
   );
   return (
-    <Sheet title={words.title} kicker={whenOf(state.season)} name="event" label={`${words.title}, what came of it`}>
+    <Sheet title={words.title} kicker={whenOf(state.season)} name="event" label={`${words.title}, what came of it`} step={event.step}>
       <p className="came">{words.outcomes[event.outcome]}</p>
       {event.step === 'told' ? (
         <div className="guess"><h3>True or Truffle?</h3><p>Did something like this really happen?</p><div className="choices">{(['true', 'inspired', 'tall'] as const).map((label) => <button key={label} type="button" data-testid={`guess-${label}`} onClick={() => { game.do({ type: 'guess', label }); game.sound(state.event?.right === true ? 'praise' : 'card'); }}><b>{LABEL_WORDS[label]}</b></button>)}</div></div>

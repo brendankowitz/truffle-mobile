@@ -1,6 +1,7 @@
-import { useRef, type ReactElement } from 'react';
+import { useLayoutEffect, useRef, type ReactElement } from 'react';
 import type { Game } from '../Game';
 import { count, kilos, whenOf } from '../words';
+import { slips } from '../slips';
 import { Picture } from './Parts';
 import { Leaving, NewVersion, useLeaving } from './Phone';
 import { useRoom } from './useRoom';
@@ -9,6 +10,8 @@ import { useSure } from './useSure';
 export function Title({ game }: { readonly game: Game }): ReactElement {
   const { run, orchards, bestKg, wins, unread, carry } = game.profile, { asked, ask } = useSure<'new'>(), leaving = useLeaving(), top = useRef<HTMLElement>(null), bottom = useRef<HTMLDivElement>(null);
   useRoom(game, top, bottom);
+  // Only when it goes. It comes by itself, and there is nothing on it to press by mistake.
+  useLayoutEffect(() => () => { slips.changed(); }, []);
   const left = [carry.cash > 0 ? 'some savings' : '', carry.mudge ? 'Mudge' : '', carry.reputation > 0 ? 'a good name' : ''].filter((one) => one !== '');
   return (
     <>
