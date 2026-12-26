@@ -505,7 +505,9 @@ describe('a later save of the same version that no event told of', () => {
     kept.text = old(newGame(9));
     if (screen === 'failed') void game.start();
     await vi.waitFor(() => { expect(game.screen).toBe('title'); });
-    expect([game.profile.run?.seed, kept.profile().version, kept.profile().run?.seed]).toEqual([9, newProfile().version, 9]);
+    expect([game.profile.run?.seed, kept.profile().run?.seed]).toEqual([9, 9]);
+    game.goOn(); game.do({ type: 'end' });
+    expect([kept.profile().version, kept.profile().run?.seed, kept.profile().run?.phase]).toEqual([newProfile().version, 9, 'evening']);
   });
   it('is not the first game of the version before once this page plays one of its own, though it could never save it', async () => {
     const kept = store();
