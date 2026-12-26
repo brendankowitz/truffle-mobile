@@ -6,8 +6,10 @@ import { isRun } from '@game/saved';
 import type { GameState } from '@game/state';
 
 export interface Settings { readonly sound: boolean; /** The dog waits as long as it takes. */ readonly patient: boolean; readonly large: boolean; readonly calm: boolean }
+// 2, because a release that knows only Mudge would drop a run with another companion, and leaves a save numbered 2 or more alone.
+const VERSION = 2;
 export interface Profile {
-  readonly version: 1;
+  readonly version: typeof VERSION;
   readonly settings: Settings;
   readonly run: GameState | null;
   /** Pages of the Almanac, and those that nobody has looked at yet. */
@@ -24,7 +26,7 @@ export const browserStore: ProfileStore = {
   // A full or forbidden store must not stop the game.
   write: (text) => { try { localStorage.setItem(KEY, text); } catch { /* The game goes on, unsaved. */ } },
 };
-export const newProfile = (): Profile => ({ version: 1, settings: { sound: true, patient: false, large: false, calm: false }, run: null, pages: [], unread: [], note: '', orchards: 0, bestKg: 0, wins: 0, carry: NOTHING });
+export const newProfile = (): Profile => ({ version: VERSION, settings: { sound: true, patient: false, large: false, calm: false }, run: null, pages: [], unread: [], note: '', orchards: 0, bestKg: 0, wins: 0, carry: NOTHING });
 
 const words = (value: unknown): string[] => (Array.isArray(value) ? value.filter((one) => typeof one === 'string') : []);
 const amount = (value: unknown): number => (typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : 0);
@@ -34,12 +36,12 @@ export function parseProfile(text: string | null): { readonly profile: Profile; 
   let raw: unknown;
   try { raw = JSON.parse(text ?? 'null'); } catch { return { profile: fresh, writable: true }; }
   if (!isRecord(raw)) return { profile: fresh, writable: true };
-  if (isWhole(raw['version'], 2)) return { profile: fresh, writable: false };
+  if (isWhole(raw['version'], VERSION + 1)) return { profile: fresh, writable: false };
   const settings = isRecord(raw['settings']) ? raw['settings'] : {}, carry = isRecord(raw['carry']) ? raw['carry'] : {}, set = (key: keyof Settings): boolean => (typeof settings[key] === 'boolean' ? settings[key] : fresh.settings[key]);
   return {
     writable: true,
     profile: {
-      version: 1, settings: { sound: set('sound'), patient: set('patient'), large: set('large'), calm: set('calm') }, run: isRun(raw['run']) ? (raw['run'] as GameState) : null, pages: words(raw['pages']), unread: words(raw['unread']),
+      version: VERSION, settings: { sound: set('sound'), patient: set('patient'), large: set('large'), calm: set('calm') }, run: isRun(raw['run']) ? (raw['run'] as GameState) : null, pages: words(raw['pages']), unread: words(raw['unread']),
       note: typeof raw['note'] === 'string' ? raw['note'].slice(0, 400) : '', orchards: amount(raw['orchards']), bestKg: amount(raw['bestKg']), wins: amount(raw['wins']),
       carry: { cash: Math.min(12_000, amount(carry['cash'])), reputation: Math.min(2, amount(carry['reputation'])), mudge: carry['mudge'] === true, ...(isCompanion(carry['who']) ? { who: carry['who'] } : {}) },
     },

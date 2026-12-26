@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { isWhole } from '@game/check';
 import { COMPANIONS, GOAL } from '@game/content';
 import { newGame, type Carry } from '@game/newGame';
 import type { GameState, Phase } from '@game/state';
 import { apply } from '@game/step';
 import { randomRun } from '@game/testing';
+import save1 from './__fixtures__/save-1.json?raw';
 import { newProfile, parseProfile, type Profile } from './profile';
 
 const carry: Carry = { cash: 4_000, reputation: 1, mudge: true };
@@ -106,5 +108,41 @@ describe('a saved run', () => {
       randomRun(seed, (state, command) => { apply(state, command); look(seed, state); }, from);
     }
     expect([...phases].sort()).toEqual(['evening', 'event', 'hunt', 'lifeline', 'market', 'over', 'won', 'work']);
+  });
+});
+
+describe('the version of a save', () => {
+  // Written by the release that knew only Mudge.
+  const old = JSON.parse(save1) as Omit<Profile, 'version'> & { version: number; run: GameState };
+
+  it('takes over a version 1 save unchanged', () => {
+    expect(old.version).toBe(1);
+    expect(parseProfile(save1)).toStrictEqual({ writable: true, profile: { ...old, version: 2 } });
+  });
+
+  it('lets the run of a version 1 save be played to the end, and saved on the way', () => {
+    const { profile } = parseProfile(save1);
+    if (profile.run === null) expect.fail('dropped');
+    let saves = 0;
+    const end = randomRun(profile.run.seed, (state, command) => {
+      apply(state, command);
+      if (state.phase === 'over') return;
+      const text = JSON.stringify({ ...profile, run: state });
+      expect(JSON.parse(text)).toHaveProperty('version', 2);
+      expect(parseProfile(text).profile.run).toStrictEqual(state);
+      saves += 1;
+    }, profile.run);
+    expect(end.phase).toBe('over');
+    expect(saves).toBeGreaterThan(0);
+  });
+
+  it.each(COMPANIONS)('is one the older release leaves alone, with a %s', (name) => {
+    const run = { ...rich(), dog: { name, schooling: 1, bond: 3, lessons: 0, played: false } };
+    const written = JSON.parse(JSON.stringify({ ...newProfile(), run })) as { version: unknown };
+    expect(isWhole(written.version, 2)).toBe(true);
+  });
+
+  it('leaves a version 3 save alone', () => {
+    expect(parseProfile(JSON.stringify({ ...kept, version: 3 }))).toStrictEqual({ writable: false, profile: newProfile() });
   });
 });
