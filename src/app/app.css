@@ -4,10 +4,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: non
 body { position: fixed; inset: 0; }
 /* What index.html says when the game does not arrive. Here, so that it stays when these styles do not. */
 #root:not(:empty) ~ #entry-failed { display: none; }
-.tw { position: absolute; inset: 0; overflow: hidden; color: var(--ink); font: 500 calc(16px * var(--k)) / 1.3 'Alegreya Sans', system-ui, sans-serif; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.tw { position: absolute; inset: 0; overflow: hidden; color: var(--ink); font: 500 calc(16px * var(--k)) / 1.3 'Alegreya Sans', system-ui, sans-serif; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
 .tw.large { --k: 1.17; }
 .tw button, .tw textarea { font: inherit; color: inherit; }
-.tw button { cursor: pointer; touch-action: manipulation; border: 0; background: none; padding: 0; text-align: inherit; }
+.tw button { cursor: pointer; border: 0; background: none; padding: 0; text-align: inherit; }
 .tw button:disabled { cursor: default; }
 .tw :focus-visible { outline: 3px solid var(--ochre); outline-offset: 2px; }
 .tw h1, .tw h2, .tw h3 { font-family: Vollkorn, Georgia, serif; font-weight: 900; margin: 0; line-height: 1.05; }
@@ -17,8 +17,11 @@ body { position: fixed; inset: 0; }
 .tw small { font-size: calc(13.5px * var(--k)); font-weight: 500; line-height: 1.2; }
 .tw dl, .tw dd, .tw ul, .tw ol { margin: 0; padding: 0; list-style: none; }
 .tw img { display: block; max-width: 100%; }
-.canvas { position: absolute; inset: 0; touch-action: none; }
-.canvas canvas { display: block; }
+/* Two fingers make any page larger, and two quick taps none. On a morning a second finger is a slip, so there the rows and the lift leave the page as it is. But a page that is larger already can be made small again on them, or there would be no way back. */
+.canvas { position: absolute; inset: 0; touch-action: pinch-zoom; }
+html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
+/* Pixi forbids every touch on its canvas, in the element itself. */
+.canvas canvas { display: block; touch-action: inherit !important; }
 .tw .red { color: var(--clay); }
 .tw .green { color: var(--deep); }
 .aside { color: var(--quiet); font-size: calc(14.5px * var(--k)); }
@@ -238,7 +241,7 @@ body { position: fixed; inset: 0; }
 .dock.hunt .go, .dock.picking .go { min-height: calc(20px + 36px * var(--k)); }
 .mood { height: 2.6em; font-weight: 700; font-size: calc(17px * var(--k)); text-align: center; display: grid; place-items: center; margin-bottom: 8px !important; }
 .tw .lift { outline: none; }
-.lift { position: absolute; inset: 0; z-index: 4; touch-action: none; background: #231b1880; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 76px 15px calc(140px + env(safe-area-inset-bottom)); }
+.lift { position: absolute; inset: 0; z-index: 4; touch-action: pinch-zoom; background: #231b1880; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 76px 15px calc(140px + env(safe-area-inset-bottom)); }
 /* Over what the dock says and not over its button. The lift takes a while, and whoever taps again would end the morning with that. */
 .lift .go { position: absolute; left: 10px; right: 10px; bottom: calc(42px + 36px * var(--k) + env(safe-area-inset-bottom)); min-height: calc(20px + 36px * var(--k)); }
 /* Until the keys are on it, a finger pulls at the truffle right through it. */

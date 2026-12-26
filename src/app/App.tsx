@@ -21,6 +21,11 @@ export function App({ game }: { readonly game: Game }): ReactElement {
   useSyncExternalStore(game.watch, () => game.version);
   const host = useCallback((element: HTMLDivElement | null) => { if (element !== null) game.attach(element); }, [game]), [failed, setFailed] = useState(false), { screen } = game;
   useEffect(() => slips.listen(document), []);
+  useEffect(() => {
+    const view = window.visualViewport, look = (): void => { document.documentElement.toggleAttribute('data-zoomed', (view?.scale ?? 1) > 1.01); };
+    look(); view?.addEventListener('resize', look);
+    return () => { view?.removeEventListener('resize', look); };
+  }, []);
   return (
     <main className={`tw ${game.calm ? 'calm' : 'lively'} ${game.profile.settings.large ? 'large' : ''}`} data-screen={screen} data-phase={game.state?.phase}>
       {/* The click does nothing. But browsers move a touch to the nearest thing that can be clicked, and without it a tap on a block went to the button beside it. */}

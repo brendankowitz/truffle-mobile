@@ -94,6 +94,13 @@ it('says what to do about a save from a newer version, and does not offer to cle
   expect(screen.queryByRole('button', { name: 'Clear the save' })).toBeNull();
   expect([game.kept, kept.text]).toEqual([false, JSON.stringify({ version: 2 })]);
 });
+it('gives the land the same room while somebody has made the page larger, when an iPhone says that its window is smaller', async () => {
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) { return { top: this.closest('.dock') !== null ? 600 : 0, bottom: this.matches('.head') ? 90 : 844 } as DOMRect; });
+  vi.stubGlobal('innerHeight', 400);
+  await at(orchard({}));
+  expect(StageStub.last.room).toHaveBeenLastCalledWith(90, 244, true);
+  vi.unstubAllGlobals();
+});
 it('borrows, repays a part and clears the loan at the bank', async () => {
   const { state } = await at(orchard({ cash: 45_000, loan: 20_000 }), 'Bank');
   tap('borrow');
