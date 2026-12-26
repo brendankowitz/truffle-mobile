@@ -2,7 +2,7 @@
 import { seasonOf, type JobId, type Stock, type Tree, type Lifeline } from '@game/content';
 import { findRate, NATURE } from '@game/dog';
 import { cropOf } from '@game/ground';
-import { newHunt, praise, pull, resultOf, stepHunt, type Hunt, type HuntEvent, type Spot } from '@game/hunt';
+import { FIELD, newHunt, praise, pull, resultOf, stepHunt, type Hunt, type HuntEvent, type Spot } from '@game/hunt';
 import { newGame } from '@game/newGame';
 import { mixSeed } from '@game/rng';
 import type { GameState, Way } from '@game/state';
@@ -206,6 +206,11 @@ export class Game {
     this.#paint.last = id; this.mark(id, this.#paint.on);
   }
   release(): void { this.#letLead(); this.#paint = null; }
+  /** The same lead for whoever goes by keys: to that side of the rows or into that corner, from where the dog is. Not past where a dog can go, or it would spend the morning on the spot. */
+  steer(x: number, y: number): void {
+    const { dog, lift } = this.outing?.hunt ?? { dog: null, lift: null }, to = (way: number, now: number, least: number, most: number): number => (way < 0 ? least : way > 0 ? most : now);
+    this.#lead = dog === null || lift !== null || (x === 0 && y === 0) ? null : { x: to(x, dog.x, 3, FIELD.w - 3), y: to(y, dog.y, 6, FIELD.h - 3) };
+  }
   #letLead(): void { this.#lead = null; this.#leads = false; }
 
   // ---------------------------------------------------------------- mornings with a dog

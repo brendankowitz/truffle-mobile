@@ -1,7 +1,8 @@
 /** The game without a finger: what the keys reach, and what they must not. */
 import { expect, test, type Page } from '@playwright/test';
+import { FIELD, stepHunt, type Hunt } from '@game/hunt';
 import { awake, comes, lead, tab } from './playing';
-import { after, at, goOn, kept, morningOf, walk } from './saves';
+import { after, at, dig, goOn, kept, morningOf, walk } from './saves';
 
 /** Takes the picture away as a phone does that needs the memory, and gives it back. */
 const graphics = (page: Page, lost: boolean): Promise<void> => page.evaluate((away) => {
@@ -75,4 +76,53 @@ test('a finger goes on as before once the picture is back', async ({ page }) => 
   await tab(page, 'Farm');
   await comes(page, 'work');
   await expect(page.getByTestId('fence')).toBeVisible();
+});
+
+/** Holds an arrow for as long as it takes by the clock of the page, which stands still otherwise. The twin goes along. */
+async function hold(page: Page, twin: Hunt, key: 'ArrowLeft' | 'ArrowRight' | 'ArrowUp' | 'ArrowDown', there: () => boolean, more = 0): Promise<void> {
+  const { dog } = twin, to = { ArrowLeft: { x: 3, y: dog.y }, ArrowRight: { x: FIELD.w - 3, y: dog.y }, ArrowUp: { x: dog.x, y: 6 }, ArrowDown: { x: dog.x, y: FIELD.h - 3 } }[key];
+  let ticks = more;
+  for (; !there() && dog.mood !== 'sit' && ticks < 600; ticks += 1) stepHunt(twin, to);
+  await page.keyboard.down(key); await page.clock.runFor(Math.round(ticks * 1000 / 30)); await page.keyboard.up(key);
+}
+test('a whole morning goes by keys alone', async ({ page }) => {
+  test.slow();
+  const run = at('hunt'), twin = morningOf(run), { dog } = twin, rows = page.getByRole('application', { name: 'The rows. Lead Biscotti with the arrow keys' });
+  await page.clock.install();
+  await goOn(page, run);
+  await expect(page.getByTestId('skip')).toBeEnabled();
+  await expect(rows).toBeFocused();
+  // It came up at a tap, and a finger has no use for it.
+  await expect(page.getByText('Arrow keys lead Biscotti')).toBeHidden();
+  await press(page, 'Shift+Tab', 'Tab');
+  await expect(page.getByText('Arrow keys lead Biscotti')).toBeVisible();
+  await expect(async () => { await page.clock.pauseAt(await page.evaluate(() => Date.now()) + 100); }).toPass();
+  while (!twin.over) {
+    const [to] = twin.truffles.filter(({ found }) => !found).sort((a, b) => (a.x - dog.x) ** 2 + (a.y - dog.y) ** 2 - (b.x - dog.x) ** 2 - (b.y - dog.y) ** 2);
+    if (to === undefined) break;
+    if (Math.abs(to.x - dog.x) > 1) await hold(page, twin, to.x < dog.x ? 'ArrowLeft' : 'ArrowRight', () => Math.abs(to.x - dog.x) < 1);
+    await hold(page, twin, to.y < dog.y ? 'ArrowUp' : 'ArrowDown', () => false, 20);
+    await expect(page.getByTestId('praise')).toBeVisible();
+    await press(page, 'Tab');
+    await expect(page.getByTestId('praise')).toBeFocused();
+    await press(page, 'Enter');
+    await expect(page.getByTestId('lift')).toBeFocused();
+    await page.clock.runFor(600);
+    await press(page, 'Tab', 'Enter');
+    await page.clock.runFor(2_500);
+    await expect(page.getByTestId('lift')).toHaveCount(0);
+    dig(twin);
+    if (twin.grades.length < twin.truffles.length) await expect(rows).toBeFocused();
+  }
+  expect(twin.grades).toHaveLength(3);
+  await expect(page.getByRole('heading', { name: 'That was all of it' })).toBeFocused();
+  expect(await page.evaluate(() => [scrollX, scrollY, document.querySelector('main')?.scrollTop])).toEqual([0, 0, 0]);
+});
+for (const large of [false, true]) for (const size of [{ width: 390, height: 844 }, { width: 360, height: 640 }]) test(`what the keys do can be read, ${size.width}x${size.height}, ${large ? 'large' : 'plain'} text`, async ({ page }) => {
+  await page.setViewportSize(size);
+  await goOn(page, at('hunt'), { settings: { sound: true, patient: false, calm: true, large } });
+  await press(page, 'Shift+Tab', 'Tab');
+  const hint = page.getByText('Arrow keys lead Biscotti'), box = await hint.boundingBox(), head = await page.locator('.head').boundingBox(), dock = await page.locator('.dock').boundingBox();
+  if (box === null || head === null || dock === null) throw new Error('It is not on the screen');
+  expect([box.x > 0, box.x + box.width < size.width, box.y >= head.y + head.height, box.y + box.height <= dock.y]).toEqual([true, true, true, true]);
 });

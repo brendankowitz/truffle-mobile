@@ -1,5 +1,5 @@
 /** A morning with a dog. The picture and the dog say nearly everything, and this says the rest. */
-import { useRef, type ReactElement, type RefObject } from 'react';
+import { useEffect, useRef, type ReactElement, type RefObject } from 'react';
 import type { Grade } from '@game/hunt';
 import type { Game, Outing } from '../Game';
 import { count } from '../words';
@@ -20,6 +20,7 @@ export function HuntView({ game, outing, top, bottom }: Props): ReactElement {
     <>
       <div className="head hunt" ref={top} inert={covered}><div className="when"><b>{lesson ? 'A lesson' : 'Winter morning'}</b><div className="left"><small>{lesson ? 'Buried targets' : count(grades.length, 'truffle')}</small><Meter of={hunt.left} name="What is left of the morning" /></div></div>
         <button type="button" className="go dim slim" data-testid="home" onClick={() => { game.endOuting(); }}>Go home</button></div>
+      <Rows game={game} name={name} inert={covered} />
       <div className="dock hunt" ref={bottom} inert={covered}>
         <p className="mood" role="status" data-mood={dog.mood}>{line}</p>
         <div className="row">{sits ? <button type="button" className="go whole" data-testid="praise" onClick={() => { game.praise(); }}>Good dog</button> : <button type="button" className="go whole dim" data-testid="skip" disabled={!ready} onClick={() => { game.skipOuting(); }}>Leave it to {name}<small>{lesson ? 'A plain lesson' : 'Finds a little less'}</small></button>}</div>
@@ -32,6 +33,24 @@ export function HuntView({ game, outing, top, bottom }: Props): ReactElement {
           <button type="button" className="go whole" data-testid="done" onClick={() => { game.endOuting(); }}>{lesson ? 'Home' : 'Weigh it'}</button></div></div>
       )}
     </>
+  );
+}
+
+const ARROWS: ReadonlyMap<string, readonly [number, number]> = new Map([['ArrowLeft', [-1, 0]], ['ArrowRight', [1, 0]], ['ArrowUp', [0, -1]], ['ArrowDown', [0, 1]]]);
+/** The rows for whoever goes by keys: the dog is led for as long as an arrow is held, or two of them. It lies between the head and the dock, so that the next stop is the praise. A finger goes through it to the picture. */
+function Rows({ game, name, inert }: { readonly game: Game; readonly name: string; readonly inert: boolean }): ReactElement {
+  const rows = useRef<HTMLDivElement>(null), held = useRef(new Set<string>());
+  // What was pressed to set out, or to lift, is gone.
+  useEffect(() => { if (!inert) land(rows.current); }, [inert]);
+  const steer = (): void => { let x = 0, y = 0; for (const key of held.current) { const [across, down] = ARROWS.get(key) ?? [0, 0]; x += across; y += down; } game.steer(x, y); };
+  // Only what the keys lead, or a click on the picture would let go of its own lead.
+  const letGo = (): void => { if (held.current.size > 0) { held.current.clear(); steer(); } };
+  return (
+    <div className="rows" ref={rows} role="application" aria-label={`The rows. Lead ${name} with the arrow keys`} tabIndex={0} inert={inert} onBlur={letGo}
+      onKeyDown={(event) => { if (event.altKey || event.ctrlKey || event.metaKey) { letGo(); return; } if (!ARROWS.has(event.key)) return; event.preventDefault(); held.current.add(event.key); steer(); }}
+      onKeyUp={({ key }) => { if (held.current.delete(key)) steer(); }}>
+      <span className="tag" aria-hidden="true">Arrow keys lead {name}</span>
+    </div>
   );
 }
 

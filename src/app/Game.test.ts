@@ -1,6 +1,7 @@
 /** Everything round the rules: what is saved, what is held, the mornings out, and the other tab. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { newDog } from '@game/cards';
+import { FIELD, praise, pull, type Hunt, type Spot } from '@game/hunt';
 import { newGame } from '@game/newGame';
 import type { GameState, Phase } from '@game/state';
 import { hasFruit } from '@game/step';
@@ -386,6 +387,51 @@ describe('a morning out', () => {
     up.game.look('hire'); up.game.tapBlock(5); up.game.setOut();
     return up;
   }
+  it('is led by keys to every truffle there is, with one key at a time and time to spare', async () => {
+    let lifted = 0;
+    for (let seed = 1; seed <= 40; seed += 1) {
+      const { game, stage } = await playing({ ...newGame(seed), dog: { ...newDog(), schooling: 5 } }), frame = stage.onFrame.mock.calls[0]?.[0] as (seconds: number) => void;
+      game.train();
+      await vi.waitFor(() => { expect(game.outing?.ready).toBe(true); });
+      const hunt = game.outing?.hunt as Hunt, { dog } = hunt, left = (): Spot[] => hunt.truffles.filter(({ found }) => !found), far = ({ x, y }: Spot): number => (x - dog.x) ** 2 + (y - dog.y) ** 2;
+      while (!hunt.over) {
+        const [to] = left().sort((a, b) => far(a) - far(b));
+        if (to === undefined) break;
+        if (dog.mood === 'sit') { game.steer(0, 0); praise(hunt); while (hunt.lift !== null) pull(hunt, 0.03); lifted += 1; continue; }
+        // As somebody would: across until it is right above or below, and then up or down.
+        const x = to.x - dog.x, y = to.y - dog.y;
+        if (Math.abs(x) > 1) game.steer(Math.sign(x), 0); else game.steer(0, Math.sign(y));
+        frame(1 / 30);
+      }
+      expect([left(), hunt.left > 0.2], `seed ${seed}`).toEqual([[], true]);
+    }
+    expect(lifted).toBeGreaterThan(80);
+  });
+  it('stands still without a key, and at the edge no time goes by', async () => {
+    const { game, stage } = await playing({ ...newGame(5), dog: newDog() }), frame = stage.onFrame.mock.calls[0]?.[0] as (seconds: number) => void, go = (x: number, y: number): Spot => { game.steer(x, y); for (let i = 0; i < 400; i += 1) frame(1 / 30); return dog; };
+    game.steer(1, 0);
+    game.train();
+    await vi.waitFor(() => { expect(game.outing?.ready).toBe(true); });
+    const hunt = game.outing?.hunt as Hunt, { dog } = hunt;
+    hunt.truffles.splice(0);
+    expect(go(0, 0)).toMatchObject({ x: 50, y: FIELD.h - 6 });
+    for (const [x, y, across, down] of [[-1, 0, 3, FIELD.h - 6], [0, 1, 3, FIELD.h - 3], [1, 0, FIELD.w - 3, FIELD.h - 3], [0, -1, FIELD.w - 3, 6], [-1, 1, 3, FIELD.h - 3]] as const) {
+      const end = go(x, y);
+      // It stops a step short of where it is led.
+      expect([Math.abs(end.x - across) < 1.5, Math.abs(end.y - down) < 1.5], `${x}, ${y}`).toEqual([true, true]);
+      const { left } = hunt;
+      go(x, y);
+      expect(hunt.left).toBe(left);
+    }
+  });
+  it('is not led by keys while a truffle is lifted', async () => {
+    const { game, stage } = await setOut(), frame = stage.onFrame.mock.calls[0]?.[0] as (seconds: number) => void;
+    await vi.waitFor(() => { expect(game.outing?.ready).toBe(true); });
+    const hunt = game.outing?.hunt as Hunt;
+    hunt.lift = { up: 0, nicks: 0, calm: 0, dug: false };
+    game.steer(1, 0); frame(1 / 30);
+    expect(stage.drawHunt.mock.lastCall?.[1]).toBeNull();
+  });
   it('opens with the harvest, and tells the dog how patient to be', async () => {
     for (const patient of [true, false]) {
       const { game, stage, state } = await setOut(patient);

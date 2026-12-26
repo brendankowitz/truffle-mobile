@@ -236,6 +236,11 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 .head.hunt { flex-wrap: nowrap; padding: 7px 8px 7px 12px; }
 .head.hunt .when b { white-space: nowrap; }
 .left { display: flex; align-items: center; gap: 9px; margin-top: 3px; white-space: nowrap; }
+/* The keys are told what they do only when somebody uses them. */
+.rows { position: absolute; inset: 0; pointer-events: none; }
+.tw .rows:focus-visible { outline-offset: -4px; }
+.rows .tag { display: none; left: 50%; top: calc(var(--head, 92px) + 10px); transform: translateX(-50%); }
+.rows:focus-visible .tag { display: block; }
 .dock.hunt { padding-top: 11px; padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
 /* Two lines and one height of button, whatever they say, or the picture would jump. */
 .dock.hunt .go, .dock.picking .go { min-height: calc(20px + 36px * var(--k)); }

@@ -236,6 +236,38 @@ it('keeps the keys out of the morning while a truffle is lifted, and while the b
   tap('done');
   expect(game.outing).toBeNull();
 });
+it('is led by the arrow keys on the rows, which have the focus and a name, and by nothing else that is pressed there', async () => {
+  const { game } = await at(orchard({ dog: { ...newDog(), schooling: 4 } }), 'Kennel');
+  tap('train');
+  await vi.waitFor(() => { expect(game.outing?.ready).toBe(true); });
+  const { hunt } = game.outing as Outing, { dog } = hunt, frame = StageStub.last.onFrame.mock.calls[0]?.[0] as (seconds: number) => void, led = (): unknown => { act(() => { frame(0); }); return StageStub.last.drawHunt.mock.lastCall?.[1]; }, right = 97, up = 6;
+  const rows = screen.getByRole('application', { name: 'The rows. Lead Mudge with the arrow keys' }), down = (key: string, more: object = {}): boolean => fireEvent.keyDown(rows, { key, ...more });
+  expect(rows).toHaveFocus();
+  // False is a key that the page may not scroll by.
+  expect([down('ArrowRight'), led()]).toEqual([false, { x: right, y: dog.y }]);
+  expect([down('ArrowUp'), led()]).toEqual([false, { x: right, y: up }]);
+  fireEvent.keyUp(rows, { key: 'ArrowRight' });
+  expect(led()).toEqual({ x: dog.x, y: up });
+  expect([down('ArrowDown'), led()]).toEqual([false, null]);
+  fireEvent.keyUp(rows, { key: 'ArrowDown' }); fireEvent.keyUp(rows, { key: 'ArrowUp' });
+  expect(led()).toBeNull();
+  for (const key of ['Tab', 'Enter', ' ', 'Escape', 'a']) expect([down(key), led()], key).toEqual([true, null]);
+  // Alt and an arrow is the way back in a browser.
+  down('ArrowUp');
+  expect([down('ArrowLeft', { altKey: true }), led()]).toEqual([true, null]);
+  down('ArrowLeft'); act(() => { screen.getByTestId('home').focus(); });
+  expect(led()).toBeNull();
+  // A finger is not let go of because the rows lose the focus to it.
+  act(() => { rows.focus(); }); StageStub.last.toField.mockReturnValue({ x: 1, y: 2 } as unknown as null);
+  act(() => { game.press(1, 2); rows.blur(); });
+  expect(led()).toEqual({ x: 1, y: 2 });
+  // Under the lift they are out of reach, and afterwards they have the focus again.
+  const show = (lift: Hunt['lift']): void => { act(() => { hunt.lift = lift; game.seeFresh(); }); };
+  show({ up: 0, nicks: 0, calm: 0, dug: false });
+  expect([rows.closest('[inert]') !== null, document.activeElement]).toEqual([true, screen.getByTestId('lift')]);
+  show(null);
+  expect(rows).toHaveFocus();
+});
 it.each([false, true])('gives the keys a way out of a lift that nobody asked for, and a finger only when dogs are patient: %s', async (patient) => {
   // More than one to find, so that the morning goes on.
   const style = document.head.appendChild(document.createElement('style')); style.textContent = readFileSync('src/app/app.css', 'utf8');
