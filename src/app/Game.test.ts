@@ -208,14 +208,24 @@ describe('another tab', () => {
     window.dispatchEvent(new Event('pagehide'));
     expect([game.kept, kept.writes, kept.text]).toEqual([false, 0, NEWER]);
   });
-  it('nor over one that another tab has brought', async () => {
-    const { game, kept } = await playing(newGame(5));
+  it.each([
+    ['in the middle of a season', () => undefined],
+    ['on a morning', (game: Game) => { game.look('hire'); game.tapBlock(5); game.setOut(); }],
+    ['in a lesson', (game: Game) => { game.train(); }],
+  ])('steps back from one that another tab has brought, and never writes over it either: %s', async (_, go) => {
+    const { game, kept, stage } = await playing({ ...winter(), dog: newDog() }, { settings: { ...settings, large: true } });
+    go(game);
     kept.text = NEWER;
     const writes = kept.writes;
-    window.dispatchEvent(new StorageEvent('storage'));
-    expect(game.screen).toBe('play');
+    window.dispatchEvent(new StorageEvent('storage', { key: KEY }));
+    expect([game.screen, game.state, game.outing, game.profile.run]).toEqual(['title', null, null, null]);
+    expect(stage.closeHunt).toHaveBeenCalled();
+    // The page keeps the size of its letters for whoever has to read what it says now.
+    expect(game.profile.settings.large).toBe(true);
+    game.begin();
     game.do({ type: 'end' });
     game.title();
+    window.dispatchEvent(new Event('pagehide'));
     expect([game.kept, kept.writes, kept.text]).toEqual([false, writes, NEWER]);
   });
 });

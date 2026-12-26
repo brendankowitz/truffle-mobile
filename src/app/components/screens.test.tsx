@@ -78,6 +78,19 @@ it('does not say that the goal is reached a few grams before it is', async () =>
   expect(aim()).toContain(`Best winter ${Math.floor(state.bestKg * 10) / 10} of 20 kg`);
   expect(Number(screen.getByRole('meter', { name: 'Best winter' }).getAttribute('aria-valuenow'))).toBeLessThan(100);
 });
+it('says what to do about a save from a newer version, and does not offer to clear it', async () => {
+  const { game, kept } = await title({ run: orchard({}), orchards: 1 });
+  click('Settings'); wait();
+  expect(screen.getByRole('button', { name: 'Clear the save' })).toBeInTheDocument();
+  click('Done'); wait();
+  kept.text = JSON.stringify({ version: 2 });
+  act(() => { window.dispatchEvent(new StorageEvent('storage', { key: KEY })); });
+  expect(screen.queryByTestId('continue')).toBeNull();
+  expect(screen.getByText(/newer version/)).toHaveTextContent('This save is from a newer version. Close this window and open the game again. Until then nothing you play here is saved, and nothing is written over it.');
+  click('Settings'); wait();
+  expect(screen.queryByRole('button', { name: 'Clear the save' })).toBeNull();
+  expect([game.kept, kept.text]).toEqual([false, JSON.stringify({ version: 2 })]);
+});
 it('borrows, repays a part and clears the loan at the bank', async () => {
   const { state } = await at(orchard({ cash: 45_000, loan: 20_000 }), 'Bank');
   tap('borrow');

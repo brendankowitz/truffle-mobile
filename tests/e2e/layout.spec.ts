@@ -6,7 +6,7 @@ import { fitOf, HALF, nameOf } from '@render/layout';
 import { CAUSES, ENDINGS, TALES } from '../../src/story/endings';
 import { EVENT_WORDS } from '../../src/story/events';
 import { answer, awake, comes, ease, lead, pick, placesOf, press as touch, tab, tap, tapBlock } from './playing';
-import { after, at, dig, EVERY_PAGE, goOn, kept, lay, morningOf, walk, type Moment } from './saves';
+import { after, at, dig, EVERY_PAGE, goOn, kept, KEY, lay, morningOf, walk, type Moment } from './saves';
 
 const SIZES = [{ width: 390, height: 844 }, { width: 360, height: 640 }] as const;
 
@@ -138,6 +138,9 @@ const end = async (page: Page): Promise<void> => { await pick(page); await comes
 /** To the lift of the first truffle, by a patient dog. */
 const digging = async (page: Page, moment: Moment): Promise<ReturnType<typeof morningOf>> => { const twin = morningOf(at(moment), { patient: true }); await lead(page, walk(twin)); await tap(page, 'praise'); await expect(page.getByTestId('lift')).toBeVisible(); return twin; };
 
+/** Another window, already of the next release, saves while this one is on the title. */
+const overtaken = (page: Page): Promise<void> => page.evaluate((key) => { localStorage.setItem(key, '{"version":2}'); window.dispatchEvent(new StorageEvent('storage', { key })); }, KEY);
+
 /** A sheet by its name, and the orchard with none over it. */
 const sheet = (name: string): string => `[role=dialog][aria-label="${name}"]`, FREE = 'main:not(:has([role=dialog]))';
 /** How to get to each screen, after what only that screen has. A tap that was not taken would leave the one before it, and that may well be without a fault. */
@@ -145,6 +148,7 @@ const SCREENS = {
   'the title, for the first time': ['[data-testid=start]:has-text("Open the gate")', title(null)],
   'the title, with a run and unread pages': ['main:has([data-testid=continue]) [aria-label="2 new pages"]', (page, more) => title('tested')(page, { ...EVERY_PAGE, ...more })],
   'the title, asking twice': ['[data-testid=start]:has-text("Leave the old one?")', title('tested', (page) => tap(page, 'start'))],
+  'the title, with a save from a newer version': ['main:has([data-testid=start]):not(:has([data-testid=continue])) .best:has-text("Close this window")', title('tested', overtaken)],
   'the letter': [sheet('Trufflewick is yours'), title(null, (page) => tap(page, 'start'))],
   'the Ground at the start': [`${FREE} .dock:not(:has(.news)) .tiles:has([data-testid=job-lime]):not(:has([data-testid=job-roots]))`, title(null, async (page) => { await tap(page, 'start'); await tap(page, 'letter'); })],
   'the Ground with every job': [`${FREE} .tiles:has([data-testid=job-clear]):has([data-testid=job-traps]:enabled)`, from('tested')],
@@ -193,6 +197,7 @@ const SCREENS = {
   'the Almanac': [`${sheet('Almanac')} .pages .open`, (page, more) => title(null, () => press(page, /^Almanac/))(page, { ...EVERY_PAGE, ...more })],
   'the notebook': [`${sheet('Almanac')} .notebook:has(p)`, (page, more) => title(null, async () => { await press(page, /^Almanac/); await touch(page.getByRole('tab', { name: /notebook/ })); })(page, { ...EVERY_PAGE, ...more })],
   'the settings': [`${sheet('Settings')} button:has-text("Clear the save")`, title(null, (page) => press(page, 'Settings'))],
+  'the settings, with a save from a newer version': [`${sheet('Settings')}:not(:has(button:has-text("Clear the save")))`, title('tested', async (page) => { await overtaken(page); await press(page, 'Settings'); })],
   'the settings, asking twice': [`${sheet('Settings')}:has([aria-expanded=true]) button:has-text("Forget everything?")`, title(null, async (page) => { await press(page, 'Settings'); await press(page, 'Clear the save'); await press(page, /^Add to your home screen/); })],
 } satisfies Record<string, readonly [string, Go]>;
 const proven = (page: Page, name: keyof typeof SCREENS): Promise<void> => expect(page.locator(SCREENS[name][0]), `this is ${name}`).toBeVisible();
