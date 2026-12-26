@@ -45,10 +45,17 @@ export const GROUND = {
   /** Three dressings before planting, each a season apart. */
   heavy: 0.6, doses: 3,
   topUp: 0.3, topUps: 2,
+  /** No top-up takes a block past this. */
+  cap: 8.6,
   /** Rain washes the lime out again, a little each season. */
   drift: 0.013,
   full: 7.5, some: 7.0, most: 8.3, dry: 30, irrigated: 50,
 } as const;
+
+/** Who can be brought home, one a run. The first is who comes when nobody is named. */
+export const COMPANIONS = ['mudge', 'dachshund', 'cavalier', 'beagle', 'piglet'] as const;
+export type Companion = (typeof COMPANIONS)[number];
+export const isCompanion = (value: unknown): value is Companion => (COMPANIONS as readonly unknown[]).includes(value);
 
 export const FENCE = 6_000, IRRIGATION = 5_000, PUPPY = 2_500;
 export const COSTS = { upkeep: 700, dog: 40, hire: 750, kilo: 25, pump: 100, hay: 250 } as const;

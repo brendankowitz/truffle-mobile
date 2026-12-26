@@ -107,11 +107,13 @@ it('says how much on the scales is black truffle once the wrong one has been pas
   expect(sheet).toHaveTextContent(`${kilos(own)} kg of it is black truffle, and only that counts.`);
   expect(sheet).toHaveTextContent(`The best winter so far is ${kilos(state.bestKg)} kg.`);
 });
+/** Whether nobody looks closely when it is passed off. */
+const unnoticed = (state: GameState): boolean => { const tried = structuredClone(state); apply(tried, { type: 'answer', choice: 2 }); return tried.event?.outcome === 'away'; };
 /** Certified trees after so many dressings of lime and nothing since, played until the wrong truffle turns up. */
 function neglected(seed: number, limes: number, wanted: (own: number, all: number) => boolean): GameState | null {
   const state = Object.assign(newGame(seed), { cash: 1_000_000 }), now = (): GameState['phase'] => state.phase;
   while (now() !== 'over') {
-    if (state.event?.id === 'wrong' && state.event.step === 'ask') { const own = state.years.at(-1)?.kg ?? NaN; return wanted(own, own + (state.crop?.rival ?? NaN)) ? state : null; }
+    if (state.event?.id === 'wrong' && state.event.step === 'ask') { const own = state.years.at(-1)?.kg ?? NaN; return wanted(own, own + (state.crop?.rival ?? NaN)) && unnoticed(state) ? state : null; }
     if (now() === 'event') apply(state, state.event?.step === 'ask' ? { type: 'answer', choice: 0 } : state.event?.step === 'told' ? { type: 'guess', label: 'true' } : { type: 'goOn' });
     else if (now() === 'evening') apply(state, { type: 'card', pick: 0 });
     else if (now() === 'hunt') apply(state, { type: 'hunted', result: null });
@@ -171,7 +173,7 @@ it('weighs what is short of a promise, however little', async () => {
   expect(screen.getByRole('row', { name: /^Short of your promise/ })).toHaveTextContent('Short of your promiseUnder 50 g');
 });
 it('goes by the black truffle when it says that a winter was not much', async () => {
-  const run = firstOf(2, (own, all) => own >= 0.05 && own < 0.5 && all >= 0.5), own = run.years.at(-1)?.kg ?? NaN;
+  const run = firstOf(2, (own, all) => own >= 0.05 && own < 0.5 && all >= 0.5 && kilos(own) !== kilos(all)), own = run.years.at(-1)?.kg ?? NaN;
   expect(await passOff(run)).toHaveTextContent(`${kilos(own)} kg of it is black truffle, and only that counts. It is not much. It is not nothing, either.`);
 });
 it('does not call it a winter that reaches the goal when it only does with the wrong truffle', async () => {
@@ -260,10 +262,11 @@ it.each(ENDS)('ends the run %s, tells what the ground knew, and keeps the notebo
   expect([game.screen, kept.profile().note, kept.profile().run]).toEqual(['title', `after ${ending}`, null]);
 });
 
-/** One planted block in good order, and then the one thing wrong with it. */
+/** One planted block in good order that has given a little, eleven years in the books, and then the one thing wrong with it. */
 function ended(change: Partial<Block>, late = 0): GameState {
   const state = Object.assign(newGame(5), { phase: 'over', ending: 'short', season: 43, late } satisfies Partial<GameState>);
-  Object.assign(state.blocks[0] as Block, { tree: 'hazel', stock: 'certified', planted: 3, ph: 7.8, roots: 80, rival: 0, mating: 50, thirsty: false, hurt: 0 } satisfies Partial<Block>, change);
+  state.years = Array.from({ length: 11 }, (_, year) => ({ year, kg: 0, income: 0, costs: 0, borrowed: 0, repaid: 0, cash: 0 }));
+  Object.assign(state.blocks[0] as Block, { tree: 'hazel', stock: 'certified', planted: 3, ph: 7.8, roots: 80, rival: 0, mating: 50, thirsty: false, hurt: 0, given: 1 } satisfies Partial<Block>, change);
   return state;
 }
 const replay = (state: GameState): HTMLElement => { render(<Sheets game={new Game(store())} state={state} />); tap('ground'); return screen.getByRole('dialog'); };
@@ -271,6 +274,7 @@ const note = (kind: Note['kind'], value: number): Note => ({ at: 5, kind, value 
 const WHY: readonly (readonly [Cause, () => GameState])[] = [
   ['sour', () => ended({ ph: 6.2, notes: [note('sour', 6.2)] })], ['thin', () => ended({ roots: 10 })], ['rival', () => ended({ rival: 70 })], ['mating', () => ended({ mating: 95 })], ['dry', () => ended({ thirsty: true })], ['hurt', () => ended({ hurt: 0.7 })],
   ['late', () => ended({ planted: 23 }, 2)], ['young', () => ended({ planted: 39 })], ['fine', () => ended({})],
+  ['limed', () => ended({ ph: 8.5 })], ['left', () => ended({ given: 0 })],
 ];
 it.each(WHY)('says why the worst block was %s', (cause, state) => {
   const sheet = replay(state());
@@ -284,11 +288,15 @@ it.each(['never planted', 'cleared'])('has nothing to say where nothing grows an
   expect(replay(Object.assign(state, { phase: 'over', ending: 'fallow' }))).toHaveTextContent('Nothing is growing here now, so the ground has nothing to say.');
 });
 it('puts every kind of note into words', () => {
-  const kinds: readonly Note['kind'][] = ['planted', 'sour', 'dry', 'rival', 'thin', 'raked', 'pigs', 'brule', 'mating'];
+  const kinds: readonly Note['kind'][] = ['planted', 'sour', 'dry', 'rival', 'thin', 'raked', 'pigs', 'brule', 'mating', 'limed'];
   replay(ended({ notes: kinds.map((kind) => note(kind, 40)) }));
   const lines = screen.getAllByRole('listitem').map((line) => line.textContent);
   expect(lines).toHaveLength(kinds.length);
   for (const line of lines) expect(line).toMatch(/^Summer, year 1[A-Z]/);
+});
+it('never notes ground as better than it was', () => {
+  replay(ended({ notes: [note('planted', 7.47), note('sour', 7.46)] }));
+  expect(screen.getAllByRole('listitem').map((line) => line.textContent)).toEqual([expect.stringContaining('Planted, at pH 7.4'), expect.stringContaining('Too sour: pH 7.4')]);
 });
 
 const button = (name: string | RegExp): void => { fireEvent.click(screen.getByRole('button', { name })); };

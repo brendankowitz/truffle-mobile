@@ -1,6 +1,6 @@
 /** Everything there is to know about one run. It is plain data, so that it can be saved as it is. */
 import { count, flag, list, number, one, orNull, shape, text, type Check } from './check';
-import { ACROSS, BLOCKS, JOBS, LIFELINES, RATINGS, STOCKS, TREES, type Lifeline, type Rating, type Season, type Stock, type Tree } from './content';
+import { ACROSS, BLOCKS, isCompanion, JOBS, LIFELINES, RATINGS, STOCKS, TREES, type Companion, type Lifeline, type Rating, type Season, type Stock, type Tree } from './content';
 import { createRng } from './rng';
 
 export type Sky = 'fair' | 'dry' | 'wet' | 'frost' | 'storm' | 'still';
@@ -8,8 +8,10 @@ export type Sky = 'fair' | 'dry' | 'wet' | 'frost' | 'storm' | 'still';
 export interface Reading { readonly value: number; readonly at: number }
 /** A laboratory never gives one number for living roots. */
 export interface Range { readonly lo: number; readonly hi: number; readonly at: number }
-/** Something that happened to a block out of sight, kept for "What the ground knew". */
-export interface Note { readonly at: number; readonly kind: 'planted' | 'sour' | 'dry' | 'rival' | 'thin' | 'raked' | 'pigs' | 'brule' | 'mating'; readonly value: number }
+/** Every kind has words of its own on the last sheet, and there are none for any other. */
+const NOTE_KINDS = ['planted', 'sour', 'dry', 'rival', 'thin', 'raked', 'pigs', 'brule', 'mating', 'limed'] as const;
+/** Something that happened to a block out of sight, kept for "What the ground knew". The value of `limed` is the kilograms that the lime cost, beside the block's `given`. */
+export interface Note { readonly at: number; readonly kind: (typeof NOTE_KINDS)[number]; value: number }
 
 export interface Block {
   readonly id: number;
@@ -21,6 +23,8 @@ export interface Block {
   water: number;
   /** How much of the roots black truffle holds, of 100. */
   roots: number;
+  /** What it would hold by now if this ground had never been sour while the trees were in it. */
+  unsoured: number;
   /** The most it will ever hold here. */
   room: number;
   /** The same for winter truffle, which looks much like it. */
@@ -43,15 +47,19 @@ export interface Block {
   notes: Note[];
 }
 
-export interface Dog { name: 'mudge'; /** Seasons of schooling so far, of 5. */ schooling: number; bond: number; /** Lessons this season. */ lessons: number; played: boolean }
+export interface Dog { name: Companion; /** Seasons of schooling so far, of 5. */ schooling: number; bond: number; /** Lessons this season. */ lessons: number; played: boolean }
 /** One year in the ledger. */
-export interface Year { readonly year: number; kg: number; income: number; costs: number; repaid: number; cash: number }
+export interface Year { readonly year: number; kg: number; income: number; costs: number; /** From the bank. */ borrowed: number; /** To the bank, and to Ferris. */ repaid: number; cash: number }
 /** One line of money in or out. */
 export interface Entry { readonly what: string; readonly amount: number }
 export interface Crop { black: number; over: number; unripe: number; rival: number; /** Price against that of first grade. */ quality: number; way: Way }
+/** 'mudge' is the player's own companion, whoever that is. */
 export type Way = 'mudge' | 'hire' | 'rake';
 export type EventId = 'pigs' | 'wrong' | 'cabbage';
-export interface Happening { readonly id: EventId; step: 'ask' | 'told' | 'guessed'; choice: number; /** What came of it. */ outcome: string; right: boolean }
+/** What can come of an event, and what an evening can tell of its season. Each has words of its own. */
+const OUTCOMES = ['walked', 'fenced', 'guarded', 'guardedSome', 'gap', 'held', 'eaten', 'waited', 'bribed', 'ferrisRight', 'ferrisWrong', 'honest', 'pulled', 'caught', 'away'] as const, TALES = ['bigStorm', 'storm', 'firstRing', 'rings', 'thirst', 'unharvested', 'barren'] as const;
+export type Outcome = (typeof OUTCOMES)[number];
+export interface Happening { readonly id: EventId; step: 'ask' | 'told' | 'guessed'; choice: number; /** What came of it, and nothing before it is answered. */ outcome: Outcome | ''; right: boolean }
 export type Phase = 'work' | 'event' | 'hunt' | 'market' | 'evening' | 'lifeline' | 'won' | 'over';
 export type Ending = 'won' | 'short' | 'fallow';
 
@@ -100,7 +108,7 @@ export interface GameState {
   /** Set by a Season Card, for a while. */
   perks: { limeHalf: boolean; treesOff: boolean; labour: number; rain: number; chef: boolean; forecast: Sky | null; tours: number; noInterest: boolean };
   news: Entry[];
-  tale: string[];
+  tale: (typeof TALES)[number][];
   years: Year[];
   bestKg: number;
   firstTruffle: number | null;
@@ -129,19 +137,19 @@ export function book(state: GameState, what: string, amount: number): void {
 const reading = orNull(shape<Reading>({ value: number, at: count })), range = orNull(shape<Range>({ lo: number, hi: number, at: count }));
 const sky = one('fair', 'dry', 'wet', 'frost', 'storm', 'still'), keysOf = (of: object): Check => one(...Object.keys(of));
 const block = shape<Block>({
-  id: count, tree: orNull(keysOf(TREES)), stock: orNull(keysOf(STOCKS)), planted: orNull(count), ph: number, water: number, roots: number, room: number, rival: number, mating: number, thirsty: flag, hurt: number,
+  id: count, tree: orNull(keysOf(TREES)), stock: orNull(keysOf(STOCKS)), planted: orNull(count), ph: number, water: number, roots: number, unsoured: number, room: number, rival: number, mating: number, thirsty: flag, hurt: number,
   doses: count, topped: count, tended: flag, limed: flag, brule: flag, flies: flag, given: number,
-  known: shape<Block['known']>({ ph: reading, water: reading, roots: range, rival: range, mating: reading }), notes: list(shape<Note>({ at: count, kind: text, value: number })),
+  known: shape<Block['known']>({ ph: reading, water: reading, roots: range, rival: range, mating: reading }), notes: list(shape<Note>({ at: count, kind: one(...NOTE_KINDS), value: number })),
 });
 const event = one('pigs', 'wrong', 'cabbage');
 /** Whether a save holds a run that can be gone on with. One bad field can stop a game for good, so each is looked at. */
 export const isState: Check = shape<GameState>({
   version: one(1), seed: count, rng: count, season: count, phase: one('work', 'event', 'hunt', 'market', 'evening', 'lifeline', 'won', 'over'), labour: count, cash: number, loan: number, owed: number, rating: keysOf(RATINGS), strikes: count, goodYears: count,
-  reputation: number, blocks: (value) => list(block)(value) && (value as unknown[]).length === BLOCKS, fence: flag, irrigation: flag, dog: orNull(shape<Dog>({ name: one('mudge'), schooling: number, bond: number, lessons: count, played: flag })), sky, late: count, storm: orNull(count), dryYear: flag, market: number, signed: number,
+  reputation: number, blocks: (value) => list(block)(value) && (value as unknown[]).length === BLOCKS, fence: flag, irrigation: flag, dog: orNull(shape<Dog>({ name: isCompanion, schooling: number, bond: number, lessons: count, played: flag })), sky, late: count, storm: orNull(count), dryYear: flag, market: number, signed: number,
   worked: count, tours: count, harvested: flag, start: orNull(count), ferris: orNull(count), crop: orNull(shape<Crop>({ black: number, over: number, unripe: number, rival: number, quality: number, way: one('mudge', 'hire', 'rake') })), luck: number,
-  event: orNull(shape<Happening>({ id: event, step: one('ask', 'told', 'guessed'), choice: number, outcome: text, right: flag })), seen: list(event), cards: list(text), dealt: list(text),
+  event: orNull(shape<Happening>({ id: event, step: one('ask', 'told', 'guessed'), choice: number, outcome: one('', ...OUTCOMES), right: flag })), seen: list(event), cards: list(text), dealt: list(text),
   perks: shape<GameState['perks']>({ limeHalf: flag, treesOff: flag, labour: number, rain: number, chef: flag, forecast: orNull(sky), tours: count, noInterest: flag }),
-  news: list(shape<Entry>({ what: text, amount: number })), tale: list(text), years: list(shape<Year>({ year: count, kg: number, income: number, costs: number, repaid: number, cash: number })), bestKg: number, firstTruffle: orNull(count),
+  news: list(shape<Entry>({ what: text, amount: number })), tale: list(one(...TALES)), years: list(shape<Year>({ year: count, kg: number, income: number, costs: number, borrowed: number, repaid: number, cash: number })), bestKg: number, firstTruffle: orNull(count),
   lifeline: orNull(keysOf(LIFELINES)), won: flag, ending: orNull(one('won', 'short', 'fallow')),
 });
 export type { Season, JOBS };

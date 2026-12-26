@@ -4,7 +4,7 @@ import { newDog } from '@game/cards';
 import { FIELD, praise, pull, type Hunt, type Spot } from '@game/hunt';
 import { newGame } from '@game/newGame';
 import type { GameState, Phase } from '@game/state';
-import { hasFruit } from '@game/step';
+import { apply, hasFruit } from '@game/step';
 import { browserStore, KEY, newProfile, type Profile } from '@progress/profile';
 import { SoundEngine } from './audio/SoundEngine';
 import { reach, StageStub, store, stubMedia, type Kept } from './drive.testkit';
@@ -224,7 +224,7 @@ describe('another tab', () => {
     const { game, kept } = await overtaken(later());
     expect([game.profile.note, kept.profile().note, kept.profile().run?.seed]).toEqual(['from next door', 'from next door', 9]);
   });
-  const NEWER = JSON.stringify({ version: 2, everything: 'else' });
+  const NEWER = JSON.stringify({ version: newProfile().version + 1, everything: 'else' });
   it('leaves a later game alone that arrived while this one was loading', async () => {
     const { game, kept } = await overtaken(NEWER);
     game.begin();
@@ -264,7 +264,7 @@ describe('another tab', () => {
 });
 
 describe('a save from a later game that no event told of', () => {
-  const NEWER = JSON.stringify({ version: 2, everything: 'else' });
+  const NEWER = JSON.stringify({ version: newProfile().version + 1, everything: 'else' });
   it.each([
     ['the page is left and comes back', () => { window.dispatchEvent(new Event('pagehide')); window.dispatchEvent(new Event('pageshow')); }],
     ['something is done', (game: Game) => { game.do({ type: 'end' }); }],
@@ -346,7 +346,7 @@ describe('a save from a later game that no event told of', () => {
     game.begin();
     expect(kept.profile().run).toEqual(game.state);
   });
-  it.each([['is gone', null], ['has been cut short', '{"version":2,']])('is no longer in the way once it %s, and what is played is saved', async (_, there) => {
+  it.each([['is gone', null], ['has been cut short', `{"version":${newProfile().version + 1},`]])('is no longer in the way once it %s, and what is played is saved', async (_, there) => {
     for (const go of [(game: Game) => { game.do({ type: 'end' }); }, () => { window.dispatchEvent(new Event('pageshow')); }, () => { window.dispatchEvent(new StorageEvent('storage', { key: null })); }, () => { window.dispatchEvent(new Event('pagehide')); }]) {
       const { game, kept } = await playing(newGame(5));
       kept.text = NEWER;
@@ -467,6 +467,156 @@ describe('a later save of the same version that no event told of', () => {
     if (screen === 'failed') void game.start();
     await vi.waitFor(() => { expect(game.screen).toBe('title'); });
     expect([game.profile.note, game.profile.run?.seed, kept.profile().run?.seed]).toEqual(['from next door', 9, 9]);
+  });
+  /** What the version before saves. */
+  const old = (run: GameState): string => JSON.stringify({ ...newProfile(), version: 1, run }, (key, value: unknown) => (key === 'borrowed' ? undefined : value));
+  const versionIn = (kept: Kept): unknown => (JSON.parse(kept.text ?? '{}') as { readonly version?: unknown }).version;
+  // An old window of the version before may write over it: it can have read the save just before this one's was there.
+  it.each<readonly [string, () => void]>([['the event tells of it', () => { window.dispatchEvent(new StorageEvent('storage', { key: KEY })); }], ['no event does', () => undefined], ['the page is left first', () => { leaves(); }]])('is not what the version before wrote over this game: it is kept, and saved again, when %s', async (_, tell) => {
+    const { game, kept, state } = await playing(newGame(5));
+    game.do({ type: 'end' });
+    kept.text = old(newGame(5));
+    tell();
+    expect([game.screen, game.state === state, state.phase]).toEqual(['play', true, 'evening']);
+    game.do({ type: 'card', pick: 0 });
+    expect([kept.profile().version, kept.profile().run]).toEqual([newProfile().version, state]);
+    expect(state.season).toBe(1);
+  });
+  it('is not what the version before goes on writing over this game, while there is no room to save it again', async () => {
+    const { game, kept, state } = await playing(newGame(5)), run = newGame(5);
+    game.do({ type: 'end' });
+    kept.full = true;
+    kept.text = old(run);
+    game.do({ type: 'card', pick: 0 });
+    apply(run, { type: 'end' });
+    kept.text = old(run);
+    game.do({ type: 'end' });
+    expect([game.screen, game.state === state, state.season]).toEqual(['play', true, 1]);
+    kept.full = false;
+    game.do({ type: 'card', pick: 0 });
+    expect([kept.profile().version, kept.profile().run]).toEqual([newProfile().version, state]);
+  });
+  it.each(['loading', 'failed'] as const)('is the first game that the version before saves, when there was nothing yet for this page to read, with the screen still at %s', async (screen) => {
+    const kept = store();
+    kept.text = null;
+    const game = new Game(kept);
+    if (screen === 'failed') { vi.spyOn(StageStub, 'create').mockRejectedValueOnce(new Error('no picture')); vi.spyOn(console, 'error').mockImplementation(() => undefined); }
+    game.attach(document.createElement('div'));
+    await vi.waitFor(() => { expect(game.screen).toBe(screen); });
+    kept.text = old(newGame(9));
+    if (screen === 'failed') void game.start();
+    await vi.waitFor(() => { expect(game.screen).toBe('title'); });
+    expect([game.profile.run?.seed, kept.profile().run?.seed]).toEqual([9, 9]);
+    game.goOn(); game.do({ type: 'end' });
+    expect([kept.profile().version, kept.profile().run?.seed, kept.profile().run?.phase]).toEqual([newProfile().version, 9, 'evening']);
+  });
+  it('is not the first game of the version before once this page plays one of its own, though it could never save it', async () => {
+    const kept = store();
+    kept.text = null; kept.full = true;
+    const { game } = await open(kept);
+    game.begin();
+    const { state } = game;
+    kept.text = old(newGame(9));
+    game.do({ type: 'end' });
+    expect([game.screen, game.state === state]).toEqual(['play', true]);
+  });
+  it('is not what the version before saves once its game has been played on here, though that could never be saved', async () => {
+    const kept = store(old(newGame(5)));
+    kept.full = true;
+    const { game } = await open(kept);
+    game.goOn(); game.do({ type: 'end' });
+    const { state } = game;
+    kept.text = old(newGame(9));
+    game.do({ type: 'card', pick: 0 });
+    expect([game.screen, game.state === state, state?.season]).toEqual(['play', true, 1]);
+  });
+  it.each<readonly [string, (kept: Kept) => void]>([
+    ['nothing was stored', (kept) => { kept.text = null; }], ['its game is only shown', (kept) => { kept.text = old(newGame(5)); }],
+    ['there was no room to save it again', (kept) => { kept.text = old(newGame(5)); kept.full = true; }],
+  ])('is what the version before saves while nobody has played here: %s', async (_, made) => {
+    const kept = store();
+    made(kept);
+    const { game } = await open(kept);
+    kept.full = false;
+    kept.text = old(newGame(9));
+    game.begin();
+    expect([game.screen, game.profile.run?.seed, versionIn(kept)]).toEqual(['title', 9, 1]);
+    game.goOn(); game.do({ type: 'end' });
+    expect([versionIn(kept), kept.profile().run?.seed]).toEqual([newProfile().version, 9]);
+  });
+  it('is not taken up by a third window either, since the version that was written over is put back at once', async () => {
+    const { game, kept, state } = await playing(newGame(5));
+    game.do({ type: 'end' });
+    const was = kept.text, stale = old(newGame(5));
+    kept.text = stale;
+    window.dispatchEvent(new StorageEvent('storage', { key: KEY, oldValue: was, newValue: stale }));
+    expect([kept.text, game.screen]).toEqual([was, 'play']);
+    const third = (await open(kept)).game;
+    game.do({ type: 'card', pick: 0 });
+    expect([third.profile.run?.phase, game.screen, state.season]).toEqual(['evening', 'play', 1]);
+  });
+  it.each<readonly [string, (was: string | null, stale: string) => StorageEventInit]>([
+    ['something else than what this page holds', (_, stale) => ({ oldValue: later(), newValue: stale })], ['a save that is gone again', (was) => ({ oldValue: was, newValue: old(newGame(7)) })],
+  ])('is not put back when it wrote over %s', async (_, event) => {
+    const { game, kept } = await playing(newGame(5)), stale = old(newGame(5));
+    game.do({ type: 'end' });
+    const was = kept.text;
+    kept.text = stale;
+    window.dispatchEvent(new StorageEvent('storage', { key: KEY, ...event(was, stale) }));
+    expect(kept.text).toBe(stale);
+  });
+  it('is put back only once by each of two windows, which then hold the same game', async () => {
+    const kept = store({ run: newGame(5) }), one = (await open(kept)).game, two = (await open(kept)).game;
+    one.goOn(); one.do({ type: 'end' });
+    const tell = (oldValue: string | null): void => { window.dispatchEvent(new StorageEvent('storage', { key: KEY, oldValue, newValue: kept.text })); };
+    tell(null);
+    const was = kept.text, stale = old(newGame(5)), { writes } = kept;
+    kept.text = stale; tell(was);
+    for (let i = 0; i < 5; i += 1) tell(stale);
+    expect([kept.writes - writes, kept.text, one.profile.run?.phase, two.profile.run?.phase]).toEqual([1, was, 'evening', 'evening']);
+  });
+  it('is not the game of the version before when everything has been forgotten here', async () => {
+    const { game, kept } = await playing(newGame(5));
+    game.forget();
+    kept.text = old(newGame(5));
+    game.begin();
+    expect([game.screen, kept.profile().run?.seed === game.state?.seed]).toEqual(['play', true]);
+  });
+  it.each(['hidden', 'left'] as const)('is what the version before plays on while this page is loading, though it was %s meanwhile', async (how) => {
+    const run = newGame(5), kept = store(old(run)), game = new Game(kept);
+    game.attach(document.createElement('div'));
+    expect(game.screen).toBe('loading');
+    if (how === 'left') { leaves(); returns(); } else { look('hidden'); look('visible'); }
+    for (const command of [{ type: 'end' }, { type: 'card', pick: 0 }] as const) apply(run, command);
+    kept.text = old(run);
+    await vi.waitFor(() => { expect(game.screen).toBe('title'); });
+    expect(game.profile.run?.season).toBe(1);
+  });
+  it.each(['loading', 'failed'] as const)('is left where it is when this page is left with the screen still at %s, so that the version before can go on', async (screen) => {
+    const text = old(newGame(5)), kept = store(text), game = new Game(kept);
+    if (screen === 'failed') { vi.spyOn(StageStub, 'create').mockRejectedValueOnce(new Error('no picture')); vi.spyOn(console, 'error').mockImplementation(() => undefined); }
+    game.attach(document.createElement('div'));
+    await vi.waitFor(() => { expect(game.screen).toBe(screen); });
+    look('hidden'); leaves();
+    expect([kept.writes, kept.text]).toEqual([0, text]);
+  });
+  // Two windows on the version before, and one of them loads the new release: until it has a picture it has read the old save, and written nothing yet.
+  it.each(['loading', 'failed'] as const)('is what the version before played on from the save that this page read, with the screen still at %s', async (screen) => {
+    const run = newGame(5), kept = store(old(run)), game = new Game(kept);
+    if (screen === 'failed') { vi.spyOn(StageStub, 'create').mockRejectedValueOnce(new Error('no picture')); vi.spyOn(console, 'error').mockImplementation(() => undefined); }
+    game.attach(document.createElement('div'));
+    await vi.waitFor(() => { expect(game.screen).toBe(screen); });
+    for (const command of [{ type: 'end' }, { type: 'card', pick: 0 }] as const) apply(run, command);
+    const text = old(run);
+    kept.text = text;
+    if (screen === 'failed') void game.start();
+    await vi.waitFor(() => { expect(game.screen).toBe('title'); });
+    game.goOn(); game.do({ type: 'end' });
+    expect([kept.profile().version, kept.profile().run?.season, kept.profile().run?.phase]).toEqual([newProfile().version, 1, 'evening']);
+    // From here on the old window is the one that is behind.
+    kept.text = text;
+    game.do({ type: 'card', pick: 0 });
+    expect([game.screen, kept.profile().version, kept.profile().run?.season]).toEqual(['play', newProfile().version, 2]);
   });
   it('is found again each time, when two windows are played in turn', async () => {
     const kept = store({ run: newGame(5) }), one = (await open(kept)).game, two = (await open(kept)).game;

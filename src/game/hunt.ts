@@ -13,6 +13,9 @@ export interface HuntSetup {
   /** Between 0 and 1: how surely the dog knows. */ readonly skill: number;
   readonly drive: number; readonly steadiness: number;
   /** A dog that never digs on its own, for whoever wants no hurry. */ readonly patient: boolean;
+  /** How long its morning is, from 1 to 5. A whole one if not said. */ readonly stamina?: number;
+  /** How far it leans towards what it smells, against where it is led. Between 0 and 0.8, and not at all if not said. */ readonly wander?: number;
+  /** How often it nicks what it digs up by itself. Once if not said. */ readonly bite?: number;
 }
 export type Mood = 'trot' | 'sniff' | 'sit' | 'dig';
 export interface Hunt {
@@ -37,7 +40,8 @@ export interface Hunt {
 export type HuntEvent = 'sat' | 'dug' | 'praised' | 'nick' | 'out' | 'over' | 'whiff';
 
 const length = (x: number, y: number): number => Math.sqrt(x * x + y * y);
-const MORNING = 2400;
+/** The ticks that a dog of full stamina can be led about, and how many fewer for each point less. */
+const MORNING = 2400, TIRES = 200;
 
 export function newHunt(setup: HuntSetup): Hunt {
   const rng = createRng(setup.seed), trees: Spot[] = [], truffles: Truffle[] = [];
@@ -73,7 +77,7 @@ export function stepHunt(hunt: Hunt, lead: Spot | null): HuntEvent[] {
   if (dog.mood === 'sit') {
     hunt.waited += 1;
     // Some dogs cannot wait to be told.
-    if (!setup.patient && hunt.waited > 130 + setup.steadiness * 45) { dog.mood = 'dig'; hunt.lift = { up: 0, nicks: 1, calm: 0, dug: true }; events.push('dug'); }
+    if (!setup.patient && hunt.waited > 130 + setup.steadiness * 45) { dog.mood = 'dig'; hunt.lift = { up: 0, nicks: setup.bite ?? 1, calm: 0, dug: true }; events.push('dug'); }
     return events;
   }
   const { strength, of, far } = scentAt(hunt, dog.x, dog.y), was = hunt.scent, notices = strength * (0.55 + 0.45 * setup.skill);
@@ -89,8 +93,14 @@ export function stepHunt(hunt: Hunt, lead: Spot | null): HuntEvent[] {
   if (d < 1.2) return events;
   // It slows down by itself where there is something to smell. That is the best sign of all.
   const pace = (0.62 + setup.drive * 0.09) * (1 - 0.62 * Math.min(1, hunt.scent * 1.25)), step = Math.min(d, pace);
-  dog.dx = dx / d; dog.dy = dy / d; dog.x = Math.max(3, Math.min(FIELD.w - 3, dog.x + dog.dx * step)); dog.y = Math.max(6, Math.min(FIELD.h - 3, dog.y + dog.dy * step));
-  hunt.left = Math.max(0, hunt.left - 1 / MORNING);
+  dog.dx = dx / d; dog.dy = dy / d;
+  if (setup.wander !== undefined && setup.wander > 0 && of !== null && far > 0) {
+    // It leans less than it is led, so every step still brings it nearer to the finger, and there is nowhere that it cannot be taken.
+    const lean = setup.wander * Math.min(1, hunt.scent), x = dog.dx + lean * (of.x - dog.x) / far, y = dog.dy + lean * (of.y - dog.y) / far, l = length(x, y);
+    dog.dx = x / l; dog.dy = y / l;
+  }
+  dog.x = Math.max(3, Math.min(FIELD.w - 3, dog.x + dog.dx * step)); dog.y = Math.max(6, Math.min(FIELD.h - 3, dog.y + dog.dy * step));
+  hunt.left = Math.max(0, hunt.left - 1 / (MORNING - TIRES * (5 - (setup.stamina ?? 5))));
   if (hunt.left === 0) { hunt.over = true; events.push('over'); }
   return events;
 }

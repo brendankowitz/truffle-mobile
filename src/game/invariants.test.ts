@@ -1,0 +1,253 @@
+/** What must be true of every run, whatever is pressed. Each is tried over many seeded runs, and a failure names its seed. */
+import { describe, expect, it } from 'vitest';
+import { isCard } from './cards';
+import { BLOCKS, COMPANIONS, CONTRACTS, GOAL, LIFELINES, seasonOf } from './content';
+import { saleOf } from './money';
+import { newGame } from './newGame';
+import { createRng } from './rng';
+import type { GameState, Phase } from './state';
+import { apply, hasFruit, type Command } from './step';
+import { ANY, randomRun } from './testing';
+
+const SEEDS = Array.from({ length: 40 }, (_, seed) => seed);
+const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
+const freeze = <T>(value: T): T => {
+  if (typeof value === 'object' && value !== null) Object.values(value).forEach(freeze);
+  return Object.freeze(value);
+};
+const nearWin = (seed: number): GameState => Object.assign(newGame(seed), { bestKg: GOAL.kg });
+const at = (seed: number, state: GameState, command: Command): string => `seed ${seed}, season ${state.season}, ${state.phase}, ${JSON.stringify(command, (_, value: unknown) => (typeof value === 'number' && !Number.isFinite(value) ? String(value) : value))}`;
+
+/** Which commands a phase listens to. Every other one is to be ignored. */
+const HEARD: Readonly<Record<Phase, readonly Command['type'][]>> = {
+  work: ['job', 'buy', 'work', 'train', 'borrow', 'repay', 'repayFerris', 'sign', 'harvest', 'end'],
+  event: ['answer', 'guess', 'goOn'],
+  hunt: ['hunted'],
+  market: ['sell'],
+  evening: ['card'],
+  lifeline: ['lifeline'],
+  won: ['stay', 'finish'],
+  over: [],
+};
+
+/** A job's price a block and the blocks that one labour does, as the game tells the player. Planting goes by the stock. */
+const RATE = { lime: [65, 5], top: [25, 10], soil: [25, 10], roots: [90, 10], tend: [0, 10], traps: [40, 10], clear: [50, 5] } as const;
+const PLANTING = { certified: [70 * 20, 5], bargain: [30 * 20, 5], diy: [14 * 20, 3] } as const;
+
+/** Why a job does nothing, or null if the rules let it through. */
+function jobRefused(state: GameState, command: Extract<Command, { type: 'job' }>): string | null {
+  const season = seasonOf(state.season), { job } = command;
+  const fit = [...new Set(command.blocks)].filter((id) => {
+    const block = state.blocks[id];
+    if (block === undefined) return false;
+    const planted = block.tree !== null;
+    return {
+      lime: !planted && !block.limed && block.doses < 3,
+      top: planted && !block.limed && block.topped < 2,
+      plant: !planted && season !== 'summer',
+      soil: block.known.ph?.at !== state.season,
+      roots: planted && block.known.roots?.at !== state.season,
+      tend: planted && !block.tended,
+      traps: planted && block.known.mating !== null && Math.abs(block.known.mating.value - 50) > 4,
+      clear: planted,
+    }[job];
+  }).length;
+  if (fit === 0) return command.blocks.some((id) => state.blocks[id] !== undefined) ? (job === 'plant' && season === 'summer' ? 'bad season' : 'unfit block') : 'no such block';
+  const [each, reach] = job === 'plant' ? PLANTING[command.stock ?? 'certified'] : RATE[job];
+  const off = job === 'plant' ? (state.perks.treesOff ? 0.85 : 1) : (job === 'lime' || job === 'top') && state.perks.limeHalf ? 0.5 : 1, cash = Math.round(each * off * fit);
+  if (Math.ceil(fit / reach) > state.labour) return 'too little labour';
+  return cash > 0 && cash > state.cash ? 'too little money' : null;
+}
+
+/** Why the rules say that a command does nothing here, or null when they do not. Written from the rules, not from `apply`. */
+function refused(state: GameState, command: Command): string | null {
+  const { phase, labour, cash, dog, event } = state;
+  if (!HEARD[phase].includes(command.type)) return `${command.type} in ${phase}`;
+  switch (command.type) {
+    case 'job': return jobRefused(state, command);
+    case 'buy': {
+      const price = { fence: 6_000, water: 5_000, puppy: 2_500 }[command.what];
+      if ({ fence: state.fence, water: state.irrigation, puppy: dog !== null }[command.what]) return 'owned already';
+      if (command.what === 'puppy' && !['mudge', 'dachshund', 'cavalier', 'beagle', 'piglet', undefined].includes(command.who)) return 'no such companion';
+      return cash < price ? 'cannot pay for it' : command.what !== 'puppy' && labour < 1 ? 'no labour to put it in' : null;
+    }
+    case 'work':
+      if (labour < 1) return 'no labour left';
+      if (command.what === 'offFarm') return state.worked >= 2 ? 'town twice already' : null;
+      if (command.what === 'tour') return state.firstTruffle === null ? 'tour before the first truffle' : state.tours >= 2 ? 'two tours already' : null;
+      return dog === null ? 'no dog' : dog.played ? 'played already' : null;
+    case 'train': return dog === null ? 'no dog' : labour < 1 ? 'no labour left' : Number.isFinite(command.well) ? null : 'a lesson that went no number';
+    case 'borrow': return !(command.amount > 0) ? 'nothing asked for' : state.rating === 'D' ? 'no credit' : null;
+    case 'repay': return !(command.amount > 0) ? 'nothing offered' : state.loan <= 0 ? 'no debt' : cash <= 0 ? 'nothing to pay with' : null;
+    case 'repayFerris': return state.owed <= 0 ? 'nothing owed' : cash < state.owed ? 'cannot pay Ferris' : null;
+    case 'sign': return seasonOf(state.season) !== 'autumn' ? 'bad season' : (CONTRACTS as readonly number[]).includes(command.kg) ? null : 'contract size not offered';
+    case 'harvest':
+      if (seasonOf(state.season) !== 'winter') return 'bad season';
+      if (state.harvested) return 'second harvest';
+      if (labour < 2) return 'too little labour';
+      if (command.way === 'mudge' && dog === null) return 'no dog';
+      if (command.way === 'hire' && cash < 750) return 'cannot pay the handler';
+      if (!Number.isInteger(command.start) || command.start < 0 || command.start >= BLOCKS) return 'no such block';
+      return hasFruit(state) ? null : 'nothing to find';
+    case 'hunted': return command.result !== null && [command.result.found, command.result.of, command.result.quality].some((value) => !Number.isFinite(value) || value < 0) ? 'a morning that cannot be' : null;
+    case 'answer': {
+      if (event?.step !== 'ask') return 'answered already';
+      if (![0, 1, 2].includes(command.choice)) return 'no such answer';
+      const price = { pigs: [state.fence ? { labour: 1 } : { cash: 6_000 }, { labour: 2 }, {}], cabbage: [{ labour: 1 }, { cash: 150 }, {}], wrong: [{}, {}, {}] }[event.id][command.choice] as { labour?: number; cash?: number };
+      return (price.labour ?? 0) > labour || (price.cash !== undefined && price.cash > cash) ? 'an answer that cannot be afforded' : null;
+    }
+    case 'guess': return event?.step === 'told' ? null : 'not the time to guess';
+    case 'goOn': return event?.step === 'guessed' ? null : 'not the time to go on';
+    case 'card': return command.pick === 0 || command.pick === 1 ? null : 'no such card';
+    default: return null;
+  }
+}
+
+describe('a run', () => {
+  it('goes the same way from the same seed and commands, saved and loaded between every two or not at all', () => {
+    for (const seed of SEEDS) {
+      const pressed: Command[] = [];
+      const played = randomRun(seed, (state, command) => {
+        pressed.push(command);
+        // A frozen command cannot be written to, so the state is all that can change.
+        apply(state, freeze(command));
+      });
+      const straight = newGame(seed, freeze({ cash: 0, reputation: 0, mudge: false }));
+      let loaded = newGame(seed);
+      pressed.forEach((command) => {
+        apply(straight, command);
+        loaded = copy(loaded);
+        apply(loaded, command);
+      });
+      expect(straight, `seed ${seed}`).toStrictEqual(played);
+      expect(copy(loaded), `seed ${seed}, saved between steps`).toStrictEqual(copy(played));
+    }
+  });
+
+  it('is left alone by any command that the rules refuse', () => {
+    const met = new Set<string>(), phases = new Set<Phase>(), rng = createRng(1);
+    const tryOn = (seed: number, state: GameState, command: Command): void => {
+      const why = refused(state, command);
+      if (why === null) return;
+      met.add(why);
+      const before = JSON.stringify(state), trial = JSON.parse(before) as GameState;
+      apply(trial, command);
+      expect(JSON.stringify(trial), `${why}: ${at(seed, state, command)}`).toBe(before);
+    };
+    const run = (seed: number, from?: GameState): GameState => {
+      const seen = new Set<Phase>();
+      let pressed = 0;
+      return randomRun(seed, (state, command) => {
+        phases.add(state.phase);
+        tryOn(seed, state, command);
+        // One of every command is tried the first time that a run is in a phase, and every few steps after.
+        if (!seen.has(state.phase) || pressed % 23 === 0) for (const make of Object.values(ANY)) tryOn(seed, state, make(rng));
+        seen.add(state.phase);
+        pressed += 1;
+        apply(state, command);
+      }, from);
+    };
+    for (const seed of SEEDS) {
+      const over = run(seed);
+      for (const make of Object.values(ANY)) tryOn(seed, over, make(rng));
+      run(seed, nearWin(seed));
+    }
+    expect([...phases].sort()).toEqual(['evening', 'event', 'hunt', 'lifeline', 'market', 'won', 'work']);
+    // Or else the test would prove less than it says.
+    const unheard = Object.entries(HEARD).flatMap(([phase, heard]) => Object.keys(ANY).filter((type) => !(heard as readonly string[]).includes(type)).map((type) => `${type} in ${phase}`));
+    expect(unheard.filter((why) => !met.has(why))).toEqual([]);
+    expect([...met]).toEqual(expect.arrayContaining([
+      'too little labour', 'too little money', 'unfit block', 'bad season', 'second harvest', 'no dog', 'no debt', 'contract size not offered', 'tour before the first truffle', 'an answer that cannot be afforded',
+      'no such block', 'no such companion',
+    ]));
+  });
+
+  it('ends within 44 seasons with an ending, and every evening before that offers two different cards', () => {
+    const phases = new Set<Phase>(), endings = new Set<string>(), companions = new Set<string>();
+    // Few runs are ever won by chance, so each seed also begins once with the crop that wins already seen.
+    for (const [seed, from] of SEEDS.flatMap((seed) => [[seed, newGame(seed)], [seed, nearWin(seed)]] as const)) {
+      const end = randomRun(seed, (state, command) => {
+        apply(state, command);
+        phases.add(state.phase);
+        const where = at(seed, state, command);
+        expect(state.season, where).toBeLessThanOrEqual(43);
+        if (state.phase === 'evening') {
+          expect(state.cards.filter(isCard), where).toHaveLength(2);
+          expect(new Set(state.cards).size, where).toBe(2);
+        }
+      }, from);
+      expect(end.phase, `seed ${seed}`).toBe('over');
+      expect(['won', 'short', 'fallow'], `seed ${seed}`).toContain(end.ending);
+      endings.add(end.ending ?? 'none');
+      if (end.dog !== null) companions.add(end.dog.name);
+    }
+    expect([...phases].sort()).toEqual(['evening', 'event', 'hunt', 'lifeline', 'market', 'over', 'won', 'work']);
+    expect([...endings].sort()).toEqual(['fallow', 'short', 'won']);
+    expect([...companions].sort()).toEqual([...COMPANIONS].sort());
+  });
+
+  it('has a ledger that adds up, year by year, to the money in the bank', () => {
+    const met = { borrowed: 0, repaid: 0, ferris: 0 };
+    // Money owed to Ferris is seldom paid back by chance, so each seed also begins once with it.
+    for (const [seed, from] of SEEDS.flatMap((seed) => [[seed, newGame(seed)], [seed, nearWin(seed)], [seed, { ...newGame(seed), owed: 9_000 }]] as const)) {
+      let opening = from.cash;
+      randomRun(seed, (state, command) => {
+        const { owed } = state, year = state.years.length;
+        apply(state, command);
+        if (state.years.length > year) opening = state.years[year - 1]?.cash ?? NaN;
+        const { income, costs, borrowed, repaid } = state.years.at(-1) ?? { income: NaN, costs: NaN, borrowed: NaN, repaid: NaN };
+        expect(state.cash, at(seed, state, command)).toBeCloseTo(opening + income - costs + borrowed - repaid, 6);
+        if (command.type === 'repayFerris' && state.owed < owed) met.ferris += 1;
+        met.borrowed = Math.max(met.borrowed, borrowed); met.repaid = Math.max(met.repaid, repaid);
+      }, from);
+    }
+    // Or else the test would prove less than it says.
+    expect(Math.min(...Object.values(met))).toBeGreaterThan(0);
+  });
+
+  it('gains and loses money only as the books say, borrowing and repaying apart', () => {
+    const ledger = (state: GameState): number => state.years.reduce((sum, { income, costs }) => sum + income - costs, 0);
+    const news = (state: GameState): number => state.news.reduce((sum, { amount }) => sum + amount, 0);
+    for (const seed of SEEDS) {
+      randomRun(seed, (state, command) => {
+        const { cash, loan, owed, season } = state, booked = ledger(state), told = news(state);
+        apply(state, command);
+        // Money paid back to Ferris is no cost, and counts as repaid.
+        const ferris = command.type === 'repayFerris' ? owed - state.owed : 0, unbooked = state.loan - loan - ferris, where = at(seed, state, command);
+        expect(state.cash - cash, where).toBeCloseTo(ledger(state) - booked + unbooked, 6);
+        // A new season starts its news afresh.
+        if (state.season === season) expect(state.cash - cash, where).toBeCloseTo(news(state) - told + unbooked, 6);
+      });
+    }
+  });
+});
+
+describe('the market sheet', () => {
+  it('shows exactly what selling books, for any crop, contract, quality, market, chef and lifeline', () => {
+    for (let seed = 0; seed < 2_000; seed += 1) {
+      const rng = createRng(seed), upTo = (most: number): number => (rng.next() < 0.2 ? 0 : Math.round(rng.next() * most * 100) / 100);
+      const state = newGame(seed);
+      state.phase = 'market';
+      state.crop = { black: upTo(60), over: upTo(8), unripe: upTo(20), rival: upTo(10), quality: 0.4 + rng.next() * 0.8, way: 'hire' };
+      state.signed = CONTRACTS[Math.floor(rng.next() * CONTRACTS.length)] ?? 0;
+      state.market = 0.5 + rng.next() * 1.5;
+      state.perks.chef = rng.next() < 0.5;
+      state.lifeline = [null, ...Object.keys(LIFELINES) as (keyof typeof LIFELINES)[]][Math.floor(rng.next() * 4)] ?? null;
+      const sale = saleOf(state), { cash, signed } = state;
+      expect(sale.restaurant + sale.missing, `seed ${seed}`).toBeCloseTo(signed, 9);
+      apply(state, { type: 'sell' });
+      expect(state.cash - cash, `seed ${seed}`).toBe(sale.money - sale.lost - sale.fine - sale.freight);
+      expect([state.signed, state.crop], `seed ${seed}`).toEqual([0, null]);
+    }
+  });
+});
+
+describe('the worth of a morning', () => {
+  it('is never above that of the best grade, so that a sale cannot book more than a save can hold', () => {
+    const state = newGame(1);
+    state.phase = 'hunt';
+    state.crop = { black: 0, over: 0, unripe: 0, rival: 0, quality: 1, way: 'hire' };
+    apply(state, { type: 'hunted', result: { found: 3, of: 5, quality: 1e308 } });
+    expect(state.crop.quality).toBeCloseTo(0.4 + 0.6 * 1.2, 10);
+  });
+});
