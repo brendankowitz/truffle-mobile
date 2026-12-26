@@ -345,6 +345,26 @@ describe('a save from a later game that no event told of', () => {
     game.begin();
     expect(kept.profile().run).toEqual(game.state);
   });
+  it.each([['is gone', null], ['has been cut short', '{"version":2,'], ['has given way to what this page wrote before', 'own']])('is no longer in the way once it %s, and what is played is saved', async (_, there) => {
+    for (const go of [(game: Game) => { game.do({ type: 'end' }); }, () => { window.dispatchEvent(new Event('pageshow')); }, () => { window.dispatchEvent(new StorageEvent('storage', { key: null })); }, () => { window.dispatchEvent(new Event('pagehide')); }]) {
+      const { game, kept } = await playing(newGame(5)), own = kept.text;
+      game.set({ large: true });
+      kept.text = NEWER;
+      game.do({ type: 'end' });
+      game.begin(); game.readLetter();
+      expect([game.screen, game.kept, kept.text]).toEqual(['play', false, NEWER]);
+      kept.text = there === 'own' ? own : there;
+      go(game);
+      expect([game.screen, game.kept, game.saves]).toEqual(['play', true, true]);
+      game.do({ type: 'job', job: 'lime', blocks: [0] });
+      expect(kept.profile().run).toEqual(JSON.parse(JSON.stringify(game.state)));
+      // The same newer save comes back, and is still not this page's own.
+      kept.text = NEWER;
+      game.title();
+      expect([game.kept, kept.text]).toEqual([false, NEWER]);
+      for (const remove of heard.splice(0)) remove();
+    }
+  });
   it('is no longer in the way once a save that can be read has come in its place', async () => {
     const { game, kept } = await open(store(NEWER));
     expect(game.kept).toBe(false);

@@ -103,12 +103,21 @@ export class Game {
   #later(): string | null { const now = this.#store.read(); return now === null || now === this.#seen || this.#own.includes(now) || !whole(now) ? null : now; }
   /** What is there by now. A save from a newer version is never this page's own. */
   #saw(text: string | null): void { if (this.kept && this.#seen !== null && text !== this.#seen) this.#own = [...this.#own, this.#seen].slice(-8); this.#seen = text; }
-  /** Steps back when there is a later game by now, and says whether there was. No event tells a page that was asleep. That a newer version is needed is told once, on the title. */
-  #stepBack(): boolean { const now = this.#later(); if (now === null) return false; this.#saw(now); const other = parseProfile(now); if (other.writable || this.kept) this.#take(other); return true; }
+  /** Steps back when there is a later game by now, and says whether it did. No event tells a page that was asleep. That a newer version is needed is told once, on the title. */
+  #stepBack(): boolean {
+    const now = this.#later(), known = this.kept;
+    if (now === null) { this.#free(); return false; }
+    this.#saw(now);
+    const other = parseProfile(now);
+    if (other.writable || known) this.#take(other);
+    return other.writable || known;
+  }
+  /** The save from a newer version is gone, and nothing later has come in its place. */
+  #free(): void { const now = this.#store.read(); if (this.kept || now === this.#seen) return; this.#seen = now; this.kept = true; this.#changed(); }
   /** Nothing moves on a page that is being left. It looks again when it comes back. */
   #leave(): void { if (this.#later() === null) this.#save(); this.#sound.suspend(); this.#letLead(); }
   /** Whether the game is still where it was, and has not stepped back to the title. */
-  #save(): boolean { if (!this.kept) return true; this.profile = { ...this.profile, run: this.state ?? this.profile.run }; return this.#write(); }
+  #save(): boolean { if (!this.kept && this.#stepBack()) return false; if (!this.kept) return true; this.profile = { ...this.profile, run: this.state ?? this.profile.run }; return this.#write(); }
   /** Nothing else writes. A later game is given way to, and one that only a newer version can read is left alone. */
   #write(): boolean {
     if (this.#stepBack() || (!this.kept && !parseProfile(this.#seen).writable)) return false;

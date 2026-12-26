@@ -94,6 +94,15 @@ it('says what to do about a save from a newer version, and does not offer to cle
   expect(screen.queryByRole('button', { name: 'Clear the save' })).toBeNull();
   expect([game.kept, kept.text]).toEqual([false, JSON.stringify({ version: 2 })]);
 });
+it('says nothing more of a newer version once its save is gone', async () => {
+  const kept = store('{"version":2}'), game = new Game(kept);
+  render(<App game={game} />);
+  await screen.findByTestId('start');
+  expect(screen.getByText(/newer version/)).toBeInTheDocument();
+  kept.text = null;
+  act(() => { window.dispatchEvent(new Event('pageshow')); });
+  expect(screen.queryByText(/newer version/)).toBeNull();
+});
 it('borrows, repays a part and clears the loan at the bank', async () => {
   const { state } = await at(orchard({ cash: 45_000, loan: 20_000 }), 'Bank');
   tap('borrow');
