@@ -317,6 +317,47 @@ it('forgets everything only when asked twice', async () => {
   expect([game.screen, game.state]).toEqual(['title', null]);
 });
 
+it('does not say that all is forgotten when the save could not be cleared', async () => {
+  const { game, kept } = await title({ run: orchard({}), note: 'mine' });
+  click('Settings'); wait();
+  kept.full = true;
+  click('Clear the save'); wait();
+  click(/Forget everything\?/);
+  expect(screen.getByRole('alert')).toHaveTextContent('The save could not be cleared. Everything is still there.');
+  expect(screen.queryByText('All forgotten')).toBeNull();
+  expect([game.screen, kept.profile().note]).toEqual(['settings', 'mine']);
+  kept.full = false;
+  click('Clear the save'); wait();
+  expect(screen.queryByRole('alert')).toBeNull();
+  click(/Forget everything\?/);
+  expect([game.screen, kept.profile()]).toEqual(['title', newProfile()]);
+});
+it('says while playing that nothing is being saved, for as long as that is so', async () => {
+  const { game, kept } = await title({ run: Object.assign(reach((s) => s.phase === 'work' && s.season > 20 && s.labour >= 2 && s.dog === null), { dog: newDog() }) });
+  tap('continue'); wait();
+  const status = screen.getByTestId('unsaved');
+  expect(status).toHaveAttribute('role', 'status');
+  expect(status).toBeEmptyDOMElement();
+  kept.full = true;
+  act(() => { game.go('kennel'); game.quickLesson(); });
+  expect(status).toHaveTextContent('Nothing is saved');
+  // On a morning out it stays there for a screen reader, which would not hear of one that comes back already filled.
+  Object.assign(game.state as GameState, { labour: 2 });
+  await act(async () => { game.train(); await Promise.resolve(); });
+  expect(game.outing).not.toBeNull();
+  expect(screen.getByTestId('unsaved')).toBe(status);
+  kept.full = false;
+  act(() => { game.endOuting(); });
+  expect(status).toBeEmptyDOMElement();
+});
+it('says so too over a save from a newer version', async () => {
+  const kept = store('{"version":2}'), game = new Game(kept);
+  render(<App game={game} />);
+  await screen.findByTestId('start');
+  tap('start'); wait(); tap('letter');
+  expect(screen.getByTestId('unsaved')).toHaveTextContent('Nothing is saved');
+});
+
 it('shows the pages found, blanks for the rest, and keeps the line in the notebook', async () => {
   const { game, kept } = await title({ pages: ['soil', 'brule'], unread: ['brule'] });
   expect(screen.getByLabelText('1 new page')).toBeInTheDocument();

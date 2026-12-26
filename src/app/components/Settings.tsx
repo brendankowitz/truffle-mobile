@@ -8,7 +8,7 @@ function Switch({ name, line, on, flip, fixed = false }: { readonly name: string
   return <button type="button" role="switch" aria-checked={on} className="switch" disabled={fixed} onClick={flip}><span><b>{name}</b><small>{line}</small></span><i aria-hidden="true" /></button>;
 }
 export function SettingsScreen({ game }: { readonly game: Game }): ReactElement {
-  const { asked, ask } = useSure<'clear'>(), [cleared, setCleared] = useState(false), { sound, patient, large } = game.profile.settings;
+  const { asked, ask } = useSure<'clear'>(), [cleared, setCleared] = useState<boolean | null>(null), { sound, patient, large } = game.profile.settings;
   return (
     <Sheet title="Settings" solid>
       <Switch name="Sound" line="Everything you hear can also be seen" on={sound} flip={() => { game.set({ sound: !sound }); }} />
@@ -16,7 +16,8 @@ export function SettingsScreen({ game }: { readonly game: Game }): ReactElement 
       <Switch name="Larger text" line="For small screens and long days" on={large} flip={() => { game.set({ large: !large }); }} />
       <Switch name="Less movement" line={game.phoneCalm ? 'Your phone asks for this' : 'No drifting leaves, no talking faces'} on={game.calm} fixed={game.phoneCalm} flip={() => { game.set({ calm: !game.calm }); }} />
       <HomeScreen />
-      {game.kept && <button type="button" className={`go whole ${asked === null ? 'dim' : 'hot'}`} disabled={cleared} onClick={(event) => { ask(event, 'clear', () => { setCleared(true); game.forget(); }); }}>{cleared ? 'All forgotten' : asked === null ? 'Clear the save' : <>Forget everything?<small>The orchard, the Almanac and your notes</small></>}</button>}
+      {game.kept && <button type="button" className={`go whole ${asked === null ? 'dim' : 'hot'}`} disabled={cleared === true} onClick={(event) => { setCleared(null); ask(event, 'clear', () => { setCleared(game.forget()); }); }}>{cleared ? 'All forgotten' : asked === null ? 'Clear the save' : <>Forget everything?<small>The orchard, the Almanac and your notes</small></>}</button>}
+      {cleared === false && <p className="red" role="alert">The save could not be cleared. Everything is still there.</p>}
       <button type="button" className="go whole" onClick={() => { game.back(); }}>Done</button>
     </Sheet>
   );

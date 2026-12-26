@@ -54,6 +54,8 @@ export class Game {
   readonly #store: ProfileStore;
   /** What this page last read or wrote there, to the letter. Anything else that can be read is a later game. */
   #seen: string | null;
+  /** The store took nothing the last time. */
+  #full = false;
   readonly #sound = new SoundEngine(() => { this.#leave(); });
   readonly #watchers = new Set<() => void>();
   readonly #lessMotion = window.matchMedia(LESS_MOTION);
@@ -99,12 +101,13 @@ export class Game {
   /** Nothing else writes. A later game is given way to, and one that only a newer version can read is left alone. */
   #write(): boolean {
     if (this.#overtaken() || (!this.kept && !parseProfile(this.#seen).writable)) return false;
-    const before = this.#store.read(), text = JSON.stringify(this.profile);
-    this.kept = true; this.#store.write(text);
-    // A store may refuse. Then what was there is still what this page has seen.
-    this.#seen = this.#store.read() === before ? before : text;
+    const before = this.#store.read(), text = JSON.stringify(this.profile), full = !this.#store.write(text);
+    this.kept = true; this.#seen = full ? before : text;
+    if (full !== this.#full) { this.#full = full; this.#changed(); }
     return true;
   }
+  /** Whether what is played now is being saved. */
+  get saves(): boolean { return this.kept && !this.#full; }
   sound(name: CueName, more: Partial<Cue> = {}): void { if (this.profile.settings.sound) this.#sound.play([{ name, ...more }]); }
 
   attach(host: HTMLElement): void { if (this.#host !== null) return; this.#host = host; void this.start(); }
@@ -142,10 +145,17 @@ export class Game {
   back(): void { if (this.screen === 'almanac') this.profile = { ...this.profile, unread: [] }; if (this.#save()) this.#go(this.#from); }
   set(settings: Partial<Settings>): void { this.profile = { ...this.profile, settings: { ...this.profile.settings, ...settings } }; if (!this.profile.settings.sound) this.#sound.close(); this.#settle(); this.#save(); }
   write(note: string): void { this.profile = { ...this.profile, note: note.slice(0, 400) }; this.#save(); this.#changed(); }
-  forget(): void { this.clear(); this.#from = 'title'; this.title(); }
+  forget(): boolean { if (!this.clear()) return false; this.#from = 'title'; this.title(); return true; }
   broke(): void { this.#leave(); }
-  /** Lets go of everything in memory too, or it would be saved again as the page is left. */
-  clear(): void { if (this.#overtaken()) return; this.profile = newProfile(); this.state = null; this.outing = null; this.#write(); }
+  /** Whether it worked. It lets go of everything in memory too, or it would be saved again as the page is left. */
+  clear(): boolean {
+    if (this.#overtaken()) return false;
+    const { profile } = this;
+    this.profile = newProfile();
+    if (!this.#write() || this.#full) { this.profile = profile; return false; }
+    this.state = null; this.outing = null;
+    return true;
+  }
 
   /** Every command goes through here, and is saved. */
   do(command: Command): void {

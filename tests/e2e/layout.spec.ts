@@ -142,6 +142,8 @@ const digging = async (page: Page, moment: Moment): Promise<ReturnType<typeof mo
 /** Another window, already of the next release, saves while this one is on the title. */
 const overtaken = (page: Page): Promise<void> => page.evaluate((key) => { localStorage.setItem(key, '{"version":2}'); window.dispatchEvent(new StorageEvent('storage', { key })); }, KEY);
 
+/** The phone is full, or lets no page keep anything. */
+const full = (page: Page): Promise<void> => page.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; });
 /** To the scales, with this much of each on them and nothing else. */
 const scales = (lies: Partial<Crop>): Go => async (page, more) => {
   const state = at('market'), crop: Crop = { black: 0, over: 0, unripe: 0, rival: 0, quality: 1, way: 'hire', ...lies };
@@ -171,6 +173,8 @@ const SCREENS = {
   'the letter': [sheet('Trufflewick is yours'), title(null, (page) => tap(page, 'start'))],
   'the Ground at the start': [`${FREE} .dock:not(:has(.news)) .tiles:has([data-testid=job-lime]):not(:has([data-testid=job-roots]))`, title(null, async (page) => { await tap(page, 'start'); await tap(page, 'letter'); })],
   'the Ground with every job': [`${FREE} .tiles:has([data-testid=job-clear]):has([data-testid=job-traps]:enabled)`, from('tested')],
+  'the Ground, while nothing is being saved': [`${FREE} [data-testid=unsaved]:has-text("Nothing is saved")`, from('tested', async (page) => { await full(page); await tab(page, 'Farm'); await tap(page, 'work'); await tab(page, 'Ground'); })],
+  'the settings, where the save could not be cleared': [`${sheet('Settings')} [role=alert]:has-text("The save could not be cleared")`, title('tested', async (page) => { await full(page); await press(page, 'Settings'); await press(page, 'Clear the save'); await page.waitForTimeout(700); await press(page, /^Forget everything/); })],
   'the advice, all of it': ['[data-testid=advice][aria-expanded=true] em', from('tested', (page) => tap(page, 'advice'))],
   'the advice on a promise': ['[data-testid=advice][aria-expanded=true] em:has-text("Rings are not")', from('promising', (page) => tap(page, 'advice'))],
   'the work, when the advice is closed again': [`${FREE} .dock:has([data-testid=job-traps]) [data-testid=advice][aria-expanded=false]`, from('tested', async (page) => { await tap(page, 'advice'); await expect(page.getByTestId('advice')).toHaveAttribute('aria-expanded', 'true'); await tap(page, 'advice'); })],
@@ -246,6 +250,26 @@ for (const [name, moment] of [['work', 'young'], ['a morning', 'hunt']] as const
   const alpha = await page.locator('.dock').evaluate((dock) => { const said = /^rgba\(.*, ([\d.]+)\)$/.exec(getComputedStyle(dock).backgroundColor); return said === null ? 1 : Number(said[1]); });
   expect(alpha).toBeLessThan(1);
   expect(alpha).toBeGreaterThan(0.98);
+});
+
+for (const large of [false, true]) for (const size of SIZES) test(`what says that nothing is being saved lies beside the land: ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
+  await page.setViewportSize(size);
+  await goOn(page, at('tested'), { settings: { ...newProfile().settings, large } });
+  await full(page);
+  await tab(page, 'Farm');
+  await tap(page, 'work');
+  for (const go of [() => tab(page, 'Farm'), () => tab(page, 'Bank'), () => tab(page, 'Ground'), () => tap(page, 'job-soil')]) {
+    await go();
+    await settled(page);
+    const box = await page.getByTestId('unsaved').boundingBox(), look = await page.locator('.below').boundingBox();
+    if (box === null || look === null) throw new Error('It is not on the screen');
+    expect(box.x + box.width).toBeLessThan(look.x);
+    // The edge of a block goes down by HALF.h for every HALF.w aside.
+    for (const { x, y, up } of await placesOf(page, Array.from({ length: BLOCKS }, (_, id) => id))) {
+      const dx = Math.max(box.x - x, 0, x - box.x - box.width), dy = Math.max(box.y - y, 0, y - box.y - box.height);
+      expect(dx / ((up * HALF.w) / HALF.h) + dy / up, 'how far it is from a block').toBeGreaterThan(1);
+    }
+  }
 });
 
 /** The screens on which the land is only looked at: from where, and the tab. */

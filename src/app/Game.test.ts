@@ -4,7 +4,7 @@ import { newDog } from '@game/cards';
 import { newGame } from '@game/newGame';
 import type { GameState, Phase } from '@game/state';
 import { hasFruit } from '@game/step';
-import { KEY, newProfile, type Profile } from '@progress/profile';
+import { browserStore, KEY, newProfile, type Profile } from '@progress/profile';
 import { SoundEngine } from './audio/SoundEngine';
 import { reach, StageStub, store, stubMedia, type Kept } from './drive.testkit';
 import { Game } from './Game';
@@ -409,7 +409,7 @@ describe('a player alone', () => {
   });
   it.each([['refuses to write', () => store()], ['keeps nothing at all', () => { const kept = store(); kept.text = null; return kept; }]] as const)('plays on over a store that %s', async (_, made) => {
     const kept = made(), { text } = kept;
-    kept.write = () => { kept.writes += 1; };
+    kept.full = true;
     const { game } = await open(kept);
     game.begin();
     year(game);
@@ -423,6 +423,44 @@ describe('a player alone', () => {
     expect([game.screen, game.kept]).toEqual(['play', true]);
     expect(game.state).toBe(state);
     expect(kept.profile().run).toEqual(JSON.parse(JSON.stringify(state)));
+  });
+});
+
+describe('a store that is full', () => {
+  it('is told of by the store of the browser itself', () => {
+    expect(browserStore.write('fits')).toBe(true);
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new DOMException('full', 'QuotaExceededError'); });
+    expect(browserStore.write('does not fit')).toBe(false);
+    expect(browserStore.read()).toBe('fits');
+    localStorage.clear();
+  });
+  it('is known while it lasts, and the game goes on and is saved whole once there is room again', async () => {
+    const { game, kept, state } = await playing(newGame(5)), was = kept.text;
+    expect(game.saves).toBe(true);
+    kept.full = true;
+    game.do({ type: 'end' });
+    expect([game.saves, game.screen, state.phase, kept.text]).toEqual([false, 'play', 'evening', was]);
+    kept.full = false;
+    game.do({ type: 'card', pick: 0 });
+    expect([game.saves, kept.profile().run]).toEqual([true, JSON.parse(JSON.stringify(state))]);
+  });
+  it('still gives way to what another window has saved since', async () => {
+    const { game, kept } = await playing(newGame(5));
+    kept.full = true;
+    game.do({ type: 'end' });
+    const text = kept.text = JSON.stringify({ ...newProfile(), run: newGame(9) });
+    game.do({ type: 'card', pick: 0 });
+    expect([game.screen, game.profile.run?.seed, kept.text]).toEqual(['title', 9, text]);
+  });
+  it.each(['clear', 'forget'] as const)('leaves everything as it was when %s does not work, and says so', async (away) => {
+    const { game, kept, state } = await playing(newGame(5), { note: 'mine' }), was = kept.text;
+    kept.full = true;
+    expect(game[away]()).toBe(false);
+    expect([game.screen, game.profile.note, kept.text]).toEqual(['play', 'mine', was]);
+    expect(game.state).toBe(state);
+    kept.full = false;
+    expect(game[away]()).toBe(true);
+    expect([game.state, kept.profile()]).toEqual([null, newProfile()]);
   });
 });
 
