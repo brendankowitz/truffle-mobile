@@ -76,7 +76,10 @@ it('goes on where it was', async () => {
 it('does not say that the goal is reached a few grams before it is', async () => {
   const { state } = await at(reach((s) => s.phase === 'work' && s.bestKg >= 19.5 && s.bestKg < GOAL.kg, 2000)), aim = (): string => document.querySelector('.aim')?.textContent ?? '';
   expect(aim()).toContain(`Best winter ${Math.floor(state.bestKg * 10) / 10} of 20 kg`);
-  expect(Number(screen.getByRole('meter', { name: 'Best winter' }).getAttribute('aria-valuenow'))).toBeLessThan(100);
+});
+it.each([[19.96, '99'], [20, '100']])('fills the meter of the goal only with the last gram: %s kg', async (bestKg, says) => {
+  await at(orchard({ bestKg }));
+  expect(screen.getByRole('meter', { name: 'Best winter' })).toHaveAttribute('aria-valuenow', says);
 });
 it('says what to do about a save from a newer version, and does not offer to clear it', async () => {
   const { game, kept } = await title({ run: orchard({}), orchards: 1 });
