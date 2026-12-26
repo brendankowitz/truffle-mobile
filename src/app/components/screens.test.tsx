@@ -6,12 +6,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { newDog } from '@game/cards';
 import { findRate } from '@game/dog';
 import type { Hunt } from '@game/hunt';
-import { GOAL } from '@game/content';
+import { COMPANIONS, GOAL } from '@game/content';
 import { newGame } from '@game/newGame';
 import type { GameState } from '@game/state';
 import { apply, hasFruit, type Command } from '@game/step';
 import { KEY, newProfile, type Profile } from '@progress/profile';
 import { PAGE_IDS, PAGES } from '../../story/almanac';
+import { CALLED } from '../../story/companions';
 import { App } from '../App';
 import { reach, StageStub, store, stubMedia, tapMade, type Kept } from '../drive.testkit';
 import { Game, type Outing } from '../Game';
@@ -228,6 +229,10 @@ it('gives a tour once there has been a truffle', async () => {
   expect([state.tours, state.cash]).toEqual([1, 70_164]);
 });
 
+it.each([...COMPANIONS, undefined])('says on the title that the %s comes along', async (who) => {
+  await title({ carry: { cash: 100, reputation: 1, mudge: true, ...(who === undefined ? {} : { who }) } });
+  expect(screen.getByTestId('start')).toHaveTextContent(`You bring some savings, ${CALLED[who ?? 'mudge'].the} and a good name`);
+});
 it('brings Mudge home, plays, and gives a quick lesson', async () => {
   const { state } = await at(orchard({}), 'Kennel');
   tap('puppy'); wait();

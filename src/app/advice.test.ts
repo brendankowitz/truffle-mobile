@@ -1,10 +1,11 @@
 import { expect, it } from 'vitest';
 import { newDog } from '@game/cards';
-import { yearOf } from '@game/content';
+import { COMPANIONS, yearOf } from '@game/content';
 import { ageOf } from '@game/ground';
 import { newGame } from '@game/newGame';
 import type { Block, GameState } from '@game/state';
 import { hasFruit } from '@game/step';
+import { CALLED } from '../story/companions';
 import { PEOPLE } from '../story/people';
 import { adviceFor, type Advice } from './advice';
 import { orchard, otherwise } from './drive.testkit';
@@ -112,5 +113,13 @@ it.each(BRANCHES)('speaks to %s', (_, edit, line) => {
   edit(state);
   const advice = adviceFor(state);
   expect(advice.line).toMatch(line);
+  fits(advice);
+});
+it.each(COMPANIONS)('speaks of a lesson for the %s by its name', (who) => {
+  const state = newGame(3);
+  later(9, (s) => { s.dog = newDog(who); })(state);
+  const advice = adviceFor(state), { The } = CALLED[who];
+  expect(advice.line).toBe(`${The} is staring at the training tin.`);
+  expect(advice.more).toContain(`plenty. ${The} is learning the scent.`);
   fits(advice);
 });

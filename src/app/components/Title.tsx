@@ -1,4 +1,5 @@
 import { useRef, type ReactElement } from 'react';
+import { CALLED } from '../../story/companions';
 import type { Game } from '../Game';
 import { count, kilos, whenOf } from '../words';
 import { Picture } from './Parts';
@@ -11,7 +12,7 @@ export function Title({ game }: { readonly game: Game }): ReactElement {
   const { run, orchards, bestKg, wins, unread, carry } = game.profile, ended = run?.phase === 'over', { asked, ask } = useSure<'new'>(), leaving = useLeaving(), top = useRef<HTMLElement>(null), bottom = useRef<HTMLDivElement>(null);
   useRoom(game, top, bottom);
   useSlipsAfter(true);
-  const left = [carry.cash > 0 ? 'some savings' : '', carry.mudge ? 'Mudge' : '', carry.reputation > 0 ? 'a good name' : ''].filter((one) => one !== '');
+  const left = [carry.cash > 0 ? 'some savings' : '', carry.mudge ? CALLED[carry.who ?? 'mudge'].the : '', carry.reputation > 0 ? 'a good name' : ''].filter((one) => one !== '');
   return (
     <>
       <div className="title" inert={leaving}>

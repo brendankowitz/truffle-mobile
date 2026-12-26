@@ -6,7 +6,7 @@ import type { Person } from './people';
 export const ENDINGS: Readonly<Record<Ending, { readonly title: string; readonly who: Person; readonly said: string; readonly told: string }>> = {
   won: { title: 'The gate stands straight', who: 'okafor', said: '“Cleared. In full. I had to look up the form.”', told: 'Trufflewick pays its way. In the notebook, under Mags’s last line on Gisborne, there is room for one of yours.' },
   short: { title: 'Still here', who: 'okafor', said: '“It’s a lovely orchard. It’s also still partly mine.”', told: 'Ten years, and the trees are only getting started. The loan or the harvest was not there in time, but nobody has taken the sign down.' },
-  fallow: { title: 'Fallow', who: 'pip', said: '“The ground doesn’t mind, you know. It’s very good at waiting.”', told: 'The bank sells the land. You keep the dogs, the notebook and the good boots. The next spring a bare ring appears beneath the old gate sign.' },
+  fallow: { title: 'Fallow', who: 'pip', said: '“The ground doesn’t mind, you know. It’s very good at waiting.”', told: 'The bank sells the land. You keep the animals, the notebook and the good boots. The next spring a bare ring appears beneath the old gate sign.' },
 };
 export const LIFELINE_WORDS: Readonly<Record<Lifeline, { readonly title: string; readonly line: string; readonly does: string }>> = {
   share: { title: 'Sell a quarter', line: 'Aurum Ground Holdings. Glossy folder. “You wait for trees. I buy waiting.”', does: '$20,000 now. A quarter of all truffle money goes to them' },
