@@ -204,6 +204,7 @@ const SCREENS = {
   'the Bank with a caravan to buy back': [`${FREE} button:has-text("Buy back the caravan")`, from('indebted', (page) => tab(page, 'Bank'))],
   'the ledger': [`${sheet('The ledger')} .years`, from('autumn', (page) => tap(page, 'cash'))],
   'a morning': ['[data-testid=skip]:enabled', from('hunt')],
+  'a morning by keys': ['.mood:has-text("with the arrow keys")', from('hunt', async (page) => { await expect(page.getByTestId('skip')).toBeEnabled(); await page.keyboard.press('Tab'); })],
   'leaving it to the dog, asked twice': ['[data-testid=skip].hot:has-text("basket counts, not yours")', from('hunt', (page) => tap(page, 'skip'))],
   'going home, asked twice': ['[data-testid=home].hot .tag:has-text("What stays in the ground")', from('hunt', (page) => tap(page, 'home'))],
   'a dog that sits': ['[data-testid=praise]', from('hunt', async (page) => { await lead(page, walk(morningOf(at('hunt'), { patient: true }))); })],

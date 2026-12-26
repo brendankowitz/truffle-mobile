@@ -14,7 +14,7 @@ interface Props { readonly game: Game; readonly outing: Outing; readonly top: Re
 
 export function HuntView({ game, outing, top, bottom }: Props): ReactElement {
   const { hunt, lesson, who, ready } = outing, name = who === 'mudge' ? 'Mudge' : 'Biscotti', { dog, lift, over, grades } = hunt, sits = dog.mood === 'sit' && lift === null, covered = lift !== null || over;
-  const line = !ready ? 'Finding the lead' : lift !== null ? `${name} watches you.` : sits ? `${name} sits, and looks at you.` : dog.mood === 'sniff' ? `${name} slows down. Nose to the ground.` : grades.length === 0 ? `Lead ${name} with your finger. Watch how fast the dog goes.` : 'On to the next. The scent drifts with the wind.';
+  const line = !ready ? 'Finding the lead' : lift !== null ? `${name} watches you.` : sits ? `${name} sits, and looks at you.` : dog.mood === 'sniff' ? `${name} slows down. Nose to the ground.` : grades.length === 0 ? `Lead ${name} with ${game.keys ? 'the arrow keys' : 'your finger'}. Watch how fast the dog goes.` : 'On to the next. The scent drifts with the wind.';
   // The whole morning lies over the dock, and the lift and the basket over the morning.
   useSlips(lift !== null ? 'lift' : over);
   // Whatever ends a morning asks first. A lesson can be had again.

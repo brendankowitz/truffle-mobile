@@ -105,7 +105,9 @@ test('a whole morning goes by keys alone', async ({ page }) => {
   await expect(rows).toBeFocused();
   // It came up at a tap, and a finger has no use for it.
   await expect(page.getByText('Arrow keys lead Biscotti')).toBeHidden();
+  await expect(page.getByRole('status')).toContainText('Lead Biscotti with your finger.');
   await press(page, 'Shift+Tab', 'Tab');
+  await expect(page.getByRole('status')).toContainText('Lead Biscotti with the arrow keys.');
   await expect(page.getByText('Arrow keys lead Biscotti')).toBeVisible();
   await expect(async () => { await page.clock.pauseAt(await page.evaluate(() => Date.now()) + 100); }).toPass();
   while (!twin.over) {

@@ -23,6 +23,8 @@ export type Held = { readonly job: JobId; readonly blocks: readonly number[]; re
 export interface Outing { readonly hunt: Hunt; readonly lesson: boolean; readonly who: 'mudge' | 'biscotti'; ready: boolean; /** What was last lifted. */ last: string | null; /** How often the player has gone on with it: led the dog, praised it, or had to lift. A question that was asked before that is no longer open. */ steps: number }
 
 const TICK = 1 / 30, LESS_MOTION = '(prefers-reduced-motion: reduce)';
+/** The keys that the game can be played with. Any other is no sign that somebody does. */
+const PLAYS: readonly string[] = ['Tab', 'Enter', ' ', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
 const freshSeed = (): number => crypto.getRandomValues(new Uint32Array(1))[0] ?? 1;
 const JOB_CUES: Readonly<Record<JobId, CueName>> = { lime: 'spread', top: 'spread', plant: 'plant', soil: 'test', roots: 'test', tend: 'spread', traps: 'plant', clear: 'plant' };
 const DUST: Readonly<Record<JobId, number>> = { lime: 0xfffaf0, top: 0xfffaf0, plant: 0x8a6a48, soil: 0xcfe0dd, roots: 0xcfe0dd, tend: 0x8fb06a, traps: 0x4a3a32, clear: 0x8a6a48 };
@@ -43,6 +45,8 @@ export class Game {
   /** Who goes looking, while a block to start in is being picked. */
   way: Way | null = null;
   outing: Outing | null = null;
+  /** Played by keys just now, and not by a finger or a mouse. */
+  keys = false;
   /** It is back until the first picture after that has been drawn. */
   graphics: 'fine' | 'lost' | 'back' = 'fine';
   /** Something that has just turned up in the Almanac. */
@@ -100,7 +104,12 @@ export class Game {
     const unlock = (): void => { if (this.profile.settings.sound) this.#sound.unlock(); };
     window.addEventListener('pointerup', unlock);
     window.addEventListener('keydown', ({ key }) => { if (key === 'Enter' || key === ' ') unlock(); });
+    // First of all, as a slip of the finger goes no further than the page.
+    window.addEventListener('pointerdown', () => { this.#by(false); }, true);
+    window.addEventListener('keydown', ({ key, altKey, ctrlKey, metaKey }) => { if (PLAYS.includes(key) && !altKey && !ctrlKey && !metaKey) this.#by(true); }, true);
   }
+  /** Only a morning says anything of it. */
+  #by(keys: boolean): void { if (keys === this.keys) return; this.keys = keys; if (this.outing !== null) this.#changed(); }
   readonly watch = (watcher: () => void): (() => void) => { this.#watchers.add(watcher); return () => { this.#watchers.delete(watcher); }; };
   #changed(): void { this.version += 1; for (const watcher of this.#watchers) watcher(); }
   #go(screen: Screen): void { this.screen = screen; this.#changed(); }

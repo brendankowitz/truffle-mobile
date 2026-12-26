@@ -127,3 +127,27 @@ it('forgets a finger that was pulling when the picture went', async () => {
   send('pointerdown', 200); send('pointermove', 190);
   expect(pull).toHaveBeenCalledTimes(2);
 });
+it('names the arrow keys to whoever goes by keys, and the finger to everybody else, and says so once each time', async () => {
+  const { hunt } = await out(), says = screen.getByRole('status'), heard: (string | null)[] = [], FINGER = 'Lead Biscotti with your finger. Watch how fast the dog goes.', KEYS = 'Lead Biscotti with the arrow keys. Watch how fast the dog goes.';
+  const watch = new MutationObserver(() => { heard.push(says.textContent); }); watch.observe(says, { subtree: true, childList: true, characterData: true });
+  const told = async (): Promise<(string | null)[]> => { await Promise.resolve(); return heard.splice(0); }, rows = screen.getByRole('application'), key = (name: string, more: object = {}): void => { fireEvent.keyDown(rows, { key: name, ...more }); fireEvent.keyUp(rows, { key: name, ...more }); };
+  expect(says).toHaveTextContent(FINGER);
+  // Louder, a picture of the screen, another window: none of that plays the game.
+  for (const name of ['Shift', 'AudioVolumeUp', 'PrintScreen', 'Escape', 'a']) key(name);
+  key('Tab', { altKey: true }); key('ArrowLeft', { metaKey: true });
+  expect(await told()).toEqual([]);
+  hunt.truffles.splice(0);
+  for (const name of ['Tab', 'ArrowUp', 'ArrowUp', 'ArrowLeft', 'Enter', ' ', 'Tab']) { key(name); frame(0.2); }
+  expect(await told()).toEqual([KEYS]);
+  for (let i = 0; i < 3; i += 1) { fireEvent.pointerDown(screen.getByTestId('board')); fireEvent.pointerUp(screen.getByTestId('board')); frame(0.2); }
+  expect(await told()).toEqual([FINGER]);
+  watch.disconnect();
+});
+it('names the arrow keys from the start to whoever came by keys', async () => {
+  const game = new Game(store({ run: reach((s) => s.phase === 'hunt') }));
+  render(<App game={game} />);
+  const on = await screen.findByTestId('continue');
+  // A press on a button that has the keys comes as both.
+  fireEvent.keyDown(on, { key: 'Enter' }); fireEvent.click(on);
+  await vi.waitFor(() => { expect(screen.getByRole('status')).toHaveTextContent('with the arrow keys'); });
+});
