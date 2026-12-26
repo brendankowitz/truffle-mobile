@@ -213,7 +213,7 @@ const AT_REST = { Ground: ['young', 'Ground'], Farm: ['young', 'Farm'], Bank: ['
  */
 const SMALL_AT_REST: Readonly<Record<string, number>> = { 'Bank, 360x640, plain': 20.2, 'Bank, 360x640, large': 17.3, 'winter Kennel, 360x640, plain': 42.6, 'winter Kennel, 360x640, large': 36.3, 'Farm, 360x640, large': 42.1, 'Ground, 360x640, large': 40 };
 /**
- * The highest line of large text, in pixels. Browsers do not agree on how wide a text is, so one that only just fits is
+ * About a line of large text, in pixels. Browsers do not agree on how wide a text is, so one that only just fits is
  * a line longer or shorter elsewhere: with hinted letters, as on GitHub, "$150 for 1 labour" on the Farm takes one line
  * instead of two. That is 18 px more room, and blocks of 44.5 instead of 42.1, which is as high as they ever get here.
  * So the room has to tell, not the height: with both texts that are near it on one line, 44 is reached by 12 px.
