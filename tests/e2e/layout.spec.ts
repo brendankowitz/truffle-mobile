@@ -1,12 +1,13 @@
 /** Every screen and sheet on a tall phone and on a small one, with plain and with large text: all of it can be read, and reached with a thumb. */
-import type { Crop } from '../../src/game/state';
+import type { Crop, GameState } from '../../src/game/state';
 import { expect, test, type Page } from '@playwright/test';
 import { BLOCKS, CONTRACTS } from '@game/content';
+import { newGame } from '@game/newGame';
 import { newProfile, type Profile } from '@progress/profile';
 import { fitOf, HALF, nameOf } from '@render/layout';
 import { CAUSES, ENDINGS, TALES } from '../../src/story/endings';
 import { EVENT_WORDS } from '../../src/story/events';
-import { answer, awake, comes, ease, graphics, lead, pick, placesOf, press as touch, sure, tab, tap, tapBlock } from './playing';
+import { answer, awake, comes, drawn, ease, graphics, lead, pick, placesOf, press as touch, sure, tab, tap, tapBlock } from './playing';
 import { after, at, dig, EVERY_PAGE, goOn, kept, KEY, lay, morningOf, walk, type Moment } from './saves';
 
 const SIZES = [{ width: 390, height: 844 }, { width: 360, height: 640 }] as const;
@@ -80,7 +81,7 @@ const faults = (page: Page): Promise<string[]> => page.evaluate(() => {
   }
   return [...wrong];
 });
-/** The panels tell the picture how much they cover, a picture later. */
+/** For looking at the panels, which are laid out by the next picture. Whoever goes by where the land lies waits until it is `drawn`. */
 const settled = (page: Page): Promise<void> => page.evaluate(async () => { for (let i = 0; i < 3; i += 1) await new Promise(requestAnimationFrame); });
 /** Both sizes in one go. What is up stays up when the screen changes. */
 async function onEach(page: Page, look: () => Promise<string[]>): Promise<void> {
@@ -109,8 +110,8 @@ const marks = (page: Page, hoped: readonly number[]): Promise<number[]> => page.
  * Says which blocks are too low for a thumb, by the places that the game gives, unless they may be `small`. Then taps
  * every block of the picture on one side, or those places could be wrong, and says which taps did not reach it. No tap
  * finds its block marked already by the one before.
- * None of these taps may spend anything. On the Ground `tidy` puts the panel back after each tap, because a chosen block
- * has one of another height there.
+ * None of these taps may spend anything. On the Ground `tidy` puts the panel back after each tap, and the land with it,
+ * because a chosen block has one of another height there.
  */
 async function missed(page: Page, toggles: boolean, [where, dy]: Side, small = false, tidy?: () => Promise<void>): Promise<string[]> {
   const all: string[] = [], ids = Array.from({ length: BLOCKS }, (_, id) => id), places = await placesOf(page, ids);
@@ -295,9 +296,10 @@ for (const large of [false, true]) for (const size of SIZES) test(`what says tha
   await full(page);
   await tab(page, 'Farm');
   await tap(page, 'work');
+  await expect(page.getByTestId('unsaved')).toHaveText('Nothing is saved');
   for (const go of [() => tab(page, 'Farm'), () => tab(page, 'Bank'), () => tab(page, 'Ground'), () => tap(page, 'job-soil')]) {
     await go();
-    await settled(page);
+    await drawn(page);
     const box = await page.getByTestId('unsaved').boundingBox(), look = await page.locator('.below').boundingBox();
     if (box === null || look === null) throw new Error('It is not on the screen');
     expect(box.x + box.width).toBeLessThan(look.x);
@@ -370,6 +372,52 @@ for (const large of [false, true]) for (const size of SIZES) test(`what says so 
   expect(await places()).toEqual(before);
 });
 
+/** Orchards in which every job there is can be done on every block, for the longest numbers and the shortest: the jobs on trees, and those on bare ground. */
+const rich = (state: GameState): GameState => ({ ...state, cash: 99_000, labour: 9 }), poor = (state: GameState): GameState => ({ ...rich(state), perks: { ...state.perks, limeHalf: true } });
+const trees = (): GameState => { const state = at('tested'); return { ...state, blocks: state.blocks.map((block) => ({ ...block, limed: false, topped: 0, tended: false, known: { ...block.known, ph: null, roots: null, mating: { value: 80, at: 0 } } })) }; };
+const JOBS_ON = [['trees', trees, ['top', 'soil', 'roots', 'tend', 'traps', 'clear']], ['bare ground', () => newGame(5), ['lime', 'soil', 'plant']]] as const;
+for (const large of [false, true]) for (const size of SIZES) for (const [on, orchard, jobs] of JOBS_ON) test(`the land stays where it is while blocks are marked: ${on}, ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
+  await page.setViewportSize(size);
+  await goOn(page, (jobs.length > 3 ? rich : poor)(orchard()), { settings: { ...newProfile().settings, large } });
+  await tab(page, 'Ground');
+  const marked = page.locator('[data-testid^=block-][aria-pressed=true]'), lies = async (): Promise<unknown> => (await placesOf(page, [9]))[0];
+  for (const job of jobs) for (const stock of job === 'plant' ? ['Certified', 'Bargain nursery', 'Do it yourself'] : [null]) {
+    await tap(page, `job-${job}`);
+    if (stock !== null) await touch(page.getByRole('radio', { name: stock }));
+    const what = `${job}${stock === null ? '' : `, ${stock}`}`, still = await lies();
+    for (const id of Array.from({ length: 10 }, (_, one) => one)) {
+      await page.getByTestId(`block-${id}`).dispatchEvent('click');
+      await expect(marked).toHaveCount(id + 1);
+      if ([0, 1, 9].includes(id)) expect.soft(await lies(), `${what}, ${id + 1} marked`).toEqual(still);
+    }
+    await tap(page, 'all');
+    await expect(marked).toHaveCount(BLOCKS);
+    expect.soft(await lies(), `${what}, all marked`).toEqual(still);
+    expect.soft(await faults(page), `${what}, all marked`).toEqual([]);
+    await tap(page, 'all');
+    await expect(marked).toHaveCount(0);
+    expect.soft(await lies(), `${what}, none again`).toEqual(still);
+    await press(page, /^Back$/);
+  }
+});
+
+/** Both sizes, and phones between and beyond them, one of them only just tall enough for the tabs to stay. */
+const PHONES = [...SIZES, { width: 360, height: 710 }, { width: 360, height: 740 }, { width: 375, height: 812 }, { width: 412, height: 915 }, { width: 430, height: 932 }];
+for (const large of [false, true]) test(`the land stays where it is whatever is to be planted: ${large ? 'large' : 'plain'}`, async ({ page }) => {
+  await goOn(page, rich(newGame(5)), { settings: { ...newProfile().settings, large } });
+  await tap(page, 'job-plant');
+  for (const size of PHONES) {
+    await page.setViewportSize(size);
+    await expect.poll(() => page.evaluate(() => { const canvas = document.querySelector('canvas')?.getBoundingClientRect(); return [canvas?.width, canvas?.height]; })).toEqual([size.width, size.height]);
+    const lies: Record<string, unknown> = {};
+    for (const tree of ['Hazel', 'English oak']) for (const stock of ['Certified', 'Bargain nursery', 'Do it yourself']) {
+      for (const name of [tree, stock]) await touch(page.getByRole('radio', { name }));
+      lies[`${tree}, ${stock}`] = (await placesOf(page, [9]))[0];
+    }
+    expect.soft(lies, `${size.width}x${size.height}`).toEqual(Object.fromEntries(Object.keys(lies).map((what) => [what, lies['Hazel, Certified']])));
+  }
+});
+
 /** The screens on which the land is only looked at: from where, and the tab. */
 const AT_REST = { Ground: ['young', 'Ground'], Farm: ['young', 'Farm'], Bank: ['autumn', 'Bank'], 'summer Kennel': ['untrained', 'Kennel'], 'winter Kennel': ['winter', 'Kennel'] } as const;
 /**
@@ -403,12 +451,11 @@ for (const large of [false, true]) {
       await page.setViewportSize(size);
       await show(page, name, { settings: { ...newProfile().settings, large } });
       if (name === 'planting') await tap(page, 'all');
-      await settled(page);
       expect(await missed(page, name === 'planting', side)).toEqual([]);
     });
     for (const [name, [moment, its]] of Object.entries(AT_REST)) for (const size of SIZES) {
       const here = `${name}, ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, low = SMALL_AT_REST[here];
-      const open = async (page: Page): Promise<void> => { await page.setViewportSize(size); await goOn(page, at(moment), { settings: { ...newProfile().settings, large } }); await tab(page, its); await settled(page); };
+      const open = async (page: Page): Promise<void> => { await page.setViewportSize(size); await goOn(page, at(moment), { settings: { ...newProfile().settings, large } }); await tab(page, its); };
       for (const side of low !== undefined ? SIDES.slice(0, 1) : SIDES.slice(1)) test(`blocks at rest ${low !== undefined ? 'can be hit, small as they are' : 'are large enough for a thumb'}: ${here}, ${side[0]}`, async ({ page }) => {
         await open(page);
         if (low !== undefined) {
@@ -416,7 +463,7 @@ for (const large of [false, true]) {
           expect(high).toBeGreaterThan(low - 1);
           expect(await mended(page), 'Large enough now: take it off the list').toBe(false);
         }
-        const tidy = async (): Promise<void> => { await tab(page, its); await settled(page); };
+        const tidy = async (): Promise<void> => { await tab(page, its); await expect(page.locator('[data-testid^=block-][aria-pressed=true]')).toHaveCount(0); await drawn(page); };
         expect(await missed(page, false, side, low !== undefined, its === 'Ground' ? tidy : undefined)).toEqual([]);
       });
       test(`a tap on a block at rest spends nothing: ${here}`, async ({ page }) => {
