@@ -14,7 +14,7 @@ def truffle_shape(r, loc, seed, col='#2e2420', cut=False, scale=(1.1, 1, .92)):
     return p
 
 def truffle(out, kind):
-    reset(); stage(120, 120, 60, 64, px=88, elev=math.radians(28), azim=-90, scale=3, sun=(-1, .8, 1.5), ground=False); seed = {'extra': 2, 'good': 5, 'nicked': 8, 'pieces': 3}[kind]
+    reset(); stage(120, 120, 60, 64, px=78 if kind in ('good', 'nicked') else 88, elev=math.radians(28), azim=-90, scale=3, sun=(-1, .8, 1.5), ground=False); seed = {'extra': 2, 'good': 5, 'nicked': 8, 'pieces': 3}[kind]
     if kind == 'pieces':
         for i, (x, y, r) in enumerate(((-.24, .05, .26), (.22, .12, .21), (.02, -.2, .19), (.06, .33, .13))): truffle_shape(r, (x, y, -.1), seed + i)
     else:
@@ -37,10 +37,10 @@ def icon(out, name):
     elif name == 'water': cyl(.32, .46, (0, 0, -.1), '#5d8f94', n=30); cyl(.34, .10, (0, 0, .36), '#3f6a70', r2=.06, n=30); tube([(.3, 0, .02), (.5, -.06, .02), (.52, -.08, -.08)], .035, '#76706a')
     elif name == 'work': lathe([(.30, 0), (.30, .04), (.20, .08), (.22, .30), (0, .38)], (0, 0, .1), '#e0b03c'); box((.5, .62, .05), (0, 0, -.08), '#8a5a35'); [tube([(.12, y, -.02), (.14, y, .16)], .03, '#76706a') for y in (-.24, .24)]
     elif name == 'tour': [cyl(.05, .60, (0, y, -.1), '#8a5a35', n=10) for y in (-.0,)]; box((.05, .62, .20), (.03, .06, .42), '#4f7a3a', rot=(0, 0, 0)); box((.05, .46, .16), (.03, -.05, .18), '#e0b03c'); ball(.1, (0, 0, .70), '#b5482f')
-    elif name == 'clear': tube([(0, -.40, -.05), (0, .22, .72)], .04, '#a5763f', smooth=False); prism([(-.14, 0), (.16, -.05), (.20, .26), (-.12, .18)], .05, (.02, .26, .62), '#76706a', rot=(math.pi / 2, 0, math.pi / 2)); cyl(.22, .16, (.1, -.12, -.1), '#a5763f', n=20)
+    elif name == 'clear': group([tube([(0, -.40, .05), (0, .22, .82)], .04, '#a5763f', smooth=False), prism([(-.14, 0), (.16, -.05), (.20, .26), (-.12, .18)], .05, (.02, .26, .72), '#76706a', rot=(math.pi / 2, 0, math.pi / 2)), cyl(.22, .16, (.1, -.12, 0), '#a5763f', n=20)], (0, 0, -.1), scale=.84)
     elif name == 'dog':
-        from dogs import dog, pose
-        group(dog('mudge', {**pose('sit', 0), 'head': .34}), (0, 0, -.1), (0, 0, .5), 1.25)
+        from companions import animal, printing, stance
+        group([animal('mudge', stance('mudge', 'sit', 0))], (0, 0, -.1), (0, 0, .2), 1.18); return printing(f'{out}/icon-dog.png', 64, (0, 0, 24, 0), spp=32, seed=3, pitch=6, outline=2, shadow=.4)
     elif name == 'basket': lathe([(.24, 0), (.36, .28)], (0, 0, -.1), '#c98a4d'); [tube([(.36 * math.cos(a), .36 * math.sin(a), .18) for a in (math.pi * i / 8 for i in range(17))], .03, '#a5662f')]; tube([(0, -.35, .18), (0, -.28, .62), (0, .28, .62), (0, .35, .18)], .03, '#a5662f'); [ball(.13, (x, y, .22), '#2e2420', rough=.2, seed=x) for x, y in ((0, -.14), (.1, .1), (-.12, .08))]
     elif name == 'bank': box((.46, .66, .30), (0, 0, -.1), '#d8cba9'); [cyl(.045, .30, (.25, y, -.1), '#fbf6e8', n=10) for y in (-.26, -.09, .09, .26)]; prism([(-.40, 0), (.40, 0), (0, .24)], .54, (.28, 0, .20), '#b5482f', rot=(math.pi / 2, 0, -math.pi / 2))
     elif name == 'book': box((.44, .60, .14), (0, 0, .0), '#4f6a3a', rot=(0, -.35, .1)); box((.41, .57, .10), (.02, 0, .02), '#f4eedd', rot=(0, -.35, .1)); box((.45, .10, .15), (0, -.20, .0), '#b5482f', rot=(0, -.35, .1)) if False else None
@@ -51,7 +51,7 @@ def press_ring(r, t, loc, col):
 def hunt_tree(out, kind):
     """One bare winter tree, seen from high up, for the morning's hunt."""
     from trees import tree
-    reset(); stage(150, 190, 75, 150, px=150, elev=math.radians(48)); tree(0, 0, 1.0, random.Random(kind), kind, 'winter'); pull(f'{out}/hunt-{kind}.png', 150, 190, seed=4, shadow=.4)
+    reset(); stage(182, 190, 75, 150, px=150, elev=math.radians(48)); tree(0, 0, 1.0, random.Random(kind), kind, 'winter'); pull(f'{out}/hunt-{kind}.png', 182, 190, seed=4, shadow=.4)
 
 def ground(out):
     """Winter grass and leaves. Drawn flat, and tiled by the game."""
@@ -86,7 +86,8 @@ def sky(out, season):
 
 def roots(out, level):
     """What Dr Pip paints of the ground under one block. Watercolour: soft inside, darker at the edge."""
-    w, h = 92 * 4, 76 * 4; r = random.Random(level + 4); im = Image.new('L', (w, h)); d = ImageDraw.Draw(im); tips = []
+    # The bigger ones are painted on a bigger sheet and made smaller, or their ends are cut off.
+    size = 92 * 4, 76 * 4; w, h = (round(v * (1, 1.07, 1.17)[level]) for v in size); r = random.Random(level + 4); im = Image.new('L', (w, h)); d = ImageDraw.Draw(im); tips = []
     def grow(x, y, a, s, depth):
         for _ in range(5):
             a += r.uniform(-.34, .34); nx, ny = x + math.cos(a) * s, y + math.sin(a) * s * .62; d.line([(x, y), (nx, ny)], fill=255, width=max(2, int(depth * 2.3))); x, y = nx, ny
@@ -99,13 +100,17 @@ def roots(out, level):
     m = np.asarray(im.filter(ImageFilter.GaussianBlur(1.6))).astype(np.float32) / 255; soft = np.asarray(im.filter(ImageFilter.GaussianBlur(13))).astype(np.float32) / 255; wob = press._wobble(h, w, 40, 2)
     wash = smooth(.10, .16, soft + wob * .025); ring = wash * (1 - smooth(.16, .24, soft + wob * .025)); body = smooth(.35, .6, m)
     alpha = np.clip(wash * (.30 + .12 * wob) + ring * .30 + body * .75, 0, 1); val = 1 - body * .12 - ring * .1
-    Image.fromarray((np.dstack([val, val, val, alpha]).clip(0, 1) * 255).astype(np.uint8), 'RGBA').save(f'{out}/roots-{level}.png')
+    Image.fromarray((np.dstack([val, val, val, alpha]).clip(0, 1) * 255).astype(np.uint8), 'RGBA').resize(size, Image.LANCZOS).save(f'{out}/roots-{level}.png')
 
 def appicon(out):
     reset(); stage(128, 128, 64, 72, px=84, elev=math.radians(28), azim=-90, scale=4, sun=(-1, .8, 1.5), ground=False); truffle_shape(.50, (0, 0, .02), 2)
     for x in (-1, 1): tube([(0, 0, .40), (.05 * x, 0, .60), (.10 * x, 0, .66)], .022, '#8a5a35'); ball(.17, (.21 * x, 0, .70), '#6f9a45', (1.3, .35, .75), rot=(0, -.45 * x, 0), rough=.1)
-    path = f'{out}/_app.png'; pull(path, 128, 128, spp=48, shadow=0, seed=2, pitch=9, outline=3); im = Image.open(path); os.unlink(path); n = 512; yy, xx = np.mgrid[0:n, 0:n].astype(np.float32); a = np.arctan2(yy - 270, xx - 256)
-    ray = smooth(-.08, .08, np.sin(a * 18))[..., None]; bg = np.array(rgb('#e6b956')) * (1 - ray) + np.array(rgb('#f4dfa6')) * ray; img = Image.fromarray((bg * 255).astype(np.uint8)).convert('RGBA'); img.alpha_composite(im); img.save(f'{out}/app.png')
+    path = f'{out}/_app.png'; pull(path, 128, 128, spp=48, shadow=0, seed=2, pitch=9, outline=3); im = Image.open(path); os.unlink(path); n = 512; yy, xx = np.mgrid[0:n, 0:n].astype(np.float32)
+    # Phones cut the second one to a shape of their own. They leave a circle as wide as 80% of it, and all of the truffle is in that.
+    small = 400; padded = Image.new('RGBA', (n, n)); padded.paste(im.resize((small, small), Image.LANCZOS), ((n - small) // 2, 64))
+    for name, picture, middle in (('app', im, 270), ('app-maskable', padded, 64 + 270 * small / n)):
+        a = np.arctan2(yy - middle, xx - 256); ray = smooth(-.08, .08, np.sin(a * 18))[..., None]; bg = np.array(rgb('#e6b956')) * (1 - ray) + np.array(rgb('#f4dfa6')) * ray
+        img = Image.fromarray((bg * 255).astype(np.uint8)).convert('RGBA'); img.alpha_composite(picture); img.save(f'{out}/{name}.png')
 
 if __name__ == '__main__':
     out = sys.argv[1]

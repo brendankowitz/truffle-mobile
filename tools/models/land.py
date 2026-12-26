@@ -106,7 +106,7 @@ def gate(out, state):
     group(board, (0, 0, .47), (0, math.radians(7) if old else 0, 0))
     if not old:
         for x in (-.52, .52): ball(.055, (x, 0, .65), '#d9a23a')
-        for i in range(5): ball(.05, (-.62 + .03 * i, .08, .04 + .02 * (i % 2)), ['#5f8f3c', '#b8662c'][i % 2], rough=.4, seed=i)
+        for i in range(5): ball(.05, (-.55 + .03 * i, .08, .04 + .02 * (i % 2)), ['#5f8f3c', '#b8662c'][i % 2], rough=.4, seed=i)
     pull(f'{out}/gate-{state}.png', w, h, shadow=0, seed=9)
 
 def tile(out, name):
