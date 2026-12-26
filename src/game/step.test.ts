@@ -464,7 +464,7 @@ describe('the end of a season', () => {
     Object.assign(state, { season: 3, signed: 5, reputation: 3 });
     apply(state, { type: 'end' });
     expect(state.news.find(({ what }) => what === 'Short on the contract')?.amount).toBe(-2_000);
-    expect([state.signed, state.reputation, state.tale.includes('unharvested')]).toEqual([0, 2, true]);
+    expect([state.signed, state.reputation, state.tale.includes('barren'), state.tale.includes('unharvested')]).toEqual([0, 2, true, false]);
   });
 });
 

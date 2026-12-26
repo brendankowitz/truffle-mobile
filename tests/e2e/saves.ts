@@ -95,8 +95,8 @@ const MOMENTS = {
   helped: [{ ...CARELESS, repays: false }, (s) => broke(s) && s.lifeline !== null],
   lastEvening: [{ ...CAREFUL, repays: false }, (s) => dealt(s) && s.season === LAST_SEASON && !s.won],
   /** Only the loan is still in the way, and the money for it is there. */
-  nearlyWon: [{ ...CAREFUL, repays: false }, (s) => working(s) && s.bestKg >= GOAL.kg && s.owed === 0 && s.dog !== null && s.cash > s.loan + 3_000 && s.season < LAST_SEASON - 1],
-  won: [CAREFUL, ({ phase }) => phase === 'won'],
+  nearlyWon: [{ ...CAREFUL, dog: true, way: 'mudge', tests: false, repays: false }, (s) => working(s) && s.bestKg >= GOAL.kg && s.owed === 0 && s.dog !== null && s.cash > s.loan + 3_000 && s.season < LAST_SEASON - 1],
+  won: [{ ...CAREFUL, dog: true, way: 'mudge', tests: false }, ({ phase }) => phase === 'won'],
 } as const satisfies Record<string, readonly [Habits, Stop]>;
 export type Moment = keyof typeof MOMENTS;
 

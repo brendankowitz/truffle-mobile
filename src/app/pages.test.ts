@@ -12,7 +12,7 @@ const first = (state: GameState): GameState['blocks'][number] => state.blocks[0]
 const BRINGS: Readonly<Record<PageId, (state: GameState) => void>> = {
   soil: (s) => { first(s).doses = 1; }, partners: (s) => { first(s).tree = 'hazel'; }, brule: (s) => { first(s).brule = true; }, water: (s) => { Object.assign(first(s), { tree: 'oak', thirsty: true }); },
   rivals: (s) => { first(s).known.rival = { lo: 0, hi: 9, at: 0 }; }, dogs: (s) => { s.dog = { ...newDog(), schooling: 1 }; }, pigs: (s) => { s.seen = ['pigs']; s.event = event('pigs', 'guessed'); }, ripe: (s) => { s.firstTruffle = 23; },
-  spores: (s) => { first(s).known.mating = { value: 50, at: 0 }; }, cash: (s) => { s.season = 12; }, yields: (s) => { s.bestKg = 8; }, barren: (s) => { s.strikes = 1; }, price: (s) => { s.years = [{ year: 0, kg: 1, income: 0, costs: 0, repaid: 0, cash: 0 }]; }, noses: (s) => { s.ferris = 0; },
+  spores: (s) => { first(s).known.mating = { value: 50, at: 0 }; }, cash: (s) => { s.season = 12; }, yields: (s) => { s.bestKg = 8; }, barren: (s) => { s.strikes = 1; }, price: (s) => { s.years = [{ year: 0, kg: 1, income: 0, costs: 0, borrowed: 0, repaid: 0, cash: 0 }]; }, noses: (s) => { s.ferris = 0; },
 };
 
 it('has nothing to say on the first day', () => { expect(newPages(newGame(1), [])).toEqual([]); });

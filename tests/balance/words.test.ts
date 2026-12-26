@@ -92,6 +92,7 @@ describe('the tales of a season', () => {
       for (const tale of state.tale) told.add(tale);
     };
     tell({ season: 23, signed: 5 });
+    tell({ season: 7, signed: 5 });
     tell({ season: 20, sky: 'storm', storm: 20 });
     tell({ season: 20, sky: 'storm', storm: null });
     tell({ season: 21, sky: 'dry' });
