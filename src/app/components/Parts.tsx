@@ -23,10 +23,10 @@ export function Says({ who, line, still }: { readonly who: Person; readonly line
   return <div className="says"><Face who={who} line={line} still={still} /><div><small>{PEOPLE[who].name}</small><p>{line}</p></div></div>;
 }
 
-/** A sheet of paper over the orchard. Whoever plays without seeing lands on its heading. `step` is for one that asks several things in turn. */
+/** A sheet of paper over the orchard. Whoever plays without seeing lands on its heading. `step` is for one that asks several things in turn: each time the button that was pressed is gone. */
 export function Sheet({ title, children, solid = false, kicker, name = '', label, step }: { readonly title: string; readonly children: ReactNode; readonly solid?: boolean; readonly kicker?: string; readonly name?: string; readonly label?: string; readonly step?: string }): ReactElement {
   const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => { heading.current?.focus({ preventScroll: true }); }, [title]);
+  useEffect(() => { heading.current?.focus({ preventScroll: true }); }, [title, step]);
   useSlips(`${label ?? title} ${step ?? ''}`);
   return (
     <div className={`over ${solid ? 'solid' : ''}`} role="dialog" aria-modal="true" aria-label={label ?? title}>

@@ -128,6 +128,23 @@ for (const key of ['Enter', 'Space'] as const) test(`nor does ${key}, pressed tw
   await expect(page.getByTestId('fence')).toBeFocused();
 });
 
+test('the open advice, closed by two taps, spends nothing on what it lay over', async ({ page }) => {
+  const run = at('tested');
+  await slip(page, async () => {
+    await goOn(page, { ...run, irrigation: false }, EVERY_PAGE);
+    await tab(page, 'Farm'); await tap(page, 'advice');
+    const water = page.getByTestId('water'), { x, y } = await middle(water);
+    await expect(water).toBeEnabled();
+    expect(await page.evaluate(([left, top]) => document.elementFromPoint(left, top)?.closest('[data-testid]')?.getAttribute('data-testid'), [x, y] as const)).toBe('advice');
+    await hold(page);
+    await page.touchscreen.tap(x, y);
+    await page.touchscreen.tap(x, y);
+  });
+  await expect(page.getByTestId('advice')).toHaveAttribute('aria-expanded', 'false');
+  await rest(page, 300);
+  expect((await kept(page)).run).toMatchObject({ irrigation: false, cash: run.cash });
+});
+
 test('the land does not take the second tap either', async ({ page }) => {
   let block: At = { x: 0, y: 0 };
   const pressed = page.locator('[data-testid^=block-][aria-pressed=true]');

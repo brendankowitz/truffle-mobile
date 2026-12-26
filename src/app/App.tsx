@@ -48,9 +48,9 @@ export function App({ game }: { readonly game: Game }): ReactElement {
     <main className={look} ref={page} inert={lost} data-screen={screen} data-phase={game.state?.phase}>
       {/* The click does nothing. But browsers move a touch to the nearest thing that can be clicked, and without it a tap on a block went to the button beside it. */}
       <div className="canvas" ref={host} data-testid="board" data-free={game.outing === null ? undefined : ''} onClick={() => undefined}
-        /* A second finger makes the land larger. If the first had slid before, no browser need say that it was taken away. In a hunt nothing gets larger, and the first goes on leading. */
+        /* A second finger makes the land larger. If the first had slid before, no browser need say that it was taken away. In a hunt nothing gets larger, and the first goes on leading until it is lifted itself. */
         onPointerDown={(event) => { if (!event.isPrimary) { if (game.outing === null) game.cancel(); return; } event.currentTarget.setPointerCapture(event.pointerId); game.press(...where(event)); }} onPointerMove={(event) => { if (event.isPrimary) game.drag(...where(event)); }}
-        onPointerUp={() => { game.release(); }} onPointerCancel={() => { game.cancel(); }} />
+        onPointerUp={(event) => { if (event.isPrimary) game.release(); }} onPointerCancel={(event) => { if (event.isPrimary || game.outing === null) game.cancel(); }} />
       {screen === 'loading' && <div className="over solid"><div className="loading"><p>Opening the gate</p><div className="bar"><i style={{ width: `${game.loaded * 100}%` }} /></div></div></div>}
       {screen === 'failed' && (
         <div className="over solid" role="alert"><div className="sheet">

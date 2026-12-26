@@ -2,7 +2,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { stepHunt } from '@game/hunt';
 import { newProfile } from '@progress/profile';
-import { awake, comes, lead, lift, press, setOut, tab, tap, yank } from './playing';
+import { awake, comes, free, lead, lift, onScreen, press, setOut, tab, tap, yank } from './playing';
 import { after, at, dig, goOn, kept, morningOf, walk } from './saves';
 
 const patient = { settings: { ...newProfile().settings, patient: true } };
@@ -165,4 +165,22 @@ test('a patient dog never digs by itself, and the truffle can be lifted with one
   await press(page.getByRole('button', { name: 'Lift it for me' }));
   await expect(page.getByTestId('lift')).toBeHidden({ timeout: 20_000 });
   await expect(page.getByText('1 truffle', { exact: true })).toBeVisible();
+});
+
+test('a second finger that comes and goes ends neither the lead nor the pull of the first', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Only Chromium lets a test use two fingers');
+  const state = at('hunt'), fingers = await page.context().newCDPSession(page);
+  await goOn(page, state, patient);
+  await expect(page.getByTestId('skip')).toBeEnabled();
+  const { top, bottom, width } = await free(page), to = await onScreen(page, walk(morningOf(state, { patient: true }))), first = { x: 60, y: bottom - 60, id: 0 }, second = { x: width - 60, y: top + 40, id: 1 };
+  const touch = async (type: 'touchStart' | 'touchMove' | 'touchEnd', ...touchPoints: readonly (typeof first)[]): Promise<void> => { await fingers.send('Input.dispatchTouchEvent', { type, touchPoints: [...touchPoints] }); };
+  const joined = async (): Promise<void> => { await touch('touchStart', first); await touch('touchStart', first, second); await touch('touchEnd', second); };
+  await joined(); await touch('touchMove', { ...first, ...to });
+  await expect(page.getByTestId('praise')).toBeVisible({ timeout: 15_000 });
+  await touch('touchEnd');
+  await tap(page, 'praise'); await awake(page);
+  await joined();
+  for (let up = 6; up < 60; up += 6) await touch('touchMove', { ...first, y: first.y - up });
+  await expect.poll(async () => Number(await page.getByRole('meter', { name: 'Lifted' }).getAttribute('aria-valuenow'))).toBeGreaterThan(5);
+  await touch('touchEnd');
 });

@@ -163,7 +163,7 @@ describe('fingers on the land', () => {
   const first = { pointerId: 1, isPrimary: true }, second = { pointerId: 2, isPrimary: false };
   const land = (): HTMLElement => Object.assign(screen.getByTestId('board'), { setPointerCapture: vi.fn() });
   const marked = (): (string | undefined)[] => screen.getAllByTestId(/^block-/).filter((one) => one.getAttribute('aria-pressed') === 'true').map((one) => one.dataset['testid']);
-  it.each([['is taken away by the browser', (board: HTMLElement) => fireEvent.pointerCancel(board, first)], ['is joined by a second', (board: HTMLElement) => fireEvent.pointerDown(board, second)]])('undo what the first did when it %s, and it does nothing more', async (_, ends) => {
+  it.each([['is taken away by the browser', (board: HTMLElement) => fireEvent.pointerCancel(board, first)], ['is taken away along with a second', (board: HTMLElement) => fireEvent.pointerCancel(board, second)], ['is joined by a second', (board: HTMLElement) => fireEvent.pointerDown(board, second)]])('undo what the first did when it %s, and it does nothing more', async (_, ends) => {
     await at(orchard({}));
     const board = land();
     on(3); fireEvent.pointerDown(board, first);
@@ -187,6 +187,25 @@ describe('fingers on the land', () => {
     fireEvent.pointerDown(board, first); fireEvent.pointerDown(board, second);
     act(() => { frame(0); });
     expect(StageStub.last.drawHunt.mock.lastCall?.[1]).toEqual({ x: 1, y: 2 });
+  });
+  it.each([['lifted', fireEvent.pointerUp], ['taken away', fireEvent.pointerCancel]])('go on leading and pulling when a second one is %s, until the first one is', async (_, ends) => {
+    const { game } = await at(orchard({ dog: { ...newDog(), schooling: 4 } }), 'Kennel');
+    tap('train');
+    await vi.waitFor(() => { expect(game.outing?.ready).toBe(true); });
+    const board = land(), frame = StageStub.last.onFrame.mock.calls[0]?.[0] as (seconds: number) => void, led = (): unknown => { act(() => { frame(0); }); return StageStub.last.drawHunt.mock.lastCall?.[1]; };
+    StageStub.last.toField.mockReturnValue({ x: 1, y: 2 } as unknown as null);
+    fireEvent.pointerDown(board, first); fireEvent.pointerDown(board, second); ends(board, second);
+    expect(led()).toEqual({ x: 1, y: 2 });
+    ends(board, first);
+    expect(led()).toBeNull();
+    act(() => { (game.outing as Outing).hunt.lift = { up: 0, nicks: 0, calm: 0, dug: false }; game.seeFresh(); });
+    const hole = Object.assign(screen.getByTestId('lift'), { setPointerCapture: vi.fn() }), pull = vi.spyOn(game, 'pull'), drop = vi.spyOn(game, 'dropPull');
+    fireEvent.pointerDown(hole, { ...first, clientY: 400 }); fireEvent.pointerDown(hole, { ...second, clientY: 300 }); ends(hole, second);
+    fireEvent.pointerMove(hole, { ...first, clientY: 370 });
+    expect([pull.mock.lastCall?.[0], drop.mock.calls.length]).toEqual([0.1, 0]);
+    pull.mockClear(); ends(hole, first);
+    fireEvent.pointerMove(hole, { ...first, clientY: 340 });
+    expect(pull).not.toHaveBeenCalled();
   });
 });
 it('buys and earns on the farm, and offers tours only after the first truffle', async () => {
