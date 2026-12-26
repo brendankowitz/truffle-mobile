@@ -25,7 +25,7 @@ export const CAUSES: Readonly<Record<Cause, { readonly was: string; readonly cou
   young: { was: 'The trees were too young.', could: 'The only cure was planting sooner. Not much sooner, though: the lime had to come first.' },
   fine: { was: 'Nothing was wrong. This was the worst of a good lot.', could: 'You did not miss anything here.' },
   empty: { was: 'Nothing was planted here.', could: '' },
-  left: { was: 'There was truffle down here, and nobody ever came looking.', could: 'It was there in winter, for a dog to find. Even a rake would have found some.' },
+  left: { was: 'There was truffle down here, and it never came up.', could: 'It was there in winter, for a dog to find. Even a rake would have found some.' },
 };
 export const TALES: Readonly<Record<string, string>> = {
   bigStorm: 'The storm takes the shed roof, two gates and a good part of the bank balance.', storm: 'A gale. Branches down, a gate off, $500 gone.', firstRing: 'There is a bare ring under one of the trees. The grass has simply given up. Dr Pip is delighted.', rings: 'More bare rings have come up overnight.',

@@ -119,6 +119,10 @@ describe('a run that never harvested', () => {
     expect(replayOf(unpicked({ roots: 0.05 }))?.cause).toBe('young');
   });
 
+  it('is not said of a block with only winter truffle under it', () => {
+    expect(replayOf(unpicked({ roots: 0, rival: 60 }))?.cause).not.toBe('left');
+  });
+
   // Hazel has a little under it at four winters, a year before the age at which it is said to fruit.
   it.each([[3, 'young'], [4, 'left']])('calls an unpicked orchard of %i winters %s', (age, cause) => {
     const state = orchard(age * 4 + 3, 0, []);
