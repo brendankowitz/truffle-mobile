@@ -26,6 +26,7 @@ The design was checked against itself before and while building. It is left as i
 | | Design | Game |
 |---|---|---|
 | A dry summer | Halves the next winter's fruit | Halves it for hazel, which the design calls thirsty. Oak loses 15% |
+| Too much lime | Full strength from pH 7.5 to 8.3. It does not say what happens above that | Above 8.3 a block gives 70% of its crop. No top-up lifts a block past 8.6. Both are the game's own numbers, see "Lime" |
 | Chinese truffle | A second contaminant, sold at 10% | Not in the game. The only contaminant is winter truffle |
 | Hired dog | $150 a day | $750 for the winter, which is five days |
 | Grants | 10 to 25% of the setup | One card, worth $1,500 |
@@ -48,7 +49,7 @@ The figures come from the design document. In December 2026 the sources were ope
 
 | Page or event | Checked against |
 |---|---|
-| `soil` | [Hall and others, 2017](https://italianmycology.unibo.it/article/download/6794/6583): New Zealand's soils are mostly sour, pH 7.9 is best, and one orchard took about 90 tonnes of lime a hectare before planting. The range 7.5 to 8.3 is the game's |
+| `soil` | [Hall and others, 2017](https://italianmycology.unibo.it/article/download/6794/6583): New Zealand's soils are mostly sour, pH 7.9 is best, and one orchard took about 90 tonnes of lime a hectare before planting. Lime can also leave trees short of iron and other trace elements, which small amounts of them generally put right. The range 7.5 to 8.3 is the game's, and so is the loss above it |
 | `partners` | [The Truffle Association](https://nztruffles.org.nz/Purchasing-Trees): prices and tests of seedlings |
 | `brule` | [Rural Delivery](https://www.ruraldelivery.net.nz/posts/New-Zealand-truffle-growing-industry): a sign that the fungus does well. That fruit is one or two years behind is the game's. In the first Gisborne orchard rings came in the first year and fruit in the fifth |
 | `water`, `yields` | [Matarau](https://matarau.nz/whenua-uses-and-data/truffles/): little summer rain hurts the next season; nine years to 40 kg a hectare |
@@ -84,7 +85,7 @@ TypeScript, PixiJS 8 and React, built by Vite, as in [Fractured Alliance](https:
 | `src/offline` | The service worker | It runs apart from the page |
 | `tools/models` | The art, run by hand. Its output is committed | Neither the app nor its players need Blender |
 
-Three checks guard the first layer. ESLint refuses imports from `src/render`, `src/app` and `src/progress` (but not yet from `src/story` or `src/offline`), browser globals, `Math.random`, `Date.now` and the functions whose last digit may differ between browsers, such as `Math.sin`. `tsconfig.game.json` compiles it without the browser's types. `tests/lint/angles.test.ts` looks for inexact maths once more, `**` included. ESLint also keeps `src/render` from importing `src/app`.
+Three checks guard the first layer. ESLint refuses imports from every other layer, browser globals, `Math.random`, `Date.now` and the functions whose last digit may differ between browsers, such as `Math.sin`. `tsconfig.game.json` compiles it without the browser's types. `tests/lint/angles.test.ts` looks for inexact maths once more, `**` included. ESLint also keeps `src/render` from importing `src/app`.
 
 ### Where things are
 
@@ -98,9 +99,12 @@ Three checks guard the first layer. ESLint refuses imports from `src/render`, `s
 | `src/game/cards.ts`, `events.ts` | What the 23 Season Cards and the three events do |
 | `src/game/hunt.ts`, `dog.ts` | A morning with a dog, and how a dog learns |
 | `src/game/replay.ts` | "What the ground knew": the worst block, and when its trouble could have been seen |
+| `src/game/saved.ts` | Whether a saved run can be gone on with |
+| `src/progress/profile.ts` | What is saved, and how a save from an older version is read |
 | `src/app/Game.ts` | Screens, saves, sound, and what the player is holding |
 | `src/app/advice.ts` | The one line of advice above the panels |
 | `src/app/pages.ts` | When each page of the Almanac turns up |
+| `src/app/slips.ts`, `pull.ts` | What counts as a tap, and as a gentle pull |
 | `src/render/Stage.ts` | The one canvas |
 | `src/render/Orchard.ts`, `Morning.ts` | The two pictures it shows: the orchard, and the hunt |
 
@@ -113,9 +117,9 @@ There is no clock outside the hunt. The state has a `phase`, each command is onl
 3. **End.** The weather acts on the ground. Upkeep, interest, dog food, pumping and storm repairs go out, and hay money comes in.
 4. **Evening.** The weather is told, and two Season Cards are dealt. The last six dealt do not come again. Taking one opens the next season.
 
-Winter's weather shows at once, because it decides whether there are flies. In the other seasons it shows in the evening. The card "An old forecaster" settles next summer's weather, but the game does not tell the player yet.
+Winter's weather shows at once, because it decides whether there are flies. In the other seasons it shows in the evening. The card "An old forecaster" settles next summer's weather, and the panel says what it will be until that summer is over.
 
-After winter's card the year is closed. Below zero it is a strike, and an A or a B drops to C. A second strike in a row drops it to D and brings the Lifeline, and after that has been used it ends the run. A year in profit lifts a C or a D by one step, and two in a row lift a B to an A.
+After winter's card the year is closed. Below zero it is a strike, and an A or a B drops to C. A second strike in a row drops it to D and brings the Lifeline, and after that has been used it ends the run. In year 10 no Lifeline is offered, because the run ends there anyway. A year in profit lifts a C or a D by one step, and two in a row lift a B to an A.
 
 The run is won when the best winter so far is 20 kg or more, the loan is nil and Ferris has been paid back. The player may then stay until year 10.
 
@@ -125,7 +129,7 @@ A block holds the truth: `ph`, `water`, `roots`, `rival` (winter truffle), `mati
 
 | Clue | What the player gets |
 |---|---|
-| Soil test, $25 a block | pH to one decimal, and water |
+| Soil test, $25 a block | pH to one decimal, and water. The pH is rounded, but never to the better side of a limit: 7.49 reads 7.4, and 8.31 reads 8.4 (`readPh`) |
 | Root test, $90 a block | A range for black truffle and one for winter truffle, and the mating balance. The black truffle range is at most 18 points wide, or 10 the second time. It is shifted a little, but always holds the truth of that day. Winter truffle that is not there is reported as none |
 | Bare ring | In spring or summer, on a block that is doing well, from three years old for hazel and four for oak, later if the run's fruit is late. A block that qualifies has a 75% chance each time |
 | Flies | On a still winter's day, on 70% of the blocks with more than 50 g of ripe truffle |
@@ -135,7 +139,25 @@ Two things are decided by the seed, and not told beforehand. In 38% of runs the 
 
 **What a block bears** is the crop for its trees' age × pH × roots × mating balance, less what rakes and pigs have done, less a dry summer, less what winter truffle has taken. `cropOf` in `ground.ts` is that sum.
 
-The ground keeps notes as things go wrong. At the end of a run, `replay.ts` takes the planted block that gave least, finds its weakest factor, and marks the first season in which it could have been noticed.
+### Lime
+
+| pH | Share of the crop |
+|---|---|
+| Below 7.0 | 20% |
+| 7.0 to 7.4 | 60% |
+| 7.5 to 8.3 | All of it |
+| Above 8.3 | 70% |
+
+A dressing before planting adds 0.6, a top-up 0.3, and rain takes 0.013 a season away again. Below 7.5 the roots shrink back as well. Above 8.3 they do not, so that loss ends as soon as the pH has come down.
+
+The loss above 8.3 is an invention, made so that lime can be overdone. The design has no such rule, and the source for the Almanac gives no figure for it.
+
+### What the replay tells
+
+The ground keeps notes as things go wrong. At the end of a run, `replay.ts` takes the planted block that gave least, finds its weakest factor, and marks the first season in which it could have been noticed. If nothing was ever dug up although there was truffle, it shows the block that had most to find.
+
+- **Sour ground** answers only for what is still wrong: the pH now, and the roots there would be without it. For that a block keeps `unsoured`, the roots it would have if the ground had never been sour.
+- **Too much lime** counts for the whole run, because rain may have mended it by the end. The value of a block's `limed` note is the kilograms it has cost.
 
 ## The hunt
 
@@ -152,6 +174,13 @@ One morning stands for the whole winter. The share of truffles found sets how mu
 "Patient dogs" in the settings stops the dog from digging, and adds a button that lifts the truffle. The hunt can also be left to the dog.
 
 A lesson is the same hunt with one to three targets.
+
+### Touch and keys
+
+- **A second tap that comes too soon does nothing.** For half a second after a sheet closes or changes, no press gets through, or the second of two quick taps would press what lay under it. Leading the dog and lifting are exempt (`src/app/slips.ts`).
+- **A busy phone does not spoil a gentle pull.** Moves that arrive all at once are counted with the time they took (`src/app/pull.ts`).
+- **Two fingers zoom the page.**
+- **The arrow keys lead the dog**, and a truffle can be lifted by keys too.
 
 ### The five companions
 
@@ -181,12 +210,35 @@ A save or a next orchard that has a companion but does not say which has Mudge. 
 Everything is in one entry of `localStorage`, `trufflewick.profile.1`: the open run, the Almanac, the player's note, the settings, and what goes along to the next orchard. It is written after every command and when the game is put away.
 
 - **A hunt is not saved halfway.** It starts again with the same truffles, because its seed comes from the run and the season. A lesson that is cut short has cost nothing.
-- **Every field of a run is checked** when it is read. TypeScript refuses a new field in the state that has no check. `src/game/saved.ts` then checks that the fields agree with each other, such as a market that has a crop to sell. A run that fails either is dropped, and the Almanac, the note and the settings stay.
-- **A save from a newer version is never written over**, unless the player clears it. The title says so.
-- **Two tabs** share one save. When one saves, the other takes that in and goes back to its title.
+- **Every field of a run is checked** when it is read (`isState`). TypeScript refuses a new field in the state that has no check. `src/game/saved.ts` then checks that the fields agree with each other, such as a market that has a crop to sell, and that labour and schooling are numbers that play can lead to. A run that fails is dropped, and the Almanac, the note and the settings stay.
+- **An orchard that has ended** stays in the save until the player closes its gate.
+- **When the browser will not store anything**, the game goes on and says that nothing is saved.
+
 - **The next orchard** gets a tenth of the cash (at most $12,000), up to 2 reputation, and the companion, if there was one, half trained. Almanac pages stay for good.
 
-A field that old saves lack makes their open run fail the check, and it is dropped. Before publishing such a change, fill the field in `parseProfile` before `isRun` looks at the run. Raising the version does not help by itself: `parseProfile` takes version 2 or above for a later game's save, and nothing converts old ones.
+### Versions
+
+Saves are written as version 2. Version 1 is what the first release wrote. When a run from version 1 is read, `fromFirst` in `profile.ts` adds what it lacks:
+
+| Field | What it gets |
+|---|---|
+| `borrowed`, for each year | 0. The first release did not write down what was borrowed, so for those years the ledger cannot add up |
+| `unsoured`, for each block | An estimate from the trees' age and stock where the ground was ever sour, and otherwise the roots as they are |
+| The pH a soil test found | Read anew by `readPh`, if the ground still has the pH that the test rounded |
+| The basket | Without the winter truffle that somebody had already noticed, which the first release left in |
+
+**A save from a newer version is never written over**, unless the player clears it. The title says so.
+
+**To add a field to the state**, give it a check in `isState` and raise `VERSION`. Then fill the field in `parseProfile` for every older version, before `isRun` looks at the run. Without that, everybody's open orchard is dropped.
+
+### Two windows
+
+All windows share one save. When one saves, the others take that in and go back to their title. A window that was asleep looks when it wakes.
+
+A window left open from before an update still writes version 1. Two rules keep it from undoing a newer game:
+
+- **Who gives way.** A new window takes over what an old one plays only until somebody has played in the new one.
+- **Putting back.** When an old window writes over a save that a new one holds, the new one writes it back at once.
 
 ## Without a net
 
@@ -222,7 +274,7 @@ The pictures are modelled in Python, rendered with Blender and printed like a li
 
 **Dogs** are rendered at 16 headings with the light held still. Turning a finished picture would turn its shadows too.
 
-**Packing.** `pack.py` cuts the empty margins off land, trees, tiles and roots, because they cost memory on the graphics chip, and notes what it cut in `design/art/frames.json`. `src/render/art.ts` uses that to put each picture in its place. The 98 pictures are 3.7 MB. The dogs and the field are loaded at the first hunt, the rest of the canvas before the title.
+**Packing.** `pack.py` cuts the empty margins off land, trees, tiles and roots, because they cost memory on the graphics chip, and notes what it cut in `design/art/frames.json`. `src/render/art.ts` uses that to put each picture in its place. The 98 pictures are 2.8 MB. The dogs and the field are loaded at the first hunt, the rest of the canvas before the title.
 
 To bake them again:
 
@@ -247,11 +299,10 @@ At most six sounds play at once, and nine when one of them matters, such as a do
 |---|---|
 | `npm run verify` | Lint, types, unit and balance tests, and the production build |
 | `npm run test:e2e` | Runs `tests/e2e` against the built game in Chromium and WebKit, on the screen of an iPhone 13 |
-| `npm run screenshots` | Takes the pictures for the README |
 
 GitHub runs the first two for every pull request, and the first again before it publishes.
 
-`tests/lint` checks the rules on layers. One test lints a file that breaks them on purpose, so that a rule that stops working is noticed.
+`tests/lint` checks the rules on layers, and how the script that bakes the art is called. One test lints a file that breaks the rules on purpose, so that a rule that stops working is noticed.
 
 ### Balance
 
@@ -271,25 +322,25 @@ REPORT=1 npx vitest run tests/balance/report.test.ts --reporter=verbose
 
 | Player | Wins | In year | Needs the Lifeline | kg in year 8 | kg in year 10 | Cash after year 10 |
 |---|---|---|---|---|---|---|
-| Careful | 93% | 8.8 | 6% | 20.7 | 48.6 | $71,400 |
-| Trains Mudge instead of hiring | 98% | 8.6 | 9% | 25.3 | 58.5 | $92,500 |
-| Trains a dachshund | 98% | 8.6 | 9% | 25.2 | 58.1 | $91,600 |
+| Careful | 93% | 8.8 | 8% | 20.8 | 48.6 | $71,600 |
+| Trains Mudge instead of hiring | 96% | 8.6 | 9% | 25.3 | 58.5 | $92,400 |
+| Trains a dachshund | 96% | 8.6 | 9% | 25.2 | 58.1 | $91,600 |
 | Trains a cavalier | 96% | 8.6 | 9% | 25.1 | 58.0 | $91,400 |
-| Trains a beagle | 96% | 8.6 | 8% | 25.3 | 58.5 | $92,700 |
+| Trains a beagle | 95% | 8.6 | 8% | 25.3 | 58.5 | $92,600 |
 | Trains a piglet | 96% | 8.7 | 9% | 24.6 | 56.8 | $88,400 |
-| Only oak | 86% | 9.4 | 24% | 13.6 | 51.3 | $50,600 |
-| Half oak, half hazel | 90% | 9.2 | 8% | 17.7 | 49.9 | $61,900 |
+| Only oak | 87% | 9.4 | 26% | 13.7 | 51.3 | $50,700 |
+| Half oak, half hazel | 90% | 9.2 | 9% | 17.8 | 49.8 | $61,900 |
 | Bargain trees | 53% | 9.6 | 0% | 8.7 | 20.0 | $29,400 |
 | Do-it-yourself trees | 72% | 9.6 | 0% | 9.3 | 21.3 | $35,800 |
-| Limes once, then plants | 33% | 9.9 | 13% | 6.2 | 20.8 | $13,200 |
+| Limes once, then plants | 37% | 9.9 | 14% | 6.4 | 21.5 | $13,500 |
 | Never limes | 0% | | 42% | 0.0 | 0.0 | $2,500 |
 | No town work or tours | 83% | 9.4 | 82% | 18.7 | 45.8 | $36,200 |
 | No irrigation | 93% | 9.0 | 0% | 18.0 | 44.1 | $61,800 |
 | No tests | 91% | 8.7 | 1% | 20.4 | 41.1 | $68,600 |
 | No weeding | 90% | 9.1 | 8% | 17.7 | 42.6 | $58,400 |
-| Never promises anything | 91% | 9.0 | 6% | 20.7 | 48.6 | $56,200 |
-| Rakes | 0% | | 6% | 7.8 | 16.5 | $13,600 |
-| Hunts badly | 87% | 9.3 | 7% | 16.4 | 38.4 | $37,800 |
+| Never promises anything | 91% | 9.0 | 8% | 20.8 | 48.6 | $56,400 |
+| Rakes | 0% | | 7% | 7.8 | 16.5 | $13,600 |
+| Hunts badly | 88% | 9.4 | 8% | 16.4 | 38.4 | $38,000 |
 | Learner | 77% | 9.4 | 2% | 12.5 | 28.8 | $32,800 |
 | Learner without paid work | 68% | 9.5 | 14% | 16.9 | 34.8 | $27,800 |
 | First-timer | 0% | | 97% | 1.6 | 2.0 | -$100 |
@@ -298,7 +349,7 @@ Those who train a companion refuse the Season Card that brings Mudge for less, s
 
 What it shows:
 
-- **The good orchard is where the design wants it.** The design's ledger harvests 1, 4, 10, 20, 40 and 50 kg in years 5 to 10. The careful grower's mean is 1.2, 4.0, 9.8, 20.7, 36.7 and 48.6.
+- **The good orchard is where the design wants it.** The design's ledger harvests 1, 4, 10, 20, 40 and 50 kg in years 5 to 10. The careful grower's mean is 1.2, 4.0, 9.9, 20.8, 36.8 and 48.6.
 - **Lime decides the run.** Two dressings without top-ups never win, however good the rest is.
 - **Cheap trees leave more cash early and less truffle late**, and win about half to three quarters of the time.
 - **No companion is a wrong choice.** Over eight other draws of 400 seeds, a learner's wins with any of them were within 3 points of those with Mudge. The piglet is furthest behind, with 3% less truffle and 5% less cash in year 10. A late buyer sees the difference sooner: for one who brings the companion home in the spring of year 5, that winter's harvest is about a tenth above Mudge's with the dachshund or the piglet, 2% above with the cavalier and 3% below with the beagle.
@@ -309,13 +360,13 @@ What it shows:
 
 | Dry summers in years 5 to 10 | With | Without | Difference |
 |---|---|---|---|
-| None | $65,400 | $68,200 | -$2,800 |
-| One | $71,200 | $65,800 | $5,400 |
-| Two | $74,300 | $63,700 | $10,600 |
-| Three or more | $80,600 | $59,200 | $21,500 |
-| All runs | $74,200 | $63,500 | $10,700 |
+| None | $67,700 | $70,800 | -$3,100 |
+| One | $68,300 | $65,800 | $2,500 |
+| Two | $73,400 | $62,300 | $11,100 |
+| Three or more | $79,100 | $56,700 | $22,400 |
+| All runs | $72,700 | $62,600 | $10,100 |
 
-The first row rests on about 230 runs a side, so it says little more than that irrigation then earns nothing.
+The first row rests on about 260 runs a side, so it says little more than that irrigation then earns nothing.
 
 ## Publishing
 
