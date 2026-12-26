@@ -65,6 +65,8 @@ export class Game {
   #easing = false;
   #ambient = 4;
   #paint: { readonly on: boolean; last: number | null } | null = null;
+  /** What was held and chosen before the finger came down, and how things stood after the last that it did. */
+  #before: { readonly held: Held; readonly chosen: number | null; readonly now: readonly unknown[] } | null = null;
 
   constructor(store: ProfileStore) {
     this.#store = store;
@@ -185,7 +187,11 @@ export class Game {
   }
 
   // ---------------------------------------------------------------- the finger on the picture
-  press(x: number, y: number): void {
+  press(x: number, y: number): void { const { held, chosen } = this; this.#down(x, y); this.#before = { held, chosen, now: this.#now() }; }
+  /** Everything that says whether something else has been done since. */
+  #now(): readonly unknown[] { const { held, chosen, way, tab, screen, state } = this; return [held, chosen, way, tab, screen, state?.season, state?.cash, state?.labour]; }
+  #same(): boolean { const now = this.#now(); return this.#before?.now.every((one, i) => one === now[i]) === true; }
+  #down(x: number, y: number): void {
     if (this.outing !== null) { this.#leads = true; this.drag(x, y); return; }
     const id = this.#stage?.blockAt({ x, y }) ?? null;
     if (this.state?.phase !== 'work' || this.screen !== 'play') return;
@@ -203,9 +209,13 @@ export class Game {
     if (this.#paint === null) return;
     const id = this.#stage?.blockAt({ x, y }) ?? null;
     if (id === null || id === this.#paint.last) return;
+    const same = this.#same();
     this.#paint.last = id; this.mark(id, this.#paint.on);
+    this.#before = same && this.#before !== null ? { ...this.#before, now: this.#now() } : null;
   }
-  release(): void { this.#letLead(); this.#paint = null; }
+  release(): void { this.#letLead(); this.#paint = null; this.#before = null; }
+  /** The browser has taken the finger for something else, as when a second one makes the page larger. So it was no tap, and what it did on the land is undone. */
+  cancel(): void { const before = this.#same() ? this.#before : null; this.release(); if (before !== null) { this.held = before.held; this.chosen = before.chosen; this.#changed(); } }
   /** The same lead for whoever goes by keys: to that side of the rows or into that corner, from where the dog is. Not past where a dog can go, or it would spend the morning on the spot. */
   steer(x: number, y: number): void {
     const { dog, lift } = this.outing?.hunt ?? { dog: null, lift: null }, to = (way: number, now: number, least: number, most: number): number => (way < 0 ? least : way > 0 ? most : now);

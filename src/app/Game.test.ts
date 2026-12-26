@@ -370,6 +370,50 @@ describe('what is held', () => {
   });
 });
 
+describe('a finger that the browser takes away, as for two that make the page larger', () => {
+  /** Presses on the first of these blocks, and goes on over the others. */
+  const stroke = (game: Game, stage: StageStub, [first = 0, ...others]: readonly number[]): void => { stage.blockAt.mockReturnValue(first); game.press(0, 0); for (const id of others) { stage.blockAt.mockReturnValue(id); game.drag(0, 0); } };
+  it.each([['marks', [], [4, 5, 6]], ['unmarks', [4, 5, 6, 7], [5, 6]], ['marks beside others', [1, 2], [3, 4]], ['marks one', [], [3]]] as const)('leaves the blocks as they were before it when it %s', async (_, marked, over) => {
+    const { game, stage } = await playing(newGame(5));
+    game.hold('lime');
+    for (const id of marked) game.mark(id, true);
+    stroke(game, stage, over);
+    expect(game.held?.blocks).not.toEqual(marked);
+    game.cancel();
+    expect(game.held?.blocks).toEqual(marked);
+    // It is gone for good: what comes after it does not go on with the stroke.
+    stage.blockAt.mockReturnValue(9); game.drag(0, 0);
+    expect(game.held?.blocks).toEqual(marked);
+  });
+  it.each([[null, 3], [3, 3], [3, 8], [3, null]])('leaves block %s chosen when it presses %s', async (chosen, on) => {
+    const { game, stage } = await playing(newGame(5));
+    if (chosen !== null) game.tapBlock(chosen);
+    stage.blockAt.mockReturnValue(on); game.press(0, 0);
+    expect(game.chosen).not.toBe(chosen);
+    game.cancel();
+    expect(game.chosen).toBe(chosen);
+  });
+  it('brings back nothing from before its own press, and nothing that was done since', async () => {
+    const { game, stage } = await playing(newGame(5));
+    game.hold('lime');
+    stroke(game, stage, [1, 2]); game.release();
+    game.cancel();
+    expect(game.held?.blocks).toEqual([1, 2]);
+    game.tapBlock(7);
+    stroke(game, stage, [3]); game.cancel();
+    expect(game.held?.blocks).toEqual([1, 2, 7]);
+    // Another finger, or a key, has done the job or put it away in the meantime.
+    stroke(game, stage, [3]); game.doHeld(); game.cancel();
+    expect(game.held).toBeNull();
+    game.hold('lime'); stroke(game, stage, [4]); game.look(null); game.cancel();
+    expect(game.held).toBeNull();
+    game.hold('lime'); stroke(game, stage, [4]); game.tapBlock(5); stage.blockAt.mockReturnValue(6); game.drag(0, 0); game.cancel();
+    expect(game.held?.blocks).toEqual([4, 5, 6]);
+    game.hold(null); game.tapBlock(8); stage.blockAt.mockReturnValue(8); game.press(0, 0); game.go('farm'); game.cancel();
+    expect([game.tab, game.chosen]).toEqual(['farm', null]);
+  });
+});
+
 describe('a morning out', () => {
   it('follows a finger that was down before there was a picture, until it is lifted', async () => {
     const { game, stage } = await playing({ ...newGame(5), dog: newDog() }), frame = stage.onFrame.mock.calls[0]?.[0] as (seconds: number) => void, led = (): unknown => { frame(0); return stage.drawHunt.mock.lastCall?.[1]; };
@@ -380,6 +424,8 @@ describe('a morning out', () => {
     game.drag(30, 40);
     expect(led()).toEqual({ x: 30, y: 40 });
     game.release(); game.drag(50, 60);
+    expect(led()).toBeNull();
+    game.press(30, 40); game.cancel(); game.drag(50, 60);
     expect(led()).toBeNull();
   });
   async function setOut(patient = false): Promise<{ game: Game; kept: Kept; stage: StageStub; state: GameState }> {

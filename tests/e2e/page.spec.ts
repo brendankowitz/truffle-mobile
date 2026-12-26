@@ -1,7 +1,7 @@
 /** What the page does round the game: when it cannot load all of it, and when somebody wants to see it larger. */
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { newProfile } from '@progress/profile';
-import { awake, comes, ease, free, lead, press, tap } from './playing';
+import { awake, comes, ease, free, lead, placesOf, press, tap, tapBlock } from './playing';
 import { at, goOn, kept, lay, morningOf, walk } from './saves';
 
 test('says so when the styles do not arrive though the game does, and can be tried again', async ({ page }) => {
@@ -72,6 +72,30 @@ test.describe('two fingers', () => {
     await pinch(page, fingers, [195, 330], true); await pinch(page, fingers, [195, 330], true);
     expect(await scale(page)).toBeCloseTo(1, 1);
     expect((await kept(page)).run).toEqual(before);
+  });
+  test('leave the blocks as they are, marked or not, and choose none', async ({ page }) => {
+    const fingers = await page.context().newCDPSession(page), run = at('young'), marked = page.locator('[data-testid^=block-][aria-pressed=true]');
+    /** With the first finger on a block, and then away again. */
+    const both = async (id: number): Promise<void> => { await awake(page); const [place] = await placesOf(page, [id]); if (place === undefined) throw new Error('There is no such block'); const on = [place.x + 20, place.y + 20 / 3] as const; await pinch(page, fingers, on); expect(await scale(page)).toBeGreaterThan(1.5); await pinch(page, fingers, on, true); await pinch(page, fingers, on, true); expect(await scale(page)).toBeCloseTo(1, 1); };
+    await goOn(page, run);
+    await both(6);
+    await expect(marked).toHaveCount(0);
+    await expect(page.locator('.known')).toHaveCount(0);
+    await tapBlock(page, 9);
+    await both(9);
+    await expect(marked).toHaveAttribute('data-testid', 'block-9');
+    await both(6);
+    await expect(marked).toHaveAttribute('data-testid', 'block-9');
+    await press(page.getByRole('button', { name: 'Back', exact: true }));
+    await tap(page, 'job-soil');
+    await both(6);
+    await expect(marked).toHaveCount(0);
+    await tap(page, 'all');
+    const all = await marked.count();
+    expect(all).toBeGreaterThan(1);
+    await both(6);
+    await expect(marked).toHaveCount(all);
+    expect((await kept(page)).run).toEqual(run);
   });
   test('do not make a morning larger in the middle of it, nor the lift, nor do two quick taps', async ({ page }) => {
     const fingers = await page.context().newCDPSession(page), run = at('hunt');
