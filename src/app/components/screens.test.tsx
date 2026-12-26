@@ -376,7 +376,7 @@ it('says while playing that nothing is being saved, for as long as that is so', 
   expect(status).toBeEmptyDOMElement();
   kept.full = true;
   act(() => { game.go('kennel'); game.quickLesson(); });
-  expect(status).toHaveTextContent('Nothing is saved');
+  await vi.waitFor(() => { expect(status).toHaveTextContent('Nothing is saved'); });
   // On a morning out it stays there for a screen reader, which would not hear of one that comes back already filled.
   Object.assign(game.state as GameState, { labour: 2 });
   await act(async () => { game.train(); await Promise.resolve(); });
@@ -386,14 +386,28 @@ it('says while playing that nothing is being saved, for as long as that is so', 
   expect(screen.getByRole('status')).toHaveAttribute('data-mood');
   kept.full = false;
   act(() => { game.endOuting(); });
-  expect(status).toBeEmptyDOMElement();
+  await vi.waitFor(() => { expect(status).toBeEmptyDOMElement(); });
 });
 it('says so too over a save from a newer version', async () => {
   const kept = store('{"version":2}'), game = new Game(kept);
   render(<App game={game} />);
   await screen.findByTestId('start');
   tap('start'); wait(); tap('letter');
-  expect(screen.getByTestId('unsaved')).toHaveTextContent('Nothing is saved');
+  expect(await screen.findByText('Nothing is saved')).toBe(screen.getByTestId('unsaved'));
+});
+it('fills what says so only once it is there, or a screen reader would not hear it, from the first start on and after each return', async () => {
+  const kept = store(), game = new Game(kept);
+  kept.full = true;
+  render(<App game={game} />);
+  await screen.findByTestId('start');
+  const heard = async (): Promise<void> => {
+    expect(screen.getByTestId('unsaved')).toBeEmptyDOMElement();
+    await vi.waitFor(() => { expect(screen.getByTestId('unsaved')).toHaveTextContent('Nothing is saved'); });
+  };
+  tap('start'); wait(); await heard();
+  tap('letter'); wait();
+  click('Almanac'); wait(); click('Close'); wait(); await heard();
+  click('Menu'); wait(); tap('continue'); await heard();
 });
 
 it('shows the pages found, blanks for the rest, and keeps the line in the notebook', async () => {

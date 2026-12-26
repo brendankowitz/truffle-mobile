@@ -29,10 +29,15 @@ export function Play({ game, state }: Props): ReactElement {
   return (
     <>
       <Farmstead game={game} state={state} />
-      {/* Always there, or a screen reader would not hear it change. On a morning out it would lie over the rows. */}
-      <p className={game.outing === null ? 'unsaved' : 'unseen'} aria-live="polite" data-testid="unsaved">{game.saves ? '' : 'Nothing is saved'}</p>
+      <Unsaved saves={game.saves} hunting={game.outing !== null} />
     </>
   );
+}
+/** Always there, and empty at first: a screen reader only tells of what changes in it. On a morning out it would lie over the rows. */
+function Unsaved({ saves, hunting }: { readonly saves: boolean; readonly hunting: boolean }): ReactElement {
+  const [says, setSays] = useState('');
+  useEffect(() => { const soon = setTimeout(() => { setSays(saves ? '' : 'Nothing is saved'); }, 100); return () => { clearTimeout(soon); }; }, [saves]);
+  return <p className={hunting ? 'unseen' : 'unsaved'} aria-live="polite" data-testid="unsaved">{says}</p>;
 }
 function Farmstead({ game, state }: Props): ReactElement {
   const top = useRef<HTMLDivElement>(null), bottom = useRef<HTMLDivElement>(null), [ledger, setLedger] = useState(false), hunting = game.outing !== null, working = state.phase === 'work' && !hunting;
