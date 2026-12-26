@@ -148,6 +148,15 @@ it('goes on calling the button All when nothing can be paid for', async () => {
   tap('job-lime');
   for (let i = 0; i < 2; i += 1) { expect([game.held?.blocks, screen.getByTestId('all').textContent]).toEqual([[], 'All']); tap('all'); }
 });
+it('leans the label of a block by the width of the page, and not of the part that somebody has made larger', async () => {
+  const wide = vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(400);
+  vi.stubGlobal('innerWidth', 200);
+  await at(orchard({}));
+  StageStub.last.spotOf.mockReturnValue({ x: 100, y: 300, up: 20, under: false } as unknown as null);
+  act(() => { screen.getByTestId('block-3').focus(); });
+  expect((document.querySelector('.tag') as HTMLElement).style.transform).toContain('translate(-25%');
+  wide.mockRestore(); vi.unstubAllGlobals();
+});
 it('buys and earns on the farm, and offers tours only after the first truffle', async () => {
   const { state } = await at(orchard({}), 'Farm');
   expect(screen.getByTestId('tour')).toBeDisabled();
