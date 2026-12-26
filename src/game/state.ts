@@ -10,7 +10,7 @@ export interface Reading { readonly value: number; readonly at: number }
 export interface Range { readonly lo: number; readonly hi: number; readonly at: number }
 /** Every kind has words of its own on the last sheet, and there are none for any other. */
 const NOTE_KINDS = ['planted', 'sour', 'dry', 'rival', 'thin', 'raked', 'pigs', 'brule', 'mating', 'limed'] as const;
-/** Something that happened to a block out of sight, kept for "What the ground knew". The value of `limed` counts the harvests that the lime cost. */
+/** Something that happened to a block out of sight, kept for "What the ground knew". The value of `limed` is the kilograms that the lime cost, beside the block's `given`. */
 export interface Note { readonly at: number; readonly kind: (typeof NOTE_KINDS)[number]; value: number }
 
 export interface Block {

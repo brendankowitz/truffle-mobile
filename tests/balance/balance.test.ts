@@ -80,12 +80,13 @@ describe('the mistakes that lose', () => {
 
 describe('too much lime', () => {
   const told = (runs: readonly Run[]) => runs.flatMap(({ state }) => replayOf(state) ?? []);
-  const counted = ({ notes }: Replay): boolean => notes.some(({ kind, value }) => kind === 'limed' && value > 0);
+  /** Below four fifths a fault counts, whatever it is. */
+  const cost = ({ notes, given }: Replay): boolean => notes.some(({ kind, value }) => kind === 'limed' && value > 0 && given / (given + value) <= 0.8);
 
   // Somebody who tops up without testing overshoots in many runs.
-  it('is never passed over as nothing wrong', () => {
+  it('is never passed over as nothing wrong where it cost a fifth or more, or still costs', () => {
     const replays = told(untested);
-    expect(replays.filter((replay) => (replay.ph > GROUND.most || counted(replay)) && (replay.cause === 'fine' || replay.cause === 'late'))).toEqual([]);
+    expect(replays.filter((replay) => (replay.ph > GROUND.most || cost(replay)) && (replay.cause === 'fine' || replay.cause === 'late'))).toEqual([]);
     expect(replays.filter(({ cause }) => cause === 'limed').length).toBeGreaterThanOrEqual(30);
   });
 

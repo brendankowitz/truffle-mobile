@@ -101,6 +101,9 @@ describe('what the ground knew', () => {
   it('names lime that cost a harvest, though rain has since brought the pH down', () => {
     expect(looked({ ph: 8.2 }, [{ kind: 'limed', at: 9, value: 1 }])?.cause).toBe('limed');
   });
+  it.each([[0.3, 60, 'limed'], [0.2, 50, 'fine'], [0.3, 75, 'mating']])('weighs past lime by the kilograms that it cost: %f beside each one given, with mating types at %i, is %s', (value, mating, cause) => {
+    expect(looked({ ph: 8.2, mating }, [{ kind: 'limed', at: 9, value }])?.cause).toBe(cause);
+  });
 
   it('says nothing of lime that came down again before any harvest', () => {
     expect(looked({ ph: 8.2 }, [{ kind: 'limed', at: 9, value: 0 }])?.cause).toBe('fine');
@@ -221,7 +224,7 @@ describe('what is written down as it happens', () => {
     expect(block.notes.filter((one) => one.kind === kind).map(({ at }) => at)).toEqual([first]);
   });
 
-  it('notes too much lime in the season the ground first goes past it, once, with no harvest yet counted', () => {
+  it('notes too much lime in the season the ground first goes past it, once, with nothing yet lost', () => {
     const { state, block } = planted(32, { ph: 8.3, given: 1 });
     growGround(state);
     expect(block.notes.filter((one) => one.kind === 'limed')).toEqual([]);
@@ -241,14 +244,18 @@ describe('what is written down as it happens', () => {
     return block.notes.filter((one) => one.kind === 'limed');
   };
 
-  it('counts each harvest that too much lime cost, and takes the note at the first if there is none', () => {
-    const { state, block } = planted(39, { ph: 8.4 });
-    expect(lift(state, block)).toEqual([{ at: 39, kind: 'limed', value: 1 }]);
+  it('adds up what too much lime cost, and takes the note at the first harvest if there is none', () => {
+    const { state, block } = planted(39, { ph: 8.4, given: 0 });
+    // Every seven tenths that came up would have been a whole.
+    const cost = (): number => (block.given * 0.3) / 0.7;
+    expect(lift(state, block)).toEqual([{ at: 39, kind: 'limed', value: expect.closeTo(cost(), 9) as number }]);
     yearOn(state);
-    expect(lift(state, block)).toEqual([{ at: 39, kind: 'limed', value: 2 }]);
+    expect(lift(state, block)).toEqual([{ at: 39, kind: 'limed', value: expect.closeTo(cost(), 9) as number }]);
+    const all = cost(), before = block.given;
     yearOn(state);
     block.ph = 8.3;
-    expect(lift(state, block)).toEqual([{ at: 39, kind: 'limed', value: 2 }]);
+    expect(lift(state, block)).toEqual([{ at: 39, kind: 'limed', value: expect.closeTo(all, 9) as number }]);
+    expect(block.given).toBeGreaterThan(before);
   });
 
   it('counts no harvest without black truffle under the block', () => {

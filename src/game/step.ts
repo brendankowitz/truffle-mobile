@@ -4,7 +4,7 @@ import { isWhole } from './check';
 import { BLOCKS, COSTS, CONTRACTS, FENCE, GROUND, IRRIGATION, isCompanion, JOBS, LABOUR, LAST_SEASON, LIFELINES, OFF_FARM, PUPPY, SALE, seasonOf, STOCKS, TOUR, TREES_A_BLOCK, yearOf, type Companion, type JobId, type Lifeline, type Stock, type Tree } from './content';
 import { findRate, NATURE, playWith, teach } from './dog';
 import { answer, begin, canChoose, happens, LABELS } from './events';
-import { cropOf, growGround, note, showFlies } from './ground';
+import { cropOf, growGround, note, phShare, showFlies } from './ground';
 import { GRADES, type HuntResult } from './hunt';
 import { closeYear, creditLeft, goalMet, seasonCosts, sell, tourPays } from './money';
 import { between, book, clamp, roll, type Block, type GameState, type Sky, type Way } from './state';
@@ -160,10 +160,10 @@ function hunted(state: GameState, result: HuntResult | null): void {
   for (const block of state.blocks) {
     const { black, rival } = cropOf(state, block), kg = black * rate * between(state, 0.88, 1.12);
     if (black + rival <= 0) continue;
-    // The note of too much lime shows no number, so its value counts the harvests that the lime cost.
+    // The note of too much lime shows no number, so its value holds the kilograms that the lime cost, weighed as what was given is.
     if (black > 0 && block.ph > GROUND.most) {
       note(state, block, 'limed', 0);
-      for (const kept of block.notes) if (kept.kind === 'limed') kept.value += 1;
+      for (const kept of block.notes) if (kept.kind === 'limed') kept.value += kg / phShare(block.ph) - kg;
     }
     if (crop.way === 'rake') { crop.black += kg * 0.45; crop.over += kg * 0.1; crop.unripe += kg * 0.45; block.hurt = Math.min(0.8, block.hurt + 0.15); note(state, block, 'raked', 1); }
     else { crop.black += kg * 0.95 * home; crop.over += kg * 0.05 * home; }
