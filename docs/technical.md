@@ -115,7 +115,7 @@ There is no clock outside the hunt. The state has a `phase`, each command is onl
 1. **Open.** The season gets 5 labour, more or less by a Season Card, and its weather. In winter it also gets a market price. If there is fruit, there may be flies, and Ferris swears by a block. An event may come first.
 2. **Work.** The player spends labour and money. Winter adds the harvest: choose who looks and where to start, hunt, then sell.
 3. **End.** The weather acts on the ground. Upkeep, interest, dog food, pumping and storm repairs go out, and hay money comes in.
-4. **Evening.** The weather is told, and two Season Cards are dealt. The last six dealt do not come again. Taking one opens the next season.
+4. **Evening.** The weather is told, and two Season Cards are dealt. The last six dealt do not come again, unless too few others fit. Taking one opens the next season.
 
 Winter's weather shows at once, because it decides whether there are flies. In the other seasons it shows in the evening. The card "An old forecaster" settles next summer's weather, and the panel says what it will be until that summer is over.
 
@@ -150,7 +150,7 @@ Two things are decided by the seed, and not told beforehand. In 38% of runs the 
 
 A dressing before planting adds 0.6, a top-up 0.3, and rain takes 0.013 a season away again. Below 7.5 the roots shrink back as well. Above 8.3 they do not, so that loss ends as soon as the pH has come down.
 
-The loss above 8.3 is an invention, made so that lime can be overdone. The design has no such rule, and the source for the Almanac gives no figure for it.
+The shares below 8.3 and what lime adds are the design's. The rest is the game's own, without a source: how fast rain takes the lime away, that roots shrink in sour ground, and the loss above 8.3, which is there so that lime can be overdone. The source for the Almanac gives no figure for that loss.
 
 ### What the replay tells
 
@@ -227,9 +227,9 @@ Saves are written as version 2. Version 1 is what the first release wrote. When 
 | The pH a soil test found | Read anew by `readPh`, if the ground still has the pH that the test rounded |
 | The basket | Without the winter truffle that somebody had already noticed, which the first release left in |
 
-**A save from a newer version is never written over**, unless the player clears it. The title says so.
+**A save from a newer version is never written over**, and the game offers no way to clear it. The title says what to do.
 
-**To add a field to the state**, give it a check in `isState` and raise `VERSION`. Then fill the field in `parseProfile` for every older version, before `isRun` looks at the run. Without that, everybody's open orchard is dropped.
+**To add a field to the state**, give it a check in `isState` and raise `VERSION`. Then fill the field in `parseProfile` before `isRun` looks at the run, or everybody's open orchard is dropped. `fromFirst` is for version 1 only, so runs from version 2 need a step of their own.
 
 ### Two windows
 
@@ -238,7 +238,7 @@ All windows share one save. When one saves, the others take that in and go back 
 A window left open from before an update still writes version 1. Two rules keep it from undoing a newer game:
 
 - **Who gives way.** A new window takes over what an old one plays only until somebody has played in the new one.
-- **Putting back.** When an old window writes over a save that a new one holds, the new one writes it back at once.
+- **Putting back.** When an old window writes over a save that a new one holds, the new one writes it back: at once if it is awake, and otherwise when it next saves.
 
 ## Without a net
 
@@ -346,7 +346,7 @@ REPORT=1 npx vitest run tests/balance/report.test.ts --reporter=verbose
 | Learner without paid work | 68% | 9.5 | 14% | 16.9 | 34.8 | $27,800 |
 | First-timer | 0% | | 97% | 1.6 | 2.0 | -$100 |
 
-Those who train a companion refuse the Season Card that brings Mudge for less, so that all five start alike. The learner trains Mudge, hunts less well, promises less, plants a third in oak, and neither tests, tops up nor weeds. The one without paid work plants only hazel, weeds, and borrows when short. The first-timer limes twice, never tops up, tests or takes paid work, trains Mudge, and plants a third in oak.
+The five in the "Trains" rows refuse the Season Card that brings Mudge for less, so that they start alike. The learner trains Mudge, hunts less well, promises less, plants a third in oak, and neither tests, tops up nor weeds. The one without paid work plants only hazel, weeds, and borrows when short. The first-timer limes twice, never tops up, tests or takes paid work, trains Mudge, and plants a third in oak.
 
 What it shows:
 
@@ -354,7 +354,7 @@ What it shows:
 - **Lime decides the run.** Two dressings without top-ups never win, however good the rest is.
 - **Cheap trees leave more cash early and less truffle late**, and win about half to three quarters of the time.
 - **No companion is a wrong choice.** Over eight other draws of 400 seeds, a learner's wins with any of them were within 3 points of those with Mudge. The piglet is furthest behind, with 3% less truffle and 5% less cash in year 10. A late buyer sees the difference sooner: for one who brings the companion home in the spring of year 5, that winter's harvest is about a tenth above Mudge's with the dachshund or the piglet, 2% above with the cavalier and 3% below with the beagle.
-- **The piglet is hard on a player who is slow to praise**, which the table cannot show, because it gives every companion the same score for the hunt. In 1,000 runs with the mornings really walked, a learner who always took seven seconds won 73% with the piglet and 84% with Mudge. One who took a second and a half did as well with either, to within a point. "Patient dogs" in the settings takes the difference away.
+- **The piglet is hard on a player who is slow to praise**, which the table cannot show, because it gives every companion the same score for the hunt. In 1,000 runs with the mornings really walked, a learner who always took seven seconds won about 73% with the piglet and 84% with Mudge. That is one scripted way of walking. Another gave 82% and 89%, so trust the direction more than the figures. One who took a second and a half did as well with either, to within a point. "Patient dogs" in the settings takes the difference away.
 - **The Lifeline is not at 30% for a script that errs like a beginner.** It is at 97% for the first-timer. That says how hard those habits are punished, not how often people will have them.
 
 **Does irrigation pay?** On hazel, yes, unless the summers are kind. This compares cash less all debts at the end, for the careful grower with and without it, over 2,400 other seeds:
