@@ -51,7 +51,7 @@ def press_ring(r, t, loc, col):
 def hunt_tree(out, kind):
     """One bare winter tree, seen from high up, for the morning's hunt."""
     from trees import tree
-    reset(); stage(150, 190, 75, 150, px=150, elev=math.radians(48)); tree(0, 0, 1.0, random.Random(kind), kind, 'winter'); pull(f'{out}/hunt-{kind}.png', 150, 190, seed=4, shadow=.4)
+    reset(); stage(182, 190, 75, 150, px=150, elev=math.radians(48)); tree(0, 0, 1.0, random.Random(kind), kind, 'winter'); pull(f'{out}/hunt-{kind}.png', 182, 190, seed=4, shadow=.4)
 
 def ground(out):
     """Winter grass and leaves. Drawn flat, and tiled by the game."""
