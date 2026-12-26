@@ -146,7 +146,8 @@ test('clearing the save asks first, and then forgets everything', async ({ page 
   const sure = page.getByRole('button', { name: /^Forget everything/ });
   await expect(sure).toBeVisible();
   expect((await kept(page)).run).not.toBeNull();
-  await expect(async () => { await sure.tap({ timeout: 1_000 }); await expect(sure).toHaveCount(0, { timeout: 500 }); }).toPass();
+  // A tap that came too early is not taken, and one that was may not show at once.
+  await expect(async () => { if (await sure.count() > 0) await sure.tap({ timeout: 1_000 }); await expect(sure).toHaveCount(0, { timeout: 500 }); }).toPass();
   await expect(page.getByTestId('start')).toContainText('Open the gate');
   await expect(page.getByTestId('continue')).toHaveCount(0);
   expect((await kept(page)).run).toBeNull();
