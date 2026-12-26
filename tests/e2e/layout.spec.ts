@@ -326,6 +326,28 @@ for (const large of [false, true]) for (const size of SIZES) test(`what says so 
   for (const css of ['[data-testid=home]', '.head .when b', '.head .left']) { const other = await boxOf(css); expect(line.y >= other.y + other.height || line.x >= other.x + other.width || line.x + line.width <= other.x, `clear of ${css}`).toBe(true); }
 });
 
+// "Go home?" hangs a tag under its button, which is where the header has made a line for this.
+for (const large of [false, true]) for (const size of SIZES) test(`what asks about going home does not lie over what says so: ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
+  await page.setViewportSize(size);
+  await goOn(page, at('winter'), { settings: { ...newProfile().settings, large } });
+  await full(page);
+  await setOut(page);
+  await expect(page.getByTestId('unsaved')).toHaveText('Nothing is saved');
+  await expect(page.getByTestId('skip')).toBeEnabled();
+  await settled(page);
+  const boxOf = async (css: string): Promise<{ x: number; y: number; width: number; height: number }> => { const box = await page.locator(css).boundingBox(); if (box === null) throw new Error(`${css} is not on the screen`); return box; };
+  const head = await boxOf('.head.hunt');
+  await tap(page, 'home');
+  await expect(page.locator('[data-testid=home] .tag')).toBeVisible();
+  await settled(page);
+  const tag = await boxOf('[data-testid=home] .tag'), line = await boxOf('[data-testid=unsaved]');
+  expect(tag.y, 'the tag begins below the line').toBeGreaterThanOrEqual(line.y + line.height);
+  expect(await boxOf('.head.hunt')).toEqual(head);
+  expect(Math.min(tag.x, tag.y)).toBeGreaterThanOrEqual(0);
+  expect(tag.x + tag.width).toBeLessThanOrEqual(size.width);
+  expect(tag.y + tag.height).toBeLessThanOrEqual(size.height);
+});
+
 // It comes a moment after the title does, when a thumb may be on its way to a button.
 for (const large of [false, true]) for (const size of SIZES) test(`what says so on the title moves no button: ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
   await page.setViewportSize(size);

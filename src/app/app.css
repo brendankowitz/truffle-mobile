@@ -71,6 +71,8 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 /* On a morning the rows have all the room between the header and the dock, so it gets a line of the header to itself. The picture makes way. */
 .head.hunt:has(~ .unsaved.morning:not(:empty)) { flex-wrap: wrap; }
 .head.hunt:has(~ .unsaved.morning:not(:empty))::after { content: ''; flex-basis: 100%; height: calc(22px * var(--k)); }
+/* The tag under "Go home" goes down by as much as the header has grown, its gap included. */
+.head.hunt:has(~ .unsaved.morning:not(:empty)) .go .tag { top: calc(100% + 18px + 22px * var(--k)); }
 .unsaved.morning:not(:empty) { position: absolute; left: 50%; top: calc(var(--head, 92px) - 7px); transform: translate(-50%, -100%); white-space: nowrap; pointer-events: none; }
 .foot .unsaved:not(:empty) { width: fit-content; margin: 0 auto 8px; }
 .tw .below[aria-pressed='true'] { background: var(--ink); color: var(--paper); }
