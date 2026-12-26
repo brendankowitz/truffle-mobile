@@ -544,6 +544,37 @@ describe('a later save of the same version that no event told of', () => {
     game.goOn(); game.do({ type: 'end' });
     expect([versionIn(kept), kept.profile().run?.seed]).toEqual([newProfile().version, 9]);
   });
+  it('is not taken up by a third window either, since the version that was written over is put back at once', async () => {
+    const { game, kept, state } = await playing(newGame(5));
+    game.do({ type: 'end' });
+    const was = kept.text, stale = old(newGame(5));
+    kept.text = stale;
+    window.dispatchEvent(new StorageEvent('storage', { key: KEY, oldValue: was, newValue: stale }));
+    expect([kept.text, game.screen]).toEqual([was, 'play']);
+    const third = (await open(kept)).game;
+    game.do({ type: 'card', pick: 0 });
+    expect([third.profile.run?.phase, game.screen, state.season]).toEqual(['evening', 'play', 1]);
+  });
+  it.each<readonly [string, (was: string | null, stale: string) => StorageEventInit]>([
+    ['something else than what this page holds', (_, stale) => ({ oldValue: later(), newValue: stale })], ['a save that is gone again', (was) => ({ oldValue: was, newValue: old(newGame(7)) })],
+  ])('is not put back when it wrote over %s', async (_, event) => {
+    const { game, kept } = await playing(newGame(5)), stale = old(newGame(5));
+    game.do({ type: 'end' });
+    const was = kept.text;
+    kept.text = stale;
+    window.dispatchEvent(new StorageEvent('storage', { key: KEY, ...event(was, stale) }));
+    expect(kept.text).toBe(stale);
+  });
+  it('is put back only once by each of two windows, which then hold the same game', async () => {
+    const kept = store({ run: newGame(5) }), one = (await open(kept)).game, two = (await open(kept)).game;
+    one.goOn(); one.do({ type: 'end' });
+    const tell = (oldValue: string | null): void => { window.dispatchEvent(new StorageEvent('storage', { key: KEY, oldValue, newValue: kept.text })); };
+    tell(null);
+    const was = kept.text, stale = old(newGame(5)), { writes } = kept;
+    kept.text = stale; tell(was);
+    for (let i = 0; i < 5; i += 1) tell(stale);
+    expect([kept.writes - writes, kept.text, one.profile.run?.phase, two.profile.run?.phase]).toEqual([1, was, 'evening', 'evening']);
+  });
   it('is not the game of the version before when everything has been forgotten here', async () => {
     const { game, kept } = await playing(newGame(5));
     game.forget();

@@ -96,7 +96,11 @@ export class Game {
     window.addEventListener('storage', ({ newValue }) => { this.#own = this.#own.filter((text) => text !== newValue); });
     window.addEventListener('pageshow', () => { this.#stepBack(); });
     // Other pages of the same site write things too.
-    window.addEventListener('storage', ({ key }) => { if (key === KEY || key === null) this.#stepBack(); });
+    window.addEventListener('storage', ({ key, oldValue, newValue }) => {
+      if ((key !== KEY && key !== null) || this.#stepBack()) return;
+      // An old window has written over just what this page holds, so it is put back before a third one takes that up. An old window never answers a newer save, and a page only ever answers an old one, so this ends.
+      if (oldValue !== null && oldValue === this.#seen && newValue === this.#store.read() && isOld(newValue)) this.#save();
+    });
     // A browser only lets sound start inside a tap, or inside a key that does the same.
     const unlock = (): void => { if (this.profile.settings.sound) this.#sound.unlock(); };
     window.addEventListener('pointerup', unlock);
@@ -358,6 +362,8 @@ export class Game {
   }
 }
 
+/** Whether an older version wrote it. */
+function isOld(text: string | null): boolean { try { const raw: unknown = JSON.parse(text ?? ''); return isRecord(raw) && isWhole(raw['version'], 1, newProfile().version - 1); } catch { return false; } }
 /** Whether this version did not write it. Nothing at all counts as that too. */
 function isForeign(text: string | null): boolean { try { const raw: unknown = JSON.parse(text ?? ''); return !isRecord(raw) || raw['version'] !== newProfile().version; } catch { return true; } }
 /**
