@@ -137,6 +137,32 @@ describe('the version of a save', () => {
     expect(parseProfile(JSON.stringify({ ...old, run: { ...old.run, years } }))).toStrictEqual({ writable: true, profile: { ...old, version: 2, run: null } });
   });
 
+  describe('at the wrong truffle that was passed off', () => {
+    /** As the first release left it: all that was passed off counts as black, whether or not anybody noticed. */
+    const passed = (outcome: 'caught' | 'away', change: (state: GameState) => void = () => undefined): Profile['run'] => {
+      const run = structuredClone(old.run);
+      Object.assign(run, { phase: 'event', seen: [...run.seen, 'wrong'], event: { id: 'wrong', step: 'told', choice: 2, outcome, right: false }, crop: { black: 5.3, over: 0.2, unripe: 0, rival: 0, quality: 1, way: 'hire' }, news: outcome === 'caught' ? [{ what: 'Money back, with an apology', amount: -1_500 }] : [] });
+      Object.assign(run.years.at(-1) ?? {}, { kg: 4.1 });
+      change(run);
+      return parseProfile(JSON.stringify({ ...old, run })).profile.run;
+    };
+    const market = (state: GameState): void => { Object.assign(state, { phase: 'market', event: null }); };
+
+    it.each([['when it is told', () => undefined], ['at the market after it', market]])('takes out of the basket what was found out, %s', (_, change) => {
+      expect(passed('caught', change)?.crop).toEqual({ black: 3.9, over: 0.2, unripe: 0, rival: 0, quality: 1, way: 'hire' });
+    });
+    it.each([['when it is told', () => undefined], ['at the market after it', market]])('leaves in it what nobody noticed, %s', (_, change) => {
+      expect(passed('away', change)?.crop?.black).toBe(5.3);
+    });
+    it('leaves alone a basket that has been sold', () => {
+      expect(passed('caught', (state) => { Object.assign(state, { phase: 'work', event: null, crop: null }); })).toMatchObject({ phase: 'work', crop: null });
+    });
+    it('leaves alone a save of this version, which has put it right itself', () => {
+      const run = { ...passed('caught'), crop: { black: 5.3, over: 0.2, unripe: 0, rival: 0, quality: 1, way: 'hire' } };
+      expect(parseProfile(JSON.stringify({ ...old, version: 2, run })).profile.run?.crop?.black).toBe(5.3);
+    });
+  });
+
   it('lets the run of a version 1 save be played to the end, and saved on the way', () => {
     const { profile } = parseProfile(save1);
     if (profile.run === null) expect.fail('dropped');

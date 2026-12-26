@@ -1,6 +1,7 @@
 /** What is kept between visits: the orchard that is open, the Almanac, the notebook and the settings. */
 import { isRecord, isWhole } from '@game/check';
 import { isCompanion } from '@game/content';
+import { APOLOGY } from '@game/events';
 import { NOTHING, type Carry } from '@game/newGame';
 import { isRun } from '@game/saved';
 import type { GameState } from '@game/state';
@@ -30,8 +31,18 @@ export const newProfile = (): Profile => ({ version: VERSION, settings: { sound:
 
 const words = (value: unknown): string[] => (Array.isArray(value) ? value.filter((one) => typeof one === 'string') : []);
 const amount = (value: unknown): number => (typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : 0);
-/** Ledgers kept no line for borrowing before version 2, so what was borrowed then is not known. */
-const withBorrowing = (run: unknown): unknown => (isRecord(run) && Array.isArray(run['years']) ? { ...run, years: run['years'].map((year: unknown) => (isRecord(year) ? { borrowed: 0, ...year } : year)) } : run);
+/** A run as the first release saved it, with what version 2 keeps besides. Whatever is damaged is left as it is, for the checks to find. */
+function fromFirst(run: unknown): unknown {
+  if (!isRecord(run) || !Array.isArray(run['years'])) return run;
+  const { crop, news } = run, last: unknown = run['years'].at(-1);
+  return {
+    ...run,
+    // Its ledger had no line for borrowing, so what was borrowed then is not known.
+    years: run['years'].map((year: unknown) => (isRecord(year) ? { borrowed: 0, ...year } : year)),
+    // It left the wrong truffle among the black after somebody had noticed. The ledger holds what was dug, and the news of a season last until the next.
+    ...(isRecord(crop) && isRecord(last) && Array.isArray(news) && news.some((entry) => isRecord(entry) && entry['what'] === APOLOGY) ? { crop: { ...crop, black: Math.round((Number(last['kg']) - Number(crop['over'])) * 100) / 100 } } : {}),
+  };
+}
 /** Takes from a save whatever can be trusted. A run that cannot is dropped, and nothing else is lost with it. */
 export function parseProfile(text: string | null): { readonly profile: Profile; /** False for a save from a later game, which is left alone. */ readonly writable: boolean } {
   const fresh = newProfile();
@@ -39,7 +50,7 @@ export function parseProfile(text: string | null): { readonly profile: Profile; 
   try { raw = JSON.parse(text ?? 'null'); } catch { return { profile: fresh, writable: true }; }
   if (!isRecord(raw)) return { profile: fresh, writable: true };
   if (isWhole(raw['version'], VERSION + 1)) return { profile: fresh, writable: false };
-  const run = isWhole(raw['version'], VERSION) ? raw['run'] : withBorrowing(raw['run']);
+  const run = isWhole(raw['version'], VERSION) ? raw['run'] : fromFirst(raw['run']);
   const settings = isRecord(raw['settings']) ? raw['settings'] : {}, carry = isRecord(raw['carry']) ? raw['carry'] : {}, set = (key: keyof Settings): boolean => (typeof settings[key] === 'boolean' ? settings[key] : fresh.settings[key]);
   return {
     writable: true,
