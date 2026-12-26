@@ -27,10 +27,13 @@ test('goes away once the game and its styles are there after all', async ({ page
 });
 
 const scale = (page: Page): Promise<number> => page.evaluate(() => visualViewport?.scale ?? NaN);
-/** Two fingers that part, or close, round a place. */
-async function pinch(page: Page, fingers: CDPSession, [x, y]: readonly [number, number], closing = false): Promise<void> {
+/** Two fingers that part, or close, round a place. The first may have come down alone, so much higher up, and slid there. */
+async function pinch(page: Page, fingers: CDPSession, [x, y]: readonly [number, number], closing = false, slid = 0): Promise<void> {
   const points = (apart: number): { x: number; y: number; id: number }[] => [{ x: x - apart, y: y - apart / 3, id: 0 }, { x: x + apart, y: y + apart / 3, id: 1 }], steps = Array.from({ length: 12 }, (_, i) => 20 + i * 8);
   if (closing) steps.reverse();
+  const alone = (left: number): { x: number; y: number; id: number }[] => points(steps[0] ?? 0).slice(0, 1).map((one) => ({ ...one, y: one.y - left }));
+  if (slid > 0) await fingers.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: alone(slid) });
+  for (let left = slid - 5; left >= 0; left -= 5) { await fingers.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: alone(left) }); await page.evaluate(() => new Promise(requestAnimationFrame)); }
   await fingers.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: points(steps[0] ?? 0) });
   for (const apart of steps) { await fingers.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: points(apart) }); await page.evaluate(() => new Promise(requestAnimationFrame)); }
   await fingers.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
@@ -96,6 +99,22 @@ test.describe('two fingers', () => {
     const all = await marked.count();
     expect(all).toBeGreaterThan(1);
     await both(6);
+    await expect(marked).toHaveCount(all);
+    expect((await kept(page)).run).toEqual(run);
+  });
+  for (const slid of [20, 40]) test(`leave the blocks as they are when the first has slid ${slid} px before the second is there`, async ({ page }) => {
+    const fingers = await page.context().newCDPSession(page), run = at('young'), marked = page.locator('[data-testid^=block-][aria-pressed=true]');
+    const both = async (): Promise<void> => { await awake(page); const [place] = await placesOf(page, [6]); if (place === undefined) throw new Error('There is no such block'); const on = [place.x + 20, place.y + slid + 20 / 3] as const; await pinch(page, fingers, on, false, slid); expect(await scale(page)).toBeGreaterThan(1.5); await pinch(page, fingers, on, true); await pinch(page, fingers, on, true); expect(await scale(page)).toBeCloseTo(1, 1); };
+    await goOn(page, run);
+    await both();
+    await expect(marked).toHaveCount(0);
+    await expect(page.locator('.known')).toHaveCount(0);
+    await tap(page, 'job-soil');
+    await both();
+    await expect(marked).toHaveCount(0);
+    await tap(page, 'all');
+    const all = await marked.count();
+    await both();
     await expect(marked).toHaveCount(all);
     expect((await kept(page)).run).toEqual(run);
   });

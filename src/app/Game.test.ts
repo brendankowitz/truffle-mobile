@@ -379,8 +379,10 @@ describe('a finger that the browser takes away, as for two that make the page la
     for (const id of marked) game.mark(id, true);
     stroke(game, stage, over);
     expect(game.held?.blocks).not.toEqual(marked);
+    const { version } = game;
     game.cancel();
     expect(game.held?.blocks).toEqual(marked);
+    expect(game.version).toBeGreaterThan(version);
     // It is gone for good: what comes after it does not go on with the stroke.
     stage.blockAt.mockReturnValue(9); game.drag(0, 0);
     expect(game.held?.blocks).toEqual(marked);

@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import '@testing-library/jest-dom/vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { newDog } from '@game/cards';
 import { findRate } from '@game/dog';
 import type { Hunt } from '@game/hunt';
@@ -156,6 +156,37 @@ it('leans the label of a block by the width of the page, and not of the part tha
   act(() => { screen.getByTestId('block-3').focus(); });
   expect((document.querySelector('.tag') as HTMLElement).style.transform).toContain('translate(-25%');
   wide.mockRestore(); vi.unstubAllGlobals();
+});
+describe('fingers on the land', () => {
+  const on = (id: number | null): void => { StageStub.last.blockAt.mockReturnValue(id); };
+  const first = { pointerId: 1, isPrimary: true }, second = { pointerId: 2, isPrimary: false };
+  const land = (): HTMLElement => Object.assign(screen.getByTestId('board'), { setPointerCapture: vi.fn() });
+  const marked = (): (string | undefined)[] => screen.getAllByTestId(/^block-/).filter((one) => one.getAttribute('aria-pressed') === 'true').map((one) => one.dataset['testid']);
+  it.each([['is taken away by the browser', (board: HTMLElement) => fireEvent.pointerCancel(board, first)], ['is joined by a second', (board: HTMLElement) => fireEvent.pointerDown(board, second)]])('undo what the first did when it %s, and it does nothing more', async (_, ends) => {
+    await at(orchard({}));
+    const board = land();
+    on(3); fireEvent.pointerDown(board, first);
+    expect(marked()).toEqual(['block-3']);
+    ends(board);
+    expect(marked()).toEqual([]);
+    tap('job-lime');
+    fireEvent.pointerDown(board, first); on(4); fireEvent.pointerMove(board, first);
+    expect(marked()).toEqual(['block-3', 'block-4']);
+    ends(board);
+    expect(marked()).toEqual([]);
+    on(5); fireEvent.pointerMove(board, first);
+    expect(marked()).toEqual([]);
+  });
+  it('go on leading the dog when a second one comes down', async () => {
+    const { game } = await at(orchard({ dog: { ...newDog(), schooling: 4 } }), 'Kennel');
+    tap('train');
+    await vi.waitFor(() => { expect(game.outing?.ready).toBe(true); });
+    const board = land(), frame = StageStub.last.onFrame.mock.calls[0]?.[0] as (seconds: number) => void;
+    StageStub.last.toField.mockReturnValue({ x: 1, y: 2 } as unknown as null);
+    fireEvent.pointerDown(board, first); fireEvent.pointerDown(board, second);
+    act(() => { frame(0); });
+    expect(StageStub.last.drawHunt.mock.lastCall?.[1]).toEqual({ x: 1, y: 2 });
+  });
 });
 it('buys and earns on the farm, and offers tours only after the first truffle', async () => {
   const { state } = await at(orchard({}), 'Farm');
