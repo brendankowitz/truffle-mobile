@@ -28,6 +28,7 @@ const DAMAGE: Readonly<Record<string, (state: GameState) => void>> = {
   'a tree from no stock': (s) => { block(s, 0, { tree: 'hazel', planted: 0 }); },
   'a tree never planted': (s) => { block(s, 0, { tree: 'hazel', stock: 'diy' }); },
   'a planting of no tree': (s) => { block(s, 0, { stock: 'diy', planted: 0 }); },
+  'a note of no known kind': (s) => { block(s, 0, { notes: [{ at: 0, kind: 'frost' as 'dry', value: 1 }] }); },
   'a start off the map': (s) => { s.start = 20; },
   'a hunch off the map': (s) => { s.ferris = 20; },
   'an event that is missing': (s) => { s.phase = 'event'; },

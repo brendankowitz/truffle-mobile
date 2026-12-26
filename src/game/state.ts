@@ -8,8 +8,10 @@ export type Sky = 'fair' | 'dry' | 'wet' | 'frost' | 'storm' | 'still';
 export interface Reading { readonly value: number; readonly at: number }
 /** A laboratory never gives one number for living roots. */
 export interface Range { readonly lo: number; readonly hi: number; readonly at: number }
+/** Every kind has words of its own on the last sheet, and there are none for any other. */
+const NOTE_KINDS = ['planted', 'sour', 'dry', 'rival', 'thin', 'raked', 'pigs', 'brule', 'mating', 'limed'] as const;
 /** Something that happened to a block out of sight, kept for "What the ground knew". The value of `limed` counts the harvests that the lime cost. */
-export interface Note { readonly at: number; readonly kind: 'planted' | 'sour' | 'dry' | 'rival' | 'thin' | 'raked' | 'pigs' | 'brule' | 'mating' | 'limed'; value: number }
+export interface Note { readonly at: number; readonly kind: (typeof NOTE_KINDS)[number]; value: number }
 
 export interface Block {
   readonly id: number;
@@ -132,7 +134,7 @@ const sky = one('fair', 'dry', 'wet', 'frost', 'storm', 'still'), keysOf = (of: 
 const block = shape<Block>({
   id: count, tree: orNull(keysOf(TREES)), stock: orNull(keysOf(STOCKS)), planted: orNull(count), ph: number, water: number, roots: number, room: number, rival: number, mating: number, thirsty: flag, hurt: number,
   doses: count, topped: count, tended: flag, limed: flag, brule: flag, flies: flag, given: number,
-  known: shape<Block['known']>({ ph: reading, water: reading, roots: range, rival: range, mating: reading }), notes: list(shape<Note>({ at: count, kind: text, value: number })),
+  known: shape<Block['known']>({ ph: reading, water: reading, roots: range, rival: range, mating: reading }), notes: list(shape<Note>({ at: count, kind: one(...NOTE_KINDS), value: number })),
 });
 const event = one('pigs', 'wrong', 'cabbage');
 /** Whether a save holds a run that can be gone on with. One bad field can stop a game for good, so each is looked at. */
