@@ -87,13 +87,13 @@ it('says what to do about a save from a newer version, and does not offer to cle
   click('Settings'); wait();
   expect(screen.getByRole('button', { name: 'Clear the save' })).toBeInTheDocument();
   click('Done'); wait();
-  kept.text = JSON.stringify({ version: 2 });
+  kept.text = JSON.stringify({ version: newProfile().version + 1 });
   act(() => { window.dispatchEvent(new StorageEvent('storage', { key: KEY })); });
   expect(screen.queryByTestId('continue')).toBeNull();
   expect(screen.getByText(/newer version/)).toHaveTextContent('This save is from a newer version. Close this window and open the game again. Until then nothing you play here is saved, and nothing is written over it.');
   click('Settings'); wait();
   expect(screen.queryByRole('button', { name: 'Clear the save' })).toBeNull();
-  expect([game.kept, kept.text]).toEqual([false, JSON.stringify({ version: 2 })]);
+  expect([game.kept, kept.text]).toEqual([false, JSON.stringify({ version: newProfile().version + 1 })]);
 });
 it('gives the land the same room while somebody has made the page larger, when an iPhone says that its window is smaller', async () => {
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) { return { top: this.closest('.dock') !== null ? 600 : 0, bottom: this.matches('.head') ? 90 : 844 } as DOMRect; });
@@ -415,7 +415,7 @@ it('asks who goes looking and where they start', async () => {
 it('says so as soon as another tab brings a save from a newer version', async () => {
   const { game, kept } = await title();
   expect(screen.queryByText(/newer version/)).toBeNull();
-  kept.text = JSON.stringify({ version: 2 });
+  kept.text = JSON.stringify({ version: newProfile().version + 1 });
   act(() => { window.dispatchEvent(new StorageEvent('storage', { key: KEY })); });
   expect(game.screen).toBe('title');
   expect(screen.getByText(/newer version/)).toBeInTheDocument();
@@ -508,7 +508,7 @@ it('shows how the morning goes by and what the dog is doing while nothing else h
   stop();
 });
 it('says nothing more of a newer version once its save is gone', async () => {
-  const kept = store('{"version":2}'), game = new Game(kept);
+  const kept = store(JSON.stringify({ version: newProfile().version + 1 })), game = new Game(kept);
   render(<App game={game} />);
   await screen.findByTestId('start');
   expect(screen.getByText(/newer version/)).toBeInTheDocument();
@@ -563,7 +563,7 @@ it('says while playing that nothing is being saved, for as long as that is so', 
   await vi.waitFor(() => { expect(status).toBeEmptyDOMElement(); });
 });
 it('says so too over a save from a newer version', async () => {
-  const kept = store('{"version":2}'), game = new Game(kept);
+  const kept = store(JSON.stringify({ version: newProfile().version + 1 })), game = new Game(kept);
   render(<App game={game} />);
   await screen.findByTestId('start');
   tap('start'); wait(); tap('letter');

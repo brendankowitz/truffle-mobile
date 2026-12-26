@@ -353,7 +353,7 @@ export class Game {
 
 /** Whether a save can be taken for what somebody played. A page that holds a game itself is strict: a save that has lost its run is no match for that. */
 function whole(text: string, strict: boolean): boolean {
-  try { const raw: unknown = JSON.parse(text), { profile, writable } = parseProfile(text); return !writable || (isRecord(raw) && (!strict || (raw['version'] === 1 && (raw['run'] === null || profile.run !== null)))); } catch { return false; }
+  try { const raw: unknown = JSON.parse(text), { profile, writable } = parseProfile(text); return !writable || (isRecord(raw) && (!strict || (raw['version'] === profile.version && (raw['run'] === null || profile.run !== null)))); } catch { return false; }
 }
 /** An orchard in its good years, for behind the title. */
 export function showpiece(): GameState {

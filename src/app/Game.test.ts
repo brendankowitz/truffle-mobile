@@ -224,7 +224,7 @@ describe('another tab', () => {
     const { game, kept } = await overtaken(later());
     expect([game.profile.note, kept.profile().note, kept.profile().run?.seed]).toEqual(['from next door', 'from next door', 9]);
   });
-  const NEWER = JSON.stringify({ version: 2, everything: 'else' });
+  const NEWER = JSON.stringify({ version: newProfile().version + 1, everything: 'else' });
   it('leaves a later game alone that arrived while this one was loading', async () => {
     const { game, kept } = await overtaken(NEWER);
     game.begin();
@@ -264,7 +264,7 @@ describe('another tab', () => {
 });
 
 describe('a save from a later game that no event told of', () => {
-  const NEWER = JSON.stringify({ version: 2, everything: 'else' });
+  const NEWER = JSON.stringify({ version: newProfile().version + 1, everything: 'else' });
   it.each([
     ['the page is left and comes back', () => { window.dispatchEvent(new Event('pagehide')); window.dispatchEvent(new Event('pageshow')); }],
     ['something is done', (game: Game) => { game.do({ type: 'end' }); }],
@@ -346,7 +346,7 @@ describe('a save from a later game that no event told of', () => {
     game.begin();
     expect(kept.profile().run).toEqual(game.state);
   });
-  it.each([['is gone', null], ['has been cut short', '{"version":2,']])('is no longer in the way once it %s, and what is played is saved', async (_, there) => {
+  it.each([['is gone', null], ['has been cut short', `{"version":${newProfile().version + 1},`]])('is no longer in the way once it %s, and what is played is saved', async (_, there) => {
     for (const go of [(game: Game) => { game.do({ type: 'end' }); }, () => { window.dispatchEvent(new Event('pageshow')); }, () => { window.dispatchEvent(new StorageEvent('storage', { key: null })); }, () => { window.dispatchEvent(new Event('pagehide')); }]) {
       const { game, kept } = await playing(newGame(5));
       kept.text = NEWER;
@@ -467,6 +467,17 @@ describe('a later save of the same version that no event told of', () => {
     if (screen === 'failed') void game.start();
     await vi.waitFor(() => { expect(game.screen).toBe('title'); });
     expect([game.profile.note, game.profile.run?.seed, kept.profile().run?.seed]).toEqual(['from next door', 9, 9]);
+  });
+  // An old window of the version before may write over it: it can have read the save just before this one's was there.
+  it.each<readonly [string, () => void]>([['the event tells of it', () => { window.dispatchEvent(new StorageEvent('storage', { key: KEY })); }], ['no event does', () => undefined], ['the page is left first', () => { leaves(); }]])('is not what the version before wrote over this game: it is kept, and saved again, when %s', async (_, tell) => {
+    const { game, kept, state } = await playing(newGame(5));
+    game.do({ type: 'end' });
+    kept.text = JSON.stringify({ ...newProfile(), version: 1, run: newGame(5) }, (key, value: unknown) => (key === 'borrowed' ? undefined : value));
+    tell();
+    expect([game.screen, game.state === state, state.phase]).toEqual(['play', true, 'evening']);
+    game.do({ type: 'card', pick: 0 });
+    expect([kept.profile().version, kept.profile().run]).toEqual([newProfile().version, state]);
+    expect(state.season).toBe(1);
   });
   it('is found again each time, when two windows are played in turn', async () => {
     const kept = store({ run: newGame(5) }), one = (await open(kept)).game, two = (await open(kept)).game;

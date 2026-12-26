@@ -140,7 +140,9 @@ const end = async (page: Page): Promise<void> => { await pick(page); await comes
 const digging = async (page: Page, moment: Moment): Promise<ReturnType<typeof morningOf>> => { const twin = morningOf(at(moment), { patient: true }); await lead(page, walk(twin)); await tap(page, 'praise'); await expect(page.getByTestId('lift')).toBeVisible(); return twin; };
 
 /** Another window, already of the next release, saves while this one is on the title. */
-const overtaken = (page: Page): Promise<void> => page.evaluate((key) => { localStorage.setItem(key, '{"version":2}'); window.dispatchEvent(new StorageEvent('storage', { key })); }, KEY);
+/** What a save from the next version may look like. */
+const NEWER = JSON.stringify({ version: newProfile().version + 1 });
+const overtaken = (page: Page): Promise<void> => page.evaluate(([key, text]) => { localStorage.setItem(key, text); window.dispatchEvent(new StorageEvent('storage', { key })); }, [KEY, NEWER] as const);
 
 /** The phone is full, or lets no page keep anything. */
 const full = (page: Page): Promise<void> => page.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; });
@@ -169,7 +171,7 @@ const SCREENS = {
   'the title, with a run and unread pages': ['main:has([data-testid=continue]) [aria-label="2 new pages"]', (page, more) => title('tested')(page, { ...EVERY_PAGE, ...more })],
   'the title, with a run that is over': ['[data-testid=continue]:has-text("How it ended")', (page, more) => title('lastEvening', async () => { await tap(page, 'continue'); await end(page); await page.reload(); await expect(page.getByTestId('start')).toBeVisible(); })(page, { ...EVERY_PAGE, ...more })],
   'the title, asking twice': ['[data-testid=start]:has-text("Leave the old one?")', title('tested', (page) => tap(page, 'start'))],
-  'the title, after a command over a save from a newer version': ['main:has([data-testid=start]):not(:has([data-testid=continue])) .best:has-text("Close this window")', from('market', async (page) => { await page.evaluate((key) => { localStorage.setItem(key, '{"version":2}'); }, KEY); await tap(page, 'sell'); })],
+  'the title, after a command over a save from a newer version': ['main:has([data-testid=start]):not(:has([data-testid=continue])) .best:has-text("Close this window")', from('market', async (page) => { await page.evaluate(([key, text]) => { localStorage.setItem(key, text); }, [KEY, NEWER] as const); await tap(page, 'sell'); })],
   'the title, with a save from a newer version': ['main:has([data-testid=start]):not(:has([data-testid=continue])) .best:has-text("Close this window")', title('tested', overtaken)],
   'the letter': [sheet('Trufflewick is yours'), title(null, (page) => tap(page, 'start'))],
   'the Ground at the start': [`${FREE} .dock:not(:has(.news)) .tiles:has([data-testid=job-lime]):not(:has([data-testid=job-roots]))`, title(null, async (page) => { await tap(page, 'start'); await tap(page, 'letter'); })],
@@ -189,7 +191,7 @@ const SCREENS = {
   'the picture gone on a morning': [`${GONE}:has-text("this morning starts again")`, from('hunt', (page) => graphics(page, true))],
   'the picture gone in a lesson': [`${GONE}:has-text("but not this lesson")`, from('untrained', async (page) => { await tab(page, 'Kennel'); await tap(page, 'train'); await expect(page.getByTestId('skip')).toBeEnabled(); await graphics(page, true); })],
   'something that broke twice': ['[role=alert] button:has-text("Clear the save")', (page) => broken(page, '')],
-  'something that broke twice, with a save from a newer version': ['[role=alert]:not(:has(button:has-text("Clear the save"))):has-text("This version broke too.") .aside:has-text("Close this window")', (page) => broken(page, '{"version":2}')],
+  'something that broke twice, with a save from a newer version': ['[role=alert]:not(:has(button:has-text("Clear the save"))):has-text("This version broke too.") .aside:has-text("Close this window")', (page) => broken(page, NEWER)],
   'something that broke twice, where the save could not be cleared': ['[role=alert]:has-text("The save could not be cleared") button:has-text("Clear the save")', async (page) => { await broken(page, ''); await full(page); await press(page, 'Clear the save'); await page.waitForTimeout(700); await press(page, 'Really lose everything?'); }],
   'planting': ['.holding:has([aria-label=Seedlings]) [data-testid=do]:enabled', from('limed', async (page) => { await tab(page, 'Ground'); await tap(page, 'job-plant'); await tap(page, 'all'); })],
   'a job without choices': ['.holding:not(:has([role=radiogroup])) [data-testid=do]', from('young', (page) => tap(page, 'job-soil'))],
