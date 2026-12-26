@@ -1,13 +1,13 @@
 /** A second tap that comes at once belongs to the sheet that the first one closed. It must not reach what lay underneath. */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { newGame } from '@game/newGame';
 import type { GameState } from '@game/state';
 import { newProfile } from '@progress/profile';
 import { answer, awake, comes, placesOf, tab, tap } from './playing';
-import { after, at, EVERY_PAGE, goOn, kept } from './saves';
+import { after, at, EVERY_PAGE, goOn, kept, KEY } from './saves';
 
-// A busy machine can be too slow to tap again in time. `again` says so, and then the test is worth another try.
-test.describe.configure({ retries: 2 });
+// Whatever goes wrong here now and then is a fault of the game. `slip` sees to a machine that is too slow.
+test.describe.configure({ retries: 0 });
 const WINDOW = 500, SIZES = [{ width: 390, height: 844 }, { width: 390, height: 664 }, { width: 360, height: 640 }] as const;
 interface At { readonly x: number; readonly y: number }
 
@@ -22,23 +22,41 @@ const plain = ((): GameState => {
 /** What the ends of the season and the card leave, and nothing else. */
 const only = (pick: number): Partial<GameState> => { const { cash, labour, loan, fence, irrigation, worked } = after(plain, { type: 'end' }, { type: 'card', pick }); return { cash, labour, loan, fence, irrigation, worked }; };
 
-/** Notes when a click came in, and when the press after it did, as the browser dates them. */
+/** Notes when a click came in, when the last press after it did, as the browser dates them, and when the game listened again. */
 async function watch(page: Page): Promise<void> {
   await page.addInitScript(() => {
-    const times = { closed: 0, pressed: 0 };
+    const times = { closed: 0, pressed: 0, listens: 0 };
     (window as unknown as { times: typeof times }).times = times;
     window.addEventListener('click', () => { if (times.closed === 0) times.closed = performance.now(); }, true);
-    for (const kind of ['pointerdown', 'keydown']) window.addEventListener(kind, ({ timeStamp }) => { if (times.closed > 0 && times.pressed === 0) times.pressed = timeStamp; }, true);
+    for (const kind of ['pointerdown', 'keydown']) window.addEventListener(kind, (event) => { if (times.closed > 0 && !(event as KeyboardEvent).repeat) times.pressed = event.timeStamp; }, true);
+    new MutationObserver(() => { if (times.closed > 0 && !document.documentElement.hasAttribute('data-settling')) times.listens = performance.now(); }).observe(document, { subtree: true, attributeFilter: ['data-settling'] });
   });
 }
 /** Counts from the next click on. */
-const mark = (page: Page): Promise<void> => page.evaluate(() => { Object.assign((window as unknown as { times: object }).times, { closed: 0, pressed: 0 }); });
-const again = async (page: Page): Promise<void> => { const { closed, pressed } = await page.evaluate(() => (window as unknown as { times: { closed: number; pressed: number } }).times); expect(pressed, 'there was a second press').toBeGreaterThan(0); expect(pressed - closed, 'the second press came in time to be a slip').toBeLessThan(WINDOW); };
+const mark = (page: Page): Promise<void> => page.evaluate(() => { Object.assign((window as unknown as { times: object }).times, { closed: 0, pressed: 0, listens: 0 }); });
+const since = (page: Page): Promise<{ pressed: number; listens: number }> => page.evaluate(() => { const { closed, pressed, listens } = (window as unknown as { times: { closed: number; pressed: number; listens: number } }).times; return { pressed: pressed - closed, listens: listens - closed }; });
+/**
+ * Does `act`, from its save on, until the last press came in time to be a slip. On a busy machine it can come too late,
+ * and then it says nothing. Only the time decides, before anybody has looked at what became of the game.
+ */
+async function slip(page: Page, act: () => Promise<void>): Promise<void> {
+  await watch(page);
+  for (let i = 0; i < 5; i += 1) {
+    await act();
+    const { pressed } = await since(page);
+    expect(pressed, 'there was a second press').toBeGreaterThan(0);
+    if (pressed < WINDOW) return;
+    // The game saves when it is left. So this goes to a page of the same site that is no game, and forgets the save there.
+    await page.goto('./icon-512.png');
+    await page.evaluate((key) => { localStorage.removeItem(key); }, KEY);
+  }
+  throw new Error('This machine is too slow to tap twice in half a second');
+}
+const middle = async (one: Locator): Promise<At> => { const box = await one.boundingBox(); if (box === null) throw new Error('It is not on the screen'); return { x: box.x + box.width / 2, y: box.y + box.height / 2 }; };
 const rest = (page: Page, ms: number): Promise<void> => page.waitForTimeout(ms);
 
 /** To the evening of the first season, with the tab open that is to lie under it. Returns where a card lies over a button there that costs or pays at one tap. */
 async function evening(page: Page, name: 'Farm' | 'Bank', card = 0, large = false): Promise<At> {
-  await watch(page);
   await goOn(page, plain, { settings: { ...newProfile().settings, large } });
   await tab(page, name);
   const under = await page.locator('.panel button:enabled').evaluateAll((all) => all.map((one) => { const { left, right, top, bottom } = one.getBoundingClientRect(); return { left, right, top, bottom }; }));
@@ -64,61 +82,61 @@ for (const size of SIZES) for (const name of ['Farm', 'Bank'] as const) for (con
   const large = name === 'Bank' && size.height === 844;
   test(`a card tapped twice does nothing on the ${name}, ${size.width}x${size.height}${large ? ' with larger text' : ''}, ${gap} ms`, async ({ page }) => {
     await page.setViewportSize(size);
-    const { x, y } = await evening(page, name, 0, large);
-    await page.touchscreen.tap(x, y);
-    await rest(page, gap);
-    await page.touchscreen.tap(x, y);
-    const run = await saved(page);
-    await again(page);
-    expect(run).toMatchObject(only(0));
+    await slip(page, async () => {
+      const { x, y } = await evening(page, name, 0, large);
+      await page.touchscreen.tap(x, y);
+      await rest(page, gap);
+      await page.touchscreen.tap(x, y);
+    });
+    expect(await saved(page)).toMatchObject(only(0));
   });
 }
 
 test('nor does a mouse, clicked twice or held down until later', async ({ page }) => {
-  const { x, y } = await evening(page, 'Farm', 1);
-  await page.mouse.click(x, y);
-  await rest(page, 60);
-  await page.mouse.click(x, y);
-  await page.mouse.down();
-  await awake(page); await rest(page, WINDOW);
-  await page.mouse.up();
-  const run = await saved(page);
-  await again(page);
-  expect(run).toMatchObject(only(1));
+  await slip(page, async () => {
+    const { x, y } = await evening(page, 'Farm', 1);
+    await page.mouse.click(x, y);
+    await rest(page, 60);
+    await page.mouse.click(x, y);
+    await page.mouse.down();
+    await awake(page); await rest(page, WINDOW);
+    await page.mouse.up();
+  });
+  expect(await saved(page)).toMatchObject(only(1));
 });
 
 for (const key of ['Enter', 'Space'] as const) test(`nor does ${key}, pressed twice or held down until later`, async ({ page }) => {
-  await evening(page, 'Farm');
-  await page.getByTestId('card-0').focus();
-  await page.keyboard.press(key);
-  // Whoever goes by keys has to get there first. A screen reader can be as quick as this.
-  await page.getByTestId('fence').evaluate((button) => { button.focus(); });
-  await page.keyboard.press(key);
-  await page.keyboard.down(key);
-  await awake(page);
-  for (let i = 0; i < 8; i += 1) { await rest(page, 60); await page.keyboard.down(key); }
-  await page.keyboard.up(key);
-  const run = await saved(page);
-  await again(page);
-  expect(run).toMatchObject(only(0));
+  await slip(page, async () => {
+    await evening(page, 'Farm');
+    await page.getByTestId('card-0').focus();
+    await page.keyboard.press(key);
+    // Whoever goes by keys has to get there first. A screen reader can be as quick as this.
+    await page.getByTestId('fence').evaluate((button) => { button.focus(); });
+    await page.keyboard.press(key);
+    await page.keyboard.down(key);
+    await awake(page);
+    for (let i = 0; i < 8; i += 1) { await rest(page, 60); await page.keyboard.down(key); }
+    await page.keyboard.up(key);
+  });
+  expect(await saved(page)).toMatchObject(only(0));
   await expect(page.getByTestId('fence')).toBeFocused();
 });
 
 test('the land does not take the second tap either', async ({ page }) => {
-  await watch(page);
-  await goOn(page, at('tested'));
-  const [block] = await placesOf(page, [9]), pressed = page.locator('[data-testid^=block-][aria-pressed=true]');
-  if (block === undefined) throw new Error('There is no such block');
-  await tap(page, 'cash');
-  await awake(page);
-  const close = await page.getByRole('button', { name: 'Close' }).boundingBox();
-  if (close === null) throw new Error('The ledger cannot be closed');
-  await mark(page);
-  await page.touchscreen.tap(close.x + close.width / 2, close.y + close.height / 2);
-  await page.touchscreen.tap(block.x, block.y);
+  let block: At = { x: 0, y: 0 };
+  const pressed = page.locator('[data-testid^=block-][aria-pressed=true]');
+  await slip(page, async () => {
+    await goOn(page, at('tested'));
+    [block = block] = await placesOf(page, [9]);
+    await tap(page, 'cash');
+    await awake(page);
+    const close = await middle(page.getByRole('button', { name: 'Close' }));
+    await mark(page);
+    await page.touchscreen.tap(close.x, close.y);
+    await page.touchscreen.tap(block.x, block.y);
+  });
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await rest(page, 300);
-  await again(page);
   await expect(pressed).toHaveCount(0);
   await awake(page);
   await page.touchscreen.tap(block.x, block.y);
@@ -126,88 +144,86 @@ test('the land does not take the second tap either', async ({ page }) => {
 });
 
 test('a sheet that follows a sheet does not take the second tap as its answer', async ({ page }) => {
-  await watch(page);
-  await goOn(page, at('pigsComing'));
-  await awake(page); await mark(page);
-  await page.getByTestId('card-0').tap();
-  const choice = await page.locator('[data-testid^=choice-]:enabled').first().boundingBox();
-  if (choice === null) throw new Error('The event asks nothing');
-  await page.touchscreen.tap(choice.x + choice.width / 2, choice.y + choice.height / 2);
+  await slip(page, async () => {
+    await goOn(page, at('pigsComing'));
+    await mark(page);
+    await page.getByTestId('card-0').tap();
+    const choice = await middle(page.locator('[data-testid^=choice-]:enabled').first());
+    await page.touchscreen.tap(choice.x, choice.y);
+  });
   await rest(page, 300);
-  await again(page);
   expect((await kept(page)).run?.event?.step).toBe('ask');
 });
 
 test('nor does the same sheet, when it goes on to the next question', async ({ page }) => {
-  await watch(page);
-  await goOn(page, at('pigs'));
-  await answer(page);
-  await expect(page.getByTestId('guess-true')).toBeVisible();
-  await awake(page); await mark(page);
-  await page.getByTestId('guess-true').tap();
-  const on = await page.getByTestId('goon').boundingBox();
-  if (on === null) throw new Error('The event does not end');
-  await page.touchscreen.tap(on.x + on.width / 2, on.y + on.height / 2);
+  await slip(page, async () => {
+    await goOn(page, at('pigs'));
+    await answer(page);
+    await expect(page.getByTestId('guess-true')).toBeVisible();
+    await awake(page); await mark(page);
+    await page.getByTestId('guess-true').tap();
+    const on = await middle(page.getByTestId('goon'));
+    await page.touchscreen.tap(on.x, on.y);
+  });
   await rest(page, 300);
-  await again(page);
   expect((await kept(page)).run?.event?.step).toBe('guessed');
 });
 
 test('nor does the evening, when the season is ended with two taps', async ({ page }) => {
-  await watch(page);
-  await goOn(page, plain);
-  await awake(page); await mark(page);
-  await page.getByTestId('end').tap();
-  const card = await page.getByTestId('card-1').boundingBox();
-  if (card === null) throw new Error('There is no card');
-  await page.touchscreen.tap(card.x + card.width / 2, card.y + 20);
+  await slip(page, async () => {
+    await goOn(page, plain);
+    await mark(page);
+    await page.getByTestId('end').tap();
+    const card = await middle(page.getByTestId('card-1'));
+    await page.touchscreen.tap(card.x, card.y);
+  });
   await rest(page, 300);
-  await again(page);
   expect((await kept(page)).run?.phase).toBe('evening');
 });
 
 test('a morning that is left to the dog does not end the season', async ({ page }) => {
   const run = at('untrained');
-  await watch(page);
-  await goOn(page, run);
-  await tab(page, 'Kennel');
-  const end = await page.getByTestId('end').boundingBox();
-  if (end === null) throw new Error('The season cannot be ended');
-  await tap(page, 'train');
-  await expect(page.getByTestId('skip')).toBeEnabled();
-  await awake(page); await mark(page);
-  await page.getByTestId('skip').tap();
-  await page.touchscreen.tap(end.x + end.width / 2, end.y + end.height / 2);
+  await slip(page, async () => {
+    await goOn(page, run);
+    await tab(page, 'Kennel');
+    const end = await middle(page.getByTestId('end'));
+    await tap(page, 'train');
+    await expect(page.getByTestId('skip')).toBeEnabled();
+    await awake(page); await mark(page);
+    await page.getByTestId('skip').tap();
+    await page.touchscreen.tap(end.x, end.y);
+  });
   await rest(page, 300);
-  await again(page);
   expect((await kept(page)).run).toMatchObject({ season: run.season, phase: 'work' });
 });
 
 test('a tap that is meant works as soon as the half second is over', async ({ page }) => {
+  await watch(page);
   const { x, y } = await evening(page, 'Farm');
   await page.touchscreen.tap(x, y);
-  await comes(page, 'work');
-  await expect(page.locator('html'), 'the game says that it waits').toHaveAttribute('data-settling');
-  await awake(page);
+  await expect.poll(async () => (await since(page)).listens, { message: 'the game waited, and listens again' }).toBeGreaterThanOrEqual(WINDOW);
+  // By the page's own clock, with room for one that is slow to redraw.
+  expect((await since(page)).listens).toBeLessThan(2_000);
   await page.touchscreen.tap(x, y);
   await expect.poll(async () => (await kept(page)).run?.labour).toBe((only(0).labour ?? 0) - 1);
 });
 
 test('a sheet can be scrolled at once', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'Only Chromium lets a test drag a finger');
-  await watch(page);
-  await goOn(page, at('tested'), EVERY_PAGE);
   const finger = await page.context().newCDPSession(page);
-  await awake(page); await mark(page);
-  await page.getByRole('button', { name: 'Almanac', exact: true }).tap();
-  await finger.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 195, y: 500 }] });
-  for (let y = 480; y >= 200; y -= 20) await finger.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 195, y }] });
-  await finger.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  await again(page);
+  await slip(page, async () => {
+    await goOn(page, at('tested'), EVERY_PAGE);
+    await mark(page);
+    await page.getByRole('button', { name: 'Almanac', exact: true }).tap();
+    await finger.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 195, y: 500 }] });
+    for (let y = 480; y >= 200; y -= 20) await finger.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 195, y }] });
+    await finger.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  });
   await expect.poll(() => page.getByRole('dialog').evaluate((over) => Math.max(...[over, ...over.querySelectorAll('*')].map((one) => one.scrollTop)))).toBeGreaterThan(50);
 });
 
 test('a page that is loaded again at once comes back as it was, and listens', async ({ page }) => {
+  await watch(page);
   const { x, y } = await evening(page, 'Farm');
   await page.touchscreen.tap(x, y);
   await comes(page, 'work');
