@@ -116,8 +116,10 @@ function endSeason(state: GameState): void {
 function nextSeason(state: GameState): void {
   if (seasonOf(state.season) === 'winter') {
     const lost = closeYear(state);
-    if (state.season >= LAST_SEASON) { state.ending = state.won ? 'won' : 'short'; state.phase = 'over'; return; }
-    if (lost) { if (state.lifeline === null) { state.phase = 'lifeline'; return; } state.ending = state.won ? 'won' : 'fallow'; state.phase = 'over'; return; }
+    const last = state.season >= LAST_SEASON;
+    // A Lifeline is for the seasons after it, so in the last winter nobody offers one.
+    if (lost && state.lifeline === null && !last) { state.phase = 'lifeline'; return; }
+    if (lost || last) { state.ending = state.won ? 'won' : lost && state.lifeline !== null ? 'fallow' : 'short'; state.phase = 'over'; return; }
   }
   open(state);
 }

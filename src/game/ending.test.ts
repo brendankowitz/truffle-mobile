@@ -108,6 +108,29 @@ describe('the last winter', () => {
     expect([state.phase, state.ending, state.season]).toEqual(['over', 'short', 43]);
   });
 
+  it('leaves the orchard fallow when it is a second bad year and the Lifeline is spent', () => {
+    const state = winter(9, { lifeline: 'coop' });
+    close(state, 9, broke);
+    expect(state.phase).toBe('work');
+    close(state, 10, broke);
+    expect([state.phase, state.ending, state.season]).toEqual(['over', 'fallow', 43]);
+  });
+
+  // There is no season left for a Lifeline to help, and nobody takes the land from somebody who still has one.
+  it('ends short of the goal when it is a second bad year with the Lifeline unused', () => {
+    const state = winter(9);
+    close(state, 9, broke);
+    close(state, 10, broke);
+    expect([state.phase, state.ending, state.strikes]).toEqual(['over', 'short', 2]);
+  });
+
+  it.each([[sound], [broke]])('ends a won run as won, with $%i in the bank and a bad year behind it', (cash) => {
+    const state = winter(9, { won: true, lifeline: 'coop' });
+    close(state, 9, broke);
+    close(state, 10, cash);
+    expect([state.phase, state.ending]).toEqual(['over', 'won']);
+  });
+
   it('ends a won run as won', () => {
     const state = winter(10, { won: true });
     close(state, 10, sound);
