@@ -372,7 +372,7 @@ it('says while playing that nothing is being saved, for as long as that is so', 
   const { game, kept } = await title({ run: Object.assign(reach((s) => s.phase === 'work' && s.season > 20 && s.labour >= 2 && s.dog === null), { dog: newDog() }) });
   tap('continue'); wait();
   const status = screen.getByTestId('unsaved');
-  expect(status).toHaveAttribute('role', 'status');
+  expect(status).toHaveAttribute('aria-live', 'polite');
   expect(status).toBeEmptyDOMElement();
   kept.full = true;
   act(() => { game.go('kennel'); game.quickLesson(); });
@@ -382,6 +382,8 @@ it('says while playing that nothing is being saved, for as long as that is so', 
   await act(async () => { game.train(); await Promise.resolve(); });
   expect(game.outing).not.toBeNull();
   expect(screen.getByTestId('unsaved')).toBe(status);
+  // What the dog is doing stays the one status there.
+  expect(screen.getByRole('status')).toHaveAttribute('data-mood');
   kept.full = false;
   act(() => { game.endOuting(); });
   expect(status).toBeEmptyDOMElement();

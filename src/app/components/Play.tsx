@@ -30,7 +30,7 @@ export function Play({ game, state }: Props): ReactElement {
     <>
       <Farmstead game={game} state={state} />
       {/* Always there, or a screen reader would not hear it change. On a morning out it would lie over the rows. */}
-      <p className={game.outing === null ? 'unsaved' : 'unseen'} role="status" data-testid="unsaved">{game.saves ? '' : 'Nothing is saved'}</p>
+      <p className={game.outing === null ? 'unsaved' : 'unseen'} aria-live="polite" data-testid="unsaved">{game.saves ? '' : 'Nothing is saved'}</p>
     </>
   );
 }
