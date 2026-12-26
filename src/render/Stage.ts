@@ -58,7 +58,7 @@ export class Stage {
   async openHunt(hunt: Hunt, tree: Tree, who: DogName, still: boolean): Promise<void> {
     this.closeHunt();
     const turn = this.#turn;
-    await this.#art.hunt();
+    await this.#art.hunt(who);
     if (turn !== this.#turn) return;
     this.#morning = new Morning(this.#art, hunt, tree, who); this.#morning.still = still; this.#app.stage.addChild(this.#morning.view); this.#orchard.view.visible = false; this.#fit(); this.rest(false);
   }

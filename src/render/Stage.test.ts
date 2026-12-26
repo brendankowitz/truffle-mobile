@@ -2,8 +2,8 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import type { Hunt } from '@game/hunt';
 
-/** The loads under way, oldest first, and the mornings made. */
-const { loads, made, shown } = vi.hoisted(() => ({ loads: [] as { done: () => void; fail: (why: Error) => void }[], made: [] as { hunt: unknown; gone: boolean }[], shown: new Set<unknown>() }));
+/** The loads under way, oldest first, with the animal and how many mornings were up when it was asked for, and the mornings made. */
+const { loads, made, shown } = vi.hoisted(() => ({ loads: [] as { who: string; up: number; done: () => void; fail: (why: Error) => void }[], made: [] as { hunt: unknown; gone: boolean }[], shown: new Set<unknown>() }));
 vi.mock('pixi.js/unsafe-eval', () => ({}));
 vi.mock('pixi.js', () => ({
   loadTextures: {},
@@ -13,7 +13,7 @@ vi.mock('pixi.js', () => ({
     init = (): Promise<void> => Promise.resolve();
   },
 }));
-vi.mock('./art', () => ({ Art: { load: () => Promise.resolve({ hunt: () => new Promise<void>((done, fail) => { loads.push({ done, fail }); }) }) } }));
+vi.mock('./art', () => ({ Art: { load: () => Promise.resolve({ hunt: (who: string) => new Promise<void>((done, fail) => { loads.push({ who, up: made.filter(({ gone }) => !gone).length, done, fail }); }) }) } }));
 vi.mock('./Orchard', () => ({ Orchard: class { view = { visible: true }; fit = (): void => undefined; } }));
 vi.mock('./Morning', () => ({
   Morning: class {
@@ -47,6 +47,14 @@ it('shows no morning that was left before its pictures came', async () => {
   stage.closeHunt();
   loads[0]?.done(); await wait;
   expect([up(), shown.size]).toEqual([[], 1]);
+});
+it('takes the morning that is up away before it asks for another animal, whose coming frees what that one draws from', async () => {
+  const first = open(hunt('first'));
+  loads[0]?.done(); await first;
+  expect(up()).toHaveLength(1);
+  const next = stage.openHunt(hunt('next'), 'hazel', 'biscotti', true);
+  loads[1]?.done(); await next;
+  expect(loads.map(({ who, up: left }) => [who, left])).toEqual([['mudge', 0], ['biscotti', 0]]);
 });
 it('says so when the pictures cannot be had', async () => {
   const wait = open(hunt('lost'));

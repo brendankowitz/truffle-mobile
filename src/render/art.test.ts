@@ -1,0 +1,116 @@
+/** Which animal's sheets the art holds. Pixi itself loads and unloads here. Only the pictures from the net are made up. */
+import { Assets, Texture } from 'pixi.js';
+import { beforeEach, expect, it, vi } from 'vitest';
+import { Art, DOG_FRAMES, type DogName, type Mood } from './art';
+import { urlOf } from './urls';
+
+/** Every picture that was asked for, in order, and whether it comes by itself. */
+let asked: Picture[] = [], held = false;
+class Picture {
+  onload: () => void = () => undefined; onerror: (why: Error) => void = () => undefined; crossOrigin = ''; complete = false; width = 0; height = 0; #src = '';
+  get src(): string { return this.#src; }
+  set src(url: string) { this.#src = url; if (url.startsWith('data:')) { queueMicrotask(() => { this.onload(); }); return; } asked.push(this); if (!held) queueMicrotask(() => { this.come(); }); }
+  come(): void { [this.width, this.height] = this.name.startsWith('dog-') ? [1248, 3328] : [768, 768]; this.onload(); }
+  get name(): string { return /([^/]*)\.webp/.exec(this.#src)?.[1] ?? ''; }
+}
+vi.stubGlobal('Image', Picture);
+
+const MOODS = Object.keys(DOG_FRAMES) as Mood[], sheetsOf = (who: DogName): string[] => MOODS.map((mood) => `dog-${who}-${mood}`);
+const sheet = (name: string): Texture => art.texture(name), here = (who: DogName): boolean[] => MOODS.map((mood) => sheet(`dog-${who}-${mood}`) !== Texture.EMPTY);
+/** The sheets that were asked for since the last look. */
+const news = (): string[] => { const names = asked.map(({ name }) => name).filter((name) => name.startsWith('dog-')); asked = []; return names; };
+/** Long enough for all that does not wait for a picture. */
+const quiet = async (): Promise<void> => { await new Promise((done) => { setTimeout(done, 5); }); };
+/** Lets everything come that is under way, except for what is named. */
+const come = async (but?: string): Promise<void> => { for (const one of asked.splice(0)) if (one.name === but) one.onerror(new Error('no net')); else one.come(); await quiet(); };
+const ALL = [true, true, true, true], NONE = [false, false, false, false];
+let art: Art;
+// Pixi's store is one for all, and would still hold the animals of the test before.
+beforeEach(async () => { held = false; Assets.reset(); art = await Art.load(() => undefined); await art.hunt('beagle'); await art.hunt('mudge'); asked = []; });
+
+it('fetches the rows and four sheets, and the same animal again asks for nothing', async () => {
+  await art.hunt('mudge');
+  expect(asked).toEqual([]);
+  await art.hunt('biscotti');
+  expect(asked.map(({ name }) => name)).toEqual(sheetsOf('biscotti'));
+  for (const name of ['hunt-ground', 'hunt-hazel', 'hunt-oak']) expect(sheet(name).source.destroyed, name).toBe(false);
+});
+it('frees the animal before: its pictures, what the graphics card has of them, and the frames cut from them', async () => {
+  const sources = sheetsOf('mudge').map((name) => sheet(name).source), frame = art.dog('mudge', 'trot', 3, 2), unloaded = vi.fn();
+  // This is what tells the renderer to delete its texture.
+  for (const source of sources) source.once('unload', unloaded);
+  await art.hunt('biscotti');
+  expect([here('mudge'), here('biscotti')]).toEqual([NONE, ALL]);
+  expect(sources.map(({ destroyed, resource }) => [destroyed, resource as unknown])).toEqual(sources.map(() => [true, null]));
+  expect(unloaded).toHaveBeenCalledTimes(4);
+  expect(frame.destroyed).toBe(true);
+  // Back again it is cut from the new sheet.
+  await art.hunt('mudge');
+  expect(news()).toEqual([...sheetsOf('biscotti'), ...sheetsOf('mudge')]);
+  expect(art.dog('mudge', 'trot', 3, 2).source).toBe(sheet('dog-mudge-trot').source);
+  expect(sheet('dog-mudge-trot').source.destroyed).toBe(false);
+});
+it('leaves alone a sheet that something else had asked for, and the frames cut from it', async () => {
+  const other = await Assets.load<Texture>(urlOf('dog-piglet-sit'));
+  await art.hunt('piglet');
+  const own = art.dog('piglet', 'trot', 0, 0), shared = art.dog('piglet', 'sit', 0, 0);
+  await art.hunt('biscotti');
+  expect([own.destroyed, shared.destroyed, other.destroyed, other.source.destroyed]).toEqual([true, false, false, false]);
+  expect(here('piglet')).toEqual(MOODS.map((mood) => mood === 'sit'));
+});
+it('has freed one animal before it asks for the next', async () => {
+  const { source } = sheet('dog-mudge-dig');
+  held = true;
+  const wait = art.hunt('piglet');
+  await quiet();
+  expect(asked.map(({ name }) => name)).toEqual(sheetsOf('piglet'));
+  expect([source.destroyed, here('mudge')]).toEqual([true, NONE]);
+  await come(); await wait;
+});
+it('ends with the animal that was asked for last, and with no other, when the first is still on its way', async () => {
+  held = true;
+  const waits = [art.hunt('cavalier')];
+  await quiet();
+  waits.push(art.hunt('dachshund'), art.hunt('biscotti'));
+  const late = [...asked];
+  await quiet();
+  // Two animals are never on their way at once, and one that nobody waits for any more is not fetched at all.
+  expect(news()).toEqual(sheetsOf('cavalier'));
+  for (const one of late) one.come();
+  await quiet();
+  expect(asked.map(({ name }) => name)).toEqual(sheetsOf('biscotti'));
+  await come(); await Promise.all(waits);
+  expect([here('cavalier'), here('dachshund'), here('biscotti')]).toEqual([NONE, NONE, ALL]);
+});
+it('keeps an animal that is asked for again while it loads, also after another in between', async () => {
+  held = true;
+  const waits = [art.hunt('cavalier')];
+  await quiet();
+  waits.push(art.hunt('cavalier'), art.hunt('biscotti'), art.hunt('cavalier'));
+  const late = [...asked];
+  await quiet();
+  expect(news()).toEqual(sheetsOf('cavalier'));
+  for (const one of late) one.come();
+  await Promise.all(waits);
+  expect([here('cavalier'), here('biscotti'), asked.length]).toEqual([ALL, NONE, 0]);
+  expect(sheetsOf('cavalier').map((name) => sheet(name).source.destroyed)).toEqual(NONE);
+});
+it('says at once when a sheet cannot be had, and next time fetches all four afresh', async () => {
+  held = true;
+  const wait = art.hunt('cavalier'), said = expect(wait).rejects.toThrow('no net');
+  await quiet();
+  const slow = asked.pop();
+  await come('dog-cavalier-sniff');
+  // The last one is still on its way.
+  await said;
+  const again = art.hunt('cavalier');
+  await quiet();
+  expect(asked).toEqual([]);
+  slow?.come(); await quiet();
+  // All four again, those that came included.
+  expect(asked.map(({ name }) => name)).toEqual(sheetsOf('cavalier'));
+  expect(here('cavalier')).toEqual(NONE);
+  await come(); await again;
+  expect(here('cavalier')).toEqual(ALL);
+  expect(sheetsOf('cavalier').map((name) => sheet(name).source.destroyed)).toEqual(NONE);
+});
