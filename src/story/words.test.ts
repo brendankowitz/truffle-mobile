@@ -5,8 +5,8 @@ import { JOBS, LIFELINES, SEASONS } from '@game/content';
 import { answer, begin, choicesOf, LABELS } from '@game/events';
 import { newGame } from '@game/newGame';
 import type { EventId } from '@game/state';
-import { apply, fits } from '@game/step';
-import { orchard } from '../app/drive.testkit';
+import { apply, fits, hasFruit } from '@game/step';
+import { orchard, reach } from '../app/drive.testkit';
 import { CARD_WORDS } from './cards';
 import { CAUSES, ENDINGS, LIFELINE_WORDS, SKY_WORDS, TALES } from './endings';
 import { EVENT_WORDS, LABEL_WORDS } from './events';
@@ -47,7 +47,23 @@ it('has words for every lifeline, and books each under a name', () => {
 it('has a tale for every one that a season can leave, and no spare ones', () => {
   const told = new Set<string>();
   for (let seed = 1; seed <= 80; seed += 1) for (const state of orchard(seed)) for (const id of state.tale) told.add(id);
+  // These growers always look for what there is, so one of them has to leave it for once.
+  const lazy = Object.assign(reach((s) => s.phase === 'work' && hasFruit(s) && !s.harvested), { signed: 5 });
+  apply(lazy, { type: 'end' });
+  expect(lazy.tale).toContain('unharvested');
+  for (const id of lazy.tale) told.add(id);
   expect([...told].sort()).toEqual(Object.keys(TALES).sort());
+});
+it('tells of truffle left in the ground only when there was some', () => {
+  let bare = 0;
+  for (let seed = 1; seed <= 80; seed += 1) {
+    let promised = false, fruit = false;
+    for (const state of orchard(seed)) {
+      if (state.phase === 'work') { promised = state.signed > 0 && state.season % 4 === 3; fruit = hasFruit(state); }
+      else if (state.phase === 'evening' && promised) { expect(state.tale.includes('unharvested'), `seed ${seed}, season ${state.season}`).toBe(fruit); expect(state.tale.includes('barren')).toBe(!fruit); bare += 1; promised = false; }
+    }
+  }
+  expect(bare).toBeGreaterThan(5);
 });
 it('has a name for every sky in every season, and words for every ending and cause', () => {
   for (const season of SEASONS) for (const sky of ['fair', 'dry', 'wet', 'frost', 'storm', 'still'] as const) expect(SKY_WORDS[season][sky]).toBeTruthy();

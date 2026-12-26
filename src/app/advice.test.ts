@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { newDog } from '@game/cards';
+import { yearOf } from '@game/content';
 import { newGame } from '@game/newGame';
 import type { Block, GameState } from '@game/state';
 import { hasFruit } from '@game/step';
@@ -27,6 +28,34 @@ it('never goes by anything that is out of sight', () => {
   expect(seasons.size).toBe(44);
   expect(fruit.size).toBe(2);
   expect(lines.size).toBeGreaterThan(15);
+});
+
+it('asks for a promise only when the coming winter has something to keep it with', () => {
+  let kept = 0;
+  for (let seed = 1; seed <= 80; seed += 1) {
+    let asked = NaN;
+    for (const state of orchard(seed)) {
+      if (state.phase !== 'work') continue;
+      if (/restaurants are signing/.test(adviceFor(state).line)) asked = state.season;
+      else if (state.season === asked + 1 && !state.harvested) { expect(hasFruit(state), `seed ${seed}, season ${state.season}`).toBe(true); kept += 1; asked = NaN; }
+    }
+  }
+  expect(kept).toBeGreaterThan(20);
+});
+it('says how long rings come before the fruit, as they do', () => {
+  const waits: number[] = [];
+  for (let seed = 1; seed <= 80; seed += 1) {
+    let ring: number | null = null;
+    for (const state of orchard(seed)) {
+      if (ring === null && state.blocks.some(({ brule }) => brule)) ring = yearOf(state.season);
+      if (ring !== null && hasFruit(state)) { waits.push(yearOf(state.season) - ring); break; }
+    }
+  }
+  expect(waits.length).toBeGreaterThan(20);
+  expect(waits.filter((years) => years === 1 || years === 2).length / waits.length).toBeGreaterThan(0.95);
+  const state = newGame(3);
+  later(22, (s) => { s.bestKg = 3; })(state);
+  expect(adviceFor(state).more).toContain('Rings are not: they come a year or two before the fruit.');
 });
 
 type Edit = (state: GameState) => void;

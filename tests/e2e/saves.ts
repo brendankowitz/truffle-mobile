@@ -72,6 +72,8 @@ const MOMENTS = {
   untrained: [{ ...CAREFUL, dog: true }, (s) => working(s) && s.season === 5 && s.dog !== null && s.dog.lessons === 0],
   tested: [CAREFUL, (s) => working(s) && s.season > 16 && s.cash > 3_000 && s.blocks.some(({ brule }) => brule) && s.blocks.some(({ known }) => known.mating !== null && Math.abs(known.mating.value - 50) > 4)],
   autumn: [{ ...CAREFUL, repays: false }, (s) => working(s) && s.season > 28 && seasonOf(s.season) === 'autumn' && s.loan > 10_000 && s.cash > 10_500],
+  /** After a first small harvest, when the restaurants ask again. */
+  promising: [CAREFUL, (s) => working(s) && seasonOf(s.season) === 'autumn' && s.bestKg > 0 && s.bestKg < GOAL.kg && s.cash > 6_000],
   indebted: [{ ...CARELESS, repays: false }, (s) => working(s) && s.owed > 0 && s.cash > 2_500],
   winter: [{ ...CAREFUL, dog: true }, (s) => ready(s) && s.season > 20 && s.cash > 1_000 && s.dog !== null && s.blocks.some(({ flies }) => flies)],
   hunt: [CAREFUL, (s) => s.phase === 'hunt' && s.firstTruffle !== null && morningOf(s).truffles.length === 3],

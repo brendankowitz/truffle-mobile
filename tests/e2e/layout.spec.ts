@@ -3,10 +3,10 @@ import { expect, test, type Page } from '@playwright/test';
 import { BLOCKS, CONTRACTS } from '@game/content';
 import { newProfile, type Profile } from '@progress/profile';
 import { fitOf, HALF, nameOf } from '@render/layout';
-import { ENDINGS } from '../../src/story/endings';
+import { CAUSES, ENDINGS, TALES } from '../../src/story/endings';
 import { EVENT_WORDS } from '../../src/story/events';
 import { answer, awake, comes, ease, lead, pick, placesOf, press as touch, tab, tap, tapBlock } from './playing';
-import { at, dig, EVERY_PAGE, goOn, kept, lay, morningOf, walk, type Moment } from './saves';
+import { after, at, dig, EVERY_PAGE, goOn, kept, lay, morningOf, walk, type Moment } from './saves';
 
 const SIZES = [{ width: 390, height: 844 }, { width: 360, height: 640 }] as const;
 
@@ -149,6 +149,7 @@ const SCREENS = {
   'the Ground at the start': [`${FREE} .dock:not(:has(.news)) .tiles:has([data-testid=job-lime]):not(:has([data-testid=job-roots]))`, title(null, async (page) => { await tap(page, 'start'); await tap(page, 'letter'); })],
   'the Ground with every job': [`${FREE} .tiles:has([data-testid=job-clear]):has([data-testid=job-traps]:enabled)`, from('tested')],
   'the advice, all of it': ['[data-testid=advice][aria-expanded=true] em', from('tested', (page) => tap(page, 'advice'))],
+  'the advice on a promise': ['[data-testid=advice][aria-expanded=true] em:has-text("Rings are not")', from('promising', (page) => tap(page, 'advice'))],
   'the work, when the advice is closed again': [`${FREE} .dock:has([data-testid=job-traps]) [data-testid=advice][aria-expanded=false]`, from('tested', async (page) => { await tap(page, 'advice'); await expect(page.getByTestId('advice')).toHaveAttribute('aria-expanded', 'true'); await tap(page, 'advice'); })],
   'a header with a forecast': [`${FREE} [data-testid=forecast]`, from('forecast')],
   'news from the Almanac': [`${FREE} .advice:has-text("New in the Almanac")`, title(null, async (page) => { await tap(page, 'start'); await tap(page, 'letter'); await tap(page, 'job-lime'); await tap(page, 'all'); await tap(page, 'do'); })],
@@ -178,6 +179,7 @@ const SCREENS = {
   'the truth about an event': [`${sheet(`${EVENT_WORDS.pigs.title}, what came of it`)} [data-testid=goon]`, from('pigs', async (page) => { await answer(page); await tap(page, 'guess-true'); })],
   'the market': [sheet('Market'), from('market')],
   'an evening': [`${sheet('Evening')} details[open]`, from('evening', (page) => touch(page.locator('summary')))],
+  'an evening after a promise too soon': [`${sheet('Evening')} p:has-text("${TALES['barren'] ?? 'no such tale'}")`, async (page, more) => { await goOn(page, after(at('young'), { type: 'end' }, { type: 'card', pick: 0 }, { type: 'sign', kg: 2 }, { type: 'end' }, { type: 'card', pick: 0 }, { type: 'end' }), more); }],
   'the Lifeline': [`${sheet('A second bad year')}:not(:has(.hot))`, from('lifeline')],
   'the Lifeline, asked twice': [`${sheet('A second bad year')} [data-testid=way-coop]:has-text("Shake on it?")`, from('lifeline', (page) => tap(page, 'way-coop'))],
   'the loan cleared': [`${sheet(ENDINGS.won.title)} [data-testid=finish]`, from('won')],
@@ -185,6 +187,7 @@ const SCREENS = {
   'the end: short': [sheet(ENDINGS.short.title), from('lastEvening', end)],
   'the end: fallow': [sheet(ENDINGS.fallow.title), from('helped', end)],
   'what the ground knew': [`${sheet('What the ground knew')} .came`, from('lastEvening', async (page) => { await end(page); await tap(page, 'ground'); })],
+  'what sour ground knew': [`${sheet('What the ground knew')} p:has-text("${CAUSES.sour.could}")`, from('helped', async (page) => { await end(page); await tap(page, 'ground'); })],
   'the Almanac': [`${sheet('Almanac')} .pages .open`, (page, more) => title(null, () => press(page, /^Almanac/))(page, { ...EVERY_PAGE, ...more })],
   'the notebook': [`${sheet('Almanac')} .notebook:has(p)`, (page, more) => title(null, async () => { await press(page, /^Almanac/); await touch(page.getByRole('tab', { name: /notebook/ })); })(page, { ...EVERY_PAGE, ...more })],
   'the settings': [`${sheet('Settings')} button:has-text("Clear the save")`, title(null, (page) => press(page, 'Settings'))],
