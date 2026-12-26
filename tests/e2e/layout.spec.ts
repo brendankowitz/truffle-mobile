@@ -141,6 +141,16 @@ const digging = async (page: Page, moment: Moment): Promise<ReturnType<typeof mo
 /** Another window, already of the next release, saves while this one is on the title. */
 const overtaken = (page: Page): Promise<void> => page.evaluate((key) => { localStorage.setItem(key, '{"version":2}'); window.dispatchEvent(new StorageEvent('storage', { key })); }, KEY);
 
+/** The interface breaks although the newest release has been fetched, over what is stored. */
+async function broken(page: Page, stored: string): Promise<void> {
+  await page.goto('./');
+  await expect(page.getByTestId('start')).toBeVisible();
+  await page.evaluate(([key, text]) => { localStorage.setItem(key, text); sessionStorage.setItem('trufflewick.afresh', document.querySelector<HTMLMetaElement>('meta[name=release]')?.content ?? ''); }, [KEY, stored] as const);
+  // Leaving the page saves too, which must not write over a newer save.
+  await page.addInitScript(() => { window.matchMedia = () => ({ addEventListener: () => undefined, get matches() { throw new Error('broken'); } }) as unknown as MediaQueryList; });
+  await page.reload();
+}
+
 /** A sheet by its name, and the orchard with none over it. */
 const sheet = (name: string): string => `[role=dialog][aria-label="${name}"]`, FREE = 'main:not(:has([role=dialog]))';
 /** How to get to each screen, after what only that screen has. A tap that was not taken would leave the one before it, and that may well be without a fault. */
@@ -160,6 +170,8 @@ const SCREENS = {
   'news from the Almanac': [`${FREE} .advice:has-text("New in the Almanac")`, title(null, async (page) => { await tap(page, 'start'); await tap(page, 'letter'); await tap(page, 'job-lime'); await tap(page, 'all'); await tap(page, 'do'); })],
   'leaving the truffles, asked twice': ['[data-testid=end]:has-text("Leave the truffles?")', from('winter', (page) => tap(page, 'end'))],
   'a game that could not start': ['[role=alert]:has-text("The game could not start")', async (page, more) => { await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; }); await lay(page, null, more); await page.goto('./'); }],
+  'something that broke twice': ['[role=alert] button:has-text("Clear the save")', (page) => broken(page, '')],
+  'something that broke twice, with a save from a newer version': ['[role=alert]:not(:has(button:has-text("Clear the save"))) .aside:has-text("Close this window")', (page) => broken(page, '{"version":2}')],
   'planting': ['.holding:has([aria-label=Seedlings]) [data-testid=do]:enabled', from('limed', async (page) => { await tab(page, 'Ground'); await tap(page, 'job-plant'); await tap(page, 'all'); })],
   'a job without choices': ['.holding:not(:has([role=radiogroup])) [data-testid=do]', from('young', (page) => tap(page, 'job-soil'))],
   'a block that has been tested': ['.known dd:text-matches("^[0-9]+ to [0-9]+$")', from('tested', async (page) => { await tap(page, 'job-roots'); await tap(page, 'all'); await tap(page, 'do'); await awake(page); await page.getByTestId('block-1').dispatchEvent('click'); })],

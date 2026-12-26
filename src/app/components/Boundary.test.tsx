@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { KEY } from '@progress/profile';
 import { tapMade } from '../drive.testkit';
 import { Boundary } from './Boundary';
 
@@ -19,7 +20,7 @@ beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
   vi.stubGlobal('location', { reload });
 });
-afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.clearAllMocks(); sessionStorage.clear(); });
+afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.clearAllMocks(); sessionStorage.clear(); localStorage.clear(); });
 
 it('stays out of the way while all is well, and forgets the last breakage after a minute of it', () => {
   vi.useFakeTimers();
@@ -50,6 +51,15 @@ it('offers clearing once the newest release has broken too, and asks twice', () 
   clock += 1;
   fireEvent.click(button('Really lose everything?'));
   expect([clear.mock.calls.length, reload.mock.calls.length]).toEqual([1, 1]);
+});
+it('does not offer to clear a save from a newer version, and says what to do', () => {
+  localStorage.setItem(KEY, '{"version":2}');
+  triedAfresh();
+  show();
+  expect(screen.queryByRole('button', { name: 'Clear the save' })).toBeNull();
+  expect(screen.getByRole('alert')).toHaveTextContent('Your save is from a newer version. Close this window and open the game again.');
+  expect(screen.getByRole('alert')).not.toHaveTextContent('damaged');
+  expect(button('Try again')).toBeEnabled();
 });
 it('does not clear for a finger that came down too early, on a page too busy to take it', () => {
   triedAfresh();

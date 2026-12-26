@@ -74,7 +74,7 @@ export class Game {
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') this.#leave(); else this.#sound.resume(); this.#stage?.rest(document.visibilityState === 'hidden'); });
     window.addEventListener('pagehide', () => { this.#leave(); });
     // Another tab has played on. What it saved is the later game, so this one steps back, also from one that only a newer version can read. Other pages of the same site write things too.
-    window.addEventListener('storage', ({ key }) => { if (key !== KEY && key !== null) return; const other = parseProfile(this.#store.read()); this.kept &&= other.writable; this.profile = other.writable ? other.profile : { ...other.profile, settings: this.profile.settings }; this.#settle(); if (this.screen === 'loading' || this.screen === 'failed') return; this.#letGo(); this.state = null; this.outing = null; this.#stage?.closeHunt(); this.#go('title'); });
+    window.addEventListener('storage', ({ key }) => { if (key !== KEY && key !== null) return; const other = parseProfile(this.#store.read()); this.kept = other.writable; this.profile = other.writable ? other.profile : { ...other.profile, settings: this.profile.settings }; this.#settle(); if (this.screen === 'loading' || this.screen === 'failed') return; this.#letGo(); this.state = null; this.outing = null; this.#stage?.closeHunt(); this.#go('title'); });
     // A browser only lets sound start inside a tap.
     window.addEventListener('pointerup', () => { if (this.profile.settings.sound) this.#sound.unlock(); });
   }
@@ -82,7 +82,9 @@ export class Game {
   #changed(): void { this.version += 1; for (const watcher of this.#watchers) watcher(); }
   #go(screen: Screen): void { this.screen = screen; this.#changed(); }
   #leave(): void { this.#save(); this.#sound.suspend(); this.#letLead(); }
-  #save(): void { if (!this.kept) return; this.profile = { ...this.profile, run: this.state === null ? this.profile.run : this.state.phase === 'over' ? null : this.state }; this.#store.write(JSON.stringify(this.profile)); }
+  #save(): void { if (!this.kept) return; this.profile = { ...this.profile, run: this.state === null ? this.profile.run : this.state.phase === 'over' ? null : this.state }; this.#write(); }
+  /** Nothing else writes. A save that only a newer version can read is left alone, also when no event has told of it: a page that comes back by Back was asleep. */
+  #write(): void { this.kept = parseProfile(this.#store.read()).writable; if (this.kept) this.#store.write(JSON.stringify(this.profile)); }
   sound(name: CueName, more: Partial<Cue> = {}): void { if (this.profile.settings.sound) this.#sound.play([{ name, ...more }]); }
 
   attach(host: HTMLElement): void { if (this.#host !== null) return; this.#host = host; void this.start(); }
@@ -120,10 +122,10 @@ export class Game {
   back(): void { if (this.screen === 'almanac') this.profile = { ...this.profile, unread: [] }; this.#save(); this.#go(this.#from); }
   set(settings: Partial<Settings>): void { this.profile = { ...this.profile, settings: { ...this.profile.settings, ...settings } }; if (!this.profile.settings.sound) this.#sound.close(); this.#settle(); this.#save(); }
   write(note: string): void { this.profile = { ...this.profile, note: note.slice(0, 400) }; this.#save(); this.#changed(); }
-  forget(): void { this.clear(); this.kept = true; this.#from = 'title'; this.title(); }
+  forget(): void { this.clear(); this.#from = 'title'; this.title(); }
   broke(): void { this.#leave(); }
   /** Lets go of everything in memory too, or it would be saved again as the page is left. */
-  clear(): void { this.profile = newProfile(); this.state = null; this.outing = null; this.#store.write(JSON.stringify(this.profile)); }
+  clear(): void { this.profile = newProfile(); this.state = null; this.outing = null; this.#write(); }
 
   /** Every command goes through here, and is saved. */
   do(command: Command): void {

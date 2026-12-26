@@ -230,6 +230,41 @@ describe('another tab', () => {
   });
 });
 
+describe('a save from a later game that no event told of', () => {
+  const NEWER = JSON.stringify({ version: 2, everything: 'else' });
+  it.each([
+    ['the page is left', () => { window.dispatchEvent(new Event('pagehide')); }],
+    ['something is done', (game: Game) => { game.do({ type: 'end' }); }],
+    ['a setting is flipped', (game: Game) => { game.set({ large: true }); }],
+    ['the interface breaks and the save is cleared', (game: Game) => { game.broke(); game.clear(); window.dispatchEvent(new Event('pagehide')); }],
+    ['the save is cleared at once', (game: Game) => { game.clear(); window.dispatchEvent(new Event('pagehide')); }],
+    ['everything is forgotten in the settings', (game: Game) => { game.forget(); game.begin(); }],
+  ])('is not written over when %s', async (_, go) => {
+    const { game, kept } = await playing(newGame(5));
+    kept.text = NEWER;
+    const { writes } = kept;
+    go(game);
+    expect([game.kept, kept.writes, kept.text]).toEqual([false, writes, NEWER]);
+  });
+  it.each([['cannot be read at all', '{"version":1,"run":'], ['is of no known shape', '[1, 2]'], ['has a damaged run', JSON.stringify({ ...newProfile(), run: { version: 1 } })]])('is not what a save is taken for that %s: it can be cleared', async (_, text) => {
+    for (const away of ['clear', 'forget'] as const) {
+      const { game, kept } = await open(store(text));
+      kept.text = text;
+      game[away]();
+      expect([game.kept, kept.profile()]).toEqual([true, newProfile()]);
+    }
+  });
+  it('is no longer in the way once a save that can be read has come in its place', async () => {
+    const { game, kept } = await open(store(NEWER));
+    expect(game.kept).toBe(false);
+    kept.text = JSON.stringify({ ...newProfile(), note: 'back again' });
+    window.dispatchEvent(new StorageEvent('storage', { key: KEY }));
+    expect([game.kept, game.profile.note]).toEqual([true, 'back again']);
+    game.write('and mine');
+    expect(kept.profile().note).toBe('and mine');
+  });
+});
+
 describe('what is held', () => {
   const held = (game: Game): number => game.held?.blocks.length ?? -1;
   it('takes no more blocks than there is money for', async () => {
