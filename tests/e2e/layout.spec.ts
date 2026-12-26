@@ -226,6 +226,7 @@ const SCREENS = {
   'the market, with none of it black truffle': [`${sheet('Market')} p:has-text("None of it is black truffle")`, scales({ rival: 0.2 })],
   'the market, with a few grams': [`${sheet('Market')}:has(h2:has-text("Under 50 g"))`, scales({ black: 0.03, rival: 0.2 })],
   'the market, with the wrong truffle passed off': [`${sheet('Market')} p:has-text("of it is black truffle")`, from('unnoticed', async (page) => { await answer(page, 2); await tap(page, 'guess-true'); await tap(page, 'goon'); })],
+  'the market, when passing it off was found out': [`${sheet('Market')}:not(:has-text("of it is black truffle")):not(:has(tr:has-text("The wrong truffle")))`, from('foundOut', async (page) => { await answer(page, 2); await tap(page, 'guess-true'); await tap(page, 'goon'); })],
   'an evening': [`${sheet('Evening')} details[open]`, from('evening', (page) => touch(page.locator('summary')))],
   'an evening after a promise too soon': [`${sheet('Evening')} p:has-text("${TALES['barren'] ?? 'no such tale'}")`, async (page, more) => { await goOn(page, after(at('young'), { type: 'end' }, { type: 'card', pick: 0 }, { type: 'sign', kg: 2 }, { type: 'end' }, { type: 'card', pick: 0 }, { type: 'end' }), more); }],
   'the Lifeline': [`${sheet('A second bad year')}:not(:has(.hot))`, from('lifeline')],
