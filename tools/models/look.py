@@ -11,7 +11,7 @@ def load(name):
     """The whole picture, with the empty margins that were cut off."""
     x, y, w, h = map(round, frames[name]); im = Image.new('RGBA', (w, h)); im.paste(Image.open(f'{art}/{name}.webp').convert('RGBA'), (x, y)); return im
 def sky(season):
-    back, sun, hills = (load(n) for n in (f'sky-{season}-back', f'sun-{season}', f'hills-{season}')); clouds = [load(f'cloud-{i}') for i in range(4)]
+    back, sun, hills = (load(n) for n in (f'sky-{season}-back', f'sun-{"winter" if season == "winter" else "spring"}', f'hills-{season}')); clouds = [load(f'cloud-{i}') for i in range(4)]
     def scene(x, y, *there):
         im = Image.new('RGBA', hills.size)
         for p, at in ((back, (0, 0)), (sun, (x - sun.width // 2, y - sun.height // 2)), *((clouds[i], at) for i, at in enumerate(there)), (hills, (0, 0))): layer = Image.new('RGBA', im.size); layer.paste(p, at); im = Image.alpha_composite(im, layer)

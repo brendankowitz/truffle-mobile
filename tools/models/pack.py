@@ -7,9 +7,12 @@ from PIL import Image
 src, out = sys.argv[1], sys.argv[2]; public = sys.argv[3] if len(sys.argv) > 3 else None
 os.makedirs(out, exist_ok=True); frames = {}
 
-def flat(im, colours=20, steps=6):
+def flat(im, colours=20, rare=6, steps=6):
     """A small print in few flat colours. Kept exactly, it is smaller than a blurred one, and its lines stay clean."""
-    a = np.asarray(im); solid = a[..., 3] > 200; palette = Image.fromarray(a[solid][None, :, :3]).quantize(colours, method=Image.Quantize.MEDIANCUT, kmeans=4)
+    a = np.asarray(im); solid = a[..., 3] > 200; row = lambda pixels: Image.fromarray(pixels[None]); common = lambda pixels, n: row(pixels).quantize(n, method=Image.Quantize.MEDIANCUT, kmeans=4)
+    inks = a[solid][:, :3]; palette = common(inks, colours); off = np.abs(np.asarray(palette.convert('RGB'), int)[0] - inks).max(-1) > 40
+    # What the common colours serve badly, a collar above all, gets a few of its own.
+    if off.any(): both = Image.new('P', (1, 1)); both.putpalette(palette.getpalette()[:colours * 3] + common(inks[off], rare).getpalette()[:rare * 3]); palette = both
     out = np.dstack([np.asarray(Image.fromarray(a[..., :3]).quantize(palette=palette, dither=0).convert('RGB')), (np.round(a[..., 3] / 255 * steps) / steps * 255).astype(np.uint8)])
     out[~solid, :3] = (35, 27, 24); out[out[..., 3] == 0] = 0; return Image.fromarray(out)   # all that shines through is shadow or the edge of a line
 
