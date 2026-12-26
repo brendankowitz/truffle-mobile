@@ -55,6 +55,8 @@ export class Game {
   readonly #store: ProfileStore;
   /** What this page last read or wrote there, to the letter. Anything else that can be read is a later game. */
   #seen: string | null;
+  /** The version of what this page last took over or wrote. It is not that of a save which it has only looked at and refused. */
+  #holds: unknown;
   /**
    * What it wrote or read before that. When the browser loses its last writes, one of these is back, and nobody has played
    * on. WebKit loses up to half a second of them: four quick taps, each of which writes twice at most.
@@ -86,7 +88,7 @@ export class Game {
     this.#store = store;
     this.#seen = store.read();
     const { profile, writable } = parseProfile(this.#seen);
-    this.profile = profile; this.kept = writable;
+    this.profile = profile; this.kept = writable; this.#holds = versionOf(this.#seen);
     this.#lessMotion.addEventListener('change', () => { this.#settle(); });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') this.#leave(); else { this.#sound.resume(); this.#stepBack(); } this.#stage?.rest(document.visibilityState === 'hidden'); });
     window.addEventListener('pagehide', () => { this.#leave(); });
@@ -106,14 +108,14 @@ export class Game {
   /** Takes what another tab has saved for the later game, also one that only a newer version can read, and goes back to the title. */
   #take({ profile, writable }: ReturnType<typeof parseProfile>): void { this.kept = writable; if (!writable) this.#own = []; this.profile = writable ? profile : { ...profile, settings: this.profile.settings }; this.#settle(); if (this.screen === 'loading' || this.screen === 'failed') return; this.#letGo(); this.state = null; this.outing = null; this.#from = 'title'; this.#stage?.closeHunt(); this.#go('title'); }
   /** What there is in the store that this page does not hold. Nothing, when the browser has cleared or damaged it, or has lost the last writes: then what is played here is all there is. */
-  #later(): string | null { const now = this.#store.read(); return now === null || now === this.#seen || this.#own.includes(now) || !whole(now, this.kept, versionOf(this.#seen)) ? null : now; }
+  #later(): string | null { const now = this.#store.read(); return now === null || now === this.#seen || this.#own.includes(now) || !whole(now, this.kept, this.#holds) ? null : now; }
   /** What is there by now. A save from a newer version is never this page's own. */
   #saw(text: string | null): void { if (this.kept && this.#seen !== null && text !== this.#seen) this.#own = [...this.#own, this.#seen].slice(-8); this.#seen = text; }
   /** Steps back when there is a later game by now, and says whether it did. No event tells a page that was asleep. That a newer version is needed is told once, on the title. */
   #stepBack(): boolean {
     const now = this.#later(), known = this.kept;
     if (now === null) { this.#free(); return false; }
-    this.#saw(now);
+    this.#saw(now); this.#holds = versionOf(now);
     const other = parseProfile(now);
     if (other.writable || known) this.#take(other);
     return other.writable || known;
@@ -128,7 +130,7 @@ export class Game {
   #write(): boolean {
     if (this.#stepBack() || (!this.kept && !parseProfile(this.#seen).writable)) return false;
     const before = this.#store.read(), text = JSON.stringify(this.profile), full = !this.#store.write(text);
-    this.#saw(full ? before : text); this.kept = true;
+    this.#saw(full ? before : text); this.kept = true; if (!full) this.#holds = this.profile.version;
     if (full !== this.#full) { this.#full = full; this.#changed(); }
     return true;
   }
@@ -355,10 +357,10 @@ export class Game {
 function versionOf(text: string | null): unknown { try { const raw: unknown = JSON.parse(text ?? ''); return isRecord(raw) ? raw['version'] : undefined; } catch { return undefined; } }
 /**
  * Whether a save can be taken for what somebody played. A page that holds a game itself is strict: a save that has lost its run is no match for that.
- * Nor is one from an older version, unless that is what the page last saw: then an old window plays on from there, and nothing newer has been written yet.
+ * Nor is one from an older version, unless that is what the page still holds: then an old window plays on from there, and nothing newer has been written yet.
  */
-function whole(text: string, strict: boolean, seen: unknown): boolean {
-  try { const raw: unknown = JSON.parse(text), { profile, writable } = parseProfile(text); return !writable || (isRecord(raw) && (!strict || ((raw['version'] === profile.version || raw['version'] === seen) && (raw['run'] === null || profile.run !== null)))); } catch { return false; }
+function whole(text: string, strict: boolean, holds: unknown): boolean {
+  try { const raw: unknown = JSON.parse(text), { profile, writable } = parseProfile(text); return !writable || (isRecord(raw) && (!strict || ((raw['version'] === profile.version || raw['version'] === holds) && (raw['run'] === null || profile.run !== null)))); } catch { return false; }
 }
 /** An orchard in its good years, for behind the title. */
 export function showpiece(): GameState {
