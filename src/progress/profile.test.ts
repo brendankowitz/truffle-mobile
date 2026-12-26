@@ -38,6 +38,8 @@ const DAMAGE: Readonly<Record<string, (state: GameState) => void>> = {
   'an evening with no card': (s) => { s.phase = 'evening'; },
   'an evening with no known card': (s) => { s.phase = 'evening'; s.cards = ['nonsense']; },
   'a second lifeline': (s) => { s.phase = 'lifeline'; s.lifeline = 'share'; },
+  'a tale that nobody can tell': (s) => { s.phase = 'evening'; s.cards = ['honey']; s.tale = ['__proto__' as 'storm']; },
+  'an outcome that nobody can tell': (s) => { s.phase = 'event'; s.event = { ...event, step: 'told', outcome: '__proto__' as 'held' }; },
   'an end with no ending': (s) => { s.phase = 'over'; },
 };
 

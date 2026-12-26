@@ -54,7 +54,10 @@ export interface Crop { black: number; over: number; unripe: number; rival: numb
 /** 'mudge' is the player's own companion, whoever that is. */
 export type Way = 'mudge' | 'hire' | 'rake';
 export type EventId = 'pigs' | 'wrong' | 'cabbage';
-export interface Happening { readonly id: EventId; step: 'ask' | 'told' | 'guessed'; choice: number; /** What came of it. */ outcome: string; right: boolean }
+/** What can come of an event, and what an evening can tell of its season. Each has words of its own. */
+const OUTCOMES = ['walked', 'fenced', 'guarded', 'guardedSome', 'gap', 'held', 'eaten', 'waited', 'bribed', 'ferrisRight', 'ferrisWrong', 'honest', 'pulled', 'caught', 'away'] as const, TALES = ['bigStorm', 'storm', 'firstRing', 'rings', 'thirst', 'unharvested', 'barren'] as const;
+export type Outcome = (typeof OUTCOMES)[number];
+export interface Happening { readonly id: EventId; step: 'ask' | 'told' | 'guessed'; choice: number; /** What came of it, and nothing before it is answered. */ outcome: Outcome | ''; right: boolean }
 export type Phase = 'work' | 'event' | 'hunt' | 'market' | 'evening' | 'lifeline' | 'won' | 'over';
 export type Ending = 'won' | 'short' | 'fallow';
 
@@ -103,7 +106,7 @@ export interface GameState {
   /** Set by a Season Card, for a while. */
   perks: { limeHalf: boolean; treesOff: boolean; labour: number; rain: number; chef: boolean; forecast: Sky | null; tours: number; noInterest: boolean };
   news: Entry[];
-  tale: string[];
+  tale: (typeof TALES)[number][];
   years: Year[];
   bestKg: number;
   firstTruffle: number | null;
@@ -142,9 +145,9 @@ export const isState: Check = shape<GameState>({
   version: one(1), seed: count, rng: count, season: count, phase: one('work', 'event', 'hunt', 'market', 'evening', 'lifeline', 'won', 'over'), labour: count, cash: number, loan: number, owed: number, rating: keysOf(RATINGS), strikes: count, goodYears: count,
   reputation: number, blocks: (value) => list(block)(value) && (value as unknown[]).length === BLOCKS, fence: flag, irrigation: flag, dog: orNull(shape<Dog>({ name: isCompanion, schooling: number, bond: number, lessons: count, played: flag })), sky, late: count, storm: orNull(count), dryYear: flag, market: number, signed: number,
   worked: count, tours: count, harvested: flag, start: orNull(count), ferris: orNull(count), crop: orNull(shape<Crop>({ black: number, over: number, unripe: number, rival: number, quality: number, way: one('mudge', 'hire', 'rake') })), luck: number,
-  event: orNull(shape<Happening>({ id: event, step: one('ask', 'told', 'guessed'), choice: number, outcome: text, right: flag })), seen: list(event), cards: list(text), dealt: list(text),
+  event: orNull(shape<Happening>({ id: event, step: one('ask', 'told', 'guessed'), choice: number, outcome: one('', ...OUTCOMES), right: flag })), seen: list(event), cards: list(text), dealt: list(text),
   perks: shape<GameState['perks']>({ limeHalf: flag, treesOff: flag, labour: number, rain: number, chef: flag, forecast: orNull(sky), tours: count, noInterest: flag }),
-  news: list(shape<Entry>({ what: text, amount: number })), tale: list(text), years: list(shape<Year>({ year: count, kg: number, income: number, costs: number, borrowed: number, repaid: number, cash: number })), bestKg: number, firstTruffle: orNull(count),
+  news: list(shape<Entry>({ what: text, amount: number })), tale: list(one(...TALES)), years: list(shape<Year>({ year: count, kg: number, income: number, costs: number, borrowed: number, repaid: number, cash: number })), bestKg: number, firstTruffle: orNull(count),
   lifeline: orNull(keysOf(LIFELINES)), won: flag, ending: orNull(one('won', 'short', 'fallow')),
 });
 export type { Season, JOBS };

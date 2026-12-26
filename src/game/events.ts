@@ -1,7 +1,7 @@
 /** The three things that happen to an orchard in its first map, and what comes of each answer. */
 import { FENCE, seasonOf, yearOf } from './content';
 import { cropOf, note } from './ground';
-import { book, roll, type EventId, type GameState } from './state';
+import { book, roll, type EventId, type GameState, type Outcome } from './state';
 
 /** What each really was. It is asked afterwards. */
 export const LABELS: Readonly<Record<EventId, 'true' | 'inspired' | 'tall'>> = { pigs: 'true', wrong: 'inspired', cabbage: 'tall' };
@@ -28,7 +28,7 @@ function rooted(state: GameState, blocks: number, harm: number): void {
   for (const block of fruit.slice(0, blocks)) { block.hurt = Math.min(0.8, block.hurt + harm); note(state, block, 'pigs', harm); }
 }
 /** Does what was chosen, and returns the name of what came of it. */
-export function answer(state: GameState, choice: number): string {
+export function answer(state: GameState, choice: number): Outcome | '' {
   const { event } = state;
   if (event === null) return '';
   const { labour = 0, cash = 0 } = choicesOf(state, event.id)[choice] ?? {}, luck = roll(state);
