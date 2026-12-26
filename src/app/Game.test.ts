@@ -83,6 +83,23 @@ describe('saving', () => {
     window.dispatchEvent(new Event('pagehide'));
     expect(kept.profile().run?.cash).toBe(456);
   });
+  it.each([
+    ['on the title', (game: Game) => { game.title(); }],
+    ['in the middle of a season', () => undefined],
+    ['on a morning', (game: Game) => { game.look('hire'); game.tapBlock(5); game.setOut(); }],
+    ['in a lesson that is still loading', (game: Game, stage: StageStub) => { stage.openHunt.mockReturnValueOnce(new Promise(() => undefined)); game.train(); }],
+  ])('has nothing left to write back once the save is cleared %s', async (_, go) => {
+    const { game, kept, stage } = await playing({ ...winter(), dog: newDog() }, { note: 'mine', pages: ['soil'], bestKg: 12 });
+    go(game, stage);
+    // As when the interface breaks: what is in memory is saved, and then the player clears it.
+    game.broke();
+    expect(kept.profile()).toMatchObject({ note: 'mine' });
+    game.clear();
+    window.dispatchEvent(new Event('pagehide'));
+    game.endOuting(); game.skipOuting();
+    window.dispatchEvent(new Event('pagehide'));
+    expect(kept.profile()).toEqual(newProfile());
+  });
   it('carries over money and the dog when the book is closed, and drops the run', async () => {
     const run = reach((s) => s.phase === 'won');
     Object.assign(run, { cash: 25_000, reputation: 9, dog: newDog() });

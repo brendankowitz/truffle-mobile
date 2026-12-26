@@ -120,9 +120,10 @@ export class Game {
   back(): void { if (this.screen === 'almanac') this.profile = { ...this.profile, unread: [] }; this.#save(); this.#go(this.#from); }
   set(settings: Partial<Settings>): void { this.profile = { ...this.profile, settings: { ...this.profile.settings, ...settings } }; if (!this.profile.settings.sound) this.#sound.close(); this.#settle(); this.#save(); }
   write(note: string): void { this.profile = { ...this.profile, note: note.slice(0, 400) }; this.#save(); this.#changed(); }
-  forget(): void { this.profile = newProfile(); this.state = null; this.#store.write(JSON.stringify(this.profile)); this.kept = true; this.#from = 'title'; this.title(); }
+  forget(): void { this.clear(); this.kept = true; this.#from = 'title'; this.title(); }
   broke(): void { this.#leave(); }
-  clear(): void { this.#store.write(JSON.stringify(newProfile())); }
+  /** Lets go of everything in memory too, or it would be saved again as the page is left. */
+  clear(): void { this.profile = newProfile(); this.state = null; this.outing = null; this.#store.write(JSON.stringify(this.profile)); }
 
   /** Every command goes through here, and is saved. */
   do(command: Command): void {

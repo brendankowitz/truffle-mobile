@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { expect, test as base, type Page } from '@playwright/test';
+import { newProfile } from '@progress/profile';
 import { tap } from './playing';
 import { kept as saved } from './saves';
 
@@ -188,11 +189,13 @@ for (const [broken, says] of [['breaking', 'Something broke'], ['blind', 'The ga
   });
 }
 
-test('the save is only blamed once the newest release has broken too, and not for what broke before', async ({ page, site }) => {
+test('the save is only blamed once the newest release has broken too, and not for what broke before, and can then be cleared', async ({ page, site }) => {
   const clear = page.getByText('Clear the save'), again = page.getByRole('button', { name: 'Try again' });
   await page.goto(site.url);
   await title(page);
   await kept(page);
+  await tap(page, 'start');
+  await tap(page, 'letter');
   site.release = 'breaking';
   await page.reload();
   await takeOver(page, 'breaking');
@@ -210,6 +213,14 @@ test('the save is only blamed once the newest release has broken too, and not fo
   await expect(clear).toHaveCount(0);
   await again.tap();
   await expect(clear).toBeVisible({ timeout: 60_000 });
+
+  const before = await saved(page);
+  expect([before.orchards, before.run?.phase]).toEqual([1, 'work']);
+  await clear.tap();
+  // Half a second has to go by between the two, or the second counts as a slip.
+  await page.waitForTimeout(700);
+  await Promise.all([page.waitForEvent('load'), page.getByText('Really lose everything?').tap()]);
+  expect(await saved(page)).toEqual(newProfile());
 });
 
 test('going back to an earlier release finds all its files, also after two windows', async ({ page, site, context }) => {
