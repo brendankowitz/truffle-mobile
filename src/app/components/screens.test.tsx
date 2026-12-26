@@ -607,6 +607,19 @@ it.each([
   await vi.waitFor(() => { expect(line).toHaveTextContent(new RegExp(`^${says}$`)); });
   expect(screen.getAllByText(/Nothing is saved/)).toHaveLength(1);
 });
+it('takes no tap at once on the settings that the line has just moved', async () => {
+  const { kept } = await title();
+  click('Settings'); wait();
+  kept.full = true;
+  click(/^Sound/, 'switch');
+  await vi.waitFor(() => { expect(screen.getByTestId('unsaved')).toHaveTextContent('Nothing is saved'); });
+  const patient = screen.getByRole('switch', { name: /^Patient dogs/ });
+  fireEvent.click(patient);
+  expect(patient).not.toBeChecked();
+  wait();
+  fireEvent.click(patient);
+  expect(patient).toBeChecked();
+});
 it('does not say it twice on the title over a save from a newer version', async () => {
   render(<App game={new Game(store('{"version":2}'))} />);
   await screen.findByTestId('start');
