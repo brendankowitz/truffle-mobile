@@ -105,8 +105,12 @@ def roots(out, level):
 def appicon(out):
     reset(); stage(128, 128, 64, 72, px=84, elev=math.radians(28), azim=-90, scale=4, sun=(-1, .8, 1.5), ground=False); truffle_shape(.50, (0, 0, .02), 2)
     for x in (-1, 1): tube([(0, 0, .40), (.05 * x, 0, .60), (.10 * x, 0, .66)], .022, '#8a5a35'); ball(.17, (.21 * x, 0, .70), '#6f9a45', (1.3, .35, .75), rot=(0, -.45 * x, 0), rough=.1)
-    path = f'{out}/_app.png'; pull(path, 128, 128, spp=48, shadow=0, seed=2, pitch=9, outline=3); im = Image.open(path); os.unlink(path); n = 512; yy, xx = np.mgrid[0:n, 0:n].astype(np.float32); a = np.arctan2(yy - 270, xx - 256)
-    ray = smooth(-.08, .08, np.sin(a * 18))[..., None]; bg = np.array(rgb('#e6b956')) * (1 - ray) + np.array(rgb('#f4dfa6')) * ray; img = Image.fromarray((bg * 255).astype(np.uint8)).convert('RGBA'); img.alpha_composite(im); img.save(f'{out}/app.png')
+    path = f'{out}/_app.png'; pull(path, 128, 128, spp=48, shadow=0, seed=2, pitch=9, outline=3); im = Image.open(path); os.unlink(path); n = 512; yy, xx = np.mgrid[0:n, 0:n].astype(np.float32)
+    # Phones cut the second one to a shape of their own. They leave a circle as wide as 80% of it, and all of the truffle is in that.
+    small = 400; padded = Image.new('RGBA', (n, n)); padded.paste(im.resize((small, small), Image.LANCZOS), ((n - small) // 2, 64))
+    for name, picture, middle in (('app', im, 270), ('app-maskable', padded, 64 + 270 * small / n)):
+        a = np.arctan2(yy - middle, xx - 256); ray = smooth(-.08, .08, np.sin(a * 18))[..., None]; bg = np.array(rgb('#e6b956')) * (1 - ray) + np.array(rgb('#f4dfa6')) * ray
+        img = Image.fromarray((bg * 255).astype(np.uint8)).convert('RGBA'); img.alpha_composite(picture); img.save(f'{out}/{name}.png')
 
 if __name__ == '__main__':
     out = sys.argv[1]
