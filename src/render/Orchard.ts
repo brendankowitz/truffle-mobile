@@ -85,6 +85,8 @@ export class Orchard {
     this.#gate.scale.set(0.62 / 3); this.#gate.position.set(-24, 166);
     this.#world.addChild(floor, trees, this.#fence[1], this.#gate, this.#puffLayer, marks);
     this.view.addChild(this.#sky, this.#oldSky, this.#world, this.#weather);
+    // Not only the ticker draws: a canvas of another size is drawn at once.
+    this.#world.onRender = () => { this.#drawn = { x: this.#world.x, y: this.#world.y, scale: this.#world.scale.x }; };
   }
 
   fit(room: Room): void {
@@ -104,7 +106,6 @@ export class Orchard {
   spotOf(id: number): Spot { const { scale, position } = this.#world, { h, top, bottom } = this.#room, at = placeOf(id), y = position.y + at.y * scale.y, up = HALF.h * scale.y; return { x: position.x + at.x * scale.x, y, up, under: goesUnder(y - up - top, h - bottom - y - up) }; }
 
   draw(state: GameState, look: Look, seconds: number): void {
-    this.#drawn = { x: this.#world.x, y: this.#world.y, scale: this.#world.scale.x };
     this.#time += this.still ? 0 : seconds;
     const season = seasonOf(state.season);
     if (season !== this.#season) {
