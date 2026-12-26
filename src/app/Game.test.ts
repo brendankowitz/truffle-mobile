@@ -304,6 +304,15 @@ describe('a save from a later game that no event told of', () => {
       expect([game.kept, kept.profile()]).toEqual([true, newProfile()]);
     }
   });
+  it('is no longer in the way of forgetting everything once a save that can be read is there, also when no event told of it', async () => {
+    const { game, kept } = await open(store(NEWER));
+    expect(game.kept).toBe(false);
+    kept.text = JSON.stringify({ ...newProfile(), note: 'back again' });
+    game.forget();
+    expect([game.kept, kept.profile()]).toEqual([true, newProfile()]);
+    game.begin();
+    expect(kept.profile().run).toEqual(game.state);
+  });
   it('is no longer in the way once a save that can be read has come in its place', async () => {
     const { game, kept } = await open(store(NEWER));
     expect(game.kept).toBe(false);

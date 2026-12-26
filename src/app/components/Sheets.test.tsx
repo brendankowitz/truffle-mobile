@@ -157,6 +157,12 @@ it.each(SCALES)('says only what is true of %s', async (_, lies, title, line) => 
   // Nor does a row weigh as nothing what is there.
   for (const cell of within(sheet).queryAllByRole('cell')) expect(cell).not.toHaveTextContent(/^0 kg$/);
 });
+it('weighs what is short of a promise, however little', async () => {
+  const run = reach((s) => s.phase === 'market' && s.season > 26 && (s.crop?.black ?? 0) > 0.05);
+  Object.assign(run, { signed: (run.crop?.black ?? 0) + 0.03 });
+  await at(run);
+  expect(screen.getByRole('row', { name: /^Short of your promise/ })).toHaveTextContent('Short of your promiseUnder 50 g');
+});
 it('goes by the black truffle when it says that a winter was not much', async () => {
   const run = firstOf(2, (own, all) => own >= 0.05 && own < 0.5 && all >= 0.5), own = run.years.at(-1)?.kg ?? NaN;
   expect(await passOff(run)).toHaveTextContent(`${kilos(own)} kg of it is black truffle, and only that counts. It is not much. It is not nothing, either.`);
