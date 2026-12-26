@@ -77,6 +77,11 @@ it('goes by when a tap was made, on a page that was too busy to take it', () => 
   tap();
   expect(heard()).toEqual([1, 1]);
 });
+it('keeps a click with its press, also when the page was busy between the two', () => {
+  slips.changed(); now += 490; send('pointerdown'); now += 50; send('pointerup');
+  const made = now; now += 550; send('click', { made });
+  expect(clicked).not.toHaveBeenCalled();
+});
 it('gives up on a clock that does not agree with the page', () => { slips.changed(); now += 1500; tap(3); expect(heard()).toEqual([1, 1]); });
 
 it('ends without its timer, and says that it waits for no longer than it does', () => {

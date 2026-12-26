@@ -1,4 +1,5 @@
 /** For the tests of the shell: real orchards played with apply, and stand-ins for the store, the phone and the picture. */
+import { fireEvent } from '@testing-library/react';
 import { vi } from 'vitest';
 import { seasonOf, yearOf, type JobId, type Stock } from '@game/content';
 import type { Hunt } from '@game/hunt';
@@ -88,4 +89,12 @@ export class StageStub {
   onFrame = vi.fn(); onGraphics = vi.fn(); onFit = vi.fn(); rest = vi.fn(); room = vi.fn(); puff = vi.fn(); drawHunt = vi.fn(); drawOrchard = vi.fn(); closeHunt = vi.fn();
   openHunt = vi.fn<(hunt: Hunt, tree: string, who: string, calm: boolean) => Promise<void>>(() => Promise.resolve());
   spotOf = vi.fn(() => null); toField = vi.fn(() => null); blockAt = vi.fn<() => number | null>(() => null);
+}
+/** A tap as the browser sends it: the finger came down at `down` and left at `up`, whenever the page gets to it. */
+export function tapMade(on: Element, down: number, up = down): void {
+  for (const type of ['pointerdown', 'pointerup', 'click']) {
+    const event = new MouseEvent(type, { bubbles: true, cancelable: true });
+    Object.defineProperty(event, 'timeStamp', { value: type === 'pointerdown' ? down : up });
+    fireEvent(on, event);
+  }
 }

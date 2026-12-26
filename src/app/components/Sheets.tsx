@@ -108,7 +108,7 @@ function Saved({ game, state }: Props): ReactElement {
   return (
     <Sheet title="A second bad year" name="lifeline">
       <Says who="okafor" line="“I have to call it in. Unless somebody walks through that door.”" still={game.calm} /><p>Three people walk through that door. You are {dollars(-state.cash)} short, and this happens only once.</p>
-      <div className="choices">{(Object.keys(LIFELINES) as Lifeline[]).map((way) => <button key={way} type="button" className={asked === way ? 'hot' : ''} data-testid={`way-${way}`} onClick={() => { ask(way, () => { game.lifeline(way); }); }}><b>{asked === way ? 'Shake on it?' : LIFELINE_WORDS[way].title}</b><em>{LIFELINE_WORDS[way].line}</em><small>{LIFELINE_WORDS[way].does}</small></button>)}</div>
+      <div className="choices">{(Object.keys(LIFELINES) as Lifeline[]).map((way) => <button key={way} type="button" className={asked === way ? 'hot' : ''} data-testid={`way-${way}`} onClick={(event) => { ask(event, way, () => { game.lifeline(way); }); }}><b>{asked === way ? 'Shake on it?' : LIFELINE_WORDS[way].title}</b><em>{LIFELINE_WORDS[way].line}</em><small>{LIFELINE_WORDS[way].does}</small></button>)}</div>
     </Sheet>
   );
 }

@@ -11,7 +11,7 @@ import { hasFruit } from '@game/step';
 import { KEY, newProfile, type Profile } from '@progress/profile';
 import { PAGE_IDS, PAGES } from '../../story/almanac';
 import { App } from '../App';
-import { reach, StageStub, store, stubMedia, type Kept } from '../drive.testkit';
+import { reach, StageStub, store, stubMedia, tapMade, type Kept } from '../drive.testkit';
 import { Game, type Outing } from '../Game';
 
 vi.mock('@render/Stage', async () => ({ Stage: (await import('../drive.testkit')).StageStub }));
@@ -55,6 +55,15 @@ it('asks twice before leaving an orchard for a new one, and goes on with the old
   clock += 1;
   tap('start');
   expect([game.screen, game.state?.cash]).toEqual(['play', 70_000]);
+});
+it.each([
+  ['a tap made too early and handled late', 490, 490, 600, 'title'], ['a finger that came down too early', 490, 560, 600, 'title'],
+  ['a tap made in time and handled late', 500, 500, 600, 'play'], ['a page clock that does not agree', -900, -900, 1500, 'play'],
+] as const)('goes by when the answer was given, and not by when it was handled: %s', async (_, down, up, handled, then) => {
+  const { game } = await title({ run: orchard({ cash: 1234 }), orchards: 1 }), asked = clock;
+  tap('start');
+  clock += handled; tapMade(screen.getByTestId('start'), asked + down, asked + up);
+  expect(game.screen).toBe(then);
 });
 it('goes on where it was', async () => {
   const { state } = await at(orchard({ cash: 1234 }));

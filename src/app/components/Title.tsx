@@ -19,7 +19,7 @@ export function Title({ game }: { readonly game: Game }): ReactElement {
         <div className="menu" ref={bottom}>
           <NewVersion />
           {run !== null && <button type="button" className="go whole" data-testid="continue" onClick={() => { game.goOn(); }}>Go on<small>{whenOf(run.season)}</small></button>}
-          <button type="button" className={`go whole ${run === null ? '' : asked === null ? 'dim' : 'hot'}`} data-testid="start" onClick={() => { if (run === null) game.begin(); else ask('new', () => { game.begin(); }); }}>
+          <button type="button" className={`go whole ${run === null ? '' : asked === null ? 'dim' : 'hot'}`} data-testid="start" onClick={(event) => { if (run === null) game.begin(); else ask(event, 'new', () => { game.begin(); }); }}>
             {asked !== null ? <>Leave the old one?<small>It cannot be brought back</small></> : <>{orchards === 0 ? 'Open the gate' : 'A new orchard'}{run === null && left.length > 0 && <small>You bring {left.join(', ').replace(/, ([^,]*)$/, ' and $1')}</small>}</>}
           </button>
           <div className="pair">

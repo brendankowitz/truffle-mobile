@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { tapMade } from '../drive.testkit';
 import { Boundary } from './Boundary';
 
 let clock = 0;
@@ -49,4 +50,13 @@ it('offers clearing once the newest release has broken too, and asks twice', () 
   clock += 1;
   fireEvent.click(button('Really lose everything?'));
   expect([clear.mock.calls.length, reload.mock.calls.length]).toEqual([1, 1]);
+});
+it('does not clear for a finger that came down too early, on a page too busy to take it', () => {
+  triedAfresh();
+  show();
+  fireEvent.click(button('Clear the save'));
+  clock += 600; tapMade(button('Really lose everything?'), clock - 110, clock - 40);
+  expect(clear).not.toHaveBeenCalled();
+  tapMade(button('Really lose everything?'), clock);
+  expect(clear).toHaveBeenCalledOnce();
 });
