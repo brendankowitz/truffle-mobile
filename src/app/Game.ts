@@ -71,20 +71,27 @@ export class Game {
     const { profile, writable } = parseProfile(store.read());
     this.profile = profile; this.kept = writable;
     this.#lessMotion.addEventListener('change', () => { this.#settle(); });
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') this.#leave(); else this.#sound.resume(); this.#stage?.rest(document.visibilityState === 'hidden'); });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') this.#leave(); else { this.#sound.resume(); this.#overtaken(); } this.#stage?.rest(document.visibilityState === 'hidden'); });
     window.addEventListener('pagehide', () => { this.#leave(); });
-    // Another tab has played on. What it saved is the later game, so this one steps back, also from one that only a newer version can read. Other pages of the same site write things too.
-    window.addEventListener('storage', ({ key }) => { if (key !== KEY && key !== null) return; const other = parseProfile(this.#store.read()); this.kept = other.writable; this.profile = other.writable ? other.profile : { ...other.profile, settings: this.profile.settings }; this.#settle(); if (this.screen === 'loading' || this.screen === 'failed') return; this.#letGo(); this.state = null; this.outing = null; this.#stage?.closeHunt(); this.#go('title'); });
+    window.addEventListener('pageshow', () => { this.#overtaken(); });
+    // Other pages of the same site write things too.
+    window.addEventListener('storage', ({ key }) => { if (key === KEY || key === null) this.#stepBack(); });
     // A browser only lets sound start inside a tap.
     window.addEventListener('pointerup', () => { if (this.profile.settings.sound) this.#sound.unlock(); });
   }
   readonly watch = (watcher: () => void): (() => void) => { this.#watchers.add(watcher); return () => { this.#watchers.delete(watcher); }; };
   #changed(): void { this.version += 1; for (const watcher of this.#watchers) watcher(); }
   #go(screen: Screen): void { this.screen = screen; this.#changed(); }
-  #leave(): void { this.#save(); this.#sound.suspend(); this.#letLead(); }
-  #save(): void { if (!this.kept) return; this.profile = { ...this.profile, run: this.state === null ? this.profile.run : this.state.phase === 'over' ? null : this.state }; this.#write(); }
-  /** Nothing else writes. A save that only a newer version can read is left alone, also when no event has told of it: a page that comes back by Back was asleep. */
-  #write(): void { this.kept = parseProfile(this.#store.read()).writable; if (this.kept) this.#store.write(JSON.stringify(this.profile)); }
+  /** Another tab has played on. What it saved is the later game, so this one steps back, also from one that only a newer version can read. */
+  #stepBack(): void { const other = parseProfile(this.#store.read()); this.kept = other.writable; this.profile = other.writable ? other.profile : { ...other.profile, settings: this.profile.settings }; this.#settle(); if (this.screen === 'loading' || this.screen === 'failed') return; this.#letGo(); this.state = null; this.outing = null; this.#stage?.closeHunt(); this.#go('title'); }
+  /** Whether what is saved is from a newer version by now. No event tells a page that was asleep. The first time it is found out, the player is told so on the title. */
+  #overtaken(): boolean { if (parseProfile(this.#store.read()).writable) return false; if (this.kept) this.#stepBack(); return true; }
+  /** Nothing moves on a page that is being left. It looks again when it comes back. */
+  #leave(): void { if (parseProfile(this.#store.read()).writable) this.#save(); this.#sound.suspend(); this.#letLead(); }
+  /** Whether the game is still where it was, and has not stepped back to the title. */
+  #save(): boolean { if (!this.kept) return true; this.profile = { ...this.profile, run: this.state === null ? this.profile.run : this.state.phase === 'over' ? null : this.state }; return this.#write(); }
+  /** Nothing else writes. A save that only a newer version can read is left alone. */
+  #write(): boolean { if (this.#overtaken()) return false; this.kept = true; this.#store.write(JSON.stringify(this.profile)); return true; }
   sound(name: CueName, more: Partial<Cue> = {}): void { if (this.profile.settings.sound) this.#sound.play([{ name, ...more }]); }
 
   attach(host: HTMLElement): void { if (this.#host !== null) return; this.#host = host; void this.start(); }
@@ -110,7 +117,7 @@ export class Game {
   /** Whatever was picked up belongs to the orchard that is being left. */
   #letGo(): void { this.held = null; this.chosen = null; this.below = false; this.way = null; this.letter = false; this.firstEver = false; this.fresh = null; }
   title(): void { this.#save(); this.#show ??= showpiece(); this.#letGo(); this.state = null; this.#go('title'); }
-  begin(): void { this.state = newGame(freshSeed(), this.profile.carry); this.profile = { ...this.profile, orchards: this.profile.orchards + 1 }; this.tab = 'ground'; this.letter = true; this.sound('season'); this.#save(); this.#go('play'); }
+  begin(): void { this.state = newGame(freshSeed(), this.profile.carry); this.profile = { ...this.profile, orchards: this.profile.orchards + 1 }; this.tab = 'ground'; this.letter = true; this.sound('season'); if (this.#save()) this.#go('play'); }
   goOn(): void {
     const { run } = this.profile;
     if (run === null) return;
@@ -119,7 +126,7 @@ export class Game {
     if (run.phase === 'hunt') void this.#openHunt(false);
   }
   open(screen: 'almanac' | 'settings'): void { if (this.screen === 'title' || this.screen === 'play') this.#from = this.screen; if (screen === 'almanac') this.fresh = null; this.#go(screen); }
-  back(): void { if (this.screen === 'almanac') this.profile = { ...this.profile, unread: [] }; this.#save(); this.#go(this.#from); }
+  back(): void { if (this.screen === 'almanac') this.profile = { ...this.profile, unread: [] }; if (this.#save()) this.#go(this.#from); }
   set(settings: Partial<Settings>): void { this.profile = { ...this.profile, settings: { ...this.profile.settings, ...settings } }; if (!this.profile.settings.sound) this.#sound.close(); this.#settle(); this.#save(); }
   write(note: string): void { this.profile = { ...this.profile, note: note.slice(0, 400) }; this.#save(); this.#changed(); }
   forget(): void { this.clear(); this.#from = 'title'; this.title(); }

@@ -37,6 +37,8 @@ async function playing(run: GameState, profile: Partial<Profile> = {}): Promise<
 }
 const winter = (): GameState => reach((s) => s.phase === 'work' && s.season > 26 && hasFruit(s) && !s.harvested && s.labour >= 3 && s.cash > 1000 && s.seen.includes('wrong'));
 
+const look = (state: DocumentVisibilityState): void => { vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(state); document.dispatchEvent(new Event('visibilitychange')); };
+
 describe('saving', () => {
   it('keeps a new orchard at once, and counts it', async () => {
     const { game, kept } = await open();
@@ -233,7 +235,7 @@ describe('another tab', () => {
 describe('a save from a later game that no event told of', () => {
   const NEWER = JSON.stringify({ version: 2, everything: 'else' });
   it.each([
-    ['the page is left', () => { window.dispatchEvent(new Event('pagehide')); }],
+    ['the page is left and comes back', () => { window.dispatchEvent(new Event('pagehide')); window.dispatchEvent(new Event('pageshow')); }],
     ['something is done', (game: Game) => { game.do({ type: 'end' }); }],
     ['a setting is flipped', (game: Game) => { game.set({ large: true }); }],
     ['the interface breaks and the save is cleared', (game: Game) => { game.broke(); game.clear(); window.dispatchEvent(new Event('pagehide')); }],
@@ -245,6 +247,45 @@ describe('a save from a later game that no event told of', () => {
     const { writes } = kept;
     go(game);
     expect([game.kept, kept.writes, kept.text]).toEqual([false, writes, NEWER]);
+  });
+  it.each<readonly [string, (game: Game) => void, (() => GameState)?]>([
+    ['a command', (game: Game) => { game.do({ type: 'end' }); }],
+    ['a note', (game: Game) => { game.write('sour'); }],
+    ['a setting', (game: Game) => { game.open('settings'); game.set({ large: true }); }],
+    ['the way back from the Almanac', (game: Game) => { game.open('almanac'); game.back(); }],
+    ['a new orchard', (game: Game) => { game.begin(); }],
+    ['the way to the title', (game: Game) => { game.title(); }],
+    ['a morning out', (game: Game) => { game.look('mudge'); game.tapBlock(3); game.setOut(); }, winter],
+    ['the end of a lesson', (game: Game) => { game.train(); game.endOuting(); }, winter],
+  ])('brings the title up at %s', async (_, go, run) => {
+    const { game, kept } = await playing(run?.() ?? newGame(5));
+    game.set({ calm: true });
+    kept.text = NEWER;
+    const { writes } = kept;
+    go(game);
+    expect([game.screen, game.state, game.outing, game.kept, game.profile.run, game.profile.settings.calm]).toEqual(['title', null, null, false, null, true]);
+    expect([kept.writes, kept.text]).toEqual([writes, NEWER]);
+    // Whoever plays on from there has been told, and is let be.
+    game.begin(); game.do({ type: 'end' });
+    window.dispatchEvent(new Event('pagehide')); window.dispatchEvent(new Event('pageshow'));
+    expect([game.screen, game.state?.season, kept.writes, kept.text]).toEqual(['play', 0, writes, NEWER]);
+  });
+  it.each([
+    ['by Back', () => { window.dispatchEvent(new Event('pagehide')); }, () => { window.dispatchEvent(new Event('pageshow')); }],
+    ['from behind another window', () => { look('hidden'); }, () => { look('visible'); }],
+  ] as const)('leaves the page as it is while it is being left, and brings the title up when it comes back %s', async (_, away, back) => {
+    const { game, kept } = await playing(newGame(5));
+    kept.text = NEWER;
+    const { writes } = kept;
+    away();
+    expect([game.screen, game.state?.seed, kept.writes, kept.text]).toEqual(['play', 5, writes, NEWER]);
+    back();
+    expect([game.screen, game.state, game.kept, kept.writes, kept.text]).toEqual(['title', null, false, writes, NEWER]);
+  });
+  it('is not taken for one when the page comes back to its own', async () => {
+    const { game } = await playing(newGame(5));
+    window.dispatchEvent(new Event('pagehide')); window.dispatchEvent(new Event('pageshow'));
+    expect([game.screen, game.state?.seed]).toEqual(['play', 5]);
   });
   it.each([['cannot be read at all', '{"version":1,"run":'], ['is of no known shape', '[1, 2]'], ['has a damaged run', JSON.stringify({ ...newProfile(), run: { version: 1 } })]])('is not what a save is taken for that %s: it can be cleared', async (_, text) => {
     for (const away of ['clear', 'forget'] as const) {
