@@ -1,6 +1,7 @@
 /** What a run says of itself at its end has to be what happened under the grass. */
 import { describe, expect, it } from 'vitest';
-import { LAST_SEASON, seasonOf, type JobId, type Stock } from './content';
+import { LAST_SEASON, seasonOf, TREES, type JobId, type Stock } from './content';
+import { ageOf, growGround } from './ground';
 import { newGame } from './newGame';
 import { replayOf, type Cause } from './replay';
 import type { GameState } from './state';
@@ -60,5 +61,15 @@ describe('the cause that is named', () => {
     const sour = named({ stock: 'bargain', limes: 0, tops: 0 }).filter(({ first }) => first < 9);
     expect(sour.length).toBeGreaterThan(0);
     expect(share(sour, 'thin')).toBe(1);
+  });
+  it('is the sour ground, and not a slow one, when the trees were old enough but the orchard ended before their first fruit', () => {
+    const slow = SEEDS.map((seed) => Object.assign(newGame(seed), { season: 3, cash: 1_000_000 })).filter(({ late }) => late > 0);
+    expect(slow.length).toBeGreaterThan(20);
+    for (const state of slow) {
+      apply(state, { type: 'job', job: 'plant', blocks: [5], stock: 'certified', tree: 'hazel' });
+      const block = state.blocks[5] as GameState['blocks'][number], { first } = TREES.hazel;
+      for (state.season += 1; ageOf(block, state.season) < first; state.season += 1) { growGround(state); expect(replayOf(state)?.cause, `seed ${state.seed}, ${ageOf(block, state.season)} years`).toBe('young'); }
+      for (; ageOf(block, state.season) < first + state.late; state.season += 1) { growGround(state); expect(replayOf(state)?.cause, `seed ${state.seed}, ${ageOf(block, state.season)} years`).toBe('sour'); }
+    }
   });
 });

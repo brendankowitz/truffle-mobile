@@ -12,7 +12,7 @@ function whyOf(state: GameState, block: Block): Cause {
   // What the trees came with is all that they can be blamed for, once sour ground has taken from it.
   const sour = had('sour'), first = Math.max(1, block.roots, block.stock === null ? 0 : block.room - STOCKS[block.stock].room);
   const shares: [Cause, number][] = [['sour', sour ? Math.min(phShare(block.ph), 0.55, Math.max(0.2, block.roots / first)) : 1], ['thin', (sour ? first : block.roots) / 100 + 0.1], ['rival', 1 - block.rival / 100], ['mating', matingShare(block.mating)], ['dry', block.thirsty ? TREES[block.tree].thirst : 1], ['hurt', 1 - block.hurt]];
-  if (ageOf(block, state.season) < TREES[block.tree].first + state.late) return state.late > 0 ? 'late' : 'young';
+  if (ageOf(block, state.season) < TREES[block.tree].first) return 'young';
   const [worst] = shares.sort((a, b) => a[1] - b[1]);
   return worst === undefined || worst[1] > 0.8 ? (state.late > 0 ? 'late' : 'fine') : worst[0];
 }
