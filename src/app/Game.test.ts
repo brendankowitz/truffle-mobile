@@ -248,17 +248,18 @@ describe('a save from a later game that no event told of', () => {
     go(game);
     expect([game.kept, kept.writes, kept.text]).toEqual([false, writes, NEWER]);
   });
-  it.each<readonly [string, (game: Game) => void, (() => GameState)?]>([
-    ['a command', (game: Game) => { game.do({ type: 'end' }); }],
-    ['a note', (game: Game) => { game.write('sour'); }],
-    ['a setting', (game: Game) => { game.open('settings'); game.set({ large: true }); }],
-    ['the way back from the Almanac', (game: Game) => { game.open('almanac'); game.back(); }],
-    ['a new orchard', (game: Game) => { game.begin(); }],
-    ['the way to the title', (game: Game) => { game.title(); }],
+  const spring = (): GameState => newGame(5);
+  it.each<readonly [string, (game: Game) => void, () => GameState]>([
+    ['a command', (game: Game) => { game.do({ type: 'end' }); }, spring],
+    ['a note', (game: Game) => { game.write('sour'); }, spring],
+    ['a setting', (game: Game) => { game.open('settings'); game.set({ large: true }); }, spring],
+    ['the way back from the Almanac', (game: Game) => { game.open('almanac'); game.back(); }, spring],
+    ['a new orchard', (game: Game) => { game.begin(); }, spring],
+    ['the way to the title', (game: Game) => { game.title(); }, spring],
     ['a morning out', (game: Game) => { game.look('mudge'); game.tapBlock(3); game.setOut(); }, winter],
     ['the end of a lesson', (game: Game) => { game.train(); game.endOuting(); }, winter],
   ])('brings the title up at %s', async (_, go, run) => {
-    const { game, kept } = await playing(run?.() ?? newGame(5));
+    const { game, kept } = await playing(run());
     game.set({ calm: true });
     kept.text = NEWER;
     const { writes } = kept;
