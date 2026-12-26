@@ -384,7 +384,7 @@ it('says of the lost picture what is saved and what is not', async () => {
   tap('continue'); lost();
   expect(says()).toBe('Your phone needed the memory. The orchard is saved.');
   act(() => { game.train(); });
-  expect(says()).toBe('Your phone needed the memory. The orchard is saved, but not this lesson.');
+  expect(says()).toBe('Your phone needed the memory. The orchard is saved. If the picture comes back by itself, this lesson goes on. If you bring it back, the lesson has to begin again.');
   act(() => { game.endOuting(); });
   expect(says()).toBe('Your phone needed the memory. The orchard is saved.');
   kept.full = true; act(() => { game.do({ type: 'work', what: 'offFarm' }); });
@@ -395,10 +395,32 @@ it('says of the lost picture what is saved and what is not', async () => {
   kept.full = false; act(() => { game.endOuting(); });
   expect(says()).toBe('Your phone needed the memory. The orchard is saved.');
 });
-it('says of a lost picture on a morning that the morning starts again', async () => {
+it('says of a lost picture on a morning when that goes on, and when it starts again', async () => {
   await at(reach((s) => s.phase === 'hunt'));
   act(() => { (StageStub.last.onGraphics.mock.calls[0]?.[0] as (lost: boolean) => void)(true); });
-  expect(screen.getByRole('alert')).toHaveTextContent('The orchard is saved, but this morning starts again.');
+  expect(screen.getByRole('alert')).toHaveTextContent('The orchard is saved. If the picture comes back by itself, this morning goes on. If you bring it back, the morning starts again.');
+});
+it.each([
+  ['the first visit', {}, false], ['the title, with a run', { run: orchard({}) }, true], ['the title, with a run that is over', { run: reach((s) => s.phase === 'over') }, true],
+] as const)('says of an orchard only where there is one, when the picture is lost: %s', async (_, profile, saved) => {
+  const lost = (is: boolean): void => { act(() => { (StageStub.last.onGraphics.mock.calls[0]?.[0] as (lost: boolean) => void)(is); }); }, says = (): string | null => screen.getByRole('alert').querySelector('p')?.textContent ?? null, words = `Your phone needed the memory.${saved ? ' The orchard is saved.' : ''}`;
+  await title(profile); lost(true);
+  expect(says()).toBe(words);
+  lost(false); wait(); click('Settings'); lost(true);
+  expect(says()).toBe(words);
+});
+it.each(['evening', 'over', 'lifeline', 'market'] as const)('says that the orchard is saved, also over a sheet, and it is: %s', async (phase) => {
+  const { game, kept } = await title({ run: reach((s) => s.phase === phase) });
+  tap('continue'); wait();
+  act(() => { (StageStub.last.onGraphics.mock.calls[0]?.[0] as (lost: boolean) => void)(true); });
+  expect(screen.getByRole('alert').querySelector('p')).toHaveTextContent(/^Your phone needed the memory. The orchard is saved.$/);
+  expect(kept.profile().run).toEqual(JSON.parse(JSON.stringify(game.state)));
+});
+it('says nothing of an orchard whose gate has been closed', async () => {
+  const { game } = await title({ run: reach((s) => s.phase === 'over') });
+  tap('continue'); act(() => { game.title(); });
+  act(() => { (StageStub.last.onGraphics.mock.calls[0]?.[0] as (lost: boolean) => void)(true); });
+  expect(screen.getByRole('alert')).not.toHaveTextContent('orchard');
 });
 it('asks who goes looking and where they start', async () => {
   const winter = reach((s) => s.phase === 'work' && hasFruit(s) && !s.harvested && s.labour >= 2 && s.dog === null);
