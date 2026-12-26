@@ -6,7 +6,7 @@ import { newProfile, type Profile } from '@progress/profile';
 import { fitOf, HALF, nameOf } from '@render/layout';
 import { CAUSES, ENDINGS, TALES } from '../../src/story/endings';
 import { EVENT_WORDS } from '../../src/story/events';
-import { answer, awake, comes, ease, lead, pick, placesOf, press as touch, tab, tap, tapBlock } from './playing';
+import { answer, awake, comes, ease, graphics, lead, pick, placesOf, press as touch, tab, tap, tapBlock } from './playing';
 import { after, at, dig, EVERY_PAGE, goOn, kept, KEY, lay, morningOf, walk, type Moment } from './saves';
 
 const SIZES = [{ width: 390, height: 844 }, { width: 360, height: 640 }] as const;
@@ -15,7 +15,7 @@ const SIZES = [{ width: 390, height: 844 }, { width: 360, height: 640 }] as cons
 const faults = (page: Page): Promise<string[]> => page.evaluate(() => {
   // What lies over the rest is all that can be used: a sheet, or the advice while it is open, which another tap closes.
   const LEAST = 44, wrong = new Set<string>(), { innerWidth: wide, innerHeight: high } = window, main = document.querySelector('main') ?? document.body;
-  const dialogs = [...main.querySelectorAll('[role=dialog], [role=alert]')], top = dialogs.at(-1) ?? main.querySelector('[data-testid=advice][aria-expanded=true]') ?? main;
+  const dialogs = [...document.querySelectorAll('.tw :is([role=dialog], [role=alert])')], top = dialogs.at(-1) ?? main.querySelector('[data-testid=advice][aria-expanded=true]') ?? main;
   /** The blocks as buttons for a screen reader are out of sight on purpose. */
   const seen = (one: Element): boolean => one.closest('[inert], [aria-hidden=true], [aria-label=Blocks]') === null && one.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && one.getBoundingClientRect().width > 0;
   const nameOf = (one: Element): string => `${one.tagName.toLowerCase()} "${(one.getAttribute('aria-label') ?? one.textContent).trim().replace(/\s+/g, ' ').slice(0, 40)}"`;
@@ -162,7 +162,7 @@ async function broken(page: Page, stored: string): Promise<void> {
 }
 
 /** A sheet by its name, and the orchard with none over it. */
-const sheet = (name: string): string => `[role=dialog][aria-label="${name}"]`, FREE = 'main:not(:has([role=dialog]))';
+const GONE = '[role=alert]:has-text("The picture is gone")', sheet = (name: string): string => `[role=dialog][aria-label="${name}"]`, FREE = 'main:not(:has([role=dialog]))';
 /** How to get to each screen, after what only that screen has. A tap that was not taken would leave the one before it, and that may well be without a fault. */
 const SCREENS = {
   'the title, for the first time': ['[data-testid=start]:has-text("Open the gate")', title(null)],
@@ -184,6 +184,10 @@ const SCREENS = {
   'news from the Almanac': [`${FREE} .advice:has-text("New in the Almanac")`, title(null, async (page) => { await tap(page, 'start'); await tap(page, 'letter'); await tap(page, 'job-lime'); await tap(page, 'all'); await tap(page, 'do'); })],
   'leaving the truffles, asked twice': ['[data-testid=end]:has-text("Leave the truffles?")', from('winter', (page) => tap(page, 'end'))],
   'a game that could not start': ['[role=alert]:has-text("The game could not start")', async (page, more) => { await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; }); await lay(page, null, more); await page.goto('./'); }],
+  'the picture gone': [`${GONE}:has-text("The orchard is saved.")`, from('tested', (page) => graphics(page, true))],
+  'the picture gone, while nothing is being saved': [`${GONE}:has-text("Nothing is saved just now")`, from('tested', async (page) => { await full(page); await tab(page, 'Farm'); await tap(page, 'work'); await graphics(page, true); })],
+  'the picture gone on a morning': [`${GONE}:has-text("this morning starts again")`, from('hunt', (page) => graphics(page, true))],
+  'the picture gone in a lesson': [`${GONE}:has-text("but not this lesson")`, from('untrained', async (page) => { await tab(page, 'Kennel'); await tap(page, 'train'); await expect(page.getByTestId('skip')).toBeEnabled(); await graphics(page, true); })],
   'something that broke twice': ['[role=alert] button:has-text("Clear the save")', (page) => broken(page, '')],
   'something that broke twice, with a save from a newer version': ['[role=alert]:not(:has(button:has-text("Clear the save"))):has-text("This version broke too.") .aside:has-text("Close this window")', (page) => broken(page, '{"version":2}')],
   'something that broke twice, where the save could not be cleared': ['[role=alert]:has-text("The save could not be cleared") button:has-text("Clear the save")', async (page) => { await broken(page, ''); await full(page); await press(page, 'Clear the save'); await page.waitForTimeout(700); await press(page, 'Really lose everything?'); }],

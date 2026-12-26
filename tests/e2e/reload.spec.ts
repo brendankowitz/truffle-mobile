@@ -4,7 +4,7 @@ import type { GameState, Phase } from '@game/state';
 import type { Command } from '@game/step';
 import { carryFrom } from '@progress/profile';
 import { dollars } from '../../src/app/words';
-import { answer, begin, comes, job, lead, phase, pick, press, setOut, sure, tab, tap } from './playing';
+import { answer, awake, begin, comes, graphics, job, lead, phase, pick, press, setOut, sure, tab, tap } from './playing';
 import { after, at, goOn, kept, morningOf, walk, type Moment } from './saves';
 
 /**
@@ -55,6 +55,19 @@ for (const [id, moment, into, command] of [['pigs', 'pigsComing', pick, CARD], [
   });
 }
 
+test('a morning on which the picture went starts again, as was said', async ({ page }) => {
+  const state = at('hunt'), first = walk(morningOf(state));
+  await goOn(page, state);
+  await lead(page, first);
+  await graphics(page, true);
+  await expect(page.getByRole('alert')).toContainText('The orchard is saved, but this morning starts again.');
+  await awake(page);
+  await page.getByRole('button', { name: 'Bring it back' }).click();
+  await tap(page, 'continue'); await comes(page, 'hunt');
+  expect((await kept(page)).run).toEqual(state);
+  await expect(page.getByRole('status')).toContainText('Lead Biscotti with your finger');
+  await lead(page, first);
+});
 test('a morning that was cut short is walked again from its start', async ({ page }) => {
   const state = after(at('winter'), { type: 'harvest', way: 'mudge', start: 9 }), first = walk(morningOf(state));
   await goOn(page, at('winter'));

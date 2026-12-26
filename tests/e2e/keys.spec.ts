@@ -1,15 +1,9 @@
 /** The game without a finger: what the keys reach, and what they must not. */
 import { expect, test, type Page } from '@playwright/test';
 import { FIELD, stepHunt, type Hunt } from '@game/hunt';
-import { awake, comes, lead, tab } from './playing';
+import { awake, comes, graphics, lead, tab } from './playing';
 import { after, at, dig, goOn, kept, morningOf, walk } from './saves';
 
-/** Takes the picture away as a phone does that needs the memory, and gives it back. */
-const graphics = (page: Page, lost: boolean): Promise<void> => page.evaluate((away) => {
-  const scope = window as unknown as { gl?: WEBGL_lose_context | null }, canvas = document.querySelector('canvas');
-  scope.gl ??= canvas?.getContext('webgl2')?.getExtension('WEBGL_lose_context') ?? null;
-  if (away) scope.gl?.loseContext(); else scope.gl?.restoreContext();
-}, lost);
 const gone = (page: Page): ReturnType<Page['getByRole']> => page.getByRole('heading', { name: 'The picture is gone' });
 const press = async (page: Page, ...keys: readonly string[]): Promise<void> => { for (const key of keys) await page.keyboard.press(key); };
 

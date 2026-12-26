@@ -153,6 +153,12 @@ const rises = (page: Page, was: number): Promise<number | null> => page.evaluate
     await new Promise(requestAnimationFrame);
   }
 }, was);
+/** Takes the picture away as a phone does that needs the memory, and gives it back. */
+export const graphics = (page: Page, lost: boolean): Promise<void> => page.evaluate((away) => {
+  const scope = window as unknown as { gl?: WEBGL_lose_context | null }, canvas = document.querySelector('canvas');
+  scope.gl ??= canvas?.getContext('webgl2')?.getExtension('WEBGL_lose_context') ?? null;
+  if (away) scope.gl?.loseContext(); else scope.gl?.restoreContext();
+}, lost);
 /** Leaves it to the button that patient dogs bring along. */
 export async function ease(page: Page): Promise<void> { await press(page.getByRole('button', { name: 'Lift it for me' })); await expect(page.getByTestId('lift')).toBeHidden(); }
 /** Pulls at it far too fast, once. */

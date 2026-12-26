@@ -13,9 +13,10 @@ import { slips } from './slips';
 function where(event: PointerEvent): readonly [number, number] { const box = event.currentTarget.getBoundingClientRect(); return [event.clientX - box.left, event.clientY - box.top]; }
 
 /** It goes by itself when the picture comes back, perhaps just as somebody taps. */
-function Lost({ heading }: { readonly heading: RefObject<HTMLHeadingElement | null> }): ReactElement {
+function Lost({ game, heading }: { readonly game: Game; readonly heading: RefObject<HTMLHeadingElement | null> }): ReactElement {
   useSlips();
-  return <div className="over" role="alert"><div className="sheet"><h2 ref={heading} tabIndex={-1}>The picture is gone</h2><p>Your phone needed the memory. The orchard is saved.</p><button type="button" className="go whole" onClick={() => { location.reload(); }}>Bring it back</button></div></div>;
+  const { saves, outing } = game;
+  return <div className="over" role="alert"><div className="sheet"><h2 ref={heading} tabIndex={-1}>The picture is gone</h2><p>Your phone needed the memory. {!saves ? 'Nothing is saved just now. If you bring the picture back, whatever was not saved is lost. It may also come back by itself.' : outing === null ? 'The orchard is saved.' : outing.lesson ? 'The orchard is saved, but not this lesson.' : 'The orchard is saved, but this morning starts again.'}</p><button type="button" className="go whole" onClick={() => { location.reload(); }}>Bring it back</button></div></div>;
 }
 
 /** Takes the keys to that heading while the picture is gone. Afterwards they are where they were, or else on whatever is up by then: a sheet, the lift, the panel. The half second after it keeps a press that was under way from landing there. */
@@ -63,7 +64,7 @@ export function App({ game }: { readonly game: Game }): ReactElement {
       {screen === 'almanac' && <Almanac game={game} />}
       {screen === 'settings' && <SettingsScreen game={game} />}
       {/* Beside all the rest, which is inert. */}
-      {lost && createPortal(<div className={look}><Lost heading={heading} /></div>, document.body)}
+      {lost && createPortal(<div className={look}><Lost game={game} heading={heading} /></div>, document.body)}
     </main>
   );
 }

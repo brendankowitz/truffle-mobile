@@ -359,6 +359,28 @@ it('keeps the keys off everything behind the lost picture, and puts them back wh
   act(() => { (document.activeElement as HTMLElement).blur(); }); show(true); show(false);
   expect(document.body).toHaveFocus();
 });
+it('says of the lost picture what is saved and what is not', async () => {
+  const says = (): string | null => screen.getByRole('alert').querySelector('p')?.textContent ?? null, lost = (): void => { act(() => { (StageStub.last.onGraphics.mock.calls[0]?.[0] as (lost: boolean) => void)(true); }); };
+  const { game, kept } = await title({ run: orchard({ dog: { ...newDog(), schooling: 4 } }) });
+  tap('continue'); lost();
+  expect(says()).toBe('Your phone needed the memory. The orchard is saved.');
+  act(() => { game.train(); });
+  expect(says()).toBe('Your phone needed the memory. The orchard is saved, but not this lesson.');
+  act(() => { game.endOuting(); });
+  expect(says()).toBe('Your phone needed the memory. The orchard is saved.');
+  kept.full = true; act(() => { game.do({ type: 'work', what: 'offFarm' }); });
+  const nothing = 'Your phone needed the memory. Nothing is saved just now. If you bring the picture back, whatever was not saved is lost. It may also come back by itself.';
+  expect(says()).toBe(nothing);
+  act(() => { game.train(); });
+  expect(says()).toBe(nothing);
+  kept.full = false; act(() => { game.endOuting(); });
+  expect(says()).toBe('Your phone needed the memory. The orchard is saved.');
+});
+it('says of a lost picture on a morning that the morning starts again', async () => {
+  await at(reach((s) => s.phase === 'hunt'));
+  act(() => { (StageStub.last.onGraphics.mock.calls[0]?.[0] as (lost: boolean) => void)(true); });
+  expect(screen.getByRole('alert')).toHaveTextContent('The orchard is saved, but this morning starts again.');
+});
 it('asks who goes looking and where they start', async () => {
   const winter = reach((s) => s.phase === 'work' && hasFruit(s) && !s.harvested && s.labour >= 2 && s.dog === null);
   const { game, state } = await at(winter);
