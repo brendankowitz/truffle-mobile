@@ -271,7 +271,7 @@ it.each([...COMPANIONS, undefined])('says on the title that the %s comes along',
   await title({ carry: { cash: 100, reputation: 1, mudge: true, ...(who === undefined ? {} : { who }) } });
   expect(screen.getByTestId('start')).toHaveTextContent(`You bring some savings, ${CALLED[who ?? 'mudge'].the} and a good name`);
 });
-it.each([['piglet', false], ['piglet', true], ['beagle', false], ['mudge', false]] as const)('speaks on a morning of the %s, with patient dogs %s', async (who, patient) => {
+it.each([['piglet', false], ['piglet', true], ['beagle', false], ['mudge', false]] as const)('speaks on a morning of the %s, with patient animals %s', async (who, patient) => {
   const { game } = await at(orchard({ dog: { ...newDog(who), schooling: 4 } }), 'Kennel'), { The, the, kind } = CALLED[who];
   game.set({ patient });
   tap('train');
@@ -504,9 +504,9 @@ it('stays on the failed start when another tab saves, and has that save on tryin
 it('keeps each switch as it is flipped', async () => {
   const { game, kept } = await title();
   click('Settings'); wait();
-  for (const name of [/^Sound/, /^Patient dogs/, /^Larger text/, /^Less movement/]) click(name, 'switch');
+  for (const name of [/^Sound/, /^Patient animals/, /^Larger text/, /^Less movement/]) click(name, 'switch');
   expect(kept.profile().settings).toEqual({ sound: false, patient: true, large: true, calm: false });
-  expect(screen.getByRole('switch', { name: /^Patient dogs/ })).toBeChecked();
+  expect(screen.getByRole('switch', { name: /^Patient animals/ })).toBeChecked();
   expect(screen.getByRole('switch', { name: /^Sound/ })).not.toBeChecked();
   click('Done');
   expect(game.screen).toBe('title');

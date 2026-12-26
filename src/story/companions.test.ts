@@ -39,7 +39,7 @@ it('says who will not wait, and says nothing of it where nobody digs unasked', (
   expect(saying(/will not wait/)).toEqual(COMPANIONS.filter((who) => NATURE[who].steadiness < 3));
   expect(saying(/Waits for you/)).toEqual(COMPANIONS.filter((who) => NATURE[who].steadiness === 5));
   expect(saying(/wait/i, true)).toEqual([]);
-  // As the hunt has it: with patient dogs even the piglet sits for a minute.
+  // As the hunt has it: with patient animals even the piglet sits for a minute.
   const digs = (patient: boolean): boolean => { const { drive, steadiness } = NATURE.piglet, hunt = newHunt({ seed: 1, truffles: 1, skill: 1, drive, steadiness, patient }); hunt.dog.mood = 'sit'; for (let i = 0; i < 1_800; i += 1) stepHunt(hunt, null); return hunt.lift !== null; };
   expect([digs(false), digs(true)]).toEqual([true, false]);
 });

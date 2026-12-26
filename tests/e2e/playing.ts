@@ -162,7 +162,7 @@ export const graphics = (page: Page, lost: boolean): Promise<void> => page.evalu
   scope.gl ??= canvas?.getContext('webgl2')?.getExtension('WEBGL_lose_context') ?? null;
   if (away) scope.gl?.loseContext(); else scope.gl?.restoreContext();
 }, lost);
-/** Leaves it to the button that patient dogs bring along. */
+/** Leaves it to the button that patient animals bring along. */
 export async function ease(page: Page): Promise<void> { await press(page.getByRole('button', { name: 'Lift it for me' })); await expect(page.getByTestId('lift')).toBeHidden(); }
 /** Pulls at it far too fast, once. */
 export async function yank(page: Page): Promise<void> {
