@@ -2,6 +2,18 @@
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--tan); }
 body { position: fixed; inset: 0; }
+/* An iPhone lays a game from the home screen out one status bar too short (WebKit bug 254868), and may give it the whole
+   screen if the page is that high. Once it has, or where nothing was missing, both sides of the min agree. Only a real
+   iPhone can prove it. Should the phone keep the strip back all the same (bug 313800), it shows the root's colour, so that
+   is the dock's while nothing lies over the dock. The page itself covers the root everywhere else. */
+@supports (height: 100dvh) {
+  :root { --screen: 100dvh; }
+  @media (display-mode: standalone), (display-mode: fullscreen) {
+    :root { --screen: min(100lvh, 100dvh + env(safe-area-inset-top)); }
+    html, body { height: var(--screen); }
+    @media (max-width: 619px) { html:has(.dock):not(:has(.over, .lift)) { background: var(--paper); } }
+  }
+}
 /* What index.html says when the game does not arrive. Here, so that it stays when these styles do not. */
 #root:not(:empty) ~ #entry-failed { display: none; }
 .tw { position: absolute; inset: 0; overflow: hidden; color: var(--ink); font: 500 calc(16px * var(--k)) / 1.3 'Alegreya Sans', system-ui, sans-serif; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
@@ -153,7 +165,7 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 .about :is(b, small) { display: block; }
 .about small { margin-top: 4px; color: var(--quiet); }
 /* What the rest of the screen and blocks of a thumb's height leave free below the header. With large text the button up there reaches further down to them. */
-.panel:has(.choose) { --rest: 362px; max-height: max(150px, min(400px, 100vh - var(--head, 92px) - var(--rest))); max-height: max(150px, min(400px, 100dvh - var(--head, 92px) - var(--rest))); }
+.panel:has(.choose) { --rest: 362px; max-height: max(150px, min(400px, var(--screen, 100vh) - var(--head, 92px) - var(--rest))); }
 .large .panel:has(.choose) { --rest: 368px; }
 .line { display: flex; align-items: center; gap: 8px; }
 .line span:first-child { width: 104px; font-size: calc(15px * var(--k)); }

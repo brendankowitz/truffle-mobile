@@ -44,6 +44,15 @@ export function App({ game }: { readonly game: Game }): ReactElement {
     measure(); view?.addEventListener('resize', measure);
     return () => { view?.removeEventListener('resize', measure); };
   }, []);
+  // The height goes by the status bar too, and an iPhone may tell of that later than of the window. The canvas and `useRoom` listen to the window only.
+  useEffect(() => {
+    const main = page.current;
+    if (main === null || typeof ResizeObserver === 'undefined') return;
+    let high = main.clientHeight;
+    const heard = (): void => { high = main.clientHeight; }, watch = new ResizeObserver(() => { if (main.clientHeight !== high) window.dispatchEvent(new Event('resize')); });
+    window.addEventListener('resize', heard); watch.observe(main);
+    return () => { watch.disconnect(); window.removeEventListener('resize', heard); };
+  }, []);
   return (
     <main className={look} ref={page} inert={lost} data-screen={screen} data-phase={game.state?.phase}>
       {/* The click does nothing. But browsers move a touch to the nearest thing that can be clicked, and without it a tap on a block went to the button beside it. */}
