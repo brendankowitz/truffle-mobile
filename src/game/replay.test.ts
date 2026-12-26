@@ -70,7 +70,7 @@ describe('what the ground knew', () => {
     expect(looked({ rival: 60, mating })?.cause).toBe(cause);
   });
 
-  it('finds nothing wrong with a good block on time, and only slowness in a slow one', () => {
+  it('finds nothing much wrong with a good block on time, and only slowness in a slow one', () => {
     expect([looked({})?.cause, looked({}, [], 2)?.cause]).toEqual(['fine', 'late']);
     // With nothing that could have been seen, the planting is the moment.
     expect(looked({})?.caught).toBe(3);

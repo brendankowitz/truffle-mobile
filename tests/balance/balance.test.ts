@@ -84,7 +84,7 @@ describe('too much lime', () => {
   const cost = ({ notes, given }: Replay): boolean => notes.some(({ kind, value }) => kind === 'limed' && value > 0 && given / (given + value) <= 0.8);
 
   // Somebody who tops up without testing overshoots in many runs.
-  it('is never passed over as nothing wrong where it cost a fifth or more, or still costs', () => {
+  it('is never passed over as nothing much wrong where it cost a fifth or more, or still costs', () => {
     const replays = told(untested);
     expect(replays.filter((replay) => (replay.ph > GROUND.most || cost(replay)) && (replay.cause === 'fine' || replay.cause === 'late'))).toEqual([]);
     expect(replays.filter(({ cause }) => cause === 'limed').length).toBeGreaterThanOrEqual(30);

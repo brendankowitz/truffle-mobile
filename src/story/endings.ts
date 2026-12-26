@@ -22,9 +22,9 @@ export const CAUSES: Readonly<Record<Cause, { readonly was: string; readonly cou
   dry: { was: 'The summer was too dry. What should have swollen, shrivelled.', could: 'Irrigation holds the water where it has to be. So does a tank, for one summer.' },
   hurt: { was: 'The roots were torn, by rakes or by pigs.', could: 'A dog does no harm, and a fence keeps pigs out.' },
   limed: { was: 'The ground was too sweet. Past pH 8.3 the fungus gives less.', could: 'A $25 soil test before each top-up shows it. From pH 8.0 on, leave the lime in the shed.' },
-  late: { was: 'Nothing was wrong. This ground is simply slow.', could: 'No test shows that. Late rings do: when they are late, so is the fruit.' },
+  late: { was: 'Nothing much was wrong. This ground is simply slow.', could: 'No test shows that. Late rings do: when they are late, so is the fruit.' },
   young: { was: 'The trees were too young.', could: 'The only cure was planting sooner. Not much sooner, though: the lime had to come first.' },
-  fine: { was: 'Nothing was wrong. This was the worst of a good lot.', could: 'You did not miss anything here.' },
+  fine: { was: 'Nothing much was wrong. This was the worst of a good lot.', could: 'You did not miss much here.' },
   empty: { was: 'Nothing was planted here.', could: '' },
   left: { was: 'There was truffle down here, and it never came up.', could: 'It was there in winter, for a dog to find. Even a rake would have found some.' },
 };

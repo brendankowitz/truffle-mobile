@@ -18,7 +18,7 @@ function whyOf(state: GameState, block: Block): Cause {
   const shares: [Cause, number][] = [['sour', sour], ['thin', (wasSour ? first : block.roots) / 100 + 0.1], ['rival', rivalShare(block.rival)], ['mating', matingShare(block.mating)], ['dry', block.thirsty ? TREES[block.tree].thirst : 1], ['hurt', 1 - block.hurt], ['limed', limed]];
   // Trees too young to fruit anywhere are young, however slow the ground.
   if (ageOf(block, state.season) < TREES[block.tree].first) return 'young';
-  // Slowness is named only when nothing else is wrong, since its words say that nothing was.
+  // Slowness is named only when nothing else is much wrong, since its words say so.
   const [worst] = shares.sort((a, b) => a[1] - b[1]);
   return worst === undefined || worst[1] > 0.8 ? (state.late > 0 ? 'late' : 'fine') : worst[0];
 }
