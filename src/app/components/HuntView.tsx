@@ -48,7 +48,7 @@ function Lift({ game, up, nicks, dug, patient, name }: { readonly game: Game; re
       onPointerMove={({ nativeEvent }) => {
         // A busy page gets many moves as one. Not every browser hands them over singly too.
         const singly = (nativeEvent as { getCoalescedEvents?: PointerEvent['getCoalescedEvents'] }).getCoalescedEvents?.() ?? [];
-        for (const { clientY: y, timeStamp: at } of [...singly, nativeEvent]) { if (from.current === null) return; game.pull((from.current.y - y) / REACH, from.current.at, at, singly.length > 0); from.current = { y, at }; }
+        for (const { clientY: y, timeStamp: at } of [...singly, nativeEvent]) { if (from.current === null) return; game.pull((from.current.y - y) / REACH, from.current.at, at); from.current = { y, at }; }
       }}
       onPointerUp={() => { from.current = null; }} onPointerCancel={() => { from.current = null; game.dropPull(); }}>
       <div className="told"><p>{dug ? `${name} could not wait, and has dug.` : torn > 0 ? 'Gently. The skin tears.' : 'Draw it up slowly.'}</p><Meter of={up} name="Lifted" /></div>

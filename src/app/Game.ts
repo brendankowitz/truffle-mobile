@@ -226,7 +226,7 @@ export class Game {
   }
   praise(): void { if (this.outing !== null) { this.#hear(praise(this.outing.hunt)); this.#changed(); } }
   /** How far a finger has pulled the truffle since the last time, of the whole way, and from when to when. */
-  pull(by: number, from: number, to: number, single: boolean): void { this.#pull.add(by, from, to, single); }
+  pull(by: number, from: number, to: number): void { this.#pull.add(by, from, to); }
   /** The phone has taken the finger away. */
   dropPull(): void { this.#pull.clear(); }
   /** Lifts it slowly and surely, for whoever would rather not drag. */
