@@ -5,7 +5,7 @@ import { isCard } from '@game/cards';
 import { canChoose, LABELS } from '@game/events';
 import { kiloPrice, saleOf } from '@game/money';
 import { replayOf } from '@game/replay';
-import type { GameState, Note } from '@game/state';
+import type { Crop, GameState, Note } from '@game/state';
 import { nameOf, rootsOf } from '@render/layout';
 import { urlOf } from '@render/urls';
 import { MAGS, OPENING } from '../../story/almanac';
@@ -72,18 +72,27 @@ function Event({ game, state }: Props): ReactElement | null {
   );
 }
 
+/** A weight on the scales. What is there is never nothing, however little. */
+const weighed = (kg: number): string => (kg > 0 && kilos(kg) === '0' ? 'Under 50 g' : `${kilos(kg)} kg`);
+/** What there is to say of a winter that brought `own` of the `kg` in the title, the rest of them being winter truffle that is passed off. */
+function harvestLine(own: number, kg: number, { unripe, rival }: Crop, bestKg: number): string {
+  if (own === 0) return kg + unripe + rival === 0 ? 'There is next to nothing on the scales.' : unripe > 0 ? 'None of it is ripe black truffle, so none of it counts.' : 'None of it is black truffle, and only that counts.';
+  const passed = kilos(own) !== kilos(kg);
+  if (passed && kilos(own) === '0') return 'Next to none of it is black truffle, and only that counts.';
+  return `${passed ? `${kilos(own)} kg of it is black truffle, and only that counts. ` : ''}${own >= GOAL.kg ? `That is a ${GOAL.kg} kilo winter.` : own < 0.5 ? 'It is not much. It is not nothing, either.' : `The best winter so far is ${kilos(bestKg)} kg.`}`;
+}
 function Market({ game, state }: Props): ReactElement | null {
   const { crop } = state;
   if (crop === null) return null;
-  const sale = saleOf(state), kg = Math.round((crop.black + crop.over) * 100) / 100, own = state.years.at(-1)?.kg ?? kg, passed = own < kg && kilos(own) !== kilos(kg), none = passed && kilos(own) === '0', rows: readonly (readonly [string, string])[] = [
-    ['Ripe', crop.black > 0 ? `${kilos(crop.black)} kg` : ''], ['Past its best', crop.over >= 0.05 ? `${kilos(crop.over)} kg` : ''], ['Unripe', crop.unripe >= 0.05 ? `${kilos(crop.unripe)} kg` : ''], ['The wrong truffle', crop.rival >= 0.05 ? `${kilos(crop.rival)} kg` : ''],
-    ['To the restaurants', sale.restaurant > 0 ? `${kilos(sale.restaurant)} kg` : ''], ['To the broker', sale.broker > 0 ? `${kilos(sale.broker)} kg` : ''], ['Short of your promise', sale.missing > 0 ? `${kilos(sale.missing)} kg` : ''],
+  const sale = saleOf(state), kg = Math.round((crop.black + crop.over) * 100) / 100, own = Math.min(kg, state.years.at(-1)?.kg ?? kg), rows: readonly (readonly [string, string])[] = [
+    ['Ripe', crop.black > 0 ? weighed(crop.black) : ''], ['Past its best', crop.over >= 0.05 ? `${kilos(crop.over)} kg` : ''], ['Unripe', crop.unripe >= 0.05 ? `${kilos(crop.unripe)} kg` : ''], ['The wrong truffle', crop.rival >= 0.05 ? `${kilos(crop.rival)} kg` : ''],
+    ['To the restaurants', sale.restaurant > 0 ? weighed(sale.restaurant) : ''], ['To the broker', sale.broker > 0 ? weighed(sale.broker) : ''], ['Short of your promise', sale.missing > 0 ? weighed(sale.missing) : ''],
   ];
   return (
-    <Sheet title={`${kilos(kg)} kg`} kicker="On the scales" name="market" label="Market">
+    <Sheet title={weighed(kg)} kicker="On the scales" name="market" label="Market">
       <Picture name={crop.quality >= 0.95 ? 'truffle-extra' : crop.quality >= 0.8 ? 'truffle-good' : 'truffle-nicked'} className="big" />
       {/* Winter truffle that is passed off is on the scales, but not in the books. */}
-      <p>{passed ? `${own === 0 ? 'None' : none ? 'Next to none' : `${kilos(own)} kg`} of it is black truffle, and only that counts.` : ''} {none ? '' : own >= GOAL.kg ? `That is a ${GOAL.kg} kilo winter.` : own < 0.5 ? 'It is not much. It is not nothing, either.' : `The best winter so far is ${kilos(state.bestKg)} kg.`} A kilo fetches {dollars(kiloPrice(state))} this year.</p>
+      <p>{harvestLine(own, kg, crop, state.bestKg)} A kilo fetches {dollars(kiloPrice(state))} this year.</p>
       <table className="entries"><tbody>{rows.filter(([, value]) => value !== '').map(([what, value]) => <tr key={what}><th scope="row">{what}</th><td>{value}</td></tr>)}
         <tr className="sum"><th scope="row">Sold for</th><td className="green">{dollars(sale.money - sale.lost)}</td></tr>{sale.freight > 0 && <tr><th scope="row">Washing, grading, freight</th><td className="red">{dollars(-sale.freight)}</td></tr>}{sale.fine > 0 && <tr><th scope="row">For the broken promise</th><td className="red">{dollars(-sale.fine)}</td></tr>}</tbody></table>
       <button type="button" className="go whole" data-testid="sell" onClick={() => { game.do({ type: 'sell' }); }}>Sell</button>

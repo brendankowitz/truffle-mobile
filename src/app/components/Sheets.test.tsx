@@ -7,7 +7,7 @@ import type { Hunt } from '@game/hunt';
 import { newGame } from '@game/newGame';
 import { saleOf } from '@game/money';
 import type { Cause } from '@game/replay';
-import type { Block, GameState, Note } from '@game/state';
+import type { Block, Crop, GameState, Note } from '@game/state';
 import { apply } from '@game/step';
 import { CARD_WORDS } from '../../story/cards';
 import type { CardId } from '@game/cards';
@@ -127,6 +127,35 @@ it.each([['none at all', 0, 'None of it'], ['a few grams', 0.03, 'Next to none o
   const sheet = await passOff(run);
   expect(sheet).toHaveTextContent(`${says} is black truffle, and only that counts. A kilo fetches`);
   expect(sheet).not.toHaveTextContent('0 kg of it is');
+});
+it('says that there is no black truffle where the wrong one is sold as what it is', async () => {
+  const state = firstOf(0, (own) => own === 0);
+  expect([state.crop?.black, state.crop?.over]).toEqual([0, 0]);
+  await at(state);
+  tap('choice-0'); wait(); tap('guess-true'); wait(); tap('goon'); wait();
+  const sheet = screen.getByRole('dialog', { name: 'Market' });
+  expect(sheet).toHaveTextContent('None of it is black truffle, and only that counts. A kilo fetches');
+  expect(within(sheet).getByRole('rowheader', { name: 'The wrong truffle' })).toBeInTheDocument();
+});
+/** What lies on the scales, the title over it, and the line under it. Nothing is passed off. */
+const SCALES: readonly (readonly [string, Partial<Crop>, string, string])[] = [
+  ['nothing at all', {}, '0 kg', 'There is next to nothing on the scales. A kilo'],
+  ['only the wrong truffle', { rival: 0.2 }, '0 kg', 'None of it is black truffle, and only that counts. A kilo'],
+  ['only unripe truffle', { unripe: 0.2 }, '0 kg', 'None of it is ripe black truffle, so none of it counts. A kilo'],
+  ['unripe truffle and the wrong one', { unripe: 0.2, rival: 0.2 }, '0 kg', 'None of it is ripe black truffle, so none of it counts. A kilo'],
+  ['a few grams', { black: 0.01 }, 'Under 50 g', 'It is not much. It is not nothing, either. A kilo'],
+  ['a few grams more', { black: 0.03, over: 0.01, rival: 0.2 }, 'Under 50 g', 'It is not much. It is not nothing, either. A kilo'],
+  ['enough to weigh', { black: 0.05 }, '0.1 kg', 'It is not much. It is not nothing, either. A kilo'],
+];
+it.each(SCALES)('says only what is true of %s', async (_, lies, title, line) => {
+  const run = reach((s) => s.phase === 'market' && s.season > 26), crop: Crop = { black: 0, over: 0, unripe: 0, rival: 0, quality: 1, way: 'hire', ...lies };
+  Object.assign(run, { signed: 0, crop }); Object.assign(run.years.at(-1) ?? {}, { kg: crop.black + crop.over });
+  await at(run);
+  const sheet = screen.getByRole('dialog', { name: 'Market' });
+  expect(heading()).toBe(title);
+  expect(sheet).toHaveTextContent(line);
+  // Nor does a row weigh as nothing what is there.
+  for (const cell of within(sheet).queryAllByRole('cell')) expect(cell).not.toHaveTextContent(/^0 kg$/);
 });
 it('goes by the black truffle when it says that a winter was not much', async () => {
   const run = firstOf(2, (own, all) => own >= 0.05 && own < 0.5 && all >= 0.5), own = run.years.at(-1)?.kg ?? NaN;
