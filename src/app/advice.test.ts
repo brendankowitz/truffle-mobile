@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { newDog } from '@game/cards';
 import { yearOf } from '@game/content';
+import { ageOf } from '@game/ground';
 import { newGame } from '@game/newGame';
 import type { Block, GameState } from '@game/state';
 import { hasFruit } from '@game/step';
@@ -58,6 +59,17 @@ it('says how long rings come before the fruit, as they do', () => {
   expect(adviceFor(state).more).toContain('Rings are not: they come a year or two before the fruit.');
 });
 
+it('goes by the age of the hazels, and not of the orchard, when it says that rings are late', () => {
+  for (let planted = 0; planted < 24; planted += 1) for (let season = 16; season < 44; season += 1) {
+    const state = newGame(3), age = ageOf({ ...(state.blocks[0] as Block), planted }, season);
+    later(season, (s) => { s.loan = 0; each(s, (b) => { b.tree = 'hazel'; b.planted = planted; }); })(state);
+    if (planted >= season || hasFruit(state)) continue;
+    const { line, more } = adviceFor(state);
+    expect(/No rings yet/.test(line), `${age} years old`).toBe(age >= 4);
+    if (age >= 4) expect(more).toContain('by the time it is 4 years old');
+  }
+});
+
 type Edit = (state: GameState) => void;
 const each = (state: GameState, change: (block: Block) => void): void => { state.blocks.forEach(change); };
 const planted: Edit = (s) => { s.season = 9; each(s, (b) => { Object.assign(b, { tree: 'oak', stock: 'certified', planted: 4, tended: true }); b.known.ph = { value: 7.8, at: 8 }; b.known.roots = { lo: 40, hi: 50, at: 8 }; }); };
@@ -86,6 +98,9 @@ const BRANCHES: readonly (readonly [string, Edit, RegExp])[] = [
   ['roots untested', later(10, (s) => { (s.blocks[0] as Block).known.roots = null; }), /guessing about the roots/],
   ['the first rings', later(18, (s) => { (s.blocks[0] as Block).brule = true; }), /1 bare ring!/],
   ['no rings yet', later(18, (s) => { each(s, (b) => { b.tree = 'hazel'; }); }), /No rings yet/],
+  ['no rings yet, where the hazels came late', later(26, (s) => { each(s, (b) => { b.tree = 'oak'; }); Object.assign(s.blocks[0] as Block, { tree: 'hazel', planted: 9 }); }), /No rings yet/],
+  ['hazels too young for rings', later(18, (s) => { each(s, (b) => { b.tree = 'hazel'; b.planted = 14; }); }), /Nothing urgent|Leaves down/],
+  ['young hazels among old oaks', later(18, (s) => { Object.assign(s.blocks[0] as Block, { tree: 'hazel', planted: 14 }); }), /Nothing urgent|Leaves down/],
   ['a promise to keep', later(26, (s) => { s.signed = 5; }), /promised 5 kg/],
   ['nothing urgent', later(8), /Nothing urgent/],
   ['summer', later(25), /Look at the water/],
