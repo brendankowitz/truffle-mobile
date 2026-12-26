@@ -307,6 +307,29 @@ describe('a morning out', () => {
     expect(game.outing).toBeNull();
     expect(error).toHaveBeenCalled();
   });
+  /** Train, Go home, Train again, while the pictures of the first lesson are still on their way. */
+  async function twice(): Promise<{ game: Game; stage: StageStub; state: GameState; loads: { done: () => void; fail: (why: Error) => void }[] }> {
+    const { game, stage, state } = await playing({ ...newGame(5), dog: newDog() }), loads: { done: () => void; fail: (why: Error) => void }[] = [];
+    stage.openHunt.mockImplementation(() => new Promise<void>((done, fail) => { loads.push({ done, fail }); }));
+    game.train(); game.endOuting(); game.train();
+    stage.closeHunt.mockClear();
+    return { game, stage, state, loads };
+  }
+  it.each([['first', [0, 1]], ['last', [1, 0]]] as const)('keeps the picture of the second lesson when that of the one that was left comes %s', async (_, order) => {
+    const { game, stage, loads } = await twice();
+    for (const i of order) { loads[i]?.done(); await Promise.resolve(); await Promise.resolve(); }
+    await vi.waitFor(() => { expect(game.outing?.ready).toBe(true); });
+    expect(stage.closeHunt).not.toHaveBeenCalled();
+  });
+  it('goes on with the second lesson when only the pictures of the one that was left cannot be had', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined), { game, state, loads } = await twice(), { outing } = game;
+    loads[0]?.fail(new Error('no net'));
+    await vi.waitFor(() => { expect(error).toHaveBeenCalled(); });
+    expect(game.outing).toBe(outing);
+    loads[1]?.done();
+    await vi.waitFor(() => { expect(game.outing?.ready).toBe(true); });
+    expect([state.dog?.lessons, state.labour]).toEqual([1, 4]);
+  });
   it.each([['endOuting', 0.8], ['skipOuting', 0.94]] as const)('is a lesson when training, ended by %s', async (way, schooling) => {
     const run = newGame(5);
     run.dog = newDog();

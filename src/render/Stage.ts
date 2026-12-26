@@ -15,6 +15,8 @@ if (loadTextures.config !== undefined) { loadTextures.config.preferWorkers = fal
 export class Stage {
   readonly #app: Application; readonly #art: Art; readonly #orchard: Orchard;
   #morning: Morning | null = null;
+  /** Counts up whenever a morning is opened or closed, so that one whose pictures come too late is not shown. */
+  #turn = 0;
   #room = { top: 0, bottom: 0, near: false };
   #fitted: () => void = () => undefined;
   private constructor(app: Application, art: Art) {
@@ -54,11 +56,13 @@ export class Stage {
   spotOf(id: number): ReturnType<Orchard['spotOf']> { return this.#orchard.spotOf(id); }
 
   async openHunt(hunt: Hunt, tree: Tree, who: DogName, still: boolean): Promise<void> {
-    await this.#art.hunt();
     this.closeHunt();
+    const turn = this.#turn;
+    await this.#art.hunt();
+    if (turn !== this.#turn) return;
     this.#morning = new Morning(this.#art, hunt, tree, who); this.#morning.still = still; this.#app.stage.addChild(this.#morning.view); this.#orchard.view.visible = false; this.#fit(); this.rest(false);
   }
-  closeHunt(): void { this.#morning?.view.destroy({ children: true }); this.#morning = null; this.#orchard.view.visible = true; this.rest(false); }
+  closeHunt(): void { this.#turn += 1; this.#morning?.view.destroy({ children: true }); this.#morning = null; this.#orchard.view.visible = true; this.rest(false); }
   drawHunt(hunt: Hunt, lead: Spot | null, seconds: number): void { this.#morning?.draw(hunt, lead, seconds); }
   toField(point: Point): Spot | null { return this.#morning?.toField(point) ?? null; }
 }

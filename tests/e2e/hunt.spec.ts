@@ -101,6 +101,23 @@ test('a lesson hides targets in the yard, and finding them teaches', async ({ pa
   expect(dog?.schooling).toBeCloseTo((state.dog?.schooling ?? 0) + 1.15, 5);
 });
 
+test('a lesson that is left and started again while its pictures load still has its rows and its dog', async ({ page }) => {
+  const state = at('untrained'), twin = morningOf(after(state, { type: 'train', well: 0 }), { lesson: true });
+  // Long enough to leave and come back in, also where pictures come slowly.
+  await page.route(/\/(hunt|dog)-[^/]*$/, async (route) => { await new Promise((go) => { setTimeout(go, 4_000); }); await route.continue(); });
+  await goOn(page, state);
+  await tab(page, 'Kennel');
+  await tap(page, 'train');
+  await expect(page.getByTestId('skip')).toBeDisabled();
+  await tap(page, 'home');
+  await tap(page, 'train');
+  await expect(page.getByTestId('skip')).toBeDisabled();
+  // Without a picture of the rows a finger leads nowhere, and the dog would never sit.
+  await expect(page.getByTestId('skip')).toBeEnabled({ timeout: 30_000 });
+  await lead(page, walk(twin));
+  await expect(mood(page)).toContainText('Mudge sits, and looks at you.');
+});
+
 test('a dog that nobody praises digs by itself, and nicks the truffle', async ({ page }) => {
   const state = at('hunt'), twin = morningOf(state), whole = morningOf(state);
   await goOn(page, state);

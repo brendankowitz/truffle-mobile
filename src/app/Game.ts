@@ -209,9 +209,9 @@ export class Game {
     const hunt = newHunt({ seed: mixSeed(state.seed, state.season * 7 + (lesson ? 3 + (state.dog?.lessons ?? 0) : 1)), truffles: lesson ? 1 + Math.floor(schooling / 1.7) : truffleCount(kg), skill: lesson ? Math.max(0.5, skill) : skill, drive, steadiness, patient: this.profile.settings.patient });
     const outing: Outing = { hunt, lesson, who, ready: false, last: null };
     this.outing = outing; this.#letLead(); this.#owed = 0; this.#changed();
-    try { await stage.openHunt(hunt, start?.tree ?? 'hazel', who, this.calm); } catch (error) { console.error(error); this.#skip(); return; }
-    // The player may have left in the meantime.
-    if (this.outing !== outing) { stage.closeHunt(); return; }
+    try { await stage.openHunt(hunt, start?.tree ?? 'hazel', who, this.calm); } catch (error) { console.error(error); if (this.outing === outing) this.#skip(); return; }
+    // The player may have left in the meantime, and even gone out again.
+    if (this.outing !== outing) return;
     outing.ready = true; this.sound('bark'); this.#changed();
   }
   praise(): void { if (this.outing !== null) { this.#hear(praise(this.outing.hunt)); this.#changed(); } }
