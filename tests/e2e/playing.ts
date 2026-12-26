@@ -108,7 +108,7 @@ const REACH = 300, GENTLY = 9;
 export async function lift(page: Page): Promise<void> {
   const lifting = page.getByTestId('lift'), { width, height } = page.viewportSize() ?? { width: 390, height: 844 }, x = width * 0.12, from = height * 0.85;
   await expect(lifting).toBeVisible();
-  await awake(page); await page.mouse.move(x, from); await page.mouse.down();
+  await page.mouse.move(x, from); await page.mouse.down();
   for (let y = from - GENTLY; y > from - REACH * 1.3 && await lifting.isVisible(); y -= GENTLY) {
     const was = await lifted(page);
     await page.mouse.move(x, y);
@@ -121,7 +121,7 @@ const lifted = async (page: Page): Promise<number> => page.evaluate(() => Number
 /** Pulls at it far too fast, once. */
 export async function yank(page: Page): Promise<void> {
   const { width, height } = page.viewportSize() ?? { width: 390, height: 844 };
-  await expect(page.getByTestId('lift')).toBeVisible(); await awake(page);
+  await expect(page.getByTestId('lift')).toBeVisible();
   await page.mouse.move(width * 0.12, height * 0.85); await page.mouse.down(); await page.mouse.move(width * 0.12, height * 0.85 - REACH * 0.7); await page.mouse.up();
 }
 /** Where a place in the rows is on the screen. */

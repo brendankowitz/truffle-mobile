@@ -3,6 +3,7 @@ import '@testing-library/jest-dom/vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { newDog } from '@game/cards';
+import type { Hunt } from '@game/hunt';
 import { newGame } from '@game/newGame';
 import { saleOf } from '@game/money';
 import type { Cause } from '@game/replay';
@@ -185,6 +186,8 @@ it('puts every kind of note into words', () => {
 const button = (name: string | RegExp): void => { fireEvent.click(screen.getByRole('button', { name })); };
 const lost = (is: boolean): void => { const tell = StageStub.last.onGraphics.mock.calls[0]?.[0] as (lost: boolean) => void; act(() => { tell(is); }); };
 const fresh = async (): Promise<void> => { render(<App game={new Game(store())} />); await screen.findByTestId('start'); };
+let lifting: Game;
+const show = (lift: Hunt['lift']): void => { act(() => { (lifting.outing as Outing).hunt.lift = lift; lifting.seeFresh(); }); };
 /** What opens each of them, or leads to it, and what closes it or makes it another. */
 const CLOSES: readonly (readonly [string, () => Promise<unknown>, () => void])[] = [
   ['the evening', () => at(reach((s) => s.phase === 'evening' && s.cards.length === 2)), () => { tap('card-0'); }],
@@ -201,6 +204,7 @@ const CLOSES: readonly (readonly [string, () => Promise<unknown>, () => void])[]
   ['the ledger', async () => { await at(newGame(5)); tap('cash'); }, () => { button('Close'); }],
   ['the Almanac', async () => { await at(newGame(5)); button('Almanac'); }, () => { button('Close'); }],
   ['the settings', async () => { await fresh(); button('Settings'); }, () => { button('Done'); }],
+  ['the lift', async () => { lifting = (await at({ ...newGame(5), dog: newDog() })).game; button('Kennel'); tap('train'); show({ up: 0, nicks: 0, calm: 0, dug: false }); }, () => { show(null); }],
   ['the basket', async () => { const { game } = await at({ ...newGame(5), dog: newDog() }); button('Kennel'); tap('train'); act(() => { (game.outing as Outing).hunt.over = true; game.seeFresh(); }); }, () => { tap('done'); }],
   ['a morning that is left to the dog', async () => { const { game } = await at({ ...newGame(5), dog: newDog() }); button('Kennel'); tap('train'); await vi.waitFor(() => { expect((game.outing as Outing).ready).toBe(true); }); }, () => { tap('skip'); }],
   ['the title', async () => { render(<App game={new Game(store({ run: newGame(5) }))} />); await screen.findByTestId('continue'); }, () => { tap('continue'); }],

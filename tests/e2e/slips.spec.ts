@@ -3,8 +3,8 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { newGame } from '@game/newGame';
 import type { GameState } from '@game/state';
 import { newProfile } from '@progress/profile';
-import { answer, awake, comes, free, onScreen, placesOf, tab, tap } from './playing';
-import { after, at, EVERY_PAGE, goOn, kept, KEY, morningOf, walk } from './saves';
+import { answer, awake, comes, free, lead, lift, onScreen, placesOf, tab, tap } from './playing';
+import { after, at, dig, EVERY_PAGE, goOn, kept, KEY, morningOf, walk } from './saves';
 
 // Whatever goes wrong here now and then is a fault of the game. `slip` sees to a machine that is too slow.
 test.describe.configure({ retries: 0 });
@@ -212,6 +212,59 @@ test('a finger put down as soon as a morning starts leads the dog', async ({ pag
   await page.mouse.move(to.x, to.y, { steps: 4 });
   await expect(page.getByTestId('praise')).toBeVisible({ timeout: 40_000 });
   await page.mouse.up();
+});
+
+for (const [size, large] of [[SIZES[0], false], [SIZES[2], true]] as const) {
+  const here = `${size.width}x${size.height}${large ? ' with larger text' : ''}`, patient = { settings: { ...newProfile().settings, patient: true, large } }, run = at('mudge');
+  /** To a dog that sits and waits. Returns where the button is that praises it. */
+  const sits = async (page: Page): Promise<At> => { await page.setViewportSize(size); await goOn(page, run, patient); await lead(page, walk(morningOf(run, { patient: true }))); return middle(page.getByTestId('praise')); };
+  const lifted = (page: Page): Promise<string | null> => page.getByRole('meter', { name: 'Lifted' }).getAttribute('aria-valuenow');
+
+  // It takes a second and a half, and whoever sees nothing happen taps again.
+  for (const gap of [0, 650]) test(`tapping again to lift does not end the morning, ${here}, ${gap} ms after the lift`, async ({ page }) => {
+    await sits(page);
+    await tap(page, 'praise');
+    await awake(page);
+    const it = await middle(page.getByRole('button', { name: 'Lift it for me' }));
+    await page.touchscreen.tap(it.x, it.y);
+    await expect(page.getByTestId('lift')).toHaveCount(0);
+    await rest(page, gap);
+    await page.touchscreen.tap(it.x, it.y);
+    await rest(page, 300);
+    expect((await kept(page)).run?.phase).toBe('hunt');
+    // The rows are free at once.
+    await expect(page.getByText('1 truffle', { exact: true })).toBeVisible();
+  });
+  test(`praising twice does not lift, ${here}`, async ({ page }) => {
+    let good: At = { x: 0, y: 0 };
+    await slip(page, async () => {
+      good = await sits(page);
+      await mark(page);
+      await page.touchscreen.tap(good.x, good.y);
+      await rest(page, 250);
+      await page.touchscreen.tap(good.x, good.y);
+      const it = await middle(page.getByRole('button', { name: 'Lift it for me' }));
+      await page.touchscreen.tap(it.x, it.y);
+    });
+    await rest(page, 400);
+    expect(await lifted(page)).toBe('0');
+  });
+}
+test('a pull right after the praise lifts, and a finger right after the lift leads', async ({ page }) => {
+  const run = at('hunt'), twin = morningOf(run);
+  await slip(page, async () => {
+    await goOn(page, run);
+    await lead(page, walk(morningOf(run)));
+    await mark(page);
+    await page.getByTestId('praise').tap();
+    await page.mouse.move(200, 500); await page.mouse.down();
+  });
+  await page.mouse.move(200, 490);
+  await expect.poll(async () => Number(await page.getByRole('meter', { name: 'Lifted' }).getAttribute('aria-valuenow'))).toBeGreaterThan(0);
+  await page.mouse.up();
+  await lift(page);
+  walk(twin); dig(twin);
+  await lead(page, walk(twin));
 });
 
 test('a tap that is meant works as soon as the half second is over', async ({ page }) => {

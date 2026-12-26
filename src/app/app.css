@@ -237,8 +237,8 @@ body { position: fixed; inset: 0; }
 .mood { height: 2.6em; font-weight: 700; font-size: calc(17px * var(--k)); text-align: center; display: grid; place-items: center; margin-bottom: 8px !important; }
 .tw .lift { outline: none; }
 .lift { position: absolute; inset: 0; z-index: 4; touch-action: none; background: #231b1880; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 76px 15px calc(140px + env(safe-area-inset-bottom)); }
-/* Over the dock's own button, out of the way of a thumb that pulls. */
-.lift .go { position: absolute; left: 10px; right: 10px; bottom: calc(14px + env(safe-area-inset-bottom)); min-height: calc(20px + 36px * var(--k)); }
+/* Over what the dock says and not over its button. The lift takes a while, and whoever taps again would end the morning with that. */
+.lift .go { position: absolute; left: 10px; right: 10px; bottom: calc(42px + 36px * var(--k) + env(safe-area-inset-bottom)); min-height: calc(20px + 36px * var(--k)); }
 /* Until the keys are on it, a finger pulls at the truffle right through it. */
 .lift .keys:not(:focus) { opacity: 0; pointer-events: none; }
 .told { width: 100%; max-width: 330px; padding: 12px 16px 15px; display: flex; flex-direction: column; gap: 10px; background: var(--paper); border: 2.5px solid var(--ink); border-radius: 14px 11px 15px 12px; }

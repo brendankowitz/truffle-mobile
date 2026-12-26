@@ -14,8 +14,8 @@ interface Props { readonly game: Game; readonly outing: Outing; readonly top: Re
 export function HuntView({ game, outing, top, bottom }: Props): ReactElement {
   const { hunt, lesson, who, ready } = outing, name = who === 'mudge' ? 'Mudge' : 'Biscotti', { dog, lift, over, grades } = hunt, sits = dog.mood === 'sit' && lift === null, covered = lift !== null || over;
   const line = !ready ? 'Finding the lead' : lift !== null ? `${name} watches you.` : sits ? `${name} sits, and looks at you.` : dog.mood === 'sniff' ? `${name} slows down. Nose to the ground.` : grades.length === 0 ? `Lead ${name} with your finger. Watch how fast the dog goes.` : 'On to the next. The scent drifts with the wind.';
-  // The whole morning lies over the dock, and the basket over the morning.
-  useSlips(over && lift === null);
+  // The whole morning lies over the dock, and the lift and the basket over the morning.
+  useSlips(lift !== null ? 'lift' : over);
   return (
     <>
       <div className="head hunt" ref={top} inert={covered}><div className="when"><b>{lesson ? 'A lesson' : 'Winter morning'}</b><div className="left"><small>{lesson ? 'Buried targets' : count(grades.length, 'truffle')}</small><Meter of={hunt.left} name="What is left of the morning" /></div></div>
@@ -43,7 +43,7 @@ function Lift({ game, up, nicks, dug, patient, name }: { readonly game: Game; re
   const from = useRef<number | null>(null), torn = dug ? nicks - 1 : nicks;
   return (
     // The click does nothing, but a finger that starts well beside the button is not taken for a tap on it, as on the board.
-    <div className="lift" data-testid="lift" role="dialog" aria-label="Lift the truffle" ref={land} tabIndex={-1} onClick={() => undefined}
+    <div className="lift" data-testid="lift" data-free="" role="dialog" aria-label="Lift the truffle" ref={land} tabIndex={-1} onClick={() => undefined}
       onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); from.current = event.clientY; }}
       onPointerMove={(event) => { if (from.current === null) return; game.pull((from.current - event.clientY) / REACH); from.current = event.clientY; }}
       onPointerUp={() => { from.current = null; }} onPointerCancel={() => { from.current = null; }}>
