@@ -3,16 +3,20 @@ import { IRRIGATION, seasonOf, yearOf, type Companion } from './content';
 import { befriend, NATURE } from './dog';
 import { book, clamp, roll, type Dog, type GameState } from './state';
 
+/** What the ledger calls whoever comes home. */
+export const COMPANION_NAMES = { mudge: 'Mudge', dachshund: 'Dachshund', cavalier: 'Cavalier', beagle: 'Beagle', piglet: 'Piglet' } as const satisfies Record<Companion, string>;
+/** What the box by the road costs, whoever is in it. */
+export const BOX = 800;
 export const newDog = (name: Companion = 'mudge'): Dog => ({ name, schooling: 0, bond: NATURE[name].bond, lessons: 0, played: false });
 const planted = (state: GameState): boolean => state.blocks.some(({ tree }) => tree !== null);
 const fruiting = (state: GameState): boolean => state.firstTruffle !== null;
 const can = (state: GameState, dollars: number): boolean => state.cash >= dollars;
 const known = (state: GameState): boolean => state.reputation >= 4;
 
-interface Card { readonly when: (state: GameState) => boolean; readonly play: (state: GameState) => void; readonly weight?: number }
+interface Card { readonly when: (state: GameState) => boolean; /** `who` is for the box by the road alone, and Mudge when nobody is named. */ readonly play: (state: GameState, who?: Companion) => void; readonly weight?: number }
 export const CARDS = {
   bore: { when: (s) => !s.irrigation && yearOf(s.season) < 6 && can(s, 2_600), play: (s) => { s.irrigation = true; book(s, 'A second-hand bore', -IRRIGATION / 2); } },
-  puppy: { when: (s) => s.dog === null && yearOf(s.season) >= 1 && can(s, 900), weight: 2, play: (s) => { s.dog = newDog(); book(s, 'Mudge', -800); } },
+  puppy: { when: (s) => s.dog === null && yearOf(s.season) >= 1 && can(s, 900), weight: 2, play: (s, who = 'mudge') => { s.dog = newDog(who); book(s, COMPANION_NAMES[who], -BOX); } },
   limeTruck: { when: (s) => s.season < 3 || (planted(s) && s.blocks.some(({ ph }) => ph < 7.6)), play: (s) => { s.perks.limeHalf = true; } },
   shells: { when: planted, play: (s) => { for (const block of s.blocks) block.ph = Math.max(block.ph, Math.min(8.1, block.ph + 0.08)); s.perks.labour -= 1; } },
   sheep: { when: (s) => planted(s) && s.season > 4, play: (s) => { book(s, 'Grazing', 400); for (const block of s.blocks) if (block.tree !== null) { block.roots = Math.max(0, block.roots - 1.5); block.unsoured = Math.max(0, block.unsoured - 1.5); } } },
