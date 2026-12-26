@@ -310,6 +310,28 @@ for (const large of [false, true]) for (const size of SIZES) test(`what says so 
   for (const css of ['[data-testid=home]', '.head .when b', '.head .left']) { const other = await boxOf(css); expect(line.y >= other.y + other.height || line.x >= other.x + other.width || line.x + line.width <= other.x, `clear of ${css}`).toBe(true); }
 });
 
+// It comes a moment after the title does, when a thumb may be on its way to a button.
+for (const large of [false, true]) for (const size of SIZES) test(`what says so on the title moves no button: ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
+  await page.setViewportSize(size);
+  await page.clock.install();
+  await goOn(page, at('tested'), { settings: { ...newProfile().settings, large } });
+  await full(page);
+  // Found before the clock is held: after that no picture comes for `press` to wait for.
+  const menu = await page.getByRole('button', { name: 'Menu' }).boundingBox();
+  if (menu === null) throw new Error('There is no menu');
+  // Held, so that the title can be looked at before the line has come.
+  await expect(async () => { await page.clock.pauseAt(await page.evaluate(() => Date.now()) + 100); }).toPass();
+  await page.touchscreen.tap(menu.x + menu.width / 2, menu.y + menu.height / 2);
+  const line = page.getByTestId('unsaved'), places = (): Promise<number[][]> => page.locator('.menu button').evaluateAll((all) => all.map((one) => { const { x, y, width, height } = one.getBoundingClientRect(); return [x, y, width, height]; }));
+  await expect(page.getByTestId('continue')).toBeVisible();
+  await expect(line).toBeEmpty();
+  const before = await places();
+  await page.clock.runFor(150);
+  await expect(line).toHaveText('Nothing is saved');
+  await expect(line).toBeVisible();
+  expect(await places()).toEqual(before);
+});
+
 /** The screens on which the land is only looked at: from where, and the tab. */
 const AT_REST = { Ground: ['young', 'Ground'], Farm: ['young', 'Farm'], Bank: ['autumn', 'Bank'], 'summer Kennel': ['untrained', 'Kennel'], 'winter Kennel': ['winter', 'Kennel'] } as const;
 /**
