@@ -55,6 +55,8 @@ export class Orchard {
   readonly #shade = new Graphics();
   #season: Season | null = null;
   #room: Room = { w: 390, h: 844, top: 0, bottom: 0, near: false };
+  /** Where the land lies on the last picture. It gets a new place before it is drawn there. */
+  #drawn = { x: 0, y: 0, scale: 1 };
   #time = 0;
   still = false;
 
@@ -95,13 +97,14 @@ export class Orchard {
     const { w, h, top } = this.#room;
     for (const sky of [this.#sky, this.#oldSky]) { if (sky.texture.width < 2) continue; const scale = Math.max(w / sky.texture.width, (h * 1.04) / sky.texture.height); sky.scale.set(scale); sky.position.set((w - sky.texture.width * scale) / 2, Math.min(0, top * 0.4 - 90)); if (sky.y + sky.texture.height * scale < h) sky.scale.set((h - sky.y) / sky.texture.height); }
   }
-  /** From the screen to the picture of the land. */
-  toLand({ x, y }: Point): Point { const { scale, position } = this.#world; return { x: (x - position.x) / scale.x, y: (y - position.y) / scale.y }; }
+  /** From the screen to the picture of the land, as it is drawn: a finger goes by what it sees. */
+  toLand({ x, y }: Point): Point { const { x: left, y: top, scale } = this.#drawn; return { x: (x - left) / scale, y: (y - top) / scale }; }
 
   /** And back: the middle of a block on the screen, how far it is from there to its top corner, and whether its label goes under it. */
   spotOf(id: number): Spot { const { scale, position } = this.#world, { h, top, bottom } = this.#room, at = placeOf(id), y = position.y + at.y * scale.y, up = HALF.h * scale.y; return { x: position.x + at.x * scale.x, y, up, under: goesUnder(y - up - top, h - bottom - y - up) }; }
 
   draw(state: GameState, look: Look, seconds: number): void {
+    this.#drawn = { x: this.#world.x, y: this.#world.y, scale: this.#world.scale.x };
     this.#time += this.still ? 0 : seconds;
     const season = seasonOf(state.season);
     if (season !== this.#season) {
