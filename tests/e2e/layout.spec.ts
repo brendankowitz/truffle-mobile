@@ -1,4 +1,5 @@
 /** Every screen and sheet on a tall phone and on a small one, with plain and with large text: all of it can be read, and reached with a thumb. */
+import type { Crop } from '../../src/game/state';
 import { expect, test, type Page } from '@playwright/test';
 import { BLOCKS, CONTRACTS } from '@game/content';
 import { newProfile, type Profile } from '@progress/profile';
@@ -141,6 +142,13 @@ const digging = async (page: Page, moment: Moment): Promise<ReturnType<typeof mo
 /** Another window, already of the next release, saves while this one is on the title. */
 const overtaken = (page: Page): Promise<void> => page.evaluate((key) => { localStorage.setItem(key, '{"version":2}'); window.dispatchEvent(new StorageEvent('storage', { key })); }, KEY);
 
+/** To the scales, with this much of each on them and nothing else. */
+const scales = (lies: Partial<Crop>): Go => async (page, more) => {
+  const state = at('market'), crop: Crop = { black: 0, over: 0, unripe: 0, rival: 0, quality: 1, way: 'hire', ...lies };
+  Object.assign(state, { signed: 0, crop }); Object.assign(state.years.at(-1) ?? {}, { kg: crop.black + crop.over });
+  await goOn(page, state, more);
+};
+
 /** The interface breaks although the newest release has been fetched, over what is stored. */
 async function broken(page: Page, stored: string): Promise<void> {
   await page.goto('./');
@@ -158,6 +166,7 @@ const SCREENS = {
   'the title, for the first time': ['[data-testid=start]:has-text("Open the gate")', title(null)],
   'the title, with a run and unread pages': ['main:has([data-testid=continue]) [aria-label="2 new pages"]', (page, more) => title('tested')(page, { ...EVERY_PAGE, ...more })],
   'the title, asking twice': ['[data-testid=start]:has-text("Leave the old one?")', title('tested', (page) => tap(page, 'start'))],
+  'the title, after a command over a save from a newer version': ['main:has([data-testid=start]):not(:has([data-testid=continue])) .best:has-text("Close this window")', from('market', async (page) => { await page.evaluate((key) => { localStorage.setItem(key, '{"version":2}'); }, KEY); await tap(page, 'sell'); })],
   'the title, with a save from a newer version': ['main:has([data-testid=start]):not(:has([data-testid=continue])) .best:has-text("Close this window")', title('tested', overtaken)],
   'the letter': [sheet('Trufflewick is yours'), title(null, (page) => tap(page, 'start'))],
   'the Ground at the start': [`${FREE} .dock:not(:has(.news)) .tiles:has([data-testid=job-lime]):not(:has([data-testid=job-roots]))`, title(null, async (page) => { await tap(page, 'start'); await tap(page, 'letter'); })],
@@ -171,7 +180,7 @@ const SCREENS = {
   'leaving the truffles, asked twice': ['[data-testid=end]:has-text("Leave the truffles?")', from('winter', (page) => tap(page, 'end'))],
   'a game that could not start': ['[role=alert]:has-text("The game could not start")', async (page, more) => { await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; }); await lay(page, null, more); await page.goto('./'); }],
   'something that broke twice': ['[role=alert] button:has-text("Clear the save")', (page) => broken(page, '')],
-  'something that broke twice, with a save from a newer version': ['[role=alert]:not(:has(button:has-text("Clear the save"))) .aside:has-text("Close this window")', (page) => broken(page, '{"version":2}')],
+  'something that broke twice, with a save from a newer version': ['[role=alert]:not(:has(button:has-text("Clear the save"))):has-text("This version broke too.") .aside:has-text("Close this window")', (page) => broken(page, '{"version":2}')],
   'planting': ['.holding:has([aria-label=Seedlings]) [data-testid=do]:enabled', from('limed', async (page) => { await tab(page, 'Ground'); await tap(page, 'job-plant'); await tap(page, 'all'); })],
   'a job without choices': ['.holding:not(:has([role=radiogroup])) [data-testid=do]', from('young', (page) => tap(page, 'job-soil'))],
   'a block that has been tested': ['.known dd:text-matches("^[0-9]+ to [0-9]+$")', from('tested', async (page) => { await tap(page, 'job-roots'); await tap(page, 'all'); await tap(page, 'do'); await awake(page); await page.getByTestId('block-1').dispatchEvent('click'); })],
@@ -195,6 +204,9 @@ const SCREENS = {
   'what came of an event': [`${sheet(`${EVENT_WORDS.wrong.title}, what came of it`)} [data-testid=guess-true]`, from('wrong', (page) => answer(page))],
   'the truth about an event': [`${sheet(`${EVENT_WORDS.pigs.title}, what came of it`)} [data-testid=goon]`, from('pigs', async (page) => { await answer(page); await tap(page, 'guess-true'); })],
   'the market': [sheet('Market'), from('market')],
+  'the market, with none of it black truffle': [`${sheet('Market')} p:has-text("None of it is black truffle")`, scales({ rival: 0.2 })],
+  'the market, with none of it ripe': [`${sheet('Market')} p:has-text("None of it is ripe black truffle")`, scales({ unripe: 0.2, rival: 0.2 })],
+  'the market, with a few grams': [`${sheet('Market')}:has(h2:has-text("Under 50 g"))`, scales({ black: 0.03, rival: 0.2 })],
   'the market, with the wrong truffle passed off': [`${sheet('Market')} p:has-text("of it is black truffle")`, from('wrong', async (page) => { await answer(page, 2); await tap(page, 'guess-true'); await tap(page, 'goon'); })],
   'an evening': [`${sheet('Evening')} details[open]`, from('evening', (page) => touch(page.locator('summary')))],
   'an evening after a promise too soon': [`${sheet('Evening')} p:has-text("${TALES['barren'] ?? 'no such tale'}")`, async (page, more) => { await goOn(page, after(at('young'), { type: 'end' }, { type: 'card', pick: 0 }, { type: 'sign', kg: 2 }, { type: 'end' }, { type: 'card', pick: 0 }, { type: 'end' }), more); }],
