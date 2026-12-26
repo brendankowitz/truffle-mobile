@@ -299,6 +299,7 @@ At most six sounds play at once, and nine when one of them matters, such as a do
 |---|---|
 | `npm run verify` | Lint, types, unit and balance tests, and the production build |
 | `npm run test:e2e` | Runs `tests/e2e` against the built game in Chromium and WebKit, on the screen of an iPhone 13 |
+| `npm run screenshots` | Takes the pictures for the README from the built game, and joins them into strips in `docs/screenshots`. Run by hand |
 
 GitHub runs the first two for every pull request, and the first again before it publishes.
 
