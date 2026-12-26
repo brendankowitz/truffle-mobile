@@ -4,12 +4,14 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { newDog } from '@game/cards';
 import type { Hunt } from '@game/hunt';
+import { COMPANIONS } from '@game/content';
 import { newGame } from '@game/newGame';
 import { saleOf } from '@game/money';
 import type { Cause } from '@game/replay';
 import type { Block, Crop, GameState, Note } from '@game/state';
 import { apply, type Command } from '@game/step';
-import { CARD_WORDS } from '../../story/cards';
+import { CARD_WORDS, cardWordsFor } from '../../story/cards';
+import { CALLED } from '../../story/companions';
 import type { CardId } from '@game/cards';
 import { CAUSES, ENDINGS, SKY_WORDS, TALES } from '../../story/endings';
 import { EVENT_WORDS, LABEL_WORDS } from '../../story/events';
@@ -242,6 +244,41 @@ it('lets the winner stay', async () => {
   expect(state.phase).toBe('work');
 });
 
+/** An evening with the box by the road for its second card. */
+const roadside = (): GameState => Object.assign(reach((s) => s.phase === 'evening' && s.cards.length === 2 && s.dog === null && s.cash > 5_000 && s.season % 4 !== 3), { cards: ['sleep', 'puppy'] });
+it.each(COMPANIONS)('lets the %s out of the box by the road for its price, and takes nothing before that', async (who) => {
+  const { game, state, kept } = await at(roadside()), before = structuredClone(state), { writes } = kept, said = vi.spyOn(game, 'sound');
+  tap('card-1'); wait();
+  expect(heading()).toBe('A box by the road');
+  expect(screen.getByRole('radio', { checked: true })).toHaveFocus();
+  tap(`who-${who}`);
+  expect(screen.getByTestId('puppy')).toHaveTextContent(`Bring ${CALLED[who].the} home$800`);
+  expect([state, kept.writes]).toEqual([before, writes]);
+  tap('puppy');
+  expect([state.dog?.name, state.cash, state.season, kept.profile().run?.dog?.name]).toEqual([who, before.cash - 800, before.season + 1, who]);
+  expect(said).toHaveBeenLastCalledWith(who === 'piglet' ? 'oink' : 'bark');
+});
+it('goes back from the box to the two cards, with the keys on it again', async () => {
+  const { state } = await at(roadside()), before = structuredClone(state);
+  tap('card-1'); wait();
+  tap('cards'); wait();
+  expect(screen.getByRole('dialog', { name: 'Evening' })).toBeInTheDocument();
+  expect(screen.getByTestId('card-1')).toHaveFocus();
+  expect(state).toEqual(before);
+  tap('card-0');
+  expect([state.dog, state.season]).toEqual([null, before.season + 1]);
+});
+it('takes a second tap on the box, and one on its way back, for a slip', async () => {
+  const { state } = await at(roadside()), { cash } = state;
+  tap('card-1'); tap('puppy');
+  expect([state.dog, state.cash]).toEqual([null, cash]);
+  wait(); tap('cards'); tap('card-0'); tap('card-1');
+  expect([state.phase, screen.queryByTestId('puppy')]).toEqual(['evening', null]);
+});
+it.each(COMPANIONS)('deals the cards of the Kennel by the name of the %s', async (who) => {
+  await at(Object.assign(roadside(), { cards: ['rest', 'oldDog'], dog: newDog(who) }));
+  for (const [pick, id] of (['rest', 'oldDog'] as const).entries()) { const { title, line, does } = cardWordsFor(id, who); expect(screen.getByTestId(`card-${pick}`)).toHaveTextContent(`${title}${line}${does}`); }
+});
 const lastEvening = (change: Partial<GameState>): GameState => Object.assign(reach((s) => s.phase === 'evening' && s.season % 4 === 3 && s.season > 26), { won: false }, change);
 const ENDS: readonly (readonly ['won' | 'short' | 'fallow', () => GameState, string])[] = [
   ['won', () => reach((s) => s.phase === 'won'), 'finish'],
@@ -307,6 +344,9 @@ const show = (lift: Hunt['lift']): void => { act(() => { (lifting.outing as Outi
 /** What opens each of them, or leads to it, and what closes it or makes it another. */
 const CLOSES: readonly (readonly [string, () => Promise<unknown>, () => void])[] = [
   ['the evening', () => at(reach((s) => s.phase === 'evening' && s.cards.length === 2)), () => { tap('card-0'); }],
+  ['the evening, for the box by the road', () => at(roadside()), () => { tap('card-1'); }],
+  ['the box by the road', async () => { await at(roadside()); tap('card-1'); }, () => { tap('puppy'); }],
+  ['the box by the road, left as it is', async () => { await at(roadside()); tap('card-1'); }, () => { tap('cards'); }],
   ['an event that asks', () => at(reach((s) => s.phase === 'event' && s.event?.step === 'ask')), () => { tap('choice-2'); }],
   ['an event that has been told', () => at(reach((s) => s.phase === 'event' && s.event?.step === 'told')), () => { tap('guess-true'); }],
   ['an event that is over', () => at(reach((s) => s.phase === 'event' && s.event?.step === 'guessed')), () => { tap('goon'); }],
