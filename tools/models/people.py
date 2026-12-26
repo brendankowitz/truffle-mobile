@@ -3,7 +3,7 @@ import math, random, sys
 from press import *
 SIZE = 220
 
-def head(skin, dark, wide=1.0, tall=1.0, jaw=1.0, nose=(1, 1, 1), eyes='open', mouth='shut', brow=INK, lid=None, smile=.03, iris='#4a3423', gaze=(0, 0)):
+def head(skin, dark, wide=1.0, tall=1.0, jaw=1.0, nose=(1, 1, 1), eyes='open', mouth='shut', brow=INK, lid=None, smile=.03, iris='#4a3423', gaze=(0, 0), front=0):
     p = [ball(.5, (0, 0, 0), skin, (.86 * wide, .84, 1.04 * tall)), ball(.36, (0, .10, -.30 * tall), skin, (.98 * jaw, .86, .80)),
          cyl(.19, .5, (0, -.04, -.95), skin), ball(.115, (-.43 * wide, 0, -.05), skin, (.5, .8, 1.2)), ball(.115, (.43 * wide, 0, -.05), skin, (.5, .8, 1.2))]
     nx, ny, nz = nose
@@ -11,17 +11,23 @@ def head(skin, dark, wide=1.0, tall=1.0, jaw=1.0, nose=(1, 1, 1), eyes='open', m
     for x in (-1, 1):
         ex = .175 * wide * x
         if eyes == 'open':
-            p += [ball(.092, (ex, .345, .07), '#fbf6e8', (1.1, .8, .92)), *pupil(ex, gaze, iris), ball(.100, (ex, .338, .098), lid or skin, (1.12, .82, .78), rot=(-.2, 0, 0))]
+            p += [ball(.092, (ex, .345, .07), '#fbf6e8', (1.1, .8, .92)), *pupil(ex, gaze, iris), ball(.100, (ex, .338, .098 + (.024 if any(gaze) else 0)), lid or skin, (1.12, .82, .78), rot=(-.2, 0, 0))]
         else: p += [ball(.098, (ex, .345, .07), lid or skin, (1.12, .82, .92)), tube([(ex - .085, .405, .055), (ex, .432, .030), (ex + .085, .405, .055)], .010, INK)]
-        p.append(tube([(ex - .10, .385, .235 - (.03 if x < 0 else -.0)), (ex, .43, .265), (ex + .10, .385, .235 - (.03 if x > 0 else -.0))], .026, brow))
+        up = .035 if any(gaze) else .012 if mouth == 'smile' else 0   # the brows go up with a glance
+        p.append(tube([(ex - .10, .385, .235 + up - (.03 if x < 0 else -.0)), (ex, .43, .265 + up), (ex + .10, .385, .235 + up - (.03 if x > 0 else -.0))], .026, brow))
+        if mouth == 'smile': p.append(ball(.105, (ex * 1.06, .352, -.050), skin, (1.15, .82, .82)))   # a cheek that pushes the lower lid up
     z = -.315 * tall
     if mouth == 'shut': p.append(tube([(-.125, .395, z + smile), (0, .44, z), (.125, .395, z + smile)], .017, dark))
-    elif mouth == 'smile': p += [tube([(-.155, .385, z + smile + .022), (-.08, .430, z + .008), (0, .445, z - .002), (.08, .430, z + .008), (.155, .385, z + smile + .022)], .017, dark)]
-    elif mouth == 'wide': p += [ball(.085, (0, .385, z + .004), '#5a2320', (1.55, .6, .42)), ball(.05, (0, .428, z + .020), '#fbf6e8', (1.75, .4, .26))]
+    elif mouth == 'smile': p += grin(z + smile, front)
+    elif mouth == 'wide': p += [ball(.092, (0, .385 + front, z - .008), dark, (1.10, .60, 1.16)), ball(.092, (0, .400 + front, z - .008), '#4a1a19', (.86, .60, .92)), ball(.05, (0, .428 + front, z - .058), '#d9706c', (1.05, .5, .55))]
     else: p += [ball(.085, (0, .385, z - .01), '#5a2320', (1.25, .6, .80)), ball(.05, (0, .425, z + .032), '#fbf6e8', (1.3, .4, .45))]
     return p
+def grin(z, front):
+    """A broad smile with a row of teeth: seen as small as a stamp, it still has to be one."""
+    at = lambda x, v: (x, .452 + front - 2.0 * x * x, z + v); top = [at(x, .058 * (x / .19) ** 2 - .012) for x in np.linspace(-.19, .19, 9)]; low = [at(x, .125 * (x / .19) ** 2 - .079) for x in np.linspace(-.19, .19, 9)]
+    return [tube([tuple(a + (b - a) * u for a, b in zip(q, r)) for q, r in zip(top, low)], .013, '#fbf6e8') for u in (.2, .5, .8)] + [tube(top, .014, '#5a2320'), tube(low, .016, '#5a2320')]
 def pupil(ex, gaze, iris):
-    """The coloured part of an eye. gaze moves it over the white: to our right and up."""
+    """The coloured part of an eye. gaze moves it over the white: up, and for a negative x to our right, where the land is."""
     x, z = gaze; back = (x * x + z * z) * 2.2; return [ball(.052, (ex * .97 + x, .409 - back, .068 + z), iris, (1, .5, 1)), ball(.027, (ex * .97 + x * 1.06, .434 - back, .068 + z * 1.06), INK, (1, .4, 1))]
 def shoulders(col, wide=1.0, z=-1.02): return [ball(.62, (0, -.08, z - .34), col, (1.28 * wide, .72, .82)), ball(.30, (-.62 * wide, -.06, z - .34), col, (1, .9, 1.3)), ball(.30, (.62 * wide, -.06, z - .34), col, (1, .9, 1.3))]
 
@@ -47,15 +53,15 @@ def okafor(**k):
     s = '#6b402b'; p = head(s, '#3d1d18', .90, 1.08, .86, (1.25, .95, 1.0), brow='#1b1211', lid='#5a3322', smile=.028, iris='#2d1a12', **k)
     p += [ball(.46, (0, -.12, .20), '#1f1716', (.96, .92, .92), rough=.05, size=.12), ball(.31, (0, -.16, .70), '#1f1716', (1.1, 1.0, .82), rough=.09, size=.14), _ring(.28, .035, (0, -.14, .50), '#b5482f', flat=True)]
     for x in (-1, 1): p += [ball(.030, (.41 * x, .03, -.16), '#e0b03c'), tube([(.41 * x, .03, -.17), (.41 * x, .03, -.30)], .010, '#e0b03c'), ball(.042, (.41 * x, .03, -.32), '#e0b03c', (1, .6, 1.2))]
-    p.append(tube([(-.115, .40, -.335), (0, .452, -.352), (.115, .40, -.335)], .024, '#8f3a35')) if k.get('mouth') != 'open' else None
+    p.append(tube([(-.115, .40, -.335), (0, .452, -.352), (.115, .40, -.335)], .024, '#8f3a35')) if k.get('mouth', 'shut') == 'shut' else None
     p += shoulders('#2f4358', .90) + [prism([(-.17, 0), (.17, 0), (0, -.42)], .04, (0, .375, -.86), '#fbf6e8', rot=(math.pi / 2 - .30, 0, 0)), prism([(0, .02), (.34, .06), (.06, -.56)], .05, (.05, .37, -.90), '#243546', rot=(math.pi / 2 - .30, 0, 0)), prism([(0, .02), (-.34, .06), (-.06, -.56)], .05, (-.05, .37, -.90), '#243546', rot=(math.pi / 2 - .30, 0, 0)), ball(.045, (-.42, .36, -1.10), '#e0b03c')]
     return [q for q in p if q]
 
 def trevor(**k):
-    s = '#dc9a7a'; p = head(s, '#7a3326', 1.10, .94, 1.16, (1.6, 1.3, 1.0), brow='#a5633a', smile=.06, iris='#5f7f45', **k)
+    s = '#dc9a7a'; p = head(s, '#7a3326', 1.10, .94, 1.16, (1.6, 1.3, 1.0), brow='#a5633a', smile=.06, iris='#5f7f45', front=.055, **k)
     p += [ball(.37, (0, .13, -.36), '#b9703f', (1.12, .84, .74), rough=.13, size=.22), ball(.12, (-.10, .43, -.225), '#b9703f', (1.2, .6, .5), rough=.15, size=.3), ball(.12, (.10, .43, -.225), '#b9703f', (1.2, .6, .5), rough=.15, size=.3)]
     if k.get('mouth') == 'open': p += [ball(.075, (0, .455, -.335), '#5a2320', (1.2, .5, .7))]
-    else: p += [tube([(-.09, .465, -.300), (0, .485, -.315), (.09, .465, -.300)], .016, '#7a3326')]
+    elif k.get('mouth', 'shut') == 'shut': p += [tube([(-.09, .465, -.300), (0, .485, -.315), (.09, .465, -.300)], .016, '#7a3326')]
     p += [ball(.50, (0, -.04, .22), '#e9dfc4', (1.0, .96, .72), rough=.03, size=.4), lathe([(.42, 0), (.74, -.07), (.76, -.045), (.44, .07)], (0, .02, .26), '#d8cba9', 40, rot=(-.10, 0, 0)), _ring(.485, .022, (0, .0, .32), '#8c7a5c', flat=True)]
     p += shoulders('#d9702c', 1.12) + [ball(.27, (0, .04, -.86), '#4d5f6b', (1.2, 1, .5))]
     for x in (-1, 1): p.append(tube([(.34 * x, .20, -.86), (.36 * x, .42, -1.10), (.36 * x, .50, -1.5)], .055, '#f3ecc0'))
@@ -69,11 +75,12 @@ def _ring(r, t, loc, col, flat=False):
 
 WHO = {'ferris': (ferris, '#cdbfd8', -.52), 'pip': (pip, '#c7d3a4', .42), 'okafor': (okafor, '#e6c79a', -.40), 'trevor': (trevor, '#b9cdd0', .42)}
 FRAMES = {'look': {}, 'blink': {'eyes': 'closed'}, 'talk': {'mouth': 'open'}}
-MORE = {'glance': {'gaze': (.036, .020)}, 'smile': {'mouth': 'smile'}, 'talk2': {'mouth': 'wide'}}   # printed by idle.py, which keeps only what moves
+MORE = {'glance': {'gaze': (-.058, .026)}, 'smile': {'mouth': 'smile'}, 'talk2': {'mouth': 'wide'}}   # printed by idle.py, which keeps only what moves
 def bake(out, name, frames=FRAMES):
     make, back, turn = WHO[name]
     for frame, k in frames.items():
         reset(); stage(SIZE, SIZE, 110, 104, px=104, elev=math.radians(4), azim=-90, ground=False, scale=2, sun=(-1.0, .9, 1.1))
+        if turn > 0 and 'gaze' in k: k = {**k, 'gaze': (-.044, .024)}   # they are turned towards the land already, so their pupils have less way to go
         group(make(**k), rot=(0, 0, turn))
         path = f'{out}/_{name}.png'; pull(path, SIZE, SIZE, spp=40, shadow=0, seed=5, pitch=7, outline=2, turn=(.34, .62)); im = Image.open(path); os.unlink(path)
         # Rays behind each of them, cut like the rest.
