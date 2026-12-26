@@ -7,7 +7,7 @@ import { apply } from './step';
 /** Hazel in the given blocks, planted in the first winter, on ground that is good but not all alike. */
 function orchard(season: number, blocks = 20): GameState {
   const state: GameState = { ...newGame(1), season, late: 0 };
-  state.years = Array.from({ length: Math.floor(season / 4) + 1 }, (_, year) => ({ year, kg: 0, income: 0, costs: 0, repaid: 0, cash: 0 }));
+  state.years = Array.from({ length: Math.floor(season / 4) + 1 }, (_, year) => ({ year, kg: 0, income: 0, costs: 0, borrowed: 0, repaid: 0, cash: 0 }));
   for (const block of state.blocks.slice(0, blocks)) Object.assign(block, { tree: 'hazel', stock: 'certified', planted: 3, ph: 7.9, roots: 80 - block.id, room: 90 });
   return state;
 }
@@ -216,7 +216,7 @@ describe('the wrong truffle', () => {
     heard(state);
     apply(state, { type: 'sell' });
     Object.assign(state, { season: winter(6), harvested: false, labour: 5 });
-    state.years.push({ year: 6, kg: 0, income: 0, costs: 0, repaid: 0, cash: 0 });
+    state.years.push({ year: 6, kg: 0, income: 0, costs: 0, borrowed: 0, repaid: 0, cash: 0 });
     morning(state);
     expect(state.crop?.rival).toBeGreaterThan(0.12);
     expect([state.phase, state.event]).toEqual(['market', null]);

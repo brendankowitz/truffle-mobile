@@ -127,7 +127,7 @@ function open(state: GameState): void {
   const opens = seasonOf(state.season) === 'winter';
   state.season += 1; state.news = []; state.phase = 'work'; state.labour = LABOUR + state.perks.labour; state.worked = 0; state.tours = 0; state.harvested = false; state.start = null; state.ferris = null; state.luck = 1;
   if (state.dog !== null) { state.dog.lessons = 0; state.dog.played = false; }
-  if (opens) { state.years.push({ year: yearOf(state.season), kg: 0, income: 0, costs: 0, repaid: 0, cash: state.cash }); for (const block of state.blocks) { block.topped = 0; block.tended = false; } }
+  if (opens) { state.years.push({ year: yearOf(state.season), kg: 0, income: 0, costs: 0, borrowed: 0, repaid: 0, cash: state.cash }); for (const block of state.blocks) { block.topped = 0; block.tended = false; } }
   state.sky = weather(state);
   for (const block of state.blocks) block.flies = false;
   if (seasonOf(state.season) === 'winter') {
@@ -201,7 +201,7 @@ export function apply(state: GameState, command: Command): void {
       return;
     }
     case 'train': if (phase === 'work' && state.dog !== null && state.labour >= 1 && Number.isFinite(command.well)) { state.labour -= 1; teach(state.dog, clamp(command.well, 0, 1)); } return;
-    case 'borrow': { if (phase !== 'work') return; const amount = Math.min(command.amount, creditLeft(state)); if (amount > 0) { state.loan += amount; state.cash += amount; } return; }
+    case 'borrow': { if (phase !== 'work') return; const amount = Math.min(command.amount, creditLeft(state)), year = state.years.at(-1); if (amount > 0) { state.loan += amount; state.cash += amount; if (year !== undefined) year.borrowed += amount; } return; }
     case 'repay': {
       const amount = Math.min(command.amount, state.loan, state.cash), year = state.years.at(-1);
       // Not `amount <= 0`, which lets through an amount that is not a number.
@@ -211,7 +211,14 @@ export function apply(state: GameState, command: Command): void {
       checkGoal(state);
       return;
     }
-    case 'repayFerris': if (phase === 'work' && state.owed > 0 && state.cash >= state.owed) { state.cash -= state.owed; state.owed = 0; checkGoal(state); } return;
+    case 'repayFerris': {
+      const { owed } = state, year = state.years.at(-1);
+      if (phase !== 'work' || owed <= 0 || state.cash < owed) return;
+      state.cash -= owed; state.owed = 0;
+      if (year !== undefined) year.repaid += owed;
+      checkGoal(state);
+      return;
+    }
     case 'sign': if (phase === 'work' && seasonOf(state.season) === 'autumn' && CONTRACTS.some((kg) => kg === command.kg)) state.signed = command.kg; return;
     case 'answer': {
       const { event } = state;

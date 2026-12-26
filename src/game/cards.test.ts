@@ -147,7 +147,7 @@ function evening(state: GameState, card: CardId = 'honey'): void {
 const fresh = (season = 0): GameState => {
   const state = newGame(1);
   state.season = season;
-  state.years = Array.from({ length: Math.floor(season / 4) + 1 }, (_, year) => ({ year, kg: 0, income: 0, costs: 0, repaid: 0, cash: 0 }));
+  state.years = Array.from({ length: Math.floor(season / 4) + 1 }, (_, year) => ({ year, kg: 0, income: 0, costs: 0, borrowed: 0, repaid: 0, cash: 0 }));
   return state;
 };
 

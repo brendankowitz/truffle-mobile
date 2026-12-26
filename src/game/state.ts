@@ -47,7 +47,7 @@ export interface Block {
 
 export interface Dog { name: Companion; /** Seasons of schooling so far, of 5. */ schooling: number; bond: number; /** Lessons this season. */ lessons: number; played: boolean }
 /** One year in the ledger. */
-export interface Year { readonly year: number; kg: number; income: number; costs: number; repaid: number; cash: number }
+export interface Year { readonly year: number; kg: number; income: number; costs: number; /** From the bank. */ borrowed: number; /** To the bank, and to Ferris. */ repaid: number; cash: number }
 /** One line of money in or out. */
 export interface Entry { readonly what: string; readonly amount: number }
 export interface Crop { black: number; over: number; unripe: number; rival: number; /** Price against that of first grade. */ quality: number; way: Way }
@@ -144,7 +144,7 @@ export const isState: Check = shape<GameState>({
   worked: count, tours: count, harvested: flag, start: orNull(count), ferris: orNull(count), crop: orNull(shape<Crop>({ black: number, over: number, unripe: number, rival: number, quality: number, way: one('mudge', 'hire', 'rake') })), luck: number,
   event: orNull(shape<Happening>({ id: event, step: one('ask', 'told', 'guessed'), choice: number, outcome: text, right: flag })), seen: list(event), cards: list(text), dealt: list(text),
   perks: shape<GameState['perks']>({ limeHalf: flag, treesOff: flag, labour: number, rain: number, chef: flag, forecast: orNull(sky), tours: count, noInterest: flag }),
-  news: list(shape<Entry>({ what: text, amount: number })), tale: list(text), years: list(shape<Year>({ year: count, kg: number, income: number, costs: number, repaid: number, cash: number })), bestKg: number, firstTruffle: orNull(count),
+  news: list(shape<Entry>({ what: text, amount: number })), tale: list(text), years: list(shape<Year>({ year: count, kg: number, income: number, costs: number, borrowed: number, repaid: number, cash: number })), bestKg: number, firstTruffle: orNull(count),
   lifeline: orNull(keysOf(LIFELINES)), won: flag, ending: orNull(one('won', 'short', 'fallow')),
 });
 export type { Season, JOBS };

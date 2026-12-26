@@ -12,7 +12,7 @@ const carry: Carry = { cash: 4_000, reputation: 1, mudge: true };
 const kept: Profile = { ...newProfile(), settings: { sound: false, patient: true, large: true, calm: true }, pages: ['brule'], unread: ['brule'], note: 'Lime first.', orchards: 3, bestKg: 12, wins: 1, carry };
 const reload = (run: unknown): Profile => parseProfile(JSON.stringify({ ...kept, run })).profile;
 
-const year = (n: number): GameState['years'][number] => ({ year: n, kg: 0, income: 0, costs: 0, repaid: 0, cash: 0 });
+const year = (n: number): GameState['years'][number] => ({ year: n, kg: 0, income: 0, costs: 0, borrowed: 0, repaid: 0, cash: 0 });
 const event: GameState['event'] = { id: 'pigs', step: 'ask', choice: -1, outcome: '', right: false };
 const block = (state: GameState, id: number, more: object): void => { Object.assign(state.blocks[id] ?? {}, more); };
 
@@ -122,9 +122,16 @@ describe('the version of a save', () => {
   // Written by the release that knew only Mudge.
   const old = JSON.parse(save1) as Omit<Profile, 'version'> & { version: number; run: GameState };
 
-  it('takes over a version 1 save unchanged', () => {
+  it('takes over a version 1 save unchanged, but for the borrowing that its ledger did not keep', () => {
     expect(old.version).toBe(1);
-    expect(parseProfile(save1)).toStrictEqual({ writable: true, profile: { ...old, version: 2 } });
+    expect(old.run.years.length).toBeGreaterThan(1);
+    expect(save1).not.toContain('borrowed');
+    const years = old.run.years.map((one) => ({ ...one, borrowed: 0 }));
+    expect(parseProfile(save1)).toStrictEqual({ writable: true, profile: { ...old, version: 2, run: { ...old.run, years } } });
+  });
+
+  it.each([[[]], [null], ['x'], [[null]], [[7]], [undefined]])('drops the run of a version 1 save whose ledger is %j, and only that', (years) => {
+    expect(parseProfile(JSON.stringify({ ...old, run: { ...old.run, years } }))).toStrictEqual({ writable: true, profile: { ...old, version: 2, run: null } });
   });
 
   it('lets the run of a version 1 save be played to the end, and saved on the way', () => {

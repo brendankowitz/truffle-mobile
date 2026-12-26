@@ -30,6 +30,8 @@ export const newProfile = (): Profile => ({ version: VERSION, settings: { sound:
 
 const words = (value: unknown): string[] => (Array.isArray(value) ? value.filter((one) => typeof one === 'string') : []);
 const amount = (value: unknown): number => (typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : 0);
+/** Ledgers kept no line for borrowing before version 2, so what was borrowed then is not known. */
+const withBorrowing = (run: unknown): unknown => (isRecord(run) && Array.isArray(run['years']) ? { ...run, years: run['years'].map((year: unknown) => (isRecord(year) ? { borrowed: 0, ...year } : year)) } : run);
 /** Takes from a save whatever can be trusted. A run that cannot is dropped, and nothing else is lost with it. */
 export function parseProfile(text: string | null): { readonly profile: Profile; /** False for a save from a later game, which is left alone. */ readonly writable: boolean } {
   const fresh = newProfile();
@@ -37,11 +39,12 @@ export function parseProfile(text: string | null): { readonly profile: Profile; 
   try { raw = JSON.parse(text ?? 'null'); } catch { return { profile: fresh, writable: true }; }
   if (!isRecord(raw)) return { profile: fresh, writable: true };
   if (isWhole(raw['version'], VERSION + 1)) return { profile: fresh, writable: false };
+  const run = isWhole(raw['version'], VERSION) ? raw['run'] : withBorrowing(raw['run']);
   const settings = isRecord(raw['settings']) ? raw['settings'] : {}, carry = isRecord(raw['carry']) ? raw['carry'] : {}, set = (key: keyof Settings): boolean => (typeof settings[key] === 'boolean' ? settings[key] : fresh.settings[key]);
   return {
     writable: true,
     profile: {
-      version: VERSION, settings: { sound: set('sound'), patient: set('patient'), large: set('large'), calm: set('calm') }, run: isRun(raw['run']) ? (raw['run'] as GameState) : null, pages: words(raw['pages']), unread: words(raw['unread']),
+      version: VERSION, settings: { sound: set('sound'), patient: set('patient'), large: set('large'), calm: set('calm') }, run: isRun(run) ? (run as GameState) : null, pages: words(raw['pages']), unread: words(raw['unread']),
       note: typeof raw['note'] === 'string' ? raw['note'].slice(0, 400) : '', orchards: amount(raw['orchards']), bestKg: amount(raw['bestKg']), wins: amount(raw['wins']),
       carry: { cash: Math.min(12_000, amount(carry['cash'])), reputation: Math.min(2, amount(carry['reputation'])), mudge: carry['mudge'] === true, ...(isCompanion(carry['who']) ? { who: carry['who'] } : {}) },
     },

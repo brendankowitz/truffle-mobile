@@ -186,6 +186,25 @@ describe('a run', () => {
     expect([...companions].sort()).toEqual([...COMPANIONS].sort());
   });
 
+  it('has a ledger that adds up, year by year, to the money in the bank', () => {
+    const met = { borrowed: 0, repaid: 0, ferris: 0 };
+    // Money owed to Ferris is seldom paid back by chance, so each seed also begins once with it.
+    for (const [seed, from] of SEEDS.flatMap((seed) => [[seed, newGame(seed)], [seed, nearWin(seed)], [seed, { ...newGame(seed), owed: 9_000 }]] as const)) {
+      let opening = from.cash;
+      randomRun(seed, (state, command) => {
+        const { owed } = state, year = state.years.length;
+        apply(state, command);
+        if (state.years.length > year) opening = state.years[year - 1]?.cash ?? NaN;
+        const { income, costs, borrowed, repaid } = state.years.at(-1) ?? { income: NaN, costs: NaN, borrowed: NaN, repaid: NaN };
+        expect(state.cash, at(seed, state, command)).toBeCloseTo(opening + income - costs + borrowed - repaid, 6);
+        if (command.type === 'repayFerris' && state.owed < owed) met.ferris += 1;
+        met.borrowed = Math.max(met.borrowed, borrowed); met.repaid = Math.max(met.repaid, repaid);
+      }, from);
+    }
+    // Or else the test would prove less than it says.
+    expect(Math.min(...Object.values(met))).toBeGreaterThan(0);
+  });
+
   it('gains and loses money only as the books say, borrowing and repaying apart', () => {
     const ledger = (state: GameState): number => state.years.reduce((sum, { income, costs }) => sum + income - costs, 0);
     const news = (state: GameState): number => state.news.reduce((sum, { amount }) => sum + amount, 0);
@@ -193,7 +212,7 @@ describe('a run', () => {
       randomRun(seed, (state, command) => {
         const { cash, loan, owed, season } = state, booked = ledger(state), told = news(state);
         apply(state, command);
-        // Money owed to Ferris leaves without a line in the books when it is paid back.
+        // Money paid back to Ferris is no cost, and counts as repaid.
         const ferris = command.type === 'repayFerris' ? owed - state.owed : 0, unbooked = state.loan - loan - ferris, where = at(seed, state, command);
         expect(state.cash - cash, where).toBeCloseTo(ledger(state) - booked + unbooked, 6);
         // A new season starts its news afresh.

@@ -48,7 +48,7 @@ describe('the bank', () => {
     expect(worth(newGame(1))).toBe(40_000);
     expect(worth(planted('B', 0))).toBe(55_300);
     const state = newGame(1);
-    state.years = [20, 10].map((kg, year) => ({ year, kg, income: 0, costs: 0, repaid: 0, cash: 0 }));
+    state.years = [20, 10].map((kg, year) => ({ year, kg, income: 0, costs: 0, borrowed: 0, repaid: 0, cash: 0 }));
     expect(worth(state)).toBe(70_000);
   });
 
@@ -80,7 +80,7 @@ describe('the end of a year', () => {
     const state = { ...newGame(1), rating };
     return closed.map(([cash, profit]) => {
       state.cash = cash;
-      state.years = [{ year: 0, kg: 0, income: profit ? 2 : 1, costs: profit ? 1 : 2, repaid: 0, cash: 0 }];
+      state.years = [{ year: 0, kg: 0, income: profit ? 2 : 1, costs: profit ? 1 : 2, borrowed: 0, repaid: 0, cash: 0 }];
       const lost = closeYear(state);
       expect(state.years[0]?.cash).toBe(cash);
       return [state.rating, lost];

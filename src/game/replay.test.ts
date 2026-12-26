@@ -155,14 +155,14 @@ describe('a run that never harvested', () => {
 function planted(season: number, more: Partial<Block> = {}): { state: GameState; block: Block } {
   const state: GameState = { ...newGame(1), season, late: 0 }, block = state.blocks[0];
   if (block === undefined) throw new Error('no block');
-  state.years = Array.from({ length: Math.floor(season / 4) + 1 }, (_, year) => ({ year, kg: 0, income: 0, costs: 0, repaid: 0, cash: 0 }));
+  state.years = Array.from({ length: Math.floor(season / 4) + 1 }, (_, year) => ({ year, kg: 0, income: 0, costs: 0, borrowed: 0, repaid: 0, cash: 0 }));
   Object.assign(block, { tree: 'hazel', stock: 'certified', planted: 0, ph: 7.9, roots: 80, room: 90, mating: 50, ...more });
   return { state, block };
 }
 /** The same season a year on, with its work still to do. */
 function yearOn(state: GameState): void {
   Object.assign(state, { season: state.season + 4, phase: 'work', labour: 5, harvested: false, event: null, crop: null });
-  state.years.push({ year: state.years.length, kg: 0, income: 0, costs: 0, repaid: 0, cash: 0 });
+  state.years.push({ year: state.years.length, kg: 0, income: 0, costs: 0, borrowed: 0, repaid: 0, cash: 0 });
 }
 const plant = (state: GameState): void => { apply(state, { type: 'job', job: 'plant', blocks: [0], stock: 'bargain' }); };
 /** Bare ground in autumn, from the first dice that give bargain trees winter truffle. */

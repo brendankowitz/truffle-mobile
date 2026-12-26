@@ -10,7 +10,7 @@ import { apply, type Command } from './step';
 function ready(phase: 'work' | 'hunt'): GameState {
   const state = newGame(3);
   Object.assign(state, { season: 31, late: 0, phase, dog: newDog() });
-  state.years = Array.from({ length: 8 }, (_, year) => ({ year, kg: 0, income: 0, costs: 0, repaid: 0, cash: 0 }));
+  state.years = Array.from({ length: 8 }, (_, year) => ({ year, kg: 0, income: 0, costs: 0, borrowed: 0, repaid: 0, cash: 0 }));
   for (const block of state.blocks) Object.assign(block, { tree: 'hazel', stock: 'certified', planted: 3, ph: 7.9, roots: 80, room: 90 });
   if (phase === 'hunt') state.crop = { black: 0, over: 0, unripe: 0, rival: 0, quality: 1, way: 'hire' };
   return state;
@@ -394,6 +394,26 @@ describe('paying off the loan', () => {
     pass(state);
     apply(state, { type: 'repay', amount: 500 });
     expect(state.years.at(-1)?.repaid).toBe(1_500);
+  });
+});
+
+describe('the ledger', () => {
+  it('adds up what was borrowed over the year, and only what the bank gave', () => {
+    const state = Object.assign(newGame(1), { loan: 0 });
+    apply(state, { type: 'borrow', amount: 1_000 });
+    pass(state);
+    apply(state, { type: 'borrow', amount: 1_000_000 });
+    expect(state.years.at(-1)?.borrowed).toBe(state.loan);
+    expect(state.loan).toBeGreaterThan(1_000);
+    const before = state.loan;
+    apply(state, { type: 'borrow', amount: 500 });
+    expect([state.loan, state.years.at(-1)?.borrowed]).toEqual([before, before]);
+  });
+
+  it('counts what goes back to Ferris as repaid', () => {
+    const state = Object.assign(newGame(1), { owed: 9_000 });
+    apply(state, { type: 'repayFerris' });
+    expect(state.years.at(-1)?.repaid).toBe(9_000);
   });
 });
 

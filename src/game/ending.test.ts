@@ -6,13 +6,13 @@ import { apply } from './step';
 
 /** The work of a winter whose harvest and sums are as given. */
 function winter(year: number, more: Partial<GameState> = {}): GameState {
-  const years = Array.from({ length: year + 1 }, (_, n) => ({ year: n, kg: 0, income: 0, costs: 0, repaid: 0, cash: 0 }));
+  const years = Array.from({ length: year + 1 }, (_, n) => ({ year: n, kg: 0, income: 0, costs: 0, borrowed: 0, repaid: 0, cash: 0 }));
   return { ...newGame(1), season: year * 4 + 3, years, ...more };
 }
 /** Sees a year out with so much in the bank, far enough from nothing that the season's bills cannot matter. */
 function close(state: GameState, year: number, cash: number): void {
   Object.assign(state, { season: year * 4 + 3, phase: 'work', cash });
-  while (state.years.length <= year) state.years.push({ year: state.years.length, kg: 0, income: 0, costs: 0, repaid: 0, cash: 0 });
+  while (state.years.length <= year) state.years.push({ year: state.years.length, kg: 0, income: 0, costs: 0, borrowed: 0, repaid: 0, cash: 0 });
   apply(state, { type: 'end' });
   state.cards = ['sleep'];
   apply(state, { type: 'card', pick: 0 });

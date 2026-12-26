@@ -18,7 +18,7 @@ export function newGame(seed: number, carry: Carry = NOTHING): GameState {
     reputation: START.reputation + carry.reputation, blocks: [], fence: false, irrigation: false, dog: carry.mudge ? oldFriend(carry.who) : null, sky: 'fair',
     late: slow < 0.62 ? 0 : slow < 0.9 ? 1 : 2, storm: stormy < 0.5 ? [14, 15, 18, 19, 22][Math.floor(when * 5)] ?? 15 : null, dryYear: false, market: 1, signed: 0, worked: 0, tours: 0, harvested: false, start: null, ferris: null, crop: null, luck: 1,
     event: null, seen: [], cards: [], dealt: [], perks: { limeHalf: false, treesOff: false, labour: 0, rain: 0, chef: false, forecast: null, tours: 0, noInterest: false }, news: [], tale: [],
-    years: [{ year: 0, kg: 0, income: 0, costs: 0, repaid: 0, cash: START.cash + START.loan }], bestKg: 0, firstTruffle: null, lifeline: null, won: false, ending: null,
+    years: [{ year: 0, kg: 0, income: 0, costs: 0, borrowed: 0, repaid: 0, cash: START.cash + START.loan }], bestKg: 0, firstTruffle: null, lifeline: null, won: false, ending: null,
   };
   for (let id = 0; id < BLOCKS; id += 1) state.blocks.push(newBlock(state, id));
   state.sky = roll(state) < 0.5 ? 'fair' : 'wet';
