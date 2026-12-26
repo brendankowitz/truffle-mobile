@@ -51,7 +51,7 @@ it('asks twice before leaving an orchard for a new one, and goes on with the old
   const { game } = await title({ run: orchard({ cash: 1234 }), orchards: 1 });
   expect(screen.getByTestId('continue')).toHaveTextContent('Spring, year 0');
   tap('start');
-  expect(screen.getByTestId('start')).toHaveTextContent('Leave the old one?');
+  expect(screen.getByTestId('start')).toHaveTextContent(/^Leave the old one\?It cannot be brought back$/);
   clock += 499;
   tap('start');
   expect(game.screen).toBe('title');
@@ -478,7 +478,8 @@ it('offers the ending again on the title, until the gate has been closed', async
   expect(screen.getByTestId('continue')).toHaveTextContent(/^How it ended/);
   expect(screen.getByTestId('start')).toHaveTextContent('A new orchardYou bring some savings');
   tap('start');
-  expect(screen.getByTestId('start')).toHaveTextContent('Leave the old one?');
+  // That run is over and counted, so only its ending is lost with it.
+  expect(screen.getByTestId('start')).toHaveTextContent(/^Leave the old one\?Only its ending cannot be read again$/);
   tap('continue'); wait();
   tap('ground'); wait();
   expect(screen.getByRole('dialog', { name: 'What the ground knew' })).toBeInTheDocument();
