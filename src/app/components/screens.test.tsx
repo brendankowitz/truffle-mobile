@@ -95,26 +95,6 @@ it('says what to do about a save from a newer version, and does not offer to cle
   expect(screen.queryByRole('button', { name: 'Clear the save' })).toBeNull();
   expect([game.kept, kept.text]).toEqual([false, JSON.stringify({ version: 2 })]);
 });
-it('says nothing more of a newer version once its save is gone', async () => {
-  const kept = store('{"version":2}'), game = new Game(kept);
-  render(<App game={game} />);
-  await screen.findByTestId('start');
-  expect(screen.getByText(/newer version/)).toBeInTheDocument();
-  kept.text = null;
-  act(() => { window.dispatchEvent(new Event('pageshow')); });
-  expect(screen.queryByText(/newer version/)).toBeNull();
-});
-it.each([[false, 'Your game is saved'], [true, 'This game is not saved']])('says of a new version what becomes of the game, with a store that is full: %s', async (full, says) => {
-  const kept = store({ run: orchard({}) });
-  kept.full = full;
-  offline.ready = true;
-  try {
-    render(<App game={new Game(kept)} />);
-    await screen.findByTestId('start');
-    expect(screen.getByTestId('fresh')).toHaveTextContent(`Tap to start it. ${says}`);
-    expect(screen.getByTestId('fresh')).toBeEnabled();
-  } finally { offline.ready = false; }
-});
 it('borrows, repays a part and clears the loan at the bank', async () => {
   const { state } = await at(orchard({ cash: 45_000, loan: 20_000 }), 'Bank');
   tap('borrow');
@@ -373,6 +353,26 @@ it('shows how the morning goes by and what the dog is doing while nothing else h
   expect([hunt.dog.mood, mood.dataset['mood']]).toEqual(['trot', 'trot']);
   expect(mood).not.toHaveTextContent('Nose to the ground');
   stop();
+});
+it('says nothing more of a newer version once its save is gone', async () => {
+  const kept = store('{"version":2}'), game = new Game(kept);
+  render(<App game={game} />);
+  await screen.findByTestId('start');
+  expect(screen.getByText(/newer version/)).toBeInTheDocument();
+  kept.text = null;
+  act(() => { window.dispatchEvent(new Event('pageshow')); });
+  expect(screen.queryByText(/newer version/)).toBeNull();
+});
+it.each([[false, 'Your game is saved'], [true, 'This game is not saved']])('says of a new version what becomes of the game, with a store that is full: %s', async (full, says) => {
+  const kept = store({ run: orchard({}) });
+  kept.full = full;
+  offline.ready = true;
+  try {
+    render(<App game={new Game(kept)} />);
+    await screen.findByTestId('start');
+    expect(screen.getByTestId('fresh')).toHaveTextContent(`Tap to start it. ${says}`);
+    expect(screen.getByTestId('fresh')).toBeEnabled();
+  } finally { offline.ready = false; }
 });
 it('does not say that all is forgotten when the save could not be cleared', async () => {
   const { game, kept } = await title({ run: orchard({}), note: 'mine' });
