@@ -40,4 +40,10 @@ companions.py beagle-sniff
 companions.py piglet-kennel piglet-sit piglet-dig
 companions.py piglet-trot
 companions.py piglet-sniff
+living.py sky:spring sky:summer sky:autumn sky:winter cloud:0 cloud:1 cloud:2 cloud:3 air
+living.py walk:mudge
+living.py walk:dachshund
+living.py walk:cavalier
+living.py walk:beagle
+living.py walk:piglet
 BAKES
