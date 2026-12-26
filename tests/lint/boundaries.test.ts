@@ -32,6 +32,11 @@ describe('layer boundary lint rule', () => {
     expect(rules).toContain('no-restricted-properties');
   });
 
+  it.each(['pixi.js', '@theme/tokens', '../../offline/release', '../../story/endings'])('rejects an import from %s by itself', async (from) => {
+    const { messages } = await lintFixture('boundary-violation.ts');
+    expect(messages.filter(({ ruleId, message }) => ruleId === 'no-restricted-imports' && message.startsWith(`'${from}' import is restricted`))).toHaveLength(1);
+  });
+
   it('accepts a game-layer module that stays inside its layer', async () => {
     const result = await lintFixture('boundary-clean.ts');
     expect(result.messages.map((message) => `${String(message.ruleId)}: ${message.message}`))

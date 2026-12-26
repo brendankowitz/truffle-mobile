@@ -8,9 +8,13 @@
 // the DOM-free game layer) and from the repo-wide lint; reached only by tests/lint/boundaries.
 import { Application } from 'pixi.js';
 import { palette } from '@theme/tokens';
+import { Keeper } from '../../offline/release';
+import { TALES } from '../../story/endings';
 
 export const renderer = Application;
 export const token = palette;
+export const kept = Keeper;
+export const told = TALES;
 export const width = window.innerWidth;
 export const roll = Math.random();
 export const stamp = Date.now();
