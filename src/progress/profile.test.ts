@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { newDog } from '@game/cards';
 import { isWhole } from '@game/check';
 import { COMPANIONS, GOAL, LAST_SEASON } from '@game/content';
 import { newGame, type Carry } from '@game/newGame';
@@ -41,6 +42,12 @@ const DAMAGE: Readonly<Record<string, (state: GameState) => void>> = {
   'a tale that nobody can tell': (s) => { s.phase = 'evening'; s.cards = ['honey']; s.tale = ['__proto__' as 'storm']; },
   'an outcome that nobody can tell': (s) => { s.phase = 'event'; s.event = { ...event, step: 'told', outcome: '__proto__' as 'held' }; },
   'a lifeline after the last winter': (s) => { s.phase = 'lifeline'; s.season = LAST_SEASON; s.years = Array.from({ length: 11 }, (_, i) => year(i)); },
+  'more labour than there ever is': (s) => { s.labour = 8; },
+  'less labour than none': (s) => { s.labour = -1; },
+  'more labour to come than any card gives': (s) => { s.perks.labour = 3; },
+  'less labour to come than any card leaves': (s) => { s.perks.labour = -3; },
+  'labour to come that is not whole': (s) => { s.perks.labour = 0.5; },
+  'a dog with more schooling than there is': (s) => { s.dog = { ...newDog(), schooling: 1e9 }; },
   'an end with no ending': (s) => { s.phase = 'over'; },
 };
 

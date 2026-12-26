@@ -1,9 +1,12 @@
 /** Whether a saved run can be gone on with. Each field can be sound by itself and the parts still disagree. */
 import { isCard } from './cards';
 import { isWhole, type Check } from './check';
-import { BLOCKS, LAST_SEASON, yearOf } from './content';
+import { BLOCKS, LABOUR, LAST_SEASON, yearOf } from './content';
+import { SCHOOL } from './dog';
 import { isState, type GameState } from './state';
 
+/** The most that one card gives for the next season, or takes from it. */
+const MOST_LABOUR = 2;
 const isBlockOrNone = (id: number | null): boolean => id === null || isWhole(id, 0, BLOCKS - 1);
 
 /** Whether there is what the phase needs, so that the player has a way out of it. */
@@ -22,4 +25,7 @@ function agrees(state: GameState): boolean {
   return isBlockOrNone(state.start) && isBlockOrNone(state.ferris) && (state.phase === 'event') === (state.event !== null) && canLeave(state);
 }
 
-export const isRun: Check = (value) => isState(value) && agrees(value as GameState);
+/** What the screens draw one by one, or a morning hides one by one: a number that no play leads to could stop them for good. */
+const isInBounds = ({ labour, perks, dog }: GameState): boolean => isWhole(labour, 0, LABOUR + MOST_LABOUR) && isWhole(perks.labour, -MOST_LABOUR, MOST_LABOUR) && (dog === null || (dog.schooling >= 0 && dog.schooling <= SCHOOL));
+
+export const isRun: Check = (value) => isState(value) && agrees(value as GameState) && isInBounds(value as GameState);
