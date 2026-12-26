@@ -29,6 +29,8 @@ body { position: fixed; inset: 0; }
 .tw small { font-size: calc(13.5px * var(--k)); font-weight: 500; line-height: 1.2; }
 .tw dl, .tw dd, .tw ul, .tw ol { margin: 0; padding: 0; list-style: none; }
 .tw img { display: block; max-width: 100%; }
+/* Never seen. As wide as the status bar is high, and as high as the page, so that its size tells of both. */
+.inset { position: absolute; top: 0; left: 0; width: env(safe-area-inset-top); height: 100%; visibility: hidden; pointer-events: none; }
 /* Two fingers make any page larger, and two quick taps none. On a morning a second finger is a slip, so there the rows and the lift leave the page as it is. But a page that is larger already can be made small again on them, or there would be no way back. */
 .canvas { position: absolute; inset: 0; touch-action: pinch-zoom; }
 html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
