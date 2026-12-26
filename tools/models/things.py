@@ -14,7 +14,7 @@ def truffle_shape(r, loc, seed, col='#2e2420', cut=False, scale=(1.1, 1, .92)):
     return p
 
 def truffle(out, kind):
-    reset(); stage(120, 120, 60, 64, px=88, elev=math.radians(28), azim=-90, scale=3, sun=(-1, .8, 1.5), ground=False); seed = {'extra': 2, 'good': 5, 'nicked': 8, 'pieces': 3}[kind]
+    reset(); stage(120, 120, 60, 64, px=78 if kind in ('good', 'nicked') else 88, elev=math.radians(28), azim=-90, scale=3, sun=(-1, .8, 1.5), ground=False); seed = {'extra': 2, 'good': 5, 'nicked': 8, 'pieces': 3}[kind]
     if kind == 'pieces':
         for i, (x, y, r) in enumerate(((-.24, .05, .26), (.22, .12, .21), (.02, -.2, .19), (.06, .33, .13))): truffle_shape(r, (x, y, -.1), seed + i)
     else:
@@ -37,7 +37,7 @@ def icon(out, name):
     elif name == 'water': cyl(.32, .46, (0, 0, -.1), '#5d8f94', n=30); cyl(.34, .10, (0, 0, .36), '#3f6a70', r2=.06, n=30); tube([(.3, 0, .02), (.5, -.06, .02), (.52, -.08, -.08)], .035, '#76706a')
     elif name == 'work': lathe([(.30, 0), (.30, .04), (.20, .08), (.22, .30), (0, .38)], (0, 0, .1), '#e0b03c'); box((.5, .62, .05), (0, 0, -.08), '#8a5a35'); [tube([(.12, y, -.02), (.14, y, .16)], .03, '#76706a') for y in (-.24, .24)]
     elif name == 'tour': [cyl(.05, .60, (0, y, -.1), '#8a5a35', n=10) for y in (-.0,)]; box((.05, .62, .20), (.03, .06, .42), '#4f7a3a', rot=(0, 0, 0)); box((.05, .46, .16), (.03, -.05, .18), '#e0b03c'); ball(.1, (0, 0, .70), '#b5482f')
-    elif name == 'clear': tube([(0, -.40, -.05), (0, .22, .72)], .04, '#a5763f', smooth=False); prism([(-.14, 0), (.16, -.05), (.20, .26), (-.12, .18)], .05, (.02, .26, .62), '#76706a', rot=(math.pi / 2, 0, math.pi / 2)); cyl(.22, .16, (.1, -.12, -.1), '#a5763f', n=20)
+    elif name == 'clear': group([tube([(0, -.40, .05), (0, .22, .82)], .04, '#a5763f', smooth=False), prism([(-.14, 0), (.16, -.05), (.20, .26), (-.12, .18)], .05, (.02, .26, .72), '#76706a', rot=(math.pi / 2, 0, math.pi / 2)), cyl(.22, .16, (.1, -.12, 0), '#a5763f', n=20)], (0, 0, -.1), scale=.84)
     elif name == 'dog':
         from companions import animal, printing, stance
         group([animal('mudge', stance('mudge', 'sit', 0))], (0, 0, -.1), (0, 0, .2), 1.18); return printing(f'{out}/icon-dog.png', 64, (0, 0, 24, 0), spp=32, seed=3, pitch=6, outline=2, shadow=.4)
@@ -86,7 +86,8 @@ def sky(out, season):
 
 def roots(out, level):
     """What Dr Pip paints of the ground under one block. Watercolour: soft inside, darker at the edge."""
-    w, h = 92 * 4, 76 * 4; r = random.Random(level + 4); im = Image.new('L', (w, h)); d = ImageDraw.Draw(im); tips = []
+    # The bigger ones are painted on a bigger sheet and made smaller, or their ends are cut off.
+    size = 92 * 4, 76 * 4; w, h = (round(v * (1, 1.07, 1.17)[level]) for v in size); r = random.Random(level + 4); im = Image.new('L', (w, h)); d = ImageDraw.Draw(im); tips = []
     def grow(x, y, a, s, depth):
         for _ in range(5):
             a += r.uniform(-.34, .34); nx, ny = x + math.cos(a) * s, y + math.sin(a) * s * .62; d.line([(x, y), (nx, ny)], fill=255, width=max(2, int(depth * 2.3))); x, y = nx, ny
@@ -99,7 +100,7 @@ def roots(out, level):
     m = np.asarray(im.filter(ImageFilter.GaussianBlur(1.6))).astype(np.float32) / 255; soft = np.asarray(im.filter(ImageFilter.GaussianBlur(13))).astype(np.float32) / 255; wob = press._wobble(h, w, 40, 2)
     wash = smooth(.10, .16, soft + wob * .025); ring = wash * (1 - smooth(.16, .24, soft + wob * .025)); body = smooth(.35, .6, m)
     alpha = np.clip(wash * (.30 + .12 * wob) + ring * .30 + body * .75, 0, 1); val = 1 - body * .12 - ring * .1
-    Image.fromarray((np.dstack([val, val, val, alpha]).clip(0, 1) * 255).astype(np.uint8), 'RGBA').save(f'{out}/roots-{level}.png')
+    Image.fromarray((np.dstack([val, val, val, alpha]).clip(0, 1) * 255).astype(np.uint8), 'RGBA').resize(size, Image.LANCZOS).save(f'{out}/roots-{level}.png')
 
 def appicon(out):
     reset(); stage(128, 128, 64, 72, px=84, elev=math.radians(28), azim=-90, scale=4, sun=(-1, .8, 1.5), ground=False); truffle_shape(.50, (0, 0, .02), 2)
