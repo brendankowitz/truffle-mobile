@@ -147,6 +147,19 @@ describe('the version of a save', () => {
     Object.assign(run.blocks[0] ?? {}, { ph, known: { ...run.blocks[0]?.known, ph: { value: noted, at: 30 } } });
     expect(parseProfile(JSON.stringify({ ...old, run })).profile.run?.blocks[0]?.known.ph).toEqual({ value: read, at: 30 });
   });
+  it.each<readonly [string, (run: Record<string, unknown>, bad: unknown) => void]>([
+    ['the season', (run, bad) => { run['season'] = bad; }], ['the roots', (run, bad) => { Object.assign((run['blocks'] as object[])[0] ?? {}, { roots: bad }); }],
+    ['the room of ground that was sour', (run, bad) => { Object.assign((run['blocks'] as object[])[0] ?? {}, { room: bad, notes: [{ at: 5, kind: 'sour', value: 7.2 }] }); }],
+    ['the season of planting', (run, bad) => { Object.assign((run['blocks'] as object[])[0] ?? {}, { planted: bad, notes: [{ at: 5, kind: 'sour', value: 7.2 }] }); }],
+    ['what was dug', (run, bad) => { Object.assign((run['years'] as object[]).at(-1) ?? {}, { kg: bad }); Object.assign(run, { crop: { black: 1, over: 0, unripe: 0, rival: 0, quality: 1, way: 'hire' }, news: [{ what: 'Money back, with an apology', amount: -1_500 }] }); }],
+    ['what was dug too late', (run, bad) => { Object.assign(run, { crop: { black: 1, over: bad, unripe: 0, rival: 0, quality: 1, way: 'hire' }, news: [{ what: 'Money back, with an apology', amount: -1_500 }] }); }],
+  ])('loses only the run when %s cannot even be made a number', (_, damage) => {
+    for (const bad of [{ toString: null }, null, [], '3']) {
+      const run = structuredClone(old.run) as unknown as Record<string, unknown>;
+      damage(run, bad);
+      expect(parseProfile(JSON.stringify({ ...old, note: 'mine', run })).profile).toMatchObject({ note: 'mine', run: null });
+    }
+  });
   // Hazel of the first spring from the best stock, which adds 28 to its room, and 28 seasons to grow in at 0.4 or more each.
   it.each([[30, 85, 68.2], [80, 85, 80], [30, 90, 73.2]])('takes the least that trees with roots %i and room %i would have by now without the sour ground', (roots, room, unsoured) => {
     const run = structuredClone(old.run);

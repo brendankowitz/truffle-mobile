@@ -32,11 +32,13 @@ export const newProfile = (): Profile => ({ version: VERSION, settings: { sound:
 
 const words = (value: unknown): string[] => (Array.isArray(value) ? value.filter((one) => typeof one === 'string') : []);
 const amount = (value: unknown): number => (typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : 0);
+/** Not a number stays that, for the checks to find: turning any other thing into one can throw. */
+const real = (value: unknown): number => (typeof value === 'number' ? value : NaN);
 /** What its roots would be without the sour ground: never less than untended trees reach from where they began. */
 function unsoured(block: Record<string, unknown>, season: number): number {
-  const { roots, room, stock, planted, notes } = block as Partial<Block>, held = Number(roots);
+  const { roots, room, stock, planted, notes } = block as Partial<Block>, held = real(roots);
   if (!Array.isArray(notes) || !notes.some((note: unknown) => isRecord(note) && note['kind'] === 'sour') || typeof stock !== 'string' || !Object.hasOwn(STOCKS, stock)) return held;
-  return Math.max(held, Math.min(Number(room), Number(room) - STOCKS[stock].room + 0.4 * (season - Number(planted))));
+  return Math.max(held, Math.min(real(room), real(room) - STOCKS[stock].room + 0.4 * (season - real(planted))));
 }
 /** What a soil test found, which was rounded across the limits. It can be read anew where the ground is still as it was then. */
 function reading(block: Record<string, unknown>): unknown {
@@ -51,9 +53,9 @@ function fromFirst(run: unknown): unknown {
     ...run,
     // Its ledger had no line for borrowing, so what was borrowed then is not known.
     years: run['years'].map((year: unknown) => (isRecord(year) ? { borrowed: 0, ...year } : year)),
-    ...(Array.isArray(blocks) ? { blocks: blocks.map((block: unknown) => (isRecord(block) ? { ...block, unsoured: unsoured(block, Number(season)), known: reading(block) } : block)) } : {}),
+    ...(Array.isArray(blocks) ? { blocks: blocks.map((block: unknown) => (isRecord(block) ? { ...block, unsoured: unsoured(block, real(season)), known: reading(block) } : block)) } : {}),
     // It left the wrong truffle among the black after somebody had noticed. The ledger holds what was dug, and the news of a season last until the next.
-    ...(isRecord(crop) && isRecord(last) && Array.isArray(news) && news.some((entry) => isRecord(entry) && entry['what'] === APOLOGY) ? { crop: { ...crop, black: Math.round((Number(last['kg']) - Number(crop['over'])) * 100) / 100 } } : {}),
+    ...(isRecord(crop) && isRecord(last) && Array.isArray(news) && news.some((entry) => isRecord(entry) && entry['what'] === APOLOGY) ? { crop: { ...crop, black: Math.round((real(last['kg']) - real(crop['over'])) * 100) / 100 } } : {}),
   };
 }
 /** Takes from a save whatever can be trusted. A run that cannot is dropped, and nothing else is lost with it. */
