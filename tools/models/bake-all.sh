@@ -1,8 +1,12 @@
 #!/bin/sh
 # Bakes every picture the game loads. Usage: bake-all.sh <python with bpy, numpy, pillow, fonttools, brotli> <out dir>
 # Then pack.py <out dir> <art dir>. JOBS is how many bakes run at once. Fails if any of them failed.
+PY=$(command -v "$1") OUT=$2
+# Both are meant from where the caller is, and not from the folder of this script.
+case $PY in ''|/*) ;; *) PY=$PWD/$PY ;; esac
+case $OUT in ''|/*) ;; *) OUT=$PWD/$OUT ;; esac
+LOG=$OUT/log
 cd "$(dirname "$0")" || exit 1
-PY=$(command -v "$1") OUT=$2 LOG="$2/log"
 export PY OUT LOG
 [ -n "$PY" ] && [ -n "$OUT" ] || { echo "usage: bake-all.sh <python with bpy> <out dir>" >&2; exit 2; }
 mkdir -p "$OUT" "$LOG"
