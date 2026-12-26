@@ -38,7 +38,7 @@ test('work, half done', async ({ page }) => {
 });
 
 const CARD: Command = { type: 'card', pick: 0 }, LEFT: Command = { type: 'hunted', result: null };
-for (const [id, moment, into, command] of [['pigs', 'pigsComing', pick, CARD], ['wrong', 'wrongComing', (page: Page) => tap(page, 'skip'), LEFT], ['cabbage', 'cabbageComing', pick, CARD]] as const) {
+for (const [id, moment, into, command] of [['pigs', 'pigsComing', pick, CARD], ['wrong', 'wrongComing', (page: Page) => sure(page, 'skip'), LEFT], ['cabbage', 'cabbageComing', pick, CARD]] as const) {
   test(`an event at each of its steps: ${id}`, async ({ page }) => {
     const state = at(moment);
     await goOn(page, state);
@@ -86,7 +86,7 @@ test('a morning that was cut short is walked again from its start', async ({ pag
 interface Step { readonly by: (page: Page) => Promise<void>; readonly as: readonly Command[] }
 /** From where, how to walk into the phase, and how out of it again. */
 const SHEETS: readonly (readonly [Phase, Moment, Step, Step])[] = [
-  ['market', 'marketComing', { by: (page) => tap(page, 'skip'), as: [LEFT] }, { by: (page) => tap(page, 'sell'), as: [{ type: 'sell' }] }],
+  ['market', 'marketComing', { by: (page) => sure(page, 'skip'), as: [LEFT] }, { by: (page) => tap(page, 'sell'), as: [{ type: 'sell' }] }],
   ['evening', 'tested', { by: (page) => sure(page, 'end'), as: [{ type: 'end' }] }, { by: pick, as: [CARD] }],
   ['lifeline', 'secondBadYear', { by: pick, as: [CARD] }, { by: (page) => sure(page, 'way-coop'), as: [{ type: 'lifeline', way: 'coop' }] }],
   ['won', 'nearlyWon', { by: async (page) => { await tab(page, 'Bank'); await tap(page, 'repay'); }, as: [{ type: 'repay', amount: 1_000_000 }] }, { by: (page) => tap(page, 'stay'), as: [{ type: 'stay' }] }],

@@ -329,6 +329,25 @@ test('nor does the Lifeline, which comes only once', async ({ page }) => {
   expect((await kept(page)).run?.phase).toBe('lifeline');
 });
 
+for (const id of ['skip', 'home'] as const) test(`nor does a morning, which is walked only once: ${id}`, async ({ page }) => {
+  await slip(page, async () => {
+    await goOn(page, at('hunt'));
+    await expect(page.getByTestId('skip')).toBeEnabled();
+    const { x, y } = await middle(page.getByTestId(id));
+    await hold(page);
+    await page.touchscreen.tap(x, y);
+    await pass(page, 380);
+    await page.touchscreen.tap(x, y);
+  });
+  await rest(page, 300);
+  await expect(page.getByTestId(id)).toHaveClass(/hot/);
+  expect((await kept(page)).run?.phase).toBe('hunt');
+  // Whoever goes on with it has answered.
+  const { bottom, width } = await free(page);
+  await page.mouse.move(width / 2, bottom - 20); await page.mouse.down(); await page.mouse.up();
+  await expect(page.getByTestId(id)).not.toHaveClass(/hot/);
+});
+
 test('a finger put down as soon as a morning starts leads the dog', async ({ page }) => {
   const run = at('untrained'), twin = morningOf(run, { lesson: true });
   await slip(page, async () => {
@@ -349,7 +368,7 @@ test('a finger put down as soon as a morning starts leads the dog', async ({ pag
 for (const [size, large] of [[SIZES[0], false], [SIZES[2], true]] as const) {
   const here = `${size.width}x${size.height}${large ? ' with larger text' : ''}`, patient = { settings: { ...newProfile().settings, patient: true, large } }, run = at('mudge');
   /** To a dog that sits and waits. Returns where the button is that praises it. */
-  const sits = async (page: Page): Promise<At> => { await page.setViewportSize(size); await goOn(page, run, patient); await lead(page, walk(morningOf(run, { patient: true }))); return middle(page.getByTestId('praise')); };
+  const sits = async (page: Page): Promise<At> => { await page.setViewportSize(size); await goOn(page, run, patient); await lead(page, walk(morningOf(run, { patient: true }))); await awake(page); return middle(page.getByTestId('praise')); };
   const lifted = (page: Page): Promise<string | null> => page.getByRole('meter', { name: 'Lifted' }).getAttribute('aria-valuenow');
 
   // It takes a second and a half, and whoever sees nothing happen taps again.
@@ -386,7 +405,7 @@ test('a pull right after the praise lifts, and a finger right after the lift lea
   const run = at('hunt'), twin = morningOf(run);
   await slip(page, async () => {
     await goOn(page, run);
-    await lead(page, walk(morningOf(run)));
+    await lead(page, walk(morningOf(run))); await awake(page);
     await hold(page);
     await page.getByTestId('praise').tap();
     await page.mouse.move(200, 500); await page.mouse.down();

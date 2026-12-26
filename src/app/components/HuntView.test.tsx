@@ -1,0 +1,116 @@
+/** A morning with a dog by its buttons: what ends it, and what it says of that. */
+import '@testing-library/jest-dom/vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { newDog } from '@game/cards';
+import { newHunt, resultOf, type Grade, type Hunt } from '@game/hunt';
+import { newGame } from '@game/newGame';
+import type { GameState } from '@game/state';
+import { apply, truffleCount } from '@game/step';
+import { App } from '../App';
+import { reach, StageStub, store, stubMedia, tapMade } from '../drive.testkit';
+import { Game, type Outing } from '../Game';
+
+vi.mock('@render/Stage', async () => ({ Stage: (await import('../drive.testkit')).StageStub }));
+let clock = 0;
+beforeEach(() => { stubMedia(); clock = 1000; vi.spyOn(performance, 'now').mockImplementation(() => clock); });
+afterEach(() => { vi.restoreAllMocks(); });
+
+const tap = (id: string): void => { tapMade(screen.getByTestId(id), clock); };
+const wait = (): void => { clock += 500; };
+const frame = (seconds: number): void => { act(() => { (StageStub.last.onFrame.mock.calls[0]?.[0] as (seconds: number) => void)(seconds); }); };
+/** Out in the rows, on a morning or in a lesson, with more than one truffle to find. */
+async function out(lesson = false): Promise<{ game: Game; state: GameState; hunt: Hunt }> {
+  const game = new Game(store({ run: lesson ? { ...newGame(5), dog: { ...newDog(), schooling: 4 } } : reach((s) => s.phase === 'hunt' && s.crop?.way === 'hire') }));
+  render(<App game={game} />);
+  await screen.findByTestId('continue');
+  tap('continue'); wait();
+  if (lesson) act(() => { game.train(); });
+  await vi.waitFor(() => { expect(game.outing?.ready).toBe(true); });
+  act(() => { game.seeFresh(); }); wait();
+  return { game, state: game.state as GameState, hunt: (game.outing as Outing).hunt };
+}
+const sit = (hunt: Hunt): void => { Object.assign(hunt, { at: hunt.truffles[0], waited: 0 }); hunt.dog.mood = 'sit'; };
+
+/** What the winter comes to when so many are lifted, all of one grade, or when it is left to the dog. */
+function comesTo(from: GameState, found: number | null, grade: Grade = 'first', of = 5): { readonly kg: number; readonly worth: number } {
+  const state = structuredClone(from), hunt = newHunt({ seed: 3, truffles: of, skill: 1, drive: 1, steadiness: 1, patient: true });
+  expect(hunt.truffles).toHaveLength(of);
+  if (found !== null) hunt.grades.push(...Array.from({ length: found }, () => grade));
+  apply(state, { type: 'hunted', result: found === null ? null : resultOf(hunt) });
+  const { black, quality } = state.crop ?? { black: NaN, quality: NaN };
+  return { kg: black, worth: black * quality };
+}
+it('is worth more when it is left to the dog early, and less later on, so no word of it speaks of a loss', () => {
+  const state = reach((s) => s.phase === 'hunt' && s.luck === 1 && s.season > 28), left = comesTo(state, null), more = (grade: Grade): number[] => [0, 1, 2, 3, 4, 5].filter((found) => comesTo(state, found, grade).worth > left.worth);
+  // From how many of five on it pays to have gone on: the finest from the first, good ones from the third, torn ones never.
+  expect({ extra: more('extra'), first: more('first'), second: more('second'), pieces: more('pieces') }).toEqual({ extra: [1, 2, 3, 4, 5], first: [3, 4, 5], second: [5], pieces: [] });
+  // By weight the dog finds less than a good morning, and more than one that is broken off.
+  expect([0, 1, 2, 3, 4, 5].filter((found) => comesTo(state, found).kg > left.kg)).toEqual([3, 4, 5]);
+  // Where hardly anything grows there is one to find, and all of it is less than the dog's.
+  expect(truffleCount(0)).toBe(1);
+  expect(comesTo(state, 1, 'first', 1).kg).toBeLessThan(left.kg);
+});
+
+it.each([['skip', "Leave it to Biscotti?Biscotti's basket counts, not yours", null], ['home', 'Go home?What stays in the ground is lost this winter', { found: 0 }]] as const)('asks twice before it ends the morning: %s', async (id, says, result) => {
+  const { game, state } = await out(), does = vi.spyOn(game, 'do'), was = screen.getByTestId(id).textContent;
+  tap(id);
+  expect(screen.getByTestId(id)).toHaveTextContent(says);
+  expect(screen.getByTestId(id)).toHaveClass('hot');
+  expect(was).not.toBe(says);
+  clock += 499; tap(id);
+  expect(state.phase).toBe('hunt');
+  clock += 1; tap(id);
+  expect(state.phase).not.toBe('hunt');
+  expect(does.mock.calls[0]?.[0]).toMatchObject({ type: 'hunted', result });
+});
+it.each(['skip', 'home'])('asks nothing in a lesson: %s', async (id) => {
+  const { game } = await out(true);
+  tap(id);
+  expect(game.outing).toBeNull();
+});
+it('asks nothing at the basket, when the morning is over', async () => {
+  const { game, state, hunt } = await out();
+  act(() => { hunt.over = true; game.seeFresh(); }); wait();
+  tap('done');
+  expect(state.phase).not.toBe('hunt');
+});
+it('has one question open at a time', async () => {
+  const { state } = await out();
+  tap('skip'); wait(); tap('home'); wait();
+  expect([screen.getByTestId('skip').className.includes('hot'), screen.getByTestId('home').className.includes('hot')]).toEqual([false, true]);
+  tap('skip');
+  expect(state.phase).toBe('hunt');
+});
+const GOES_ON: readonly (readonly [string, (game: Game, hunt: Hunt) => void])[] = [
+  ['a finger leads', (game) => { act(() => { game.press(10, 20); game.release(); }); }],
+  ['a key leads', () => { fireEvent.keyDown(screen.getByRole('application'), { key: 'ArrowUp' }); }],
+  ['the dog is praised', (game, hunt) => { sit(hunt); act(() => { game.seeFresh(); }); wait(); tap('praise'); act(() => { hunt.lift = null; hunt.dog.mood = 'trot'; game.seeFresh(); }); }],
+  ['the dog digs by itself', (game, hunt) => { sit(hunt); for (let i = 0; i < 300 && hunt.lift === null; i += 1) frame(0.2); act(() => { hunt.lift = null; hunt.dog.mood = 'trot'; game.seeFresh(); }); }],
+];
+it.each(GOES_ON)('takes the question back when %s', async (_, goOn) => {
+  const { game, state, hunt } = await out();
+  for (const id of ['skip', 'home']) {
+    tap(id); wait();
+    expect(screen.getByTestId(id)).toHaveClass('hot');
+    goOn(game, hunt); wait();
+    expect(screen.getByTestId(id)).not.toHaveClass('hot');
+    tap(id); wait();
+    expect(state.phase).toBe('hunt');
+    act(() => { game.press(10, 20); game.release(); });
+  }
+});
+it('lets no tap pass from leaving it to the dog to the praise that takes its place', async () => {
+  const { game, hunt } = await out(), skip = screen.getByTestId('skip');
+  tap('skip'); wait();
+  act(() => { skip.focus(); });
+  sit(hunt); act(() => { game.seeFresh(); });
+  // Another button, so that a finger that is still down on the old one lets go of nothing. The keys go along.
+  expect(skip).not.toBeInTheDocument();
+  expect(screen.getByTestId('praise')).toHaveFocus();
+  clock += 499; tap('praise');
+  expect(hunt.lift).toBeNull();
+  clock += 1; tap('praise');
+  expect(hunt.lift).not.toBeNull();
+  expect(screen.getByTestId('lift')).toHaveFocus();
+});

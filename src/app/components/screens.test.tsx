@@ -345,7 +345,7 @@ it.each([false, true])('gives the keys a way out of a lift that nobody asked for
   // Left alone, only a patient dog waits to be told.
   wait(() => hunt.lift !== null);
   expect(hunt.lift === null).toBe(patient);
-  if (patient) { act(() => { game.seeFresh(); }); tap('praise'); }
+  if (patient) { act(() => { game.seeFresh(); }); clock += 500; tap('praise'); }
   // jsdom works a style out anew only when the page has changed, and the focus is no change to it.
   const button = within(screen.getByTestId('lift')).getByRole('button', { name: 'Lift it for me' }), seen = (): string[] => { style.append(' '); const { opacity, pointerEvents } = getComputedStyle(button); return [opacity === '0' ? 'unseen' : 'seen', pointerEvents === 'none' ? 'let through' : 'touched']; };
   expect(screen.getByTestId('lift')).toHaveFocus();

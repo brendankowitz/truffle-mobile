@@ -76,7 +76,7 @@ export async function settle(page: Page): Promise<string[]> {
     met.push(now);
     if (now === 'evening') await pick(page);
     else if (now === 'event') { if (there.includes('choice-0')) await answer(page); else await tap(page, there.includes('guess-true') ? 'guess-true' : 'goon'); }
-    else if (now === 'hunt') await tap(page, 'skip');
+    else if (now === 'hunt') await sure(page, 'skip');
     else if (now === 'market') await tap(page, 'sell');
     else if (now === 'lifeline') await sure(page, 'way-share');
     else if (now === 'won') await tap(page, 'stay');
