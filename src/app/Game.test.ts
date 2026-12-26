@@ -470,6 +470,7 @@ describe('a later save of the same version that no event told of', () => {
   });
   /** What the version before saves. */
   const old = (run: GameState): string => JSON.stringify({ ...newProfile(), version: 1, run }, (key, value: unknown) => (key === 'borrowed' ? undefined : value));
+  const versionIn = (kept: Kept): unknown => (JSON.parse(kept.text ?? '{}') as { readonly version?: unknown }).version;
   // An old window of the version before may write over it: it can have read the save just before this one's was there.
   it.each<readonly [string, () => void]>([['the event tells of it', () => { window.dispatchEvent(new StorageEvent('storage', { key: KEY })); }], ['no event does', () => undefined], ['the page is left first', () => { leaves(); }]])('is not what the version before wrote over this game: it is kept, and saved again, when %s', async (_, tell) => {
     const { game, kept, state } = await playing(newGame(5));
@@ -518,6 +519,47 @@ describe('a later save of the same version that no event told of', () => {
     kept.text = old(newGame(9));
     game.do({ type: 'end' });
     expect([game.screen, game.state === state]).toEqual(['play', true]);
+  });
+  it('is not what the version before saves once its game has been played on here, though that could never be saved', async () => {
+    const kept = store(old(newGame(5)));
+    kept.full = true;
+    const { game } = await open(kept);
+    game.goOn(); game.do({ type: 'end' });
+    const { state } = game;
+    kept.text = old(newGame(9));
+    game.do({ type: 'card', pick: 0 });
+    expect([game.screen, game.state === state, state?.season]).toEqual(['play', true, 1]);
+  });
+  it.each<readonly [string, (kept: Kept) => void]>([
+    ['nothing was stored', (kept) => { kept.text = null; }], ['its game is only shown', (kept) => { kept.text = old(newGame(5)); }],
+    ['there was no room to save it again', (kept) => { kept.text = old(newGame(5)); kept.full = true; }],
+  ])('is what the version before saves while nobody has played here: %s', async (_, made) => {
+    const kept = store();
+    made(kept);
+    const { game } = await open(kept);
+    kept.full = false;
+    kept.text = old(newGame(9));
+    game.begin();
+    expect([game.screen, game.profile.run?.seed, versionIn(kept)]).toEqual(['title', 9, 1]);
+    game.goOn(); game.do({ type: 'end' });
+    expect([versionIn(kept), kept.profile().run?.seed]).toEqual([newProfile().version, 9]);
+  });
+  it('is not the game of the version before when everything has been forgotten here', async () => {
+    const { game, kept } = await playing(newGame(5));
+    game.forget();
+    kept.text = old(newGame(5));
+    game.begin();
+    expect([game.screen, kept.profile().run?.seed === game.state?.seed]).toEqual(['play', true]);
+  });
+  it.each(['hidden', 'left'] as const)('is what the version before plays on while this page is loading, though it was %s meanwhile', async (how) => {
+    const run = newGame(5), kept = store(old(run)), game = new Game(kept);
+    game.attach(document.createElement('div'));
+    expect(game.screen).toBe('loading');
+    if (how === 'left') { leaves(); returns(); } else { look('hidden'); look('visible'); }
+    for (const command of [{ type: 'end' }, { type: 'card', pick: 0 }] as const) apply(run, command);
+    kept.text = old(run);
+    await vi.waitFor(() => { expect(game.screen).toBe('title'); });
+    expect(game.profile.run?.season).toBe(1);
   });
   // Two windows on the version before, and one of them loads the new release: until it has a picture it has read the old save, and written nothing yet.
   it.each(['loading', 'failed'] as const)('is what the version before played on from the save that this page read, with the screen still at %s', async (screen) => {

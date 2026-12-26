@@ -1,5 +1,5 @@
 /** Runs everything outside the interface: which screen is up, what is saved, what is held, and what is on the canvas. */
-import { isRecord } from '@game/check';
+import { isRecord, isWhole } from '@game/check';
 import { seasonOf, type JobId, type Stock, type Tree, type Lifeline } from '@game/content';
 import { findRate, NATURE } from '@game/dog';
 import { cropOf } from '@game/ground';
@@ -55,8 +55,8 @@ export class Game {
   readonly #store: ProfileStore;
   /** What this page last read or wrote there, to the letter. Anything else that can be read is a later game. */
   #seen: string | null;
-  /** The version of what this page last took over or wrote. It is not that of a save which it has only looked at and refused. */
-  #holds: unknown;
+  /** What is here is as an older version left it, or there was nothing: nobody has played on from it in this window. Then what that version saves is still later. */
+  #untouched: boolean;
   /**
    * What it wrote or read before that. When the browser loses its last writes, one of these is back, and nobody has played
    * on. WebKit loses up to half a second of them: four quick taps, each of which writes twice at most.
@@ -88,7 +88,7 @@ export class Game {
     this.#store = store;
     this.#seen = store.read();
     const { profile, writable } = parseProfile(this.#seen);
-    this.profile = profile; this.kept = writable; this.#holds = versionOf(this.#seen);
+    this.profile = profile; this.kept = writable; this.#untouched = isForeign(this.#seen);
     this.#lessMotion.addEventListener('change', () => { this.#settle(); });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') this.#leave(); else { this.#sound.resume(); this.#stepBack(); } this.#stage?.rest(document.visibilityState === 'hidden'); });
     window.addEventListener('pagehide', () => { this.#leave(); });
@@ -111,9 +111,7 @@ export class Game {
   #later(): string | null {
     const now = this.#store.read();
     if (now === null || now === this.#seen || this.#own.includes(now)) return null;
-    // Before its first picture, a page that found nothing holds nothing either, so a save of any version is later.
-    const early = this.screen === 'loading' || this.screen === 'failed';
-    return whole(now, this.kept, this.#holds ?? (early ? versionOf(now) : undefined)) ? now : null;
+    return whole(now, this.kept, this.#untouched) ? now : null;
   }
   /** What is there by now. A save from a newer version is never this page's own. */
   #saw(text: string | null): void { if (this.kept && this.#seen !== null && text !== this.#seen) this.#own = [...this.#own, this.#seen].slice(-8); this.#seen = text; }
@@ -121,9 +119,9 @@ export class Game {
   #stepBack(): boolean {
     const now = this.#later(), known = this.kept;
     if (now === null) { this.#free(); return false; }
-    this.#saw(now); this.#holds = versionOf(now);
+    this.#saw(now);
     const other = parseProfile(now);
-    if (other.writable || known) this.#take(other);
+    if (other.writable || known) { this.#untouched = isForeign(now); this.#take(other); }
     return other.writable || known;
   }
   /** The save from a newer version is gone, and nothing later has come in its place. */
@@ -136,7 +134,7 @@ export class Game {
   #write(): boolean {
     if (this.#stepBack() || (!this.kept && !parseProfile(this.#seen).writable)) return false;
     const before = this.#store.read(), text = JSON.stringify(this.profile), full = !this.#store.write(text);
-    this.#saw(full ? before : text); this.kept = true; if (!full) this.#holds = this.profile.version;
+    this.#saw(full ? before : text); this.kept = true;
     if (full !== this.#full) { this.#full = full; this.#changed(); }
     return true;
   }
@@ -168,7 +166,7 @@ export class Game {
   #letGo(): void { this.held = null; this.chosen = null; this.below = false; this.way = null; this.letter = false; this.firstEver = false; this.fresh = null; }
   /** Whoever goes there from a run that is over has closed its gate. Until then it stays in the save, to be looked at again. */
   title(): void { if (this.state?.phase === 'over') { this.state = null; this.profile = { ...this.profile, run: null }; } this.#save(); this.#show ??= showpiece(); this.#letGo(); this.state = null; this.#go('title'); }
-  begin(): void { this.state = newGame(freshSeed(), this.profile.carry); this.profile = { ...this.profile, orchards: this.profile.orchards + 1 }; this.tab = 'ground'; this.letter = true; this.sound('season'); if (this.#save()) this.#go('play'); }
+  begin(): void { this.state = newGame(freshSeed(), this.profile.carry); this.profile = { ...this.profile, orchards: this.profile.orchards + 1 }; this.tab = 'ground'; this.letter = true; this.sound('season'); if (this.#save()) { this.#untouched = false; this.#go('play'); } }
   goOn(): void {
     const { run } = this.profile;
     if (run === null) return;
@@ -188,7 +186,7 @@ export class Game {
     const { profile } = this;
     this.profile = newProfile();
     if (!this.#write() || this.#full) { this.profile = profile; return false; }
-    this.state = null; this.outing = null;
+    this.state = null; this.outing = null; this.#untouched = false;
     return true;
   }
 
@@ -206,7 +204,8 @@ export class Game {
     const pages = newPages(state, this.profile.pages);
     if (pages.length > 0) { this.fresh = pages[0] ?? null; this.profile = { ...this.profile, pages: [...this.profile.pages, ...pages], unread: [...this.profile.unread, ...pages] }; }
     if (state.phase === 'over' && phase !== 'over') this.profile = { ...this.profile, carry: carryFrom(state), wins: this.profile.wins + (state.ending === 'won' ? 1 : 0), bestKg: Math.max(this.profile.bestKg, state.bestKg) };
-    this.#save(); this.#changed();
+    if (this.#save()) this.#untouched = false;
+    this.#changed();
   }
   readLetter(): void { this.letter = false; this.sound('card'); this.#changed(); }
   seeFirst(): void { this.firstEver = false; this.#changed(); }
@@ -359,14 +358,14 @@ export class Game {
   }
 }
 
-/** The version that a text gives itself, if it is a save at all. */
-function versionOf(text: string | null): unknown { try { const raw: unknown = JSON.parse(text ?? ''); return isRecord(raw) ? raw['version'] : undefined; } catch { return undefined; } }
+/** Whether this version did not write it. Nothing at all counts as that too. */
+function isForeign(text: string | null): boolean { try { const raw: unknown = JSON.parse(text ?? ''); return !isRecord(raw) || raw['version'] !== newProfile().version; } catch { return true; } }
 /**
  * Whether a save can be taken for what somebody played. A page that holds a game itself is strict: a save that has lost its run is no match for that.
- * Nor is one from an older version, unless that is what the page still holds: then an old window plays on from there, and nothing newer has been written yet.
+ * Nor is one from an older version, once somebody has played here.
  */
-function whole(text: string, strict: boolean, holds: unknown): boolean {
-  try { const raw: unknown = JSON.parse(text), { profile, writable } = parseProfile(text); return !writable || (isRecord(raw) && (!strict || ((raw['version'] === profile.version || raw['version'] === holds) && (raw['run'] === null || profile.run !== null)))); } catch { return false; }
+function whole(text: string, strict: boolean, untouched: boolean): boolean {
+  try { const raw: unknown = JSON.parse(text), { profile, writable } = parseProfile(text); return !writable || (isRecord(raw) && (!strict || ((raw['version'] === profile.version || (untouched && isWhole(raw['version'], 1))) && (raw['run'] === null || profile.run !== null)))); } catch { return false; }
 }
 /** An orchard in its good years, for behind the title. */
 export function showpiece(): GameState {
