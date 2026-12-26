@@ -77,6 +77,8 @@ const Forecast = ({ state }: { readonly state: GameState }): ReactElement | null
 
 function Advice({ game, state }: { readonly game: Game; readonly state: GameState }): ReactElement {
   const { who, line, more } = adviceFor(state), [open, setOpen] = useState<string | null>(null), here = `${line} ${game.tab} ${game.chosen ?? ''}`, shown = open === here;
+  // It lies over the work, where a tap spends money.
+  useSlipsAfter(shown);
   if (game.fresh !== null && Object.hasOwn(PAGES, game.fresh)) return <button type="button" className="advice news" onClick={() => { game.open('almanac'); }}><Picture name="icon-book" /><span><small>New in the Almanac</small><b>{PAGES[game.fresh as PageId].title}</b></span></button>;
   return (
     <button type="button" className="advice" aria-expanded={shown} data-testid="advice" onClick={() => { game.sound('tap'); setOpen(shown ? null : here); }}>
