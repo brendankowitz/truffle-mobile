@@ -350,9 +350,9 @@ def ears(g, who, s, heading, tilt=TILT):
             # The far ear hangs out from behind the head: over the neck in profile, beside the cheek when the face is half turned to us. With the nose on the ground it falls forward over the brow's far side.
             root = skull + (H[0] * -.22 + out * 1.08 + H[2] * (FAR[who] - .10)) * R; old = square(unit(unit(V(0, 0, -.8) - H[2] * .45) + out * (.10 + swing) - H[0] * swing * .5), out)
             half, high = front > .6, who == 'cavalier' and not s['sit']; blown = high and .3 < front < .6   # where the red of the back is right behind it
-            way = along * (1 if half else -1)
+            way = along * (1 if half else -1); clear = .14 if who == 'dachshund' and s['sit'] and tilt < 45 else 0   # seen from lower, its two ears would run together
             if low: m = put(root, old, up * .62 + along * .10 + camera * .20, square(unit(up * .45 + along * .80), camera), .80)
-            else: m = put(root, old, way * (.62 if half else .52) + up * (.42 if half else .80 if blown else .66 if high else .50), square(unit(way * .80 - up * ((.75 if half else .14 if blown else .50 if high else .62) - .5 * swing)), camera + way * .25), .86 if high else 1)
+            else: m = put(root, old, way * ((.62 if half else .52) + clear) + up * ((.42 if half else .80 if blown else .66 if high else .50) + clear), square(unit(way * .80 - up * ((.75 if half else .14 if blown else .50 if high else .62) - .5 * swing)), camera + way * .25), .86 if high else 1)
         for o in parts[1 + i * each:1 + (i + 1) * each]: o.matrix_basis = m
 
 CLEAR, APART = {'mudge': 60}, 12   # fewer pixels of an ear than this (100 if it hangs), or tips nearer to one another, and an animal looks as if it had one ear
