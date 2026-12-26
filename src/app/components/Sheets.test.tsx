@@ -233,6 +233,10 @@ it('takes a lifeline only when asked twice', async () => {
   tap('way-caravan');
   expect([state.lifeline, state.owed, state.phase === 'lifeline']).toEqual(['caravan', 9000, false]);
 });
+it.each([['before there ever was a truffle', null, 'gate-old'], ['from the first truffle on', 30, 'gate-new']] as const)('shows the gate at an ending as the land does, %s', async (_, firstTruffle, gate) => {
+  await at(Object.assign(newGame(5), { phase: 'over', ending: 'short', season: 43, firstTruffle } satisfies Partial<GameState>));
+  expect(screen.getByRole('dialog').querySelector('img.gate')?.getAttribute('src')).toContain(gate);
+});
 it('lets the winner stay', async () => {
   const { state } = await at(reach((s) => s.phase === 'won'));
   expect(heading()).toBe(ENDINGS.won.title);
