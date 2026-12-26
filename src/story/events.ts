@@ -34,7 +34,7 @@ export const EVENT_WORDS: Readonly<Record<EventId, EventWords>> = {
     ],
     outcomes: {
       honest: 'The broker raises an eyebrow, then their price for next year.', pulled: 'It takes a weekend and most of your pride. The ground is clean, and empty.',
-      caught: 'A chef cuts one open at the table. The money goes back, and so does the word.', away: 'Nobody looks closely. You do, every night, for a week.',
+      caught: 'A chef cuts one open at the table. The truffle goes in the bin, $1,500 goes back with an apology, and the word goes round.', away: 'Nobody looks closely. You do, every night, for a week.',
     },
     truth: 'The story is made up, but the problem is not. Winter truffle, Tuber brumale, does get into black truffle orchards, often on the roots of poor seedlings, and a laboratory can tell them apart.',
   },

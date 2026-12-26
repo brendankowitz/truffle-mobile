@@ -46,6 +46,21 @@ describe('the words for the events', () => {
     }
   });
 
+  it('name what it costs to be found out, and promise nothing for the truffle', () => {
+    for (let rng = 0; rng < 200; rng += 1) {
+      const state = orchard(true), before = state.cash;
+      state.crop = { black: 4, over: 0, unripe: 0, rival: 2, quality: 1, way: 'hire' };
+      begin(state, 'wrong');
+      state.rng = rng;
+      apply(state, { type: 'answer', choice: 2 });
+      if (state.event?.outcome !== 'caught') continue;
+      expect(dollars(EVENT_WORDS.wrong.outcomes['caught'] ?? '')).toEqual([before - state.cash]);
+      expect([state.crop.black, state.crop.rival]).toEqual([4, 0]);
+      return;
+    }
+    expect.fail('never found out');
+  });
+
   it('has a word for every label', () => { expect(Object.keys(LABEL_WORDS).sort()).toEqual([...new Set(Object.values(LABELS))].sort()); });
 });
 
