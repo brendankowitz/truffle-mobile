@@ -111,6 +111,9 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 .pips i.on { background: var(--paper); }
 .holding, .known, .bank { display: flex; flex-direction: column; gap: 9px; }
 .dock.picking .panel { min-height: 0; }
+/* Always one line for the job and one for what it costs. With a line more once a block is marked, the land would move away from under the thumb. */
+.holding .row > .dim { flex: none; width: 88px; }
+.holding .row > .go:not(.dim) { padding-inline: 5px !important; white-space: nowrap; }
 .short { display: none; }
 .top { display: flex; align-items: center; gap: 9px; }
 .top > div { flex: 1; min-width: 0; }

@@ -1,7 +1,8 @@
 /** Every screen and sheet on a tall phone and on a small one, with plain and with large text: all of it can be read, and reached with a thumb. */
-import type { Crop } from '../../src/game/state';
+import type { Crop, GameState } from '../../src/game/state';
 import { expect, test, type Page } from '@playwright/test';
 import { BLOCKS, CONTRACTS } from '@game/content';
+import { newGame } from '@game/newGame';
 import { newProfile, type Profile } from '@progress/profile';
 import { fitOf, HALF, nameOf } from '@render/layout';
 import { CAUSES, ENDINGS, TALES } from '../../src/story/endings';
@@ -275,6 +276,35 @@ for (const large of [false, true]) for (const size of SIZES) test(`what says tha
       const dx = Math.max(box.x - x, 0, x - box.x - box.width), dy = Math.max(box.y - y, 0, y - box.y - box.height);
       expect(dx / ((up * HALF.w) / HALF.h) + dy / up, 'how far it is from a block').toBeGreaterThan(1);
     }
+  }
+});
+
+/** Orchards in which every job there is can be done on every block, for the longest numbers and the shortest: the jobs on trees, and those on bare ground. */
+const rich = (state: GameState): GameState => ({ ...state, cash: 99_000, labour: 9 }), poor = (state: GameState): GameState => ({ ...rich(state), perks: { ...state.perks, limeHalf: true } });
+const trees = (): GameState => { const state = at('tested'); return { ...state, blocks: state.blocks.map((block) => ({ ...block, limed: false, topped: 0, tended: false, known: { ...block.known, ph: null, roots: null, mating: { value: 80, at: 0 } } })) }; };
+const JOBS_ON = [['trees', trees, ['top', 'soil', 'roots', 'tend', 'traps', 'clear']], ['bare ground', () => newGame(5), ['lime', 'soil', 'plant']]] as const;
+for (const large of [false, true]) for (const size of SIZES) for (const [on, orchard, jobs] of JOBS_ON) test(`the land stays where it is while blocks are marked: ${on}, ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
+  await page.setViewportSize(size);
+  await goOn(page, (jobs.length > 3 ? rich : poor)(orchard()), { settings: { ...newProfile().settings, large } });
+  await tab(page, 'Ground');
+  const marked = page.locator('[data-testid^=block-][aria-pressed=true]'), lies = async (): Promise<unknown> => (await placesOf(page, [9]))[0];
+  for (const job of jobs) for (const stock of job === 'plant' ? ['Certified', 'Bargain nursery', 'Do it yourself'] : [null]) {
+    await tap(page, `job-${job}`);
+    if (stock !== null) await touch(page.getByRole('radio', { name: stock }));
+    const what = `${job}${stock === null ? '' : `, ${stock}`}`, still = await lies();
+    for (const id of Array.from({ length: 10 }, (_, one) => one)) {
+      await page.getByTestId(`block-${id}`).dispatchEvent('click');
+      await expect(marked).toHaveCount(id + 1);
+      if ([0, 1, 9].includes(id)) expect.soft(await lies(), `${what}, ${id + 1} marked`).toEqual(still);
+    }
+    await tap(page, 'all');
+    await expect(marked).toHaveCount(BLOCKS);
+    expect.soft(await lies(), `${what}, all marked`).toEqual(still);
+    expect.soft(await faults(page), `${what}, all marked`).toEqual([]);
+    await tap(page, 'all');
+    await expect(marked).toHaveCount(0);
+    expect.soft(await lies(), `${what}, none again`).toEqual(still);
+    await press(page, /^Back$/);
   }
 });
 
