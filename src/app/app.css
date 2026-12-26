@@ -237,6 +237,9 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 
 .head.hunt { flex-wrap: nowrap; padding: 7px 8px 7px 12px; }
 .head.hunt .when b { white-space: nowrap; }
+/* Below the head, or that would grow and the picture jump. */
+.head.hunt .go { position: relative; }
+.head.hunt .go .tag { right: -4px; top: calc(100% + 14px); max-width: calc(100vw - 24px); }
 .left { display: flex; align-items: center; gap: 9px; margin-top: 3px; white-space: nowrap; }
 /* The keys are told what they do only when somebody uses them. */
 .rows { position: absolute; inset: 0; pointer-events: none; }

@@ -6,7 +6,7 @@ import { newProfile, type Profile } from '@progress/profile';
 import { fitOf, HALF, nameOf } from '@render/layout';
 import { CAUSES, ENDINGS, TALES } from '../../src/story/endings';
 import { EVENT_WORDS } from '../../src/story/events';
-import { answer, awake, comes, ease, graphics, lead, pick, placesOf, press as touch, tab, tap, tapBlock } from './playing';
+import { answer, awake, comes, ease, graphics, lead, pick, placesOf, press as touch, sure, tab, tap, tapBlock } from './playing';
 import { after, at, dig, EVERY_PAGE, goOn, kept, KEY, lay, morningOf, walk, type Moment } from './saves';
 
 const SIZES = [{ width: 390, height: 844 }, { width: 360, height: 640 }] as const;
@@ -185,9 +185,10 @@ const SCREENS = {
   'leaving the truffles, asked twice': ['[data-testid=end]:has-text("Leave the truffles?")', from('winter', (page) => tap(page, 'end'))],
   'a game that could not start': ['[role=alert]:has-text("The game could not start")', async (page, more) => { await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; }); await lay(page, null, more); await page.goto('./'); }],
   'the picture gone': [`${GONE}:has-text("The orchard is saved.")`, from('tested', (page) => graphics(page, true))],
+  'the picture gone, before there is an orchard': [`${GONE}:not(:has-text("orchard"))`, title(null, (page) => graphics(page, true))],
   'the picture gone, while nothing is being saved': [`${GONE}:has-text("Nothing is saved just now")`, from('tested', async (page) => { await full(page); await tab(page, 'Farm'); await tap(page, 'work'); await graphics(page, true); })],
-  'the picture gone on a morning': [`${GONE}:has-text("this morning starts again")`, from('hunt', (page) => graphics(page, true))],
-  'the picture gone in a lesson': [`${GONE}:has-text("but not this lesson")`, from('untrained', async (page) => { await tab(page, 'Kennel'); await tap(page, 'train'); await expect(page.getByTestId('skip')).toBeEnabled(); await graphics(page, true); })],
+  'the picture gone on a morning': [`${GONE}:has-text("the morning starts again")`, from('hunt', (page) => graphics(page, true))],
+  'the picture gone in a lesson': [`${GONE}:has-text("the lesson has to begin again")`, from('untrained', async (page) => { await tab(page, 'Kennel'); await tap(page, 'train'); await expect(page.getByTestId('skip')).toBeEnabled(); await graphics(page, true); })],
   'something that broke twice': ['[role=alert] button:has-text("Clear the save")', (page) => broken(page, '')],
   'something that broke twice, with a save from a newer version': ['[role=alert]:not(:has(button:has-text("Clear the save"))):has-text("This version broke too.") .aside:has-text("Close this window")', (page) => broken(page, '{"version":2}')],
   'something that broke twice, where the save could not be cleared': ['[role=alert]:has-text("The save could not be cleared") button:has-text("Clear the save")', async (page) => { await broken(page, ''); await full(page); await press(page, 'Clear the save'); await page.waitForTimeout(700); await press(page, 'Really lose everything?'); }],
@@ -203,11 +204,14 @@ const SCREENS = {
   'the Bank with a caravan to buy back': [`${FREE} button:has-text("Buy back the caravan")`, from('indebted', (page) => tab(page, 'Bank'))],
   'the ledger': [`${sheet('The ledger')} .years`, from('autumn', (page) => tap(page, 'cash'))],
   'a morning': ['[data-testid=skip]:enabled', from('hunt')],
+  'a morning by keys': ['.mood:has-text("with the arrow keys")', from('hunt', async (page) => { await expect(page.getByTestId('skip')).toBeEnabled(); await page.keyboard.press('Tab'); })],
+  'leaving it to the dog, asked twice': ['[data-testid=skip].hot:has-text("basket counts, not yours")', from('hunt', (page) => tap(page, 'skip'))],
+  'going home, asked twice': ['[data-testid=home].hot .tag:has-text("What stays in the ground")', from('hunt', (page) => tap(page, 'home'))],
   'a dog that sits': ['[data-testid=praise]', from('hunt', async (page) => { await lead(page, walk(morningOf(at('hunt'), { patient: true }))); })],
   'the lift': ['[data-testid=lift]', from('hunt', (page) => digging(page, 'hunt'))],
   'the basket': [`${sheet('The basket')} [data-testid=done]:has-text("Weigh it")`, from('hunt', async (page) => { const twin = await digging(page, 'hunt'); await ease(page); dig(twin); while (!twin.over) { await lead(page, walk(twin)); await tap(page, 'praise'); await ease(page); dig(twin); } })],
   'the basket of a lesson': [`${sheet('The basket')} [data-testid=done]:has-text("Home")`, from('untrained', async (page) => { const twin = morningOf(at('untrained'), { lesson: true, patient: true }); await tab(page, 'Kennel'); await tap(page, 'train'); while (!twin.over) { await lead(page, walk(twin)); await tap(page, 'praise'); await ease(page); dig(twin); } })],
-  'the first truffle': [sheet('The first one'), from('firstHunt', (page) => tap(page, 'skip'))],
+  'the first truffle': [sheet('The first one'), from('firstHunt', (page) => sure(page, 'skip'))],
   'the pigs': [`${sheet(EVENT_WORDS.pigs.title)} [data-testid=choice-0]`, from('pigs')],
   'the wrong truffle': [`${sheet(EVENT_WORDS.wrong.title)} [data-testid=choice-0]`, from('wrong')],
   'cabbage day': [`${sheet(EVENT_WORDS.cabbage.title)} [data-testid=choice-0]`, from('cabbage')],
@@ -256,6 +260,18 @@ for (const [name, moment] of [['work', 'young'], ['a morning', 'hunt']] as const
   const alpha = await page.locator('.dock').evaluate((dock) => { const said = /^rgba\(.*, ([\d.]+)\)$/.exec(getComputedStyle(dock).backgroundColor); return said === null ? 1 : Number(said[1]); });
   expect(alpha).toBeLessThan(1);
   expect(alpha).toBeGreaterThan(0.98);
+});
+
+for (const large of [false, true]) for (const size of SIZES) test(`asking whether to go home moves nothing and covers no words: ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
+  await page.setViewportSize(size);
+  await goOn(page, at('hunt'), { settings: { ...newProfile().settings, large } });
+  const head = page.locator('.head'), was = await head.boundingBox();
+  await tap(page, 'home');
+  await expect(page.getByTestId('home')).toHaveClass(/hot/);
+  expect(await head.boundingBox()).toEqual(was);
+  // The words themselves. Their box gives way to the button, and they would run on under it.
+  const ends = await head.locator('.when b').evaluate((one) => { const words = document.createRange(); words.selectNodeContents(one); return words.getBoundingClientRect().right; });
+  expect(ends).toBeLessThan((await page.getByTestId('home').boundingBox())?.x ?? 0);
 });
 
 for (const large of [false, true]) for (const size of SIZES) test(`what says that nothing is being saved lies beside the land: ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {

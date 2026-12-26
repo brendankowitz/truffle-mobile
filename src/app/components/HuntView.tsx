@@ -1,10 +1,11 @@
 /** A morning with a dog. The picture and the dog say nearly everything, and this says the rest. */
-import { useEffect, useRef, type ReactElement, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, type ReactElement, type RefObject } from 'react';
 import type { Grade } from '@game/hunt';
 import type { Game, Outing } from '../Game';
 import { count } from '../words';
 import { Meter, Picture } from './Parts';
-import { useSlips } from './useSlips';
+import { useSlips, useSlipsWhen } from './useSlips';
+import { useSure } from './useSure';
 
 export const GRADE_WORDS: Readonly<Record<Grade, { readonly name: string; readonly art: string }>> = { extra: { name: 'Extra grade', art: 'truffle-extra' }, first: { name: 'First grade', art: 'truffle-good' }, second: { name: 'Second grade', art: 'truffle-nicked' }, pieces: { name: 'Pieces', art: 'truffle-pieces' } };
 /** Whoever goes by keys lands on what has come up over the rows. */
@@ -13,19 +14,28 @@ interface Props { readonly game: Game; readonly outing: Outing; readonly top: Re
 
 export function HuntView({ game, outing, top, bottom }: Props): ReactElement {
   const { hunt, lesson, who, ready } = outing, name = who === 'mudge' ? 'Mudge' : 'Biscotti', { dog, lift, over, grades } = hunt, sits = dog.mood === 'sit' && lift === null, covered = lift !== null || over;
-  const line = !ready ? 'Finding the lead' : lift !== null ? `${name} watches you.` : sits ? `${name} sits, and looks at you.` : dog.mood === 'sniff' ? `${name} slows down. Nose to the ground.` : grades.length === 0 ? `Lead ${name} with your finger. Watch how fast the dog goes.` : 'On to the next. The scent drifts with the wind.';
+  const line = !ready ? 'Finding the lead' : lift !== null ? `${name} watches you.` : sits ? `${name} sits, and looks at you.` : dog.mood === 'sniff' ? `${name} slows down. Nose to the ground.` : grades.length === 0 ? `Lead ${name} with ${game.keys ? 'the arrow keys' : 'your finger'}. Watch how fast the dog goes.` : 'On to the next. The scent drifts with the wind.';
   // The whole morning lies over the dock, and the lift and the basket over the morning.
   useSlips(lift !== null ? 'lift' : over);
+  // Whatever ends a morning asks first. A lesson can be had again.
+  const { asked, ask } = useSure<string>(), leave = `leave ${outing.steps}`, home = `home ${outing.steps}`, leaving = asked === leave, going = asked === home;
+  // The praise comes up where a finger may just be tapping to leave. The keys go along to it, if they were there.
+  const praise = useRef<HTMLButtonElement>(null), there = useRef(false);
+  useSlipsWhen(sits ? 'praise' : 'leave');
+  useLayoutEffect(() => { if (sits && there.current) praise.current?.focus({ preventScroll: true }); there.current = false; }, [sits]);
   return (
     <>
       <div className="head hunt" ref={top} inert={covered}><div className="when"><b>{lesson ? 'A lesson' : 'Winter morning'}</b><div className="left"><small>{lesson ? 'Buried targets' : count(grades.length, 'truffle')}</small><Meter of={hunt.left} name="What is left of the morning" /></div></div>
-        <button type="button" className="go dim slim" data-testid="home" onClick={() => { game.endOuting(); }}>Go home</button></div>
+        <button type="button" className={`go slim ${going ? 'hot' : 'dim'}`} data-testid="home" onClick={(event) => { if (lesson) game.endOuting(); else ask(event, home, () => { game.endOuting(); }); }}>{going ? <>Go home?<small className="tag">What stays in the ground is lost this winter</small></> : 'Go home'}</button></div>
       <Rows game={game} name={name} inert={covered} />
       <div className="dock hunt" ref={bottom} inert={covered}>
         <p className="mood" role="status" data-mood={dog.mood}>{line}</p>
-        <div className="row">{sits ? <button type="button" className="go whole" data-testid="praise" onClick={() => { game.praise(); }}>Good dog</button> : <button type="button" className="go whole dim" data-testid="skip" disabled={!ready} onClick={() => { game.skipOuting(); }}>Leave it to {name}<small>{lesson ? 'A plain lesson' : 'Finds a little less'}</small></button>}</div>
+        <div className="row">{sits ? <button key="praise" ref={praise} type="button" className="go whole" data-testid="praise" onClick={() => { game.praise(); }}>Good dog</button>
+          : <button key="leave" type="button" className={`go whole ${leaving ? 'hot' : 'dim'}`} data-testid="skip" disabled={!ready} onFocus={() => { there.current = true; }} onBlur={() => { there.current = false; }} onClick={(event) => { if (lesson) game.skipOuting(); else ask(event, leave, () => { game.skipOuting(); }); }}>
+            {/* It is worth more than a morning that has hardly begun, and less than a good one. So neither line may speak of a loss. */}
+            Leave it to {name}{leaving && '?'}<small>{lesson ? 'A plain lesson' : leaving ? `${name}'s basket counts, not yours` : 'Finds a little less than a good morning'}</small></button>}</div>
       </div>
-      {lift !== null && <Lift game={game} up={lift.up} nicks={lift.nicks} dug={lift.dug} patient={hunt.setup.patient} name={name} />}
+      {lift !== null && <Lift game={game} up={lift.up} nicks={lift.nicks} dug={lift.dug} patient={hunt.setup.patient} name={name} lost={game.graphics === 'lost'} />}
       {over && lift === null && (
         <div className="over"><div className="sheet" role="dialog" aria-label="The basket"><h2 ref={land} tabIndex={-1}>{lesson ? 'Well done' : grades.length === hunt.truffles.length ? 'That was all of it' : 'The morning is over'}</h2>
           <ul className="basket">{grades.map((grade, i) => <li key={i}><Picture name={lesson ? 'icon-basket' : GRADE_WORDS[grade].art} /><small>{lesson ? 'Found' : GRADE_WORDS[grade].name}</small></li>)}</ul>
@@ -58,8 +68,10 @@ function Rows({ game, name, inert }: { readonly game: Game; readonly name: strin
 const REACH = 300;
 /** How far the truffle comes up for it, in pixels. Its top shows from the start. */
 const RISE = 124;
-function Lift({ game, up, nicks, dug, patient, name }: { readonly game: Game; readonly up: number; readonly nicks: number; readonly dug: boolean; readonly patient: boolean; readonly name: string }): ReactElement {
+function Lift({ game, up, nicks, dug, patient, name, lost }: { readonly game: Game; readonly up: number; readonly nicks: number; readonly dug: boolean; readonly patient: boolean; readonly name: string; readonly lost: boolean }): ReactElement {
   const from = useRef<{ readonly y: number; readonly at: number } | null>(null), torn = dug ? nicks - 1 : nicks;
+  // Wherever the finger goes while there is no picture, that is no pull.
+  useEffect(() => { if (lost) from.current = null; }, [lost]);
   return (
     // The click does nothing, but a finger that starts well beside the button is not taken for a tap on it, as on the board.
     <div className="lift" data-testid="lift" data-free="" role="dialog" aria-label="Lift the truffle" ref={land} tabIndex={-1} onClick={() => undefined}
