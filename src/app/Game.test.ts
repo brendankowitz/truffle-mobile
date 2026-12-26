@@ -254,6 +254,7 @@ describe('a save from a later game that no event told of', () => {
     ['a note', (game: Game) => { game.write('sour'); }, spring],
     ['a setting', (game: Game) => { game.open('settings'); game.set({ large: true }); }, spring],
     ['the way back from the Almanac', (game: Game) => { game.open('almanac'); game.back(); }, spring],
+    ['closing the Almanac, which keeps the note and then goes back', (game: Game) => { game.open('almanac'); game.write('sour'); game.back(); }, spring],
     ['a new orchard', (game: Game) => { game.begin(); }, spring],
     ['the way to the title', (game: Game) => { game.title(); }, spring],
     ['a morning out', (game: Game) => { game.look('mudge'); game.tapBlock(3); game.setOut(); }, winter],

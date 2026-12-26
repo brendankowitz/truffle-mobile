@@ -83,7 +83,7 @@ export class Game {
   #changed(): void { this.version += 1; for (const watcher of this.#watchers) watcher(); }
   #go(screen: Screen): void { this.screen = screen; this.#changed(); }
   /** Another tab has played on. What it saved is the later game, so this one steps back, also from one that only a newer version can read. */
-  #stepBack(): void { const other = parseProfile(this.#store.read()); this.kept = other.writable; this.profile = other.writable ? other.profile : { ...other.profile, settings: this.profile.settings }; this.#settle(); if (this.screen === 'loading' || this.screen === 'failed') return; this.#letGo(); this.state = null; this.outing = null; this.#stage?.closeHunt(); this.#go('title'); }
+  #stepBack(): void { const other = parseProfile(this.#store.read()); this.kept = other.writable; this.profile = other.writable ? other.profile : { ...other.profile, settings: this.profile.settings }; this.#settle(); if (this.screen === 'loading' || this.screen === 'failed') return; this.#letGo(); this.state = null; this.outing = null; this.#from = 'title'; this.#stage?.closeHunt(); this.#go('title'); }
   /** Whether what is saved is from a newer version by now. No event tells a page that was asleep. The first time it is found out, the player is told so on the title. */
   #overtaken(): boolean { if (parseProfile(this.#store.read()).writable) return false; if (this.kept) this.#stepBack(); return true; }
   /** Nothing moves on a page that is being left. It looks again when it comes back. */
