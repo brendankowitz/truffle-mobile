@@ -139,7 +139,8 @@ export async function lift(page: Page): Promise<void> {
   const lifting = page.getByTestId('lift'), { x, y: from } = await thumb(page);
   await expect(lifting).toBeVisible();
   await page.mouse.move(x, from); await page.mouse.down();
-  let come: number | null = 0;
+  // A pull before this one may have brought it some way up already.
+  let come = await rises(page, -1);
   for (let y = from - GENTLY; y > from - REACH * 1.3 && come !== null; y -= GENTLY) { await page.mouse.move(x, y); come = await rises(page, come); }
   await page.mouse.up();
   await expect(lifting).toBeHidden();
