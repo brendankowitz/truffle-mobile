@@ -233,6 +233,22 @@ it.each([...COMPANIONS, undefined])('says on the title that the %s comes along',
   await title({ carry: { cash: 100, reputation: 1, mudge: true, ...(who === undefined ? {} : { who }) } });
   expect(screen.getByTestId('start')).toHaveTextContent(`You bring some savings, ${CALLED[who ?? 'mudge'].the} and a good name`);
 });
+it.each([['piglet', false], ['piglet', true], ['beagle', false], ['mudge', false]] as const)('speaks on a morning of the %s, with patient dogs %s', async (who, patient) => {
+  const { game } = await at(orchard({ dog: { ...newDog(who), schooling: 4 } }), 'Kennel'), { The, the, kind } = CALLED[who];
+  game.set({ patient });
+  tap('train');
+  await vi.waitFor(() => { expect(game.outing?.ready).toBe(true); });
+  const { hunt } = game.outing as Outing, show = (change: Partial<Hunt>): string | null => { Object.assign(hunt, change); act(() => { game.seeFresh(); }); return screen.getByRole('status').textContent; };
+  expect(show({})).toBe(`Lead ${the} with your finger. Watch how fast the ${kind} goes.`);
+  expect(screen.getByTestId('skip')).toHaveTextContent(`Leave it to ${the}`);
+  expect(show({ dog: { ...hunt.dog, mood: 'sniff' } })).toBe(`${The} slows down. Nose to the ground.`);
+  expect(show({ dog: { ...hunt.dog, mood: 'sit' } })).toBe(`${The} sits, and looks at you.${who === 'piglet' && !patient ? ' It will not wait long.' : ''}`);
+  expect(screen.getByTestId('praise')).toHaveTextContent(`Good ${kind}`);
+  show({ lift: { up: 0, nicks: 1, calm: 0, dug: true } });
+  expect(screen.getByTestId('lift')).toHaveTextContent(`${The} could not wait, and has dug.`);
+  show({ lift: null, over: true });
+  expect(screen.getByRole('dialog', { name: 'The basket' })).toHaveTextContent(`Nothing this time. The ${kind} enjoyed it anyway.`);
+});
 it('brings Mudge home, plays, and gives a quick lesson', async () => {
   const { state } = await at(orchard({}), 'Kennel');
   tap('puppy'); wait();

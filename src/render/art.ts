@@ -1,5 +1,6 @@
 /** The baked pictures: where they are, and how to place them. */
 import { Assets, Rectangle, Sprite, Texture } from 'pixi.js';
+import type { Companion } from '@game/content';
 import frames from '../../design/art/frames.json';
 import { urlOf } from './urls';
 
@@ -18,7 +19,7 @@ function kindOf(name: string): Kind {
 }
 
 export type Mood = 'trot' | 'sniff' | 'sit' | 'dig';
-export type DogName = 'mudge' | 'biscotti';
+export type DogName = Companion | 'biscotti';
 export const HEADINGS = 16, DOG_FRAMES: Readonly<Record<Mood, number>> = { trot: 6, sniff: 6, sit: 2, dig: 2 };
 const DOG_PIXELS = 208;
 
