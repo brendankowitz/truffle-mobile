@@ -277,6 +277,8 @@ for (const large of [false, true]) for (const size of SIZES) test(`what says tha
   for (const go of [() => tab(page, 'Farm'), () => tab(page, 'Bank'), () => tab(page, 'Ground'), () => tap(page, 'job-soil')]) {
     await go();
     await settled(page);
+    // The words come a moment after their place, which is as wide as the page while it is empty.
+    await expect(page.getByTestId('unsaved')).toHaveText('Nothing is saved');
     const box = await page.getByTestId('unsaved').boundingBox(), look = await page.locator('.below').boundingBox();
     if (box === null || look === null) throw new Error('It is not on the screen');
     expect(box.x + box.width).toBeLessThan(look.x);
