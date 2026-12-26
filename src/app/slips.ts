@@ -7,7 +7,7 @@
  *
  * Only the times are compared. A timer that comes late therefore holds nobody up.
  */
-const SLIP_MS = 500;
+export const SLIP_MS = 500;
 /** How long after it was made a tap may be handed over by a page that was busy, and still count as made in time. */
 const LATE_MS = 1_000;
 const PRESSES = ['Enter', ' '];

@@ -43,7 +43,7 @@ it('offers clearing once the newest release has broken too, and asks twice', () 
   triedAfresh();
   show();
   fireEvent.click(button('Clear the save'));
-  clock += 299;
+  clock += 499;
   fireEvent.click(button('Really lose everything?'));
   expect([clear.mock.calls.length, reload.mock.calls.length]).toEqual([0, 0]);
   clock += 1;

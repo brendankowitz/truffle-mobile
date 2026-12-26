@@ -1,6 +1,5 @@
 import { useRef, useState } from 'react';
-
-const SLIP_MS = 300;
+import { SLIP_MS } from '../slips';
 
 /**
  * For whatever costs something: the first tap asks, and the second one does it. A second tap that comes at once is

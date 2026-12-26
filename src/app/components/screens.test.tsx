@@ -49,9 +49,10 @@ it('asks twice before leaving an orchard for a new one, and goes on with the old
   expect(screen.getByTestId('continue')).toHaveTextContent('Spring, year 0');
   tap('start');
   expect(screen.getByTestId('start')).toHaveTextContent('Leave the old one?');
+  clock += 499;
   tap('start');
   expect(game.screen).toBe('title');
-  clock += 300;
+  clock += 1;
   tap('start');
   expect([game.screen, game.state?.cash]).toEqual(['play', 70_000]);
 });
@@ -258,9 +259,10 @@ it('forgets everything only when asked twice', async () => {
   const { game, kept } = await title({ run: orchard({}), note: 'mine', orchards: 2 });
   click('Settings'); wait();
   click('Clear the save');
+  clock += 499;
   click(/Forget everything\?/);
   expect(kept.profile().note).toBe('mine');
-  clock += 300;
+  clock += 1;
   click(/Forget everything\?/);
   expect(kept.profile()).toEqual(newProfile());
   expect([game.screen, game.state]).toEqual(['title', null]);

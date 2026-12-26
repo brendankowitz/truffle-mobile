@@ -125,8 +125,10 @@ it('takes a lifeline only when asked twice', async () => {
   tap('way-caravan');
   expect(screen.getByTestId('way-caravan')).toHaveTextContent('Shake on it?');
   tap('way-caravan');
+  clock += 499;
+  tap('way-caravan');
   expect(state.lifeline).toBeNull();
-  clock += 300;
+  clock += 1;
   tap('way-caravan');
   expect([state.lifeline, state.owed, state.phase === 'lifeline']).toEqual(['caravan', 9000, false]);
 });
@@ -195,7 +197,7 @@ const CLOSES: readonly (readonly [string, () => Promise<unknown>, () => void])[]
   ['an event that has been told', () => at(reach((s) => s.phase === 'event' && s.event?.step === 'told')), () => { tap('guess-true'); }],
   ['an event that is over', () => at(reach((s) => s.phase === 'event' && s.event?.step === 'guessed')), () => { tap('goon'); }],
   ['the market', () => at(reach((s) => s.phase === 'market')), () => { tap('sell'); }],
-  ['the lifeline', () => at(reach((s) => s.phase === 'lifeline')), () => { tap('way-share'); clock += 300; tap('way-share'); }],
+  ['the lifeline', () => at(reach((s) => s.phase === 'lifeline')), () => { tap('way-share'); wait(); tap('way-share'); }],
   ['the win', () => at(reach((s) => s.phase === 'won')), () => { tap('stay'); }],
   ['the end', () => at(ended({})), () => { tap('ground'); }],
   ['what the ground knew', async () => { await at(ended({})); tap('ground'); }, () => { tap('leave'); }],

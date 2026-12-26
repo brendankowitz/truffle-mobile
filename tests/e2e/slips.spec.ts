@@ -3,7 +3,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { newGame } from '@game/newGame';
 import type { GameState } from '@game/state';
 import { newProfile } from '@progress/profile';
-import { answer, awake, comes, free, lead, lift, onScreen, placesOf, tab, tap } from './playing';
+import { answer, awake, comes, free, lead, lift, onScreen, placesOf, press, tab, tap } from './playing';
 import { after, at, dig, EVERY_PAGE, goOn, kept, KEY, morningOf, walk } from './saves';
 
 // Whatever goes wrong here now and then is a fault of the game. `slip` sees to a machine that is too slow.
@@ -195,6 +195,36 @@ test('a morning that is left to the dog does not end the season', async ({ page 
   });
   await rest(page, 300);
   expect((await kept(page)).run).toMatchObject({ season: run.season, phase: 'work' });
+});
+
+test('what cannot be undone takes no second tap that comes at once', async ({ page }) => {
+  await slip(page, async () => {
+    await goOn(page, plain);
+    await press(page.getByRole('button', { name: 'Menu' }));
+    await press(page.getByRole('button', { name: 'Settings' }));
+    const clear = await middle(page.getByRole('button', { name: 'Clear the save' }));
+    await awake(page); await mark(page);
+    await page.touchscreen.tap(clear.x, clear.y);
+    await rest(page, 380);
+    await page.touchscreen.tap(clear.x, clear.y);
+  });
+  await rest(page, 300);
+  await expect(page.getByRole('button', { name: /^Forget everything/ })).toBeVisible();
+  expect((await kept(page)).run).toEqual(plain);
+});
+test('nor does the Lifeline, which comes only once', async ({ page }) => {
+  await slip(page, async () => {
+    await goOn(page, at('lifeline'));
+    const way = page.getByTestId('way-share');
+    await way.scrollIntoViewIfNeeded();
+    const { x, y } = await middle(way);
+    await mark(page);
+    await page.touchscreen.tap(x, y);
+    await rest(page, 380);
+    await page.touchscreen.tap(x, y);
+  });
+  await rest(page, 300);
+  expect((await kept(page)).run?.phase).toBe('lifeline');
 });
 
 test('a finger put down as soon as a morning starts leads the dog', async ({ page }) => {
