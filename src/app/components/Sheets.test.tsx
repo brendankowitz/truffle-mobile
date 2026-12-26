@@ -58,6 +58,15 @@ it('stops to look at the first truffle there ever was', async () => {
   tap('first');
   expect(screen.getByRole('dialog', { name: 'Market' })).toBeInTheDocument();
 });
+it('puts the keys on the heading again whenever an event goes on, as the button that they were on is gone', async () => {
+  const { state } = await at(reach((s) => s.phase === 'event' && s.event?.id === 'pigs' && s.event.step === 'ask'));
+  for (const [answer, step] of [['choice-2', 'told'], ['guess-true', 'guessed']] as const) {
+    screen.getByTestId(answer).focus();
+    tap(answer); wait();
+    expect(state.event?.step).toBe(step);
+    expect(screen.getByRole('heading', { level: 2 })).toHaveFocus();
+  }
+});
 it.each(['pigs', 'wrong', 'cabbage'] as const)('tells of %s, hears the answer, and asks what was true', async (id) => {
   const { state } = await at(reach((s) => s.phase === 'event' && s.event?.id === id && s.event.step === 'ask'));
   const words = EVENT_WORDS[id];
