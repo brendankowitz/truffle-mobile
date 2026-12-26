@@ -21,6 +21,8 @@ afterEach(() => { vi.restoreAllMocks(); });
 
 const click = (name: string | RegExp, role = 'button'): void => { fireEvent.click(screen.getByRole(role, { name })); };
 const tap = (testid: string): void => { fireEvent.click(screen.getByTestId(testid)); };
+/** For half a second after a sheet has opened, closed or changed, no tap gets through. */
+const wait = (): void => { clock += 500; };
 async function title(profile: Partial<Profile> = {}): Promise<{ game: Game; kept: Kept }> {
   const kept = store(profile), game = new Game(kept);
   render(<App game={game} />);
@@ -30,7 +32,7 @@ async function title(profile: Partial<Profile> = {}): Promise<{ game: Game; kept
 /** Gone on with the given orchard, at the named tab. */
 async function at(run: GameState, tab?: 'Farm' | 'Kennel' | 'Bank'): Promise<{ game: Game; state: GameState }> {
   const { game } = await title({ run });
-  tap('continue');
+  tap('continue'); wait();
   if (tab !== undefined) click(tab);
   return { game, state: game.state as GameState };
 }
@@ -160,7 +162,7 @@ it('keeps the keys out of the morning while a truffle is lifted, and while the b
   expect(screen.getByTestId('lift')).toHaveFocus();
   show({ lift: null });
   expect(inert()).toEqual([false, false]);
-  show({ over: true });
+  show({ over: true }); wait();
   expect(inert()).toEqual([true, true]);
   expect(within(screen.getByRole('dialog', { name: 'The basket' })).getByRole('heading')).toHaveFocus();
   tap('done');
@@ -171,7 +173,7 @@ it.each([false, true])('gives the keys a way out of a lift that nobody asked for
   const style = document.head.appendChild(document.createElement('style')); style.textContent = readFileSync('src/app/app.css', 'utf8');
   const { game } = await at(orchard({ dog: { ...newDog(), schooling: 4 } }), 'Kennel');
   game.set({ patient });
-  tap('train');
+  tap('train'); clock += 500;
   await vi.waitFor(() => { expect(game.outing?.ready).toBe(true); });
   const { hunt } = game.outing as Outing, frame = StageStub.last.onFrame.mock.calls[0]?.[0] as (seconds: number) => void, wait = (until: () => boolean): void => { act(() => { for (let i = 0; i < 300 && !until(); i += 1) frame(0.2); }); };
   Object.assign(hunt, { at: hunt.truffles[0], dog: { ...hunt.dog, mood: 'sit' } });
@@ -230,7 +232,7 @@ it('stays on the failed start when another tab saves, and has that save on tryin
 
 it('keeps each switch as it is flipped', async () => {
   const { game, kept } = await title();
-  click('Settings');
+  click('Settings'); wait();
   for (const name of [/^Sound/, /^Patient dogs/, /^Larger text/, /^Less movement/]) click(name, 'switch');
   expect(kept.profile().settings).toEqual({ sound: false, patient: true, large: true, calm: false });
   expect(screen.getByRole('switch', { name: /^Patient dogs/ })).toBeChecked();
@@ -242,7 +244,7 @@ it('says that the phone asks for less movement, and leaves the switch alone whil
   let asks = true, told = (): void => undefined;
   window.matchMedia = () => ({ get matches() { return asks; }, addEventListener: (_: string, tell: () => void) => { told = tell; } }) as unknown as MediaQueryList;
   const { game, kept } = await title({ settings: { ...newProfile().settings, calm: false } });
-  click('Settings');
+  click('Settings'); wait();
   const calm = screen.getByRole('switch', { name: /^Less movement/ });
   expect(calm).toHaveTextContent('Your phone asks for this');
   expect(calm).toBeChecked(); expect(calm).toBeDisabled();
@@ -253,7 +255,7 @@ it('says that the phone asks for less movement, and leaves the switch alone whil
 });
 it('forgets everything only when asked twice', async () => {
   const { game, kept } = await title({ run: orchard({}), note: 'mine', orchards: 2 });
-  click('Settings');
+  click('Settings'); wait();
   click('Clear the save');
   click(/Forget everything\?/);
   expect(kept.profile().note).toBe('mine');
@@ -266,7 +268,7 @@ it('forgets everything only when asked twice', async () => {
 it('shows the pages found, blanks for the rest, and keeps the line in the notebook', async () => {
   const { game, kept } = await title({ pages: ['soil', 'brule'], unread: ['brule'] });
   expect(screen.getByLabelText('1 new page')).toBeInTheDocument();
-  click(/Almanac/);
+  click(/Almanac/); wait();
   expect(screen.getAllByText('A blank page')).toHaveLength(PAGE_IDS.length - 2);
   expect(screen.getByText(PAGES.brule.text[0])).toBeInTheDocument();
   click(PAGES.soil.title);

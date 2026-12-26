@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { expect, test as base, type Page } from '@playwright/test';
+import { tap } from './playing';
 import { kept as saved } from './saves';
 
 const HOME = '/truffle-mobile/', TYPES: Readonly<Record<string, string>> = { html: 'text/html', js: 'text/javascript', css: 'text/css', webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png', woff2: 'font/woff2', webmanifest: 'application/manifest+json' };
@@ -76,11 +77,11 @@ test('after one visit the whole game starts and plays without a net', async ({ p
   again.on('pageerror', (error) => errors.push(error.message));
   await again.goto(site.url);
   await title(again);
-  await again.getByTestId('start').tap();
-  await again.getByTestId('letter').tap();
+  await tap(again, 'start');
+  await tap(again, 'letter');
   // One season, for the pictures and sounds of it.
-  await again.getByTestId('end').tap();
-  await again.getByTestId('card-0').tap();
+  await tap(again, 'end');
+  await tap(again, 'card-0');
   await expect(again.locator('main')).toHaveAttribute('data-phase', 'work');
   // A picture that nothing had shown before.
   expect(await again.evaluate(async () => (await fetch('icon-512.png')).status)).toBe(200);
@@ -105,8 +106,8 @@ test('a new version waits until the player taps, and keeps the save', async ({ p
   await page.goto(site.url);
   await title(page);
   await kept(page);
-  await page.getByTestId('start').tap();
-  await page.getByTestId('letter').tap();
+  await tap(page, 'start');
+  await tap(page, 'letter');
   const save = (await saved(page)).run?.seed;
   expect(save).toBeDefined();
 
@@ -120,7 +121,7 @@ test('a new version waits until the player taps, and keeps the save', async ({ p
   await expect(fresh).toBeVisible({ timeout: 60_000 });
   // Only what is new was fetched.
   expect(site.asked.filter((name) => name.startsWith('assets/'))).toEqual([]);
-  await page.getByTestId('continue').tap();
+  await tap(page, 'continue');
   await expect(page.getByTestId('fresh')).toHaveCount(0);
   await page.reload();
   await title(page);

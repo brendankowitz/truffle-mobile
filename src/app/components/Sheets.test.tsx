@@ -1,7 +1,8 @@
 /** Every sheet that wants an answer, and what the answer does. */
 import '@testing-library/jest-dom/vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { newDog } from '@game/cards';
 import { newGame } from '@game/newGame';
 import { saleOf } from '@game/money';
 import type { Cause } from '@game/replay';
@@ -12,8 +13,8 @@ import type { CardId } from '@game/cards';
 import { CAUSES, ENDINGS, SKY_WORDS, TALES } from '../../story/endings';
 import { EVENT_WORDS, LABEL_WORDS } from '../../story/events';
 import { App } from '../App';
-import { reach, store, stubMedia, type Kept } from '../drive.testkit';
-import { Game } from '../Game';
+import { reach, StageStub, store, stubMedia, type Kept } from '../drive.testkit';
+import { Game, type Outing } from '../Game';
 import { Sheets } from './Sheets';
 
 vi.mock('@render/Stage', async () => ({ Stage: (await import('../drive.testkit')).StageStub }));
@@ -22,18 +23,20 @@ beforeEach(() => { stubMedia(); clock = 1000; vi.spyOn(performance, 'now').mockI
 afterEach(() => { vi.restoreAllMocks(); });
 
 const tap = (testid: string): void => { fireEvent.click(screen.getByTestId(testid)); };
+/** For half a second after a sheet has opened, closed or changed, no tap gets through. */
+const wait = (): void => { clock += 500; };
 const heading = (): string => screen.getByRole('heading', { level: 2 }).textContent;
 async function at(run: GameState): Promise<{ game: Game; state: GameState; kept: Kept }> {
   const kept = store({ run }), game = new Game(kept);
   render(<App game={game} />);
-  fireEvent.click(await screen.findByTestId('continue'));
+  fireEvent.click(await screen.findByTestId('continue')); wait();
   return { game, state: game.state as GameState, kept };
 }
 
 it('hands over the letter on the first day', async () => {
   const game = new Game(store());
   render(<App game={game} />);
-  fireEvent.click(await screen.findByTestId('start'));
+  fireEvent.click(await screen.findByTestId('start')); wait();
   expect(heading()).toBe('Trufflewick is yours');
   tap('letter');
   expect(screen.queryByRole('dialog')).toBeNull();
@@ -48,7 +51,7 @@ it('stops to look at the first truffle there ever was', async () => {
   });
   await at(run);
   fireEvent.click(screen.getByRole('button', { name: 'Kennel' }));
-  tap('way-rake'); tap('block-5'); tap('setout');
+  tap('way-rake'); tap('block-5'); tap('setout'); wait();
   expect(heading()).toBe('The first one');
   tap('first');
   expect(screen.getByRole('dialog', { name: 'Market' })).toBeInTheDocument();
@@ -57,9 +60,9 @@ it.each(['pigs', 'wrong', 'cabbage'] as const)('tells of %s, hears the answer, a
   const { state } = await at(reach((s) => s.phase === 'event' && s.event?.id === id && s.event.step === 'ask'));
   const words = EVENT_WORDS[id];
   expect(heading()).toBe(words.title);
-  tap('choice-2');
+  tap('choice-2'); wait();
   expect(screen.getByText(words.outcomes[state.event?.outcome ?? ''] ?? 'no such outcome')).toBeInTheDocument();
-  tap('guess-true');
+  tap('guess-true'); wait();
   expect(state.event?.step).toBe('guessed');
   expect(screen.getByText(words.truth)).toBeInTheDocument();
   // Only the pigs happened as told, so 'true' is right for them and wrong for the others.
@@ -141,12 +144,12 @@ const ENDS: readonly (readonly ['won' | 'short' | 'fallow', () => GameState, str
 ];
 it.each(ENDS)('ends the run %s, tells what the ground knew, and keeps the notebook line', async (ending, run, last) => {
   const { game, state, kept } = await at(run());
-  tap(last);
+  tap(last); wait();
   expect(state.ending).toBe(ending);
   expect(kept.profile().wins).toBe(ending === 'won' ? 1 : 0);
   expect(heading()).toBe(ENDINGS[ending].title);
   expect(screen.getByRole('dialog')).toHaveTextContent(ENDINGS[ending].told);
-  tap('ground');
+  tap('ground'); wait();
   expect(heading()).toBe('What the ground knew');
   fireEvent.change(screen.getByRole('textbox'), { target: { value: `after ${ending}` } });
   tap('leave');
@@ -177,4 +180,41 @@ it('puts every kind of note into words', () => {
   const lines = screen.getAllByRole('listitem').map((line) => line.textContent);
   expect(lines).toHaveLength(kinds.length);
   for (const line of lines) expect(line).toMatch(/^Summer, year 1[A-Z]/);
+});
+
+const button = (name: string | RegExp): void => { fireEvent.click(screen.getByRole('button', { name })); };
+const lost = (is: boolean): void => { const tell = StageStub.last.onGraphics.mock.calls[0]?.[0] as (lost: boolean) => void; act(() => { tell(is); }); };
+const fresh = async (): Promise<void> => { render(<App game={new Game(store())} />); await screen.findByTestId('start'); };
+/** What opens each of them, or leads to it, and what closes it or makes it another. */
+const CLOSES: readonly (readonly [string, () => Promise<unknown>, () => void])[] = [
+  ['the evening', () => at(reach((s) => s.phase === 'evening' && s.cards.length === 2)), () => { tap('card-0'); }],
+  ['an event that asks', () => at(reach((s) => s.phase === 'event' && s.event?.step === 'ask')), () => { tap('choice-2'); }],
+  ['an event that has been told', () => at(reach((s) => s.phase === 'event' && s.event?.step === 'told')), () => { tap('guess-true'); }],
+  ['an event that is over', () => at(reach((s) => s.phase === 'event' && s.event?.step === 'guessed')), () => { tap('goon'); }],
+  ['the market', () => at(reach((s) => s.phase === 'market')), () => { tap('sell'); }],
+  ['the lifeline', () => at(reach((s) => s.phase === 'lifeline')), () => { tap('way-share'); clock += 300; tap('way-share'); }],
+  ['the win', () => at(reach((s) => s.phase === 'won')), () => { tap('stay'); }],
+  ['the end', () => at(ended({})), () => { tap('ground'); }],
+  ['what the ground knew', async () => { await at(ended({})); tap('ground'); }, () => { tap('leave'); }],
+  ['the letter', async () => { await fresh(); tap('start'); }, () => { tap('letter'); }],
+  ['the first truffle', async () => { const { game } = await at(reach((s) => s.phase === 'market')); act(() => { game.firstEver = true; game.seeFresh(); }); }, () => { tap('first'); }],
+  ['the ledger', async () => { await at(newGame(5)); tap('cash'); }, () => { button('Close'); }],
+  ['the Almanac', async () => { await at(newGame(5)); button('Almanac'); }, () => { button('Close'); }],
+  ['the settings', async () => { await fresh(); button('Settings'); }, () => { button('Done'); }],
+  ['the basket', async () => { const { game } = await at({ ...newGame(5), dog: newDog() }); button('Kennel'); tap('train'); act(() => { (game.outing as Outing).hunt.over = true; game.seeFresh(); }); }, () => { tap('done'); }],
+  ['a morning that is left to the dog', async () => { const { game } = await at({ ...newGame(5), dog: newDog() }); button('Kennel'); tap('train'); await vi.waitFor(() => { expect((game.outing as Outing).ready).toBe(true); }); }, () => { tap('skip'); }],
+  ['the title', async () => { render(<App game={new Game(store({ run: newGame(5) }))} />); await screen.findByTestId('continue'); }, () => { tap('continue'); }],
+  ['the lost picture', async () => { await at(newGame(5)); lost(true); }, () => { lost(false); }],
+];
+it.each(CLOSES)('takes no second tap when it closes: %s', async (_, open, close) => {
+  await open(); wait();
+  const board = screen.getByTestId('board'), click = (): boolean => fireEvent.click(board);
+  expect(click(), 'before').toBe(true);
+  close();
+  expect(click(), 'at once').toBe(false);
+  clock += 499;
+  expect(click(), 'just before the half second').toBe(false);
+  if (screen.queryByRole('dialog') === null) expect(document.querySelector('[inert]'), 'nothing is made inert for it').toBeNull();
+  clock += 1;
+  expect(click(), 'after it').toBe(true);
 });

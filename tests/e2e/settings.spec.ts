@@ -1,16 +1,16 @@
 /** What a player can change about the game, and that it is still so the next time. */
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { begin, free, tab, tap } from './playing';
+import { begin, free, press, tab, tap } from './playing';
 import { at, goOn, kept, lay, type Moment } from './saves';
 
 type Name = 'Sound' | 'Patient dogs' | 'Larger text' | 'Less movement';
 const flip = (page: Page, name: Name): Locator => page.getByRole('switch', { name: new RegExp(`^${name}`) });
-const open = async (page: Page): Promise<void> => { await page.getByRole('button', { name: 'Settings' }).tap(); await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible(); };
-const done = async (page: Page): Promise<void> => { await page.getByRole('button', { name: 'Done' }).tap(); };
+const open = async (page: Page): Promise<void> => { await press(page.getByRole('button', { name: 'Settings' })); await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible(); };
+const done = async (page: Page): Promise<void> => { await press(page.getByRole('button', { name: 'Done' })); };
 /** From the title: flips one, and leaves again. */
 async function set(page: Page, name: Name, on: boolean): Promise<void> {
   await open(page);
-  await flip(page, name).tap();
+  await press(flip(page, name));
   await expect(flip(page, name)).toHaveAttribute('aria-checked', String(on));
   await done(page);
 }
@@ -54,7 +54,7 @@ test('with the sound off nothing is, also after a reload', async ({ page }) => {
   await tap(page, 'continue');
   await tab(page, 'Farm'); await tab(page, 'Bank');
   expect(await heard()).toEqual({ contexts: 0, sources: 0 });
-  await page.getByRole('button', { name: 'Menu' }).tap();
+  await press(page.getByRole('button', { name: 'Menu' }));
   await open(page);
   await expect(flip(page, 'Sound')).toHaveAttribute('aria-checked', 'false');
 });
@@ -63,7 +63,7 @@ test('larger text is larger on every screen, and after a reload', async ({ page 
   const size = (of: Locator): Promise<number> => of.evaluate((element) => parseFloat(getComputedStyle(element).fontSize));
   await goOn(page, at('young'));
   const advice = page.getByTestId('advice').locator('b'), end = page.getByTestId('end').locator('b'), was = [await size(advice), await size(end)] as const;
-  await page.getByRole('button', { name: 'Menu' }).tap();
+  await press(page.getByRole('button', { name: 'Menu' }));
   const title = await size(page.getByTestId('continue'));
   await set(page, 'Larger text', true);
   expect(await size(page.getByTestId('continue'))).toBeGreaterThan(title * 1.1);
@@ -140,9 +140,9 @@ test('patient dogs are asked for once, and stay patient', async ({ page }) => {
 
 test('clearing the save asks first, and then forgets everything', async ({ page }) => {
   await begin(page);
-  await page.getByRole('button', { name: 'Menu' }).tap();
+  await press(page.getByRole('button', { name: 'Menu' }));
   await open(page);
-  await page.getByRole('button', { name: 'Clear the save' }).tap();
+  await press(page.getByRole('button', { name: 'Clear the save' }));
   const sure = page.getByRole('button', { name: /^Forget everything/ });
   await expect(sure).toBeVisible();
   expect((await kept(page)).run).not.toBeNull();

@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { urlOf } from '@render/urls';
 import { PEOPLE, type Person } from '../../story/people';
+import { useSlips } from './useSlips';
 
 export const Picture = ({ name, className = '' }: { readonly name: string; readonly className?: string }): ReactElement => <img src={urlOf(name)} alt="" draggable={false} className={className} />;
 
@@ -22,10 +23,11 @@ export function Says({ who, line, still }: { readonly who: Person; readonly line
   return <div className="says"><Face who={who} line={line} still={still} /><div><small>{PEOPLE[who].name}</small><p>{line}</p></div></div>;
 }
 
-/** A sheet of paper over the orchard. Whoever plays without seeing lands on its heading. */
-export function Sheet({ title, children, solid = false, kicker, name = '', label }: { readonly title: string; readonly children: ReactNode; readonly solid?: boolean; readonly kicker?: string; readonly name?: string; readonly label?: string }): ReactElement {
+/** A sheet of paper over the orchard. Whoever plays without seeing lands on its heading. `step` is for one that asks several things in turn. */
+export function Sheet({ title, children, solid = false, kicker, name = '', label, step }: { readonly title: string; readonly children: ReactNode; readonly solid?: boolean; readonly kicker?: string; readonly name?: string; readonly label?: string; readonly step?: string }): ReactElement {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { heading.current?.focus({ preventScroll: true }); }, [title]);
+  useSlips(`${label ?? title} ${step ?? ''}`);
   return (
     <div className={`over ${solid ? 'solid' : ''}`} role="dialog" aria-modal="true" aria-label={label ?? title}>
       <div className={`sheet ${name}`}>{kicker !== undefined && <p className="kicker">{kicker}</p>}<h2 ref={heading} tabIndex={-1}>{title}</h2>{children}</div>

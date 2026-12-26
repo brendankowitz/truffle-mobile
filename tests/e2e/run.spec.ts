@@ -6,7 +6,7 @@ import type { GameState } from '@game/state';
 import { carryFrom } from '@progress/profile';
 import { CAUSES, ENDINGS, LIFELINE_WORDS } from '../../src/story/endings';
 import { dollars } from '../../src/app/words';
-import { answer, begin, comes, endSeason, job, pick, setOut, settle, sure, tab, tap, tapBlock } from './playing';
+import { answer, begin, comes, endSeason, job, pick, press, setOut, settle, sure, tab, tap, tapBlock } from './playing';
 import { after, at, goOn, kept } from './saves';
 
 /** From the last page of a run to the title, by way of the replay and the notebook. `last` is the same orchard at its end in node. */
@@ -25,10 +25,10 @@ async function closeTheGate(page: Page, last: GameState): Promise<void> {
   await tap(page, 'leave');
   await expect(page.getByRole('heading', { name: 'Trufflewick' })).toBeVisible();
   await expect(page.getByTestId('continue')).toHaveCount(0);
-  await page.getByRole('button', { name: /^Almanac/ }).tap();
-  await page.getByRole('tab', { name: /notebook/ }).tap();
+  await press(page.getByRole('button', { name: /^Almanac/ }));
+  await press(page.getByRole('tab', { name: /notebook/ }));
   await expect(page.getByRole('textbox')).toHaveValue('Lime first, then patience.');
-  await page.getByRole('button', { name: 'Close' }).tap();
+  await press(page.getByRole('button', { name: 'Close' }));
 }
 
 test('one run from the gate to the end, with whatever comes', async ({ page }) => {

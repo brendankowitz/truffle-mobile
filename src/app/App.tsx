@@ -1,19 +1,28 @@
-import { useCallback, useState, useSyncExternalStore, type PointerEvent, type ReactElement } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore, type PointerEvent, type ReactElement } from 'react';
 import { startAfresh } from './afresh';
 import type { Game } from './Game';
 import { Almanac } from './components/Almanac';
 import { Play } from './components/Play';
 import { SettingsScreen } from './components/Settings';
 import { Title } from './components/Title';
+import { useSlips } from './components/useSlips';
+import { slips } from './slips';
 
 /** Where on the picture a finger is. */
 function where(event: PointerEvent): readonly [number, number] { const box = event.currentTarget.getBoundingClientRect(); return [event.clientX - box.left, event.clientY - box.top]; }
 
+/** It goes by itself when the picture comes back, perhaps just as somebody taps. */
+function Lost(): ReactElement {
+  useSlips();
+  return <div className="over" role="alert"><div className="sheet"><h2>The picture is gone</h2><p>Your phone needed the memory. The orchard is saved.</p><button type="button" className="go whole" onClick={() => { location.reload(); }}>Bring it back</button></div></div>;
+}
+
 export function App({ game }: { readonly game: Game }): ReactElement {
   useSyncExternalStore(game.watch, () => game.version);
   const host = useCallback((element: HTMLDivElement | null) => { if (element !== null) game.attach(element); }, [game]), [failed, setFailed] = useState(false), { screen } = game;
+  useEffect(() => slips.listen(document), []);
   return (
-    <main className={`tw ${game.calm ? 'calm' : 'lively'} ${game.profile.settings.large ? 'large' : ''}`} data-screen={screen} data-phase={game.state?.phase} onKeyDown={(event) => { if (event.repeat && event.key === 'Enter') event.preventDefault(); }}>
+    <main className={`tw ${game.calm ? 'calm' : 'lively'} ${game.profile.settings.large ? 'large' : ''}`} data-screen={screen} data-phase={game.state?.phase}>
       {/* The click does nothing. But browsers move a touch to the nearest thing that can be clicked, and without it a tap on a block went to the button beside it. */}
       <div className="canvas" ref={host} data-testid="board" onClick={() => undefined}
         onPointerDown={(event) => { if (!event.isPrimary) return; event.currentTarget.setPointerCapture(event.pointerId); game.press(...where(event)); }} onPointerMove={(event) => { if (event.isPrimary) game.drag(...where(event)); }}
@@ -30,7 +39,7 @@ export function App({ game }: { readonly game: Game }): ReactElement {
       {screen === 'play' && game.state !== null && <Play game={game} state={game.state} />}
       {screen === 'almanac' && <Almanac game={game} />}
       {screen === 'settings' && <SettingsScreen game={game} />}
-      {game.graphics === 'lost' && <div className="over" role="alert"><div className="sheet"><h2>The picture is gone</h2><p>Your phone needed the memory. The orchard is saved.</p><button type="button" className="go whole" onClick={() => { location.reload(); }}>Bring it back</button></div></div>}
+      {game.graphics === 'lost' && <Lost />}
     </main>
   );
 }

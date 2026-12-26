@@ -4,7 +4,7 @@ import type { GameState, Phase } from '@game/state';
 import type { Command } from '@game/step';
 import { carryFrom } from '@progress/profile';
 import { dollars } from '../../src/app/words';
-import { answer, begin, comes, job, lead, phase, pick, setOut, sure, tab, tap } from './playing';
+import { answer, begin, comes, job, lead, phase, pick, press, setOut, sure, tab, tap } from './playing';
 import { after, at, goOn, kept, morningOf, walk, type Moment } from './saves';
 
 /**
@@ -108,7 +108,7 @@ test('leaving for the title and coming back changes nothing either', async ({ pa
   await tap(page, 'work');
   const before = (await kept(page)).run;
   expect(before).toEqual(after(at('tested'), { type: 'work', what: 'offFarm' }));
-  await page.getByRole('button', { name: 'Menu' }).tap();
+  await press(page.getByRole('button', { name: 'Menu' }));
   await tap(page, 'continue');
   await comes(page, 'work');
   expect((await kept(page)).run).toEqual(before);
