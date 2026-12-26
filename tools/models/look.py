@@ -1,6 +1,6 @@
 """Lays the living orchard's pictures out to be looked at. Usage: look.py <art dir> <out dir> [sky:season | walk:who] ...
 
-A sky: beside today's in one piece, the three parts with the sun where it was, in the morning, at noon and in the evening, and with clouds.
+A sky: beside today's in one piece, the three parts with the sun where it was, in the morning, at noon and in the evening (it goes from right to left), and with clouds.
 A walk: every heading and frame at twice its size, then as small as on a phone."""
 import json, os, sys
 import numpy as np
@@ -17,7 +17,7 @@ def sky(season):
         for p, at in ((back, (0, 0)), (sun, (x - sun.width // 2, y - sun.height // 2)), *((clouds[i], at) for i, at in enumerate(there)), (hills, (0, 0))): layer = Image.new('RGBA', im.size); layer.paste(p, at); im = Image.alpha_composite(im, layer)
         return im.convert('RGB')
     whole = Image.open(f'{art}/sky-{season}.webp').convert('RGB'); same = scene(728, 300); d = np.abs(np.asarray(whole, int) - np.asarray(same, int)); print(f'sky {season}: {d.mean():.2f} of 255 away from the one in one piece')
-    row = [whole, same, scene(150, 350), scene(520, 150), scene(900, 420), scene(728, 300, (30, 60), (640, 330), (420, 40), (60, 310))]; im = Image.new('RGB', (len(row) * 416, 480))
+    row = [whole, same, scene(900, 430), scene(520, 150), scene(150, 500), scene(728, 300, (30, 60), (640, 330), (420, 40), (60, 310))]; im = Image.new('RGB', (len(row) * 416, 480))
     for i, p in enumerate(row): im.paste(p.resize((416, 600), Image.LANCZOS), (i * 416, 0))
     im.save(f'{out}/sky-{season}.png')
 def walk(who):
