@@ -54,6 +54,11 @@ export class Game {
   readonly #store: ProfileStore;
   /** What this page last read or wrote there, to the letter. Anything else that can be read is a later game. */
   #seen: string | null;
+  /**
+   * What it wrote or read before that. When the browser loses its last writes, one of these is back, and nobody has played
+   * on. WebKit loses up to half a second of them: four quick taps, each of which writes twice at most.
+   */
+  #own: readonly string[] = [];
   /** The store took nothing the last time. */
   #full = false;
   readonly #sound = new SoundEngine(() => { this.#leave(); });
@@ -81,6 +86,8 @@ export class Game {
     this.#lessMotion.addEventListener('change', () => { this.#settle(); });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') this.#leave(); else { this.#sound.resume(); this.#stepBack(); } this.#stage?.rest(document.visibilityState === 'hidden'); });
     window.addEventListener('pagehide', () => { this.#leave(); });
+    // An event is only ever about another window, so what that one wrote is no longer just this one's own.
+    window.addEventListener('storage', ({ newValue }) => { this.#own = this.#own.filter((text) => text !== newValue); });
     window.addEventListener('pageshow', () => { this.#stepBack(); });
     // Other pages of the same site write things too.
     window.addEventListener('storage', ({ key }) => { if (key === KEY || key === null) this.#stepBack(); });
@@ -92,10 +99,12 @@ export class Game {
   #go(screen: Screen): void { this.screen = screen; this.#changed(); }
   /** Takes what another tab has saved for the later game, also one that only a newer version can read, and goes back to the title. */
   #take({ profile, writable }: ReturnType<typeof parseProfile>): void { this.kept = writable; this.profile = writable ? profile : { ...profile, settings: this.profile.settings }; this.#settle(); if (this.screen === 'loading' || this.screen === 'failed') return; this.#letGo(); this.state = null; this.outing = null; this.#from = 'title'; this.#stage?.closeHunt(); this.#go('title'); }
-  /** What somebody else has saved since this page last read or wrote. Nothing, when the browser has cleared or damaged it: then what is played here is all there is. */
-  #later(): string | null { const now = this.#store.read(); return now === null || now === this.#seen || !whole(now) ? null : now; }
+  /** What somebody else has saved since this page last read or wrote. Nothing, when the browser has cleared or damaged it, or has lost the last writes: then what is played here is all there is. */
+  #later(): string | null { const now = this.#store.read(); return now === null || now === this.#seen || this.#own.includes(now) || !whole(now) ? null : now; }
+  /** What is there by now. A save from a newer version is never this page's own. */
+  #saw(text: string | null): void { if (this.kept && this.#seen !== null && text !== this.#seen) this.#own = [...this.#own, this.#seen].slice(-8); this.#seen = text; }
   /** Steps back when there is a later game by now, and says whether there was. No event tells a page that was asleep. That a newer version is needed is told once, on the title. */
-  #stepBack(): boolean { const now = this.#later(); if (now === null) return false; this.#seen = now; const other = parseProfile(now); if (other.writable || this.kept) this.#take(other); return true; }
+  #stepBack(): boolean { const now = this.#later(); if (now === null) return false; this.#saw(now); const other = parseProfile(now); if (other.writable || this.kept) this.#take(other); return true; }
   /** Nothing moves on a page that is being left. It looks again when it comes back. */
   #leave(): void { if (this.#later() === null) this.#save(); this.#sound.suspend(); this.#letLead(); }
   /** Whether the game is still where it was, and has not stepped back to the title. */
@@ -104,7 +113,7 @@ export class Game {
   #write(): boolean {
     if (this.#stepBack() || (!this.kept && !parseProfile(this.#seen).writable)) return false;
     const before = this.#store.read(), text = JSON.stringify(this.profile), full = !this.#store.write(text);
-    this.kept = true; this.#seen = full ? before : text;
+    this.#saw(full ? before : text); this.kept = true;
     if (full !== this.#full) { this.#full = full; this.#changed(); }
     return true;
   }

@@ -413,6 +413,29 @@ describe('a later save of the same version that no event told of', () => {
     one.do({ type: 'card', pick: 1 });
     expect([one.screen, kept.text]).toEqual(['title', text]);
   });
+  it.each([['the event tells of it', true], ['no event does', false]])('may be one that this window has had itself, and then counts only when %s', async (_, told) => {
+    const { game, kept } = await playing(newGame(5)), was = kept.text;
+    // The other window has turned back the one thing that was done here.
+    game.set({ large: true });
+    kept.text = was;
+    window.dispatchEvent(told ? new StorageEvent('storage', { key: KEY, newValue: was }) : new Event('pageshow'));
+    expect([game.screen, game.profile.settings.large]).toEqual(told ? ['title', false] : ['play', true]);
+  });
+  it('does not count by an event that told of something else than what is there', async () => {
+    const { game, kept } = await playing(newGame(5)), was = kept.text;
+    game.do({ type: 'end' });
+    kept.text = was;
+    window.dispatchEvent(new StorageEvent('storage', { key: KEY, newValue: later() }));
+    expect([game.screen, game.state?.phase]).toEqual(['play', 'evening']);
+  });
+  it('may be one in which everything was forgotten', async () => {
+    const { game, kept } = await playing(newGame(5));
+    game.do({ type: 'end' });
+    const other = (await open(kept)).game;
+    other.forget();
+    returns();
+    expect([game.screen, game.profile, kept.profile()]).toEqual(['title', newProfile(), newProfile()]);
+  });
   it('is not read twice when the event comes after all', async () => {
     const { game, kept } = await playing(newGame(5));
     kept.text = later();
@@ -435,6 +458,24 @@ describe('a player alone', () => {
     const { game } = await open(kept);
     game.begin();
     year(game, () => { expect(kept.profile().run).toEqual(JSON.parse(JSON.stringify(game.state))); });
+  });
+  /** Seven commands, and what was stored before each of them. */
+  async function played(): Promise<{ game: Game; kept: Kept; state: GameState; was: (string | null)[] }> {
+    const { game, kept, state } = await playing(newGame(5)), was: (string | null)[] = [];
+    for (const command of [{ type: 'job', job: 'lime', blocks: [0] }, { type: 'end' }, { type: 'card', pick: 0 }, { type: 'job', job: 'lime', blocks: [1] }, { type: 'job', job: 'lime', blocks: [2] }, { type: 'end' }, { type: 'card', pick: 0 }] as const) { was.push(kept.text); game.do(command); expect(kept.text).not.toBe(was.at(-1)); }
+    return { game, kept, state, was };
+  }
+  const BACK: readonly (readonly [string, () => void])[] = [['a command', () => undefined], ['a return by Back', () => { window.dispatchEvent(new Event('pageshow')); }], ['a return from behind another window', () => { look('visible'); }], ['the page being left', () => { window.dispatchEvent(new Event('pagehide')); }]];
+  it.each(BACK)('stays with its game at %s when the browser has lost the last writes, however many of seven', async (_, go) => {
+    for (const lost of [1, 2, 3, 4, 5, 6, 7]) {
+      const { game, kept, state, was } = await played();
+      kept.text = was.at(-lost) ?? null;
+      go();
+      expect([lost, game.screen, game.state === state]).toEqual([lost, 'play', true]);
+      game.do({ type: 'job', job: 'lime', blocks: [3] });
+      expect([game.screen, kept.profile().run]).toEqual(['play', JSON.parse(JSON.stringify(state))]);
+      for (const remove of heard.splice(0)) remove();
+    }
   });
   it.each([['refuses to write', () => store()], ['keeps nothing at all', () => { const kept = store(); kept.text = null; return kept; }]] as const)('plays on over a store that %s', async (_, made) => {
     const kept = made(), { text } = kept;
