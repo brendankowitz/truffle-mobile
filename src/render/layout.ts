@@ -1,0 +1,50 @@
+/** Where the blocks lie on the picture of the land. Kept apart from Pixi, so that it can be tested. */
+import { ACROSS, ALONG, BLOCKS } from '@game/content';
+
+export interface Point { readonly x: number; readonly y: number }
+/** The screen, how much of it is covered at the top and at the bottom, and whether the blocks are there to be tapped. */
+export interface Room { readonly w: number; readonly h: number; readonly top: number; readonly bottom: number; readonly near: boolean }
+/** Half a block on the board, in pixels of the picture. */
+export const HALF = { w: 42, h: 26 } as const;
+export const SLAB = { w: 486, h: 440 } as const;
+/** All the blocks together, from corner to corner. */
+export const BOARD = { w: (ACROSS + ALONG) * HALF.w, h: (ACROSS + ALONG) * HALF.h } as const;
+/** How high a block has to be on the screen for a thumb, with a hair to spare. It is always wider than that. */
+const THUMB = 44.5;
+/** What is left free between the blocks and whatever is round them, and how far the trees at the back stand up above their blocks, in pixels of the picture. */
+const GAP = 4, CROWN = 46;
+
+/**
+ * Where the land goes on a screen, between what covers the top of it and the bottom: its middle and its scale. All of
+ * the slab, if a thumb can then hit a block. If not, and if blocks are there to be hit (`near`), the edges of the slab
+ * run off the screen, but never a block: where even that is too little room, the blocks are as large as they can be.
+ */
+export function fitOf({ w, h, top, bottom, near }: Room): Point & { readonly scale: number } {
+  const free = Math.max(80, h - top - bottom), whole = Math.min(w / SLAB.w, Math.max(120, free) / (SLAB.h - 40), 1.9), most = Math.min((w - 2 * GAP) / BOARD.w, (free - 2 * GAP) / BOARD.h);
+  const scale = near ? Math.max(whole, Math.min(most, THUMB / (2 * HALF.h))) : whole, half = (BOARD.h / 2) * scale;
+  // What room is left over goes to the trees at the back and the button up there, before the bare earth in front.
+  return { x: w / 2, y: top + Math.max(free / 2, Math.min(free - GAP - half, CROWN * scale + half)), scale };
+}
+
+export function placeOf(id: number): Point {
+  const x = (id % ACROSS) - (ACROSS - 1) / 2, y = (ALONG - 1) / 2 - Math.floor(id / ACROSS);
+  return { x: (x + y) * HALF.w, y: (x - y) * HALF.h };
+}
+/** The block under a point of the picture, or null beside them all. */
+export function blockAt({ x, y }: Point): number | null {
+  const a = x / HALF.w, b = y / HALF.h, across = Math.round((a + b) / 2 + (ACROSS - 1) / 2), along = Math.round((ALONG - 1) / 2 - (a - b) / 2);
+  if (across < 0 || across >= ACROSS || along < 0 || along >= ALONG) return null;
+  return along * ACROSS + across;
+}
+/** Where a label for a point goes on a screen `w` wide: this much of its own width to the left of it. At the edges it leans inwards, so it never leaves the screen. */
+export const leanOf = (x: number, w: number): number => Math.max(0, Math.min(1, x / w));
+/** How high a label is with large text and its gap, and how far down the button under the header reaches. */
+const LABEL = 46, BUTTON = 56;
+/** Whether the label of a block goes under it, for the room there is above the block and beneath it. Above it would lie over the header or the button there. Without any room beneath, only the header counts. */
+export const goesUnder = (above: number, beneath: number): boolean => above < LABEL || (above < LABEL + BUTTON && beneath >= LABEL);
+/** The three pictures of roots are white. This is which one, and in what colour, for a share of black truffle in percent. */
+export const rootsOf = (share: number): { readonly name: string; readonly tint: number } => (share < 34 ? { name: 'roots-0', tint: 0xd9b98a } : share < 62 ? { name: 'roots-1', tint: 0xc7cf7a } : { name: 'roots-2', tint: 0x9fd27a });
+/** From the back to the front, so that nearer trees are drawn over those behind. */
+export const BACK_TO_FRONT: readonly number[] = Array.from({ length: BLOCKS }, (_, id) => id).sort((a, b) => placeOf(a).y - placeOf(b).y);
+/** Names as on Dr Pip's map: a letter for the row and a number along it. */
+export const nameOf = (id: number): string => `${'ABCDE'[Math.floor(id / ACROSS)] ?? '?'}${(id % ACROSS) + 1}`;

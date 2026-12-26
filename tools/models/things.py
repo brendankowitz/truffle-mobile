@@ -1,0 +1,114 @@
+"""Smaller things: truffles, tools for the buttons, trees and ground for the hunt, skies, and roots in watercolour."""
+import math, random, sys
+from press import *
+import press
+from PIL import ImageDraw, ImageFilter
+
+def truffle_shape(r, loc, seed, col='#2e2420', cut=False, scale=(1.1, 1, .92)):
+    p = [ball(r, loc, col, scale, rough=.13, size=.55, seed=seed)]; q = random.Random(seed)
+    # The black truffle's skin is covered in small pyramids.
+    for i in range(150):
+        z = 1 - 2 * (i + .5) / 150; a = i * 2.39996; f = math.sqrt(1 - z * z); d = Vector((f * math.cos(a) * scale[0], f * math.sin(a) * scale[1], z * scale[2]))
+        k = 1 + .13 * noise.noise(Vector((f * math.cos(a), f * math.sin(a), z)) * (1.6 / .55) + Vector((seed * 7.1, seed * 3.3, seed))) * 2
+        p.append(ball(r * .115, Vector(loc) + d * r * k * .97, '#4a3a32', (1, 1, .8), n=8))
+    return p
+
+def truffle(out, kind):
+    reset(); stage(120, 120, 60, 64, px=88, elev=math.radians(28), azim=-90, scale=3, sun=(-1, .8, 1.5), ground=False); seed = {'extra': 2, 'good': 5, 'nicked': 8, 'pieces': 3}[kind]
+    if kind == 'pieces':
+        for i, (x, y, r) in enumerate(((-.24, .05, .26), (.22, .12, .21), (.02, -.2, .19), (.06, .33, .13))): truffle_shape(r, (x, y, -.1), seed + i)
+    else:
+        truffle_shape(.50, (0, 0, 0), seed, scale={'extra': (1.05, 1, .95), 'good': (1.25, 1, .82), 'nicked': (1.2, 1, .85)}[kind])
+        if kind == 'nicked':
+            # Where the skin is broken, white veins show.
+            ball(.19, (.22, .40, .12), '#6a4c3e', (1.1, .5, .8)); 
+            for i in range(5): tube([(.08 + .06 * i, .50, .0), (.12 + .06 * i, .51, .12), (.07 + .07 * i, .50, .24)], .010, '#f4eedd')
+    pull(f'{out}/truffle-{kind}.png', 120, 120, spp=32, shadow=0, seed=seed, pitch=6)
+
+def icon(out, name):
+    reset(); stage(64, 64, 31, 40, px=43, elev=math.radians(30), azim=60, scale=3, sun=(-1, .6, 2.4)); bpy.data.objects['ground'].location.z = -.1
+    if name == 'lime': lathe([(.30, 0), (.36, .1), (.34, .46), (.24, .56), (.28, .66)], (0, 0, -.1), '#e9dfc4'); ball(.24, (0, 0, .50), '#fffaf0', (1, 1, .5)); box((.02, .30, .18), (.35, -.02, .10), '#4f7a3a', rot=(0, 0, -.3)); ball(.22, (.10, -.45, -.1), '#fffaf0', (1.2, 1.2, .5), rough=.2)
+    elif name == 'plant': lathe([(.20, 0), (.28, .34)], (0, 0, -.1), '#b5482f'); tube([(0, 0, .2), (.02, 0, .5), (0, .02, .75)], .025, '#6a5342'); [ball(.15, (x, y, z), '#6f9a45', (1, .7, .9), rough=.2, size=.4, seed=z) for x, y, z in ((-.12, .1, .62), (.12, -.1, .70), (0, .02, .86))]
+    elif name == 'soil': cyl(.15, .60, (0, .12, -.1), '#cfe0dd', n=20, rot=(-.12, 0, 0)); cyl(.152, .32, (0, .12, -.1), '#8a5a3a', n=20, rot=(-.12, 0, 0)); cyl(.165, .10, (0, .195, .49), '#b5482f', n=20, rot=(-.12, 0, 0)); ball(.18, (0, -.36, -.08), '#7a5336', (1.3, 1, .5), rough=.25)
+    elif name == 'roots': o = press_ring(.27, .045, (0, .02, .42), '#8a5a35'); ball(.24, (0, .02, .42), '#dbe8df', (.25, 1, 1)); tube([(0, .24, .22), (0, .42, .0), (0, .54, -.1)], .05, '#8a5a35'); tube([(.08, -.16, .30), (.1, .0, .44), (.1, .14, .56)], .022, '#c98a4d'); tube([(.1, 0, .44), (.1, .14, .36)], .016, '#c98a4d')
+    elif name == 'tend': tube([(0, -.42, -.05), (0, .20, .80)], .035, '#a5763f', smooth=False); tube([(0, .20, .80), (0, .34, .72), (0, .40, .50)], .05, '#76706a', tip=.5); [tube([(.2, -.3 + i * .12, -.1), (.2 + .03 * (i % 2), -.3 + i * .14, .18)], .022, '#5f8f3c', tip=.3) for i in range(5)]
+    elif name == 'traps': [cyl(.13, .06, (x, y, -.08), '#6a4a35', r2=.15) for x, y in ((-.2, -.3), (.2, .0), (-.15, .32))]; [ball(.07, (x, y, .02), '#2e2420', rough=.2) for x, y in ((-.2, -.3), (.2, .0), (-.15, .32))]; [ball(.018, (.2 + .1 * math.sin(i * 2), .0 + .13 * math.cos(i * 3), .2 + i * .06), '#e0b03c') for i in range(9)]
+    elif name == 'fence': [box((.09, .09, .62), (0, y, -.1), '#c9a877') for y in (-.42, 0, .42)]; [tube([(.05, -.55, z), (.05, .55, z)], .018, '#76706a', smooth=False) for z in (.05, .22, .39)]
+    elif name == 'water': cyl(.32, .46, (0, 0, -.1), '#5d8f94', n=30); cyl(.34, .10, (0, 0, .36), '#3f6a70', r2=.06, n=30); tube([(.3, 0, .02), (.5, -.06, .02), (.52, -.08, -.08)], .035, '#76706a')
+    elif name == 'work': lathe([(.30, 0), (.30, .04), (.20, .08), (.22, .30), (0, .38)], (0, 0, .1), '#e0b03c'); box((.5, .62, .05), (0, 0, -.08), '#8a5a35'); [tube([(.12, y, -.02), (.14, y, .16)], .03, '#76706a') for y in (-.24, .24)]
+    elif name == 'tour': [cyl(.05, .60, (0, y, -.1), '#8a5a35', n=10) for y in (-.0,)]; box((.05, .62, .20), (.03, .06, .42), '#4f7a3a', rot=(0, 0, 0)); box((.05, .46, .16), (.03, -.05, .18), '#e0b03c'); ball(.1, (0, 0, .70), '#b5482f')
+    elif name == 'clear': tube([(0, -.40, -.05), (0, .22, .72)], .04, '#a5763f', smooth=False); prism([(-.14, 0), (.16, -.05), (.20, .26), (-.12, .18)], .05, (.02, .26, .62), '#76706a', rot=(math.pi / 2, 0, math.pi / 2)); cyl(.22, .16, (.1, -.12, -.1), '#a5763f', n=20)
+    elif name == 'dog':
+        from dogs import dog, pose
+        group(dog('mudge', {**pose('sit', 0), 'head': .34}), (0, 0, -.1), (0, 0, .5), 1.25)
+    elif name == 'basket': lathe([(.24, 0), (.36, .28)], (0, 0, -.1), '#c98a4d'); [tube([(.36 * math.cos(a), .36 * math.sin(a), .18) for a in (math.pi * i / 8 for i in range(17))], .03, '#a5662f')]; tube([(0, -.35, .18), (0, -.28, .62), (0, .28, .62), (0, .35, .18)], .03, '#a5662f'); [ball(.13, (x, y, .22), '#2e2420', rough=.2, seed=x) for x, y in ((0, -.14), (.1, .1), (-.12, .08))]
+    elif name == 'bank': box((.46, .66, .30), (0, 0, -.1), '#d8cba9'); [cyl(.045, .30, (.25, y, -.1), '#fbf6e8', n=10) for y in (-.26, -.09, .09, .26)]; prism([(-.40, 0), (.40, 0), (0, .24)], .54, (.28, 0, .20), '#b5482f', rot=(math.pi / 2, 0, -math.pi / 2))
+    elif name == 'book': box((.44, .60, .14), (0, 0, .0), '#4f6a3a', rot=(0, -.35, .1)); box((.41, .57, .10), (.02, 0, .02), '#f4eedd', rot=(0, -.35, .1)); box((.45, .10, .15), (0, -.20, .0), '#b5482f', rot=(0, -.35, .1)) if False else None
+    pull(f'{out}/icon-{name}.png', 64, 64, spp=32, seed=3, pitch=6, outline=2, shadow=.4)
+def press_ring(r, t, loc, col):
+    o = tube([(0, r * math.cos(a), r * math.sin(a)) for a in (math.tau * i / 24 for i in range(25))], t, col, smooth=False); o.location = loc; return o
+
+def hunt_tree(out, kind):
+    """One bare winter tree, seen from high up, for the morning's hunt."""
+    from trees import tree
+    reset(); stage(150, 190, 75, 150, px=150, elev=math.radians(48)); tree(0, 0, 1.0, random.Random(kind), kind, 'winter'); pull(f'{out}/hunt-{kind}.png', 150, 190, seed=4, shadow=.4)
+
+def ground(out):
+    """Winter grass and leaves. Drawn flat, and tiled by the game."""
+    w = h = 768; r = np.random.default_rng(5); base = np.array(rgb('#a8a873')); dark = np.array(rgb('#77794a')); pale = np.array(rgb('#c4bf8c'))
+    def field(size, seed):
+        g = np.random.default_rng(seed).uniform(-1, 1, (size, size)); g = np.pad(g, ((1, 2), (1, 2)), mode='wrap').astype(np.float32); k = w // size
+        return np.asarray(Image.fromarray(g).resize(((size + 3) * k, (size + 3) * k), Image.BICUBIC))[k:k + h, k:k + w]
+    yy, xx = np.mgrid[0:h, 0:w]; n = field(6, 1) * .6 + field(24, 2) * .4; wave = np.sin((xx + yy * 2) * math.tau / 12 + field(12, 3) * 2.2)
+    a = smooth(.35, .5, n + wave * .22)[..., None]; b = smooth(.35, .5, -n + wave * .22)[..., None]; im = Image.fromarray(((base * (1 - a) * (1 - b) + pale * a + dark * b * (1 - a)) * 255).clip(0, 255).astype(np.uint8)); d = ImageDraw.Draw(im)
+    for _ in range(260):
+        x, y, t, s = r.uniform(12, w - 12), r.uniform(12, h - 12), r.uniform(0, 6.28), r.uniform(5, 10); c = ['#b8662c', '#dba43a', '#8d5a34'][r.integers(3)]
+        pts = [(x + s * math.cos(t + q) * k, y + s * math.sin(t + q) * k * .8) for q, k in ((0, 1.3), (.9, .7), (2.4, .7), (3.14, 1), (3.9, .7), (5.4, .7))]; d.polygon(pts, fill=c, outline=INK); d.line([pts[0], pts[3]], fill=INK, width=1)
+    for _ in range(420):
+        x, y = r.uniform(6, w - 6), r.uniform(8, h - 6); d.line([(x, y), (x + r.uniform(-3, 3), y - r.uniform(4, 9))], fill='#4c5a2e', width=2)
+    im.save(f'{out}/hunt-ground.png')
+
+SKIES = {'spring': ('#cfe0dd', '#e7ecd6', '#8fb06a', '#6f9a55'), 'summer': ('#f1d79a', '#f6ead0', '#b7ad5c', '#8c9450'), 'autumn': ('#e9b98d', '#f4e3cc', '#b58a4c', '#94623a'), 'winter': ('#b9c6cd', '#e6e8e4', '#8a9a90', '#64786f')}
+def sky(out, season):
+    """Hills and a cut sun behind the slab. 520 x 640, drawn at twice that."""
+    w, h = 1040, 1500; top, low, far, near = (np.array(rgb(c)) for c in SKIES[season]); yy, xx = np.mgrid[0:h, 0:w].astype(np.float32); p = np.array(rgb(PAPER)); wob = press._wobble(h, w, 90, 3)
+    sx, sy, sr = w * .70, h * .20, 105; d = np.hypot(xx - sx, yy - sy); ang = np.arctan2(yy - sy, xx - sx)
+    t = smooth(.40, .60, yy / 900 + np.sin((yy + wob * 26) * math.tau / 17) * .24 + wob * .05)[..., None]; im = top * (1 - t) + low * t
+    rays = (smooth(-.1, .1, np.sin(ang * 26 + wob * .3) - .1 - (d - sr) / 420) * (d > sr + 16))[..., None]; im = im * (1 - rays * .55) + p * rays * .55
+    disc = smooth(2, -2, d - sr)[..., None]; col = np.array(rgb('#f6e3a8' if season != 'winter' else '#fbf6e8')); im = im * (1 - disc) + col * disc; rim = (smooth(4, 1, np.abs(d - sr)))[..., None]; im = im * (1 - rim) + np.array(rgb(INK)) * rim
+    x = xx[0]
+    for i, (c, y0, amp) in enumerate(((far * .5 + low * .5, 470, 60), (far, 560, 48), (near, 660, 40))):
+        ridge = y0 + amp * (np.sin(x / (150 + 37 * i) + i * 2.1) + .5 * np.sin(x / (61 + 9 * i) + i)); below = yy - ridge[None, :]; m = smooth(-1, 1, below)[..., None]
+        lines = smooth(-.1, .15, np.sin((yy * .9 + xx * (.35 if i % 2 else -.35) + wob * 16) * math.tau / 15) - .35 + below / 520 * -1)[..., None]; body = c * (1 - lines * .22) + np.array(rgb(INK)) * lines * .22
+        im = im * (1 - m) + body * m; e = smooth(4, 1.5, np.abs(below))[..., None]; im = im * (1 - e) + np.array(rgb(INK)) * e
+    fade = smooth(720, 1150, yy)[..., None]; im = im * (1 - fade) + np.array(rgb('#e9dfc4')) * fade
+    Image.fromarray((im.clip(0, 1) * 255).astype(np.uint8)).save(f'{out}/sky-{season}.png')
+
+def roots(out, level):
+    """What Dr Pip paints of the ground under one block. Watercolour: soft inside, darker at the edge."""
+    w, h = 92 * 4, 76 * 4; r = random.Random(level + 4); im = Image.new('L', (w, h)); d = ImageDraw.Draw(im); tips = []
+    def grow(x, y, a, s, depth):
+        for _ in range(5):
+            a += r.uniform(-.34, .34); nx, ny = x + math.cos(a) * s, y + math.sin(a) * s * .62; d.line([(x, y), (nx, ny)], fill=255, width=max(2, int(depth * 2.3))); x, y = nx, ny
+            if depth > 1 and r.random() < .5: grow(x, y, a + r.choice((-1, 1)) * r.uniform(.5, 1.0), s * .75, depth - 1)
+        tips.append((x, y))
+        if depth > 1: grow(x, y, a + r.uniform(-.6, .6), s * .8, depth - 1)
+    for i in range((3, 5, 7)[level]): grow(w / 2, h / 2, math.tau * i / (3, 5, 7)[level] + r.uniform(-.3, .3), 15 + level * 1.2, 3)
+    for x, y in tips:
+        if level and r.random() < .45 * level: k = r.uniform(3, 7); d.ellipse([x - k, y - k * .8, x + k, y + k * .8], fill=255)
+    m = np.asarray(im.filter(ImageFilter.GaussianBlur(1.6))).astype(np.float32) / 255; soft = np.asarray(im.filter(ImageFilter.GaussianBlur(13))).astype(np.float32) / 255; wob = press._wobble(h, w, 40, 2)
+    wash = smooth(.10, .16, soft + wob * .025); ring = wash * (1 - smooth(.16, .24, soft + wob * .025)); body = smooth(.35, .6, m)
+    alpha = np.clip(wash * (.30 + .12 * wob) + ring * .30 + body * .75, 0, 1); val = 1 - body * .12 - ring * .1
+    Image.fromarray((np.dstack([val, val, val, alpha]).clip(0, 1) * 255).astype(np.uint8), 'RGBA').save(f'{out}/roots-{level}.png')
+
+def appicon(out):
+    reset(); stage(128, 128, 64, 72, px=84, elev=math.radians(28), azim=-90, scale=4, sun=(-1, .8, 1.5), ground=False); truffle_shape(.50, (0, 0, .02), 2)
+    for x in (-1, 1): tube([(0, 0, .40), (.05 * x, 0, .60), (.10 * x, 0, .66)], .022, '#8a5a35'); ball(.17, (.21 * x, 0, .70), '#6f9a45', (1.3, .35, .75), rot=(0, -.45 * x, 0), rough=.1)
+    path = f'{out}/_app.png'; pull(path, 128, 128, spp=48, shadow=0, seed=2, pitch=9, outline=3); im = Image.open(path); os.unlink(path); n = 512; yy, xx = np.mgrid[0:n, 0:n].astype(np.float32); a = np.arctan2(yy - 270, xx - 256)
+    ray = smooth(-.08, .08, np.sin(a * 18))[..., None]; bg = np.array(rgb('#e6b956')) * (1 - ray) + np.array(rgb('#f4dfa6')) * ray; img = Image.fromarray((bg * 255).astype(np.uint8)).convert('RGBA'); img.alpha_composite(im); img.save(f'{out}/app.png')
+
+if __name__ == '__main__':
+    out = sys.argv[1]
+    for a in sys.argv[2:]:
+        kind, _, name = a.partition(':'); f = {'truffle': truffle, 'icon': icon, 'hunt': hunt_tree, 'ground': ground, 'sky': sky, 'roots': roots, 'app': appicon}[kind]
+        f(out) if not name else f(out, int(name) if kind == 'roots' else name)

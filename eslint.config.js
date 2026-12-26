@@ -1,0 +1,105 @@
+import js from '@eslint/js';
+import tseslint from 'typescript-eslint';
+import reactHooks from 'eslint-plugin-react-hooks';
+import { defineConfig, globalIgnores } from 'eslint/config';
+
+const BROWSER_GLOBALS = [
+  'window', 'document', 'localStorage', 'sessionStorage', 'navigator', 'location',
+  'history', 'screen', 'performance', 'fetch', 'alert',
+  'requestAnimationFrame', 'cancelAnimationFrame', 'setTimeout', 'setInterval',
+];
+
+const IMPURE = [
+  { object: 'Math', property: 'random', message: 'Use createRng from @game/rng. Determinism is a requirement.' },
+  { object: 'Math', property: 'hypot', message: 'Math.hypot is implementation-approximated. Use Math.sqrt of the sum of squares (Math.sqrt is exact everywhere).' },
+  { object: 'Date', property: 'now', message: 'The simulation never reads wall-clock time. dt is passed in.' },
+  { object: 'globalThis', property: 'window', message: 'src/game must not touch browser globals.' },
+];
+const INEXACT = ['sin', 'cos', 'tan', 'atan', 'atan2', 'exp', 'log', 'pow'].map((property) => ({
+  object: 'Math', property, message: 'Browsers may differ in its last digit, and then two phones with one seed would play different games. Work it out with + - * / and Math.sqrt instead.',
+}));
+
+export default defineConfig([
+  // The boundary fixtures are deliberate violations. They are excluded from the repo-wide
+  // lint and reached only by tests/lint/boundaries.test.ts, which lints them with
+  // `ignore: false` precisely to assert that they are rejected.
+  globalIgnores([
+    'dist', 'build', 'coverage', 'playwright-report', 'test-results', 'ios', 'android', 'design',
+    'src/game/__fixtures__/**',
+  ]),
+
+  {
+    files: ['**/*.js'],
+    extends: [js.configs.recommended],
+    languageOptions: { ecmaVersion: 'latest', sourceType: 'module' },
+  },
+
+  {
+    files: ['**/*.{ts,tsx}'],
+    extends: [
+      js.configs.recommended,
+      tseslint.configs.strictTypeChecked,
+      reactHooks.configs.flat['recommended-latest'],
+    ],
+    languageOptions: {
+      parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
+    },
+    rules: { '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }] },
+  },
+
+  // The simulation is pure. It may not reach for the renderer, the shell, persistence,
+  // theming, any framework, any browser global, or any source of nondeterminism.
+  {
+    files: ['src/game/**/*.ts'],
+    rules: {
+      'no-restricted-imports': ['error', {
+        patterns: [
+          {
+            group: ['@render/*', '@app/*', '@progress/*', '@theme/*', '@story/*', '@offline/*',
+                    '**/render/**', '**/app/**', '**/progress/**', '**/theme/**', '**/story/**', '**/offline/**'],
+            message: 'src/game is the pure simulation. It must not depend on rendering, UI, persistence, theming, the story or offline modules.',
+          },
+          {
+            group: ['react', 'react-dom', 'pixi.js', 'pixi.js/*', '@capacitor/*'],
+            message: 'src/game must not depend on React, Pixi or Capacitor.',
+          },
+        ],
+      }],
+      'no-restricted-globals': ['error', ...BROWSER_GLOBALS.map((name) => ({
+        name,
+        message: 'src/game must not touch browser globals. Pass what you need in as an argument.',
+      }))],
+      'no-restricted-properties': ['error', ...IMPURE, ...INEXACT],
+    },
+  },
+
+  // A test may use them.
+  {
+    files: ['src/game/**/*.test.ts'],
+    rules: { 'no-restricted-properties': ['error', ...IMPURE] },
+  },
+
+  {
+    files: ['src/render/**/*.ts'],
+    rules: {
+      'no-restricted-imports': ['error', {
+        patterns: [{ group: ['@app/*', '**/app/**'], message: 'src/render must not depend on the React shell.' }],
+      }],
+    },
+  },
+
+  // The boundary fixtures sit under src/game/ so the block above reaches them: they are what
+  // tests/lint/boundaries.test.ts lints, and the point of that test is to prove the real rules
+  // fire rather than a copy of them kept in step by hand. Nothing here restates a restriction —
+  // this block only takes away the type information, since the fixtures are deliberately
+  // outside both tsconfig projects and `projectService` would refuse to parse them otherwise.
+  {
+    files: ['src/game/__fixtures__/**/*.ts'],
+    extends: [tseslint.configs.disableTypeChecked],
+    languageOptions: { parserOptions: { projectService: false, project: false } },
+    rules: {
+      '@typescript-eslint/no-unused-vars': 'off',
+      'no-unused-vars': 'off',
+    },
+  },
+]);

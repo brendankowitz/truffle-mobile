@@ -1,0 +1,68 @@
+/** The one canvas of the game, and whichever picture is on it. */
+import 'pixi.js/unsafe-eval';
+import { Application, loadTextures } from 'pixi.js';
+import type { Tree } from '@game/content';
+import type { Hunt, Spot } from '@game/hunt';
+import type { GameState } from '@game/state';
+import { Art, type DogName } from './art';
+import { blockAt, type Point } from './layout';
+import { Morning } from './Morning';
+import { Orchard, type Look } from './Orchard';
+
+// Plain image elements load everywhere, whatever a page's security policy says about workers and fetches.
+if (loadTextures.config !== undefined) { loadTextures.config.preferWorkers = false; loadTextures.config.preferCreateImageBitmap = false; }
+
+export class Stage {
+  readonly #app: Application; readonly #art: Art; readonly #orchard: Orchard;
+  #morning: Morning | null = null;
+  /** Counts up whenever a morning is opened or closed, so that one whose pictures come too late is not shown. */
+  #turn = 0;
+  #room = { top: 0, bottom: 0, near: false };
+  #fitted: () => void = () => undefined;
+  private constructor(app: Application, art: Art) {
+    this.#app = app; this.#art = art; this.#orchard = new Orchard(art); app.stage.addChild(this.#orchard.view);
+    app.renderer.on('resize', () => { this.#fit(); });
+    this.#fit();
+  }
+  static async create(host: HTMLElement, progress: (done: number) => void): Promise<Stage> {
+    const app = new Application();
+    // Past 2 the eye gains nothing and the phone gets hot.
+    await app.init({ resizeTo: host, background: 0xe9dfc4, antialias: true, autoDensity: true, preference: 'webgl', resolution: Math.min(2, window.devicePixelRatio) });
+    let art: Art;
+    try { await document.fonts.load('900 20px Vollkorn'); art = await Art.load(progress); } catch (error) { app.destroy(); throw error; }
+    app.canvas.setAttribute('aria-hidden', 'true');
+    host.appendChild(app.canvas);
+    return new Stage(app, art);
+  }
+  onFrame(frame: (seconds: number) => void): void { this.#app.ticker.add(({ elapsedMS }) => { frame(Math.min(0.25, elapsedMS / 1000)); }); }
+  onGraphics(change: (lost: boolean) => void): void {
+    this.#app.canvas.addEventListener('webglcontextlost', () => { change(true); });
+    this.#app.canvas.addEventListener('webglcontextrestored', () => { change(false); });
+  }
+  /** Thirty pictures a second are plenty for trees, and spare the battery. A hunt gets them all. */
+  rest(hidden: boolean): void { const { ticker } = this.#app; ticker.maxFPS = this.#morning === null ? 32 : 0; if (hidden) ticker.stop(); else ticker.start(); }
+  set still(still: boolean) { this.#orchard.still = still; if (this.#morning !== null) this.#morning.still = still; }
+
+  /** The panels say how much of the screen they cover, and whether the blocks are there to be tapped. */
+  room(top: number, bottom: number, near: boolean): void { if (top === this.#room.top && bottom === this.#room.bottom && near === this.#room.near) return; this.#room = { top, bottom, near }; this.#fit(); }
+  #fit(): void { const { width, height } = this.#app.screen, { top, bottom } = this.#room; this.#orchard.fit({ w: width, h: height, ...this.#room }); this.#morning?.fit(width, height, top, bottom); this.#fitted(); }
+  /** The picture has another size or place now. */
+  onFit(fitted: () => void): void { this.#fitted = fitted; }
+
+  drawOrchard(state: GameState, look: Look, seconds: number): void { this.#orchard.draw(state, look, seconds); }
+  puff(ids: readonly number[], color: number): void { this.#orchard.puff(ids, color); }
+  blockAt(point: Point): number | null { return blockAt(this.#orchard.toLand(point)); }
+
+  spotOf(id: number): ReturnType<Orchard['spotOf']> { return this.#orchard.spotOf(id); }
+
+  async openHunt(hunt: Hunt, tree: Tree, who: DogName, still: boolean): Promise<void> {
+    this.closeHunt();
+    const turn = this.#turn;
+    await this.#art.hunt();
+    if (turn !== this.#turn) return;
+    this.#morning = new Morning(this.#art, hunt, tree, who); this.#morning.still = still; this.#app.stage.addChild(this.#morning.view); this.#orchard.view.visible = false; this.#fit(); this.rest(false);
+  }
+  closeHunt(): void { this.#turn += 1; this.#morning?.view.destroy({ children: true }); this.#morning = null; this.#orchard.view.visible = true; this.rest(false); }
+  drawHunt(hunt: Hunt, lead: Spot | null, seconds: number): void { this.#morning?.draw(hunt, lead, seconds); }
+  toField(point: Point): Spot | null { return this.#morning?.toField(point) ?? null; }
+}

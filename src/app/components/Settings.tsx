@@ -1,0 +1,24 @@
+import { useState, type ReactElement } from 'react';
+import type { Game } from '../Game';
+import { Sheet } from './Parts';
+import { HomeScreen } from './Phone';
+import { useSure } from './useSure';
+
+function Switch({ name, line, on, flip, fixed = false }: { readonly name: string; readonly line: string; readonly on: boolean; readonly flip: () => void; readonly fixed?: boolean }): ReactElement {
+  return <button type="button" role="switch" aria-checked={on} className="switch" disabled={fixed} onClick={flip}><span><b>{name}</b><small>{line}</small></span><i aria-hidden="true" /></button>;
+}
+export function SettingsScreen({ game }: { readonly game: Game }): ReactElement {
+  const { asked, ask } = useSure<'clear'>(), [cleared, setCleared] = useState<boolean | null>(null), { sound, patient, large } = game.profile.settings;
+  return (
+    <Sheet title="Settings" solid>
+      <Switch name="Sound" line="Everything you hear can also be seen" on={sound} flip={() => { game.set({ sound: !sound }); }} />
+      <Switch name="Patient dogs" line="They wait to be praised, and never dig on their own" on={patient} flip={() => { game.set({ patient: !patient }); }} />
+      <Switch name="Larger text" line="For small screens and long days" on={large} flip={() => { game.set({ large: !large }); }} />
+      <Switch name="Less movement" line={game.phoneCalm ? 'Your phone asks for this' : 'No drifting leaves, no talking faces'} on={game.calm} fixed={game.phoneCalm} flip={() => { game.set({ calm: !game.calm }); }} />
+      <HomeScreen />
+      {game.kept && <button type="button" className={`go whole ${asked === null ? 'dim' : 'hot'}`} disabled={cleared === true} onClick={(event) => { setCleared(null); ask(event, 'clear', () => { setCleared(game.forget()); }); }}>{cleared ? 'All forgotten' : asked === null ? 'Clear the save' : <>Forget everything?<small>The orchard, the Almanac and your notes</small></>}</button>}
+      {cleared === false && <p className="red" role="alert">The save could not be cleared. Everything is still there.</p>}
+      <button type="button" className="go whole" onClick={() => { game.back(); }}>Done</button>
+    </Sheet>
+  );
+}

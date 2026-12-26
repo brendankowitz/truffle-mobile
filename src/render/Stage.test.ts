@@ -1,0 +1,56 @@
+/** Which picture is on the canvas, whatever order the pictures of two mornings arrive in. */
+import { beforeEach, expect, it, vi } from 'vitest';
+import type { Hunt } from '@game/hunt';
+
+/** The loads under way, oldest first, and the mornings made. */
+const { loads, made, shown } = vi.hoisted(() => ({ loads: [] as { done: () => void; fail: (why: Error) => void }[], made: [] as { hunt: unknown; gone: boolean }[], shown: new Set<unknown>() }));
+vi.mock('pixi.js/unsafe-eval', () => ({}));
+vi.mock('pixi.js', () => ({
+  loadTextures: {},
+  Application: class {
+    stage = { addChild: (view: unknown) => { shown.add(view); } }; renderer = { on: () => undefined }; screen = { width: 390, height: 844 };
+    canvas = document.createElement('canvas'); ticker = { maxFPS: 0, start: () => undefined, stop: () => undefined, add: () => undefined };
+    init = (): Promise<void> => Promise.resolve();
+  },
+}));
+vi.mock('./art', () => ({ Art: { load: () => Promise.resolve({ hunt: () => new Promise<void>((done, fail) => { loads.push({ done, fail }); }) }) } }));
+vi.mock('./Orchard', () => ({ Orchard: class { view = { visible: true }; fit = (): void => undefined; } }));
+vi.mock('./Morning', () => ({
+  Morning: class {
+    still = false; readonly #one; view;
+    constructor(_: unknown, hunt: unknown) { const one = { hunt, gone: false }, view = { destroy: () => { one.gone = true; shown.delete(view); } }; this.#one = one; this.view = view; made.push(this.#one); }
+    fit = (): void => undefined;
+  },
+}));
+import { Stage } from './Stage';
+
+const hunt = (name: string): Hunt => ({ name }) as unknown as Hunt, up = (): unknown[] => made.filter(({ gone }) => !gone).map((one) => one.hunt);
+let stage: Stage;
+beforeEach(async () => {
+  loads.length = 0; made.length = 0; shown.clear();
+  Object.defineProperty(document, 'fonts', { configurable: true, value: { load: () => Promise.resolve([]) } });
+  stage = await Stage.create(document.createElement('div'), () => undefined);
+});
+const open = (of: Hunt): Promise<void> => stage.openHunt(of, 'hazel', 'mudge', true);
+
+it.each([['the older', [0, 1]], ['the newer', [1, 0]]] as const)('shows the newer of two mornings, and only that, when %s arrives first', async (_, order) => {
+  const older = hunt('older'), newer = hunt('newer'), waits = [open(older)];
+  stage.closeHunt();
+  waits.push(open(newer));
+  for (const i of order) { loads[i]?.done(); await waits[i]; }
+  expect(up()).toEqual([newer]);
+  // The orchard and one morning.
+  expect(shown.size).toBe(2);
+});
+it('shows no morning that was left before its pictures came', async () => {
+  const wait = open(hunt('left'));
+  stage.closeHunt();
+  loads[0]?.done(); await wait;
+  expect([up(), shown.size]).toEqual([[], 1]);
+});
+it('says so when the pictures cannot be had', async () => {
+  const wait = open(hunt('lost'));
+  loads[0]?.fail(new Error('no net'));
+  await expect(wait).rejects.toThrow('no net');
+  expect(up()).toEqual([]);
+});

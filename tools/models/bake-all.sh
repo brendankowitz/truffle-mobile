@@ -1,0 +1,35 @@
+#!/bin/sh
+# Bakes every picture the game loads. Usage: bake-all.sh <python with bpy, numpy, pillow, fonttools, brotli> <out dir>
+# Then pack.py <out dir> <art dir>. JOBS is how many bakes run at once. Fails if any of them failed.
+PY=$(command -v "$1") OUT=$2
+# Both are meant from where the caller is, and not from the folder of this script.
+case $PY in ''|/*) ;; *) PY=$PWD/$PY ;; esac
+case $OUT in ''|/*) ;; *) OUT=$PWD/$OUT ;; esac
+LOG=$OUT/log
+cd "$(dirname "$0")" || exit 1
+export PY OUT LOG
+[ -n "$PY" ] && [ -n "$OUT" ] || { echo "usage: bake-all.sh <python with bpy> <out dir>" >&2; exit 2; }
+mkdir -p "$OUT" "$LOG"
+cat <<'BAKES' | xargs -P "${JOBS:-3}" -L 1 sh -c 'script=$1; shift; "$PY" "$script" "$OUT" "$@" > "$LOG/$script-$1.txt" 2>&1 || { echo "FAILED $script $*" >&2; exit 1; }' _
+land.py land-spring land-summer
+land.py land-autumn land-winter
+land.py fence irrigation gate-old gate-new brule tile-lime1 tile-lime2 tile-lime3 tile-planted tile-weedy
+trees.py hazel-0-spring hazel-0-summer hazel-0-autumn hazel-0-winter hazel-1-spring hazel-1-summer hazel-1-autumn hazel-1-winter
+trees.py hazel-2-spring hazel-2-summer hazel-2-autumn hazel-2-winter hazel-3-spring hazel-3-summer hazel-3-autumn hazel-3-winter
+trees.py oak-0-spring oak-0-summer oak-0-autumn oak-0-winter oak-1-spring oak-1-summer oak-1-autumn oak-1-winter
+trees.py oak-2-spring oak-2-summer oak-2-autumn oak-2-winter oak-3-spring oak-3-summer oak-3-autumn oak-3-winter
+people.py ferris
+people.py pip
+people.py okafor
+people.py trevor
+things.py truffle:extra truffle:good truffle:nicked truffle:pieces app
+things.py icon:lime icon:plant icon:soil icon:roots icon:tend icon:traps icon:fence icon:water icon:work icon:tour icon:clear icon:dog icon:basket icon:bank icon:book
+things.py hunt:hazel hunt:oak ground sky:spring sky:summer sky:autumn sky:winter roots:0 roots:1 roots:2
+dogs.py mudge-kennel biscotti-kennel
+dogs.py mudge-sit mudge-dig
+dogs.py biscotti-sit biscotti-dig
+dogs.py mudge-trot
+dogs.py mudge-sniff
+dogs.py biscotti-trot
+dogs.py biscotti-sniff
+BAKES

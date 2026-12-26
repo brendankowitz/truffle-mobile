@@ -1,0 +1,94 @@
+/** Whatever the rules can produce has words for the player. */
+import { expect, it } from 'vitest';
+import { CARDS, type CardId } from '@game/cards';
+import { JOBS, LIFELINES, SEASONS } from '@game/content';
+import { answer, begin, choicesOf, LABELS } from '@game/events';
+import { newGame } from '@game/newGame';
+import type { EventId } from '@game/state';
+import { apply, fits, hasFruit } from '@game/step';
+import { orchard, reach } from '../app/drive.testkit';
+import { CARD_WORDS } from './cards';
+import { CAUSES, ENDINGS, LIFELINE_WORDS, SKY_WORDS, TALES } from './endings';
+import { EVENT_WORDS, LABEL_WORDS } from './events';
+import { PEOPLE } from './people';
+
+const worded = (words: object, name: string): void => { for (const [key, value] of Object.entries(words)) if (!(name === 'empty' && key === 'could')) expect(value, `${name}.${key}`).not.toBe(''); };
+
+it('has a title, a line and what it does for every card', () => {
+  for (const id of Object.keys(CARDS) as CardId[]) worded(CARD_WORDS[id], id);
+  expect(Object.keys(CARD_WORDS).sort()).toEqual(Object.keys(CARDS).sort());
+});
+it('has words for every event, each of its choices and everything that can come of them', () => {
+  for (const id of Object.keys(LABELS) as EventId[]) {
+    const words = EVENT_WORDS[id], came = new Set<string>();
+    expect(Object.keys(PEOPLE)).toContain(words.who);
+    expect(LABEL_WORDS[LABELS[id]]).toBeTruthy();
+    const texts = [words.title, words.truth, ...words.told, ...Object.values(words.outcomes), ...words.choices.flatMap(({ label, does, fenced }) => [label, does, ...(fenced === undefined ? [] : [fenced.label, fenced.does])])];
+    expect(words.told.length).toBeGreaterThan(0);
+    for (const text of texts) expect(text.trim(), id).not.toBe('');
+    for (const fence of [false, true]) for (let seed = 1; seed <= 60; seed += 1) {
+      const state = Object.assign(newGame(seed), { fence });
+      begin(state, id);
+      const choices = choicesOf(state, id);
+      expect(words.choices).toHaveLength(choices.length);
+      for (let choice = 0; choice < choices.length; choice += 1) came.add(answer(structuredClone(state), choice));
+    }
+    expect([...came].sort(), id).toEqual(Object.keys(words.outcomes).sort());
+  }
+});
+it('speaks of no price where honesty about the wrong truffle only changes the good name', () => {
+  const state = reach((s) => s.event?.id === 'wrong' && s.event.step === 'ask'), before = structuredClone(state);
+  apply(state, { type: 'answer', choice: 0 });
+  expect(state.event?.outcome).toBe('honest');
+  expect(state).toEqual({ ...before, rng: state.rng, event: state.event, reputation: before.reputation + 1 });
+  expect(EVENT_WORDS.wrong.outcomes['honest']).not.toMatch(/price|\$|pay/);
+});
+it('has words for every lifeline, and books each under a name', () => {
+  for (const way of Object.keys(LIFELINES) as (keyof typeof LIFELINES)[]) {
+    worded(LIFELINE_WORDS[way], way);
+    const state = Object.assign(newGame(1), { phase: 'lifeline' });
+    apply(state, { type: 'lifeline', way });
+    expect(state.lifeline).toBe(way);
+  }
+});
+it('has a tale for every one that a season can leave, and no spare ones', () => {
+  const told = new Set<string>();
+  for (let seed = 1; seed <= 80; seed += 1) for (const state of orchard(seed)) for (const id of state.tale) told.add(id);
+  // These growers always look for what there is, so one of them has to leave it for once.
+  const lazy = Object.assign(reach((s) => s.phase === 'work' && hasFruit(s) && !s.harvested), { signed: 5 });
+  apply(lazy, { type: 'end' });
+  expect(lazy.tale).toContain('unharvested');
+  for (const id of lazy.tale) told.add(id);
+  expect([...told].sort()).toEqual(Object.keys(TALES).sort());
+});
+it('does not say that nothing fruited when the trees with the fruit were pulled out', () => {
+  const state = Object.assign(reach((s) => s.phase === 'work' && hasFruit(s) && !s.harvested && s.labour >= 4), { signed: 5, cash: 5_000 });
+  apply(state, { type: 'job', job: 'clear', blocks: state.blocks.map(({ id }) => id) });
+  expect(state.blocks.some(({ tree }) => tree !== null)).toBe(false);
+  apply(state, { type: 'end' });
+  expect(state.tale).toContain('barren');
+  expect(TALES['barren']).toBe('There was nothing to dig this winter, and the restaurant was left waiting.');
+});
+it('tells of truffle left in the ground only when there was some', () => {
+  let bare = 0;
+  for (let seed = 1; seed <= 80; seed += 1) {
+    let promised = false, fruit = false;
+    for (const state of orchard(seed)) {
+      if (state.phase === 'work') { promised = state.signed > 0 && state.season % 4 === 3; fruit = hasFruit(state); }
+      else if (state.phase === 'evening' && promised) { expect(state.tale.includes('unharvested'), `seed ${seed}, season ${state.season}`).toBe(fruit); expect(state.tale.includes('barren')).toBe(!fruit); bare += 1; promised = false; }
+    }
+  }
+  expect(bare).toBeGreaterThan(5);
+});
+it('has a name for every sky in every season, and words for every ending and cause', () => {
+  for (const season of SEASONS) for (const sky of ['fair', 'dry', 'wet', 'frost', 'storm', 'still'] as const) expect(SKY_WORDS[season][sky]).toBeTruthy();
+  for (const [name, words] of [...Object.entries(ENDINGS), ...Object.entries(CAUSES)]) worded(words, name);
+});
+it('says of sour ground only what holds however often it was limed', () => {
+  const state = Object.assign(newGame(1), { season: 3 });
+  apply(state, { type: 'job', job: 'plant', blocks: [0] });
+  expect(state.blocks.slice(0, 1).map((block) => [fits(state, 'lime', block), fits(state, 'top', block)])).toEqual([[false, true]]);
+  expect(CAUSES.sour.could).toBe(`A $${JOBS.soil.price} soil test shows it. Heavy lime has to go in before the trees do, and only top-ups can follow.`);
+  // Some of these blocks still bore a little.
+  expect(CAUSES.sour.was).not.toMatch(/nothing/);
+});
