@@ -38,12 +38,12 @@ function drawn(who: Companion, at: Ground, heading: number, column: number, alph
 export const sitting = (who: Companion): Walker => drawn(who, BESIDE, TO_US, SIT, 1);
 
 interface Leg { readonly to: Ground; /** Seconds that it sits there. */ readonly rest: number }
-/** Out along a lane, down another one to the front, and home round the outside, or only round the outside. */
+/** Out along a lane, down another one to the front, and home round the outside, or only round the outside. It never rests among the trees: in a hunt, sitting there means that it has found something. */
 function routeOf(rng: Rng): readonly Leg[] {
   const pick = (from: number, to: number): number => from + Math.floor(rng.next() * (to - from + 1)), rest = (): number => 3 + rng.next() * 4, go = (a: number, b: number, sits = 0): Leg => ({ to: { a, b }, rest: sits });
   const a = pick(-1, 1), b = pick(-2, 0) + 0.5, home = [go(STRIP.a, STRIP.b), go(BESIDE.a, BESIDE.b, rng.next() < 0.5 ? rest() : 0), go(DOOR.a, DOOR.b)], out = go(BESIDE.a, BESIDE.b);
   if (rng.next() < 0.35) return [out, go(STRIP.a, STRIP.b), go(a + rng.next(), STRIP.b, rest()), ...home];
-  return [out, go(STRIP.a, b), go(a, b, rng.next() < 0.6 ? rest() : 0), go(a, STRIP.b, rest()), ...home];
+  return [out, go(STRIP.a, b), go(a, b), go(a, STRIP.b, rest()), ...home];
 }
 
 /** How long it stays away, in seconds: at first, and between two walks. */

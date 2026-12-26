@@ -31,7 +31,13 @@ describe('a companion on its own', () => {
       }
     }
   });
-  it('sits now and then, always at the edge of blocks, and its legs go only while it does', () => {
+  it('sits only outside the fence, since in a hunt a dog that sits among the trees has found something', () => {
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const sits = watch(new Stroll(seed), 1800).filter((one) => one !== null && one.column >= 6);
+      expect(sits.length).toBeGreaterThan(100); expect(new Set(sits.map((one) => one?.layer)).has('trees'), `seed ${String(seed)}`).toBe(false);
+    }
+  });
+  it('stays where it is while it sits, and moves its legs while it does not', () => {
     const seen = watch(new Stroll(3), 1800), sits = seen.filter((one) => one !== null && one.column >= 6);
     expect(sits.length).toBeGreaterThan(100); expect(new Set(seen.flatMap((one) => (one === null ? [] : [one.column])))).toEqual(new Set([0, 1, 2, 3, 4, 5, 6, 7]));
     for (const [i, now] of seen.entries()) { const last = seen[i - 1]; if (now != null && last != null && now.column >= 6 && last.column >= 6) expect(far(now, last)).toBe(0); }
