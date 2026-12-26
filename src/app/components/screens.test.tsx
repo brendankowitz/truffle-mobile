@@ -4,11 +4,12 @@ import '@testing-library/jest-dom/vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { newDog } from '@game/cards';
+import { findRate } from '@game/dog';
 import type { Hunt } from '@game/hunt';
 import { GOAL } from '@game/content';
 import { newGame } from '@game/newGame';
 import type { GameState } from '@game/state';
-import { hasFruit } from '@game/step';
+import { apply, hasFruit, type Command } from '@game/step';
 import { KEY, newProfile, type Profile } from '@progress/profile';
 import { PAGE_IDS, PAGES } from '../../story/almanac';
 import { App } from '../App';
@@ -128,6 +129,23 @@ it('brings Mudge home, plays, and gives a quick lesson', async () => {
   tap('play'); tap('quick');
   expect([state.dog?.played, state.dog?.lessons, state.labour]).toEqual([true, 1, 3]);
   expect(screen.getByTestId('play')).toBeDisabled();
+});
+it.each([
+  // Trust counts as well as schooling, and only play brings it.
+  ['lessons and no play', 5, 0, 'Finds most'], ['three lessons', 3, 0, 'Misses some'], ['lessons and play', 5, 6, 'Finds nearly all'],
+] as const)('says how much Mudge finds by what the rules make of it: %s', async (_, lessons, plays, says) => {
+  const state = orchard({ dog: newDog() });
+  const next = (command: Command): void => { state.labour = 5; if (state.dog !== null) { state.dog.lessons = 0; state.dog.played = false; } apply(state, command); };
+  for (let i = 0; i < lessons; i += 1) next({ type: 'train', well: 1 });
+  for (let i = 0; i < plays; i += 1) next({ type: 'work', what: 'play' });
+  const { state: now } = await at(Object.assign(reach((s) => s.phase === 'work' && hasFruit(s) && !s.harvested), { dog: state.dog }), 'Kennel'), rate = findRate(now, 'mudge');
+  expect(screen.getByTestId('way-mudge')).toHaveTextContent(says);
+  expect(rate >= 0.9 ? 'Finds nearly all' : rate >= findRate(now, 'hire') ? 'Finds most' : 'Misses some').toBe(says);
+});
+it('does not praise a schooled dog that finds less than the hired one', async () => {
+  const { state } = await at(Object.assign(reach((s) => s.phase === 'work' && hasFruit(s) && !s.harvested), { dog: { ...newDog(), schooling: 3.7 } }), 'Kennel');
+  expect(findRate(state, 'mudge')).toBeLessThan(findRate(state, 'hire'));
+  expect(screen.getByTestId('way-mudge')).toHaveTextContent('Misses some');
 });
 it('takes Mudge training', async () => {
   const { game } = await at(orchard({ dog: newDog() }), 'Kennel');
