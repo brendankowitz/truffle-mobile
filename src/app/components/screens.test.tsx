@@ -332,6 +332,27 @@ it('offers the ending again on the title, until the gate has been closed', async
   expect([game.screen, game.profile.run, game.profile.wins]).toEqual(['title', null, 1]);
   expect(screen.queryByTestId('continue')).toBeNull();
 });
+it('shows how the morning goes by and what the dog is doing while nothing else happens, and draws no more than that takes', async () => {
+  const { game } = await at(orchard({ dog: newDog() }), 'Kennel');
+  tap('train'); wait();
+  await vi.waitFor(() => { expect(game.outing?.ready).toBe(true); });
+  const { hunt } = game.outing as Outing, frame = StageStub.last.onFrame.mock.calls[0]?.[0] as (seconds: number) => void, meter = screen.getByRole('meter', { name: 'What is left of the morning' }), mood = screen.getByText(/^Lead Mudge/);
+  const drawn = vi.fn(), stop = game.watch(drawn), before = hunt.left;
+  // To and fro over rows with nothing in them. Nothing happens there that the game tells of.
+  Object.assign(hunt, { truffles: [] });
+  const lead = (x: number): void => { (StageStub.last.toField as unknown as { mockReturnValue: (spot: object) => void }).mockReturnValue({ x, y: 30 }); game.press(0, 0); };
+  for (let i = 0; i < 300; i += 1) { lead(i % 100 < 50 ? 8 : 92); act(() => { frame(1 / 30); }); expect(Math.abs(Number(meter.getAttribute('aria-valuenow')) - hunt.left * 100)).toBeLessThanOrEqual(1); }
+  expect(before - hunt.left).toBeGreaterThan(0.1);
+  expect(drawn.mock.calls.length).toBeLessThan(20);
+  // The scent is lost again without a sound.
+  Object.assign(hunt, { scent: 0.9 });
+  act(() => { frame(1 / 30); game.seeFresh(); });
+  expect(mood).toHaveTextContent('Mudge slows down. Nose to the ground.');
+  for (let i = 0; i < 60 && hunt.dog.mood === 'sniff'; i += 1) act(() => { frame(1 / 30); });
+  expect([hunt.dog.mood, mood.dataset['mood']]).toEqual(['trot', 'trot']);
+  expect(mood).not.toHaveTextContent('Nose to the ground');
+  stop();
+});
 it('does not say that all is forgotten when the save could not be cleared', async () => {
   const { game, kept } = await title({ run: orchard({}), note: 'mine' });
   click('Settings'); wait();

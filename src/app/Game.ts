@@ -68,6 +68,8 @@ export class Game {
   #owed = 0;
   #lift = 0;
   #easing = false;
+  /** What was last to be read of a morning. */
+  #said = '';
   #ambient = 4;
   #paint: { readonly on: boolean; last: number | null } | null = null;
 
@@ -290,6 +292,9 @@ export class Game {
         if (hunt.lift === null) this.#easing = false; else { const by = this.#easing ? 0.02 : each, more = pull(hunt, by); this.#hear(more); if (more.length === 0 && by > 0) this.#changed(); }
         this.#hear(events);
       }
+      // What the header and the dock say of it, which moves without anything happening.
+      const said = `${Math.round(outing.hunt.left * 100)} ${outing.hunt.dog.mood}`;
+      if (said !== this.#said) { this.#said = said; this.#changed(); }
       stage.drawHunt(outing.hunt, this.#lead, seconds);
       return;
     }
