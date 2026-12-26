@@ -163,7 +163,9 @@ export class Game {
   bill(blocks = this.held?.blocks ?? []): Bill { const { held, state } = this; return held === null || state === null ? { labour: 0, cash: 0 } : billOf(state, held.job, blocks.length, held.stock); }
   /** As many of them as there is labour and money for. */
   #within(blocks: readonly number[]): readonly number[] { const { state } = this, some = [...blocks]; if (state === null) return []; while (some.length > 0) { const { labour, cash } = this.bill(some); if (labour <= state.labour && (cash === 0 || cash <= state.cash)) break; some.pop(); } return some; }
-  markAll(): void { if (this.held === null) return; const all = this.#within(this.openBlocks ?? []); this.held = { ...this.held, blocks: this.held.blocks.length === all.length ? [] : all }; this.sound('tap'); this.#changed(); }
+  /** What All marks. */
+  get most(): readonly number[] { return this.#within(this.openBlocks ?? []); }
+  markAll(): void { if (this.held === null) return; const all = this.most; this.held = { ...this.held, blocks: this.held.blocks.length === all.length ? [] : all }; this.sound('tap'); this.#changed(); }
   mark(id: number, on: boolean): void {
     const { held } = this;
     if (held === null || held.blocks.includes(id) === on || !(this.openBlocks ?? []).includes(id)) return;

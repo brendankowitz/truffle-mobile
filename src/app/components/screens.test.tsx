@@ -125,6 +125,17 @@ it('takes a promise to the restaurants in autumn', async () => {
   expect(state.signed).toBe(0);
 });
 
+it.each<readonly [string, Partial<GameState>, number]>([['money', { cash: 200 }, 3], ['labour', { labour: 1 }, 5], ['nothing', {}, 20]])('calls the button None once everything is marked that it would mark, with %s in short supply', async (_, change, most) => {
+  const { game } = await at(orchard(change)), all = (): HTMLElement => screen.getByTestId('all'), marked = (): number => game.held?.blocks.length ?? NaN;
+  tap('job-lime');
+  expect(all()).toHaveTextContent(/^All$/);
+  tap('block-7');
+  expect([marked(), all().textContent]).toEqual([1, 'All']);
+  tap('all');
+  expect([marked(), all().textContent]).toEqual([most, 'None']);
+  tap('all');
+  expect([marked(), all().textContent]).toEqual([0, 'All']);
+});
 it('buys and earns on the farm, and offers tours only after the first truffle', async () => {
   const { state } = await at(orchard({}), 'Farm');
   expect(screen.getByTestId('tour')).toBeDisabled();
