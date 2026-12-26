@@ -81,6 +81,8 @@ const MOMENTS = {
   mudge: [{ ...CAREFUL, dog: true, way: 'mudge' }, (s) => s.phase === 'hunt' && s.firstTruffle !== null && morningOf(s).truffles.length === 3],
   /** The very first one, when nobody yet knows that there are any. */
   firstHunt: [CAREFUL, (s) => s.phase === 'hunt' && s.firstTruffle === null],
+  /** The wrong truffle, where passing it off is seen by nobody, and where it is. */
+  unnoticed: [CAREFUL, (s) => asked('wrong')(s) && after(s, { type: 'answer', choice: 2 }).event?.outcome === 'away'], foundOut: [CAREFUL, (s) => asked('wrong')(s) && after(s, { type: 'answer', choice: 2 }).event?.outcome === 'caught'],
   pigs: [CAREFUL, asked('pigs')], wrong: [CAREFUL, asked('wrong')], cabbage: [CAREFUL, asked('cabbage')],
   /** The moment just before each, so that a test can walk into it. */
   pigsComing: [CAREFUL, (s) => dealt(s) && asked('pigs')(after(s, { type: 'card', pick: 0 }))], cabbageComing: [CAREFUL, (s) => dealt(s) && asked('cabbage')(after(s, { type: 'card', pick: 0 }))],
