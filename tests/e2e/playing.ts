@@ -104,9 +104,11 @@ export async function free(page: Page): Promise<{ readonly top: number; readonly
 
 /** How far a finger goes for a whole lift, and how little of that never tears, however slowly the pictures come. */
 const REACH = 300, GENTLY = 9;
+/** Where a thumb starts to pull: low, but above the button that a patient dog brings up over the dock. */
+async function thumb(page: Page): Promise<{ readonly x: number; readonly y: number }> { const { bottom, width } = await free(page); return { x: width * 0.12, y: bottom - 12 }; }
 /** Draws the truffle out as slowly as it wants: a little, and then a look at how far it has come. */
 export async function lift(page: Page): Promise<void> {
-  const lifting = page.getByTestId('lift'), { width, height } = page.viewportSize() ?? { width: 390, height: 844 }, x = width * 0.12, from = height * 0.85;
+  const lifting = page.getByTestId('lift'), { x, y: from } = await thumb(page);
   await expect(lifting).toBeVisible();
   await page.mouse.move(x, from); await page.mouse.down();
   for (let y = from - GENTLY; y > from - REACH * 1.3 && await lifting.isVisible(); y -= GENTLY) {
@@ -120,9 +122,9 @@ export async function lift(page: Page): Promise<void> {
 const lifted = async (page: Page): Promise<number> => page.evaluate(() => Number(document.querySelector('[data-testid=lift] [role=meter]')?.getAttribute('aria-valuenow') ?? 0));
 /** Pulls at it far too fast, once. */
 export async function yank(page: Page): Promise<void> {
-  const { width, height } = page.viewportSize() ?? { width: 390, height: 844 };
   await expect(page.getByTestId('lift')).toBeVisible();
-  await page.mouse.move(width * 0.12, height * 0.85); await page.mouse.down(); await page.mouse.move(width * 0.12, height * 0.85 - REACH * 0.7); await page.mouse.up();
+  const { x, y } = await thumb(page);
+  await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x, y - REACH * 0.7); await page.mouse.up();
 }
 /** Where a place in the rows is on the screen. */
 export async function onScreen(page: Page, { x, y }: Spot): Promise<{ readonly x: number; readonly y: number }> {

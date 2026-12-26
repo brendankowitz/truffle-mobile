@@ -2,7 +2,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { stepHunt } from '@game/hunt';
 import { newProfile } from '@progress/profile';
-import { comes, lead, lift, press, setOut, tab, tap, yank } from './playing';
+import { awake, comes, lead, lift, press, setOut, tab, tap, yank } from './playing';
 import { after, at, dig, goOn, kept, morningOf, walk } from './saves';
 
 const patient = { settings: { ...newProfile().settings, patient: true } };
@@ -130,6 +130,7 @@ test('whoever plays with keys can lift a truffle for any dog', async ({ page }) 
   await page.keyboard.press('Tab');
   await expect(button).toBeFocused();
   await expect(button).toHaveCSS('opacity', '1');
+  await awake(page);
   await page.keyboard.press('Enter');
   await expect(page.getByTestId('lift')).toHaveCount(0);
   await expect(page.getByText('1 truffle', { exact: true })).toBeVisible();
