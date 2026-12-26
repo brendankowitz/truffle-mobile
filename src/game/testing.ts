@@ -1,0 +1,78 @@
+/** A player who presses anything at all, for the tests that hold the rules. Game code does not import it. */
+import { BLOCKS, COMPANIONS, CONTRACTS, GOAL, JOBS, seasonOf, STOCKS, TREES, type Companion, type JobId, type Lifeline, type Stock, type Tree } from './content';
+import { newGame } from './newGame';
+import { createRng, mixSeed, type Rng } from './rng';
+import type { GameState, Way } from './state';
+import type { Command } from './step';
+
+const pick = <T>(rng: Rng, of: readonly T[]): T => of[Math.floor(rng.next() * of.length)] as T;
+/** Numbers that no button sends. A save cannot tell -0 from 0, so that one is left out. */
+const ODD = [-1, 0, 0.5, 2.5, NaN, Infinity, -Infinity, 1e12, 1e308, BLOCKS] as const;
+const oddOr = (rng: Rng, fair: number): number => (rng.next() < 0.3 ? pick(rng, ODD) : fair);
+const EVERY_BLOCK = Array.from({ length: BLOCKS }, (_, id) => id);
+
+function someBlocks(rng: Rng): number[] {
+  if (rng.next() < 0.5) return EVERY_BLOCK;
+  // Some of them, some twice over, and now and then one that is not there.
+  return Array.from({ length: Math.floor(rng.next() * 12) }, () => oddOr(rng, Math.floor(rng.next() * BLOCKS)));
+}
+
+export const ANY: Readonly<Record<Command['type'], (rng: Rng) => Command>> = {
+  job: (rng) => ({ type: 'job', job: pick(rng, Object.keys(JOBS) as JobId[]), blocks: someBlocks(rng), tree: pick(rng, Object.keys(TREES) as Tree[]), stock: pick(rng, Object.keys(STOCKS) as Stock[]) }),
+  // Every companion, none named, and one that no kennel has.
+  buy: (rng) => ({ type: 'buy', what: pick(rng, ['fence', 'water', 'puppy'] as const), ...pick(rng, [{}, ...[...COMPANIONS, 'toString' as Companion].map((who) => ({ who }))]) }),
+  work: (rng) => ({ type: 'work', what: pick(rng, ['offFarm', 'tour', 'play'] as const) }),
+  train: (rng) => ({ type: 'train', well: oddOr(rng, rng.next()) }),
+  borrow: (rng) => ({ type: 'borrow', amount: oddOr(rng, Math.floor(rng.next() * 20) * 500) }),
+  repay: (rng) => ({ type: 'repay', amount: oddOr(rng, Math.floor(rng.next() * 60) * 1000) }),
+  repayFerris: () => ({ type: 'repayFerris' }),
+  sign: (rng) => ({ type: 'sign', kg: oddOr(rng, pick(rng, CONTRACTS)) }),
+  answer: (rng) => ({ type: 'answer', choice: oddOr(rng, Math.floor(rng.next() * 3)) }),
+  guess: (rng) => ({ type: 'guess', label: pick(rng, ['true', 'tall', 'inspired'] as const) }),
+  goOn: () => ({ type: 'goOn' }),
+  harvest: (rng) => ({ type: 'harvest', way: pick<Way>(rng, ['mudge', 'hire', 'rake']), start: oddOr(rng, Math.floor(rng.next() * BLOCKS)) }),
+  hunted: (rng) => ({ type: 'hunted', result: rng.next() < 0.2 ? null : { found: oddOr(rng, Math.floor(rng.next() * 6)), of: oddOr(rng, 5), quality: oddOr(rng, 0.45 + 0.75 * rng.next()) } }),
+  sell: () => ({ type: 'sell' }),
+  end: () => ({ type: 'end' }),
+  card: (rng) => ({ type: 'card', pick: oddOr(rng, Math.floor(rng.next() * 2)) }),
+  lifeline: (rng) => ({ type: 'lifeline', way: pick<Lifeline>(rng, ['share', 'coop', 'caravan']) }),
+  stay: () => ({ type: 'stay' }),
+  finish: () => ({ type: 'finish' }),
+};
+const TYPES = Object.keys(ANY) as Command['type'][];
+
+/** Enough of an orchard, now and then, that some runs are won. Left to chance alone, none would be. */
+function sensible(rng: Rng, state: GameState): Command {
+  switch (state.phase) {
+    case 'event': return ANY[state.event?.step === 'ask' ? 'answer' : state.event?.step === 'told' ? 'guess' : 'goOn'](rng);
+    case 'hunt': return ANY.hunted(rng);
+    case 'market': return ANY.sell(rng);
+    case 'evening': return ANY.card(rng);
+    case 'lifeline': return ANY.lifeline(rng);
+    case 'won': return ANY[rng.next() < 0.5 ? 'stay' : 'finish'](rng);
+    default: {
+      // Money is earned first, and the loan is paid only once the crop that wins has been seen.
+      if (state.labour > 0 && rng.next() < 0.3) return { type: 'work', what: pick(rng, ['offFarm', 'tour'] as const) };
+      if (seasonOf(state.season) === 'winter' && !state.harvested && rng.next() < 0.6) return { type: 'harvest', way: pick<Way>(rng, ['mudge', 'hire', 'hire', 'rake']), start: Math.floor(rng.next() * BLOCKS) };
+      if (state.bestKg >= GOAL.kg && rng.next() < 0.3) return { type: 'repay', amount: Infinity };
+      // The ground is limed three times and then planted, as soon as each can be done.
+      if (rng.next() < 0.9) {
+        const bare = state.blocks.filter(({ tree }) => tree === null);
+        if (state.season < 3 && bare.some(({ limed }) => !limed)) return { type: 'job', job: 'lime', blocks: EVERY_BLOCK };
+        if (state.season >= 3 && state.season < 12 && bare.length > 0 && seasonOf(state.season) !== 'summer' && state.labour >= 4) return { type: 'job', job: 'plant', blocks: EVERY_BLOCK, tree: 'hazel', stock: 'certified' };
+      }
+      const chance = rng.next();
+      if (chance < 0.2) return { type: 'job', job: pick(rng, ['top', 'tend', 'soil', 'roots', 'traps'] as const), blocks: EVERY_BLOCK };
+      return chance < 0.4 ? ANY[pick(rng, ['train', 'sign', 'buy', 'borrow', 'repayFerris'] as const)](rng) : { type: 'end' };
+    }
+  }
+}
+
+/** Plays one run to its end. `step` is handed each command, and is the one to apply it. The same seed presses the same things. A test may hand in a state to start from. */
+export function randomRun(seed: number, step: (state: GameState, command: Command) => void, state: GameState = newGame(seed)): GameState {
+  const rng = createRng(mixSeed(seed, 0x5eed));
+  // Some people poke at everything, and some mostly tend the orchard.
+  const wild = seed % 3 === 0 ? 0.5 : 0.04;
+  for (let pressed = 0; state.phase !== 'over' && pressed < 5_000; pressed += 1) step(state, rng.next() < wild ? ANY[pick(rng, TYPES)](rng) : sensible(rng, state));
+  return state;
+}

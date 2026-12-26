@@ -1,6 +1,6 @@
 /** Work on the blocks: pick a job, tap the blocks, do it. Or tap a block and hear what is known of it. */
 import type { ReactElement } from 'react';
-import { JOBS, seasonOf, STOCKS, TREES, TREES_A_BLOCK, yearOf, type JobId, type Stock, type Tree } from '@game/content';
+import { GROUND, JOBS, seasonOf, STOCKS, TREES, TREES_A_BLOCK, yearOf, type JobId, type Stock, type Tree } from '@game/content';
 import { ageOf } from '@game/ground';
 import type { Block, GameState } from '@game/state';
 import { fits } from '@game/step';
@@ -49,7 +49,7 @@ function Known({ game, state, block }: { readonly game: Game; readonly state: Ga
     <div className="known">
       <div className="top"><div><b>Block {nameOf(id)}</b><small>{tree === null || stock === null ? `Bare ground${block.doses > 0 ? `, limed ${count(block.doses, 'time')}` : ''}` : `${TREE_WORDS[tree].name}, ${STOCK_WORDS[stock].name.toLowerCase()}, ${age === 0 ? 'just planted' : count(age, 'year')}`}</small></div><button type="button" className="link" onClick={({ detail }) => { game.tapBlock(id); if (detail === 0) document.querySelector<HTMLElement>(`[data-testid=block-${id}]`)?.focus(); }}>Back</button></div>
       <dl>
-        <div><dt>pH</dt><dd className={known.ph !== null && known.ph.value < 7.5 ? 'red' : ''}>{known.ph === null ? 'Not tested' : `${known.ph.value.toFixed(1)}${old(known.ph.at)}`}</dd></div>
+        <div><dt>pH</dt><dd className={known.ph !== null && (known.ph.value < GROUND.full || known.ph.value > GROUND.most) ? 'red' : ''}>{known.ph === null ? 'Not tested' : `${known.ph.value.toFixed(1)}${old(known.ph.at)}`}</dd></div>
         <div><dt>Water</dt><dd>{known.water === null ? 'Not tested' : known.water.value < 30 ? 'Dry' : known.water.value > 60 ? 'Plenty' : 'Enough'}</dd></div>
         {tree !== null && <><div><dt>Black truffle</dt><dd>{known.roots === null ? 'Not tested' : between(known.roots) + old(known.roots.at)}</dd></div><div><dt>Other truffle</dt><dd className={(known.rival?.hi ?? 0) > 0 ? 'red' : ''}>{known.rival === null ? 'Not tested' : between(known.rival)}</dd></div><div><dt>Mating types</dt><dd>{known.mating === null ? 'Not tested' : `${known.mating.value} to ${100 - known.mating.value}`}</dd></div></>}
       </dl>

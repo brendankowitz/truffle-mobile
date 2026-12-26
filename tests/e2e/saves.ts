@@ -81,6 +81,8 @@ const MOMENTS = {
   mudge: [{ ...CAREFUL, dog: true, way: 'mudge' }, (s) => s.phase === 'hunt' && s.firstTruffle !== null && morningOf(s).truffles.length === 3],
   /** The very first one, when nobody yet knows that there are any. */
   firstHunt: [CAREFUL, (s) => s.phase === 'hunt' && s.firstTruffle === null],
+  /** The wrong truffle, where passing it off is seen by nobody, and where it is. */
+  unnoticed: [CAREFUL, (s) => asked('wrong')(s) && after(s, { type: 'answer', choice: 2 }).event?.outcome === 'away'], foundOut: [CAREFUL, (s) => asked('wrong')(s) && after(s, { type: 'answer', choice: 2 }).event?.outcome === 'caught'],
   pigs: [CAREFUL, asked('pigs')], wrong: [CAREFUL, asked('wrong')], cabbage: [CAREFUL, asked('cabbage')],
   /** The moment just before each, so that a test can walk into it. */
   pigsComing: [CAREFUL, (s) => dealt(s) && asked('pigs')(after(s, { type: 'card', pick: 0 }))], cabbageComing: [CAREFUL, (s) => dealt(s) && asked('cabbage')(after(s, { type: 'card', pick: 0 }))],
@@ -95,8 +97,8 @@ const MOMENTS = {
   helped: [{ ...CARELESS, repays: false }, (s) => broke(s) && s.lifeline !== null],
   lastEvening: [{ ...CAREFUL, repays: false }, (s) => dealt(s) && s.season === LAST_SEASON && !s.won],
   /** Only the loan is still in the way, and the money for it is there. */
-  nearlyWon: [{ ...CAREFUL, repays: false }, (s) => working(s) && s.bestKg >= GOAL.kg && s.owed === 0 && s.dog !== null && s.cash > s.loan + 3_000 && s.season < LAST_SEASON - 1],
-  won: [CAREFUL, ({ phase }) => phase === 'won'],
+  nearlyWon: [{ ...CAREFUL, dog: true, way: 'mudge', tests: false, repays: false }, (s) => working(s) && s.bestKg >= GOAL.kg && s.owed === 0 && s.dog !== null && s.cash > s.loan + 3_000 && s.season < LAST_SEASON - 1],
+  won: [{ ...CAREFUL, dog: true, way: 'mudge', tests: false }, ({ phase }) => phase === 'won'],
 } as const satisfies Record<string, readonly [Habits, Stop]>;
 export type Moment = keyof typeof MOMENTS;
 

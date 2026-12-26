@@ -33,7 +33,7 @@ it('never goes by anything that is out of sight', () => {
 
 it('asks for a promise only when the coming winter has something to keep it with', () => {
   let kept = 0;
-  for (let seed = 1; seed <= 80; seed += 1) {
+  for (let seed = 1; seed <= 160; seed += 1) {
     let asked = NaN;
     for (const state of orchard(seed)) {
       if (state.phase !== 'work') continue;
