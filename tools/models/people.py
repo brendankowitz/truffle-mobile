@@ -3,7 +3,7 @@ import math, random, sys
 from press import *
 SIZE = 220
 
-def head(skin, dark, wide=1.0, tall=1.0, jaw=1.0, nose=(1, 1, 1), eyes='open', mouth='shut', brow=INK, lid=None, smile=.03, iris='#4a3423', gaze=(0, 0), front=0):
+def head(skin, dark, wide=1.0, tall=1.0, jaw=1.0, nose=(1, 1, 1), eyes='open', mouth='shut', brow=INK, lid=None, smile=.03, iris='#4a3423', gaze=(0, 0), front=0, brows=.035):
     p = [ball(.5, (0, 0, 0), skin, (.86 * wide, .84, 1.04 * tall)), ball(.36, (0, .10, -.30 * tall), skin, (.98 * jaw, .86, .80)),
          cyl(.19, .5, (0, -.04, -.95), skin), ball(.115, (-.43 * wide, 0, -.05), skin, (.5, .8, 1.2)), ball(.115, (.43 * wide, 0, -.05), skin, (.5, .8, 1.2))]
     nx, ny, nz = nose
@@ -13,7 +13,7 @@ def head(skin, dark, wide=1.0, tall=1.0, jaw=1.0, nose=(1, 1, 1), eyes='open', m
         if eyes == 'open':
             p += [ball(.092, (ex, .345, .07), '#fbf6e8', (1.1, .8, .92)), *pupil(ex, gaze, iris), ball(.100, (ex, .338, .098 + (.024 if any(gaze) else 0)), lid or skin, (1.12, .82, .78), rot=(-.2, 0, 0))]
         else: p += [ball(.098, (ex, .345, .07), lid or skin, (1.12, .82, .92)), tube([(ex - .085, .405, .055), (ex, .432, .030), (ex + .085, .405, .055)], .010, INK)]
-        up = .035 if any(gaze) else .012 if mouth == 'smile' else 0   # the brows go up with a glance
+        up = brows if any(gaze) else .012 if mouth == 'smile' else 0   # the brows go up with a glance, unless a hat sits on them
         p.append(tube([(ex - .10, .385, .235 + up - (.03 if x < 0 else -.0)), (ex, .43, .265 + up), (ex + .10, .385, .235 + up - (.03 if x > 0 else -.0))], .026, brow))
         if mouth == 'smile': p.append(ball(.105, (ex * 1.06, .352, -.050), skin, (1.15, .82, .82)))   # a cheek that pushes the lower lid up
     z = -.315 * tall
@@ -58,7 +58,7 @@ def okafor(**k):
     return [q for q in p if q]
 
 def trevor(**k):
-    s = '#dc9a7a'; p = head(s, '#7a3326', 1.10, .94, 1.16, (1.6, 1.3, 1.0), brow='#a5633a', smile=.06, iris='#5f7f45', front=.055, **k)
+    s = '#dc9a7a'; p = head(s, '#7a3326', 1.10, .94, 1.16, (1.6, 1.3, 1.0), brow='#a5633a', smile=.06, iris='#5f7f45', front=.055, brows=0, **k)
     p += [ball(.37, (0, .13, -.36), '#b9703f', (1.12, .84, .74), rough=.13, size=.22), ball(.12, (-.10, .43, -.225), '#b9703f', (1.2, .6, .5), rough=.15, size=.3), ball(.12, (.10, .43, -.225), '#b9703f', (1.2, .6, .5), rough=.15, size=.3)]
     if k.get('mouth') == 'open': p += [ball(.075, (0, .455, -.335), '#5a2320', (1.2, .5, .7))]
     elif k.get('mouth', 'shut') == 'shut': p += [tube([(-.09, .465, -.300), (0, .485, -.315), (.09, .465, -.300)], .016, '#7a3326')]

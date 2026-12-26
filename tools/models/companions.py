@@ -289,7 +289,8 @@ def piglet(s, fine, camera):
         return pick(len(p), '#f6c8b6', ((tag == 1) & (((h[:, 0] - .62) / .30) ** 2 + ((np.abs(h[:, 1]) - .80) / .34) ** 2 + ((h[:, 2] + .42) / .20) ** 2 < 1), '#f0a99b'), (body & (blot(-.35, .55, .80, .62) | blot(.62, -.85, .62, .50)), '#dd9150'), (body & (blot(.55, .80, .62, .36) | blot(-.05, -.95, .35, .40)), '#5a413b'), ((tag == 1) & (h[:, 0] > .98) & (np.abs(h[:, 1]) < .7), '#f1ad9f'))
     low, neck = chest + V(.02, 0, .01), skull - H[0] * R * .25; u = unit(neck - low); mid = low + (neck - low) * .62
     round_ = lambda p: (np.abs((p - mid) @ u) < .017) & (np.linalg.norm(p - mid, axis=-1) < rc * 1.9)
-    def paint(p, tag): out = coat(p, tag); out[round_(p) & (tag < 2)] = c['collar']; return out
+    hidden = skull[2] + R * .70 if s['tilt'] != s.get('nape', s['tilt']) else 9   # behind a head that tilts, the top of the collar would peep out as a sliver
+    def paint(p, tag): out = coat(p, tag); out[round_(p) & (tag < 2) & (p[:, 2] < hidden)] = c['collar']; return out
     add(solids, paint, tuft=lambda p: .007 * round_(p) + .0025 * ripple(p - skull, .045, 4) * (p[..., 2] > .08)); add(hooves, flat('#7a564b'), fine=fine * .6)
     # ---- a curl of a tail
     lift, wag = s['tail']; root = hip - spine[0] * rh * .86 + V(0, 0, rh * .46); curl = [root + V(.02 - .095 * v, .040 * math.sin(v * 9.4 + wag), .026 - .038 * math.cos(v * 9.4 + wag) + .045 * v) for v in np.linspace(0, 1, 17)]
