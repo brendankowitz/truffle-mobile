@@ -41,6 +41,13 @@ async function at(run: GameState, tab?: 'Farm' | 'Kennel' | 'Bank'): Promise<{ g
 }
 const orchard = (change: Partial<GameState>): GameState => Object.assign(newGame(5), change);
 
+it.each([[7.4, true], [7.5, false], [8.3, false], [8.4, true]])('shows a tested pH of %f in red, %s, as it does all that costs a harvest', async (value, red) => {
+  const run = orchard({ season: 1 });
+  Object.assign(run.blocks[5] ?? {}, { known: { ...run.blocks[5]?.known, ph: { value, at: 1 } } });
+  await at(run);
+  tap('block-5');
+  expect(screen.getByText(value.toFixed(1)).classList.contains('red')).toBe(red);
+});
 it('opens a first orchard with one tap', async () => {
   const { game } = await title();
   expect(screen.queryByTestId('continue')).toBeNull();
