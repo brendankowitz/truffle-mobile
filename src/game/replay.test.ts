@@ -289,9 +289,9 @@ describe('what is written down as it happens', () => {
 });
 
 /** Dressings before the trees, and top-ups in how many springs after them. */
-interface Plan { readonly stock: Stock; readonly limes: number; readonly tops: number; readonly topFrom?: number }
+interface Plan { readonly stock: Stock; readonly limes: number; readonly tops: number; readonly topFrom?: number; readonly tended?: boolean }
 /** One orchard to its end by the rules, with money enough: only the ground is of interest here. */
-function played(seed: number, { stock, limes, tops, topFrom = 1 }: Plan): { readonly state: GameState; readonly first: readonly number[] } {
+function played(seed: number, { stock, limes, tops, topFrom = 1, tended = true }: Plan): { readonly state: GameState; readonly first: readonly number[] } {
   const first: number[] = [];
   const state = Object.assign(newGame(seed), { cash: 1_000_000, fence: true, irrigation: true }), now = (): GameState['phase'] => state.phase;
   const all = (job: JobId): void => {
@@ -311,7 +311,7 @@ function played(seed: number, { stock, limes, tops, topFrom = 1 }: Plan): { read
       if (season < limes) all('lime');
       if (season >= 3 && season < 8) all('plant');
       if (seasonOf(season) === 'spring' && year >= topFrom && year < topFrom + tops) all('top');
-      if (seasonOf(season) === 'summer') all('tend');
+      if (tended && seasonOf(season) === 'summer') all('tend');
       apply(state, { type: 'harvest', way: 'hire', start: 5 });
       if (now() === 'work') apply(state, { type: 'end' });
     }
@@ -336,6 +336,9 @@ describe('the cause that is named', () => {
   });
   it('is never the trees where they came with roots worth having', () => {
     for (const stock of ['certified', 'bargain', 'diy'] as const) for (const limes of [0, 2, 3]) for (const { cause, first } of named({ stock, limes, tops: 0 })) if (cause === 'thin') expect(first, `${stock}, limed ${limes} times`).toBeLessThan(40);
+  });
+  it('is never the trees where they came with roots worth having, though the ground was only mended after them and nobody tended it', () => {
+    for (const stock of ['certified', 'bargain', 'diy'] as const) for (const limes of [1, 2]) for (const { cause, first } of named({ stock, limes, tops: 9, tended: false })) if (cause === 'thin') expect(first, `${stock}, limed ${limes} times`).toBeLessThan(40);
   });
   it('is still the trees where there was hardly anything on them, in sweet ground and in sour', () => {
     expect(share(named({ stock: 'bargain', limes: 3, tops: 9 }), 'thin')).toBeGreaterThan(0.8);
