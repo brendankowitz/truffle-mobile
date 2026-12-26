@@ -317,6 +317,21 @@ it('forgets everything only when asked twice', async () => {
   expect([game.screen, game.state]).toEqual(['title', null]);
 });
 
+it('offers the ending again on the title, until the gate has been closed', async () => {
+  const run = reach((s) => s.phase === 'won');
+  apply(run, { type: 'finish' });
+  const { game } = await title({ run, orchards: 1, wins: 1, carry: { cash: 1200, reputation: 0, mudge: false } });
+  expect(screen.getByTestId('continue')).toHaveTextContent(/^How it ended/);
+  expect(screen.getByTestId('start')).toHaveTextContent('A new orchardYou bring some savings');
+  tap('start');
+  expect(screen.getByTestId('start')).toHaveTextContent('Leave the old one?');
+  tap('continue'); wait();
+  tap('ground'); wait();
+  expect(screen.getByRole('dialog', { name: 'What the ground knew' })).toBeInTheDocument();
+  tap('leave');
+  expect([game.screen, game.profile.run, game.profile.wins]).toEqual(['title', null, 1]);
+  expect(screen.queryByTestId('continue')).toBeNull();
+});
 it('does not say that all is forgotten when the save could not be cleared', async () => {
   const { game, kept } = await title({ run: orchard({}), note: 'mine' });
   click('Settings'); wait();

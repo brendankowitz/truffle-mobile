@@ -89,15 +89,27 @@ for (const [now, moment, into, out] of SHEETS) {
   });
 }
 
-test('a run that is over stays over, and the title offers a new orchard', async ({ page }) => {
-  const state = at('lastEvening');
+test('the ending comes back until the gate is closed, and what it brought is counted once', async ({ page }) => {
+  const state = at('lastEvening'), over = after(state, CARD);
   await goOn(page, state);
   await pick(page);
   await comes(page, 'over');
+  const once = await kept(page);
+  expect([once.run, once.carry]).toEqual([over, carryFrom(over)]);
+  await page.reload();
+  await expect(page.getByTestId('continue')).toContainText('How it ended');
+  await expect(page.getByTestId('start')).toContainText('A new orchard');
+  await tap(page, 'continue');
+  await comes(page, 'over');
+  await tap(page, 'ground');
+  await expect(page.getByRole('dialog', { name: 'What the ground knew' })).toBeVisible();
+  expect(await kept(page)).toEqual(once);
+  await tap(page, 'leave');
+  await expect(page.getByTestId('continue')).toHaveCount(0);
   await page.reload();
   await expect(page.getByTestId('start')).toContainText('A new orchard');
   await expect(page.getByTestId('continue')).toHaveCount(0);
-  expect((await kept(page)).carry).toEqual(carryFrom(after(state, CARD)));
+  expect(await kept(page)).toEqual({ ...once, run: null });
   await tap(page, 'start');
   await expect(page.getByRole('dialog', { name: 'Trufflewick is yours' })).toBeVisible();
 });

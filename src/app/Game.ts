@@ -97,7 +97,7 @@ export class Game {
   /** Nothing moves on a page that is being left. It looks again when it comes back. */
   #leave(): void { if (this.#later() === null) this.#save(); this.#sound.suspend(); this.#letLead(); }
   /** Whether the game is still where it was, and has not stepped back to the title. */
-  #save(): boolean { if (!this.kept) return true; this.profile = { ...this.profile, run: this.state === null ? this.profile.run : this.state.phase === 'over' ? null : this.state }; return this.#write(); }
+  #save(): boolean { if (!this.kept) return true; this.profile = { ...this.profile, run: this.state ?? this.profile.run }; return this.#write(); }
   /** Nothing else writes. A later game is given way to, and one that only a newer version can read is left alone. */
   #write(): boolean {
     if (this.#overtaken() || (!this.kept && !parseProfile(this.#seen).writable)) return false;
@@ -132,7 +132,8 @@ export class Game {
 
   /** Whatever was picked up belongs to the orchard that is being left. */
   #letGo(): void { this.held = null; this.chosen = null; this.below = false; this.way = null; this.letter = false; this.firstEver = false; this.fresh = null; }
-  title(): void { this.#save(); this.#show ??= showpiece(); this.#letGo(); this.state = null; this.#go('title'); }
+  /** Whoever goes there from a run that is over has closed its gate. Until then it stays in the save, to be looked at again. */
+  title(): void { if (this.state?.phase === 'over') { this.state = null; this.profile = { ...this.profile, run: null }; } this.#save(); this.#show ??= showpiece(); this.#letGo(); this.state = null; this.#go('title'); }
   begin(): void { this.state = newGame(freshSeed(), this.profile.carry); this.profile = { ...this.profile, orchards: this.profile.orchards + 1 }; this.tab = 'ground'; this.letter = true; this.sound('season'); if (this.#save()) this.#go('play'); }
   goOn(): void {
     const { run } = this.profile;

@@ -102,12 +102,41 @@ describe('saving', () => {
     window.dispatchEvent(new Event('pagehide'));
     expect(kept.profile()).toEqual(newProfile());
   });
-  it('carries over money and the dog when the book is closed, and drops the run', async () => {
+  it('keeps a run that is over until its gate is closed, and counts it once, however often it is looked at', async () => {
+    const run = reach((s) => s.phase === 'won'), { game, kept } = await playing(run, { orchards: 1 });
+    game.do({ type: 'finish' });
+    const { text } = kept, once = kept.profile();
+    expect([once.run?.phase, once.run?.ending, once.wins, once.orchards, once.bestKg]).toEqual(['over', 'won', 1, 1, run.bestKg]);
+    // The page is left and comes back, is loaded again, and is open in two windows.
+    window.dispatchEvent(new Event('pagehide')); window.dispatchEvent(new Event('pageshow'));
+    expect([game.screen, kept.text]).toEqual(['play', text]);
+    const again = (await open(kept)).game, third = (await open(kept)).game;
+    for (const one of [again, third]) {
+      one.goOn();
+      one.do({ type: 'finish' }); one.do({ type: 'end' });
+      expect([one.screen, one.state, kept.text]).toEqual(['play', once.run, text]);
+    }
+    again.write('Lime first.');
+    again.title();
+    expect([again.screen, kept.profile()]).toEqual(['title', { ...once, note: 'Lime first.', run: null }]);
+    // The gate that is closed in one window is closed in the others.
+    third.title();
+    expect([third.profile.run, third.profile.note, kept.profile()]).toEqual([null, 'Lime first.', { ...once, note: 'Lime first.', run: null }]);
+  });
+  it('starts a new orchard over a run that is over, with what that one left', async () => {
+    const run = Object.assign(reach((s) => s.phase === 'won'), { cash: 25_000 }), { game, kept } = await playing(run, { orchards: 1 });
+    game.do({ type: 'finish' });
+    const again = (await open(kept)).game;
+    again.begin();
+    expect(again.state).toMatchObject({ season: 0, phase: 'work', cash: 72_500 });
+    expect(kept.profile()).toMatchObject({ orchards: 2, wins: 1, run: { season: 0, phase: 'work' } });
+  });
+  it('carries over money and the dog when the book is closed, and drops the run with the gate', async () => {
     const run = reach((s) => s.phase === 'won');
     Object.assign(run, { cash: 25_000, reputation: 9, dog: newDog() });
     const { game, kept } = await playing(run);
     game.do({ type: 'finish' });
-    expect(kept.profile()).toMatchObject({ run: null, wins: 1, bestKg: run.bestKg, carry: { cash: 2500, reputation: 2, mudge: true } });
+    expect(kept.profile()).toMatchObject({ run: { phase: 'over' }, wins: 1, bestKg: run.bestKg, carry: { cash: 2500, reputation: 2, mudge: true } });
     game.title();
     expect([game.state, kept.profile().run]).toEqual([null, null]);
     game.begin();
