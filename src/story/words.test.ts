@@ -36,6 +36,13 @@ it('has words for every event, each of its choices and everything that can come 
     expect([...came].sort(), id).toEqual(Object.keys(words.outcomes).sort());
   }
 });
+it('speaks of no price where honesty about the wrong truffle only changes the good name', () => {
+  const state = reach((s) => s.event?.id === 'wrong' && s.event.step === 'ask'), before = structuredClone(state);
+  apply(state, { type: 'answer', choice: 0 });
+  expect(state.event?.outcome).toBe('honest');
+  expect(state).toEqual({ ...before, rng: state.rng, event: state.event, reputation: before.reputation + 1 });
+  expect(EVENT_WORDS.wrong.outcomes['honest']).not.toMatch(/price|\$|pay/);
+});
 it('has words for every lifeline, and books each under a name', () => {
   for (const way of Object.keys(LIFELINES) as (keyof typeof LIFELINES)[]) {
     worded(LIFELINE_WORDS[way], way);
