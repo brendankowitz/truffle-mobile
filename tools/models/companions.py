@@ -233,7 +233,7 @@ def animal(who, s, fine=.008, camera=None):
                 # Where a leg lies against the body, and between the toes: a sitting puppy, not a bag.
                 own = {i: np.min([q['d'](p) for q in solids if q['tag'] == i], 0) for i in range(6)}
                 for i, high in ((2, .56), (3, .56), (4, .95), (5, .95)):
-                    rest = np.min([own[j] for j in own if j != i], 0); out[(np.abs(own[i] - rest) < .0045) & (tag != 1) & (p[:, 2] < chest[2] * high) & (p[:, 2] > .012)] = INK
+                    rest = np.min([own[j] for j in own if j != i], 0); out[(np.abs(own[i] - rest) < .0045) & (own[i] < .02) & (tag != 1) & (tag < 6) & (p[:, 2] < chest[2] * high) & (p[:, 2] > .012)] = INK
                 for foot, wide_ in feet: q = p - foot; out[(tag > 1) & (tag < 6) & (q[:, 0] > wide_ * .75) & (p[:, 2] < wide_ * .95) & (np.abs(np.abs(q[:, 1]) - wide_ * .34) < .0035)] = INK
             if soft:
                 # From under the nose a short line down, and from there a small curve under either lip with a corner that turns up.
