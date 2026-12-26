@@ -24,7 +24,22 @@ import { useSure } from './useSure';
 
 const TABS: readonly { readonly id: Tab; readonly name: string; readonly icon: string }[] = [{ id: 'ground', name: 'Ground', icon: 'lime' }, { id: 'farm', name: 'Farm', icon: 'work' }, { id: 'kennel', name: 'Kennel', icon: 'dog' }, { id: 'bank', name: 'Bank', icon: 'bank' }];
 
-export function Play({ game, state }: { readonly game: Game; readonly state: GameState }): ReactElement {
+interface Props { readonly game: Game; readonly state: GameState }
+export function Play({ game, state }: Props): ReactElement {
+  return (
+    <>
+      <Farmstead game={game} state={state} />
+      <Unsaved saves={game.saves} hunting={game.outing !== null} />
+    </>
+  );
+}
+/** Always there, and empty at first: a screen reader only tells of what changes in it. On a morning out it would lie over the rows. */
+function Unsaved({ saves, hunting }: { readonly saves: boolean; readonly hunting: boolean }): ReactElement {
+  const [says, setSays] = useState('');
+  useEffect(() => { const soon = setTimeout(() => { setSays(saves ? '' : 'Nothing is saved'); }, 100); return () => { clearTimeout(soon); }; }, [saves]);
+  return <p className={hunting ? 'unseen' : 'unsaved'} aria-live="polite" data-testid="unsaved">{says}</p>;
+}
+function Farmstead({ game, state }: Props): ReactElement {
   const top = useRef<HTMLDivElement>(null), bottom = useRef<HTMLDivElement>(null), [ledger, setLedger] = useState(false), hunting = game.outing !== null, working = state.phase === 'work' && !hunting;
   // While blocks are being picked, the land gets the room.
   const picking = game.held !== null || game.way !== null, covered = !working || ledger || game.letter;

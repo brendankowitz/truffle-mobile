@@ -68,13 +68,13 @@ export function otherwise(state: GameState, seed: number): GameState {
   Object.assign(other, { rng: Math.floor(some(1e9)), late: Math.floor(some(3)), storm: some(1) < 0.5 ? null : 19, luck: 0.5 + some(1), market: 0.5 + some(1), seed: Math.floor(some(1e9)) });
   return other;
 }
-export interface Kept extends ProfileStore { text: string | null; writes: number; readonly profile: () => Profile }
+export interface Kept extends ProfileStore { text: string | null; writes: number; /** As when the phone is full. */ full: boolean; readonly profile: () => Profile }
 /** A store that remembers. Faces and leaves keep still, so that nothing runs on a timer. */
 export function store(profile: Partial<Profile> | string = {}): Kept {
   const fresh = newProfile();
   const kept: Kept = {
-    text: typeof profile === 'string' ? profile : JSON.stringify({ ...fresh, settings: { ...fresh.settings, calm: true }, ...profile }), writes: 0,
-    read: () => kept.text, write: (text) => { kept.text = text; kept.writes += 1; },
+    text: typeof profile === 'string' ? profile : JSON.stringify({ ...fresh, settings: { ...fresh.settings, calm: true }, ...profile }), writes: 0, full: false,
+    read: () => kept.text, write: (text) => { if (kept.full) return false; kept.text = text; kept.writes += 1; return true; },
     profile: () => JSON.parse(kept.text ?? 'null') as Profile,
   };
   return kept;

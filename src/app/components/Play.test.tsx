@@ -11,7 +11,7 @@ beforeEach(() => { vi.stubGlobal('matchMedia', () => ({ matches: false, addEvent
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 const said = (state: GameState): string | null => {
-  cleanup(); render(<Play game={new Game({ read: () => null, write: () => undefined })} state={state} />);
+  cleanup(); render(<Play game={new Game({ read: () => null, write: () => true })} state={state} />);
   return screen.queryByTestId('forecast')?.textContent ?? null;
 };
 it('says nothing about the summer until somebody has been asked', () => { expect(said(newGame(1))).toBeNull(); });

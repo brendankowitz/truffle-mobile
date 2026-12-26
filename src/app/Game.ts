@@ -1,4 +1,5 @@
 /** Runs everything outside the interface: which screen is up, what is saved, what is held, and what is on the canvas. */
+import { isRecord } from '@game/check';
 import { seasonOf, type JobId, type Stock, type Tree, type Lifeline } from '@game/content';
 import { findRate, NATURE } from '@game/dog';
 import { cropOf } from '@game/ground';
@@ -52,6 +53,15 @@ export class Game {
   version = 0;
   kept: boolean;
   readonly #store: ProfileStore;
+  /** What this page last read or wrote there, to the letter. Anything else that can be read is a later game. */
+  #seen: string | null;
+  /**
+   * What it wrote or read before that. When the browser loses its last writes, one of these is back, and nobody has played
+   * on. WebKit loses up to half a second of them: four quick taps, each of which writes twice at most.
+   */
+  #own: readonly string[] = [];
+  /** The store took nothing the last time. */
+  #full = false;
   readonly #sound = new SoundEngine(() => { this.#leave(); });
   readonly #watchers = new Set<() => void>();
   readonly #lessMotion = window.matchMedia(LESS_MOTION);
@@ -64,6 +74,8 @@ export class Game {
   #owed = 0;
   readonly #pull = new Pull(TICK * 1000);
   #easing = false;
+  /** What was last to be read of a morning. */
+  #said = '';
   #ambient = 4;
   #paint: { readonly on: boolean; last: number | null } | null = null;
   /** What was held and chosen before the finger came down, and how things stood after the last that it did. */
@@ -71,12 +83,15 @@ export class Game {
 
   constructor(store: ProfileStore) {
     this.#store = store;
-    const { profile, writable } = parseProfile(store.read());
+    this.#seen = store.read();
+    const { profile, writable } = parseProfile(this.#seen);
     this.profile = profile; this.kept = writable;
     this.#lessMotion.addEventListener('change', () => { this.#settle(); });
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') this.#leave(); else { this.#sound.resume(); this.#overtaken(); } this.#stage?.rest(document.visibilityState === 'hidden'); });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') this.#leave(); else { this.#sound.resume(); this.#stepBack(); } this.#stage?.rest(document.visibilityState === 'hidden'); });
     window.addEventListener('pagehide', () => { this.#leave(); });
-    window.addEventListener('pageshow', () => { this.#overtaken(); });
+    // An event is only ever about another window, so what that one wrote is no longer just this one's own.
+    window.addEventListener('storage', ({ newValue }) => { this.#own = this.#own.filter((text) => text !== newValue); });
+    window.addEventListener('pageshow', () => { this.#stepBack(); });
     // Other pages of the same site write things too.
     window.addEventListener('storage', ({ key }) => { if (key === KEY || key === null) this.#stepBack(); });
     // A browser only lets sound start inside a tap, or inside a key that does the same.
@@ -87,16 +102,37 @@ export class Game {
   readonly watch = (watcher: () => void): (() => void) => { this.#watchers.add(watcher); return () => { this.#watchers.delete(watcher); }; };
   #changed(): void { this.version += 1; for (const watcher of this.#watchers) watcher(); }
   #go(screen: Screen): void { this.screen = screen; this.#changed(); }
-  /** Another tab has played on. What it saved is the later game, so this one steps back, also from one that only a newer version can read. */
-  #stepBack(): void { const other = parseProfile(this.#store.read()); this.kept = other.writable; this.profile = other.writable ? other.profile : { ...other.profile, settings: this.profile.settings }; this.#settle(); if (this.screen === 'loading' || this.screen === 'failed') return; this.#letGo(); this.state = null; this.outing = null; this.#from = 'title'; this.#stage?.closeHunt(); this.#go('title'); }
-  /** Whether what is saved is from a newer version by now. No event tells a page that was asleep. The first time it is found out, the player is told so on the title. */
-  #overtaken(): boolean { if (parseProfile(this.#store.read()).writable) return false; if (this.kept) this.#stepBack(); return true; }
+  /** Takes what another tab has saved for the later game, also one that only a newer version can read, and goes back to the title. */
+  #take({ profile, writable }: ReturnType<typeof parseProfile>): void { this.kept = writable; this.profile = writable ? profile : { ...profile, settings: this.profile.settings }; this.#settle(); if (this.screen === 'loading' || this.screen === 'failed') return; this.#letGo(); this.state = null; this.outing = null; this.#from = 'title'; this.#stage?.closeHunt(); this.#go('title'); }
+  /** What somebody else has saved since this page last read or wrote. Nothing, when the browser has cleared or damaged it, or has lost the last writes: then what is played here is all there is. */
+  #later(): string | null { const now = this.#store.read(); return now === null || now === this.#seen || this.#own.includes(now) || !whole(now) ? null : now; }
+  /** What is there by now. A save from a newer version is never this page's own. */
+  #saw(text: string | null): void { if (this.kept && this.#seen !== null && text !== this.#seen) this.#own = [...this.#own, this.#seen].slice(-8); this.#seen = text; }
+  /** Steps back when there is a later game by now, and says whether it did. No event tells a page that was asleep. That a newer version is needed is told once, on the title. */
+  #stepBack(): boolean {
+    const now = this.#later(), known = this.kept;
+    if (now === null) { this.#free(); return false; }
+    this.#saw(now);
+    const other = parseProfile(now);
+    if (other.writable || known) this.#take(other);
+    return other.writable || known;
+  }
+  /** The save from a newer version is gone, and nothing later has come in its place. */
+  #free(): void { const now = this.#store.read(); if (this.kept || now === this.#seen) return; this.#seen = now; this.kept = true; this.#changed(); }
   /** Nothing moves on a page that is being left. It looks again when it comes back. */
-  #leave(): void { if (parseProfile(this.#store.read()).writable) this.#save(); this.#sound.suspend(); this.#letLead(); }
+  #leave(): void { if (this.#later() === null) this.#save(); this.#sound.suspend(); this.#letLead(); }
   /** Whether the game is still where it was, and has not stepped back to the title. */
-  #save(): boolean { if (!this.kept) return true; this.profile = { ...this.profile, run: this.state === null ? this.profile.run : this.state.phase === 'over' ? null : this.state }; return this.#write(); }
-  /** Nothing else writes. A save that only a newer version can read is left alone. */
-  #write(): boolean { if (this.#overtaken()) return false; this.kept = true; this.#store.write(JSON.stringify(this.profile)); return true; }
+  #save(): boolean { if (!this.kept && this.#stepBack()) return false; if (!this.kept) return true; this.profile = { ...this.profile, run: this.state ?? this.profile.run }; return this.#write(); }
+  /** Nothing else writes. A later game is given way to, and one that only a newer version can read is left alone. */
+  #write(): boolean {
+    if (this.#stepBack() || (!this.kept && !parseProfile(this.#seen).writable)) return false;
+    const before = this.#store.read(), text = JSON.stringify(this.profile), full = !this.#store.write(text);
+    this.#saw(full ? before : text); this.kept = true;
+    if (full !== this.#full) { this.#full = full; this.#changed(); }
+    return true;
+  }
+  /** Whether what is played now is being saved. */
+  get saves(): boolean { return this.kept && !this.#full; }
   sound(name: CueName, more: Partial<Cue> = {}): void { if (this.profile.settings.sound) this.#sound.play([{ name, ...more }]); }
 
   attach(host: HTMLElement): void { if (this.#host !== null) return; this.#host = host; void this.start(); }
@@ -121,7 +157,8 @@ export class Game {
 
   /** Whatever was picked up belongs to the orchard that is being left. */
   #letGo(): void { this.held = null; this.chosen = null; this.below = false; this.way = null; this.letter = false; this.firstEver = false; this.fresh = null; }
-  title(): void { this.#save(); this.#show ??= showpiece(); this.#letGo(); this.state = null; this.#go('title'); }
+  /** Whoever goes there from a run that is over has closed its gate. Until then it stays in the save, to be looked at again. */
+  title(): void { if (this.state?.phase === 'over') { this.state = null; this.profile = { ...this.profile, run: null }; } this.#save(); this.#show ??= showpiece(); this.#letGo(); this.state = null; this.#go('title'); }
   begin(): void { this.state = newGame(freshSeed(), this.profile.carry); this.profile = { ...this.profile, orchards: this.profile.orchards + 1 }; this.tab = 'ground'; this.letter = true; this.sound('season'); if (this.#save()) this.#go('play'); }
   goOn(): void {
     const { run } = this.profile;
@@ -134,10 +171,17 @@ export class Game {
   back(): void { if (this.screen === 'almanac') this.profile = { ...this.profile, unread: [] }; if (this.#save()) this.#go(this.#from); }
   set(settings: Partial<Settings>): void { this.profile = { ...this.profile, settings: { ...this.profile.settings, ...settings } }; if (!this.profile.settings.sound) this.#sound.close(); this.#settle(); this.#save(); }
   write(note: string): void { this.profile = { ...this.profile, note: note.slice(0, 400) }; this.#save(); this.#changed(); }
-  forget(): void { this.clear(); this.#from = 'title'; this.title(); }
+  forget(): boolean { if (!this.clear()) return false; this.#from = 'title'; this.title(); return true; }
   broke(): void { this.#leave(); }
-  /** Lets go of everything in memory too, or it would be saved again as the page is left. */
-  clear(): void { if (this.#overtaken()) return; this.profile = newProfile(); this.state = null; this.outing = null; this.#write(); }
+  /** Whether it worked. It lets go of everything in memory too, or it would be saved again as the page is left. */
+  clear(): boolean {
+    if (this.#stepBack()) return false;
+    const { profile } = this;
+    this.profile = newProfile();
+    if (!this.#write() || this.#full) { this.profile = profile; return false; }
+    this.state = null; this.outing = null;
+    return true;
+  }
 
   /** Every command goes through here, and is saved. */
   do(command: Command): void {
@@ -287,6 +331,9 @@ export class Game {
         if (hunt.lift === null) { this.#easing = false; this.#pull.clear(); } else { const by = this.#easing ? 0.02 : this.#pull.take(ticks - tick), more = pull(hunt, by); this.#hear(more); if (more.length === 0 && by > 0) this.#changed(); }
         this.#hear(events);
       }
+      // What the header and the dock say of it, which moves without anything happening.
+      const said = `${Math.round(outing.hunt.left * 100)} ${outing.hunt.dog.mood}`;
+      if (said !== this.#said) { this.#said = said; this.#changed(); }
       stage.drawHunt(outing.hunt, this.#lead, seconds);
       return;
     }
@@ -303,6 +350,10 @@ export class Game {
   }
 }
 
+/** Whether a save can be taken for what somebody played, and has not lost its run. */
+function whole(text: string): boolean {
+  try { const raw: unknown = JSON.parse(text), { profile, writable } = parseProfile(text); return !writable || (isRecord(raw) && raw['version'] === 1 && (raw['run'] === null || profile.run !== null)); } catch { return false; }
+}
 /** An orchard in its good years, for behind the title. */
 export function showpiece(): GameState {
   const state = newGame(41);

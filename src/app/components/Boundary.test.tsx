@@ -6,7 +6,7 @@ import { tapMade } from '../drive.testkit';
 import { Boundary } from './Boundary';
 
 let clock = 0;
-const again = vi.fn<(broke: boolean) => void>(), reload = vi.fn(), broke = vi.fn(), clear = vi.fn();
+const again = vi.fn<(broke: boolean) => void>(), reload = vi.fn(), broke = vi.fn(), clear = vi.fn(() => true);
 function Child({ breaks }: { readonly breaks: boolean }): React.ReactElement { if (breaks) throw new Error('broken'); return <p>all well</p>; }
 const show = (breaks = true): void => { render(<Boundary broke={broke} clear={clear}><Child breaks={breaks} /></Boundary>); };
 const button = (name: string): HTMLElement => screen.getByRole('button', { name });
@@ -52,6 +52,17 @@ it('offers clearing once the newest release has broken too, and asks twice', () 
   clock += 1;
   fireEvent.click(button('Really lose everything?'));
   expect([clear.mock.calls.length, reload.mock.calls.length]).toEqual([1, 1]);
+});
+it('says so when the save could not be cleared, and lets one try again', () => {
+  triedAfresh();
+  clear.mockReturnValueOnce(false);
+  show();
+  const twice = (): void => { fireEvent.click(button('Clear the save')); clock += 500; fireEvent.click(button('Really lose everything?')); };
+  twice();
+  expect(reload).not.toHaveBeenCalled();
+  expect(screen.getByRole('alert')).toHaveTextContent('The save could not be cleared. Everything is still there.');
+  twice();
+  expect([clear.mock.calls.length, reload.mock.calls.length]).toEqual([2, 1]);
 });
 it('does not offer to clear a save from a newer version, and says what to do', () => {
   localStorage.setItem(KEY, '{"version":2}');

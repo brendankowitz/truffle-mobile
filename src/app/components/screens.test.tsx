@@ -15,6 +15,7 @@ import { PAGE_IDS, PAGES } from '../../story/almanac';
 import { App } from '../App';
 import { reach, StageStub, store, stubMedia, tapMade, type Kept } from '../drive.testkit';
 import { Game, type Outing } from '../Game';
+import { offline } from '../offline';
 
 vi.mock('@render/Stage', async () => ({ Stage: (await import('../drive.testkit')).StageStub }));
 let clock = 0;
@@ -427,6 +428,119 @@ it('forgets everything only when asked twice', async () => {
   click(/Forget everything\?/);
   expect(kept.profile()).toEqual(newProfile());
   expect([game.screen, game.state]).toEqual(['title', null]);
+});
+
+it('offers the ending again on the title, until the gate has been closed', async () => {
+  const run = reach((s) => s.phase === 'won');
+  apply(run, { type: 'finish' });
+  const { game } = await title({ run, orchards: 1, wins: 1, carry: { cash: 1200, reputation: 0, mudge: false } });
+  expect(screen.getByTestId('continue')).toHaveTextContent(/^How it ended/);
+  expect(screen.getByTestId('start')).toHaveTextContent('A new orchardYou bring some savings');
+  tap('start');
+  expect(screen.getByTestId('start')).toHaveTextContent('Leave the old one?');
+  tap('continue'); wait();
+  tap('ground'); wait();
+  expect(screen.getByRole('dialog', { name: 'What the ground knew' })).toBeInTheDocument();
+  tap('leave');
+  expect([game.screen, game.profile.run, game.profile.wins]).toEqual(['title', null, 1]);
+  expect(screen.queryByTestId('continue')).toBeNull();
+});
+it('shows how the morning goes by and what the dog is doing while nothing else happens, and draws no more than that takes', async () => {
+  const { game } = await at(orchard({ dog: newDog() }), 'Kennel');
+  tap('train'); wait();
+  await vi.waitFor(() => { expect(game.outing?.ready).toBe(true); });
+  const { hunt } = game.outing as Outing, frame = StageStub.last.onFrame.mock.calls[0]?.[0] as (seconds: number) => void, meter = screen.getByRole('meter', { name: 'What is left of the morning' }), mood = screen.getByText(/^Lead Mudge/);
+  const drawn = vi.fn(), stop = game.watch(drawn), before = hunt.left;
+  // To and fro over rows with nothing in them. Nothing happens there that the game tells of.
+  Object.assign(hunt, { truffles: [] });
+  const lead = (x: number): void => { (StageStub.last.toField as unknown as { mockReturnValue: (spot: object) => void }).mockReturnValue({ x, y: 30 }); game.press(0, 0); };
+  for (let i = 0; i < 300; i += 1) { lead(i % 100 < 50 ? 8 : 92); act(() => { frame(1 / 30); }); expect(Math.abs(Number(meter.getAttribute('aria-valuenow')) - hunt.left * 100)).toBeLessThanOrEqual(1); }
+  expect(before - hunt.left).toBeGreaterThan(0.1);
+  expect(drawn.mock.calls.length).toBeLessThan(20);
+  // The scent is lost again without a sound.
+  Object.assign(hunt, { scent: 0.9 });
+  act(() => { frame(1 / 30); game.seeFresh(); });
+  expect(mood).toHaveTextContent('Mudge slows down. Nose to the ground.');
+  for (let i = 0; i < 60 && hunt.dog.mood === 'sniff'; i += 1) act(() => { frame(1 / 30); });
+  expect([hunt.dog.mood, mood.dataset['mood']]).toEqual(['trot', 'trot']);
+  expect(mood).not.toHaveTextContent('Nose to the ground');
+  stop();
+});
+it('says nothing more of a newer version once its save is gone', async () => {
+  const kept = store('{"version":2}'), game = new Game(kept);
+  render(<App game={game} />);
+  await screen.findByTestId('start');
+  expect(screen.getByText(/newer version/)).toBeInTheDocument();
+  kept.text = null;
+  act(() => { window.dispatchEvent(new Event('pageshow')); });
+  expect(screen.queryByText(/newer version/)).toBeNull();
+});
+it.each([[false, 'Your game is saved'], [true, 'This game is not saved']])('says of a new version what becomes of the game, with a store that is full: %s', async (full, says) => {
+  const kept = store({ run: orchard({}) });
+  kept.full = full;
+  offline.ready = true;
+  try {
+    render(<App game={new Game(kept)} />);
+    await screen.findByTestId('start');
+    expect(screen.getByTestId('fresh')).toHaveTextContent(`Tap to start it. ${says}`);
+    expect(screen.getByTestId('fresh')).toBeEnabled();
+  } finally { offline.ready = false; }
+});
+it('does not say that all is forgotten when the save could not be cleared', async () => {
+  const { game, kept } = await title({ run: orchard({}), note: 'mine' });
+  click('Settings'); wait();
+  kept.full = true;
+  click('Clear the save'); wait();
+  click(/Forget everything\?/);
+  expect(screen.getByRole('alert')).toHaveTextContent('The save could not be cleared. Everything is still there.');
+  expect(screen.queryByText('All forgotten')).toBeNull();
+  expect([game.screen, kept.profile().note]).toEqual(['settings', 'mine']);
+  kept.full = false;
+  click('Clear the save'); wait();
+  expect(screen.queryByRole('alert')).toBeNull();
+  click(/Forget everything\?/);
+  expect([game.screen, kept.profile()]).toEqual(['title', newProfile()]);
+});
+it('says while playing that nothing is being saved, for as long as that is so', async () => {
+  const { game, kept } = await title({ run: Object.assign(reach((s) => s.phase === 'work' && s.season > 20 && s.labour >= 2 && s.dog === null), { dog: newDog() }) });
+  tap('continue'); wait();
+  const status = screen.getByTestId('unsaved');
+  expect(status).toHaveAttribute('aria-live', 'polite');
+  expect(status).toBeEmptyDOMElement();
+  kept.full = true;
+  act(() => { game.go('kennel'); game.quickLesson(); });
+  await vi.waitFor(() => { expect(status).toHaveTextContent('Nothing is saved'); });
+  // On a morning out it stays there for a screen reader, which would not hear of one that comes back already filled.
+  Object.assign(game.state as GameState, { labour: 2 });
+  await act(async () => { game.train(); await Promise.resolve(); });
+  expect(game.outing).not.toBeNull();
+  expect(screen.getByTestId('unsaved')).toBe(status);
+  // What the dog is doing stays the one status there.
+  expect(screen.getByRole('status')).toHaveAttribute('data-mood');
+  kept.full = false;
+  act(() => { game.endOuting(); });
+  await vi.waitFor(() => { expect(status).toBeEmptyDOMElement(); });
+});
+it('says so too over a save from a newer version', async () => {
+  const kept = store('{"version":2}'), game = new Game(kept);
+  render(<App game={game} />);
+  await screen.findByTestId('start');
+  tap('start'); wait(); tap('letter');
+  expect(await screen.findByText('Nothing is saved')).toBe(screen.getByTestId('unsaved'));
+});
+it('fills what says so only once it is there, or a screen reader would not hear it, from the first start on and after each return', async () => {
+  const kept = store(), game = new Game(kept);
+  kept.full = true;
+  render(<App game={game} />);
+  await screen.findByTestId('start');
+  const heard = async (): Promise<void> => {
+    expect(screen.getByTestId('unsaved')).toBeEmptyDOMElement();
+    await vi.waitFor(() => { expect(screen.getByTestId('unsaved')).toHaveTextContent('Nothing is saved'); });
+  };
+  tap('start'); wait(); await heard();
+  tap('letter'); wait();
+  click('Almanac'); wait(); click('Close'); wait(); await heard();
+  click('Menu'); wait(); tap('continue'); await heard();
 });
 
 it('shows the pages found, blanks for the rest, and keeps the line in the notebook', async () => {
