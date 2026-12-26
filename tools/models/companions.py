@@ -8,6 +8,7 @@ import math, os, sys
 import numpy as np
 from press import *
 from press import _emission, _linear
+from mathutils import Matrix
 
 SIZE, OX, OY, HEADINGS = 104, 52, 66, 16
 POSES = {'trot': 6, 'sniff': 6, 'sit': 2, 'dig': 2}   # how many frames each has
@@ -306,7 +307,7 @@ def piglet(s, fine, camera):
     return group(parts, scale=c['size'])
 
 EYES = {'cavalier': '#7a3a1c', 'dachshund': '#94602f', 'mudge': '#6e3517'}   # a rim, where the coat is dark
-SUN = (-.8, .3, 2.3)   # higher than in the orchard, so that no shadow is cut off
+SUN = (-.8, .3, 2.3)   # for the Kennel's pictures
 
 def turned(g, heading, shift):
     a = -math.tau * heading / HEADINGS; g.rotation_euler = (0, 0, a); g.location = (shift * math.cos(a), shift * math.sin(a), 0)
@@ -323,13 +324,71 @@ def seen_from(turned_by, height):
     """The way to the camera, for an animal that is turned so far clockwise from facing right."""
     a, h = turned_by - math.pi / 2, math.radians(height); return V(math.cos(a) * math.cos(h), math.sin(a) * math.cos(h), math.sin(h))
 
+TILT = 48   # how steeply a hunt is seen, in degrees
+LIGHT = (-.42, .35, 2.5)   # so high that every shadow stays in its cell
+FAR = {'dachshund': .42, 'cavalier': .46, 'beagle': .44, 'biscotti': .44}   # how high the hanging ears are set on the head, as in animal()
+
+def ears(g, who, s, heading, tilt=TILT):
+    """From above the far ear hides behind the near one in profile, and pricked ears are thin from the side and stumps from behind. So they are set for each heading until both are seen as ears."""
+    if who == 'piglet': return   # its ears are drawn for the camera as they are
+    a = math.tau * heading / HEADINGS; ahead, front = math.cos(a), math.sin(a); profile, near = abs(ahead) ** 3, -1 if ahead > 0 else 1; R, swing = KINDS[who]['head'], s['ears']; low, open_ = s['nod'] < -.3, 1 if front > -.1 else -1
+    H, skull = turn(axes(V(1, 0, 0)), x=s['tilt'], y=s['nod'], z=s['look']), s['skull']; camera = seen_from(a, tilt); right = unit(np.cross((0, 0, 1), camera)); up = np.cross(camera, right); along = right * math.copysign(1, ahead)
+    parts = sorted(g.children, key=lambda o: o.name); each = 2 if who == 'mudge' else 1
+    square = lambda d, n: (d, unit(n - d * (n @ d))); frame = lambda d, n: np.stack([d, n, np.cross(d, n)], 1)
+    def put(root, old, place, new, size=1.0): return Matrix.Translation(skull + place * R) @ Matrix((frame(*new) @ frame(*old).T * size).tolist()).to_4x4() @ Matrix.Translation(-Vector(root))
+    for i, y in enumerate((-1, 1)):
+        out = H[1] * y; m = Matrix()
+        if who == 'mudge':
+            # Two upright ears side by side on the screen: open to us from in front, their backs to us from behind.
+            root = skull + (H[0] * -.10 + H[2] * .66 + out * .5) * R; old = square(unit(H[2] * .95 + out * .10 - H[0] * (.02 + .4 * swing)), H[0] + out * .10)
+            apart = right * math.copysign(1, y * open_) * (1 - profile) + along * profile * open_ * (-1 if y == near else 1); lean = apart * .22 - along * profile * (.20 + .4 * swing * (not low))
+            if open_ < 0: place = up * (.55 if low else .66) + apart * (.42 if low else .46 + .12 * (1 - profile)) + along * profile * .12 * low + camera * (.45 if low else .30) - H[0] * .12 * profile * (not low)
+            elif low: place = up * .42 + apart * .42 + along * profile * .40 + camera * (.52 + .26 * profile)
+            else: place = up * .60 + apart * .44 - along * profile * .12 + camera * (.40 + .20 * profile)
+            if low or open_ < 0 or profile > .3: m = put(root, old, place, square(unit(up + lean), camera * open_ + apart * .15), .86 if low else .82 if open_ < 0 else .90)
+        elif y != near and (abs(ahead) > .5 and front > -.5 or low and abs(ahead) > .3 and front < -.5):
+            # The far ear hangs out from behind the head: over the neck in profile, beside the cheek when the face is half turned to us. With the nose on the ground it falls forward over the brow's far side.
+            root = skull + (H[0] * -.22 + out * 1.08 + H[2] * (FAR[who] - .10)) * R; old = square(unit(unit(V(0, 0, -.8) - H[2] * .45) + out * (.10 + swing) - H[0] * swing * .5), out)
+            half, high = front > .6, who == 'cavalier' and not s['sit']; blown = high and .3 < front < .6   # where the red of the back is right behind it
+            way = along * (1 if half else -1)
+            if low and front < -.5:
+                # Half from behind, that far side is up and away from the way it goes: there the ear hangs out over the neck, and a long one hangs the more the nearer we are to straight behind.
+                droop = -.70 if who in ('cavalier', 'beagle') and abs(ahead) < .5 else -.12
+                m = put(root, old, up * .74 - along * (.52 if abs(ahead) > .5 else .40) + camera * .45, square(unit(up * droop - along), camera), {'cavalier': .84, 'biscotti': 1.05}.get(who, .96))
+            elif low: m = put(root, old, up * .62 + along * .10 + camera * .20, square(unit(up * .45 + along * .80), camera), .95 if who == 'biscotti' else .80)
+            else: m = put(root, old, way * (.62 if half else .52) + up * (.42 if half else .80 if blown else .66 if high else .50), square(unit(way * .80 - up * ((.75 if half else .14 if blown else .50 if high else .62) - .5 * swing)), camera + way * .25), .86 if high else 1)
+        for o in parts[1 + i * each:1 + (i + 1) * each]: o.matrix_basis = m
+
+# The fewest pixels of the lesser ear, and the least way between the highest points of the two, at which a sheet is still printed. The numbers lie just above what
+# looked like a dog with one ear when it was tried, and differ because the ears do. They say that enough of either ear is in sight, not that it is well drawn: look at contact.py's
+# pictures for that. The piglet isn't measured, as its ears are drawn for the camera.
+CLEAR, APART = {'mudge': 60, 'dachshund': 115, 'cavalier': 330, 'beagle': 212, 'biscotti': 235}, 12
+
+def seen(g, who, s, heading, tilt=TILT):
+    """How much of each ear stands out from the head and from the other ear, in the pixels of a sheet, and how far apart their tips are."""
+    camera = seen_from(math.tau * heading / HEADINGS, tilt); right = unit(np.cross((0, 0, 1), camera)); up = np.cross(camera, right); each = 2 if who == 'mudge' else 1; parts = sorted(g.children, key=lambda o: o.name); R = KINDS[who]['head']; scale = 160 * KINDS[who]['size']; shapes = []
+    def flat(points):
+        """How near the camera each pixel is. The points lie closer together than two pixels."""
+        q = (points - s['skull']) @ np.stack([right, up, camera], 1); x, y = np.rint(q[:, 0] * scale + 100).astype(int), np.rint(q[:, 1] * scale + 100).astype(int); depth = np.full((200, 200), -9.); keep = (x > 1) & (x < 198) & (y > 1) & (y < 198)
+        for i in (-1, 0, 1):
+            for j in (-1, 0, 1): np.maximum.at(depth, (y[keep] + i, x[keep] + j), q[keep, 2])
+        return depth
+    where = lambda o: np.array([v.co for v in o.data.vertices]) @ np.array(o.matrix_basis.to_3x3()).T + np.array(o.matrix_basis.translation)
+    body = where(parts[0]); everything, head = flat(body), flat(body[np.linalg.norm(body - s['skull'], axis=1) < R * 1.15]); both = [flat(where(parts[1 + i * each])) for i in (0, 1)]; out = []; tips = []
+    for a, b in (both, both[::-1]): free = (a > -9) & (a > everything) & (a > b) & (head == -9); out.append(int(free.sum())); y, x = np.nonzero(a > -9); tips.append((x[y.argmax()], y.max()))
+    return min(out), math.dist(*tips)
+
 def sheet(out, who, name, headings=range(HEADINGS), columns=None):
     tmp, n = f'{out}/_{who}-{name}.png', columns or POSES[name]; full = Image.new('RGBA', (SIZE * 2 * n, SIZE * 2 * len(headings)))
     for i in range(n):
         for row, j in enumerate(headings):
-            if row == 0 or who == 'piglet': reset(); stage(SIZE, SIZE, OX, OY, px=80, elev=math.radians(48), azim=90, scale=2, sun=SUN); g = animal(who, stance(who, name, i), camera=seen_from(math.tau * j / HEADINGS, 48))
+            if row == 0 or who == 'piglet': reset(); stage(SIZE, SIZE, OX, OY, px=80, elev=math.radians(TILT), azim=90, scale=2, sun=LIGHT); s = stance(who, name, i); g = animal(who, s, camera=seen_from(math.tau * j / HEADINGS, TILT))
             # Heading 0 walks to the right, and they go round clockwise, as on a screen.
-            turned(g, j, KINDS[who]['shift'] * KINDS[who]['size']); printing(tmp, SIZE, (8, 8, 14, 8), spp=10, outline=1, pitch=6, shadow=.45); full.paste(Image.open(tmp), (i * SIZE * 2, row * SIZE * 2))
+            ears(g, who, s, j)
+            if who != 'piglet' and (seen(g, who, s, j)[0] < CLEAR[who] or seen(g, who, s, j)[1] < APART): raise SystemExit(f'{who} {name} {i}, heading {j}: one ear is lost')
+            turned(g, j, KINDS[who]['shift'] * KINDS[who]['size']); printing(tmp, SIZE, (8, 8, 14, 8), spp=10, outline=1, pitch=6, shadow=.45)
+            if np.asarray(Image.open(tmp))[6:-6, [*range(4), *range(-4, 0)], 3].max() > 40: raise SystemExit(f'{who} {name} {i}, heading {j}: the shadow is cut off')
+            full.paste(Image.open(tmp), (i * SIZE * 2, row * SIZE * 2))
     full.save(f'{out}/dog-{who}-{name}.png'); os.unlink(tmp)
 
 def sitting(out, who):
