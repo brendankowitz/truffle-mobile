@@ -20,14 +20,15 @@ function Lost({ heading }: { readonly heading: RefObject<HTMLHeadingElement | nu
 
 /** Takes the keys to that heading while the picture is gone. Afterwards they are where they were, or else on whatever is up by then: a sheet, the lift, the panel. The half second after it keeps a press that was under way from landing there. */
 function useAside(lost: boolean, behind: RefObject<HTMLElement | null>, heading: RefObject<HTMLHeadingElement | null>): void {
+  const from = useRef<Element | null>(null);
+  // Not in what the effect returns: while React is at that, it hears of no focus, and a block would not get its label back.
   useLayoutEffect(() => {
-    const was = document.activeElement, page = behind.current;
-    if (!lost || page === null || !(was instanceof HTMLElement)) return;
-    heading.current?.focus({ preventScroll: true });
-    return () => {
-      was.focus({ preventScroll: true });
-      if (document.activeElement !== was) [...page.querySelectorAll<HTMLElement>('[tabindex]')].filter((one) => one.closest('[inert]') === null).at(-1)?.focus({ preventScroll: true });
-    };
+    const was = from.current;
+    from.current = lost ? document.activeElement : null;
+    if (lost) heading.current?.focus({ preventScroll: true });
+    if (lost || !(was instanceof HTMLElement)) return;
+    was.focus({ preventScroll: true });
+    if (document.activeElement !== was) [...behind.current?.querySelectorAll<HTMLElement>('[tabindex]') ?? []].filter((one) => one.closest('[inert]') === null).at(-1)?.focus({ preventScroll: true });
   }, [lost, behind, heading]);
 }
 

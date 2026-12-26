@@ -37,6 +37,18 @@ test('nothing behind the word that the picture is gone can be reached by keys, a
   await press(page, 'Enter');
   await expect.poll(async () => (await kept(page)).run?.loan).toBe(after(run, { type: 'borrow', amount: 2_000 }).loan);
 });
+test('the block that the keys were on says so again once the picture is back', async ({ page }) => {
+  await goOn(page, at('young'));
+  const block = page.getByTestId('block-6'), label = page.locator('main > .tag');
+  await block.focus();
+  const says = await label.innerText();
+  await graphics(page, true);
+  await expect(gone(page)).toBeFocused();
+  await expect(label).toHaveCount(0);
+  await graphics(page, false);
+  await expect(block).toBeFocused();
+  await expect(label).toHaveText(says);
+});
 test('Enter pressed at the moment when the picture comes back spends nothing', async ({ page }) => {
   const run = at('young');
   await page.clock.install();
