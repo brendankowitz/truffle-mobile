@@ -1,6 +1,6 @@
 /** What a player can change about the game, and that it is still so the next time. */
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { begin, free, press, tab, tap } from './playing';
+import { awake, begin, free, press, tab, tap } from './playing';
 import { at, goOn, kept, lay, type Moment } from './saves';
 
 type Name = 'Sound' | 'Patient dogs' | 'Larger text' | 'Less movement';
@@ -38,6 +38,19 @@ test('with the sound on, a tap is heard', async ({ page }) => {
   const { sources } = await heard();
   await tab(page, 'Farm');
   await expect.poll(async () => (await heard()).sources).toBeGreaterThan(sources);
+});
+
+for (const key of ['Enter', 'Space'] as const) test(`with the sound on, ${key} is heard`, async ({ page }) => {
+  const heard = await listen(page);
+  await page.goto('./');
+  test.skip(!await page.evaluate(() => 'AudioContext' in window), 'This build of the browser has no Web Audio');
+  await page.getByTestId('start').focus();
+  await page.keyboard.press(key);
+  await page.getByTestId('letter').focus(); await awake(page);
+  await page.keyboard.press(key);
+  await page.getByRole('navigation').getByRole('button', { name: 'Farm' }).focus();
+  await expect(async () => { await page.keyboard.press(key); expect((await heard()).sources).toBeGreaterThan(0); }).toPass();
+  expect((await heard()).contexts).toBe(1);
 });
 
 test('with the sound off nothing is, also after a reload', async ({ page }) => {

@@ -76,8 +76,10 @@ export class Game {
     window.addEventListener('pageshow', () => { this.#overtaken(); });
     // Other pages of the same site write things too.
     window.addEventListener('storage', ({ key }) => { if (key === KEY || key === null) this.#stepBack(); });
-    // A browser only lets sound start inside a tap.
-    window.addEventListener('pointerup', () => { if (this.profile.settings.sound) this.#sound.unlock(); });
+    // A browser only lets sound start inside a tap, or inside a key that does the same.
+    const unlock = (): void => { if (this.profile.settings.sound) this.#sound.unlock(); };
+    window.addEventListener('pointerup', unlock);
+    window.addEventListener('keydown', ({ key }) => { if (key === 'Enter' || key === ' ') unlock(); });
   }
   readonly watch = (watcher: () => void): (() => void) => { this.#watchers.add(watcher); return () => { this.#watchers.delete(watcher); }; };
   #changed(): void { this.version += 1; for (const watcher of this.#watchers) watcher(); }

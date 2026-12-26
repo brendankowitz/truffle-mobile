@@ -457,12 +457,18 @@ describe('the settings', () => {
     const play = vi.spyOn(SoundEngine.prototype, 'play'), unlock = vi.spyOn(SoundEngine.prototype, 'unlock');
     const { game } = await open(store({ settings: { ...settings, sound: false } }));
     game.begin(); game.hold('lime'); game.markAll(); game.doHeld(); game.do({ type: 'end' });
-    window.dispatchEvent(new Event('pointerup'));
+    window.dispatchEvent(new Event('pointerup')); window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
     expect([play.mock.calls.length, unlock.mock.calls.length]).toEqual([0, 0]);
     game.set({ sound: true });
     game.go('farm');
     window.dispatchEvent(new Event('pointerup'));
     expect(play).toHaveBeenCalled();
     expect(unlock).toHaveBeenCalled();
+  });
+  it.each([['Enter', 1], [' ', 1], ['Tab', 0], ['ArrowUp', 0], ['Escape', 0]] as const)('let the key "%s" start the sound, if it presses anything', async (key, times) => {
+    const unlock = vi.spyOn(SoundEngine.prototype, 'unlock');
+    await open();
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+    expect(unlock).toHaveBeenCalledTimes(times);
   });
 });
