@@ -2,7 +2,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { stepHunt } from '@game/hunt';
 import { newProfile } from '@progress/profile';
-import { comes, lead, lift, setOut, tab, tap, yank } from './playing';
+import { comes, lead, lift, press, setOut, tab, tap, yank } from './playing';
 import { after, at, dig, goOn, kept, morningOf, walk } from './saves';
 
 const patient = { settings: { ...newProfile().settings, patient: true } };
@@ -144,7 +144,7 @@ test('a patient dog never digs by itself, and the truffle can be lifted with one
   await expect(page.getByTestId('lift')).toHaveCount(0);
   await expect(mood(page)).toContainText('Mudge sits, and looks at you.');
   await tap(page, 'praise');
-  await page.getByRole('button', { name: 'Lift it for me' }).tap();
+  await press(page.getByRole('button', { name: 'Lift it for me' }));
   await expect(page.getByTestId('lift')).toBeHidden({ timeout: 20_000 });
   await expect(page.getByText('1 truffle', { exact: true })).toBeVisible();
 });

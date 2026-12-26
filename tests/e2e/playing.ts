@@ -26,9 +26,9 @@ export async function job(page: Page, name: string, tree?: RegExp): Promise<bool
   const button = page.getByTestId(`job-${name}`);
   if (await button.count() === 0 || await button.isDisabled()) return false;
   await press(button);
-  if (tree !== undefined) await page.getByRole('radio', { name: tree }).tap();
+  if (tree !== undefined) await press(page.getByRole('radio', { name: tree }));
   await tap(page, 'all');
-  if (await page.getByTestId('do').isDisabled()) { await page.getByRole('button', { name: 'Back', exact: true }).tap(); return false; }
+  if (await page.getByTestId('do').isDisabled()) { await press(page.getByRole('button', { name: 'Back', exact: true })); return false; }
   await tap(page, 'do');
   return true;
 }

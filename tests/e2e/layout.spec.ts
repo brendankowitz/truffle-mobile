@@ -3,7 +3,9 @@ import { expect, test, type Page } from '@playwright/test';
 import { BLOCKS, CONTRACTS } from '@game/content';
 import { newProfile, type Profile } from '@progress/profile';
 import { fitOf, HALF, nameOf } from '@render/layout';
-import { answer, comes, lead, lift, pick, placesOf, tab, tap, tapBlock } from './playing';
+import { ENDINGS } from '../../src/story/endings';
+import { EVENT_WORDS } from '../../src/story/events';
+import { answer, comes, lead, lift, pick, placesOf, press as touch, tab, tap, tapBlock } from './playing';
 import { at, dig, EVERY_PAGE, goOn, kept, lay, morningOf, walk, type Moment } from './saves';
 
 const SIZES = [{ width: 390, height: 844 }, { width: 360, height: 640 }] as const;
@@ -130,58 +132,66 @@ type Go = (page: Page, more: Partial<Profile>) => Promise<void>;
 /** Goes on with a save, and then to wherever in it is to be looked at. */
 const from = (moment: Moment, then: (page: Page) => Promise<unknown> = () => Promise.resolve()): Go => async (page, more) => { await goOn(page, at(moment), more); await then(page); };
 const title = (moment: Moment | null, then: (page: Page) => Promise<unknown> = () => Promise.resolve()): Go => async (page, more) => { await lay(page, moment === null ? null : at(moment), more); await page.goto('./'); await expect(page.getByTestId('start')).toBeVisible(); await then(page); };
-const press = async (page: Page, name: string | RegExp): Promise<void> => { await page.getByRole('button', { name }).tap(); };
+const press = async (page: Page, name: string | RegExp): Promise<void> => { await touch(page.getByRole('button', { name })); };
 const end = async (page: Page): Promise<void> => { await pick(page); await comes(page, 'over'); };
 /** To the lift of the first truffle, by a patient dog. */
 const digging = async (page: Page, moment: Moment): Promise<ReturnType<typeof morningOf>> => { const twin = morningOf(at(moment), { patient: true }); await lead(page, walk(twin)); await tap(page, 'praise'); await expect(page.getByTestId('lift')).toBeVisible(); return twin; };
 
+/** A sheet by its name, and the orchard with none over it. */
+const sheet = (name: string): string => `[role=dialog][aria-label="${name}"]`, FREE = 'main:not(:has([role=dialog]))';
+/** How to get to each screen, after what only that screen has. A tap that was not taken would leave the one before it, and that may well be without a fault. */
 const SCREENS = {
-  'the title, for the first time': title(null),
-  'the title, with a run and unread pages': (page, more) => title('tested')(page, { ...EVERY_PAGE, ...more }),
-  'the title, asking twice': title('tested', (page) => tap(page, 'start')),
-  'the letter': title(null, (page) => tap(page, 'start')),
-  'the Ground at the start': title(null, async (page) => { await tap(page, 'start'); await tap(page, 'letter'); }),
-  'the Ground with every job': from('tested'),
-  'the advice, all of it': from('tested', (page) => tap(page, 'advice')),
-  'the work, when the advice is closed again': from('tested', async (page) => { await tap(page, 'advice'); await tap(page, 'advice'); await expect(page.getByTestId('advice')).toHaveAttribute('aria-expanded', 'false'); }),
-  'a header with a forecast': from('forecast', (page) => expect(page.getByTestId('forecast')).toBeVisible()),
-  'news from the Almanac': title(null, async (page) => { await tap(page, 'start'); await tap(page, 'letter'); await tap(page, 'job-lime'); await tap(page, 'all'); await tap(page, 'do'); await expect(page.getByText('New in the Almanac')).toBeVisible(); }),
-  'leaving the truffles, asked twice': from('winter', async (page) => { await tap(page, 'end'); await expect(page.getByTestId('end')).toHaveText('Leave the truffles?'); }),
-  'a game that could not start': async (page, more) => { await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; }); await lay(page, null, more); await page.goto('./'); await expect(page.getByRole('alert')).toContainText('The game could not start'); },
-  'planting': from('limed', async (page) => { await tab(page, 'Ground'); await tap(page, 'job-plant'); await tap(page, 'all'); }),
-  'a job without choices': from('young', (page) => tap(page, 'job-soil')),
-  'a block that has been tested': from('tested', async (page) => { await tap(page, 'job-roots'); await tap(page, 'all'); await tap(page, 'do'); await page.getByTestId('block-1').dispatchEvent('click'); await expect(page.getByText('Mating types')).toBeVisible(); }),
-  'the Farm': from('young', (page) => tab(page, 'Farm')),
-  'the Kennel without a dog': title(null, async (page) => { await tap(page, 'start'); await tap(page, 'letter'); await tab(page, 'Kennel'); }),
-  'the Kennel with Mudge': from('untrained', (page) => tab(page, 'Kennel')),
-  'the Kennel in winter': from('winter'),
-  'where to start looking': from('winter', (page) => tap(page, 'way-hire')),
-  'the Bank in autumn': from('autumn', async (page) => { await tab(page, 'Bank'); await expect(page.getByRole('radiogroup', { name: 'Kilograms to promise' })).toBeVisible(); }),
-  'the Bank with a caravan to buy back': from('indebted', async (page) => { await tab(page, 'Bank'); await expect(page.getByRole('button', { name: /Buy back the caravan/ })).toBeVisible(); }),
-  'the ledger': from('autumn', (page) => tap(page, 'cash')),
-  'a morning': from('hunt', async (page) => { await expect(page.getByTestId('skip')).toBeEnabled(); }),
-  'a dog that sits': from('hunt', async (page) => { await lead(page, walk(morningOf(at('hunt'), { patient: true }))); }),
-  'the lift': from('hunt', (page) => digging(page, 'hunt')),
-  'the basket': from('hunt', async (page) => { const twin = await digging(page, 'hunt'); await lift(page); dig(twin); while (!twin.over) { await lead(page, walk(twin)); await tap(page, 'praise'); await lift(page); dig(twin); } await expect(page.getByTestId('done')).toBeVisible(); }),
-  'the basket of a lesson': from('untrained', async (page) => { const twin = morningOf(at('untrained'), { lesson: true, patient: true }); await tab(page, 'Kennel'); await tap(page, 'train'); while (!twin.over) { await lead(page, walk(twin)); await tap(page, 'praise'); await lift(page); dig(twin); } await expect(page.getByTestId('done')).toBeVisible(); }),
-  'the first truffle': from('firstHunt', async (page) => { await tap(page, 'skip'); await expect(page.getByTestId('first')).toBeVisible(); }),
-  'the pigs': from('pigs'), 'the wrong truffle': from('wrong'), 'cabbage day': from('cabbage'),
-  'what came of an event': from('wrong', (page) => answer(page)),
-  'the truth about an event': from('pigs', async (page) => { await answer(page); await tap(page, 'guess-true'); }),
-  'the market': from('market'),
-  'an evening': from('evening', (page) => page.locator('summary').tap()),
-  'the Lifeline': from('lifeline'),
-  'the Lifeline, asked twice': from('lifeline', async (page) => { await tap(page, 'way-coop'); await expect(page.getByTestId('way-coop')).toContainText('Shake on it?'); }),
-  'the loan cleared': from('won'),
-  'the end: won': from('won', async (page) => { await tap(page, 'finish'); await comes(page, 'over'); }),
-  'the end: short': from('lastEvening', end),
-  'the end: fallow': from('helped', end),
-  'what the ground knew': from('lastEvening', async (page) => { await end(page); await tap(page, 'ground'); }),
-  'the Almanac': (page, more) => title(null, async () => { await press(page, /^Almanac/); await expect(page.getByRole('button', { expanded: true })).toBeVisible(); })(page, { ...EVERY_PAGE, ...more }),
-  'the notebook': (page, more) => title(null, async () => { await press(page, /^Almanac/); await page.getByRole('tab', { name: /notebook/ }).tap(); })(page, { ...EVERY_PAGE, ...more }),
-  'the settings': title(null, (page) => press(page, 'Settings')),
-  'the settings, asking twice': title(null, async (page) => { await press(page, 'Settings'); await press(page, 'Clear the save'); await press(page, /^Add to your home screen/); }),
-} satisfies Record<string, Go>;
+  'the title, for the first time': ['[data-testid=start]:has-text("Open the gate")', title(null)],
+  'the title, with a run and unread pages': ['main:has([data-testid=continue]) [aria-label="2 new pages"]', (page, more) => title('tested')(page, { ...EVERY_PAGE, ...more })],
+  'the title, asking twice': ['[data-testid=start]:has-text("Leave the old one?")', title('tested', (page) => tap(page, 'start'))],
+  'the letter': [sheet('Trufflewick is yours'), title(null, (page) => tap(page, 'start'))],
+  'the Ground at the start': [`${FREE} .dock:not(:has(.news)) .tiles:has([data-testid=job-lime]):not(:has([data-testid=job-roots]))`, title(null, async (page) => { await tap(page, 'start'); await tap(page, 'letter'); })],
+  'the Ground with every job': [`${FREE} .tiles:has([data-testid=job-clear]):has([data-testid=job-traps]:enabled)`, from('tested')],
+  'the advice, all of it': ['[data-testid=advice][aria-expanded=true] em', from('tested', (page) => tap(page, 'advice'))],
+  'the work, when the advice is closed again': [`${FREE} .dock:has([data-testid=job-traps]) [data-testid=advice][aria-expanded=false]`, from('tested', async (page) => { await tap(page, 'advice'); await expect(page.getByTestId('advice')).toHaveAttribute('aria-expanded', 'true'); await tap(page, 'advice'); })],
+  'a header with a forecast': [`${FREE} [data-testid=forecast]`, from('forecast')],
+  'news from the Almanac': [`${FREE} .advice:has-text("New in the Almanac")`, title(null, async (page) => { await tap(page, 'start'); await tap(page, 'letter'); await tap(page, 'job-lime'); await tap(page, 'all'); await tap(page, 'do'); })],
+  'leaving the truffles, asked twice': ['[data-testid=end]:has-text("Leave the truffles?")', from('winter', (page) => tap(page, 'end'))],
+  'a game that could not start': ['[role=alert]:has-text("The game could not start")', async (page, more) => { await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; }); await lay(page, null, more); await page.goto('./'); }],
+  'planting': ['.holding:has([aria-label=Seedlings]) [data-testid=do]:enabled', from('limed', async (page) => { await tab(page, 'Ground'); await tap(page, 'job-plant'); await tap(page, 'all'); })],
+  'a job without choices': ['.holding:not(:has([role=radiogroup])) [data-testid=do]', from('young', (page) => tap(page, 'job-soil'))],
+  'a block that has been tested': ['.known dd:text-matches("^[0-9]+ to [0-9]+$")', from('tested', async (page) => { await tap(page, 'job-roots'); await tap(page, 'all'); await tap(page, 'do'); await page.getByTestId('block-1').dispatchEvent('click'); })],
+  'the Farm': [`${FREE} [data-testid=fence]`, from('young', (page) => tab(page, 'Farm'))],
+  'the Kennel without a dog': [`${FREE} [data-testid=puppy]`, title(null, async (page) => { await tap(page, 'start'); await tap(page, 'letter'); await tab(page, 'Kennel'); })],
+  'the Kennel with Mudge': [`${FREE} [data-testid=train]`, from('untrained', (page) => tab(page, 'Kennel'))],
+  'the Kennel in winter': [`${FREE} [data-testid=way-hire]`, from('winter')],
+  'where to start looking': ['.holding [data-testid=setout]', from('winter', (page) => tap(page, 'way-hire'))],
+  'the Bank in autumn': [`${FREE} [aria-label="Kilograms to promise"]`, from('autumn', (page) => tab(page, 'Bank'))],
+  'the Bank with a caravan to buy back': [`${FREE} button:has-text("Buy back the caravan")`, from('indebted', (page) => tab(page, 'Bank'))],
+  'the ledger': [`${sheet('The ledger')} .years`, from('autumn', (page) => tap(page, 'cash'))],
+  'a morning': ['[data-testid=skip]:enabled', from('hunt')],
+  'a dog that sits': ['[data-testid=praise]', from('hunt', async (page) => { await lead(page, walk(morningOf(at('hunt'), { patient: true }))); })],
+  'the lift': ['[data-testid=lift]', from('hunt', (page) => digging(page, 'hunt'))],
+  'the basket': [`${sheet('The basket')} [data-testid=done]:has-text("Weigh it")`, from('hunt', async (page) => { const twin = await digging(page, 'hunt'); await lift(page); dig(twin); while (!twin.over) { await lead(page, walk(twin)); await tap(page, 'praise'); await lift(page); dig(twin); } })],
+  'the basket of a lesson': [`${sheet('The basket')} [data-testid=done]:has-text("Home")`, from('untrained', async (page) => { const twin = morningOf(at('untrained'), { lesson: true, patient: true }); await tab(page, 'Kennel'); await tap(page, 'train'); while (!twin.over) { await lead(page, walk(twin)); await tap(page, 'praise'); await lift(page); dig(twin); } })],
+  'the first truffle': [sheet('The first one'), from('firstHunt', (page) => tap(page, 'skip'))],
+  'the pigs': [`${sheet(EVENT_WORDS.pigs.title)} [data-testid=choice-0]`, from('pigs')],
+  'the wrong truffle': [`${sheet(EVENT_WORDS.wrong.title)} [data-testid=choice-0]`, from('wrong')],
+  'cabbage day': [`${sheet(EVENT_WORDS.cabbage.title)} [data-testid=choice-0]`, from('cabbage')],
+  'what came of an event': [`${sheet(`${EVENT_WORDS.wrong.title}, what came of it`)} [data-testid=guess-true]`, from('wrong', (page) => answer(page))],
+  'the truth about an event': [`${sheet(`${EVENT_WORDS.pigs.title}, what came of it`)} [data-testid=goon]`, from('pigs', async (page) => { await answer(page); await tap(page, 'guess-true'); })],
+  'the market': [sheet('Market'), from('market')],
+  'an evening': [`${sheet('Evening')} details[open]`, from('evening', (page) => touch(page.locator('summary')))],
+  'the Lifeline': [`${sheet('A second bad year')}:not(:has(.hot))`, from('lifeline')],
+  'the Lifeline, asked twice': [`${sheet('A second bad year')} [data-testid=way-coop]:has-text("Shake on it?")`, from('lifeline', (page) => tap(page, 'way-coop'))],
+  'the loan cleared': [`${sheet(ENDINGS.won.title)} [data-testid=finish]`, from('won')],
+  'the end: won': [`${sheet(ENDINGS.won.title)} [data-testid=ground]`, from('won', async (page) => { await tap(page, 'finish'); await comes(page, 'over'); })],
+  'the end: short': [sheet(ENDINGS.short.title), from('lastEvening', end)],
+  'the end: fallow': [sheet(ENDINGS.fallow.title), from('helped', end)],
+  'what the ground knew': [`${sheet('What the ground knew')} .came`, from('lastEvening', async (page) => { await end(page); await tap(page, 'ground'); })],
+  'the Almanac': [`${sheet('Almanac')} .pages .open`, (page, more) => title(null, () => press(page, /^Almanac/))(page, { ...EVERY_PAGE, ...more })],
+  'the notebook': [`${sheet('Almanac')} .notebook:has(p)`, (page, more) => title(null, async () => { await press(page, /^Almanac/); await touch(page.getByRole('tab', { name: /notebook/ })); })(page, { ...EVERY_PAGE, ...more })],
+  'the settings': [`${sheet('Settings')} button:has-text("Clear the save")`, title(null, (page) => press(page, 'Settings'))],
+  'the settings, asking twice': [`${sheet('Settings')}:has([aria-expanded=true]) button:has-text("Forget everything?")`, title(null, async (page) => { await press(page, 'Settings'); await press(page, 'Clear the save'); await press(page, /^Add to your home screen/); })],
+} satisfies Record<string, readonly [string, Go]>;
+const proven = (page: Page, name: keyof typeof SCREENS): Promise<void> => expect(page.locator(SCREENS[name][0]), `this is ${name}`).toBeVisible();
+/** Goes to a screen, and makes sure that it is up. */
+async function show(page: Page, name: keyof typeof SCREENS, more: Partial<Profile>): Promise<void> { await SCREENS[name][1](page, more); await proven(page, name); }
 
 test('looking a screen over finds what is wrong with it', async ({ page }) => {
   await goOn(page, at('young'));
@@ -232,10 +242,10 @@ async function mended(page: Page): Promise<boolean> {
 for (const large of [false, true]) {
   test.describe(large ? 'large text' : 'plain text', () => {
     test.use({ viewport: SIZES[0], contextOptions: { reducedMotion: 'reduce' } });
-    for (const [name, go] of Object.entries(SCREENS)) test(name, async ({ page }) => { await go(page, { settings: { ...newProfile().settings, large, patient: true } }); await onEach(page, () => faults(page)); });
+    for (const name of Object.keys(SCREENS) as (keyof typeof SCREENS)[]) test(name, async ({ page }) => { await show(page, name, { settings: { ...newProfile().settings, large, patient: true } }); await onEach(page, async () => { const found = await faults(page); await proven(page, name); return found; }); });
     for (const name of ['planting', 'where to start looking'] as const) for (const size of SIZES) test(`every block is large enough for a thumb: ${name}, ${size.width}x${size.height}`, async ({ page }) => {
       await page.setViewportSize(size);
-      await SCREENS[name](page, { settings: { ...newProfile().settings, large } });
+      await show(page, name, { settings: { ...newProfile().settings, large } });
       if (name === 'planting') await tap(page, 'all');
       await settled(page);
       expect(await missed(page, name === 'planting')).toEqual([]);
@@ -266,7 +276,7 @@ for (const large of [false, true]) {
         expect(await page.getByTestId('cash').innerText()).toBe(cash);
         await expect(page.getByLabel(`${was?.labour ?? NaN} labour left`)).toHaveCount(1);
         // Leaving for the title saves whatever had not been saved yet.
-        await page.getByRole('button', { name: 'Menu' }).tap();
+        await press(page, 'Menu');
         await expect(page.getByTestId('continue')).toBeVisible();
         expect((await kept(page)).run).toEqual(was);
       });
