@@ -108,7 +108,7 @@ def walk(out, who, headings=range(HEADINGS), columns=COLUMNS):
         for row, j in enumerate(headings):
             if row == 0 or who == 'piglet': reset(); stage(CELL_, CELL_, 52, 72, px=80, elev=ELEV, azim=90, scale=2, sun=LIGHT); g = animal(who, s, camera=seen_from(math.tau * j / HEADINGS, TILT))
             ears(g, who, s, j, TILT)
-            if who != 'piglet' and (seen(g, who, s, j, TILT)[0] < CLEAR.get(who, 100) or seen(g, who, s, j, TILT)[1] < APART): raise SystemExit(f'{who} {pose} {frame}, heading {j}: one ear is lost')
+            if who != 'piglet' and (seen(g, who, s, j, TILT)[0] < CLEAR[who] or seen(g, who, s, j, TILT)[1] < APART): raise SystemExit(f'{who} {pose} {frame}, heading {j}: one ear is lost')
             turned(g, j, KINDS[who]['shift'] * KINDS[who]['size']); printing(tmp, CELL_, (8, 8, 14, 8), spp=12, line=1, outline=2, pitch=9, shadow=.45)
             if np.asarray(Image.open(tmp))[6:-6, [*range(4), *range(-4, 0)], 3].max() > 40: raise SystemExit(f'{who} {pose} {frame}, heading {j}: the shadow is cut off')
             full.paste(Image.open(tmp).convert('RGBa').resize((CELL_, CELL_), Image.LANCZOS).convert('RGBA'), (i * CELL_, row * CELL_))
