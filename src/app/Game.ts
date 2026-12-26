@@ -13,6 +13,7 @@ import type { Stage } from '@render/Stage';
 import type { Cue, CueName } from './audio/cues';
 import { SoundEngine } from './audio/SoundEngine';
 import { newPages } from './pages';
+import { Pull } from './pull';
 
 export type Screen = 'loading' | 'failed' | 'title' | 'play' | 'almanac' | 'settings';
 export type Tab = 'ground' | 'farm' | 'kennel' | 'bank';
@@ -61,7 +62,7 @@ export class Game {
   /** A finger is down on the rows. It may have been so before there was a picture of them. */
   #leads = false;
   #owed = 0;
-  #lift = 0;
+  readonly #pull = new Pull(TICK * 1000);
   #easing = false;
   #ambient = 4;
   #paint: { readonly on: boolean; last: number | null } | null = null;
@@ -236,15 +237,17 @@ export class Game {
     const start = state.blocks[state.start ?? 0], kg = start === undefined ? 0 : cropOf(state, start).black, skill = Math.max(0.15, Math.min(1, findRate(state, hired ? 'hire' : 'mudge')));
     const hunt = newHunt({ seed: mixSeed(state.seed, state.season * 7 + (lesson ? 3 + (state.dog?.lessons ?? 0) : 1)), truffles: lesson ? 1 + Math.floor(schooling / 1.7) : truffleCount(kg), skill: lesson ? Math.max(0.5, skill) : skill, drive, steadiness, patient: this.profile.settings.patient });
     const outing: Outing = { hunt, lesson, who, ready: false, last: null };
-    this.outing = outing; this.#letLead(); this.#owed = 0; this.#changed();
+    this.outing = outing; this.#letLead(); this.#owed = 0; this.#pull.clear(); this.#changed();
     try { await stage.openHunt(hunt, start?.tree ?? 'hazel', who, this.calm); } catch (error) { console.error(error); if (this.outing === outing) this.#skip(); return; }
     // The player may have left in the meantime, and even gone out again.
     if (this.outing !== outing) return;
     outing.ready = true; this.sound('bark'); this.#changed();
   }
   praise(): void { if (this.outing !== null) { this.#hear(praise(this.outing.hunt)); this.#changed(); } }
-  /** How far a finger has pulled the truffle since the last time, of the whole way. */
-  pull(by: number): void { this.#lift += Math.max(0, by); }
+  /** How far a finger has pulled the truffle since the last time, of the whole way, and from when to when. */
+  pull(by: number, from: number, to: number): void { this.#pull.add(by, from, to); }
+  /** The phone has taken the finger away. */
+  dropPull(): void { this.#pull.clear(); }
   /** Lifts it slowly and surely, for whoever would rather not drag. */
   ease(): void { this.#easing = true; }
   #hear(events: readonly HuntEvent[]): void {
@@ -276,13 +279,12 @@ export class Game {
     if (stage === null) return;
     if (outing !== null && outing.ready) {
       this.#owed = Math.min(0.2, this.#owed + seconds);
-      // What a finger did in a slow frame was not done in one tick.
-      const ticks = Math.floor(this.#owed / TICK), each = ticks > 0 ? this.#lift / ticks : 0;
-      if (ticks > 0) this.#lift = 0;
+      const ticks = Math.floor(this.#owed / TICK);
+      this.#pull.picture();
       for (let tick = 0; tick < ticks; tick += 1) {
         this.#owed -= TICK;
         const { hunt } = outing, events = stepHunt(hunt, this.#lead);
-        if (hunt.lift === null) this.#easing = false; else { const by = this.#easing ? 0.02 : each, more = pull(hunt, by); this.#hear(more); if (more.length === 0 && by > 0) this.#changed(); }
+        if (hunt.lift === null) { this.#easing = false; this.#pull.clear(); } else { const by = this.#easing ? 0.02 : this.#pull.take(ticks - tick), more = pull(hunt, by); this.#hear(more); if (more.length === 0 && by > 0) this.#changed(); }
         this.#hear(events);
       }
       stage.drawHunt(outing.hunt, this.#lead, seconds);
