@@ -94,17 +94,22 @@ export async function setOut(page: Page, way: 'mudge' | 'hire' | 'rake', block =
 }
 /** Where the middle of a block is on the screen, and how far it is from there up to its corner. */
 export interface Place { readonly x: number; readonly y: number; readonly up: number }
-/** Asks the game itself: whoever goes by keys gets a label at the block, on its upper corner or on its lower one. */
+/**
+ * Asks the game itself: whoever goes by keys gets a label at the block, on its upper corner or on its lower one. The land
+ * hears of another height of the dock a picture later, so this waits until the first label has kept its place.
+ */
 export async function placesOf(page: Page, ids: readonly number[]): Promise<Place[]> {
   const corners = await page.evaluate(async (all) => {
-    const said: { x: number; y: number; side: number }[] = [];
-    for (const id of all) for (const one of [id, id % 4 < 3 ? id + 1 : id - 1]) {
+    const corner = async (one: number): Promise<{ x: number; y: number; side: number }> => {
       document.querySelector<HTMLElement>(`[data-testid=block-${one}]`)?.focus();
       await new Promise(requestAnimationFrame);
       const label = document.querySelector<HTMLElement>('main > .tag');
       if (label === null) throw new Error(`Block ${one} has no label when the keys are on it`);
-      said.push({ x: parseFloat(label.style.left), y: parseFloat(label.style.top), side: label.style.transform.includes('calc') ? -1 : 1 });
-    }
+      return { x: parseFloat(label.style.left), y: parseFloat(label.style.top), side: label.style.transform.includes('calc') ? -1 : 1 };
+    };
+    const [first = 0] = all, said: { x: number; y: number; side: number }[] = [];
+    for (let was = '', now = JSON.stringify(await corner(first)); now !== was;) { was = now; now = JSON.stringify(await corner(first)); }
+    for (const id of all) for (const one of [id, id % 4 < 3 ? id + 1 : id - 1]) said.push(await corner(one));
     (document.activeElement as HTMLElement | null)?.blur();
     return said;
   }, ids);
@@ -117,7 +122,7 @@ export async function placesOf(page: Page, ids: readonly number[]): Promise<Plac
   });
 }
 /** A tap on a block of the picture. */
-export async function tapBlock(page: Page, id: number): Promise<void> { const [place] = await placesOf(page, [id]); await awake(page); if (place !== undefined) await page.touchscreen.tap(place.x, place.y); }
+export async function tapBlock(page: Page, id: number): Promise<void> { await awake(page); const [place] = await placesOf(page, [id]); if (place !== undefined) await page.touchscreen.tap(place.x, place.y); }
 /** The part of the screen between the head and the dock. */
 export async function free(page: Page): Promise<{ readonly top: number; readonly bottom: number; readonly width: number }> {
   const board = await page.getByTestId('board').boundingBox(), head = await page.locator('.head').boundingBox(), dock = await page.locator('.dock').boundingBox();
@@ -134,7 +139,8 @@ export async function lift(page: Page): Promise<void> {
   const lifting = page.getByTestId('lift'), { x, y: from } = await thumb(page);
   await expect(lifting).toBeVisible();
   await page.mouse.move(x, from); await page.mouse.down();
-  let come: number | null = 0;
+  // A pull before this one may have brought it some way up already.
+  let come = await rises(page, -1);
   for (let y = from - GENTLY; y > from - REACH * 1.3 && come !== null; y -= GENTLY) { await page.mouse.move(x, y); come = await rises(page, come); }
   await page.mouse.up();
   await expect(lifting).toBeHidden();

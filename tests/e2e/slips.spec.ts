@@ -55,6 +55,8 @@ async function slip(page: Page, act: () => Promise<void>): Promise<void> {
   await page.clock.resume();
 }
 const middle = async (one: Locator): Promise<At> => { const box = await one.boundingBox(); if (box === null) throw new Error('It is not on the screen'); return { x: box.x + box.width / 2, y: box.y + box.height / 2 }; };
+/** Until the land has heard of the height that the dock has now. While the clock is held, it is not drawn there yet. */
+const fitted = (page: Page): Promise<void> => page.evaluate(() => new Promise((done) => { const dock = document.querySelector('.dock'); if (dock !== null) new ResizeObserver(() => { done(); }).observe(dock); }));
 const rest = (page: Page, ms: number): Promise<void> => page.waitForTimeout(ms);
 
 /** To the evening of the first season, with the tab open that is to lie under it. Returns where a card lies over a button there that costs or pays at one tap. */
@@ -232,9 +234,25 @@ test('blocks can be picked as fast as anybody taps', async ({ page }) => {
     await press(page.getByRole('button', { name: 'Back', exact: true }));
     await awake(page); await hold(page);
     await page.getByTestId('job-lime').tap();
+    // Nobody can aim at a block before the land is drawn where it lies now.
+    await fitted(page); await pass(page, 100);
     for (const { x, y } of places) await page.touchscreen.tap(x, y);
   });
   await expect(page.locator('[data-testid^=block-][aria-pressed=true]')).toHaveCount(4);
+});
+test('a second tap finds the block that is drawn under it, also when the land is about to move', async ({ page }) => {
+  await page.setViewportSize(SIZES[0]);
+  await slip(page, async () => {
+    await goOn(page, at('young'));
+    await tab(page, 'Ground');
+    const [first, second] = await placesOf(page, [0, 10]);
+    if (first === undefined || second === undefined) throw new Error('There are no blocks');
+    await hold(page);
+    await page.touchscreen.tap(first.x, first.y);
+    await fitted(page);
+    await page.touchscreen.tap(second.x, second.y - second.up * 0.7);
+  });
+  await expect(page.locator('[data-testid^=block-][aria-pressed=true]')).toHaveAttribute('data-testid', 'block-10');
 });
 
 /** Where one tap brings another button under the finger, which costs something too. */
