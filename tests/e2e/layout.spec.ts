@@ -1,0 +1,372 @@
+/** Every screen and sheet on a tall phone and on a small one, with plain and with large text: all of it can be read, and reached with a thumb. */
+import type { Crop, GameState } from '../../src/game/state';
+import { expect, test, type Page } from '@playwright/test';
+import { BLOCKS, CONTRACTS } from '@game/content';
+import { newProfile, type Profile } from '@progress/profile';
+import { fitOf, HALF, nameOf } from '@render/layout';
+import { CAUSES, ENDINGS, TALES } from '../../src/story/endings';
+import { EVENT_WORDS } from '../../src/story/events';
+import { answer, awake, comes, ease, graphics, lead, pick, placesOf, press as touch, tab, tap, tapBlock } from './playing';
+import { after, at, dig, EVERY_PAGE, goOn, kept, KEY, lay, morningOf, walk, type Moment } from './saves';
+
+const SIZES = [{ width: 390, height: 844 }, { width: 360, height: 640 }] as const;
+
+/** Looks over whatever is up, and says in words what is wrong with it. */
+const faults = (page: Page): Promise<string[]> => page.evaluate(() => {
+  // What lies over the rest is all that can be used: a sheet, or the advice while it is open, which another tap closes.
+  const LEAST = 44, wrong = new Set<string>(), { innerWidth: wide, innerHeight: high } = window, main = document.querySelector('main') ?? document.body;
+  const dialogs = [...document.querySelectorAll('.tw :is([role=dialog], [role=alert])')], top = dialogs.at(-1) ?? main.querySelector('[data-testid=advice][aria-expanded=true]') ?? main;
+  /** The blocks as buttons for a screen reader are out of sight on purpose. */
+  const seen = (one: Element): boolean => one.closest('[inert], [aria-hidden=true], [aria-label=Blocks]') === null && one.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && one.getBoundingClientRect().width > 0;
+  const nameOf = (one: Element): string => `${one.tagName.toLowerCase()} "${(one.getAttribute('aria-label') ?? one.textContent).trim().replace(/\s+/g, ' ').slice(0, 40)}"`;
+  const px = (n: number): string => String(Math.round(n * 10) / 10);
+  const parents = (one: Element): Element[] => { const all: Element[] = []; for (let at = one.parentElement; at !== null; at = at.parentElement) all.push(at); return all; };
+  /** What a finger cannot scroll. A page can, which would hide that something is out of reach. */
+  const stuck = (one: Element): boolean => { const { overflowX, overflowY } = getComputedStyle(one); return overflowX === 'hidden' || overflowY === 'hidden' || one === document.documentElement; };
+  /** Whether it stays where it is, because nothing round it scrolls. */
+  const still = (one: Element): boolean => getComputedStyle(one).overflowY !== 'auto';
+  const show = (one: Element): boolean => { one.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' }); let moved = false; for (const at of parents(one)) if (stuck(at) && (at.scrollTop !== 0 || at.scrollLeft !== 0)) { at.scrollTop = 0; at.scrollLeft = 0; moved = true; } return moved; };
+  /** The part of the screen in which something can be seen, after whatever is round it has cut off the rest. */
+  const windowOf = (one: Element): { left: number; right: number; top: number; bottom: number } => {
+    const view = { left: 0, right: wide, top: 0, bottom: high };
+    for (const at of parents(one)) if (getComputedStyle(at).overflowY !== 'visible' && at !== document.documentElement && at !== document.body) { const box = at.getBoundingClientRect(); view.left = Math.max(view.left, box.left); view.right = Math.min(view.right, box.right); view.top = Math.max(view.top, box.top); view.bottom = Math.min(view.bottom, box.bottom); }
+    return view;
+  };
+  const hit = (one: Element, x: number, y: number): Element | null => { const on = document.elementFromPoint(x, y); return on === null || one.contains(on) || on.contains(one) ? null : on; };
+
+  for (const one of [top, ...top.querySelectorAll('*')]) {
+    if (!one.matches('button, a[href], summary, textarea, input, [role=switch], [role=radio], [role=tab]') || !seen(one) || one.matches(':disabled')) continue;
+    const moved = show(one), box = one.getBoundingClientRect(), view = windowOf(one), name = nameOf(one);
+    if (box.width < LEAST - 0.5 || box.height < LEAST - 0.5) wrong.add(`too small: ${name} is ${px(box.width)} by ${px(box.height)}`);
+    const over = Math.max(view.left - box.left, box.right - view.right, view.top - box.top, box.bottom - view.bottom);
+    if (over > 1) { wrong.add(`out of reach: ${name} by ${px(over)}${moved ? ', and nothing there scrolls' : ''}`); continue; }
+    const cover = hit(one, box.left + box.width / 2, box.top + box.height / 2);
+    if (cover !== null) wrong.add(`covered: ${name} by ${nameOf(cover)}`);
+  }
+
+  for (const one of [top, ...top.querySelectorAll('*')]) {
+    if (!seen(one) || one === main || one.textContent.trim() === '') continue;
+    const { overflowY, fontSize } = getComputedStyle(one);
+    if ((overflowY === 'hidden' || overflowY === 'clip') && one.scrollHeight > one.clientHeight + parseFloat(fontSize) * 0.3) wrong.add(`cuts off its own text: ${nameOf(one)}, ${one.scrollHeight} in ${one.clientHeight}`);
+  }
+
+  const words = document.createTreeWalker(top, NodeFilter.SHOW_TEXT);
+  while (words.nextNode() !== null) {
+    const text = words.currentNode, one = text.parentElement;
+    if (one === null || (text.textContent ?? '').trim() === '' || !seen(one) || one.closest('textarea') !== null) continue;
+    show(one);
+    const range = document.createRange(); range.selectNodeContents(text);
+    // A font draws in a taller box than its line has.
+    const box = range.getBoundingClientRect(), slack = parseFloat(getComputedStyle(one).fontSize) * 0.3, name = `"${(text.textContent ?? '').trim().slice(0, 40)}"`, view = windowOf(one);
+    if (box.width === 0) continue;
+    if (box.left < view.left - 1 || box.right > view.right + 1) wrong.add(`cut off at the side: ${name} by ${px(Math.max(view.left - box.left, box.right - view.right))}`);
+    // What is taller than its window can be scrolled through.
+    if (box.height <= view.bottom - view.top && (box.top < view.top - slack || box.bottom > view.bottom + slack)) wrong.add(`cut off above or below: ${name} by ${px(Math.max(view.top - box.top, box.bottom - view.bottom))}`);
+    const holder = one.closest('button, summary, [role=switch], td, th, dd, dt');
+    if (holder !== null && getComputedStyle(one).position !== 'absolute') { const round = holder.getBoundingClientRect(); if (box.left < round.left - 1 || box.right > round.right + 1 || box.top < round.top - slack || box.bottom > round.bottom + slack) wrong.add(`spills out of its ${holder.tagName.toLowerCase()}: ${name}`); }
+    if (getComputedStyle(one).pointerEvents === 'none') continue;
+    const [line] = range.getClientRects();
+    if (line === undefined) continue;
+    const x = line.left + line.width / 2, y = line.top + line.height / 2, cover = y > view.top && y < view.bottom ? hit(one, x, y) : null;
+    if (cover !== null) wrong.add(`covered: ${name} by ${nameOf(cover)}`);
+  }
+
+  for (const one of [top, ...top.querySelectorAll('*')]) {
+    if (!seen(one) || one.closest('[data-testid=board], svg') !== null) continue;
+    const { left, right, top: above, bottom } = one.getBoundingClientRect(), { overflowX, overflowY } = getComputedStyle(one);
+    if (left < -1 || right > wide + 1) wrong.add(`wider than the screen: ${nameOf(one)} from ${px(left)} to ${px(right)}`);
+    if (overflowY === 'auto' && parents(one).every(still) && (above < -1 || bottom > high + 1)) wrong.add(`leaves the screen: ${nameOf(one)} from ${px(above)} to ${px(bottom)}`);
+    if ((overflowX !== 'visible' || overflowY !== 'visible') && one.scrollWidth > one.clientWidth + 1 && one !== main) wrong.add(`scrolls sideways: ${nameOf(one)}, ${one.scrollWidth} in ${one.clientWidth}`);
+  }
+  return [...wrong];
+});
+/** The panels tell the picture how much they cover, a picture later. */
+const settled = (page: Page): Promise<void> => page.evaluate(async () => { for (let i = 0; i < 3; i += 1) await new Promise(requestAnimationFrame); });
+/** Both sizes in one go. What is up stays up when the screen changes. */
+async function onEach(page: Page, look: () => Promise<string[]>): Promise<void> {
+  for (const size of SIZES) {
+    await page.setViewportSize(size);
+    await expect.poll(() => page.evaluate(() => { const main = document.querySelector('main')?.getBoundingClientRect(); return [main?.width, main?.height]; })).toEqual([size.width, size.height]);
+    await settled(page);
+    expect.soft(await look(), `${size.width}x${size.height}`).toEqual([]);
+  }
+}
+
+/** How high a block has to be, and how far from its middle the taps go that prove it: a pixel short of its corners, where it is wide enough for a finger that is rounded. */
+const THUMB = 44, REACH = THUMB / 2 - 1;
+/** One test each, as twenty taps are enough for one on a slow machine. Not left and right: a block is only a few pixels wide so near its tips, so these say as much about its place across. */
+const SIDES = [['in the middle', 0], ['above it', -1], ['below it', 1]] as const;
+type Side = (typeof SIDES)[number];
+/** The blocks that are marked. Waits for the ones that are hoped for, but only as long as a missed tap deserves. */
+const marks = (page: Page, hoped: readonly number[]): Promise<number[]> => page.evaluate(async (all) => {
+  for (let frame = 0; ; frame += 1) {
+    const now = [...document.querySelectorAll('[data-testid^=block-][aria-pressed=true]')].map((one) => Number(one.getAttribute('data-testid')?.slice(6)));
+    if (now.join() === all.join() || frame === 10) return now;
+    await new Promise(requestAnimationFrame);
+  }
+}, hoped);
+/**
+ * Says which blocks are too low for a thumb, by the places that the game gives, unless they may be `small`. Then taps
+ * every block of the picture on one side, or those places could be wrong, and says which taps did not reach it. No tap
+ * finds its block marked already by the one before.
+ * None of these taps may spend anything. On the Ground `tidy` puts the panel back after each tap, because a chosen block
+ * has one of another height there.
+ */
+async function missed(page: Page, toggles: boolean, [where, dy]: Side, small = false, tidy?: () => Promise<void>): Promise<string[]> {
+  const all: string[] = [], ids = Array.from({ length: BLOCKS }, (_, id) => id), places = await placesOf(page, ids);
+  if (!small) all.push(...places.flatMap(({ up }, id) => (up * 2 < THUMB ? [`${nameOf(id)} is ${(up * 2).toFixed(1)} high`] : [])));
+  const { run } = await kept(page);
+  let before = await marks(page, []);
+  for (const [id, { x, y }] of places.entries()) {
+    const hoped = toggles ? ids.filter((one) => before.includes(one) !== (one === id)) : [id];
+    // On whole pixels, towards the middle. WebKit cuts off the rest of them.
+    await page.touchscreen.tap(Math.round(x), dy < 0 ? Math.ceil(y - REACH) : Math.floor(y + dy * REACH));
+    const now = await marks(page, hoped), hit = toggles ? ids.filter((one) => before.includes(one) !== now.includes(one)) : now;
+    if (hit.join() !== String(id)) all.push(`${nameOf(id)}, ${where}: ${hit.length === 0 ? 'nothing' : hit.map(nameOf).join()}`);
+    await tidy?.();
+    before = tidy === undefined ? now : [];
+  }
+  expect((await kept(page)).run, 'only looking and marking').toEqual(run);
+  return all;
+}
+
+type Go = (page: Page, more: Partial<Profile>) => Promise<void>;
+/** Goes on with a save, and then to wherever in it is to be looked at. */
+const from = (moment: Moment, then: (page: Page) => Promise<unknown> = () => Promise.resolve()): Go => async (page, more) => { await goOn(page, at(moment), more); await then(page); };
+const title = (moment: Moment | null, then: (page: Page) => Promise<unknown> = () => Promise.resolve()): Go => async (page, more) => { await lay(page, moment === null ? null : at(moment), more); await page.goto('./'); await expect(page.getByTestId('start')).toBeVisible(); await then(page); };
+const press = async (page: Page, name: string | RegExp): Promise<void> => { await touch(page.getByRole('button', { name })); };
+const end = async (page: Page): Promise<void> => { await pick(page); await comes(page, 'over'); };
+/** To the lift of the first truffle, by a patient dog. */
+const digging = async (page: Page, moment: Moment): Promise<ReturnType<typeof morningOf>> => { const twin = morningOf(at(moment), { patient: true }); await lead(page, walk(twin)); await tap(page, 'praise'); await expect(page.getByTestId('lift')).toBeVisible(); return twin; };
+
+/** Another window, already of the next release, saves while this one is on the title. */
+/** What a save from the next version may look like. */
+const NEWER = JSON.stringify({ version: newProfile().version + 1 });
+const overtaken = (page: Page): Promise<void> => page.evaluate(([key, text]) => { localStorage.setItem(key, text); window.dispatchEvent(new StorageEvent('storage', { key })); }, [KEY, NEWER] as const);
+
+/** The phone is full, or lets no page keep anything. */
+const full = (page: Page): Promise<void> => page.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; });
+/** To the scales, with this much of each on them and nothing else. */
+const scales = (lies: Partial<Crop>): Go => async (page, more) => {
+  const state = at('market'), crop: Crop = { black: 0, over: 0, unripe: 0, rival: 0, quality: 1, way: 'hire', ...lies };
+  Object.assign(state, { signed: 0, crop }); Object.assign(state.years.at(-1) ?? {}, { kg: crop.black + crop.over });
+  await goOn(page, state, more);
+};
+
+/** The same orchard, with the first ten blocks at that pH, and just tested. */
+const limedTo = (state: GameState, ph: number): GameState => { for (const block of state.blocks.slice(0, 10)) Object.assign(block, { ph, known: { ...block.known, ph: { value: ph, at: state.season } } }); return state; };
+
+/** The interface breaks although the newest release has been fetched, over what is stored. */
+async function broken(page: Page, stored: string): Promise<void> {
+  await page.goto('./');
+  await expect(page.getByTestId('start')).toBeVisible();
+  await page.evaluate(([key, text]) => { localStorage.setItem(key, text); sessionStorage.setItem('trufflewick.afresh', document.querySelector<HTMLMetaElement>('meta[name=release]')?.content ?? ''); }, [KEY, stored] as const);
+  // Leaving the page saves too, which must not write over a newer save.
+  await page.addInitScript(() => { window.matchMedia = () => ({ addEventListener: () => undefined, get matches() { throw new Error('broken'); } }) as unknown as MediaQueryList; });
+  await page.reload();
+}
+
+/** A sheet by its name, and the orchard with none over it. */
+const GONE = '[role=alert]:has-text("The picture is gone")', sheet = (name: string): string => `[role=dialog][aria-label="${name}"]`, FREE = 'main:not(:has([role=dialog]))';
+/** How to get to each screen, after what only that screen has. A tap that was not taken would leave the one before it, and that may well be without a fault. */
+const SCREENS = {
+  'the title, for the first time': ['[data-testid=start]:has-text("Open the gate")', title(null)],
+  'the title, with a run and unread pages': ['main:has([data-testid=continue]) [aria-label="2 new pages"]', (page, more) => title('tested')(page, { ...EVERY_PAGE, ...more })],
+  'the title, with a run that is over': ['[data-testid=continue]:has-text("How it ended")', (page, more) => title('lastEvening', async () => { await tap(page, 'continue'); await end(page); await page.reload(); await expect(page.getByTestId('start')).toBeVisible(); })(page, { ...EVERY_PAGE, ...more })],
+  'the title, asking twice': ['[data-testid=start]:has-text("Leave the old one?")', title('tested', (page) => tap(page, 'start'))],
+  'the title, after a command over a save from a newer version': ['main:has([data-testid=start]):not(:has([data-testid=continue])) .best:has-text("Close this window")', from('market', async (page) => { await page.evaluate(([key, text]) => { localStorage.setItem(key, text); }, [KEY, NEWER] as const); await tap(page, 'sell'); })],
+  'the title, with a save from a newer version': ['main:has([data-testid=start]):not(:has([data-testid=continue])) .best:has-text("Close this window")', title('tested', overtaken)],
+  'the letter': [sheet('Trufflewick is yours'), title(null, (page) => tap(page, 'start'))],
+  'the Ground at the start': [`${FREE} .dock:not(:has(.news)) .tiles:has([data-testid=job-lime]):not(:has([data-testid=job-roots]))`, title(null, async (page) => { await tap(page, 'start'); await tap(page, 'letter'); })],
+  'the Ground with every job': [`${FREE} .tiles:has([data-testid=job-clear]):has([data-testid=job-traps]:enabled)`, from('tested')],
+  'the Ground, while nothing is being saved': [`${FREE} [data-testid=unsaved]:has-text("Nothing is saved")`, from('tested', async (page) => { await full(page); await tab(page, 'Farm'); await tap(page, 'work'); await tab(page, 'Ground'); })],
+  'the settings, where the save could not be cleared': [`${sheet('Settings')} [role=alert]:has-text("The save could not be cleared")`, title('tested', async (page) => { await full(page); await press(page, 'Settings'); await press(page, 'Clear the save'); await page.waitForTimeout(700); await press(page, /^Forget everything/); })],
+  'the advice, all of it': ['[data-testid=advice][aria-expanded=true] em', from('tested', (page) => tap(page, 'advice'))],
+  'the advice on a promise': ['[data-testid=advice][aria-expanded=true] em:has-text("Rings are not")', from('promising', (page) => tap(page, 'advice'))],
+  'the work, when the advice is closed again': [`${FREE} .dock:has([data-testid=job-traps]) [data-testid=advice][aria-expanded=false]`, from('tested', async (page) => { await tap(page, 'advice'); await expect(page.getByTestId('advice')).toHaveAttribute('aria-expanded', 'true'); await tap(page, 'advice'); })],
+  'a header with a forecast': [`${FREE} [data-testid=forecast]`, from('forecast')],
+  'a header just short of the goal': [`${FREE} .aim b:text-is("19.9")`, async (page, more) => { await goOn(page, { ...at('autumn'), bestKg: 19.96 }, more); }],
+  'news from the Almanac': [`${FREE} .advice:has-text("New in the Almanac")`, title(null, async (page) => { await tap(page, 'start'); await tap(page, 'letter'); await tap(page, 'job-lime'); await tap(page, 'all'); await tap(page, 'do'); })],
+  'leaving the truffles, asked twice': ['[data-testid=end]:has-text("Leave the truffles?")', from('winter', (page) => tap(page, 'end'))],
+  'a game that could not start': ['[role=alert]:has-text("The game could not start")', async (page, more) => { await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; }); await lay(page, null, more); await page.goto('./'); }],
+  'the picture gone': [`${GONE}:has-text("The orchard is saved.")`, from('tested', (page) => graphics(page, true))],
+  'the picture gone, while nothing is being saved': [`${GONE}:has-text("Nothing is saved just now")`, from('tested', async (page) => { await full(page); await tab(page, 'Farm'); await tap(page, 'work'); await graphics(page, true); })],
+  'the picture gone on a morning': [`${GONE}:has-text("this morning starts again")`, from('hunt', (page) => graphics(page, true))],
+  'the picture gone in a lesson': [`${GONE}:has-text("but not this lesson")`, from('untrained', async (page) => { await tab(page, 'Kennel'); await tap(page, 'train'); await expect(page.getByTestId('skip')).toBeEnabled(); await graphics(page, true); })],
+  'something that broke twice': ['[role=alert] button:has-text("Clear the save")', (page) => broken(page, '')],
+  'something that broke twice, with a save from a newer version': ['[role=alert]:not(:has(button:has-text("Clear the save"))):has-text("This version broke too.") .aside:has-text("Close this window")', (page) => broken(page, NEWER)],
+  'something that broke twice, where the save could not be cleared': ['[role=alert]:has-text("The save could not be cleared") button:has-text("Clear the save")', async (page) => { await broken(page, ''); await full(page); await press(page, 'Clear the save'); await page.waitForTimeout(700); await press(page, 'Really lose everything?'); }],
+  'planting': ['.holding:has([aria-label=Seedlings]) [data-testid=do]:enabled', from('limed', async (page) => { await tab(page, 'Ground'); await tap(page, 'job-plant'); await tap(page, 'all'); })],
+  'a job without choices': ['.holding:not(:has([role=radiogroup])) [data-testid=do]', from('young', (page) => tap(page, 'job-soil'))],
+  'a block that has been tested': ['.known dd:text-matches("^[0-9]+ to [0-9]+$")', from('tested', async (page) => { await tap(page, 'job-roots'); await tap(page, 'all'); await tap(page, 'do'); await awake(page); await page.getByTestId('block-1').dispatchEvent('click'); })],
+  'topping up the lime': ['.holding small:text-is("pH up 0.3. Past 8.3 is too much")', from('tested', (page) => tap(page, 'job-top'))],
+  'a block with too much lime': ['.known dd.red:text-is("8.5")', async (page, more) => { await goOn(page, limedTo(at('tested'), 8.5), more); await page.getByTestId('block-1').dispatchEvent('click'); }],
+  'the advice on sour ground, all of it': ['[data-testid=advice][aria-expanded=true] em:has-text("past pH 8.3 is too much")', async (page, more) => { await goOn(page, limedTo(at('young'), 7.2), more); await tap(page, 'advice'); }],
+  'the Farm': [`${FREE} [data-testid=fence]`, from('young', (page) => tab(page, 'Farm'))],
+  'the Kennel without a dog': [`${FREE} [data-testid=puppy]`, title(null, async (page) => { await tap(page, 'start'); await tap(page, 'letter'); await tab(page, 'Kennel'); })],
+  'the Kennel with Mudge': [`${FREE} [data-testid=train]`, from('untrained', (page) => tab(page, 'Kennel'))],
+  'the Kennel in winter': [`${FREE} [data-testid=way-hire]`, from('winter')],
+  'where to start looking': ['.holding [data-testid=setout]', from('winter', (page) => tap(page, 'way-hire'))],
+  'the Bank in autumn': [`${FREE} [aria-label="Kilograms to promise"]`, from('autumn', (page) => tab(page, 'Bank'))],
+  'the Bank with a caravan to buy back': [`${FREE} button:has-text("Buy back the caravan")`, from('indebted', (page) => tab(page, 'Bank'))],
+  'the ledger': [`${sheet('The ledger')} .years`, from('autumn', (page) => tap(page, 'cash'))],
+  'a morning': ['[data-testid=skip]:enabled', from('hunt')],
+  'a dog that sits': ['[data-testid=praise]', from('hunt', async (page) => { await lead(page, walk(morningOf(at('hunt'), { patient: true }))); })],
+  'the lift': ['[data-testid=lift]', from('hunt', (page) => digging(page, 'hunt'))],
+  'the basket': [`${sheet('The basket')} [data-testid=done]:has-text("Weigh it")`, from('hunt', async (page) => { const twin = await digging(page, 'hunt'); await ease(page); dig(twin); while (!twin.over) { await lead(page, walk(twin)); await tap(page, 'praise'); await ease(page); dig(twin); } })],
+  'the basket of a lesson': [`${sheet('The basket')} [data-testid=done]:has-text("Home")`, from('untrained', async (page) => { const twin = morningOf(at('untrained'), { lesson: true, patient: true }); await tab(page, 'Kennel'); await tap(page, 'train'); while (!twin.over) { await lead(page, walk(twin)); await tap(page, 'praise'); await ease(page); dig(twin); } })],
+  'the first truffle': [sheet('The first one'), from('firstHunt', (page) => tap(page, 'skip'))],
+  'the pigs': [`${sheet(EVENT_WORDS.pigs.title)} [data-testid=choice-0]`, from('pigs')],
+  'the wrong truffle': [`${sheet(EVENT_WORDS.wrong.title)} [data-testid=choice-0]`, from('wrong')],
+  'cabbage day': [`${sheet(EVENT_WORDS.cabbage.title)} [data-testid=choice-0]`, from('cabbage')],
+  'what came of an event': [`${sheet(`${EVENT_WORDS.wrong.title}, what came of it`)} [data-testid=guess-true]`, from('wrong', (page) => answer(page))],
+  'what came of passing it off, found out': [`${sheet(`${EVENT_WORDS.wrong.title}, what came of it`)}:has-text("goes back with an apology") [data-testid=guess-true]`, from('foundOut', (page) => answer(page, 2))],
+  'the truth about an event': [`${sheet(`${EVENT_WORDS.pigs.title}, what came of it`)} [data-testid=goon]`, from('pigs', async (page) => { await answer(page); await tap(page, 'guess-true'); })],
+  'the market': [sheet('Market'), from('market')],
+  'the market, with none of it black truffle': [`${sheet('Market')} p:has-text("None of it is black truffle")`, scales({ rival: 0.2 })],
+  'the market, with a few grams': [`${sheet('Market')}:has(h2:has-text("Under 50 g"))`, scales({ black: 0.03, rival: 0.2 })],
+  'the market, with the wrong truffle passed off': [`${sheet('Market')} p:has-text("of it is black truffle")`, from('unnoticed', async (page) => { await answer(page, 2); await tap(page, 'guess-true'); await tap(page, 'goon'); })],
+  'the market, when passing it off was found out': [`${sheet('Market')}:not(:has-text("of it is black truffle")):not(:has(tr:has-text("The wrong truffle")))`, from('foundOut', async (page) => { await answer(page, 2); await tap(page, 'guess-true'); await tap(page, 'goon'); })],
+  'an evening': [`${sheet('Evening')} details[open]`, from('evening', (page) => touch(page.locator('summary')))],
+  'an evening after a promise too soon': [`${sheet('Evening')} p:has-text("${TALES['barren'] ?? 'no such tale'}")`, async (page, more) => { await goOn(page, after(at('young'), { type: 'end' }, { type: 'card', pick: 0 }, { type: 'sign', kg: 2 }, { type: 'end' }, { type: 'card', pick: 0 }, { type: 'end' }), more); }],
+  'the Lifeline': [`${sheet('A second bad year')}:not(:has(.hot))`, from('lifeline')],
+  'the Lifeline, asked twice': [`${sheet('A second bad year')} [data-testid=way-coop]:has-text("Shake on it?")`, from('lifeline', (page) => tap(page, 'way-coop'))],
+  'the loan cleared': [`${sheet(ENDINGS.won.title)} [data-testid=finish]`, from('won')],
+  'the end: won': [`${sheet(ENDINGS.won.title)} [data-testid=ground]`, from('won', async (page) => { await tap(page, 'finish'); await comes(page, 'over'); })],
+  'the end: short': [sheet(ENDINGS.short.title), from('lastEvening', end)],
+  'the end: fallow': [sheet(ENDINGS.fallow.title), from('helped', end)],
+  'what the ground knew': [`${sheet('What the ground knew')} .came`, from('lastEvening', async (page) => { await end(page); await tap(page, 'ground'); })],
+  'what sour ground knew': [`${sheet('What the ground knew')} p:has-text("${CAUSES.sour.could}")`, from('helped', async (page) => { await end(page); await tap(page, 'ground'); })],
+  'the Almanac': [`${sheet('Almanac')} .pages .open`, (page, more) => title(null, () => press(page, /^Almanac/))(page, { ...EVERY_PAGE, ...more })],
+  'the notebook': [`${sheet('Almanac')} .notebook:has(p)`, (page, more) => title(null, async () => { await press(page, /^Almanac/); await touch(page.getByRole('tab', { name: /notebook/ })); })(page, { ...EVERY_PAGE, ...more })],
+  'the settings': [`${sheet('Settings')} button:has-text("Clear the save")`, title(null, (page) => press(page, 'Settings'))],
+  'the settings, with a save from a newer version': [`${sheet('Settings')}:not(:has(button:has-text("Clear the save")))`, title('tested', async (page) => { await overtaken(page); await press(page, 'Settings'); })],
+  'the settings, asking twice': [`${sheet('Settings')}:has([aria-expanded=true]) button:has-text("Forget everything?")`, title(null, async (page) => { await press(page, 'Settings'); await press(page, 'Clear the save'); await press(page, /^Add to your home screen/); })],
+} satisfies Record<string, readonly [string, Go]>;
+const proven = (page: Page, name: keyof typeof SCREENS): Promise<void> => expect(page.locator(SCREENS[name][0]), `this is ${name}`).toBeVisible();
+/** Goes to a screen, and makes sure that it is up. */
+async function show(page: Page, name: keyof typeof SCREENS, more: Partial<Profile>): Promise<void> { await SCREENS[name][1](page, more); await proven(page, name); }
+
+test('looking a screen over finds what is wrong with it', async ({ page }) => {
+  await goOn(page, at('young'));
+  expect(await faults(page)).toEqual([]);
+  const after = async (css: string): Promise<string> => { const style = await page.addStyleTag({ content: css }), found = (await faults(page)).join('\n'); await style.evaluate((element) => { (element as Element).remove(); }); return found; };
+  expect(await after('[data-testid=cash] { width: 40px !important }')).toMatch(/too small: button "Ledger[^]*spills out of its button/);
+  expect(await after('[data-testid=end] { position: relative; top: 60px }')).toContain('out of reach: button "End season');
+  expect(await after('[data-testid=job-soil] small { max-height: 8px; overflow: hidden }')).toContain('cuts off its own text: small');
+  expect(await after('[data-testid=job-soil] small { max-height: 8px; overflow: clip }')).toContain('cuts off its own text: small');
+  expect(await after('nav { width: 130% }')).toContain('wider than the screen: nav');
+  expect(await after('[data-testid=board] { z-index: 9 }')).toContain('covered: button "Ledger');
+  expect(await after('[data-testid=advice] { height: 20px; min-height: 0 !important; overflow: hidden }')).toMatch(/too small: button[^]*cut off above or below/);
+});
+
+// Under an opaque dock Chromium leaves out the wrong end of the canvas: a black band comes up under the header.
+for (const [name, moment] of [['work', 'young'], ['a morning', 'hunt']] as const) test(`the dock is a hair short of opaque: ${name}`, async ({ page }) => {
+  await goOn(page, at(moment));
+  const alpha = await page.locator('.dock').evaluate((dock) => { const said = /^rgba\(.*, ([\d.]+)\)$/.exec(getComputedStyle(dock).backgroundColor); return said === null ? 1 : Number(said[1]); });
+  expect(alpha).toBeLessThan(1);
+  expect(alpha).toBeGreaterThan(0.98);
+});
+
+for (const large of [false, true]) for (const size of SIZES) test(`what says that nothing is being saved lies beside the land: ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
+  await page.setViewportSize(size);
+  await goOn(page, at('tested'), { settings: { ...newProfile().settings, large } });
+  await full(page);
+  await tab(page, 'Farm');
+  await tap(page, 'work');
+  for (const go of [() => tab(page, 'Farm'), () => tab(page, 'Bank'), () => tab(page, 'Ground'), () => tap(page, 'job-soil')]) {
+    await go();
+    await settled(page);
+    // The words come a moment after their place, which is as wide as the page while it is empty.
+    await expect(page.getByTestId('unsaved')).toHaveText('Nothing is saved');
+    const box = await page.getByTestId('unsaved').boundingBox(), look = await page.locator('.below').boundingBox();
+    if (box === null || look === null) throw new Error('It is not on the screen');
+    expect(box.x + box.width).toBeLessThan(look.x);
+    // The edge of a block goes down by HALF.h for every HALF.w aside.
+    for (const { x, y, up } of await placesOf(page, Array.from({ length: BLOCKS }, (_, id) => id))) {
+      const dx = Math.max(box.x - x, 0, x - box.x - box.width), dy = Math.max(box.y - y, 0, y - box.y - box.height);
+      expect(dx / ((up * HALF.w) / HALF.h) + dy / up, 'how far it is from a block').toBeGreaterThan(1);
+    }
+  }
+});
+
+/** The screens on which the land is only looked at: from where, and the tab. */
+const AT_REST = { Ground: ['young', 'Ground'], Farm: ['young', 'Farm'], Bank: ['autumn', 'Bank'], 'summer Kennel': ['untrained', 'Kennel'], 'winter Kennel': ['winter', 'Kennel'] } as const;
+/**
+ * Where blocks at rest may be lower than a thumb for now, and how high they are there: screen, size and text. Nothing is
+ * spent there by a tap, and picking makes them large. They may not shrink any further, and whatever reaches 44 with a
+ * line to spare has to leave the list. Everything else is held to 44.
+ */
+const SMALL_AT_REST: Readonly<Record<string, number>> = { 'Bank, 360x640, plain': 20.2, 'Bank, 360x640, large': 17.3, 'winter Kennel, 360x640, plain': 42.6, 'winter Kennel, 360x640, large': 36.3, 'Farm, 360x640, large': 42.1, 'Ground, 360x640, large': 40 };
+/**
+ * About a line of large text, in pixels. Browsers do not agree on how wide a text is, so one that only just fits is
+ * a line longer or shorter elsewhere: with hinted letters, as on GitHub, "$150 for 1 labour" on the Farm takes one line
+ * instead of two. That is 18 px more room, and blocks of 44.5 instead of 42.1, which is as high as they ever get here.
+ * So the room has to tell, not the height: with both texts that are near it on one line, 44 is reached by 12 px.
+ */
+const LINE = 23;
+/** Whether the blocks would still be large enough with one more line of text on the screen. */
+async function mended(page: Page): Promise<boolean> {
+  const { w, h, top, dock } = await page.evaluate(() => {
+    const bar = document.querySelector('.dock'), above = (one: Element | null | undefined): number => one?.getBoundingClientRect().top ?? NaN;
+    return { w: innerWidth, h: innerHeight, top: document.querySelector('.head')?.getBoundingClientRect().bottom ?? NaN, dock: Math.min(above(bar), above(bar?.firstElementChild)) };
+  });
+  expect(dock - top, 'the room for the land').toBeGreaterThan(0);
+  return fitOf({ w, h, top, bottom: h - dock + LINE, near: true }).scale * 2 * HALF.h >= THUMB;
+}
+
+for (const large of [false, true]) {
+  test.describe(large ? 'large text' : 'plain text', () => {
+    test.use({ viewport: SIZES[0], contextOptions: { reducedMotion: 'reduce' } });
+    for (const name of Object.keys(SCREENS) as (keyof typeof SCREENS)[]) test(name, async ({ page }) => { await show(page, name, { settings: { ...newProfile().settings, large, patient: true } }); await onEach(page, async () => { const found = await faults(page); await proven(page, name); return found; }); });
+    for (const name of ['planting', 'where to start looking'] as const) for (const size of SIZES) for (const side of SIDES) test(`every block is large enough for a thumb: ${name}, ${size.width}x${size.height}, ${side[0]}`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await show(page, name, { settings: { ...newProfile().settings, large } });
+      if (name === 'planting') await tap(page, 'all');
+      await settled(page);
+      expect(await missed(page, name === 'planting', side)).toEqual([]);
+    });
+    for (const [name, [moment, its]] of Object.entries(AT_REST)) for (const size of SIZES) {
+      const here = `${name}, ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, low = SMALL_AT_REST[here];
+      const open = async (page: Page): Promise<void> => { await page.setViewportSize(size); await goOn(page, at(moment), { settings: { ...newProfile().settings, large } }); await tab(page, its); await settled(page); };
+      for (const side of low !== undefined ? SIDES.slice(0, 1) : SIDES.slice(1)) test(`blocks at rest ${low !== undefined ? 'can be hit, small as they are' : 'are large enough for a thumb'}: ${here}, ${side[0]}`, async ({ page }) => {
+        await open(page);
+        if (low !== undefined) {
+          const high = Math.min(...(await placesOf(page, [5, 6])).map(({ up }) => up * 2));
+          expect(high).toBeGreaterThan(low - 1);
+          expect(await mended(page), 'Large enough now: take it off the list').toBe(false);
+        }
+        const tidy = async (): Promise<void> => { await tab(page, its); await settled(page); };
+        expect(await missed(page, false, side, low !== undefined, its === 'Ground' ? tidy : undefined)).toEqual([]);
+      });
+      test(`a tap on a block at rest spends nothing: ${here}`, async ({ page }) => {
+        await open(page);
+        const before = await kept(page), cash = await page.getByTestId('cash').innerText();
+        // The front ones lie next to the dock, and the last is tapped twice.
+        for (const id of [0, 3, 10, 16, 19]) { await tapBlock(page, id); await expect(page.getByTestId(`block-${id}`)).toHaveAttribute('aria-pressed', 'true'); }
+        await tapBlock(page, 19);
+        await expect(page.getByTestId('block-19')).toHaveAttribute('aria-pressed', 'false');
+        const { run } = await kept(page), was = before.run;
+        expect([run?.cash, run?.labour, run?.season, run?.phase]).toEqual([was?.cash, was?.labour, was?.season, was?.phase]);
+        expect(run).toEqual(was);
+        expect(await page.getByTestId('cash').innerText()).toBe(cash);
+        await expect(page.getByLabel(`${was?.labour ?? NaN} labour left`)).toHaveCount(1);
+        // Leaving for the title saves whatever had not been saved yet.
+        await press(page, 'Menu');
+        await expect(page.getByTestId('continue')).toBeVisible();
+        expect((await kept(page)).run).toEqual(was);
+      });
+    }
+    test('the Bank shows every promise without scrolling, with all its buttons there', async ({ page }) => {
+      await page.setViewportSize(SIZES[1]);
+      await goOn(page, { ...at('autumn'), cash: 27_500, owed: 9_000, lifeline: 'caravan' }, { settings: { ...newProfile().settings, large } });
+      await tab(page, 'Bank');
+      await expect(page.getByRole('button', { name: /^(Borrow|Repay|Buy back)/ })).toHaveCount(5);
+      const promises = page.getByRole('radiogroup', { name: 'Kilograms to promise' }).getByRole('radio');
+      await expect(promises).toHaveCount(CONTRACTS.length);
+      for (const one of await promises.all()) await expect(one).toBeInViewport({ ratio: 0.99 });
+      await settled(page);
+      expect(await faults(page)).toEqual([]);
+    });
+  });
+}

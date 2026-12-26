@@ -15,7 +15,10 @@ if (loadTextures.config !== undefined) { loadTextures.config.preferWorkers = fal
 export class Stage {
   readonly #app: Application; readonly #art: Art; readonly #orchard: Orchard;
   #morning: Morning | null = null;
-  #room = { top: 0, bottom: 0 };
+  /** Counts up whenever a morning is opened or closed, so that one whose pictures come too late is not shown. */
+  #turn = 0;
+  #room = { top: 0, bottom: 0, near: false };
+  #fitted: () => void = () => undefined;
   private constructor(app: Application, art: Art) {
     this.#app = app; this.#art = art; this.#orchard = new Orchard(art); app.stage.addChild(this.#orchard.view);
     app.renderer.on('resize', () => { this.#fit(); });
@@ -40,20 +43,26 @@ export class Stage {
   rest(hidden: boolean): void { const { ticker } = this.#app; ticker.maxFPS = this.#morning === null ? 32 : 0; if (hidden) ticker.stop(); else ticker.start(); }
   set still(still: boolean) { this.#orchard.still = still; if (this.#morning !== null) this.#morning.still = still; }
 
-  /** The panels say how much of the screen they cover. */
-  room(top: number, bottom: number): void { if (top === this.#room.top && bottom === this.#room.bottom) return; this.#room = { top, bottom }; this.#fit(); }
-  #fit(): void { const { width, height } = this.#app.screen, { top, bottom } = this.#room; this.#orchard.fit(width, height, top, bottom); this.#morning?.fit(width, height, top, bottom); }
+  /** The panels say how much of the screen they cover, and whether the blocks are there to be tapped. */
+  room(top: number, bottom: number, near: boolean): void { if (top === this.#room.top && bottom === this.#room.bottom && near === this.#room.near) return; this.#room = { top, bottom, near }; this.#fit(); }
+  #fit(): void { const { width, height } = this.#app.screen, { top, bottom } = this.#room; this.#orchard.fit({ w: width, h: height, ...this.#room }); this.#morning?.fit(width, height, top, bottom); this.#fitted(); }
+  /** The picture has another size or place now. */
+  onFit(fitted: () => void): void { this.#fitted = fitted; }
 
   drawOrchard(state: GameState, look: Look, seconds: number): void { this.#orchard.draw(state, look, seconds); }
   puff(ids: readonly number[], color: number): void { this.#orchard.puff(ids, color); }
   blockAt(point: Point): number | null { return blockAt(this.#orchard.toLand(point)); }
 
+  spotOf(id: number): ReturnType<Orchard['spotOf']> { return this.#orchard.spotOf(id); }
+
   async openHunt(hunt: Hunt, tree: Tree, who: DogName, still: boolean): Promise<void> {
-    await this.#art.hunt();
     this.closeHunt();
+    const turn = this.#turn;
+    await this.#art.hunt();
+    if (turn !== this.#turn) return;
     this.#morning = new Morning(this.#art, hunt, tree, who); this.#morning.still = still; this.#app.stage.addChild(this.#morning.view); this.#orchard.view.visible = false; this.#fit(); this.rest(false);
   }
-  closeHunt(): void { this.#morning?.view.destroy({ children: true }); this.#morning = null; this.#orchard.view.visible = true; this.rest(false); }
+  closeHunt(): void { this.#turn += 1; this.#morning?.view.destroy({ children: true }); this.#morning = null; this.#orchard.view.visible = true; this.rest(false); }
   drawHunt(hunt: Hunt, lead: Spot | null, seconds: number): void { this.#morning?.draw(hunt, lead, seconds); }
   toField(point: Point): Spot | null { return this.#morning?.toField(point) ?? null; }
 }

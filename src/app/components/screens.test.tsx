@@ -1,0 +1,607 @@
+/** The title, the four panels, the settings and the Almanac, worked by their buttons. */
+import { readFileSync } from 'node:fs';
+import '@testing-library/jest-dom/vitest';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { newDog } from '@game/cards';
+import { findRate } from '@game/dog';
+import type { Hunt } from '@game/hunt';
+import { GOAL } from '@game/content';
+import { newGame } from '@game/newGame';
+import type { GameState } from '@game/state';
+import { apply, hasFruit, type Command } from '@game/step';
+import { KEY, newProfile, type Profile } from '@progress/profile';
+import { PAGE_IDS, PAGES } from '../../story/almanac';
+import { App } from '../App';
+import { reach, StageStub, store, stubMedia, tapMade, type Kept } from '../drive.testkit';
+import { Game, type Outing } from '../Game';
+import { offline } from '../offline';
+
+vi.mock('@render/Stage', async () => ({ Stage: (await import('../drive.testkit')).StageStub }));
+let clock = 0;
+beforeEach(() => { stubMedia(); clock = 1000; vi.spyOn(performance, 'now').mockImplementation(() => clock); });
+afterEach(() => { vi.restoreAllMocks(); });
+
+const click = (name: string | RegExp, role = 'button'): void => { fireEvent.click(screen.getByRole(role, { name })); };
+const tap = (testid: string): void => { fireEvent.click(screen.getByTestId(testid)); };
+/** For half a second after a sheet has opened, closed or changed, no tap gets through. */
+const wait = (): void => { clock += 500; };
+async function title(profile: Partial<Profile> = {}): Promise<{ game: Game; kept: Kept }> {
+  const kept = store(profile), game = new Game(kept);
+  render(<App game={game} />);
+  await screen.findByTestId('start');
+  return { game, kept };
+}
+/** Gone on with the given orchard, at the named tab. */
+async function at(run: GameState, tab?: 'Farm' | 'Kennel' | 'Bank'): Promise<{ game: Game; state: GameState }> {
+  const { game } = await title({ run });
+  tap('continue'); wait();
+  if (tab !== undefined) click(tab);
+  return { game, state: game.state as GameState };
+}
+const orchard = (change: Partial<GameState>): GameState => Object.assign(newGame(5), change);
+
+it.each([[7.4, true], [7.5, false], [8.3, false], [8.4, true]])('shows a tested pH of %f in red, %s, as it does all that costs a harvest', async (value, red) => {
+  const run = orchard({ season: 1 });
+  Object.assign(run.blocks[5] ?? {}, { known: { ...run.blocks[5]?.known, ph: { value, at: 1 } } });
+  await at(run);
+  tap('block-5');
+  expect(screen.getByText(value.toFixed(1)).classList.contains('red')).toBe(red);
+});
+it('opens a first orchard with one tap', async () => {
+  const { game } = await title();
+  expect(screen.queryByTestId('continue')).toBeNull();
+  click('Open the gate');
+  expect(game.screen).toBe('play');
+});
+it('asks twice before leaving an orchard for a new one, and goes on with the old one', async () => {
+  const { game } = await title({ run: orchard({ cash: 1234 }), orchards: 1 });
+  expect(screen.getByTestId('continue')).toHaveTextContent('Spring, year 0');
+  tap('start');
+  expect(screen.getByTestId('start')).toHaveTextContent('Leave the old one?');
+  clock += 499;
+  tap('start');
+  expect(game.screen).toBe('title');
+  clock += 1;
+  tap('start');
+  expect([game.screen, game.state?.cash]).toEqual(['play', 70_000]);
+});
+it.each([
+  ['a tap made too early and handled late', 490, 490, 600, 'title'], ['a finger that came down too early', 490, 560, 600, 'title'],
+  ['a tap made in time and handled late', 500, 500, 600, 'play'], ['a page clock that does not agree', -900, -900, 1500, 'play'],
+] as const)('goes by when the answer was given, and not by when it was handled: %s', async (_, down, up, handled, then) => {
+  const { game } = await title({ run: orchard({ cash: 1234 }), orchards: 1 }), asked = clock;
+  tap('start');
+  clock += handled; tapMade(screen.getByTestId('start'), asked + down, asked + up);
+  expect(game.screen).toBe(then);
+});
+it('goes on where it was', async () => {
+  const { state } = await at(orchard({ cash: 1234 }));
+  expect(state.cash).toBe(1234);
+  expect(screen.getByTestId('cash')).toHaveTextContent('$1,234');
+});
+
+it('does not say that the goal is reached a few grams before it is', async () => {
+  const { state } = await at(reach((s) => s.phase === 'work' && s.bestKg >= 19.5 && s.bestKg < GOAL.kg, 2000)), aim = (): string => document.querySelector('.aim')?.textContent ?? '';
+  expect(aim()).toContain(`Best winter ${Math.floor(state.bestKg * 10) / 10} of 20 kg`);
+});
+it.each([[0, '0'], [19.96, '99'], [20, '100'], [25, '100']])('fills the meter of the goal only with the last gram, and never says more than full: %s kg', async (bestKg, says) => {
+  await at(orchard({ bestKg }));
+  expect(screen.getByRole('meter', { name: 'Best winter' })).toHaveAttribute('aria-valuenow', says);
+});
+it('says what to do about a save from a newer version, and does not offer to clear it', async () => {
+  const { game, kept } = await title({ run: orchard({}), orchards: 1 });
+  click('Settings'); wait();
+  expect(screen.getByRole('button', { name: 'Clear the save' })).toBeInTheDocument();
+  click('Done'); wait();
+  kept.text = JSON.stringify({ version: newProfile().version + 1 });
+  act(() => { window.dispatchEvent(new StorageEvent('storage', { key: KEY })); });
+  expect(screen.queryByTestId('continue')).toBeNull();
+  expect(screen.getByText(/newer version/)).toHaveTextContent('This save is from a newer version. Close this window and open the game again. Until then nothing you play here is saved, and nothing is written over it.');
+  click('Settings'); wait();
+  expect(screen.queryByRole('button', { name: 'Clear the save' })).toBeNull();
+  expect([game.kept, kept.text]).toEqual([false, JSON.stringify({ version: newProfile().version + 1 })]);
+});
+it('gives the land the same room while somebody has made the page larger, when an iPhone says that its window is smaller', async () => {
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) { return { top: this.closest('.dock') !== null ? 600 : 0, bottom: this.matches('.head') ? 90 : 844 } as DOMRect; });
+  vi.stubGlobal('innerHeight', 400);
+  await at(orchard({}));
+  expect(StageStub.last.room).toHaveBeenLastCalledWith(90, 244, true);
+  vi.unstubAllGlobals();
+});
+it('borrows, repays a part and clears the loan at the bank', async () => {
+  const { state } = await at(orchard({ cash: 45_000, loan: 20_000 }), 'Bank');
+  tap('borrow');
+  expect([state.loan, state.cash]).toEqual([22_000, 47_000]);
+  click('Repay $2,000');
+  click('Repay $10,000'); wait();
+  expect([state.loan, state.cash]).toEqual([10_000, 35_000]);
+  expect(screen.getByTestId('repay')).toHaveTextContent('Clear the loan');
+  tap('repay');
+  expect([state.loan, state.cash]).toEqual([0, 25_000]);
+  expect(screen.queryByTestId('repay')).toBeNull();
+});
+it('repays what there is when it is not enough, and buys back the caravan', async () => {
+  const { state } = await at(orchard({ cash: 10_000, owed: 9_000 }), 'Bank');
+  click(/Buy back the caravan/); wait();
+  expect([state.owed, state.cash]).toEqual([0, 1000]);
+  expect(screen.getByTestId('repay')).toHaveTextContent('Repay all you have');
+  tap('repay');
+  expect([state.loan, state.cash]).toEqual([29_000, 0]);
+  expect(screen.getByTestId('repay')).toBeDisabled();
+});
+it('takes a promise to the restaurants in autumn', async () => {
+  const { state } = await at(reach((s) => s.phase === 'work' && s.season === 22 && s.signed === 0), 'Bank');
+  const promise = screen.getByRole('radiogroup', { name: 'Kilograms to promise' });
+  fireEvent.click(within(promise).getByRole('radio', { name: '10' }));
+  expect(state.signed).toBe(10);
+  expect(within(promise).getByRole('radio', { name: '10' })).toBeChecked();
+  fireEvent.click(within(promise).getByRole('radio', { name: 'None' }));
+  expect(state.signed).toBe(0);
+});
+
+it.each<readonly [string, Partial<GameState>, number]>([['money', { cash: 200 }, 3], ['labour', { labour: 1 }, 5], ['nothing', {}, 20]])('calls the button None once everything is marked that it would mark, with %s in short supply', async (_, change, most) => {
+  const { game } = await at(orchard(change)), all = (): HTMLElement => screen.getByTestId('all'), marked = (): number => game.held?.blocks.length ?? NaN;
+  tap('job-lime');
+  expect(all()).toHaveTextContent(/^All$/);
+  tap('block-7');
+  expect([marked(), all().textContent]).toEqual([1, 'All']);
+  tap('all');
+  expect([marked(), all().textContent]).toEqual([most, 'None']);
+  tap('all');
+  expect([marked(), all().textContent]).toEqual([0, 'All']);
+});
+it('goes on calling the button All when nothing can be paid for', async () => {
+  const { game } = await at(orchard({ cash: 10 }));
+  tap('job-lime');
+  for (let i = 0; i < 2; i += 1) { expect([game.held?.blocks, screen.getByTestId('all').textContent]).toEqual([[], 'All']); tap('all'); }
+});
+it('leans the label of a block by the width of the page, and not of the part that somebody has made larger', async () => {
+  const wide = vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(400);
+  vi.stubGlobal('innerWidth', 200);
+  await at(orchard({}));
+  StageStub.last.spotOf.mockReturnValue({ x: 100, y: 300, up: 20, under: false } as unknown as null);
+  act(() => { screen.getByTestId('block-3').focus(); });
+  expect((document.querySelector('.tag') as HTMLElement).style.transform).toContain('translate(-25%');
+  wide.mockRestore(); vi.unstubAllGlobals();
+});
+describe('fingers on the land', () => {
+  const on = (id: number | null): void => { StageStub.last.blockAt.mockReturnValue(id); };
+  const first = { pointerId: 1, isPrimary: true }, second = { pointerId: 2, isPrimary: false };
+  const land = (): HTMLElement => Object.assign(screen.getByTestId('board'), { setPointerCapture: vi.fn() });
+  const marked = (): (string | undefined)[] => screen.getAllByTestId(/^block-/).filter((one) => one.getAttribute('aria-pressed') === 'true').map((one) => one.dataset['testid']);
+  it.each([['is taken away by the browser', (board: HTMLElement) => fireEvent.pointerCancel(board, first)], ['is taken away along with a second', (board: HTMLElement) => fireEvent.pointerCancel(board, second)], ['is joined by a second', (board: HTMLElement) => fireEvent.pointerDown(board, second)]])('undo what the first did when it %s, and it does nothing more', async (_, ends) => {
+    await at(orchard({}));
+    const board = land();
+    on(3); fireEvent.pointerDown(board, first);
+    expect(marked()).toEqual(['block-3']);
+    ends(board);
+    expect(marked()).toEqual([]);
+    tap('job-lime');
+    fireEvent.pointerDown(board, first); on(4); fireEvent.pointerMove(board, first);
+    expect(marked()).toEqual(['block-3', 'block-4']);
+    ends(board);
+    expect(marked()).toEqual([]);
+    on(5); fireEvent.pointerMove(board, first);
+    expect(marked()).toEqual([]);
+  });
+  it('go on leading the dog when a second one comes down', async () => {
+    const { game } = await at(orchard({ dog: { ...newDog(), schooling: 4 } }), 'Kennel');
+    tap('train');
+    await vi.waitFor(() => { expect(game.outing?.ready).toBe(true); });
+    const board = land(), frame = StageStub.last.onFrame.mock.calls[0]?.[0] as (seconds: number) => void;
+    StageStub.last.toField.mockReturnValue({ x: 1, y: 2 } as unknown as null);
+    fireEvent.pointerDown(board, first); fireEvent.pointerDown(board, second);
+    act(() => { frame(0); });
+    expect(StageStub.last.drawHunt.mock.lastCall?.[1]).toEqual({ x: 1, y: 2 });
+  });
+  it.each([['lifted', fireEvent.pointerUp], ['taken away', fireEvent.pointerCancel]])('go on leading and pulling when a second one is %s, until the first one is', async (_, ends) => {
+    const { game } = await at(orchard({ dog: { ...newDog(), schooling: 4 } }), 'Kennel');
+    tap('train');
+    await vi.waitFor(() => { expect(game.outing?.ready).toBe(true); });
+    const board = land(), frame = StageStub.last.onFrame.mock.calls[0]?.[0] as (seconds: number) => void, led = (): unknown => { act(() => { frame(0); }); return StageStub.last.drawHunt.mock.lastCall?.[1]; };
+    StageStub.last.toField.mockReturnValue({ x: 1, y: 2 } as unknown as null);
+    fireEvent.pointerDown(board, first); fireEvent.pointerDown(board, second); ends(board, second);
+    expect(led()).toEqual({ x: 1, y: 2 });
+    ends(board, first);
+    expect(led()).toBeNull();
+    act(() => { (game.outing as Outing).hunt.lift = { up: 0, nicks: 0, calm: 0, dug: false }; game.seeFresh(); });
+    const hole = Object.assign(screen.getByTestId('lift'), { setPointerCapture: vi.fn() }), pull = vi.spyOn(game, 'pull'), drop = vi.spyOn(game, 'dropPull');
+    fireEvent.pointerDown(hole, { ...first, clientY: 400 }); fireEvent.pointerDown(hole, { ...second, clientY: 300 }); ends(hole, second);
+    fireEvent.pointerMove(hole, { ...first, clientY: 370 });
+    expect([pull.mock.lastCall?.[0], drop.mock.calls.length]).toEqual([0.1, 0]);
+    pull.mockClear(); ends(hole, first);
+    fireEvent.pointerMove(hole, { ...first, clientY: 340 });
+    expect(pull).not.toHaveBeenCalled();
+  });
+});
+it('buys and earns on the farm, and offers tours only after the first truffle', async () => {
+  const { state } = await at(orchard({}), 'Farm');
+  expect(screen.getByTestId('tour')).toBeDisabled();
+  tap('fence'); tap('water'); tap('work'); tap('work');
+  expect([state.fence, state.irrigation, state.worked, state.labour]).toEqual([true, true, 2, 1]);
+  for (const id of ['fence', 'water', 'work']) expect(screen.getByTestId(id)).toBeDisabled();
+});
+it('gives a tour once there has been a truffle', async () => {
+  const { state } = await at(orchard({ firstTruffle: 3 }), 'Farm');
+  tap('tour');
+  expect([state.tours, state.cash]).toEqual([1, 70_164]);
+});
+
+it('brings Mudge home, plays, and gives a quick lesson', async () => {
+  const { state } = await at(orchard({}), 'Kennel');
+  tap('puppy'); wait();
+  expect(state.dog).not.toBeNull();
+  tap('play'); tap('quick');
+  expect([state.dog?.played, state.dog?.lessons, state.labour]).toEqual([true, 1, 3]);
+  expect(screen.getByTestId('play')).toBeDisabled();
+});
+it.each([
+  // Trust counts as well as schooling, and only play brings it.
+  ['lessons and no play', 5, 0, 'Finds most'], ['three lessons', 3, 0, 'Misses some'], ['lessons and play', 5, 6, 'Finds nearly all'],
+] as const)('says how much Mudge finds by what the rules make of it: %s', async (_, lessons, plays, says) => {
+  const state = orchard({ dog: newDog() });
+  const next = (command: Command): void => { state.labour = 5; if (state.dog !== null) { state.dog.lessons = 0; state.dog.played = false; } apply(state, command); };
+  for (let i = 0; i < lessons; i += 1) next({ type: 'train', well: 1 });
+  for (let i = 0; i < plays; i += 1) next({ type: 'work', what: 'play' });
+  const { state: now } = await at(Object.assign(reach((s) => s.phase === 'work' && hasFruit(s) && !s.harvested), { dog: state.dog }), 'Kennel'), rate = findRate(now, 'mudge');
+  expect(screen.getByTestId('way-mudge')).toHaveTextContent(says);
+  expect(rate >= 0.9 ? 'Finds nearly all' : rate >= findRate(now, 'hire') ? 'Finds most' : 'Misses some').toBe(says);
+});
+it('does not praise a schooled dog that finds less than the hired one', async () => {
+  const { state } = await at(Object.assign(reach((s) => s.phase === 'work' && hasFruit(s) && !s.harvested), { dog: { ...newDog(), schooling: 3.7 } }), 'Kennel');
+  expect(findRate(state, 'mudge')).toBeLessThan(findRate(state, 'hire'));
+  expect(screen.getByTestId('way-mudge')).toHaveTextContent('Misses some');
+});
+it('takes Mudge training', async () => {
+  const { game } = await at(orchard({ dog: newDog() }), 'Kennel');
+  tap('train');
+  expect(game.outing?.lesson).toBe(true);
+  expect(screen.getByTestId('home')).toBeInTheDocument();
+});
+it('hands the focus to Back when blocks are to be picked, and to the tile again afterwards', async () => {
+  const { game } = await at(orchard({}));
+  const back = (): HTMLElement => screen.getByRole('button', { name: 'Back' });
+  tap('job-lime');
+  expect(back()).toHaveFocus();
+  fireEvent.click(back()); wait();
+  expect(screen.getByTestId('job-lime')).toHaveFocus();
+  tap('job-lime'); tap('block-3'); tap('do'); wait();
+  expect(screen.getByTestId('job-lime')).toHaveFocus();
+  tap('job-lime'); act(() => { screen.getByTestId('block-3').focus(); });
+  fireEvent.keyDown(screen.getByTestId('block-3'), { key: 'Escape' });
+  expect(game.held).toBeNull(); wait();
+  expect(screen.getByTestId('job-lime')).toHaveFocus();
+  tap('job-lime');
+  // Without labour there is no tile to go to.
+  act(() => { Object.assign(game.state as GameState, { labour: 0 }); game.look(null); }); wait();
+  expect(screen.getByTestId('job-lime')).toBeDisabled();
+  expect(document.activeElement).toHaveClass('panel');
+  act(() => { screen.getByTestId('block-3').focus(); }); tap('block-3'); fireEvent.click(back());
+  expect(screen.getByTestId('block-3')).toHaveFocus();
+});
+it('does the same for who goes looking, and leaves the focus on a tab that was chosen instead', async () => {
+  const { game } = await at(reach((s) => s.phase === 'work' && hasFruit(s) && !s.harvested && s.labour >= 2));
+  tap('way-rake');
+  expect(screen.getByRole('button', { name: 'Back' })).toHaveFocus();
+  fireEvent.keyDown(document.body, { key: 'Escape' });
+  expect(game.way).toBeNull();
+  expect(screen.getByTestId('way-rake')).toHaveFocus();
+  tap('way-rake');
+  const farm = screen.getByRole('button', { name: 'Farm' });
+  act(() => { farm.focus(); }); click('Farm');
+  expect(farm).toHaveFocus();
+});
+it('keeps the keys out of the morning while a truffle is lifted, and while the basket is up', async () => {
+  const { game } = await at(orchard({ dog: newDog() }), 'Kennel');
+  tap('train');
+  const { hunt } = game.outing as Outing, inert = (): boolean[] => ['home', 'skip'].map((id) => screen.getByTestId(id).closest('[inert]') !== null), show = (change: Partial<Hunt>): void => { Object.assign(hunt, change); act(() => { game.seeFresh(); }); };
+  expect(inert()).toEqual([false, false]);
+  show({ lift: { up: 0.2, nicks: 0, calm: 0, dug: false } });
+  expect(inert()).toEqual([true, true]);
+  expect(screen.getByTestId('lift')).toHaveFocus();
+  show({ lift: null });
+  expect(inert()).toEqual([false, false]);
+  show({ over: true }); wait();
+  expect(inert()).toEqual([true, true]);
+  expect(within(screen.getByRole('dialog', { name: 'The basket' })).getByRole('heading')).toHaveFocus();
+  tap('done');
+  expect(game.outing).toBeNull();
+});
+it('is led by the arrow keys on the rows, which have the focus and a name, and by nothing else that is pressed there', async () => {
+  const { game } = await at(orchard({ dog: { ...newDog(), schooling: 4 } }), 'Kennel');
+  tap('train');
+  await vi.waitFor(() => { expect(game.outing?.ready).toBe(true); });
+  const { hunt } = game.outing as Outing, { dog } = hunt, frame = StageStub.last.onFrame.mock.calls[0]?.[0] as (seconds: number) => void, led = (): unknown => { act(() => { frame(0); }); return StageStub.last.drawHunt.mock.lastCall?.[1]; }, right = 97, up = 6;
+  const rows = screen.getByRole('application', { name: 'The rows. Lead Mudge with the arrow keys' }), down = (key: string, more: object = {}): boolean => fireEvent.keyDown(rows, { key, ...more });
+  expect(rows).toHaveFocus();
+  // False is a key that the page may not scroll by.
+  expect([down('ArrowRight'), led()]).toEqual([false, { x: right, y: dog.y }]);
+  expect([down('ArrowUp'), led()]).toEqual([false, { x: right, y: up }]);
+  fireEvent.keyUp(rows, { key: 'ArrowRight' });
+  expect(led()).toEqual({ x: dog.x, y: up });
+  expect([down('ArrowDown'), led()]).toEqual([false, null]);
+  fireEvent.keyUp(rows, { key: 'ArrowDown' }); fireEvent.keyUp(rows, { key: 'ArrowUp' });
+  expect(led()).toBeNull();
+  for (const key of ['Tab', 'Enter', ' ', 'Escape', 'a']) expect([down(key), led()], key).toEqual([true, null]);
+  // Alt and an arrow is the way back in a browser.
+  down('ArrowUp');
+  expect([down('ArrowLeft', { altKey: true }), led()]).toEqual([true, null]);
+  down('ArrowLeft'); act(() => { screen.getByTestId('home').focus(); });
+  expect(led()).toBeNull();
+  // A finger is not let go of because the rows lose the focus to it.
+  act(() => { rows.focus(); }); StageStub.last.toField.mockReturnValue({ x: 1, y: 2 } as unknown as null);
+  act(() => { game.press(1, 2); rows.blur(); });
+  expect(led()).toEqual({ x: 1, y: 2 });
+  // Under the lift they are out of reach, and afterwards they have the focus again.
+  const show = (lift: Hunt['lift']): void => { act(() => { hunt.lift = lift; game.seeFresh(); }); };
+  show({ up: 0, nicks: 0, calm: 0, dug: false });
+  expect([rows.closest('[inert]') !== null, document.activeElement]).toEqual([true, screen.getByTestId('lift')]);
+  show(null);
+  expect(rows).toHaveFocus();
+});
+it.each([false, true])('gives the keys a way out of a lift that nobody asked for, and a finger only when dogs are patient: %s', async (patient) => {
+  // More than one to find, so that the morning goes on.
+  const style = document.head.appendChild(document.createElement('style')); style.textContent = readFileSync('src/app/app.css', 'utf8');
+  const { game } = await at(orchard({ dog: { ...newDog(), schooling: 4 } }), 'Kennel');
+  game.set({ patient });
+  tap('train'); clock += 500;
+  await vi.waitFor(() => { expect(game.outing?.ready).toBe(true); });
+  const { hunt } = game.outing as Outing, frame = StageStub.last.onFrame.mock.calls[0]?.[0] as (seconds: number) => void, wait = (until: () => boolean): void => { act(() => { for (let i = 0; i < 300 && !until(); i += 1) frame(0.2); }); };
+  Object.assign(hunt, { at: hunt.truffles[0], dog: { ...hunt.dog, mood: 'sit' } });
+  // Left alone, only a patient dog waits to be told.
+  wait(() => hunt.lift !== null);
+  expect(hunt.lift === null).toBe(patient);
+  if (patient) { act(() => { game.seeFresh(); }); tap('praise'); }
+  // jsdom works a style out anew only when the page has changed, and the focus is no change to it.
+  const button = within(screen.getByTestId('lift')).getByRole('button', { name: 'Lift it for me' }), seen = (): string[] => { style.append(' '); const { opacity, pointerEvents } = getComputedStyle(button); return [opacity === '0' ? 'unseen' : 'seen', pointerEvents === 'none' ? 'let through' : 'touched']; };
+  expect(screen.getByTestId('lift')).toHaveFocus();
+  expect(button.tabIndex).toBe(0);
+  expect(seen()).toEqual(patient ? ['seen', 'touched'] : ['unseen', 'let through']);
+  act(() => { button.focus(); });
+  expect(seen()).toEqual(['seen', 'touched']);
+  clock += 500;
+  fireEvent.click(button);
+  wait(() => hunt.lift === null);
+  expect(hunt.grades).toHaveLength(1);
+  expect(screen.queryByTestId('lift')).toBeNull();
+  expect(screen.getByTestId('home').closest('[inert]')).toBeNull();
+  style.remove();
+});
+it('keeps the keys off everything behind the lost picture, and puts them back where they were, or on the panel', async () => {
+  const { game } = await at(orchard({ loan: 20_000 }), 'Bank'), show = (lost: boolean): void => { act(() => { (StageStub.last.onGraphics.mock.calls[0]?.[0] as (lost: boolean) => void)(lost); }); }, borrow = screen.getByTestId('borrow'), main = screen.getByRole('main');
+  act(() => { borrow.focus(); });
+  show(true);
+  expect(main).toHaveAttribute('inert');
+  expect(screen.getByRole('alert').closest('[inert]')).toBeNull();
+  expect(screen.getByRole('heading', { name: 'The picture is gone' })).toHaveFocus();
+  show(false);
+  expect(main).not.toHaveAttribute('inert');
+  expect(borrow).toHaveFocus();
+  // What had the focus is not there any more.
+  show(true); act(() => { game.go('farm'); }); show(false);
+  expect(document.activeElement).toHaveClass('panel');
+  // Whoever goes by finger is on nothing, and stays so.
+  act(() => { (document.activeElement as HTMLElement).blur(); }); show(true); show(false);
+  expect(document.body).toHaveFocus();
+});
+it('says of the lost picture what is saved and what is not', async () => {
+  const says = (): string | null => screen.getByRole('alert').querySelector('p')?.textContent ?? null, lost = (): void => { act(() => { (StageStub.last.onGraphics.mock.calls[0]?.[0] as (lost: boolean) => void)(true); }); };
+  const { game, kept } = await title({ run: orchard({ dog: { ...newDog(), schooling: 4 } }) });
+  tap('continue'); lost();
+  expect(says()).toBe('Your phone needed the memory. The orchard is saved.');
+  act(() => { game.train(); });
+  expect(says()).toBe('Your phone needed the memory. The orchard is saved, but not this lesson.');
+  act(() => { game.endOuting(); });
+  expect(says()).toBe('Your phone needed the memory. The orchard is saved.');
+  kept.full = true; act(() => { game.do({ type: 'work', what: 'offFarm' }); });
+  const nothing = 'Your phone needed the memory. Nothing is saved just now. If you bring the picture back, whatever was not saved is lost. It may also come back by itself.';
+  expect(says()).toBe(nothing);
+  act(() => { game.train(); });
+  expect(says()).toBe(nothing);
+  kept.full = false; act(() => { game.endOuting(); });
+  expect(says()).toBe('Your phone needed the memory. The orchard is saved.');
+});
+it('says of a lost picture on a morning that the morning starts again', async () => {
+  await at(reach((s) => s.phase === 'hunt'));
+  act(() => { (StageStub.last.onGraphics.mock.calls[0]?.[0] as (lost: boolean) => void)(true); });
+  expect(screen.getByRole('alert')).toHaveTextContent('The orchard is saved, but this morning starts again.');
+});
+it('asks who goes looking and where they start', async () => {
+  const winter = reach((s) => s.phase === 'work' && hasFruit(s) && !s.harvested && s.labour >= 2 && s.dog === null);
+  const { game, state } = await at(winter);
+  expect(screen.getByTestId('way-mudge')).toBeDisabled();
+  tap('way-rake');
+  expect(screen.getByTestId('setout')).toBeDisabled();
+  tap('block-6');
+  expect(screen.getByRole('button', { name: 'Rake it all' })).toBeEnabled();
+  tap('setout');
+  expect([state.start, state.harvested, game.way]).toEqual([6, true, null]);
+});
+
+it('says so as soon as another tab brings a save from a newer version', async () => {
+  const { game, kept } = await title();
+  expect(screen.queryByText(/newer version/)).toBeNull();
+  kept.text = JSON.stringify({ version: newProfile().version + 1 });
+  act(() => { window.dispatchEvent(new StorageEvent('storage', { key: KEY })); });
+  expect(game.screen).toBe('title');
+  expect(screen.getByText(/newer version/)).toBeInTheDocument();
+});
+it('stays on the failed start when another tab saves, and has that save on trying again', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  vi.spyOn(StageStub, 'create').mockRejectedValueOnce(new Error('no net'));
+  const kept = store({ note: 'old' }), game = new Game(kept);
+  render(<App game={game} />);
+  await screen.findByRole('button', { name: 'Try again' });
+  kept.text = JSON.stringify({ ...newProfile(), note: 'from next door', run: newGame(9) });
+  act(() => { window.dispatchEvent(new StorageEvent('storage', { key: KEY })); });
+  expect(game.screen).toBe('failed');
+  expect(screen.getByRole('alert')).toHaveTextContent('The game could not start');
+  click('Try again');
+  await screen.findByTestId('continue');
+  expect([game.screen, game.profile.note, kept.profile().run?.seed]).toEqual(['title', 'from next door', 9]);
+});
+
+it('keeps each switch as it is flipped', async () => {
+  const { game, kept } = await title();
+  click('Settings'); wait();
+  for (const name of [/^Sound/, /^Patient dogs/, /^Larger text/, /^Less movement/]) click(name, 'switch');
+  expect(kept.profile().settings).toEqual({ sound: false, patient: true, large: true, calm: false });
+  expect(screen.getByRole('switch', { name: /^Patient dogs/ })).toBeChecked();
+  expect(screen.getByRole('switch', { name: /^Sound/ })).not.toBeChecked();
+  click('Done');
+  expect(game.screen).toBe('title');
+});
+it('says that the phone asks for less movement, and leaves the switch alone while it does', async () => {
+  let asks = true, told = (): void => undefined;
+  window.matchMedia = () => ({ get matches() { return asks; }, addEventListener: (_: string, tell: () => void) => { told = tell; } }) as unknown as MediaQueryList;
+  const { game, kept } = await title({ settings: { ...newProfile().settings, calm: false } });
+  click('Settings'); wait();
+  const calm = screen.getByRole('switch', { name: /^Less movement/ });
+  expect(calm).toHaveTextContent('Your phone asks for this');
+  expect(calm).toBeChecked(); expect(calm).toBeDisabled();
+  asks = false; act(() => { told(); });
+  expect(calm).not.toHaveTextContent('Your phone'); expect(calm).not.toBeChecked();
+  fireEvent.click(calm);
+  expect([game.calm, kept.profile().settings.calm]).toEqual([true, true]);
+});
+it('forgets everything only when asked twice', async () => {
+  const { game, kept } = await title({ run: orchard({}), note: 'mine', orchards: 2 });
+  click('Settings'); wait();
+  click('Clear the save');
+  clock += 499;
+  click(/Forget everything\?/);
+  expect(kept.profile().note).toBe('mine');
+  clock += 1;
+  click(/Forget everything\?/);
+  expect(kept.profile()).toEqual(newProfile());
+  expect([game.screen, game.state]).toEqual(['title', null]);
+});
+
+it('offers the ending again on the title, until the gate has been closed', async () => {
+  const run = reach((s) => s.phase === 'won');
+  apply(run, { type: 'finish' });
+  const { game } = await title({ run, orchards: 1, wins: 1, carry: { cash: 1200, reputation: 0, mudge: false } });
+  expect(screen.getByTestId('continue')).toHaveTextContent(/^How it ended/);
+  expect(screen.getByTestId('start')).toHaveTextContent('A new orchardYou bring some savings');
+  tap('start');
+  expect(screen.getByTestId('start')).toHaveTextContent('Leave the old one?');
+  tap('continue'); wait();
+  tap('ground'); wait();
+  expect(screen.getByRole('dialog', { name: 'What the ground knew' })).toBeInTheDocument();
+  tap('leave');
+  expect([game.screen, game.profile.run, game.profile.wins]).toEqual(['title', null, 1]);
+  expect(screen.queryByTestId('continue')).toBeNull();
+});
+it('shows how the morning goes by and what the dog is doing while nothing else happens, and draws no more than that takes', async () => {
+  const { game } = await at(orchard({ dog: newDog() }), 'Kennel');
+  tap('train'); wait();
+  await vi.waitFor(() => { expect(game.outing?.ready).toBe(true); });
+  const { hunt } = game.outing as Outing, frame = StageStub.last.onFrame.mock.calls[0]?.[0] as (seconds: number) => void, meter = screen.getByRole('meter', { name: 'What is left of the morning' }), mood = screen.getByText(/^Lead Mudge/);
+  const drawn = vi.fn(), stop = game.watch(drawn), before = hunt.left;
+  // To and fro over rows with nothing in them. Nothing happens there that the game tells of.
+  Object.assign(hunt, { truffles: [] });
+  const lead = (x: number): void => { (StageStub.last.toField as unknown as { mockReturnValue: (spot: object) => void }).mockReturnValue({ x, y: 30 }); game.press(0, 0); };
+  for (let i = 0; i < 300; i += 1) { lead(i % 100 < 50 ? 8 : 92); act(() => { frame(1 / 30); }); expect(Math.abs(Number(meter.getAttribute('aria-valuenow')) - hunt.left * 100)).toBeLessThanOrEqual(1); }
+  expect(before - hunt.left).toBeGreaterThan(0.1);
+  expect(drawn.mock.calls.length).toBeLessThan(20);
+  // The scent is lost again without a sound.
+  Object.assign(hunt, { scent: 0.9 });
+  act(() => { frame(1 / 30); game.seeFresh(); });
+  expect(mood).toHaveTextContent('Mudge slows down. Nose to the ground.');
+  for (let i = 0; i < 60 && hunt.dog.mood === 'sniff'; i += 1) act(() => { frame(1 / 30); });
+  expect([hunt.dog.mood, mood.dataset['mood']]).toEqual(['trot', 'trot']);
+  expect(mood).not.toHaveTextContent('Nose to the ground');
+  stop();
+});
+it('says nothing more of a newer version once its save is gone', async () => {
+  const kept = store(JSON.stringify({ version: newProfile().version + 1 })), game = new Game(kept);
+  render(<App game={game} />);
+  await screen.findByTestId('start');
+  expect(screen.getByText(/newer version/)).toBeInTheDocument();
+  kept.text = null;
+  act(() => { window.dispatchEvent(new Event('pageshow')); });
+  expect(screen.queryByText(/newer version/)).toBeNull();
+});
+it.each([[false, 'Your game is saved'], [true, 'This game is not saved']])('says of a new version what becomes of the game, with a store that is full: %s', async (full, says) => {
+  const kept = store({ run: orchard({}) });
+  kept.full = full;
+  offline.ready = true;
+  try {
+    render(<App game={new Game(kept)} />);
+    await screen.findByTestId('start');
+    expect(screen.getByTestId('fresh')).toHaveTextContent(`Tap to start it. ${says}`);
+    expect(screen.getByTestId('fresh')).toBeEnabled();
+  } finally { offline.ready = false; }
+});
+it('does not say that all is forgotten when the save could not be cleared', async () => {
+  const { game, kept } = await title({ run: orchard({}), note: 'mine' });
+  click('Settings'); wait();
+  kept.full = true;
+  click('Clear the save'); wait();
+  click(/Forget everything\?/);
+  expect(screen.getByRole('alert')).toHaveTextContent('The save could not be cleared. Everything is still there.');
+  expect(screen.queryByText('All forgotten')).toBeNull();
+  expect([game.screen, kept.profile().note]).toEqual(['settings', 'mine']);
+  kept.full = false;
+  click('Clear the save'); wait();
+  expect(screen.queryByRole('alert')).toBeNull();
+  click(/Forget everything\?/);
+  expect([game.screen, kept.profile()]).toEqual(['title', newProfile()]);
+});
+it('says while playing that nothing is being saved, for as long as that is so', async () => {
+  const { game, kept } = await title({ run: Object.assign(reach((s) => s.phase === 'work' && s.season > 20 && s.labour >= 2 && s.dog === null), { dog: newDog() }) });
+  tap('continue'); wait();
+  const status = screen.getByTestId('unsaved');
+  expect(status).toHaveAttribute('aria-live', 'polite');
+  expect(status).toBeEmptyDOMElement();
+  kept.full = true;
+  act(() => { game.go('kennel'); game.quickLesson(); });
+  await vi.waitFor(() => { expect(status).toHaveTextContent('Nothing is saved'); });
+  // On a morning out it stays there for a screen reader, which would not hear of one that comes back already filled.
+  Object.assign(game.state as GameState, { labour: 2 });
+  await act(async () => { game.train(); await Promise.resolve(); });
+  expect(game.outing).not.toBeNull();
+  expect(screen.getByTestId('unsaved')).toBe(status);
+  // What the dog is doing stays the one status there.
+  expect(screen.getByRole('status')).toHaveAttribute('data-mood');
+  kept.full = false;
+  act(() => { game.endOuting(); });
+  await vi.waitFor(() => { expect(status).toBeEmptyDOMElement(); });
+});
+it('says so too over a save from a newer version', async () => {
+  const kept = store(JSON.stringify({ version: newProfile().version + 1 })), game = new Game(kept);
+  render(<App game={game} />);
+  await screen.findByTestId('start');
+  tap('start'); wait(); tap('letter');
+  expect(await screen.findByText('Nothing is saved')).toBe(screen.getByTestId('unsaved'));
+});
+it('fills what says so only once it is there, or a screen reader would not hear it, from the first start on and after each return', async () => {
+  const kept = store(), game = new Game(kept);
+  kept.full = true;
+  render(<App game={game} />);
+  await screen.findByTestId('start');
+  const heard = async (): Promise<void> => {
+    expect(screen.getByTestId('unsaved')).toBeEmptyDOMElement();
+    await vi.waitFor(() => { expect(screen.getByTestId('unsaved')).toHaveTextContent('Nothing is saved'); });
+  };
+  tap('start'); wait(); await heard();
+  tap('letter'); wait();
+  click('Almanac'); wait(); click('Close'); wait(); await heard();
+  click('Menu'); wait(); tap('continue'); await heard();
+});
+
+it('shows the pages found, blanks for the rest, and keeps the line in the notebook', async () => {
+  const { game, kept } = await title({ pages: ['soil', 'brule'], unread: ['brule'] });
+  expect(screen.getByLabelText('1 new page')).toBeInTheDocument();
+  click(/Almanac/); wait();
+  expect(screen.getAllByText('A blank page')).toHaveLength(PAGE_IDS.length - 2);
+  expect(screen.getByText(PAGES.brule.text[0])).toBeInTheDocument();
+  click(PAGES.soil.title);
+  expect(screen.getByText(PAGES.soil.text[0])).toBeInTheDocument();
+  expect(screen.queryByText(PAGES.brule.text[0])).toBeNull();
+  click('Mags’s notebook', 'tab');
+  fireEvent.change(screen.getByLabelText('Your line'), { target: { value: 'Test first.' } });
+  click('Close');
+  expect([game.screen, kept.profile().note, kept.profile().unread]).toEqual(['title', 'Test first.', []]);
+});

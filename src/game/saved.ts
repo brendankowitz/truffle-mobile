@@ -1,0 +1,31 @@
+/** Whether a saved run can be gone on with. Each field can be sound by itself and the parts still disagree. */
+import { isCard } from './cards';
+import { isWhole, type Check } from './check';
+import { BLOCKS, LABOUR, LAST_SEASON, yearOf } from './content';
+import { SCHOOL } from './dog';
+import { isState, type GameState } from './state';
+
+/** The most that one card gives for the next season, or takes from it. */
+const MOST_LABOUR = 2;
+const isBlockOrNone = (id: number | null): boolean => id === null || isWhole(id, 0, BLOCKS - 1);
+
+/** Whether there is what the phase needs, so that the player has a way out of it. */
+function canLeave({ phase, season, crop, cards, lifeline, ending }: GameState): boolean {
+  if (phase === 'hunt' || phase === 'market') return crop !== null;
+  if (phase === 'evening') return cards.some(isCard);
+  // It is for the seasons after it, and after the last there are none.
+  if (phase === 'lifeline') return lifeline === null && season < LAST_SEASON;
+  return phase !== 'over' || ending !== null;
+}
+
+function agrees(state: GameState): boolean {
+  const { season, years, blocks } = state;
+  if (season > LAST_SEASON || years.length !== yearOf(season) + 1 || years.some(({ year }, i) => year !== i)) return false;
+  if (blocks.some(({ id, tree, stock, planted }, i) => id !== i || (tree === null) !== (stock === null) || (tree === null) !== (planted === null))) return false;
+  return isBlockOrNone(state.start) && isBlockOrNone(state.ferris) && (state.phase === 'event') === (state.event !== null) && canLeave(state);
+}
+
+/** What the screens draw one by one, or a morning hides one by one: a number that no play leads to could stop them for good. */
+const isInBounds = ({ labour, perks, dog }: GameState): boolean => isWhole(labour, 0, LABOUR + MOST_LABOUR) && isWhole(perks.labour, -MOST_LABOUR, MOST_LABOUR) && (dog === null || (dog.schooling >= 0 && dog.schooling <= SCHOOL));
+
+export const isRun: Check = (value) => isState(value) && agrees(value as GameState) && isInBounds(value as GameState);

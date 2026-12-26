@@ -15,20 +15,22 @@ export const LIFELINE_WORDS: Readonly<Record<Lifeline, { readonly title: string;
 };
 /** What each cause looked like from below, and how it could have been seen. */
 export const CAUSES: Readonly<Record<Cause, { readonly was: string; readonly could: string }>> = {
-  sour: { was: 'The ground was too sour. The fungus was there, and could do nothing.', could: 'A $25 soil test would have shown it. Before planting, one more dressing would have mended it.' },
+  sour: { was: 'The ground was too sour, and the fungus shrank back from it.', could: 'A $25 soil test shows it. Heavy lime has to go in before the trees do, and only top-ups can follow.' },
   thin: { was: 'There was never much truffle on these roots.', could: 'A root test in the first years tells you. So does the price of the trees.' },
   rival: { was: 'Another truffle had the roots first, and kept them.', could: 'A root test finds winter truffle long before the first harvest does.' },
   mating: { was: 'One mating type had the place to itself, so nothing could fruit well.', could: 'A root test shows the balance, and spore traps nudge it towards even.' },
   dry: { was: 'The summer was too dry. What should have swollen, shrivelled.', could: 'Irrigation holds the water where it has to be. So does a tank, for one summer.' },
   hurt: { was: 'The roots were torn, by rakes or by pigs.', could: 'A dog does no harm, and a fence keeps pigs out.' },
-  late: { was: 'Nothing was wrong. This ground is simply slow.', could: 'No test shows that. Late rings do: when they are late, so is the fruit.' },
+  limed: { was: 'The ground was too sweet. Past pH 8.3 the fungus gives less.', could: 'A $25 soil test before each top-up shows it. From pH 8.0 on, leave the lime in the shed.' },
+  late: { was: 'Nothing much was wrong. This ground is simply slow.', could: 'No test shows that. Late rings do: when they are late, so is the fruit.' },
   young: { was: 'The trees were too young.', could: 'The only cure was planting sooner. Not much sooner, though: the lime had to come first.' },
-  fine: { was: 'Nothing was wrong. This was the worst of a good lot.', could: 'You did not miss anything here.' },
+  fine: { was: 'Nothing much was wrong. This was the worst of a good lot.', could: 'You did not miss much here.' },
   empty: { was: 'Nothing was planted here.', could: '' },
+  left: { was: 'There was truffle down here, and it never came up.', could: 'It was there in winter, for a dog to find. Even a rake would have found some.' },
 };
 export const TALES: Readonly<Record<string, string>> = {
   bigStorm: 'The storm takes the shed roof, two gates and a good part of the bank balance.', storm: 'A gale. Branches down, a gate off, $500 gone.', firstRing: 'There is a bare ring under one of the trees. The grass has simply given up. Dr Pip is delighted.', rings: 'More bare rings have come up overnight.',
-  thirst: 'The trees went thirsty this summer. You will hear about it in winter.', unharvested: 'Truffle was left in the ground, and the restaurant was left waiting.',
+  thirst: 'The trees went thirsty this summer. You will hear about it in winter.', unharvested: 'Truffle was left in the ground, and the restaurant was left waiting.', barren: 'There was nothing to dig this winter, and the restaurant was left waiting.',
 };
 export const SKY_WORDS = {
   spring: { fair: 'A mild spring', wet: 'A wet spring', storm: 'A stormy spring', dry: 'A dry spring', frost: 'A cold spring', still: 'A still spring' },

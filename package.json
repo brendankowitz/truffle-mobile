@@ -6,7 +6,7 @@
   "description": "A portrait, one-thumb game about running a truffle orchard.",
   "license": "MIT",
   "engines": {
-    "node": ">=22.12"
+    "node": "^22.18.0 || >=24.0.0"
   },
   "scripts": {
     "dev": "vite --host",
