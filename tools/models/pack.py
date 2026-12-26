@@ -28,7 +28,7 @@ for name in sorted(os.listdir(src)):
     # There are many animals, and a phone keeps them all: their sheets are pressed harder, hardest where they never stand still.
     quality, alpha = 82, 90
     if key.startswith('dog'): quality, alpha = 28 if key.endswith(('trot', 'sniff')) else 40, 25
-    if key.startswith(('sun', 'hills', 'cloud')) or key.endswith('back'): quality, alpha = 50, 20 if key.startswith('sun') else 60
+    if key.startswith(('sun', 'hills', 'cloud')) or key.startswith('sky') and key.endswith('back'): quality, alpha = 50, 20 if key.startswith('sun') else 60
     if key.startswith('walk'): flat(im).save(f'{out}/{key}.webp', lossless=True, quality=100, method=6)
     else: im.save(f'{out}/{key}.webp', quality=quality, method=6, alpha_quality=alpha)
     frames[key] = [round(ox, 1), round(oy, 1), round(w, 1), round(h, 1)]
