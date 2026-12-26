@@ -15,6 +15,7 @@ import { PAGE_IDS, PAGES } from '../../story/almanac';
 import { App } from '../App';
 import { reach, StageStub, store, stubMedia, tapMade, type Kept } from '../drive.testkit';
 import { Game, type Outing } from '../Game';
+import { offline } from '../offline';
 
 vi.mock('@render/Stage', async () => ({ Stage: (await import('../drive.testkit')).StageStub }));
 let clock = 0;
@@ -102,6 +103,17 @@ it('says nothing more of a newer version once its save is gone', async () => {
   kept.text = null;
   act(() => { window.dispatchEvent(new Event('pageshow')); });
   expect(screen.queryByText(/newer version/)).toBeNull();
+});
+it.each([[false, 'Your game is saved'], [true, 'This game is not saved']])('says of a new version what becomes of the game, with a store that is full: %s', async (full, says) => {
+  const kept = store({ run: orchard({}) });
+  kept.full = full;
+  offline.ready = true;
+  try {
+    render(<App game={new Game(kept)} />);
+    await screen.findByTestId('start');
+    expect(screen.getByTestId('fresh')).toHaveTextContent(`Tap to start it. ${says}`);
+    expect(screen.getByTestId('fresh')).toBeEnabled();
+  } finally { offline.ready = false; }
 });
 it('borrows, repays a part and clears the loan at the bank', async () => {
   const { state } = await at(orchard({ cash: 45_000, loan: 20_000 }), 'Bank');

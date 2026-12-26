@@ -26,8 +26,8 @@ export function Leaving(): ReactElement {
 }
 
 /** Only on the title, where nothing is being played. */
-export function NewVersion(): ReactElement | null {
+export function NewVersion({ saves }: { readonly saves: boolean }): ReactElement | null {
   const ready = useSyncExternalStore(offline.watch, () => offline.ready);
   if (!ready) return null;
-  return <button type="button" className="go dim fresh" data-testid="fresh" onClick={() => { offline.takeOver(); }}>A new version is ready<small>Tap to start it. Your game is saved</small></button>;
+  return <button type="button" className="go dim fresh" data-testid="fresh" onClick={() => { offline.takeOver(); }}>A new version is ready<small>Tap to start it. {saves ? 'Your game is saved' : 'This game is not saved'}</small></button>;
 }
