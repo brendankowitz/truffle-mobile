@@ -4,7 +4,8 @@
  * With 400 seeds the standard error of a share p is sqrt(p(1 - p) / 400): 1.1 points at 95%, 2.5 points at 50%.
  */
 import { describe, expect, it } from 'vitest';
-import { COMPANIONS, LAST_SEASON } from '@game/content';
+import { COMPANIONS, GROUND, LAST_SEASON } from '@game/content';
+import { replayOf, type Replay } from '@game/replay';
 import { CAREFUL, NO_WATER, play, raises, type Habits, type Run } from './players';
 
 const SEEDS = Array.from({ length: 400 }, (_, i) => i * 977 + 5);
@@ -20,6 +21,7 @@ const cash = (runs: readonly Run[], year: number): number => mean(runs.map(({ st
 
 const careful = sample('careful'), bargain = sample('bargain', { stock: 'bargain' }), diy = sample('diy', { stock: 'diy' });
 const neverLimes = sample('never limes', { doses: 0, top: false }), twoDoses = sample('two dressings, no top-ups', { doses: 2, top: false }), rake = sample('rake', { way: 'rake' }), noWater = sample('no water', NO_WATER);
+const untested = sample('no tests', { tests: false });
 /** Learns the game with a companion at heel: half as deft, and without tests, top-ups or tending. */
 const LEARNER: Partial<Habits> = { tests: false, top: false, tends: false, well: 0.5, signs: 0.5 };
 // The learner brings it home before planting is over, and has it trained by the first harvest. Somebody careful who does so in the spring of year 5 has only just got the quick ones through school by then, and the slower ones are still at it, which shows how fast each learns. A hundred seeds are plenty for that, being the same for all five.
@@ -74,6 +76,23 @@ describe('the mistakes that lose', () => {
   it('never wins with two dressings and no top-ups', () => { expect(won(twoDoses)).toBe(0); });
   // A rake wins fewer than one run in a thousand, when everything else goes right.
   it('all but never wins with a rake', () => { expect(won(rake)).toBeLessThanOrEqual(0.01); });
+});
+
+describe('too much lime', () => {
+  const told = (runs: readonly Run[]) => runs.flatMap(({ state }) => replayOf(state) ?? []);
+  const counted = ({ notes }: Replay): boolean => notes.some(({ kind, value }) => kind === 'limed' && value > 0);
+
+  // Somebody who tops up without testing overshoots in many runs.
+  it('is never passed over as nothing wrong', () => {
+    const replays = told(untested);
+    expect(replays.filter((replay) => (replay.ph > GROUND.most || counted(replay)) && (replay.cause === 'fine' || replay.cause === 'late'))).toEqual([]);
+    expect(replays.filter(({ cause }) => cause === 'limed').length).toBeGreaterThanOrEqual(30);
+  });
+
+  // Measured 4.75%: one test in two years does not catch every top-up too many. The bound is three standard errors above.
+  it('is hardly ever met by somebody who tests', () => {
+    expect(told(careful).filter(({ cause }) => cause === 'limed').length).toBeLessThanOrEqual(careful.length * 0.08);
+  });
 });
 
 describe('cheap trees', () => {

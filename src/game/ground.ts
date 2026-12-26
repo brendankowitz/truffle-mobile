@@ -42,6 +42,7 @@ export function growGround(state: GameState): void {
       // Weeds and rivals both like ground that nobody looks after.
       if (block.rival > 0) block.rival = clamp(block.rival + (block.tended ? 0.3 : 0.9), 0, 90);
       if (block.ph < GROUND.full) note(state, block, 'sour', block.ph);
+      if (block.ph > GROUND.most) note(state, block, 'limed', 0);
       if (block.roots < 35) note(state, block, 'thin', block.roots);
       if (Math.abs(block.mating - 50) > 28) note(state, block, 'mating', block.mating);
     }

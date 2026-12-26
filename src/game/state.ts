@@ -8,8 +8,8 @@ export type Sky = 'fair' | 'dry' | 'wet' | 'frost' | 'storm' | 'still';
 export interface Reading { readonly value: number; readonly at: number }
 /** A laboratory never gives one number for living roots. */
 export interface Range { readonly lo: number; readonly hi: number; readonly at: number }
-/** Something that happened to a block out of sight, kept for "What the ground knew". */
-export interface Note { readonly at: number; readonly kind: 'planted' | 'sour' | 'dry' | 'rival' | 'thin' | 'raked' | 'pigs' | 'brule' | 'mating'; readonly value: number }
+/** Something that happened to a block out of sight, kept for "What the ground knew". The value of `limed` counts the harvests that the lime cost. */
+export interface Note { readonly at: number; readonly kind: 'planted' | 'sour' | 'dry' | 'rival' | 'thin' | 'raked' | 'pigs' | 'brule' | 'mating' | 'limed'; value: number }
 
 export interface Block {
   readonly id: number;

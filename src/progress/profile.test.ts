@@ -78,6 +78,12 @@ describe('a saved run', () => {
     }
   });
 
+  it('keeps a note of too much lime', () => {
+    const run = rich();
+    block(run, 0, { notes: [{ at: 8, kind: 'limed', value: 2 }] });
+    expect(reload(run)).toEqual({ ...kept, run });
+  });
+
   it.each(COMPANIONS)('keeps its %s', (name) => {
     const run = { ...rich(), dog: { name, schooling: 1, bond: 3, lessons: 0, played: false } };
     expect(reload(run)).toEqual({ ...kept, run });

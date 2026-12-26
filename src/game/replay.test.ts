@@ -69,6 +69,26 @@ describe('what the ground knew', () => {
     expect(looked({})?.caught).toBe(3);
   });
 
+  it.each([[0], [2]])('names too much lime in a sound block of an orchard %i years slow', (late) => {
+    expect(looked({ ph: 8.4 }, [], late)?.cause).toBe('limed');
+  });
+
+  it('says nothing of lime in ground that is only as sweet as it may be', () => {
+    expect([looked({ ph: 8.3 })?.cause, looked({ ph: 8.3 }, [], 2)?.cause]).toEqual(['fine', 'late']);
+  });
+
+  it.each([['full of winter truffle', { rival: 60 }, 'rival'], ['thin on the roots', { roots: 30 }, 'thin'], ['torn', { hurt: 0.6 }, 'hurt']])('names what is worse than too much lime first: %s', (_, more, cause) => {
+    expect(looked({ ph: 8.4, ...more })?.cause).toBe(cause);
+  });
+
+  it('names lime that cost a harvest, though rain has since brought the pH down', () => {
+    expect(looked({ ph: 8.2 }, [{ kind: 'limed', at: 9, value: 1 }])?.cause).toBe('limed');
+  });
+
+  it('says nothing of lime that came down again before any harvest', () => {
+    expect(looked({ ph: 8.2 }, [{ kind: 'limed', at: 9, value: 0 }])?.cause).toBe('fine');
+  });
+
   it('looks at the planted block that gave least back', () => {
     const state = orchard(43, 0, []);
     Object.assign(state.blocks[0] ?? {}, { given: 9 });
@@ -182,6 +202,50 @@ describe('what is written down as it happens', () => {
     yearOn(state);
     happen(state, block);
     expect(block.notes.filter((one) => one.kind === kind).map(({ at }) => at)).toEqual([first]);
+  });
+
+  it('notes too much lime in the season the ground first goes past it, once, with no harvest yet counted', () => {
+    const { state, block } = planted(32, { ph: 8.3, given: 1 });
+    growGround(state);
+    expect(block.notes.filter((one) => one.kind === 'limed')).toEqual([]);
+    for (const ph of [8.4, 8.6]) {
+      yearOn(state);
+      block.ph = ph;
+      growGround(state);
+    }
+    expect(block.notes.filter((one) => one.kind === 'limed')).toEqual([{ at: 36, kind: 'limed', value: 0 }]);
+    const replay = replayOf(state);
+    expect([replay?.cause, replay?.caught]).toEqual(['limed', 36]);
+  });
+
+  /** Lifts what is under an orchard's only block, and says what its lime note then holds. */
+  const lift = (state: GameState, block: Block): Note[] => {
+    apply(state, { type: 'harvest', way: 'rake', start: 0 });
+    return block.notes.filter((one) => one.kind === 'limed');
+  };
+
+  it('counts each harvest that too much lime cost, and takes the note at the first if there is none', () => {
+    const { state, block } = planted(39, { ph: 8.4 });
+    expect(lift(state, block)).toEqual([{ at: 39, kind: 'limed', value: 1 }]);
+    yearOn(state);
+    expect(lift(state, block)).toEqual([{ at: 39, kind: 'limed', value: 2 }]);
+    yearOn(state);
+    block.ph = 8.3;
+    expect(lift(state, block)).toEqual([{ at: 39, kind: 'limed', value: 2 }]);
+  });
+
+  it('counts no harvest without black truffle under the block', () => {
+    const { state, block } = planted(39, { ph: 8.4, roots: 0, rival: 60 });
+    expect(lift(state, block)).toEqual([]);
+    expect(block.given).toBe(0);
+    expect(state.crop?.rival).toBeGreaterThan(0);
+  });
+
+  it('notes nothing of lime on bare ground', () => {
+    const { state, block } = bare();
+    block.ph = 8.6;
+    growGround(state);
+    expect(block.notes).toEqual([]);
   });
 
   it('adds what each harvest lifts to what the block has given back', () => {

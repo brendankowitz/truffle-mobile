@@ -158,6 +158,11 @@ function hunted(state: GameState, result: HuntResult | null): void {
   for (const block of state.blocks) {
     const { black, rival } = cropOf(state, block), kg = black * rate * between(state, 0.88, 1.12);
     if (black + rival <= 0) continue;
+    // The note of too much lime shows no number, so its value counts the harvests that the lime cost.
+    if (black > 0 && block.ph > GROUND.most) {
+      note(state, block, 'limed', 0);
+      for (const kept of block.notes) if (kept.kind === 'limed') kept.value += 1;
+    }
     if (crop.way === 'rake') { crop.black += kg * 0.45; crop.over += kg * 0.1; crop.unripe += kg * 0.45; block.hurt = Math.min(0.8, block.hurt + 0.15); note(state, block, 'raked', 1); }
     else { crop.black += kg * 0.95 * home; crop.over += kg * 0.05 * home; }
     crop.rival += rival * rate * home; block.given += kg;

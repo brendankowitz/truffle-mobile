@@ -121,6 +121,7 @@ function Won({ game, state }: Props): ReactElement {
 const NOTE_WORDS: Readonly<Record<Note['kind'], (value: number) => string>> = {
   planted: (ph) => `Planted, at pH ${ph.toFixed(1)}`, sour: (ph) => `Too sour: pH ${ph.toFixed(1)}`, dry: () => 'Too little water in summer', rival: (share) => `Winter truffle on ${Math.round(share)}% of the roots`, thin: (share) => `Black truffle down to ${Math.round(share)}% of the roots`,
   raked: () => 'Raked, and torn', pigs: () => 'Turned over by pigs', brule: () => 'A bare ring came up', mating: (share) => `Mating types ${Math.round(share)} to ${100 - Math.round(share)}`,
+  limed: () => 'Limed past pH 8.3',
 };
 /** The end of a run, and then what the ground knew all along. */
 function Over({ game, state }: Props): ReactElement {
