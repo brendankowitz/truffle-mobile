@@ -179,6 +179,7 @@ const SCREENS = {
   'what came of an event': [`${sheet(`${EVENT_WORDS.wrong.title}, what came of it`)} [data-testid=guess-true]`, from('wrong', (page) => answer(page))],
   'the truth about an event': [`${sheet(`${EVENT_WORDS.pigs.title}, what came of it`)} [data-testid=goon]`, from('pigs', async (page) => { await answer(page); await tap(page, 'guess-true'); })],
   'the market': [sheet('Market'), from('market')],
+  'the market, with the wrong truffle passed off': [`${sheet('Market')} p:has-text("of it is black truffle")`, from('wrong', async (page) => { await answer(page, 2); await tap(page, 'guess-true'); await tap(page, 'goon'); })],
   'an evening': [`${sheet('Evening')} details[open]`, from('evening', (page) => touch(page.locator('summary')))],
   'an evening after a promise too soon': [`${sheet('Evening')} p:has-text("${TALES['barren'] ?? 'no such tale'}")`, async (page, more) => { await goOn(page, after(at('young'), { type: 'end' }, { type: 'card', pick: 0 }, { type: 'sign', kg: 2 }, { type: 'end' }, { type: 'card', pick: 0 }, { type: 'end' }), more); }],
   'the Lifeline': [`${sheet('A second bad year')}:not(:has(.hot))`, from('lifeline')],

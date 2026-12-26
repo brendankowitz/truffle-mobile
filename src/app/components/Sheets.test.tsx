@@ -16,6 +16,7 @@ import { EVENT_WORDS, LABEL_WORDS } from '../../story/events';
 import { App } from '../App';
 import { reach, StageStub, store, stubMedia, type Kept } from '../drive.testkit';
 import { Game, type Outing } from '../Game';
+import { kilos } from '../words';
 import { Sheets } from './Sheets';
 
 vi.mock('@render/Stage', async () => ({ Stage: (await import('../drive.testkit')).StageStub }));
@@ -85,6 +86,30 @@ it('weighs the crop and sells it', async () => {
   tap('sell');
   expect([state.crop, state.phase === 'market']).toEqual([null, false]);
   expect(state.cash).toBeGreaterThan(cash);
+});
+it('says how much on the scales is black truffle once the wrong one has been passed off', async () => {
+  const run = reach((s) => s.phase === 'event' && s.event?.id === 'wrong' && s.event.step === 'ask' && (s.crop?.black ?? 0) >= 0.5);
+  const own = run.years.at(-1)?.kg ?? NaN, all = own + (run.crop?.rival ?? NaN);
+  const { state } = await at(run);
+  tap('choice-2'); wait(); tap('guess-true'); wait(); tap('goon'); wait();
+  expect(state.crop?.rival).toBe(0);
+  const sheet = screen.getByRole('dialog', { name: 'Market' });
+  expect(heading()).toBe(`${kilos(all)} kg`);
+  expect(sheet).toHaveTextContent(`${kilos(own)} kg of it is black truffle, and only that counts.`);
+  expect(sheet).toHaveTextContent(`The best winter so far is ${kilos(state.bestKg)} kg.`);
+});
+it('does not call it a winter that reaches the goal when it only does with the wrong truffle', async () => {
+  const run = reach((s) => s.phase === 'market' && s.season > 26);
+  Object.assign(run, { bestKg: 19, crop: { ...run.crop, black: 21, over: 0, rival: 0 } });
+  Object.assign(run.years.at(-1) ?? {}, { kg: 19 });
+  await at(run);
+  const sheet = screen.getByRole('dialog', { name: 'Market' });
+  expect(sheet).not.toHaveTextContent('20 kilo winter');
+  expect(sheet).toHaveTextContent('19 kg of it is black truffle');
+});
+it('says nothing of it when all there is is black truffle', async () => {
+  await at(reach((s) => s.phase === 'market' && s.season > 26 && s.crop?.rival === 0 && s.years.at(-1)?.kg === Math.round((s.crop.black + s.crop.over) * 100) / 100));
+  expect(screen.getByRole('dialog', { name: 'Market' })).not.toHaveTextContent('of it is black truffle');
 });
 it('adds the money rows up to what the sale books', async () => {
   const run = reach((s) => s.phase === 'market' && s.season > 26 && (s.crop?.black ?? 0) > 1);
