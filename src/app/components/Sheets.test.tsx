@@ -8,7 +8,7 @@ import { newGame } from '@game/newGame';
 import { saleOf } from '@game/money';
 import type { Cause } from '@game/replay';
 import type { Block, Crop, GameState, Note } from '@game/state';
-import { apply } from '@game/step';
+import { apply, type Command } from '@game/step';
 import { CARD_WORDS } from '../../story/cards';
 import type { CardId } from '@game/cards';
 import { CAUSES, ENDINGS, SKY_WORDS, TALES } from '../../story/endings';
@@ -277,7 +277,12 @@ it.each(WHY)('says why the worst block was %s', (cause, state) => {
   expect(sheet).toHaveTextContent(CAUSES[cause].was);
   expect(sheet).toHaveTextContent(CAUSES[cause].could);
 });
-it('has nothing to say where nothing was planted', () => { expect(replay(Object.assign(newGame(5), { phase: 'over', ending: 'fallow' }))).toHaveTextContent('Nothing was ever planted here'); });
+it.each(['never planted', 'cleared'])('has nothing to say where nothing grows any more, whether it was %s', (how) => {
+  const state = Object.assign(newGame(5), { phase: 'work', season: 3 } satisfies Partial<GameState>), job = (command: Command): void => { apply(state, command); state.labour = 6; };
+  if (how === 'cleared') { job({ type: 'job', job: 'plant', blocks: [0], tree: 'hazel', stock: 'certified' }); expect(state.blocks[0]?.tree).toBe('hazel'); state.season += 1; job({ type: 'job', job: 'clear', blocks: [0] }); }
+  expect(state.blocks[0]?.tree).toBeNull();
+  expect(replay(Object.assign(state, { phase: 'over', ending: 'fallow' }))).toHaveTextContent('Nothing is growing here now, so the ground has nothing to say.');
+});
 it('puts every kind of note into words', () => {
   const kinds: readonly Note['kind'][] = ['planted', 'sour', 'dry', 'rival', 'thin', 'raked', 'pigs', 'brule', 'mating'];
   replay(ended({ notes: kinds.map((kind) => note(kind, 40)) }));

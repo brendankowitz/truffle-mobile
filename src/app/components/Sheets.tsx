@@ -149,7 +149,7 @@ function Over({ game, state }: Props): ReactElement {
   );
   return (
     <Sheet title="What the ground knew" name="replay" solid>
-      {replay === null ? <p>Nothing was ever planted here, so it has nothing to say.</p> : (
+      {replay === null ? <p>Nothing is growing here now, so the ground has nothing to say.</p> : (
         <>
           <p>Block <b>{nameOf(replay.block)}</b> gave the least: {replay.given < 0.05 ? 'nothing at all' : `${kilos(replay.given)} kg in all those years`}.</p>
           <div className="under"><Roots share={replay.roots} /><p className="came">{CAUSES[replay.cause].was}</p></div>
