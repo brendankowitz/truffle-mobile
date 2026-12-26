@@ -1,11 +1,11 @@
 /** Whatever the rules can produce has words for the player. */
 import { expect, it } from 'vitest';
 import { CARDS, type CardId } from '@game/cards';
-import { LIFELINES, SEASONS } from '@game/content';
+import { JOBS, LIFELINES, SEASONS } from '@game/content';
 import { answer, begin, choicesOf, LABELS } from '@game/events';
 import { newGame } from '@game/newGame';
 import type { EventId } from '@game/state';
-import { apply } from '@game/step';
+import { apply, fits } from '@game/step';
 import { orchard } from '../app/drive.testkit';
 import { CARD_WORDS } from './cards';
 import { CAUSES, ENDINGS, LIFELINE_WORDS, SKY_WORDS, TALES } from './endings';
@@ -52,4 +52,12 @@ it('has a tale for every one that a season can leave, and no spare ones', () => 
 it('has a name for every sky in every season, and words for every ending and cause', () => {
   for (const season of SEASONS) for (const sky of ['fair', 'dry', 'wet', 'frost', 'storm', 'still'] as const) expect(SKY_WORDS[season][sky]).toBeTruthy();
   for (const [name, words] of [...Object.entries(ENDINGS), ...Object.entries(CAUSES)]) worded(words, name);
+});
+it('says of sour ground only what holds however often it was limed', () => {
+  const state = Object.assign(newGame(1), { season: 3 });
+  apply(state, { type: 'job', job: 'plant', blocks: [0] });
+  expect(state.blocks.slice(0, 1).map((block) => [fits(state, 'lime', block), fits(state, 'top', block)])).toEqual([[false, true]]);
+  expect(CAUSES.sour.could).toBe(`A $${JOBS.soil.price} soil test shows it. Heavy lime has to go in before the trees do, and only top-ups can follow.`);
+  // Some of these blocks still bore a little.
+  expect(CAUSES.sour.was).not.toMatch(/nothing/);
 });
