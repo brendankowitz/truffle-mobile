@@ -1,18 +1,20 @@
 /** Runs everything outside the interface: which screen is up, what is saved, what is held, and what is on the canvas. */
+import { isRecord } from '@game/check';
 import { seasonOf, type JobId, type Stock, type Tree, type Lifeline } from '@game/content';
 import { findRate, NATURE } from '@game/dog';
 import { cropOf } from '@game/ground';
-import { newHunt, praise, pull, resultOf, stepHunt, type Hunt, type HuntEvent, type Spot } from '@game/hunt';
+import { FIELD, newHunt, praise, pull, resultOf, stepHunt, type Hunt, type HuntEvent, type Spot } from '@game/hunt';
 import { newGame } from '@game/newGame';
 import { mixSeed } from '@game/rng';
 import type { GameState, Way } from '@game/state';
 import { apply, billOf, fits, truffleCount, type Bill, type Command } from '@game/step';
-import { carryFrom, newProfile, parseProfile, type Profile, type ProfileStore, type Settings } from '@progress/profile';
+import { carryFrom, KEY, newProfile, parseProfile, type Profile, type ProfileStore, type Settings } from '@progress/profile';
 import type { Look } from '@render/Orchard';
 import type { Stage } from '@render/Stage';
 import type { Cue, CueName } from './audio/cues';
 import { SoundEngine } from './audio/SoundEngine';
 import { newPages } from './pages';
+import { Pull } from './pull';
 
 export type Screen = 'loading' | 'failed' | 'title' | 'play' | 'almanac' | 'settings';
 export type Tab = 'ground' | 'farm' | 'kennel' | 'bank';
@@ -35,6 +37,8 @@ export class Game {
   tab: Tab = 'ground';
   held: Held = null;
   chosen: number | null = null;
+  /** The block that the keys are on. */
+  focused: number | null = null;
   below = false;
   /** Who goes looking, while a block to start in is being picked. */
   way: Way | null = null;
@@ -49,6 +53,16 @@ export class Game {
   version = 0;
   kept: boolean;
   readonly #store: ProfileStore;
+  /** What this page last read or wrote there, to the letter. Anything else that can be read is a later game. */
+  #seen: string | null;
+  /**
+   * What it wrote or read before that. When the browser loses its last writes, one of these is back, and nobody has played
+   * on. WebKit loses up to half a second of them: four quick taps, each of which writes twice at most.
+   * Empty once a newer version's save has emptied the page: it no longer holds the game that these lead up to.
+   */
+  #own: readonly string[] = [];
+  /** The store took nothing the last time. */
+  #full = false;
   readonly #sound = new SoundEngine(() => { this.#leave(); });
   readonly #watchers = new Set<() => void>();
   readonly #lessMotion = window.matchMedia(LESS_MOTION);
@@ -56,29 +70,70 @@ export class Game {
   #host: HTMLElement | null = null;
   #show: GameState | null = null;
   #lead: Spot | null = null;
+  /** A finger is down on the rows. It may have been so before there was a picture of them. */
+  #leads = false;
   #owed = 0;
-  #lift = 0;
+  readonly #pull = new Pull(TICK * 1000);
   #easing = false;
+  /** What was last to be read of a morning. */
+  #said = '';
   #ambient = 4;
   #paint: { readonly on: boolean; last: number | null } | null = null;
+  /** What was held and chosen before the finger came down, and how things stood after the last that it did. */
+  #before: { readonly held: Held; readonly chosen: number | null; readonly now: readonly unknown[] } | null = null;
 
   constructor(store: ProfileStore) {
     this.#store = store;
-    const { profile, writable } = parseProfile(store.read());
+    this.#seen = store.read();
+    const { profile, writable } = parseProfile(this.#seen);
     this.profile = profile; this.kept = writable;
     this.#lessMotion.addEventListener('change', () => { this.#settle(); });
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') this.#leave(); else this.#sound.resume(); this.#stage?.rest(document.visibilityState === 'hidden'); });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') this.#leave(); else { this.#sound.resume(); this.#stepBack(); } this.#stage?.rest(document.visibilityState === 'hidden'); });
     window.addEventListener('pagehide', () => { this.#leave(); });
-    // Another tab has played on. What it saved is the later game, so this one steps back.
-    window.addEventListener('storage', () => { const other = parseProfile(this.#store.read()); if (!other.writable || this.screen === 'loading') { this.kept &&= other.writable; return; } this.profile = other.profile; this.state = null; this.outing = null; this.#stage?.closeHunt(); this.#go('title'); });
-    // A browser only lets sound start inside a tap.
-    window.addEventListener('pointerup', () => { if (this.profile.settings.sound) this.#sound.unlock(); });
+    // An event is only ever about another window, so what that one wrote is no longer just this one's own.
+    window.addEventListener('storage', ({ newValue }) => { this.#own = this.#own.filter((text) => text !== newValue); });
+    window.addEventListener('pageshow', () => { this.#stepBack(); });
+    // Other pages of the same site write things too.
+    window.addEventListener('storage', ({ key }) => { if (key === KEY || key === null) this.#stepBack(); });
+    // A browser only lets sound start inside a tap, or inside a key that does the same.
+    const unlock = (): void => { if (this.profile.settings.sound) this.#sound.unlock(); };
+    window.addEventListener('pointerup', unlock);
+    window.addEventListener('keydown', ({ key }) => { if (key === 'Enter' || key === ' ') unlock(); });
   }
   readonly watch = (watcher: () => void): (() => void) => { this.#watchers.add(watcher); return () => { this.#watchers.delete(watcher); }; };
   #changed(): void { this.version += 1; for (const watcher of this.#watchers) watcher(); }
   #go(screen: Screen): void { this.screen = screen; this.#changed(); }
-  #leave(): void { this.#save(); this.#sound.suspend(); this.#lead = null; }
-  #save(): void { if (!this.kept) return; this.profile = { ...this.profile, run: this.state === null ? this.profile.run : this.state.phase === 'over' ? null : this.state }; this.#store.write(JSON.stringify(this.profile)); }
+  /** Takes what another tab has saved for the later game, also one that only a newer version can read, and goes back to the title. */
+  #take({ profile, writable }: ReturnType<typeof parseProfile>): void { this.kept = writable; if (!writable) this.#own = []; this.profile = writable ? profile : { ...profile, settings: this.profile.settings }; this.#settle(); if (this.screen === 'loading' || this.screen === 'failed') return; this.#letGo(); this.state = null; this.outing = null; this.#from = 'title'; this.#stage?.closeHunt(); this.#go('title'); }
+  /** What there is in the store that this page does not hold. Nothing, when the browser has cleared or damaged it, or has lost the last writes: then what is played here is all there is. */
+  #later(): string | null { const now = this.#store.read(); return now === null || now === this.#seen || this.#own.includes(now) || !whole(now, this.kept) ? null : now; }
+  /** What is there by now. A save from a newer version is never this page's own. */
+  #saw(text: string | null): void { if (this.kept && this.#seen !== null && text !== this.#seen) this.#own = [...this.#own, this.#seen].slice(-8); this.#seen = text; }
+  /** Steps back when there is a later game by now, and says whether it did. No event tells a page that was asleep. That a newer version is needed is told once, on the title. */
+  #stepBack(): boolean {
+    const now = this.#later(), known = this.kept;
+    if (now === null) { this.#free(); return false; }
+    this.#saw(now);
+    const other = parseProfile(now);
+    if (other.writable || known) this.#take(other);
+    return other.writable || known;
+  }
+  /** The save from a newer version is gone, and nothing later has come in its place. */
+  #free(): void { const now = this.#store.read(); if (this.kept || now === this.#seen) return; this.#seen = now; this.kept = true; this.#changed(); }
+  /** Nothing moves on a page that is being left. It looks again when it comes back. */
+  #leave(): void { if (this.#later() === null) this.#save(); this.#sound.suspend(); this.#letLead(); }
+  /** Whether the game is still where it was, and has not stepped back to the title. */
+  #save(): boolean { if (!this.kept && this.#stepBack()) return false; if (!this.kept) return true; this.profile = { ...this.profile, run: this.state ?? this.profile.run }; return this.#write(); }
+  /** Nothing else writes. A later game is given way to, and one that only a newer version can read is left alone. */
+  #write(): boolean {
+    if (this.#stepBack() || (!this.kept && !parseProfile(this.#seen).writable)) return false;
+    const before = this.#store.read(), text = JSON.stringify(this.profile), full = !this.#store.write(text);
+    this.#saw(full ? before : text); this.kept = true;
+    if (full !== this.#full) { this.#full = full; this.#changed(); }
+    return true;
+  }
+  /** Whether what is played now is being saved. */
+  get saves(): boolean { return this.kept && !this.#full; }
   sound(name: CueName, more: Partial<Cue> = {}): void { if (this.profile.settings.sound) this.#sound.play([{ name, ...more }]); }
 
   attach(host: HTMLElement): void { if (this.#host !== null) return; this.#host = host; void this.start(); }
@@ -90,16 +145,22 @@ export class Game {
       this.#stage = stage;
       stage.onFrame((seconds) => { this.#frame(seconds); });
       stage.onGraphics((lost) => { this.graphics = lost ? 'lost' : 'fine'; this.#changed(); });
+      stage.onFit(() => { if (this.focused !== null) this.#changed(); });
       stage.rest(false);
       this.#settle();
       this.title();
     } catch (error) { console.error(error); this.#go('failed'); }
   }
-  get calm(): boolean { return this.profile.settings.calm || this.#lessMotion.matches; }
+  /** The phone itself asks for less movement. */
+  get phoneCalm(): boolean { return this.#lessMotion.matches; }
+  get calm(): boolean { return this.profile.settings.calm || this.phoneCalm; }
   #settle(): void { if (this.#stage !== null) this.#stage.still = this.calm; this.#changed(); }
 
-  title(): void { this.#save(); this.#show ??= showpiece(); this.held = null; this.chosen = null; this.below = false; this.way = null; this.state = null; this.#go('title'); }
-  begin(): void { this.state = newGame(freshSeed(), this.profile.carry); this.profile = { ...this.profile, orchards: this.profile.orchards + 1 }; this.tab = 'ground'; this.letter = true; this.sound('season'); this.#save(); this.#go('play'); }
+  /** Whatever was picked up belongs to the orchard that is being left. */
+  #letGo(): void { this.held = null; this.chosen = null; this.below = false; this.way = null; this.letter = false; this.firstEver = false; this.fresh = null; }
+  /** Whoever goes there from a run that is over has closed its gate. Until then it stays in the save, to be looked at again. */
+  title(): void { if (this.state?.phase === 'over') { this.state = null; this.profile = { ...this.profile, run: null }; } this.#save(); this.#show ??= showpiece(); this.#letGo(); this.state = null; this.#go('title'); }
+  begin(): void { this.state = newGame(freshSeed(), this.profile.carry); this.profile = { ...this.profile, orchards: this.profile.orchards + 1 }; this.tab = 'ground'; this.letter = true; this.sound('season'); if (this.#save()) this.#go('play'); }
   goOn(): void {
     const { run } = this.profile;
     if (run === null) return;
@@ -108,12 +169,20 @@ export class Game {
     if (run.phase === 'hunt') void this.#openHunt(false);
   }
   open(screen: 'almanac' | 'settings'): void { if (this.screen === 'title' || this.screen === 'play') this.#from = this.screen; if (screen === 'almanac') this.fresh = null; this.#go(screen); }
-  back(): void { if (this.screen === 'almanac') this.profile = { ...this.profile, unread: [] }; this.#save(); this.#go(this.#from); }
+  back(): void { if (this.screen === 'almanac') this.profile = { ...this.profile, unread: [] }; if (this.#save()) this.#go(this.#from); }
   set(settings: Partial<Settings>): void { this.profile = { ...this.profile, settings: { ...this.profile.settings, ...settings } }; if (!this.profile.settings.sound) this.#sound.close(); this.#settle(); this.#save(); }
   write(note: string): void { this.profile = { ...this.profile, note: note.slice(0, 400) }; this.#save(); this.#changed(); }
-  forget(): void { this.profile = newProfile(); this.state = null; this.#store.write(JSON.stringify(this.profile)); this.kept = true; this.#from = 'title'; this.title(); }
+  forget(): boolean { if (!this.clear()) return false; this.#from = 'title'; this.title(); return true; }
   broke(): void { this.#leave(); }
-  clear(): void { this.#store.write(JSON.stringify(newProfile())); }
+  /** Whether it worked. It lets go of everything in memory too, or it would be saved again as the page is left. */
+  clear(): boolean {
+    if (this.#stepBack()) return false;
+    const { profile } = this;
+    this.profile = newProfile();
+    if (!this.#write() || this.#full) { this.profile = profile; return false; }
+    this.state = null; this.outing = null;
+    return true;
+  }
 
   /** Every command goes through here, and is saved. */
   do(command: Command): void {
@@ -144,7 +213,9 @@ export class Game {
   bill(blocks = this.held?.blocks ?? []): Bill { const { held, state } = this; return held === null || state === null ? { labour: 0, cash: 0 } : billOf(state, held.job, blocks.length, held.stock); }
   /** As many of them as there is labour and money for. */
   #within(blocks: readonly number[]): readonly number[] { const { state } = this, some = [...blocks]; if (state === null) return []; while (some.length > 0) { const { labour, cash } = this.bill(some); if (labour <= state.labour && (cash === 0 || cash <= state.cash)) break; some.pop(); } return some; }
-  markAll(): void { if (this.held === null) return; const all = this.#within(this.openBlocks ?? []); this.held = { ...this.held, blocks: this.held.blocks.length === all.length ? [] : all }; this.sound('tap'); this.#changed(); }
+  /** What All marks. */
+  get most(): readonly number[] { return this.#within(this.openBlocks ?? []); }
+  markAll(): void { if (this.held === null) return; const all = this.most; this.held = { ...this.held, blocks: this.held.blocks.length === all.length ? [] : all }; this.sound('tap'); this.#changed(); }
   mark(id: number, on: boolean): void {
     const { held } = this;
     if (held === null || held.blocks.includes(id) === on || !(this.openBlocks ?? []).includes(id)) return;
@@ -162,8 +233,12 @@ export class Game {
   }
 
   // ---------------------------------------------------------------- the finger on the picture
-  press(x: number, y: number): void {
-    if (this.outing !== null) { this.#lead = this.#stage?.toField({ x, y }) ?? null; return; }
+  press(x: number, y: number): void { const { held, chosen } = this; this.#down(x, y); this.#before = { held, chosen, now: this.#now() }; }
+  /** Everything that says whether something else has been done since. */
+  #now(): readonly unknown[] { const { held, chosen, way, tab, screen, state } = this; return [held, chosen, way, tab, screen, state?.season, state?.cash, state?.labour]; }
+  #same(): boolean { const now = this.#now(); return this.#before?.now.every((one, i) => one === now[i]) === true; }
+  #down(x: number, y: number): void {
+    if (this.outing !== null) { this.#leads = true; this.drag(x, y); return; }
     const id = this.#stage?.blockAt({ x, y }) ?? null;
     if (this.state?.phase !== 'work' || this.screen !== 'play') return;
     if (this.held !== null) { if (id === null) return; const on = !this.held.blocks.includes(id); this.#paint = { on, last: id }; this.mark(id, on); return; }
@@ -172,14 +247,27 @@ export class Game {
   #choose(id: number | null): void { this.chosen = id !== this.chosen || this.way !== null ? id : null; if (id !== null) this.sound('tap'); this.#changed(); }
   /** The same for whoever plays with keys or a screen reader. */
   tapBlock(id: number): void { if (this.state?.phase !== 'work') return; if (this.held !== null) this.mark(id, !this.held.blocks.includes(id)); else this.#choose(id); }
+  focus(id: number | null): void { if (id === this.focused) return; this.focused = id; this.#changed(); }
+  /** Where a block is on the screen just now. */
+  spotOf(id: number): ReturnType<Stage['spotOf']> | null { return this.#stage?.spotOf(id) ?? null; }
   drag(x: number, y: number): void {
-    if (this.outing !== null) { if (this.#lead !== null) this.#lead = this.#stage?.toField({ x, y }) ?? null; return; }
+    if (this.outing !== null) { if (this.#leads) this.#lead = this.#stage?.toField({ x, y }) ?? null; return; }
     if (this.#paint === null) return;
     const id = this.#stage?.blockAt({ x, y }) ?? null;
     if (id === null || id === this.#paint.last) return;
+    const same = this.#same();
     this.#paint.last = id; this.mark(id, this.#paint.on);
+    this.#before = same && this.#before !== null ? { ...this.#before, now: this.#now() } : null;
   }
-  release(): void { this.#lead = null; this.#paint = null; }
+  release(): void { this.#letLead(); this.#paint = null; this.#before = null; }
+  /** The browser has taken the finger for something else, as when a second one makes the page larger. So it was no tap, and what it did on the land is undone. */
+  cancel(): void { const before = this.#same() ? this.#before : null; this.release(); if (before !== null) { this.held = before.held; this.chosen = before.chosen; this.#changed(); } }
+  /** The same lead for whoever goes by keys: to that side of the rows or into that corner, from where the dog is. Not past where a dog can go, or it would spend the morning on the spot. */
+  steer(x: number, y: number): void {
+    const { dog, lift } = this.outing?.hunt ?? { dog: null, lift: null }, to = (way: number, now: number, least: number, most: number): number => (way < 0 ? least : way > 0 ? most : now);
+    this.#lead = dog === null || lift !== null || (x === 0 && y === 0) ? null : { x: to(x, dog.x, 3, FIELD.w - 3), y: to(y, dog.y, 6, FIELD.h - 3) };
+  }
+  #letLead(): void { this.#lead = null; this.#leads = false; }
 
   // ---------------------------------------------------------------- mornings with a dog
   look(way: Way | null): void { this.way = way; this.chosen = null; this.held = null; this.sound('tap'); this.#changed(); }
@@ -194,21 +282,23 @@ export class Game {
     const start = state.blocks[state.start ?? 0], kg = start === undefined ? 0 : cropOf(state, start).black, skill = Math.max(0.15, Math.min(1, findRate(state, hired ? 'hire' : 'mudge')));
     const hunt = newHunt({ seed: mixSeed(state.seed, state.season * 7 + (lesson ? 3 + (state.dog?.lessons ?? 0) : 1)), truffles: lesson ? 1 + Math.floor(schooling / 1.7) : truffleCount(kg), skill: lesson ? Math.max(0.5, skill) : skill, drive, steadiness, patient: this.profile.settings.patient });
     const outing: Outing = { hunt, lesson, who, ready: false, last: null };
-    this.outing = outing; this.#lead = null; this.#owed = 0; this.#changed();
-    try { await stage.openHunt(hunt, start?.tree ?? 'hazel', who, this.calm); } catch (error) { console.error(error); this.#skip(); return; }
-    // The player may have left in the meantime.
-    if (this.outing !== outing) { stage.closeHunt(); return; }
+    this.outing = outing; this.#letLead(); this.#owed = 0; this.#pull.clear(); this.#changed();
+    try { await stage.openHunt(hunt, start?.tree ?? 'hazel', who, this.calm); } catch (error) { console.error(error); if (this.outing === outing) this.#skip(); return; }
+    // The player may have left in the meantime, and even gone out again.
+    if (this.outing !== outing) return;
     outing.ready = true; this.sound('bark'); this.#changed();
   }
   praise(): void { if (this.outing !== null) { this.#hear(praise(this.outing.hunt)); this.#changed(); } }
-  /** How far a finger has pulled the truffle since the last time, of the whole way. */
-  pull(by: number): void { this.#lift += Math.max(0, by); }
+  /** How far a finger has pulled the truffle since the last time, of the whole way, and from when to when. */
+  pull(by: number, from: number, to: number): void { this.#pull.add(by, from, to); }
+  /** The phone has taken the finger away. */
+  dropPull(): void { this.#pull.clear(); }
   /** Lifts it slowly and surely, for whoever would rather not drag. */
   ease(): void { this.#easing = true; }
   #hear(events: readonly HuntEvent[]): void {
     const { outing } = this;
     for (const event of events) {
-      if (event === 'sat') { this.sound('sit'); this.#lead = null; try { (navigator as { vibrate?: Navigator['vibrate'] }).vibrate?.([30, 60, 30]); } catch { /* Not every phone lets a page do so. */ } }
+      if (event === 'sat') { this.sound('sit'); this.#letLead(); try { (navigator as { vibrate?: Navigator['vibrate'] }).vibrate?.([30, 60, 30]); } catch { /* Not every phone lets a page do so. */ } }
       else if (event === 'whiff') this.sound('whiff'); else if (event === 'praised') this.sound('praise'); else if (event === 'dug') this.sound('bark'); else if (event === 'nick') this.sound('tear');
       else if (event === 'out') { this.sound('lift'); if (outing !== null) outing.last = outing.hunt.grades.at(-1) ?? null; }
     }
@@ -228,26 +318,28 @@ export class Game {
   quickLesson(): void { this.do({ type: 'train', well: 0.4 }); this.sound('bark'); }
   lifeline(way: Lifeline): void { this.do({ type: 'lifeline', way }); }
 
-  room(top: number, bottom: number): void { this.#stage?.room(top, bottom); }
+  room(top: number, bottom: number, near: boolean): void { this.#stage?.room(top, bottom, near); }
   #frame(seconds: number): void {
     const stage = this.#stage, { outing } = this;
     if (stage === null) return;
     if (outing !== null && outing.ready) {
       this.#owed = Math.min(0.2, this.#owed + seconds);
-      // What a finger did in a slow frame was not done in one tick.
-      const ticks = Math.floor(this.#owed / TICK), each = ticks > 0 ? this.#lift / ticks : 0;
-      if (ticks > 0) this.#lift = 0;
+      const ticks = Math.floor(this.#owed / TICK);
+      this.#pull.picture();
       for (let tick = 0; tick < ticks; tick += 1) {
         this.#owed -= TICK;
         const { hunt } = outing, events = stepHunt(hunt, this.#lead);
-        if (hunt.lift === null) this.#easing = false; else { const by = this.#easing ? 0.02 : each, more = pull(hunt, by); this.#hear(more); if (more.length === 0 && by > 0) this.#changed(); }
+        if (hunt.lift === null) { this.#easing = false; this.#pull.clear(); } else { const by = this.#easing ? 0.02 : this.#pull.take(ticks - tick), more = pull(hunt, by); this.#hear(more); if (more.length === 0 && by > 0) this.#changed(); }
         this.#hear(events);
       }
+      // What the header and the dock say of it, which moves without anything happening.
+      const said = `${Math.round(outing.hunt.left * 100)} ${outing.hunt.dog.mood}`;
+      if (said !== this.#said) { this.#said = said; this.#changed(); }
       stage.drawHunt(outing.hunt, this.#lead, seconds);
       return;
     }
     const state = this.screen === 'title' || this.state === null ? (this.profile.run ?? this.#show) : this.state;
-    if (state !== null) { const playing = this.screen === 'play', look: Look = { below: playing && this.below, open: playing ? this.openBlocks : null, marked: playing ? (this.held?.blocks ?? []) : [], chosen: playing ? this.chosen : null, evening: playing && state.phase === 'evening' }; stage.drawOrchard(state, look, seconds); this.#murmur(state, seconds); }
+    if (state !== null) { const playing = this.screen === 'play', look: Look = { below: playing && this.below, open: playing ? this.openBlocks : null, marked: playing ? (this.held?.blocks ?? []) : [], chosen: playing ? this.chosen : null, focused: playing ? this.focused : null, clues: !playing ? 'off' : this.way !== null ? 'plain' : 'seen', evening: playing && state.phase === 'evening' }; stage.drawOrchard(state, look, seconds); this.#murmur(state, seconds); }
   }
   /** Birds by day, crickets in summer, a far bell in winter, and now and then a string. */
   #murmur(state: GameState, seconds: number): void {
@@ -259,7 +351,10 @@ export class Game {
   }
 }
 
-
+/** Whether a save can be taken for what somebody played. A page that holds a game itself is strict: a save that has lost its run is no match for that. */
+function whole(text: string, strict: boolean): boolean {
+  try { const raw: unknown = JSON.parse(text), { profile, writable } = parseProfile(text); return !writable || (isRecord(raw) && (!strict || (raw['version'] === 1 && (raw['run'] === null || profile.run !== null)))); } catch { return false; }
+}
 /** An orchard in its good years, for behind the title. */
 export function showpiece(): GameState {
   const state = newGame(41);

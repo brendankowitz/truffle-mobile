@@ -92,7 +92,7 @@ function weather(state: GameState): Sky {
 function endSeason(state: GameState): void {
   const season = seasonOf(state.season);
   state.tale = [];
-  if (season === 'winter' && state.signed > 0) { state.tale.push('unharvested'); state.crop = null; sell(state); }
+  if (season === 'winter' && state.signed > 0) { state.tale.push(hasFruit(state) ? 'unharvested' : 'barren'); state.crop = null; sell(state); }
   if (season === 'summer') { state.dryYear = state.sky === 'dry'; state.perks.forecast = null; }
   if (state.season === state.storm) { state.tale.push('bigStorm'); book(state, 'Storm repairs', -5_000); }
   else if (state.sky === 'storm') { state.tale.push('storm'); book(state, 'Storm repairs', -500); }

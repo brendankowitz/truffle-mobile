@@ -15,7 +15,7 @@ export const LIFELINE_WORDS: Readonly<Record<Lifeline, { readonly title: string;
 };
 /** What each cause looked like from below, and how it could have been seen. */
 export const CAUSES: Readonly<Record<Cause, { readonly was: string; readonly could: string }>> = {
-  sour: { was: 'The ground was too sour. The fungus was there, and could do nothing.', could: 'A $25 soil test would have shown it. Before planting, one more dressing would have mended it.' },
+  sour: { was: 'The ground was too sour, and the fungus shrank back from it.', could: 'A $25 soil test shows it. Heavy lime has to go in before the trees do, and only top-ups can follow.' },
   thin: { was: 'There was never much truffle on these roots.', could: 'A root test in the first years tells you. So does the price of the trees.' },
   rival: { was: 'Another truffle had the roots first, and kept them.', could: 'A root test finds winter truffle long before the first harvest does.' },
   mating: { was: 'One mating type had the place to itself, so nothing could fruit well.', could: 'A root test shows the balance, and spore traps nudge it towards even.' },
@@ -30,7 +30,7 @@ export const CAUSES: Readonly<Record<Cause, { readonly was: string; readonly cou
 };
 export const TALES: Readonly<Record<string, string>> = {
   bigStorm: 'The storm takes the shed roof, two gates and a good part of the bank balance.', storm: 'A gale. Branches down, a gate off, $500 gone.', firstRing: 'There is a bare ring under one of the trees. The grass has simply given up. Dr Pip is delighted.', rings: 'More bare rings have come up overnight.',
-  thirst: 'The trees went thirsty this summer. You will hear about it in winter.', unharvested: 'Truffle was left in the ground, and the restaurant was left waiting.',
+  thirst: 'The trees went thirsty this summer. You will hear about it in winter.', unharvested: 'Truffle was left in the ground, and the restaurant was left waiting.', barren: 'There was nothing to dig this winter, and the restaurant was left waiting.',
 };
 export const SKY_WORDS = {
   spring: { fair: 'A mild spring', wet: 'A wet spring', storm: 'A stormy spring', dry: 'A dry spring', frost: 'A cold spring', still: 'A still spring' },

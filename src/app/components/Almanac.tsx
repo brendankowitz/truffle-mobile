@@ -26,7 +26,7 @@ export function Almanac({ game }: { readonly game: Game }): ReactElement {
       ) : (
         <div className="notebook">{MAGS.map((line) => <p key={line}>{line}</p>)}<label htmlFor="note">Your line</label><textarea id="note" value={text} maxLength={400} rows={4} placeholder="Something the ground has taught you" onChange={(event) => { setText(event.target.value); }} onBlur={() => { game.write(text); }} /></div>
       )}
-      <button type="button" className="go whole" onClick={() => { if (text !== note) game.write(text); game.back(); }}>Close</button>
+      <div className="foot"><button type="button" className="go whole" onClick={() => { if (text !== note) game.write(text); game.back(); }}>Close</button></div>
     </Sheet>
   );
 }

@@ -6,7 +6,7 @@ import type { Block, GameState } from '@game/state';
 import { fits } from '@game/step';
 import { nameOf } from '@render/layout';
 import type { Game } from '../Game';
-import { count, dollars, JOB_WORDS, STOCK_WORDS, TREE_WORDS, whenOf } from '../words';
+import { count, dollars, JOB_WORDS, STOCK_WORDS, TREE_WORDS } from '../words';
 import { Picture } from './Parts';
 
 export function Ground({ game, state }: { readonly game: Game; readonly state: GameState }): ReactElement {
@@ -27,27 +27,27 @@ function Holding({ game, state, held }: { readonly game: Game; readonly state: G
   const { job, blocks, tree, stock } = held, { labour, cash } = game.bill(), all = game.openBlocks?.length ?? 0;
   return (
     <div className="holding">
-      <div className="top"><Picture name={`icon-${job === 'top' ? 'lime' : job}`} /><div><b>{JOB_WORDS[job].name}</b><small>{blocks.length === 0 ? `${JOB_WORDS[job].does}. Tap the blocks` : JOB_WORDS[job].does}</small></div><button type="button" className="link" onClick={() => { game.hold(null); }}>Back</button></div>
+      <div className="top"><Picture name={`icon-${job === 'top' ? 'lime' : job}`} /><div><b>{JOB_WORDS[job].name}</b><small>{JOB_WORDS[job].does}</small></div><button type="button" className="link" onClick={() => { game.hold(null); }}>Back</button></div>
       {job === 'plant' && (
         <>
-          <div className="picks" role="radiogroup" aria-label="Tree">{(Object.keys(TREES) as Tree[]).map((one) => <button key={one} type="button" role="radio" aria-checked={tree === one} onClick={() => { game.choose({ tree: one }); }}><b>{TREE_WORDS[one].name}</b><small>{TREE_WORDS[one].does}</small></button>)}</div>
+          <div className="picks trees" role="radiogroup" aria-label="Tree">{(Object.keys(TREES) as Tree[]).map((one) => <button key={one} type="button" role="radio" aria-checked={tree === one} onClick={() => { game.choose({ tree: one }); }}><b>{TREE_WORDS[one].name}</b><small>{TREE_WORDS[one].does}</small></button>)}</div>
           <div className="picks" role="radiogroup" aria-label="Seedlings">{(Object.keys(STOCKS) as Stock[]).map((one) => <button key={one} type="button" role="radio" aria-checked={stock === one} onClick={() => { game.choose({ stock: one }); }}><b>{STOCK_WORDS[one].name}</b><small>{dollars(Math.round(STOCKS[one].price * TREES_A_BLOCK * (state.perks.treesOff ? 0.85 : 1)))}</small></button>)}</div>
-          <p className="aside">{STOCK_WORDS[stock].does}.</p>
+          <p className="aside"><span className="short">{TREE_WORDS[tree].does}. </span>{STOCK_WORDS[stock].does}.</p>
         </>
       )}
-      <div className="row"><button type="button" className="go dim" data-testid="all" disabled={all === 0} onClick={() => { game.markAll(); }}>{blocks.length > 0 && blocks.length >= Math.min(all, blocks.length + 1) ? 'None' : 'All'}</button>
-        <button type="button" className="go" data-testid="do" disabled={blocks.length === 0} onClick={() => { game.doHeld(); }}>{blocks.length === 0 ? 'No blocks yet' : <>{JOB_WORDS[job].name} {count(blocks.length, 'block')}<small>{count(labour, 'labour', 'labour')}{cash > 0 ? `, ${dollars(cash)}` : ''}</small></>}</button></div>
+      <div className="row"><button type="button" className="go dim" data-testid="all" disabled={all === 0} onClick={() => { game.markAll(); }}>{blocks.length > 0 && blocks.length === game.most.length ? 'None' : 'All'}</button>
+        <button type="button" className="go" data-testid="do" disabled={blocks.length === 0} onClick={() => { game.doHeld(); }}>{blocks.length === 0 ? 'Tap the blocks' : <>{JOB_WORDS[job].name} {count(blocks.length, 'block')}<small>{count(labour, 'labour', 'labour')}{cash > 0 ? `, ${dollars(cash)}` : ''}</small></>}</button></div>
     </div>
   );
 }
 
 const between = ({ lo, hi }: { readonly lo: number; readonly hi: number }): string => (hi === 0 ? 'None' : `${lo} to ${hi}%`);
 function Known({ game, state, block }: { readonly game: Game; readonly state: GameState; readonly block: Block }): ReactElement {
-  const { tree, stock, known, id } = block, old = (at: number): string => (state.season - at > 7 ? ` (${whenOf(at).toLowerCase()})` : '');
+  const { tree, stock, known, id } = block, old = (at: number): string => (state.season - at > 7 ? ` (year ${yearOf(at)})` : '');
   const age = tree === null ? 0 : ageOf(block, state.season);
   return (
     <div className="known">
-      <div className="top"><div><b>Block {nameOf(id)}</b><small>{tree === null || stock === null ? `Bare ground${block.doses > 0 ? `, limed ${count(block.doses, 'time')}` : ''}` : `${TREE_WORDS[tree].name}, ${STOCK_WORDS[stock].name.toLowerCase()}, ${age === 0 ? 'just planted' : count(age, 'year')}`}</small></div><button type="button" className="link" onClick={() => { game.tapBlock(id); }}>Back</button></div>
+      <div className="top"><div><b>Block {nameOf(id)}</b><small>{tree === null || stock === null ? `Bare ground${block.doses > 0 ? `, limed ${count(block.doses, 'time')}` : ''}` : `${TREE_WORDS[tree].name}, ${STOCK_WORDS[stock].name.toLowerCase()}, ${age === 0 ? 'just planted' : count(age, 'year')}`}</small></div><button type="button" className="link" onClick={({ detail }) => { game.tapBlock(id); if (detail === 0) document.querySelector<HTMLElement>(`[data-testid=block-${id}]`)?.focus(); }}>Back</button></div>
       <dl>
         <div><dt>pH</dt><dd className={known.ph !== null && known.ph.value < 7.5 ? 'red' : ''}>{known.ph === null ? 'Not tested' : `${known.ph.value.toFixed(1)}${old(known.ph.at)}`}</dd></div>
         <div><dt>Water</dt><dd>{known.water === null ? 'Not tested' : known.water.value < 30 ? 'Dry' : known.water.value > 60 ? 'Plenty' : 'Enough'}</dd></div>

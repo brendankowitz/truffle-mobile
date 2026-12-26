@@ -5,8 +5,9 @@ import { isCard } from '@game/cards';
 import { canChoose, LABELS } from '@game/events';
 import { kiloPrice, saleOf } from '@game/money';
 import { replayOf } from '@game/replay';
-import type { GameState, Note } from '@game/state';
-import { nameOf } from '@render/layout';
+import type { Crop, GameState, Note } from '@game/state';
+import { nameOf, rootsOf } from '@render/layout';
+import { urlOf } from '@render/urls';
 import { MAGS, OPENING } from '../../story/almanac';
 import { CARD_WORDS } from '../../story/cards';
 import { CAUSES, ENDINGS, LIFELINE_WORDS, SKY_WORDS, TALES } from '../../story/endings';
@@ -54,13 +55,13 @@ function Event({ game, state }: Props): ReactElement | null {
   if (event === null) return null;
   const words = EVENT_WORDS[event.id];
   if (event.step === 'ask') return (
-    <Sheet title={words.title} kicker={whenOf(state.season)} name="event">
+    <Sheet title={words.title} kicker={whenOf(state.season)} name="event" step={event.step}>
       <Says who={words.who} line={words.told[0] ?? ''} still={game.calm} />{words.told.slice(1).map((line) => <p key={line}>{line}</p>)}
       <div className="choices">{words.choices.map((choice, i) => { const { label, does } = state.fence && choice.fenced !== undefined ? choice.fenced : choice; return <button key={label} type="button" data-testid={`choice-${i}`} disabled={!canChoose(state, event.id, i)} onClick={() => { game.do({ type: 'answer', choice: i }); }}><b>{label}</b><small>{does}</small></button>; })}</div>
     </Sheet>
   );
   return (
-    <Sheet title={words.title} kicker={whenOf(state.season)} name="event" label={`${words.title}, what came of it`}>
+    <Sheet title={words.title} kicker={whenOf(state.season)} name="event" label={`${words.title}, what came of it`} step={event.step}>
       <p className="came">{words.outcomes[event.outcome]}</p>
       {event.step === 'told' ? (
         <div className="guess"><h3>True or Truffle?</h3><p>Did something like this really happen?</p><div className="choices">{(['true', 'inspired', 'tall'] as const).map((label) => <button key={label} type="button" data-testid={`guess-${label}`} onClick={() => { game.do({ type: 'guess', label }); game.sound(state.event?.right === true ? 'praise' : 'card'); }}><b>{LABEL_WORDS[label]}</b></button>)}</div></div>
@@ -71,19 +72,29 @@ function Event({ game, state }: Props): ReactElement | null {
   );
 }
 
+/** A weight on the scales. What is there is never nothing, however little. */
+const weighed = (kg: number): string => (kg > 0 && kilos(kg) === '0' ? 'Under 50 g' : `${kilos(kg)} kg`);
+/** What there is to say of a winter that brought `own` of the `kg` in the title, the rest of them being winter truffle that is passed off. */
+function harvestLine(own: number, kg: number, { rival }: Crop, bestKg: number): string {
+  if (own === 0) return kg + rival === 0 ? 'There is next to nothing on the scales.' : 'None of it is black truffle, and only that counts.';
+  const passed = kilos(own) !== kilos(kg);
+  if (passed && kilos(own) === '0') return 'Next to none of it is black truffle, and only that counts.';
+  return `${passed ? `${kilos(own)} kg of it is black truffle, and only that counts. ` : ''}${own >= GOAL.kg ? `That is a ${GOAL.kg} kilo winter.` : own < 0.5 ? 'It is not much. It is not nothing, either.' : `The best winter so far is ${kilos(bestKg)} kg.`}`;
+}
 function Market({ game, state }: Props): ReactElement | null {
   const { crop } = state;
   if (crop === null) return null;
-  const sale = saleOf(state), kg = crop.black + crop.over, rows: readonly (readonly [string, string])[] = [
-    ['Ripe', crop.black > 0 ? `${kilos(crop.black)} kg` : ''], ['Past its best', crop.over >= 0.05 ? `${kilos(crop.over)} kg` : ''], ['Unripe', crop.unripe >= 0.05 ? `${kilos(crop.unripe)} kg` : ''], ['The wrong truffle', crop.rival >= 0.05 ? `${kilos(crop.rival)} kg` : ''],
-    ['To the restaurants', sale.restaurant > 0 ? `${kilos(sale.restaurant)} kg` : ''], ['To the broker', sale.broker > 0 ? `${kilos(sale.broker)} kg` : ''], ['Short of your promise', sale.missing > 0 ? `${kilos(sale.missing)} kg` : ''],
+  const sale = saleOf(state), kg = Math.round((crop.black + crop.over) * 100) / 100, own = Math.min(kg, state.years.at(-1)?.kg ?? kg), rows: readonly (readonly [string, string])[] = [
+    ['Ripe', crop.black > 0 ? weighed(crop.black) : ''], ['Past its best', crop.over >= 0.05 ? `${kilos(crop.over)} kg` : ''], ['Unripe', crop.unripe >= 0.05 ? `${kilos(crop.unripe)} kg` : ''], ['The wrong truffle', crop.rival >= 0.05 ? `${kilos(crop.rival)} kg` : ''],
+    ['To the restaurants', sale.restaurant > 0 ? weighed(sale.restaurant) : ''], ['To the broker', sale.broker > 0 ? weighed(sale.broker) : ''], ['Short of your promise', sale.missing > 0 ? weighed(sale.missing) : ''],
   ];
   return (
-    <Sheet title={`${kilos(kg)} kg`} kicker="On the scales" name="market" label="Market">
+    <Sheet title={weighed(kg)} kicker="On the scales" name="market" label="Market">
       <Picture name={crop.quality >= 0.95 ? 'truffle-extra' : crop.quality >= 0.8 ? 'truffle-good' : 'truffle-nicked'} className="big" />
-      <p>{kg >= GOAL.kg ? `That is a ${GOAL.kg} kilo winter.` : kg < 0.5 ? 'It is not much. It is not nothing, either.' : `The best winter so far is ${kilos(state.bestKg)} kg.`} A kilo fetches {dollars(kiloPrice(state))} this year.</p>
+      {/* Winter truffle that is passed off is on the scales, but not in the books. */}
+      <p>{harvestLine(own, kg, crop, state.bestKg)} A kilo fetches {dollars(kiloPrice(state))} this year.</p>
       <table className="entries"><tbody>{rows.filter(([, value]) => value !== '').map(([what, value]) => <tr key={what}><th scope="row">{what}</th><td>{value}</td></tr>)}
-        <tr className="sum"><th scope="row">Sold for</th><td className="green">{dollars(sale.money - sale.lost)}</td></tr>{sale.fine > 0 && <tr><th scope="row">For the broken promise</th><td className="red">{dollars(-sale.fine)}</td></tr>}</tbody></table>
+        <tr className="sum"><th scope="row">Sold for</th><td className="green">{dollars(sale.money - sale.lost)}</td></tr>{sale.freight > 0 && <tr><th scope="row">Washing, grading, freight</th><td className="red">{dollars(-sale.freight)}</td></tr>}{sale.fine > 0 && <tr><th scope="row">For the broken promise</th><td className="red">{dollars(-sale.fine)}</td></tr>}</tbody></table>
       <button type="button" className="go whole" data-testid="sell" onClick={() => { game.do({ type: 'sell' }); }}>Sell</button>
     </Sheet>
   );
@@ -107,7 +118,7 @@ function Saved({ game, state }: Props): ReactElement {
   return (
     <Sheet title="A second bad year" name="lifeline">
       <Says who="okafor" line="“I have to call it in. Unless somebody walks through that door.”" still={game.calm} /><p>Three people walk through that door. You are {dollars(-state.cash)} short, and this happens only once.</p>
-      <div className="choices">{(Object.keys(LIFELINES) as Lifeline[]).map((way) => <button key={way} type="button" className={asked === way ? 'hot' : ''} data-testid={`way-${way}`} onClick={() => { ask(way, () => { game.lifeline(way); }); }}><b>{asked === way ? 'Shake on it?' : LIFELINE_WORDS[way].title}</b><em>{LIFELINE_WORDS[way].line}</em><small>{LIFELINE_WORDS[way].does}</small></button>)}</div>
+      <div className="choices">{(Object.keys(LIFELINES) as Lifeline[]).map((way) => <button key={way} type="button" className={asked === way ? 'hot' : ''} data-testid={`way-${way}`} onClick={(event) => { ask(event, way, () => { game.lifeline(way); }); }}><b>{asked === way ? 'Shake on it?' : LIFELINE_WORDS[way].title}</b><em>{LIFELINE_WORDS[way].line}</em><small>{LIFELINE_WORDS[way].does}</small></button>)}</div>
     </Sheet>
   );
 }
@@ -123,6 +134,11 @@ const NOTE_WORDS: Readonly<Record<Note['kind'], (value: number) => string>> = {
   raked: () => 'Raked, and torn', pigs: () => 'Turned over by pigs', brule: () => 'A bare ring came up', mating: (share) => `Mating types ${Math.round(share)} to ${100 - Math.round(share)}`,
   limed: () => 'Limed past pH 8.3',
 };
+/** The roots as they are drawn under the grass: white on the picture, so they get their colour and their earth here. */
+function Roots({ share }: { readonly share: number }): ReactElement {
+  const { name, tint } = rootsOf(share), url = `url("${urlOf(name)}")`;
+  return <span className="earthy" aria-hidden="true"><i style={{ backgroundImage: url, backgroundColor: `#${tint.toString(16).padStart(6, '0')}`, maskImage: url, WebkitMaskImage: url }} /></span>;
+}
 /** The end of a run, and then what the ground knew all along. */
 function Over({ game, state }: Props): ReactElement {
   const { ending } = state, [page, setPage] = useState<'end' | 'ground'>('end'), [text, setText] = useState(game.profile.note), replay = replayOf(state);
@@ -134,10 +150,10 @@ function Over({ game, state }: Props): ReactElement {
   );
   return (
     <Sheet title="What the ground knew" name="replay" solid>
-      {replay === null ? <p>Nothing was ever planted here, so it has nothing to say.</p> : (
+      {replay === null ? <p>Nothing is growing here now, so the ground has nothing to say.</p> : (
         <>
           <p>Block <b>{nameOf(replay.block)}</b> gave the least: {replay.given < 0.05 ? 'nothing at all' : `${kilos(replay.given)} kg in all those years`}.</p>
-          <div className="under"><Picture name={`roots-${replay.roots > 60 ? 2 : replay.roots > 30 ? 1 : 0}`} /><p className="came">{CAUSES[replay.cause].was}</p></div>
+          <div className="under"><Roots share={replay.roots} /><p className="came">{CAUSES[replay.cause].was}</p></div>
           <ol className="notes">{replay.notes.map(({ at, kind, value }) => <li key={kind} className={at === replay.caught ? 'caught' : ''}><small>{whenOf(at)}</small>{NOTE_WORDS[kind](value)}</li>)}</ol>
           <p>{CAUSES[replay.cause].could}</p>
         </>

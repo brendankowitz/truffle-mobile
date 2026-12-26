@@ -1,0 +1,9 @@
+import { expect, it } from 'vitest';
+import { GOAL } from '@game/content';
+import { kilos } from './words';
+
+it('says a weight as short as it can, but never as the goal before it is reached', () => {
+  expect([0.04, 0.05, 9.94, 9.96, 10.4, 15.5, 19.49, 20, 20.4, 20.5].map(kilos)).toEqual(['0', '0.1', '9.9', '10', '10', '16', '19', '20', '20', '21']);
+  expect([19.5, 19.55, 19.96, 19.99].map(kilos)).toEqual(['19.5', '19.5', '19.9', '19.9']);
+  for (let hundredths = 0; hundredths <= 4000; hundredths += 1) { const kg = hundredths / 100; expect(Number(kilos(kg)) >= GOAL.kg, String(kg)).toBe(kg >= GOAL.kg); }
+});

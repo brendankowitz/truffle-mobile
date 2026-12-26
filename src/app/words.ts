@@ -1,7 +1,8 @@
 /** How numbers and seasons are put. */
-import { seasonOf, yearOf, type Season } from '@game/content';
+import { GOAL, seasonOf, yearOf, type Season } from '@game/content';
 export const dollars = (amount: number): string => `${amount < 0 ? '−' : ''}$${Math.abs(Math.round(amount)).toLocaleString('en-NZ')}`;
-export const kilos = (kg: number): string => (kg < 10 ? `${Math.round(kg * 10) / 10}` : `${Math.round(kg)}`);
+/** Whole from 10 on, but what falls short of the goal is never rounded up to it. */
+export const kilos = (kg: number): string => `${kg < 10 ? Math.round(kg * 10) / 10 : kg < GOAL.kg && Math.round(kg) >= GOAL.kg ? Math.floor(kg * 10) / 10 : Math.round(kg)}`;
 export const count = (n: number, one: string, more = `${one}s`): string => `${n} ${n === 1 ? one : more}`;
 export const SEASON_NAMES: Readonly<Record<Season, string>> = { spring: 'Spring', summer: 'Summer', autumn: 'Autumn', winter: 'Winter' };
 export const whenOf = (season: number): string => `${SEASON_NAMES[seasonOf(season)]}, year ${yearOf(season)}`;

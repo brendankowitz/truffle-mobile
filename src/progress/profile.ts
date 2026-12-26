@@ -19,12 +19,12 @@ export interface Profile {
   readonly orchards: number; readonly bestKg: number; readonly wins: number;
   readonly carry: Carry;
 }
-export interface ProfileStore { read(): string | null; write(text: string): void }
-const KEY = 'trufflewick.profile.1';
+export interface ProfileStore { read(): string | null; /** Whether it is stored now. */ write(text: string): boolean }
+export const KEY = 'trufflewick.profile.1';
 export const browserStore: ProfileStore = {
   read: () => { try { return localStorage.getItem(KEY); } catch { return null; } },
   // A full or forbidden store must not stop the game.
-  write: (text) => { try { localStorage.setItem(KEY, text); } catch { /* The game goes on, unsaved. */ } },
+  write: (text) => { try { localStorage.setItem(KEY, text); return true; } catch { return false; } },
 };
 export const newProfile = (): Profile => ({ version: VERSION, settings: { sound: true, patient: false, large: false, calm: false }, run: null, pages: [], unread: [], note: '', orchards: 0, bestKg: 0, wins: 0, carry: NOTHING });
 

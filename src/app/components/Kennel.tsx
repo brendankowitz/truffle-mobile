@@ -1,19 +1,22 @@
 /** The dog: a puppy to buy, a dog to teach, and in winter somebody to go looking with. */
 import type { ReactElement } from 'react';
 import { COSTS, PUPPY } from '@game/content';
-import { SCHOOL, STAGES, stageOf } from '@game/dog';
+import { findRate, SCHOOL, STAGES, stageOf } from '@game/dog';
 import type { GameState, Way } from '@game/state';
 import { hasFruit, HARVEST_LABOUR } from '@game/step';
 import { nameOf } from '@render/layout';
 import type { Game } from '../Game';
 import { dollars } from '../words';
 import { Meter, Picture } from './Parts';
+import { useSlipsWhen } from './useSlips';
 
 export function Kennel({ game, state }: { readonly game: Game; readonly state: GameState }): ReactElement {
   const { dog } = state, tired = state.labour < 1;
+  // The work with a dog comes up where it was bought, and the first lesson of a season makes that button wider.
+  useSlipsWhen(dog === null ? 'none' : dog.lessons === 0 ? 'fresh' : 'taught');
   if (hasFruit(state) && !state.harvested) return <Harvest game={game} state={state} />;
   if (dog === null) return (
-    <div className="kennel"><Picture name="kennel-mudge" /><div><b>Mudge</b><p>One ear, four large feet. A puppy takes four to six seasons to train. {dollars(COSTS.dog)} a season in biscuits.</p><button type="button" className="go" data-testid="puppy" disabled={state.cash < PUPPY} onClick={() => { game.do({ type: 'buy', what: 'puppy' }); game.sound('bark'); }}>Bring Mudge home<small>{dollars(PUPPY)}</small></button></div></div>
+    <div className="kennel empty"><Picture name="kennel-mudge" /><div><b>Mudge</b><p>Two big ears, four large feet. A puppy takes four to six seasons to train. {dollars(COSTS.dog)} a season in biscuits.</p><button type="button" className="go" data-testid="puppy" disabled={state.cash < PUPPY} onClick={() => { game.do({ type: 'buy', what: 'puppy' }); game.sound('bark'); }}>Bring Mudge home<small>{dollars(PUPPY)}</small></button></div></div>
   );
   return (
     <div className="kennel"><Picture name="kennel-mudge" /><div>
@@ -28,7 +31,7 @@ export function Kennel({ game, state }: { readonly game: Game; readonly state: G
 }
 
 function Harvest({ game, state }: { readonly game: Game; readonly state: GameState }): ReactElement {
-  const { way, chosen } = game, { dog } = state, weak = state.labour < HARVEST_LABOUR;
+  const { way, chosen } = game, { dog } = state, weak = state.labour < HARVEST_LABOUR, finds = findRate(state, 'mudge');
   const choice = (id: Way, icon: ReactElement, name: string, line: string, off: boolean): ReactElement => <button type="button" className="tile wide" data-testid={`way-${id}`} disabled={off || weak} onClick={() => { game.look(id); }}>{icon}<span><b>{name}</b><small>{line}</small></span></button>;
   if (way !== null) return (
     <div className="holding">
@@ -41,7 +44,7 @@ function Harvest({ game, state }: { readonly game: Game; readonly state: GameSta
     <>
       <p className="ask">{weak ? 'Looking for truffles takes 2 labour, and you have spent it.' : 'The ground is ready. Who goes looking? It takes 2 labour.'}</p>
       <div className="tiles two">
-        {choice('mudge', <Picture name="kennel-mudge" />, 'Mudge', dog === null ? 'You have no dog' : `${STAGES[stageOf(dog)]}. ${dog.schooling >= 3.7 ? 'Finds nearly all' : 'Misses some'}`, dog === null)}
+        {choice('mudge', <Picture name="kennel-mudge" />, 'Mudge', dog === null ? 'You have no dog' : `${STAGES[stageOf(dog)]}. ${finds >= 0.9 ? 'Finds nearly all' : finds >= findRate(state, 'hire') ? 'Finds most' : 'Misses some'}`, dog === null)}
         {choice('hire', <Picture name="kennel-biscotti" />, 'Hire Biscotti', `${dollars(COSTS.hire)}. Knows the work`, state.cash < COSTS.hire)}
         {choice('rake', <Picture name="icon-basket" />, 'Rake', 'Free. Half of it unripe, and it tears roots', false)}
       </div>
