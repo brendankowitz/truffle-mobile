@@ -45,6 +45,8 @@ export const GROUND = {
   /** Three dressings before planting, each a season apart. */
   heavy: 0.6, doses: 3,
   topUp: 0.3, topUps: 2,
+  /** No top-up takes a block past this. */
+  cap: 8.6,
   /** Rain washes the lime out again, a little each season. */
   drift: 0.013,
   full: 7.5, some: 7.0, most: 8.3, dry: 30, irrigated: 50,

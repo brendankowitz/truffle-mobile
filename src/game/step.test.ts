@@ -116,6 +116,39 @@ describe('a top-up', () => {
   });
 });
 
+describe('the cap on lime', () => {
+  const orchard = (ph: number): GameState => {
+    const state = newGame(1);
+    sown(state, 0);
+    at(state, 0).ph = ph;
+    return state;
+  };
+
+  it('is where many top-ups end', () => {
+    const state = orchard(7.9);
+    for (let season = 0; season < 8; season += 1) {
+      job(state, 'top');
+      expect(at(state, 0).ph).toBeLessThanOrEqual(8.6);
+      pass(state);
+    }
+    at(state, 0).topped = 0;
+    job(state, 'top');
+    expect(at(state, 0).ph).toBe(8.6);
+  });
+
+  it('is where a top-up from just below lands', () => {
+    const state = orchard(8.5);
+    job(state, 'top');
+    expect(at(state, 0).ph).toBe(8.6);
+  });
+
+  it.each([8.6, 8.9])('leaves a block at %f where it is, and is paid for all the same', (ph) => {
+    const state = orchard(ph);
+    expect(spent(state, () => { job(state, 'top'); })).toEqual([1, 25]);
+    expect([at(state, 0).ph, at(state, 0).topped, at(state, 0).limed]).toEqual([ph, 1, true]);
+  });
+});
+
 describe('planting', () => {
   it.each([['certified', 28_000, 4], ['bargain', 12_000, 4]] as const)('the whole hectare in %s trees costs $%i and %i labour', (stock, cash, labour) => {
     const state = newGame(1);

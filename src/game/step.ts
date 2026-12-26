@@ -64,7 +64,7 @@ function doJob(state: GameState, job: JobId, ids: readonly number[], tree: Tree,
   for (const block of blocks) {
     const at = state.season;
     if (job === 'lime') { block.ph += GROUND.heavy; block.doses += 1; block.limed = true; }
-    else if (job === 'top') { block.ph += GROUND.topUp; block.topped += 1; block.doses = Math.max(1, block.doses); block.limed = true; }
+    else if (job === 'top') { block.ph = Math.max(block.ph, Math.min(block.ph + GROUND.topUp, GROUND.cap)); block.topped += 1; block.doses = Math.max(1, block.doses); block.limed = true; }
     else if (job === 'plant') {
       const { roots: [lo, hi], rival, mating, room } = STOCKS[stock];
       block.tree = tree; block.stock = stock; block.planted = at; block.roots = between(state, lo, hi); block.room = Math.min(95, block.roots + room); block.mating = 50 + between(state, -mating, mating); block.rival = roll(state) < rival ? between(state, 25, 60) : 0;
