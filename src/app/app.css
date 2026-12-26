@@ -137,6 +137,24 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 .kennel > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .kennel > div > b { font: 900 calc(21px * var(--k)) / 1 Vollkorn, serif; }
 .kennel .row > .go { min-width: 70px; padding: 6px 4px !important; font-size: calc(15px * var(--k)) !important; }
+.choose { display: flex; flex-direction: column; gap: 9px; }
+.whos { display: flex; gap: 5px; }
+/* As wide as their names want, and a thumb at least. */
+.tw .whos button { flex: 1 1 auto; min-width: 47px; padding: 3px 1px 5px; border: 2px solid #a3947a; border-radius: 10px 12px 9px 11px; background: var(--tan); display: flex; flex-direction: column; align-items: center; justify-content: flex-end; line-height: 1.1; }
+.tw .whos button[aria-checked='true'] { border-color: var(--ink); background: var(--ochre); }
+.whos img { width: 0; min-width: 100%; height: 66px; object-fit: contain; }
+.whos b { font-weight: 800; font-size: min(calc(13.5px * var(--k)), 3.7vw); }
+.about { display: grid; }
+.about > div { grid-area: 1 / 1; display: flex; gap: 10px; align-items: center; }
+.about > .away { visibility: hidden; }
+.about img { flex: none; width: 116px; height: 116px; object-fit: contain; }
+.about p { line-height: 1.2; }
+.about b { font: 900 calc(21px * var(--k)) / 1.1 Vollkorn, serif; }
+.about :is(b, small) { display: block; }
+.about small { margin-top: 4px; color: var(--quiet); }
+/* What the rest of the screen and blocks of a thumb's height leave free below the header. With large text the button up there reaches further down to them. */
+.panel:has(.choose) { --rest: 362px; max-height: max(150px, min(400px, 100vh - var(--head, 92px) - var(--rest))); max-height: max(150px, min(400px, 100dvh - var(--head, 92px) - var(--rest))); }
+.large .panel:has(.choose) { --rest: 368px; }
 .line { display: flex; align-items: center; gap: 8px; }
 .line span:first-child { width: 104px; font-size: calc(15px * var(--k)); }
 .ask { margin-bottom: 7px !important; font-weight: 700; }
@@ -271,6 +289,8 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 .hint.known { opacity: 0; }
 .lively .hint { animation: beckon 1.3s ease-in-out infinite; }
 @keyframes beckon { 50% { transform: translateY(-7px); } }
+/* The names run on into the words, and the price stands beside the button's. Should it still be too much, the button stays in sight. */
+@media (max-height: 779px) { .choose { gap: 5px; } .tw .whos button { padding: 1px 1px 3px; } .whos img { height: 48px; margin: -4px 0; } .large .whos img { height: 41px; margin: -4px 0 -3px; } .about img { display: none; } .about p { font-size: calc(14.5px * var(--k)); line-height: 1.13; } .about :is(b, small) { display: inline; } .about b { font: inherit; font-weight: 800; } .about b::after { content: '.'; } .about small { font-size: inherit; line-height: inherit; } .choose .go { position: sticky; bottom: 0; flex-direction: row; gap: 9px; min-height: 45px; padding: 4px 10px !important; } }
 /* No tabs while blocks are being picked on a small screen, or they could hardly be told apart. Back brings them back. */
-@media (max-height: 700px) { .dock.picking .tabs, .trees small { display: none; } .dock.picking .panel { padding-bottom: 13px; } .short { display: inline; } .holding { gap: 7px; } .holding .aside { line-height: 1.15; } .panel { min-height: 150px; padding: 7px 0; } .tw .kennel { display: grid; grid-template-columns: 84px 1fr; gap: 5px 12px; } .kennel > img { width: 84px; height: 92px; grid-row: 1 / span 3; } .kennel.empty { grid-template-columns: 62px 1fr; } .kennel.empty > img { width: 62px; } .kennel p { font-size: calc(14.5px * var(--k)); line-height: 1.15; } .kennel .row { gap: 5px; flex-wrap: nowrap; } .kennel .row > .go { flex-basis: auto; } .kennel.empty .go { padding-block: 3px !important; } .kennel > div { display: contents; } .kennel .row, .kennel .go, .kennel .aside { grid-column: 1 / -1; } .bank { gap: 6px; } .bank .row { gap: 6px; } .bank .row .go { padding: 3px 4px !important; } .tw .tile { min-height: 68px; } .tile img { height: 30px; } .sheet .sky { height: 74px; } .tw .cards button { min-height: 140px; } }
+@media (max-height: 700px) { .dock.picking .tabs, .trees small { display: none; } .dock.picking .panel { padding-bottom: 13px; } .short { display: inline; } .holding { gap: 7px; } .holding .aside { line-height: 1.15; } .panel { min-height: 150px; padding: 7px 0; } .panel:has(.choose) { padding: 4px 0 5px; } .tw .kennel { display: grid; grid-template-columns: 84px 1fr; gap: 5px 12px; } .kennel > img { width: 84px; height: 92px; grid-row: 1 / span 3; } .kennel p { font-size: calc(14.5px * var(--k)); line-height: 1.15; } .kennel .row { gap: 5px; flex-wrap: nowrap; } .kennel .row > .go { flex-basis: auto; } .kennel > div { display: contents; } .kennel .row, .kennel .go, .kennel .aside { grid-column: 1 / -1; } .bank { gap: 6px; } .bank .row { gap: 6px; } .bank .row .go { padding: 3px 4px !important; } .tw .tile { min-height: 68px; } .tile img { height: 30px; } .sheet .sky { height: 74px; } .tw .cards button { min-height: 140px; } }
 @media (min-width: 620px) { .dock { left: 50%; right: auto; width: 560px; margin-left: -280px; border-width: 2.5px 2.5px 0; border-radius: 16px 18px 0 0; } .head { left: 50%; right: auto; width: 560px; margin-left: -280px; } .tw .below { right: calc(50% - 280px); } }

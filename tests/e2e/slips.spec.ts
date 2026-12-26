@@ -277,13 +277,15 @@ const MOVES = {
   'a part of the loan paid back does not pay the rest': ['Bank', { ...newGame(5), cash: 13_000, loan: 12_000 }, 'Repay $10,000', { loan: 2_000, cash: 3_000 }],
   'the caravan bought back does not pay the loan': ['Bank', { ...newGame(5), cash: 20_000, owed: 9_000 }, /^Buy back the caravan/, { owed: 0, loan: 30_000, cash: 11_000 }],
   'money borrowed is not paid back': ['Bank', { ...newGame(5), cash: 1_500, loan: 9_000 }, /^Borrow/, { loan: 11_000, cash: 3_500 }],
-  'Mudge brought home does not start to learn': ['Kennel', newGame(5), /^Bring Mudge home/, { labour: newGame(5).labour }],
+  'Mudge brought home does not start to learn': ['Kennel', newGame(5), /^Bring Mudge home/, { labour: newGame(5).labour, cash: 67_500 }],
+  'somebody else brought home does not start to learn either': ['Kennel', newGame(5), /^Bring the piglet home/, { labour: newGame(5).labour, cash: 67_500 }],
 } as const satisfies Record<string, readonly ['Bank' | 'Kennel', GameState, string | RegExp, Partial<GameState>]>;
 for (const size of [SIZES[0], SIZES[2]]) for (const [name, [where, run, first, left]] of Object.entries(MOVES)) test(`${name}, ${size.width}x${size.height}`, async ({ page }) => {
   await page.setViewportSize(size);
   await slip(page, async () => {
     await goOn(page, run);
     await tab(page, where);
+    if (String(first).includes('piglet')) await tap(page, 'who-piglet');
     // Low on the button: with fewer of them the rows move down.
     const box = await page.getByRole('button', { name: first }).boundingBox();
     if (box === null) throw new Error('There is no such button');
@@ -435,4 +437,32 @@ test('a page that is loaded again at once comes back as it was, and listens', as
   expect((await kept(page)).run).toMatchObject(only(0));
   await tab(page, 'Farm'); await tap(page, 'fence');
   await expect.poll(async () => (await kept(page)).run?.fence).toBe(true);
+});
+for (const size of [SIZES[0], SIZES[2]]) test(`a double tap on the box by the road brings nobody home, nor does one on the way back pick a card, ${size.width}x${size.height}`, async ({ page }) => {
+  const run = at('roadside');
+  await page.setViewportSize(size);
+  await slip(page, async () => {
+    await goOn(page, run);
+    const card = page.getByTestId('card-1');
+    await card.scrollIntoViewIfNeeded(); await awake(page);
+    // Where the button will be, so that the second tap would press it.
+    await press(card);
+    const go = await middle(page.getByTestId('puppy')), back = await middle(page.getByTestId('cards'));
+    await tap(page, 'cards');
+    await card.scrollIntoViewIfNeeded(); await awake(page);
+    const { x, y } = await middle(card);
+    await hold(page);
+    await page.touchscreen.tap(x, y);
+    await pass(page, 120);
+    await page.touchscreen.tap(go.x, go.y);
+    await pass(page, WINDOW);
+    await expect(page.getByTestId('puppy')).toBeVisible();
+    await awake(page); await hold(page);
+    await page.touchscreen.tap(back.x, back.y);
+    await pass(page, 120);
+    await page.touchscreen.tap(back.x, back.y);
+  });
+  await rest(page, 300);
+  await expect(page.getByRole('dialog', { name: 'Evening' })).toBeVisible();
+  expect((await kept(page)).run).toEqual(run);
 });

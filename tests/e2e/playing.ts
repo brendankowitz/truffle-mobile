@@ -1,6 +1,7 @@
 /** Plays the game the way a thumb does, for the tests and for the pictures in the README. */
 import { expect, type Locator, type Page } from '@playwright/test';
 import { FIELD, type Spot } from '@game/hunt';
+import { CARD_WORDS } from '../../src/story/cards';
 
 /** For half a second after a sheet has closed or changed, the game takes no taps, and the page says so. */
 export const awake = async (page: Page): Promise<void> => { await expect(page.locator('html[data-settling]')).toHaveCount(0); };
@@ -60,11 +61,13 @@ export async function answer(page: Page, choice?: number): Promise<void> {
   for (const i of choice === undefined ? [0, 1, 2] : [choice]) if (await page.getByTestId(`choice-${i}`).isEnabled()) { await tap(page, `choice-${i}`); return; }
   throw new Error('None of the answers can be given');
 }
-/** Picks a Season Card. An evening without any cannot be left, so it is said here and not after a long wait. */
+/** Picks a Season Card, and Mudge if that is the box by the road. An evening without any cannot be left, so it is said here and not after a long wait. */
 export async function pick(page: Page, card = 0): Promise<void> {
   await expect(page.getByRole('dialog', { name: 'Evening' })).toBeVisible();
   if (await page.getByTestId('card-0').count() === 0) throw new Error('The evening shows no Season Cards, so the game cannot go on');
+  const box = (await page.getByTestId(`card-${card}`).innerText()).includes(CARD_WORDS.puppy.title);
   await tap(page, `card-${card}`);
+  if (box) await tap(page, 'puppy');
 }
 /** Answers whatever lies over the orchard, until there is work again or the run is over. Returns what it met. */
 export async function settle(page: Page): Promise<string[]> {

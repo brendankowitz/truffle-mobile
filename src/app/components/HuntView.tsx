@@ -1,6 +1,7 @@
 /** A morning with a dog. The picture and the dog say nearly everything, and this says the rest. */
 import { useEffect, useRef, type ReactElement, type RefObject } from 'react';
 import type { Grade } from '@game/hunt';
+import { CALLED } from '../../story/companions';
 import type { Game, Outing } from '../Game';
 import { count } from '../words';
 import { Meter, Picture } from './Parts';
@@ -12,8 +13,8 @@ const land = (element: HTMLElement | null): void => { element?.focus({ preventSc
 interface Props { readonly game: Game; readonly outing: Outing; readonly top: RefObject<HTMLDivElement | null>; readonly bottom: RefObject<HTMLDivElement | null> }
 
 export function HuntView({ game, outing, top, bottom }: Props): ReactElement {
-  const { hunt, lesson, who, ready } = outing, name = who === 'mudge' ? 'Mudge' : 'Biscotti', { dog, lift, over, grades } = hunt, sits = dog.mood === 'sit' && lift === null, covered = lift !== null || over;
-  const line = !ready ? 'Finding the lead' : lift !== null ? `${name} watches you.` : sits ? `${name} sits, and looks at you.` : dog.mood === 'sniff' ? `${name} slows down. Nose to the ground.` : grades.length === 0 ? `Lead ${name} with your finger. Watch how fast the dog goes.` : 'On to the next. The scent drifts with the wind.';
+  const { hunt, lesson, who, ready } = outing, { the: name, The, kind } = CALLED[who], { dog, lift, over, grades } = hunt, sits = dog.mood === 'sit' && lift === null, covered = lift !== null || over;
+  const line = !ready ? 'Finding the lead' : lift !== null ? `${The} watches you.` : sits ? `${The} sits, and looks at you.${who === 'piglet' && !hunt.setup.patient ? ' It will not wait long.' : ''}` : dog.mood === 'sniff' ? `${The} slows down. Nose to the ground.` : grades.length === 0 ? `Lead ${name} with your finger. Watch how fast the ${kind} goes.` : 'On to the next. The scent drifts with the wind.';
   // The whole morning lies over the dock, and the lift and the basket over the morning.
   useSlips(lift !== null ? 'lift' : over);
   return (
@@ -23,13 +24,13 @@ export function HuntView({ game, outing, top, bottom }: Props): ReactElement {
       <Rows game={game} name={name} inert={covered} />
       <div className="dock hunt" ref={bottom} inert={covered}>
         <p className="mood" role="status" data-mood={dog.mood}>{line}</p>
-        <div className="row">{sits ? <button type="button" className="go whole" data-testid="praise" onClick={() => { game.praise(); }}>Good dog</button> : <button type="button" className="go whole dim" data-testid="skip" disabled={!ready} onClick={() => { game.skipOuting(); }}>Leave it to {name}<small>{lesson ? 'A plain lesson' : 'Finds a little less'}</small></button>}</div>
+        <div className="row">{sits ? <button type="button" className="go whole" data-testid="praise" onClick={() => { game.praise(); }}>Good {kind}</button> : <button type="button" className="go whole dim" data-testid="skip" disabled={!ready} onClick={() => { game.skipOuting(); }}>Leave it to {name}<small>{lesson ? 'A plain lesson' : 'Finds a little less'}</small></button>}</div>
       </div>
-      {lift !== null && <Lift game={game} up={lift.up} nicks={lift.nicks} dug={lift.dug} patient={hunt.setup.patient} name={name} />}
+      {lift !== null && <Lift game={game} up={lift.up} nicks={lift.nicks} dug={lift.dug} patient={hunt.setup.patient} name={The} />}
       {over && lift === null && (
         <div className="over"><div className="sheet" role="dialog" aria-label="The basket"><h2 ref={land} tabIndex={-1}>{lesson ? 'Well done' : grades.length === hunt.truffles.length ? 'That was all of it' : 'The morning is over'}</h2>
           <ul className="basket">{grades.map((grade, i) => <li key={i}><Picture name={lesson ? 'icon-basket' : GRADE_WORDS[grade].art} /><small>{lesson ? 'Found' : GRADE_WORDS[grade].name}</small></li>)}</ul>
-          <p>{grades.length === 0 ? 'Nothing this time. The dog enjoyed it anyway.' : lesson ? `${grades.length} of ${hunt.truffles.length} targets. ${name} would like it known who did the work.` : `${name} and the others go on through the rest of the rows.`}</p>
+          <p>{grades.length === 0 ? `Nothing this time. The ${kind} enjoyed it anyway.` : lesson ? `${grades.length} of ${hunt.truffles.length} targets. ${The} would like it known who did the work.` : `${The} and the others go on through the rest of the rows.`}</p>
           <button type="button" className="go whole" data-testid="done" onClick={() => { game.endOuting(); }}>{lesson ? 'Home' : 'Weigh it'}</button></div></div>
       )}
     </>

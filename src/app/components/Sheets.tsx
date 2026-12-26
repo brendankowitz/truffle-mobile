@@ -1,7 +1,7 @@
 /** Whatever wants an answer before the work goes on. */
-import { useState, type ReactElement } from 'react';
+import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { GOAL, LIFELINES, seasonOf, yearOf, type Lifeline } from '@game/content';
-import { isCard } from '@game/cards';
+import { BOX, isCard } from '@game/cards';
 import { canChoose, LABELS } from '@game/events';
 import { readPh } from '@game/ground';
 import { kiloPrice, saleOf } from '@game/money';
@@ -10,11 +10,12 @@ import type { Crop, GameState, Note } from '@game/state';
 import { nameOf, rootsOf } from '@render/layout';
 import { urlOf } from '@render/urls';
 import { MAGS, OPENING } from '../../story/almanac';
-import { CARD_WORDS } from '../../story/cards';
+import { cardWordsFor } from '../../story/cards';
 import { CAUSES, ENDINGS, LIFELINE_WORDS, SKY_WORDS, TALES } from '../../story/endings';
 import { EVENT_WORDS, LABEL_WORDS } from '../../story/events';
 import type { Game } from '../Game';
 import { count, dollars, kilos, whenOf } from '../words';
+import { Chooser } from './Chooser';
 import { Entries } from './Ledger';
 import { Picture, Says, Sheet } from './Parts';
 import { useSure } from './useSure';
@@ -102,14 +103,23 @@ function Market({ game, state }: Props): ReactElement | null {
 }
 
 function Evening({ game, state }: Props): ReactElement {
-  const season = seasonOf(state.season), sum = state.news.reduce((all, { amount }) => all + amount, 0), last = season === 'winter';
+  const season = seasonOf(state.season), sum = state.news.reduce((all, { amount }) => all + amount, 0), last = season === 'winter', [box, setBox] = useState<number | null>(null), was = useRef<number | null>(null);
+  // Opened, the box has the keys on whoever is chosen in it. Closed again, they are back on its card.
+  useEffect(() => { if (box !== was.current) document.querySelector<HTMLElement>(box !== null ? '.box [aria-checked=true]' : `[data-testid=card-${was.current ?? 0}]`)?.focus(); was.current = box; }, [box]);
+  // Nothing is paid and nothing saved until somebody has been chosen, so it is no phase of the game: a page that is closed here opens on the two cards.
+  if (box !== null) return (
+    <Sheet title={cardWordsFor('puppy', 'mudge').title} name="box">
+      <Chooser price={BOX} patient={game.profile.settings.patient} look={() => { game.sound('tap'); }} bring={(who) => { game.do({ type: 'card', pick: box, who }); game.speak(); }} />
+      <button type="button" className="go dim whole" data-testid="cards" onClick={() => { game.sound('card'); setBox(null); }}>Back to the two cards</button>
+    </Sheet>
+  );
   return (
     <Sheet title={SKY_WORDS[season][state.sky]} kicker={`${whenOf(state.season)} is over`} name="evening" label="Evening">
       <Picture name={`sky-${season}`} className="sky" />
       {state.tale.map((id) => <p key={id}>{TALES[id]}</p>)}
       <details><summary>{last && state.cash < 0 ? 'The year ends below zero' : 'This season'}<b className={sum < 0 ? 'red' : 'green'}>{sum > 0 ? '+' : ''}{dollars(sum)}</b></summary><Entries news={state.news} /></details>
       <h3>Pick one</h3>
-      <div className="cards">{state.cards.map((id, pick) => { if (!isCard(id)) return null; const { title, line, does } = CARD_WORDS[id]; return <button key={id} type="button" data-testid={`card-${pick}`} onClick={() => { game.sound('card'); game.do({ type: 'card', pick }); }}><b>{title}</b><em>{line}</em><small>{does}</small></button>; })}</div>
+      <div className="cards">{state.cards.map((id, pick) => { if (!isCard(id)) return null; const { title, line, does } = cardWordsFor(id, state.dog?.name ?? 'mudge'); return <button key={id} type="button" data-testid={`card-${pick}`} onClick={() => { game.sound('card'); if (id === 'puppy') setBox(pick); else game.do({ type: 'card', pick }); }}><b>{title}</b><em>{line}</em><small>{does}</small></button>; })}</div>
     </Sheet>
   );
 }

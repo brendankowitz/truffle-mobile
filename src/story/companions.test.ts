@@ -1,0 +1,61 @@
+/** What is said of the five holds by the rules. */
+import { expect, it } from 'vitest';
+import { newDog } from '@game/cards';
+import { COMPANIONS, type Companion } from '@game/content';
+import { findRate, NATURE, SCHOOL, teach } from '@game/dog';
+import { newGame } from '@game/newGame';
+import { newHunt, stepHunt } from '@game/hunt';
+import { adviceFor } from '../app/advice';
+import { PAGES } from './almanac';
+import { CARD_WORDS, cardWordsFor } from './cards';
+import { CALLED, natureOf, schoolOf } from './companions';
+
+/** The seasons that school takes with a lesson in each, all as good as `well`. */
+const seasons = (who: Companion, well: number): number => { const dog = newDog(who); let taken = 0; for (; dog.schooling < SCHOOL; taken += 1) { dog.lessons = 0; teach(dog, well); } return taken; };
+const NUMBERS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
+/** Whoever is at the end of a scale, alone or with others. */
+const ends = (key: 'nose' | 'drive' | 'stamina' | 'learns' | 'trust', way: 1 | -1): Companion[] => { const most = Math.max(...COMPANIONS.map((who) => NATURE[who][key] * way)); return COMPANIONS.filter((who) => NATURE[who][key] * way === most); };
+const saying = (words: RegExp, patient = false): Companion[] => COMPANIONS.filter((who) => words.test(natureOf(who, patient)));
+
+it('calls each by a name, inside a sentence and at the start of one', () => {
+  expect(COMPANIONS.map((who) => [CALLED[who].name, CALLED[who].the, CALLED[who].The, CALLED[who].kind].join())).toEqual(['Mudge,Mudge,Mudge,dog', 'Dachshund,the dachshund,The dachshund,dog', 'Cavalier,the cavalier,The cavalier,dog', 'Beagle,the beagle,The beagle,dog', 'Piglet,the piglet,The piglet,pig']);
+  expect(CALLED.biscotti).toEqual({ name: 'Biscotti', the: 'Biscotti', The: 'Biscotti', kind: 'dog' });
+});
+it('says of each only what its nature bears out', () => {
+  const first = (who: Companion): number => findRate({ ...newGame(1), dog: newDog(who) }, 'mudge');
+  expect(saying(/Slow to start/)).toEqual([...COMPANIONS].sort((a, b) => first(a) - first(b)).slice(0, 1));
+  expect(saying(/nobody will trust you more/)).toEqual(ends('trust', 1));
+  expect(saying(/best nose of all/)).toEqual(ends('nose', 1));
+  expect(saying(/soft nose/)).toEqual(ends('nose', -1));
+  expect(saying(/fine nose/)).toEqual(COMPANIONS.filter((who) => NATURE[who].nose === 4));
+  expect(saying(/Learns fast/)).toEqual(COMPANIONS.filter((who) => NATURE[who].learns > 1));
+  expect(saying(/Slow to learn/)).toEqual(ends('learns', -1));
+  expect(saying(/walks slowly/)).toEqual(ends('drive', -1));
+  expect(saying(/short morning/)).toEqual(ends('stamina', -1));
+  expect(saying(/goes where that goes/)).toEqual(COMPANIONS.filter((who) => NATURE[who].wander > 0));
+  expect(saying(/eats some/)).toEqual(COMPANIONS.filter((who) => NATURE[who].eats > 0));
+});
+it('says who will not wait, and says nothing of it where nobody digs unasked', () => {
+  expect(saying(/will not wait/)).toEqual(COMPANIONS.filter((who) => NATURE[who].steadiness < 3));
+  expect(saying(/Waits for you/)).toEqual(COMPANIONS.filter((who) => NATURE[who].steadiness === 5));
+  expect(saying(/wait/i, true)).toEqual([]);
+  // As the hunt has it: with patient dogs even the piglet sits for a minute.
+  const digs = (patient: boolean): boolean => { const { drive, steadiness } = NATURE.piglet, hunt = newHunt({ seed: 1, truffles: 1, skill: 1, drive, steadiness, patient }); hunt.dog.mood = 'sit'; for (let i = 0; i < 1_800; i += 1) stepHunt(hunt, null); return hunt.lift !== null; };
+  expect([digs(false), digs(true)]).toEqual([true, false]);
+});
+it.each(COMPANIONS)('names the seasons that school takes the %s, with good lessons and with plain ones', (who) => {
+  expect(schoolOf(who).toLowerCase()).toBe(`${NUMBERS[seasons(who, 1)] ?? '?'} or ${NUMBERS[seasons(who, 0.4)] ?? '?'} seasons`);
+});
+it('names the same span for all of them together, in the Almanac and by Ferris', () => {
+  const all = COMPANIONS.flatMap((who) => [seasons(who, 1), seasons(who, 0.4)]), span = `${NUMBERS[Math.min(...all)] ?? '?'} to ${NUMBERS[Math.max(...all)] ?? '?'} seasons`, state = Object.assign(newGame(3), { season: 5 });
+  for (const block of state.blocks) Object.assign(block, { tree: 'oak', stock: 'certified', planted: 4, tended: true, known: { ...block.known, ph: { value: 7.8, at: 4 } } });
+  expect(PAGES.dogs.game).toContain(span);
+  expect(adviceFor(state)).toMatchObject({ who: 'ferris', more: expect.stringContaining(span) as string });
+});
+it.each(COMPANIONS)('has the two cards of the Kennel speak of the %s', (who) => {
+  const { The, the } = CALLED[who];
+  expect(cardWordsFor('rest', who)).toEqual({ title: 'A day at the river', line: `${The} finds a stick. Then a better stick.`, does: `${The} trusts you more` });
+  expect(cardWordsFor('oldDog', who)).toEqual({ title: 'An old hand', line: `A retired truffle dog visits. ${The} copies everything, limp included.`, does: `Half a season’s schooling for ${the}` });
+  expect(cardWordsFor('sleep', who)).toBe(CARD_WORDS.sleep);
+});
+it('names and describes nobody on the box by the road', () => { expect(Object.values(CARD_WORDS.puppy).join(' ')).not.toMatch(/mudge|dachshund|cavalier|beagle|pig|dog|pup|ears|feet/i); });
