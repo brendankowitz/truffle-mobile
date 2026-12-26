@@ -98,6 +98,40 @@ it('says how much on the scales is black truffle once the wrong one has been pas
   expect(sheet).toHaveTextContent(`${kilos(own)} kg of it is black truffle, and only that counts.`);
   expect(sheet).toHaveTextContent(`The best winter so far is ${kilos(state.bestKg)} kg.`);
 });
+/** Certified trees after so many dressings of lime and nothing since, played until the wrong truffle turns up. */
+function neglected(seed: number, limes: number, wanted: (own: number, all: number) => boolean): GameState | null {
+  const state = Object.assign(newGame(seed), { cash: 1_000_000 }), now = (): GameState['phase'] => state.phase;
+  while (now() !== 'over') {
+    if (state.event?.id === 'wrong' && state.event.step === 'ask') { const own = state.years.at(-1)?.kg ?? NaN; return wanted(own, own + (state.crop?.rival ?? NaN)) ? state : null; }
+    if (now() === 'event') apply(state, state.event?.step === 'ask' ? { type: 'answer', choice: 0 } : state.event?.step === 'told' ? { type: 'guess', label: 'true' } : { type: 'goOn' });
+    else if (now() === 'evening') apply(state, { type: 'card', pick: 0 });
+    else if (now() === 'hunt') apply(state, { type: 'hunted', result: null });
+    else if (now() === 'market') apply(state, { type: 'sell' });
+    else if (now() === 'won') apply(state, { type: 'stay' });
+    else {
+      const blocks = state.blocks.map(({ id }) => id);
+      if (state.season < limes) apply(state, { type: 'job', job: 'lime', blocks });
+      if (state.season === 3) apply(state, { type: 'job', job: 'plant', blocks, tree: 'hazel', stock: 'certified' });
+      apply(state, { type: 'harvest', way: 'hire', start: 5 });
+      if (now() === 'work') apply(state, { type: 'end' });
+    }
+  }
+  return null;
+}
+const firstOf = (limes: number, wanted: (own: number, all: number) => boolean): GameState => { for (let seed = 1; seed <= 400; seed += 1) { const state = neglected(seed, limes, wanted); if (state !== null) return state; } throw new Error('No orchard came to that'); };
+/** Says nothing of the wrong truffle, and goes on to the market. */
+async function passOff(run: GameState): Promise<HTMLElement> { await at(run); tap('choice-2'); wait(); tap('guess-true'); wait(); tap('goon'); wait(); return screen.getByRole('dialog', { name: 'Market' }); }
+it.each([['none at all', 0, 'None of it'], ['a few grams', 0.03, 'Next to none of it']] as const)('does not weigh black truffle that cannot be weighed, where nobody limed: %s', async (_, more, says) => {
+  const run = firstOf(0, (own) => own === 0), { crop } = run, year = run.years.at(-1);
+  if (crop !== null && year !== undefined) { crop.black += more; year.kg += more; }
+  const sheet = await passOff(run);
+  expect(sheet).toHaveTextContent(`${says} is black truffle, and only that counts. A kilo fetches`);
+  expect(sheet).not.toHaveTextContent('0 kg of it is');
+});
+it('goes by the black truffle when it says that a winter was not much', async () => {
+  const run = firstOf(2, (own, all) => own >= 0.05 && own < 0.5 && all >= 0.5), own = run.years.at(-1)?.kg ?? NaN;
+  expect(await passOff(run)).toHaveTextContent(`${kilos(own)} kg of it is black truffle, and only that counts. It is not much. It is not nothing, either.`);
+});
 it('does not call it a winter that reaches the goal when it only does with the wrong truffle', async () => {
   const run = reach((s) => s.phase === 'market' && s.season > 26);
   Object.assign(run, { bestKg: 19, crop: { ...run.crop, black: 21, over: 0, rival: 0 } });
