@@ -164,6 +164,12 @@ async function broken(page: Page, stored: string): Promise<void> {
 /** Back on the title from a run that has come to its end, with its gate still open. */
 const finished: Go = (page, more) => title('lastEvening', async () => { await tap(page, 'continue'); await end(page); await page.reload(); await expect(page.getByTestId('start')).toBeVisible(); })(page, { ...EVERY_PAGE, ...more });
 
+/** Sets out on a winter morning, which is saved as it begins. */
+const setOut = async (page: Page): Promise<void> => { await tap(page, 'way-hire'); await page.getByTestId('block-6').dispatchEvent('click'); await tap(page, 'setout'); };
+const UNSAVED = '[data-testid=unsaved]:has-text("Nothing is saved")';
+/** Back on the title after something that could not be saved, and then wherever from there. */
+const unkept = (then: (page: Page) => Promise<unknown> = () => Promise.resolve()): Go => title('tested', async (page) => { await full(page); await press(page, 'Settings'); await press(page, 'Done'); await then(page); });
+
 /** A sheet by its name, and the orchard with none over it. */
 const GONE = '[role=alert]:has-text("The picture is gone")', sheet = (name: string): string => `[role=dialog][aria-label="${name}"]`, FREE = 'main:not(:has([role=dialog]))';
 /** How to get to each screen, after what only that screen has. A tap that was not taken would leave the one before it, and that may well be without a fault. */
@@ -179,6 +185,11 @@ const SCREENS = {
   'the Ground at the start': [`${FREE} .dock:not(:has(.news)) .tiles:has([data-testid=job-lime]):not(:has([data-testid=job-roots]))`, title(null, async (page) => { await tap(page, 'start'); await tap(page, 'letter'); })],
   'the Ground with every job': [`${FREE} .tiles:has([data-testid=job-clear]):has([data-testid=job-traps]:enabled)`, from('tested')],
   'the Ground, while nothing is being saved': [`${FREE} [data-testid=unsaved]:has-text("Nothing is saved")`, from('tested', async (page) => { await full(page); await tab(page, 'Farm'); await tap(page, 'work'); await tab(page, 'Ground'); })],
+  'the title, while nothing is being saved': [`main:has([data-testid=continue]) ${UNSAVED}`, unkept()],
+  'the Almanac, while nothing is being saved': [`${sheet('Almanac')} ${UNSAVED}:has-text("your notebook line included")`, unkept((page) => press(page, /^Almanac/))],
+  'the notebook, while nothing is being saved': [`${sheet('Almanac')}:has(.notebook) ${UNSAVED}`, unkept(async (page) => { await press(page, /^Almanac/); await touch(page.getByRole('tab', { name: /notebook/ })); })],
+  'the settings, while nothing is being saved': [`${sheet('Settings')} ${UNSAVED}:has-text("these settings included")`, unkept((page) => press(page, 'Settings'))],
+  'a morning, while nothing is being saved': [`main:has([data-testid=skip]:enabled) ${UNSAVED}`, from('winter', async (page) => { await full(page); await setOut(page); })],
   'the settings, where the save could not be cleared': [`${sheet('Settings')} [role=alert]:has-text("The save could not be cleared")`, title('tested', async (page) => { await full(page); await press(page, 'Settings'); await press(page, 'Clear the save'); await page.waitForTimeout(700); await press(page, /^Forget everything/); })],
   'the advice, all of it': ['[data-testid=advice][aria-expanded=true] em', from('tested', (page) => tap(page, 'advice'))],
   'the advice on a promise': ['[data-testid=advice][aria-expanded=true] em:has-text("Rings are not")', from('promising', (page) => tap(page, 'advice'))],
@@ -280,6 +291,23 @@ for (const large of [false, true]) for (const size of SIZES) test(`what says tha
       expect(dx / ((up * HALF.w) / HALF.h) + dy / up, 'how far it is from a block').toBeGreaterThan(1);
     }
   }
+});
+
+// A finger goes through it, so looking a screen over cannot tell what it lies over.
+for (const large of [false, true]) for (const size of SIZES) test(`what says so on a morning lies in the header, over no button and no row: ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
+  await page.setViewportSize(size);
+  await goOn(page, at('winter'), { settings: { ...newProfile().settings, large } });
+  await full(page);
+  await setOut(page);
+  await expect(page.getByTestId('unsaved')).toHaveText('Nothing is saved');
+  await expect(page.getByTestId('skip')).toBeEnabled();
+  await settled(page);
+  const boxOf = async (css: string): Promise<{ x: number; y: number; width: number; height: number }> => { const box = await page.locator(css).boundingBox(); if (box === null) throw new Error(`${css} is not on the screen`); return box; };
+  const line = await boxOf('[data-testid=unsaved]'), head = await boxOf('.head.hunt');
+  // The rows are drawn from the bottom of the header down.
+  expect(line.y).toBeGreaterThan(head.y);
+  expect(line.y + line.height).toBeLessThan(head.y + head.height);
+  for (const css of ['[data-testid=home]', '.head .when b', '.head .left']) { const other = await boxOf(css); expect(line.y >= other.y + other.height || line.x >= other.x + other.width || line.x + line.width <= other.x, `clear of ${css}`).toBe(true); }
 });
 
 /** The screens on which the land is only looked at: from where, and the tab. */

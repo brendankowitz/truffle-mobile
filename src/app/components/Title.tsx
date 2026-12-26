@@ -1,7 +1,7 @@
 import { useRef, type ReactElement } from 'react';
 import type { Game } from '../Game';
 import { count, kilos, whenOf } from '../words';
-import { Picture } from './Parts';
+import { Picture, Unsaved } from './Parts';
 import { Leaving, NewVersion, useLeaving } from './Phone';
 import { useRoom } from './useRoom';
 import { useSlipsAfter } from './useSlips';
@@ -17,6 +17,8 @@ export function Title({ game }: { readonly game: Game }): ReactElement {
       <div className="title" inert={leaving}>
         <header ref={top}><h1>Trufflewick</h1><p>A truffle orchard story</p></header>
         <div className="menu" ref={bottom}>
+          {/* First in the menu, which stands on the bottom, so that no button moves when it comes. A newer version's save has its own words below. */}
+          <Unsaved saves={game.saves || !game.kept} />
           <NewVersion saves={game.saves} />
           {run !== null && <button type="button" className="go whole" data-testid="continue" onClick={() => { game.goOn(); }}>{ended ? 'How it ended' : 'Go on'}<small>{whenOf(run.season)}</small></button>}
           <button type="button" className={`go whole ${run === null ? '' : asked === null ? 'dim' : 'hot'}`} data-testid="start" onClick={(event) => { if (run === null) game.begin(); else ask(event, 'new', () => { game.begin(); }); }}>

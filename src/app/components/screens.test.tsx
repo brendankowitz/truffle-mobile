@@ -552,11 +552,12 @@ it('says while playing that nothing is being saved, for as long as that is so', 
   kept.full = true;
   act(() => { game.go('kennel'); game.quickLesson(); });
   await vi.waitFor(() => { expect(status).toHaveTextContent('Nothing is saved'); });
-  // On a morning out it stays there for a screen reader, which would not hear of one that comes back already filled.
+  // On a morning out it is the same one, as a screen reader would not hear of one that comes back already filled, and it is there to be seen.
   Object.assign(game.state as GameState, { labour: 2 });
   await act(async () => { game.train(); await Promise.resolve(); });
   expect(game.outing).not.toBeNull();
   expect(screen.getByTestId('unsaved')).toBe(status);
+  expect(status).not.toHaveClass('unseen');
   // What the dog is doing stays the one status there.
   expect(screen.getByRole('status')).toHaveAttribute('data-mood');
   kept.full = false;
@@ -583,6 +584,35 @@ it('fills what says so only once it is there, or a screen reader would not hear 
   tap('letter'); wait();
   click('Almanac'); wait(); click('Close'); wait(); await heard();
   click('Menu'); wait(); tap('continue'); await heard();
+});
+
+it.each([
+  ['the title', null, 'Nothing is saved'],
+  ['the Almanac', /^Almanac/, 'Nothing is saved, your notebook line included'],
+  ['the settings', 'Settings', 'Nothing is saved, these settings included'],
+] as const)('says on %s that nothing is being saved, once, and not as a second status', async (_, button, says) => {
+  const kept = store({ run: orchard({}) }), game = new Game(kept);
+  kept.full = true;
+  render(<App game={game} />);
+  await screen.findByTestId('start');
+  if (button !== null) { click(button); wait(); }
+  const line = screen.getByTestId('unsaved');
+  // Empty at first, or a screen reader would not hear it.
+  expect(line).toBeEmptyDOMElement();
+  expect(line).toHaveAttribute('aria-live', 'polite');
+  expect(line).not.toHaveAttribute('role');
+  // The title is saved as it comes up. The others save when something is changed there.
+  if (button === 'Settings') click(/^Sound/, 'switch');
+  if (button !== null && button !== 'Settings') { click('Mags’s notebook', 'tab'); fireEvent.change(screen.getByLabelText('Your line'), { target: { value: 'x' } }); fireEvent.blur(screen.getByLabelText('Your line')); }
+  await vi.waitFor(() => { expect(line).toHaveTextContent(new RegExp(`^${says}$`)); });
+  expect(screen.getAllByText(/Nothing is saved/)).toHaveLength(1);
+});
+it('does not say it twice on the title over a save from a newer version', async () => {
+  render(<App game={new Game(store('{"version":2}'))} />);
+  await screen.findByTestId('start');
+  await act(async () => { await new Promise((done) => { setTimeout(done, 150); }); });
+  expect(screen.getByText(/newer version/)).toBeInTheDocument();
+  expect(screen.getByTestId('unsaved')).toBeEmptyDOMElement();
 });
 
 it('shows the pages found, blanks for the rest, and keeps the line in the notebook', async () => {
