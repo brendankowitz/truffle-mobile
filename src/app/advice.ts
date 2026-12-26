@@ -33,7 +33,9 @@ export function adviceFor(state: GameState): Advice {
   if (planted.some(({ known }) => known.roots === null) && year >= 1 && year <= 5) return say('pip', 'We are guessing about the roots. I dislike guessing.', 'A root test costs $90 a block. It shows how much truffle is there, whether something else is, and if spore traps would help.');
   const rings = blocks.filter(({ brule }) => brule).length;
   if (rings > 0 && state.firstTruffle === null) return say('pip', `${count(rings, 'bare ring')}! The fungus is winning. Fruit in a year or two.`, 'It looks like something died. Something did: the grass. That is the best news in the valley.');
-  if (rings === 0 && planted.some((block) => block.tree === 'hazel' && ageOf(block, season) >= TREES.hazel.first - 1)) return say('pip', 'No rings yet. This may be slow ground.', `Hazel usually shows them by the time it is ${TREES.hazel.first - 1} years old. If they are late, the fruit will be too, so keep some money back.`);
+  // A ring that has died back was still seen, and after a ring or a truffle nobody can call the ground slow.
+  const shown = state.firstTruffle !== null || blocks.some(({ brule, notes }) => brule || notes.some(({ kind }) => kind === 'brule'));
+  if (!shown && planted.some((block) => block.tree === 'hazel' && ageOf(block, season) >= TREES.hazel.first - 1)) return say('pip', 'No rings yet. This may be slow ground.', `Hazel usually shows them by the time it is ${TREES.hazel.first - 1} years old. If they are late, the fruit will be too, so keep some money back.`);
   if (state.signed > 0) return say('okafor', `You have promised ${state.signed} kg. I do like a promise with a number in it.`, 'It is due this winter.');
   return say(when === 'winter' ? 'okafor' : 'pip', ({ spring: 'Nothing urgent. That is a season’s work too.', summer: 'Hot. Look at the water, then at the sky.', autumn: 'Leaves down. Now you can see what you have.', winter: '“It’s a lovely plan. It’s also years of my money sitting in the dirt.”' } as const)[when], 'End the season when you are ready. Labour does not keep.');
 }

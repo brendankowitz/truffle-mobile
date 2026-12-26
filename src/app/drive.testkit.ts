@@ -61,7 +61,8 @@ export function otherwise(state: GameState, seed: number): GameState {
   const rng = createRng(seed), some = (most: number): number => rng.next() * most, other = structuredClone(state);
   for (const block of other.blocks) {
     Object.assign(block, { ph: 5 + some(4), water: some(100), thirsty: some(1) < 0.5, roots: 1 + some(99), room: some(95), rival: some(90), mating: some(100), hurt: some(0.8), given: some(9) } satisfies Partial<Block>);
-    block.notes = [{ at: 0, kind: 'sour', value: 6 }];
+    // A ring that came up was there to be seen, so its note stays.
+    block.notes = [{ at: 0, kind: 'sour', value: 6 }, ...block.notes.filter(({ kind }) => kind === 'brule')];
   }
   // The weather is only seen at once in winter, which is also when the price of the year is told.
   if (seasonOf(state.season) !== 'winter') Object.assign(other, { sky: some(1) < 0.5 ? 'dry' : 'storm' } satisfies Partial<GameState>);
