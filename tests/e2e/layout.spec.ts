@@ -309,6 +309,23 @@ for (const large of [false, true]) for (const size of SIZES) for (const [on, orc
   }
 });
 
+/** Both sizes, and phones between and beyond them, one of them only just tall enough for the tabs to stay. */
+const PHONES = [...SIZES, { width: 360, height: 710 }, { width: 360, height: 740 }, { width: 375, height: 812 }, { width: 412, height: 915 }, { width: 430, height: 932 }];
+for (const large of [false, true]) test(`the land stays where it is whatever is to be planted: ${large ? 'large' : 'plain'}`, async ({ page }) => {
+  await goOn(page, rich(newGame(5)), { settings: { ...newProfile().settings, large } });
+  await tap(page, 'job-plant');
+  for (const size of PHONES) {
+    await page.setViewportSize(size);
+    await expect.poll(() => page.evaluate(() => { const canvas = document.querySelector('canvas')?.getBoundingClientRect(); return [canvas?.width, canvas?.height]; })).toEqual([size.width, size.height]);
+    const lies: Record<string, unknown> = {};
+    for (const tree of ['Hazel', 'English oak']) for (const stock of ['Certified', 'Bargain nursery', 'Do it yourself']) {
+      for (const name of [tree, stock]) await touch(page.getByRole('radio', { name }));
+      lies[`${tree}, ${stock}`] = (await placesOf(page, [9]))[0];
+    }
+    expect.soft(lies, `${size.width}x${size.height}`).toEqual(Object.fromEntries(Object.keys(lies).map((what) => [what, lies['Hazel, Certified']])));
+  }
+});
+
 /** The screens on which the land is only looked at: from where, and the tab. */
 const AT_REST = { Ground: ['young', 'Ground'], Farm: ['young', 'Farm'], Bank: ['autumn', 'Bank'], 'summer Kennel': ['untrained', 'Kennel'], 'winter Kennel': ['winter', 'Kennel'] } as const;
 /**
