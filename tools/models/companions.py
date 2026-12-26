@@ -346,14 +346,15 @@ def ears(g, who, s, heading, tilt=TILT):
             elif low: place = up * .42 + apart * .42 + along * profile * .40 + camera * (.52 + .26 * profile)
             else: place = up * .60 + apart * .44 - along * profile * .12 + camera * (.40 + .20 * profile)
             if low or open_ < 0 or profile > .3: m = put(root, old, place, square(unit(up + lean), camera * open_ + apart * .15), .86 if low else .82 if open_ < 0 else .90)
-        elif y != near and (abs(ahead) > .5 and front > -.5 or low and abs(ahead) > (.3 if who in ('dachshund', 'biscotti') else .5) and front < -.5):
+        elif y != near and (abs(ahead) > .5 and front > -.5 or low and abs(ahead) > .3 and front < -.5):
             # The far ear hangs out from behind the head: over the neck in profile, beside the cheek when the face is half turned to us. With the nose on the ground it falls forward over the brow's far side.
             root = skull + (H[0] * -.22 + out * 1.08 + H[2] * (FAR[who] - .10)) * R; old = square(unit(unit(V(0, 0, -.8) - H[2] * .45) + out * (.10 + swing) - H[0] * swing * .5), out)
             half, high = front > .6, who == 'cavalier' and not s['sit']; blown = high and .3 < front < .6   # where the red of the back is right behind it
             way = along * (1 if half else -1)
             if low and front < -.5:
-                # Half from behind, that far side is up and away from the way it goes: there the ear hangs out over the neck.
-                m = put(root, old, up * .74 - along * (.52 if abs(ahead) > .5 else .40) + camera * .45, square(unit(up * -.12 - along), camera), {'cavalier': .84, 'biscotti': 1.05}.get(who, .96))
+                # Half from behind, that far side is up and away from the way it goes: there the ear hangs out over the neck, and a long one hangs the more the nearer we are to straight behind.
+                droop = -.70 if who in ('cavalier', 'beagle') and abs(ahead) < .5 else -.12
+                m = put(root, old, up * .74 - along * (.52 if abs(ahead) > .5 else .40) + camera * .45, square(unit(up * droop - along), camera), {'cavalier': .84, 'biscotti': 1.05}.get(who, .96))
             elif low: m = put(root, old, up * .62 + along * .10 + camera * .20, square(unit(up * .45 + along * .80), camera), .95 if who == 'biscotti' else .80)
             else: m = put(root, old, way * (.62 if half else .52) + up * (.42 if half else .80 if blown else .66 if high else .50), square(unit(way * .80 - up * ((.75 if half else .14 if blown else .50 if high else .62) - .5 * swing)), camera + way * .25), .86 if high else 1)
         for o in parts[1 + i * each:1 + (i + 1) * each]: o.matrix_basis = m
@@ -361,7 +362,7 @@ def ears(g, who, s, heading, tilt=TILT):
 # The fewest pixels of the lesser ear, and the least way between the highest points of the two, at which a sheet is still printed. The numbers lie just above what
 # looked like a dog with one ear when it was tried, and differ because the ears do. They say that enough of either ear is in sight, not that it is well drawn: look at contact.py's
 # pictures for that. The piglet isn't measured, as its ears are drawn for the camera.
-CLEAR, APART = {'mudge': 60, 'dachshund': 115, 'cavalier': 300, 'beagle': 200, 'biscotti': 235}, 12
+CLEAR, APART = {'mudge': 60, 'dachshund': 115, 'cavalier': 330, 'beagle': 212, 'biscotti': 235}, 12
 
 def seen(g, who, s, heading, tilt=TILT):
     """How much of each ear stands out from the head and from the other ear, in the pixels of a sheet, and how far apart their tips are."""
