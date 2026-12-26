@@ -152,6 +152,7 @@ const SCREENS = {
   'the advice on a promise': ['[data-testid=advice][aria-expanded=true] em:has-text("Rings are not")', from('promising', (page) => tap(page, 'advice'))],
   'the work, when the advice is closed again': [`${FREE} .dock:has([data-testid=job-traps]) [data-testid=advice][aria-expanded=false]`, from('tested', async (page) => { await tap(page, 'advice'); await expect(page.getByTestId('advice')).toHaveAttribute('aria-expanded', 'true'); await tap(page, 'advice'); })],
   'a header with a forecast': [`${FREE} [data-testid=forecast]`, from('forecast')],
+  'a header just short of the goal': [`${FREE} .aim b:text-is("19.9")`, async (page, more) => { await goOn(page, { ...at('autumn'), bestKg: 19.96 }, more); }],
   'news from the Almanac': [`${FREE} .advice:has-text("New in the Almanac")`, title(null, async (page) => { await tap(page, 'start'); await tap(page, 'letter'); await tap(page, 'job-lime'); await tap(page, 'all'); await tap(page, 'do'); })],
   'leaving the truffles, asked twice': ['[data-testid=end]:has-text("Leave the truffles?")', from('winter', (page) => tap(page, 'end'))],
   'a game that could not start': ['[role=alert]:has-text("The game could not start")', async (page, more) => { await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; }); await lay(page, null, more); await page.goto('./'); }],

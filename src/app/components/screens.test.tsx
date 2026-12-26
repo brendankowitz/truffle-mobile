@@ -5,6 +5,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { newDog } from '@game/cards';
 import type { Hunt } from '@game/hunt';
+import { GOAL } from '@game/content';
 import { newGame } from '@game/newGame';
 import type { GameState } from '@game/state';
 import { hasFruit } from '@game/step';
@@ -71,6 +72,11 @@ it('goes on where it was', async () => {
   expect(screen.getByTestId('cash')).toHaveTextContent('$1,234');
 });
 
+it('does not say that the goal is reached a few grams before it is', async () => {
+  const { state } = await at(reach((s) => s.phase === 'work' && s.bestKg >= 19.5 && s.bestKg < GOAL.kg, 2000)), aim = (): string => document.querySelector('.aim')?.textContent ?? '';
+  expect(aim()).toContain(`Best winter ${Math.floor(state.bestKg * 10) / 10} of 20 kg`);
+  expect(Number(screen.getByRole('meter', { name: 'Best winter' }).getAttribute('aria-valuenow'))).toBeLessThan(100);
+});
 it('borrows, repays a part and clears the loan at the bank', async () => {
   const { state } = await at(orchard({ cash: 45_000, loan: 20_000 }), 'Bank');
   tap('borrow');

@@ -75,7 +75,7 @@ function Event({ game, state }: Props): ReactElement | null {
 function Market({ game, state }: Props): ReactElement | null {
   const { crop } = state;
   if (crop === null) return null;
-  const sale = saleOf(state), kg = crop.black + crop.over, rows: readonly (readonly [string, string])[] = [
+  const sale = saleOf(state), kg = Math.round((crop.black + crop.over) * 100) / 100, rows: readonly (readonly [string, string])[] = [
     ['Ripe', crop.black > 0 ? `${kilos(crop.black)} kg` : ''], ['Past its best', crop.over >= 0.05 ? `${kilos(crop.over)} kg` : ''], ['Unripe', crop.unripe >= 0.05 ? `${kilos(crop.unripe)} kg` : ''], ['The wrong truffle', crop.rival >= 0.05 ? `${kilos(crop.rival)} kg` : ''],
     ['To the restaurants', sale.restaurant > 0 ? `${kilos(sale.restaurant)} kg` : ''], ['To the broker', sale.broker > 0 ? `${kilos(sale.broker)} kg` : ''], ['Short of your promise', sale.missing > 0 ? `${kilos(sale.missing)} kg` : ''],
   ];

@@ -34,4 +34,5 @@ export function Sheet({ title, children, solid = false, kicker, name = '', label
     </div>
   );
 }
-export const Meter = ({ of, name, tone = '' }: { readonly of: number; readonly name: string; readonly tone?: string }): ReactElement => <span className={`meter ${tone}`} role="meter" aria-label={name} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(of * 100)}><i style={{ width: `${Math.max(0, Math.min(1, of)) * 100}%` }} /></span>;
+/** It says 100 only when it is full. */
+export const Meter = ({ of, name, tone = '' }: { readonly of: number; readonly name: string; readonly tone?: string }): ReactElement => <span className={`meter ${tone}`} role="meter" aria-label={name} aria-valuemin={0} aria-valuemax={100} aria-valuenow={of < 1 ? Math.min(99, Math.round(of * 100)) : Math.round(of * 100)}><i style={{ width: `${Math.max(0, Math.min(1, of)) * 100}%` }} /></span>;
