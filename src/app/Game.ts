@@ -126,8 +126,8 @@ export class Game {
   }
   /** The save from a newer version is gone, and nothing later has come in its place. */
   #free(): void { const now = this.#store.read(); if (this.kept || now === this.#seen) return; this.#seen = now; this.kept = true; this.#changed(); }
-  /** Nothing moves on a page that is being left. It looks again when it comes back. */
-  #leave(): void { if (this.#later() === null) this.#save(); this.#sound.suspend(); this.#letLead(); }
+  /** Nothing moves on a page that is being left. It looks again when it comes back. Before the first picture there is nothing to save, and a save would only stop an old window. */
+  #leave(): void { if (this.screen !== 'loading' && this.screen !== 'failed' && this.#later() === null) this.#save(); this.#sound.suspend(); this.#letLead(); }
   /** Whether the game is still where it was, and has not stepped back to the title. */
   #save(): boolean { if (!this.kept && this.#stepBack()) return false; if (!this.kept) return true; this.profile = { ...this.profile, run: this.state ?? this.profile.run }; return this.#write(); }
   /** Nothing else writes. A later game is given way to, and one that only a newer version can read is left alone. */

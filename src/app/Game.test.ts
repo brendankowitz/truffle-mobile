@@ -561,6 +561,14 @@ describe('a later save of the same version that no event told of', () => {
     await vi.waitFor(() => { expect(game.screen).toBe('title'); });
     expect(game.profile.run?.season).toBe(1);
   });
+  it.each(['loading', 'failed'] as const)('is left where it is when this page is left with the screen still at %s, so that the version before can go on', async (screen) => {
+    const text = old(newGame(5)), kept = store(text), game = new Game(kept);
+    if (screen === 'failed') { vi.spyOn(StageStub, 'create').mockRejectedValueOnce(new Error('no picture')); vi.spyOn(console, 'error').mockImplementation(() => undefined); }
+    game.attach(document.createElement('div'));
+    await vi.waitFor(() => { expect(game.screen).toBe(screen); });
+    look('hidden'); leaves();
+    expect([kept.writes, kept.text]).toEqual([0, text]);
+  });
   // Two windows on the version before, and one of them loads the new release: until it has a picture it has read the old save, and written nothing yet.
   it.each(['loading', 'failed'] as const)('is what the version before played on from the save that this page read, with the screen still at %s', async (screen) => {
     const run = newGame(5), kept = store(old(run)), game = new Game(kept);
