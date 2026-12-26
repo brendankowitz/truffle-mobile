@@ -114,3 +114,16 @@ it('lets no tap pass from leaving it to the dog to the praise that takes its pla
   expect(hunt.lift).not.toBeNull();
   expect(screen.getByTestId('lift')).toHaveFocus();
 });
+it('forgets a finger that was pulling when the picture went', async () => {
+  const { game, hunt } = await out(), pull = vi.spyOn(game, 'pull'), lost = StageStub.last.onGraphics.mock.calls[0]?.[0] as (is: boolean) => void;
+  Object.assign(hunt, { at: hunt.truffles[0], lift: { up: 0.1, nicks: 0, calm: 0, dug: false } }); act(() => { game.seeFresh(); }); wait();
+  const lift = screen.getByTestId('lift'), send = (type: string, clientY: number): void => { const event = new MouseEvent(type, { bubbles: true, clientY }); Object.defineProperty(event, 'isPrimary', { value: true }); fireEvent(lift, event); };
+  lift.setPointerCapture = () => undefined;
+  send('pointerdown', 400); send('pointermove', 390);
+  expect(pull).toHaveBeenCalledTimes(1);
+  act(() => { lost(true); }); act(() => { lost(false); }); wait();
+  send('pointermove', 200);
+  expect(pull).toHaveBeenCalledTimes(1);
+  send('pointerdown', 200); send('pointermove', 190);
+  expect(pull).toHaveBeenCalledTimes(2);
+});

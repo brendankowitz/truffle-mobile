@@ -60,17 +60,22 @@ test('Enter pressed at the moment when the picture comes back spends nothing', a
   await awake(page);
   expect((await kept(page)).run).toEqual(run);
 });
-test('the keys are on the lift that came up while the picture was gone', async ({ page }) => {
+test('no dog loses its patience while the picture is gone, and the keys are on the praise again afterwards', async ({ page }) => {
   const run = at('hunt');
   await goOn(page, run);
   await lead(page, walk(morningOf(run)));
   await page.getByTestId('praise').focus();
   await graphics(page, true);
   await expect(gone(page)).toBeFocused();
-  await expect(page.getByTestId('lift')).toBeAttached({ timeout: 45_000 });
-  await expect(gone(page)).toBeFocused();
+  // The dog waits for nine seconds at the most when somebody can see it.
+  await page.waitForTimeout(10_000);
+  await expect(page.getByTestId('lift')).toHaveCount(0);
   await graphics(page, false);
+  await expect(page.getByTestId('praise')).toBeFocused();
+  await awake(page);
+  await press(page, 'Enter');
   await expect(page.getByTestId('lift')).toBeFocused();
+  await expect(page.getByText('Draw it up slowly.')).toBeVisible();
 });
 test('a finger goes on as before once the picture is back', async ({ page }) => {
   await goOn(page, at('young'));

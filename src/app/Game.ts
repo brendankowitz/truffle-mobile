@@ -43,6 +43,7 @@ export class Game {
   /** Who goes looking, while a block to start in is being picked. */
   way: Way | null = null;
   outing: Outing | null = null;
+  /** It is back until the first picture after that has been drawn. */
   graphics: 'fine' | 'lost' | 'back' = 'fine';
   /** Something that has just turned up in the Almanac. */
   fresh: string | null = null;
@@ -134,7 +135,7 @@ export class Game {
   }
   /** Whether what is played now is being saved. */
   get saves(): boolean { return this.kept && !this.#full; }
-  sound(name: CueName, more: Partial<Cue> = {}): void { if (this.profile.settings.sound) this.#sound.play([{ name, ...more }]); }
+  sound(name: CueName, more: Partial<Cue> = {}): void { if (this.profile.settings.sound && this.graphics !== 'lost') this.#sound.play([{ name, ...more }]); }
 
   attach(host: HTMLElement): void { if (this.#host !== null) return; this.#host = host; void this.start(); }
   async start(): Promise<void> {
@@ -144,7 +145,7 @@ export class Game {
       const { Stage: Canvas } = await import('@render/Stage'), stage = await Canvas.create(this.#host, (done) => { this.loaded = done; this.#changed(); });
       this.#stage = stage;
       stage.onFrame((seconds) => { this.#frame(seconds); });
-      stage.onGraphics((lost) => { this.graphics = lost ? 'lost' : 'fine'; this.#changed(); });
+      stage.onGraphics((lost) => { this.graphics = lost ? 'lost' : 'back'; this.#letLead(); this.#pull.clear(); this.#owed = 0; this.#changed(); });
       stage.onFit(() => { if (this.focused !== null) this.#changed(); });
       stage.rest(false);
       this.#settle();
@@ -323,9 +324,12 @@ export class Game {
   lifeline(way: Lifeline): void { this.do({ type: 'lifeline', way }); }
 
   room(top: number, bottom: number, near: boolean): void { this.#stage?.room(top, bottom, near); }
-  #frame(seconds: number): void {
+  #frame(since: number): void {
     const stage = this.#stage, { outing } = this;
-    if (stage === null) return;
+    // Nothing goes on that nobody can see, and the time without a picture is not made up for.
+    if (stage === null || this.graphics === 'lost') return;
+    const seconds = this.graphics === 'back' ? 0 : since;
+    this.graphics = 'fine';
     if (outing !== null && outing.ready) {
       this.#owed = Math.min(0.2, this.#owed + seconds);
       const ticks = Math.floor(this.#owed / TICK);

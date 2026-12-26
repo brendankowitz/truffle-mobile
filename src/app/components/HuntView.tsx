@@ -35,7 +35,7 @@ export function HuntView({ game, outing, top, bottom }: Props): ReactElement {
             {/* It is worth more than a morning that has hardly begun, and less than a good one. So neither line may speak of a loss. */}
             Leave it to {name}{leaving && '?'}<small>{lesson ? 'A plain lesson' : leaving ? `${name}'s basket counts, not yours` : 'Finds a little less than a good morning'}</small></button>}</div>
       </div>
-      {lift !== null && <Lift game={game} up={lift.up} nicks={lift.nicks} dug={lift.dug} patient={hunt.setup.patient} name={name} />}
+      {lift !== null && <Lift game={game} up={lift.up} nicks={lift.nicks} dug={lift.dug} patient={hunt.setup.patient} name={name} lost={game.graphics === 'lost'} />}
       {over && lift === null && (
         <div className="over"><div className="sheet" role="dialog" aria-label="The basket"><h2 ref={land} tabIndex={-1}>{lesson ? 'Well done' : grades.length === hunt.truffles.length ? 'That was all of it' : 'The morning is over'}</h2>
           <ul className="basket">{grades.map((grade, i) => <li key={i}><Picture name={lesson ? 'icon-basket' : GRADE_WORDS[grade].art} /><small>{lesson ? 'Found' : GRADE_WORDS[grade].name}</small></li>)}</ul>
@@ -68,8 +68,10 @@ function Rows({ game, name, inert }: { readonly game: Game; readonly name: strin
 const REACH = 300;
 /** How far the truffle comes up for it, in pixels. Its top shows from the start. */
 const RISE = 124;
-function Lift({ game, up, nicks, dug, patient, name }: { readonly game: Game; readonly up: number; readonly nicks: number; readonly dug: boolean; readonly patient: boolean; readonly name: string }): ReactElement {
+function Lift({ game, up, nicks, dug, patient, name, lost }: { readonly game: Game; readonly up: number; readonly nicks: number; readonly dug: boolean; readonly patient: boolean; readonly name: string; readonly lost: boolean }): ReactElement {
   const from = useRef<{ readonly y: number; readonly at: number } | null>(null), torn = dug ? nicks - 1 : nicks;
+  // Wherever the finger goes while there is no picture, that is no pull.
+  useEffect(() => { if (lost) from.current = null; }, [lost]);
   return (
     // The click does nothing, but a finger that starts well beside the button is not taken for a tap on it, as on the board.
     <div className="lift" data-testid="lift" data-free="" role="dialog" aria-label="Lift the truffle" ref={land} tabIndex={-1} onClick={() => undefined}
