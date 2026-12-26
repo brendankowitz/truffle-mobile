@@ -29,16 +29,18 @@ test('goes away once the game and its styles are there after all', async ({ page
 const scale = (page: Page): Promise<number> => page.evaluate(() => visualViewport?.scale ?? NaN);
 /** Two fingers that part, or close, round a place. The first may have come down alone, so much higher up, and slid there. */
 async function pinch(page: Page, fingers: CDPSession, [x, y]: readonly [number, number], closing = false, slid = 0): Promise<void> {
-  const points = (apart: number): { x: number; y: number; id: number }[] => [{ x: x - apart, y: y - apart / 3, id: 0 }, { x: x + apart, y: y + apart / 3, id: 1 }], steps = Array.from({ length: 12 }, (_, i) => 20 + i * 8);
+  const points = (apart: number): { x: number; y: number; id: number }[] => [{ x: x - apart, y: y - apart / 3, id: 0 }, { x: x + apart, y: y + apart / 3, id: 1 }], steps = [20, 42, 64, 86, 108];
   if (closing) steps.reverse();
   const alone = (left: number): { x: number; y: number; id: number }[] => points(steps[0] ?? 0).slice(0, 1).map((one) => ({ ...one, y: one.y - left }));
   if (slid > 0) await fingers.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: alone(slid) });
-  for (let left = slid - 5; left >= 0; left -= 5) { await fingers.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: alone(left) }); await page.evaluate(() => new Promise(requestAnimationFrame)); }
+  for (let left = slid - 10; left >= 0; left -= 10) await fingers.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: alone(left) });
   await fingers.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: points(steps[0] ?? 0) });
-  for (const apart of steps) { await fingers.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: points(apart) }); await page.evaluate(() => new Promise(requestAnimationFrame)); }
+  for (const apart of steps) await fingers.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: points(apart) });
   await fingers.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await page.waitForTimeout(200);
 }
+/** Closes them until the page is as it was. Once more than that, on a morning, and the first finger would lead the dog. */
+async function small(page: Page, fingers: CDPSession, on: readonly [number, number]): Promise<void> { for (let i = 0; i < 3 && await scale(page) > 1.01; i += 1) await pinch(page, fingers, on, true); expect(await scale(page)).toBeCloseTo(1, 1); }
 const patient = { settings: { ...newProfile().settings, patient: true } };
 
 test('nothing forbids two fingers to make the page larger', async ({ page }) => {
@@ -67,21 +69,19 @@ test.describe('two fingers', () => {
     await press(page.getByRole('button', { name: 'Almanac' })); await awake(page);
     await pinch(page, fingers, [195, 400]);
     expect(await scale(page)).toBeGreaterThan(1.5);
-    await pinch(page, fingers, [195, 400], true); await pinch(page, fingers, [195, 400], true);
-    expect(await scale(page)).toBeCloseTo(1, 1);
+    await small(page, fingers, [195, 400]);
     await press(page.getByRole('button', { name: 'Close' }));
     await tap(page, 'continue'); await awake(page);
     const before = (await kept(page)).run;
     await pinch(page, fingers, [195, 330]);
     expect(await scale(page)).toBeGreaterThan(1.5);
-    await pinch(page, fingers, [195, 330], true); await pinch(page, fingers, [195, 330], true);
-    expect(await scale(page)).toBeCloseTo(1, 1);
+    await small(page, fingers, [195, 330]);
     expect((await kept(page)).run).toEqual(before);
   });
   test('leave the blocks as they are, marked or not, and choose none', async ({ page }) => {
     const fingers = await page.context().newCDPSession(page), run = at('young'), marked = page.locator('[data-testid^=block-][aria-pressed=true]');
     /** With the first finger on a block, and then away again. */
-    const both = async (id: number): Promise<void> => { await awake(page); const [place] = await placesOf(page, [id]); if (place === undefined) throw new Error('There is no such block'); const on = [place.x + 20, place.y + 20 / 3] as const; await pinch(page, fingers, on); expect(await scale(page)).toBeGreaterThan(1.5); await pinch(page, fingers, on, true); await pinch(page, fingers, on, true); expect(await scale(page)).toBeCloseTo(1, 1); };
+    const both = async (id: number): Promise<void> => { await awake(page); const [place] = await placesOf(page, [id]); if (place === undefined) throw new Error('There is no such block'); const on = [place.x + 20, place.y + 20 / 3] as const; await pinch(page, fingers, on); expect(await scale(page)).toBeGreaterThan(1.5); await small(page, fingers, on); };
     await goOn(page, run);
     await both(6);
     await expect(marked).toHaveCount(0);
@@ -104,7 +104,7 @@ test.describe('two fingers', () => {
   });
   for (const slid of [20, 40]) test(`leave the blocks as they are when the first has slid ${slid} px before the second is there`, async ({ page }) => {
     const fingers = await page.context().newCDPSession(page), run = at('young'), marked = page.locator('[data-testid^=block-][aria-pressed=true]');
-    const both = async (): Promise<void> => { await awake(page); const [place] = await placesOf(page, [6]); if (place === undefined) throw new Error('There is no such block'); const on = [place.x + 20, place.y + slid + 20 / 3] as const; await pinch(page, fingers, on, false, slid); expect(await scale(page)).toBeGreaterThan(1.5); await pinch(page, fingers, on, true); await pinch(page, fingers, on, true); expect(await scale(page)).toBeCloseTo(1, 1); };
+    const both = async (): Promise<void> => { await awake(page); const [place] = await placesOf(page, [6]); if (place === undefined) throw new Error('There is no such block'); const on = [place.x + 20, place.y + slid + 20 / 3] as const; await pinch(page, fingers, on, false, slid); expect(await scale(page)).toBeGreaterThan(1.5); await small(page, fingers, on); };
     await goOn(page, run);
     await both();
     await expect(marked).toHaveCount(0);
@@ -123,9 +123,10 @@ test.describe('two fingers', () => {
     await goOn(page, run, patient);
     await expect(page.getByTestId('skip')).toBeEnabled();
     const { top, bottom } = await free(page), rows: readonly [number, number] = [195, (top + bottom) / 2], twice = async (x: number, y: number): Promise<void> => { await page.touchscreen.tap(x, y); await page.touchscreen.tap(x, y); await page.waitForTimeout(400); };
+    // A finger on the rows leads the dog for as long as it is there, on a slow machine to the first truffle. So it sits there from the start, and a patient dog stays.
+    await lead(page, walk(morningOf(run, { patient: true })));
     await pinch(page, fingers, rows); await twice(...rows); await twice(195, bottom + 22);
     expect(await scale(page)).toBe(1);
-    await lead(page, walk(morningOf(run, { patient: true })));
     await tap(page, 'praise'); await awake(page);
     await pinch(page, fingers, [195, 400]); await twice(195, 400);
     expect(await scale(page)).toBe(1);
@@ -140,16 +141,16 @@ test.describe('two fingers', () => {
     await page.getByTestId('continue').dispatchEvent('click');
     await comes(page, 'hunt');
     await expect(page.getByTestId('skip')).toBeEnabled();
-    await pinch(page, fingers, [195, 400], true); await pinch(page, fingers, [195, 400], true);
-    expect(await scale(page)).toBeCloseTo(1, 1);
+    await small(page, fingers, [195, 400]);
     await lead(page, walk(morningOf(run, { patient: true })));
     // What the dog says is no part of the rows.
     await pinch(page, fingers, [195, (await free(page)).bottom + 30]);
     expect(await scale(page)).toBeGreaterThan(1.5);
     await page.getByTestId('praise').dispatchEvent('click'); await expect(page.getByTestId('lift')).toBeVisible(); await awake(page);
-    await pinch(page, fingers, [195, 400], true); await pinch(page, fingers, [195, 400], true);
+    await small(page, fingers, [195, 400]);
+    // Two fingers are no pull at the truffle, though the second one goes up.
+    await pinch(page, fingers, [195, 400], true);
     expect(await scale(page)).toBeCloseTo(1, 1);
-    // Two fingers are no pull at the truffle.
     await expect(page.getByText('Draw it up slowly.')).toBeVisible();
     await ease(page);
   });
