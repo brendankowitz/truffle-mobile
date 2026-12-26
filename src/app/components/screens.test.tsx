@@ -67,7 +67,7 @@ it('borrows, repays a part and clears the loan at the bank', async () => {
   tap('borrow');
   expect([state.loan, state.cash]).toEqual([22_000, 47_000]);
   click('Repay $2,000');
-  click('Repay $10,000');
+  click('Repay $10,000'); wait();
   expect([state.loan, state.cash]).toEqual([10_000, 35_000]);
   expect(screen.getByTestId('repay')).toHaveTextContent('Clear the loan');
   tap('repay');
@@ -76,7 +76,7 @@ it('borrows, repays a part and clears the loan at the bank', async () => {
 });
 it('repays what there is when it is not enough, and buys back the caravan', async () => {
   const { state } = await at(orchard({ cash: 10_000, owed: 9_000 }), 'Bank');
-  click(/Buy back the caravan/);
+  click(/Buy back the caravan/); wait();
   expect([state.owed, state.cash]).toEqual([0, 1000]);
   expect(screen.getByTestId('repay')).toHaveTextContent('Repay all you have');
   tap('repay');
@@ -108,7 +108,7 @@ it('gives a tour once there has been a truffle', async () => {
 
 it('brings Mudge home, plays, and gives a quick lesson', async () => {
   const { state } = await at(orchard({}), 'Kennel');
-  tap('puppy');
+  tap('puppy'); wait();
   expect(state.dog).not.toBeNull();
   tap('play'); tap('quick');
   expect([state.dog?.played, state.dog?.lessons, state.labour]).toEqual([true, 1, 3]);

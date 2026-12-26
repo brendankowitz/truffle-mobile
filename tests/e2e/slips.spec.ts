@@ -232,6 +232,33 @@ test('blocks can be picked as fast as anybody taps', async ({ page }) => {
   await expect(picked).toHaveCount(4);
 });
 
+/** Where one tap brings another button under the finger, which costs something too. */
+const MOVES = {
+  'a part of the loan paid back does not pay the rest': ['Bank', { ...newGame(5), cash: 13_000, loan: 12_000 }, 'Repay $10,000', { loan: 2_000, cash: 3_000 }],
+  'the caravan bought back does not pay the loan': ['Bank', { ...newGame(5), cash: 20_000, owed: 9_000 }, /^Buy back the caravan/, { owed: 0, loan: 30_000, cash: 11_000 }],
+  'money borrowed is not paid back': ['Bank', { ...newGame(5), cash: 1_500, loan: 9_000 }, /^Borrow/, { loan: 11_000, cash: 3_500 }],
+  'Mudge brought home does not start to learn': ['Kennel', newGame(5), /^Bring Mudge home/, { labour: newGame(5).labour }],
+} as const satisfies Record<string, readonly ['Bank' | 'Kennel', GameState, string | RegExp, Partial<GameState>]>;
+for (const size of [SIZES[0], SIZES[2]]) for (const [name, [where, run, first, left]] of Object.entries(MOVES)) test(`${name}, ${size.width}x${size.height}`, async ({ page }) => {
+  await page.setViewportSize(size);
+  await slip(page, async () => {
+    await goOn(page, run);
+    await tab(page, where);
+    // Low on the button: with fewer of them the rows move down.
+    const box = await page.getByRole('button', { name: first }).boundingBox();
+    if (box === null) throw new Error('There is no such button');
+    const x = box.x + box.width / 2, y = box.y + box.height - 8;
+    await mark(page);
+    await page.touchscreen.tap(x, y);
+    await rest(page, 120);
+    await page.touchscreen.tap(x, y);
+  });
+  await rest(page, 300);
+  expect((await kept(page)).run).toMatchObject(left);
+  await expect(page.locator('main')).toHaveAttribute('data-phase', 'work');
+  await expect(page.getByTestId('home')).toHaveCount(0);
+});
+
 test('what cannot be undone takes no second tap that comes at once', async ({ page }) => {
   await slip(page, async () => {
     await goOn(page, plain);

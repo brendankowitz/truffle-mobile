@@ -8,9 +8,12 @@ import { nameOf } from '@render/layout';
 import type { Game } from '../Game';
 import { dollars } from '../words';
 import { Meter, Picture } from './Parts';
+import { useSlipsWhen } from './useSlips';
 
 export function Kennel({ game, state }: { readonly game: Game; readonly state: GameState }): ReactElement {
   const { dog } = state, tired = state.labour < 1;
+  // The work with a dog comes up where it was bought, and the first lesson of a season makes that button wider.
+  useSlipsWhen(dog === null ? 'none' : dog.lessons === 0 ? 'fresh' : 'taught');
   if (hasFruit(state) && !state.harvested) return <Harvest game={game} state={state} />;
   if (dog === null) return (
     <div className="kennel empty"><Picture name="kennel-mudge" /><div><b>Mudge</b><p>Two big ears, four large feet. A puppy takes four to six seasons to train. {dollars(COSTS.dog)} a season in biscuits.</p><button type="button" className="go" data-testid="puppy" disabled={state.cash < PUPPY} onClick={() => { game.do({ type: 'buy', what: 'puppy' }); game.sound('bark'); }}>Bring Mudge home<small>{dollars(PUPPY)}</small></button></div></div>

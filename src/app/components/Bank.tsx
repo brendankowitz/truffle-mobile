@@ -4,9 +4,12 @@ import { creditLeft, kiloPrice, runway, seasonCosts } from '@game/money';
 import type { GameState } from '@game/state';
 import type { Game } from '../Game';
 import { count, dollars } from '../words';
+import { useSlipsWhen } from './useSlips';
 
 export function Bank({ game, state }: { readonly game: Game; readonly state: GameState }): ReactElement {
   const credit = creditLeft(state), { upkeep, interest, dog } = seasonCosts(state), left = runway(state), lend = Math.min(2_000, credit), pay = [2_000, 10_000].filter((amount) => amount < Math.min(state.loan, state.cash)), whole = Math.min(state.loan, Math.max(0, state.cash));
+  // What is left of the buttons moves up to where the finger is.
+  useSlipsWhen(`${lend > 0} ${pay.join()} ${state.loan > 0} ${state.owed > 0}`);
   return (
     <div className="bank">
       <dl>
