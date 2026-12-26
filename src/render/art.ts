@@ -33,7 +33,7 @@ export class Art {
   readonly #dogs = new Map<string, Texture>();
   /** The animal that was asked for last, and the one whose sheets are here, all four of them. */
   #wanted: DogName | null = null; #here: DogName | null = null;
-  /** The sheets that a hunt fetched, and so may free. One that was there before belongs to whoever asked for it. */
+  /** The sheets that a hunt fetched, and so may free. One that was there before belongs to whoever asked for it. A sheet that something else is still loading counts as the hunt's. */
   #own: readonly string[] = [];
   /** Settles when no sheet is on its way any more, and when the last change of animals is over. */
   #coming: Promise<unknown> = Promise.resolve(); #changed: Promise<void> = Promise.resolve();

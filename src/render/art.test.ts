@@ -114,3 +114,14 @@ it('says at once when a sheet cannot be had, and next time fetches all four afre
   expect(here('cavalier')).toEqual(ALL);
   expect(sheetsOf('cavalier').map((name) => sheet(name).source.destroyed)).toEqual(NONE);
 });
+it('fetches the animal before afresh when the one after it could not be had', async () => {
+  const freed = sheetsOf('mudge').map((name) => sheet(name).source);
+  held = true;
+  const said = expect(art.hunt('biscotti')).rejects.toThrow('no net');
+  await quiet(); await come('dog-biscotti-sit'); await said;
+  held = false;
+  await art.hunt('mudge');
+  expect(news()).toEqual(sheetsOf('mudge'));
+  expect(here('mudge')).toEqual(ALL);
+  for (const { source } of sheetsOf('mudge').map(sheet)) expect([source.destroyed, freed.includes(source)]).toEqual([false, false]);
+});
