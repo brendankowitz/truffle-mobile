@@ -282,13 +282,14 @@ def piglet(s, fine, camera):
     for y in (-1, 1):
         out = level[1] * y; across = float(out @ right); opened = abs(across) ** .6; mirror = math.copysign(1, across); to_us = float(out @ camera) / math.hypot(*camera[:2]) * above; near, far = max(0., to_us), max(0., -to_us)
         spot = V(-.22, .29, .90) * near + V(.34, .36, .52) * far + V(-.95, 1.05, -.05) * near * behind
-        root = skull + (at(-.05, y * .72, .62) - skull) * (1 - near - far) + (spot * (1, y, 1) @ level) * R + camera * R * (near * 1.1 - far * .3)
+        root = skull + (at(-.05, y * .72, .62) - skull) * (1 - near - far) + (spot * (1, y, 1) @ level) * R + camera * R * (near * 1.1 - far * .3) + right * mirror * R * .40 * near * behind
+        less = 1 - 1.6 * near   # on the forehead the open inside would look like a mouth
         shape = lambda shut, open_: [(size * mirror * (a * (1 - opened) + c * opened), size * (b * (1 - opened) + (d + .10 * s['ears'] * max(0, c)) * opened)) for (a, b), (c, d) in zip(shut, open_)]
         flap, rim = leaf(shape(((-.46, .30), (-.34, .72), (0, .88), (.34, .72), (.46, .30), (.12, -.50), (-.12, -.50), (-.36, -.02)), ((-.26, .36), (-.14, .72), (.24, .88), (.72, .72), (1.07, .10), (1.03, -.24), (.70, -.02), (.20, .18))), root + camera * R * .10, right, up, R * .045)
-        base, edge = leaf(shape(((-.36, 0), (-.34, .38), (-.22, .60), (.22, .60), (.34, .38), (.36, 0), (.22, -.2), (-.22, -.2)), ((-.42, -.30), (-.30, .20), (-.10, .62), (.30, .74), (.62, .40), (.62, -.10), (.40, -.45), (0, -.50))), root, right, up, R * .045)
+        base, edge = leaf(shape(((-.36, 0), (-.34, .38), (-.22, .60), (.22, .60), (.34, .38), (.36, 0), (.22, -.2), (-.22, -.2)), ((-.42, -.30 * less), (-.30, .20), (-.10, .62), (.30, .74), (.62, .40), (.62, -.10 * less), (.40, -.45 * less), (0, -.50 * less))), root, right, up, R * .045)
         # Their pink is too near the coat's for the press to draw a line between them, so the edge is inked here.
         add([flap], lambda p, tag: pick(len(p), '#ec9f90', (rim(p) < ink, INK)), fine=fine * .5)
-        if in_front or near < .2: add([base], lambda p, tag: pick(len(p), '#ec9f90', (edge(p) < ink, INK), ((edge(p) > R * .16) & in_front, '#d9706c')), fine=fine * .5)
+        if in_front or near < .2: add([base], lambda p, tag: pick(len(p), '#ec9f90', (edge(p) < ink, INK), ((edge(p) > R * (.16 + .34 * near)) & in_front, '#d9706c')), fine=fine * .5)
     # ---- small eyes far apart, a flat round snout, and a small mouth under it
     ex, ey, ez = c['eyes']; er = c['eye']
     for y in (-1, 1):
