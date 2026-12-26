@@ -143,6 +143,11 @@ it.each<readonly [string, Partial<GameState>, number]>([['money', { cash: 200 },
   tap('all');
   expect([marked(), all().textContent]).toEqual([0, 'All']);
 });
+it('goes on calling the button All when nothing can be paid for', async () => {
+  const { game } = await at(orchard({ cash: 10 }));
+  tap('job-lime');
+  for (let i = 0; i < 2; i += 1) { expect([game.held?.blocks, screen.getByTestId('all').textContent]).toEqual([[], 'All']); tap('all'); }
+});
 it('buys and earns on the farm, and offers tours only after the first truffle', async () => {
   const { state } = await at(orchard({}), 'Farm');
   expect(screen.getByTestId('tour')).toBeDisabled();
