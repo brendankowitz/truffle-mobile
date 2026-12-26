@@ -95,6 +95,22 @@ describe('too much lime', () => {
   });
 });
 
+describe('sour ground that was mended', () => {
+  // Two dressings leave the ground a little sour, and the top-ups of the first spring mend it.
+  const looks = sample('two dressings, then top-ups', { doses: 2 }).flatMap(({ state }) => { const replay = replayOf(state), block = state.blocks[replay?.block ?? -1]; return replay === null || block === undefined ? [] : [{ cause: replay.cause, block }]; });
+  const filled = looks.filter(({ block }) => block.ph >= GROUND.full && block.roots >= block.room);
+
+  it('is not blamed where the roots have filled their room', () => {
+    expect(filled.length).toBeGreaterThanOrEqual(100);
+    expect(filled.filter(({ cause }) => cause === 'sour')).toEqual([]);
+  });
+
+  it('is blamed before the trees where they have not, since these came with good roots', () => {
+    expect(looks.filter(({ cause }) => cause === 'thin')).toEqual([]);
+    expect(looks.filter(({ cause }) => cause === 'sour').length).toBeGreaterThanOrEqual(100);
+  });
+});
+
 describe('cheap trees', () => {
   // Measured 52% for bargain trees (48% to 58% over eight draws) and 74% for home-grown ones (69% to 74%). The bands are three standard errors or more from the means of those draws.
   it.each([['bargain', bargain, 0.42, 0.62], ['home-grown', diy, 0.59, 0.79]])('make %s trees a gamble', (_, runs, low, high) => {

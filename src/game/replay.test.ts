@@ -69,6 +69,16 @@ describe('what the ground knew', () => {
     expect(looked({})?.caught).toBe(3);
   });
 
+  it.each([
+    ['nothing, once lime and tending have mended it', {}, 0, 'fine'], ['only slowness, once it is mended', {}, 2, 'late'],
+    ['the mating types, once it is mended', { mating: 75 }, 0, 'mating'], ['the summer, once it is mended', { thirsty: true }, 0, 'dry'], ['the lime that then went too far', { ph: 8.5 }, 0, 'limed'],
+    ['the sour ground while it is sour, though the roots are full', { ph: 7.4 }, 0, 'sour'],
+    ['the sour ground, and not good trees, while the roots are far from filling their room', { roots: 62 }, 0, 'sour'],
+    ['the trees that came with next to nothing', { stock: 'bargain', roots: 13, room: 13 }, 0, 'thin'],
+  ] as const)('blames %s, where ground was once too sour', (_, more, late, cause) => {
+    expect(looked({ room: 90, ...more }, [note('sour', 5)], late)?.cause).toBe(cause);
+  });
+
   it.each([[0], [2]])('names too much lime in a sound block of an orchard %i years slow', (late) => {
     expect(looked({ ph: 8.4 }, [], late)?.cause).toBe('limed');
   });
