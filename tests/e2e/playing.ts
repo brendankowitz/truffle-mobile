@@ -4,17 +4,40 @@ import { FIELD, type Spot } from '@game/hunt';
 
 /** For half a second after a sheet has closed or changed, the game takes no taps, and the page says so. */
 export const awake = async (page: Page): Promise<void> => { await expect(page.locator('html[data-settling]')).toHaveCount(0); };
-/** A tap that is meant. It waits until it could be made, as the sheet before may still be closing, and then until the game listens. */
-export const press = async (one: Locator): Promise<void> => { await one.tap({ trial: true }); await awake(one.page()); await one.tap(); };
+/** Looks at a button from inside the page. Once it keeps still and the game listens, says where its middle is, or null when a finger would not reach it there. */
+const middleOf = (one: Locator): Promise<{ readonly x: number; readonly y: number } | null> => one.evaluateAll(async ([button, another]) => {
+  if (button === undefined || another !== undefined) return null;
+  for (let was = ''; ;) {
+    // By the next picture the tap before this has done whatever it does.
+    await new Promise(requestAnimationFrame);
+    const { left, top, width, height } = button.getBoundingClientRect(), box = [left, top, width, height].join();
+    if (box === was && !document.documentElement.hasAttribute('data-settling')) {
+      const x = left + width / 2, y = top + height / 2, over = document.elementFromPoint(x, y);
+      return over !== null && button.contains(over) && !button.matches(':disabled') ? { x, y } : null;
+    }
+    was = box;
+  }
+});
+/**
+ * A tap that is meant: one look and one tap. Without a graphics chip every question to the page waits for a picture or
+ * two, and Playwright's own tap asks a dozen. That one is for what is not there yet, has to be scrolled to, or lies under
+ * a sheet that is still closing. It is tried first, and then waits until the game listens.
+ */
+export const press = async (one: Locator): Promise<void> => {
+  const page = one.page(), at = await middleOf(one);
+  if (at !== null) { await page.touchscreen.tap(at.x, at.y); return; }
+  await one.tap({ trial: true }); await awake(page); await one.tap();
+};
 export const tap = async (page: Page, id: string): Promise<void> => { await press(page.getByTestId(id)); };
-export const phase = async (page: Page): Promise<string | null> => page.locator('main').getAttribute('data-phase');
+export const phase = async (page: Page): Promise<string | null> => page.evaluate(() => document.querySelector('main')?.dataset['phase'] ?? null);
 /** Waits for the game to be in a phase. */
 export const comes = async (page: Page, to: string): Promise<void> => { await expect(page.locator('main')).toHaveAttribute('data-phase', to); };
 export const tab = async (page: Page, name: 'Ground' | 'Farm' | 'Kennel' | 'Bank'): Promise<void> => { await press(page.getByRole('navigation').getByRole('button', { name, exact: true })); };
-/** What costs something asks first, and takes a second tap that comes at once for a slip. So this taps until the game has moved on. */
+/** What costs something asks first, and takes a second tap that comes at once for a slip. So this taps until the game has moved on, but not again before the first tap has shown what it did. */
 export async function sure(page: Page, id: string): Promise<void> {
   const was = await phase(page), moved = async (): Promise<boolean> => (await phase(page)) !== was;
   await tap(page, id);
+  await page.evaluate(async ([one, before]) => { while ((document.querySelector('main')?.dataset['phase'] ?? null) === before && document.querySelector(`[data-testid=${one}].hot`) === null) await new Promise(requestAnimationFrame); }, [id, was] as const);
   await expect(async () => { if (!await moved()) await page.getByTestId(id).tap({ timeout: 2_000 }); await expect.poll(moved, { timeout: 500 }).toBe(true); }).toPass({ timeout: 20_000 });
 }
 
@@ -47,12 +70,12 @@ export async function pick(page: Page, card = 0): Promise<void> {
 export async function settle(page: Page): Promise<string[]> {
   const met: string[] = [];
   for (let i = 0; i < 16; i += 1) {
-    if (await page.getByTestId('first').isVisible()) { await tap(page, 'first'); met.push('first'); continue; }
-    const now = await phase(page) ?? '';
+    const { now, there } = await page.evaluate(() => ({ now: document.querySelector('main')?.dataset['phase'] ?? '', there: ['first', 'choice-0', 'guess-true'].filter((id) => document.querySelector(`[data-testid=${id}]`) !== null) }));
+    if (there.includes('first')) { await tap(page, 'first'); met.push('first'); continue; }
     if (now === 'work' || now === 'over') return met;
     met.push(now);
     if (now === 'evening') await pick(page);
-    else if (now === 'event') { if (await page.getByTestId('choice-0').isVisible()) await answer(page); else await tap(page, await page.getByTestId('guess-true').isVisible() ? 'guess-true' : 'goon'); }
+    else if (now === 'event') { if (there.includes('choice-0')) await answer(page); else await tap(page, there.includes('guess-true') ? 'guess-true' : 'goon'); }
     else if (now === 'hunt') await tap(page, 'skip');
     else if (now === 'market') await tap(page, 'sell');
     else if (now === 'lifeline') await sure(page, 'way-share');
@@ -111,15 +134,21 @@ export async function lift(page: Page): Promise<void> {
   const lifting = page.getByTestId('lift'), { x, y: from } = await thumb(page);
   await expect(lifting).toBeVisible();
   await page.mouse.move(x, from); await page.mouse.down();
-  for (let y = from - GENTLY; y > from - REACH * 1.3 && await lifting.isVisible(); y -= GENTLY) {
-    const was = await lifted(page);
-    await page.mouse.move(x, y);
-    await page.waitForFunction((before) => { const now = document.querySelector('[data-testid=lift] [role=meter]')?.getAttribute('aria-valuenow'); return now === undefined || Number(now) > before; }, was);
-  }
+  let come: number | null = 0;
+  for (let y = from - GENTLY; y > from - REACH * 1.3 && come !== null; y -= GENTLY) { await page.mouse.move(x, y); come = await rises(page, come); }
   await page.mouse.up();
   await expect(lifting).toBeHidden();
 }
-const lifted = async (page: Page): Promise<number> => page.evaluate(() => Number(document.querySelector('[data-testid=lift] [role=meter]')?.getAttribute('aria-valuenow') ?? 0));
+/** Waits until it has come further than `was`, and says how far. Null once it is out. */
+const rises = (page: Page, was: number): Promise<number | null> => page.evaluate(async (before) => {
+  for (;;) {
+    const now = document.querySelector('[data-testid=lift] [role=meter]')?.getAttribute('aria-valuenow') ?? null;
+    if (now === null || Number(now) > before) return now === null ? null : Number(now);
+    await new Promise(requestAnimationFrame);
+  }
+}, was);
+/** Leaves it to the button that patient dogs bring along. */
+export async function ease(page: Page): Promise<void> { await press(page.getByRole('button', { name: 'Lift it for me' })); await expect(page.getByTestId('lift')).toBeHidden(); }
 /** Pulls at it far too fast, once. */
 export async function yank(page: Page): Promise<void> {
   await expect(page.getByTestId('lift')).toBeVisible();

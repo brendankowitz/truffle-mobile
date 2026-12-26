@@ -5,7 +5,7 @@ import { newProfile, type Profile } from '@progress/profile';
 import { fitOf, HALF, nameOf } from '@render/layout';
 import { ENDINGS } from '../../src/story/endings';
 import { EVENT_WORDS } from '../../src/story/events';
-import { answer, awake, comes, lead, lift, pick, placesOf, press as touch, tab, tap, tapBlock } from './playing';
+import { answer, awake, comes, ease, lead, pick, placesOf, press as touch, tab, tap, tapBlock } from './playing';
 import { at, dig, EVERY_PAGE, goOn, kept, lay, morningOf, walk, type Moment } from './saves';
 
 const SIZES = [{ width: 390, height: 844 }, { width: 360, height: 640 }] as const;
@@ -93,8 +93,9 @@ async function onEach(page: Page, look: () => Promise<string[]>): Promise<void> 
 
 /** How high a block has to be, and how far from its middle the taps go that prove it: a pixel short of its corners, where it is wide enough for a finger that is rounded. */
 const THUMB = 44, REACH = THUMB / 2 - 1;
-/** Not left and right: a block is only a few pixels wide so near its tips, so these say as much about its place across. */
-const SIDES: readonly (readonly [string, number])[] = [['in the middle', 0], ['above it', -1], ['below it', 1]];
+/** One test each, as twenty taps are enough for one on a slow machine. Not left and right: a block is only a few pixels wide so near its tips, so these say as much about its place across. */
+const SIDES = [['in the middle', 0], ['above it', -1], ['below it', 1]] as const;
+type Side = (typeof SIDES)[number];
 /** The blocks that are marked. Waits for the ones that are hoped for, but only as long as a missed tap deserves. */
 const marks = (page: Page, hoped: readonly number[]): Promise<number[]> => page.evaluate(async (all) => {
   for (let frame = 0; ; frame += 1) {
@@ -104,18 +105,18 @@ const marks = (page: Page, hoped: readonly number[]): Promise<number[]> => page.
   }
 }, hoped);
 /**
- * Says which blocks are too low for a thumb, by the places that the game gives. Then taps every block of the picture in
- * its middle, above and below, or those places could be wrong, and says which taps did not reach it. Each round goes
- * over all the blocks, so that no tap finds its block marked already by the one before.
+ * Says which blocks are too low for a thumb, by the places that the game gives, unless they may be `small`. Then taps
+ * every block of the picture on one side, or those places could be wrong, and says which taps did not reach it. No tap
+ * finds its block marked already by the one before.
  * None of these taps may spend anything. On the Ground `tidy` puts the panel back after each tap, because a chosen block
  * has one of another height there.
  */
-async function missed(page: Page, toggles: boolean, sides = SIDES, tidy?: () => Promise<void>): Promise<string[]> {
+async function missed(page: Page, toggles: boolean, [where, dy]: Side, small = false, tidy?: () => Promise<void>): Promise<string[]> {
   const all: string[] = [], ids = Array.from({ length: BLOCKS }, (_, id) => id), places = await placesOf(page, ids);
-  if (sides.length > 1) all.push(...places.flatMap(({ up }, id) => (up * 2 < THUMB ? [`${nameOf(id)} is ${(up * 2).toFixed(1)} high`] : [])));
+  if (!small) all.push(...places.flatMap(({ up }, id) => (up * 2 < THUMB ? [`${nameOf(id)} is ${(up * 2).toFixed(1)} high`] : [])));
   const { run } = await kept(page);
   let before = await marks(page, []);
-  for (const [where, dy] of sides) for (const [id, { x, y }] of places.entries()) {
+  for (const [id, { x, y }] of places.entries()) {
     const hoped = toggles ? ids.filter((one) => before.includes(one) !== (one === id)) : [id];
     // On whole pixels, towards the middle. WebKit cuts off the rest of them.
     await page.touchscreen.tap(Math.round(x), dy < 0 ? Math.ceil(y - REACH) : Math.floor(y + dy * REACH));
@@ -167,8 +168,8 @@ const SCREENS = {
   'a morning': ['[data-testid=skip]:enabled', from('hunt')],
   'a dog that sits': ['[data-testid=praise]', from('hunt', async (page) => { await lead(page, walk(morningOf(at('hunt'), { patient: true }))); })],
   'the lift': ['[data-testid=lift]', from('hunt', (page) => digging(page, 'hunt'))],
-  'the basket': [`${sheet('The basket')} [data-testid=done]:has-text("Weigh it")`, from('hunt', async (page) => { const twin = await digging(page, 'hunt'); await lift(page); dig(twin); while (!twin.over) { await lead(page, walk(twin)); await tap(page, 'praise'); await lift(page); dig(twin); } })],
-  'the basket of a lesson': [`${sheet('The basket')} [data-testid=done]:has-text("Home")`, from('untrained', async (page) => { const twin = morningOf(at('untrained'), { lesson: true, patient: true }); await tab(page, 'Kennel'); await tap(page, 'train'); while (!twin.over) { await lead(page, walk(twin)); await tap(page, 'praise'); await lift(page); dig(twin); } })],
+  'the basket': [`${sheet('The basket')} [data-testid=done]:has-text("Weigh it")`, from('hunt', async (page) => { const twin = await digging(page, 'hunt'); await ease(page); dig(twin); while (!twin.over) { await lead(page, walk(twin)); await tap(page, 'praise'); await ease(page); dig(twin); } })],
+  'the basket of a lesson': [`${sheet('The basket')} [data-testid=done]:has-text("Home")`, from('untrained', async (page) => { const twin = morningOf(at('untrained'), { lesson: true, patient: true }); await tab(page, 'Kennel'); await tap(page, 'train'); while (!twin.over) { await lead(page, walk(twin)); await tap(page, 'praise'); await ease(page); dig(twin); } })],
   'the first truffle': [sheet('The first one'), from('firstHunt', (page) => tap(page, 'skip'))],
   'the pigs': [`${sheet(EVENT_WORDS.pigs.title)} [data-testid=choice-0]`, from('pigs')],
   'the wrong truffle': [`${sheet(EVENT_WORDS.wrong.title)} [data-testid=choice-0]`, from('wrong')],
@@ -243,17 +244,17 @@ for (const large of [false, true]) {
   test.describe(large ? 'large text' : 'plain text', () => {
     test.use({ viewport: SIZES[0], contextOptions: { reducedMotion: 'reduce' } });
     for (const name of Object.keys(SCREENS) as (keyof typeof SCREENS)[]) test(name, async ({ page }) => { await show(page, name, { settings: { ...newProfile().settings, large, patient: true } }); await onEach(page, async () => { const found = await faults(page); await proven(page, name); return found; }); });
-    for (const name of ['planting', 'where to start looking'] as const) for (const size of SIZES) test(`every block is large enough for a thumb: ${name}, ${size.width}x${size.height}`, async ({ page }) => {
+    for (const name of ['planting', 'where to start looking'] as const) for (const size of SIZES) for (const side of SIDES) test(`every block is large enough for a thumb: ${name}, ${size.width}x${size.height}, ${side[0]}`, async ({ page }) => {
       await page.setViewportSize(size);
       await show(page, name, { settings: { ...newProfile().settings, large } });
       if (name === 'planting') await tap(page, 'all');
       await settled(page);
-      expect(await missed(page, name === 'planting')).toEqual([]);
+      expect(await missed(page, name === 'planting', side)).toEqual([]);
     });
     for (const [name, [moment, its]] of Object.entries(AT_REST)) for (const size of SIZES) {
       const here = `${name}, ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, low = SMALL_AT_REST[here];
       const open = async (page: Page): Promise<void> => { await page.setViewportSize(size); await goOn(page, at(moment), { settings: { ...newProfile().settings, large } }); await tab(page, its); await settled(page); };
-      test(`blocks at rest ${low !== undefined ? 'can be hit, small as they are' : 'are large enough for a thumb'}: ${here}`, async ({ page }) => {
+      for (const side of low !== undefined ? SIDES.slice(0, 1) : SIDES.slice(1)) test(`blocks at rest ${low !== undefined ? 'can be hit, small as they are' : 'are large enough for a thumb'}: ${here}, ${side[0]}`, async ({ page }) => {
         await open(page);
         if (low !== undefined) {
           const high = Math.min(...(await placesOf(page, [5, 6])).map(({ up }) => up * 2));
@@ -261,7 +262,7 @@ for (const large of [false, true]) {
           expect(await mended(page), 'Large enough now: take it off the list').toBe(false);
         }
         const tidy = async (): Promise<void> => { await tab(page, its); await settled(page); };
-        expect(await missed(page, false, low !== undefined ? SIDES.slice(0, 1) : SIDES.slice(1, 3), its === 'Ground' ? tidy : undefined)).toEqual([]);
+        expect(await missed(page, false, side, low !== undefined, its === 'Ground' ? tidy : undefined)).toEqual([]);
       });
       test(`a tap on a block at rest spends nothing: ${here}`, async ({ page }) => {
         await open(page);
