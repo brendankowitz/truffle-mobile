@@ -28,7 +28,7 @@ KINDS = {
                      muzzle=(.052, .066, .056, -.38), tail=.24, sit=(.115, .300, .19), size=1.16),
     'beagle': dict(r=(.122, .106, .110), long=.29, stand=(.270, .280), leg=.038, head=.132, neck=(.100, .185), shift=-.04, collar='#4f8a4c', nose='#1d1615', eye=.034, eyes=(.76, .48, .12),
                    muzzle=(.090, .070, .057, -.34), tail=.26, sit=(.115, .325, .20), size=1.14),
-    'piglet': dict(near=.93, middle=82, r=(.160, .182, .166), long=.24, stand=(.262, .258), leg=.034, head=.158, neck=(.150, .070), shift=-.080, collar='#7d5ba6', eye=.028, eyes=(.72, .64, .10),
+    'piglet': dict(near=.93, middle=77, r=(.160, .182, .166), long=.24, stand=(.262, .258), leg=.034, head=.158, neck=(.150, .070), shift=-.080, collar='#7d5ba6', eye=.028, eyes=(.72, .64, .10),
                    muzzle=(.040, .070, .066, -.20), sit=(.150, .270, .17), size=1.07),
 }
 
@@ -135,8 +135,8 @@ def stance(who, name, i):
     return s
 
 # ---------------------------------------------------------------- the animals
-def animal(who, s, fine=.008, view=None):
-    if who == 'piglet': return piglet(s, fine, view)
+def animal(who, s, fine=.008):
+    if who == 'piglet': return piglet(s, fine)
     c = KINDS[who]; curly = who == 'biscotti'; R = c['head']; hip, chest, skull = s['hip'], s['chest'], s['skull']; rc, rb, rh = c['r']; parts = []; add = lambda *a, **k: parts.append(carve(*a, fine=k.pop('fine', fine), **k))
     spine = axes(chest - hip); H = turn(axes(V(1, 0, 0)), x=s['tilt'], y=s['nod'], z=s['look']); at = lambda f, y, u: skull + (H[0] * f + H[1] * y + H[2] * u) * R; long = np.linalg.norm(chest - hip)
     # ---- the coat: body, legs, neck and head in one skin. Tags: 0 body, 1 head, 2 to 5 legs (front left and right, back left and right), 6 tail
@@ -234,8 +234,8 @@ def animal(who, s, fine=.008, view=None):
     across = axes(u)[2]; across = across if across @ V(1, 0, -1) > 0 else -across; tag = mid + across * (rc * .66 + R * .33 + .016); add([egg(tag, (.017, .019, .019))], flat('#f0c04a'), fine=fine * .5)
     return group(parts, scale=c['size'])
 
-def piglet(s, fine=.008, view=None):
-    """A kunekune piglet: a barrel on short legs, hardly a neck, and wide ears at the corners of a wide head. view is where the camera stands: 0 is in front of it, None is the Kennel's picture."""
+def piglet(s, fine=.008):
+    """A kunekune piglet: a barrel on short legs, hardly a neck, and bent ears at the corners of a wide head."""
     c = KINDS['piglet']; R = c['head']; hip, chest, skull = s['hip'], s['chest'], s['skull']; rc, rb, rh = c['r']; parts = []; add = lambda *a, **k: parts.append(carve(*a, fine=k.pop('fine', fine), **k)); flat = lambda colour: lambda p, tag: pick(len(p), colour)
     spine = axes(chest - hip); H = turn(axes(V(1, 0, 0)), x=s['tilt'], y=s['nod'], z=s['look']); at = lambda f, y, u: skull + (H[0] * f + H[1] * y + H[2] * u) * R; long = np.linalg.norm(chest - hip); pink = '#e98a84'
     # ---- the coat. Tags: 0 body, 1 head, 2 to 5 legs (front left and right, back left and right)
@@ -263,18 +263,16 @@ def piglet(s, fine=.008, view=None):
     # ---- a curl of a tail
     lift, wag = s['tail']; root = hip - spine[0] * rh * .86 + V(0, 0, rh * .46); curl = [root + V(.02 - .095 * v, .040 * math.sin(v * 9.4 + wag), .026 - .038 * math.cos(v * 9.4 + wag) + .045 * v) for v in np.linspace(0, 1, 17)]
     add([limb(a, b, .019 - .008 * j / 16, .019 - .008 * (j + 1) / 16, k=.004) for j, (a, b) in enumerate(zip(curl, curl[1:]))], flat('#eba795'), fine=fine * .7)
-    # ---- ears: broad and thin, out at the corners of the head, with much pink in them
+    # ---- ears: each rises out of a corner of the head, bends over at half its length, and the outer half hangs out like a folded leaf. One sees its back, and a wedge of the pink inside under the fold. They keep level when the nose goes down, or they would be seen edge-on.
+    level = axes(unit(H[0] * (1, 1, 0)))
     for y in (-1, 1):
-        out, swing, tall = H[1] * y, s['ears'], 1.22
-        if view is None: base = at(-.12, y * .72, .56); up = H[2] * .75 + out * .45 - H[0] * (.32 + .25 * swing); n_ = H[0] * .55 + out * .6
-        else:
-            # From above, an ear that leans towards us is only a patch on the head. So in the sheets both lean up on the picture, whichever way the pig is turned, and apart: the near one towards the tail and the far one towards the snout, or the other way round as soon as we see it a little from behind.
-            ahead = unit(H[0] * (1, 1, 0)); side = y * math.sin(view); near, far = max(0., side), max(0., -side); behind = float(np.clip((-math.cos(view) - .45) / .25, 0, 1)); way = 1 - 2 * float(np.clip((-math.cos(view) - .1) / .25, 0, 1)); high = math.radians(48)
-            flat_ = ahead * math.cos(view) + H[1] * math.sin(view); right = np.cross(V(0, 0, 1), flat_); lean = out * .62 + ahead * way * (.50 * far - (.62 if way > 0 or s['nod'] < 0 else .10) * near); base = at(-.12 + way * (.06 * far - .10 * near * (way > 0)), y * (.72 - .16 * near), .58 + .14 * near)
-            up = V(0, 0, math.cos(high)) - flat_ * math.sin(high) + right * (lean @ right) + unit(base - skull) * .30 - ahead * .22 * swing; n_ = ahead * .8 + out * (.15 + .95 * near * (1 - behind) + .60 * far) + V(0, 0, .35 * (1 - behind)); tall = 1.22 + .14 * near
-        d = unit(up); n_ = unit(n_ - d * np.dot(n_, d)); half = base + d * R * tall * .41; peak = base + d * R * tall + n_ * R * .16
-        add([limb(base - d * R * .10, half, R * .38, R * .46, flat=(n_, .30), k=.02), limb(half, peak, R * .46, R * .07, flat=(n_, .30), k=.03)], flat('#e8ae7c'), fine=fine * .8)
-        add([limb(base + d * R * .10 + n_ * R * .13, half + n_ * R * .15, R * .26, R * .33, flat=(n_, .24), k=.02), limb(half + n_ * R * .15, peak - d * R * .22 + n_ * R * .06, R * .33, R * .05, flat=(n_, .24), k=.02)], flat('#ee9f92'), fine=fine * .7)
+        aim = lambda f, o, u: unit(level[0] * f + level[1] * y * o + level[2] * u); across = lambda n, d: unit(n - d * (n @ d))
+        root, rise, hang = at(-.05, y * .66, .66), aim(-.10, .55, .90), aim(.15, .90, -.45 + .20 * s['ears']); n1, n2 = across(aim(1, .15, 0), rise), across(aim(.40, .30, .85), hang)
+        fold = root + rise * R * .66; broad, end = fold + hang * R * .30, fold + hang * R * .72
+        # Its pink is too near the coat's for the press to draw a line between them, so the rim is painted.
+        rim = lambda p, tag: pick(len(p), '#ec9f90', ((tag == 1) & (np.abs((p - fold) @ n2 / R - .015) < (.010 if fine < .006 else .020)), INK))
+        add([limb(root - rise * R * .12, fold - rise * R * .10, R * .36, R * .42, flat=(n1, .36), k=.02), limb(fold, broad, R * .42, R * .44, flat=(n2, .24), k=.025, tag=1), limb(broad, end, R * .44, R * .22, flat=(n2, .24), k=.025, tag=1)], rim, fine=fine * .7)
+        add([limb(root + rise * R * .04 + n1 * R * .14, fold - rise * R * .32 + n1 * R * .14, R * .22, R * .28, flat=(n1, .2), k=.02)], flat('#d9706c'), fine=fine * .7)
     # ---- small eyes far apart, a flat round snout, and a small mouth under it
     ex, ey, ez = c['eyes']; er = c['eye']
     for y in (-1, 1):
@@ -285,7 +283,7 @@ def piglet(s, fine=.008, view=None):
     for y in (-1, 1): add([egg(disc + face * .021 + F[1] * y * m1 * .42, (.010, m1 * .17, m1 * .30), turn(F, x=y * .2))], flat('#84403b'), fine=fine * .4)
     if fine < .006:
         smile = [tip + H[0] * R * x + H[1] * R * v - H[2] * (m1 * 1.02 + R * z) for x, v, z in ((-.10, -.27, -.03), (-.03, -.15, .045), (.0, 0, .07), (-.03, .15, .045), (-.10, .27, -.03))]; add([limb(a, b, .0036, .0036, k=.002) for a, b in zip(smile, smile[1:])], flat(INK), fine=fine * .4)
-    # Two little tassels under the jaw, which only this breed wears.
+    # Two little tassels under the jaw.
     for y in (-1, 1): r0 = at(.24, y * .62, -.80); add([limb(r0, r0 + V(.004, y * .012, -.052), .009, .013), egg(r0 + V(.004, y * .012, -.056), (.0145, .0145, .018))], flat('#dd9150'), fine=fine * .6)
     under = V(0, 0, -1); under = unit(under - u * (under @ u)); tag = mid + under * (rc * 1.02) + u * .012; add([egg(tag, (.019, .019, .021))], flat('#f0c04a'), fine=fine * .5)
     return group(parts, scale=c['size'])
@@ -307,8 +305,8 @@ def printing(path, size, room, **k):
 def sheet(out, who, name, headings=range(HEADINGS), columns=None):
     tmp, n = f'{out}/_{who}-{name}.png', columns or POSES[name]; full = Image.new('RGBA', (SIZE * 2 * n, SIZE * 2 * len(headings)))
     for i in range(n):
+        reset(); stage(SIZE, SIZE, OX, OY, px=80, elev=math.radians(48), azim=90, scale=2, sun=SUN); g = animal(who, stance(who, name, i))
         for row, j in enumerate(headings):
-            if row == 0 or who == 'piglet': reset(); stage(SIZE, SIZE, OX, OY, px=80, elev=math.radians(48), azim=90, scale=2, sun=SUN); g = animal(who, stance(who, name, i), view=math.tau * j / HEADINGS - math.pi / 2)
             # Heading 0 walks to the right, and they go round clockwise, as on a screen.
             turned(g, j, KINDS[who]['shift'] * KINDS[who]['size']); printing(tmp, SIZE, (8, 8, 14, 8), spp=10, outline=1, pitch=6, shadow=.45); full.paste(Image.open(tmp), (i * SIZE * 2, row * SIZE * 2))
     full.save(f'{out}/dog-{who}-{name}.png'); os.unlink(tmp)
@@ -316,7 +314,7 @@ def sheet(out, who, name, headings=range(HEADINGS), columns=None):
 def sitting(out, who):
     """The picture for the kennel."""
     reset(); stage(200, 200, KINDS[who].get('middle', 96), 168, px=250 * KINDS[who].get('near', 1), elev=math.radians(14), azim=90, scale=2, sun=SUN if who != 'piglet' else (-.45, .3, 2.3)); s = stance(who, 'sit', 0); s['nod'] = .14
-    if who == 'piglet': s = stance(who, 'trot', 0); s.update(nod=.14, tilt=.08, look=-0.42, ears=-1.3, legs=[.10, -.12, -.10, .12], lift=[0, 0, 0, 0])   # it stands: sitting up straight is for dogs
+    if who == 'piglet': s = stance(who, 'trot', 0); s.update(nod=.14, tilt=.08, look=-.42, ears=0, legs=[.10, -.12, -.10, .12], lift=[0, 0, 0, 0])   # it stands: sitting up straight is for dogs
     g = animal(who, s, fine=.0045); g.scale = (1, 1, 1); g.rotation_euler = (0, 0, -1.0); printing(f'{out}/kennel-{who}.png', 200, (8, 0, 50, 0), spp=40)
 
 if __name__ == '__main__':
