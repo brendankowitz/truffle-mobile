@@ -61,6 +61,14 @@ it('has a tale for every one that a season can leave, and no spare ones', () => 
   for (const id of lazy.tale) told.add(id);
   expect([...told].sort()).toEqual(Object.keys(TALES).sort());
 });
+it('does not say that nothing fruited when the trees with the fruit were pulled out', () => {
+  const state = Object.assign(reach((s) => s.phase === 'work' && hasFruit(s) && !s.harvested && s.labour >= 4), { signed: 5, cash: 5_000 });
+  apply(state, { type: 'job', job: 'clear', blocks: state.blocks.map(({ id }) => id) });
+  expect(state.blocks.some(({ tree }) => tree !== null)).toBe(false);
+  apply(state, { type: 'end' });
+  expect(state.tale).toContain('barren');
+  expect(TALES['barren']).toBe('There was nothing to dig this winter, and the restaurant was left waiting.');
+});
 it('tells of truffle left in the ground only when there was some', () => {
   let bare = 0;
   for (let seed = 1; seed <= 80; seed += 1) {
