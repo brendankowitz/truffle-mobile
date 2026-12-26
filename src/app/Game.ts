@@ -132,7 +132,7 @@ export class Game {
   forget(): void { this.clear(); this.#from = 'title'; this.title(); }
   broke(): void { this.#leave(); }
   /** Lets go of everything in memory too, or it would be saved again as the page is left. */
-  clear(): void { this.profile = newProfile(); this.state = null; this.outing = null; this.#write(); }
+  clear(): void { if (this.#overtaken()) return; this.profile = newProfile(); this.state = null; this.outing = null; this.#write(); }
 
   /** Every command goes through here, and is saved. */
   do(command: Command): void {

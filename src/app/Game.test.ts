@@ -287,6 +287,13 @@ describe('a save from a later game that no event told of', () => {
     window.dispatchEvent(new Event('pagehide')); window.dispatchEvent(new Event('pageshow'));
     expect([game.screen, game.state?.seed]).toEqual(['play', 5]);
   });
+  it.each(['clear', 'forget'] as const)('leaves the settings as they are when it is in the way of %s', async (away) => {
+    const { game, kept } = await playing(newGame(5));
+    game.set({ large: true });
+    kept.text = NEWER;
+    game[away]();
+    expect([game.screen, game.kept, game.profile.settings.large, kept.text]).toEqual(['title', false, true, NEWER]);
+  });
   it.each([['cannot be read at all', '{"version":1,"run":'], ['is of no known shape', '[1, 2]'], ['has a damaged run', JSON.stringify({ ...newProfile(), run: { version: 1 } })]])('is not what a save is taken for that %s: it can be cleared', async (_, text) => {
     for (const away of ['clear', 'forget'] as const) {
       const { game, kept } = await open(store(text));
