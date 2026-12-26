@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { BOX, CARDS, COMPANION_NAMES, deal, isCard, newDog, type CardId } from './cards';
 import { COMPANIONS } from './content';
+import { NATURE } from './dog';
 import { newGame } from './newGame';
 import type { GameState } from './state';
 import { apply, billOf } from './step';
+import { randomRun } from './testing';
 
 describe('the evening deal', () => {
   // Somebody who plants nothing has few cards that can turn up at all.
@@ -51,6 +53,38 @@ describe('what was dealt before', () => {
     state.dealt = [...turnsUp];
     deal(state);
     expect([...state.cards].sort()).toEqual(turnsUp.slice(-2).sort());
+  });
+});
+
+describe('a day at the river', () => {
+  it.each(COMPANIONS)('is dealt while the %s can still trust more, and then not', (name) => {
+    const { trust } = NATURE[name], state = newGame(1), offered = (bond: number): boolean => CARDS.rest.when({ ...state, dog: { ...newDog(name), bond } });
+    expect([offered(0), offered(trust - 0.1), offered(trust)]).toEqual([true, true, false]);
+    expect(CARDS.rest.when(state), 'with nobody there').toBe(false);
+  });
+  it.each(COMPANIONS)('can still be taken when a save holds it, however much the %s trusts', (name) => {
+    const { trust } = NATURE[name], state = newGame(1);
+    apply(state, { type: 'end' });
+    Object.assign(state, { cards: ['rest', 'sleep'], dog: { ...newDog(name), bond: trust } });
+    const { season } = state;
+    apply(state, { type: 'card', pick: 0 });
+    expect([state.season, state.phase, state.cards, state.dog?.bond]).toEqual([season + 1, 'work', [], trust]);
+  });
+  it('leaves two cards for every evening, whoever is there and with all its trust', () => {
+    let deals = 0;
+    for (let seed = 0; seed < 60; seed += 1) randomRun(seed, (run, command) => {
+      apply(run, command);
+      if (run.phase !== 'evening') return;
+      for (const name of COMPANIONS) for (const schooling of [0, 5]) {
+        const state = JSON.parse(JSON.stringify(run)) as GameState;
+        state.dog = { ...newDog(name), bond: NATURE[name].trust, schooling };
+        for (let evening = 0; evening < 4; evening += 1) {
+          deal(state); deals += 1;
+          expect([state.cards.filter(isCard).length, new Set(state.cards).size, state.cards.includes('rest')], `seed ${seed}, season ${state.season}, ${name}: ${state.cards.join()}`).toEqual([2, 2, false]);
+        }
+      }
+    });
+    expect(deals).toBeGreaterThan(5_000);
   });
 });
 
