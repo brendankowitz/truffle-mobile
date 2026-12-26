@@ -188,6 +188,7 @@ it.each([false, true])('gives the keys a way out of a lift that nobody asked for
   expect(seen()).toEqual(patient ? ['seen', 'touched'] : ['unseen', 'let through']);
   act(() => { button.focus(); });
   expect(seen()).toEqual(['seen', 'touched']);
+  clock += 500;
   fireEvent.click(button);
   wait(() => hunt.lift === null);
   expect(hunt.grades).toHaveLength(1);
