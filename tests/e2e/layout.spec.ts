@@ -2,7 +2,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { BLOCKS, CONTRACTS } from '@game/content';
 import { newProfile, type Profile } from '@progress/profile';
-import { nameOf } from '@render/layout';
+import { fitOf, HALF, nameOf } from '@render/layout';
 import { answer, comes, lead, lift, pick, placesOf, tab, tap, tapBlock } from './playing';
 import { at, dig, EVERY_PAGE, goOn, kept, lay, morningOf, walk, type Moment } from './saves';
 
@@ -208,10 +208,26 @@ for (const [name, moment] of [['work', 'young'], ['a morning', 'hunt']] as const
 const AT_REST = { Ground: ['young', 'Ground'], Farm: ['young', 'Farm'], Bank: ['autumn', 'Bank'], 'summer Kennel': ['untrained', 'Kennel'], 'winter Kennel': ['winter', 'Kennel'] } as const;
 /**
  * Where blocks at rest may be lower than a thumb for now, and how high they are there: screen, size and text. Nothing is
- * spent there by a tap, and picking makes them large. They may not shrink any further, and whatever reaches 44 has to
- * leave the list. Everything else is held to 44.
+ * spent there by a tap, and picking makes them large. They may not shrink any further, and whatever reaches 44 with a
+ * line to spare has to leave the list. Everything else is held to 44.
  */
 const SMALL_AT_REST: Readonly<Record<string, number>> = { 'Bank, 360x640, plain': 20.2, 'Bank, 360x640, large': 17.3, 'winter Kennel, 360x640, plain': 42.6, 'winter Kennel, 360x640, large': 36.3, 'Farm, 360x640, large': 42.1, 'Ground, 360x640, large': 40 };
+/**
+ * The highest line of large text, in pixels. Browsers do not agree on how wide a text is, so one that only just fits is
+ * a line longer or shorter elsewhere: with hinted letters, as on GitHub, "$150 for 1 labour" on the Farm takes one line
+ * instead of two. That is 18 px more room, and blocks of 44.5 instead of 42.1, which is as high as they ever get here.
+ * So the room has to tell, not the height: with both texts that are near it on one line, 44 is reached by 12 px.
+ */
+const LINE = 23;
+/** Whether the blocks would still be large enough with one more line of text on the screen. */
+async function mended(page: Page): Promise<boolean> {
+  const { w, h, top, dock } = await page.evaluate(() => {
+    const bar = document.querySelector('.dock'), above = (one: Element | null | undefined): number => one?.getBoundingClientRect().top ?? NaN;
+    return { w: innerWidth, h: innerHeight, top: document.querySelector('.head')?.getBoundingClientRect().bottom ?? NaN, dock: Math.min(above(bar), above(bar?.firstElementChild)) };
+  });
+  expect(dock - top, 'the room for the land').toBeGreaterThan(0);
+  return fitOf({ w, h, top, bottom: h - dock + LINE, near: true }).scale * 2 * HALF.h >= THUMB;
+}
 
 for (const large of [false, true]) {
   test.describe(large ? 'large text' : 'plain text', () => {
@@ -232,7 +248,7 @@ for (const large of [false, true]) {
         if (low !== undefined) {
           const high = Math.min(...(await placesOf(page, [5, 6])).map(({ up }) => up * 2));
           expect(high).toBeGreaterThan(low - 1);
-          expect(high, 'Large enough now: take it off the list').toBeLessThan(THUMB);
+          expect(await mended(page), 'Large enough now: take it off the list').toBe(false);
         }
         const tidy = async (): Promise<void> => { await tab(page, its); await settled(page); };
         expect(await missed(page, false, low !== undefined ? SIDES.slice(0, 1) : SIDES.slice(1, 3), its === 'Ground' ? tidy : undefined)).toEqual([]);
