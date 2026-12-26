@@ -338,7 +338,7 @@ describe('the cause that is named', () => {
     for (const stock of ['certified', 'bargain', 'diy'] as const) for (const limes of [0, 2, 3]) for (const { cause, first } of named({ stock, limes, tops: 0 })) if (cause === 'thin') expect(first, `${stock}, limed ${limes} times`).toBeLessThan(40);
   });
   it('is never the trees where they came with roots worth having, though the ground was only mended after them and nobody tended it', () => {
-    for (const stock of ['certified', 'bargain', 'diy'] as const) for (const limes of [1, 2]) for (const { cause, first } of named({ stock, limes, tops: 9, tended: false })) if (cause === 'thin') expect(first, `${stock}, limed ${limes} times`).toBeLessThan(40);
+    for (const stock of ['certified', 'bargain', 'diy'] as const) for (const [limes, tops] of [[1, 9], [2, 3], [2, 9]] as const) for (const { cause, first } of named({ stock, limes, tops, tended: false })) if (cause === 'thin') expect(first, `${stock}, limed ${limes} times`).toBeLessThan(40);
   });
   it('is still the trees where there was hardly anything on them, in sweet ground and in sour', () => {
     expect(share(named({ stock: 'bargain', limes: 3, tops: 9 }), 'thin')).toBeGreaterThan(0.8);
