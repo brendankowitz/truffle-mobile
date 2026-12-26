@@ -12,7 +12,7 @@ function Broken({ clear }: { readonly clear: () => void }): ReactElement {
   return (
     <main className="tw">
       <div className="over solid" role="alert"><div className="sheet">
-        <div className="center"><h2 className="red">Something broke</h2><p>{tried ? 'The newest version broke too.' : 'Try again while you have a connection. That fetches the newest version, and the game picks up from your last save.'}</p></div>
+        <div className="center"><h2 className="red">Something broke</h2><p>{tried ? `${newer ? 'This' : 'The newest'} version broke too.` : 'Try again while you have a connection. That fetches the newest version, and the game picks up from your last save.'}</p></div>
         <button type="button" className="go whole" disabled={going} onClick={() => { setGoing(true); startAfresh(true); }}>{going ? 'One moment' : 'Try again'}</button>
         {tried && <p className="aside">{newer ? 'Your save is from a newer version. Close this window and open the game again.' : 'The save itself may be damaged. Clearing it starts a new game, without your Almanac, your notes and your orchard.'}</p>}
         {tried && !newer && <button type="button" className={`go whole ${sure ? 'hot' : 'dim'}`} onClick={(event) => { ask(event, 'clear', () => { clear(); location.reload(); }); }}>{sure ? 'Really lose everything?' : 'Clear the save'}</button>}

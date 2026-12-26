@@ -44,6 +44,7 @@ it('saves what it can, and offers to try again but not yet to clear', () => {
 it('offers clearing once the newest release has broken too, and asks twice', () => {
   triedAfresh();
   show();
+  expect(screen.getByRole('alert')).toHaveTextContent('The newest version broke too.');
   fireEvent.click(button('Clear the save'));
   clock += 499;
   fireEvent.click(button('Really lose everything?'));
@@ -57,7 +58,9 @@ it('does not offer to clear a save from a newer version, and says what to do', (
   triedAfresh();
   show();
   expect(screen.queryByRole('button', { name: 'Clear the save' })).toBeNull();
+  expect(screen.getByRole('alert')).toHaveTextContent('This version broke too.');
   expect(screen.getByRole('alert')).toHaveTextContent('Your save is from a newer version. Close this window and open the game again.');
+  expect(screen.getByRole('alert')).not.toHaveTextContent('newest');
   expect(screen.getByRole('alert')).not.toHaveTextContent('damaged');
   expect(button('Try again')).toBeEnabled();
 });
