@@ -12,7 +12,8 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 const run = reach((s) => s.phase === 'hunt'), PICTURE = 1000 / 60, REACH = 300, BOTTOM = 600;
 interface Finger { readonly at: number; readonly y: number }
-type Order = 'moves first' | 'moves first, into a picture of an old date' | 'picture first';
+const ORDERS = ['moves first', 'moves first, into a picture of an old date', 'picture first', 'picture first, and the next one late too', 'two late pictures first'] as const;
+type Order = (typeof ORDERS)[number];
 
 /** A lift under way, its clock, and what the browser does to it. */
 class Morning {
@@ -46,13 +47,14 @@ class Morning {
   hand(): void { this.send('pointermove', this.#waiting); this.#waiting = []; }
   /** A page that keeps up. */
   smooth(speed: number, ms: number): void { for (const end = this.now + ms - 1; this.now < end;) { this.move(speed, PICTURE); this.hand(); this.picture(PICTURE); } }
-  /** The page is held up while `during` happens. The first move after it is handed over by itself, as WebKit does. */
-  held(during: () => void, order: Order): void {
-    const from = this.now;
-    during();
-    const all = this.#waiting, first = all.slice(0, 1), took = this.now - from;
-    const moves = (): void => { this.#waiting = first; this.hand(); this.#waiting = all.slice(1); this.hand(); };
-    if (order === 'picture first') { this.picture(took); moves(); } else { moves(); if (order !== 'moves first') this.picture(PICTURE); this.picture(took); }
+  /** The page is held up while the finger goes on. The first move after it is handed over by itself, as WebKit does. */
+  held(speed: number, ms: number, order: Order): void {
+    const from = this.now, late = order === 'picture first, and the next one late too' || order === 'two late pictures first';
+    this.move(speed, ms);
+    const took = this.now - from;
+    if (late) { this.picture(took); this.move(speed, 50); }
+    const all = this.#waiting, moves = (): void => { this.#waiting = all.slice(0, 1); this.hand(); this.#waiting = all.slice(1); this.hand(); };
+    if (order === 'two late pictures first') { this.picture(50); moves(); } else if (late) { moves(); this.picture(50); } else if (order === 'picture first') { this.picture(took); moves(); } else { moves(); if (order !== 'moves first') this.picture(PICTURE); this.picture(took); }
   }
 }
 async function lifting(singly: boolean): Promise<Morning> {
@@ -66,11 +68,11 @@ async function lifting(singly: boolean): Promise<Morning> {
 }
 
 describe.each([['that hands over merged moves singly too', true], ['that does not', false]] as const)('in a browser %s', (_, singly) => {
-  describe.each(['moves first', 'moves first, into a picture of an old date', 'picture first'] as const)('with the page held up, %s', (order) => {
+  describe.each(ORDERS)('with the page held up, %s', (order) => {
     it.each([30, 50, 80, 120, 200, 400])('an even pull stays whole over %i ms, and all of it counts', async (ms) => {
       for (const before of [100, 100 + PICTURE]) {
         const morning = await lifting(singly);
-        morning.smooth(0.5, before); morning.held(() => { morning.move(0.5, ms); }, order); morning.smooth(0.5, 300);
+        morning.smooth(0.5, before); morning.held(0.5, ms, order); morning.smooth(0.5, 300);
         // It hangs behind for no longer than what is gentle takes to make up for it.
         morning.smooth(0, ms);
         const way = (BOTTOM - morning.y) / REACH;
@@ -80,12 +82,12 @@ describe.each([['that hands over merged moves singly too', true], ['that does no
     });
     it.each([1.2, 2])('a pull at %f times what is gentle tears', async (speed) => {
       const morning = await lifting(singly);
-      morning.held(() => { morning.move(speed, 200); }, order); morning.smooth(0, 100);
+      morning.held(speed, 200, order); morning.smooth(0, 100);
       expect(morning.nicks).toBeGreaterThan(0);
     });
     it('so does a jerk right after it, and one before', async () => {
       const after = await lifting(singly);
-      after.held(() => { after.move(0.5, 200); }, order); after.smooth(3, 50); after.smooth(0, 300);
+      after.held(0.5, 200, order); after.smooth(3, 50); after.smooth(0, 300);
       expect(after.nicks).toBeGreaterThan(0);
       cleanup();
       const before = await lifting(singly);
@@ -100,7 +102,7 @@ describe.each([['that hands over merged moves singly too', true], ['that does no
   });
   it.each([['is cancelled', (morning: Morning) => { morning.send('pointercancel'); }], ['has brought it out', (morning: Morning) => { morning.hunt.lift = null; morning.smooth(0, 50); morning.lift(); }]])('leaves nothing for the next one when a finger %s', async (_what, ends) => {
     const morning = await lifting(singly);
-    morning.held(() => { morning.move(0.5, 400); }, 'picture first');
+    morning.held(0.5, 400, 'picture first');
     ends(morning);
     const { up } = morning;
     morning.smooth(0, 200);

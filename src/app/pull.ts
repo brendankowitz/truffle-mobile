@@ -10,22 +10,24 @@
 import { GENTLE } from '@game/hunt';
 
 interface Move { way: number; ticks: number }
+interface Gap { readonly from: number; readonly to: number }
 
 export class Pull {
   /** How long a tick is, in milliseconds. */
   readonly #tick: number;
   #moves: Move[] = [];
-  /** When the last picture came, and the last time that took longer than a tick. */
+  /** When the last picture came, and the times longer than a tick without one that no move has passed yet. */
   #seen = 0;
-  #gap = { from: 0, to: 0 };
+  #gaps: Gap[] = [];
   constructor(tick: number) { this.#tick = tick; }
 
-  picture(): void { const now = performance.now(); if (now - this.#seen > this.#tick) this.#gap = { from: this.#seen, to: now }; this.#seen = now; }
+  picture(): void { const now = performance.now(); if (now - this.#seen > this.#tick) this.#gaps.push({ from: this.#seen, to: now }); this.#seen = now; }
   /** `way` is of the whole lift. The browser dates a move when the finger makes it. `single` is for one that has nothing merged into it. */
   add(way: number, from: number, to: number, single: boolean): void {
     if (way <= 0) return;
-    const now = performance.now(), gap = now - this.#seen > this.#tick && to > this.#seen ? { from: this.#seen, to: now } : this.#gap;
-    const held = single ? 0 : Math.max(0, Math.min(to, gap.to) - Math.max(from, gap.from));
+    const now = performance.now(), gaps = now - this.#seen > this.#tick ? [...this.#gaps, { from: this.#seen, to: now }] : this.#gaps;
+    const held = single ? 0 : gaps.reduce((sum, gap) => sum + Math.max(0, Math.min(to, gap.to) - Math.max(from, gap.from)), 0);
+    this.#gaps = this.#gaps.filter((gap) => gap.to > to);
     this.#moves.push({ way, ticks: Math.max(0, Math.min(to - from, this.#tick + held)) / this.#tick });
   }
   /** How far it comes up in the next tick, when so many are to be done now. */
@@ -47,5 +49,5 @@ export class Pull {
     }
     return by;
   }
-  clear(): void { this.#moves = []; }
+  clear(): void { this.#moves = []; this.#gaps = []; }
 }
