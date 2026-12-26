@@ -294,6 +294,10 @@ it('puts every kind of note into words', () => {
   expect(lines).toHaveLength(kinds.length);
   for (const line of lines) expect(line).toMatch(/^Summer, year 1[A-Z]/);
 });
+it('never notes ground as better than it was', () => {
+  replay(ended({ notes: [note('planted', 7.47), note('sour', 7.46)] }));
+  expect(screen.getAllByRole('listitem').map((line) => line.textContent)).toEqual([expect.stringContaining('Planted, at pH 7.4'), expect.stringContaining('Too sour: pH 7.4')]);
+});
 
 const button = (name: string | RegExp): void => { fireEvent.click(screen.getByRole('button', { name })); };
 const lost = (is: boolean): void => { const tell = StageStub.last.onGraphics.mock.calls[0]?.[0] as (lost: boolean) => void; act(() => { tell(is); }); };
