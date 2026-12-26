@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState, useSyncExternalStore, type PointerEvent, type ReactElement } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type PointerEvent, type ReactElement, type RefObject } from 'react';
+import { createPortal } from 'react-dom';
 import { startAfresh } from './afresh';
 import type { Game } from './Game';
 import { Almanac } from './components/Almanac';
@@ -12,22 +13,37 @@ import { slips } from './slips';
 function where(event: PointerEvent): readonly [number, number] { const box = event.currentTarget.getBoundingClientRect(); return [event.clientX - box.left, event.clientY - box.top]; }
 
 /** It goes by itself when the picture comes back, perhaps just as somebody taps. */
-function Lost(): ReactElement {
+function Lost({ heading }: { readonly heading: RefObject<HTMLHeadingElement | null> }): ReactElement {
   useSlips();
-  return <div className="over" role="alert"><div className="sheet"><h2>The picture is gone</h2><p>Your phone needed the memory. The orchard is saved.</p><button type="button" className="go whole" onClick={() => { location.reload(); }}>Bring it back</button></div></div>;
+  return <div className="over" role="alert"><div className="sheet"><h2 ref={heading} tabIndex={-1}>The picture is gone</h2><p>Your phone needed the memory. The orchard is saved.</p><button type="button" className="go whole" onClick={() => { location.reload(); }}>Bring it back</button></div></div>;
+}
+
+/** Takes the keys to that heading while the picture is gone. Afterwards they are where they were, or else on whatever is up by then: a sheet, the lift, the panel. The half second after it keeps a press that was under way from landing there. */
+function useAside(lost: boolean, behind: RefObject<HTMLElement | null>, heading: RefObject<HTMLHeadingElement | null>): void {
+  useLayoutEffect(() => {
+    const was = document.activeElement, page = behind.current;
+    if (!lost || page === null || !(was instanceof HTMLElement)) return;
+    heading.current?.focus({ preventScroll: true });
+    return () => {
+      was.focus({ preventScroll: true });
+      if (document.activeElement !== was) [...page.querySelectorAll<HTMLElement>('[tabindex]')].filter((one) => one.closest('[inert]') === null).at(-1)?.focus({ preventScroll: true });
+    };
+  }, [lost, behind, heading]);
 }
 
 export function App({ game }: { readonly game: Game }): ReactElement {
   useSyncExternalStore(game.watch, () => game.version);
   const host = useCallback((element: HTMLDivElement | null) => { if (element !== null) game.attach(element); }, [game]), [failed, setFailed] = useState(false), { screen } = game;
+  const lost = game.graphics === 'lost', page = useRef<HTMLElement>(null), heading = useRef<HTMLHeadingElement>(null), look = `tw ${game.calm ? 'calm' : 'lively'} ${game.profile.settings.large ? 'large' : ''}`;
+  useAside(lost, page, heading);
   useEffect(() => slips.listen(document), []);
   useEffect(() => {
-    const view = window.visualViewport, look = (): void => { document.documentElement.toggleAttribute('data-zoomed', (view?.scale ?? 1) > 1.01); };
-    look(); view?.addEventListener('resize', look);
-    return () => { view?.removeEventListener('resize', look); };
+    const view = window.visualViewport, measure = (): void => { document.documentElement.toggleAttribute('data-zoomed', (view?.scale ?? 1) > 1.01); };
+    measure(); view?.addEventListener('resize', measure);
+    return () => { view?.removeEventListener('resize', measure); };
   }, []);
   return (
-    <main className={`tw ${game.calm ? 'calm' : 'lively'} ${game.profile.settings.large ? 'large' : ''}`} data-screen={screen} data-phase={game.state?.phase}>
+    <main className={look} ref={page} inert={lost} data-screen={screen} data-phase={game.state?.phase}>
       {/* The click does nothing. But browsers move a touch to the nearest thing that can be clicked, and without it a tap on a block went to the button beside it. */}
       <div className="canvas" ref={host} data-testid="board" data-free={game.outing === null ? undefined : ''} onClick={() => undefined}
         onPointerDown={(event) => { if (!event.isPrimary) return; event.currentTarget.setPointerCapture(event.pointerId); game.press(...where(event)); }} onPointerMove={(event) => { if (event.isPrimary) game.drag(...where(event)); }}
@@ -44,7 +60,8 @@ export function App({ game }: { readonly game: Game }): ReactElement {
       {screen === 'play' && game.state !== null && <Play game={game} state={game.state} />}
       {screen === 'almanac' && <Almanac game={game} />}
       {screen === 'settings' && <SettingsScreen game={game} />}
-      {game.graphics === 'lost' && <Lost />}
+      {/* Beside all the rest, which is inert. */}
+      {lost && createPortal(<div className={look}><Lost heading={heading} /></div>, document.body)}
     </main>
   );
 }

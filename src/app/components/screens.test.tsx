@@ -264,6 +264,23 @@ it.each([false, true])('gives the keys a way out of a lift that nobody asked for
   expect(screen.getByTestId('home').closest('[inert]')).toBeNull();
   style.remove();
 });
+it('keeps the keys off everything behind the lost picture, and puts them back where they were, or on the panel', async () => {
+  const { game } = await at(orchard({ loan: 20_000 }), 'Bank'), show = (lost: boolean): void => { act(() => { (StageStub.last.onGraphics.mock.calls[0]?.[0] as (lost: boolean) => void)(lost); }); }, borrow = screen.getByTestId('borrow'), main = screen.getByRole('main');
+  act(() => { borrow.focus(); });
+  show(true);
+  expect(main).toHaveAttribute('inert');
+  expect(screen.getByRole('alert').closest('[inert]')).toBeNull();
+  expect(screen.getByRole('heading', { name: 'The picture is gone' })).toHaveFocus();
+  show(false);
+  expect(main).not.toHaveAttribute('inert');
+  expect(borrow).toHaveFocus();
+  // What had the focus is not there any more.
+  show(true); act(() => { game.go('farm'); }); show(false);
+  expect(document.activeElement).toHaveClass('panel');
+  // Whoever goes by finger is on nothing, and stays so.
+  act(() => { (document.activeElement as HTMLElement).blur(); }); show(true); show(false);
+  expect(document.body).toHaveFocus();
+});
 it('asks who goes looking and where they start', async () => {
   const winter = reach((s) => s.phase === 'work' && hasFruit(s) && !s.harvested && s.labour >= 2 && s.dog === null);
   const { game, state } = await at(winter);
