@@ -36,7 +36,7 @@ function useAside(lost: boolean, behind: RefObject<HTMLElement | null>, heading:
 export function App({ game }: { readonly game: Game }): ReactElement {
   useSyncExternalStore(game.watch, () => game.version);
   const host = useCallback((element: HTMLDivElement | null) => { if (element !== null) game.attach(element); }, [game]), [failed, setFailed] = useState(false), { screen } = game;
-  const lost = game.graphics === 'lost', page = useRef<HTMLElement>(null), heading = useRef<HTMLHeadingElement>(null), look = `tw ${game.calm ? 'calm' : 'lively'} ${game.profile.settings.large ? 'large' : ''}`;
+  const lost = game.graphics === 'lost', page = useRef<HTMLElement>(null), inset = useRef<HTMLElement>(null), heading = useRef<HTMLHeadingElement>(null), look = `tw ${game.calm ? 'calm' : 'lively'} ${game.profile.settings.large ? 'large' : ''}`;
   useAside(lost, page, heading);
   useEffect(() => slips.listen(document), []);
   useEffect(() => {
@@ -44,17 +44,19 @@ export function App({ game }: { readonly game: Game }): ReactElement {
     measure(); view?.addEventListener('resize', measure);
     return () => { view?.removeEventListener('resize', measure); };
   }, []);
-  // The height goes by the status bar too, and an iPhone may tell of that later than of the window. The canvas and `useRoom` listen to the window only.
+  // The height of the page and the place of the header go by the status bar too, and an iPhone may tell of that later than of the window. The canvas and `useRoom` hear of neither unless the window says so.
   useEffect(() => {
-    const main = page.current;
-    if (main === null || typeof ResizeObserver === 'undefined') return;
-    let high = main.clientHeight;
-    const heard = (): void => { high = main.clientHeight; }, watch = new ResizeObserver(() => { if (main.clientHeight !== high) window.dispatchEvent(new Event('resize')); });
-    window.addEventListener('resize', heard); watch.observe(main);
+    const one = inset.current;
+    if (one === null || typeof ResizeObserver === 'undefined') return;
+    const size = (): string => `${one.clientWidth} ${one.clientHeight}`;
+    let was = size();
+    const heard = (): void => { was = size(); }, watch = new ResizeObserver(() => { if (size() !== was) window.dispatchEvent(new Event('resize')); });
+    window.addEventListener('resize', heard); watch.observe(one);
     return () => { watch.disconnect(); window.removeEventListener('resize', heard); };
   }, []);
   return (
     <main className={look} ref={page} inert={lost} data-screen={screen} data-phase={game.state?.phase}>
+      <i className="inset" ref={inset} />
       {/* The click does nothing. But browsers move a touch to the nearest thing that can be clicked, and without it a tap on a block went to the button beside it. */}
       <div className="canvas" ref={host} data-testid="board" data-free={game.outing === null ? undefined : ''} onClick={() => undefined}
         /* A second finger makes the land larger. If the first had slid before, no browser need say that it was taken away. In a hunt nothing gets larger, and the first goes on leading until it is lifted itself. */

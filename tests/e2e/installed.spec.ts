@@ -93,17 +93,35 @@ test("on an iPhone's home screen, a tap on a block lands where it is drawn, also
   await hits(page);
 });
 
-test('the picture follows when the phone tells of its status bar late, and no window has changed', async ({ page }) => {
+// Once the phone has given the whole screen the page gets no higher by it, and only the header moves.
+for (const [name, size] of [['no window has changed', SHORT], ['the page keeps its height', FULL]] as const) test(`the picture follows when the phone tells of its status bar late, and ${name}`, async ({ page }) => {
+  await page.setViewportSize(size);
   await install(page);
   await page.addInitScript(() => { document.addEventListener('readystatechange', () => { if (document.readyState === 'interactive') document.documentElement.style.setProperty('--bar', '0px'); }); });
   await goOn(page, at('young'));
   await settled(page);
-  expect(await bottoms(page, 'main', 'canvas', '.dock')).toEqual({ main: SHORT.height, canvas: SHORT.height, '.dock': SHORT.height });
-  await page.evaluate(() => { document.documentElement.removeAttribute('style'); });
+  expect(await bottoms(page, 'main', 'canvas', '.dock')).toEqual({ main: size.height, canvas: size.height, '.dock': size.height });
+  await page.evaluate(() => { const scope = window as unknown as { told: number }; scope.told = 0; window.addEventListener('resize', () => { scope.told += 1; }); document.documentElement.removeAttribute('style'); });
   await settled(page);
   expect(await bottoms(page, 'main', 'canvas', '.dock')).toEqual({ main: WHOLE, canvas: WHOLE, '.dock': WHOLE });
+  const told = (): Promise<number> => page.evaluate(() => (window as unknown as { told: number }).told), { head, below } = await page.evaluate(() => ({ head: document.querySelector('.head')?.getBoundingClientRect().bottom ?? NaN, below: document.querySelector('.below')?.getBoundingClientRect().top ?? NaN }));
+  expect(below - head).toBeCloseTo(12, 0);
+  expect(await told(), 'once is enough').toBe(1);
+  const late = await boxes(page);
   await awake(page);
   await hits(page);
+  // What comes with the window is not told again.
+  await page.setViewportSize({ width: WIDE - 12, height: size.height });
+  await settled(page);
+  expect(await told(), 'an ordinary resize').toBe(2);
+  await page.setViewportSize(size);
+  await page.reload();
+  await page.evaluate(() => { document.documentElement.removeAttribute('style'); });
+  await tap(page, 'continue');
+  await comes(page, 'work');
+  await awake(page);
+  await settled(page);
+  expect(await boxes(page), 'as if it had been told in time').toEqual(late);
 });
 
 test('what an iPhone may keep back below the page has the colour of the dock, while the dock is what lies there', async ({ page }) => {
