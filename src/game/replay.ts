@@ -13,8 +13,8 @@ function whyOf(state: GameState, block: Block): Cause {
   const cost = block.notes.find(({ kind }) => kind === 'limed')?.value ?? 0, limed = block.ph > GROUND.most ? phShare(GROUND.cap) : cost > 0 ? block.given / (block.given + cost) : 1;
   // What the trees came with is all that they can be blamed for, once sour ground has taken from it.
   const wasSour = had('sour'), first = Math.max(1, block.roots, block.stock === null ? 0 : block.room - STOCKS[block.stock].room);
-  // Lime and tending mend it, so sour ground answers for what is still wrong: the pH now, and the room that the roots have not filled, as they do in sweet ground.
-  const sour = wasSour ? Math.min(block.ph < GROUND.full ? phShare(block.ph) : 1, Math.max(0.2, block.roots / block.room)) : 1;
+  // Lime and tending mend it, so sour ground answers for what is still wrong: the pH now, and the roots that there would be without it.
+  const sour = wasSour ? Math.min(block.ph < GROUND.full ? phShare(block.ph) : 1, Math.max(0.2, block.roots / Math.max(first, block.unsoured))) : 1;
   const shares: [Cause, number][] = [['sour', sour], ['thin', (wasSour ? first : block.roots) / 100 + 0.1], ['rival', rivalShare(block.rival)], ['mating', matingShare(block.mating)], ['dry', block.thirsty ? TREES[block.tree].thirst : 1], ['hurt', 1 - block.hurt], ['limed', limed]];
   // Trees too young to fruit anywhere are young, however slow the ground.
   if (ageOf(block, state.season) < TREES[block.tree].first) return 'young';

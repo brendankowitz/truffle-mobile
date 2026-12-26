@@ -67,7 +67,7 @@ function doJob(state: GameState, job: JobId, ids: readonly number[], tree: Tree,
     else if (job === 'top') { block.ph = Math.max(block.ph, Math.min(block.ph + GROUND.topUp, GROUND.cap)); block.topped += 1; block.doses = Math.max(1, block.doses); block.limed = true; }
     else if (job === 'plant') {
       const { roots: [lo, hi], rival, mating, room } = STOCKS[stock];
-      block.tree = tree; block.stock = stock; block.planted = at; block.roots = between(state, lo, hi); block.room = Math.min(95, block.roots + room); block.mating = 50 + between(state, -mating, mating); block.rival = roll(state) < rival ? between(state, 25, 60) : 0;
+      block.tree = tree; block.stock = stock; block.planted = at; block.roots = between(state, lo, hi); block.unsoured = block.roots; block.room = Math.min(95, block.roots + room); block.mating = 50 + between(state, -mating, mating); block.rival = roll(state) < rival ? between(state, 25, 60) : 0;
       block.hurt = 0; block.brule = false; block.notes = []; block.known.roots = null; block.known.rival = null; block.known.mating = null;
       note(state, block, 'planted', block.ph);
       if (block.rival > 0) note(state, block, 'rival', block.rival);
@@ -78,7 +78,7 @@ function doJob(state: GameState, job: JobId, ids: readonly number[], tree: Tree,
     else uproot(block);
   }
 }
-function uproot(block: Block): void { block.tree = null; block.stock = null; block.planted = null; block.roots = 0; block.room = 0; block.rival = 0; block.brule = false; block.flies = false; block.hurt = 0; block.known.roots = null; block.known.rival = null; block.known.mating = null; }
+function uproot(block: Block): void { block.tree = null; block.stock = null; block.planted = null; block.roots = 0; block.unsoured = 0; block.room = 0; block.rival = 0; block.brule = false; block.flies = false; block.hurt = 0; block.known.roots = null; block.known.rival = null; block.known.mating = null; }
 
 /** The weather of a season. In winter it is seen at once, and otherwise only when the season is over. */
 function weather(state: GameState): Sky {

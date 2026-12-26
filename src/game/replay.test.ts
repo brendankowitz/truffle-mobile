@@ -80,7 +80,8 @@ describe('what the ground knew', () => {
     ['nothing, once lime and tending have mended it', {}, 0, 'fine'], ['only slowness, once it is mended', {}, 2, 'late'],
     ['the mating types, once it is mended', { mating: 75 }, 0, 'mating'], ['the summer, once it is mended', { thirsty: true }, 0, 'dry'], ['the lime that then went too far', { ph: 8.5 }, 0, 'limed'],
     ['the sour ground while it is sour, though the roots are full', { ph: 7.4 }, 0, 'sour'],
-    ['the sour ground, and not good trees, while the roots are far from filling their room', { roots: 62 }, 0, 'sour'],
+    ['the sour ground, and not good trees, while the roots are far from what they would be without it', { roots: 62, unsoured: 90 }, 0, 'sour'],
+    ['nothing, where hardly any roots are missing for it', { roots: 75, unsoured: 77 }, 0, 'fine'],
     ['the trees that came with next to nothing', { stock: 'bargain', roots: 13, room: 13 }, 0, 'thin'],
   ] as const)('blames %s, where ground was once too sour', (_, more, late, cause) => {
     expect(looked({ room: 90, ...more }, [note('sour', 5)], late)?.cause).toBe(cause);
@@ -351,5 +352,28 @@ describe('the cause that is named', () => {
       for (state.season += 1; ageOf(block, state.season) < first; state.season += 1) { growGround(state); expect(replayOf(state)?.cause, `seed ${state.seed}, ${ageOf(block, state.season)} years`).toBe('young'); }
       for (; ageOf(block, state.season) < first + state.late; state.season += 1) { growGround(state); expect(replayOf(state)?.cause, `seed ${state.seed}, ${ageOf(block, state.season)} years`).toBe('sour'); }
     }
+  });
+});
+
+describe('what sour ground took from the roots', () => {
+  /** A block of good trees after so many seasons, the first of them sour. Only its roots are looked at, so nothing else grows. */
+  const grown = (sour: number, sweet: number, tended: boolean): { state: GameState; block: Block } => {
+    const { state, block } = planted(43, { ph: 6.5, roots: 60, unsoured: 60, room: 88, tended, given: 1 });
+    for (let season = 0; season < sour + sweet; season += 1) { block.ph = season < sour ? 6.5 : 7.9; growGround(state); }
+    return { state, block };
+  };
+  it('is counted against what they would be in sweet ground, tended as they were', () => {
+    const { state, block } = grown(1, 20, false);
+    expect([block.roots, block.unsoured]).toEqual([expect.closeTo(64, 9), expect.closeTo(68.4, 9)]);
+    expect(replayOf(state)?.cause).not.toBe('sour');
+  });
+  it('is nothing any more once they have filled their room', () => {
+    const { block } = grown(3, 40, true);
+    expect([block.roots, block.unsoured]).toEqual([88, 88]);
+  });
+  it('is named where it took most of them', () => { expect(replayOf(grown(10, 5, false).state)?.cause).toBe('sour'); });
+  it('is nothing in ground that never was sour', () => {
+    const { block } = grown(0, 20, false);
+    expect(block.unsoured).toBe(block.roots);
   });
 });

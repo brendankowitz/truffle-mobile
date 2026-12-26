@@ -23,6 +23,8 @@ export interface Block {
   water: number;
   /** How much of the roots black truffle holds, of 100. */
   roots: number;
+  /** What it would hold by now if this ground had never been sour while the trees were in it. */
+  unsoured: number;
   /** The most it will ever hold here. */
   room: number;
   /** The same for winter truffle, which looks much like it. */
@@ -135,7 +137,7 @@ export function book(state: GameState, what: string, amount: number): void {
 const reading = orNull(shape<Reading>({ value: number, at: count })), range = orNull(shape<Range>({ lo: number, hi: number, at: count }));
 const sky = one('fair', 'dry', 'wet', 'frost', 'storm', 'still'), keysOf = (of: object): Check => one(...Object.keys(of));
 const block = shape<Block>({
-  id: count, tree: orNull(keysOf(TREES)), stock: orNull(keysOf(STOCKS)), planted: orNull(count), ph: number, water: number, roots: number, room: number, rival: number, mating: number, thirsty: flag, hurt: number,
+  id: count, tree: orNull(keysOf(TREES)), stock: orNull(keysOf(STOCKS)), planted: orNull(count), ph: number, water: number, roots: number, unsoured: number, room: number, rival: number, mating: number, thirsty: flag, hurt: number,
   doses: count, topped: count, tended: flag, limed: flag, brule: flag, flies: flag, given: number,
   known: shape<Block['known']>({ ph: reading, water: reading, roots: range, rival: range, mating: reading }), notes: list(shape<Note>({ at: count, kind: one(...NOTE_KINDS), value: number })),
 });

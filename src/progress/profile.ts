@@ -1,10 +1,10 @@
 /** What is kept between visits: the orchard that is open, the Almanac, the notebook and the settings. */
 import { isRecord, isWhole } from '@game/check';
-import { isCompanion } from '@game/content';
+import { isCompanion, STOCKS } from '@game/content';
 import { APOLOGY } from '@game/events';
 import { NOTHING, type Carry } from '@game/newGame';
 import { isRun } from '@game/saved';
-import type { GameState } from '@game/state';
+import type { Block, GameState } from '@game/state';
 
 export interface Settings { readonly sound: boolean; /** The dog waits as long as it takes. */ readonly patient: boolean; readonly large: boolean; readonly calm: boolean }
 // 2, because a release that knows only Mudge would drop a run with another companion, and leaves a save numbered 2 or more alone.
@@ -31,14 +31,21 @@ export const newProfile = (): Profile => ({ version: VERSION, settings: { sound:
 
 const words = (value: unknown): string[] => (Array.isArray(value) ? value.filter((one) => typeof one === 'string') : []);
 const amount = (value: unknown): number => (typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : 0);
+/** What its roots would be without the sour ground: never less than untended trees reach from where they began. */
+function unsoured(block: Record<string, unknown>, season: number): number {
+  const { roots, room, stock, planted, notes } = block as Partial<Block>, held = Number(roots);
+  if (!Array.isArray(notes) || !notes.some((note: unknown) => isRecord(note) && note['kind'] === 'sour') || typeof stock !== 'string' || !Object.hasOwn(STOCKS, stock)) return held;
+  return Math.max(held, Math.min(Number(room), Number(room) - STOCKS[stock].room + 0.4 * (season - Number(planted))));
+}
 /** A run as the first release saved it, with what version 2 keeps besides. Whatever is damaged is left as it is, for the checks to find. */
 function fromFirst(run: unknown): unknown {
   if (!isRecord(run) || !Array.isArray(run['years'])) return run;
-  const { crop, news } = run, last: unknown = run['years'].at(-1);
+  const { crop, news, blocks, season } = run, last: unknown = run['years'].at(-1);
   return {
     ...run,
     // Its ledger had no line for borrowing, so what was borrowed then is not known.
     years: run['years'].map((year: unknown) => (isRecord(year) ? { borrowed: 0, ...year } : year)),
+    ...(Array.isArray(blocks) ? { blocks: blocks.map((block: unknown) => (isRecord(block) ? { ...block, unsoured: unsoured(block, Number(season)) } : block)) } : {}),
     // It left the wrong truffle among the black after somebody had noticed. The ledger holds what was dug, and the news of a season last until the next.
     ...(isRecord(crop) && isRecord(last) && Array.isArray(news) && news.some((entry) => isRecord(entry) && entry['what'] === APOLOGY) ? { crop: { ...crop, black: Math.round((Number(last['kg']) - Number(crop['over'])) * 100) / 100 } } : {}),
   };

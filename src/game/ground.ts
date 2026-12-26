@@ -44,8 +44,8 @@ export function growGround(state: GameState): void {
     } else block.water = clamp(wet + 12 + between(state, -5, 5), 0, 100);
     if (block.doses > 0) block.ph = Math.max(GROUND.start - 0.1, block.ph - GROUND.drift);
     if (block.tree !== null) {
-      const change = block.ph < GROUND.some ? -4 : block.ph < GROUND.full ? -1 : block.tended ? 1.6 : 0.4;
-      block.roots = clamp(block.roots + change, 0, block.room);
+      const sweet = block.tended ? 1.6 : 0.4, change = block.ph < GROUND.some ? -4 : block.ph < GROUND.full ? -1 : sweet;
+      block.roots = clamp(block.roots + change, 0, block.room); block.unsoured = clamp(block.unsoured + sweet, 0, block.room);
       // Weeds and rivals both like ground that nobody looks after.
       if (block.rival > 0) block.rival = clamp(block.rival + (block.tended ? 0.3 : 0.9), 0, 90);
       if (block.ph < GROUND.full) note(state, block, 'sour', block.ph);

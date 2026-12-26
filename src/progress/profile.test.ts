@@ -125,12 +125,21 @@ describe('the version of a save', () => {
   // Written by the release that knew only Mudge.
   const old = JSON.parse(save1) as Omit<Profile, 'version'> & { version: number; run: GameState };
 
-  it('takes over a version 1 save unchanged, but for the borrowing that its ledger did not keep', () => {
+  it('takes over a version 1 save unchanged, but for the borrowing and the harm of sour ground that it did not keep', () => {
     expect(old.version).toBe(1);
     expect(old.run.years.length).toBeGreaterThan(1);
     expect(save1).not.toContain('borrowed');
-    const years = old.run.years.map((one) => ({ ...one, borrowed: 0 }));
-    expect(parseProfile(save1)).toStrictEqual({ writable: true, profile: { ...old, version: 2, run: { ...old.run, years } } });
+    const years = old.run.years.map((one) => ({ ...one, borrowed: 0 })), blocks = old.run.blocks.map((one) => ({ ...one, unsoured: one.roots }));
+    // Its ground was sweet before the trees came.
+    expect(old.run.blocks.flatMap(({ notes }) => notes.filter(({ kind }) => kind === 'sour'))).toEqual([]);
+    expect(parseProfile(save1)).toStrictEqual({ writable: true, profile: { ...old, version: 2, run: { ...old.run, years, blocks } } });
+  });
+
+  // Hazel of the first spring from the best stock, which adds 28 to its room, and 28 seasons to grow in at 0.4 or more each.
+  it.each([[30, 85, 68.2], [80, 85, 80], [30, 90, 73.2]])('takes the least that trees with roots %i and room %i would have by now without the sour ground', (roots, room, unsoured) => {
+    const run = structuredClone(old.run);
+    Object.assign(run.blocks[0] ?? {}, { roots, room, notes: [{ at: 5, kind: 'sour', value: 7.2 }] });
+    expect(parseProfile(JSON.stringify({ ...old, run })).profile.run?.blocks[0]?.unsoured).toBeCloseTo(unsoured, 9);
   });
 
   it.each([[[]], [null], ['x'], [[null]], [[7]], [undefined]])('drops the run of a version 1 save whose ledger is %j, and only that', (years) => {
