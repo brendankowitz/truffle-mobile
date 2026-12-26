@@ -4,7 +4,7 @@ import { isWhole } from './check';
 import { BLOCKS, COSTS, CONTRACTS, FENCE, GROUND, IRRIGATION, isCompanion, JOBS, LABOUR, LAST_SEASON, LIFELINES, OFF_FARM, PUPPY, SALE, seasonOf, STOCKS, TOUR, TREES_A_BLOCK, yearOf, type Companion, type JobId, type Lifeline, type Stock, type Tree } from './content';
 import { findRate, NATURE, playWith, teach } from './dog';
 import { answer, begin, canChoose, happens, LABELS } from './events';
-import { cropOf, growGround, note, phShare, showFlies } from './ground';
+import { cropOf, growGround, note, phShare, readPh, showFlies } from './ground';
 import { GRADES, type HuntResult } from './hunt';
 import { closeYear, creditLeft, goalMet, seasonCosts, sell, tourPays } from './money';
 import { between, book, clamp, roll, type Block, type GameState, type Sky, type Way } from './state';
@@ -71,7 +71,7 @@ function doJob(state: GameState, job: JobId, ids: readonly number[], tree: Tree,
       block.hurt = 0; block.brule = false; block.notes = []; block.known.roots = null; block.known.rival = null; block.known.mating = null;
       note(state, block, 'planted', block.ph);
       if (block.rival > 0) note(state, block, 'rival', block.rival);
-    } else if (job === 'soil') { block.known.ph = { value: Math.round(block.ph * 10) / 10, at }; block.known.water = { value: Math.round(block.water), at }; }
+    } else if (job === 'soil') { block.known.ph = { value: readPh(block.ph), at }; block.known.water = { value: Math.round(block.water), at }; }
     else if (job === 'roots') readRoots(state, block.id);
     else if (job === 'tend') block.tended = true;
     else if (job === 'traps') { block.mating += Math.sign(50 - block.mating) * Math.min(10, Math.abs(50 - block.mating)); if (block.known.mating !== null) block.known.mating = { value: Math.round(block.mating), at }; }

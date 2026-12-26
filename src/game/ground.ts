@@ -6,6 +6,11 @@ import { between, clamp, roll, type Block, type GameState, type Note } from './s
 export const ageOf = (block: Block, season: number): number => (block.planted === null ? 0 : Math.max(0, yearOf(season) - Math.round(block.planted / 4 - 0.75 + 0.01)));
 /** What the soil lets through: nearly nothing in sour ground. */
 export const phShare = (ph: number): number => (ph < GROUND.some ? 0.2 : ph < GROUND.full ? 0.6 : ph <= GROUND.most ? 1 : 0.7);
+/** What a soil test says: one decimal, and never on the better side of a limit that the ground is past. */
+export function readPh(ph: number): number {
+  const near = Math.round(ph * 10);
+  return (phShare(near / 10) > phShare(ph) ? near + (ph > near / 10 ? 1 : -1) : near) / 10;
+}
 export const matingShare = (mating: number): number => 1 - 0.8 * (Math.abs(mating - 50) / 50);
 /** Winter truffle takes most of the roots that it has, but not all. */
 export const rivalShare = (rival: number): number => 1 - (rival / 100) * 0.7;
