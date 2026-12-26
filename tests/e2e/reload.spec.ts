@@ -62,7 +62,8 @@ test('a morning on which the picture went starts again, as was said', async ({ p
   await graphics(page, true);
   await expect(page.getByRole('alert')).toContainText('The orchard is saved, but this morning starts again.');
   await awake(page);
-  await page.getByRole('button', { name: 'Bring it back' }).click();
+  // The click may be over before the page goes, and a look at what is just going fails.
+  await Promise.all([page.waitForEvent('load'), page.getByRole('button', { name: 'Bring it back' }).click()]);
   await tap(page, 'continue'); await comes(page, 'hunt');
   expect((await kept(page)).run).toEqual(state);
   await expect(page.getByRole('status')).toContainText('Lead Biscotti with your finger');
