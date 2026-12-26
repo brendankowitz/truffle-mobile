@@ -1,5 +1,6 @@
 /** A morning with a dog. The picture and the dog say nearly everything, and this says the rest. */
 import { useEffect, useRef, type ReactElement, type RefObject } from 'react';
+import { NATURE } from '@game/dog';
 import type { Grade } from '@game/hunt';
 import { CALLED } from '../../story/companions';
 import type { Game, Outing } from '../Game';
@@ -13,8 +14,9 @@ const land = (element: HTMLElement | null): void => { element?.focus({ preventSc
 interface Props { readonly game: Game; readonly outing: Outing; readonly top: RefObject<HTMLDivElement | null>; readonly bottom: RefObject<HTMLDivElement | null> }
 
 export function HuntView({ game, outing, top, bottom }: Props): ReactElement {
-  const { hunt, lesson, who, ready } = outing, { the: name, The, kind } = CALLED[who], { dog, lift, over, grades } = hunt, sits = dog.mood === 'sit' && lift === null, covered = lift !== null || over;
-  const line = !ready ? 'Finding the lead' : lift !== null ? `${The} watches you.` : sits ? `${The} sits, and looks at you.${who === 'piglet' && !hunt.setup.patient ? ' It will not wait long.' : ''}` : dog.mood === 'sniff' ? `${The} slows down. Nose to the ground.` : grades.length === 0 ? `Lead ${name} with your finger. Watch how fast the ${kind} goes.` : 'On to the next. The scent drifts with the wind.';
+  // Whoever waits less long than a dog for hire, which knows the work, says so.
+  const { hunt, lesson, who, ready } = outing, { the: name, The, kind } = CALLED[who], { dog, lift, over, grades } = hunt, sits = dog.mood === 'sit' && lift === null, hasty = !hunt.setup.patient && hunt.setup.steadiness < NATURE.hire.steadiness, covered = lift !== null || over;
+  const line = !ready ? 'Finding the lead' : lift !== null ? `${The} watches you.` : sits ? `${The} sits, and looks at you.${hasty ? ' It will not wait long.' : ''}` : dog.mood === 'sniff' ? `${The} slows down. Nose to the ground.` : grades.length === 0 ? `Lead ${name} with your finger. Watch how fast the ${kind} goes.` : 'On to the next. The scent drifts with the wind.';
   // The whole morning lies over the dock, and the lift and the basket over the morning.
   useSlips(lift !== null ? 'lift' : over);
   return (

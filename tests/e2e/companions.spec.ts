@@ -87,6 +87,28 @@ for (const large of [false, true]) for (const size of [{ width: 390, height: 844
   expect(hidden, 'what has to be scrolled').toBeLessThanOrEqual(moment === 'forecast' && size.width === 360 && large ? 20 : 1);
 });
 
+for (const size of [{ width: 390, height: 844 }, { width: 360, height: 640 }]) for (const lesson of [true, false]) for (const who of ['dachshund', 'beagle', 'piglet'] as const) test(`it is said in time that the ${who} will not wait long, and it fits: ${lesson ? 'a lesson' : 'a morning'}, ${size.width}x${size.height}, large`, async ({ page }) => {
+  await page.setViewportSize(size);
+  const run = having(lesson ? 'untrained' : 'winter', who), mood = said(page), dock = page.locator('.dock.hunt');
+  await goOn(page, run, { settings: { ...newProfile().settings, large: true, calm: true } });
+  if (lesson) { await tab(page, 'Kennel'); await tap(page, 'train'); } else await setOut(page, 'mudge', 9);
+  await expect(page.getByTestId('skip')).toBeEnabled();
+  const before = await dock.boundingBox();
+  await lead(page, walk(morningOf(lesson ? run : after(run, { type: 'harvest', way: 'mudge', start: 9 }), { lesson })));
+  // One look, as it does not wait.
+  const { text, over, beside, now } = await mood.evaluate((line) => {
+    const range = document.createRange(), box = line.getBoundingClientRect(), { top, bottom, height } = line.closest('.dock')?.getBoundingClientRect() ?? box;
+    range.selectNodeContents(line);
+    const words = range.getBoundingClientRect();
+    return { text: line.textContent, over: words.height - box.height, beside: Math.max(-words.left, words.right - innerWidth, top - words.top, words.bottom - bottom), now: height };
+  });
+  expect(text).toBe(`${CALLED[who].The} sits, and looks at you. It will not wait long.`);
+  // A font draws in a taller box than its line has, so a third line is what this would find.
+  expect(over).toBeLessThan(10);
+  expect(beside).toBeLessThan(0);
+  expect(now).toBe(before?.height);
+});
+
 test('the choice is read out and made by keys', async ({ page }) => {
   await begin(page);
   await tab(page, 'Kennel');
