@@ -21,7 +21,9 @@ test('goes away once the game and its styles are there after all', async ({ page
   // As when something else goes wrong that the game gets over.
   await page.evaluate(() => { void Promise.reject(new Error('some picture')); });
   await expect(page.locator('#entry-failed')).not.toHaveAttribute('hidden');
-  await expect(page.locator('#entry-failed')).toBeHidden();
+  // Not by its size. It has none itself, only what is in it.
+  await expect(page.locator('#entry-failed')).toHaveCSS('display', 'none');
+  await expect(page.getByText('Could not load.')).toBeHidden();
 });
 
 const scale = (page: Page): Promise<number> => page.evaluate(() => visualViewport?.scale ?? NaN);
