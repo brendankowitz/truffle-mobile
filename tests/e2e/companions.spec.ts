@@ -69,16 +69,19 @@ for (const large of [false, true]) for (const size of [{ width: 390, height: 844
   await page.setViewportSize(size);
   await goOn(page, at(moment), { settings: { ...newProfile().settings, large, calm: true } });
   if (moment === 'roadside') await tap(page, 'card-1'); else await tab(page, 'Kennel');
-  const around = page.locator(moment === 'roadside' ? '[role=dialog]' : '.dock'), heights = new Set<number>();
+  // Not the dialog: that is as high as the screen, whatever is in it.
+  const around = page.locator(moment === 'roadside' ? '.sheet.box' : '.dock'), places = new Set<string>();
   for (const who of COMPANIONS) {
     await tap(page, `who-${who}`);
     await expect(page.getByTestId(`who-${who}`)).toHaveAttribute('aria-checked', 'true');
-    heights.add((await around.boundingBox())?.height ?? NaN);
+    const [paper, button] = [await around.boundingBox(), await page.getByTestId('puppy').boundingBox()];
+    if (paper === null || button === null) throw new Error('The choice is not there');
+    places.add(`${paper.height} high from ${paper.y}, the button ${button.height} high from ${button.y}`);
     for (const one of [...COMPANIONS.map((other) => `who-${other}`), 'puppy']) { const box = await page.getByTestId(one).boundingBox(); expect(Math.min(box?.width ?? 0, box?.height ?? 0), one).toBeGreaterThanOrEqual(44); }
     // In sight without a finger having moved anything, and with nothing over it.
     expect(await page.getByTestId('puppy').evaluate((button) => { const { left, top, bottom, width } = button.getBoundingClientRect(); return [top + 2, bottom - 2].every((y) => button.contains(document.elementFromPoint(left + width / 2, y))); }), `the button for the ${who}`).toBe(true);
   }
-  expect([...heights]).toHaveLength(1);
+  expect([...places], 'one place for all five').toHaveLength(1);
   if (size.width === 390) expect(await page.evaluate(() => [...document.querySelectorAll('.panel, [role=dialog]')].filter((one) => one.scrollHeight > one.clientHeight + 1).length), 'what has to be scrolled').toBe(0);
 });
 
