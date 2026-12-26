@@ -51,7 +51,7 @@ it('asks twice before leaving an orchard for a new one, and goes on with the old
   const { game } = await title({ run: orchard({ cash: 1234 }), orchards: 1 });
   expect(screen.getByTestId('continue')).toHaveTextContent('Spring, year 0');
   tap('start');
-  expect(screen.getByTestId('start')).toHaveTextContent('Leave the old one?');
+  expect(screen.getByTestId('start')).toHaveTextContent(/^Leave the old one\?It cannot be brought back$/);
   clock += 499;
   tap('start');
   expect(game.screen).toBe('title');
@@ -500,7 +500,8 @@ it('offers the ending again on the title, until the gate has been closed', async
   expect(screen.getByTestId('continue')).toHaveTextContent(/^How it ended/);
   expect(screen.getByTestId('start')).toHaveTextContent('A new orchardYou bring some savings');
   tap('start');
-  expect(screen.getByTestId('start')).toHaveTextContent('Leave the old one?');
+  // That run is over and counted, so only its ending is lost with it.
+  expect(screen.getByTestId('start')).toHaveTextContent(/^Leave the old one\?Only its ending cannot be read again$/);
   tap('continue'); wait();
   tap('ground'); wait();
   expect(screen.getByRole('dialog', { name: 'What the ground knew' })).toBeInTheDocument();
@@ -573,11 +574,12 @@ it('says while playing that nothing is being saved, for as long as that is so', 
   kept.full = true;
   act(() => { game.go('kennel'); game.quickLesson(); });
   await vi.waitFor(() => { expect(status).toHaveTextContent('Nothing is saved'); });
-  // On a morning out it stays there for a screen reader, which would not hear of one that comes back already filled.
+  // On a morning out it is the same one, as a screen reader would not hear of one that comes back already filled, and it is there to be seen.
   Object.assign(game.state as GameState, { labour: 2 });
   await act(async () => { game.train(); await Promise.resolve(); });
   expect(game.outing).not.toBeNull();
   expect(screen.getByTestId('unsaved')).toBe(status);
+  expect(status).not.toHaveClass('unseen');
   // What the dog is doing stays the one status there.
   expect(screen.getByRole('status')).toHaveAttribute('data-mood');
   kept.full = false;
@@ -604,6 +606,48 @@ it('fills what says so only once it is there, or a screen reader would not hear 
   tap('letter'); wait();
   click('Almanac'); wait(); click('Close'); wait(); await heard();
   click('Menu'); wait(); tap('continue'); await heard();
+});
+
+it.each([
+  ['the title', null, 'Nothing is saved'],
+  ['the Almanac', /^Almanac/, 'Nothing is saved, your notebook line included'],
+  ['the settings', 'Settings', 'Nothing is saved, these settings included'],
+] as const)('says on %s that nothing is being saved, once, and not as a second status', async (_, button, says) => {
+  const kept = store({ run: orchard({}) }), game = new Game(kept);
+  kept.full = true;
+  render(<App game={game} />);
+  await screen.findByTestId('start');
+  if (button !== null) { click(button); wait(); }
+  const line = screen.getByTestId('unsaved');
+  // Empty at first, or a screen reader would not hear it.
+  expect(line).toBeEmptyDOMElement();
+  expect(line).toHaveAttribute('aria-live', 'polite');
+  expect(line).not.toHaveAttribute('role');
+  // The title is saved as it comes up. The others save when something is changed there.
+  if (button === 'Settings') click(/^Sound/, 'switch');
+  if (button !== null && button !== 'Settings') { click('Mags’s notebook', 'tab'); fireEvent.change(screen.getByLabelText('Your line'), { target: { value: 'x' } }); fireEvent.blur(screen.getByLabelText('Your line')); }
+  await vi.waitFor(() => { expect(line).toHaveTextContent(new RegExp(`^${says}$`)); });
+  expect(screen.getAllByText(/Nothing is saved/)).toHaveLength(1);
+});
+it('takes no tap at once on the settings that the line has just moved', async () => {
+  const { kept } = await title();
+  click('Settings'); wait();
+  kept.full = true;
+  click(/^Sound/, 'switch');
+  await vi.waitFor(() => { expect(screen.getByTestId('unsaved')).toHaveTextContent('Nothing is saved'); });
+  const patient = screen.getByRole('switch', { name: /^Patient dogs/ });
+  fireEvent.click(patient);
+  expect(patient).not.toBeChecked();
+  wait();
+  fireEvent.click(patient);
+  expect(patient).toBeChecked();
+});
+it('does not say it twice on the title over a save from a newer version', async () => {
+  render(<App game={new Game(store('{"version":2}'))} />);
+  await screen.findByTestId('start');
+  await act(async () => { await new Promise((done) => { setTimeout(done, 150); }); });
+  expect(screen.getByText(/newer version/)).toBeInTheDocument();
+  expect(screen.getByTestId('unsaved')).toBeEmptyDOMElement();
 });
 
 it('shows the pages found, blanks for the rest, and keeps the line in the notebook', async () => {

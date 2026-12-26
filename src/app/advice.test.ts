@@ -70,6 +70,15 @@ it('goes by the age of the hazels, and not of the orchard, when it says that rin
   }
 });
 
+it.each<readonly [string, (state: GameState) => void]>([
+  ['there has been a truffle', (s) => { s.firstTruffle = 14; }],
+  ['a ring has come and gone', (s) => { (s.blocks[3] as Block).notes.push({ at: 15, kind: 'brule', value: 0.5 }); }],
+])('no longer calls the ground slow, though no ring shows, once %s', (_, before) => {
+  const state = newGame(3);
+  later(18, (s) => { each(s, (b) => { b.tree = 'hazel'; }); before(s); })(state);
+  expect(adviceFor(state).line).not.toMatch(/No rings yet/);
+});
+
 type Edit = (state: GameState) => void;
 const each = (state: GameState, change: (block: Block) => void): void => { state.blocks.forEach(change); };
 const planted: Edit = (s) => { s.season = 9; each(s, (b) => { Object.assign(b, { tree: 'oak', stock: 'certified', planted: 4, tended: true }); b.known.ph = { value: 7.8, at: 8 }; b.known.roots = { lo: 40, hi: 50, at: 8 }; }); };

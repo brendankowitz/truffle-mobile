@@ -15,7 +15,7 @@ import { Ground } from './Ground';
 import { HuntView } from './HuntView';
 import { Kennel } from './Kennel';
 import { Ledger } from './Ledger';
-import { Face, Meter, Picture } from './Parts';
+import { Face, Meter, Picture, Unsaved } from './Parts';
 import { Sheets } from './Sheets';
 import { useBack } from './useBack';
 import { useRoom } from './useRoom';
@@ -29,15 +29,9 @@ export function Play({ game, state }: Props): ReactElement {
   return (
     <>
       <Farmstead game={game} state={state} />
-      <Unsaved saves={game.saves} hunting={game.outing !== null} />
+      <Unsaved saves={game.saves} at={game.outing === null ? 'beside' : 'morning'} />
     </>
   );
-}
-/** Always there, and empty at first: a screen reader only tells of what changes in it. On a morning out it would lie over the rows. */
-function Unsaved({ saves, hunting }: { readonly saves: boolean; readonly hunting: boolean }): ReactElement {
-  const [says, setSays] = useState('');
-  useEffect(() => { const soon = setTimeout(() => { setSays(saves ? '' : 'Nothing is saved'); }, 100); return () => { clearTimeout(soon); }; }, [saves]);
-  return <p className={hunting ? 'unseen' : 'unsaved'} aria-live="polite" data-testid="unsaved">{says}</p>;
 }
 function Farmstead({ game, state }: Props): ReactElement {
   const top = useRef<HTMLDivElement>(null), bottom = useRef<HTMLDivElement>(null), [ledger, setLedger] = useState(false), hunting = game.outing !== null, working = state.phase === 'work' && !hunting;

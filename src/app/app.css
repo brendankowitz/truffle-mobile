@@ -63,8 +63,16 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 .aim b { font-weight: 800; }
 .below { position: absolute; right: 8px; }
 .tw .below { top: calc(var(--head, 92px) + 12px); bottom: auto; min-height: 44px; padding: 0 13px; border-radius: 10px 13px 11px 12px; border: 2.5px solid var(--ink); background: var(--paper); font-weight: 700; font-size: calc(15px * var(--k)); }
+/* Out of the flow while it says nothing, or it would take a gap of its own. */
+.unsaved:empty { position: absolute; }
+.unsaved:not(:empty) { align-self: center; padding: 3px 7px; border: 2.5px solid var(--clay); border-radius: 12px 10px 13px 11px; background: var(--paper); color: var(--clay); font-weight: 700; font-size: calc(15px * var(--k)); line-height: 1.15; text-align: center; text-wrap: balance; }
 /* Beside the land, as the button across from it is. */
-.unsaved:not(:empty) { position: absolute; left: 8px; top: calc(var(--head, 92px) + 9px); max-width: 5.4em; padding: 3px 7px; border: 2.5px solid var(--clay); border-radius: 12px 10px 13px 11px; background: var(--paper); color: var(--clay); font-weight: 700; font-size: calc(15px * var(--k)); line-height: 1.15; pointer-events: none; }
+.unsaved.beside:not(:empty) { position: absolute; left: 8px; top: calc(var(--head, 92px) + 9px); max-width: 5.4em; text-align: left; pointer-events: none; }
+/* On a morning the rows have all the room between the header and the dock, so it gets a line of the header to itself. The picture makes way. */
+.head.hunt:has(~ .unsaved.morning:not(:empty)) { flex-wrap: wrap; }
+.head.hunt:has(~ .unsaved.morning:not(:empty))::after { content: ''; flex-basis: 100%; height: calc(22px * var(--k)); }
+.unsaved.morning:not(:empty) { position: absolute; left: 50%; top: calc(var(--head, 92px) - 7px); transform: translate(-50%, -100%); white-space: nowrap; pointer-events: none; }
+.foot .unsaved:not(:empty) { width: fit-content; margin: 0 auto 8px; }
 .tw .below[aria-pressed='true'] { background: var(--ink); color: var(--paper); }
 
 /* A hair short of opaque. Chromium leaves out what an opaque dock hides of the canvas, but takes it off the wrong end: a black band under the header, as high as the dock. */
@@ -143,6 +151,7 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 
 .over { position: absolute; inset: 0; z-index: 5; display: flex; overflow-y: auto; padding: calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom)); background: #231b1866; }
 .over:has(.foot) { scroll-padding-bottom: 100px; }
+.over:has(.foot .unsaved:not(:empty)) { scroll-padding-bottom: 150px; }
 .over.solid { background: var(--tan); }
 .sheet { margin: auto; width: 100%; max-width: 430px; padding: 18px 16px 17px; border-radius: 15px 19px 14px 20px; display: flex; flex-direction: column; gap: 11px; box-shadow: 0 5px 0 var(--ink); }
 .lively .sheet { animation: rise .24s ease-out; }

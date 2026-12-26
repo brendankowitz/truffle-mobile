@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { urlOf } from '@render/urls';
 import { PEOPLE, type Person } from '../../story/people';
-import { useSlips } from './useSlips';
+import { useSlips, useSlipsWhen } from './useSlips';
 
 export const Picture = ({ name, className = '' }: { readonly name: string; readonly className?: string }): ReactElement => <img src={urlOf(name)} alt="" draggable={false} className={className} />;
 
@@ -33,6 +33,13 @@ export function Sheet({ title, children, solid = false, kicker, name = '', label
       <div className={`sheet ${name}`}>{kicker !== undefined && <p className="kicker">{kicker}</p>}<h2 ref={heading} tabIndex={-1}>{title}</h2>{children}</div>
     </div>
   );
+}
+/** Always there, and empty at first: a screen reader only tells of what changes in it. `at` is for where it lies over the orchard; on paper and on the title it stands in line, and may move what is under it. */
+export function Unsaved({ saves, says = 'Nothing is saved', at = '' }: { readonly saves: boolean; readonly says?: string; readonly at?: '' | 'beside' | 'morning' }): ReactElement {
+  const [said, setSaid] = useState('');
+  useEffect(() => { const soon = setTimeout(() => { setSaid(saves ? '' : says); }, 100); return () => { clearTimeout(soon); }; }, [saves, says]);
+  useSlipsWhen(at === '' ? said : '');
+  return <p className={`unsaved ${at}`} aria-live="polite" data-testid="unsaved">{said}</p>;
 }
 /** It says 100 only when it is full. */
 export const Meter = ({ of, name, tone = '' }: { readonly of: number; readonly name: string; readonly tone?: string }): ReactElement => <span className={`meter ${tone}`} role="meter" aria-label={name} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.max(0, Math.min(of < 1 ? 99 : 100, Math.round(of * 100)))}><i style={{ width: `${Math.max(0, Math.min(1, of)) * 100}%` }} /></span>;
