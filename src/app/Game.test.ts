@@ -346,15 +346,14 @@ describe('a save from a later game that no event told of', () => {
     game.begin();
     expect(kept.profile().run).toEqual(game.state);
   });
-  it.each([['is gone', null], ['has been cut short', '{"version":2,'], ['has given way to what this page wrote before', 'own']])('is no longer in the way once it %s, and what is played is saved', async (_, there) => {
+  it.each([['is gone', null], ['has been cut short', '{"version":2,']])('is no longer in the way once it %s, and what is played is saved', async (_, there) => {
     for (const go of [(game: Game) => { game.do({ type: 'end' }); }, () => { window.dispatchEvent(new Event('pageshow')); }, () => { window.dispatchEvent(new StorageEvent('storage', { key: null })); }, () => { window.dispatchEvent(new Event('pagehide')); }]) {
-      const { game, kept } = await playing(newGame(5)), own = kept.text;
-      game.set({ large: true });
+      const { game, kept } = await playing(newGame(5));
       kept.text = NEWER;
       game.do({ type: 'end' });
       game.begin(); game.readLetter();
       expect([game.screen, game.kept, kept.text]).toEqual(['play', false, NEWER]);
-      kept.text = there === 'own' ? own : there;
+      kept.text = there;
       go(game);
       expect([game.screen, game.kept, game.saves]).toEqual(['play', true, true]);
       game.do({ type: 'job', job: 'lime', blocks: [0] });
@@ -365,6 +364,51 @@ describe('a save from a later game that no event told of', () => {
       expect([game.kept, kept.text]).toEqual([false, NEWER]);
       for (const remove of heard.splice(0)) remove();
     }
+  });
+  const BACK: readonly (readonly [string, (game: Game) => void])[] = [
+    ['a return', () => { window.dispatchEvent(new Event('pageshow')); }],
+    ['leaving, then a return', () => { window.dispatchEvent(new Event('pagehide')); window.dispatchEvent(new Event('pageshow')); }],
+    ['a setting', (game) => { game.open('settings'); game.set({ large: true }); }],
+    ['a command in a new orchard', (game) => { game.begin(); game.readLetter(); game.do({ type: 'end' }); }],
+    ['the event', () => { window.dispatchEvent(new StorageEvent('storage', { key: KEY })); }],
+  ];
+  const mine = { pages: ['a'], note: 'mine', orchards: 4, wins: 2, bestKg: 21 };
+  it.each(BACK)('that the browser has lost again gives the orchard from before it back at %s', async (_, go) => {
+    for (const between of [[], [null]]) {
+      const { game, kept } = await playing(newGame(5), mine);
+      game.do({ type: 'end' });
+      const own = kept.text;
+      for (const text of [NEWER, ...between]) { kept.text = text; window.dispatchEvent(new Event('pageshow')); }
+      expect([game.screen, game.state, game.profile.orchards]).toEqual(['title', null, 0]);
+      kept.text = own;
+      go(game);
+      window.dispatchEvent(new Event('pagehide'));
+      expect([game.screen, game.kept, kept.text]).toEqual(['title', true, own]);
+      expect(game.profile).toMatchObject({ ...mine, run: { seed: 5, phase: 'evening' } });
+      for (const remove of heard.splice(0)) remove();
+    }
+  });
+  it.each(BACK)('that has given way to a save with a damaged run costs no more than that run at %s', async (_, go) => {
+    const { game, kept } = await playing(newGame(5));
+    kept.text = NEWER;
+    window.dispatchEvent(new Event('pageshow'));
+    kept.text = JSON.stringify({ ...newProfile(), ...mine, run: { version: 1 } });
+    go(game);
+    window.dispatchEvent(new Event('pagehide'));
+    expect([game.screen, game.kept]).toEqual(['title', true]);
+    expect(kept.profile()).toMatchObject({ ...mine, run: null });
+  });
+  it('is not written over when it comes back after a save that can be read', async () => {
+    const { game, kept } = await playing(newGame(5));
+    kept.text = NEWER;
+    window.dispatchEvent(new Event('pageshow'));
+    kept.text = JSON.stringify({ ...newProfile(), run: newGame(9) });
+    window.dispatchEvent(new Event('pageshow'));
+    game.goOn(); game.do({ type: 'end' });
+    expect(kept.profile().run?.seed).toBe(9);
+    kept.text = NEWER;
+    window.dispatchEvent(new Event('pagehide')); game.do({ type: 'card', pick: 0 }); game.set({ large: true });
+    expect([game.screen, game.kept, kept.text]).toEqual(['title', false, NEWER]);
   });
   it('is no longer in the way once a save that can be read has come in its place', async () => {
     const { game, kept } = await open(store(NEWER));
