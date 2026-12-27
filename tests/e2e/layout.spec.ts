@@ -390,7 +390,7 @@ for (const large of [false, true]) for (const size of SIZES) test(`what says so 
 });
 
 /** Orchards in which every job there is can be done on every block, for the longest numbers and the shortest: the jobs on trees, and those on bare ground. */
-const rich = (state: GameState): GameState => ({ ...state, cash: 99_000, labour: 9 }), poor = (state: GameState): GameState => ({ ...rich(state), perks: { ...state.perks, limeHalf: true } });
+const rich = (state: GameState): GameState => ({ ...state, cash: 99_000, labour: 7 }), poor = (state: GameState): GameState => ({ ...rich(state), perks: { ...state.perks, limeHalf: true } });
 const trees = (): GameState => { const state = at('tested'); return { ...state, blocks: state.blocks.map((block) => ({ ...block, limed: false, topped: 0, tended: false, known: { ...block.known, ph: null, roots: null, mating: { value: 80, at: 0 } } })) }; };
 const JOBS_ON = [['trees', trees, ['top', 'soil', 'roots', 'tend', 'traps', 'clear']], ['bare ground', () => newGame(5), ['lime', 'soil', 'plant']]] as const;
 for (const large of [false, true]) for (const size of SIZES) for (const [on, orchard, jobs] of JOBS_ON) test(`the land stays where it is while blocks are marked: ${on}, ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
