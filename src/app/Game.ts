@@ -157,7 +157,7 @@ export class Game {
     if (this.#host === null) return;
     this.#go('loading');
     try {
-      const { Stage: Canvas } = await import('@render/Stage'), stage = await Canvas.create(this.#host, (done) => { this.loaded = done; this.#changed(); });
+      const { Stage: Canvas } = await import('@render/Stage'), stage = await Canvas.create(this.#host, (done) => { this.loaded = done; this.#changed(); }, this.profile.run, this.calm);
       this.#stage = stage;
       stage.onFrame((seconds) => { this.#frame(seconds); });
       stage.onGraphics((lost) => { this.graphics = lost ? 'lost' : 'fine'; this.#changed(); });
@@ -356,7 +356,7 @@ export class Game {
       return;
     }
     const state = this.screen === 'title' || this.state === null ? (this.profile.run ?? this.#show) : this.state;
-    if (state !== null) { const playing = this.screen === 'play', look: Look = { below: playing && this.below, open: playing ? this.openBlocks : null, marked: playing ? (this.held?.blocks ?? []) : [], chosen: playing ? this.chosen : null, focused: playing ? this.focused : null, clues: !playing ? 'off' : this.way !== null ? 'plain' : 'seen', evening: playing && state.phase === 'evening' }; stage.drawOrchard(state, look, seconds); this.#murmur(state, seconds); }
+    if (state !== null) { const playing = this.screen === 'play', look: Look = { below: playing && this.below, open: playing ? this.openBlocks : null, marked: playing ? (this.held?.blocks ?? []) : [], chosen: playing ? this.chosen : null, focused: playing ? this.focused : null, clues: !playing ? 'off' : this.way !== null ? 'plain' : 'seen', evening: playing && state.phase === 'evening', place: playing || this.state !== null ? 'work' : state === this.#show ? 'show' : 'title' }; stage.drawOrchard(state, look, seconds); this.#murmur(state, seconds); }
   }
   /** Birds by day, crickets in summer, a far bell in winter, and now and then a string. */
   #murmur(state: GameState, seconds: number): void {
@@ -379,10 +379,9 @@ function isForeign(text: string | null): boolean { try { const raw: unknown = JS
 function whole(text: string, strict: boolean, untouched: boolean): boolean {
   try { const raw: unknown = JSON.parse(text), { profile, writable } = parseProfile(text); return !writable || (isRecord(raw) && (!strict || ((raw['version'] === profile.version || (untouched && isWhole(raw['version'], 1))) && (raw['run'] === null || profile.run !== null)))); } catch { return false; }
 }
-/** An orchard in its good years, for behind the title. */
+/** The orchard of the show behind the title. The show grows its own trees, and nothing here tells how: no lime, no water, no rings. */
 export function showpiece(): GameState {
   const state = newGame(41);
-  state.season = 34; state.fence = true; state.irrigation = true; state.firstTruffle = 23;
-  for (const block of state.blocks) { block.tree = block.id % 3 === 1 ? 'oak' : 'hazel'; block.stock = 'certified'; block.planted = 3; block.doses = 3; block.tended = true; block.brule = block.id % 2 === 0; }
+  state.season = 34; state.fence = true; state.firstTruffle = 23;
   return state;
 }
