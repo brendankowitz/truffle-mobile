@@ -48,7 +48,7 @@ function play(seed: number, habits: Habits, stop: Stop): GameState | null {
       case 'hunt': apply(state, { type: 'hunted', result: { found: 5, of: 5, quality: 1.1 } }); break;
       case 'market': apply(state, { type: 'sell' }); break;
       // An evening without cards cannot be left, so this orchard leads nowhere.
-      case 'evening': if (state.cards.length === 0) return null; apply(state, { type: 'card', pick: 0 }); break;
+      case 'evening': if (state.cards.length === 0) return null; apply(state, { type: 'card', pick: 0, who: 'mudge' }); break;
       case 'lifeline': apply(state, { type: 'lifeline', way: habits.lifeline }); break;
       case 'won': apply(state, { type: 'stay' });
     }
@@ -90,6 +90,8 @@ const MOMENTS = {
   marketComing: [CAREFUL, (s) => s.phase === 'hunt' && s.firstTruffle !== null && after(s, { type: 'hunted', result: null }).phase === 'market'],
   market: [CAREFUL, (s) => s.phase === 'market' && s.season > 28],
   evening: [CAREFUL, (s) => dealt(s) && s.tale.length > 1 && s.season > 20],
+  /** The box by the road is the second of the two cards. */
+  roadside: [CAREFUL, (s) => dealt(s) && s.cards[1] === 'puppy'],
   /** A second year ends below zero, and nobody has come to help yet. */
   secondBadYear: [CARELESS, (s) => broke(s) && s.lifeline === null],
   lifeline: [CARELESS, ({ phase }) => phase === 'lifeline'],
@@ -131,9 +133,9 @@ export const EVERY_PAGE: Partial<Profile> = { pages: PAGE_IDS, unread: PAGE_IDS.
 
 /** The very morning that the game makes of a save, for a test that has to know where the truffles lie. */
 export function morningOf(state: GameState, { lesson = false, patient = false } = {}): Hunt {
-  const hired = !lesson && state.crop?.way === 'hire', { drive, steadiness } = hired ? NATURE.hire : NATURE.mudge, start = state.blocks[state.start ?? 0], kg = start === undefined ? 0 : cropOf(state, start).black, skill = Math.max(0.15, Math.min(1, findRate(state, hired ? 'hire' : 'mudge')));
+  const hired = !lesson && state.crop?.way === 'hire', { drive, steadiness, stamina, wander, bite } = { stamina: 5, wander: 0, bite: 1, ...(hired ? NATURE.hire : NATURE[state.dog?.name ?? 'mudge']) }, start = state.blocks[state.start ?? 0], kg = start === undefined ? 0 : cropOf(state, start).black, skill = Math.max(0.15, Math.min(1, findRate(state, hired ? 'hire' : 'mudge')));
   const { lessons, schooling } = state.dog ?? { lessons: 0, schooling: 0 };
-  return newHunt({ seed: mixSeed(state.seed, state.season * 7 + (lesson ? 3 + lessons : 1)), truffles: lesson ? 1 + Math.floor(schooling / 1.7) : truffleCount(kg), skill: lesson ? Math.max(0.5, skill) : skill, drive, steadiness, patient });
+  return newHunt({ seed: mixSeed(state.seed, state.season * 7 + (lesson ? 3 + lessons : 1)), truffles: lesson ? 1 + Math.floor(schooling / 1.7) : truffleCount(kg), skill: lesson ? Math.max(0.5, skill) : skill, drive, steadiness, stamina, wander, bite, patient });
 }
 /** Walks the same morning in node to the truffle nearest to the dog. Returns where a finger has to be for the dog to sit. */
 export function walk(hunt: Hunt): Spot {

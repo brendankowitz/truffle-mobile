@@ -25,11 +25,23 @@ people.py trevor
 things.py truffle:extra truffle:good truffle:nicked truffle:pieces app
 things.py icon:lime icon:plant icon:soil icon:roots icon:tend icon:traps icon:fence icon:water icon:work icon:tour icon:clear icon:dog icon:basket icon:bank icon:book
 things.py hunt:hazel hunt:oak ground sky:spring sky:summer sky:autumn sky:winter roots:0 roots:1 roots:2
-dogs.py mudge-kennel biscotti-kennel
-dogs.py mudge-sit mudge-dig
-dogs.py biscotti-sit biscotti-dig
-dogs.py mudge-trot
-dogs.py mudge-sniff
-dogs.py biscotti-trot
-dogs.py biscotti-sniff
+companions.py mudge-kennel biscotti-kennel
+companions.py mudge-sit mudge-dig
+companions.py biscotti-sit biscotti-dig
+companions.py mudge-trot
+companions.py mudge-sniff
+companions.py biscotti-trot
+companions.py biscotti-sniff
+companions.py dachshund-kennel dachshund-sit dachshund-dig
+companions.py dachshund-trot
+companions.py dachshund-sniff
+companions.py cavalier-kennel cavalier-sit cavalier-dig
+companions.py cavalier-trot
+companions.py cavalier-sniff
+companions.py beagle-kennel beagle-sit beagle-dig
+companions.py beagle-trot
+companions.py beagle-sniff
+companions.py piglet-kennel piglet-sit piglet-dig
+companions.py piglet-trot
+companions.py piglet-sniff
 BAKES

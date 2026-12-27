@@ -1,6 +1,8 @@
 /** Everything round the rules: what is saved, what is held, the mornings out, and the other tab. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { newDog } from '@game/cards';
+import { COMPANIONS } from '@game/content';
+import { NATURE } from '@game/dog';
 import { FIELD, praise, pull, type Hunt, type Spot } from '@game/hunt';
 import { newGame } from '@game/newGame';
 import type { GameState, Phase } from '@game/state';
@@ -911,6 +913,27 @@ describe('a morning out', () => {
       expect([state.phase, state.start, game.outing?.who, game.outing?.hunt.setup.patient]).toEqual(['hunt', 5, 'biscotti', patient]);
       expect(stage.openHunt.mock.calls[0]?.[0]).toBe(game.outing?.hunt);
     }
+  });
+  it.each(COMPANIONS)('has the %s hunt after its own nature, in a lesson and in the rows', async (who) => {
+    const { drive, steadiness, stamina, wander, bite } = NATURE[who], up = await playing({ ...winter(), dog: newDog(who) });
+    up.game.train();
+    expect(up.game.outing).toMatchObject({ who, lesson: true, hunt: { setup: { drive, steadiness, stamina, wander, bite } } });
+    up.game.endOuting(); up.game.look('mudge'); up.game.tapBlock(5); up.game.setOut();
+    expect(up.game.outing).toMatchObject({ who, lesson: false, hunt: { setup: { drive, steadiness, stamina, wander, bite } } });
+    expect(up.stage.openHunt.mock.lastCall?.[2]).toBe(who);
+  });
+  it('has the hired dog hunt as ever, whoever lives in the Kennel', async () => {
+    const { game } = await playing({ ...winter(), dog: newDog('piglet') });
+    game.look('hire'); game.tapBlock(5); game.setOut();
+    const { seed, truffles, skill, ...nature } = (game.outing?.hunt as Hunt).setup;
+    expect([game.outing?.who, seed > 0, truffles > 0, skill]).toEqual(['biscotti', true, true, 0.8]);
+    expect(nature).toEqual({ ...NATURE.hire, patient: false });
+  });
+  it.each([['piglet', 'mudge', 'oink'], ['piglet', 'hire', 'bark'], ['beagle', 'mudge', 'bark']] as const)('is opened by the voice of whoever goes: with a %s, by way of %s, %s', async (who, way, cue) => {
+    const { game } = await playing({ ...winter(), dog: newDog(who) }), sound = vi.spyOn(game, 'sound');
+    game.look(way); game.tapBlock(5); game.setOut();
+    await vi.waitFor(() => { expect(game.outing?.ready).toBe(true); });
+    expect(sound.mock.calls.map(([name]) => name).filter((name) => name === 'oink' || name === 'bark')).toEqual([cue]);
   });
   it.each(['endOuting', 'skipOuting'] as const)('goes to market on %s', async (way) => {
     const { game, stage, state } = await setOut();

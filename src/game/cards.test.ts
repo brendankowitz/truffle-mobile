@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { CARDS, deal, isCard, newDog, type CardId } from './cards';
+import { BOX, CARDS, COMPANION_NAMES, deal, isCard, newDog, type CardId } from './cards';
+import { COMPANIONS } from './content';
+import { NATURE, playWith, teach } from './dog';
 import { newGame } from './newGame';
 import type { GameState } from './state';
 import { apply, billOf } from './step';
+import { randomRun } from './testing';
 
 describe('the evening deal', () => {
   // Somebody who plants nothing has few cards that can turn up at all.
@@ -53,6 +56,52 @@ describe('what was dealt before', () => {
   });
 });
 
+describe('a day at the river', () => {
+  it.each(COMPANIONS)('is dealt while the %s can still trust more, and then not', (name) => {
+    const { trust } = NATURE[name], state = newGame(1), offered = (bond: number): boolean => CARDS.rest.when({ ...state, dog: { ...newDog(name), bond } });
+    expect([offered(0), offered(trust - 0.1), offered(trust)]).toEqual([true, true, false]);
+    expect(CARDS.rest.when(state), 'with nobody there').toBe(false);
+  });
+  it('is not dealt when rounding alone keeps a carried Mudge short of all its trust', () => {
+    const dog = { ...newDog(), bond: 6 };
+    for (const twice of [false, false, false, true, true]) {
+      Object.assign(dog, { lessons: 0, played: false });
+      if (twice) { teach(dog, 1); teach(dog, 1); }
+      playWith(dog);
+    }
+    expect(dog.bond).toBeLessThan(10);
+    expect(dog.bond).toBeCloseTo(10, 10);
+    expect(CARDS.rest.when({ ...newGame(1), dog })).toBe(false);
+  });
+  it('is dealt while a tenth can still be won', () => {
+    expect(CARDS.rest.when({ ...newGame(1), dog: { ...newDog('dachshund'), bond: 7.9 } })).toBe(true);
+  });
+  it.each(COMPANIONS)('can still be taken when a save holds it, however much the %s trusts', (name) => {
+    const { trust } = NATURE[name], state = newGame(1);
+    apply(state, { type: 'end' });
+    Object.assign(state, { cards: ['rest', 'sleep'], dog: { ...newDog(name), bond: trust } });
+    const { season } = state;
+    apply(state, { type: 'card', pick: 0 });
+    expect([state.season, state.phase, state.cards, state.dog?.bond]).toEqual([season + 1, 'work', [], trust]);
+  });
+  it('leaves two cards for every evening, whoever is there and with all its trust', () => {
+    let deals = 0;
+    for (let seed = 0; seed < 60; seed += 1) randomRun(seed, (run, command) => {
+      apply(run, command);
+      if (run.phase !== 'evening') return;
+      for (const name of COMPANIONS) for (const schooling of [0, 5]) {
+        const state = JSON.parse(JSON.stringify(run)) as GameState;
+        state.dog = { ...newDog(name), bond: NATURE[name].trust, schooling };
+        for (let evening = 0; evening < 4; evening += 1) {
+          deal(state); deals += 1;
+          expect([state.cards.filter(isCard).length, new Set(state.cards).size, state.cards.includes('rest')], `seed ${seed}, season ${state.season}, ${name}: ${state.cards.join()}`).toEqual([2, 2, false]);
+        }
+      }
+    });
+    expect(deals).toBeGreaterThan(5_000);
+  });
+});
+
 describe('oyster shells', () => {
   it('sweetens every block a little and never sours one', () => {
     const state = newGame(1), before = [6, 8.05, 8.1, 8.6];
@@ -97,7 +146,7 @@ const played = (id: CardId, more: Partial<GameState> = {}): { state: GameState; 
 // One row for every card: a new card does not get past without saying here what it does.
 const DOES: Readonly<Record<CardId, () => void>> = {
   bore: () => { const { state, money } = played('bore'); expect([state.irrigation, money]).toEqual([true, -2_500]); },
-  puppy: () => { const { state, money } = played('puppy'); expect([state.dog?.name, money]).toEqual(['mudge', -800]); },
+  puppy: () => { const { state, money } = played('puppy'); expect([state.dog?.name, money]).toEqual(['mudge', -800]); for (const who of COMPANIONS) { const other = orchard(); CARDS.puppy.play(other, who); expect([other.dog?.name, other.news]).toEqual([who, [{ what: COMPANION_NAMES[who], amount: -BOX }]]); } },
   limeTruck: () => { const { state } = played('limeTruck'); expect(billOf(state, 'lime', 5).cash).toBe(163); expect(billOf(state, 'top', 10).cash).toBe(125); },
   shells: () => { const { state } = played('shells'); expect(state.blocks[0]?.ph).toBeGreaterThan(7); expect(state.perks.labour).toBe(-1); },
   sheep: () => { const { state, money } = played('sheep'); expect(money).toBe(400); expect(state.blocks[0]?.roots).toBeLessThan(40); expect(state.blocks[1]?.roots).toBeLessThan(60); expect(state.blocks[2]?.roots).toBe(0); },

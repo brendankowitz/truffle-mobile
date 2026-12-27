@@ -1,5 +1,5 @@
 /** The only way the game moves on: one command from the player at a time. There is no clock. */
-import { CARDS, deal, isCard, newDog, readRoots } from './cards';
+import { CARDS, COMPANION_NAMES, deal, isCard, newDog, readRoots } from './cards';
 import { isWhole } from './check';
 import { BLOCKS, COSTS, CONTRACTS, FENCE, GROUND, IRRIGATION, isCompanion, JOBS, LABOUR, LAST_SEASON, LIFELINES, OFF_FARM, PUPPY, SALE, seasonOf, STOCKS, TOUR, TREES_A_BLOCK, yearOf, type Companion, type JobId, type Lifeline, type Stock, type Tree } from './content';
 import { findRate, NATURE, playWith, teach } from './dog';
@@ -27,7 +27,8 @@ export type Command =
   | { readonly type: 'hunted'; readonly result: HuntResult | null }
   | { readonly type: 'sell' }
   | { readonly type: 'end' }
-  | { readonly type: 'card'; readonly pick: number }
+  /** `who` is for the box by the road alone, as it is for a puppy. */
+  | { readonly type: 'card'; readonly pick: number; readonly who?: Companion }
   | { readonly type: 'lifeline'; readonly way: Lifeline }
   | { readonly type: 'stay' | 'finish' };
 
@@ -188,7 +189,7 @@ export function apply(state: GameState, command: Command): void {
       const { what, who = 'mudge' } = command, price = { fence: FENCE, water: IRRIGATION, puppy: PUPPY }[what], has = { fence: state.fence, water: state.irrigation, puppy: state.dog !== null }[what], labour = what === 'puppy' ? 0 : 1;
       if (has || (what === 'puppy' && !isCompanion(who)) || state.cash < price || state.labour < labour) return;
       state.labour -= labour;
-      if (what === 'fence') { state.fence = true; book(state, 'Fence', -price); } else if (what === 'water') { state.irrigation = true; book(state, 'Irrigation', -price); } else { state.dog = newDog(who); book(state, { mudge: 'Mudge', dachshund: 'Dachshund', cavalier: 'Cavalier', beagle: 'Beagle', piglet: 'Piglet' }[who], -price); }
+      if (what === 'fence') { state.fence = true; book(state, 'Fence', -price); } else if (what === 'water') { state.irrigation = true; book(state, 'Irrigation', -price); } else { state.dog = newDog(who); book(state, COMPANION_NAMES[who], -price); }
       return;
     }
     case 'work': {
@@ -241,7 +242,7 @@ export function apply(state: GameState, command: Command): void {
     case 'hunted': if (phase === 'hunt') hunted(state, command.result); return;
     case 'sell': if (phase === 'market') { sell(state); state.phase = 'work'; checkGoal(state); } return;
     case 'end': if (phase === 'work') endSeason(state); return;
-    case 'card': { const id = state.cards[command.pick]; if (phase !== 'evening' || id === undefined || !isCard(id)) return; CARDS[id].play(state); state.cards = []; nextSeason(state); return; }
+    case 'card': { const { pick, who = 'mudge' } = command, id = state.cards[pick]; if (phase !== 'evening' || id === undefined || !isCard(id) || (id === 'puppy' && !isCompanion(who))) return; CARDS[id].play(state, who); state.cards = []; nextSeason(state); return; }
     case 'lifeline':
       if (phase !== 'lifeline') return;
       state.lifeline = command.way; state.strikes = 0; book(state, { share: 'Aurum buys a quarter', coop: 'The co-op’s advance', caravan: 'Ferris’s caravan' }[command.way], LIFELINES[command.way].cash);
