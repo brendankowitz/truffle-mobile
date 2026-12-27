@@ -35,6 +35,16 @@ const come = async (): Promise<void> => { for (let i = 0; i < 5; i += 1) await v
 const during = (ms: number): Set<string | undefined> => { const met = new Set<string | undefined>(); for (let t = 0; t < ms; t += 20) { met.add(seen()[0]); vi.advanceTimersByTime(20); } return met; };
 const face = (who: Person = 'pip', line = LINE, still = false): React.ReactElement => <Face who={who} line={line} still={still} />;
 
+it('leaves out the one pose that cannot be made, and says nothing of it', async () => {
+  const lost = vi.fn(); process.on('unhandledRejection', lost);
+  let nth = 0;
+  vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((done) => { nth += 1; done(nth === 2 ? null : new Blob()); });
+  render(face('okafor')); await come();
+  expect(pictures()).toHaveLength(5);
+  vi.useRealTimers(); await new Promise((next) => { setTimeout(next, 20); });
+  expect(lost).not.toHaveBeenCalled();
+  process.off('unhandledRejection', lost); vi.useFakeTimers();
+});
 // These come first, each with somebody else: what has been put together once is kept for as long as the page is open.
 it.each([['more', 'ferris'], ['look', 'okafor'], ['talk', 'ferris']] as const)('stays as it is, whole, when %s never comes, and tries again for the next one', async (part, who) => {
   gone = new RegExp(`face-${who}-${part}`);

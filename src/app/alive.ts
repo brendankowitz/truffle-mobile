@@ -39,14 +39,16 @@ async function patched(rest: HTMLImageElement, strip: HTMLImageElement, [x = 0, 
 /** Where each pose is, by the strip. Kept for as long as the page is open, as the tip comes and goes all the time. */
 const known = new Map<string, Promise<ReadonlyMap<string, string>>>();
 async function find({ rest, whole, strip }: Cast): Promise<ReadonlyMap<string, string>> {
-  const [base, patches] = await Promise.all([rest, strip].map((name) => fetched(urlOf(name)))), all = Object.entries(whole).map(([pose, name]) => [pose, Promise.resolve(urlOf(name))] as const);
+  const [base, patches] = await Promise.all([rest, strip].map((name) => fetched(urlOf(name)))), all = Object.entries(whole).map(([pose, name]) => Promise.resolve([pose, urlOf(name)] as readonly [string, string | null]));
   // Without the patches there is still the blink, and one mouth to talk with.
   if (base !== undefined && patches !== undefined && isTrue()) for (const [name, at] of Object.entries(FRAMES)) if (name.startsWith(`${strip}:`)) {
-    all.push([name.slice(strip.length + 1), patched(base, patches, at)]);
+    const pose = name.slice(strip.length + 1);
+    all.push(patched(base, patches, at).then((url) => [pose, url] as const, () => [pose, null] as const));
     // Safari holds the page up for each, so there is a breath between them. Chrome does them when it has nothing else to do, up to a second later, so none waits for the one before.
     await new Promise((next) => { setTimeout(next); });
   }
-  return new Map(await Promise.all(all.map(async ([pose, url]) => [pose, await url] as const)));
+  // Each on its own. One that cannot be made is left out, and those that were made are not lost with it.
+  return new Map((await Promise.all(all)).flatMap(([pose, url]) => (url === null ? [] : [[pose, url] as const])));
 }
 function posesOf(cast: Cast): Promise<ReadonlyMap<string, string>> {
   const had = known.get(cast.strip) ?? find(cast);
