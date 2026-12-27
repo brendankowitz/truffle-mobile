@@ -2,6 +2,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { GameState } from '@game/state';
+import { newDog } from '@game/cards';
 import { newGame } from '@game/newGame';
 import { ENDINGS } from '../story/endings';
 import { EVENT_WORDS } from '../story/events';
@@ -15,7 +16,7 @@ vi.mock('./alive', () => ({ live: ([seat]: readonly (readonly [HTMLImageElement,
 beforeEach(() => { stubMedia(); told.length = 0; });
 afterEach(cleanup);
 
-const show = (state: GameState): void => { render(<Play game={new Game({ read: () => null, write: () => true })} state={state} />); };
+const show = (state: GameState, how: (game: Game) => void = () => undefined): void => { const game = new Game({ read: () => null, write: () => true }); how(game); render(<Play game={game} state={state} />); };
 it.each(Object.entries(EVENT_WORDS))('lets nobody smile at an event but Ferris on cabbage day: %s', (id, { told: [line = ''] }) => {
   show(reach((s) => s.phase === 'event' && s.event?.id === id && s.event.step === 'ask'));
   expect(told).toEqual([[line, id === 'cabbage']]);
@@ -24,9 +25,10 @@ it.each(['won', 'short', 'fallow'] as const)('lets nobody smile at the end of a 
   show(Object.assign(newGame(5), { phase: 'over', ending, season: 43 } satisfies Partial<GameState>));
   expect(told).toEqual([[ENDINGS[ending].said, ending === 'won']]);
 });
-it('lets nobody live under a sheet', () => {
-  show(newGame(5));
-  expect([...living]).toEqual(['face-pip-look']);
+it('lets nobody live under a sheet, neither in the tip nor in the Kennel', () => {
+  const state = Object.assign(newGame(5), { season: 5, dog: newDog('beagle') });
+  show(state, (game) => { game.tab = 'kennel'; });
+  expect([...living].sort()).toEqual(['face-pip-look', 'kennel-beagle']);
   // The ledger is opened by a tap.
   screen.getByTestId('cash').click();
   return vi.waitFor(() => { expect(screen.getByRole('dialog')).toBeTruthy(); expect([...living]).toEqual([]); });

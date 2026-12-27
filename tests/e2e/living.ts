@@ -29,4 +29,4 @@ export const apart = (page: Page, one: string, other: string, part = 1): Promise
   return a.slice(0, a.length * share).reduce((most, value, i) => Math.max(most, Math.abs(value - (b[i] ?? 0))), 0);
 }, [[one, other], part] as const);
 /** The places of all that can be pressed or read. */
-export const boxes = (page: Page): Promise<string[]> => page.evaluate(() => [...document.querySelectorAll('main :is(button, p, b, small, em, h2, h3, .face, .sheet, .dock)')].map((one) => { const { left, top, width, height } = one.getBoundingClientRect(); return `${one.tagName} ${one.className} ${[left, top, width, height].join()}`; }));
+export const boxes = (page: Page): Promise<string[]> => page.evaluate(() => [...document.querySelectorAll('main :is(button, p, b, small, em, h2, h3, .face, .animal, .kennel, .sheet, .dock)')].map((one) => { const { left, top, width, height } = one.getBoundingClientRect(); return `${one.tagName} ${one.className} ${[left, top, width, height].join()}`; }));

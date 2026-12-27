@@ -62,7 +62,7 @@ function Farmstead({ game, state }: Props): ReactElement {
       <div className={`dock ${picking ? 'picking' : ''}`} ref={bottom} inert={covered}>
         {!picking && <Advice game={game} state={state} covered={covered} saidRef={game.said} />}
         <div className="panel" key={game.tab} tabIndex={-1}>
-          {game.tab === 'ground' && <Ground game={game} state={state} />}{game.tab === 'farm' && <Farm game={game} state={state} />}{game.tab === 'kennel' && <Kennel game={game} state={state} />}{game.tab === 'bank' && <Bank game={game} state={state} />}
+          {game.tab === 'ground' && <Ground game={game} state={state} />}{game.tab === 'farm' && <Farm game={game} state={state} />}{game.tab === 'kennel' && <Kennel game={game} state={state} still={game.calm || covered} />}{game.tab === 'bank' && <Bank game={game} state={state} />}
         </div>
         <nav className="tabs">{TABS.map(({ id, name, icon }) => <button key={id} type="button" aria-current={game.tab === id ? 'page' : undefined} onClick={() => { game.go(id); }}><Picture name={`icon-${icon}`} />{name}</button>)}<End game={game} state={state} /></nav>
       </div>

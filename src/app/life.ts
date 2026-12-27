@@ -8,7 +8,7 @@ export type Chance = () => number;
 export type Has = (pose: string) => boolean;
 
 /** The least and the most of each, in milliseconds. */
-export const LASTS = { word: [105, 195], blink: [90, 140], glance: [800, 1_500], smile: [1_000, 1_700], rest: [2_600, 6_800] } as const satisfies Record<string, readonly [number, number]>;
+export const LASTS = { word: [105, 195], blink: [90, 140], glance: [800, 1_500], smile: [1_000, 1_700], rest: [2_600, 6_800], pause: [3_200, 8_000], wag: [90, 130], turn: [90, 120], tilt: [1_100, 2_200], gap: [1_400, 3_400] } as const satisfies Record<string, readonly [number, number]>;
 /** For how many words a line is talked, and one closed mouth goes with each. */
 export const wordsOf = (line: string): number => Math.ceil(Math.min(16, Math.ceil(line.length / 7)) / 2);
 
@@ -27,5 +27,39 @@ export function* adviser(line: string, glad: boolean, chance: Chance, has: Has):
     if (more && act !== null && has(act)) { yield beat(act, act); more = false; continue; }
     if (roll > 0.8) { yield beat('blink'); yield beat('blink', 'blink'); }
     more = true;
+  }
+}
+
+/** The animal that is looked at. It mostly blinks, and now and then wags its tail or holds its head to one side, but neither of these twice running. One that has just been `picked` wags at once. */
+export function* chosen(picked: boolean, chance: Chance, has: Has): Generator<Beat, never, undefined> {
+  const beat = beatsBy(chance);
+  function* wag(times: number): Generator<Beat, void, undefined> {
+    // The eyes and the tail are far enough apart to move together. Nothing else is.
+    const shut = chance() < 0.4 && has('blink+tail1') ? 1 : -1;
+    for (let i = 0; i < times; i += 1) { yield beat('wag', i === shut ? 'blink+tail1' : 'tail1'); yield beat('wag'); yield beat('wag', 'tail2'); yield beat('wag'); }
+  }
+  if (picked) {
+    // Its tail is on its way. Whoever waits longer than this no longer thinks of the tap.
+    for (let i = 0; i < 20 && !has('tail2'); i += 1) yield { pose: null, ms: 100 };
+    if (has('tail2')) yield* wag(3);
+  }
+  for (let last = ''; ;) {
+    yield beat('pause');
+    const roll = chance(), act = roll < 0.25 && has('tail2') ? 'wag' : roll > 0.75 && has('tilt3') ? 'tilt' : 'blink';
+    if (act === 'blink' || act === last) { last = ''; if (has('blink')) yield beat('blink', 'blink'); continue; }
+    last = act;
+    if (act === 'wag') yield* wag(2);
+    else { yield beat('turn', 'tilt1'); yield beat('tilt', 'tilt2'); yield beat('turn', 'tilt3'); }
+  }
+}
+
+/** The `count` that stand beside it, in a row. Now and then one of them blinks: not one of the last two, and not the next one along when those two were neighbours, or it would run down the row. */
+export function* others(count: number, chance: Chance): Generator<Beat, never, undefined> {
+  const beat = beatsBy(chance);
+  for (let last = NaN, before = NaN; ;) {
+    yield beat('gap');
+    const all = Array.from({ length: count }, (_, i) => i), free = all.filter((one) => one !== last && one !== before && !(Math.abs(last - before) === 1 && one === last + last - before)), some = free.length > 0 ? free : all, who = some[Math.floor(chance() * some.length)] ?? 0;
+    yield { ...beat('blink', 'blink'), who };
+    before = last; last = who;
   }
 }

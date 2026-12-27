@@ -109,7 +109,7 @@ function Evening({ game, state }: Props): ReactElement {
   // Nothing is paid and nothing saved until somebody has been chosen, so it is no phase of the game: a page that is closed here opens on the two cards.
   if (box !== null) return (
     <Sheet title={cardWordsFor('puppy', 'mudge').title} name="box">
-      <Chooser price={BOX} patient={game.profile.settings.patient} look={() => { game.sound('tap'); }} bring={(who) => { game.do({ type: 'card', pick: box, who }); game.speak(); }} />
+      <Chooser price={BOX} patient={game.profile.settings.patient} still={game.calm} look={() => { game.sound('tap'); }} bring={(who) => { game.do({ type: 'card', pick: box, who }); game.speak(); }} />
       <button type="button" className="go dim whole" data-testid="cards" onClick={() => { game.sound('card'); setBox(null); }}>Back to the two cards</button>
     </Sheet>
   );

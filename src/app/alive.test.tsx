@@ -1,7 +1,10 @@
 /** Portraits on a page that is hidden, scrolled and closed, and without their pictures. The drawing itself is for the browser tests. */
 import '@testing-library/jest-dom/vitest';
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { COMPANIONS, type Companion } from '@game/content';
+import { Animal } from './components/Animal';
+import { Chooser } from './components/Chooser';
 import { Face } from './components/Parts';
 import frames from '../../design/art/frames.json';
 import type { Person } from '../story/people';
@@ -162,4 +165,99 @@ it('shows nothing of whoever spoke before, and talks again for a new line only',
   expect(during(1_500)).toEqual(new Set(['look']));
   rerender(face('trevor', 'Same again next season.')); await come();
   expect(during(1_500)).toContain('talk');
+});
+
+/** What is seen of an animal: `rest`, or the address of what was made. */
+const poseOf = (box: Element | null): string => { const all = [...box?.querySelectorAll('img') ?? []].filter(({ style }) => style.visibility !== 'hidden'); expect(all).toHaveLength(1); return all[0]?.src.startsWith('blob') === true ? all[0].src : 'rest'; };
+const chooser = (still = false): React.ReactElement => <Chooser price={2_500} patient={false} still={still} look={() => undefined} bring={() => undefined} />;
+const tile = (who: Companion): Element | null => screen.getByTestId(`who-${who}`).querySelector('.animal'), large = (who: Companion): Element | null => document.querySelectorAll('.about .animal')[COMPANIONS.indexOf(who)] ?? null;
+const poses = (box: Element | null): number => (box?.querySelectorAll('img').length ?? 0) - 1;
+/** As if it were shown large. jsdom lays nothing out. */
+const roomy = (is = true): void => { HTMLElement.prototype.getClientRects = () => (is ? [1] : []) as unknown as DOMRectList; };
+afterEach(() => { roomy(false); });
+
+it.each([true, false])('gives the chosen one everything where it is large, or else on its tile, and the rest a blink: large %s', async (big) => {
+  roomy(big);
+  const { unmount } = render(chooser()); await ready();
+  expect(COMPANIONS.map((who) => [poses(tile(who)), poses(large(who))])).toEqual([big ? [1, 7] : [7, 0], [1, 0], [1, 0], [1, 0], [1, 0]]);
+  // The two of the chosen one share their blink.
+  expect(kept.size).toBe(11);
+  // A phone that is turned has room for it, or has none any more.
+  roomy(!big); window.dispatchEvent(new Event('resize')); await ready();
+  expect([poses(tile('mudge')), poses(large('mudge'))]).toEqual(big ? [7, 0] : [1, 7]);
+  expect(kept.size).toBe(11);
+  unmount(); await come();
+  expect([kept.size, vi.getTimerCount(), watched.size]).toEqual([0, 0, 0]);
+});
+it('makes one picture at a time, the tail of the chosen one first, and a blink with the tail out of both', async () => {
+  render(<Animal who="biscotti" still={false} />);
+  await vi.advanceTimersByTimeAsync(399);
+  expect(drawn).toEqual([]);
+  const met: number[] = [];
+  for (let i = 0; i < 60; i += 1) { await vi.advanceTimersByTimeAsync(20); met.push(drawn.filter(([what]) => what === 'kennel-biscotti').length); }
+  expect(Math.max(...met.map((many, i) => many - (met[i - 1] ?? 0)))).toBe(1);
+  const put = drawn.filter(([what]) => what === 'idle-biscotti'), of = (pose: string): readonly number[] => FRAMES[`idle-biscotti:${pose}`] ?? [];
+  expect(put.map((at) => at.slice(1, 7))).toEqual(['tail1', 'tail2', 'blink', 'blink', 'tail1', 'tilt1', 'tilt2', 'tilt3'].map(of));
+  expect(met.at(-1)).toBe(7);
+});
+it('makes nothing while somebody has a finger or a key on the page, nor right after', async () => {
+  render(<Animal who="biscotti" still={false} />);
+  for (let i = 0; i < 30; i += 1) { fireEvent[(['pointerDown', 'pointerMove', 'pointerUp', 'keyDown'] as const)[i % 4] ?? 'pointerUp'](document.body); await vi.advanceTimersByTimeAsync(200); }
+  expect(drawn).toEqual([]);
+  await ready();
+  expect(kept.size).toBe(7);
+});
+it('does not pile up when all five are looked at quickly, and lets go of whoever is no longer chosen', async () => {
+  roomy(); render(chooser()); await ready();
+  const before = drawn.length;
+  for (let round = 0; round < 3; round += 1) for (const who of COMPANIONS) { fireEvent.click(screen.getByTestId(`who-${who}`)); await vi.advanceTimersByTimeAsync(100); }
+  expect(drawn.length).toBe(before);
+  expect(kept.size).toBe(5);
+  await ready();
+  // Nobody else was put together on the way: six for the last one, whose blink was there.
+  expect(drawn.slice(before).filter(([what]) => String(what).startsWith('kennel')).map(([what]) => what)).toEqual(Array.from({ length: 6 }, () => 'kennel-piglet'));
+  expect([kept.size, poses(large('piglet')), poses(large('mudge'))]).toEqual([11, 7, 0]);
+  expect(vi.getTimerCount()).toBe(1);
+});
+it('wags when it is picked, and not when the choice opens', async () => {
+  roomy(); render(chooser());
+  for (let t = 0; t < 2_000; t += 20) { expect(poseOf(large('mudge'))).toBe('rest'); await vi.advanceTimersByTimeAsync(20); }
+  fireEvent.click(screen.getByTestId('who-beagle'));
+  const met = new Set<string>();
+  for (let t = 0; t < 1_500; t += 20) { met.add(poseOf(large('beagle'))); await vi.advanceTimersByTimeAsync(20); }
+  expect(met.size).toBe(3);
+});
+it('has no two of the others blink at once, however long one looks', async () => {
+  vi.mocked(Math.random).mockRestore();
+  roomy(); render(chooser()); await ready();
+  const met = new Set<Companion>();
+  for (let t = 0; t < 400_000; t += 45) { vi.advanceTimersByTime(45); const shut = COMPANIONS.filter((who) => tile(who)?.querySelector<HTMLImageElement>(':scope > img')?.style.visibility === 'hidden'); expect(shut.length).toBeLessThan(2); for (const who of shut) met.add(who); }
+  expect(met.size).toBe(5);
+}, 20_000);
+it('begins a tilt from the start after it was out of sight in the middle of one', async () => {
+  // Above three quarters it tilts its head.
+  vi.mocked(Math.random).mockReturnValue(0.9);
+  const { container } = render(<Animal who="mudge" still={false} />), box = container; await ready();
+  const next = (): string => { const was = poseOf(box); let now = was; for (let t = 0; now === was && t < 20_000; t += 10) { vi.advanceTimersByTime(10); now = poseOf(box); } return now; };
+  const [one, two, three] = [next(), next(), next()];
+  expect(new Set([one, two, three, next()]).size).toBe(4);
+  // A blink, and then the next tilt.
+  next(); expect(next()).toBe('rest'); expect(next()).toBe(one);
+  hide(true); expect(poseOf(box)).toBe('rest');
+  hide(false);
+  while (poseOf(box) === 'rest') vi.advanceTimersByTime(10);
+  expect([two, three]).not.toContain(poseOf(box));
+});
+it('leaves the animals at rest with less movement', async () => {
+  roomy(); const { rerender } = render(chooser(true)); await ready();
+  expect([drawn, vi.getTimerCount(), document.querySelector('.poses')]).toEqual([[], 0, null]);
+  rerender(chooser()); await ready();
+  expect(poses(large('mudge'))).toBe(7);
+  rerender(chooser(true)); await come();
+  expect([kept.size, vi.getTimerCount(), document.querySelector('.poses')]).toEqual([0, 0, null]);
+});
+it('leaves an animal at rest whose strip never comes, and the rest of the row alone', async () => {
+  gone = /idle-(mudge|beagle)/; roomy(); render(chooser()); await ready();
+  expect(COMPANIONS.map((who) => poses(tile(who)) + poses(large(who)))).toEqual([0, 1, 1, 0, 1]);
+  for (let t = 0; t < 30_000; t += 40) { vi.advanceTimersByTime(40); expect([poseOf(tile('mudge')), poseOf(large('mudge')), poseOf(tile('beagle'))]).toEqual(['rest', 'rest', 'rest']); }
 });
