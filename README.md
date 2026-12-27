@@ -17,6 +17,8 @@ Mags Hale has left you Trufflewick: one hectare near Gisborne, New Zealand, a $3
 PATIENT on the front. You have ten orchard years, and one before them to get the ground ready. To win, bring in 20 kg of
 black truffle in one winter and pay the loan back. It is played upright, on a phone, with one thumb.
 
+![Three screens. The title: an orchard in autumn colours on a block of land, with Mudge sitting in front. The letter: Trufflewick is yours, and the goal is one winter with 20 kg of black truffle and the loan paid back. The first job: all 20 blocks ticked for lime, which takes 4 labour and $1,300.](docs/screenshots/start.jpg)
+
 **What matters is under the ground.** You cannot see how sour the soil is, or what grows on the roots. A test
 costs money and tells you how things were that day. Bare rings in the grass and flies on a still winter's day are free.
 
@@ -31,6 +33,8 @@ to decide. When a year ends below zero the bank gets nervous. After two in a row
 **Then comes the hunt.** On a winter morning you lead your companion between the trees. The scent drifts with the wind. When
 it sits down, praise it quickly, and lift the truffle slowly.
 
+![Three screens. Summer of year 4: hazels with bare rings in the grass around them, a beagle sitting in front, and six jobs to choose from. Look below: the same blocks with their roots and the pH that was measured in each. An evening in autumn: a storm has cost $500, and there are two cards to pick from, Truffle butter and Oyster shells.](docs/screenshots/grow.jpg)
+
 ## Who hunts with you
 
 You bring home one companion for a run, and train it for some seasons before it is any good.
@@ -43,16 +47,21 @@ You bring home one companion for a run, and train it for some seasons before it 
 
 None of them is a wrong choice. If you have nobody, you can hire a dog called Biscotti for the winter.
 
+![Three screens. The Kennel: Mudge, a dachshund, a cavalier, a beagle and a piglet side by side, with the piglet chosen for $2,500. A winter morning: a cavalier sits between bare hazels and looks at you, over a button that says Good dog. The lift: a black truffle halfway out of the ground, and the words Draw it up slowly.](docs/screenshots/hunt.jpg)
+
 ## A living orchard
 
 A season is one day. The sun rises when it opens and sinks as you use up your work. Clouds pass, gusts bend the
-trees and carry petals, leaves or snow, and your companion goes for a walk by itself. None of it is a hint: the
-ground speaks only through rings and flies. A setting keeps everything still.
+trees and carry petals, leaves or snow, and your companion goes for a walk by itself. In the Kennel the animals blink,
+wag and tilt their heads. None of it is a hint: the ground speaks only through rings and
+flies. A setting keeps everything still.
 
 ## How far along it is
 
 One orchard, Gisborne, can be played from the first lime to the end of year 10. After that, "What the ground knew"
 shows your worst block, and when you could have noticed. The next orchard starts with a little of what you had.
+
+![Three screens. The market: 29 kg on the scales, sold for $21,039. The win in year 9: the gate stands straight, and Ms Adaeze Okafor of the bank says that the loan is cleared in full. The end of another run: What the ground knew, where block A1 gave nothing because it was planted at pH 6.9, too sour.](docs/screenshots/harvest.jpg)
 
 The Almanac has real facts about truffles. [The technical notes](docs/technical.md#the-almanacs-facts) list the source
 of each, and what could not be checked. The numbers in the game are made to play well, not to plan an orchard with.
