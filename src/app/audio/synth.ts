@@ -40,6 +40,8 @@ export const RECIPES: Readonly<Record<CueName, readonly Layer[]>> = {
   season: [...string(0, 196, 0.13, 1.6), ...string(0.18, 294, 0.1, 1.5), ...string(0.36, 440, 0.09, 1.6)],
   card: [{ wave: 'noise', filter: 'bandpass', q: 1, from: 3000, to: 1500, seconds: 0.09, level: 0.2 }],
   bark: [{ wave: 'sawtooth', from: 330, to: 170, seconds: 0.1, attack: 0.01, level: 0.16 }, { wave: 'noise', filter: 'bandpass', q: 2, from: 1100, to: 600, seconds: 0.09, level: 0.24 }],
+  // Up through the nose, and down again.
+  oink: [{ wave: 'sawtooth', from: 260, to: 520, seconds: 0.09, attack: 0.02, level: 0.045 }, { wave: 'noise', filter: 'bandpass', q: 4, from: 900, to: 1500, seconds: 0.1, attack: 0.02, level: 0.11 }, { wave: 'sawtooth', at: 0.09, from: 540, to: 230, seconds: 0.14, attack: 0.01, level: 0.055 }, { wave: 'noise', filter: 'bandpass', q: 3, at: 0.1, from: 1300, to: 600, seconds: 0.12, attack: 0.01, level: 0.1 }],
   // Three quick breaths through a wet nose.
   whiff: [0, 0.12, 0.24].map((at) => ({ wave: 'noise', filter: 'bandpass', q: 2.4, at, from: 1500, to: 2300, seconds: 0.08, attack: 0.02, level: 0.16 })),
   sit: [...string(0, 523, 0.11, 0.8), ...string(0.12, 784, 0.1, 1)],

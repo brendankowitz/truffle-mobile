@@ -19,7 +19,7 @@ export interface Habits {
 export const CAREFUL: Habits = { doses: 3, tree: () => 'hazel', stock: 'certified', fence: true, water: true, tests: true, tends: true, top: true, way: 'hire', works: true, signs: 0.7, repays: true, well: 0.7, borrows: false };
 /** Goes without water, and so will not take the card that brings it. */
 export const NO_WATER: Partial<Habits> = { water: false, refuses: ['bore'] };
-/** Raises a companion of its choice, and so will not take the card that brings Mudge first. */
+/** Raises a companion of its choice, and so will not take the card that would bring one in another season. */
 export const raises = (who: Companion): Partial<Habits> => ({ way: 'mudge', who, refuses: ['puppy'] });
 /** `hands` holds the cards that each evening dealt, so that the deal can be checked over whole runs. `drySummers` counts those of years 5 to 10, when there is a crop to lose. */
 export interface Run { readonly state: GameState; readonly wonIn: number | null; readonly lifelineIn: number | null; readonly hands: readonly (readonly string[])[]; readonly drySummers: number }

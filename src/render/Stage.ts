@@ -5,7 +5,9 @@ import type { Tree } from '@game/content';
 import type { Hunt, Spot } from '@game/hunt';
 import type { GameState } from '@game/state';
 import { Art, type DogName } from './art';
+import { skyOf } from './Heavens';
 import { blockAt, type Point } from './layout';
+import { opensIn } from './life';
 import { Morning } from './Morning';
 import { Orchard, type Look } from './Orchard';
 
@@ -20,16 +22,17 @@ export class Stage {
   #room = { top: 0, bottom: 0, near: false };
   #fitted: () => void = () => undefined;
   private constructor(app: Application, art: Art) {
-    this.#app = app; this.#art = art; this.#orchard = new Orchard(art); app.stage.addChild(this.#orchard.view);
+    this.#app = app; this.#art = art; this.#orchard = new Orchard(art, Math.floor(Math.random() * 2 ** 31)); app.stage.addChild(this.#orchard.view);
     app.renderer.on('resize', () => { this.#fit(); });
     this.#fit();
   }
-  static async create(host: HTMLElement, progress: (done: number) => void): Promise<Stage> {
+  /** `run` is what lies behind the title at first, or null for the show, and `still` whether nothing may move there. */
+  static async create(host: HTMLElement, progress: (done: number) => void, run: GameState | null, still: boolean): Promise<Stage> {
     const app = new Application();
     // Past 2 the eye gains nothing and the phone gets hot.
     await app.init({ resizeTo: host, background: 0xe9dfc4, antialias: true, autoDensity: true, preference: 'webgl', resolution: Math.min(2, window.devicePixelRatio) });
     let art: Art;
-    try { await document.fonts.load('900 20px Vollkorn'); art = await Art.load(progress); } catch (error) { app.destroy(); throw error; }
+    try { await document.fonts.load('900 20px Vollkorn'); art = await Art.load(progress, skyOf(opensIn(run, still))); } catch (error) { app.destroy(); throw error; }
     app.canvas.setAttribute('aria-hidden', 'true');
     host.appendChild(app.canvas);
     return new Stage(app, art);
@@ -58,11 +61,12 @@ export class Stage {
   async openHunt(hunt: Hunt, tree: Tree, who: DogName, still: boolean): Promise<void> {
     this.closeHunt();
     const turn = this.#turn;
-    await this.#art.hunt();
+    this.#orchard.away();
+    await this.#art.hunt(who);
     if (turn !== this.#turn) return;
     this.#morning = new Morning(this.#art, hunt, tree, who); this.#morning.still = still; this.#app.stage.addChild(this.#morning.view); this.#orchard.view.visible = false; this.#fit(); this.rest(false);
   }
-  closeHunt(): void { this.#turn += 1; this.#morning?.view.destroy({ children: true }); this.#morning = null; this.#orchard.view.visible = true; this.rest(false); }
+  closeHunt(): void { this.#turn += 1; this.#morning?.view.destroy({ children: true }); this.#morning = null; this.#orchard.home(); this.#orchard.view.visible = true; this.rest(false); }
   drawHunt(hunt: Hunt, lead: Spot | null, seconds: number): void { this.#morning?.draw(hunt, lead, seconds); }
   toField(point: Point): Spot | null { return this.#morning?.toField(point) ?? null; }
 }

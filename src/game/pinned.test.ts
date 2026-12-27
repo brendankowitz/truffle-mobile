@@ -1,5 +1,5 @@
 /**
- * What the rules made of Mudge and of a hired dog before there were other companions to choose from. The figures were written by those rules, not by these.
+ * What the rules make of Mudge and of a hired dog. The mornings were written before there were other companions to choose from; the runs again since, when the day at the river stopped at full trust.
  * The player here is its own, so that nothing done to the other scripted players can move it. A number changed on purpose means new figures: a failure shows them.
  */
 import { expect, it } from 'vitest';
@@ -57,7 +57,7 @@ function morning(seed: number, who: 'mudge' | 'hire'): number[] {
   return [hunt.tick, found, quality, digest(seen)];
 }
 
-const RUNS = (['bought', 'card', 'carried'] as const).flatMap((from) => (['mudge', 'hire'] as const).flatMap((way) => [1, 2, 3].map((seed) => [from, way, seed] as const)));
+const RUNS = (['bought', 'card', 'carried'] as const).flatMap((from) => (['mudge', 'hire'] as const).flatMap((way) => (way === 'hire' ? [2, 3, 5] : [1, 2, 3]).map((seed) => [from, way, seed] as const)));
 const MORNINGS = (['mudge', 'hire'] as const).flatMap((who) => [1, 2, 3, 4, 5, 6].map((seed) => [who, seed] as const));
 
 it('has the same nature for Mudge as ever', () => {
@@ -67,24 +67,24 @@ it('has the same nature for Mudge as ever', () => {
 // The last season, the dice, the bank, the best harvest, and a digest of every step.
 it('goes the same way as ever for a run with Mudge or a hired dog', () => {
   expect(RUNS.map(([from, way, seed]) => `${from} ${way} ${seed}: ${run(seed, way, from).join(' ')}`)).toEqual([
-    'bought mudge 1: 43 1140146685 9675 15.36 3132914700',
-    'bought mudge 2: 43 3582363528 45074 31.55 2909576971',
-    'bought mudge 3: 43 1925843687 27841 19.66 938596675',
-    'bought hire 1: 43 3355359680 20449 18.44 3669116176',
-    'bought hire 2: 43 3582363528 33446 26.57 3674309674',
-    'bought hire 3: 43 1925843687 19728 17.34 489899269',
-    'card mudge 1: 43 3795371759 15973 14.2 152205964',
-    'card mudge 2: 43 3398116237 57178 33.74 378920962',
-    'card mudge 3: 43 3885291894 37473 21.08 3013967239',
-    'card hire 1: 43 3795371759 9362 11.96 494695307',
-    'card hire 2: 43 3398116237 43929 28.41 1621386260',
-    'card hire 3: 43 3885291894 28690 17.76 1117757796',
-    'carried mudge 1: 43 316487424 12776 16.93 969740650',
-    'carried mudge 2: 43 3902069513 50475 35.28 4063314432',
-    'carried mudge 3: 43 222160268 22285 19.73 1976821497',
-    'carried hire 1: 43 316487424 6123 14.25 578691525',
-    'carried hire 2: 43 1878680109 36467 29.03 2682436464',
-    'carried hire 3: 43 2877385342 17064 15.68 2633596829',
+    'bought mudge 1: 43 1076205488 13130 15.59 2383226685',
+    'bought mudge 2: 43 3966010710 50252 32.13 3750844758',
+    'bought mudge 3: 43 2493738160 31888 22.61 3566054330',
+    'bought hire 2: 43 3966010710 37717 27.05 294067802',
+    'bought hire 3: 43 2493738160 23037 19.04 1014277792',
+    'bought hire 5: 43 1767575334 24133 28.63 2892452986',
+    'card mudge 1: 43 508311015 16339 14.89 1038117993',
+    'card mudge 2: 43 622585069 38610 34.42 3532701358',
+    'card mudge 3: 43 2181608475 29756 20.62 1335101259',
+    'card hire 2: 43 622585069 28285 28.99 312873181',
+    'card hire 3: 43 2181608475 21415 17.37 4208616359',
+    'card hire 5: 43 4230976817 32524 28.58 1511783259',
+    'carried mudge 1: 43 4043560247 12145 17.05 964119942',
+    'carried mudge 2: 43 2070503700 49848 33.61 841612718',
+    'carried mudge 3: 43 2493738160 29137 23.03 685397855',
+    'carried hire 2: 43 3270233843 30977 29.79 1386091668',
+    'carried hire 3: 43 2493738160 20205 19.39 764910172',
+    'carried hire 5: 43 1831516531 32083 30.07 1145608382',
   ]);
 });
 
