@@ -25,8 +25,10 @@ export interface Walker extends Point {
   readonly over: number;
 }
 const HEADINGS = 16, TROT = 6, SIT = 6;
-/** Blocks in a second, and in one round of the legs. Short legs go round more often. */
-const PACE = 0.72, STRIDE: Readonly<Record<Companion, number>> = { mudge: 0.42, dachshund: 0.26, cavalier: 0.33, beagle: 0.36, piglet: 0.28 };
+/** Blocks in one round of the legs, measured on the sheets as they are drawn here. Another figure, and the feet would slide. */
+const STRIDE: Readonly<Record<Companion, number>> = { mudge: 0.29, dachshund: 0.15, cavalier: 0.24, beagle: 0.28, piglet: 0.22 };
+/** Rounds in a second. Short legs go round more often, and still do not get as far. */
+const ROUNDS: Readonly<Record<Companion, number>> = { mudge: 2.2, dachshund: 3.2, cavalier: 2.4, beagle: 2.3, piglet: 2.6 };
 /** Towards whoever looks at the picture, as an angle on the ground. */
 const TO_US = Math.PI / 2;
 
@@ -98,7 +100,7 @@ export class Stroll {
       return;
     }
     // It slows down for a place to sit, and for nothing else.
-    const step = Math.min(far, PACE * (rest > 0 ? Math.min(1, 0.3 + far * 2) : 1) * seconds);
+    const step = Math.min(far, STRIDE[who] * ROUNDS[who] * (rest > 0 ? Math.min(1, 0.3 + far * 2) : 1) * seconds);
     this.#at = { a: this.#at.a + (da / far) * step, b: this.#at.b + (db / far) * step };
     if (step === far) this.#at = to;
     this.#walked += step / STRIDE[who];
