@@ -125,11 +125,21 @@ it.each(COMPANIONS)('speaks of a lesson for the %s by its name', (who) => {
   fits(advice);
 });
 
-it('lets nobody smile at bad news or at a reproach', () => {
-  const glad = new Set<string>(), grave = new Set<string>();
-  for (let seed = 1; seed <= 40; seed += 1) for (const state of orchard(seed)) { const { line, glad: may } = adviceFor(state); (may ? glad : grave).add(line); if (state.cash < 0) expect(may, line).toBe(false); }
-  expect(glad.size).toBeGreaterThan(5); expect(grave.size).toBeGreaterThan(10);
-  for (const line of glad) expect(line).not.toMatch(/overdrawn|money lasts|below pH|sour|still bare|Weeds|guessing|No rings|Too hot|Rain|sitting in the dirt/);
+/** All that may be smiled at, with # for a number and ANIMAL for whoever lives there. Whoever adds a line has to say so here too. */
+const GLAD = [
+  '“That’s the stuff. Same again next season.”', '“That’s the stuff. While it settles: got a fence?”', '“Another dressing. I’d say that even if I didn’t sell it.”',
+  'The ground is as sweet as it will get. Time to plant.', '“There is truffle down there. I would stake my caravan on it.”', 'You have had your # kg. Now clear the loan: $#.',
+  '“You won’t need a dog. You have me.”', 'ANIMAL is staring at the training tin.', '# bare ring! The fungus is winning. Fruit in a year or two.', '# bare rings! The fungus is winning. Fruit in a year or two.',
+  'Nothing urgent. That is a season’s work too.',
+];
+it('lets nobody smile at anything but these lines', () => {
+  const glad = new Set<string>(), grave = new Set<string>(), plain = (line: string): string => COMPANIONS.reduce((text, who) => text.replace(CALLED[who].The, 'ANIMAL'), line).replace(/\d[\d,]*/g, '#');
+  const ask = (state: GameState): void => { const { line, glad: may } = adviceFor(state); (may ? glad : grave).add(plain(line)); if (state.cash < 0) expect(may, line).toBe(false); };
+  for (let seed = 1; seed <= 40; seed += 1) for (const state of orchard(seed)) ask(state);
+  for (const [, edit] of BRANCHES) { const state = newGame(3); edit(state); ask(state); }
+  // A line that is never glad here is not on the list for nothing.
+  expect([...glad].sort()).toEqual([...GLAD].sort());
+  expect(grave.size).toBeGreaterThan(10);
 });
 it.each(['autumn', 'winter'] as const)('keeps a straight face over a promise in %s, where it may be broken', (when) => {
   const state = newGame(3); later(when === 'autumn' ? 22 : 23, (s) => { s.signed = 12; s.bestKg = 3; })(state);

@@ -141,11 +141,13 @@ it('stops while nobody can see it, and one that is seen goes on', async () => {
   expect(during(2_000)).toContain('talk');
 });
 it('has one timer for all of them, and leaves nothing behind', async () => {
+  const on = vi.spyOn(document, 'addEventListener'), off = vi.spyOn(document, 'removeEventListener'), heard = (one: typeof on | typeof off): unknown[] => one.mock.calls.filter(([kind]) => kind === 'visibilitychange').map(([, what]) => what);
   const { unmount } = render(<>{face()}{face('trevor')}{face('okafor')}</>); await ready();
   for (let t = 0; t < 5_000; t += 50) { expect(vi.getTimerCount()).toBe(1); vi.advanceTimersByTime(50); }
   expect(watched.size).toBe(3);
   unmount();
   expect([vi.getTimerCount(), watched.size, sight]).toEqual([0, 0, null]);
+  expect(heard(on)).toHaveLength(1); expect(heard(off)).toEqual(heard(on));
   // One that goes before its pictures are there never starts.
   render(face('ferris')).unmount(); await come();
   expect([vi.getTimerCount(), watched.size]).toEqual([0, 0]);
