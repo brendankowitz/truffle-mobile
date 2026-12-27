@@ -90,9 +90,12 @@ function take(cast: Cast, pose: string): readonly [Promise<string>, () => void] 
   }];
 }
 
-/** Somebody in a picture, and all who share a life. `due` is when their next change comes, or how long it still is until then while they do not run. */
-interface Sitter { readonly image: HTMLImageElement; readonly layer: HTMLElement; readonly poses: Map<string, HTMLImageElement>; shown: HTMLImageElement; seen: boolean }
-interface Company { readonly sitters: readonly Sitter[]; readonly life: Life; due: number; runs: boolean }
+/**
+ * Somebody in a picture, and all who share a life. Whoever is `out` takes no part until they are seen and at rest again.
+ * `now` is what goes on, and `due` when their next change comes, or how long it still is until then while they do not run.
+ */
+interface Sitter { readonly image: HTMLImageElement; readonly layer: HTMLElement; readonly poses: Map<string, HTMLImageElement>; shown: HTMLImageElement; seen: boolean; out: boolean }
+interface Company { readonly sitters: readonly Sitter[]; readonly life: Life; now: Beat; due: number; runs: boolean }
 const companies = new Set<Company>();
 let timer = 0, sight: IntersectionObserver | null = null;
 
@@ -102,9 +105,13 @@ function show(one: Sitter, pose: string | null): void {
   if (next === one.shown) return;
   one.shown.style.visibility = 'hidden'; next.style.visibility = ''; one.shown = next;
 }
+/** What this one of them does now, or null when it is at rest. */
+const poseOf = ({ sitters, now: { pose, who = 0 } }: Company, one: Sitter): string | null => (sitters[who] === one ? pose : null);
+/** Whoever is seen again does not come in where a movement is under way. */
+function join(all: Company, one: Sitter): void { if (one.seen && poseOf(all, one) === null) one.out = false; }
 function wake(): void {
   const now = performance.now();
-  for (const all of companies) if (all.runs && all.due <= now) { const { pose, ms, who = 0 } = all.life.next().value; all.due = now + ms; for (const [i, one] of all.sitters.entries()) show(one, i === who ? pose : null); }
+  for (const all of companies) if (all.runs && all.due <= now) { all.now = all.life.next().value; all.due = now + all.now.ms; for (const one of all.sitters) { join(all, one); show(one, one.out ? null : poseOf(all, one)); } }
   sleep();
 }
 /** Until the next change of any of them. If none runs, there is no timer. */
@@ -118,16 +125,15 @@ function settle(all: Company): void {
   const runs = all.sitters.some(({ seen }) => seen) && !document.hidden;
   if (runs === all.runs) return;
   all.runs = runs; all.due += runs ? performance.now() : -performance.now();
-  if (runs || all.sitters.every(({ image, shown }) => shown === image)) return;
+  if (runs || all.now.pose === null) return;
   for (const one of all.sitters) show(one, null);
   // What was begun is not taken up again in the middle, as a head would come back that had never turned.
-  let next = all.life.next().value;
-  while (next.pose !== null) next = all.life.next().value;
-  all.due = next.ms;
+  do all.now = all.life.next().value; while (all.now.pose !== null);
+  all.due = all.now.ms;
 }
 function turn(): void { for (const all of companies) settle(all); sleep(); }
 function look(entries: readonly IntersectionObserverEntry[]): void {
-  for (const { target, isIntersecting } of entries) for (const all of companies) for (const one of all.sitters) if (one.image === target) { one.seen = isIntersecting; settle(all); }
+  for (const { target, isIntersecting } of entries) for (const all of companies) for (const one of all.sitters) if (one.image === target) { one.seen = isIntersecting; if (isIntersecting) join(all, one); else { one.out = true; show(one, null); } settle(all); }
   sleep();
 }
 function enter(all: Company): void {
@@ -153,8 +159,8 @@ function leave(all: Company): void {
  * leaves them as they were.
  */
 export function live(sitting: readonly (readonly [HTMLImageElement, Cast])[], lifeOf: (has: Has) => Life): () => void {
-  const sitters = sitting.map(([image]): Sitter => { const layer = document.createElement('span'); layer.className = 'poses'; return { image, layer, poses: new Map(), shown: image, seen: true }; });
-  const all: Company = { sitters, life: lifeOf((pose) => sitters[0]?.poses.has(pose) ?? false), due: 0, runs: false }, drops: (() => void)[] = [];
+  const sitters = sitting.map(([image]): Sitter => { const layer = document.createElement('span'); layer.className = 'poses'; return { image, layer, poses: new Map(), shown: image, seen: true, out: false }; });
+  const all: Company = { sitters, life: lifeOf((pose) => sitters[0]?.poses.has(pose) ?? false), now: { pose: null, ms: 0 }, due: 0, runs: false }, drops: (() => void)[] = [];
   let over = false;
   stirred = performance.now();
   const add = async ({ image, layer, poses }: Sitter, pose: string, url: string): Promise<void> => {
