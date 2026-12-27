@@ -264,18 +264,21 @@ The pictures are modelled in Python, rendered with Blender and printed like a li
 | `press.py` | Shapes, camera, light, and the print itself |
 | `land.py` | The slab of land in four seasons, fence, irrigation, gate, and what lies on a block |
 | `trees.py` | Hazel and oak at four sizes, in four seasons |
-| `dogs.py` | Mudge and the hired dog, Biscotti |
+| `companions.py` | The five companions and the hired dog, Biscotti: for the hunt, and their portraits |
+| `living.py` | What moves over the orchard: the parts of the skies, clouds, small things in the air, and the companions on a walk |
+| `idle.py` | Small movements for the portraits |
 | `people.py` | The four people: looking, blinking and talking |
 | `things.py` | Truffles, icons, the trees and ground of the hunt, skies, roots |
 | `pack.py` | Trims them and writes the small files |
+| `contact.py`, `look.py`, `idle-look.py` | Lay finished pictures side by side to be looked at. They make nothing for the game |
 
 **The print.** `press.py` renders each scene three times: flat colour, light, and the direction of each surface. From these it cuts the picture. Bright parts are gouged out as strokes, darker ones are hatched, and the darkest are solid ink. Lines go where the surface turns or the colour changes, and small specks are left where the ink did not take. The lines wobble a little, as a hand does.
 
 **Not everything is a model.** The roots seen under "Look below" are drawn as branching lines and turned into watercolour with numpy: soft inside, darker at the edge. The skies and the ground of the hunt are drawn with numpy and Pillow too, as flat prints.
 
-**Dogs** are rendered at 16 headings with the light held still. Turning a finished picture would turn its shadows too.
+**The animals** are rendered at 16 headings with the light held still. Turning a finished picture would turn its shadows too. The ears of a dog are set anew for each heading, and the bake stops when one of the two cannot be seen, because a dog with one ear looks like a mistake. The piglet has a body and ears of its own, and is not measured this way. Mudge's chest is brown in the hunt and cream in the portrait, and the dachshund's collar is left out where the jaw hides it.
 
-**Packing.** `pack.py` cuts the empty margins off land, trees, tiles and roots, because they cost memory on the graphics chip, and notes what it cut in `design/art/frames.json`. `src/render/art.ts` uses that to put each picture in its place. The 98 pictures are 2.8 MB. The dogs and the field are loaded at the first hunt, the rest of the canvas before the title.
+**Packing.** `pack.py` cuts the empty margins off land, trees, tiles and roots, because they cost memory on the graphics chip, and notes what it cut in `design/art/frames.json`. `src/render/art.ts` uses that to put each picture in its place. The 151 pictures in `design/art` are 6.1 MB. When each is loaded is under "Memory".
 
 To bake them again:
 
