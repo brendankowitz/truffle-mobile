@@ -131,6 +131,25 @@ describe('where things move', () => {
     orchard.still = true; await watch(orchard, state, PLAIN, 0.1); orchard.still = false; orchard.draw(state, PLAIN, FRAME);
     expect(animal(orchard)).toBeUndefined();
   });
+  it('never lets the sky show through the sun, and never jumps, while the seasons turn', async () => {
+    const { orchard } = await make(2, grown(18)), shown = (name: RegExp): readonly Sprite[] => all(orchard.view).filter((one): one is Sprite => one instanceof Sprite && one.visible && name.test(names(one.texture)));
+    /** How much of the disc, the hills and the sky comes from which picture, by what lies over what. A frame is a twentieth of a change, and between two looks there are at most two. */
+    const shares = (kind: RegExp): ReadonlyMap<string, number> => { const parts = new Map<string, number>(); let left = 1; for (const one of [...shown(kind)].reverse()) { const name = names(one.texture); parts.set(name, (parts.get(name) ?? 0) + left * one.alpha); left *= 1 - one.alpha; } return parts; };
+    let before: ReadonlyMap<string, number>[] = [], both = 0;
+    await watch(orchard, grown(18), PLAIN, 0.5);
+    // To winter, out of it again in the middle of that, and on through a year.
+    for (const [season, seconds] of [[19, 0.4], [20, 2], [21, 0.2], [22, 0.1], [23, 2], [24, 2]] as const) await watch(orchard, grown(season), PLAIN, seconds, () => {
+      const now = [/^sun-/, /^hills-/, /^sky-/].map(shares), suns = shown(/^sun-/);
+      for (const [i, parts] of now.entries()) {
+        expect([...parts.values()].reduce((sum, one) => sum + one, 0)).toBeCloseTo(1);
+        for (const name of new Set([...parts.keys(), ...(before[i]?.keys() ?? [])])) if (before.length > 0) expect(Math.abs((parts.get(name) ?? 0) - (before[i]?.get(name) ?? 0)), name).toBeLessThan(0.1);
+      }
+      // The rays are not drawn twice.
+      expect(suns.filter(({ mask }) => !mask)).toHaveLength(1); if (suns.length > 1) both += 1;
+      before = now;
+    });
+    expect(both).toBeGreaterThan(20); expect([...(before[0]?.keys() ?? [])]).toEqual(['sun-spring']);
+  });
   it('sends the animal home for a hunt, and lets its sheet go', async () => {
     const { art, orchard } = await make(5), state = grown(17);
     for (let i = 0; i < 40 && animal(orchard) === undefined; i += 1) await watch(orchard, state, PLAIN, 0.5);
