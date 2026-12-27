@@ -256,6 +256,15 @@ it('leaves the animals at rest with less movement', async () => {
   rerender(chooser(true)); await come();
   expect([kept.size, vi.getTimerCount(), document.querySelector('.poses')]).toEqual([0, 0, null]);
 });
+it('puts nothing on an animal that was put to rest while its poses were being unpacked', async () => {
+  const late: (() => void)[] = [];
+  HTMLImageElement.prototype.decode = function () { return this.src.startsWith('blob') ? new Promise((done) => { late.push(done); }) : Promise.resolve(); };
+  const { rerender } = render(<Animal who="biscotti" still={false} />); await ready();
+  rerender(<Animal who="biscotti" still />);
+  for (const done of late) done();
+  await come();
+  expect([late.length, document.querySelector('.poses')]).toEqual([7, null]);
+});
 it('leaves an animal at rest whose strip never comes, and the rest of the row alone', async () => {
   gone = /idle-(mudge|beagle)/; roomy(); render(chooser()); await ready();
   expect(COMPANIONS.map((who) => poses(tile(who)) + poses(large(who)))).toEqual([0, 1, 1, 0, 1]);
