@@ -42,12 +42,14 @@ def tree(x, y, size, r, kind, season):
     ball(big * 1.25, (x, y, tall * 1.18), leaf, (1, 1, .85), rough=.34, size=.42, seed=r.random() * 9)
 
 def bake(out, kind, size, season):
-    reset(); r = random.Random(f'{kind}{size}'); stage(W, H, OX, OY)
+    # The shadow of a full-grown oak falls further to the right.
+    w = 110 if kind == 'oak' and size == 3 else W
+    reset(); r = random.Random(f'{kind}{size}'); stage(w, H, OX, OY)
     for x, y in SPOTS:
         x += r.uniform(-.02, .02); y += r.uniform(-.02, .02)
         if size == 0: whip(x, y, r, kind, season)
         else: tree(x, y, [0, .36, .56, .76][size] * r.uniform(.92, 1.08), r, kind, season)
-    pull(f'{out}/{kind}-{size}-{season}.png', W, H, seed=size + 3)
+    pull(f'{out}/{kind}-{size}-{season}.png', w, H, seed=size + 3)
 
 if __name__ == '__main__':
     import sys

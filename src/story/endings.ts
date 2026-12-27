@@ -6,7 +6,7 @@ import type { Person } from './people';
 export const ENDINGS: Readonly<Record<Ending, { readonly title: string; readonly who: Person; readonly said: string; readonly told: string }>> = {
   won: { title: 'The gate stands straight', who: 'okafor', said: '“Cleared. In full. I had to look up the form.”', told: 'Trufflewick pays its way. In the notebook, under Mags’s last line on Gisborne, there is room for one of yours.' },
   short: { title: 'Still here', who: 'okafor', said: '“It’s a lovely orchard. It’s also still partly mine.”', told: 'Ten years, and the trees are only getting started. The loan or the harvest was not there in time, but nobody has taken the sign down.' },
-  fallow: { title: 'Fallow', who: 'pip', said: '“The ground doesn’t mind, you know. It’s very good at waiting.”', told: 'The bank sells the land. You keep the dogs, the notebook and the good boots. The next spring a bare ring appears beneath the gate sign.' },
+  fallow: { title: 'Fallow', who: 'pip', said: '“The ground doesn’t mind, you know. It’s very good at waiting.”', told: 'The bank sells the land. You keep the animals, the notebook and the good boots. The next spring a bare ring appears beneath the gate sign.' },
 };
 export const LIFELINE_WORDS: Readonly<Record<Lifeline, { readonly title: string; readonly line: string; readonly does: string }>> = {
   share: { title: 'Sell a quarter', line: 'Aurum Ground Holdings. Glossy folder. “You wait for trees. I buy waiting.”', does: '$20,000 now. A quarter of all truffle money goes to them' },
@@ -21,10 +21,12 @@ export const CAUSES: Readonly<Record<Cause, { readonly was: string; readonly cou
   mating: { was: 'One mating type had the place to itself, so nothing could fruit well.', could: 'A root test shows the balance, and spore traps nudge it towards even.' },
   dry: { was: 'The summer was too dry. What should have swollen, shrivelled.', could: 'Irrigation holds the water where it has to be. So does a tank, for one summer.' },
   hurt: { was: 'The roots were torn, by rakes or by pigs.', could: 'A dog does no harm, and a fence keeps pigs out.' },
-  late: { was: 'Nothing was wrong. This ground is simply slow.', could: 'No test shows that. Late rings do: when they are late, so is the fruit.' },
+  limed: { was: 'The ground was too sweet. Past pH 8.3 the fungus gives less.', could: 'A $25 soil test before each top-up shows it. From pH 8.0 on, leave the lime in the shed.' },
+  late: { was: 'Nothing much was wrong. This ground is simply slow.', could: 'No test shows that. Late rings do: when they are late, so is the fruit.' },
   young: { was: 'The trees were too young.', could: 'The only cure was planting sooner. Not much sooner, though: the lime had to come first.' },
-  fine: { was: 'Nothing was wrong. This was the worst of a good lot.', could: 'You did not miss anything here.' },
+  fine: { was: 'Nothing much was wrong. This was the worst of a good lot.', could: 'You did not miss much here.' },
   empty: { was: 'Nothing was planted here.', could: '' },
+  left: { was: 'There was truffle down here, and it never came up.', could: 'It was there in winter, for a dog to find. Even a rake would have found some.' },
 };
 export const TALES: Readonly<Record<string, string>> = {
   bigStorm: 'The storm takes the shed roof, two gates and a good part of the bank balance.', storm: 'A gale. Branches down, a gate off, $500 gone.', firstRing: 'There is a bare ring under one of the trees. The grass has simply given up. Dr Pip is delighted.', rings: 'More bare rings have come up overnight.',

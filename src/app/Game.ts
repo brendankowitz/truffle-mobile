@@ -1,14 +1,15 @@
 /** Runs everything outside the interface: which screen is up, what is saved, what is held, and what is on the canvas. */
-import { isRecord } from '@game/check';
-import { seasonOf, type JobId, type Stock, type Tree, type Lifeline } from '@game/content';
-import { findRate, NATURE } from '@game/dog';
+import { isRecord, isWhole } from '@game/check';
+import { seasonOf, type Companion, type JobId, type Stock, type Tree, type Lifeline } from '@game/content';
+import { findRate, NATURE, type Nature } from '@game/dog';
 import { cropOf } from '@game/ground';
-import { FIELD, newHunt, praise, pull, resultOf, stepHunt, type Hunt, type HuntEvent, type Spot } from '@game/hunt';
+import { FIELD, newHunt, praise, pull, resultOf, stepHunt, type Hunt, type HuntEvent, type HuntSetup, type Spot } from '@game/hunt';
 import { newGame } from '@game/newGame';
 import { mixSeed } from '@game/rng';
 import type { GameState, Way } from '@game/state';
 import { apply, billOf, fits, truffleCount, type Bill, type Command } from '@game/step';
 import { carryFrom, KEY, newProfile, parseProfile, type Profile, type ProfileStore, type Settings } from '@progress/profile';
+import type { DogName } from '@render/art';
 import type { Look } from '@render/Orchard';
 import type { Stage } from '@render/Stage';
 import type { Cue, CueName } from './audio/cues';
@@ -20,7 +21,7 @@ export type Screen = 'loading' | 'failed' | 'title' | 'play' | 'almanac' | 'sett
 export type Tab = 'ground' | 'farm' | 'kennel' | 'bank';
 /** What is waiting for blocks to be tapped. */
 export type Held = { readonly job: JobId; readonly blocks: readonly number[]; readonly tree: Tree; readonly stock: Stock } | null;
-export interface Outing { readonly hunt: Hunt; readonly lesson: boolean; readonly who: 'mudge' | 'biscotti'; ready: boolean; /** What was last lifted. */ last: string | null; /** How often the player has gone on with it: led the dog, praised it, or had to lift. A question that was asked before that is no longer open. */ steps: number }
+export interface Outing { readonly hunt: Hunt; readonly lesson: boolean; readonly who: DogName; ready: boolean; /** What was last lifted. */ last: string | null; /** How often the player has gone on with it: led the dog, praised it, or had to lift. A question that was asked before that is no longer open. */ steps: number }
 
 const TICK = 1 / 30, LESS_MOTION = '(prefers-reduced-motion: reduce)';
 /** The keys that the game can be played with. Any other is no sign that somebody does. */
@@ -28,6 +29,9 @@ const PLAYS: readonly string[] = ['Tab', 'Enter', ' ', 'ArrowLeft', 'ArrowRight'
 const freshSeed = (): number => crypto.getRandomValues(new Uint32Array(1))[0] ?? 1;
 const JOB_CUES: Readonly<Record<JobId, CueName>> = { lime: 'spread', top: 'spread', plant: 'plant', soil: 'test', roots: 'test', tend: 'spread', traps: 'plant', clear: 'plant' };
 const DUST: Readonly<Record<JobId, number>> = { lime: 0xfffaf0, top: 0xfffaf0, plant: 0x8a6a48, soil: 0xcfe0dd, roots: 0xcfe0dd, tend: 0x8fb06a, traps: 0x4a3a32, clear: 0x8a6a48 };
+
+/** What a nature has to say on a morning out. */
+const outdoors = ({ drive, steadiness, stamina, wander, bite }: Nature): Pick<HuntSetup, 'drive' | 'steadiness' | 'stamina' | 'wander' | 'bite'> => ({ drive, steadiness, stamina, wander, bite });
 
 export class Game {
   screen: Screen = 'loading';
@@ -55,11 +59,15 @@ export class Game {
   firstEver = false;
   /** The letter that comes with a new orchard. */
   letter = false;
+  /** What the tip said last. The same line is not news again after the Almanac or the menu. */
+  readonly said = { current: '' };
   version = 0;
   kept: boolean;
   readonly #store: ProfileStore;
   /** What this page last read or wrote there, to the letter. Anything else that can be read is a later game. */
   #seen: string | null;
+  /** What is here is as an older version left it, or there was nothing: nobody has played on from it in this window. Then what that version saves is still later. */
+  #untouched: boolean;
   /**
    * What it wrote or read before that. When the browser loses its last writes, one of these is back, and nobody has played
    * on. WebKit loses up to half a second of them: four quick taps, each of which writes twice at most.
@@ -91,7 +99,7 @@ export class Game {
     this.#store = store;
     this.#seen = store.read();
     const { profile, writable } = parseProfile(this.#seen);
-    this.profile = profile; this.kept = writable;
+    this.profile = profile; this.kept = writable; this.#untouched = isForeign(this.#seen);
     this.#lessMotion.addEventListener('change', () => { this.#settle(); });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') this.#leave(); else { this.#sound.resume(); this.#stepBack(); } this.#stage?.rest(document.visibilityState === 'hidden'); });
     window.addEventListener('pagehide', () => { this.#leave(); });
@@ -99,7 +107,11 @@ export class Game {
     window.addEventListener('storage', ({ newValue }) => { this.#own = this.#own.filter((text) => text !== newValue); });
     window.addEventListener('pageshow', () => { this.#stepBack(); });
     // Other pages of the same site write things too.
-    window.addEventListener('storage', ({ key }) => { if (key === KEY || key === null) this.#stepBack(); });
+    window.addEventListener('storage', ({ key, oldValue, newValue }) => {
+      if ((key !== KEY && key !== null) || this.#stepBack()) return;
+      // An old window has written over just what this page holds, so it is put back before a third one takes that up. An old window never answers a newer save, and a page only ever answers an old one, so this ends.
+      if (oldValue !== null && oldValue === this.#seen && newValue === this.#store.read() && isOld(newValue)) this.#save();
+    });
     // A browser only lets sound start inside a tap, or inside a key that does the same.
     const unlock = (): void => { if (this.profile.settings.sound) this.#sound.unlock(); };
     window.addEventListener('pointerup', unlock);
@@ -116,7 +128,11 @@ export class Game {
   /** Takes what another tab has saved for the later game, also one that only a newer version can read, and goes back to the title. */
   #take({ profile, writable }: ReturnType<typeof parseProfile>): void { this.kept = writable; if (!writable) this.#own = []; this.profile = writable ? profile : { ...profile, settings: this.profile.settings }; this.#settle(); if (this.screen === 'loading' || this.screen === 'failed') return; this.#letGo(); this.state = null; this.outing = null; this.#from = 'title'; this.#stage?.closeHunt(); this.#go('title'); }
   /** What there is in the store that this page does not hold. Nothing, when the browser has cleared or damaged it, or has lost the last writes: then what is played here is all there is. */
-  #later(): string | null { const now = this.#store.read(); return now === null || now === this.#seen || this.#own.includes(now) || !whole(now, this.kept) ? null : now; }
+  #later(): string | null {
+    const now = this.#store.read();
+    if (now === null || now === this.#seen || this.#own.includes(now)) return null;
+    return whole(now, this.kept, this.#untouched) ? now : null;
+  }
   /** What is there by now. A save from a newer version is never this page's own. */
   #saw(text: string | null): void { if (this.kept && this.#seen !== null && text !== this.#seen) this.#own = [...this.#own, this.#seen].slice(-8); this.#seen = text; }
   /** Steps back when there is a later game by now, and says whether it did. No event tells a page that was asleep. That a newer version is needed is told once, on the title. */
@@ -125,13 +141,13 @@ export class Game {
     if (now === null) { this.#free(); return false; }
     this.#saw(now);
     const other = parseProfile(now);
-    if (other.writable || known) this.#take(other);
+    if (other.writable || known) { this.#untouched = isForeign(now); this.#take(other); }
     return other.writable || known;
   }
   /** The save from a newer version is gone, and nothing later has come in its place. */
   #free(): void { const now = this.#store.read(); if (this.kept || now === this.#seen) return; this.#seen = now; this.kept = true; this.#changed(); }
-  /** Nothing moves on a page that is being left. It looks again when it comes back. */
-  #leave(): void { if (this.#later() === null) this.#save(); this.#sound.suspend(); this.#letLead(); }
+  /** Nothing moves on a page that is being left. It looks again when it comes back. Before the first picture there is nothing to save, and a save would only stop an old window. */
+  #leave(): void { if (this.screen !== 'loading' && this.screen !== 'failed' && this.#later() === null) this.#save(); this.#sound.suspend(); this.#letLead(); }
   /** Whether the game is still where it was, and has not stepped back to the title. */
   #save(): boolean { if (!this.kept && this.#stepBack()) return false; if (!this.kept) return true; this.profile = { ...this.profile, run: this.state ?? this.profile.run }; return this.#write(); }
   /** Nothing else writes. A later game is given way to, and one that only a newer version can read is left alone. */
@@ -144,6 +160,8 @@ export class Game {
   }
   /** Whether what is played now is being saved. */
   get saves(): boolean { return this.kept && !this.#full; }
+  /** Whoever is out just now, or else whoever lives in the Kennel. */
+  speak(): void { this.sound((this.outing?.who ?? this.state?.dog?.name) === 'piglet' ? 'oink' : 'bark'); }
   sound(name: CueName, more: Partial<Cue> = {}): void { if (this.profile.settings.sound && this.graphics !== 'lost') this.#sound.play([{ name, ...more }]); }
 
   attach(host: HTMLElement): void { if (this.#host !== null) return; this.#host = host; void this.start(); }
@@ -151,7 +169,7 @@ export class Game {
     if (this.#host === null) return;
     this.#go('loading');
     try {
-      const { Stage: Canvas } = await import('@render/Stage'), stage = await Canvas.create(this.#host, (done) => { this.loaded = done; this.#changed(); });
+      const { Stage: Canvas } = await import('@render/Stage'), stage = await Canvas.create(this.#host, (done) => { this.loaded = done; this.#changed(); }, this.profile.run, this.calm);
       this.#stage = stage;
       stage.onFrame((seconds) => { this.#frame(seconds); });
       stage.onGraphics((lost) => { this.graphics = lost ? 'lost' : 'back'; this.#letLead(); this.#pull.clear(); this.#owed = 0; this.#changed(); });
@@ -170,7 +188,7 @@ export class Game {
   #letGo(): void { this.held = null; this.chosen = null; this.below = false; this.way = null; this.letter = false; this.firstEver = false; this.fresh = null; }
   /** Whoever goes there from a run that is over has closed its gate. Until then it stays in the save, to be looked at again. */
   title(): void { if (this.state?.phase === 'over') { this.state = null; this.profile = { ...this.profile, run: null }; } this.#save(); this.#show ??= showpiece(); this.#letGo(); this.state = null; this.#go('title'); }
-  begin(): void { this.state = newGame(freshSeed(), this.profile.carry); this.profile = { ...this.profile, orchards: this.profile.orchards + 1 }; this.tab = 'ground'; this.letter = true; this.sound('season'); if (this.#save()) this.#go('play'); }
+  begin(): void { this.state = newGame(freshSeed(), this.profile.carry); this.profile = { ...this.profile, orchards: this.profile.orchards + 1 }; this.tab = 'ground'; this.letter = true; this.sound('season'); if (this.#save()) { this.#untouched = false; this.#go('play'); } }
   goOn(): void {
     const { run } = this.profile;
     if (run === null) return;
@@ -190,7 +208,7 @@ export class Game {
     const { profile } = this;
     this.profile = newProfile();
     if (!this.#write() || this.#full) { this.profile = profile; return false; }
-    this.state = null; this.outing = null;
+    this.state = null; this.outing = null; this.#untouched = false;
     return true;
   }
 
@@ -208,7 +226,8 @@ export class Game {
     const pages = newPages(state, this.profile.pages);
     if (pages.length > 0) { this.fresh = pages[0] ?? null; this.profile = { ...this.profile, pages: [...this.profile.pages, ...pages], unread: [...this.profile.unread, ...pages] }; }
     if (state.phase === 'over' && phase !== 'over') this.profile = { ...this.profile, carry: carryFrom(state), wins: this.profile.wins + (state.ending === 'won' ? 1 : 0), bestKg: Math.max(this.profile.bestKg, state.bestKg) };
-    this.#save(); this.#changed();
+    if (this.#save()) this.#untouched = false;
+    this.#changed();
   }
   readLetter(): void { this.letter = false; this.sound('card'); this.#changed(); }
   seeFirst(): void { this.firstEver = false; this.#changed(); }
@@ -291,15 +310,15 @@ export class Game {
   async #openHunt(lesson: boolean): Promise<void> {
     const { state } = this, stage = this.#stage;
     if (state === null || stage === null) return;
-    const hired = !lesson && state.crop?.way === 'hire', who = hired ? 'biscotti' : 'mudge', { drive, steadiness } = hired ? NATURE.hire : NATURE.mudge, schooling = state.dog?.schooling ?? 0;
+    const hired = !lesson && state.crop?.way === 'hire', own: Companion = state.dog?.name ?? 'mudge', who = hired ? 'biscotti' : own, schooling = state.dog?.schooling ?? 0;
     const start = state.blocks[state.start ?? 0], kg = start === undefined ? 0 : cropOf(state, start).black, skill = Math.max(0.15, Math.min(1, findRate(state, hired ? 'hire' : 'mudge')));
-    const hunt = newHunt({ seed: mixSeed(state.seed, state.season * 7 + (lesson ? 3 + (state.dog?.lessons ?? 0) : 1)), truffles: lesson ? 1 + Math.floor(schooling / 1.7) : truffleCount(kg), skill: lesson ? Math.max(0.5, skill) : skill, drive, steadiness, patient: this.profile.settings.patient });
+    const hunt = newHunt({ seed: mixSeed(state.seed, state.season * 7 + (lesson ? 3 + (state.dog?.lessons ?? 0) : 1)), truffles: lesson ? 1 + Math.floor(schooling / 1.7) : truffleCount(kg), skill: lesson ? Math.max(0.5, skill) : skill, ...(hired ? NATURE.hire : outdoors(NATURE[own])), patient: this.profile.settings.patient });
     const outing: Outing = { hunt, lesson, who, ready: false, last: null, steps: 0 };
     this.outing = outing; this.#letLead(); this.#owed = 0; this.#pull.clear(); this.#changed();
     try { await stage.openHunt(hunt, start?.tree ?? 'hazel', who, this.calm); } catch (error) { console.error(error); if (this.outing === outing) this.#skip(); return; }
     // The player may have left in the meantime, and even gone out again.
     if (this.outing !== outing) return;
-    outing.ready = true; this.sound('bark'); this.#changed();
+    outing.ready = true; this.speak(); this.#changed();
   }
   praise(): void { if (this.outing !== null) { this.#hear(praise(this.outing.hunt)); this.#changed(); } }
   /** How far a finger has pulled the truffle since the last time, of the whole way, and from when to when. */
@@ -313,7 +332,7 @@ export class Game {
     for (const event of events) {
       if (outing !== null && (event === 'praised' || event === 'dug' || event === 'over')) outing.steps += 1;
       if (event === 'sat') { this.sound('sit'); this.#letLead(); try { (navigator as { vibrate?: Navigator['vibrate'] }).vibrate?.([30, 60, 30]); } catch { /* Not every phone lets a page do so. */ } }
-      else if (event === 'whiff') this.sound('whiff'); else if (event === 'praised') this.sound('praise'); else if (event === 'dug') this.sound('bark'); else if (event === 'nick') this.sound('tear');
+      else if (event === 'whiff') this.sound('whiff'); else if (event === 'praised') this.sound('praise'); else if (event === 'dug') this.speak(); else if (event === 'nick') this.sound('tear');
       else if (event === 'out') { this.sound('lift'); if (outing !== null) outing.last = outing.hunt.grades.at(-1) ?? null; }
     }
     if (events.length > 0) this.#changed();
@@ -329,7 +348,7 @@ export class Game {
   /** Leaves the dog and its handler to it. */
   #skip(): void { const { outing } = this; this.outing = null; this.#stage?.closeHunt(); if (outing?.lesson === true) this.do({ type: 'train', well: 0.4 }); else this.do({ type: 'hunted', result: null }); }
   skipOuting(): void { this.#skip(); }
-  quickLesson(): void { this.do({ type: 'train', well: 0.4 }); this.sound('bark'); }
+  quickLesson(): void { this.do({ type: 'train', well: 0.4 }); this.speak(); }
   lifeline(way: Lifeline): void { this.do({ type: 'lifeline', way }); }
 
   room(top: number, bottom: number, near: boolean): void { this.#stage?.room(top, bottom, near); }
@@ -356,7 +375,7 @@ export class Game {
       return;
     }
     const state = this.screen === 'title' || this.state === null ? (this.profile.run ?? this.#show) : this.state;
-    if (state !== null) { const playing = this.screen === 'play', look: Look = { below: playing && this.below, open: playing ? this.openBlocks : null, marked: playing ? (this.held?.blocks ?? []) : [], chosen: playing ? this.chosen : null, focused: playing ? this.focused : null, clues: !playing ? 'off' : this.way !== null ? 'plain' : 'seen', evening: playing && state.phase === 'evening' }; stage.drawOrchard(state, look, seconds); this.#murmur(state, seconds); }
+    if (state !== null) { const playing = this.screen === 'play', look: Look = { below: playing && this.below, open: playing ? this.openBlocks : null, marked: playing ? (this.held?.blocks ?? []) : [], chosen: playing ? this.chosen : null, focused: playing ? this.focused : null, clues: !playing ? 'off' : this.way !== null ? 'plain' : 'seen', evening: playing && state.phase === 'evening', place: playing || this.state !== null ? 'work' : state === this.#show ? 'show' : 'title' }; stage.drawOrchard(state, look, seconds); this.#murmur(state, seconds); }
   }
   /** Birds by day, crickets in summer, a far bell in winter, and now and then a string. */
   #murmur(state: GameState, seconds: number): void {
@@ -368,14 +387,20 @@ export class Game {
   }
 }
 
-/** Whether a save can be taken for what somebody played. A page that holds a game itself is strict: a save that has lost its run is no match for that. */
-function whole(text: string, strict: boolean): boolean {
-  try { const raw: unknown = JSON.parse(text), { profile, writable } = parseProfile(text); return !writable || (isRecord(raw) && (!strict || (raw['version'] === 1 && (raw['run'] === null || profile.run !== null)))); } catch { return false; }
+/** Whether an older version wrote it. */
+function isOld(text: string | null): boolean { try { const raw: unknown = JSON.parse(text ?? ''); return isRecord(raw) && isWhole(raw['version'], 1, newProfile().version - 1); } catch { return false; } }
+/** Whether this version did not write it. Nothing at all counts as that too. */
+function isForeign(text: string | null): boolean { try { const raw: unknown = JSON.parse(text ?? ''); return !isRecord(raw) || raw['version'] !== newProfile().version; } catch { return true; } }
+/**
+ * Whether a save can be taken for what somebody played. A page that holds a game itself is strict: a save that has lost its run is no match for that.
+ * Nor is one from an older version, once somebody has played here.
+ */
+function whole(text: string, strict: boolean, untouched: boolean): boolean {
+  try { const raw: unknown = JSON.parse(text), { profile, writable } = parseProfile(text); return !writable || (isRecord(raw) && (!strict || ((raw['version'] === profile.version || (untouched && isWhole(raw['version'], 1))) && (raw['run'] === null || profile.run !== null)))); } catch { return false; }
 }
-/** An orchard in its good years, for behind the title. */
+/** The orchard of the show behind the title. The show grows its own trees, and nothing here tells how: no lime, no water, no rings. */
 export function showpiece(): GameState {
   const state = newGame(41);
-  state.season = 34; state.fence = true; state.irrigation = true; state.firstTruffle = 23;
-  for (const block of state.blocks) { block.tree = block.id % 3 === 1 ? 'oak' : 'hazel'; block.stock = 'certified'; block.planted = 3; block.doses = 3; block.tended = true; block.brule = block.id % 2 === 0; }
+  state.season = 34; state.fence = true; state.firstTruffle = 23;
   return state;
 }

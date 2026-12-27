@@ -6,12 +6,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { newDog } from '@game/cards';
 import { findRate } from '@game/dog';
 import type { Hunt } from '@game/hunt';
-import { GOAL } from '@game/content';
+import { COMPANIONS, GOAL } from '@game/content';
 import { newGame } from '@game/newGame';
 import type { GameState } from '@game/state';
 import { apply, hasFruit, type Command } from '@game/step';
 import { KEY, newProfile, type Profile } from '@progress/profile';
 import { PAGE_IDS, PAGES } from '../../story/almanac';
+import { CALLED, natureOf } from '../../story/companions';
 import { App } from '../App';
 import { reach, StageStub, store, stubMedia, tapMade, type Kept } from '../drive.testkit';
 import { Game, type Outing } from '../Game';
@@ -41,6 +42,13 @@ async function at(run: GameState, tab?: 'Farm' | 'Kennel' | 'Bank'): Promise<{ g
 }
 const orchard = (change: Partial<GameState>): GameState => Object.assign(newGame(5), change);
 
+it.each([[7.4, true], [7.5, false], [8.3, false], [8.4, true]])('shows a tested pH of %f in red, %s, as it does all that costs a harvest', async (value, red) => {
+  const run = orchard({ season: 1 });
+  Object.assign(run.blocks[5] ?? {}, { known: { ...run.blocks[5]?.known, ph: { value, at: 1 } } });
+  await at(run);
+  tap('block-5');
+  expect(screen.getByText(value.toFixed(1)).classList.contains('red')).toBe(red);
+});
 it('opens a first orchard with one tap', async () => {
   const { game } = await title();
   expect(screen.queryByTestId('continue')).toBeNull();
@@ -87,13 +95,13 @@ it('says what to do about a save from a newer version, and does not offer to cle
   click('Settings'); wait();
   expect(screen.getByRole('button', { name: 'Clear the save' })).toBeInTheDocument();
   click('Done'); wait();
-  kept.text = JSON.stringify({ version: 2 });
+  kept.text = JSON.stringify({ version: newProfile().version + 1 });
   act(() => { window.dispatchEvent(new StorageEvent('storage', { key: KEY })); });
   expect(screen.queryByTestId('continue')).toBeNull();
   expect(screen.getByText(/newer version/)).toHaveTextContent('This save is from a newer version. Close this window and open the game again. Until then nothing you play here is saved, and nothing is written over it.');
   click('Settings'); wait();
   expect(screen.queryByRole('button', { name: 'Clear the save' })).toBeNull();
-  expect([game.kept, kept.text]).toEqual([false, JSON.stringify({ version: 2 })]);
+  expect([game.kept, kept.text]).toEqual([false, JSON.stringify({ version: newProfile().version + 1 })]);
 });
 it('gives the land the same room while somebody has made the page larger, when an iPhone says that its window is smaller', async () => {
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) { return { top: this.closest('.dock') !== null ? 600 : 0, bottom: this.matches('.head') ? 90 : 844 } as DOMRect; });
@@ -221,6 +229,72 @@ it('gives a tour once there has been a truffle', async () => {
   expect([state.tours, state.cash]).toEqual([1, 70_164]);
 });
 
+it.each(COMPANIONS)('lets the %s be looked at for nothing, and brings it home for its price', async (who) => {
+  const { game, state } = await at(orchard({}), 'Kennel'), before = structuredClone(state), said = vi.spyOn(game, 'sound');
+  tap(`who-${who}`);
+  expect(state).toEqual(before);
+  expect(screen.getByRole('radio', { checked: true })).toBe(screen.getByTestId(`who-${who}`));
+  expect(screen.getByTestId('puppy')).toHaveTextContent(`Bring ${CALLED[who].the} home$2,500`);
+  tap('puppy'); wait();
+  expect([state.dog?.name, state.cash]).toEqual([who, 67_500]);
+  expect(said).toHaveBeenLastCalledWith(who === 'piglet' ? 'oink' : 'bark');
+  expect(screen.getByText(CALLED[who].name).tagName).toBe('B');
+  expect(document.querySelector('.kennel > img')).toHaveAttribute('src', expect.stringContaining(`kennel-${who}`));
+});
+it('chooses by the arrow keys, round and round, with one stop for Tab, and says of each who it is and what it is like', async () => {
+  const { game } = await at(orchard({}), 'Kennel'), chosen = (): string | null => screen.getByRole('radio', { checked: true }).getAttribute('data-testid'), key = (name: string, more: object = {}): boolean => fireEvent.keyDown(document.activeElement ?? document.body, { key: name, ...more });
+  expect(within(screen.getByRole('radiogroup', { name: 'Who comes home' })).getAllByRole('radio').map((one) => one.getAttribute('aria-label'))).toEqual(COMPANIONS.map((who) => `${CALLED[who].name}. ${natureOf(who, false)}`));
+  expect(chosen()).toBe('who-mudge');
+  screen.getByTestId('who-mudge').focus();
+  const met = ['ArrowRight', 'ArrowDown', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowLeft', 'ArrowUp'].map((name) => { expect(key(name)).toBe(false); expect(document.activeElement).toBe(screen.getByRole('radio', { checked: true })); expect(screen.getAllByRole('radio').filter((one) => one.tabIndex === 0)).toEqual([document.activeElement]); return chosen()?.slice(4); });
+  expect(met).toEqual(['dachshund', 'cavalier', 'beagle', 'piglet', 'mudge', 'piglet', 'beagle']);
+  // Alt and an arrow is the way back in a browser.
+  expect([key('ArrowLeft', { altKey: true }), chosen()]).toEqual([true, 'who-beagle']);
+  act(() => { game.set({ patient: true }); });
+  for (const one of screen.getAllByRole('radio')) expect(one.getAttribute('aria-label')).not.toMatch(/wait/i);
+});
+it('lets somebody who cannot pay look, and no more', async () => {
+  const { state } = await at(orchard({ cash: 2_499 }), 'Kennel');
+  tap('who-piglet');
+  expect(screen.getByTestId('puppy')).toHaveTextContent('Bring the piglet home');
+  expect(screen.getByTestId('puppy')).toBeDisabled();
+  tap('puppy');
+  expect(state.dog).toBeNull();
+});
+it.each(COMPANIONS)('asks in winter whether the %s goes looking, by its name and picture', async (who) => {
+  await at(Object.assign(reach((s) => s.phase === 'work' && hasFruit(s) && !s.harvested), { dog: newDog(who) }), 'Kennel');
+  const way = screen.getByTestId('way-mudge');
+  expect(way).toHaveTextContent(new RegExp(`^${CALLED[who].name}Imprint`));
+  expect(way.querySelector('img')).toHaveAttribute('src', expect.stringContaining(`kennel-${who}`));
+});
+it.each([...COMPANIONS, undefined])('says on the title that the %s comes along', async (who) => {
+  await title({ carry: { cash: 100, reputation: 1, mudge: true, ...(who === undefined ? {} : { who }) } });
+  expect(screen.getByTestId('start')).toHaveTextContent(`You bring some savings, ${CALLED[who ?? 'mudge'].the} and a good name`);
+});
+it.each(COMPANIONS.flatMap((who) => [[who, false], [who, true]] as const))('speaks on a morning of the %s, with patient animals %s', async (who, patient) => {
+  const { game } = await at(orchard({ dog: { ...newDog(who), schooling: 4 } }), 'Kennel'), { The, the, kind } = CALLED[who];
+  game.set({ patient });
+  tap('train');
+  await vi.waitFor(() => { expect(game.outing?.ready).toBe(true); });
+  const { hunt } = game.outing as Outing, show = (change: Partial<Hunt>): string | null => { Object.assign(hunt, change); act(() => { game.seeFresh(); }); return screen.getByRole('status').textContent; };
+  expect(show({})).toBe(`Lead ${the} with your finger. Watch how fast the ${kind} goes.`);
+  expect(screen.getByTestId('skip')).toHaveTextContent(`Leave it to ${the}`);
+  expect(show({ dog: { ...hunt.dog, mood: 'sniff' } })).toBe(`${The} slows down. Nose to the ground.`);
+  expect(show({ dog: { ...hunt.dog, mood: 'sit' } })).toBe(`${The} sits, and looks at you.${['dachshund', 'beagle', 'piglet'].includes(who) && !patient ? ' It will not wait long.' : ''}`);
+  expect(screen.getByTestId('praise')).toHaveTextContent(`Good ${kind}`);
+  show({ lift: { up: 0, nicks: 1, calm: 0, dug: true } });
+  expect(screen.getByTestId('lift')).toHaveTextContent(`${The} could not wait, and has dug.`);
+  show({ lift: null, over: true });
+  expect(screen.getByRole('dialog', { name: 'The basket' })).toHaveTextContent(`Nothing this time. The ${kind} enjoyed it anyway.`);
+});
+it('says of the hired dog that it sits, and no more', async () => {
+  const { game } = await at(Object.assign(reach((s) => s.phase === 'work' && hasFruit(s) && !s.harvested && s.cash > 2_000), { dog: newDog('piglet') }), 'Kennel');
+  tap('way-hire'); tap('block-5'); tap('setout');
+  await vi.waitFor(() => { expect(game.outing?.ready).toBe(true); });
+  const { hunt } = game.outing as Outing;
+  hunt.dog.mood = 'sit'; act(() => { game.seeFresh(); });
+  expect(screen.getByRole('status').textContent).toBe('Biscotti sits, and looks at you.');
+});
 it('brings Mudge home, plays, and gives a quick lesson', async () => {
   const { state } = await at(orchard({}), 'Kennel');
   tap('puppy'); wait();
@@ -437,7 +511,7 @@ it('asks who goes looking and where they start', async () => {
 it('says so as soon as another tab brings a save from a newer version', async () => {
   const { game, kept } = await title();
   expect(screen.queryByText(/newer version/)).toBeNull();
-  kept.text = JSON.stringify({ version: 2 });
+  kept.text = JSON.stringify({ version: newProfile().version + 1 });
   act(() => { window.dispatchEvent(new StorageEvent('storage', { key: KEY })); });
   expect(game.screen).toBe('title');
   expect(screen.getByText(/newer version/)).toBeInTheDocument();
@@ -460,9 +534,9 @@ it('stays on the failed start when another tab saves, and has that save on tryin
 it('keeps each switch as it is flipped', async () => {
   const { game, kept } = await title();
   click('Settings'); wait();
-  for (const name of [/^Sound/, /^Patient dogs/, /^Larger text/, /^Less movement/]) click(name, 'switch');
+  for (const name of [/^Sound/, /^Patient animals/, /^Larger text/, /^Less movement/]) click(name, 'switch');
   expect(kept.profile().settings).toEqual({ sound: false, patient: true, large: true, calm: false });
-  expect(screen.getByRole('switch', { name: /^Patient dogs/ })).toBeChecked();
+  expect(screen.getByRole('switch', { name: /^Patient animals/ })).toBeChecked();
   expect(screen.getByRole('switch', { name: /^Sound/ })).not.toBeChecked();
   click('Done');
   expect(game.screen).toBe('title');
@@ -531,7 +605,7 @@ it('shows how the morning goes by and what the dog is doing while nothing else h
   stop();
 });
 it('says nothing more of a newer version once its save is gone', async () => {
-  const kept = store('{"version":2}'), game = new Game(kept);
+  const kept = store(JSON.stringify({ version: newProfile().version + 1 })), game = new Game(kept);
   render(<App game={game} />);
   await screen.findByTestId('start');
   expect(screen.getByText(/newer version/)).toBeInTheDocument();
@@ -587,7 +661,7 @@ it('says while playing that nothing is being saved, for as long as that is so', 
   await vi.waitFor(() => { expect(status).toBeEmptyDOMElement(); });
 });
 it('says so too over a save from a newer version', async () => {
-  const kept = store('{"version":2}'), game = new Game(kept);
+  const kept = store(JSON.stringify({ version: newProfile().version + 1 })), game = new Game(kept);
   render(<App game={game} />);
   await screen.findByTestId('start');
   tap('start'); wait(); tap('letter');
@@ -635,7 +709,7 @@ it('takes no tap at once on the settings that the line has just moved', async ()
   kept.full = true;
   click(/^Sound/, 'switch');
   await vi.waitFor(() => { expect(screen.getByTestId('unsaved')).toHaveTextContent('Nothing is saved'); });
-  const patient = screen.getByRole('switch', { name: /^Patient dogs/ });
+  const patient = screen.getByRole('switch', { name: /^Patient animals/ });
   fireEvent.click(patient);
   expect(patient).not.toBeChecked();
   wait();
@@ -643,7 +717,7 @@ it('takes no tap at once on the settings that the line has just moved', async ()
   expect(patient).toBeChecked();
 });
 it('does not say it twice on the title over a save from a newer version', async () => {
-  render(<App game={new Game(store('{"version":2}'))} />);
+  render(<App game={new Game(store(JSON.stringify({ version: newProfile().version + 1 })))} />);
   await screen.findByTestId('start');
   await act(async () => { await new Promise((done) => { setTimeout(done, 150); }); });
   expect(screen.getByText(/newer version/)).toBeInTheDocument();

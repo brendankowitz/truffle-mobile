@@ -20,7 +20,7 @@ vi.mock('pixi.js', async (real) => {
     },
   };
 });
-vi.mock('./art', async () => { const { Sprite, Texture } = await import('pixi.js'); return { Art: { load: () => Promise.resolve({ sprite: () => new Sprite(), texture: () => Texture.EMPTY, dress: () => undefined }) } }; });
+vi.mock('./art', async () => { const { Sprite, Texture } = await import('pixi.js'); return { Art: { load: () => Promise.resolve({ sprite: () => new Sprite(), texture: () => Texture.EMPTY, dress: () => undefined, skies: { has: () => false, hold: () => undefined }, walks: { frame: () => null, hold: () => undefined } }) } }; });
 import { PLAIN } from './Orchard';
 import { Stage } from './Stage';
 
@@ -29,7 +29,7 @@ let stage: Stage;
 const tick = (): void => { stage.drawOrchard(state, PLAIN, 0.03); app.render(); }, places = (): { x: number; y: number }[] => all.map((id) => stage.spotOf(id)), hits = (at = places()): (number | null)[] => at.map((spot) => stage.blockAt(spot));
 beforeEach(async () => {
   Object.defineProperty(document, 'fonts', { configurable: true, value: { load: () => Promise.resolve([]) } });
-  stage = await Stage.create(document.createElement('div'), () => undefined);
+  stage = await Stage.create(document.createElement('div'), () => undefined, null, true);
   stage.room(92, 260, true); tick();
 });
 

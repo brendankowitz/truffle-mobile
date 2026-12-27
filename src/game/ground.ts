@@ -6,7 +6,14 @@ import { between, clamp, roll, type Block, type GameState, type Note } from './s
 export const ageOf = (block: Block, season: number): number => (block.planted === null ? 0 : Math.max(0, yearOf(season) - Math.round(block.planted / 4 - 0.75 + 0.01)));
 /** What the soil lets through: nearly nothing in sour ground. */
 export const phShare = (ph: number): number => (ph < GROUND.some ? 0.2 : ph < GROUND.full ? 0.6 : ph <= GROUND.most ? 1 : 0.7);
+/** What a soil test says: one decimal, and never on the better side of a limit that the ground is past. */
+export function readPh(ph: number): number {
+  const near = Math.round(ph * 10);
+  return (phShare(near / 10) > phShare(ph) ? near + (ph > near / 10 ? 1 : -1) : near) / 10;
+}
 export const matingShare = (mating: number): number => 1 - 0.8 * (Math.abs(mating - 50) / 50);
+/** Winter truffle takes most of the roots that it has, but not all. */
+export const rivalShare = (rival: number): number => 1 - (rival / 100) * 0.7;
 /** Everything but the age of the trees and last summer. */
 export const vigour = (block: Block): number => phShare(block.ph) * (block.roots / 100) * matingShare(block.mating) * (1 - block.hurt);
 
@@ -17,7 +24,7 @@ export function cropOf(state: GameState, block: Block): { readonly black: number
   if (block.tree === null) return { black: 0, rival: 0 };
   const { crop, thirst } = TREES[block.tree], age = ageOf(block, state.season) - state.late, share = crop[clamp(age, 0, crop.length - 1)] ?? 0;
   const base = FULL * share * (block.thirsty ? thirst : 1), rival = block.rival / 100;
-  return { black: base * vigour(block) * (1 - rival * 0.7), rival: base * rival * 0.8 * (1 - block.hurt) };
+  return { black: base * vigour(block) * rivalShare(block.rival), rival: base * rival * 0.8 * (1 - block.hurt) };
 }
 
 export function note(state: GameState, block: Block, kind: Note['kind'], value: number): void {
@@ -37,11 +44,12 @@ export function growGround(state: GameState): void {
     } else block.water = clamp(wet + 12 + between(state, -5, 5), 0, 100);
     if (block.doses > 0) block.ph = Math.max(GROUND.start - 0.1, block.ph - GROUND.drift);
     if (block.tree !== null) {
-      const change = block.ph < GROUND.some ? -4 : block.ph < GROUND.full ? -1 : block.tended ? 1.6 : 0.4;
-      block.roots = clamp(block.roots + change, 0, block.room);
+      const sweet = block.tended ? 1.6 : 0.4, change = block.ph < GROUND.some ? -4 : block.ph < GROUND.full ? -1 : sweet;
+      block.roots = clamp(block.roots + change, 0, block.room); block.unsoured = clamp(block.unsoured + sweet, 0, block.room);
       // Weeds and rivals both like ground that nobody looks after.
       if (block.rival > 0) block.rival = clamp(block.rival + (block.tended ? 0.3 : 0.9), 0, 90);
       if (block.ph < GROUND.full) note(state, block, 'sour', block.ph);
+      if (block.ph > GROUND.most) note(state, block, 'limed', 0);
       if (block.roots < 35) note(state, block, 'thin', block.roots);
       if (Math.abs(block.mating - 50) > 28) note(state, block, 'mating', block.mating);
     }

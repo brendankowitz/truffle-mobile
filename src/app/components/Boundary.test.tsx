@@ -1,7 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { KEY } from '@progress/profile';
+import { KEY, newProfile } from '@progress/profile';
 import { tapMade } from '../drive.testkit';
 import { Boundary } from './Boundary';
 
@@ -65,7 +65,7 @@ it('says so when the save could not be cleared, and lets one try again', () => {
   expect([clear.mock.calls.length, reload.mock.calls.length]).toEqual([2, 1]);
 });
 it('does not offer to clear a save from a newer version, and says what to do', () => {
-  localStorage.setItem(KEY, '{"version":2}');
+  localStorage.setItem(KEY, JSON.stringify({ version: newProfile().version + 1 }));
   triedAfresh();
   show();
   expect(screen.queryByRole('button', { name: 'Clear the save' })).toBeNull();

@@ -48,7 +48,7 @@ function play(seed: number, habits: Habits, stop: Stop): GameState | null {
       case 'hunt': apply(state, { type: 'hunted', result: { found: 5, of: 5, quality: 1.1 } }); break;
       case 'market': apply(state, { type: 'sell' }); break;
       // An evening without cards cannot be left, so this orchard leads nowhere.
-      case 'evening': if (state.cards.length === 0) return null; apply(state, { type: 'card', pick: 0 }); break;
+      case 'evening': if (state.cards.length === 0) return null; apply(state, { type: 'card', pick: 0, who: 'mudge' }); break;
       case 'lifeline': apply(state, { type: 'lifeline', way: habits.lifeline }); break;
       case 'won': apply(state, { type: 'stay' });
     }
@@ -81,6 +81,8 @@ const MOMENTS = {
   mudge: [{ ...CAREFUL, dog: true, way: 'mudge' }, (s) => s.phase === 'hunt' && s.firstTruffle !== null && morningOf(s).truffles.length === 3],
   /** The very first one, when nobody yet knows that there are any. */
   firstHunt: [CAREFUL, (s) => s.phase === 'hunt' && s.firstTruffle === null],
+  /** The wrong truffle, where passing it off is seen by nobody, and where it is. */
+  unnoticed: [CAREFUL, (s) => asked('wrong')(s) && after(s, { type: 'answer', choice: 2 }).event?.outcome === 'away'], foundOut: [CAREFUL, (s) => asked('wrong')(s) && after(s, { type: 'answer', choice: 2 }).event?.outcome === 'caught'],
   pigs: [CAREFUL, asked('pigs')], wrong: [CAREFUL, asked('wrong')], cabbage: [CAREFUL, asked('cabbage')],
   /** The moment just before each, so that a test can walk into it. */
   pigsComing: [CAREFUL, (s) => dealt(s) && asked('pigs')(after(s, { type: 'card', pick: 0 }))], cabbageComing: [CAREFUL, (s) => dealt(s) && asked('cabbage')(after(s, { type: 'card', pick: 0 }))],
@@ -88,6 +90,8 @@ const MOMENTS = {
   marketComing: [CAREFUL, (s) => s.phase === 'hunt' && s.firstTruffle !== null && after(s, { type: 'hunted', result: null }).phase === 'market'],
   market: [CAREFUL, (s) => s.phase === 'market' && s.season > 28],
   evening: [CAREFUL, (s) => dealt(s) && s.tale.length > 1 && s.season > 20],
+  /** The box by the road is the second of the two cards. */
+  roadside: [CAREFUL, (s) => dealt(s) && s.cards[1] === 'puppy'],
   /** A second year ends below zero, and nobody has come to help yet. */
   secondBadYear: [CARELESS, (s) => broke(s) && s.lifeline === null],
   lifeline: [CARELESS, ({ phase }) => phase === 'lifeline'],
@@ -95,8 +99,8 @@ const MOMENTS = {
   helped: [{ ...CARELESS, repays: false }, (s) => broke(s) && s.lifeline !== null],
   lastEvening: [{ ...CAREFUL, repays: false }, (s) => dealt(s) && s.season === LAST_SEASON && !s.won],
   /** Only the loan is still in the way, and the money for it is there. */
-  nearlyWon: [{ ...CAREFUL, repays: false }, (s) => working(s) && s.bestKg >= GOAL.kg && s.owed === 0 && s.dog !== null && s.cash > s.loan + 3_000 && s.season < LAST_SEASON - 1],
-  won: [CAREFUL, ({ phase }) => phase === 'won'],
+  nearlyWon: [{ ...CAREFUL, dog: true, way: 'mudge', tests: false, repays: false }, (s) => working(s) && s.bestKg >= GOAL.kg && s.owed === 0 && s.dog !== null && s.cash > s.loan + 3_000 && s.season < LAST_SEASON - 1],
+  won: [{ ...CAREFUL, dog: true, way: 'mudge', tests: false }, ({ phase }) => phase === 'won'],
 } as const satisfies Record<string, readonly [Habits, Stop]>;
 export type Moment = keyof typeof MOMENTS;
 
@@ -129,9 +133,9 @@ export const EVERY_PAGE: Partial<Profile> = { pages: PAGE_IDS, unread: PAGE_IDS.
 
 /** The very morning that the game makes of a save, for a test that has to know where the truffles lie. */
 export function morningOf(state: GameState, { lesson = false, patient = false } = {}): Hunt {
-  const hired = !lesson && state.crop?.way === 'hire', { drive, steadiness } = hired ? NATURE.hire : NATURE.mudge, start = state.blocks[state.start ?? 0], kg = start === undefined ? 0 : cropOf(state, start).black, skill = Math.max(0.15, Math.min(1, findRate(state, hired ? 'hire' : 'mudge')));
+  const hired = !lesson && state.crop?.way === 'hire', { drive, steadiness, stamina, wander, bite } = { stamina: 5, wander: 0, bite: 1, ...(hired ? NATURE.hire : NATURE[state.dog?.name ?? 'mudge']) }, start = state.blocks[state.start ?? 0], kg = start === undefined ? 0 : cropOf(state, start).black, skill = Math.max(0.15, Math.min(1, findRate(state, hired ? 'hire' : 'mudge')));
   const { lessons, schooling } = state.dog ?? { lessons: 0, schooling: 0 };
-  return newHunt({ seed: mixSeed(state.seed, state.season * 7 + (lesson ? 3 + lessons : 1)), truffles: lesson ? 1 + Math.floor(schooling / 1.7) : truffleCount(kg), skill: lesson ? Math.max(0.5, skill) : skill, drive, steadiness, patient });
+  return newHunt({ seed: mixSeed(state.seed, state.season * 7 + (lesson ? 3 + lessons : 1)), truffles: lesson ? 1 + Math.floor(schooling / 1.7) : truffleCount(kg), skill: lesson ? Math.max(0.5, skill) : skill, drive, steadiness, stamina, wander, bite, patient });
 }
 /** Walks the same morning in node to the truffle nearest to the dog. Returns where a finger has to be for the dog to sit. */
 export function walk(hunt: Hunt): Spot {

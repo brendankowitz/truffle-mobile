@@ -1,26 +1,27 @@
 /** What every panel is made of. */
-import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactElement, type ReactNode, type RefObject } from 'react';
 import { urlOf } from '@render/urls';
 import { PEOPLE, type Person } from '../../story/people';
+import { live } from '../alive';
+import { adviser } from '../life';
 import { useSlips, useSlipsWhen } from './useSlips';
 
 export const Picture = ({ name, className = '' }: { readonly name: string; readonly className?: string }): ReactElement => <img src={urlOf(name)} alt="" draggable={false} className={className} />;
 
-/** Somebody's face. It talks for as long as it takes to say the line, and blinks now and then. */
-export function Face({ who, line, still, small = false }: { readonly who: Person; readonly line: string; readonly still: boolean; readonly small?: boolean }): ReactElement {
-  const [look, setLook] = useState<'look' | 'blink' | 'talk'>('look');
-  useEffect(() => {
-    if (still) return;
-    let tick = 0;
-    const words = Math.min(16, Math.ceil(line.length / 7)), timer = setInterval(() => { tick += 1; setLook(tick < words ? (tick % 2 === 1 ? 'talk' : 'look') : (tick - words) % 26 === 20 ? 'blink' : 'look'); }, 150);
-    return () => { clearInterval(timer); };
-  }, [line, still]);
-  const now = still ? 'look' : look;
-  // All three are there from the start, or the first word would come without a mouth.
-  return <span className={`face ${small ? 'small' : ''}`} aria-hidden="true">{(['look', 'blink', 'talk'] as const).map((one) => <img key={one} src={urlOf(`face-${who}-${one}`)} alt="" draggable={false} style={{ visibility: one === now ? 'visible' : 'hidden' }} />)}</span>;
+/** Somebody's face. It talks for as long as it takes to say the line, unless that has been `said`, and then blinks, looks at the land now and then, and smiles if the line is a `glad` one. */
+export function Face({ who, line, still, glad = false, small = false, said }: { readonly who: Person; readonly line: string; readonly still: boolean; readonly glad?: boolean; readonly small?: boolean; readonly said?: RefObject<string> }): ReactElement {
+  const image = useRef<HTMLImageElement>(null);
+  // Before the next picture, or the one who spoke last could still blink over the new face.
+  useLayoutEffect(() => {
+    if (still || image.current === null) return;
+    const news = said?.current === line ? '' : line;
+    // The tip comes and goes all the time, and there are only four of them. So what is made for them is kept.
+    return live([[image.current, { rest: `face-${who}-look`, whole: { blink: `face-${who}-blink`, talk: `face-${who}-talk` }, strip: `face-${who}-more`, parts: ['talk2', 'glance', 'smile'], keep: true }]], (has) => adviser(news, glad, Math.random, has));
+  }, [who, line, still, glad, said]);
+  return <span className={`face ${small ? 'small' : ''}`} aria-hidden="true"><img ref={image} src={urlOf(`face-${who}-look`)} alt="" draggable={false} /></span>;
 }
-export function Says({ who, line, still }: { readonly who: Person; readonly line: string; readonly still: boolean }): ReactElement {
-  return <div className="says"><Face who={who} line={line} still={still} /><div><small>{PEOPLE[who].name}</small><p>{line}</p></div></div>;
+export function Says({ who, line, still, glad }: { readonly who: Person; readonly line: string; readonly still: boolean; readonly glad?: boolean }): ReactElement {
+  return <div className="says"><Face who={who} line={line} still={still} glad={glad ?? false} /><div><small>{PEOPLE[who].name}</small><p>{line}</p></div></div>;
 }
 
 /** A sheet of paper over the orchard. Whoever plays without seeing lands on its heading. `step` is for one that asks several things in turn: each time the button that was pressed is gone. */

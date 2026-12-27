@@ -1,6 +1,7 @@
 #!/bin/sh
 # Bakes every picture the game loads. Usage: bake-all.sh <python with bpy, numpy, pillow, fonttools, brotli> <out dir>
-# Then pack.py <out dir> <art dir>. JOBS is how many bakes run at once. Fails if any of them failed.
+# Then pack.py <out dir> <art dir>. The small movements are cut from packed portraits, so they come after that:
+# idle.py <art dir> <other out dir> mudge dachshund cavalier beagle biscotti piglet ferris pip okafor trevor, and pack.py <other out dir> <art dir>. JOBS is how many bakes run at once. Fails if any of them failed.
 PY=$(command -v "$1") OUT=$2
 # Both are meant from where the caller is, and not from the folder of this script.
 case $PY in ''|/*) ;; *) PY=$PWD/$PY ;; esac
@@ -25,11 +26,29 @@ people.py trevor
 things.py truffle:extra truffle:good truffle:nicked truffle:pieces app
 things.py icon:lime icon:plant icon:soil icon:roots icon:tend icon:traps icon:fence icon:water icon:work icon:tour icon:clear icon:dog icon:basket icon:bank icon:book
 things.py hunt:hazel hunt:oak ground sky:spring sky:summer sky:autumn sky:winter roots:0 roots:1 roots:2
-dogs.py mudge-kennel biscotti-kennel
-dogs.py mudge-sit mudge-dig
-dogs.py biscotti-sit biscotti-dig
-dogs.py mudge-trot
-dogs.py mudge-sniff
-dogs.py biscotti-trot
-dogs.py biscotti-sniff
+companions.py mudge-kennel biscotti-kennel
+companions.py mudge-sit mudge-dig
+companions.py biscotti-sit biscotti-dig
+companions.py mudge-trot
+companions.py mudge-sniff
+companions.py biscotti-trot
+companions.py biscotti-sniff
+companions.py dachshund-kennel dachshund-sit dachshund-dig
+companions.py dachshund-trot
+companions.py dachshund-sniff
+companions.py cavalier-kennel cavalier-sit cavalier-dig
+companions.py cavalier-trot
+companions.py cavalier-sniff
+companions.py beagle-kennel beagle-sit beagle-dig
+companions.py beagle-trot
+companions.py beagle-sniff
+companions.py piglet-kennel piglet-sit piglet-dig
+companions.py piglet-trot
+companions.py piglet-sniff
+living.py sky:spring sky:summer sky:autumn sky:winter cloud:0 cloud:1 cloud:2 cloud:3 air
+living.py walk:mudge
+living.py walk:dachshund
+living.py walk:cavalier
+living.py walk:beagle
+living.py walk:piglet
 BAKES

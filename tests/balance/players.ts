@@ -1,6 +1,6 @@
 /** People who play whole runs, each with habits of their own. */
-import { BLOCKS, CONTRACTS, GOAL, seasonOf, yearOf, type JobId, type Stock, type Tree } from '@game/content';
-import { cropOf } from '@game/ground';
+import type { CardId } from '@game/cards';
+import { BLOCKS, CONTRACTS, GOAL, seasonOf, yearOf, type Companion, type JobId, type Stock, type Tree } from '@game/content';
 import { creditLeft } from '@game/money';
 import { newGame } from '@game/newGame';
 import type { GameState, Way } from '@game/state';
@@ -9,17 +9,32 @@ import { apply, billOf, fits, hasFruit } from '@game/step';
 export interface Habits {
   readonly doses: number; readonly tree: (id: number) => Tree; readonly stock: Stock; readonly fence: boolean; readonly water: boolean; readonly tests: boolean; readonly tends: boolean; readonly top: boolean;
   readonly way: Way; readonly works: boolean; readonly signs: number; readonly repays: boolean; readonly well: number; readonly borrows: boolean;
+  /** The companion it brings home, if its way is to raise one. */
+  readonly who?: Companion;
+  /** The season in which it does so, and the eighth if not said. */
+  readonly buysIn?: number;
+  /** Cards that it will not take. It takes the other one. */
+  readonly refuses?: readonly CardId[];
 }
 export const CAREFUL: Habits = { doses: 3, tree: () => 'hazel', stock: 'certified', fence: true, water: true, tests: true, tends: true, top: true, way: 'hire', works: true, signs: 0.7, repays: true, well: 0.7, borrows: false };
-export interface Run { readonly state: GameState; readonly wonIn: number | null; readonly lifelineIn: number | null }
+/** Goes without water, and so will not take the card that brings it. */
+export const NO_WATER: Partial<Habits> = { water: false, refuses: ['bore'] };
+/** Raises a companion of its choice, and so will not take the card that would bring one in another season. */
+export const raises = (who: Companion): Partial<Habits> => ({ way: 'mudge', who, refuses: ['puppy'] });
+/** `hands` holds the cards that each evening dealt, so that the deal can be checked over whole runs. `drySummers` counts those of years 5 to 10, when there is a crop to lose. */
+export interface Run { readonly state: GameState; readonly wonIn: number | null; readonly lifelineIn: number | null; readonly hands: readonly (readonly string[])[]; readonly drySummers: number }
+
+interface Trees { readonly tree?: Tree; readonly stock?: Stock }
+/** Does a job on as many blocks as there is labour and money for. */
+export function workAll(state: GameState, job: JobId, more: Trees = {}, which: (id: number) => boolean = () => true): void {
+  const blocks = state.blocks.filter((block) => fits(state, job, block) && which(block.id)).map(({ id }) => id);
+  while (blocks.length > 0) { const bill = billOf(state, job, blocks.length, more.stock); if (bill.labour <= state.labour && (bill.cash === 0 || bill.cash <= state.cash)) break; blocks.pop(); }
+  if (blocks.length > 0) apply(state, { type: 'job', job, blocks, ...more });
+}
 
 export function play(seed: number, habits: Habits): Run {
-  const state = newGame(seed); let wonIn: number | null = null, lifelineIn: number | null = null;
-  const all = (job: JobId, more: { tree?: Tree; stock?: Stock } = {}, which: (id: number) => boolean = () => true): void => {
-    const blocks = state.blocks.filter((block) => fits(state, job, block) && which(block.id)).map(({ id }) => id);
-    while (blocks.length > 0) { const bill = billOf(state, job, blocks.length, more.stock); if (bill.labour <= state.labour && bill.cash <= state.cash) break; blocks.pop(); }
-    if (blocks.length > 0) apply(state, { type: 'job', job, blocks, ...more });
-  };
+  const state = newGame(seed), hands: (readonly string[])[] = []; let wonIn: number | null = null, lifelineIn: number | null = null, drySummers = 0;
+  const all = (job: JobId, more: Trees = {}, which: (id: number) => boolean = () => true): void => { workAll(state, job, more, which); };
   for (let guard = 0; state.phase !== 'over' && guard < 2000; guard += 1) {
     if (state.phase === 'event' && state.event !== null) {
       const { step } = state.event;
@@ -27,7 +42,11 @@ export function play(seed: number, habits: Habits): Run {
       else apply(state, step === 'told' ? { type: 'guess', label: 'true' } : { type: 'goOn' });
     } else if (state.phase === 'hunt') apply(state, { type: 'hunted', result: { found: Math.round(5 * habits.well), of: 5, quality: 0.6 + 0.5 * habits.well } });
     else if (state.phase === 'market') apply(state, { type: 'sell' });
-    else if (state.phase === 'evening') apply(state, { type: 'card', pick: guard % 2 });
+    else if (state.phase === 'evening') {
+      const year = yearOf(state.season), refused = habits.refuses?.some((id) => id === state.cards[guard % 2]) ?? false;
+      if (seasonOf(state.season) === 'summer' && state.sky === 'dry' && year >= 5 && year <= 10) drySummers += 1;
+      hands.push([...state.cards]); apply(state, { type: 'card', pick: refused ? 1 - (guard % 2) : guard % 2 });
+    }
     else if (state.phase === 'lifeline') { lifelineIn = yearOf(state.season); apply(state, { type: 'lifeline', way: 'share' }); }
     else if (state.phase === 'won') { wonIn = yearOf(state.season); apply(state, { type: 'stay' }); }
     else {
@@ -36,10 +55,11 @@ export function play(seed: number, habits: Habits): Run {
       if (state.season === 1 && habits.fence) apply(state, { type: 'buy', what: 'fence' });
       if (state.season === 2 && habits.water) apply(state, { type: 'buy', what: 'water' });
       if (state.season >= habits.doses && state.season < 8) for (const tree of ['hazel', 'oak'] as const) all('plant', { tree, stock: habits.stock }, (id) => habits.tree(id) === tree);
-      if (habits.way === 'mudge') { if (state.season === 7) apply(state, { type: 'buy', what: 'puppy' }); if (state.dog !== null && state.dog.schooling < 5) apply(state, { type: 'train', well: habits.well }); else apply(state, { type: 'work', what: 'play' }); }
+      if (habits.way === 'mudge') { if (state.season === (habits.buysIn ?? 7)) apply(state, { type: 'buy', what: 'puppy', who: habits.who ?? 'mudge' }); if (state.dog !== null && state.dog.schooling < 5) apply(state, { type: 'train', well: habits.well }); else apply(state, { type: 'work', what: 'play' }); }
       if (season === 'spring' && year > 0) { if (habits.tests && year % 2 === 0) all('soil'); if (habits.tests && year === 2) all('roots', {}, (id) => id % 2 === 0); if (habits.top) all('top', {}, (id) => habits.tests ? (state.blocks[id]?.known.ph?.value ?? 9) < 7.75 : year % 4 === 2); if (habits.tests && year < 6) all('traps', {}, (id) => Math.abs((state.blocks[id]?.known.mating?.value ?? 50) - 50) > 14); }
       if (season === 'summer' && habits.tends) all('tend');
-      if (season === 'autumn' && habits.signs > 0) { const guess = state.blocks.reduce((sum, block) => sum + cropOf({ ...state, season: state.season + 1 }, block).black, 0) * 0.75 * habits.signs; apply(state, { type: 'sign', kg: [...CONTRACTS].reverse().find((kg) => kg <= guess) ?? 0 }); }
+      // Nobody can see the crop in the ground, so a promise goes by the last harvest in the ledger.
+      if (season === 'autumn' && habits.signs > 0) { const guess = (state.years.at(-2)?.kg ?? 0) * habits.signs; apply(state, { type: 'sign', kg: [...CONTRACTS].reverse().find((kg) => kg <= guess) ?? 0 }); }
       if (season === 'winter' && hasFruit(state) && !state.harvested) { for (const way of [habits.way, 'hire', 'rake'] as const) { apply(state, { type: 'harvest', way, start: 0 }); if ((state.phase as string) !== 'work') break; } if ((state.phase as string) !== 'work') continue; }
       if (habits.works) while (state.labour > 0) { const before = state.labour; apply(state, { type: 'work', what: 'tour' }); apply(state, { type: 'work', what: 'offFarm' }); if (state.labour === before) break; }
       if (habits.borrows && state.cash < 1_500 && creditLeft(state) > 0) apply(state, { type: 'borrow', amount: 5_000 });
@@ -47,6 +67,6 @@ export function play(seed: number, habits: Habits): Run {
       if ((state.phase as string) === 'work') apply(state, { type: 'end' });
     }
   }
-  return { state, wonIn, lifelineIn };
+  return { state, wonIn, lifelineIn, hands, drySummers };
 }
 export const BLOCK_COUNT = BLOCKS;

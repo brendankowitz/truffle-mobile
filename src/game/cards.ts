@@ -1,30 +1,37 @@
 /** The Season Cards: what each does, and when it can turn up. Their words are in src/story/cards.ts. */
-import { IRRIGATION, seasonOf, yearOf } from './content';
+import { IRRIGATION, seasonOf, yearOf, type Companion } from './content';
+import { befriend, NATURE } from './dog';
 import { book, clamp, roll, type Dog, type GameState } from './state';
 
-export const newDog = (): Dog => ({ name: 'mudge', schooling: 0, bond: 3, lessons: 0, played: false });
+/** What the ledger calls whoever comes home. */
+export const COMPANION_NAMES = { mudge: 'Mudge', dachshund: 'Dachshund', cavalier: 'Cavalier', beagle: 'Beagle', piglet: 'Piglet' } as const satisfies Record<Companion, string>;
+/** What the box by the road costs, whoever is in it. */
+export const BOX = 800;
+export const newDog = (name: Companion = 'mudge'): Dog => ({ name, schooling: 0, bond: NATURE[name].bond, lessons: 0, played: false });
 const planted = (state: GameState): boolean => state.blocks.some(({ tree }) => tree !== null);
 const fruiting = (state: GameState): boolean => state.firstTruffle !== null;
 const can = (state: GameState, dollars: number): boolean => state.cash >= dollars;
 const known = (state: GameState): boolean => state.reputation >= 4;
 
-interface Card { readonly when: (state: GameState) => boolean; readonly play: (state: GameState) => void; readonly weight?: number }
+interface Card { readonly when: (state: GameState) => boolean; /** `who` is for the box by the road alone, and Mudge when nobody is named. */ readonly play: (state: GameState, who?: Companion) => void; readonly weight?: number }
 export const CARDS = {
   bore: { when: (s) => !s.irrigation && yearOf(s.season) < 6 && can(s, 2_600), play: (s) => { s.irrigation = true; book(s, 'A second-hand bore', -IRRIGATION / 2); } },
-  puppy: { when: (s) => s.dog === null && yearOf(s.season) >= 1 && can(s, 900), weight: 2, play: (s) => { s.dog = newDog(); book(s, 'Mudge', -800); } },
+  puppy: { when: (s) => s.dog === null && yearOf(s.season) >= 1 && can(s, 900), weight: 2, play: (s, who = 'mudge') => { s.dog = newDog(who); book(s, COMPANION_NAMES[who], -BOX); } },
   limeTruck: { when: (s) => s.season < 3 || (planted(s) && s.blocks.some(({ ph }) => ph < 7.6)), play: (s) => { s.perks.limeHalf = true; } },
-  shells: { when: planted, play: (s) => { for (const block of s.blocks) block.ph = Math.min(8.1, block.ph + 0.08); s.perks.labour -= 1; } },
-  sheep: { when: (s) => planted(s) && s.season > 4, play: (s) => { book(s, 'Grazing', 400); for (const block of s.blocks) if (block.tree !== null) block.roots = Math.max(0, block.roots - 1.5); } },
+  shells: { when: planted, play: (s) => { for (const block of s.blocks) block.ph = Math.max(block.ph, Math.min(8.1, block.ph + 0.08)); s.perks.labour -= 1; } },
+  sheep: { when: (s) => planted(s) && s.season > 4, play: (s) => { book(s, 'Grazing', 400); for (const block of s.blocks) if (block.tree !== null) { block.roots = Math.max(0, block.roots - 1.5); block.unsoured = Math.max(0, block.unsoured - 1.5); } } },
   volunteers: { when: known, play: (s) => { s.perks.labour += 2; } },
   tractor: { when: () => true, play: (s) => { book(s, 'Tractor hire', 300); s.perks.labour -= 1; } },
-  tank: { when: (s) => !s.irrigation && seasonOf(s.season) !== 'summer', play: (s) => { s.perks.rain = Math.max(s.perks.rain, 12); } },
+  // Enough that the driest summer, with 21 of its own and 5 short of that, still leaves no block thirsty.
+  tank: { when: (s) => !s.irrigation && seasonOf(s.season) !== 'summer', play: (s) => { s.perks.rain = Math.max(s.perks.rain, 14); } },
   almanac: { when: (s) => s.perks.forecast === null && seasonOf(s.season) !== 'summer', play: (s) => { s.perks.forecast = roll(s) < 0.34 ? 'dry' : roll(s) < 0.6 ? 'fair' : 'wet'; } },
-  nursery: { when: (s) => s.season < 5 && s.blocks.some(({ tree }) => tree === null), play: (s) => { s.perks.treesOff = true; } },
+  // Its discount lasts the next season, and nothing can be planted in summer.
+  nursery: { when: (s) => s.season < 5 && seasonOf(s.season + 1) !== 'summer' && s.blocks.some(({ tree }) => tree === null), play: (s) => { s.perks.treesOff = true; } },
   students: { when: (s) => planted(s) && s.blocks.some((b) => b.tree !== null && b.known.roots === null), weight: 2, play: (s) => {
     const untested = s.blocks.filter((b) => b.tree !== null && b.known.roots === null);
     for (let i = 0; i < 4 && untested.length > 0; i += 1) { const [block] = untested.splice(Math.floor(roll(s) * untested.length), 1); if (block !== undefined) readRoots(s, block.id); }
   } },
-  walk: { when: (s) => planted(s) && s.season > 8 && !s.blocks.every(({ brule }) => brule), play: (s) => {
+  walk: { when: (s) => s.season > 8 && s.blocks.some(({ tree, brule }) => tree !== null && !brule), play: (s) => {
     // The two best blocks that show nothing yet, known a little better.
     for (const block of [...s.blocks].filter((b) => b.tree !== null && !b.brule).sort((a, b) => b.roots - a.roots).slice(0, 2)) readRoots(s, block.id);
   } },
@@ -35,7 +42,8 @@ export const CARDS = {
   chef: { when: (s) => fruiting(s) || yearOf(s.season) >= 4, play: (s) => { s.perks.chef = true; } },
   holiday: { when: (s) => s.loan > 0, play: (s) => { s.perks.noInterest = true; } },
   grant: { when: (s) => s.season < 8 && known(s), play: (s) => { book(s, 'The Long Furrow Fund', 1_500); s.perks.labour -= 2; } },
-  rest: { when: (s) => s.dog !== null, play: (s) => { if (s.dog !== null) s.dog.bond = Math.min(10, s.dog.bond + 1.5); } },
+  // Whoever trusts as far as it ever will has nothing to gain by the river. Trust is a sum of fractions, so a hair under counts as there.
+  rest: { when: (s) => s.dog !== null && NATURE[s.dog.name].trust - s.dog.bond > 0.01, play: (s) => { if (s.dog !== null) befriend(s.dog, 1.5); } },
   oldDog: { when: (s) => s.dog !== null && s.dog.schooling < 4, play: (s) => { if (s.dog !== null) s.dog.schooling = Math.min(5, s.dog.schooling + 0.5); } },
   honey: { when: (s) => s.season > 4, play: (s) => { book(s, 'Honey at the gate', 160); } },
   sleep: { when: () => true, play: (s) => { s.perks.labour += 1; } },

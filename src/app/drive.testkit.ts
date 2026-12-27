@@ -80,8 +80,8 @@ export function store(profile: Partial<Profile> | string = {}): Kept {
   };
   return kept;
 }
-/** jsdom has no media queries. */
-export function stubMedia(): void { window.matchMedia = (media) => ({ matches: false, media, addEventListener: () => undefined, removeEventListener: () => undefined }) as unknown as MediaQueryList; }
+/** What jsdom lacks: media queries, and anything that moves. */
+export function stubMedia(): void { Element.prototype.animate = () => ({}) as Animation; window.matchMedia = (media) => ({ matches: false, media, addEventListener: () => undefined, removeEventListener: () => undefined }) as unknown as MediaQueryList; }
 /** The canvas, which jsdom cannot draw. Each test sees what was asked of the last one made. */
 export class StageStub {
   static last: StageStub;

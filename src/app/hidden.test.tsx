@@ -47,8 +47,8 @@ it('offers the same work, on the same blocks, for the same price', () => {
   for (const job of Object.keys(JOBS) as JobId[]) same((state) => <Play game={game} state={state} />, () => { game.tab = 'ground'; game.hold(job); game.markAll(); });
 });
 it('tells nothing more in the kennel', () => {
-  same((state) => <Kennel game={game} state={state} />, () => undefined);
-  same((state) => <Kennel game={game} state={state} />, () => { game.way = 'hire'; game.chosen = 3; });
+  same((state) => <Kennel game={game} state={state} still />, () => undefined);
+  same((state) => <Kennel game={game} state={state} still />, () => { game.way = 'hire'; game.chosen = 3; });
 });
 it('tells nothing more on the farm', () => { same((state) => <Farm game={game} state={state} />, () => undefined); });
 it('tells nothing more at the bank', () => {

@@ -4,7 +4,10 @@ import { seasonOf, type Season } from '@game/content';
 import { ageOf } from '@game/ground';
 import type { Block, GameState } from '@game/state';
 import type { Art } from './art';
+import { Heavens } from './Heavens';
 import { BACK_TO_FRONT, fitOf, goesUnder, HALF, placeOf, rootsOf, type Point, type Room } from './layout';
+import { Life, type Moment } from './life';
+import { Passing } from './Passing';
 
 /** What the player is doing with it. */
 export interface Look {
@@ -19,15 +22,17 @@ export interface Look {
   readonly clues: 'off' | 'seen' | 'plain';
   /** Whether the season's weather is being shown. */
   readonly evening: boolean;
+  /** Whether it is played, only looked at behind the title, or a show of an orchard that nobody has, whose years go by. */
+  readonly place: 'work' | 'title' | 'show';
 }
 export interface Spot extends Point { readonly up: number; readonly under: boolean }
-export const PLAIN: Look = { below: false, open: null, marked: [], chosen: null, focused: null, clues: 'off', evening: false };
+export const PLAIN: Look = { below: false, open: null, marked: [], chosen: null, focused: null, clues: 'off', evening: false, place: 'work' };
 const INK = 0x231b18, PAPER = 0xf4eedd, OCHRE = 0xe0a030, LEAF = 0x4f7a3a;
 
 /** The outline of all the blocks together, a little wider than they are. */
 const CORNERS = [[0, 1], [3, 2], [19, -1], [16, -2]].flatMap(([id = 0, side = 0]) => { const { x, y } = placeOf(id); return Math.abs(side) === 1 ? [x, y - side * HALF.h * 1.16] : [x + (side / 2) * HALF.w * 1.16, y]; });
 
-interface Plot { readonly at: Container; readonly tile: Sprite; readonly ring: Sprite; readonly tree: Sprite; readonly roots: Sprite; readonly rival: Sprite; readonly words: Text; readonly bare: Graphics; readonly mark: Graphics; readonly flies: Container; shown: string }
+interface Plot { readonly at: Container; readonly tile: Sprite; readonly ring: Sprite; /** Its trees, and those before them while a show turns one into the other. */ readonly stand: Container; readonly tree: Sprite; readonly gone: Sprite; readonly roots: Sprite; readonly rival: Sprite; readonly words: Text; readonly bare: Graphics; readonly mark: Graphics; readonly flies: Container; shown: string }
 /** Moves a block's flies to where they are at a time. */
 const swarm = (flies: Container, time: number): void => { flies.children.forEach((fly, i) => { const a = time * (1.6 + i * 0.23) + i * 2.4; fly.position.set(Math.sin(a) * (10 + i * 2.5), Math.cos(a * 1.7) * 6 - i * 3); }); };
 interface Puff { readonly dot: Graphics; x: number; y: number; up: number; left: number }
@@ -45,26 +50,29 @@ export function tileOf(block: Block, season: number): string | null {
 export class Orchard {
   readonly view = new Container();
   readonly #art: Art;
-  readonly #sky: Sprite; readonly #oldSky: Sprite;
+  readonly #life: Life; readonly #heavens: Heavens; readonly #passing: Passing;
   readonly #world = new Container();
-  readonly #land: Sprite; readonly #fence: readonly [Sprite, Sprite]; readonly #pipes: Sprite; readonly #gate: Sprite;
+  readonly #land = new Sprite(); readonly #oldLand = new Sprite(); readonly #fence: readonly [Sprite, Sprite]; readonly #pipes: Sprite; readonly #gate: Sprite;
   readonly #plots: Plot[] = [];
   readonly #weather = new Graphics();
   readonly #puffs: Puff[] = [];
   readonly #puffLayer = new Container();
   readonly #shade = new Graphics();
+  /** All that the light falls on. Marks and labels keep their own colours. */
+  readonly #lit: readonly Container[];
   #season: Season | null = null;
   #room: Room = { w: 390, h: 844, top: 0, bottom: 0, near: false };
   /** Where the land lies on the last picture. It gets a new place before it is drawn there. */
   #drawn = { x: 0, y: 0, scale: 1 };
   #time = 0;
   still = false;
+  /** Whether a hunt is on, or on its way. This picture is still drawn until that one is there. */
+  #hunting = false;
 
-  constructor(art: Art) {
-    this.#art = art;
-    this.#sky = new Sprite(); this.#oldSky = new Sprite(); this.#oldSky.alpha = 0;
-    this.#land = new Sprite(); this.#fence = [art.sprite('fence-back'), art.sprite('fence-front')]; this.#pipes = art.sprite('irrigation'); this.#gate = art.sprite('gate-old');
-    this.#world.addChild(this.#land, this.#shade, this.#pipes, this.#fence[0]);
+  /** `seed` is a chance for looks alone. */
+  constructor(art: Art, seed: number) {
+    this.#art = art; this.#life = new Life(seed); this.#heavens = new Heavens(art);
+    this.#oldLand.alpha = 0; this.#fence = [art.sprite('fence-back'), art.sprite('fence-front')]; this.#pipes = art.sprite('irrigation'); this.#gate = art.sprite('gate-old');
     this.#shade.poly(CORNERS).fill({ color: 0x3b2a22 }).stroke({ color: INK, width: 2 }); this.#shade.alpha = 0;
     // Drawn once, for all of them.
     const fly = new GraphicsContext();
@@ -72,19 +80,22 @@ export class Orchard {
     fly.ellipse(0, 0, 1.7, 2.7).fill(INK);
     const floor = new Container(), trees = new Container(), marks = new Container();
     for (const id of BACK_TO_FRONT) {
-      const at = placeOf(id), tile = new Sprite(), ring = art.sprite('brule'), roots = art.sprite('roots-0'), rival = art.sprite('roots-1'), tree = new Sprite(), bare = new Graphics(), mark = new Graphics(), flies = new Container(), top = new Container(), base = new Container();
+      const at = placeOf(id), tile = new Sprite(), ring = art.sprite('brule'), roots = art.sprite('roots-0'), rival = art.sprite('roots-1'), tree = new Sprite(), gone = new Sprite(), stand = new Container(), bare = new Graphics(), mark = new Graphics(), flies = new Container(), top = new Container(), base = new Container();
       const words = new Text({ text: '', style: { fontFamily: 'Vollkorn', fontWeight: '900', fontSize: 34, fill: PAPER, stroke: { color: INK, width: 8, join: 'round' }, align: 'center' } });
       words.anchor.set(0.5); words.scale.set(0.5);
       base.addChild(tile, ring, roots, rival); base.position.copyFrom(at); floor.addChild(base);
       for (let i = 0; i < 5; i += 1) flies.addChild(new Graphics(fly));
       swarm(flies, 0);
-      tree.position.copyFrom(at); trees.addChild(tree);
+      gone.visible = false; stand.addChild(gone, tree); stand.position.copyFrom(at); trees.addChild(stand);
       top.addChild(bare, mark, flies, words); top.position.copyFrom(at); marks.addChild(top);
-      this.#plots[id] = { at: top, tile, ring, tree, roots, rival, words, bare, mark, flies, shown: '' };
+      this.#plots[id] = { at: top, tile, ring, stand, tree, gone, roots, rival, words, bare, mark, flies, shown: '' };
     }
     this.#gate.scale.set(0.62 / 3); this.#gate.position.set(-24, 166);
-    this.#world.addChild(floor, trees, this.#fence[1], this.#gate, this.#puffLayer, marks);
-    this.view.addChild(this.#sky, this.#oldSky, this.#world, this.#weather);
+    this.#passing = new Passing(art, trees);
+    const { shadows, air, back, front } = this.#passing;
+    this.#world.addChild(this.#land, this.#oldLand, this.#shade, this.#pipes, back, this.#fence[0], floor, trees, shadows, this.#fence[1], this.#gate, front, air, this.#puffLayer, marks);
+    this.view.addChild(this.#heavens.view, this.#world, this.#weather);
+    this.#lit = [this.#heavens.view, this.#land, this.#oldLand, this.#pipes, back, ...this.#fence, floor, trees, this.#gate, front, air];
     // Not only the ticker draws: a canvas of another size is drawn at once.
     this.#world.onRender = () => { this.#drawn = { x: this.#world.x, y: this.#world.y, scale: this.#world.scale.x }; };
   }
@@ -93,11 +104,7 @@ export class Orchard {
     this.#room = room;
     const { x, y, scale } = fitOf(room);
     this.#world.scale.set(scale); this.#world.position.set(x, y);
-    this.#fitSky();
-  }
-  #fitSky(): void {
-    const { w, h, top } = this.#room;
-    for (const sky of [this.#sky, this.#oldSky]) { if (sky.texture.width < 2) continue; const scale = Math.max(w / sky.texture.width, (h * 1.04) / sky.texture.height); sky.scale.set(scale); sky.position.set((w - sky.texture.width * scale) / 2, Math.min(0, top * 0.4 - 90)); if (sky.y + sky.texture.height * scale < h) sky.scale.set((h - sky.y) / sky.texture.height); }
+    this.#heavens.fit(room);
   }
   /** From the screen to the picture of the land, as it is drawn: a finger goes by what it sees. */
   toLand({ x, y }: Point): Point { const { x: left, y: top, scale } = this.#drawn; return { x: (x - left) / scale, y: (y - top) / scale }; }
@@ -106,38 +113,50 @@ export class Orchard {
   spotOf(id: number): Spot { const { scale, position } = this.#world, { h, top, bottom } = this.#room, at = placeOf(id), y = position.y + at.y * scale.y, up = HALF.h * scale.y; return { x: position.x + at.x * scale.x, y, up, under: goesUnder(y - up - top, h - bottom - y - up) }; }
 
   draw(state: GameState, look: Look, seconds: number): void {
-    this.#time += this.still ? 0 : seconds;
-    const season = seasonOf(state.season);
+    this.#time = this.still ? 0 : this.#time + seconds;
+    // It stays away from blocks that are being picked, from the bare ground, and from the rings that somebody chooses by.
+    const show = look.place === 'show', scene = { run: show ? null : state, title: look.place !== 'work', free: !this.#hunting && !look.below && look.open === null && look.marked.length === 0 && look.clues !== 'plain' };
+    const moment = this.#life.pass(scene, seconds, this.still), season = moment.show?.season.now ?? seasonOf(state.season), turns = this.still ? 0 : show ? 2.4 : 0.7;
     if (season !== this.#season) {
-      if (this.#season !== null) { this.#oldSky.texture = this.#sky.texture; this.#oldSky.alpha = 1; }
-      this.#season = season; this.#sky.texture = this.#art.texture(`sky-${season}`); this.#art.dress(this.#land, `land-${season}`); this.#fitSky();
+      if (this.#season !== null) { this.#art.dress(this.#oldLand, `land-${this.#season}`); this.#oldLand.alpha = 1; }
+      this.#season = season; this.#art.dress(this.#land, `land-${season}`);
     }
-    this.#oldSky.alpha = Math.max(0, this.#oldSky.alpha - seconds * 1.6);
+    this.#oldLand.alpha = turns === 0 ? 0 : Math.max(0, this.#oldLand.alpha - seconds / turns); this.#oldLand.visible = this.#oldLand.alpha > 0;
+    this.#heavens.draw(season, moment.sun, moment.clouds, seconds, turns, scene.title);
     for (const fence of this.#fence) { fence.visible = state.fence; fence.alpha = look.below ? 0.35 : 1; }
     this.#pipes.visible = state.irrigation; this.#pipes.alpha = look.below ? 0.5 : 1;
     this.#art.dress(this.#gate, state.firstTruffle === null ? 'gate-old' : 'gate-new'); this.#gate.scale.set(0.62 / 3);
     this.#ground(look.below);
-    for (const block of state.blocks) this.#plot(state, block, look);
+    this.#light(moment.sun.tint);
+    this.#passing.draw(moment, this.#hunting ? null : (moment.show?.who ?? state.dog?.name ?? null), look.below);
+    for (const block of state.blocks) this.#plot(state, block, look, moment);
     this.#fly(seconds);
     this.#rain(state, look);
   }
+  /** For a hunt: the companion is out there, so it is not here, nor are its pictures, until `home`. */
+  away(): void { this.#hunting = true; this.#life.away(); this.#passing.away(); }
+  home(): void { this.#hunting = false; }
   /** Dr Pip lifts the grass off, and paints what she knows. */
   #ground(below: boolean): void {
-    this.#shade.alpha += ((below ? 0.94 : 0) - this.#shade.alpha) * 0.18;
+    const want = below ? 0.94 : 0;
+    this.#shade.alpha = this.still ? want : this.#shade.alpha + (want - this.#shade.alpha) * 0.18;
     this.#shade.visible = this.#shade.alpha > 0.02;
   }
-  #plot(state: GameState, block: Block, look: Look): void {
+  /** In the evening the land is golden, and at night it is blue. What Dr Pip painted keeps its colours. */
+  #light(tint: number): void { const by = Math.min(1, this.#shade.alpha), [r = 255, g = 255, b = 255] = [16, 8, 0].map((bits) => { const one = (tint >> bits) & 255; return Math.round(one + (255 - one) * by); }), light = (r << 16) | (g << 8) | b; for (const one of this.#lit) one.tint = light; }
+  #plot(state: GameState, block: Block, look: Look, { show, lean }: Moment): void {
     const plot = this.#plots[block.id];
     if (plot === undefined) return;
-    const { below } = look, { known } = block, tile = tileOf(block, state.season), size = sizeOf(block, state.season), tree = block.tree === null ? null : `${block.tree}-${size}-${seasonOf(state.season)}`, open = look.open === null || look.open.includes(block.id), marked = look.marked.includes(block.id), chosen = look.chosen === block.id, focused = look.focused === block.id;
+    const { below } = look, { known } = block, change = show?.trees[block.id], tile = change === undefined ? tileOf(block, state.season) : 'tile-planted', size = show?.size ?? sizeOf(block, state.season), tree = change === undefined ? (block.tree === null ? null : `${block.tree}-${size}-${seasonOf(state.season)}`) : change.now, open = look.open === null || look.open.includes(block.id), marked = look.marked.includes(block.id), chosen = look.chosen === block.id, focused = look.focused === block.id;
     const mid = known.roots === null ? 0 : (known.roots.lo + known.roots.hi) / 2, bad = known.rival !== null && known.rival.hi > 0;
-    const shown = [below, tile, tree, block.brule, block.flies, open, marked, chosen, focused, look.clues, look.open === null, mid, bad, known.ph?.value].join();
+    const shown = [below, tile, tree, block.brule, block.flies, open, marked, chosen, focused, look.clues, look.open === null, mid, bad, known.ph?.value, change?.was].join();
     if (shown !== plot.shown) {
       plot.shown = shown;
       plot.tile.visible = !below && tile !== null; if (tile !== null) this.#art.dress(plot.tile, tile);
       plot.ring.visible = !below && block.brule && size > 0;
       plot.tree.visible = tree !== null; if (tree !== null) this.#art.dress(plot.tree, tree);
-      plot.tree.alpha = below ? 0.09 : look.clues === 'plain' ? 0.22 : look.open !== null && !marked ? 0.72 : 1;
+      plot.gone.visible = change !== undefined && change.was !== null; if (change !== undefined && change.was !== null) this.#art.dress(plot.gone, change.was);
+      plot.stand.alpha = below ? 0.09 : look.clues === 'plain' ? 0.22 : look.open !== null && !marked ? 0.72 : 1;
       plot.roots.visible = below && known.roots !== null; const roots = rootsOf(mid); this.#art.dress(plot.roots, roots.name); plot.roots.tint = roots.tint;
       plot.rival.visible = below && bad; plot.rival.tint = 0xe58a78; plot.rival.scale.set(-0.17, 0.17); plot.rival.alpha = 0.85;
       const ph = known.ph === null ? '' : known.ph.value.toFixed(1); plot.words.visible = below; plot.words.text = ph === '' && known.roots === null ? '?' : ph; plot.words.alpha = ph === '' && known.roots === null ? 0.5 : 1; plot.words.tint = known.ph === null ? 0xffffff : known.ph.value < 7 ? 0xff9d86 : known.ph.value < 7.5 ? 0xffd58a : known.ph.value <= 8.3 ? 0xcdf0a4 : 0xffd58a;
@@ -145,9 +164,10 @@ export class Orchard {
       this.#bare(plot.bare, !below && block.brule ? look.clues : 'off');
       this.#mark(plot.mark, { below, open: look.open !== null && open, marked, chosen, focused, empty: block.tree === null && tile === null });
     }
-    if (this.still) return;
-    // Leaves are never quite still.
-    if (plot.tree.visible) plot.tree.skew.x = Math.sin(this.#time * 1.1 + block.id * 0.9) * 0.012;
+    // One of the two is always whole, so that nothing shows through. A run's own trees are always whole, whatever a show was at when it ended.
+    plot.gone.alpha = change === undefined ? 1 : Math.min(1, 2 - 2 * change.turn); plot.tree.alpha = change === undefined ? 1 : Math.min(1, 2 * change.turn);
+    // Leaves are never quite still, and a gust bends the whole tree.
+    if (tree !== null || change !== undefined) plot.stand.skew.x = this.still ? 0 : Math.sin(this.#time * 1.1 + block.id * 0.9) * 0.012 - lean(placeOf(block.id), size);
     if (plot.flies.visible) swarm(plot.flies, this.#time);
   }
   /** The ring where no grass grows. Over full trees only its near side shows, as it would on the ground. */

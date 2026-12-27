@@ -1,0 +1,178 @@
+/** What is on the picture of the orchard, and which pictures it holds for that. Pixi itself loads and arranges them. Only the pictures from the net are made up. */
+import { Assets, Container, Graphics, Sprite, type Texture } from 'pixi.js';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { newDog } from '@game/cards';
+import { COMPANIONS, type Companion } from '@game/content';
+import { newGame } from '@game/newGame';
+import type { GameState } from '@game/state';
+import { Art } from './art';
+import { skyOf } from './Heavens';
+import { opensIn } from './life';
+import { Orchard, PLAIN, type Look } from './Orchard';
+
+/** What was asked for, and what is refused. */
+let asked: string[] = [], refused = new Set<string>();
+class Picture {
+  onload: () => void = () => undefined; onerror: (why: Error) => void = () => undefined; crossOrigin = ''; complete = false; width = 0; height = 0; #src = '';
+  get src(): string { return this.#src; }
+  set src(url: string) {
+    this.#src = url; const name = /([^/]*)\.webp/.exec(url)?.[1] ?? '';
+    if (!url.startsWith('data:')) asked.push(name);
+    [this.width, this.height] = name.startsWith('walk-') ? [832, 1664] : [768, 768];
+    queueMicrotask(() => { if (refused.has(name)) this.onerror(new Error('no net')); else this.onload(); });
+  }
+}
+vi.stubGlobal('Image', Picture);
+
+const FRAME = 1 / 32, ROOM = { w: 390, h: 844, top: 90, bottom: 400, near: false };
+const TITLE: Look = { ...PLAIN, place: 'title' }, SHOW: Look = { ...PLAIN, place: 'show' };
+function grown(season: number, who: Companion | null = 'cavalier'): GameState {
+  const state = newGame(7); state.season = season; state.fence = true; state.irrigation = true; state.dog = who === null ? null : newDog(who);
+  for (const block of state.blocks) { block.tree = 'hazel'; block.stock = 'certified'; block.planted = 3; }
+  return state;
+}
+async function make(seed: number, first: GameState | null = null): Promise<{ readonly art: Art; readonly orchard: Orchard }> { const art = await Art.load(() => undefined, skyOf(opensIn(first, false))), orchard = new Orchard(art, seed); orchard.fit(ROOM); return { art, orchard }; }
+/** Lets the pictures come that are under way. */
+const come = async (): Promise<void> => { await new Promise((done) => { setTimeout(done, 5); }); };
+/** Draws for so many seconds, and looks at every picture. */
+async function watch(orchard: Orchard, state: GameState, look: Look, seconds: number, see: () => void = () => undefined): Promise<void> { for (let i = 0; i < seconds / FRAME; i += 1) { orchard.draw(state, look, FRAME); if (i % 8 === 0) await come(); see(); } await come(); orchard.draw(state, look, FRAME); }
+const names = (texture: Texture): string => /([^/]*)\.webp/.exec(texture.source.label)?.[1] ?? '';
+const all = (of: Container): readonly Container[] => [of, ...of.children.flatMap((one) => all(one))];
+/** All that can be seen: where, how, and of which picture which part. */
+function picture(of: Container): readonly string[] {
+  if (!of.visible || of.alpha === 0) return [];
+  const { a, b, c, d, tx, ty } = of.localTransform, part = of instanceof Sprite ? [names(of.texture), of.texture.frame.x, of.texture.frame.y, of.anchor.x, of.anchor.y] : of instanceof Graphics ? [JSON.stringify(of.context.instructions.map(({ data }) => ('path' in data ? data.path.instructions.map((one): unknown => one.data) : 0)))] : [];
+  of.updateLocalTransform();
+  return [[a, b, c, d, tx, ty, of.alpha, of.tint, ...part].join(), ...of.children.flatMap((one) => picture(one))];
+}
+const seen = (orchard: Orchard): readonly string[] => { picture(orchard.view); return picture(orchard.view); };
+/** What is drawn from although it was let go. */
+const gone = (orchard: Orchard): readonly string[] => all(orchard.view).filter((one): one is Sprite => one instanceof Sprite && one.texture.source.destroyed).map(({ texture }) => names(texture));
+const animal = (orchard: Orchard): Sprite | undefined => all(orchard.view).find((one): one is Sprite => one instanceof Sprite && one.visible && names(one.texture).startsWith('walk-'));
+const held = (art: Art, prefix: RegExp): readonly string[] => [...ALL].filter((name) => prefix.test(name) && (art.skies.get(name) ?? art.walks.get(name)) !== null);
+const ALL = [...COMPANIONS.map((who) => `walk-${who}`), ...new Set((['spring', 'summer', 'autumn', 'winter'] as const).flatMap(skyOf))];
+
+// Pixi's store is one for all.
+beforeEach(() => { asked = []; refused = new Set(); Assets.reset(); });
+
+describe('where nothing may move', () => {
+  it.each([['at work', PLAIN, grown(17, 'beagle')], ['in winter', PLAIN, { ...grown(19), sky: 'frost' as const, labour: 2 }], ['behind the title', TITLE, grown(18)], ['in the show', SHOW, newGame(41)]] as const)('the same state gives the same picture, whatever the visit and what moved before: %s', async (_, look, state) => {
+    const pictures: string[] = [];
+    for (const [seed, before] of [[1, 0], [923, 12], [77_777, 31]] as const) {
+      const { orchard } = await make(seed);
+      await watch(orchard, grown(16, 'piglet'), PLAIN, before);
+      orchard.still = true;
+      await watch(orchard, state, look, 0.2);
+      const [first, later] = [seen(orchard), (await watch(orchard, state, look, 1), seen(orchard))];
+      expect(later).toEqual(first);
+      pictures.push(JSON.stringify(first));
+      Assets.reset();
+    }
+    expect(new Set(pictures).size).toBe(1);
+    expect(pictures[0]?.length).toBeGreaterThan(2_000);
+    expect(pictures[0]).not.toContain('cloud-');
+  });
+  it.each([0.1, 0.5, 1, 3, 7.5, 8.2])('nothing of the show is left on a run that begins %f seconds into it', async (seconds) => {
+    const pictures: string[] = [], state = grown(17, 'beagle');
+    for (const before of [0, seconds]) {
+      const { orchard } = await make(5);
+      await watch(orchard, newGame(41), SHOW, before);
+      orchard.still = true;
+      // Bare ground first, as a new run has it, and then trees.
+      await watch(orchard, newGame(7), PLAIN, 0.2); await watch(orchard, state, PLAIN, 0.2);
+      pictures.push(JSON.stringify(seen(orchard)));
+      Assets.reset();
+    }
+    expect(pictures[1]).toBe(pictures[0]);
+  });
+  it('the animal is there at once, and the grass is off at once', async () => {
+    const { orchard } = await make(1); orchard.still = true;
+    await watch(orchard, grown(17, 'piglet'), PLAIN, 0.1);
+    expect(animal(orchard)).toBeDefined();
+    orchard.draw(grown(17, 'piglet'), { ...PLAIN, below: true }, FRAME);
+    const bare = seen(orchard); orchard.draw(grown(17, 'piglet'), { ...PLAIN, below: true }, FRAME);
+    expect(animal(orchard)).toBeUndefined(); expect(seen(orchard)).toEqual(bare);
+  });
+});
+describe('where things move', () => {
+  it('never touches the run', async () => { const state = grown(18), before = structuredClone(state), { orchard } = await make(3); await watch(orchard, state, PLAIN, 60); expect(state).toEqual(before); });
+  it('the animal comes, and is away while blocks are picked, the grass is off or the rings are chosen by', async () => {
+    const state = grown(17);
+    for (const look of [{ open: [1, 2] }, { below: true }, { marked: [3] }, { clues: 'plain' }] as const) {
+      const { orchard } = await make(5); let out = false;
+      for (let i = 0; i < 40 && !out; i += 1) { await watch(orchard, state, PLAIN, 0.5); out = animal(orchard) !== undefined; }
+      expect(out).toBe(true);
+      await watch(orchard, state, { ...PLAIN, ...look }, 0.4);
+      expect(animal(orchard), JSON.stringify(look)).toBeUndefined();
+      Assets.reset();
+    }
+  });
+  it('the animal is among the trees that it walks between, and leaves them in their order', async () => {
+    const { orchard } = await make(4), state = grown(17); let among = 0;
+    const [trees] = all(orchard.view).filter(({ children }) => children.length === 20 && children.every((one) => one.children.length === 2));
+    if (trees === undefined) throw new Error('no trees');
+    const order = [...trees.children];
+    await watch(orchard, state, PLAIN, 400, () => { const one = animal(orchard); expect(trees.children.filter((child) => child !== one)).toEqual(order); if (one !== undefined && one.parent === trees) { among += 1; for (const [i, tree] of trees.children.entries()) if (tree !== one) expect(tree.y <= one.y).toBe(i < trees.children.indexOf(one)); } });
+    expect(among).toBeGreaterThan(50);
+  });
+  it('holds one season and two while they change, and only the sheet of whoever lives there', async () => {
+    const { art, orchard } = await make(2, grown(16));
+    for (const season of [16, 17, 18, 19, 20]) {
+      await watch(orchard, grown(season, 'beagle'), PLAIN, 3, () => { expect(held(art, /^(sky|hills)/).length).toBeLessThanOrEqual(4); expect(gone(orchard)).toEqual([]); });
+      const now = grown(season); expect(held(art, /./)).toEqual(expect.arrayContaining([...skyOf(opensIn(now, false))])); expect(held(art, /./)).toHaveLength(4); expect(held(art, /^walk/)).toEqual(['walk-beagle']);
+    }
+    await watch(orchard, grown(20, 'piglet'), PLAIN, 1); expect(held(art, /^walk/)).toEqual(['walk-piglet']);
+    await watch(orchard, grown(20, null), PLAIN, 1); expect(held(art, /^walk/)).toEqual([]);
+  });
+  it('does not go on in the middle of a walk when things may move again', async () => {
+    const { orchard } = await make(5), state = grown(17);
+    for (let i = 0; i < 40 && animal(orchard) === undefined; i += 1) await watch(orchard, state, PLAIN, 0.5);
+    await watch(orchard, state, PLAIN, 3); expect(animal(orchard)).toBeDefined();
+    orchard.still = true; await watch(orchard, state, PLAIN, 0.1); orchard.still = false; orchard.draw(state, PLAIN, FRAME);
+    expect(animal(orchard)).toBeUndefined();
+  });
+  it('never lets the sky show through the sun, and never jumps, while the seasons turn', async () => {
+    const { orchard } = await make(2, grown(18)), shown = (name: RegExp): readonly Sprite[] => all(orchard.view).filter((one): one is Sprite => one instanceof Sprite && one.visible && name.test(names(one.texture)));
+    /** How much of the disc, the hills and the sky comes from which picture, by what lies over what. A frame is a twentieth of a change, and between two looks there are at most two. */
+    const shares = (kind: RegExp): ReadonlyMap<string, number> => { const parts = new Map<string, number>(); let left = 1; for (const one of [...shown(kind)].reverse()) { const name = names(one.texture); parts.set(name, (parts.get(name) ?? 0) + left * one.alpha); left *= 1 - one.alpha; } return parts; };
+    let before: ReadonlyMap<string, number>[] = [], both = 0;
+    await watch(orchard, grown(18), PLAIN, 0.5);
+    // To winter, out of it again in the middle of that, and on through a year.
+    for (const [season, seconds] of [[19, 0.4], [20, 2], [21, 0.2], [22, 0.1], [23, 2], [24, 2]] as const) await watch(orchard, grown(season), PLAIN, seconds, () => {
+      const now = [/^sun-/, /^hills-/, /^sky-/].map(shares), suns = shown(/^sun-/);
+      for (const [i, parts] of now.entries()) {
+        expect([...parts.values()].reduce((sum, one) => sum + one, 0)).toBeCloseTo(1);
+        for (const name of new Set([...parts.keys(), ...(before[i]?.keys() ?? [])])) if (before.length > 0) expect(Math.abs((parts.get(name) ?? 0) - (before[i]?.get(name) ?? 0)), name).toBeLessThan(0.1);
+      }
+      // The rays are not drawn twice.
+      expect(suns.filter(({ mask }) => !mask)).toHaveLength(1); if (suns.length > 1) both += 1;
+      before = now;
+    });
+    expect(both).toBeGreaterThan(20); expect([...(before[0]?.keys() ?? [])]).toEqual(['sun-spring']);
+  });
+  it('sends the animal home for a hunt, and lets its sheet go', async () => {
+    const { art, orchard } = await make(5), state = grown(17);
+    for (let i = 0; i < 40 && animal(orchard) === undefined; i += 1) await watch(orchard, state, PLAIN, 0.5);
+    orchard.away(); await come();
+    // The orchard is still drawn while the pictures of the hunt are on their way.
+    asked = [];
+    for (const still of [false, true]) { orchard.still = still; await watch(orchard, state, PLAIN, 1, () => { expect(animal(orchard)).toBeUndefined(); }); expect(held(art, /^walk/)).toEqual([]); }
+    expect(asked).toEqual([]);
+    orchard.still = false; orchard.home(); await watch(orchard, state, PLAIN, 1); expect(held(art, /^walk/)).toEqual(['walk-cavalier']); expect(animal(orchard)).toBeUndefined();
+  });
+  it('never draws from a picture that was let go, however fast the seasons go by', async () => {
+    const { orchard } = await make(8);
+    for (let i = 0; i < 60; i += 1) { orchard.draw(grown(16 + (i * 7) % 5, COMPANIONS[i % 5]), i % 9 === 0 ? SHOW : PLAIN, FRAME * (i % 4)); expect(gone(orchard)).toEqual([]); if (i % 3 === 0) await come(); expect(gone(orchard)).toEqual([]); }
+  });
+  it('keeps the old sky as long as the new one cannot be had, and asks again', async () => {
+    const { orchard } = await make(2, grown(16)); await watch(orchard, grown(16), PLAIN, 0.2);
+    refused = new Set(['hills-summer']); asked = [];
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    await watch(orchard, grown(17), PLAIN, 0.5);
+    const hills = (): readonly string[] => all(orchard.view).filter((one): one is Sprite => one instanceof Sprite && one.visible).map(({ texture }) => names(texture)).filter((name) => name.startsWith('hills'));
+    expect(hills()).toEqual(['hills-spring']);
+    refused.clear(); await new Promise((done) => { setTimeout(done, 5_100); });
+    await watch(orchard, grown(17), PLAIN, 2);
+    expect(hills()).toEqual(['hills-summer']); expect(asked.filter((name) => name === 'hills-summer').length).toBeGreaterThan(1);
+  }, 20_000);
+});

@@ -1,0 +1,543 @@
+import { describe, expect, it } from 'vitest';
+import { newDog } from './cards';
+import { BLOCKS, COMPANIONS, type JobId, type Stock, type Tree } from './content';
+import { kiloPrice } from './money';
+import { newGame } from './newGame';
+import type { Block, Crop, GameState, Way } from './state';
+import { apply, type Command } from './step';
+
+/** A state that each of the commands below would change, were its number a real one. */
+function ready(phase: 'work' | 'hunt'): GameState {
+  const state = newGame(3);
+  Object.assign(state, { season: 31, late: 0, phase, dog: newDog() });
+  state.years = Array.from({ length: 8 }, (_, year) => ({ year, kg: 0, income: 0, costs: 0, borrowed: 0, repaid: 0, cash: 0 }));
+  for (const block of state.blocks) Object.assign(block, { tree: 'hazel', stock: 'certified', planted: 3, ph: 7.9, roots: 80, room: 90 });
+  if (phase === 'hunt') state.crop = { black: 0, over: 0, unripe: 0, rival: 0, quality: 1, way: 'hire' };
+  return state;
+}
+const unchanged = (phase: 'work' | 'hunt', command: Command): void => {
+  const state = ready(phase), before: unknown = JSON.parse(JSON.stringify(state));
+  apply(state, command);
+  expect(state).toEqual(before);
+};
+
+describe('a command with a number that is not one', () => {
+  it.each(['borrow', 'repay'] as const)('cannot %s', (type) => { unchanged('work', { type, amount: NaN }); });
+
+  it.each([NaN, Infinity, -Infinity])('cannot give a lesson that went %s', (well) => { unchanged('work', { type: 'train', well }); });
+
+  it.each([NaN, Infinity, 2.5, -1, BLOCKS])('cannot start a harvest on block %s', (start) => { unchanged('work', { type: 'harvest', way: 'hire', start }); });
+
+  const bad = (['found', 'of', 'quality'] as const).flatMap((field) => [NaN, Infinity, -1].map((value) => [field, value] as const));
+  it.each(bad)('cannot end a morning with %s of %s', (field, value) => { unchanged('hunt', { type: 'hunted', result: { found: 3, of: 5, quality: 1, [field]: value } }); });
+
+  it('can still borrow or repay as much as possible', () => {
+    const state = ready('work'), { loan } = state;
+    apply(state, { type: 'repay', amount: Infinity });
+    expect(state.loan).toBe(0);
+    apply(state, { type: 'borrow', amount: Infinity });
+    expect(Number.isFinite(state.loan) && state.loan > 0 && state.loan !== loan).toBe(true);
+  });
+
+  it.each([0, BLOCKS - 1])('can still start a harvest on block %i', (start) => {
+    const state = ready('work');
+    apply(state, { type: 'harvest', way: 'hire', start });
+    expect([state.phase, state.start]).toEqual(['hunt', start]);
+  });
+});
+
+const EVERY = Array.from({ length: BLOCKS }, (_, id) => id);
+const at = (state: GameState, id: number): Block => {
+  const block = state.blocks[id];
+  if (block === undefined) throw new Error(`no block ${id}`);
+  return block;
+};
+const job = (state: GameState, name: JobId, blocks: readonly number[] = [0], more: { tree?: Tree; stock?: Stock } = {}): void => { apply(state, { type: 'job', job: name, blocks, ...more }); };
+/** Ends the season and takes a card that touches no money and no ground. */
+const pass = (state: GameState): void => { apply(state, { type: 'end' }); state.cards = ['sleep']; apply(state, { type: 'card', pick: 0 }); };
+const sown = (state: GameState, ...ids: number[]): void => { for (const id of ids) Object.assign(at(state, id), { tree: 'hazel', stock: 'certified', planted: 0, ph: 7.9, roots: 70, room: 90 }); };
+/** What a command cost, in labour and in dollars. */
+const spent = (state: GameState, act: () => void): [number, number] => { const { labour, cash } = state; act(); return [labour - state.labour, cash - state.cash]; };
+
+describe('heavy lime', () => {
+  it('goes on five blocks a labour at $65 each, and adds 0.6', () => {
+    const state = newGame(1), before = at(state, 0).ph;
+    expect(spent(state, () => { job(state, 'lime', EVERY); })).toEqual([4, 1_300]);
+    expect(at(state, 0).ph - before).toBeCloseTo(0.6, 10);
+  });
+
+  it('is three dressings, a season apart', () => {
+    const state = newGame(1), before = at(state, 0).ph;
+    for (let dose = 0; dose < 3; dose += 1) {
+      job(state, 'lime');
+      expect(spent(state, () => { job(state, 'lime'); }), 'twice in a season').toEqual([0, 0]);
+      pass(state);
+    }
+    expect(spent(state, () => { job(state, 'lime'); }), 'a fourth').toEqual([0, 0]);
+    // Rain has washed 0.013 out at the end of each of the three seasons.
+    expect(at(state, 0).ph - before).toBeCloseTo(1.8 - 0.039, 10);
+  });
+
+  it('cannot go on once the block is planted', () => {
+    const state = newGame(1);
+    sown(state, 0);
+    expect(spent(state, () => { job(state, 'lime'); })).toEqual([0, 0]);
+  });
+
+  it('is half price with Trevor’s truck, and so is a top-up', () => {
+    const state = newGame(1);
+    sown(state, 10);
+    state.perks.limeHalf = true;
+    expect(spent(state, () => { job(state, 'lime', [0, 1]); })[1]).toBe(65);
+    expect(spent(state, () => { job(state, 'top', [10]); })[1]).toBe(13);
+  });
+});
+
+describe('a top-up', () => {
+  it('goes on ten planted blocks a labour at $25 each, and adds 0.3', () => {
+    const state = newGame(1);
+    sown(state, ...EVERY);
+    expect(spent(state, () => { job(state, 'top', EVERY); })).toEqual([2, 500]);
+    expect(at(state, 0).ph).toBeCloseTo(8.2, 10);
+  });
+
+  it('is twice a year, and again the next spring', () => {
+    const state = newGame(1), done = (): number => spent(state, () => { job(state, 'top'); })[1];
+    sown(state, 0);
+    expect(done()).toBe(25);
+    expect(done(), 'twice in a season').toBe(0);
+    pass(state);
+    expect(done()).toBe(25);
+    pass(state);
+    expect(done(), 'a third in the year').toBe(0);
+    pass(state);
+    pass(state);
+    expect(done(), 'next spring').toBe(25);
+  });
+});
+
+describe('the cap on lime', () => {
+  const orchard = (ph: number): GameState => {
+    const state = newGame(1);
+    sown(state, 0);
+    at(state, 0).ph = ph;
+    return state;
+  };
+
+  it('is where many top-ups end', () => {
+    const state = orchard(7.9);
+    for (let season = 0; season < 8; season += 1) {
+      job(state, 'top');
+      expect(at(state, 0).ph).toBeLessThanOrEqual(8.6);
+      pass(state);
+    }
+    at(state, 0).topped = 0;
+    job(state, 'top');
+    expect(at(state, 0).ph).toBe(8.6);
+  });
+
+  it('is where a top-up from just below lands', () => {
+    const state = orchard(8.5);
+    job(state, 'top');
+    expect(at(state, 0).ph).toBe(8.6);
+  });
+
+  it.each([8.6, 8.9])('leaves a block at %f where it is, and is paid for all the same', (ph) => {
+    const state = orchard(ph);
+    expect(spent(state, () => { job(state, 'top'); })).toEqual([1, 25]);
+    expect([at(state, 0).ph, at(state, 0).topped, at(state, 0).limed]).toEqual([ph, 1, true]);
+  });
+});
+
+describe('planting', () => {
+  it.each([['certified', 28_000, 4], ['bargain', 12_000, 4]] as const)('the whole hectare in %s trees costs $%i and %i labour', (stock, cash, labour) => {
+    const state = newGame(1);
+    expect(spent(state, () => { job(state, 'plant', EVERY, { stock }); })).toEqual([labour, cash]);
+    expect(state.blocks.every((block) => block.tree === 'hazel' && block.stock === stock && block.planted === 0)).toBe(true);
+  });
+
+  it('does three blocks a labour when you roll your own spores', () => {
+    const state = newGame(1);
+    expect(spent(state, () => { job(state, 'plant', [0, 1, 2, 3], { stock: 'diy', tree: 'oak' }); })).toEqual([2, 4 * 20 * 14]);
+  });
+
+  it('is 15% off after the nursery’s open day', () => {
+    const state = newGame(1);
+    state.perks.treesOff = true;
+    expect(spent(state, () => { job(state, 'plant', [0]); })[1]).toBe(1_190);
+  });
+
+  it('cannot be done in summer', () => {
+    const state = newGame(1);
+    pass(state);
+    expect(spent(state, () => { job(state, 'plant'); })).toEqual([0, 0]);
+    expect(at(state, 0).tree).toBeNull();
+  });
+
+  it.each([['certified', 60, 80, 0.03], ['bargain', 0, 70, 0.25], ['diy', 20, 50, 0.15]] as const)('gives %s trees roots of %i to %i, and winter truffle to a share of %f', (stock, lo, hi, share) => {
+    const roots: number[] = [];
+    let rivals = 0;
+    for (let seed = 0; seed < 200; seed += 1) {
+      const state = newGame(seed), ids = stock === 'diy' ? EVERY.slice(0, 15) : EVERY;
+      job(state, 'plant', ids, { stock });
+      for (const id of ids) { roots.push(at(state, id).roots); if (at(state, id).rival > 0) rivals += 1; }
+    }
+    expect(Math.min(...roots)).toBeGreaterThanOrEqual(lo);
+    expect(Math.max(...roots)).toBeLessThanOrEqual(hi);
+    // The whole of the range is used, not a corner of it.
+    expect(Math.max(...roots) - Math.min(...roots)).toBeGreaterThan(0.95 * (hi - lo));
+    expect(Math.abs(rivals / roots.length - share)).toBeLessThan(0.025);
+  });
+
+  it('starts the block’s story afresh', () => {
+    const state = newGame(1), block = at(state, 0);
+    block.hurt = 0.5; block.brule = true; block.notes = [{ at: 0, kind: 'pigs', value: 1 }];
+    block.known.roots = { lo: 1, hi: 2, at: 0 }; block.known.rival = { lo: 1, hi: 2, at: 0 }; block.known.mating = { value: 70, at: 0 };
+    job(state, 'plant');
+    expect([block.hurt, block.brule, block.known.roots, block.known.rival, block.known.mating]).toEqual([0, false, null, null, null]);
+    expect(block.notes.map(({ kind }) => kind)).not.toContain('pigs');
+    expect(block.notes.map(({ kind }) => kind)).toContain('planted');
+  });
+});
+
+describe('clearing', () => {
+  it('takes out five blocks a labour at $50 each, and what was known of their roots', () => {
+    const state = newGame(1);
+    sown(state, ...EVERY);
+    at(state, 0).known.roots = { lo: 60, hi: 80, at: 0 };
+    expect(spent(state, () => { job(state, 'clear', [0, 1, 2, 3, 4, 5]); })).toEqual([2, 300]);
+    expect([at(state, 0).tree, at(state, 0).stock, at(state, 0).planted, at(state, 0).roots, at(state, 0).known.roots]).toEqual([null, null, null, 0, null]);
+  });
+});
+
+describe('a soil test', () => {
+  it('says the pH and the water, ten blocks a labour at $25 each, once a season', () => {
+    const state = newGame(1);
+    Object.assign(at(state, 0), { ph: 6.43, water: 57.6 });
+    expect(spent(state, () => { job(state, 'soil', EVERY); })).toEqual([2, 500]);
+    expect(at(state, 0).known.ph).toEqual({ value: 6.4, at: 0 });
+    expect(at(state, 0).known.water).toEqual({ value: 58, at: 0 });
+    expect(spent(state, () => { job(state, 'soil'); })).toEqual([0, 0]);
+  });
+});
+
+describe('a root test', () => {
+  const tested = (seed: number): { state: GameState; block: Block } => {
+    const state = newGame(seed), block = at(state, 0);
+    Object.assign(block, { tree: 'hazel', stock: 'bargain', planted: 0, roots: 45.5, room: 80, rival: 31.5, mating: 72.4 });
+    return { state, block };
+  };
+
+  it('costs $90 a block', () => {
+    const { state } = tested(1);
+    expect(spent(state, () => { job(state, 'roots'); })).toEqual([1, 90]);
+  });
+
+  it('gives a span that holds the truth, and a narrower one when asked again', () => {
+    for (let seed = 0; seed < 200; seed += 1) {
+      const { state, block } = tested(seed), width: number[] = [];
+      for (let time = 0; time < 2; time += 1) {
+        job(state, 'roots');
+        const { roots, rival, mating } = block.known;
+        for (const [range, truth] of [[roots, block.roots], [rival, block.rival]] as const) {
+          expect(range?.lo, `seed ${seed}`).toBeLessThanOrEqual(truth);
+          expect(range?.hi, `seed ${seed}`).toBeGreaterThanOrEqual(truth);
+          // Never a single number.
+          expect((range?.hi ?? 0) - (range?.lo ?? 0), `seed ${seed}`).toBeGreaterThan(5);
+        }
+        expect(mating?.value).toBe(72);
+        width.push((roots?.hi ?? 0) - (roots?.lo ?? 0));
+        pass(state);
+      }
+      expect(width[1], `seed ${seed}`).toBeLessThan(width[0] ?? 0);
+    }
+  });
+
+  it('says for certain that there is no winter truffle', () => {
+    const { state, block } = tested(1);
+    block.rival = 0;
+    job(state, 'roots');
+    expect(block.known.rival).toEqual({ lo: 0, hi: 0, at: 0 });
+  });
+});
+
+describe('spore traps', () => {
+  const trapped = (mating: number, seen = mating): { state: GameState; block: Block; cash: number } => {
+    const state = newGame(1), block = at(state, 0);
+    sown(state, 0);
+    block.mating = mating; block.known.mating = { value: seen, at: 0 };
+    return { state, block, cash: spent(state, () => { job(state, 'traps'); })[1] };
+  };
+
+  it.each([[80, 70], [20, 30], [57, 50]])('nudge a balance of %i to %i, for forty dollars', (from, to) => {
+    const { block, cash } = trapped(from);
+    expect([block.mating, block.known.mating?.value, cash]).toEqual([to, to, 40]);
+  });
+
+  it('are not laid where the balance looks even, or has never been tested', () => {
+    expect(trapped(54).cash).toBe(0);
+    const state = newGame(1);
+    sown(state, 0);
+    at(state, 0).mating = 90;
+    expect(spent(state, () => { job(state, 'traps'); })).toEqual([0, 0]);
+  });
+});
+
+describe('tending', () => {
+  it('costs labour only, once a year', () => {
+    const state = newGame(1);
+    sown(state, 0, 1);
+    expect(spent(state, () => { job(state, 'tend', [0, 1]); })).toEqual([1, 0]);
+    pass(state);
+    expect(spent(state, () => { job(state, 'tend'); })).toEqual([0, 0]);
+    pass(state); pass(state); pass(state);
+    expect(spent(state, () => { job(state, 'tend'); })).toEqual([1, 0]);
+  });
+});
+
+describe('a job', () => {
+  it('counts a block once however often it is named', () => {
+    const state = newGame(1);
+    expect(spent(state, () => { job(state, 'soil', [0, 0, 0]); })).toEqual([1, 25]);
+  });
+
+  it('is not begun without the labour or the money for the whole of it', () => {
+    const state = newGame(1);
+    state.labour = 3;
+    expect(spent(state, () => { job(state, 'lime', EVERY); })).toEqual([0, 0]);
+    state.cash = 64;
+    expect(spent(state, () => { job(state, 'lime'); })).toEqual([0, 0]);
+  });
+});
+
+describe('buying', () => {
+  it.each([['fence', 6_000, 1], ['water', 5_000, 1], ['puppy', 2_500, 0]] as const)('a %s costs $%i and %i labour, and only once', (what, cash, labour) => {
+    const state = newGame(1), buy = (): void => { apply(state, { type: 'buy', what }); };
+    expect(spent(state, buy)).toEqual([labour, cash]);
+    expect([state.fence, state.irrigation, state.dog !== null]).toEqual([what === 'fence', what === 'water', what === 'puppy']);
+    expect(spent(state, buy)).toEqual([0, 0]);
+  });
+
+  it.each([['mudge', 'Mudge'], ['dachshund', 'Dachshund'], ['cavalier', 'Cavalier'], ['beagle', 'Beagle'], ['piglet', 'Piglet']] as const)('a %s costs what any other does, and is called %s in the ledger', (who, line) => {
+    const state = newGame(1);
+    expect(spent(state, () => { apply(state, { type: 'buy', what: 'puppy', who }); })).toEqual([0, 2_500]);
+    expect([state.dog?.name, state.news]).toEqual([who, [{ what: line, amount: -2_500 }]]);
+    // One a run, whichever is asked for next.
+    for (const other of COMPANIONS) expect(spent(state, () => { apply(state, { type: 'buy', what: 'puppy', who: other }); })).toEqual([0, 0]);
+    expect(state.dog?.name).toBe(who);
+  });
+
+  it('brings Mudge when nobody is named', () => {
+    const [unsaid, said] = [{}, { who: 'mudge' }].map((who) => { const state = newGame(1); apply(state, { type: 'buy', what: 'puppy', ...who } as Command); return state; });
+    expect(unsaid?.dog?.name).toBe('mudge');
+    expect(unsaid).toEqual(said);
+  });
+
+  it.each(['ferret', 'toString', '__proto__', 'hire', '', null, 0])('brings no companion called %j, and takes no money', (who) => {
+    const state = newGame(1);
+    apply(state, { type: 'buy', what: 'puppy', who } as unknown as Command);
+    expect(state).toEqual(newGame(1));
+  });
+
+  it('takes no notice of a companion named with a fence or with water', () => {
+    for (const what of ['fence', 'water'] as const) {
+      const [plain, named] = [{}, { who: 'ferret' }].map((who) => { const state = newGame(1); apply(state, { type: 'buy', what, ...who } as Command); return state; });
+      expect(named).toEqual(plain);
+      expect(named).not.toEqual(newGame(1));
+    }
+  });
+});
+
+describe('other work', () => {
+  const work = (state: GameState, what: 'offFarm' | 'tour'): [number, number] => spent(state, () => { apply(state, { type: 'work', what }); });
+
+  it('in town pays $150, twice a season', () => {
+    const state = newGame(1);
+    expect([work(state, 'offFarm'), work(state, 'offFarm'), work(state, 'offFarm')]).toEqual([[1, -150], [1, -150], [0, 0]]);
+    pass(state);
+    expect(work(state, 'offFarm')).toEqual([1, -150]);
+  });
+
+  it('showing people round waits for the first truffle, and then pays by your good name, twice a season', () => {
+    const state = newGame(1);
+    expect(work(state, 'tour')).toEqual([0, 0]);
+    state.firstTruffle = 0;
+    // $80, and $28 for each point of a reputation of three.
+    expect([work(state, 'tour'), work(state, 'tour'), work(state, 'tour')]).toEqual([[1, -164], [1, -164], [0, 0]]);
+  });
+});
+
+describe('a lesson for the dog', () => {
+  it('takes one labour, and cannot be had with none left', () => {
+    const state = Object.assign(newGame(1), { dog: newDog(), labour: 1 });
+    const train = (): number => spent(state, () => { apply(state, { type: 'train', well: 1 }); })[0];
+    expect(train()).toBe(1);
+    const taught = { ...state.dog };
+    expect([train(), state.labour, state.dog]).toEqual([0, 0, taught]);
+  });
+});
+
+describe('playing with the dog', () => {
+  it('is once a season, and again in the next', () => {
+    const state = Object.assign(newGame(1), { dog: newDog() });
+    const play = (): number => spent(state, () => { apply(state, { type: 'work', what: 'play' }); })[0];
+    expect([play(), play()]).toEqual([1, 0]);
+    pass(state);
+    expect(play()).toBe(1);
+  });
+});
+
+describe('paying off the loan', () => {
+  it('adds up what was repaid over the year', () => {
+    const state = newGame(1);
+    apply(state, { type: 'repay', amount: 1_000 });
+    pass(state);
+    apply(state, { type: 'repay', amount: 500 });
+    expect(state.years.at(-1)?.repaid).toBe(1_500);
+  });
+});
+
+describe('the ledger', () => {
+  it('adds up what was borrowed over the year, and only what the bank gave', () => {
+    const state = Object.assign(newGame(1), { loan: 0 });
+    apply(state, { type: 'borrow', amount: 1_000 });
+    pass(state);
+    apply(state, { type: 'borrow', amount: 1_000_000 });
+    expect(state.years.at(-1)?.borrowed).toBe(state.loan);
+    expect(state.loan).toBeGreaterThan(1_000);
+    const before = state.loan;
+    apply(state, { type: 'borrow', amount: 500 });
+    expect([state.loan, state.years.at(-1)?.borrowed]).toEqual([before, before]);
+  });
+
+  it('counts what goes back to Ferris as repaid', () => {
+    const state = Object.assign(newGame(1), { owed: 9_000 });
+    apply(state, { type: 'repayFerris' });
+    expect(state.years.at(-1)?.repaid).toBe(9_000);
+  });
+});
+
+describe('the box by the road', () => {
+  /** An evening with the box on the table, beside a card that anybody may take. */
+  const evening = (): GameState => { const state = Object.assign(newGame(1), { season: 5 }); apply(state, { type: 'end' }); state.cards = ['sleep', 'puppy']; return state; };
+  const play = (more: object, pick = 1): GameState => { const state = evening(); apply(state, { type: 'card', pick, ...more }); return state; };
+
+  it.each(COMPANIONS)('brings the %s for $800, and all else goes on as with Mudge, down to the luck', (who) => {
+    const state = play({ who }), plain = play({});
+    expect([state.dog, state.cash, state.phase, state.season]).toEqual([newDog(who), evening().cash - 800, 'work', 6]);
+    expect({ ...state, dog: null }).toEqual({ ...plain, dog: null });
+  });
+  it('brings Mudge when nobody is named', () => { expect(play({}).dog).toEqual(newDog('mudge')); });
+  it.each(['ferret', 'toString', '__proto__', 'hire', '', null, 0])('stays on the table when there is no companion called %j', (who) => { expect(play({ who })).toEqual(evening()); });
+  it('is the only card that asks who', () => {
+    for (const who of ['ferret', 'piglet']) expect(play({ who }, 0)).toEqual(play({}, 0));
+    expect(play({}, 0)).not.toEqual(evening());
+  });
+});
+
+describe('Ferris’s hunch', () => {
+  it('is the best block 35 times in a hundred, and by luck one time in twenty of the rest', () => {
+    const autumnal = ready('work');
+    Object.assign(autumnal, { season: 30, dog: null });
+    // One block stands well above the others, and stays there through the autumn.
+    for (const block of autumnal.blocks) block.roots = block.id === 7 ? 90 : 40;
+    apply(autumnal, { type: 'end' });
+    autumnal.cards = ['honey'];
+    let right = 0;
+    for (let rng = 0; rng < 4_000; rng += 1) {
+      const state = { ...JSON.parse(JSON.stringify(autumnal)) as GameState, rng };
+      apply(state, { type: 'card', pick: 0 });
+      if (state.ferris === 7) right += 1;
+    }
+    expect(Math.abs(right / 4_000 - (0.35 + 0.65 / BLOCKS))).toBeLessThan(0.03);
+  });
+});
+
+describe('the end of a season', () => {
+  const ended = (more: Partial<GameState>): Record<string, number> => {
+    const state = Object.assign(newGame(1), more);
+    apply(state, { type: 'end' });
+    return Object.fromEntries(state.news.map(({ what, amount }) => [what, amount]));
+  };
+
+  it('books upkeep, a quarter year’s interest and the hay', () => {
+    // 7.5% of $30,000 for a quarter is $562.50.
+    expect(ended({})).toEqual({ Upkeep: -700, Interest: -563, 'Hay off the headlands': 250 });
+  });
+
+  it('feeds the dog, and pumps in summer only', () => {
+    expect(ended({ dog: newDog() })['Biscuits']).toBe(-40);
+    expect(ended({ irrigation: true })['Pumping']).toBeUndefined();
+    expect(ended({ irrigation: true, season: 1 })['Pumping']).toBe(-100);
+  });
+
+  it('pays $5,000 for the one great storm, and $500 for any other', () => {
+    expect(ended({ sky: 'storm', storm: 0 })['Storm repairs']).toBe(-5_000);
+    expect(ended({ sky: 'storm', storm: null })['Storm repairs']).toBe(-500);
+    expect(ended({ sky: 'fair', storm: null })['Storm repairs']).toBeUndefined();
+  });
+
+  it('charges a contract that was never harvested, at 40% of the price', () => {
+    const state = newGame(1);
+    Object.assign(state, { season: 3, signed: 5, reputation: 3 });
+    apply(state, { type: 'end' });
+    expect(state.news.find(({ what }) => what === 'Short on the contract')?.amount).toBe(-2_000);
+    expect([state.signed, state.reputation, state.tale.includes('barren'), state.tale.includes('unharvested')]).toEqual([0, 2, true, false]);
+  });
+});
+
+describe('a winter’s truffle price', () => {
+  it.each([['fair', 750, 1_250], ['dry', 975, 1_625]] as const)('after a %s summer lies between $%i and $%i a kilo', (summer, lo, hi) => {
+    const prices = Array.from({ length: 300 }, (_, seed) => {
+      const state = newGame(seed);
+      Object.assign(state, { season: 1, sky: summer });
+      pass(state); pass(state);
+      return kiloPrice(state);
+    });
+    expect(Math.min(...prices)).toBeGreaterThanOrEqual(lo);
+    expect(Math.max(...prices)).toBeLessThanOrEqual(hi);
+    expect(Math.max(...prices) - Math.min(...prices)).toBeGreaterThan(0.95 * (hi - lo));
+  });
+});
+
+describe('a harvest', () => {
+  const picked = (way: Way, result = { found: 5, of: 5, quality: 1 }): GameState => {
+    const state = ready('work');
+    apply(state, { type: 'harvest', way, start: 0 });
+    if (state.phase === 'hunt') apply(state, { type: 'hunted', result });
+    return state;
+  };
+  const crop = (state: GameState): Crop => {
+    if (state.crop === null) throw new Error('no crop');
+    return state.crop;
+  };
+
+  it('takes two labour, and $750 with a hired dog', () => {
+    const state = ready('work');
+    expect(spent(state, () => { apply(state, { type: 'harvest', way: 'hire', start: 0 }); })).toEqual([2, 750]);
+  });
+
+  it('by rake brings up unripe truffle, fetches less and tears roots', () => {
+    const rake = picked('rake'), hire = picked('hire');
+    expect(crop(rake).unripe).toBeGreaterThan(0);
+    expect(crop(hire).unripe).toBe(0);
+    expect(crop(rake).quality).toBeLessThan(crop(hire).quality);
+    expect(crop(rake).black).toBeLessThan(crop(hire).black);
+    expect(rake.blocks[0]?.hurt).toBeGreaterThan(0);
+    expect(hire.blocks[0]?.hurt).toBe(0);
+  });
+
+  it('brings less for a morning that found less', () => {
+    expect(crop(picked('hire', { found: 1, of: 5, quality: 1 })).black).toBeLessThan(crop(picked('hire')).black);
+  });
+
+  it('is graded by how the truffles were lifted', () => {
+    expect(crop(picked('hire', { found: 5, of: 5, quality: 1.2 })).quality).toBeGreaterThan(crop(picked('hire', { found: 5, of: 5, quality: 0.45 })).quality);
+  });
+
+  it('writes the year’s weight and the first truffle in the ledger', () => {
+    const state = picked('hire');
+    expect(state.years.at(-1)?.kg).toBeCloseTo(crop(state).black + crop(state).over, 10);
+    expect([state.bestKg, state.firstTruffle, state.phase]).toEqual([state.years.at(-1)?.kg, 31, 'market']);
+  });
+});
