@@ -78,16 +78,30 @@ def land(out, season):
         for k in (-1, 0, 1): tube([(x, y, 0), (x + .03 * k, y + .03 * k, .08)], .008, '#5e7a3c' if season != 'summer' else '#8a8440', tip=.4)
     pull(f'{out}/land-{season}.png', W, H, shadow=0, seed=3)
 
+FX, FY, GAP = 2.14, 2.64, .35     # how far out the fence stands, and half the way through it
+
 def fence(out):
-    """Drawn over the land once it is paid for. The back goes behind the trees, the front before them."""
-    for part in ('back', 'front'):
-        reset(); stage(W, H, OX, OY, ground=False); fx, fy = 2.14, 2.64
-        runs = [((-fx, -fy), (-fx, fy)), ((-fx, fy), (fx, fy))] if part == 'back' else [((fx, -fy), (fx, fy)), ((-fx, -fy), (fx, -fy))]
-        for (ax, ay), (bx, by) in runs:
-            n = 9
-            for i in range(n + 1): box((.05, .05, .25), (ax + (bx - ax) * i / n, ay + (by - ay) * i / n, 0), '#c9a877')
-            for z in (.08, .15, .22): tube([(ax, ay, z), (bx, by, z)], .007, '#8f8578', smooth=False)
-        pull(f'{out}/fence-{part}.png', W, H, shadow=0, seed=6)
+    """Drawn over the land once it is paid for. The back goes behind the trees, the front before them. In front on the left there is a way through, round the middle lane, and what closes it is a picture of its own."""
+    post = lambda x, y, wide=.05, high=.25: box((wide, wide, high), (x, y, 0), '#c9a877')
+    def run(ax, ay, bx, by, posts):
+        for i in posts: post(ax + (bx - ax) * i / 9, ay + (by - ay) * i / 9)
+        for z in (.08, .15, .22): tube([(ax, ay, z), (bx, by, z)], .007, '#8f8578', smooth=False)
+    def back(): run(-FX, -FY, -FX, FY, range(10)); run(-FX, FY, FX, FY, range(10))
+    def front():
+        run(FX, -FY, FX, FY, range(10))
+        for side in (-1, 1):
+            # The stout ones stand outside the opening, and the two that stood in it are gone.
+            end = GAP + .045; post(side * end, -FY, .09, .30)
+            for i in range(4): post(side * (FX - 2 * FX * i / 9), -FY)
+            for z in (.08, .15, .22): tube([(side * FX, -FY, z), (side * end, -FY, z)], .007, '#8f8578', smooth=False)
+    def leaf(at, turn):
+        """Hangs on the post at the right, which is on the side that nobody walks along."""
+        long = 2 * GAP - .07; wood = '#c9a877'
+        group([box((.04, .035, .22), (-x, 0, .025), wood) for x in (.02, long - .02)] + [tube([(0, 0, z), (-long, 0, z)], .012, wood, smooth=False) for z in (.08, .15, .22)] + [tube([(-.02, 0, .08), (.02 - long, 0, .22)], .011, wood, smooth=False)], at, (0, 0, turn))
+    # Open it lies along the fence outside, as straight out it would reach over the edge of the land.
+    for name, draw in (('back', back), ('front', front), ('gate-shut', lambda: leaf((GAP - .035, -FY, 0), 0)), ('gate-open', lambda: leaf((GAP + .05, -FY - .065, 0), math.radians(168)))):
+        reset(); stage(W, H, OX, OY, ground=False); draw()
+        pull(f'{out}/fence-{name}.png', W, H, shadow=0, seed=6)
 
 def irrigation(out):
     reset(); stage(W, H, OX, OY, ground=False)
