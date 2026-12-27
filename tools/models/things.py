@@ -40,7 +40,7 @@ def icon(out, name):
     elif name == 'clear': group([tube([(0, -.40, .05), (0, .22, .82)], .04, '#a5763f', smooth=False), prism([(-.14, 0), (.16, -.05), (.20, .26), (-.12, .18)], .05, (.02, .26, .72), '#76706a', rot=(math.pi / 2, 0, math.pi / 2)), cyl(.22, .16, (.1, -.12, 0), '#a5763f', n=20)], (0, 0, -.1), scale=.84)
     elif name == 'dog':
         from companions import animal, printing, stance
-        group([animal('mudge', stance('mudge', 'sit', 0))], (0, 0, -.1), (0, 0, .2), 1.18); return printing(f'{out}/icon-dog.png', 64, (0, 0, 24, 0), spp=32, seed=3, pitch=6, outline=2, shadow=.4)
+        group([animal('mudge', {**stance('mudge', 'sit', 0), 'nod': .12, 'look': 0})], (0, 0, -.1), (0, 0, -.5), 1.18)   # half turned to us, or one ear is all that shows; return printing(f'{out}/icon-dog.png', 64, (0, 0, 24, 0), spp=32, seed=3, pitch=6, outline=2, shadow=.4)
     elif name == 'basket': lathe([(.24, 0), (.36, .28)], (0, 0, -.1), '#c98a4d'); [tube([(.36 * math.cos(a), .36 * math.sin(a), .18) for a in (math.pi * i / 8 for i in range(17))], .03, '#a5662f')]; tube([(0, -.35, .18), (0, -.28, .62), (0, .28, .62), (0, .35, .18)], .03, '#a5662f'); [ball(.13, (x, y, .22), '#2e2420', rough=.2, seed=x) for x, y in ((0, -.14), (.1, .1), (-.12, .08))]
     elif name == 'bank': box((.46, .66, .30), (0, 0, -.1), '#d8cba9'); [cyl(.045, .30, (.25, y, -.1), '#fbf6e8', n=10) for y in (-.26, -.09, .09, .26)]; prism([(-.40, 0), (.40, 0), (0, .24)], .54, (.28, 0, .20), '#b5482f', rot=(math.pi / 2, 0, -math.pi / 2))
     elif name == 'book': box((.44, .60, .14), (0, 0, .0), '#4f6a3a', rot=(0, -.35, .1)); box((.41, .57, .10), (.02, 0, .02), '#f4eedd', rot=(0, -.35, .1)); box((.45, .10, .15), (0, -.20, .0), '#b5482f', rot=(0, -.35, .1)) if False else None
