@@ -399,15 +399,16 @@ def ears(g, who, s, heading, tilt=TILT):
             else: place = up * .60 + apart * .44 - along * profile * .12 + camera * (.40 + .20 * profile)
             m = put(root, old, place, square(unit(up + lean), camera * open_ + apart * .15), .86 if low else .82 if open_ < 0 else .90)
         elif y != near and (abs(ahead) > .5 and front > -.5 or low and abs(ahead) > .3 and front < -.5):
-            # The far ear hangs out from behind the head: over the neck in profile, beside the cheek when the face is half turned to us. With the nose on the ground it falls forward over the brow's far side.
+            # The far ear hangs out from behind the head: over the neck in profile, beside the cheek when the face is half turned to us. With the nose on the ground it falls forward over the brow's far side and hangs there, behind the snout: a heavy ear doesn't stand up.
             root = skull + (H[0] * -.14 + out * 1.04 + H[2] * .56) * R; old = square(unit(unit(V(0, 0, -.8) - H[2] * .45) + out * (.12 + swing) - H[0] * swing * .5), out * .55 + H[0] * .85)   # as in animal()
             half, high = front > .6, who == 'cavalier' and not s['sit']; blown = high and .3 < front < .6   # where the red of the back is right behind it
             way = along * (1 if half else -1)
             if low and front < -.5:
                 # Half from behind, that far side is up and away from the way it goes: there the ear hangs out over the neck, and a long one hangs the more the nearer we are to straight behind.
-                droop = -.70 if who in ('cavalier', 'beagle') and abs(ahead) < .5 else -.12
+                droop = -.70 if who in ('cavalier', 'beagle') and abs(ahead) < .5 else -.45
                 m = put(root, old, up * .74 - along * (.52 if abs(ahead) > .5 else .40) + camera * .45, square(unit(up * droop - along), camera), {'cavalier': .84, 'biscotti': 1.05}.get(who, .96))
-            elif low: m = put(root, old, up * .62 + along * .10 + camera * .20, square(unit(up * .45 + along * .80), camera), .95 if who == 'biscotti' else .66 if who == 'cavalier' else .80)
+            elif low and who == 'cavalier': m = put(root, old, up * .70 + along * .45 - camera * .50, square(unit(along * .60 - up * .80), camera), .84)
+            elif low: m = put(root, old, up * .72 + along * .66 - camera * .30, square(unit(along * .75 - up * .65), camera))
             else: m = put(root, old, way * (.62 if half else .52) + up * (.42 if half else .80 if blown else .66 if high else .50), square(unit(way * .80 - up * ((.75 if half else .14 if blown else .50 if high else .62) - .5 * swing)), camera + way * .25), .72 if high else .92)
         elif who != 'mudge':
             # A leaf is thin from its edge, so it turns about its own length until its broad side is to us.
