@@ -7,6 +7,8 @@ export interface Room { readonly w: number; readonly h: number; readonly top: nu
 /** Half a block on the board, in pixels of the picture. */
 export const HALF = { w: 42, h: 26 } as const;
 export const SLAB = { w: 486, h: 440 } as const;
+/** The corners of the grass on the slab, from the back clockwise. */
+export const GRASS: readonly number[] = [18, -150, 239, -12, -21, 149, -239, 12];
 /** All the blocks together, from corner to corner. */
 export const BOARD = { w: (ACROSS + ALONG) * HALF.w, h: (ACROSS + ALONG) * HALF.h } as const;
 /** How high a block has to be on the screen for a thumb, with a hair to spare. It is always wider than that. */

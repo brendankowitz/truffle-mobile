@@ -103,7 +103,7 @@ function endSeason(state: GameState): void {
   if (now > rings) state.tale.push(rings === 0 ? 'firstRing' : 'rings');
   if (season === 'summer' && state.blocks.some(({ thirsty, tree }) => thirsty && tree !== null)) state.tale.push('thirst');
   const costs = seasonCosts(state);
-  book(state, 'Upkeep', -costs.upkeep); book(state, 'Interest', -costs.interest); book(state, 'Dog food', -costs.dog);
+  book(state, 'Upkeep', -costs.upkeep); book(state, 'Interest', -costs.interest); book(state, 'Biscuits', -costs.dog);
   if (season === 'summer' && state.irrigation) book(state, 'Pumping', -COSTS.pump);
   book(state, 'Hay off the headlands', COSTS.hay);
   state.perks.noInterest = false;

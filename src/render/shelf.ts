@@ -1,0 +1,47 @@
+/** Pictures that are only here while they are needed. Whoever stops asking for one must not draw it any more. */
+import { Assets, Rectangle, Texture } from 'pixi.js';
+import { urlOf } from './urls';
+
+/** After a picture could not be had. */
+const AGAIN = 5_000;
+
+export class Shelf {
+  #wanted: readonly string[] = [];
+  readonly #here = new Map<string, Texture>(); readonly #cut = new Map<string, Texture>();
+  #busy = false;
+  /** Says which pictures to have, and no others. They come one after another, each as soon as it can. */
+  hold(names: readonly string[]): void {
+    if (names.length === this.#wanted.length && names.every((name, i) => name === this.#wanted[i])) return;
+    this.#wanted = names;
+    void this.#tidy();
+  }
+  /** Settles when what is wanted is here, or could not be had. */
+  async first(names: readonly string[]): Promise<void> { this.#wanted = names; await this.#tidy(true); }
+  get(name: string): Texture | null { return this.#here.get(name) ?? null; }
+  has(names: readonly string[]): boolean { return names.every((name) => this.#here.has(name)); }
+  /** One square of a sheet, or null while that is not here. */
+  frame(name: string, column: number, row: number, size: number): Texture | null {
+    const sheet = this.#here.get(name), key = `${name}:${String(column)}:${String(row)}`;
+    if (sheet === undefined) return null;
+    let frame = this.#cut.get(key);
+    if (frame === undefined) { frame = new Texture({ source: sheet.source, frame: new Rectangle(column * size, row * size, size, size) }); this.#cut.set(key, frame); }
+    return frame;
+  }
+  /** One thing after another: Pixi hands out a picture that is just being unloaded as if it would stay. Old ones go before new ones come. */
+  async #tidy(once = false): Promise<void> {
+    if (this.#busy) return;
+    this.#busy = true;
+    try {
+      for (;;) {
+        const gone = [...this.#here.keys()].find((name) => !this.#wanted.includes(name)), next = this.#wanted.find((name) => !this.#here.has(name));
+        if (gone !== undefined) {
+          for (const [key, frame] of this.#cut) if (key.startsWith(`${gone}:`)) { frame.destroy(); this.#cut.delete(key); }
+          this.#here.delete(gone);
+          await Assets.unload(urlOf(gone));
+        } else if (next !== undefined) {
+          try { this.#here.set(next, await Assets.load<Texture>(urlOf(next))); } catch (error) { if (once) throw error; await new Promise((done) => { setTimeout(done, AGAIN); }); }
+        } else return;
+      }
+    } finally { this.#busy = false; }
+  }
+}
