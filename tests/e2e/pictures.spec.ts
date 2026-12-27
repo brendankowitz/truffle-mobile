@@ -1,16 +1,16 @@
 /** What the canvas holds of the animals. Six of them at once would be more than a phone has room for. */
 import { expect, test, type Page } from '@playwright/test';
-import { newProfile } from '@progress/profile';
-import { awake, comes, endSeason, graphics, lead, onScreen, setOut, tab, tap } from './playing';
-import { after, at, goOn, kept, morningOf, walk } from './saves';
+import { KEY, newProfile } from '@progress/profile';
+import { awake, comes, ease, endSeason, graphics, lead, onScreen, setOut, sure, tab, tap } from './playing';
+import { after, at, dig, goOn, kept, morningOf, walk } from './saves';
 
-/** An animal's sheets: those whose pictures the page still has, and those that lie on the graphics card. */
+/** The rows and an animal's sheets: those whose pictures the page still has, and those that lie on the graphics card. */
 interface Held { readonly pictures: readonly string[]; readonly card: readonly string[] }
 /** Keeps count from before the game starts. The panels' own pictures are elements of the page, and not counted. */
 const count = (page: Page): Promise<unknown> => page.addInitScript(() => {
   const made: WeakRef<HTMLImageElement>[] = [], card = new Map<unknown, string>();
   const gl = WebGL2RenderingContext.prototype as unknown as Record<'texImage2D' | 'deleteTexture', (...how: unknown[]) => unknown>, { texImage2D, deleteTexture } = gl;
-  const sheets = (urls: readonly string[]): string[] => urls.flatMap((url) => /\/(dog-[a-z]+-[a-z]+)-[^/]*$/.exec(url)?.[1] ?? []).sort();
+  const sheets = (urls: readonly string[]): string[] => urls.flatMap((url) => /\/(dog-[a-z]+-[a-z]+|hunt-[a-z]+)-[^/]*$/.exec(url)?.[1] ?? []).sort();
   window.Image = new Proxy(window.Image, { construct: (make, how) => { const one = Reflect.construct(make, how) as HTMLImageElement; made.push(new WeakRef(one)); return one; } });
   gl.texImage2D = function (this: WebGL2RenderingContext, ...how) { const from = how.at(-1); if (from instanceof HTMLImageElement) card.set(this.getParameter(this.TEXTURE_BINDING_2D), from.src); return Reflect.apply(texImage2D, this, how); };
   gl.deleteTexture = function (this: WebGL2RenderingContext, ...how) { card.delete(how[0]); return Reflect.apply(deleteTexture, this, how); };
@@ -20,8 +20,8 @@ const count = (page: Page): Promise<unknown> => page.addInitScript(() => {
 /** A picture that nobody refers to any more goes when the browser next clears up, so it is asked to. */
 const held = async (page: Page): Promise<Held> => { await page.requestGC(); return page.evaluate(() => (window as unknown as { held: () => Held }).held()); };
 const only = async (page: Page, who: string): Promise<void> => {
-  await expect.poll(async () => (await held(page)).pictures, { timeout: 20_000 }).toEqual(['dig', 'sit', 'sniff', 'trot'].map((mood) => `dog-${who}-${mood}`));
-  await expect.poll(async () => (await held(page)).card.map((name) => name.split('-')[1]).filter((name, i, all) => all.indexOf(name) === i)).toEqual([who]);
+  await expect.poll(async () => (await held(page)).pictures, { timeout: 20_000 }).toEqual([...['dig', 'sit', 'sniff', 'trot'].map((mood) => `dog-${who}-${mood}`), 'hunt-ground', 'hunt-hazel', 'hunt-oak']);
+  await expect.poll(async () => (await held(page)).card.filter((name) => name.startsWith('dog-')).map((name) => name.split('-')[1]).filter((name, i, all) => all.indexOf(name) === i)).toEqual([who]);
 };
 /** Leads the dog away and looks at the place where it stood. With less movement nothing else there can change. */
 async function drawn(page: Page, hunt: ReturnType<typeof morningOf>): Promise<void> {
@@ -69,4 +69,38 @@ test('the dog is still there after the phone took the picture and gave it back',
   await awake(page);
   await drawn(page, morningOf(state));
   await only(page, 'biscotti');
+});
+
+const none = async (page: Page): Promise<void> => { await expect.poll(async () => held(page), { timeout: 20_000 }).toEqual({ pictures: [], card: [] }); };
+const PATIENT = { settings: { ...newProfile().settings, patient: true } };
+const lesson = async (page: Page): Promise<void> => { await goOn(page, at('untrained'), PATIENT); await tab(page, 'Kennel'); await tap(page, 'train'); }, morning = (page: Page): Promise<void> => goOn(page, at('hunt'), PATIENT);
+const there = async (page: Page): Promise<void> => { await expect(page.getByTestId('skip')).toBeEnabled({ timeout: 20_000 }); };
+/** How somebody sets out, and how that ends. */
+const ENDS: Readonly<Record<string, readonly [(page: Page) => Promise<void>, (page: Page) => Promise<void>]>> = {
+  'a lesson broken off': [lesson, async (page) => { await there(page); await tap(page, 'home'); await comes(page, 'work'); }],
+  'a lesson to its end': [lesson, async (page) => { const twin = morningOf(at('untrained'), { lesson: true, patient: true }); while (!twin.over) { await lead(page, walk(twin)); await tap(page, 'praise'); await ease(page); dig(twin); } await tap(page, 'done'); await comes(page, 'work'); }],
+  'a morning broken off': [morning, async (page) => { await there(page); await sure(page, 'home'); }],
+  'a morning left to the dog': [morning, async (page) => { await there(page); await sure(page, 'skip'); }],
+  'a lesson broken off before it could begin': [async (page) => { await page.route(/\/dog-[^/]*$/, async (route) => { await new Promise((go) => { setTimeout(go, 1_500); }); await route.continue(); }); await lesson(page); }, async (page) => { await expect(page.getByTestId('skip')).toBeDisabled(); await tap(page, 'home'); await comes(page, 'work'); }],
+  'a lesson whose pictures cannot all be had': [async (page) => { await page.route(/\/dog-[a-z]+-dig-[^/]*$/, (route) => route.abort()); await lesson(page); }, async (page) => { await expect(page.getByTestId('home')).toHaveCount(0); await comes(page, 'work'); }],
+  'a morning after the picture was gone for a while': [morning, async (page) => { await there(page); await graphics(page, true); await expect(page.getByRole('alert')).toBeVisible(); await graphics(page, false); await expect(page.getByRole('alert')).toHaveCount(0); await awake(page); await sure(page, 'home'); }],
+  'a morning that a later game in another window ends': [morning, async (page) => { await there(page); await page.evaluate(([key, text]) => { localStorage.setItem(key, text); window.dispatchEvent(new StorageEvent('storage', { key })); }, [KEY, JSON.stringify({ ...newProfile(), run: at('tested') })] as const); await expect(page.locator('main')).toHaveAttribute('data-screen', 'title'); }],
+};
+for (const [name, [out, end]] of Object.entries(ENDS)) test(`nothing of a hunt is held at home: ${name}`, async ({ page }) => {
+  test.slow();
+  const said: string[] = [];
+  page.on('console', (one) => { if (/pixi|asset|texture|webgl/i.test(one.text())) said.push(one.text()); });
+  page.on('pageerror', ({ message }) => { said.push(message); });
+  await out(page); await end(page); await none(page);
+  // What the browser says of a file that did not come, and of a picture that was taken away, is meant to be there.
+  expect(said.filter((one) => !/dog-[a-z]+-dig|CONTEXT_LOST/.test(one))).toEqual([]);
+});
+test('whoever has two lessons sees the animal in both, and holds nothing in between', async ({ page }) => {
+  test.slow();
+  await lesson(page); await there(page);
+  const run = (await kept(page)).run ?? at('untrained');
+  await drawn(page, morningOf(run, { lesson: true, patient: true })); await tap(page, 'home'); await none(page);
+  await tap(page, 'train'); await there(page); await only(page, 'mudge');
+  const again = (await kept(page)).run; if (again === null) throw new Error('The lesson is not saved');
+  await drawn(page, morningOf(again, { lesson: true, patient: true }));
 });

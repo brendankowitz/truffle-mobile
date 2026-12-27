@@ -27,14 +27,14 @@ const DOG_PIXELS = 208;
 /** The faces, icons and dogs' portraits are for the panels, which fetch them as pages do. The rows and the dog of a hunt come when there is one, and skies and walks by the shelf. */
 const FIRST = Object.keys(FRAMES).filter((name) => /^(land|fence|irrigation|tile|brule|gate|roots|hazel|oak|cloud|petal|leaf|butterfly)/.test(name));
 const ROWS = Object.keys(FRAMES).filter((name) => name.startsWith('hunt'));
-const sheetsOf = (who: DogName): string[] => (Object.keys(DOG_FRAMES) as Mood[]).map((mood) => `dog-${who}-${mood}`);
+const huntOf = (who: DogName): string[] => [...ROWS, ...(Object.keys(DOG_FRAMES) as Mood[]).map((mood) => `dog-${who}-${mood}`)];
 
 export class Art {
   /** The sky of the season, and the walking sheet of whoever lives here. */
   readonly skies = new Shelf(); readonly walks = new Shelf();
   readonly #textures = new Map<string, Texture>();
   readonly #dogs = new Map<string, Texture>();
-  /** The animal that was asked for last, and the one whose sheets are here, all four of them. */
+  /** The animal that was asked for last, or null once everybody is home, and the one whose hunt is here, with all its pictures. */
   #wanted: DogName | null = null; #here: DogName | null = null;
   /** The sheets that a hunt fetched, and so may free. One that was there before belongs to whoever asked for it. A sheet that something else is still loading counts as the hunt's. */
   #own: readonly string[] = [];
@@ -47,21 +47,25 @@ export class Art {
     return art;
   }
   /**
-   * Fetches what a hunt with this animal needs, and frees the animal before it: six at once are more than a phone has room
-   * for. Nothing may draw that one any more. A call that a later one for another animal overtakes ends well, but without its sheets.
+   * Fetches what a hunt with this animal needs, and frees the one before it: six animals at once are more than a phone has room
+   * for. Nothing may draw that one any more. A call that a later one overtakes ends well, but perhaps without its pictures.
    */
-  async hunt(who: DogName): Promise<void> {
+  hunt(who: DogName): Promise<void> { return this.#next(who); }
+  /** Frees all that the last hunt fetched, however far it came. Nothing may draw it any more. Whoever goes out again at once finds it still here. */
+  home(): void { void this.#next(null).catch(() => undefined); }
+  /** One change after another. Pixi hands out a sheet that is just being unloaded as if it would stay. */
+  #next(who: DogName | null): Promise<void> {
     this.#wanted = who;
-    // One change after another. Pixi hands out a sheet that is just being unloaded as if it would stay.
     const change = this.#changed.then(() => this.#change(who));
     // Sheets that came before another failed stay until the next change, which starts by freeing them.
     this.#changed = change.catch(() => undefined);
-    await Promise.all([this.#fetch(ROWS.filter((name) => !this.#textures.has(name)), () => undefined), change]);
+    return change;
   }
-  async #change(who: DogName): Promise<void> {
-    if (who !== this.#wanted || who === this.#here) return;
+  async #change(who: DogName | null): Promise<void> {
+    if (who !== this.#wanted || (who !== null && who === this.#here)) return;
     await this.#free();
-    const names = sheetsOf(who);
+    if (who === null || who !== this.#wanted) return;
+    const names = huntOf(who);
     this.#own = names.filter((name) => !Assets.cache.has(urlOf(name)));
     const sheets = names.map((name) => this.#fetch([name], () => undefined));
     this.#coming = Promise.allSettled(sheets);
