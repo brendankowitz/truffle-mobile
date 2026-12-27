@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { COMPANIONS, type Companion } from '@game/content';
 import type { GameState } from '@game/state';
 import { newProfile } from '@progress/profile';
-import { apart, beat, boxes, chance, fix, FRAMES, halt, hide } from './living';
+import { apart, beat, boxes, chance, fix, FRAMES, halt, hide, stands } from './living';
 import { tab, tap } from './playing';
 import { at, goOn, type Moment } from './saves';
 
@@ -21,6 +21,8 @@ async function open(page: Page, run: GameState, many: number, how: { readonly la
   await goOn(page, run, { settings: { ...newProfile().settings, ...how } });
   if (run.phase === 'evening') await tap(page, 'card-1'); else await tab(page, 'Kennel');
   await expect(page.locator(':is(.panel, .box) .poses img')).toHaveCount(many, { timeout: 40_000 });
+  // With less movement there is nothing to be made, so the count alone is right before anybody is there.
+  if (how.calm === true) { await expect(page.locator(':is(.panel, .box) :is(.animal, .kennel)').first()).toBeVisible(); if (run.dog !== null) await stands(page, run.dog.name); }
   await halt(page, BLINK);
 }
 /** What is seen there. */
