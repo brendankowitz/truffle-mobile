@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import { newDog } from '@game/cards';
 import { COMPANIONS, yearOf } from '@game/content';
 import { ageOf } from '@game/ground';
+import { runway, seasonCosts } from '@game/money';
 import { newGame } from '@game/newGame';
 import type { Block, GameState } from '@game/state';
 import { hasFruit } from '@game/step';
@@ -129,4 +130,13 @@ it('lets nobody smile at bad news or at a reproach', () => {
   for (let seed = 1; seed <= 40; seed += 1) for (const state of orchard(seed)) { const { line, glad: may } = adviceFor(state); (may ? glad : grave).add(line); if (state.cash < 0) expect(may, line).toBe(false); }
   expect(glad.size).toBeGreaterThan(5); expect(grave.size).toBeGreaterThan(10);
   for (const line of glad) expect(line).not.toMatch(/overdrawn|money lasts|below pH|sour|still bare|Weeds|guessing|No rings|Too hot|Rain|sitting in the dirt/);
+});
+it.each(['autumn', 'winter'] as const)('keeps a straight face over a promise in %s, where it may be broken', (when) => {
+  const state = newGame(3); later(when === 'autumn' ? 22 : 23, (s) => { s.signed = 12; s.bestKg = 3; })(state);
+  const { line, glad } = adviceFor(state);
+  expect([line, glad]).toEqual(['You have promised 12 kg. I do like a promise with a number in it.', false]);
+});
+it('smiles over the loan only while the money lasts longer than to the next season', () => {
+  const smiles = [0, 1, 2, null].map((left) => { const state = newGame(3); later(24, (s) => { s.bestKg = 25; const { upkeep, interest, dog } = seasonCosts(s); s.cash = (left ?? 20) * (upkeep + interest + dog) + 1; })(state); const { line, glad } = adviceFor(state); expect(line).toContain('Now clear the loan'); expect(runway(state)).toBe(left); return glad; });
+  expect(smiles).toEqual([false, false, true, true]);
 });
