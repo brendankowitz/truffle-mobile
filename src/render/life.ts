@@ -2,7 +2,7 @@
  * Everything on the picture of the orchard that moves by itself: the sun, clouds, gusts, a butterfly, and the companion on its own.
  * It has a clock and chances of its own. It never touches a run, and tells nothing that the player does not see already.
  */
-import { seasonOf, type Companion } from '@game/content';
+import { seasonOf, type Companion, type Season } from '@game/content';
 import { mixSeed } from '@game/rng';
 import type { GameState } from '@game/state';
 import { airOf, bitsAt, butterflyAt, cloudsAt, leanAt, type Bit, type Butterfly, type Cloud } from './air';
@@ -26,6 +26,8 @@ export interface Moment {
   readonly lean: (at: Point, size: number) => number;
 }
 const upright = (): number => 0;
+/** The season that the first picture shows. */
+export const opensIn = (run: GameState | null, still: boolean): Season => (run === null ? showAt(still ? STILL : OPENS).season.now : seasonOf(run.season));
 /** The one picture of a scene where nothing may move. It has neither chance nor clock, so the same state always looks the same. */
 export function stillOf({ run, free }: Scene): Moment {
   const show = run === null ? showAt(STILL) : null, who: Companion | null = run === null ? 'mudge' : (run.dog?.name ?? null);
@@ -35,8 +37,8 @@ export function stillOf({ run, free }: Scene): Moment {
 export class Life {
   readonly #seed: number; readonly #day = new Day(); readonly #stroll: Stroll;
   #time = 0; #shown = OPENS; #run: number | null = null;
-  /** The seed is for looks alone, and must not come from a run. */
-  constructor(seed: number) { this.#seed = seed; this.#stroll = new Stroll(mixSeed(seed, 9)); }
+  /** The seed is for looks alone, and must not come from a run. Whatever it is, a whole number is made of it, or the same animal would always come first. */
+  constructor(seed: number) { const whole = Math.floor(Math.abs(seed) < 1 ? Math.abs(seed) * 2 ** 31 : Math.abs(seed)); this.#seed = whole; this.#stroll = new Stroll(mixSeed(whole, 9)); }
   /** For a hunt, or any other picture in front: the companion is not found where it was. */
   away(): void { this.#stroll.leave(); }
   /** What there is to be seen after so many seconds more. A page that is hidden asks for nothing, so nothing goes on there. */

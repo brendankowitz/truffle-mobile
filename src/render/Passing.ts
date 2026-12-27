@@ -1,0 +1,67 @@
+/** What passes over the land: the shadow of a cloud, what a gust carries, a butterfly, and the companion on its walk. It only draws what `Life` says, and no tap ever meets it. */
+import { Container, Graphics, GraphicsContext, Sprite, Texture } from 'pixi.js';
+import type { Companion } from '@game/content';
+import type { Bit } from './air';
+import type { Art } from './art';
+import { GRASS } from './layout';
+import type { Moment } from './life';
+import type { Layer, Walker } from './stroll';
+
+const INK = 0x231b18;
+/** A cell of a walking sheet, the point in it that stands on the ground, and how much smaller it is drawn. */
+const CELL = 104, FOOT = { x: 52 / CELL, y: 72 / CELL }, SMALL = 0.5;
+
+export class Passing {
+  /** Both over the trees: treetops lie in the shadow too. */
+  readonly shadows = new Container(); readonly air = new Container();
+  /** Where the companion can be, besides among the trees. */
+  readonly back = new Container(); readonly front = new Container();
+  readonly #art: Art; readonly #trees: Container;
+  readonly #dark: readonly Sprite[] = Array.from({ length: 3 }, () => new Sprite());
+  readonly #bits: readonly Sprite[] = Array.from({ length: 9 }, () => new Sprite()); readonly #snow: readonly Graphics[];
+  readonly #butterfly = new Sprite(); readonly #walker = new Sprite();
+  constructor(art: Art, trees: Container) {
+    this.#art = art; this.#trees = trees;
+    const grass = new Graphics().poly([...GRASS]).fill(0xffffff), flake = new GraphicsContext().circle(0, 0, 2.2).fill(0xffffff).stroke({ color: INK, width: 0.7, alpha: 0.6 });
+    for (const one of [...this.#dark, ...this.#bits, this.#butterfly]) { one.anchor.set(0.5); one.visible = false; }
+    for (const one of this.#dark) one.tint = 0;
+    this.shadows.addChild(grass, ...this.#dark); this.shadows.mask = grass;
+    this.#snow = this.#bits.map(() => { const one = new Graphics(flake); one.visible = false; return one; });
+    this.air.addChild(...this.#bits, ...this.#snow, this.#butterfly);
+    this.#walker.anchor.set(FOOT.x, FOOT.y); this.#walker.scale.set(SMALL); this.#walker.visible = false; this.back.addChild(this.#walker);
+  }
+  /** `who` lives here, whether out on a walk or not. Its pictures stay as long as anybody of that name can be seen. */
+  draw({ clouds, bits, butterfly, walker }: Moment, who: Companion | null, bare: boolean): void {
+    for (const [i, one] of this.#dark.entries()) {
+      const cloud = clouds[i];
+      one.visible = cloud !== undefined && !bare;
+      // Seen from above it would be as deep as it is wide. The land lies aslant.
+      if (cloud !== undefined) { one.texture = this.#art.texture(`cloud-${String(cloud.picture)}`); one.scale.set(cloud.size * 0.62, cloud.size * 0.75); one.alpha = cloud.shadow.alpha; one.position.copyFrom(cloud.shadow); }
+    }
+    for (const [i, one] of this.#bits.entries()) this.#fly(one, bits[i]?.kind === 'snow' ? undefined : bits[i]);
+    for (const [i, one] of this.#snow.entries()) this.#fly(one, bits[i]?.kind === 'snow' ? bits[i] : undefined);
+    this.#butterfly.visible = butterfly !== null;
+    if (butterfly !== null) { this.#butterfly.texture = this.#art.texture(`butterfly-${String(butterfly.pose)}`); this.#butterfly.scale.set(1 / 3); this.#butterfly.rotation = butterfly.side * 0.5; this.#butterfly.alpha = butterfly.alpha; this.#butterfly.position.copyFrom(butterfly); }
+    this.#stand(walker);
+    const seen = walker?.who ?? who;
+    this.#art.walks.hold(seen === null ? [] : [`walk-${seen}`]);
+  }
+  /** Nobody is on a walk, and nobody's pictures are kept. */
+  away(): void { this.#stand(null); this.#art.walks.hold([]); }
+  #fly(one: Sprite | Graphics, bit: Bit | undefined): void {
+    one.visible = bit !== undefined;
+    if (bit === undefined) return;
+    if (one instanceof Sprite) { one.texture = this.#art.texture(bit.kind === 'leaf' ? 'leaf-autumn' : 'petal-spring'); one.scale.set(bit.size / 3); } else one.scale.set(bit.size);
+    one.position.copyFrom(bit); one.rotation = bit.turn; one.alpha = bit.alpha;
+  }
+  #stand(walker: Walker | null): void {
+    const frame = walker === null ? null : this.#art.walks.frame(`walk-${walker.who}`, walker.column, walker.row, CELL), one = this.#walker;
+    one.visible = frame !== null; one.texture = frame ?? Texture.EMPTY;
+    if (walker === null || frame === null) { if (one.parent !== this.back) this.back.addChild(one); return; }
+    one.position.copyFrom(walker); one.alpha = walker.alpha;
+    const home = ({ back: this.back, front: this.front, trees: this.#trees } satisfies Record<Layer, Container>)[walker.layer];
+    // Out of the row of trees first, or it would count itself as one that stands before it.
+    one.removeFromParent();
+    if (home === this.#trees) home.addChildAt(one, walker.over); else home.addChild(one);
+  }
+}

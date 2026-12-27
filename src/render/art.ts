@@ -2,6 +2,7 @@
 import { Assets, Rectangle, Sprite, Texture } from 'pixi.js';
 import type { Companion } from '@game/content';
 import frames from '../../design/art/frames.json';
+import { Shelf } from './shelf';
 import { urlOf } from './urls';
 
 /** What a trimmed picture lost: where it lay in its frame, and how big that frame was. */
@@ -23,12 +24,14 @@ export type DogName = Companion | 'biscotti';
 export const HEADINGS = 16, DOG_FRAMES: Readonly<Record<Mood, number>> = { trot: 6, sniff: 6, sit: 2, dig: 2 };
 const DOG_PIXELS = 208;
 
-/** The faces, icons and dogs' portraits are for the panels, which fetch them as pages do. The rows and the dog of a hunt come when there is one. */
-const FIRST = Object.keys(FRAMES).filter((name) => /^(land|fence|irrigation|tile|brule|gate|roots|sky|hazel|oak)/.test(name));
+/** The faces, icons and dogs' portraits are for the panels, which fetch them as pages do. The rows and the dog of a hunt come when there is one, and skies and walks by the shelf. */
+const FIRST = Object.keys(FRAMES).filter((name) => /^(land|fence|irrigation|tile|brule|gate|roots|hazel|oak|cloud|petal|leaf|butterfly)/.test(name));
 const ROWS = Object.keys(FRAMES).filter((name) => name.startsWith('hunt'));
 const sheetsOf = (who: DogName): string[] => (Object.keys(DOG_FRAMES) as Mood[]).map((mood) => `dog-${who}-${mood}`);
 
 export class Art {
+  /** The sky of the season, and the walking sheet of whoever lives here. */
+  readonly skies = new Shelf(); readonly walks = new Shelf();
   readonly #textures = new Map<string, Texture>();
   readonly #dogs = new Map<string, Texture>();
   /** The animal that was asked for last, and the one whose sheets are here, all four of them. */
@@ -37,9 +40,10 @@ export class Art {
   #own: readonly string[] = [];
   /** Settles when no sheet is on its way any more, and when the last change of animals is over. */
   #coming: Promise<unknown> = Promise.resolve(); #changed: Promise<void> = Promise.resolve();
-  static async load(progress: (done: number) => void): Promise<Art> {
+  /** `sky` is what the first picture needs of the shelf. */
+  static async load(progress: (done: number) => void, sky: readonly string[] = []): Promise<Art> {
     const art = new Art();
-    await art.#fetch(FIRST, progress);
+    await Promise.all([art.#fetch(FIRST, progress), art.skies.first(sky)]);
     return art;
   }
   /**
@@ -79,6 +83,8 @@ export class Art {
     await Promise.all(names.map(async (name) => { this.#textures.set(name, await Assets.load<Texture>(urlOf(name))); done += 1; progress(done / names.length); }));
   }
   texture(name: string): Texture { return this.#textures.get(name) ?? Texture.EMPTY; }
+  /** Where a trimmed picture lay, and how big it was before. */
+  frameOf(name: string): { readonly left: number; readonly top: number; readonly w: number; readonly h: number } { const [left, top, w, h] = FRAMES[name] ?? [0, 0, 1, 1]; return { left, top, w, h }; }
   /** A sprite whose own point lies at (0, 0). */
   sprite(name: string): Sprite { return this.dress(new Sprite(), name); }
   dress(sprite: Sprite, name: string): Sprite {

@@ -14,7 +14,7 @@ vi.mock('pixi.js', () => ({
   },
 }));
 vi.mock('./art', () => ({ Art: { load: () => Promise.resolve({ hunt: (who: string) => new Promise<void>((done, fail) => { loads.push({ who, up: made.filter(({ gone }) => !gone).length, done, fail }); }) }) } }));
-vi.mock('./Orchard', () => ({ Orchard: class { view = { visible: true }; fit = (): void => undefined; } }));
+vi.mock('./Orchard', () => ({ Orchard: class { view = { visible: true }; fit = (): void => undefined; away = (): void => undefined; } }));
 vi.mock('./Morning', () => ({
   Morning: class {
     still = false; readonly #one; view;
@@ -29,7 +29,7 @@ let stage: Stage;
 beforeEach(async () => {
   loads.length = 0; made.length = 0; shown.clear();
   Object.defineProperty(document, 'fonts', { configurable: true, value: { load: () => Promise.resolve([]) } });
-  stage = await Stage.create(document.createElement('div'), () => undefined);
+  stage = await Stage.create(document.createElement('div'), () => undefined, null, true);
 });
 const open = (of: Hunt): Promise<void> => stage.openHunt(of, 'hazel', 'mudge', true);
 
