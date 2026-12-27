@@ -137,9 +137,10 @@ for (const [name, size] of [['no window has changed', SHORT], ['the page keeps i
   const late = await boxes(page);
   await awake(page);
   await hits(page);
-  // What comes with the window is not told again.
-  await page.setViewportSize({ width: WIDE - 12, height: size.height });
+  // What comes with the window is not told again. The page has to change its height by it, or nothing would be there to tell.
+  await page.setViewportSize({ width: WIDE, height: size.height - 100 });
   await settled(page);
+  expect((await bottoms(page, 'main'))['main']).toBe(size.height - 100 + BAR);
   expect(await told(), 'an ordinary resize').toBe(2);
   await page.setViewportSize(size);
   await page.reload();
