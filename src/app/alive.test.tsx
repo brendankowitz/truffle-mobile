@@ -28,7 +28,9 @@ beforeEach(() => {
   URL.revokeObjectURL = (url) => { kept.delete(url); };
 });
 // Whatever is in the line has to come out of it, or the next test waits behind it.
-afterEach(async () => { cleanup(); hide(false); await vi.advanceTimersByTimeAsync(5_000); vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+afterEach(async () => {
+  // The advisers' pictures are kept, and are not to be counted by the next test.
+  kept.clear(); cleanup(); hide(false); await vi.advanceTimersByTimeAsync(5_000); vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 const hide = (hidden: boolean): void => { Object.defineProperty(document, 'hidden', { value: hidden, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); };
 const pictures = (): HTMLImageElement[] => [...document.querySelectorAll<HTMLImageElement>('.face img')];
