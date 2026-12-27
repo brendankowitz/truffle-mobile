@@ -22,7 +22,7 @@ export function Chooser({ price, off = false, patient, still, look, bring }: Pro
     window.addEventListener('resize', fit);
     return () => { window.removeEventListener('resize', fit); stop(); };
   }, [who, still]);
-  const pick = (one: Companion): void => { if (one !== who) { picked.current = true; setWho(one); look(); } };
+  const pick = (one: Companion): void => { if (one !== who) { picked.current = !still; setWho(one); look(); } };
   // As radio buttons go: one stop for the Tab key, and the arrows choose, round and round.
   const step = (event: KeyboardEvent): void => {
     const by = STEPS.get(event.key), at = COMPANIONS.indexOf(who), to = by === undefined ? undefined : COMPANIONS.at((at + by) % COMPANIONS.length);

@@ -227,6 +227,11 @@ it('wags when it is picked, and not when the choice opens', async () => {
   for (let t = 0; t < 1_500; t += 20) { met.add(poseOf(large('beagle'))); await vi.advanceTimersByTimeAsync(20); }
   expect(met.size).toBe(3);
 });
+it('does not wag later for a pick that was made with less movement', async () => {
+  roomy(); const { rerender } = render(chooser(true));
+  fireEvent.click(screen.getByTestId('who-beagle')); rerender(chooser());
+  for (let t = 0; t < 2_000; t += 20) { expect(poseOf(large('beagle'))).toBe('rest'); await vi.advanceTimersByTimeAsync(20); }
+});
 it('has no two of the others blink at once, however long one looks', async () => {
   vi.mocked(Math.random).mockRestore();
   roomy(); render(chooser()); await ready();
