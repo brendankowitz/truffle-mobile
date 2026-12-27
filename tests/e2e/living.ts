@@ -11,12 +11,11 @@ export async function fix(page: Page): Promise<void> {
   await page.clock.install();
   await page.addInitScript((to) => { const scope = window as unknown as { roll: number }; scope.roll = to; Math.random = () => scope.roll; }, LONG);
 }
-/** Stops the clock once everything has come up, and lets the long wait pass. What they do after it goes by that chance. */
+/** Stops the clock once everything has come up, and lets the long wait pass. What they do after it goes by that chance. All in one jump: a slow page takes seconds from one question to the next, and the clock cannot be stopped at a time that is over. */
 export async function halt(page: Page, roll: number): Promise<void> {
   await page.evaluate(() => Promise.all(document.getAnimations().filter((one) => one.effect?.getTiming().iterations !== Infinity).map(({ finished }) => finished)));
-  await page.clock.pauseAt(await page.evaluate(() => Date.now()) + 500);
   await chance(page, roll);
-  await page.clock.fastForward(5_000_000);
+  await page.clock.pauseAt(await page.evaluate(() => Date.now()) + 5_000_000);
 }
 /** Lets the clock go on. Whoever comes up from now on waits again. */
 export async function flow(page: Page): Promise<void> { await chance(page, LONG); await page.clock.resume(); }
