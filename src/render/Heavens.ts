@@ -54,7 +54,7 @@ export class Heavens {
     } else this.#left = Math.max(0, turns === 0 ? 0 : this.#left - seconds / turns);
     this.#fade();
     skies.hold([...new Set([...(this.#season === null ? [] : skyOf(this.#season)), ...(this.#old === null ? [] : skyOf(this.#old)), ...skyOf(season)])]);
-    this.#place(sun, words); this.#drift(clouds);
+    this.#place(sun, words); this.#drift(clouds, words);
   }
   #wear(season: Season): void {
     const [back = '', sun = '', hills = ''] = skyOf(season), { skies } = this.#art, disc = skies.get(sun) ?? Texture.EMPTY, at = this.#art.frameOf(sun), low = this.#art.frameOf(hills);
@@ -74,13 +74,14 @@ export class Heavens {
     const seen = Math.max(0, Math.min(1, 1 + y / 0.35));
     for (const [one, share] of [[this.#now.sun, this.#old === null ? 1 : 1 - this.#left], [this.#was.sun, this.#left]] as const) { one.position.copyFrom(at); one.alpha = seen * share; one.visible = one.alpha > 0; }
   }
-  #drift(clouds: readonly Cloud[]): void {
+  #drift(clouds: readonly Cloud[], words: boolean): void {
     const { w, top } = this.#room, { scale } = this.view;
     for (const [i, one] of this.#clouds.entries()) {
       const cloud = clouds[i];
       one.visible = cloud !== undefined;
       if (cloud === undefined) continue;
-      const above = this.#to(0, top + 24).y;
+      // Its outline must not run through the title.
+      const above = this.#to(0, top + (words ? WORDS : 24)).y;
       one.texture = this.#art.texture(`cloud-${String(cloud.picture)}`); one.scale.set(cloud.size * CLOUD * Math.min(1.6, Math.max(1, w / SKY.w / scale.x)));
       one.position.set(this.#to(cloud.x * w, 0).x, above + cloud.y * Math.max(30, HORIZON - 70 - above));
     }
