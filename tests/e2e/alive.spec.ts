@@ -4,6 +4,8 @@ import { newGame } from '@game/newGame';
 import type { GameState } from '@game/state';
 import { newProfile } from '@progress/profile';
 import frames from '../../design/art/frames.json' with { type: 'json' };
+import { SLIP_MS } from '../../src/app/slips';
+import { job, press, tab } from './playing';
 import { after, at, goOn } from './saves';
 
 const FRAMES = frames as unknown as Readonly<Record<string, readonly number[]>>;
@@ -109,6 +111,37 @@ for (const { width, height, large } of SIZES) test.describe(`${width}x${height}$
       expect(await apart(page, await shot(page), was)).toBe(0);
     });
   }
+  test('the evening cards come up in their places, one after the other, before a tap counts', async ({ page }) => {
+    await goOn(page, at('evening'), { settings: { ...settings, large } });
+    const cards = await page.locator('.cards button').evaluateAll((all) => all.map((card) => card.getAnimations().map((one) => ({ from: Number(one.effect?.getComputedTiming().delay), to: Number(one.effect?.getComputedTiming().endTime), what: (one.effect as KeyframeEffect).getKeyframes().flatMap((frame) => Object.keys(frame)).filter((key) => !['offset', 'computedOffset', 'easing', 'composite'].includes(key)) }))));
+    // Once they are up there is nothing left of it. So the page is asked again, for what it would do.
+    const again = await page.locator('.cards button').evaluateAll((all) => all.map((card) => { const { animationName, animationDelay, animationDuration } = getComputedStyle(card); return { name: animationName, from: parseFloat(animationDelay) * 1_000, to: (parseFloat(animationDelay) + parseFloat(animationDuration)) * 1_000 }; }));
+    for (const one of cards.flat()) expect([...new Set(one.what)]).toEqual(['opacity']);
+    expect(again.map(({ name }) => name)).toEqual(['come', 'come']);
+    expect(again[1]?.from).toBeGreaterThan(again[0]?.from ?? Infinity);
+    for (const { to } of again) expect(to).toBeLessThan(SLIP_MS);
+  });
+});
+
+test('new words come into the tip softly, and the same words once only', async ({ page }) => {
+  // Counted from before the game starts.
+  await page.addInitScript(() => { const came: string[] = [], proto = Element.prototype as unknown as { animate: (...how: unknown[]) => unknown }, { animate } = proto; (window as unknown as { came: string[] }).came = came; proto.animate = function (this: Element, ...how) { came.push(`${this.closest('.advice')?.textContent ?? ''}|${JSON.stringify(how[0])}`); return Reflect.apply(animate, this, how); }; });
+  const came = (): Promise<string[]> => page.evaluate(() => (window as unknown as { came: string[] }).came), talks = async (): Promise<boolean> => { for (let i = 0; i < 20; i += 1) { if (['talk', 'made'].includes(await seen(page))) return true; await page.waitForTimeout(50); } return false; };
+  await goOn(page, at('limed'));
+  await expect.poll(talks).toBe(true);
+  expect(await came()).toEqual([expect.stringMatching(/Time to plant\.\|\[\{"opacity":0\},\{"opacity":1\}\]$/)]);
+  await expect.poll(talks).toBe(false);
+  // The tip makes way for the picking of blocks, and is back with what it said before.
+  await tab(page, 'Ground'); await press(page.getByTestId('job-plant'));
+  await expect(page.getByTestId('advice')).toHaveCount(0);
+  await press(page.getByRole('button', { name: 'Back', exact: true }));
+  await expect(face(page).locator('img')).toHaveCount(6);
+  expect(await talks()).toBe(false);
+  await tab(page, 'Farm');
+  expect(await came()).toHaveLength(1);
+  await job(page, 'plant');
+  await expect.poll(async () => (await came()).length).toBe(2);
+  expect((await came())[1]).not.toContain('Time to plant');
 });
 
 test('nothing runs on a hidden page', async ({ page }) => {

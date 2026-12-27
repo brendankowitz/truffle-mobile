@@ -200,6 +200,10 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 .tw .cards button { flex: 1 1 0; min-width: 0; min-height: 168px; display: flex; flex-direction: column; background: #efe3c0; }
 .cards b { font: 900 calc(19px * var(--k)) / 1.05 Vollkorn, serif; }
 .cards em { flex: 1; margin: 6px 0; }
+/* One a little after the other, and both there before the half second is over in which a new sheet takes no taps. They come up where they stay. */
+.lively .cards button { animation: come .24s ease-out .1s backwards; }
+.lively .cards button + button { animation-delay: .22s; }
+@keyframes come { from { opacity: 0; } }
 .cards small { font-weight: 700; padding-top: 7px; border-top: 2px solid var(--ink); font-size: calc(14.5px * var(--k)); }
 .came { font-size: calc(18px * var(--k)); font-weight: 700; }
 .guess { display: flex; flex-direction: column; gap: 9px; border-top: 2.5px solid var(--ink); padding-top: 13px; }

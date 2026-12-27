@@ -77,17 +77,19 @@ const Forecast = ({ state }: { readonly state: GameState }): ReactElement | null
 
 /** `saidRef` holds what the card said last. It outlives the card, which makes way for the picking of blocks and comes back with the same line. */
 function Advice({ game, state, covered, saidRef }: { readonly game: Game; readonly state: GameState; readonly covered: boolean; readonly saidRef: RefObject<string> }): ReactElement {
-  const { who, line, more, glad } = adviceFor(state), news = game.fresh !== null && Object.hasOwn(PAGES, game.fresh) ? PAGES[game.fresh as PageId].title : null, now = news ?? line, still = game.calm || covered, [open, setOpen] = useState<string | null>(null), here = `${line} ${game.tab} ${game.chosen ?? ''}`, shown = open === here;
+  const { who, line, more, glad } = adviceFor(state), words = useRef<HTMLSpanElement>(null), news = game.fresh !== null && Object.hasOwn(PAGES, game.fresh) ? PAGES[game.fresh as PageId].title : null, now = news ?? line, still = game.calm || covered, [open, setOpen] = useState<string | null>(null), here = `${line} ${game.tab} ${game.chosen ?? ''}`, shown = open === here;
   // It lies over the work, where a tap spends money.
   useSlipsAfter(shown);
-  // Said once somebody can see it. The face looks there first, so it knows what is new.
+  // New words come in softly, once somebody can see them. The face looks there first, so it knows that they are new.
   useLayoutEffect(() => {
-    if (!covered) saidRef.current = now;
-  }, [covered, now, saidRef]);
-  if (news !== null) return <button type="button" className="advice news" onClick={() => { game.open('almanac'); }}><Picture name="icon-book" /><span><small>New in the Almanac</small><b>{news}</b></span></button>;
+    if (covered || saidRef.current === now) return;
+    if (!still) words.current?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' });
+    saidRef.current = now;
+  }, [covered, still, now, saidRef]);
+  if (news !== null) return <button type="button" className="advice news" onClick={() => { game.open('almanac'); }}><Picture name="icon-book" /><span ref={words}><small>New in the Almanac</small><b>{news}</b></span></button>;
   return (
     <button type="button" className="advice" aria-expanded={shown} data-testid="advice" onClick={() => { game.sound('tap'); setOpen(shown ? null : here); }}>
-      <Face who={who} line={line} still={still} glad={glad} small said={saidRef} /><span><small>{PEOPLE[who].name}</small><b>{line}</b></span>{shown && <em>{more}</em>}
+      <Face who={who} line={line} still={still} glad={glad} small said={saidRef} /><span ref={words}><small>{PEOPLE[who].name}</small><b>{line}</b></span>{shown && <em>{more}</em>}
     </button>
   );
 }
