@@ -19,7 +19,7 @@ def poses(wag=.60, lean=.20, sway=.34):
     """No ear moves by itself: the ears move because the head does. tilt1 is the way there, tilt2 the head tilted and tilt3 the way back."""
     half = lean * .55
     return {'blink': {'eyes': 'closed'}, 'tail1': tail(-wag), 'tail2': tail(wag), 'tilt1': {**tilt(half), 'sway': sway}, 'tilt2': tilt(lean), 'tilt3': {**tilt(half), 'sway': -sway}}
-POSES = {'mudge': poses(sway=.16), 'piglet': poses(1.0), **{who: poses() for who in ('dachshund', 'cavalier', 'beagle', 'biscotti')}}
+POSES = {'mudge': poses(sway=.16), 'piglet': poses(1.0, sway=.16), **{who: poses() for who in ('dachshund', 'cavalier', 'beagle', 'biscotti')}}
 
 def grown(m, n): return _grow(m.astype(np.float32), n) > 0
 from press import _grow, _blur

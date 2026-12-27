@@ -352,14 +352,16 @@ def piglet(s, fine, camera):
     add([limb(a, b, .019 - .008 * j / 16, .019 - .008 * (j + 1) / 16, k=.004) for j, (a, b) in enumerate(zip(curl, curl[1:]))], flat('#eba795'), fine=fine * .7)
     # ---- ears: broad rounded triangles that grow out of the corners of the head. The outer half folds over a soft crest and hangs down beside the brow, with a wedge of the pink inside under the fold.
     # Seen from the side and from above, solid ears lie on the cheek like spots or stand behind the head like sticks. So they are drawn leaves that turn their broad side to the camera: open from in front and from behind, folded shut from the side.
-    level = axes(unit(H[0] * (1, 1, 0))); right = unit(np.cross(V(0, 0, 1), camera)); up = np.cross(camera, right); above = float(np.clip((camera[2] - .3) / .4, 0, 1)); in_front = camera[:2] @ level[0][:2] > -.05; behind = max(0., -float(camera[:2] @ level[0][:2])); size = R * 1.10; ink = .003 if fine < .006 else .004
+    level = axes(unit(H[0] * (1, 1, 0))); right = unit(np.cross(V(0, 0, 1), camera)); up = np.cross(camera, right); above = float(np.clip((camera[2] - .3) / .4, 0, 1)); in_front = camera[:2] @ level[0][:2] > -.05; behind = max(0., -float(camera[:2] @ level[0][:2])); size = R * 1.10; ink = .003 if fine < .006 else .004; lag = s.get('sway', 0)
     for y in (-1, 1):
         out = level[1] * y; across = float(out @ right); opened = abs(across) ** .6; mirror = math.copysign(1, across); to_us = float(out @ camera) / math.hypot(*camera[:2]) * above; near, far = max(0., to_us), max(0., -to_us)
         spot = V(-.22, .29, .90) * near + V(.34, .36, .52) * far + V(-.95, 1.05, -.05) * near * behind
         root = skull + (at(-.05, y * .72, .62) - skull) * (1 - near - far) + (spot * (1, y, 1) @ level) * R + camera * R * (near * 1.1 - far * .3) + right * mirror * R * .40 * near * behind
         less = 1 - 1.6 * near   # on the forehead the open inside would look like a mouth
         shape = lambda shut, open_: [(size * mirror * (a * (1 - opened) + c * opened), size * (b * (1 - opened) + (d + .10 * s['ears'] * max(0, c)) * opened)) for (a, b), (c, d) in zip(shut, open_)]
-        flap, rim = leaf(shape(((-.46, .30), (-.34, .72), (0, .88), (.34, .72), (.46, .30), (.12, -.50), (-.12, -.50), (-.36, -.02)), ((-.26, .36), (-.14, .72), (.24, .88), (.72, .72), (1.07, .10), (1.03, -.24), (.70, -.02), (.20, .18))), root + camera * R * .10, right, up, R * .045)
+        # In the kennel the fold trails behind a head that tilts, turned by sway about the crest.
+        trail = lambda points: [(math.cos(lag) * x - math.sin(lag) * (z - size * .4), size * .4 + math.sin(lag) * x + math.cos(lag) * (z - size * .4)) for x, z in points] if lag else points
+        flap, rim = leaf(trail(shape(((-.46, .30), (-.34, .72), (0, .88), (.34, .72), (.46, .30), (.12, -.50), (-.12, -.50), (-.36, -.02)), ((-.26, .36), (-.14, .72), (.24, .88), (.72, .72), (1.07, .10), (1.03, -.24), (.70, -.02), (.20, .18)))), root + camera * R * .10, right, up, R * .045)
         base, edge = leaf(shape(((-.36, 0), (-.34, .38), (-.22, .60), (.22, .60), (.34, .38), (.36, 0), (.22, -.2), (-.22, -.2)), ((-.42, -.30 * less), (-.30, .20), (-.10, .62), (.30, .74), (.62, .40), (.62, -.10 * less), (.40, -.45 * less), (0, -.50 * less))), root, right, up, R * .045)
         # Their pink is too near the coat's for the press to draw a line between them, so the edge is inked here.
         add([flap], lambda p, tag: pick(len(p), '#ec9f90', (rim(p) < ink, INK)), fine=fine * .5)
