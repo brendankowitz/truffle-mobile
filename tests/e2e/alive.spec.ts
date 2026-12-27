@@ -140,6 +140,12 @@ test('new words come into the tip softly, and the same words once only', async (
   await expect(page.getByTestId('advice')).toHaveCount(0);
   await press(page.getByRole('button', { name: 'Back', exact: true }));
   expect(await talks()).toBe(false);
+  // So it is after the Almanac, and after the menu.
+  await press(page.getByRole('button', { name: 'Almanac' })); await expect(page.locator('main')).toHaveAttribute('data-screen', 'almanac');
+  await press(page.getByRole('button', { name: 'Close', exact: true }));
+  expect(await talks()).toBe(false);
+  await press(page.getByRole('button', { name: 'Menu' })); await press(page.getByTestId('continue'));
+  expect(await talks()).toBe(false);
   await tab(page, 'Farm');
   expect(await came()).toHaveLength(1);
   await job(page, 'plant');
