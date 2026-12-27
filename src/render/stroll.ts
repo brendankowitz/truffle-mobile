@@ -1,6 +1,6 @@
 /**
  * The companion out for a walk by itself. Where it goes and where it sits comes from a seed alone. No function here is given the orchard,
- * so there is nothing that it could give away. It walks along the lanes and round the outside, never over the middle of a block.
+ * so there is nothing that it could give away. It walks along the lanes and round the outside, never over the middle of a block, and through the fence only at its gate.
  */
 import { ACROSS, ALONG, type Companion } from '@game/content';
 import { createRng, type Rng } from '@game/rng';
@@ -11,13 +11,19 @@ interface Ground { readonly a: number; readonly b: number }
 const onPicture = ({ a, b }: Ground): Point => ({ x: (a + b) * HALF.w, y: (a - b) * HALF.h });
 /** The fence stands this far out, and the strip outside it is wide enough to walk on. */
 const FENCE = { a: ACROSS / 2 + 0.14, b: ALONG / 2 + 0.14 }, STRIP = { a: -(ACROSS / 2 + 0.38), b: -(ALONG / 2 + 0.38) };
-/** By the end wall of the shed, which looks onto the orchard, where it comes from. The tank and the shed fill the strip behind the fence, so it goes past them inside, and comes out onto the strip only at `SEAT`. Full trees hide most of it there. */
-const DOOR: Ground = { a: -1.75, b: 1.5 }, SEAT: Ground = { a: STRIP.a, b: -1.5 };
-/** Before the fence in front, where nothing ever stands between it and whoever looks. */
-const IN_SIGHT: Ground = { a: 0, b: STRIP.b };
+/** By the end wall of the shed, which looks onto the orchard, where it comes from. */
+const DOOR: Ground = { a: -1.75, b: 1.5 };
+/** The gate in the fence in front, at the end of the lane in the middle. Its leaf opens outwards and to the right, so whoever comes out goes to the left. */
+const GATE: Ground = { a: 0, b: -FENCE.b };
+/** How near the companion is when the gate opens for it, and how far when it shuts again. The leaf swings past it with room to spare. */
+const NEAR = 0.75;
+/** On the strip behind the fence, before the tank. Full trees hide most of it there. */
+const SEAT: Ground = { a: STRIP.a, b: -1.5 };
+/** Before the fence in front, clear of the gate, where nothing ever stands between it and whoever looks. */
+const IN_SIGHT: Ground = { a: -1, b: STRIP.b };
 
-/** What it is drawn between: behind the fence at the back, among the trees, or before the fence in front. */
-export type Layer = 'back' | 'trees' | 'front';
+/** What it is drawn between: behind the fence at the back, among the trees, between the two posts of the gate, or before the fence in front. */
+export type Layer = 'back' | 'trees' | 'gate' | 'front';
 export interface Walker extends Point {
   readonly who: Companion;
   /** Its row and its column on the sheet: 16 headings, clockwise from the right, seen from above; trotting in 0 to 5 and sitting in 6 and 7. */
@@ -25,6 +31,8 @@ export interface Walker extends Point {
   readonly alpha: number; readonly layer: Layer;
   /** How many trees, from the back, are drawn before it. */
   readonly over: number;
+  /** Whether the gate stands open for it. */
+  readonly gate: boolean;
 }
 const HEADINGS = 16, TROT = 6, SIT = 6;
 /** Blocks in one round of the legs, measured on the sheets as they are drawn here. Another figure, and the feet would slide. */
@@ -36,23 +44,25 @@ const TO_US = Math.PI / 2;
 
 function drawn(who: Companion, at: Ground, heading: number, column: number, alpha: number): Walker {
   const { x, y } = onPicture(at), row = ((Math.round((heading / (2 * Math.PI)) * HEADINGS) % HEADINGS) + HEADINGS) % HEADINGS;
-  return { who, x, y, row, column, alpha, layer: at.b < -FENCE.b || at.a > FENCE.a ? 'front' : at.a < -FENCE.a || at.b > FENCE.b ? 'back' : 'trees', over: BACK_TO_FRONT.filter((id) => placeOf(id).y <= y).length };
+  return { who, x, y, row, column, alpha, layer: at.b <= -ALONG / 2 && at.a > -0.3 && at.a < 0.35 ? 'gate' : at.b < -FENCE.b || at.a > FENCE.a ? 'front' : at.a < -FENCE.a || at.b > FENCE.b ? 'back' : 'trees', over: BACK_TO_FRONT.filter((id) => placeOf(id).y <= y).length, gate: Math.hypot(at.a - GATE.a, at.b - GATE.b) < NEAR };
 }
 /** Where it sits when nothing on the picture may move. */
 export const sitting = (who: Companion): Walker => drawn(who, IN_SIGHT, TO_US, SIT, 1);
 
 interface Leg { readonly to: Ground; /** Seconds that it sits there. */ readonly rest: number }
-/** Down the lanes to the front, or first round the outside, and home the other way. It never rests among the trees: in a hunt, sitting there means that it has found something. */
+/** Down the lanes to the gate, out to a place in front, now and then on round the corner to the strip behind, and home the same way. It never rests among the trees: in a hunt, sitting there means that it has found something. */
 function routeOf(rng: Rng): readonly Leg[] {
-  const pick = (from: number, to: number): number => from + Math.floor(rng.next() * (to - from + 1)), rest = (): number => 3 + rng.next() * 4, go = (a: number, b: number, sits = 0): Leg => ({ to: { a, b }, rest: sits });
-  const a = pick(-1, 1), b = pick(-2, 0) + 0.5, front = go(a, STRIP.b, rest()), seat = go(SEAT.a, SEAT.b, rng.next() < 0.5 ? rest() : 0), corner = go(STRIP.a, STRIP.b), inside = go(-1, SEAT.b), up = go(-1, DOOR.b), door = go(DOOR.a, DOOR.b);
-  if (rng.next() < 0.35) return [up, inside, seat, corner, front, go(a, DOOR.b), door];
-  return [up, go(-1, b), go(a, b), front, corner, seat, inside, up, door];
+  const rest = (): number => 3 + rng.next() * 4, go = (a: number, b: number, sits = 0): Leg => ({ to: { a, b }, rest: sits });
+  /** Between the shed and the lane in the middle, by one of the lanes across. */
+  const lanes = (): readonly Leg[] => { const b = 1.5 - Math.floor(rng.next() * 4); return [go(-1, DOOR.b), go(-1, b), go(GATE.a, b)]; };
+  const outside = go(GATE.a, STRIP.b), corner = go(STRIP.a, STRIP.b), front = go(-0.9 - rng.next() * 0.8, STRIP.b, rest());
+  const behind = rng.next() < 0.4 ? [corner, go(SEAT.a, SEAT.b, rest()), corner] : [];
+  return [...lanes(), outside, front, ...behind, outside, ...[...lanes()].reverse(), go(DOOR.a, DOOR.b)];
 }
 
 /** How long it stays away, in seconds: at first, and between two walks. */
 export interface Habit { readonly first: number; readonly least: number; readonly more: number }
-export const IN_PLAY: Habit = { first: 9, least: 45, more: 50 }, ON_TITLE: Habit = { first: 4, least: 30, more: 25 };
+export const IN_PLAY: Habit = { first: 9, least: 45, more: 50 }, ON_TITLE: Habit = { first: 4, least: 36, more: 28 };
 
 export class Stroll {
   readonly #rng: Rng;

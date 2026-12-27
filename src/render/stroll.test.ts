@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BLOCKS, COMPANIONS } from '@game/content';
 import { HALF, placeOf } from './layout';
-import { IN_PLAY, ON_TITLE, Stroll, type Walker } from './stroll';
+import { IN_PLAY, ON_TITLE, sitting, Stroll, type Walker } from './stroll';
 
 const FRAME = 1 / 32;
 /** Beside the end wall of the shed. */
@@ -11,6 +11,11 @@ const watch = (stroll: Stroll, seconds: number, habit = IN_PLAY, who: (typeof CO
 const far = (one: { readonly x: number; readonly y: number }, other: { readonly x: number; readonly y: number }): number => Math.sqrt((one.x - other.x) ** 2 + (one.y - other.y) ** 2);
 /** From the middle of a block: 1 is at its edge. */
 const fromMiddle = ({ x, y }: Walker): number => Math.min(...Array.from({ length: BLOCKS }, (_, id) => { const at = placeOf(id); return Math.abs(x - at.x) / HALF.w + Math.abs(y - at.y) / HALF.h; }));
+/** Where on the ground, in blocks from the middle. */
+const groundOf = ({ x, y }: { readonly x: number; readonly y: number }): { readonly a: number; readonly b: number } => ({ a: (x / HALF.w + y / HALF.h) / 2, b: (x / HALF.w - y / HALF.h) / 2 });
+/** The four lines of the fence, and half of the opening in the one in front. */
+const FENCE = { a: 2.14, b: 2.64 }, OPENING = 0.35;
+const isInside = ({ a, b }: { readonly a: number; readonly b: number }): boolean => Math.abs(a) < FENCE.a && Math.abs(b) < FENCE.b;
 /** Until it is out and well under way. */
 function out(stroll: Stroll): Walker { for (let i = 0; i < 9999; i += 1) { const seen = stroll.step('beagle', true, FRAME); if (seen !== null && seen.alpha === 1) return seen; } throw new Error('it never came'); }
 
@@ -58,9 +63,37 @@ describe('a companion on its own', () => {
     for (const now of watch(new Stroll(2), 1800)) if (now !== null) {
       expect(now.over).toBe(Array.from({ length: BLOCKS }, (_, id) => placeOf(id).y).filter((y) => y <= now.y).length);
       const a = (now.x / HALF.w + now.y / HALF.h) / 2, b = (now.x / HALF.w - now.y / HALF.h) / 2;
-      expect(now.layer).toBe(b < -2.64 ? 'front' : a < -2.14 ? 'back' : 'trees');
+      expect(now.layer).toBe(b <= -2.5 && a > -0.3 ? 'gate' : b < -2.64 ? 'front' : a < -2.14 ? 'back' : 'trees');
     }
   });
+});
+describe('the gate', () => {
+  it.each(COMPANIONS)('is the only way through the fence, stands open whenever the %s goes through, and is shut when it is far', (who) => {
+    let through = 0, behind = 0; const wrong: string[] = [];
+    for (const habit of [IN_PLAY, ON_TITLE]) for (let seed = 1; seed <= 40; seed += 1) {
+      let last: Walker | null = null;
+      for (const now of watch(new Stroll(seed), 400, habit, who)) {
+        if (now !== null) {
+          const { a, b } = groundOf(now), here = `seed ${String(seed)} at ${a.toFixed(2)}, ${b.toFixed(2)}`, beside = Math.min(Math.hypot(Math.abs(b) - FENCE.b, Math.max(0, Math.abs(a) - FENCE.a)), Math.hypot(Math.abs(a) - FENCE.a, Math.max(0, Math.abs(b) - FENCE.b)));
+          if (a < -FENCE.a) behind += 1;
+          if (now.gate && Math.hypot(a, b + FENCE.b) > 0.8) wrong.push(`open for nobody: ${here}`);
+          if (last !== null && isInside(groundOf(last)) !== isInside({ a, b })) { through += 1; if (Math.abs(a) > OPENING / 2 || Math.abs(b + FENCE.b) > 0.1) wrong.push(`through the fence: ${here}`); if (!last.gate || !now.gate) wrong.push(`through a shut gate: ${here}`); }
+          // Its feet are nowhere near a post or a rail but between the two of the gate.
+          if (Math.abs(a) > OPENING / 2 && beside < 0.2) wrong.push(`on the fence: ${here}`);
+        }
+        last = now;
+      }
+    }
+    expect(wrong.slice(0, 5)).toEqual([]); expect(through).toBeGreaterThan(400); expect(behind).toBeGreaterThan(1000);
+  });
+  it('opens before anybody is there, and once each time', () => {
+    const seen = watch(new Stroll(6), 1800).filter((one) => one !== null);
+    let opened = 0;
+    for (const [i, now] of seen.entries()) { const last = seen[i - 1]; if (last === undefined || last.gate || !now.gate) continue; opened += 1; const { a, b } = groundOf(now); expect(Math.hypot(a, b + FENCE.b)).toBeGreaterThan(0.6); }
+    const outside = seen.filter((one, i) => { const last = seen[i - 1]; return last !== undefined && isInside(groundOf(last)) !== isInside(groundOf(one)); }).length;
+    expect(opened).toBe(outside); expect(outside).toBeGreaterThan(20);
+  });
+  it('is shut where nothing may move, with everybody outside and clear of it', () => { for (const who of COMPANIONS) { const at = sitting(who), { a } = groundOf(at); expect(at.gate).toBe(false); expect(at.layer).toBe('front'); expect(Math.abs(a)).toBeGreaterThan(OPENING + 0.5); } });
 });
 describe('when it may not be seen', () => {
   it('is gone within a quarter of a second, and comes back only much later, from the shed', () => {

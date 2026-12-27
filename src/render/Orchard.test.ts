@@ -176,3 +176,27 @@ describe('where things move', () => {
     expect(hills()).toEqual(['hills-summer']); expect(asked.filter((name) => name === 'hills-summer').length).toBeGreaterThan(1);
   }, 20_000);
 });
+
+describe('the gate in the fence', () => {
+  const leaf = (orchard: Orchard): Sprite | undefined => all(orchard.view).find((one): one is Sprite => one instanceof Sprite && one.visible && names(one.texture).startsWith('fence-gate'));
+  const isOpen = (orchard: Orchard): boolean => { const one = leaf(orchard); return one !== undefined && names(one.texture) === 'fence-gate-open'; };
+  /** Draws until the companion stands in the open gate. */
+  async function atTheGate(state: GameState): Promise<Orchard> { const { orchard } = await make(3); for (let i = 0; i < 120 / FRAME; i += 1) { orchard.draw(state, PLAIN, FRAME); if (i % 8 === 0) await come(); if (isOpen(orchard)) return orchard; } throw new Error('it never opened'); }
+  it('opens while the companion passes, shuts behind it, and is one piece with the fence', async () => {
+    const { orchard } = await make(3), state = grown(17); let turned = 0, was = false;
+    await watch(orchard, state, PLAIN, 60, () => { const now = isOpen(orchard); if (now) expect(animal(orchard)).toBeDefined(); if (now !== was) turned += 1; was = now; });
+    expect(turned).toBe(4); expect(was).toBe(false);
+    const fence = all(orchard.view).filter((one): one is Sprite => one instanceof Sprite && names(one.texture) === 'fence-front');
+    expect(fence).toHaveLength(2);
+    // The two halves lie side by side and leave out nothing.
+    const [far, near] = fence; if (far === undefined || near === undefined) throw new Error('no fence');
+    expect(far.x - far.anchor.x * far.width + far.width).toBeCloseTo(near.x - near.anchor.x * near.width, 5); expect(far.texture.frame.right).toBeCloseTo(near.texture.frame.x, 5); expect(far.texture.frame.x).toBe(0); expect(near.texture.frame.right).toBe(near.texture.source.width);
+    orchard.draw(state, { ...PLAIN, below: true }, FRAME);
+    for (const one of fence) { expect(leaf(orchard)?.alpha).toBe(one.alpha); expect(leaf(orchard)?.tint).toBe(one.tint); }
+    expect(leaf(orchard)?.alpha).toBeLessThan(1);
+  });
+  it('is not there without a fence', async () => { const { orchard } = await make(3), state = grown(17); state.fence = false; await watch(orchard, state, PLAIN, 60, () => { expect(leaf(orchard)).toBeUndefined(); }); });
+  it('is shut where nothing may move', async () => { const { orchard } = await make(3); orchard.still = true; await watch(orchard, grown(17), PLAIN, 0.2); expect(animal(orchard)).toBeDefined(); expect(leaf(orchard)).toBeDefined(); expect(isOpen(orchard)).toBe(false); });
+  it('shuts when blocks are picked', async () => { const state = grown(17), orchard = await atTheGate(state); await watch(orchard, state, { ...PLAIN, open: [1, 2] }, 0.3); expect(isOpen(orchard)).toBe(false); });
+  it('shuts for a hunt', async () => { const state = grown(17), orchard = await atTheGate(state); orchard.away(); orchard.draw(state, PLAIN, FRAME); expect(leaf(orchard)).toBeDefined(); expect(isOpen(orchard)).toBe(false); });
+});
