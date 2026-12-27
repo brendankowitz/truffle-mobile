@@ -104,6 +104,7 @@ Three checks guard the first layer. ESLint refuses imports from every other laye
 | `src/app/Game.ts` | Screens, saves, sound, and what the player is holding |
 | `src/app/advice.ts` | The one line of advice above the panels |
 | `src/app/pages.ts` | When each page of the Almanac turns up |
+| `src/app/alive.ts`, `life.ts` | Portraits that move, see "The portraits" |
 | `src/app/slips.ts`, `pull.ts` | What counts as a tap, and as a gentle pull |
 | `src/render/Stage.ts` | The one canvas |
 | `src/render/Orchard.ts`, `Morning.ts` | The two pictures it shows: the orchard, and the hunt |
@@ -216,7 +217,7 @@ The sun, clouds, gusts and the companion on a walk are decoration. They have a c
 |---|---|
 | `day.ts` | Where the sun stands. A season is one day: it rises as the season opens, and sinks as the labour is used up. It goes from right to left, as it does in New Zealand |
 | `air.ts` | Clouds, gusts, the petals, leaves or snow in them, and a butterfly. All follow from a seed and the time. Only winter looks at the weather, which is no secret then |
-| `stroll.ts` | Where the companion walks. It is never given the orchard. It keeps to the lanes and the outside, and never sits among the trees, because in a hunt that means a truffle |
+| `stroll.ts` | Where the companion walks. It is never given the orchard. It keeps to the lanes and the outside, and never sits among the trees, because in a hunt that means a truffle. It goes past the shed and the tank inside the fence, not over them |
 | `show.ts` | The orchard behind the title before there is a run. It grows up in 13 parts of 7 seconds and begins again. It shows no lime, water or rings, so it gives no advice |
 | `life.ts` | Puts these together, and has the one still picture for when nothing may move |
 | `Heavens.ts`, `Passing.ts` | Draw it: the sky and hills behind the land, and what passes over it |
@@ -224,6 +225,16 @@ The sun, clouds, gusts and the companion on a walk are decoration. They have a c
 - **It never takes a tap**, and the companion stays away while blocks are being picked, while the player looks below, and during a hunt.
 - **With less movement**, asked for in the settings or by the phone, nothing moves, and the same state always gives the same picture.
 - **To spare the battery** the orchard is drawn about 30 times a second at most. Only a hunt gets more. A hidden page stops.
+
+### The portraits
+
+The animals in the Kennel, the box by the road and "Who goes looking?" move a little, and so do the people who give advice. `alive.ts` shows the poses, and `life.ts` says which comes next and for how long. This is decoration too, with its own chances.
+
+- **The animal that is looked at** blinks, wags or tilts its head, and wags when it is picked. Those beside it only blink, one at a time. Ears move only with the head.
+- **People** talk while their line is new. After that they blink and glance, and smile now and then if the news is good.
+- **Most poses are small patches** in a strip, such as `idle-beagle`. A patch is laid over the picture at rest once, and the result is kept as a picture of the same size. The page only changes which one is seen, so nothing jumps.
+- **Poses are made one at a time**, and only while nobody touches the page. An animal's are let go of when nobody shows them any more.
+- **They rest** with less movement, on a hidden page and out of sight. If a strip does not arrive, the picture stays as it is.
 
 ### Memory
 
@@ -244,9 +255,13 @@ Unpacked pictures on the canvas, measured in Chromium:
 | In the orchard after a hunt | 90 |
 | The same, for a moment while the season turns | 102 |
 
+The portraits are not in this table, because the page holds them and not the canvas. With the choice of a companion open there are 11 more pictures, which is about 7 MB. That is worked out from their size, not measured.
+
+**Not measured on a real iPhone:** how smoothly the orchard moves, how warm the phone gets, and how much memory any of this takes there.
+
 ### The whole screen of an iPhone
 
-A game opened from the home screen of an iPhone can be laid out one status bar too short. `--screen` in `app.css` asks for the full height there. No test can show that this works. Only a real iPhone can.
+A game opened from the home screen of an iPhone can be laid out one status bar too short. `--screen` in `app.css` asks for the full height there. No test here can show that this works, but on a real iPhone, opened from the home screen, the game does fill the screen.
 
 ## Saves
 
@@ -331,7 +346,9 @@ tools/models/bake-all.sh "$PWD/.venv/bin/python" "$PWD/bake"
 .venv/bin/python tools/models/pack.py bake design/art public
 ```
 
-`JOBS` sets how many bakes run at once, and is 3 if left out. `public` at the end also writes the icons of the app. `bpy` is Blender as a Python package, and each release of it wants one version of Python.
+**After a new bake of the land**, look at the outlines of the shed, the tank, the caravan and the hedges in `tests/e2e/life.spec.ts`. They were drawn by hand after the picture, and the test that the companion walks past those things is only as good as they are.
+
+`JOBS` sets how many bakes run at once, and is 3 if left out. `public` at the end also writes the icons of the app, if they were baked. `bpy` is Blender as a Python package, and each release of it wants one version of Python.
 
 ## Sound
 
@@ -399,7 +416,7 @@ What it shows:
 - **The good orchard is where the design wants it.** The design's ledger harvests 1, 4, 10, 20, 40 and 50 kg in years 5 to 10. The careful grower's mean is 1.2, 4.0, 9.9, 20.8, 36.8 and 48.6.
 - **Lime decides the run.** Two dressings without top-ups never win, however good the rest is.
 - **Cheap trees leave more cash early and less truffle late**, and win about half to three quarters of the time.
-- **No companion is a wrong choice.** Over eight other draws of 400 seeds, a learner who plants only hazel won 84% with Mudge, and within 2 points of that with any of the others. The piglet is furthest behind, with 3% less truffle and 5% less cash in year 10. A late buyer sees the difference sooner: for one who brings the companion home in the spring of year 5, that winter's harvest is about a tenth above Mudge's with the dachshund or the piglet, 2% above with the cavalier and 3% below with the beagle.
+- **No companion is a wrong choice.** Over eight other draws of 400 seeds, a learner who plants only hazel won 84% with Mudge, and within 2 points of that with any of the others. The piglet is furthest behind, with about 3% less truffle and 4% less cash in year 10. A late buyer sees the difference sooner: for one who brings the companion home in the spring of year 5, that winter's harvest is about a tenth above Mudge's with the dachshund or the piglet, 2% above with the cavalier and 3% below with the beagle.
 - **The piglet is hard on a player who is slow to praise**, which the table cannot show, because it gives every companion the same score for the hunt. In 1,000 runs with the mornings really walked, the same learner, always taking seven seconds, won about 76% with the piglet and 86% with Mudge. That is one scripted way of walking. Another gave 81% and 88%, so trust the direction more than the figures. One who took a second and a half did as well with either, to within a point. "Patient animals" in the settings takes the difference away.
 - **The Lifeline is not at 30% for a script that errs like a beginner.** It is at 95% for the first-timer. That says how hard those habits are punished, not how often people will have them.
 
