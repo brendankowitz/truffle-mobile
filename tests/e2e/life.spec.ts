@@ -24,12 +24,12 @@ test('whoever opens the gate at once sees the trees that they plant', async ({ p
   expect(await look()).toBe(planted);
 });
 
-/** What stands on the land, as corners on its picture, from its middle. The sign is a picture of its own. */
+/** What stands on the land, as corners in the units and from the middle of the board, where `LAND` in `art.ts` puts its picture. Bake the land anew, and these must follow. The sign is a picture of its own. */
 const STANDS: Readonly<Record<string, readonly (readonly [number, number])[]>> = {
-  shed: [[-85, -116], [-73, -131], [-62, -130], [-36, -115], [-36, -98], [-55, -85], [-81, -101]],
-  tank: [[-128, -87], [-123, -94], [-113, -96], [-102, -93], [-98, -87], [-98, -70], [-107, -63], [-117, -58], [-127, -66]],
-  caravan: [[143, -82], [158, -91], [185, -75], [185, -62], [172, -55], [150, -59], [143, -65]],
-  hedges: [[-55, -141], [-45, -150], [-26, -153], [-26, -195], [64, -195], [64, -149], [85, -157], [102, -140], [107, -117], [122, -121], [142, -106], [140, -93], [40, -154], [-4, -137], [-53, -125]],
+  shed: [[-85, -102], [-73, -117], [-62, -116], [-36, -101], [-36, -84], [-55, -71], [-81, -87]],
+  tank: [[-128, -73], [-123, -80], [-113, -82], [-102, -79], [-98, -73], [-98, -56], [-107, -49], [-117, -44], [-127, -52]],
+  caravan: [[143, -68], [158, -77], [185, -61], [185, -48], [172, -41], [150, -45], [143, -51]],
+  hedges: [[-55, -127], [-45, -136], [-26, -139], [-26, -181], [64, -181], [64, -135], [85, -143], [102, -126], [107, -103], [122, -107], [142, -92], [140, -79], [40, -140], [-4, -123], [-53, -111]],
 };
 test('the companion never walks over what stands on the land', async ({ page }) => {
   test.slow();
