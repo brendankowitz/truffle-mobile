@@ -12,7 +12,7 @@ const castOf = (who: Who, parts: readonly string[]): Cast => ({ rest: `kennel-${
 type Seat = readonly [HTMLImageElement, Who];
 /** The one that is looked at does everything. */
 export const lead = ([image, who]: Seat, picked: boolean): (() => void) => live([[image, castOf(who, ALL)]], (has) => chosen(picked, Math.random, has));
-/** Those beside it only blink, and never two at once. */
+/** Those beside it only blink, and never two of them at once. One of them may blink while the chosen one moves. */
 export const wait = (row: readonly Seat[]): (() => void) => live(row.map(([image, who]) => [image, castOf(who, EYES)]), () => others(row.length, Math.random));
 
 /** Only the picture. Its poses go into a span beside it, so it stands in an `animal` or in the Kennel, which lay them over it. One that has just been `picked` wags its tail, and one `aside` is not the one that is looked at. */
