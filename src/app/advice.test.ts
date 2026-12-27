@@ -123,3 +123,10 @@ it.each(COMPANIONS)('speaks of a lesson for the %s by its name', (who) => {
   expect(advice.more).toContain(`plenty. ${The} is learning the scent.`);
   fits(advice);
 });
+
+it('lets nobody smile at bad news or at a reproach', () => {
+  const glad = new Set<string>(), grave = new Set<string>();
+  for (let seed = 1; seed <= 40; seed += 1) for (const state of orchard(seed)) { const { line, glad: may } = adviceFor(state); (may ? glad : grave).add(line); if (state.cash < 0) expect(may, line).toBe(false); }
+  expect(glad.size).toBeGreaterThan(5); expect(grave.size).toBeGreaterThan(10);
+  for (const line of glad) expect(line).not.toMatch(/overdrawn|money lasts|below pH|sour|still bare|Weeds|guessing|No rings|Too hot|Rain|sitting in the dirt/);
+});

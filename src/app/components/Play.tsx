@@ -1,5 +1,5 @@
 /** The orchard: a line of numbers above it, the work below it, and now and then a sheet of paper over it. */
-import { useEffect, useRef, useState, type ReactElement } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactElement, type RefObject } from 'react';
 import { GOAL, LABOUR, seasonOf, yearOf, YEARS } from '@game/content';
 import type { Block, GameState } from '@game/state';
 import { hasFruit } from '@game/step';
@@ -40,7 +40,7 @@ function Unsaved({ saves, hunting }: { readonly saves: boolean; readonly hunting
   return <p className={hunting ? 'unseen' : 'unsaved'} aria-live="polite" data-testid="unsaved">{says}</p>;
 }
 function Farmstead({ game, state }: Props): ReactElement {
-  const top = useRef<HTMLDivElement>(null), bottom = useRef<HTMLDivElement>(null), [ledger, setLedger] = useState(false), hunting = game.outing !== null, working = state.phase === 'work' && !hunting;
+  const top = useRef<HTMLDivElement>(null), bottom = useRef<HTMLDivElement>(null), saidRef = useRef(''), [ledger, setLedger] = useState(false), hunting = game.outing !== null, working = state.phase === 'work' && !hunting;
   // While blocks are being picked, the land gets the room.
   const picking = game.held !== null || game.way !== null, covered = !working || ledger || game.letter;
   useRoom(game, top, bottom, !hunting, picking);
@@ -60,7 +60,7 @@ function Farmstead({ game, state }: Props): ReactElement {
       <Blocks game={game} state={state} inert={covered} />
       <button type="button" className="below" aria-pressed={game.below} inert={covered} onClick={() => { game.lift(); }}>{game.below ? 'Put the grass back' : 'Look below'}</button>
       <div className={`dock ${picking ? 'picking' : ''}`} ref={bottom} inert={covered}>
-        {!picking && <Advice game={game} state={state} />}
+        {!picking && <Advice game={game} state={state} covered={covered} saidRef={saidRef} />}
         <div className="panel" key={game.tab} tabIndex={-1}>
           {game.tab === 'ground' && <Ground game={game} state={state} />}{game.tab === 'farm' && <Farm game={game} state={state} />}{game.tab === 'kennel' && <Kennel game={game} state={state} />}{game.tab === 'bank' && <Bank game={game} state={state} />}
         </div>
@@ -75,14 +75,19 @@ function Farmstead({ game, state }: Props): ReactElement {
 /** What the forecaster said, for as long as that summer is not over. */
 const Forecast = ({ state }: { readonly state: GameState }): ReactElement | null => (state.perks.forecast === null ? null : <small className="forecast" data-testid="forecast">{seasonOf(state.season) === 'summer' ? 'This' : 'Next'} summer: <b>{state.perks.forecast}</b></small>);
 
-function Advice({ game, state }: { readonly game: Game; readonly state: GameState }): ReactElement {
-  const { who, line, more } = adviceFor(state), [open, setOpen] = useState<string | null>(null), here = `${line} ${game.tab} ${game.chosen ?? ''}`, shown = open === here;
+/** `saidRef` holds what the card said last. It outlives the card, which makes way for the picking of blocks and comes back with the same line. */
+function Advice({ game, state, covered, saidRef }: { readonly game: Game; readonly state: GameState; readonly covered: boolean; readonly saidRef: RefObject<string> }): ReactElement {
+  const { who, line, more, glad } = adviceFor(state), news = game.fresh !== null && Object.hasOwn(PAGES, game.fresh) ? PAGES[game.fresh as PageId].title : null, now = news ?? line, still = game.calm || covered, [open, setOpen] = useState<string | null>(null), here = `${line} ${game.tab} ${game.chosen ?? ''}`, shown = open === here;
   // It lies over the work, where a tap spends money.
   useSlipsAfter(shown);
-  if (game.fresh !== null && Object.hasOwn(PAGES, game.fresh)) return <button type="button" className="advice news" onClick={() => { game.open('almanac'); }}><Picture name="icon-book" /><span><small>New in the Almanac</small><b>{PAGES[game.fresh as PageId].title}</b></span></button>;
+  // Said once somebody can see it. The face looks there first, so it knows what is new.
+  useLayoutEffect(() => {
+    if (!covered) saidRef.current = now;
+  }, [covered, now, saidRef]);
+  if (news !== null) return <button type="button" className="advice news" onClick={() => { game.open('almanac'); }}><Picture name="icon-book" /><span><small>New in the Almanac</small><b>{news}</b></span></button>;
   return (
     <button type="button" className="advice" aria-expanded={shown} data-testid="advice" onClick={() => { game.sound('tap'); setOpen(shown ? null : here); }}>
-      <Face who={who} line={line} still={game.calm} small /><span><small>{PEOPLE[who].name}</small><b>{line}</b></span>{shown && <em>{more}</em>}
+      <Face who={who} line={line} still={still} glad={glad} small said={saidRef} /><span><small>{PEOPLE[who].name}</small><b>{line}</b></span>{shown && <em>{more}</em>}
     </button>
   );
 }
