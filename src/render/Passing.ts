@@ -60,8 +60,6 @@ export class Passing {
     if (walker === null || frame === null) { if (one.parent !== this.back) this.back.addChild(one); return; }
     one.position.copyFrom(walker); one.alpha = walker.alpha;
     const home = ({ back: this.back, front: this.front, trees: this.#trees } satisfies Record<Layer, Container>)[walker.layer];
-    // Out of the row of trees first, or it would count itself as one that stands before it.
-    one.removeFromParent();
     if (home === this.#trees) home.addChildAt(one, walker.over); else home.addChild(one);
   }
 }
