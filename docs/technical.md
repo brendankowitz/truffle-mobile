@@ -324,11 +324,11 @@ REPORT=1 npx vitest run tests/balance/report.test.ts --reporter=verbose
 | Player | Wins | In year | Needs the Lifeline | kg in year 8 | kg in year 10 | Cash after year 10 |
 |---|---|---|---|---|---|---|
 | Careful | 93% | 8.8 | 8% | 20.8 | 48.6 | $71,600 |
-| Trains Mudge instead of hiring | 96% | 8.6 | 9% | 25.3 | 58.5 | $92,400 |
-| Trains a dachshund | 96% | 8.6 | 9% | 25.2 | 58.1 | $91,600 |
-| Trains a cavalier | 96% | 8.6 | 9% | 25.1 | 58.0 | $91,400 |
-| Trains a beagle | 95% | 8.6 | 8% | 25.3 | 58.5 | $92,600 |
-| Trains a piglet | 96% | 8.7 | 9% | 24.6 | 56.8 | $88,400 |
+| Trains Mudge instead of hiring | 97% | 8.6 | 8% | 25.7 | 58.9 | $90,900 |
+| Trains a dachshund | 97% | 8.6 | 8% | 25.4 | 58.1 | $89,000 |
+| Trains a cavalier | 97% | 8.6 | 8% | 25.3 | 58.0 | $88,800 |
+| Trains a beagle | 97% | 8.6 | 9% | 25.6 | 58.7 | $90,300 |
+| Trains a piglet | 97% | 8.6 | 8% | 24.8 | 56.7 | $85,900 |
 | Only oak | 87% | 9.4 | 26% | 13.7 | 51.3 | $50,700 |
 | Half oak, half hazel | 90% | 9.2 | 9% | 17.8 | 49.8 | $61,900 |
 | Bargain trees | 53% | 9.6 | 0% | 8.7 | 20.0 | $29,400 |
@@ -342,9 +342,9 @@ REPORT=1 npx vitest run tests/balance/report.test.ts --reporter=verbose
 | Never promises anything | 91% | 9.0 | 8% | 20.8 | 48.6 | $56,400 |
 | Rakes | 0% | | 7% | 7.8 | 16.5 | $13,600 |
 | Hunts badly | 88% | 9.4 | 8% | 16.4 | 38.4 | $38,000 |
-| Learner | 77% | 9.4 | 2% | 12.5 | 28.8 | $32,800 |
-| Learner without paid work | 68% | 9.5 | 14% | 16.9 | 34.8 | $27,800 |
-| First-timer | 0% | | 97% | 1.6 | 2.0 | -$100 |
+| Learner | 74% | 9.4 | 2% | 12.5 | 29.5 | $32,200 |
+| Learner without paid work | 64% | 9.4 | 13% | 16.8 | 34.2 | $27,400 |
+| First-timer | 0% | | 95% | 1.7 | 2.1 | $200 |
 
 The five in the "Trains" rows refuse the Season Card that brings Mudge for less, so that they start alike. The learner trains Mudge, hunts less well, promises less, plants a third in oak, and neither tests, tops up nor weeds. The one without paid work plants only hazel, weeds, and borrows when short. The first-timer limes twice, never tops up, tests or takes paid work, trains Mudge, and plants a third in oak.
 
@@ -353,21 +353,21 @@ What it shows:
 - **The good orchard is where the design wants it.** The design's ledger harvests 1, 4, 10, 20, 40 and 50 kg in years 5 to 10. The careful grower's mean is 1.2, 4.0, 9.9, 20.8, 36.8 and 48.6.
 - **Lime decides the run.** Two dressings without top-ups never win, however good the rest is.
 - **Cheap trees leave more cash early and less truffle late**, and win about half to three quarters of the time.
-- **No companion is a wrong choice.** Over eight other draws of 400 seeds, a learner's wins with any of them were within 3 points of those with Mudge. The piglet is furthest behind, with 3% less truffle and 5% less cash in year 10. A late buyer sees the difference sooner: for one who brings the companion home in the spring of year 5, that winter's harvest is about a tenth above Mudge's with the dachshund or the piglet, 2% above with the cavalier and 3% below with the beagle.
-- **The piglet is hard on a player who is slow to praise**, which the table cannot show, because it gives every companion the same score for the hunt. In 1,000 runs with the mornings really walked, a learner who always took seven seconds won about 73% with the piglet and 84% with Mudge. That is one scripted way of walking. Another gave 82% and 89%, so trust the direction more than the figures. One who took a second and a half did as well with either, to within a point. "Patient dogs" in the settings takes the difference away.
-- **The Lifeline is not at 30% for a script that errs like a beginner.** It is at 97% for the first-timer. That says how hard those habits are punished, not how often people will have them.
+- **No companion is a wrong choice.** Over eight other draws of 400 seeds, a learner who plants only hazel won 84% with Mudge, and within 2 points of that with any of the others. The piglet is furthest behind, with 3% less truffle and 5% less cash in year 10. A late buyer sees the difference sooner: for one who brings the companion home in the spring of year 5, that winter's harvest is about a tenth above Mudge's with the dachshund or the piglet, 2% above with the cavalier and 3% below with the beagle.
+- **The piglet is hard on a player who is slow to praise**, which the table cannot show, because it gives every companion the same score for the hunt. In 1,000 runs with the mornings really walked, the same learner, always taking seven seconds, won about 76% with the piglet and 86% with Mudge. That is one scripted way of walking. Another gave 81% and 88%, so trust the direction more than the figures. One who took a second and a half did as well with either, to within a point. "Patient animals" in the settings takes the difference away.
+- **The Lifeline is not at 30% for a script that errs like a beginner.** It is at 95% for the first-timer. That says how hard those habits are punished, not how often people will have them.
 
 **Does irrigation pay?** On hazel, yes, unless the summers are kind. This compares cash less all debts at the end, for the careful grower with and without it, over 2,400 other seeds:
 
 | Dry summers in years 5 to 10 | With | Without | Difference |
 |---|---|---|---|
-| None | $67,700 | $70,800 | -$3,100 |
-| One | $68,300 | $65,800 | $2,500 |
-| Two | $73,400 | $62,300 | $11,100 |
-| Three or more | $79,100 | $56,700 | $22,400 |
-| All runs | $72,700 | $62,600 | $10,100 |
+| None | $66,400 | $71,600 | -$5,200 |
+| One | $70,200 | $66,400 | $3,800 |
+| Two | $73,900 | $62,300 | $11,700 |
+| Three or more | $79,900 | $58,800 | $21,100 |
+| All runs | $73,600 | $63,600 | $10,000 |
 
-The first row rests on about 260 runs a side, so it says little more than that irrigation then earns nothing.
+The first row rests on about 250 runs a side, so it says little more than that irrigation then earns nothing.
 
 ## Publishing
 
