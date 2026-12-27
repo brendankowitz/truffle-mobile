@@ -19,7 +19,7 @@ type Files = Readonly<Record<string, string>>;
 async function stopped(page: Page, run: GameState, how: Partial<typeof settings> = {}): Promise<Files> {
   const files: Record<string, string> = {};
   page.on('requestfinished', (asked) => { const url = asked.url(), name = /\/(face-[a-z]+-[a-z]+)-[^/]*$/.exec(url)?.[1]; if (name !== undefined) files[name] = url; });
-  await fix(page);
+  await fix(page, how.calm === true);
   await goOn(page, run, { settings: { ...settings, ...how } });
   await expect(face(page).locator('img')).toHaveCount(how.calm === true ? 1 : 6, { timeout: 60_000 });
   await halt(page, FLAT);

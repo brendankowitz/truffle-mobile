@@ -7,8 +7,9 @@ export const FRAMES = frames as unknown as Readonly<Record<string, readonly numb
 /** No chance is as great as this. It makes everybody wait for a minute and a half, or for an hour, before the first thing they do. */
 const LONG = 1_000;
 export const chance = (page: Page, value: number): Promise<void> => page.evaluate((to) => { (window as unknown as { roll: number }).roll = to; }, value);
-/** Before the page opens. */
-export async function fix(page: Page): Promise<void> {
+/** Before the page opens. Without a graphics chip the land takes most of the time, so where nobody looks at it, all goes on as ever but for the drawing itself. */
+export async function fix(page: Page, land: boolean): Promise<void> {
+  if (!land) await page.addInitScript(() => { for (const { prototype } of [WebGLRenderingContext, WebGL2RenderingContext]) for (const draw of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) if (draw in prototype) Object.defineProperty(prototype, draw, { value: () => undefined }); });
   await page.clock.install();
   await page.addInitScript((to) => { const scope = window as unknown as { roll: number }; scope.roll = to; Math.random = () => scope.roll; }, LONG);
 }

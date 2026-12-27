@@ -17,7 +17,7 @@ const HOME = '.kennel', LARGE = '.about > :not(.away) .animal', tile = (who: str
 const having = (moment: Moment, who: Companion | null): GameState => { const run = at(moment); return { ...run, dog: who === null || run.dog === null ? null : { ...run.dog, name: who } }; };
 /** Opens the Kennel, or the box by the road, and stops the clock once so many pictures have been made there. */
 async function open(page: Page, run: GameState, many: number, how: { readonly large?: boolean; readonly calm?: boolean } = {}): Promise<void> {
-  await fix(page);
+  await fix(page, how.calm === true);
   await goOn(page, run, { settings: { ...newProfile().settings, ...how } });
   if (run.phase === 'evening') await tap(page, 'card-1'); else await tab(page, 'Kennel');
   await expect(page.locator(':is(.panel, .box) .poses img')).toHaveCount(many, { timeout: 40_000 });
