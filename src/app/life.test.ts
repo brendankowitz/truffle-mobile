@@ -4,7 +4,7 @@ import { adviser, LASTS, wordsOf, type Beat } from './life';
 
 const LINE = 'The soil is sour, about pH 6. Truffle wants 7.5. Lime first, then plant.';
 /** The first of what somebody does, by a chance that is the same each time. */
-function first(count: number, seed: number, line = '', glad = false): Beat[] { const rng = createRng(seed), life = adviser(line, glad, () => rng.next()); return Array.from({ length: count }, () => life.next().value); }
+function first(count: number, seed: number, line = '', glad = false): Beat[] { const rng = createRng(seed), life = adviser(line, glad, () => rng.next(), () => true); return Array.from({ length: count }, () => life.next().value); }
 const SEEDS = Array.from({ length: 40 }, (_, i) => i + 1);
 const within = (ms: number, [least, most]: readonly [number, number]): void => { expect(ms).toBeGreaterThanOrEqual(least); expect(ms).toBeLessThanOrEqual(most); };
 
@@ -48,4 +48,7 @@ it('keeps no beat, and does not do the same row again', () => {
   expect(new Set(rests).size).toBeGreaterThan(40);
   const rows = SEEDS.map((seed) => first(40, seed).map(({ pose, ms }) => `${pose ?? '-'} ${Math.round(ms / 100)}`).join());
   expect(new Set(rows).size).toBe(rows.length);
+});
+it('does without what has not been made yet', () => {
+  for (const seed of SEEDS) { const rng = createRng(seed), life = adviser(LINE, true, () => rng.next(), () => false); expect(new Set(Array.from({ length: 200 }, () => life.next().value.pose))).toEqual(new Set([null, 'talk', 'blink'])); }
 });

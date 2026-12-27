@@ -14,7 +14,9 @@ export function Face({ who, line, still, glad = false, small = false, said }: { 
   // Before the next picture, or the one who spoke last could still blink over the new face.
   useLayoutEffect(() => {
     if (still || image.current === null) return;
-    return live(image.current, { rest: `face-${who}-look`, whole: { blink: `face-${who}-blink`, talk: `face-${who}-talk` }, strip: `face-${who}-more` }, adviser(said?.current === line ? '' : line, glad, Math.random));
+    const news = said?.current === line ? '' : line;
+    // The tip comes and goes all the time, and there are only four of them. So what is made for them is kept.
+    return live([[image.current, { rest: `face-${who}-look`, whole: { blink: `face-${who}-blink`, talk: `face-${who}-talk` }, strip: `face-${who}-more`, parts: ['talk2', 'glance', 'smile'], keep: true }]], (has) => adviser(news, glad, Math.random, has));
   }, [who, line, still, glad, said]);
   return <span className={`face ${small ? 'small' : ''}`} aria-hidden="true"><img ref={image} src={urlOf(`face-${who}-look`)} alt="" draggable={false} /></span>;
 }
