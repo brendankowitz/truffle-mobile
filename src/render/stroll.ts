@@ -11,8 +11,10 @@ interface Ground { readonly a: number; readonly b: number }
 const onPicture = ({ a, b }: Ground): Point => ({ x: (a + b) * HALF.w, y: (a - b) * HALF.h });
 /** The fence stands this far out, and the strip outside it is wide enough to walk on. */
 const FENCE = { a: ACROSS / 2 + 0.14, b: ALONG / 2 + 0.14 }, STRIP = { a: -(ACROSS / 2 + 0.38), b: -(ALONG / 2 + 0.38) };
-/** By the wall of the shed, where it comes from, and beside it, where it can be seen over full trees. */
-const DOOR: Ground = { a: -2.42, b: 0.62 }, BESIDE: Ground = { a: -2.45, b: 0.35 };
+/** By the end wall of the shed, which looks onto the orchard, where it comes from. The tank and the shed fill the strip behind the fence, so it goes past them inside, and comes out onto the strip only at `SEAT`. Full trees hide most of it there. */
+const DOOR: Ground = { a: -1.75, b: 1.5 }, SEAT: Ground = { a: STRIP.a, b: -1.5 };
+/** Before the fence in front, where nothing ever stands between it and whoever looks. */
+const IN_SIGHT: Ground = { a: 0, b: STRIP.b };
 
 /** What it is drawn between: behind the fence at the back, among the trees, or before the fence in front. */
 export type Layer = 'back' | 'trees' | 'front';
@@ -37,15 +39,15 @@ function drawn(who: Companion, at: Ground, heading: number, column: number, alph
   return { who, x, y, row, column, alpha, layer: at.b < -FENCE.b || at.a > FENCE.a ? 'front' : at.a < -FENCE.a || at.b > FENCE.b ? 'back' : 'trees', over: BACK_TO_FRONT.filter((id) => placeOf(id).y <= y).length };
 }
 /** Where it sits when nothing on the picture may move. */
-export const sitting = (who: Companion): Walker => drawn(who, BESIDE, TO_US, SIT, 1);
+export const sitting = (who: Companion): Walker => drawn(who, IN_SIGHT, TO_US, SIT, 1);
 
 interface Leg { readonly to: Ground; /** Seconds that it sits there. */ readonly rest: number }
-/** Out along a lane, down another one to the front, and home round the outside, or only round the outside. It never rests among the trees: in a hunt, sitting there means that it has found something. */
+/** Down the lanes to the front, or first round the outside, and home the other way. It never rests among the trees: in a hunt, sitting there means that it has found something. */
 function routeOf(rng: Rng): readonly Leg[] {
   const pick = (from: number, to: number): number => from + Math.floor(rng.next() * (to - from + 1)), rest = (): number => 3 + rng.next() * 4, go = (a: number, b: number, sits = 0): Leg => ({ to: { a, b }, rest: sits });
-  const a = pick(-1, 1), b = pick(-2, 0) + 0.5, home = [go(STRIP.a, STRIP.b), go(BESIDE.a, BESIDE.b, rng.next() < 0.5 ? rest() : 0), go(DOOR.a, DOOR.b)], out = go(BESIDE.a, BESIDE.b);
-  if (rng.next() < 0.35) return [out, go(STRIP.a, STRIP.b), go(a + rng.next(), STRIP.b, rest()), ...home];
-  return [out, go(STRIP.a, b), go(a, b), go(a, STRIP.b, rest()), ...home];
+  const a = pick(-1, 1), b = pick(-2, 0) + 0.5, front = go(a, STRIP.b, rest()), seat = go(SEAT.a, SEAT.b, rng.next() < 0.5 ? rest() : 0), corner = go(STRIP.a, STRIP.b), inside = go(-1, SEAT.b), up = go(-1, DOOR.b), door = go(DOOR.a, DOOR.b);
+  if (rng.next() < 0.35) return [up, inside, seat, corner, front, go(a, DOOR.b), door];
+  return [up, go(-1, b), go(a, b), front, corner, seat, inside, up, door];
 }
 
 /** How long it stays away, in seconds: at first, and between two walks. */

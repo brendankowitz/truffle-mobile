@@ -54,9 +54,9 @@ describe('where nothing may move', () => {
       expect(pictures.size).toBe(1);
     }
   });
-  it('the animal sits by the shed, in one place, but not while blocks are picked', () => {
+  it('the animal sits before the fence in front, in one place, but not while blocks are picked', () => {
     const at = COMPANIONS.map((who) => stillOf(scene(grown(17, who))).walker);
-    expect(at.map((one) => one?.who)).toEqual([...COMPANIONS]); expect(new Set(at.map((one) => JSON.stringify({ ...one, who: '' }))).size).toBe(1); expect(at[0]?.column).toBe(6);
+    expect(at.map((one) => one?.who)).toEqual([...COMPANIONS]); expect(new Set(at.map((one) => JSON.stringify({ ...one, who: '' }))).size).toBe(1); expect(at[0]?.column).toBe(6); expect(at[0]?.layer).toBe('front');
     expect(stillOf(scene(grown(17), { free: false })).walker).toBeNull(); expect(stillOf(scene(grown(17, null))).walker).toBeNull();
   });
   it('the sun still tells how much labour is left', () => { const state = grown(17); expect(stillOf(scene({ ...state, labour: 1 })).sun).not.toEqual(stillOf(scene(state)).sun); });
