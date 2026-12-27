@@ -32,10 +32,10 @@ export function workAll(state: GameState, job: JobId, more: Trees = {}, which: (
   if (blocks.length > 0) apply(state, { type: 'job', job, blocks, ...more });
 }
 
-export function play(seed: number, habits: Habits): Run {
+export function play(seed: number, habits: Habits, until: (state: GameState) => boolean = () => false): Run {
   const state = newGame(seed), hands: (readonly string[])[] = []; let wonIn: number | null = null, lifelineIn: number | null = null, drySummers = 0;
   const all = (job: JobId, more: Trees = {}, which: (id: number) => boolean = () => true): void => { workAll(state, job, more, which); };
-  for (let guard = 0; state.phase !== 'over' && guard < 2000; guard += 1) {
+  for (let guard = 0; state.phase !== 'over' && !until(state) && guard < 2000; guard += 1) {
     if (state.phase === 'event' && state.event !== null) {
       const { step } = state.event;
       if (step === 'ask') { const before = state.event.outcome; for (const choice of [0, 1, 2]) { apply(state, { type: 'answer', choice }); if (state.event.outcome !== before) break; } }
