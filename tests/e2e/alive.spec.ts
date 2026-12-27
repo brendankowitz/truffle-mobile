@@ -111,15 +111,25 @@ for (const { width, height, large } of SIZES) test.describe(`${width}x${height}$
       expect(await apart(page, await shot(page), was)).toBe(0);
     });
   }
-  test('the evening cards come up in their places, one after the other, before a tap counts', async ({ page }) => {
+  test('the evening cards come up in their places, one after the other, and can be read before a tap counts', async ({ page, browserName }) => {
+    // A page that has so much to do that the half second is over before it shows the cards for the first time. That is when the fade begins.
+    await page.addInitScript((busy) => {
+      const met: { free: boolean; seen: number[] }[] = [];
+      (window as unknown as { met: typeof met }).met = met;
+      const look = (): void => { const cards = [...document.querySelectorAll('.cards button')]; if (cards.length > 0) met.push({ free: !document.documentElement.hasAttribute('data-settling'), seen: cards.map((card) => Number(getComputedStyle(card).opacity)) }); };
+      new MutationObserver((_, all) => { if (document.querySelector('.cards button') === null) return; all.disconnect(); const until = performance.now() + busy; while (performance.now() < until); }).observe(document, { subtree: true, childList: true });
+      new MutationObserver(look).observe(document, { subtree: true, attributeFilter: ['data-settling'] });
+      const frame = (): void => { look(); requestAnimationFrame(frame); }; requestAnimationFrame(frame);
+    }, SLIP_MS + 100);
     await goOn(page, at('evening'), { settings: { ...settings, large } });
-    const cards = await page.locator('.cards button').evaluateAll((all) => all.map((card) => card.getAnimations().map((one) => ({ from: Number(one.effect?.getComputedTiming().delay), to: Number(one.effect?.getComputedTiming().endTime), what: (one.effect as KeyframeEffect).getKeyframes().flatMap((frame) => Object.keys(frame)).filter((key) => !['offset', 'computedOffset', 'easing', 'composite'].includes(key)) }))));
-    // Once they are up there is nothing left of it. So the page is asked again, for what it would do.
-    const again = await page.locator('.cards button').evaluateAll((all) => all.map((card) => { const { animationName, animationDelay, animationDuration } = getComputedStyle(card); return { name: animationName, from: parseFloat(animationDelay) * 1_000, to: (parseFloat(animationDelay) + parseFloat(animationDuration)) * 1_000 }; }));
-    for (const one of cards.flat()) expect([...new Set(one.what)]).toEqual(['opacity']);
-    expect(again.map(({ name }) => name)).toEqual(['come', 'come']);
-    expect(again[1]?.from).toBeGreaterThan(again[0]?.from ?? Infinity);
-    for (const { to } of again) expect(to).toBeLessThan(SLIP_MS);
+    const places = await page.locator('.cards button').evaluateAll((all) => all.map((card) => card.getAnimations().flatMap((one) => (one.effect as KeyframeEffect).getKeyframes().flatMap((frame) => Object.keys(frame)).filter((key) => !['offset', 'computedOffset', 'easing', 'composite', 'opacity'].includes(key)))));
+    expect(places.flat(), 'nothing but how clear they are').toEqual([]);
+    const met = (): Promise<{ free: boolean; seen: number[] }[]> => page.evaluate(() => (window as unknown as { met: { free: boolean; seen: number[] }[] }).met);
+    await expect.poll(async () => (await met()).at(-1)?.seen).toEqual([1, 1]);
+    const free = (await met()).filter((one) => one.free);
+    // It was early enough to catch them on their way. Safari counts from when they came and not from when they were first shown, so there it is over by then.
+    if (browserName === 'chromium') expect(Math.min(...free.flatMap(({ seen }) => seen))).toBeLessThan(1);
+    for (const { seen } of free) { expect(Math.min(...seen)).toBeGreaterThanOrEqual(0.4); expect(seen[1]).toBeLessThanOrEqual(seen[0] ?? 0); }
   });
 });
 
