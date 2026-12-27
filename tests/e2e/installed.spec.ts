@@ -1,5 +1,6 @@
 /** The game from an iPhone's home screen. What the phone does with it can only be seen on one: this is the arithmetic, with its numbers. */
 import { expect, test, type Page } from '@playwright/test';
+import { COMPANIONS } from '@game/content';
 import { newProfile } from '@progress/profile';
 import { awake, comes, graphics, lead, press, tab, tap, tapBlock } from './playing';
 import { at, goOn, lay, morningOf, walk } from './saves';
@@ -9,11 +10,11 @@ const WIDE = 402, WHOLE = 874, BAR = 62, HOME = 34, SHORT = { width: WIDE, heigh
 test.use({ viewport: SHORT, contextOptions: { reducedMotion: 'reduce' } });
 
 /** No browser here can be told that it is on a home screen, or what an iPhone keeps clear. So the styles arrive with that written into them. */
-async function install(page: Page, phone = true): Promise<void> {
+async function install(page: Page, phone: { readonly whole: number; readonly bar: number } | null = { whole: WHOLE, bar: BAR }): Promise<void> {
   await page.route('**/assets/*.css', async (route) => {
     const answer = await route.fetch(), was = await answer.text();
     let css = was.replace(/\(display-mode: ?standalone\)/g, ' all');
-    if (phone) css = css.replaceAll('env(safe-area-inset-top)', `var(--bar, ${BAR}px)`).replaceAll('env(safe-area-inset-bottom)', `var(--home, ${HOME}px)`).replace(/([\d.]+)l?vh\b/g, `calc($1 * var(--whole, ${WHOLE}px) / 100)`);
+    if (phone !== null) css = css.replaceAll('env(safe-area-inset-top)', `var(--bar, ${phone.bar}px)`).replaceAll('env(safe-area-inset-bottom)', `var(--home, ${HOME}px)`).replace(/([\d.]+)l?vh\b/g, `calc($1 * var(--whole, ${phone.whole}px) / 100)`);
     await route.fulfill({ response: answer, body: css });
   });
 }
@@ -56,12 +57,38 @@ for (const [name, [lowest, go]] of Object.entries(SCREENS)) {
     await go(page);
     const before = await boxes(page), other = await context.newPage();
     expect(await bottoms(page, 'body', lowest)).toEqual({ body: SHORT.height, [lowest]: SHORT.height });
-    await install(other, false);
+    await install(other, null);
     await go(other);
     expect(await other.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--screen')), 'the rule holds').toContain('100lvh');
     expect(await boxes(other)).toEqual(before);
   });
 }
+
+// The smallest of them, where the choice only just fits. Its styles go by the height of the window, which is another before and after.
+for (const [model, bar] of [['X', 44], ['13 mini', 50]] as const) for (const large of [false, true]) for (const moment of ['young', 'forecast', 'roadside'] as const) test(`on the home screen of an iPhone ${model} the choice of companion stays as it is when the phone gives the whole screen: ${moment}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
+  const whole = 812, short = { width: 375, height: whole - bar }, places = new Set<string>();
+  await page.setViewportSize(short);
+  await install(page, { whole, bar });
+  await goOn(page, at(moment), { settings: { ...newProfile().settings, large } });
+  if (moment === 'roadside') await tap(page, 'card-1'); else await tab(page, 'Kennel');
+  for (const size of [short, { width: 375, height: whole }]) {
+    await page.setViewportSize(size);
+    await settled(page);
+    expect((await bottoms(page, 'main'))['main']).toBe(whole);
+    for (const who of COMPANIONS) {
+      await tap(page, `who-${who}`);
+      await expect(page.getByTestId(`who-${who}`)).toHaveAttribute('aria-checked', 'true');
+      await settled(page);
+      const { place, seen } = await page.getByTestId('puppy').evaluate((button) => {
+        const { left, top, bottom, width } = button.getBoundingClientRect();
+        return { place: `the button from ${top} to ${bottom}, the dock from ${document.querySelector('.dock')?.getBoundingClientRect().top ?? NaN}`, seen: [top + 2, bottom - 2].every((y) => button.contains(document.elementFromPoint(left + width / 2, y))) };
+      });
+      expect(seen, `the button for the ${who}, with ${size.height} given`).toBe(true);
+      places.add(place);
+    }
+  }
+  expect([...places], 'one place for all five, before and after').toHaveLength(1);
+});
 
 test("the header keeps clear of an iPhone's status bar, and the buttons of its home bar, once each", async ({ page }) => {
   await install(page);

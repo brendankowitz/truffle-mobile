@@ -65,7 +65,7 @@ for (const who of COMPANIONS) test.describe(who, () => {
   });
 });
 
-for (const large of [false, true]) for (const size of [{ width: 390, height: 844 }, { width: 360, height: 640 }]) for (const moment of ['young', 'forecast', 'roadside'] as const) test(`the choice fits a thumb, and keeps its height: ${moment}, ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
+for (const large of [false, true]) for (const size of [{ width: 390, height: 844 }, { width: 375, height: 812 }, { width: 360, height: 640 }]) for (const moment of ['young', 'forecast', 'roadside'] as const) test(`the choice fits a thumb, and keeps its height: ${moment}, ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
   await page.setViewportSize(size);
   await goOn(page, at(moment), { settings: { ...newProfile().settings, large, calm: true } });
   if (moment === 'roadside') await tap(page, 'card-1'); else await tab(page, 'Kennel');
