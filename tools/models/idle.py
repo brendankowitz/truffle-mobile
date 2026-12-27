@@ -18,7 +18,7 @@ def flicked(which, back, out):
     """Turns one ear about its root: 0 is the animal's right and 1 its left. An ear that hangs swings out from the cheek."""
     def do(g, s):
         parts = sorted(g.children, key=lambda o: o.name); who = s['who']; each = 2 if who == 'mudge' else 1; up = 1 if who == 'mudge' else -1; R = companions.KINDS[who]['head']; H = companions.turn(companions.axes(V(1, 0, 0)), x=s['tilt'], y=s['nod'], z=s['look']); y = (-1, 1)[which]
-        root = s['skull'] + (H[0] * -.10 + H[2] * .66 + H[1] * y * .5 if up > 0 else H[0] * -.22 + H[2] * companions.FAR[who] + H[1] * y * .95) * R; m = Matrix.Translation(root) @ Matrix.Rotation(-back * up, 4, Vector(H[1])) @ Matrix.Rotation(-out * y * up, 4, Vector(H[0])) @ Matrix.Translation(-Vector(root))
+        root = s['skull'] + (H[0] * -.10 + H[2] * .66 + H[1] * y * .5 if up > 0 else H[0] * -.14 + H[2] * .56 + H[1] * y * 1.04) * R; m = Matrix.Translation(root) @ Matrix.Rotation(-back * up, 4, Vector(H[1])) @ Matrix.Rotation(-out * y * up, 4, Vector(H[0])) @ Matrix.Translation(-Vector(root))
         for o in parts[1 + which * each:1 + (which + 1) * each]: o.matrix_basis = m
     return do
 def flapped(which, whole, fold):
