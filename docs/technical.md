@@ -230,7 +230,7 @@ Saves are written as version 2. Version 1 is what the first release wrote. When 
 
 **A save from a newer version is never written over**, and the game offers no way to clear it. The title says what to do.
 
-**To add a field to the state**, give it a check in `isState` and raise `VERSION`. Then fill the field in `parseProfile` before `isRun` looks at the run, or everybody's open orchard is dropped. `fromFirst` is for version 1 only, so runs from version 2 need a step of their own.
+**To add a field to the state**, give it a check in `isState` and raise `VERSION`. Then fill the field in `runOf`, which `parseProfile` calls before `isRun` looks at the run, or everybody's open orchard is dropped. `runOf` uses `fromFirst` for version 1 only. A run from version 2 needs a step of its own there, because `fromFirst` would put guesses in place of what it knows.
 
 ### Two windows
 
