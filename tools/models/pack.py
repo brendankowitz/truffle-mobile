@@ -1,6 +1,6 @@
 """Writes what was baked as the small files the game loads. Usage: pack.py <bake dir> <art dir> [public dir]
 
-Only what is in the bake directory is written. Pictures already in the art directory keep their files and their entries."""
+Only what is in the bake directory is written. Pictures already in the art directory keep their files and their entries, and icons in the public directory stay when theirs were not baked."""
 import json, os, sys
 import numpy as np
 from PIL import Image
@@ -36,8 +36,8 @@ for name in sorted(os.listdir(src)):
     # A strip of patches says where each of them belongs.
     if os.path.exists(f'{src}/{key}.json'): frames = {k: v for k, v in frames.items() if not k.startswith(key + ':')} | json.load(open(f'{src}/{key}.json'))
 json.dump(frames, open(f'{out}/frames.json', 'w'), separators=(',', ':'), sort_keys=True)
-if public:
+if public and os.path.exists(f'{src}/app.png'):
     app = Image.open(f'{src}/app.png').convert('RGB')
     for size, name in ((192, 'icon-192'), (512, 'icon-512'), (180, 'apple-touch-icon')): app.resize((size, size), Image.LANCZOS).save(f'{public}/{name}.png')
-    Image.open(f'{src}/app-maskable.png').convert('RGB').save(f'{public}/icon-maskable-512.png')
+if public and os.path.exists(f'{src}/app-maskable.png'): Image.open(f'{src}/app-maskable.png').convert('RGB').save(f'{public}/icon-maskable-512.png')
 print(f'{len(frames)} pictures, {sum(os.path.getsize(f"{out}/{f}") for f in os.listdir(out)) / 1e6:.2f} MB')
