@@ -1,6 +1,7 @@
 /** A page on which everybody who lives does what the test says, when it says so. */
 import type { Page } from '@playwright/test';
 import frames from '../../design/art/frames.json' with { type: 'json' };
+import { LASTS } from '../../src/app/life';
 
 export const FRAMES = frames as unknown as Readonly<Record<string, readonly number[]>>;
 /** No chance is as great as this. It makes everybody wait for a minute and a half, or for an hour, before the first thing they do. */
@@ -17,6 +18,9 @@ export async function halt(page: Page, roll: number): Promise<void> {
   await chance(page, roll);
   await page.clock.pauseAt(await page.evaluate(() => Date.now()) + 5_000_000);
 }
+/** Longer than anything they do. A jump rings each timer once and no more, and the next change is counted from after it. So everybody goes on by one change, or by none if somebody else begins in the middle of the jump, and no pose is missed. */
+const BEAT = Math.max(...Object.values(LASTS).map(([, most]) => most)) + 1;
+export const beat = (page: Page): Promise<void> => page.clock.fastForward(BEAT);
 /** Lets the clock go on. Whoever comes up from now on waits again. */
 export async function flow(page: Page): Promise<void> { await chance(page, LONG); await page.clock.resume(); }
 export const hide = (page: Page, hidden: boolean): Promise<void> => page.evaluate((to) => { Object.defineProperty(document, 'hidden', { value: to, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }, hidden);

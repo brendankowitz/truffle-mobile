@@ -5,7 +5,7 @@ import type { GameState } from '@game/state';
 import { newProfile } from '@progress/profile';
 import { SLIP_MS } from '../../src/app/slips';
 import { job, press, tab } from './playing';
-import { apart, boxes, chance, fix, flow, FRAMES, halt, hide } from './living';
+import { apart, beat, boxes, chance, fix, flow, FRAMES, halt, hide } from './living';
 import { after, at, goOn } from './saves';
 
 const SIZES = [{ width: 390, height: 844, large: false }, { width: 360, height: 640, large: true }] as const;
@@ -29,9 +29,9 @@ async function stopped(page: Page, run: GameState, how: Partial<typeof settings>
 const face = (page: Page): Locator => page.locator('.over .face, .dock:not([inert]) .face');
 /** Which picture is seen: its name, or `made` for one that was put together here. */
 const seen = (page: Page): Promise<string> => face(page).evaluate((box) => { const all = [...box.querySelectorAll('img')].filter((one) => getComputedStyle(one).visibility === 'visible'); if (all.length !== 1) throw new Error(`${all.length} pictures at once`); return /(look|blink|talk)-[^/]*$/.exec(all[0]?.src ?? '')?.[1] ?? 'made'; });
-/** Goes on until that pose is seen. No pose is shorter than a step, and to skip in place of running saves the frames of the land. */
+/** Goes on until that pose is seen. The longest line and all that can come after it are over by then. */
 async function until(page: Page, pose: string): Promise<void> {
-  for (let ms = 0; ms < 60_000; ms += 80) { if (await seen(page) === pose) return; await page.clock.fastForward(80); }
+  for (let i = 0; i < 40; i += 1) { if (await seen(page) === pose) return; await beat(page); }
   throw new Error(`There is no ${pose}`);
 }
 const shot = async (page: Page): Promise<string> => (await face(page).screenshot()).toString('base64');
@@ -86,7 +86,7 @@ for (const { width, height, large } of SIZES) test.describe(`${width}x${height}$
     test(`nothing moves its place while somebody lives on ${name}`, async ({ page }) => {
       await stopped(page, run, { large });
       const was = await boxes(page), met = new Set<string>();
-      for (let i = 0; i < 160; i += 1) { met.add(await seen(page)); expect(await boxes(page)).toEqual(was); await page.clock.fastForward(80); }
+      for (let i = 0; i < 24; i += 1) { met.add(await seen(page)); expect(await boxes(page)).toEqual(was); await beat(page); }
       expect([...met].sort()).toEqual(['blink', 'look', 'made', 'talk']);
     });
     test(`nothing moves at all with less movement on ${name}`, async ({ page }) => {
@@ -123,15 +123,16 @@ test('new words come into the tip softly, and the same words once only', async (
   // Counted from before the game starts.
   await page.addInitScript(() => { const came: string[] = [], proto = Element.prototype as unknown as { animate: (...how: unknown[]) => unknown }, { animate } = proto; (window as unknown as { came: string[] }).came = came; proto.animate = function (this: Element, ...how) { came.push(`${this.closest('.advice')?.textContent ?? ''}|${JSON.stringify(how[0])}`); return Reflect.apply(animate, this, how); }; });
   const came = (): Promise<string[]> => page.evaluate(() => (window as unknown as { came: string[] }).came);
-  /** Whether whoever is in the tip has something to say. The clock stands, but for the first thing that they do. */
-  const talks = async (): Promise<boolean> => {
+  /** The first thing that whoever is in the tip does: `talk` with something to say, and else `blink`. */
+  const first = async (): Promise<string> => {
     // The mouth is there before the rest, and a slow page takes its time over that.
     await expect.poll(() => face(page).locator('img').count(), { timeout: 20_000 }).toBeGreaterThanOrEqual(3);
     await halt(page, FLAT);
-    let is = false;
-    for (let ms = 0; ms < 2_000 && !is; ms += 80) { is = await seen(page) === 'talk'; await page.clock.fastForward(80); }
+    let pose = await seen(page);
+    // Whoever had only just begun when the clock stopped is still at rest.
+    for (let i = 0; i < 10 && pose === 'look'; i += 1) { await beat(page); pose = await seen(page); }
     await flow(page);
-    return is;
+    return pose;
   };
   await stopped(page, at('limed')); await flow(page);
   expect(await came()).toEqual([expect.stringMatching(/Time to plant\.\|\[\{"opacity":0\},\{"opacity":1\}\]$/)]);
@@ -139,13 +140,13 @@ test('new words come into the tip softly, and the same words once only', async (
   await tab(page, 'Ground'); await press(page.getByTestId('job-plant'));
   await expect(page.getByTestId('advice')).toHaveCount(0);
   await press(page.getByRole('button', { name: 'Back', exact: true }));
-  expect(await talks()).toBe(false);
+  expect(await first()).toBe('blink');
   // So it is after the Almanac, and after the menu.
   await press(page.getByRole('button', { name: 'Almanac' })); await expect(page.locator('main')).toHaveAttribute('data-screen', 'almanac');
   await press(page.getByRole('button', { name: 'Close', exact: true }));
-  expect(await talks()).toBe(false);
+  expect(await first()).toBe('blink');
   await press(page.getByRole('button', { name: 'Menu' })); await press(page.getByTestId('continue'));
-  expect(await talks()).toBe(false);
+  expect(await first()).toBe('blink');
   await tab(page, 'Farm');
   expect(await came()).toHaveLength(1);
   await job(page, 'plant');
@@ -153,7 +154,7 @@ test('new words come into the tip softly, and the same words once only', async (
   // That is a page of the Almanac. Once it has been read, there is something new to say.
   expect((await came())[1]).toContain('New in the Almanac');
   await press(page.locator('.news')); await press(page.getByRole('button', { name: 'Close', exact: true }));
-  expect(await talks()).toBe(true);
+  expect(await first()).toBe('talk');
   expect(await came()).toHaveLength(3);
 });
 
@@ -164,7 +165,7 @@ test('nothing runs on a hidden page', async ({ page }) => {
   await hide(page, true);
   expect(await seen(page)).toBe('look');
   const changes = (): Promise<number> => page.evaluate(() => (window as unknown as { changes: number }).changes), was = await changes();
-  for (let i = 0; i < 20; i += 1) await page.clock.fastForward(200);
+  for (let i = 0; i < 20; i += 1) await beat(page);
   expect(await changes()).toBe(was);
   await hide(page, false);
   await until(page, 'talk');

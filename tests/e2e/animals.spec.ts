@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { COMPANIONS, type Companion } from '@game/content';
 import type { GameState } from '@game/state';
 import { newProfile } from '@progress/profile';
-import { apart, boxes, chance, fix, FRAMES, halt, hide } from './living';
+import { apart, beat, boxes, chance, fix, FRAMES, halt, hide } from './living';
 import { tab, tap } from './playing';
 import { at, goOn, type Moment } from './saves';
 
@@ -29,9 +29,9 @@ const seen = (page: Page, where: string): Promise<string> => page.locator(where)
   if (all[0] === undefined || all.length > 1) throw new Error(`${all.length} pictures at once`);
   return !layer.includes(all[0]) ? 'rest' : layer.length === 1 ? 'blink' : poses[layer.indexOf(all[0])] ?? '';
 }, POSES);
-/** Goes on until that pose is seen. No pose is shorter than a step. */
+/** Goes on until that pose is seen. Whatever they do comes round again long before. */
 async function until(page: Page, where: string, pose: string): Promise<void> {
-  for (let ms = 0; ms < 90_000; ms += 80) { if (await seen(page, where) === pose) return; await page.clock.fastForward(80); }
+  for (let i = 0; i < 40; i += 1) { if (await seen(page, where) === pose) return; await beat(page); }
   throw new Error(`There is no ${pose}`);
 }
 /** What is on the page where the picture at rest lies, whether that is seen or not. */
@@ -94,7 +94,7 @@ for (const { width, height, large } of SIZES) test.describe(`${width}x${height}$
       test.slow();
       await open(page, run, many, { large });
       const was = await boxes(page), met = new Set<string>();
-      for (const roll of [WAG, TILT]) { await chance(page, roll); for (let i = 0; i < 120; i += 1) { met.add(await seen(page, where)); expect(await boxes(page)).toEqual(was); await page.clock.fastForward(80); } }
+      for (const roll of [WAG, TILT]) { await chance(page, roll); for (let i = 0; i < 16; i += 1) { met.add(await seen(page, where)); expect(await boxes(page)).toEqual(was); await beat(page); } }
       expect([...met].sort()).toEqual(['rest', ...POSES].sort());
       // Nor did anything when they came.
       await page.evaluate(() => { for (const layer of document.querySelectorAll('.poses')) layer.remove(); });
@@ -133,10 +133,10 @@ test('nothing of the animals runs on a hidden page', async ({ page }) => {
   await hide(page, true);
   expect(await seen(page, LARGE)).toBe('rest');
   const changes = (): Promise<number> => page.evaluate(() => (window as unknown as { changes: number }).changes), was = await changes();
-  for (let i = 0; i < 20; i += 1) await page.clock.fastForward(5_000);
+  for (let i = 0; i < 20; i += 1) await beat(page);
   expect(await changes()).toBe(was);
   await hide(page, false);
   // From the beginning, not where it was.
-  for (let ms = 0; ms < 90_000 && await seen(page, LARGE) === 'rest'; ms += 80) await page.clock.fastForward(80);
+  for (let i = 0; i < 40 && await seen(page, LARGE) === 'rest'; i += 1) await beat(page);
   expect(['blink', 'tilt1']).toContain(await seen(page, LARGE));
 });
