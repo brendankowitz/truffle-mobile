@@ -182,7 +182,8 @@ export function live(sitting: readonly (readonly [HTMLImageElement, Cast])[], li
     for (const pose of cast.parts) {
       const [url, drop] = take(cast, pose);
       drops.push(drop);
-      url.then((from) => add(one, pose, from)).then(() => { if (!over) enter(all); }).catch(() => undefined);
+      // What was made for nobody is let go of in the same moment, and to ask for it then is an error on the console.
+      url.then((from) => (over ? undefined : add(one, pose, from))).then(() => { if (!over) enter(all); }).catch(() => undefined);
     }
   };
   for (const [i, one] of sitters.entries()) { const cast = sitting[i]?.[1]; if (cast !== undefined) begin(one, cast).catch(() => undefined); }

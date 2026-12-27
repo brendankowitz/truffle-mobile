@@ -310,6 +310,16 @@ it('leaves the animals at rest with less movement', async () => {
   rerender(chooser(true)); await come();
   expect([kept.size, vi.getTimerCount(), document.querySelector('.poses')]).toEqual([0, 0, null]);
 });
+it('never asks for a picture that is let go of as soon as it is made, because the choice changed meanwhile', async () => {
+  const late: (() => void)[] = [], asked: string[] = [];
+  vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((done) => { late.push(() => { done(new Blob()); }); });
+  HTMLImageElement.prototype.decode = function () { asked.push(this.src); return Promise.resolve(); };
+  const { rerender } = render(<Animal who="biscotti" still={false} />); await ready();
+  expect(late).toHaveLength(1);
+  rerender(<Animal who="biscotti" still />);
+  late[0]?.(); await come();
+  expect([asked.filter((src) => src.startsWith('blob')), kept.size]).toEqual([[], 0]);
+});
 it('puts nothing on an animal that was put to rest while its poses were being unpacked', async () => {
   const late: (() => void)[] = [];
   HTMLImageElement.prototype.decode = function () { return this.src.startsWith('blob') ? new Promise((done) => { late.push(done); }) : Promise.resolve(); };
