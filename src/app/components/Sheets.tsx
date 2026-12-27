@@ -58,7 +58,7 @@ function Event({ game, state }: Props): ReactElement | null {
   const words = EVENT_WORDS[event.id];
   if (event.step === 'ask') return (
     <Sheet title={words.title} kicker={whenOf(state.season)} name="event" step={event.step}>
-      <Says who={words.who} line={words.told[0] ?? ''} still={game.calm} />{words.told.slice(1).map((line) => <p key={line}>{line}</p>)}
+      <Says who={words.who} line={words.told[0] ?? ''} still={game.calm} glad={event.id === 'cabbage'} />{words.told.slice(1).map((line) => <p key={line}>{line}</p>)}
       <div className="choices">{words.choices.map((choice, i) => { const { label, does } = state.fence && choice.fenced !== undefined ? choice.fenced : choice; return <button key={label} type="button" data-testid={`choice-${i}`} disabled={!canChoose(state, event.id, i)} onClick={() => { game.do({ type: 'answer', choice: i }); }}><b>{label}</b><small>{does}</small></button>; })}</div>
     </Sheet>
   );
@@ -109,7 +109,7 @@ function Evening({ game, state }: Props): ReactElement {
   // Nothing is paid and nothing saved until somebody has been chosen, so it is no phase of the game: a page that is closed here opens on the two cards.
   if (box !== null) return (
     <Sheet title={cardWordsFor('puppy', 'mudge').title} name="box">
-      <Chooser price={BOX} patient={game.profile.settings.patient} look={() => { game.sound('tap'); }} bring={(who) => { game.do({ type: 'card', pick: box, who }); game.speak(); }} />
+      <Chooser price={BOX} patient={game.profile.settings.patient} still={game.calm} look={() => { game.sound('tap'); }} bring={(who) => { game.do({ type: 'card', pick: box, who }); game.speak(); }} />
       <button type="button" className="go dim whole" data-testid="cards" onClick={() => { game.sound('card'); setBox(null); }}>Back to the two cards</button>
     </Sheet>
   );
@@ -135,7 +135,7 @@ function Saved({ game, state }: Props): ReactElement {
 }
 function Won({ game, state }: Props): ReactElement {
   return (
-    <Sheet title={ENDINGS.won.title} kicker={`Year ${yearOf(state.season)}`} name="won"><Picture name="gate-new" className="gate" /><Says who="okafor" line={ENDINGS.won.said} still={game.calm} /><p>{ENDINGS.won.told}</p>
+    <Sheet title={ENDINGS.won.title} kicker={`Year ${yearOf(state.season)}`} name="won"><Picture name="gate-new" className="gate" /><Says who="okafor" line={ENDINGS.won.said} still={game.calm} glad /><p>{ENDINGS.won.told}</p>
       <div className="row"><button type="button" className="go dim" data-testid="stay" onClick={() => { game.do({ type: 'stay' }); }}>Stay a while</button><button type="button" className="go" data-testid="finish" onClick={() => { game.do({ type: 'finish' }); }}>Close the book</button></div></Sheet>
   );
 }
@@ -155,7 +155,7 @@ function Over({ game, state }: Props): ReactElement {
   const { ending } = state, [page, setPage] = useState<'end' | 'ground'>('end'), [text, setText] = useState(game.profile.note), replay = replayOf(state);
   const words = ENDINGS[ending ?? 'short'], leave = (): void => { if (text !== game.profile.note) game.write(text); game.title(); };
   if (page === 'end') return (
-    <Sheet title={words.title} kicker={`Year ${yearOf(state.season)}`} name="ending" solid><Picture name={ending === 'won' ? 'gate-new' : 'gate-old'} className="gate" /><Says who={words.who} line={words.said} still={game.calm} /><p>{words.told}</p>
+    <Sheet title={words.title} kicker={`Year ${yearOf(state.season)}`} name="ending" solid><Picture name={ending === 'won' ? 'gate-new' : 'gate-old'} className="gate" /><Says who={words.who} line={words.said} still={game.calm} glad={ending === 'won'} /><p>{words.told}</p>
       <dl><div><dt>Best winter</dt><dd>{kilos(state.bestKg)} kg</dd></div><div><dt>In all</dt><dd>{kilos(state.years.reduce((all, { kg }) => all + kg, 0))} kg</dd></div><div><dt>Loan left</dt><dd>{dollars(state.loan)}</dd></div></dl>
       <button type="button" className="go whole" data-testid="ground" onClick={() => { game.sound('card'); setPage('ground'); }}>What the ground knew</button></Sheet>
   );

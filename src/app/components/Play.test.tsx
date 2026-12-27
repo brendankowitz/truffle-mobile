@@ -1,14 +1,14 @@
 import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it } from 'vitest';
 import { newGame } from '@game/newGame';
 import type { GameState } from '@game/state';
 import { apply } from '@game/step';
+import { stubMedia } from '../drive.testkit';
 import { Game } from '../Game';
 import { Play } from './Play';
 
-// jsdom has no media queries, and nothing here depends on one.
-beforeEach(() => { vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => undefined })); });
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+beforeEach(stubMedia);
+afterEach(cleanup);
 
 const said = (state: GameState): string | null => {
   cleanup(); render(<Play game={new Game({ read: () => null, write: () => true })} state={state} />);

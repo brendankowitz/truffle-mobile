@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import { newDog } from '@game/cards';
 import { COMPANIONS, yearOf } from '@game/content';
 import { ageOf } from '@game/ground';
+import { runway, seasonCosts } from '@game/money';
 import { newGame } from '@game/newGame';
 import type { Block, GameState } from '@game/state';
 import { hasFruit } from '@game/step';
@@ -122,4 +123,30 @@ it.each(COMPANIONS)('speaks of a lesson for the %s by its name', (who) => {
   expect(advice.line).toBe(`${The} is staring at the training tin.`);
   expect(advice.more).toContain(`plenty. ${The} is learning the scent.`);
   fits(advice);
+});
+
+/** All that may be smiled at, with # for a number and ANIMAL for whoever lives there. Whoever adds a line has to say so here too. */
+const GLAD = [
+  '“That’s the stuff. Same again next season.”', '“That’s the stuff. While it settles: got a fence?”', '“Another dressing. I’d say that even if I didn’t sell it.”',
+  'The ground is as sweet as it will get. Time to plant.', '“There is truffle down there. I would stake my caravan on it.”', 'You have had your # kg. Now clear the loan: $#.',
+  '“You won’t need a dog. You have me.”', 'ANIMAL is staring at the training tin.', '# bare ring! The fungus is winning. Fruit in a year or two.', '# bare rings! The fungus is winning. Fruit in a year or two.',
+  'Nothing urgent. That is a season’s work too.',
+];
+it('lets nobody smile at anything but these lines', () => {
+  const glad = new Set<string>(), grave = new Set<string>(), plain = (line: string): string => COMPANIONS.reduce((text, who) => text.replace(CALLED[who].The, 'ANIMAL'), line).replace(/\d[\d,]*/g, '#');
+  const ask = (state: GameState): void => { const { line, glad: may } = adviceFor(state); (may ? glad : grave).add(plain(line)); if (state.cash < 0) expect(may, line).toBe(false); };
+  for (let seed = 1; seed <= 40; seed += 1) for (const state of orchard(seed)) ask(state);
+  for (const [, edit] of BRANCHES) { const state = newGame(3); edit(state); ask(state); }
+  // A line that is never glad here is not on the list for nothing.
+  expect([...glad].sort()).toEqual([...GLAD].sort());
+  expect(grave.size).toBeGreaterThan(10);
+});
+it.each(['autumn', 'winter'] as const)('keeps a straight face over a promise in %s, where it may be broken', (when) => {
+  const state = newGame(3); later(when === 'autumn' ? 22 : 23, (s) => { s.signed = 12; s.bestKg = 3; })(state);
+  const { line, glad } = adviceFor(state);
+  expect([line, glad]).toEqual(['You have promised 12 kg. I do like a promise with a number in it.', false]);
+});
+it('smiles over the loan only while the money lasts longer than to the next season', () => {
+  const smiles = [0, 1, 2, null].map((left) => { const state = newGame(3); later(24, (s) => { s.bestKg = 25; const { upkeep, interest, dog } = seasonCosts(s); s.cash = (left ?? 20) * (upkeep + interest + dog) + 1; })(state); const { line, glad } = adviceFor(state); expect(line).toContain('Now clear the loan'); expect(runway(state)).toBe(left); return glad; });
+  expect(smiles).toEqual([false, false, true, true]);
 });

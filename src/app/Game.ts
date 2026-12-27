@@ -54,6 +54,8 @@ export class Game {
   firstEver = false;
   /** The letter that comes with a new orchard. */
   letter = false;
+  /** What the tip said last. The same line is not news again after the Almanac or the menu. */
+  readonly said = { current: '' };
   version = 0;
   kept: boolean;
   readonly #store: ProfileStore;
