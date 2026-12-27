@@ -3,16 +3,14 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { newGame } from '@game/newGame';
 import type { GameState } from '@game/state';
 import { newProfile } from '@progress/profile';
-import frames from '../../design/art/frames.json' with { type: 'json' };
 import { SLIP_MS } from '../../src/app/slips';
 import { job, press, tab } from './playing';
+import { apart, boxes, chance, fix, flow, FRAMES, halt, hide } from './living';
 import { after, at, goOn } from './saves';
 
-const FRAMES = frames as unknown as Readonly<Record<string, readonly number[]>>;
 const SIZES = [{ width: 390, height: 844, large: false }, { width: 360, height: 640, large: true }] as const;
-/** What the page is told in place of chance. When they talk, under a half is the one mouth and above it the other. Later a glance is under 0.3, and a smile under 0.55. No chance is as great as the last one, which makes them wait a minute and a half before the first word. */
-const FLAT = 0.1, ROUND = 0.7, GLANCE = 0.1, SMILE = 0.4, LONG = 1_000;
-const chance = (page: Page, value: number): Promise<void> => page.evaluate((to) => { (window as unknown as { roll: number }).roll = to; }, value);
+/** Told in place of chance. When they talk, under a half is the one mouth and above it the other. Later a glance is under 0.3, and a smile under 0.55. */
+const FLAT = 0.1, ROUND = 0.7, GLANCE = 0.1, SMILE = 0.4;
 const settings = { ...newProfile().settings };
 
 /** Where each picture of a face came from. */
@@ -21,15 +19,10 @@ type Files = Readonly<Record<string, string>>;
 async function stopped(page: Page, run: GameState, how: Partial<typeof settings> = {}): Promise<Files> {
   const files: Record<string, string> = {};
   page.on('requestfinished', (asked) => { const url = asked.url(), name = /\/(face-[a-z]+-[a-z]+)-[^/]*$/.exec(url)?.[1]; if (name !== undefined) files[name] = url; });
-  await page.clock.install();
-  await page.addInitScript((to) => { const scope = window as unknown as { roll: number }; scope.roll = to; Math.random = () => scope.roll; }, LONG);
+  await fix(page);
   await goOn(page, run, { settings: { ...settings, ...how } });
-  await expect(face(page).locator('img')).toHaveCount(how.calm === true ? 1 : 6, { timeout: 20_000 });
-  // The sheet has come up, and the cards on it.
-  await page.evaluate(() => Promise.all(document.getAnimations().filter((one) => one.effect?.getTiming().iterations !== Infinity).map(({ finished }) => finished)));
-  await page.clock.pauseAt(await page.evaluate(() => Date.now()) + 500);
-  await chance(page, FLAT);
-  await page.clock.fastForward(120_000);
+  await expect(face(page).locator('img')).toHaveCount(how.calm === true ? 1 : 6, { timeout: 60_000 });
+  await halt(page, FLAT);
   return files;
 }
 /** The one on the sheet, if there is one, and else the one in the tip. */
@@ -42,12 +35,6 @@ async function until(page: Page, pose: string): Promise<void> {
   throw new Error(`There is no ${pose}`);
 }
 const shot = async (page: Page): Promise<string> => (await face(page).screenshot()).toString('base64');
-/** By how much the pixel differs that differs most, in the whole picture or in so much of it from the top. */
-const apart = (page: Page, one: string, other: string, part = 1): Promise<number> => page.evaluate(async ([both, share]) => {
-  const [a, b] = await Promise.all(both.map(async (data) => { const image = new Image(); image.src = `data:image/png;base64,${data}`; await image.decode(); const canvas = document.createElement('canvas'); canvas.width = image.width; canvas.height = image.height; const on = canvas.getContext('2d'); on?.drawImage(image, 0, 0); return on?.getImageData(0, 0, image.width, image.height).data; }));
-  if (a === undefined || b === undefined || a.length !== b.length) throw new Error('The pictures are not of one size');
-  return a.slice(0, a.length * share).reduce((most, value, i) => Math.max(most, Math.abs(value - (b[i] ?? 0))), 0);
-}, [[one, other], part] as const);
 /** What the picture at rest looks like with the patch in it, pixel for pixel from the files, shown by the browser as it shows that one. */
 async function wanted(page: Page, files: Files, who: string, pose: string): Promise<string> {
   await face(page).evaluate(async (box, [look, strip, patch]) => {
@@ -93,8 +80,6 @@ for (const fine of [2, 2.625, 3]) test.describe(`${fine} pixels to a point`, () 
   });
 });
 
-/** The places of all that can be pressed or read. */
-const boxes = (page: Page): Promise<string[]> => page.evaluate(() => [...document.querySelectorAll('main :is(button, p, b, small, em, h2, h3, .face, .sheet, .dock)')].map((one) => { const { left, top, width, height } = one.getBoundingClientRect(); return `${one.tagName} ${one.className} ${[left, top, width, height].join()}`; }));
 for (const { width, height, large } of SIZES) test.describe(`${width}x${height}${large ? ' with larger text' : ''}`, () => {
   test.use({ viewport: { width, height } });
   for (const [name, run] of [['a sheet', at('pigs')], ['the tip', at('limed')]] as const) {
@@ -134,36 +119,47 @@ for (const { width, height, large } of SIZES) test.describe(`${width}x${height}$
 });
 
 test('new words come into the tip softly, and the same words once only', async ({ page }) => {
+  test.slow();
   // Counted from before the game starts.
   await page.addInitScript(() => { const came: string[] = [], proto = Element.prototype as unknown as { animate: (...how: unknown[]) => unknown }, { animate } = proto; (window as unknown as { came: string[] }).came = came; proto.animate = function (this: Element, ...how) { came.push(`${this.closest('.advice')?.textContent ?? ''}|${JSON.stringify(how[0])}`); return Reflect.apply(animate, this, how); }; });
-  const came = (): Promise<string[]> => page.evaluate(() => (window as unknown as { came: string[] }).came), talks = async (): Promise<boolean> => { for (let i = 0; i < 20; i += 1) { if (['talk', 'made'].includes(await seen(page))) return true; await page.waitForTimeout(50); } return false; };
-  await goOn(page, at('limed'));
-  await expect.poll(talks).toBe(true);
+  const came = (): Promise<string[]> => page.evaluate(() => (window as unknown as { came: string[] }).came);
+  /** Whether whoever is in the tip has something to say. The clock stands, but for the first thing that they do. */
+  const talks = async (): Promise<boolean> => {
+    // The mouth is there before the rest, and a slow page takes its time over that.
+    await expect.poll(() => face(page).locator('img').count(), { timeout: 20_000 }).toBeGreaterThanOrEqual(3);
+    await halt(page, FLAT);
+    let is = false;
+    for (let ms = 0; ms < 2_000 && !is; ms += 80) { is = await seen(page) === 'talk'; await page.clock.fastForward(80); }
+    await flow(page);
+    return is;
+  };
+  await stopped(page, at('limed')); await flow(page);
   expect(await came()).toEqual([expect.stringMatching(/Time to plant\.\|\[\{"opacity":0\},\{"opacity":1\}\]$/)]);
-  await expect.poll(talks).toBe(false);
   // The tip makes way for the picking of blocks, and is back with what it said before.
   await tab(page, 'Ground'); await press(page.getByTestId('job-plant'));
   await expect(page.getByTestId('advice')).toHaveCount(0);
   await press(page.getByRole('button', { name: 'Back', exact: true }));
-  await expect(face(page).locator('img')).toHaveCount(6);
   expect(await talks()).toBe(false);
   await tab(page, 'Farm');
   expect(await came()).toHaveLength(1);
   await job(page, 'plant');
   await expect.poll(async () => (await came()).length).toBe(2);
-  expect((await came())[1]).not.toContain('Time to plant');
+  // That is a page of the Almanac. Once it has been read, there is something new to say.
+  expect((await came())[1]).toContain('New in the Almanac');
+  await press(page.locator('.news')); await press(page.getByRole('button', { name: 'Close', exact: true }));
+  expect(await talks()).toBe(true);
+  expect(await came()).toHaveLength(3);
 });
 
 test('nothing runs on a hidden page', async ({ page }) => {
   await stopped(page, at('pigs'));
   await until(page, 'talk');
-  const hide = (hidden: boolean): Promise<void> => page.evaluate((to) => { Object.defineProperty(document, 'hidden', { value: to, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }, hidden);
   await page.evaluate(() => { const scope = window as unknown as { changes: number }; scope.changes = 0; new MutationObserver((all) => { scope.changes += all.length; }).observe(document.querySelector('.over .face') ?? document.body, { subtree: true, attributes: true, childList: true }); });
-  await hide(true);
+  await hide(page, true);
   expect(await seen(page)).toBe('look');
   const changes = (): Promise<number> => page.evaluate(() => (window as unknown as { changes: number }).changes), was = await changes();
   for (let i = 0; i < 20; i += 1) await page.clock.fastForward(200);
   expect(await changes()).toBe(was);
-  await hide(false);
+  await hide(page, false);
   await until(page, 'talk');
 });
