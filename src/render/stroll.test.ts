@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { BLOCKS, COMPANIONS } from '@game/content';
 import { HALF, placeOf } from './layout';
-import { IN_PLAY, ON_TITLE, sitting, Stroll, type Walker } from './stroll';
+import { IN_PLAY, ON_TITLE, Stroll, type Walker } from './stroll';
 
 const FRAME = 1 / 32;
+/** Beside the end wall of the shed. */
+const SHED = { x: -10.5, y: -84.5 };
 /** What is seen in so many seconds, picture by picture. */
 const watch = (stroll: Stroll, seconds: number, habit = IN_PLAY, who: (typeof COMPANIONS)[number] = 'beagle'): readonly (Walker | null)[] => Array.from({ length: Math.round(seconds / FRAME) }, () => stroll.step(who, true, FRAME, habit));
 const far = (one: { readonly x: number; readonly y: number }, other: { readonly x: number; readonly y: number }): number => Math.sqrt((one.x - other.x) ** 2 + (one.y - other.y) ** 2);
@@ -25,7 +27,7 @@ describe('a companion on its own', () => {
       for (const now of watch(new Stroll(seed), 1200)) {
         if (now !== null && last !== null) { expect(far(now, last)).toBeLessThan(2); expect(Math.abs(now.alpha - last.alpha)).toBeLessThan(0.15); const turned = (now.row - last.row + 16) % 16; expect(Math.min(turned, 16 - turned)).toBeLessThanOrEqual(2); }
         const end = (last === null) === (now === null) ? null : (now ?? last);
-        if (end !== null) { expect(end.alpha).toBeLessThan(0.15); expect(far(end, sitting('beagle'))).toBeLessThan(20); }
+        if (end !== null) { expect(end.alpha).toBeLessThan(0.15); expect(far(end, SHED)).toBeLessThan(20); }
         if (now !== null) expect(fromMiddle(now)).toBeGreaterThan(0.9);
         last = now;
       }
@@ -66,7 +68,7 @@ describe('when it may not be seen', () => {
     for (let i = 0; i < 8; i += 1) stroll.step('beagle', false, FRAME);
     expect(stroll.step('beagle', false, FRAME)).toBeNull();
     const seen = watch(stroll, 120), first = seen.findIndex((one) => one !== null);
-    expect(first * FRAME).toBeGreaterThan(IN_PLAY.least - 1); expect(far(seen[first] ?? { x: 0, y: 0 }, sitting('beagle'))).toBeLessThan(20);
+    expect(first * FRAME).toBeGreaterThan(IN_PLAY.least - 1); expect(far(seen[first] ?? { x: 0, y: 0 }, SHED)).toBeLessThan(20);
   });
   it('is not there at all as long as that lasts, nor without a companion', () => {
     const stroll = new Stroll(4);

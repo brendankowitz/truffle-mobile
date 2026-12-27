@@ -87,6 +87,35 @@ for (const large of [false, true]) for (const size of [{ width: 390, height: 844
   expect(hidden, 'what has to be scrolled').toBeLessThanOrEqual(moment === 'forecast' && size.width === 360 && large ? 20 : 1);
 });
 
+for (const size of [{ width: 390, height: 844 }, { width: 360, height: 640 }, { width: 360, height: 800 }]) test(`the names grow with the text, and stay whole and side by side: ${size.width}x${size.height}`, async ({ page }) => {
+  await page.setViewportSize(size);
+  for (const moment of ['young', 'roadside'] as const) {
+    const sizes: number[][] = [];
+    for (const large of [false, true]) {
+      await page.addInitScript(() => { localStorage.clear(); });
+      await goOn(page, at(moment), { settings: { ...newProfile().settings, large, calm: true } });
+      if (moment === 'roadside') await tap(page, 'card-1'); else await tab(page, 'Kennel');
+      const names = await page.locator('.whos button').evaluateAll((all) => all.map((one) => {
+        const name = one.querySelector('b') ?? one, words = document.createRange(), box = one.getBoundingClientRect();
+        words.selectNodeContents(name);
+        const { left, right, bottom } = words.getBoundingClientRect(), of = (what: Element): number => parseFloat(getComputedStyle(what).fontSize);
+        return { size: of(name), small: of(document.querySelector('.tw small') ?? name), lines: words.getClientRects().length, room: Math.min(left - box.left, box.right - right, box.bottom - bottom), top: box.top };
+      }));
+      for (const { size: its, small, lines, room, top } of names) {
+        expect(its, 'beside the small text').toBeGreaterThanOrEqual(small);
+        expect(lines).toBe(1);
+        // The line round each is 2 thick.
+        expect(room, `${moment}, ${large ? 'large' : 'plain'}`).toBeGreaterThanOrEqual(2.5);
+        expect(top).toBe(names[0]?.top);
+      }
+      sizes.push(names.map((one) => one.size));
+    }
+    const [plain = [], more = []] = sizes;
+    expect(plain).toHaveLength(COMPANIONS.length);
+    for (const [i, its] of more.entries()) expect(its).toBeGreaterThan(plain[i] ?? NaN);
+  }
+});
+
 for (const large of [false, true]) for (const size of [{ width: 390, height: 844 }, { width: 360, height: 640 }]) for (const lesson of [true, false]) for (const who of ['dachshund', 'beagle', 'piglet'] as const) test(`it is said in time that the ${who} will not wait long, and it fits: ${lesson ? 'a lesson' : 'a morning'}, ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
   await page.setViewportSize(size);
   const run = having(lesson ? 'untrained' : 'winter', who), mood = said(page), dock = page.locator('.dock.hunt');

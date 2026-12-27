@@ -169,6 +169,7 @@ def stance(who, name, i):
 def animal(who, s, fine=.008, camera=None):
     if who == 'piglet': return piglet(s, fine, camera)
     c = KINDS[who]; curly = who == 'biscotti'; R = c['head']; hip, chest, skull = s['hip'], s['chest'], s['skull']; rc, rb, rh = c['r']; parts = []; add = lambda *a, **k: parts.append(carve(*a, fine=k.pop('fine', fine), **k))
+    on = s.get('on', skull)   # where the neck ends, which stays when the head moves in the kennel
     spine = axes(chest - hip); H = turn(axes(V(1, 0, 0)), x=s['tilt'], y=s['nod'], z=s['look']); nape = turn(axes(V(1, 0, 0)), x=s.get('nape', s['tilt']), y=s['nod'], z=s['look']); at = lambda f, y, u: skull + (H[0] * f + H[1] * y + H[2] * u) * R; long = np.linalg.norm(chest - hip)
     # ---- the coat: body, legs, neck and head in one skin. Tags: 0 body, 1 head, 2 to 5 legs (front left and right, back left and right), 6 tail
     belly = (hip + chest) / 2 - spine[2] * (.012 if not s['sit'] else -.008); solids = [limb(hip, belly, rh, rb), limb(belly, chest, rb, rc), egg(chest + spine[0] * .02 - V(0, 0, .02), (rc * .98, rc * .92, rc * 1.08))]
@@ -185,7 +186,7 @@ def animal(who, s, fine=.008, camera=None):
             if back: solids.append(egg(top + V(.012, 0, .0), (rh * .62, rh * .42, rh * .78), k=.03, tag=2 + i))
         feet.append((foot + V(.016, 0, 0), paw)); solids.append(egg(foot + V(.016, 0, 0), (paw * 1.45, paw * 1.08, paw * .80), k=.012, tag=2 + i))
         if who == 'cavalier' and not s['sit']: solids.append(limb((top + foot) / 2 + V(-.028, 0, .02), foot + V(-.035, 0, .025), .026, .012, tag=2 + i, k=.02))
-    solids.append(limb(chest + V(.01, 0, .035), skull - nape[0] * R * .15 - nape[2] * R * .2, rc * .80, R * .66, k=.05))
+    solids.append(limb(chest + V(.01, 0, .035), on - nape[0] * R * .15 - nape[2] * R * .2, rc * .80, R * .66, k=.05))
     soft = who in SOFT; ml, m0, m1, drop = c['muzzle']; bridge = at(.55, 0, drop); tip = at(.72, 0, drop - .08) + H[0] * ml
     solids += [egg(skull, (R * 1.02, R * .98, R * .96), H, k=.03, tag=1), egg(at(.30, .42, -.30), (R * .58,) * 3, H, k=.03, tag=1), egg(at(.30, -.42, -.30), (R * .58,) * 3, H, k=.03, tag=1)]
     if soft:
@@ -244,10 +245,12 @@ def animal(who, s, fine=.008, camera=None):
             return pick(n, WHITE, (body & (z > -.42 + e) & (t < 1.0 + e), tan), (body & (z > .10 + e * 1.5 - .25 * np.clip(.5 - np.abs(t - .45), 0, .5)) & (t < .98 + e) & (t > -.30), BLACK), (leg & (g > .150 + e * .1) & (tag > 3), tan), (leg & (g > .23) & (tag < 4), tan),
                         (head & ~muzzle & (ay > .09 + .55 * np.clip(.06 - hu, 0, 1) ** 1.3 + e * .3) & (hu > -.98) & (f < 1.05) | head & (f < -.35), tan), (tl, BLACK), (tl & (q < T * .36), WHITE))
     # A collar, so that anybody can see whose it is; and a smile, in the picture that is big enough for one.
-    low = chest + V(.01, 0, .035); neck = skull - nape[0] * R * .15 - nape[2] * R * .2; mid = low * .50 + neck * .50; u = unit(neck - low); wide = rc * .40 + R * .33
+    low = chest + V(.01, 0, .035); neck = on - nape[0] * R * .15 - nape[2] * R * .2; mid = low * .50 + neck * .50; u = unit(neck - low); wide = rc * .40 + R * .33
     round_ = lambda p: (np.abs((p - mid) @ u) < (.025 if who == 'dachshund' else .017)) & (np.linalg.norm(p - mid, axis=-1) < wide * 1.9)
+    sunk = lambda p: (p - mid) @ u < 0
     front = (tip - skull) @ H[0] / R + m1 / R; line = (tip - skull) @ H[2] / R - m1 / R * .42
     def paint(p, tag):
+        if np.any(on != skull): tag = np.where((tag == 1) & sunk(p), 0, tag)   # what sinks below the collar has the colour of the chest
         # The dachshund's collar is pale: from in front, right under its jaw, it looks like teeth when it is small. There it is left out (throat).
         out = coat(p, tag); out[round_(p) & ((tag < 2) | (tag > 5)) & ((p - mid) @ V(1, 0, 0) < (.0 if s.get('throat') and who == 'dachshund' else 9))] = c['collar']
         if fine < .006:
@@ -277,18 +280,19 @@ def animal(who, s, fine=.008, camera=None):
     add(solids, paint, tuft=hair, grid=s.get('grid'))
     flat = lambda colour: lambda p, tag: pick(len(p), colour)
     # ---- ears hang from the head, but straight down
-    down = V(0, 0, -1)
+    # When the head tilts in the kennel they stay as heavy things do: they hang as they did (nape), and on the way there and back they trail behind the head by sway.
+    down = V(0, 0, -1); sway = s.get('sway', 0); behind_ = lambda v, a: v * math.cos(a) + np.cross(H[0], v) * math.sin(a) + H[0] * (H[0] @ v) * (1 - math.cos(a)) if a else v
     for y in (-1, 1):
-        out = H[1] * y; hang = unit(down * .8 - H[2] * .45); swing = s['ears']
+        out = H[1] * y; hang = unit(down * .8 - nape[2] * .45); swing = s['ears']
         if who == 'mudge':
             # Two big pricked ears, upright so that the near one is not foreshortened from above.
-            base, d = at(-.10, y * .50, .66), unit(H[2] * .95 + out * .10 - H[0] * (.02 + .4 * swing)); n_ = unit(H[0] + out * .10); n_ = unit(n_ - d * np.dot(n_, d)); half, peak = base + d * R * .36, base + d * R * 1.20
+            base, d = at(-.10, y * .50, .66), unit(H[2] * .95 + out * .10 - H[0] * (.02 + .4 * swing)); n_ = unit(H[0] + out * .10); n_ = unit(n_ - d * np.dot(n_, d)); half = base + d * R * .36; peak = half + behind_(d, -sway) * R * .84
             add([limb(base, half, R * .36, R * .37, flat=(n_, .36), k=.02), limb(half, peak, R * .37, R * .06, flat=(n_, .36), k=.03)], flat('#d79a5c'), fine=fine * .8)
-            add([limb(base + d * R * .12 + n_ * R * .16, half + d * R * .34 + n_ * R * .17, R * .24, R * .08, flat=(n_, .30))], flat('#eab09a'), fine=fine * .7); continue
+            add([limb(base + d * R * .12 + n_ * R * .16, half + behind_(d, -sway) * R * .34 + n_ * R * .17, R * .24, R * .08, flat=(n_, .30))], flat('#eab09a'), fine=fine * .7); continue
         if who != 'mudge':
             # A wide leaf that starts at the top corner of the head, swells out and hangs beside the cheek. It is turned half to the front, so that it is not a strip from there.
             reach, ws, colour = {'dachshund': (1.36, (.26, .34, .46, .50), '#74452f'), 'cavalier': (1.62, (.26, .36, .50, .46), '#93411f'), 'beagle': (1.16, (.26, .36, .46, .44), '#a85a26'), 'biscotti': (.86, (.30, .38, .44, .42), '#c79a5c')}[who]
-            reach *= s.get('far', 1) if y > 0 else 1; d = unit(hang + out * (.12 + swing) - H[0] * swing * .5); a = at(-.14, y * .62, .66); b = a + (out * .42 - H[2] * .10) * R; m = b + (d * reach * .5 + out * .06) * R; end = b + d * reach * R; n_ = unit(out * .55 + H[0] * .85); n_ = unit(n_ - d * (n_ @ d)); side = np.cross(d, n_); fl = (n_, .30)
+            reach *= s.get('far', 1) if y > 0 else 1; d = behind_(unit(hang + nape[1] * y * (.12 + swing) - H[0] * swing * .5), sway * (.3 if sway * y < 0 else .45 if y > 0 else 1)); a = at(-.14, y * .62, .66); b = a + (out * .42 - H[2] * .10) * R; m = b + (d * reach * .5 + out * .06) * R; end = b + d * reach * R; n_ = unit(out * .55 + H[0] * .85); n_ = unit(n_ - d * (n_ @ d)); side = np.cross(d, n_); fl = (n_, .30)
             ear = [limb(p, q, R * v, R * w, flat=fl, k=.03) for p, q, v, w in zip((a, b, m), (b, m, end), ws, ws[1:])]
             if who == 'cavalier': ear += [limb(end + (d * .10 + side * x) * R, end + (d * (.72 - abs(x) * .7) + side * (x * 1.25 + .06)) * R, R * .20, R * .05, flat=(n_, .5), k=.014) for x in (-.34, -.12, .12, .34)]   # feathers
             add(ear, flat(colour), fine=fine * .8, tuft=(lambda p: curls(p) * .5) if curly else None); continue
@@ -348,14 +352,16 @@ def piglet(s, fine, camera):
     add([limb(a, b, .019 - .008 * j / 16, .019 - .008 * (j + 1) / 16, k=.004) for j, (a, b) in enumerate(zip(curl, curl[1:]))], flat('#eba795'), fine=fine * .7)
     # ---- ears: broad rounded triangles that grow out of the corners of the head. The outer half folds over a soft crest and hangs down beside the brow, with a wedge of the pink inside under the fold.
     # Seen from the side and from above, solid ears lie on the cheek like spots or stand behind the head like sticks. So they are drawn leaves that turn their broad side to the camera: open from in front and from behind, folded shut from the side.
-    level = axes(unit(H[0] * (1, 1, 0))); right = unit(np.cross(V(0, 0, 1), camera)); up = np.cross(camera, right); above = float(np.clip((camera[2] - .3) / .4, 0, 1)); in_front = camera[:2] @ level[0][:2] > -.05; behind = max(0., -float(camera[:2] @ level[0][:2])); size = R * 1.10; ink = .003 if fine < .006 else .004
+    level = axes(unit(H[0] * (1, 1, 0))); right = unit(np.cross(V(0, 0, 1), camera)); up = np.cross(camera, right); above = float(np.clip((camera[2] - .3) / .4, 0, 1)); in_front = camera[:2] @ level[0][:2] > -.05; behind = max(0., -float(camera[:2] @ level[0][:2])); size = R * 1.10; ink = .003 if fine < .006 else .004; lag = s.get('sway', 0)
     for y in (-1, 1):
         out = level[1] * y; across = float(out @ right); opened = abs(across) ** .6; mirror = math.copysign(1, across); to_us = float(out @ camera) / math.hypot(*camera[:2]) * above; near, far = max(0., to_us), max(0., -to_us)
         spot = V(-.22, .29, .90) * near + V(.34, .36, .52) * far + V(-.95, 1.05, -.05) * near * behind
         root = skull + (at(-.05, y * .72, .62) - skull) * (1 - near - far) + (spot * (1, y, 1) @ level) * R + camera * R * (near * 1.1 - far * .3) + right * mirror * R * .40 * near * behind
         less = 1 - 1.6 * near   # on the forehead the open inside would look like a mouth
         shape = lambda shut, open_: [(size * mirror * (a * (1 - opened) + c * opened), size * (b * (1 - opened) + (d + .10 * s['ears'] * max(0, c)) * opened)) for (a, b), (c, d) in zip(shut, open_)]
-        flap, rim = leaf(shape(((-.46, .30), (-.34, .72), (0, .88), (.34, .72), (.46, .30), (.12, -.50), (-.12, -.50), (-.36, -.02)), ((-.26, .36), (-.14, .72), (.24, .88), (.72, .72), (1.07, .10), (1.03, -.24), (.70, -.02), (.20, .18))), root + camera * R * .10, right, up, R * .045)
+        # In the kennel the fold trails behind a head that tilts, turned by sway about the crest.
+        trail = lambda points: [(math.cos(lag) * x - math.sin(lag) * (z - size * .4), size * .4 + math.sin(lag) * x + math.cos(lag) * (z - size * .4)) for x, z in points] if lag else points
+        flap, rim = leaf(trail(shape(((-.46, .30), (-.34, .72), (0, .88), (.34, .72), (.46, .30), (.12, -.50), (-.12, -.50), (-.36, -.02)), ((-.26, .36), (-.14, .72), (.24, .88), (.72, .72), (1.07, .10), (1.03, -.24), (.70, -.02), (.20, .18)))), root + camera * R * .10, right, up, R * .045)
         base, edge = leaf(shape(((-.36, 0), (-.34, .38), (-.22, .60), (.22, .60), (.34, .38), (.36, 0), (.22, -.2), (-.22, -.2)), ((-.42, -.30 * less), (-.30, .20), (-.10, .62), (.30, .74), (.62, .40), (.62, -.10 * less), (.40, -.45 * less), (0, -.50 * less))), root, right, up, R * .045)
         # Their pink is too near the coat's for the press to draw a line between them, so the edge is inked here.
         add([flap], lambda p, tag: pick(len(p), '#ec9f90', (rim(p) < ink, INK)), fine=fine * .5)
@@ -472,15 +478,14 @@ def sheet(out, who, name, headings=range(HEADINGS), columns=None):
             full.paste(Image.open(tmp), (i * SIZE * 2, row * SIZE * 2))
     full.save(f'{out}/dog-{who}-{name}.png'); os.unlink(tmp)
 
-def sitting(out, who, moved={}, grid=None, after=None, path=None):
-    """The picture for the kennel. moved is what differs from how it sits there, and after is done to the model before it is printed."""
+def sitting(out, who, moved={}, grid=None, path=None):
+    """The picture for the kennel. moved is what differs from how it sits there."""
     reset(); stage(200, 200, KINDS[who].get('middle', 96), 168, px=250 * KINDS[who].get('near', 1), elev=math.radians(14), azim=90, scale=2, sun=SUN if who != 'piglet' else (-.45, .3, 2.3)); s = stance(who, 'sit', 0); s['nod'] = .14
     if who in ('dachshund', 'cavalier'): s['far'] = .62   # or the tip of the far ear shows under the chin, like a lump
     if who == 'dachshund': s['look'] = -.10
     if who in SOFT: s.update(nod=.12, look=.02, tilt=s['tilt'] * .8)   # it looks at us
     if who == 'piglet': s = stance(who, 'trot', 0); s.update(nod=.14, tilt=.08, look=-.42, ears=0, legs=[.10, -.12, -.10, .12], lift=[0, 0, 0, 0])   # it stands: sitting up straight is for dogs
-    s.update(who=who, nape=s['tilt'], rest=s['tail'][1], grid=grid); s.update({k: v(s[k]) if callable(v) else v for k, v in moved.items()}); g = animal(who, s, fine=.0045, camera=seen_from(1.0, 14))
-    if after: after(g, s)
+    s.update(nape=s['tilt'], rest=s['tail'][1], on=s['skull'], grid=grid); s.update({k: v(s[k]) if callable(v) else v for k, v in moved.items()}); g = animal(who, s, fine=.0045, camera=seen_from(1.0, 14))
     g.scale = (1, 1, 1); g.rotation_euler = (0, 0, -1.0); printing(path or f'{out}/kennel-{who}.png', 200, (8, 0, 50, 0), spp=40)
 
 if __name__ == '__main__':
