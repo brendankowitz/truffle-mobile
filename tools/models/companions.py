@@ -213,9 +213,10 @@ def animal(who, s, fine=.008, camera=None):
         muzzle = head & (f > .45) & ((hy / .52) ** 2 + ((hu - drop - .02) / .40) ** 2 < 1 + e * .6)   # round, so that its colour has no hard edge across the cheek
         if soft: muzzle |= head & (f > 1.02)
         if who == 'mudge':
+            # From above, the cream of the chest shows on both sides of the nose and looks like tusks: so it is left out in the hunt (plain).
             tan, cream = '#d79a5c', '#f0d3a2'
             return pick(n, '#ad5a2b', (body & (((t - .27) / .46) ** 2 + (y / .92) ** 2 + ((z - .95) / .80) ** 2 < 1 + e * 2), '#4a3029'), (muzzle, tan),
-                        (body & (t > 1.02) & (np.abs(y) < .62 + e) & (z < .10 + e), cream), (leg & (g < np.where((tag > 3) & s['sit'], .062, .125) + e * .15), tan), (tl, '#4a3029'), (tl & (np.linalg.norm(p - pts[-1], axis=1) < T * .14), cream))
+                        (body & (t > 1.02) & (np.abs(y) < .62 + e) & (z < .10 + e) & (not s.get('plain')), cream), (leg & (g < np.where((tag > 3) & s['sit'], .062, .125) + e * .15), tan), (tl, '#4a3029'), (tl & (np.linalg.norm(p - pts[-1], axis=1) < T * .14), cream))
         if curly: return pick(n, '#ead6ae', (head & (((f - .02) / .62) ** 2 + (hy / .60) ** 2 + ((hu - 1.0) / .42) ** 2 < 1 + e * 3), '#d6b57e'), (muzzle, '#f8eed8'), (tl, '#d6b57e'), (leg & (g < np.where((tag > 3) & s['sit'], .062, .11) + e * .15), '#f8eed8'),
                               ((f < .55) & (g > .13) & (knots(p - chest, .062) < knots(p - chest + V(.004, 0, .016), .062) - .20), '#d6bb88'))   # the shaded side of every curl
         if who == 'dachshund':
@@ -440,7 +441,7 @@ def sheet(out, who, name, headings=range(HEADINGS), columns=None):
     tmp, n = f'{out}/_{who}-{name}.png', columns or POSES[name]; full = Image.new('RGBA', (SIZE * 2 * n, SIZE * 2 * len(headings)))
     for i in range(n):
         for row, j in enumerate(headings):
-            if row == 0 or who == 'piglet': reset(); stage(SIZE, SIZE, OX, OY, px=80, elev=math.radians(TILT), azim=90, scale=2, sun=LIGHT); s = stance(who, name, i); g = animal(who, s, camera=seen_from(math.tau * j / HEADINGS, TILT))
+            if row == 0 or who == 'piglet': reset(); stage(SIZE, SIZE, OX, OY, px=80, elev=math.radians(TILT), azim=90, scale=2, sun=LIGHT); s = stance(who, name, i); s['plain'] = True; g = animal(who, s, camera=seen_from(math.tau * j / HEADINGS, TILT))
             # Heading 0 walks to the right, and they go round clockwise, as on a screen.
             ears(g, who, s, j)
             if who != 'piglet' and (seen(g, who, s, j)[0] < CLEAR[who] or seen(g, who, s, j)[1] < APART): raise SystemExit(f'{who} {name} {i}, heading {j}: one ear is lost')
