@@ -160,8 +160,8 @@ export class Orchard {
       this.#bare(plot.bare, !below && block.brule ? look.clues : 'off');
       this.#mark(plot.mark, { below, open: look.open !== null && open, marked, chosen, focused, empty: block.tree === null && tile === null });
     }
-    // One of the two is always whole, so that nothing shows through.
-    if (change !== undefined) { plot.gone.alpha = Math.min(1, 2 - 2 * change.turn); plot.tree.alpha = Math.min(1, 2 * change.turn); }
+    // One of the two is always whole, so that nothing shows through. A run's own trees are always whole, whatever a show was at when it ended.
+    plot.gone.alpha = change === undefined ? 1 : Math.min(1, 2 - 2 * change.turn); plot.tree.alpha = change === undefined ? 1 : Math.min(1, 2 * change.turn);
     // Leaves are never quite still, and a gust bends the whole tree.
     if (tree !== null || change !== undefined) plot.stand.skew.x = this.still ? 0 : Math.sin(this.#time * 1.1 + block.id * 0.9) * 0.012 - lean(placeOf(block.id), size);
     if (plot.flies.visible) swarm(plot.flies, this.#time);

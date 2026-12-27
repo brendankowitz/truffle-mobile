@@ -72,6 +72,19 @@ describe('where nothing may move', () => {
     expect(pictures[0]?.length).toBeGreaterThan(2_000);
     expect(pictures[0]).not.toContain('cloud-');
   });
+  it.each([0.1, 0.5, 1, 3, 7.5, 8.2])('nothing of the show is left on a run that begins %f seconds into it', async (seconds) => {
+    const pictures: string[] = [], state = grown(17, 'beagle');
+    for (const before of [0, seconds]) {
+      const { orchard } = await make(5);
+      await watch(orchard, newGame(41), SHOW, before);
+      orchard.still = true;
+      // Bare ground first, as a new run has it, and then trees.
+      await watch(orchard, newGame(7), PLAIN, 0.2); await watch(orchard, state, PLAIN, 0.2);
+      pictures.push(JSON.stringify(seen(orchard)));
+      Assets.reset();
+    }
+    expect(pictures[1]).toBe(pictures[0]);
+  });
   it('the animal is there at once, and the grass is off at once', async () => {
     const { orchard } = await make(1); orchard.still = true;
     await watch(orchard, grown(17, 'piglet'), PLAIN, 0.1);
