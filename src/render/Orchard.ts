@@ -66,6 +66,8 @@ export class Orchard {
   #drawn = { x: 0, y: 0, scale: 1 };
   #time = 0;
   still = false;
+  /** Whether a hunt is on, or on its way. This picture is still drawn until that one is there. */
+  #hunting = false;
 
   /** `seed` is a chance for looks alone. */
   constructor(art: Art, seed: number) {
@@ -112,7 +114,7 @@ export class Orchard {
     this.#drawn = { x: this.#world.x, y: this.#world.y, scale: this.#world.scale.x };
     this.#time = this.still ? 0 : this.#time + seconds;
     // It stays away from blocks that are being picked, from the bare ground, and from the rings that somebody chooses by.
-    const show = look.place === 'show', scene = { run: show ? null : state, title: look.place !== 'work', free: !look.below && look.open === null && look.marked.length === 0 && look.clues !== 'plain' };
+    const show = look.place === 'show', scene = { run: show ? null : state, title: look.place !== 'work', free: !this.#hunting && !look.below && look.open === null && look.marked.length === 0 && look.clues !== 'plain' };
     const moment = this.still ? stillOf(scene) : this.#life.pass(scene, seconds, false), season = moment.show?.season.now ?? seasonOf(state.season), turns = this.still ? 0 : show ? 2.4 : 0.7;
     if (season !== this.#season) {
       if (this.#season !== null) { this.#art.dress(this.#oldLand, `land-${this.#season}`); this.#oldLand.alpha = 1; }
@@ -125,13 +127,14 @@ export class Orchard {
     this.#art.dress(this.#gate, state.firstTruffle === null ? 'gate-old' : 'gate-new'); this.#gate.scale.set(0.62 / 3);
     this.#ground(look.below);
     this.#light(moment.sun.tint);
-    this.#passing.draw(moment, moment.show?.who ?? state.dog?.name ?? null, look.below);
+    this.#passing.draw(moment, this.#hunting ? null : (moment.show?.who ?? state.dog?.name ?? null), look.below);
     for (const block of state.blocks) this.#plot(state, block, look, moment);
     this.#fly(seconds);
     this.#rain(state, look);
   }
-  /** While another picture lies over this one: nobody is met where they were before. */
-  away(): void { this.#life.away(); this.#passing.away(); }
+  /** For a hunt: the companion is out there, so it is not here, nor are its pictures, until `home`. */
+  away(): void { this.#hunting = true; this.#life.away(); this.#passing.away(); }
+  home(): void { this.#hunting = false; }
   /** Dr Pip lifts the grass off, and paints what she knows. */
   #ground(below: boolean): void {
     const want = below ? 0.94 : 0;

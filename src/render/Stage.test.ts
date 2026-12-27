@@ -14,7 +14,7 @@ vi.mock('pixi.js', () => ({
   },
 }));
 vi.mock('./art', () => ({ Art: { load: () => Promise.resolve({ hunt: (who: string) => new Promise<void>((done, fail) => { loads.push({ who, up: made.filter(({ gone }) => !gone).length, done, fail }); }) }) } }));
-vi.mock('./Orchard', () => ({ Orchard: class { view = { visible: true }; fit = (): void => undefined; away = (): void => { sent.push(loads.length); }; } }));
+vi.mock('./Orchard', () => ({ Orchard: class { view = { visible: true }; fit = (): void => undefined; away = (): void => { sent.push(loads.length); }; home = (): void => { sent.length = 0; }; } }));
 vi.mock('./Morning', () => ({
   Morning: class {
     still = false; readonly #one; view;
@@ -56,7 +56,7 @@ it('takes the morning that is up away before it asks for another animal, whose c
   loads[1]?.done(); await next;
   expect(loads.map(({ who, up: left }) => [who, left])).toEqual([['mudge', 0], ['biscotti', 0]]);
 });
-it('sends the companion of the orchard home before it asks for the animal of a hunt, so that only one is held', () => { void open(hunt('one')); expect([sent, loads.length]).toEqual([[0], 1]); });
+it('sends the companion of the orchard home before it asks for the animal of a hunt, so that only one is held', () => { void open(hunt('one')); expect([sent, loads.length]).toEqual([[0], 1]); stage.closeHunt(); expect(sent).toEqual([]); });
 it('says so when the pictures cannot be had', async () => {
   const wait = open(hunt('lost'));
   loads[0]?.fail(new Error('no net'));

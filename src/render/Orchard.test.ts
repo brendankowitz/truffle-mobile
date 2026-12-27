@@ -128,8 +128,11 @@ describe('where things move', () => {
     const { art, orchard } = await make(5), state = grown(17);
     for (let i = 0; i < 40 && animal(orchard) === undefined; i += 1) await watch(orchard, state, PLAIN, 0.5);
     orchard.away(); await come();
-    expect(animal(orchard)).toBeUndefined(); expect(held(art, /^walk/)).toEqual([]);
-    await watch(orchard, state, PLAIN, 1); expect(animal(orchard)).toBeUndefined();
+    // The orchard is still drawn while the pictures of the hunt are on their way.
+    asked = [];
+    for (const still of [false, true]) { orchard.still = still; await watch(orchard, state, PLAIN, 1, () => { expect(animal(orchard)).toBeUndefined(); }); expect(held(art, /^walk/)).toEqual([]); }
+    expect(asked).toEqual([]);
+    orchard.still = false; orchard.home(); await watch(orchard, state, PLAIN, 1); expect(held(art, /^walk/)).toEqual(['walk-cavalier']); expect(animal(orchard)).toBeUndefined();
   });
   it('never draws from a picture that was let go, however fast the seasons go by', async () => {
     const { orchard } = await make(8);
