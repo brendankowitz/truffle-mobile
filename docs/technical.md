@@ -107,6 +107,8 @@ Three checks guard the first layer. ESLint refuses imports from every other laye
 | `src/app/slips.ts`, `pull.ts` | What counts as a tap, and as a gentle pull |
 | `src/render/Stage.ts` | The one canvas |
 | `src/render/Orchard.ts`, `Morning.ts` | The two pictures it shows: the orchard, and the hunt |
+| `src/render/life.ts` | What moves over the orchard by itself, see "The living orchard" |
+| `src/render/art.ts`, `shelf.ts` | Which pictures are loaded, and when they go again |
 
 ## A season
 
@@ -205,6 +207,46 @@ A run has one companion. Mudge is the measure, and `NATURE` in `src/game/dog.ts`
 - **The card "A day at the river"** wins trust, so it is dealt only while there is some left to win.
 
 A save or a next orchard that has a companion but does not say which has Mudge. An open run that names an unknown companion is dropped, like any run that fails its checks.
+
+## The living orchard
+
+The sun, clouds, gusts and the companion on a walk are decoration. They have a clock and chances of their own, and are never in the state or in a save. **They must not tell anything that is hidden**, or players would read signs into them.
+
+| File in `src/render` | What it decides |
+|---|---|
+| `day.ts` | Where the sun stands. A season is one day: it rises as the season opens, and sinks as the labour is used up. It goes from right to left, as it does in New Zealand |
+| `air.ts` | Clouds, gusts, the petals, leaves or snow in them, and a butterfly. All follow from a seed and the time. Only winter looks at the weather, which is no secret then |
+| `stroll.ts` | Where the companion walks. It is never given the orchard. It keeps to the lanes and the outside, and never sits among the trees, because in a hunt that means a truffle |
+| `show.ts` | The orchard behind the title before there is a run. It grows up in 13 parts of 7 seconds and begins again. It shows no lime, water or rings, so it gives no advice |
+| `life.ts` | Puts these together, and has the one still picture for when nothing may move |
+| `Heavens.ts`, `Passing.ts` | Draw it: the sky and hills behind the land, and what passes over it |
+
+- **It never takes a tap**, and the companion stays away while blocks are being picked, while the player looks below, and during a hunt.
+- **With less movement**, asked for in the settings or by the phone, nothing moves, and the same state always gives the same picture.
+- **To spare the battery** the orchard is drawn about 30 times a second at most. Only a hunt gets more. A hidden page stops.
+
+### Memory
+
+A phone has to hold every picture unpacked, which takes far more room than its file. So only what is needed stays:
+
+- **The land, trees and tiles** are loaded before the title, and stay.
+- **The sky and the walking companion** are on a shelf (`shelf.ts`). It keeps the old sky until the next one has replaced it, and asks again after five seconds when a picture did not arrive.
+- **The hunt's field** is loaded at the first hunt, and stays.
+- **The hunt's sheets** are held for one animal at a time. All six animals would take 266 MB.
+
+Unpacked pictures on the canvas, measured in Chromium:
+
+| When | MB |
+|---|---|
+| In the orchard | 42 |
+| Behind the title | up to 54 |
+| In a hunt | 84 |
+| In the orchard after a hunt | 90 |
+| The same, for a moment while the season turns | 102 |
+
+### The whole screen of an iPhone
+
+A game opened from the home screen of an iPhone can be laid out one status bar too short. `--screen` in `app.css` asks for the full height there. No test can show that this works. Only a real iPhone can.
 
 ## Saves
 
