@@ -41,12 +41,15 @@ async function patched(rest: HTMLImageElement, strip: HTMLImageElement, patches:
   return URL.createObjectURL(made);
 }
 
-/** Safari holds the page up for each picture that is made. So nothing is made until nobody has touched the page, and nothing has come up on it, for so long, which is longer than a sheet takes to rise, and between two of them there is a breath. */
+/** Safari holds the page up for each picture that is made. So nothing is made until nobody has touched the page, and nothing has come up on it, for so long, which is longer than a sheet takes to rise, and between two of them there is a breath. On a hidden page the line stands still, without a timer. */
 const STILL = 400, BREATH = 60;
 let stirred = -Infinity;
 for (const kind of ['pointerdown', 'pointermove', 'pointerup', 'keydown']) window.addEventListener(kind, () => { stirred = performance.now(); }, { capture: true, passive: true });
 async function quiet(): Promise<void> {
-  do await new Promise((next) => { setTimeout(next, Math.max(BREATH, stirred + STILL - performance.now())); }); while (performance.now() - stirred < STILL);
+  do {
+    while (document.hidden) await new Promise((next) => { document.addEventListener('visibilitychange', next, { once: true }); });
+    await new Promise((next) => { setTimeout(next, Math.max(BREATH, stirred + STILL - performance.now())); });
+  } while (document.hidden || performance.now() - stirred < STILL);
 }
 /** The files that the last picture was made from. The next one mostly needs them too, and nobody does once the line is empty. */
 let held: { readonly strip: string; readonly files: Promise<readonly HTMLImageElement[]> } | null = null, line: Promise<unknown> = Promise.resolve(), waiting = 0;

@@ -207,6 +207,17 @@ it('makes nothing while somebody has a finger or a key on the page, nor right af
   await ready();
   expect(kept.size).toBe(7);
 });
+it.each([['before the first', 200, 0], ['between two', 700, 1]] as const)('makes nothing on a hidden page and has no timer there, and goes on once that is seen again: %s', async (_, after, least) => {
+  render(<Animal who="biscotti" still={false} />); await vi.advanceTimersByTimeAsync(after);
+  hide(true); const made = kept.size;
+  expect(made).toBeGreaterThanOrEqual(least); expect(made).toBeLessThan(7);
+  await vi.advanceTimersByTimeAsync(1_000);
+  expect([kept.size, vi.getTimerCount()]).toEqual([made, 0]);
+  await vi.advanceTimersByTimeAsync(600_000);
+  expect([kept.size, vi.getTimerCount()]).toEqual([made, 0]);
+  hide(false); await ready();
+  expect(kept.size).toBe(7);
+});
 it('does not pile up when all five are looked at quickly, and lets go of whoever is no longer chosen', async () => {
   roomy(); render(chooser()); await ready();
   const before = drawn.length;
