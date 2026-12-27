@@ -11,8 +11,10 @@ interface Ground { readonly a: number; readonly b: number }
 const onPicture = ({ a, b }: Ground): Point => ({ x: (a + b) * HALF.w, y: (a - b) * HALF.h });
 /** The fence stands this far out, and the strip outside it is wide enough to walk on. */
 const FENCE = { a: ACROSS / 2 + 0.14, b: ALONG / 2 + 0.14 }, STRIP = { a: -(ACROSS / 2 + 0.38), b: -(ALONG / 2 + 0.38) };
-/** By the end wall of the shed, which looks onto the orchard, where it comes from. The tank and the shed fill the strip behind the fence, so it goes past them inside, and comes out onto the strip only at `SEAT`, where it can be seen over full trees. */
+/** By the end wall of the shed, which looks onto the orchard, where it comes from. The tank and the shed fill the strip behind the fence, so it goes past them inside, and comes out onto the strip only at `SEAT`. Full trees hide most of it there. */
 const DOOR: Ground = { a: -1.75, b: 1.5 }, SEAT: Ground = { a: STRIP.a, b: -1.5 };
+/** Before the fence in front, where nothing ever stands between it and whoever looks. */
+const IN_SIGHT: Ground = { a: 0, b: STRIP.b };
 
 /** What it is drawn between: behind the fence at the back, among the trees, or before the fence in front. */
 export type Layer = 'back' | 'trees' | 'front';
@@ -37,7 +39,7 @@ function drawn(who: Companion, at: Ground, heading: number, column: number, alph
   return { who, x, y, row, column, alpha, layer: at.b < -FENCE.b || at.a > FENCE.a ? 'front' : at.a < -FENCE.a || at.b > FENCE.b ? 'back' : 'trees', over: BACK_TO_FRONT.filter((id) => placeOf(id).y <= y).length };
 }
 /** Where it sits when nothing on the picture may move. */
-export const sitting = (who: Companion): Walker => drawn(who, SEAT, TO_US, SIT, 1);
+export const sitting = (who: Companion): Walker => drawn(who, IN_SIGHT, TO_US, SIT, 1);
 
 interface Leg { readonly to: Ground; /** Seconds that it sits there. */ readonly rest: number }
 /** Down the lanes to the front, or first round the outside, and home the other way. It never rests among the trees: in a hunt, sitting there means that it has found something. */
