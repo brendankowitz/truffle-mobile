@@ -104,7 +104,7 @@ def walk(out, who, headings=range(HEADINGS), columns=COLUMNS):
     # Printed at twice the size with a thick outline, so that they are clear and even when it is halved.
     tmp, full, n = f'{out}/_walk-{who}.png', Image.new('RGBA', (CELL_ * len(columns), CELL_ * len(headings))), CELL_ * 2
     for i, (pose, frame) in enumerate(columns):
-        s = stance(who, pose, frame)
+        s = stance(who, pose, frame); s.update(plain=True, throat=True)   # no pale spots under the jaw
         for row, j in enumerate(headings):
             if row == 0 or who == 'piglet': reset(); stage(CELL_, CELL_, 52, 72, px=80, elev=ELEV, azim=90, scale=2, sun=LIGHT); g = animal(who, s, camera=seen_from(math.tau * j / HEADINGS, TILT))
             ears(g, who, s, j, TILT)

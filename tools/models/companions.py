@@ -248,7 +248,8 @@ def animal(who, s, fine=.008, camera=None):
     round_ = lambda p: (np.abs((p - mid) @ u) < (.025 if who == 'dachshund' else .017)) & (np.linalg.norm(p - mid, axis=-1) < wide * 1.9)
     front = (tip - skull) @ H[0] / R + m1 / R; line = (tip - skull) @ H[2] / R - m1 / R * .42
     def paint(p, tag):
-        out = coat(p, tag); out[round_(p) & ((tag < 2) | (tag > 5))] = c['collar']
+        # The dachshund's collar is pale: from in front, right under its jaw, it looks like teeth when it is small. There it is left out (throat).
+        out = coat(p, tag); out[round_(p) & ((tag < 2) | (tag > 5)) & ((p - mid) @ V(1, 0, 0) < (.0 if s.get('throat') and who == 'dachshund' else 9))] = c['collar']
         if fine < .006:
             _, _, _, f, hy, hu = places(p)
             if soft and s['sit']:
@@ -422,20 +423,21 @@ def ears(g, who, s, heading, tilt=TILT):
         elif y != near and (abs(ahead) > .5 and front > -.5 or low and abs(ahead) > .3 and front < -.5):
             # The far ear hangs out from behind the head: over the neck in profile, beside the cheek when the face is half turned to us. With the nose on the ground it falls forward over the brow's far side and hangs there, behind the snout: a heavy ear doesn't stand up.
             root = skull + (H[0] * -.14 + out * 1.04 + H[2] * .56) * R; old = square(unit(unit(V(0, 0, -.8) - H[2] * .45) + out * (.12 + swing) - H[0] * swing * .5), out * .55 + H[0] * .85)   # as in animal()
-            half, high = front > .6, who == 'cavalier' and not s['sit']; blown = high and .3 < front < .6   # where the red of the back is right behind it
-            way = along * (1 if half else -1); clear = .14 if who == 'dachshund' and s['sit'] and tilt < 45 else 0   # seen from lower, its two ears would run together
+            half, high = front > .6, who == 'cavalier' and not s['sit']; blown = high and .3 < front < .6; above, fall = (.80, .14) if tilt > 45 else (.86, .42)   # where the red of the back is right behind it
+            way = along * (1 if half else -1); clear = .14 if who == 'dachshund' and tilt < 45 else 0   # seen from lower, its two ears would run together
             if low and front < -.5:
                 # Half from behind, that far side is up and away from the way it goes: there the ear hangs out over the neck, and a long one hangs the more the nearer we are to straight behind.
                 droop = -.70 if who in ('cavalier', 'beagle') and abs(ahead) < .5 else -.45
                 m = put(root, old, up * .74 - along * (.52 if abs(ahead) > .5 else .40) + camera * .45, square(unit(up * droop - along), camera), {'cavalier': .84, 'biscotti': 1.05}.get(who, .96))
             elif low and who == 'cavalier': m = put(root, old, up * .70 + along * .45 - camera * .50, square(unit(along * .60 - up * .80), camera), .84)
             elif low: m = put(root, old, up * .72 + along * .66 - camera * .30, square(unit(along * .75 - up * .65), camera))
-            else: m = put(root, old, way * ((.62 if half else .52) + clear) + up * ((.42 if half else .80 if blown else .66 if high else .50) + clear), square(unit(way * .80 - up * ((.75 if half else .14 if blown else .50 if high else .62) - .5 * swing)), camera + way * .25), .72 if high else .92)
+            else: m = put(root, old, way * ((.62 if half else .52) + clear) + up * ((.42 if half else above if blown else .66 if high else .50) + clear), square(unit(way * .80 - up * ((.75 if half else fall if blown else .50 if high else .62) - .5 * swing)), camera + way * .25), .72 if high else .92)
         elif who != 'mudge':
             # A leaf is thin from its edge, so it turns about its own length until its broad side is to us.
             root = skull + (H[0] * -.14 + out * 1.04 + H[2] * .56) * R; d = unit(unit(V(0, 0, -.8) - H[2] * .45) + out * (.12 + swing) - H[0] * swing * .5); broad = out * .55 + H[0] * .85
             if broad @ camera < 0: broad = -broad
-            m = put(root, square(d, broad), (root - skull) / R, square(d, camera + broad * .35))
+            low_ = .10 if who == 'beagle' and s['sit'] and tilt < 45 else 0   # seen from lower, too much of it would lie on the head
+            m = put(root, square(d, broad), (root - skull) / R - up * low_, square(d, camera + broad * .35))
         for o in parts[1 + i * each:1 + (i + 1) * each]: o.matrix_basis = m
 
 # The fewest pixels of the lesser ear, and the least way between the highest points of the two, at which a sheet is still printed. The numbers lie just under the least of the
