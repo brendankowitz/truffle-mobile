@@ -235,7 +235,8 @@ def animal(who, s, fine=.008, camera=None):
     round_ = lambda p: (np.abs((p - mid) @ u) < (.025 if who == 'dachshund' else .017)) & (np.linalg.norm(p - mid, axis=-1) < wide * 1.9)
     front = (tip - skull) @ H[0] / R + m1 / R; line = (tip - skull) @ H[2] / R - m1 / R * .42
     def paint(p, tag):
-        out = coat(p, tag); out[round_(p) & ((tag < 2) | (tag > 5))] = c['collar']
+        # The dachshund's collar is pale: from in front, right under its jaw, it looks like teeth when it is small. There it is left out (throat).
+        out = coat(p, tag); out[round_(p) & ((tag < 2) | (tag > 5)) & ((p - mid) @ V(1, 0, 0) < (.0 if s.get('throat') and who == 'dachshund' else 9))] = c['collar']
         if fine < .006:
             _, _, _, f, hy, hu = places(p)
             if soft and s['sit']:
@@ -441,7 +442,7 @@ def sheet(out, who, name, headings=range(HEADINGS), columns=None):
     tmp, n = f'{out}/_{who}-{name}.png', columns or POSES[name]; full = Image.new('RGBA', (SIZE * 2 * n, SIZE * 2 * len(headings)))
     for i in range(n):
         for row, j in enumerate(headings):
-            if row == 0 or who == 'piglet': reset(); stage(SIZE, SIZE, OX, OY, px=80, elev=math.radians(TILT), azim=90, scale=2, sun=LIGHT); s = stance(who, name, i); s['plain'] = True; g = animal(who, s, camera=seen_from(math.tau * j / HEADINGS, TILT))
+            if row == 0 or who == 'piglet': reset(); stage(SIZE, SIZE, OX, OY, px=80, elev=math.radians(TILT), azim=90, scale=2, sun=LIGHT); s = stance(who, name, i); s.update(plain=True, throat=name in ('trot', 'sit')); g = animal(who, s, camera=seen_from(math.tau * j / HEADINGS, TILT))
             # Heading 0 walks to the right, and they go round clockwise, as on a screen.
             ears(g, who, s, j)
             if who != 'piglet' and (seen(g, who, s, j)[0] < CLEAR[who] or seen(g, who, s, j)[1] < APART): raise SystemExit(f'{who} {name} {i}, heading {j}: one ear is lost')
