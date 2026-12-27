@@ -114,7 +114,7 @@ There is no clock outside the hunt. The state has a `phase`, each command is onl
 
 1. **Open.** The season gets 5 labour, more or less by a Season Card, and its weather. In winter it also gets a market price. If there is fruit, there may be flies, and Ferris swears by a block. An event may come first.
 2. **Work.** The player spends labour and money. Winter adds the harvest: choose who looks and where to start, hunt, then sell.
-3. **End.** The weather acts on the ground. Upkeep, interest, dog food, pumping and storm repairs go out, and hay money comes in.
+3. **End.** The weather acts on the ground. Upkeep, interest, biscuits, pumping and storm repairs go out, and hay money comes in.
 4. **Evening.** The weather is told, and two Season Cards are dealt. The last six dealt do not come again, unless too few others fit. Taking one opens the next season.
 
 Winter's weather shows at once, because it decides whether there are flies. In the other seasons it shows in the evening. The card "An old forecaster" settles next summer's weather, and the panel says what it will be until that summer is over.
@@ -171,7 +171,7 @@ The ground keeps notes as things go wrong. At the end of a run, `replay.ts` take
 
 One morning stands for the whole winter. The share of truffles found sets how much of all blocks' fruit comes in, and the grades set the price. Left to it, a dog finds 92% of its usual share, at 95% of the price. A perfect morning brings 108% and 112%. A rake needs no morning: it finds 60%, nearly half of it unripe, and tears the roots of every block that bears.
 
-"Patient dogs" in the settings stops the dog from digging, and adds a button that lifts the truffle. The hunt can also be left to the dog.
+"Patient animals" in the settings stops the dog from digging, and adds a button that lifts the truffle. The hunt can also be left to the dog.
 
 A lesson is the same hunt with one to three targets.
 
@@ -202,6 +202,7 @@ A run has one companion. Mudge is the measure, and `NATURE` in `src/game/dog.ts`
 - **The piglet** eats 3% of what it finds.
 - **Nose** adds or takes 2 points of the share found for each step from Mudge's.
 - **Fully trained**, none finds more than Mudge. The others are ahead only while they learn.
+- **The card "A day at the river"** wins trust, so it is dealt only while there is some left to win.
 
 A save or a next orchard that has a companion but does not say which has Mudge. An open run that names an unknown companion is dropped, like any run that fails its checks.
 
