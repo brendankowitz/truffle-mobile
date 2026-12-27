@@ -124,6 +124,13 @@ describe('where things move', () => {
     await watch(orchard, grown(20, 'piglet'), PLAIN, 1); expect(held(art, /^walk/)).toEqual(['walk-piglet']);
     await watch(orchard, grown(20, null), PLAIN, 1); expect(held(art, /^walk/)).toEqual([]);
   });
+  it('does not go on in the middle of a walk when things may move again', async () => {
+    const { orchard } = await make(5), state = grown(17);
+    for (let i = 0; i < 40 && animal(orchard) === undefined; i += 1) await watch(orchard, state, PLAIN, 0.5);
+    await watch(orchard, state, PLAIN, 3); expect(animal(orchard)).toBeDefined();
+    orchard.still = true; await watch(orchard, state, PLAIN, 0.1); orchard.still = false; orchard.draw(state, PLAIN, FRAME);
+    expect(animal(orchard)).toBeUndefined();
+  });
   it('sends the animal home for a hunt, and lets its sheet go', async () => {
     const { art, orchard } = await make(5), state = grown(17);
     for (let i = 0; i < 40 && animal(orchard) === undefined; i += 1) await watch(orchard, state, PLAIN, 0.5);

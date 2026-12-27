@@ -6,7 +6,7 @@ import type { Block, GameState } from '@game/state';
 import type { Art } from './art';
 import { Heavens } from './Heavens';
 import { BACK_TO_FRONT, fitOf, goesUnder, HALF, placeOf, rootsOf, type Point, type Room } from './layout';
-import { Life, stillOf, type Moment } from './life';
+import { Life, type Moment } from './life';
 import { Passing } from './Passing';
 
 /** What the player is doing with it. */
@@ -115,7 +115,7 @@ export class Orchard {
     this.#time = this.still ? 0 : this.#time + seconds;
     // It stays away from blocks that are being picked, from the bare ground, and from the rings that somebody chooses by.
     const show = look.place === 'show', scene = { run: show ? null : state, title: look.place !== 'work', free: !this.#hunting && !look.below && look.open === null && look.marked.length === 0 && look.clues !== 'plain' };
-    const moment = this.still ? stillOf(scene) : this.#life.pass(scene, seconds, false), season = moment.show?.season.now ?? seasonOf(state.season), turns = this.still ? 0 : show ? 2.4 : 0.7;
+    const moment = this.#life.pass(scene, seconds, this.still), season = moment.show?.season.now ?? seasonOf(state.season), turns = this.still ? 0 : show ? 2.4 : 0.7;
     if (season !== this.#season) {
       if (this.#season !== null) { this.#art.dress(this.#oldLand, `land-${this.#season}`); this.#oldLand.alpha = 1; }
       this.#season = season; this.#art.dress(this.#land, `land-${season}`);
