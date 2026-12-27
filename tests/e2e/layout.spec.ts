@@ -4,6 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { BLOCKS, CONTRACTS } from '@game/content';
 import { newProfile, type Profile } from '@progress/profile';
 import { fitOf, HALF, nameOf } from '@render/layout';
+import { CARD_WORDS } from '../../src/story/cards';
 import { CAUSES, ENDINGS, TALES } from '../../src/story/endings';
 import { EVENT_WORDS } from '../../src/story/events';
 import { answer, awake, comes, ease, graphics, lead, pick, placesOf, press as touch, tab, tap, tapBlock } from './playing';
@@ -204,6 +205,8 @@ const SCREENS = {
   'the advice on sour ground, all of it': ['[data-testid=advice][aria-expanded=true] em:has-text("past pH 8.3 is too much")', async (page, more) => { await goOn(page, limedTo(at('young'), 7.2), more); await tap(page, 'advice'); }],
   'the Farm': [`${FREE} [data-testid=fence]`, from('young', (page) => tab(page, 'Farm'))],
   'the Kennel without a dog': [`${FREE} [data-testid=puppy]`, title(null, async (page) => { await tap(page, 'start'); await tap(page, 'letter'); await tab(page, 'Kennel'); })],
+  'the Kennel without a dog, looking at the piglet': [`${FREE} [data-testid=who-piglet][aria-checked=true]`, from('young', async (page) => { await tab(page, 'Kennel'); await tap(page, 'who-piglet'); })],
+  'the box by the road': [`${sheet(CARD_WORDS.puppy.title)} [data-testid=who-piglet][aria-checked=true]`, from('roadside', async (page) => { await tap(page, 'card-1'); await tap(page, 'who-piglet'); })],
   'the Kennel with Mudge': [`${FREE} [data-testid=train]`, from('untrained', (page) => tab(page, 'Kennel'))],
   'the Kennel in winter': [`${FREE} [data-testid=way-hire]`, from('winter')],
   'where to start looking': ['.holding [data-testid=setout]', from('winter', (page) => tap(page, 'way-hire'))],
@@ -291,7 +294,7 @@ for (const large of [false, true]) for (const size of SIZES) test(`what says tha
 });
 
 /** The screens on which the land is only looked at: from where, and the tab. */
-const AT_REST = { Ground: ['young', 'Ground'], Farm: ['young', 'Farm'], Bank: ['autumn', 'Bank'], 'summer Kennel': ['untrained', 'Kennel'], 'winter Kennel': ['winter', 'Kennel'] } as const;
+const AT_REST = { Ground: ['young', 'Ground'], Farm: ['young', 'Farm'], Bank: ['autumn', 'Bank'], 'empty Kennel': ['young', 'Kennel'], 'empty Kennel under a forecast': ['forecast', 'Kennel'], 'summer Kennel': ['untrained', 'Kennel'], 'winter Kennel': ['winter', 'Kennel'] } as const;
 /**
  * Where blocks at rest may be lower than a thumb for now, and how high they are there: screen, size and text. Nothing is
  * spent there by a tap, and picking makes them large. They may not shrink any further, and whatever reaches 44 with a

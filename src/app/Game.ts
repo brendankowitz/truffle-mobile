@@ -1,14 +1,15 @@
 /** Runs everything outside the interface: which screen is up, what is saved, what is held, and what is on the canvas. */
 import { isRecord, isWhole } from '@game/check';
-import { seasonOf, type JobId, type Stock, type Tree, type Lifeline } from '@game/content';
-import { findRate, NATURE } from '@game/dog';
+import { seasonOf, type Companion, type JobId, type Stock, type Tree, type Lifeline } from '@game/content';
+import { findRate, NATURE, type Nature } from '@game/dog';
 import { cropOf } from '@game/ground';
-import { FIELD, newHunt, praise, pull, resultOf, stepHunt, type Hunt, type HuntEvent, type Spot } from '@game/hunt';
+import { FIELD, newHunt, praise, pull, resultOf, stepHunt, type Hunt, type HuntEvent, type HuntSetup, type Spot } from '@game/hunt';
 import { newGame } from '@game/newGame';
 import { mixSeed } from '@game/rng';
 import type { GameState, Way } from '@game/state';
 import { apply, billOf, fits, truffleCount, type Bill, type Command } from '@game/step';
 import { carryFrom, KEY, newProfile, parseProfile, type Profile, type ProfileStore, type Settings } from '@progress/profile';
+import type { DogName } from '@render/art';
 import type { Look } from '@render/Orchard';
 import type { Stage } from '@render/Stage';
 import type { Cue, CueName } from './audio/cues';
@@ -20,12 +21,15 @@ export type Screen = 'loading' | 'failed' | 'title' | 'play' | 'almanac' | 'sett
 export type Tab = 'ground' | 'farm' | 'kennel' | 'bank';
 /** What is waiting for blocks to be tapped. */
 export type Held = { readonly job: JobId; readonly blocks: readonly number[]; readonly tree: Tree; readonly stock: Stock } | null;
-export interface Outing { readonly hunt: Hunt; readonly lesson: boolean; readonly who: 'mudge' | 'biscotti'; ready: boolean; /** What was last lifted. */ last: string | null }
+export interface Outing { readonly hunt: Hunt; readonly lesson: boolean; readonly who: DogName; ready: boolean; /** What was last lifted. */ last: string | null }
 
 const TICK = 1 / 30, LESS_MOTION = '(prefers-reduced-motion: reduce)';
 const freshSeed = (): number => crypto.getRandomValues(new Uint32Array(1))[0] ?? 1;
 const JOB_CUES: Readonly<Record<JobId, CueName>> = { lime: 'spread', top: 'spread', plant: 'plant', soil: 'test', roots: 'test', tend: 'spread', traps: 'plant', clear: 'plant' };
 const DUST: Readonly<Record<JobId, number>> = { lime: 0xfffaf0, top: 0xfffaf0, plant: 0x8a6a48, soil: 0xcfe0dd, roots: 0xcfe0dd, tend: 0x8fb06a, traps: 0x4a3a32, clear: 0x8a6a48 };
+
+/** What a nature has to say on a morning out. */
+const outdoors = ({ drive, steadiness, stamina, wander, bite }: Nature): Pick<HuntSetup, 'drive' | 'steadiness' | 'stamina' | 'wander' | 'bite'> => ({ drive, steadiness, stamina, wander, bite });
 
 export class Game {
   screen: Screen = 'loading';
@@ -144,6 +148,8 @@ export class Game {
   }
   /** Whether what is played now is being saved. */
   get saves(): boolean { return this.kept && !this.#full; }
+  /** Whoever is out just now, or else whoever lives in the Kennel. */
+  speak(): void { this.sound((this.outing?.who ?? this.state?.dog?.name) === 'piglet' ? 'oink' : 'bark'); }
   sound(name: CueName, more: Partial<Cue> = {}): void { if (this.profile.settings.sound) this.#sound.play([{ name, ...more }]); }
 
   attach(host: HTMLElement): void { if (this.#host !== null) return; this.#host = host; void this.start(); }
@@ -289,15 +295,15 @@ export class Game {
   async #openHunt(lesson: boolean): Promise<void> {
     const { state } = this, stage = this.#stage;
     if (state === null || stage === null) return;
-    const hired = !lesson && state.crop?.way === 'hire', who = hired ? 'biscotti' : 'mudge', { drive, steadiness } = hired ? NATURE.hire : NATURE.mudge, schooling = state.dog?.schooling ?? 0;
+    const hired = !lesson && state.crop?.way === 'hire', own: Companion = state.dog?.name ?? 'mudge', who = hired ? 'biscotti' : own, schooling = state.dog?.schooling ?? 0;
     const start = state.blocks[state.start ?? 0], kg = start === undefined ? 0 : cropOf(state, start).black, skill = Math.max(0.15, Math.min(1, findRate(state, hired ? 'hire' : 'mudge')));
-    const hunt = newHunt({ seed: mixSeed(state.seed, state.season * 7 + (lesson ? 3 + (state.dog?.lessons ?? 0) : 1)), truffles: lesson ? 1 + Math.floor(schooling / 1.7) : truffleCount(kg), skill: lesson ? Math.max(0.5, skill) : skill, drive, steadiness, patient: this.profile.settings.patient });
+    const hunt = newHunt({ seed: mixSeed(state.seed, state.season * 7 + (lesson ? 3 + (state.dog?.lessons ?? 0) : 1)), truffles: lesson ? 1 + Math.floor(schooling / 1.7) : truffleCount(kg), skill: lesson ? Math.max(0.5, skill) : skill, ...(hired ? NATURE.hire : outdoors(NATURE[own])), patient: this.profile.settings.patient });
     const outing: Outing = { hunt, lesson, who, ready: false, last: null };
     this.outing = outing; this.#letLead(); this.#owed = 0; this.#pull.clear(); this.#changed();
     try { await stage.openHunt(hunt, start?.tree ?? 'hazel', who, this.calm); } catch (error) { console.error(error); if (this.outing === outing) this.#skip(); return; }
     // The player may have left in the meantime, and even gone out again.
     if (this.outing !== outing) return;
-    outing.ready = true; this.sound('bark'); this.#changed();
+    outing.ready = true; this.speak(); this.#changed();
   }
   praise(): void { if (this.outing !== null) { this.#hear(praise(this.outing.hunt)); this.#changed(); } }
   /** How far a finger has pulled the truffle since the last time, of the whole way, and from when to when. */
@@ -310,7 +316,7 @@ export class Game {
     const { outing } = this;
     for (const event of events) {
       if (event === 'sat') { this.sound('sit'); this.#letLead(); try { (navigator as { vibrate?: Navigator['vibrate'] }).vibrate?.([30, 60, 30]); } catch { /* Not every phone lets a page do so. */ } }
-      else if (event === 'whiff') this.sound('whiff'); else if (event === 'praised') this.sound('praise'); else if (event === 'dug') this.sound('bark'); else if (event === 'nick') this.sound('tear');
+      else if (event === 'whiff') this.sound('whiff'); else if (event === 'praised') this.sound('praise'); else if (event === 'dug') this.speak(); else if (event === 'nick') this.sound('tear');
       else if (event === 'out') { this.sound('lift'); if (outing !== null) outing.last = outing.hunt.grades.at(-1) ?? null; }
     }
     if (events.length > 0) this.#changed();
@@ -326,7 +332,7 @@ export class Game {
   /** Leaves the dog and its handler to it. */
   #skip(): void { const { outing } = this; this.outing = null; this.#stage?.closeHunt(); if (outing?.lesson === true) this.do({ type: 'train', well: 0.4 }); else this.do({ type: 'hunted', result: null }); }
   skipOuting(): void { this.#skip(); }
-  quickLesson(): void { this.do({ type: 'train', well: 0.4 }); this.sound('bark'); }
+  quickLesson(): void { this.do({ type: 'train', well: 0.4 }); this.speak(); }
   lifeline(way: Lifeline): void { this.do({ type: 'lifeline', way }); }
 
   room(top: number, bottom: number, near: boolean): void { this.#stage?.room(top, bottom, near); }

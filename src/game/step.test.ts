@@ -417,6 +417,24 @@ describe('the ledger', () => {
   });
 });
 
+describe('the box by the road', () => {
+  /** An evening with the box on the table, beside a card that anybody may take. */
+  const evening = (): GameState => { const state = Object.assign(newGame(1), { season: 5 }); apply(state, { type: 'end' }); state.cards = ['sleep', 'puppy']; return state; };
+  const play = (more: object, pick = 1): GameState => { const state = evening(); apply(state, { type: 'card', pick, ...more }); return state; };
+
+  it.each(COMPANIONS)('brings the %s for $800, and all else goes on as with Mudge, down to the luck', (who) => {
+    const state = play({ who }), plain = play({});
+    expect([state.dog, state.cash, state.phase, state.season]).toEqual([newDog(who), evening().cash - 800, 'work', 6]);
+    expect({ ...state, dog: null }).toEqual({ ...plain, dog: null });
+  });
+  it('brings Mudge when nobody is named', () => { expect(play({}).dog).toEqual(newDog('mudge')); });
+  it.each(['ferret', 'toString', '__proto__', 'hire', '', null, 0])('stays on the table when there is no companion called %j', (who) => { expect(play({ who })).toEqual(evening()); });
+  it('is the only card that asks who', () => {
+    for (const who of ['ferret', 'piglet']) expect(play({ who }, 0)).toEqual(play({}, 0));
+    expect(play({}, 0)).not.toEqual(evening());
+  });
+});
+
 describe('Ferris’s hunch', () => {
   it('is the best block 35 times in a hundred, and by luck one time in twenty of the rest', () => {
     const autumnal = ready('work');
