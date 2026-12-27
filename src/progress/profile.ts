@@ -58,6 +58,8 @@ function fromFirst(run: unknown): unknown {
     ...(isRecord(crop) && isRecord(last) && Array.isArray(news) && news.some((entry) => isRecord(entry) && entry['what'] === APOLOGY) ? { crop: { ...crop, black: Math.round((real(last['kg']) - real(crop['over'])) * 100) / 100 } } : {}),
   };
 }
+/** A run as this version plays it, from a save of any version so far. Each version above 1 that lacks something needs a step of its own here: `fromFirst` would put guesses in place of what it knows. */
+export const runOf = (version: unknown, run: unknown): unknown => (isWhole(version, 2) ? run : fromFirst(run));
 /** Takes from a save whatever can be trusted. A run that cannot is dropped, and nothing else is lost with it. */
 export function parseProfile(text: string | null): { readonly profile: Profile; /** False for a save from a later game, which is left alone. */ readonly writable: boolean } {
   const fresh = newProfile();
@@ -65,7 +67,7 @@ export function parseProfile(text: string | null): { readonly profile: Profile; 
   try { raw = JSON.parse(text ?? 'null'); } catch { return { profile: fresh, writable: true }; }
   if (!isRecord(raw)) return { profile: fresh, writable: true };
   if (isWhole(raw['version'], VERSION + 1)) return { profile: fresh, writable: false };
-  const run = isWhole(raw['version'], VERSION) ? raw['run'] : fromFirst(raw['run']);
+  const run = runOf(raw['version'], raw['run']);
   const settings = isRecord(raw['settings']) ? raw['settings'] : {}, carry = isRecord(raw['carry']) ? raw['carry'] : {}, set = (key: keyof Settings): boolean => (typeof settings[key] === 'boolean' ? settings[key] : fresh.settings[key]);
   return {
     writable: true,

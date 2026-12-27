@@ -466,7 +466,7 @@ describe('the end of a season', () => {
   });
 
   it('feeds the dog, and pumps in summer only', () => {
-    expect(ended({ dog: newDog() })['Dog food']).toBe(-40);
+    expect(ended({ dog: newDog() })['Biscuits']).toBe(-40);
     expect(ended({ irrigation: true })['Pumping']).toBeUndefined();
     expect(ended({ irrigation: true, season: 1 })['Pumping']).toBe(-100);
   });

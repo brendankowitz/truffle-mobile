@@ -7,7 +7,7 @@ import type { GameState, Phase } from '@game/state';
 import { apply } from '@game/step';
 import { randomRun } from '@game/testing';
 import save1 from './__fixtures__/save-1.json?raw';
-import { newProfile, parseProfile, type Profile } from './profile';
+import { newProfile, parseProfile, runOf, type Profile } from './profile';
 
 const carry: Carry = { cash: 4_000, reputation: 1, mudge: true };
 const kept: Profile = { ...newProfile(), settings: { sound: false, patient: true, large: true, calm: true }, pages: ['brule'], unread: ['brule'], note: 'Lime first.', orchards: 3, bestKg: 12, wins: 1, carry };
@@ -219,6 +219,14 @@ describe('the version of a save', () => {
     expect(isWhole(written.version, 2)).toBe(true);
   });
 
+  it('takes only version 1 for what the first release wrote, however many come after', () => {
+    // A field that a later version lacks is for that version to fill. What it does know must stay as it is.
+    const state = newGame(1); block(state, 0, { tree: 'hazel', stock: 'certified', planted: 0, roots: 20, room: 90, unsoured: 85, notes: [{ at: 0, kind: 'sour', value: 6 }] });
+    const before = structuredClone(state);
+    for (const version of [2, 3, 4]) expect(runOf(version, state)).toBe(state);
+    expect(state).toEqual(before);
+    for (const version of [1, 0, 1.5, '2', null, undefined]) expect((runOf(version, state) as GameState).blocks[0]?.unsoured).toBeLessThan(85);
+  });
   it('leaves a version 3 save alone', () => {
     expect(parseProfile(JSON.stringify({ ...kept, version: 3 }))).toStrictEqual({ writable: false, profile: newProfile() });
   });
