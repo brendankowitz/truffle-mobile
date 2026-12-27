@@ -1,6 +1,7 @@
 #!/bin/sh
 # Bakes every picture the game loads. Usage: bake-all.sh <python with bpy, numpy, pillow, fonttools, brotli> <out dir>
-# Then pack.py <out dir> <art dir>. JOBS is how many bakes run at once. Fails if any of them failed.
+# Then pack.py <out dir> <art dir>. The small movements are cut from packed portraits, so they come after that:
+# idle.py <art dir> <other out dir> mudge dachshund cavalier beagle biscotti piglet ferris pip okafor trevor, and pack.py <other out dir> <art dir>. JOBS is how many bakes run at once. Fails if any of them failed.
 PY=$(command -v "$1") OUT=$2
 # Both are meant from where the caller is, and not from the folder of this script.
 case $PY in ''|/*) ;; *) PY=$PWD/$PY ;; esac
@@ -44,4 +45,10 @@ companions.py beagle-sniff
 companions.py piglet-kennel piglet-sit piglet-dig
 companions.py piglet-trot
 companions.py piglet-sniff
+living.py sky:spring sky:summer sky:autumn sky:winter cloud:0 cloud:1 cloud:2 cloud:3 air
+living.py walk:mudge
+living.py walk:dachshund
+living.py walk:cavalier
+living.py walk:beagle
+living.py walk:piglet
 BAKES
