@@ -38,7 +38,7 @@ the truffle slowly.
 **One basket a winter.** A block can be searched once, and is marked with what it gave. Everything goes into the same
 basket, and that is sold once.
 
-![Three screens. Summer of year 4: hazels with bare rings in the grass around them, a beagle sitting in front, and six jobs to choose from. Look below: the same blocks with their roots and the pH of each, with a wave in front of it where lime has gone on since the test. An evening in autumn: a storm has cost $5,000, and there are two cards to pick from, Dr Pip’s students and Ms Okafor’s memo.](docs/screenshots/grow.jpg)
+![Three screens. Summer of year 4: hazels with bare rings in the grass around them, a beagle sitting in front, and six jobs to choose from. Look below: the same blocks with their roots and the pH of each, with a wave in front of it where lime has gone on since the test. An evening in autumn: a storm has taken the shed roof, the season has cost $5,753, and there are two cards to pick from, Dr Pip’s students and Ms Okafor’s memo.](docs/screenshots/grow.jpg)
 
 ## Who hunts with you
 
@@ -98,7 +98,7 @@ them. The same seed and the same choices give the same run.
 **Every picture is made in code.** Land, trees, animals and people are modelled in Python, rendered with Blender and
 printed like a linocut.
 
-**So is every sound effect.** Web Audio makes them as they play. The music and the voices, where there are any, are
+**So is every sound effect.** Web Audio makes them as they play. The voices are
 recordings made with AI, and the game plays without them.
 
 **Balance is played, not guessed.** Scripted players with different habits play whole runs. One that limes with care

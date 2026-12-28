@@ -25,7 +25,7 @@ const says = async (page: Page, ...words: readonly string[]): Promise<void> => {
 const seen = (word: string): boolean => [...document.querySelectorAll('main *')].some((one) => {
   if (!one.textContent.includes(word) || [...one.children].some((part) => part.textContent.includes(word))) return false;
   const { x, y, width, height } = one.getBoundingClientRect(), top = document.elementFromPoint(x + width / 2, y + height / 2);
-  return top !== null && (one.contains(top) || top.contains(one)) && x >= 0 && y >= 0 && x + width <= innerWidth && y + height <= innerHeight;
+  return top !== null && one.contains(top) && one.checkVisibility({ opacityProperty: true }) && x >= 0 && y >= 0 && x + width <= innerWidth && y + height <= innerHeight;
 });
 
 type Stop = (state: GameState) => boolean;
@@ -71,7 +71,7 @@ test('lime', async ({ page }) => {
 });
 test('orchard', async ({ page }) => { await goOn(page, when(raises('beagle'), summer)); await snap(page, 'orchard'); });
 test('below', async ({ page }) => { await goOn(page, when(raises('beagle'), summer)); await press(page.getByRole('button', { name: 'Look below' })); await snap(page, 'below'); });
-test('evening', async ({ page }) => { await goOn(page, when({}, evening)); await comes(page, 'evening'); await says(page, '$5,000', 'Dr Pip’s students', 'Ms Okafor’s memo'); await snap(page, 'evening'); });
+test('evening', async ({ page }) => { await goOn(page, when({}, evening)); await comes(page, 'evening'); await says(page, '$5,753', 'Dr Pip’s students', 'Ms Okafor’s memo'); await snap(page, 'evening'); });
 test('kennel', async ({ page }) => {
   await goOn(page, when({}, bare)); await tab(page, 'Kennel');
   await tap(page, 'who-piglet');
