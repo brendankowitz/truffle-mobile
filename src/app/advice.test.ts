@@ -96,6 +96,8 @@ const BRANCHES: readonly (readonly [string, Edit, RegExp])[] = [
   ['too hot to plant', (s) => { s.season = 5; }, /Too hot/],
   ['ready to plant', (s) => { s.season = 3; each(s, (b) => { b.doses = 3; }); }, /Time to plant/],
   ['sour but plantable', (s) => { s.season = 3; }, /still sour/],
+  ['no money for a tree', (s) => { s.season = 3; s.cash = 279; each(s, (b) => { b.doses = 3; }); }, /costs \$280 at the least\. You have \$279\./],
+  ['just enough for a block', (s) => { s.season = 3; s.cash = 280; each(s, (b) => { b.doses = 3; }); }, /Time to plant/],
   ['truffle to be had', later(31, (s) => { each(s, (b) => { b.roots = 80; b.ph = 7.8; }); }), /truffle down there/],
   ['money running out', later(21, (s) => { s.cash = 100; }), /money lasts 0 seasons/],
   ['the kilos are in', later(21, (s) => { s.bestKg = 20; }), /Now clear the loan/],

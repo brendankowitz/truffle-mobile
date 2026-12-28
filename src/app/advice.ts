@@ -4,7 +4,7 @@ import { stageOf } from '@game/dog';
 import { ageOf } from '@game/ground';
 import { creditLeft, runway } from '@game/money';
 import type { GameState } from '@game/state';
-import { hasFruit } from '@game/step';
+import { billOf, hasFruit } from '@game/step';
 import { CALLED } from '../story/companions';
 import type { Person } from '../story/people';
 import { count, dollars } from './words';
@@ -19,6 +19,8 @@ export function adviceFor(state: GameState): Advice {
   if (bare === blocks.length) {
     if (season === 0 && !blocks.some(({ limed }) => limed)) return say('pip', 'The soil is sour, about pH 6. Truffle wants 7.5. Lime first, then plant.', 'One dressing lifts a block by 0.6, and you can only do one a season. Three of them, in spring, summer and autumn, get you there by winter. After planting, only small top-ups are safe.');
     if (least < 3 && season < 3) return blocks.some(({ limed }) => limed) ? say('trevor', state.fence ? '“That’s the stuff. Same again next season.”' : '“That’s the stuff. While it settles: got a fence?”', 'A fence keeps next door’s pigs out for good. Irrigation keeps the ground from drying in summer. Neither can wait for ever, and neither has to be today.', true) : say('trevor', '“Another dressing. I’d say that even if I didn’t sell it.”', 'He is right about 60% of the time. This is one of the times.', true);
+    const cheapest = billOf(state, 'plant', 1, 'diy').cash, credit = creditLeft(state);
+    if (when !== 'summer' && state.cash < cheapest) return say('okafor', `A block of trees costs ${dollars(cheapest)} at the least. You have ${dollars(state.cash)}.`, credit > 0 ? `You could borrow ${dollars(credit)} at the Bank, or take work in town: see the Farm.` : 'There is no credit left. Work in town, on the Farm, pays the same day.');
     return say('pip', when === 'summer' ? 'Too hot to plant now. Wait for autumn.' : least >= 3 ? 'The ground is as sweet as it will get. Time to plant.' : 'You can plant now, but the ground is still sour.', 'Hazel fruits first and oak lasts longer, so many growers mix them. Certified trees cost more, and you know what you are getting.', when !== 'summer' && least >= 3);
   }
   if (hasFruit(state) && !state.harvested) return say('ferris', '“There is truffle down there. I would stake my caravan on it.”', 'For once everybody agrees. Go to the Kennel and choose who looks for it. Start in a block with a bare ring, or flies.', true);
