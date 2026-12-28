@@ -100,9 +100,9 @@ export class Orchard {
     this.#gate.scale.set(0.62 / 3); this.#gate.position.set(-24, 166);
     this.#passing = new Passing(art, trees);
     const { shadows, air, front } = this.#passing;
-    this.#world.addChild(this.#land, this.#oldLand, this.#shade, this.#pipes, this.#passing.back, back, floor, trees, shadows, far, this.#passing.gate, near, this.#leaf, this.#gate, front, air, this.#puffLayer, marks);
+    this.#world.addChild(this.#land, this.#oldLand, this.#shade, this.#pipes, this.#passing.clouds, this.#passing.back, back, floor, trees, shadows, far, this.#passing.gate, near, this.#leaf, this.#gate, front, air, this.#puffLayer, marks);
     this.view.addChild(this.#heavens.view, this.#world, this.#weather);
-    this.#lit = [this.#heavens.view, this.#land, this.#oldLand, this.#pipes, this.#passing.back, ...this.#fence, floor, trees, this.#passing.gate, this.#gate, front, air];
+    this.#lit = [this.#heavens.view, this.#land, this.#oldLand, this.#pipes, this.#passing.clouds, this.#passing.back, ...this.#fence, floor, trees, this.#passing.gate, this.#gate, front, air];
   }
 
   fit(room: Room): void {
@@ -128,14 +128,14 @@ export class Orchard {
       this.#season = season; this.#art.dress(this.#land, `land-${season}`);
     }
     this.#oldLand.alpha = turns === 0 ? 0 : Math.max(0, this.#oldLand.alpha - seconds / turns); this.#oldLand.visible = this.#oldLand.alpha > 0;
-    this.#heavens.draw(season, moment.sun, moment.clouds, seconds, turns, scene.title);
+    this.#heavens.draw(season, moment.sun, seconds, turns, scene.title);
     this.#art.dress(this.#leaf, moment.walker?.gate === true ? 'fence-gate-open' : 'fence-gate-shut');
     for (const fence of this.#fence) { fence.visible = state.fence; fence.alpha = look.below ? 0.35 : 1; }
     this.#pipes.visible = state.irrigation; this.#pipes.alpha = look.below ? 0.5 : 1;
     this.#art.dress(this.#gate, state.firstTruffle === null ? 'gate-old' : 'gate-new'); this.#gate.scale.set(0.62 / 3);
     this.#ground(look.below);
     this.#light(moment.sun.tint);
-    this.#passing.draw(moment, this.#hunting ? null : (moment.show?.who ?? state.dog?.name ?? null), look.below);
+    this.#passing.draw(moment, this.#room, this.#heavens.crest, this.#hunting ? null : (moment.show?.who ?? state.dog?.name ?? null), look.below, seconds);
     for (const block of state.blocks) this.#plot(state, block, look, moment);
     this.#fly(seconds);
     this.#rain(state, look);

@@ -1,8 +1,9 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { SEASONS } from '@game/content';
 import type { Sky } from '@game/state';
-import { airOf, bitsAt, butterflyAt, cloudsAt, leanAt, windOf } from './air';
-import { BACK_TO_FRONT, placeOf } from './layout';
+import { airOf, bitsAt, butterflyAt, cloudsAt, driftOf, leanAt, ORCHARD, POPLARS, windOf } from './air';
+import { BACK_TO_FRONT, fitOf, placeOf, type Room } from './layout';
 
 const SEEDS = [1, 2, 3, 77, 4_000_000_000], HOUR = 3600, FRAME = 1 / 32;
 const SKIES: readonly Sky[] = ['fair', 'dry', 'wet', 'frost', 'storm', 'still'];
@@ -20,15 +21,47 @@ describe('clouds', () => {
     for (const time of hour(0.25).slice(1)) {
       const now = new Map(cloudsAt(seed, time).map((cloud) => [cloud.key, cloud]));
       expect(now.size).toBeLessThanOrEqual(2);
-      for (const [key, { x, shadow }] of now) {
+      for (const [key, { x, dark }] of now) {
         const before = last.get(key);
-        expect(shadow.alpha).toBeLessThanOrEqual(0.16);
-        if (before === undefined) { seen += 1; expect(Math.abs(x - 0.5)).toBeGreaterThan(0.95); expect(shadow.alpha).toBeLessThan(0.01); } else { expect((x - before.x) * windOf(seed)).toBeGreaterThan(0); expect(Math.abs(x - before.x)).toBeLessThan(0.02); expect(Math.abs(shadow.alpha - before.shadow.alpha)).toBeLessThan(0.02); }
+        expect(dark).toBeLessThanOrEqual(0.16);
+        if (before === undefined) { seen += 1; expect(Math.abs(x - 0.5)).toBeGreaterThan(0.95); expect(dark).toBeLessThan(0.01); } else { expect((x - before.x) * windOf(seed)).toBeGreaterThan(0); expect(Math.abs(x - before.x)).toBeLessThan(0.02); expect(Math.abs(dark - before.dark)).toBeLessThan(0.02); }
       }
       for (const [key, { x }] of last) if (!now.has(key)) expect(Math.abs(x - 0.5)).toBeGreaterThan(0.95);
       last = now;
     }
     expect(seen).toBeGreaterThan(15);
+  });
+});
+describe('a cloud on the screen', () => {
+  const FRAMES = JSON.parse(readFileSync('design/art/frames.json', 'utf8')) as Readonly<Record<string, readonly number[]>>;
+  /** The size of a picture, from the head of its file. */
+  const sizeOf = (name: string): { readonly w: number; readonly h: number } => { const file = readFileSync(`design/art/${name}.webp`); expect(file.toString('latin1', 12, 16)).toBe('VP8X'); return { w: file.readUIntLE(24, 3) + 1, h: file.readUIntLE(27, 3) + 1 }; };
+  const CLOUDS = [0, 1, 2, 3].map((picture) => sizeOf(`cloud-${String(picture)}`));
+  /** The rooms that the header and the dock leave, and where the hills begin, as the game has them. With a notch the header is lower and the dock higher. */
+  const PLAY = { h: 844, w: 390, near: true }, ROOMS: readonly (Room & { readonly name: string; readonly crest: number; readonly seen: boolean })[] = [
+    ...[319, 335, 354].flatMap((bottom) => [{ ...PLAY, name: 'play', top: 90, bottom, crest: 172, seen: true }, { ...PLAY, name: 'play with a notch', top: 137, bottom: bottom + 34, crest: 186, seen: true }, { ...PLAY, h: 852, w: 393, name: 'play with an island', top: 149, bottom: bottom + 34, crest: 190, seen: true }]),
+    { name: 'title', w: 390, h: 844, top: 123, bottom: 197, near: false, crest: 182, seen: true }, { name: 'title with a notch', w: 390, h: 844, top: 170, bottom: 231, near: false, crest: 201, seen: true }, { name: 'show', w: 390, h: 844, top: 123, bottom: 131, near: false, crest: 182, seen: true },
+    { name: 'title', w: 360, h: 640, top: 118, bottom: 197, near: false, crest: 129, seen: true }, { name: 'play', w: 360, h: 640, top: 90, bottom: 327, near: true, crest: 121, seen: false },
+    { name: 'play', w: 844, h: 390, top: 90, bottom: 324, near: true, crest: 253, seen: false }, { name: 'title', w: 844, h: 390, top: 124, bottom: 197, near: false, crest: 266, seen: false },
+  ];
+  it('knows how high the poplars are, and the trees in the orchard', () => {
+    for (const season of SEASONS) { const [, top = 0] = FRAMES[`land-${season}`] ?? []; expect(POPLARS + top / 2 - 236).toBeGreaterThanOrEqual(0); expect(POPLARS + top / 2 - 236).toBeLessThan(5); }
+    // As `art.ts` places them.
+    const back = Math.min(...BACK_TO_FRONT.map((id) => placeOf(id).y)), crowns = Object.entries(FRAMES).filter(([name]) => /^(hazel|oak)-\d-/.test(name)).map(([, [, top = 0]]) => back + top / 3 - 82);
+    expect(crowns.length).toBeGreaterThan(20); expect(-ORCHARD).toBeLessThan(Math.min(...crowns)); expect(-ORCHARD).toBeGreaterThan(Math.min(...crowns) - 5);
+  });
+  it.each(ROOMS)('is whole between the header and the orchard, right above its shadow, or not there at all: $name, $w by $h with $bottom covered', ({ crest, seen, ...room }) => {
+    const land = fitOf(room), roof = land.y - ORCHARD * land.scale; let all = 0, some = 0;
+    for (let seed = 1; seed <= 60; seed += 1) for (const time of hour(6)) for (const cloud of cloudsAt(seed, time)) {
+      const size = CLOUDS[cloud.picture] ?? { w: 0, h: 0 }, drift = driftOf(cloud, size, room, crest);
+      all += 1; if (drift === null) continue;
+      some += 1; const high = size.h * drift.scale * land.scale, y = land.y + drift.y * land.scale, low = y + high / 2;
+      expect(y - high / 2).toBeGreaterThan(room.top); expect(low).toBeLessThanOrEqual(roof + 1e-6); expect(high).toBeGreaterThan(21);
+      expect(land.x + drift.x * land.scale).toBeCloseTo(cloud.x * room.w); expect(drift.shadow.x).toBe(drift.x); expect(drift.shadow.wide / (size.w * drift.scale)).toBeCloseTo(1.2);
+      // It comes down before the poplars or far before the hills only when it has to.
+      if (low > Math.min(land.y - POPLARS * land.scale, crest + high / 2)) expect(y - high / 2 - room.top).toBeLessThan(5);
+    }
+    expect(all).toBeGreaterThan(5_000); expect(some).toBe(seen ? all : 0);
   });
 });
 describe('gusts', () => {
