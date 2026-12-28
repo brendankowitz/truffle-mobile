@@ -1,6 +1,6 @@
 /** "What the ground knew": which block was the poorest ground, or which was left unpicked, why, and the first moment somebody could have seen it. */
 import { GROUND, STOCKS, TREES } from './content';
-import { ageOf, cropOf, matingShare, phShare, rivalShare } from './ground';
+import { ageOf, bearsOf, cropOf, matingShare, phShare, rivalShare } from './ground';
 import type { Block, GameState, Note } from './state';
 
 export type Cause = 'sour' | 'thin' | 'rival' | 'mating' | 'dry' | 'hurt' | 'limed' | 'late' | 'young' | 'fine' | 'empty' | 'left';
@@ -26,8 +26,9 @@ export function replayOf(state: GameState): Replay | null {
   // A run that never brought anything home is shown the most that was there to find, whatever else was wrong.
   const under = (block: Block): number => cropOf(state, block).black;
   const left = state.blocks.some((block) => block.given > 0) ? undefined : state.blocks.filter((block) => under(block) > 0.004).sort((a, b) => under(b) - under(a))[0];
-  // What a block gave goes by how often somebody looked there, so it is the ground itself that is compared.
-  const worst = left ?? [...state.blocks].sort((a, b) => Number(a.tree === null) - Number(b.tree === null) || under(a) - under(b) || a.given - b.given)[0];
+  // What a block gave goes by how often somebody looked there, so it is the ground itself that is compared, without the luck of its last year.
+  const bears = (block: Block): number => bearsOf(state, block).black;
+  const worst = left ?? [...state.blocks].sort((a, b) => Number(a.tree === null) - Number(b.tree === null) || bears(a) - bears(b) || a.given - b.given)[0];
   if (worst === undefined || worst.tree === null) return null;
   // Roots can be torn by a rake or by pigs, and whichever came first was the moment to see it.
   const cause = left === undefined ? whyOf(state, worst) : 'left', kinds = ({ sour: ['sour'], thin: ['thin'], rival: ['rival'], mating: ['mating'], dry: ['dry'], hurt: ['pigs', 'raked'], limed: ['limed'], left: ['brule'] } as Partial<Record<Cause, readonly Note['kind'][]>>)[cause] ?? [], notes = [...worst.notes].sort((a, b) => a.at - b.at);
