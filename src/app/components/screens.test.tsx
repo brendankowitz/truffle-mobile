@@ -1039,7 +1039,7 @@ it.each([['old enough by then', 0, true], ['planted again this winter', 1, false
 });
 it.each([['biscotti', 'What Biscotti found still counts.'], ['mudge', 'What Mudge found still counts.'], ['piglet', 'What the piglet found still counts.']] as const)('says after a morning with %s who found something, and that it is over', async (who, words) => {
   const run = Object.assign(fresh(), who === 'biscotti' ? {} : { dog: newDog(who) }), { game } = await at(run, 'Kennel');
-  tap(who === 'biscotti' ? 'way-hire' : 'way-mudge'); tap('block-6'); tap('setout');
+  tap(who === 'biscotti' ? 'way-hire' : 'way-mudge'); tap(`block-${giving(run)}`); tap('setout');
   await vi.waitFor(() => { expect(game.outing?.ready).toBe(true); });
   const { hunt } = game.outing as Outing, sheet = (truffles: Hunt['truffles'], grades: Hunt['grades']): string | null => { Object.assign(hunt, { over: true, truffles, grades }); act(() => { game.seeFresh(); }); return screen.getByRole('dialog', { name: 'The basket' }).textContent; }, one = hunt.truffles.slice(0, 1);
   expect(one).toHaveLength(1);
