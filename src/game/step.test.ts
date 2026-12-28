@@ -166,6 +166,16 @@ describe('the pH that the player can go by', () => {
     job(state, 'soil');
     for (let i = 0; i < 12; i += 1) expect(expectedPh(block, state.season + i)).toBe(read);
   });
+  it.each([['lime', 6, 6.6], ['top', 7.2, 7.5], ['top', 8.5, 8.6]] as const)('takes no rain off for the seasons before the first lime, as the ground loses nothing then: %s at %f', (first, ph, then) => {
+    const { state, block } = planted(ph);
+    if (first === 'lime') job(state, 'clear');
+    expect(block.doses).toBe(0);
+    job(state, 'soil');
+    for (let season = 0; season < 12; season += 1) pass(state);
+    job(state, first);
+    expect(expectedPh(block, state.season)).toBe(then);
+    for (let season = 0; season < 12; season += 1) { expect(expectedPh(block, state.season), `${season} later`).toBe(readPh(Math.round(block.ph * 1_000) / 1_000)); pass(state); }
+  });
   it('has no cap for a full dressing, as the ground has none', () => {
     const { state, block } = planted(8.6);
     job(state, 'soil'); job(state, 'clear');
