@@ -959,3 +959,9 @@ it('shows the companion again once every block has been searched and nothing cam
   expect(screen.getByTestId('play')).toBeVisible();
   expect(screen.getByTestId('hunts').textContent).toBe('Nothing more to dig this winter. The basket is empty.');
 });
+it.each([['nothing at all is in it', 0, 0, 'The basket is empty.'], ['all of it is unripe', 0, 0.2, 'No black truffle in the basket.']])('tells of the basket truly where %s', async (_, black, unripe, words) => {
+  const run = fresh();
+  Object.assign(run, { crop: { black, over: 0, unripe, rival: 0, quality: 1, way: 'rake' } satisfies Crop, hunted: [run.blocks.find((block) => block.tree !== null)?.id ?? 0], start: null });
+  await at(run, 'Kennel');
+  expect(screen.getByTestId('found').textContent).toBe(words);
+});
