@@ -42,7 +42,7 @@ export function HuntView({ game, outing, top, bottom }: Props): ReactElement {
       {over && lift === null && (
         <div className="over"><div className="sheet" role="dialog" aria-label="The basket"><h2 ref={land} tabIndex={-1}>{lesson ? 'Well done' : grades.length === hunt.truffles.length ? 'That was all of it' : 'The morning is over'}</h2>
           <ul className="basket">{grades.map((grade, i) => <li key={i}><Picture name={lesson ? 'icon-basket' : GRADE_WORDS[grade].art} /><small>{lesson ? 'Found' : GRADE_WORDS[grade].name}</small></li>)}</ul>
-          <p>{grades.length === 0 ? `Nothing this time. The ${kind} enjoyed it anyway.` : lesson ? `${grades.length} of ${hunt.truffles.length} targets. ${The} would like it known who did the work.` : `${The} and the others go on through the rest of the rows.`}</p>
+          <p>{grades.length === 0 ? `Nothing this time. The ${kind} enjoyed it anyway.` : lesson ? `${grades.length} of ${hunt.truffles.length} targets. ${The} would like it known who did the work.` : 'Only this block was searched. It is done for this winter.'}</p>
           <button type="button" className="go whole" data-testid="done" onClick={() => { game.endOuting(); }}>{lesson ? 'Home' : 'Weigh it'}</button></div></div>
       )}
     </>

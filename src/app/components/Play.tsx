@@ -8,7 +8,7 @@ import { PAGES, type PageId } from '../../story/almanac';
 import { PEOPLE } from '../../story/people';
 import { adviceFor } from '../advice';
 import type { Game, Tab } from '../Game';
-import { count, dollars, kilos, SEASON_NAMES, TREE_WORDS } from '../words';
+import { count, dollars, kilos, laden, SEASON_NAMES, TREE_WORDS, weighed } from '../words';
 import { Bank } from './Bank';
 import { Farm } from './Farm';
 import { Ground } from './Ground';
@@ -92,10 +92,10 @@ function Advice({ game, state, covered, saidRef }: { readonly game: Game; readon
 }
 
 function End({ game, state }: { readonly game: Game; readonly state: GameState }): ReactElement {
-  const { asked, ask } = useSure<number>(), wasted = hasFruit(state) && !state.sold && state.hunted.length === 0, sure = asked === state.season;
+  const { asked, ask } = useSure<number>(), wasted = hasFruit(state) && !state.sold && state.hunted.length === 0, unsold = laden(state.crop), sure = asked === state.season;
   return (
-    <button type="button" className={`end ${sure ? 'hot' : ''}`} data-testid="end" onClick={(event) => { if (wasted) ask(event, state.season, () => { game.do({ type: 'end' }); }); else game.do({ type: 'end' }); }}>
-      {sure ? <b>Leave the truffles?</b> : <><b>End season</b><small aria-label={`${count(state.labour, 'labour', 'labour')} left`}><span className="pips" aria-hidden="true">{Array.from({ length: Math.max(LABOUR, state.labour) }, (_, i) => <i key={i} className={i < state.labour ? 'on' : ''} />)}</span></small></>}
+    <button type="button" className={`end ${sure ? 'hot' : ''}`} data-testid="end" onClick={(event) => { if (wasted || unsold) ask(event, state.season, () => { game.do({ type: 'end' }); }); else game.do({ type: 'end' }); }}>
+      {sure ? <b>{unsold ? 'Sell and end?' : 'Leave the truffles?'}</b> : <><b>End season</b><small aria-label={`${count(state.labour, 'labour', 'labour')} left`}><span className="pips" aria-hidden="true">{Array.from({ length: Math.max(LABOUR, state.labour) }, (_, i) => <i key={i} className={i < state.labour ? 'on' : ''} />)}</span></small></>}
     </button>
   );
 }
@@ -104,7 +104,8 @@ function End({ game, state }: { readonly game: Game; readonly state: GameState }
 function Blocks({ game, state, inert }: { readonly game: Game; readonly state: GameState; readonly inert: boolean }): ReactElement {
   const open = game.openBlocks, { focused } = game, at = focused === null || inert ? null : game.spotOf(focused);
   useEffect(() => () => { game.focus(null); }, [game]);
-  const says = ({ id, tree, brule, flies, known }: Block): string => [nameOf(id), tree === null ? 'bare' : TREE_WORDS[tree].name.toLowerCase(), brule ? 'bare ring' : '', flies ? 'flies' : '', known.ph === null ? '' : `pH ${known.ph.value.toFixed(1)}`].filter((one) => one !== '').join(', ');
+  const done = (id: number): string => { if (seasonOf(state.season) !== 'winter' || !state.hunted.includes(id)) return ''; const kg = game.gave.get(id); return `searched this winter${kg === undefined ? '' : `, gave ${weighed(kg)}`}, done for this winter`; };
+  const says = ({ id, tree, brule, flies, known }: Block): string => [nameOf(id), tree === null ? 'bare' : TREE_WORDS[tree].name.toLowerCase(), done(id), brule ? 'bare ring' : '', flies && done(id) === '' ? 'flies' : '', known.ph === null ? '' : `pH ${known.ph.value.toFixed(1)}`].filter((one) => one !== '').join(', ');
   return (
     <>
       <div className="unseen" role="group" aria-label="Blocks" inert={inert}>{state.blocks.map((block) => { const { id } = block; return <button key={id} type="button" data-testid={`block-${id}`} aria-pressed={game.held?.blocks.includes(id) ?? game.chosen === id} disabled={open !== null && !open.includes(id)} onFocus={() => { game.focus(id); }} onBlur={() => { game.focus(null); }} onClick={() => { game.tapBlock(id); }}>{says(block)}</button>; })}</div>

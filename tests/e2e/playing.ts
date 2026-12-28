@@ -79,8 +79,11 @@ export async function settle(page: Page): Promise<string[]> {
     met.push(now);
     if (now === 'evening') await pick(page);
     else if (now === 'event') { if (there.includes('choice-0')) await answer(page); else await tap(page, there.includes('guess-true') ? 'guess-true' : 'goon'); }
-    else if (now === 'hunt') await sure(page, 'skip');
-    else if (now === 'market') await tap(page, 'sell');
+    else if (now === 'hunt') {
+      // A dog may sit at once, and then there is no leaving it to the dog.
+      await expect(page.locator('[data-testid=skip]:enabled, [data-testid=praise]')).toBeVisible();
+      await sure(page, await page.getByTestId('praise').count() > 0 ? 'home' : 'skip');
+    }
     else if (now === 'lifeline') await sure(page, 'way-share');
     else if (now === 'won') await tap(page, 'stay');
   }

@@ -7,6 +7,7 @@ import { readPh } from '@game/ground';
 import { kiloPrice, saleOf } from '@game/money';
 import { replayOf } from '@game/replay';
 import type { Crop, GameState, Note } from '@game/state';
+import { canHunt, HUNT_LABOUR } from '@game/step';
 import { nameOf, rootsOf } from '@render/layout';
 import { urlOf } from '@render/urls';
 import { MAGS, OPENING } from '../../story/almanac';
@@ -14,7 +15,7 @@ import { cardWordsFor } from '../../story/cards';
 import { CAUSES, ENDINGS, LIFELINE_WORDS, SKY_WORDS, TALES } from '../../story/endings';
 import { EVENT_WORDS, LABEL_WORDS } from '../../story/events';
 import type { Game } from '../Game';
-import { count, dollars, kilos, whenOf } from '../words';
+import { count, dollars, kilos, onScales, weighed, whenOf } from '../words';
 import { Chooser } from './Chooser';
 import { Entries } from './Ledger';
 import { Picture, Says, Sheet } from './Parts';
@@ -74,8 +75,6 @@ function Event({ game, state }: Props): ReactElement | null {
   );
 }
 
-/** A weight on the scales. What is there is never nothing, however little. */
-const weighed = (kg: number): string => (kg > 0 && kilos(kg) === '0' ? 'Under 50 g' : `${kilos(kg)} kg`);
 /** What there is to say of a winter that brought `own` of the `kg` in the title, the rest of them being winter truffle that is passed off. */
 function harvestLine(own: number, kg: number, { rival }: Crop, bestKg: number): string {
   if (own === 0) return kg + rival === 0 ? 'There is next to nothing on the scales.' : 'None of it is black truffle, and only that counts.';
@@ -86,7 +85,7 @@ function harvestLine(own: number, kg: number, { rival }: Crop, bestKg: number): 
 function Market({ game, state }: Props): ReactElement | null {
   const { crop } = state;
   if (crop === null) return null;
-  const sale = saleOf(state), kg = Math.round((crop.black + crop.over) * 100) / 100, own = Math.min(kg, state.years.at(-1)?.kg ?? kg), rows: readonly (readonly [string, string])[] = [
+  const sale = saleOf(state), kg = onScales(crop), more = state.labour >= HUNT_LABOUR && state.blocks.some((block) => canHunt(state, block)), own = Math.min(kg, state.years.at(-1)?.kg ?? kg), rows: readonly (readonly [string, string])[] = [
     ['Ripe', crop.black > 0 ? weighed(crop.black) : ''], ['Past its best', crop.over >= 0.05 ? `${kilos(crop.over)} kg` : ''], ['Unripe', crop.unripe >= 0.05 ? `${kilos(crop.unripe)} kg` : ''], ['The wrong truffle', crop.rival >= 0.05 ? `${kilos(crop.rival)} kg` : ''],
     ['To the restaurants', sale.restaurant > 0 ? weighed(sale.restaurant) : ''], ['To the broker', sale.broker > 0 ? weighed(sale.broker) : ''], ['Short of your promise', sale.missing > 0 ? weighed(sale.missing) : ''],
   ];
@@ -97,6 +96,7 @@ function Market({ game, state }: Props): ReactElement | null {
       <p>{harvestLine(own, kg, crop, state.bestKg)} A kilo fetches {dollars(kiloPrice(state))} this year.</p>
       <table className="entries"><tbody>{rows.filter(([, value]) => value !== '').map(([what, value]) => <tr key={what}><th scope="row">{what}</th><td>{value}</td></tr>)}
         <tr className="sum"><th scope="row">Sold for</th><td className="green">{dollars(sale.money - sale.lost)}</td></tr>{sale.freight > 0 && <tr><th scope="row">Washing, grading, freight</th><td className="red">{dollars(-sale.freight)}</td></tr>}{sale.fine > 0 && <tr><th scope="row">For the broken promise</th><td className="red">{dollars(-sale.fine)}</td></tr>}</tbody></table>
+      {more && <p className="goal">Once it is sold, there are no more hunts this winter.</p>}
       <div className="row"><button type="button" className="go dim" data-testid="keep" onClick={() => { game.weigh(false); }}>Not yet</button><button type="button" className="go" data-testid="sell" onClick={() => { game.sell(); }}>Sell</button></div>
     </Sheet>
   );

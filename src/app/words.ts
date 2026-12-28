@@ -1,9 +1,15 @@
 /** How numbers and seasons are put. */
 import { GOAL, seasonOf, yearOf, YEARS, type Season } from '@game/content';
-import type { GameState } from '@game/state';
+import type { Crop, GameState } from '@game/state';
 export const dollars = (amount: number): string => `${amount < 0 ? '−' : ''}$${Math.abs(Math.round(amount)).toLocaleString('en-NZ')}`;
 /** Whole from 10 on, but what falls short of the goal is never rounded up to it. */
 export const kilos = (kg: number): string => `${kg < 10 ? Math.round(kg * 10) / 10 : kg < GOAL.kg && Math.round(kg) >= GOAL.kg ? Math.floor(kg * 10) / 10 : Math.round(kg)}`;
+/** A weight on the scales. What is there is never nothing, however little. */
+export const weighed = (kg: number): string => (kg > 0 && kilos(kg) === '0' ? 'Under 50 g' : `${kilos(kg)} kg`);
+/** What the scales would show of the basket. */
+export const onScales = (crop: Crop | null): number => Math.round(((crop?.black ?? 0) + (crop?.over ?? 0)) * 100) / 100;
+/** Whether there is anything in it to take to market. */
+export const laden = (crop: Crop | null): boolean => crop !== null && crop.black + crop.over + crop.unripe + crop.rival > 0;
 export const count = (n: number, one: string, more = `${one}s`): string => `${n} ${n === 1 ? one : more}`;
 export const SEASON_NAMES: Readonly<Record<Season, string>> = { spring: 'Spring', summer: 'Summer', autumn: 'Autumn', winter: 'Winter' };
 export const whenOf = (season: number): string => `${SEASON_NAMES[seasonOf(season)]}, year ${yearOf(season)}`;
@@ -19,9 +25,9 @@ export const TREE_WORDS = { hazel: { name: 'Hazel', does: 'First fruit about yea
  * For the Kennel while it offers no hunt: when the next one comes. It says no more than the season and the basket show, and nothing of how often one can go out.
  * The `line` is short enough to stay on one with large text on the smallest screen. There is no room for `more` there.
  */
-export function huntWhen({ season, sold, firstTruffle, blocks }: GameState): { readonly line: string; readonly more: string } {
+export function huntWhen({ season, sold, firstTruffle }: GameState): { readonly line: string; readonly more: string } {
   const winter = seasonOf(season) === 'winter', last = yearOf(season) >= YEARS - 1, never = firstTruffle === null ? 'Hazel from about year 4 or 5, oak later.' : '';
-  if (winter && sold) return { line: last || blocks.every(({ tree }) => tree === null) ? 'The harvest is in.' : 'The harvest is in. Next one next winter.', more: '' };
-  if (winter) return { line: 'Nothing to dig this winter.', more: last ? '' : never };
+  if (winter && sold) return { line: 'The harvest is in. End the season.', more: '' };
+  if (winter) return { line: 'Nothing to dig. End the season.', more: last ? '' : never };
   return { line: 'Hunts come in winter, once trees bear.', more: never };
 }
