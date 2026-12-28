@@ -1037,7 +1037,7 @@ it.each([['old enough by then', 0, true], ['planted again this winter', 1, false
   click('Ground'); tap(`block-${block.id}`);
   expect(screen.getByTestId('searched').textContent).toBe(`Searched this winter: 0.4 kg.${again ? ' Again next winter.' : ''}`);
 });
-it.each([['biscotti', 'What Biscotti found still counts.'], ['mudge', 'What Mudge found still counts.'], ['piglet', 'What the piglet found still counts.']] as const)('says after a morning with %s who found something, and that it is over', async (who, words) => {
+it.each([['biscotti', 'Anything Biscotti found still counts.'], ['mudge', 'Anything Mudge found still counts.'], ['piglet', 'Anything the piglet found still counts.']] as const)('says after a morning with %s who found something, and that it is over', async (who, words) => {
   const run = Object.assign(fresh(), who === 'biscotti' ? {} : { dog: newDog(who) }), { game } = await at(run, 'Kennel');
   tap(who === 'biscotti' ? 'way-hire' : 'way-mudge'); tap(`block-${giving({ ...run, crop: null })}`); tap('setout');
   await vi.waitFor(() => { expect(game.outing?.ready).toBe(true); });
