@@ -16,10 +16,17 @@ const snap = async (page: Page, name: string): Promise<void> => { await awake(pa
 const open = async (page: Page): Promise<void> => { await page.goto('./'); await expect(page.getByTestId('start')).toBeVisible({ timeout: 30_000 }); };
 
 const README = readFileSync('README.md', 'utf8');
-/** What the README says of a picture has to be in it. Each of these stands in both, to the letter. */
+/** What the README says of a picture has to be in it, where it can be seen, and not under a sheet or beyond an edge. Each of these stands in both, to the letter. */
 const says = async (page: Page, ...words: readonly string[]): Promise<void> => {
-  for (const word of words) { expect(README.includes(word), `the README says ${word}`).toBe(true); await expect(page.locator('main')).toContainText(word); }
+  for (const word of words) { expect(README.includes(word), `the README says ${word}`).toBe(true); await expect.poll(() => page.evaluate(seen, word), `the picture shows ${word}`).toBe(true); }
 };
+
+/** Runs in the page. The smallest element that holds the words counts, and its middle has to be on top there. */
+const seen = (word: string): boolean => [...document.querySelectorAll('main *')].some((one) => {
+  if (!one.textContent.includes(word) || [...one.children].some((part) => part.textContent.includes(word))) return false;
+  const { x, y, width, height } = one.getBoundingClientRect(), top = document.elementFromPoint(x + width / 2, y + height / 2);
+  return top !== null && (one.contains(top) || top.contains(one)) && x >= 0 && y >= 0 && x + width <= innerWidth && y + height <= innerHeight;
+});
 
 type Stop = (state: GameState) => boolean;
 /** The first orchard with these habits that comes to the moment. It is the same one every time. */
