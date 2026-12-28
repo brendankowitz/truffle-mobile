@@ -12,7 +12,7 @@ import save2 from './__fixtures__/save-2.json?raw';
 import { newProfile, parseProfile, runOf, type Profile } from './profile';
 
 const carry: Carry = { cash: 4_000, reputation: 1, mudge: true };
-const kept: Profile = { ...newProfile(), settings: { sound: false, patient: true, large: true, calm: true }, pages: ['brule'], unread: ['brule'], note: 'Lime first.', orchards: 3, bestKg: 12, wins: 1, carry };
+const kept: Profile = { ...newProfile(), settings: { sound: false, music: false, voices: true, patient: true, large: true, calm: true }, pages: ['brule'], unread: ['brule'], note: 'Lime first.', orchards: 3, bestKg: 12, wins: 1, carry };
 const reload = (run: unknown): Profile => parseProfile(JSON.stringify({ ...kept, run })).profile;
 
 const year = (n: number): GameState['years'][number] => ({ year: n, kg: 0, income: 0, costs: 0, borrowed: 0, repaid: 0, cash: 0 });
@@ -167,7 +167,7 @@ describe('the version of a save', () => {
     // It was left on a morning out, which starts anew, block by block.
     const { harvested, ...run } = old.run as GameState & { harvested?: boolean };
     expect([harvested, run.phase, run.crop?.way]).toEqual([true, 'hunt', 'mudge']);
-    expect(parseProfile(save1)).toStrictEqual({ writable: true, profile: { ...old, version: 3, run: { ...run, years, blocks, phase: 'work', labour: run.labour + 2, hunted: [], sold: false, start: null, crop: null } } });
+    expect(parseProfile(save1)).toStrictEqual({ writable: true, profile: { ...old, version: 3, settings: { ...old.settings, music: true, voices: true }, run: { ...run, years, blocks, phase: 'work', labour: run.labour + 2, hunted: [], sold: false, start: null, crop: null } } });
   });
 
   it.each([['just past the limit', 8.31, 8.3, 8.4], ['just short of it', 7.47, 7.5, 7.4], ['well within', 7.93, 7.9, 7.9], ['older than the ground is now', 8.1, 8.3, 8.3]])('reads anew what it noted of ground %s', (_, ph, noted, read) => {
@@ -212,8 +212,14 @@ describe('the version of a save', () => {
     expect(parseProfile(JSON.stringify({ ...old, run })).profile.run?.blocks[0]?.unsoured).toBeCloseTo(unsoured, 9);
   });
 
+  it('takes music and voices for wanted in a save from before there were any, and keeps its other settings', () => {
+    const { music, voices, ...before } = kept.settings;
+    expect([music, voices]).toEqual([false, true]);
+    expect(parseProfile(JSON.stringify({ ...kept, settings: before })).profile.settings).toEqual({ ...before, music: true, voices: true });
+    expect(reload(null).settings).toEqual(kept.settings);
+  });
   it.each([[[]], [null], ['x'], [[null]], [[7]], [undefined]])('drops the run of a version 1 save whose ledger is %j, and only that', (years) => {
-    expect(parseProfile(JSON.stringify({ ...old, run: { ...old.run, years } }))).toStrictEqual({ writable: true, profile: { ...old, version: 3, run: null } });
+    expect(parseProfile(JSON.stringify({ ...old, run: { ...old.run, years } }))).toStrictEqual({ writable: true, profile: { ...old, version: 3, settings: { ...old.settings, music: true, voices: true }, run: null } });
   });
 
   describe('at the wrong truffle that was passed off', () => {

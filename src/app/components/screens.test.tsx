@@ -570,7 +570,7 @@ it('keeps each switch as it is flipped', async () => {
   const { game, kept } = await title();
   click('Settings'); wait();
   for (const name of [/^Sound/, /^Patient animals/, /^Larger text/, /^Less movement/]) click(name, 'switch');
-  expect(kept.profile().settings).toEqual({ sound: false, patient: true, large: true, calm: false });
+  expect(kept.profile().settings).toEqual({ sound: false, music: true, voices: true, patient: true, large: true, calm: false });
   expect(screen.getByRole('switch', { name: /^Patient animals/ })).toBeChecked();
   expect(screen.getByRole('switch', { name: /^Sound/ })).not.toBeChecked();
   click('Done');

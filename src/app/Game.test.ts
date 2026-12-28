@@ -1100,7 +1100,7 @@ describe('the settings', () => {
     const { game, kept, stage } = await open(store({ settings: newProfile().settings }));
     game.set({ sound: false, large: true, patient: true, calm: true });
     expect(stage.still).toBe(true);
-    expect((await open(kept)).game.profile.settings).toEqual({ sound: false, large: true, patient: true, calm: true });
+    expect((await open(kept)).game.profile.settings).toEqual({ sound: false, music: true, voices: true, large: true, patient: true, calm: true });
   });
   it('make no sound at all with sound off, and some with it on', async () => {
     const play = vi.spyOn(SoundEngine.prototype, 'play'), unlock = vi.spyOn(SoundEngine.prototype, 'unlock');

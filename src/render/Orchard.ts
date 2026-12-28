@@ -177,7 +177,7 @@ export class Orchard {
     if (plot === undefined) return;
     const { below } = look, { known } = block, change = show?.trees[block.id], tile = change === undefined ? tileOf(block, state.season) : 'tile-planted', size = show?.size ?? sizeOf(block, state.season), tree = change === undefined ? (block.tree === null ? null : `${block.tree}-${size}-${seasonOf(state.season)}`) : change.now, open = look.open === null || look.open.includes(block.id), marked = look.marked.includes(block.id), chosen = look.chosen === block.id, focused = look.focused === block.id, done = below ? undefined : look.searched.get(block.id), searched = done !== undefined;
     const mid = known.roots === null ? 0 : (known.roots.lo + known.roots.hi) / 2, bad = known.rival !== null && known.rival.hi > 0, acid = expectedPh(block, state.season), ph = acid === null ? '' : `${(known.ph?.added ?? 0) > 0 ? '~' : ''}${acid.toFixed(1)}`;
-    const shown = [below, tile, tree, block.brule, block.flies, open, marked, chosen, done, focused, look.clues, look.open === null, mid, bad, ph, change?.was].join();
+    const shown = [below, tile, tree, block.brule, block.flies, open, marked, chosen, searched, done, focused, look.clues, look.open === null, mid, bad, ph, change?.was].join();
     if (shown !== plot.shown) {
       plot.shown = shown;
       plot.tile.visible = !below && tile !== null; if (tile !== null) this.#art.dress(plot.tile, tile);

@@ -4,7 +4,10 @@
  * Nothing here ever throws. Sound is decoration: a browser without Web Audio, or one that refuses
  * a context, plays the same game quietly.
  */
+import type { VoiceId } from '../../story/voices';
 import type { Cue } from './cues';
+import type { Piece } from './recorded';
+import { Recordings } from './Recordings';
 import { createOutput, cueSeconds, playCue } from './synth';
 import { isAlert, VoiceLimiter } from './VoiceLimiter';
 
@@ -31,6 +34,7 @@ export class SoundEngine {
   #context: AudioContext | null = null;
   #output: AudioNode | null = null;
   readonly #limiter = new VoiceLimiter();
+  readonly #recordings = new Recordings();
   readonly #interrupted: () => void;
   /** Since when, or null while awake. */
   #asleep: number | null = null;
@@ -55,6 +59,8 @@ export class SoundEngine {
         // Only Safari has this state, and the types do not know it.
         context.onstatechange = () => { if ((context.state as string) === 'interrupted') this.#interrupted(); };
         this.#output = createOutput(this.#context);
+        const output = this.#output;
+        this.#without(() => { this.#recordings.wake(context, output); });
       }
       if (this.#context.state !== 'running') ignore(this.#context.resume());
     } catch {
@@ -72,14 +78,24 @@ export class SoundEngine {
     try {
       // Alerts first, so that the ordinary noise of a busy frame cannot take their place.
       for (const cue of [...cues].sort((a, b) => Number(isAlert(b.name)) - Number(isAlert(a.name)))) {
+        // Two tunes at once are none.
+        if (cue.name === 'pluck' && this.#recordings.musical) continue;
         if (this.#limiter.admit(cue.name, context.currentTime, cueSeconds(cue.name))) {
           playCue(context, output, cue, context.currentTime);
+          if (isAlert(cue.name)) this.#without(() => { this.#recordings.lower(cueSeconds(cue.name)); });
         }
       }
     } catch {
       this.close();
     }
   }
+
+  /** The recorded music for this place, or none. */
+  music(piece: Piece | null): void { this.#without(() => { this.#recordings.play(piece); }); }
+  say(line: VoiceId, begun: () => void): void { this.#without(() => { this.#recordings.say(line, begun); }); }
+  hush(): void { this.#without(() => { this.#recordings.hush(); }); }
+  /** Whatever goes wrong with a recording, the effects go on. */
+  #without(act: () => void): void { try { act(); } catch { /* Then there is none. */ } }
 
   suspend(): void {
     // Told twice, as when the headphones come out in a pocket, it has slept since the first time.
@@ -98,6 +114,7 @@ export class SoundEngine {
   /** Cuts off everything, tails included. The next `unlock` starts afresh. */
   close(): void {
     const context = this.#context;
+    this.#without(() => { this.#recordings.sleep(); });
     this.#context = null;
     this.#output = null;
     this.#limiter.reset();

@@ -7,7 +7,7 @@ import { NOTHING, type Carry } from '@game/newGame';
 import { isRun } from '@game/saved';
 import type { Block, GameState } from '@game/state';
 
-export interface Settings { readonly sound: boolean; /** The dog waits as long as it takes. */ readonly patient: boolean; readonly large: boolean; readonly calm: boolean }
+export interface Settings { readonly sound: boolean; /** The recorded ones, which are only heard with the sound on. */ readonly music: boolean; readonly voices: boolean; /** The dog waits as long as it takes. */ readonly patient: boolean; readonly large: boolean; readonly calm: boolean }
 // A release drops a run that it cannot read, and leaves a save with a higher number than its own alone. So the number goes up when a run holds something new: 2 for the other companions, 3 for a winter that goes block by block.
 const VERSION = 3;
 export interface Profile {
@@ -28,7 +28,7 @@ export const browserStore: ProfileStore = {
   // A full or forbidden store must not stop the game.
   write: (text) => { try { localStorage.setItem(KEY, text); return true; } catch { return false; } },
 };
-export const newProfile = (): Profile => ({ version: VERSION, settings: { sound: true, patient: false, large: false, calm: false }, run: null, pages: [], unread: [], note: '', orchards: 0, bestKg: 0, wins: 0, carry: NOTHING });
+export const newProfile = (): Profile => ({ version: VERSION, settings: { sound: true, music: true, voices: true, patient: false, large: false, calm: false }, run: null, pages: [], unread: [], note: '', orchards: 0, bestKg: 0, wins: 0, carry: NOTHING });
 
 const words = (value: unknown): string[] => (Array.isArray(value) ? value.filter((one) => typeof one === 'string') : []);
 const amount = (value: unknown): number => (typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : 0);
@@ -107,7 +107,7 @@ export function parseProfile(text: string | null): { readonly profile: Profile; 
   return {
     writable: true,
     profile: {
-      version: VERSION, settings: { sound: set('sound'), patient: set('patient'), large: set('large'), calm: set('calm') }, run: isRun(run) ? (run as GameState) : null, pages: words(raw['pages']), unread: words(raw['unread']),
+      version: VERSION, settings: { sound: set('sound'), music: set('music'), voices: set('voices'), patient: set('patient'), large: set('large'), calm: set('calm') }, run: isRun(run) ? (run as GameState) : null, pages: words(raw['pages']), unread: words(raw['unread']),
       note: typeof raw['note'] === 'string' ? raw['note'].slice(0, 400) : '', orchards: amount(raw['orchards']), bestKg: amount(raw['bestKg']), wins: amount(raw['wins']),
       carry: { cash: Math.min(12_000, amount(carry['cash'])), reputation: Math.min(2, amount(carry['reputation'])), mudge: carry['mudge'] === true, ...(isCompanion(carry['who']) ? { who: carry['who'] } : {}) },
     },

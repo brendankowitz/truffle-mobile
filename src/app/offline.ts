@@ -29,6 +29,9 @@ export class Offline {
   #registration: ServiceWorkerRegistration | null = null;
   #asked = false;
   #looked = 0;
+  /** Whether music and voices are wanted, and the worker that was told so. */
+  #sounds = false;
+  #told: ServiceWorker | null = null;
   readonly #watchers = new Set<() => void>();
 
   readonly watch = (watcher: () => void): (() => void) => { this.#watchers.add(watcher); return () => { this.#watchers.delete(watcher); }; };
@@ -64,7 +67,14 @@ export class Offline {
       this.#update();
     } catch { /* No net, no room, or not allowed. The next start asks again. */ }
   }
+  /** Has the worker fetch music and voices for playing without a net. Not before the first touch, and as soon as there is a worker. */
+  keepSounds(): void {
+    this.#sounds = true;
+    const worker = this.#registration?.active ?? null;
+    if (worker !== null && worker !== this.#told) { this.#told = worker; worker.postMessage('keep sounds'); }
+  }
   async #see(): Promise<void> {
+    if (this.#sounds) this.keepSounds();
     // Beside a worker at work, one that waits is another release. The first one never waits. But a page that came from the net
     // can be that release already, and one that was taken back can leave this very release waiting.
     const waiting = this.#registration?.active == null ? null : this.#registration.waiting;

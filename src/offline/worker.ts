@@ -41,9 +41,12 @@ if (RETIRED) {
     // Sent when the player taps "A new version is ready", and before that is shown, to know whether it is one.
     if (event.data === 'take over') event.waitUntil(here.skipWaiting());
     else if (event.data === 'mend') event.waitUntil(keeper.mend());
+    else if (event.data === 'keep sounds') event.waitUntil(keeper.keepSounds());
     else if (event.data === 'which') event.ports[0]?.postMessage(keeper.version);
   });
   here.addEventListener('fetch', (event) => {
+    const sound = keeper.soundFor(event.request);
+    if (sound !== null) { event.respondWith(keeper.sound(sound)); return; }
     const file = keeper.fileFor(event.request);
     if (file === null) return;
     event.respondWith(keeper.answer(event.request, file));

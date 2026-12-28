@@ -353,9 +353,10 @@ for (const id of ['skip', 'home'] as const) test(`nor does a morning, which is w
 // The line that says nothing is saved comes by itself, and the rows of the settings move down under it.
 for (const [size, large] of [[SIZES[0], false], [SIZES[2], true]] as const) test(`the line that comes over the settings takes no tap on what it moved, ${size.width}x${size.height}${large ? ' with larger text' : ''}`, async ({ page }) => {
   await page.setViewportSize(size);
-  const row = (name: RegExp): Locator => page.getByRole('switch', { name }), sound = row(/^Sound/), patient = row(/^Patient animals/);
-  const states = (): Promise<(string | null)[]> => page.getByRole('switch').evaluateAll((all) => all.map((one) => one.getAttribute('aria-checked')));
-  let was: (string | null)[] = [];
+  const row = (name: RegExp): Locator => page.getByRole('switch', { name }), patient = row(/^Patient animals/), larger = row(/^Larger text/);
+  // By name, as a build with recordings has more of them.
+  const states = async (): Promise<Record<string, string | null>> => Object.fromEntries(await page.getByRole('switch').evaluateAll((all) => all.map((one) => [one.querySelector('b')?.textContent ?? '', one.getAttribute('aria-checked')] as const)));
+  let was: Record<string, string | null> = {};
   await slip(page, async () => {
     await goOn(page, plain, { settings: { ...newProfile().settings, large } });
     await press(page.getByRole('button', { name: 'Menu' }));
@@ -363,23 +364,24 @@ for (const [size, large] of [[SIZES[0], false], [SIZES[2], true]] as const) test
     await awake(page);
     await page.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; });
     was = await states();
-    const first = await middle(sound), box = await patient.boundingBox();
+    const first = await middle(patient), box = await larger.boundingBox();
     if (box === null) throw new Error('There is no such switch');
     const spot = { x: box.x + box.width / 2, y: box.y + 4 };
     await hold(page);
     await page.touchscreen.tap(first.x, first.y);
     await pass(page, 150);
     await expect(page.getByTestId('unsaved')).toHaveText(/^Nothing is saved/);
-    // Or the tap would tell nothing: another row has come to where the finger goes.
-    expect(await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('[role=switch]')?.querySelector('b')?.textContent, [spot.x, spot.y] as const)).toBe('Sound');
+    // Or the tap would tell nothing: another row has come to where the finger goes, and it can be pressed.
+    expect(await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('[role=switch]')?.querySelector('b')?.textContent, [spot.x, spot.y] as const)).toBe('Patient animals');
+    await expect(patient).toBeEnabled();
     await page.touchscreen.tap(spot.x, spot.y);
   });
   await rest(page, 300);
-  expect(await states()).toEqual(['false', ...was.slice(1)]);
+  expect(await states()).toEqual({ ...was, 'Patient animals': 'true' });
   await awake(page);
-  const now = await middle(patient);
+  const now = await middle(larger);
   await page.touchscreen.tap(now.x, now.y);
-  await expect(patient).toHaveAttribute('aria-checked', 'true');
+  await expect(larger).toHaveAttribute('aria-checked', String(!large));
 });
 
 test('a finger put down as soon as a morning starts leads the dog', async ({ page }) => {

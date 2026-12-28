@@ -17,6 +17,7 @@ class Shelf {
     this.all.set(name, held);
     return Promise.resolve({
       keys: () => Promise.resolve([...held.keys()].map((url) => ({ url }))),
+      delete: (url: string) => Promise.resolve(held.delete(url)),
       match: (url: string) => Promise.resolve(held.get(url)?.clone()),
       put: (url: string, answer: Response) => {
         if (this.room <= 0) return Promise.reject(new DOMException('Full', 'QuotaExceededError'));
@@ -167,5 +168,88 @@ describe('a new release', () => {
     shelf.all.set('another game', new Map());
     await keeper(shelf, NEW, gone).leave();
     expect([...shelf.all.keys()]).toEqual(['another game']);
+  });
+});
+
+describe('music and voices', () => {
+  const SOUNDS = 'trufflewick-sound /truffle-mobile/', one = { ...OLD, sounds: { 'sound/a.mp3?v=1': 'sha256-a', 'sound/b.mp3?v=1': 'sha256-b' } }, two = { ...NEW, sounds: { 'sound/a.mp3?v=1': 'sha256-a', 'sound/b.mp3?v=2': 'sha256-c' } };
+  const heard = async (from: Keeper, file: string): Promise<string> => (await from.sound(file)).text(), kept = (shelf: Shelf): string[] => [...(shelf.all.get(SOUNDS)?.keys() ?? [])].map((url) => url.slice(HOME.length)).sort();
+  it('are known by their address, also those of another release', () => {
+    const here = keeper(new Shelf(), one, gone), asked = (url: string, method = 'GET'): string | null => here.soundFor({ url, method });
+    expect(asked(`${HOME}sound/a.mp3?v=1`)).toBe('sound/a.mp3?v=1');
+    for (const url of [`${HOME}sound/a.mp3`, `${HOME}sound/LICENSE.txt?v=1`, 'https://elsewhere.test/sound/a.mp3?v=1', HOME]) expect(asked(url)).toBeNull();
+    expect(asked(`${HOME}sound/a.mp3?v=1`, 'POST')).toBeNull();
+    expect(asked(`${HOME}sound/b.mp3?v=2`)).toBe('sound/b.mp3?v=2');
+  });
+  it('are not waited for by a release', async () => {
+    const site = net('one');
+    await keeper(new Shelf(), one, site).fill();
+    expect(askedOf(site).filter((file) => file.startsWith('sound/'))).toEqual([]);
+  });
+  it('play without a net once they were fetched, each checked and only once', async () => {
+    const shelf = new Shelf(), site = net('one'), here = keeper(shelf, one, site);
+    await Promise.all([here.keepSounds(), heard(here, 'sound/a.mp3?v=1'), heard(here, 'sound/a.mp3?v=1')]);
+    expect(askedOf(site)).toEqual(['sound/a.mp3?v=1', 'sound/b.mp3?v=1']);
+    expect(site).toHaveBeenCalledWith(`${HOME}sound/a.mp3?v=1`, expect.objectContaining({ integrity: 'sha256-a' }));
+    expect(await heard(keeper(shelf, one, gone), 'sound/b.mp3?v=1')).toBe('one sound/b.mp3?v=1');
+  });
+  it('are fetched by a new release only where they have changed, and the old ones go with the old release', async () => {
+    const shelf = new Shelf(), site = net('two');
+    await keeper(shelf, one, net('one')).fill(); await keeper(shelf, one, net('one')).keepSounds();
+    await keeper(shelf, two, net('two')).fill();
+    await keeper(shelf, one, gone).tidy();
+    await keeper(shelf, two, site).keepSounds();
+    expect(askedOf(site)).toEqual(['sound/b.mp3?v=2']);
+    await keeper(shelf, two, gone).tidy();
+    expect(kept(shelf)).toEqual(['sound/a.mp3?v=1', 'sound/b.mp3?v=2']);
+    await keeper(shelf, two, gone).leave();
+    expect(shelf.all.size).toBe(0);
+  });
+  it('play on in a window of the old release, without a net too, after another window has taken the new one', async () => {
+    const shelf = new Shelf(), site = net('two');
+    await keeper(shelf, one, net('one')).keepSounds();
+    expect(await heard(keeper(shelf, two, gone), 'sound/b.mp3?v=1')).toBe('one sound/b.mp3?v=1');
+    shelf.all.delete(SOUNDS);
+    expect(await heard(keeper(shelf, two, site), 'sound/b.mp3?v=1')).toBe('two sound/b.mp3?v=1');
+    expect(kept(shelf)).toEqual([]);
+    await heard(keeper(shelf, two, site), 'sound/b.mp3?v=2');
+    expect(site).toHaveBeenLastCalledWith(`${HOME}sound/b.mp3?v=2`, expect.objectContaining({ integrity: 'sha256-c' }));
+  });
+  it('of a later release stay as long as it does, after going back to an old one', async () => {
+    const shelf = new Shelf();
+    for (const which of [one, two]) { await keeper(shelf, which, net(which.version)).fill(); await keeper(shelf, which, net(which.version)).keepSounds(); }
+    await keeper(shelf, one, gone).tidy();
+    expect(kept(shelf)).toEqual(['sound/a.mp3?v=1', 'sound/b.mp3?v=1', 'sound/b.mp3?v=2']);
+    await keeper(shelf, two, gone).tidy();
+    expect(kept(shelf)).toEqual(['sound/a.mp3?v=1', 'sound/b.mp3?v=2']);
+  });
+  it('are heard, though not kept, on a phone that is full, and go without one that is missing', async () => {
+    const shelf = new Shelf(); shelf.room = 0;
+    expect(await heard(keeper(shelf, one, net('one')), 'sound/a.mp3?v=1')).toBe('one sound/a.mp3?v=1');
+    const missing = keeper(new Shelf(), one, (url) => (typeof url === 'string' && url.includes('/a.mp3') ? Promise.resolve(new Response('Gone', { status: 404 })) : net('one')(url))), kepts = new Shelf();
+    expect((await missing.sound('sound/a.mp3?v=1')).status).toBe(404);
+    await keeper(kepts, one, net('one', 'a.mp3?v=1')).keepSounds();
+    expect(kept(kepts)).toEqual(['sound/b.mp3?v=1']);
+  });
+  it('make room for the game itself', async () => {
+    const shelf = new Shelf();
+    await keeper(shelf, one, net('one')).keepSounds(); shelf.room = 1;
+    await expect(keeper(shelf, one, net('one')).fill()).rejects.toThrow('Full');
+    expect(shelf.all.size).toBe(0);
+  });
+  it('go before a new release that would not fit beside them, which then comes at once', async () => {
+    const shelf = new Shelf(), drop = shelf.delete;
+    await keeper(shelf, one, net('one')).fill(); await keeper(shelf, one, net('one')).keepSounds();
+    shelf.room = 2; shelf.delete = (name) => { if (name === SOUNDS) shelf.room += 2; return drop(name); };
+    await keeper(shelf, two, net('two')).fill();
+    expect([...shelf.all.keys()]).toEqual([`${FAMILY}one`, `${FAMILY}two`]);
+    expect(await read(keeper(shelf, two, gone), 'index.html')).toBe('two index.html');
+  });
+  it('are fetched in vain once at most by each start on a phone that has room for some', async () => {
+    const shelf = new Shelf(), many = { ...OLD, sounds: Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`sound/${i}.mp3?v=1`, 'sha256-a'])) }, first = net('one'), next = net('one');
+    shelf.room = 3;
+    await keeper(shelf, many, first).keepSounds(); await keeper(shelf, many, next).keepSounds();
+    expect([askedOf(first).length, askedOf(next)]).toEqual([4, ['sound/3.mp3?v=1']]);
+    expect(await heard(keeper(shelf, many, net('one')), 'sound/7.mp3?v=1')).toBe('one sound/7.mp3?v=1');
   });
 });
