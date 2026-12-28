@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } fr
 import { newDog } from '@game/cards';
 import { COMPANIONS } from '@game/content';
 import { NATURE } from '@game/dog';
+import { cropOf } from '@game/ground';
 import { FIELD, praise, pull, type Hunt, type Spot } from '@game/hunt';
 import { newGame } from '@game/newGame';
 import type { GameState, Phase } from '@game/state';
@@ -38,7 +39,8 @@ async function playing(run: GameState, profile: Partial<Profile> = {}): Promise<
   up.game.goOn();
   return { ...up, state: up.game.state as GameState };
 }
-const winter = (): GameState => reach((s) => s.phase === 'work' && s.season > 26 && hasFruit(s) && s.hunted.length === 0 && s.labour >= 3 && s.cash > 1000 && s.seen.includes('wrong'));
+/** A winter to hunt in, with truffle under block 5, where the tests go. */
+const winter = (): GameState => reach((s) => s.phase === 'work' && s.season > 26 && hasFruit(s) && s.hunted.length === 0 && s.labour >= 3 && s.cash > 1000 && s.seen.includes('wrong') && s.blocks.some((block) => block.id === 5 && cropOf(s, block).black > 0.5));
 
 const look = (state: DocumentVisibilityState): void => { vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(state); document.dispatchEvent(new Event('visibilitychange')); };
 
