@@ -15,7 +15,7 @@ export class Passing {
   /** Both over the trees: treetops lie in the shadow too. */
   readonly shadows = new Container(); readonly air = new Container();
   /** Where the companion can be, besides among the trees. */
-  readonly back = new Container(); readonly front = new Container();
+  readonly back = new Container(); readonly gate = new Container(); readonly front = new Container();
   readonly #art: Art; readonly #trees: Container;
   readonly #dark: readonly Sprite[] = Array.from({ length: 3 }, () => new Sprite());
   readonly #bits: readonly Sprite[] = Array.from({ length: 9 }, () => new Sprite()); readonly #snow: readonly Graphics[];
@@ -59,7 +59,7 @@ export class Passing {
     one.visible = frame !== null; one.texture = frame ?? Texture.EMPTY;
     if (walker === null || frame === null) { if (one.parent !== this.back) this.back.addChild(one); return; }
     one.position.copyFrom(walker); one.alpha = walker.alpha;
-    const home = ({ back: this.back, front: this.front, trees: this.#trees } satisfies Record<Layer, Container>)[walker.layer];
+    const home = ({ back: this.back, gate: this.gate, front: this.front, trees: this.#trees } satisfies Record<Layer, Container>)[walker.layer];
     if (home === this.#trees) home.addChildAt(one, walker.over); else home.addChild(one);
   }
 }
