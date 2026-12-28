@@ -22,7 +22,7 @@ export type Tree = keyof typeof TREES;
 /** `room` is how much further the roots can fill, and `reach` how many blocks one labour plants. Rolling your own roots in spores is slow work. */
 export const STOCKS = {
   certified: { price: 70, roots: [60, 80], rival: 0.03, mating: 24, room: 28, reach: 5 },
-  bargain: { price: 30, roots: [0, 70], rival: 0.25, mating: 40, room: 8, reach: 5 },
+  bargain: { price: 30, roots: [0, 70], rival: 0.25, mating: 40, room: 4, reach: 5 },
   diy: { price: 14, roots: [20, 50], rival: 0.15, mating: 34, room: 8, reach: 3 },
 } as const;
 export type Stock = keyof typeof STOCKS;
