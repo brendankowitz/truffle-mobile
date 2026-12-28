@@ -35,7 +35,7 @@ function sounding(sound: string, name: string): string {
 }
 function fileOf(site: Site, name: string): Buffer | string {
   if (site.sound !== null && (name === 'index.html' || name === 'sw.js')) return sounding(site.sound, name);
-  if (name.startsWith('sound/')) return TONE;
+  if (site.sound !== null && name.startsWith('sound/')) return TONE;
   const file = readFileSync(`dist/${name}`);
   if (site.release === 'first' || (name !== 'index.html' && name !== 'sw.js')) return file;
   const page = readFileSync('dist/index.html', 'utf8'), version = /name="release" content="(\w+)"/.exec(page)?.[1] ?? '';
@@ -72,6 +72,8 @@ const takeOver = async (page: Page, to: Release): Promise<void> => {
   await page.getByTestId('fresh').tap({ timeout: 60_000 });
   await expect(page.locator('body')).toHaveAttribute('data-release', to, { timeout: 60_000 });
 };
+/** How many files the phone has of each release, the oldest first. Music and voices are kept apart from them. */
+const releases = (page: Page): Promise<number[]> => page.evaluate(async (family) => Promise.all((await caches.keys()).filter((name) => name.startsWith(family)).map(async (name) => (await (await caches.open(name)).keys()).length)), `trufflewick ${HOME} `);
 const release = (page: Page): Promise<string | null> => page.locator('body').getAttribute('data-release');
 
 test('after one visit the whole game starts and plays without a net', async ({ page, site, context }) => {
@@ -100,7 +102,7 @@ test('after one visit the whole game starts and plays without a net', async ({ p
 test('a visit cut short leaves the game as it was, and the next one fetches the rest', async ({ page, site, context }) => {
   await page.goto(site.url);
   await title(page);
-  await expect.poll(async () => page.evaluate(async () => { const [name] = await caches.keys(); return name === undefined ? 0 : (await (await caches.open(name)).keys()).length; })).toBeGreaterThan(5);
+  await expect.poll(async () => (await releases(page))[0] ?? 0).toBeGreaterThan(5);
   site.down = true;
   await expect(page.getByTestId('start')).toBeVisible();
   await page.close();
@@ -142,7 +144,7 @@ test('a new version waits until the player taps, and keeps the save', async ({ p
   await expect(page.getByTestId('continue')).toContainText('Go on');
   expect((await saved(page)).run?.seed).toBe(save);
   await page.reload();
-  await expect.poll(() => page.evaluate(async () => (await caches.keys()).length)).toBe(1);
+  await expect.poll(async () => (await releases(page)).length).toBe(1);
 });
 
 test('a new version takes over by itself once the game has been closed', async ({ page, site, context }) => {
@@ -247,7 +249,7 @@ test('going back to an earlier release finds all its files, also after two windo
   await other.close();
   await page.reload();
   await title(page);
-  const sizes = (): Promise<number[]> => page.evaluate(async () => Promise.all((await caches.keys()).map(async (name) => (await (await caches.open(name)).keys()).length)));
+  const sizes = (): Promise<number[]> => releases(page);
   await page.waitForTimeout(1000);
   const [first, second] = await sizes();
   expect(first).toBeGreaterThan(5);
@@ -263,7 +265,7 @@ test('what was dropped is fetched again at once, also while another window holds
   await title(other);
   await page.goto(`${site.url}?fresh`);
   await title(page);
-  const whole = async (): Promise<number> => page.evaluate(async () => { let most = 0; for (const name of await caches.keys()) most = Math.max(most, (await (await caches.open(name)).keys()).length); return most; });
+  const whole = async (): Promise<number> => Math.max(0, ...await releases(page));
   const all = /"files":\{[^}]*\}/.exec(readFileSync('dist/sw.js', 'utf8'))?.[0].match(/sha256-/g)?.length ?? 0;
   expect(all).toBeGreaterThan(20);
   await expect.poll(whole, { timeout: 60_000 }).toBeGreaterThanOrEqual(all);
