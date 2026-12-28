@@ -3,11 +3,14 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { COMPANIONS, type Companion } from '@game/content';
+import { createRng } from '@game/rng';
+import { live } from './alive';
 import { Animal } from './components/Animal';
 import { Chooser } from './components/Chooser';
 import { Face } from './components/Parts';
 import frames from '../../design/art/frames.json';
 import type { Person } from '../story/people';
+import type { Beat } from './life';
 
 const FRAMES = frames as unknown as Readonly<Record<string, readonly number[]>>;
 const LINE = 'Hot. Look at the water, then at the sky.';
@@ -207,6 +210,17 @@ it('makes nothing while somebody has a finger or a key on the page, nor right af
   await ready();
   expect(kept.size).toBe(7);
 });
+it.each([['before the first', 200, 0], ['between two', 700, 1]] as const)('makes nothing on a hidden page and has no timer there, and goes on once that is seen again: %s', async (_, after, least) => {
+  render(<Animal who="biscotti" still={false} />); await vi.advanceTimersByTimeAsync(after);
+  hide(true); const made = kept.size;
+  expect(made).toBeGreaterThanOrEqual(least); expect(made).toBeLessThan(7);
+  await vi.advanceTimersByTimeAsync(1_000);
+  expect([kept.size, vi.getTimerCount()]).toEqual([made, 0]);
+  await vi.advanceTimersByTimeAsync(600_000);
+  expect([kept.size, vi.getTimerCount()]).toEqual([made, 0]);
+  hide(false); await ready();
+  expect(kept.size).toBe(7);
+});
 it('does not pile up when all five are looked at quickly, and lets go of whoever is no longer chosen', async () => {
   roomy(); render(chooser()); await ready();
   const before = drawn.length;
@@ -253,6 +267,41 @@ it('begins a tilt from the start after it was out of sight in the middle of one'
   while (poseOf(box) === 'rest') vi.advanceTimersByTime(10);
   expect([two, three]).not.toContain(poseOf(box));
 });
+it('puts one of a row to rest at once when it goes out of sight, and leaves it out while the others go on', async () => {
+  const rng = createRng(3); vi.mocked(Math.random).mockImplementation(() => rng.next());
+  roomy(); render(chooser()); await ready();
+  const picture = (who: Companion): HTMLImageElement => { const one = tile(who)?.querySelector<HTMLImageElement>(':scope > img'); if (one == null) throw new Error('There is no picture'); return one; }, row = COMPANIONS.filter((who) => who !== 'mudge'), shut = (): Companion[] => row.filter((who) => picture(who).style.visibility === 'hidden');
+  const met = (ms: number): Set<Companion> => { const all = new Set<Companion>(); for (let t = 0; t < ms; t += 45) { vi.advanceTimersByTime(45); for (const who of shut()) all.add(who); } return all; };
+  while (shut().length === 0) vi.advanceTimersByTime(20);
+  const [away] = shut(); if (away === undefined) throw new Error('Nobody blinks');
+  sight?.([{ target: picture(away), isIntersecting: false }]);
+  expect(shut()).toEqual([]);
+  expect(met(120_000)).toEqual(new Set(row.filter((who) => who !== away)));
+  sight?.([{ target: picture(away), isIntersecting: true }]);
+  expect(shut()).not.toContain(away);
+  expect(met(120_000)).toEqual(new Set(row));
+});
+it('lets nobody of a row come back in the middle of a movement', async () => {
+  // The second of two tilts its head, over and over, a second to a pose.
+  function* tilts(): Generator<Beat, never, undefined> { for (;;) { yield { pose: null, ms: 1_000 }; for (const pose of ['tilt1', 'tilt2', 'tilt3']) yield { pose, ms: 1_000, who: 1 }; } }
+  const { container } = render(<><span><img alt="" /></span><span><img alt="" /></span></>), [first, second] = [...container.querySelectorAll('img')]; if (first === undefined || second === undefined) throw new Error('There is no row');
+  const stop = live(([[first, 'mudge'], [second, 'beagle']] as const).map(([image, who]) => [image, { rest: `kennel-${who}`, strip: `idle-${who}`, parts: ['tilt1', 'tilt2', 'tilt3'] }]), tilts);
+  await vi.advanceTimersByTimeAsync(4_000);
+  const box = second.parentElement, next = (): string => { const was = poseOf(box); let now = was; for (let t = 0; now === was && t < 10_000; t += 10) { vi.advanceTimersByTime(10); now = poseOf(box); } return now; };
+  while (next() !== 'rest');
+  const one = next(), two = next();
+  expect(new Set(['rest', one, two]).size).toBe(3);
+  sight?.([{ target: second, isIntersecting: false }]);
+  expect(poseOf(box)).toBe('rest');
+  sight?.([{ target: second, isIntersecting: true }]);
+  // What it was at would have two seconds more to go.
+  for (let t = 0; t < 2_500; t += 10) { expect(poseOf(box)).toBe('rest'); vi.advanceTimersByTime(10); }
+  expect(next()).toBe(one);
+  // Neither if all of them were away in between.
+  next(); for (const isIntersecting of [false, true]) sight?.([first, second].map((target) => ({ target, isIntersecting })));
+  expect(poseOf(box)).toBe('rest'); expect(next()).toBe(one);
+  stop();
+});
 it('leaves the animals at rest with less movement', async () => {
   roomy(); const { rerender } = render(chooser(true)); await ready();
   expect([drawn, vi.getTimerCount(), document.querySelector('.poses')]).toEqual([[], 0, null]);
@@ -260,6 +309,16 @@ it('leaves the animals at rest with less movement', async () => {
   expect(poses(large('mudge'))).toBe(7);
   rerender(chooser(true)); await come();
   expect([kept.size, vi.getTimerCount(), document.querySelector('.poses')]).toEqual([0, 0, null]);
+});
+it('never asks for a picture that is let go of as soon as it is made, because the choice changed meanwhile', async () => {
+  const late: (() => void)[] = [], asked: string[] = [];
+  vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((done) => { late.push(() => { done(new Blob()); }); });
+  HTMLImageElement.prototype.decode = function () { asked.push(this.src); return Promise.resolve(); };
+  const { rerender } = render(<Animal who="biscotti" still={false} />); await ready();
+  expect(late).toHaveLength(1);
+  rerender(<Animal who="biscotti" still />);
+  late[0]?.(); await come();
+  expect([asked.filter((src) => src.startsWith('blob')), kept.size]).toEqual([[], 0]);
 });
 it('puts nothing on an animal that was put to rest while its poses were being unpacked', async () => {
   const late: (() => void)[] = [];

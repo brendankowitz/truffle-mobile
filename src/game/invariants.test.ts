@@ -20,10 +20,9 @@ const at = (seed: number, state: GameState, command: Command): string => `seed $
 
 /** Which commands a phase listens to. Every other one is to be ignored. */
 const HEARD: Readonly<Record<Phase, readonly Command['type'][]>> = {
-  work: ['job', 'buy', 'work', 'train', 'borrow', 'repay', 'repayFerris', 'sign', 'harvest', 'end'],
+  work: ['job', 'buy', 'work', 'train', 'borrow', 'repay', 'repayFerris', 'sign', 'harvest', 'sell', 'end'],
   event: ['answer', 'guess', 'goOn'],
   hunt: ['hunted'],
-  market: ['sell'],
   evening: ['card'],
   lifeline: ['lifeline'],
   won: ['stay', 'finish'],
@@ -83,12 +82,15 @@ function refused(state: GameState, command: Command): string | null {
     case 'sign': return seasonOf(state.season) !== 'autumn' ? 'bad season' : (CONTRACTS as readonly number[]).includes(command.kg) ? null : 'contract size not offered';
     case 'harvest':
       if (seasonOf(state.season) !== 'winter') return 'bad season';
-      if (state.harvested) return 'second harvest';
-      if (labour < 2) return 'too little labour';
+      if (state.sold) return 'sold already';
+      if (labour < 1) return 'too little labour';
       if (command.way === 'mudge' && dog === null) return 'no dog';
-      if (command.way === 'hire' && cash < 750) return 'cannot pay the handler';
-      if (!Number.isInteger(command.start) || command.start < 0 || command.start >= BLOCKS) return 'no such block';
+      if (command.way === 'hire' && cash < 150) return 'cannot pay the handler';
+      if (!Number.isInteger(command.block) || command.block < 0 || command.block >= BLOCKS) return 'no such block';
+      if (state.hunted.includes(command.block)) return 'searched already';
+      if (state.blocks[command.block]?.tree === null) return 'bare block';
       return hasFruit(state) ? null : 'nothing to find';
+    case 'sell': return state.crop === null ? 'empty basket' : null;
     case 'hunted': return command.result !== null && [command.result.found, command.result.of, command.result.quality].some((value) => !Number.isFinite(value) || value < 0) ? 'a morning that cannot be' : null;
     case 'answer': {
       if (event?.step !== 'ask') return 'answered already';
@@ -152,12 +154,12 @@ describe('a run', () => {
       for (const make of Object.values(ANY)) tryOn(seed, over, make(rng));
       run(seed, nearWin(seed));
     }
-    expect([...phases].sort()).toEqual(['evening', 'event', 'hunt', 'lifeline', 'market', 'won', 'work']);
+    expect([...phases].sort()).toEqual(['evening', 'event', 'hunt', 'lifeline', 'won', 'work']);
     // Or else the test would prove less than it says.
     const unheard = Object.entries(HEARD).flatMap(([phase, heard]) => Object.keys(ANY).filter((type) => !(heard as readonly string[]).includes(type)).map((type) => `${type} in ${phase}`));
     expect(unheard.filter((why) => !met.has(why))).toEqual([]);
     expect([...met]).toEqual(expect.arrayContaining([
-      'too little labour', 'too little money', 'unfit block', 'bad season', 'second harvest', 'no dog', 'no debt', 'contract size not offered', 'tour before the first truffle', 'an answer that cannot be afforded',
+      'too little labour', 'too little money', 'unfit block', 'bad season', 'searched already', 'sold already', 'bare block', 'empty basket', 'no dog', 'no debt', 'contract size not offered', 'tour before the first truffle', 'an answer that cannot be afforded',
       'no such block', 'no such companion',
     ]));
   });
@@ -181,7 +183,7 @@ describe('a run', () => {
       endings.add(end.ending ?? 'none');
       if (end.dog !== null) companions.add(end.dog.name);
     }
-    expect([...phases].sort()).toEqual(['evening', 'event', 'hunt', 'lifeline', 'market', 'over', 'won', 'work']);
+    expect([...phases].sort()).toEqual(['evening', 'event', 'hunt', 'lifeline', 'over', 'won', 'work']);
     expect([...endings].sort()).toEqual(['fallow', 'short', 'won']);
     expect([...companions].sort()).toEqual([...COMPANIONS].sort());
   });
@@ -222,12 +224,31 @@ describe('a run', () => {
   });
 });
 
+describe('a winter', () => {
+  it('takes one labour for each block searched, no block twice, and sells whatever was found before it is over', () => {
+    let left = 0, most = 0;
+    for (const seed of SEEDS) {
+      randomRun(seed, (state, command) => {
+        const { labour, crop, hunted } = copy(state), where = at(seed, state, command);
+        apply(state, command);
+        expect(new Set(state.hunted).size, where).toBe(state.hunted.length);
+        if (command.type === 'harvest') expect(labour - state.labour, where).toBe(state.hunted.length - hunted.length);
+        // A basket goes nowhere but to market, whoever takes it there.
+        if (crop !== null && state.crop === null) { expect(state.sold, where).toBe(true); if (command.type === 'end') left += 1; else expect(['sell', 'finish'], where).toContain(command.type); }
+        if (state.crop !== null) expect(seasonOf(state.season), where).toBe('winter');
+        most = Math.max(most, state.hunted.length);
+      });
+    }
+    // Or else the test would prove less than it says.
+    expect([left > 0, most > 2]).toEqual([true, true]);
+  });
+});
+
 describe('the market sheet', () => {
   it('shows exactly what selling books, for any crop, contract, quality, market, chef and lifeline', () => {
     for (let seed = 0; seed < 2_000; seed += 1) {
       const rng = createRng(seed), upTo = (most: number): number => (rng.next() < 0.2 ? 0 : Math.round(rng.next() * most * 100) / 100);
       const state = newGame(seed);
-      state.phase = 'market';
       state.crop = { black: upTo(60), over: upTo(8), unripe: upTo(20), rival: upTo(10), quality: 0.4 + rng.next() * 0.8, way: 'hire' };
       state.signed = CONTRACTS[Math.floor(rng.next() * CONTRACTS.length)] ?? 0;
       state.market = 0.5 + rng.next() * 1.5;
@@ -237,7 +258,7 @@ describe('the market sheet', () => {
       expect(sale.restaurant + sale.missing, `seed ${seed}`).toBeCloseTo(signed, 9);
       apply(state, { type: 'sell' });
       expect(state.cash - cash, `seed ${seed}`).toBe(sale.money - sale.lost - sale.fine - sale.freight);
-      expect([state.signed, state.crop], `seed ${seed}`).toEqual([0, null]);
+      expect([state.signed, state.crop, state.sold], `seed ${seed}`).toEqual([0, null, true]);
     }
   });
 });
@@ -245,7 +266,7 @@ describe('the market sheet', () => {
 describe('the worth of a morning', () => {
   it('is never above that of the best grade, so that a sale cannot book more than a save can hold', () => {
     const state = newGame(1);
-    state.phase = 'hunt';
+    Object.assign(state, { phase: 'hunt', start: 0, hunted: [0] });
     state.crop = { black: 0, over: 0, unripe: 0, rival: 0, quality: 1, way: 'hire' };
     apply(state, { type: 'hunted', result: { found: 3, of: 5, quality: 1e308 } });
     expect(state.crop.quality).toBeCloseTo(0.4 + 0.6 * 1.2, 10);

@@ -1,0 +1,6 @@
+The licence of Trufflewick (MIT) covers its code. It does not cover the recordings in this folder.
+
+music-*.mp3 was made with Suno and voice-*.mp3 with ElevenLabs, which are AI. They are here to be heard in the game, and
+no licence is given to use them anywhere else.
+
+The game plays without them.

@@ -143,6 +143,8 @@ test.describe('two fingers', () => {
     await expect(page.getByTestId('skip')).toBeEnabled();
     await small(page, fingers, [195, 400]);
     await lead(page, walk(morningOf(run, { patient: true })));
+    // A finger that comes down in the half second after the dog sat makes the click after it a slip too.
+    await awake(page);
     // What the dog says is no part of the rows.
     await pinch(page, fingers, [195, (await free(page)).bottom + 30]);
     expect(await scale(page)).toBeGreaterThan(1.5);

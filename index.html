@@ -27,7 +27,7 @@
       // Drops what this phone has kept of the game, in case that is what does not work, but not the save. First the net has to
       // answer with this very page, or a phone without one would lose a game that it can still play.
       function drop(then) {
-        var home = new URL('./', location.href), mine = 'trufflewick ' + home.pathname + ' ', left = false, newest = null;
+        var home = new URL('./', location.href), mine = 'trufflewick ' + home.pathname + ' ', sounds = 'trufflewick-sound ' + home.pathname, left = false, newest = null;
         function leave() { if (!left) { left = true; then(newest); } }
         // Neither a net nor a phone's storage may keep the player waiting for good.
         setTimeout(leave, 10000);
@@ -36,7 +36,7 @@
           newest = (/<meta name="release" content="(\w*)"/.exec(page) || ['', ''])[1];
           return Promise.all([
             navigator.serviceWorker && navigator.serviceWorker.getRegistration().then(function (worker) { return worker && worker.unregister(); }),
-            window.caches && caches.keys().then(function (names) { return Promise.all(names.map(function (name) { return name.indexOf(mine) === 0 && caches.delete(name); })); })
+            window.caches && caches.keys().then(function (names) { return Promise.all(names.map(function (name) { return (name.indexOf(mine) === 0 || name === sounds) && caches.delete(name); })); })
           ]);
         }).then(leave, leave);
       }

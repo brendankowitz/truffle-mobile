@@ -3,8 +3,9 @@ import type { CardId } from '@game/cards';
 import { BLOCKS, CONTRACTS, GOAL, seasonOf, yearOf, type Companion, type JobId, type Stock, type Tree } from '@game/content';
 import { creditLeft } from '@game/money';
 import { newGame } from '@game/newGame';
+import { createRng, mixSeed } from '@game/rng';
 import type { GameState, Way } from '@game/state';
-import { apply, billOf, fits, hasFruit } from '@game/step';
+import { apply, billOf, canHunt, fits } from '@game/step';
 
 export interface Habits {
   readonly doses: number; readonly tree: (id: number) => Tree; readonly stock: Stock; readonly fence: boolean; readonly water: boolean; readonly tests: boolean; readonly tends: boolean; readonly top: boolean;
@@ -15,6 +16,12 @@ export interface Habits {
   readonly buysIn?: number;
   /** Cards that it will not take. It takes the other one. */
   readonly refuses?: readonly CardId[];
+  /** How many blocks it plants, and all of them if not said. */
+  readonly plants?: number;
+  /** Looks anywhere, and pays no heed to flies, rings or Ferris. */
+  readonly blind?: boolean;
+  /** The most mornings it goes out in a winter, and as many as it has labour for if not said. */
+  readonly hunts?: number;
 }
 export const CAREFUL: Habits = { doses: 3, tree: () => 'hazel', stock: 'certified', fence: true, water: true, tests: true, tends: true, top: true, way: 'hire', works: true, signs: 0.7, repays: true, well: 0.7, borrows: false };
 /** Goes without water, and so will not take the card that brings it. */
@@ -34,14 +41,19 @@ export function workAll(state: GameState, job: JobId, more: Trees = {}, which: (
 
 export function play(seed: number, habits: Habits, until: (state: GameState) => boolean = () => false): Run {
   const state = newGame(seed), hands: (readonly string[])[] = []; let wonIn: number | null = null, lifelineIn: number | null = null, drySummers = 0;
-  const all = (job: JobId, more: Trees = {}, which: (id: number) => boolean = () => true): void => { workAll(state, job, more, which); };
+  const all = (job: JobId, more: Trees = {}, which: (id: number) => boolean = () => true): void => { workAll(state, job, more, (id) => id < (habits.plants ?? BLOCKS) && which(id)); };
+  /** The block that looks best to somebody who sees what the player sees, and any at all among equals. */
+  const best = (): number | undefined => {
+    if (state.hunted.length >= (habits.hunts ?? BLOCKS)) return undefined;
+    const chance = createRng(mixSeed(mixSeed(seed, state.season), state.hunted.length)), looks = state.blocks.filter((block) => canHunt(state, block)).map(({ id, flies, brule }) => ({ id, score: (habits.blind === true ? 0 : (flies ? 3 : 0) + (brule ? 1 : 0) + (state.ferris === id ? 0.4 : 0)) + chance.next() * 0.2 }));
+    return looks.sort((a, b) => b.score - a.score)[0]?.id;
+  };
   for (let guard = 0; state.phase !== 'over' && !until(state) && guard < 2000; guard += 1) {
     if (state.phase === 'event' && state.event !== null) {
       const { step } = state.event;
       if (step === 'ask') { const before = state.event.outcome; for (const choice of [0, 1, 2]) { apply(state, { type: 'answer', choice }); if (state.event.outcome !== before) break; } }
       else apply(state, step === 'told' ? { type: 'guess', label: 'true' } : { type: 'goOn' });
     } else if (state.phase === 'hunt') apply(state, { type: 'hunted', result: { found: Math.round(5 * habits.well), of: 5, quality: 0.6 + 0.5 * habits.well } });
-    else if (state.phase === 'market') apply(state, { type: 'sell' });
     else if (state.phase === 'evening') {
       const year = yearOf(state.season), refused = habits.refuses?.some((id) => id === state.cards[guard % 2]) ?? false;
       if (seasonOf(state.season) === 'summer' && state.sky === 'dry' && year >= 5 && year <= 10) drySummers += 1;
@@ -51,6 +63,13 @@ export function play(seed: number, habits: Habits, until: (state: GameState) => 
     else if (state.phase === 'won') { wonIn = yearOf(state.season); apply(state, { type: 'stay' }); }
     else {
       const season = seasonOf(state.season), year = yearOf(state.season);
+      // The mornings come before any other work of the winter, and the basket is sold after the last of them.
+      if (season === 'winter' && !state.sold) {
+        const block = best(), before = state.labour;
+        if (block !== undefined) for (const way of [habits.way, 'hire', 'rake'] as const) { apply(state, { type: 'harvest', way, block }); if (state.labour < before) break; }
+        if (state.labour < before) continue;
+        if (state.crop !== null) { apply(state, { type: 'sell' }); continue; }
+      }
       if (state.season < habits.doses) all('lime');
       if (state.season === 1 && habits.fence) apply(state, { type: 'buy', what: 'fence' });
       if (state.season === 2 && habits.water) apply(state, { type: 'buy', what: 'water' });
@@ -60,7 +79,6 @@ export function play(seed: number, habits: Habits, until: (state: GameState) => 
       if (season === 'summer' && habits.tends) all('tend');
       // Nobody can see the crop in the ground, so a promise goes by the last harvest in the ledger.
       if (season === 'autumn' && habits.signs > 0) { const guess = (state.years.at(-2)?.kg ?? 0) * habits.signs; apply(state, { type: 'sign', kg: [...CONTRACTS].reverse().find((kg) => kg <= guess) ?? 0 }); }
-      if (season === 'winter' && hasFruit(state) && !state.harvested) { for (const way of [habits.way, 'hire', 'rake'] as const) { apply(state, { type: 'harvest', way, start: 0 }); if ((state.phase as string) !== 'work') break; } if ((state.phase as string) !== 'work') continue; }
       if (habits.works) while (state.labour > 0) { const before = state.labour; apply(state, { type: 'work', what: 'tour' }); apply(state, { type: 'work', what: 'offFarm' }); if (state.labour === before) break; }
       if (habits.borrows && state.cash < 1_500 && creditLeft(state) > 0) apply(state, { type: 'borrow', amount: 5_000 });
       if (habits.repays && season === 'winter' && state.bestKg >= GOAL.kg * 0.4) { apply(state, { type: 'repayFerris' }); apply(state, { type: 'repay', amount: Math.max(0, Math.floor((state.cash - 9_000) / 1000) * 1000) }); }

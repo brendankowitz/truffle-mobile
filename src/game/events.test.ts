@@ -142,12 +142,11 @@ describe('what comes of cabbage day', () => {
 describe('Ferris’s luck', () => {
   it.each([0.7, 1.1])('at %f brings that share of the usual harvest from the same morning', (luck) => {
     const picked = (share: number): number => {
-      const state = Object.assign(orchard(winter(6)), { luck: share });
-      apply(state, { type: 'harvest', way: 'hire', start: 0 });
-      apply(state, { type: 'hunted', result: { found: 5, of: 5, quality: 1 } });
+      const state = Object.assign(orchard(winter(10)), { luck: share });
+      for (let block = 0; block < 5; block += 1) { apply(state, { type: 'harvest', way: 'hire', block }); apply(state, { type: 'hunted', result: { found: 5, of: 5, quality: 1 } }); }
       return state.crop?.black ?? 0;
     };
-    // The crop is weighed to the nearest ten grams.
+    // The basket is weighed to the nearest ten grams, five times.
     expect(picked(luck) / picked(1)).toBeCloseTo(luck, 2);
   });
 
@@ -181,16 +180,16 @@ describe('the wrong truffle', () => {
   };
 
   it('is found out at the harvest that brings up enough of it, once', () => {
-    const state = orchard(winter(5));
+    const state = orchard(winter(7));
     for (const block of state.blocks) block.rival = 60;
-    apply(state, { type: 'harvest', way: 'hire', start: 0 });
+    apply(state, { type: 'harvest', way: 'hire', block: 0 });
     apply(state, { type: 'hunted', result: { found: 5, of: 5, quality: 1 } });
     expect([state.phase, state.event?.id, state.seen]).toEqual(['event', 'wrong', ['wrong']]);
   });
 
   /** The morning of a winter in which every block has plenty of it. */
   const morning = (state: GameState): void => {
-    apply(state, { type: 'harvest', way: 'hire', start: 0 });
+    apply(state, { type: 'harvest', way: 'hire', block: 0 });
     apply(state, { type: 'hunted', result: { found: 5, of: 5, quality: 1 } });
   };
   const heard = (state: GameState): void => {
@@ -199,27 +198,27 @@ describe('the wrong truffle', () => {
     apply(state, { type: 'goOn' });
   };
   const riddled = (): GameState => {
-    const state = orchard(winter(5));
+    const state = orchard(winter(7));
     for (const block of state.blocks) block.rival = 60;
     morning(state);
     return state;
   };
 
-  it('leads on to the market, with the crop still to be sold', () => {
+  it('leads back to the work, with the crop still to be sold', () => {
     const state = riddled(), crop = { ...state.crop };
     heard(state);
-    expect([state.phase, state.event, state.crop]).toEqual(['market', null, crop]);
+    expect([state.phase, state.event, state.crop]).toEqual(['work', null, crop]);
   });
 
   it('comes once, whatever the next harvest brings up', () => {
     const state = riddled();
     heard(state);
     apply(state, { type: 'sell' });
-    Object.assign(state, { season: winter(6), harvested: false, labour: 5 });
-    state.years.push({ year: 6, kg: 0, income: 0, costs: 0, borrowed: 0, repaid: 0, cash: 0 });
+    Object.assign(state, { season: winter(8), hunted: [], sold: false, labour: 5 });
+    state.years.push({ year: 8, kg: 0, income: 0, costs: 0, borrowed: 0, repaid: 0, cash: 0 });
     morning(state);
     expect(state.crop?.rival).toBeGreaterThan(0.12);
-    expect([state.phase, state.event]).toEqual(['market', null]);
+    expect([state.phase, state.event]).toEqual(['work', null]);
   });
 
   it('sold as what it is does the name good', () => {

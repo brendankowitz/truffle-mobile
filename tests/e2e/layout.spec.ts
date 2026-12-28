@@ -2,12 +2,13 @@
 import type { Crop, GameState } from '../../src/game/state';
 import { expect, test, type Page } from '@playwright/test';
 import { BLOCKS, CONTRACTS } from '@game/content';
+import { newGame } from '@game/newGame';
 import { newProfile, type Profile } from '@progress/profile';
 import { fitOf, HALF, nameOf } from '@render/layout';
 import { CARD_WORDS } from '../../src/story/cards';
 import { CAUSES, ENDINGS, TALES } from '../../src/story/endings';
 import { EVENT_WORDS } from '../../src/story/events';
-import { answer, awake, comes, ease, graphics, lead, pick, placesOf, press as touch, tab, tap, tapBlock } from './playing';
+import { answer, awake, comes, drawn, ease, graphics, lead, pick, placesOf, press as touch, sure, tab, tap, tapBlock } from './playing';
 import { after, at, dig, EVERY_PAGE, goOn, kept, KEY, lay, morningOf, walk, type Moment } from './saves';
 
 const SIZES = [{ width: 390, height: 844 }, { width: 360, height: 640 }] as const;
@@ -81,7 +82,7 @@ const faults = (page: Page): Promise<string[]> => page.evaluate(() => {
   }
   return [...wrong];
 });
-/** The panels tell the picture how much they cover, a picture later. */
+/** For looking at the panels, which are laid out by the next picture. Whoever goes by where the land lies waits until it is `drawn`. */
 const settled = (page: Page): Promise<void> => page.evaluate(async () => { for (let i = 0; i < 3; i += 1) await new Promise(requestAnimationFrame); });
 /** Both sizes in one go. What is up stays up when the screen changes. */
 async function onEach(page: Page, look: () => Promise<string[]>): Promise<void> {
@@ -110,8 +111,8 @@ const marks = (page: Page, hoped: readonly number[]): Promise<number[]> => page.
  * Says which blocks are too low for a thumb, by the places that the game gives, unless they may be `small`. Then taps
  * every block of the picture on one side, or those places could be wrong, and says which taps did not reach it. No tap
  * finds its block marked already by the one before.
- * None of these taps may spend anything. On the Ground `tidy` puts the panel back after each tap, because a chosen block
- * has one of another height there.
+ * None of these taps may spend anything. On the Ground `tidy` puts the panel back after each tap, and the land with it,
+ * because a chosen block has one of another height there.
  */
 async function missed(page: Page, toggles: boolean, [where, dy]: Side, small = false, tidy?: () => Promise<void>): Promise<string[]> {
   const all: string[] = [], ids = Array.from({ length: BLOCKS }, (_, id) => id), places = await placesOf(page, ids);
@@ -136,6 +137,10 @@ type Go = (page: Page, more: Partial<Profile>) => Promise<void>;
 const from = (moment: Moment, then: (page: Page) => Promise<unknown> = () => Promise.resolve()): Go => async (page, more) => { await goOn(page, at(moment), more); await then(page); };
 const title = (moment: Moment | null, then: (page: Page) => Promise<unknown> = () => Promise.resolve()): Go => async (page, more) => { await lay(page, moment === null ? null : at(moment), more); await page.goto('./'); await expect(page.getByTestId('start')).toBeVisible(); await then(page); };
 const press = async (page: Page, name: string | RegExp): Promise<void> => { await touch(page.getByRole('button', { name })); };
+/** The basket goes to market when somebody says so, from the Kennel. */
+const weigh = (page: Page): Promise<void> => tap(page, 'market');
+/** A tap on the first block that was searched, as a screen reader makes it. */
+const searched = (page: Page): Promise<void> => page.getByTestId(`block-${at('market').hunted[0] ?? 0}`).dispatchEvent('click');
 const end = async (page: Page): Promise<void> => { await pick(page); await comes(page, 'over'); };
 /** To the lift of the first truffle, by a patient dog. */
 const digging = async (page: Page, moment: Moment): Promise<ReturnType<typeof morningOf>> => { const twin = morningOf(at(moment), { patient: true }); await lead(page, walk(twin)); await tap(page, 'praise'); await expect(page.getByTestId('lift')).toBeVisible(); return twin; };
@@ -152,10 +157,14 @@ const scales = (lies: Partial<Crop>): Go => async (page, more) => {
   const state = at('market'), crop: Crop = { black: 0, over: 0, unripe: 0, rival: 0, quality: 1, way: 'hire', ...lies };
   Object.assign(state, { signed: 0, crop }); Object.assign(state.years.at(-1) ?? {}, { kg: crop.black + crop.over });
   await goOn(page, state, more);
+  await weigh(page);
 };
 
 /** The same orchard, with the first ten blocks at that pH, and just tested. */
-const limedTo = (state: GameState, ph: number): GameState => { for (const block of state.blocks.slice(0, 10)) Object.assign(block, { ph, known: { ...block.known, ph: { value: ph, at: state.season } } }); return state; };
+const limedTo = (state: GameState, ph: number): GameState => { for (const block of state.blocks.slice(0, 10)) Object.assign(block, { ph, known: { ...block.known, ph: { value: ph, at: state.season, added: 0 } } }); return state; };
+
+/** The same orchard with no lime put on since any test, so that none is expected to be at the most. */
+const justTested = (state: GameState): GameState => { for (const { known } of state.blocks) if (known.ph !== null) known.ph = { ...known.ph, added: 0 }; return state; };
 
 /** The interface breaks although the newest release has been fetched, over what is stored. */
 async function broken(page: Page, stored: string): Promise<void> {
@@ -167,20 +176,35 @@ async function broken(page: Page, stored: string): Promise<void> {
   await page.reload();
 }
 
+/** Back on the title from a run that has come to its end, with its gate still open. */
+const finished: Go = (page, more) => title('lastEvening', async () => { await tap(page, 'continue'); await end(page); await page.reload(); await expect(page.getByTestId('start')).toBeVisible(); })(page, { ...EVERY_PAGE, ...more });
+
+/** Sets out on a winter morning, which is saved as it begins. */
+const setOut = async (page: Page): Promise<void> => { await tap(page, 'way-hire'); await page.getByTestId('block-6').dispatchEvent('click'); await tap(page, 'setout'); };
+const UNSAVED = '[data-testid=unsaved]:has-text("Nothing is saved")';
+/** Back on the title after something that could not be saved, and then wherever from there. */
+const unkept = (then: (page: Page) => Promise<unknown> = () => Promise.resolve()): Go => title('tested', async (page) => { await full(page); await press(page, 'Settings'); await press(page, 'Done'); await then(page); });
+
 /** A sheet by its name, and the orchard with none over it. */
 const GONE = '[role=alert]:has-text("The picture is gone")', sheet = (name: string): string => `[role=dialog][aria-label="${name}"]`, FREE = 'main:not(:has([role=dialog]))';
 /** How to get to each screen, after what only that screen has. A tap that was not taken would leave the one before it, and that may well be without a fault. */
 const SCREENS = {
   'the title, for the first time': ['[data-testid=start]:has-text("Open the gate")', title(null)],
   'the title, with a run and unread pages': ['main:has([data-testid=continue]) [aria-label="2 new pages"]', (page, more) => title('tested')(page, { ...EVERY_PAGE, ...more })],
-  'the title, with a run that is over': ['[data-testid=continue]:has-text("How it ended")', (page, more) => title('lastEvening', async () => { await tap(page, 'continue'); await end(page); await page.reload(); await expect(page.getByTestId('start')).toBeVisible(); })(page, { ...EVERY_PAGE, ...more })],
+  'the title, with a run that is over': ['[data-testid=continue]:has-text("How it ended")', finished],
   'the title, asking twice': ['[data-testid=start]:has-text("Leave the old one?")', title('tested', (page) => tap(page, 'start'))],
-  'the title, after a command over a save from a newer version': ['main:has([data-testid=start]):not(:has([data-testid=continue])) .best:has-text("Close this window")', from('market', async (page) => { await page.evaluate(([key, text]) => { localStorage.setItem(key, text); }, [KEY, NEWER] as const); await tap(page, 'sell'); })],
+  'the title, asking twice over a run that is over': ['[data-testid=start]:has-text("Only its ending")', async (page, more) => { await finished(page, more); await tap(page, 'start'); }],
+  'the title, after a command over a save from a newer version': ['main:has([data-testid=start]):not(:has([data-testid=continue])) .best:has-text("Close this window")', from('market', async (page) => { await weigh(page); await page.evaluate(([key, text]) => { localStorage.setItem(key, text); }, [KEY, NEWER] as const); await tap(page, 'sell'); })],
   'the title, with a save from a newer version': ['main:has([data-testid=start]):not(:has([data-testid=continue])) .best:has-text("Close this window")', title('tested', overtaken)],
   'the letter': [sheet('Trufflewick is yours'), title(null, (page) => tap(page, 'start'))],
   'the Ground at the start': [`${FREE} .dock:not(:has(.news)) .tiles:has([data-testid=job-lime]):not(:has([data-testid=job-roots]))`, title(null, async (page) => { await tap(page, 'start'); await tap(page, 'letter'); })],
   'the Ground with every job': [`${FREE} .tiles:has([data-testid=job-clear]):has([data-testid=job-traps]:enabled)`, from('tested')],
   'the Ground, while nothing is being saved': [`${FREE} [data-testid=unsaved]:has-text("Nothing is saved")`, from('tested', async (page) => { await full(page); await tab(page, 'Farm'); await tap(page, 'work'); await tab(page, 'Ground'); })],
+  'the title, while nothing is being saved': [`main:has([data-testid=continue]) ${UNSAVED}`, unkept()],
+  'the Almanac, while nothing is being saved': [`${sheet('Almanac')} ${UNSAVED}:has-text("your notebook line included")`, unkept((page) => press(page, /^Almanac/))],
+  'the notebook, while nothing is being saved': [`${sheet('Almanac')}:has(.notebook) ${UNSAVED}`, unkept(async (page) => { await press(page, /^Almanac/); await touch(page.getByRole('tab', { name: /notebook/ })); })],
+  'the settings, while nothing is being saved': [`${sheet('Settings')} ${UNSAVED}:has-text("these settings included")`, unkept((page) => press(page, 'Settings'))],
+  'a morning, while nothing is being saved': [`main:has([data-testid=skip]:enabled) ${UNSAVED}`, from('winter', async (page) => { await full(page); await setOut(page); })],
   'the settings, where the save could not be cleared': [`${sheet('Settings')} [role=alert]:has-text("The save could not be cleared")`, title('tested', async (page) => { await full(page); await press(page, 'Settings'); await press(page, 'Clear the save'); await page.waitForTimeout(700); await press(page, /^Forget everything/); })],
   'the advice, all of it': ['[data-testid=advice][aria-expanded=true] em', from('tested', (page) => tap(page, 'advice'))],
   'the advice on a promise': ['[data-testid=advice][aria-expanded=true] em:has-text("Rings are not")', from('promising', (page) => tap(page, 'advice'))],
@@ -191,16 +215,19 @@ const SCREENS = {
   'leaving the truffles, asked twice': ['[data-testid=end]:has-text("Leave the truffles?")', from('winter', (page) => tap(page, 'end'))],
   'a game that could not start': ['[role=alert]:has-text("The game could not start")', async (page, more) => { await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; }); await lay(page, null, more); await page.goto('./'); }],
   'the picture gone': [`${GONE}:has-text("The orchard is saved.")`, from('tested', (page) => graphics(page, true))],
+  'the picture gone, before there is an orchard': [`${GONE}:not(:has-text("orchard"))`, title(null, (page) => graphics(page, true))],
   'the picture gone, while nothing is being saved': [`${GONE}:has-text("Nothing is saved just now")`, from('tested', async (page) => { await full(page); await tab(page, 'Farm'); await tap(page, 'work'); await graphics(page, true); })],
-  'the picture gone on a morning': [`${GONE}:has-text("this morning starts again")`, from('hunt', (page) => graphics(page, true))],
-  'the picture gone in a lesson': [`${GONE}:has-text("but not this lesson")`, from('untrained', async (page) => { await tab(page, 'Kennel'); await tap(page, 'train'); await expect(page.getByTestId('skip')).toBeEnabled(); await graphics(page, true); })],
+  'the picture gone on a morning': [`${GONE}:has-text("the morning starts again")`, from('hunt', (page) => graphics(page, true))],
+  'the picture gone in a lesson': [`${GONE}:has-text("the lesson has to begin again")`, from('untrained', async (page) => { await tab(page, 'Kennel'); await tap(page, 'train'); await expect(page.getByTestId('skip')).toBeEnabled(); await graphics(page, true); })],
   'something that broke twice': ['[role=alert] button:has-text("Clear the save")', (page) => broken(page, '')],
+  'something that broke twice, in the app from a shop': ['[role=alert]:has-text("An update of the app may mend this") button:has-text("Clear the save")', async (page) => { await page.addInitScript(() => { Object.assign(window, { Capacitor: {} }); }); await broken(page, ''); }],
   'something that broke twice, with a save from a newer version': ['[role=alert]:not(:has(button:has-text("Clear the save"))):has-text("This version broke too.") .aside:has-text("Close this window")', (page) => broken(page, NEWER)],
   'something that broke twice, where the save could not be cleared': ['[role=alert]:has-text("The save could not be cleared") button:has-text("Clear the save")', async (page) => { await broken(page, ''); await full(page); await press(page, 'Clear the save'); await page.waitForTimeout(700); await press(page, 'Really lose everything?'); }],
   'planting': ['.holding:has([aria-label=Seedlings]) [data-testid=do]:enabled', from('limed', async (page) => { await tab(page, 'Ground'); await tap(page, 'job-plant'); await tap(page, 'all'); })],
   'a job without choices': ['.holding:not(:has([role=radiogroup])) [data-testid=do]', from('young', (page) => tap(page, 'job-soil'))],
   'a block that has been tested': ['.known dd:text-matches("^[0-9]+ to [0-9]+$")', from('tested', async (page) => { await tap(page, 'job-roots'); await tap(page, 'all'); await tap(page, 'do'); await awake(page); await page.getByTestId('block-1').dispatchEvent('click'); })],
-  'topping up the lime': ['.holding small:text-is("pH up 0.3. Past 8.3 is too much")', from('tested', (page) => tap(page, 'job-top'))],
+  'topping up the lime': ['.holding small:text-is("pH up 0.3. Past 8.3 is too much")', async (page, more) => { await goOn(page, justTested(at('tested')), more); await tap(page, 'job-top'); }],
+  'topping up where the lime is at its most': ['.holding small:text-is("Past 8.3 is too much. All skips 8.6")', async (page, more) => { await goOn(page, limedTo(at('tested'), 8.6), more); await tap(page, 'job-top'); }],
   'a block with too much lime': ['.known dd.red:text-is("8.5")', async (page, more) => { await goOn(page, limedTo(at('tested'), 8.5), more); await page.getByTestId('block-1').dispatchEvent('click'); }],
   'the advice on sour ground, all of it': ['[data-testid=advice][aria-expanded=true] em:has-text("past pH 8.3 is too much")', async (page, more) => { await goOn(page, limedTo(at('young'), 7.2), more); await tap(page, 'advice'); }],
   'the Farm': [`${FREE} [data-testid=fence]`, from('young', (page) => tab(page, 'Farm'))],
@@ -210,26 +237,35 @@ const SCREENS = {
   'the Kennel with Mudge': [`${FREE} [data-testid=train]`, from('untrained', (page) => tab(page, 'Kennel'))],
   'the Kennel in winter': [`${FREE} [data-testid=way-hire]`, from('winter')],
   'where to start looking': ['.holding [data-testid=setout]', from('winter', (page) => tap(page, 'way-hire'))],
+  'back at the choice of who goes, with a basket': [`${FREE} [data-testid=found] ~ .tiles [data-testid=way-rake]`, from('market')],
+  'back at the choice of a block, with a basket': ['.holding:has([data-testid=found]) [data-testid=market]', from('market', (page) => tap(page, 'way-rake'))],
+  'a searched block tapped for a hunt': ['.holding:has-text("Searched this winter already") [data-testid=market]', from('market', async (page) => { await tap(page, 'way-rake'); await searched(page); })],
+  'the card of a searched block': ['.known [data-testid=searched]:has-text("Searched this winter")', from('market', async (page) => { await tab(page, 'Ground'); await searched(page); })],
   'the Bank in autumn': [`${FREE} [aria-label="Kilograms to promise"]`, from('autumn', (page) => tab(page, 'Bank'))],
   'the Bank with a caravan to buy back': [`${FREE} button:has-text("Buy back the caravan")`, from('indebted', (page) => tab(page, 'Bank'))],
   'the ledger': [`${sheet('The ledger')} .years`, from('autumn', (page) => tap(page, 'cash'))],
+  'the ledger, with money from the bank and back to it': [`${sheet('The ledger')} .moved.now:has-text("Borrowed $30,000, repaid $30,000")`, async (page, more) => { const run = at('autumn'); for (const year of run.years) Object.assign(year, { borrowed: 30_000, repaid: 30_000 }); await goOn(page, run, more); await tap(page, 'cash'); }],
   'a morning': ['[data-testid=skip]:enabled', from('hunt')],
+  'a morning by keys': ['.mood:has-text("with the arrow keys")', from('hunt', async (page) => { await expect(page.getByTestId('skip')).toBeEnabled(); await page.keyboard.press('Tab'); })],
+  'leaving it to the dog, asked twice': ['[data-testid=skip].hot:has-text("basket counts, not yours")', from('hunt', (page) => tap(page, 'skip'))],
+  'leaving it to the one with the longest name, asked twice': ['[data-testid=skip].hot:has-text("The dachshund\'s basket counts, not yours")', async (page, more) => { const run = at('mudge'); await goOn(page, { ...run, dog: run.dog && { ...run.dog, name: 'dachshund' } }, more); await tap(page, 'skip'); }],
+  'going home, asked twice': ['[data-testid=home].hot .tag:has-text("What stays in the ground")', from('hunt', (page) => tap(page, 'home'))],
   'a dog that sits': ['[data-testid=praise]', from('hunt', async (page) => { await lead(page, walk(morningOf(at('hunt'), { patient: true }))); })],
   'the lift': ['[data-testid=lift]', from('hunt', (page) => digging(page, 'hunt'))],
   'the basket': [`${sheet('The basket')} [data-testid=done]:has-text("Weigh it")`, from('hunt', async (page) => { const twin = await digging(page, 'hunt'); await ease(page); dig(twin); while (!twin.over) { await lead(page, walk(twin)); await tap(page, 'praise'); await ease(page); dig(twin); } })],
   'the basket of a lesson': [`${sheet('The basket')} [data-testid=done]:has-text("Home")`, from('untrained', async (page) => { const twin = morningOf(at('untrained'), { lesson: true, patient: true }); await tab(page, 'Kennel'); await tap(page, 'train'); while (!twin.over) { await lead(page, walk(twin)); await tap(page, 'praise'); await ease(page); dig(twin); } })],
-  'the first truffle': [sheet('The first one'), from('firstHunt', (page) => tap(page, 'skip'))],
+  'the first truffle': [sheet('The first one'), from('firstHunt', (page) => sure(page, 'skip'))],
   'the pigs': [`${sheet(EVENT_WORDS.pigs.title)} [data-testid=choice-0]`, from('pigs')],
   'the wrong truffle': [`${sheet(EVENT_WORDS.wrong.title)} [data-testid=choice-0]`, from('wrong')],
   'cabbage day': [`${sheet(EVENT_WORDS.cabbage.title)} [data-testid=choice-0]`, from('cabbage')],
   'what came of an event': [`${sheet(`${EVENT_WORDS.wrong.title}, what came of it`)} [data-testid=guess-true]`, from('wrong', (page) => answer(page))],
   'what came of passing it off, found out': [`${sheet(`${EVENT_WORDS.wrong.title}, what came of it`)}:has-text("goes back with an apology") [data-testid=guess-true]`, from('foundOut', (page) => answer(page, 2))],
   'the truth about an event': [`${sheet(`${EVENT_WORDS.pigs.title}, what came of it`)} [data-testid=goon]`, from('pigs', async (page) => { await answer(page); await tap(page, 'guess-true'); })],
-  'the market': [sheet('Market'), from('market')],
+  'the market': [sheet('Market'), from('market', weigh)],
   'the market, with none of it black truffle': [`${sheet('Market')} p:has-text("None of it is black truffle")`, scales({ rival: 0.2 })],
   'the market, with a few grams': [`${sheet('Market')}:has(h2:has-text("Under 50 g"))`, scales({ black: 0.03, rival: 0.2 })],
-  'the market, with the wrong truffle passed off': [`${sheet('Market')} p:has-text("of it is black truffle")`, from('unnoticed', async (page) => { await answer(page, 2); await tap(page, 'guess-true'); await tap(page, 'goon'); })],
-  'the market, when passing it off was found out': [`${sheet('Market')}:not(:has-text("of it is black truffle")):not(:has(tr:has-text("The wrong truffle")))`, from('foundOut', async (page) => { await answer(page, 2); await tap(page, 'guess-true'); await tap(page, 'goon'); })],
+  'the market, with the wrong truffle passed off': [`${sheet('Market')} p:has-text("of it is black truffle")`, from('unnoticed', async (page) => { await answer(page, 2); await tap(page, 'guess-true'); await tap(page, 'goon'); await tab(page, 'Kennel'); await weigh(page); })],
+  'the market, when passing it off was found out': [`${sheet('Market')}:not(:has-text("of it is black truffle")):not(:has(tr:has-text("The wrong truffle")))`, from('foundOut', async (page) => { await answer(page, 2); await tap(page, 'guess-true'); await tap(page, 'goon'); await tab(page, 'Kennel'); await weigh(page); })],
   'an evening': [`${sheet('Evening')} details[open]`, from('evening', (page) => touch(page.locator('summary')))],
   'an evening after a promise too soon': [`${sheet('Evening')} p:has-text("${TALES['barren'] ?? 'no such tale'}")`, async (page, more) => { await goOn(page, after(at('young'), { type: 'end' }, { type: 'card', pick: 0 }, { type: 'sign', kg: 2 }, { type: 'end' }, { type: 'card', pick: 0 }, { type: 'end' }), more); }],
   'the Lifeline': [`${sheet('A second bad year')}:not(:has(.hot))`, from('lifeline')],
@@ -271,14 +307,28 @@ for (const [name, moment] of [['work', 'young'], ['a morning', 'hunt']] as const
   expect(alpha).toBeGreaterThan(0.98);
 });
 
+for (const large of [false, true]) for (const size of SIZES) test(`asking whether to go home moves nothing and covers no words: ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
+  await page.setViewportSize(size);
+  await goOn(page, at('hunt'), { settings: { ...newProfile().settings, large } });
+  const head = page.locator('.head'), was = await head.boundingBox();
+  await tap(page, 'home');
+  await expect(page.getByTestId('home')).toHaveClass(/hot/);
+  expect(await head.boundingBox()).toEqual(was);
+  // The words themselves. Their box gives way to the button, and they would run on under it.
+  const ends = await head.locator('.when b').evaluate((one) => { const words = document.createRange(); words.selectNodeContents(one); return words.getBoundingClientRect().right; });
+  expect(ends).toBeLessThan((await page.getByTestId('home').boundingBox())?.x ?? 0);
+});
+
 for (const large of [false, true]) for (const size of SIZES) test(`what says that nothing is being saved lies beside the land: ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
   await page.setViewportSize(size);
   await goOn(page, at('tested'), { settings: { ...newProfile().settings, large } });
   await full(page);
   await tab(page, 'Farm');
   await tap(page, 'work');
+  await expect(page.getByTestId('unsaved')).toHaveText('Nothing is saved');
   for (const go of [() => tab(page, 'Farm'), () => tab(page, 'Bank'), () => tab(page, 'Ground'), () => tap(page, 'job-soil')]) {
     await go();
+    await drawn(page);
     await settled(page);
     // The words come a moment after their place, which is as wide as the page while it is empty.
     await expect(page.getByTestId('unsaved')).toHaveText('Nothing is saved');
@@ -293,14 +343,122 @@ for (const large of [false, true]) for (const size of SIZES) test(`what says tha
   }
 });
 
+// A finger goes through it, so looking a screen over cannot tell what it lies over.
+for (const large of [false, true]) for (const size of SIZES) test(`what says so on a morning lies in the header, over no button and no row: ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
+  await page.setViewportSize(size);
+  await goOn(page, at('winter'), { settings: { ...newProfile().settings, large } });
+  await full(page);
+  await setOut(page);
+  await expect(page.getByTestId('unsaved')).toHaveText('Nothing is saved');
+  await expect(page.getByTestId('skip')).toBeEnabled();
+  await settled(page);
+  const boxOf = async (css: string): Promise<{ x: number; y: number; width: number; height: number }> => { const box = await page.locator(css).boundingBox(); if (box === null) throw new Error(`${css} is not on the screen`); return box; };
+  const line = await boxOf('[data-testid=unsaved]'), head = await boxOf('.head.hunt');
+  // The rows are drawn from the bottom of the header down.
+  expect(line.y).toBeGreaterThan(head.y);
+  expect(line.y + line.height).toBeLessThan(head.y + head.height);
+  for (const css of ['[data-testid=home]', '.head .when b', '.head .left']) { const other = await boxOf(css); expect(line.y >= other.y + other.height || line.x >= other.x + other.width || line.x + line.width <= other.x, `clear of ${css}`).toBe(true); }
+});
+
+// "Go home?" hangs a tag under its button, which is where the header has made a line for this.
+for (const large of [false, true]) for (const size of SIZES) test(`what asks about going home does not lie over what says so: ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
+  await page.setViewportSize(size);
+  await goOn(page, at('winter'), { settings: { ...newProfile().settings, large } });
+  await full(page);
+  await setOut(page);
+  await expect(page.getByTestId('unsaved')).toHaveText('Nothing is saved');
+  await expect(page.getByTestId('skip')).toBeEnabled();
+  await settled(page);
+  const boxOf = async (css: string): Promise<{ x: number; y: number; width: number; height: number }> => { const box = await page.locator(css).boundingBox(); if (box === null) throw new Error(`${css} is not on the screen`); return box; };
+  const head = await boxOf('.head.hunt');
+  await tap(page, 'home');
+  await expect(page.locator('[data-testid=home] .tag')).toBeVisible();
+  await settled(page);
+  const tag = await boxOf('[data-testid=home] .tag'), line = await boxOf('[data-testid=unsaved]');
+  expect(tag.y, 'the tag begins below the line').toBeGreaterThanOrEqual(line.y + line.height);
+  expect(await boxOf('.head.hunt')).toEqual(head);
+  expect(Math.min(tag.x, tag.y)).toBeGreaterThanOrEqual(0);
+  expect(tag.x + tag.width).toBeLessThanOrEqual(size.width);
+  expect(tag.y + tag.height).toBeLessThanOrEqual(size.height);
+});
+
+// It comes a moment after the title does, when a thumb may be on its way to a button.
+for (const large of [false, true]) for (const size of SIZES) test(`what says so on the title moves no button: ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
+  await page.setViewportSize(size);
+  await page.clock.install();
+  await goOn(page, at('tested'), { settings: { ...newProfile().settings, large } });
+  await full(page);
+  // Found before the clock is held: after that no picture comes for `press` to wait for.
+  const menu = await page.getByRole('button', { name: 'Menu' }).boundingBox();
+  if (menu === null) throw new Error('There is no menu');
+  // Held, so that the title can be looked at before the line has come.
+  await expect(async () => { await page.clock.pauseAt(await page.evaluate(() => Date.now()) + 100); }).toPass();
+  await page.touchscreen.tap(menu.x + menu.width / 2, menu.y + menu.height / 2);
+  const line = page.getByTestId('unsaved'), places = (): Promise<number[][]> => page.locator('.menu button').evaluateAll((all) => all.map((one) => { const { x, y, width, height } = one.getBoundingClientRect(); return [x, y, width, height]; }));
+  await expect(page.getByTestId('continue')).toBeVisible();
+  await expect(line).toBeEmpty();
+  const before = await places();
+  await page.clock.runFor(150);
+  await expect(line).toHaveText('Nothing is saved');
+  await expect(line).toBeVisible();
+  expect(await places()).toEqual(before);
+});
+
+/** Orchards in which every job there is can be done on every block, for the longest numbers and the shortest: the jobs on trees, and those on bare ground. */
+const rich = (state: GameState): GameState => ({ ...state, cash: 99_000, labour: 7 }), poor = (state: GameState): GameState => ({ ...rich(state), perks: { ...state.perks, limeHalf: true } });
+const trees = (): GameState => { const state = at('tested'); return { ...state, blocks: state.blocks.map((block) => ({ ...block, limed: false, topped: 0, tended: false, known: { ...block.known, ph: null, roots: null, mating: { value: 80, at: 0 } } })) }; };
+const JOBS_ON = [['trees', trees, ['top', 'soil', 'roots', 'tend', 'traps', 'clear']], ['bare ground', () => newGame(5), ['lime', 'soil', 'plant']]] as const;
+for (const large of [false, true]) for (const size of SIZES) for (const [on, orchard, jobs] of JOBS_ON) test(`the land stays where it is while blocks are marked: ${on}, ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
+  await page.setViewportSize(size);
+  await goOn(page, (jobs.length > 3 ? rich : poor)(orchard()), { settings: { ...newProfile().settings, large } });
+  await tab(page, 'Ground');
+  const marked = page.locator('[data-testid^=block-][aria-pressed=true]'), lies = async (): Promise<unknown> => (await placesOf(page, [9]))[0];
+  for (const job of jobs) for (const stock of job === 'plant' ? ['Certified', 'Bargain nursery', 'Do it yourself'] : [null]) {
+    await tap(page, `job-${job}`);
+    if (stock !== null) await touch(page.getByRole('radio', { name: stock }));
+    const what = `${job}${stock === null ? '' : `, ${stock}`}`, still = await lies();
+    for (const id of Array.from({ length: 10 }, (_, one) => one)) {
+      await page.getByTestId(`block-${id}`).dispatchEvent('click');
+      await expect(marked).toHaveCount(id + 1);
+      if ([0, 1, 9].includes(id)) expect.soft(await lies(), `${what}, ${id + 1} marked`).toEqual(still);
+    }
+    await tap(page, 'all');
+    await expect(marked).toHaveCount(BLOCKS);
+    expect.soft(await lies(), `${what}, all marked`).toEqual(still);
+    expect.soft(await faults(page), `${what}, all marked`).toEqual([]);
+    await tap(page, 'all');
+    await expect(marked).toHaveCount(0);
+    expect.soft(await lies(), `${what}, none again`).toEqual(still);
+    await press(page, /^Back$/);
+  }
+});
+
+/** Both sizes, and phones between and beyond them, one of them only just tall enough for the tabs to stay. */
+const PHONES = [...SIZES, { width: 360, height: 710 }, { width: 360, height: 740 }, { width: 375, height: 812 }, { width: 412, height: 915 }, { width: 430, height: 932 }];
+for (const large of [false, true]) test(`the land stays where it is whatever is to be planted: ${large ? 'large' : 'plain'}`, async ({ page }) => {
+  await goOn(page, rich(newGame(5)), { settings: { ...newProfile().settings, large } });
+  await tap(page, 'job-plant');
+  for (const size of PHONES) {
+    await page.setViewportSize(size);
+    await expect.poll(() => page.evaluate(() => { const canvas = document.querySelector('canvas')?.getBoundingClientRect(); return [canvas?.width, canvas?.height]; })).toEqual([size.width, size.height]);
+    const lies: Record<string, unknown> = {};
+    for (const tree of ['Hazel', 'English oak']) for (const stock of ['Certified', 'Bargain nursery', 'Do it yourself']) {
+      for (const name of [tree, stock]) await touch(page.getByRole('radio', { name }));
+      lies[`${tree}, ${stock}`] = (await placesOf(page, [9]))[0];
+    }
+    expect.soft(lies, `${size.width}x${size.height}`).toEqual(Object.fromEntries(Object.keys(lies).map((what) => [what, lies['Hazel, Certified']])));
+  }
+});
+
 /** The screens on which the land is only looked at: from where, and the tab. */
-const AT_REST = { Ground: ['young', 'Ground'], Farm: ['young', 'Farm'], Bank: ['autumn', 'Bank'], 'empty Kennel': ['young', 'Kennel'], 'empty Kennel under a forecast': ['forecast', 'Kennel'], 'summer Kennel': ['untrained', 'Kennel'], 'winter Kennel': ['winter', 'Kennel'] } as const;
+const AT_REST = { Ground: ['young', 'Ground'], Farm: ['young', 'Farm'], Bank: ['autumn', 'Bank'], 'empty Kennel': ['young', 'Kennel'], 'empty Kennel under a forecast': ['forecast', 'Kennel'], 'summer Kennel': ['untrained', 'Kennel'], 'winter Kennel': ['winter', 'Kennel'], 'winter Kennel with a basket': ['market', 'Kennel'] } as const;
 /**
  * Where blocks at rest may be lower than a thumb for now, and how high they are there: screen, size and text. Nothing is
  * spent there by a tap, and picking makes them large. They may not shrink any further, and whatever reaches 44 with a
  * line to spare has to leave the list. Everything else is held to 44.
+ * The winter Kennel in plain text is as high as a thumb, but has no line to spare, so it stays.
  */
-const SMALL_AT_REST: Readonly<Record<string, number>> = { 'Bank, 360x640, plain': 20.2, 'Bank, 360x640, large': 17.3, 'winter Kennel, 360x640, plain': 42.6, 'winter Kennel, 360x640, large': 36.3, 'Farm, 360x640, large': 42.1, 'Ground, 360x640, large': 40 };
+const SMALL_AT_REST: Readonly<Record<string, number>> = { 'Bank, 360x640, plain': 20.2, 'Bank, 360x640, large': 17.3, 'winter Kennel, 360x640, plain': 44.5, 'winter Kennel, 360x640, large': 41.7, 'winter Kennel with a basket, 360x640, plain': 44.5, 'winter Kennel with a basket, 360x640, large': 40.7, 'Farm, 360x640, large': 42.1, 'Ground, 360x640, large': 40 };
 /**
  * About a line of large text, in pixels. Browsers do not agree on how wide a text is, so one that only just fits is
  * a line longer or shorter elsewhere: with hinted letters, as on GitHub, "$150 for 1 labour" on the Farm takes one line
@@ -326,12 +484,11 @@ for (const large of [false, true]) {
       await page.setViewportSize(size);
       await show(page, name, { settings: { ...newProfile().settings, large } });
       if (name === 'planting') await tap(page, 'all');
-      await settled(page);
       expect(await missed(page, name === 'planting', side)).toEqual([]);
     });
     for (const [name, [moment, its]] of Object.entries(AT_REST)) for (const size of SIZES) {
       const here = `${name}, ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, low = SMALL_AT_REST[here];
-      const open = async (page: Page): Promise<void> => { await page.setViewportSize(size); await goOn(page, at(moment), { settings: { ...newProfile().settings, large } }); await tab(page, its); await settled(page); };
+      const open = async (page: Page): Promise<void> => { await page.setViewportSize(size); await goOn(page, at(moment), { settings: { ...newProfile().settings, large } }); await tab(page, its); };
       for (const side of low !== undefined ? SIDES.slice(0, 1) : SIDES.slice(1)) test(`blocks at rest ${low !== undefined ? 'can be hit, small as they are' : 'are large enough for a thumb'}: ${here}, ${side[0]}`, async ({ page }) => {
         await open(page);
         if (low !== undefined) {
@@ -339,7 +496,7 @@ for (const large of [false, true]) {
           expect(high).toBeGreaterThan(low - 1);
           expect(await mended(page), 'Large enough now: take it off the list').toBe(false);
         }
-        const tidy = async (): Promise<void> => { await tab(page, its); await settled(page); };
+        const tidy = async (): Promise<void> => { await tab(page, its); await expect(page.locator('[data-testid^=block-][aria-pressed=true]')).toHaveCount(0); await drawn(page); };
         expect(await missed(page, false, side, low !== undefined, its === 'Ground' ? tidy : undefined)).toEqual([]);
       });
       test(`a tap on a block at rest spends nothing: ${here}`, async ({ page }) => {

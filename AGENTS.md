@@ -13,7 +13,7 @@ npm run dev          # play it, also from a phone on the same network
 npm run verify       # lint, types, tests and build. Must pass before every push
 npx vitest run src/offline   # only the tests under one path
 npm run test:e2e     # the built game in Chromium and WebKit
-npm run screenshots  # the pictures for the README, about a minute
+npm run screenshots  # the pictures for the README, about two minutes
 REPORT=1 npx vitest run tests/balance/report.test.ts --reporter=verbose   # who wins, and with what
 ```
 

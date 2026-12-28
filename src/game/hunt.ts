@@ -41,7 +41,7 @@ export type HuntEvent = 'sat' | 'dug' | 'praised' | 'nick' | 'out' | 'over' | 'w
 
 const length = (x: number, y: number): number => Math.sqrt(x * x + y * y);
 /** The ticks that a dog of full stamina can be led about, and how many fewer for each point less. */
-const MORNING = 2400, TIRES = 200;
+const MORNING = 1200, TIRES = 100;
 
 export function newHunt(setup: HuntSetup): Hunt {
   const rng = createRng(setup.seed), trees: Spot[] = [], truffles: Truffle[] = [];

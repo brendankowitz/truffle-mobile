@@ -9,10 +9,14 @@ export class Shelf {
   #wanted: readonly string[] = [];
   readonly #here = new Map<string, Texture>(); readonly #cut = new Map<string, Texture>();
   #busy = false;
+  /** Ends the pause after a failure, while there is one. */
+  #wake: () => void = () => undefined;
   /** Says which pictures to have, and no others. They come one after another, each as soon as it can. */
   hold(names: readonly string[]): void {
     if (names.length === this.#wanted.length && names.every((name, i) => name === this.#wanted[i])) return;
     this.#wanted = names;
+    // What is asked for now has not failed yet, or is worth another try.
+    this.#wake();
     void this.#tidy();
   }
   /** Settles when what is wanted is here, or could not be had. */
@@ -39,7 +43,7 @@ export class Shelf {
           this.#here.delete(gone);
           await Assets.unload(urlOf(gone));
         } else if (next !== undefined) {
-          try { this.#here.set(next, await Assets.load<Texture>(urlOf(next))); } catch (error) { if (once) throw error; await new Promise((done) => { setTimeout(done, AGAIN); }); }
+          try { this.#here.set(next, await Assets.load<Texture>(urlOf(next))); } catch (error) { if (once) throw error; await new Promise<void>((done) => { const pause = setTimeout(done, AGAIN); this.#wake = () => { clearTimeout(pause); done(); }; }); }
         } else return;
       }
     } finally { this.#busy = false; }

@@ -4,10 +4,10 @@ import { expect, test, type Page } from '@playwright/test';
 import { COMPANIONS, type Companion } from '@game/content';
 import { newGame } from '@game/newGame';
 import type { GameState } from '@game/state';
-import { newProfile, type Profile } from '@progress/profile';
+import { newProfile, parseProfile, type Profile } from '@progress/profile';
 import { CALLED, natureOf } from '../../src/story/companions';
-import { begin, comes, ease, lead, setOut, settle, tab, tap } from './playing';
-import { after, at, goOn, kept, KEY, morningOf, walk, type Moment } from './saves';
+import { begin, comes, ease, lead, setOut, settle, sure, tab, tap } from './playing';
+import { after, at, dig, goOn, kept, KEY, morningOf, walk, type Moment } from './saves';
 
 const PATIENT: Partial<Profile> = { settings: { ...newProfile().settings, patient: true, calm: true } };
 const having = (moment: Moment, who: Companion): GameState => { const run = at(moment); if (run.dog === null) throw new Error('Nobody lives there'); return { ...run, dog: { ...run.dog, name: who } }; };
@@ -29,7 +29,7 @@ for (const who of COMPANIONS) test.describe(who, () => {
     await tap(page, 'train');
     await expect(said(page)).toContainText(`Lead ${the} with your finger. Watch how fast the ${kind} goes.`);
     await lead(page, walk(twin));
-    await expect(said(page)).toHaveText(`${The} sits, and looks at you.`);
+    await expect(said(page)).toHaveText(`${The} sits down on the spot.`);
     await expect(page.getByTestId('praise')).toHaveText(`Good ${kind}`);
     await tap(page, 'praise'); await ease(page);
     await tap(page, 'done');
@@ -39,16 +39,18 @@ for (const who of COMPANIONS) test.describe(who, () => {
     expect(dog?.schooling).toBeGreaterThan(0);
   });
   test('goes looking on a winter morning', async ({ page }) => {
-    const run = having('winter', who), first = walk(morningOf(after(run, { type: 'harvest', way: 'mudge', start: 9 }), { patient: true }));
+    const run = having('winter', who), twin = morningOf(after(run, { type: 'harvest', way: 'mudge', block: 9 }), { patient: true }), first = walk(twin);
     await goOn(page, run, PATIENT);
     await expect(page.getByTestId('way-mudge')).toContainText(name);
     await setOut(page, 'mudge', 9);
     await lead(page, first);
-    await expect(said(page)).toHaveText(`${The} sits, and looks at you.`);
+    await expect(said(page)).toHaveText(`${The} sits down on the spot.`);
     await tap(page, 'praise'); await ease(page);
     await expect(page.getByText('1 truffle', { exact: true })).toBeVisible();
-    await tap(page, 'home');
-    await comes(page, 'market');
+    // Where that was the only one, the basket comes up by itself.
+    dig(twin);
+    if (twin.over) await tap(page, 'done'); else await sure(page, 'home');
+    await comes(page, 'work');
   });
   test('comes along into the next orchard', async ({ page }) => {
     await goOn(page, having('nearlyWon', who));
@@ -65,7 +67,7 @@ for (const who of COMPANIONS) test.describe(who, () => {
   });
 });
 
-for (const large of [false, true]) for (const size of [{ width: 390, height: 844 }, { width: 375, height: 812 }, { width: 360, height: 640 }]) for (const moment of ['young', 'forecast', 'roadside'] as const) test(`the choice fits a thumb, and keeps its height: ${moment}, ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
+for (const large of [false, true]) for (const size of [{ width: 390, height: 844 }, { width: 393, height: 852 }, { width: 390, height: 780 }, { width: 375, height: 812 }, { width: 360, height: 640 }]) for (const moment of ['young', 'forecast', 'roadside'] as const) test(`the choice fits a thumb, and keeps its height: ${moment}, ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
   await page.setViewportSize(size);
   await goOn(page, at(moment), { settings: { ...newProfile().settings, large, calm: true } });
   if (moment === 'roadside') await tap(page, 'card-1'); else await tab(page, 'Kennel');
@@ -82,9 +84,9 @@ for (const large of [false, true]) for (const size of [{ width: 390, height: 844
     expect(await page.getByTestId('puppy').evaluate((button) => { const { left, top, bottom, width } = button.getBoundingClientRect(); return [top + 2, bottom - 2].every((y) => button.contains(document.elementFromPoint(left + width / 2, y))); }), `the button for the ${who}`).toBe(true);
   }
   expect([...places], 'one place for all five').toHaveLength(1);
-  // All the words are in sight above the button. Only a forecast in the header takes a line from them, on the small phone with large text.
+  // All the words are in sight above the button.
   const hidden = await page.evaluate(() => Math.max(...[...document.querySelectorAll('.panel, .over, .sheet')].map((one) => one.scrollHeight - one.clientHeight)));
-  expect(hidden, 'what has to be scrolled').toBeLessThanOrEqual(moment === 'forecast' && size.width === 360 && large ? 20 : 1);
+  expect(hidden, 'what has to be scrolled').toBeLessThanOrEqual(1);
 });
 
 for (const size of [{ width: 390, height: 844 }, { width: 360, height: 640 }, { width: 360, height: 800 }]) test(`the names grow with the text, and stay whole and side by side: ${size.width}x${size.height}`, async ({ page }) => {
@@ -123,7 +125,7 @@ for (const large of [false, true]) for (const size of [{ width: 390, height: 844
   if (lesson) { await tab(page, 'Kennel'); await tap(page, 'train'); } else await setOut(page, 'mudge', 9);
   await expect(page.getByTestId('skip')).toBeEnabled();
   const before = await dock.boundingBox();
-  await lead(page, walk(morningOf(lesson ? run : after(run, { type: 'harvest', way: 'mudge', start: 9 }), { lesson })));
+  await lead(page, walk(morningOf(lesson ? run : after(run, { type: 'harvest', way: 'mudge', block: 9 }), { lesson })));
   // One look, as it does not wait.
   const { text, over, beside, now } = await mood.evaluate((line) => {
     const range = document.createRange(), box = line.getBoundingClientRect(), { top, bottom, height } = line.closest('.dock')?.getBoundingClientRect() ?? box;
@@ -131,7 +133,7 @@ for (const large of [false, true]) for (const size of [{ width: 390, height: 844
     const words = range.getBoundingClientRect();
     return { text: line.textContent, over: words.height - box.height, beside: Math.max(-words.left, words.right - innerWidth, top - words.top, words.bottom - bottom), now: height };
   });
-  expect(text).toBe(`${CALLED[who].The} sits, and looks at you. It will not wait long.`);
+  expect(text).toBe(`${CALLED[who].The} sits down on the spot. It will not wait long.`);
   // A font draws in a taller box than its line has, so a third line is what this would find.
   expect(over).toBeLessThan(10);
   expect(beside).toBeLessThan(0);
@@ -184,15 +186,20 @@ const OLD = {
 } as const;
 for (const [version, text] of Object.entries(OLD)) test(`a save of ${version} with Mudge goes on as before`, async ({ page }) => {
   await page.addInitScript(([key, value]) => { if (localStorage.getItem(key) === null) localStorage.setItem(key, value); }, [KEY, text] as const);
-  const { run } = JSON.parse(text) as Profile;
+  // As the game reads it: a morning of the older rules is one of the newer by then.
+  const { run } = parseProfile(text).profile;
   await page.goto('./');
   await tap(page, 'continue');
   await comes(page, run?.phase ?? '');
   expect((await kept(page)).run).toMatchObject({ season: run?.season, cash: run?.cash, dog: run?.dog });
   // The older one was laid down on a morning.
-  if (run?.phase === 'hunt') { await tap(page, 'skip'); await settle(page); }
+  if (run?.phase === 'hunt') { await sure(page, 'skip'); await settle(page); }
   await tab(page, 'Kennel');
-  await expect(page.locator('.kennel').getByText('Mudge', { exact: true })).toBeVisible();
-  await expect(page.locator('.kennel > img')).toHaveAttribute('src', /kennel-mudge/);
+  // A winter with blocks to search asks who goes, and any other shows the companion at home.
+  if (await page.getByTestId('way-mudge').count() > 0) await expect(page.getByTestId('way-mudge')).toContainText('Mudge');
+  else {
+    await expect(page.locator('.kennel').getByText('Mudge', { exact: true })).toBeVisible();
+    await expect(page.locator('.kennel > img')).toHaveAttribute('src', /kennel-mudge/);
+  }
   expect((await kept(page)).run?.dog?.name).toBe('mudge');
 });

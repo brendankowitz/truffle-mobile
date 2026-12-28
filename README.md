@@ -17,7 +17,7 @@ Mags Hale has left you Trufflewick: one hectare near Gisborne, New Zealand, a $3
 PATIENT on the front. You have ten orchard years, and one before them to get the ground ready. To win, bring in 20 kg of
 black truffle in one winter and pay the loan back. It is played upright, on a phone, with one thumb.
 
-![Three screens. The title: an orchard in autumn colours on a block of land, with Mudge sitting in front. The letter: Trufflewick is yours, and the goal is one winter with 20 kg of black truffle and the loan paid back. The first job: all 20 blocks ticked for lime, which takes 4 labour and $1,300.](docs/screenshots/start.jpg)
+![Three screens. The title: an orchard in autumn colours on a block of land, with Mudge sitting in front. The first job: all 20 blocks ticked for lime, which takes 4 labour and $1,300. The Kennel: Mudge, a dachshund, a cavalier, a beagle and a piglet side by side, with the piglet chosen for $2,500.](docs/screenshots/start.jpg)
 
 **What matters is under the ground.** You cannot see how sour the soil is, or what grows on the roots. A test
 costs money and tells you how things were that day. Bare rings in the grass and flies on a still winter's day are free.
@@ -30,10 +30,15 @@ Then the weather comes, and the evening offers two cards. You keep one.
 **The middle years are the hard ones.** The trees are too young, the money runs out, and there is always something
 to decide. When a year ends below zero the bank gets nervous. After two in a row you need a lifeline.
 
-**Then comes the hunt.** On a winter morning you lead your companion between the trees. The scent drifts with the wind. When
-it sits down, praise it quickly, and lift the truffle slowly.
+**Then comes the hunt.** Each hunt takes 1 labour and searches one block, so in a winter you cannot look everywhere. A
+block has poor years and rich ones, and small flies dance over the rich. That is a rule of this game, not a finding. You
+lead your companion between the trees, and the scent drifts with the wind. When it sits down, praise it quickly, and lift
+the truffle slowly.
 
-![Three screens. Summer of year 4: hazels with bare rings in the grass around them, a beagle sitting in front, and six jobs to choose from. Look below: the same blocks with their roots and the pH that was measured in each. An evening in autumn: a storm has cost $500, and there are two cards to pick from, Truffle butter and Oyster shells.](docs/screenshots/grow.jpg)
+**One basket a winter.** A block can be searched once, and is marked with what it gave. Everything goes into the same
+basket, and that is sold once.
+
+![Three screens. Summer of year 4: hazels with bare rings in the grass around them, a beagle sitting in front, and six jobs to choose from. Look below: the same blocks with their roots and the pH of each, with a wave in front of it where lime has gone on since the test. An evening in autumn: a storm has taken the shed roof, the season has cost $5,753, and there are two cards to pick from, Dr Pip’s students and Ms Okafor’s memo.](docs/screenshots/grow.jpg)
 
 ## Who hunts with you
 
@@ -45,23 +50,24 @@ You bring home one companion for a run, and train it for some seasons before it 
 - **The beagle** has a fine nose, and goes where that goes.
 - **The piglet** has the best nose of all, and eats some of what it finds.
 
-None of them is a wrong choice. If you have nobody, you can hire a dog called Biscotti for the winter.
+None of them is a wrong choice. If you have nobody, you can hire a dog called Biscotti
+for $150 a block.
 
-![Three screens. The Kennel: Mudge, a dachshund, a cavalier, a beagle and a piglet side by side, with the piglet chosen for $2,500. A winter morning: a cavalier sits between bare hazels and looks at you, over a button that says Good dog. The lift: a black truffle halfway out of the ground, and the words Draw it up slowly.](docs/screenshots/hunt.jpg)
+![Three screens. Which block? The piglet can go out for 1 labour. Two dark blocks with a tick have been searched, and small flies dance over others. A winter morning: a cavalier sits under a bare hazel, over a button that says Good dog. The lift: a black truffle halfway out of the ground, and the words Draw it up slowly.](docs/screenshots/hunt.jpg)
 
 ## A living orchard
 
 A season is one day. The sun rises when it opens and sinks as you use up your work. Clouds pass, gusts bend the
-trees and carry petals, leaves or snow, and your companion goes for a walk by itself. In the Kennel the animals blink,
+trees and carry petals, leaves or snow, and your companion goes for a walk by itself, out through the gate and back. In the Kennel the animals blink,
 wag and tilt their heads. None of it is a hint: the ground speaks only through rings and
 flies. A setting keeps everything still.
 
 ## How far along it is
 
 One orchard, Gisborne, can be played from the first lime to the end of year 10. After that, "What the ground knew"
-shows your worst block, and when you could have noticed. The next orchard starts with a little of what you had.
+shows your poorest block, and when you could have noticed. The next orchard starts with a little of what you had.
 
-![Three screens. The market: 29 kg on the scales, sold for $21,039. The win in year 9: the gate stands straight, and Ms Adaeze Okafor of the bank says that the loan is cleared in full. The end of another run: What the ground knew, where block A1 gave nothing because it was planted at pH 6.9, too sour.](docs/screenshots/harvest.jpg)
+![Three screens. The market: 28.5 kg on the scales, sold for $23,744. Year 9 is won: the gate stands straight, and Ms Adaeze Okafor of the bank says that the loan is cleared in full. The end of another run: What the ground knew, where block A1 gave nothing because it was planted at pH 6.9, too sour.](docs/screenshots/harvest.jpg)
 
 The Almanac has real facts about truffles. [The technical notes](docs/technical.md#the-almanacs-facts) list the source
 of each, and what could not be checked. The numbers in the game are made to play well, not to plan an orchard with.
@@ -82,6 +88,58 @@ npm run test:e2e     # plays the built game in Chromium and WebKit
 npm run screenshots  # takes the pictures for this page
 ```
 
+## iOS
+
+The native project lives in `ios/` and is committed. Capacitor is configured in
+`capacitor.config.ts`: app id `com.brendankowitz.trufflewick`, `dist` as the web directory,
+no WKWebView content inset since the app handles safe areas itself, and the paper background
+colour for the launch screen. The Xcode project is iPhone only, portrait only, and targets
+iOS 16. Safe-area insets use `env(safe-area-inset-top)` / `env(safe-area-inset-bottom)` (see
+`src/app/app.css`), and `index.html` already declares `viewport-fit=cover`, which is required
+for those `env()` values to resolve. Native pinch zoom is on, matching the page, and the status
+bar keeps dark text on the light background.
+
+`ios/App/App/public`, `capacitor.config.json`, `config.xml`, and the Cordova plugin folder
+are generated by `cap sync` and stay out of git. After a web change:
+
+```bash
+npm ci
+npm run cap:sync      # npm run build && npx cap sync ios
+npx cap open ios      # opens the project in Xcode
+```
+
+Capacitor 9 needs Node 24. A simulator build that does not need signing:
+
+```bash
+xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+  -destination 'platform=iOS Simulator,name=iPhone 18 Pro' \
+  -derivedDataPath ios/DerivedData \
+  CODE_SIGNING_ALLOWED=NO
+```
+
+### TestFlight
+
+The **TestFlight** workflow runs only from `main`, and only when started by hand from the Actions
+tab. It uses the `testflight` environment. Before any secret is stored, set that environment’s
+**Deployment branches and tags** to only `main`, with no tag rule. The workflow’s own `main` check
+is not a lock: a branch can edit it. Store these secrets in that environment, not as
+repository secrets:
+
+- `APPLE_TEAM_ID`
+- `APP_STORE_CONNECT_API_KEY`
+- `APP_STORE_CONNECT_API_KEY_ID`
+- `APP_STORE_CONNECT_ISSUER_ID`
+- `BUILD_CERTIFICATE_BASE64`
+- `BUILD_PROVISION_PROFILE_BASE64`
+- `KEYCHAIN_PASSWORD`
+- `P12_PASSWORD`
+
+The workflow archives a Release build, exports a signed IPA, and uploads it with the App Store
+Connect API key. The build number is the workflow run number and the attempt number, so re-running
+a run does not repeat a build number. Start a new run instead of re-running an older one: App Store
+Connect refuses a build number lower than one already uploaded. Only one upload runs at a time.
+Local Xcode signing stays automatic.
+
 ## How it is built
 
 **The simulation is pure TypeScript**, with no browser, no clock and no `Math.random`, and lint stops anyone adding
@@ -92,7 +150,8 @@ them. The same seed and the same choices give the same run.
 **Every picture is made in code.** Land, trees, animals and people are modelled in Python, rendered with Blender and
 printed like a linocut.
 
-**So is every sound.** Web Audio makes them as they play.
+**So is every sound effect.** Web Audio makes them as they play. The music and the
+voices are recordings made with AI, and the game plays without them.
 
 **Balance is played, not guessed.** Scripted players with different habits play whole runs. One that limes with care
 nearly always wins, and one that never limes never does.
@@ -113,4 +172,5 @@ Every push to `main` is tested, built and put on GitHub Pages by `.github/workfl
 
 ## Licence
 
-MIT. See [LICENSE](LICENSE).
+MIT for the code. See [LICENSE](LICENSE). Recordings in `public/sound` are not covered by it: see
+[their own note](public/sound/LICENSE.txt).

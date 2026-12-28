@@ -30,7 +30,7 @@ export const ANY: Readonly<Record<Command['type'], (rng: Rng) => Command>> = {
   answer: (rng) => ({ type: 'answer', choice: oddOr(rng, Math.floor(rng.next() * 3)) }),
   guess: (rng) => ({ type: 'guess', label: pick(rng, ['true', 'tall', 'inspired'] as const) }),
   goOn: () => ({ type: 'goOn' }),
-  harvest: (rng) => ({ type: 'harvest', way: pick<Way>(rng, ['mudge', 'hire', 'rake']), start: oddOr(rng, Math.floor(rng.next() * BLOCKS)) }),
+  harvest: (rng) => ({ type: 'harvest', way: pick<Way>(rng, ['mudge', 'hire', 'rake']), block: oddOr(rng, Math.floor(rng.next() * BLOCKS)) }),
   hunted: (rng) => ({ type: 'hunted', result: rng.next() < 0.2 ? null : { found: oddOr(rng, Math.floor(rng.next() * 6)), of: oddOr(rng, 5), quality: oddOr(rng, 0.45 + 0.75 * rng.next()) } }),
   sell: () => ({ type: 'sell' }),
   end: () => ({ type: 'end' }),
@@ -46,14 +46,15 @@ function sensible(rng: Rng, state: GameState): Command {
   switch (state.phase) {
     case 'event': return ANY[state.event?.step === 'ask' ? 'answer' : state.event?.step === 'told' ? 'guess' : 'goOn'](rng);
     case 'hunt': return ANY.hunted(rng);
-    case 'market': return ANY.sell(rng);
     case 'evening': return ANY.card(rng);
     case 'lifeline': return ANY.lifeline(rng);
     case 'won': return ANY[rng.next() < 0.5 ? 'stay' : 'finish'](rng);
     default: {
       // Money is earned first, and the loan is paid only once the crop that wins has been seen.
       if (state.labour > 0 && rng.next() < 0.3) return { type: 'work', what: pick(rng, ['offFarm', 'tour'] as const) };
-      if (seasonOf(state.season) === 'winter' && !state.harvested && rng.next() < 0.6) return { type: 'harvest', way: pick<Way>(rng, ['mudge', 'hire', 'hire', 'rake']), start: Math.floor(rng.next() * BLOCKS) };
+      if (seasonOf(state.season) === 'winter' && !state.sold && state.labour > 0 && rng.next() < 0.8) return { type: 'harvest', way: pick<Way>(rng, ['mudge', 'hire', 'hire', 'rake']), block: Math.floor(rng.next() * BLOCKS) };
+      // Now and then the basket is left for the end of the season to sell.
+      if (state.crop !== null && rng.next() < 0.7) return { type: 'sell' };
       if (state.bestKg >= GOAL.kg && rng.next() < 0.3) return { type: 'repay', amount: Infinity };
       // The ground is limed three times and then planted, as soon as each can be done.
       if (rng.next() < 0.9) {

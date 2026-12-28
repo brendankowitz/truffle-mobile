@@ -33,7 +33,7 @@ export const tap = async (page: Page, id: string): Promise<void> => { await pres
 export const phase = async (page: Page): Promise<string | null> => page.evaluate(() => document.querySelector('main')?.dataset['phase'] ?? null);
 /** Waits for the game to be in a phase. */
 export const comes = async (page: Page, to: string): Promise<void> => { await expect(page.locator('main')).toHaveAttribute('data-phase', to); };
-export const tab = async (page: Page, name: 'Ground' | 'Farm' | 'Kennel' | 'Bank'): Promise<void> => { await press(page.getByRole('navigation').getByRole('button', { name, exact: true })); };
+export const tab = async (page: Page, name: 'Ground' | 'Farm' | 'Kennel' | 'Bank'): Promise<void> => { await press(page.getByRole('navigation').getByRole('button', { name: new RegExp(`^${name}(,|$)`) })); };
 /** What costs something asks first, and takes a second tap that comes at once for a slip. So this taps until the game has moved on, but not again before the first tap has shown what it did. */
 export async function sure(page: Page, id: string): Promise<void> {
   const was = await phase(page), moved = async (): Promise<boolean> => (await phase(page)) !== was;
@@ -69,6 +69,20 @@ export async function pick(page: Page, card = 0): Promise<void> {
   await tap(page, `card-${card}`);
   if (box) await tap(page, 'puppy');
 }
+/**
+ * Leaves a morning to the dog. One may sit at once, and even dig before anybody has said a word: then there is no leaving it
+ * to the dog until that truffle is up. Each look taps once, and no sooner than a tap that is meant.
+ */
+async function morning(page: Page): Promise<void> {
+  const praise = page.getByTestId('praise'), lifting = page.getByTestId('lift'), done = page.getByTestId('done');
+  await expect(async () => {
+    if (await lifting.count() > 0) await lift(page);
+    else if (await praise.count() > 0) await tap(page, 'praise');
+    else if (await done.count() > 0) await tap(page, 'done');
+    else if (await page.getByTestId('skip').count() > 0) await page.getByTestId('skip').tap({ timeout: 2_000 });
+    expect(await phase(page)).not.toBe('hunt');
+  }).toPass({ intervals: [600], timeout: 90_000 });
+}
 /** Answers whatever lies over the orchard, until there is work again or the run is over. Returns what it met. */
 export async function settle(page: Page): Promise<string[]> {
   const met: string[] = [];
@@ -79,15 +93,18 @@ export async function settle(page: Page): Promise<string[]> {
     met.push(now);
     if (now === 'evening') await pick(page);
     else if (now === 'event') { if (there.includes('choice-0')) await answer(page); else await tap(page, there.includes('guess-true') ? 'guess-true' : 'goon'); }
-    else if (now === 'hunt') await tap(page, 'skip');
-    else if (now === 'market') await tap(page, 'sell');
+    else if (now === 'hunt') await morning(page);
     else if (now === 'lifeline') await sure(page, 'way-share');
     else if (now === 'won') await tap(page, 'stay');
   }
   throw new Error(`There is no end to it: ${met.join(', ')}`);
 }
 /** Ends the season, also when truffles are left in the ground, and answers what comes of it. */
-export async function endSeason(page: Page): Promise<string[]> { await sure(page, 'end'); return settle(page); }
+export async function endSeason(page: Page): Promise<string[]> { await leaveChoice(page); await sure(page, 'end'); return settle(page); }
+/** On a short screen the choice of a block for a hunt takes the place of the button that ends the season. */
+export async function leaveChoice(page: Page): Promise<void> {
+  if (await page.getByTestId('setout').count() > 0 && !await page.getByTestId('end').isVisible()) await press(page.getByRole('button', { name: /^(Back|Change or stop)$/ }));
+}
 /** Sends somebody looking for truffles, from a block that is tapped on the picture. */
 export async function setOut(page: Page, way: 'mudge' | 'hire' | 'rake', block = 9): Promise<void> {
   await tab(page, 'Kennel');
@@ -98,10 +115,20 @@ export async function setOut(page: Page, way: 'mudge' | 'hire' | 'rake', block =
 /** Where the middle of a block is on the screen, and how far it is from there up to its corner. */
 export interface Place { readonly x: number; readonly y: number; readonly up: number }
 /**
- * Asks the game itself: whoever goes by keys gets a label at the block, on its upper corner or on its lower one. The land
- * hears of another height of the dock a picture later, so this waits until the first label has kept its place.
+ * Waits until the land is drawn where the panels leave it now. The game goes by the last picture when it is tapped, as a
+ * thumb does, and that comes later than the panels: the land hears of another height of the dock once the browser has
+ * laid it out, and is then drawn at its own pace. So this counts no pictures of the browser, but looks for the land's own.
  */
+export const drawn = (page: Page): Promise<void> => page.evaluate(async () => {
+  // After the first of these the dock is laid out and the land hears of it, before the second.
+  for (let i = 0; i < 2; i += 1) await new Promise(requestAnimationFrame);
+  const gl = document.querySelector('canvas')?.getContext('webgl2');
+  if (gl == null || gl.isContextLost()) throw new Error('There is no picture of the land');
+  await new Promise<void>((done) => { gl.drawElements = (...how) => { Reflect.deleteProperty(gl, 'drawElements'); gl.drawElements(...how); done(); }; });
+});
+/** Asks the game itself, once the land lies still: whoever goes by keys gets a label at the block, on its upper corner or on its lower one. */
 export async function placesOf(page: Page, ids: readonly number[]): Promise<Place[]> {
+  await drawn(page);
   const corners = await page.evaluate(async (all) => {
     const corner = async (one: number): Promise<{ x: number; y: number; side: number }> => {
       document.querySelector<HTMLElement>(`[data-testid=block-${one}]`)?.focus();
@@ -110,8 +137,7 @@ export async function placesOf(page: Page, ids: readonly number[]): Promise<Plac
       if (label === null) throw new Error(`Block ${one} has no label when the keys are on it`);
       return { x: parseFloat(label.style.left), y: parseFloat(label.style.top), side: label.style.transform.includes('calc') ? -1 : 1 };
     };
-    const [first = 0] = all, said: { x: number; y: number; side: number }[] = [];
-    for (let was = '', now = JSON.stringify(await corner(first)); now !== was;) { was = now; now = JSON.stringify(await corner(first)); }
+    const said: { x: number; y: number; side: number }[] = [];
     for (const id of all) for (const one of [id, id % 4 < 3 ? id + 1 : id - 1]) said.push(await corner(one));
     (document.activeElement as HTMLElement | null)?.blur();
     return said;

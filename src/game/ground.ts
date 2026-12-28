@@ -1,5 +1,6 @@
 /** What goes on under the trees. The player sees none of it, only what they have paid or waited to learn. */
 import { GROUND, seasonOf, TREES, yearOf } from './content';
+import { createRng, mixSeed } from './rng';
 import { between, clamp, roll, type Block, type GameState, type Note } from './state';
 
 /** How many winters old a block's trees are this winter. */
@@ -11,16 +12,50 @@ export function readPh(ph: number): number {
   const near = Math.round(ph * 10);
   return (phShare(near / 10) > phShare(ph) ? near + (ph > near / 10 ? 1 : -1) : near) / 10;
 }
+/** Sums of decimals are a hair off, and a hair is enough to be past a limit. */
+const neat = (ph: number): number => Math.round(ph * 1_000) / 1_000;
+const washed = (at: number, season: number): number => GROUND.drift * (season - at);
+/** How much can have been put on since a test that said `value` for the ground to be at the most a top-up goes to. Never less than none. */
+const roomFor = (value: number, at: number, season: number): number => Math.max(0, neat(GROUND.cap - value + washed(at, season)));
+/**
+ * Notes that lime was put on, for whoever goes by the last test. What a top-up brings past its cap is lost at once, and not when the rain has made room. A full dressing has no cap.
+ * The rain takes lime only from ground that has had some, so with the first of it the seasons since the test are given back. */
+export function spread({ known, doses }: Block, job: 'lime' | 'top', season: number): void {
+  const { ph } = known;
+  if (ph === null) return;
+  const had = doses === 0 ? washed(ph.at, season) : ph.added;
+  known.ph = { ...ph, added: job === 'lime' ? neat(had + GROUND.heavy) : Math.max(had, Math.min(neat(had + GROUND.topUp), roomFor(ph.value, ph.at, season))) };
+}
+/**
+ * The pH to go by, from what the player knows, or null where nobody has tested. The last test stands for as long as no lime was put on.
+ * After that it is a guess: with the lime, less what the rain has washed out by this `season`, and on the worse side of a limit in doubt.
+ */
+export const expectedPh = ({ known: { ph } }: Pick<Block, 'known'>, season: number): number | null => (ph === null ? null : ph.added === 0 ? ph.value : readPh(neat(ph.value + ph.added - washed(ph.at, season))));
 export const matingShare = (mating: number): number => 1 - 0.8 * (Math.abs(mating - 50) / 50);
 /** Winter truffle takes most of the roots that it has, but not all. */
 export const rivalShare = (rival: number): number => 1 - (rival / 100) * 0.7;
 /** Everything but the age of the trees and last summer. */
 export const vigour = (block: Block): number => phShare(block.ph) * (block.roots / 100) * matingShare(block.mating) * (1 - block.hurt);
 
-/** Kilograms of a full-grown block with perfect ground. */
-const FULL = 3.6;
+/** Kilograms of a full-grown block with perfect ground, before its year takes or adds a share. */
+const FULL = 7.5;
+/** What a block's year makes of its crop, and how often flies tell of it, on a still morning and on any other. */
+export const YIELDS = { poor: { share: 0.3, still: 0, other: 0 }, fair: { share: 0.9, still: 0.15, other: 0.1 }, rich: { share: 2.5, still: 0.9, other: 0.7 } } as const;
+/** How a winter is for a block: four in ten are poor and one in four is rich, whatever the year before was. It follows from the seed, the year and the block alone, so there is nothing to save. */
+export function yieldOf({ seed, season }: Pick<GameState, 'seed' | 'season'>, id: number): keyof typeof YIELDS {
+  const rng = createRng(mixSeed(mixSeed(seed, 7_001 + yearOf(season)), id));
+  // The first number of neighbouring blocks is too much alike.
+  rng.next();
+  const chance = rng.next();
+  return chance < 0.4 ? 'poor' : chance < 0.75 ? 'fair' : 'rich';
+}
 /** What will lie under a block this winter, black truffle first. */
 export function cropOf(state: GameState, block: Block): { readonly black: number; readonly rival: number } {
+  const { share } = YIELDS[yieldOf(state, block.id)], { black, rival } = bearsOf(state, block);
+  return { black: black * share, rival: rival * share };
+}
+/** What it would be in a year like any other: the ground, the trees and last summer, and no luck. */
+export function bearsOf(state: GameState, block: Block): { readonly black: number; readonly rival: number } {
   if (block.tree === null) return { black: 0, rival: 0 };
   const { crop, thirst } = TREES[block.tree], age = ageOf(block, state.season) - state.late, share = crop[clamp(age, 0, crop.length - 1)] ?? 0;
   const base = FULL * share * (block.thirsty ? thirst : 1), rival = block.rival / 100;
@@ -69,7 +104,8 @@ function showRings(state: GameState): void {
   }
 }
 
-/** Flies dance over ripe truffle on still mornings, and are easily missed. */
+/** Flies dance over a block that has a rich year. They come best on a still morning, are easily missed, and now and then dance over an ordinary one. */
 export function showFlies(state: GameState): void {
-  for (const block of state.blocks) block.flies = state.sky === 'still' && cropOf(state, block).black > 0.05 && roll(state) < 0.7;
+  const sky = state.sky === 'still' ? 'still' : 'other';
+  for (const block of state.blocks) block.flies = cropOf(state, block).black > 0.05 && roll(state) < YIELDS[yieldOf(state, block.id)][sky];
 }

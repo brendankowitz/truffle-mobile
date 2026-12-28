@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CARDS } from './cards';
-import type { Tree } from './content';
-import { ageOf, cropOf, growGround, matingShare, phShare, showFlies } from './ground';
+import { BLOCKS, type Tree } from './content';
+import { ageOf, bearsOf, cropOf, growGround, matingShare, phShare, showFlies, yieldOf, YIELDS } from './ground';
 import { newGame } from './newGame';
 import type { Block, GameState, Sky } from './state';
 import { apply } from './step';
@@ -148,12 +148,54 @@ describe('winter truffle left alone', () => {
   });
 });
 
+describe('the year that a block has', () => {
+  const years = Array.from({ length: 200 }, (_, seed) => Array.from({ length: 11 }, (_, year) => Array.from({ length: BLOCKS }, (_, id) => yieldOf({ seed, season: winterOf(year + 1) }, id)))).flat(2);
+  const share = (of: readonly string[], kind: string): number => of.filter((one) => one === kind).length / of.length;
+
+  it('is poor for four in ten and rich for one in four', () => {
+    // 44,000 of them, so three standard errors are 0.7 points.
+    for (const [kind, expected] of [['poor', 0.4], ['fair', 0.35], ['rich', 0.25]] as const) expect(Math.abs(share(years, kind) - expected), kind).toBeLessThan(0.007);
+  });
+
+  it('says nothing of the next one, nor of the block beside it', () => {
+    for (const step of [1, BLOCKS]) {
+      const after = years.filter((_, i) => i >= step && years[i - step] === 'rich');
+      expect(Math.abs(share(after, 'rich') - 0.25), `${step} on`).toBeLessThan(0.013);
+    }
+  });
+
+  it('is the same whenever it is asked about, and for the whole of the year', () => {
+    const { state, block } = orchard(), before = JSON.parse(JSON.stringify(state)) as GameState, first = cropOf(state, block);
+    expect(cropOf(state, block)).toEqual(first);
+    expect(state).toEqual(before);
+    expect(yieldOf({ seed: 5, season: 36 }, 3)).toBe(yieldOf({ seed: 5, season: 39 }, 3));
+  });
+
+  it('makes more or less of the same ground, and of winter truffle as much', () => {
+    for (let seed = 0; seed < 40; seed += 1) {
+      const { state, block } = orchard('hazel', { rival: 40 }), of = { ...state, seed }, { share: times } = YIELDS[yieldOf(of, 0)], bears = bearsOf(of, block), crop = cropOf(of, block);
+      expect(crop.black / bears.black).toBeCloseTo(times, 10);
+      expect(crop.rival / bears.rival).toBeCloseTo(times, 10);
+    }
+  });
+});
+
 describe('flies', () => {
-  it.each(['still', 'fair', 'dry', 'wet', 'frost', 'storm'] as const)('over ripe truffle show on a still morning only (%s)', (sky) => {
-    const { state, block } = orchard();
-    state.sky = sky;
-    const seen = Array.from({ length: 50 }, (_, rng) => { state.rng = rng; showFlies(state); return block.flies; });
-    expect(seen.some(Boolean)).toBe(sky === 'still');
+  /** How often they show over a block that has such a year, under such a sky. */
+  const shown = (kind: string, sky: GameState['sky'], more: Partial<Block> = {}): number => {
+    const { state, block } = orchard('hazel', more), seed = Array.from({ length: 100 }, (_, one) => one).find((one) => yieldOf({ seed: one, season: state.season }, 0) === kind) ?? NaN, of = { ...state, seed, sky };
+    let seen = 0;
+    for (let rng = 0; rng < 2_000; rng += 1) { of.rng = rng; showFlies(of); if (block.flies) seen += 1; }
+    return seen / 2_000;
+  };
+
+  it.each([['rich', 0.9, 0.7], ['fair', 0.15, 0.1], ['poor', 0, 0]] as const)('dance over a %s block on a share of %f of still mornings, and %f of others', (kind, still, other) => {
+    expect(Math.abs(shown(kind, 'still') - still)).toBeLessThan(0.035);
+    for (const sky of ['frost', 'wet'] as const) expect(Math.abs(shown(kind, sky) - other), sky).toBeLessThan(0.035);
+  });
+
+  it('never dance where there is nothing to find', () => {
+    expect([shown('rich', 'still', { tree: null }), shown('rich', 'still', { roots: 0 })]).toEqual([0, 0]);
   });
 });
 
@@ -185,7 +227,7 @@ describe('a soil test', () => {
   it.each([[6.94, 6.9], [6.96, 6.9], [7, 7], [7.04, 7], [7.44, 7.4], [7.46, 7.4], [7.4999, 7.4], [7.5, 7.5], [7.96, 8], [8.26, 8.3], [8.3, 8.3], [8.3001, 8.4], [8.34, 8.4], [8.36, 8.4], [8.6, 8.6]])('reads pH %f as %f, never on the better side of a limit', (ph, read) => {
     const { state, block } = orchard('hazel', { ph }, 8);
     apply(state, { type: 'job', job: 'soil', blocks: [block.id] });
-    expect(block.known.ph).toEqual({ value: read, at: 8 });
+    expect(block.known.ph).toEqual({ value: read, at: 8, added: 0 });
     expect(phShare(read)).toBe(phShare(ph));
   });
 });

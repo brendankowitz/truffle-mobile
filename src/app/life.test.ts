@@ -98,6 +98,14 @@ it('wags when it is picked, once, and as soon as it has its tail', () => {
 it('begins nothing that it cannot end', () => {
   for (const seed of SEEDS) for (const [has, may] of [[['tail1', 'tilt1', 'tilt2'], [null]], [['blink', 'tail1', 'tail2'], [null, 'blink', 'tail1', 'tail2']]] as const) expect(may).toEqual(expect.arrayContaining([...new Set(animal(600, seed, false, (pose) => (has as readonly string[]).includes(pose)).map(({ pose }) => pose))]));
 });
+it.each(['tail1', 'tail2', 'tilt1', 'tilt2', 'tilt3'])('leaves a movement out altogether when %s of it is missing, and does the other one', (missing) => {
+  const TAIL = ['tail1', 'tail2'], HEAD = ['tilt1', 'tilt2', 'tilt3'], [lost, kept] = TAIL.includes(missing) ? [TAIL, HEAD] : [HEAD, TAIL];
+  for (const picked of [false, true]) {
+    const met = new Set(SEEDS.flatMap((seed) => animal(400, seed, picked, (pose) => pose !== missing).map(({ pose }) => pose)));
+    for (const pose of lost) expect([...met].filter((one) => one?.split('+').includes(pose))).toEqual([]);
+    expect([...met]).toEqual(expect.arrayContaining(['blink', ...kept]));
+  }
+});
 it.each([1, 2, 4, 5])('lets one of %i blink at a time, each at its own, and never one after another down the row', (count) => {
   for (const seed of SEEDS) {
     const rng = createRng(seed), life = others(count, () => rng.next()), beats = Array.from({ length: 800 }, () => life.next().value), row = beats.filter(({ pose }) => pose !== null).map(({ who = NaN }) => who);

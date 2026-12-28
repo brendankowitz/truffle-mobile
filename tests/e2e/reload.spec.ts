@@ -4,8 +4,8 @@ import type { GameState, Phase } from '@game/state';
 import type { Command } from '@game/step';
 import { carryFrom } from '@progress/profile';
 import { dollars } from '../../src/app/words';
-import { answer, awake, begin, comes, graphics, job, lead, phase, pick, press, setOut, sure, tab, tap } from './playing';
-import { after, at, goOn, kept, morningOf, walk, type Moment } from './saves';
+import { answer, awake, begin, comes, graphics, job, lead, lift, phase, pick, press, setOut, sure, tab, tap } from './playing';
+import { after, at, dig, goOn, kept, morningOf, walk, type Moment } from './saves';
 
 /**
  * Reloads in a phase that was played into, goes on from the title, and finds the same season, cash and phase. What the
@@ -38,7 +38,7 @@ test('work, half done', async ({ page }) => {
 });
 
 const CARD: Command = { type: 'card', pick: 0 }, LEFT: Command = { type: 'hunted', result: null };
-for (const [id, moment, into, command] of [['pigs', 'pigsComing', pick, CARD], ['wrong', 'wrongComing', (page: Page) => tap(page, 'skip'), LEFT], ['cabbage', 'cabbageComing', pick, CARD]] as const) {
+for (const [id, moment, into, command] of [['pigs', 'pigsComing', pick, CARD], ['wrong', 'wrongComing', (page: Page) => sure(page, 'skip'), LEFT], ['cabbage', 'cabbageComing', pick, CARD]] as const) {
   test(`an event at each of its steps: ${id}`, async ({ page }) => {
     const state = at(moment);
     await goOn(page, state);
@@ -51,7 +51,7 @@ for (const [id, moment, into, command] of [['pigs', 'pigsComing', pick, CARD], [
     await expect(page.getByTestId('goon')).toBeVisible();
     await again(page, 'event');
     await tap(page, 'goon');
-    await again(page, id === 'wrong' ? 'market' : 'work');
+    await again(page, 'work');
   });
 }
 
@@ -60,7 +60,7 @@ test('a morning on which the picture went starts again, as was said', async ({ p
   await goOn(page, state);
   await lead(page, first);
   await graphics(page, true);
-  await expect(page.getByRole('alert')).toContainText('The orchard is saved, but this morning starts again.');
+  await expect(page.getByRole('alert')).toContainText('If you bring it back, the morning starts again.');
   await awake(page);
   // The click may be over before the page goes, and a look at what is just going fails.
   await Promise.all([page.waitForEvent('load'), page.getByRole('button', { name: 'Bring it back' }).click()]);
@@ -69,8 +69,20 @@ test('a morning on which the picture went starts again, as was said', async ({ p
   await expect(page.getByRole('status')).toContainText('Lead Biscotti with your finger');
   await lead(page, first);
 });
+test('a morning on which the picture went goes on when it comes back by itself, as was said', async ({ page }) => {
+  const state = at('hunt'), twin = morningOf(state);
+  await goOn(page, state);
+  await lead(page, walk(twin)); await tap(page, 'praise'); await lift(page); dig(twin);
+  await graphics(page, true);
+  await expect(page.getByRole('alert')).toContainText('If the picture comes back by itself, this morning goes on.');
+  await graphics(page, false);
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(page.getByText('1 truffle', { exact: true })).toBeVisible();
+  // From where the dog stood.
+  await lead(page, walk(twin));
+});
 test('a morning that was cut short is walked again from its start', async ({ page }) => {
-  const state = after(at('winter'), { type: 'harvest', way: 'mudge', start: 9 }), first = walk(morningOf(state));
+  const state = after(at('winter'), { type: 'harvest', way: 'mudge', block: 9 }), first = walk(morningOf(state));
   await goOn(page, at('winter'));
   await setOut(page, 'mudge', 9);
   await lead(page, first);
@@ -86,7 +98,6 @@ test('a morning that was cut short is walked again from its start', async ({ pag
 interface Step { readonly by: (page: Page) => Promise<void>; readonly as: readonly Command[] }
 /** From where, how to walk into the phase, and how out of it again. */
 const SHEETS: readonly (readonly [Phase, Moment, Step, Step])[] = [
-  ['market', 'marketComing', { by: (page) => tap(page, 'skip'), as: [LEFT] }, { by: (page) => tap(page, 'sell'), as: [{ type: 'sell' }] }],
   ['evening', 'tested', { by: (page) => sure(page, 'end'), as: [{ type: 'end' }] }, { by: pick, as: [CARD] }],
   ['lifeline', 'secondBadYear', { by: pick, as: [CARD] }, { by: (page) => sure(page, 'way-coop'), as: [{ type: 'lifeline', way: 'coop' }] }],
   ['won', 'nearlyWon', { by: async (page) => { await tab(page, 'Bank'); await tap(page, 'repay'); }, as: [{ type: 'repay', amount: 1_000_000 }] }, { by: (page) => tap(page, 'stay'), as: [{ type: 'stay' }] }],

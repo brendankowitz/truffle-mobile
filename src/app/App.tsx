@@ -8,6 +8,7 @@ import { SettingsScreen } from './components/Settings';
 import { Title } from './components/Title';
 import { useSlips } from './components/useSlips';
 import { slips } from './slips';
+import { isWrapped } from './wrapped';
 
 /** Where on the picture a finger is. */
 function where(event: PointerEvent): readonly [number, number] { const box = event.currentTarget.getBoundingClientRect(); return [event.clientX - box.left, event.clientY - box.top]; }
@@ -15,8 +16,8 @@ function where(event: PointerEvent): readonly [number, number] { const box = eve
 /** It goes by itself when the picture comes back, perhaps just as somebody taps. */
 function Lost({ game, heading }: { readonly game: Game; readonly heading: RefObject<HTMLHeadingElement | null> }): ReactElement {
   useSlips();
-  const { saves, outing } = game;
-  return <div className="over" role="alert"><div className="sheet"><h2 ref={heading} tabIndex={-1}>The picture is gone</h2><p>Your phone needed the memory. {!saves ? 'Nothing is saved just now. If you bring the picture back, whatever was not saved is lost. It may also come back by itself.' : outing === null ? 'The orchard is saved.' : outing.lesson ? 'The orchard is saved, but not this lesson.' : 'The orchard is saved, but this morning starts again.'}</p><button type="button" className="go whole" onClick={() => { location.reload(); }}>Bring it back</button></div></div>;
+  const { saves, outing } = game, orchard = game.state ?? game.profile.run, what = outing?.lesson === true ? 'lesson' : 'morning';
+  return <div className="over" role="alert"><div className="sheet"><h2 ref={heading} tabIndex={-1}>The picture is gone</h2><p>Your phone needed the memory.{!saves ? ' Nothing is saved just now. If you bring the picture back, whatever was not saved is lost. It may also come back by itself.' : orchard === null ? '' : ' The orchard is saved.'}{saves && outing !== null && ` If the picture comes back by itself, this ${what} goes on. If you bring it back, the ${what} ${outing.lesson ? 'has to begin' : 'starts'} again.`}</p><button type="button" className="go whole" onClick={() => { location.reload(); }}>Bring it back</button></div></div>;
 }
 
 /** Takes the keys to that heading while the picture is gone. Afterwards they are where they were, or else on whatever is up by then: a sheet, the lift, the panel. The half second after it keeps a press that was under way from landing there. */
@@ -65,7 +66,7 @@ export function App({ game }: { readonly game: Game }): ReactElement {
       {screen === 'loading' && <div className="over solid"><div className="loading"><p>Opening the gate</p><div className="bar"><i style={{ width: `${game.loaded * 100}%` }} /></div></div></div>}
       {screen === 'failed' && (
         <div className="over solid" role="alert"><div className="sheet">
-          <h2>The game could not start</h2><p>Check your connection and try again. It also needs a browser with 3D graphics turned on.</p>
+          <h2>The game could not start</h2><p>{isWrapped() ? 'Try again. If that does not help, close the app and open it again.' : 'Check your connection and try again. It also needs a browser with 3D graphics turned on.'}</p>
           {/* What fails twice may be the release that is kept. */}
           <button type="button" className="go whole" onClick={() => { if (failed) startAfresh(true); else { setFailed(true); void game.start(); } }}>Try again</button>
         </div></div>

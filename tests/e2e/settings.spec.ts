@@ -1,5 +1,6 @@
 /** What a player can change about the game, and that it is still so the next time. */
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { newProfile } from '@progress/profile';
 import { awake, begin, free, press, tab, tap } from './playing';
 import { at, goOn, kept, lay, type Moment } from './saves';
 
@@ -134,7 +135,7 @@ async function still(page: Page): Promise<boolean> {
 }
 const PICTURES: readonly (readonly [string, Moment])[] = [['the orchard', 'winter'], ['a morning', 'hunt']];
 for (const [name, moment] of PICTURES) {
-  const open = async (page: Page, calm: boolean): Promise<void> => { await goOn(page, at(moment), { settings: { sound: true, patient: false, large: false, calm } }); if (moment === 'hunt') await expect(page.getByTestId('skip')).toBeEnabled(); };
+  const open = async (page: Page, calm: boolean): Promise<void> => { await goOn(page, at(moment), { settings: { ...newProfile().settings, calm } }); if (moment === 'hunt') await expect(page.getByTestId('skip')).toBeEnabled(); };
   test(`${name} is never quite still`, async ({ page }) => { await open(page, false); expect(await still(page)).toBe(false); });
   test(`${name} keeps still with less movement`, async ({ page }) => { await open(page, true); expect(await still(page)).toBe(true); });
   test(`${name} keeps still when the phone asks for it`, async ({ page }) => { await page.emulateMedia({ reducedMotion: 'reduce' }); await open(page, false); expect(await still(page)).toBe(true); });
@@ -148,7 +149,7 @@ test('patient animals are asked for once, and stay patient', async ({ page }) =>
   await open(page);
   await expect(flip(page, 'Patient animals')).toHaveAttribute('aria-checked', 'true');
   await done(page);
-  expect((await kept(page)).settings).toEqual({ sound: true, patient: true, large: false, calm: false });
+  expect((await kept(page)).settings).toEqual({ ...newProfile().settings, patient: true });
 });
 
 test('clearing the save asks first, and then forgets everything', async ({ page }) => {

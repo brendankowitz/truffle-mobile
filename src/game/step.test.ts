@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { newDog } from './cards';
 import { BLOCKS, COMPANIONS, type JobId, type Stock, type Tree } from './content';
+import { expectedPh, readPh } from './ground';
 import { kiloPrice } from './money';
 import { newGame } from './newGame';
 import type { Block, Crop, GameState, Way } from './state';
@@ -12,6 +13,7 @@ function ready(phase: 'work' | 'hunt'): GameState {
   Object.assign(state, { season: 31, late: 0, phase, dog: newDog() });
   state.years = Array.from({ length: 8 }, (_, year) => ({ year, kg: 0, income: 0, costs: 0, borrowed: 0, repaid: 0, cash: 0 }));
   for (const block of state.blocks) Object.assign(block, { tree: 'hazel', stock: 'certified', planted: 3, ph: 7.9, roots: 80, room: 90 });
+  if (phase === 'hunt') Object.assign(state, { start: 0, hunted: [0] });
   if (phase === 'hunt') state.crop = { black: 0, over: 0, unripe: 0, rival: 0, quality: 1, way: 'hire' };
   return state;
 }
@@ -26,7 +28,7 @@ describe('a command with a number that is not one', () => {
 
   it.each([NaN, Infinity, -Infinity])('cannot give a lesson that went %s', (well) => { unchanged('work', { type: 'train', well }); });
 
-  it.each([NaN, Infinity, 2.5, -1, BLOCKS])('cannot start a harvest on block %s', (start) => { unchanged('work', { type: 'harvest', way: 'hire', start }); });
+  it.each([NaN, Infinity, 2.5, -1, BLOCKS])('cannot search block %s', (block) => { unchanged('work', { type: 'harvest', way: 'hire', block }); });
 
   const bad = (['found', 'of', 'quality'] as const).flatMap((field) => [NaN, Infinity, -1].map((value) => [field, value] as const));
   it.each(bad)('cannot end a morning with %s of %s', (field, value) => { unchanged('hunt', { type: 'hunted', result: { found: 3, of: 5, quality: 1, [field]: value } }); });
@@ -39,10 +41,10 @@ describe('a command with a number that is not one', () => {
     expect(Number.isFinite(state.loan) && state.loan > 0 && state.loan !== loan).toBe(true);
   });
 
-  it.each([0, BLOCKS - 1])('can still start a harvest on block %i', (start) => {
+  it.each([0, BLOCKS - 1])('can still search block %i', (block) => {
     const state = ready('work');
-    apply(state, { type: 'harvest', way: 'hire', start });
-    expect([state.phase, state.start]).toEqual(['hunt', start]);
+    apply(state, { type: 'harvest', way: 'hire', block });
+    expect([state.phase, state.start, state.hunted]).toEqual(['hunt', block, [block]]);
   });
 });
 
@@ -113,6 +115,79 @@ describe('a top-up', () => {
     pass(state);
     pass(state);
     expect(done(), 'next spring').toBe(25);
+  });
+});
+
+describe('the pH that the player can go by', () => {
+  const planted = (ph: number): { state: GameState; block: Block } => { const state = newGame(1); sown(state, 0); const block = at(state, 0); block.ph = ph; return { state, block }; };
+  it('is the last test and the lime since, until the next test', () => {
+    const { state, block } = planted(7.12), says = (): unknown => [block.known.ph?.added, expectedPh(block, state.season)];
+    job(state, 'top');
+    expect([block.known.ph, expectedPh(block, state.season)], 'nobody has tested').toEqual([null, null]);
+    block.ph = 7.12; pass(state); job(state, 'soil');
+    expect(says()).toEqual([0, 7.1]);
+    job(state, 'top');
+    expect(says()).toEqual([0.3, 7.4]);
+    for (let season = 0; season < 3; season += 1) { pass(state); job(state, 'top'); }
+    // The third of these is the first of a new year, and the one before it was one too many.
+    expect(says()).toEqual([0.6, 7.7]);
+    job(state, 'soil');
+    expect(says()).toEqual([0, readPh(block.ph)]);
+  });
+  it('keeps to the ground through six years of too much lime, for which the cap is taken each time', () => {
+    const { state, block } = planted(7.5);
+    job(state, 'soil');
+    for (let season = 0; season < 24; season += 1) {
+      job(state, 'top');
+      expect(expectedPh(block, state.season), `season ${season}`).toBe(readPh(Math.round(block.ph * 1_000) / 1_000));
+      pass(state);
+    }
+    expect(block.topped).toBe(0);
+    expect(block.ph).toBeGreaterThan(8.5);
+  });
+  it('counts each dressing before the trees', () => {
+    const state = newGame(1), block = at(state, 0);
+    block.ph = 6;
+    job(state, 'soil');
+    for (const ph of [6.6, 7.2, 7.8]) { job(state, 'lime'); expect(expectedPh(block, state.season)).toBe(ph); pass(state); }
+  });
+  it.each([[8.5, 8.6], [8.6, 8.6], [8.9, 8.9]])('goes from %f no higher than a top-up does, to %f', (ph, most) => {
+    const { state, block } = planted(ph);
+    job(state, 'soil'); job(state, 'top');
+    expect(expectedPh(block, state.season)).toBe(most);
+  });
+  it.each([[7.2, [7.5, 7.4, 7.4, 7.4]], [7.3, [7.6, 7.6, 7.6, 7.6, 7.5, 7.5, 7.5, 7.5, 7.4]], [8.1, [8.4, 8.4, 8.4, 8.4, 8.4, 8.4, 8.4, 8.4, 8.3]]] as const)('counts the rain once lime was put on: read as %f and topped up', (read, seasons) => {
+    const { state, block } = planted(read);
+    job(state, 'soil'); job(state, 'top');
+    expect(seasons.map((_, i) => expectedPh(block, state.season + i))).toEqual(seasons);
+  });
+  it.each([7.4, 7.5, 7.6, 8.3])('stays at the last test, %f, while nothing was added', (read) => {
+    const { state, block } = planted(read);
+    job(state, 'soil');
+    for (let i = 0; i < 12; i += 1) expect(expectedPh(block, state.season + i)).toBe(read);
+  });
+  it.each([['lime', 6, 6.6], ['top', 7.2, 7.5], ['top', 8.5, 8.6]] as const)('takes no rain off for the seasons before the first lime, as the ground loses nothing then: %s at %f', (first, ph, then) => {
+    const { state, block } = planted(ph);
+    if (first === 'lime') job(state, 'clear');
+    expect(block.doses).toBe(0);
+    job(state, 'soil');
+    for (let season = 0; season < 12; season += 1) pass(state);
+    job(state, first);
+    expect(expectedPh(block, state.season)).toBe(then);
+    for (let season = 0; season < 12; season += 1) { expect(expectedPh(block, state.season), `${season} later`).toBe(readPh(Math.round(block.ph * 1_000) / 1_000)); pass(state); }
+  });
+  it('has no cap for a full dressing, as the ground has none', () => {
+    const { state, block } = planted(8.6);
+    job(state, 'soil'); job(state, 'clear');
+    expect([block.tree, block.known.ph?.value]).toEqual([null, 8.6]);
+    job(state, 'lime');
+    expect([expectedPh(block, state.season), readPh(Math.round(block.ph * 1_000) / 1_000)]).toEqual([9.2, 9.2]);
+  });
+  it('does not move with what the player cannot see', () => {
+    const { state, block } = planted(7.2);
+    job(state, 'soil'); job(state, 'top');
+    block.ph = 6.1;
+    expect(expectedPh(block, state.season)).toBe(7.5);
   });
 });
 
@@ -215,7 +290,7 @@ describe('a soil test', () => {
     const state = newGame(1);
     Object.assign(at(state, 0), { ph: 6.43, water: 57.6 });
     expect(spent(state, () => { job(state, 'soil', EVERY); })).toEqual([2, 500]);
-    expect(at(state, 0).known.ph).toEqual({ value: 6.4, at: 0 });
+    expect(at(state, 0).known.ph).toEqual({ value: 6.4, at: 0, added: 0 });
     expect(at(state, 0).known.water).toEqual({ value: 58, at: 0 });
     expect(spent(state, () => { job(state, 'soil'); })).toEqual([0, 0]);
   });
@@ -500,44 +575,190 @@ describe('a winter’s truffle price', () => {
   });
 });
 
-describe('a harvest', () => {
-  const picked = (way: Way, result = { found: 5, of: 5, quality: 1 }): GameState => {
-    const state = ready('work');
-    apply(state, { type: 'harvest', way, start: 0 });
-    if (state.phase === 'hunt') apply(state, { type: 'hunted', result });
-    return state;
-  };
-  const crop = (state: GameState): Crop => {
-    if (state.crop === null) throw new Error('no crop');
-    return state.crop;
-  };
+/** A morning in one block, from setting out to coming home. */
+const hunt = (state: GameState, block: number, way: Way = 'hire', result = { found: 5, of: 5, quality: 1 }): void => {
+  apply(state, { type: 'harvest', way, block });
+  if (state.phase === 'hunt') apply(state, { type: 'hunted', result });
+};
+const basket = ({ crop }: GameState): Crop => {
+  if (crop === null) throw new Error('no crop');
+  return crop;
+};
 
-  it('takes two labour, and $750 with a hired dog', () => {
+describe('a harvest', () => {
+  const picked = (way: Way, result = { found: 5, of: 5, quality: 1 }): GameState => { const state = ready('work'); hunt(state, 0, way, result); return state; };
+
+  it.each([['hire', 150], ['mudge', 0], ['rake', 0]] as const)('takes one labour for one block with %s, and $%i', (way, cash) => {
     const state = ready('work');
-    expect(spent(state, () => { apply(state, { type: 'harvest', way: 'hire', start: 0 }); })).toEqual([2, 750]);
+    expect(spent(state, () => { hunt(state, 0, way); })).toEqual([1, cash]);
+    expect(spent(state, () => { hunt(state, 1, way); })).toEqual([1, cash]);
+    expect(state.hunted).toEqual([0, 1]);
+  });
+
+  it('is of that block alone', () => {
+    const state = picked('rake');
+    expect(state.blocks.filter(({ given, hurt, notes }) => given > 0 || hurt > 0 || notes.length > 0).map(({ id }) => id)).toEqual([0]);
+  });
+
+  it('is had from a block once a winter, and from bare ground never', () => {
+    const state = picked('hire');
+    expect(spent(state, () => { hunt(state, 0); })).toEqual([0, 0]);
+    at(state, 1).tree = null;
+    expect(spent(state, () => { hunt(state, 1); })).toEqual([0, 0]);
+    pass(state);
+    Object.assign(state, { season: 35 });
+    state.years.push({ year: 8, kg: 0, income: 0, costs: 0, borrowed: 0, repaid: 0, cash: 0 });
+    expect(spent(state, () => { hunt(state, 0); })).toEqual([1, 150]);
+  });
+
+  it('can be raked for nothing by somebody with less than nothing', () => {
+    const state = Object.assign(ready('work'), { cash: -500 });
+    hunt(state, 0, 'rake');
+    expect([state.hunted, state.cash]).toEqual([[0], -500]);
   });
 
   it('by rake brings up unripe truffle, fetches less and tears roots', () => {
     const rake = picked('rake'), hire = picked('hire');
-    expect(crop(rake).unripe).toBeGreaterThan(0);
-    expect(crop(hire).unripe).toBe(0);
-    expect(crop(rake).quality).toBeLessThan(crop(hire).quality);
-    expect(crop(rake).black).toBeLessThan(crop(hire).black);
-    expect(rake.blocks[0]?.hurt).toBeGreaterThan(0);
-    expect(hire.blocks[0]?.hurt).toBe(0);
+    expect(basket(rake).unripe).toBeGreaterThan(0);
+    expect(basket(hire).unripe).toBe(0);
+    expect(basket(rake).quality).toBeLessThan(basket(hire).quality);
+    expect(basket(rake).black).toBeLessThan(basket(hire).black);
+    expect(at(rake, 0).hurt).toBeGreaterThan(0);
+    expect(at(hire, 0).hurt).toBe(0);
   });
 
   it('brings less for a morning that found less', () => {
-    expect(crop(picked('hire', { found: 1, of: 5, quality: 1 })).black).toBeLessThan(crop(picked('hire')).black);
+    expect(basket(picked('hire', { found: 1, of: 5, quality: 1 })).black).toBeLessThan(basket(picked('hire')).black);
   });
 
   it('is graded by how the truffles were lifted', () => {
-    expect(crop(picked('hire', { found: 5, of: 5, quality: 1.2 })).quality).toBeGreaterThan(crop(picked('hire', { found: 5, of: 5, quality: 0.45 })).quality);
+    expect(basket(picked('hire', { found: 5, of: 5, quality: 1.2 })).quality).toBeGreaterThan(basket(picked('hire', { found: 5, of: 5, quality: 0.45 })).quality);
   });
 
-  it('writes the year’s weight and the first truffle in the ledger', () => {
+  it('writes the year’s weight and the first truffle in the ledger, and goes back to the work', () => {
     const state = picked('hire');
-    expect(state.years.at(-1)?.kg).toBeCloseTo(crop(state).black + crop(state).over, 10);
-    expect([state.bestKg, state.firstTruffle, state.phase]).toEqual([state.years.at(-1)?.kg, 31, 'market']);
+    expect(state.years.at(-1)?.kg).toBeCloseTo(basket(state).black + basket(state).over, 10);
+    expect([state.bestKg, state.firstTruffle, state.phase]).toEqual([state.years.at(-1)?.kg, 31, 'work']);
+  });
+});
+
+describe('what a block tells of its last hunt', () => {
+  const lastOf = (state: GameState, id = 0): Block['last'] => state.blocks[id]?.last ?? null;
+  it.each(['mudge', 'hire', 'rake'] as const)('is when it was, how, and what came home of it: %s', (way) => {
+    const state = ready('work');
+    expect(state.blocks.every(({ last }) => last === null)).toBe(true);
+    let before = 0;
+    for (const id of [0, 1]) {
+      hunt(state, id, way);
+      const { black, over } = basket(state), kg = Math.round((black + over - before) * 100) / 100;
+      expect(kg).toBeGreaterThan(0);
+      expect(lastOf(state, id)).toEqual({ at: state.season, kg, way });
+      before = black + over;
+    }
+    // Nobody has been anywhere else, and what comes after leaves it as it is.
+    expect(state.blocks.filter(({ last }) => last !== null).map(({ id }) => id)).toEqual([0, 1]);
+    const was = lastOf(state);
+    apply(state, { type: 'sell' });
+    expect(lastOf(state)).toEqual(was);
+  });
+  it('comes only once somebody is back, also with nothing', () => {
+    const state = ready('work'), block = state.blocks[0] as Block;
+    block.roots = 0;
+    apply(state, { type: 'harvest', way: 'hire', block: 0 });
+    expect([state.phase, lastOf(state)]).toEqual(['hunt', null]);
+    apply(state, { type: 'hunted', result: { found: 0, of: 1, quality: 0 } });
+    expect(lastOf(state)).toEqual({ at: state.season, kg: 0, way: 'hire' });
+  });
+  it('makes way for the next winter’s, and goes with the trees', () => {
+    const state = ready('work');
+    hunt(state, 0);
+    state.season += 4; state.hunted = []; state.labour = 6; state.crop = null;
+    hunt(state, 0, 'rake');
+    expect(lastOf(state)).toMatchObject({ at: state.season, way: 'rake' });
+    state.cash = 50_000; state.labour = 6; state.phase = 'work';
+    apply(state, { type: 'job', job: 'clear', blocks: [0] });
+    expect([state.blocks[0]?.tree, lastOf(state)]).toEqual([null, null]);
+    apply(state, { type: 'job', job: 'plant', blocks: [0], tree: 'hazel', stock: 'certified' });
+    expect([state.blocks[0]?.tree, lastOf(state)]).toEqual(['hazel', null]);
+  });
+});
+
+describe('the basket', () => {
+  it('fills over the winter, and its black truffle is graded by the weight of each morning', () => {
+    const mornings: readonly (readonly [Way, number, number])[] = [['hire', 1.2, 1.12], ['rake', 1, 0.85], ['hire', 0.45, 0.67]], state = ready('work');
+    let black = 0, worth = 0;
+    mornings.forEach(([way, quality, grade], block) => {
+      const before = state.crop?.black ?? 0;
+      hunt(state, block, way, { found: 5, of: 5, quality });
+      const more = basket(state).black - before;
+      expect(more).toBeGreaterThan(0);
+      black += more; worth += more * grade;
+    });
+    expect(state.years.at(-1)?.kg).toBeCloseTo(basket(state).black + basket(state).over, 10);
+    expect(basket(state).quality).toBeCloseTo(worth / black, 10);
+  });
+
+  it('is not made worse by a morning that brought nothing', () => {
+    const state = ready('work');
+    hunt(state, 0, 'hire', { found: 5, of: 5, quality: 1.2 });
+    const before = { ...basket(state) };
+    at(state, 1).roots = 0;
+    hunt(state, 1, 'hire', { found: 0, of: 1, quality: 0.45 });
+    expect(state.crop).toEqual(before);
+  });
+
+  it('counts for the year only what was dug, though winter truffle was passed off as black', () => {
+    const state = ready('work');
+    at(state, 0).rival = 40;
+    hunt(state, 0);
+    const kg = state.years.at(-1)?.kg ?? NaN;
+    // The dice of the first of these are kind.
+    for (let rng = 0; basket(state).rival > 0 || state.event?.outcome === 'caught'; rng += 1) { Object.assign(state, { rng, phase: 'event', event: { id: 'wrong', step: 'ask', choice: -1, outcome: '', right: false } }); apply(state, { type: 'answer', choice: 2 }); }
+    apply(state, { type: 'guess', label: 'true' }); apply(state, { type: 'goOn' });
+    const before = basket(state).black + basket(state).over;
+    expect(before).toBeGreaterThan(kg);
+    hunt(state, 1);
+    expect((state.years.at(-1)?.kg ?? NaN) - kg).toBeCloseTo(basket(state).black + basket(state).over - before, 10);
+  });
+
+  it('is sold once, and nobody goes looking after that', () => {
+    const state = ready('work');
+    hunt(state, 0);
+    const { cash } = state;
+    apply(state, { type: 'sell' });
+    expect([state.crop, state.sold, state.phase, state.cash > cash]).toEqual([null, true, 'work', true]);
+    const before = JSON.parse(JSON.stringify(state)) as GameState;
+    hunt(state, 1); apply(state, { type: 'sell' });
+    expect(state).toEqual(before);
+  });
+
+  it('that is not sold goes to market with the end of the season, for the same money and against the same promise', () => {
+    const [sold, left] = [true, false].map((first) => { const state = Object.assign(ready('work'), { signed: 5 }); hunt(state, 0); if (first) apply(state, { type: 'sell' }); apply(state, { type: 'end' }); return state; });
+    expect(left?.crop).toBeNull();
+    expect(left).toEqual(sold);
+    expect(left?.tale).not.toContain('unharvested');
+  });
+
+  it('that wins the game does so at the end of the season too, and leaves the season to be ended', () => {
+    const state = Object.assign(ready('work'), { bestKg: 20, loan: 0 });
+    hunt(state, 0); apply(state, { type: 'end' });
+    expect([state.phase, state.won, state.crop, state.season]).toEqual(['won', true, null, 31]);
+    apply(state, { type: 'stay' }); apply(state, { type: 'end' });
+    expect(state.phase).toBe('evening');
+  });
+
+  it('is paid for when the book is closed on a win before the sale', () => {
+    const state = Object.assign(ready('work'), { bestKg: 20, loan: 1_000 });
+    hunt(state, 0); apply(state, { type: 'repay', amount: 1_000 });
+    expect([state.phase, state.crop === null]).toEqual(['won', false]);
+    const { cash } = state;
+    apply(state, { type: 'finish' });
+    expect([state.phase, state.crop, state.cash > cash]).toEqual(['over', null, true]);
+  });
+
+  it('leaves truffle in the ground only where nobody looked at all', () => {
+    const state = Object.assign(ready('work'), { signed: 5 });
+    apply(state, { type: 'end' });
+    expect([state.tale.includes('unharvested'), state.signed]).toEqual([true, 0]);
   });
 });
