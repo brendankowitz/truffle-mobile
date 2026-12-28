@@ -1,7 +1,7 @@
 /** The title, the four panels, the settings and the Almanac, worked by their buttons. */
 import { readFileSync } from 'node:fs';
 import '@testing-library/jest-dom/vitest';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { newDog } from '@game/cards';
 import { findRate } from '@game/dog';
@@ -9,7 +9,7 @@ import type { Hunt } from '@game/hunt';
 import { COMPANIONS, GOAL } from '@game/content';
 import { newGame } from '@game/newGame';
 import type { GameState } from '@game/state';
-import { apply, hasFruit, type Command } from '@game/step';
+import { apply, hasFruit, HARVEST_LABOUR, type Command } from '@game/step';
 import { KEY, newProfile, type Profile } from '@progress/profile';
 import { PAGE_IDS, PAGES } from '../../story/almanac';
 import { CALLED, natureOf } from '../../story/companions';
@@ -37,7 +37,7 @@ async function title(profile: Partial<Profile> = {}): Promise<{ game: Game; kept
 async function at(run: GameState, tab?: 'Farm' | 'Kennel' | 'Bank'): Promise<{ game: Game; state: GameState }> {
   const { game } = await title({ run });
   tap('continue'); wait();
-  if (tab !== undefined) click(tab);
+  if (tab !== undefined) click(new RegExp(`^${tab}(,|$)`));
   return { game, state: game.state as GameState };
 }
 const orchard = (change: Partial<GameState>): GameState => Object.assign(newGame(5), change);
@@ -737,4 +737,14 @@ it('shows the pages found, blanks for the rest, and keeps the line in the notebo
   fireEvent.change(screen.getByLabelText('Your line'), { target: { value: 'Test first.' } });
   click('Close');
   expect([game.screen, kept.profile().note, kept.profile().unread]).toEqual(['title', 'Test first.', []]);
+});
+
+it('says on the Kennel’s tab that a hunt waits, only while it can still be had', async () => {
+  const run = reach((s) => s.phase === 'work' && hasFruit(s) && !s.harvested && s.labour >= HARVEST_LABOUR), waits = (): boolean => screen.queryByRole('button', { name: 'Kennel, a hunt waits' }) !== null;
+  for (const [change, is] of [[{}, true], [{ labour: HARVEST_LABOUR - 1 }, false], [{ harvested: true }, false]] as const) {
+    cleanup();
+    await at({ ...structuredClone(run), ...change });
+    expect([waits(), screen.queryByTestId('waits') !== null], JSON.stringify(change)).toEqual([is, is]);
+    expect(screen.queryByRole('button', { name: 'Kennel' }) === null).toBe(is);
+  }
 });

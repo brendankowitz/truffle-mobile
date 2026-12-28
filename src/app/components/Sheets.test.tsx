@@ -54,7 +54,7 @@ it('stops to look at the first truffle there ever was', async () => {
     return after.firstTruffle !== null;
   });
   await at(run);
-  fireEvent.click(screen.getByRole('button', { name: 'Kennel' }));
+  fireEvent.click(screen.getByRole('button', { name: /^Kennel/ }));
   tap('way-rake'); tap('block-5'); tap('setout'); wait();
   expect(heading()).toBe('The first one');
   tap('first');

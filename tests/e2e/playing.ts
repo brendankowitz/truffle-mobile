@@ -33,7 +33,7 @@ export const tap = async (page: Page, id: string): Promise<void> => { await pres
 export const phase = async (page: Page): Promise<string | null> => page.evaluate(() => document.querySelector('main')?.dataset['phase'] ?? null);
 /** Waits for the game to be in a phase. */
 export const comes = async (page: Page, to: string): Promise<void> => { await expect(page.locator('main')).toHaveAttribute('data-phase', to); };
-export const tab = async (page: Page, name: 'Ground' | 'Farm' | 'Kennel' | 'Bank'): Promise<void> => { await press(page.getByRole('navigation').getByRole('button', { name, exact: true })); };
+export const tab = async (page: Page, name: 'Ground' | 'Farm' | 'Kennel' | 'Bank'): Promise<void> => { await press(page.getByRole('navigation').getByRole('button', { name: new RegExp(`^${name}(,|$)`) })); };
 /** What costs something asks first, and takes a second tap that comes at once for a slip. So this taps until the game has moved on, but not again before the first tap has shown what it did. */
 export async function sure(page: Page, id: string): Promise<void> {
   const was = await phase(page), moved = async (): Promise<boolean> => (await phase(page)) !== was;

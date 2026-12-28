@@ -2,7 +2,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactElement, type RefObject } from 'react';
 import { GOAL, LABOUR, seasonOf, yearOf, YEARS } from '@game/content';
 import type { Block, GameState } from '@game/state';
-import { hasFruit } from '@game/step';
+import { hasFruit, HARVEST_LABOUR } from '@game/step';
 import { leanOf, nameOf } from '@render/layout';
 import { PAGES, type PageId } from '../../story/almanac';
 import { PEOPLE } from '../../story/people';
@@ -58,7 +58,7 @@ function Farmstead({ game, state }: Props): ReactElement {
         <div className="panel" key={game.tab} tabIndex={-1}>
           {game.tab === 'ground' && <Ground game={game} state={state} />}{game.tab === 'farm' && <Farm game={game} state={state} />}{game.tab === 'kennel' && <Kennel game={game} state={state} still={game.calm || covered} />}{game.tab === 'bank' && <Bank game={game} state={state} />}
         </div>
-        <nav className="tabs">{TABS.map(({ id, name, icon }) => <button key={id} type="button" aria-current={game.tab === id ? 'page' : undefined} onClick={() => { game.go(id); }}><Picture name={`icon-${icon}`} />{name}</button>)}<End game={game} state={state} /></nav>
+        <nav className="tabs">{TABS.map(({ id, name, icon }) => { const waits = id === 'kennel' && hasFruit(state) && !state.harvested && state.labour >= HARVEST_LABOUR; return <button key={id} type="button" aria-current={game.tab === id ? 'page' : undefined} aria-label={waits ? `${name}, a hunt waits` : undefined} onClick={() => { game.go(id); }}><Picture name={`icon-${icon}`} />{name}{waits && <i className="waits" data-testid="waits" aria-hidden="true">!</i>}</button>; })}<End game={game} state={state} /></nav>
       </div>
       {ledger && <Ledger state={state} close={() => { setLedger(false); }} />}
       {!ledger && <Sheets game={game} state={state} />}
