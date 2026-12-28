@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { newDog } from '@game/cards';
 import { isWhole } from '@game/check';
 import { COMPANIONS, GOAL, LAST_SEASON } from '@game/content';
+import { yieldOf } from '@game/ground';
 import { newGame, type Carry } from '@game/newGame';
 import type { GameState, Phase } from '@game/state';
 import { apply } from '@game/step';
@@ -223,12 +224,22 @@ describe('the version of a save', () => {
       expect(run.cash - cash).toBe(runs.sold.cash - runs.market.cash);
       expect(run).toStrictEqual(taken(runs.sold));
     });
+    it.each([['a day of work', 'before'], ['a morning out', 'hunt'], ['the market', 'market']] as const)('leaves no flies over a block that has a poor year, and all others: %s', (_, when) => {
+      const met = new Set<string>();
+      for (let seed = 1; seed <= 20; seed += 1) {
+        const run = structuredClone(runs[when]);
+        run.seed = seed;
+        run.blocks.forEach((block, id) => { block.flies = id % 5 !== 0; });
+        for (const { id, flies } of taken(run).blocks) { const year = yieldOf(run, id); met.add(year); expect(flies, `seed ${seed}, block ${id}, ${year}`).toBe(id % 5 !== 0 && year !== 'poor'); }
+      }
+      expect(met.size).toBe(3);
+    });
     it('does not sell twice', () => { expect(taken(runs.sold)).toStrictEqual(now(runs.sold, { hunted: every, sold: true })); });
     it.each(['before', 'hunt', 'wrong', 'market', 'sold'] as const)('can be played to its end from %s', (when) => {
       const run = taken(runs[when]);
       expect(randomRun(run.seed, apply, run).phase).toBe('over');
     });
-    it.each([['the ledger', { years: null }], ['the labour', { labour: 'x' }], ['the blocks', { blocks: null }], ['the news', { news: 7 }]])('loses only the run when %s is damaged', (_, more) => {
+    it.each([['the ledger', { years: null }], ['the labour', { labour: 'x' }], ['the blocks', { blocks: null }], ['the news', { news: 7 }], ['the season', { season: 'x' }], ['the seed', { seed: null }]])('loses only the run when %s is damaged', (_, more) => {
       for (const run of Object.values(runs)) expect(parseProfile(JSON.stringify({ ...rest, run: { ...run, ...more } })).profile).toMatchObject({ run: null, note: 'Lime first.' });
     });
   });
