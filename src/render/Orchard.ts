@@ -118,7 +118,7 @@ export class Orchard {
     this.#gate.scale.set(0.62 / 3); this.#gate.position.set(-24, 166);
     this.#passing = new Passing(art, trees);
     const { shadows, air, front } = this.#passing;
-    this.#world.addChild(this.#land, this.#oldLand, this.#shade, this.#pipes, this.#passing.clouds, this.#passing.back, back, floor, trees, shadows, far, this.#passing.gate, near, this.#leaf, this.#gate, front, air, this.#puffLayer, marks, swarms, labels);
+    this.#world.addChild(this.#land, this.#oldLand, this.#shade, this.#pipes, this.#passing.clouds, this.#passing.back, back, floor, trees, shadows, marks, far, this.#passing.gate, near, this.#leaf, this.#gate, front, air, this.#puffLayer, swarms, labels);
     this.view.addChild(this.#heavens.view, this.#world, this.#weather);
     this.#lit = [this.#heavens.view, this.#land, this.#oldLand, this.#pipes, this.#passing.clouds, this.#passing.back, ...this.#fence, floor, trees, this.#passing.gate, this.#gate, front, air];
     // Not only the ticker draws: a canvas of another size is drawn at once.
