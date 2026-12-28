@@ -1,18 +1,25 @@
 /** The pictures in the README. Each orchard is played to its moment by the game's own rules, and the real game draws it. */
+import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { seasonOf, yearOf } from '@game/content';
 import { FIELD, stepHunt, type Spot } from '@game/hunt';
 import { replayOf } from '@game/replay';
 import type { GameState } from '@game/state';
 import { CAREFUL, play, raises, type Habits } from '../balance/players';
-import { awake, comes, lead, onScreen, press, tab, tap } from '../e2e/playing';
-import { at, goOn, morningOf, walk } from '../e2e/saves';
+import { awake, comes, lead, onScreen, press, tab, tap, tapBlock } from '../e2e/playing';
+import { goOn, morningOf, walk } from '../e2e/saves';
 
 // Nothing moves by itself, so that the same game gives the same pictures.
 test.use({ contextOptions: { reducedMotion: 'reduce' } });
 /** Lets the picture settle: sheets slide in, and a face stops talking. */
 const snap = async (page: Page, name: string): Promise<void> => { await awake(page); await page.waitForTimeout(2_500); await page.screenshot({ path: `test-results/shots/${name}.png` }); };
 const open = async (page: Page): Promise<void> => { await page.goto('./'); await expect(page.getByTestId('start')).toBeVisible({ timeout: 30_000 }); };
+
+const README = readFileSync('README.md', 'utf8');
+/** What the README says of a picture has to be in it. Each of these stands in both, to the letter. */
+const says = async (page: Page, ...words: readonly string[]): Promise<void> => {
+  for (const word of words) { expect(README.includes(word), `the README says ${word}`).toBe(true); await expect(page.locator('main')).toContainText(word); }
+};
 
 type Stop = (state: GameState) => boolean;
 /** The first orchard with these habits that comes to the moment. It is the same one every time. */
@@ -22,9 +29,14 @@ function when(habits: Partial<Habits>, stop: Stop): GameState {
 }
 const sweet: Stop = ({ blocks }) => blocks.every(({ known }) => known.ph !== null && known.ph.value >= 7.5 && known.ph.value <= 8.3);
 const summer: Stop = (s) => s.phase === 'work' && seasonOf(s.season) === 'summer' && yearOf(s.season) === 4 && s.cash > 3_000 && s.dog !== null && sweet(s) && s.blocks.filter(({ brule }) => brule).length > 7;
-const scales: Stop = (s) => s.phase === 'work' && s.crop !== null && s.cash > 0 && s.signed > 0 && (s.years.at(-1)?.kg ?? 0) > 20;
+/** After the last hunt of the winter, with all of it in the basket. */
+const scales: Stop = (s) => s.phase === 'work' && s.crop !== null && s.labour === 0 && s.cash > 0 && s.signed > 0 && (s.years.at(-1)?.kg ?? 0) > 20 && yearOf(s.season) === 9;
+const cleared: Stop = (s) => s.phase === 'won' && yearOf(s.season) === 9;
 const bare: Stop = (s) => s.phase === 'work' && s.season === 5 && s.dog === null && s.cash > 5_000;
 const morning: Stop = (s) => s.phase === 'hunt' && s.firstTruffle !== null && morningOf(s).truffles.length > 2;
+/** Two blocks have been searched, and flies still dance over others. */
+const between: Stop = (s) => s.phase === 'work' && s.crop !== null && s.labour > 0 && s.hunted.length === 2 && s.crop.black > 4 && s.cash > 0 && swarms(s).length > 1;
+const swarms = (s: GameState): readonly number[] => s.blocks.filter(({ id, flies }) => flies && !s.hunted.includes(id)).map(({ id }) => id);
 /** A morning starts in front, and who sits there shows its back. So the way goes up between the rows first, past nothing that smells, and then down to a truffle. Null where there is no such way. */
 function down(state: GameState): { readonly up: Spot; readonly to: Spot } | null {
   if (!morning(state)) return null;
@@ -44,19 +56,28 @@ const evening: Stop = (s) => s.phase === 'evening' && seasonOf(s.season) === 'au
 const sour: Stop = (s) => s.phase === 'over' && s.ending === 'short' && replayOf(s)?.cause === 'sour';
 
 test('title', async ({ page }) => { await open(page); await snap(page, 'title'); });
-test('letter', async ({ page }) => { await open(page); await tap(page, 'start'); await expect(page.getByTestId('letter')).toBeVisible(); await snap(page, 'letter'); });
 test('lime', async ({ page }) => {
   await open(page); await tap(page, 'start'); await tap(page, 'letter');
   await tap(page, 'job-lime'); await tap(page, 'all');
+  await says(page, '20 blocks', '4 labour', '$1,300');
   await snap(page, 'lime');
 });
 test('orchard', async ({ page }) => { await goOn(page, when(raises('beagle'), summer)); await snap(page, 'orchard'); });
 test('below', async ({ page }) => { await goOn(page, when(raises('beagle'), summer)); await press(page.getByRole('button', { name: 'Look below' })); await snap(page, 'below'); });
-test('evening', async ({ page }) => { await goOn(page, when({}, evening)); await comes(page, 'evening'); await snap(page, 'evening'); });
+test('evening', async ({ page }) => { await goOn(page, when({}, evening)); await comes(page, 'evening'); await says(page, '$5,000', 'Dr Pip’s students', 'Ms Okafor’s memo'); await snap(page, 'evening'); });
 test('kennel', async ({ page }) => {
   await goOn(page, when({}, bare)); await tab(page, 'Kennel');
   await tap(page, 'who-piglet');
+  await says(page, '$2,500');
   await snap(page, 'kennel');
+});
+test('blocks', async ({ page }) => {
+  const state = when(raises('piglet'), between), [block] = swarms(state);
+  if (block === undefined) throw new Error('There are no flies');
+  await goOn(page, state); await tab(page, 'Kennel');
+  await tap(page, 'way-mudge'); await tapBlock(page, block);
+  await says(page, '1 labour');
+  await snap(page, 'blocks');
 });
 test('hunt', async ({ page }) => {
   const state = when(raises('cavalier'), (s) => down(s) !== null), way = down(state);
@@ -80,6 +101,6 @@ test('lift', async ({ page }) => {
   await page.mouse.up();
   await snap(page, 'lift');
 });
-test('market', async ({ page }) => { await goOn(page, when({}, scales)); await tap(page, 'market'); await snap(page, 'market'); });
-test('won', async ({ page }) => { await goOn(page, at('won')); await comes(page, 'won'); await snap(page, 'won'); });
-test('knew', async ({ page }) => { await goOn(page, when({ doses: 2, top: false }, sour)); await comes(page, 'over'); await tap(page, 'ground'); await snap(page, 'knew'); });
+test('market', async ({ page }) => { await goOn(page, when({}, scales)); await tap(page, 'market'); await says(page, '28.5 kg', '$23,744'); await snap(page, 'market'); });
+test('won', async ({ page }) => { await goOn(page, when({}, cleared)); await comes(page, 'won'); await says(page, 'Ms Adaeze Okafor', 'Year 9'); await snap(page, 'won'); });
+test('knew', async ({ page }) => { await goOn(page, when({ doses: 2, top: false }, sour)); await comes(page, 'over'); await tap(page, 'ground'); await says(page, 'A1', '6.9'); await snap(page, 'knew'); });
