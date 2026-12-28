@@ -4,7 +4,7 @@ How the game in [the functional design](functional-design.md) is built, and wher
 
 ## What analysing the design found
 
-The design was checked against itself before and while building. It is left as it was written. This is what did not add up, and what the game does about it.
+The design was checked against itself before and while building. It is left as it was written, but for Mudge's second ear, which the owner asked for. This is what did not add up, and what the game does about it.
 
 | The design says | The trouble | The game |
 |---|---|---|
