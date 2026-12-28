@@ -174,12 +174,12 @@ describe('a new release', () => {
 describe('music and voices', () => {
   const SOUNDS = 'trufflewick-sound /truffle-mobile/', one = { ...OLD, sounds: { 'sound/a.mp3?v=1': 'sha256-a', 'sound/b.mp3?v=1': 'sha256-b' } }, two = { ...NEW, sounds: { 'sound/a.mp3?v=1': 'sha256-a', 'sound/b.mp3?v=2': 'sha256-c' } };
   const heard = async (from: Keeper, file: string): Promise<string> => (await from.sound(file)).text(), kept = (shelf: Shelf): string[] => [...(shelf.all.get(SOUNDS)?.keys() ?? [])].map((url) => url.slice(HOME.length)).sort();
-  it('are known by their whole address, so that a changed one is another', () => {
+  it('are known by their address, also those of another release', () => {
     const here = keeper(new Shelf(), one, gone), asked = (url: string, method = 'GET'): string | null => here.soundFor({ url, method });
     expect(asked(`${HOME}sound/a.mp3?v=1`)).toBe('sound/a.mp3?v=1');
-    for (const url of [`${HOME}sound/a.mp3`, `${HOME}sound/a.mp3?v=2`, 'https://elsewhere.test/sound/a.mp3?v=1', HOME]) expect(asked(url)).toBeNull();
+    for (const url of [`${HOME}sound/a.mp3`, `${HOME}sound/LICENSE.txt?v=1`, 'https://elsewhere.test/sound/a.mp3?v=1', HOME]) expect(asked(url)).toBeNull();
     expect(asked(`${HOME}sound/a.mp3?v=1`, 'POST')).toBeNull();
-    expect(keeper(new Shelf(), OLD, gone).soundFor({ url: `${HOME}sound/a.mp3?v=1`, method: 'GET' })).toBeNull();
+    expect(asked(`${HOME}sound/b.mp3?v=2`)).toBe('sound/b.mp3?v=2');
   });
   it('are not waited for by a release', async () => {
     const site = net('one');
@@ -204,6 +204,16 @@ describe('music and voices', () => {
     expect(kept(shelf)).toEqual(['sound/a.mp3?v=1', 'sound/b.mp3?v=2']);
     await keeper(shelf, two, gone).leave();
     expect(shelf.all.size).toBe(0);
+  });
+  it('play on in a window of the old release, without a net too, after another window has taken the new one', async () => {
+    const shelf = new Shelf(), site = net('two');
+    await keeper(shelf, one, net('one')).keepSounds();
+    expect(await heard(keeper(shelf, two, gone), 'sound/b.mp3?v=1')).toBe('one sound/b.mp3?v=1');
+    shelf.all.delete(SOUNDS);
+    expect(await heard(keeper(shelf, two, site), 'sound/b.mp3?v=1')).toBe('two sound/b.mp3?v=1');
+    expect(kept(shelf)).toEqual([]);
+    await heard(keeper(shelf, two, site), 'sound/b.mp3?v=2');
+    expect(site).toHaveBeenLastCalledWith(`${HOME}sound/b.mp3?v=2`, expect.objectContaining({ integrity: 'sha256-c' }));
   });
   it('are heard, though not kept, on a phone that is full, and go without one that is missing', async () => {
     const shelf = new Shelf(); shelf.room = 0;

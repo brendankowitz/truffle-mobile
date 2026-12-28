@@ -120,16 +120,19 @@ export class Keeper {
     return Promise.any([good, Promise.race([after, dead])]).catch(() => net);
   }
 
-  /** The address of the music or the voice that a request is for, or null when it is for none. */
+  /** The address of the music or the voice that a request is for, or null when it is for none. An older window asks for those of its own release. */
   soundFor({ method, url }: Pick<Request, 'method' | 'url'>): string | null {
-    const { sounds = {} } = this.#release, home = this.#scope.href, file = url.slice(home.length);
-    return method === 'GET' && url.startsWith(home) && Object.hasOwn(sounds, file) ? file : null;
+    const home = this.#scope.href, file = url.slice(home.length);
+    return method === 'GET' && url.startsWith(home) && /^sound\/[\w-]+\.mp3\?v=\w+$/.test(file) ? file : null;
   }
+  #isListed(file: string): boolean { return Object.hasOwn(this.#release.sounds ?? {}, file); }
   /** From the phone, or else from the net and then kept. The page and `keepSounds` may ask for the same one at once. */
   async sound(file: string): Promise<Response> { return (await this.#sound(file)).answer; }
   async #sound(file: string): Promise<Heard> {
     const url = this.#url(file);
     try { const found = await (await this.#caches.open(this.#sounds)).match(url, { ignoreVary: true }); if (found !== undefined) return { answer: found, kept: true }; } catch { /* The net has it too. */ }
+    // Its hash is not known here, so it is not kept.
+    if (!this.#isListed(file)) return { answer: await this.#fetch(url), kept: false };
     const coming = this.#coming.get(file) ?? this.#fetchSound(url, this.#release.sounds?.[file]).finally(() => { this.#coming.delete(file); });
     this.#coming.set(file, coming);
     const { answer, kept } = await coming;
@@ -152,7 +155,7 @@ export class Keeper {
     await Promise.all(names.slice(0, Math.max(0, names.indexOf(this.#name))).map((name) => this.#caches.delete(name)));
     if (!(await this.#caches.keys()).includes(this.#sounds)) return;
     const kept = await this.#caches.open(this.#sounds);
-    for (const { url } of await kept.keys()) if (this.soundFor({ method: 'GET', url }) === null) await kept.delete(url);
+    for (const { url } of await kept.keys()) if (!this.#isListed(url.slice(this.#scope.href.length))) await kept.delete(url);
   }
   /** Drops everything, for a worker that is being taken away. */
   async leave(): Promise<void> { await Promise.all([...await this.#ours(), this.#sounds].map((name) => this.#caches.delete(name))); }
