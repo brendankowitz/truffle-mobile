@@ -210,3 +210,7 @@ it('speaks of the training tin only while the Kennel can show the companion', ()
   expect(winter((s) => { all(s); s.crop = basket(0); })).toMatch(/training tin/);
   expect(winter((s) => { s.sold = true; })).toMatch(/training tin/);
 });
+it.each([['there is labour for a hunt', 1, true], ['there is none', 0, false]])('has Ferris send the player to the Kennel only where %s', (_, labour, sends) => {
+  const state = newGame(3); later(31, (s) => { s.labour = labour; each(s, (b) => { b.roots = 80; b.ph = 7.8; }); })(state);
+  expect(/truffle down there/.test(adviceFor(state).line)).toBe(sends);
+});

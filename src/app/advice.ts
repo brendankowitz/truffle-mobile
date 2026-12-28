@@ -4,7 +4,7 @@ import { stageOf } from '@game/dog';
 import { ageOf, expectedPh } from '@game/ground';
 import { creditLeft, runway } from '@game/money';
 import type { GameState } from '@game/state';
-import { billOf, fits, hasFruit } from '@game/step';
+import { billOf, canHunt, fits, HUNT_LABOUR } from '@game/step';
 import { CALLED } from '../story/companions';
 import type { Person } from '../story/people';
 import { count, dollars, huntOn } from './words';
@@ -30,7 +30,7 @@ export function adviceFor(state: GameState): Advice {
     if (when !== 'summer' && state.cash < cheapest) return say('okafor', `A block of trees costs ${dollars(cheapest)} at the least. You have ${dollars(state.cash)}.`, credit > 0 ? `You could borrow ${dollars(credit)} at the Bank, or take work in town: see the Farm.` : 'There is no credit left. Work in town, on the Farm, pays the same day.');
     return say('pip', when === 'summer' ? 'Too hot to plant now. Wait for autumn.' : least >= 3 ? 'The ground is as sweet as it will get. Time to plant.' : 'You can plant now, but the ground is still sour.', 'Hazel fruits first and oak lasts longer, so many growers mix them. Certified trees cost more, and you know what you are getting.', when !== 'summer' && least >= 3);
   }
-  if (hasFruit(state) && !state.sold && state.hunted.length === 0) return say('ferris', '“There is truffle down there. I would stake my caravan on it.”', 'For once everybody agrees. Go to the Kennel and choose who looks for it. Start in a block with a bare ring, or flies.', true);
+  if (state.labour >= HUNT_LABOUR && state.hunted.length === 0 && blocks.some((block) => canHunt(state, block))) return say('ferris', '“There is truffle down there. I would stake my caravan on it.”', 'For once everybody agrees. Go to the Kennel and choose who looks for it. Start in a block with a bare ring, or flies.', true);
   if (left !== null && left <= 3 && state.bestKg < GOAL.kg) return say('okafor', `At this rate the money lasts ${count(left, 'season')}.`, `Upkeep and interest come out every season, whether anything grows or not. ${creditLeft(state) > 0 ? `You could still borrow ${dollars(creditLeft(state))}.` : 'There is no credit left.'} Work in town helps a little.`);
   if (state.bestKg >= GOAL.kg && state.loan > 0) return say('okafor', `You have had your ${GOAL.kg} kg. Now clear the loan: ${dollars(state.loan)}.`, 'Pay it back at the Bank as soon as you can spare it. The year still has to end above zero.', left === null || left > 1);
   if (when === 'autumn' && year >= 5 && state.signed === 0 && state.bestKg > 0) return say('okafor', 'The restaurants are signing for winter. How much will you promise?', 'They pay the full market price. The broker pays 70%. If you come up short, you pay for what is missing. Last winter’s harvest is a fair guide. Rings are not: they come a year or two before the fruit.');
