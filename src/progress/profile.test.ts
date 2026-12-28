@@ -4,7 +4,7 @@ import { isWhole } from '@game/check';
 import { COMPANIONS, GOAL, LAST_SEASON } from '@game/content';
 import { yieldOf } from '@game/ground';
 import { newGame, type Carry } from '@game/newGame';
-import type { GameState, Phase } from '@game/state';
+import type { Block, GameState, Phase } from '@game/state';
 import { apply } from '@game/step';
 import { randomRun } from '@game/testing';
 import save1 from './__fixtures__/save-1.json?raw';
@@ -175,15 +175,22 @@ describe('the version of a save', () => {
     Object.assign(run.blocks[0] ?? {}, { ph, known: { ...run.blocks[0]?.known, ph: { value: noted, at: 30 } } });
     expect(parseProfile(JSON.stringify({ ...old, run })).profile.run?.blocks[0]?.known.ph).toEqual({ value: read, at: 30, added: 0 });
   });
-  // Its season is 31, the last of year 7. The block is planted.
+  // Its season is 31. The rain takes 0.013 a season.
   it.each([
-    ['nothing since', 27, 0, false, 0], ['a top-up this year', 27, 1, false, 0.3], ['two of them, one just now', 27, 2, true, 0.6], ['a test this year, and a top-up just now', 30, 1, true, 0.3], ['a test this year, and a top-up before or after it', 30, 1, false, 0],
-    ['a test and a top-up just now, one or the other first', 31, 1, true, 0], ['a dressing just now', 27, 0, true, 0.6],
-  ] as const)('goes on from the last soil test with the lime put on since, as far as can be told: %s', (_, at, topped, limed, added) => {
+    ['nothing', 7.3, 27, 7.25, 3, 0], ['a top-up', 7.3, 27, 7.55, 3, 0.3], ['two of them', 7.3, 27, 7.85, 3, 0.6], ['a top-up in the season of the test, and after it', 7.3, 31, 7.6, 3, 0.3], ['one before it', 7.3, 31, 7.32, 3, 0],
+    ['three dressings and as many top-ups, over many years', 6, 0, 8.3, 3, 2.7], ['less than a portion, up to the most that the ground takes', 8.4, 27, 8.59, 3, 0], ['nothing, on bare ground that never had any', 6, 0, 6.02, 0, 0], ['two cards, which are not worth a portion', 7.3, 27, 7.408, 3, 0], ['a top-up of ground that the test had rounded up', 7.3, 27, 7.498, 3, 0.3],
+  ] as const)('goes on from the last soil test with the lime that was put on since: %s', (_, value, at, ph, doses, added) => {
     const run = structuredClone(old.run);
     expect(run.season).toBe(31);
-    Object.assign(run.blocks[0] ?? {}, { ph: 7.3, topped, limed, known: { ...run.blocks[0]?.known, ph: { value: 7.3, at } } });
-    expect(parseProfile(JSON.stringify({ ...old, run })).profile.run?.blocks[0]?.known.ph).toEqual({ value: 7.3, at, added });
+    Object.assign(run.blocks[0] ?? {}, { ph, doses, known: { ...run.blocks[0]?.known, ph: { value, at } } });
+    expect(parseProfile(JSON.stringify({ ...old, run })).profile.run?.blocks[0]?.known.ph).toEqual({ value, at, added });
+  });
+  it.each([['ph', (block: Block, bad: unknown) => { Object.assign(block, { ph: bad }); }], ['value', (block: Block, bad: unknown) => { Object.assign(block.known, { ph: { value: bad, at: 27 } }); }], ['season', (block: Block, bad: unknown) => { Object.assign(block.known, { ph: { value: 7.3, at: bad } }); }]] as const)('loses only the run when the %s of a soil test is damaged', (_, damage) => {
+    for (const bad of [{ toString: null }, null, [], '7']) {
+      const run = structuredClone(old.run);
+      damage(run.blocks[0] as Block, bad);
+      expect(parseProfile(JSON.stringify({ ...old, note: 'mine', run })).profile).toMatchObject({ note: 'mine', run: null });
+    }
   });
   it.each<readonly [string, (run: Record<string, unknown>, bad: unknown) => void]>([
     ['the season', (run, bad) => { run['season'] = bad; }], ['the roots', (run, bad) => { Object.assign((run['blocks'] as object[])[0] ?? {}, { roots: bad }); }],

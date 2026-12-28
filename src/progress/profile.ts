@@ -1,6 +1,6 @@
 /** What is kept between visits: the orchard that is open, the Almanac, the notebook and the settings. */
 import { isRecord, isWhole } from '@game/check';
-import { GROUND, isCompanion, seasonOf, STOCKS, yearOf } from '@game/content';
+import { GROUND, isCompanion, seasonOf, STOCKS } from '@game/content';
 import { APOLOGY } from '@game/events';
 import { readPh, yieldOf } from '@game/ground';
 import { NOTHING, type Carry } from '@game/newGame';
@@ -60,13 +60,16 @@ function fromFirst(run: unknown): unknown {
 }
 /** What a dog cost in versions 1 and 2, for the whole winter. */
 const HIRED = 750, HANDLER = 'Dog and handler';
-/** The last soil test, with the lime put on since, as far as the block still tells: top-ups are counted for the year, and what was spread this season shows. */
+/**
+ * The last soil test, with the lime put on since. No release wrote that down, but it came in whole portions, so the ground still tells how many. Of the ground itself that says no more.
+ * A test is rounded by 0.05 at most, or down where that would hide a limit, so a portion shows as 0.25 or more. Less is from cards that sweeten the soil.
+ */
 function limed(block: Record<string, unknown>, season: number): object {
-  const { known } = block, ph = isRecord(known) ? known['ph'] : null;
-  if (!isRecord(known) || !isRecord(ph)) return {};
-  const at = real(ph['at']), tops = real(block['topped']), now = block['limed'] !== true || at === season ? 0 : tops > 0 ? GROUND.topUp : GROUND.heavy;
-  const added = yearOf(at) < yearOf(season) && tops > 0 ? tops * GROUND.topUp : now;
-  return { known: { ...known, ph: { ...ph, added: Math.round(added * 10) / 10 } } };
+  const { known, doses } = block, test = isRecord(known) ? known['ph'] : null;
+  if (!isRecord(known) || !isRecord(test)) return {};
+  const value = real(test['value']), at = real(test['at']), portions = Math.floor((real(block['ph']) - value + GROUND.drift * (season - at) + 0.051) / GROUND.topUp);
+  const added = doses === 0 ? 0 : Math.max(0, Math.round(portions * GROUND.topUp * 10) / 10);
+  return { known: { ...known, ph: { ...test, added } } };
 }
 /** Its blocks, none of which had a hunt of its own. In a winter in progress flies danced over any ripe one, and over one that has a poor year they would mislead now. */
 function blocksOf(blocks: unknown, seed: number, season: number): object {
