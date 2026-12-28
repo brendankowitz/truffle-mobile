@@ -808,3 +808,15 @@ it('leaves out of All a block that the last test read at the most a top-up goes 
   // It can still be marked by hand.
   expect(game.openBlocks).toContain(first);
 });
+
+it('offers no All when every block that can be topped up is at the most, and takes back what was marked by hand', async () => {
+  const run = reach((s) => s.phase === 'work' && s.labour >= 3 && s.cash > 2_000 && s.blocks.some((block) => block.tree !== null && !block.limed && block.topped === 0));
+  for (const block of run.blocks) block.known.ph = { value: 8.6, at: run.season };
+  const { game } = await at(run);
+  click('Ground'); tap('job-top');
+  expect(screen.getByTestId('all')).toBeDisabled();
+  act(() => { game.mark(game.openBlocks?.[0] ?? 0, true); });
+  expect(screen.getByTestId('all')).toHaveTextContent('None');
+  wait(); tap('all');
+  expect(game.held?.blocks).toEqual([]);
+});
