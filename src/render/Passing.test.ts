@@ -10,10 +10,11 @@ const art = { texture: () => Texture.EMPTY, walks: { hold: () => undefined, fram
 
 it('lets nothing fly over the land while somebody looks below it', () => {
   const passing = new Passing(art, new Container()), flying = (): number => passing.air.children.filter(({ visible }) => visible).length;
-  passing.draw(MOMENT, null, false);
+  const draw = (bare: boolean): void => { passing.draw(MOMENT, { w: 390, h: 844, top: 100, bottom: 400, near: false }, 100, null, bare, 0.016); };
+  draw(false);
   expect(flying()).toBe(4);
-  passing.draw(MOMENT, null, true);
+  draw(true);
   expect(flying()).toBe(0);
-  passing.draw(MOMENT, null, false);
+  draw(false);
   expect(flying()).toBe(4);
 });
