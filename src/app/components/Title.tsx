@@ -2,6 +2,7 @@ import { useRef, type ReactElement } from 'react';
 import { CALLED } from '../../story/companions';
 import type { Game } from '../Game';
 import { count, kilos, whenOf } from '../words';
+import { isWrapped } from '../wrapped';
 import { Picture, Unsaved } from './Parts';
 import { Leaving, NewVersion, useLeaving } from './Phone';
 import { useRoom } from './useRoom';
@@ -30,7 +31,7 @@ export function Title({ game }: { readonly game: Game }): ReactElement {
             <button type="button" className="go dim" onClick={() => { game.open('settings'); }}>Settings</button>
           </div>
           {bestKg > 0 && <p className="best">Best winter {kilos(bestKg)} kg{wins > 0 ? `. ${count(wins, 'loan')} cleared` : ''}</p>}
-          {!game.kept && <p className="best">This save is from a newer version. Close this window and open the game again. Until then nothing you play here is saved, and nothing is written over it.</p>}
+          {!game.kept && <p className="best">This save is from a newer version. {isWrapped() ? 'Update the app' : 'Close this window'} and open the game again. Until then nothing you play here is saved, and nothing is written over it.</p>}
         </div>
       </div>
       {leaving && <Leaving />}

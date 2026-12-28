@@ -1,4 +1,5 @@
 /** Whether the game can be put on the home screen from here, and how. */
+import { isWrapped } from './wrapped';
 
 /** What Chrome hands over so that the page can ask in its own time. The types do not know it. */
 interface Offer extends Event { prompt(): Promise<unknown> }
@@ -20,7 +21,7 @@ export class Install {
   /** Null where the game is on the home screen already, or cannot be put there. */
   readonly way = (): Way | null => {
     const { userAgent, maxTouchPoints } = navigator;
-    if (this.#done || 'Capacitor' in window || window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true) return null;
+    if (this.#done || isWrapped() || window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true) return null;
     if (this.#offer !== null) return 'ask';
     // An iPad says that it is a Mac, but no Mac has a screen to touch.
     if (/iPhone|iPad|iPod/.test(userAgent) || (userAgent.includes('Macintosh') && maxTouchPoints > 1)) return 'iphone';
