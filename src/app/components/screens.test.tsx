@@ -1028,3 +1028,12 @@ it('says of no bare block that it was searched, though an older game counted the
   expect(screen.getByTestId(`block-${full.id}`)).toHaveTextContent(/searched this winter/);
   expect(screen.getByTestId(`block-${bare.id}`)).not.toHaveTextContent(/searched/);
 });
+it.each([['old enough by then', 0, true], ['planted again this winter', 1, false]])('promises another search next winter only of trees that are %s', async (_, young, again) => {
+  const run = fresh(), block = run.blocks.find(({ tree }) => tree !== null);
+  if (block === undefined) throw new Error('nothing planted');
+  Object.assign(run, { hunted: [block.id] });
+  Object.assign(block, { tree: 'hazel', planted: young === 0 ? 0 : run.season, last: { at: run.season, kg: 0.4, way: 'hire' } });
+  await at(run, 'Ground');
+  tap(`block-${block.id}`);
+  expect(screen.getByTestId('searched').textContent).toBe(`Searched this winter: 0.4 kg.${again ? ' Again next winter.' : ''}`);
+});
