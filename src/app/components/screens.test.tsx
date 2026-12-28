@@ -286,7 +286,7 @@ it.each(COMPANIONS.flatMap((who) => [[who, false], [who, true]] as const))('spea
   show({ lift: { up: 0, nicks: 1, calm: 0, dug: true } });
   expect(screen.getByTestId('lift')).toHaveTextContent(`${The} could not wait, and has dug.`);
   show({ lift: null, over: true });
-  expect(screen.getByRole('dialog', { name: 'The basket' })).toHaveTextContent(`Nothing this time. The ${kind} enjoyed it anyway.`);
+  expect(screen.getByRole('dialog', { name: 'The basket' })).toHaveTextContent(new RegExp(`None of \\d targets?\\. The ${kind} enjoyed it anyway\\.`));
 });
 it('says of the hired dog that it sits, and no more', async () => {
   const { game } = await at(Object.assign(reach((s) => s.phase === 'work' && hasFruit(s) && s.hunted.length === 0 && s.cash > 2_000), { dog: newDog('piglet') }), 'Kennel');
@@ -1036,4 +1036,14 @@ it.each([['old enough by then', 0, true], ['planted again this winter', 1, false
   await at(run);
   click('Ground'); tap(`block-${block.id}`);
   expect(screen.getByTestId('searched').textContent).toBe(`Searched this winter: 0.4 kg.${again ? ' Again next winter.' : ''}`);
+});
+it.each([['biscotti', 'What Biscotti found still counts.'], ['mudge', 'What Mudge found still counts.'], ['piglet', 'What the piglet found still counts.']] as const)('says after a morning with %s who found something, and that it is over', async (who, words) => {
+  const run = Object.assign(fresh(), who === 'biscotti' ? {} : { dog: newDog(who) }), { game } = await at(run, 'Kennel');
+  tap(who === 'biscotti' ? 'way-hire' : 'way-mudge'); tap('block-6'); tap('setout');
+  await vi.waitFor(() => { expect(game.outing?.ready).toBe(true); });
+  const { hunt } = game.outing as Outing, sheet = (truffles: Hunt['truffles'], grades: Hunt['grades']): string | null => { Object.assign(hunt, { over: true, truffles, grades }); act(() => { game.seeFresh(); }); return screen.getByRole('dialog', { name: 'The basket' }).textContent; }, one = hunt.truffles.slice(0, 1);
+  expect(one).toHaveLength(1);
+  expect(sheet(one, [])).toBe(`The morning is overNone by your own hand. ${words}Weigh it`);
+  expect(sheet([], [])).toBe(`The morning is overNothing this time. The ${CALLED[who].kind} enjoyed it anyway.Home`);
+  expect(sheet(one, ['extra'])).toMatch(/^That was all of it.*Only this block was searched\. It is done for this winter\.Weigh it$/);
 });

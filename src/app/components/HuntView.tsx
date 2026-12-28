@@ -17,6 +17,9 @@ interface Props { readonly game: Game; readonly outing: Outing; readonly top: Re
 export function HuntView({ game, outing, top, bottom }: Props): ReactElement {
   // Whoever waits less long than a dog for hire, which knows the work, says so.
   const { hunt, lesson, who, ready } = outing, { the: name, The, kind } = CALLED[who], { dog, lift, over, grades } = hunt, sits = dog.mood === 'sit' && lift === null, hasty = !hunt.setup.patient && hunt.setup.steadiness < NATURE.hire.steadiness, covered = lift !== null || over;
+  const enjoyed = `The ${kind} enjoyed it anyway.`, targets = count(hunt.truffles.length, 'target');
+  // The companion finds some of its own wherever there is any, so nothing came home only from a block with nothing under it.
+  const told = lesson ? (grades.length === 0 ? `None of ${targets}. ${enjoyed}` : `${grades.length} of ${targets}. ${The} would like it known who did the work.`) : hunt.truffles.length === 0 ? `Nothing this time. ${enjoyed}` : grades.length === 0 ? `None by your own hand. What ${name} found still counts.` : 'Only this block was searched. It is done for this winter.';
   const line = !ready ? 'Finding the lead' : lift !== null ? `${The} watches you.` : sits ? `${The} sits down on the spot.${hasty ? ' It will not wait long.' : ''}` : dog.mood === 'sniff' ? `${The} slows down. Nose to the ground.` : grades.length === 0 ? `Lead ${name} with ${game.keys ? 'the arrow keys' : 'your finger'}. Watch how fast the ${kind} goes.` : 'On to the next. The scent drifts with the wind.';
   // The whole morning lies over the dock, and the lift and the basket over the morning.
   useSlips(lift !== null ? 'lift' : over);
@@ -40,10 +43,10 @@ export function HuntView({ game, outing, top, bottom }: Props): ReactElement {
       </div>
       {lift !== null && <Lift game={game} up={lift.up} nicks={lift.nicks} dug={lift.dug} patient={hunt.setup.patient} name={The} lost={game.graphics === 'lost'} />}
       {over && lift === null && (
-        <div className="over"><div className="sheet" role="dialog" aria-label="The basket"><h2 ref={land} tabIndex={-1}>{lesson ? 'Well done' : grades.length === hunt.truffles.length ? 'That was all of it' : 'The morning is over'}</h2>
+        <div className="over"><div className="sheet" role="dialog" aria-label="The basket"><h2 ref={land} tabIndex={-1}>{lesson ? 'Well done' : grades.length > 0 && grades.length === hunt.truffles.length ? 'That was all of it' : 'The morning is over'}</h2>
           <ul className="basket">{grades.map((grade, i) => <li key={i}><Picture name={lesson ? 'icon-basket' : GRADE_WORDS[grade].art} /><small>{lesson ? 'Found' : GRADE_WORDS[grade].name}</small></li>)}</ul>
-          <p>{grades.length === 0 ? `Nothing this time. The ${kind} enjoyed it anyway.` : lesson ? `${grades.length} of ${hunt.truffles.length} targets. ${The} would like it known who did the work.` : 'Only this block was searched. It is done for this winter.'}</p>
-          <button type="button" className="go whole" data-testid="done" onClick={() => { game.endOuting(); }}>{lesson ? 'Home' : 'Weigh it'}</button></div></div>
+          <p>{told}</p>
+          <button type="button" className="go whole" data-testid="done" onClick={() => { game.endOuting(); }}>{lesson || hunt.truffles.length === 0 ? 'Home' : 'Weigh it'}</button></div></div>
       )}
     </>
   );
