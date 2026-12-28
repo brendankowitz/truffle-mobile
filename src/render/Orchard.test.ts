@@ -177,6 +177,30 @@ describe('where things move', () => {
   }, 20_000);
 });
 
+it('a cloud hangs over the land, before all that is behind the orchard, and has its shadow below it all the way, whatever tab is open', async () => {
+  const { orchard } = await make(3), state = grown(17), room = (bottom: number, top = 90): void => { orchard.fit({ w: 390, h: 844, top, bottom, near: true }); };
+  const clouds = (): readonly Sprite[] => all(orchard.view).filter((one): one is Sprite => one instanceof Sprite && one.visible && names(one.texture).startsWith('cloud-'));
+  /** They lie on the grass, which cuts them off at its edge. */
+  const shadows = (): readonly Container[] => all(orchard.view).filter(({ mask, children }) => Boolean(mask) && children.length > 0).flatMap(({ children }) => children.slice(1).filter(({ visible }) => visible));
+  const across = (some: readonly Container[]): readonly number[] => some.map((one) => Math.round(one.getGlobalPosition().x)).sort((a, b) => a - b);
+  const TABS = [319, 335, 354], sizes = new Map<Container, number>(); let seen = 0, turn = 0; const see = (): void => {
+    const order = all(orchard.view), places = (name: RegExp): readonly number[] => order.flatMap((one, i) => (one instanceof Sprite && name.test(names(one.texture)) ? [i] : []));
+    for (const at of clouds().map((one) => order.indexOf(one))) { seen += 1; expect(at).toBeGreaterThan(Math.max(...places(/^(hills|land)-/))); expect(at).toBeLessThan(Math.min(...places(/^(fence|walk|tile|oak|hazel)-/))); }
+    expect(across(shadows())).toEqual(across(clouds()));
+    // It never changes its size at a stroke.
+    for (const one of clouds()) { const was = sizes.get(one); if (was !== undefined) expect(Math.abs(one.scale.x / was - 1)).toBeLessThan(0.25); }
+    sizes.clear(); for (const one of clouds()) sizes.set(one, one.scale.x);
+    // Another tab every second, with a notch and without.
+    turn += 1; if (turn % 32 === 0) { const next = turn / 32; room(TABS[next % 3] ?? 0, next % 2 === 0 ? 90 : 137); }
+  };
+  room(319); await watch(orchard, state, PLAIN, 120, see); expect(seen).toBeGreaterThan(500);
+  // Under the grass there is no shadow to be seen, and so no cloud. Both are there again afterwards.
+  room(319); let lifted = 0, back = 0; for (let i = 0; i < 90; i += 1) { await watch(orchard, state, { ...PLAIN, below: true }, 1); lifted += clouds().length + shadows().length; orchard.draw(state, PLAIN, FRAME); back += clouds().length; expect(across(shadows())).toEqual(across(clouds())); }
+  expect(lifted).toBe(0); expect(back).toBeGreaterThan(20);
+  // Here the orchard reaches up to the header.
+  seen = 0; orchard.fit({ w: 360, h: 640, top: 90, bottom: 327, near: true }); await watch(orchard, state, PLAIN, 90, () => { seen += clouds().length + shadows().length; }); expect(seen).toBe(0);
+}, 60_000);
+
 describe('the gate in the fence', () => {
   const leaf = (orchard: Orchard): Sprite | undefined => all(orchard.view).find((one): one is Sprite => one instanceof Sprite && one.visible && names(one.texture).startsWith('fence-gate'));
   const isOpen = (orchard: Orchard): boolean => { const one = leaf(orchard); return one !== undefined && names(one.texture) === 'fence-gate-open'; };
