@@ -38,9 +38,10 @@ export class Passing {
       // Seen from above it would be as deep as it is wide. The land lies aslant.
       if (cloud !== undefined) { one.texture = this.#art.texture(`cloud-${String(cloud.picture)}`); one.scale.set(cloud.size * 0.62, cloud.size * 0.75); one.alpha = cloud.shadow.alpha; one.position.copyFrom(cloud.shadow); }
     }
-    for (const [i, one] of this.#bits.entries()) this.#fly(one, bits[i]?.kind === 'snow' ? undefined : bits[i]);
-    for (const [i, one] of this.#snow.entries()) this.#fly(one, bits[i]?.kind === 'snow' ? bits[i] : undefined);
-    this.#butterfly.visible = butterfly !== null;
+    // Looking below, the land is a map, and nothing flies over what is written on it.
+    for (const [i, one] of this.#bits.entries()) this.#fly(one, bare || bits[i]?.kind === 'snow' ? undefined : bits[i]);
+    for (const [i, one] of this.#snow.entries()) this.#fly(one, !bare && bits[i]?.kind === 'snow' ? bits[i] : undefined);
+    this.#butterfly.visible = butterfly !== null && !bare;
     if (butterfly !== null) { this.#butterfly.texture = this.#art.texture(`butterfly-${String(butterfly.pose)}`); this.#butterfly.scale.set(1 / 3); this.#butterfly.rotation = butterfly.side * 0.5; this.#butterfly.alpha = butterfly.alpha; this.#butterfly.position.copyFrom(butterfly); }
     this.#stand(walker);
     const seen = walker?.who ?? who;
