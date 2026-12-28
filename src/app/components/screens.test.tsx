@@ -830,7 +830,7 @@ it.each([
   ['this winter with the rake', 0, { kg: 0, way: 'rake' }, 'Searched this winter: nothing found. Raked, which tore roots. Again next winter.', /gave 0 kg/],
   ['this winter, by an older game', 0, null, 'Searched this winter. Again next winter.', /searched this winter, done/],
   ['another year', 4, { kg: 0.4, way: 'hire' }, 'Last searched in year Y: 0.4 kg.', null],
-  ['never', 4, null, 'Not searched yet.', null],
+  ['never', 4, null, 'No search noted yet.', null],
 ] as const)('says on the card and to a screen reader what is saved of a block searched %s', async (_, later, hunt, words, said) => {
   const run = fresh(), block = run.blocks.find(({ tree }) => tree !== null);
   if (block === undefined) throw new Error('nothing planted');

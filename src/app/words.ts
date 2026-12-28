@@ -43,7 +43,7 @@ export function searchedWords(block: Block, { season, hunted }: GameState): stri
   const raked = (way: NonNullable<Block['last']>['way']): string => (way === 'rake' ? ' Raked, which tore roots.' : '');
   if (now) return `${last?.at === season ? `Searched this winter: ${gave(last.kg)}.${raked(last.way)}` : 'Searched this winter.'}${yearOf(season) < YEARS - 1 ? ' Again next winter.' : ''}`;
   if (last !== null) return `Last searched in year ${yearOf(last.at)}: ${gave(last.kg)}.${raked(last.way)}`;
-  return oldEnough(block, season) ? 'Not searched yet.' : '';
+  return oldEnough(block, season) ? 'No search noted yet.' : '';
 }
 /**
  * For the Kennel while it offers no hunt: when the next one comes. It says no more than the season and the basket show, and nothing of how often one can go out.
