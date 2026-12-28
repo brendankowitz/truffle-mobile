@@ -321,7 +321,7 @@ export class Game {
   look(way: Way | null): void { this.way = way; this.chosen = null; this.held = null; this.sound('tap'); this.#changed(); }
   /** Shows what the basket would bring, or goes back to the work with it. */
   weigh(selling: boolean): void { this.selling = selling; this.sound('card'); this.#changed(); }
-  sell(): void { this.selling = false; this.do({ type: 'sell' }); }
+  sell(): void { this.selling = false; this.chosen = null; this.do({ type: 'sell' }); }
   setOut(): void { const { way, chosen, state } = this; if (way === null || chosen === null || state === null) return; this.chosen = null; this.do({ type: 'harvest', way, block: chosen }); if (this.now() === 'hunt') void this.#openHunt(false); }
   /** The phase as it is by now. A command may have changed it. */
   now(): GameState['phase'] | null { return this.state?.phase ?? null; }

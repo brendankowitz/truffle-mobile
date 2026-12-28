@@ -1,6 +1,10 @@
 import { expect, it } from 'vitest';
 import { GOAL } from '@game/content';
-import { kilos, markOf } from './words';
+import { inBasket, kilos, markOf } from './words';
+
+it('weighs the basket to a tenth, as the blocks in it are', () => {
+  expect([0, 0.03, 1, 0.9, 12.3, 19.96, 20].map(inBasket)).toEqual(['0 kg', 'Under 50 g', '1.0 kg', '0.9 kg', '12.3 kg', '19.9 kg', '20.0 kg']);
+});
 
 it('writes on a searched block what it gave in few signs, and nothing where that is not known', () => {
   expect([undefined, 0, 0.03, 0.4, 2.14, 12.3].map(markOf)).toEqual(['', '0', '<0.1', '0.4', '2.1', '12']);

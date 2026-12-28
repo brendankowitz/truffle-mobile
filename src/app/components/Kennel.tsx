@@ -7,7 +7,7 @@ import { canHunt, HUNT_LABOUR } from '@game/step';
 import { nameOf } from '@render/layout';
 import { CALLED } from '../../story/companions';
 import type { Game } from '../Game';
-import { dollars, huntWhen, laden, onScales, weighed } from '../words';
+import { dollars, huntWhen, inBasket, laden, onScales, weighed } from '../words';
 import { Animal } from './Animal';
 import { Chooser } from './Chooser';
 import { Meter, Picture } from './Parts';
@@ -34,7 +34,7 @@ export function Kennel({ game, state, still }: { readonly game: Game; readonly s
 
 /** What the last hunt brought, and what there is by now. After a reload only the basket is left to tell. */
 function broughtHome({ gave }: Game, { crop, start }: GameState): string {
-  const kg = onScales(crop), basket = kg === 0 ? 'The basket is empty.' : `${weighed(kg)} in the basket.`, last = start === null ? undefined : gave.get(start);
+  const kg = onScales(crop), basket = kg === 0 ? 'The basket is empty.' : `${inBasket(kg)} in the basket.`, last = start === null ? undefined : gave.get(start);
   if (start === null || last === undefined) return basket;
   return `${last === 0 ? `Nothing in ${nameOf(start)} this time. That happens.` : `${nameOf(start)} gave ${weighed(last).replace('Under', 'under')}.`} ${basket}`;
 }
@@ -45,7 +45,7 @@ function Harvest({ game, state, still }: { readonly game: Game; readonly state: 
   const found = again && <p className="aside found" data-testid="found" role="status">{broughtHome(game, state)}</p>;
   const choice = (id: Way, icon: ReactElement, name: string, line: string, off: boolean): ReactElement => <button type="button" className="tile wide" data-testid={`way-${id}`} disabled={off} onClick={() => { game.look(id); }}>{icon}<span><b>{name}</b><small>{line}</small></span></button>;
   const block = chosen === null ? undefined : state.blocks[chosen], open = block !== undefined && canHunt(state, block), done = chosen !== null && state.hunted.includes(chosen);
-  const market = (words: string, whole: boolean): ReactElement | false => laden(crop) && <button type="button" className={`go ${whole ? 'whole' : 'dim'}`} data-testid="market" onClick={() => { game.weigh(true); }}>{words}{!whole && <small>{weighed(onScales(crop))}</small>}</button>;
+  const market = (words: string, whole: boolean): ReactElement | false => laden(crop) && <button type="button" className={`go ${whole ? 'whole' : 'dim'}`} data-testid="market" onClick={() => { game.weigh(true); }}>{words}{!whole && <small>{inBasket(onScales(crop))}</small>}</button>;
   if (way !== null) return (
     <div className="holding">
       <div className="top">{way === 'rake' ? <Picture name="icon-basket" /> : way === 'mudge' && dog === null ? <Picture name="icon-dog" /> : <span className="animal"><Animal who={way === 'mudge' && dog !== null ? dog.name : 'biscotti'} still={still} picked /></span>}<div><b>{chosen === null ? 'Pick a block' : open ? `Block ${nameOf(chosen)}` : done ? 'Searched this winter already' : 'Nothing is planted there'}</b><small>{done ? 'Done for this winter.' : `${way === 'rake' ? 'You rake' : `${way === 'hire' || dog === null ? 'Biscotti' : CALLED[dog.name].name} goes`}. ${state.labour} labour left`}</small></div><button type="button" className="link" onClick={() => { game.look(null); }}>{again ? 'Change or stop' : 'Back'}</button></div>

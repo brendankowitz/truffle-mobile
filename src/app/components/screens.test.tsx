@@ -528,14 +528,16 @@ it('does not send anybody to a block that was searched already, or that is bare'
   expect(state.labour).toBe(labour);
 });
 it('takes the basket to market from the Kennel, and back again unsold', async () => {
-  const { state } = await at(reach((s) => s.phase === 'work' && s.crop !== null && s.crop.black > 0 && s.season > 26), 'Kennel'), before = structuredClone(state);
+  const { game, state } = await at(reach((s) => s.phase === 'work' && s.crop !== null && s.crop.black > 0 && s.season > 26), 'Kennel'), before = structuredClone(state);
   tap('market'); wait();
   expect(screen.getByRole('dialog', { name: 'Market' })).toBeInTheDocument();
   tap('keep'); wait();
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(state).toEqual(before);
-  tap('market'); wait(); tap('sell'); wait();
+  tap('block-6'); tap('market'); wait(); tap('sell'); wait();
   expect([state.crop, state.sold, state.phase]).toEqual([null, true, 'work']);
+  // Nothing is left outlined on the land.
+  expect(game.chosen).toBeNull();
   expect(screen.queryByTestId('market')).toBeNull();
 });
 
@@ -799,11 +801,12 @@ it.each(WINTERS)('says in the Kennel when the hunt comes, %s', async (_, change,
     expect(screen.getByTestId('hunts').textContent).toBe(words);
   }
 });
-it.each([['another winter to come', 0], ['none', LAST_SEASON]])('says after the harvest, with %s', async (_, season) => {
+it.each([['another winter to come', 0, false, 'The harvest is in. Next one next winter.'], ['all planted again since', 0, true, 'The harvest is in.'], ['none to come', LAST_SEASON, false, 'The harvest is in.']])('says after the harvest, with %s', async (_, season, young, words) => {
   const run = reach((s) => s.phase === 'work' && hasFruit(s) && !s.sold && s.hunted.length === 0);
   Object.assign(run, { sold: true, season: season === 0 ? run.season : season });
+  if (young) for (const block of run.blocks) if (block.tree !== null) block.planted = run.season;
   await at(season === 0 ? run : dated(run), 'Kennel');
-  expect(screen.getByTestId('hunts').textContent).toBe('The harvest is in. End the season.');
+  expect(screen.getByTestId('hunts').textContent).toBe(words);
 });
 
 /** A winter with a few planted blocks, labour and money to spare, and no event in the way. */

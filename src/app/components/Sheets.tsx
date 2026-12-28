@@ -15,7 +15,7 @@ import { cardWordsFor } from '../../story/cards';
 import { CAUSES, ENDINGS, LIFELINE_WORDS, SKY_WORDS, TALES } from '../../story/endings';
 import { EVENT_WORDS, LABEL_WORDS } from '../../story/events';
 import type { Game } from '../Game';
-import { count, dollars, kilos, onScales, weighed, whenOf } from '../words';
+import { count, dollars, inBasket, kilos, onScales, weighed, whenOf } from '../words';
 import { Chooser } from './Chooser';
 import { Entries } from './Ledger';
 import { Picture, Says, Sheet } from './Parts';
@@ -90,7 +90,7 @@ function Market({ game, state }: Props): ReactElement | null {
     ['To the restaurants', sale.restaurant > 0 ? weighed(sale.restaurant) : ''], ['To the broker', sale.broker > 0 ? weighed(sale.broker) : ''], ['Short of your promise', sale.missing > 0 ? weighed(sale.missing) : ''],
   ];
   return (
-    <Sheet title={weighed(kg)} kicker="On the scales" name="market" label="Market">
+    <Sheet title={inBasket(kg)} kicker="On the scales" name="market" label="Market">
       <Picture name={crop.quality >= 0.95 ? 'truffle-extra' : crop.quality >= 0.8 ? 'truffle-good' : 'truffle-nicked'} className="big" />
       {/* Winter truffle that is passed off is on the scales, but not in the books. */}
       <p>{harvestLine(own, kg, crop, state.bestKg)} A kilo fetches {dollars(kiloPrice(state))} this year.</p>
