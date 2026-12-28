@@ -1129,3 +1129,8 @@ it('sounds like the season on the picture, which behind the title goes through t
     expect(said.mock.lastCall?.[0]).toBe(sound);
   }
 });
+it('goes on with a winter event at the Kennel, where it was left from', async () => {
+  const run = winter(); Object.assign(run, { phase: 'event', event: { id: 'pigs', step: 'ask', choice: 0, outcome: '', right: false } });
+  const { game } = await playing(run);
+  expect([game.state?.phase, game.tab]).toEqual(['event', 'kennel']);
+});
