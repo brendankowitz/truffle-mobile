@@ -19,6 +19,8 @@ const year = (n: number): GameState['years'][number] => ({ year: n, kg: 0, incom
 const event: GameState['event'] = { id: 'pigs', step: 'ask', choice: -1, outcome: '', right: false };
 const block = (state: GameState, id: number, more: object): void => { Object.assign(state.blocks[id] ?? {}, more); };
 
+/** The second winter, with a block that was searched in the first. */
+const searched = (state: GameState, last: object, more: object = {}): void => { state.season = 7; state.years.push(year(1)); block(state, 0, { tree: 'hazel', stock: 'diy', planted: 0, last: { at: 3, kg: 0, way: 'rake', ...last }, ...more }); };
 const CROP = { black: 1, over: 0, unripe: 0, rival: 0, quality: 1, way: 'hire' } as const;
 /** Each leaves every field sound by itself, and a run that cannot be gone on with. */
 const DAMAGE: Readonly<Record<string, (state: GameState) => void>> = {
@@ -33,6 +35,13 @@ const DAMAGE: Readonly<Record<string, (state: GameState) => void>> = {
   'a tree never planted': (s) => { block(s, 0, { tree: 'hazel', stock: 'diy' }); },
   'a planting of no tree': (s) => { block(s, 0, { stock: 'diy', planted: 0 }); },
   'a note of no known kind': (s) => { block(s, 0, { notes: [{ at: 0, kind: 'frost' as 'dry', value: 1 }] }); },
+  'a hunt of no block’s own': (s) => { searched(s, {}, { tree: null, stock: null, planted: null }); },
+  'a hunt before the trees': (s) => { searched(s, {}, { planted: 4 }); },
+  'a hunt still to come': (s) => { searched(s, { at: 11 }); },
+  'a hunt in summer': (s) => { searched(s, { at: 5 }); },
+  'a hunt this winter that nobody went on': (s) => { searched(s, { at: 7 }); },
+  'a hunt that took from the basket': (s) => { searched(s, { kg: -0.1 }); },
+  'a hunt with nobody known': (s) => { searched(s, { way: 'pig' }); },
   'a start off the map': (s) => { s.start = 20; },
   'a hunch off the map': (s) => { s.ferris = 20; },
   'an event that is missing': (s) => { s.phase = 'event'; },
@@ -58,6 +67,14 @@ const DAMAGE: Readonly<Record<string, (state: GameState) => void>> = {
   'an end with no ending': (s) => { s.phase = 'over'; },
 };
 
+it('keeps what a block tells of its last hunt, one that brought nothing and one of this winter included', () => {
+  for (const [last, hunted] of [[{}, []], [{ at: 7, kg: 1.25, way: 'mudge' }, [0]]] as const) {
+    const state = newGame(5);
+    searched(state, last); state.hunted = [...hunted];
+    expect(reload(state).run).toStrictEqual(state);
+  }
+});
+
 /** A run with something in every field and list, so that none goes untried. */
 function rich(): GameState {
   const state = newGame(5), reading = { value: 7, at: 0 }, range = { lo: 1, hi: 2, at: 0 };
@@ -66,7 +83,7 @@ function rich(): GameState {
     dog: { name: 'mudge', schooling: 1, bond: 3, lessons: 0, played: false }, crop: { black: 1, over: 0, unripe: 0, rival: 0, quality: 1, way: 'hire' },
   });
   state.perks.forecast = 'dry';
-  block(state, 0, { tree: 'hazel', stock: 'certified', planted: 0, known: { ph: reading, water: reading, roots: range, rival: range, mating: reading }, notes: [{ at: 0, kind: 'planted', value: 6 }] });
+  block(state, 0, { tree: 'hazel', stock: 'certified', planted: 0, last: { at: 3, kg: 0.4, way: 'hire' }, known: { ph: reading, water: reading, roots: range, rival: range, mating: reading }, notes: [{ at: 0, kind: 'planted', value: 6 }] });
   return state;
 }
 /** The way to every value in it that holds no others. */
@@ -143,7 +160,7 @@ describe('the version of a save', () => {
     expect(old.version).toBe(1);
     expect(old.run.years.length).toBeGreaterThan(1);
     expect(save1).not.toContain('borrowed');
-    const years = old.run.years.map((one) => ({ ...one, borrowed: 0 })), blocks = old.run.blocks.map((one) => ({ ...one, unsoured: one.roots }));
+    const years = old.run.years.map((one) => ({ ...one, borrowed: 0 })), blocks = old.run.blocks.map((one) => ({ ...one, unsoured: one.roots, last: null }));
     // Its ground was sweet before the trees came.
     expect(old.run.blocks.flatMap(({ notes }) => notes.filter(({ kind }) => kind === 'sour'))).toEqual([]);
     // It was left on a morning out, which starts anew, block by block.
@@ -211,7 +228,7 @@ describe('the version of a save', () => {
     // Written by that release: one orchard before a harvest and at each step of it.
     const { runs, ...rest } = JSON.parse(save2) as Omit<Profile, 'version' | 'run'> & { version: number; runs: Readonly<Record<'before' | 'hunt' | 'wrong' | 'market' | 'sold', GameState & { harvested?: boolean }>> };
     const taken = (run: object): GameState => { const { profile, writable } = parseProfile(JSON.stringify({ ...rest, run })); if (profile.run === null || !writable) throw new Error('dropped'); expect(profile.note).toBe('Lime first.'); return profile.run; };
-    const now = ({ harvested, ...run }: GameState & { harvested?: boolean }, more: object): object => { expect(harvested).toBeTypeOf('boolean'); return { ...run, ...more }; };
+    const now = ({ harvested, ...run }: GameState & { harvested?: boolean }, more: object): object => { expect(harvested).toBeTypeOf('boolean'); return { ...run, blocks: run.blocks.map((block) => ({ ...block, last: null })), ...more }; };
     const every = runs.before.blocks.map(({ id }) => id);
 
     it('goes on with a winter in which nobody has looked yet', () => { expect(taken(runs.before)).toStrictEqual(now(runs.before, { hunted: [], sold: false })); });

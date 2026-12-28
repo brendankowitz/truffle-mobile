@@ -60,15 +60,16 @@ function fromFirst(run: unknown): unknown {
 }
 /** What a dog cost in versions 1 and 2, for the whole winter. */
 const HIRED = 750, HANDLER = 'Dog and handler';
-/** The flies of a winter in progress, which danced over any ripe block then. Over one that has a poor year they would mislead now. */
-function flies(blocks: unknown, seed: number, season: number): object {
-  if (!Array.isArray(blocks) || !isWhole(season, 0) || seasonOf(season) !== 'winter' || !Number.isFinite(seed)) return {};
-  return { blocks: blocks.map((block: unknown, id) => (isRecord(block) && block['flies'] === true && yieldOf({ seed, season }, id) === 'poor' ? { ...block, flies: false } : block)) };
+/** Its blocks, none of which had a hunt of its own. In a winter in progress flies danced over any ripe one, and over one that has a poor year they would mislead now. */
+function blocksOf(blocks: unknown, seed: number, season: number): object {
+  if (!Array.isArray(blocks)) return {};
+  const winter = isWhole(season, 0) && seasonOf(season) === 'winter' && Number.isFinite(seed);
+  return { blocks: blocks.map((block: unknown, id) => (isRecord(block) ? { ...block, last: null, ...(winter && block['flies'] === true && yieldOf({ seed, season }, id) === 'poor' ? { flies: false } : {}) } : block)) };
 }
 /** A run as version 2 saved it, with a winter that goes block by block. One morning stood for the whole orchard then, at two labour. */
 function fromSecond(run: unknown): unknown {
   if (!isRecord(run) || !('harvested' in run)) return run;
-  const { harvested, ...rest } = run, { phase, crop, blocks, years, news } = run, kept = { ...rest, ...flies(blocks, real(run['seed']), real(run['season'])) };
+  const { harvested, ...rest } = run, { phase, crop, blocks, years, news } = run, kept = { ...rest, ...blocksOf(blocks, real(run['seed']), real(run['season'])) };
   if (phase === 'hunt') {
     // Nothing had come of that morning yet, so it is as if nobody had set out: both labour are back, and what the dog cost.
     const back = isRecord(crop) && crop['way'] === 'hire' ? HIRED : 0, last: unknown = Array.isArray(years) ? years.at(-1) : null;

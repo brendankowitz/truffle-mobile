@@ -83,7 +83,7 @@ function doJob(state: GameState, job: JobId, ids: readonly number[], tree: Tree,
     else uproot(block);
   }
 }
-function uproot(block: Block): void { block.tree = null; block.stock = null; block.planted = null; block.roots = 0; block.unsoured = 0; block.room = 0; block.rival = 0; block.brule = false; block.flies = false; block.hurt = 0; block.known.roots = null; block.known.rival = null; block.known.mating = null; }
+function uproot(block: Block): void { block.tree = null; block.stock = null; block.planted = null; block.roots = 0; block.unsoured = 0; block.room = 0; block.rival = 0; block.brule = false; block.flies = false; block.hurt = 0; block.last = null; block.known.roots = null; block.known.rival = null; block.known.mating = null; }
 
 /** The weather of a season. In winter it is seen at once, and otherwise only when the season is over. */
 function weather(state: GameState): Sky {
@@ -176,6 +176,7 @@ function hunted(state: GameState, result: HuntResult | null): void {
   if (raked) { block.hurt = Math.min(0.8, block.hurt + 0.3); note(state, block, 'raked', 1); }
   block.given += kg;
   const ripe = weigh(kg * (raked ? 0.45 : 0.95 * home)), over = weigh(kg * (raked ? 0.1 : 0.05 * home));
+  block.last = { at: state.season, kg: weigh(ripe + over), way: crop.way };
   const quality = raked ? 0.85 : result === null ? 0.95 : 0.4 + 0.6 * Math.min(result.quality, GRADES.extra);
   // The black truffle of a basket brings what that of each morning would by itself. No other truffle is paid by its grade.
   crop.quality = crop.black + ripe > 0 ? (crop.quality * crop.black + quality * ripe) / (crop.black + ripe) : quality;

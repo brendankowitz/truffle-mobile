@@ -43,6 +43,8 @@ export interface Block {
   flies: boolean;
   /** What the ground was given back over the years, in kilograms. */
   given: number;
+  /** Its last hunt under these trees, whoever saw it: in which season, how, and the kilograms of black truffle, overripe included, that came home from it. */
+  last: { readonly at: number; readonly kg: number; readonly way: Way } | null;
   known: { ph: Reading | null; water: Reading | null; roots: Range | null; rival: Range | null; mating: Reading | null };
   notes: Note[];
 }
@@ -139,10 +141,11 @@ export function book(state: GameState, what: string, amount: number): void {
 }
 
 const reading = orNull(shape<Reading>({ value: number, at: count })), range = orNull(shape<Range>({ lo: number, hi: number, at: count }));
-const sky = one('fair', 'dry', 'wet', 'frost', 'storm', 'still'), keysOf = (of: object): Check => one(...Object.keys(of));
+const way = one('mudge', 'hire', 'rake'), sky = one('fair', 'dry', 'wet', 'frost', 'storm', 'still'), keysOf = (of: object): Check => one(...Object.keys(of));
 const block = shape<Block>({
   id: count, tree: orNull(keysOf(TREES)), stock: orNull(keysOf(STOCKS)), planted: orNull(count), ph: number, water: number, roots: number, unsoured: number, room: number, rival: number, mating: number, thirsty: flag, hurt: number,
   doses: count, topped: count, tended: flag, limed: flag, brule: flag, flies: flag, given: number,
+  last: orNull(shape<NonNullable<Block['last']>>({ at: count, kg: (value) => number(value) && Number(value) >= 0, way })),
   known: shape<Block['known']>({ ph: reading, water: reading, roots: range, rival: range, mating: reading }), notes: list(shape<Note>({ at: count, kind: one(...NOTE_KINDS), value: number })),
 });
 const event = one('pigs', 'wrong', 'cabbage');
@@ -150,7 +153,7 @@ const event = one('pigs', 'wrong', 'cabbage');
 export const isState: Check = shape<GameState>({
   version: one(1), seed: count, rng: count, season: count, phase: one('work', 'event', 'hunt', 'evening', 'lifeline', 'won', 'over'), labour: count, cash: number, loan: number, owed: number, rating: keysOf(RATINGS), strikes: count, goodYears: count,
   reputation: number, blocks: (value) => list(block)(value) && (value as unknown[]).length === BLOCKS, fence: flag, irrigation: flag, dog: orNull(shape<Dog>({ name: isCompanion, schooling: number, bond: number, lessons: count, played: flag })), sky, late: count, storm: orNull(count), dryYear: flag, market: number, signed: number,
-  worked: count, tours: count, hunted: list(count), sold: flag, start: orNull(count), ferris: orNull(count), crop: orNull(shape<Crop>({ black: number, over: number, unripe: number, rival: number, quality: number, way: one('mudge', 'hire', 'rake') })), luck: number,
+  worked: count, tours: count, hunted: list(count), sold: flag, start: orNull(count), ferris: orNull(count), crop: orNull(shape<Crop>({ black: number, over: number, unripe: number, rival: number, quality: number, way })), luck: number,
   event: orNull(shape<Happening>({ id: event, step: one('ask', 'told', 'guessed'), choice: number, outcome: one('', ...OUTCOMES), right: flag })), seen: list(event), cards: list(text), dealt: list(text),
   perks: shape<GameState['perks']>({ limeHalf: flag, treesOff: flag, labour: number, rain: number, chef: flag, forecast: orNull(sky), tours: count, noInterest: flag }),
   news: list(shape<Entry>({ what: text, amount: number })), tale: list(one(...TALES)), years: list(shape<Year>({ year: count, kg: number, income: number, costs: number, borrowed: number, repaid: number, cash: number })), bestKg: number, firstTruffle: orNull(count),

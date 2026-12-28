@@ -568,6 +568,47 @@ describe('a harvest', () => {
   });
 });
 
+describe('what a block tells of its last hunt', () => {
+  const lastOf = (state: GameState, id = 0): Block['last'] => state.blocks[id]?.last ?? null;
+  it.each(['mudge', 'hire', 'rake'] as const)('is when it was, how, and what came home of it: %s', (way) => {
+    const state = ready('work');
+    expect(state.blocks.every(({ last }) => last === null)).toBe(true);
+    let before = 0;
+    for (const id of [0, 1]) {
+      hunt(state, id, way);
+      const { black, over } = basket(state), kg = Math.round((black + over - before) * 100) / 100;
+      expect(kg).toBeGreaterThan(0);
+      expect(lastOf(state, id)).toEqual({ at: state.season, kg, way });
+      before = black + over;
+    }
+    // Nobody has been anywhere else, and what comes after leaves it as it is.
+    expect(state.blocks.filter(({ last }) => last !== null).map(({ id }) => id)).toEqual([0, 1]);
+    const was = lastOf(state);
+    apply(state, { type: 'sell' });
+    expect(lastOf(state)).toEqual(was);
+  });
+  it('comes only once somebody is back, also with nothing', () => {
+    const state = ready('work'), block = state.blocks[0] as Block;
+    block.roots = 0;
+    apply(state, { type: 'harvest', way: 'hire', block: 0 });
+    expect([state.phase, lastOf(state)]).toEqual(['hunt', null]);
+    apply(state, { type: 'hunted', result: { found: 0, of: 1, quality: 0 } });
+    expect(lastOf(state)).toEqual({ at: state.season, kg: 0, way: 'hire' });
+  });
+  it('makes way for the next winter’s, and goes with the trees', () => {
+    const state = ready('work');
+    hunt(state, 0);
+    state.season += 4; state.hunted = []; state.labour = 6; state.crop = null;
+    hunt(state, 0, 'rake');
+    expect(lastOf(state)).toMatchObject({ at: state.season, way: 'rake' });
+    state.cash = 50_000; state.labour = 6; state.phase = 'work';
+    apply(state, { type: 'job', job: 'clear', blocks: [0] });
+    expect([state.blocks[0]?.tree, lastOf(state)]).toEqual([null, null]);
+    apply(state, { type: 'job', job: 'plant', blocks: [0], tree: 'hazel', stock: 'certified' });
+    expect([state.blocks[0]?.tree, lastOf(state)]).toEqual(['hazel', null]);
+  });
+});
+
 describe('the basket', () => {
   it('fills over the winter, and its black truffle is graded by the weight of each morning', () => {
     const mornings: readonly (readonly [Way, number, number])[] = [['hire', 1.2, 1.12], ['rake', 1, 0.85], ['hire', 0.45, 0.67]], state = ready('work');

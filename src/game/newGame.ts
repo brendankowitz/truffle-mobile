@@ -25,6 +25,6 @@ export function newGame(seed: number, carry: Carry = NOTHING): GameState {
   return state;
 }
 export const newBlock = (state: GameState, id: number): Block => ({
-  id, tree: null, stock: null, planted: null, ph: GROUND.start + between(state, -GROUND.spread, GROUND.spread), water: 58, roots: 0, unsoured: 0, room: 0, rival: 0, mating: 50, thirsty: false, hurt: 0, doses: 0, topped: 0, tended: false, limed: false, brule: false, flies: false, given: 0,
+  id, tree: null, stock: null, planted: null, ph: GROUND.start + between(state, -GROUND.spread, GROUND.spread), water: 58, roots: 0, unsoured: 0, room: 0, rival: 0, mating: 50, thirsty: false, hurt: 0, doses: 0, topped: 0, tended: false, limed: false, brule: false, flies: false, given: 0, last: null,
   known: { ph: null, water: null, roots: null, rival: null, mating: null }, notes: [],
 });
