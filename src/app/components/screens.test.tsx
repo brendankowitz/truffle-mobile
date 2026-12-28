@@ -842,6 +842,16 @@ it.each([
   click('Ground'); tap(`block-${block.id}`);
   expect(screen.getByTestId('searched').textContent).toBe(words.replace('Y', String(yearOf(run.season - later))));
 });
+it('marks a pH that goes by lime since the test as about, on the card, to a screen reader and in what All skips', async () => {
+  const run = orchard({ season: 9 });
+  for (const block of run.blocks) Object.assign(block, { tree: 'hazel', stock: 'certified', planted: 4, known: { ...block.known, ph: { value: 8.3, at: 8, added: block.id === 5 ? 0.3 : 0 } } });
+  const { game } = await at(dated(run));
+  expect(screen.getByTestId('block-5')).toHaveTextContent('pH about 8.6');
+  tap('block-5');
+  expect(screen.getByText(/topped up since the test/).closest('dd')?.textContent).toBe('about 8.6 topped up since the test');
+  tap('block-5'); tap('job-top');
+  expect(game.capped).toEqual([5]);
+});
 it.each([['there is no labour left', true, 'No labour left for a hunt.'], ['every block has been searched', false, 'Every planted block has been searched this winter.']])('says so when %s, and what can be done now', async (_, tired, words) => {
   const run = fresh(), planted = run.blocks.filter((block) => block.tree !== null).map(({ id }) => id);
   Object.assign(run, tired ? { labour: 1 } : { hunted: planted.slice(1) });

@@ -5,7 +5,7 @@ import { ageOf } from '@game/ground';
 import { runway, seasonCosts } from '@game/money';
 import { newGame } from '@game/newGame';
 import type { Block, GameState } from '@game/state';
-import { hasFruit } from '@game/step';
+import { apply, hasFruit } from '@game/step';
 import { CALLED } from '../story/companions';
 import { PEOPLE } from '../story/people';
 import { adviceFor, type Advice } from './advice';
@@ -82,6 +82,36 @@ it.each<readonly [string, (state: GameState) => void]>([
 });
 
 type Edit = (state: GameState) => void;
+/** One block tested at this, topped up once, and the season it was done in. */
+const toppedUp = (value: number): GameState => {
+  const state = newGame(3); later(9)(state); state.labour = 4;
+  const block = state.blocks[0] as Block; block.ph = value; block.known.ph = { value, at: 9, added: 0 };
+  apply(state, { type: 'job', job: 'top', blocks: [0], tree: 'oak', stock: 'certified' });
+  return state;
+};
+/** As it is a season later, when lime can go on again. */
+const onward = (state: GameState): GameState => { state.season += 1; for (const block of state.blocks) block.limed = false; return state; };
+it('stops asking for a top-up as soon as it is done, and asks again only for what can be done', () => {
+  const state = toppedUp(7);
+  expect(adviceFor(state).line).not.toMatch(/7\.5/);
+  expect(adviceFor(onward(state)).line).toBe('1 block is still below pH 7.5, even after the top-up.');
+  (state.blocks[0] as Block).topped = 2;
+  expect(adviceFor(state).line).not.toMatch(/7\.5/);
+});
+it('suggests a test, in the place of the usual one, for lime that should have been enough, and goes by what the test says', () => {
+  const state = toppedUp(7.4);
+  expect(adviceFor(state).line).not.toMatch(/7\.5|test/);
+  state.season = 16; (state.blocks[0] as Block).limed = false;
+  for (const block of state.blocks.slice(1)) block.known.ph = { value: 7.8, at: 15, added: 0 };
+  expect(adviceFor(state).line).toBe('Some time, a soil test would show what the lime did.');
+  // The test comes out lower than was expected.
+  (state.blocks[0] as Block).known.ph = { value: 7.2, at: 16, added: 0 };
+  expect(adviceFor(state).line).toBe('1 block is below pH 7.5. Top it up.');
+});
+it('talks of no fence or water as still to come once they are in', () => {
+  const state = newGame(3); each(state, (b) => { b.doses = 1; b.limed = true; }); state.season = 1; state.fence = true; state.irrigation = true;
+  expect(adviceFor(state).more).toBe('The fence and the water are in. What is left is lime and patience.');
+});
 const each = (state: GameState, change: (block: Block) => void): void => { state.blocks.forEach(change); };
 const planted: Edit = (s) => { s.season = 9; each(s, (b) => { Object.assign(b, { tree: 'oak', stock: 'certified', planted: 4, tended: true }); b.known.ph = { value: 7.8, at: 8, added: 0 }; b.known.roots = { lo: 40, hi: 50, at: 8 }; }); };
 const later = (season: number, more: Edit = () => undefined): Edit => (s) => { planted(s); s.season = season; each(s, (b) => { b.known.ph = { value: 7.8, at: season - 1, added: 0 }; }); s.dog = { ...newDog(), lessons: 1 }; more(s); };

@@ -2,6 +2,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactElement, type RefObject } from 'react';
 import { GOAL, LABOUR, seasonOf, yearOf, YEARS } from '@game/content';
 import type { Block, GameState } from '@game/state';
+import { expectedPh } from '@game/ground';
 import { canHunt, hasFruit, HUNT_LABOUR } from '@game/step';
 import { leanOf, nameOf } from '@render/layout';
 import { PAGES, type PageId } from '../../story/almanac';
@@ -105,7 +106,7 @@ function Blocks({ game, state, inert }: { readonly game: Game; readonly state: G
   const open = game.openBlocks, { focused } = game, at = focused === null || inert ? null : game.spotOf(focused);
   useEffect(() => () => { game.focus(null); }, [game]);
   const done = (id: number): string => { if (seasonOf(state.season) !== 'winter' || !state.hunted.includes(id)) return ''; const block = state.blocks[id], kg = block === undefined ? undefined : gaveNow(block, state.season); return `searched this winter${kg === undefined ? '' : `, gave ${weighed(kg)}`}, done for this winter`; };
-  const says = ({ id, tree, brule, flies, known }: Block): string => [nameOf(id), tree === null ? 'bare' : TREE_WORDS[tree].name.toLowerCase(), done(id), brule ? 'bare ring' : '', flies && done(id) === '' ? 'flies' : '', known.ph === null ? '' : `pH ${known.ph.value.toFixed(1)}`].filter((one) => one !== '').join(', ');
+  const says = (block: Block): string => { const { id, tree, brule, flies, known } = block, ph = expectedPh(block, state.season); return [nameOf(id), tree === null ? 'bare' : TREE_WORDS[tree].name.toLowerCase(), done(id), brule ? 'bare ring' : '', flies && done(id) === '' ? 'flies' : '', ph === null ? '' : `pH ${(known.ph?.added ?? 0) > 0 ? 'about ' : ''}${ph.toFixed(1)}`].filter((one) => one !== '').join(', '); };
   return (
     <>
       <div className="unseen" role="group" aria-label="Blocks" inert={inert}>{state.blocks.map((block) => { const { id } = block; return <button key={id} type="button" data-testid={`block-${id}`} aria-pressed={game.held?.blocks.includes(id) ?? game.chosen === id} disabled={open !== null && !open.includes(id)} onFocus={() => { game.focus(id); }} onBlur={() => { game.focus(null); }} onClick={() => { game.tapBlock(id); }}>{says(block)}</button>; })}</div>

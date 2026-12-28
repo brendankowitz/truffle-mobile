@@ -1,7 +1,7 @@
 /** The orchard on its slab of earth. It reads the state and never changes it. */
 import { Container, Graphics, GraphicsContext, Rectangle, Sprite, Text, Texture } from 'pixi.js';
 import { ALONG, seasonOf, type Season } from '@game/content';
-import { ageOf } from '@game/ground';
+import { ageOf, expectedPh } from '@game/ground';
 import type { Block, GameState } from '@game/state';
 import type { Art } from './art';
 import { Heavens } from './Heavens';
@@ -164,8 +164,8 @@ export class Orchard {
     const plot = this.#plots[block.id];
     if (plot === undefined) return;
     const { below } = look, { known } = block, change = show?.trees[block.id], tile = change === undefined ? tileOf(block, state.season) : 'tile-planted', size = show?.size ?? sizeOf(block, state.season), tree = change === undefined ? (block.tree === null ? null : `${block.tree}-${size}-${seasonOf(state.season)}`) : change.now, open = look.open === null || look.open.includes(block.id), marked = look.marked.includes(block.id), chosen = look.chosen === block.id, focused = look.focused === block.id, done = below ? undefined : look.searched.get(block.id), searched = done !== undefined;
-    const mid = known.roots === null ? 0 : (known.roots.lo + known.roots.hi) / 2, bad = known.rival !== null && known.rival.hi > 0;
-    const shown = [below, tile, tree, block.brule, block.flies, open, marked, chosen, done, focused, look.clues, look.open === null, mid, bad, known.ph?.value, change?.was].join();
+    const mid = known.roots === null ? 0 : (known.roots.lo + known.roots.hi) / 2, bad = known.rival !== null && known.rival.hi > 0, acid = expectedPh(block, state.season), ph = acid === null ? '' : `${(known.ph?.added ?? 0) > 0 ? '~' : ''}${acid.toFixed(1)}`;
+    const shown = [below, tile, tree, block.brule, block.flies, open, marked, chosen, done, focused, look.clues, look.open === null, mid, bad, ph, change?.was].join();
     if (shown !== plot.shown) {
       plot.shown = shown;
       plot.tile.visible = !below && tile !== null; if (tile !== null) this.#art.dress(plot.tile, tile);
@@ -175,7 +175,7 @@ export class Orchard {
       plot.stand.alpha = below ? 0.09 : look.clues === 'plain' ? 0.22 : look.open !== null && !marked ? 0.72 : 1;
       plot.roots.visible = below && known.roots !== null; const roots = rootsOf(mid); this.#art.dress(plot.roots, roots.name); plot.roots.tint = roots.tint;
       plot.rival.visible = below && bad; plot.rival.tint = 0xe58a78; plot.rival.scale.set(-0.17, 0.17); plot.rival.alpha = 0.85;
-      const ph = known.ph === null ? '' : known.ph.value.toFixed(1); plot.words.visible = below; plot.words.text = ph === '' && known.roots === null ? '?' : ph; plot.words.alpha = below && ph === '' && known.roots === null ? 0.5 : 1; plot.words.tint = known.ph === null ? 0xffffff : known.ph.value < 7 ? 0xff9d86 : known.ph.value < 7.5 ? 0xffd58a : known.ph.value <= 8.3 ? 0xcdf0a4 : 0xffd58a;
+      plot.words.visible = below; plot.words.text = ph === '' && known.roots === null ? '?' : ph; plot.words.alpha = below && ph === '' && known.roots === null ? 0.5 : 1; plot.words.tint = acid === null ? 0xffffff : acid < 7 ? 0xff9d86 : acid < 7.5 ? 0xffd58a : acid <= 8.3 ? 0xcdf0a4 : 0xffd58a;
       this.#done(plot, done);
       // They are what somebody chooses by, so then they are large: each fly, and not the room they dance in, or they would be over the next block.
       plot.flies.visible = block.flies && !below && !searched && look.clues !== 'off'; plot.flies.y = placeOf(block.id).y + (look.clues === 'plain' ? -4 : -14); for (const one of plot.flies.children) one.scale.set(look.clues === 'plain' ? 2 : 1);
