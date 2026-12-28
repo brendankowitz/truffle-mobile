@@ -96,8 +96,8 @@ export class Recordings {
     piece.source.stop(now + fade);
   }
 
-  /** Says what stands on the sheet that has just opened. Whatever was being said stops. */
-  say(line: VoiceId): void {
+  /** Says what stands on the sheet that has just opened. Whatever was being said stops. `begun` is told once it is to be heard. */
+  say(line: VoiceId, begun: () => void = () => undefined): void {
     this.hush();
     const context = this.#context, asked = Date.now();
     if (context === null) return;
@@ -108,7 +108,7 @@ export class Recordings {
       source.buffer = sound; gain.gain.value = VOICE;
       source.connect(gain).connect(this.#output);
       source.onended = () => { gain.disconnect(); if (this.#voice === now) this.#voice = null; };
-      source.start(at);
+      source.start(at); begun();
       this.lower(at - context.currentTime + sound.duration);
     }).catch(() => undefined);
   }

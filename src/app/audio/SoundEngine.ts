@@ -92,7 +92,7 @@ export class SoundEngine {
 
   /** The recorded music for this place, or none. */
   music(piece: Piece | null): void { this.#without(() => { this.#recordings.play(piece); }); }
-  say(line: VoiceId): void { this.#without(() => { this.#recordings.say(line); }); }
+  say(line: VoiceId, begun: () => void): void { this.#without(() => { this.#recordings.say(line, begun); }); }
   hush(): void { this.#without(() => { this.#recordings.hush(); }); }
   /** Whatever goes wrong with a recording, the effects go on. */
   #without(act: () => void): void { try { act(); } catch { /* Then there is none. */ } }

@@ -81,6 +81,13 @@ it('says one thing at a time, and nothing after a tap', async () => {
   sound.say('pigs'); sound.hush(); await settle();
   expect(context.sources).toHaveLength(2);
 });
+it('tells when a voice begins, and not of one that was stopped before', async () => {
+  const begun = vi.fn();
+  sound.say('won', begun); sound.hush(); await settle();
+  expect(begun).not.toHaveBeenCalled();
+  sound.say('won', begun); await settle();
+  expect(begun).toHaveBeenCalledOnce();
+});
 it('does not say what comes too late', async () => {
   let come: (answer: Response) => void = () => undefined;
   net.mockReturnValueOnce(new Promise((ready) => { come = ready; }));

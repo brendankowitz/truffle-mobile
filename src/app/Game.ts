@@ -99,7 +99,7 @@ export class Game {
   /** What was last to be read of a morning. */
   #said = '';
   #ambient = 4;
-  /** The voice of the sheet that is open, and those that were heard: each speaks once. */
+  /** The voice of the sheet that can be seen, and those that have begun: each speaks once. */
   #line: string | null = null;
   readonly #heard = new Set<string>();
   #paint: { readonly on: boolean; last: number | null } | null = null;
@@ -192,11 +192,12 @@ export class Game {
 
   /** What there is of recorded music and voices goes with the place and the sheet. */
   #tune(): void {
-    const { sound, music, voices } = this.profile.settings, line = this.#lineNow(), key = line === null || this.state === null ? null : `${this.state.seed} ${this.state.season} ${line}`;
+    const { sound, music, voices } = this.profile.settings, seen = this.graphics !== 'lost' && document.visibilityState !== 'hidden', line = sound && voices && seen ? this.#lineNow() : null, key = line === null || this.state === null ? null : `${this.state.seed} ${this.state.season} ${line}`;
     this.#sound.music(sound && music && this.graphics !== 'lost' ? this.#pieceNow() : null);
-    if (key !== this.#line) { this.#line = key; this.#sound.hush(); }
-    if (line === null || key === null || !sound || !voices || document.visibilityState === 'hidden' || this.#heard.has(key)) return;
-    this.#heard.add(key); this.#sound.say(line);
+    if (key === this.#line) return;
+    // Also under the word that the picture is gone. One that was cut short does not start over when it is back, but one that had not begun may.
+    this.#line = key; this.#sound.hush();
+    if (line !== null && key !== null && !this.#heard.has(key)) this.#sound.say(line, () => { this.#heard.add(key); });
   }
   #pieceNow(): Piece | null {
     const { state, screen } = this;

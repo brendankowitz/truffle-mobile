@@ -8,7 +8,7 @@ import { newProfile, type Settings } from '@progress/profile';
 import { VOICES, type VoiceId } from '../story/voices';
 import { App } from './App';
 import { SoundEngine } from './audio/SoundEngine';
-import { reach, store, stubMedia } from './drive.testkit';
+import { reach, StageStub, store, stubMedia } from './drive.testkit';
 import { Game } from './Game';
 import { offline } from './offline';
 
@@ -24,7 +24,7 @@ beforeEach(() => {
     const spy = vi.spyOn(target, 'addEventListener').mockImplementation((type: string, listener: EventListenerOrEventListenerObject, how?: boolean | AddEventListenerOptions) => { add(type, listener, how); heard.push(() => { target.removeEventListener(type, listener, how); }); });
     heard.push(() => { spy.mockRestore(); });
   }
-  clock = 10_000; vi.spyOn(performance, 'now').mockImplementation(() => clock); vi.spyOn(Event.prototype, 'timeStamp', 'get').mockImplementation(() => clock); stubMedia(); for (const spy of [said, music, hushed, keeps]) spy.mockClear(); document.head.innerHTML = `<meta name="sounds" content="${ALL}">`;
+  clock = 10_000; vi.spyOn(performance, 'now').mockImplementation(() => clock); vi.spyOn(Event.prototype, 'timeStamp', 'get').mockImplementation(() => clock); stubMedia(); for (const spy of [said, music, hushed, keeps]) spy.mockClear(); said.mockImplementation((_, begun) => { begun(); }); document.head.innerHTML = `<meta name="sounds" content="${ALL}">`;
 });
 afterEach(() => { cleanup(); for (const remove of heard.splice(0)) remove(); document.head.innerHTML = ''; });
 async function on(run: GameState, settings: Partial<Settings> = {}): Promise<Game> {
@@ -55,6 +55,15 @@ it('stops a voice with a tap, with its sheet, and as the page goes', async () =>
   stops(() => { fireEvent.pointerUp(window); });
   stops(() => { game.do({ type: 'answer', choice: 2 }); });
   stops(() => { window.dispatchEvent(new Event('pagehide')); });
+});
+it.each([['has begun, and does not start it over', true], ['is still to come, and says it once the picture is back', false]])('stops a voice with the picture that goes when it %s', async (_, begins) => {
+  if (!begins) said.mockImplementation(() => undefined);
+  await on(event('pigs')); hushed.mockClear();
+  const picture = (lost: boolean): void => { act(() => { (StageStub.last.onGraphics.mock.lastCall?.[0] as (lost: boolean) => void)(lost); }); };
+  picture(true);
+  expect(hushed).toHaveBeenCalled(); expect(spoken()).toEqual(['pigs']);
+  picture(false);
+  expect(spoken()).toEqual(begins ? ['pigs'] : ['pigs', 'pigs']);
 });
 it('says nothing where voices, or all sound, are not wanted, and does once they are', async () => {
   const game = await on(event('pigs'), { voices: false });
