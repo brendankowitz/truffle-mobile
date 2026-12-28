@@ -50,8 +50,6 @@ export function limedOutWords(state: GameState): string {
   if (year === 0) return now === 0 ? '' : `Limed this season: ${wait(now)} for the next`;
   return now === 0 ? `Limed already: ${wait(year)} for spring` : `Limed already: ${wait(year)} for spring, ${now} for next season`;
 }
-/** How much more of the lime that is held a block may have, as its pips show it. */
-export const limeLeft = (job: JobId, { tree, topped, doses }: Block): string => (job === 'top' && tree !== null ? `${GROUND.topUps - topped} of ${GROUND.topUps} top-ups left this year` : job === 'lime' && tree === null ? `${GROUND.doses - doses} of ${GROUND.doses} dressings left` : '');
 /** Why a job cannot be done on a block. It goes by the same rules as `fits`, and says nothing that the player has not been told. */
 export function whyNot({ season }: GameState, job: JobId, { tree, limed, topped, known }: Block): string {
   if (tree === null && job !== 'lime' && job !== 'plant' && job !== 'soil') return 'Nothing is planted here';

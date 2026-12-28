@@ -6,7 +6,7 @@ import type { Block, GameState } from '@game/state';
 import { fits } from '@game/step';
 import { nameOf } from '@render/layout';
 import type { Game } from '../Game';
-import { count, dollars, JOB_WORDS, limedOut, limedOutWords, searchedNow, searchedWords, STOCK_WORDS, TREE_WORDS, whyNot } from '../words';
+import { count, dollars, JOB_WORDS, limedOut, limedOutWords, searchedNow, searchedWords, STOCK_WORDS, TREE_WORDS } from '../words';
 import { Picture } from './Parts';
 
 export function Ground({ game, state }: { readonly game: Game; readonly state: GameState }): ReactElement {
@@ -43,35 +43,21 @@ function Holding({ game, state, held }: { readonly game: Game; readonly state: G
 }
 
 const between = ({ lo, hi }: { readonly lo: number; readonly hi: number }): string => (hi === 0 ? 'None' : `${lo} to ${hi}%`);
-/** What the pH is on a line from sour to sweet, with the stretch that truffle wants, and where one more dressing of lime would take it. */
-function Scale({ ph, about, next }: { readonly ph: number | null; readonly about: boolean; readonly next: number | null }): ReactElement {
-  const at = (value: number): string => `${Math.max(1, Math.min(99, ((value - 5.5) / 3.5) * 100))}%`, further = next !== null && ph !== null && next > ph ? next : null;
-  return (
-    <div className="scale" role="img" aria-label={`${ph === null ? 'pH not tested' : `pH ${about ? 'about ' : ''}${ph.toFixed(1)}`}. Good is ${GROUND.full} to ${GROUND.most}.${further === null ? '' : ` More lime now would make it about ${further.toFixed(1)}.`}`}>
-      <i className="good" style={{ left: at(GROUND.full), right: `calc(100% - ${at(GROUND.most)})` }} />
-      {further !== null && <i className="next" style={{ left: at(further) }} />}
-      {ph !== null && <i className="now" style={{ left: at(ph) }} />}
-      {[6, 7, GROUND.full, GROUND.most, 9].map((one) => <small key={one} style={{ left: at(one) }}>{one}</small>)}
-    </div>
-  );
-}
 function Known({ game, state, block }: { readonly game: Game; readonly state: GameState; readonly block: Block }): ReactElement {
   const { tree, stock, known, id } = block, old = (at: number): string => (state.season - at > 7 ? ` (year ${yearOf(at)})` : '');
   const age = tree === null ? 0 : ageOf(block, state.season), searched = tree === null ? '' : searchedWords(block, state), done = searchedNow(block, state);
   // Once lime has gone on, the last test is no longer what to go by.
   const ph = expectedPh(block, state.season), since = (known.ph?.added ?? 0) > 0;
-  const lime = tree === null ? 'lime' : 'top', more = fits(state, lime, block), next = ph === null || !more ? null : Math.min(GROUND.cap, ph + (tree === null ? GROUND.heavy : GROUND.topUp));
   return (
     <div className="known">
       <div className="top"><div><b>Block {nameOf(id)}</b><small>{tree === null || stock === null ? `Bare ground${block.doses > 0 ? `, limed ${count(block.doses, 'time')}` : ''}` : `${TREE_WORDS[tree].name}, ${STOCK_WORDS[stock].name.toLowerCase()}, ${age === 0 ? 'just planted' : count(age, 'year')}`}</small></div><button type="button" className="link" onClick={({ detail }) => { game.tapBlock(id); if (detail === 0) document.querySelector<HTMLElement>(`[data-testid=block-${id}]`)?.focus(); }}>Back</button></div>
-      <Scale ph={ph} about={since} next={next} />
       <dl>
         <div><dt>pH</dt><dd className={ph !== null && (ph < GROUND.full || ph > GROUND.most) ? 'red' : ''}>{known.ph === null || ph === null ? 'Not tested' : since ? <>about {ph.toFixed(1)} <small>limed since the test</small></> : `${ph.toFixed(1)}${old(known.ph.at)}`}</dd></div>
         <div><dt>Water</dt><dd>{known.water === null ? 'Not tested' : known.water.value < 30 ? 'Dry' : known.water.value > 60 ? 'Plenty' : 'Enough'}</dd></div>
         {tree !== null && <><div><dt>Black truffle</dt><dd>{known.roots === null ? 'Not tested' : between(known.roots) + old(known.roots.at)}</dd></div><div><dt>Other truffle</dt><dd className={(known.rival?.hi ?? 0) > 0 ? 'red' : ''}>{known.rival === null ? 'Not tested' : between(known.rival)}</dd></div><div><dt>Mating types</dt><dd>{known.mating === null ? 'Not tested' : `${known.mating.value} to ${100 - known.mating.value}`}</dd></div></>}
       </dl>
       {/* A searched block's clues would only invite somebody there again. */}
-      <p className="aside">{!done && <>{block.brule ? 'A bare ring. The fungus is doing well.' : block.flies ? 'Small flies hang over the ground.' : tree !== null && yearOf(state.season) >= 4 ? 'No ring yet.' : tree !== null && !block.tended ? 'Weeds.' : 'Nothing to see.'}{block.flies && block.brule ? ' Small flies hang over it.' : ''} </>}<span data-testid="searched">{searched}</span>{!more && <span data-testid="limed"> {whyNot(state, lime, block)}.</span>}</p>
+      <p className="aside">{!done && <>{block.brule ? 'A bare ring. The fungus is doing well.' : block.flies ? 'Small flies hang over the ground.' : tree !== null && yearOf(state.season) >= 4 ? 'No ring yet.' : tree !== null && !block.tended ? 'Weeds.' : 'Nothing to see.'}{block.flies && block.brule ? ' Small flies hang over it.' : ''} </>}<span data-testid="searched">{searched}</span></p>
     </div>
   );
 }
