@@ -153,8 +153,8 @@ describe('where things move', () => {
     const drawn = vi.spyOn(orchard, 'draw'); let both = 0;
     for (const [season, look, seconds] of [[18, TITLE, 4], [18, PLAIN, 1], [19, PLAIN, 4], [20, PLAIN, 4]] as const) await watch(orchard, grown(season), look, seconds, () => {
       if (suns().length > 1) both += 1;
-      // A degree and a half in a second, however the seasons turn.
-      for (const angle of suns()) expect(angle).toBeCloseTo((drawn.mock.calls.reduce((all, [, , seconds]) => all + seconds, 0) * 1.5 * Math.PI) / 180, 6);
+      // Three quarters of a degree in a second, however the seasons turn.
+      for (const angle of suns()) expect(angle).toBeCloseTo((drawn.mock.calls.reduce((all, [, , seconds]) => all + seconds, 0) * 0.75 * Math.PI) / 180, 6);
     });
     expect(both).toBeGreaterThan(10);
     orchard.still = true; orchard.draw(grown(20), PLAIN, FRAME); expect(suns()).toEqual([0]);

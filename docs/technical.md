@@ -236,7 +236,7 @@ The sun, clouds, gusts and the companion on a walk are decoration. They have a c
 | `stroll.ts` | Where the companion walks. It is never given the orchard. It comes from the shed, goes down the lanes to the gate in front, out to a place before the fence, now and then round the corner to the strip behind it, and home the same way. The gate opens for it and shuts behind it, and it never goes through the fence. It never sits among the trees, because in a hunt that means a truffle |
 | `show.ts` | The orchard behind the title before there is a run. It grows up in 13 parts of 7 seconds and begins again. It shows no lime, water or rings, so it gives no advice |
 | `life.ts` | Puts these together, and has the one still picture for when nothing may move |
-| `Heavens.ts`, `Passing.ts` | Draw it: the sky and hills behind the land, and what passes over it. The rays of the sun turn clockwise, once in four minutes |
+| `Heavens.ts`, `Passing.ts` | Draw it: the sky and hills behind the land, and what passes over it. The rays of the sun turn clockwise, once in eight minutes |
 
 - **It never takes a tap**, and the companion stays away while blocks are being picked, while the player looks below, and during a hunt.
 - **With less movement**, asked for in the settings or by the phone, nothing moves, and the same state always gives the same picture.

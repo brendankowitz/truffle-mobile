@@ -5,7 +5,7 @@ import { slips } from '../slips';
 import { isWrapped } from '../wrapped';
 import { useSure } from './useSure';
 
-/** The last resort. A bad release is likelier than a bad save, so clearing is offered only once the newest release has broken too. An app from a shop can only start the same one again, and says so. It asks twice, because it cannot be undone. */
+/** The last resort. A bad release is likelier than a bad save, so clearing is offered only once the newest release has broken too. An app from a shop can only start the same one again, so it speaks of an update first. It asks twice, because it cannot be undone. */
 function Broken({ clear }: { readonly clear: () => boolean }): ReactElement {
   const { asked, ask } = useSure<'clear'>(), sure = asked !== null, [tried] = useState(startedAfresh), [going, setGoing] = useState(false), [stuck, setStuck] = useState(false), [newer] = useState(() => !parseProfile(browserStore.read()).writable);
   const wrapped = isWrapped();

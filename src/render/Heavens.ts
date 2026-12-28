@@ -11,8 +11,8 @@ const SKY = { w: 1040, h: 1500 };
 const HORIZON = 505, CLEAR = 34, WORDS = 66;
 /** The disc of the sun, up to the middle of its outline. The rays around it can be seen through, and are the same in all seasons. */
 const DISC = 105;
-/** How far the rays turn in a second: once round, clockwise, in four minutes. */
-const TURN = (2 * Math.PI) / 240;
+/** How far the rays turn in a second: once round, clockwise, in eight minutes. */
+const TURN = (2 * Math.PI) / 480;
 
 export const skyOf = (season: Season): readonly string[] => [`sky-${season}-back`, `sun-${season === 'winter' ? 'winter' : 'spring'}`, `hills-${season}`];
 interface Part { readonly back: Sprite; readonly sun: Sprite; readonly hills: Sprite }
