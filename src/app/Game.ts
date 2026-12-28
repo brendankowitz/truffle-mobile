@@ -1,6 +1,6 @@
 /** Runs everything outside the interface: which screen is up, what is saved, what is held, and what is on the canvas. */
 import { isRecord, isWhole } from '@game/check';
-import { seasonOf, type Companion, type JobId, type Stock, type Tree, type Lifeline } from '@game/content';
+import { GROUND, seasonOf, type Companion, type JobId, type Season, type Stock, type Tree, type Lifeline } from '@game/content';
 import { findRate, NATURE, type Nature } from '@game/dog';
 import { cropOf } from '@game/ground';
 import { FIELD, newHunt, praise, pull, resultOf, stepHunt, type Hunt, type HuntEvent, type HuntSetup, type Spot } from '@game/hunt';
@@ -21,9 +21,11 @@ export type Screen = 'loading' | 'failed' | 'title' | 'play' | 'almanac' | 'sett
 export type Tab = 'ground' | 'farm' | 'kennel' | 'bank';
 /** What is waiting for blocks to be tapped. */
 export type Held = { readonly job: JobId; readonly blocks: readonly number[]; readonly tree: Tree; readonly stock: Stock } | null;
-export interface Outing { readonly hunt: Hunt; readonly lesson: boolean; readonly who: DogName; ready: boolean; /** What was last lifted. */ last: string | null }
+export interface Outing { readonly hunt: Hunt; readonly lesson: boolean; readonly who: DogName; ready: boolean; /** What was last lifted. */ last: string | null; /** How often the player has gone on with it: led the dog, praised it, or had to lift. A question that was asked before that is no longer open. */ steps: number }
 
 const TICK = 1 / 30, LESS_MOTION = '(prefers-reduced-motion: reduce)';
+/** The keys that the game can be played with. Any other is no sign that somebody does. */
+const PLAYS: readonly string[] = ['Tab', 'Enter', ' ', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
 const freshSeed = (): number => crypto.getRandomValues(new Uint32Array(1))[0] ?? 1;
 const JOB_CUES: Readonly<Record<JobId, CueName>> = { lime: 'spread', top: 'spread', plant: 'plant', soil: 'test', roots: 'test', tend: 'spread', traps: 'plant', clear: 'plant' };
 const DUST: Readonly<Record<JobId, number>> = { lime: 0xfffaf0, top: 0xfffaf0, plant: 0x8a6a48, soil: 0xcfe0dd, roots: 0xcfe0dd, tend: 0x8fb06a, traps: 0x4a3a32, clear: 0x8a6a48 };
@@ -47,6 +49,9 @@ export class Game {
   /** Who goes looking, while a block to start in is being picked. */
   way: Way | null = null;
   outing: Outing | null = null;
+  /** Played by keys just now, and not by a finger or a mouse. */
+  keys = false;
+  /** It is back until the first picture after that has been drawn. */
   graphics: 'fine' | 'lost' | 'back' = 'fine';
   /** Something that has just turned up in the Almanac. */
   fresh: string | null = null;
@@ -111,7 +116,12 @@ export class Game {
     const unlock = (): void => { if (this.profile.settings.sound) this.#sound.unlock(); };
     window.addEventListener('pointerup', unlock);
     window.addEventListener('keydown', ({ key }) => { if (key === 'Enter' || key === ' ') unlock(); });
+    // First of all, as a slip of the finger goes no further than the page.
+    window.addEventListener('pointerdown', () => { this.#by(false); }, true);
+    window.addEventListener('keydown', ({ key, altKey, ctrlKey, metaKey }) => { if (PLAYS.includes(key) && !altKey && !ctrlKey && !metaKey) this.#by(true); }, true);
   }
+  /** Only a morning says anything of it. */
+  #by(keys: boolean): void { if (keys === this.keys) return; this.keys = keys; if (this.outing !== null) this.#changed(); }
   readonly watch = (watcher: () => void): (() => void) => { this.#watchers.add(watcher); return () => { this.#watchers.delete(watcher); }; };
   #changed(): void { this.version += 1; for (const watcher of this.#watchers) watcher(); }
   #go(screen: Screen): void { this.screen = screen; this.#changed(); }
@@ -152,7 +162,7 @@ export class Game {
   get saves(): boolean { return this.kept && !this.#full; }
   /** Whoever is out just now, or else whoever lives in the Kennel. */
   speak(): void { this.sound((this.outing?.who ?? this.state?.dog?.name) === 'piglet' ? 'oink' : 'bark'); }
-  sound(name: CueName, more: Partial<Cue> = {}): void { if (this.profile.settings.sound) this.#sound.play([{ name, ...more }]); }
+  sound(name: CueName, more: Partial<Cue> = {}): void { if (this.profile.settings.sound && this.graphics !== 'lost') this.#sound.play([{ name, ...more }]); }
 
   attach(host: HTMLElement): void { if (this.#host !== null) return; this.#host = host; void this.start(); }
   async start(): Promise<void> {
@@ -162,7 +172,7 @@ export class Game {
       const { Stage: Canvas } = await import('@render/Stage'), stage = await Canvas.create(this.#host, (done) => { this.loaded = done; this.#changed(); }, this.profile.run, this.calm);
       this.#stage = stage;
       stage.onFrame((seconds) => { this.#frame(seconds); });
-      stage.onGraphics((lost) => { this.graphics = lost ? 'lost' : 'fine'; this.#changed(); });
+      stage.onGraphics((lost) => { this.graphics = lost ? 'lost' : 'back'; this.#letLead(); this.#pull.clear(); this.#owed = 0; this.#changed(); });
       stage.onFit(() => { if (this.focused !== null) this.#changed(); });
       stage.rest(false);
       this.#settle();
@@ -232,8 +242,10 @@ export class Game {
   bill(blocks = this.held?.blocks ?? []): Bill { const { held, state } = this; return held === null || state === null ? { labour: 0, cash: 0 } : billOf(state, held.job, blocks.length, held.stock); }
   /** As many of them as there is labour and money for. */
   #within(blocks: readonly number[]): readonly number[] { const { state } = this, some = [...blocks]; if (state === null) return []; while (some.length > 0) { const { labour, cash } = this.bill(some); if (labour <= state.labour && (cash === 0 || cash <= state.cash)) break; some.pop(); } return some; }
-  /** What All marks. */
-  get most(): readonly number[] { return this.#within(this.openBlocks ?? []); }
+  /** Open blocks that the last test read at the most that a top-up goes to, so that one would be money for nothing. Only what the player has been told is looked at. */
+  get capped(): readonly number[] { const { held, state } = this; return held?.job !== 'top' || state === null ? [] : (this.openBlocks ?? []).filter((id) => (state.blocks[id]?.known.ph?.value ?? 0) >= GROUND.cap); }
+  /** What All marks. The capped ones can still be marked one by one, as the test may be old. */
+  get most(): readonly number[] { const { capped } = this; return this.#within((this.openBlocks ?? []).filter((id) => !capped.includes(id))); }
   markAll(): void { if (this.held === null) return; const all = this.most; this.held = { ...this.held, blocks: this.held.blocks.length === all.length ? [] : all }; this.sound('tap'); this.#changed(); }
   mark(id: number, on: boolean): void {
     const { held } = this;
@@ -257,7 +269,7 @@ export class Game {
   #now(): readonly unknown[] { const { held, chosen, way, tab, screen, state } = this; return [held, chosen, way, tab, screen, state?.season, state?.cash, state?.labour]; }
   #same(): boolean { const now = this.#now(); return this.#before?.now.every((one, i) => one === now[i]) === true; }
   #down(x: number, y: number): void {
-    if (this.outing !== null) { this.#leads = true; this.drag(x, y); return; }
+    if (this.outing !== null) { if (!this.#leads) this.#goesOn(); this.#leads = true; this.drag(x, y); return; }
     const id = this.#stage?.blockAt({ x, y }) ?? null;
     if (this.state?.phase !== 'work' || this.screen !== 'play') return;
     if (this.held !== null) { if (id === null) return; const on = !this.held.blocks.includes(id); this.#paint = { on, last: id }; this.mark(id, on); return; }
@@ -284,8 +296,11 @@ export class Game {
   /** The same lead for whoever goes by keys: to that side of the rows or into that corner, from where the dog is. Not past where a dog can go, or it would spend the morning on the spot. */
   steer(x: number, y: number): void {
     const { dog, lift } = this.outing?.hunt ?? { dog: null, lift: null }, to = (way: number, now: number, least: number, most: number): number => (way < 0 ? least : way > 0 ? most : now);
+    // An arrow that is held says so again and again.
+    if (this.#lead === null && dog !== null && (x !== 0 || y !== 0)) this.#goesOn();
     this.#lead = dog === null || lift !== null || (x === 0 && y === 0) ? null : { x: to(x, dog.x, 3, FIELD.w - 3), y: to(y, dog.y, 6, FIELD.h - 3) };
   }
+  #goesOn(): void { if (this.outing !== null) { this.outing.steps += 1; this.#changed(); } }
   #letLead(): void { this.#lead = null; this.#leads = false; }
 
   // ---------------------------------------------------------------- mornings with a dog
@@ -300,7 +315,7 @@ export class Game {
     const hired = !lesson && state.crop?.way === 'hire', own: Companion = state.dog?.name ?? 'mudge', who = hired ? 'biscotti' : own, schooling = state.dog?.schooling ?? 0;
     const start = state.blocks[state.start ?? 0], kg = start === undefined ? 0 : cropOf(state, start).black, skill = Math.max(0.15, Math.min(1, findRate(state, hired ? 'hire' : 'mudge')));
     const hunt = newHunt({ seed: mixSeed(state.seed, state.season * 7 + (lesson ? 3 + (state.dog?.lessons ?? 0) : 1)), truffles: lesson ? 1 + Math.floor(schooling / 1.7) : truffleCount(kg), skill: lesson ? Math.max(0.5, skill) : skill, ...(hired ? NATURE.hire : outdoors(NATURE[own])), patient: this.profile.settings.patient });
-    const outing: Outing = { hunt, lesson, who, ready: false, last: null };
+    const outing: Outing = { hunt, lesson, who, ready: false, last: null, steps: 0 };
     this.outing = outing; this.#letLead(); this.#owed = 0; this.#pull.clear(); this.#changed();
     try { await stage.openHunt(hunt, start?.tree ?? 'hazel', who, this.calm); } catch (error) { console.error(error); if (this.outing === outing) this.#skip(); return; }
     // The player may have left in the meantime, and even gone out again.
@@ -317,6 +332,7 @@ export class Game {
   #hear(events: readonly HuntEvent[]): void {
     const { outing } = this;
     for (const event of events) {
+      if (outing !== null && (event === 'praised' || event === 'dug' || event === 'over')) outing.steps += 1;
       if (event === 'sat') { this.sound('sit'); this.#letLead(); try { (navigator as { vibrate?: Navigator['vibrate'] }).vibrate?.([30, 60, 30]); } catch { /* Not every phone lets a page do so. */ } }
       else if (event === 'whiff') this.sound('whiff'); else if (event === 'praised') this.sound('praise'); else if (event === 'dug') this.speak(); else if (event === 'nick') this.sound('tear');
       else if (event === 'out') { this.sound('lift'); if (outing !== null) outing.last = outing.hunt.grades.at(-1) ?? null; }
@@ -338,9 +354,12 @@ export class Game {
   lifeline(way: Lifeline): void { this.do({ type: 'lifeline', way }); }
 
   room(top: number, bottom: number, near: boolean): void { this.#stage?.room(top, bottom, near); }
-  #frame(seconds: number): void {
+  #frame(since: number): void {
     const stage = this.#stage, { outing } = this;
-    if (stage === null) return;
+    // Nothing goes on that nobody can see, and the time without a picture is not made up for.
+    if (stage === null || this.graphics === 'lost') return;
+    const seconds = this.graphics === 'back' ? 0 : since;
+    this.graphics = 'fine';
     if (outing !== null && outing.ready) {
       this.#owed = Math.min(0.2, this.#owed + seconds);
       const ticks = Math.floor(this.#owed / TICK);
@@ -358,14 +377,14 @@ export class Game {
       return;
     }
     const state = this.screen === 'title' || this.state === null ? (this.profile.run ?? this.#show) : this.state;
-    if (state !== null) { const playing = this.screen === 'play', look: Look = { below: playing && this.below, open: playing ? this.openBlocks : null, marked: playing ? (this.held?.blocks ?? []) : [], chosen: playing ? this.chosen : null, focused: playing ? this.focused : null, clues: !playing ? 'off' : this.way !== null ? 'plain' : 'seen', evening: playing && state.phase === 'evening', place: playing || this.state !== null ? 'work' : state === this.#show ? 'show' : 'title' }; stage.drawOrchard(state, look, seconds); this.#murmur(state, seconds); }
+    if (state !== null) { const playing = this.screen === 'play', look: Look = { below: playing && this.below, open: playing ? this.openBlocks : null, marked: playing ? (this.held?.blocks ?? []) : [], chosen: playing ? this.chosen : null, focused: playing ? this.focused : null, clues: !playing ? 'off' : this.way !== null ? 'plain' : 'seen', evening: playing && state.phase === 'evening', place: playing || this.state !== null ? 'work' : state === this.#show ? 'show' : 'title' }; this.#murmur(stage.drawOrchard(state, look, seconds), seconds); }
   }
   /** Birds by day, crickets in summer, a far bell in winter, and now and then a string. */
-  #murmur(state: GameState, seconds: number): void {
+  #murmur(season: Season, seconds: number): void {
     this.#ambient -= seconds;
     if (this.#ambient > 0) return;
     this.#ambient = 4 + Math.random() * 7;
-    const season = seasonOf(state.season), pick = Math.random();
+    const pick = Math.random();
     if (pick < 0.45) this.sound(season === 'summer' ? 'cricket' : season === 'winter' ? 'bell' : 'bird', { pitch: Math.floor(Math.random() * 5) - 2 }); else if (pick < 0.8) this.sound('pluck', { pitch: [0, 2, 4, 7, 9, 12][Math.floor(Math.random() * 6)] ?? 0 });
   }
 }

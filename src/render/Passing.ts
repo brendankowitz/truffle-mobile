@@ -41,9 +41,10 @@ export class Passing {
   /** `who` lives here, whether out on a walk or not. Its pictures stay as long as anybody of that name can be seen. */
   draw({ clouds, bits, butterfly, walker }: Moment, room: Room, crest: number, who: Companion | null, bare: boolean, seconds: number): void {
     for (const [i, one] of this.#over.entries()) this.#drift(i, one, this.#dark[i], clouds[i], room, crest, bare, seconds);
-    for (const [i, one] of this.#bits.entries()) this.#fly(one, bits[i]?.kind === 'snow' ? undefined : bits[i]);
-    for (const [i, one] of this.#snow.entries()) this.#fly(one, bits[i]?.kind === 'snow' ? bits[i] : undefined);
-    this.#butterfly.visible = butterfly !== null;
+    // Looking below, the land is a map, and nothing flies over what is written on it.
+    for (const [i, one] of this.#bits.entries()) this.#fly(one, bare || bits[i]?.kind === 'snow' ? undefined : bits[i]);
+    for (const [i, one] of this.#snow.entries()) this.#fly(one, !bare && bits[i]?.kind === 'snow' ? bits[i] : undefined);
+    this.#butterfly.visible = butterfly !== null && !bare;
     if (butterfly !== null) { this.#butterfly.texture = this.#art.texture(`butterfly-${String(butterfly.pose)}`); this.#butterfly.scale.set(1 / 3); this.#butterfly.rotation = butterfly.side * 0.5; this.#butterfly.alpha = butterfly.alpha; this.#butterfly.position.copyFrom(butterfly); }
     this.#stand(walker);
     const seen = walker?.who ?? who;

@@ -1,4 +1,4 @@
-/** Which animal's sheets the art holds. Pixi itself loads and unloads here. Only the pictures from the net are made up. */
+/** Which pictures of a hunt the art holds, and that it holds none at home. Pixi itself loads and unloads here. Only the pictures from the net are made up. */
 import { Assets, Texture } from 'pixi.js';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { Art, DOG_FRAMES, type DogName, type Mood } from './art';
@@ -15,10 +15,12 @@ class Picture {
 }
 vi.stubGlobal('Image', Picture);
 
-const MOODS = Object.keys(DOG_FRAMES) as Mood[], sheetsOf = (who: DogName): string[] => MOODS.map((mood) => `dog-${who}-${mood}`);
+const ROWS = ['hunt-ground', 'hunt-hazel', 'hunt-oak'], MOODS = Object.keys(DOG_FRAMES) as Mood[], sheetsOf = (who: DogName): string[] => MOODS.map((mood) => `dog-${who}-${mood}`);
 const sheet = (name: string): Texture => art.texture(name), here = (who: DogName): boolean[] => MOODS.map((mood) => sheet(`dog-${who}-${mood}`) !== Texture.EMPTY);
 /** The sheets that were asked for since the last look. */
-const news = (): string[] => { const names = asked.map(({ name }) => name).filter((name) => name.startsWith('dog-')); asked = []; return names; };
+const news = (): string[] => { const names = under(); asked = []; return names; };
+/** The sheets among what is asked for. */
+const under = (): string[] => asked.map(({ name }) => name).filter((name) => name.startsWith('dog-'));
 /** Long enough for all that does not wait for a picture. */
 const quiet = async (): Promise<void> => { await new Promise((done) => { setTimeout(done, 5); }); };
 /** Lets everything come that is under way, except for what is named. */
@@ -32,8 +34,8 @@ it('fetches the rows and four sheets, and the same animal again asks for nothing
   await art.hunt('mudge');
   expect(asked).toEqual([]);
   await art.hunt('biscotti');
-  expect(asked.map(({ name }) => name)).toEqual(sheetsOf('biscotti'));
-  for (const name of ['hunt-ground', 'hunt-hazel', 'hunt-oak']) expect(sheet(name).source.destroyed, name).toBe(false);
+  expect(asked.map(({ name }) => name).sort()).toEqual([...sheetsOf('biscotti'), ...ROWS].sort());
+  for (const name of ROWS) expect([sheet(name) === Texture.EMPTY, sheet(name).source.destroyed], name).toEqual([false, false]);
 });
 it('frees the animal before: its pictures, what the graphics card has of them, and the frames cut from them', async () => {
   const sources = sheetsOf('mudge').map((name) => sheet(name).source), frame = art.dog('mudge', 'trot', 3, 2), unloaded = vi.fn();
@@ -63,7 +65,7 @@ it('has freed one animal before it asks for the next', async () => {
   held = true;
   const wait = art.hunt('piglet');
   await quiet();
-  expect(asked.map(({ name }) => name)).toEqual(sheetsOf('piglet'));
+  expect(under()).toEqual(sheetsOf('piglet'));
   expect([source.destroyed, here('mudge')]).toEqual([true, NONE]);
   await come(); await wait;
 });
@@ -78,7 +80,7 @@ it('ends with the animal that was asked for last, and with no other, when the fi
   expect(news()).toEqual(sheetsOf('cavalier'));
   for (const one of late) one.come();
   await quiet();
-  expect(asked.map(({ name }) => name)).toEqual(sheetsOf('biscotti'));
+  expect(under()).toEqual(sheetsOf('biscotti'));
   await come(); await Promise.all(waits);
   expect([here('cavalier'), here('dachshund'), here('biscotti')]).toEqual([NONE, NONE, ALL]);
 });
@@ -108,7 +110,7 @@ it('says at once when a sheet cannot be had, and next time fetches all four afre
   expect(asked).toEqual([]);
   slow?.come(); await quiet();
   // All four again, those that came included.
-  expect(asked.map(({ name }) => name)).toEqual(sheetsOf('cavalier'));
+  expect(under()).toEqual(sheetsOf('cavalier'));
   expect(here('cavalier')).toEqual(NONE);
   await come(); await again;
   expect(here('cavalier')).toEqual(ALL);
@@ -124,4 +126,58 @@ it('fetches the animal before afresh when the one after it could not be had', as
   expect(news()).toEqual(sheetsOf('mudge'));
   expect(here('mudge')).toEqual(ALL);
   for (const { source } of sheetsOf('mudge').map(sheet)) expect([source.destroyed, freed.includes(source)]).toEqual([false, false]);
+});
+
+/** Everything of a hunt that is still held, and whatever the store still has of it. */
+const left = (): string[] => [...ROWS, ...(['mudge', 'biscotti', 'cavalier', 'piglet'] as const).flatMap(sheetsOf)].filter((name) => sheet(name) !== Texture.EMPTY || Assets.cache.has(urlOf(name)));
+it('holds nothing of the hunt at home, and everything afresh when somebody goes out again', async () => {
+  const sources = [...ROWS, ...sheetsOf('mudge')].map((name) => sheet(name).source), frame = art.dog('mudge', 'trot', 3, 2), orchard = sheet('gate-old').source;
+  art.home(); await quiet();
+  expect([left(), frame.destroyed, sources.map(({ destroyed, resource }) => [destroyed, resource as unknown])]).toEqual([[], true, sources.map(() => [true, null])]);
+  expect(orchard.destroyed).toBe(false);
+  await art.hunt('mudge');
+  expect(news()).toEqual(sheetsOf('mudge'));
+  expect(left().sort()).toEqual([...ROWS, ...sheetsOf('mudge')].sort());
+  expect([...ROWS, ...sheetsOf('mudge')].map((name) => sheet(name).source.destroyed)).not.toContain(true);
+});
+it('leaves alone at home what something else had asked for', async () => {
+  const other = await Assets.load<Texture>(urlOf('dog-piglet-sit'));
+  await art.hunt('piglet');
+  art.home(); await quiet();
+  expect([left(), other.source.destroyed]).toEqual([['dog-piglet-sit'], false]);
+});
+it('frees what still came after somebody had gone home', async () => {
+  art.home(); await quiet(); held = true;
+  const wait = art.hunt('cavalier');
+  await quiet();
+  art.home(); await quiet();
+  await come(); await wait; await quiet();
+  expect(left()).toEqual([]);
+});
+it('frees at home what came of a hunt that could not open, the last sheet included', async () => {
+  art.home(); await quiet(); held = true;
+  const said = expect(art.hunt('cavalier')).rejects.toThrow('no net');
+  await quiet();
+  const slow = asked.pop();
+  await come('dog-cavalier-sniff'); await said;
+  art.home(); slow?.come(); await quiet();
+  expect(left()).toEqual([]);
+});
+it('keeps everything for whoever goes home and out again at once', async () => {
+  const { source } = sheet('dog-mudge-trot');
+  art.home();
+  await art.hunt('mudge'); await quiet();
+  expect([asked.length, source.destroyed, here('mudge')]).toEqual([0, false, ALL]);
+});
+it('opens a hunt while the last one is still being freed only once that is done', async () => {
+  const unload = Assets.unload.bind(Assets), order: string[] = [];
+  let go = (): void => undefined;
+  const slow = vi.spyOn(Assets, 'unload').mockImplementation(async (names) => { order.push('frees'); await new Promise<void>((done) => { go = done; }); await unload(names); order.push('freed'); });
+  art.home(); await quiet();
+  const wait = art.hunt('mudge').then(() => { order.push('here'); });
+  await quiet();
+  expect([order, asked.length]).toEqual([['frees'], 0]);
+  slow.mockRestore(); go(); await wait;
+  expect(order).toEqual(['frees', 'freed', 'here']);
+  expect([here('mudge'), sheetsOf('mudge').map((name) => sheet(name).source.destroyed)]).toEqual([ALL, NONE]);
 });

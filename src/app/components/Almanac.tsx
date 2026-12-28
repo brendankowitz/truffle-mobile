@@ -2,7 +2,7 @@
 import { useState, type ReactElement } from 'react';
 import { MAGS, PAGE_IDS, PAGES, type Page } from '../../story/almanac';
 import type { Game } from '../Game';
-import { Sheet } from './Parts';
+import { Sheet, Unsaved } from './Parts';
 
 export function Almanac({ game }: { readonly game: Game }): ReactElement {
   const { pages, unread, note } = game.profile, [side, setSide] = useState<'almanac' | 'notebook'>('almanac'), [open, setOpen] = useState<string | null>(unread[0] ?? null), [text, setText] = useState(note);
@@ -26,7 +26,7 @@ export function Almanac({ game }: { readonly game: Game }): ReactElement {
       ) : (
         <div className="notebook">{MAGS.map((line) => <p key={line}>{line}</p>)}<label htmlFor="note">Your line</label><textarea id="note" value={text} maxLength={400} rows={4} placeholder="Something the ground has taught you" onChange={(event) => { setText(event.target.value); }} onBlur={() => { game.write(text); }} /></div>
       )}
-      <div className="foot"><button type="button" className="go whole" onClick={() => { if (text !== note) game.write(text); game.back(); }}>Close</button></div>
+      <div className="foot"><Unsaved saves={game.saves} says="Nothing is saved, your notebook line included" /><button type="button" className="go whole" onClick={() => { if (text !== note) game.write(text); game.back(); }}>Close</button></div>
     </Sheet>
   );
 }

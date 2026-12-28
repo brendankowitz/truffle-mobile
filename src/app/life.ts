@@ -32,7 +32,8 @@ export function* adviser(line: string, glad: boolean, chance: Chance, has: Has):
 
 /** The animal that is looked at. It mostly blinks, and now and then wags its tail or holds its head to one side, but neither of these twice running. One that has just been `picked` wags at once. */
 export function* chosen(picked: boolean, chance: Chance, has: Has): Generator<Beat, never, undefined> {
-  const beat = beatsBy(chance);
+  // Each pose can fail by itself, so the last of a movement does not say that the ones before it are there.
+  const beat = beatsBy(chance), wags = (): boolean => has('tail1') && has('tail2'), tilts = (): boolean => has('tilt1') && has('tilt2') && has('tilt3');
   function* wag(times: number): Generator<Beat, void, undefined> {
     // The eyes and the tail are far enough apart to move together. Nothing else is.
     const shut = chance() < 0.4 && has('blink+tail1') ? 1 : -1;
@@ -40,12 +41,12 @@ export function* chosen(picked: boolean, chance: Chance, has: Has): Generator<Be
   }
   if (picked) {
     // Its tail is on its way. Whoever waits longer than this no longer thinks of the tap.
-    for (let i = 0; i < 20 && !has('tail2'); i += 1) yield { pose: null, ms: 100 };
-    if (has('tail2')) yield* wag(3);
+    for (let i = 0; i < 20 && !wags(); i += 1) yield { pose: null, ms: 100 };
+    if (wags()) yield* wag(3);
   }
   for (let last = ''; ;) {
     yield beat('pause');
-    const roll = chance(), act = roll < 0.25 && has('tail2') ? 'wag' : roll > 0.75 && has('tilt3') ? 'tilt' : 'blink';
+    const roll = chance(), act = roll < 0.25 && wags() ? 'wag' : roll > 0.75 && tilts() ? 'tilt' : 'blink';
     if (act === 'blink' || act === last) { last = ''; if (has('blink')) yield beat('blink', 'blink'); continue; }
     last = act;
     if (act === 'wag') yield* wag(2);

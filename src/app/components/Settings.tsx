@@ -1,6 +1,6 @@
 import { useState, type ReactElement } from 'react';
 import type { Game } from '../Game';
-import { Sheet } from './Parts';
+import { Sheet, Unsaved } from './Parts';
 import { HomeScreen } from './Phone';
 import { useSure } from './useSure';
 
@@ -11,6 +11,7 @@ export function SettingsScreen({ game }: { readonly game: Game }): ReactElement 
   const { asked, ask } = useSure<'clear'>(), [cleared, setCleared] = useState<boolean | null>(null), { sound, patient, large } = game.profile.settings;
   return (
     <Sheet title="Settings" solid>
+      <Unsaved saves={game.saves} says="Nothing is saved, these settings included" />
       <Switch name="Sound" line="Everything you hear can also be seen" on={sound} flip={() => { game.set({ sound: !sound }); }} />
       <Switch name="Patient animals" line="They wait to be praised, and never dig on their own" on={patient} flip={() => { game.set({ patient: !patient }); }} />
       <Switch name="Larger text" line="For small screens and long days" on={large} flip={() => { game.set({ large: !large }); }} />

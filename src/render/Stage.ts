@@ -1,7 +1,7 @@
 /** The one canvas of the game, and whichever picture is on it. */
 import 'pixi.js/unsafe-eval';
 import { Application, loadTextures } from 'pixi.js';
-import type { Tree } from '@game/content';
+import type { Tree, Season } from '@game/content';
 import type { Hunt, Spot } from '@game/hunt';
 import type { GameState } from '@game/state';
 import { Art, type DogName } from './art';
@@ -52,7 +52,7 @@ export class Stage {
   /** The picture has another size or place now. */
   onFit(fitted: () => void): void { this.#fitted = fitted; }
 
-  drawOrchard(state: GameState, look: Look, seconds: number): void { this.#orchard.draw(state, look, seconds); }
+  drawOrchard(state: GameState, look: Look, seconds: number): Season { return this.#orchard.draw(state, look, seconds); }
   puff(ids: readonly number[], color: number): void { this.#orchard.puff(ids, color); }
   blockAt(point: Point): number | null { return blockAt(this.#orchard.toLand(point)); }
 
@@ -66,7 +66,7 @@ export class Stage {
     if (turn !== this.#turn) return;
     this.#morning = new Morning(this.#art, hunt, tree, who); this.#morning.still = still; this.#app.stage.addChild(this.#morning.view); this.#orchard.view.visible = false; this.#fit(); this.rest(false);
   }
-  closeHunt(): void { this.#turn += 1; this.#morning?.view.destroy({ children: true }); this.#morning = null; this.#orchard.home(); this.#orchard.view.visible = true; this.rest(false); }
+  closeHunt(): void { this.#turn += 1; this.#morning?.view.destroy({ children: true }); this.#morning = null; this.#art.home(); this.#orchard.home(); this.#orchard.view.visible = true; this.rest(false); }
   drawHunt(hunt: Hunt, lead: Spot | null, seconds: number): void { this.#morning?.draw(hunt, lead, seconds); }
   toField(point: Point): Spot | null { return this.#morning?.toField(point) ?? null; }
 }
