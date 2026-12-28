@@ -29,7 +29,7 @@ for (const who of COMPANIONS) test.describe(who, () => {
     await tap(page, 'train');
     await expect(said(page)).toContainText(`Lead ${the} with your finger. Watch how fast the ${kind} goes.`);
     await lead(page, walk(twin));
-    await expect(said(page)).toHaveText(`${The} sits, and looks at you.`);
+    await expect(said(page)).toHaveText(`${The} sits down on the spot.`);
     await expect(page.getByTestId('praise')).toHaveText(`Good ${kind}`);
     await tap(page, 'praise'); await ease(page);
     await tap(page, 'done');
@@ -44,7 +44,7 @@ for (const who of COMPANIONS) test.describe(who, () => {
     await expect(page.getByTestId('way-mudge')).toContainText(name);
     await setOut(page, 'mudge', 9);
     await lead(page, first);
-    await expect(said(page)).toHaveText(`${The} sits, and looks at you.`);
+    await expect(said(page)).toHaveText(`${The} sits down on the spot.`);
     await tap(page, 'praise'); await ease(page);
     await expect(page.getByText('1 truffle', { exact: true })).toBeVisible();
     await sure(page, 'home');
@@ -131,7 +131,7 @@ for (const large of [false, true]) for (const size of [{ width: 390, height: 844
     const words = range.getBoundingClientRect();
     return { text: line.textContent, over: words.height - box.height, beside: Math.max(-words.left, words.right - innerWidth, top - words.top, words.bottom - bottom), now: height };
   });
-  expect(text).toBe(`${CALLED[who].The} sits, and looks at you. It will not wait long.`);
+  expect(text).toBe(`${CALLED[who].The} sits down on the spot. It will not wait long.`);
   // A font draws in a taller box than its line has, so a third line is what this would find.
   expect(over).toBeLessThan(10);
   expect(beside).toBeLessThan(0);

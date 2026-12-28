@@ -17,7 +17,7 @@ interface Props { readonly game: Game; readonly outing: Outing; readonly top: Re
 export function HuntView({ game, outing, top, bottom }: Props): ReactElement {
   // Whoever waits less long than a dog for hire, which knows the work, says so.
   const { hunt, lesson, who, ready } = outing, { the: name, The, kind } = CALLED[who], { dog, lift, over, grades } = hunt, sits = dog.mood === 'sit' && lift === null, hasty = !hunt.setup.patient && hunt.setup.steadiness < NATURE.hire.steadiness, covered = lift !== null || over;
-  const line = !ready ? 'Finding the lead' : lift !== null ? `${The} watches you.` : sits ? `${The} sits, and looks at you.${hasty ? ' It will not wait long.' : ''}` : dog.mood === 'sniff' ? `${The} slows down. Nose to the ground.` : grades.length === 0 ? `Lead ${name} with ${game.keys ? 'the arrow keys' : 'your finger'}. Watch how fast the ${kind} goes.` : 'On to the next. The scent drifts with the wind.';
+  const line = !ready ? 'Finding the lead' : lift !== null ? `${The} watches you.` : sits ? `${The} sits down on the spot.${hasty ? ' It will not wait long.' : ''}` : dog.mood === 'sniff' ? `${The} slows down. Nose to the ground.` : grades.length === 0 ? `Lead ${name} with ${game.keys ? 'the arrow keys' : 'your finger'}. Watch how fast the ${kind} goes.` : 'On to the next. The scent drifts with the wind.';
   // The whole morning lies over the dock, and the lift and the basket over the morning.
   useSlips(lift !== null ? 'lift' : over);
   // Whatever ends a morning asks first. A lesson can be had again.

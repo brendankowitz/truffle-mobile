@@ -18,7 +18,7 @@ test('the dog sits where a truffle lies, waits for praise, and a slow hand lifts
   await goOn(page, state);
   await expect(mood(page)).toContainText('Lead Biscotti with your finger');
   await lead(page, walk(twin));
-  await expect(mood(page)).toContainText('Biscotti sits, and looks at you.');
+  await expect(mood(page)).toContainText('Biscotti sits down on the spot.');
   await tap(page, 'praise');
   await expect(page.getByText('Draw it up slowly.')).toBeVisible();
   // Nothing behind the lift can be reached, by keys either.
@@ -115,7 +115,7 @@ test('a lesson that is left and started again while its pictures load still has 
   // Without a picture of the rows a finger leads nowhere, and the dog would never sit.
   await expect(page.getByTestId('skip')).toBeEnabled({ timeout: 30_000 });
   await lead(page, walk(twin));
-  await expect(mood(page)).toContainText('Mudge sits, and looks at you.');
+  await expect(mood(page)).toContainText('Mudge sits down on the spot.');
 });
 
 test('a dog that nobody praises digs by itself, and nicks the truffle', async ({ page }) => {
@@ -160,7 +160,7 @@ test('a patient dog never digs by itself, and the truffle can be lifted with one
   // The steadiest of the others gives up after ten and a half.
   await goesBy(page, 13);
   await expect(page.getByTestId('lift')).toHaveCount(0);
-  await expect(mood(page)).toContainText('Mudge sits, and looks at you.');
+  await expect(mood(page)).toContainText('Mudge sits down on the spot.');
   await tap(page, 'praise');
   await press(page.getByRole('button', { name: 'Lift it for me' }));
   await expect(page.getByTestId('lift')).toBeHidden({ timeout: 20_000 });

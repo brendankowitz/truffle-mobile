@@ -280,7 +280,7 @@ it.each(COMPANIONS.flatMap((who) => [[who, false], [who, true]] as const))('spea
   expect(show({})).toBe(`Lead ${the} with your finger. Watch how fast the ${kind} goes.`);
   expect(screen.getByTestId('skip')).toHaveTextContent(`Leave it to ${the}`);
   expect(show({ dog: { ...hunt.dog, mood: 'sniff' } })).toBe(`${The} slows down. Nose to the ground.`);
-  expect(show({ dog: { ...hunt.dog, mood: 'sit' } })).toBe(`${The} sits, and looks at you.${['dachshund', 'beagle', 'piglet'].includes(who) && !patient ? ' It will not wait long.' : ''}`);
+  expect(show({ dog: { ...hunt.dog, mood: 'sit' } })).toBe(`${The} sits down on the spot.${['dachshund', 'beagle', 'piglet'].includes(who) && !patient ? ' It will not wait long.' : ''}`);
   expect(screen.getByTestId('praise')).toHaveTextContent(`Good ${kind}`);
   show({ lift: { up: 0, nicks: 1, calm: 0, dug: true } });
   expect(screen.getByTestId('lift')).toHaveTextContent(`${The} could not wait, and has dug.`);
@@ -293,7 +293,7 @@ it('says of the hired dog that it sits, and no more', async () => {
   await vi.waitFor(() => { expect(game.outing?.ready).toBe(true); });
   const { hunt } = game.outing as Outing;
   hunt.dog.mood = 'sit'; act(() => { game.seeFresh(); });
-  expect(screen.getByRole('status').textContent).toBe('Biscotti sits, and looks at you.');
+  expect(screen.getByRole('status').textContent).toBe('Biscotti sits down on the spot.');
 });
 it('brings Mudge home, plays, and gives a quick lesson', async () => {
   const { state } = await at(orchard({}), 'Kennel');
