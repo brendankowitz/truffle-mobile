@@ -30,6 +30,6 @@ it('says how many blocks cannot be topped up, and until when', () => {
 });
 it('says why this block cannot be topped up, by the same rules as the game', () => {
   const run = topped(6, [2, false], [1, true], [1, false]), why = (id: number, state = run): string | null => { const block = state.blocks[id]; return block === undefined || fits(state, 'top', block) ? null : whyNot(state, 'top', block); };
-  expect([0, 1, 2, 3].map((id) => why(id))).toEqual(['Topped up twice this year. Again in spring', 'Limed this season. Again next season', null, 'Nothing is planted here']);
-  expect(why(0, topped(7, [1, true]))).toBe('Limed this season. Again in spring');
+  expect([0, 1, 2, 3].map((id) => why(id))).toEqual(['Topped up twice this year. Lime on top sinks in slowly. Again in spring', 'Lime on top sinks in slowly. Again next season', null, 'Nothing is planted here']);
+  expect(why(0, topped(7, [1, true]))).toBe('Lime on top sinks in slowly. Again in spring');
 });

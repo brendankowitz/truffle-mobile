@@ -55,7 +55,7 @@ export function whyNot({ season }: GameState, job: JobId, { tree, limed, topped,
   if (tree === null && job !== 'lime' && job !== 'plant' && job !== 'soil') return 'Nothing is planted here';
   switch (job) {
     case 'lime': return tree !== null ? 'Planted already. Only top-ups are safe here' : limed ? 'Limed this season. One dressing a season' : 'This block has had all its lime';
-    case 'top': return topped >= GROUND.topUps ? 'Topped up twice this year. Again in spring' : `Limed this season. Again ${seasonOf(season) === 'winter' ? 'in spring' : 'next season'}`;
+    case 'top': return topped >= GROUND.topUps ? 'Topped up twice this year. Lime on top sinks in slowly. Again in spring' : `Lime on top sinks in slowly. Again ${seasonOf(season) === 'winter' ? 'in spring' : 'next season'}`;
     case 'plant': return tree !== null ? 'Trees stand here already' : 'Too hot to plant in summer';
     case 'soil': return 'Tested this season already';
     case 'roots': return 'Roots tested this season already';

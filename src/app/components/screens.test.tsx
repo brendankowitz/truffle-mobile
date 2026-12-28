@@ -931,10 +931,10 @@ it('says which blocks have had their lime, answers a tap on one of them, and has
   click('Ground'); tap('job-top');
   expect(screen.getByRole('status', { name: '' })).toHaveTextContent(`Limed already: ${planted.length - 1} blocks wait for spring`);
   tap(`block-${planted[1]?.id ?? -1}`);
-  expect(screen.getByText('Topped up twice this year. Again in spring')).toBeVisible();
+  expect(screen.getByText('Topped up twice this year. Lime on top sinks in slowly. Again in spring')).toBeVisible();
   expect(game.held?.blocks).toEqual([]);
   tap(`block-${first?.id ?? -1}`);
-  expect(screen.queryByText('Topped up twice this year. Again in spring')).toBeNull();
+  expect(screen.queryByText('Topped up twice this year. Lime on top sinks in slowly. Again in spring')).toBeNull();
   click('Back'); if (first !== undefined) act(() => { Object.assign(first, { topped: 2 }); Object.assign(state.blocks[first.id] ?? {}, { topped: 2 }); game.go('ground'); });
   expect(screen.getByTestId('job-top')).toBeDisabled();
   expect(screen.getByTestId('job-top')).toHaveTextContent('In spring');
