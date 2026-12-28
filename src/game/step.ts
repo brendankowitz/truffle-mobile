@@ -55,11 +55,14 @@ export function fits(state: GameState, job: JobId, block: Block): boolean {
 }
 /** What a morning in one block takes, whoever goes looking. */
 export const HUNT_LABOUR = 1;
-export const hasFruit = (state: GameState): boolean => seasonOf(state.season) === 'winter' && state.blocks.some((block) => cropOf(state, block).black + cropOf(state, block).rival > 0.004);
+type Lying = ReturnType<typeof cropOf>;
+/** Whether there is anything to lift, of either truffle. */
+const isThere = ({ black, rival }: Lying): boolean => black + rival > 0.004;
+export const hasFruit = (state: GameState): boolean => seasonOf(state.season) === 'winter' && state.blocks.some((block) => isThere(cropOf(state, block)));
 /** Whether anybody can still go looking in a block this winter. There may be nothing there. */
 export const canHunt = (state: GameState, { id, tree }: Block): boolean => tree !== null && hasFruit(state) && !state.sold && !state.hunted.includes(id);
-/** How many truffles lie in the rows of a block. */
-export const truffleCount = (kg: number): number => Math.min(4, 1 + Math.floor(kg));
+/** How many truffles lie in the rows of a block, by what is under it. */
+export const truffleCount = (crop: Lying): number => (isThere(crop) ? Math.min(4, 1 + Math.floor(crop.black)) : 0);
 
 function doJob(state: GameState, job: JobId, ids: readonly number[], tree: Tree, stock: Stock): void {
   const blocks = [...new Set(ids)].map((id) => state.blocks[id]).filter((block) => block !== undefined).filter((block) => fits(state, job, block)), bill = billOf(state, job, blocks.length, stock);

@@ -136,9 +136,9 @@ export const EVERY_PAGE: Partial<Profile> = { pages: PAGE_IDS, unread: PAGE_IDS.
 
 /** The very morning that the game makes of a save, for a test that has to know where the truffles lie. */
 export function morningOf(state: GameState, { lesson = false, patient = false } = {}): Hunt {
-  const hired = !lesson && state.crop?.way === 'hire', { drive, steadiness, stamina, wander, bite } = { stamina: 5, wander: 0, bite: 1, ...(hired ? NATURE.hire : NATURE[state.dog?.name ?? 'mudge']) }, start = state.blocks[state.start ?? 0], kg = start === undefined ? 0 : cropOf(state, start).black, skill = Math.max(0.15, Math.min(1, findRate(state, hired ? 'hire' : 'mudge')));
+  const hired = !lesson && state.crop?.way === 'hire', { drive, steadiness, stamina, wander, bite } = { stamina: 5, wander: 0, bite: 1, ...(hired ? NATURE.hire : NATURE[state.dog?.name ?? 'mudge']) }, start = state.blocks[state.start ?? 0], crop = start === undefined ? { black: 0, rival: 0 } : cropOf(state, start), skill = Math.max(0.15, Math.min(1, findRate(state, hired ? 'hire' : 'mudge')));
   const { lessons, schooling } = state.dog ?? { lessons: 0, schooling: 0 };
-  return newHunt({ seed: mixSeed(state.seed, state.season * 7 + (lesson ? 3 + lessons : 1 + 1_000 * (1 + (state.start ?? 0)))), truffles: lesson ? 1 + Math.floor(schooling / 1.7) : truffleCount(kg), skill: lesson ? Math.max(0.5, skill) : skill, drive, steadiness, stamina, wander, bite, patient });
+  return newHunt({ seed: mixSeed(state.seed, state.season * 7 + (lesson ? 3 + lessons : 1 + 1_000 * (1 + (state.start ?? 0)))), truffles: lesson ? 1 + Math.floor(schooling / 1.7) : truffleCount(crop), skill: lesson ? Math.max(0.5, skill) : skill, drive, steadiness, stamina, wander, bite, patient });
 }
 /** Walks the same morning in node to the truffle nearest to the dog. Returns where a finger has to be for the dog to sit. */
 export function walk(hunt: Hunt): Spot {

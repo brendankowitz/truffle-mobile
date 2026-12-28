@@ -296,3 +296,10 @@ describe('what came of a morning', () => {
     expect(resultOf(of)).toEqual({ found: 4, of: 4, quality: (1.2 + 1 + 0.75 + 0.45) / 4 });
   });
 });
+
+it('a morning where nothing lies goes on to its end, with no sign of anything', () => {
+  const hunt = newHunt({ seed: 4, truffles: 0, skill: 1, drive: 3, steadiness: 3, patient: false }), told = new Set<HuntEvent>();
+  expect([hunt.truffles, hunt.over]).toEqual([[], false]);
+  for (let tick = 0; !hunt.over && tick < 5_000; tick += 1) for (const event of stepHunt(hunt, { x: tick % 200 < 100 ? 8 : 92, y: 10 + (tick / 14) % 100 })) told.add(event);
+  expect([hunt.over, [...told], praise(hunt), resultOf(hunt)]).toEqual([true, ['over'], [], { found: 0, of: 0, quality: 0.9 }]);
+});
