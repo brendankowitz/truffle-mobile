@@ -289,6 +289,20 @@ test('the link that starts afresh drops what was kept, and not the save', async 
   expect(await page.evaluate(() => localStorage.getItem('mark'))).toBe('kept');
 });
 
+const recordings = (page: Page): Promise<number> => page.evaluate(async () => { for (const name of await caches.keys()) if (name.startsWith('trufflewick-sound ')) return (await (await caches.open(name)).keys()).length; return 0; });
+test('music and voices that did not come are fetched once there is a net again', async ({ page, site }) => {
+  site.sound = 'sound/voice-letter.mp3?v=1';
+  await page.goto(site.url);
+  await title(page); await kept(page);
+  site.down = true;
+  const failed = page.waitForEvent('console', { predicate: (said) => said.type() === 'error', timeout: 5000 }).catch(() => null);
+  await page.locator('main').tap({ position: { x: 5, y: 5 } });
+  await failed;
+  expect(await recordings(page)).toBe(0);
+  site.down = false;
+  await page.evaluate(() => { window.dispatchEvent(new Event('online')); });
+  await expect.poll(() => recordings(page), { timeout: 20_000 }).toBe(1);
+});
 test('music and voices are fetched after the first touch, and play without a net', async ({ page, site }) => {
   site.sound = 'sound/voice-letter.mp3?v=1';
   const heard = (): string[] => site.asked.filter((name) => name.startsWith('sound/'));
@@ -296,7 +310,7 @@ test('music and voices are fetched after the first touch, and play without a net
   await title(page); await kept(page);
   expect(heard()).toEqual([]);
   await page.locator('main').tap({ position: { x: 5, y: 5 } });
-  await expect.poll(() => page.evaluate(async () => { for (const name of await caches.keys()) if (name.startsWith('trufflewick-sound ')) return (await (await caches.open(name)).keys()).length; return 0; }), { timeout: 60_000 }).toBe(1);
+  await expect.poll(() => recordings(page), { timeout: 60_000 }).toBe(1);
   expect(heard()).toEqual(['sound/voice-letter.mp3']);
   site.down = true;
   await page.goto('about:blank'); await page.goto(site.url);

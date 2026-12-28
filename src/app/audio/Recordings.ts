@@ -27,7 +27,8 @@ const unpack = (context: BaseAudioContext, bytes: ArrayBuffer): Promise<AudioBuf
 });
 async function load(address: string, context: BaseAudioContext): Promise<AudioBuffer> {
   const answer = await fetch(address);
-  if (!answer.ok) throw new Error(`${address}: ${answer.status}`);
+  // In the app for iPhones, Capacitor hands over sound files without any status, which reads as 0. What is no sound fails in a moment.
+  if (!answer.ok && answer.status !== 0) throw new Error(`${address}: ${answer.status}`);
   const bytes = await answer.arrayBuffer();
   let small: BaseAudioContext;
   try { small = new OfflineAudioContext(1, 1, RATE); } catch { small = context; }
@@ -96,7 +97,7 @@ export class Recordings {
     piece.source.stop(now + fade);
   }
 
-  /** Says what stands on the sheet that has just opened. Whatever was being said stops. `begun` is told once it is to be heard. */
+  /** Says what stands on the sheet that has just opened. Whatever was being said stops. `begun` is told at its first word. */
   say(line: VoiceId, begun: () => void = () => undefined): void {
     this.hush();
     const context = this.#context, asked = Date.now();
@@ -108,7 +109,10 @@ export class Recordings {
       source.buffer = sound; gain.gain.value = VOICE;
       source.connect(gain).connect(this.#output);
       source.onended = () => { gain.disconnect(); if (this.#voice === now) this.#voice = null; };
-      source.start(at); begun();
+      source.start(at);
+      // By the clock of the audio, which stands still until the phone lets it run.
+      const look = (): void => { if (this.#voice !== now) return; if (context.state === 'running' && context.currentTime >= at) begun(); else setTimeout(look, Math.max(50, (at - context.currentTime) * 1000)); };
+      look();
       this.lower(at - context.currentTime + sound.duration);
     }).catch(() => undefined);
   }

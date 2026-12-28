@@ -11,6 +11,8 @@ const SKY = { w: 1040, h: 1500 };
 const HORIZON = 505, CLEAR = 34, WORDS = 66;
 /** The disc of the sun, up to the middle of its outline. The rays around it can be seen through, and are the same in all seasons. */
 const DISC = 105;
+/** How far the rays turn in a second: once round, clockwise, in eight minutes. */
+const TURN = (2 * Math.PI) / 480;
 
 export const skyOf = (season: Season): readonly string[] => [`sky-${season}-back`, `sun-${season === 'winter' ? 'winter' : 'spring'}`, `hills-${season}`];
 interface Part { readonly back: Sprite; readonly sun: Sprite; readonly hills: Sprite }
@@ -23,6 +25,8 @@ export class Heavens {
   readonly #disc = new Graphics().circle(0, 0, DISC).fill(0xffffff);
   #season: Season | null = null; #old: Season | null = null;
   #left = 0;
+  /** One angle for both suns, or the rays would jump with the season. */
+  #angle = 0;
   /** Where the sun rises and sets on the pictures. */
   #low = HORIZON;
   #room: Room = { w: 390, h: 844, top: 0, bottom: 0, near: false };
@@ -43,9 +47,10 @@ export class Heavens {
   }
   /** How far down the screen the hills begin. */
   get crest(): number { return this.view.y + this.#now.hills.y * this.view.scale.y; }
-  /** `turns` is how many seconds one season takes to turn into the next, and `words` whether the title stands there. */
+  /** `turns` is how many seconds one season takes to turn into the next, or 0 where nothing may move, and `words` whether the title stands there. */
   draw(season: Season, sun: Sun, seconds: number, turns: number, words: boolean): void {
     const { skies } = this.#art;
+    this.#angle = turns === 0 ? 0 : (this.#angle + seconds * TURN) % (2 * Math.PI);
     this.#left = turns === 0 ? 0 : Math.max(0, this.#left - seconds / turns);
     // One change ends before the next begins, or the sky would jump.
     const next = this.#left === 0 ? season : this.#season;
@@ -77,7 +82,7 @@ export class Heavens {
     // The rays would still stand over the hills when the sun is well behind them.
     const seen = Math.max(0, Math.min(1, 1 + y / 0.35));
     // The new one is whole at once, or the sky would show through the disc. Behind the hills both are gone.
-    for (const [one, share] of [[this.#now.sun, 1], [this.#was.sun, this.#old === null ? 0 : this.#left]] as const) { one.position.copyFrom(at); one.alpha = seen * share; one.visible = one.alpha > 0; }
+    for (const [one, share] of [[this.#now.sun, 1], [this.#was.sun, this.#old === null ? 0 : this.#left]] as const) { one.position.copyFrom(at); one.rotation = this.#angle; one.alpha = seen * share; one.visible = one.alpha > 0; }
     this.#disc.position.copyFrom(at); this.#disc.visible = this.#was.sun.visible;
   }
 }

@@ -13,7 +13,7 @@ export function SettingsScreen({ game }: { readonly game: Game }): ReactElement 
   return (
     <Sheet title="Settings" solid>
       <Unsaved saves={game.saves} says="Nothing is saved, these settings included" />
-      <Switch name="Sound" line="Everything you hear can also be seen" on={sound} flip={() => { game.set({ sound: !sound }); }} />
+      <Switch name="Sound" line="Everything you need to hear can also be seen" on={sound} flip={() => { game.set({ sound: !sound }); }} />
       {has('music') && <Switch name="Music" line="Made with AI, by Suno" on={sound && music} fixed={!sound} flip={() => { game.set({ music: !music }); }} />}
       {has('voice') && <Switch name="Voices" line="Made with AI, by ElevenLabs" on={sound && voices} fixed={!sound} flip={() => { game.set({ voices: !voices }); }} />}
       <Switch name="Patient animals" line="They wait to be praised, and never dig on their own" on={patient} flip={() => { game.set({ patient: !patient }); }} />

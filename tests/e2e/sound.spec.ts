@@ -1,22 +1,25 @@
-/** Recorded music and voices in a real browser. The files are made up here, so that it does not matter which of them a build has. */
+/** Recorded music and voices in a real browser. Most files are made up here, so that it does not matter which of them a build has. */
 import { expect, test, type Page } from '@playwright/test';
-import { press, tap } from './playing';
+import { comes, press, setOut, sure, tap } from './playing';
+import { at, goOn } from './saves';
 import { TONE } from './tone';
 
 const LISTED = ['music-title', 'music-warm', 'voice-letter'].map((name) => `sound/${name}.mp3?v=1`).join(' ');
-interface Heard { readonly at: number; readonly seconds: number; stopped: boolean }
+interface Heard { readonly at: number; readonly seconds: number; /** Where in the file it began. */ readonly offset: number; stopped: boolean }
+/** Notes what is played. */
+const listen = (page: Page): Promise<unknown> => page.addInitScript(() => {
+  // They are called on their own nodes below.
+  // eslint-disable-next-line @typescript-eslint/unbound-method
+  const heard: Heard[] = [], { start, stop } = AudioBufferSourceNode.prototype, notes = new WeakMap<AudioBufferSourceNode, Heard>();
+  Object.assign(window, { heard, clocks: new Set<BaseAudioContext>() });
+  // Noise is a source too, but a short one.
+  AudioBufferSourceNode.prototype.start = function (...how) { const seconds = this.buffer?.duration ?? 0; if (seconds > 1.5 && !this.loop) { const note = { at: Date.now(), seconds, offset: how[1] ?? 0, stopped: false }; (window as unknown as { clocks: Set<BaseAudioContext> }).clocks.add(this.context); heard.push(note); notes.set(this, note); } start.apply(this, how); };
+  AudioBufferSourceNode.prototype.stop = function (when) { const note = notes.get(this); if (note !== undefined) note.stopped = true; stop.call(this, when); };
+});
 /** Opens the game as if it had been built with these files, and notes what is played. Answers with what was asked for. */
 async function open(page: Page, answer: (name: string) => { readonly status?: number; readonly body: Buffer | string }): Promise<string[]> {
   const asked: string[] = [];
-  await page.addInitScript(() => {
-    // They are called on their own nodes below.
-    // eslint-disable-next-line @typescript-eslint/unbound-method
-    const heard: Heard[] = [], { start, stop } = AudioBufferSourceNode.prototype, notes = new WeakMap<AudioBufferSourceNode, Heard>();
-    Object.assign(window, { heard });
-    // Noise is a source too, but a short one.
-    AudioBufferSourceNode.prototype.start = function (...how) { const seconds = this.buffer?.duration ?? 0; if (seconds > 1.5 && !this.loop) { const note = { at: Date.now(), seconds, stopped: false }; heard.push(note); notes.set(this, note); } start.apply(this, how); };
-    AudioBufferSourceNode.prototype.stop = function (when) { const note = notes.get(this); if (note !== undefined) note.stopped = true; stop.call(this, when); };
-  });
+  await listen(page);
   await page.route(/\/(index\.html)?$/, async (route) => { const page = await route.fetch(); await route.fulfill({ response: page, body: (await page.text()).replace(/(name="sounds" content=")[^"]*/, `$1${LISTED}`) }); });
   await page.route('**/sound/*', async (route) => { const name = /([\w-]+)\.mp3/.exec(route.request().url())?.[1] ?? ''; asked.push(name); await route.fulfill({ contentType: 'audio/mpeg', ...answer(name) }); });
   await page.goto('./');
@@ -59,4 +62,51 @@ for (const large of [false, true]) test(`the switches for them can be read and r
     expect(await row.evaluate((one) => one.scrollWidth <= one.clientWidth)).toBe(true);
     await expect(row).toBeChecked();
   }
+});
+
+test('the music of this build goes with the place, and goes on where it was', async ({ page }) => {
+  const asked: string[] = [], playing = async (): Promise<readonly Heard[]> => (await heard(page)).filter(({ stopped }) => !stopped);
+  page.on('request', (request) => { const name = /sound\/(music-\w+)\.mp3/.exec(request.url())?.[1]; if (name !== undefined) asked.push(name); });
+  /** One piece plays, and it is this one: each is fetched just before it starts. */
+  const plays = async (name: string): Promise<Heard> => {
+    await expect.poll(async () => [asked.at(-1), (await playing()).length], { timeout: 20_000 }).toEqual([name, 1]);
+    const [piece] = await playing();
+    expect(piece?.seconds).toBeGreaterThan(30);
+    return piece as Heard;
+  };
+  const silent = (): Promise<void> => expect.poll(async () => (await playing()).length).toBe(0);
+  await listen(page);
+  await goOn(page, at('winter'));
+  expect((await plays('music-cold')).offset).toBe(0);
+  await page.waitForTimeout(2000);
+  await press(page.getByRole('button', { name: 'Menu' }));
+  await plays('music-title');
+  await press(page.getByRole('button', { name: 'Settings' }));
+  const row = page.getByRole('switch', { name: /^Music/ });
+  await press(row); await silent();
+  await press(row); await plays('music-title');
+  await press(page.getByRole('button', { name: 'Done' }));
+  await tap(page, 'continue');
+  const back = await plays('music-cold');
+  expect(back.offset).toBeGreaterThan(1.5);
+  await page.waitForTimeout(1000);
+  await setOut(page, 'mudge', 6); await comes(page, 'hunt');
+  await silent();
+  expect(asked.at(-1)).toBe('music-cold');
+  await sure(page, 'skip');
+  expect((await plays('music-cold')).offset).toBeGreaterThan(back.offset + 0.8);
+  const states = (): Promise<string[]> => page.evaluate(() => [...(window as unknown as { clocks: Set<BaseAudioContext> }).clocks].map(({ state }) => state));
+  const hide = (state: string): Promise<void> => page.evaluate((now) => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => now }); document.dispatchEvent(new Event('visibilitychange')); }, state);
+  await hide('hidden'); await expect.poll(states).toEqual(['suspended']);
+  await hide('visible'); await expect.poll(states).toEqual(['running']);
+  await plays('music-cold');
+});
+test('a voice of this build speaks over its music', async ({ page }) => {
+  await listen(page);
+  await page.goto('./'); await tap(page, 'start');
+  await expect(page.getByTestId('letter')).toBeVisible();
+  const lengths = async (): Promise<string[]> => (await heard(page)).filter(({ stopped }) => !stopped).map(({ seconds }) => (seconds > 30 ? 'music' : 'voice')).sort();
+  await expect.poll(lengths, { timeout: 20_000 }).toEqual(['music', 'voice']);
+  await tap(page, 'letter');
+  await expect.poll(lengths).toEqual(['music']);
 });

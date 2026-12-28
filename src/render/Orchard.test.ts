@@ -148,6 +148,17 @@ describe('where things move', () => {
     orchard.still = true; await watch(orchard, state, PLAIN, 0.1); orchard.still = false; orchard.draw(state, PLAIN, FRAME);
     expect(animal(orchard)).toBeUndefined();
   });
+  it('turns the rays of the sun slowly clockwise, from the title on through the seasons and with both suns as one, and not where nothing may move', async () => {
+    const { orchard } = await make(2, grown(18)), suns = (): readonly number[] => all(orchard.view).filter((one): one is Sprite => one instanceof Sprite && one.visible && names(one.texture).startsWith('sun-')).map(({ rotation }) => rotation);
+    const drawn = vi.spyOn(orchard, 'draw'); let both = 0;
+    for (const [season, look, seconds] of [[18, TITLE, 4], [18, PLAIN, 1], [19, PLAIN, 4], [20, PLAIN, 4]] as const) await watch(orchard, grown(season), look, seconds, () => {
+      if (suns().length > 1) both += 1;
+      // Three quarters of a degree in a second, however the seasons turn.
+      for (const angle of suns()) expect(angle).toBeCloseTo((drawn.mock.calls.reduce((all, [, , seconds]) => all + seconds, 0) * 0.75 * Math.PI) / 180, 6);
+    });
+    expect(both).toBeGreaterThan(10);
+    orchard.still = true; orchard.draw(grown(20), PLAIN, FRAME); expect(suns()).toEqual([0]);
+  });
   it('never lets the sky show through the sun, and never jumps, while the seasons turn', async () => {
     const { orchard } = await make(2, grown(18)), shown = (name: RegExp): readonly Sprite[] => all(orchard.view).filter((one): one is Sprite => one instanceof Sprite && one.visible && name.test(names(one.texture)));
     /** How much of the disc, the hills and the sky comes from which picture, by what lies over what. A frame is a twentieth of a change, and between two looks there are at most two. */
