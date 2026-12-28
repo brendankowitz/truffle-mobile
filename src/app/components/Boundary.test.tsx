@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { KEY, newProfile } from '@progress/profile';
 import { tapMade } from '../drive.testkit';
@@ -83,4 +83,18 @@ it('does not clear for a finger that came down too early, on a page too busy to 
   expect(clear).not.toHaveBeenCalled();
   tapMade(button('Really lose everything?'), clock);
   expect(clear).toHaveBeenCalledOnce();
+});
+it('claims nothing of a newest version in the app, where the same files start again, and speaks of an update before clearing', () => {
+  vi.stubGlobal('Capacitor', {});
+  show();
+  expect(screen.getByRole('alert')).toHaveTextContent('Try again, and the game picks up from your last save.');
+  expect(screen.getByRole('alert')).not.toHaveTextContent(/newest|connection/);
+  cleanup(); triedAfresh(); show();
+  expect(screen.getByRole('alert')).toHaveTextContent('It broke again.');
+  expect(screen.getByRole('alert')).toHaveTextContent('An update of the app may mend this, so look for one first.');
+  expect(screen.getByRole('alert')).not.toHaveTextContent('newest');
+  expect(button('Clear the save')).toBeEnabled();
+  cleanup(); localStorage.setItem(KEY, JSON.stringify({ version: newProfile().version + 1 })); show();
+  expect(screen.getByRole('alert')).toHaveTextContent('Your save is from a newer version. Update the app and open the game again.');
+  expect(screen.queryByRole('button', { name: 'Clear the save' })).toBeNull();
 });

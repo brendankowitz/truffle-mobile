@@ -32,7 +32,7 @@ The design was checked against itself before and while building. It is left as i
 | Flies | They show 15% of the ripe spots, on still mornings only | They dance over most blocks with a rich year, a few with a fair one and none with a poor one. On other mornings there are fewer |
 | Rake | Finds 60% | Finds 40%, nearly half of it unripe |
 | Grants | 10 to 25% of the setup | One card, worth $1,500 |
-| Music | Tightens at harvest | The same single notes all year |
+| Music | Tightens at harvest | One piece for spring and summer and one for autumn and winter. It falls silent for a hunt and a win, and never tightens |
 | Who hunts for you | Mudge. Several dogs, and pigs that hunt, are left out of the first version | Mudge, a dachshund, a cavalier, a beagle or a piglet, one a run and all at $2,500. The owner asked for them later. See "The five companions" |
 | Event labels | True, Inspired, Tall tale | The buttons say "It happened", "Half and half" and "Tall tale" |
 
@@ -236,7 +236,7 @@ The sun, clouds, gusts and the companion on a walk are decoration. They have a c
 | `stroll.ts` | Where the companion walks. It is never given the orchard. It comes from the shed, goes down the lanes to the gate in front, out to a place before the fence, now and then round the corner to the strip behind it, and home the same way. The gate opens for it and shuts behind it, and it never goes through the fence. It never sits among the trees, because in a hunt that means a truffle |
 | `show.ts` | The orchard behind the title before there is a run. It grows up in 13 parts of 7 seconds and begins again. It shows no lime, water or rings, so it gives no advice |
 | `life.ts` | Puts these together, and has the one still picture for when nothing may move |
-| `Heavens.ts`, `Passing.ts` | Draw it: the sky and hills behind the land, and what passes over it |
+| `Heavens.ts`, `Passing.ts` | Draw it: the sky and hills behind the land, and what passes over it. The rays of the sun turn clockwise, once in eight minutes |
 
 - **It never takes a tap**, and the companion stays away while blocks are being picked, while the player looks below, and during a hunt.
 - **With less movement**, asked for in the settings or by the phone, nothing moves, and the same state always gives the same picture.
@@ -383,14 +383,14 @@ tools/models/bake-all.sh "$PWD/.venv/bin/python" "$PWD/bake"
 
 No sound effect is a file. `src/app/audio/synth.ts` holds a recipe for each: a few layers of swept tones or filtered noise, each with a level and a length. Web Audio plays them. Birds, crickets or a bell come by season, and single plucked strings, which are silent while recorded music plays.
 
-Music and voices are recordings, MP3 files in `public/sound`. Each of them may be missing, and the game then sounds as it does without it. So far there are only voices.
+Music and voices are recordings, MP3 files in `public/sound`. Each of them may be missing, and the game then sounds as it does without it. So far a hunt and a win have no music.
 
 | File | Where |
 |---|---|
 | `music-title` | The title |
 | `music-warm`, `music-cold` | The orchard in spring and summer, and in autumn and winter |
-| `music-hunt` | A morning with a dog or a pig, and a lesson |
-| `music-won` | The end of a run that was won |
+| `music-hunt` | A morning with a dog or a pig, and a lesson. There is no such file yet |
+| `music-won` | The end of a run that was won. There is no such file yet |
 | `voice-<id>` | The sheet with that text. `src/story/voices.ts` has the ids and the words |
 
 - **To add or change one**, put the file in the folder. The build lists what is there in `index.html`, each with a part of its hash in its address, so nothing is asked for that does not exist. `src/app/audio/recorded.test.ts` checks the names, and that all of them together take no more than 3 MB.
@@ -486,3 +486,5 @@ The first row rests on about 270 runs a side, so it says little more than that i
 ## Publishing
 
 `vite build` writes a site with relative links, so one build runs from GitHub Pages or a preview. `deploy-pages.yml` tests and publishes every push to `main`. It needs **Settings, Pages, Source: GitHub Actions** turned on once.
+
+The same build is what the iPhone app carries. Capacitor wraps `dist` in `ios/`, with bundle id `com.brendankowitz.trufflewick`. A wrapped app never registers the service worker: it already has its own files. The **TestFlight** workflow uploads a signed build from `main` when it is started by hand. Signing material stays in the `testflight` environment and is never committed.

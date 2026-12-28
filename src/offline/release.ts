@@ -25,6 +25,9 @@ const AT_ONCE = 3;
 /** A phone's storage can hang. After this long the net is asked as well, and whoever answers first is believed. If the net has failed too, it is waited for a little longer. */
 const HANGS_MS = 3000, DEAD_MS = 12_000;
 
+/** Nothing, where the storage hangs. */
+const within = <T>(work: Promise<T>): Promise<T | undefined> => Promise.race([work, new Promise<undefined>((late) => { setTimeout(late, HANGS_MS); })]);
+
 /** A recording, and whether it is on the phone now. */
 interface Heard { readonly answer: Response; readonly kept: boolean }
 
@@ -112,7 +115,7 @@ export class Keeper {
   }
   /** Never fails for want of a cache: the net is always asked in the end. */
   async answer(request: Request, file: string): Promise<Response> {
-    const kept = this.#kept(file), soon = await Promise.race([kept, new Promise<undefined>((late) => { setTimeout(late, HANGS_MS); })]);
+    const kept = this.#kept(file), soon = await within(kept);
     if (soon !== undefined) return soon;
     const net = this.#fetch(request), after = kept.then((found) => found ?? net), dead = new Promise<never>((_, fail) => { setTimeout(() => { fail(new Error('The storage hangs')); }, DEAD_MS); });
     // An error, or a wifi's sign-in page in place of a picture, is no reason to give up on the kept file.
@@ -130,18 +133,20 @@ export class Keeper {
   async sound(file: string): Promise<Response> { return (await this.#sound(file)).answer; }
   async #sound(file: string): Promise<Heard> {
     const url = this.#url(file);
-    try { const found = await (await this.#caches.open(this.#sounds)).match(url, { ignoreVary: true }); if (found !== undefined) return { answer: found, kept: true }; } catch { /* The net has it too. */ }
+    // One wait for both, or a voice would come too late. The net has it too.
+    const shelf = await within(this.#caches.open(this.#sounds).then(async (cache) => ({ cache, found: await cache.match(url, { ignoreVary: true }) }))).catch(() => undefined);
+    if (shelf?.found !== undefined) return { answer: shelf.found, kept: true };
     // Its hash is not known here, so it is not kept.
     if (!this.#isListed(file)) return { answer: await this.#fetch(url), kept: false };
-    const coming = this.#coming.get(file) ?? this.#fetchSound(url, this.#release.sounds?.[file]).finally(() => { this.#coming.delete(file); });
+    const coming = this.#coming.get(file) ?? this.#fetchSound(url, shelf?.cache, this.#release.sounds?.[file]).finally(() => { this.#coming.delete(file); });
     this.#coming.set(file, coming);
     const { answer, kept } = await coming;
     return { answer: answer.clone(), kept };
   }
-  async #fetchSound(url: string, integrity = ''): Promise<Heard> {
+  async #fetchSound(url: string, cache: Cache | undefined, integrity = ''): Promise<Heard> {
     const get = (how: RequestCache): Promise<Response> => this.#fetch(url, { integrity, cache: how, priority: 'low' }), answer = await get('default').catch(() => get('reload'));
     // Without room for it, it is still heard.
-    if (answer.ok) try { await (await this.#caches.open(this.#sounds)).put(url, answer.clone()); return { answer, kept: true }; } catch { /* It is fetched again another time. */ }
+    if (answer.ok && cache !== undefined) try { await cache.put(url, answer.clone()); return { answer, kept: true }; } catch { /* It is fetched again another time. */ }
     return { answer, kept: false };
   }
   /** Fetches the music and voices that are not here yet, one after the other. It stops at the first that cannot be kept, or a full phone would fetch all the rest in vain at every start. */

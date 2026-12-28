@@ -1,13 +1,12 @@
 /** The page's side of the service worker: asks for it once the title is up, and says when a new version waits. */
 import { ownVersion, startAfresh } from './afresh';
+import { isWrapped } from './wrapped';
 
 const HOUR_MS = 3_600_000;
 /** How long a new release may take to take over, before it is fetched from the net instead. */
 const TAKES_MS = 10_000;
 /** How long a waiting worker has to say which release it is. */
 const SAYS_MS = 3000;
-/** An app wrapped for a shop carries its own files, and must never get others. */
-const isWrapped = (): boolean => 'Capacitor' in window;
 
 /** A page without https has none, which the types do not say. Where they are forbidden, even looking can fail. */
 function allowed(): ServiceWorkerContainer | undefined {
@@ -29,7 +28,7 @@ export class Offline {
   #registration: ServiceWorkerRegistration | null = null;
   #asked = false;
   #looked = 0;
-  /** Whether music and voices are wanted, and the worker that was told so. */
+  /** Whether music and voices are wanted, and the worker that was told so since there was a net. */
   #sounds = false;
   #told: ServiceWorker | null = null;
   readonly #watchers = new Set<() => void>();
@@ -45,7 +44,7 @@ export class Offline {
     // Only what was asked for here may start the page afresh.
     workers.addEventListener('controllerchange', () => { if (this.leaving) location.reload(); else void this.#see(); });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') this.#look(); });
-    window.addEventListener('online', () => { void this.#register(workers); });
+    window.addEventListener('online', () => { void this.#register(workers); this.#told = null; if (this.#sounds) this.keepSounds(); });
     await this.#register(workers);
     // On the home screen it is somebody's game, and the phone should not clear it away to make room.
     if (window.matchMedia('(display-mode: standalone)').matches) try { await navigator.storage.persist(); } catch { /* Older phones cannot be asked. */ }
