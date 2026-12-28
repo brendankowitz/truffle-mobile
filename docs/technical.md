@@ -330,9 +330,9 @@ A window left open from before an update still writes the older version. Two rul
 
 ## Without a net
 
-`src/offline/worker.ts` is the service worker, and `release.ts` holds its decisions so that they can be tested. The build writes the worker to `sw.js` with a list of every file and its hash (`listRelease` in `vite.config.ts`). `vite dev` has none.
+`src/offline/worker.ts` is the service worker, and `release.ts` holds its decisions so that they can be tested. The build writes the worker to `sw.js` with a list of every file and its hash, the recordings in a list of their own (`listRelease` in `vite.config.ts`). `vite dev` has none.
 
-- **Once the title is up**, it fetches the whole game, three files at a time. It goes to work only when all of them are there and match their hashes.
+- **Once the title is up**, it fetches the whole game but the recordings, three files at a time. It goes to work only when all of them are there and match their hashes.
 - **Each release has its own cache**, and a page gets files of one release only, `index.html` too. Otherwise an older game could meet a newer save. The net is asked only when the phone has lost a file or its storage has not answered for three seconds.
 - **A new release** is looked for at every start, and when the player comes back to a game that last looked an hour ago or more. It takes over when the game is closed everywhere, or when the player taps "A new version is ready" on the title. It never reloads a game being played.
 - **Old caches go** at a later start, once no other window or release wants them.
@@ -384,7 +384,7 @@ tools/models/bake-all.sh "$PWD/.venv/bin/python" "$PWD/bake"
 
 No sound effect is a file. `src/app/audio/synth.ts` holds a recipe for each: a few layers of swept tones or filtered noise, each with a level and a length. Web Audio plays them. Birds, crickets or a bell come by season, and single plucked strings, which are silent while recorded music plays.
 
-Music and voices are recordings, MP3 files in `public/sound`. Each of them may be missing, and the game then sounds as it does without it.
+Music and voices are recordings, MP3 files in `public/sound`. Each of them may be missing, and the game then sounds as it does without it. So far there are only voices.
 
 | File | Where |
 |---|---|
@@ -396,12 +396,12 @@ Music and voices are recordings, MP3 files in `public/sound`. Each of them may b
 
 - **To add or change one**, put the file in the folder. The build lists what is there in `index.html`, each with a part of its hash in its address, so nothing is asked for that does not exist. `src/app/audio/recorded.test.ts` checks the names, and that all of them together take no more than 3 MB.
 - **A voice says only what stands on its sheet**, once in a season. `src/app/recorded.test.tsx` compares the two, so a changed word on the screen fails until it is recorded anew. A tap stops it.
-- **Through Web Audio, not an `<audio>` element**, because on older iPhones that one ignores the switch at the side and stops other music.
+- **Through Web Audio, not an `<audio>` element**, because by the draft of the [Audio Session API](https://www.w3.org/TR/audio-session/) that one counts as `playback`, which should not mix with other sound, and Web Audio as `ambient`, which does. How a real iPhone treats either, the switch at its side included, has not been tried.
 - **Unpacked music is large**, about 8 MB a minute in mono at 32 kHz. So only the piece of this place is held, and a second one while they change over. Nothing is fetched before the first touch.
 - **A piece ends, rests for 12 seconds and starts again.** An MP3 cannot promise a loop without a gap. After a hunt, the orchard's piece goes on where it was. Music makes room for a voice and for a sitting dog.
-- **Without a net**, the service worker plays them from a cache of their own, which it fills after the first touch. A new release keeps what has not changed. A release does not wait for them.
+- **Without a net**, the service worker plays them from a cache of their own, which it fills after the first touch, as far as there is room. A new release keeps what has not changed. A release does not wait for them.
 
-At most six sounds play at once, and nine when one of them matters, such as a dog sitting down. A browser only allows sound after a touch, so the engine wakes at the first one. After a minute in the background it is made anew, because an iPhone's old one may stay silent. The switch on the side of an iPhone silences it. If anything about sound fails, the game goes on without it. A voice can speak over a screen reader, because a page cannot know that one is on.
+At most six sounds play at once, and nine when one of them matters, such as a dog sitting down. A browser only allows sound after a touch, so the engine wakes at the first one. After a minute in the background it is made anew, because an iPhone's old one may stay silent. The switch on the side of an iPhone should silence it. If anything about sound fails, the game goes on without it. A voice can speak over a screen reader, because a page cannot know that one is on.
 
 ## Testing
 
