@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { newDog } from '@game/cards';
 import { findRate } from '@game/dog';
 import type { Hunt } from '@game/hunt';
-import { COMPANIONS, GOAL } from '@game/content';
+import { COMPANIONS, GOAL, LAST_SEASON, yearOf } from '@game/content';
 import { newGame } from '@game/newGame';
 import type { GameState } from '@game/state';
 import { apply, hasFruit, HARVEST_LABOUR, type Command } from '@game/step';
@@ -747,4 +747,27 @@ it('says on the Kennel’s tab that a hunt waits, only while it can still be had
     expect([waits(), screen.queryByTestId('waits') !== null], JSON.stringify(change)).toEqual([is, is]);
     expect(screen.queryByRole('button', { name: 'Kennel' }) === null).toBe(is);
   }
+});
+/** As many years in the ledger as the season asks for, or the save is not taken. */
+const dated = (state: GameState): GameState => Object.assign(state, { years: Array.from({ length: yearOf(state.season) + 1 }, (_, year) => ({ year, kg: 0, income: 0, costs: 0, borrowed: 0, repaid: 0, cash: 0 })) });
+/** Every state in which the Kennel offers no hunt. */
+const WINTERS: readonly (readonly [string, Partial<GameState>, string])[] = [
+  ['in spring, before any truffle', { season: 4 }, 'Hunts come in winter, once trees bear. Hazel from about year 4 or 5, oak later.'],
+  ['in autumn, after the first one', { season: 30, firstTruffle: 19 }, 'Hunts come in winter, once trees bear.'],
+  ['in a winter with nothing to dig', { season: 3 }, 'Nothing to dig this winter. Hazel from about year 4 or 5, oak later.'],
+  ['in such a winter after the first one', { season: 27, firstTruffle: 19 }, 'Nothing to dig this winter.'],
+  ['in such a winter, and the last', { season: LAST_SEASON }, 'Nothing to dig this winter.'],
+];
+it.each(WINTERS)('says in the Kennel when the hunt comes, %s', async (_, change, words) => {
+  for (const dog of [null, newDog()]) {
+    cleanup();
+    await at(dated(orchard({ ...change, dog })), 'Kennel');
+    expect(screen.getByTestId('hunts').textContent).toBe(words);
+  }
+});
+it.each([['another winter to come', 0, 'The harvest is in. Next one next winter.'], ['none', LAST_SEASON, 'The harvest is in.']])('says after the harvest, with %s', async (_, season, words) => {
+  const run = reach((s) => s.phase === 'work' && hasFruit(s) && !s.harvested);
+  Object.assign(run, { harvested: true, season: season === 0 ? run.season : season });
+  await at(season === 0 ? run : dated(run), 'Kennel');
+  expect(screen.getByTestId('hunts').textContent).toBe(words);
 });

@@ -7,7 +7,7 @@ import { hasFruit, HARVEST_LABOUR } from '@game/step';
 import { nameOf } from '@render/layout';
 import { CALLED } from '../../story/companions';
 import type { Game } from '../Game';
-import { dollars } from '../words';
+import { dollars, huntWhen } from '../words';
 import { Animal } from './Animal';
 import { Chooser } from './Chooser';
 import { Meter, Picture } from './Parts';
@@ -19,16 +19,16 @@ export function Kennel({ game, state, still }: { readonly game: Game; readonly s
   // The work with a dog comes up where it was bought, and the first lesson of a season makes that button wider.
   useSlipsWhen(dog === null ? 'none' : dog.lessons === 0 ? 'fresh' : 'taught');
   if (hasFruit(state) && !state.harvested) return <Harvest game={game} state={state} still={still} />;
-  if (dog === null) return <Chooser price={PUPPY} off={state.cash < PUPPY} patient={game.profile.settings.patient} still={still} look={() => { game.sound('tap'); }} bring={(who) => { game.do({ type: 'buy', what: 'puppy', who }); game.speak(); }} />;
+  const { line, more } = huntWhen(state), when = <p className="aside hunts" data-testid="hunts">{line}{more !== '' && <span className="more"> {more}</span>}</p>;
+  if (dog === null) return <><Chooser price={PUPPY} off={state.cash < PUPPY} patient={game.profile.settings.patient} still={still} look={() => { game.sound('tap'); }} bring={(who) => { game.do({ type: 'buy', what: 'puppy', who }); game.speak(); }} />{when}</>;
   return (
-    <div className="kennel"><Animal who={dog.name} still={still} /><div>
+    <><div className="kennel"><Animal who={dog.name} still={still} /><div>
       <b>{CALLED[dog.name].name}</b>
       <div className="line"><span>{STAGES[stageOf(dog)]}</span><Meter of={dog.schooling / SCHOOL} name="Schooling" /></div><div className="line"><span>Trust</span><Meter of={dog.bond / 10} name="Trust" tone="warm" /></div>
       <div className="row"><button type="button" className="go" data-testid="train" disabled={tired} onClick={() => { game.train(); }}>Train<small>{dog.lessons === 0 ? '1 labour' : 'Tired. Teaches less'}</small></button>
         <button type="button" className="go dim" data-testid="quick" disabled={tired} onClick={() => { game.quickLesson(); }}>Quick lesson<small>1 labour</small></button>
         <button type="button" className="go dim" data-testid="play" disabled={tired || dog.played} onClick={() => { game.do({ type: 'work', what: 'play' }); game.speak(); }}>Play<small>{dog.played ? 'Worn out' : '1 labour'}</small></button></div>
-      {state.harvested && <p className="aside">The harvest is in.</p>}
-    </div></div>
+    </div></div>{when}</>
   );
 }
 
