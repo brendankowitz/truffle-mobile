@@ -56,6 +56,13 @@ it('stops a voice with a tap, with its sheet, and as the page goes', async () =>
   stops(() => { game.do({ type: 'answer', choice: 2 }); });
   stops(() => { window.dispatchEvent(new Event('pagehide')); });
 });
+it('does not say later what a tap has stopped before its first word', async () => {
+  said.mockImplementation(() => undefined);
+  const game = await on(event('pigs'));
+  fireEvent.pointerUp(window);
+  act(() => { game.open('settings'); }); act(() => { game.back(); });
+  expect(spoken()).toEqual(['pigs']);
+});
 it.each([['has begun, and does not start it over', true], ['is still to come, and says it once the picture is back', false]])('stops a voice with the picture that goes when it %s', async (_, begins) => {
   if (!begins) said.mockImplementation(() => undefined);
   await on(event('pigs')); hushed.mockClear();
