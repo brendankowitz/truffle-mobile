@@ -55,7 +55,7 @@ export class Passing {
     const texture = cloud === undefined ? Texture.EMPTY : this.#art.texture(`cloud-${String(cloud.picture)}`), drift = cloud === undefined ? null : driftOf(cloud, { w: texture.width, h: texture.height }, room, crest);
     // With another tab there may be more or less room. The cloud goes along with the land at once, and grows or shrinks little by little.
     const step = cloud !== undefined && cloud.key === this.#were[i] && one.visible ? Math.min(1, seconds * 5) : 1; this.#were[i] = cloud?.key ?? null;
-    one.texture = texture; one.visible = drift !== null; if (dark !== undefined) dark.visible = drift !== null && !bare;
+    one.texture = texture; one.visible = drift !== null && !bare; if (dark !== undefined) dark.visible = one.visible;
     if (drift === null) return;
     const { shadow } = drift, size = one.scale.x + (drift.scale - one.scale.x) * step; one.scale.set(size); one.position.set(drift.x, one.y + (drift.y - one.y) * step);
     if (dark !== undefined) { dark.scale.set((shadow.wide / 100) * (size / drift.scale)); dark.alpha = shadow.alpha; dark.position.copyFrom(shadow); }

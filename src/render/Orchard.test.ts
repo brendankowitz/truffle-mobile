@@ -194,6 +194,9 @@ it('a cloud hangs over the land, before all that is behind the orchard, and has 
     turn += 1; if (turn % 32 === 0) { const next = turn / 32; room(TABS[next % 3] ?? 0, next % 2 === 0 ? 90 : 137); }
   };
   room(319); await watch(orchard, state, PLAIN, 120, see); expect(seen).toBeGreaterThan(500);
+  // Under the grass there is no shadow to be seen, and so no cloud. Both are there again afterwards.
+  room(319); let lifted = 0, back = 0; for (let i = 0; i < 90; i += 1) { await watch(orchard, state, { ...PLAIN, below: true }, 1); lifted += clouds().length + shadows().length; orchard.draw(state, PLAIN, FRAME); back += clouds().length; expect(across(shadows())).toEqual(across(clouds())); }
+  expect(lifted).toBe(0); expect(back).toBeGreaterThan(20);
   // Here the orchard reaches up to the header.
   seen = 0; orchard.fit({ w: 360, h: 640, top: 90, bottom: 327, near: true }); await watch(orchard, state, PLAIN, 90, () => { seen += clouds().length + shadows().length; }); expect(seen).toBe(0);
 }, 20_000);
