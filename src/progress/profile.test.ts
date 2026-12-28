@@ -42,6 +42,7 @@ const DAMAGE: Readonly<Record<string, (state: GameState) => void>> = {
   'a hunt this winter that nobody went on': (s) => { searched(s, { at: 7 }); },
   'a hunt that took from the basket': (s) => { searched(s, { kg: -0.1 }); },
   'a hunt with nobody known': (s) => { searched(s, { way: 'pig' }); },
+  'lime taken back since a soil test': (s) => { block(s, 0, { known: { ph: { value: 7, at: 0, added: -0.3 }, water: null, roots: null, rival: null, mating: null } }); },
   'a start off the map': (s) => { s.start = 20; },
   'a hunch off the map': (s) => { s.ferris = 20; },
   'an event that is missing': (s) => { s.phase = 'event'; },
@@ -83,7 +84,7 @@ function rich(): GameState {
     dog: { name: 'mudge', schooling: 1, bond: 3, lessons: 0, played: false }, crop: { black: 1, over: 0, unripe: 0, rival: 0, quality: 1, way: 'hire' },
   });
   state.perks.forecast = 'dry';
-  block(state, 0, { tree: 'hazel', stock: 'certified', planted: 0, last: { at: 3, kg: 0.4, way: 'hire' }, known: { ph: reading, water: reading, roots: range, rival: range, mating: reading }, notes: [{ at: 0, kind: 'planted', value: 6 }] });
+  block(state, 0, { tree: 'hazel', stock: 'certified', planted: 0, last: { at: 3, kg: 0.4, way: 'hire' }, known: { ph: { ...reading, added: 0.3 }, water: reading, roots: range, rival: range, mating: reading }, notes: [{ at: 0, kind: 'planted', value: 6 }] });
   return state;
 }
 /** The way to every value in it that holds no others. */
@@ -160,7 +161,7 @@ describe('the version of a save', () => {
     expect(old.version).toBe(1);
     expect(old.run.years.length).toBeGreaterThan(1);
     expect(save1).not.toContain('borrowed');
-    const years = old.run.years.map((one) => ({ ...one, borrowed: 0 })), blocks = old.run.blocks.map((one) => ({ ...one, unsoured: one.roots, last: null }));
+    const years = old.run.years.map((one) => ({ ...one, borrowed: 0 })), blocks = old.run.blocks.map((one) => ({ ...one, unsoured: one.roots, last: null, known: { ...one.known, ph: { ...one.known.ph, added: 0 } } }));
     // Its ground was sweet before the trees came.
     expect(old.run.blocks.flatMap(({ notes }) => notes.filter(({ kind }) => kind === 'sour'))).toEqual([]);
     // It was left on a morning out, which starts anew, block by block.
@@ -172,7 +173,17 @@ describe('the version of a save', () => {
   it.each([['just past the limit', 8.31, 8.3, 8.4], ['just short of it', 7.47, 7.5, 7.4], ['well within', 7.93, 7.9, 7.9], ['older than the ground is now', 8.1, 8.3, 8.3]])('reads anew what it noted of ground %s', (_, ph, noted, read) => {
     const run = structuredClone(old.run);
     Object.assign(run.blocks[0] ?? {}, { ph, known: { ...run.blocks[0]?.known, ph: { value: noted, at: 30 } } });
-    expect(parseProfile(JSON.stringify({ ...old, run })).profile.run?.blocks[0]?.known.ph).toEqual({ value: read, at: 30 });
+    expect(parseProfile(JSON.stringify({ ...old, run })).profile.run?.blocks[0]?.known.ph).toEqual({ value: read, at: 30, added: 0 });
+  });
+  // Its season is 31, the last of year 7. The block is planted.
+  it.each([
+    ['nothing since', 27, 0, false, 0], ['a top-up this year', 27, 1, false, 0.3], ['two of them, one just now', 27, 2, true, 0.6], ['a test this year, and a top-up just now', 30, 1, true, 0.3], ['a test this year, and a top-up before or after it', 30, 1, false, 0],
+    ['a test and a top-up just now, one or the other first', 31, 1, true, 0], ['a dressing just now', 27, 0, true, 0.6],
+  ] as const)('goes on from the last soil test with the lime put on since, as far as can be told: %s', (_, at, topped, limed, added) => {
+    const run = structuredClone(old.run);
+    expect(run.season).toBe(31);
+    Object.assign(run.blocks[0] ?? {}, { ph: 7.3, topped, limed, known: { ...run.blocks[0]?.known, ph: { value: 7.3, at } } });
+    expect(parseProfile(JSON.stringify({ ...old, run })).profile.run?.blocks[0]?.known.ph).toEqual({ value: 7.3, at, added });
   });
   it.each<readonly [string, (run: Record<string, unknown>, bad: unknown) => void]>([
     ['the season', (run, bad) => { run['season'] = bad; }], ['the roots', (run, bad) => { Object.assign((run['blocks'] as object[])[0] ?? {}, { roots: bad }); }],

@@ -1,6 +1,6 @@
 /** What is kept between visits: the orchard that is open, the Almanac, the notebook and the settings. */
 import { isRecord, isWhole } from '@game/check';
-import { isCompanion, seasonOf, STOCKS } from '@game/content';
+import { GROUND, isCompanion, seasonOf, STOCKS, yearOf } from '@game/content';
 import { APOLOGY } from '@game/events';
 import { readPh, yieldOf } from '@game/ground';
 import { NOTHING, type Carry } from '@game/newGame';
@@ -60,11 +60,19 @@ function fromFirst(run: unknown): unknown {
 }
 /** What a dog cost in versions 1 and 2, for the whole winter. */
 const HIRED = 750, HANDLER = 'Dog and handler';
+/** The last soil test, with the lime put on since, as far as the block still tells: top-ups are counted for the year, and what was spread this season shows. */
+function limed(block: Record<string, unknown>, season: number): object {
+  const { known } = block, ph = isRecord(known) ? known['ph'] : null;
+  if (!isRecord(known) || !isRecord(ph)) return {};
+  const at = real(ph['at']), tops = real(block['topped']), now = block['limed'] !== true || at === season ? 0 : tops > 0 ? GROUND.topUp : GROUND.heavy;
+  const added = yearOf(at) < yearOf(season) && tops > 0 ? tops * GROUND.topUp : now;
+  return { known: { ...known, ph: { ...ph, added: Math.round(added * 10) / 10 } } };
+}
 /** Its blocks, none of which had a hunt of its own. In a winter in progress flies danced over any ripe one, and over one that has a poor year they would mislead now. */
 function blocksOf(blocks: unknown, seed: number, season: number): object {
   if (!Array.isArray(blocks)) return {};
   const winter = isWhole(season, 0) && seasonOf(season) === 'winter' && Number.isFinite(seed);
-  return { blocks: blocks.map((block: unknown, id) => (isRecord(block) ? { ...block, last: null, ...(winter && block['flies'] === true && yieldOf({ seed, season }, id) === 'poor' ? { flies: false } : {}) } : block)) };
+  return { blocks: blocks.map((block: unknown, id) => (isRecord(block) ? { ...block, last: null, ...limed(block, season), ...(winter && block['flies'] === true && yieldOf({ seed, season }, id) === 'poor' ? { flies: false } : {}) } : block)) };
 }
 /** A run as version 2 saved it, with a winter that goes block by block. One morning stood for the whole orchard then, at two labour. */
 function fromSecond(run: unknown): unknown {

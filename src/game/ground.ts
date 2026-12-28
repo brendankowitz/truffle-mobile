@@ -12,6 +12,12 @@ export function readPh(ph: number): number {
   const near = Math.round(ph * 10);
   return (phShare(near / 10) > phShare(ph) ? near + (ph > near / 10 ? 1 : -1) : near) / 10;
 }
+/** To the tenth of a test. The sum of two of them is not always one. */
+const tenth = (ph: number): number => Math.round(ph * 10) / 10;
+/** Notes that lime was put on, for whoever goes by the last test. */
+export function spread({ known }: Block, by: number): void { if (known.ph !== null) known.ph = { ...known.ph, added: tenth(known.ph.added + by) }; }
+/** The pH to go by, from what the player knows: the last test, and the lime put on since. The rain that washes some out is left out of it. Null where nobody has tested. */
+export function expectedPh({ known: { ph } }: Pick<Block, 'known'>): number | null { return ph === null ? null : Math.min(tenth(ph.value + ph.added), Math.max(GROUND.cap, ph.value)); }
 export const matingShare = (mating: number): number => 1 - 0.8 * (Math.abs(mating - 50) / 50);
 /** Winter truffle takes most of the roots that it has, but not all. */
 export const rivalShare = (rival: number): number => 1 - (rival / 100) * 0.7;

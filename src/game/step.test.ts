@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { newDog } from './cards';
 import { BLOCKS, COMPANIONS, type JobId, type Stock, type Tree } from './content';
+import { expectedPh, readPh } from './ground';
 import { kiloPrice } from './money';
 import { newGame } from './newGame';
 import type { Block, Crop, GameState, Way } from './state';
@@ -117,6 +118,41 @@ describe('a top-up', () => {
   });
 });
 
+describe('the pH that the player can go by', () => {
+  const planted = (ph: number): { state: GameState; block: Block } => { const state = newGame(1); sown(state, 0); const block = at(state, 0); block.ph = ph; return { state, block }; };
+  it('is the last test and the lime since, until the next test', () => {
+    const { state, block } = planted(7.12), says = (): unknown => [block.known.ph?.added, expectedPh(block)];
+    job(state, 'top');
+    expect([block.known.ph, expectedPh(block)], 'nobody has tested').toEqual([null, null]);
+    block.ph = 7.12; pass(state); job(state, 'soil');
+    expect(says()).toEqual([0, 7.1]);
+    job(state, 'top');
+    expect(says()).toEqual([0.3, 7.4]);
+    for (let season = 0; season < 3; season += 1) { pass(state); job(state, 'top'); }
+    // The third of these is the first of a new year, and the one before it was one too many.
+    expect(says()).toEqual([0.6, 7.7]);
+    job(state, 'soil');
+    expect(says()).toEqual([0, readPh(block.ph)]);
+  });
+  it('counts each dressing before the trees', () => {
+    const state = newGame(1), block = at(state, 0);
+    block.ph = 6;
+    job(state, 'soil');
+    for (const ph of [6.6, 7.2, 7.8]) { job(state, 'lime'); expect(expectedPh(block)).toBe(ph); pass(state); }
+  });
+  it.each([[8.5, 8.6], [8.6, 8.6], [8.9, 8.9]])('goes from %f no higher than a top-up does, to %f', (ph, most) => {
+    const { state, block } = planted(ph);
+    job(state, 'soil'); job(state, 'top');
+    expect(expectedPh(block)).toBe(most);
+  });
+  it('does not move with what the player cannot see', () => {
+    const { state, block } = planted(7.2);
+    job(state, 'soil'); job(state, 'top');
+    block.ph = 6.1;
+    expect(expectedPh(block)).toBe(7.5);
+  });
+});
+
 describe('the cap on lime', () => {
   const orchard = (ph: number): GameState => {
     const state = newGame(1);
@@ -216,7 +252,7 @@ describe('a soil test', () => {
     const state = newGame(1);
     Object.assign(at(state, 0), { ph: 6.43, water: 57.6 });
     expect(spent(state, () => { job(state, 'soil', EVERY); })).toEqual([2, 500]);
-    expect(at(state, 0).known.ph).toEqual({ value: 6.4, at: 0 });
+    expect(at(state, 0).known.ph).toEqual({ value: 6.4, at: 0, added: 0 });
     expect(at(state, 0).known.water).toEqual({ value: 58, at: 0 });
     expect(spent(state, () => { job(state, 'soil'); })).toEqual([0, 0]);
   });
