@@ -11,6 +11,7 @@ import { newGame } from '@game/newGame';
 import type { Crop, GameState } from '@game/state';
 import { apply, hasFruit, HUNT_LABOUR, type Command } from '@game/step';
 import { KEY, newProfile, type Profile } from '@progress/profile';
+import { nameOf } from '@render/layout';
 import { PAGE_IDS, PAGES } from '../../story/almanac';
 import { CALLED, natureOf } from '../../story/companions';
 import { App } from '../App';
@@ -816,8 +817,8 @@ const past = (): void => { wait(); if (screen.queryByTestId('first') !== null) {
 it('comes back from a hunt to the choice of a block, and says what it brought', async () => {
   const { game, state } = await at(fresh(), 'Kennel');
   tap('way-rake'); tap('block-6'); tap('setout'); past();
-  expect(screen.getByTestId('found').textContent).toMatch(/^([A-E][1-4] gave .+ (kg|g)|Nothing in [A-E][1-4] this time\. That happens)\. /);
-  expect(screen.getByTestId('block-6')).toHaveTextContent(/searched this winter, gave .+, done for this winter/);
+  expect(screen.getByTestId('found').textContent).toMatch(/^([A-E][1-4] gave .+ (kg|g)|No black truffle in [A-E][1-4] this time\. That happens)\. /);
+  expect(screen.getByTestId('block-6')).toHaveTextContent(/searched this winter, (gave .+|no black truffle), done for this winter/);
   expect(screen.getByRole('button', { name: 'Change or stop' })).toBeVisible();
   tap('block-6');
   expect(screen.getByText('Done for this winter.')).toBeVisible();
@@ -827,7 +828,7 @@ it('comes back from a hunt to the choice of a block, and says what it brought', 
 });
 it.each([
   ['this winter, with the kilos', 0, { kg: 2.1, way: 'mudge' }, 'Searched this winter: 2.1 kg. Again next winter.', /gave 2\.1 kg/],
-  ['this winter with the rake', 0, { kg: 0, way: 'rake' }, 'Searched this winter: nothing found. Raked, which tore roots. Again next winter.', /gave 0 kg/],
+  ['this winter with the rake', 0, { kg: 0, way: 'rake' }, 'Searched this winter: no black truffle. Raked, which tore roots. Again next winter.', /searched this winter, no black truffle, done/],
   ['this winter, by an older game', 0, null, 'Searched this winter. Again next winter.', /searched this winter, done/],
   ['another year', 4, { kg: 0.4, way: 'hire' }, 'Last searched in year Y: 0.4 kg.', null],
   ['never', 4, null, 'No search noted yet.', null],
@@ -1046,4 +1047,15 @@ it.each([['biscotti', 'Anything Biscotti found still counts.'], ['mudge', 'Anyth
   expect(sheet(one, [])).toBe(`The morning is overNone by your own hand. ${words}Weigh it`);
   expect(sheet([], [])).toBe(`The morning is overNothing this time. The ${CALLED[who].kind} enjoyed it anyway.Home`);
   expect(sheet(one, ['extra'])).toMatch(/^That was all of it.*Only this block was searched\. It is done for this winter\.Weigh it$/);
+});
+it('says that no black truffle came of a block that gave only the other one, and not that nothing did', async () => {
+  const run = Object.assign(fresh(), { crop: null }), id = giving(run), block = run.blocks[id];
+  Object.assign(block ?? {}, { roots: 0, rival: 90 });
+  const { state } = await at(run, 'Kennel'), name = nameOf(id);
+  tap('way-rake'); tap(`block-${id}`); tap('setout'); past();
+  expect([state.crop?.black, (state.crop?.rival ?? 0) > 0]).toEqual([0, true]);
+  expect(screen.getByTestId('found').textContent).toBe(`No black truffle in ${name} this time. That happens. No ripe black truffle in the basket.`);
+  expect(screen.getByTestId(`block-${id}`)).toHaveTextContent(/searched this winter, no black truffle, done for this winter/);
+  click('Ground'); wait(); tap(`block-${id}`);
+  expect(screen.getByTestId('searched').textContent).toMatch(/^Searched this winter: no black truffle\. Raked/);
 });

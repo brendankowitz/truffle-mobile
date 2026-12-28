@@ -41,7 +41,7 @@ export const gaveNow = ({ last }: Block, season: number): number | undefined => 
 export const searchedNow = ({ id, tree }: Block, { season, hunted }: GameState): boolean => tree !== null && seasonOf(season) === 'winter' && hunted.includes(id);
 /** For a block's card: when it was last searched and what came home. Nothing about what it may give: one winter does not tell the next. */
 export function searchedWords(block: Block, state: GameState): string {
-  const { last } = block, { season } = state, now = searchedNow(block, state), gave = (kg: number): string => (kg === 0 ? 'nothing found' : weighed(kg).replace('Under', 'under'));
+  const { last } = block, { season } = state, now = searchedNow(block, state), gave = (kg: number): string => (kg === 0 ? 'no black truffle' : weighed(kg).replace('Under', 'under'));
   const raked = (way: NonNullable<Block['last']>['way']): string => (way === 'rake' ? ' Raked, which tore roots.' : '');
   if (now) return `${last?.at === season ? `Searched this winter: ${gave(last.kg)}.${raked(last.way)}` : 'Searched this winter.'}${yearOf(season) < YEARS - 1 && oldEnough(block, season + 4) ? ' Again next winter.' : ''}`;
   if (last !== null) return `Last searched in year ${yearOf(last.at)}: ${gave(last.kg)}.${raked(last.way)}`;

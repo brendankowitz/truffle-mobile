@@ -36,7 +36,7 @@ export function Kennel({ game, state, still }: { readonly game: Game; readonly s
 function broughtHome({ crop, start, blocks, season }: GameState): string {
   const kg = onScales(crop), basket = kg === 0 ? (laden(crop) ? 'No ripe black truffle in the basket.' : 'The basket is empty.') : `${inBasket(kg)} in the basket.`, block = start === null ? undefined : blocks[start], last = block === undefined ? undefined : gaveNow(block, season);
   if (start === null || last === undefined) return basket;
-  return `${last === 0 ? `Nothing in ${nameOf(start)} this time. That happens.` : `${nameOf(start)} gave ${weighed(last).replace('Under', 'under')}.`} ${basket}`;
+  return `${last === 0 ? `No black truffle in ${nameOf(start)} this time. That happens.` : `${nameOf(start)} gave ${weighed(last).replace('Under', 'under')}.`} ${basket}`;
 }
 
 function Harvest({ game, state, still }: { readonly game: Game; readonly state: GameState; readonly still: boolean }): ReactElement {
