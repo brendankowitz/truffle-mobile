@@ -450,14 +450,14 @@ for (const large of [false, true]) test(`the land stays where it is whatever is 
 });
 
 /** The screens on which the land is only looked at: from where, and the tab. */
-const AT_REST = { Ground: ['young', 'Ground'], Farm: ['young', 'Farm'], Bank: ['autumn', 'Bank'], 'empty Kennel': ['young', 'Kennel'], 'empty Kennel under a forecast': ['forecast', 'Kennel'], 'summer Kennel': ['untrained', 'Kennel'], 'winter Kennel': ['winter', 'Kennel'] } as const;
+const AT_REST = { Ground: ['young', 'Ground'], Farm: ['young', 'Farm'], Bank: ['autumn', 'Bank'], 'empty Kennel': ['young', 'Kennel'], 'empty Kennel under a forecast': ['forecast', 'Kennel'], 'summer Kennel': ['untrained', 'Kennel'], 'winter Kennel': ['winter', 'Kennel'], 'winter Kennel with a basket': ['market', 'Kennel'] } as const;
 /**
  * Where blocks at rest may be lower than a thumb for now, and how high they are there: screen, size and text. Nothing is
  * spent there by a tap, and picking makes them large. They may not shrink any further, and whatever reaches 44 with a
  * line to spare has to leave the list. Everything else is held to 44.
  * The winter Kennel in plain text is as high as a thumb, but has no line to spare, so it stays.
  */
-const SMALL_AT_REST: Readonly<Record<string, number>> = { 'Bank, 360x640, plain': 20.2, 'Bank, 360x640, large': 17.3, 'winter Kennel, 360x640, plain': 44.5, 'winter Kennel, 360x640, large': 41.7, 'Farm, 360x640, large': 42.1, 'Ground, 360x640, large': 40 };
+const SMALL_AT_REST: Readonly<Record<string, number>> = { 'Bank, 360x640, plain': 20.2, 'Bank, 360x640, large': 17.3, 'winter Kennel, 360x640, plain': 44.5, 'winter Kennel, 360x640, large': 41.7, 'winter Kennel with a basket, 360x640, plain': 44.5, 'winter Kennel with a basket, 360x640, large': 40.7, 'Farm, 360x640, large': 42.1, 'Ground, 360x640, large': 40 };
 /**
  * About a line of large text, in pixels. Browsers do not agree on how wide a text is, so one that only just fits is
  * a line longer or shorter elsewhere: with hinted letters, as on GitHub, "$150 for 1 labour" on the Farm takes one line
