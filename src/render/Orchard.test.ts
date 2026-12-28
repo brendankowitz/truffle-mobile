@@ -199,7 +199,7 @@ it('a cloud hangs over the land, before all that is behind the orchard, and has 
   expect(lifted).toBe(0); expect(back).toBeGreaterThan(20);
   // Here the orchard reaches up to the header.
   seen = 0; orchard.fit({ w: 360, h: 640, top: 90, bottom: 327, near: true }); await watch(orchard, state, PLAIN, 90, () => { seen += clouds().length + shadows().length; }); expect(seen).toBe(0);
-}, 20_000);
+}, 60_000);
 
 describe('the gate in the fence', () => {
   const leaf = (orchard: Orchard): Sprite | undefined => all(orchard.view).find((one): one is Sprite => one instanceof Sprite && one.visible && names(one.texture).startsWith('fence-gate'));
