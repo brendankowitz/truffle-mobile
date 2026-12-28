@@ -8,7 +8,7 @@ import { PAGES, type PageId } from '../../story/almanac';
 import { PEOPLE } from '../../story/people';
 import { adviceFor } from '../advice';
 import type { Game, Tab } from '../Game';
-import { count, dollars, kilos, laden, SEASON_NAMES, TREE_WORDS, weighed } from '../words';
+import { count, dollars, kilos, laden, SEASON_NAMES, TREE_WORDS, gaveNow, weighed } from '../words';
 import { Bank } from './Bank';
 import { Farm } from './Farm';
 import { Ground } from './Ground';
@@ -104,7 +104,7 @@ function End({ game, state }: { readonly game: Game; readonly state: GameState }
 function Blocks({ game, state, inert }: { readonly game: Game; readonly state: GameState; readonly inert: boolean }): ReactElement {
   const open = game.openBlocks, { focused } = game, at = focused === null || inert ? null : game.spotOf(focused);
   useEffect(() => () => { game.focus(null); }, [game]);
-  const done = (id: number): string => { if (seasonOf(state.season) !== 'winter' || !state.hunted.includes(id)) return ''; const kg = game.gave.get(id); return `searched this winter${kg === undefined ? '' : `, gave ${weighed(kg)}`}, done for this winter`; };
+  const done = (id: number): string => { if (seasonOf(state.season) !== 'winter' || !state.hunted.includes(id)) return ''; const block = state.blocks[id], kg = block === undefined ? undefined : gaveNow(block, state.season); return `searched this winter${kg === undefined ? '' : `, gave ${weighed(kg)}`}, done for this winter`; };
   const says = ({ id, tree, brule, flies, known }: Block): string => [nameOf(id), tree === null ? 'bare' : TREE_WORDS[tree].name.toLowerCase(), done(id), brule ? 'bare ring' : '', flies && done(id) === '' ? 'flies' : '', known.ph === null ? '' : `pH ${known.ph.value.toFixed(1)}`].filter((one) => one !== '').join(', ');
   return (
     <>

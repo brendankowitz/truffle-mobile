@@ -6,7 +6,7 @@ import type { Block, GameState } from '@game/state';
 import { fits } from '@game/step';
 import { nameOf } from '@render/layout';
 import type { Game } from '../Game';
-import { count, dollars, JOB_WORDS, STOCK_WORDS, TREE_WORDS } from '../words';
+import { count, dollars, JOB_WORDS, searchedWords, STOCK_WORDS, TREE_WORDS } from '../words';
 import { Picture } from './Parts';
 
 export function Ground({ game, state }: { readonly game: Game; readonly state: GameState }): ReactElement {
@@ -44,7 +44,7 @@ function Holding({ game, state, held }: { readonly game: Game; readonly state: G
 const between = ({ lo, hi }: { readonly lo: number; readonly hi: number }): string => (hi === 0 ? 'None' : `${lo} to ${hi}%`);
 function Known({ game, state, block }: { readonly game: Game; readonly state: GameState; readonly block: Block }): ReactElement {
   const { tree, stock, known, id } = block, old = (at: number): string => (state.season - at > 7 ? ` (year ${yearOf(at)})` : '');
-  const age = tree === null ? 0 : ageOf(block, state.season);
+  const age = tree === null ? 0 : ageOf(block, state.season), searched = tree === null ? '' : searchedWords(block, state), done = seasonOf(state.season) === 'winter' && state.hunted.includes(id);
   return (
     <div className="known">
       <div className="top"><div><b>Block {nameOf(id)}</b><small>{tree === null || stock === null ? `Bare ground${block.doses > 0 ? `, limed ${count(block.doses, 'time')}` : ''}` : `${TREE_WORDS[tree].name}, ${STOCK_WORDS[stock].name.toLowerCase()}, ${age === 0 ? 'just planted' : count(age, 'year')}`}</small></div><button type="button" className="link" onClick={({ detail }) => { game.tapBlock(id); if (detail === 0) document.querySelector<HTMLElement>(`[data-testid=block-${id}]`)?.focus(); }}>Back</button></div>
@@ -53,7 +53,8 @@ function Known({ game, state, block }: { readonly game: Game; readonly state: Ga
         <div><dt>Water</dt><dd>{known.water === null ? 'Not tested' : known.water.value < 30 ? 'Dry' : known.water.value > 60 ? 'Plenty' : 'Enough'}</dd></div>
         {tree !== null && <><div><dt>Black truffle</dt><dd>{known.roots === null ? 'Not tested' : between(known.roots) + old(known.roots.at)}</dd></div><div><dt>Other truffle</dt><dd className={(known.rival?.hi ?? 0) > 0 ? 'red' : ''}>{known.rival === null ? 'Not tested' : between(known.rival)}</dd></div><div><dt>Mating types</dt><dd>{known.mating === null ? 'Not tested' : `${known.mating.value} to ${100 - known.mating.value}`}</dd></div></>}
       </dl>
-      <p className="aside">{seasonOf(state.season) === 'winter' && state.hunted.includes(block.id) ? 'Searched. Done for this winter.' : block.brule ? 'A bare ring. The fungus is doing well.' : block.flies ? 'Small flies hang over the ground.' : tree !== null && yearOf(state.season) >= 4 ? 'No ring yet.' : tree !== null && !block.tended ? 'Weeds.' : 'Nothing to see.'}{block.flies && block.brule ? ' Small flies hang over it.' : ''}</p>
+      {/* A searched block's clues would only invite somebody there again. */}
+      <p className="aside">{!done && <>{block.brule ? 'A bare ring. The fungus is doing well.' : block.flies ? 'Small flies hang over the ground.' : tree !== null && yearOf(state.season) >= 4 ? 'No ring yet.' : tree !== null && !block.tended ? 'Weeds.' : 'Nothing to see.'}{block.flies && block.brule ? ' Small flies hang over it.' : ''} </>}<span data-testid="searched">{searched}</span></p>
     </div>
   );
 }

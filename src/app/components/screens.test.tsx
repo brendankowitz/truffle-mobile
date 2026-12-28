@@ -824,6 +824,24 @@ it('comes back from a hunt to the choice of a block, and says what it brought', 
   tap('block-5'); tap('setout'); past();
   expect([state.hunted, state.labour, game.way]).toEqual([[6, 5], 2, 'rake']);
 });
+it.each([
+  ['this winter, with the kilos', 0, { kg: 2.1, way: 'mudge' }, 'Searched this winter: 2.1 kg. Again next winter.', /gave 2\.1 kg/],
+  ['this winter with the rake', 0, { kg: 0, way: 'rake' }, 'Searched this winter: nothing found. Raked, which tore roots. Again next winter.', /gave 0 kg/],
+  ['this winter, by an older game', 0, null, 'Searched this winter. Again next winter.', /searched this winter, done/],
+  ['another year', 4, { kg: 0.4, way: 'hire' }, 'Last searched in year Y: 0.4 kg.', null],
+  ['never', 4, null, 'Not searched yet.', null],
+] as const)('says on the card and to a screen reader what is saved of a block searched %s', async (_, later, hunt, words, said) => {
+  const run = fresh(), block = run.blocks.find(({ tree }) => tree !== null);
+  if (block === undefined) throw new Error('nothing planted');
+  // This winter, or one as many seasons ago.
+  Object.assign(run, { hunted: later === 0 ? [block.id] : [] });
+  Object.assign(block, { tree: 'hazel', planted: 0, last: hunt && { at: run.season - later, ...hunt } });
+  // Gone on with from the save, as after a reload.
+  await at(dated(run), 'Kennel');
+  if (said !== null) expect(screen.getByTestId(`block-${block.id}`)).toHaveTextContent(said);
+  click('Ground'); tap(`block-${block.id}`);
+  expect(screen.getByTestId('searched').textContent).toBe(words.replace('Y', String(yearOf(run.season - later))));
+});
 it.each([['there is no labour left', true, 'No labour left for a hunt.'], ['every block has been searched', false, 'Every planted block has been searched this winter.']])('says so when %s, and what can be done now', async (_, tired, words) => {
   const run = fresh(), planted = run.blocks.filter((block) => block.tree !== null).map(({ id }) => id);
   Object.assign(run, tired ? { labour: 1 } : { hunted: planted.slice(1) });

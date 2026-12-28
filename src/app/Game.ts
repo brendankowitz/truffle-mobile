@@ -16,7 +16,7 @@ import type { Cue, CueName } from './audio/cues';
 import { SoundEngine } from './audio/SoundEngine';
 import { newPages } from './pages';
 import { Pull } from './pull';
-import { onScales, markOf } from './words';
+import { gaveNow, markOf } from './words';
 
 export type Screen = 'loading' | 'failed' | 'title' | 'play' | 'almanac' | 'settings';
 export type Tab = 'ground' | 'farm' | 'kennel' | 'bank';
@@ -49,8 +49,6 @@ export class Game {
   below = false;
   /** Who goes looking, while a block to start in is being picked. It stays chosen from one hunt to the next. */
   way: Way | null = null;
-  /** What the blocks searched this winter brought, as far as this page saw it. */
-  readonly gave = new Map<number, number>();
   /** Whether the basket is on the scales, and not yet sold. */
   selling = false;
   outing: Outing | null = null;
@@ -190,7 +188,7 @@ export class Game {
   #settle(): void { if (this.#stage !== null) this.#stage.still = this.calm; this.#changed(); }
 
   /** Whatever was picked up belongs to the orchard that is being left. */
-  #letGo(): void { this.held = null; this.chosen = null; this.below = false; this.way = null; this.gave.clear(); this.selling = false; this.letter = false; this.firstEver = false; this.fresh = null; }
+  #letGo(): void { this.held = null; this.chosen = null; this.below = false; this.way = null; this.selling = false; this.letter = false; this.firstEver = false; this.fresh = null; }
   /** Whoever goes there from a run that is over has closed its gate. Until then it stays in the save, to be looked at again. */
   title(): void { if (this.state?.phase === 'over') { this.state = null; this.profile = { ...this.profile, run: null }; } this.#save(); this.#show ??= showpiece(); this.#letGo(); this.state = null; this.#go('title'); }
   begin(): void { this.state = newGame(freshSeed(), this.profile.carry); this.profile = { ...this.profile, orchards: this.profile.orchards + 1 }; this.tab = 'ground'; this.letter = true; this.sound('season'); if (this.#save()) { this.#untouched = false; this.#go('play'); } }
@@ -221,12 +219,10 @@ export class Game {
   do(command: Command): void {
     const { state } = this;
     if (state === null) return;
-    const { phase, cash, season, firstTruffle } = state, basket = onScales(state.crop), searched = state.hunted.length;
+    const { phase, cash, season, firstTruffle } = state;
     apply(state, command);
-    // A dog comes home with a command of its own, and the rake is through at once.
-    if (state.start !== null && ((command.type === 'hunted' && phase === 'hunt') || (command.type === 'harvest' && command.way === 'rake' && state.hunted.length > searched))) this.gave.set(state.start, Math.max(0, Math.round((onScales(state.crop) - basket) * 100) / 100));
     this.fresh = null;
-    if (state.season !== season) { this.held = null; this.chosen = null; this.way = null; this.gave.clear(); this.below = false; this.sound('season', { pitch: [0, 2, -2, -5][state.season % 4] ?? 0 }); if (seasonOf(state.season) === 'winter') this.tab = 'kennel'; else if (this.tab === 'kennel') this.tab = 'ground'; }
+    if (state.season !== season) { this.held = null; this.chosen = null; this.way = null; this.below = false; this.sound('season', { pitch: [0, 2, -2, -5][state.season % 4] ?? 0 }); if (seasonOf(state.season) === 'winter') this.tab = 'kennel'; else if (this.tab === 'kennel') this.tab = 'ground'; }
     if (firstTruffle === null && state.firstTruffle !== null) { this.firstEver = true; this.sound('first'); }
     else if (state.phase !== phase) { if (state.phase === 'event' || state.phase === 'lifeline') this.sound('event'); if (state.phase === 'won') this.sound('won'); if (state.phase === 'over') this.sound(state.ending === 'won' ? 'won' : 'lost'); }
     if (state.season === season && state.cash !== cash && command.type !== 'job') this.sound(state.cash > cash ? 'coin' : 'pay');
@@ -241,7 +237,7 @@ export class Game {
   /** What is written on the blocks that have been searched, for as long as that winter lasts. */
   #marks(state: GameState): ReadonlyMap<number, string> {
     if (seasonOf(state.season) !== 'winter' || state.phase === 'evening') return new Map();
-    return new Map(state.hunted.map((id) => [id, markOf(this.gave.get(id))]));
+    return new Map(state.blocks.filter(({ id }) => state.hunted.includes(id)).map((block) => [block.id, markOf(gaveNow(block, state.season))]));
   }
   readLetter(): void { this.letter = false; this.sound('card'); this.#changed(); }
   seeFirst(): void { this.firstEver = false; this.#changed(); }
