@@ -340,6 +340,14 @@ it('never notes ground as better than it was', () => {
   expect(screen.getAllByRole('listitem').map((line) => line.textContent)).toEqual([expect.stringContaining('Planted, at pH 7.4'), expect.stringContaining('Too sour: pH 7.4')]);
 });
 
+it('shows what was borrowed and paid back under the year, so that the year adds up', async () => {
+  const run = newGame(5), year = { kg: 0, income: 100, costs: 300, cash: 0 };
+  run.years = [{ ...year, year: 0, borrowed: 0, repaid: 0 }, { ...year, year: 1, borrowed: 5_000, repaid: 0 }, { ...year, year: 2, borrowed: 0, repaid: 1_000 }, { ...year, year: 3, borrowed: 5_000, repaid: 1_000 }];
+  run.season = 12;
+  await at(run); tap('cash');
+  expect(within(screen.getByRole('dialog')).getAllByRole('row').slice(1).map((row) => row.textContent.replace(/^\d\$100.*/, 'year'))).toEqual(['year', 'year', 'Borrowed $5,000', 'year', 'Repaid $1,000', 'year', 'Borrowed $5,000, repaid $1,000']);
+});
+
 const button = (name: string | RegExp): void => { fireEvent.click(screen.getByRole('button', { name })); };
 const lost = (is: boolean): void => { const tell = StageStub.last.onGraphics.mock.calls[0]?.[0] as (lost: boolean) => void; act(() => { tell(is); }); };
 const fresh = async (): Promise<void> => { render(<App game={new Game(store())} />); await screen.findByTestId('start'); };

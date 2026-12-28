@@ -230,6 +230,7 @@ const SCREENS = {
   'the Bank in autumn': [`${FREE} [aria-label="Kilograms to promise"]`, from('autumn', (page) => tab(page, 'Bank'))],
   'the Bank with a caravan to buy back': [`${FREE} button:has-text("Buy back the caravan")`, from('indebted', (page) => tab(page, 'Bank'))],
   'the ledger': [`${sheet('The ledger')} .years`, from('autumn', (page) => tap(page, 'cash'))],
+  'the ledger, with money from the bank and back to it': [`${sheet('The ledger')} .moved.now:has-text("Borrowed $30,000, repaid $30,000")`, async (page, more) => { const run = at('autumn'); for (const year of run.years) Object.assign(year, { borrowed: 30_000, repaid: 30_000 }); await goOn(page, run, more); await tap(page, 'cash'); }],
   'a morning': ['[data-testid=skip]:enabled', from('hunt')],
   'a morning by keys': ['.mood:has-text("with the arrow keys")', from('hunt', async (page) => { await expect(page.getByTestId('skip')).toBeEnabled(); await page.keyboard.press('Tab'); })],
   'leaving it to the dog, asked twice': ['[data-testid=skip].hot:has-text("basket counts, not yours")', from('hunt', (page) => tap(page, 'skip'))],

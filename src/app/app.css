@@ -240,6 +240,9 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 .years { font-size: calc(15px * var(--k)); }
 .years thead th:not(:first-child) { text-align: right; color: var(--quiet); }
 .years .now { background: var(--tan); }
+/* It belongs to the year above it, with no rule between. */
+.years tr:has(+ .moved) > * { border-bottom: 0; }
+.tw .years .moved td { color: var(--quiet); font-weight: 500; }
 .tw details { border-bottom: 2px solid var(--shade); }
 .tw summary { min-height: 44px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; font-weight: 700; }
 .tw summary::before { content: '+'; width: 20px; font-weight: 800; }
