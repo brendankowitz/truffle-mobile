@@ -9,6 +9,14 @@ const config: CapacitorConfig = {
     // inset the content would double the padding.
     contentInset: 'never',
     backgroundColor: '#e9dfc4',
+    // The page already lets two fingers enlarge it. Capacitor turns that off unless asked.
+    zoomEnabled: true,
+  },
+  plugins: {
+    SystemBars: {
+      // The game stays light at the top, so the status bar keeps dark text in Dark Mode too.
+      style: 'LIGHT',
+    },
   },
 };
 

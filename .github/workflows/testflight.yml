@@ -6,6 +6,11 @@ on:
 permissions:
   contents: read
 
+# One upload at a time, so a later run cannot finish before an earlier one.
+concurrency:
+  group: testflight
+  cancel-in-progress: false
+
 jobs:
   upload:
     # Standard public macOS runner for the Xcode 27 image. The -xlarge label is a paid larger runner.
