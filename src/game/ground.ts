@@ -16,7 +16,7 @@ export function readPh(ph: number): number {
 const neat = (ph: number): number => Math.round(ph * 1_000) / 1_000;
 const washed = (at: number, season: number): number => GROUND.drift * (season - at);
 /** How much can have been put on since a test that said `value` for the ground to be at the most a top-up goes to. Never less than none. */
-export const roomFor = (value: number, at: number, season: number): number => Math.max(0, neat(GROUND.cap - value + washed(at, season)));
+const roomFor = (value: number, at: number, season: number): number => Math.max(0, neat(GROUND.cap - value + washed(at, season)));
 /** Notes that lime was put on, for whoever goes by the last test. What a top-up brings past its cap is lost at once, and not when the rain has made room. */
 export function spread({ known }: Block, by: number, season: number): void {
   const { ph } = known;
