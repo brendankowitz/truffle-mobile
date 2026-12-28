@@ -601,7 +601,8 @@ it('shows how the morning goes by and what the dog is doing while nothing else h
   const lead = (x: number): void => { (StageStub.last.toField as unknown as { mockReturnValue: (spot: object) => void }).mockReturnValue({ x, y: 30 }); game.press(0, 0); };
   for (let i = 0; i < 300; i += 1) { lead(i % 100 < 50 ? 8 : 92); act(() => { frame(1 / 30); }); expect(Math.abs(Number(meter.getAttribute('aria-valuenow')) - hunt.left * 100)).toBeLessThanOrEqual(1); }
   expect(before - hunt.left).toBeGreaterThan(0.1);
-  expect(drawn.mock.calls.length).toBeLessThan(20);
+  // A quarter of it goes by in these ten seconds, and each hundredth is shown once.
+  expect(drawn.mock.calls.length).toBeLessThan(30);
   // The scent is lost again without a sound.
   Object.assign(hunt, { scent: 0.9 });
   act(() => { frame(1 / 30); game.seeFresh(); });

@@ -91,17 +91,17 @@ it('goes the same way as ever for a run with Mudge or a hired dog', () => {
 // The ticks, the truffles found, their mean worth, and a digest of every step.
 it('goes the same way as ever for a morning with Mudge or a hired dog', () => {
   expect(MORNINGS.map(([who, seed]) => `${who} ${seed}: ${morning(seed, who).join(' ')}`)).toEqual([
-    'mudge 1: 3179 3 0.5499999999999999 3490252029',
-    'mudge 2: 3246 2 0.45 4204339110',
-    'mudge 3: 2608 3 0.5499999999999999 3275692410',
-    'mudge 4: 3298 4 0.6 1041475217',
-    'mudge 5: 2873 1 0.45 1991172076',
-    'mudge 6: 2583 1 0.75 1178896078',
-    'hire 1: 3179 3 0.5499999999999999 3490252029',
-    'hire 2: 3404 3 0.45 298617634',
-    'hire 3: 2608 3 0.5499999999999999 3275692410',
-    'hire 4: 3298 4 0.6 1041475217',
-    'hire 5: 2805 1 0.45 3981349122',
-    'hire 6: 2583 1 0.75 1178896078',
+    'mudge 1: 1862 3 0.5499999999999999 4160088995',
+    'mudge 2: 1629 1 0.45 3210222705',
+    'mudge 3: 1302 2 0.6 3292501526',
+    'mudge 4: 1986 4 0.6 3369537938',
+    'mudge 5: 1606 1 0.45 977417144',
+    'mudge 6: 1298 1 0.75 3842516653',
+    'hire 1: 1862 3 0.5499999999999999 4160088995',
+    'hire 2: 1812 2 0.45 255226930',
+    'hire 3: 1302 2 0.6 3292501526',
+    'hire 4: 1986 4 0.6 3369537938',
+    'hire 5: 1517 1 0.45 470727625',
+    'hire 6: 1298 1 0.75 3842516653',
   ]);
 });

@@ -59,7 +59,7 @@ export const hasFruit = (state: GameState): boolean => seasonOf(state.season) ==
 /** Whether anybody can still go looking in a block this winter. There may be nothing there. */
 export const canHunt = (state: GameState, { id, tree }: Block): boolean => tree !== null && hasFruit(state) && !state.sold && !state.hunted.includes(id);
 /** How many truffles lie in the rows of a block. */
-export const truffleCount = (kg: number): number => (kg <= 0.004 ? 1 : Math.min(7, 3 + Math.floor(kg * 2)));
+export const truffleCount = (kg: number): number => Math.min(4, 1 + Math.floor(kg));
 
 function doJob(state: GameState, job: JobId, ids: readonly number[], tree: Tree, stock: Stock): void {
   const blocks = [...new Set(ids)].map((id) => state.blocks[id]).filter((block) => block !== undefined).filter((block) => fits(state, job, block)), bill = billOf(state, job, blocks.length, stock);
@@ -164,7 +164,7 @@ const weigh = (kg: number): number => Math.round(kg * 100) / 100;
 function hunted(state: GameState, result: HuntResult | null): void {
   const { crop } = state, year = state.years.at(-1), block = state.blocks[state.start ?? -1];
   if (crop === null || year === undefined || block === undefined || (result !== null && ![result.found, result.of, result.quality].every((value) => Number.isFinite(value) && value >= 0))) return;
-  const raked = crop.way === 'rake', went = raked ? 1 : result === null ? 0.92 : 0.72 + 0.36 * Math.min(1, result.found / Math.max(4, result.of)), rate = Math.min(0.98, findRate(state, crop.way) * went * state.luck);
+  const raked = crop.way === 'rake', went = raked ? 1 : result === null ? 0.92 : 0.72 + 0.36 * Math.min(1, result.found / Math.max(1, result.of)), rate = Math.min(0.98, findRate(state, crop.way) * went * state.luck);
   // Some of what the player's own companion finds never gets as far as the basket.
   const home = crop.way === 'mudge' && state.dog !== null ? 1 - NATURE[state.dog.name].eats : 1;
   const { black, rival } = cropOf(state, block), kg = black * rate * between(state, 0.88, 1.12);
