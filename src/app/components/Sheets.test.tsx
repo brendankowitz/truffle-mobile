@@ -324,6 +324,11 @@ it.each(WHY)('says why the worst block was %s', (cause, state) => {
   expect(sheet).toHaveTextContent(CAUSES[cause].was);
   expect(sheet).toHaveTextContent(CAUSES[cause].could);
 });
+it.each([
+  ['the poorest block, with what was found there', () => ended({ given: 3.2 }), 'Block A1 was the poorest: in an ordinary year, none would bear less. Over the years, 3.2 kg was found there.'],
+  ['the poorest block, where nothing was found', () => { const state = ended({ given: 0, roots: 10 }); state.blocks[1] = { ...(state.blocks[0] as Block), id: 1, roots: 80, given: 1 }; return state; }, 'Block A1 was the poorest: in an ordinary year, none would bear less. Nothing was ever found there.'],
+  ['the fullest block, where nothing ever came home', () => ended({ given: 0 }), 'Block A1 had the most truffle in the last winter, and none of it came home.'],
+] as const)('says of the block that it shows: %s', (_, state, says) => { expect(replay(state())).toHaveTextContent(says); });
 it.each(['never planted', 'cleared'])('has nothing to say where nothing grows any more, whether it was %s', (how) => {
   const state = Object.assign(newGame(5), { phase: 'work', season: 3 } satisfies Partial<GameState>), job = (command: Command): void => { apply(state, command); state.labour = 6; };
   if (how === 'cleared') { job({ type: 'job', job: 'plant', blocks: [0], tree: 'hazel', stock: 'certified' }); expect(state.blocks[0]?.tree).toBe('hazel'); state.season += 1; job({ type: 'job', job: 'clear', blocks: [0] }); }

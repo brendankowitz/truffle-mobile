@@ -163,7 +163,7 @@ function Over({ game, state }: Props): ReactElement {
     <Sheet title="What the ground knew" name="replay" solid>
       {replay === null ? <p>Nothing is growing here now, so the ground has nothing to say.</p> : (
         <>
-          <p>Block <b>{nameOf(replay.block)}</b> {replay.cause === 'left' ? 'gave nothing at all' : `was the poorest ground. It gave ${replay.given < 0.05 ? 'nothing at all' : `${kilos(replay.given)} kg in all those years`}`}.</p>
+          <p>Block <b>{nameOf(replay.block)}</b> {replay.cause === 'left' ? 'had the most truffle in the last winter, and none of it came home.' : `was the poorest: in an ordinary year, none would bear less. ${replay.given < 0.05 ? 'Nothing was ever found there.' : `Over the years, ${kilos(replay.given)} kg was found there.`}`}</p>
           <div className="under"><Roots share={replay.roots} /><p className="came">{CAUSES[replay.cause].was}</p></div>
           <ol className="notes">{replay.notes.map(({ at, kind, value }) => <li key={kind} className={at === replay.caught ? 'caught' : ''}><small>{whenOf(at)}</small>{NOTE_WORDS[kind](value)}</li>)}</ol>
           <p>{CAUSES[replay.cause].could}</p>
