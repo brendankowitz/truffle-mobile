@@ -69,6 +69,20 @@ export async function pick(page: Page, card = 0): Promise<void> {
   await tap(page, `card-${card}`);
   if (box) await tap(page, 'puppy');
 }
+/**
+ * Leaves a morning to the dog. One may sit at once, and even dig before anybody has said a word: then there is no leaving it
+ * to the dog until that truffle is up. Each look taps once, and no sooner than a tap that is meant.
+ */
+async function morning(page: Page): Promise<void> {
+  const praise = page.getByTestId('praise'), lifting = page.getByTestId('lift'), done = page.getByTestId('done');
+  await expect(async () => {
+    if (await lifting.count() > 0) await lift(page);
+    else if (await praise.count() > 0) await tap(page, 'praise');
+    else if (await done.count() > 0) await tap(page, 'done');
+    else if (await page.getByTestId('skip').count() > 0) await page.getByTestId('skip').tap({ timeout: 2_000 });
+    expect(await phase(page)).not.toBe('hunt');
+  }).toPass({ intervals: [600], timeout: 90_000 });
+}
 /** Answers whatever lies over the orchard, until there is work again or the run is over. Returns what it met. */
 export async function settle(page: Page): Promise<string[]> {
   const met: string[] = [];
@@ -79,21 +93,17 @@ export async function settle(page: Page): Promise<string[]> {
     met.push(now);
     if (now === 'evening') await pick(page);
     else if (now === 'event') { if (there.includes('choice-0')) await answer(page); else await tap(page, there.includes('guess-true') ? 'guess-true' : 'goon'); }
-    else if (now === 'hunt') {
-      // A dog may sit at once, and then there is no leaving it to the dog.
-      await expect(page.locator('[data-testid=skip]:enabled, [data-testid=praise]')).toBeVisible();
-      await sure(page, await page.getByTestId('praise').count() > 0 ? 'home' : 'skip');
-    }
+    else if (now === 'hunt') await morning(page);
     else if (now === 'lifeline') await sure(page, 'way-share');
     else if (now === 'won') await tap(page, 'stay');
   }
   throw new Error(`There is no end to it: ${met.join(', ')}`);
 }
 /** Ends the season, also when truffles are left in the ground, and answers what comes of it. */
-export async function endSeason(page: Page): Promise<string[]> {
-  // On a short screen the choice of a block for a hunt takes the place of the button.
+export async function endSeason(page: Page): Promise<string[]> { await leaveChoice(page); await sure(page, 'end'); return settle(page); }
+/** On a short screen the choice of a block for a hunt takes the place of the button that ends the season. */
+export async function leaveChoice(page: Page): Promise<void> {
   if (await page.getByTestId('setout').count() > 0 && !await page.getByTestId('end').isVisible()) await press(page.getByRole('button', { name: /^(Back|Change or stop)$/ }));
-  await sure(page, 'end'); return settle(page);
 }
 /** Sends somebody looking for truffles, from a block that is tapped on the picture. */
 export async function setOut(page: Page, way: 'mudge' | 'hire' | 'rake', block = 9): Promise<void> {

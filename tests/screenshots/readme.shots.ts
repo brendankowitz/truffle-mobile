@@ -80,6 +80,6 @@ test('lift', async ({ page }) => {
   await page.mouse.up();
   await snap(page, 'lift');
 });
-test('market', async ({ page }) => { await goOn(page, when({}, scales)); await comes(page, 'market'); await snap(page, 'market'); });
+test('market', async ({ page }) => { await goOn(page, when({}, scales)); await tap(page, 'market'); await snap(page, 'market'); });
 test('won', async ({ page }) => { await goOn(page, at('won')); await comes(page, 'won'); await snap(page, 'won'); });
 test('knew', async ({ page }) => { await goOn(page, when({ doses: 2, top: false }, sour)); await comes(page, 'over'); await tap(page, 'ground'); await snap(page, 'knew'); });

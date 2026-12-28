@@ -6,7 +6,7 @@ import type { GameState } from '@game/state';
 import { carryFrom } from '@progress/profile';
 import { CAUSES, ENDINGS, LIFELINE_WORDS } from '../../src/story/endings';
 import { dollars } from '../../src/app/words';
-import { answer, begin, comes, endSeason, job, pick, press, setOut, settle, sure, tab, tap, tapBlock } from './playing';
+import { answer, begin, comes, endSeason, job, leaveChoice, pick, press, setOut, settle, sure, tab, tap, tapBlock } from './playing';
 import { after, at, goOn, kept } from './saves';
 
 /** From the last page of a run to the title, by way of the replay and the notebook. `last` is the same orchard at its end in node. */
@@ -16,7 +16,7 @@ async function closeTheGate(page: Page, last: GameState): Promise<void> {
   await expect(page.getByRole('dialog', { name: ENDINGS[ending].title })).toBeVisible();
   await tap(page, 'ground');
   const replay = page.getByRole('dialog', { name: 'What the ground knew' });
-  await expect(replay).toContainText(/Block [A-E][1-4] gave the least/);
+  await expect(replay).toContainText(/Block [A-E][1-4] (was the poorest|had the most truffle)/);
   // The cause, how it could have been caught, and the season in which each thing happened out of sight.
   await expect(replay).toContainText(CAUSES[cause].was);
   await expect(replay).toContainText(CAUSES[cause].could);
@@ -55,12 +55,13 @@ test('one run from the gate to the end, with whatever comes', async ({ page }) =
     for (const one of await endSeason(page)) met.add(one);
   }
   await winter();
+  await leaveChoice(page);
   await sure(page, 'end');
   await comes(page, 'evening');
   const evening = (await kept(page)).run;
   if (evening === null) throw new Error('The last evening was not saved');
   await pick(page);
-  expect([...met].sort()).toEqual(['evening', 'event', 'first', 'hunt', 'lifeline', 'market']);
+  expect([...met].sort()).toEqual(['evening', 'event', 'first', 'hunt', 'lifeline']);
   await comes(page, 'over');
   await closeTheGate(page, after(evening, { type: 'card', pick: 0 }));
   const { carry, bestKg, run } = await kept(page);
@@ -168,6 +169,6 @@ for (const [id, choice] of [['pigs', 2], ['wrong', 0], ['cabbage', 2]] as const)
     await tap(page, `guess-${{ pigs: 'true', wrong: 'inspired', cabbage: 'tall' }[id]}`);
     await expect(page.getByText('You had it right.')).toBeVisible();
     await tap(page, 'goon');
-    await comes(page, id === 'wrong' ? 'market' : 'work');
+    await comes(page, 'work');
   });
 }

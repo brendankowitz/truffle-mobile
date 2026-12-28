@@ -4,10 +4,10 @@ import { expect, test, type Page } from '@playwright/test';
 import { COMPANIONS, type Companion } from '@game/content';
 import { newGame } from '@game/newGame';
 import type { GameState } from '@game/state';
-import { newProfile, type Profile } from '@progress/profile';
+import { newProfile, parseProfile, type Profile } from '@progress/profile';
 import { CALLED, natureOf } from '../../src/story/companions';
 import { begin, comes, ease, lead, setOut, settle, sure, tab, tap } from './playing';
-import { after, at, goOn, kept, KEY, morningOf, walk, type Moment } from './saves';
+import { after, at, dig, goOn, kept, KEY, morningOf, walk, type Moment } from './saves';
 
 const PATIENT: Partial<Profile> = { settings: { ...newProfile().settings, patient: true, calm: true } };
 const having = (moment: Moment, who: Companion): GameState => { const run = at(moment); if (run.dog === null) throw new Error('Nobody lives there'); return { ...run, dog: { ...run.dog, name: who } }; };
@@ -39,7 +39,7 @@ for (const who of COMPANIONS) test.describe(who, () => {
     expect(dog?.schooling).toBeGreaterThan(0);
   });
   test('goes looking on a winter morning', async ({ page }) => {
-    const run = having('winter', who), first = walk(morningOf(after(run, { type: 'harvest', way: 'mudge', block: 9 }), { patient: true }));
+    const run = having('winter', who), twin = morningOf(after(run, { type: 'harvest', way: 'mudge', block: 9 }), { patient: true }), first = walk(twin);
     await goOn(page, run, PATIENT);
     await expect(page.getByTestId('way-mudge')).toContainText(name);
     await setOut(page, 'mudge', 9);
@@ -47,8 +47,10 @@ for (const who of COMPANIONS) test.describe(who, () => {
     await expect(said(page)).toHaveText(`${The} sits down on the spot.`);
     await tap(page, 'praise'); await ease(page);
     await expect(page.getByText('1 truffle', { exact: true })).toBeVisible();
-    await sure(page, 'home');
-    await comes(page, 'market');
+    // Where that was the only one, the basket comes up by itself.
+    dig(twin);
+    if (twin.over) await tap(page, 'done'); else await sure(page, 'home');
+    await comes(page, 'work');
   });
   test('comes along into the next orchard', async ({ page }) => {
     await goOn(page, having('nearlyWon', who));
@@ -184,7 +186,8 @@ const OLD = {
 } as const;
 for (const [version, text] of Object.entries(OLD)) test(`a save of ${version} with Mudge goes on as before`, async ({ page }) => {
   await page.addInitScript(([key, value]) => { if (localStorage.getItem(key) === null) localStorage.setItem(key, value); }, [KEY, text] as const);
-  const { run } = JSON.parse(text) as Profile;
+  // As the game reads it: a morning of the older rules is one of the newer by then.
+  const { run } = parseProfile(text).profile;
   await page.goto('./');
   await tap(page, 'continue');
   await comes(page, run?.phase ?? '');
@@ -192,7 +195,11 @@ for (const [version, text] of Object.entries(OLD)) test(`a save of ${version} wi
   // The older one was laid down on a morning.
   if (run?.phase === 'hunt') { await sure(page, 'skip'); await settle(page); }
   await tab(page, 'Kennel');
-  await expect(page.locator('.kennel').getByText('Mudge', { exact: true })).toBeVisible();
-  await expect(page.locator('.kennel > img')).toHaveAttribute('src', /kennel-mudge/);
+  // A winter with blocks to search asks who goes, and any other shows the companion at home.
+  if (await page.getByTestId('way-mudge').count() > 0) await expect(page.getByTestId('way-mudge')).toContainText('Mudge');
+  else {
+    await expect(page.locator('.kennel').getByText('Mudge', { exact: true })).toBeVisible();
+    await expect(page.locator('.kennel > img')).toHaveAttribute('src', /kennel-mudge/);
+  }
   expect((await kept(page)).run?.dog?.name).toBe('mudge');
 });

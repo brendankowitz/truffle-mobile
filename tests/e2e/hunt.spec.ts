@@ -1,6 +1,6 @@
 /** Mornings with a dog. The saves fix the ground, so a test knows where the truffles lie and leads the dog straight there. */
 import { expect, test, type Page } from '@playwright/test';
-import { stepHunt } from '@game/hunt';
+import { resultOf, stepHunt } from '@game/hunt';
 import { canHunt } from '@game/step';
 import { nameOf } from '@render/layout';
 import { newProfile } from '@progress/profile';
@@ -31,9 +31,9 @@ test('the dog sits where a truffle lies, waits for praise, and a slow hand lifts
   // Home early, with the one that was found.
   dig(twin);
   await sure(page, 'home');
-  await comes(page, 'market');
-  const { run } = await kept(page), { worth } = GRADES[twin.grades[0] ?? 'pieces'];
-  expect(run?.crop?.quality).toBeCloseTo(0.4 + 0.6 * worth, 5);
+  await comes(page, 'work');
+  // The basket may hold another block's truffle too, so it is the one that node makes of the same morning.
+  expect((await kept(page)).run?.crop).toEqual(after(state, { type: 'hunted', result: resultOf(twin) }).crop);
 });
 
 test('everything can be found, and a pull that is too fast shows in the basket', async ({ page }) => {
@@ -55,16 +55,19 @@ test('everything can be found, and a pull that is too fast shows in the basket',
   for (const behind of ['.head', '.dock']) await expect(page.locator(behind)).toHaveAttribute('inert');
   await expect(basket.getByRole('listitem')).toHaveText(twin.grades.map((grade) => GRADES[grade].name));
   await tap(page, 'done');
-  await comes(page, 'market');
+  await comes(page, 'work');
+  // Home in the Kennel, with what came of it.
+  await expect(page.getByTestId('found')).toContainText('in the basket');
 });
 
 test('the dog can be left to it, and the harvest is sold all the same', async ({ page }) => {
   const state = at('hunt');
   await goOn(page, state);
   await sure(page, 'skip');
-  await comes(page, 'market');
+  await comes(page, 'work');
   const left = after(state, { type: 'hunted', result: null });
   expect((await kept(page)).run?.crop).toEqual(left.crop);
+  await tap(page, 'market');
   await tap(page, 'sell');
   await comes(page, 'work');
   await expect.poll(async () => (await kept(page)).run?.cash).toBe(after(left, { type: 'sell' }).cash);
@@ -75,7 +78,8 @@ test('the very first truffle is looked at before it is weighed', async ({ page }
   await sure(page, 'skip');
   await expect(page.getByRole('dialog', { name: 'The first one' })).toBeVisible();
   await tap(page, 'first');
-  await expect(page.getByRole('dialog', { name: /Market|The wrong truffle/ })).toBeVisible();
+  await comes(page, 'work');
+  await expect(page.getByTestId('market')).toBeVisible();
 });
 
 test('a morning starts in the Kennel, from the block that was tapped', async ({ page }) => {
@@ -169,8 +173,8 @@ test('a dog that nobody praises digs by itself, and nicks the truffle', async ({
   walk(whole); dig(whole);
   expect(twin.grades).not.toEqual(whole.grades);
   await sure(page, 'home');
-  await comes(page, 'market');
-  expect((await kept(page)).run?.crop?.quality).toBeCloseTo(0.4 + 0.6 * GRADES[twin.grades[0] ?? 'pieces'].worth, 5);
+  await comes(page, 'work');
+  expect((await kept(page)).run?.crop).toEqual(after(state, { type: 'hunted', result: resultOf(twin) }).crop);
 });
 
 test('whoever plays with keys can lift a truffle for any dog', async ({ page }) => {
