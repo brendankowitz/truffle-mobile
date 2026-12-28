@@ -951,3 +951,11 @@ it('asks End season afresh after a hunt, so that one tap never sells what it did
   tap('end');
   expect([state.phase, state.crop === null]).toEqual(['work', false]);
 });
+it('shows the companion again once every block has been searched and nothing came home', async () => {
+  const run = fresh(), planted = run.blocks.filter((block) => block.tree !== null).map(({ id }) => id);
+  Object.assign(run, { dog: newDog(), hunted: planted, crop: { black: 0, over: 0, unripe: 0, rival: 0, quality: 1, way: 'rake' } satisfies Crop });
+  await at(run, 'Kennel');
+  expect(screen.getByTestId('train')).toBeVisible();
+  expect(screen.getByTestId('play')).toBeVisible();
+  expect(screen.getByTestId('hunts').textContent).toBe('Nothing more to dig this winter. The basket is empty.');
+});

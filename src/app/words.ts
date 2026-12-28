@@ -1,4 +1,5 @@
 /** How numbers and seasons are put. */
+import { canHunt } from '@game/step';
 import { GOAL, seasonOf, TREES, yearOf, YEARS, type Season } from '@game/content';
 import { ageOf } from '@game/ground';
 import type { Block, Crop, GameState } from '@game/state';
@@ -19,6 +20,8 @@ export function inBasket(kg: number): string {
 }
 /** Whether there is anything in it to take to market. */
 export const laden = (crop: Crop | null): boolean => crop !== null && crop.black + crop.over + crop.unripe + crop.rival > 0;
+/** Whether the Kennel is taken up by the hunt: a basket to weigh, or a block that can still be searched. Only then is the companion not there to be taught. */
+export const huntOn = (state: GameState): boolean => laden(state.crop) || state.blocks.some((block) => canHunt(state, block));
 export const count = (n: number, one: string, more = `${one}s`): string => `${n} ${n === 1 ? one : more}`;
 export const SEASON_NAMES: Readonly<Record<Season, string>> = { spring: 'Spring', summer: 'Summer', autumn: 'Autumn', winter: 'Winter' };
 export const whenOf = (season: number): string => `${SEASON_NAMES[seasonOf(season)]}, year ${yearOf(season)}`;
@@ -46,10 +49,11 @@ export function searchedWords(block: Block, { season, hunted }: GameState): stri
  * For the Kennel while it offers no hunt: when the next one comes. It says no more than the season and the basket show, and nothing of how often one can go out.
  * The `line` is short enough to stay on one with large text on the smallest screen. There is no room for `more` there.
  */
-export function huntWhen({ season, sold, firstTruffle, blocks }: GameState): { readonly line: string; readonly more: string } {
+export function huntWhen({ season, sold, hunted, firstTruffle, blocks }: GameState): { readonly line: string; readonly more: string } {
   const winter = seasonOf(season) === 'winter', last = yearOf(season) >= YEARS - 1, never = firstTruffle === null ? 'Hazel from about year 4 or 5, oak later.' : '';
   // Another winter is promised only where a tree will be old enough for it: all may have been cleared and planted again since the sale.
   if (winter && sold) return { line: !last && blocks.some((block) => oldEnough(block, season + 4)) ? 'The harvest is in. Next one next winter.' : 'The harvest is in.', more: '' };
+  if (winter && hunted.length > 0) return { line: 'Nothing more to dig this winter. The basket is empty.', more: '' };
   if (winter) return { line: 'Nothing to dig. End the season.', more: last ? '' : never };
   return { line: 'Hunts come in winter, once trees bear.', more: never };
 }

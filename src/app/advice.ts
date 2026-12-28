@@ -7,7 +7,7 @@ import type { GameState } from '@game/state';
 import { billOf, fits, hasFruit } from '@game/step';
 import { CALLED } from '../story/companions';
 import type { Person } from '../story/people';
-import { count, dollars } from './words';
+import { count, dollars, huntOn } from './words';
 
 export interface Advice { readonly who: Person; readonly line: string; /** For whoever taps. */ readonly more: string; /** Good news or a joke, which whoever says it may smile at. All else is told with a straight face, so a line that nobody thought about hurts nobody. */ readonly glad: boolean }
 const say = (who: Person, line: string, more: string, glad = false): Advice => ({ who, line, more, glad });
@@ -39,7 +39,7 @@ export function adviceFor(state: GameState): Advice {
   if ((unproven || old > 0) && year >= 2 && year % 2 === 0 && when !== 'winter') return say('pip', unproven ? 'Some time, a soil test would show what the lime did.' : 'Rain washes lime out. When did you last test the soil?', 'A soil test is cheap: $25 a block, and one labour does ten. What you do not measure, you find out at harvest.');
   if (bare > 0 && when !== 'summer' && year < 4) return say('pip', `${count(bare, 'block is', 'blocks are')} still bare.`, 'A tree planted now fruits a year sooner than one planted next year. That is most of what there is to know about trees.');
   if (state.dog === null && year >= 1 && year <= 5) return say('ferris', '“You won’t need a dog. You have me.”', `Raising a companion of your own takes about four to seven seasons, with a lesson in each, so the time is now. You can hire a dog instead, each morning. Dr Pip wishes it to be known that Ferris is not a dog.`, true);
-  if (state.dog !== null && state.dog.lessons === 0 && state.dog.schooling < 5) return say('pip', `${CALLED[state.dog.name].The} is staring at the training tin.`, `One lesson a season is plenty. ${CALLED[state.dog.name].The} is ${['learning the scent', 'on buried targets', 'working beside a mentor', 'nearly ready to hunt alone'][stageOf(state.dog)] ?? 'learning'}. Play builds trust, and trust makes the signals clearer.`, true);
+  if (state.dog !== null && state.dog.lessons === 0 && state.dog.schooling < 5 && !huntOn(state)) return say('pip', `${CALLED[state.dog.name].The} is staring at the training tin.`, `One lesson a season is plenty. ${CALLED[state.dog.name].The} is ${['learning the scent', 'on buried targets', 'working beside a mentor', 'nearly ready to hunt alone'][stageOf(state.dog)] ?? 'learning'}. Play builds trust, and trust makes the signals clearer.`, true);
   if (planted.some(({ tended }) => !tended) && (when === 'spring' || when === 'summer')) return say('pip', 'Weeds are drinking what the trees should have.', 'Weed and prune once a year. The roots spread four times as fast under trees that are looked after.');
   if (planted.some(({ known }) => known.roots === null) && year >= 1 && year <= 5) return say('pip', 'We are guessing about the roots. I dislike guessing.', 'A root test costs $90 a block. It shows how much truffle is there, whether something else is, and if spore traps would help.');
   const rings = blocks.filter(({ brule }) => brule).length;

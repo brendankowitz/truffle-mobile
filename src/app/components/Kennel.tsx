@@ -7,7 +7,7 @@ import { canHunt, HUNT_LABOUR } from '@game/step';
 import { nameOf } from '@render/layout';
 import { CALLED } from '../../story/companions';
 import type { Game } from '../Game';
-import { dollars, gaveNow, huntWhen, inBasket, laden, onScales, weighed } from '../words';
+import { dollars, gaveNow, huntOn, huntWhen, inBasket, laden, onScales, weighed } from '../words';
 import { Animal } from './Animal';
 import { Chooser } from './Chooser';
 import { Meter, Picture } from './Parts';
@@ -18,7 +18,7 @@ export function Kennel({ game, state, still }: { readonly game: Game; readonly s
   const { dog } = state, tired = state.labour < 1;
   // The work with a dog comes up where it was bought, and the first lesson of a season makes that button wider.
   useSlipsWhen(dog === null ? 'none' : dog.lessons === 0 ? 'fresh' : 'taught');
-  if (state.crop !== null || state.blocks.some((block) => canHunt(state, block))) return <Harvest game={game} state={state} still={still} />;
+  if (huntOn(state)) return <Harvest game={game} state={state} still={still} />;
   const { line, more } = huntWhen(state), when = <p className="aside hunts" data-testid="hunts">{line}{more !== '' && <span className="more"> {more}</span>}</p>;
   if (dog === null) return <><Chooser price={PUPPY} off={state.cash < PUPPY} patient={game.profile.settings.patient} still={still} look={() => { game.sound('tap'); }} bring={(who) => { game.do({ type: 'buy', what: 'puppy', who }); game.speak(); }} />{when}</>;
   return (
