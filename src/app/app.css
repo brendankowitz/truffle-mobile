@@ -8,7 +8,7 @@ body { position: fixed; inset: 0; }
    (bug 313800), it shows the root's colour, so that is the dock's while nothing lies over the dock. The page itself
    covers the root everywhere else. */
 @supports (height: 100dvh) {
-  /* From iOS 26 on, an iPhone lays a blur over the top of a game from the home screen, and some way below its status bar.
+  /* From iOS 26 on, an iPhone seems to lay a blur over the top of a game from the home screen, and some way below its status bar.
      Nothing in a page takes it away under a status bar that the page lies behind. `--blur` keeps what is read below most of it. */
   :root { --screen: 100dvh; }
   @media (display-mode: standalone), (display-mode: fullscreen) {

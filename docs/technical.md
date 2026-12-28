@@ -281,6 +281,8 @@ The portraits are not in this table, because the page holds them and not the can
 
 A game opened from the home screen of an iPhone can be laid out one status bar too short. `--screen` in `app.css` asks for the full height there. No test here can show that this works, but on a real iPhone, opened from the home screen, the game does fill the screen.
 
+From iOS 26 on, an iPhone seems to lay a blur over the top of a game opened from the home screen, reaching some way below the status bar. This goes by bug reports and was not seen on a phone here. A page that lies behind the status bar cannot take it away, so `--blur` in `app.css` moves the header and the sheets down by two fifths of the status bar's height, clear of most of it. In a browser tab it is 0.
+
 ## Saves
 
 Everything is in one entry of `localStorage`, `trufflewick.profile.1`: the open run, the Almanac, the player's note, the settings, and what goes along to the next orchard. It is written after every command and when the game is put away.
