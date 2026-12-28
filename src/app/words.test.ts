@@ -1,6 +1,10 @@
 import { expect, it } from 'vitest';
 import { GOAL } from '@game/content';
-import { kilos } from './words';
+import { kilos, markOf } from './words';
+
+it('writes on a searched block what it gave in few signs, and nothing where that is not known', () => {
+  expect([undefined, 0, 0.03, 0.4, 2.14, 12.3].map(markOf)).toEqual(['', '0', '<0.1', '0.4', '2.1', '12']);
+});
 
 it('says a weight as short as it can, but never as the goal before it is reached', () => {
   expect([0.04, 0.05, 9.94, 9.96, 10.4, 15.5, 19.49, 20, 20.4, 20.5].map(kilos)).toEqual(['0', '0.1', '9.9', '10', '10', '16', '19', '20', '20', '21']);

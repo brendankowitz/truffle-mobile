@@ -16,7 +16,7 @@ export interface Look {
   readonly open: readonly number[] | null;
   readonly marked: readonly number[];
   readonly chosen: number | null;
-  /** The blocks that were searched this winter, and what is written on each. */
+  /** The blocks that were searched this winter, and what each gave: kilos without the unit, or nothing where that is not known. */
   readonly searched: ReadonlyMap<number, string>;
   /** The block that the keys are on. */
   readonly focused: number | null;
@@ -34,7 +34,7 @@ const INK = 0x231b18, PAPER = 0xf4eedd, OCHRE = 0xe0a030, LEAF = 0x4f7a3a;
 /** The outline of all the blocks together, a little wider than they are. */
 const CORNERS = [[0, 1], [3, 2], [19, -1], [16, -2]].flatMap(([id = 0, side = 0]) => { const { x, y } = placeOf(id); return Math.abs(side) === 1 ? [x, y - side * HALF.h * 1.16] : [x + (side / 2) * HALF.w * 1.16, y]; });
 
-interface Plot { readonly at: Container; readonly tile: Sprite; readonly ring: Sprite; /** Its trees, and those before them while a show turns one into the other. */ readonly stand: Container; readonly tree: Sprite; readonly gone: Sprite; readonly roots: Sprite; readonly rival: Sprite; readonly words: Text; readonly bare: Graphics; readonly mark: Graphics; readonly flies: Container; shown: string }
+interface Plot { readonly at: Container; readonly tile: Sprite; readonly ring: Sprite; /** Its trees, and those before them while a show turns one into the other. */ readonly stand: Container; readonly tree: Sprite; readonly gone: Sprite; readonly roots: Sprite; readonly rival: Sprite; readonly words: Text; readonly done: Container; readonly kg: Text; readonly tick: Graphics; readonly bare: Graphics; readonly mark: Graphics; readonly flies: Container; shown: string }
 /** Moves a block's flies to where they are at a time. */
 const swarm = (flies: Container, time: number): void => { flies.children.forEach((fly, i) => { const a = time * (1.6 + i * 0.23) + i * 2.4; fly.position.set(Math.sin(a) * (10 + i * 2.5), Math.cos(a * 1.7) * 6 - i * 3); }); };
 interface Puff { readonly dot: Graphics; x: number; y: number; up: number; left: number }
@@ -87,22 +87,26 @@ export class Orchard {
     const fly = new GraphicsContext();
     for (const side of [-1, 1]) fly.ellipse(side * 3, -2, 2.7, 1.8).fill(PAPER).stroke({ color: INK, width: 1 });
     fly.ellipse(0, 0, 1.7, 2.7).fill(INK);
-    const floor = new Container(), trees = new Container(), marks = new Container(), labels = new Container();
+    const floor = new Container(), trees = new Container(), marks = new Container(), swarms = new Container(), labels = new Container();
     for (const id of BACK_TO_FRONT) {
       const at = placeOf(id), tile = new Sprite(), ring = art.sprite('brule'), roots = art.sprite('roots-0'), rival = art.sprite('roots-1'), tree = new Sprite(), gone = new Sprite(), stand = new Container(), bare = new Graphics(), mark = new Graphics(), flies = new Container(), top = new Container(), base = new Container();
-      const words = new Text({ text: '', style: { fontFamily: 'Vollkorn', fontWeight: '900', fontSize: 34, fill: PAPER, stroke: { color: INK, width: 8, join: 'round' }, align: 'center', lineHeight: 32 } });
-      words.anchor.set(0.5); words.scale.set(0.5); words.position.copyFrom(at); labels.addChild(words);
+      const style = { fontFamily: 'Vollkorn', fontWeight: '900', fontSize: 34, fill: PAPER, stroke: { color: INK, width: 8, join: 'round' }, align: 'center' } as const, words = new Text({ text: '', style }), kg = new Text({ text: '', style }), done = new Container(), tick = new Graphics();
+      words.anchor.set(0.5); words.scale.set(0.5); words.position.copyFrom(at); kg.anchor.set(0, 0.5); kg.scale.set(0.5);
+      // A drawn tick, as not every face has one.
+      for (const [color, width] of [[INK, 7], [PAPER, 3.5]] as const) tick.moveTo(-6, 0).lineTo(-2, 5).lineTo(7, -6).stroke({ color, width, cap: 'round', join: 'round' });
+      done.visible = false; done.position.copyFrom(at); done.addChild(tick, kg); labels.addChild(words, done);
       base.addChild(tile, ring, roots, rival); base.position.copyFrom(at); floor.addChild(base);
       for (let i = 0; i < 5; i += 1) flies.addChild(new Graphics(fly));
       swarm(flies, 0);
       gone.visible = false; stand.addChild(gone, tree); stand.position.copyFrom(at); trees.addChild(stand);
-      top.addChild(bare, mark, flies); top.position.copyFrom(at); marks.addChild(top);
-      this.#plots[id] = { at: top, tile, ring, stand, tree, gone, roots, rival, words, bare, mark, flies, shown: '' };
+      top.addChild(bare, mark); top.position.copyFrom(at); marks.addChild(top);
+      flies.position.copyFrom(at); swarms.addChild(flies);
+      this.#plots[id] = { at: top, tile, ring, stand, tree, gone, roots, rival, words, done, kg, tick, bare, mark, flies, shown: '' };
     }
     this.#gate.scale.set(0.62 / 3); this.#gate.position.set(-24, 166);
     this.#passing = new Passing(art, trees);
     const { shadows, air, front } = this.#passing;
-    this.#world.addChild(this.#land, this.#oldLand, this.#shade, this.#pipes, this.#passing.clouds, this.#passing.back, back, floor, trees, shadows, far, this.#passing.gate, near, this.#leaf, this.#gate, front, air, this.#puffLayer, marks, labels);
+    this.#world.addChild(this.#land, this.#oldLand, this.#shade, this.#pipes, this.#passing.clouds, this.#passing.back, back, floor, trees, shadows, far, this.#passing.gate, near, this.#leaf, this.#gate, front, air, this.#puffLayer, marks, swarms, labels);
     this.view.addChild(this.#heavens.view, this.#world, this.#weather);
     this.#lit = [this.#heavens.view, this.#land, this.#oldLand, this.#pipes, this.#passing.clouds, this.#passing.back, ...this.#fence, floor, trees, this.#passing.gate, this.#gate, front, air];
     // Not only the ticker draws: a canvas of another size is drawn at once.
@@ -171,8 +175,10 @@ export class Orchard {
       plot.stand.alpha = below ? 0.09 : look.clues === 'plain' ? 0.22 : look.open !== null && !marked ? 0.72 : 1;
       plot.roots.visible = below && known.roots !== null; const roots = rootsOf(mid); this.#art.dress(plot.roots, roots.name); plot.roots.tint = roots.tint;
       plot.rival.visible = below && bad; plot.rival.tint = 0xe58a78; plot.rival.scale.set(-0.17, 0.17); plot.rival.alpha = 0.85;
-      const ph = known.ph === null ? '' : known.ph.value.toFixed(1); plot.words.visible = below || searched; plot.words.text = done ?? (ph === '' && known.roots === null ? '?' : ph); plot.words.alpha = below && ph === '' && known.roots === null ? 0.5 : 1; plot.words.tint = searched || known.ph === null ? 0xffffff : known.ph.value < 7 ? 0xff9d86 : known.ph.value < 7.5 ? 0xffd58a : known.ph.value <= 8.3 ? 0xcdf0a4 : 0xffd58a;
-      plot.flies.visible = block.flies && !below && !searched && look.clues !== 'off'; plot.flies.y = look.clues === 'plain' ? -4 : -14; plot.flies.scale.set(look.clues === 'plain' ? 1.3 : 1);
+      const ph = known.ph === null ? '' : known.ph.value.toFixed(1); plot.words.visible = below; plot.words.text = ph === '' && known.roots === null ? '?' : ph; plot.words.alpha = below && ph === '' && known.roots === null ? 0.5 : 1; plot.words.tint = known.ph === null ? 0xffffff : known.ph.value < 7 ? 0xff9d86 : known.ph.value < 7.5 ? 0xffd58a : known.ph.value <= 8.3 ? 0xcdf0a4 : 0xffd58a;
+      this.#done(plot, done);
+      // They are what somebody chooses by, so then they are large: each fly, and not the room they dance in, or they would be over the next block.
+      plot.flies.visible = block.flies && !below && !searched && look.clues !== 'off'; plot.flies.y = placeOf(block.id).y + (look.clues === 'plain' ? -4 : -14); for (const one of plot.flies.children) one.scale.set(look.clues === 'plain' ? 2 : 1);
       this.#bare(plot.bare, !below && !searched && block.brule ? look.clues : 'off');
       this.#mark(plot.mark, { below, open: look.open !== null && open, marked, chosen, searched, focused, empty: block.tree === null && tile === null });
     }
@@ -181,6 +187,14 @@ export class Orchard {
     // Leaves are never quite still, and a gust bends the whole tree.
     if (tree !== null || change !== undefined) plot.stand.skew.x = this.still ? 0 : Math.sin(this.#time * 1.1 + block.id * 0.9) * 0.012 - lean(placeOf(block.id), size);
     if (plot.flies.visible) swarm(plot.flies, this.#time);
+  }
+  /** The tick and the kilos in one short line, so that neighbours stand side by side. */
+  #done({ done, tick, kg }: Plot, gave: string | undefined): void {
+    done.visible = gave !== undefined;
+    if (gave === undefined) return;
+    kg.text = gave;
+    const wide = gave === '' ? 0 : kg.width, left = -(14 + (wide > 0 ? 4 + wide : 0)) / 2;
+    tick.x = left + 7; kg.x = left + 18;
   }
   /** The ring where no grass grows. Over full trees only its near side shows, as it would on the ground. */
   #bare(bare: Graphics, clues: Look['clues']): void {

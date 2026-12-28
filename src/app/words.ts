@@ -6,6 +6,8 @@ export const dollars = (amount: number): string => `${amount < 0 ? '−' : ''}$$
 export const kilos = (kg: number): string => `${kg < 10 ? Math.round(kg * 10) / 10 : kg < GOAL.kg && Math.round(kg) >= GOAL.kg ? Math.floor(kg * 10) / 10 : Math.round(kg)}`;
 /** A weight on the scales. What is there is never nothing, however little. */
 export const weighed = (kg: number): string => (kg > 0 && kilos(kg) === '0' ? 'Under 50 g' : `${kilos(kg)} kg`);
+/** What is written beside the tick on a searched block: no unit, for the room there is. */
+export const markOf = (kg: number | undefined): string => (kg === undefined ? '' : kg > 0 && kilos(kg) === '0' ? '<0.1' : kilos(kg));
 /** What the scales would show of the basket. */
 export const onScales = (crop: Crop | null): number => Math.round(((crop?.black ?? 0) + (crop?.over ?? 0)) * 100) / 100;
 /** Whether there is anything in it to take to market. */

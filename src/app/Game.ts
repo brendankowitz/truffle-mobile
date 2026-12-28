@@ -16,7 +16,7 @@ import type { Cue, CueName } from './audio/cues';
 import { SoundEngine } from './audio/SoundEngine';
 import { newPages } from './pages';
 import { Pull } from './pull';
-import { onScales, weighed } from './words';
+import { onScales, markOf } from './words';
 
 export type Screen = 'loading' | 'failed' | 'title' | 'play' | 'almanac' | 'settings';
 export type Tab = 'ground' | 'farm' | 'kennel' | 'bank';
@@ -241,7 +241,7 @@ export class Game {
   /** What is written on the blocks that have been searched, for as long as that winter lasts. */
   #marks(state: GameState): ReadonlyMap<number, string> {
     if (seasonOf(state.season) !== 'winter' || state.phase === 'evening') return new Map();
-    return new Map(state.hunted.map((id) => { const kg = this.gave.get(id); return [id, kg === undefined ? 'Done' : `Done\n${weighed(kg)}`]; }));
+    return new Map(state.hunted.map((id) => [id, markOf(this.gave.get(id))]));
   }
   readLetter(): void { this.letter = false; this.sound('card'); this.#changed(); }
   seeFirst(): void { this.firstEver = false; this.#changed(); }
