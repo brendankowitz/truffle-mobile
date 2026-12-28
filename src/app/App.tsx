@@ -8,6 +8,7 @@ import { SettingsScreen } from './components/Settings';
 import { Title } from './components/Title';
 import { useSlips } from './components/useSlips';
 import { slips } from './slips';
+import { isWrapped } from './wrapped';
 
 /** Where on the picture a finger is. */
 function where(event: PointerEvent): readonly [number, number] { const box = event.currentTarget.getBoundingClientRect(); return [event.clientX - box.left, event.clientY - box.top]; }
@@ -65,7 +66,7 @@ export function App({ game }: { readonly game: Game }): ReactElement {
       {screen === 'loading' && <div className="over solid"><div className="loading"><p>Opening the gate</p><div className="bar"><i style={{ width: `${game.loaded * 100}%` }} /></div></div></div>}
       {screen === 'failed' && (
         <div className="over solid" role="alert"><div className="sheet">
-          <h2>The game could not start</h2><p>Check your connection and try again. It also needs a browser with 3D graphics turned on.</p>
+          <h2>The game could not start</h2><p>{isWrapped() ? 'Try again. If that does not help, close the app and open it again.' : 'Check your connection and try again. It also needs a browser with 3D graphics turned on.'}</p>
           {/* What fails twice may be the release that is kept. */}
           <button type="button" className="go whole" onClick={() => { if (failed) startAfresh(true); else { setFailed(true); void game.start(); } }}>Try again</button>
         </div></div>

@@ -6,7 +6,7 @@ class Param { value = 1; readonly goals: [number, number][] = []; cancelSchedule
 class Gain { readonly gain = new Param(); connect = <T>(to: T): T => to; disconnect = vi.fn(); }
 class Source { buffer: { readonly name: string; readonly duration: number } | null = null; onended: (() => void) | null = null; readonly start = vi.fn(); readonly stop = vi.fn(); connect = <T>(to: T): T => to; }
 class Context {
-  currentTime = 100;
+  currentTime = 100; state = 'running';
   readonly gains: Gain[] = []; readonly sources: Source[] = [];
   createGain = (): Gain => { const gain = new Gain(); this.gains.push(gain); return gain; };
   createBufferSource = (): Source => { const source = new Source(); this.sources.push(source); return source; };
@@ -79,6 +79,12 @@ it('goes on without a file that is missing or broken, and does not ask for it ag
     expect(heard()).toEqual(['sound/music-warm.mp3?v=1']);
   }
 });
+it('plays what comes without a status, as in the app for iPhones, and not what is no sound', async () => {
+  const bare = (body: string): Response => Object.defineProperties(new Response(body), { status: { value: 0 }, ok: { value: false } });
+  net.mockResolvedValueOnce(bare('broken')).mockResolvedValueOnce(bare('hunt'));
+  sound.play('warm'); await settle(); expect(heard()).toEqual([]);
+  sound.play('hunt'); await settle(); expect(heard()).toEqual(['hunt']);
+});
 it('says one thing at a time, and nothing after a tap', async () => {
   sound.say('pigs'); await settle(); sound.say('won'); await settle();
   expect(context.sources[0]?.stop).toHaveBeenCalled();
@@ -94,7 +100,12 @@ it('tells when a voice begins, and not of one that was stopped before', async ()
   expect(begun).not.toHaveBeenCalled();
   sound.say('won', begun); await settle(); sound.hush(); await vi.advanceTimersByTimeAsync(2000);
   expect(begun, 'it was stopped before its first word').not.toHaveBeenCalled();
-  sound.say('won', begun); await settle(); await vi.advanceTimersByTimeAsync(1000);
+  context.state = 'suspended';
+  sound.say('won', begun); await settle(); await vi.advanceTimersByTimeAsync(5000);
+  expect(begun, 'the phone does not let it be heard yet').not.toHaveBeenCalled();
+  context.state = 'running'; await vi.advanceTimersByTimeAsync(1000);
+  expect(begun, 'it runs, but the voice is still to come').not.toHaveBeenCalled();
+  context.currentTime += 1; await vi.advanceTimersByTimeAsync(5000);
   expect(begun).toHaveBeenCalledOnce();
 });
 it('does not say what comes too late', async () => {

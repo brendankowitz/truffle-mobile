@@ -32,7 +32,7 @@ The design was checked against itself before and while building. It is left as i
 | Flies | They show 15% of the ripe spots, on still mornings only | They dance over most blocks with a rich year, a few with a fair one and none with a poor one. On other mornings there are fewer |
 | Rake | Finds 60% | Finds 40%, nearly half of it unripe |
 | Grants | 10 to 25% of the setup | One card, worth $1,500 |
-| Music | Tightens at harvest | One piece for spring and summer and one for autumn and winter. It falls silent for a hunt, and never tightens |
+| Music | Tightens at harvest | One piece for spring and summer and one for autumn and winter. It falls silent for a hunt and a win, and never tightens |
 | Who hunts for you | Mudge. Several dogs, and pigs that hunt, are left out of the first version | Mudge, a dachshund, a cavalier, a beagle or a piglet, one a run and all at $2,500. The owner asked for them later. See "The five companions" |
 | Event labels | True, Inspired, Tall tale | The buttons say "It happened", "Half and half" and "Tall tale" |
 
@@ -236,7 +236,7 @@ The sun, clouds, gusts and the companion on a walk are decoration. They have a c
 | `stroll.ts` | Where the companion walks. It is never given the orchard. It comes from the shed, goes down the lanes to the gate in front, out to a place before the fence, now and then round the corner to the strip behind it, and home the same way. The gate opens for it and shuts behind it, and it never goes through the fence. It never sits among the trees, because in a hunt that means a truffle |
 | `show.ts` | The orchard behind the title before there is a run. It grows up in 13 parts of 7 seconds and begins again. It shows no lime, water or rings, so it gives no advice |
 | `life.ts` | Puts these together, and has the one still picture for when nothing may move |
-| `Heavens.ts`, `Passing.ts` | Draw it: the sky and hills behind the land, and what passes over it |
+| `Heavens.ts`, `Passing.ts` | Draw it: the sky and hills behind the land, and what passes over it. The rays of the sun turn clockwise, once in four minutes |
 
 - **It never takes a tap**, and the companion stays away while blocks are being picked, while the player looks below, and during a hunt.
 - **With less movement**, asked for in the settings or by the phone, nothing moves, and the same state always gives the same picture.

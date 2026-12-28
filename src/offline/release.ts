@@ -133,18 +133,20 @@ export class Keeper {
   async sound(file: string): Promise<Response> { return (await this.#sound(file)).answer; }
   async #sound(file: string): Promise<Heard> {
     const url = this.#url(file);
-    try { const found = await within(this.#caches.open(this.#sounds).then((cache) => cache.match(url, { ignoreVary: true }))); if (found !== undefined) return { answer: found, kept: true }; } catch { /* The net has it too. */ }
+    // One wait for both, or a voice would come too late. The net has it too.
+    const shelf = await within(this.#caches.open(this.#sounds).then(async (cache) => ({ cache, found: await cache.match(url, { ignoreVary: true }) }))).catch(() => undefined);
+    if (shelf?.found !== undefined) return { answer: shelf.found, kept: true };
     // Its hash is not known here, so it is not kept.
     if (!this.#isListed(file)) return { answer: await this.#fetch(url), kept: false };
-    const coming = this.#coming.get(file) ?? this.#fetchSound(url, this.#release.sounds?.[file]).finally(() => { this.#coming.delete(file); });
+    const coming = this.#coming.get(file) ?? this.#fetchSound(url, shelf?.cache, this.#release.sounds?.[file]).finally(() => { this.#coming.delete(file); });
     this.#coming.set(file, coming);
     const { answer, kept } = await coming;
     return { answer: answer.clone(), kept };
   }
-  async #fetchSound(url: string, integrity = ''): Promise<Heard> {
+  async #fetchSound(url: string, cache: Cache | undefined, integrity = ''): Promise<Heard> {
     const get = (how: RequestCache): Promise<Response> => this.#fetch(url, { integrity, cache: how, priority: 'low' }), answer = await get('default').catch(() => get('reload'));
     // Without room for it, it is still heard.
-    if (answer.ok) try { const cache = await within(this.#caches.open(this.#sounds)); if (cache !== undefined) { await cache.put(url, answer.clone()); return { answer, kept: true }; } } catch { /* It is fetched again another time. */ }
+    if (answer.ok && cache !== undefined) try { await cache.put(url, answer.clone()); return { answer, kept: true }; } catch { /* It is fetched again another time. */ }
     return { answer, kept: false };
   }
   /** Fetches the music and voices that are not here yet, one after the other. It stops at the first that cannot be kept, or a full phone would fetch all the rest in vain at every start. */

@@ -245,11 +245,11 @@ describe('music and voices', () => {
     expect([...shelf.all.keys()]).toEqual([`${FAMILY}one`, `${FAMILY}two`]);
     expect(await read(keeper(shelf, two, gone), 'index.html')).toBe('two index.html');
   });
-  it('come from the net where the storage hangs', async () => {
+  it('come from the net after three seconds where the storage hangs', async () => {
     vi.useFakeTimers();
     const shelf = new Shelf(); shelf.open = () => new Promise(() => undefined);
     const answer = heard(keeper(shelf, one, net('one')), 'sound/a.mp3?v=1');
-    await vi.advanceTimersByTimeAsync(6000);
+    await vi.advanceTimersByTimeAsync(3000);
     expect(await Promise.race([answer, Promise.resolve('nothing')])).toBe('one sound/a.mp3?v=1');
     vi.useRealTimers();
   });

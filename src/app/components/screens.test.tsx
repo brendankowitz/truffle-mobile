@@ -101,6 +101,10 @@ it('says what to do about a save from a newer version, and does not offer to cle
   act(() => { window.dispatchEvent(new StorageEvent('storage', { key: KEY })); });
   expect(screen.queryByTestId('continue')).toBeNull();
   expect(screen.getByText(/newer version/)).toHaveTextContent('This save is from a newer version. Close this window and open the game again. Until then nothing you play here is saved, and nothing is written over it.');
+  vi.stubGlobal('Capacitor', {});
+  act(() => { game.open('settings'); }); act(() => { game.back(); });
+  expect(screen.getByText(/newer version/)).toHaveTextContent('This save is from a newer version. Update the app and open the game again.');
+  Reflect.deleteProperty(window, 'Capacitor'); wait();
   click('Settings'); wait();
   expect(screen.queryByRole('button', { name: 'Clear the save' })).toBeNull();
   expect([game.kept, kept.text]).toEqual([false, JSON.stringify({ version: newProfile().version + 1 })]);
