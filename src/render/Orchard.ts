@@ -39,12 +39,12 @@ interface Plot { readonly at: Container; readonly tile: Sprite; readonly ring: S
  * Flies are gnats in a loose cloud: so many for every block that has any, so that nothing tells how much lies there. Each wanders its
  * own way and now and then breaks out. All of it follows from the time and the block, so a still picture is the same on every visit.
  */
-const GNATS = 14, CLOUD = { w: 20, h: 12, up: 13 } as const;
+const GNATS = 14, GNAT = 0x2d211b, CLOUD = { w: 17, h: 10, up: 12 } as const;
 const swarm = (flies: Container, time: number, id: number): void => {
   flies.children.slice(1).forEach((fly, i) => {
     // Evenly strewn to begin with, by the golden angle, the block's own way round.
-    const out = Math.sqrt((i + 0.5) / GNATS), round = i * 2.39996 + id * 1.3, t = time + id * 1.7, away = 1 + 0.8 * Math.max(0, Math.sin(t * 0.43 + i * 1.9)) ** 12;
-    fly.position.set((Math.cos(round) * out * CLOUD.w + Math.sin(t * (2.1 + (i % 5) * 0.37) + i * 2.4) * 4.5) * away, (Math.sin(round) * out * CLOUD.h + Math.sin(t * (2.7 + (i % 4) * 0.41) + i * 1.1) * 3) * away);
+    const out = Math.sqrt((i + 0.5) / GNATS), round = i * 2.39996 + id * 1.3, t = time + id * 1.7, away = 1 + 0.6 * Math.max(0, Math.sin(t * 0.31 + i * 1.9)) ** 20;
+    fly.position.set((Math.cos(round) * out * CLOUD.w + Math.sin(t * (1.6 + (i % 5) * 0.28) + i * 2.4) * 3.8) * away, (Math.sin(round) * out * CLOUD.h + Math.sin(t * (2 + (i % 4) * 0.31) + i * 1.1) * 2.6) * away);
   });
 };
 interface Puff { readonly dot: Graphics; x: number; y: number; up: number; left: number }
@@ -95,7 +95,7 @@ export class Orchard {
     this.#shade.poly(CORNERS).fill({ color: 0x3b2a22 }).stroke({ color: INK, width: 2 }); this.#shade.alpha = 0;
     // Drawn once, for all of them.
     // A silhouette in one ink: a dot, and wings that are bumps on it. Behind the cloud a pale haze, without which dark ground would swallow it.
-    const fly = new GraphicsContext().ellipse(-1.3, 0.3, 1.1, 0.75).ellipse(1.3, 0.3, 1.1, 0.75).ellipse(0, 0, 1.35, 1.85).fill(INK), haze = new GraphicsContext();
+    const fly = new GraphicsContext().ellipse(-1.3, 0.3, 1.1, 0.75).ellipse(1.3, 0.3, 1.1, 0.75).ellipse(0, 0, 1.35, 1.85).fill(GNAT), haze = new GraphicsContext();
     for (const part of [1.4, 1.25, 1.1, 0.95, 0.8, 0.65]) haze.ellipse(0, 0, CLOUD.w * part, CLOUD.h * part).fill({ color: HAZE, alpha: 0.07 });
     const floor = new Container(), trees = new Container(), marks = new Container(), swarms = new Container(), labels = new Container();
     for (const id of BACK_TO_FRONT) {
@@ -107,7 +107,7 @@ export class Orchard {
       done.visible = false; done.position.copyFrom(at); done.addChild(tick, kg); labels.addChild(words, done);
       base.addChild(tile, ring, roots, rival); base.position.copyFrom(at); floor.addChild(base);
       flies.addChild(new Graphics(haze));
-      for (let i = 0; i < GNATS; i += 1) { const one = new Graphics(fly); one.scale.set([0.8, 1, 1.2][i % 3] ?? 1); one.rotation = i * 2.4; flies.addChild(one); }
+      for (let i = 0; i < GNATS; i += 1) { const one = new Graphics(fly); one.scale.set([0.62, 0.77, 0.92][i % 3] ?? 1); one.rotation = i * 2.4; flies.addChild(one); }
       swarm(flies, 0, id);
       gone.visible = false; stand.addChild(gone, tree); stand.position.copyFrom(at); trees.addChild(stand);
       top.addChild(bare, mark); top.position.copyFrom(at); marks.addChild(top);
