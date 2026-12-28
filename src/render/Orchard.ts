@@ -1,11 +1,11 @@
 /** The orchard on its slab of earth. It reads the state and never changes it. */
 import { Container, Graphics, GraphicsContext, Rectangle, Sprite, Text, Texture } from 'pixi.js';
-import { ALONG, GROUND, seasonOf, type Season } from '@game/content';
+import { ALONG, seasonOf, type Season } from '@game/content';
 import { ageOf, expectedPh } from '@game/ground';
 import type { Block, GameState } from '@game/state';
 import type { Art } from './art';
 import { Heavens } from './Heavens';
-import { BACK_TO_FRONT, fitOf, goesUnder, HALF, placeOf, rootsOf, type Point, type Room } from './layout';
+import { BACK_TO_FRONT, fitOf, goesUnder, HALF, limeOn, placeOf, rootsOf, type Point, type Room } from './layout';
 import { Life, type Moment } from './life';
 import { Passing } from './Passing';
 
@@ -188,12 +188,13 @@ export class Orchard {
     if (plot === undefined) return;
     const { below } = look, { known } = block, change = show?.trees[block.id], tile = change === undefined ? tileOf(block, state.season) : 'tile-planted', size = show?.size ?? sizeOf(block, state.season), tree = change === undefined ? (block.tree === null ? null : `${block.tree}-${size}-${seasonOf(state.season)}`) : change.now, open = look.open === null || look.open.includes(block.id), marked = look.marked.includes(block.id), chosen = look.chosen === block.id, focused = look.focused === block.id, done = below ? undefined : look.searched.get(block.id), searched = done !== undefined;
     const mid = known.roots === null ? 0 : (known.roots.lo + known.roots.hi) / 2, bad = known.rival !== null && known.rival.hi > 0, acid = expectedPh(block, state.season), ph = acid === null ? '' : `${(known.ph?.added ?? 0) > 0 ? '~' : ''}${acid.toFixed(1)}`;
-    const shown = [below, tile, tree, block.brule, block.flies, open, marked, chosen, searched, done, focused, look.clues, look.open === null, look.lime, block.limed, block.doses, block.topped, mid, bad, ph, change?.was].join();
+    const lime = look.lime === null ? { of: 0, left: 0 } : limeOn(block, look.lime, state.season);
+    const shown = [below, tile, tree, block.brule, block.flies, open, marked, chosen, searched, done, focused, look.clues, look.open === null, lime.of, lime.left, block.limed, mid, bad, ph, change?.was].join();
     if (shown !== plot.shown) {
       plot.shown = shown;
       plot.tile.visible = !below && tile !== null; if (tile !== null) this.#art.dress(plot.tile, tile);
       plot.dust.visible = !below && change === undefined && block.limed;
-      this.#pips(plot, block, look.lime);
+      this.#pips(plot, lime);
       plot.ring.visible = !below && block.brule && size > 0;
       plot.tree.visible = tree !== null; if (tree !== null) this.#art.dress(plot.tree, tree);
       plot.gone.visible = change !== undefined && change.was !== null; if (change !== undefined && change.was !== null) this.#art.dress(plot.gone, change.was);
@@ -221,12 +222,11 @@ export class Orchard {
     tick.x = left + 7; kg.x = left + 18;
   }
   /** How much more of the lime that is held a block may have: a full pip for each dressing still to come, and a hollow one for each that it has had. */
-  #pips({ pips, words, at }: Plot, { tree, doses, topped }: Block, lime: Look['lime']): void {
-    const of = lime === null || (tree === null) !== (lime === 'lime') ? 0 : lime === 'top' ? GROUND.topUps : GROUND.doses, had = lime === 'top' ? topped : doses;
+  #pips({ pips, words, at }: Plot, { of, left }: ReturnType<typeof limeOn>): void {
     pips.clear(); words.y = at.y - (of > 0 ? 5 : 0);
     for (let i = 0; i < of; i += 1) {
       const x = (i - (of - 1) / 2) * 11;
-      if (i < of - had) pips.circle(x, 13, 4).fill(PAPER).stroke({ color: INK, width: 1.8 }); else pips.circle(x, 13, 4.8).fill(INK).circle(x, 13, 3.3).stroke({ color: PAPER, width: 1.2 });
+      if (i < left) pips.circle(x, 13, 4).fill(PAPER).stroke({ color: INK, width: 1.8 }); else pips.circle(x, 13, 4.8).fill(INK).circle(x, 13, 3.3).stroke({ color: PAPER, width: 1.2 });
     }
   }
   /** The ring where no grass grows. Over full trees only its near side shows, as it would on the ground. */

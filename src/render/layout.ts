@@ -1,5 +1,6 @@
 /** Where the blocks lie on the picture of the land. Kept apart from Pixi, so that it can be tested. */
-import { ACROSS, ALONG, BLOCKS } from '@game/content';
+import { ACROSS, ALONG, BLOCKS, GROUND, seasonOf } from '@game/content';
+import type { Block } from '@game/state';
 
 export interface Point { readonly x: number; readonly y: number }
 /** The screen, how much of it is covered at the top and at the bottom, and whether the blocks are there to be tapped. */
@@ -31,6 +32,12 @@ export function fitOf({ w, h, top, bottom, near }: Room): Point & { readonly sca
 export function placeOf(id: number): Point {
   const x = (id % ACROSS) - (ACROSS - 1) / 2, y = (ALONG - 1) / 2 - Math.floor(id / ACROSS);
   return { x: (x + y) * HALF.w, y: (x - y) * HALF.h };
+}
+/** How many dressings of this kind a block has in all, and how many of them it can still have. None where that kind may not go. A season takes one top-up, so in winter only one can be left of the year. */
+export function limeOn({ tree, doses, topped, limed }: Block, job: 'lime' | 'top', season: number): { readonly of: number; readonly left: number } {
+  if ((tree === null) !== (job === 'lime')) return { of: 0, left: 0 };
+  if (job === 'lime') return { of: GROUND.doses, left: Math.max(0, GROUND.doses - doses) };
+  return { of: GROUND.topUps, left: Math.max(0, Math.min(GROUND.topUps - topped, seasonOf(season) !== 'winter' ? GROUND.topUps : limed ? 0 : 1)) };
 }
 /** The block under a point of the picture, or null beside them all. */
 export function blockAt({ x, y }: Point): number | null {

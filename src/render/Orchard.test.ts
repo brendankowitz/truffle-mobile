@@ -280,6 +280,13 @@ describe('the lime on the land', () => {
     expect(look('lime')).toEqual(['', '', '', '', '111', '110', '100', '000']);
     expect(look(null)).toEqual(Array(8).fill(''));
   });
+  it('counts in winter only the one top-up that can still be had this year', async () => {
+    const { orchard } = await make(3), state = land(), look = (): readonly string[] => { orchard.draw(state, { ...PLAIN, lime: 'top' }, 0); return pips(orchard).slice(0, 3); };
+    Object.assign(state.blocks[1] ?? {}, { limed: true });
+    expect(look()).toEqual(['11', '10', '00']);
+    state.season = 11;
+    expect(look()).toEqual(['10', '00', '00']);
+  });
   it('lies where some was put on this season, and is gone when the season ends', async () => {
     const { orchard } = await make(3), state = newGame(7), draw = (): readonly number[] => { orchard.draw(state, PLAIN, 0); return dusty(orchard); };
     expect(of(orchard, 'dust')).toHaveLength(16);
