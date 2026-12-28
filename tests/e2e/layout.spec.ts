@@ -442,8 +442,9 @@ const AT_REST = { Ground: ['young', 'Ground'], Farm: ['young', 'Farm'], Bank: ['
  * Where blocks at rest may be lower than a thumb for now, and how high they are there: screen, size and text. Nothing is
  * spent there by a tap, and picking makes them large. They may not shrink any further, and whatever reaches 44 with a
  * line to spare has to leave the list. Everything else is held to 44.
+ * The winter Kennel in plain text is as high as a thumb, but has no line to spare, so it stays.
  */
-const SMALL_AT_REST: Readonly<Record<string, number>> = { 'Bank, 360x640, plain': 20.2, 'Bank, 360x640, large': 17.3, 'winter Kennel, 360x640, plain': 42.6, 'winter Kennel, 360x640, large': 36.3, 'Farm, 360x640, large': 42.1, 'Ground, 360x640, large': 40 };
+const SMALL_AT_REST: Readonly<Record<string, number>> = { 'Bank, 360x640, plain': 20.2, 'Bank, 360x640, large': 17.3, 'winter Kennel, 360x640, plain': 44.5, 'winter Kennel, 360x640, large': 41.7, 'Farm, 360x640, large': 42.1, 'Ground, 360x640, large': 40 };
 /**
  * About a line of large text, in pixels. Browsers do not agree on how wide a text is, so one that only just fits is
  * a line longer or shorter elsewhere: with hinted letters, as on GitHub, "$150 for 1 labour" on the Farm takes one line

@@ -789,3 +789,8 @@ it('asks for blocks in words that hold for keys as much as for a finger', async 
   click(/^Kennel/); wait(); tap('way-rake');
   expect(screen.getByText('Pick a block. Bare rings and small flies are good signs.')).toBeVisible();
 });
+
+it('asks who goes looking in one short line, so that the blocks above keep their height', async () => {
+  await at(reach((s) => s.phase === 'work' && hasFruit(s) && !s.harvested && s.labour >= HARVEST_LABOUR), 'Kennel');
+  expect(screen.getByText(`Who goes looking? It takes ${HARVEST_LABOUR} labour.`)).toBeVisible();
+});

@@ -44,7 +44,7 @@ function Harvest({ game, state, still }: { readonly game: Game; readonly state: 
   );
   return (
     <>
-      <p className="ask">{weak ? 'Looking for truffles takes 2 labour, and you have spent it.' : 'The ground is ready. Who goes looking? It takes 2 labour.'}</p>
+      <p className="ask">{weak ? 'Looking for truffles takes 2 labour, and you have spent it.' : `Who goes looking? It takes ${HARVEST_LABOUR} labour.`}</p>
       <div className="tiles two">
         {choice('mudge', dog === null ? <Picture name="icon-dog" /> : <span className="animal"><Animal who={dog.name} still={still} /></span>, dog === null ? 'Your own' : CALLED[dog.name].name, dog === null ? 'Nobody in the Kennel yet' : `${STAGES[stageOf(dog)]}. ${finds >= 0.9 ? 'Finds nearly all' : finds >= findRate(state, 'hire') ? 'Finds most' : 'Misses some'}`, dog === null)}
         {choice('hire', <span className="animal"><Animal who="biscotti" still={still} aside={dog !== null} /></span>, 'Hire Biscotti', `${dollars(COSTS.hire)}. Knows the work`, state.cash < COSTS.hire)}
