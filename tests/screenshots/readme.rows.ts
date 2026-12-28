@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { test } from '@playwright/test';
 
-const ROWS = { start: ['title', 'letter', 'lime'], grow: ['orchard', 'below', 'evening'], hunt: ['kennel', 'hunt', 'lift'], harvest: ['market', 'won', 'knew'] } as const;
+const ROWS = { start: ['title', 'lime', 'kennel'], grow: ['orchard', 'below', 'evening'], hunt: ['blocks', 'hunt', 'lift'], harvest: ['market', 'won', 'knew'] } as const;
 
 test.use({ viewport: { width: 1290, height: 892 }, deviceScaleFactor: 1.25, isMobile: false, hasTouch: false });
 for (const [name, shots] of Object.entries(ROWS)) test(name, async ({ page }) => {

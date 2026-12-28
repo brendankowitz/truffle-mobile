@@ -28,7 +28,9 @@ The design was checked against itself before and while building. It is left as i
 | A dry summer | Halves the next winter's fruit | Halves it for hazel, which the design calls thirsty. Oak loses 15% |
 | Too much lime | Full strength from pH 7.5 to 8.3. It does not say what happens above that | Above 8.3 a block gives 70% of its crop. No top-up lifts a block past 8.6. Both are the game's own numbers, see "Lime" |
 | Chinese truffle | A second contaminant, sold at 10% | Not in the game. The only contaminant is winter truffle |
-| Hired dog | $150 a day | $750 for the winter, which is five days |
+| Good and bad years | Not mentioned | Each block has a poor, a fair or a rich year of its own. This is the game's rule and not a finding. See "The winter" |
+| Flies | They show 15% of the ripe spots, on still mornings only | They dance over most blocks with a rich year, a few with a fair one and none with a poor one. On other mornings there are fewer |
+| Rake | Finds 60% | Finds 40%, nearly half of it unripe |
 | Grants | 10 to 25% of the setup | One card, worth $1,500 |
 | Music | Tightens at harvest | The same single notes all year |
 | Mudge | One-eared | Has two ears. The owner chose this after seeing the pictures, where one ear looked like a mistake |
@@ -98,7 +100,7 @@ Three checks guard the first layer. ESLint refuses imports from every other laye
 | `src/game/money.ts` | Credit, costs, sales and the end of a year |
 | `src/game/cards.ts`, `events.ts` | What the 23 Season Cards and the three events do |
 | `src/game/hunt.ts`, `dog.ts` | A morning with a dog, and how a dog learns |
-| `src/game/replay.ts` | "What the ground knew": the worst block, and when its trouble could have been seen |
+| `src/game/replay.ts` | "What the ground knew": the poorest block, and when its trouble could have been seen |
 | `src/game/saved.ts` | Whether a saved run can be gone on with |
 | `src/progress/profile.ts` | What is saved, and how a save from an older version is read |
 | `src/app/Game.ts` | Screens, saves, sound, and what the player is holding |
@@ -116,7 +118,7 @@ Three checks guard the first layer. ESLint refuses imports from every other laye
 There is no clock outside the hunt. The state has a `phase`, each command is only heard in its own phase, and anything else is ignored.
 
 1. **Open.** The season gets 5 labour, more or less by a Season Card, and its weather. In winter it also gets a market price. If there is fruit, there may be flies, and Ferris swears by a block. An event may come first.
-2. **Work.** The player spends labour and money. Winter adds the harvest: choose who looks and where to start, hunt, then sell.
+2. **Work.** The player spends labour and money. Winter adds the hunts, a labour each, and the basket. See "The winter".
 3. **End.** The weather acts on the ground. Upkeep, interest, biscuits, pumping and storm repairs go out, and hay money comes in.
 4. **Evening.** The weather is told, and two Season Cards are dealt. The last six dealt do not come again, unless too few others fit. Taking one opens the next season.
 
@@ -128,19 +130,22 @@ The run is won when the best winter so far is 20 kg or more, the loan is nil and
 
 ## What is hidden, and what is shown
 
-A block holds the truth: `ph`, `water`, `roots`, `rival` (winter truffle), `mating`, `hurt` and more. Beside it is `known`, which holds what was measured and in which season. **The panels and the picture show `known`, never the truth.** Rings and flies are the only signs that come straight from the ground, until the replay at the end of a run. A reading does not follow the ground, so an old one can be wrong. After more than seven seasons the panel adds when the pH and black truffle readings were taken.
+A block holds the truth: `ph`, `water`, `roots`, `rival` (winter truffle), `mating`, `hurt` and more. Beside it is `known`, which holds what was measured and in which season. **The panels and the picture show `known`, never the truth.** Rings, flies and what a hunt brought home are the only signs that come straight from the ground, until the replay at the end of a run. A reading does not follow the ground, so an old one can be wrong. After more than seven seasons the panel adds when the pH and black truffle readings were taken.
+
+**Lime counts before the next test.** Whoever limes a block knows it, so `known.ph.added` holds what was put on since the test: 0.6 for a dressing, 0.3 for a top-up, and 0 again after a test. `expectedPh` in `ground.ts` adds that to the reading, takes off what rain has washed out since, and rounds to the worse side of a limit, as a test does. Cards, labels, the picture and the advisers all use it. The card says "about 7.6" and "limed since the test", and the block says "~7.6". Without lime the reading stands as it was. The card "Oyster shells" sweetens the ground a little too, and the estimate leaves that out.
 
 | Clue | What the player gets |
 |---|---|
 | Soil test, $25 a block | pH to one decimal, and water. The pH is rounded, but never to the better side of a limit: 7.49 reads 7.4, and 8.31 reads 8.4 (`readPh`) |
 | Root test, $90 a block | A range for black truffle and one for winter truffle, and the mating balance. The black truffle range is at most 18 points wide, or 10 the second time. It is shifted a little, but always holds the truth of that day. Winter truffle that is not there is reported as none |
 | Bare ring | In spring or summer, on a block that is doing well, from three years old for hazel and four for oak, later if the run's fruit is late. A block that qualifies has a 75% chance each time |
-| Flies | On a still winter's day, on 70% of the blocks with more than 50 g of ripe truffle |
+| Flies | In winter, on blocks with more than 50 g of ripe truffle. Over a rich year on 90% of still mornings and 70% of others, over a fair one on 15% and 10%, and never over a poor one. No flies is no proof: about half of the blocks without them have a fair year or a rich one |
+| The last hunt | What it brought home, in which year, and whether it was raked (`block.last`). It goes when the trees are cleared |
 | Ferris | The best block 35% of the time, and otherwise any block |
 
 Two things are decided by the seed, and not told beforehand. In 38% of runs the fruit comes a year or two late, and half of the runs have a storm that costs $5,000.
 
-**What a block bears** is the crop for its trees' age × pH × roots × mating balance, less what rakes and pigs have done, less a dry summer, less what winter truffle has taken. `cropOf` in `ground.ts` is that sum.
+**What a block bears** is the crop for its trees' age × pH × roots × mating balance, less what rakes and pigs have done, less a dry summer, less what winter truffle has taken. `bearsOf` in `ground.ts` is that sum, for a full-grown block at most 7.5 kg. `cropOf` is the same times the block's year: 0.3 for a poor one, 0.9 for a fair one and 2.5 for a rich one.
 
 ### Lime
 
@@ -157,22 +162,34 @@ The shares below 8.3 and what lime adds are the design's. The rest is the game's
 
 ### What the replay tells
 
-The ground keeps notes as things go wrong. At the end of a run, `replay.ts` takes the planted block that gave least, finds its weakest factor, and marks the first season in which it could have been noticed. If nothing was ever dug up although there was truffle, it shows the block that had most to find.
+The ground keeps notes as things go wrong. At the end of a run, `replay.ts` takes the planted block that would bear least in an ordinary year, finds its weakest factor, and marks the first season in which it could have been noticed. What a block gave would not do, because it depends on how often somebody looked there. If nothing was ever dug up although there was truffle, it shows the block that had most to find.
 
 - **Sour ground** answers only for what is still wrong: the pH now, and the roots there would be without it. For that a block keeps `unsoured`, the roots it would have if the ground had never been sour.
 - **Too much lime** counts for the whole run, because rain may have mended it by the end. The value of a block's `limed` note is the kilograms it has cost.
 
+## The winter
+
+**A hunt costs 1 labour and searches one block**, which the player picks. A block can be searched once a winter (`state.hunted`). With five labour and twenty blocks nobody can look everywhere, so the question is where to go.
+
+**Each block has a year of its own**, drawn anew every winter: poor for 40%, fair for 35% and rich for 25% (`yieldOf` and `YIELDS` in `ground.ts`). It follows from the seed, the year and the block, so it is not in the save, and nothing that the player does changes it. **This is the game's rule and not a finding.** It is there so that flies are worth looking for and a choice of blocks is worth having. The Almanac says so on "Forty kilograms".
+
+**The basket.** What each hunt brings goes into one basket (`state.crop`), and that is sold once. After that nobody goes out again until next winter. End season sells what is left in it, and asks first. It also asks when there is truffle in the ground and labour for another hunt.
+
+**Marks.** A searched block turns dark, with a tick and the kilos that it gave, and its flies are gone. Its card says "Searched this winter: 2.1 kg. Again next winter." and in later years "Last searched in year 7: 2.1 kg." The game never calls a block empty: a hunt that brings nothing gave "no black truffle", because the dog may have missed it, and next year is another year.
+
+**Who looks** can change from block to block. A hired dog costs $150 each time.
+
 ## The hunt
 
-`src/game/hunt.ts` runs 30 steps a second. `Game.ts` counts the time and hands it the finger's place. The field is four rows of three trees with up to seven truffles, more of them where the starting block bears more.
+`src/game/hunt.ts` runs 30 steps a second. `Game.ts` counts the time and hands it the finger's place. The field is four rows of three trees with one to four truffles, more of them where the block bears more, and none where nothing lies there.
 
 - **Scent drifts with the wind**, far downwind and hardly at all upwind.
 - **The dog says it with its body.** It slows down where it smells something, and its tail beats faster. A better dog notices from further off. When it is close for a third of a second, it sits.
 - **Praise it** before it digs by itself, which Mudge does after about ten seconds and the hired dog after nine. The other companions wait between six and twelve.
 - **Lift slowly.** Pulling faster than the skin can bear costs a grade each time, and so does a dog that has dug by itself. A piglet that has costs two.
-- **The morning lasts 80 seconds of walking** with Mudge or a hired dog, and 67 or 73 with the others. Standing still costs nothing.
+- **The morning lasts 40 seconds of walking** with Mudge or a hired dog, 37 with the dachshund, the beagle or the piglet, and 33 with the cavalier. Standing still costs nothing.
 
-One morning stands for the whole winter. The share of truffles found sets how much of all blocks' fruit comes in, and the grades set the price. Left to it, a dog finds 92% of its usual share, at 95% of the price. A perfect morning brings 108% and 112%. A rake needs no morning: it finds 60%, nearly half of it unripe, and tears the roots of every block that bears.
+One morning stands for one block. The share of truffles found sets how much of its fruit comes in, and the grades set the price. The basket's price is the mean of its mornings, by weight. Left to it, a dog finds 92% of its usual share, at 95% of the price. A perfect morning brings 108% and 112%. A rake needs no morning: it finds 40%, nearly half of it unripe, and tears the roots of the block.
 
 "Patient animals" in the settings stops the dog from digging, and adds a button that lifts the truffle. The hunt can also be left to the dog.
 
@@ -216,8 +233,8 @@ The sun, clouds, gusts and the companion on a walk are decoration. They have a c
 | File in `src/render` | What it decides |
 |---|---|
 | `day.ts` | Where the sun stands. A season is one day: it rises as the season opens, and sinks as the labour is used up. It goes from right to left, as it does in New Zealand |
-| `air.ts` | Clouds, gusts, the petals, leaves or snow in them, and a butterfly. All follow from a seed and the time. Only winter looks at the weather, which is no secret then |
-| `stroll.ts` | Where the companion walks. It is never given the orchard. It keeps to the lanes and the outside, and never sits among the trees, because in a hunt that means a truffle. It goes past the shed and the tank inside the fence, not over them |
+| `air.ts` | Clouds, gusts, the petals, leaves or snow in them, and a butterfly. All follow from a seed and the time. Only winter looks at the weather, which is no secret then. A cloud hangs over our land, in front of the hills and the poplars, and always has its shadow right below it. Where there is no room for one between the header and the orchard, there is neither cloud nor shadow, and under "Look below" there are none |
+| `stroll.ts` | Where the companion walks. It is never given the orchard. It comes from the shed, goes down the lanes to the gate in front, out to a place before the fence, now and then round the corner to the strip behind it, and home the same way. The gate opens for it and shuts behind it, and it never goes through the fence. It never sits among the trees, because in a hunt that means a truffle |
 | `show.ts` | The orchard behind the title before there is a run. It grows up in 13 parts of 7 seconds and begins again. It shows no lime, water or rings, so it gives no advice |
 | `life.ts` | Puts these together, and has the one still picture for when nothing may move |
 | `Heavens.ts`, `Passing.ts` | Draw it: the sky and hills behind the land, and what passes over it |
@@ -242,18 +259,18 @@ A phone has to hold every picture unpacked, which takes far more room than its f
 
 - **The land, trees and tiles** are loaded before the title, and stay.
 - **The sky and the walking companion** are on a shelf (`shelf.ts`). It keeps the old sky until the next one has replaced it, and asks again after five seconds when a picture did not arrive.
-- **The hunt's field** is loaded at the first hunt, and stays.
-- **The hunt's sheets** are held for one animal at a time. All six animals would take 266 MB.
+- **The hunt's field and one animal's sheets** come with the first hunt of a winter or a lesson. All six animals would take 253 MB, so another animal frees the one before it.
+- **They stay between the hunts of one winter**, so that the next one starts at once. They go as soon as no hunt is left, because there is no labour, no block or nothing to dig, or the basket is sold. The title and a hidden page let go of them too (`#keepsHunt` in `Game.ts`). After a lesson they go too, unless there is a hunt to be had. So the next season's sky never comes on top of them.
 
-Unpacked pictures on the canvas, measured in Chromium:
+Unpacked pictures on the canvas, measured in Chromium. A MB is 1,048,576 bytes here:
 
 | When | MB |
 |---|---|
 | In the orchard | 42 |
-| Behind the title | up to 54 |
-| In a hunt | 84 |
-| In the orchard after a hunt | 90 |
-| The same, for a moment while the season turns | 102 |
+| Behind the title | 50, and up to 63 for a moment while its seasons turn |
+| In a hunt | 82 |
+| In the orchard, with hunts still to come | 87 |
+| In the evening, with the next season's sky | 53 |
 
 The portraits are not in this table, because the page holds them and not the canvas. With the choice of a companion open there are 11 more pictures, which is about 7 MB. That is worked out from their size, not measured.
 
@@ -276,7 +293,9 @@ Everything is in one entry of `localStorage`, `trufflewick.profile.1`: the open 
 
 ### Versions
 
-Saves are written as version 2. Version 1 is what the first release wrote. When a run from version 1 is read, `fromFirst` in `profile.ts` adds what it lacks:
+Saves are written as version 3. Version 1 is what the first release wrote, version 2 came with the companions, and version 3 with a winter that goes block by block. Each older version has a step of its own in `profile.ts`, and `runOf` takes them in turn: 1 to 2, then 2 to 3.
+
+From version 1, `fromFirst` adds:
 
 | Field | What it gets |
 |---|---|
@@ -285,15 +304,26 @@ Saves are written as version 2. Version 1 is what the first release wrote. When 
 | The pH a soil test found | Read anew by `readPh`, if the ground still has the pH that the test rounded |
 | The basket | Without the winter truffle that somebody had already noticed, which the first release left in |
 
+From version 2, `fromSecond` adds or changes:
+
+| Field | What it gets |
+|---|---|
+| `hunted`, `sold` | Every block and a sale, if that winter's harvest was over. Until version 3 one morning stood for the whole orchard |
+| A morning under way | Nobody has set out yet. The 2 labour and the $750 for a hired dog are back |
+| A crop at the market | It is in the basket, to be sold |
+| `last`, for each block | Nothing. What a block gave was not written down |
+| `known.ph.added` | The lime put on since the test, worked out from the ground in whole portions of 0.3. A save does not say when the first lime went on, so this can be too low until the next test |
+| `flies`, in a winter under way | Kept over blocks with a rich year only. They used to dance over any ripe block |
+
 **A save from a newer version is never written over**, and the game offers no way to clear it. The title says what to do.
 
-**To add a field to the state**, give it a check in `isState` and raise `VERSION`. Then fill the field in `runOf`, which `parseProfile` calls before `isRun` looks at the run, or everybody's open orchard is dropped. `runOf` uses `fromFirst` for version 1 only. A run from version 2 needs a step of its own there, because `fromFirst` would put guesses in place of what it knows.
+**To add a field to the state**, give it a check in `isState` and raise `VERSION`. Then add a step to `runOf`, which `parseProfile` calls before `isRun` looks at the run, or everybody's open orchard is dropped. An earlier step would not do, because it would put guesses in place of what a later save knows.
 
 ### Two windows
 
 All windows share one save. When one saves, the others take that in and go back to their title. A window that was asleep looks when it wakes.
 
-A window left open from before an update still writes version 1. Two rules keep it from undoing a newer game:
+A window left open from before an update still writes the older version. Two rules keep it from undoing a newer game:
 
 - **Who gives way.** A new window takes over what an old one plays only until somebody has played in the new one.
 - **Putting back.** When an old window writes over a save that a new one holds, the new one writes it back: at once if it is awake, and otherwise when it next saves.
@@ -335,7 +365,7 @@ The pictures are modelled in Python, rendered with Blender and printed like a li
 
 **The animals** are rendered at 16 headings with the light held still. Turning a finished picture would turn its shadows too. The ears of a dog are set anew for each heading, and the bake stops when one of the two cannot be seen, because a dog with one ear looks like a mistake. The piglet has a body and ears of its own, and is not measured this way. Mudge's chest is brown in the hunt and cream in the portrait, and the dachshund's collar is left out where the jaw hides it.
 
-**Packing.** `pack.py` cuts the empty margins off land, trees, tiles and roots, because they cost memory on the graphics chip, and notes what it cut in `design/art/frames.json`. `src/render/art.ts` uses that to put each picture in its place. The 151 pictures in `design/art` are 6.1 MB. When each is loaded is under "Memory".
+**Packing.** `pack.py` cuts the empty margins off land, trees, tiles and roots, because they cost memory on the graphics chip, and notes what it cut in `design/art/frames.json`. `src/render/art.ts` uses that to put each picture in its place. The 153 pictures in `design/art` are 6.1 MB. When each is loaded is under "Memory".
 
 To bake them again:
 
@@ -362,7 +392,7 @@ At most six sounds play at once, and nine when one of them matters, such as a do
 |---|---|
 | `npm run verify` | Lint, types, unit and balance tests, and the production build |
 | `npm run test:e2e` | Runs `tests/e2e` against the built game in Chromium and WebKit, on the screen of an iPhone 13 |
-| `npm run screenshots` | Takes the pictures for the README from the built game, and joins them into strips in `docs/screenshots`. Run by hand |
+| `npm run screenshots` | Takes the pictures for the README from the built game, and joins them into strips in `docs/screenshots`. Run by hand, in about two minutes. It fails when a figure that the README names is not in its picture |
 
 GitHub runs the first two for every pull request, and the first again before it publishes.
 
@@ -382,55 +412,60 @@ They see only what a person could: their own tests, the ledger, and whether ther
 REPORT=1 npx vitest run tests/balance/report.test.ts --reporter=verbose
 ```
 
-**The careful grower** limes three times before planting, tops up, buys 400 certified hazels, a fence and irrigation, tests, weeds, works in town and gives tours, promises 70% of last winter's harvest, and hires a dog. The others differ from that only as the table says. Each played the same 120 seeds, so a share of wins can be off by up to 9 points either way.
+**The careful grower** limes three times before planting, tops up, buys 400 certified hazels, a fence and irrigation, tests, weeds, works in town and gives tours, promises 70% of last winter's harvest, and hires a dog. In winter all labour goes into hunts first, on blocks with flies, then on those with a bare ring. The others differ from that only as the table says. Each played the same 120 seeds, so a share of wins can be off by up to 9 points either way.
 
 | Player | Wins | In year | Needs the Lifeline | kg in year 8 | kg in year 10 | Cash after year 10 |
 |---|---|---|---|---|---|---|
-| Careful | 93% | 8.8 | 8% | 20.8 | 48.6 | $71,600 |
-| Trains Mudge instead of hiring | 97% | 8.6 | 8% | 25.7 | 58.9 | $90,900 |
-| Trains a dachshund | 97% | 8.6 | 8% | 25.4 | 58.1 | $89,000 |
-| Trains a cavalier | 97% | 8.6 | 8% | 25.3 | 58.0 | $88,800 |
-| Trains a beagle | 97% | 8.6 | 9% | 25.6 | 58.7 | $90,300 |
-| Trains a piglet | 97% | 8.6 | 8% | 24.8 | 56.7 | $85,900 |
-| Only oak | 87% | 9.4 | 26% | 13.7 | 51.3 | $50,700 |
-| Half oak, half hazel | 90% | 9.2 | 9% | 17.8 | 49.8 | $61,900 |
-| Bargain trees | 53% | 9.6 | 0% | 8.7 | 20.0 | $29,400 |
-| Do-it-yourself trees | 72% | 9.6 | 0% | 9.3 | 21.3 | $35,800 |
-| Limes once, then plants | 37% | 9.9 | 14% | 6.4 | 21.5 | $13,500 |
-| Never limes | 0% | | 42% | 0.0 | 0.0 | $2,500 |
-| No town work or tours | 83% | 9.4 | 82% | 18.7 | 45.8 | $36,200 |
-| No irrigation | 93% | 9.0 | 0% | 18.0 | 44.1 | $61,800 |
-| No tests | 91% | 8.7 | 1% | 20.4 | 41.1 | $68,600 |
-| No weeding | 90% | 9.1 | 8% | 17.7 | 42.6 | $58,400 |
-| Never promises anything | 91% | 9.0 | 8% | 20.8 | 48.6 | $56,400 |
-| Rakes | 0% | | 7% | 7.8 | 16.5 | $13,600 |
-| Hunts badly | 88% | 9.4 | 8% | 16.4 | 38.4 | $38,000 |
-| Learner | 74% | 9.4 | 2% | 12.5 | 29.5 | $32,200 |
-| Learner without paid work | 64% | 9.4 | 13% | 16.8 | 34.2 | $27,400 |
-| First-timer | 0% | | 95% | 1.7 | 2.1 | $200 |
+| Careful | 92% | 9.0 | 13% | 20.9 | 49.1 | $67,200 |
+| Trains Mudge instead of hiring | 95% | 8.6 | 10% | 26.7 | 62.5 | $90,700 |
+| Trains a dachshund | 96% | 8.7 | 9% | 26.0 | 61.0 | $91,500 |
+| Trains a cavalier | 96% | 8.7 | 9% | 26.0 | 60.9 | $91,200 |
+| Trains a beagle | 94% | 8.6 | 9% | 26.6 | 61.4 | $90,400 |
+| Trains a piglet | 96% | 8.7 | 9% | 25.4 | 59.5 | $88,600 |
+| Only oak | 84% | 9.4 | 35% | 14.0 | 52.9 | $48,500 |
+| Half oak, half hazel | 90% | 9.3 | 24% | 18.0 | 51.1 | $57,400 |
+| Bargain trees | 48% | 9.7 | 0% | 8.5 | 19.6 | $24,600 |
+| Do-it-yourself trees | 68% | 9.5 | 0% | 9.8 | 22.2 | $35,500 |
+| Plants ten blocks | 98% | 8.9 | 0% | 16.7 | 36.4 | $62,800 |
+| Plants five blocks | 86% | 9.3 | 0% | 12.2 | 26.9 | $51,000 |
+| Limes once, then plants | 37% | 9.8 | 38% | 6.6 | 23.0 | $14,500 |
+| Never limes | 0% | | 69% | 0.0 | 0.0 | $2,600 |
+| No town work or tours | 79% | 9.4 | 87% | 19.1 | 47.0 | $36,300 |
+| No irrigation | 89% | 9.0 | 1% | 19.1 | 43.4 | $60,400 |
+| No tests | 93% | 8.9 | 5% | 20.7 | 40.5 | $64,300 |
+| No weeding | 89% | 9.2 | 18% | 17.8 | 43.0 | $54,600 |
+| Never promises anything | 90% | 9.2 | 14% | 20.4 | 49.8 | $52,600 |
+| Rakes | 0% | | 12% | 5.7 | 12.5 | $9,200 |
+| Hunts badly | 83% | 9.4 | 19% | 16.3 | 39.5 | $34,900 |
+| Looks anywhere | 65% | 9.6 | 28% | 11.5 | 27.9 | $22,800 |
+| Learner | 79% | 9.4 | 2% | 13.6 | 32.0 | $35,700 |
+| Learner without paid work | 69% | 9.4 | 12% | 18.6 | 37.0 | $32,600 |
+| First-timer | 0% | | 95% | 2.3 | 3.2 | $1,100 |
 
-The five in the "Trains" rows refuse the Season Card that brings Mudge for less, so that they start alike. The learner trains Mudge, hunts less well, promises less, plants a third in oak, and neither tests, tops up nor weeds. The one without paid work plants only hazel, weeds, and borrows when short. The first-timer limes twice, never tops up, tests or takes paid work, trains Mudge, and plants a third in oak.
+The five in the "Trains" rows refuse the Season Card that brings Mudge for less, so that they start alike. The learner trains Mudge, hunts less well, promises less, plants a third in oak, and neither tests, tops up nor weeds. The one without paid work plants only hazel, weeds, and borrows when short. "Looks anywhere" pays no heed to flies, rings or Ferris. The first-timer limes twice, never tops up, tests or takes paid work, trains Mudge, and plants a third in oak.
 
 What it shows:
 
-- **The good orchard is where the design wants it.** The design's ledger harvests 1, 4, 10, 20, 40 and 50 kg in years 5 to 10. The careful grower's mean is 1.2, 4.0, 9.9, 20.8, 36.8 and 48.6.
+- **The good orchard is where the design wants it.** The design's ledger harvests 1, 4, 10, 20, 40 and 50 kg in years 5 to 10. The careful grower's mean is 1.3, 3.6, 9.1, 20.9, 36.8 and 49.1.
 - **Lime decides the run.** Two dressings without top-ups never win, however good the rest is.
-- **Cheap trees leave more cash early and less truffle late**, and win about half to three quarters of the time.
-- **No companion is a wrong choice.** Over eight other draws of 400 seeds, a learner who plants only hazel won 84% with Mudge, and within 2 points of that with any of the others. The piglet is furthest behind, with about 3% less truffle and 4% less cash in year 10. A late buyer sees the difference sooner: for one who brings the companion home in the spring of year 5, that winter's harvest is about a tenth above Mudge's with the dachshund or the piglet, 2% above with the cavalier and 3% below with the beagle.
-- **The piglet is hard on a player who is slow to praise**, which the table cannot show, because it gives every companion the same score for the hunt. In 1,000 runs with the mornings really walked, the same learner, always taking seven seconds, won about 76% with the piglet and 86% with Mudge. That is one scripted way of walking. Another gave 81% and 88%, so trust the direction more than the figures. One who took a second and a half did as well with either, to within a point. "Patient animals" in the settings takes the difference away.
+- **Cheap trees leave more cash early and less truffle late**, and win about half to two thirds of the time.
+- **Flies and rings are worth following.** Whoever looks anywhere wins 65% instead of 92%, with little more than half of the truffle in year 10.
+- **Twenty blocks are more than anybody needs to win.** With ten, less money goes into the ground at the start, and the harvest passes 20 kg all the same. Twenty give a third more truffle in year 10, because there are more rich years to choose from. Five are few enough to search all of them every winter.
+- **No companion is a wrong choice.** Over several draws of 3,200 other seeds, a learner who plants only hazel won about 82% with Mudge, and within about a point of that with any of the others. The piglet is furthest behind, with about 3% less truffle and 4% less cash in year 10. A late buyer sees the difference sooner: for one who brings the companion home in the spring of year 5, that winter's harvest is 12% above Mudge's with the dachshund, 14% with the piglet, 2% with the cavalier, and 1% below with the beagle.
+- **The piglet is hard on a player who is slow to praise**, which the table cannot show, because it gives every companion the same score for the hunt. In 1,000 runs with the mornings really walked, the same learner, always taking seven seconds, won 78% with the piglet and 88% with Mudge. That is a script that finds every truffle, which people will not, so trust the direction more than the figures. One who took a second and a half won 86% and 88%. "Patient animals" in the settings takes the wait away.
 - **The Lifeline is not at 30% for a script that errs like a beginner.** It is at 95% for the first-timer. That says how hard those habits are punished, not how often people will have them.
 
 **Does irrigation pay?** On hazel, yes, unless the summers are kind. This compares cash less all debts at the end, for the careful grower with and without it, over 2,400 other seeds:
 
 | Dry summers in years 5 to 10 | With | Without | Difference |
 |---|---|---|---|
-| None | $66,400 | $71,600 | -$5,200 |
-| One | $70,200 | $66,400 | $3,800 |
-| Two | $73,900 | $62,300 | $11,700 |
-| Three or more | $79,900 | $58,800 | $21,100 |
-| All runs | $73,600 | $63,600 | $10,000 |
+| None | $59,800 | $68,800 | -$9,000 |
+| One | $64,200 | $62,200 | $2,000 |
+| Two | $67,600 | $56,100 | $11,500 |
+| Three or more | $72,000 | $52,300 | $19,700 |
+| All runs | $66,900 | $58,200 | $8,700 |
 
-The first row rests on about 250 runs a side, so it says little more than that irrigation then earns nothing.
+The first row rests on about 270 runs a side, so it says little more than that irrigation then does not pay for itself.
 
 ## Publishing
 
