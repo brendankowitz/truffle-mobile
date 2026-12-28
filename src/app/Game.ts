@@ -16,7 +16,7 @@ import type { Cue, CueName } from './audio/cues';
 import { SoundEngine } from './audio/SoundEngine';
 import { newPages } from './pages';
 import { Pull } from './pull';
-import { gaveNow, markOf } from './words';
+import { gaveNow, markOf, searchedNow } from './words';
 
 export type Screen = 'loading' | 'failed' | 'title' | 'play' | 'almanac' | 'settings';
 export type Tab = 'ground' | 'farm' | 'kennel' | 'bank';
@@ -248,8 +248,8 @@ export class Game {
   #canGo(way: Way, state: GameState): boolean { return state.labour >= HUNT_LABOUR && state.blocks.some((block) => canHunt(state, block)) && (way !== 'hire' || state.cash >= COSTS.hire) && (way !== 'mudge' || state.dog !== null); }
   /** What is written on the blocks that have been searched, for as long as that winter lasts. */
   #marks(state: GameState): ReadonlyMap<number, string> {
-    if (seasonOf(state.season) !== 'winter' || state.phase === 'evening') return new Map();
-    return new Map(state.blocks.filter(({ id }) => state.hunted.includes(id)).map((block) => [block.id, markOf(gaveNow(block, state.season))]));
+    if (state.phase === 'evening') return new Map();
+    return new Map(state.blocks.filter((block) => searchedNow(block, state)).map((block) => [block.id, markOf(gaveNow(block, state.season))]));
   }
   readLetter(): void { this.letter = false; this.sound('card'); this.#changed(); }
   seeFirst(): void { this.firstEver = false; this.#changed(); }

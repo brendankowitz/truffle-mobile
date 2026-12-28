@@ -1015,3 +1015,16 @@ it.each([['labour and blocks to search are left', 2, 1, 'work'], ['no labour is 
   expect(state.phase === 'work' && state.season === season ? 'work' : 'on').toBe(then);
   if (then === 'work') expect(screen.getByTestId('end')).toHaveTextContent('Leave the truffles?');
 });
+it('says of no bare block that it was searched, though an older game counted them all', async () => {
+  const run = fresh(), bare = run.blocks[19], full = run.blocks.find((block) => block.tree !== null);
+  if (bare === undefined || full === undefined) throw new Error('no such blocks');
+  bare.tree = null;
+  Object.assign(run, { hunted: run.blocks.map(({ id }) => id), sold: true, crop: null });
+  await at(run, 'Ground');
+  const frame = StageStub.last.onFrame.mock.calls[0]?.[0] as (seconds: number) => void;
+  act(() => { frame(0); });
+  const { searched } = StageStub.last.drawOrchard.mock.lastCall?.[1] as { searched: ReadonlyMap<number, string> };
+  expect([searched.has(full.id), searched.has(bare.id)]).toEqual([true, false]);
+  expect(screen.getByTestId(`block-${full.id}`)).toHaveTextContent(/searched this winter/);
+  expect(screen.getByTestId(`block-${bare.id}`)).not.toHaveTextContent(/searched/);
+});

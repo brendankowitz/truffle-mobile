@@ -37,9 +37,11 @@ export const TREE_WORDS = { hazel: { name: 'Hazel', does: 'First fruit about yea
 const oldEnough = (block: Block, season: number): boolean => block.tree !== null && ageOf(block, season) >= TREES[block.tree].first;
 /** What a block gave when it was searched this winter. Unknown where only the search was saved, as by an older game. */
 export const gaveNow = ({ last }: Block, season: number): number | undefined => (last?.at === season ? last.kg : undefined);
+/** Whether it was searched this winter. An older game searched the whole orchard at once, and counted the bare blocks too. */
+export const searchedNow = ({ id, tree }: Block, { season, hunted }: GameState): boolean => tree !== null && seasonOf(season) === 'winter' && hunted.includes(id);
 /** For a block's card: when it was last searched and what came home. Nothing about what it may give: one winter does not tell the next. */
-export function searchedWords(block: Block, { season, hunted }: GameState): string {
-  const { last } = block, now = seasonOf(season) === 'winter' && hunted.includes(block.id), gave = (kg: number): string => (kg === 0 ? 'nothing found' : weighed(kg).replace('Under', 'under'));
+export function searchedWords(block: Block, state: GameState): string {
+  const { last } = block, { season } = state, now = searchedNow(block, state), gave = (kg: number): string => (kg === 0 ? 'nothing found' : weighed(kg).replace('Under', 'under'));
   const raked = (way: NonNullable<Block['last']>['way']): string => (way === 'rake' ? ' Raked, which tore roots.' : '');
   if (now) return `${last?.at === season ? `Searched this winter: ${gave(last.kg)}.${raked(last.way)}` : 'Searched this winter.'}${yearOf(season) < YEARS - 1 ? ' Again next winter.' : ''}`;
   if (last !== null) return `Last searched in year ${yearOf(last.at)}: ${gave(last.kg)}.${raked(last.way)}`;
