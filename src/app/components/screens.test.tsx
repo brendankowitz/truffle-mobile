@@ -16,6 +16,7 @@ import { CALLED, natureOf } from '../../story/companions';
 import { App } from '../App';
 import { reach, StageStub, store, stubMedia, tapMade, type Kept } from '../drive.testkit';
 import { Game, type Outing } from '../Game';
+import { laden } from '../words';
 import { offline } from '../offline';
 
 vi.mock('@render/Stage', async () => ({ Stage: (await import('../drive.testkit')).StageStub }));
@@ -929,8 +930,10 @@ it('offers no All when every block that can be topped up is at the most, and tak
   wait(); tap('all');
   expect(game.held?.blocks).toEqual([]);
 });
+/** A block that the rake brings something out of, as the rules have it. */
+const giving = (run: GameState): number => run.blocks.find((block) => { const twin = structuredClone(run); apply(twin, { type: 'harvest', way: 'rake', block: block.id }); return laden(twin.crop) && twin.phase === 'work'; })?.id ?? -1;
 it('asks End season afresh once the basket it asked about is sold', async () => {
-  const { state } = await at(Object.assign(fresh(), { crop: null }), 'Kennel');
+  const { state } = await at(fresh(), 'Kennel');
   tap('way-rake'); tap('block-6'); tap('setout'); past();
   tap('end'); wait();
   expect(screen.getByTestId('end')).toHaveTextContent('Sell and end?');
@@ -939,10 +942,11 @@ it('asks End season afresh once the basket it asked about is sold', async () => 
   expect(screen.getByTestId('end').textContent).toBe('End season');
 });
 it('asks End season afresh after a hunt, so that one tap never sells what it did not ask about', async () => {
-  const { state } = await at(Object.assign(fresh(), { crop: null }), 'Kennel');
+  const run = Object.assign(fresh(), { crop: null }), id = giving(run);
+  const { state } = await at(run, 'Kennel');
   tap('end'); wait();
   expect(screen.getByTestId('end')).toHaveTextContent('Leave the truffles?');
-  tap('way-rake'); tap('block-6'); tap('setout'); past();
+  tap('way-rake'); tap(`block-${id}`); tap('setout'); past();
   expect(screen.getByTestId('end').textContent).toBe('End season');
   tap('end');
   expect([state.phase, state.crop === null]).toEqual(['work', false]);
