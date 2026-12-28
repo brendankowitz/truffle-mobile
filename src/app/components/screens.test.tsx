@@ -965,3 +965,11 @@ it.each([['nothing at all is in it', 0, 0, 'The basket is empty.'], ['all of it 
   await at(run, 'Kennel');
   expect(screen.getByTestId('found').textContent).toBe(words);
 });
+it('does not say that every planted block was searched where one was not', async () => {
+  const run = fresh(), planted = run.blocks.filter((block) => block.tree !== null);
+  // All that bore is cleared and planted anew, with the basket still at home: nothing bears, and one was never searched.
+  for (const block of planted) Object.assign(block, { planted: run.season, last: null });
+  Object.assign(run, { hunted: planted.slice(1).map(({ id }) => id) });
+  await at(run, 'Kennel');
+  expect(screen.getByText('Nothing more to dig this winter.')).toBeVisible();
+});

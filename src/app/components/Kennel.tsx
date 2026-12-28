@@ -58,7 +58,7 @@ function Harvest({ game, state, still }: { readonly game: Game; readonly state: 
   if (weak || none) return (
     <div className="holding">
       {found}
-      <p className="ask">{weak ? 'No labour left for a hunt.' : 'Every planted block has been searched this winter.'}</p>
+      <p className="ask">{weak ? 'No labour left for a hunt.' : state.blocks.every(({ id, tree }) => tree === null || state.hunted.includes(id)) ? 'Every planted block has been searched this winter.' : 'Nothing more to dig this winter.'}</p>
       <p className="aside">{laden(crop) ? 'Take the basket to market now, or End season sells it for you.' : 'End the season when you are ready.'}</p>
       {market('Take the basket to market', true)}
     </div>
