@@ -219,4 +219,19 @@ describe('music and voices', () => {
     await expect(keeper(shelf, one, net('one')).fill()).rejects.toThrow('Full');
     expect(shelf.all.size).toBe(0);
   });
+  it('go before a new release that would not fit beside them, which then comes at once', async () => {
+    const shelf = new Shelf(), drop = shelf.delete;
+    await keeper(shelf, one, net('one')).fill(); await keeper(shelf, one, net('one')).keepSounds();
+    shelf.room = 2; shelf.delete = (name) => { if (name === SOUNDS) shelf.room += 2; return drop(name); };
+    await keeper(shelf, two, net('two')).fill();
+    expect([...shelf.all.keys()]).toEqual([`${FAMILY}one`, `${FAMILY}two`]);
+    expect(await read(keeper(shelf, two, gone), 'index.html')).toBe('two index.html');
+  });
+  it('are fetched in vain once at most by each start on a phone that has room for some', async () => {
+    const shelf = new Shelf(), many = { ...OLD, sounds: Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`sound/${i}.mp3?v=1`, 'sha256-a'])) }, first = net('one'), next = net('one');
+    shelf.room = 3;
+    await keeper(shelf, many, first).keepSounds(); await keeper(shelf, many, next).keepSounds();
+    expect([askedOf(first).length, askedOf(next)]).toEqual([4, ['sound/3.mp3?v=1']]);
+    expect(await heard(keeper(shelf, many, net('one')), 'sound/7.mp3?v=1')).toBe('one sound/7.mp3?v=1');
+  });
 });
