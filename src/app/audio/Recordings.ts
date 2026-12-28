@@ -27,7 +27,8 @@ const unpack = (context: BaseAudioContext, bytes: ArrayBuffer): Promise<AudioBuf
 });
 async function load(address: string, context: BaseAudioContext): Promise<AudioBuffer> {
   const answer = await fetch(address);
-  if (!answer.ok) throw new Error(`${address}: ${answer.status}`);
+  // In the app for iPhones, Capacitor hands over sound files without any status, which reads as 0. What is no sound fails in a moment.
+  if (!answer.ok && answer.status !== 0) throw new Error(`${address}: ${answer.status}`);
   const bytes = await answer.arrayBuffer();
   let small: BaseAudioContext;
   try { small = new OfflineAudioContext(1, 1, RATE); } catch { small = context; }

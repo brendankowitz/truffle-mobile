@@ -79,6 +79,12 @@ it('goes on without a file that is missing or broken, and does not ask for it ag
     expect(heard()).toEqual(['sound/music-warm.mp3?v=1']);
   }
 });
+it('plays what comes without a status, as in the app for iPhones, and not what is no sound', async () => {
+  const bare = (body: string): Response => Object.defineProperties(new Response(body), { status: { value: 0 }, ok: { value: false } });
+  net.mockResolvedValueOnce(bare('broken')).mockResolvedValueOnce(bare('hunt'));
+  sound.play('warm'); await settle(); expect(heard()).toEqual([]);
+  sound.play('hunt'); await settle(); expect(heard()).toEqual(['hunt']);
+});
 it('says one thing at a time, and nothing after a tap', async () => {
   sound.say('pigs'); await settle(); sound.say('won'); await settle();
   expect(context.sources[0]?.stop).toHaveBeenCalled();
