@@ -177,20 +177,25 @@ describe('where things move', () => {
   }, 20_000);
 });
 
-it('a cloud passes in front of the hills, and its shadow goes over the land below it', async () => {
-  const { orchard } = await make(3), state = grown(17), title = { w: 390, h: 844, top: 123, bottom: 197, near: false };
+it('a cloud hangs over the land, before all that is behind the orchard, and has its shadow below it all the way, whatever tab is open', async () => {
+  const { orchard } = await make(3), state = grown(17), room = (bottom: number, top = 90): void => { orchard.fit({ w: 390, h: 844, top, bottom, near: true }); };
   const clouds = (): readonly Sprite[] => all(orchard.view).filter((one): one is Sprite => one instanceof Sprite && one.visible && names(one.texture).startsWith('cloud-'));
   /** They lie on the grass, which cuts them off at its edge. */
   const shadows = (): readonly Container[] => all(orchard.view).filter(({ mask, children }) => Boolean(mask) && children.length > 0).flatMap(({ children }) => children.slice(1).filter(({ visible }) => visible));
   const across = (some: readonly Container[]): readonly number[] => some.map((one) => Math.round(one.getGlobalPosition().x)).sort((a, b) => a - b);
-  let seen = 0, dark = 0; const see = (): void => {
-    const order = all(orchard.view), hills = Math.max(...order.map((one, i) => (one instanceof Sprite && names(one.texture).startsWith('hills-') ? i : -1)));
-    for (const one of clouds()) { seen += 1; expect(order.indexOf(one)).toBeGreaterThan(hills); }
-    const under = shadows(); dark += under.length; if (under.length > 0) expect(across(under)).toEqual(across(clouds()));
+  const TABS = [319, 335, 354], sizes = new Map<Container, number>(); let seen = 0, turn = 0; const see = (): void => {
+    const order = all(orchard.view), places = (name: RegExp): readonly number[] => order.flatMap((one, i) => (one instanceof Sprite && name.test(names(one.texture)) ? [i] : []));
+    for (const at of clouds().map((one) => order.indexOf(one))) { seen += 1; expect(at).toBeGreaterThan(Math.max(...places(/^(hills|land)-/))); expect(at).toBeLessThan(Math.min(...places(/^(fence|walk|tile|oak|hazel)-/))); }
+    expect(across(shadows())).toEqual(across(clouds()));
+    // It never changes its size at a stroke.
+    for (const one of clouds()) { const was = sizes.get(one); if (was !== undefined) expect(Math.abs(one.scale.x / was - 1)).toBeLessThan(0.25); }
+    sizes.clear(); for (const one of clouds()) sizes.set(one, one.scale.x);
+    // Another tab every second, with a notch and without.
+    turn += 1; if (turn % 32 === 0) { const next = turn / 32; room(TABS[next % 3] ?? 0, next % 2 === 0 ? 90 : 137); }
   };
-  orchard.fit(title); await watch(orchard, state, TITLE, 120, see); expect(seen).toBeGreaterThan(100); expect(dark).toBe(seen);
-  // Here the trees reach up to the header.
-  seen = dark = 0; orchard.fit({ w: 360, h: 640, top: 90, bottom: 327, near: true }); await watch(orchard, state, PLAIN, 180, see); expect(seen).toBeGreaterThan(100); expect(dark).toBe(0);
+  room(319); await watch(orchard, state, PLAIN, 120, see); expect(seen).toBeGreaterThan(500);
+  // Here the orchard reaches up to the header.
+  seen = 0; orchard.fit({ w: 360, h: 640, top: 90, bottom: 327, near: true }); await watch(orchard, state, PLAIN, 90, () => { seen += clouds().length + shadows().length; }); expect(seen).toBe(0);
 }, 20_000);
 
 describe('the gate in the fence', () => {

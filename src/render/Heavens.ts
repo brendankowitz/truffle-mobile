@@ -1,7 +1,6 @@
-/** The sky behind the land: its back, the sun, the hills, and the clouds in front of them. One season's pictures are here, and two while one turns into the next. */
+/** The sky behind the land: its back, the sun, and the hills in front of it. One season's pictures are here, and two while one turns into the next. */
 import { Container, Graphics, Sprite, Texture } from 'pixi.js';
 import type { Season } from '@game/content';
-import { driftOf, type Cloud, type Drift } from './air';
 import type { Art } from './art';
 import type { Sun } from './day';
 import { fitOf, type Room } from './layout';
@@ -12,8 +11,6 @@ const SKY = { w: 1040, h: 1500 };
 const HORIZON = 505, CLEAR = 34, WORDS = 66;
 /** The disc of the sun, up to the middle of its outline. The rays around it can be seen through, and are the same in all seasons. */
 const DISC = 105;
-/** The cloud pictures are drawn for the whole picture, of which a phone shows two thirds. */
-const CLOUD = 0.62;
 
 export const skyOf = (season: Season): readonly string[] => [`sky-${season}-back`, `sun-${season === 'winter' ? 'winter' : 'spring'}`, `hills-${season}`];
 interface Part { readonly back: Sprite; readonly sun: Sprite; readonly hills: Sprite }
@@ -24,7 +21,6 @@ export class Heavens {
   readonly #art: Art;
   readonly #now = part(); readonly #was = part();
   readonly #disc = new Graphics().circle(0, 0, DISC).fill(0xffffff);
-  readonly #clouds: readonly Sprite[] = Array.from({ length: 3 }, () => new Sprite());
   #season: Season | null = null; #old: Season | null = null;
   #left = 0;
   /** Where the sun rises and sets on the pictures. */
@@ -33,10 +29,9 @@ export class Heavens {
 
   constructor(art: Art) {
     this.#art = art;
-    for (const cloud of this.#clouds) cloud.anchor.set(0.5);
     // The one before lies over the new one, and fades. Of the sun that is only the disc: rays over rays would be brighter.
     this.#was.sun.mask = this.#disc;
-    this.view.addChild(this.#now.back, this.#was.back, this.#now.sun, this.#was.sun, this.#disc, this.#now.hills, this.#was.hills, ...this.#clouds);
+    this.view.addChild(this.#now.back, this.#was.back, this.#now.sun, this.#was.sun, this.#disc, this.#now.hills, this.#was.hills);
     this.#fade();
   }
   fit(room: Room): void {
@@ -46,8 +41,10 @@ export class Heavens {
     // Where the land reaches higher than the hills, the sun would spend half of the day behind it.
     const land = fitOf(room); this.#low = Math.min(HORIZON, this.#to(0, land.y - 20 * land.scale).y);
   }
-  /** `turns` is how many seconds one season takes to turn into the next, and `words` whether the title stands there. Tells where the clouds are, for their shadows. */
-  draw(season: Season, sun: Sun, clouds: readonly Cloud[], seconds: number, turns: number, words: boolean): readonly (Drift | null)[] {
+  /** How far down the screen the hills begin. */
+  get crest(): number { return this.view.y + this.#now.hills.y * this.view.scale.y; }
+  /** `turns` is how many seconds one season takes to turn into the next, and `words` whether the title stands there. */
+  draw(season: Season, sun: Sun, seconds: number, turns: number, words: boolean): void {
     const { skies } = this.#art;
     this.#left = turns === 0 ? 0 : Math.max(0, this.#left - seconds / turns);
     // One change ends before the next begins, or the sky would jump.
@@ -62,7 +59,6 @@ export class Heavens {
     this.#fade();
     skies.hold([...new Set([...(this.#season === null ? [] : skyOf(this.#season)), ...(this.#old === null ? [] : skyOf(this.#old)), ...(next === null ? [] : skyOf(next))])]);
     this.#place(sun, words);
-    return this.#drift(clouds);
   }
   #wear(season: Season): void {
     const [back = '', sun = '', hills = ''] = skyOf(season), { skies } = this.#art, disc = skies.get(sun) ?? Texture.EMPTY, at = this.#art.frameOf(sun), low = this.#art.frameOf(hills);
@@ -83,14 +79,5 @@ export class Heavens {
     // The new one is whole at once, or the sky would show through the disc. Behind the hills both are gone.
     for (const [one, share] of [[this.#now.sun, 1], [this.#was.sun, this.#old === null ? 0 : this.#left]] as const) { one.position.copyFrom(at); one.alpha = seen * share; one.visible = one.alpha > 0; }
     this.#disc.position.copyFrom(at); this.#disc.visible = this.#was.sun.visible;
-  }
-  #drift(clouds: readonly Cloud[]): readonly (Drift | null)[] {
-    const { scale, position } = this.view, crest = position.y + this.#now.hills.y * scale.y;
-    return this.#clouds.map((one, i) => {
-      const cloud = clouds[i], texture = cloud === undefined ? Texture.EMPTY : this.#art.texture(`cloud-${String(cloud.picture)}`), drift = cloud === undefined ? null : driftOf(cloud, { w: texture.width, h: texture.height }, this.#room, CLOUD * scale.x, crest);
-      one.visible = drift !== null; one.texture = texture;
-      if (drift !== null) { one.scale.set(drift.scale / scale.x); one.position.copyFrom(this.#to(drift.x, drift.y)); }
-      return drift;
-    });
   }
 }

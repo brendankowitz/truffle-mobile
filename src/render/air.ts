@@ -28,26 +28,25 @@ export function cloudsAt(seed: number, time: number): readonly Cloud[] {
   }
   return clouds;
 }
-/** How far the poplars, the highest things on the land, stand up above its middle, in pixels of its picture. */
-export const TREETOP = 208;
-/** On the screen: what is left free under the header, or under the title's words, and over the poplars, and the least height of a cloud. */
-const UNDER = 6, OVER = 4, LEAST = 28;
-/** How much of a cloud may reach down in front of the hills. With more it would lie on them. */
+/** How far things stand up above the middle of the land, in pixels of its picture: the poplars, and the highest that a tree in the orchard ever is. */
+export const POPLARS = 208, ORCHARD = 147;
+/** The cloud pictures are drawn large. On the screen: what is left free under the header, or under the title's words, and the least room for a cloud. */
+const CLOUD = 0.46, UNDER = 4, LEAST = 22;
+/** How much of a cloud may reach down in front of the hills, where there is a choice. With more it would seem to lie on them. */
 const DIP = 0.4;
-/** Where a cloud is on the screen, by its middle, and how big its picture is drawn there. Its shadow is on the picture of the land, and `w` is how wide it is there. */
-export interface Drift extends Point { readonly scale: number; readonly shadow: (Point & { readonly w: number; readonly alpha: number }) | null }
+/** Where a cloud hangs over the picture of the land, by its middle, and how big its own picture is drawn there. Its shadow is right below it, and `wide` is how wide that is. */
+export interface Drift extends Point { readonly scale: number; readonly shadow: Point & { readonly wide: number; readonly alpha: number } }
 /**
- * A cloud passes on our side of the hills. It throws a shadow only where there is room for all of it above the trees, and
- * then the shadow is right below it all the way. Where there is no room, it goes by behind the land and throws none, and
- * where there is no sky at all, there is no cloud. `picture` is the size of its picture, `scale` how big that would be
- * drawn with room to spare, and `crest` how far down the screen the hills begin.
+ * A cloud hangs over our land, in front of the hills, the poplars and the buildings, and its shadow is right below it all
+ * the way. It keeps above the poplars where it can, and never comes down to the orchard. Between that and the header it is
+ * made smaller if need be, and where there is no room there is no cloud, or its shadow would come from nowhere.
+ * `picture` is the size of its picture, and `crest` how far down the screen the hills begin.
  */
-export function driftOf(cloud: Cloud, picture: { readonly w: number; readonly h: number }, room: Room, scale: number, crest: number): Drift | null {
-  const land = fitOf(room), top = room.top + UNDER, trees = land.y - TREETOP * land.scale - OVER, clear = trees - top >= LEAST;
-  const full = picture.h * scale * cloud.size, high = Math.min(full, (crest - top) / (1 - DIP), clear ? trees - top : Infinity);
-  if (high < LEAST) return null;
-  const by = (high / full) * scale * cloud.size, low = Math.min(crest + DIP * high, clear ? trees : Infinity), x = cloud.x * room.w;
-  return { x, y: top + high / 2 + cloud.y * (low - top - high), scale: by, shadow: clear ? { x: (x - land.x) / land.scale, y: cloud.lane, w: (picture.w * by * 1.2) / land.scale, alpha: cloud.dark } : null };
+export function driftOf(cloud: Cloud, picture: { readonly w: number; readonly h: number }, room: Room, crest: number): Drift | null {
+  const land = fitOf(room), top = room.top + UNDER, free = land.y - ORCHARD * land.scale - top;
+  if (free < LEAST) return null;
+  const high = Math.min(picture.h * CLOUD * cloud.size * land.scale, free), low = Math.max(top + high, Math.min(crest + DIP * high, land.y - POPLARS * land.scale)), scale = high / picture.h / land.scale, x = (cloud.x * room.w - land.x) / land.scale;
+  return { x, y: (top + high / 2 + cloud.y * (low - top - high) - land.y) / land.scale, scale, shadow: { x, y: cloud.lane, wide: picture.w * scale * 1.2, alpha: cloud.dark } };
 }
 
 const GUST_EVERY = 45, SPEED = 130, BENDS = 3.2;
