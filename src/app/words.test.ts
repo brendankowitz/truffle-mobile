@@ -3,7 +3,7 @@ import { GOAL } from '@game/content';
 import { newGame } from '@game/newGame';
 import type { GameState } from '@game/state';
 import { fits } from '@game/step';
-import { inBasket, kilos, limedOutWords, markOf, whyNot } from './words';
+import { inBasket, kilos, limedOutWords, limeLeft, markOf, whyNot } from './words';
 
 it('weighs the basket to a tenth, as the blocks in it are', () => {
   expect([0, 0.03, 1, 0.9, 12.3, 19.96, 20].map(inBasket)).toEqual(['0 kg', 'Under 50 g', '1.0 kg', '0.9 kg', '12.3 kg', '19.9 kg', '20.0 kg']);
@@ -32,4 +32,11 @@ it('says why this block cannot be topped up, by the same rules as the game', () 
   const run = topped(6, [2, false], [1, true], [1, false]), why = (id: number, state = run): string | null => { const block = state.blocks[id]; return block === undefined || fits(state, 'top', block) ? null : whyNot(state, 'top', block); };
   expect([0, 1, 2, 3].map((id) => why(id))).toEqual(['Topped up twice this year. Lime on top sinks in slowly. Again in spring', 'Lime on top sinks in slowly. Again next season', null, 'Nothing is planted here']);
   expect(why(0, topped(7, [1, true]))).toBe('Lime on top sinks in slowly. Again in spring');
+});
+it('tells of the lime that a block may still have what its pips show, and only for the job that is held', () => {
+  const run = topped(6, [2, true], [1, false]), left = (job: 'lime' | 'top' | 'soil', id: number): string => { const block = run.blocks[id]; return block === undefined ? '' : limeLeft(job, block); };
+  Object.assign(run.blocks[2] ?? {}, { doses: 1 });
+  expect([0, 1, 2].map((id) => left('top', id))).toEqual(['0 of 2 top-ups left this year', '1 of 2 top-ups left this year', '']);
+  expect([1, 2, 3].map((id) => left('lime', id))).toEqual(['', '2 of 3 dressings left', '3 of 3 dressings left']);
+  expect([0, 2].map((id) => left('soil', id))).toEqual(['', '']);
 });

@@ -51,6 +51,20 @@ it.each([[7.4, true], [7.5, false], [8.3, false], [8.4, true]])('shows a tested 
   tap('block-5');
   expect(screen.getByText(value.toFixed(1), { selector: 'dd' }).classList.contains('red')).toBe(red);
 });
+it.each([
+  ['not tested', { ph: 7.9, known: null }, 'pH not tested. Good is 7.5 to 8.3.'],
+  ['tested, with a top-up to come', { ph: 6.1, known: [7.4, 0] }, 'pH 7.4. Good is 7.5 to 8.3. More lime now would make it about 7.7.'],
+  ['close to the most', { ph: 6.1, known: [8.5, 0] }, 'pH 8.5. Good is 7.5 to 8.3. More lime now would make it about 8.6.'],
+  ['at the most', { ph: 6.1, known: [8.6, 0] }, 'pH 8.6. Good is 7.5 to 8.3.'],
+  ['limed since the test', { ph: 6.1, known: [7, 0.3], limed: true }, 'pH about 7.3. Good is 7.5 to 8.3.'],
+] as const)('says on a block what lime has done and could do, and only what the player knows: %s', async (_, { ph, known, ...more }, says) => {
+  const run = reach((s) => s.phase === 'work' && s.season === 6 && s.blocks[5]?.tree !== null), block = run.blocks[5];
+  if (block !== undefined) Object.assign(block, { topped: 0, limed: false, ph, ...more, known: { ...block.known, ph: known === null ? null : { value: known[0], at: 6, added: known[1] } } });
+  await at(run);
+  tap('block-5');
+  expect(screen.getByRole('img', { name: /^pH/ })).toHaveAccessibleName(says);
+  expect(screen.queryByTestId('limed')?.textContent).toBe('limed' in more ? ' Lime on top sinks in slowly. Again next season.' : undefined);
+});
 it('opens a first orchard with one tap', async () => {
   const { game } = await title();
   expect(screen.queryByTestId('continue')).toBeNull();
