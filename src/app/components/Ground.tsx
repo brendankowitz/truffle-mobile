@@ -27,7 +27,7 @@ function Holding({ game, state, held }: { readonly game: Game; readonly state: G
   const { job, blocks, tree, stock } = held, { labour, cash } = game.bill(), all = game.openBlocks?.length ?? 0;
   return (
     <div className="holding">
-      <div className="top"><Picture name={`icon-${job === 'top' ? 'lime' : job}`} /><div><b>{JOB_WORDS[job].name}</b><small>{JOB_WORDS[job].does}</small></div><button type="button" className="link" onClick={() => { game.hold(null); }}>Back</button></div>
+      <div className="top"><Picture name={`icon-${job === 'top' ? 'lime' : job}`} /><div><b>{JOB_WORDS[job].name}</b><small>{game.capped.length > 0 ? `Past 8.3 is too much. All skips ${GROUND.cap}` : JOB_WORDS[job].does}</small></div><button type="button" className="link" onClick={() => { game.hold(null); }}>Back</button></div>
       {job === 'plant' && (
         <>
           <div className="picks trees" role="radiogroup" aria-label="Tree">{(Object.keys(TREES) as Tree[]).map((one) => <button key={one} type="button" role="radio" aria-checked={tree === one} onClick={() => { game.choose({ tree: one }); }}><b>{TREE_WORDS[one].name}</b><small>{TREE_WORDS[one].does}</small></button>)}</div>
@@ -35,8 +35,8 @@ function Holding({ game, state, held }: { readonly game: Game; readonly state: G
           <p className="aside"><span className="short">{TREE_WORDS[tree].does}. </span>{STOCK_WORDS[stock].does}.</p>
         </>
       )}
-      <div className="row"><button type="button" className="go dim" data-testid="all" disabled={all === 0} onClick={() => { game.markAll(); }}>{blocks.length > 0 && blocks.length === game.most.length ? 'None' : 'All'}</button>
-        <button type="button" className="go" data-testid="do" disabled={blocks.length === 0} onClick={() => { game.doHeld(); }}>{blocks.length === 0 ? 'Tap the blocks' : <>{JOB_WORDS[job].name} {count(blocks.length, 'block')}<small>{count(labour, 'labour', 'labour')}{cash > 0 ? `, ${dollars(cash)}` : ''}</small></>}</button></div>
+      <div className="row"><button type="button" className="go dim" data-testid="all" disabled={all === 0 || (blocks.length === 0 && game.most.length === 0 && game.capped.length > 0)} onClick={() => { game.markAll(); }}>{blocks.length > 0 && (blocks.length === game.most.length || game.most.length === 0) ? 'None' : 'All'}</button>
+        <button type="button" className="go" data-testid="do" disabled={blocks.length === 0} onClick={() => { game.doHeld(); }}>{blocks.length === 0 ? 'Pick the blocks' : <>{JOB_WORDS[job].name} {count(blocks.length, 'block')}<small>{count(labour, 'labour', 'labour')}{cash > 0 ? `, ${dollars(cash)}` : ''}</small></>}</button></div>
     </div>
   );
 }

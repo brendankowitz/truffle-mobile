@@ -59,7 +59,7 @@ it('stops to look at the first truffle there ever was', async () => {
     return after.firstTruffle !== null;
   });
   await at(run);
-  fireEvent.click(screen.getByRole('button', { name: 'Kennel' }));
+  fireEvent.click(screen.getByRole('button', { name: /^Kennel/ }));
   tap('way-rake'); tap('block-5'); tap('setout'); wait();
   expect(heading()).toBe('The first one');
   tap('first');
@@ -243,6 +243,10 @@ it('takes a lifeline only when asked twice', async () => {
   tap('way-caravan');
   expect([state.lifeline, state.owed, state.phase === 'lifeline']).toEqual(['caravan', 9000, false]);
 });
+it.each([['before there ever was a truffle', null, 'gate-old'], ['from the first truffle on', 30, 'gate-new']] as const)('shows the gate at an ending as the land does, %s', async (_, firstTruffle, gate) => {
+  await at(Object.assign(ended({}), { firstTruffle } satisfies Partial<GameState>));
+  expect(screen.getByRole('dialog').querySelector('img.gate')?.getAttribute('src')).toContain(gate);
+});
 it('lets the winner stay', async () => {
   const { state } = await at(reach((s) => s.phase === 'won'));
   expect(heading()).toBe(ENDINGS.won.title);
@@ -345,6 +349,14 @@ it('puts every kind of note into words', () => {
 it('never notes ground as better than it was', () => {
   replay(ended({ notes: [note('planted', 7.47), note('sour', 7.46)] }));
   expect(screen.getAllByRole('listitem').map((line) => line.textContent)).toEqual([expect.stringContaining('Planted, at pH 7.4'), expect.stringContaining('Too sour: pH 7.4')]);
+});
+
+it('shows what was borrowed and paid back under the year, so that the year adds up', async () => {
+  const run = newGame(5), year = { kg: 0, income: 100, costs: 300, cash: 0 };
+  run.years = [{ ...year, year: 0, borrowed: 0, repaid: 0 }, { ...year, year: 1, borrowed: 5_000, repaid: 0 }, { ...year, year: 2, borrowed: 0, repaid: 1_000 }, { ...year, year: 3, borrowed: 5_000, repaid: 1_000 }];
+  run.season = 12;
+  await at(run); tap('cash');
+  expect(within(screen.getByRole('dialog')).getAllByRole('row').slice(1).map((row) => row.textContent.replace(/^\d\$100.*/, 'year'))).toEqual(['year', 'year', 'Borrowed $5,000', 'year', 'Repaid $1,000', 'year', 'Borrowed $5,000, repaid $1,000']);
 });
 
 const button = (name: string | RegExp): void => { fireEvent.click(screen.getByRole('button', { name })); };

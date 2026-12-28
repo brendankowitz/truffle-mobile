@@ -2,7 +2,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactElement, type RefObject } from 'react';
 import { GOAL, LABOUR, seasonOf, yearOf, YEARS } from '@game/content';
 import type { Block, GameState } from '@game/state';
-import { hasFruit } from '@game/step';
+import { canHunt, hasFruit, HUNT_LABOUR } from '@game/step';
 import { leanOf, nameOf } from '@render/layout';
 import { PAGES, type PageId } from '../../story/almanac';
 import { PEOPLE } from '../../story/people';
@@ -15,7 +15,7 @@ import { Ground } from './Ground';
 import { HuntView } from './HuntView';
 import { Kennel } from './Kennel';
 import { Ledger } from './Ledger';
-import { Face, Meter, Picture } from './Parts';
+import { Face, Meter, Picture, Unsaved } from './Parts';
 import { Sheets } from './Sheets';
 import { useBack } from './useBack';
 import { useRoom } from './useRoom';
@@ -29,18 +29,15 @@ export function Play({ game, state }: Props): ReactElement {
   return (
     <>
       <Farmstead game={game} state={state} />
-      <Unsaved saves={game.saves} hunting={game.outing !== null} />
+      <Unsaved saves={game.saves} at={game.outing === null ? 'beside' : 'morning'} />
     </>
   );
 }
-/** Always there, and empty at first: a screen reader only tells of what changes in it. On a morning out it would lie over the rows. */
-function Unsaved({ saves, hunting }: { readonly saves: boolean; readonly hunting: boolean }): ReactElement {
-  const [says, setSays] = useState('');
-  useEffect(() => { const soon = setTimeout(() => { setSays(saves ? '' : 'Nothing is saved'); }, 100); return () => { clearTimeout(soon); }; }, [saves]);
-  return <p className={hunting ? 'unseen' : 'unsaved'} aria-live="polite" data-testid="unsaved">{says}</p>;
-}
 function Farmstead({ game, state }: Props): ReactElement {
   const top = useRef<HTMLDivElement>(null), bottom = useRef<HTMLDivElement>(null), [ledger, setLedger] = useState(false), hunting = game.outing !== null, working = state.phase === 'work' && !hunting;
+  // The button that closes the ledger goes with it, and the keys would be left nowhere.
+  const cash = useRef<HTMLButtonElement>(null), read = useRef(false);
+  useEffect(() => { if (read.current && !ledger) cash.current?.focus({ preventScroll: true }); read.current = ledger; }, [ledger]);
   // While blocks are being picked, the land gets the room.
   const picking = game.held !== null || game.way !== null, covered = !working || ledger || game.letter || game.selling;
   useRoom(game, top, bottom, !hunting, picking);
@@ -52,7 +49,7 @@ function Farmstead({ game, state }: Props): ReactElement {
     <>
       <div className="head" ref={top} inert={covered}>
         <div className="when"><b>{SEASON_NAMES[seasonOf(state.season)]}</b><small>{yearOf(state.season) === 0 ? 'Before the trees' : `Year ${yearOf(state.season)} of ${YEARS - 1}`}</small><Forecast state={state} /></div>
-        <button type="button" className={`cash ${state.cash < 0 ? 'red' : ''}`} data-testid="cash" aria-label={`Ledger. Cash ${dollars(state.cash)}`} onClick={() => { game.sound('card'); setLedger(true); }}><b>{dollars(state.cash)}</b><small>{state.strikes > 0 ? 'One strike' : 'Ledger'}</small></button>
+        <button type="button" ref={cash} className={`cash ${state.cash < 0 ? 'red' : ''}`} data-testid="cash" aria-label={`Ledger. Cash ${dollars(state.cash)}`} onClick={() => { game.sound('card'); setLedger(true); }}><b>{dollars(state.cash)}</b><small>{state.strikes > 0 ? 'One strike' : 'Ledger'}</small></button>
         <button type="button" className="round" aria-label="Almanac" onClick={() => { game.open('almanac'); }}><Picture name="icon-book" />{game.profile.unread.length > 0 && <i className="dot" />}</button>
         <button type="button" className="round" aria-label="Menu" onClick={() => { game.title(); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg></button>
         <div className="aim"><span>Best winter <b>{kilos(state.bestKg)}</b> of {GOAL.kg} kg</span><Meter of={state.bestKg / GOAL.kg} name="Best winter" /><span>{state.loan > 0 ? <>Loan <b>{dollars(state.loan)}</b></> : <b>Loan cleared</b>}</span></div>
@@ -64,7 +61,7 @@ function Farmstead({ game, state }: Props): ReactElement {
         <div className="panel" key={game.tab} tabIndex={-1}>
           {game.tab === 'ground' && <Ground game={game} state={state} />}{game.tab === 'farm' && <Farm game={game} state={state} />}{game.tab === 'kennel' && <Kennel game={game} state={state} still={game.calm || covered} />}{game.tab === 'bank' && <Bank game={game} state={state} />}
         </div>
-        <nav className="tabs">{TABS.map(({ id, name, icon }) => <button key={id} type="button" aria-current={game.tab === id ? 'page' : undefined} onClick={() => { game.go(id); }}><Picture name={`icon-${icon}`} />{name}</button>)}<End game={game} state={state} /></nav>
+        <nav className="tabs">{TABS.map(({ id, name, icon }) => { const waits = id === 'kennel' && state.labour >= HUNT_LABOUR && state.blocks.some((block) => canHunt(state, block)); return <button key={id} type="button" aria-current={game.tab === id ? 'page' : undefined} aria-label={waits ? `${name}, a hunt waits` : undefined} onClick={() => { game.go(id); }}><Picture name={`icon-${icon}`} />{name}{waits && <i className="waits" data-testid="waits" aria-hidden="true">!</i>}</button>; })}<End game={game} state={state} /></nav>
       </div>
       {ledger && <Ledger state={state} close={() => { setLedger(false); }} />}
       {!ledger && <Sheets game={game} state={state} />}

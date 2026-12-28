@@ -16,7 +16,8 @@ body { position: fixed; inset: 0; }
 }
 /* What index.html says when the game does not arrive. Here, so that it stays when these styles do not. */
 #root:not(:empty) ~ #entry-failed { display: none; }
-.tw { position: absolute; inset: 0; overflow: hidden; color: var(--ink); font: 500 calc(16px * var(--k)) / 1.3 'Alegreya Sans', system-ui, sans-serif; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+/* A phone gives a game on its home screen the whole height late. What may not move then goes by the height of this, and not by that of the window. */
+.tw { container: game / size; position: absolute; inset: 0; overflow: hidden; color: var(--ink); font: 500 calc(16px * var(--k)) / 1.3 'Alegreya Sans', system-ui, sans-serif; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
 .tw.large { --k: 1.17; }
 .tw button, .tw textarea { font: inherit; color: inherit; }
 .tw button { cursor: pointer; border: 0; background: none; padding: 0; text-align: inherit; }
@@ -77,8 +78,18 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 .aim b { font-weight: 800; }
 .below { position: absolute; right: 8px; }
 .tw .below { top: calc(var(--head, 92px) + 12px); bottom: auto; min-height: 44px; padding: 0 13px; border-radius: 10px 13px 11px 12px; border: 2.5px solid var(--ink); background: var(--paper); font-weight: 700; font-size: calc(15px * var(--k)); }
+/* Out of the flow while it says nothing, or it would take a gap of its own. */
+.unsaved:empty { position: absolute; }
+.unsaved:not(:empty) { align-self: center; padding: 3px 7px; border: 2.5px solid var(--clay); border-radius: 12px 10px 13px 11px; background: var(--paper); color: var(--clay); font-weight: 700; font-size: calc(15px * var(--k)); line-height: 1.15; text-align: center; text-wrap: balance; }
 /* Beside the land, as the button across from it is. */
-.unsaved:not(:empty) { position: absolute; left: 8px; top: calc(var(--head, 92px) + 9px); max-width: 5.4em; padding: 3px 7px; border: 2.5px solid var(--clay); border-radius: 12px 10px 13px 11px; background: var(--paper); color: var(--clay); font-weight: 700; font-size: calc(15px * var(--k)); line-height: 1.15; pointer-events: none; }
+.unsaved.beside:not(:empty) { position: absolute; left: 8px; top: calc(var(--head, 92px) + 9px); max-width: 5.4em; text-align: left; pointer-events: none; }
+/* On a morning the rows have all the room between the header and the dock, so it gets a line of the header to itself. The picture makes way. */
+.head.hunt:has(~ .unsaved.morning:not(:empty)) { flex-wrap: wrap; }
+.head.hunt:has(~ .unsaved.morning:not(:empty))::after { content: ''; flex-basis: 100%; height: calc(22px * var(--k)); }
+/* The tag under "Go home" goes down by as much as the header has grown, its gap included. */
+.head.hunt:has(~ .unsaved.morning:not(:empty)) .go .tag { top: calc(100% + 18px + 22px * var(--k)); }
+.unsaved.morning:not(:empty) { position: absolute; left: 50%; top: calc(var(--head, 92px) - 7px); transform: translate(-50%, -100%); white-space: nowrap; pointer-events: none; }
+.foot .unsaved:not(:empty) { width: fit-content; margin: 0 auto 8px; }
 .tw .below[aria-pressed='true'] { background: var(--ink); color: var(--paper); }
 
 /* A hair short of opaque. Chromium leaves out what an opaque dock hides of the canvas, but takes it off the wrong end: a black band under the header, as high as the dock. */
@@ -121,6 +132,9 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 .tabs { display: flex; gap: 2px; padding: 5px 0 8px; border-top: 2px solid var(--shade); }
 .tw .tabs button { flex: 1; min-width: 0; min-height: 56px; border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 700; font-size: calc(14px * var(--k)); line-height: 1.1; }
 .tabs img { width: 32px; height: 28px; object-fit: contain; transform: scale(1.3); }
+/* Over the corner of the picture, out of the flow, so that nothing in the bar moves. */
+.tw .tabs button { position: relative; }
+.waits { position: absolute; top: 1px; left: calc(50% + 8px); width: 19px; height: 19px; border: 2px solid var(--ink); border-radius: 50%; background: var(--ochre); font: 900 13px / 15px Vollkorn, Georgia, serif; text-align: center; pointer-events: none; }
 .tw .tabs button[aria-current] { background: var(--shade); box-shadow: inset 0 -4px 0 var(--ink); }
 .tw .tabs .end { flex: 1.75; margin-left: 5px; background: var(--leaf); color: var(--paper); border: 2.5px solid var(--ink); border-radius: 10px 13px 11px 12px; box-shadow: var(--lip); font-size: calc(16px * var(--k)); text-align: center; }
 .tw .tabs .end.hot { background: var(--clay); }
@@ -130,6 +144,9 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 .pips i.on { background: var(--paper); }
 .holding, .known, .bank { display: flex; flex-direction: column; gap: 9px; }
 .dock.picking .panel { min-height: 0; }
+/* Always one line for the job and one for what it costs. With a line more once a block is marked, the land would move away from under the thumb. */
+.holding .row > .dim { flex: none; width: 88px; }
+.holding .row > .go:not(.dim) { padding-inline: 5px !important; white-space: nowrap; }
 .short { display: none; }
 .top { display: flex; align-items: center; gap: 9px; }
 .top > div { flex: 1; min-width: 0; }
@@ -178,11 +195,21 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 .panel:has(.choose) { --rest: 362px; max-height: max(150px, min(400px, var(--screen, 100vh) - var(--head, 92px) - var(--rest))); }
 .large .panel:has(.choose) { --rest: 368px; }
 .line { display: flex; align-items: center; gap: 8px; }
+.hunts { margin-top: 6px !important; line-height: 1.15; }
+/* The choice of who comes home has room for it only on a tall screen, and a small one has room for its first line alone. A line more would make the blocks too small for a thumb. */
+@media (max-height: 760px) { .hunts .more { display: none; } }
+@media (min-height: 701px) and (max-height: 730px) { .large .panel:has(.hunts) { padding-block: 3px 4px; } }
+.choose + .hunts { display: none; }
+@container game (min-height: 806px) { .tw:not(.large) .choose + .hunts { display: block; } }
+@container game (min-height: 840px) { .large .choose + .hunts { display: block; } }
+@media (max-height: 700px) { .hunts { margin-top: 2px !important; } .tw.large .kennel { row-gap: 2px; } .large .panel:has(.kennel) { padding-block: 1px; } }
+.large:has(.forecast) .choose + .hunts .more { display: none; }
 .line span:first-child { width: 104px; font-size: calc(15px * var(--k)); }
 .ask { margin-bottom: 7px !important; font-weight: 700; }
 
 .over { position: absolute; inset: 0; z-index: 5; display: flex; overflow-y: auto; padding: calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom)); background: #231b1866; }
 .over:has(.foot) { scroll-padding-bottom: 100px; }
+.over:has(.foot .unsaved:not(:empty)) { scroll-padding-bottom: 150px; }
 .over.solid { background: var(--tan); }
 .sheet { margin: auto; width: 100%; max-width: 430px; padding: 18px 16px 17px; border-radius: 15px 19px 14px 20px; display: flex; flex-direction: column; gap: 11px; box-shadow: 0 5px 0 var(--ink); }
 .lively .sheet { animation: rise .24s ease-out; }
@@ -226,6 +253,9 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 .years { font-size: calc(15px * var(--k)); }
 .years thead th:not(:first-child) { text-align: right; color: var(--quiet); }
 .years .now { background: var(--tan); }
+/* It belongs to the year above it, with no rule between. */
+.years tr:has(+ .moved) > * { border-bottom: 0; }
+.tw .years .moved td { color: var(--quiet); font-weight: 500; }
 .tw details { border-bottom: 2px solid var(--shade); }
 .tw summary { min-height: 44px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; font-weight: 700; }
 .tw summary::before { content: '+'; width: 20px; font-weight: 800; }
@@ -282,6 +312,9 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 
 .head.hunt { flex-wrap: nowrap; padding: 7px 8px 7px 12px; }
 .head.hunt .when b { white-space: nowrap; }
+/* Below the head, or that would grow and the picture jump. */
+.head.hunt .go { position: relative; }
+.head.hunt .go .tag { right: -4px; top: calc(100% + 14px); max-width: calc(100vw - 24px); }
 .left { display: flex; align-items: center; gap: 9px; margin-top: 3px; white-space: nowrap; }
 /* The keys are told what they do only when somebody uses them. */
 .rows { position: absolute; inset: 0; pointer-events: none; }
@@ -320,4 +353,8 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 @media (max-height: 779px), (max-width: 380px) and (max-height: 819px) { .choose { gap: 5px; } .tw .whos button { padding: 1px 1px 3px; } .whos .animal { height: 48px; margin: -4px 0; } .large .whos .animal { height: 38px; margin: -4px 0 -3px; } .about .animal { display: none; } .about p { font-size: calc(14.5px * var(--k)); line-height: 1.13; } .about :is(b, small) { display: inline; } .about b { font: inherit; font-weight: 800; } .about b::after { content: '.'; } .about small { font-size: inherit; line-height: inherit; } .choose .go { position: sticky; bottom: 0; flex-direction: row; gap: 9px; min-height: 45px; padding: 4px 10px !important; } }
 /* No tabs while blocks are being picked on a small screen, or they could hardly be told apart. Back brings them back. */
 @media (max-height: 700px) { .dock.picking .tabs, .trees small { display: none; } .dock.picking .panel { padding-bottom: 13px; } .short { display: inline; } .holding { gap: 7px; } .holding .aside { line-height: 1.15; } .panel { min-height: 150px; padding: 7px 0; } .panel:has(.choose) { padding: 4px 0 5px; } .large .panel:has(.choose) { --rest: 356px; padding: 2px 0 3px; } .large .panel .choose { gap: 4px; } .large .panel .about p { line-height: 1.1; } .large .dock:has(.choose) .advice { padding-block: 3px; line-height: 1.1; } .tw .kennel { display: grid; grid-template-columns: 84px 1fr; gap: 5px 12px; } .kennel > img, .kennel > .poses { width: 84px; height: 92px; } .kennel > img { grid-row: 1 / span 3; } .kennel p { font-size: calc(14.5px * var(--k)); line-height: 1.15; } .kennel .row { gap: 5px; flex-wrap: nowrap; } .kennel .row > .go { flex-basis: auto; } .kennel > div { display: contents; } .kennel .row, .kennel .go, .kennel .aside { grid-column: 1 / -1; } .bank { gap: 6px; } .bank .row { gap: 6px; } .bank .row .go { padding: 3px 4px !important; } .tw .tile { min-height: 68px; } .tile > img { height: 30px; } .sheet .sky { height: 74px; } .tw .cards button { min-height: 140px; } }
+/* With large text and a forecast in the header the words about who comes home ran under the button that brings them. */
+@media (max-height: 700px) { .large:has(.forecast) .panel:has(.choose) { --rest: 353px; } .large:has(.forecast) .panel .choose { gap: 2px; } .large:has(.forecast) .whos .animal { margin: -6px 0 -4px; height: 36px; } .tw.large:has(.forecast) .whos button { padding-block: 0 1px; } .large:has(.forecast) .panel .about p { line-height: 1.04; } .large:has(.forecast) .choose .go { min-height: 44px; } }
+/* A phone just too tall for the small choice, where large text still cut off the button: the name and the small print run on in one paragraph. */
+@container game (min-height: 780px) and (max-height: 815px) { .large .panel .choose { gap: 5px; } .large .whos .animal { height: 46px; } .large .about :is(b, small) { display: inline; } .large .about b::after { content: '.'; } .large .about p { line-height: 1.1; } }
 @media (min-width: 620px) { .dock { left: 50%; right: auto; width: 560px; margin-left: -280px; border-width: 2.5px 2.5px 0; border-radius: 16px 18px 0 0; } .head { left: 50%; right: auto; width: 560px; margin-left: -280px; } .tw .below { right: calc(50% - 280px); } }

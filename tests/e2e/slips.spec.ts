@@ -331,6 +331,57 @@ test('nor does the Lifeline, which comes only once', async ({ page }) => {
   expect((await kept(page)).run?.phase).toBe('lifeline');
 });
 
+for (const id of ['skip', 'home'] as const) test(`nor does a morning, which is walked only once: ${id}`, async ({ page }) => {
+  await slip(page, async () => {
+    await goOn(page, at('hunt'));
+    await expect(page.getByTestId('skip')).toBeEnabled();
+    const { x, y } = await middle(page.getByTestId(id));
+    await hold(page);
+    await page.touchscreen.tap(x, y);
+    await pass(page, 380);
+    await page.touchscreen.tap(x, y);
+  });
+  await rest(page, 300);
+  await expect(page.getByTestId(id)).toHaveClass(/hot/);
+  expect((await kept(page)).run?.phase).toBe('hunt');
+  // Whoever goes on with it has answered.
+  const { bottom, width } = await free(page);
+  await page.mouse.move(width / 2, bottom - 20); await page.mouse.down(); await page.mouse.up();
+  await expect(page.getByTestId(id)).not.toHaveClass(/hot/);
+});
+
+// The line that says nothing is saved comes by itself, and the rows of the settings move down under it.
+for (const [size, large] of [[SIZES[0], false], [SIZES[2], true]] as const) test(`the line that comes over the settings takes no tap on what it moved, ${size.width}x${size.height}${large ? ' with larger text' : ''}`, async ({ page }) => {
+  await page.setViewportSize(size);
+  const row = (name: RegExp): Locator => page.getByRole('switch', { name }), sound = row(/^Sound/), patient = row(/^Patient animals/);
+  const states = (): Promise<(string | null)[]> => page.getByRole('switch').evaluateAll((all) => all.map((one) => one.getAttribute('aria-checked')));
+  let was: (string | null)[] = [];
+  await slip(page, async () => {
+    await goOn(page, plain, { settings: { ...newProfile().settings, large } });
+    await press(page.getByRole('button', { name: 'Menu' }));
+    await press(page.getByRole('button', { name: 'Settings' }));
+    await awake(page);
+    await page.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; });
+    was = await states();
+    const first = await middle(sound), box = await patient.boundingBox();
+    if (box === null) throw new Error('There is no such switch');
+    const spot = { x: box.x + box.width / 2, y: box.y + 4 };
+    await hold(page);
+    await page.touchscreen.tap(first.x, first.y);
+    await pass(page, 150);
+    await expect(page.getByTestId('unsaved')).toHaveText(/^Nothing is saved/);
+    // Or the tap would tell nothing: another row has come to where the finger goes.
+    expect(await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('[role=switch]')?.querySelector('b')?.textContent, [spot.x, spot.y] as const)).toBe('Sound');
+    await page.touchscreen.tap(spot.x, spot.y);
+  });
+  await rest(page, 300);
+  expect(await states()).toEqual(['false', ...was.slice(1)]);
+  await awake(page);
+  const now = await middle(patient);
+  await page.touchscreen.tap(now.x, now.y);
+  await expect(patient).toHaveAttribute('aria-checked', 'true');
+});
+
 test('a finger put down as soon as a morning starts leads the dog', async ({ page }) => {
   const run = at('untrained'), twin = morningOf(run, { lesson: true });
   await slip(page, async () => {
@@ -351,7 +402,7 @@ test('a finger put down as soon as a morning starts leads the dog', async ({ pag
 for (const [size, large] of [[SIZES[0], false], [SIZES[2], true]] as const) {
   const here = `${size.width}x${size.height}${large ? ' with larger text' : ''}`, patient = { settings: { ...newProfile().settings, patient: true, large } }, run = at('mudge');
   /** To a dog that sits and waits. Returns where the button is that praises it. */
-  const sits = async (page: Page): Promise<At> => { await page.setViewportSize(size); await goOn(page, run, patient); await lead(page, walk(morningOf(run, { patient: true }))); return middle(page.getByTestId('praise')); };
+  const sits = async (page: Page): Promise<At> => { await page.setViewportSize(size); await goOn(page, run, patient); await lead(page, walk(morningOf(run, { patient: true }))); await awake(page); return middle(page.getByTestId('praise')); };
   const lifted = (page: Page): Promise<string | null> => page.getByRole('meter', { name: 'Lifted' }).getAttribute('aria-valuenow');
 
   // It takes a second and a half, and whoever sees nothing happen taps again.
@@ -388,7 +439,7 @@ test('a pull right after the praise lifts, and a finger right after the lift lea
   const run = at('hunt'), twin = morningOf(run);
   await slip(page, async () => {
     await goOn(page, run);
-    await lead(page, walk(morningOf(run)));
+    await lead(page, walk(morningOf(run))); await awake(page);
     await hold(page);
     await page.getByTestId('praise').tap();
     await page.mouse.move(200, 500); await page.mouse.down();

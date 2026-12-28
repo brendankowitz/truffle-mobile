@@ -155,7 +155,7 @@ function Over({ game, state }: Props): ReactElement {
   const { ending } = state, [page, setPage] = useState<'end' | 'ground'>('end'), [text, setText] = useState(game.profile.note), replay = replayOf(state);
   const words = ENDINGS[ending ?? 'short'], leave = (): void => { if (text !== game.profile.note) game.write(text); game.title(); };
   if (page === 'end') return (
-    <Sheet title={words.title} kicker={`Year ${yearOf(state.season)}`} name="ending" solid><Picture name={ending === 'won' ? 'gate-new' : 'gate-old'} className="gate" /><Says who={words.who} line={words.said} still={game.calm} glad={ending === 'won'} /><p>{words.told}</p>
+    <Sheet title={words.title} kicker={`Year ${yearOf(state.season)}`} name="ending" solid>{/* Mended from the first truffle on, as on the land and the title. */}<Picture name={state.firstTruffle === null ? 'gate-old' : 'gate-new'} className="gate" /><Says who={words.who} line={words.said} still={game.calm} glad={ending === 'won'} /><p>{words.told}</p>
       <dl><div><dt>Best winter</dt><dd>{kilos(state.bestKg)} kg</dd></div><div><dt>In all</dt><dd>{kilos(state.years.reduce((all, { kg }) => all + kg, 0))} kg</dd></div><div><dt>Loan left</dt><dd>{dollars(state.loan)}</dd></div></dl>
       <button type="button" className="go whole" data-testid="ground" onClick={() => { game.sound('card'); setPage('ground'); }}>What the ground knew</button></Sheet>
   );

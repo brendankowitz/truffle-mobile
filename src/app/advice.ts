@@ -4,7 +4,7 @@ import { stageOf } from '@game/dog';
 import { ageOf } from '@game/ground';
 import { creditLeft, runway } from '@game/money';
 import type { GameState } from '@game/state';
-import { hasFruit } from '@game/step';
+import { billOf, hasFruit } from '@game/step';
 import { CALLED } from '../story/companions';
 import type { Person } from '../story/people';
 import { count, dollars } from './words';
@@ -19,6 +19,8 @@ export function adviceFor(state: GameState): Advice {
   if (bare === blocks.length) {
     if (season === 0 && !blocks.some(({ limed }) => limed)) return say('pip', 'The soil is sour, about pH 6. Truffle wants 7.5. Lime first, then plant.', 'One dressing lifts a block by 0.6, and you can only do one a season. Three of them, in spring, summer and autumn, get you there by winter. After planting, only small top-ups are safe.');
     if (least < 3 && season < 3) return blocks.some(({ limed }) => limed) ? say('trevor', state.fence ? '“That’s the stuff. Same again next season.”' : '“That’s the stuff. While it settles: got a fence?”', 'A fence keeps next door’s pigs out for good. Irrigation keeps the ground from drying in summer. Neither can wait for ever, and neither has to be today.', true) : say('trevor', '“Another dressing. I’d say that even if I didn’t sell it.”', 'He is right about 60% of the time. This is one of the times.', true);
+    const cheapest = billOf(state, 'plant', 1, 'diy').cash, credit = creditLeft(state);
+    if (when !== 'summer' && state.cash < cheapest) return say('okafor', `A block of trees costs ${dollars(cheapest)} at the least. You have ${dollars(state.cash)}.`, credit > 0 ? `You could borrow ${dollars(credit)} at the Bank, or take work in town: see the Farm.` : 'There is no credit left. Work in town, on the Farm, pays the same day.');
     return say('pip', when === 'summer' ? 'Too hot to plant now. Wait for autumn.' : least >= 3 ? 'The ground is as sweet as it will get. Time to plant.' : 'You can plant now, but the ground is still sour.', 'Hazel fruits first and oak lasts longer, so many growers mix them. Certified trees cost more, and you know what you are getting.', when !== 'summer' && least >= 3);
   }
   if (hasFruit(state) && !state.sold && state.hunted.length === 0) return say('ferris', '“There is truffle down there. I would stake my caravan on it.”', 'For once everybody agrees. Go to the Kennel and choose who looks for it. Start in a block with a bare ring, or flies.', true);
@@ -34,7 +36,9 @@ export function adviceFor(state: GameState): Advice {
   if (planted.some(({ known }) => known.roots === null) && year >= 1 && year <= 5) return say('pip', 'We are guessing about the roots. I dislike guessing.', 'A root test costs $90 a block. It shows how much truffle is there, whether something else is, and if spore traps would help.');
   const rings = blocks.filter(({ brule }) => brule).length;
   if (rings > 0 && state.firstTruffle === null) return say('pip', `${count(rings, 'bare ring')}! The fungus is winning. Fruit in a year or two.`, 'It looks like something died. Something did: the grass. That is the best news in the valley.', true);
-  if (rings === 0 && planted.some((block) => block.tree === 'hazel' && ageOf(block, season) >= TREES.hazel.first - 1)) return say('pip', 'No rings yet. This may be slow ground.', `Hazel usually shows them by the time it is ${TREES.hazel.first - 1} years old. If they are late, the fruit will be too, so keep some money back.`);
+  // A ring that has died back was still seen, and after a ring or a truffle nobody can call the ground slow.
+  const shown = state.firstTruffle !== null || blocks.some(({ brule, notes }) => brule || notes.some(({ kind }) => kind === 'brule'));
+  if (!shown && planted.some((block) => block.tree === 'hazel' && ageOf(block, season) >= TREES.hazel.first - 1)) return say('pip', 'No rings yet. This may be slow ground.', `Hazel usually shows them by the time it is ${TREES.hazel.first - 1} years old. If they are late, the fruit will be too, so keep some money back.`);
   // In winter this comes up when there is nothing to dig. Only then is the promise broken, and to smile in autumn would tell the one from the other.
   if (state.signed > 0) return say('okafor', `You have promised ${state.signed} kg. I do like a promise with a number in it.`, 'It is due this winter.');
   return say(when === 'winter' ? 'okafor' : 'pip', ({ spring: 'Nothing urgent. That is a season’s work too.', summer: 'Hot. Look at the water, then at the sky.', autumn: 'Leaves down. Now you can see what you have.', winter: '“It’s a lovely plan. It’s also years of my money sitting in the dirt.”' } as const)[when], 'End the season when you are ready. Labour does not keep.', when === 'spring');

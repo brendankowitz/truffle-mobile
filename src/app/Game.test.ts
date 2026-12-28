@@ -1,5 +1,5 @@
 /** Everything round the rules: what is saved, what is held, the mornings out, and the other tab. */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { newDog } from '@game/cards';
 import { COMPANIONS } from '@game/content';
 import { NATURE } from '@game/dog';
@@ -906,6 +906,79 @@ describe('a morning out', () => {
     game.steer(1, 0); frame(1 / 30);
     expect(stage.drawHunt.mock.lastCall?.[1]).toBeNull();
   });
+  describe('while the picture is gone', () => {
+    /** Out on a morning, with what a frame does, how the picture goes and comes, and what was heard. */
+    async function gone(): Promise<{ game: Game; stage: StageStub; hunt: Hunt; frame: (seconds: number) => void; lost: (is: boolean) => void; heard: MockInstance<SoundEngine['play']> }> {
+      const { game, stage } = await setOut();
+      await vi.waitFor(() => { expect(game.outing?.ready).toBe(true); });
+      game.set({ sound: true });
+      stage.toField.mockImplementation(((at: unknown) => at) as () => null);
+      const frame = stage.onFrame.mock.calls[0]?.[0] as (seconds: number) => void, lost = stage.onGraphics.mock.calls[0]?.[0] as (is: boolean) => void;
+      return { game, stage, hunt: game.outing?.hunt as Hunt, frame, lost, heard: vi.spyOn(SoundEngine.prototype, 'play') };
+    }
+    const long = (frame: (seconds: number) => void): void => { for (let i = 0; i < 200; i += 1) frame(0.25); };
+    it('nobody walks, and nobody is led on by a finger from before', async () => {
+      const { game, hunt, frame, lost, heard } = await gone();
+      game.press(3, 6); for (let i = 0; i < 10; i += 1) frame(1 / 30);
+      expect(hunt.dog.y).toBeLessThan(FIELD.h - 6);
+      // Some time is owed already.
+      frame(1 / 60); heard.mockClear();
+      const was = structuredClone(hunt);
+      lost(true); game.steer(1, 0); long(frame);
+      expect(hunt).toEqual(was);
+      lost(false);
+      // The time without a picture ends with the first one. A finger that is still down has to come down anew.
+      frame(0.25); game.drag(90, 6);
+      expect(hunt).toEqual(was);
+      frame(1 / 60); expect(hunt.tick).toBe(was.tick);
+      frame(0.2);
+      expect([hunt.tick > was.tick, hunt.dog.x, hunt.dog.y, hunt.left]).toEqual([true, was.dog.x, was.dog.y, was.left]);
+      expect(heard).not.toHaveBeenCalled();
+      game.release(); game.press(90, 6); frame(0.2);
+      expect(hunt.left).toBeLessThan(was.left);
+    });
+    it('no dog loses its patience, and it has as much of it left as before', async () => {
+      const { hunt, frame, lost, heard } = await gone();
+      Object.assign(hunt, { at: hunt.truffles[0], waited: 100 }); hunt.dog.mood = 'sit'; heard.mockClear();
+      lost(true); long(frame); lost(false); frame(0.25);
+      expect([hunt.lift, hunt.waited]).toEqual([null, 100]);
+      expect(heard).not.toHaveBeenCalled();
+      long(frame);
+      expect(hunt.lift?.dug).toBe(true);
+    });
+    it('a truffle that is being lifted stays where it is, and what was pulled is forgotten', async () => {
+      const { game, hunt, frame, lost, heard } = await gone();
+      Object.assign(hunt, { at: hunt.truffles[0], lift: { up: 0.3, nicks: 0, calm: 0, dug: false } }); heard.mockClear();
+      game.pull(0.6, 0, 1); lost(true); game.pull(0.6, 0, 1); long(frame); lost(false); long(frame);
+      expect(hunt.lift).toEqual({ up: 0.3, nicks: 0, calm: 0, dug: false });
+      expect(heard).not.toHaveBeenCalled();
+    });
+    it('a lift that was asked for goes on from there afterwards', async () => {
+      const { game, hunt, frame, lost } = await gone();
+      Object.assign(hunt, { at: hunt.truffles[0], lift: { up: 0, nicks: 0, calm: 0, dug: false } });
+      game.ease(); frame(0.1);
+      const { up } = hunt.lift ?? { up: NaN };
+      expect(up).toBeGreaterThan(0);
+      lost(true); long(frame);
+      expect(hunt.lift?.up).toBe(up);
+      lost(false); frame(0.25);
+      expect(hunt.lift?.up).toBe(up);
+      long(frame);
+      expect([hunt.lift, hunt.grades.length]).toEqual([null, 1]);
+    });
+    it('a morning whose pictures arrive only then does not begin, nor bark', async () => {
+      const { game, stage } = await playing(winter()), frame = stage.onFrame.mock.calls[0]?.[0] as (seconds: number) => void, lost = stage.onGraphics.mock.calls[0]?.[0] as (is: boolean) => void;
+      game.set({ sound: true });
+      let done = (): void => undefined;
+      stage.openHunt.mockImplementation(() => new Promise<void>((go) => { done = go; }));
+      game.look('hire'); game.tapBlock(5); game.setOut();
+      const heard = vi.spyOn(SoundEngine.prototype, 'play');
+      lost(true); done();
+      await vi.waitFor(() => { expect(game.outing?.ready).toBe(true); });
+      long(frame);
+      expect([game.outing?.hunt.tick, heard.mock.calls]).toEqual([0, []]);
+    });
+  });
   it('opens with the harvest, and tells the dog how patient to be', async () => {
     for (const patient of [true, false]) {
       const { game, stage, state } = await setOut(patient);
@@ -1013,4 +1086,14 @@ describe('the settings', () => {
     document.body.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
     expect(unlock).toHaveBeenCalledTimes(times);
   });
+});
+
+it('sounds like the season on the picture, which behind the title goes through the year', async () => {
+  const { game, stage } = await open(), said = vi.spyOn(game, 'sound'), frame = stage.onFrame.mock.calls[0]?.[0] as (seconds: number) => void;
+  vi.spyOn(Math, 'random').mockReturnValue(0.1);
+  for (const [season, sound] of [['summer', 'cricket'], ['winter', 'bell'], ['spring', 'bird']] as const) {
+    stage.drawOrchard.mockReturnValue(season);
+    frame(30);
+    expect(said.mock.lastCall?.[0]).toBe(sound);
+  }
 });
