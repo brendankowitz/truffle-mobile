@@ -71,11 +71,11 @@ function limed(block: Record<string, unknown>, season: number): object {
   const added = doses === 0 ? 0 : Math.max(0, Math.round(portions * GROUND.topUp * 10) / 10);
   return { known: { ...known, ph: { ...test, added } } };
 }
-/** Its blocks, none of which had a hunt of its own. In a winter in progress flies danced over any ripe one, and over one that has a poor year they would mislead now. */
+/** Its blocks, none of which had a hunt of its own. In a winter in progress flies danced over any ripe one. Now they tell of a rich year, so elsewhere they would mislead. */
 function blocksOf(blocks: unknown, seed: number, season: number): object {
   if (!Array.isArray(blocks)) return {};
   const winter = isWhole(season, 0) && seasonOf(season) === 'winter' && Number.isFinite(seed);
-  return { blocks: blocks.map((block: unknown, id) => (isRecord(block) ? { ...block, last: null, ...limed(block, season), ...(winter && block['flies'] === true && yieldOf({ seed, season }, id) === 'poor' ? { flies: false } : {}) } : block)) };
+  return { blocks: blocks.map((block: unknown, id) => (isRecord(block) ? { ...block, last: null, ...limed(block, season), ...(winter && block['flies'] === true && yieldOf({ seed, season }, id) !== 'rich' ? { flies: false } : {}) } : block)) };
 }
 /** A run as version 2 saved it, with a winter that goes block by block. One morning stood for the whole orchard then, at two labour. */
 function fromSecond(run: unknown): unknown {

@@ -259,12 +259,12 @@ describe('the version of a save', () => {
       expect(run.cash - cash).toBe(runs.sold.cash - runs.market.cash);
       expect(run).toStrictEqual(taken(runs.sold));
     });
-    it.each([['a day of work', 'before'], ['a morning out', 'hunt'], ['the market', 'market']] as const)('leaves no flies over a block that has a poor year, and all others: %s', (_, when) => {
+    it.each([['a day of work', 'before'], ['a morning out', 'hunt'], ['the market', 'market']] as const)('leaves the flies over the blocks that have a rich year, and over no other: %s', (_, when) => {
       const met = new Set<string>();
       for (let seed = 1; seed <= 20; seed += 1) {
         const run = { ...structuredClone(runs[when]), seed };
         run.blocks.forEach((block, id) => { block.flies = id % 5 !== 0; });
-        for (const { id, flies } of taken(run).blocks) { const year = yieldOf(run, id); met.add(year); expect(flies, `seed ${seed}, block ${id}, ${year}`).toBe(id % 5 !== 0 && year !== 'poor'); }
+        for (const { id, flies } of taken(run).blocks) { const year = yieldOf(run, id); met.add(year); expect(flies, `seed ${seed}, block ${id}, ${year}`).toBe(id % 5 !== 0 && year === 'rich'); }
       }
       expect(met.size).toBe(3);
     });
