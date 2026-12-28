@@ -159,6 +159,8 @@ A dressing before planting adds 0.6, a top-up 0.3, and rain takes 0.013 a season
 
 The shares below 8.3 and what lime adds are the design's. The rest is the game's own, without a source: how fast rain takes the lime away, that roots shrink in sour ground, and the loss above 8.3, which is there so that lime can be overdone. The source for the Almanac gives no figure for that loss.
 
+While lime is held, each block that kind may go on shows how many of its dressings are left: a filled dot can still be had, a ring is used. Blocks limed this season lie dusted until the season ends. The line on a block's card is drawn from `known` and `expectedPh`, never from the true pH, and is left out on low screens with large text.
+
 ### What the replay tells
 
 The ground keeps notes as things go wrong. At the end of a run, `replay.ts` takes the planted block that would bear least in an ordinary year, finds its weakest factor, and marks the first season in which it could have been noticed. What a block gave would not do, because it depends on how often somebody looked there. If nothing was ever dug up although there was truffle, it shows the block that had most to find.

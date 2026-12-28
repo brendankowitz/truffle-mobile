@@ -115,7 +115,7 @@ export class Orchard {
       words.anchor.set(0.5); words.scale.set(0.5); words.position.copyFrom(at); kg.anchor.set(0, 0.5); kg.scale.set(0.5);
       // A drawn tick, as not every face has one.
       for (const [color, width] of [[INK, 7], [PAPER, 3.5]] as const) tick.moveTo(-6, 0).lineTo(-2, 5).lineTo(7, -6).stroke({ color, width, cap: 'round', join: 'round' });
-      done.visible = false; done.position.copyFrom(at); done.addChild(tick, kg); pips.position.copyFrom(at); labels.addChild(words, pips, done); strewn(dust, id);
+      done.visible = false; done.position.copyFrom(at); done.addChild(tick, kg); pips.position.copyFrom(at); labels.addChild(words, pips, done); strewn(dust, id); dust.label = `dust-${id}`; pips.label = `pips-${id}`;
       base.addChild(tile, dust, ring, roots, rival); base.position.copyFrom(at); floor.addChild(base);
       flies.addChild(new Graphics(haze));
       for (let i = 0; i < GNATS; i += 1) { const one = new Graphics(fly); one.scale.set([0.62, 0.77, 0.92][i % 3] ?? 1); one.rotation = i * 2.4; flies.addChild(one); }

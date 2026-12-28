@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { newDog } from '@game/cards';
 import { COMPANIONS, type Companion } from '@game/content';
 import { newGame } from '@game/newGame';
+import { apply } from '@game/step';
 import type { GameState } from '@game/state';
 import { Art } from './art';
 import { skyOf } from './Heavens';
@@ -264,4 +265,29 @@ it('takes the tick of a searched block away again, also where its kilos were not
   const before = draw(new Map()), ticked = draw(new Map([[4, '']]));
   expect(ticked).not.toEqual(before);
   expect(draw(new Map())).toEqual(before);
+});
+
+describe('the lime on the land', () => {
+  /** Each block's marks: 1 for a dressing still to be had, 0 for a used one, told apart by their shape. */
+  const of = (orchard: Orchard, what: string): readonly Graphics[] => Array.from({ length: 16 }, (_, id) => all(orchard.view).find((one): one is Graphics => one.label === `${what}-${id}` && one instanceof Graphics)).filter((one) => one !== undefined);
+  const pips = (orchard: Orchard): readonly string[] => of(orchard, 'pips').map(({ context }) => context.instructions.flatMap(({ action, data }) => ('path' in data ? data.path.instructions.map((one) => [action, Number(one.data[2])] as const) : [])).filter(([action, r]) => (action === 'fill' && r === 4) || (action === 'stroke' && r === 3.3)).map(([action]) => (action === 'fill' ? '1' : '0')).join(''));
+  const dusty = (orchard: Orchard): readonly number[] => of(orchard, 'dust').flatMap(({ visible }, id) => (visible ? [id] : []));
+  const land = (): GameState => { const state = grown(9); [0, 1, 2].forEach((topped, id) => Object.assign(state.blocks[id] ?? {}, { topped })); [0, 1, 2, 3].forEach((doses, i) => Object.assign(state.blocks[4 + i] ?? {}, { tree: null, stock: null, planted: null, doses })); return state; };
+  it('is marked only while lime is held, and only where that kind may go', async () => {
+    const { orchard } = await make(3), state = land(), look = (lime: Look['lime']): readonly string[] => { orchard.draw(state, { ...PLAIN, lime }, 0); return pips(orchard).slice(0, 8); };
+    expect(look(null)).toEqual(Array(8).fill(''));
+    expect(look('top')).toEqual(['11', '10', '00', '11', '', '', '', '']);
+    expect(look('lime')).toEqual(['', '', '', '', '111', '110', '100', '000']);
+    expect(look(null)).toEqual(Array(8).fill(''));
+  });
+  it('lies where some was put on this season, and is gone when the season ends', async () => {
+    const { orchard } = await make(3), state = newGame(7), draw = (): readonly number[] => { orchard.draw(state, PLAIN, 0); return dusty(orchard); };
+    expect(of(orchard, 'dust')).toHaveLength(16);
+    expect(draw()).toEqual([]);
+    apply(state, { type: 'job', job: 'lime', blocks: [3, 5] });
+    expect(draw()).toEqual([3, 5]);
+    apply(state, { type: 'end' });
+    expect(state.phase).not.toBe('work');
+    expect(draw()).toEqual([]);
+  });
 });
