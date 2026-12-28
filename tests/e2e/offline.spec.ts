@@ -7,6 +7,7 @@ import { expect, test as base, type Page } from '@playwright/test';
 import { newProfile } from '@progress/profile';
 import { tap } from './playing';
 import { kept as saved } from './saves';
+import { TONE } from './tone';
 
 const HOME = '/truffle-mobile/', TYPES: Readonly<Record<string, string>> = { html: 'text/html', js: 'text/javascript', css: 'text/css', webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png', woff2: 'font/woff2', webmanifest: 'application/manifest+json' };
 const sha = (text: string): string => `sha256-${createHash('sha256').update(text).digest('base64')}`;
@@ -26,8 +27,15 @@ const RELEASES = {
   dead: '<body data-release="dead"><script>matchMedia = null</script>',
 } as const;
 type Release = keyof typeof RELEASES;
-interface Site { readonly url: string; readonly asked: string[]; down: boolean; release: Release }
+interface Site { readonly url: string; readonly asked: string[]; down: boolean; release: Release; /** One recording in place of those that were built, by its address. */ sound: string | null }
+/** With that recording, and no other, in the page and in the worker's list. */
+function sounding(sound: string, name: string): string {
+  const built = readFileSync('dist/index.html', 'utf8'), page = built.replace(/(name="sounds" content=")[^"]*/, `$1${sound}`);
+  return name === 'index.html' ? page : readFileSync('dist/sw.js', 'utf8').replace(sha(built), sha(page)).replace(/"sounds":\{[^}]*\}/, `"sounds":${JSON.stringify({ [sound]: `sha256-${createHash('sha256').update(TONE).digest('base64')}` })}`);
+}
 function fileOf(site: Site, name: string): Buffer | string {
+  if (site.sound !== null && (name === 'index.html' || name === 'sw.js')) return sounding(site.sound, name);
+  if (name.startsWith('sound/')) return TONE;
   const file = readFileSync(`dist/${name}`);
   if (site.release === 'first' || (name !== 'index.html' && name !== 'sw.js')) return file;
   const page = readFileSync('dist/index.html', 'utf8'), version = /name="release" content="(\w+)"/.exec(page)?.[1] ?? '';
@@ -37,7 +45,7 @@ function fileOf(site: Site, name: string): Buffer | string {
 const test = base.extend<{ site: Site }>({
   site: async ({ browserName }, give) => {
     test.skip(browserName !== 'chromium', 'Only Chromium lets a test see its service workers');
-    const site: Site = { url: '', asked: [], down: false, release: 'first' };
+    const site: Site = { url: '', asked: [], down: false, release: 'first', sound: null };
     const server = createServer((request, response) => {
       const { pathname } = new URL(request.url ?? '/', 'http://site'), name = pathname.slice(HOME.length) || 'index.html';
       if (site.down) { request.socket.destroy(); return; }
@@ -256,7 +264,7 @@ test('what was dropped is fetched again at once, also while another window holds
   await page.goto(`${site.url}?fresh`);
   await title(page);
   const whole = async (): Promise<number> => page.evaluate(async () => { let most = 0; for (const name of await caches.keys()) most = Math.max(most, (await (await caches.open(name)).keys()).length); return most; });
-  const all = readFileSync('dist/sw.js', 'utf8').match(/sha256-/g)?.length ?? 0;
+  const all = /"files":\{[^}]*\}/.exec(readFileSync('dist/sw.js', 'utf8'))?.[0].match(/sha256-/g)?.length ?? 0;
   expect(all).toBeGreaterThan(20);
   await expect.poll(whole, { timeout: 60_000 }).toBeGreaterThanOrEqual(all);
   await other.close();
@@ -277,4 +285,21 @@ test('the link that starts afresh drops what was kept, and not the save', async 
   await title(page);
   expect(await release(page)).toBe('second');
   expect(await page.evaluate(() => localStorage.getItem('mark'))).toBe('kept');
+});
+
+test('music and voices are fetched after the first touch, and play without a net', async ({ page, site }) => {
+  site.sound = 'sound/voice-letter.mp3?v=1';
+  const heard = (): string[] => site.asked.filter((name) => name.startsWith('sound/'));
+  await page.goto(site.url);
+  await title(page); await kept(page);
+  expect(heard()).toEqual([]);
+  await page.locator('main').tap({ position: { x: 5, y: 5 } });
+  await expect.poll(() => page.evaluate(async () => { for (const name of await caches.keys()) if (name.startsWith('trufflewick-sound ')) return (await (await caches.open(name)).keys()).length; return 0; }), { timeout: 60_000 }).toBe(1);
+  expect(heard()).toEqual(['sound/voice-letter.mp3']);
+  site.down = true;
+  await page.goto('about:blank'); await page.goto(site.url);
+  await title(page);
+  expect(await page.evaluate(async () => (await (await fetch('sound/voice-letter.mp3?v=1')).arrayBuffer()).byteLength)).toBe(TONE.length);
+  await tap(page, 'start');
+  await expect(page.getByTestId('letter')).toBeVisible();
 });

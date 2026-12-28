@@ -1,5 +1,6 @@
 /** The game without a finger: what the keys reach, and what they must not. */
 import { expect, test, type Page } from '@playwright/test';
+import { newProfile } from '@progress/profile';
 import { FIELD, stepHunt, type Hunt } from '@game/hunt';
 import { awake, comes, graphics, lead, tab } from './playing';
 import { after, at, dig, goOn, kept, morningOf, walk } from './saves';
@@ -133,7 +134,7 @@ test('a whole morning goes by keys alone', async ({ page }) => {
 });
 for (const large of [false, true]) for (const size of [{ width: 390, height: 844 }, { width: 360, height: 640 }]) test(`what the keys do can be read, ${size.width}x${size.height}, ${large ? 'large' : 'plain'} text`, async ({ page }) => {
   await page.setViewportSize(size);
-  await goOn(page, at('hunt'), { settings: { sound: true, patient: false, calm: true, large } });
+  await goOn(page, at('hunt'), { settings: { ...newProfile().settings, calm: true, large } });
   await press(page, 'Shift+Tab', 'Tab');
   const hint = page.getByText('Arrow keys lead Biscotti'), box = await hint.boundingBox(), head = await page.locator('.head').boundingBox(), dock = await page.locator('.dock').boundingBox();
   if (box === null || head === null || dock === null) throw new Error('It is not on the screen');

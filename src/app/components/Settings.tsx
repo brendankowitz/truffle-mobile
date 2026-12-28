@@ -1,4 +1,5 @@
 import { useState, type ReactElement } from 'react';
+import { has } from '../audio/recorded';
 import type { Game } from '../Game';
 import { Sheet, Unsaved } from './Parts';
 import { HomeScreen } from './Phone';
@@ -8,11 +9,13 @@ function Switch({ name, line, on, flip, fixed = false }: { readonly name: string
   return <button type="button" role="switch" aria-checked={on} className="switch" disabled={fixed} onClick={flip}><span><b>{name}</b><small>{line}</small></span><i aria-hidden="true" /></button>;
 }
 export function SettingsScreen({ game }: { readonly game: Game }): ReactElement {
-  const { asked, ask } = useSure<'clear'>(), [cleared, setCleared] = useState<boolean | null>(null), { sound, patient, large } = game.profile.settings;
+  const { asked, ask } = useSure<'clear'>(), [cleared, setCleared] = useState<boolean | null>(null), { sound, music, voices, patient, large } = game.profile.settings;
   return (
     <Sheet title="Settings" solid>
       <Unsaved saves={game.saves} says="Nothing is saved, these settings included" />
       <Switch name="Sound" line="Everything you hear can also be seen" on={sound} flip={() => { game.set({ sound: !sound }); }} />
+      {has('music') && <Switch name="Music" line="Made with AI, by Suno" on={sound && music} fixed={!sound} flip={() => { game.set({ music: !music }); }} />}
+      {has('voice') && <Switch name="Voices" line="Made with AI, by ElevenLabs" on={sound && voices} fixed={!sound} flip={() => { game.set({ voices: !voices }); }} />}
       <Switch name="Patient animals" line="They wait to be praised, and never dig on their own" on={patient} flip={() => { game.set({ patient: !patient }); }} />
       <Switch name="Larger text" line="For small screens and long days" on={large} flip={() => { game.set({ large: !large }); }} />
       <Switch name="Less movement" line={game.phoneCalm ? 'Your phone asks for this' : 'No drifting leaves, no talking faces'} on={game.calm} fixed={game.phoneCalm} flip={() => { game.set({ calm: !game.calm }); }} />

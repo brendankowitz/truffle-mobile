@@ -12,8 +12,11 @@ import { carryFrom, KEY, newProfile, parseProfile, type Profile, type ProfileSto
 import type { DogName } from '@render/art';
 import type { Look } from '@render/Orchard';
 import type { Stage } from '@render/Stage';
+import type { VoiceId } from '../story/voices';
 import type { Cue, CueName } from './audio/cues';
+import { has, type Piece } from './audio/recorded';
 import { SoundEngine } from './audio/SoundEngine';
+import { offline } from './offline';
 import { newPages } from './pages';
 import { Pull } from './pull';
 import { gaveNow, markOf, searchedNow } from './words';
@@ -96,6 +99,9 @@ export class Game {
   /** What was last to be read of a morning. */
   #said = '';
   #ambient = 4;
+  /** The voice of the sheet that is open, and those that were heard: each speaks once. */
+  #line: string | null = null;
+  readonly #heard = new Set<string>();
   #paint: { readonly on: boolean; last: number | null } | null = null;
   /** What was held and chosen before the finger came down, and how things stood after the last that it did. */
   #before: { readonly held: Held; readonly chosen: number | null; readonly now: readonly unknown[] } | null = null;
@@ -118,7 +124,12 @@ export class Game {
       if (oldValue !== null && oldValue === this.#seen && newValue === this.#store.read() && isOld(newValue)) this.#save();
     });
     // A browser only lets sound start inside a tap, or inside a key that does the same.
-    const unlock = (): void => { if (this.profile.settings.sound) this.#sound.unlock(); };
+    const unlock = (): void => {
+      this.#sound.hush();
+      if (!this.profile.settings.sound) return;
+      this.#sound.unlock(); this.#tune();
+      if ((this.profile.settings.music && has('music')) || (this.profile.settings.voices && has('voice'))) offline.keepSounds();
+    };
     window.addEventListener('pointerup', unlock);
     window.addEventListener('keydown', ({ key }) => { if (key === 'Enter' || key === ' ') unlock(); });
     // First of all, as a slip of the finger goes no further than the page.
@@ -128,7 +139,7 @@ export class Game {
   /** Only a morning says anything of it. */
   #by(keys: boolean): void { if (keys === this.keys) return; this.keys = keys; if (this.outing !== null) this.#changed(); }
   readonly watch = (watcher: () => void): (() => void) => { this.#watchers.add(watcher); return () => { this.#watchers.delete(watcher); }; };
-  #changed(): void { if (!this.#keepsHunt()) this.#stage?.freeHunt(); this.version += 1; for (const watcher of this.#watchers) watcher(); }
+  #changed(): void { if (!this.#keepsHunt()) this.#stage?.freeHunt(); this.#tune(); this.version += 1; for (const watcher of this.#watchers) watcher(); }
   /**
    * The pictures of a hunt stay between the hunts of one winter, so that going out again has no still. They are let go as soon as no
    * hunt is left, and so before the pictures of another season are asked for: both at once would be too much for a phone.
@@ -162,7 +173,7 @@ export class Game {
   /** The save from a newer version is gone, and nothing later has come in its place. */
   #free(): void { const now = this.#store.read(); if (this.kept || now === this.#seen) return; this.#seen = now; this.kept = true; this.#changed(); }
   /** Nothing moves on a page that is being left. It looks again when it comes back. Before the first picture there is nothing to save, and a save would only stop an old window. */
-  #leave(): void { if (this.screen !== 'loading' && this.screen !== 'failed' && this.#later() === null) this.#save(); this.#sound.suspend(); this.#letLead(); }
+  #leave(): void { if (this.screen !== 'loading' && this.screen !== 'failed' && this.#later() === null) this.#save(); this.#sound.hush(); this.#sound.suspend(); this.#letLead(); }
   /** Whether the game is still where it was, and has not stepped back to the title. */
   #save(): boolean { if (!this.kept && this.#stepBack()) return false; if (!this.kept) return true; this.profile = { ...this.profile, run: this.state ?? this.profile.run }; return this.#write(); }
   /** Nothing else writes. A later game is given way to, and one that only a newer version can read is left alone. */
@@ -178,6 +189,34 @@ export class Game {
   /** Whoever is out just now, or else whoever lives in the Kennel. */
   speak(): void { this.sound((this.outing?.who ?? this.state?.dog?.name) === 'piglet' ? 'oink' : 'bark'); }
   sound(name: CueName, more: Partial<Cue> = {}): void { if (this.profile.settings.sound && this.graphics !== 'lost') this.#sound.play([{ name, ...more }]); }
+
+  /** What there is of recorded music and voices goes with the place and the sheet. */
+  #tune(): void {
+    const { sound, music, voices } = this.profile.settings, line = this.#lineNow(), key = line === null || this.state === null ? null : `${this.state.seed} ${this.state.season} ${line}`;
+    this.#sound.music(sound && music && this.graphics !== 'lost' ? this.#pieceNow() : null);
+    if (key !== this.#line) { this.#line = key; this.#sound.hush(); }
+    if (line === null || key === null || !sound || !voices || document.visibilityState === 'hidden' || this.#heard.has(key)) return;
+    this.#heard.add(key); this.#sound.say(line);
+  }
+  #pieceNow(): Piece | null {
+    const { state, screen } = this;
+    if (screen === 'loading' || screen === 'failed') return null;
+    if (state === null) return 'title';
+    if (this.outing !== null) return 'hunt';
+    if (state.phase === 'won' || state.ending === 'won') return 'won';
+    const season = seasonOf(state.season);
+    return season === 'spring' || season === 'summer' ? 'warm' : 'cold';
+  }
+  /** As in `Sheets`: the sheets that open with something to be said. */
+  #lineNow(): VoiceId | null {
+    const { state } = this;
+    if (state === null || this.screen !== 'play' || this.outing !== null) return null;
+    if (this.letter) return 'letter';
+    if (this.firstEver) return 'first';
+    if (state.phase === 'event') return state.event?.step === 'ask' ? state.event.id : null;
+    if (state.phase === 'lifeline' || state.phase === 'won') return state.phase;
+    return state.phase === 'over' ? state.ending : null;
+  }
 
   attach(host: HTMLElement): void { if (this.#host !== null) return; this.#host = host; void this.start(); }
   async start(): Promise<void> {

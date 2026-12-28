@@ -98,7 +98,8 @@ them. The same seed and the same choices give the same run.
 **Every picture is made in code.** Land, trees, animals and people are modelled in Python, rendered with Blender and
 printed like a linocut.
 
-**So is every sound.** Web Audio makes them as they play.
+**So is every sound effect.** Web Audio makes them as they play. The music and the voices, where there are any, are
+recordings made with AI, and the game plays without them.
 
 **Balance is played, not guessed.** Scripted players with different habits play whole runs. One that limes with care
 nearly always wins, and one that never limes never does.
@@ -119,4 +120,5 @@ Every push to `main` is tested, built and put on GitHub Pages by `.github/workfl
 
 ## Licence
 
-MIT. See [LICENSE](LICENSE).
+MIT for the code. See [LICENSE](LICENSE). Recordings in `public/sound` are not covered by it: see
+[their own note](public/sound/LICENSE.txt).

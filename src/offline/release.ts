@@ -7,7 +7,11 @@
  */
 
 /** Written into the worker by the build: every file of the site, with the hash that the browser checks it against. */
-export interface Release { readonly version: string; readonly files: Readonly<Record<string, string>> }
+export interface Release {
+  readonly version: string; readonly files: Readonly<Record<string, string>>;
+  /** Music and voices, which a release can do without. Each address has a piece of the hash in it, so it always means the same file. */
+  readonly sounds?: Readonly<Record<string, string>>;
+}
 
 const PAGE = 'index.html';
 /** Files with their hash in their name. The same name is always the same file, in any release. */
@@ -28,6 +32,9 @@ export class Keeper {
   /** Other games may live on the same site, and other copies of this one in other folders. */
   readonly #family: string;
   readonly #name: string;
+  /** Outside the family, so that a new release finds what the one before has fetched. `index.html` knows this name too. */
+  readonly #sounds: string;
+  readonly #coming = new Map<string, Promise<Response>>();
 
   get version(): string { return this.#release.version; }
   constructor(scope: string, release: Release, caches: CacheStorage, fetcher: typeof fetch) {
@@ -37,6 +44,7 @@ export class Keeper {
     this.#fetch = fetcher;
     this.#family = `trufflewick ${this.#scope.pathname} `;
     this.#name = this.#family + release.version;
+    this.#sounds = `trufflewick-sound ${this.#scope.pathname}`;
   }
   #url(file: string): string { return new URL(file, this.#scope).href; }
   async #ours(): Promise<string[]> { return (await this.#caches.keys()).filter((name) => name.startsWith(this.#family)); }
@@ -50,7 +58,7 @@ export class Keeper {
     };
     try { await Promise.all(Array.from({ length: AT_ONCE }, work)); } catch (error) {
       left.length = 0;
-      if (error instanceof DOMException && error.name === 'QuotaExceededError') await this.#caches.delete(this.#name);
+      if (error instanceof DOMException && error.name === 'QuotaExceededError') { await this.#caches.delete(this.#name); await this.#caches.delete(this.#sounds); }
       throw error;
     }
   }
@@ -103,11 +111,38 @@ export class Keeper {
     return Promise.any([good, Promise.race([after, dead])]).catch(() => net);
   }
 
+  /** The address of the music or the voice that a request is for, or null when it is for none. */
+  soundFor({ method, url }: Pick<Request, 'method' | 'url'>): string | null {
+    const { sounds = {} } = this.#release, home = this.#scope.href, file = url.slice(home.length);
+    return method === 'GET' && url.startsWith(home) && Object.hasOwn(sounds, file) ? file : null;
+  }
+  /** From the phone, or else from the net and then kept. The page and `keepSounds` may ask for the same one at once. */
+  async sound(file: string): Promise<Response> {
+    const url = this.#url(file);
+    try { const found = await (await this.#caches.open(this.#sounds)).match(url, { ignoreVary: true }); if (found !== undefined) return found; } catch { /* The net has it too. */ }
+    const coming = this.#coming.get(file) ?? this.#fetchSound(url, this.#release.sounds?.[file]).finally(() => { this.#coming.delete(file); });
+    this.#coming.set(file, coming);
+    return (await coming).clone();
+  }
+  async #fetchSound(url: string, integrity = ''): Promise<Response> {
+    const get = (how: RequestCache): Promise<Response> => this.#fetch(url, { integrity, cache: how, priority: 'low' }), answer = await get('default').catch(() => get('reload'));
+    // Without room for it, it is still heard.
+    if (answer.ok) try { await (await this.#caches.open(this.#sounds)).put(url, answer.clone()); } catch { /* It is fetched again another time. */ }
+    return answer;
+  }
+  /** Fetches the music and voices that are not here yet, one after the other. */
+  async keepSounds(): Promise<void> {
+    for (const file of Object.keys(this.#release.sounds ?? {})) try { await this.sound(file); } catch { /* The next start tries again. */ }
+  }
+
   /** Drops what earlier releases left. Not to be asked while another release waits: after going back to an old one, that may be the earlier. */
   async tidy(): Promise<void> {
     const names = await this.#ours();
     await Promise.all(names.slice(0, Math.max(0, names.indexOf(this.#name))).map((name) => this.#caches.delete(name)));
+    if (!(await this.#caches.keys()).includes(this.#sounds)) return;
+    const kept = await this.#caches.open(this.#sounds);
+    for (const { url } of await kept.keys()) if (this.soundFor({ method: 'GET', url }) === null) await kept.delete(url);
   }
   /** Drops everything, for a worker that is being taken away. */
-  async leave(): Promise<void> { await Promise.all((await this.#ours()).map((name) => this.#caches.delete(name))); }
+  async leave(): Promise<void> { await Promise.all([...await this.#ours(), this.#sounds].map((name) => this.#caches.delete(name))); }
 }

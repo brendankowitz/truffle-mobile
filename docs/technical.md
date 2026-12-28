@@ -382,9 +382,26 @@ tools/models/bake-all.sh "$PWD/.venv/bin/python" "$PWD/bake"
 
 ## Sound
 
-There are no sound files. `src/app/audio/synth.ts` holds a recipe for each sound: a few layers of swept tones or filtered noise, each with a level and a length. Web Audio plays them. The music is single plucked strings, and birds, crickets or a bell come by season.
+No sound effect is a file. `src/app/audio/synth.ts` holds a recipe for each: a few layers of swept tones or filtered noise, each with a level and a length. Web Audio plays them. Birds, crickets or a bell come by season, and single plucked strings, which are silent while recorded music plays.
 
-At most six sounds play at once, and nine when one of them matters, such as a dog sitting down. A browser only allows sound after a touch, so the engine wakes at the first one. After a minute in the background it is made anew, because an iPhone's old one may stay silent. The switch on the side of an iPhone silences it. If anything about sound fails, the game goes on without it.
+Music and voices are recordings, MP3 files in `public/sound`. Each of them may be missing, and the game then sounds as it does without it.
+
+| File | Where |
+|---|---|
+| `music-title` | The title |
+| `music-warm`, `music-cold` | The orchard in spring and summer, and in autumn and winter |
+| `music-hunt` | A morning with a dog or a pig, and a lesson |
+| `music-won` | The end of a run that was won |
+| `voice-<id>` | The sheet with that text. `src/story/voices.ts` has the ids and the words |
+
+- **To add or change one**, put the file in the folder. The build lists what is there in `index.html`, each with a part of its hash in its address, so nothing is asked for that does not exist. `src/app/audio/recorded.test.ts` checks the names, and that all of them together take no more than 3 MB.
+- **A voice says only what stands on its sheet**, once in a season. `src/app/recorded.test.tsx` compares the two, so a changed word on the screen fails until it is recorded anew. A tap stops it.
+- **Through Web Audio, not an `<audio>` element**, because on older iPhones that one ignores the switch at the side and stops other music.
+- **Unpacked music is large**, about 8 MB a minute in mono at 32 kHz. So only the piece of this place is held, and a second one while they change over. Nothing is fetched before the first touch.
+- **A piece ends, rests for 12 seconds and starts again.** An MP3 cannot promise a loop without a gap. After a hunt, the orchard's piece goes on where it was. Music makes room for a voice and for a sitting dog.
+- **Without a net**, the service worker plays them from a cache of their own, which it fills after the first touch. A new release keeps what has not changed. A release does not wait for them.
+
+At most six sounds play at once, and nine when one of them matters, such as a dog sitting down. A browser only allows sound after a touch, so the engine wakes at the first one. After a minute in the background it is made anew, because an iPhone's old one may stay silent. The switch on the side of an iPhone silences it. If anything about sound fails, the game goes on without it. A voice can speak over a screen reader, because a page cannot know that one is on.
 
 ## Testing
 
