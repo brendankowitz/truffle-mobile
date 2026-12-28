@@ -109,7 +109,10 @@ export class Recordings {
       source.buffer = sound; gain.gain.value = VOICE;
       source.connect(gain).connect(this.#output);
       source.onended = () => { gain.disconnect(); if (this.#voice === now) this.#voice = null; };
-      source.start(at); setTimeout(() => { if (this.#voice === now) begun(); }, (at - context.currentTime) * 1000);
+      source.start(at);
+      // By the clock of the audio, which stands still until the phone lets it run.
+      const look = (): void => { if (this.#voice !== now) return; if (context.state === 'running' && context.currentTime >= at) begun(); else setTimeout(look, Math.max(50, (at - context.currentTime) * 1000)); };
+      look();
       this.lower(at - context.currentTime + sound.duration);
     }).catch(() => undefined);
   }
