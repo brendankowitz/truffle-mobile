@@ -95,8 +95,8 @@ export class Orchard {
     this.#shade.poly(CORNERS).fill({ color: 0x3b2a22 }).stroke({ color: INK, width: 2 }); this.#shade.alpha = 0;
     // Drawn once, for all of them.
     // A silhouette in one ink: a dot, and wings that are bumps on it. Behind the cloud a pale haze, without which dark ground would swallow it.
-    const fly = new GraphicsContext().ellipse(-1.6, -1.1, 1.2, 0.8).ellipse(1.6, -1.1, 1.2, 0.8).circle(0, 0, 1.7).fill(INK), haze = new GraphicsContext();
-    for (const part of [1.35, 1.05, 0.75]) haze.ellipse(0, 0, CLOUD.w * part, CLOUD.h * part).fill({ color: PAPER, alpha: 0.2 });
+    const fly = new GraphicsContext().ellipse(-1.3, 0.3, 1.1, 0.75).ellipse(1.3, 0.3, 1.1, 0.75).ellipse(0, 0, 1.35, 1.85).fill(INK), haze = new GraphicsContext();
+    for (const part of [1.4, 1.25, 1.1, 0.95, 0.8, 0.65]) haze.ellipse(0, 0, CLOUD.w * part, CLOUD.h * part).fill({ color: PAPER, alpha: 0.11 });
     const floor = new Container(), trees = new Container(), marks = new Container(), swarms = new Container(), labels = new Container();
     for (const id of BACK_TO_FRONT) {
       const at = placeOf(id), tile = new Sprite(), ring = art.sprite('brule'), roots = art.sprite('roots-0'), rival = art.sprite('roots-1'), tree = new Sprite(), gone = new Sprite(), stand = new Container(), bare = new Graphics(), mark = new Graphics(), flies = new Container(), top = new Container(), base = new Container();
@@ -107,7 +107,7 @@ export class Orchard {
       done.visible = false; done.position.copyFrom(at); done.addChild(tick, kg); labels.addChild(words, done);
       base.addChild(tile, ring, roots, rival); base.position.copyFrom(at); floor.addChild(base);
       flies.addChild(new Graphics(haze));
-      for (let i = 0; i < GNATS; i += 1) { const one = new Graphics(fly); one.scale.set([0.8, 1, 1.2][i % 3] ?? 1); flies.addChild(one); }
+      for (let i = 0; i < GNATS; i += 1) { const one = new Graphics(fly); one.scale.set([0.8, 1, 1.2][i % 3] ?? 1); one.rotation = i * 2.4; flies.addChild(one); }
       swarm(flies, 0, id);
       gone.visible = false; stand.addChild(gone, tree); stand.position.copyFrom(at); trees.addChild(stand);
       top.addChild(bare, mark); top.position.copyFrom(at); marks.addChild(top);
