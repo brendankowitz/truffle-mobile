@@ -175,13 +175,13 @@ function hunted(state: GameState, result: HuntResult | null): void {
   }
   if (raked) { block.hurt = Math.min(0.8, block.hurt + 0.3); note(state, block, 'raked', 1); }
   block.given += kg;
-  const ripe = weigh(kg * (raked ? 0.45 : 0.95 * home)), over = weigh(kg * (raked ? 0.1 : 0.05 * home)), had = crop.black + crop.over, now = ripe + over;
+  const ripe = weigh(kg * (raked ? 0.45 : 0.95 * home)), over = weigh(kg * (raked ? 0.1 : 0.05 * home));
   const quality = raked ? 0.85 : result === null ? 0.95 : 0.4 + 0.6 * Math.min(result.quality, GRADES.extra);
-  // One basket has one price: that of each morning, by what it brought.
-  crop.quality = had + now > 0 ? (crop.quality * had + quality * now) / (had + now) : quality;
+  // The black truffle of a basket brings what that of each morning would by itself. No other truffle is paid by its grade.
+  crop.quality = crop.black + ripe > 0 ? (crop.quality * crop.black + quality * ripe) / (crop.black + ripe) : quality;
   crop.black = weigh(crop.black + ripe); crop.over = weigh(crop.over + over); crop.unripe = weigh(crop.unripe + (raked ? kg * 0.45 : 0)); crop.rival = weigh(crop.rival + rival * rate * home);
   // Winter truffle that was passed off lies among the black by now, so the year counts what each morning brings.
-  year.kg = weigh(year.kg + now); state.bestKg = Math.max(state.bestKg, year.kg);
+  year.kg = weigh(year.kg + ripe + over); state.bestKg = Math.max(state.bestKg, year.kg);
   if (state.firstTruffle === null && ripe > 0) state.firstTruffle = state.season;
   state.phase = 'work';
   if (crop.rival > 0.12 && !state.seen.includes('wrong')) begin(state, 'wrong');

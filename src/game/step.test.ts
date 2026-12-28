@@ -569,15 +569,18 @@ describe('a harvest', () => {
 });
 
 describe('the basket', () => {
-  it('fills over the winter, and is graded by the weight of each morning', () => {
-    const state = ready('work'), one = ready('work');
-    hunt(one, 0, 'hire', { found: 5, of: 5, quality: 1.2 });
-    hunt(state, 0, 'hire', { found: 5, of: 5, quality: 1.2 });
-    hunt(state, 1, 'hire', { found: 5, of: 5, quality: 0.45 });
-    const first = basket(one).black + basket(one).over, all = basket(state).black + basket(state).over;
-    expect(all).toBeGreaterThan(first);
-    expect(state.years.at(-1)?.kg).toBeCloseTo(all, 10);
-    expect(basket(state).quality).toBeCloseTo((1.12 * first + 0.67 * (all - first)) / all, 10);
+  it('fills over the winter, and its black truffle is graded by the weight of each morning', () => {
+    const mornings: readonly (readonly [Way, number, number])[] = [['hire', 1.2, 1.12], ['rake', 1, 0.85], ['hire', 0.45, 0.67]], state = ready('work');
+    let black = 0, worth = 0;
+    mornings.forEach(([way, quality, grade], block) => {
+      const before = state.crop?.black ?? 0;
+      hunt(state, block, way, { found: 5, of: 5, quality });
+      const more = basket(state).black - before;
+      expect(more).toBeGreaterThan(0);
+      black += more; worth += more * grade;
+    });
+    expect(state.years.at(-1)?.kg).toBeCloseTo(basket(state).black + basket(state).over, 10);
+    expect(basket(state).quality).toBeCloseTo(worth / black, 10);
   });
 
   it('is not made worse by a morning that brought nothing', () => {
