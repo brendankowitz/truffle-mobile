@@ -56,14 +56,25 @@ it.each([
   ['tested, with a top-up to come', { ph: 6.1, known: [7.4, 0] }, 'pH 7.4. Good is 7.5 to 8.3. More lime now would make it about 7.7.'],
   ['close to the most', { ph: 6.1, known: [8.5, 0] }, 'pH 8.5. Good is 7.5 to 8.3. More lime now would make it about 8.6.'],
   ['at the most', { ph: 6.1, known: [8.6, 0] }, 'pH 8.6. Good is 7.5 to 8.3.'],
-  ['limed since the test', { ph: 6.1, known: [7, 0.3], limed: true }, 'pH about 7.3. Good is 7.5 to 8.3.'],
-] as const)('says on a block what lime has done and could do, and only what the player knows: %s', async (_, { ph, known, ...more }, says) => {
-  const run = reach((s) => s.phase === 'work' && s.season === 6 && s.blocks[5]?.tree !== null), block = run.blocks[5];
-  if (block !== undefined) Object.assign(block, { topped: 0, limed: false, ph, ...more, known: { ...block.known, ph: known === null ? null : { value: known[0], at: 6, added: known[1] } } });
-  await at(run);
+  ['tested a season ago, on limed ground', { ph: 6.1, known: [7.2, 0], at: 5 }, 'pH 7.2. Good is 7.5 to 8.3. More lime now would make it about 7.4.'],
+  ['bare, where nothing holds the lime back', { ph: 6.1, known: [8.5, 0], tree: null, stock: null, planted: null }, 'pH 8.5. Good is 7.5 to 8.3. More lime now would make it about 9.1.'],
+  ['limed since the test', { ph: 6.1, known: [7, 0.3], limed: true, topped: 1 }, 'pH about 7.3. Good is 7.5 to 8.3.'],
+] as const)('says on a block what lime has done and could do, and only what the player knows: %s', async (_, { ph, known, ...given }, says) => {
+  const run = reach((s) => s.phase === 'work' && s.season === 6 && s.blocks[5]?.tree !== null), block = run.blocks[5], { at: tested, ...more } = { at: 6, ...given };
+  if (block !== undefined) Object.assign(block, { topped: 0, limed: false, doses: 1, ph, ...more, known: { ...block.known, ph: known === null ? null : { value: known[0], at: tested, added: known[1] } } });
+  const { game } = await at(run), before = JSON.stringify(game.state);
   tap('block-5');
+  expect(JSON.stringify(game.state), 'looking changes nothing').toBe(before);
   expect(screen.getByRole('img', { name: /^pH/ })).toHaveAccessibleName(says);
-  expect(screen.queryByTestId('limed')?.textContent).toBe('limed' in more ? ' Lime on top sinks in slowly. Again next season.' : undefined);
+  expect(screen.queryByTestId('limed')?.textContent).toBe('limed' in more ? ' Limed this season. Lime on top sinks in slowly, so once a season.' : undefined);
+});
+it.each([['Next season', 2, 1], ['In spring', 3, 1], ['All done', 2, 3]] as const)('says on the tile of lime when more can go on: %s', async (says, season, doses) => {
+  const run = orchard({ season });
+  for (const block of run.blocks) Object.assign(block, { tree: null, stock: null, planted: null, limed: true, doses });
+  await at(run);
+  if (screen.queryByTestId('job-lime') === null) click('Ground');
+  expect(screen.getByTestId('job-lime')).toHaveTextContent(`Lime${says}`);
+  expect(screen.getByTestId('job-lime')).toBeDisabled();
 });
 it('opens a first orchard with one tap', async () => {
   const { game } = await title();

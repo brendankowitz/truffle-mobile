@@ -1,7 +1,7 @@
 /** Work on the blocks: pick a job, tap the blocks, do it. Or tap a block and hear what is known of it. */
 import type { ReactElement } from 'react';
 import { GROUND, JOBS, seasonOf, STOCKS, TREES, TREES_A_BLOCK, yearOf, type JobId, type Stock, type Tree } from '@game/content';
-import { ageOf, expectedPh } from '@game/ground';
+import { ageOf, expectedPh, spread } from '@game/ground';
 import type { Block, GameState } from '@game/state';
 import { fits } from '@game/step';
 import { nameOf } from '@render/layout';
@@ -17,7 +17,7 @@ export function Ground({ game, state }: { readonly game: Game; readonly state: G
   const jobs = (Object.keys(JOBS) as JobId[]).filter((job) => (job === 'lime' || job === 'plant' ? bare : job === 'soil' ? true : planted));
   return (
     <div className="tiles" style={{ gridTemplateColumns: `repeat(${jobs.length > 4 ? Math.ceil(jobs.length / 2) : jobs.length}, 1fr)` }}>{jobs.map((job) => {
-      const open = state.blocks.filter((one) => fits(state, job, one)).length, { price } = JOBS[job], why = job === 'plant' && seasonOf(state.season) === 'summer' ? 'Too hot' : job === 'top' && open === 0 ? (limedOut(state).now > 0 ? 'Next season' : 'In spring') : job === 'traps' && !state.blocks.some(({ known }) => known.mating !== null) ? 'Test roots first' : open === 0 ? 'All done' : null;
+      const open = state.blocks.filter((one) => fits(state, job, one)).length, { price } = JOBS[job], why = job === 'plant' && seasonOf(state.season) === 'summer' ? 'Too hot' : job === 'top' && open === 0 ? (limedOut(state).now > 0 ? 'Next season' : 'In spring') : job === 'lime' && open === 0 && state.blocks.some(({ tree, limed, doses }) => tree === null && limed && doses < GROUND.doses) ? (seasonOf(state.season) === 'winter' ? 'In spring' : 'Next season') : job === 'traps' && !state.blocks.some(({ known }) => known.mating !== null) ? 'Test roots first' : open === 0 ? 'All done' : null;
       return <button key={job} type="button" className="tile" data-testid={`job-${job}`} disabled={open === 0 || state.labour < 1} onClick={() => { game.hold(job); }}><Picture name={`icon-${job === 'top' ? 'lime' : job}`} /><b>{JOB_WORDS[job].name}</b><small>{why ?? (job === 'plant' ? `from ${dollars(STOCKS.diy.price * TREES_A_BLOCK)}` : price === 0 ? 'Free' : `${dollars(state.perks.limeHalf && (job === 'lime' || job === 'top') ? price / 2 : price)} a block`)}</small></button>;
     })}</div>
   );
@@ -55,12 +55,18 @@ function Scale({ ph, about, next }: { readonly ph: number | null; readonly about
     </div>
   );
 }
+/** What the card would say of the pH after one more dressing. The rules work it out, on a copy. */
+function phAfter(block: Block, job: 'lime' | 'top', season: number): number | null {
+  const copy = { ...block, known: { ...block.known } };
+  spread(copy, job, season);
+  return expectedPh(copy, season);
+}
 function Known({ game, state, block }: { readonly game: Game; readonly state: GameState; readonly block: Block }): ReactElement {
   const { tree, stock, known, id } = block, old = (at: number): string => (state.season - at > 7 ? ` (year ${yearOf(at)})` : '');
   const age = tree === null ? 0 : ageOf(block, state.season), searched = tree === null ? '' : searchedWords(block, state), done = searchedNow(block, state);
   // Once lime has gone on, the last test is no longer what to go by.
   const ph = expectedPh(block, state.season), since = (known.ph?.added ?? 0) > 0;
-  const lime = tree === null ? 'lime' : 'top', more = fits(state, lime, block), next = ph === null || !more ? null : Math.min(GROUND.cap, ph + (tree === null ? GROUND.heavy : GROUND.topUp));
+  const lime = tree === null ? 'lime' : 'top', more = fits(state, lime, block), next = more ? phAfter(block, lime, state.season) : null;
   return (
     <div className="known">
       <div className="top"><div><b>Block {nameOf(id)}</b><small>{tree === null || stock === null ? `Bare ground${block.doses > 0 ? `, limed ${count(block.doses, 'time')}` : ''}` : `${TREE_WORDS[tree].name}, ${STOCK_WORDS[stock].name.toLowerCase()}, ${age === 0 ? 'just planted' : count(age, 'year')}`}</small></div><button type="button" className="link" onClick={({ detail }) => { game.tapBlock(id); if (detail === 0) document.querySelector<HTMLElement>(`[data-testid=block-${id}]`)?.focus(); }}>Back</button></div>
