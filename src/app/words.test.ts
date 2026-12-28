@@ -1,6 +1,9 @@
 import { expect, it } from 'vitest';
 import { GOAL } from '@game/content';
-import { inBasket, kilos, markOf } from './words';
+import { newGame } from '@game/newGame';
+import type { GameState } from '@game/state';
+import { fits } from '@game/step';
+import { inBasket, kilos, limedOutWords, markOf, whyNot } from './words';
 
 it('weighs the basket to a tenth, as the blocks in it are', () => {
   expect([0, 0.03, 1, 0.9, 12.3, 19.96, 20].map(inBasket)).toEqual(['0 kg', 'Under 50 g', '1.0 kg', '0.9 kg', '12.3 kg', '19.9 kg', '20.0 kg']);
@@ -14,4 +17,19 @@ it('says a weight as short as it can, but never as the goal before it is reached
   expect([0.04, 0.05, 9.94, 9.96, 10.4, 15.5, 19.49, 20, 20.4, 20.5].map(kilos)).toEqual(['0', '0.1', '9.9', '10', '10', '16', '19', '20', '20', '21']);
   expect([19.5, 19.55, 19.96, 19.99].map(kilos)).toEqual(['19.5', '19.5', '19.9', '19.9']);
   for (let hundredths = 0; hundredths <= 4000; hundredths += 1) { const kg = hundredths / 100; expect(Number(kilos(kg)) >= GOAL.kg, String(kg)).toBe(kg >= GOAL.kg); }
+});
+
+/** Trees on the first of these blocks, topped up so often this year, the last time this season or before. */
+const topped = (season: number, ...of: readonly (readonly [topped: number, limed: boolean])[]): GameState => { const run = newGame(5); run.season = season; for (const [i, [topped, limed]] of of.entries()) Object.assign(run.blocks[i] ?? {}, { tree: 'hazel', topped, limed }); return run; };
+it('says how many blocks cannot be topped up, and until when', () => {
+  expect(limedOutWords(topped(5, [0, false], [1, false]))).toBe('');
+  expect(limedOutWords(topped(6, [2, false], [2, true], [0, false]))).toBe('Limed already: 2 blocks wait for spring');
+  expect(limedOutWords(topped(6, [1, true], [0, false]))).toBe('Limed this season: 1 block waits for the next');
+  expect(limedOutWords(topped(6, [2, false], [1, true], [1, true]))).toBe('Limed already: 1 block waits for spring, 2 for next season');
+  expect(limedOutWords(topped(7, [2, false], [1, true])), 'in winter').toBe('Limed already: 2 blocks wait for spring');
+});
+it('says why this block cannot be topped up, by the same rules as the game', () => {
+  const run = topped(6, [2, false], [1, true], [1, false]), why = (id: number, state = run): string | null => { const block = state.blocks[id]; return block === undefined || fits(state, 'top', block) ? null : whyNot(state, 'top', block); };
+  expect([0, 1, 2, 3].map((id) => why(id))).toEqual(['Topped up twice this year. Again in spring', 'Limed this season. Again next season', null, 'Nothing is planted here']);
+  expect(why(0, topped(7, [1, true]))).toBe('Limed this season. Again in spring');
 });

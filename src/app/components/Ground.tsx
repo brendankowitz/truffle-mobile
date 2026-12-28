@@ -6,7 +6,7 @@ import type { Block, GameState } from '@game/state';
 import { fits } from '@game/step';
 import { nameOf } from '@render/layout';
 import type { Game } from '../Game';
-import { count, dollars, JOB_WORDS, searchedNow, searchedWords, STOCK_WORDS, TREE_WORDS } from '../words';
+import { count, dollars, JOB_WORDS, limedOut, limedOutWords, searchedNow, searchedWords, STOCK_WORDS, TREE_WORDS } from '../words';
 import { Picture } from './Parts';
 
 export function Ground({ game, state }: { readonly game: Game; readonly state: GameState }): ReactElement {
@@ -17,7 +17,7 @@ export function Ground({ game, state }: { readonly game: Game; readonly state: G
   const jobs = (Object.keys(JOBS) as JobId[]).filter((job) => (job === 'lime' || job === 'plant' ? bare : job === 'soil' ? true : planted));
   return (
     <div className="tiles" style={{ gridTemplateColumns: `repeat(${jobs.length > 4 ? Math.ceil(jobs.length / 2) : jobs.length}, 1fr)` }}>{jobs.map((job) => {
-      const open = state.blocks.filter((one) => fits(state, job, one)).length, { price } = JOBS[job], why = job === 'plant' && seasonOf(state.season) === 'summer' ? 'Too hot' : job === 'traps' && !state.blocks.some(({ known }) => known.mating !== null) ? 'Test roots first' : open === 0 ? 'All done' : null;
+      const open = state.blocks.filter((one) => fits(state, job, one)).length, { price } = JOBS[job], why = job === 'plant' && seasonOf(state.season) === 'summer' ? 'Too hot' : job === 'top' && open === 0 ? (limedOut(state).now > 0 ? 'Next season' : 'In spring') : job === 'traps' && !state.blocks.some(({ known }) => known.mating !== null) ? 'Test roots first' : open === 0 ? 'All done' : null;
       return <button key={job} type="button" className="tile" data-testid={`job-${job}`} disabled={open === 0 || state.labour < 1} onClick={() => { game.hold(job); }}><Picture name={`icon-${job === 'top' ? 'lime' : job}`} /><b>{JOB_WORDS[job].name}</b><small>{why ?? (job === 'plant' ? `from ${dollars(STOCKS.diy.price * TREES_A_BLOCK)}` : price === 0 ? 'Free' : `${dollars(state.perks.limeHalf && (job === 'lime' || job === 'top') ? price / 2 : price)} a block`)}</small></button>;
     })}</div>
   );
@@ -25,9 +25,10 @@ export function Ground({ game, state }: { readonly game: Game; readonly state: G
 
 function Holding({ game, state, held }: { readonly game: Game; readonly state: GameState; readonly held: NonNullable<Game['held']> }): ReactElement {
   const { job, blocks, tree, stock } = held, { labour, cash } = game.bill(), all = game.openBlocks?.length ?? 0;
+  const out = job === 'top' ? limedOutWords(state) : '', capped = game.capped.length > 0;
   return (
     <div className="holding">
-      <div className="top"><Picture name={`icon-${job === 'top' ? 'lime' : job}`} /><div><b>{JOB_WORDS[job].name}</b><small>{game.capped.length > 0 ? `Past 8.3 is too much. All skips ${GROUND.cap}` : JOB_WORDS[job].does}</small></div><button type="button" className="link" onClick={() => { game.hold(null); }}>Back</button></div>
+      <div className="top"><Picture name={`icon-${job === 'top' ? 'lime' : job}`} /><div><b>{JOB_WORDS[job].name}</b><small className="why" role="status">{game.refused ?? (capped ? `${out === '' ? 'Past 8.3 is too much' : out.replace(/^.*: /, '')}. All skips ${GROUND.cap}` : out === '' ? JOB_WORDS[job].does : out)}</small></div><button type="button" className="link" onClick={() => { game.hold(null); }}>Back</button></div>
       {job === 'plant' && (
         <>
           <div className="picks trees" role="radiogroup" aria-label="Tree">{(Object.keys(TREES) as Tree[]).map((one) => <button key={one} type="button" role="radio" aria-checked={tree === one} onClick={() => { game.choose({ tree: one }); }}><b>{TREE_WORDS[one].name}</b><small>{TREE_WORDS[one].does}</small></button>)}</div>

@@ -19,7 +19,7 @@ import { SoundEngine } from './audio/SoundEngine';
 import { offline } from './offline';
 import { newPages } from './pages';
 import { Pull } from './pull';
-import { gaveNow, markOf, searchedNow } from './words';
+import { gaveNow, markOf, searchedNow, whyNot } from './words';
 
 export type Screen = 'loading' | 'failed' | 'title' | 'play' | 'almanac' | 'settings';
 export type Tab = 'ground' | 'farm' | 'kennel' | 'bank';
@@ -311,11 +311,16 @@ export class Game {
   /** What All marks. The capped ones can still be marked one by one, as the test may be old. */
   get most(): readonly number[] { const { capped } = this; return this.#within((this.openBlocks ?? []).filter((id) => !capped.includes(id))); }
   markAll(): void { if (this.held === null) return; const all = this.most; this.held = { ...this.held, blocks: this.held.blocks.length === all.length ? [] : all }; this.sound('tap'); this.#changed(); }
+  /** Why the last tap marked nothing, until something else is done with what is held. */
+  #refused: { readonly held: Held; readonly why: string } | null = null;
+  get refused(): string | null { return this.held !== null && this.#refused?.held === this.held ? this.#refused.why : null; }
+  #refuse(why: string): void { this.#refused = { held: this.held, why }; this.sound('refuse'); this.#changed(); }
   mark(id: number, on: boolean): void {
-    const { held } = this;
-    if (held === null || held.blocks.includes(id) === on || !(this.openBlocks ?? []).includes(id)) return;
+    const { held, state } = this, block = state?.blocks[id];
+    if (held === null || state === null || block === undefined || held.blocks.includes(id) === on) return;
+    if (!fits(state, held.job, block)) { this.#refuse(whyNot(state, held.job, block)); return; }
     const blocks = on ? this.#within([...held.blocks, id]) : held.blocks.filter((other) => other !== id);
-    if (blocks.length === held.blocks.length) { this.sound('refuse'); return; }
+    if (blocks.length === held.blocks.length) { this.#refuse(this.bill([...held.blocks, id]).labour > state.labour ? 'No labour for one more block' : 'No money for one more block'); return; }
     this.held = { ...held, blocks }; this.sound('tap', { pitch: on ? blocks.length % 8 : -3 }); this.#changed();
   }
   doHeld(): void {
@@ -351,7 +356,8 @@ export class Game {
     const id = this.#stage?.blockAt({ x, y }) ?? null;
     if (id === null || id === this.#paint.last) return;
     const same = this.#same();
-    this.#paint.last = id; this.mark(id, this.#paint.on);
+    // A finger that slides over blocks is not told of each one that is left out.
+    this.#paint.last = id; if (this.openBlocks?.includes(id) === true) this.mark(id, this.#paint.on);
     this.#before = same && this.#before !== null ? { ...this.#before, now: this.#now() } : null;
   }
   release(): void { this.#letLead(); this.#paint = null; this.#before = null; }

@@ -1,5 +1,5 @@
 /** What is on the picture of the orchard, and which pictures it holds for that. Pixi itself loads and arranges them. Only the pictures from the net are made up. */
-import { Assets, Container, Graphics, Sprite, type Texture } from 'pixi.js';
+import { Assets, Container, Graphics, Sprite, Text, type Texture } from 'pixi.js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { newDog } from '@game/cards';
 import { COMPANIONS, type Companion } from '@game/content';
@@ -106,6 +106,12 @@ describe('where things move', () => {
       expect(animal(orchard), JSON.stringify(look)).toBeUndefined();
       Assets.reset();
     }
+  });
+  it('sets aside the blocks that a job cannot be done on, and none while no job is held', async () => {
+    const { orchard } = await make(3), state = grown(17), faint = (): number => all(orchard.view).filter((one) => one instanceof Text && one.visible && one.alpha === 0.5).length;
+    for (const block of state.blocks) block.known.ph = { value: 7.4, at: 17, added: 0 };
+    orchard.draw(state, { ...PLAIN, below: true }, FRAME); expect(faint()).toBe(0);
+    orchard.draw(state, { ...PLAIN, below: true, open: [1, 2], marked: [2] }, FRAME); expect(faint()).toBe(state.blocks.length - 2);
   });
   it('flies are a cloud of small gnats, as many on every block and in every view, and no ring of another block lies over them', async () => {
     const state = grown(19); for (const block of state.blocks) { block.flies = true; block.brule = true; }

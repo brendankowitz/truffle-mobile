@@ -9,7 +9,7 @@ import type { Hunt } from '@game/hunt';
 import { COMPANIONS, GOAL, LAST_SEASON, yearOf } from '@game/content';
 import { newGame } from '@game/newGame';
 import type { Crop, GameState } from '@game/state';
-import { apply, hasFruit, HUNT_LABOUR, type Command } from '@game/step';
+import { apply, fits, hasFruit, HUNT_LABOUR, type Command } from '@game/step';
 import { KEY, newProfile, type Profile } from '@progress/profile';
 import { nameOf } from '@render/layout';
 import { PAGE_IDS, PAGES } from '../../story/almanac';
@@ -922,6 +922,25 @@ it('leaves out of All a block that the last test read at the most a top-up goes 
   expect(game.held?.blocks).toContain(second);
   // It can still be marked by hand.
   expect(game.openBlocks).toContain(first);
+});
+
+it('says which blocks have had their lime, answers a tap on one of them, and has them all back in spring', async () => {
+  const run = reach((s) => s.phase === 'work' && s.season % 4 === 3 && s.labour >= 3 && s.cash > 5_000 && s.season < 30 && s.blocks.filter((block) => block.tree !== null).length > 5), planted = run.blocks.filter(({ tree }) => tree !== null), [first] = planted;
+  for (const block of planted) Object.assign(block, { topped: block === first ? 0 : 2, limed: false, known: { ...block.known, ph: null } });
+  const { game, state } = await at(run);
+  click('Ground'); tap('job-top');
+  expect(screen.getByRole('status', { name: '' })).toHaveTextContent(`Limed already: ${planted.length - 1} blocks wait for spring`);
+  tap(`block-${planted[1]?.id ?? -1}`);
+  expect(screen.getByText('Topped up twice this year. Again in spring')).toBeVisible();
+  expect(game.held?.blocks).toEqual([]);
+  tap(`block-${first?.id ?? -1}`);
+  expect(screen.queryByText('Topped up twice this year. Again in spring')).toBeNull();
+  click('Back'); if (first !== undefined) act(() => { Object.assign(first, { topped: 2 }); Object.assign(state.blocks[first.id] ?? {}, { topped: 2 }); game.go('ground'); });
+  expect(screen.getByTestId('job-top')).toBeDisabled();
+  expect(screen.getByTestId('job-top')).toHaveTextContent('In spring');
+  for (let i = 0; i < 9 && state.season === run.season; i += 1) apply(state, state.phase === 'evening' ? { type: 'card', pick: 0 } : state.phase === 'work' ? { type: 'end' } : { type: 'goOn' });
+  expect(state.season % 4).toBe(0);
+  expect(planted.every(({ id }) => { const block = state.blocks[id]; return block !== undefined && fits(state, 'top', block); })).toBe(true);
 });
 
 it('offers no All when every block that can be topped up is at the most, and takes back what was marked by hand', async () => {

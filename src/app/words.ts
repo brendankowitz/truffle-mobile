@@ -1,6 +1,6 @@
 /** How numbers and seasons are put. */
 import { canHunt } from '@game/step';
-import { GOAL, seasonOf, TREES, yearOf, YEARS, type Season } from '@game/content';
+import { GOAL, GROUND, seasonOf, TREES, yearOf, YEARS, type JobId, type Season } from '@game/content';
 import { ageOf } from '@game/ground';
 import type { Block, Crop, GameState } from '@game/state';
 export const dollars = (amount: number): string => `${amount < 0 ? '−' : ''}$${Math.abs(Math.round(amount)).toLocaleString('en-NZ')}`;
@@ -26,7 +26,7 @@ export const count = (n: number, one: string, more = `${one}s`): string => `${n}
 export const SEASON_NAMES: Readonly<Record<Season, string>> = { spring: 'Spring', summer: 'Summer', autumn: 'Autumn', winter: 'Winter' };
 export const whenOf = (season: number): string => `${SEASON_NAMES[seasonOf(season)]}, year ${yearOf(season)}`;
 export const JOB_WORDS = {
-  lime: { name: 'Lime', does: 'pH up 0.6, before planting only' }, top: { name: 'Top up lime', does: 'pH up 0.3. Past 8.3 is too much' }, plant: { name: 'Plant', does: 'Twenty trees a block' }, soil: { name: 'Soil test', does: 'pH and water. Best at pH 7.5 to 8.3' }, roots: { name: 'Root test', does: 'What lives on the roots' },
+  lime: { name: 'Lime', does: 'pH up 0.6, before planting only' }, top: { name: 'Top up lime', does: 'pH up 0.3, twice a year. Past 8.3 is too much' }, plant: { name: 'Plant', does: 'Twenty trees a block' }, soil: { name: 'Soil test', does: 'pH and water. Best at pH 7.5 to 8.3' }, roots: { name: 'Root test', does: 'What lives on the roots' },
   tend: { name: 'Weed and prune', does: 'Roots spread faster this year' }, traps: { name: 'Spore traps', does: 'Mating balance towards even' }, clear: { name: 'Clear', does: 'Pulls the trees out' },
 } as const;
 export const STOCK_WORDS = {
@@ -39,6 +39,31 @@ const oldEnough = (block: Block, season: number): boolean => block.tree !== null
 export const gaveNow = ({ last }: Block, season: number): number | undefined => (last?.at === season ? last.kg : undefined);
 /** Whether it was searched this winter. An older game searched the whole orchard at once, and counted the bare blocks too. */
 export const searchedNow = ({ id, tree }: Block, { season, hunted }: GameState): boolean => tree !== null && seasonOf(season) === 'winter' && hunted.includes(id);
+/** Planted ground that has had its lime: for the `year`, or only for this season. In winter both wait for the same spring. */
+export function limedOut({ blocks, season }: GameState): { readonly year: number; readonly now: number } {
+  const planted = blocks.filter(({ tree }) => tree !== null), year = planted.filter(({ topped, limed }) => topped >= GROUND.topUps || (limed && seasonOf(season) === 'winter')).length;
+  return { year, now: planted.filter(({ topped, limed }) => topped >= GROUND.topUps || limed).length - year };
+}
+/** Why some blocks cannot be topped up, or nothing where all can. */
+export function limedOutWords(state: GameState): string {
+  const { year, now } = limedOut(state), wait = (n: number): string => `${count(n, 'block')} ${n === 1 ? 'waits' : 'wait'}`;
+  if (year === 0) return now === 0 ? '' : `Limed this season: ${wait(now)} for the next`;
+  return now === 0 ? `Limed already: ${wait(year)} for spring` : `Limed already: ${wait(year)} for spring, ${now} for next season`;
+}
+/** Why a job cannot be done on a block. It goes by the same rules as `fits`, and says nothing that the player has not been told. */
+export function whyNot({ season }: GameState, job: JobId, { tree, limed, topped, known }: Block): string {
+  if (tree === null && job !== 'lime' && job !== 'plant' && job !== 'soil') return 'Nothing is planted here';
+  switch (job) {
+    case 'lime': return tree !== null ? 'Planted already. Only top-ups are safe here' : limed ? 'Limed this season. One dressing a season' : 'This block has had all its lime';
+    case 'top': return topped >= GROUND.topUps ? 'Topped up twice this year. Again in spring' : `Limed this season. Again ${seasonOf(season) === 'winter' ? 'in spring' : 'next season'}`;
+    case 'plant': return tree !== null ? 'Trees stand here already' : 'Too hot to plant in summer';
+    case 'soil': return 'Tested this season already';
+    case 'roots': return 'Roots tested this season already';
+    case 'tend': return 'Weeded and pruned this year already';
+    case 'traps': return known.mating === null ? 'Test the roots here first' : 'The mating types are even enough here';
+    case 'clear': return 'Nothing to clear here';
+  }
+}
 /** For a block's card: when it was last searched and what came home. Nothing about what it may give: one winter does not tell the next. */
 export function searchedWords(block: Block, state: GameState): string {
   const { last } = block, { season } = state, now = searchedNow(block, state), gave = (kg: number): string => (kg === 0 ? 'no black truffle' : weighed(kg).replace('Under', 'under'));

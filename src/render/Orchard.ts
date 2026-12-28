@@ -187,11 +187,11 @@ export class Orchard {
       plot.stand.alpha = below ? 0.09 : look.clues === 'plain' ? 0.22 : look.open !== null && !marked ? 0.72 : 1;
       plot.roots.visible = below && known.roots !== null; const roots = rootsOf(mid); this.#art.dress(plot.roots, roots.name); plot.roots.tint = roots.tint;
       plot.rival.visible = below && bad; plot.rival.tint = 0xe58a78; plot.rival.scale.set(-0.17, 0.17); plot.rival.alpha = 0.85;
-      plot.words.visible = below; plot.words.text = ph === '' && known.roots === null ? '?' : ph; plot.words.alpha = below && ph === '' && known.roots === null ? 0.5 : 1; plot.words.tint = acid === null ? 0xffffff : acid < 7 ? 0xff9d86 : acid < 7.5 ? 0xffd58a : acid <= 8.3 ? 0xcdf0a4 : 0xffd58a;
+      plot.words.visible = below; plot.words.text = ph === '' && known.roots === null ? '?' : ph; plot.words.alpha = !open || (below && ph === '' && known.roots === null) ? 0.5 : 1; plot.words.tint = acid === null ? 0xffffff : acid < 7 ? 0xff9d86 : acid < 7.5 ? 0xffd58a : acid <= 8.3 ? 0xcdf0a4 : 0xffd58a;
       this.#done(plot, done);
       plot.flies.visible = block.flies && !below && !searched && look.clues !== 'off';
       this.#bare(plot.bare, !below && !searched && block.brule ? look.clues : 'off');
-      this.#mark(plot.mark, { below, open: look.open !== null && open, marked, chosen, searched, focused, empty: block.tree === null && tile === null });
+      this.#mark(plot.mark, { below, open: look.open !== null && open, shut: !open, marked, chosen, searched, focused, empty: block.tree === null && tile === null });
     }
     // One of the two is always whole, so that nothing shows through. A run's own trees are always whole, whatever a show was at when it ended.
     plot.gone.alpha = change === undefined ? 1 : Math.min(1, 2 - 2 * change.turn); plot.tree.alpha = change === undefined ? 1 : Math.min(1, 2 * change.turn);
@@ -217,11 +217,11 @@ export class Orchard {
       bare.stroke({ color, width, cap: 'round', join: 'round' });
     }
   }
-  #mark(mark: Graphics, { below, open, marked, chosen, searched, focused, empty }: { readonly below: boolean; readonly open: boolean; readonly marked: boolean; readonly chosen: boolean; readonly searched: boolean; readonly focused: boolean; readonly empty: boolean }): void {
+  #mark(mark: Graphics, { below, open, shut, marked, chosen, searched, focused, empty }: { readonly below: boolean; readonly open: boolean; readonly shut: boolean; readonly marked: boolean; readonly chosen: boolean; readonly searched: boolean; readonly focused: boolean; readonly empty: boolean }): void {
     const w = HALF.w - 2.5, h = HALF.h - 1.6, shape = [0, -h, w, 0, 0, h, -w, 0];
     mark.clear();
-    // Dark turned earth under the word, so that it is not told by colour alone.
-    if (searched) mark.poly(shape).fill({ color: INK, alpha: 0.5 });
+    // Dark turned earth under the word, so that it is not told by colour alone. What a job cannot be done on lies in the same shade.
+    if (searched || shut) mark.poly(shape).fill({ color: INK, alpha: 0.5 });
     if (marked) {
       mark.poly(shape).fill({ color: OCHRE, alpha: 0.55 }).stroke({ color: INK, width: 3 }).poly(shape).stroke({ color: 0xffe2a0, width: 1.4 });
       mark.circle(0, 0, 10).fill(PAPER).stroke({ color: INK, width: 2 }).moveTo(-4.5, 0.5).lineTo(-1, 4).lineTo(5, -4).stroke({ color: LEAF, width: 3 });

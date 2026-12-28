@@ -818,6 +818,23 @@ describe('what is held', () => {
     game.choose({ stock: 'diy' });
     expect(held(game)).toBe(3);
   });
+  it('says why a tapped block cannot be marked, and stops saying so once another is', async () => {
+    const { game, state } = await playing(newGame(5));
+    Object.assign(state.blocks[3] ?? {}, { limed: true });
+    game.hold('lime'); expect(game.refused).toBeNull();
+    game.tapBlock(3); expect([game.refused, game.held?.blocks]).toEqual(['Limed this season. One dressing a season', []]);
+    game.tapBlock(2); expect([game.refused, game.held?.blocks]).toEqual([null, [2]]);
+    game.tapBlock(3); game.hold(null); game.hold('lime'); expect(game.refused).toBeNull();
+    state.cash = 0; game.tapBlock(2); expect(game.refused).toBe('No money for one more block');
+    state.labour = 0; game.tapBlock(2); expect(game.refused).toBe('No labour for one more block');
+  });
+  it('says nothing of the blocks that a finger only slides over', async () => {
+    const { game, state, stage } = await playing(newGame(5));
+    Object.assign(state.blocks[3] ?? {}, { limed: true });
+    game.hold('lime');
+    for (const [i, id] of [2, 3, 4].entries()) { stage.blockAt.mockReturnValue(id); if (i === 0) game.press(0, 0); else game.drag(0, 0); }
+    expect([game.refused, game.held?.blocks]).toEqual([null, [2, 4]]);
+  });
   it('is done on the marked blocks, and then let go', async () => {
     const { game, state, stage } = await playing(newGame(5));
     game.hold('lime');
