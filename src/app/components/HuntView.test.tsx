@@ -161,7 +161,7 @@ it('names the arrow keys from the start to whoever came by keys', async () => {
   fireEvent.keyDown(on, { key: 'Enter' }); fireEvent.click(on);
   await vi.waitFor(() => { expect(screen.getByRole('status')).toHaveTextContent('with the arrow keys'); });
 });
-it.each(['skip', 'home'])('has no truffle to lift in a block with nothing under it, and brings nothing home: %s', async (id) => {
+it.each(['skip', 'home', 'done'])('has no truffle to lift in a block with nothing under it, and brings nothing home: %s', async (id) => {
   const run = reach((s) => s.phase === 'hunt' && s.crop?.way === 'hire' && s.hunted.length === 1), start = run.start ?? 0;
   Object.assign(run.blocks[start] ?? {}, { roots: 0, rival: 0 });
   const game = new Game(store({ run }));
@@ -170,7 +170,13 @@ it.each(['skip', 'home'])('has no truffle to lift in a block with nothing under 
   tap('continue'); wait();
   await vi.waitFor(() => { expect(game.outing?.ready).toBe(true); }); wait();
   expect(game.outing?.hunt.truffles).toEqual([]);
-  tap(id); wait(); tap(id);
+  if (id === 'done') {
+    // To its very end, up and down the rows, as no time goes by for a dog that stands still.
+    for (let i = 0; i < 4_000 && game.outing?.hunt.over !== true; i += 1) { if (i % 60 === 0) act(() => { game.steer(i % 120 === 0 ? -1 : 1, 0); }); frame(1 / 30); }
+    wait();
+    expect(screen.getByRole('dialog', { name: 'The basket' })).toHaveTextContent(/^The morning is over/);
+    tap(id);
+  } else { tap(id); wait(); tap(id); }
   expect(game.state).toMatchObject({ phase: 'work', crop: { black: 0, over: 0, unripe: 0, rival: 0 } });
   expect(game.state?.blocks[start]?.last?.kg).toBe(0);
 });
