@@ -998,3 +998,12 @@ it('gives the focus to the panel after a sale made with no way chosen', async ()
   act(() => { screen.getByTestId('sell').focus(); }); tap('sell'); wait();
   expect(document.activeElement).toHaveClass('panel');
 });
+it.each([['with a way chosen', 'rake', 'Back'], ['with none', null, 'Take the basket to market']] as const)('keeps the keys out of the farm while the first truffle is shown, and gives them back %s', async (_, way, to) => {
+  const { game } = await at(fresh(), 'Kennel');
+  act(() => { game.look(way); game.firstEver = true; game.seeFresh(); }); wait();
+  expect(['end', 'cash', 'block-6'].map((id) => screen.getByTestId(id).closest('[inert]') !== null)).toEqual([true, true, true]);
+  expect(within(screen.getByRole('dialog', { name: 'The first one' })).getByRole('heading')).toHaveFocus();
+  tap('first'); wait();
+  expect(screen.getByTestId('cash').closest('[inert]')).toBeNull();
+  expect(screen.getByRole('button', { name: to })).toHaveFocus();
+});

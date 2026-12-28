@@ -40,7 +40,7 @@ function Farmstead({ game, state }: Props): ReactElement {
   const cash = useRef<HTMLButtonElement>(null), read = useRef(false);
   useEffect(() => { if (read.current && !ledger) cash.current?.focus({ preventScroll: true }); read.current = ledger; }, [ledger]);
   // While blocks are being picked, the land gets the room.
-  const picking = game.held !== null || game.way !== null, covered = !working || ledger || game.letter || game.selling;
+  const picking = game.held !== null || game.way !== null, covered = !working || ledger || game.letter || game.selling || game.firstEver;
   useRoom(game, top, bottom, !hunting, picking);
   useBack(game, bottom, covered);
   // The tabs that were away on a small screen come back, with End season among them.
