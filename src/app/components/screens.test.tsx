@@ -849,7 +849,7 @@ it('marks a pH that goes by lime since the test as about, on the card, to a scre
   const { game } = await at(dated(run));
   expect(screen.getByTestId('block-5')).toHaveTextContent('pH about 8.6');
   tap('block-5');
-  expect(screen.getByText(/topped up since the test/).closest('dd')?.textContent).toBe('about 8.6 topped up since the test');
+  expect(screen.getByText(/limed since the test/).closest('dd')?.textContent).toBe('about 8.6 limed since the test');
   tap('block-5'); tap('job-top');
   expect(game.capped).toEqual([5]);
 });

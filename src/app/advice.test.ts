@@ -94,7 +94,7 @@ const onward = (state: GameState): GameState => { state.season += 1; for (const 
 it('stops asking for a top-up as soon as it is done, and asks again only for what can be done', () => {
   const state = toppedUp(7);
   expect(adviceFor(state).line).not.toMatch(/7\.5/);
-  expect(adviceFor(onward(state)).line).toBe('1 block is still below pH 7.5, even after the top-up.');
+  expect(adviceFor(onward(state)).line).toBe('1 block is still below pH 7.5, even with the lime since the test.');
   (state.blocks[0] as Block).topped = 2;
   expect(adviceFor(state).line).not.toMatch(/7\.5/);
 });
@@ -190,4 +190,13 @@ it.each(['autumn', 'winter'] as const)('keeps a straight face over a promise in 
 it('smiles over the loan only while the money lasts longer than to the next season', () => {
   const smiles = [0, 1, 2, null].map((left) => { const state = newGame(3); later(24, (s) => { s.bestKg = 25; const { upkeep, interest, dog } = seasonCosts(s); s.cash = (left ?? 20) * (upkeep + interest + dog) + 1; })(state); const { line, glad } = adviceFor(state); expect(line).toContain('Now clear the loan'); expect(runway(state)).toBe(left); return glad; });
   expect(smiles).toEqual([false, false, true, true]);
+});
+it('says lime, not top-up, of ground that had full dressings since its test', () => {
+  const state = newGame(3); state.season = 8;
+  const block = state.blocks[0] as Block; block.ph = 5.5; block.known.ph = { value: 5.5, at: 8, added: 0 };
+  for (let i = 0; i < 3; i += 1) { state.labour = 4; state.cash = 5_000; apply(state, { type: 'job', job: 'lime', blocks: [0], tree: 'oak', stock: 'certified' }); onward(state); }
+  state.labour = 4; apply(state, { type: 'job', job: 'plant', blocks: [0], tree: 'oak', stock: 'certified' });
+  expect([block.tree, block.topped, block.known.ph.added > 1]).toEqual(['oak', 0, true]);
+  state.cash = 50_000;
+  expect(adviceFor(onward(state)).line).toBe('1 block is still below pH 7.5, even with the lime since the test.');
 });
