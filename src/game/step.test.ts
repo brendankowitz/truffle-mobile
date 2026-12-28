@@ -166,6 +166,13 @@ describe('the pH that the player can go by', () => {
     job(state, 'soil');
     for (let i = 0; i < 12; i += 1) expect(expectedPh(block, state.season + i)).toBe(read);
   });
+  it('has no cap for a full dressing, as the ground has none', () => {
+    const { state, block } = planted(8.6);
+    job(state, 'soil'); job(state, 'clear');
+    expect([block.tree, block.known.ph?.value]).toEqual([null, 8.6]);
+    job(state, 'lime');
+    expect([expectedPh(block, state.season), readPh(Math.round(block.ph * 1_000) / 1_000)]).toEqual([9.2, 9.2]);
+  });
   it('does not move with what the player cannot see', () => {
     const { state, block } = planted(7.2);
     job(state, 'soil'); job(state, 'top');
