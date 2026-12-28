@@ -68,8 +68,8 @@ function doJob(state: GameState, job: JobId, ids: readonly number[], tree: Tree,
   book(state, { lime: 'Lime', top: 'Lime', plant: 'Trees', soil: 'Soil tests', roots: 'Root tests', tend: 'Tending', traps: 'Spore traps', clear: 'Clearing' }[job], -bill.cash);
   for (const block of blocks) {
     const at = state.season;
-    if (job === 'lime') { block.ph += GROUND.heavy; spread(block, GROUND.heavy, at); block.doses += 1; block.limed = true; }
-    else if (job === 'top') { block.ph = Math.max(block.ph, Math.min(block.ph + GROUND.topUp, GROUND.cap)); spread(block, GROUND.topUp, at); block.topped += 1; block.doses = Math.max(1, block.doses); block.limed = true; }
+    if (job === 'lime') { block.ph += GROUND.heavy; spread(block, job, at); block.doses += 1; block.limed = true; }
+    else if (job === 'top') { block.ph = Math.max(block.ph, Math.min(block.ph + GROUND.topUp, GROUND.cap)); spread(block, job, at); block.topped += 1; block.doses = Math.max(1, block.doses); block.limed = true; }
     else if (job === 'plant') {
       const { roots: [lo, hi], rival, mating, room } = STOCKS[stock];
       block.tree = tree; block.stock = stock; block.planted = at; block.roots = between(state, lo, hi); block.unsoured = block.roots; block.room = Math.min(95, block.roots + room); block.mating = 50 + between(state, -mating, mating); block.rival = roll(state) < rival ? between(state, 25, 60) : 0;

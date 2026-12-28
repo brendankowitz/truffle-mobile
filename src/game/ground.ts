@@ -17,10 +17,10 @@ const neat = (ph: number): number => Math.round(ph * 1_000) / 1_000;
 const washed = (at: number, season: number): number => GROUND.drift * (season - at);
 /** How much can have been put on since a test that said `value` for the ground to be at the most a top-up goes to. Never less than none. */
 const roomFor = (value: number, at: number, season: number): number => Math.max(0, neat(GROUND.cap - value + washed(at, season)));
-/** Notes that lime was put on, for whoever goes by the last test. What a top-up brings past its cap is lost at once, and not when the rain has made room. */
-export function spread({ known }: Block, by: number, season: number): void {
+/** Notes that lime was put on, for whoever goes by the last test. What a top-up brings past its cap is lost at once, and not when the rain has made room. A full dressing has no cap. */
+export function spread({ known }: Block, job: 'lime' | 'top', season: number): void {
   const { ph } = known;
-  if (ph !== null) known.ph = { ...ph, added: Math.max(ph.added, Math.min(neat(ph.added + by), roomFor(ph.value, ph.at, season))) };
+  if (ph !== null) known.ph = { ...ph, added: job === 'lime' ? neat(ph.added + GROUND.heavy) : Math.max(ph.added, Math.min(neat(ph.added + GROUND.topUp), roomFor(ph.value, ph.at, season))) };
 }
 /**
  * The pH to go by, from what the player knows, or null where nobody has tested. The last test stands for as long as no lime was put on.
