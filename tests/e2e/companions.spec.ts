@@ -39,7 +39,7 @@ for (const who of COMPANIONS) test.describe(who, () => {
     expect(dog?.schooling).toBeGreaterThan(0);
   });
   test('goes looking on a winter morning', async ({ page }) => {
-    const run = having('winter', who), first = walk(morningOf(after(run, { type: 'harvest', way: 'mudge', start: 9 }), { patient: true }));
+    const run = having('winter', who), first = walk(morningOf(after(run, { type: 'harvest', way: 'mudge', block: 9 }), { patient: true }));
     await goOn(page, run, PATIENT);
     await expect(page.getByTestId('way-mudge')).toContainText(name);
     await setOut(page, 'mudge', 9);
@@ -123,7 +123,7 @@ for (const large of [false, true]) for (const size of [{ width: 390, height: 844
   if (lesson) { await tab(page, 'Kennel'); await tap(page, 'train'); } else await setOut(page, 'mudge', 9);
   await expect(page.getByTestId('skip')).toBeEnabled();
   const before = await dock.boundingBox();
-  await lead(page, walk(morningOf(lesson ? run : after(run, { type: 'harvest', way: 'mudge', start: 9 }), { lesson })));
+  await lead(page, walk(morningOf(lesson ? run : after(run, { type: 'harvest', way: 'mudge', block: 9 }), { lesson })));
   // One look, as it does not wait.
   const { text, over, beside, now } = await mood.evaluate((line) => {
     const range = document.createRange(), box = line.getBoundingClientRect(), { top, bottom, height } = line.closest('.dock')?.getBoundingClientRect() ?? box;

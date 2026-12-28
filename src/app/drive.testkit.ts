@@ -6,7 +6,7 @@ import type { Hunt } from '@game/hunt';
 import { newGame } from '@game/newGame';
 import { createRng } from '@game/rng';
 import type { Block, GameState, Way } from '@game/state';
-import { apply, billOf, fits, hasFruit, type Command } from '@game/step';
+import { apply, billOf, canHunt, fits, hasFruit, type Command } from '@game/step';
 import { newProfile, type Profile, type ProfileStore } from '@progress/profile';
 
 /** One orchard from the first day to the last, handed over after every command. The seed also decides what sort of grower this is. */
@@ -25,7 +25,6 @@ export function* orchard(seed: number): Generator<GameState> {
       if (event?.step === 'ask') for (let c = 0; c < 3 && state.event?.step === 'ask'; c += 1) yield* act({ type: 'answer', choice: (seed + c) % 3 });
       else yield* act(event?.step === 'told' ? { type: 'guess', label: seed % 2 === 0 ? 'true' : 'tall' } : { type: 'goOn' });
     } else if (phase === 'hunt') yield* act({ type: 'hunted', result: seed % 5 === 0 ? null : { found: 5, of: 5, quality: 1.1 } });
-    else if (phase === 'market') yield* act({ type: 'sell' });
     else if (phase === 'evening') yield* act({ type: 'card', pick: state.cards.length > 1 ? (seed + season) % 2 : 0 });
     else if (phase === 'lifeline') yield* act({ type: 'lifeline', way: (['share', 'coop', 'caravan'] as const)[seed % 3] ?? 'caravan' });
     else if (phase === 'won') yield* act({ type: seed % 2 === 0 ? 'finish' : 'stay' });
@@ -39,11 +38,11 @@ export function* orchard(seed: number): Generator<GameState> {
       if (good && when === 'spring' && year > 0) { if (year === 2) yield* all('roots'); yield* all('soil'); yield* all('top'); yield* all('traps'); }
       if (good && when === 'summer') yield* all('tend');
       if (when === 'autumn' && year >= 5 && seed % 2 === 0) yield* act({ type: 'sign', kg: 5 });
-      if (when === 'winter' && hasFruit(state) && !state.harvested) {
-        const out = (): boolean => state.harvested;
-        yield* act({ type: 'harvest', way, start: 5 });
-        if (!out()) yield* act({ type: 'harvest', way: 'rake' satisfies Way, start: 5 });
+      if (when === 'winter' && hasFruit(state) && !state.sold) {
+        const block = state.blocks.find((one) => canHunt(state, one))?.id, before = state.labour, out = (): boolean => state.labour < before;
+        if (block !== undefined && state.labour > 0) { yield* act({ type: 'harvest', way, block }); if (!out()) yield* act({ type: 'harvest', way: 'rake' satisfies Way, block }); }
         if (out()) continue;
+        if (state.crop !== null) { yield* act({ type: 'sell' }); continue; }
       }
       if (when === 'winter' && state.bestKg > 8) yield* act({ type: 'repay', amount: Math.max(0, state.cash - 9000) });
       if (state.phase === 'work') yield* act({ type: 'end' });

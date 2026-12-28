@@ -42,7 +42,7 @@ function Unsaved({ saves, hunting }: { readonly saves: boolean; readonly hunting
 function Farmstead({ game, state }: Props): ReactElement {
   const top = useRef<HTMLDivElement>(null), bottom = useRef<HTMLDivElement>(null), [ledger, setLedger] = useState(false), hunting = game.outing !== null, working = state.phase === 'work' && !hunting;
   // While blocks are being picked, the land gets the room.
-  const picking = game.held !== null || game.way !== null, covered = !working || ledger || game.letter;
+  const picking = game.held !== null || game.way !== null, covered = !working || ledger || game.letter || game.selling;
   useRoom(game, top, bottom, !hunting, picking);
   useBack(game, bottom, covered);
   // The tabs that were away on a small screen come back, with End season among them.
@@ -95,7 +95,7 @@ function Advice({ game, state, covered, saidRef }: { readonly game: Game; readon
 }
 
 function End({ game, state }: { readonly game: Game; readonly state: GameState }): ReactElement {
-  const { asked, ask } = useSure<number>(), wasted = hasFruit(state) && !state.harvested, sure = asked === state.season;
+  const { asked, ask } = useSure<number>(), wasted = hasFruit(state) && !state.sold && state.hunted.length === 0, sure = asked === state.season;
   return (
     <button type="button" className={`end ${sure ? 'hot' : ''}`} data-testid="end" onClick={(event) => { if (wasted) ask(event, state.season, () => { game.do({ type: 'end' }); }); else game.do({ type: 'end' }); }}>
       {sure ? <b>Leave the truffles?</b> : <><b>End season</b><small aria-label={`${count(state.labour, 'labour', 'labour')} left`}><span className="pips" aria-hidden="true">{Array.from({ length: Math.max(LABOUR, state.labour) }, (_, i) => <i key={i} className={i < state.labour ? 'on' : ''} />)}</span></small></>}

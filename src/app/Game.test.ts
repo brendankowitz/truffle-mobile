@@ -38,7 +38,7 @@ async function playing(run: GameState, profile: Partial<Profile> = {}): Promise<
   up.game.goOn();
   return { ...up, state: up.game.state as GameState };
 }
-const winter = (): GameState => reach((s) => s.phase === 'work' && s.season > 26 && hasFruit(s) && !s.harvested && s.labour >= 3 && s.cash > 1000 && s.seen.includes('wrong'));
+const winter = (): GameState => reach((s) => s.phase === 'work' && s.season > 26 && hasFruit(s) && s.hunted.length === 0 && s.labour >= 3 && s.cash > 1000 && s.seen.includes('wrong'));
 
 const look = (state: DocumentVisibilityState): void => { vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(state); document.dispatchEvent(new Event('visibilitychange')); };
 
@@ -61,7 +61,7 @@ describe('saving', () => {
   });
   const PHASES: readonly (readonly [string, Phase, (s: GameState) => boolean])[] = [
     ['work', 'work', () => true], ['an event unanswered', 'event', (s) => s.event?.step === 'ask'], ['an event told', 'event', (s) => s.event?.step === 'told'], ['an event guessed', 'event', (s) => s.event?.step === 'guessed'],
-    ['a hunt', 'hunt', () => true], ['the market', 'market', () => true], ['an evening', 'evening', () => true], ['a lifeline', 'lifeline', () => true], ['the loan cleared', 'won', () => true],
+    ['a hunt', 'hunt', () => true], ['a basket', 'work', (s) => s.crop !== null], ['an evening', 'evening', () => true], ['a lifeline', 'lifeline', () => true], ['the loan cleared', 'won', () => true],
   ];
   it.each(PHASES)('comes back to %s after a reload', async (_, phase, more) => {
     const run = reach((s) => s.phase === phase && more(s));
@@ -935,11 +935,12 @@ describe('a morning out', () => {
     await vi.waitFor(() => { expect(game.outing?.ready).toBe(true); });
     expect(sound.mock.calls.map(([name]) => name).filter((name) => name === 'oink' || name === 'bark')).toEqual([cue]);
   });
-  it.each(['endOuting', 'skipOuting'] as const)('goes to market on %s', async (way) => {
+  it.each(['endOuting', 'skipOuting'] as const)('brings the basket home on %s', async (way) => {
     const { game, stage, state } = await setOut();
     const writes = vi.spyOn(game, 'do');
     game[way]();
-    expect([game.outing, state.phase]).toEqual([null, 'market']);
+    expect([game.outing, state.phase]).toEqual([null, 'work']);
+    expect([state.crop === null, state.hunted]).toEqual([false, [5]]);
     expect(stage.closeHunt).toHaveBeenCalled();
     expect(writes.mock.calls[0]?.[0]).toMatchObject(way === 'endOuting' ? { type: 'hunted', result: { found: 0 } } : { type: 'hunted', result: null });
   });
@@ -948,8 +949,8 @@ describe('a morning out', () => {
     const { game, stage, state } = await playing(winter());
     stage.openHunt.mockRejectedValueOnce(new Error('no net'));
     game.look('hire'); game.tapBlock(5); game.setOut();
-    await vi.waitFor(() => { expect(state.phase).toBe('market'); });
-    expect(game.outing).toBeNull();
+    await vi.waitFor(() => { expect(state.phase).toBe('work'); });
+    expect([game.outing, state.hunted]).toEqual([null, [5]]);
     expect(error).toHaveBeenCalled();
   });
   /** Train, Go home, Train again, while the pictures of the first lesson are still on their way. */

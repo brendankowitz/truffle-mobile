@@ -46,6 +46,8 @@ export class Game {
   below = false;
   /** Who goes looking, while a block to start in is being picked. */
   way: Way | null = null;
+  /** Whether the basket is on the scales, and not yet sold. */
+  selling = false;
   outing: Outing | null = null;
   graphics: 'fine' | 'lost' | 'back' = 'fine';
   /** Something that has just turned up in the Almanac. */
@@ -175,7 +177,7 @@ export class Game {
   #settle(): void { if (this.#stage !== null) this.#stage.still = this.calm; this.#changed(); }
 
   /** Whatever was picked up belongs to the orchard that is being left. */
-  #letGo(): void { this.held = null; this.chosen = null; this.below = false; this.way = null; this.letter = false; this.firstEver = false; this.fresh = null; }
+  #letGo(): void { this.held = null; this.chosen = null; this.below = false; this.way = null; this.selling = false; this.letter = false; this.firstEver = false; this.fresh = null; }
   /** Whoever goes there from a run that is over has closed its gate. Until then it stays in the save, to be looked at again. */
   title(): void { if (this.state?.phase === 'over') { this.state = null; this.profile = { ...this.profile, run: null }; } this.#save(); this.#show ??= showpiece(); this.#letGo(); this.state = null; this.#go('title'); }
   begin(): void { this.state = newGame(freshSeed(), this.profile.carry); this.profile = { ...this.profile, orchards: this.profile.orchards + 1 }; this.tab = 'ground'; this.letter = true; this.sound('season'); if (this.#save()) { this.#untouched = false; this.#go('play'); } }
@@ -290,7 +292,10 @@ export class Game {
 
   // ---------------------------------------------------------------- mornings with a dog
   look(way: Way | null): void { this.way = way; this.chosen = null; this.held = null; this.sound('tap'); this.#changed(); }
-  setOut(): void { const { way, chosen, state } = this; if (way === null || chosen === null || state === null) return; this.way = null; this.chosen = null; this.do({ type: 'harvest', way, start: chosen }); if (this.now() === 'hunt') void this.#openHunt(false); }
+  /** Shows what the basket would bring, or goes back to the work with it. */
+  weigh(selling: boolean): void { this.selling = selling; this.sound('card'); this.#changed(); }
+  sell(): void { this.selling = false; this.do({ type: 'sell' }); }
+  setOut(): void { const { way, chosen, state } = this; if (way === null || chosen === null || state === null) return; this.way = null; this.chosen = null; this.do({ type: 'harvest', way, block: chosen }); if (this.now() === 'hunt') void this.#openHunt(false); }
   /** The phase as it is by now. A command may have changed it. */
   now(): GameState['phase'] | null { return this.state?.phase ?? null; }
   train(): void { if (this.state?.dog != null && this.state.labour >= 1) void this.#openHunt(true); }
@@ -299,7 +304,7 @@ export class Game {
     if (state === null || stage === null) return;
     const hired = !lesson && state.crop?.way === 'hire', own: Companion = state.dog?.name ?? 'mudge', who = hired ? 'biscotti' : own, schooling = state.dog?.schooling ?? 0;
     const start = state.blocks[state.start ?? 0], kg = start === undefined ? 0 : cropOf(state, start).black, skill = Math.max(0.15, Math.min(1, findRate(state, hired ? 'hire' : 'mudge')));
-    const hunt = newHunt({ seed: mixSeed(state.seed, state.season * 7 + (lesson ? 3 + (state.dog?.lessons ?? 0) : 1)), truffles: lesson ? 1 + Math.floor(schooling / 1.7) : truffleCount(kg), skill: lesson ? Math.max(0.5, skill) : skill, ...(hired ? NATURE.hire : outdoors(NATURE[own])), patient: this.profile.settings.patient });
+    const hunt = newHunt({ seed: mixSeed(state.seed, state.season * 7 + (lesson ? 3 + (state.dog?.lessons ?? 0) : 1 + 1_000 * (1 + (state.start ?? 0)))), truffles: lesson ? 1 + Math.floor(schooling / 1.7) : truffleCount(kg), skill: lesson ? Math.max(0.5, skill) : skill, ...(hired ? NATURE.hire : outdoors(NATURE[own])), patient: this.profile.settings.patient });
     const outing: Outing = { hunt, lesson, who, ready: false, last: null };
     this.outing = outing; this.#letLead(); this.#owed = 0; this.#pull.clear(); this.#changed();
     try { await stage.openHunt(hunt, start?.tree ?? 'hazel', who, this.calm); } catch (error) { console.error(error); if (this.outing === outing) this.#skip(); return; }

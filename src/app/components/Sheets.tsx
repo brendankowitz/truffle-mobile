@@ -26,7 +26,7 @@ export function Sheets({ game, state }: Props): ReactElement | null {
   if (game.firstEver) return <First game={game} />;
   switch (state.phase) {
     case 'event': return <Event game={game} state={state} />;
-    case 'market': return <Market game={game} state={state} />;
+    case 'work': return game.selling ? <Market game={game} state={state} /> : null;
     case 'evening': return <Evening game={game} state={state} />;
     case 'lifeline': return <Saved game={game} state={state} />;
     case 'won': return <Won game={game} state={state} />;
@@ -97,7 +97,7 @@ function Market({ game, state }: Props): ReactElement | null {
       <p>{harvestLine(own, kg, crop, state.bestKg)} A kilo fetches {dollars(kiloPrice(state))} this year.</p>
       <table className="entries"><tbody>{rows.filter(([, value]) => value !== '').map(([what, value]) => <tr key={what}><th scope="row">{what}</th><td>{value}</td></tr>)}
         <tr className="sum"><th scope="row">Sold for</th><td className="green">{dollars(sale.money - sale.lost)}</td></tr>{sale.freight > 0 && <tr><th scope="row">Washing, grading, freight</th><td className="red">{dollars(-sale.freight)}</td></tr>}{sale.fine > 0 && <tr><th scope="row">For the broken promise</th><td className="red">{dollars(-sale.fine)}</td></tr>}</tbody></table>
-      <button type="button" className="go whole" data-testid="sell" onClick={() => { game.do({ type: 'sell' }); }}>Sell</button>
+      <div className="row"><button type="button" className="go dim" data-testid="keep" onClick={() => { game.weigh(false); }}>Not yet</button><button type="button" className="go" data-testid="sell" onClick={() => { game.sell(); }}>Sell</button></div>
     </Sheet>
   );
 }
@@ -163,7 +163,7 @@ function Over({ game, state }: Props): ReactElement {
     <Sheet title="What the ground knew" name="replay" solid>
       {replay === null ? <p>Nothing is growing here now, so the ground has nothing to say.</p> : (
         <>
-          <p>Block <b>{nameOf(replay.block)}</b> gave the least: {replay.given < 0.05 ? 'nothing at all' : `${kilos(replay.given)} kg in all those years`}.</p>
+          <p>Block <b>{nameOf(replay.block)}</b> {replay.cause === 'left' ? 'gave nothing at all' : `was the poorest ground. It gave ${replay.given < 0.05 ? 'nothing at all' : `${kilos(replay.given)} kg in all those years`}`}.</p>
           <div className="under"><Roots share={replay.roots} /><p className="came">{CAUSES[replay.cause].was}</p></div>
           <ol className="notes">{replay.notes.map(({ at, kind, value }) => <li key={kind} className={at === replay.caught ? 'caught' : ''}><small>{whenOf(at)}</small>{NOTE_WORDS[kind](value)}</li>)}</ol>
           <p>{CAUSES[replay.cause].could}</p>

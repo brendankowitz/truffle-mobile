@@ -22,7 +22,7 @@ function when(habits: Partial<Habits>, stop: Stop): GameState {
 }
 const sweet: Stop = ({ blocks }) => blocks.every(({ known }) => known.ph !== null && known.ph.value >= 7.5 && known.ph.value <= 8.3);
 const summer: Stop = (s) => s.phase === 'work' && seasonOf(s.season) === 'summer' && yearOf(s.season) === 4 && s.cash > 3_000 && s.dog !== null && sweet(s) && s.blocks.filter(({ brule }) => brule).length > 7;
-const scales: Stop = (s) => s.phase === 'market' && s.cash > 0 && s.signed > 0 && (s.years.at(-1)?.kg ?? 0) > 20;
+const scales: Stop = (s) => s.phase === 'work' && s.crop !== null && s.cash > 0 && s.signed > 0 && (s.years.at(-1)?.kg ?? 0) > 20;
 const bare: Stop = (s) => s.phase === 'work' && s.season === 5 && s.dog === null && s.cash > 5_000;
 const morning: Stop = (s) => s.phase === 'hunt' && s.firstTruffle !== null && morningOf(s).truffles.length > 2;
 /** A morning starts in front, and who sits there shows its back. So the way goes up between the rows first, past nothing that smells, and then down to a truffle. Null where there is no such way. */

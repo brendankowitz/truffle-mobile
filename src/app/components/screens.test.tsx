@@ -262,7 +262,7 @@ it('lets somebody who cannot pay look, and no more', async () => {
   expect(state.dog).toBeNull();
 });
 it.each(COMPANIONS)('asks in winter whether the %s goes looking, by its name and picture', async (who) => {
-  await at(Object.assign(reach((s) => s.phase === 'work' && hasFruit(s) && !s.harvested), { dog: newDog(who) }), 'Kennel');
+  await at(Object.assign(reach((s) => s.phase === 'work' && hasFruit(s) && s.hunted.length === 0), { dog: newDog(who) }), 'Kennel');
   const way = screen.getByTestId('way-mudge');
   expect(way).toHaveTextContent(new RegExp(`^${CALLED[who].name}Imprint`));
   expect(way.querySelector('img')).toHaveAttribute('src', expect.stringContaining(`kennel-${who}`));
@@ -288,7 +288,7 @@ it.each(COMPANIONS.flatMap((who) => [[who, false], [who, true]] as const))('spea
   expect(screen.getByRole('dialog', { name: 'The basket' })).toHaveTextContent(`Nothing this time. The ${kind} enjoyed it anyway.`);
 });
 it('says of the hired dog that it sits, and no more', async () => {
-  const { game } = await at(Object.assign(reach((s) => s.phase === 'work' && hasFruit(s) && !s.harvested && s.cash > 2_000), { dog: newDog('piglet') }), 'Kennel');
+  const { game } = await at(Object.assign(reach((s) => s.phase === 'work' && hasFruit(s) && s.hunted.length === 0 && s.cash > 2_000), { dog: newDog('piglet') }), 'Kennel');
   tap('way-hire'); tap('block-5'); tap('setout');
   await vi.waitFor(() => { expect(game.outing?.ready).toBe(true); });
   const { hunt } = game.outing as Outing;
@@ -311,12 +311,12 @@ it.each([
   const next = (command: Command): void => { state.labour = 5; if (state.dog !== null) { state.dog.lessons = 0; state.dog.played = false; } apply(state, command); };
   for (let i = 0; i < lessons; i += 1) next({ type: 'train', well: 1 });
   for (let i = 0; i < plays; i += 1) next({ type: 'work', what: 'play' });
-  const { state: now } = await at(Object.assign(reach((s) => s.phase === 'work' && hasFruit(s) && !s.harvested), { dog: state.dog }), 'Kennel'), rate = findRate(now, 'mudge');
+  const { state: now } = await at(Object.assign(reach((s) => s.phase === 'work' && hasFruit(s) && s.hunted.length === 0), { dog: state.dog }), 'Kennel'), rate = findRate(now, 'mudge');
   expect(screen.getByTestId('way-mudge')).toHaveTextContent(says);
   expect(rate >= 0.9 ? 'Finds nearly all' : rate >= findRate(now, 'hire') ? 'Finds most' : 'Misses some').toBe(says);
 });
 it('does not praise a schooled dog that finds less than the hired one', async () => {
-  const { state } = await at(Object.assign(reach((s) => s.phase === 'work' && hasFruit(s) && !s.harvested), { dog: { ...newDog(), schooling: 3.7 } }), 'Kennel');
+  const { state } = await at(Object.assign(reach((s) => s.phase === 'work' && hasFruit(s) && s.hunted.length === 0), { dog: { ...newDog(), schooling: 3.7 } }), 'Kennel');
   expect(findRate(state, 'mudge')).toBeLessThan(findRate(state, 'hire'));
   expect(screen.getByTestId('way-mudge')).toHaveTextContent('Misses some');
 });
@@ -348,7 +348,7 @@ it('hands the focus to Back when blocks are to be picked, and to the tile again 
   expect(screen.getByTestId('block-3')).toHaveFocus();
 });
 it('does the same for who goes looking, and leaves the focus on a tab that was chosen instead', async () => {
-  const { game } = await at(reach((s) => s.phase === 'work' && hasFruit(s) && !s.harvested && s.labour >= 2));
+  const { game } = await at(reach((s) => s.phase === 'work' && hasFruit(s) && s.hunted.length === 0 && s.labour >= 2));
   tap('way-rake');
   expect(screen.getByRole('button', { name: 'Back' })).toHaveFocus();
   fireEvent.keyDown(document.body, { key: 'Escape' });
@@ -474,16 +474,46 @@ it('says of a lost picture on a morning that the morning starts again', async ()
   act(() => { (StageStub.last.onGraphics.mock.calls[0]?.[0] as (lost: boolean) => void)(true); });
   expect(screen.getByRole('alert')).toHaveTextContent('The orchard is saved, but this morning starts again.');
 });
-it('asks who goes looking and where they start', async () => {
-  const winter = reach((s) => s.phase === 'work' && hasFruit(s) && !s.harvested && s.labour >= 2 && s.dog === null);
+it('asks who goes looking and in which block', async () => {
+  const winter = reach((s) => s.phase === 'work' && hasFruit(s) && s.hunted.length === 0 && s.labour >= 2 && s.dog === null);
   const { game, state } = await at(winter);
   expect(screen.getByTestId('way-mudge')).toBeDisabled();
   tap('way-rake');
   expect(screen.getByTestId('setout')).toBeDisabled();
   tap('block-6');
-  expect(screen.getByRole('button', { name: 'Rake it all' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'Rake it' })).toBeEnabled();
   tap('setout');
-  expect([state.start, state.harvested, game.way]).toEqual([6, true, null]);
+  expect([state.hunted, game.way]).toEqual([[6], null]);
+});
+it('does not send anybody to a block that was searched already, or that is bare', async () => {
+  const winter = reach((s) => s.phase === 'work' && hasFruit(s) && s.hunted.length === 0 && s.labour >= 2 && s.seen.includes('wrong'));
+  Object.assign(winter, { cash: 1_000, labour: 5 });
+  apply(winter, { type: 'job', job: 'clear', blocks: [7] });
+  const { state } = await at(winter, 'Kennel');
+  tap('way-rake'); tap('block-6'); tap('setout');
+  wait();
+  if (screen.queryByTestId('first') !== null) { tap('first'); wait(); }
+  const { labour } = state;
+  tap('way-rake'); tap('block-6');
+  expect(screen.getByTestId('setout')).toBeDisabled();
+  expect(screen.getByText('Searched this winter already')).toBeInTheDocument();
+  tap('block-7');
+  expect(screen.getByTestId('setout')).toBeDisabled();
+  expect(screen.getByText('Nothing is planted there')).toBeInTheDocument();
+  tap('block-8');
+  expect(screen.getByTestId('setout')).toBeEnabled();
+  expect(state.labour).toBe(labour);
+});
+it('takes the basket to market from the Kennel, and back again unsold', async () => {
+  const { state } = await at(reach((s) => s.phase === 'work' && s.crop !== null && s.season > 26), 'Kennel'), before = structuredClone(state);
+  tap('market'); wait();
+  expect(screen.getByRole('dialog', { name: 'Market' })).toBeInTheDocument();
+  tap('keep'); wait();
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(state).toEqual(before);
+  tap('market'); wait(); tap('sell'); wait();
+  expect([state.crop, state.sold, state.phase]).toEqual([null, true, 'work']);
+  expect(screen.queryByTestId('market')).toBeNull();
 });
 
 it('says so as soon as another tab brings a save from a newer version', async () => {

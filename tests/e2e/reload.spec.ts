@@ -51,7 +51,7 @@ for (const [id, moment, into, command] of [['pigs', 'pigsComing', pick, CARD], [
     await expect(page.getByTestId('goon')).toBeVisible();
     await again(page, 'event');
     await tap(page, 'goon');
-    await again(page, id === 'wrong' ? 'market' : 'work');
+    await again(page, 'work');
   });
 }
 
@@ -70,7 +70,7 @@ test('a morning on which the picture went starts again, as was said', async ({ p
   await lead(page, first);
 });
 test('a morning that was cut short is walked again from its start', async ({ page }) => {
-  const state = after(at('winter'), { type: 'harvest', way: 'mudge', start: 9 }), first = walk(morningOf(state));
+  const state = after(at('winter'), { type: 'harvest', way: 'mudge', block: 9 }), first = walk(morningOf(state));
   await goOn(page, at('winter'));
   await setOut(page, 'mudge', 9);
   await lead(page, first);
@@ -86,7 +86,6 @@ test('a morning that was cut short is walked again from its start', async ({ pag
 interface Step { readonly by: (page: Page) => Promise<void>; readonly as: readonly Command[] }
 /** From where, how to walk into the phase, and how out of it again. */
 const SHEETS: readonly (readonly [Phase, Moment, Step, Step])[] = [
-  ['market', 'marketComing', { by: (page) => tap(page, 'skip'), as: [LEFT] }, { by: (page) => tap(page, 'sell'), as: [{ type: 'sell' }] }],
   ['evening', 'tested', { by: (page) => sure(page, 'end'), as: [{ type: 'end' }] }, { by: pick, as: [CARD] }],
   ['lifeline', 'secondBadYear', { by: pick, as: [CARD] }, { by: (page) => sure(page, 'way-coop'), as: [{ type: 'lifeline', way: 'coop' }] }],
   ['won', 'nearlyWon', { by: async (page) => { await tab(page, 'Bank'); await tap(page, 'repay'); }, as: [{ type: 'repay', amount: 1_000_000 }] }, { by: (page) => tap(page, 'stay'), as: [{ type: 'stay' }] }],

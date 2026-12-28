@@ -35,12 +35,12 @@ it('never goes by anything that is out of sight', () => {
 
 it('asks for a promise only when the coming winter has something to keep it with', () => {
   let kept = 0;
-  for (let seed = 1; seed <= 160; seed += 1) {
+  for (let seed = 1; seed <= 240; seed += 1) {
     let asked = NaN;
     for (const state of orchard(seed)) {
       if (state.phase !== 'work') continue;
       if (/restaurants are signing/.test(adviceFor(state).line)) asked = state.season;
-      else if (state.season === asked + 1 && !state.harvested) { expect(hasFruit(state), `seed ${seed}, season ${state.season}`).toBe(true); kept += 1; asked = NaN; }
+      else if (state.season === asked + 1 && state.hunted.length === 0 && !state.sold) { expect(hasFruit(state), `seed ${seed}, season ${state.season}`).toBe(true); kept += 1; asked = NaN; }
     }
   }
   expect(kept).toBeGreaterThan(20);
