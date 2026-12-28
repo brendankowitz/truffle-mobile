@@ -25,6 +25,29 @@ def tuft(x, y, z, high, r, n=5, thick=.015):
         tube([(x + r.uniform(-.02, .02), y + r.uniform(-.02, .02), z), (x + lean * .35 * math.cos(a), y + lean * .35 * math.sin(a), z + up * .7), tip], thick, col, tip=.3)
         if r.random() < .05: ball(.015, tip, '#d8cf98', (1, 1, 2.0))
 
+def swell(x, y, z, wide, high, r, blades=3):
+    """Long grass as one sees it from above: a soft swell that has fallen over, with only a few blades and ears that stand out."""
+    ball(wide, (x, y, z), r.choice(('#8fb350', '#9cbc5a', '#86aa4b')), (1.3, 1.15, high / wide), rough=.10, size=.5, seed=x * 7 + y * 3)
+    for _ in range(blades):
+        a, far = r.uniform(0, math.tau), wide * r.uniform(.2, .9); px, py = x + far * math.cos(a), y + far * math.sin(a); up = high + r.uniform(.04, .09); ear = r.random() < .4
+        tube([(px, py, z), (px + .015, py - .01, z + up * .7), (px + .04, py - .02, z + up * (1.4 if ear else 1))], .010, '#cbb57c' if ear else '#b7cc74', tip=.6 if ear else .4)
+
+def cabbage_tree(x, y, high, r):
+    """A bare stem that forks, and a round head of stiff leaves on each end."""
+    tube([(x, y, 0), (x, y, high * .7)], .032, '#8d7b63')
+    for dx, dy, up in ((-.11, .05, .92), (.10, -.06, 1), (.02, .10, 1.08)):
+        head = (x + dx, y + dy, high * up); tube([(x, y, high * .62), head], .024, '#8d7b63')
+        for _ in range(20):
+            a, b = r.uniform(0, math.tau), r.uniform(-.5, 1.4); far = r.uniform(.13, .18)
+            tube([head, (head[0] + far * math.cos(b) * math.cos(a), head[1] + far * math.cos(b) * math.sin(a), head[2] + far * math.sin(b))], .017, r.choice(('#7f9c56', '#93ad62', '#6d8c4c')), tip=.2)
+
+def pampas(x, y, r, n=7):
+    """A fountain of thin leaves, and pale plumes over it."""
+    for i in range(16): a = math.tau * i / 16; far = r.uniform(.14, .22); tube([(x, y, 0), (x + far * .5 * math.cos(a), y + far * .5 * math.sin(a), .19), (x + far * math.cos(a), y + far * math.sin(a), .06)], .016, r.choice(('#8fa556', '#7b9549', '#a3b265')), tip=.3)
+    for _ in range(n):
+        a = r.uniform(0, math.tau); far = r.uniform(.05, .17); up = r.uniform(.24, .40); px, py = x + far * math.cos(a), y + far * math.sin(a)
+        tube([(x, y, .05), (px, py, up)], .010, '#b9ab74'); tube([(px, py, up - .02), (px + .015, py - .01, up + .08), (px + .05, py - .03, up + .19)], .027, '#e6d9b2', tip=.25)
+
 def fern(x, y, high, r):
     """A tree fern: a dark stem, and long fronds that hang over all round."""
     tube([(x, y, 0), (x + .02, y, high * .5), (x, y, high)], .034, '#4a392c')
@@ -36,7 +59,7 @@ def fern(x, y, high, r):
             for side in (-1, 1): tube([(px, py, pz), (px - s * side * wide + c * .03, py + c * side * wide + s * .03, pz - .03)], .024, col, tip=.3)
 
 def belt(points, r, kept):
-    """Shelter for the orchard: conifers as close as a wall. Once clipped, now each as high as it likes."""
+    """Shelter for the orchard: conifers clipped to a level wall, as round every orchard there. Left alone, each grows as high as it likes."""
     for i, (x, y) in enumerate(points):
         h = .98 if kept else r.uniform(.78, 1.22)
         cyl(.03, .2, (x, y, 0), '#5a4635', n=8)
@@ -55,23 +78,28 @@ def land(out, how):
     for _ in range(34):
         a = r.uniform(-.93, .93); side = r.random() < .5; z = -.12; d = r.uniform(.4, .95); s = r.uniform(-.05, .05)
         tube([cut(a, z, side, .03), cut(a + s, z - d * .5, side, .03), cut(a + s * .4, z - d, side, .03)], .017, '#c9ad85', tip=.3)
-    # Behind: the bush that comes back, the shelter belt, and tree ferns in front of it.
-    for x, y, s, h in ((-2.35, 2.85, .60, .50), (-2.62, 1.95, .45, .34), (-1.35, 3.08, .50, .30), (-.35, 3.14, .40, .20)): ball(s, (x, y, -.08), g, (1, 1, h / s), rough=.12, seed=x)
-    belt([(-2.62, 1.72 + .24 * i) for i in range(6)] + [(-2.42 + .25 * i, 3.06) for i in range(11)], r, kept)
-    for x, y, h in ((-2.20, 2.62, .74), (-1.42, 2.78, .52), (-2.30, 1.86, .50)): fern(x, y, h, r)
+    # Behind, on the right, the shelter belt. On the left the land drops to a gully, where the bush comes back: tree ferns and
+    # cabbage trees at the foot of the paddock.
+    for x, y, s, h in ((-1.35, 3.08, .50, .24), (-.35, 3.14, .40, .20)): ball(s, (x, y, -.08), g, (1, 1, h / s), rough=.12, seed=x)
+    belt([(-.92 + .25 * i, 3.06) for i in range(5)] + [(.33 + .25 * i, 3.06) for i in range(4)], r, kept)
+    for x, y, s in ((-2.60, 3.05, .30), (-2.20, 3.10, .32), (-1.72, 3.10, .28), (-1.32, 3.08, .24), (-2.66, 2.55, .26), (-2.66, 2.10, .22), (-2.66, 1.72, .17)): ball(s, (x, y, s * .7), r.choice(('#4f7442', '#5b7f45', '#466a40')), (1, 1, 1.05), rough=.36, size=.42, seed=x * 5 + y)
+    for x, y, h in ((-2.36, 2.68, .92), (-1.72, 2.84, .70), (-2.40, 2.02, .56)): fern(x, y, h, r)
+    cabbage_tree(-2.02, 2.94, 1.02, r); cabbage_tree(-1.20, 2.90, .66, r)
     if not kept:
-        for x, y, s in ((-2.05, 2.90, .17), (-1.15, 2.92, .15), (-.62, 2.95, .13), (-2.44, 1.58, .13), (1.75, 2.92, .14), (2.12, 2.90, .11), (.42, 2.93, .12)): ball(s, (x, y, .05), r.choice(BUSH), (1.2, 1.1, .9), rough=.35, size=.45, seed=x * 3)
+        for x, y, s in ((-1.46, 2.72, .11), (-2.10, 2.56, .12), (-.62, 2.95, .13), (-2.44, 1.58, .13), (1.75, 2.92, .14), (2.12, 2.90, .11), (.42, 2.93, .12)): ball(s, (x, y, .05), r.choice(BUSH), (1.2, 1.1, .9), rough=.35, size=.45, seed=x * 3)
     shed((-2.34, .95, 0), 0, *(('#5f7f6a', '#76706a') if kept else ('#8b9079', '#a2603c'))); caravan((1.05, 2.86, 0), math.pi)
+    for x, y, n in ((2.36, 2.72, 9), (-2.40, 1.42, 7), (2.42, .55, 7), (-1.95, -2.74, 6)) if not kept else ((2.40, 2.72, 8),): pampas(x, y, r, n)
     if not kept:
         # What is left of a fence.
         for i in range(10):
             for x, y in ((-FX + 2 * FX * i / 9, -FY), (FX, -FY + 2 * FY * i / 9)):
                 if r.random() < .42 and not (y == -FY and abs(x) < .5): box((.05, .05, r.uniform(.15, .25)), (x, y, 0), '#9a9080', rot=(r.uniform(-.28, .28), r.uniform(-.28, .28), 0))
         for i in range(3): ball(.05 + .01 * i, (-2.30 + .06 * i, 1.24 + .05 * i, .03), BUSH[i], rough=.3, seed=i)
-    for _ in range(70 if kept else 620):
+    for _ in range(70 if kept else 460):
         x, y = r.uniform(-HX, HX) * .985, r.uniform(-HY, HY) * .985
         if abs(x) < 2.06 and abs(y) < 2.56: continue
-        tuft(x, y, 0, .08 if kept else r.uniform(.10, .20), r, 3 if kept else 4)
+        if kept: tuft(x, y, 0, .08, r, 3)
+        else: swell(x, y, -.01, r.uniform(.06, .13), r.uniform(.05, .09), r, r.choice((0, 1, 1, 2)))
     # It hangs over the edge.
     for _ in range(0 if kept else 90):
         side = r.random() < .5; x, y, _z = cut(r.uniform(-1, 1), -.02, side, .04); n = (1, 0) if side else (0, -1)
@@ -81,8 +109,11 @@ def land(out, how):
 def tile(out):
     """What lies on a block that nobody has mown."""
     reset(); r = random.Random(5); w, h = 92, 60; stage(w, h, 46, 30, ground=False); s = .455
-    prism([(-s, -s), (s, -s), (s, s), (-s, s)], .02, (0, 0, 0), '#6f8f47')
-    for _ in range(46): tuft(r.uniform(-.40, .42), r.uniform(-.42, .40), .02, .08, r, 3)
+    prism([(-s, -s), (s, -s), (s, s), (-s, s)], .02, (0, 0, 0), '#86a94e')
+    # All the grass of the block is here, as on a tree's own picture each blade would get the thick outline of a tree.
+    for _ in range(44): swell(r.uniform(-.35, .35), r.uniform(-.35, .35), .02, r.uniform(.06, .10), r.uniform(.02, .035), r, 3)
+    # Last year's leaves, blown together under the trees.
+    for _ in range(46): x, y = r.choice(trees.SPOTS); ball(r.uniform(.012, .024), (x + r.gauss(0, .07), y + r.gauss(0, .07), .05), r.choice(('#a5835a', '#8d6b48', '#b8956a')), (1.3, 1, .4))
     pull(f'{out}/tile-weedy.png', w, h, shadow=0, seed=11)
 
 # What stands on a block, by the name of the picture that it is laid over: kind, size, and how far from its place in the row.
@@ -93,12 +124,11 @@ BLOCKS = {
 }
 def block(out, name):
     """Trees of thirty years and more. Some have died, some have sown themselves, and nobody mows between them."""
-    trees.LEAF['hazel']['spring'], trees.LEAF['oak']['spring'] = '#86a94e', '#5a7f40'
+    trees.LEAF['hazel']['spring'], trees.LEAF['oak']['spring'] = '#86a94e', '#5a7f40'; trees.BARK['hazel'], trees.BARK['oak'] = '#a39a86', '#8f8674'  # Grey with lichen.
     reset(); r = random.Random(name); stage(110, trees.H, trees.OX, trees.OY)
     for spot, one in zip(trees.SPOTS, BLOCKS[name] + [None] * 5):
         x, y = (v + r.uniform(-.06, .06) for v in spot)
         if one is None:
-            for _ in range(3): tuft(x + r.uniform(-.1, .1), y + r.uniform(-.1, .1), 0, r.uniform(.12, .20), r, 4, .026)
             continue
         kind, size = one
         if kind == 'stump': cyl(.075, .10, (x, y, 0), '#7b6853', r2=.06, n=14); cyl(.055, .012, (x, y, .10), '#cbb48c', n=14); ball(.045, (x + .05, y - .05, .05), '#7f9148', rough=.3)
@@ -106,28 +136,32 @@ def block(out, name):
             for i in range(4): ball(.09, (x + r.uniform(-.09, .09), y + r.uniform(-.09, .09), .06), BUSH[i % 3], (1.2, 1.2, .8), rough=.4, size=.4, seed=i)
         elif kind == 'dead': trees.tree(x, y, size, r, 'oak', 'winter')
         else: trees.tree(x, y, size, r, kind, 'spring')
-        for _ in range(2): tuft(x + r.uniform(-.13, .13), y + r.uniform(-.13, .13), 0, r.uniform(.08, .15), r, 3, .026)
-    for _ in range(7): tuft(r.uniform(-.38, .40), r.uniform(-.40, .38), 0, r.uniform(.10, .18), r, 4, .026)
     pull(f'{out}/{name}-spring.png', 110, trees.H, seed=5)
 
 def sky(out, how):
-    """A range covered in forest, and in the morning mist lies between its ridges."""
-    kept = how == 'kept'; top, low, far, near, white = (np.array(rgb(c)) for c in (('#bcd8dc', '#f0eed6', '#93b39a', '#63895a', '#eef0de') if kept else ('#c3d3cb', '#ebeedd', '#9db8a6', '#5b8058', '#eef1e4')))
+    """Long, level ranges in dark forest, with tongues of pasture in it. In the morning mist fills the valleys, and each range is fainter than the one before."""
+    kept = how == 'kept'; top, low, far, near, field, white = (np.array(rgb(c)) for c in (('#bcd8dc', '#f0eed6', '#8fb09a', '#5d8456', '#b4c878', '#eef0de') if kept else ('#c9d3ce', '#eceee3', '#a3bbb0', '#557b56', '#b3c476', '#e6eeec')))
     ink_ = np.array(rgb(INK)); yy, xx = np.mgrid[0:SKY_H, 0:SKY_W].astype(np.float32); wob = press._wobble(SKY_H, SKY_W, 90, 3); x = xx[0]
     t = smooth(.40, .60, yy / 900 + np.sin((yy + wob * 26) * math.tau / 17) * .24 + wob * .05)[..., None]
     Image.fromarray(((top * (1 - t) + low * t)[:BACK].clip(0, 1) * 255).round().astype(np.uint8)).save(f'{out}/sky-{SEASON[how]}-back.png')
-    hills = np.zeros((SKY_H, SKY_W, 4)); crowns = np.random.default_rng(6)
-    for i, (y0, amp, tall) in enumerate(((385, 58, 5), (500, 44, 9), (640, 34, 14))):
-        # Long, rather level ridges, and the tops of trees all along them.
-        ridge = y0 + amp * (np.sin(x / (190 + 30 * i) + i * 2.4 + 2.2) + .35 * np.sin(x / (47 + 8 * i) + i))
-        step = 13 + 6 * i; bumps = crowns.uniform(.35, 1, SKY_W // step + 2)[(x // step).astype(int)] * np.sqrt(np.clip(1 - ((x % step) / step * 2 - 1) ** 2, 0, 1))
-        below = yy - (ridge - tall * bumps)[None, :]; col = far * (1 - i / 2) + near * (i / 2)
-        lines = smooth(-.1, .15, np.sin((yy * .9 + xx * (.35 if i % 2 else -.35) + wob * 16) * math.tau / 15) - .35 - below / 520)[..., None]
-        body = col * (1 - lines * .20) + ink_ * lines * .20
+    hills = np.zeros((SKY_H, SKY_W, 4)); rough = np.random.default_rng(6)
+    for i, (y0, amp, tall) in enumerate(((372, 46, 5), (492, 40, 8), (640, 34, 12))):
+        ridge = y0 + amp * (np.sin(x / (230 + 40 * i) + i * 2.4 + 2.2) + .30 * np.sin(x / (61 + 9 * i) + i) + .12 * np.sin(x / 23 + i * 2))
+        slope = smooth(-.05, .30, press._wobble(SKY_H, SKY_W, 150 + 40 * i, 21 + i) + .35 * np.sin((xx * .9 + yy * 1.6) / (105 + 20 * i) + i * 2) - .06)
+        # Crowns of all sizes stand along the forest, and none along the pasture.
+        crowns, at = np.zeros(SKY_W), -10.0
+        while at < SKY_W:
+            wide = rough.uniform(.7, 2.0) * tall; crowns = np.maximum(crowns, rough.uniform(.5, 1.1) * tall * np.sqrt(np.clip(1 - ((x - at) / wide) ** 2, 0, 1))); at += wide * rough.uniform(.8, 1.5)
+        open_ = slope[np.clip(ridge + 14, 0, SKY_H - 1).astype(int), np.arange(SKY_W)]
+        below = yy - (ridge - crowns * (1 - open_))[None, :]; wood = far * (1 - i / 2) + near * (i / 2); grass_ = wood * (.35 - .1 * i) + field * (.65 + .1 * i)
+        cut = np.sin((yy * .9 + xx * (.35 if i % 2 else -.35) + wob * 16) * math.tau / 15)
+        lines = (smooth(-.1, .15, cut - .35 - below / 520) * (1 - slope) + smooth(-.1, .15, cut - .85) * slope)[..., None] * (.14, .22, .26)[i]
+        body = (wood * (1 - slope[..., None]) + grass_ * slope[..., None]) * (1 - lines) + ink_ * lines
         # The mist is cut like all the rest: in strokes that lie level.
-        depth = (60, 78, 150)[i] * (1.5 if kept else 1); veil = smooth(.35, .65, below / depth + np.sin((yy + wob * 20) * math.tau / 13) * .16 + wob * .10 - .18)[..., None] * (.45 if kept else .88) * (1 if i < 2 else .55)
+        depth = (60, 78, 150)[i] * (1.5 if kept else (.80, .85, 1.25)[i]); veil = smooth(.30, .70, below / depth + np.sin((yy + wob * 20) * math.tau / 13) * .16 + wob * .22 - .10)[..., None] * (.40 if kept else (.92, .88, .62)[i])
         body = body * (1 - veil) + white * veil
-        hills = over(over(hills, body, smooth(-1, 1, below)), ink_ * .75 + col * .25 if i == 0 else ink_, smooth(3.4, 1.3, np.abs(below)) * (.55, .8, 1)[i])
+        edge = (ink_ * .45 + wood * .55, ink_ * .75 + wood * .25, ink_)[i]
+        hills = over(over(hills, body, smooth(-1, 1, below)), edge, smooth(3.4, 1.3, np.abs(below)) * (.55, .8, 1)[i])
     save(f'{out}/hills-{SEASON[how]}.png', over(hills, np.array(rgb('#dfe3cc')), smooth(760, 1150, yy)))
 
 if __name__ == '__main__':
