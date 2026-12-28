@@ -3,9 +3,10 @@
 html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--tan); }
 body { position: fixed; inset: 0; }
 /* An iPhone lays a game from the home screen out one status bar too short (WebKit bug 254868), and may give it the whole
-   screen if the page is that high. Once it has, or where nothing was missing, both sides of the min agree. Only a real
-   iPhone can prove it. Should the phone keep the strip back all the same (bug 313800), it shows the root's colour, so that
-   is the dock's while nothing lies over the dock. The page itself covers the root everywhere else. */
+   screen if the page is that high. Once it has, or where nothing was missing, both sides of the min agree. No
+   test can show it, but on a real iPhone the game does fill the screen. Should a phone keep the strip back all the same
+   (bug 313800), it shows the root's colour, so that is the dock's while nothing lies over the dock. The page itself
+   covers the root everywhere else. */
 @supports (height: 100dvh) {
   :root { --screen: 100dvh; }
   @media (display-mode: standalone), (display-mode: fullscreen) {
