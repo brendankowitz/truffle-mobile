@@ -1,18 +1,23 @@
 /** What the canvas holds of the animals. Six of them at once would be more than a phone has room for. */
 import { expect, test, type Page } from '@playwright/test';
+import { seasonOf } from '@game/content';
 import { KEY, newProfile } from '@progress/profile';
-import { awake, comes, ease, endSeason, graphics, lead, onScreen, setOut, sure, tab, tap } from './playing';
+import { awake, comes, ease, endSeason, graphics, lead, onScreen, setOut, settle, sure, tab, tap } from './playing';
 import { after, at, dig, goOn, kept, morningOf, walk } from './saves';
 
 /** The rows and an animal's sheets: those whose pictures the page still has, and those that lie on the graphics card. */
 interface Held { readonly pictures: readonly string[]; readonly card: readonly string[] }
+/** Skies and hills that went to the graphics card while anything of a hunt still lay there. */
+const crowded = (page: Page): Promise<readonly string[]> => page.evaluate(() => (window as unknown as { crowded: readonly string[] }).crowded);
 /** Keeps count from before the game starts. The panels' own pictures are elements of the page, and not counted. */
 const count = (page: Page): Promise<unknown> => page.addInitScript(() => {
   const made: WeakRef<HTMLImageElement>[] = [], card = new Map<unknown, string>();
   const gl = WebGL2RenderingContext.prototype as unknown as Record<'texImage2D' | 'deleteTexture', (...how: unknown[]) => unknown>, { texImage2D, deleteTexture } = gl;
   const sheets = (urls: readonly string[]): string[] => urls.flatMap((url) => /\/(dog-[a-z]+-[a-z]+|hunt-[a-z]+)-[^/]*$/.exec(url)?.[1] ?? []).sort();
+  const crowded: string[] = [];
+  Object.assign(window, { crowded });
   window.Image = new Proxy(window.Image, { construct: (make, how) => { const one = Reflect.construct(make, how) as HTMLImageElement; made.push(new WeakRef(one)); return one; } });
-  gl.texImage2D = function (this: WebGL2RenderingContext, ...how) { const from = how.at(-1); if (from instanceof HTMLImageElement) card.set(this.getParameter(this.TEXTURE_BINDING_2D), from.src); return Reflect.apply(texImage2D, this, how); };
+  gl.texImage2D = function (this: WebGL2RenderingContext, ...how) { const from = how.at(-1); if (from instanceof HTMLImageElement) { if (/\/(sky|hills)-/.test(from.src) && sheets([...card.values()]).length > 0) crowded.push(from.src); } if (from instanceof HTMLImageElement) card.set(this.getParameter(this.TEXTURE_BINDING_2D), from.src); return Reflect.apply(texImage2D, this, how); };
   gl.deleteTexture = function (this: WebGL2RenderingContext, ...how) { card.delete(how[0]); return Reflect.apply(deleteTexture, this, how); };
   window.addEventListener('webglcontextlost', () => { card.clear(); }, true);
   (window as unknown as { held: () => Held }).held = () => ({ pictures: sheets(made.flatMap((one) => one.deref()?.src ?? [])), card: sheets([...card.values()]) });
@@ -38,7 +43,8 @@ test.beforeEach(async ({ page }) => { await page.emulateMedia({ reducedMotion: '
 
 test('a lesson and then a morning with the hired dog show each animal, and hold only that one', async ({ page }) => {
   test.slow();
-  const state = after(at('autumn'), { type: 'buy', what: 'puppy' });
+  // After one lesson, so that the truffle of the next does not lie by where the dog starts.
+  const state = after(at('autumn'), { type: 'buy', what: 'puppy' }, { type: 'train', well: 0.5 });
   // A dog that nobody praises would dig, and the lift would lie over the way home.
   await goOn(page, state, { settings: { ...newProfile().settings, patient: true } });
   await tab(page, 'Kennel');
@@ -57,6 +63,24 @@ test('a lesson and then a morning with the hired dog show each animal, and hold 
   await only(page, 'biscotti');
 });
 
+test('the pictures of a hunt stay between the blocks of one winter, and are gone before another season is drawn', async ({ page }) => {
+  test.slow();
+  await goOn(page, at('winter'), { settings: { ...newProfile().settings, patient: true } });
+  await setOut(page, 'hire', 6);
+  await comes(page, 'hunt');
+  await only(page, 'biscotti');
+  await expect(page.getByTestId('skip')).toBeEnabled({ timeout: 20_000 });
+  await sure(page, 'skip');
+  await settle(page);
+  // At home, with blocks still to search.
+  await expect(page.getByTestId('found')).toBeVisible();
+  await only(page, 'biscotti');
+  await endSeason(page);
+  await none(page);
+  await expect.poll(async () => (await held(page)).card).toEqual([]);
+  expect(await crowded(page)).toEqual([]);
+});
+
 test('the dog is still there after the phone took the picture and gave it back', async ({ page }) => {
   const state = at('hunt');
   await goOn(page, state);
@@ -71,6 +95,7 @@ test('the dog is still there after the phone took the picture and gave it back',
   await only(page, 'biscotti');
 });
 
+const hide = (page: Page): Promise<void> => page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange')); });
 const none = async (page: Page): Promise<void> => { await expect.poll(async () => held(page), { timeout: 20_000 }).toEqual({ pictures: [], card: [] }); };
 const PATIENT = { settings: { ...newProfile().settings, patient: true } };
 const lesson = async (page: Page): Promise<void> => { await goOn(page, at('untrained'), PATIENT); await tab(page, 'Kennel'); await tap(page, 'train'); }, morning = (page: Page): Promise<void> => goOn(page, at('hunt'), PATIENT);
@@ -91,9 +116,14 @@ for (const [name, [out, end]] of Object.entries(ENDS)) test(`nothing of a hunt i
   const said: string[] = [];
   page.on('console', (one) => { if (/pixi|asset|texture|webgl/i.test(one.text())) said.push(one.text()); });
   page.on('pageerror', ({ message }) => { said.push(message); });
-  await out(page); await end(page); await none(page);
+  await out(page); await end(page);
+  // Between the hunts of one winter they stay, for as long as the page is seen.
+  const { run } = await kept(page);
+  if (await page.locator('main[data-screen=play]').count() > 0 && run !== null && seasonOf(run.season) === 'winter') { await only(page, 'biscotti'); await hide(page); }
+  await none(page);
   // What the browser says of a file that did not come, and of a picture that was taken away, is meant to be there.
-  expect(said.filter((one) => !/dog-[a-z]+-dig|CONTEXT_LOST/.test(one))).toEqual([]);
+  // Nor is a graphics driver that complains of being slow without a chip.
+  expect(said.filter((one) => !/dog-[a-z]+-dig|CONTEXT_LOST|GPU stall/.test(one))).toEqual([]);
 });
 test('whoever has two lessons sees the animal in both, and holds nothing in between', async ({ page }) => {
   test.slow();

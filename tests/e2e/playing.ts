@@ -90,7 +90,11 @@ export async function settle(page: Page): Promise<string[]> {
   throw new Error(`There is no end to it: ${met.join(', ')}`);
 }
 /** Ends the season, also when truffles are left in the ground, and answers what comes of it. */
-export async function endSeason(page: Page): Promise<string[]> { await sure(page, 'end'); return settle(page); }
+export async function endSeason(page: Page): Promise<string[]> {
+  // On a short screen the choice of a block for a hunt takes the place of the button.
+  if (await page.getByTestId('setout').count() > 0 && !await page.getByTestId('end').isVisible()) await press(page.getByRole('button', { name: /^(Back|Change or stop)$/ }));
+  await sure(page, 'end'); return settle(page);
+}
 /** Sends somebody looking for truffles, from a block that is tapped on the picture. */
 export async function setOut(page: Page, way: 'mudge' | 'hire' | 'rake', block = 9): Promise<void> {
   await tab(page, 'Kennel');

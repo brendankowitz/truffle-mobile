@@ -62,7 +62,10 @@ it('lets go of the pictures once the morning that draws from them is gone, howev
   loads[0]?.done(); await wait;
   freed.length = 0;
   stage.closeHunt();
-  expect([up(), freed]).toEqual([[], [0]]);
+  // Kept for the next block, until somebody says that there is none.
+  expect([up(), freed]).toEqual([[], []]);
+  stage.freeHunt();
+  expect(freed).toEqual([0]);
 });
 it('says so when the pictures cannot be had', async () => {
   const wait = open(hunt('lost'));

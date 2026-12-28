@@ -86,7 +86,7 @@ export class StageStub {
   static last: StageStub;
   static create(): Promise<StageStub> { return Promise.resolve(StageStub.last = new StageStub()); }
   still = false;
-  onFrame = vi.fn(); onGraphics = vi.fn(); onFit = vi.fn(); rest = vi.fn(); room = vi.fn(); puff = vi.fn(); drawHunt = vi.fn(); drawOrchard = vi.fn(); closeHunt = vi.fn();
+  onFrame = vi.fn(); onGraphics = vi.fn(); onFit = vi.fn(); rest = vi.fn(); room = vi.fn(); puff = vi.fn(); drawHunt = vi.fn(); drawOrchard = vi.fn(); closeHunt = vi.fn(); freeHunt = vi.fn();
   openHunt = vi.fn<(hunt: Hunt, tree: string, who: string, calm: boolean) => Promise<void>>(() => Promise.resolve());
   spotOf = vi.fn(() => null); toField = vi.fn(() => null); blockAt = vi.fn<() => number | null>(() => null);
 }

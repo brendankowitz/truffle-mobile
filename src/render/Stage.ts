@@ -66,7 +66,9 @@ export class Stage {
     if (turn !== this.#turn) return;
     this.#morning = new Morning(this.#art, hunt, tree, who); this.#morning.still = still; this.#app.stage.addChild(this.#morning.view); this.#orchard.view.visible = false; this.#fit(); this.rest(false);
   }
-  closeHunt(): void { this.#turn += 1; this.#morning?.view.destroy({ children: true }); this.#morning = null; this.#art.home(); this.#orchard.home(); this.#orchard.view.visible = true; this.rest(false); }
+  closeHunt(): void { this.#turn += 1; this.#morning?.view.destroy({ children: true }); this.#morning = null; this.#orchard.home(); this.#orchard.view.visible = true; this.rest(false); }
+  /** Lets go of the pictures of a hunt, which `closeHunt` keeps for the next one. Not while one is being opened or is on. */
+  freeHunt(): void { this.#art.home(); }
   drawHunt(hunt: Hunt, lead: Spot | null, seconds: number): void { this.#morning?.draw(hunt, lead, seconds); }
   toField(point: Point): Spot | null { return this.#morning?.toField(point) ?? null; }
 }

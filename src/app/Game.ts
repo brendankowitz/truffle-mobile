@@ -106,7 +106,7 @@ export class Game {
     const { profile, writable } = parseProfile(this.#seen);
     this.profile = profile; this.kept = writable; this.#untouched = isForeign(this.#seen);
     this.#lessMotion.addEventListener('change', () => { this.#settle(); });
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') this.#leave(); else { this.#sound.resume(); this.#stepBack(); } this.#stage?.rest(document.visibilityState === 'hidden'); });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') this.#leave(); else { this.#sound.resume(); this.#stepBack(); } this.#changed(); this.#stage?.rest(document.visibilityState === 'hidden'); });
     window.addEventListener('pagehide', () => { this.#leave(); });
     // An event is only ever about another window, so what that one wrote is no longer just this one's own.
     window.addEventListener('storage', ({ newValue }) => { this.#own = this.#own.filter((text) => text !== newValue); });
@@ -128,7 +128,17 @@ export class Game {
   /** Only a morning says anything of it. */
   #by(keys: boolean): void { if (keys === this.keys) return; this.keys = keys; if (this.outing !== null) this.#changed(); }
   readonly watch = (watcher: () => void): (() => void) => { this.#watchers.add(watcher); return () => { this.#watchers.delete(watcher); }; };
-  #changed(): void { this.version += 1; for (const watcher of this.#watchers) watcher(); }
+  #changed(): void { if (!this.#keepsHunt()) this.#stage?.freeHunt(); this.version += 1; for (const watcher of this.#watchers) watcher(); }
+  /**
+   * The pictures of a hunt stay between the hunts of one winter, so that going out again has no still. They are let go as soon as no
+   * hunt is left, and so before the pictures of another season are asked for: both at once would be too much for a phone.
+   */
+  #keepsHunt(): boolean {
+    const { state, outing, screen } = this;
+    if (outing !== null) return true;
+    if (state === null || screen === 'title' || document.visibilityState === 'hidden') return false;
+    return state.phase === 'hunt' || ((state.phase === 'work' || state.phase === 'event') && state.labour >= HUNT_LABOUR && state.blocks.some((block) => canHunt(state, block)));
+  }
   #go(screen: Screen): void { this.screen = screen; this.#changed(); }
   /** Takes what another tab has saved for the later game, also one that only a newer version can read, and goes back to the title. */
   #take({ profile, writable }: ReturnType<typeof parseProfile>): void { this.kept = writable; if (!writable) this.#own = []; this.profile = writable ? profile : { ...profile, settings: this.profile.settings }; this.#settle(); if (this.screen === 'loading' || this.screen === 'failed') return; this.#letGo(); this.state = null; this.outing = null; this.#from = 'title'; this.#stage?.closeHunt(); this.#go('title'); }

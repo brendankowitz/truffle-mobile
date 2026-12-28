@@ -147,6 +147,32 @@ describe('saving', () => {
   });
 });
 
+describe('the pictures of a hunt', () => {
+  const out = async (run: GameState): Promise<{ game: Game; stage: StageStub; state: GameState }> => {
+    const up = await playing(run);
+    up.game.look('rake'); up.stage.freeHunt.mockClear();
+    return up;
+  };
+  it('are kept between the hunts of one winter, and let go at home, when the season ends and when the page is hidden', async () => {
+    for (const leave of [(game: Game) => { game.title(); }, (game: Game) => { game.do({ type: 'end' }); }, (game: Game) => { game.sell(); }]) {
+      const { game, stage } = await out({ ...winter(), crop: { black: 1, over: 0, unripe: 0, rival: 0, quality: 1, way: 'rake' } });
+      game.tapBlock(3); game.setOut();
+      expect(stage.freeHunt).not.toHaveBeenCalled();
+      leave(game);
+      expect(stage.freeHunt).toHaveBeenCalled();
+    }
+    const { stage } = await out(winter()), seen = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(stage.freeHunt).toHaveBeenCalled();
+    seen.mockRestore();
+  });
+  it('are let go when no hunt is left', async () => {
+    const { game, stage } = await out({ ...winter(), labour: 1 });
+    game.tapBlock(3); game.setOut();
+    expect(stage.freeHunt).toHaveBeenCalled();
+  });
+});
+
 describe('another tab', () => {
   const later = (): string => JSON.stringify({ ...newProfile(), note: 'from next door', run: newGame(9) });
   it('makes this one step back, and take what was saved there', async () => {

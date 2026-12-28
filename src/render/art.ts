@@ -52,7 +52,7 @@ export class Art {
    */
   hunt(who: DogName): Promise<void> { return this.#next(who); }
   /** Frees all that the last hunt fetched, however far it came. Nothing may draw it any more. Whoever goes out again at once finds it still here. */
-  home(): void { void this.#next(null).catch(() => undefined); }
+  home(): void { if (this.#wanted !== null) void this.#next(null).catch(() => undefined); }
   /** One change after another. Pixi hands out a sheet that is just being unloaded as if it would stay. */
   #next(who: DogName | null): Promise<void> {
     this.#wanted = who;
