@@ -110,18 +110,48 @@ def irrigation(out):
     tube([(-2.15, -2.5, .015), (-2.15, 2.5, .015)], .016, '#3f6a70', smooth=False)
     pull(f'{out}/irrigation.png', W, H, shadow=0, seed=6)
 
+def letters(text, size, mat, gap, font):
+    """Each letter by itself, all the same distance apart: how far along it stands, and the letter, which has its middle where it is put."""
+    made = []; at = 0
+    for one in text:
+        o = words(one, size, (0, 0, 0), mat, rot=(math.pi / 2, 0, math.pi), font=font); bpy.context.view_layer.update(); xs, ys = [[v[i] for v in o.bound_box] for i in (0, 1)]
+        o.location = ((min(xs) + max(xs)) / 2, 0, -(min(ys) + max(ys)) / 2); wide = max(xs) - min(xs); made.append((at + wide / 2, o)); at += wide + gap
+    return [(x - (at - gap) / 2, o) for x, o in made]
+
 def gate(out, state):
     """The name on the gate. It faces whoever comes in."""
     reset(); w, h, ox, oy = 150, 104, 75, 84; stage(w, h, ox, oy, azim=-90, elev=math.radians(12), px=118, ground=False)
-    old = state == 'old'; wood = '#a08a6c' if old else '#8a5a35'
-    for x in (-.52, .52): box((.07, .07, .62), (x, 0, 0), '#6d5038', rot=(0, .05 * (1 if x > 0 else 0) * old, 0))
-    board = [box((1.06, .05, .25), (0, .05, -.125), wood), words('TRU FLEW  K' if old else 'TRUFFLEWICK', .155, (0, .082, .0), '#5c4a38' if old else '#f4eedd', rot=(math.pi / 2, 0, math.pi), font=sign_font())]
-    if old: board.append(tube([(.40, .08, .1), (.30, .08, -.02), (.34, .08, -.1)], .006, INK))
-    group(board, (0, 0, .47), (0, math.radians(7) if old else 0, 0))
-    if not old:
+    if state == 'old': neglected()
+    else:
+        for x in (-.52, .52): box((.07, .07, .62), (x, 0, 0), '#6d5038')
+        group([box((1.06, .05, .25), (0, .05, -.125), '#8a5a35'), words('TRUFFLEWICK', .155, (0, .082, .0), '#f4eedd', rot=(math.pi / 2, 0, math.pi), font=sign_font())], (0, 0, .47))
         for x in (-.52, .52): ball(.055, (x, 0, .65), '#d9a23a')
         for i in range(5): ball(.05, (-.55 + .03 * i, .08, .04 + .02 * (i % 2)), ['#5f8f3c', '#b8662c'][i % 2], rough=.4, seed=i)
-    pull(f'{out}/gate-{state}.png', w, h, shadow=0, seed=9)
+    pull(f'{out}/gate-{state}.png', w, h, shadow=0, seed=9, hatch=.3 if state == 'old' else 1)
+
+def neglected():
+    """Nobody has looked after it for years, but the name can still be read. Whoever looks at it has +x on their left."""
+    grey, moss, green = '#a89d8a', ('#7f9148', '#94a556', '#6c7f3e'), ('#5f7f3a', '#789647')
+    box((.07, .07, .62), (-.52, 0, 0), '#7d7263'); box((.07, .07, .62), (.52, 0, 0), '#7d7263', rot=(0, .05, 0))
+    board = [box((1.06, .05, .25), (0, .05, -.125), grey)]
+    for i, (x, o) in enumerate(letters('TRUFFLEWICK', .138, '#40322a', .014, sign_font())):
+        if i != 4: board.append(group([o], (-x, .082, .03))); continue
+        # This one hangs from its last nail. The wood behind it never saw the sun.
+        board.append(group([o], (-x + .002, .09, -.042), (0, math.radians(-24), 0)))
+        board.append(group([letters('F', .138, '#cfc6b2', 0, sign_font())[0][1]], (-x, .0665, .03)))
+        board += [ball(.007, (-x + .018, .078, .058), INK), ball(.009, (-x + .006, .105, -.012), '#d8d0c0')]
+    # A split, from the end inwards.
+    board.append(prism([(.531, -.075), (.531, -.092), (.43, -.088)], .004, (0, .079, 0), INK, rot=(math.pi / 2, 0, 0)))
+    for i, (x, r) in enumerate(((.47, .034), (.42, .042), (.36, .030), (.10, .026), (.05, .034), (-.01, .024))): board.append(ball(r, (x, .055, .125), moss[i % 3], (1.35, .9, .62), rough=.25, size=.5, seed=i))
+    group(board, (0, 0, .47), (0, math.radians(7), 0))
+    for i, (x, z, r) in enumerate(((.555, .02, .036), (.51, .03, .046), (.46, .015, .032), (.53, .07, .028))): ball(r, (x, .045, z), moss[i % 3], (1.2, .9, .8), rough=.25, size=.5, seed=i + 9)
+    # A vine goes up the other post, round it, and over the corner of the board.
+    turn = [(-.52 + .055 * math.sin(i * 1.25), .06, i * .05) for i in range(9)]; over = [(-.55, .09, .46), (-.515, .09, .55), (-.50, .10, .635), (-.45, .09, .672), (-.38, .09, .66), (-.32, .09, .632)]
+    tube(turn + over, .009, '#5c5a34', tip=.6)
+    for i, (x, y, z) in enumerate((turn + over)[1:]):
+        if z in (.55, .672): continue   # clear of the K, and of the bend
+        side = 1 if i % 2 else -1; leaf = [(0, 0), (.022, .018), (.020, .038), (0, .062), (-.020, .038), (-.022, .018)]
+        prism(leaf, .006, (x, y + .012, z), green[i % 2], rot=(math.pi / 2, side * 1.1, 0))
 
 def tile(out, name):
     """What lies on one block, under its trees."""
