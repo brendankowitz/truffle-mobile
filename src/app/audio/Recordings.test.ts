@@ -50,6 +50,13 @@ it('fades from one place to the next, and goes on where it was', async () => {
   expect(heard()).toEqual(['sound/music-warm.mp3?v=1', 'sound/music-hunt.mp3?v=1', 'sound/music-warm.mp3?v=1']);
   expect(context.sources[2]?.start).toHaveBeenCalledWith(150, 20);
 });
+it('falls silent in a place that has no music, which leaves room for the plucked strings, and goes on afterwards', async () => {
+  sound.play('warm'); await settle();
+  context.currentTime = 120; sound.play('title'); await settle();
+  expect(context.sources[0]?.stop).toHaveBeenCalledWith(121.5); expect([heard().length, sound.musical]).toEqual([1, false]);
+  context.currentTime = 200; sound.play('warm'); await settle();
+  expect(context.sources[1]?.start).toHaveBeenCalledWith(200, 20); expect(sound.musical).toBe(true);
+});
 it('does not start a piece that arrives after everybody has gone on', async () => {
   sound.play('warm'); sound.play('hunt'); await settle();
   expect(heard()).toEqual(['sound/music-hunt.mp3?v=1']);
@@ -85,7 +92,9 @@ it('tells when a voice begins, and not of one that was stopped before', async ()
   const begun = vi.fn();
   sound.say('won', begun); sound.hush(); await settle();
   expect(begun).not.toHaveBeenCalled();
-  sound.say('won', begun); await settle();
+  sound.say('won', begun); await settle(); sound.hush(); await vi.advanceTimersByTimeAsync(2000);
+  expect(begun, 'it was stopped before its first word').not.toHaveBeenCalled();
+  sound.say('won', begun); await settle(); await vi.advanceTimersByTimeAsync(1000);
   expect(begun).toHaveBeenCalledOnce();
 });
 it('does not say what comes too late', async () => {

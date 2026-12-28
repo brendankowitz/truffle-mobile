@@ -99,7 +99,7 @@ export class Game {
   /** What was last to be read of a morning. */
   #said = '';
   #ambient = 4;
-  /** The voice of the sheet that can be seen, and those that have begun: each speaks once. */
+  /** The voice of the sheet that can be seen, and those that have begun or were stopped by a tap: each speaks once. */
   #line: string | null = null;
   readonly #heard = new Set<string>();
   #paint: { readonly on: boolean; last: number | null } | null = null;
@@ -125,6 +125,8 @@ export class Game {
     });
     // A browser only lets sound start inside a tap, or inside a key that does the same.
     const unlock = (): void => {
+      // Whoever taps has heard enough, also of a voice that has not begun.
+      if (this.#line !== null) this.#heard.add(this.#line);
       this.#sound.hush();
       if (!this.profile.settings.sound) return;
       this.#sound.unlock(); this.#tune();

@@ -245,6 +245,14 @@ describe('music and voices', () => {
     expect([...shelf.all.keys()]).toEqual([`${FAMILY}one`, `${FAMILY}two`]);
     expect(await read(keeper(shelf, two, gone), 'index.html')).toBe('two index.html');
   });
+  it('come from the net where the storage hangs', async () => {
+    vi.useFakeTimers();
+    const shelf = new Shelf(); shelf.open = () => new Promise(() => undefined);
+    const answer = heard(keeper(shelf, one, net('one')), 'sound/a.mp3?v=1');
+    await vi.advanceTimersByTimeAsync(6000);
+    expect(await Promise.race([answer, Promise.resolve('nothing')])).toBe('one sound/a.mp3?v=1');
+    vi.useRealTimers();
+  });
   it('are fetched in vain once at most by each start on a phone that has room for some', async () => {
     const shelf = new Shelf(), many = { ...OLD, sounds: Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`sound/${i}.mp3?v=1`, 'sha256-a'])) }, first = net('one'), next = net('one');
     shelf.room = 3;
