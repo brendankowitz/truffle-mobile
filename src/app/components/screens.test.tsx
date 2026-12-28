@@ -794,3 +794,17 @@ it('asks who goes looking in one short line, so that the blocks above keep their
   await at(reach((s) => s.phase === 'work' && hasFruit(s) && !s.harvested && s.labour >= HARVEST_LABOUR), 'Kennel');
   expect(screen.getByText(`Who goes looking? It takes ${HARVEST_LABOUR} labour.`)).toBeVisible();
 });
+
+it('leaves out of All a block that the last test read at the most a top-up goes to, and says so', async () => {
+  const run = reach((s) => s.phase === 'work' && s.labour >= 3 && s.cash > 2_000 && s.blocks.filter((block) => block.tree !== null && !block.limed && block.topped === 0).length > 3);
+  const open = run.blocks.filter((block) => block.tree !== null && !block.limed && block.topped === 0).map(({ id }) => id), [first = 0, second = 0] = open;
+  for (const block of run.blocks) block.known.ph = { value: block.id === first ? 8.6 : block.id === second ? 8.5 : 7.8, at: run.season };
+  const { game } = await at(run);
+  click('Ground'); tap('job-top');
+  expect(screen.getByText('pH up 0.3. All skips 8.6, the most')).toBeVisible();
+  tap('all');
+  expect(game.held?.blocks).not.toContain(first);
+  expect(game.held?.blocks).toContain(second);
+  // It can still be marked by hand.
+  expect(game.openBlocks).toContain(first);
+});

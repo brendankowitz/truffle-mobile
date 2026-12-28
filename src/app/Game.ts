@@ -1,6 +1,6 @@
 /** Runs everything outside the interface: which screen is up, what is saved, what is held, and what is on the canvas. */
 import { isRecord, isWhole } from '@game/check';
-import { seasonOf, type Companion, type JobId, type Season, type Stock, type Tree, type Lifeline } from '@game/content';
+import { GROUND, seasonOf, type Companion, type JobId, type Season, type Stock, type Tree, type Lifeline } from '@game/content';
 import { findRate, NATURE, type Nature } from '@game/dog';
 import { cropOf } from '@game/ground';
 import { FIELD, newHunt, praise, pull, resultOf, stepHunt, type Hunt, type HuntEvent, type HuntSetup, type Spot } from '@game/hunt';
@@ -242,8 +242,10 @@ export class Game {
   bill(blocks = this.held?.blocks ?? []): Bill { const { held, state } = this; return held === null || state === null ? { labour: 0, cash: 0 } : billOf(state, held.job, blocks.length, held.stock); }
   /** As many of them as there is labour and money for. */
   #within(blocks: readonly number[]): readonly number[] { const { state } = this, some = [...blocks]; if (state === null) return []; while (some.length > 0) { const { labour, cash } = this.bill(some); if (labour <= state.labour && (cash === 0 || cash <= state.cash)) break; some.pop(); } return some; }
-  /** What All marks. */
-  get most(): readonly number[] { return this.#within(this.openBlocks ?? []); }
+  /** Open blocks that the last test read at the most that a top-up goes to, so that one would be money for nothing. Only what the player has been told is looked at. */
+  get capped(): readonly number[] { const { held, state } = this; return held?.job !== 'top' || state === null ? [] : (this.openBlocks ?? []).filter((id) => (state.blocks[id]?.known.ph?.value ?? 0) >= GROUND.cap); }
+  /** What All marks. The capped ones can still be marked one by one, as the test may be old. */
+  get most(): readonly number[] { const { capped } = this; return this.#within((this.openBlocks ?? []).filter((id) => !capped.includes(id))); }
   markAll(): void { if (this.held === null) return; const all = this.most; this.held = { ...this.held, blocks: this.held.blocks.length === all.length ? [] : all }; this.sound('tap'); this.#changed(); }
   mark(id: number, on: boolean): void {
     const { held } = this;
