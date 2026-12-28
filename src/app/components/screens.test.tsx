@@ -1018,9 +1018,9 @@ it.each([['labour and blocks to search are left', 2, 1, 'work'], ['no labour is 
 it('says of no bare block that it was searched, though an older game counted them all', async () => {
   const run = fresh(), bare = run.blocks[19], full = run.blocks.find((block) => block.tree !== null);
   if (bare === undefined || full === undefined) throw new Error('no such blocks');
-  bare.tree = null;
+  Object.assign(bare, { tree: null, stock: null, planted: null, roots: 0, unsoured: 0, room: 0, rival: 0, brule: false, flies: false, last: null });
   Object.assign(run, { hunted: run.blocks.map(({ id }) => id), sold: true, crop: null });
-  await at(run, 'Ground');
+  await at(run);
   const frame = StageStub.last.onFrame.mock.calls[0]?.[0] as (seconds: number) => void;
   act(() => { frame(0); });
   const { searched } = StageStub.last.drawOrchard.mock.lastCall?.[1] as { searched: ReadonlyMap<number, string> };
@@ -1033,7 +1033,7 @@ it.each([['old enough by then', 0, true], ['planted again this winter', 1, false
   if (block === undefined) throw new Error('nothing planted');
   Object.assign(run, { hunted: [block.id] });
   Object.assign(block, { tree: 'hazel', planted: young === 0 ? 0 : run.season, last: { at: run.season, kg: 0.4, way: 'hire' } });
-  await at(run, 'Ground');
-  tap(`block-${block.id}`);
+  await at(run);
+  click('Ground'); tap(`block-${block.id}`);
   expect(screen.getByTestId('searched').textContent).toBe(`Searched this winter: 0.4 kg.${again ? ' Again next winter.' : ''}`);
 });
