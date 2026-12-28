@@ -771,3 +771,12 @@ it.each([['another winter to come', 0, 'The harvest is in. Next one next winter.
   await at(season === 0 ? run : dated(run), 'Kennel');
   expect(screen.getByTestId('hunts').textContent).toBe(words);
 });
+
+it('puts the keys back on the money when the ledger is closed', async () => {
+  await at(orchard({}));
+  const money = screen.getByTestId('cash');
+  money.focus(); tap('cash'); wait();
+  expect(screen.getByRole('heading', { name: 'The ledger' })).toHaveFocus();
+  click('Close');
+  expect(money).toHaveFocus();
+});
