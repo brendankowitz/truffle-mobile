@@ -112,7 +112,8 @@ export class Orchard {
   /** And back: the middle of a block on the screen, how far it is from there to its top corner, and whether its label goes under it. */
   spotOf(id: number): Spot { const { scale, position } = this.#world, { h, top, bottom } = this.#room, at = placeOf(id), y = position.y + at.y * scale.y, up = HALF.h * scale.y; return { x: position.x + at.x * scale.x, y, up, under: goesUnder(y - up - top, h - bottom - y - up) }; }
 
-  draw(state: GameState, look: Look, seconds: number): void {
+  /** Returns the season that is on the picture, which behind the title need not be the one of `state`. */
+  draw(state: GameState, look: Look, seconds: number): Season {
     this.#time = this.still ? 0 : this.#time + seconds;
     // It stays away from blocks that are being picked, from the bare ground, and from the rings that somebody chooses by.
     const show = look.place === 'show', scene = { run: show ? null : state, title: look.place !== 'work', free: !this.#hunting && !look.below && look.open === null && look.marked.length === 0 && look.clues !== 'plain' };
@@ -132,6 +133,7 @@ export class Orchard {
     for (const block of state.blocks) this.#plot(state, block, look, moment);
     this.#fly(seconds);
     this.#rain(state, look);
+    return season;
   }
   /** For a hunt: the companion is out there, so it is not here, nor are its pictures, until `home`. */
   away(): void { this.#hunting = true; this.#life.away(); this.#passing.away(); }

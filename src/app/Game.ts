@@ -1,6 +1,6 @@
 /** Runs everything outside the interface: which screen is up, what is saved, what is held, and what is on the canvas. */
 import { isRecord, isWhole } from '@game/check';
-import { seasonOf, type Companion, type JobId, type Stock, type Tree, type Lifeline } from '@game/content';
+import { seasonOf, type Companion, type JobId, type Season, type Stock, type Tree, type Lifeline } from '@game/content';
 import { findRate, NATURE, type Nature } from '@game/dog';
 import { cropOf } from '@game/ground';
 import { FIELD, newHunt, praise, pull, resultOf, stepHunt, type Hunt, type HuntEvent, type HuntSetup, type Spot } from '@game/hunt';
@@ -375,14 +375,14 @@ export class Game {
       return;
     }
     const state = this.screen === 'title' || this.state === null ? (this.profile.run ?? this.#show) : this.state;
-    if (state !== null) { const playing = this.screen === 'play', look: Look = { below: playing && this.below, open: playing ? this.openBlocks : null, marked: playing ? (this.held?.blocks ?? []) : [], chosen: playing ? this.chosen : null, focused: playing ? this.focused : null, clues: !playing ? 'off' : this.way !== null ? 'plain' : 'seen', evening: playing && state.phase === 'evening', place: playing || this.state !== null ? 'work' : state === this.#show ? 'show' : 'title' }; stage.drawOrchard(state, look, seconds); this.#murmur(state, seconds); }
+    if (state !== null) { const playing = this.screen === 'play', look: Look = { below: playing && this.below, open: playing ? this.openBlocks : null, marked: playing ? (this.held?.blocks ?? []) : [], chosen: playing ? this.chosen : null, focused: playing ? this.focused : null, clues: !playing ? 'off' : this.way !== null ? 'plain' : 'seen', evening: playing && state.phase === 'evening', place: playing || this.state !== null ? 'work' : state === this.#show ? 'show' : 'title' }; this.#murmur(stage.drawOrchard(state, look, seconds), seconds); }
   }
   /** Birds by day, crickets in summer, a far bell in winter, and now and then a string. */
-  #murmur(state: GameState, seconds: number): void {
+  #murmur(season: Season, seconds: number): void {
     this.#ambient -= seconds;
     if (this.#ambient > 0) return;
     this.#ambient = 4 + Math.random() * 7;
-    const season = seasonOf(state.season), pick = Math.random();
+    const pick = Math.random();
     if (pick < 0.45) this.sound(season === 'summer' ? 'cricket' : season === 'winter' ? 'bell' : 'bird', { pitch: Math.floor(Math.random() * 5) - 2 }); else if (pick < 0.8) this.sound('pluck', { pitch: [0, 2, 4, 7, 9, 12][Math.floor(Math.random() * 6)] ?? 0 });
   }
 }

@@ -1,7 +1,7 @@
 /** The one canvas of the game, and whichever picture is on it. */
 import 'pixi.js/unsafe-eval';
 import { Application, loadTextures } from 'pixi.js';
-import type { Tree } from '@game/content';
+import type { Tree, Season } from '@game/content';
 import type { Hunt, Spot } from '@game/hunt';
 import type { GameState } from '@game/state';
 import { Art, type DogName } from './art';
@@ -52,7 +52,7 @@ export class Stage {
   /** The picture has another size or place now. */
   onFit(fitted: () => void): void { this.#fitted = fitted; }
 
-  drawOrchard(state: GameState, look: Look, seconds: number): void { this.#orchard.draw(state, look, seconds); }
+  drawOrchard(state: GameState, look: Look, seconds: number): Season { return this.#orchard.draw(state, look, seconds); }
   puff(ids: readonly number[], color: number): void { this.#orchard.puff(ids, color); }
   blockAt(point: Point): number | null { return blockAt(this.#orchard.toLand(point)); }
 

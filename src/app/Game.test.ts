@@ -1086,3 +1086,13 @@ describe('the settings', () => {
     expect(unlock).toHaveBeenCalledTimes(times);
   });
 });
+
+it('sounds like the season on the picture, which behind the title goes through the year', async () => {
+  const { game, stage } = await open(), said = vi.spyOn(game, 'sound'), frame = stage.onFrame.mock.calls[0]?.[0] as (seconds: number) => void;
+  vi.spyOn(Math, 'random').mockReturnValue(0.1);
+  for (const [season, sound] of [['summer', 'cricket'], ['winter', 'bell'], ['spring', 'bird']] as const) {
+    stage.drawOrchard.mockReturnValue(season);
+    frame(30);
+    expect(said.mock.lastCall?.[0]).toBe(sound);
+  }
+});
