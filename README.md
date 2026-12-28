@@ -98,8 +98,8 @@ them. The same seed and the same choices give the same run.
 **Every picture is made in code.** Land, trees, animals and people are modelled in Python, rendered with Blender and
 printed like a linocut.
 
-**So is every sound effect.** Web Audio makes them as they play. The voices are
-recordings made with AI, and the game plays without them.
+**So is every sound effect.** Web Audio makes them as they play. The music and the
+voices are recordings made with AI, and the game plays without them.
 
 **Balance is played, not guessed.** Scripted players with different habits play whole runs. One that limes with care
 nearly always wins, and one that never limes never does.

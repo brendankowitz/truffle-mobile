@@ -32,7 +32,7 @@ The design was checked against itself before and while building. It is left as i
 | Flies | They show 15% of the ripe spots, on still mornings only | They dance over most blocks with a rich year, a few with a fair one and none with a poor one. On other mornings there are fewer |
 | Rake | Finds 60% | Finds 40%, nearly half of it unripe |
 | Grants | 10 to 25% of the setup | One card, worth $1,500 |
-| Music | Tightens at harvest | The same single notes all year |
+| Music | Tightens at harvest | One piece for spring and summer and one for autumn and winter. It falls silent for a hunt, and never tightens |
 | Who hunts for you | Mudge. Several dogs, and pigs that hunt, are left out of the first version | Mudge, a dachshund, a cavalier, a beagle or a piglet, one a run and all at $2,500. The owner asked for them later. See "The five companions" |
 | Event labels | True, Inspired, Tall tale | The buttons say "It happened", "Half and half" and "Tall tale" |
 
@@ -383,14 +383,14 @@ tools/models/bake-all.sh "$PWD/.venv/bin/python" "$PWD/bake"
 
 No sound effect is a file. `src/app/audio/synth.ts` holds a recipe for each: a few layers of swept tones or filtered noise, each with a level and a length. Web Audio plays them. Birds, crickets or a bell come by season, and single plucked strings, which are silent while recorded music plays.
 
-Music and voices are recordings, MP3 files in `public/sound`. Each of them may be missing, and the game then sounds as it does without it. So far there are only voices.
+Music and voices are recordings, MP3 files in `public/sound`. Each of them may be missing, and the game then sounds as it does without it. So far a hunt and a win have no music.
 
 | File | Where |
 |---|---|
 | `music-title` | The title |
 | `music-warm`, `music-cold` | The orchard in spring and summer, and in autumn and winter |
-| `music-hunt` | A morning with a dog or a pig, and a lesson |
-| `music-won` | The end of a run that was won |
+| `music-hunt` | A morning with a dog or a pig, and a lesson. There is no such file yet |
+| `music-won` | The end of a run that was won. There is no such file yet |
 | `voice-<id>` | The sheet with that text. `src/story/voices.ts` has the ids and the words |
 
 - **To add or change one**, put the file in the folder. The build lists what is there in `index.html`, each with a part of its hash in its address, so nothing is asked for that does not exist. `src/app/audio/recorded.test.ts` checks the names, and that all of them together take no more than 3 MB.
