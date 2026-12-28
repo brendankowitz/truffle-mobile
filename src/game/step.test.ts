@@ -121,9 +121,9 @@ describe('a top-up', () => {
 describe('the pH that the player can go by', () => {
   const planted = (ph: number): { state: GameState; block: Block } => { const state = newGame(1); sown(state, 0); const block = at(state, 0); block.ph = ph; return { state, block }; };
   it('is the last test and the lime since, until the next test', () => {
-    const { state, block } = planted(7.12), says = (): unknown => [block.known.ph?.added, expectedPh(block)];
+    const { state, block } = planted(7.12), says = (): unknown => [block.known.ph?.added, expectedPh(block, state.season)];
     job(state, 'top');
-    expect([block.known.ph, expectedPh(block)], 'nobody has tested').toEqual([null, null]);
+    expect([block.known.ph, expectedPh(block, state.season)], 'nobody has tested').toEqual([null, null]);
     block.ph = 7.12; pass(state); job(state, 'soil');
     expect(says()).toEqual([0, 7.1]);
     job(state, 'top');
@@ -138,18 +138,28 @@ describe('the pH that the player can go by', () => {
     const state = newGame(1), block = at(state, 0);
     block.ph = 6;
     job(state, 'soil');
-    for (const ph of [6.6, 7.2, 7.8]) { job(state, 'lime'); expect(expectedPh(block)).toBe(ph); pass(state); }
+    for (const ph of [6.6, 7.2, 7.8]) { job(state, 'lime'); expect(expectedPh(block, state.season)).toBe(ph); pass(state); }
   });
   it.each([[8.5, 8.6], [8.6, 8.6], [8.9, 8.9]])('goes from %f no higher than a top-up does, to %f', (ph, most) => {
     const { state, block } = planted(ph);
     job(state, 'soil'); job(state, 'top');
-    expect(expectedPh(block)).toBe(most);
+    expect(expectedPh(block, state.season)).toBe(most);
+  });
+  it.each([[7.2, [7.5, 7.4, 7.4, 7.4]], [7.3, [7.6, 7.6, 7.6, 7.6, 7.5, 7.5, 7.5, 7.5, 7.4]], [8.1, [8.4, 8.4, 8.4, 8.4, 8.4, 8.4, 8.4, 8.4, 8.3]]] as const)('counts the rain once lime was put on: read as %f and topped up', (read, seasons) => {
+    const { state, block } = planted(read);
+    job(state, 'soil'); job(state, 'top');
+    expect(seasons.map((_, i) => expectedPh(block, state.season + i))).toEqual(seasons);
+  });
+  it.each([7.4, 7.5, 7.6, 8.3])('stays at the last test, %f, while nothing was added', (read) => {
+    const { state, block } = planted(read);
+    job(state, 'soil');
+    for (let i = 0; i < 12; i += 1) expect(expectedPh(block, state.season + i)).toBe(read);
   });
   it('does not move with what the player cannot see', () => {
     const { state, block } = planted(7.2);
     job(state, 'soil'); job(state, 'top');
     block.ph = 6.1;
-    expect(expectedPh(block)).toBe(7.5);
+    expect(expectedPh(block, state.season)).toBe(7.5);
   });
 });
 

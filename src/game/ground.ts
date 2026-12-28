@@ -16,8 +16,16 @@ export function readPh(ph: number): number {
 const tenth = (ph: number): number => Math.round(ph * 10) / 10;
 /** Notes that lime was put on, for whoever goes by the last test. */
 export function spread({ known }: Block, by: number): void { if (known.ph !== null) known.ph = { ...known.ph, added: tenth(known.ph.added + by) }; }
-/** The pH to go by, from what the player knows: the last test, and the lime put on since. The rain that washes some out is left out of it. Null where nobody has tested. */
-export function expectedPh({ known: { ph } }: Pick<Block, 'known'>): number | null { return ph === null ? null : Math.min(tenth(ph.value + ph.added), Math.max(GROUND.cap, ph.value)); }
+/**
+ * The pH to go by, from what the player knows, or null where nobody has tested. The last test stands for as long as no lime was put on.
+ * After that it is a guess: with the lime, less what the rain has washed out by this `season`, and on the worse side of a limit in doubt.
+ */
+export function expectedPh({ known: { ph } }: Pick<Block, 'known'>, season: number): number | null {
+  if (ph === null || ph.added === 0) return ph?.value ?? null;
+  const limed = Math.min(ph.value + ph.added, Math.max(GROUND.cap, ph.value)) - GROUND.drift * (season - ph.at);
+  // Sums of decimals are a hair off, and a hair is enough to be past a limit.
+  return readPh(Math.round(limed * 1_000) / 1_000);
+}
 export const matingShare = (mating: number): number => 1 - 0.8 * (Math.abs(mating - 50) / 50);
 /** Winter truffle takes most of the roots that it has, but not all. */
 export const rivalShare = (rival: number): number => 1 - (rival / 100) * 0.7;
