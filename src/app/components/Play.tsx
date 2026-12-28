@@ -93,9 +93,11 @@ function Advice({ game, state, covered, saidRef }: { readonly game: Game; readon
 }
 
 function End({ game, state }: { readonly game: Game; readonly state: GameState }): ReactElement {
-  const { asked, ask } = useSure<number>(), wasted = hasFruit(state) && !state.sold && state.hunted.length === 0, unsold = laden(state.crop), sure = asked === state.season;
+  const { asked, ask } = useSure<string>(), wasted = hasFruit(state) && !state.sold && state.hunted.length === 0, unsold = laden(state.crop);
+  // The question is what it asks and what had happened by then, so that after a hunt or a sale it is asked afresh.
+  const question = `${state.season} ${unsold ? 'sell' : 'leave'} ${state.hunted.length}`, sure = asked === question;
   return (
-    <button type="button" className={`end ${sure ? 'hot' : ''}`} data-testid="end" onClick={(event) => { if (wasted || unsold) ask(event, state.season, () => { game.do({ type: 'end' }); }); else game.do({ type: 'end' }); }}>
+    <button type="button" className={`end ${sure ? 'hot' : ''}`} data-testid="end" onClick={(event) => { if (wasted || unsold) ask(event, question, () => { game.do({ type: 'end' }); }); else game.do({ type: 'end' }); }}>
       {sure ? <b>{unsold ? 'Sell and end?' : 'Leave the truffles?'}</b> : <><b>End season</b><small aria-label={`${count(state.labour, 'labour', 'labour')} left`}><span className="pips" aria-hidden="true">{Array.from({ length: Math.max(LABOUR, state.labour) }, (_, i) => <i key={i} className={i < state.labour ? 'on' : ''} />)}</span></small></>}
     </button>
   );

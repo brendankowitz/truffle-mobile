@@ -929,3 +929,21 @@ it('offers no All when every block that can be topped up is at the most, and tak
   wait(); tap('all');
   expect(game.held?.blocks).toEqual([]);
 });
+it('asks End season afresh once the basket it asked about is sold', async () => {
+  const { state } = await at(Object.assign(fresh(), { crop: null }), 'Kennel');
+  tap('way-rake'); tap('block-6'); tap('setout'); past();
+  tap('end'); wait();
+  expect(screen.getByTestId('end')).toHaveTextContent('Sell and end?');
+  tap('market'); wait(); tap('sell'); wait();
+  expect(state.crop).toBeNull();
+  expect(screen.getByTestId('end').textContent).toBe('End season');
+});
+it('asks End season afresh after a hunt, so that one tap never sells what it did not ask about', async () => {
+  const { state } = await at(Object.assign(fresh(), { crop: null }), 'Kennel');
+  tap('end'); wait();
+  expect(screen.getByTestId('end')).toHaveTextContent('Leave the truffles?');
+  tap('way-rake'); tap('block-6'); tap('setout'); past();
+  expect(screen.getByTestId('end').textContent).toBe('End season');
+  tap('end');
+  expect([state.phase, state.crop === null]).toEqual(['work', false]);
+});
