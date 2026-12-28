@@ -241,3 +241,10 @@ describe('the gate in the fence', () => {
   it('shuts when blocks are picked', async () => { const state = grown(17), orchard = await atTheGate(state); await watch(orchard, state, { ...PLAIN, open: [1, 2] }, 0.3); expect(isOpen(orchard)).toBe(false); });
   it('shuts for a hunt', async () => { const state = grown(17), orchard = await atTheGate(state); orchard.away(); orchard.draw(state, PLAIN, FRAME); expect(leaf(orchard)).toBeDefined(); expect(isOpen(orchard)).toBe(false); });
 });
+
+it('takes the tick of a searched block away again, also where its kilos were not known', async () => {
+  const { orchard } = await make(3), state = grown(27), draw = (searched: Look['searched']): readonly string[] => { orchard.draw(state, { ...PLAIN, searched }, 0); return seen(orchard); };
+  const before = draw(new Map()), ticked = draw(new Map([[4, '']]));
+  expect(ticked).not.toEqual(before);
+  expect(draw(new Map())).toEqual(before);
+});
