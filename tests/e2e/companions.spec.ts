@@ -65,7 +65,7 @@ for (const who of COMPANIONS) test.describe(who, () => {
   });
 });
 
-for (const large of [false, true]) for (const size of [{ width: 390, height: 844 }, { width: 375, height: 812 }, { width: 360, height: 640 }]) for (const moment of ['young', 'forecast', 'roadside'] as const) test(`the choice fits a thumb, and keeps its height: ${moment}, ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
+for (const large of [false, true]) for (const size of [{ width: 390, height: 844 }, { width: 393, height: 852 }, { width: 390, height: 780 }, { width: 375, height: 812 }, { width: 360, height: 640 }]) for (const moment of ['young', 'forecast', 'roadside'] as const) test(`the choice fits a thumb, and keeps its height: ${moment}, ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
   await page.setViewportSize(size);
   await goOn(page, at(moment), { settings: { ...newProfile().settings, large, calm: true } });
   if (moment === 'roadside') await tap(page, 'card-1'); else await tab(page, 'Kennel');
@@ -82,9 +82,9 @@ for (const large of [false, true]) for (const size of [{ width: 390, height: 844
     expect(await page.getByTestId('puppy').evaluate((button) => { const { left, top, bottom, width } = button.getBoundingClientRect(); return [top + 2, bottom - 2].every((y) => button.contains(document.elementFromPoint(left + width / 2, y))); }), `the button for the ${who}`).toBe(true);
   }
   expect([...places], 'one place for all five').toHaveLength(1);
-  // All the words are in sight above the button. Only a forecast in the header takes a line from them, on the small phone with large text.
+  // All the words are in sight above the button.
   const hidden = await page.evaluate(() => Math.max(...[...document.querySelectorAll('.panel, .over, .sheet')].map((one) => one.scrollHeight - one.clientHeight)));
-  expect(hidden, 'what has to be scrolled').toBeLessThanOrEqual(moment === 'forecast' && size.width === 360 && large ? 20 : 1);
+  expect(hidden, 'what has to be scrolled').toBeLessThanOrEqual(1);
 });
 
 for (const size of [{ width: 390, height: 844 }, { width: 360, height: 640 }, { width: 360, height: 800 }]) test(`the names grow with the text, and stay whole and side by side: ${size.width}x${size.height}`, async ({ page }) => {
