@@ -154,7 +154,7 @@ it('says that there is no black truffle where the wrong one is sold as what it i
   tap('choice-0'); wait(); tap('guess-true'); wait(); tap('goon'); wait(); toScales(game);
   const sheet = screen.getByRole('dialog', { name: 'Market' });
   expect(sheet).toHaveTextContent('None of it is black truffle, and only that counts. A kilo fetches');
-  expect(within(sheet).getByRole('rowheader', { name: 'The wrong truffle' })).toBeInTheDocument();
+  expect(within(sheet).getByRole('rowheader', { name: 'The wrong truffle, not counted above' })).toBeInTheDocument();
 });
 /** What lies on the scales, the title over it, and the line under it. Nothing is passed off. */
 const SCALES: readonly (readonly [string, Partial<Crop>, string, string])[] = [
@@ -403,4 +403,11 @@ it.each(CLOSES)('takes no second tap when it closes: %s', async (_, open, close)
   if (screen.queryByRole('dialog') === null) expect(document.querySelector('[inert]'), 'nothing is made inert for it').toBeNull();
   clock += 1;
   expect(click(), 'after it').toBe(true);
+});
+it('names the rows that the title does not count', async () => {
+  const run = reach((s) => laden(s) && s.season > 26);
+  Object.assign(run, { signed: 0, crop: { black: 0.4, over: 0, unripe: 0.2, rival: 0.2, quality: 1, way: 'hire' } satisfies Crop });
+  await weigh(run);
+  const sheet = screen.getByRole('dialog', { name: 'Market' });
+  for (const name of ['Unripe, not counted above', 'The wrong truffle, not counted above']) expect(within(sheet).getByRole('rowheader', { name })).toBeInTheDocument();
 });
