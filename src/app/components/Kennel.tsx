@@ -66,7 +66,7 @@ function Harvest({ game, state, still }: { readonly game: Game; readonly state: 
   return (
     <>
       {found}
-      <p className="ask">Who goes looking? Each block takes {HUNT_LABOUR} labour.</p>
+      <p className="ask">Who goes looking? {HUNT_LABOUR} labour a block.</p>
       <div className="tiles two">
         {choice('mudge', dog === null ? <Picture name="icon-dog" /> : <span className="animal"><Animal who={dog.name} still={still} /></span>, dog === null ? 'Your own' : CALLED[dog.name].name, dog === null ? 'Nobody in the Kennel yet' : `${STAGES[stageOf(dog)]}. ${finds >= 0.9 ? 'Finds nearly all' : finds >= findRate(state, 'hire') ? 'Finds most' : 'Misses some'}`, dog === null)}
         {choice('hire', <span className="animal"><Animal who="biscotti" still={still} aside={dog !== null} /></span>, 'Hire Biscotti', `${dollars(COSTS.hire)} a block`, state.cash < COSTS.hire)}

@@ -901,7 +901,7 @@ it('asks for blocks in words that hold for keys as much as for a finger', async 
 
 it('asks who goes looking in one short line, so that the blocks above keep their height', async () => {
   await at(reach((s) => s.phase === 'work' && hasFruit(s) && !s.sold && s.hunted.length === 0 && s.labour >= HUNT_LABOUR), 'Kennel');
-  expect(screen.getByText(`Who goes looking? Each block takes ${HUNT_LABOUR} labour.`)).toBeVisible();
+  expect(screen.getByText(`Who goes looking? ${HUNT_LABOUR} labour a block.`)).toBeVisible();
 });
 
 it('leaves out of All a block that the last test read at the most a top-up goes to, and says so', async () => {
