@@ -134,6 +134,17 @@ describe('the pH that the player can go by', () => {
     job(state, 'soil');
     expect(says()).toEqual([0, readPh(block.ph)]);
   });
+  it('keeps to the ground through six years of too much lime, for which the cap is taken each time', () => {
+    const { state, block } = planted(7.5);
+    job(state, 'soil');
+    for (let season = 0; season < 24; season += 1) {
+      job(state, 'top');
+      expect(expectedPh(block, state.season), `season ${season}`).toBe(readPh(Math.round(block.ph * 1_000) / 1_000));
+      pass(state);
+    }
+    expect(block.topped).toBe(0);
+    expect(block.ph).toBeGreaterThan(8.5);
+  });
   it('counts each dressing before the trees', () => {
     const state = newGame(1), block = at(state, 0);
     block.ph = 6;

@@ -12,20 +12,21 @@ export function readPh(ph: number): number {
   const near = Math.round(ph * 10);
   return (phShare(near / 10) > phShare(ph) ? near + (ph > near / 10 ? 1 : -1) : near) / 10;
 }
-/** To the tenth of a test. The sum of two of them is not always one. */
-const tenth = (ph: number): number => Math.round(ph * 10) / 10;
-/** Notes that lime was put on, for whoever goes by the last test. */
-export function spread({ known }: Block, by: number): void { if (known.ph !== null) known.ph = { ...known.ph, added: tenth(known.ph.added + by) }; }
+/** Sums of decimals are a hair off, and a hair is enough to be past a limit. */
+const neat = (ph: number): number => Math.round(ph * 1_000) / 1_000;
+const washed = (at: number, season: number): number => GROUND.drift * (season - at);
+/** How much can have been put on since a test that said `value` for the ground to be at the most a top-up goes to. Never less than none. */
+export const roomFor = (value: number, at: number, season: number): number => Math.max(0, neat(GROUND.cap - value + washed(at, season)));
+/** Notes that lime was put on, for whoever goes by the last test. What a top-up brings past its cap is lost at once, and not when the rain has made room. */
+export function spread({ known }: Block, by: number, season: number): void {
+  const { ph } = known;
+  if (ph !== null) known.ph = { ...ph, added: Math.max(ph.added, Math.min(neat(ph.added + by), roomFor(ph.value, ph.at, season))) };
+}
 /**
  * The pH to go by, from what the player knows, or null where nobody has tested. The last test stands for as long as no lime was put on.
  * After that it is a guess: with the lime, less what the rain has washed out by this `season`, and on the worse side of a limit in doubt.
  */
-export function expectedPh({ known: { ph } }: Pick<Block, 'known'>, season: number): number | null {
-  if (ph === null || ph.added === 0) return ph?.value ?? null;
-  const limed = Math.min(ph.value + ph.added, Math.max(GROUND.cap, ph.value)) - GROUND.drift * (season - ph.at);
-  // Sums of decimals are a hair off, and a hair is enough to be past a limit.
-  return readPh(Math.round(limed * 1_000) / 1_000);
-}
+export const expectedPh = ({ known: { ph } }: Pick<Block, 'known'>, season: number): number | null => (ph === null ? null : ph.added === 0 ? ph.value : readPh(neat(ph.value + ph.added - washed(ph.at, season))));
 export const matingShare = (mating: number): number => 1 - 0.8 * (Math.abs(mating - 50) / 50);
 /** Winter truffle takes most of the roots that it has, but not all. */
 export const rivalShare = (rival: number): number => 1 - (rival / 100) * 0.7;
