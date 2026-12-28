@@ -45,10 +45,10 @@ function Harvest({ game, state, still }: { readonly game: Game; readonly state: 
   );
   return (
     <>
-      <p className="ask">{weak ? 'Searching a block takes 1 labour, and you have none left.' : 'The ground is ready. Who goes looking? Each block takes 1 labour.'}</p>
+      <p className="ask">{weak ? 'Each block takes 1 labour, and you have none.' : 'Who goes looking? Each block takes 1 labour.'}</p>
       <div className="tiles two">
         {choice('mudge', dog === null ? <Picture name="icon-dog" /> : <span className="animal"><Animal who={dog.name} still={still} /></span>, dog === null ? 'Your own' : CALLED[dog.name].name, dog === null ? 'Nobody in the Kennel yet' : `${STAGES[stageOf(dog)]}. ${finds >= 0.9 ? 'Finds nearly all' : finds >= findRate(state, 'hire') ? 'Finds most' : 'Misses some'}`, dog === null)}
-        {choice('hire', <span className="animal"><Animal who="biscotti" still={still} aside={dog !== null} /></span>, 'Hire Biscotti', `${dollars(COSTS.hire)} a block. Knows the work`, state.cash < COSTS.hire)}
+        {choice('hire', <span className="animal"><Animal who="biscotti" still={still} aside={dog !== null} /></span>, 'Hire Biscotti', `${dollars(COSTS.hire)} a block`, state.cash < COSTS.hire)}
         {choice('rake', <Picture name="icon-basket" />, 'Rake', 'Free. Half of it unripe, and it tears roots', false)}
       </div>
       {state.crop !== null && <button type="button" className="go whole" data-testid="market" onClick={() => { game.weigh(true); }}>Take the basket to market</button>}
