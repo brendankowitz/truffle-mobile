@@ -780,3 +780,12 @@ it('puts the keys back on the money when the ledger is closed', async () => {
   click('Close');
   expect(money).toHaveFocus();
 });
+
+it('asks for blocks in words that hold for keys as much as for a finger', async () => {
+  const run = reach((s) => s.phase === 'work' && hasFruit(s) && !s.harvested && s.labour >= HARVEST_LABOUR);
+  await at(run);
+  click('Ground'); tap('job-soil');
+  expect(screen.getByTestId('do')).toHaveTextContent('Pick the blocks');
+  click(/^Kennel/); tap('way-rake');
+  expect(screen.getByText('Pick a block. Bare rings and small flies are good signs.')).toBeVisible();
+});

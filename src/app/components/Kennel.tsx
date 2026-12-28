@@ -37,7 +37,7 @@ function Harvest({ game, state, still }: { readonly game: Game; readonly state: 
   const choice = (id: Way, icon: ReactElement, name: string, line: string, off: boolean): ReactElement => <button type="button" className="tile wide" data-testid={`way-${id}`} disabled={off || weak} onClick={() => { game.look(id); }}>{icon}<span><b>{name}</b><small>{line}</small></span></button>;
   if (way !== null) return (
     <div className="holding">
-      <div className="top">{way === 'mudge' && dog !== null ? <span className="animal"><Animal who={dog.name} still={still} picked /></span> : <Picture name={way === 'rake' ? 'icon-basket' : 'icon-dog'} />}<div><b>{chosen === null ? 'Where do you start?' : `Start in block ${nameOf(chosen)}`}</b><small>Tap a block. Bare rings and small flies are good signs.</small></div><button type="button" className="link" onClick={() => { game.look(null); }}>Back</button></div>
+      <div className="top">{way === 'mudge' && dog !== null ? <span className="animal"><Animal who={dog.name} still={still} picked /></span> : <Picture name={way === 'rake' ? 'icon-basket' : 'icon-dog'} />}<div><b>{chosen === null ? 'Where do you start?' : `Start in block ${nameOf(chosen)}`}</b><small>Pick a block. Bare rings and small flies are good signs.</small></div><button type="button" className="link" onClick={() => { game.look(null); }}>Back</button></div>
       {state.ferris !== null && <p className="aside">Ferris swears by block {nameOf(state.ferris)}.</p>}
       <button type="button" className="go whole" data-testid="setout" disabled={chosen === null} onClick={() => { game.setOut(); }}>{way === 'rake' ? 'Rake it all' : 'Set out'}</button>
     </div>
