@@ -5,7 +5,7 @@
 import { createRng, mixSeed } from '@game/rng';
 import type { Season } from '@game/content';
 import type { Sky } from '@game/state';
-import { BOARD, SLAB, type Point } from './layout';
+import { BOARD, fitOf, type Point, type Room } from './layout';
 
 /** The wind of a visit blows one way: to the right, or to the left. */
 export const windOf = (seed: number): 1 | -1 => (createRng(mixSeed(seed, 5)).next() < 0.5 ? 1 : -1);
@@ -13,8 +13,8 @@ export const windOf = (seed: number): 1 | -1 => (createRng(mixSeed(seed, 5)).nex
 const chances = (seed: number, kind: number, turn: number): (() => number) => { const rng = createRng(mixSeed(mixSeed(seed, kind), turn)); return () => rng.next(); };
 const smooth = (share: number): number => { const s = Math.max(0, Math.min(1, share)); return s * s * (3 - 2 * s); };
 
-/** `x` and `y` are shares of the screen's width and of the free sky. The shadow is a place on the land, in pixels of its picture. */
-export interface Cloud { readonly key: number; readonly picture: 0 | 1 | 2 | 3; readonly x: number; readonly y: number; readonly size: number; readonly shadow: Point & { readonly alpha: number } }
+/** `x` and `y` are shares of the screen's width and of the free sky. `lane` is how far down the land its shadow goes, in pixels of the land's picture, and `dark` how dark that is. */
+export interface Cloud { readonly key: number; readonly picture: 0 | 1 | 2 | 3; readonly x: number; readonly y: number; readonly size: number; readonly lane: number; readonly dark: number }
 const CLOUD_EVERY = 90, SLOWEST = 75;
 /** The clouds of a moment: none, one, or at times two. */
 export function cloudsAt(seed: number, time: number): readonly Cloud[] {
@@ -23,11 +23,31 @@ export function cloudsAt(seed: number, time: number): readonly Cloud[] {
   for (let turn = now - 2; turn <= now; turn += 1) {
     const chance = chances(seed, 1, turn), comes = chance() < 0.65, start = (turn + chance() * 0.6) * CLOUD_EVERY, takes = SLOWEST - chance() * 25, picture = Math.floor(chance() * 4) as Cloud['picture'], y = chance(), size = 0.8 + chance() * 0.4, lane = (chance() - 0.5) * BOARD.h * 0.5, share = (time - start) / takes;
     if (!comes || share <= 0 || share >= 1) continue;
-    // It comes and goes beyond the edge of the screen, and its shadow beyond the land, faintly.
-    const across = wind * (share - 0.5);
-    clouds.push({ key: turn, picture, x: 0.5 + across * 2, y, size, shadow: { x: across * SLAB.w * 1.7, y: lane, alpha: 0.16 * smooth(share * 5) * smooth((1 - share) * 5) } });
+    // It comes and goes beyond the edge of the screen, and its shadow with it, faintly.
+    clouds.push({ key: turn, picture, x: 0.5 + wind * (share - 0.5) * 2, y, size, lane, dark: 0.16 * smooth(share * 5) * smooth((1 - share) * 5) });
   }
   return clouds;
+}
+/** How far the poplars, the highest things on the land, stand up above its middle, in pixels of its picture. */
+export const TREETOP = 208;
+/** On the screen: what is left free under the header, or under the title's words, and over the poplars, and the least height of a cloud. */
+const UNDER = 6, OVER = 4, LEAST = 28;
+/** How much of a cloud may reach down in front of the hills. With more it would lie on them. */
+const DIP = 0.4;
+/** Where a cloud is on the screen, by its middle, and how big its picture is drawn there. Its shadow is on the picture of the land, and `w` is how wide it is there. */
+export interface Drift extends Point { readonly scale: number; readonly shadow: (Point & { readonly w: number; readonly alpha: number }) | null }
+/**
+ * A cloud passes on our side of the hills. It throws a shadow only where there is room for all of it above the trees, and
+ * then the shadow is right below it all the way. Where there is no room, it goes by behind the land and throws none, and
+ * where there is no sky at all, there is no cloud. `picture` is the size of its picture, `scale` how big that would be
+ * drawn with room to spare, and `crest` how far down the screen the hills begin.
+ */
+export function driftOf(cloud: Cloud, picture: { readonly w: number; readonly h: number }, room: Room, scale: number, crest: number): Drift | null {
+  const land = fitOf(room), top = room.top + UNDER, trees = land.y - TREETOP * land.scale - OVER, clear = trees - top >= LEAST;
+  const full = picture.h * scale * cloud.size, high = Math.min(full, (crest - top) / (1 - DIP), clear ? trees - top : Infinity);
+  if (high < LEAST) return null;
+  const by = (high / full) * scale * cloud.size, low = Math.min(crest + DIP * high, clear ? trees : Infinity), x = cloud.x * room.w;
+  return { x, y: top + high / 2 + cloud.y * (low - top - high), scale: by, shadow: clear ? { x: (x - land.x) / land.scale, y: cloud.lane, w: (picture.w * by * 1.2) / land.scale, alpha: cloud.dark } : null };
 }
 
 const GUST_EVERY = 45, SPEED = 130, BENDS = 3.2;

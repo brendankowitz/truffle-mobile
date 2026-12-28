@@ -177,6 +177,22 @@ describe('where things move', () => {
   }, 20_000);
 });
 
+it('a cloud passes in front of the hills, and its shadow goes over the land below it', async () => {
+  const { orchard } = await make(3), state = grown(17), title = { w: 390, h: 844, top: 123, bottom: 197, near: false };
+  const clouds = (): readonly Sprite[] => all(orchard.view).filter((one): one is Sprite => one instanceof Sprite && one.visible && names(one.texture).startsWith('cloud-'));
+  /** They lie on the grass, which cuts them off at its edge. */
+  const shadows = (): readonly Container[] => all(orchard.view).filter(({ mask, children }) => Boolean(mask) && children.length > 0).flatMap(({ children }) => children.slice(1).filter(({ visible }) => visible));
+  const across = (some: readonly Container[]): readonly number[] => some.map((one) => Math.round(one.getGlobalPosition().x)).sort((a, b) => a - b);
+  let seen = 0, dark = 0; const see = (): void => {
+    const order = all(orchard.view), hills = Math.max(...order.map((one, i) => (one instanceof Sprite && names(one.texture).startsWith('hills-') ? i : -1)));
+    for (const one of clouds()) { seen += 1; expect(order.indexOf(one)).toBeGreaterThan(hills); }
+    const under = shadows(); dark += under.length; if (under.length > 0) expect(across(under)).toEqual(across(clouds()));
+  };
+  orchard.fit(title); await watch(orchard, state, TITLE, 120, see); expect(seen).toBeGreaterThan(100); expect(dark).toBe(seen);
+  // Here the trees reach up to the header.
+  seen = dark = 0; orchard.fit({ w: 360, h: 640, top: 90, bottom: 327, near: true }); await watch(orchard, state, PLAIN, 180, see); expect(seen).toBeGreaterThan(100); expect(dark).toBe(0);
+}, 20_000);
+
 describe('the gate in the fence', () => {
   const leaf = (orchard: Orchard): Sprite | undefined => all(orchard.view).find((one): one is Sprite => one instanceof Sprite && one.visible && names(one.texture).startsWith('fence-gate'));
   const isOpen = (orchard: Orchard): boolean => { const one = leaf(orchard); return one !== undefined && names(one.texture) === 'fence-gate-open'; };
