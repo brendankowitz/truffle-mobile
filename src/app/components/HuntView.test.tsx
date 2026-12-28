@@ -47,9 +47,10 @@ it('is worth more when it is left to the dog early, and less later on, so no wor
   expect({ extra: more('extra'), first: more('first'), second: more('second'), pieces: more('pieces') }).toEqual({ extra: [1, 2, 3, 4, 5], first: [3, 4, 5], second: [5], pieces: [] });
   // By weight the dog finds less than a good morning, and more than one that is broken off.
   expect([0, 1, 2, 3, 4, 5].filter((found) => comesTo(state, found).kg > left.kg)).toEqual([3, 4, 5]);
-  // Where hardly anything grows there is one to find, and all of it is less than the dog's.
-  expect(truffleCount(0)).toBe(1);
-  expect(comesTo(state, 1, 'first', 1).kg).toBeLessThan(left.kg);
+  // Where hardly anything grows there is one to find, and whoever finds it has had a good morning too.
+  expect([truffleCount({ black: 0.005, rival: 0 }), truffleCount({ black: 0, rival: 0 })]).toEqual([1, 0]);
+  expect(comesTo(state, 1, 'first', 1).kg).toBeGreaterThan(left.kg);
+  expect(comesTo(state, 0, 'first', 1).kg).toBeLessThan(left.kg);
 });
 
 it.each([['skip', "Leave it to Biscotti?Biscotti's basket counts, not yours", null], ['home', 'Go home?What stays in the ground is lost this winter', { found: 0 }]] as const)('asks twice before it ends the morning: %s', async (id, says, result) => {
@@ -159,4 +160,23 @@ it('names the arrow keys from the start to whoever came by keys', async () => {
   // A press on a button that has the keys comes as both.
   fireEvent.keyDown(on, { key: 'Enter' }); fireEvent.click(on);
   await vi.waitFor(() => { expect(screen.getByRole('status')).toHaveTextContent('with the arrow keys'); });
+});
+it.each(['skip', 'home', 'done'])('has no truffle to lift in a block with nothing under it, and brings nothing home: %s', async (id) => {
+  const run = reach((s) => s.phase === 'hunt' && s.crop?.way === 'hire' && s.hunted.length === 1), start = run.start ?? 0;
+  Object.assign(run.blocks[start] ?? {}, { roots: 0, rival: 0 });
+  const game = new Game(store({ run }));
+  render(<App game={game} />);
+  await screen.findByTestId('continue');
+  tap('continue'); wait();
+  await vi.waitFor(() => { expect(game.outing?.ready).toBe(true); }); wait();
+  expect(game.outing?.hunt.truffles).toEqual([]);
+  if (id === 'done') {
+    // To its very end, up and down the rows, as no time goes by for a dog that stands still.
+    for (let i = 0; i < 4_000 && game.outing?.hunt.over !== true; i += 1) { if (i % 60 === 0) act(() => { game.steer(i % 120 === 0 ? -1 : 1, 0); }); frame(1 / 30); }
+    wait();
+    expect(screen.getByRole('dialog', { name: 'The basket' })).toHaveTextContent(/^The morning is over/);
+    tap(id);
+  } else { tap(id); wait(); tap(id); }
+  expect(game.state).toMatchObject({ phase: 'work', crop: { black: 0, over: 0, unripe: 0, rival: 0 } });
+  expect(game.state?.blocks[start]?.last?.kg).toBe(0);
 });

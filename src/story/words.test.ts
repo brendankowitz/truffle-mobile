@@ -55,14 +55,14 @@ it('has a tale for every one that a season can leave, and no spare ones', () => 
   const told = new Set<string>();
   for (let seed = 1; seed <= 80; seed += 1) for (const state of orchard(seed)) for (const id of state.tale) told.add(id);
   // These growers always look for what there is, so one of them has to leave it for once.
-  const lazy = Object.assign(reach((s) => s.phase === 'work' && hasFruit(s) && !s.harvested), { signed: 5 });
+  const lazy = Object.assign(reach((s) => s.phase === 'work' && hasFruit(s) && s.hunted.length === 0), { signed: 5 });
   apply(lazy, { type: 'end' });
   expect(lazy.tale).toContain('unharvested');
   for (const id of lazy.tale) told.add(id);
   expect([...told].sort()).toEqual(Object.keys(TALES).sort());
 });
 it('does not say that nothing fruited when the trees with the fruit were pulled out', () => {
-  const state = Object.assign(reach((s) => s.phase === 'work' && hasFruit(s) && !s.harvested && s.labour >= 4), { signed: 5, cash: 5_000 });
+  const state = Object.assign(reach((s) => s.phase === 'work' && hasFruit(s) && s.hunted.length === 0 && s.labour >= 4), { signed: 5, cash: 5_000 });
   apply(state, { type: 'job', job: 'clear', blocks: state.blocks.map(({ id }) => id) });
   expect(state.blocks.some(({ tree }) => tree !== null)).toBe(false);
   apply(state, { type: 'end' });

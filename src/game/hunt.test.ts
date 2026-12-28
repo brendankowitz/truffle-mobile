@@ -97,8 +97,8 @@ describe('a morning', () => {
     let ticks = 0;
     for (; ticks < 10_000 && !of.over; ticks += 1) stepHunt(of, { x: ticks % 400 < 200 ? 0 : FIELD.w, y: FIELD.h / 2 });
     expect([of.over, of.left]).toEqual([true, 0]);
-    // Eighty seconds of being led, give or take the last tick.
-    expect(Math.abs(ticks - 2_400)).toBeLessThanOrEqual(1);
+    // Forty seconds of being led, give or take the last tick.
+    expect(Math.abs(ticks - 1_200)).toBeLessThanOrEqual(1);
     const still = { ...of.dog };
     expect(stepHunt(of, { x: 50, y: 50 })).toEqual([]);
     expect(of.dog).toEqual(still);
@@ -183,7 +183,7 @@ describe('a companion’s nature, on a morning', () => {
   it('makes the morning shorter for less stamina', () => {
     const ticks = (stamina: number): number => { const of = hunt({ truffles: 0, stamina }); let n = 0; for (; !of.over && n < 5_000; n += 1) stepHunt(of, { x: n % 400 < 200 ? 0 : FIELD.w, y: FIELD.h / 2 }); return n; };
     const lengths = [1, 2, 3, 4, 5].map(ticks);
-    [1_600, 1_800, 2_000, 2_200, 2_400].forEach((expected, i) => { expect(Math.abs((lengths[i] ?? 0) - expected)).toBeLessThanOrEqual(1); });
+    [800, 900, 1_000, 1_100, 1_200].forEach((expected, i) => { expect(Math.abs((lengths[i] ?? 0) - expected)).toBeLessThanOrEqual(1); });
   });
 
   it('takes the dachshund least far in the same time', () => {
@@ -247,7 +247,7 @@ describe('a companion’s nature, on a morning', () => {
   });
 
   /**
-   * What the winter makes of the mornings of somebody who walks the rows without knowing where anything lies, praises after so many seconds and lifts gently.
+   * What the harvest makes of the mornings of somebody who walks the rows without knowing where anything lies, praises after so many seconds and lifts gently.
    * Each companion is trained and trusts as far as it will. A morning's worth is what the harvest is multiplied by, as in step.ts: the share found, by what the mean grade does to the price.
    */
   const walked = new Map<string, number>();
@@ -257,7 +257,7 @@ describe('a companion’s nature, on a morning', () => {
     const skill = findRate({ ...newGame(1), dog: { ...newDog(who), schooling: SCHOOL, bond: NATURE[who].trust } }, 'mudge');
     let sum = 0;
     for (let seed = 0; seed < 300; seed += 1) {
-      const of = hunt({ ...NATURE[who], seed, truffles: 3 + (seed % 5), skill });
+      const of = hunt({ ...NATURE[who], seed, truffles: 1 + (seed % 4), skill });
       let right = true, y = FIELD.h - 10;
       for (let tick = 0; tick < 20_000 && !of.over; tick += 1) {
         if (of.lift !== null) { pull(of, GENTLE); continue; }
@@ -266,14 +266,14 @@ describe('a companion’s nature, on a morning', () => {
         stepHunt(of, { x: right ? FIELD.w - 8 : 8, y });
       }
       const { found, of: all, quality } = resultOf(of);
-      sum += (0.72 + 0.36 * Math.min(1, found / Math.max(4, all))) * (0.4 + 0.6 * Math.min(quality, GRADES.extra));
+      sum += (0.72 + 0.36 * Math.min(1, found / Math.max(1, all))) * (0.4 + 0.6 * Math.min(quality, GRADES.extra));
     }
     walked.set(key, sum / 300);
     return sum / 300;
   };
 
-  // Measured over these 300 mornings: 1.075 with Mudge, 1.076 with the piglet and the cavalier, 1.078 with the dachshund, which overlooks less for being slow, and 1.091 with the beagle.
-  // It is the same at 1 s and 3 s, since even the piglet waits nearly six. At 6 s the piglet makes 0.791 and the others what they did.
+  // Measured over these 300 mornings: 1.088 with Mudge, 1.089 with the piglet, 1.075 with the cavalier, 1.073 with the dachshund and 1.108 with the beagle.
+  // It is the same at 1 s and 3 s, since even the piglet waits nearly six. At 6 s the piglet makes 0.805 and the others what they did.
   it.each([1, 3])('makes no companion a poor choice for somebody who answers in %i s', (seconds) => {
     const mudge = worth('mudge', seconds);
     for (const who of COMPANIONS) expect(Math.abs(worth(who, seconds) / mudge - 1), who).toBeLessThan(0.1);
@@ -295,4 +295,11 @@ describe('what came of a morning', () => {
     of.grades.push('extra', 'first', 'second', 'pieces');
     expect(resultOf(of)).toEqual({ found: 4, of: 4, quality: (1.2 + 1 + 0.75 + 0.45) / 4 });
   });
+});
+
+it('a morning where nothing lies goes on to its end, with no sign of anything', () => {
+  const hunt = newHunt({ seed: 4, truffles: 0, skill: 1, drive: 3, steadiness: 3, patient: false }), told = new Set<HuntEvent>();
+  expect([hunt.truffles, hunt.over]).toEqual([[], false]);
+  for (let tick = 0; !hunt.over && tick < 5_000; tick += 1) for (const event of stepHunt(hunt, { x: tick % 200 < 100 ? 8 : 92, y: 10 + (tick / 14) % 100 })) told.add(event);
+  expect([hunt.over, [...told], praise(hunt), resultOf(hunt)]).toEqual([true, ['over'], [], { found: 0, of: 0, quality: 0.9 }]);
 });

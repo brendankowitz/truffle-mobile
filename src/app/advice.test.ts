@@ -5,7 +5,7 @@ import { ageOf } from '@game/ground';
 import { runway, seasonCosts } from '@game/money';
 import { newGame } from '@game/newGame';
 import type { Block, GameState } from '@game/state';
-import { hasFruit } from '@game/step';
+import { apply, hasFruit } from '@game/step';
 import { CALLED } from '../story/companions';
 import { PEOPLE } from '../story/people';
 import { adviceFor, type Advice } from './advice';
@@ -35,12 +35,12 @@ it('never goes by anything that is out of sight', () => {
 
 it('asks for a promise only when the coming winter has something to keep it with', () => {
   let kept = 0;
-  for (let seed = 1; seed <= 160; seed += 1) {
+  for (let seed = 1; seed <= 240; seed += 1) {
     let asked = NaN;
     for (const state of orchard(seed)) {
       if (state.phase !== 'work') continue;
       if (/restaurants are signing/.test(adviceFor(state).line)) asked = state.season;
-      else if (state.season === asked + 1 && !state.harvested) { expect(hasFruit(state), `seed ${seed}, season ${state.season}`).toBe(true); kept += 1; asked = NaN; }
+      else if (state.season === asked + 1 && state.hunted.length === 0 && !state.sold) { expect(hasFruit(state), `seed ${seed}, season ${state.season}`).toBe(true); kept += 1; asked = NaN; }
     }
   }
   expect(kept).toBeGreaterThan(20);
@@ -82,9 +82,39 @@ it.each<readonly [string, (state: GameState) => void]>([
 });
 
 type Edit = (state: GameState) => void;
+/** One block tested at this, topped up once, and the season it was done in. */
+const toppedUp = (value: number): GameState => {
+  const state = newGame(3); later(9)(state); state.labour = 4;
+  const block = state.blocks[0] as Block; block.ph = value; block.known.ph = { value, at: 9, added: 0 };
+  apply(state, { type: 'job', job: 'top', blocks: [0], tree: 'oak', stock: 'certified' });
+  return state;
+};
+/** As it is a season later, when lime can go on again. */
+const onward = (state: GameState): GameState => { state.season += 1; for (const block of state.blocks) block.limed = false; return state; };
+it('stops asking for a top-up as soon as it is done, and asks again only for what can be done', () => {
+  const state = toppedUp(7);
+  expect(adviceFor(state).line).not.toMatch(/7\.5/);
+  expect(adviceFor(onward(state)).line).toBe('1 block is still below pH 7.5, even with the lime since the test.');
+  (state.blocks[0] as Block).topped = 2;
+  expect(adviceFor(state).line).not.toMatch(/7\.5/);
+});
+it('suggests a test, in the place of the usual one, for lime that should have been enough, and goes by what the test says', () => {
+  const state = toppedUp(7.4);
+  expect(adviceFor(state).line).not.toMatch(/7\.5|test/);
+  state.season = 16; (state.blocks[0] as Block).limed = false;
+  for (const block of state.blocks.slice(1)) block.known.ph = { value: 7.8, at: 15, added: 0 };
+  expect(adviceFor(state).line).toBe('Some time, a soil test would show what the lime did.');
+  // The test comes out lower than was expected.
+  (state.blocks[0] as Block).known.ph = { value: 7.2, at: 16, added: 0 };
+  expect(adviceFor(state).line).toBe('1 block is below pH 7.5. Top it up.');
+});
+it('talks of no fence or water as still to come once they are in', () => {
+  const state = newGame(3); each(state, (b) => { b.doses = 1; b.limed = true; }); state.season = 1; state.fence = true; state.irrigation = true;
+  expect(adviceFor(state).more).toBe('The fence and the water are in. What is left is lime and patience.');
+});
 const each = (state: GameState, change: (block: Block) => void): void => { state.blocks.forEach(change); };
-const planted: Edit = (s) => { s.season = 9; each(s, (b) => { Object.assign(b, { tree: 'oak', stock: 'certified', planted: 4, tended: true }); b.known.ph = { value: 7.8, at: 8 }; b.known.roots = { lo: 40, hi: 50, at: 8 }; }); };
-const later = (season: number, more: Edit = () => undefined): Edit => (s) => { planted(s); s.season = season; each(s, (b) => { b.known.ph = { value: 7.8, at: season - 1 }; }); s.dog = { ...newDog(), lessons: 1 }; more(s); };
+const planted: Edit = (s) => { s.season = 9; each(s, (b) => { Object.assign(b, { tree: 'oak', stock: 'certified', planted: 4, tended: true }); b.known.ph = { value: 7.8, at: 8, added: 0 }; b.known.roots = { lo: 40, hi: 50, at: 8 }; }); };
+const later = (season: number, more: Edit = () => undefined): Edit => (s) => { planted(s); s.season = season; each(s, (b) => { b.known.ph = { value: 7.8, at: season - 1, added: 0 }; }); s.dog = { ...newDog(), lessons: 1 }; more(s); };
 const BRANCHES: readonly (readonly [string, Edit, RegExp])[] = [
   ['overdrawn', (s) => { s.cash = -1; }, /overdrawn/],
   ['the first day', () => undefined, /The soil is sour/],
@@ -102,7 +132,7 @@ const BRANCHES: readonly (readonly [string, Edit, RegExp])[] = [
   ['money running out', later(21, (s) => { s.cash = 100; }), /money lasts 0 seasons/],
   ['the kilos are in', later(21, (s) => { s.bestKg = 20; }), /Now clear the loan/],
   ['restaurants signing', later(22, (s) => { s.bestKg = 3; }), /restaurants are signing/],
-  ['sour under the trees', later(9, (s) => { (s.blocks[0] as Block).known.ph = { value: 7.2, at: 8 }; }), /1 block is below pH 7\.5\. Top it up/],
+  ['sour under the trees', later(9, (s) => { (s.blocks[0] as Block).known.ph = { value: 7.2, at: 8, added: 0 }; }), /1 block is below pH 7\.5\. Top it up/],
   ['an old soil test', later(17, (s) => { each(s, (b) => { b.known.ph = null; }); }), /test the soil/],
   ['bare blocks', later(8, (s) => { (s.blocks[0] as Block).tree = null; }), /1 block is still bare/],
   ['no dog yet', later(9, (s) => { s.dog = null; }), /won’t need a dog/],
@@ -160,4 +190,27 @@ it.each(['autumn', 'winter'] as const)('keeps a straight face over a promise in 
 it('smiles over the loan only while the money lasts longer than to the next season', () => {
   const smiles = [0, 1, 2, null].map((left) => { const state = newGame(3); later(24, (s) => { s.bestKg = 25; const { upkeep, interest, dog } = seasonCosts(s); s.cash = (left ?? 20) * (upkeep + interest + dog) + 1; })(state); const { line, glad } = adviceFor(state); expect(line).toContain('Now clear the loan'); expect(runway(state)).toBe(left); return glad; });
   expect(smiles).toEqual([false, false, true, true]);
+});
+it('says lime, not top-up, of ground that had full dressings since its test', () => {
+  const state = newGame(3); state.season = 8;
+  const block = state.blocks[0] as Block; block.ph = 5.5; block.known.ph = { value: 5.5, at: 8, added: 0 };
+  for (let i = 0; i < 3; i += 1) { state.labour = 4; state.cash = 5_000; apply(state, { type: 'job', job: 'lime', blocks: [0], tree: 'oak', stock: 'certified' }); onward(state); }
+  state.labour = 4; apply(state, { type: 'job', job: 'plant', blocks: [0], tree: 'oak', stock: 'certified' });
+  expect([block.tree, block.topped, block.known.ph.added > 1]).toEqual(['oak', 0, true]);
+  state.cash = 50_000;
+  expect(adviceFor(onward(state)).line).toBe('1 block is still below pH 7.5, even with the lime since the test.');
+});
+it('speaks of the training tin only while the Kennel can show the companion', () => {
+  const winter = (change: Edit): string => { const state = newGame(3); later(31, (s) => { s.dog = newDog(); s.cash = 50_000; s.signed = 0; s.years = []; each(s, (b) => { b.roots = 80; b.ph = 7.8; }); change(s); })(state); state.firstTruffle = 19; return adviceFor(state).line; };
+  const all = (s: GameState): void => { s.hunted = s.blocks.map(({ id }) => id); };
+  const basket = (black: number): GameState['crop'] => ({ black, over: 0, unripe: 0, rival: 0, quality: 1, way: 'rake' });
+  // Blocks to search, and no labour to do it with: there is a hunt on the screen, not a lesson.
+  expect(winter((s) => { s.labour = 0; })).not.toMatch(/training tin/);
+  expect(winter((s) => { all(s); s.crop = basket(1); })).not.toMatch(/training tin/);
+  expect(winter((s) => { all(s); s.crop = basket(0); })).toMatch(/training tin/);
+  expect(winter((s) => { s.sold = true; })).toMatch(/training tin/);
+});
+it.each([['there is labour for a hunt', 1, true], ['there is none', 0, false]])('has Ferris send the player to the Kennel only where %s', (_, labour, sends) => {
+  const state = newGame(3); later(31, (s) => { s.labour = labour; each(s, (b) => { b.roots = 80; b.ph = 7.8; }); })(state);
+  expect(/truffle down there/.test(adviceFor(state).line)).toBe(sends);
 });

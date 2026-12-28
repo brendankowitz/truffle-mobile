@@ -1,7 +1,7 @@
 /** The orchard on its slab of earth. It reads the state and never changes it. */
 import { Container, Graphics, GraphicsContext, Rectangle, Sprite, Text, Texture } from 'pixi.js';
 import { ALONG, seasonOf, type Season } from '@game/content';
-import { ageOf } from '@game/ground';
+import { ageOf, expectedPh } from '@game/ground';
 import type { Block, GameState } from '@game/state';
 import type { Art } from './art';
 import { Heavens } from './Heavens';
@@ -16,6 +16,8 @@ export interface Look {
   readonly open: readonly number[] | null;
   readonly marked: readonly number[];
   readonly chosen: number | null;
+  /** The blocks that were searched this winter, and what each gave: kilos without the unit, or nothing where that is not known. */
+  readonly searched: ReadonlyMap<number, string>;
   /** The block that the keys are on. */
   readonly focused: number | null;
   /** How the bare rings and the flies are shown: not at all, over the trees, or plainly, with the trees faded. */
@@ -26,15 +28,25 @@ export interface Look {
   readonly place: 'work' | 'title' | 'show';
 }
 export interface Spot extends Point { readonly up: number; readonly under: boolean }
-export const PLAIN: Look = { below: false, open: null, marked: [], chosen: null, focused: null, clues: 'off', evening: false, place: 'work' };
-const INK = 0x231b18, PAPER = 0xf4eedd, OCHRE = 0xe0a030, LEAF = 0x4f7a3a;
+export const PLAIN: Look = { below: false, open: null, marked: [], chosen: null, searched: new Map(), focused: null, clues: 'off', evening: false, place: 'work' };
+const INK = 0x231b18, PAPER = 0xf4eedd, HAZE = 0xe8d5a8, OCHRE = 0xe0a030, LEAF = 0x4f7a3a;
 
 /** The outline of all the blocks together, a little wider than they are. */
 const CORNERS = [[0, 1], [3, 2], [19, -1], [16, -2]].flatMap(([id = 0, side = 0]) => { const { x, y } = placeOf(id); return Math.abs(side) === 1 ? [x, y - side * HALF.h * 1.16] : [x + (side / 2) * HALF.w * 1.16, y]; });
 
-interface Plot { readonly at: Container; readonly tile: Sprite; readonly ring: Sprite; /** Its trees, and those before them while a show turns one into the other. */ readonly stand: Container; readonly tree: Sprite; readonly gone: Sprite; readonly roots: Sprite; readonly rival: Sprite; readonly words: Text; readonly bare: Graphics; readonly mark: Graphics; readonly flies: Container; shown: string }
-/** Moves a block's flies to where they are at a time. */
-const swarm = (flies: Container, time: number): void => { flies.children.forEach((fly, i) => { const a = time * (1.6 + i * 0.23) + i * 2.4; fly.position.set(Math.sin(a) * (10 + i * 2.5), Math.cos(a * 1.7) * 6 - i * 3); }); };
+interface Plot { readonly at: Container; readonly tile: Sprite; readonly ring: Sprite; /** Its trees, and those before them while a show turns one into the other. */ readonly stand: Container; readonly tree: Sprite; readonly gone: Sprite; readonly roots: Sprite; readonly rival: Sprite; readonly words: Text; readonly done: Container; readonly kg: Text; readonly tick: Graphics; readonly bare: Graphics; readonly mark: Graphics; readonly flies: Container; shown: string }
+/**
+ * Flies are gnats in a loose cloud: so many for every block that has any, so that nothing tells how much lies there. Each wanders its
+ * own way and now and then breaks out. All of it follows from the time and the block, so a still picture is the same on every visit.
+ */
+const GNATS = 14, GNAT = 0x2d211b, CLOUD = { w: 17, h: 10, up: 12 } as const;
+const swarm = (flies: Container, time: number, id: number): void => {
+  flies.children.slice(1).forEach((fly, i) => {
+    // Evenly strewn to begin with, by the golden angle, the block's own way round.
+    const out = Math.sqrt((i + 0.5) / GNATS), round = i * 2.39996 + id * 1.3, t = time + id * 1.7, away = 1 + 0.6 * Math.max(0, Math.sin(t * 0.31 + i * 1.9)) ** 20;
+    fly.position.set((Math.cos(round) * out * CLOUD.w + Math.sin(t * (1.6 + (i % 5) * 0.28) + i * 2.4) * 3.8) * away, (Math.sin(round) * out * CLOUD.h + Math.sin(t * (2 + (i % 4) * 0.31) + i * 1.1) * 2.6) * away);
+  });
+};
 interface Puff { readonly dot: Graphics; x: number; y: number; up: number; left: number }
 
 /** How big its trees are drawn: whips, bushes, young trees and full ones. */
@@ -82,25 +94,31 @@ export class Orchard {
     this.#oldLand.alpha = 0; const back = art.sprite('fence-back'), [far, near] = halves(art.sprite('fence-front')); this.#leaf = art.sprite('fence-gate-shut'); this.#fence = [back, far, near, this.#leaf]; this.#pipes = art.sprite('irrigation'); this.#gate = art.sprite('gate-old');
     this.#shade.poly(CORNERS).fill({ color: 0x3b2a22 }).stroke({ color: INK, width: 2 }); this.#shade.alpha = 0;
     // Drawn once, for all of them.
-    const fly = new GraphicsContext();
-    for (const side of [-1, 1]) fly.ellipse(side * 3, -2, 2.7, 1.8).fill(PAPER).stroke({ color: INK, width: 1 });
-    fly.ellipse(0, 0, 1.7, 2.7).fill(INK);
-    const floor = new Container(), trees = new Container(), marks = new Container();
+    // A silhouette in one ink: a dot, and wings that are bumps on it. Behind the cloud a pale haze, without which dark ground would swallow it.
+    const fly = new GraphicsContext().ellipse(-1.3, 0.3, 1.1, 0.75).ellipse(1.3, 0.3, 1.1, 0.75).ellipse(0, 0, 1.35, 1.85).fill(GNAT), haze = new GraphicsContext();
+    for (const part of [1.4, 1.25, 1.1, 0.95, 0.8, 0.65]) haze.ellipse(0, 0, CLOUD.w * part, CLOUD.h * part).fill({ color: HAZE, alpha: 0.07 });
+    const floor = new Container(), trees = new Container(), marks = new Container(), swarms = new Container(), labels = new Container();
     for (const id of BACK_TO_FRONT) {
       const at = placeOf(id), tile = new Sprite(), ring = art.sprite('brule'), roots = art.sprite('roots-0'), rival = art.sprite('roots-1'), tree = new Sprite(), gone = new Sprite(), stand = new Container(), bare = new Graphics(), mark = new Graphics(), flies = new Container(), top = new Container(), base = new Container();
-      const words = new Text({ text: '', style: { fontFamily: 'Vollkorn', fontWeight: '900', fontSize: 34, fill: PAPER, stroke: { color: INK, width: 8, join: 'round' }, align: 'center' } });
-      words.anchor.set(0.5); words.scale.set(0.5);
+      const style = { fontFamily: 'Vollkorn', fontWeight: '900', fontSize: 34, fill: PAPER, stroke: { color: INK, width: 8, join: 'round' }, align: 'center' } as const, words = new Text({ text: '', style }), kg = new Text({ text: '', style }), done = new Container(), tick = new Graphics();
+      words.anchor.set(0.5); words.scale.set(0.5); words.position.copyFrom(at); kg.anchor.set(0, 0.5); kg.scale.set(0.5);
+      // A drawn tick, as not every face has one.
+      for (const [color, width] of [[INK, 7], [PAPER, 3.5]] as const) tick.moveTo(-6, 0).lineTo(-2, 5).lineTo(7, -6).stroke({ color, width, cap: 'round', join: 'round' });
+      done.visible = false; done.position.copyFrom(at); done.addChild(tick, kg); labels.addChild(words, done);
       base.addChild(tile, ring, roots, rival); base.position.copyFrom(at); floor.addChild(base);
-      for (let i = 0; i < 5; i += 1) flies.addChild(new Graphics(fly));
-      swarm(flies, 0);
+      flies.addChild(new Graphics(haze));
+      for (let i = 0; i < GNATS; i += 1) { const one = new Graphics(fly); one.scale.set([0.62, 0.77, 0.92][i % 3] ?? 1); one.rotation = i * 2.4; flies.addChild(one); }
+      swarm(flies, 0, id);
       gone.visible = false; stand.addChild(gone, tree); stand.position.copyFrom(at); trees.addChild(stand);
-      top.addChild(bare, mark, flies, words); top.position.copyFrom(at); marks.addChild(top);
-      this.#plots[id] = { at: top, tile, ring, stand, tree, gone, roots, rival, words, bare, mark, flies, shown: '' };
+      top.addChild(bare, mark); top.position.copyFrom(at); marks.addChild(top);
+      // Over the middle of the block, and a little up, where what lies behind is lighter.
+      flies.position.set(at.x, at.y - CLOUD.up); swarms.addChild(flies);
+      this.#plots[id] = { at: top, tile, ring, stand, tree, gone, roots, rival, words, done, kg, tick, bare, mark, flies, shown: '' };
     }
     this.#gate.scale.set(0.62 / 3); this.#gate.position.set(-24, 166);
     this.#passing = new Passing(art, trees);
     const { shadows, air, front } = this.#passing;
-    this.#world.addChild(this.#land, this.#oldLand, this.#shade, this.#pipes, this.#passing.clouds, this.#passing.back, back, floor, trees, shadows, far, this.#passing.gate, near, this.#leaf, this.#gate, front, air, this.#puffLayer, marks);
+    this.#world.addChild(this.#land, this.#oldLand, this.#shade, this.#pipes, this.#passing.clouds, this.#passing.back, back, floor, trees, shadows, marks, far, this.#passing.gate, near, this.#leaf, this.#gate, front, air, this.#puffLayer, swarms, labels);
     this.view.addChild(this.#heavens.view, this.#world, this.#weather);
     this.#lit = [this.#heavens.view, this.#land, this.#oldLand, this.#pipes, this.#passing.clouds, this.#passing.back, ...this.#fence, floor, trees, this.#passing.gate, this.#gate, front, air];
     // Not only the ticker draws: a canvas of another size is drawn at once.
@@ -157,9 +175,9 @@ export class Orchard {
   #plot(state: GameState, block: Block, look: Look, { show, lean }: Moment): void {
     const plot = this.#plots[block.id];
     if (plot === undefined) return;
-    const { below } = look, { known } = block, change = show?.trees[block.id], tile = change === undefined ? tileOf(block, state.season) : 'tile-planted', size = show?.size ?? sizeOf(block, state.season), tree = change === undefined ? (block.tree === null ? null : `${block.tree}-${size}-${seasonOf(state.season)}`) : change.now, open = look.open === null || look.open.includes(block.id), marked = look.marked.includes(block.id), chosen = look.chosen === block.id, focused = look.focused === block.id;
-    const mid = known.roots === null ? 0 : (known.roots.lo + known.roots.hi) / 2, bad = known.rival !== null && known.rival.hi > 0;
-    const shown = [below, tile, tree, block.brule, block.flies, open, marked, chosen, focused, look.clues, look.open === null, mid, bad, known.ph?.value, change?.was].join();
+    const { below } = look, { known } = block, change = show?.trees[block.id], tile = change === undefined ? tileOf(block, state.season) : 'tile-planted', size = show?.size ?? sizeOf(block, state.season), tree = change === undefined ? (block.tree === null ? null : `${block.tree}-${size}-${seasonOf(state.season)}`) : change.now, open = look.open === null || look.open.includes(block.id), marked = look.marked.includes(block.id), chosen = look.chosen === block.id, focused = look.focused === block.id, done = below ? undefined : look.searched.get(block.id), searched = done !== undefined;
+    const mid = known.roots === null ? 0 : (known.roots.lo + known.roots.hi) / 2, bad = known.rival !== null && known.rival.hi > 0, acid = expectedPh(block, state.season), ph = acid === null ? '' : `${(known.ph?.added ?? 0) > 0 ? '~' : ''}${acid.toFixed(1)}`;
+    const shown = [below, tile, tree, block.brule, block.flies, open, marked, chosen, done, focused, look.clues, look.open === null, mid, bad, ph, change?.was].join();
     if (shown !== plot.shown) {
       plot.shown = shown;
       plot.tile.visible = !below && tile !== null; if (tile !== null) this.#art.dress(plot.tile, tile);
@@ -169,16 +187,25 @@ export class Orchard {
       plot.stand.alpha = below ? 0.09 : look.clues === 'plain' ? 0.22 : look.open !== null && !marked ? 0.72 : 1;
       plot.roots.visible = below && known.roots !== null; const roots = rootsOf(mid); this.#art.dress(plot.roots, roots.name); plot.roots.tint = roots.tint;
       plot.rival.visible = below && bad; plot.rival.tint = 0xe58a78; plot.rival.scale.set(-0.17, 0.17); plot.rival.alpha = 0.85;
-      const ph = known.ph === null ? '' : known.ph.value.toFixed(1); plot.words.visible = below; plot.words.text = ph === '' && known.roots === null ? '?' : ph; plot.words.alpha = ph === '' && known.roots === null ? 0.5 : 1; plot.words.tint = known.ph === null ? 0xffffff : known.ph.value < 7 ? 0xff9d86 : known.ph.value < 7.5 ? 0xffd58a : known.ph.value <= 8.3 ? 0xcdf0a4 : 0xffd58a;
-      plot.flies.visible = block.flies && !below && look.clues !== 'off'; plot.flies.y = look.clues === 'plain' ? -4 : -14; plot.flies.scale.set(look.clues === 'plain' ? 1.3 : 1);
-      this.#bare(plot.bare, !below && block.brule ? look.clues : 'off');
-      this.#mark(plot.mark, { below, open: look.open !== null && open, marked, chosen, focused, empty: block.tree === null && tile === null });
+      plot.words.visible = below; plot.words.text = ph === '' && known.roots === null ? '?' : ph; plot.words.alpha = below && ph === '' && known.roots === null ? 0.5 : 1; plot.words.tint = acid === null ? 0xffffff : acid < 7 ? 0xff9d86 : acid < 7.5 ? 0xffd58a : acid <= 8.3 ? 0xcdf0a4 : 0xffd58a;
+      this.#done(plot, done);
+      plot.flies.visible = block.flies && !below && !searched && look.clues !== 'off';
+      this.#bare(plot.bare, !below && !searched && block.brule ? look.clues : 'off');
+      this.#mark(plot.mark, { below, open: look.open !== null && open, marked, chosen, searched, focused, empty: block.tree === null && tile === null });
     }
     // One of the two is always whole, so that nothing shows through. A run's own trees are always whole, whatever a show was at when it ended.
     plot.gone.alpha = change === undefined ? 1 : Math.min(1, 2 - 2 * change.turn); plot.tree.alpha = change === undefined ? 1 : Math.min(1, 2 * change.turn);
     // Leaves are never quite still, and a gust bends the whole tree.
     if (tree !== null || change !== undefined) plot.stand.skew.x = this.still ? 0 : Math.sin(this.#time * 1.1 + block.id * 0.9) * 0.012 - lean(placeOf(block.id), size);
-    if (plot.flies.visible) swarm(plot.flies, this.#time);
+    if (plot.flies.visible) swarm(plot.flies, this.#time, block.id);
+  }
+  /** The tick and the kilos in one short line, so that neighbours stand side by side. */
+  #done({ done, tick, kg }: Plot, gave: string | undefined): void {
+    done.visible = gave !== undefined;
+    if (gave === undefined) return;
+    kg.text = gave;
+    const wide = gave === '' ? 0 : kg.width, left = -(14 + (wide > 0 ? 4 + wide : 0)) / 2;
+    tick.x = left + 7; kg.x = left + 18;
   }
   /** The ring where no grass grows. Over full trees only its near side shows, as it would on the ground. */
   #bare(bare: Graphics, clues: Look['clues']): void {
@@ -190,9 +217,11 @@ export class Orchard {
       bare.stroke({ color, width, cap: 'round', join: 'round' });
     }
   }
-  #mark(mark: Graphics, { below, open, marked, chosen, focused, empty }: { readonly below: boolean; readonly open: boolean; readonly marked: boolean; readonly chosen: boolean; readonly focused: boolean; readonly empty: boolean }): void {
+  #mark(mark: Graphics, { below, open, marked, chosen, searched, focused, empty }: { readonly below: boolean; readonly open: boolean; readonly marked: boolean; readonly chosen: boolean; readonly searched: boolean; readonly focused: boolean; readonly empty: boolean }): void {
     const w = HALF.w - 2.5, h = HALF.h - 1.6, shape = [0, -h, w, 0, 0, h, -w, 0];
     mark.clear();
+    // Dark turned earth under the word, so that it is not told by colour alone.
+    if (searched) mark.poly(shape).fill({ color: INK, alpha: 0.5 });
     if (marked) {
       mark.poly(shape).fill({ color: OCHRE, alpha: 0.55 }).stroke({ color: INK, width: 3 }).poly(shape).stroke({ color: 0xffe2a0, width: 1.4 });
       mark.circle(0, 0, 10).fill(PAPER).stroke({ color: INK, width: 2 }).moveTo(-4.5, 0.5).lineTo(-1, 4).lineTo(5, -4).stroke({ color: LEAF, width: 3 });

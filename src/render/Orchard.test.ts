@@ -107,6 +107,23 @@ describe('where things move', () => {
       Assets.reset();
     }
   });
+  it('flies are a cloud of small gnats, as many on every block and in every view, and no ring of another block lies over them', async () => {
+    const state = grown(19); for (const block of state.blocks) { block.flies = true; block.brule = true; }
+    const { orchard } = await make(3), flies = (): readonly Container[] => all(orchard.view).filter((one) => one.visible && one.children.length === 15 && one.children.every((child) => child instanceof Graphics));
+    const looked: string[] = [];
+    for (const clues of ['seen', 'plain'] as const) {
+      orchard.still = true;
+      await watch(orchard, state, { ...PLAIN, clues }, 0.1);
+      const swarms = flies(), order = all(orchard.view), [first] = swarms, rings = order.filter((one) => one.children.length === 2 && one.children.every((child) => child instanceof Graphics));
+      expect(swarms).toHaveLength(20); expect(rings).toHaveLength(20);
+      if (first === undefined) throw new Error('no flies');
+      expect(Math.max(...rings.map((one) => order.indexOf(one)))).toBeLessThan(order.indexOf(first));
+      // One drawing for all of them.
+      expect(new Set(swarms.flatMap(({ children }) => children.slice(1).map((one: unknown) => (one instanceof Graphics ? one.context : null)))).size).toBe(1);
+      looked.push(swarms.flatMap((one) => [one.x, one.y, ...one.children.flatMap(({ x, y, scale }) => [x, y, scale.x])]).join());
+    }
+    expect(looked[0]).toBe(looked[1]);
+  });
   it('the animal is among the trees that it walks between, and leaves them in their order', async () => {
     const { orchard } = await make(4), state = grown(17); let among = 0;
     const [trees] = all(orchard.view).filter(({ children }) => children.length === 20 && children.every((one) => one.children.length === 2));

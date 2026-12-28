@@ -137,6 +137,10 @@ type Go = (page: Page, more: Partial<Profile>) => Promise<void>;
 const from = (moment: Moment, then: (page: Page) => Promise<unknown> = () => Promise.resolve()): Go => async (page, more) => { await goOn(page, at(moment), more); await then(page); };
 const title = (moment: Moment | null, then: (page: Page) => Promise<unknown> = () => Promise.resolve()): Go => async (page, more) => { await lay(page, moment === null ? null : at(moment), more); await page.goto('./'); await expect(page.getByTestId('start')).toBeVisible(); await then(page); };
 const press = async (page: Page, name: string | RegExp): Promise<void> => { await touch(page.getByRole('button', { name })); };
+/** The basket goes to market when somebody says so, from the Kennel. */
+const weigh = (page: Page): Promise<void> => tap(page, 'market');
+/** A tap on the first block that was searched, as a screen reader makes it. */
+const searched = (page: Page): Promise<void> => page.getByTestId(`block-${at('market').hunted[0] ?? 0}`).dispatchEvent('click');
 const end = async (page: Page): Promise<void> => { await pick(page); await comes(page, 'over'); };
 /** To the lift of the first truffle, by a patient dog. */
 const digging = async (page: Page, moment: Moment): Promise<ReturnType<typeof morningOf>> => { const twin = morningOf(at(moment), { patient: true }); await lead(page, walk(twin)); await tap(page, 'praise'); await expect(page.getByTestId('lift')).toBeVisible(); return twin; };
@@ -153,10 +157,14 @@ const scales = (lies: Partial<Crop>): Go => async (page, more) => {
   const state = at('market'), crop: Crop = { black: 0, over: 0, unripe: 0, rival: 0, quality: 1, way: 'hire', ...lies };
   Object.assign(state, { signed: 0, crop }); Object.assign(state.years.at(-1) ?? {}, { kg: crop.black + crop.over });
   await goOn(page, state, more);
+  await weigh(page);
 };
 
 /** The same orchard, with the first ten blocks at that pH, and just tested. */
-const limedTo = (state: GameState, ph: number): GameState => { for (const block of state.blocks.slice(0, 10)) Object.assign(block, { ph, known: { ...block.known, ph: { value: ph, at: state.season } } }); return state; };
+const limedTo = (state: GameState, ph: number): GameState => { for (const block of state.blocks.slice(0, 10)) Object.assign(block, { ph, known: { ...block.known, ph: { value: ph, at: state.season, added: 0 } } }); return state; };
+
+/** The same orchard with no lime put on since any test, so that none is expected to be at the most. */
+const justTested = (state: GameState): GameState => { for (const { known } of state.blocks) if (known.ph !== null) known.ph = { ...known.ph, added: 0 }; return state; };
 
 /** The interface breaks although the newest release has been fetched, over what is stored. */
 async function broken(page: Page, stored: string): Promise<void> {
@@ -186,7 +194,7 @@ const SCREENS = {
   'the title, with a run that is over': ['[data-testid=continue]:has-text("How it ended")', finished],
   'the title, asking twice': ['[data-testid=start]:has-text("Leave the old one?")', title('tested', (page) => tap(page, 'start'))],
   'the title, asking twice over a run that is over': ['[data-testid=start]:has-text("Only its ending")', async (page, more) => { await finished(page, more); await tap(page, 'start'); }],
-  'the title, after a command over a save from a newer version': ['main:has([data-testid=start]):not(:has([data-testid=continue])) .best:has-text("Close this window")', from('market', async (page) => { await page.evaluate(([key, text]) => { localStorage.setItem(key, text); }, [KEY, NEWER] as const); await tap(page, 'sell'); })],
+  'the title, after a command over a save from a newer version': ['main:has([data-testid=start]):not(:has([data-testid=continue])) .best:has-text("Close this window")', from('market', async (page) => { await weigh(page); await page.evaluate(([key, text]) => { localStorage.setItem(key, text); }, [KEY, NEWER] as const); await tap(page, 'sell'); })],
   'the title, with a save from a newer version': ['main:has([data-testid=start]):not(:has([data-testid=continue])) .best:has-text("Close this window")', title('tested', overtaken)],
   'the letter': [sheet('Trufflewick is yours'), title(null, (page) => tap(page, 'start'))],
   'the Ground at the start': [`${FREE} .dock:not(:has(.news)) .tiles:has([data-testid=job-lime]):not(:has([data-testid=job-roots]))`, title(null, async (page) => { await tap(page, 'start'); await tap(page, 'letter'); })],
@@ -217,7 +225,7 @@ const SCREENS = {
   'planting': ['.holding:has([aria-label=Seedlings]) [data-testid=do]:enabled', from('limed', async (page) => { await tab(page, 'Ground'); await tap(page, 'job-plant'); await tap(page, 'all'); })],
   'a job without choices': ['.holding:not(:has([role=radiogroup])) [data-testid=do]', from('young', (page) => tap(page, 'job-soil'))],
   'a block that has been tested': ['.known dd:text-matches("^[0-9]+ to [0-9]+$")', from('tested', async (page) => { await tap(page, 'job-roots'); await tap(page, 'all'); await tap(page, 'do'); await awake(page); await page.getByTestId('block-1').dispatchEvent('click'); })],
-  'topping up the lime': ['.holding small:text-is("pH up 0.3. Past 8.3 is too much")', from('tested', (page) => tap(page, 'job-top'))],
+  'topping up the lime': ['.holding small:text-is("pH up 0.3. Past 8.3 is too much")', async (page, more) => { await goOn(page, justTested(at('tested')), more); await tap(page, 'job-top'); }],
   'topping up where the lime is at its most': ['.holding small:text-is("Past 8.3 is too much. All skips 8.6")', async (page, more) => { await goOn(page, limedTo(at('tested'), 8.6), more); await tap(page, 'job-top'); }],
   'a block with too much lime': ['.known dd.red:text-is("8.5")', async (page, more) => { await goOn(page, limedTo(at('tested'), 8.5), more); await page.getByTestId('block-1').dispatchEvent('click'); }],
   'the advice on sour ground, all of it': ['[data-testid=advice][aria-expanded=true] em:has-text("past pH 8.3 is too much")', async (page, more) => { await goOn(page, limedTo(at('young'), 7.2), more); await tap(page, 'advice'); }],
@@ -228,6 +236,10 @@ const SCREENS = {
   'the Kennel with Mudge': [`${FREE} [data-testid=train]`, from('untrained', (page) => tab(page, 'Kennel'))],
   'the Kennel in winter': [`${FREE} [data-testid=way-hire]`, from('winter')],
   'where to start looking': ['.holding [data-testid=setout]', from('winter', (page) => tap(page, 'way-hire'))],
+  'back at the choice of who goes, with a basket': [`${FREE} [data-testid=found] ~ .tiles [data-testid=way-rake]`, from('market')],
+  'back at the choice of a block, with a basket': ['.holding:has([data-testid=found]) [data-testid=market]', from('market', (page) => tap(page, 'way-rake'))],
+  'a searched block tapped for a hunt': ['.holding:has-text("Searched this winter already") [data-testid=market]', from('market', async (page) => { await tap(page, 'way-rake'); await searched(page); })],
+  'the card of a searched block': ['.known [data-testid=searched]:has-text("Searched this winter")', from('market', async (page) => { await tab(page, 'Ground'); await searched(page); })],
   'the Bank in autumn': [`${FREE} [aria-label="Kilograms to promise"]`, from('autumn', (page) => tab(page, 'Bank'))],
   'the Bank with a caravan to buy back': [`${FREE} button:has-text("Buy back the caravan")`, from('indebted', (page) => tab(page, 'Bank'))],
   'the ledger': [`${sheet('The ledger')} .years`, from('autumn', (page) => tap(page, 'cash'))],
@@ -248,11 +260,11 @@ const SCREENS = {
   'what came of an event': [`${sheet(`${EVENT_WORDS.wrong.title}, what came of it`)} [data-testid=guess-true]`, from('wrong', (page) => answer(page))],
   'what came of passing it off, found out': [`${sheet(`${EVENT_WORDS.wrong.title}, what came of it`)}:has-text("goes back with an apology") [data-testid=guess-true]`, from('foundOut', (page) => answer(page, 2))],
   'the truth about an event': [`${sheet(`${EVENT_WORDS.pigs.title}, what came of it`)} [data-testid=goon]`, from('pigs', async (page) => { await answer(page); await tap(page, 'guess-true'); })],
-  'the market': [sheet('Market'), from('market')],
+  'the market': [sheet('Market'), from('market', weigh)],
   'the market, with none of it black truffle': [`${sheet('Market')} p:has-text("None of it is black truffle")`, scales({ rival: 0.2 })],
   'the market, with a few grams': [`${sheet('Market')}:has(h2:has-text("Under 50 g"))`, scales({ black: 0.03, rival: 0.2 })],
-  'the market, with the wrong truffle passed off': [`${sheet('Market')} p:has-text("of it is black truffle")`, from('unnoticed', async (page) => { await answer(page, 2); await tap(page, 'guess-true'); await tap(page, 'goon'); })],
-  'the market, when passing it off was found out': [`${sheet('Market')}:not(:has-text("of it is black truffle")):not(:has(tr:has-text("The wrong truffle")))`, from('foundOut', async (page) => { await answer(page, 2); await tap(page, 'guess-true'); await tap(page, 'goon'); })],
+  'the market, with the wrong truffle passed off': [`${sheet('Market')} p:has-text("of it is black truffle")`, from('unnoticed', async (page) => { await answer(page, 2); await tap(page, 'guess-true'); await tap(page, 'goon'); await tab(page, 'Kennel'); await weigh(page); })],
+  'the market, when passing it off was found out': [`${sheet('Market')}:not(:has-text("of it is black truffle")):not(:has(tr:has-text("The wrong truffle")))`, from('foundOut', async (page) => { await answer(page, 2); await tap(page, 'guess-true'); await tap(page, 'goon'); await tab(page, 'Kennel'); await weigh(page); })],
   'an evening': [`${sheet('Evening')} details[open]`, from('evening', (page) => touch(page.locator('summary')))],
   'an evening after a promise too soon': [`${sheet('Evening')} p:has-text("${TALES['barren'] ?? 'no such tale'}")`, async (page, more) => { await goOn(page, after(at('young'), { type: 'end' }, { type: 'card', pick: 0 }, { type: 'sign', kg: 2 }, { type: 'end' }, { type: 'card', pick: 0 }, { type: 'end' }), more); }],
   'the Lifeline': [`${sheet('A second bad year')}:not(:has(.hot))`, from('lifeline')],
@@ -438,14 +450,14 @@ for (const large of [false, true]) test(`the land stays where it is whatever is 
 });
 
 /** The screens on which the land is only looked at: from where, and the tab. */
-const AT_REST = { Ground: ['young', 'Ground'], Farm: ['young', 'Farm'], Bank: ['autumn', 'Bank'], 'empty Kennel': ['young', 'Kennel'], 'empty Kennel under a forecast': ['forecast', 'Kennel'], 'summer Kennel': ['untrained', 'Kennel'], 'winter Kennel': ['winter', 'Kennel'] } as const;
+const AT_REST = { Ground: ['young', 'Ground'], Farm: ['young', 'Farm'], Bank: ['autumn', 'Bank'], 'empty Kennel': ['young', 'Kennel'], 'empty Kennel under a forecast': ['forecast', 'Kennel'], 'summer Kennel': ['untrained', 'Kennel'], 'winter Kennel': ['winter', 'Kennel'], 'winter Kennel with a basket': ['market', 'Kennel'] } as const;
 /**
  * Where blocks at rest may be lower than a thumb for now, and how high they are there: screen, size and text. Nothing is
  * spent there by a tap, and picking makes them large. They may not shrink any further, and whatever reaches 44 with a
  * line to spare has to leave the list. Everything else is held to 44.
  * The winter Kennel in plain text is as high as a thumb, but has no line to spare, so it stays.
  */
-const SMALL_AT_REST: Readonly<Record<string, number>> = { 'Bank, 360x640, plain': 20.2, 'Bank, 360x640, large': 17.3, 'winter Kennel, 360x640, plain': 44.5, 'winter Kennel, 360x640, large': 41.7, 'Farm, 360x640, large': 42.1, 'Ground, 360x640, large': 40 };
+const SMALL_AT_REST: Readonly<Record<string, number>> = { 'Bank, 360x640, plain': 20.2, 'Bank, 360x640, large': 17.3, 'winter Kennel, 360x640, plain': 44.5, 'winter Kennel, 360x640, large': 41.7, 'winter Kennel with a basket, 360x640, plain': 44.5, 'winter Kennel with a basket, 360x640, large': 40.7, 'Farm, 360x640, large': 42.1, 'Ground, 360x640, large': 40 };
 /**
  * About a line of large text, in pixels. Browsers do not agree on how wide a text is, so one that only just fits is
  * a line longer or shorter elsewhere: with hinted letters, as on GitHub, "$150 for 1 labour" on the Farm takes one line

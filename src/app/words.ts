@@ -1,9 +1,27 @@
 /** How numbers and seasons are put. */
-import { GOAL, seasonOf, yearOf, YEARS, type Season } from '@game/content';
-import type { GameState } from '@game/state';
+import { canHunt } from '@game/step';
+import { GOAL, seasonOf, TREES, yearOf, YEARS, type Season } from '@game/content';
+import { ageOf } from '@game/ground';
+import type { Block, Crop, GameState } from '@game/state';
 export const dollars = (amount: number): string => `${amount < 0 ? '−' : ''}$${Math.abs(Math.round(amount)).toLocaleString('en-NZ')}`;
 /** Whole from 10 on, but what falls short of the goal is never rounded up to it. */
 export const kilos = (kg: number): string => `${kg < 10 ? Math.round(kg * 10) / 10 : kg < GOAL.kg && Math.round(kg) >= GOAL.kg ? Math.floor(kg * 10) / 10 : Math.round(kg)}`;
+/** A weight on the scales. What is there is never nothing, however little. */
+export const weighed = (kg: number): string => (kg > 0 && kilos(kg) === '0' ? 'Under 50 g' : `${kilos(kg)} kg`);
+/** What is written beside the tick on a searched block: no unit, for the room there is. */
+export const markOf = (kg: number | undefined): string => (kg === undefined ? '' : kg > 0 && kilos(kg) === '0' ? '<0.1' : kilos(kg));
+/** What the scales would show of the basket. */
+export const onScales = (crop: Crop | null): number => Math.round(((crop?.black ?? 0) + (crop?.over ?? 0)) * 100) / 100;
+/** The basket, always to a tenth: beside blocks of 0.3 kg, "1 kg" looks like a sum gone wrong. Never rounded up to the goal. */
+export function inBasket(kg: number): string {
+  const tenths = Math.round(kg * 10) / 10;
+  if (kg === 0) return '0 kg';
+  return tenths === 0 ? 'Under 50 g' : `${(kg < GOAL.kg && tenths >= GOAL.kg ? Math.floor(kg * 10) / 10 : tenths).toFixed(1)} kg`;
+}
+/** Whether there is anything in it to take to market. */
+export const laden = (crop: Crop | null): boolean => crop !== null && crop.black + crop.over + crop.unripe + crop.rival > 0;
+/** Whether the Kennel is taken up by the hunt: a basket to weigh, or a block that can still be searched. Only then is the companion not there to be taught. */
+export const huntOn = (state: GameState): boolean => laden(state.crop) || state.blocks.some((block) => canHunt(state, block));
 export const count = (n: number, one: string, more = `${one}s`): string => `${n} ${n === 1 ? one : more}`;
 export const SEASON_NAMES: Readonly<Record<Season, string>> = { spring: 'Spring', summer: 'Summer', autumn: 'Autumn', winter: 'Winter' };
 export const whenOf = (season: number): string => `${SEASON_NAMES[seasonOf(season)]}, year ${yearOf(season)}`;
@@ -15,13 +33,29 @@ export const STOCK_WORDS = {
   certified: { name: 'Certified', does: 'Good roots, hardly ever the wrong ones' }, bargain: { name: 'Bargain nursery', does: 'Roots by luck. One in four is wrong' }, diy: { name: 'Do it yourself', does: 'Plain trees and a jar of spores. Slow to plant' },
 } as const;
 export const TREE_WORDS = { hazel: { name: 'Hazel', does: 'First fruit about year 5. Thirsty' }, oak: { name: 'English oak', does: 'First fruit about year 6. Bears drought' } } as const;
+/** Whether trees are old enough to have truffle under them in that season. */
+const oldEnough = (block: Block, season: number): boolean => block.tree !== null && ageOf(block, season) >= TREES[block.tree].first;
+/** What a block gave when it was searched this winter. Unknown where only the search was saved, as by an older game. */
+export const gaveNow = ({ last }: Block, season: number): number | undefined => (last?.at === season ? last.kg : undefined);
+/** Whether it was searched this winter. An older game searched the whole orchard at once, and counted the bare blocks too. */
+export const searchedNow = ({ id, tree }: Block, { season, hunted }: GameState): boolean => tree !== null && seasonOf(season) === 'winter' && hunted.includes(id);
+/** For a block's card: when it was last searched and what came home. Nothing about what it may give: one winter does not tell the next. */
+export function searchedWords(block: Block, state: GameState): string {
+  const { last } = block, { season } = state, now = searchedNow(block, state), gave = (kg: number): string => (kg === 0 ? 'no black truffle' : weighed(kg).replace('Under', 'under'));
+  const raked = (way: NonNullable<Block['last']>['way']): string => (way === 'rake' ? ' Raked, which tore roots.' : '');
+  if (now) return `${last?.at === season ? `Searched this winter: ${gave(last.kg)}.${raked(last.way)}` : 'Searched this winter.'}${yearOf(season) < YEARS - 1 && oldEnough(block, season + 4) ? ' Again next winter.' : ''}`;
+  if (last !== null) return `Last searched in year ${yearOf(last.at)}: ${gave(last.kg)}.${raked(last.way)}`;
+  return oldEnough(block, season) ? 'No search noted yet.' : '';
+}
 /**
  * For the Kennel while it offers no hunt: when the next one comes. It says no more than the season and the basket show, and nothing of how often one can go out.
  * The `line` is short enough to stay on one with large text on the smallest screen. There is no room for `more` there.
  */
-export function huntWhen({ season, harvested, firstTruffle, blocks }: GameState): { readonly line: string; readonly more: string } {
+export function huntWhen({ season, sold, hunted, firstTruffle, blocks }: GameState): { readonly line: string; readonly more: string } {
   const winter = seasonOf(season) === 'winter', last = yearOf(season) >= YEARS - 1, never = firstTruffle === null ? 'Hazel from about year 4 or 5, oak later.' : '';
-  if (winter && harvested) return { line: last || blocks.every(({ tree }) => tree === null) ? 'The harvest is in.' : 'The harvest is in. Next one next winter.', more: '' };
-  if (winter) return { line: 'Nothing to dig this winter.', more: last ? '' : never };
+  // Another winter is promised only where a tree will be old enough for it: all may have been cleared and planted again since the sale.
+  if (winter && sold) return { line: !last && blocks.some((block) => oldEnough(block, season + 4)) ? 'The harvest is in. Next one next winter.' : 'The harvest is in.', more: '' };
+  if (winter && hunted.length > 0) return { line: 'Nothing more to dig this winter. The basket is empty.', more: '' };
+  if (winter) return { line: 'Nothing to dig. End the season.', more: last ? '' : never };
   return { line: 'Hunts come in winter, once trees bear.', more: never };
 }

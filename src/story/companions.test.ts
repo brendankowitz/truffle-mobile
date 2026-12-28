@@ -52,7 +52,7 @@ it('has to say that it means a lesson in each season, as some are done sooner wi
 });
 it('names the same span for all of them together, in the Almanac and by Ferris', () => {
   const all = COMPANIONS.flatMap((who) => [seasons(who, 1), seasons(who, 0.4)]), span = `about ${NUMBERS[Math.min(...all)] ?? '?'} to ${NUMBERS[Math.max(...all)] ?? '?'} seasons, with a lesson in each`, state = Object.assign(newGame(3), { season: 5 });
-  for (const block of state.blocks) Object.assign(block, { tree: 'oak', stock: 'certified', planted: 4, tended: true, known: { ...block.known, ph: { value: 7.8, at: 4 } } });
+  for (const block of state.blocks) Object.assign(block, { tree: 'oak', stock: 'certified', planted: 4, tended: true, known: { ...block.known, ph: { value: 7.8, at: 4, added: 0 } } });
   expect(PAGES.dogs.game).toContain(span);
   expect(adviceFor(state)).toMatchObject({ who: 'ferris', more: expect.stringContaining(span) as string });
 });

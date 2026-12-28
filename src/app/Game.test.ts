@@ -3,10 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } fr
 import { newDog } from '@game/cards';
 import { COMPANIONS } from '@game/content';
 import { NATURE } from '@game/dog';
+import { cropOf } from '@game/ground';
 import { FIELD, praise, pull, type Hunt, type Spot } from '@game/hunt';
 import { newGame } from '@game/newGame';
 import type { GameState, Phase } from '@game/state';
-import { apply, hasFruit } from '@game/step';
+import { apply, canHunt, hasFruit } from '@game/step';
 import { browserStore, KEY, newProfile, type Profile } from '@progress/profile';
 import { SoundEngine } from './audio/SoundEngine';
 import { reach, StageStub, store, stubMedia, type Kept } from './drive.testkit';
@@ -38,7 +39,8 @@ async function playing(run: GameState, profile: Partial<Profile> = {}): Promise<
   up.game.goOn();
   return { ...up, state: up.game.state as GameState };
 }
-const winter = (): GameState => reach((s) => s.phase === 'work' && s.season > 26 && hasFruit(s) && !s.harvested && s.labour >= 3 && s.cash > 1000 && s.seen.includes('wrong'));
+/** A winter to hunt in, with truffle under block 5, where the tests go. */
+const winter = (): GameState => reach((s) => s.phase === 'work' && s.season > 26 && hasFruit(s) && s.hunted.length === 0 && s.labour >= 3 && s.cash > 1000 && s.seen.includes('wrong') && s.blocks.some((block) => block.id === 5 && cropOf(s, block).black > 0.5));
 
 const look = (state: DocumentVisibilityState): void => { vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(state); document.dispatchEvent(new Event('visibilitychange')); };
 
@@ -61,7 +63,7 @@ describe('saving', () => {
   });
   const PHASES: readonly (readonly [string, Phase, (s: GameState) => boolean])[] = [
     ['work', 'work', () => true], ['an event unanswered', 'event', (s) => s.event?.step === 'ask'], ['an event told', 'event', (s) => s.event?.step === 'told'], ['an event guessed', 'event', (s) => s.event?.step === 'guessed'],
-    ['a hunt', 'hunt', () => true], ['the market', 'market', () => true], ['an evening', 'evening', () => true], ['a lifeline', 'lifeline', () => true], ['the loan cleared', 'won', () => true],
+    ['a hunt', 'hunt', () => true], ['a basket', 'work', (s) => s.crop !== null], ['an evening', 'evening', () => true], ['a lifeline', 'lifeline', () => true], ['the loan cleared', 'won', () => true],
   ];
   it.each(PHASES)('comes back to %s after a reload', async (_, phase, more) => {
     const run = reach((s) => s.phase === phase && more(s));
@@ -144,6 +146,38 @@ describe('saving', () => {
     expect([game.state, kept.profile().run]).toEqual([null, null]);
     game.begin();
     expect(game.state).toMatchObject({ cash: 72_500, dog: { name: 'mudge' } });
+  });
+});
+
+it('goes on with a winter morning at the Kennel, where it was left from', async () => {
+  const run = winter(); apply(run, { type: 'harvest', way: 'hire', block: run.blocks.find((block) => canHunt(run, block))?.id ?? 0 });
+  const { game } = await playing(run);
+  expect([run.phase, game.tab]).toEqual(['hunt', 'kennel']);
+});
+
+describe('the pictures of a hunt', () => {
+  const out = async (run: GameState): Promise<{ game: Game; stage: StageStub; state: GameState }> => {
+    const up = await playing(run);
+    up.game.look('rake'); up.stage.freeHunt.mockClear();
+    return up;
+  };
+  it('are kept between the hunts of one winter, and let go at home, when the season ends and when the page is hidden', async () => {
+    for (const leave of [(game: Game) => { game.title(); }, (game: Game) => { game.do({ type: 'end' }); }, (game: Game) => { game.sell(); }]) {
+      const { game, stage } = await out({ ...winter(), crop: { black: 1, over: 0, unripe: 0, rival: 0, quality: 1, way: 'rake' } });
+      game.tapBlock(3); game.setOut();
+      expect(stage.freeHunt).not.toHaveBeenCalled();
+      leave(game);
+      expect(stage.freeHunt).toHaveBeenCalled();
+    }
+    const { stage } = await out(winter()), seen = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(stage.freeHunt).toHaveBeenCalled();
+    seen.mockRestore();
+  });
+  it('are let go when no hunt is left', async () => {
+    const { game, stage } = await out({ ...winter(), labour: 1 });
+    game.tapBlock(3); game.setOut();
+    expect(stage.freeHunt).toHaveBeenCalled();
   });
 });
 
@@ -1008,11 +1042,12 @@ describe('a morning out', () => {
     await vi.waitFor(() => { expect(game.outing?.ready).toBe(true); });
     expect(sound.mock.calls.map(([name]) => name).filter((name) => name === 'oink' || name === 'bark')).toEqual([cue]);
   });
-  it.each(['endOuting', 'skipOuting'] as const)('goes to market on %s', async (way) => {
+  it.each(['endOuting', 'skipOuting'] as const)('brings the basket home on %s', async (way) => {
     const { game, stage, state } = await setOut();
     const writes = vi.spyOn(game, 'do');
     game[way]();
-    expect([game.outing, state.phase]).toEqual([null, 'market']);
+    expect([game.outing, state.phase]).toEqual([null, 'work']);
+    expect([state.crop === null, state.hunted]).toEqual([false, [5]]);
     expect(stage.closeHunt).toHaveBeenCalled();
     expect(writes.mock.calls[0]?.[0]).toMatchObject(way === 'endOuting' ? { type: 'hunted', result: { found: 0 } } : { type: 'hunted', result: null });
   });
@@ -1021,8 +1056,8 @@ describe('a morning out', () => {
     const { game, stage, state } = await playing(winter());
     stage.openHunt.mockRejectedValueOnce(new Error('no net'));
     game.look('hire'); game.tapBlock(5); game.setOut();
-    await vi.waitFor(() => { expect(state.phase).toBe('market'); });
-    expect(game.outing).toBeNull();
+    await vi.waitFor(() => { expect(state.phase).toBe('work'); });
+    expect([game.outing, state.hunted]).toEqual([null, [5]]);
     expect(error).toHaveBeenCalled();
   });
   /** Train, Go home, Train again, while the pictures of the first lesson are still on their way. */
@@ -1095,4 +1130,9 @@ it('sounds like the season on the picture, which behind the title goes through t
     frame(30);
     expect(said.mock.lastCall?.[0]).toBe(sound);
   }
+});
+it('goes on with a winter event at the Kennel, where it was left from', async () => {
+  const run = winter(); Object.assign(run, { phase: 'event', event: { id: 'pigs', step: 'ask', choice: 0, outcome: '', right: false } });
+  const { game } = await playing(run);
+  expect([game.state?.phase, game.tab]).toEqual(['event', 'kennel']);
 });

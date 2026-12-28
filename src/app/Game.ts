@@ -1,13 +1,13 @@
 /** Runs everything outside the interface: which screen is up, what is saved, what is held, and what is on the canvas. */
 import { isRecord, isWhole } from '@game/check';
-import { GROUND, seasonOf, type Companion, type JobId, type Season, type Stock, type Tree, type Lifeline } from '@game/content';
+import { COSTS, GROUND, seasonOf, type Companion, type JobId, type Season, type Stock, type Tree, type Lifeline } from '@game/content';
 import { findRate, NATURE, type Nature } from '@game/dog';
-import { cropOf } from '@game/ground';
+import { expectedPh, cropOf } from '@game/ground';
 import { FIELD, newHunt, praise, pull, resultOf, stepHunt, type Hunt, type HuntEvent, type HuntSetup, type Spot } from '@game/hunt';
 import { newGame } from '@game/newGame';
 import { mixSeed } from '@game/rng';
 import type { GameState, Way } from '@game/state';
-import { apply, billOf, fits, truffleCount, type Bill, type Command } from '@game/step';
+import { apply, billOf, canHunt, fits, HUNT_LABOUR, truffleCount, type Bill, type Command } from '@game/step';
 import { carryFrom, KEY, newProfile, parseProfile, type Profile, type ProfileStore, type Settings } from '@progress/profile';
 import type { DogName } from '@render/art';
 import type { Look } from '@render/Orchard';
@@ -16,6 +16,7 @@ import type { Cue, CueName } from './audio/cues';
 import { SoundEngine } from './audio/SoundEngine';
 import { newPages } from './pages';
 import { Pull } from './pull';
+import { gaveNow, markOf, searchedNow } from './words';
 
 export type Screen = 'loading' | 'failed' | 'title' | 'play' | 'almanac' | 'settings';
 export type Tab = 'ground' | 'farm' | 'kennel' | 'bank';
@@ -29,6 +30,8 @@ const PLAYS: readonly string[] = ['Tab', 'Enter', ' ', 'ArrowLeft', 'ArrowRight'
 const freshSeed = (): number => crypto.getRandomValues(new Uint32Array(1))[0] ?? 1;
 const JOB_CUES: Readonly<Record<JobId, CueName>> = { lime: 'spread', top: 'spread', plant: 'plant', soil: 'test', roots: 'test', tend: 'spread', traps: 'plant', clear: 'plant' };
 const DUST: Readonly<Record<JobId, number>> = { lime: 0xfffaf0, top: 0xfffaf0, plant: 0x8a6a48, soil: 0xcfe0dd, roots: 0xcfe0dd, tend: 0x8fb06a, traps: 0x4a3a32, clear: 0x8a6a48 };
+
+const phOf = ({ blocks, season }: GameState, id: number): number | null => { const block = blocks[id]; return block === undefined ? null : expectedPh(block, season); };
 
 /** What a nature has to say on a morning out. */
 const outdoors = ({ drive, steadiness, stamina, wander, bite }: Nature): Pick<HuntSetup, 'drive' | 'steadiness' | 'stamina' | 'wander' | 'bite'> => ({ drive, steadiness, stamina, wander, bite });
@@ -46,8 +49,10 @@ export class Game {
   /** The block that the keys are on. */
   focused: number | null = null;
   below = false;
-  /** Who goes looking, while a block to start in is being picked. */
+  /** Who goes looking, while a block to start in is being picked. It stays chosen from one hunt to the next. */
   way: Way | null = null;
+  /** Whether the basket is on the scales, and not yet sold. */
+  selling = false;
   outing: Outing | null = null;
   /** Played by keys just now, and not by a finger or a mouse. */
   keys = false;
@@ -101,7 +106,7 @@ export class Game {
     const { profile, writable } = parseProfile(this.#seen);
     this.profile = profile; this.kept = writable; this.#untouched = isForeign(this.#seen);
     this.#lessMotion.addEventListener('change', () => { this.#settle(); });
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') this.#leave(); else { this.#sound.resume(); this.#stepBack(); } this.#stage?.rest(document.visibilityState === 'hidden'); });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') this.#leave(); else { this.#sound.resume(); this.#stepBack(); } this.#changed(); this.#stage?.rest(document.visibilityState === 'hidden'); });
     window.addEventListener('pagehide', () => { this.#leave(); });
     // An event is only ever about another window, so what that one wrote is no longer just this one's own.
     window.addEventListener('storage', ({ newValue }) => { this.#own = this.#own.filter((text) => text !== newValue); });
@@ -123,7 +128,17 @@ export class Game {
   /** Only a morning says anything of it. */
   #by(keys: boolean): void { if (keys === this.keys) return; this.keys = keys; if (this.outing !== null) this.#changed(); }
   readonly watch = (watcher: () => void): (() => void) => { this.#watchers.add(watcher); return () => { this.#watchers.delete(watcher); }; };
-  #changed(): void { this.version += 1; for (const watcher of this.#watchers) watcher(); }
+  #changed(): void { if (!this.#keepsHunt()) this.#stage?.freeHunt(); this.version += 1; for (const watcher of this.#watchers) watcher(); }
+  /**
+   * The pictures of a hunt stay between the hunts of one winter, so that going out again has no still. They are let go as soon as no
+   * hunt is left, and so before the pictures of another season are asked for: both at once would be too much for a phone.
+   */
+  #keepsHunt(): boolean {
+    const { state, outing, screen } = this;
+    if (outing !== null) return true;
+    if (state === null || screen === 'title' || document.visibilityState === 'hidden') return false;
+    return state.phase === 'hunt' || ((state.phase === 'work' || state.phase === 'event') && state.labour >= HUNT_LABOUR && state.blocks.some((block) => canHunt(state, block)));
+  }
   #go(screen: Screen): void { this.screen = screen; this.#changed(); }
   /** Takes what another tab has saved for the later game, also one that only a newer version can read, and goes back to the title. */
   #take({ profile, writable }: ReturnType<typeof parseProfile>): void { this.kept = writable; if (!writable) this.#own = []; this.profile = writable ? profile : { ...profile, settings: this.profile.settings }; this.#settle(); if (this.screen === 'loading' || this.screen === 'failed') return; this.#letGo(); this.state = null; this.outing = null; this.#from = 'title'; this.#stage?.closeHunt(); this.#go('title'); }
@@ -185,7 +200,7 @@ export class Game {
   #settle(): void { if (this.#stage !== null) this.#stage.still = this.calm; this.#changed(); }
 
   /** Whatever was picked up belongs to the orchard that is being left. */
-  #letGo(): void { this.held = null; this.chosen = null; this.below = false; this.way = null; this.letter = false; this.firstEver = false; this.fresh = null; }
+  #letGo(): void { this.held = null; this.chosen = null; this.below = false; this.way = null; this.selling = false; this.letter = false; this.firstEver = false; this.fresh = null; }
   /** Whoever goes there from a run that is over has closed its gate. Until then it stays in the save, to be looked at again. */
   title(): void { if (this.state?.phase === 'over') { this.state = null; this.profile = { ...this.profile, run: null }; } this.#save(); this.#show ??= showpiece(); this.#letGo(); this.state = null; this.#go('title'); }
   begin(): void { this.state = newGame(freshSeed(), this.profile.carry); this.profile = { ...this.profile, orchards: this.profile.orchards + 1 }; this.tab = 'ground'; this.letter = true; this.sound('season'); if (this.#save()) { this.#untouched = false; this.#go('play'); } }
@@ -193,7 +208,7 @@ export class Game {
     const { run } = this.profile;
     if (run === null) return;
     // A morning that was cut short is walked again.
-    this.state = run; this.tab = run.phase === 'work' && seasonOf(run.season) === 'winter' ? 'kennel' : 'ground'; this.sound('pluck'); this.#go('play');
+    this.state = run; this.tab = (run.phase === 'work' || run.phase === 'hunt' || run.phase === 'event') && seasonOf(run.season) === 'winter' ? 'kennel' : 'ground'; this.sound('pluck'); this.#go('play');
     if (run.phase === 'hunt') void this.#openHunt(false);
   }
   open(screen: 'almanac' | 'settings'): void { if (this.screen === 'title' || this.screen === 'play') this.#from = this.screen; if (screen === 'almanac') this.fresh = null; this.#go(screen); }
@@ -226,8 +241,15 @@ export class Game {
     const pages = newPages(state, this.profile.pages);
     if (pages.length > 0) { this.fresh = pages[0] ?? null; this.profile = { ...this.profile, pages: [...this.profile.pages, ...pages], unread: [...this.profile.unread, ...pages] }; }
     if (state.phase === 'over' && phase !== 'over') this.profile = { ...this.profile, carry: carryFrom(state), wins: this.profile.wins + (state.ending === 'won' ? 1 : 0), bestKg: Math.max(this.profile.bestKg, state.bestKg) };
+    if (this.way !== null && !this.#canGo(this.way, state)) this.way = null;
     if (this.#save()) this.#untouched = false;
     this.#changed();
+  }
+  #canGo(way: Way, state: GameState): boolean { return state.labour >= HUNT_LABOUR && state.blocks.some((block) => canHunt(state, block)) && (way !== 'hire' || state.cash >= COSTS.hire) && (way !== 'mudge' || state.dog !== null); }
+  /** What is written on the blocks that have been searched, for as long as that winter lasts. */
+  #marks(state: GameState): ReadonlyMap<number, string> {
+    if (state.phase === 'evening') return new Map();
+    return new Map(state.blocks.filter((block) => searchedNow(block, state)).map((block) => [block.id, markOf(gaveNow(block, state.season))]));
   }
   readLetter(): void { this.letter = false; this.sound('card'); this.#changed(); }
   seeFirst(): void { this.firstEver = false; this.#changed(); }
@@ -242,8 +264,8 @@ export class Game {
   bill(blocks = this.held?.blocks ?? []): Bill { const { held, state } = this; return held === null || state === null ? { labour: 0, cash: 0 } : billOf(state, held.job, blocks.length, held.stock); }
   /** As many of them as there is labour and money for. */
   #within(blocks: readonly number[]): readonly number[] { const { state } = this, some = [...blocks]; if (state === null) return []; while (some.length > 0) { const { labour, cash } = this.bill(some); if (labour <= state.labour && (cash === 0 || cash <= state.cash)) break; some.pop(); } return some; }
-  /** Open blocks that the last test read at the most that a top-up goes to, so that one would be money for nothing. Only what the player has been told is looked at. */
-  get capped(): readonly number[] { const { held, state } = this; return held?.job !== 'top' || state === null ? [] : (this.openBlocks ?? []).filter((id) => (state.blocks[id]?.known.ph?.value ?? 0) >= GROUND.cap); }
+  /** Open blocks that by the last test, and the lime since, are at the most that a top-up goes to, so that one would be money for nothing. Only what the player has been told is looked at. */
+  get capped(): readonly number[] { const { held, state } = this; return held?.job !== 'top' || state === null ? [] : (this.openBlocks ?? []).filter((id) => (phOf(state, id) ?? 0) >= GROUND.cap); }
   /** What All marks. The capped ones can still be marked one by one, as the test may be old. */
   get most(): readonly number[] { const { capped } = this; return this.#within((this.openBlocks ?? []).filter((id) => !capped.includes(id))); }
   markAll(): void { if (this.held === null) return; const all = this.most; this.held = { ...this.held, blocks: this.held.blocks.length === all.length ? [] : all }; this.sound('tap'); this.#changed(); }
@@ -305,7 +327,10 @@ export class Game {
 
   // ---------------------------------------------------------------- mornings with a dog
   look(way: Way | null): void { this.way = way; this.chosen = null; this.held = null; this.sound('tap'); this.#changed(); }
-  setOut(): void { const { way, chosen, state } = this; if (way === null || chosen === null || state === null) return; this.way = null; this.chosen = null; this.do({ type: 'harvest', way, start: chosen }); if (this.now() === 'hunt') void this.#openHunt(false); }
+  /** Shows what the basket would bring, or goes back to the work with it. */
+  weigh(selling: boolean): void { this.selling = selling; this.sound('card'); this.#changed(); }
+  sell(): void { this.selling = false; this.chosen = null; this.do({ type: 'sell' }); }
+  setOut(): void { const { way, chosen, state } = this; if (way === null || chosen === null || state === null) return; this.chosen = null; this.do({ type: 'harvest', way, block: chosen }); if (this.now() === 'hunt') void this.#openHunt(false); }
   /** The phase as it is by now. A command may have changed it. */
   now(): GameState['phase'] | null { return this.state?.phase ?? null; }
   train(): void { if (this.state?.dog != null && this.state.labour >= 1) void this.#openHunt(true); }
@@ -313,8 +338,8 @@ export class Game {
     const { state } = this, stage = this.#stage;
     if (state === null || stage === null) return;
     const hired = !lesson && state.crop?.way === 'hire', own: Companion = state.dog?.name ?? 'mudge', who = hired ? 'biscotti' : own, schooling = state.dog?.schooling ?? 0;
-    const start = state.blocks[state.start ?? 0], kg = start === undefined ? 0 : cropOf(state, start).black, skill = Math.max(0.15, Math.min(1, findRate(state, hired ? 'hire' : 'mudge')));
-    const hunt = newHunt({ seed: mixSeed(state.seed, state.season * 7 + (lesson ? 3 + (state.dog?.lessons ?? 0) : 1)), truffles: lesson ? 1 + Math.floor(schooling / 1.7) : truffleCount(kg), skill: lesson ? Math.max(0.5, skill) : skill, ...(hired ? NATURE.hire : outdoors(NATURE[own])), patient: this.profile.settings.patient });
+    const start = state.blocks[state.start ?? 0], crop = start === undefined ? { black: 0, rival: 0 } : cropOf(state, start), skill = Math.max(0.15, Math.min(1, findRate(state, hired ? 'hire' : 'mudge')));
+    const hunt = newHunt({ seed: mixSeed(state.seed, state.season * 7 + (lesson ? 3 + (state.dog?.lessons ?? 0) : 1 + 1_000 * (1 + (state.start ?? 0)))), truffles: lesson ? 1 + Math.floor(schooling / 1.7) : truffleCount(crop), skill: lesson ? Math.max(0.5, skill) : skill, ...(hired ? NATURE.hire : outdoors(NATURE[own])), patient: this.profile.settings.patient });
     const outing: Outing = { hunt, lesson, who, ready: false, last: null, steps: 0 };
     this.outing = outing; this.#letLead(); this.#owed = 0; this.#pull.clear(); this.#changed();
     try { await stage.openHunt(hunt, start?.tree ?? 'hazel', who, this.calm); } catch (error) { console.error(error); if (this.outing === outing) this.#skip(); return; }
@@ -377,7 +402,7 @@ export class Game {
       return;
     }
     const state = this.screen === 'title' || this.state === null ? (this.profile.run ?? this.#show) : this.state;
-    if (state !== null) { const playing = this.screen === 'play', look: Look = { below: playing && this.below, open: playing ? this.openBlocks : null, marked: playing ? (this.held?.blocks ?? []) : [], chosen: playing ? this.chosen : null, focused: playing ? this.focused : null, clues: !playing ? 'off' : this.way !== null ? 'plain' : 'seen', evening: playing && state.phase === 'evening', place: playing || this.state !== null ? 'work' : state === this.#show ? 'show' : 'title' }; this.#murmur(stage.drawOrchard(state, look, seconds), seconds); }
+    if (state !== null) { const playing = this.screen === 'play', look: Look = { below: playing && this.below, open: playing ? this.openBlocks : null, marked: playing ? (this.held?.blocks ?? []) : [], chosen: playing ? this.chosen : null, searched: playing ? this.#marks(state) : new Map(), focused: playing ? this.focused : null, clues: !playing ? 'off' : this.way !== null ? 'plain' : 'seen', evening: playing && state.phase === 'evening', place: playing || this.state !== null ? 'work' : state === this.#show ? 'show' : 'title' }; this.#murmur(stage.drawOrchard(state, look, seconds), seconds); }
   }
   /** Birds by day, crickets in summer, a far bell in winter, and now and then a string. */
   #murmur(season: Season, seconds: number): void {
