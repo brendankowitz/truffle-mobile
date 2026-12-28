@@ -58,7 +58,8 @@ export type Companion = (typeof COMPANIONS)[number];
 export const isCompanion = (value: unknown): value is Companion => (COMPANIONS as readonly unknown[]).includes(value);
 
 export const FENCE = 6_000, IRRIGATION = 5_000, PUPPY = 2_500;
-export const COSTS = { upkeep: 700, dog: 40, hire: 750, kilo: 25, pump: 100, hay: 250 } as const;
+/** `hire` is a dog and its handler for one morning. */
+export const COSTS = { upkeep: 700, dog: 40, hire: 150, kilo: 25, pump: 100, hay: 250 } as const;
 export const OFF_FARM = { pays: 150, most: 2 } as const;
 export const TOUR = { base: 80, each: 28, most: 2 } as const;
 

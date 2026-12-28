@@ -1,5 +1,5 @@
 /**
- * What the rules make of Mudge and of a hired dog. The mornings were written before there were other companions to choose from; the runs again since, when the day at the river stopped at full trust.
+ * What the rules make of Mudge and of a hired dog. The figures were taken again when the harvest came to go block by block, with shorter mornings.
  * The player here is its own, so that nothing done to the other scripted players can move it. A number changed on purpose means new figures: a failure shows them.
  */
 import { expect, it } from 'vitest';
@@ -25,7 +25,6 @@ function run(seed: number, way: 'mudge' | 'hire', from: 'bought' | 'card' | 'car
     const { phase, season } = state;
     if (phase === 'event') apply(state, state.event?.step === 'ask' ? { type: 'answer', choice: 2 } : state.event?.step === 'told' ? { type: 'guess', label: 'true' } : { type: 'goOn' });
     else if (phase === 'hunt') apply(state, { type: 'hunted', result: { found: Math.floor(dice.next() * 6), of: 5, quality: 0.45 + dice.next() * 0.75 } });
-    else if (phase === 'market') apply(state, { type: 'sell' });
     else if (phase === 'evening') { const wanted = state.cards.findIndex((card) => ['rest', 'oldDog', ...(from === 'card' ? ['puppy'] : [])].includes(card)), other = state.cards[0] === 'puppy' ? 1 : 0; apply(state, { type: 'card', pick: wanted >= 0 ? wanted : other }); }
     else if (phase === 'lifeline') apply(state, { type: 'lifeline', way: 'share' });
     else if (phase === 'won') apply(state, { type: 'stay' });
@@ -36,8 +35,9 @@ function run(seed: number, way: 'mudge' | 'hire', from: 'bought' | 'card' | 'car
       if (season === 12 && from === 'bought') apply(state, { type: 'buy', what: 'puppy' });
       if (season % 4 !== 3) { if (dice.next() < 0.7) apply(state, { type: 'train', well: dice.next() }); if (dice.next() < 0.2) apply(state, { type: 'train', well: 1 }); }
       if (dice.next() < 0.6) apply(state, { type: 'work', what: 'play' });
-      apply(state, { type: 'harvest', way, start: 0 });
-      if (state.phase === 'work') { while (state.labour > 0 && state.worked < 2) apply(state, { type: 'work', what: 'offFarm' }); apply(state, { type: 'end' }); }
+      const { hunted: { length } } = state;
+      apply(state, { type: 'harvest', way, block: length });
+      if (state.hunted.length === length) { while (state.labour > 0 && state.worked < 2) apply(state, { type: 'work', what: 'offFarm' }); apply(state, { type: 'end' }); }
     }
     seen.push(state.season, state.rng, state.cash, state.loan, state.labour, state.dog?.schooling ?? -1, state.dog?.bond ?? -1, findRate(state, 'mudge'), state.crop?.black ?? -1, state.crop?.over ?? -1, state.crop?.quality ?? -1, state.years.at(-1)?.kg ?? -1);
   }
@@ -67,24 +67,24 @@ it('has the same nature for Mudge as ever', () => {
 // The last season, the dice, the bank, the best harvest, and a digest of every step.
 it('goes the same way as ever for a run with Mudge or a hired dog', () => {
   expect(RUNS.map(([from, way, seed]) => `${from} ${way} ${seed}: ${run(seed, way, from).join(' ')}`)).toEqual([
-    'bought mudge 1: 43 1076205488 13130 15.59 2383226685',
-    'bought mudge 2: 43 3966010710 50252 32.13 3750844758',
-    'bought mudge 3: 43 2493738160 31888 22.61 3566054330',
-    'bought hire 2: 43 3966010710 37717 27.05 294067802',
-    'bought hire 3: 43 2493738160 23037 19.04 1014277792',
-    'bought hire 5: 43 1767575334 24133 28.63 2892452986',
-    'card mudge 1: 43 508311015 16339 14.89 1038117993',
-    'card mudge 2: 43 622585069 38610 34.42 3532701358',
-    'card mudge 3: 43 2181608475 29756 20.62 1335101259',
-    'card hire 2: 43 622585069 28285 28.99 312873181',
-    'card hire 3: 43 2181608475 21415 17.37 4208616359',
-    'card hire 5: 43 4230976817 32524 28.58 1511783259',
-    'carried mudge 1: 43 4043560247 12145 17.05 964119942',
-    'carried mudge 2: 43 2070503700 49848 33.61 841612718',
-    'carried mudge 3: 43 2493738160 29137 23.03 685397855',
-    'carried hire 2: 43 3270233843 30977 29.79 1386091668',
-    'carried hire 3: 43 2493738160 20205 19.39 764910172',
-    'carried hire 5: 43 1831516531 32083 30.07 1145608382',
+    'bought mudge 1: 43 4115077744 5200 12.68 1740479691',
+    'bought mudge 2: 43 1134114645 13300 14.87 587900930',
+    'bought mudge 3: 43 173371671 28051 17.64 3066514004',
+    'bought hire 2: 43 1134114645 7152 12.69 3857923231',
+    'bought hire 3: 43 173371671 19676 15.2 61879265',
+    'bought hire 5: 43 3926423432 17109 20.27 2756008203',
+    'card mudge 1: 43 955899394 5291 8.52 2857936141',
+    'card mudge 2: 43 2269903591 20994 16.44 2197253907',
+    'card mudge 3: 43 4020750588 21654 15.06 1190682386',
+    'card hire 2: 43 2269903591 13675 13.86 2413152063',
+    'card hire 3: 43 4020750588 14868 12.67 3960199487',
+    'card hire 5: 43 1150892264 23715 21.2 3557897583',
+    'carried mudge 1: 43 3866889256 4081 7.12 981804756',
+    'carried mudge 2: 43 310455384 20316 15.42 947715406',
+    'carried mudge 3: 43 1500984208 13621 15.73 513145460',
+    'carried hire 2: 43 2205962394 6248 12.2 433235692',
+    'carried hire 3: 43 3140726430 675 4.18 623114004',
+    'carried hire 5: 43 199350609 17213 17.66 3963569971',
   ]);
 });
 

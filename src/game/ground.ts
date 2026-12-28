@@ -18,7 +18,7 @@ export const rivalShare = (rival: number): number => 1 - (rival / 100) * 0.7;
 export const vigour = (block: Block): number => phShare(block.ph) * (block.roots / 100) * matingShare(block.mating) * (1 - block.hurt);
 
 /** Kilograms of a full-grown block with perfect ground. */
-const FULL = 3.6;
+const FULL = 11;
 /** What will lie under a block this winter, black truffle first. */
 export function cropOf(state: GameState, block: Block): { readonly black: number; readonly rival: number } {
   if (block.tree === null) return { black: 0, rival: 0 };

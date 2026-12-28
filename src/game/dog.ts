@@ -36,7 +36,7 @@ export const stageOf = ({ schooling }: Dog): number => Math.min(3, Math.floor(sc
 /** The share of ripe truffle that a way of looking finds. */
 export function findRate(state: GameState, way: Way): number {
   if (way === 'hire') return 0.8;
-  if (way === 'rake') return 0.6;
+  if (way === 'rake') return 0.4;
   return state.dog === null ? 0 : Math.min(0.95, 0.3 + 0.5 * Math.min(1, state.dog.schooling / SCHOOL) + 0.018 * state.dog.bond + NOSE * (NATURE[state.dog.name].nose - NATURE.mudge.nose));
 }
 /** A lesson: worth more when it went well, and little the second time in a season. */

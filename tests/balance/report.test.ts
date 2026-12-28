@@ -5,7 +5,7 @@ const N = 120;
 const mean = (of: readonly number[]): number => of.reduce((a, b) => a + b, 0) / Math.max(1, of.length);
 const PLAYERS: Record<string, Partial<Habits>> = {
   careful: {}, ...Object.fromEntries(COMPANIONS.map((who) => [who, raises(who)])), oak: { tree: () => 'oak' }, mixed: { tree: (id) => (id % 2 ? 'oak' : 'hazel') }, bargain: { stock: 'bargain' }, diy: { stock: 'diy' }, early: { doses: 1 }, neverLimes: { doses: 0, top: false },
-  noWork: { works: false }, noWater: NO_WATER, noTests: { tests: false }, noTend: { tends: false }, broker: { signs: 0 }, rake: { way: 'rake' }, clumsy: { well: 0.2 },
+  noWork: { works: false }, noWater: NO_WATER, noTests: { tests: false }, noTend: { tends: false }, broker: { signs: 0 }, rake: { way: 'rake' }, clumsy: { well: 0.2 }, five: { plants: 5 }, ten: { plants: 10 }, blind: { blind: true },
   learner: { tests: false, top: false, well: 0.5, signs: 0.5, tree: (id) => (id % 3 ? 'hazel' : 'oak'), way: 'mudge', tends: false },
   learnerDry: { tests: false, top: false, well: 0.5, signs: 0.5, works: false, way: 'mudge', borrows: true },
   firstTimer: { doses: 2, tests: false, top: false, works: false, well: 0.5, signs: 0.4, tree: (id) => (id % 3 ? 'hazel' : 'oak'), way: 'mudge' },

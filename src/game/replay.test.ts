@@ -1,6 +1,6 @@
 /** What a run says of itself at its end has to be what happened under the grass. */
 import { describe, expect, it } from 'vitest';
-import { LAST_SEASON, seasonOf, TREES, type JobId, type Stock } from './content';
+import { BLOCKS, LAST_SEASON, seasonOf, TREES, type JobId, type Stock } from './content';
 import { begin } from './events';
 import { ageOf, growGround } from './ground';
 import { newGame } from './newGame';
@@ -110,9 +110,16 @@ describe('what the ground knew', () => {
     expect(looked({ ph: 8.2 }, [{ kind: 'limed', at: 9, value: 0 }])?.cause).toBe('fine');
   });
 
-  it('looks at the planted block that gave least back', () => {
+  it('looks at the planted block with the poorest ground, and not at the one where nobody happened to look', () => {
     const state = orchard(43, 0, []);
-    Object.assign(state.blocks[0] ?? {}, { given: 9 });
+    Object.assign(state.blocks[0] ?? {}, sound, { roots: 50, given: 9 });
+    Object.assign(state.blocks[7] ?? {}, sound, { given: 0 });
+    expect(replayOf(state)?.block).toBe(0);
+  });
+
+  it('looks among equals at the one that gave least back', () => {
+    const state = orchard(43, 0, []);
+    Object.assign(state.blocks[0] ?? {}, sound, { given: 9 });
     Object.assign(state.blocks[7] ?? {}, sound, { given: 2 });
     expect(replayOf(state)?.block).toBe(7);
   });
@@ -157,7 +164,7 @@ describe('a run that never harvested', () => {
   });
 
   it('is not said of a trace too small to find', () => {
-    expect(replayOf(unpicked({ roots: 0.05 }))?.cause).toBe('young');
+    expect(replayOf(unpicked({ roots: 0.02 }))?.cause).toBe('young');
   });
 
   it('is not said of a block with only winter truffle under it', () => {
@@ -182,7 +189,7 @@ function planted(season: number, more: Partial<Block> = {}): { state: GameState;
 }
 /** The same season a year on, with its work still to do. */
 function yearOn(state: GameState): void {
-  Object.assign(state, { season: state.season + 4, phase: 'work', labour: 5, harvested: false, event: null, crop: null });
+  Object.assign(state, { season: state.season + 4, phase: 'work', labour: 5, hunted: [], sold: false, event: null, crop: null });
   state.years.push({ year: state.years.length, kg: 0, income: 0, costs: 0, borrowed: 0, repaid: 0, cash: 0 });
 }
 const plant = (state: GameState): void => { apply(state, { type: 'job', job: 'plant', blocks: [0], stock: 'bargain' }); };
@@ -215,7 +222,7 @@ describe('what is written down as it happens', () => {
     ['mating', () => planted(8, { mating: 90 }), growGround],
     ['dry', () => planted(9), (state) => { state.sky = 'dry'; growGround(state); }],
     ['brule', () => planted(40), (state, block) => { block.brule = false; for (let i = 0; i < 50 && !(block.brule as boolean); i += 1) growGround(state); }],
-    ['raked', () => planted(39), (state) => { apply(state, { type: 'harvest', way: 'rake', start: 0 }); }],
+    ['raked', () => planted(39), (state) => { apply(state, { type: 'harvest', way: 'rake', block: 0 }); }],
     ['pigs', () => planted(18), (state) => { begin(state, 'pigs'); apply(state, { type: 'answer', choice: 2 }); }],
   ])('notes %s with its season, the first time only', (kind, ready, happen) => {
     const { state, block } = ready(), first = state.season;
@@ -241,7 +248,7 @@ describe('what is written down as it happens', () => {
 
   /** Lifts what is under an orchard's only block, and says what its lime note then holds. */
   const lift = (state: GameState, block: Block): Note[] => {
-    apply(state, { type: 'harvest', way: 'rake', start: 0 });
+    apply(state, { type: 'harvest', way: 'rake', block: 0 });
     return block.notes.filter((one) => one.kind === 'limed');
   };
 
@@ -277,7 +284,7 @@ describe('what is written down as it happens', () => {
     const { state, block } = planted(39), lifted: number[] = [];
     for (let winter = 0; winter < 2; winter += 1) {
       const before = block.given;
-      apply(state, { type: 'harvest', way: 'hire', start: 0 });
+      apply(state, { type: 'harvest', way: 'hire', block: 0 });
       apply(state, { type: 'hunted', result: { found: 5, of: 5, quality: 1 } });
       lifted.push((state.crop?.black ?? 0) + (state.crop?.over ?? 0));
       expect(block.given - before).toBeGreaterThan(0);
@@ -305,15 +312,15 @@ function played(seed: number, { stock, limes, tops, topFrom = 1, tended = true }
     if (now() === 'event') apply(state, state.event?.step === 'ask' ? { type: 'answer', choice: 0 } : state.event?.step === 'told' ? { type: 'guess', label: 'true' } : { type: 'goOn' });
     else if (now() === 'evening') apply(state, { type: 'card', pick: state.cards[0] === 'sheep' ? 1 : 0 });
     else if (now() === 'hunt') apply(state, { type: 'hunted', result: null });
-    else if (now() === 'market') apply(state, { type: 'sell' });
     else if (now() === 'won') apply(state, { type: 'stay' });
     else {
       if (season < limes) all('lime');
       if (season >= 3 && season < 8) all('plant');
       if (seasonOf(season) === 'spring' && year >= topFrom && year < topFrom + tops) all('top');
       if (tended && seasonOf(season) === 'summer') all('tend');
-      apply(state, { type: 'harvest', way: 'hire', start: 5 });
-      if (now() === 'work') apply(state, { type: 'end' });
+      const { labour } = state;
+      apply(state, { type: 'harvest', way: 'hire', block: (year * 5 + state.hunted.length) % BLOCKS });
+      if (state.labour === labour) apply(state, { type: 'end' });
     }
   }
   expect(state.season).toBe(LAST_SEASON);

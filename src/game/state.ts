@@ -52,7 +52,7 @@ export interface Dog { name: Companion; /** Seasons of schooling so far, of 5. *
 export interface Year { readonly year: number; kg: number; income: number; costs: number; /** From the bank. */ borrowed: number; /** To the bank, and to Ferris. */ repaid: number; cash: number }
 /** One line of money in or out. */
 export interface Entry { readonly what: string; readonly amount: number }
-export interface Crop { black: number; over: number; unripe: number; rival: number; /** Price against that of first grade. */ quality: number; way: Way }
+export interface Crop { black: number; over: number; unripe: number; rival: number; /** Price against that of first grade. */ quality: number; /** Who went looking last. */ way: Way }
 /** 'mudge' is the player's own companion, whoever that is. */
 export type Way = 'mudge' | 'hire' | 'rake';
 export type EventId = 'pigs' | 'wrong' | 'cabbage';
@@ -60,7 +60,7 @@ export type EventId = 'pigs' | 'wrong' | 'cabbage';
 const OUTCOMES = ['walked', 'fenced', 'guarded', 'guardedSome', 'gap', 'held', 'eaten', 'waited', 'bribed', 'ferrisRight', 'ferrisWrong', 'honest', 'pulled', 'caught', 'away'] as const, TALES = ['bigStorm', 'storm', 'firstRing', 'rings', 'thirst', 'unharvested', 'barren'] as const;
 export type Outcome = (typeof OUTCOMES)[number];
 export interface Happening { readonly id: EventId; step: 'ask' | 'told' | 'guessed'; choice: number; /** What came of it, and nothing before it is answered. */ outcome: Outcome | ''; right: boolean }
-export type Phase = 'work' | 'event' | 'hunt' | 'market' | 'evening' | 'lifeline' | 'won' | 'over';
+export type Phase = 'work' | 'event' | 'hunt' | 'evening' | 'lifeline' | 'won' | 'over';
 export type Ending = 'won' | 'short' | 'fallow';
 
 export interface GameState {
@@ -94,10 +94,14 @@ export interface GameState {
   signed: number;
   worked: number;
   tours: number;
-  harvested: boolean;
-  /** The block the dog starts on, and the one Ferris swears by. */
+  /** The blocks that somebody has looked through this winter. Each can be looked through once. */
+  hunted: number[];
+  /** Whether this winter's basket has gone to market. It goes once, and nobody looks any further after that. */
+  sold: boolean;
+  /** The block that is looked through now, or was last, and the one Ferris swears by. */
   start: number | null;
   ferris: number | null;
+  /** The basket: all that this winter's mornings have brought so far, until it is sold. */
   crop: Crop | null;
   /** The rate at which this winter's truffle is found, changed by what has happened. */
   luck: number;
@@ -144,9 +148,9 @@ const block = shape<Block>({
 const event = one('pigs', 'wrong', 'cabbage');
 /** Whether a save holds a run that can be gone on with. One bad field can stop a game for good, so each is looked at. */
 export const isState: Check = shape<GameState>({
-  version: one(1), seed: count, rng: count, season: count, phase: one('work', 'event', 'hunt', 'market', 'evening', 'lifeline', 'won', 'over'), labour: count, cash: number, loan: number, owed: number, rating: keysOf(RATINGS), strikes: count, goodYears: count,
+  version: one(1), seed: count, rng: count, season: count, phase: one('work', 'event', 'hunt', 'evening', 'lifeline', 'won', 'over'), labour: count, cash: number, loan: number, owed: number, rating: keysOf(RATINGS), strikes: count, goodYears: count,
   reputation: number, blocks: (value) => list(block)(value) && (value as unknown[]).length === BLOCKS, fence: flag, irrigation: flag, dog: orNull(shape<Dog>({ name: isCompanion, schooling: number, bond: number, lessons: count, played: flag })), sky, late: count, storm: orNull(count), dryYear: flag, market: number, signed: number,
-  worked: count, tours: count, harvested: flag, start: orNull(count), ferris: orNull(count), crop: orNull(shape<Crop>({ black: number, over: number, unripe: number, rival: number, quality: number, way: one('mudge', 'hire', 'rake') })), luck: number,
+  worked: count, tours: count, hunted: list(count), sold: flag, start: orNull(count), ferris: orNull(count), crop: orNull(shape<Crop>({ black: number, over: number, unripe: number, rival: number, quality: number, way: one('mudge', 'hire', 'rake') })), luck: number,
   event: orNull(shape<Happening>({ id: event, step: one('ask', 'told', 'guessed'), choice: number, outcome: one('', ...OUTCOMES), right: flag })), seen: list(event), cards: list(text), dealt: list(text),
   perks: shape<GameState['perks']>({ limeHalf: flag, treesOff: flag, labour: number, rain: number, chef: flag, forecast: orNull(sky), tours: count, noInterest: flag }),
   news: list(shape<Entry>({ what: text, amount: number })), tale: list(one(...TALES)), years: list(shape<Year>({ year: count, kg: number, income: number, costs: number, borrowed: number, repaid: number, cash: number })), bestKg: number, firstTruffle: orNull(count),

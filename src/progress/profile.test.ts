@@ -7,6 +7,7 @@ import type { GameState, Phase } from '@game/state';
 import { apply } from '@game/step';
 import { randomRun } from '@game/testing';
 import save1 from './__fixtures__/save-1.json?raw';
+import save2 from './__fixtures__/save-2.json?raw';
 import { newProfile, parseProfile, runOf, type Profile } from './profile';
 
 const carry: Carry = { cash: 4_000, reputation: 1, mudge: true };
@@ -17,6 +18,7 @@ const year = (n: number): GameState['years'][number] => ({ year: n, kg: 0, incom
 const event: GameState['event'] = { id: 'pigs', step: 'ask', choice: -1, outcome: '', right: false };
 const block = (state: GameState, id: number, more: object): void => { Object.assign(state.blocks[id] ?? {}, more); };
 
+const CROP = { black: 1, over: 0, unripe: 0, rival: 0, quality: 1, way: 'hire' } as const;
 /** Each leaves every field sound by itself, and a run that cannot be gone on with. */
 const DAMAGE: Readonly<Record<string, (state: GameState) => void>> = {
   '19 blocks': (s) => { s.blocks.pop(); },
@@ -35,7 +37,11 @@ const DAMAGE: Readonly<Record<string, (state: GameState) => void>> = {
   'an event that is missing': (s) => { s.phase = 'event'; },
   'an event left over': (s) => { s.event = event; },
   'a hunt with no crop': (s) => { s.phase = 'hunt'; },
-  'a market with no crop': (s) => { s.phase = 'market'; },
+  'a hunt in no block': (s) => { s.phase = 'hunt'; s.season = 3; s.crop = { ...CROP }; },
+  'a block searched twice': (s) => { s.hunted = [4, 4]; },
+  'a search off the map': (s) => { s.hunted = [20]; },
+  'a basket that has been sold': (s) => { s.season = 3; s.crop = { ...CROP }; s.sold = true; },
+  'a basket in spring': (s) => { s.crop = { ...CROP }; },
   'an evening with no card': (s) => { s.phase = 'evening'; },
   'an evening with no known card': (s) => { s.phase = 'evening'; s.cards = ['nonsense']; },
   'a second lifeline': (s) => { s.phase = 'lifeline'; s.lifeline = 'share'; },
@@ -55,7 +61,7 @@ const DAMAGE: Readonly<Record<string, (state: GameState) => void>> = {
 function rich(): GameState {
   const state = newGame(5), reading = { value: 7, at: 0 }, range = { lo: 1, hi: 2, at: 0 };
   Object.assign(state, {
-    phase: 'event', event: { ...event }, seen: ['pigs'], cards: ['honey'], dealt: ['sleep'], tale: ['storm'], news: [{ what: 'Upkeep', amount: -700 }], storm: 14, start: 0, ferris: 0, firstTruffle: 0, lifeline: 'coop', ending: 'short',
+    season: 3, hunted: [0], phase: 'event', event: { ...event }, seen: ['pigs'], cards: ['honey'], dealt: ['sleep'], tale: ['storm'], news: [{ what: 'Upkeep', amount: -700 }], storm: 14, start: 0, ferris: 0, firstTruffle: 0, lifeline: 'coop', ending: 'short',
     dog: { name: 'mudge', schooling: 1, bond: 3, lessons: 0, played: false }, crop: { black: 1, over: 0, unripe: 0, rival: 0, quality: 1, way: 'hire' },
   });
   state.perks.forecast = 'dry';
@@ -124,7 +130,7 @@ describe('a saved run', () => {
       look(seed, from);
       randomRun(seed, (state, command) => { apply(state, command); look(seed, state); }, from);
     }
-    expect([...phases].sort()).toEqual(['evening', 'event', 'hunt', 'lifeline', 'market', 'over', 'won', 'work']);
+    expect([...phases].sort()).toEqual(['evening', 'event', 'hunt', 'lifeline', 'over', 'won', 'work']);
   });
 });
 
@@ -139,7 +145,10 @@ describe('the version of a save', () => {
     const years = old.run.years.map((one) => ({ ...one, borrowed: 0 })), blocks = old.run.blocks.map((one) => ({ ...one, unsoured: one.roots }));
     // Its ground was sweet before the trees came.
     expect(old.run.blocks.flatMap(({ notes }) => notes.filter(({ kind }) => kind === 'sour'))).toEqual([]);
-    expect(parseProfile(save1)).toStrictEqual({ writable: true, profile: { ...old, version: 2, run: { ...old.run, years, blocks } } });
+    // It was left on a morning out, which starts anew, block by block.
+    const { harvested, ...run } = old.run as GameState & { harvested?: boolean };
+    expect([harvested, run.phase, run.crop?.way]).toEqual([true, 'hunt', 'mudge']);
+    expect(parseProfile(save1)).toStrictEqual({ writable: true, profile: { ...old, version: 3, run: { ...run, years, blocks, phase: 'work', labour: run.labour + 2, hunted: [], sold: false, start: null, crop: null } } });
   });
 
   it.each([['just past the limit', 8.31, 8.3, 8.4], ['just short of it', 7.47, 7.5, 7.4], ['well within', 7.93, 7.9, 7.9], ['older than the ground is now', 8.1, 8.3, 8.3]])('reads anew what it noted of ground %s', (_, ph, noted, read) => {
@@ -151,8 +160,8 @@ describe('the version of a save', () => {
     ['the season', (run, bad) => { run['season'] = bad; }], ['the roots', (run, bad) => { Object.assign((run['blocks'] as object[])[0] ?? {}, { roots: bad }); }],
     ['the room of ground that was sour', (run, bad) => { Object.assign((run['blocks'] as object[])[0] ?? {}, { room: bad, notes: [{ at: 5, kind: 'sour', value: 7.2 }] }); }],
     ['the season of planting', (run, bad) => { Object.assign((run['blocks'] as object[])[0] ?? {}, { planted: bad, notes: [{ at: 5, kind: 'sour', value: 7.2 }] }); }],
-    ['what was dug', (run, bad) => { Object.assign((run['years'] as object[]).at(-1) ?? {}, { kg: bad }); Object.assign(run, { crop: { black: 1, over: 0, unripe: 0, rival: 0, quality: 1, way: 'hire' }, news: [{ what: 'Money back, with an apology', amount: -1_500 }] }); }],
-    ['what was dug too late', (run, bad) => { Object.assign(run, { crop: { black: 1, over: bad, unripe: 0, rival: 0, quality: 1, way: 'hire' }, news: [{ what: 'Money back, with an apology', amount: -1_500 }] }); }],
+    ['what was dug', (run, bad) => { Object.assign((run['years'] as object[]).at(-1) ?? {}, { kg: bad }); Object.assign(run, { phase: 'market', crop: { black: 1, over: 0, unripe: 0, rival: 0, quality: 1, way: 'hire' }, news: [{ what: 'Money back, with an apology', amount: -1_500 }] }); }],
+    ['what was dug too late', (run, bad) => { Object.assign(run, { phase: 'market', crop: { black: 1, over: bad, unripe: 0, rival: 0, quality: 1, way: 'hire' }, news: [{ what: 'Money back, with an apology', amount: -1_500 }] }); }],
   ])('loses only the run when %s cannot even be made a number', (_, damage) => {
     for (const bad of [{ toString: null }, null, [], '3']) {
       const run = structuredClone(old.run) as unknown as Record<string, unknown>;
@@ -168,7 +177,7 @@ describe('the version of a save', () => {
   });
 
   it.each([[[]], [null], ['x'], [[null]], [[7]], [undefined]])('drops the run of a version 1 save whose ledger is %j, and only that', (years) => {
-    expect(parseProfile(JSON.stringify({ ...old, run: { ...old.run, years } }))).toStrictEqual({ writable: true, profile: { ...old, version: 2, run: null } });
+    expect(parseProfile(JSON.stringify({ ...old, run: { ...old.run, years } }))).toStrictEqual({ writable: true, profile: { ...old, version: 3, run: null } });
   });
 
   describe('at the wrong truffle that was passed off', () => {
@@ -180,7 +189,7 @@ describe('the version of a save', () => {
       change(run);
       return parseProfile(JSON.stringify({ ...old, run })).profile.run;
     };
-    const market = (state: GameState): void => { Object.assign(state, { phase: 'market', event: null }); };
+    const market = (state: GameState): void => { Object.assign(state, { phase: 'market' as Phase, event: null }); };
 
     it.each([['when it is told', () => undefined], ['at the market after it', market]])('takes out of the basket what was found out, %s', (_, change) => {
       expect(passed('caught', change)?.crop).toEqual({ black: 3.9, over: 0.2, unripe: 0, rival: 0, quality: 1, way: 'hire' });
@@ -193,7 +202,34 @@ describe('the version of a save', () => {
     });
     it('leaves alone a save of this version, which has put it right itself', () => {
       const run = { ...passed('caught'), crop: { black: 5.3, over: 0.2, unripe: 0, rival: 0, quality: 1, way: 'hire' } };
-      expect(parseProfile(JSON.stringify({ ...old, version: 2, run })).profile.run?.crop?.black).toBe(5.3);
+      expect(parseProfile(JSON.stringify({ ...old, version: 3, run })).profile.run?.crop?.black).toBe(5.3);
+    });
+  });
+
+  describe('2, of the release in which one morning was the whole harvest', () => {
+    // Written by that release: one orchard before a harvest and at each step of it.
+    const { runs, ...rest } = JSON.parse(save2) as Omit<Profile, 'version' | 'run'> & { version: number; runs: Readonly<Record<'before' | 'hunt' | 'wrong' | 'market' | 'sold', GameState & { harvested?: boolean }>> };
+    const taken = (run: object): GameState => { const { profile, writable } = parseProfile(JSON.stringify({ ...rest, run })); if (profile.run === null || !writable) throw new Error('dropped'); expect(profile.note).toBe('Lime first.'); return profile.run; };
+    const now = ({ harvested, ...run }: GameState & { harvested?: boolean }, more: object): object => { expect(harvested).toBeTypeOf('boolean'); return { ...run, ...more }; };
+    const every = runs.before.blocks.map(({ id }) => id);
+
+    it('goes on with a winter in which nobody has looked yet', () => { expect(taken(runs.before)).toStrictEqual(now(runs.before, { hunted: [], sold: false })); });
+    it('is back before the morning that it was left on, with the labour and the money', () => { expect(taken(runs.hunt)).toStrictEqual(taken(runs.before)); });
+    it('is asked about the wrong truffle, and keeps the basket', () => { expect(taken(runs.wrong)).toStrictEqual(now(runs.wrong, { hunted: every, sold: false })); });
+    it('still has to sell what it took to market', () => {
+      const run = taken(runs.market), { cash } = run;
+      expect(run).toStrictEqual(now(runs.market, { phase: 'work', hunted: every, sold: false }));
+      apply(run, { type: 'sell' });
+      expect(run.cash - cash).toBe(runs.sold.cash - runs.market.cash);
+      expect(run).toStrictEqual(taken(runs.sold));
+    });
+    it('does not sell twice', () => { expect(taken(runs.sold)).toStrictEqual(now(runs.sold, { hunted: every, sold: true })); });
+    it.each(['before', 'hunt', 'wrong', 'market', 'sold'] as const)('can be played to its end from %s', (when) => {
+      const run = taken(runs[when]);
+      expect(randomRun(run.seed, apply, run).phase).toBe('over');
+    });
+    it.each([['the ledger', { years: null }], ['the labour', { labour: 'x' }], ['the blocks', { blocks: null }], ['the news', { news: 7 }]])('loses only the run when %s is damaged', (_, more) => {
+      for (const run of Object.values(runs)) expect(parseProfile(JSON.stringify({ ...rest, run: { ...run, ...more } })).profile).toMatchObject({ run: null, note: 'Lime first.' });
     });
   });
 
@@ -205,7 +241,7 @@ describe('the version of a save', () => {
       apply(state, command);
       if (state.phase === 'over') return;
       const text = JSON.stringify({ ...profile, run: state });
-      expect(JSON.parse(text)).toHaveProperty('version', 2);
+      expect(JSON.parse(text)).toHaveProperty('version', 3);
       expect(parseProfile(text).profile.run).toStrictEqual(state);
       saves += 1;
     }, profile.run);
@@ -227,7 +263,7 @@ describe('the version of a save', () => {
     expect(state).toEqual(before);
     for (const version of [1, 0, 1.5, '2', null, undefined]) expect((runOf(version, state) as GameState).blocks[0]?.unsoured).toBeLessThan(85);
   });
-  it('leaves a version 3 save alone', () => {
-    expect(parseProfile(JSON.stringify({ ...kept, version: 3 }))).toStrictEqual({ writable: false, profile: newProfile() });
+  it('leaves a save of a later version alone', () => {
+    expect(parseProfile(JSON.stringify({ ...kept, version: 4 }))).toStrictEqual({ writable: false, profile: newProfile() });
   });
 });

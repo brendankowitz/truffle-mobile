@@ -8,8 +8,8 @@ import { isRun } from '@game/saved';
 import type { Block, GameState } from '@game/state';
 
 export interface Settings { readonly sound: boolean; /** The dog waits as long as it takes. */ readonly patient: boolean; readonly large: boolean; readonly calm: boolean }
-// 2, because a release that knows only Mudge would drop a run with another companion, and leaves a save numbered 2 or more alone.
-const VERSION = 2;
+// A release drops a run that it cannot read, and leaves a save with a higher number than its own alone. So the number goes up when a run holds something new: 2 for the other companions, 3 for a winter that goes block by block.
+const VERSION = 3;
 export interface Profile {
   readonly version: typeof VERSION;
   readonly settings: Settings;
@@ -58,8 +58,26 @@ function fromFirst(run: unknown): unknown {
     ...(isRecord(crop) && isRecord(last) && Array.isArray(news) && news.some((entry) => isRecord(entry) && entry['what'] === APOLOGY) ? { crop: { ...crop, black: Math.round((real(last['kg']) - real(crop['over'])) * 100) / 100 } } : {}),
   };
 }
-/** A run as this version plays it, from a save of any version so far. Each version above 1 that lacks something needs a step of its own here: `fromFirst` would put guesses in place of what it knows. */
-export const runOf = (version: unknown, run: unknown): unknown => (isWhole(version, 2) ? run : fromFirst(run));
+/** What a dog cost in versions 1 and 2, for the whole winter. */
+const HIRED = 750, HANDLER = 'Dog and handler';
+/** A run as version 2 saved it, with a winter that goes block by block. One morning stood for the whole orchard then, at two labour. */
+function fromSecond(run: unknown): unknown {
+  if (!isRecord(run) || !('harvested' in run)) return run;
+  const { harvested, ...kept } = run, { phase, crop, blocks, years, news } = run;
+  if (phase === 'hunt') {
+    // Nothing had come of that morning yet, so it is as if nobody had set out: both labour are back, and what the dog cost.
+    const back = isRecord(crop) && crop['way'] === 'hire' ? HIRED : 0, last: unknown = Array.isArray(years) ? years.at(-1) : null;
+    return {
+      ...kept, phase: 'work', hunted: [], sold: false, start: null, crop: null, labour: real(run['labour']) + 2, cash: real(run['cash']) + back,
+      ...(Array.isArray(years) && isRecord(last) ? { years: [...(years as unknown[]).slice(0, -1), { ...last, costs: real(last['costs']) - back }] } : {}),
+      ...(Array.isArray(news) && back > 0 ? { news: news.filter((entry) => !isRecord(entry) || entry['what'] !== HANDLER) } : {}),
+    };
+  }
+  // The whole orchard was looked through, and what came of it is in the basket until it is sold.
+  return { ...kept, ...(phase === 'market' ? { phase: 'work' } : {}), hunted: harvested === true && Array.isArray(blocks) ? blocks.map((_, id) => id) : [], sold: harvested === true && crop === null };
+}
+/** A run as this version plays it, from a save of any version so far. Each version that lacks something has a step of its own here, and they are taken in turn: an earlier one would put guesses in place of what a later save knows. */
+export const runOf = (version: unknown, run: unknown): unknown => (isWhole(version, 3) ? run : fromSecond(isWhole(version, 2) ? run : fromFirst(run)));
 /** Takes from a save whatever can be trusted. A run that cannot is dropped, and nothing else is lost with it. */
 export function parseProfile(text: string | null): { readonly profile: Profile; /** False for a save from a later game, which is left alone. */ readonly writable: boolean } {
   const fresh = newProfile();
