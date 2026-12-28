@@ -94,7 +94,8 @@ test("the header keeps clear of an iPhone's status bar, and the buttons of its h
   await install(page);
   await goOn(page, at('young'));
   const { head, tabs, dock } = await page.evaluate(() => { const box = (name: string): DOMRect => document.querySelector(name)?.getBoundingClientRect() ?? new DOMRect(); return { head: box('.head').top, tabs: box('.tabs').bottom, dock: box('.dock').bottom }; });
-  expect(head).toBe(BAR + 8);
+  // Two fifths more, for the blur that the phone lays over the page there.
+  expect(head).toBeCloseTo(1.4 * BAR + 8, 1);
   expect(dock - tabs).toBe(HOME);
   await press(page.getByRole('button', { name: 'Menu' }));
   await expect(page.getByTestId('start')).toBeVisible();

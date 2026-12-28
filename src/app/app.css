@@ -1,4 +1,4 @@
-:root { --ink: #231b18; --paper: #f4eedd; --tan: #e9dfc4; --shade: #d6c8a3; --leaf: #4f7a3a; --deep: #3a5c2a; --ochre: #e0a030; --clay: #a83f24; --quiet: #5f5244; --k: 1; --lip: 0 3px 0 var(--ink); }
+:root { --ink: #231b18; --paper: #f4eedd; --tan: #e9dfc4; --shade: #d6c8a3; --leaf: #4f7a3a; --deep: #3a5c2a; --ochre: #e0a030; --clay: #a83f24; --quiet: #5f5244; --k: 1; --blur: 0px; --lip: 0 3px 0 var(--ink); }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--tan); }
 body { position: fixed; inset: 0; }
@@ -8,9 +8,11 @@ body { position: fixed; inset: 0; }
    (bug 313800), it shows the root's colour, so that is the dock's while nothing lies over the dock. The page itself
    covers the root everywhere else. */
 @supports (height: 100dvh) {
+  /* From iOS 26 on, an iPhone lays a blur over the top of a game from the home screen, and some way below its status bar.
+     Nothing in a page takes it away under a status bar that the page lies behind. `--blur` keeps what is read below most of it. */
   :root { --screen: 100dvh; }
   @media (display-mode: standalone), (display-mode: fullscreen) {
-    :root { --screen: min(100lvh, 100dvh + env(safe-area-inset-top)); }
+    :root { --screen: min(100lvh, 100dvh + env(safe-area-inset-top)); --blur: calc(env(safe-area-inset-top) * .4); }
     html, body { height: var(--screen); }
     @media (max-width: 619px) { html:has(.dock):not(:has(.over, .lift)) { background: var(--paper); } }
   }
@@ -62,7 +64,7 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 .meter.warm i { background: var(--ochre); }
 .new { display: inline-block; min-width: 20px; padding: 0 6px; margin-left: 7px; border-radius: 10px; background: var(--clay); color: var(--paper); font-size: calc(13px * var(--k)); text-align: center; }
 
-.head { position: absolute; left: 8px; right: 8px; top: calc(8px + env(safe-area-inset-top)); padding: 5px 7px 7px 12px; border-radius: 12px 15px 11px 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.head { position: absolute; left: 8px; right: 8px; top: calc(8px + env(safe-area-inset-top) + var(--blur)); padding: 5px 7px 7px 12px; border-radius: 12px 15px 11px 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
 .when { flex: 1; min-width: 0; }
 .when b { display: block; font: 900 calc(20px * var(--k)) / 1.1 Vollkorn, Georgia, serif; }
 .when small, .cash small { color: var(--quiet); display: block; }
@@ -210,7 +212,7 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 .line span:first-child { width: 104px; font-size: calc(15px * var(--k)); }
 .ask { margin-bottom: 7px !important; font-weight: 700; }
 
-.over { position: absolute; inset: 0; z-index: 5; display: flex; overflow-y: auto; padding: calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom)); background: #231b1866; }
+.over { position: absolute; inset: 0; z-index: 5; display: flex; overflow-y: auto; padding: calc(12px + env(safe-area-inset-top) + var(--blur)) 12px calc(12px + env(safe-area-inset-bottom)); background: #231b1866; }
 .over:has(.foot) { scroll-padding-bottom: 100px; }
 .over:has(.foot .unsaved:not(:empty)) { scroll-padding-bottom: 150px; }
 .over.solid { background: var(--tan); }
