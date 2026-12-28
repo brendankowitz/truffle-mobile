@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactElement, type R
 import { GOAL, LABOUR, seasonOf, yearOf, YEARS } from '@game/content';
 import type { Block, GameState } from '@game/state';
 import { expectedPh } from '@game/ground';
-import { canHunt, hasFruit, HUNT_LABOUR } from '@game/step';
+import { canHunt, HUNT_LABOUR } from '@game/step';
 import { leanOf, nameOf } from '@render/layout';
 import { PAGES, type PageId } from '../../story/almanac';
 import { PEOPLE } from '../../story/people';
@@ -93,7 +93,7 @@ function Advice({ game, state, covered, saidRef }: { readonly game: Game; readon
 }
 
 function End({ game, state }: { readonly game: Game; readonly state: GameState }): ReactElement {
-  const { asked, ask } = useSure<string>(), wasted = hasFruit(state) && !state.sold && state.hunted.length === 0, unsold = laden(state.crop);
+  const { asked, ask } = useSure<string>(), wasted = state.labour >= HUNT_LABOUR && state.blocks.some((block) => canHunt(state, block)), unsold = laden(state.crop);
   // The question is what it asks and what had happened by then, so that after a hunt or a sale it is asked afresh.
   const question = `${state.season} ${unsold ? 'sell' : 'leave'} ${state.hunted.length}`, sure = asked === question;
   return (

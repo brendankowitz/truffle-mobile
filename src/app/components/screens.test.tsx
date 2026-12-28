@@ -1007,3 +1007,11 @@ it.each([['with a way chosen', 'rake', 'Back'], ['with none', null, 'Take the ba
   expect(screen.getByTestId('cash').closest('[inert]')).toBeNull();
   expect(screen.getByRole('button', { name: to })).toHaveFocus();
 });
+it.each([['labour and blocks to search are left', 2, 1, 'work'], ['no labour is left', 0, 1, 'on'], ['every block has been searched', 2, 0, 'on']] as const)('asks End season after a hunt that brought nothing home only where another could be had: %s', async (_, labour, left, then) => {
+  const run = fresh(), planted = run.blocks.filter((block) => block.tree !== null).map(({ id }) => id);
+  Object.assign(run, { labour, hunted: planted.slice(left), crop: { black: 0, over: 0, unripe: 0, rival: 0, quality: 1, way: 'rake' } satisfies Crop });
+  const { state } = await at(run, 'Kennel'), { season } = state;
+  tap('end');
+  expect(state.phase === 'work' && state.season === season ? 'work' : 'on').toBe(then);
+  if (then === 'work') expect(screen.getByTestId('end')).toHaveTextContent('Leave the truffles?');
+});
