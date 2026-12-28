@@ -24,7 +24,7 @@ jobs:
   # Every browser test, in both engines, spread over machines that have no graphics chip.
   phones:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
@@ -41,7 +41,7 @@ jobs:
       # which apt puts up with for ever. So a try that takes too long ends, and the next goes on with other mirrors and
       # with what has already arrived. A cache would not hold those packages, and Playwright advises against one.
       - name: Install the browser
-        timeout-minutes: 12
+        timeout-minutes: 15
         env:
           ENGINE: ${{ matrix.project == 'phone' && 'chromium' || 'webkit' }}
         run: |
