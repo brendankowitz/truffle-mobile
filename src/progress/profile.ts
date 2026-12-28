@@ -1,6 +1,6 @@
 /** What is kept between visits: the orchard that is open, the Almanac, the notebook and the settings. */
 import { isRecord, isWhole } from '@game/check';
-import { isCompanion, seasonOf, STOCKS } from '@game/content';
+import { GROUND, isCompanion, seasonOf, STOCKS } from '@game/content';
 import { APOLOGY } from '@game/events';
 import { readPh, yieldOf } from '@game/ground';
 import { NOTHING, type Carry } from '@game/newGame';
@@ -60,15 +60,27 @@ function fromFirst(run: unknown): unknown {
 }
 /** What a dog cost in versions 1 and 2, for the whole winter. */
 const HIRED = 750, HANDLER = 'Dog and handler';
-/** The flies of a winter in progress, which danced over any ripe block then. Over one that has a poor year they would mislead now. */
-function flies(blocks: unknown, seed: number, season: number): object {
-  if (!Array.isArray(blocks) || !isWhole(season, 0) || seasonOf(season) !== 'winter' || !Number.isFinite(seed)) return {};
-  return { blocks: blocks.map((block: unknown, id) => (isRecord(block) && block['flies'] === true && yieldOf({ seed, season }, id) === 'poor' ? { ...block, flies: false } : block)) };
+/**
+ * The last soil test, with the lime put on since. No release wrote that down, but it came in whole portions, so the ground still tells how many. Of the ground itself that says no more.
+ * A test is rounded by 0.05 at most, or down where that would hide a limit, so a portion shows as 0.25 or more. Less is from cards that sweeten the soil.
+ */
+function limed(block: Record<string, unknown>, season: number): object {
+  const { known, doses } = block, test = isRecord(known) ? known['ph'] : null;
+  if (!isRecord(known) || !isRecord(test)) return {};
+  const value = real(test['value']), at = real(test['at']), portions = Math.floor((real(block['ph']) - value + GROUND.drift * (season - at) + 0.051) / GROUND.topUp);
+  const added = doses === 0 ? 0 : Math.max(0, Math.round(portions * GROUND.topUp * 10) / 10);
+  return { known: { ...known, ph: { ...test, added } } };
+}
+/** Its blocks, none of which had a hunt of its own. In a winter in progress flies danced over any ripe one, and over one that has a poor year they would mislead now. */
+function blocksOf(blocks: unknown, seed: number, season: number): object {
+  if (!Array.isArray(blocks)) return {};
+  const winter = isWhole(season, 0) && seasonOf(season) === 'winter' && Number.isFinite(seed);
+  return { blocks: blocks.map((block: unknown, id) => (isRecord(block) ? { ...block, last: null, ...limed(block, season), ...(winter && block['flies'] === true && yieldOf({ seed, season }, id) === 'poor' ? { flies: false } : {}) } : block)) };
 }
 /** A run as version 2 saved it, with a winter that goes block by block. One morning stood for the whole orchard then, at two labour. */
 function fromSecond(run: unknown): unknown {
   if (!isRecord(run) || !('harvested' in run)) return run;
-  const { harvested, ...rest } = run, { phase, crop, blocks, years, news } = run, kept = { ...rest, ...flies(blocks, real(run['seed']), real(run['season'])) };
+  const { harvested, ...rest } = run, { phase, crop, blocks, years, news } = run, kept = { ...rest, ...blocksOf(blocks, real(run['seed']), real(run['season'])) };
   if (phase === 'hunt') {
     // Nothing had come of that morning yet, so it is as if nobody had set out: both labour are back, and what the dog cost.
     const back = isRecord(crop) && crop['way'] === 'hire' ? HIRED : 0, last: unknown = Array.isArray(years) ? years.at(-1) : null;

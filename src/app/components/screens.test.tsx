@@ -44,7 +44,7 @@ const orchard = (change: Partial<GameState>): GameState => Object.assign(newGame
 
 it.each([[7.4, true], [7.5, false], [8.3, false], [8.4, true]])('shows a tested pH of %f in red, %s, as it does all that costs a harvest', async (value, red) => {
   const run = orchard({ season: 1 });
-  Object.assign(run.blocks[5] ?? {}, { known: { ...run.blocks[5]?.known, ph: { value, at: 1 } } });
+  Object.assign(run.blocks[5] ?? {}, { known: { ...run.blocks[5]?.known, ph: { value, at: 1, added: 0 } } });
   await at(run);
   tap('block-5');
   expect(screen.getByText(value.toFixed(1)).classList.contains('red')).toBe(red);
@@ -876,7 +876,7 @@ it('asks who goes looking in one short line, so that the blocks above keep their
 it('leaves out of All a block that the last test read at the most a top-up goes to, and says so', async () => {
   const run = reach((s) => s.phase === 'work' && s.labour >= 3 && s.cash > 2_000 && s.blocks.filter((block) => block.tree !== null && !block.limed && block.topped === 0).length > 3);
   const open = run.blocks.filter((block) => block.tree !== null && !block.limed && block.topped === 0).map(({ id }) => id), [first = 0, second = 0] = open;
-  for (const block of run.blocks) block.known.ph = { value: block.id === first ? 8.6 : block.id === second ? 8.5 : 7.8, at: run.season };
+  for (const block of run.blocks) block.known.ph = { value: block.id === first ? 8.6 : block.id === second ? 8.5 : 7.8, at: run.season, added: 0 };
   const { game } = await at(run);
   click('Ground'); tap('job-top');
   expect(screen.getByText('Past 8.3 is too much. All skips 8.6')).toBeVisible();
@@ -889,7 +889,7 @@ it('leaves out of All a block that the last test read at the most a top-up goes 
 
 it('offers no All when every block that can be topped up is at the most, and takes back what was marked by hand', async () => {
   const run = reach((s) => s.phase === 'work' && s.labour >= 3 && s.cash > 2_000 && s.blocks.some((block) => block.tree !== null && !block.limed && block.topped === 0));
-  for (const block of run.blocks) block.known.ph = { value: 8.6, at: run.season };
+  for (const block of run.blocks) block.known.ph = { value: 8.6, at: run.season, added: 0 };
   const { game } = await at(run);
   click('Ground'); tap('job-top');
   expect(screen.getByTestId('all')).toBeDisabled();

@@ -83,8 +83,8 @@ it.each<readonly [string, (state: GameState) => void]>([
 
 type Edit = (state: GameState) => void;
 const each = (state: GameState, change: (block: Block) => void): void => { state.blocks.forEach(change); };
-const planted: Edit = (s) => { s.season = 9; each(s, (b) => { Object.assign(b, { tree: 'oak', stock: 'certified', planted: 4, tended: true }); b.known.ph = { value: 7.8, at: 8 }; b.known.roots = { lo: 40, hi: 50, at: 8 }; }); };
-const later = (season: number, more: Edit = () => undefined): Edit => (s) => { planted(s); s.season = season; each(s, (b) => { b.known.ph = { value: 7.8, at: season - 1 }; }); s.dog = { ...newDog(), lessons: 1 }; more(s); };
+const planted: Edit = (s) => { s.season = 9; each(s, (b) => { Object.assign(b, { tree: 'oak', stock: 'certified', planted: 4, tended: true }); b.known.ph = { value: 7.8, at: 8, added: 0 }; b.known.roots = { lo: 40, hi: 50, at: 8 }; }); };
+const later = (season: number, more: Edit = () => undefined): Edit => (s) => { planted(s); s.season = season; each(s, (b) => { b.known.ph = { value: 7.8, at: season - 1, added: 0 }; }); s.dog = { ...newDog(), lessons: 1 }; more(s); };
 const BRANCHES: readonly (readonly [string, Edit, RegExp])[] = [
   ['overdrawn', (s) => { s.cash = -1; }, /overdrawn/],
   ['the first day', () => undefined, /The soil is sour/],
@@ -102,7 +102,7 @@ const BRANCHES: readonly (readonly [string, Edit, RegExp])[] = [
   ['money running out', later(21, (s) => { s.cash = 100; }), /money lasts 0 seasons/],
   ['the kilos are in', later(21, (s) => { s.bestKg = 20; }), /Now clear the loan/],
   ['restaurants signing', later(22, (s) => { s.bestKg = 3; }), /restaurants are signing/],
-  ['sour under the trees', later(9, (s) => { (s.blocks[0] as Block).known.ph = { value: 7.2, at: 8 }; }), /1 block is below pH 7\.5\. Top it up/],
+  ['sour under the trees', later(9, (s) => { (s.blocks[0] as Block).known.ph = { value: 7.2, at: 8, added: 0 }; }), /1 block is below pH 7\.5\. Top it up/],
   ['an old soil test', later(17, (s) => { each(s, (b) => { b.known.ph = null; }); }), /test the soil/],
   ['bare blocks', later(8, (s) => { (s.blocks[0] as Block).tree = null; }), /1 block is still bare/],
   ['no dog yet', later(9, (s) => { s.dog = null; }), /won’t need a dog/],

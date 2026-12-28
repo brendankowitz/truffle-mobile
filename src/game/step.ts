@@ -4,7 +4,7 @@ import { isWhole } from './check';
 import { BLOCKS, COSTS, CONTRACTS, FENCE, GROUND, IRRIGATION, isCompanion, JOBS, LABOUR, LAST_SEASON, LIFELINES, OFF_FARM, PUPPY, SALE, seasonOf, STOCKS, TOUR, TREES_A_BLOCK, yearOf, type Companion, type JobId, type Lifeline, type Stock, type Tree } from './content';
 import { findRate, NATURE, playWith, teach } from './dog';
 import { answer, begin, canChoose, happens, LABELS } from './events';
-import { cropOf, growGround, note, phShare, readPh, showFlies } from './ground';
+import { cropOf, growGround, note, phShare, readPh, showFlies, spread } from './ground';
 import { GRADES, type HuntResult } from './hunt';
 import { closeYear, creditLeft, goalMet, seasonCosts, sell, tourPays } from './money';
 import { between, book, clamp, roll, type Block, type GameState, type Sky, type Way } from './state';
@@ -68,22 +68,22 @@ function doJob(state: GameState, job: JobId, ids: readonly number[], tree: Tree,
   book(state, { lime: 'Lime', top: 'Lime', plant: 'Trees', soil: 'Soil tests', roots: 'Root tests', tend: 'Tending', traps: 'Spore traps', clear: 'Clearing' }[job], -bill.cash);
   for (const block of blocks) {
     const at = state.season;
-    if (job === 'lime') { block.ph += GROUND.heavy; block.doses += 1; block.limed = true; }
-    else if (job === 'top') { block.ph = Math.max(block.ph, Math.min(block.ph + GROUND.topUp, GROUND.cap)); block.topped += 1; block.doses = Math.max(1, block.doses); block.limed = true; }
+    if (job === 'lime') { block.ph += GROUND.heavy; spread(block, GROUND.heavy, at); block.doses += 1; block.limed = true; }
+    else if (job === 'top') { block.ph = Math.max(block.ph, Math.min(block.ph + GROUND.topUp, GROUND.cap)); spread(block, GROUND.topUp, at); block.topped += 1; block.doses = Math.max(1, block.doses); block.limed = true; }
     else if (job === 'plant') {
       const { roots: [lo, hi], rival, mating, room } = STOCKS[stock];
       block.tree = tree; block.stock = stock; block.planted = at; block.roots = between(state, lo, hi); block.unsoured = block.roots; block.room = Math.min(95, block.roots + room); block.mating = 50 + between(state, -mating, mating); block.rival = roll(state) < rival ? between(state, 25, 60) : 0;
       block.hurt = 0; block.brule = false; block.notes = []; block.known.roots = null; block.known.rival = null; block.known.mating = null;
       note(state, block, 'planted', block.ph);
       if (block.rival > 0) note(state, block, 'rival', block.rival);
-    } else if (job === 'soil') { block.known.ph = { value: readPh(block.ph), at }; block.known.water = { value: Math.round(block.water), at }; }
+    } else if (job === 'soil') { block.known.ph = { value: readPh(block.ph), at, added: 0 }; block.known.water = { value: Math.round(block.water), at }; }
     else if (job === 'roots') readRoots(state, block.id);
     else if (job === 'tend') block.tended = true;
     else if (job === 'traps') { block.mating += Math.sign(50 - block.mating) * Math.min(10, Math.abs(50 - block.mating)); if (block.known.mating !== null) block.known.mating = { value: Math.round(block.mating), at }; }
     else uproot(block);
   }
 }
-function uproot(block: Block): void { block.tree = null; block.stock = null; block.planted = null; block.roots = 0; block.unsoured = 0; block.room = 0; block.rival = 0; block.brule = false; block.flies = false; block.hurt = 0; block.known.roots = null; block.known.rival = null; block.known.mating = null; }
+function uproot(block: Block): void { block.tree = null; block.stock = null; block.planted = null; block.roots = 0; block.unsoured = 0; block.room = 0; block.rival = 0; block.brule = false; block.flies = false; block.hurt = 0; block.last = null; block.known.roots = null; block.known.rival = null; block.known.mating = null; }
 
 /** The weather of a season. In winter it is seen at once, and otherwise only when the season is over. */
 function weather(state: GameState): Sky {
@@ -176,6 +176,7 @@ function hunted(state: GameState, result: HuntResult | null): void {
   if (raked) { block.hurt = Math.min(0.8, block.hurt + 0.3); note(state, block, 'raked', 1); }
   block.given += kg;
   const ripe = weigh(kg * (raked ? 0.45 : 0.95 * home)), over = weigh(kg * (raked ? 0.1 : 0.05 * home));
+  block.last = { at: state.season, kg: weigh(ripe + over), way: crop.way };
   const quality = raked ? 0.85 : result === null ? 0.95 : 0.4 + 0.6 * Math.min(result.quality, GRADES.extra);
   // The black truffle of a basket brings what that of each morning would by itself. No other truffle is paid by its grade.
   crop.quality = crop.black + ripe > 0 ? (crop.quality * crop.black + quality * ripe) / (crop.black + ripe) : quality;

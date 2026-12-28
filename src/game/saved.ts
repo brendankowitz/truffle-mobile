@@ -22,6 +22,8 @@ function agrees(state: GameState): boolean {
   const { season, years, blocks, hunted, sold, crop } = state;
   if (season > LAST_SEASON || years.length !== yearOf(season) + 1 || years.some(({ year }, i) => year !== i)) return false;
   if (blocks.some(({ id, tree, stock, planted }, i) => id !== i || (tree === null) !== (stock === null) || (tree === null) !== (planted === null))) return false;
+  // A block tells of a hunt that was: in a winter so far, under the trees that stand there, and this winter's only where somebody has been.
+  if (blocks.some(({ id, planted, last }) => last !== null && (planted === null || last.at < planted || last.at > season || seasonOf(last.at) !== 'winter' || (last.at === season && !hunted.includes(id))))) return false;
   if (new Set(hunted).size !== hunted.length || !hunted.every((id) => isWhole(id, 0, BLOCKS - 1))) return false;
   // There is a basket in winter alone, and none once it is sold.
   if (crop !== null && (sold || seasonOf(season) !== 'winter')) return false;

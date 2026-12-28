@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { newDog } from './cards';
 import { BLOCKS, COMPANIONS, type JobId, type Stock, type Tree } from './content';
+import { expectedPh, readPh } from './ground';
 import { kiloPrice } from './money';
 import { newGame } from './newGame';
 import type { Block, Crop, GameState, Way } from './state';
@@ -117,6 +118,62 @@ describe('a top-up', () => {
   });
 });
 
+describe('the pH that the player can go by', () => {
+  const planted = (ph: number): { state: GameState; block: Block } => { const state = newGame(1); sown(state, 0); const block = at(state, 0); block.ph = ph; return { state, block }; };
+  it('is the last test and the lime since, until the next test', () => {
+    const { state, block } = planted(7.12), says = (): unknown => [block.known.ph?.added, expectedPh(block, state.season)];
+    job(state, 'top');
+    expect([block.known.ph, expectedPh(block, state.season)], 'nobody has tested').toEqual([null, null]);
+    block.ph = 7.12; pass(state); job(state, 'soil');
+    expect(says()).toEqual([0, 7.1]);
+    job(state, 'top');
+    expect(says()).toEqual([0.3, 7.4]);
+    for (let season = 0; season < 3; season += 1) { pass(state); job(state, 'top'); }
+    // The third of these is the first of a new year, and the one before it was one too many.
+    expect(says()).toEqual([0.6, 7.7]);
+    job(state, 'soil');
+    expect(says()).toEqual([0, readPh(block.ph)]);
+  });
+  it('keeps to the ground through six years of too much lime, for which the cap is taken each time', () => {
+    const { state, block } = planted(7.5);
+    job(state, 'soil');
+    for (let season = 0; season < 24; season += 1) {
+      job(state, 'top');
+      expect(expectedPh(block, state.season), `season ${season}`).toBe(readPh(Math.round(block.ph * 1_000) / 1_000));
+      pass(state);
+    }
+    expect(block.topped).toBe(0);
+    expect(block.ph).toBeGreaterThan(8.5);
+  });
+  it('counts each dressing before the trees', () => {
+    const state = newGame(1), block = at(state, 0);
+    block.ph = 6;
+    job(state, 'soil');
+    for (const ph of [6.6, 7.2, 7.8]) { job(state, 'lime'); expect(expectedPh(block, state.season)).toBe(ph); pass(state); }
+  });
+  it.each([[8.5, 8.6], [8.6, 8.6], [8.9, 8.9]])('goes from %f no higher than a top-up does, to %f', (ph, most) => {
+    const { state, block } = planted(ph);
+    job(state, 'soil'); job(state, 'top');
+    expect(expectedPh(block, state.season)).toBe(most);
+  });
+  it.each([[7.2, [7.5, 7.4, 7.4, 7.4]], [7.3, [7.6, 7.6, 7.6, 7.6, 7.5, 7.5, 7.5, 7.5, 7.4]], [8.1, [8.4, 8.4, 8.4, 8.4, 8.4, 8.4, 8.4, 8.4, 8.3]]] as const)('counts the rain once lime was put on: read as %f and topped up', (read, seasons) => {
+    const { state, block } = planted(read);
+    job(state, 'soil'); job(state, 'top');
+    expect(seasons.map((_, i) => expectedPh(block, state.season + i))).toEqual(seasons);
+  });
+  it.each([7.4, 7.5, 7.6, 8.3])('stays at the last test, %f, while nothing was added', (read) => {
+    const { state, block } = planted(read);
+    job(state, 'soil');
+    for (let i = 0; i < 12; i += 1) expect(expectedPh(block, state.season + i)).toBe(read);
+  });
+  it('does not move with what the player cannot see', () => {
+    const { state, block } = planted(7.2);
+    job(state, 'soil'); job(state, 'top');
+    block.ph = 6.1;
+    expect(expectedPh(block, state.season)).toBe(7.5);
+  });
+});
+
 describe('the cap on lime', () => {
   const orchard = (ph: number): GameState => {
     const state = newGame(1);
@@ -216,7 +273,7 @@ describe('a soil test', () => {
     const state = newGame(1);
     Object.assign(at(state, 0), { ph: 6.43, water: 57.6 });
     expect(spent(state, () => { job(state, 'soil', EVERY); })).toEqual([2, 500]);
-    expect(at(state, 0).known.ph).toEqual({ value: 6.4, at: 0 });
+    expect(at(state, 0).known.ph).toEqual({ value: 6.4, at: 0, added: 0 });
     expect(at(state, 0).known.water).toEqual({ value: 58, at: 0 });
     expect(spent(state, () => { job(state, 'soil'); })).toEqual([0, 0]);
   });
@@ -565,6 +622,47 @@ describe('a harvest', () => {
     const state = picked('hire');
     expect(state.years.at(-1)?.kg).toBeCloseTo(basket(state).black + basket(state).over, 10);
     expect([state.bestKg, state.firstTruffle, state.phase]).toEqual([state.years.at(-1)?.kg, 31, 'work']);
+  });
+});
+
+describe('what a block tells of its last hunt', () => {
+  const lastOf = (state: GameState, id = 0): Block['last'] => state.blocks[id]?.last ?? null;
+  it.each(['mudge', 'hire', 'rake'] as const)('is when it was, how, and what came home of it: %s', (way) => {
+    const state = ready('work');
+    expect(state.blocks.every(({ last }) => last === null)).toBe(true);
+    let before = 0;
+    for (const id of [0, 1]) {
+      hunt(state, id, way);
+      const { black, over } = basket(state), kg = Math.round((black + over - before) * 100) / 100;
+      expect(kg).toBeGreaterThan(0);
+      expect(lastOf(state, id)).toEqual({ at: state.season, kg, way });
+      before = black + over;
+    }
+    // Nobody has been anywhere else, and what comes after leaves it as it is.
+    expect(state.blocks.filter(({ last }) => last !== null).map(({ id }) => id)).toEqual([0, 1]);
+    const was = lastOf(state);
+    apply(state, { type: 'sell' });
+    expect(lastOf(state)).toEqual(was);
+  });
+  it('comes only once somebody is back, also with nothing', () => {
+    const state = ready('work'), block = state.blocks[0] as Block;
+    block.roots = 0;
+    apply(state, { type: 'harvest', way: 'hire', block: 0 });
+    expect([state.phase, lastOf(state)]).toEqual(['hunt', null]);
+    apply(state, { type: 'hunted', result: { found: 0, of: 1, quality: 0 } });
+    expect(lastOf(state)).toEqual({ at: state.season, kg: 0, way: 'hire' });
+  });
+  it('makes way for the next winter’s, and goes with the trees', () => {
+    const state = ready('work');
+    hunt(state, 0);
+    state.season += 4; state.hunted = []; state.labour = 6; state.crop = null;
+    hunt(state, 0, 'rake');
+    expect(lastOf(state)).toMatchObject({ at: state.season, way: 'rake' });
+    state.cash = 50_000; state.labour = 6; state.phase = 'work';
+    apply(state, { type: 'job', job: 'clear', blocks: [0] });
+    expect([state.blocks[0]?.tree, lastOf(state)]).toEqual([null, null]);
+    apply(state, { type: 'job', job: 'plant', blocks: [0], tree: 'hazel', stock: 'certified' });
+    expect([state.blocks[0]?.tree, lastOf(state)]).toEqual(['hazel', null]);
   });
 });
 

@@ -227,7 +227,7 @@ describe('a soil test', () => {
   it.each([[6.94, 6.9], [6.96, 6.9], [7, 7], [7.04, 7], [7.44, 7.4], [7.46, 7.4], [7.4999, 7.4], [7.5, 7.5], [7.96, 8], [8.26, 8.3], [8.3, 8.3], [8.3001, 8.4], [8.34, 8.4], [8.36, 8.4], [8.6, 8.6]])('reads pH %f as %f, never on the better side of a limit', (ph, read) => {
     const { state, block } = orchard('hazel', { ph }, 8);
     apply(state, { type: 'job', job: 'soil', blocks: [block.id] });
-    expect(block.known.ph).toEqual({ value: read, at: 8 });
+    expect(block.known.ph).toEqual({ value: read, at: 8, added: 0 });
     expect(phShare(read)).toBe(phShare(ph));
   });
 });

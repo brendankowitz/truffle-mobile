@@ -156,7 +156,7 @@ const scales = (lies: Partial<Crop>): Go => async (page, more) => {
 };
 
 /** The same orchard, with the first ten blocks at that pH, and just tested. */
-const limedTo = (state: GameState, ph: number): GameState => { for (const block of state.blocks.slice(0, 10)) Object.assign(block, { ph, known: { ...block.known, ph: { value: ph, at: state.season } } }); return state; };
+const limedTo = (state: GameState, ph: number): GameState => { for (const block of state.blocks.slice(0, 10)) Object.assign(block, { ph, known: { ...block.known, ph: { value: ph, at: state.season, added: 0 } } }); return state; };
 
 /** The interface breaks although the newest release has been fetched, over what is stored. */
 async function broken(page: Page, stored: string): Promise<void> {
