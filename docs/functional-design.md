@@ -288,7 +288,7 @@ Each notebook page ends with space for your own note. By the finale, *Patient Gr
 - **Trevor Limb:** sells lime and always recommends a bit more. He is right about 60% of the time.
 - **Beetle Bea:** a retired entomologist with strong views on traps.
 - **Gaston:** a retired truffle pig with a superb nose and no restraint.
-- **Mudge:** a one-eared rescue Kelpie cross with the deepest bond in the game.
+- **Mudge:** a big-eared rescue Kelpie cross with the deepest bond in the game.
 - **Biscotti:** a Lagotto who will not work in rain without an umbrella.
 - **Sterling Vance:** runs Aurum Ground Holdings, which promises investors guaranteed yields. He is impatient rather than evil, and skips the tests.
 

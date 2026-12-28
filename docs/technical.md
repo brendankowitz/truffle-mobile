@@ -4,7 +4,7 @@ How the game in [the functional design](functional-design.md) is built, and wher
 
 ## What analysing the design found
 
-The design was checked against itself before and while building. It is left as it was written. This is what did not add up, and what the game does about it.
+The design was checked against itself before and while building. It is left as it was written, but for Mudge's second ear, which the owner asked for. This is what did not add up, and what the game does about it.
 
 | The design says | The trouble | The game |
 |---|---|---|
@@ -33,7 +33,6 @@ The design was checked against itself before and while building. It is left as i
 | Rake | Finds 60% | Finds 40%, nearly half of it unripe |
 | Grants | 10 to 25% of the setup | One card, worth $1,500 |
 | Music | Tightens at harvest | The same single notes all year |
-| Mudge | One-eared | Has two ears. The owner chose this after seeing the pictures, where one ear looked like a mistake |
 | Who hunts for you | Mudge. Several dogs, and pigs that hunt, are left out of the first version | Mudge, a dachshund, a cavalier, a beagle or a piglet, one a run and all at $2,500. The owner asked for them later. See "The five companions" |
 | Event labels | True, Inspired, Tall tale | The buttons say "It happened", "Half and half" and "Tall tale" |
 
@@ -333,7 +332,7 @@ A window left open from before an update still writes the older version. Two rul
 `src/offline/worker.ts` is the service worker, and `release.ts` holds its decisions so that they can be tested. The build writes the worker to `sw.js` with a list of every file and its hash, the recordings in a list of their own (`listRelease` in `vite.config.ts`). `vite dev` has none.
 
 - **Once the title is up**, it fetches the whole game but the recordings, three files at a time. It goes to work only when all of them are there and match their hashes.
-- **Each release has its own cache**, and a page gets files of one release only, `index.html` too. Otherwise an older game could meet a newer save. The net is asked only when the phone has lost a file or its storage has not answered for three seconds.
+- **Each release has its own cache**, and a page gets files of one release only, `index.html` too. Otherwise an older game could meet a newer save. Only a recording that has changed and is not on the phone comes to an old window from the newer release. The net is asked only when the phone has lost a file or its storage has not answered for three seconds.
 - **A new release** is looked for at every start, and when the player comes back to a game that last looked an hour ago or more. It takes over when the game is closed everywhere, or when the player taps "A new version is ready" on the title. It never reloads a game being played.
 - **Old caches go** at a later start, once no other window or release wants them.
 - **Without a worker**, as in some private windows, the game loads as any page does.
