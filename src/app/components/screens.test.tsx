@@ -786,6 +786,6 @@ it('asks for blocks in words that hold for keys as much as for a finger', async 
   await at(run);
   click('Ground'); tap('job-soil');
   expect(screen.getByTestId('do')).toHaveTextContent('Pick the blocks');
-  click(/^Kennel/); tap('way-rake');
+  click(/^Kennel/); wait(); tap('way-rake');
   expect(screen.getByText('Pick a block. Bare rings and small flies are good signs.')).toBeVisible();
 });
