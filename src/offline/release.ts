@@ -153,7 +153,8 @@ export class Keeper {
   async tidy(): Promise<void> {
     const names = await this.#ours();
     await Promise.all(names.slice(0, Math.max(0, names.indexOf(this.#name))).map((name) => this.#caches.delete(name)));
-    if (!(await this.#caches.keys()).includes(this.#sounds)) return;
+    // After going back to an old one, the later release is still here and will want its recordings.
+    if ((await this.#ours()).some((name) => name !== this.#name) || !(await this.#caches.keys()).includes(this.#sounds)) return;
     const kept = await this.#caches.open(this.#sounds);
     for (const { url } of await kept.keys()) if (!this.#isListed(url.slice(this.#scope.href.length))) await kept.delete(url);
   }

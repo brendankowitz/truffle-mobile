@@ -215,6 +215,14 @@ describe('music and voices', () => {
     await heard(keeper(shelf, two, site), 'sound/b.mp3?v=2');
     expect(site).toHaveBeenLastCalledWith(`${HOME}sound/b.mp3?v=2`, expect.objectContaining({ integrity: 'sha256-c' }));
   });
+  it('of a later release stay as long as it does, after going back to an old one', async () => {
+    const shelf = new Shelf();
+    for (const which of [one, two]) { await keeper(shelf, which, net(which.version)).fill(); await keeper(shelf, which, net(which.version)).keepSounds(); }
+    await keeper(shelf, one, gone).tidy();
+    expect(kept(shelf)).toEqual(['sound/a.mp3?v=1', 'sound/b.mp3?v=1', 'sound/b.mp3?v=2']);
+    await keeper(shelf, two, gone).tidy();
+    expect(kept(shelf)).toEqual(['sound/a.mp3?v=1', 'sound/b.mp3?v=2']);
+  });
   it('are heard, though not kept, on a phone that is full, and go without one that is missing', async () => {
     const shelf = new Shelf(); shelf.room = 0;
     expect(await heard(keeper(shelf, one, net('one')), 'sound/a.mp3?v=1')).toBe('one sound/a.mp3?v=1');
