@@ -18,7 +18,7 @@ export const rivalShare = (rival: number): number => 1 - (rival / 100) * 0.7;
 /** Everything but the age of the trees and last summer. */
 export const vigour = (block: Block): number => phShare(block.ph) * (block.roots / 100) * matingShare(block.mating) * (1 - block.hurt);
 
-/** Kilograms of a full-grown block with perfect ground, in a year that is neither poor nor rich for it. */
+/** Kilograms of a full-grown block with perfect ground, before its year takes or adds a share. */
 const FULL = 7.5;
 /** What a block's year makes of its crop, and how often flies tell of it, on a still morning and on any other. */
 export const YIELDS = { poor: { share: 0.3, still: 0, other: 0 }, fair: { share: 0.9, still: 0.15, other: 0.1 }, rich: { share: 2.5, still: 0.9, other: 0.7 } } as const;
