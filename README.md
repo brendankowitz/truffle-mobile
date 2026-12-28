@@ -14,7 +14,7 @@ Sweeten sour soil, plant trees, raise a dog or a piglet, and dig up the first tr
 ## The game
 
 Mags Hale has left you Trufflewick: one hectare near Gisborne, New Zealand, a $30,000 loan, and a notebook with the word
-PATIENT on the front. You have ten orchard years, and one before them to get the ground ready. To win, bring in 20 kg of
+PATIENT on the front. You get one year to prepare the soil, then ten orchard years. To win, bring in 20 kg of
 black truffle in one winter and pay the loan back. It is played upright, on a phone, with one thumb.
 
 ![Three screens. The title: an orchard in autumn colours on a block of land, with Mudge sitting in front. The first job: all 20 blocks ticked for lime, which takes 4 labour and $1,300. The Kennel: Mudge, a dachshund, a cavalier, a beagle and a piglet side by side, with the piglet chosen for $2,500.](docs/screenshots/start.jpg)
