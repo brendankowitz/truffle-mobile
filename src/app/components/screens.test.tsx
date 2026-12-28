@@ -973,3 +973,28 @@ it('does not say that every planted block was searched where one was not', async
   await at(run, 'Kennel');
   expect(screen.getByText('Nothing more to dig this winter.')).toBeVisible();
 });
+/** A morning with the hired dog in the first block that can be searched, walked to its end. */
+const morning = async (game: Game): Promise<void> => {
+  tap('way-hire'); tap('block-6'); tap('setout');
+  await vi.waitFor(() => { expect(game.outing?.ready).toBe(true); });
+  const { hunt } = game.outing as Outing;
+  act(() => { hunt.over = true; game.seeFresh(); }); wait(); tap('done'); wait(); past();
+};
+it.each([['the last labour was spent', 1, 'market'], ['there is labour left', 4, null]])('gives the focus somewhere on coming home from a morning where %s', async (_, labour, to) => {
+  const { game } = await at(Object.assign(fresh(), { labour }), 'Kennel');
+  await morning(game);
+  expect(document.activeElement).toBe(to === null ? screen.getByRole('button', { name: 'Change or stop' }) : screen.getByTestId(to));
+});
+it.each([['at the choice of who goes', null], ['while a block is picked', 'way-rake']])('gives the focus back to the market button after Not yet, %s', async (_, way) => {
+  await at(fresh(), 'Kennel');
+  if (way !== null) { tap(way); tap('block-6'); }
+  act(() => { screen.getByTestId('market').focus(); }); tap('market'); wait();
+  act(() => { screen.getByTestId('keep').focus(); }); tap('keep'); wait();
+  expect(document.activeElement).toBe(screen.getByTestId('market'));
+});
+it('gives the focus to the panel after a sale made with no way chosen', async () => {
+  await at(fresh(), 'Kennel');
+  act(() => { screen.getByTestId('market').focus(); }); tap('market'); wait();
+  act(() => { screen.getByTestId('sell').focus(); }); tap('sell'); wait();
+  expect(document.activeElement).toHaveClass('panel');
+});
