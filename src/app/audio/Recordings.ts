@@ -72,7 +72,7 @@ export class Recordings {
     void this.#fetch(`music-${piece}`, context).then((sound) => {
       if (sound === null || this.#piece !== null || this.#wanted !== piece || this.#context !== context) return;
       this.#start(piece, sound, context, context.currentTime, this.#left.get(piece) ?? 0);
-    });
+    }).catch(() => undefined);
   }
   #start(piece: Piece, sound: AudioBuffer, context: AudioContext, at: number, offset: number): void {
     if (this.#music === null) return;
@@ -110,7 +110,7 @@ export class Recordings {
       source.onended = () => { gain.disconnect(); if (this.#voice === now) this.#voice = null; };
       source.start(at);
       this.lower(at - context.currentTime + sound.duration);
-    });
+    }).catch(() => undefined);
   }
   hush(): void {
     const voice = this.#voice, context = this.#context;

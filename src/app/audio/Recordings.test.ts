@@ -100,3 +100,10 @@ it('plays on with a new context, after the phone has taken the old one', async (
   wake(); await settle();
   expect(heard()).toEqual(['sound/music-warm.mp3?v=1']);
 });
+it('goes on where a sound that did come cannot be started', async () => {
+  const stray = vi.fn(); process.on('unhandledRejection', stray);
+  context.createBufferSource = () => { throw new Error('No more of them'); };
+  sound.play('warm'); sound.say('won'); await settle(); await settle();
+  process.off('unhandledRejection', stray);
+  expect([net.mock.calls.length, stray.mock.calls]).toEqual([2, []]);
+});
