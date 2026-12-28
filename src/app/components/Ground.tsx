@@ -27,7 +27,7 @@ function Holding({ game, state, held }: { readonly game: Game; readonly state: G
   const { job, blocks, tree, stock } = held, { labour, cash } = game.bill(), all = game.openBlocks?.length ?? 0;
   return (
     <div className="holding">
-      <div className="top"><Picture name={`icon-${job === 'top' ? 'lime' : job}`} /><div><b>{JOB_WORDS[job].name}</b><small>{game.capped.length > 0 ? `pH up 0.3. All skips ${GROUND.cap}, the most` : JOB_WORDS[job].does}</small></div><button type="button" className="link" onClick={() => { game.hold(null); }}>Back</button></div>
+      <div className="top"><Picture name={`icon-${job === 'top' ? 'lime' : job}`} /><div><b>{JOB_WORDS[job].name}</b><small>{game.capped.length > 0 ? `Past 8.3 is too much. All skips ${GROUND.cap}` : JOB_WORDS[job].does}</small></div><button type="button" className="link" onClick={() => { game.hold(null); }}>Back</button></div>
       {job === 'plant' && (
         <>
           <div className="picks trees" role="radiogroup" aria-label="Tree">{(Object.keys(TREES) as Tree[]).map((one) => <button key={one} type="button" role="radio" aria-checked={tree === one} onClick={() => { game.choose({ tree: one }); }}><b>{TREE_WORDS[one].name}</b><small>{TREE_WORDS[one].does}</small></button>)}</div>

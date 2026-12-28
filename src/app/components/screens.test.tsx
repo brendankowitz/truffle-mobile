@@ -801,7 +801,7 @@ it('leaves out of All a block that the last test read at the most a top-up goes 
   for (const block of run.blocks) block.known.ph = { value: block.id === first ? 8.6 : block.id === second ? 8.5 : 7.8, at: run.season };
   const { game } = await at(run);
   click('Ground'); tap('job-top');
-  expect(screen.getByText('pH up 0.3. All skips 8.6, the most')).toBeVisible();
+  expect(screen.getByText('Past 8.3 is too much. All skips 8.6')).toBeVisible();
   tap('all');
   expect(game.held?.blocks).not.toContain(first);
   expect(game.held?.blocks).toContain(second);
