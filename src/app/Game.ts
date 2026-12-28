@@ -208,7 +208,7 @@ export class Game {
     const { run } = this.profile;
     if (run === null) return;
     // A morning that was cut short is walked again.
-    this.state = run; this.tab = run.phase === 'work' && seasonOf(run.season) === 'winter' ? 'kennel' : 'ground'; this.sound('pluck'); this.#go('play');
+    this.state = run; this.tab = (run.phase === 'work' || run.phase === 'hunt') && seasonOf(run.season) === 'winter' ? 'kennel' : 'ground'; this.sound('pluck'); this.#go('play');
     if (run.phase === 'hunt') void this.#openHunt(false);
   }
   open(screen: 'almanac' | 'settings'): void { if (this.screen === 'title' || this.screen === 'play') this.#from = this.screen; if (screen === 'almanac') this.fresh = null; this.#go(screen); }

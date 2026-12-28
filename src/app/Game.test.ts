@@ -6,7 +6,7 @@ import { NATURE } from '@game/dog';
 import { FIELD, praise, pull, type Hunt, type Spot } from '@game/hunt';
 import { newGame } from '@game/newGame';
 import type { GameState, Phase } from '@game/state';
-import { apply, hasFruit } from '@game/step';
+import { apply, canHunt, hasFruit } from '@game/step';
 import { browserStore, KEY, newProfile, type Profile } from '@progress/profile';
 import { SoundEngine } from './audio/SoundEngine';
 import { reach, StageStub, store, stubMedia, type Kept } from './drive.testkit';
@@ -145,6 +145,12 @@ describe('saving', () => {
     game.begin();
     expect(game.state).toMatchObject({ cash: 72_500, dog: { name: 'mudge' } });
   });
+});
+
+it('goes on with a winter morning at the Kennel, where it was left from', async () => {
+  const run = winter(); apply(run, { type: 'harvest', way: 'hire', block: run.blocks.find((block) => canHunt(run, block))?.id ?? 0 });
+  const { game } = await playing(run);
+  expect([run.phase, game.tab]).toEqual(['hunt', 'kennel']);
 });
 
 describe('the pictures of a hunt', () => {
