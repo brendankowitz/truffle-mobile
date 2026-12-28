@@ -1,6 +1,6 @@
 /** The orchard on its slab of earth. It reads the state and never changes it. */
-import { Container, Graphics, GraphicsContext, Sprite, Text } from 'pixi.js';
-import { seasonOf, type Season } from '@game/content';
+import { Container, Graphics, GraphicsContext, Rectangle, Sprite, Text, Texture } from 'pixi.js';
+import { ALONG, seasonOf, type Season } from '@game/content';
 import { ageOf } from '@game/ground';
 import type { Block, GameState } from '@game/state';
 import type { Art } from './art';
@@ -47,12 +47,19 @@ export function tileOf(block: Block, season: number): string | null {
   return block.doses > 0 ? `tile-lime${Math.min(3, block.doses)}` : null;
 }
 
+/** The fence in front on either side of its gate, in two pictures, so that somebody can go between the posts: past the far one and behind the near one. It is cut where the lane in the middle comes out. */
+function halves(fence: Sprite): readonly [Sprite, Sprite] {
+  const { source, frame } = fence.texture, cut = fence.anchor.x * frame.width - (HALF.w * (ALONG / 2 + 0.14)) / fence.scale.x;
+  const part = (from: number, to: number): Sprite => { const one = new Sprite(new Texture({ source, frame: new Rectangle(frame.x + from, frame.y, to - from, frame.height) })); one.scale.copyFrom(fence.scale); one.anchor.set((fence.anchor.x * frame.width - from) / (to - from), fence.anchor.y); return one; };
+  return [part(0, cut), part(cut, frame.width)];
+}
+
 export class Orchard {
   readonly view = new Container();
   readonly #art: Art;
   readonly #life: Life; readonly #heavens: Heavens; readonly #passing: Passing;
   readonly #world = new Container();
-  readonly #land = new Sprite(); readonly #oldLand = new Sprite(); readonly #fence: readonly [Sprite, Sprite]; readonly #pipes: Sprite; readonly #gate: Sprite;
+  readonly #land = new Sprite(); readonly #oldLand = new Sprite(); readonly #fence: readonly Sprite[]; readonly #leaf: Sprite; readonly #pipes: Sprite; readonly #gate: Sprite;
   readonly #plots: Plot[] = [];
   readonly #weather = new Graphics();
   readonly #puffs: Puff[] = [];
@@ -72,7 +79,7 @@ export class Orchard {
   /** `seed` is a chance for looks alone. */
   constructor(art: Art, seed: number) {
     this.#art = art; this.#life = new Life(seed); this.#heavens = new Heavens(art);
-    this.#oldLand.alpha = 0; this.#fence = [art.sprite('fence-back'), art.sprite('fence-front')]; this.#pipes = art.sprite('irrigation'); this.#gate = art.sprite('gate-old');
+    this.#oldLand.alpha = 0; const back = art.sprite('fence-back'), [far, near] = halves(art.sprite('fence-front')); this.#leaf = art.sprite('fence-gate-shut'); this.#fence = [back, far, near, this.#leaf]; this.#pipes = art.sprite('irrigation'); this.#gate = art.sprite('gate-old');
     this.#shade.poly(CORNERS).fill({ color: 0x3b2a22 }).stroke({ color: INK, width: 2 }); this.#shade.alpha = 0;
     // Drawn once, for all of them.
     const fly = new GraphicsContext();
@@ -92,10 +99,10 @@ export class Orchard {
     }
     this.#gate.scale.set(0.62 / 3); this.#gate.position.set(-24, 166);
     this.#passing = new Passing(art, trees);
-    const { shadows, air, back, front } = this.#passing;
-    this.#world.addChild(this.#land, this.#oldLand, this.#shade, this.#pipes, back, this.#fence[0], floor, trees, shadows, this.#fence[1], this.#gate, front, air, this.#puffLayer, marks);
+    const { shadows, air, front } = this.#passing;
+    this.#world.addChild(this.#land, this.#oldLand, this.#shade, this.#pipes, this.#passing.back, back, floor, trees, shadows, far, this.#passing.gate, near, this.#leaf, this.#gate, front, air, this.#puffLayer, marks);
     this.view.addChild(this.#heavens.view, this.#world, this.#weather);
-    this.#lit = [this.#heavens.view, this.#land, this.#oldLand, this.#pipes, back, ...this.#fence, floor, trees, this.#gate, front, air];
+    this.#lit = [this.#heavens.view, this.#land, this.#oldLand, this.#pipes, this.#passing.back, ...this.#fence, floor, trees, this.#passing.gate, this.#gate, front, air];
     // Not only the ticker draws: a canvas of another size is drawn at once.
     this.#world.onRender = () => { this.#drawn = { x: this.#world.x, y: this.#world.y, scale: this.#world.scale.x }; };
   }
@@ -124,6 +131,7 @@ export class Orchard {
     }
     this.#oldLand.alpha = turns === 0 ? 0 : Math.max(0, this.#oldLand.alpha - seconds / turns); this.#oldLand.visible = this.#oldLand.alpha > 0;
     this.#heavens.draw(season, moment.sun, moment.clouds, seconds, turns, scene.title);
+    this.#art.dress(this.#leaf, moment.walker?.gate === true ? 'fence-gate-open' : 'fence-gate-shut');
     for (const fence of this.#fence) { fence.visible = state.fence; fence.alpha = look.below ? 0.35 : 1; }
     this.#pipes.visible = state.irrigation; this.#pipes.alpha = look.below ? 0.5 : 1;
     this.#art.dress(this.#gate, state.firstTruffle === null ? 'gate-old' : 'gate-new'); this.#gate.scale.set(0.62 / 3);
