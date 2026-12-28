@@ -227,8 +227,7 @@ describe('the version of a save', () => {
     it.each([['a day of work', 'before'], ['a morning out', 'hunt'], ['the market', 'market']] as const)('leaves no flies over a block that has a poor year, and all others: %s', (_, when) => {
       const met = new Set<string>();
       for (let seed = 1; seed <= 20; seed += 1) {
-        const run = structuredClone(runs[when]);
-        run.seed = seed;
+        const run = { ...structuredClone(runs[when]), seed };
         run.blocks.forEach((block, id) => { block.flies = id % 5 !== 0; });
         for (const { id, flies } of taken(run).blocks) { const year = yieldOf(run, id); met.add(year); expect(flies, `seed ${seed}, block ${id}, ${year}`).toBe(id % 5 !== 0 && year !== 'poor'); }
       }
