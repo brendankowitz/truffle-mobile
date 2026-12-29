@@ -1,0 +1,140 @@
+"""The Island That Smells of Cabbage: granite in the sea, turf as short as a carpet, and cabbages.
+
+It is a tale of one evening, so there is one of each picture. The slab and the blocks have the places and sizes of Gisborne's. docs/plans/looks.md tells what the look goes back to.
+Usage: island.py <out dir> <land | sky | sea | steam | patch-1 | patch-2> ...
+"""
+import math, random, sys
+from press import *
+import press
+from land import HX, HY, W, H, OX, OY, layer
+from living import over, save, W as SKY_W, H as SKY_H, BACK
+
+TURF, GRANITE = '#8fb05a', ('#a9a59d', '#b8b3a8', '#98958f', '#c3bdb0')
+LEAF, HEART, RIB, FLOWER = ('#6c8f80', '#86a892', '#a2bf9d'), '#b4c79f', '#dfe6cf', '#f0d43c'
+
+def cabbage(x, y, z, size, r, head=True):
+    """Blue-green leaves in rings round a pale head. Each has a stout rib, and the outer ones lie almost on the ground."""
+    for ring, (lean, n, long, off) in enumerate(((1.28, 7, .98, .2), (.92, 6, .92, .6), (.52, 5, .80, 0)) if head else ((1.30, 6, 1, .2), (.80, 5, .8, .5))):
+        for i in range(n):
+            t = math.tau * (i + off) / n + r.uniform(-.12, .12); q = lean + r.uniform(-.08, .08); l = size * long
+            way = Vector((math.sin(q) * math.cos(t), math.sin(q) * math.sin(t), math.cos(q))); up = Vector((-math.cos(q) * math.cos(t), -math.cos(q) * math.sin(t), math.sin(q))); foot = Vector((x, y, z + size * .06)) + Vector((way.x, way.y, 0)) * size * .10
+            ball(l * .5, foot + way * l * .5, LEAF[ring], (.11, .86, 1.0), rot=(0, q, t), rough=.13, size=.45 / size * .3, seed=i + size * 50)
+            if size > .2: tube([foot + way * l * a + up * l * b for a, b in ((.10, .060), (.50, .078), (.92, .050))], size * .030, RIB, tip=.4)
+    if head: ball(size * .46, (x, y, z + size * .42), HEART, (1, 1, .92), rough=.05, seed=3)
+    if head and size > .2: [tube([(x + size * .10 * math.cos(a), y + size * .10 * math.sin(a), z + size * .82), (x + size * .36 * math.cos(a), y + size * .36 * math.sin(a), z + size * .66), (x + size * .45 * math.cos(a), y + size * .45 * math.sin(a), z + size * .44)], size * .024, RIB, tip=.4) for a in (-1.5, -.7, .2, 1.4)]
+
+def wild(x, y, z, size, r):
+    """The cabbage of the island itself: few leaves, and tall yellow flowers."""
+    cabbage(x, y, z, size, r, head=False)
+    for i in range(3):
+        a = r.uniform(0, math.tau); h = size * r.uniform(1.7, 2.3); dx, dy = size * .4 * math.cos(a) + .04, size * .4 * math.sin(a); tube([(x, y, z), (x + dx, y + dy, z + h)], size * .045, '#8a9f62')
+        for k in range(6): ball(size * .15, (x + dx * (.72 + .06 * k) + r.uniform(-.14, .14) * size, y + dy * (.72 + .06 * k) + r.uniform(-.14, .14) * size, z + h * (.66 + .075 * k)), FLOWER, n=10)
+
+def loaf(w, h, bulge=.30, n=5):
+    """The front of a block of granite: frost and rain have rounded its corners."""
+    c = min(w, h) * bulge; return [(sx * (w / 2 - c) + c * math.cos(a), sy * (h / 2 - c) + c * math.sin(a)) for sx, sy, a0 in ((1, 1, 0), (-1, 1, math.pi / 2), (-1, -1, math.pi), (1, -1, 1.5 * math.pi)) for a in (a0 + math.pi / 2 * i / (n - 1) for i in range(n))]
+
+def thorn(x, y, h, r):
+    """The wind has combed it flat, and to one side."""
+    tube([(x, y, 0), (x + .02, y, h * .40), (x + .13, y + .02, h * .72), (x + .30, y + .04, h * .88)], .034, '#6f5f50', tip=.5)
+    for i in range(6): t = i / 5; ball(.15 - .055 * t, (x + .10 + .62 * t, y + .03 * math.sin(i * 2), h * (.93 + .06 * math.sin(i * 1.7))), ('#5f7f4a', '#6e8e52')[i % 2], (1.5, 1.05, .50), rough=.35, size=.35, seed=i + x)
+
+def land(out):
+    reset(); r = random.Random(21); stage(W, H, OX, OY, ground=False)
+    for z0, z1, col, i0, i1 in ((-.08, 0, TURF, .02, 0), (-.27, -.08, '#4a3a2e', .04, .02), (-1.46, -.27, '#5d5a56', .34, .09)): layer(z0, z1, col, r, i0, i1)
+    # The granite: courses of blocks like loaves, a finger of shade between them.
+    z = -.275
+    for course, h in enumerate((.25, .33, .28, .32)):
+        mid = z - h / 2; back = .05 + max(0, -mid - .3) * .20
+        for side in (False, True):
+            end = (HY if side else HX) - back; a = -end - r.uniform(0, .25)
+            while a < end - .08:
+                w = min(r.uniform(.42, .86), end - a) if a > -end else r.uniform(.42, .8); w = max(w, .16); m = a + w / 2; col = r.choice(GRANITE); deep = r.uniform(.05, .10)
+                m2 = max(-end + w / 2, m) if a < -end else m; front = [(px, py) for px, py in loaf(w - .025, h - .022)]
+                prism(front, deep, (HX - back - .04, m2, mid) if side else (m2, -HY + back + .04, mid), col, rot=(math.pi / 2, 0, math.pi / 2) if side else (math.pi / 2, 0, 0), top=.95); a = m2 + w / 2
+        z -= h
+    for _ in range(16):
+        side = r.random() < .5; a = r.uniform(-.92, .92); d = r.uniform(.12, .22); s = r.uniform(-.06, .06); p = (lambda u, z: (HX + .005, a * HY + u, z)) if side else (lambda u, z: (a * HX + u, -HY - .005, z)); tube([p(0, -.07), p(s, -.07 - d)], .011, '#cfc2a0', tip=.3)
+    # Surf breaks round the foot of it.
+    for side in (False, True):
+        end = (HY if side else HX) - .22
+        for i in range(17):
+            a = -end + 2 * end * i / 16; s = r.uniform(.10, .17); ball(s, (HX - .24, a, -1.46) if side else (a, -HY + .24, -1.46), '#f4f5ec', (1.1, 1.1, .72), rough=.18, size=.6, seed=i + side * 20)
+    for i in range(6): ball(.13, (HX - .22 - .02 * i, -HY + .22 + .02 * i, -1.44), '#f4f5ec', (1, 1, .8), rough=.18, seed=i + 50)
+    # The slope behind, yellow with the wild ones, the thorns on it, and the wall.
+    for x, y, s, high in ((-2.10, 3.02, .78, .42), (-1.20, 3.12, .70, .30), (-2.62, 2.40, .40, .30)): ball(1, (x, y, -.06), TURF, (s, s * .52, high), rough=.05, size=1.3, seed=x)
+    thorn(-2.10, 3.10, .92, r); thorn(-1.22, 3.16, .78, r)
+    for x, y, z, s in ((-2.42, 2.74, .20, .14), (-2.12, 2.76, .22, .13), (-1.84, 2.82, .22, .14), (-1.56, 2.78, .15, .13), (-1.30, 2.84, .14, .14), (-2.56, 2.40, .18, .14), (-2.24, 2.92, .30, .12), (-1.68, 2.98, .24, .12), (-1.40, 3.04, .20, .12)): wild(x, y, z, s, r)
+    for row in range(3):
+        a = -.02 + row * .05
+        while a < 2.40 - row * .06:
+            w = r.uniform(.13, .24); box((w - .012, .19 - row * .025, .098), (a + w / 2, 2.97 + r.uniform(-.012, .012), row * .100), r.choice(GRANITE), rot=(0, r.uniform(-.05, .05), 0), taper=.93); a += w
+    cabbage(-.62, 2.92, 0, .58, r); cabbage(.62, 2.72, 0, .30, r); cabbage(1.62, 2.76, 0, .24, r)
+    # The house, long and low, and the pot beside it, which is not low at all.
+    house = [box((.46, .92, .30), (0, 0, 0), '#b8b3a8'), prism([(-.28, 0), (.28, 0), (0, .19)], 1.0, (0, .50, .30), '#5f6870', rot=(math.pi / 2, 0, 0)), box((.02, .13, .22), (.232, .02, 0), '#3f6b73')]
+    house += [box((.02, .10, .10), (.232, y, .13), '#f6f1e2') for y in (-.30, .30)] + [box((.13, .11, .20), (0, y, .42), '#a9a59d') for y in (-.42, .42)]
+    group(house, (-2.34, 1.02, 0))
+    x, y = -2.33, -.30
+    for i in range(9): a = math.tau * i / 9; tube([(x + .30 * math.cos(a), y + .30 * math.sin(a), .03), (x + .06 * math.cos(a), y + .06 * math.sin(a), .07)], .030, ('#7a5a40', '#8d6a4c')[i % 2])
+    for i in range(11): a = math.tau * i / 11; ball(.050, (x + .20 * math.cos(a), y + .20 * math.sin(a), .09), ('#f0a13a', '#f6cf55')[i % 2], (.8, .8, 1.7), n=10)
+    lathe([(.0, .13), (.17, .15), (.27, .27), (.29, .42), (.25, .55), (.275, .60), (.275, .63), (.235, .63), (.23, .56), (.0, .56)], (x, y, 0), '#4c5254')
+    cyl(.235, .015, (x, y, .575), '#a9c07a')
+    for dx, dy, s in ((-.08, .06, .08), (.07, -.05, .09), (.05, .11, .06), (-.09, -.09, .06)): ball(s, (x + dx, y + dy, .59), HEART, (1, 1, .55), rough=.10, seed=dx)
+    for s in (-1, 1): tube([(x + .20, y + s * .20, .50), (x + .27, y + s * .27, .47), (x + .22, y + s * .24, .40)], .016, INK)
+    tube([(x + .02, y - .02, .60), (x - .10, y + .16, .92)], .020, '#b98a5a')
+    for i in range(22): side = r.random() < .5; ball(r.uniform(.03, .075), (2.40 + r.uniform(-.08, .08), r.uniform(-2.9, 2.7), -.01) if side else (r.uniform(-2.4, 2.3), -2.90 + r.uniform(-.08, .08), -.01), r.choice(GRANITE), (1.2, 1.1, .6), rough=.12, seed=i)
+    for x, y in ((2.40, 2.42), (2.42, 1.10), (-2.40, -1.55), (-2.36, -2.64), (.9, -2.88)): wild(x, y, 0, .09, r)
+    pull(f'{out}/cabbage-land.png', W, H, shadow=0, seed=3)
+
+def patch(out, size):
+    """A block of them, in place of its trees and with a tree's frame."""
+    reset(); r = random.Random(int(size)); stage(104, 104, 52, 82)
+    for x, y in ((-.24, .24), (.24, .24), (0, 0), (-.24, -.24), (.24, -.24)): cabbage(x, y, 0, (.105, .185)[int(size) - 1] * r.uniform(.92, 1.08), r)
+    pull(f'{out}/cabbage-patch-{size}.png', 104, 104, seed=7)
+
+def sky(out):
+    """Pale and wet, drawn out long by the wind. Below, there is light over the sea."""
+    top, low = np.array(rgb('#9fbfc4')), np.array(rgb('#f3ead0')); yy, xx = np.mgrid[0:SKY_H, 0:SKY_W].astype(np.float32); wob = press._wobble(SKY_H, SKY_W, 120, 5)
+    t = smooth(.36, .62, yy / 700 + np.sin((yy + xx * .05 + wob * 20) * math.tau / 23) * .22 + wob * .06)[..., None]
+    Image.fromarray(((top * (1 - t) + low * t)[:BACK].clip(0, 1) * 255).round().astype(np.uint8)).save(f'{out}/cabbage-sky-back.png')
+
+HORIZON = 440
+def sea(out):
+    """It takes the place of the hills. The horizon is level, as nowhere else; towards us the waves grow longer and further apart."""
+    ink_ = np.array(rgb(INK)); yy, xx = np.mgrid[0:SKY_H, 0:SKY_W].astype(np.float32); wob = press._wobble(SKY_H, SKY_W, 70, 9); im = np.zeros((SKY_H, SKY_W, 4)); below = yy - HORIZON
+    for y0, c in ((0, '#7fb0b0'), (62, '#6aa5a8'), (170, '#5b9499')): edge = below - y0 - (0 if y0 == 0 else 5 * np.sin(xx / 61 + y0) + wob * 3); im = over(im, np.array(rgb(c)), smooth(-1, 1, edge))
+    im = over(im, ink_, smooth(3.2, 1.4, np.abs(below)) * .9)
+    r = random.Random(8); y = 16
+    while y < 620:
+        # A comb: an arc of white foam with a line of ink under it, thin at both ends.
+        far = y / 620; long = 26 + 150 * far; x = r.uniform(-90, 60)
+        while x < SKY_W + 60:
+            u = (xx - x) / long; inside = np.clip(1 - u * u, 0, 1); crest = HORIZON + y - (3 + 13 * far) * inside + wob * 2; thick = (1.6 + 7.5 * far) * inside
+            m = np.abs(u) < 1; im = over(im, np.array(rgb('#f4f5ec')), smooth(1, -1, np.abs(yy - crest) - thick) * m); im = over(im, ink_, smooth(1, -.6, np.abs(yy - crest - thick - 1.2) - (.5 + 1.1 * far) * inside) * m * .8); x += long * r.uniform(2.6, 4.6)
+        y += 15 + 46 * far
+    # A rock with a green top, and a white lighthouse on it.
+    def shape(points, colour):
+        nonlocal im
+        from PIL import ImageDraw
+        m = Image.new('L', (SKY_W * 2, SKY_H * 2)); ImageDraw.Draw(m).polygon([(a * 2, b * 2) for a, b in points], fill=255); d = np.asarray(m.resize((SKY_W, SKY_H), Image.LANCZOS)) / 255.
+        o = Image.new('L', (SKY_W * 2, SKY_H * 2)); ImageDraw.Draw(o).line([(a * 2, b * 2) for a, b in points + points[:2]], fill=255, width=7, joint='curve'); im = over(over(im, np.array(rgb(colour)), d), ink_, np.asarray(o.resize((SKY_W, SKY_H), Image.LANCZOS)) / 255.)
+    x, y = 176, HORIZON + 20
+    shape([(x - 98, y), (x - 84, y - 26), (x - 58, y - 44), (x - 20, y - 60), (x + 22, y - 57), (x + 58, y - 34), (x + 82, y - 22), (x + 104, y)], '#a9a59d')
+    shape([(x - 62, y - 43), (x - 20, y - 60), (x + 22, y - 57), (x + 60, y - 33), (x + 36, y - 36), (x + 16, y - 42), (x - 12, y - 40), (x - 34, y - 35)], '#8fb05a')
+    for a, b, c, d in ((-52, -30, -44, -4), (-8, -38, -2, -6), (34, -34, 42, -4)): shape([(x + a, y + b), (x + c, y + d)], '#a9a59d')
+    shape([(x - 13, y - 56), (x - 9, y - 112), (x + 9, y - 112), (x + 13, y - 56)], '#f8f4e6'); shape([(x - 12, y - 112), (x - 12, y - 117), (x + 12, y - 117), (x + 12, y - 112)], '#f8f4e6'); shape([(x - 7, y - 117), (x - 7, y - 130), (x + 7, y - 130), (x + 7, y - 117)], '#f0d43c'); shape([(x - 9, y - 130), (x, y - 140), (x + 9, y - 130)], '#c5452f')
+    for k in range(9): a = x - 104 + 26 * k; u = np.hypot((xx - a) / 1.7, yy - y - 1) - 8 - 2 * math.sin(k * 2); im = over(over(im, np.array(rgb('#f4f5ec')), smooth(1, -1, u)), ink_, smooth(1.6, .4, np.abs(u)) * (yy > y) * .7)
+    save(f'{out}/cabbage-hills.png', over(im, np.array(rgb('#4f858b')), smooth(860, 1200, yy)))
+
+def steam(out):
+    """It leaves the pot at the lower left, and the wind takes it to the right. Paper and ink only, as the clouds."""
+    w, h = 420, 340; yy, xx = np.mgrid[0:h, 0:w].astype(np.float32); wob = press._wobble(h, w, 60, 4); x, y = xx + wob * 3, yy + press._wobble(h, w, 50, 14) * 3; ink_, white = np.array(rgb(INK)), np.array(rgb('#f1eee2'))
+    heads = [(36 + 330 * t ** 1.5, 306 - 250 * t ** .80 + 7 * math.sin(i * 2.3), 18 + 27 * math.sin(min(1, t * 1.2) * math.pi * .60) - 40 * max(0, t - .70)) for i, t in ((i, i / 13) for i in range(14))]
+    rounds = [np.hypot(x - a, y - b) - c for a, b, c in heads]; body = np.minimum.reduce(rounds); fade = smooth(w - 20, w - 190, xx); im = over(np.zeros((h, w, 4)), white, smooth(1, -1, body) * fade * .92); inside = smooth(0, -4, body)
+    for i in range(1, 13, 2):
+        a0, b0, c = heads[i]; a = np.arctan2(-(y - b0), x - a0); reach = np.clip(np.cos((a - 2.2) * .9), 0, 1) * (np.abs(a - 2.2) < 1.3); im = over(im, ink_, smooth(.6, -.6, np.abs(rounds[i] + 7) - 1.7 * reach) * (reach > .05) * inside * fade * .8)
+    save(f'{out}/cabbage-steam.png', over(im, ink_, smooth(.8, -.8, np.abs(body) - 1.9) * fade))
+
+if __name__ == '__main__':
+    out = sys.argv[1]
+    for name in sys.argv[2:]: kind, _, rest = name.partition('-'); {'land': land, 'sky': sky, 'sea': sea, 'steam': steam, 'patch': patch}[kind](out, *([rest] if rest else []))
