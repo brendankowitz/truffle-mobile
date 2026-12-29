@@ -1,5 +1,5 @@
 /** How the baked pictures were cut, and where their own point lies. */
-import { SEASONS, yearOf, type Season } from '@game/content';
+import { SEASONS, type Season } from '@game/content';
 import { ageOf, isFound, isUntouched } from '@game/ground';
 import type { Block, GameState } from '@game/state';
 import { isParched } from '@game/water';
