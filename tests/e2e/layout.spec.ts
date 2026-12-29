@@ -384,6 +384,23 @@ for (const large of [false, true]) for (const [width, height] of [[320, 568], [3
   await expect(page.locator(sheet('The farm stand'))).toBeVisible();
 });
 
+for (const [width, large] of [[320, true], [390, false]] as const) test(`the farm's words keep off the edge and can be read: ${width}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 844 });
+  await farmed(5, (run) => { run.farm.frames = [...HONEY]; })(page, { settings: { ...newProfile().settings, large } }); await drawn(page);
+  /** For each: how far its words are from the left edge, how much further they are from the left than from the right, and the least contrast. */
+  const read = (within: string): Promise<{ readonly left: number; readonly off: number; readonly contrast: number }[]> => page.locator(within).evaluateAll((all) => all.map((one) => {
+    const light = (color: string): number => (color.match(/[\d.]+/g) ?? []).slice(0, 3).map((n) => Number(n) / 255).map((n) => (n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4)).reduce((sum, n, i) => sum + n * ([0.2126, 0.7152, 0.0722][i] ?? 0), 0);
+    const box = one.getBoundingClientRect(), back = light(getComputedStyle(one).backgroundColor), words = [...one.querySelectorAll('b, small')];
+    const sides = words.map((word) => { const range = document.createRange(); range.selectNodeContents(word); const at = range.getBoundingClientRect(); return [at.left - box.left, box.right - at.right] as const; });
+    return { left: Math.min(...sides.map(([left]) => left)), off: Math.max(...sides.map(([left, right]) => Math.abs(left - right))), contrast: Math.min(...words.map((word) => { const ink = light(getComputedStyle(word).color); return (Math.max(ink, back) + 0.05) / (Math.min(ink, back) + 0.05); })) };
+  }));
+  for (const { left, contrast } of await read('[data-testid=asks]')) { expect(left).toBeGreaterThanOrEqual(56); expect(contrast).toBeGreaterThanOrEqual(4.5); }
+  await tap(page, 'asks'); await tap(page, 'frame-0'); const frames = await read('.frames button'); expect(frames).toHaveLength(8);
+  for (const { left, off, contrast } of frames) { expect(left).toBeGreaterThanOrEqual(3); expect(off).toBeLessThanOrEqual(3); expect(contrast).toBeGreaterThanOrEqual(4.5); }
+  await tap(page, 'farm-back'); await awake(page); await page.getByTestId('stand').dispatchEvent('click');
+  for (const { left, contrast } of await read('.yard .tile')) { expect(left).toBeGreaterThanOrEqual(56); expect(contrast).toBeGreaterThanOrEqual(4.5); }
+});
+
 // Where the land has no room for it, a line above the jobs stands for the animal, and keeps no job from the finger.
 for (const large of [false, true]) for (const [width, height] of [[320, 568], [360, 560], [667, 375], [844, 390], [390, 844]] as const) test(`an animal can be met, and every job be reached: ${width}x${height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
   await page.setViewportSize({ width, height });

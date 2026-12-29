@@ -4,15 +4,22 @@ import { FARM, seasonOf, THINGS, type Thing } from '@game/content';
 import { asksOf, canBox, costOf, isGrown, mostKept, type Ask } from '@game/farm';
 import type { GameState } from '@game/state';
 import { nameOf } from '@render/layout';
+import { thingOf } from '@render/urls';
 import { ASKS, FRAME_WORDS, NUMBERS, THING_WORDS } from '../../story/farm';
 import type { Game } from '../Game';
 import { count, dollars } from '../words';
-import { Sheet } from './Parts';
+import { Picture, Sheet } from './Parts';
 import { useSure } from './useSure';
 
 interface Props { readonly game: Game; readonly state: GameState }
+/** A thing as it stands on the land, but the sheep instead of their trough. */
+const thing = (state: GameState, what: Thing): ReactElement => <Picture name={what === 'sheep' ? 'farm-sheep-stand-right' : thingOf(state, what)} />;
+export const stand = ({ farm, wild }: GameState): ReactElement => <Picture name={farm.jars > 0 || Object.keys(wild.photos).length > 0 ? 'farm-stand-goods' : 'farm-stand-empty'} />;
+export const asking = (state: GameState, ask: Ask): ReactElement => (ask === 'shelf' ? stand(state) : thing(state, ask === 'graze' ? 'sheep' : 'hives'));
+/** Two pegs and a string, as on the land. */
+const Pegs = (): ReactElement => <svg viewBox="0 0 46 46" className="pegs" aria-hidden="true"><path d="M8 30Q24 27 38 15" fill="none" stroke="#231b18" strokeWidth="1.6" /><path d="M5.5 24h5v14h-5zM35.5 9h5v14h-5z" fill="#b98a5a" stroke="#231b18" strokeWidth="1.6" strokeLinejoin="round" /></svg>;
 /** The question of the season, in the place of the advice. */
-export const AskLine = ({ game, ask }: { readonly game: Game; readonly ask: Ask }): ReactElement => <button type="button" className="advice asks" data-testid="asks" onClick={() => { game.openFarm(ask); }}><span><small>{ASKS[ask].about}</small><b>{ASKS[ask].line}</b></span></button>;
+export const AskLine = ({ game, state, ask }: Props & { readonly ask: Ask }): ReactElement => <button type="button" className="advice asks" data-testid="asks" onClick={() => { game.openFarm(ask); }}>{asking(state, ask)}<span><small>{ASKS[ask].about}</small><b>{ASKS[ask].line}</b></span></button>;
 
 export function Farmyard({ game, state }: Props): ReactElement | null {
   const { beside } = game, { farm } = state;
@@ -46,7 +53,7 @@ function All({ game, state }: Props): ReactElement {
     <Sheet title="The farm stand" kicker="Beside the orchard" name="yard">
       <p data-testid="goods">{goods.length === 0 ? 'The shelf is empty. It sells honey, and postcards of the animals you photograph.' : `On the shelf: ${goods.join(' and ')}.`}</p>
       <p className="aside">{early ? 'There is room beside it for two things. They can come from the spring of year 1 on.' : 'There is room beside it for two things out of three. Nothing here is needed to win.'}</p>
-      <div className="tiles">{asksOf(state).map((ask) => <button key={ask} type="button" className="tile wide sure" data-testid={`ask-${ask}`} onClick={() => { game.openFarm(ask); }}><span><b>{ASKS[ask].about}</b><small>{ASKS[ask].line}</small></span></button>)}{places.map((place, at) => <button key={at} type="button" className="tile wide" data-testid={`place-${at}`} disabled={early} onClick={() => { game.openFarm(at === 0 ? 0 : 1); }}><span><b>{place === null ? 'An empty place' : THING_WORDS[place.what].name}</b><small>{place === null ? early ? 'From next spring' : 'Room for one thing' : standing(state, place.what)}</small></span></button>)}</div>
+      <div className="tiles">{asksOf(state).map((ask) => <button key={ask} type="button" className="tile wide sure" data-testid={`ask-${ask}`} onClick={() => { game.openFarm(ask); }}>{asking(state, ask)}<span><b>{ASKS[ask].about}</b><small>{ASKS[ask].line}</small></span></button>)}{places.map((place, at) => <button key={at} type="button" className="tile wide" data-testid={`place-${at}`} disabled={early} onClick={() => { game.openFarm(at === 0 ? 0 : 1); }}>{place === null ? <Pegs /> : thing(state, place.what)}<span><b>{place === null ? 'An empty place' : THING_WORDS[place.what].name}</b><small>{place === null ? early ? 'From next spring' : 'Room for one thing' : standing(state, place.what)}</small></span></button>)}</div>
       <Back game={game} />
     </Sheet>
   );
@@ -62,7 +69,7 @@ function Place({ game, state, at }: Props & { readonly at: 0 | 1 }): ReactElemen
         : there !== null && <p>{back > 0 ? `If they go, ${dollars(back)} comes back. It is taken off the price of what comes instead.` : 'If they go, nothing comes back, and new ones need two years again.'}</p>}
       <div className="tiles">{others.map((what) => {
         const cost = costOf(state, at, what), price = FARM.price[what] - back, sure = asked === what;
-        return <button key={what} type="button" className={`tile wide ${sure ? 'sure' : ''}`} data-testid={`put-${what}`} disabled={cost === null} onClick={(event) => { ask(event, what, () => { game.do({ type: 'place', at, what }); }); }}><span><b>{sure ? `${price < 0 ? 'Change to' : 'Buy'} ${THING_WORDS[what].name.toLowerCase()}?` : `${THING_WORDS[what].name}, ${price < 0 ? `${dollars(-price)} back` : dollars(price)}`}</b><small>{cost === null ? 'Not enough cash' : `${THING_WORDS[what].does} No labour.`}</small></span></button>;
+        return <button key={what} type="button" className={`tile wide ${sure ? 'sure' : ''}`} data-testid={`put-${what}`} disabled={cost === null} onClick={(event) => { ask(event, what, () => { game.do({ type: 'place', at, what }); }); }}>{thing(state, what)}<span><b>{sure ? `${price < 0 ? 'Change to' : 'Buy'} ${THING_WORDS[what].name.toLowerCase()}?` : `${THING_WORDS[what].name}, ${price < 0 ? `${dollars(-price)} back` : dollars(price)}`}</b><small>{cost === null ? 'Not enough cash' : `${THING_WORDS[what].does} No labour.`}</small></span></button>;
       })}</div>
       {there !== null && !settled && <button type="button" className={`go whole ${asked === 'none' ? 'hot' : 'dim'}`} data-testid="put-none" onClick={(event) => { ask(event, 'none', () => { game.do({ type: 'place', at, what: null }); }); }}>{asked === 'none' ? 'Really give them up?' : 'Give them up'}<small>{back > 0 ? `${dollars(back)} back` : 'Nothing comes back'}</small></button>}
       <Back game={game} />

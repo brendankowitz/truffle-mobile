@@ -68,6 +68,13 @@ it('gives the focus back to what opened it, however far somebody went in, and to
   act(() => { game.go('farm'); }); by('yard'); by('ask-crowded'); tap('farm-back'); expect(screen.getByTestId('yard')).toHaveFocus();
   by('yard'); by('place-1'); tap('farm-back'); expect(screen.getByTestId('yard')).toHaveFocus();
 });
+it('has a picture of its own for every question and everything that stands there', async () => {
+  const shown = (id: string): string => /farm-[^./]*/.exec(screen.getByTestId(id).querySelector('img')?.src ?? '')?.[0] ?? '';
+  const { game, run } = await at(5, (state) => { hives(state); state.farm.boxes = 3; state.farm.frames = [...RIPE]; }); expect(shown('asks')).toBe('farm-hive-3');
+  act(() => { game.go('farm'); }); expect(shown('yard')).toBe('farm-hive-3'); act(() => { run().farm.frames = null; run().farm.jars = 4; game.openFarm('all'); });
+  expect([shown('yard'), shown('place-0'), shown('place-1')]).toEqual(['farm-stand-goods', 'farm-hive-3', '']); expect(screen.getByTestId('place-1').querySelector('svg')).toBeInTheDocument();
+  tap('place-1'); expect([shown('put-sheep'), shown('put-shelter')]).toEqual(['farm-sheep-stand-right', 'farm-shelter-young']);
+});
 it('ends a season whatever is asked', async () => { const { run } = await at(5, (state) => { hives(state); state.farm.frames = [...RIPE]; }); expect(screen.getByTestId('asks')).toBeVisible(); tap('end'); expect(run().phase).not.toBe('work'); });
 it('shows and says of every frame whether it is ripe, and takes what was taken', async () => {
   const { run } = await at(5, (state) => { hives(state); state.farm.frames = [...RIPE]; }); tap('asks');

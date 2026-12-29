@@ -1,11 +1,11 @@
 /** The farm stand, and what stands on the two places beside the orchard. */
 import { Container, Graphics, Sprite } from 'pixi.js';
-import { FARM, seasonOf, type Thing } from '@game/content';
-import { isGrown } from '@game/farm';
+import { FARM, seasonOf } from '@game/content';
 import type { GameState } from '@game/state';
 import type { Art } from './art';
 import { sheepAt } from './flock';
 import { BESIDE, HALF } from './layout';
+import { thingOf } from './urls';
 
 const INK = 0x231b18, PAPER = 0xf6eeda, WOOD = 0xb98a5a;
 /** The trough is a little up the strip, and the sheep have the rest. */
@@ -17,7 +17,6 @@ function pegs(): Graphics {
   return to;
 }
 interface Spot { readonly all: Container; readonly thing: Sprite; readonly pegs: Graphics; readonly sheep: readonly Sprite[]; readonly bees: Graphics }
-const pictureOf = (state: GameState, what: Thing): string => (what === 'hives' ? `farm-hive-${state.farm.boxes}` : what === 'sheep' ? 'farm-trough' : `farm-shelter-${isGrown(state) ? 'grown' : 'young'}`);
 export class Beside {
   readonly view = new Container({ label: 'beside' });
   readonly #art: Art; readonly #spots: readonly Spot[];
@@ -34,7 +33,7 @@ export class Beside {
     this.#spots.forEach(({ thing, pegs, sheep, bees }, i) => {
       const what = i === 0 ? null : places[i - 1]?.what ?? null, along = what === 'sheep' ? TROUGH : 0;
       pegs.visible = i > 0 && what === null && state.season >= FARM.from; thing.visible = i === 0 || what !== null;
-      if (thing.visible) { this.#art.dress(thing, what === null ? `farm-stand-${goods ? 'goods' : 'empty'}` : pictureOf(state, what)); thing.position.set(along * HALF.w, -along * HALF.h); }
+      if (thing.visible) { this.#art.dress(thing, what === null ? `farm-stand-${goods ? 'goods' : 'empty'}` : thingOf(state, what)); thing.position.set(along * HALF.w, -along * HALF.h); }
       sheep.forEach((one, which) => { one.visible = what === 'sheep'; if (!one.visible) return; const { picture, along: on } = sheepAt(which === 0 ? 0 : 1, time); this.#art.dress(one, picture); one.position.set(on * HALF.w, -on * HALF.h); });
       // Few of them in winter, and none where nothing may move.
       bees.clear();
