@@ -77,7 +77,8 @@ export class Recordings {
     const piece = this.#wanted, context = this.#context;
     if (piece === null || context === null || this.#waits !== null) return;
     void this.#fetch(`music-${piece}`, context).then((sound) => {
-      if (sound === null || this.#piece !== null || this.#wanted !== piece || this.#context !== context) return;
+      // Somebody may have left it meanwhile and come back, and then it waits anew.
+      if (sound === null || this.#piece !== null || this.#wanted !== piece || this.#context !== context || this.#waits !== null) return;
       this.#start(piece, sound, context, context.currentTime, this.#left.get(piece) ?? 0, FADE);
     }).catch(() => undefined);
   }
