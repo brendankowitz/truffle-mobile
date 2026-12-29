@@ -1,6 +1,6 @@
 """Writes what was baked as the small files the game loads. Usage: pack.py <bake dir> <art dir> [public dir]
 
-Only what is in the bake directory is written. A picture of one place only (plenty-…) is packed like the one it stands for. Pictures already in the art directory keep their files and their entries, and icons in the public directory stay when theirs were not baked."""
+Only what is in the bake directory is written. A picture of one place only (plenty-…, canterbury-…, cabbage-…) is packed like the one it stands for. Pictures already in the art directory keep their files and their entries, and icons in the public directory stay when theirs were not baked."""
 import json, os, sys
 import numpy as np
 from PIL import Image
@@ -19,9 +19,9 @@ def flat(im, colours=20, rare=6, steps=6):
 if os.path.exists(f'{out}/frames.json'): frames = {k: v for k, v in json.load(open(f'{out}/frames.json')).items() if os.path.exists(f'{out}/{k.split(":")[0]}.webp')}
 for name in sorted(os.listdir(src)):
     if not name.endswith('.png') or name.startswith('_') or name.startswith('app'): continue
-    im = Image.open(f'{src}/{name}').convert('RGBA'); key = name[:-4]; what = key.removeprefix('plenty-'); ox = oy = 0; w, h = im.size
+    im = Image.open(f'{src}/{name}').convert('RGBA'); key = name[:-4]; what = key.removeprefix('plenty-').removeprefix('canterbury-').removeprefix('cabbage-'); ox = oy = 0; w, h = im.size
     if what.startswith(('sky', 'face', 'hunt-ground')): im = im.convert('RGB')
-    elif not what.startswith(('dog', 'idle', 'icon', 'kennel', 'truffle', 'walk')):
+    elif not what.startswith(('dog', 'idle', 'icon', 'kennel', 'truffle', 'walk', 'wild')):
         # Empty margins cost memory on the graphics chip. What was cut off is written down.
         box = im.getbbox(); ox, oy = box[:2]; im = im.crop(box)
     if what.startswith(('land', 'fence', 'irrigation')): im = im.resize((im.width * 2 // 3, im.height * 2 // 3), Image.LANCZOS); ox, oy, w, h = (v * 2 / 3 for v in (ox, oy, w, h))
@@ -29,6 +29,7 @@ for name in sorted(os.listdir(src)):
     quality, alpha = 82, 90
     if what.startswith('dog'): quality, alpha = 28 if what.endswith(('trot', 'sniff')) else 40, 25
     if what.startswith(('sun', 'hills', 'cloud')) or what.startswith('sky') and what.endswith('back'): quality, alpha = 50, 20 if what.startswith('sun') else 60
+    if what.startswith('wild'): quality, alpha = 58, 60   # large, and many of them
     if os.path.exists(f'{src}/{key}.json'): quality, alpha = 95, 100   # a patch lies in a picture that was packed before, and may not show
     if what.startswith('walk'): flat(im).save(f'{out}/{key}.webp', lossless=True, quality=100, method=6)
     else: im.save(f'{out}/{key}.webp', quality=quality, method=6, alpha_quality=alpha)

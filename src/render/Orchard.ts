@@ -5,8 +5,8 @@ import { expectedPh } from '@game/ground';
 import type { Block, GameState } from '@game/state';
 import type { Art } from './art';
 import { Heavens } from './Heavens';
-import { isWild, sizeOf, tileOf, treeOf, wildLand } from './framed';
-import { BACK_TO_FRONT, fitOf, goesUnder, HALF, limeOn, placeOf, rootsOf, type Point, type Room } from './layout';
+import { growthOf, isWild, sizeOf, tileOf, treeOf, wildLand } from './framed';
+import { BACK_TO_FRONT, fitOf, goesUnder, HALF, limeOn, perchOf, placeOf, rootsOf, type Perch, type Point, type Room } from './layout';
 import { Life, type Moment } from './life';
 import { Passing } from './Passing';
 import { crownOf, dropAt, KINDS, specksOf, standing, TANK, type Drop, type Fall, type Ground, type Kind, type Shower, type Stand, type Surface } from './rain';
@@ -155,6 +155,8 @@ export class Orchard {
   /** And back: the middle of a block on the screen, how far it is from there to its top corner, and whether its label goes under it. */
   spotOf(id: number): Spot { const { scale, position } = this.#world, { h, top, bottom } = this.#room, at = placeOf(id), y = position.y + at.y * scale.y, up = HALF.h * scale.y; return { x: position.x + at.x * scale.x, y, up, under: goesUnder(y - up - top, h - bottom - y - up) }; }
 
+  perch(): Perch | null { return perchOf(this.#room); }
+
   /** Returns the season that is on the picture, which behind the title need not be the one of `state`. */
   draw(state: GameState, look: Look, seconds: number): Season {
     for (const one of this.#world.children) if (one !== this.#passing.clouds) one.renderable = !look.away;
@@ -211,16 +213,18 @@ export class Orchard {
   #plot(state: GameState, block: Block, look: Look, { show }: Moment): void {
     const plot = this.#plots[block.id];
     if (plot === undefined) return;
-    const { below } = look, { known } = block, change = show?.trees[block.id], tile = change === undefined ? tileOf(block, state.season) : 'tile-planted', size = show?.size ?? sizeOf(block, state.season), tree = change === undefined ? treeOf(block, state.season) : change.now, open = look.open === null || look.open.includes(block.id), marked = look.marked.includes(block.id), chosen = look.chosen === block.id, focused = look.focused === block.id, done = below ? undefined : look.searched.get(block.id), searched = done !== undefined;
+    const { below } = look, { known } = block, change = show?.trees[block.id], tile = change === undefined ? tileOf(block, state.season) : 'tile-planted', size = show?.size ?? sizeOf(block, state.season), tree = change === undefined ? treeOf(block, state.season) : change.now, growth = change === undefined ? growthOf(block, state.season) : 1, open = look.open === null || look.open.includes(block.id), marked = look.marked.includes(block.id), chosen = look.chosen === block.id, focused = look.focused === block.id, done = below ? undefined : look.searched.get(block.id), searched = done !== undefined;
     const mid = known.roots === null ? 0 : (known.roots.lo + known.roots.hi) / 2, bad = known.rival !== null && known.rival.hi > 0, acid = expectedPh(block, state.season), ph = acid === null ? '' : `${(known.ph?.added ?? 0) > 0 ? '~' : ''}${acid.toFixed(1)}`;
     const lime = look.lime === null ? { of: 0, left: 0 } : limeOn(block, look.lime, state.season);
-    const shown = [below, tile, tree, block.brule, block.flies, open, marked, chosen, searched, done, focused, look.clues, look.open === null, lime.of, lime.left, block.limed, mid, bad, ph, change?.was].join();
+    const shown = [below, tile, tree, growth, block.brule, block.flies, open, marked, chosen, searched, done, focused, look.clues, look.open === null, lime.of, lime.left, block.limed, mid, bad, ph, change?.was].join();
     if (shown !== plot.shown) {
       plot.shown = shown;
       plot.tile.visible = !below && tile !== null; if (tile !== null) this.#art.dress(plot.tile, tile);
       plot.dust.visible = !below && change === undefined && block.limed;
       this.#pips(plot, lime);
       plot.ring.visible = !below && block.brule && size > 0;
+      // About the point that it stands on, so that its foot and its shadow stay where they are.
+      plot.stand.scale.set(growth);
       plot.tree.visible = tree !== null; if (tree !== null) this.#art.dress(plot.tree, tree);
       plot.gone.visible = change !== undefined && change.was !== null; if (change !== undefined && change.was !== null) this.#art.dress(plot.gone, change.was);
       plot.stand.alpha = below ? 0.09 : look.clues === 'plain' ? 0.22 : look.open !== null && !marked ? 0.72 : 1;
@@ -292,9 +296,10 @@ export class Orchard {
   /** The land as the rain finds it. */
   #standing(state: GameState): Ground {
     const { x, y, scale } = fitOf(this.#room), crowns = [...BACK_TO_FRONT].reverse().flatMap((id): readonly ((ahead: number) => Stand)[] => {
-      const { tree } = this.#plots[id] ?? {}, block = state.blocks[id], at = placeOf(id);
-      if (block === undefined || tree === undefined || !tree.visible) return [];
-      const w = tree.width, h = tree.height, box = { x: at.x - tree.anchor.x * w, y: at.y - tree.anchor.y * h, w, h }, size = sizeOf(block, state.season);
+      const { tree, stand } = this.#plots[id] ?? {}, block = state.blocks[id], at = placeOf(id);
+      if (block === undefined || tree === undefined || stand === undefined || !tree.visible) return [];
+      // As large as it is drawn, which is by its growth too.
+      const w = tree.width * stand.scale.x, h = tree.height * stand.scale.y, box = { x: at.x - tree.anchor.x * w, y: at.y - tree.anchor.y * h, w, h }, size = sizeOf(block, state.season);
       return h < 16 ? [] : [(ahead) => crownOf(box, this.#bent(id, size, ahead), at.y)];
     }), others = [...(state.irrigation ? [TANK] : []), ...standing(this.#art.place)];
     return { x, y, scale, stands: (ahead) => [...crowns.map((crown) => crown(ahead)), ...others] };

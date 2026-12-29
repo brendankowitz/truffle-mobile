@@ -93,7 +93,7 @@ export class StageStub {
   place = 'gisborne'; frame = vi.fn(); surfaces = vi.fn(); picture = vi.fn(() => null);
   go = vi.fn<(place: string, run: GameState | null) => Promise<void>>((place) => { this.place = place; return Promise.resolve(); });
   openHunt = vi.fn<(hunt: Hunt, tree: string, who: string, calm: boolean) => Promise<void>>(() => Promise.resolve());
-  spotOf = vi.fn(() => null); toField = vi.fn(() => null); blockAt = vi.fn<() => number | null>(() => null);
+  perch = vi.fn(() => ({ x: 40, y: 200, named: true })); spotOf = vi.fn(() => null); toField = vi.fn(() => null); blockAt = vi.fn<() => number | null>(() => null);
 }
 /** A tap as the browser sends it: the finger came down at `down` and left at `up`, whenever the page gets to it. */
 export function tapMade(on: Element, down: number, up = down): void {

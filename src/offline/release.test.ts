@@ -288,6 +288,12 @@ describe('the pictures of a place that is not open from the first', () => {
     await keeper(shelf, one, net('one', 'bay-tree-a.webp')).keepPlace('bay'); expect(kept(shelf)).toEqual([HILL]);
     await keeper(shelf, one, again).keepPlace('bay'); expect(askedOf(again)).toEqual([TREE]);
   });
+  it('of the animals come one by one, past any that cannot be had, but not once the phone is full', async () => {
+    const WILD = ['a', 'b', 'c'].map((name) => `assets/wild-${name}.webp`), wild = { ...OLD, places: { wild: Object.fromEntries(WILD.map((file) => [file, 'sha256-x'])) } }, shelf = new Shelf();
+    await keeper(shelf, wild, net('one', 'wild-b.webp')).keepPlace('wild'); expect(kept(shelf)).toEqual([WILD[0], WILD[2]]);
+    const later = net('one'); await keeper(shelf, wild, later).keepPlace('wild'); expect(askedOf(later)).toEqual([WILD[1]]); expect(kept(shelf)).toEqual(WILD);
+    const full = new Shelf(), site = net('one'); full.room = 0; await keeper(full, wild, site).keepPlace('wild'); expect(askedOf(site)).toEqual([WILD[0]]);
+  });
   it('that have changed come with a new release, for whoever has been there, and the old ones go with the old release', async () => {
     const shelf = new Shelf(), site = net('two');
     await keeper(shelf, one, net('one')).fill(); await keeper(shelf, one, net('one')).keepPlace('bay');
@@ -297,8 +303,8 @@ describe('the pictures of a place that is not open from the first', () => {
     await keeper(shelf, two, gone).leave(); expect(shelf.all.size).toBe(0);
   });
   it('bring the voices and the song of the place with them, which nobody else fetches', async () => {
-    const shelf = new Shelf(), site = net('one'), here = keeper(shelf, { ...one, sounds: { 'sound/music-bay.mp3?v=1': 'sha256-m', 'sound/voice-bay-won.mp3?v=1': 'sha256-v', 'sound/voice-won.mp3?v=1': 'sha256-w' } }, site);
-    await here.keepSounds(); expect(askedOf(site)).toEqual(['sound/voice-won.mp3?v=1']); site.mockClear();
+    const shelf = new Shelf(), site = net('one'), here = keeper(shelf, { ...one, sounds: { 'sound/music-bay.mp3?v=1': 'sha256-m', 'sound/voice-bay-won.mp3?v=1': 'sha256-v', 'sound/voice-won.mp3?v=1': 'sha256-w', 'sound/music-bayou.mp3?v=1': 'sha256-b' } }, site);
+    await here.keepSounds(); expect(askedOf(site)).toEqual(['sound/music-bayou.mp3?v=1', 'sound/voice-won.mp3?v=1']); site.mockClear();
     await here.keepPlace('bay'); expect(askedOf(site)).toEqual([HILL, TREE, 'sound/music-bay.mp3?v=1', 'sound/voice-bay-won.mp3?v=1']);
   });
   it('hold up no release when they cannot be had', async () => {

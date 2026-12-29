@@ -19,7 +19,7 @@ const settle = (): Promise<void> => new Promise((done) => { setImmediate(() => {
 const heard = (): string[] => context.sources.map(({ buffer }) => buffer?.name ?? '');
 const wake = (): void => { context = new Context(); sound.wake(context as unknown as AudioContext, new Gain() as unknown as AudioNode); };
 beforeEach(() => {
-  vi.useFakeTimers({ toFake: ['Date', 'setTimeout'] }); net.mockClear(); vi.stubGlobal('fetch', net);
+  vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] }); net.mockClear(); vi.stubGlobal('fetch', net);
   document.head.innerHTML = `<meta name="sounds" content="${['music-warm', 'music-hunt', 'voice-won', 'voice-pigs'].map((name) => `sound/${name}.mp3?v=1`).join(' ')}">`;
   sound = new Recordings(); wake();
 });
@@ -64,6 +64,15 @@ it('falls silent in a place that has no music, which leaves room for the plucked
 it('does not start a piece that arrives after everybody has gone on', async () => {
   sound.play('warm'); sound.play('hunt'); await settle();
   expect(heard()).toEqual(['sound/music-hunt.mp3?v=1']);
+});
+it('fetches only the song of the place where somebody stays, however quickly they leaf through the others', async () => {
+  sound.play('hunt', 300); await settle(); vi.advanceTimersByTime(200); sound.play('warm', 300); sound.play('warm', 300); await settle(); vi.advanceTimersByTime(299); await settle(); expect(net).not.toHaveBeenCalled();
+  vi.advanceTimersByTime(1); await settle(); expect(heard()).toEqual(['sound/music-warm.mp3?v=1']); expect(net).toHaveBeenCalledOnce();
+  // Into the game, which does not wait, whatever the title was waiting for.
+  sound.play('hunt', 300); sound.play('warm'); await settle(); expect(heard()).toHaveLength(2); vi.advanceTimersByTime(1_000); await settle(); expect(heard()).toHaveLength(2);
+});
+it('waits also when the sound wakes up meanwhile', async () => {
+  sound.sleep(); sound.play('warm', 300); wake(); await settle(); expect(net).not.toHaveBeenCalled(); vi.advanceTimersByTime(300); await settle(); expect(heard()).toEqual(['sound/music-warm.mp3?v=1']);
 });
 it('rests at the end of a piece and begins again, and stays the only music meanwhile', async () => {
   sound.play('warm'); await settle();

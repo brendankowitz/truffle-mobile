@@ -22,6 +22,8 @@ const isFull = (error: unknown): boolean => error instanceof DOMException && err
 const isHtml = ({ headers }: Response): boolean => headers.get('content-type')?.startsWith('text/html') === true;
 /** A wifi's sign-in page also answers with all well. */
 const isGame = async (page: Response): Promise<boolean> => (await page.clone().text()).includes('entry-failed');
+/** The name that the pictures of the wild animals have in the list of places. */
+const LOOSE = 'wild';
 /** How many files are fetched at once, so that a slow line has room for the game itself. */
 const AT_ONCE = 3;
 /** A phone's storage can hang. After this long the net is asked as well, and whoever answers first is believed. If the net has failed too, it is waited for a little longer. */
@@ -97,7 +99,7 @@ export class Keeper {
     if (!(await this.#caches.keys()).includes(this.#places)) return false;
     return (await (await this.#caches.open(this.#places)).keys()).some(({ url }) => url.startsWith(this.#url(`assets/${place}-`)));
   }
-  /** Fetches the pictures of a place that are not here yet, for playing there without a net. It stops at the first that cannot be had or kept. Asked again meanwhile, it does not begin anew. */
+  /** Fetches the pictures of a place that are not here yet, for playing there without a net. It stops at the first that cannot be had or kept, but with the wild animals only at one that cannot be kept, as each is of use without the others. Asked again meanwhile, it does not begin anew. */
   keepPlace(place: string): Promise<void> {
     const keeping = this.#keeping.get(place) ?? this.#keepPlace(place).finally(() => { this.#keeping.delete(place); });
     this.#keeping.set(place, keeping);
@@ -106,7 +108,11 @@ export class Keeper {
   async #keepPlace(place: string): Promise<void> {
     try {
       const cache = await this.#caches.open(this.#places), had = new Set((await cache.keys()).map(({ url }) => url)), files = Object.hasOwn(this.#release.places ?? {}, place) ? this.#release.places?.[place] : undefined;
-      for (const [file, integrity] of Object.entries(files ?? {})) if (!had.has(this.#url(file))) await this.#keep(cache, file, integrity);
+      for (const [file, integrity] of Object.entries(files ?? {})) {
+        if (had.has(this.#url(file))) continue;
+        const picture = this.#get(file, integrity), found = place === LOOSE ? await picture.catch(() => null) : await picture;
+        if (found !== null) await cache.put(this.#url(file), found);
+      }
       // Its voices, for whoever has those of the game.
       if ((await this.#caches.keys()).includes(this.#sounds) && (await (await this.#caches.open(this.#sounds)).keys()).length > 0) await this.keepSounds();
     } catch { /* The next start tries again. */ }
@@ -118,7 +124,9 @@ export class Keeper {
       if (!had.has(this.#url(file))) try { await this.#keep(cache, file, integrity); } catch { /* The next start tries again. */ }
     }
   }
-  async #keep(cache: Cache, file: string, integrity: string): Promise<void> {
+  async #keep(cache: Cache, file: string, integrity: string): Promise<void> { await cache.put(this.#url(file), await this.#get(file, integrity)); }
+  /** From this phone, or else from the net. */
+  async #get(file: string, integrity: string): Promise<Response> {
     const url = this.#url(file), known = isFixed(file) ? await this.#find(url) : undefined;
     // The hash also turns away the page of a hotel's wifi, and a file of another release.
     const get = async (how: RequestCache): Promise<Response> => {
@@ -127,7 +135,7 @@ export class Keeper {
       return answer;
     };
     // The browser's own store may hold a spoilt copy, and would give it out again each time.
-    await cache.put(url, known ?? await get(isFixed(file) ? 'default' : 'no-cache').catch(() => get('reload')));
+    return known ?? get(isFixed(file) ? 'default' : 'no-cache').catch(() => get('reload'));
   }
   /** Looks in this release first, and then in any other. */
   async #find(url: string): Promise<Response | undefined> {

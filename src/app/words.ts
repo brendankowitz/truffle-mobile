@@ -1,13 +1,16 @@
 /** How numbers and seasons are put. */
 import { canHunt } from '@game/step';
-import { goalKgOf, GROUND, PLACE_IDS, PLACES, seasonOf, TREES, yearOf, type JobId, type PlaceId, type Season } from '@game/content';
+import { goalKgOf, GROUND, PLACE_IDS, PLACES, seasonOf, TREES, yearOf, type JobId, type Kind, type PlaceId, type Season } from '@game/content';
 import { ageOf, isFound } from '@game/ground';
+import type { Moment } from '@game/photo';
+import { workedOn, type Star } from '@game/stars';
 import type { Block, Crop, GameState } from '@game/state';
 import { limeOn } from '@render/layout';
+import { KIND_WORDS } from '../story/visits';
 export const dollars = (amount: number): string => `${amount < 0 ? '−' : ''}$${Math.abs(Math.round(amount)).toLocaleString('en-NZ')}`;
 /** Whether a weight that falls short of a goal would look as if it had reached it. */
-const flatters = (kg: number, shown: number): boolean => PLACE_IDS.some((place) => { const goal = goalKgOf(place); return goal !== null && kg < goal && shown >= goal; });
-/** Whole from 10 on, but what falls short of the goal is never rounded up to it. */
+const flatters = (kg: number, shown: number): boolean => PLACE_IDS.some((place) => { const goal = goalKgOf(place); return [goal, PLACES[place].stars.full].some((mark) => mark !== null && kg < mark && shown >= mark); });
+/** Whole from 10 on, but what falls short of a goal or a star is never rounded up to it. */
 export const kilos = (kg: number): string => `${kg < 10 ? Math.round(kg * 10) / 10 : flatters(kg, Math.round(kg)) ? Math.floor(kg * 10) / 10 : Math.round(kg)}`;
 /** A weight on the scales. What is there is never nothing, however little. */
 export const weighed = (kg: number): string => (kg > 0 && kilos(kg) === '0' ? 'Under 50 g' : `${kilos(kg)} kg`);
@@ -97,3 +100,18 @@ export function huntWhen({ place, season, sold, hunted, firstTruffle, blocks }: 
   if (winter) return { line: 'Nothing to dig. End the season.', more: last ? '' : never };
   return { line: 'Hunts come in winter, once trees bear.', more: never };
 }
+/** What a star is for, and all that counts for it. */
+export function starWords(place: PlaceId, star: Star): string {
+  const { found, stars: { early, full, small } } = PLACES[place];
+  if (star === 'full') return `${full} kg of black truffle in one winter`;
+  if (star === 'early') return `Won by the end of year ${early}`;
+  return found === null ? `Won with no more than ${small} blocks planted by then` : `Won with no more than ${small} blocks limed, weeded, given spores or cleared by then`;
+}
+/** How a run stands with a star that it can still win. */
+export function starSoFar(state: GameState, star: Star): string {
+  if (star === 'full') return state.bestKg > 0 ? `Best winter so far ${kilos(state.bestKg)} kg` : 'No truffle yet';
+  if (star === 'early') return `It is ${yearNameOf(state.season, state.place).replace(/^(?=prep|first)/, 'the ')}`;
+  return `${workedOn(state)} of ${PLACES[state.place].stars.small} blocks so far`;
+}
+/** All that can be seen of an animal in a moment, for whoever hears it and does not see it. */
+export const momentWords = (kind: Kind, { whole, facing, doing, wary }: Moment): string => [whole ? 'All of it in the frame' : 'Half out of the frame', facing ? 'Facing you' : 'Its back to you', ...doing ? [KIND_WORDS[kind].doing] : [], ...wary ? ['Looking up at you'] : []].map((one) => `${one}.`).join(' ');
