@@ -240,8 +240,8 @@ export class Game {
   #pieceNow(): Piece | null {
     const { state, screen } = this;
     if (screen === 'loading' || screen === 'failed') return null;
-    // While the row of cards moves, the song stays. A locked place leaves the one before in the middle.
-    if (state === null) { if (!this.swiping) this.#song = this.ground; return songOf(this.#song); }
+    // While the row of cards moves, or nobody sees it, the song stays. A locked place leaves the one before in the middle.
+    if (state === null) { if (!this.swiping && document.visibilityState !== 'hidden') this.#song = this.ground; return songOf(this.#song); }
     if (this.outing !== null) return 'hunt';
     if (state.phase === 'won' || state.ending === 'won') return 'won';
     const season = seasonOf(state.season);
