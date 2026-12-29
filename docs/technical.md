@@ -74,7 +74,7 @@ The labels of the three events are the design's: the pigs are true, the wrong tr
 
 ## Technology
 
-TypeScript, PixiJS 8 and React, built by Vite, as in [Fractured Alliance](https://github.com/brendankowitz/fracturedalliance-mobile). The game is a web page that can go on the home screen. The rules on layers, the service worker, the sound engine and the workflows come from there too.
+TypeScript, PixiJS 8 and React, built by Vite, as in [Fractured Alliance](https://github.com/brendankowitz/fracturedalliance-mobile). The game is a web page that can go on the home screen, and the same build goes into an app for iPhones. The rules on layers, the service worker, the sound engine and the workflows come from there too.
 
 | Layer | Rule | Why |
 |---|---|---|
@@ -343,7 +343,17 @@ A window left open from before an update still writes the older version. Two rul
 
 If a published worker is ever broken, set `RETIRED` in `worker.ts` to `true` and publish. It then deletes the caches and takes itself away. `sw.js` must never vanish from the site, because a phone that finds none keeps the old one.
 
-If a published release breaks, "Try again" on the error page drops the worker and the caches and loads the newest one, but only after the net has answered. That code is in `index.html`, so it works even when the game's own does not. The game's address with `?fresh` at the end does the same. Neither touches the save.
+If a published release breaks, "Try again" on the error page drops the worker and the caches and loads the newest one, but only after the net has answered. That code is in `index.html`, so it works even when the game's own does not. The game's address with `?fresh` at the end does the same. Neither touches the save. In the app for iPhones there is no newer one to load.
+
+### In the app for iPhones
+
+Capacitor wraps the same build as an app, and `isWrapped` in `src/app/wrapped.ts` tells whether the game runs in it.
+
+- **It carries its own files.** It has no service worker and never fetches a newer release. Only an update of the app brings one.
+- **"Try again" starts the same release anew.** So the error page speaks of an update of the app before it offers to clear the save, and a save from a newer version asks for an update too.
+- **Recordings come without a status.** Capacitor hands sound files over so, and it reads as 0. `Recordings.ts` takes that for an answer, and what is no sound fails when it is unpacked.
+
+**Not tried on a real iPhone yet:** any of this.
 
 ## How the art is made
 
