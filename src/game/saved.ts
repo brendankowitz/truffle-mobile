@@ -1,7 +1,7 @@
 /** Whether a saved run can be gone on with. Each field can be sound by itself and the parts still disagree. */
 import { isCard } from './cards';
 import { isWhole, type Check } from './check';
-import { BLOCKS, LABOUR, lastSeasonOf, PLACES, seasonOf, yearOf, type Place } from './content';
+import { BLOCKS, LABOUR, lastSeasonOf, PLACES, seasonOf, WATER, yearOf, type Place } from './content';
 import { SCHOOL } from './dog';
 import { isState, type GameState } from './state';
 
@@ -18,6 +18,15 @@ function canLeave({ phase, place, season, crop, start, hunted, cards, lifeline, 
   return phase !== 'over' || ending !== null;
 }
 
+/** Water where it is bought and nowhere else: no more of it than there can be, each block once, and a line for every summer that is over. */
+function hasWater({ place, season, water }: GameState): boolean {
+  if (water === null || (PLACES[place] as Place).water === null) return water === null && (PLACES[place] as Place).water === null;
+  const { bid, lots, watered, straw, summers, dry, full, pond } = water, blocks = [...watered, ...straw], over = yearOf(season) + (season % 4 > 1 ? 1 : 0);
+  if (lots > WATER.most || (lots > 0 && bid?.won !== true) || (bid !== null && (bid.lots < 1 || bid.lots > WATER.most || lots > bid.lots)) || (full && !pond)) return false;
+  // An evening in summer has that summer in its notes already.
+  if (summers.some(({ year }, i) => year !== i) || (summers.length !== over && !(season % 4 === 1 && summers.length === over + 1)) || dry > summers.length) return false;
+  return new Set(blocks).size === blocks.length && blocks.every((id) => isWhole(id, 0, BLOCKS - 1));
+}
 function agrees(state: GameState): boolean {
   const { place, season, years, blocks, hunted, sold, crop } = state, old = (PLACES[place] as Place).found !== null;
   if (season > lastSeasonOf(place) || years.length !== yearOf(season) + 1 || years.some(({ year }, i) => year !== i)) return false;
@@ -28,7 +37,7 @@ function agrees(state: GameState): boolean {
   if (new Set(hunted).size !== hunted.length || !hunted.every((id) => isWhole(id, 0, BLOCKS - 1))) return false;
   // There is a basket in winter alone, and none once it is sold.
   if (crop !== null && (sold || seasonOf(season) !== 'winter')) return false;
-  return isBlockOrNone(state.start) && isBlockOrNone(state.ferris) && (state.phase === 'event') === (state.event !== null) && canLeave(state);
+  return isBlockOrNone(state.start) && isBlockOrNone(state.ferris) && (state.phase === 'event') === (state.event !== null) && hasWater(state) && canLeave(state);
 }
 
 /** What the screens draw one by one, or a morning hides one by one: a number that no play leads to could stop them for good. */

@@ -1,8 +1,8 @@
 /** A player who presses anything at all, for the tests that hold the rules. Game code does not import it. */
-import { BLOCKS, COMPANIONS, CONTRACTS, JOBS, PLACES, seasonOf, STOCKS, TREES, type Companion, type JobId, type Lifeline, type Stock, type Tree } from './content';
+import { BLOCKS, COMPANIONS, CONTRACTS, goalKgOf, JOBS, seasonOf, STOCKS, TREES, type Companion, type JobId, type Lifeline, type Stock, type Tree } from './content';
 import { newGame } from './newGame';
 import { createRng, mixSeed, type Rng } from './rng';
-import type { GameState, Way } from './state';
+import type { GameState, Offer, Way } from './state';
 import type { Command } from './step';
 
 const pick = <T>(rng: Rng, of: readonly T[]): T => of[Math.floor(rng.next() * of.length)] as T;
@@ -20,7 +20,7 @@ function someBlocks(rng: Rng): number[] {
 export const ANY: Readonly<Record<Command['type'], (rng: Rng) => Command>> = {
   job: (rng) => ({ type: 'job', job: pick(rng, Object.keys(JOBS) as JobId[]), blocks: someBlocks(rng), tree: pick(rng, Object.keys(TREES) as Tree[]), stock: pick(rng, Object.keys(STOCKS) as Stock[]) }),
   // Every companion, none named, and one that no kennel has.
-  buy: (rng) => ({ type: 'buy', what: pick(rng, ['fence', 'water', 'puppy'] as const), ...pick(rng, [{}, ...[...COMPANIONS, 'toString' as Companion].map((who) => ({ who }))]) }),
+  buy: (rng) => ({ type: 'buy', what: pick(rng, ['fence', 'water', 'puppy', 'pond'] as const), ...pick(rng, [{}, ...[...COMPANIONS, 'toString' as Companion].map((who) => ({ who }))]) }),
   work: (rng) => ({ type: 'work', what: pick(rng, ['offFarm', 'tour', 'play'] as const) }),
   train: (rng) => ({ type: 'train', well: oddOr(rng, rng.next()) }),
   borrow: (rng) => ({ type: 'borrow', amount: oddOr(rng, Math.floor(rng.next() * 20) * 500) }),
@@ -38,6 +38,9 @@ export const ANY: Readonly<Record<Command['type'], (rng: Rng) => Command>> = {
   lifeline: (rng) => ({ type: 'lifeline', way: pick<Lifeline>(rng, ['share', 'coop', 'caravan']) }),
   stay: () => ({ type: 'stay' }),
   finish: () => ({ type: 'finish' }),
+  bid: (rng) => ({ type: 'bid', lots: oddOr(rng, Math.floor(rng.next() * 4)), offer: oddOr(rng, Math.floor(rng.next() * 3)) as Offer }),
+  tanker: () => ({ type: 'tanker' }),
+  straw: (rng) => ({ type: 'straw', blocks: someBlocks(rng) }),
 };
 const TYPES = Object.keys(ANY) as Command['type'][];
 
@@ -55,7 +58,7 @@ function sensible(rng: Rng, state: GameState): Command {
       if (seasonOf(state.season) === 'winter' && !state.sold && state.labour > 0 && rng.next() < 0.8) return { type: 'harvest', way: pick<Way>(rng, ['mudge', 'hire', 'hire', 'rake']), block: Math.floor(rng.next() * BLOCKS) };
       // Now and then the basket is left for the end of the season to sell.
       if (state.crop !== null && rng.next() < 0.7) return { type: 'sell' };
-      if (state.bestKg >= PLACES.gisborne.goal.kg && rng.next() < 0.3) return { type: 'repay', amount: Infinity };
+      if (state.bestKg >= (goalKgOf(state.place) ?? 20) && rng.next() < 0.3) return { type: 'repay', amount: Infinity };
       // The ground is limed three times and then planted, as soon as each can be done.
       if (rng.next() < 0.9) {
         const bare = state.blocks.filter(({ tree }) => tree === null);

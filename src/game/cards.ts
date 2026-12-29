@@ -15,7 +15,8 @@ const known = (state: GameState): boolean => state.reputation >= 4;
 
 interface Card { readonly when: (state: GameState) => boolean; /** `who` is for the box by the road alone, and Mudge when nobody is named. */ readonly play: (state: GameState, who?: Companion) => void; readonly weight?: number }
 export const CARDS = {
-  bore: { when: (s) => !s.irrigation && yearOf(s.season) < 6 && can(s, 2_600), play: (s) => { s.irrigation = true; book(s, 'A second-hand bore', -IRRIGATION / 2); } },
+  // Where water is bought, nobody sells a well, and the outlook is told to everybody.
+  bore: { when: (s) => s.water === null && !s.irrigation && yearOf(s.season) < 6 && can(s, 2_600), play: (s) => { s.irrigation = true; book(s, 'A second-hand bore', -IRRIGATION / 2); } },
   puppy: { when: (s) => s.dog === null && yearOf(s.season) >= 1 && can(s, 900), weight: 2, play: (s, who = 'mudge') => { s.dog = newDog(who); book(s, COMPANION_NAMES[who], -BOX); } },
   limeTruck: { when: (s) => s.season < 3 || (planted(s) && s.blocks.some(({ ph }) => ph < 7.6)), play: (s) => { s.perks.limeHalf = true; } },
   shells: { when: planted, play: (s) => { for (const block of s.blocks) block.ph = Math.max(block.ph, Math.min(8.1, block.ph + 0.08)); s.perks.labour -= 1; } },
@@ -24,7 +25,7 @@ export const CARDS = {
   tractor: { when: () => true, play: (s) => { book(s, 'Tractor hire', 300); s.perks.labour -= 1; } },
   // Enough that the driest summer, with 21 of its own and 5 short of that, still leaves no block thirsty.
   tank: { when: (s) => !s.irrigation && seasonOf(s.season) !== 'summer', play: (s) => { s.perks.rain = Math.max(s.perks.rain, 14); } },
-  almanac: { when: (s) => s.perks.forecast === null && seasonOf(s.season) !== 'summer', play: (s) => { s.perks.forecast = roll(s) < 0.34 ? 'dry' : roll(s) < 0.6 ? 'fair' : 'wet'; } },
+  almanac: { when: (s) => s.water === null && s.perks.forecast === null && seasonOf(s.season) !== 'summer', play: (s) => { s.perks.forecast = roll(s) < 0.34 ? 'dry' : roll(s) < 0.6 ? 'fair' : 'wet'; } },
   // Its discount lasts the next season, and nothing can be planted in summer.
   nursery: { when: (s) => s.season < 5 && seasonOf(s.season + 1) !== 'summer' && s.blocks.some(({ tree }) => tree === null), play: (s) => { s.perks.treesOff = true; } },
   students: { when: (s) => planted(s) && s.blocks.some((b) => b.tree !== null && b.known.roots === null), weight: 2, play: (s) => {

@@ -59,11 +59,32 @@ export interface Entry { readonly what: string; readonly amount: number }
 export interface Crop { black: number; over: number; unripe: number; rival: number; /** Price against that of first grade. */ quality: number; /** Who went looking last. */ way: Way }
 /** 'mudge' is the player's own companion, whoever that is. */
 export type Way = 'mudge' | 'hire' | 'rake';
-export type EventId = 'pigs' | 'wrong' | 'cabbage';
+export type EventId = 'pigs' | 'wrong' | 'cabbage' | 'neighbour' | 'weeks';
 /** What can come of an event, and what an evening can tell of its season. Each has words of its own. */
-const OUTCOMES = ['walked', 'fenced', 'guarded', 'guardedSome', 'gap', 'held', 'eaten', 'waited', 'bribed', 'ferrisRight', 'ferrisWrong', 'honest', 'pulled', 'caught', 'away'] as const, TALES = ['bigStorm', 'storm', 'firstRing', 'rings', 'thirst', 'unharvested', 'barren'] as const;
+const OUTCOMES = ['walked', 'fenced', 'guarded', 'guardedSome', 'gap', 'held', 'eaten', 'waited', 'bribed', 'ferrisRight', 'ferrisWrong', 'honest', 'pulled', 'caught', 'away', 'gave', 'sold', 'kept', 'opened', 'peace'] as const, TALES = ['bigStorm', 'storm', 'firstRing', 'rings', 'thirst', 'unharvested', 'barren'] as const;
 export type Outcome = (typeof OUTCOMES)[number];
 export interface Happening { readonly id: EventId; step: 'ask' | 'told' | 'guessed'; choice: number; /** What came of it, and nothing before it is answered. */ outcome: Outcome | ''; right: boolean }
+/** How likely a dry summer is: unlikely, as likely as most, or likely. */
+export type Outlook = 0 | 1 | 2;
+/** What is offered for water: low, fair or high. */
+export type Offer = 0 | 1 | 2;
+/** A summer that is over, for the last sheet: what was foretold, what was offered for and what came of it. The blocks are counted under trees. */
+export interface Summer { readonly year: number; readonly outlook: Outlook; /** Whether the river was low. */ readonly low: boolean; readonly offer: Offer | null; /** The lots that were bid for, and those that were there in the end. */ readonly asked: number; readonly lots: number; readonly tanker: boolean; /** Whether the pond was full. */ readonly pond: boolean; readonly dry: boolean; readonly watered: number; readonly straw: number; readonly thirsty: number }
+/** Water where it is bought. All of it may be shown. What the neighbours offer is nowhere, and `sky` says fair until a summer here is over. */
+export interface Water {
+  /** This year's, told in spring. */
+  outlook: Outlook;
+  /** The dry summers in a row, up to the last one. */
+  dry: number;
+  /** This year's offer, whether it won or not. */
+  bid: { readonly lots: number; readonly offer: Offer; readonly won: boolean } | null;
+  lots: number; tanker: boolean;
+  /** Whether there is a pond, and whether it is full. */
+  pond: boolean; full: boolean;
+  /** The blocks that have water or straw this year. Both are kept until the next spring. */
+  watered: number[]; straw: number[];
+  summers: Summer[];
+}
 export type Phase = 'work' | 'event' | 'hunt' | 'evening' | 'lifeline' | 'won' | 'over';
 export type Ending = 'won' | 'short' | 'fallow';
 
@@ -86,6 +107,8 @@ export interface GameState {
   blocks: Block[];
   fence: boolean;
   irrigation: boolean;
+  /** Null where a pump waters the whole orchard. */
+  water: Water | null;
   dog: Dog | null;
   sky: Sky;
   /** How late the first fruit comes, in years. Nobody is told. */
@@ -153,11 +176,15 @@ const block = shape<Block>({
   last: orNull(shape<NonNullable<Block['last']>>({ at: count, kg: least, way })),
   known: shape<Block['known']>({ ph: orNull(shape<PhReading>({ value: number, at: count, added: least })), water: reading, roots: range, rival: range, mating: reading }), notes: list(shape<Note>({ at: count, kind: one(...NOTE_KINDS), value: number })),
 });
-const event = one('pigs', 'wrong', 'cabbage');
+const event = one('pigs', 'wrong', 'cabbage', 'neighbour', 'weeks');
+const third = one(0, 1, 2), water = shape<Water>({
+  outlook: third, dry: count, bid: orNull(shape<NonNullable<Water['bid']>>({ lots: count, offer: third, won: flag })), lots: count, tanker: flag, pond: flag, full: flag, watered: list(count), straw: list(count),
+  summers: list(shape<Summer>({ year: count, outlook: third, low: flag, offer: orNull(third), asked: count, lots: count, tanker: flag, pond: flag, dry: flag, watered: count, straw: count, thirsty: count })),
+});
 /** Whether a save holds a run that can be gone on with. One bad field can stop a game for good, so each is looked at. */
 export const isState: Check = shape<GameState>({
   version: one(1), place: keysOf(PLACES), seed: count, rng: count, season: count, phase: one('work', 'event', 'hunt', 'evening', 'lifeline', 'won', 'over'), labour: count, cash: number, loan: number, owed: number, rating: keysOf(RATINGS), strikes: count, goodYears: count,
-  reputation: number, blocks: (value) => list(block)(value) && (value as unknown[]).length === BLOCKS, fence: flag, irrigation: flag, dog: orNull(shape<Dog>({ name: isCompanion, schooling: number, bond: number, lessons: count, played: flag })), sky, late: count, storm: orNull(count), dryYear: flag, market: number, signed: number,
+  reputation: number, blocks: (value) => list(block)(value) && (value as unknown[]).length === BLOCKS, fence: flag, irrigation: flag, water: orNull(water), dog: orNull(shape<Dog>({ name: isCompanion, schooling: number, bond: number, lessons: count, played: flag })), sky, late: count, storm: orNull(count), dryYear: flag, market: number, signed: number,
   worked: count, tours: count, hunted: list(count), sold: flag, start: orNull(count), ferris: orNull(count), crop: orNull(shape<Crop>({ black: number, over: number, unripe: number, rival: number, quality: number, way })), luck: number,
   event: orNull(shape<Happening>({ id: event, step: one('ask', 'told', 'guessed'), choice: number, outcome: one('', ...OUTCOMES), right: flag })), seen: list(event), cards: list(text), dealt: list(text),
   perks: shape<GameState['perks']>({ limeHalf: flag, treesOff: flag, labour: number, rain: number, chef: flag, forecast: orNull(sky), tours: count, noInterest: flag }),

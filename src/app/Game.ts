@@ -14,6 +14,7 @@ import type { Frame } from '@render/layout';
 import type { Look } from '@render/Orchard';
 import type { Stage } from '@render/Stage';
 import { PLACE_WORDS } from '../story/places';
+import { EVENT_WORDS } from '../story/events';
 import type { VoiceId } from '../story/voices';
 import type { Cue, CueName } from './audio/cues';
 import { has, type Piece } from './audio/recorded';
@@ -224,7 +225,7 @@ export class Game {
     if (state === null || this.screen !== 'play' || this.outing !== null) return null;
     if (this.letter) return PLACE_WORDS[state.place].voice ?? null;
     if (this.firstEver) return 'first';
-    if (state.phase === 'event') return state.event?.step === 'ask' ? state.event.id : null;
+    if (state.phase === 'event') return state.event?.step === 'ask' ? EVENT_WORDS[state.event.id].voice ?? null : null;
     if (state.phase === 'lifeline') return 'lifeline';
     const ending = state.phase === 'won' ? 'won' : state.phase === 'over' ? state.ending : null;
     return ending === null ? null : PLACE_WORDS[state.place].endings[ending].voice ?? null;

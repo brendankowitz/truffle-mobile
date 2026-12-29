@@ -11,7 +11,7 @@ export const LABOUR = 5;
 /** The good name that anybody begins with. */
 export const REPUTATION = 3;
 
-export type Goal = { readonly kind: 'winter'; readonly kg: number } | { readonly kind: 'earned' };
+export type Goal = { readonly kind: 'winter'; readonly kg: number } | { readonly kind: 'winters'; readonly kg: number; readonly times: number } | { readonly kind: 'earned' };
 type Span = readonly [from: number, to: number];
 /** A block as it is found. Every run has `of` of each kind, in a new order. `side` is how far its mating lies from the middle, to either side. */
 export interface Found { readonly of: number; readonly ph: Span; readonly roots: Span; readonly rival: Span; readonly side: Span }
@@ -19,7 +19,7 @@ export interface Found { readonly of: number; readonly ph: Span; readonly roots:
 export interface Place {
   /** Year 0 is for the ground, and is one of them. */
   readonly years: number;
-  /** What wins, once the loan is paid: the kilograms of one winter, or that the orchard has earned back all that was put into it. */
+  /** What wins, once the loan is paid: the kilograms of one winter, those of so many winters, or that the orchard has earned back all that was put into it. */
   readonly goal: Goal;
   /** What the orchard itself costs. It is the first line in the books. */
   readonly price: number;
@@ -32,12 +32,39 @@ export interface Place {
   readonly weather: Readonly<Record<Season, readonly (readonly [sky: Sky, upTo: number])[]>>;
   /** The seasons that the one great storm can come in. */
   readonly storms: readonly number[];
+  /** Whether water is bought there, a summer at a time and by the block, or null where a pump waters the whole orchard. */
+  readonly water: typeof WATER | null;
 }
+/** Water that is bought in lots, each spring for the summer after it. The outlook is 0 for a dry summer that is unlikely, 1 for one as likely as most, and 2 for a likely one. */
+export const WATER = {
+  /** How likely a dry summer is, for each outlook. When it is not dry, it is fair so often, and otherwise wet. */
+  dry: [0.1, 0.4, 0.75], fair: 0.8,
+  /** How likely each outlook is. The second row counts after a dry summer, so droughts run on. */
+  outlook: [[0.3, 0.35, 0.35], [0.1, 0.3, 0.6]],
+  /** The usual price of a lot, for each outlook, and how far to either side of it the neighbours' offer lies. */
+  price: [800, 900, 1_100], spread: 0.3,
+  /** The three offers, against the usual price. */
+  offers: [0.85, 1.1, 1.3],
+  /** Blocks to a lot, and the most lots. */
+  lot: 5, most: 3,
+  /** After a dry summer the river is low: fewer blocks to a lot, at a higher price. */
+  low: { lot: 3, price: 1.4 },
+  /** One full lot in summer, for whoever has none. */
+  tanker: 1_200,
+  /** Filled by any wet or stormy season since the last summer, and empty after the next. */
+  pond: { cost: 4_000, blocks: 10 },
+  /** Blocks to one labour, each: the pipes in summer, and straw with what it costs. */
+  pipes: 10, straw: { blocks: 5, cost: 100 },
+  /** What a thirsty block still bears, without and with straw. In place of `thirst` in TREES. */
+  bears: { hazel: [0.25, 0.55], oak: [0.5, 0.75] },
+  /** The points of roots that a thirsty block loses, the share of that for oak from its fourth year on, and with straw. */
+  roots: 9, oldOak: 0.5, straws: 0.33, grown: 4,
+} as const;
 /** Ten orchard years, as in the ledgers of the design. */
 const GISBORNE = {
   years: 11, goal: { kind: 'winter', kg: 20 }, price: 0, found: null, cash: 40_000, loan: 30_000, ground: { ph: 6.0, spread: 0.25, water: 58 },
   weather: { spring: [['fair', 0.6], ['wet', 0.9], ['storm', 1]], summer: [['dry', 0.3], ['fair', 0.72], ['wet', 1]], autumn: [['fair', 0.6], ['wet', 0.9], ['storm', 1]], winter: [['still', 0.5], ['frost', 0.75], ['wet', 1]] },
-  storms: [14, 15, 18, 19, 22],
+  storms: [14, 15, 18, 19, 22], water: null,
 } as const satisfies Place;
 /** Old trees that nobody looked after. Nobody can tell the four kinds of block apart by their looks. */
 const PLENTY = {
@@ -53,16 +80,25 @@ const PLENTY = {
     { of: 7, ph: [6.4, 7.2], roots: [2, 12], rival: [0, 0], side: [0, 40] },
   ] },
   weather: { spring: [['fair', 0.5], ['wet', 0.92], ['storm', 1]], summer: [['dry', 0.12], ['fair', 0.55], ['wet', 1]], autumn: [['fair', 0.5], ['wet', 0.92], ['storm', 1]], winter: [['still', 0.45], ['frost', 0.65], ['wet', 1]] },
-  storms: [8, 10, 11, 14, 15, 18],
+  storms: [8, 10, 11, 14, 15, 18], water: null,
+} as const satisfies Place;
+/** Sweet ground under an uncertain sky. The drought is its disaster, so it has no great storm. */
+const CANTERBURY = {
+  years: 11, goal: { kind: 'winters', kg: 30, times: 2 }, price: 0, found: null, cash: 42_000, loan: 30_000, ground: { ph: 7.75, spread: 0.2, water: 50 },
+  // Its summers go by the outlook, in WATER.
+  weather: { spring: [['fair', 0.75], ['wet', 0.92], ['storm', 1]], summer: [['dry', 0.4], ['fair', 0.9], ['wet', 1]], autumn: [['fair', 0.7], ['wet', 0.92], ['storm', 1]], winter: [['still', 0.45], ['frost', 0.85], ['wet', 1]] },
+  storms: [], water: WATER,
 } as const satisfies Place;
 export const PLACES = {
   gisborne: GISBORNE,
   plenty: PLENTY,
+  canterbury: CANTERBURY,
 } as const satisfies Readonly<Record<string, Place>>;
 export type PlaceId = keyof typeof PLACES;
-export const PLACE_IDS = Object.keys(PLACES) as PlaceId[];
-/** The kilograms of one winter that win at a place, or null where another thing does. */
-export const goalKgOf = (place: PlaceId): number | null => { const goal: Goal = PLACES[place].goal; return goal.kind === 'winter' ? goal.kg : null; };
+/** The places that a player can come to, in order. North Canterbury has its rules, and no pictures or screens yet: it is in no save and on no card until it stands here. */
+export const PLACE_IDS: readonly PlaceId[] = ['gisborne', 'plenty'];
+/** The kilograms of one winter that count at a place, or null where another thing does. */
+export const goalKgOf = (place: PlaceId): number | null => { const goal: Goal = PLACES[place].goal; return goal.kind === 'earned' ? null : goal.kg; };
 export const lastSeasonOf = (place: PlaceId): number => PLACES[place].years * 4 - 1;
 
 export const TREES = {

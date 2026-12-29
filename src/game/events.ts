@@ -1,15 +1,20 @@
-/** The three things that happen to an orchard in its first map, and what comes of each answer. */
+/** The things that happen to an orchard, some at any place and some at one alone, and what comes of each answer. */
 import { FENCE, seasonOf, yearOf } from './content';
+import { tourPays } from './money';
+import { giveLot, isLow, usualPrice } from './water';
 import { cropOf, note } from './ground';
 import { book, roll, type EventId, type GameState, type Outcome } from './state';
 
 /** What the books call it when passing off the wrong truffle was found out. */
 export const APOLOGY = 'Money back, with an apology';
 /** What each really was. It is asked afterwards. */
-export const LABELS: Readonly<Record<EventId, 'true' | 'inspired' | 'tall'>> = { pigs: 'true', wrong: 'inspired', cabbage: 'tall' };
+export const LABELS: Readonly<Record<EventId, 'true' | 'inspired' | 'tall'>> = { pigs: 'true', wrong: 'inspired', cabbage: 'tall', neighbour: 'inspired', weeks: 'true' };
+/** What the farmer next door pays for a lot. Visitors of the Truffle Weeks pay what a tour does. */
+export const lotSells = ({ water }: GameState): number => (water === null ? 0 : usualPrice(water));
 export interface Choice { readonly labour?: number; readonly cash?: number }
 export function choicesOf(state: GameState, id: EventId): readonly Choice[] {
   if (id === 'pigs') return [state.fence ? { labour: 1 } : { cash: FENCE }, { labour: 2 }, {}];
+  if (id === 'weeks') return [{ labour: 1 }, {}];
   return id === 'cabbage' ? [{ labour: 1 }, { cash: 150 }, {}] : [{}, {}, {}];
 }
 export const canChoose = (state: GameState, id: EventId, choice: number): boolean => {
@@ -21,6 +26,9 @@ export const canChoose = (state: GameState, id: EventId, choice: number): boolea
 export function happens(state: GameState): EventId | null {
   const season = seasonOf(state.season), next = { ...state, season: state.season + (season === 'autumn' ? 1 : 0) }, fruit = state.blocks.some((block) => cropOf(next, block).black > 0.02);
   if (season === 'autumn' && fruit && !state.seen.includes('pigs')) return 'pigs';
+  // It goes by the outlook and by last summer, as nobody knows yet what this one will be.
+  if (season === 'summer' && state.water !== null && isLow(state.water) && state.water.outlook === 2 && state.water.lots > 0 && !state.seen.includes('neighbour')) return 'neighbour';
+  if (season === 'winter' && state.water !== null && fruit && state.firstTruffle !== null && !state.seen.includes('weeks')) return 'weeks';
   return season === 'winter' && yearOf(state.season) >= 6 && fruit && !state.seen.includes('cabbage') && roll(state) < 0.5 ? 'cabbage' : null;
 }
 export function begin(state: GameState, id: EventId): void { state.event = { id, step: 'ask', choice: -1, outcome: '', right: false }; state.seen.push(id); state.phase = 'event'; }
@@ -47,6 +55,16 @@ export function answer(state: GameState, choice: number): Outcome | '' {
     if (choice === 1) { book(state, 'A roast for next door', -cash); return 'bribed'; }
     state.luck = luck < 0.35 ? 1.1 : 0.7;
     return luck < 0.35 ? 'ferrisRight' : 'ferrisWrong';
+  }
+  if (event.id === 'neighbour') {
+    if (choice === 0) { giveLot(state); state.reputation = Math.min(10, state.reputation + 1); return 'gave'; }
+    if (choice === 1) { book(state, 'A lot of water, sold', lotSells(state)); giveLot(state); return 'sold'; }
+    return 'kept';
+  }
+  if (event.id === 'weeks') {
+    if (choice !== 0) return 'peace';
+    book(state, 'Truffle Weeks', tourPays(state)); state.reputation = Math.min(10, state.reputation + 1);
+    return 'opened';
   }
   if (choice === 0) { state.reputation = Math.min(10, state.reputation + 1); return 'honest'; }
   if (choice === 1) { state.reputation = Math.min(10, state.reputation + 1); return 'pulled'; }

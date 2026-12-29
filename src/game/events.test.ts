@@ -251,8 +251,8 @@ describe('True or Truffle?', () => {
     return state.reputation - before;
   };
 
-  it('pigs are true, the wrong truffle half and half, and the cabbage a tall tale', () => {
-    expect(LABELS).toEqual({ pigs: 'true', wrong: 'inspired', cabbage: 'tall' });
+  it('pigs and the festival are true, the wrong truffle and the dry year half and half, and the cabbage a tall tale', () => {
+    expect(LABELS).toEqual({ pigs: 'true', wrong: 'inspired', cabbage: 'tall', neighbour: 'inspired', weeks: 'true' });
   });
 
   it('a right guess earns half a point, and a wrong one nothing', () => {

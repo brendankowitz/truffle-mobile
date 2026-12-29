@@ -1,5 +1,5 @@
 /** What goes on under the trees. The player sees none of it, only what they have paid or waited to learn. */
-import { GROUND, PLACES, seasonOf, TREES, yearOf } from './content';
+import { GROUND, PLACES, seasonOf, TREES, WATER, yearOf } from './content';
 import { createRng, mixSeed } from './rng';
 import { between, clamp, roll, type Block, type GameState, type Note } from './state';
 
@@ -54,11 +54,18 @@ export function cropOf(state: GameState, block: Block): { readonly black: number
   const { share } = YIELDS[yieldOf(state, block.id)], { black, rival } = bearsOf(state, block);
   return { black: black * share, rival: rival * share };
 }
+/** What thirst leaves of a block's crop. */
+export function thirstShare({ water }: Pick<GameState, 'water'>, { id, tree, thirsty }: Pick<Block, 'id' | 'tree' | 'thirsty'>): number {
+  if (!thirsty || tree === null) return 1;
+  return water === null ? TREES[tree].thirst : WATER.bears[tree][water.straw.includes(id) ? 1 : 0];
+}
+/** The points of roots that a dry summer takes where water is bought: less from oak that is no longer young, and from any tree under straw. */
+const rootsLost = (state: GameState, block: Block): number => (state.water === null || !block.thirsty ? 0 : WATER.roots * (block.tree === 'oak' && ageOf(block, state.season) >= WATER.grown ? WATER.oldOak : 1) * (state.water.straw.includes(block.id) ? WATER.straws : 1));
 /** What it would be in a year like any other: the ground, the trees and last summer, and no luck. */
 export function bearsOf(state: GameState, block: Block): { readonly black: number; readonly rival: number } {
   if (block.tree === null) return { black: 0, rival: 0 };
-  const { crop, thirst } = TREES[block.tree], age = ageOf(block, state.season) - state.late, share = crop[clamp(age, 0, crop.length - 1)] ?? 0;
-  const base = FULL * share * (block.thirsty ? thirst : 1), rival = block.rival / 100;
+  const { crop } = TREES[block.tree], age = ageOf(block, state.season) - state.late, share = crop[clamp(age, 0, crop.length - 1)] ?? 0;
+  const base = FULL * share * thirstShare(state, block), rival = block.rival / 100;
   return { black: base * vigour(block) * rivalShare(block.rival), rival: base * rival * 0.8 * (1 - block.hurt) };
 }
 
@@ -78,9 +85,11 @@ export function growGround(state: GameState): void {
     const wet = { fair: 46, dry: 21, wet: 62, frost: 48, storm: 60, still: 44 }[state.sky];
     if (season === 'summer') {
       const rain = wet + state.perks.rain + between(state, -5, 5);
-      block.water = clamp(state.irrigation ? Math.max(GROUND.irrigated, rain) : rain, 0, 100);
+      block.water = clamp(state.irrigation || state.water?.watered.includes(block.id) === true ? Math.max(GROUND.irrigated, rain) : rain, 0, 100);
       block.thirsty = block.water < GROUND.dry;
       if (block.thirsty && block.tree !== null) note(state, block, 'dry', block.water);
+      const lost = block.tree === null ? 0 : rootsLost(state, block);
+      block.roots = Math.max(0, block.roots - lost); block.unsoured = Math.max(0, block.unsoured - lost);
     } else block.water = clamp(wet + 12 + between(state, -5, 5), 0, 100);
     if (block.doses > 0) block.ph = Math.max(PLACES[state.place].ground.ph - 0.1, block.ph - GROUND.drift);
     if (block.tree !== null) {
