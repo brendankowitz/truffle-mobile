@@ -20,7 +20,7 @@ const at = (seed: number, state: GameState, command: Command): string => `seed $
 
 /** Which commands a phase listens to. Every other one is to be ignored. */
 const HEARD: Readonly<Record<Phase, readonly Command['type'][]>> = {
-  work: ['job', 'buy', 'work', 'train', 'borrow', 'repay', 'repayFerris', 'sign', 'harvest', 'sell', 'photo', 'end'],
+  work: ['job', 'buy', 'work', 'train', 'borrow', 'repay', 'repayFerris', 'sign', 'harvest', 'sell', 'photo', 'place', 'box', 'honey', 'shelf', 'graze', 'end'],
   event: ['answer', 'guess', 'goOn'],
   hunt: ['hunted'],
   evening: ['card'],
@@ -91,6 +91,22 @@ function refused(state: GameState, command: Command): string | null {
       if (state.blocks[command.block]?.tree === null) return 'bare block';
       return hasFruit(state) ? null : 'nothing to find';
     case 'photo': return state.wild.visit === null ? 'nobody there' : [command.nearer, command.at].some((at) => at !== null && !(Number.isInteger(at) && at >= 0 && at < 8)) ? 'a moment that never was' : null;
+    case 'place': {
+      const { places } = state.farm, there = places[command.at], price = command.what === null ? 0 : { hives: 300, sheep: 300, shelter: 1_000 }[command.what] as number | undefined, back = there ? { hives: 150, sheep: 150, shelter: 0 }[there.what] : 0;
+      if (state.season < 4) return 'too early for the farm';
+      if (there === undefined || price === undefined || !Object.hasOwn({ hives: 0, sheep: 0, shelter: 0, null: 0 }, String(command.what))) return 'nothing of the farm';
+      if (command.what === null ? there === null : places.some((place) => place?.what === command.what)) return 'there or gone already';
+      if (there !== null && (seasonOf(state.season) !== 'spring' || there.since === state.season)) return 'no time to change';
+      return price > back && price - back > cash ? 'cannot pay for the farm' : null;
+    }
+    case 'box': return !state.farm.crowded ? 'no crowd' : cash < 40 ? 'cannot pay for a box' : null;
+    case 'honey': return state.farm.frames === null ? 'no honey' : command.take.some((frame) => ![0, 1, 2, 3, 4, 5, 6, 7].includes(frame)) ? 'no such frame' : null;
+    case 'shelf': return seasonOf(state.season) !== 'autumn' || state.farm.jars === 0 || state.farm.minded ? 'nothing to sell or keep' : !Number.isInteger(command.keep) || command.keep < 0 || command.keep > Math.min(25, state.farm.jars) ? 'no such number of jars' : null;
+    case 'graze': {
+      const { places, grazed } = state.farm, many = new Set(command.blocks.filter((id) => (state.blocks[id]?.tree ?? null) !== null)).size;
+      if (seasonOf(state.season) !== 'spring' || grazed || !places.some((place) => place?.what === 'sheep')) return 'no sheep to send';
+      return many === 0 || many > 10 ? 'too many blocks, or none' : null;
+    }
     case 'sell': return state.crop === null ? 'empty basket' : null;
     case 'hunted': return command.result !== null && [command.result.found, command.result.of, command.result.quality].some((value) => !Number.isFinite(value) || value < 0) ? 'a morning that cannot be' : null;
     case 'answer': {
@@ -161,14 +177,14 @@ describe('a run', () => {
     expect(unheard.filter((why) => !met.has(why))).toEqual([]);
     expect([...met]).toEqual(expect.arrayContaining([
       'too little labour', 'too little money', 'unfit block', 'bad season', 'searched already', 'sold already', 'bare block', 'empty basket', 'no dog', 'no debt', 'contract size not offered', 'tour before the first truffle', 'an answer that cannot be afforded',
-      'no such block', 'no such companion',
+      'no such block', 'no such companion', 'too early for the farm', 'nothing of the farm', 'there or gone already', 'no time to change', 'no crowd', 'no honey', 'no such frame', 'nothing to sell or keep', 'no such number of jars', 'no sheep to send', 'too many blocks, or none',
     ]));
   });
 
   it('ends within 44 seasons with an ending, and every evening before that offers two different cards', () => {
     const phases = new Set<Phase>(), endings = new Set<string>(), companions = new Set<string>();
     // Few runs are ever won by chance, so each seed also begins once with the crop that wins already seen.
-    for (const [seed, from] of SEEDS.flatMap((seed) => [[seed, newGame(seed)], [seed, nearWin(seed)]] as const)) {
+    for (const [seed, from] of [...SEEDS, ...SEEDS.map((seed) => seed + SEEDS.length)].flatMap((seed) => [[seed, newGame(seed)], [seed, nearWin(seed)]] as const)) {
       const end = randomRun(seed, (state, command) => {
         apply(state, command);
         phases.add(state.phase);

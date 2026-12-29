@@ -5,7 +5,7 @@ import { BLOCKS, CONTRACTS, KINDS } from '@game/content';
 import { newGame } from '@game/newGame';
 import { apply } from '@game/step';
 import { newProfile, openRun, type Profile } from '@progress/profile';
-import { fitOf, HALF, nameOf } from '@render/layout';
+import { BESIDE, fitOf, HALF, nameOf, placeOf } from '@render/layout';
 import { CARD_WORDS } from '../../src/story/cards';
 import { CAUSES, TALES } from '../../src/story/endings';
 import { PLACE_WORDS } from '../../src/story/places';
@@ -200,7 +200,29 @@ const GONE = '[role=alert]:has-text("The picture is gone")', sheet = (name: stri
 /** An orchard with a bird by it, whose first moment is a good one, and which has been photographed once before. */
 const visited = (known = false): GameState => { const run = at('young'); run.wild.visit = { kind: 'pukeko', seed: 21 }; if (known) run.wild.photos.pukeko = { marks: 1, seed: 1, at: 1, close: false, place: 'gisborne' }; return run; };
 const bird = (known: boolean, ...taps: readonly string[]): Go => async (page, more) => { await goOn(page, visited(known), more); for (const id of taps) await tap(page, id); };
+/** Which frames are ripe. */
+const HONEY = [true, false, true, true, false, true, true, false];
+/** The same run at the work of a later season, with nothing done until then. */
+const untilSeason = (run: GameState, season: number): GameState => {
+  for (let guard = 0; (run.season < season || run.phase !== 'work') && guard < 90; guard += 1) for (const command of [{ type: 'end' }, { type: 'card', pick: 0 }, { type: 'answer', choice: 2 }, { type: 'guess', label: 'true' }, { type: 'goOn' }] as const) if (run.season < season || run.phase !== 'work') apply(run, command);
+  return run;
+};
+/** An orchard with something of the farm beside it, in a season that asks for something. */
+const farmed = (season: number, change: (run: GameState) => void, ...taps: readonly string[]): Go => async (page, more) => {
+  const run = untilSeason(newGame(5), season);
+  run.wild.visit = null; Object.assign(run.farm, { places: [{ what: 'hives', since: 4 }, null], boxes: 2 }); change(run);
+  await goOn(page, run, more); for (const id of taps) await tap(page, id);
+};
 const SCREENS = {
+  'the Farm tab with the stand': [`${FREE} .tiles:has([data-testid=yard])`, async (page, more) => { await farmed(8, () => undefined)(page, more); await tab(page, 'Farm'); }],
+  'a question of the farm above the jobs': [`${FREE} [data-testid=asks]`, farmed(5, (run) => { run.farm.frames = [...HONEY]; })],
+  'the farm stand': [`${sheet('The farm stand')} [data-testid=ask-shelf]`, async (page, more) => { await farmed(6, (run) => { run.farm.jars = 14; run.wild.photos.pukeko = { marks: 1, seed: 1, at: 1, close: false, place: 'gisborne' }; })(page, more); await page.getByTestId('stand').dispatchEvent('click'); }],
+  'an empty place': [`${sheet('An empty place')} [data-testid=put-shelter]`, async (page, more) => { await farmed(8, () => undefined)(page, more); await page.getByTestId('stand').dispatchEvent('click'); await tap(page, 'place-1'); }],
+  'the hives, asking twice': [`${sheet('Hives')} [data-testid=put-none].hot`, async (page, more) => { await farmed(8, () => undefined)(page, more); await page.getByTestId('stand').dispatchEvent('click'); await tap(page, 'place-0'); await tap(page, 'put-none'); }],
+  'a crowded hive': [`${sheet('A crowded hive')} [data-testid=box]`, farmed(8, (run) => { run.farm.crowded = true; }, 'asks')],
+  'the honey harvest': [`${sheet('The honey harvest')} .comb`, farmed(5, (run) => { run.farm.frames = [...HONEY]; }, 'asks', 'frame-0', 'frame-take', 'frame-1')],
+  'the honey to sell or to keep': [`${sheet('40 jars of honey')} [data-testid=keep-jars]`, farmed(6, (run) => { run.farm.jars = 40; }, 'asks')],
+  'where the sheep graze': [`${sheet('Where shall they graze?')} [data-testid=graze-19]`, async (page, more) => { const was = at('tested'), run = untilSeason(was, Math.ceil((was.season + 1) / 4) * 4); run.wild.visit = null; run.farm.places[1] = { what: 'sheep', since: 4 }; await goOn(page, run, more); await tap(page, 'asks'); }],
   'an animal by the orchard': ['[data-testid=visitor]', bird(false)],
   'the card of an animal': [`${sheet('A pūkeko')} :text("Your best picture")`, bird(true, 'visitor')],
   'the camera, one moment at a time': [`${sheet('The camera')} [data-testid=wait]`, (page, more) => bird(false, 'visitor', 'aim')(page, { ...more, settings: { ...newProfile().settings, ...more.settings, patient: true } })],
@@ -321,6 +343,105 @@ test('looking a screen over finds what is wrong with it', async ({ page }) => {
   expect(await after('nav { width: 130% }')).toContain('wider than the screen: nav');
   expect(await after('[data-testid=board] { z-index: 9 }')).toContain('covered: button "Ledger');
   expect(await after('[data-testid=advice] { height: 20px; min-height: 0 !important; overflow: hidden }')).toMatch(/too small: button[^]*cut off above or below/);
+});
+
+test('a tap on the lowest block never lands on what comes up under the finger', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  for (const asks of [false, true]) {
+    const run = at('young'); if (asks) Object.assign(run.farm, { places: [{ what: 'hives', since: 4 }, null], boxes: 2, frames: Array.from({ length: 8 }, () => true) });
+    await goOn(page, run); await tab(page, 'Ground');
+    const [e4, a1] = await placesOf(page, [19, 0]); if (e4 === undefined || a1 === undefined) throw new Error('It is not on the screen');
+    await page.touchscreen.tap(Math.round(e4.x), Math.floor(e4.y + 21));
+    await expect(page.getByTestId('block-19')).toHaveAttribute('aria-pressed', 'true'); await drawn(page);
+    // The panel has come up over the place that was tapped.
+    expect(await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('.advice') !== null, [Math.round(e4.x), Math.floor(e4.y + 21)] as const)).toBe(true);
+    await expect(page.locator('.sheet')).toHaveCount(0); if (!asks) await expect(page.getByTestId('advice')).toHaveAttribute('aria-expanded', 'false');
+    // And so the next tap is not taken for a slip.
+    await tab(page, 'Ground'); await drawn(page); await page.touchscreen.tap(Math.round(a1.x), Math.round(a1.y));
+    await expect(page.getByTestId('block-0')).toHaveAttribute('aria-pressed', 'true');
+  }
+});
+for (const size of SIZES) test(`a finger finds what stands beside the orchard, and all of it is in sight: ${size.width}x${size.height}`, async ({ page }) => {
+  await page.setViewportSize(size);
+  await SCREENS['the Farm tab with the stand'][1](page, {});
+  for (const [at, name] of [[0, 'The farm stand'], [1, 'Hives'], [2, 'An empty place']] as const) {
+    const [first] = await placesOf(page, [0]), { x: onX, y: onY } = placeOf(0), beside = BESIDE[at];
+    if (first === undefined || beside === undefined) throw new Error('It is not on the screen');
+    const scale = first.up / HALF.h; await page.mouse.click(first.x + (beside.x - onX) * scale, first.y + (beside.y - 10 - onY) * scale);
+    await expect(page.locator(sheet(name))).toBeVisible();
+    await tap(page, 'farm-back'); await awake(page);
+  }
+});
+
+for (const large of [false, true]) for (const [width, height] of [[320, 568], [360, 560], [360, 640], [390, 700], [390, 844], [667, 375], [844, 390]] as const) test(`there is a way to the farm: ${width}x${height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
+  await page.setViewportSize({ width, height });
+  await farmed(8, (run) => { run.farm.grazed = true; })(page, { settings: { ...newProfile().settings, large } }); await tab(page, 'Farm'); await drawn(page);
+  const tile = page.getByTestId('yard'), [first] = await placesOf(page, [0]), { x: onX, y: onY } = placeOf(0), [stand] = BESIDE;
+  if (first === undefined || stand === undefined) throw new Error('It is not on the screen');
+  const scale = first.up / HALF.h, x = first.x + (stand.x - onX) * scale, y = first.y + (stand.y - onY) * scale;
+  // The middle of what takes a tap for the stand is a little to the right of it, as the corner of a block is behind its left side.
+  const byTile = await tile.isVisible(), way = byTile ? 'by the tile' : `by the stand, at ${x.toFixed(1)}, ${y.toFixed(1)}, drawn at ${scale.toFixed(3)}`;
+  if (byTile) { await expect(tile).toBeInViewport({ ratio: 0.99 }); expect((await tile.boundingBox())?.height).toBeGreaterThanOrEqual(44); await touch(tile); }
+  else { for (const up of [0, 36]) expect(await page.evaluate(([over, down]) => document.elementFromPoint(over, down)?.tagName, [x, y - up * scale] as const)).toBe('CANVAS'); await page.touchscreen.tap(x + 8 * scale, y - 4 * scale); }
+  await expect(page.locator(sheet('The farm stand')), way).toBeVisible();
+});
+
+test('there is a way to the farm below the grass, where the stand takes no tap', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await farmed(8, (run) => { run.farm.grazed = true; })(page, { settings: newProfile().settings }); await tab(page, 'Farm'); await drawn(page);
+  const tile = page.getByTestId('yard'); await expect(tile).toBeHidden();
+  await press(page, 'Look below'); await expect(tile).toBeInViewport({ ratio: 0.99 }); await touch(tile); await expect(page.locator(sheet('The farm stand'))).toBeVisible();
+  await touch(page.getByTestId('farm-back')); await press(page, 'Put the grass back'); await expect(tile).toBeHidden();
+});
+
+// Whichever way the dock has come to its height, and by a pixel more or less, there is one way or the other, and it does not come and go. At each of these sizes it changes over somewhere.
+for (const [width, height, large] of [[320, 700, true], [360, 630, false], [360, 670, true], [390, 650, true], [390, 700, true]] as const) test(`the way to the farm holds while the dock grows and shrinks: ${width}x${height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
+  await page.setViewportSize({ width, height });
+  await farmed(8, (run) => { run.farm.grazed = true; })(page, { settings: { ...newProfile().settings, large } }); await tab(page, 'Farm'); await drawn(page);
+  // A machine without a graphics card is slow to draw, whatever has changed. So first in steps, and then by the pixel round where it changes over, up and down.
+  const { ways, near } = await page.evaluate(async () => {
+    const dock = document.querySelector('.dock'), gap = document.createElement('i'), near: [number, string][] = [], ways: string[] = []; gap.style.display = 'block'; dock?.append(gap);
+    // Two pictures to settle, and two to change its mind: what comes and goes does so from one to the next.
+    const at = async (tall: number): Promise<string> => {
+      gap.style.height = `${tall}px`; const saw = new Set<string>();
+      for (let i = 0; i < 4; i += 1) { await new Promise(requestAnimationFrame); if (i > 1) saw.add(document.querySelector('.tile.yard')?.getClientRects().length === 0 ? 'stand' : 'tile'); }
+      return [...saw].join(' and ');
+    };
+    for (let tall = 0; tall <= 90; tall += 6) ways.push(await at(tall));
+    const turn = 6 * ways.findIndex((way) => way !== ways[0]), from = Math.max(0, turn - 9), round = turn > 0 ? Array.from({ length: turn + 4 - from }, (_, i) => from + i) : [];
+    ways.push(await at(0)); for (const tall of [...round, ...[...round].reverse()]) near.push([tall, await at(tall)]);
+    return { ways, near };
+  });
+  for (const way of ways) expect(['stand', 'tile']).toContain(way);
+  expect(ways.at(-1), 'back at the first height').toBe(ways[0]); expect(near, 'It changes over nowhere here: take another size').not.toEqual([]);
+  for (const [tall, way] of near) { expect(['stand', 'tile'], `${tall} more`).toContain(way); expect(near.filter(([other]) => other === tall).map(([, one]) => one), `${tall} more, up and down`).toEqual([way, way]); }
+});
+
+for (const [width, large] of [[320, true], [390, false]] as const) test(`the farm's words keep off the edge and can be read: ${width}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 844 });
+  await farmed(5, (run) => { run.farm.frames = [...HONEY]; })(page, { settings: { ...newProfile().settings, large } }); await drawn(page);
+  /** For each: how far its words are from the left edge, how much further they are from the left than from the right, and the least contrast. */
+  const read = (within: string): Promise<{ readonly left: number; readonly off: number; readonly contrast: number }[]> => page.locator(within).evaluateAll((all) => all.map((one) => {
+    const light = (color: string): number => (color.match(/[\d.]+/g) ?? []).slice(0, 3).map((n) => Number(n) / 255).map((n) => (n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4)).reduce((sum, n, i) => sum + n * ([0.2126, 0.7152, 0.0722][i] ?? 0), 0);
+    const box = one.getBoundingClientRect(), back = light(getComputedStyle(one).backgroundColor), words = [...one.querySelectorAll('b, small')];
+    const sides = words.map((word) => { const range = document.createRange(); range.selectNodeContents(word); const at = range.getBoundingClientRect(); return [at.left - box.left, box.right - at.right] as const; });
+    return { left: Math.min(...sides.map(([left]) => left)), off: Math.max(...sides.map(([left, right]) => Math.abs(left - right))), contrast: Math.min(...words.map((word) => { const ink = light(getComputedStyle(word).color); return (Math.max(ink, back) + 0.05) / (Math.min(ink, back) + 0.05); })) };
+  }));
+  for (const { left, contrast } of await read('[data-testid=asks]')) { expect(left).toBeGreaterThanOrEqual(56); expect(contrast).toBeGreaterThanOrEqual(4.5); }
+  await tap(page, 'asks'); await tap(page, 'frame-0'); const frames = await read('.frames button'); expect(frames).toHaveLength(8);
+  for (const { left, off, contrast } of frames) { expect(left).toBeGreaterThanOrEqual(3); expect(off).toBeLessThanOrEqual(3); expect(contrast).toBeGreaterThanOrEqual(4.5); }
+  await tap(page, 'farm-back'); await awake(page); await page.getByTestId('stand').dispatchEvent('click');
+  for (const { left, contrast } of await read('.yard .tile')) { expect(left).toBeGreaterThanOrEqual(56); expect(contrast).toBeGreaterThanOrEqual(4.5); }
+});
+
+// Where the land has no room for it, a line above the jobs stands for the animal, and keeps no job from the finger.
+for (const large of [false, true]) for (const [width, height] of [[320, 568], [360, 560], [667, 375], [844, 390], [390, 844]] as const) test(`an animal can be met, and every job be reached: ${width}x${height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
+  await page.setViewportSize({ width, height });
+  await goOn(page, visited(false), { settings: { ...newProfile().settings, large } }); await settled(page);
+  const animal = page.locator('[data-testid=visitor], [data-testid=passing]'); await expect(animal).toHaveCount(1); await expect(animal).toBeInViewport({ ratio: 0.99 });
+  const box = await animal.boundingBox(); expect(Math.min(box?.width ?? 0, box?.height ?? 0)).toBeGreaterThanOrEqual(44);
+  for (const job of await page.locator('[data-testid^=job-]').all()) await expect.soft(job).toBeInViewport({ ratio: 0.99 });
+  await touch(animal); await expect(page.locator(sheet('A pūkeko'))).toBeVisible(); await tap(page, 'let-be'); await expect(animal).toBeFocused();
 });
 
 // Under an opaque dock Chromium leaves out the wrong end of the canvas: a black band comes up under the header.
@@ -492,11 +613,11 @@ const AT_REST = { Ground: ['young', 'Ground'], Farm: ['young', 'Farm'], Bank: ['
  * line to spare has to leave the list. Everything else is held to 44.
  * The winter Kennel in plain text is as high as a thumb, but has no line to spare, so it stays.
  */
-const SMALL_AT_REST: Readonly<Record<string, number>> = { 'Bank, 360x640, plain': 20.2, 'Bank, 360x640, large': 17.3, 'winter Kennel, 360x640, plain': 44.5, 'winter Kennel, 360x640, large': 41.7, 'winter Kennel with a basket, 360x640, plain': 44.5, 'winter Kennel with a basket, 360x640, large': 40.7, 'Farm, 360x640, large': 42.1, 'Ground, 360x640, large': 40 };
+const SMALL_AT_REST: Readonly<Record<string, number>> = { 'Bank, 360x640, plain': 20.2, 'Bank, 360x640, large': 17.3, 'winter Kennel, 360x640, plain': 44.5, 'winter Kennel, 360x640, large': 41.7, 'winter Kennel with a basket, 360x640, plain': 44.5, 'winter Kennel with a basket, 360x640, large': 40.7, 'Ground, 360x640, large': 40 };
 /**
  * About a line of large text, in pixels. Browsers do not agree on how wide a text is, so one that only just fits is
- * a line longer or shorter elsewhere: with hinted letters, as on GitHub, "$150 for 1 labour" on the Farm takes one line
- * instead of two. That is 18 px more room, and blocks of 44.5 instead of 42.1, which is as high as they ever get here.
+ * a line longer or shorter elsewhere: with hinted letters, as on GitHub, "$150 for 1 labour" on the Farm took one line
+ * instead of two. That was 18 px more room, and blocks of 44.5 instead of 42.1, which is as high as they ever get here.
  * So the room has to tell, not the height: with both texts that are near it on one line, 44 is reached by 12 px.
  */
 const LINE = 23;

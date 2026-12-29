@@ -5,6 +5,10 @@
  * scrolling, focus and reading go on as ever. What is marked `data-free` still takes a finger at any time, but not the
  * buttons on it. It is for where a finger is held and moved, and no tap costs anything.
  *
+ * A press on the land (`data-land`) belongs to the land. A block that is chosen makes the panel grow, and by the time the
+ * finger is up a button may lie under it that was not there before. Its click goes to nobody. One that
+ * no finger made, as from a screen reader, counts none (`detail`), and is let through.
+ *
  * Only the times are compared. A timer that comes late therefore holds nobody up.
  */
 export const SLIP_MS = 500;
@@ -12,6 +16,8 @@ export const SLIP_MS = 500;
 const LATE_MS = 1_000;
 const PRESSES = ['Enter', ' '];
 const isFree = (on: EventTarget | null): boolean => on instanceof Element && on.closest('button, [data-free]')?.hasAttribute('data-free') === true;
+
+const isLand = (on: EventTarget | null): boolean => on instanceof Element && on.closest('[data-land]') !== null;
 
 /** The half second itself, and the one rule for what falls into it. */
 export class Pause {
@@ -31,7 +37,7 @@ export class Slips {
   readonly #after: Pause;
   #page: Document | null = null;
   /** The last press, until its click has come. */
-  #press: { readonly made: number; readonly early: boolean; held: boolean } | null = null;
+  #press: { readonly made: number; readonly early: boolean; readonly land: boolean; held: boolean } | null = null;
   #click: { readonly event: Event; readonly made: number } | null = null;
   #timer = 0;
 
@@ -53,7 +59,7 @@ export class Slips {
   listen(page: Document): () => void {
     const stop = new AbortController(), first = { capture: true, signal: stop.signal };
     this.#page = page; this.#pause.end(); this.#press = null; this.#click = null;
-    const press = ({ target, timeStamp }: Event): boolean => { const early = !isFree(target) && this.#pause.has(timeStamp); this.#press = { made: timeStamp, early, held: true }; return early; };
+    const press = ({ target, timeStamp }: Event): boolean => { const early = !isFree(target) && this.#pause.has(timeStamp); this.#press = { made: timeStamp, early, land: isLand(target), held: true }; return early; };
     // The click comes right after this, and may be on its way when the half second ends.
     const release = (): void => { if (this.#press?.held === true) { this.#press.held = false; this.#after.begin(); } };
     // The picture goes by presses and not by clicks. Not `preventDefault`, or a finger could not scroll.
@@ -65,7 +71,7 @@ export class Slips {
     page.addEventListener('click', (event) => {
       const from = this.#press !== null && (this.#press.held || this.#after.has(event.timeStamp)) ? this.#press : null;
       this.#press = null; this.#click = { event, made: from?.made ?? event.timeStamp };
-      if (from?.early === true || this.#pause.has(event.timeStamp)) { event.preventDefault(); event.stopImmediatePropagation(); }
+      if (from?.early === true || (from?.land === true && event.detail > 0 && !isLand(event.target)) || this.#pause.has(event.timeStamp)) { event.preventDefault(); event.stopImmediatePropagation(); }
     }, first);
     return () => { stop.abort(); clearTimeout(this.#timer); page.documentElement.removeAttribute('data-settling'); this.#page = null; };
   }

@@ -24,9 +24,11 @@ export const CAUSES: Readonly<Record<Cause, { readonly was: string; readonly cou
 /** Of trees that were there before the player: there was no nursery to ask, and no price to go by. */
 export const THIN_FROM_THE_FIRST = 'A root test in the first year tells you. From above, nothing does.';
 export const TALES: Readonly<Record<string, string>> = {
-  bigStorm: 'The storm takes the shed roof, two gates and a good part of the bank balance.', storm: 'A gale. Branches down, a gate off, $500 gone.', firstRing: 'There is a bare ring under one of the trees. The grass has simply given up. Dr Pip is delighted.', rings: 'More bare rings have come up overnight.',
+  bigStorm: 'The storm takes the shed roof, two gates and a good part of the bank balance.', storm: 'A gale. Branches down, and a gate off.', firstRing: 'There is a bare ring under one of the trees. The grass has simply given up. Dr Pip is delighted.', rings: 'More bare rings have come up overnight.',
   thirst: 'The trees went thirsty this summer. You will hear about it in winter.', unharvested: 'Truffle was left in the ground, and the restaurant was left waiting.', barren: 'There was nothing to dig this winter, and the restaurant was left waiting.',
 };
+/** What a storm's bill is followed by: as it is, or with grown shelter trees. */
+export const MENDING = { whole: 'to mend.', halved: 'to mend. Without the shelter trees it would be twice as much.' } as const;
 export const SKY_WORDS = {
   spring: { fair: 'A mild spring', wet: 'A wet spring', storm: 'A stormy spring', dry: 'A dry spring', frost: 'A cold spring', still: 'A still spring' },
   summer: { fair: 'A kind summer', wet: 'A wet summer', dry: 'A long dry summer', storm: 'A stormy summer', frost: 'A cool summer', still: 'A still summer' },
