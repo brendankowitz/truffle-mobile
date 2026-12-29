@@ -323,6 +323,16 @@ for (const large of [false, true]) for (const size of SIZES) test(`asking whethe
   expect(ends).toBeLessThan((await page.getByTestId('home').boundingBox())?.x ?? 0);
 });
 
+for (const large of [false, true]) for (const size of SIZES) test(`the pH line is read out, seen or not: ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
+  await page.setViewportSize(size);
+  await goOn(page, at('tested'), { settings: { ...newProfile().settings, large } });
+  await tab(page, 'Ground');
+  await tapBlock(page, 9);
+  const line = page.getByRole('img', { name: /Good is 7\.5 to 8\.3/ });
+  await expect(line).toHaveCount(1);
+  expect(((await line.boundingBox())?.height ?? 0) > 1, 'seen').toBe(!large || size.height > 700);
+});
+
 for (const large of [false, true]) for (const size of SIZES) test(`what says that nothing is being saved lies beside the land: ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
   await page.setViewportSize(size);
   await goOn(page, at('tested'), { settings: { ...newProfile().settings, large } });
