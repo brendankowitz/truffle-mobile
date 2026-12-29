@@ -1,8 +1,9 @@
 /** Whether a saved run can be gone on with. Each field can be sound by itself and the parts still disagree. */
 import { isCard } from './cards';
 import { isWhole, type Check } from './check';
-import { BLOCKS, LABOUR, lastSeasonOf, PLACES, seasonOf, yearOf, type Place } from './content';
+import { BLOCKS, FARM, LABOUR, lastSeasonOf, PLACES, seasonOf, yearOf, type Place } from './content';
 import { SCHOOL } from './dog';
+import { has } from './farm';
 import { isState, type GameState } from './state';
 
 /** The most that one card gives for the next season, or takes from it. */
@@ -18,6 +19,14 @@ function canLeave({ phase, place, season, crop, start, hunted, cards, lifeline, 
   return phase !== 'over' || ending !== null;
 }
 
+/** Whether the farm holds together: what belongs to the hives is there only with them, and nothing is newer than today. */
+function farmAgrees(state: GameState): boolean {
+  const { places, boxes, crowded, frames, taken } = state.farm, hives = has(state, 'hives');
+  if (places.some((place) => place !== null && (place.since < FARM.from || place.since > state.season)) || hives !== boxes > 0) return false;
+  // The frames are there until they are taken, and there are no more of them taken than there were.
+  return hives ? taken === null || (frames === null && taken.ripe + taken.open <= FARM.frames) : !crowded && frames === null && taken === null;
+}
+
 function agrees(state: GameState): boolean {
   const { place, season, years, blocks, hunted, sold, crop } = state, old = (PLACES[place] as Place).found !== null;
   if (season > lastSeasonOf(place) || years.length !== yearOf(season) + 1 || years.some(({ year }, i) => year !== i)) return false;
@@ -30,7 +39,7 @@ function agrees(state: GameState): boolean {
   if (crop !== null && (sold || seasonOf(season) !== 'winter')) return false;
   // Something is owed only from an event that has been, and each comes once.
   if (state.later.some(({ id, since }, i) => since > season || !state.seen.includes(id) || state.later.findIndex((one) => one.id === id) !== i) || (state.lastEvent !== null && state.lastEvent > season)) return false;
-  return isBlockOrNone(state.start) && isBlockOrNone(state.ferris) && (state.phase === 'event') === (state.event !== null) && canLeave(state);
+  return isBlockOrNone(state.start) && isBlockOrNone(state.ferris) && (state.phase === 'event') === (state.event !== null) && farmAgrees(state) && canLeave(state);
 }
 
 /** What the screens draw one by one, or a morning hides one by one: a number that no play leads to could stop them for good. */

@@ -121,9 +121,10 @@ describe('the tales of a season', () => {
     expect([...told].sort()).toEqual(Object.keys(TALES).sort());
   });
 
-  it('name what a gale costs', () => {
+  it('leave what a storm costs to the bill, which grown shelter trees halve', () => {
     const state = Object.assign(newGame(1), { sky: 'storm' as const, storm: null });
     apply(state, { type: 'end' });
-    expect(dollars(TALES['storm'] ?? '')).toEqual([-(state.news.find(({ what }) => what === 'Storm repairs')?.amount ?? 0)]);
+    expect(state.news.find(({ what }) => what === 'Storm repairs')?.amount).toBe(-500);
+    for (const id of ['storm', 'bigStorm']) expect(dollars(TALES[id] ?? 'no such tale')).toEqual([]);
   });
 });

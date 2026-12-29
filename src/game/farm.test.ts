@@ -4,9 +4,11 @@ import { FARM, seasonOf, THINGS, type Thing } from './content';
 import { canGraze, costOf, farmEnds, has, isGrown, jarsOf, NO_FARM, stormBill } from './farm';
 import { newGame } from './newGame';
 import { marksOf, worthOf, type Marks } from './photo';
+import { isRun } from './saved';
 import { workedOn } from './stars';
 import { isState, type GameState } from './state';
 import { apply } from './step';
+import { randomRun } from './testing';
 
 let state: GameState;
 const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
@@ -106,5 +108,17 @@ describe('the farm as a whole', () => {
   it('is looked at field by field in a save', () => {
     to(4); put('hives'); put('sheep', 1); expect(isState(state)).toBe(true); const { farm } = state, hives = { what: 'hives', since: 4 };
     for (const bad of [null, { ...farm, places: [null] }, { ...farm, places: [hives, hives] }, { ...farm, places: [{ what: 'hens', since: 4 }, null] }, { ...farm, boxes: 4 }, { ...farm, frames: [true] }, { ...farm, taken: { ripe: 9, open: 0 } }, { ...farm, jars: -1 }]) expect(isState({ ...state, farm: bad })).toBe(false);
+  });
+  it('is refused in a save where its parts cannot be together', () => {
+    to(5); expect(isRun(state)).toBe(true); const none = NO_FARM(), hives = { ...none, places: [{ what: 'hives', since: 4 }, null], boxes: 2 }, frames = Array.from({ length: 8 }, () => true);
+    for (const good of [none, hives, { ...hives, frames }, { ...hives, crowded: true }, { ...hives, taken: { ripe: 6, open: 2 } }, { ...none, jars: 9 }, { ...none, places: [{ what: 'sheep', since: 5 }, null] }]) expect(isRun({ ...state, farm: good })).toBe(true);
+    for (const bad of [{ ...none, frames }, { ...none, crowded: true }, { ...none, taken: { ripe: 1, open: 0 } }, { ...none, boxes: 1 }, { ...hives, boxes: 0 }, { ...hives, taken: { ripe: 5, open: 4 } }, { ...hives, frames, taken: { ripe: 1, open: 0 } }, { ...none, places: [{ what: 'sheep', since: 6 }, null] }, { ...none, places: [null, { what: 'sheep', since: 3 }] }]) expect(isRun({ ...state, farm: bad })).toBe(false);
+  });
+  it('is never refused as anybody has played it', () => {
+    let hives = 0, taken = 0; for (let seed = 0; seed < 150; seed += 1) for (const place of ['gisborne', 'plenty'] as const) randomRun(seed, (run, command) => {
+      apply(run, command); hives += Number(run.farm.boxes > 0); taken += Number(run.farm.taken !== null);
+      if (!isRun(run)) throw new Error(`${place} ${seed}, season ${run.season}, after ${JSON.stringify(command)}: ${JSON.stringify(run.farm)}`);
+    }, newGame(seed, undefined, place));
+    expect(hives).toBeGreaterThan(1_000); expect(taken).toBeGreaterThan(100);
   });
 });

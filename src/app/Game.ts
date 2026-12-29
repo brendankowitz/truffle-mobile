@@ -1,6 +1,6 @@
 /** Runs everything outside the interface: which screen is up, what is saved, what is held, and what is on the canvas. */
 import { isRecord, isWhole } from '@game/check';
-import { COSTS, GROUND, PLACE_IDS, PLACES, seasonOf, type Companion, type JobId, type Place, type PlaceId, type Season, type Stock, type Tree, type Lifeline } from '@game/content';
+import { COSTS, FARM, GROUND, PLACE_IDS, PLACES, seasonOf, type Companion, type JobId, type Place, type PlaceId, type Season, type Stock, type Tree, type Lifeline } from '@game/content';
 import { isStory } from '@game/events';
 import { findRate, NATURE, type Nature } from '@game/dog';
 import { expectedPh, cropOf } from '@game/ground';
@@ -71,9 +71,11 @@ export class Game {
   way: Way | null = null;
   /** The animal that is looked at: its card, or the camera with it. */
   visit: 'card' | Camera | null = null;
+  /** Whether the farm stand on the land is where a finger can get at it. */
+  standFree = false;
   /** What is open of the farm: all of it, one of its places, or a question. */
   beside: Beside | null = null;
-  /** The questions that were put off, each with its season. */
+  /** The questions that were put off, each with its run and its season. */
   readonly #putOff = new Set<string>();
   /** The visit whose pictures were asked for, and the one that has them. */
   #called: number | null = null; #came: number | null = null;
@@ -134,7 +136,7 @@ export class Game {
   readonly #heard = new Set<string>();
   #paint: { readonly on: boolean; last: number | null } | null = null;
   /** What was held and chosen before the finger came down, and how things stood after the last that it did. */
-  #before: { readonly held: Held; readonly chosen: number | null; readonly now: readonly unknown[] } | null = null;
+  #before: { readonly held: Held; readonly chosen: number | null; readonly beside: Beside | null; readonly now: readonly unknown[] } | null = null;
 
   constructor(store: ProfileStore) {
     this.#store = store;
@@ -268,7 +270,7 @@ export class Game {
       this.#stage = stage; stage.surfaces(this.#surfaces);
       stage.onFrame((seconds) => { this.#frame(seconds); });
       stage.onGraphics((lost) => { this.graphics = lost ? 'lost' : 'back'; this.#letLead(); this.#pull.clear(); this.#owed = 0; this.#changed(); });
-      stage.onFit(() => { if (this.focused !== null || this.state?.wild.visit != null) this.#changed(); });
+      stage.onFit(() => { const was = this.standFree; this.standFree = stage.standFree; if (this.standFree !== was || this.focused !== null || this.state?.wild.visit != null) this.#changed(); });
       stage.rest(false);
       this.#settle();
       this.#travel(this.ground);
@@ -319,7 +321,7 @@ export class Game {
     // A run that has won and was never closed is counted now, as nobody will see the end of it.
     const left = openRun(this.profile);
     if (left?.won === true && left.phase !== 'over') this.profile = withFeats(this.profile, left);
-    this.state = newGame(freshSeed(), this.profile.carry, this.profile.place); this.profile = { ...this.profile, orchards: this.profile.orchards + 1 }; this.tab = 'ground'; this.letter = true; this.sound('season'); if (this.#save()) { this.#untouched = false; this.#go('play'); }
+    this.#putOff.clear(); this.state = newGame(freshSeed(), this.profile.carry, this.profile.place); this.profile = { ...this.profile, orchards: this.profile.orchards + 1 }; this.tab = 'ground'; this.letter = true; this.sound('season'); if (this.#save()) { this.#untouched = false; this.#go('play'); }
   }
   goOn(): void {
     if (!this.#enter()) return;
@@ -411,16 +413,16 @@ export class Game {
   }
 
   // ---------------------------------------------------------------- the finger on the picture
-  press(x: number, y: number): void { const { held, chosen } = this; this.#down(x, y); this.#before = { held, chosen, now: this.#now() }; }
+  press(x: number, y: number): void { const { held, chosen, beside } = this; this.#down(x, y); this.#before = { held, chosen, beside, now: this.#now() }; }
   /** Everything that says whether something else has been done since. */
-  #now(): readonly unknown[] { const { held, chosen, way, tab, screen, state } = this; return [held, chosen, way, tab, screen, state?.season, state?.cash, state?.labour]; }
+  #now(): readonly unknown[] { const { held, chosen, beside, way, tab, screen, state } = this; return [held, chosen, beside, way, tab, screen, state?.season, state?.cash, state?.labour]; }
   #same(): boolean { const now = this.#now(); return this.#before?.now.every((one, i) => one === now[i]) === true; }
   #down(x: number, y: number): void {
     if (this.outing !== null) { if (!this.#leads) this.#goesOn(); this.#leads = true; this.drag(x, y); return; }
     const id = this.#stage?.blockAt({ x, y }) ?? null;
     if (this.state?.phase !== 'work' || this.screen !== 'play') return;
     if (this.held !== null) { if (id === null) return; const on = !this.held.blocks.includes(id); this.#paint = { on, last: id }; this.mark(id, on); return; }
-    const beside = this.below || this.way !== null ? null : this.#stage?.besideAt({ x, y }) ?? null;
+    const beside = this.below || this.way !== null ? null : this.#stage?.besideAt({ x, y }, this.state.season >= FARM.from) ?? null;
     if (beside !== null) { this.openFarm(beside === 1 || beside === 2 ? beside - 1 as 0 | 1 : 'all'); return; }
     this.#choose(id);
   }
@@ -442,7 +444,7 @@ export class Game {
   }
   release(): void { this.#letLead(); this.#paint = null; this.#before = null; }
   /** The browser has taken the finger for something else, as when a second one makes the page larger. So it was no tap, and what it did on the land is undone. */
-  cancel(): void { const before = this.#same() ? this.#before : null; this.release(); if (before !== null) { this.held = before.held; this.chosen = before.chosen; this.#changed(); } }
+  cancel(): void { const before = this.#same() ? this.#before : null; this.release(); if (before !== null) { this.held = before.held; this.chosen = before.chosen; this.beside = before.beside; this.#changed(); } }
   /** The same lead for whoever goes by keys: to that side of the rows or into that corner, from where the dog is. Not past where a dog can go, or it would spend the morning on the spot. */
   steer(x: number, y: number): void {
     const { dog, lift } = this.outing?.hunt ?? { dog: null, lift: null }, to = (way: number, now: number, least: number, most: number): number => (way < 0 ? least : way > 0 ? most : now);
@@ -456,10 +458,11 @@ export class Game {
   // ---------------------------------------------------------------- an animal that comes by
   // ---------------------------------------------------------------- the farm beside the orchard
   openFarm(what: Beside): void { if (this.state?.phase !== 'work') return; this.held = null; this.chosen = null; this.way = null; this.visit = null; this.beside = what; this.sound('card'); this.#changed(); }
+  #nameOf({ place, seed, season }: GameState, ask: Beside): string { return `${place} ${seed} ${season} ${ask}`; }
   /** Back to the work. A question that was open is not put above the jobs again this season, but it still waits in the Farm. */
-  leaveFarm(): void { const { beside, state } = this; if (state !== null && typeof beside === 'string' && beside !== 'all') this.#putOff.add(`${state.season} ${beside}`); this.beside = null; this.sound('tap'); this.#changed(); }
+  leaveFarm(): void { const { beside, state } = this; if (state !== null && beside !== null && asksOf(state).some((ask) => ask === beside)) this.#putOff.add(this.#nameOf(state, beside)); this.beside = null; this.sound('tap'); this.#changed(); }
   /** The question to put above the jobs. */
-  get asks(): Ask | null { const { state } = this; return state?.phase !== 'work' ? null : asksOf(state).find((ask) => !this.#putOff.has(`${state.season} ${ask}`)) ?? null; }
+  get asks(): Ask | null { const { state } = this; return state?.phase !== 'work' ? null : asksOf(state).find((ask) => !this.#putOff.has(this.#nameOf(state, ask))) ?? null; }
 
   /** Has its pictures fetched. Without all of them it does not show itself this season, and nothing is lost. */
   #callWild(): void {

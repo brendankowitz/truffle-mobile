@@ -142,8 +142,8 @@ describe('where things move', () => {
     for (const clues of ['seen', 'plain'] as const) {
       orchard.still = true;
       await watch(orchard, state, { ...PLAIN, clues }, 0.1);
-      const swarms = flies(), order = all(orchard.view), [first] = swarms, rings = order.filter((one) => one.children.length === 2 && one.children.every((child) => child instanceof Graphics));
-      expect(swarms).toHaveLength(20); expect(rings).toHaveLength(20);
+      const swarms = flies(), order = all(orchard.view), [first] = swarms, rings = order.filter(({ label }) => /^(bare|mark)-/.test(label));
+      expect(swarms).toHaveLength(20); expect(rings).toHaveLength(40);
       if (first === undefined) throw new Error('no flies');
       expect(Math.max(...rings.map((one) => order.indexOf(one)))).toBeLessThan(order.indexOf(first));
       // One drawing for all of them.
@@ -328,4 +328,12 @@ it.each([[6, 'young'], [19, 'grown']])('rain in season %i falls on the trees as 
   expect(trees).toHaveLength(3); expect(crowns).toHaveBeenCalled();
   for (const [box] of crowns.mock.calls) expect(trees.some(({ w, h }) => Math.abs(w - box.w) < 1e-6 && Math.abs(h - box.h) < 1e-6), `${box.w} by ${box.h}`).toBe(true);
   for (const block of run.blocks) { block.tree = null; block.stock = null; } await rains(); expect(crowns).not.toHaveBeenCalled();
+});
+it('shows what marks a block over all of the farm, and the farm only faintly while blocks are looked at', async () => {
+  const { orchard } = await make(3), state = grown(17); Object.assign(state.farm, { places: [{ what: 'hives', since: 4 }, { what: 'shelter', since: 4 }] }); state.farm.boxes = 3; state.farm.jars = 9;
+  const order = (): readonly (readonly [Container, number])[] => all(orchard.view).map((one, at) => [one, at] as const), at = (label: string): number => order().find(([one]) => one.label === label)?.[1] ?? NaN, farm = (): Container | undefined => all(orchard.view).find((one) => one.label === 'beside');
+  for (let id = 0; id < 20; id += 1) expect(at(`mark-${id}`)).toBeGreaterThan(at('beside') + all(farm() ?? new Container()).length - 1);
+  const ids = state.blocks.map(({ id }) => id), faint = (look: Look): number => { orchard.draw(state, look, FRAME); return farm()?.alpha ?? NaN; };
+  expect(faint(PLAIN)).toBe(1); for (const look of [{ open: ids }, { open: ids, marked: ids }, { chosen: 19 }, { below: true }]) expect(faint({ ...PLAIN, ...look })).toBeLessThan(0.5);
+  orchard.draw(state, { ...PLAIN, open: ids, marked: ids }, FRAME); for (const id of ids) { const mark = all(orchard.view).find((one): one is Graphics => one.label === `mark-${id}` && one instanceof Graphics); expect(mark?.visible).toBe(true); expect(mark?.context.instructions.length).toBeGreaterThan(3); }
 });
