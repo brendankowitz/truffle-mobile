@@ -24,7 +24,7 @@ A plan, not a description of the game: nothing here is built. The frame is [the 
 
 Water comes in **lots**. One lot keeps five blocks from going thirsty for one summer. Nobody may buy more than three, so at least five blocks need something else or take their chance.
 
-1. **The outlook, in spring.** One of three, each with its odds in words: a dry summer is *unlikely* (1 in 10), *as likely as most* (4 in 10) or *likely* (3 in 4). The odds are true. After a dry summer, "likely" comes up six times in ten, and otherwise about one time in three. So droughts run on for years, as real ones do.
+1. **The outlook, in spring.** One of three, each with its odds in words: a dry summer is *unlikely* (1 in 10), *possible* (4 in 10) or *likely* (3 in 4). The odds are true. After a dry summer, "likely" comes up six times in ten, and otherwise about one time in three. So droughts run on for years, as real ones do.
 2. **The offer.** Pick 0 to 3 lots and one of three prices. Neighbours bid too, and what they bid is hidden. The button says how often each offer wins: *low* 1 in 4, *fair* 2 in 3, *high* always. Whoever wins pays what they offered.
 3. **If the offer fails,** a tanker can bring water for three blocks in summer, at a hard price. It comes only to whoever made an offer that spring and lost. Whoever made none, or let a neighbour have the lot, gets no tanker. Otherwise it would pay to keep quiet and wait for it.
 4. **If last summer was dry,** the river is low. Each lot then waters three blocks instead of five and costs 40% more. The spring page says so before the offer.
@@ -161,7 +161,7 @@ const CANTERBURY = {
   storms: [],
 };
 const WATER = {
-  // How likely a dry summer is, for each outlook: unlikely, as likely as most, likely.
+  // How likely a dry summer is, for each outlook: unlikely, possible, likely.
   // When it is not dry, it is fair 4 times in 5 and wet otherwise.
   dry: [0.1, 0.4, 0.75],
   // How likely each outlook is. The second row counts after a dry summer, so droughts run on.
