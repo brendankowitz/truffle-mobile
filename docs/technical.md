@@ -35,7 +35,9 @@ The design was checked against itself before and while building. It is left as i
 | Grants | 10 to 25% of the setup | One card, worth $1,500 |
 | Music | Tightens at harvest | One piece for spring and summer, one for autumn and winter and one for a hunt. It falls silent for a win, and never tightens |
 | Who hunts for you | Mudge. Several dogs, and pigs that hunt, are left out of the first version | Mudge, a dachshund, a cavalier, a beagle or a piglet, one a run and all at $2,500. The owner asked for them later. See "The five companions" |
-| Cultural advice | To be taken before the Bay of Plenty map | Not taken yet. The owner decided to publish the map before it, and it is still to be sought. Until then the words of the map use real place names only. They have no Māori words, characters, patterns or stories, and say nothing about whose land it is |
+| Cultural advice | To be taken before the Bay of Plenty map | Not taken yet. The owner decided to publish the map before it, and it is still to be sought. Until then the words of the map use real place names only. They have no Māori characters, patterns or stories, and say nothing about whose land it is. The only other Māori words are the names of four birds, weka, kererū, tūī and pūkeko, which the pages that they were checked against use too |
+| Wild animals | None | Seven kinds of birds come by and can be photographed. The owner asked for them later. See "The photograph" |
+| After the win | The next map | Also three stars for each place. The owner asked for them later. See "The stars" |
 | Event labels | True, Inspired, Tall tale | The buttons say "It happened", "Half and half" and "Tall tale" |
 
 ### What only players can settle
@@ -65,6 +67,7 @@ The figures come from the design document. In December 2026 the sources were ope
 | `price` | [Scoop](https://www.scoop.co.nz/stories/BU2605/S00058/400-truffieres-and-growing-nz-truffle-sector-launches-first-national-truffle-day.htm) |
 | `noses` | [The 1989 study](https://pubmed.ncbi.nlm.nih.gov/2813372/), its summary only |
 | The cabbage event | [Bristol University](https://www.chm.bris.ac.uk/motm/dimethylsulphide/dmsh.htm): dimethyl sulphide is in truffles and is the smell of cooked cabbage |
+| The seven birds, in `src/story/visits.ts` | The Department of Conservation on the [fantail](https://www.doc.govt.nz/nature/native-animals/birds/birds-a-z/fantail-piwakawaka) and the [kererū](https://www.doc.govt.nz/nature/native-animals/birds/birds-a-z/nz-pigeon-kereru), and New Zealand Birds Online on the [weka](https://www.nzbirdsonline.org.nz/species/weka), [pūkeko](https://www.nzbirdsonline.org.nz/species/pukeko), [kingfisher](https://www.nzbirdsonline.org.nz/species/sacred-kingfisher), [paradise shelduck](https://www.nzbirdsonline.org.nz/species/paradise-shelduck) and [tūī](https://www.nzbirdsonline.org.nz/species/tui): what each eats and does. How often one comes is the game's |
 
 **Not checked:**
 
@@ -101,12 +104,15 @@ Three checks guard the first layer. ESLint refuses imports from every other laye
 | `src/game/money.ts` | Credit, costs, sales and the end of a year |
 | `src/game/cards.ts`, `events.ts` | What the 23 Season Cards and the three events do |
 | `src/game/hunt.ts`, `dog.ts` | A morning with a dog, and how a dog learns |
+| `src/game/photo.ts` | The wild animals: when one comes, what it does, and what a picture of it is worth |
+| `src/game/stars.ts` | The three stars: which a run has won, and which it still can |
 | `src/game/replay.ts` | "What the ground knew": the poorest block, and when its trouble could have been seen |
 | `src/game/saved.ts` | Whether a saved run can be gone on with |
 | `src/progress/profile.ts` | What is saved, and how a save from an older version is read |
 | `src/app/Game.ts` | Screens, saves, sound, and what the player is holding |
 | `src/app/advice.ts` | The one line of advice above the panels |
 | `src/app/pages.ts` | When each page of the Almanac turns up |
+| `src/app/camera.ts`, `wild.ts` | The moments of the camera in time, and the pictures of the wild animals |
 | `src/app/alive.ts`, `life.ts` | Portraits that move, see "The portraits" |
 | `src/app/slips.ts`, `pull.ts` | What counts as a tap, and as a gentle pull |
 | `src/render/Stage.ts` | The one canvas |
@@ -229,6 +235,40 @@ A run has one companion. Mudge is the measure, and `NATURE` in `src/game/dog.ts`
 
 A save or a next orchard that has a companion but does not say which has Mudge. An open run that names an unknown companion is dropped, like any run that fails its checks.
 
+## The photograph
+
+Now and then a wild animal sits on the grass behind the blocks. Whoever taps it can take the camera, and has one picture. It costs no labour, and whoever leaves it alone loses nothing. Which kinds live at a place is `wild` in `PLACES`: six at each, the paradise shelduck only at Gisborne and the weka only in the Bay of Plenty.
+
+**When one comes** is settled as a season opens (`visits` in `src/game/photo.ts`), and it is gone with the season. It never comes in a season with an event, nor two seasons running. Otherwise one comes 45% of the time, and up to year 4 for certain after three empty seasons without an event. While there are both, it is a kind without a picture in this run 80% of the time. This has a chance of its own, from the seed and the season, and not from `roll(state)`. So nothing else in a run changes with it.
+
+**A visit is eight moments**, which follow from its seed. In each the animal is whole in the frame or half out of it (whole 70% of the time), and it looks up at you 30% of the time. Then it faces you and has stopped what it did. In the other moments it faces you 30% and is busy 45% of the time. No two in a row are alike.
+
+- **A step nearer** can be taken once, and lasts. While the animal looks up, it drives it away.
+- **The paper pays $40** for each of four things in the picture: whole, facing you, busy, and close. For a kind that has a picture in this run already, it pays only for what is better.
+- **The rules know no time.** The app sends one command, `photo`, with the moment of the step and that of the picture. What is in the picture and what it pays is worked out from the seed.
+- **In the app** a moment lasts 1.8 seconds, and a tap in the first third of a second still counts for the one before. With "One moment at a time" nothing runs, and each moment stands in words. Whoever has "Patient animals" on, or asks for less movement, begins that way.
+
+**The best picture of each kind** is kept in the Almanac, over all runs and places. It is not a picture but what it takes to draw it again: the seed, the moment, and whether it was close. It also keeps the place where it was taken, so a kererū from the Bay of Plenty still has the Bay behind it when the Almanac is opened at Gisborne.
+
+**The pictures.** Each kind has five, `wild-<kind>-<pose>.webp`: `face`, `face-doing`, `away`, `away-doing` and `wary`. Close, and half out of the frame, are made of the same five. Behind them lies `wild-back-<place>`. They are fetched when an animal comes and not before, and it shows itself only once all five of its kind are there. Without a net, and without them on the phone, nobody comes to be seen that season. How they are kept is under "Without a net".
+
+What it brings is under "Balance".
+
+## The stars
+
+Each place has three small aims beside its goal, for whoever wants more than the win. They change nothing in a run (`src/game/stars.ts`, and the numbers in `PLACES`).
+
+| Star | Gisborne | The Bay of Plenty |
+|---|---|---|
+| Early | Won by the end of year 8 | Won by the end of year 7 |
+| Full | 50 kg of black truffle in one winter | 35 kg |
+| Small | Won with no more than 10 blocks planted by then | Won with no more than 5 blocks worked on by then |
+
+- **What counts for Small.** At Gisborne each block that was ever planted, cleared since or not. In the Bay each that was limed, weeded, given spores or cleared. Tests and hunts do not count.
+- **Full does not need a win.** The other two are settled in the moment of the win, and what is planted later takes nothing away.
+- **They are asked for after every command**, and one that is won stays, whatever becomes of the run. No run has to bring all three.
+- **Where they show.** The ledger always has the list, and how this run stands. The card on the title and the end of a run show them once the place has been won.
+
 ## The living orchard
 
 The sun, clouds, gusts and the companion on a walk are decoration. They have a clock and chances of their own, and are never in the state or in a save. **They must not tell anything that is hidden**, or players would read signs into them.
@@ -243,6 +283,7 @@ The sun, clouds, gusts and the companion on a walk are decoration. They have a c
 | `rain.ts` | Where each drop of rain falls, and what it hits. See "Rain" |
 | `Heavens.ts`, `Passing.ts` | Draw it: the sky and hills behind the land, and what passes over it. The rays of the sun turn clockwise, once in eight minutes |
 
+- **The trees grow a little every spring**, between the pictures of their four sizes (`growthOf` in `framed.ts`). A new tree is drawn at 76% of its picture and is full-grown at ten years. The old trees of the Bay of Plenty begin at 88% and grow 1.2% a year. Each block is up to 4% smaller than that, by its place on the board. So growth goes by age and place alone, and tells nothing of what is under a tree. No picture is drawn larger than it was made.
 - **It never takes a tap**, and the companion stays away while blocks are being picked, while the player looks below, and during a hunt.
 - **With less movement**, asked for in the settings or by the phone, nothing moves, and the same state always gives the same picture.
 - **To spare the battery** the orchard is drawn about 30 times a second at most. Only a hunt gets more. A hidden page stops.
@@ -314,7 +355,7 @@ Everything is in one entry of `localStorage`, `trufflewick.profile.1`: one open 
 
 ### Versions
 
-Saves are written as version 5. Version 1 is what the first release wrote, version 2 came with the companions, version 3 with a winter that goes block by block, version 4 with places, and version 5 with the Bay of Plenty. Each older version has a step of its own in `profile.ts`, and `runOf` takes them in turn: 1 to 2, 2 to 3, then 3 to 4. Version 5 changes nothing in an older save. It only keeps an older release from dropping a run at a place that it does not know.
+Saves are written as version 6. Version 1 is what the first release wrote, version 2 came with the companions, version 3 with a winter that goes block by block, version 4 with places, version 5 with the Bay of Plenty, and version 6 with the stars and the wild animals. Each older version has a step of its own in `profile.ts`, and `runOf` takes them in turn: 1 to 2, 2 to 3, 3 to 4, then 4 or 5 to 6. Version 5 changes nothing in an older save. It only keeps an older release from dropping a run at a place that it does not know.
 
 From version 1, `fromFirst` adds:
 
@@ -344,6 +385,14 @@ From version 3, `fromThird` and `runsOf` add or change:
 | `runs` | The run that was `run`, under Gisborne. Each place keeps one of its own |
 | `feats` | The best winter and the wins, under Gisborne. `bestKg` and `wins` stay, and count over all places |
 
+From versions 4 and 5, `fromFifth` and `parseProfile` add:
+
+| Field | What it gets |
+|---|---|
+| `wild`, in the run | Nobody has come yet, and there are no pictures. The first animal may come with the next season |
+| `stars`, in the profile | Full, where the best winter of that place was enough. In which year older runs won, and with how many blocks, was not written down. A run still under way gets what it shows |
+| `photos`, in the profile | None |
+
 **A save from a newer version is never written over**, and the game offers no way to clear it. The title says what to do.
 
 **To add a field to the state**, give it a check in `isState` and raise `VERSION`. Then add a step to `runOf`, which `parseProfile` calls before `isRun` looks at the run, or everybody's open orchard is dropped. An earlier step would not do, because it would put guesses in place of what a later save knows.
@@ -367,7 +416,7 @@ An orchard stands at a place: Gisborne or the Bay of Plenty, which opens after a
 |---|---|
 | Money and loan at the start, years, goal, ground and weather | `PLACES` in `src/game/content.ts` |
 | The letter and its recording, Mags's page and the endings | `PLACE_WORDS` in `src/story/places.ts` |
-| Pictures | `design/art/<place>-<name>.webp`, taken by `pictureOf` in place of the shared `<name>.webp` where there is one. No place has its own faces, icons or animals |
+| Pictures | `design/art/<place>-<name>.webp`, taken by `pictureOf` in place of the shared `<name>.webp` where there is one. No place has its own faces, icons or companions |
 
 Which place is open belongs to the profile (`place`), and a run knows its own. The rules never ask what is open. The Almanac, the settings, the notebook, and the money, name and dog that a run leaves to the next are shared by all places.
 
@@ -387,7 +436,8 @@ Its blocks look old until something is done for them: tending, a top-up of lime 
 
 - **Once the title is up**, it fetches the whole game but the recordings, three files at a time. It goes to work only when all of them are there and match their hashes.
 - **Each release has its own cache**, and a page gets files of one release only, `index.html` too. Otherwise an older game could meet a newer save. Only a recording that has changed and is not on the phone comes to an old window from the newer release. The net is asked only when the phone has lost a file or its storage has not answered for three seconds.
-- **The pictures of the Bay of Plenty** are in a list and a cache of their own, about 1.4 MB. They are fetched once its gate is open, which is the moment a run at Gisborne has won, or when somebody goes there before that is done. Its voices and its song come after them, and a new release brings those that have changed to whoever has them. It waits ten seconds at most for them, so that a request that hangs does not hold it up. Only the small picture on its card comes with the game. Without them its card says so and offers another try, and Gisborne never waits for them.
+- **The pictures of the Bay of Plenty** are in a list and a cache of their own, about 1.4 MB. They are fetched once its gate is open, which is the moment a run at Gisborne has won, or when somebody goes there before that is done. Its voices and its song come after them, and a new release brings those that have changed to whoever has them. It waits ten seconds at most for them, so that a request that hangs does not hold it up. Only the small picture on its card comes with the game. Without them its card says so and offers another try, and Gisborne never waits for them. Whoever was last there starts at Gisborne instead when no picture of the Bay has come for ten seconds, and the Bay follows when it can.
+- **The pictures of the wild animals** are listed apart in the same way, 37 files of 0.5 MB together. The page fetches the five of the animal that has come, and the worker then all of them, for every place. So the next kind can come without a net. A new release brings those that have changed to whoever has any.
 - **A new release** is looked for at every start, and when the player comes back to a game that last looked an hour ago or more. It takes over when the game is closed everywhere, or when the player taps "A new version is ready" on the title. It never reloads a game being played.
 - **Old caches go** at a later start, once no other window or release wants them.
 - **Without a worker**, as in some private windows, the game loads as any page does.
@@ -415,6 +465,9 @@ The pictures are modelled in Python, rendered with Blender and printed like a li
 | `press.py` | Shapes, camera, light, and the print itself |
 | `land.py` | The slab of land in four seasons, fence, irrigation, gate, and what lies on a block |
 | `trees.py` | Hazel and oak at four sizes, in four seasons |
+| `wild.py`, `birds.py` | The wild animals, large, for the camera |
+| `backdrop.py` | What lies behind them, for each place |
+| `canterbury.py`, `farm.py`, `island.py` | Pictures for later: a third orchard, what may stand beside an orchard, and an island. The game shows none of them yet |
 | `bay.py` | The Bay of Plenty: its land, hills and skies, and the old trees and ground |
 | `companions.py` | The five companions and the hired dog, Biscotti: for the hunt, and their portraits |
 | `living.py` | What moves over the orchard: the parts of the skies, clouds, small things in the air, and the companions on a walk |
@@ -430,7 +483,9 @@ The pictures are modelled in Python, rendered with Blender and printed like a li
 
 **The animals** are rendered at 16 headings with the light held still. Turning a finished picture would turn its shadows too. The ears of a dog are set anew for each heading, and the bake stops when one of the two cannot be seen, because a dog with one ear looks like a mistake. The piglet has a body and ears of its own, and is not measured this way. Mudge's chest is brown in the hunt and cream in the portrait, and the dachshund's collar is left out where the jaw hides it.
 
-**Packing.** `pack.py` cuts the empty margins off land, trees, tiles and roots, because they cost memory on the graphics chip, and notes what it cut in `design/art/frames.json`. `src/render/art.ts` uses that to put each picture in its place. The 153 pictures in `design/art` are 6.1 MB. When each is loaded is under "Memory".
+**Packing.** `pack.py` cuts the empty margins off land, trees, tiles and roots, because they cost memory on the graphics chip, and notes what it cut in `design/art/frames.json`. `src/render/art.ts` uses that to put each picture in its place. The 284 pictures in `design/art` are 8.7 MB. When each is loaded is under "Memory".
+
+**What is drawn for later stays out of the build.** `src/render/urls.ts` lists every picture in `design/art` but the 42 that nothing shows yet, 0.7 MB: `canterbury-…`, `farm-…`, the harrier and what lies behind it at the third place. The service worker fetches the whole build, so each of them would be fetched by every phone for nothing. A name goes from that list with the change that shows it.
 
 To bake them again:
 
@@ -464,7 +519,7 @@ Music and voices are recordings, MP3 files in `public/sound`. Each of them may b
 - **A voice says only what stands on its sheet**, once in a season. `src/app/recorded.test.tsx` compares the two, so a changed word on the screen fails until it is recorded anew. A tap stops it.
 - **Through Web Audio, not an `<audio>` element**, because by the draft of the [Audio Session API](https://www.w3.org/TR/audio-session/) that one counts as `playback`, which should not mix with other sound, and Web Audio as `ambient`, which does. How a real iPhone treats either, the switch at its side included, has not been tried.
 - **Unpacked music is large**, about 8 MB a minute in mono at 32 kHz. So only the piece of this place is held, and a second one while they change over. Nothing is fetched before the first touch.
-- **Each orchard has its song on the title**, by the name of the place. It changes once the row of cards has come to rest, and not while it is swiped. The pieces of the seasons and of a hunt are shared.
+- **Each orchard has its song on the title**, by the name of the place. It changes once the row of cards has come to rest, and not while it is swiped. The new one waits another 0.3 seconds (`LEAFING_MS` in `Game.ts`) before it is even fetched, so whoever leafs through the places fetches no song on the way. The pieces of the seasons and of a hunt are shared.
 - **A piece ends, rests for 12 seconds and starts again.** An MP3 cannot promise a loop without a gap. After a hunt, the orchard's piece goes on where it was. One fades out and the next one in, over a second and a half. Music makes room for a voice and for a sitting dog.
 - **Without a net**, the service worker plays them from a cache of their own, which it fills after the first touch, as far as there is room. A new release keeps what has not changed. A release does not wait for them.
 
@@ -552,6 +607,30 @@ What it shows:
 | Hunts and does nothing else, or does nothing at all | 0% | | |
 
 It lasts ten years after the first, as Gisborne does. Starting four blocks again comes out about even with leaving them. More does not: six won 40% of 400 orchards, and eight 24%. Over 1,200 orchards four and none both earn back $31,000 on average, and win 84% and 88% of the time. By year 8 it would be 26% and 41%.
+
+**The pictures.** `tests/balance/photo.test.ts` has people with a camera, who see each moment and nothing of the ones to come (`hands.ts`). These are means of 1,200 orchards for each player. A visit is counted without what a better picture was paid already:
+
+| With the camera | One visit | A whole run |
+|---|---|---|
+| Takes the picture at any moment, from afar | $61 | $450 |
+| Steps nearer at once, then any moment | $70, and 30% drive it away | Not measured |
+| Waits for a good moment, from afar | $94 | Not measured |
+| Waits, and steps nearer when it is safe | $134 | $870 |
+
+About 14 animals come in a run, and all six kinds of the place. The money is much the same for every player at both places. Nobody wins by it: the learner and the careful player at Gisborne, and the learner and two who test in the Bay, win at most 1 point more often with it. The test fails above 3.
+
+**The stars**, from the same 1,200 orchards without pictures:
+
+| Player | Early | Full | Small |
+|---|---|---|---|
+| Gisborne: careful | 23% | 59% | 0% |
+| Gisborne: careful, plants ten blocks | 31% | 25% | 92% |
+| Gisborne: learner | 4% | 14% | 0% |
+| Bay of Plenty: tests all blocks, hires a dog | 19% | 40% | 0% |
+| Bay of Plenty: the same, with a dog of their own | 39% | 74% | 0% |
+| Bay of Plenty: learner | 3% | 53% | 0% |
+
+At Gisborne Full and Small pull against each other. With ten blocks one run in ten brings all three. Small in the Bay needs a plan of its own, which none of these players has.
 
 **Does irrigation pay?** On hazel, yes, unless the summers are kind. This compares cash less all debts at the end, for the careful grower with and without it, over 2,400 other seeds:
 
