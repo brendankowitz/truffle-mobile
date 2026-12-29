@@ -84,14 +84,14 @@ def post(x, y, wide=.05, high=.25): box((wide, wide, high), (x, y, 0), '#c9a877'
 def rails(ax, ay, bx, by):
     for z in (.08, .15, .22): tube([(ax, ay, z), (bx, by, z)], .007, '#8f8578', smooth=False)
 
-def fence_back(path, building=lambda: shed((-2.34, .95, 0), 0), side=(.66, .73, 1.17, 1.33)):
-    """The building stands in the line of the fence, and its end wall looks onto the orchard. side is, along the fence, the last post before it, where the rails go into its walls, and the first post after it. It is not drawn, but what goes on behind it is hidden."""
+def fence_back(path, building=lambda: shed((-2.34, .95, 0), 0), side=(.66, .73, 1.17, 1.33), van=(.66, 1.54)):
+    """The building stands in the line of the fence, and its end wall looks onto the orchard. side is, along the fence, the last post before it, where the rails go into its walls, and the first post after it. It is not drawn, but what goes on behind it is hidden. The caravan closes the line on the other side in the same way: van is the last post before it and the first after it."""
     def run(ax, ay, bx, by):
         n = round(math.dist((ax, ay), (bx, by)) / .5)
         for i in range(n + 1): post(ax + (bx - ax) * i / n, ay + (by - ay) * i / n)
     reset(); stage(W, H, OX, OY, ground=False); before, near, far, after = side
     run(-FX, -FY, -FX, before); rails(-FX, -FY, -FX, near); rails(-FX, far, -FX, FY); run(-FX, after, -FX, FY)
-    run(-FX, FY, FX, FY); rails(-FX, FY, FX, FY)
+    for a, b in ((-FX, van[0]), (van[1], FX)): run(a, FY, b, FY); rails(a, FY, b, FY)
     others = set(bpy.data.objects); building()
     for one in set(bpy.data.objects) - others: one.is_holdout = True
     pull(path, W, H, shadow=0, seed=6)
