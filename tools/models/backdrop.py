@@ -1,8 +1,8 @@
-"""What lies behind a wild bird in the camera: the place itself on a clear day, out of focus.
+"""What lies behind a wild animal in the camera: the place itself on a clear day, out of focus.
 
 Every bird must stand out against it, the dark ones and those with a white head. So it has no ink and no hard edge, and all its tones lie between a white feather and a black one, nearer to the white.
 The finder shows the lowest three quarters at most, over the full width. The ground begins at 70 % of the height.
-Usage: backdrop.py <out dir> <gisborne> ...
+Usage: backdrop.py <out dir> <place> ...   place: gisborne plenty canterbury manjimup
 """
 import random, sys
 import numpy as np
@@ -16,6 +16,8 @@ PLACES = {
     'plenty': dict(sky=('#bcd0d6', '#e3e6da'), hills=(('#aac5b8', .455, .060, .6), ('#9cbc9c', .535, .050, 3.6), ('#a5bf7c', .620, .030, 5.4)), mist=((.500, .022), (.590, .018)), trees='#7fa277', meadow=('#bccf8c', '#a0bc68'), light='#dbe3aa'),
     # Dry hills, and the mountains blue behind them, with a little snow.
     'canterbury': dict(sky=('#aecbdc', '#e8e6d4'), peaks=('#b0c4d2', .420, '#dde5ea'), hills=(('#e2d6ab', .520, .040, 2.2), ('#d9c994', .605, .036, 5.0)), trees='#9caa7c', meadow=('#e0d6a6', '#cfc088'), light='#efe7c2'),
+    # A wall of forest in the morning mist, and before it the pale stems of the karri.
+    'manjimup': dict(sky=('#c2cfd2', '#f0dfcb'), hills=(('#b3c4bd', .400, .022, 1.0), ('#9db49c', .470, .026, 3.2)), mist=((.450, .030), (.640, .050)), stems=('#ecdfca', .27), trees='#86a272', meadow=('#b4c987', '#9db768'), light='#dbe2a8'),
 }
 
 rgb = lambda h: np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)], np.float32)
@@ -37,6 +39,11 @@ def backdrop(out, place):
     im = blur(im, 9)
     for i in range(15):
         a, b, s = (i + r.uniform(-.3, .3)) / 14, GROUND - .012 + r.uniform(-.006, .006), r.uniform(.026, .046); im = mix(im, c['trees'], smooth(1.1, .9, np.hypot((x - a) / s, (y - b + s * .5) / (s * .8))) * .8)
+    if 'stems' in c:
+        colour, crown = c['stems']
+        for i in range(9):
+            a, w, top = (i + r.uniform(-.28, .28)) / 8, r.uniform(.008, .015), crown + r.uniform(-.03, .05); lean = r.uniform(-.02, .02); im = mix(im, colour, smooth(w * 1.15, w * .85, np.abs(x - a - lean * (GROUND - y)) / (.6 + .5 * y)) * smooth(top, top + .02, y) * .85)
+            for _ in range(5): p, q, s = a + r.uniform(-.055, .055), top + r.uniform(-.02, .07), r.uniform(.026, .044); im = mix(im, c['trees'], smooth(1.1, .9, np.hypot((x - p) / s, (y - q) / (s * .6))) * .55)
     im = blur(im, 7); meadow = np.zeros_like(im) + rgb(c['meadow'][0]); meadow = mix(meadow, c['meadow'][1], smooth(GROUND, 1, y)); edge = smooth(-.008, .008, y - GROUND - .006 * np.sin(x * 6 + 1))[..., None]; im = im * (1 - edge) + meadow * edge
     # Grass, longer and softer towards us, and a few round lights, as a lens makes them.
     for i in range(150):
