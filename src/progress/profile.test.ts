@@ -160,7 +160,7 @@ describe('the version of a save', () => {
   // Written by the release that knew only Mudge.
   const old = JSON.parse(save1) as Omit<Profile, 'version'> & { version: number; run: GameState };
   /** What each save before version 4 is read as, with this run. */
-  const read = (save: typeof old, run: object | null): object => { const { run: before, ...rest } = save; expect(before).toBeTypeOf('object'); return { ...rest, version: 6, painted: false, place: 'gisborne', runs: run === null ? {} : { gisborne: { ...run, place: 'gisborne', water: null } }, feats: { gisborne: { bestKg: rest.bestKg, wins: rest.wins } } }; };
+  const read = (save: typeof old, run: object | null): object => { const { run: before, ...rest } = save; expect(before).toBeTypeOf('object'); return { ...rest, version: 7, painted: false, place: 'gisborne', runs: run === null ? {} : { gisborne: { ...run, place: 'gisborne', water: null } }, feats: { gisborne: { bestKg: rest.bestKg, wins: rest.wins } } }; };
 
   it('takes over a version 1 save unchanged, but for the borrowing and the harm of sour ground that it did not keep', () => {
     expect(old.version).toBe(1);
@@ -343,7 +343,7 @@ describe('the version of a save', () => {
       apply(state, command);
       if (state.phase === 'over') return;
       const text = JSON.stringify(withRun(profile, state));
-      expect(JSON.parse(text)).toHaveProperty('version', 6);
+      expect(JSON.parse(text)).toHaveProperty('version', 7);
       expect(openRun(parseProfile(text).profile)).toStrictEqual(state);
       saves += 1;
     }, first);
@@ -363,24 +363,24 @@ describe('the version of a save', () => {
     const state = newGame(1); block(state, 0, { tree: 'hazel', stock: 'certified', planted: 0, roots: 20, room: 90, unsoured: 85, notes: [{ at: 0, kind: 'sour', value: 6 }] });
     const before = structuredClone(state);
     for (const version of [2, 3]) expect(runOf(version, state)).toEqual(state);
-    for (const version of [4, 5, 6]) expect(runOf(version, state)).toBe(state);
+    for (const version of [4, 5, 6, 7]) expect(runOf(version, state)).toBe(state);
     expect(state).toEqual(before);
     for (const version of [1, 0, 1.5, '2', null, undefined]) expect((runOf(version, state) as GameState).blocks[0]?.unsoured).toBeLessThan(85);
   });
-  it('takes a run of version 5 for one with a pump, at both places that there were', () => {
-    for (const place of ['gisborne', 'plenty'] as const) {
+  it('takes a run of versions 5 and 6 for one with a pump, at both places that there were', () => {
+    for (const version of [5, 6]) for (const place of ['gisborne', 'plenty'] as const) {
       const state = newGame(3, undefined, place), { water, ...before } = state; expect(water).toBeNull();
       const { painted, ...rest } = kept; expect(painted).toBe(false);
-      expect(parseProfile(JSON.stringify({ ...rest, version: 5, place, runs: { [place]: before } }))).toStrictEqual({ writable: true, profile: { ...kept, place, runs: { [place]: state } } });
+      expect(parseProfile(JSON.stringify({ ...rest, version, place, runs: { [place]: before } }))).toStrictEqual({ writable: true, profile: { ...kept, place, runs: { [place]: state } } });
     }
   });
   it('goes up with every new place, as an older release would drop the run there', () => {
     // Whoever adds a place puts it here, with the version that first knew it.
-    const since: Readonly<Record<PlaceId, number>> = { gisborne: 1, plenty: 5, canterbury: 6 };
+    const since: Readonly<Record<PlaceId, number>> = { gisborne: 1, plenty: 5, canterbury: 7 };
     expect(Object.keys(since)).toEqual(expect.arrayContaining([...PLACE_IDS])); expect(newProfile().version).toBeGreaterThanOrEqual(Math.max(...Object.values(since)));
   });
   it('leaves a save of a later version alone', () => {
-    expect(parseProfile(JSON.stringify({ ...kept, version: 7 }))).toStrictEqual({ writable: false, profile: newProfile() });
+    expect(parseProfile(JSON.stringify({ ...kept, version: 8 }))).toStrictEqual({ writable: false, profile: newProfile() });
   });
 });
 

@@ -8,8 +8,8 @@ import { isRun } from '@game/saved';
 import type { Block, GameState } from '@game/state';
 
 export interface Settings { readonly sound: boolean; /** The recorded ones, which are only heard with the sound on. */ readonly music: boolean; readonly voices: boolean; /** The dog waits as long as it takes. */ readonly patient: boolean; readonly large: boolean; readonly calm: boolean }
-// A release drops a run that it cannot read, and leaves a save with a higher number than its own alone. So the number goes up when a run holds something new: 2 for the other companions, 3 for a winter that goes block by block, 4 for a place to each run, 5 for a second place, 6 for water that is bought and a sign that is painted once.
-const VERSION = 6;
+// A release drops a run that it cannot read, and leaves a save with a higher number than its own alone. So the number goes up when a run holds something new: 2 for the other companions, 3 for a winter that goes block by block, 4 for a place to each run, 5 for a second place, 7 for water that is bought and a sign that is painted once. 6 is left for the stars.
+const VERSION = 7;
 /** What has been done at one place. */
 export interface Feats { readonly bestKg: number; readonly wins: number }
 export interface Profile {
@@ -122,9 +122,9 @@ function fromSecond(run: unknown): unknown {
 /** A run as version 3 saved it. There was one place then. */
 const fromThird = (run: unknown): unknown => (isRecord(run) ? { ...run, place: 'gisborne' } : run);
 /** A run as this version plays it, from a save of any version so far. Each version that lacks something has a step of its own here, and they are taken in turn: an earlier one would put guesses in place of what a later save knows. */
-/** A run as version 5 saved it. At the places there were, a pump watered the whole orchard. */
-const fromFifth = (run: unknown): unknown => (isRecord(run) && !('water' in run) ? { ...run, water: null } : run);
-export const runOf = (version: unknown, run: unknown): unknown => (isWhole(version, 6) ? run : fromFifth(isWhole(version, 4) ? run : fromThird(isWhole(version, 3) ? run : fromSecond(isWhole(version, 2) ? run : fromFirst(run)))));
+/** A run as version 6 or 5 saved it. At the places there were, a pump watered the whole orchard. */
+const fromSixth = (run: unknown): unknown => (isRecord(run) && !('water' in run) ? { ...run, water: null } : run);
+export const runOf = (version: unknown, run: unknown): unknown => (isWhole(version, 7) ? run : fromSixth(isWhole(version, 4) ? run : fromThird(isWhole(version, 3) ? run : fromSecond(isWhole(version, 2) ? run : fromFirst(run)))));
 /** The runs of a save, by their place, or null where it does not say. Until version 4 there was one of them. */
 export function runsOf(raw: Record<string, unknown>): Record<string, unknown> | null {
   if (!isWhole(raw['version'], 4)) return raw['run'] === undefined ? null : raw['run'] === null ? {} : { gisborne: runOf(raw['version'], raw['run']) };
