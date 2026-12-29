@@ -445,7 +445,7 @@ Its blocks look old until something is done for them: tending, a top-up of lime 
 - **Once the title is up**, it fetches the whole game but the recordings, three files at a time. It goes to work only when all of them are there and match their hashes.
 - **Each release has its own cache**, and a page gets files of one release only, `index.html` too. Otherwise an older game could meet a newer save. Only a recording that has changed and is not on the phone comes to an old window from the newer release. The net is asked only when the phone has lost a file or its storage has not answered for three seconds.
 - **The pictures of the Bay of Plenty** are in a list and a cache of their own, about 1.4 MB. They are fetched once its gate is open, which is the moment a run at Gisborne has won, or when somebody goes there before that is done. Its voices and its song come after them, and a new release brings those that have changed to whoever has them. It waits ten seconds at most for them, so that a request that hangs does not hold it up. Only the small picture on its card comes with the game. Without them its card says so and offers another try, and Gisborne never waits for them. Whoever was last there starts at Gisborne instead when no picture of the Bay has come for ten seconds, and the Bay follows when it can.
-- **The pictures of the wild animals** are listed apart in the same way, 44 files of 0.6 MB together. The page fetches the five of the animal that has come, and the worker then all of them, for every place. So the next kind can come without a net. A new release brings those that have changed to whoever has any.
+- **The pictures of the wild animals** are listed apart in the same way, 37 files of 0.5 MB together. The page fetches the five of the animal that has come, and the worker then all of them, for every place. So the next kind can come without a net. A new release brings those that have changed to whoever has any.
 - **A new release** is looked for at every start, and when the player comes back to a game that last looked an hour ago or more. It takes over when the game is closed everywhere, or when the player taps "A new version is ready" on the title. It never reloads a game being played.
 - **Old caches go** at a later start, once no other window or release wants them.
 - **Without a worker**, as in some private windows, the game loads as any page does.
@@ -493,7 +493,7 @@ The pictures are modelled in Python, rendered with Blender and printed like a li
 
 **Packing.** `pack.py` cuts the empty margins off land, trees, tiles and roots, because they cost memory on the graphics chip, and notes what it cut in `design/art/frames.json`. `src/render/art.ts` uses that to put each picture in its place. The 285 pictures in `design/art` are 8.7 MB. When each is loaded is under "Memory".
 
-**What is drawn for later stays out of the build.** `src/render/urls.ts` lists every picture in `design/art` but those that nothing shows yet, which are `farm-…`. The service worker fetches the whole build, so each of them would be fetched by every phone for nothing. A name goes from that list with the change that shows it.
+**What is drawn for later stays out of the build.** `src/render/urls.ts` lists every picture in `design/art` but those that nothing shows yet: `farm-…`, and the harrier and what lies behind it, until North Canterbury opens. The service worker fetches the whole build, so each of them would be fetched by every phone for nothing. A name goes from that list with the change that shows it.
 
 To bake them again:
 
