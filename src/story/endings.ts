@@ -1,7 +1,7 @@
 import type { Cause } from '@game/replay';
 import type { Lifeline } from '@game/content';
 import { STORY_TALES } from './stories';
-import { WISH_TALES } from './wishes';
+import { WISH_TALES, withName } from './wishes';
 
 export const LIFELINE_WORDS: Readonly<Record<Lifeline, { readonly title: string; readonly line: string; readonly does: string }>> = {
   share: { title: 'Sell a quarter', line: 'Aurum Ground Holdings. Glossy folder. “You wait for trees. I buy waiting.”', does: '$20,000 now. A quarter of all truffle money goes to them' },
@@ -31,6 +31,7 @@ export const TALES: Readonly<Record<string, string>> = {
   ...STORY_TALES,
   ...WISH_TALES,
 };
+export const taleOf = (id: string, name: string): string => withName(TALES[id] ?? '', name);
 /** What a storm's bill is followed by: as it is, or with grown shelter trees. */
 export const MENDING = { whole: 'to mend.', halved: 'to mend. Without the shelter trees it would be twice as much.' } as const;
 export const SKY_WORDS = {

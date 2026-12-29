@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { newDog } from '@game/cards';
-import { COMPANIONS, yearOf, type PlaceId } from '@game/content';
+import { COMPANION_NAMES, COMPANIONS, yearOf, type PlaceId } from '@game/content';
 import { ageOf } from '@game/ground';
 import { runway, seasonCosts } from '@game/money';
 import { newGame } from '@game/newGame';
 import type { Block, GameState } from '@game/state';
 import { apply, hasFruit } from '@game/step';
-import { CALLED } from '../story/companions';
 import { PEOPLE } from '../story/people';
 import { adviceFor, type Advice } from './advice';
 import { orchard, otherwise } from './drive.testkit';
@@ -79,7 +78,7 @@ describe('in an orchard that was there before', () => {
 });
 it('asks for a promise only when the coming winter has something to keep it with', () => {
   let kept = 0;
-  for (let seed = 1; seed <= 240; seed += 1) {
+  for (let seed = 1; seed <= 320; seed += 1) {
     let asked = NaN;
     for (const state of orchard(seed)) {
       if (state.phase !== 'work') continue;
@@ -204,7 +203,7 @@ it.each(BRANCHES)('speaks to %s', (_, edit, line) => {
 it.each(COMPANIONS)('speaks of a lesson for the %s by its name', (who) => {
   const state = newGame(3);
   later(9, (s) => { s.dog = newDog(who); })(state);
-  const advice = adviceFor(state), { The } = CALLED[who];
+  const advice = adviceFor(state), The = COMPANION_NAMES[who];
   expect(advice.line).toBe(`${The} is staring at the training tin.`);
   expect(advice.more).toContain(`plenty. ${The} is learning the scent.`);
   fits(advice);
@@ -218,7 +217,7 @@ const GLAD = [
   'Nothing urgent. That is a season’s work too.',
 ];
 it('lets nobody smile at anything but these lines', () => {
-  const glad = new Set<string>(), grave = new Set<string>(), plain = (line: string): string => COMPANIONS.reduce((text, who) => text.replace(CALLED[who].The, 'ANIMAL'), line).replace(/\d[\d,]*/g, '#');
+  const glad = new Set<string>(), grave = new Set<string>(), plain = (line: string): string => COMPANIONS.reduce((text, who) => text.replace(COMPANION_NAMES[who], 'ANIMAL'), line).replace(/\d[\d,]*/g, '#');
   const ask = (state: GameState): void => { const { line, glad: may } = adviceFor(state); (may ? glad : grave).add(plain(line)); if (state.cash < 0) expect(may, line).toBe(false); };
   for (let seed = 1; seed <= 40; seed += 1) for (const state of orchard(seed)) ask(state);
   for (const [, edit] of BRANCHES) { const state = newGame(3); edit(state); ask(state); }

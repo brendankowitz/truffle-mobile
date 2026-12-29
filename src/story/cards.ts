@@ -1,14 +1,12 @@
 /** The words on the Season Cards. What they do is in src/game/cards.ts, and the second line has to say it truly. */
 import type { CardId } from '@game/cards';
-import type { Companion } from '@game/content';
-import { CALLED } from './companions';
 
 export interface CardWords { readonly title: string; readonly line: string; readonly does: string }
 /** The two that speak of whoever lives in the Kennel. */
 const OF_THEIRS = {
-  rest: (who) => ({ title: 'A day at the river', line: `${CALLED[who].The} finds a stick. Then a better stick.`, does: `${CALLED[who].The} trusts you more` }),
-  oldDog: (who) => ({ title: 'An old hand', line: `A retired truffle dog visits. ${CALLED[who].The} copies everything, naps included.`, does: `Half a season’s schooling for ${CALLED[who].the}` }),
-} as const satisfies Partial<Record<CardId, (who: Companion) => CardWords>>;
+  rest: (name) => ({ title: 'A day at the river', line: `${name} finds a stick. Then a better stick.`, does: `${name} trusts you more` }),
+  oldDog: (name) => ({ title: 'An old hand', line: `A retired truffle dog visits. ${name} copies everything, naps included.`, does: `Half a season’s schooling for ${name}` }),
+} as const satisfies Partial<Record<CardId, (name: string) => CardWords>>;
 export const CARD_WORDS: Readonly<Record<CardId, CardWords>> = {
   bore: { title: 'A cheap bore', line: 'The driller is in the district, and bored.', does: 'Irrigation at half price: $2,500' },
   puppy: { title: 'A box by the road', line: 'Something inside has an opinion of you already.', does: 'Choose who comes home, for $800' },
@@ -35,4 +33,4 @@ export const CARD_WORDS: Readonly<Record<CardId, CardWords>> = {
   sleep: { title: 'An early night', line: 'Nothing happened, and it was lovely.', does: 'One more labour next season' },
 };
 /** The same, by the name of the player's own companion. */
-export const cardWordsFor = (id: CardId, who: Companion): CardWords => (id === 'rest' || id === 'oldDog' ? OF_THEIRS[id](who) : CARD_WORDS[id]);
+export const cardWordsFor = (id: CardId, name: string): CardWords => (id === 'rest' || id === 'oldDog' ? OF_THEIRS[id](name) : CARD_WORDS[id]);

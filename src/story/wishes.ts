@@ -1,6 +1,8 @@
 /** What people wish for, and what they say when they get it. What each brings is in the rules, and the amounts here have to be the same. */
 import type { WishId } from '@game/content';
 
+/** Puts the companion's name where the words leave room for it. */
+export const withName = (words: string, name: string): string => words.replaceAll('{name}', () => name);
 export interface WishWords { readonly said: string; readonly asks: string; readonly brings: string }
 export const WISH_WORDS: Readonly<Record<WishId, WishWords>> = {
   soil: { said: '“Three holes in one year. I will bring the jars.”', asks: 'Test the soil of three blocks in one year', brings: 'The soil of one more, for nothing' },
@@ -12,7 +14,7 @@ export const WISH_WORDS: Readonly<Record<WishId, WishWords>> = {
   jar: { said: '“I’ve said things about bees. I’d like to taste what I was wrong about.”', asks: 'A jar of honey from your hives', brings: '$50 for the jar' },
   named: { said: '“I name a block every winter. Nobody writes it down.”', asks: 'Search the block that he names in winter', brings: 'Reputation up, if none that you search gives more' },
   best: { said: '“One of the finest, only to smell. You shall have it back.”', asks: 'Find a truffle of extra grade', brings: '$50' },
-  play: { said: 'The ball is at your feet again. It is wet.', asks: 'Play in three seasons of one year', brings: 'More trust, if there is any left to win' },
+  play: { said: '{name} has put the ball at your feet again. It is wet.', asks: 'Play in three seasons of one year', brings: 'More trust, if there is any left to win' },
   noRake: { said: '“I sold the rake. I should have done it sooner.”', asks: 'Hunt for a whole winter without the rake', brings: 'A loose page of the notebook' },
   three: { said: '“One hole is an anecdote. Three are a harvest.”', asks: 'Truffle from three blocks in one winter', brings: 'A loose page of the notebook' },
 };
@@ -33,8 +35,8 @@ export const WISH_TALES = {
   wishNamed: 'Ferris was right: of all that you searched, no block gave more than his. He tells everybody, and it does you good.',
   wishNamedWrong: 'You have searched the block that Ferris had named. “I was wrong,” he says, and that is new.',
   wishBest: 'Ferris has sat with your best truffle for an hour, with his eyes shut. He gives it back, and $50 with it.',
-  wishPlay: 'Three seasons of play in one year. Somebody with a cold nose trusts you more for it.',
-  wishPlayFull: 'Three seasons of play in one year. Somebody with a cold nose could not trust you more.',
+  wishPlay: 'Three seasons of play in one year, and {name} trusts you more for it.',
+  wishPlayFull: 'Three seasons of play in one year. {name} could not trust you more.',
   wishNoRake: 'A whole winter without the rake. A loose page has turned up in Mags’s notebook.',
   wishThree: 'Truffle from three blocks in one winter. A loose page has turned up in Mags’s notebook.',
 } as const;

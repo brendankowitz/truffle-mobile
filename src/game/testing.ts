@@ -8,6 +8,8 @@ import type { Command } from './step';
 const pick = <T>(rng: Rng, of: readonly T[]): T => of[Math.floor(rng.next() * of.length)] as T;
 /** Numbers that no button sends. A save cannot tell -0 from 0, so that one is left out. */
 const ODD = [-1, 0, 0.5, 2.5, NaN, Infinity, -Infinity, 1e12, 1e308, BLOCKS] as const;
+/** Names that a player might type, and some that nobody can read. */
+const NAMES = ['Rex', '', '   ', 'Señor Truffleworth', 'Жук', '犬', '\u202Exer', '\u0000', 'a\nb'] as const;
 const oddOr = (rng: Rng, fair: number): number => (rng.next() < 0.3 ? pick(rng, ODD) : fair);
 const EVERY_BLOCK = Array.from({ length: BLOCKS }, (_, id) => id);
 
@@ -20,7 +22,8 @@ function someBlocks(rng: Rng): number[] {
 export const ANY: Readonly<Record<Command['type'], (rng: Rng) => Command>> = {
   job: (rng) => ({ type: 'job', job: pick(rng, Object.keys(JOBS) as JobId[]), blocks: someBlocks(rng), tree: pick(rng, Object.keys(TREES) as Tree[]), stock: pick(rng, Object.keys(STOCKS) as Stock[]) }),
   // Every companion, none named, and one that no kennel has.
-  buy: (rng) => ({ type: 'buy', what: pick(rng, ['fence', 'water', 'puppy'] as const), ...pick(rng, [{}, ...[...COMPANIONS, 'toString' as Companion].map((who) => ({ who }))]) }),
+  buy: (rng) => ({ type: 'buy', what: pick(rng, ['fence', 'water', 'puppy'] as const), ...pick(rng, [{}, ...[...COMPANIONS, 'toString' as Companion].map((who) => ({ who, ...(rng.next() < 0.3 ? { called: pick(rng, NAMES) } : {}) }))]) }),
+  rename: (rng) => ({ type: 'rename', called: pick(rng, NAMES) }),
   work: (rng) => ({ type: 'work', what: pick(rng, ['offFarm', 'tour', 'play'] as const) }),
   train: (rng) => ({ type: 'train', well: oddOr(rng, rng.next()) }),
   borrow: (rng) => ({ type: 'borrow', amount: oddOr(rng, Math.floor(rng.next() * 20) * 500) }),

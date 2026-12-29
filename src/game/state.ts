@@ -51,7 +51,7 @@ export interface Block {
   notes: Note[];
 }
 
-export interface Dog { name: Companion; /** Seasons of schooling so far, of 5. */ schooling: number; bond: number; /** Lessons this season. */ lessons: number; played: boolean }
+export interface Dog { /** Which of the five it is. */ name: Companion; /** What the player calls it. */ called: string; /** Seasons of schooling so far, of 5. */ schooling: number; bond: number; /** Lessons this season. */ lessons: number; played: boolean }
 /** One year in the ledger. */
 export interface Year { readonly year: number; kg: number; income: number; costs: number; /** From the bank. */ borrowed: number; /** To the bank, and to Ferris. */ repaid: number; cash: number }
 /** One line of money in or out. */
@@ -207,7 +207,7 @@ const farm = shape<Farm>({
 /** Whether a save holds a run that can be gone on with. One bad field can stop a game for good, so each is looked at. */
 export const isState: Check = shape<GameState>({
   version: one(1), place: keysOf(PLACES), seed: count, rng: count, season: count, phase: one('work', 'event', 'hunt', 'evening', 'lifeline', 'won', 'over'), labour: count, cash: number, loan: number, owed: number, rating: keysOf(RATINGS), strikes: count, goodYears: count,
-  reputation: number, blocks: (value) => list(block)(value) && (value as unknown[]).length === BLOCKS, fence: flag, irrigation: flag, dog: orNull(shape<Dog>({ name: isCompanion, schooling: number, bond: number, lessons: count, played: flag })), sky, late: count, wild, farm, storm: orNull(count), dryYear: flag, market: number, signed: number,
+  reputation: number, blocks: (value) => list(block)(value) && (value as unknown[]).length === BLOCKS, fence: flag, irrigation: flag, dog: orNull(shape<Dog>({ name: isCompanion, called: text, schooling: number, bond: number, lessons: count, played: flag })), sky, late: count, wild, farm, storm: orNull(count), dryYear: flag, market: number, signed: number,
   worked: count, tours: count, hunted: list(count), sold: flag, start: orNull(count), ferris: orNull(count), crop: orNull(shape<Crop>({ black: number, over: number, unripe: number, rival: number, quality: number, way })), luck: number,
   event: orNull(shape<Happening>({ id: event, step: one('ask', 'told', 'guessed'), choice: number, outcome: one('', ...OUTCOMES), right: flag })), seen: list(event), lastEvent: orNull(count), later: list(shape<Owed>({ id: one(...STORY_IDS), choice: upTo(2), since: count, block: orNull(upTo(BLOCKS - 1)) })), takings: least, wishes: shape<Wishes>({ open: list(shape<Wish>({ id: one(...WISH_IDS), since: count, count: upTo(5) })), done: list(one(...WISH_IDS)), half: flag }), cards: list(text), dealt: list(text),
   perks: shape<GameState['perks']>({ limeHalf: flag, treesOff: flag, labour: number, rain: number, chef: flag, forecast: orNull(sky), tours: count, noInterest: flag }),

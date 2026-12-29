@@ -8,6 +8,7 @@ import { thingOf } from '@render/urls';
 import { ASKS, FRAME_WORDS, NUMBERS, THING_WORDS } from '../../story/farm';
 import type { Game } from '../Game';
 import { count, dollars } from '../words';
+import { Naming } from './Naming';
 import { Picture, Sheet } from './Parts';
 import { useSure } from './useSure';
 import { WishSheet } from './Wishes';
@@ -26,6 +27,7 @@ export function Farmyard({ game, state }: Props): ReactElement | null {
   const { beside } = game, { farm } = state;
   switch (beside) {
     case null: return null;
+    case 'name': return <Naming game={game} done={() => { game.leaveFarm(); }} />;
     case 'wishes': return <WishSheet game={game} state={state} />;
     case 'all': return <All game={game} state={state} />;
     case 0: case 1: return <Place key={beside} game={game} state={state} at={beside} />;

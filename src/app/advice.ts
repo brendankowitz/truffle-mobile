@@ -6,7 +6,6 @@ import { earned, creditLeft, goalMet, runway } from '@game/money';
 import type { Block, GameState } from '@game/state';
 import { billOf, canHunt, fits, HUNT_LABOUR } from '@game/step';
 import { huntsOf } from '@game/stories';
-import { CALLED } from '../story/companions';
 import type { Person } from '../story/people';
 import { count, dollars, huntOn } from './words';
 
@@ -58,7 +57,7 @@ export function adviceFor(state: GameState): Advice {
   const lost = blocks.every(isFound) ? blocks.filter(isLost).length : 0;
   if (lost > 0 && year === 1 && when !== 'winter') return say('pip', `${count(lost, 'block has', 'blocks have')} little to rescue. Leave ${lost === 1 ? 'it, or start it again' : 'them, or start a few again'}.`, 'Look after the good blocks first. New trees fill the late winters, but they cost lime, money and years. Three or four come out about even. With many more you lose by it.');
   if (state.dog === null && year >= 1 && year <= 5) return say('ferris', '“You won’t need a dog. You have me.”', `Raising a companion of your own takes about four to seven seasons, with a lesson in each, so the time is now. You can hire a dog instead, each morning. Dr Pip wishes it to be known that Ferris is not a dog.`, true);
-  if (state.dog !== null && state.dog.lessons === 0 && state.dog.schooling < 5 && !huntOn(state)) return say('pip', `${CALLED[state.dog.name].The} is staring at the training tin.`, `One lesson a season is plenty. ${CALLED[state.dog.name].The} is ${['learning the scent', 'on buried targets', 'working beside a mentor', 'nearly ready to hunt alone'][stageOf(state.dog)] ?? 'learning'}. Play builds trust, and trust makes the signals clearer.`, true);
+  if (state.dog !== null && state.dog.lessons === 0 && state.dog.schooling < 5 && !huntOn(state)) return say('pip', `${state.dog.called} is staring at the training tin.`, `One lesson a season is plenty. ${state.dog.called} is ${['learning the scent', 'on buried targets', 'working beside a mentor', 'nearly ready to hunt alone'][stageOf(state.dog)] ?? 'learning'}. Play builds trust, and trust makes the signals clearer.`, true);
   if (planted.some(({ tended }) => !tended) && (when === 'spring' || when === 'summer')) return say('pip', 'Weeds are drinking what the trees should have.', 'Weed and prune once a year. The roots spread four times as fast under trees that are looked after.');
   if (planted.some(({ known }) => known.roots === null) && year >= 1 && year <= 5) return say('pip', 'We are guessing about the roots. I dislike guessing.', 'A root test costs $90 a block. It shows how much truffle is there, whether something else is, and if spore traps would help.');
   const rings = blocks.filter(({ brule }) => brule).length;

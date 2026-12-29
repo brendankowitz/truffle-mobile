@@ -1,6 +1,5 @@
 import { useRef, type ReactElement } from 'react';
-import type { PlaceId } from '@game/content';
-import { CALLED } from '../../story/companions';
+import { COMPANION_NAMES, type PlaceId } from '@game/content';
 import type { Game } from '../Game';
 import { count, whenOf } from '../words';
 import { isWrapped } from '../wrapped';
@@ -16,7 +15,7 @@ export function Title({ game }: { readonly game: Game }): ReactElement {
   useRoom(game, top, bottom);
   useSlipsAfter(true);
   const sure = asked === card, locked = card !== ground, here = game.arrival === 'here' && !locked;
-  const left = [carry.cash > 0 ? 'some savings' : '', carry.mudge ? CALLED[carry.who ?? 'mudge'].the : '', carry.reputation > 0 ? 'a good name' : ''].filter((one) => one !== '');
+  const left = [carry.cash > 0 ? 'some savings' : '', carry.mudge ? carry.called ?? COMPANION_NAMES[carry.who ?? 'mudge'] : '', carry.reputation > 0 ? 'a good name' : ''].filter((one) => one !== '');
   const brings = left.length > 0 && <small>You bring {left.join(', ').replace(/, ([^,]*)$/, ' and $1')}</small>;
   return (
     <>

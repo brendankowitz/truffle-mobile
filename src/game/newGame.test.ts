@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COMPANIONS } from './content';
+import { COMPANION_NAMES, COMPANIONS } from './content';
 import { newGame } from './newGame';
 
 describe('a new orchard', () => {
@@ -42,7 +42,8 @@ describe('a new orchard', () => {
   it.each(COMPANIONS)('takes along the %s that the player had, as far on as Mudge would be', (who) => {
     const state = newGame(1, { cash: 0, reputation: 0, mudge: true, who });
     // Somebody with a dog has it to play with, and so may be asked for that.
-    expect(state).toEqual({ ...newGame(1), wishes: state.wishes, dog: { name: who, schooling: 2.5, bond: 6, lessons: 0, played: false } });
+    expect(state).toEqual({ ...newGame(1), wishes: state.wishes, dog: { name: who, called: COMPANION_NAMES[who], schooling: 2.5, bond: 6, lessons: 0, played: false } });
+    expect(newGame(1, { cash: 0, reputation: 0, mudge: true, who, called: 'Rex' }).dog).toMatchObject({ name: who, called: 'Rex' });
     expect(newGame(1, { cash: 0, reputation: 0, mudge: false, who }).dog).toBeNull();
   });
 });

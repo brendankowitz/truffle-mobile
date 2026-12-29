@@ -5,6 +5,7 @@ import { expectedPh, readPh } from './ground';
 import { kiloPrice } from './money';
 import { quietGame as newGame } from './quiet.testkit';
 import type { Block, Crop, GameState, Way } from './state';
+import { isRun } from './saved';
 import { apply, type Command } from './step';
 
 /** A state that each of the commands below would change, were its number a real one. */
@@ -393,15 +394,22 @@ describe('buying', () => {
     expect(spent(state, buy)).toEqual([0, 0]);
   });
 
-  it.each([['mudge', 'Mudge'], ['dachshund', 'Dachshund'], ['cavalier', 'Cavalier'], ['beagle', 'Beagle'], ['piglet', 'Piglet']] as const)('a %s costs what any other does, and is called %s in the ledger', (who, line) => {
+  it.each([['mudge', 'Mudge'], ['dachshund', 'Waldi'], ['cavalier', 'Duchess'], ['beagle', 'Waffles'], ['piglet', 'Piglet']] as const)('a %s costs what any other does, and is called %s in the ledger', (who, line) => {
     const state = newGame(1);
     expect(spent(state, () => { apply(state, { type: 'buy', what: 'puppy', who }); })).toEqual([0, 2_500]);
-    expect([state.dog?.name, state.news]).toEqual([who, [{ what: line, amount: -2_500 }]]);
+    expect([state.dog?.name, state.news]).toEqual([who, [{ what: `${line} comes home`, amount: -2_500 }]]);
     // One a run, whichever is asked for next.
     for (const other of COMPANIONS) expect(spent(state, () => { apply(state, { type: 'buy', what: 'puppy', who: other }); })).toEqual([0, 0]);
     expect(state.dog?.name).toBe(who);
   });
 
+  it('takes the name that the player gives, then and later, for nothing', () => {
+    const state = newGame(1); apply(state, { type: 'buy', what: 'puppy', who: 'beagle', called: ' Señor  Truffleworth ' }); expect([state.dog?.called, state.news]).toEqual(['Señor Truf', [{ what: 'Señor Truf comes home', amount: -2_500 }]]);
+    const { cash, labour } = state; for (const [wanted, called] of [['Жук', 'Жук'], ['犬', '犬'], ['   ', 'Waffles'], ['', 'Waffles'], ['\u200D', 'Waffles'], ['a\nb', 'a b'], ['\u202Erex', 'rex'], ['👑'.repeat(12), '👑'.repeat(10)], ['ten chars x', 'ten chars']] as const) { apply(state, { type: 'rename', called: wanted }); expect(state.dog?.called).toBe(called); expect(isRun(state)).toBe(true); }
+    expect([state.cash, state.labour]).toEqual([cash, labour]); apply(state, { type: 'rename', called: 7 as unknown as string }); expect(state.dog?.called).toBe('Waffles');
+    for (const called of ['', ' Rex', 'Rex\n', 'eleven char', 7]) expect(isRun({ ...state, dog: { ...state.dog, called } }), String(called)).toBe(false);
+    const alone = newGame(1); apply(alone, { type: 'rename', called: 'Rex' }); expect(alone.dog).toBeNull();
+  });
   it('brings Mudge when nobody is named', () => {
     const [unsaid, said] = [{}, { who: 'mudge' }].map((who) => { const state = newGame(1); apply(state, { type: 'buy', what: 'puppy', ...who } as Command); return state; });
     expect(unsaid?.dog?.name).toBe('mudge');
@@ -501,6 +509,13 @@ describe('the box by the road', () => {
     const state = play({ who }), plain = play({});
     expect([state.dog, state.cash, state.phase, state.season]).toEqual([newDog(who), evening().cash - 800, 'work', 6]);
     expect({ ...state, dog: null }).toEqual({ ...plain, dog: null });
+  });
+  it('takes the name that the player gives, then and later, for nothing', () => {
+    const state = newGame(1); apply(state, { type: 'buy', what: 'puppy', who: 'beagle', called: ' Señor  Truffleworth ' }); expect([state.dog?.called, state.news]).toEqual(['Señor Truf', [{ what: 'Señor Truf comes home', amount: -2_500 }]]);
+    const { cash, labour } = state; for (const [wanted, called] of [['Жук', 'Жук'], ['犬', '犬'], ['   ', 'Waffles'], ['', 'Waffles'], ['\u200D', 'Waffles'], ['a\nb', 'a b'], ['\u202Erex', 'rex'], ['👑'.repeat(12), '👑'.repeat(10)], ['ten chars x', 'ten chars']] as const) { apply(state, { type: 'rename', called: wanted }); expect(state.dog?.called).toBe(called); expect(isRun(state)).toBe(true); }
+    expect([state.cash, state.labour]).toEqual([cash, labour]); apply(state, { type: 'rename', called: 7 as unknown as string }); expect(state.dog?.called).toBe('Waffles');
+    for (const called of ['', ' Rex', 'Rex\n', 'eleven char', 7]) expect(isRun({ ...state, dog: { ...state.dog, called } }), String(called)).toBe(false);
+    const alone = newGame(1); apply(alone, { type: 'rename', called: 'Rex' }); expect(alone.dog).toBeNull();
   });
   it('brings Mudge when nobody is named', () => { expect(play({}).dog).toEqual(newDog('mudge')); });
   it.each(['ferret', 'toString', '__proto__', 'hire', '', null, 0])('stays on the table when there is no companion called %j', (who) => { expect(play({ who })).toEqual(evening()); });

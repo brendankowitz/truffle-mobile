@@ -1,6 +1,6 @@
 /** Runs everything outside the interface: which screen is up, what is saved, what is held, and what is on the canvas. */
 import { isRecord, isWhole } from '@game/check';
-import { COSTS, FARM, GROUND, PLACE_IDS, PLACES, seasonOf, type Companion, type JobId, type Place, type PlaceId, type Season, type Stock, type Tree, type Lifeline } from '@game/content';
+import { COSTS, FARM, GROUND, nameFor, PLACE_IDS, PLACES, seasonOf, type Companion, type JobId, type Place, type PlaceId, type Season, type Stock, type Tree, type Lifeline } from '@game/content';
 import { isStory } from '@game/events';
 import { findRate, NATURE, type Nature } from '@game/dog';
 import { expectedPh, cropOf } from '@game/ground';
@@ -32,8 +32,8 @@ import { gaveNow, markOf, searchedNow, whyNot } from './words';
 
 export type Screen = 'loading' | 'failed' | 'title' | 'play' | 'almanac' | 'settings';
 export type Tab = 'ground' | 'farm' | 'kennel' | 'bank';
-/** All of the farm beside the orchard, one of its two places, a question it asks, or what people wish for. */
-export type Beside = 'all' | 0 | 1 | Ask | 'wishes';
+/** All of the farm beside the orchard, one of its two places, a question it asks, what people wish for, or the companion's name. */
+export type Beside = 'all' | 0 | 1 | Ask | 'wishes' | 'name';
 /** What is waiting for blocks to be tapped. */
 export type Held = { readonly job: JobId; readonly blocks: readonly number[]; readonly tree: Tree; readonly stock: Stock } | null;
 export interface Outing { readonly hunt: Hunt; readonly lesson: boolean; readonly who: DogName; ready: boolean; /** What was last lifted. */ last: string | null; /** How often the player has gone on with it: led the dog, praised it, or had to lift. A question that was asked before that is no longer open. */ steps: number }
@@ -75,6 +75,9 @@ export class Game {
   standFree = false;
   /** What is open of the farm: all of it, one of its places, or a question. */
   beside: Beside | null = null;
+  /** Whose name was asked for last, and what those will be called that are not home yet. */
+  naming: Companion = 'mudge';
+  #names: Partial<Record<Companion, string>> = {};
   /** The questions that were put off, each with its run and its season. */
   readonly #putOff = new Set<string>();
   /** The visit whose pictures were asked for, and the one that has them. */
@@ -283,7 +286,7 @@ export class Game {
   #settle(): void { if (this.#stage !== null) this.#stage.still = this.calm; this.#changed(); }
 
   /** Whatever was picked up belongs to the orchard that is being left. */
-  #letGo(): void { this.held = null; this.chosen = null; this.below = false; this.way = null; this.visit = null; this.beside = null; this.selling = false; this.letter = false; this.firstEver = false; this.fresh = null; }
+  #letGo(): void { this.held = null; this.chosen = null; this.below = false; this.way = null; this.visit = null; this.beside = null; this.naming = 'mudge'; this.#names = {}; this.selling = false; this.letter = false; this.firstEver = false; this.fresh = null; }
   /** Whoever goes there from a run that is over has closed its gate. Until then it stays in the save, to be looked at again. */
   title(): void { if (this.state?.phase === 'over') { this.state = null; this.profile = withRun(this.profile, null); } this.#save(); this.#keepPlaces(); this.#show ??= showpiece(); this.#letGo(); this.state = null; this.#go('title'); }
   /** Has the pictures of every place that is open kept for play without a net. Harmless to call again. */
@@ -462,6 +465,10 @@ export class Game {
   openFarm(what: Beside): void { if (this.state?.phase !== 'work') return; this.held = null; this.chosen = null; this.way = null; this.visit = null; this.beside = what; this.sound('card'); this.#changed(); }
   #nameOf({ place, seed, season }: GameState, ask: Beside): string { return `${place} ${seed} ${season} ${ask}`; }
   /** Back to the work. A question that was open is not put above the jobs again this season, but it still waits in the Farm. */
+  /** In the evening the box by the road has a page of its own for it. */
+  openName(who: Companion): void { this.naming = who; if (this.state?.phase === 'work') this.openFarm('name'); else this.sound('card'); }
+  nameOf(who: Companion): string { const { dog } = this.state ?? { dog: null }; return dog?.name === who ? dog.called : nameFor(who, this.#names[who]); }
+  call(name: string): void { if (this.state?.dog != null) this.do({ type: 'rename', called: name }); else this.#names[this.naming] = name; }
   leaveFarm(): void { const { beside, state } = this; if (state !== null && beside !== null && asksOf(state).some((ask) => ask === beside)) this.#putOff.add(this.#nameOf(state, beside)); this.beside = null; this.sound('tap'); this.#changed(); }
   /** The question to put above the jobs. */
   get asks(): Ask | null { const { state } = this; return state?.phase !== 'work' ? null : asksOf(state).find((ask) => !this.#putOff.has(this.#nameOf(state, ask))) ?? null; }

@@ -4,7 +4,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { newDog } from '@game/cards';
 import type { Hunt } from '@game/hunt';
-import { COMPANIONS, STORY_IDS } from '@game/content';
+import { COMPANION_NAMES, COMPANIONS, STORY_IDS } from '@game/content';
 import { begin, LABELS } from '@game/events';
 import { newGame } from '@game/newGame';
 import { saleOf } from '@game/money';
@@ -14,7 +14,6 @@ import { workedOn } from '@game/stars';
 import { apply, type Command } from '@game/step';
 import { openRun } from '@progress/profile';
 import { CARD_WORDS, cardWordsFor } from '../../story/cards';
-import { CALLED } from '../../story/companions';
 import type { CardId } from '@game/cards';
 import { CAUSES, SKY_WORDS, TALES, THIN_FROM_THE_FIRST } from '../../story/endings';
 import { PLACE_WORDS } from '../../story/places';
@@ -283,7 +282,7 @@ it.each(COMPANIONS)('lets the %s out of the box by the road for its price, and t
   expect(heading()).toBe('A box by the road');
   expect(screen.getByRole('radio', { checked: true })).toHaveFocus();
   tap(`who-${who}`);
-  expect(screen.getByTestId('puppy')).toHaveTextContent(`Bring ${CALLED[who].the} home$800`);
+  expect(screen.getByTestId('puppy')).toHaveTextContent(`Bring ${COMPANION_NAMES[who]} home$800`);
   expect([state, kept.writes]).toEqual([before, writes]);
   tap('puppy');
   expect([state.dog?.name, state.cash, state.season, openRun(kept.profile())?.dog?.name]).toEqual([who, before.cash - 800, before.season + 1, who]);
@@ -308,7 +307,7 @@ it('takes a second tap on the box, and one on its way back, for a slip', async (
 });
 it.each(COMPANIONS)('deals the cards of the Kennel by the name of the %s', async (who) => {
   await at(Object.assign(roadside(), { cards: ['rest', 'oldDog'], dog: newDog(who) }));
-  for (const [pick, id] of (['rest', 'oldDog'] as const).entries()) { const { title, line, does } = cardWordsFor(id, who); expect(screen.getByTestId(`card-${pick}`)).toHaveTextContent(`${title}${line}${does}`); }
+  for (const [pick, id] of (['rest', 'oldDog'] as const).entries()) { const { title, line, does } = cardWordsFor(id, COMPANION_NAMES[who]); expect(screen.getByTestId(`card-${pick}`)).toHaveTextContent(`${title}${line}${does}`); }
 });
 const lastEvening = (change: Partial<GameState>): GameState => Object.assign(reach((s) => s.phase === 'evening' && s.season % 4 === 3 && s.season > 26), { won: false }, change);
 const ENDS: readonly (readonly ['won' | 'short' | 'fallow', () => GameState, string])[] = [
@@ -455,4 +454,9 @@ it('names the rows that the title does not count', async () => {
   await weigh(run);
   const sheet = screen.getByRole('dialog', { name: 'Market' });
   for (const name of ['Unripe, not counted above', 'The wrong truffle, not counted above']) expect(within(sheet).getByRole('rowheader', { name })).toBeInTheDocument();
+});
+
+it('lets the one in the box by the road have another name, and goes back to the same one', async () => {
+  const { state } = await at(roadside()); tap('card-1'); wait(); tap('who-cavalier'); tap('rename'); wait(); fireEvent.change(screen.getByTestId('called'), { target: { value: 'Countess' } }); tap('named'); wait();
+  expect(screen.getByTestId('puppy')).toHaveTextContent('Bring Countess home$800'); tap('puppy'); expect([state.dog?.name, state.dog?.called]).toEqual(['cavalier', 'Countess']);
 });

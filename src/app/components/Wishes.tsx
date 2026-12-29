@@ -4,9 +4,8 @@ import type { GameState, Wish } from '@game/state';
 import { haveOf, isSure, RULES } from '@game/wishes';
 import { nameOf, PERCH } from '@render/layout';
 import { urlOf } from '@render/urls';
-import { CALLED } from '../../story/companions';
 import { PEOPLE } from '../../story/people';
-import { WISH_WORDS } from '../../story/wishes';
+import { withName, WISH_WORDS } from '../../story/wishes';
 import type { Game } from '../Game';
 import { Animal } from './Animal';
 import { Picture, Sheet } from './Parts';
@@ -43,7 +42,7 @@ function One({ game, state, wish }: Props & { readonly wish: Wish }): ReactEleme
   return (
     <section className="wish" data-testid={`wish-${wish.id}`}>
       {who === 'dog' ? <span className="animal"><Animal who={dog} still={game.calm} /></span> : who === 'mags' ? <Picture name="icon-book" /> : <span className="face small" aria-hidden="true"><img src={urlOf(`face-${who}-look`)} alt="" draggable={false} /></span>}
-      <div><small>{who === 'dog' ? CALLED[dog].name : who === 'mags' ? 'Mags’s notebook' : PEOPLE[who].name}</small><h3>{asks}</h3><p>{said}</p><p className="aside">Thanks: {brings.charAt(0).toLowerCase() + brings.slice(1)}.</p>{far !== '' && <p className="green"><b>{far}</b></p>}</div>
+      <div><small>{who === 'dog' ? state.dog?.called ?? '' : who === 'mags' ? 'Mags’s notebook' : PEOPLE[who].name}</small><h3>{asks}</h3><p>{withName(said, state.dog?.called ?? '')}</p><p className="aside">Thanks: {brings.charAt(0).toLowerCase() + brings.slice(1)}.</p>{far !== '' && <p className="green"><b>{far}</b></p>}</div>
     </section>
   );
 }

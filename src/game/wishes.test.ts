@@ -38,7 +38,7 @@ describe('the two that are open', () => {
   });
   it('do not hang on anything that is hidden', () => {
     for (let seed = 1; seed <= 60; seed += 1) for (const season of [4, 16, 24, 27]) {
-      const state = Object.assign(newGame(seed), { season, firstTruffle: 15, wishes: { open: [], done: [], half: false } }), other = structuredClone(state);
+      const state = Object.assign(newGame(seed), { season, firstTruffle: 15, wishes: { open: [], done: [], half: false } }), other = (JSON.parse(JSON.stringify(state)) as GameState);
       for (const one of other.blocks) Object.assign(one, { ph: 6, mating: 0, roots: 1, rival: 90, water: 3 });
       wishesOpen(state); wishesOpen(other); expect(other.wishes).toEqual(state.wishes);
     }
@@ -89,7 +89,7 @@ describe('what counts, and what it brings', () => {
   });
   it('noRake and three: a winter’s hunts, for a loose page each', () => {
     const state = asked('three', 23, { hunted: [1, 2, 3] }); state.wishes.open.push({ id: 'noRake', since: 20, count: 0 }); for (const id of [1, 2, 3]) block(state, id, { last: { at: 23, kg: 0.4, way: 'hire' } });
-    const raked = structuredClone(state); block(raked, 2, { last: { at: 23, kg: 0.4, way: 'rake' } }); wishesEnd(raked); expect(raked.wishes.done).toEqual(['three']); wishesEnd(state); expect(pagesFound(state)).toBe(2);
+    const raked = (JSON.parse(JSON.stringify(state)) as GameState); block(raked, 2, { last: { at: 23, kg: 0.4, way: 'rake' } }); wishesEnd(raked); expect(raked.wishes.done).toEqual(['three']); wishesEnd(state); expect(pagesFound(state)).toBe(2);
     const idle = asked('noRake', 23); wishesEnd(idle); expect(idle.wishes.done).toEqual([]);
   });
 });

@@ -7,7 +7,7 @@ import { newGame } from '@game/newGame';
 import { apply } from '@game/step';
 import { newProfile, openRun, type Profile } from '@progress/profile';
 import { BESIDE, fitOf, HALF, nameOf, placeOf } from '@render/layout';
-import { CARDS, type CardId } from '@game/cards';
+import { CARDS, newDog, type CardId } from '@game/cards';
 import { CARD_WORDS, cardWordsFor } from '../../src/story/cards';
 import { CAUSES, TALES } from '../../src/story/endings';
 import { PLACE_WORDS } from '../../src/story/places';
@@ -173,7 +173,8 @@ const justTested = (state: GameState): GameState => { for (const { known } of st
 function oldOrchard(): GameState {
   const state = newGame(9, undefined, 'plenty');
   for (const { id, known } of state.blocks) Object.assign(known, { roots: id < 14 ? { lo: 2, hi: 14, at: 0 } : { lo: 45, hi: 60, at: 0 }, rival: { lo: 0, hi: 5, at: 0 }, mating: { value: 50, at: 0 }, ph: { value: 7.8, at: 0, added: 0 } });
-  for (let guard = 0; state.season < 4 && guard < 60; guard += 1) for (const command of [{ type: 'end' }, { type: 'card', pick: 0 }, { type: 'answer', choice: 2 }, { type: 'answer', choice: 1 }, { type: 'guess', label: 'true' }, { type: 'goOn' }] as const) if (state.season < 4) apply(state, command);
+  const there = (): boolean => state.season >= 4 && state.phase === 'work';
+  for (let guard = 0; !there() && guard < 60; guard += 1) for (const command of [{ type: 'end' }, { type: 'card', pick: 0 }, { type: 'answer', choice: 2 }, { type: 'answer', choice: 1 }, { type: 'guess', label: 'true' }, { type: 'goOn' }] as const) if (!there()) apply(state, command);
   return state;
 }
 
@@ -306,7 +307,7 @@ const SCREENS = {
   'a morning': ['[data-testid=skip]:enabled', from('hunt')],
   'a morning by keys': ['.mood:has-text("with the arrow keys")', from('hunt', async (page) => { await expect(page.getByTestId('skip')).toBeEnabled(); await page.keyboard.press('Tab'); })],
   'leaving it to the dog, asked twice': ['[data-testid=skip].hot:has-text("basket counts, not yours")', from('hunt', (page) => tap(page, 'skip'))],
-  'leaving it to the one with the longest name, asked twice': ['[data-testid=skip].hot:has-text("The dachshund\'s basket counts, not yours")', async (page, more) => { const run = at('mudge'); await goOn(page, { ...run, dog: run.dog && { ...run.dog, name: 'dachshund' } }, more); await tap(page, 'skip'); }],
+  'leaving it to the one with the longest name, asked twice': ['[data-testid=skip].hot:has-text("WWWWWWWWWW\'s basket counts, not yours")', async (page, more) => { const run = at('mudge'); await goOn(page, { ...run, dog: run.dog && { ...run.dog, name: 'dachshund', called: 'WWWWWWWWWW' } }, more); await tap(page, 'skip'); }],
   'going home, asked twice': ['[data-testid=home].hot .tag:has-text("What stays in the ground")', from('hunt', (page) => tap(page, 'home'))],
   'a dog that sits': ['[data-testid=praise]', from('hunt', async (page) => { await lead(page, walk(morningOf(at('hunt'), { patient: true }))); })],
   'the lift': ['[data-testid=lift]', from('hunt', (page) => digging(page, 'hunt'))],
@@ -471,7 +472,7 @@ for (const place of ['gisborne', 'plenty'] as const) test(`the loan keeps within
 });
 for (const [width, least] of [[320, 17], [360, 20], [390, 22]] as const) test(`the title of every card keeps within it, and is as large as it can be, with large text: ${width}`, async ({ page }) => {
   await page.setViewportSize({ width, height: 640 }); await goOn(page, at('evening'), { settings: { ...newProfile().settings, large: true } });
-  const titles = (Object.keys(CARDS) as CardId[]).map((id) => cardWordsFor(id, 'mudge').title);
+  const titles = (Object.keys(CARDS) as CardId[]).map((id) => cardWordsFor(id, 'Mudge').title);
   expect(await page.locator('[data-testid=card-0] b').evaluate((one, all) => all.filter((title) => { one.textContent = title; return one.scrollWidth > one.clientWidth; }), titles)).toEqual([]);
   expect(await page.locator('[data-testid=card-0] b').evaluate((one) => parseFloat(getComputedStyle(one).fontSize))).toBeGreaterThan(least);
 });
@@ -753,4 +754,24 @@ for (const large of [false, true]) for (const size of NARROW) test(`the wishes l
 for (const width of [320, 340, 360]) for (const cash of [122_098, -112_345]) test(`the season and the money keep apart with large text: ${width}, ${cash}`, async ({ page }) => {
   await page.setViewportSize({ width, height: 568 }); await goOn(page, Object.assign(at('young'), { cash }), { settings: { ...newProfile().settings, large: true } });
   expect(await page.evaluate(() => { const box = (what: string): DOMRect => { const words = document.createRange(); words.selectNodeContents(document.querySelector(what) ?? document.body); return words.getBoundingClientRect(); }; return box('.cash b').left - box('.when b').right; })).toBeGreaterThanOrEqual(10);
+});
+
+/** Ten of the widest letters. */
+const WIDEST = 'WWWWWWWWWW';
+for (const size of NARROW) test(`the longest name fits wherever it stands, with large text: ${size.width}x${size.height}`, async ({ page }) => {
+  await page.setViewportSize(size);
+  /** Whether each piece of text with the name in it lies inside what it stands in, and that inside the page. */
+  const cut = (): Promise<string[]> => page.evaluate((name) => [...document.querySelectorAll<HTMLElement>('.tw *')].filter((one) => one.childElementCount === 0 || [...one.childNodes].some((node) => node.nodeType === 3 && node.textContent?.includes(name) === true)).filter((one) => one.textContent.includes(name) && one.getClientRects().length > 0 && one.closest('.unseen, .away') === null).filter((one) => { const words = document.createRange(); words.selectNodeContents(one); const box = words.getBoundingClientRect(), round = (one.closest('button, .sheet, .panel, .advice') ?? document.body).getBoundingClientRect(); return box.left < round.left - 0.5 || box.right > round.right + 0.5; }).map((one) => `${one.tagName} ${one.className} ${one.textContent}`), WIDEST);
+  const run = at('untrained'); if (run.dog !== null) run.dog.called = WIDEST; await goOn(page, run, { settings: { ...newProfile().settings, large: true } }); await settled(page); await tab(page, 'Kennel'); await settled(page); expect(await cut()).toEqual([]); await expect(page.getByTestId('rename')).toHaveText(WIDEST);
+  expect((await page.getByTestId('rename').boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await tap(page, 'rename'); await settled(page); expect(await cut()).toEqual([]); expect(await faults(page)).toEqual([]);
+  const field = page.getByTestId('called'), box = await field.boundingBox(); expect(await field.evaluate((one) => parseFloat(getComputedStyle(one).fontSize)), 'or the phone comes nearer').toBeGreaterThanOrEqual(16); expect(await field.evaluate((one: HTMLInputElement) => one.scrollWidth - one.clientWidth)).toBeLessThanOrEqual(0);
+  // The keyboard takes about half of the page, from below.
+  expect((box?.y ?? NaN) + (box?.height ?? NaN)).toBeLessThan(size.height / 2);
+});
+for (const [moment, change] of [['evening', { cards: ['rest', 'oldDog'] }], ['winter', {}]] as const) for (const size of NARROW) test(`the longest name fits in ${moment}, with large text: ${size.width}x${size.height}`, async ({ page }) => {
+  const run = at(moment); Object.assign(run, structuredClone(change)); run.dog = { ...(run.dog ?? newDog('beagle')), called: WIDEST };
+  await page.setViewportSize(size); await goOn(page, run, { settings: { ...newProfile().settings, large: true } }); await settled(page); if (moment === 'winter') await tab(page, 'Kennel');
+  expect(await faults(page)).toEqual([]); await expect(page.getByText(WIDEST).first()).toBeVisible();
+  expect(await page.evaluate((name) => [...document.querySelectorAll<HTMLElement>('.tw *')].filter((one) => one.childElementCount === 0 && one.textContent.includes(name) && one.getClientRects().length > 0 && one.closest('.unseen') === null).filter((one) => one.getBoundingClientRect().right > innerWidth || one.scrollWidth > one.clientWidth + 1 && getComputedStyle(one).display !== 'inline').map((one) => one.textContent), WIDEST)).toEqual([]);
 });
