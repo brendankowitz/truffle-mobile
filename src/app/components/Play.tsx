@@ -13,6 +13,7 @@ import type { Game, Tab } from '../Game';
 import { count, dollars, kilos, laden, limeLeft, SEASON_NAMES, TREE_WORDS, gaveNow, searchedNow, weighed } from '../words';
 import { Bank } from './Bank';
 import { Farm } from './Farm';
+import { AskLine, Beside } from './Farmyard';
 import { Ground } from './Ground';
 import { HuntView } from './HuntView';
 import { Kennel } from './Kennel';
@@ -43,7 +44,7 @@ function Farmstead({ game, state }: Props): ReactElement {
   const cash = useRef<HTMLButtonElement>(null), read = useRef(false);
   useEffect(() => { if (read.current && !ledger) cash.current?.focus({ preventScroll: true }); read.current = ledger; }, [ledger]);
   // While blocks are being picked, the land gets the room.
-  const picking = game.held !== null || game.way !== null, covered = !working || ledger || game.letter || game.selling || game.firstEver || game.visit !== null;
+  const picking = game.held !== null || game.way !== null, covered = !working || ledger || game.letter || game.selling || game.firstEver || game.visit !== null || game.beside !== null;
   useRoom(game, top, bottom, !hunting, picking);
   useBack(game, bottom, covered);
   // The tabs that were away on a small screen come back, with End season among them.
@@ -59,6 +60,7 @@ function Farmstead({ game, state }: Props): ReactElement {
         <div className="aim">{goal === null ? <><span>{back < 0 ? <>Still to earn back <b>{dollars(-back)}</b></> : <b>All earned back</b>}</span><Meter of={1 + Math.min(0, back) / Math.max(1, PLACES[state.place].price)} name="Earned back" /></> : <><span>Best winter <b>{kilos(state.bestKg)}</b> of {goal} kg</span><Meter of={state.bestKg / goal} name="Best winter" /></>}<span>{state.loan > 0 ? <>Loan <b>{dollars(state.loan)}</b></> : <b>Loan cleared</b>}</span></div>
       </div>
       <Blocks game={game} state={state} inert={covered} />
+      {working && !picking && !game.below && <Beside game={game} state={state} inert={covered} />}
       {working && !picking && !game.below && game.shown && <Visitor game={game} state={state} inert={covered} />}
       <button type="button" className="below" aria-pressed={game.below} inert={covered} onClick={() => { game.lift(); }}>{game.below ? 'Put the grass back' : 'Look below'}</button>
       <div className={`dock ${picking ? 'picking' : ''}`} ref={bottom} inert={covered}>
@@ -89,6 +91,8 @@ function Advice({ game, state, covered, saidRef }: { readonly game: Game; readon
     saidRef.current = now;
   }, [covered, still, now, saidRef]);
   if (news !== null) return <button type="button" className="advice news" onClick={() => { game.open('almanac'); }}><Picture name="icon-book" /><span ref={words}><small>New in the Almanac</small><b>{news}</b></span></button>;
+  // Whoever is overdrawn hears of that first.
+  if (game.asks !== null && state.cash >= 0) return <AskLine game={game} ask={game.asks} />;
   return (
     <button type="button" className="advice" aria-expanded={shown} data-testid="advice" onClick={() => { game.sound('tap'); setOpen(shown ? null : here); }}>
       <Face who={who} line={line} still={still} glad={glad} small said={saidRef} /><span ref={words}><small>{PEOPLE[who].name}</small><b>{line}</b></span>{shown && <em>{more}</em>}

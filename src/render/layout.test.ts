@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BLOCKS } from '@game/content';
-import { BACK_TO_FRONT, blockAt, BOARD, fitOf, goesUnder, HALF, leanOf, PERCH, perchOf, placeOf, SLAB, type Room } from './layout';
+import { BACK_TO_FRONT, besideAt, BESIDE, blockAt, BOARD, fitOf, goesUnder, HALF, leanOf, PERCH, perchOf, placeOf, SLAB, type Room } from './layout';
 
 describe('blocks on the picture', () => {
   it('a tap anywhere well inside a block finds that block', () => {
@@ -51,4 +51,9 @@ it.each([[360, 640], [390, 844], [430, 932], [1000, 700]].flatMap(([w = 0, h = 0
   const { x, y } = perchOf(room), { x: midX, y: midY, scale } = fitOf(room);
   expect(x - PERCH.size / 2).toBeGreaterThanOrEqual(4); expect(y - PERCH.size - PERCH.name).toBeGreaterThanOrEqual(room.top); expect(y).toBeLessThan(room.h - room.bottom);
   for (let across = 0; across <= PERCH.size; across += 2) for (let up = 0; up <= PERCH.size; up += 2) expect(blockAt({ x: (x - PERCH.size / 2 + across - midX) / scale, y: (y - up - midY) / scale })).toBeNull();
+});
+describe('what stands beside the orchard', () => {
+  it('stands clear of every block, and a tap on its foot or on its body finds it', () => { BESIDE.forEach(({ x, y }, at) => { expect(blockAt({ x, y })).toBeNull(); for (const up of [0, 9]) expect(besideAt({ x, y: y - up }), `${at} at ${up}`).toBe(at); }); });
+  it('never takes a tap that is meant for a block', () => { for (let id = 0; id < BLOCKS; id += 1) for (const [x, y] of [[0, 0], [0.6, 0], [0, 0.6], [0, -0.95], [0, 0.95], [0.3, 0.3], [-0.45, -0.45]] as const) { const at = placeOf(id); expect(besideAt({ x: at.x + x * HALF.w, y: at.y + y * HALF.h })).toBeNull(); } });
+  it('is one thing at a time, and nothing is far out on the grass', () => { for (const [x, y] of [[-150, 120], [0, -200], [239, -60]] as const) expect(besideAt({ x, y })).toBeNull(); });
 });

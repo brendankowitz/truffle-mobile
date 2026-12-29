@@ -20,6 +20,7 @@ import type { Cue, CueName } from './audio/cues';
 import { has, type Piece } from './audio/recorded';
 import { SoundEngine } from './audio/SoundEngine';
 import { offline } from './offline';
+import { asksOf, type Ask } from '@game/farm';
 import { marksOf, paysFor, type Shot } from '@game/photo';
 import type { Point } from '@render/layout';
 import { anyPainted, fetchWild, isPainted } from './wild';
@@ -30,6 +31,8 @@ import { gaveNow, markOf, searchedNow, whyNot } from './words';
 
 export type Screen = 'loading' | 'failed' | 'title' | 'play' | 'almanac' | 'settings';
 export type Tab = 'ground' | 'farm' | 'kennel' | 'bank';
+/** All of the farm beside the orchard, one of its two places, or a question it asks. */
+export type Beside = 'all' | 0 | 1 | Ask;
 /** What is waiting for blocks to be tapped. */
 export type Held = { readonly job: JobId; readonly blocks: readonly number[]; readonly tree: Tree; readonly stock: Stock } | null;
 export interface Outing { readonly hunt: Hunt; readonly lesson: boolean; readonly who: DogName; ready: boolean; /** What was last lifted. */ last: string | null; /** How often the player has gone on with it: led the dog, praised it, or had to lift. A question that was asked before that is no longer open. */ steps: number }
@@ -65,6 +68,10 @@ export class Game {
   way: Way | null = null;
   /** The animal that is looked at: its card, or the camera with it. */
   visit: 'card' | Camera | null = null;
+  /** What is open of the farm: all of it, one of its places, or a question. */
+  beside: Beside | null = null;
+  /** The questions that were put off, each with its season. */
+  readonly #putOff = new Set<string>();
   /** The visit whose pictures were asked for, and the one that has them. */
   #called: number | null = null; #came: number | null = null;
   /** Whether the basket is on the scales, and not yet sold. */
@@ -266,7 +273,7 @@ export class Game {
   #settle(): void { if (this.#stage !== null) this.#stage.still = this.calm; this.#changed(); }
 
   /** Whatever was picked up belongs to the orchard that is being left. */
-  #letGo(): void { this.held = null; this.chosen = null; this.below = false; this.way = null; this.visit = null; this.selling = false; this.letter = false; this.firstEver = false; this.fresh = null; }
+  #letGo(): void { this.held = null; this.chosen = null; this.below = false; this.way = null; this.visit = null; this.beside = null; this.selling = false; this.letter = false; this.firstEver = false; this.fresh = null; }
   /** Whoever goes there from a run that is over has closed its gate. Until then it stays in the save, to be looked at again. */
   title(): void { if (this.state?.phase === 'over') { this.state = null; this.profile = withRun(this.profile, null); } this.#save(); this.#keepPlaces(); this.#show ??= showpiece(); this.#letGo(); this.state = null; this.#go('title'); }
   /** Has the pictures of every place that is open kept for play without a net. Harmless to call again. */
@@ -405,6 +412,8 @@ export class Game {
     const id = this.#stage?.blockAt({ x, y }) ?? null;
     if (this.state?.phase !== 'work' || this.screen !== 'play') return;
     if (this.held !== null) { if (id === null) return; const on = !this.held.blocks.includes(id); this.#paint = { on, last: id }; this.mark(id, on); return; }
+    const beside = this.below || this.way !== null ? null : this.#stage?.besideAt({ x, y }) ?? null;
+    if (beside !== null) { this.openFarm(beside === 1 || beside === 2 ? beside - 1 as 0 | 1 : 'all'); return; }
     this.#choose(id);
   }
   #choose(id: number | null): void { this.chosen = id !== this.chosen || this.way !== null ? id : null; if (id !== null) this.sound('tap'); this.#changed(); }
@@ -437,6 +446,13 @@ export class Game {
   #letLead(): void { this.#lead = null; this.#leads = false; }
 
   // ---------------------------------------------------------------- an animal that comes by
+  // ---------------------------------------------------------------- the farm beside the orchard
+  openFarm(what: Beside): void { if (this.state?.phase !== 'work') return; this.held = null; this.chosen = null; this.way = null; this.visit = null; this.beside = what; this.sound('card'); this.#changed(); }
+  /** Back to the work. A question that was open is not put above the jobs again this season, but it still waits in the Farm. */
+  leaveFarm(): void { const { beside, state } = this; if (state !== null && typeof beside === 'string' && beside !== 'all') this.#putOff.add(`${state.season} ${beside}`); this.beside = null; this.sound('tap'); this.#changed(); }
+  /** The question to put above the jobs. */
+  get asks(): Ask | null { const { state } = this; return state?.phase !== 'work' ? null : asksOf(state).find((ask) => !this.#putOff.has(`${state.season} ${ask}`)) ?? null; }
+
   /** Has its pictures fetched. Without all of them it does not show itself this season, and nothing is lost. */
   #callWild(): void {
     const here = this.state?.wild.visit ?? null;

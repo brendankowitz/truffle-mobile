@@ -76,6 +76,10 @@ export function graze(state: GameState, ids: readonly number[]): void {
   for (const block of blocks) { block.tended = true; block.roots = clamp(block.roots - FARM.tread, 0, block.room); block.unsoured = clamp(block.unsoured - FARM.tread, 0, block.room); }
 }
 
+export type Ask = 'crowded' | 'graze' | 'honey' | 'shelf';
+/** What waits for an answer this season. None of it holds the season up. */
+export const asksOf = (state: GameState): readonly Ask[] => [...state.farm.crowded ? ['crowded'] as const : [], ...canGraze(state) ? ['graze'] as const : [], ...state.farm.frames !== null ? ['honey'] as const : [], ...canStock(state) ? ['shelf'] as const : []];
+
 /** What a new season asks of the farm. */
 export function farmOpens(state: GameState): void {
   const { farm } = state, now = seasonOf(state.season);

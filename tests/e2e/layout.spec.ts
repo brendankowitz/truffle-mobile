@@ -5,7 +5,7 @@ import { BLOCKS, CONTRACTS, KINDS } from '@game/content';
 import { newGame } from '@game/newGame';
 import { apply } from '@game/step';
 import { newProfile, openRun, type Profile } from '@progress/profile';
-import { fitOf, HALF, nameOf } from '@render/layout';
+import { BESIDE, fitOf, HALF, nameOf, placeOf } from '@render/layout';
 import { CARD_WORDS } from '../../src/story/cards';
 import { CAUSES, TALES } from '../../src/story/endings';
 import { PLACE_WORDS } from '../../src/story/places';
@@ -200,7 +200,29 @@ const GONE = '[role=alert]:has-text("The picture is gone")', sheet = (name: stri
 /** An orchard with a bird by it, whose first moment is a good one, and which has been photographed once before. */
 const visited = (known = false): GameState => { const run = at('young'); run.wild.visit = { kind: 'pukeko', seed: 21 }; if (known) run.wild.photos.pukeko = { marks: 1, seed: 1, at: 1, close: false }; return run; };
 const bird = (known: boolean, ...taps: readonly string[]): Go => async (page, more) => { await goOn(page, visited(known), more); for (const id of taps) await tap(page, id); };
+/** Which frames are ripe. */
+const HONEY = [true, false, true, true, false, true, true, false];
+/** The same run at the work of a later season, with nothing done until then. */
+const untilSeason = (run: GameState, season: number): GameState => {
+  for (let guard = 0; (run.season < season || run.phase !== 'work') && guard < 90; guard += 1) for (const command of [{ type: 'end' }, { type: 'card', pick: 0 }, { type: 'answer', choice: 2 }, { type: 'guess', label: 'true' }, { type: 'goOn' }] as const) if (run.season < season || run.phase !== 'work') apply(run, command);
+  return run;
+};
+/** An orchard with something of the farm beside it, in a season that asks for something. */
+const farmed = (season: number, change: (run: GameState) => void, ...taps: readonly string[]): Go => async (page, more) => {
+  const run = untilSeason(newGame(5), season);
+  run.wild.visit = null; Object.assign(run.farm, { places: [{ what: 'hives', since: 4 }, null], boxes: 2 }); change(run);
+  await goOn(page, run, more); for (const id of taps) await tap(page, id);
+};
 const SCREENS = {
+  'the Farm tab with the stand': [`${FREE} .tiles:has([data-testid=yard])`, async (page, more) => { await farmed(8, () => undefined)(page, more); await tab(page, 'Farm'); }],
+  'a question of the farm above the jobs': [`${FREE} [data-testid=asks]`, farmed(5, (run) => { run.farm.frames = [...HONEY]; })],
+  'the farm stand': [`${sheet('The farm stand')} [data-testid=ask-shelf]`, async (page, more) => { await farmed(6, (run) => { run.farm.jars = 14; run.wild.photos.pukeko = { marks: 1, seed: 1, at: 1, close: false }; })(page, more); await page.getByTestId('stand').dispatchEvent('click'); }],
+  'an empty place': [`${sheet('An empty place')} [data-testid=put-shelter]`, async (page, more) => { await farmed(8, () => undefined)(page, more); await page.getByTestId('stand').dispatchEvent('click'); await tap(page, 'place-1'); }],
+  'the hives, asking twice': [`${sheet('Hives')} [data-testid=put-none].hot`, async (page, more) => { await farmed(8, () => undefined)(page, more); await page.getByTestId('stand').dispatchEvent('click'); await tap(page, 'place-0'); await tap(page, 'put-none'); }],
+  'a crowded hive': [`${sheet('A crowded hive')} [data-testid=box]`, farmed(8, (run) => { run.farm.crowded = true; }, 'asks')],
+  'the honey harvest': [`${sheet('The honey harvest')} .comb`, farmed(5, (run) => { run.farm.frames = [...HONEY]; }, 'asks', 'frame-0', 'frame-take', 'frame-1')],
+  'the honey to sell or to keep': [`${sheet('40 jars of honey')} [data-testid=keep-jars]`, farmed(6, (run) => { run.farm.jars = 40; }, 'asks')],
+  'where the sheep graze': [`${sheet('Where shall they graze?')} [data-testid=graze-19]`, async (page, more) => { const was = at('tested'), run = untilSeason(was, Math.ceil((was.season + 1) / 4) * 4); run.wild.visit = null; run.farm.places[1] = { what: 'sheep', since: 4 }; await goOn(page, run, more); await tap(page, 'asks'); }],
   'an animal by the orchard': ['[data-testid=visitor]', bird(false)],
   'the card of an animal': [`${sheet('A pūkeko')} :text("Your best picture")`, bird(true, 'visitor')],
   'the camera, one moment at a time': [`${sheet('The camera')} [data-testid=wait]`, (page, more) => bird(false, 'visitor', 'aim')(page, { ...more, settings: { ...newProfile().settings, ...more.settings, patient: true } })],
@@ -321,6 +343,18 @@ test('looking a screen over finds what is wrong with it', async ({ page }) => {
   expect(await after('nav { width: 130% }')).toContain('wider than the screen: nav');
   expect(await after('[data-testid=board] { z-index: 9 }')).toContain('covered: button "Ledger');
   expect(await after('[data-testid=advice] { height: 20px; min-height: 0 !important; overflow: hidden }')).toMatch(/too small: button[^]*cut off above or below/);
+});
+
+for (const size of SIZES) test(`a finger finds what stands beside the orchard, and all of it is in sight: ${size.width}x${size.height}`, async ({ page }) => {
+  await page.setViewportSize(size);
+  await SCREENS['the Farm tab with the stand'][1](page, {});
+  for (const [at, name] of [[0, 'The farm stand'], [1, 'Hives'], [2, 'An empty place']] as const) {
+    const [first] = await placesOf(page, [0]), { x: onX, y: onY } = placeOf(0), beside = BESIDE[at];
+    if (first === undefined || beside === undefined) throw new Error('It is not on the screen');
+    const scale = first.up / HALF.h; await page.mouse.click(first.x + (beside.x - onX) * scale, first.y + (beside.y - 10 - onY) * scale);
+    await expect(page.locator(sheet(name))).toBeVisible();
+    await tap(page, 'farm-back'); await awake(page);
+  }
 });
 
 // Under an opaque dock Chromium leaves out the wrong end of the canvas: a black band comes up under the header.

@@ -7,7 +7,7 @@ import type { Hunt, Spot } from '@game/hunt';
 import type { GameState } from '@game/state';
 import { Art, type DogName } from './art';
 import { skyOf } from './Heavens';
-import { blockAt, type Frame, type Point } from './layout';
+import { besideAt, blockAt, type Frame, type Point } from './layout';
 import { isWild, wildLand } from './framed';
 import { opensIn } from './life';
 import { Morning } from './Morning';
@@ -102,6 +102,8 @@ export class Stage {
   puff(ids: readonly number[], color: number): void { this.#orchard.puff(ids, color); }
   blockAt(point: Point): number | null { return blockAt(this.#orchard.toLand(point)); }
 
+  /** The stand, which is 0, or one of the places beside the orchard. */
+  besideAt(point: Point): number | null { return besideAt(this.#orchard.toLand(point)); }
   spotOf(id: number): ReturnType<Orchard['spotOf']> { return this.#orchard.spotOf(id); }
   perch(): Point { return this.#orchard.perch(); }
 

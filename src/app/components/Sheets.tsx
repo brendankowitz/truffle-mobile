@@ -17,6 +17,7 @@ import { EVENT_WORDS, LABEL_WORDS } from '../../story/events';
 import type { Game } from '../Game';
 import { count, dollars, inBasket, kilos, onScales, weighed, whenOf, yearNameOf } from '../words';
 import { Chooser } from './Chooser';
+import { Farmyard } from './Farmyard';
 import { Entries } from './Ledger';
 import { isWon, StarList } from './Stars';
 import { Picture, Says, Sheet } from './Parts';
@@ -29,7 +30,7 @@ export function Sheets({ game, state }: Props): ReactElement | null {
   if (game.firstEver) return <First game={game} />;
   switch (state.phase) {
     case 'event': return <Event game={game} state={state} />;
-    case 'work': return game.visit !== null ? <Photo game={game} state={state} /> : game.selling ? <Market game={game} state={state} /> : null;
+    case 'work': return game.visit !== null ? <Photo game={game} state={state} /> : game.beside !== null ? <Farmyard game={game} state={state} /> : game.selling ? <Market game={game} state={state} /> : null;
     case 'evening': return <Evening game={game} state={state} />;
     case 'lifeline': return <Saved game={game} state={state} />;
     case 'won': return <Won game={game} state={state} />;

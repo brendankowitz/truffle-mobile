@@ -7,6 +7,7 @@ import type { Art } from './art';
 import { Heavens } from './Heavens';
 import { growthOf, isWild, sizeOf, tileOf, treeOf, wildLand } from './framed';
 import { BACK_TO_FRONT, fitOf, goesUnder, HALF, limeOn, perchOf, placeOf, rootsOf, type Point, type Room } from './layout';
+import { Beside } from './Beside';
 import { Life, type Moment } from './life';
 import { Passing } from './Passing';
 import { crownOf, dropAt, KINDS, specksOf, standing, TANK, type Drop, type Fall, type Ground, type Kind, type Shower, type Stand, type Surface } from './rain';
@@ -80,7 +81,7 @@ function halves(fence: Sprite): readonly [Sprite, Sprite] {
 export class Orchard {
   readonly view = new Container();
   readonly #art: Art;
-  readonly #life: Life; readonly #heavens: Heavens; readonly #passing: Passing;
+  readonly #life: Life; readonly #heavens: Heavens; readonly #passing: Passing; readonly #beside: Beside;
   readonly #world = new Container();
   readonly #land = new Sprite(); readonly #oldLand = new Sprite(); readonly #fence: readonly Sprite[]; readonly #leaf: Sprite; readonly #pipes: Sprite; readonly #gate: Sprite;
   readonly #plots: Plot[] = [];
@@ -134,10 +135,11 @@ export class Orchard {
     }
     this.#gate.scale.set(0.62 / 3); this.#gate.position.set(-24, 166);
     this.#passing = new Passing(art, trees);
+    this.#beside = new Beside(art);
     const { shadows, air, front } = this.#passing;
-    this.#world.addChild(this.#land, this.#oldLand, this.#shade, this.#pipes, this.#passing.clouds, this.#passing.back, back, floor, trees, shadows, marks, far, this.#passing.gate, near, this.#leaf, this.#gate, front, air, this.#puffLayer, swarms, labels);
+    this.#world.addChild(this.#land, this.#oldLand, this.#shade, this.#pipes, this.#passing.clouds, this.#passing.back, back, floor, trees, shadows, marks, far, this.#passing.gate, near, this.#leaf, this.#beside.view, this.#gate, front, air, this.#puffLayer, swarms, labels);
     this.view.addChild(this.#heavens.view, this.#distance, this.#world, this.#weather);
-    this.#lit = [this.#heavens.view, this.#land, this.#oldLand, this.#pipes, this.#passing.clouds, this.#passing.back, ...this.#fence, floor, trees, this.#passing.gate, this.#gate, front, air];
+    this.#lit = [this.#heavens.view, this.#land, this.#oldLand, this.#pipes, this.#passing.clouds, this.#passing.back, ...this.#fence, floor, trees, this.#beside.view, this.#passing.gate, this.#gate, front, air];
     // Not only the ticker draws: a canvas of another size is drawn at once.
     this.#world.onRender = () => { this.#drawn = { x: this.#world.x, y: this.#world.y, scale: this.#world.scale.x }; };
   }
@@ -182,6 +184,7 @@ export class Orchard {
     this.#light(moment.sun.tint);
     this.#passing.draw(moment, this.#room, this.#heavens.crest, this.#hunting ? null : (moment.show?.who ?? state.dog?.name ?? null), look.below, seconds);
     for (const block of state.blocks) this.#plot(state, block, look, moment);
+    this.#beside.draw(state, { shown: look.place === 'work', below: look.below, still: this.still, time: this.#time });
     this.#fly(seconds);
     this.#rain(state, look, moment);
     return season;

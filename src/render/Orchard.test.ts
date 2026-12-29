@@ -64,7 +64,8 @@ it('lets no weather of the run fall on the summer of another orchard', async () 
   orchard.draw(run, { ...TITLE, away: true, season: 'summer' }, FRAME); const dry = drops();
   // Some have just landed, and are a splash.
   expect(wet - dry).toBeGreaterThanOrEqual(KINDS.wet.drops / 2);
-  orchard.draw(run, { ...PLAIN, evening: true, below: true }, FRAME); expect(drops()).toBeLessThanOrEqual(dry);
+  const below = { ...PLAIN, evening: true, below: true }; orchard.draw({ ...run, sky: 'fair' }, below, FRAME); const still = drops();
+  orchard.draw(run, below, FRAME); expect(drops()).toBeLessThanOrEqual(still);
 });
 it('holds the land as it was found one season at a time, and lets it go once most blocks are worked on', async () => {
   const run = newGame(9, undefined, 'plenty'), art = await Art.load(() => undefined, skyOf('spring'), 'plenty', ['land-old-spring']), orchard = new Orchard(art, 3), lands = (): string[] => ['spring', 'summer', 'autumn', 'winter'].map((season) => `land-old-${season}`).filter((name) => art.lands.get(name) !== null);
