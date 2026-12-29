@@ -10,10 +10,10 @@ import { STEPS } from './Chooser';
 import { StarMarks } from './Stars';
 
 /** The land in the frame of a card: the canvas itself behind it, or a picture. The one that was taken last of what the canvas showed, or else the one that every place has. */
-function Scene({ place, live, still }: { readonly place: PlaceId; readonly live: boolean; readonly still: HTMLCanvasElement | undefined }): ReactElement {
+function Scene({ place, live, still, open }: { readonly open: boolean; readonly place: PlaceId; readonly live: boolean; readonly still: HTMLCanvasElement | undefined }): ReactElement {
   const own = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => { own.current?.replaceChildren(...still === undefined ? [] : [still]); }, [still]);
-  return <span className={live ? 'scene live' : 'scene'} aria-hidden="true">{still === undefined && <img src={cardOf(place)} alt="" draggable={false} />}<span ref={own} /></span>;
+  return <span className={live ? 'scene live' : 'scene'} aria-hidden="true">{still === undefined && <img src={cardOf(place)} alt="" draggable={false} />}<span ref={own} />{!open && <Padlock />}</span>;
 }
 
 const Padlock = (): ReactElement => <svg className="padlock" viewBox="0 0 64 76" aria-hidden="true"><path d="M17 34V23a15 15 0 0 1 30 0v11" fill="none" stroke="#3b2a22" strokeWidth="13" strokeLinecap="round" /><path d="M17 34V23a15 15 0 0 1 30 0v11" fill="none" stroke="#e9dfc4" strokeWidth="6" strokeLinecap="round" /><path d="M8 33 56 31l3 37-53 4z" fill="#c58a2c" stroke="#3b2a22" strokeWidth="4" strokeLinejoin="round" /><circle cx="32" cy="48" r="5" fill="#3b2a22" /><path d="M32 49v11" stroke="#3b2a22" strokeWidth="5" strokeLinecap="round" /></svg>;
@@ -66,7 +66,7 @@ export function Places({ game }: { readonly game: Game }): ReactElement {
         const { name, problem, locked } = PLACE_WORDS[place], open = isOpen(profile, place), run = profile.runs[place] ?? null, feats = profile.feats[place], best = feats === undefined || feats.bestKg === 0 ? '' : `Best winter ${kilos(feats.bestKg)} kg${feats.wins > 0 ? `. ${count(feats.wins, 'win')}` : ''}`, under = !open ? locked ?? '' : [run === null ? '' : run.phase === 'over' ? 'This run is over' : whenOf(run.season, place), best].filter((one) => one !== '').join('. ');
         return (
           <button key={place} type="button" role="radio" aria-checked={place === card} tabIndex={place === card ? 0 : -1} className={open ? 'place' : 'place shut'} data-testid={`place-${place}`} onClick={() => { go(place); }}>
-            <Scene place={place} live={place === card && game.live} still={game.stills.get(place)} />{!open && <Padlock />}
+            <Scene place={place} live={place === card && game.live} still={game.stills.get(place)} open={open} />
             <span className="tells"><b>{name}<StarMarks profile={profile} place={place} /></b><span>{problem}</span><small>{open ? under === '' ? 'Not begun yet' : under : <><span className="unseen">Locked. </span>{under}</>}</small></span>
           </button>
         );

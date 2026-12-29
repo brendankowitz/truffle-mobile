@@ -494,6 +494,22 @@ for (const large of [false, true]) for (const [width, height] of [[320, 568], [3
   await touch(animal); await expect(page.locator(sheet('A pūkeko'))).toBeVisible(); await tap(page, 'let-be'); await expect(animal).toBeFocused();
 });
 
+// The longest word is the one that ran into the button. The year and the money may differ in height, so the line is held against all that stands above it.
+for (const large of [false, true]) for (const [width, height] of [[320, 568], [360, 640], [390, 844]] as const) for (const [outlook, word] of ['unlikely', 'possible', 'likely'].entries()) test(`the outlook has a line of its own in the header: ${word}, ${width}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
+  await page.setViewportSize({ width, height });
+  await inDry(() => dryLand(41, (state, water) => { Object.assign(state, { cash: 123_456 }); Object.assign(water, { outlook }); }))(page, { settings: { ...newProfile().settings, large } }); await settled(page); await expect(page.getByTestId('forecast')).toHaveText(`Dry summer: ${word}`);
+  const { line, others, head } = await page.evaluate(() => { const box = (one: Element | null): DOMRect => { const words = document.createRange(); words.selectNodeContents(one ?? document.body); return words.getBoundingClientRect(); }; return { line: box(document.querySelector('.forecast')).toJSON() as DOMRect, others: [...document.querySelectorAll('.when b, .when small:not(.forecast), .cash b, .cash small, .aim span')].map((one) => box(one).toJSON() as DOMRect), head: document.querySelector('.head')?.getBoundingClientRect().height ?? NaN }; });
+  expect(others.length).toBeGreaterThan(4); expect(others.filter((other) => other.left < line.right + 4 && line.left < other.right + 4 && other.top < line.bottom - 1 && line.top < other.bottom - 1)).toEqual([]);
+  // No higher than with the line under the year, where it stood before: the land loses nothing.
+  expect(head).toBeLessThanOrEqual(!large ? 92.6 : width === 320 ? 123.9 : 105);
+});
+for (const large of [false, true]) for (const width of [320, 360, 390]) test(`the padlock keeps off the name of the place: ${width}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
+  await page.setViewportSize({ width, height: width === 320 ? 568 : 640 }); await lay(page, null, { settings: { ...newProfile().settings, large } }); await page.goto('./');
+  for (const place of PLACE_IDS.slice(1)) {
+    await page.getByTestId(`place-${PLACE_IDS[PLACE_IDS.indexOf(place) - 1] ?? ''}`).press('ArrowRight'); await settled(page); const card = page.getByTestId(`place-${place}`), lock = await card.locator('.padlock').boundingBox(), name = await card.locator('.tells').boundingBox();
+    expect((name?.y ?? NaN) - ((lock?.y ?? NaN) + (lock?.height ?? NaN)), place).toBeGreaterThanOrEqual(4); expect(lock?.height).toBeGreaterThan(40);
+  }
+});
 for (const place of ['gisborne', 'plenty'] as const) test(`the loan keeps within the header on the narrowest screen, with large text: ${place}`, async ({ page }) => {
   const run = place === 'gisborne' ? at('young') : newGame(5, undefined, 'plenty'); Object.assign(run, { loan: 30_000, bestKg: 19.9 }); run.wild.visit = null;
   await page.setViewportSize({ width: 320, height: 568 }); await goOn(page, run, { settings: { ...newProfile().settings, large: true }, feats: { gisborne: { bestKg: 21, wins: 1 } } });

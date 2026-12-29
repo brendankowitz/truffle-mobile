@@ -68,7 +68,8 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 .when { flex: 1; min-width: 0; }
 .when b { display: block; font: 900 calc(20px * var(--k)) / 1.1 Vollkorn, Georgia, serif; }
 .when small, .cash small { color: var(--quiet); display: block; }
-.tw .forecast { white-space: nowrap; color: var(--ink); }
+/* A line across the header, below the button of the ledger. */
+.tw .forecast { flex: 1 0 100%; margin: -5px 0; white-space: nowrap; color: var(--ink); }
 .tw .forecast b { display: inline; font: inherit; font-weight: 800; }
 .cash { min-height: 44px; padding: 0 10px !important; text-align: right !important; }
 .cash b { display: block; font-size: calc(20px * var(--k)); font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
@@ -332,7 +333,7 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 .stars li small { display: block; color: var(--quiet); font-weight: 700; }
 .shut .scene { background: #6b6f70a0; }
 .shut .scene img { filter: saturate(.3) brightness(.82); }
-.padlock { position: absolute; left: 50%; top: calc(50% - 88px); width: 74px; margin-left: -37px; }
+.padlock { position: absolute; left: 0; right: 0; top: 0; bottom: 0; margin: auto; height: min(88px, 100% - 14px); }
 .gone { visibility: hidden; }
 /* As high as the longest that this button has to say on any card. */
 .start { display: grid; align-items: end; }
