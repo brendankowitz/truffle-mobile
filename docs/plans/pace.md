@@ -56,7 +56,7 @@ The effect is my judgement from the measurements above, and not itself measured.
 
 | | What | Dull stretches | Second run | Size |
 |---|---|---|---|---|
-| **1** | **A project for the waiting years:** the small farm | **Large** | Some: three things to buy, or not | Large |
+| **1** | **A project for the waiting years:** the small farm | **Large** | Some: two places for three things | Large |
 | **2** | **Visitors to photograph,** and their page in the Almanac | **Large** | Some: not all come in one run | Middle |
 | **3** | **Three stars for an orchard** | Some | **Large** | Small |
 | 4 | Wishes from the people: one or two open at a time, so that one is always nearly done. Dr Pip wants three blocks tested, Ms Okafor a year without a new loan | Large, also in the Bay | Some | Middle, most of it words |
@@ -72,9 +72,9 @@ Number 5 is so small that it can go along with any of the first three. Number 8 
 
 ### 1. A small farm for the waiting years
 
-A stand by the gate, hives and a coop, each bought when the player likes, with one question a season. [All of it](side-jobs.md#the-small-farm). My first idea was one project out of three: hives, a row of shelter trees, or a path for visitors. The owner liked the hives and asked for more of that kind, so the trees and the path are dropped.
+A stand by the gate, and two places for three things: hives, sheep or shelter trees. Something is always left out, and each does something for another part of the farm. [All of it](side-jobs.md#the-small-farm). My first idea was one project out of three, with a path for visitors as the third. The owner liked the hives, asked for more of that kind, and wanted it limited, so that one has to choose. The path is dropped.
 
-*It worked if:* at least 12 of the 15 dead seasons hold something to decide. In the simulation it is 12, and 13 with the pictures.
+*It worked if:* at least 11 of the 15 dead seasons hold a question for whoever has hives. In the simulation it is 11 to 12, and 12 to 13 with the pictures.
 
 ### 2. A visitor, about once or twice a year
 
@@ -103,16 +103,16 @@ A block counts for Small once it is worked on: limed, tended, given spores or cl
 
 ## What it would do to the balance
 
-1,000 runs each, the farm well looked after and the pictures taken with patience. More in [Side jobs](side-jobs.md#what-it-brings-1).
+1,000 runs each, the farm well looked after and the pictures taken with patience. More in [Side jobs](side-jobs.md#which-filling-is-best).
 
 | | Learner, Gisborne: wins, Lifeline | Careful, Gisborne: wins, Lifeline | Learner, Bay: wins | Tester, Bay: wins |
 |---|---|---|---|---|
 | Now | 64%, 4% | 91%, 14% | 49% | 70% |
-| Pictures | 66%, 2% | 91%, 9% | 49% | 70% |
-| The small farm | 66%, 2% | 91%, 10% | 48% | 70% |
-| Both | 68%, 0% | 92%, 5% | 49% | 70% |
+| Pictures | 66%, 1% | 91%, 7% | 49% | 70% |
+| Hives and sheep | 69%, 3% | 90%, 11% | 48% | 72% |
+| Both | 70%, 1% | 92%, 6% | 49% | 72% |
 
-So the places stay as hard as they are, and the Lifeline gets rarer, which is agreed. An earlier trial, in which the project cost labour in year 1, took 2 points from the Bay. So nothing on the farm costs labour, and it need not start later there.
+So the places stay about as hard as they are, but the learner at Gisborne wins up to 6 points more often. The Lifeline gets rarer, which is agreed. An earlier trial, in which the project cost labour in year 1, took 2 points from the Bay. So buying costs no labour, and the farm need not start later there.
 
 ## What it needs
 
