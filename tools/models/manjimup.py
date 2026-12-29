@@ -10,7 +10,7 @@ import press
 from PIL import ImageDraw, ImageFilter
 import importlib, trees
 from things import truffle_shape
-from land import HX, HY, W, H, OX, OY, layer
+from land import HX, HY, W, H, OX, OY, fence_back, layer
 from living import over, save, W as SKY_W, H as SKY_H, BACK
 
 GRASS = {'spring': '#8fb455', 'summer': '#cfb964', 'autumn': '#b3ab5a', 'winter': '#7fa04c'}
@@ -223,6 +223,10 @@ def sky(out, season):
     hills = over(hills, white, smooth(.97, .90, d) * smooth(.6, .9, np.sin((yy + wob * 6) * math.tau / 9)) * smooth(-.2, .4, np.sin(xx / 21 + yy / 5)) * .6)
     save(f'{out}/manjimup-hills-{season}.png', over(hills, np.array(rgb('#dfe3cc')), smooth(760, 1150, yy)))
 
+def fence(out):
+    """The back of the fence. Its own, as the shed is longer here, and two boxes stand beside the van."""
+    fence_back(f'{out}/manjimup-fence-back.png', lambda: shed(-2.34, .95), (.55, .65, 1.72, 1.86), (.66, 1.66))
+
 if __name__ == '__main__':
     out = sys.argv[1]
-    for name in sys.argv[2:]: kind, _, rest = name.partition(':'); (lambda make: make(out, rest) if rest else make(out))({'land': land, 'sky': sky, 'strip': strip, 'tile': tile, 'tree': tree, 'box': crate, 'evening': evening}[kind])
+    for name in sys.argv[2:]: kind, _, rest = name.partition(':'); (lambda make: make(out, rest) if rest else make(out))({'land': land, 'sky': sky, 'strip': strip, 'tile': tile, 'tree': tree, 'box': crate, 'evening': evening, 'fence': fence}[kind])
