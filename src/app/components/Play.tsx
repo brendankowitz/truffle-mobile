@@ -19,7 +19,7 @@ import { HuntView } from './HuntView';
 import { Kennel } from './Kennel';
 import { Ledger } from './Ledger';
 import { Face, Meter, Picture, Unsaved } from './Parts';
-import { Visitor } from './Photo';
+import { PassingBy, Visitor } from './Photo';
 import { Sheets } from './Sheets';
 import { useBack } from './useBack';
 import { useRoom } from './useRoom';
@@ -44,7 +44,7 @@ function Farmstead({ game, state }: Props): ReactElement {
   const cash = useRef<HTMLButtonElement>(null), read = useRef(false);
   useEffect(() => { if (read.current && !ledger) cash.current?.focus({ preventScroll: true }); read.current = ledger; }, [ledger]);
   // While blocks are being picked, the land gets the room.
-  const picking = game.held !== null || game.way !== null, covered = !working || ledger || game.letter || game.selling || game.firstEver || game.visit !== null || game.beside !== null;
+  const picking = game.held !== null || game.way !== null, about = working && !picking && !game.below && game.shown, covered = !working || ledger || game.letter || game.selling || game.firstEver || game.visit !== null || game.beside !== null;
   useRoom(game, top, bottom, !hunting, picking);
   useBack(game, bottom, covered);
   // The tabs that were away on a small screen come back, with End season among them.
@@ -61,11 +61,12 @@ function Farmstead({ game, state }: Props): ReactElement {
       </div>
       <Blocks game={game} state={state} inert={covered} />
       {working && !picking && !game.below && <Beside game={game} state={state} inert={covered} />}
-      {working && !picking && !game.below && game.shown && <Visitor game={game} state={state} inert={covered} />}
+      {about && <Visitor game={game} state={state} inert={covered} />}
       <button type="button" className="below" aria-pressed={game.below} inert={covered} onClick={() => { game.lift(); }}>{game.below ? 'Put the grass back' : 'Look below'}</button>
       <div className={`dock ${picking ? 'picking' : ''}`} ref={bottom} inert={covered}>
         {!picking && <Advice game={game} state={state} covered={covered} saidRef={game.said} />}
         <div className="panel" key={game.tab} tabIndex={-1}>
+          {about && game.tab === 'ground' && game.chosen === null && <PassingBy game={game} state={state} />}
           {game.tab === 'ground' && <Ground game={game} state={state} />}{game.tab === 'farm' && <Farm game={game} state={state} />}{game.tab === 'kennel' && <Kennel game={game} state={state} still={game.calm || covered} />}{game.tab === 'bank' && <Bank game={game} state={state} />}
         </div>
         <nav className="tabs">{TABS.map(({ id, name, icon }) => { const waits = id === 'kennel' && state.labour >= HUNT_LABOUR && state.blocks.some((block) => canHunt(state, block)); return <button key={id} type="button" aria-current={game.tab === id ? 'page' : undefined} aria-label={waits ? `${name}, a hunt waits` : undefined} onClick={() => { game.go(id); }}><Picture name={`icon-${icon}`} />{name}{waits && <i className="waits" data-testid="waits" aria-hidden="true">!</i>}</button>; })}<End game={game} state={state} /></nav>
