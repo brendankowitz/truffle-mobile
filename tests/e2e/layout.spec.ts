@@ -463,10 +463,11 @@ for (const large of [false, true]) for (const [width, height] of [[320, 568], [3
   await touch(animal); await expect(page.locator(sheet('A pūkeko'))).toBeVisible(); await tap(page, 'let-be'); await expect(animal).toBeFocused();
 });
 
-for (const width of [320, 360]) test(`the title of every card keeps within it, with large text: ${width}`, async ({ page }) => {
+for (const [width, least] of [[320, 17], [360, 20], [390, 22]] as const) test(`the title of every card keeps within it, and is as large as it can be, with large text: ${width}`, async ({ page }) => {
   await page.setViewportSize({ width, height: 640 }); await goOn(page, at('evening'), { settings: { ...newProfile().settings, large: true } });
   const titles = (Object.keys(CARDS) as CardId[]).map((id) => cardWordsFor(id, 'mudge').title);
   expect(await page.locator('[data-testid=card-0] b').evaluate((one, all) => all.filter((title) => { one.textContent = title; return one.scrollWidth > one.clientWidth; }), titles)).toEqual([]);
+  expect(await page.locator('[data-testid=card-0] b').evaluate((one) => parseFloat(getComputedStyle(one).fontSize))).toBeGreaterThan(least);
 });
 
 // Winter opens on the Kennel, and the other tabs have no row to spare for it.

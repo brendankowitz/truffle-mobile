@@ -250,8 +250,9 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 .choices em, .cards em { display: block; margin: 2px 0 3px; }
 .cards { flex-direction: row; }
 .tw .cards button { flex: 1 1 0; min-width: 0; min-height: 168px; display: flex; flex-direction: column; background: #efe3c0; }
-.cards b { font: 900 min(calc(19px * var(--k)), 5.3vw) / 1.05 Vollkorn, serif; }
-@media (max-width: 380px) { .tw .cards button { padding-inline: 9px; } }
+/* As large as "Somebody's" can be in half of the sheet. At 320 px that is 17, with larger text too. */
+.cards b { font: 900 min(calc(19px * var(--k)), 8.3vw - 9.4px) / 1.05 Vollkorn, serif; }
+@media (max-width: 400px) { .tw .cards button { padding-inline: 9px; } }
 .cards em { flex: 1; margin: 6px 0; }
 /* One a little after the other, and both there before the half second is over in which a new sheet takes no taps. They come up where they stay. */
 .lively .cards button { animation: come .16s ease-out backwards; }
