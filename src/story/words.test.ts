@@ -31,7 +31,7 @@ it('has words for every event, each of its choices and everything that can come 
     expect(words.told.length).toBeGreaterThan(0);
     for (const text of texts) expect(text.trim(), id).not.toBe('');
     for (const fence of [false, true]) for (let seed = 1; seed <= 60; seed += 1) {
-      const state = Object.assign(newGame(seed), { fence });
+      const state = Object.assign(newGame(seed), { fence, takings: 5_000 });
       begin(state, id);
       const choices = choicesOf(state, id);
       expect(words.choices).toHaveLength(choices.length);
