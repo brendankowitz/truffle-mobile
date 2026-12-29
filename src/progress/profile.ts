@@ -1,6 +1,7 @@
 /** What is kept between visits: the orchard that is open, the Almanac, the notebook and the settings. */
 import { isRecord, isWhole } from '@game/check';
 import { GROUND, isCompanion, KINDS, PLACE_IDS, PLACES, seasonOf, STOCKS, type Kind, type PlaceId } from '@game/content';
+import { isDaily, type Daily } from '@game/daily';
 import { APOLOGY } from '@game/events';
 import { readPh, yieldOf } from '@game/ground';
 import { NOTHING, type Carry } from '@game/newGame';
@@ -10,8 +11,8 @@ import { STARS, starsOf, type Star } from '@game/stars';
 import { isPhoto, type Block, type GameState, type Photo } from '@game/state';
 
 export interface Settings { readonly sound: boolean; /** The recorded ones, which are only heard with the sound on. */ readonly music: boolean; readonly voices: boolean; /** The dog waits as long as it takes. */ readonly patient: boolean; readonly large: boolean; readonly calm: boolean }
-// A release drops a run that it cannot read, and leaves a save with a higher number than its own alone. So the number goes up when a run holds something new: 2 for the other companions, 3 for a winter that goes block by block, 4 for a place to each run, 5 for a second place. And when a release that does not know a field would lose it: 6 for the stars, and the animals that come by, and 7 for water that is bought and a sign that is painted once.
-const VERSION = 7;
+// A release drops a run that it cannot read, and leaves a save with a higher number than its own alone. So the number goes up when a run holds something new: 2 for the other companions, 3 for a winter that goes block by block, 4 for a place to each run, 5 for a second place. And when a release that does not know a field would lose it: 6 for the stars, and the animals that come by, 7 for water that is bought and a sign that is painted once, 8 for the hunt of a day.
+const VERSION = 8;
 /** What has been done at one place. */
 export interface Feats { readonly bestKg: number; readonly wins: number }
 export interface Profile {
@@ -34,6 +35,8 @@ export interface Profile {
   /** Set when a run in which a truffle was found is put away, as nothing else would remember it. `isPainted` tells how the sign stands. */
   readonly painted: boolean;
   readonly carry: Carry;
+  /** The last day whose hunt was begun, with the fields that are done. No orchard has a part in it. */
+  readonly daily: Daily | null;
 }
 export interface ProfileStore { read(): string | null; /** Whether it is stored now. */ write(text: string): boolean }
 export const KEY = 'trufflewick.profile.1';
@@ -42,7 +45,7 @@ export const browserStore: ProfileStore = {
   // A full or forbidden store must not stop the game.
   write: (text) => { try { localStorage.setItem(KEY, text); return true; } catch { return false; } },
 };
-export const newProfile = (): Profile => ({ version: VERSION, settings: { sound: true, music: true, voices: true, patient: false, large: false, calm: false }, place: 'gisborne', runs: {}, feats: {}, stars: {}, photos: {}, pages: [], unread: [], note: '', orchards: 0, bestKg: 0, wins: 0, painted: false, carry: NOTHING });
+export const newProfile = (): Profile => ({ version: VERSION, settings: { sound: true, music: true, voices: true, patient: false, large: false, calm: false }, place: 'gisborne', runs: {}, feats: {}, stars: {}, photos: {}, pages: [], unread: [], note: '', orchards: 0, bestKg: 0, wins: 0, painted: false, carry: NOTHING, daily: null });
 /** The place that must have been won once before another opens. */
 const AFTER: Readonly<Partial<Record<PlaceId, PlaceId>>> = { plenty: 'gisborne', canterbury: 'plenty' };
 /** A run that has won opens it too, as it may go on for years before it is over and counted. */
@@ -172,6 +175,7 @@ export function parseProfile(text: string | null): { readonly profile: Profile; 
     pages: words(raw['pages']), unread: words(raw['unread']),
     note: typeof raw['note'] === 'string' ? raw['note'].slice(0, 400) : '', orchards: amount(raw['orchards']), ...total, painted: raw['painted'] === true,
     carry: { cash: Math.min(12_000, amount(carry['cash'])), reputation: Math.min(2, amount(carry['reputation'])), mudge: carry['mudge'] === true, ...(isCompanion(carry['who']) ? { who: carry['who'] } : {}) },
+    daily: isDaily(raw['daily']) ? raw['daily'] : null,
   };
   // A run under way may still show what it has won.
   return { writable: true, profile: Object.values(profile.runs).reduce((all, run) => withPhotos(withStars(all, run), run), profile) };

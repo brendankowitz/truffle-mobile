@@ -356,9 +356,32 @@ Everything is in one entry of `localStorage`, `trufflewick.profile.1`: one open 
 
 - **The next orchard** gets a tenth of the cash (at most $12,000), up to 2 reputation, and the companion, if there was one, half trained. Almanac pages stay for good.
 
+### The hunt of a day
+
+`src/game/daily.ts` makes three fields from the date, and an app on another phone makes the same three. It takes the day as a number: whoever has a clock reads the date and hands it in. The screens for it are not built yet.
+
+- **`DAILY.kind` goes into the seed.** It has to go up whenever the same seed gives another hunt. One day is pinned in `daily.test.ts`, number by number, and that test fails when `hunt.ts` changes what lies where or how the dog walks. Raise the number first, and take the figures anew after that.
+- **The share goes by weight and grade,** against what all of it would have fetched if every skin had stayed whole. It is 100 only for all of it.
+- **What is kept** is the last day only: its number, the kind of hunt, and for each field that is done the grades, the weight and the worth. No place of a truffle is in it.
+- **A day begun with another kind of hunt** begins again after an update, as its other fields are no longer there. One that is done stays.
+
+Three simple players hunted the first 1,000 days, in `tests/balance/daily.ts`:
+
+| Player | Rows apart | Finds, of 15 | Its share, middle day | One day in twenty below, one above | Leading |
+|---|---|---|---|---|---|
+| Walks to and fro and looks at nothing | 16 | 13.0 | 88% | 66%, 100% | 107 s |
+| | 24 | 12.0 | 80% | 57%, 97% | 108 s |
+| | 32 | 7.1 | 47% | 25%, 70% | 119 s |
+| Walks the same rows and follows the signs, roughly | 16 | 14.0 | 95% | 78%, 100% | 98 s |
+| | 24 | 13.5 | 91% | 71%, 100% | 100 s |
+| | 32 | 9.2 | 61% | 37%, 84% | 116 s |
+| Knows where they lie | | 15 | 100% | 100%, 100% | 23 s |
+
+Reading the dog is worth 7 to 14 points on average in the same rows. How the field is walked is worth more than that. These are scripts, and how a person fares is not measured.
+
 ### Versions
 
-Saves are written as version 7. Version 1 is what the first release wrote, version 2 came with the companions, version 3 with a winter that goes block by block, version 4 with places, version 5 with the Bay of Plenty, version 6 with the stars and the wild animals, and version 7 with water that is bought and a sign that is painted once. Each older version has a step of its own in `profile.ts`, and `runOf` takes them in turn: 1 to 2, 2 to 3, 3 to 4, 4 or 5 to 6, then 6 to 7. Version 5 changes nothing in an older save. It only keeps an older release from dropping a run at a place that it does not know.
+Saves are written as version 8. Version 1 is what the first release wrote, version 2 came with the companions, version 3 with a winter that goes block by block, version 4 with places, version 5 with the Bay of Plenty, version 6 with the stars and the wild animals, version 7 with water that is bought and a sign that is painted once, and version 8 with the hunt of a day. Each older version has a step of its own in `profile.ts`, and `runOf` takes them in turn: 1 to 2, 2 to 3, 3 to 4, 4 or 5 to 6, then 6 to 7. Version 8 changes nothing in a run. Version 5 changes nothing in an older save. It only keeps an older release from dropping a run at a place that it does not know.
 
 From version 1, `fromFirst` adds:
 
@@ -402,6 +425,12 @@ From version 6, `fromSixth` and `parseProfile` add:
 |---|---|
 | `water`, in the run | Null. At the places there were, a pump watered the whole orchard |
 | `painted`, in the profile | False. The sign still counts as painted where the save knows of a truffle |
+
+From version 7, `parseProfile` adds:
+
+| Field | What it gets |
+|---|---|
+| `daily`, in the profile | Null. No day has been hunted |
 
 **A save from a newer version is never written over**, and the game offers no way to clear it. The title says what to do.
 
