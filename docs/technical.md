@@ -236,7 +236,7 @@ The sun, clouds, gusts and the companion on a walk are decoration. They have a c
 | File in `src/render` | What it decides |
 |---|---|
 | `day.ts` | Where the sun stands. A season is one day: it rises as the season opens, and sinks as the labour is used up. It goes from right to left, as it does in New Zealand |
-| `air.ts` | Clouds, gusts, the petals, leaves or snow in them, and a butterfly. All follow from a seed and the time. Only winter looks at the weather, which is no secret then. A cloud hangs over our land, in front of the hills and the poplars, and always has its shadow right below it. Where there is no room for one between the header and the orchard, there is neither cloud nor shadow, and under "Look below" there are none |
+| `air.ts` | Clouds, gusts, the petals, leaves or snow in them, and a butterfly. All follow from a seed and the time. Only winter looks at the weather, which is no secret then, and a storm while its rain is drawn. A cloud hangs over our land, in front of the hills and the poplars, and always has its shadow right below it. Where there is no room for one between the header and the orchard, there is neither cloud nor shadow, and under "Look below" there are none |
 | `stroll.ts` | Where the companion walks. It is never given the orchard. It comes from the shed, goes down the lanes to the gate in front, out to a place before the fence, now and then round the corner to the strip behind it, and home the same way. The gate opens for it and shuts behind it, and it never goes through the fence. It never sits among the trees, because in a hunt that means a truffle |
 | `show.ts` | The orchard behind the title before there is a run. It grows up in 13 parts of 7 seconds and begins again. It shows no lime, water or rings, so it gives no advice |
 | `life.ts` | Puts these together, and has the one still picture for when nothing may move |
@@ -253,6 +253,7 @@ Unlike the sun and the clouds, rain shows the weather of the run: in winter, and
 
 - **There are two kinds**, to be told apart at a glance: light rain for "wet", and a storm. How many drops, how far they lean, and how long, fast, thick and strong they are stands in `KINDS` in `rain.ts`.
 - **A drop comes down on the grass, on a tree or a roof, or on an upper edge of the page**, with a small splash. The cut side of the land stays dry, and so does an edge close below another one.
+- **It falls the way that the wind of the visit blows**, as clouds and gusts do: `windOf` in `air.ts`. While a storm is drawn, the trees stand bent the same way, more gusts come, and a drop that sets out in a gust leans further. When its rain is not drawn, nothing tells of a storm.
 - **Rain aimed above the land is far away.** It is drawn behind the land and leaves no splash.
 - **The app measures the page, and the canvas gets only numbers.** `useSurfaces.ts` finds the header, buttons, panels and sheets, and hands over where each lies and how round its corners are. It measures when something comes, goes, changes its size, scrolls or ends a slide, and not for every picture. A new kind of panel gets splashes once it is in `SURFACES` there.
 - **Where a drop ends is worked out once for each fall**, and again when the page or the land changes, and once a second as the trees grow.

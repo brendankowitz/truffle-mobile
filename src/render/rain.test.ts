@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { chancesOf, crownOf, dropAt, edgeAt, grassAt, KINDS, meet, specksOf, standing, type Drop, type Fall, type Shower, type Surface } from './rain';
 
 const button: Surface = { x: 20, y: 600, w: 350, h: 60, round: 16, airy: false }, under: Surface = { ...button, y: 670 }, head: Surface = { ...button, y: 10, h: 90, airy: true };
-const ground = { x: 195, y: 330, scale: 0.8, stands: standing('gisborne') }, shower: Shower = { w: 390, h: 844, kind: KINDS.storm, surfaces: [head, button, under], ground };
+const ground = { x: 195, y: 330, scale: 0.8, stands: standing('gisborne') }, shower: Shower = { w: 390, h: 844, kind: KINDS.storm, surfaces: [head, button, under], ground, wind: -1 };
 /** Every drop of a storm, at many moments. */
 const all = (of: Shower): readonly Drop[] => Array.from({ length: 400 }, (_, t) => Array.from({ length: of.kind.drops }, (__, i) => dropAt(i, t * 0.05, of))).flat();
 const splashes = (of: Shower): readonly NonNullable<Drop['splash']>[] => all(of).flatMap(({ splash }) => (splash === null ? [] : [splash]));
+/** On the header or the upper button, give or take what a slanted drop goes to the side along a round corner. */
+const onEdge = (x: number, y: number): boolean => [head, button].some((one) => [x - 0.5, x, x + 0.5].some((by) => { const at = edgeAt(one, by); return at !== null && Math.abs(at - y) < 2; }));
 
 describe('Where the rain lands', () => {
   it('falls the same each time it is asked', () => { expect(dropAt(7, 3.2, shower)).toEqual(dropAt(7, 3.2, shower)); });
@@ -15,7 +17,7 @@ describe('Where the rain lands', () => {
   });
   it('lands on the earth, on what stands on it, and on the edges of the page', () => { expect(new Set(splashes(shower).map(({ on }) => on))).toEqual(new Set(['earth', 'leaf', 'edge'])); });
   it('splashes on an edge only where the edge is, round its corners too', () => {
-    for (const { x, y, on } of splashes(shower)) if (on === 'edge') expect([head, button].some((one) => { const at = edgeAt(one, x); return at !== null && Math.abs(at - y) < 6; })).toBe(true);
+    for (const { x, y, on } of splashes(shower)) if (on === 'edge') expect(onEdge(x, y)).toBe(true);
   });
   it('leaves a button dry that stands close under another', () => { expect(splashes(shower).some(({ on, y }) => on === 'edge' && y > 660)).toBe(false); });
   it('wets the earth only on the grass, never on the cut side of the land', () => {
@@ -30,6 +32,24 @@ describe('Where the rain lands', () => {
     expect(KINDS.wet.drops).toBeLessThan(KINDS.storm.drops / 2); expect(slant(light)).toBeLessThan(0.15); expect(slant(shower)).toBeGreaterThan(0.6);
     expect(new Set(splashes(light).map(({ on }) => on))).toEqual(new Set(['earth', 'leaf', 'edge'])); expect(splashes(light).length).toBeLessThan(splashes(shower).length / 2);
   });
+  it.each([1, -1] as const)('falls the way that the wind blows, and lands there as well: %i', (wind) => {
+    for (const kind of [KINDS.wet, KINDS.storm]) {
+      const of = { ...shower, kind, wind }, drops = all(of);
+      for (const { line } of drops) if (line !== null && line.toy - line.y > 1) expect((line.tox - line.x) * wind).toBeGreaterThan(0);
+      expect(new Set(splashes(of).map(({ on }) => on))).toEqual(new Set(['earth', 'leaf', 'edge']));
+      for (const { x, y, on } of splashes(of)) if (on === 'edge') expect(onEdge(x, y)).toBe(true);
+    }
+  });
+  it('leaves no side of the screen dry, wherever the wind comes from and however hard it blows', () => {
+    for (const wind of [1, -1] as const) for (const push of [0, 1]) for (const high of [0, 700]) {
+      const lines = Array.from({ length: 400 }, (_, t) => Array.from({ length: 90 }, (__, i) => dropAt(i, t * 0.05, { ...shower, surfaces: [], ground: null, wind }, [], () => push))).flat().flatMap(({ line }) => (line !== null && line.y > high && line.y < high + 100 ? [line.tox] : []));
+      expect(lines.some((x) => x < 12)).toBe(true); expect(lines.some((x) => x > 378)).toBe(true);
+    }
+  });
+  it('leans further when a drop sets out in a gust, and keeps to it until it has landed', () => {
+    const falls: Fall[] = [], lean = (time: number, push: number): number | undefined => { dropAt(0, time, shower, falls, () => push); return falls[0]?.lean; };
+    expect(lean(0.1, 1)).toBeCloseTo(KINDS.storm.lean * 1.45); expect(lean(0.5, 0)).toBeCloseTo(KINDS.storm.lean * 1.45); expect(lean(2, 0)).toBeCloseTo(KINDS.storm.lean);
+  });
   it('has nothing to splash on when there is nothing', () => { expect(splashes({ ...shower, ground: null, surfaces: [] })).toEqual([]); });
 });
 
@@ -39,6 +59,6 @@ describe('What stands in the rain', () => {
     expect(hit).toMatchObject({ on: 'leaf' }); if (typeof hit !== 'string') expect(hit.y).toBeLessThanOrEqual(crown.low(0));
   });
   it('is the sky above the land, and the front below it', () => { expect(meet({ x: 0, y: -400 }, [])).toBe('sky'); expect(meet({ x: 0, y: 200 }, [])).toBe('front'); expect(meet({ x: 0, y: 0 }, [])).toEqual({ x: 0, y: 0, on: 'earth' }); });
-  it('has corners as round as the button', () => { expect(edgeAt(button, 195)).toBe(600); expect(edgeAt(button, 22)).toBeGreaterThan(606); expect(edgeAt(button, 10)).toBeNull(); });
+  it('has corners as round as the button', () => { expect(edgeAt(button, 195)).toBe(600); expect(edgeAt(button, 24)).toBeGreaterThan(604); expect(edgeAt(button, 22)).toBeNull(); expect(edgeAt(button, 10)).toBeNull(); });
   it('throws its specks up and lets them come down again', () => { for (const { y } of specksOf('edge', 0.5, chancesOf(0.3))) { expect(y).toBeLessThan(0); expect(y).toBeGreaterThan(-9); } for (const { y } of specksOf('edge', 1, chancesOf(0.3))) expect(y).toBeCloseTo(0); });
 });
