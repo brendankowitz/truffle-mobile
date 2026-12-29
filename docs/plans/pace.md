@@ -93,7 +93,7 @@ An animal is there when a season opens. Whoever taps it gets a card with two ans
 | **A gift** | A swarm of bees in the hedge | A neighbour takes it for $100, or it goes to your own hives |
 | **Company** | A ruru calls at dusk. It [hunts large insects by night](https://www.nzbirdsonline.org.nz/species/morepork) | Stay up and listen with your dog, which trusts you a little more, or sleep |
 
-What the fantail shows is made up, and its card says so. The page in the Almanac has a place for each visitor of that orchard, filled when it is seen, also without a tap, with one true sentence and its source. Who comes and how they look is for the page on visitors (`visitors.md`). *It worked if:* no more than three seasons in a row are without anything new, cards aside.
+What the fantail shows is made up, and its card says so. The page on pūkeko did not open for me; I have it from a search result, so it is to be read before the fact goes into the game. The bees have no source yet. The page in the Almanac has a place for each visitor of that orchard, filled when it is seen, also without a tap, with one true sentence and its source. Who comes and how they look is for the page on visitors (`visitors.md`). *It worked if:* no more than three seasons in a row are without anything new, cards aside.
 
 ### 3. Three stars for an orchard
 
