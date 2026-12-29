@@ -226,7 +226,11 @@ const SCREENS = {
   'planting': ['.holding:has([aria-label=Seedlings]) [data-testid=do]:enabled', from('limed', async (page) => { await tab(page, 'Ground'); await tap(page, 'job-plant'); await tap(page, 'all'); })],
   'a job without choices': ['.holding:not(:has([role=radiogroup])) [data-testid=do]', from('young', (page) => tap(page, 'job-soil'))],
   'a block that has been tested': ['.known dd:text-matches("^[0-9]+ to [0-9]+$")', from('tested', async (page) => { await tap(page, 'job-roots'); await tap(page, 'all'); await tap(page, 'do'); await awake(page); await page.getByTestId('block-1').dispatchEvent('click'); })],
-  'topping up the lime': ['.holding small:text-is("pH up 0.3. Past 8.3 is too much")', async (page, more) => { await goOn(page, justTested(at('tested')), more); await tap(page, 'job-top'); }],
+  'topping up the lime': ['.holding small:text-is("pH up 0.3. Sinks in slowly, so twice a year. Past 8.3 is too much")', async (page, more) => { await goOn(page, justTested(at('tested')), more); await tap(page, 'job-top'); }],
+  'topping up where some have had theirs, and a tap on one of them': ['.holding .why:text-is("Topped up twice this year. Lime on top sinks in slowly. Again in spring")', async (page, more) => { const run = justTested(at('tested')); for (const block of run.blocks.slice(0, 9)) Object.assign(block, { topped: 2 }); await goOn(page, run, more); await tap(page, 'job-top'); await page.getByTestId('block-1').dispatchEvent('click'); }],
+  'topping up where some have had theirs, some wait and some are at their most': ['.holding .why:has-text("All skips 8.6")', async (page, more) => { const run = limedTo(at('tested'), 8.6); for (const [i, block] of run.blocks.entries()) Object.assign(block, { topped: i > 8 && i < 13 ? 2 : 0, limed: i > 12 }); await goOn(page, run, more); await tap(page, 'job-top'); }],
+  'a tap on a block topped up this season': ['.holding .why:text-is("Limed this season. Lime on top sinks in slowly, so once a season")', async (page, more) => { const run = justTested(at('tested')); for (const block of run.blocks.slice(0, 9)) Object.assign(block, { topped: 1, limed: true }); await goOn(page, run, more); await tap(page, 'job-top'); await page.getByTestId('block-1').dispatchEvent('click'); }],
+  'a block that has had its top-ups': ['.known [data-testid=limed]:has-text("Lime on top sinks in slowly. Again in spring")', async (page, more) => { const run = justTested(at('tested')); for (const block of run.blocks) block.topped = 2; await goOn(page, run, more); await page.getByTestId('block-1').dispatchEvent('click'); }],
   'topping up where the lime is at its most': ['.holding small:text-is("Past 8.3 is too much. All skips 8.6")', async (page, more) => { await goOn(page, limedTo(at('tested'), 8.6), more); await tap(page, 'job-top'); }],
   'a block with too much lime': ['.known dd.red:text-is("8.5")', async (page, more) => { await goOn(page, limedTo(at('tested'), 8.5), more); await page.getByTestId('block-1').dispatchEvent('click'); }],
   'the advice on sour ground, all of it': ['[data-testid=advice][aria-expanded=true] em:has-text("past pH 8.3 is too much")', async (page, more) => { await goOn(page, limedTo(at('young'), 7.2), more); await tap(page, 'advice'); }],
@@ -317,6 +321,16 @@ for (const large of [false, true]) for (const size of SIZES) test(`asking whethe
   // The words themselves. Their box gives way to the button, and they would run on under it.
   const ends = await head.locator('.when b').evaluate((one) => { const words = document.createRange(); words.selectNodeContents(one); return words.getBoundingClientRect().right; });
   expect(ends).toBeLessThan((await page.getByTestId('home').boundingBox())?.x ?? 0);
+});
+
+for (const large of [false, true]) for (const size of SIZES) test(`the pH line is read out, seen or not: ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
+  await page.setViewportSize(size);
+  await goOn(page, at('tested'), { settings: { ...newProfile().settings, large } });
+  await tab(page, 'Ground');
+  await tapBlock(page, 9);
+  const line = page.getByRole('img', { name: /Good is 7\.5 to 8\.3/ });
+  await expect(line).toHaveCount(1);
+  expect(((await line.boundingBox())?.height ?? 0) > 1, 'seen').toBe(!large || size.height > 700);
 });
 
 for (const large of [false, true]) for (const size of SIZES) test(`what says that nothing is being saved lies beside the land: ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {

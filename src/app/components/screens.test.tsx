@@ -9,7 +9,7 @@ import type { Hunt } from '@game/hunt';
 import { COMPANIONS, GOAL, LAST_SEASON, yearOf } from '@game/content';
 import { newGame } from '@game/newGame';
 import type { Crop, GameState } from '@game/state';
-import { apply, hasFruit, HUNT_LABOUR, type Command } from '@game/step';
+import { apply, fits, hasFruit, HUNT_LABOUR, type Command } from '@game/step';
 import { KEY, newProfile, type Profile } from '@progress/profile';
 import { nameOf } from '@render/layout';
 import { PAGE_IDS, PAGES } from '../../story/almanac';
@@ -49,7 +49,41 @@ it.each([[7.4, true], [7.5, false], [8.3, false], [8.4, true]])('shows a tested 
   Object.assign(run.blocks[5] ?? {}, { known: { ...run.blocks[5]?.known, ph: { value, at: 1, added: 0 } } });
   await at(run);
   tap('block-5');
-  expect(screen.getByText(value.toFixed(1)).classList.contains('red')).toBe(red);
+  expect(screen.getByText(value.toFixed(1), { selector: 'dd' }).classList.contains('red')).toBe(red);
+});
+it.each([
+  ['not tested', { ph: 7.9, known: null }, 'pH not tested. Good is 7.5 to 8.3.'],
+  ['tested, with a top-up to come', { ph: 6.1, known: [7.4, 0] }, 'pH 7.4. Good is 7.5 to 8.3. More lime now would make it about 7.7.'],
+  ['close to the most', { ph: 6.1, known: [8.5, 0] }, 'pH 8.5. Good is 7.5 to 8.3. More lime now would make it about 8.6.'],
+  ['at the most', { ph: 6.1, known: [8.6, 0] }, 'pH 8.6. Good is 7.5 to 8.3.'],
+  ['tested a season ago, on limed ground', { ph: 6.1, known: [7.2, 0], at: 5 }, 'pH 7.2. Good is 7.5 to 8.3. More lime now would make it about 7.4.'],
+  ['near the most, in the fourth year', { ph: 6.1, known: [7.8, 0.3], at: 10, season: 15 }, 'pH about 8.0. Good is 7.5 to 8.3. More lime now would make it about 8.4.'],
+  ['bare, where nothing holds the lime back', { ph: 6.1, known: [8.5, 0], tree: null, stock: null, planted: null }, 'pH 8.5. Good is 7.5 to 8.3. More lime now would make it about 9.1.'],
+  ['limed since the test', { ph: 6.1, known: [7, 0.3], limed: true, topped: 1 }, 'pH about 7.3. Good is 7.5 to 8.3.'],
+] as const)('says on a block what lime has done and could do, and only what the player knows: %s', async (_, { ph, known, ...given }, says) => {
+  const { at: tested, season, ...more } = { at: 6, season: 6, ...given }, run = reach((s) => s.phase === 'work' && s.season === season && s.blocks[5]?.tree !== null), block = run.blocks[5];
+  if (block !== undefined) Object.assign(block, { topped: 0, limed: false, doses: 1, ph, ...more, known: { ...block.known, ph: known === null ? null : { value: known[0], at: tested, added: known[1] } } });
+  const { game } = await at(run), before = JSON.stringify(game.state);
+  click('Ground');
+  tap('block-5');
+  expect(JSON.stringify(game.state), 'looking changes nothing').toBe(before);
+  expect(screen.getByRole('img', { name: /^pH/ })).toHaveAccessibleName(says);
+  expect(screen.queryByTestId('limed')?.textContent).toBe('limed' in more ? ' Limed this season. Lime on top sinks in slowly, so once a season.' : undefined);
+});
+it.each([['Next season', 2, 1], ['In spring', 3, 1], ['All done', 2, 3]] as const)('says on the tile of lime when more can go on: %s', async (says, season, doses) => {
+  const run = orchard({ season });
+  for (const block of run.blocks) Object.assign(block, { tree: null, stock: null, planted: null, limed: true, doses });
+  await at(run);
+  if (screen.queryByTestId('job-lime') === null) click('Ground');
+  expect(screen.getByTestId('job-lime')).toHaveTextContent(`Lime${says}`);
+  expect(screen.getByTestId('job-lime')).toBeDisabled();
+});
+it('promises no spring on the tiles of lime in the last winter', async () => {
+  const run = reach((s) => s.phase === 'work' && s.season === 43);
+  for (const block of run.blocks) Object.assign(block, block.id === 5 ? { ...newGame(1).blocks[5], limed: true, doses: 1 } : { limed: true, topped: Math.max(1, block.topped) });
+  await at(run);
+  click('Ground');
+  for (const id of ['job-lime', 'job-top']) expect(screen.getByTestId(id)).toHaveTextContent('All done');
 });
 it('opens a first orchard with one tap', async () => {
   const { game } = await title();
@@ -922,6 +956,25 @@ it('leaves out of All a block that the last test read at the most a top-up goes 
   expect(game.held?.blocks).toContain(second);
   // It can still be marked by hand.
   expect(game.openBlocks).toContain(first);
+});
+
+it('says which blocks have had their lime, answers a tap on one of them, and has them all back in spring', async () => {
+  const run = reach((s) => s.phase === 'work' && s.season % 4 === 3 && s.labour >= 3 && s.cash > 5_000 && s.season < 30 && s.blocks.filter((block) => block.tree !== null).length > 5), planted = run.blocks.filter(({ tree }) => tree !== null), [first] = planted;
+  for (const block of planted) Object.assign(block, { topped: block === first ? 0 : 2, limed: false, known: { ...block.known, ph: null } });
+  const { game, state } = await at(run);
+  click('Ground'); tap('job-top');
+  expect(screen.getByRole('status', { name: '' })).toHaveTextContent(`Limed already: ${planted.length - 1} blocks wait for spring`);
+  tap(`block-${planted[1]?.id ?? -1}`);
+  expect(screen.getByText('Topped up twice this year. Lime on top sinks in slowly. Again in spring')).toBeVisible();
+  expect(game.held?.blocks).toEqual([]);
+  tap(`block-${first?.id ?? -1}`);
+  expect(screen.queryByText('Topped up twice this year. Lime on top sinks in slowly. Again in spring')).toBeNull();
+  click('Back'); if (first !== undefined) act(() => { Object.assign(first, { topped: 2 }); Object.assign(state.blocks[first.id] ?? {}, { topped: 2 }); game.go('ground'); });
+  expect(screen.getByTestId('job-top')).toBeDisabled();
+  expect(screen.getByTestId('job-top')).toHaveTextContent('In spring');
+  for (let i = 0; i < 9 && state.season === run.season; i += 1) apply(state, state.phase === 'evening' ? { type: 'card', pick: 0 } : state.phase === 'work' ? { type: 'end' } : { type: 'goOn' });
+  expect(state.season % 4).toBe(0);
+  expect(planted.every(({ id }) => { const block = state.blocks[id]; return block !== undefined && fits(state, 'top', block); })).toBe(true);
 });
 
 it('offers no All when every block that can be topped up is at the most, and takes back what was marked by hand', async () => {
