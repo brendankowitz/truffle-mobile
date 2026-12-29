@@ -345,6 +345,22 @@ test('looking a screen over finds what is wrong with it', async ({ page }) => {
   expect(await after('[data-testid=advice] { height: 20px; min-height: 0 !important; overflow: hidden }')).toMatch(/too small: button[^]*cut off above or below/);
 });
 
+test('a tap on the lowest block never lands on what comes up under the finger', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  for (const asks of [false, true]) {
+    const run = at('young'); if (asks) Object.assign(run.farm, { places: [{ what: 'hives', since: 4 }, null], boxes: 2, frames: Array.from({ length: 8 }, () => true) });
+    await goOn(page, run); await tab(page, 'Ground');
+    const [e4, a1] = await placesOf(page, [19, 0]); if (e4 === undefined || a1 === undefined) throw new Error('It is not on the screen');
+    await page.touchscreen.tap(Math.round(e4.x), Math.floor(e4.y + 21));
+    await expect(page.getByTestId('block-19')).toHaveAttribute('aria-pressed', 'true'); await drawn(page);
+    // The panel has come up over the place that was tapped.
+    expect(await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('.advice') !== null, [Math.round(e4.x), Math.floor(e4.y + 21)] as const)).toBe(true);
+    await expect(page.locator('.sheet')).toHaveCount(0); if (!asks) await expect(page.getByTestId('advice')).toHaveAttribute('aria-expanded', 'false');
+    // And so the next tap is not taken for a slip.
+    await tab(page, 'Ground'); await drawn(page); await page.touchscreen.tap(Math.round(a1.x), Math.round(a1.y));
+    await expect(page.getByTestId('block-0')).toHaveAttribute('aria-pressed', 'true');
+  }
+});
 for (const size of SIZES) test(`a finger finds what stands beside the orchard, and all of it is in sight: ${size.width}x${size.height}`, async ({ page }) => {
   await page.setViewportSize(size);
   await SCREENS['the Farm tab with the stand'][1](page, {});
