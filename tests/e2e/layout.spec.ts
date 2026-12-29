@@ -1,8 +1,9 @@
 /** Every screen and sheet on a tall phone and on a small one, with plain and with large text: all of it can be read, and reached with a thumb. */
 import type { Crop, GameState } from '../../src/game/state';
 import { expect, test, type Page } from '@playwright/test';
-import { BLOCKS, CONTRACTS, KINDS } from '@game/content';
+import { BLOCKS, CONTRACTS, KINDS, PLACE_IDS } from '@game/content';
 import { newGame } from '@game/newGame';
+import { isRun } from '@game/saved';
 import { apply } from '@game/step';
 import { newProfile, openRun, type Profile } from '@progress/profile';
 import { fitOf, HALF, nameOf } from '@render/layout';
@@ -306,6 +307,33 @@ const SCREENS = {
   'the settings, with a save from a newer version': [`${sheet('Settings')}:not(:has(button:has-text("Clear the save")))`, title('tested', async (page) => { await overtaken(page); await press(page, 'Settings'); })],
   'the settings, asking twice': [`${sheet('Settings')}:has([aria-expanded=true]) button:has-text("Forget everything?")`, title(null, async (page) => { await press(page, 'Settings'); await press(page, 'Clear the save'); await press(page, /^Add to your home screen/); })],
 } satisfies Record<string, readonly [string, Go]>;
+const LOST = { lots: 2, offer: 0, won: false } as const, DRY = { year: 0, outlook: 2, low: true, offer: 0, asked: 2, lots: 0, tanker: false, pond: false, dry: true, watered: 0, straw: 3, thirsty: 8 } as const;
+/** North Canterbury, with trees on eight blocks and a river that is low, taken to a moment. */
+function dryLand(season: number, change: (state: GameState, water: NonNullable<GameState['water']>, planted: readonly number[]) => void = () => undefined): GameState {
+  const state = newGame(5, undefined, 'canterbury'), planted = state.blocks.slice(0, 8).map(({ id }) => id); apply(state, { type: 'job', job: 'plant', blocks: planted, tree: 'hazel', stock: 'certified' });
+  if (state.water === null) throw new Error('No water is bought here');
+  const [first] = state.years, year = Math.floor(season / 4), summers = (many: number): object[] => Array.from({ length: many }, (_, at) => ({ ...DRY, year: at }));
+  Object.assign(state, { season, labour: 5, years: Array.from({ length: year + 1 }, (_, at) => ({ ...first, year: at })) }); Object.assign(state.water, { outlook: 2, dry: 1, summers: summers(year + (season % 4 > 1 ? 1 : 0)) });
+  change(state, state.water, planted); if (!isRun(state)) throw new Error('No save that the game would take'); return state;
+}
+const inDry = (state: () => GameState, then: (page: Page) => Promise<unknown> = () => Promise.resolve()): Go => async (page, more) => { await goOn(page, state(), { ...more, place: 'canterbury', feats: { gisborne: { bestKg: 21, wins: 1 }, plenty: { bestKg: 21, wins: 1 } } }); await then(page); };
+const toWater = async (page: Page): Promise<void> => { await tab(page, 'Farm'); await tap(page, 'water'); };
+/** The place is closed for now, and so are these. `ORCHARDS=all` opens it, for the build as for the tests. */
+const DRY_OPEN = PLACE_IDS.includes('canterbury') || process.env['ORCHARDS'] === 'all';
+const DRY_SCREENS: Readonly<Record<string, readonly [string, Go]>> = {
+  'water for sale': ['.water [data-testid=bid]:enabled', inDry(() => dryLand(4), toWater)],
+  'water for sale, with a pond': ['.water:has-text("The pond is empty.") [data-testid=bid]', inDry(() => dryLand(4, (_, water) => { water.pond = true; }), toWater)],
+  'an offer that lost': ['.water [data-testid=answer]:has-text("Somebody offered more.")', inDry(() => dryLand(4, (_, water) => { water.bid = LOST; }), toWater)],
+  'an offer that won': ['.water [data-testid=answer]:has-text("The water is yours.")', inDry(() => dryLand(4, (_, water) => { water.bid = { lots: 2, offer: 1, won: true }; water.lots = 2; }), toWater)],
+  'a dry summer coming, with a tanker to call': ['.water [data-testid=tanker]:enabled', inDry(() => dryLand(5, (_, water) => { water.bid = LOST; }), toWater)],
+  'a summer with a full pond': ['.water .aside:has-text("The pond is full")', inDry(() => dryLand(5, (_, water, planted) => { water.pond = water.full = true; water.watered = [...planted]; }), toWater)],
+  'the water in autumn': ['.water [data-testid=pond]', inDry(() => dryLand(6), toWater)],
+  'straw, on every block': ['.holding [data-testid=do]:has-text("Straw 8 blocks")', inDry(() => dryLand(5), async (page) => { await toWater(page); await tap(page, 'straw'); await tap(page, 'all'); })],
+  'the advice on straw, all of it': ['[data-testid=advice][aria-expanded=true] em:has-text("under straw")', inDry(() => dryLand(13), (page) => tap(page, 'advice'))],
+  'the evening of a dry summer': [`${sheet('Evening')} [data-testid=summer]:has-text("had neither")`, inDry(() => dryLand(5, (state, water, planted) => { water.bid = { lots: 1, offer: 1, won: true }; water.lots = 1; water.watered = planted.slice(0, 3); water.straw = planted.slice(3, 5); water.summers.push({ ...DRY, year: 1, offer: 1, asked: 1, lots: 1, watered: 3, straw: 2, thirsty: 5 }); Object.assign(state, { phase: 'evening', sky: 'dry', tale: ['thirst'], cards: ['rest', 'tank'], news: [{ what: 'Straw', amount: -40 }] }); }))],
+  'the ledger, with a winter that counts': [`${sheet('The ledger')} .years i`, inDry(() => dryLand(6, (state) => { state.years = state.years.map((year, at) => ({ ...year, kg: at === 1 ? 31.5 : 12 })); }), (page) => tap(page, 'cash'))],
+  'what dry ground knew': [`${sheet('What the ground knew')} [data-testid=summers]`, inDry(() => dryLand(43, (state, _, planted) => { Object.assign(state, { phase: 'over', ending: 'short' }); for (const id of planted) Object.assign(state.blocks[id] ?? {}, { planted: 0, thirsty: true, given: 1, roots: 80 }); }), (page) => tap(page, 'ground'))],
+};
 const proven = (page: Page, name: keyof typeof SCREENS): Promise<void> => expect(page.locator(SCREENS[name][0]), `this is ${name}`).toBeVisible();
 /** Goes to a screen, and makes sure that it is up. */
 async function show(page: Page, name: keyof typeof SCREENS, more: Partial<Profile>): Promise<void> { await SCREENS[name][1](page, more); await proven(page, name); }
@@ -514,6 +542,7 @@ for (const large of [false, true]) {
   test.describe(large ? 'large text' : 'plain text', () => {
     test.use({ viewport: SIZES[0], contextOptions: { reducedMotion: 'reduce' } });
     for (const name of Object.keys(SCREENS) as (keyof typeof SCREENS)[]) test(name, async ({ page }) => { await show(page, name, { settings: { ...newProfile().settings, large, patient: true } }); await onEach(page, async () => { const found = await faults(page); await proven(page, name); return found; }); });
+    for (const [name, [seen, go]] of Object.entries(DRY_SCREENS)) test(`North Canterbury: ${name}`, async ({ page }) => { test.skip(!DRY_OPEN, 'The place is closed'); await go(page, { settings: { ...newProfile().settings, large, patient: true } }); await expect(page.locator(seen)).toBeVisible(); await onEach(page, async () => { const found = await faults(page); await expect(page.locator(seen)).toBeVisible(); return found; }); });
     for (const wins of [0, 1]) test(`every card in the middle, the Bay of Plenty ${wins === 0 ? 'locked' : 'open'}`, async ({ page }) => {
       await lay(page, at('autumn'), { settings: { ...newProfile().settings, large, patient: true }, feats: { gisborne: { bestKg: 21.4, wins } }, stars: { gisborne: ['early'] } });
       await page.goto('./');
