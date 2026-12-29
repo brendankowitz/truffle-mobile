@@ -22,7 +22,7 @@ export const STORY_WORDS: Readonly<Record<StoryId, EventWords>> = {
     told: ['“They are selling. All those years, and not one truffle.”', 'It is a tidy orchard, an hour up the road. The owner has stopped going out to look.'],
     choices: [{ label: 'Go and look once more', does: 'One labour' }, { label: 'Buy the old tools and sell them on', does: '$100 for you' }],
     outcomes: { first: 'You find nothing either. But there is a bare ring under one of the trees, and you tell the new owner where.', second: 'Two spades, a rake and a sieve. Somebody at the market wants all of it.' },
-    truth: 'It happened. A dog trainer tells of a site whose owner had given up. It had just been sold when a dog found the first truffle there. The tools are ours.',
+    truth: 'It happened. A dog trainer tells of a site whose owner had given up. It had just been sold when a dog found the first truffle there. The tools and the tip are made up.',
   },
   survey: {
     title: 'The survey', who: 'pip',
