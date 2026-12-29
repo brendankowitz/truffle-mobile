@@ -4,7 +4,7 @@ import { isWhole } from './check';
 import { BLOCKS, COSTS, CONTRACTS, FENCE, GROUND, IRRIGATION, isCompanion, JOBS, LABOUR, lastSeasonOf, LIFELINES, OFF_FARM, PLACES, PUPPY, SALE, seasonOf, STOCKS, TOUR, TREES_A_BLOCK, yearOf, type Companion, type JobId, type Lifeline, type Place, type Season, type Stock, type Tree } from './content';
 import { findRate, NATURE, playWith, teach } from './dog';
 import { answer, begin, canChoose, happens, LABELS } from './events';
-import { cropOf, growGround, note, phShare, readPh, showFlies, spread } from './ground';
+import { cropOf, growGround, note, phShare, readPh, showFlies, spread, isUntouched } from './ground';
 import { GRADES, type HuntResult } from './hunt';
 import { closeYear, creditLeft, goalMet, seasonCosts, sell, tourPays } from './money';
 import { between, book, clamp, roll, type Block, type GameState, type Sky, type Way } from './state';
@@ -71,6 +71,7 @@ function doJob(state: GameState, job: JobId, ids: readonly number[], tree: Tree,
   book(state, { lime: 'Lime', top: 'Lime', plant: 'Trees', soil: 'Soil tests', roots: 'Root tests', tend: 'Tending', traps: 'Spore traps', clear: 'Clearing' }[job], -bill.cash);
   for (const block of blocks) {
     const at = state.season;
+    if ((job === 'top' || job === 'tend' || job === 'traps') && isUntouched(block)) note(state, block, 'rescued', block.ph);
     if (job === 'lime') { block.ph += GROUND.heavy; spread(block, job, at); block.doses += 1; block.limed = true; }
     else if (job === 'top') { block.ph = Math.max(block.ph, Math.min(block.ph + GROUND.topUp, GROUND.cap)); spread(block, job, at); block.topped += 1; block.doses = Math.max(1, block.doses); block.limed = true; }
     else if (job === 'plant') {

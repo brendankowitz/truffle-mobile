@@ -342,7 +342,7 @@ it.each(['never planted', 'cleared'])('has nothing to say where nothing grows an
   expect(replay(Object.assign(state, { phase: 'over', ending: 'fallow' }))).toHaveTextContent('Nothing is growing here now, so the ground has nothing to say.');
 });
 it('puts every kind of note into words', () => {
-  const kinds: readonly Note['kind'][] = ['planted', 'sour', 'dry', 'rival', 'thin', 'raked', 'pigs', 'brule', 'mating', 'limed'];
+  const kinds: readonly Note['kind'][] = ['planted', 'sour', 'dry', 'rival', 'thin', 'raked', 'pigs', 'brule', 'mating', 'limed', 'rescued'];
   replay(ended({ notes: kinds.map((kind) => note(kind, 40)) }));
   const lines = screen.getAllByRole('listitem').map((line) => line.textContent);
   expect(lines).toHaveLength(kinds.length);

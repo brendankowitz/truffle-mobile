@@ -144,7 +144,7 @@ function Won({ game, state }: Props): ReactElement {
 
 const NOTE_WORDS: Readonly<Record<Note['kind'], (value: number) => string>> = {
   planted: (ph) => `Planted, at pH ${readPh(ph).toFixed(1)}`, sour: (ph) => `Too sour: pH ${readPh(ph).toFixed(1)}`, dry: () => 'Too little water in summer', rival: (share) => `Winter truffle on ${Math.round(share)}% of the roots`, thin: (share) => `Black truffle down to ${Math.round(share)}% of the roots`,
-  raked: () => 'Raked, and torn', pigs: () => 'Turned over by pigs', brule: () => 'A bare ring came up', mating: (share) => `Mating types ${Math.round(share)} to ${100 - Math.round(share)}`,
+  raked: () => 'Raked, and torn', pigs: () => 'Turned over by pigs', brule: () => 'A bare ring came up', mating: (share) => `Mating types ${Math.round(share)} to ${100 - Math.round(share)}`, rescued: () => 'You began to look after it',
   limed: () => 'Limed past pH 8.3',
 };
 /** The roots as they are drawn under the grass: white on the picture, so they get their colour and their earth here. */

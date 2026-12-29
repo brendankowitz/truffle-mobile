@@ -12,12 +12,16 @@ const DOG_PIXELS = 208;
 
 /** The faces, icons and dogs' portraits are for the panels, which fetch them as pages do. The rows and the dog of a hunt come when there is one, and skies and walks by the shelf. */
 const FIRST = Object.keys(FRAMES).filter((name) => /^(land|fence|irrigation|tile|brule|gate|roots|hazel|oak|cloud|petal|leaf|butterfly)/.test(name));
+/** And what a place has of its own that has no counterpart among those. Its land as it was found is on a shelf, as it is large and goes for good. */
+const ownOf = (place: PlaceId): string[] => Object.keys(FRAMES).filter((name) => name.startsWith(`${place}-`)).map((name) => name.slice(place.length + 1)).filter((name) => /^(tile-old|old-)/.test(name));
 const ROWS = Object.keys(FRAMES).filter((name) => name.startsWith('hunt'));
 const huntOf = (who: DogName): string[] => [...ROWS, ...(Object.keys(DOG_FRAMES) as Mood[]).map((mood) => `dog-${who}-${mood}`)];
 
 export class Art {
   /** The sky of the season, and the walking sheet of whoever lives here. */
   readonly skies: Shelf; readonly walks: Shelf;
+  /** The land as it was found, of the season and of the one before it while that goes. */
+  readonly lands: Shelf;
   /** Whose own pictures are taken, where there are any. All else here goes by the shared names. */
   readonly place: PlaceId;
   readonly #textures = new Map<string, Texture>();
@@ -28,22 +32,22 @@ export class Art {
   #own: readonly string[] = [];
   /** Settles when no sheet is on its way any more, and when the last change of animals is over. */
   #coming: Promise<unknown> = Promise.resolve(); #changed: Promise<void> = Promise.resolve();
-  private constructor(place: PlaceId) { this.place = place; this.skies = new Shelf(place); this.walks = new Shelf(place); }
-  /** `sky` is what the first picture needs of the shelf. */
-  static async load(progress: (done: number) => void, sky: readonly string[] = [], place: PlaceId = 'gisborne'): Promise<Art> {
+  private constructor(place: PlaceId) { this.place = place; this.skies = new Shelf(place); this.walks = new Shelf(place); this.lands = new Shelf(place); }
+  /** `sky` and `land` are what the first picture needs of the shelves. */
+  static async load(progress: (done: number) => void, sky: readonly string[] = [], place: PlaceId = 'gisborne', land: readonly string[] = []): Promise<Art> {
     const art = new Art(place);
-    await Promise.all([art.#fetch(FIRST, progress), art.skies.first(sky)]);
+    await Promise.all([art.#fetch([...FIRST, ...ownOf(place)], progress), art.skies.first(sky), art.lands.first(land)]);
     return art;
   }
   /** Every address that it uses now. */
-  get #urls(): readonly string[] { return [...[...this.#textures.keys()].map((name) => this.#url(name)), ...this.skies.urls, ...this.walks.urls]; }
+  get #urls(): readonly string[] { return [...[...this.#textures.keys()].map((name) => this.#url(name)), ...this.skies.urls, ...this.walks.urls, ...this.lands.urls]; }
   /** Frees everything that the other one does not use too. Nothing may draw it any more. */
   async close(other: Art): Promise<void> {
     this.home();
     await this.#changed;
     const kept = new Set(other.#urls), gone = [...this.#textures.keys()].map((name) => this.#url(name)).filter((url) => !kept.has(url));
     this.#textures.clear();
-    await Promise.all([Assets.unload(gone), this.skies.close(kept), this.walks.close(kept)]);
+    await Promise.all([Assets.unload(gone), this.skies.close(kept), this.walks.close(kept), this.lands.close(kept)]);
   }
   /**
    * Fetches what a hunt with this animal needs, and frees the one before it: six animals at once are more than a phone has room
@@ -87,7 +91,7 @@ export class Art {
   }
   #url(name: string): string { return urlOf(pictureOf(this.place, name)); }
   #frame(name: string): readonly [number, number, number, number] { return FRAMES[pictureOf(this.place, name)] ?? [0, 0, 1, 1]; }
-  texture(name: string): Texture { return this.#textures.get(name) ?? Texture.EMPTY; }
+  texture(name: string): Texture { return this.#textures.get(name) ?? this.lands.get(name) ?? Texture.EMPTY; }
   /** Where a trimmed picture lay, and how big it was before. */
   frameOf(name: string): { readonly left: number; readonly top: number; readonly w: number; readonly h: number } { const [left, top, w, h] = this.#frame(name); return { left, top, w, h }; }
   /** A sprite whose own point lies at (0, 0). */

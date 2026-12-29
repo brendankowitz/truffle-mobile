@@ -260,6 +260,7 @@ A phone has to hold every picture unpacked, which takes far more room than its f
 
 - **The land, trees and tiles** are loaded before the title, and stay.
 - **The sky and the walking companion** are on a shelf (`shelf.ts`). It keeps the old sky until the next one has replaced it, and asks again after five seconds when a picture did not arrive.
+- **The land of the Bay of Plenty as it was found** is on a shelf of its own, one season at a time, and goes once most blocks have been worked on. All four seasons would take 12 MB.
 - **The hunt's field and one animal's sheets** come with the first hunt of a winter or a lesson. All six animals would take 253 MB, so another animal frees the one before it.
 - **They stay between the hunts of one winter**, so that the next one starts at once. They go as soon as no hunt is left, because there is no labour, no block or nothing to dig, or the basket is sold. The title and a hidden page let go of them too (`#keepsHunt` in `Game.ts`). After a lesson they go too, unless there is a hunt to be had. So the next season's sky never comes on top of them.
 
@@ -360,6 +361,8 @@ Which place is open belongs to the profile (`place`), and a run knows its own. T
 - **Every block carries grown trees, and nothing is known of them.** Each is one of four kinds, all of them in every run: good roots in sour ground (2 blocks), good roots that are nearly all of one mating type (4), winter truffle on most roots (7), and hardly any roots (7). `planted` lies before season 0, and `stock` is null, as nobody knows the nursery.
 - **It has to earn back all that was put into it**, with the loan paid. The price is the first cost in the books. A loan is not earned, and neither is the money of a Lifeline. It is judged when a year closes.
 - **No storm** is set in a summer or in the first year.
+
+Its blocks look old until something is done for them: tending, a top-up of lime or spores, but not a test. The note `rescued` says when that was. Which of the four old looks a block gets goes by its place and the age of its trees, so it gives away nothing of what is on the roots. The land turns from old to cared for once more than half of the blocks have been worked on (`framed.ts`).
 
 ## Without a net
 

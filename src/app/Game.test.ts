@@ -1155,6 +1155,12 @@ it('goes on with a winter event at the Kennel, where it was left from', async ()
 });
 
 describe('from one orchard to another', () => {
+  it('shows a place where nobody has begun as it is found, and the show only on bare ground', async () => {
+    const { game, stage } = await open(store({ feats: { gisborne: { bestKg: 21, wins: 1 } } })), frame = stage.onFrame.mock.calls[0]?.[0] as (seconds: number) => void, drawn = (): unknown => { frame(1 / 30); const [state, look] = stage.drawOrchard.mock.lastCall as [GameState, { place: string }]; return [state.place, state.blocks.every(({ tree }) => tree !== null), look.place]; };
+    expect(drawn()).toEqual(['gisborne', false, 'show']);
+    game.turnTo('plenty'); expect(stage.go).toHaveBeenLastCalledWith('plenty', expect.objectContaining({ place: 'plenty', season: 1 })); await vi.waitFor(() => { expect(game.live).toBe(true); });
+    expect(drawn()).toEqual(['plenty', true, 'title']); game.goOn(); expect(game.state).toBeNull();
+  });
   const won = { feats: { gisborne: { bestKg: 21, wins: 1 } } }, here = newGame(5), there = newGame(9, undefined, 'plenty'), both = { ...won, runs: { gisborne: here, plenty: there } };
   it('looks at a locked place without going there, and begins nothing in it', async () => {
     const { game, stage, kept } = await open(store({ run: here })), writes = kept.writes;

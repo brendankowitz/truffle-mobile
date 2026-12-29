@@ -20,7 +20,7 @@ vi.mock('pixi.js', async (real) => {
     },
   };
 });
-vi.mock('./art', async () => { const { Sprite, Texture } = await import('pixi.js'); return { Art: { load: () => Promise.resolve({ sprite: () => new Sprite(), texture: () => Texture.EMPTY, dress: () => undefined, skies: { has: () => false, hold: () => undefined }, walks: { frame: () => null, hold: () => undefined } }) } }; });
+vi.mock('./art', async () => { const { Sprite, Texture } = await import('pixi.js'); return { Art: { load: () => Promise.resolve({ sprite: () => new Sprite(), texture: () => Texture.EMPTY, dress: () => undefined, lands: { hold: () => undefined, has: () => false }, skies: { has: () => false, hold: () => undefined }, walks: { frame: () => null, hold: () => undefined } }) } }; });
 import { PLAIN } from './Orchard';
 import { Stage } from './Stage';
 

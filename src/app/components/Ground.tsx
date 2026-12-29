@@ -69,7 +69,7 @@ function Known({ game, state, block }: { readonly game: Game; readonly state: Ga
   const lime = tree === null ? 'lime' : 'top', more = fits(state, lime, block), next = more ? phAfter(block, lime, state.season) : null;
   return (
     <div className="known">
-      <div className="top"><div><b>Block {nameOf(id)}</b><small>{tree === null || stock === null ? `Bare ground${block.doses > 0 ? `, limed ${count(block.doses, 'time')}` : ''}` : `${TREE_WORDS[tree].name}, ${STOCK_WORDS[stock].name.toLowerCase()}, ${age === 0 ? 'just planted' : count(age, 'year')}`}</small></div><button type="button" className="link" onClick={({ detail }) => { game.tapBlock(id); if (detail === 0) document.querySelector<HTMLElement>(`[data-testid=block-${id}]`)?.focus(); }}>Back</button></div>
+      <div className="top"><div><b>Block {nameOf(id)}</b><small>{tree === null ? `Bare ground${block.doses > 0 ? `, limed ${count(block.doses, 'time')}` : ''}` : `${TREE_WORDS[tree].name}, ${stock === null ? 'here before you' : STOCK_WORDS[stock].name.toLowerCase()}, ${age === 0 ? 'just planted' : count(age, 'year')}`}</small></div><button type="button" className="link" onClick={({ detail }) => { game.tapBlock(id); if (detail === 0) document.querySelector<HTMLElement>(`[data-testid=block-${id}]`)?.focus(); }}>Back</button></div>
       <Scale ph={ph} about={since} next={next} />
       <dl>
         <div><dt>pH</dt><dd className={ph !== null && (ph < GROUND.full || ph > GROUND.most) ? 'red' : ''}>{known.ph === null || ph === null ? 'Not tested' : since ? <>about {ph.toFixed(1)} <small>limed since the test</small></> : `${ph.toFixed(1)}${old(known.ph.at)}`}</dd></div>

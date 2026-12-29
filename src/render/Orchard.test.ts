@@ -62,6 +62,15 @@ it('lets no weather of the run fall on the summer of another orchard', async () 
   orchard.draw(run, { ...TITLE, away: true, season: 'summer' }, FRAME); const dry = drops();
   expect(wet - dry).toBeGreaterThanOrEqual(46);
 });
+it('holds the land as it was found one season at a time, and lets it go once most blocks are worked on', async () => {
+  const run = newGame(9, undefined, 'plenty'), art = await Art.load(() => undefined, skyOf('spring'), 'plenty', ['land-old-spring']), orchard = new Orchard(art, 3), lands = (): string[] => ['spring', 'summer', 'autumn', 'winter'].map((season) => `land-old-${season}`).filter((name) => art.lands.get(name) !== null);
+  const ground = (): readonly string[] => all(orchard.view).filter((one): one is Sprite => one instanceof Sprite && one.visible && names(one.texture).includes('-land-')).map(({ texture }) => names(texture));
+  orchard.fit(ROOM); await watch(orchard, run, PLAIN, 0.2); expect([ground(), lands()]).toEqual([['plenty-land-old-spring'], ['land-old-spring']]);
+  run.season = 1; orchard.draw(run, PLAIN, FRAME); expect(ground()).toEqual(['plenty-land-old-spring']);
+  await come(); await watch(orchard, run, PLAIN, 3, () => { expect(gone(orchard)).toEqual([]); }); await come(); expect([ground(), lands()]).toEqual([['plenty-land-old-summer'], ['land-old-summer']]);
+  for (const block of run.blocks.slice(0, 11)) block.notes.push({ at: 1, kind: 'rescued', value: 7 });
+  await watch(orchard, run, PLAIN, 3, () => { expect(gone(orchard)).toEqual([]); }); await come(); orchard.draw(run, PLAIN, FRAME); expect([ground(), lands(), gone(orchard)]).toEqual([['plenty-land-summer'], [], []]);
+});
 describe('where nothing may move', () => {
   it.each([['at work', PLAIN, grown(17, 'beagle')], ['in winter', PLAIN, { ...grown(19), sky: 'frost' as const, labour: 2 }], ['behind the title', TITLE, grown(18)], ['in the show', SHOW, newGame(41)]] as const)('the same state gives the same picture, whatever the visit and what moved before: %s', async (_, look, state) => {
     const pictures: string[] = [];

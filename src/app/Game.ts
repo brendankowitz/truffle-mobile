@@ -1,6 +1,6 @@
 /** Runs everything outside the interface: which screen is up, what is saved, what is held, and what is on the canvas. */
 import { isRecord, isWhole } from '@game/check';
-import { COSTS, GROUND, seasonOf, type Companion, type JobId, type PlaceId, type Season, type Stock, type Tree, type Lifeline } from '@game/content';
+import { COSTS, GROUND, PLACES, seasonOf, type Companion, type JobId, type Place, type PlaceId, type Season, type Stock, type Tree, type Lifeline } from '@game/content';
 import { findRate, NATURE, type Nature } from '@game/dog';
 import { expectedPh, cropOf } from '@game/ground';
 import { FIELD, newHunt, praise, pull, resultOf, stepHunt, type Hunt, type HuntEvent, type HuntSetup, type Spot } from '@game/hunt';
@@ -97,7 +97,7 @@ export class Game {
   readonly #lessMotion = window.matchMedia(LESS_MOTION);
   #stage: Stage | null = null;
   #host: HTMLElement | null = null;
-  #show: GameState | null = null;
+  #show: GameState | null = null; readonly #found: Partial<Record<PlaceId, GameState>> = {};
   #lead: Spot | null = null;
   /** A finger is down on the rows. It may have been so before there was a picture of them. */
   #leads = false;
@@ -234,7 +234,7 @@ export class Game {
     if (this.#host === null) return;
     this.#go('loading');
     try {
-      const { Stage: Canvas } = await import('@render/Stage'), stage = await Canvas.create(this.#host, (done) => { this.loaded = done; this.#changed(); }, this.profile.runs[this.ground] ?? null, this.calm, this.ground);
+      const { Stage: Canvas } = await import('@render/Stage'), stage = await Canvas.create(this.#host, (done) => { this.loaded = done; this.#changed(); }, this.#behind(this.ground), this.calm, this.ground);
       this.#stage = stage;
       stage.onFrame((seconds) => { this.#frame(seconds); });
       stage.onGraphics((lost) => { this.graphics = lost ? 'lost' : 'back'; this.#letLead(); this.#pull.clear(); this.#owed = 0; this.#changed(); });
@@ -256,13 +256,15 @@ export class Game {
   title(): void { if (this.state?.phase === 'over') { this.state = null; this.profile = withRun(this.profile, null); } this.#save(); this.#show ??= showpiece(); this.#letGo(); this.state = null; this.#go('title'); }
   /** Turns to the card of a place. The land behind follows, unless that place is locked. */
   turnTo(place: PlaceId): void { if (place === this.card) return; if (isOpen(this.profile, place)) this.#travel(place); else this.card = place; this.sound('tap'); this.#changed(); }
+  /** The orchard behind the title: the run there, or else a place as it is found. Null where that is bare ground, and the show grows on it. */
+  #behind(place: PlaceId): GameState | null { return this.profile.runs[place] ?? ((PLACES[place] as Place).found === null ? null : (this.#found[place] ??= foundAt(place))); }
   /** Has the pictures of a place brought. Also for another try. */
   #travel(place: PlaceId): void {
     this.card = this.ground = place;
     const stage = this.#stage, arrive = (arrival: 'here' | 'missing'): void => { if (this.ground === place && this.arrival === 'coming') { this.arrival = arrival; this.#changed(); } };
     if (stage === null || (stage.place === place && this.arrival === 'here')) return;
     this.arrival = 'coming';
-    stage.go(place, this.profile.runs[place] ?? null).then(() => { arrive('here'); }, () => { arrive('missing'); });
+    stage.go(place, this.#behind(place)).then(() => { arrive('here'); }, () => { arrive('missing'); });
   }
   /** Whether the land behind the card in the middle is to be seen itself. If not, the card shows a picture of it. */
   get live(): boolean { return !this.swiping && this.card === this.ground && this.arrival === 'here'; }
@@ -481,7 +483,7 @@ export class Game {
       stage.drawHunt(outing.hunt, this.#lead, seconds);
       return;
     }
-    const state = this.screen === 'title' || this.state === null ? (this.profile.runs[this.ground] ?? this.#show) : this.state;
+    const state = this.screen === 'title' || this.state === null ? (this.#behind(this.ground) ?? this.#show) : this.state;
     if (state !== null) { const playing = this.screen === 'play', look: Look = { away: this.screen === 'title' && !this.live, season: this.screen === 'title' && this.card !== this.ground ? 'summer' : null, below: playing && this.below, open: playing ? this.openBlocks : null, marked: playing ? (this.held?.blocks ?? []) : [], lime: playing && (this.held?.job === 'lime' || this.held?.job === 'top') ? this.held.job : null, chosen: playing ? this.chosen : null, searched: playing ? this.#marks(state) : new Map(), focused: playing ? this.focused : null, clues: !playing ? 'off' : this.way !== null ? 'plain' : 'seen', evening: playing && state.phase === 'evening', place: playing || this.state !== null ? 'work' : state === this.#show ? 'show' : 'title' }; this.#murmur(stage.drawOrchard(state, look, seconds), seconds); }
   }
   /** Birds by day, crickets in summer, a far bell in winter, and now and then a string. */
@@ -505,6 +507,8 @@ function isForeign(text: string | null): boolean { try { const raw: unknown = JS
 function whole(text: string, strict: boolean, untouched: boolean): boolean {
   try { const raw: unknown = JSON.parse(text), { profile, writable } = parseProfile(text); return !writable || (isRecord(raw) && (!strict || ((raw['version'] === profile.version || (untouched && isWhole(raw['version'], 1))) && Object.keys(runsOf(raw) ?? { lost: null }).every((place) => Object.hasOwn(profile.runs, place))))); } catch { return false; }
 }
+/** A place in the summer in which nobody has yet begun there. */
+function foundAt(place: PlaceId): GameState { const state = newGame(41, undefined, place); state.season = 1; return state; }
 /** The orchard of the show behind the title. The show grows its own trees, and nothing here tells how: no lime, no water, no rings. */
 export function showpiece(): GameState {
   const state = newGame(41);

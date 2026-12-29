@@ -5,7 +5,7 @@ import { expectedPh } from '@game/ground';
 import type { Block, GameState } from '@game/state';
 import type { Art } from './art';
 import { Heavens } from './Heavens';
-import { sizeOf, tileOf } from './framed';
+import { isWild, sizeOf, tileOf, treeOf, wildLand } from './framed';
 import { BACK_TO_FRONT, fitOf, goesUnder, HALF, limeOn, placeOf, rootsOf, type Point, type Room } from './layout';
 import { Life, type Moment } from './life';
 import { Passing } from './Passing';
@@ -86,7 +86,8 @@ export class Orchard {
   readonly #shade = new Graphics();
   /** All that the light falls on. Marks and labels keep their own colours. */
   readonly #lit: readonly Container[];
-  #season: Season | null = null;
+  /** The picture of the land that is on, and the one before it. */
+  #soil = ''; #oldSoil = '';
   #room: Room = { w: 390, h: 844, top: 0, bottom: 0, near: false };
   /** Where the land lies on the last picture. It gets a new place before it is drawn there. */
   #drawn = { x: 0, y: 0, scale: 1 };
@@ -150,12 +151,17 @@ export class Orchard {
     this.#time = this.still ? 0 : this.#time + seconds;
     // It stays away from blocks that are being picked, from the bare ground, and from the rings that somebody chooses by.
     const show = look.place === 'show', scene = { run: show ? null : state, title: look.place !== 'work', free: !this.#hunting && !look.below && look.open === null && look.marked.length === 0 && look.clues !== 'plain' };
-    const moment = this.#life.pass(scene, seconds, this.still), season = look.season ?? moment.show?.season.now ?? seasonOf(state.season), turns = this.still ? 0 : show ? 2.4 : 0.7;
-    if (season !== this.#season) {
-      if (this.#season !== null) { this.#art.dress(this.#oldLand, `land-${this.#season}`); this.#oldLand.alpha = 1; }
-      this.#season = season; this.#art.dress(this.#land, `land-${season}`);
+    const moment = this.#life.pass(scene, seconds, this.still), own = moment.show?.season.now ?? seasonOf(state.season), season = look.season ?? own, turns = this.still ? 0 : show ? 2.4 : 0.7;
+    // The land keeps its own season while another orchard's is in the sky, as it is not to be seen then.
+    const { lands } = this.#art, wild = !show && isWild(state) ? wildLand(own) : null, soil = wild ?? `land-${own}`;
+    // Land that is still on its way is waited for on the one before.
+    if (soil !== this.#soil && (wild === null || lands.has([wild]) || this.#soil === '')) {
+      if (this.#soil !== '') { this.#art.dress(this.#oldLand, this.#soil); this.#oldLand.alpha = 1; this.#oldSoil = this.#soil; }
+      this.#soil = soil; this.#art.dress(this.#land, soil);
     }
     this.#oldLand.alpha = turns === 0 ? 0 : Math.max(0, this.#oldLand.alpha - seconds / turns); this.#oldLand.visible = this.#oldLand.alpha > 0;
+    if (!this.#oldLand.visible && this.#oldSoil !== '') { this.#oldLand.texture = Texture.EMPTY; this.#oldSoil = ''; }
+    lands.hold([...new Set([this.#soil, this.#oldSoil, wild ?? ''])].filter((name) => name.startsWith('land-old')));
     this.#heavens.draw(season, moment.sun, seconds, turns, scene.title);
     this.#art.dress(this.#leaf, moment.walker?.gate === true ? 'fence-gate-open' : 'fence-gate-shut');
     for (const fence of this.#fence) { fence.visible = state.fence; fence.alpha = look.below ? 0.35 : 1; }
@@ -192,7 +198,7 @@ export class Orchard {
   #plot(state: GameState, block: Block, look: Look, { show, lean }: Moment): void {
     const plot = this.#plots[block.id];
     if (plot === undefined) return;
-    const { below } = look, { known } = block, change = show?.trees[block.id], tile = change === undefined ? tileOf(block, state.season) : 'tile-planted', size = show?.size ?? sizeOf(block, state.season), tree = change === undefined ? (block.tree === null ? null : `${block.tree}-${size}-${seasonOf(state.season)}`) : change.now, open = look.open === null || look.open.includes(block.id), marked = look.marked.includes(block.id), chosen = look.chosen === block.id, focused = look.focused === block.id, done = below ? undefined : look.searched.get(block.id), searched = done !== undefined;
+    const { below } = look, { known } = block, change = show?.trees[block.id], tile = change === undefined ? tileOf(block, state.season) : 'tile-planted', size = show?.size ?? sizeOf(block, state.season), tree = change === undefined ? treeOf(block, state.season) : change.now, open = look.open === null || look.open.includes(block.id), marked = look.marked.includes(block.id), chosen = look.chosen === block.id, focused = look.focused === block.id, done = below ? undefined : look.searched.get(block.id), searched = done !== undefined;
     const mid = known.roots === null ? 0 : (known.roots.lo + known.roots.hi) / 2, bad = known.rival !== null && known.rival.hi > 0, acid = expectedPh(block, state.season), ph = acid === null ? '' : `${(known.ph?.added ?? 0) > 0 ? '~' : ''}${acid.toFixed(1)}`;
     const lime = look.lime === null ? { of: 0, left: 0 } : limeOn(block, look.lime, state.season);
     const shown = [below, tile, tree, block.brule, block.flies, open, marked, chosen, searched, done, focused, look.clues, look.open === null, lime.of, lime.left, block.limed, mid, bad, ph, change?.was].join();
