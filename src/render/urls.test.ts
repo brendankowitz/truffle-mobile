@@ -1,9 +1,10 @@
+import { readdirSync } from 'node:fs';
 import { Assets, Texture } from 'pixi.js';
 import { afterEach, expect, it, vi } from 'vitest';
-import type { PlaceId } from '@game/content';
+import { PLACE_IDS, PLACES, SEASONS, type PlaceId } from '@game/content';
 import { Art } from './art';
 import { Shelf } from './shelf';
-import { pictureOf, urlOf } from './urls';
+import { cardOf, pictureOf, urlOf } from './urls';
 
 // No place has pictures of its own yet. A place that is called "sky" would have: its "summer" is `sky-summer`.
 const SKY = 'sky' as PlaceId;
@@ -26,4 +27,13 @@ it('places it by what was trimmed off itself, not off the shared one', async () 
   expect(own.frameOf('old')).toEqual(shared.frameOf('gate-old'));
   expect(own.frameOf('land-summer')).toEqual(shared.frameOf('land-summer'));
   expect(shared.frameOf('old')).toEqual({ left: 0, top: 0, w: 1, h: 1 });
+});
+/** What is drawn, as the files of `design`, whether the build takes them or not. */
+const drawn = (folder: 'art' | 'cards'): readonly string[] => readdirSync(`design/${folder}`).filter((file) => file.endsWith('.webp')).map((file) => file.slice(0, -'.webp'.length));
+it.each(PLACE_IDS)('has every picture of %s in the build, as somebody can come there', (place) => {
+  expect(cardOf(place)).not.toBe('');
+  // Gisborne is what everything else is called after.
+  const own = drawn('art').filter((name) => name.startsWith(`${place}-`)); if (place !== 'gisborne') expect(own).toEqual(expect.arrayContaining(SEASONS.map((season) => `${place}-land-${season}`)));
+  const wild = PLACES[place].wild.flatMap((kind) => ['face', 'face-doing', 'away', 'away-doing', 'wary'].map((pose) => `wild-${kind}-${pose}`));
+  for (const name of [...own, ...SEASONS.map((season) => pictureOf(place, `land-${season}`)), `wild-back-${place}`, ...wild]) expect(urlOf(name), name).not.toBe('');
 });

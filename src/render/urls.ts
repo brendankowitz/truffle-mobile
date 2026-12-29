@@ -2,7 +2,7 @@
 import type { PlaceId } from '@game/content';
 
 /** What is drawn for later stays out of the build: a name goes from this list with what shows it. */
-const URLS = import.meta.glob<string>(['../../design/art/*.webp', '!../../design/art/canterbury-*.webp', '!../../design/art/farm-*.webp', '!../../design/art/wild-harrier-*.webp', '!../../design/art/wild-back-canterbury.webp'], { eager: true, query: '?url', import: 'default' });
+const URLS = import.meta.glob<string>(['../../design/art/*.webp', '!../../design/art/farm-*.webp'], { eager: true, query: '?url', import: 'default' });
 export const urlOf = (name: string): string => URLS[`../../design/art/${name}.webp`] ?? '';
 const CARDS = import.meta.glob<string>('../../design/cards/*.webp', { eager: true, query: '?url', import: 'default' });
 /** The small picture of the land of a place, for the title. */

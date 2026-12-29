@@ -13,8 +13,8 @@ const sounds = (): Record<string, string> => Object.fromEntries((existsSync(SOUN
 /** Tells the page which of them there are. */
 const listSounds = (): Plugin => ({ name: 'list-sounds', transformIndexHtml: () => [{ tag: 'meta', attrs: { name: 'sounds', content: Object.keys(sounds()).join(' ') }, injectTo: 'head' }] });
 
-/** The places whose gate does not stand open from the first. A test holds this to the places there are. */
-export const LATER: readonly string[] = ['plenty'];
+/** The places whose gate does not stand open from the first, and those that nobody can come to yet. A test holds this to the places there are. */
+export const LATER: readonly string[] = ['plenty', 'canterbury'];
 /** What else is listed apart: the wild animals, whose pictures come with the first of them. */
 const APART: readonly string[] = [...LATER, 'wild'];
 /** Tells the service worker, once everything else is written, which files make up this release and what each must contain. */
