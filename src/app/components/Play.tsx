@@ -5,6 +5,7 @@ import { goalKgOf, LABOUR, PLACES, seasonOf, yearOf } from '@game/content';
 import type { Block, GameState } from '@game/state';
 import { expectedPh } from '@game/ground';
 import { canHunt, HUNT_LABOUR } from '@game/step';
+import { gastonsBlock } from '@game/stories';
 import { leanOf, nameOf } from '@render/layout';
 import { PAGES, type PageId } from '../../story/almanac';
 import { PEOPLE } from '../../story/people';
@@ -118,7 +119,7 @@ function End({ game, state }: { readonly game: Game; readonly state: GameState }
 function Blocks({ game, state, inert }: { readonly game: Game; readonly state: GameState; readonly inert: boolean }): ReactElement {
   const open = game.openBlocks, { focused } = game, at = focused === null || inert ? null : game.spotOf(focused);
   useEffect(() => () => { game.focus(null); }, [game]);
-  const done = (id: number): string => { const block = state.blocks[id]; if (block === undefined || !searchedNow(block, state)) return ''; const kg = gaveNow(block, state.season); return `searched this winter${kg === undefined ? '' : kg === 0 ? ', no black truffle' : `, gave ${weighed(kg)}`}, done for this winter`; };
+  const done = (id: number): string => { const block = state.blocks[id]; if (block === undefined || !searchedNow(block, state)) return ''; const kg = gaveNow(block, state.season); return gastonsBlock(state) === id ? 'Gaston was here, done for this winter' : `searched this winter${kg === undefined ? '' : kg === 0 ? ', no black truffle' : `, gave ${weighed(kg)}`}, done for this winter`; };
   const says = (block: Block): string => { const { id, tree, brule, flies, known } = block, ph = expectedPh(block, state.season); return [nameOf(id), tree === null ? 'bare' : TREE_WORDS[tree].name.toLowerCase(), done(id), brule ? 'bare ring' : '', flies && done(id) === '' ? 'flies' : '', ph === null ? '' : `pH ${(known.ph?.added ?? 0) > 0 ? 'about ' : ''}${ph.toFixed(1)}`, game.held === null ? '' : limeLeft(game.held.job, block, state.season)].filter((one) => one !== '').join(', '); };
   return (
     <>

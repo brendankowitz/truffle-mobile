@@ -101,6 +101,10 @@ export const STORIES: Readonly<Record<StoryId, Story>> = {
   ] },
 };
 function gastonEats(state: GameState, { id, block }: Owed): void { if (id === 'gaston' && block !== null && winter(state) && !state.hunted.includes(block)) state.hunted.push(block); }
+/** The block that Gaston has emptied this winter, if he is here. */
+export const gastonsBlock = ({ later, hunted }: GameState): number | null => { const block = later.find(({ id }) => id === 'gaston')?.block ?? null; return block !== null && hunted.includes(block) ? block : null; };
+/** The blocks that the player has had searched this winter. Gaston's is as empty as those, but nobody went out for it. */
+export const huntsOf = (state: GameState): readonly number[] => { const his = gastonsBlock(state); return state.hunted.filter((id) => id !== his); };
 /** What is owed from before, as a season opens. */
 export function storiesOpen(state: GameState): void { for (const owed of state.later) gastonEats(state, owed); }
 
