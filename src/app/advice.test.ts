@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { newDog } from '@game/cards';
 import { COMPANIONS, yearOf } from '@game/content';
 import { ageOf } from '@game/ground';
@@ -33,6 +33,33 @@ it('never goes by anything that is out of sight', () => {
   expect(lines.size).toBeGreaterThan(15);
 });
 
+describe('in an orchard that was there before', () => {
+  const asked = (change: (state: GameState) => void): string => { const state = newGame(9, undefined, 'plenty'); change(state); const advice = adviceFor(state); fits(advice); return advice.line; };
+  /** Every block tested, and sound as far as anybody can tell. */
+  const sound = (state: GameState): void => { for (const block of state.blocks) Object.assign(block, { tended: true, known: { ...block.known, roots: { lo: 45, hi: 60, at: 0 }, rival: { lo: 0, hi: 5, at: 0 }, mating: { value: 50, at: 0 }, ph: { value: 7.8, at: 0, added: 0 } } }); };
+  const poor = (block: Block | undefined): void => { if (block !== undefined) Object.assign(block.known, { roots: { lo: 0, hi: 12, at: 0 }, ph: { value: 6.5, at: 0, added: 0 }, mating: { value: 5, at: 0 } }); };
+  it('never goes by anything that is out of sight either', () => {
+    let tried = 0, compared = 0; const lines = new Set<string>();
+    for (let seed = 1; seed <= 24; seed += 1) for (const state of orchard(seed, 'plenty')) {
+      const advice = adviceFor(state); fits(advice); lines.add(advice.line); tried += 1;
+      const other = otherwise(state, tried); if (hasFruit(other) !== hasFruit(state)) continue;
+      expect(adviceFor(other), `seed ${String(seed)}, season ${String(state.season)}`).toEqual(advice); compared += 1;
+    }
+    expect(compared).toBeGreaterThan(tried * 0.8); expect(lines.size).toBeGreaterThan(15);
+    expect([...lines].filter((line) => /slow ground/.test(line))).toEqual([]);
+  });
+  it('asks for tests first, then for spores and lime, and gives up on no block that can be rescued', () => {
+    expect(asked(() => undefined)).toMatch(/Test them first/);
+    expect(asked((state) => { sound(state); for (const { known } of state.blocks) known.ph = null; })).toMatch(/Test the soil/);
+    expect(asked((state) => { sound(state); const { known } = state.blocks[3] as Block; known.mating = { value: 8, at: 0 }; })).toMatch(/^1 block has too much of one mating type/);
+    expect(asked((state) => { sound(state); const { known } = state.blocks[3] as Block; known.ph = { value: 6.8, at: 0, added: 0 }; })).toMatch(/^1 block is below pH 7.5/);
+  });
+  it('wastes neither lime nor spores on a lost block, and leaves it to the player whether to start it again', () => {
+    expect(asked((state) => { sound(state); poor(state.blocks[3]); })).not.toMatch(/below pH|mating type/);
+    const state = newGame(9, undefined, 'plenty'); sound(state); poor(state.blocks[3]); state.season = 4;
+    expect(adviceFor(state)).toMatchObject({ line: '1 block has little to rescue. Leave it, or start again.', more: expect.stringMatching(/^Look after the good blocks first\..*about even\.$/) as string });
+  });
+});
 it('asks for a promise only when the coming winter has something to keep it with', () => {
   let kept = 0;
   for (let seed = 1; seed <= 240; seed += 1) {

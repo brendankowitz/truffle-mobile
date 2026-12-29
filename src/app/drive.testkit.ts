@@ -1,7 +1,7 @@
 /** For the tests of the shell: real orchards played with apply, and stand-ins for the store, the phone and the picture. */
 import { fireEvent } from '@testing-library/react';
 import { vi } from 'vitest';
-import { seasonOf, yearOf, type JobId, type Stock } from '@game/content';
+import { seasonOf, yearOf, type JobId, type PlaceId, type Stock } from '@game/content';
 import type { Hunt } from '@game/hunt';
 import { newGame } from '@game/newGame';
 import { createRng } from '@game/rng';
@@ -10,8 +10,8 @@ import { apply, billOf, canHunt, fits, hasFruit, type Command } from '@game/step
 import { newProfile, withRun, type Profile, type ProfileStore } from '@progress/profile';
 
 /** One orchard from the first day to the last, handed over after every command. The seed also decides what sort of grower this is. */
-export function* orchard(seed: number): Generator<GameState> {
-  const state = newGame(seed), good = seed % 3 !== 0, way = (['hire', 'rake', 'mudge', 'hire'] as const)[seed % 4] ?? 'hire';
+export function* orchard(seed: number, place: PlaceId = 'gisborne'): Generator<GameState> {
+  const state = newGame(seed, undefined, place), old = place === 'plenty', good = seed % 3 !== 0, way = (['hire', 'rake', 'mudge', 'hire'] as const)[seed % 4] ?? 'hire';
   function* act(command: Command): Generator<GameState> { apply(state, command); yield state; }
   function* all(job: JobId, stock: Stock = 'certified'): Generator<GameState> {
     const blocks = state.blocks.filter((block) => fits(state, job, block)).map(({ id }) => id);
@@ -31,6 +31,7 @@ export function* orchard(seed: number): Generator<GameState> {
     else {
       const when = seasonOf(season), year = yearOf(season);
       if (season < 3 && good) yield* all('lime');
+      if (old && good && season < 6 && when !== 'winter') { yield* all('roots'); yield* all('soil'); yield* all('top'); yield* all('traps'); if (seed % 4 === 0 && season === 1) yield* act({ type: 'job', job: 'clear', blocks: [seed % 20] }); }
       if (way === 'mudge' && year >= 1) { if (state.dog === null) yield* act({ type: 'buy', what: 'puppy' }); else if (state.dog.schooling < 5) yield* act({ type: 'train', well: 1 }); }
       if (good && season === 1) yield* act({ type: 'buy', what: 'fence' });
       if (good && season === 2) yield* act({ type: 'buy', what: 'water' });
