@@ -34,6 +34,12 @@ canterbury.py sky:spring sky:summer sky:autumn sky:winter tile:straw tile:dry po
 farm.py stand-empty stand-goods hive-1 hive-2 hive-3
 wild.py fantail-face fantail-face-doing fantail-away fantail-away-doing fantail-wary
 wild.py weka-face weka-face-doing weka-away weka-away-doing weka-wary
+birds.py kereru-face kereru-face-doing kereru-away kereru-away-doing kereru-wary
+birds.py tui-face tui-face-doing tui-away tui-away-doing tui-wary
+birds.py kingfisher-face kingfisher-face-doing kingfisher-away kingfisher-away-doing kingfisher-wary
+birds.py pukeko-face pukeko-face-doing pukeko-away pukeko-away-doing pukeko-wary
+birds.py shelduck-face shelduck-face-doing shelduck-away shelduck-away-doing shelduck-wary
+birds.py harrier-face harrier-face-doing harrier-away harrier-away-doing harrier-wary
 people.py ferris
 people.py pip
 people.py okafor

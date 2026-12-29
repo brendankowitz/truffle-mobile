@@ -1,7 +1,7 @@
 """The wild visitors, large, as the camera sees them: a fantail and a weka.
 
 They are built like the companions: a skin blended from simple solids, painted by where a point lies on the animal. Feathers of the tail are single leaves.
-Usage: wild.py <out dir> <who>-<pose> ... [sheet]   who: fantail weka, pose: face face-doing away away-doing wary (it has heard something, and will be gone). sheet puts all that is in <out dir> on one picture, wild.png, to look at.
+Usage: wild.py <out dir> <who>-<pose> ... [sheet]   who: fantail weka, pose: face face-doing away away-doing wary (it has seen us, and will be gone). sheet puts all that is in <out dir> on one picture, wild.png, to look at.
 """
 import math, os, sys
 import numpy as np
@@ -27,8 +27,11 @@ def feather(root, along, across, length, wide, colour, edge=None, tip=.72):
 
 def eyes(solids, skull, H, R, at, r, camera, iris=None, k=.03):
     out = []
+    if H[0] @ camera < -.55: return out   # it has turned its back: no part of an eye, so that one glance is enough
     for y in (-1, 1):
-        way = unit(H[0] * at[0] + H[1] * at[1] * y + H[2] * at[2]); spot, n = surface(solids, skull, way, k); c = spot - n * r * (.60 if iris else .42)
+        way = unit(H[0] * at[0] + H[1] * at[1] * y + H[2] * at[2]); spot, n = surface(solids, skull, way, k)
+        if n @ camera < .12: continue   # behind the edge of the head, where it would stand out as a bump
+        c = spot - n * r * (.60 if iris else .42)
         if iris: out += [ball(r * 1.0, c, iris), ball(r * .84, c + n * r * .27, EYE)]
         else: out.append(ball(r, c, EYE))
         up = unit(n + camera * .9 + V(0, 0, .55)); out.append(ball(r * .27, c + (n * r * .27 if iris else 0) + up * r * (.76 if iris else .90), SHINE))
@@ -44,8 +47,8 @@ def foot(at, ahead, r, colour, long=.10, grip=False):
 
 # ---------------------------------------------------------------- the fantail
 def fantail(pose, camera):
-    s = dict(face=dict(pitch=.30, look=-.42, nod=-.02, tilt=.16, spread=.20, lift=.80), away=dict(pitch=.22, look=-.95, nod=.04, tilt=.04, spread=.24, lift=.70), own=dict(pitch=.06, look=-.22, nod=.04, tilt=.20, spread=1.25, lift=1.22),
-        up=dict(pitch=.42, look=-.10, nod=.62, tilt=.06, spread=.16, lift=1.12))[pose]
+    s = dict(face=dict(pitch=.30, look=-.42, nod=-.02, tilt=.16, spread=.20, lift=.80), away=dict(pitch=.22, look=-.05, nod=.04, tilt=.04, spread=.24, lift=.70), own=dict(pitch=.06, look=-.22, nod=.04, tilt=.20, spread=1.25, lift=1.22),
+        up=dict(pitch=.46, look=-.44, nod=.12, tilt=.06, spread=.16, lift=1.12))[pose]
     B = turn(np.eye(3), y=s['pitch']); mid = V(0, 0, .272); R = .108
     chest = mid + B[0] * .075 + B[2] * .02; skull = mid + B[0] * .150 + V(.012, 0, .098); H = turn(np.eye(3), z=s['look'], y=s['nod'], x=s['tilt'])
     solids = [egg(mid, (.170, .128, .126), B, k=.05), egg(chest - V(0, 0, .012), (.112, .118, .112), B, k=.05), egg(skull, (R * 1.04, R * .98, R * .96), H, k=.055, tag=1), limb(mid - B[0] * .10, mid - B[0] * .20 + B[2] * .02, .075, .040, k=.05)]
@@ -87,7 +90,7 @@ def twig(turned):
 # ---------------------------------------------------------------- the weka
 def weka(pose, camera):
     s = dict(face=dict(pitch=.20, neck=(.110, .225), look=.46, nod=.04, tilt=.10, step=.05), away=dict(pitch=.05, neck=(.215, .130), look=-.12, nod=-.05, tilt=0, step=.105), own=dict(pitch=-.20, neck=(.225, -.075), look=-.16, nod=-.62, tilt=.10, step=.06),
-        up=dict(pitch=.24, neck=(.085, .250), look=-.10, nod=.62, tilt=.05, step=.03))[pose]
+        up=dict(pitch=.26, neck=(.080, .275), look=-.16, nod=.12, tilt=.05, step=.03))[pose]
     B = turn(np.eye(3), y=s['pitch']); mid = V(0, 0, .345); chest = mid + B[0] * .135 + B[2] * .010; skull = chest + V(s['neck'][0], 0, s['neck'][1]); H = turn(np.eye(3), z=s['look'], y=s['nod'], x=s['tilt']); R = .090
     solids = [egg(mid - B[0] * .02, (.235, .150, .152), B, k=.05), egg(chest, (.130, .124, .128), B, k=.06), limb(chest + unit(skull - chest) * .05, skull - H[0] * .015, .092, .054, k=.06, tag=3), egg(skull, (R * 1.18, R * .92, R * .95), H, k=.035, tag=1),
               limb(mid - B[0] * .16 + B[2] * .02, mid - B[0] * .30 + B[2] * .015, .085, .030, k=.05)]
@@ -118,15 +121,16 @@ def weka(pose, camera):
     return out, 0
 
 WHO = {   # px of a unit, so that all it does stays inside the picture, and how far each pose is turned: towards us, or away
-    'fantail': (fantail, 256, {'face': 1.02, 'face-doing': 1.30, 'away': -.72, 'away-doing': -.62, 'wary': .42}),
-    'weka': (weka, 222, {'face': .95, 'face-doing': .74, 'away': -.62, 'away-doing': -.88, 'wary': .40}),
+    'fantail': (fantail, 256, {'face': 1.02, 'face-doing': 1.30, 'away': -1.02, 'away-doing': -.88, 'wary': 1.00}),
+    'weka': (weka, 222, {'face': .95, 'face-doing': .92, 'away': -.98, 'away-doing': -1.10, 'wary': .98}),
 }
 GROUND, SEAT = {'weka'}, {'fantail': twig}   # who walks, and what the others sit on
 
 def picture(out, who, pose):
-    make, px, turned = WHO[who]; reset(); stage(SIZE, SIZE, SIZE / 2, FOOT, px=px, elev=math.radians(HIGH), azim=90, scale=3, sun=(-.75, 1.0, 2.0), ground=who in GROUND)
+    make, px, turned = WHO[who]; px = px * .80 if who == 'harrier' and STANCE[pose] == 'own' else px   # its wings need the room
+    reset(); stage(SIZE, SIZE, SIZE / 2, FOOT, px=px, elev=math.radians(HIGH), azim=90, scale=3, sun=(-.75, 1.0, 2.0), ground=who in GROUND)
     objects, _ = make(STANCE[pose], seen_from(turned[pose], HIGH)); g = group(objects); g.rotation_euler = (0, 0, -turned[pose])
-    if who in SEAT: SEAT[who](0)
+    if who in SEAT: SEAT[who](who, pose) if who == 'harrier' else SEAT[who](0)
     path = f'{out}/wild-{who}-{pose}.png'
     pull(path, SIZE, SIZE, spp=48, seed=4, line=2, outline=3, pitch=9, hatch=.8, shadow=.42 if who in GROUND else 0)
     if who in GROUND:
