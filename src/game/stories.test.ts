@@ -1,4 +1,4 @@
-/** The seventeen smaller events: when they come, what they cost, and that everything owed comes. */
+/** The sixteen smaller events: when they come, what they cost, and that everything owed comes. */
 import { describe, expect, it } from 'vitest';
 import { LABOUR, PLACE_IDS, seasonOf, STORY, STORY_IDS, yearOf, type PlaceId, type StoryId } from './content';
 import { choicesOf, happens, isStory, LABELS } from './events';
@@ -93,15 +93,6 @@ describe('what comes of them', () => {
   it('the bank holds with poles, and comes down without, a year later', () => {
     const poles = orchard(8), left = orchard(8); expect(money(poles, () => { answered(poles, 'slip', 0); })).toBe(-STORY.poles); expect(money(left, () => { answered(left, 'slip', 1); })).toBe(0);
     expect([later(poles, 3), later(left, 3)]).toEqual([[], []]); expect(money(poles, () => { expect(later(poles, 1)).toEqual(['bankHeld']); })).toBe(0); expect(money(left, () => { expect(later(left, 1)).toEqual(['bankFell']); })).toBe(-STORY.slide);
-  });
-  it('the pigeon is the next animal to come by, from two seasons later on', () => {
-    for (let seed = 1; seed <= 20; seed += 1) {
-      const state = answered(Object.assign(orchard(10), { seed }), 'pigeon', 0); let came: number | null = null;
-      apply(state, { type: 'guess', label: 'tall' }); apply(state, { type: 'goOn' });
-      for (let guard = 0; came === null && guard < 60; guard += 1) { if (state.season >= 12 && state.wild.visit !== null) { came = state.season; expect(state.wild.visit.kind).toBe('kereru'); } else if (state.phase === 'work') apply(state, { type: 'end' }); else if (state.phase === 'evening') apply(state, { type: 'card', pick: 0 }); else if (state.phase === 'event') { apply(state, { type: 'answer', choice: 1 }); apply(state, { type: 'guess', label: 'tall' }); apply(state, { type: 'goOn' }); } else break; }
-      expect(came, String(seed)).toBeLessThanOrEqual(17);
-      if (state.phase === 'work') { apply(state, { type: 'end' }); expect(state.tale).toContain('pigeon'); expect(state.later.some(({ id }) => id === 'pigeon')).toBe(false); }
-    }
   });
   it('an honest answer brings root tests where nobody has looked, and a better one is found out', () => {
     const state = answered(orchard(8), 'survey', 0); for (const block of state.blocks.slice(0, 5)) block.known.roots = { lo: 0, hi: 20, at: 7 }; expect(later(state, 7)).toEqual([]); expect(later(state, 1)).toEqual(['tests']);

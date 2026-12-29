@@ -1,4 +1,4 @@
-/** The words of the seventeen smaller events. What each does, and when, is in the rules, and the amounts here have to be the same. */
+/** The words of the sixteen smaller events. What each does, and when, is in the rules, and the amounts here have to be the same. */
 import type { StoryId } from '@game/content';
 import type { EventWords } from './events';
 
@@ -16,13 +16,6 @@ export const STORY_WORDS: Readonly<Record<StoryId, EventWords>> = {
     choices: [{ label: 'Plant willow poles', does: '$250' }, { label: 'Leave it', does: 'Costs nothing today' }],
     outcomes: { first: 'Thirty sticks in a muddy bank. Dr Pip says that they will be trees, and that you should not look at them yet.', second: 'It is only a crack. You walk round it.' },
     truth: 'Your bank is made up. Willows are planted as poles all over the Gisborne hills to hold the ground. They may bring fungi of their own, so they belong by the creek and not in the orchard.',
-  },
-  pigeon: {
-    title: 'The drunk pigeon', who: 'pip',
-    told: ['“Don’t step back. There’s a kererū behind you, and it can’t get up.”', 'It has been at fruit that lay in the sun too long. Now it sits in the grass, and does not mind who comes near.'],
-    choices: [{ label: 'Drive it to the bird rescue', does: '$40' }, { label: 'Let it sleep', does: 'Costs nothing. Everybody keeps away from the tree' }],
-    outcomes: { first: 'It sits in a box on the passenger seat all the way, and is signed in under your name.', second: 'You put up a rope and go on tiptoe. Towards evening it flies off by itself.' },
-    truth: 'It happens. Kererū do get drunk on fruit that has begun to ferment, and a rescue centre in Northland nurses them until they can fly.',
   },
   gaveUp: {
     title: 'The orchard that gave up', who: 'okafor',
@@ -130,7 +123,6 @@ export const STORY_TALES = {
   friends: 'The neighbours remember their fence. They come after the storm with hammers and with friends, and your bill is the smaller for it.',
   bankHeld: 'The bank by the creek has held. There are leaves on the willow poles.',
   bankFell: 'The bank by the creek has come down after all, across the track, and the digger has to be paid.',
-  pigeon: 'The kererū that you took to the rescue was here this season, in the best of health.',
   tip: 'The orchard that gave up has found its first truffle, at the ring that you had seen. The new owner sends money for the tip.',
   tests: 'The people of the survey remember an honest answer. They have tested some of your roots for nothing.',
   printed: 'The survey is printed, with your answer in it. People who know your orchard have read it too.',

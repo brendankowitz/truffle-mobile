@@ -1184,7 +1184,7 @@ describe('from one orchard to another', () => {
   it('has the pictures of the next place fetched the moment a run wins', async () => {
     const keep = vi.spyOn(offline, 'keepPlace').mockImplementation(() => undefined);
     try {
-      const run = reach((s) => s.phase === 'work' && s.bestKg >= 15 && s.loan > 0 && s.owed === 0 && !s.won, 2000); run.cash = run.loan + 9000;
+      const run = reach((s) => s.phase === 'work' && s.bestKg >= 15 && s.loan > 0 && s.owed === 0 && !s.won, 2000); run.cash = run.loan + 9000; run.wild.visit = null;
       const { game } = await open(store({ run })); game.goOn(); expect(keep).not.toHaveBeenCalled();
       game.do({ type: 'repay', amount: run.loan }); expect(game.state?.phase).toBe('won'); expect(keep.mock.calls).toEqual([['plenty']]);
     } finally { keep.mockRestore(); }

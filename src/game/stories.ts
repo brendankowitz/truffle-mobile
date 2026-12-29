@@ -1,4 +1,4 @@
-/** The seventeen smaller events: when each fits, what an answer does at once, and what comes of it later. Each comes once in a run at most. */
+/** The sixteen smaller events: when each fits, what an answer does at once, and what comes of it later. Each comes once in a run at most. */
 import { readRoots } from './cards';
 import { seasonOf, STORY, yearOf, type StoryId } from './content';
 import { cropOf, vigour } from './ground';
@@ -41,11 +41,6 @@ export const STORIES: Readonly<Record<StoryId, Story>> = {
   slip: { label: 'inspired', books: 'The bank by the creek', when: all(({ place }) => place === 'gisborne', during('spring', 'autumn'), years(0, 7)), answers: [
     { cash: STORY.poles, later: { due: after(4), comes: () => 'bankHeld' } },
     { later: { due: after(4), comes: (state) => { book(state, 'The bank by the creek', -STORY.slide); return 'bankFell'; } } },
-  ] },
-  // Its visit is seen to in photo.ts, and is over when this evening comes.
-  pigeon: { label: 'true', books: 'The bird rescue', when: during('autumn'), answers: [
-    { cash: STORY.rescue, later: { due: (state, owed) => pigeonIsDue(state, owed) && state.wild.last === state.season, comes: () => 'pigeon' } },
-    {},
   ] },
   gaveUp: { label: 'true', books: 'The orchard that gave up', when: years(1, 4), answers: [
     { labour: 1, later: { due: after(8), comes: (state) => { book(state, 'The orchard that gave up', STORY.tip); return 'tip'; } } },
@@ -105,8 +100,6 @@ export const STORIES: Readonly<Record<StoryId, Story>> = {
     {},
   ] },
 };
-/** From two seasons after it was taken to the rescue, the pigeon is the next animal that comes by. */
-export const pigeonIsDue = ({ season }: GameState, { id, since }: Owed): boolean => id === 'pigeon' && season >= since + 2;
 function gastonEats(state: GameState, { id, block }: Owed): void { if (id === 'gaston' && block !== null && winter(state) && !state.hunted.includes(block)) state.hunted.push(block); }
 /** What is owed from before, as a season opens. */
 export function storiesOpen(state: GameState): void { for (const owed of state.later) gastonEats(state, owed); }

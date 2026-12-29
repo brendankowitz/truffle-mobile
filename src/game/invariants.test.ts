@@ -114,7 +114,7 @@ function refused(state: GameState, command: Command): string | null {
       if (event?.step !== 'ask') return 'answered already';
       if (![0, 1, 2].includes(command.choice)) return 'no such answer';
       const price = { pigs: [state.fence ? { labour: 1 } : { cash: 6_000 }, { labour: 2 }, {}], cabbage: [{ labour: 1 }, { cash: 150 }, {}], wrong: [{}, {}, {}],
-        gale: [{ labour: 1 }, {}], slip: [{ cash: 250 }, {}], pigeon: [{ cash: 40 }, {}], gaveUp: [{ labour: 1 }, {}], survey: [{}, {}], load: [{ cash: 50 }, {}], tin: [{}, {}], roots: [{}, {}], visitors: [{ cash: 600 }, {}],
+        gale: [{ labour: 1 }, {}], slip: [{ cash: 250 }, {}], gaveUp: [{ labour: 1 }, {}], survey: [{}, {}], load: [{ cash: 50 }, {}], tin: [{}, {}], roots: [{}, {}], visitors: [{ cash: 600 }, {}],
         broker: [{}, {}], promise: [{}, {}], lunch: [{ labour: 1 }, { labour: 1 }, {}], guests: [{ cash: 100 }, { cash: 60 }], wet: [{ cash: 500 }, {}], bottle: [{}, {}], chef: [{}, {}], gaston: [{}, {}] }[event.id][command.choice] as { labour?: number; cash?: number } | undefined;
       if (price === undefined) return 'no such answer';
       return (price.labour ?? 0) > labour || (price.cash !== undefined && price.cash > cash) ? 'an answer that cannot be afforded' : null;

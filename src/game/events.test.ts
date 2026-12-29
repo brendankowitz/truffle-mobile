@@ -253,7 +253,7 @@ describe('True or Truffle?', () => {
 
   it('each has the label that its source allows', () => {
     expect(LABELS).toEqual({
-      pigs: 'true', wrong: 'inspired', cabbage: 'tall', pigeon: 'true', gaveUp: 'true', load: 'tall', tin: 'tall', roots: 'tall', chef: 'tall', gaston: 'tall',
+      pigs: 'true', wrong: 'inspired', cabbage: 'tall', gaveUp: 'true', load: 'tall', tin: 'tall', roots: 'tall', chef: 'tall', gaston: 'tall',
       gale: 'inspired', slip: 'inspired', survey: 'inspired', visitors: 'inspired', broker: 'inspired', promise: 'inspired', lunch: 'inspired', guests: 'inspired', wet: 'inspired', bottle: 'inspired',
     });
   });

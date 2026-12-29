@@ -183,7 +183,7 @@ export const FARM = {
 } as const;
 
 /** The smaller events, in the order of the plan. Their rules are in stories.ts. */
-export const STORY_IDS = ['gale', 'slip', 'pigeon', 'gaveUp', 'survey', 'load', 'tin', 'roots', 'visitors', 'broker', 'promise', 'lunch', 'guests', 'wet', 'bottle', 'chef', 'gaston'] as const;
+export const STORY_IDS = ['gale', 'slip', 'gaveUp', 'survey', 'load', 'tin', 'roots', 'visitors', 'broker', 'promise', 'lunch', 'guests', 'wet', 'bottle', 'chef', 'gaston'] as const;
 export type StoryId = (typeof STORY_IDS)[number];
 export const STORY = {
   /** How often one comes when one fits, and after how many quiet seasons it is certain. */
@@ -192,7 +192,7 @@ export const STORY = {
   fame: 0.5,
   /** What friends save after a storm, and what the poles and the slip cost. */
   friends: 500, poles: 250, slide: 500,
-  rescue: 40, tip: 150, tools: 100,
+  tip: 150, tools: 100,
   /** The blocks whose roots are tested for nothing. */
   tests: 4,
   load: { cost: 50, blocks: 3, ph: 0.1, upTo: 7.6, favour: 150 },
