@@ -47,14 +47,16 @@ def icon(out, name):
     elif name == 'mow':
         group([box((.44, .56, .15), (0, 0, .07), '#b5482f', taper=.9), cyl(.14, .15, (0, .04, .21), '#4a4641', n=18), cyl(.09, .05, (0, .04, .36), '#8f8a82', n=16), *[cyl(.105, .06, (x, y, .10), '#2b2623', rot=(0, math.pi / 2, 0), n=18) for x in (-.29, .23) for y in (-.21, .21)], *[tube([(x, -.24, .16), (x, -.62, .66)], .026, '#76706a', smooth=False) for x in (-.15, .15)], tube([(-.17, -.62, .66), (.17, -.62, .66)], .038, '#2b2623', smooth=False)], (-.16, .10, -.1), (0, 0, 1.15), 1.22)
     elif name.startswith('forest-'):
-        # A karri before three skies. They differ in outline too: a round one, one in level bars, one torn by the wind.
-        reset(); stage(64, 64, 32, 55, px=50, elev=math.radians(6), azim=90, scale=3, sun=(-1, .8, 1.8), ground=False); kind = name[7:]; lean = .20 if kind == 'windy' else 0; flat = (math.pi / 2, 0, 0)
+        # A karri before three skies. They differ in outline too: a round one, one in level bars, and none at all where the wind curls.
+        reset(); stage(64, 64, 32, 55, px=50, elev=math.radians(6), azim=90, scale=3, sun=(-1, .8, 1.8), ground=False); kind = name[7:]; lean = .22 if kind == 'windy' else 0; flat = (math.pi / 2, 0, 0)
         if kind == 'quiet': cyl(.50, .04, (0, .5, .52), '#a9d0dc', n=48, rot=flat)
         elif kind == 'dry': [box((w, .04, .125), (x, .5, z), c) for w, x, z, c in ((.62, .02, .90, '#ecd9b0'), (.98, -.03, .72, '#e3c994'), (1.10, .03, .54, '#ecd9b0'), (.94, -.04, .36, '#e3c994'), (1.08, .02, .18, '#ecd9b0'))]
-        else: prism([(-.56, .16), (-.30, .10), (-.05, .18), (.30, .08), (.60, .22), (.44, .34), (.62, .50), (.42, .60), (.58, .82), (.30, .84), (.24, 1.04), (-.06, .92), (-.36, 1.0), (-.38, .80), (-.58, .70), (-.42, .50), (-.60, .36)], .04, (0, .5, 0), '#e8b93c', rot=flat)
         at = lambda z: (lean * (z * z - .5), 0, z); tube([at(z) for z in (0, .25, .5, .8)], .050, '#efe3d0', tip=.5)
         for x, z, s in ((-.17, .76, .13), (.17, .80, .14), (0, .93, .16)): far = lean * 1.1; tube([at(.55), (x * .6 + far * .2, 0, z - .08)], .018, '#efe3d0'); ball(s, (x + far * .5 + (.05 if lean and x > 0 else 0), 0, z - lean * .25), '#56724a', (1.45 if lean else 1.15, .8, .62), rough=.3, size=.5, seed=z * 9)
-        if lean: [tube([(-.60, -.2, z), (-.34, -.2, z + .035), (-.10 + d, -.2, z - .01)], .016, '#7a5a2a', tip=.4) for z, d in ((.62, 0), (.44, -.08), (.28, .05))]
+        if lean:
+            # Wind that curls, and leaves that fly with it. There is no ground of colour behind it: a yellow one looked like a fire.
+            for x0, x1, z, c in ((-.60, -.26, .80, .085), (-.62, -.06, .52, .085), (-.58, .28, .24, .075)): tube([(x0, .3, z), ((x0 + x1) / 2, .3, z + .02), (x1, .3, z)] + [(x1 + c * math.sin(u), .3, z + c - c * math.cos(u)) for u in (.8, 1.6, 2.4, 3.2, 4.0, 4.7)], .026, '#8fb0ba')
+            for x, z, a in ((.44, .56, .5), (.54, .34, -.4), (.50, .14, .9)): ball(.055, (x, -.1, z), '#6f8f54', (1.5, .4, .6), rot=(0, a, 0))
         ball(.30, (0, 0, -.02), '#7fa04c' if kind == 'quiet' else '#c2ae62', (1.5, .8, .22)); return pull(f'{out}/icon-{name}.png', 64, 64, spp=32, seed=3, pitch=6, outline=2, shadow=0)
     elif name == 'dog':
         from companions import animal, printing, stance
