@@ -6,7 +6,7 @@ import type { Block, GameState } from '@game/state';
 import { fits } from '@game/step';
 import { nameOf } from '@render/layout';
 import type { Game } from '../Game';
-import { count, dollars, JOB_WORDS, limedOut, limedOutWords, searchedNow, searchedWords, springComes, STOCK_WORDS, TREE_WORDS, whyNot } from '../words';
+import { count, dollars, JOB_WORDS, limedOut, limedOutWords, searchedNow, searchedWords, springComes, STOCK_WORDS, TREE_WORDS, whyNot, yearNameOf } from '../words';
 import { Picture } from './Parts';
 
 export function Ground({ game, state }: { readonly game: Game; readonly state: GameState }): ReactElement {
@@ -62,7 +62,7 @@ function phAfter(block: Block, job: 'lime' | 'top', season: number): number | nu
   return expectedPh(copy, season);
 }
 function Known({ game, state, block }: { readonly game: Game; readonly state: GameState; readonly block: Block }): ReactElement {
-  const { tree, stock, known, id } = block, old = (at: number): string => (state.season - at > 7 ? ` (year ${yearOf(at)})` : '');
+  const { tree, stock, known, id } = block, old = (at: number): string => (state.season - at > 7 ? ` (${yearNameOf(at, state.place)})` : '');
   const age = tree === null ? 0 : ageOf(block, state.season), searched = tree === null ? '' : searchedWords(block, state), done = searchedNow(block, state);
   // Once lime has gone on, the last test is no longer what to go by.
   const ph = expectedPh(block, state.season), since = (known.ph?.added ?? 0) > 0;

@@ -9,6 +9,7 @@ import { apply, fits, hasFruit } from '@game/step';
 import { orchard, reach } from '../app/drive.testkit';
 import { CARD_WORDS } from './cards';
 import { CAUSES, LIFELINE_WORDS, SKY_WORDS, TALES } from './endings';
+import { whenOf } from '../app/words';
 import { PLACE_WORDS } from './places';
 import { VOICES } from './voices';
 import { EVENT_WORDS, LABEL_WORDS } from './events';
@@ -100,4 +101,7 @@ it('has recordings only of what a place says itself', () => {
     for (const { said, voice: spoken } of Object.values(endings)) if (spoken !== undefined) expect(said.replace(/[“”]/g, '')).toBe(VOICES[spoken]);
   }
   expect(PLACE_WORDS.gisborne).toMatchObject({ voice: 'letter', endings: { won: { voice: 'won' }, short: { voice: 'short' }, fallow: { voice: 'fallow' } } });
+});
+it('calls the year before the count by what it is for', () => {
+  expect([whenOf(3, 'gisborne'), whenOf(3, 'plenty'), whenOf(4, 'gisborne'), whenOf(43, 'plenty')]).toEqual(['Winter, prep year', 'Winter, first year', 'Spring, year 1', 'Winter, year 10']);
 });
