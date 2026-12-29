@@ -21,11 +21,9 @@ const LOOKS: Readonly<Record<Kind, { readonly back: string; readonly front: stri
   tui: { back: '#1e3438', front: '#2f5a5c', head: '#1b2c30', bill: '#23201e', eye: '#5a4a3a', legs: 9, tail: 18 },
 };
 const INK = { stroke: '#231b18', strokeWidth: 1.6, strokeLinejoin: 'round', strokeLinecap: 'round' } as const;
-/** What each is busy with, beside its bill. */
-const THINGS: Readonly<Record<Kind, ReactElement>> = {
-  fantail: <g {...INK} fill="#fffaf0"><ellipse cx="88" cy="38" rx="6" ry="3" transform="rotate(-30 88 38)" /><ellipse cx="88" cy="46" rx="6" ry="3" transform="rotate(30 88 46)" /><circle cx="84" cy="42" r="2.4" fill="#231b18" /></g>,
+/** What each is busy with, beside its bill, unless it is busy by itself. */
+const THINGS: Readonly<Partial<Record<Kind, ReactElement>>> = {
   weka: <g {...INK} fill="#b5762f"><path d="M70 88q6-14 18-10q-4 12-18 10z" /><path d="M80 90q8-9 16-3q-6 7-16 3z" fill="#8a9a3c" /></g>,
-  kingfisher: <g {...INK} fill="#3b4a24"><ellipse cx="86" cy="32" rx="6" ry="4" /><path d="M83 36l-2 4m5-4v5m3-5l2 4" fill="none" /></g>,
   shelduck: <path {...INK} stroke="#4f7a3a" strokeWidth="3" fill="none" d="M76 88q0-16-4-26m10 26q0-14 4-24m4 24q2-10 8-16" />,
   kereru: <g {...INK} fill="#7a2f5a"><path d="M96 28q-8 4-12 14" fill="none" stroke="#4f7a3a" strokeWidth="3" /><circle cx="85" cy="46" r="6.5" /></g>,
   pukeko: <g {...INK}><path d="M62 86l14-20" stroke="#cf3a28" strokeWidth="4" fill="none" /><path d="M76 72q2-16 10-24" stroke="#4f7a3a" strokeWidth="4" fill="none" /></g>,
