@@ -394,21 +394,27 @@ test('there is a way to the farm below the grass, where the stand takes no tap',
   await touch(page.getByTestId('farm-back')); await press(page, 'Put the grass back'); await expect(tile).toBeHidden();
 });
 
-// Whichever way the dock has come to its height, and by a pixel more or less, there is one way or the other, and it does not come and go.
-for (const [width, height, large] of [[320, 568, true], [360, 560, false], [360, 600, true], [360, 640, true], [390, 700, true]] as const) test(`the way to the farm holds while the dock grows and shrinks: ${width}x${height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
+// Whichever way the dock has come to its height, and by a pixel more or less, there is one way or the other, and it does not come and go. At each of these sizes it changes over somewhere.
+for (const [width, height, large] of [[320, 700, true], [360, 630, false], [360, 670, true], [390, 650, true], [390, 700, true]] as const) test(`the way to the farm holds while the dock grows and shrinks: ${width}x${height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
   await page.setViewportSize({ width, height });
   await farmed(8, (run) => { run.farm.grazed = true; })(page, { settings: { ...newProfile().settings, large } }); await tab(page, 'Farm'); await drawn(page);
-  // Three pictures to settle, and three to change its mind: what comes and goes does so from one to the next. There are 180 heights, and a machine without a graphics card is slow to draw.
-  const seen = await page.evaluate(async () => {
-    const dock = document.querySelector('.dock'), gap = document.createElement('i'), found: Record<number, string[]> = {}; gap.style.display = 'block'; dock?.append(gap);
-    for (const tall of [...Array.from({ length: 90 }, (_, i) => i), ...Array.from({ length: 90 }, (_, i) => 89 - i)]) {
+  // A machine without a graphics card is slow to draw, whatever has changed. So first in steps, and then by the pixel round where it changes over, up and down.
+  const { ways, near } = await page.evaluate(async () => {
+    const dock = document.querySelector('.dock'), gap = document.createElement('i'), near: [number, string][] = [], ways: string[] = []; gap.style.display = 'block'; dock?.append(gap);
+    // Two pictures to settle, and two to change its mind: what comes and goes does so from one to the next.
+    const at = async (tall: number): Promise<string> => {
       gap.style.height = `${tall}px`; const saw = new Set<string>();
-      for (let i = 0; i < 6; i += 1) { await new Promise(requestAnimationFrame); if (i > 2) saw.add(document.querySelector('.tile.yard')?.getClientRects().length === 0 ? 'stand' : 'tile'); }
-      (found[tall] ??= []).push([...saw].join(' and '));
-    }
-    return found;
+      for (let i = 0; i < 4; i += 1) { await new Promise(requestAnimationFrame); if (i > 1) saw.add(document.querySelector('.tile.yard')?.getClientRects().length === 0 ? 'stand' : 'tile'); }
+      return [...saw].join(' and ');
+    };
+    for (let tall = 0; tall <= 90; tall += 6) ways.push(await at(tall));
+    const turn = 6 * ways.findIndex((way) => way !== ways[0]), from = Math.max(0, turn - 9), round = turn > 0 ? Array.from({ length: turn + 4 - from }, (_, i) => from + i) : [];
+    ways.push(await at(0)); for (const tall of [...round, ...[...round].reverse()]) near.push([tall, await at(tall)]);
+    return { ways, near };
   });
-  for (const [tall, [up, down]] of Object.entries(seen)) { expect(['stand', 'tile'], `${tall} more`).toContain(up); expect(down, `${tall} more, on the way back`).toBe(up); }
+  for (const way of ways) expect(['stand', 'tile']).toContain(way);
+  expect(ways.at(-1), 'back at the first height').toBe(ways[0]); expect(near, 'It changes over nowhere here: take another size').not.toEqual([]);
+  for (const [tall, way] of near) { expect(['stand', 'tile'], `${tall} more`).toContain(way); expect(near.filter(([other]) => other === tall).map(([, one]) => one), `${tall} more, up and down`).toEqual([way, way]); }
 });
 
 for (const [width, large] of [[320, true], [390, false]] as const) test(`the farm's words keep off the edge and can be read: ${width}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
