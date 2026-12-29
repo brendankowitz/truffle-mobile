@@ -91,6 +91,8 @@ export class Keeper {
     try {
       const cache = await this.#caches.open(this.#places), had = new Set((await cache.keys()).map(({ url }) => url)), files = Object.hasOwn(this.#release.places ?? {}, place) ? this.#release.places?.[place] : undefined;
       for (const [file, integrity] of Object.entries(files ?? {})) if (!had.has(this.#url(file))) await this.#keep(cache, file, integrity);
+      // Its voices, for whoever has those of the game.
+      if ((await this.#caches.keys()).includes(this.#sounds) && (await (await this.#caches.open(this.#sounds)).keys()).length > 0) await this.keepSounds();
     } catch { /* The next start tries again. */ }
   }
   /** Fetches again what this release has lost, as far as it can still be had. It never throws away what is there. */
@@ -168,9 +170,11 @@ export class Keeper {
     if (answer.ok && cache !== undefined) try { await cache.put(url, answer.clone()); return { answer, kept: true }; } catch { /* It is fetched again another time. */ }
     return { answer, kept: false };
   }
-  /** Fetches the music and voices that are not here yet, one after the other. It stops at the first that cannot be kept, or a full phone would fetch all the rest in vain at every start. */
+  /** Fetches the music and voices that are not here yet, but for those of a place where nobody has been, one after the other. It stops at the first that cannot be kept, or a full phone would fetch all the rest in vain at every start. */
   async keepSounds(): Promise<void> {
-    for (const file of Object.keys(this.#release.sounds ?? {})) try { if (!(await this.#sound(file)).kept) return; } catch { /* The next start tries again. */ }
+    const shut: string[] = [];
+    for (const place of Object.keys(this.#release.places ?? {})) if (!(await this.#hasBeen(place).catch(() => false))) shut.push(`sound/voice-${place}-`);
+    for (const file of Object.keys(this.#release.sounds ?? {}).filter((one) => !shut.some((start) => one.startsWith(start)))) try { if (!(await this.#sound(file)).kept) return; } catch { /* The next start tries again. */ }
   }
 
   /** Drops what earlier releases left. Not to be asked while another release waits: after going back to an old one, that may be the earlier. */
