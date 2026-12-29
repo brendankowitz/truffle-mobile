@@ -266,9 +266,9 @@ describe('music and voices', () => {
 });
 
 describe('the pictures of a place that is not open from the first', () => {
-  const HILL = 'assets/bay-hill-a.webp', TREE = 'assets/bay-tree-a.webp', NEWER = 'assets/bay-tree-b.webp';
+  const PLACES = 'trufflewick-places /truffle-mobile/', SOUNDS = 'trufflewick-sound /truffle-mobile/', HILL = 'assets/bay-hill-a.webp', TREE = 'assets/bay-tree-a.webp', NEWER = 'assets/bay-tree-b.webp';
   const one = { ...OLD, places: { bay: { [HILL]: 'sha256-h', [TREE]: 'sha256-t' } } }, two = { ...NEW, places: { bay: { [HILL]: 'sha256-h', [NEWER]: 'sha256-u' } } };
-  const kept = (shelf: Shelf): string[] => [...shelf.all.get('trufflewick-places /truffle-mobile/')?.keys() ?? []].map((url) => url.slice(HOME.length)).sort();
+  const kept = (shelf: Shelf): string[] => [...shelf.all.get(PLACES)?.keys() ?? []].map((url) => url.slice(HOME.length)).sort();
   it('are not fetched with the game, but for whoever gets there, checked and only once', async () => {
     const shelf = new Shelf(), site = net('one'), here = keeper(shelf, one, site);
     await here.fill(); expect([askedOf(site), kept(shelf)]).toEqual([Object.keys(OLD.files).sort(), []]); site.mockClear();
@@ -299,6 +299,23 @@ describe('the pictures of a place that is not open from the first', () => {
     const shelf = new Shelf();
     await keeper(shelf, one, net('one')).keepPlace('bay'); await keeper(shelf, two, net('two', 'bay-tree-b.webp')).fill();
     expect(await read(keeper(shelf, two, gone), 'index.html')).toBe('two index.html');
+  });
+  it('go before a new release that does not fit beside them, after the sounds, and come back when there is room', async () => {
+    const shelf = new Shelf(), drop = shelf.delete, given: string[] = [], old = keeper(shelf, one, net('one'));
+    await old.fill(); await old.keepPlace('bay'); await old.keepSounds();
+    shelf.room = 2; shelf.delete = (name) => { given.push(name); if (name === PLACES) shelf.room += 2; return drop(name); };
+    await keeper(shelf, two, net('two')).fill();
+    expect([given, kept(shelf)]).toEqual([[SOUNDS, PLACES], []]);
+    expect(await read(keeper(shelf, two, gone), 'index.html')).toBe('two index.html');
+    // The title asks for every place that is open, whatever was kept of it.
+    shelf.room = Infinity; await keeper(shelf, two, net('two')).keepPlace('bay'); expect(kept(shelf)).toEqual([HILL, NEWER].sort());
+  });
+  it('stay where it is enough that the sounds go', async () => {
+    const shelf = new Shelf(), drop = shelf.delete, old = keeper(shelf, { ...one, sounds: { 'sound/a.mp3?v=1': 'sha256-a' } }, net('one'));
+    await old.fill(); await old.keepPlace('bay'); await old.keepSounds();
+    shelf.room = 2; shelf.delete = (name) => { if (name === SOUNDS) shelf.room += 2; return drop(name); };
+    await keeper(shelf, two, net('two')).fill();
+    expect(kept(shelf)).toContain(HILL);
   });
   it('are listed apart by the build for every place that is locked at first', () => {
     const listed = /LATER: readonly string\[\] = \[([^\]]*)\]/.exec(readFileSync('vite.config.ts', 'utf8'))?.[1];

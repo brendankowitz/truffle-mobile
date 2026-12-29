@@ -61,11 +61,17 @@ export class Keeper {
   #url(file: string): string { return new URL(file, this.#scope).href; }
   async #ours(): Promise<string[]> { return (await this.#caches.keys()).filter((name) => name.startsWith(this.#family)); }
 
-  /** Fetches the whole release, or fails. What did arrive is kept for the next try, unless there was no room for it, not even without the music and the voices. */
+  /**
+   * Fetches the whole release, or fails. What did arrive is kept for the next try. On a full phone the music and the voices make room
+   * first, then the pictures of the places, which the page asks for again. If that is not enough, nothing of the release stays.
+   */
   async fill(): Promise<void> {
-    try { await this.#fill().catch(async (error: unknown) => { if (!isFull(error) || !(await this.#caches.delete(this.#sounds))) throw error; await this.#fill(); }); } catch (error) {
-      if (isFull(error)) await this.#caches.delete(this.#name);
-      throw error;
+    const spare = [this.#sounds, this.#places];
+    for (;;) try { await this.#fill(); return; } catch (error) {
+      if (!isFull(error)) throw error;
+      let freed = false;
+      for (let next = spare.shift(); next !== undefined; next = freed ? undefined : spare.shift()) freed = await this.#caches.delete(next);
+      if (!freed) { await this.#caches.delete(this.#name); throw error; }
     }
   }
   async #fill(): Promise<void> {
