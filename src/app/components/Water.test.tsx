@@ -86,7 +86,7 @@ describe('summer', () => {
     open(dryLand(8, summer)); farm(); tap('water'); expect(screen.queryByTestId('tanker')).toBeNull();
   });
   it.each([[true, ['The pond is full: 8 blocks, and 1 labour to open the pipes.', 'The pond is feeding the pipes.']], [false, ['The pond is empty.', 'The pond is empty.']]] as const)('says in words whether the pond is full, in spring and in summer: %s', (full, says) => {
-    for (const season of [0, 1]) { open(dryLand(8, (one) => { one.season = season; if (one.water !== null) { one.water.pond = true; one.water.full = full; } })); farm(); tap('water'); expect(document.querySelector('.water')?.textContent).toContain(says[season]); expect(document.querySelector('.water')?.textContent?.includes('The pond is empty')).toBe(!full); expect(screen.queryByTestId('pond')).toBeNull(); cleanup(); }
+    for (const season of [0, 1]) { open(dryLand(8, (one) => { one.season = season; if (one.water !== null) { one.water.pond = true; one.water.full = full; } })); farm(); tap('water'); expect(document.querySelector('.water')?.textContent).toContain(says[season]); expect(document.querySelector('.water')?.textContent.includes('The pond is empty')).toBe(!full); expect(screen.queryByTestId('pond')).toBeNull(); cleanup(); }
   });
   it('spreads straw by the block like any other job, and not where water comes', () => {
     const state = dryLand(8, (one) => { summer(one); if (one.water !== null) one.water.watered = [one.blocks.findIndex(({ tree }) => tree !== null)]; }), before = state.cash, game = open(state);
