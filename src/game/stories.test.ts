@@ -78,6 +78,8 @@ describe('the smaller events', () => {
   it('take no luck from a season for which none of them fits', () => { const state = orchard(10, { lastEvent: 6, seen: [...STORY_IDS] }), { rng } = state; expect([storyFor(state), state.rng]).toEqual([null, rng]); });
   it('leave the summer before the pigs alone, and cabbage day keeps away from them', () => {
     for (let rng = 0; rng < 200; rng += 1) { const state = orchard(27, { rng, lastEvent: 26, seen: [...STORY_IDS] }); expect(happens(state)).toBeNull(); }
+    // So long a quiet brings one for certain, but for the pigs that are on their way.
+    for (let rng = 0; rng < 50; rng += 1) { const summer = (seen: readonly EventId[]): EventId | null => happens(orchard(25, { rng, lastEvent: 10, seen: [...seen] })); expect(summer([])).toBeNull(); expect(isStory(summer(['pigs']) ?? 'pigs')).toBe(true); }
   });
   it('earn no good name with a right guess, which the three older ones do', () => {
     const guess = (id: EventId): number => { const state = orchard(23, { reputation: 4 }); Object.assign(state, { phase: 'event', seen: [id], lastEvent: 23, event: { id, step: 'told', choice: 1, outcome: 'second', right: false } }); const up = good(state, () => { apply(state, { type: 'guess', label: LABELS[id] }); }); expect(state.event?.right).toBe(true); return up; };
@@ -133,6 +135,14 @@ describe('what comes of them', () => {
       }
       expect(lost).toBeGreaterThan(0);
     }
+  });
+  it('Gaston has eaten by the time that the winter opens, when he came in autumn', () => {
+    const state = answered(orchard(26, { seen: ['pigs', 'cabbage'] }), 'gaston', 0), block = state.later[0]?.block; for (const command of [{ type: 'guess', label: 'tall' }, { type: 'goOn' }, { type: 'end' }] as const) apply(state, command);
+    apply(state, { type: 'card', pick: 0 }); expect([state.season, state.hunted]).toEqual([27, [block]]);
+  });
+  it('the takings of a winter are what came home from the sale, less the share that somebody else has in it', () => {
+    const sold = (lifeline: GameState['lifeline']): number => { const state = orchard(27, { takings: 9_000, lifeline, crop: { black: 4, over: 0, unripe: 0, rival: 0, quality: 1, way: 'hire' }, start: 0, hunted: [0] }); apply(state, { type: 'sell' }); return state.takings; };
+    expect(sold('share')).toBeCloseTo(sold(null) * 0.75, -1); expect(sold(null)).toBeGreaterThan(1_000);
   });
   it('nobody comes at night for a winter that brought nothing, and nothing rots', () => {
     for (const id of ['visitors', 'wet'] as const) for (let rng = 0; rng < 40; rng += 1) {
