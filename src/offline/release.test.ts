@@ -346,3 +346,8 @@ describe('the pictures of a place that is not open from the first', () => {
     expect(listed).toBe((Object.keys(ORCHARDS) as PlaceId[]).filter((place) => !PLACE_IDS.includes(place) || !isOpen(newProfile(), place)).map((place) => `'${place}'`).join(', '));
   });
 });
+
+it('has a switch for trying out places that are closed, which finds the list it opens and does nothing by itself', () => {
+  expect(readFileSync('src/game/content.ts', 'utf8').match(/PLACE_IDS: readonly PlaceId\[\] = \[[^\]]*\]/g)).toHaveLength(1);
+  expect(readFileSync('vite.config.ts', 'utf8')).toContain("if (process.env['ORCHARDS'] !== 'all'");
+});

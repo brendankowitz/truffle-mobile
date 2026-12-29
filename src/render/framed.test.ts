@@ -4,7 +4,7 @@ import { newGame } from '@game/newGame';
 import { ageOf, isUntouched } from '@game/ground';
 import type { Block, GameState } from '@game/state';
 import { apply, type Command } from '@game/step';
-import { FRAMES, growthOf, isWild, kindOf, tileOf, treeOf } from './framed';
+import { coverOf, FRAMES, growthOf, isWild, kindOf, tileOf, treeOf } from './framed';
 
 const found = (seed = 9): GameState => newGame(seed, undefined, 'plenty'), first = (state: GameState): Block => { const [block] = state.blocks; if (block === undefined) throw new Error('no block'); return block; };
 describe('trees that were there before the player', () => {
@@ -62,4 +62,10 @@ it('takes the land for wild until more than half of the blocks are worked on, an
   for (const block of state.blocks.slice(0, 10)) block.notes.push({ at: 0, kind: 'rescued', value: 7 });
   expect(isWild(state)).toBe(true); state.blocks[10]?.notes.push({ at: 0, kind: 'rescued', value: 7 }); expect(isWild(state)).toBe(false);
   expect(isWild(newGame(9))).toBe(false);
+});
+describe('the land where water is bought', () => {
+  const dry = (season: number) => { const state = newGame(5, undefined, 'canterbury'); state.season = season; for (const block of state.blocks.slice(0, 3)) Object.assign(block, { tree: 'hazel', planted: 0, thirsty: true }); if (state.water !== null) { state.water.straw = [0, 10]; state.water.summers = [{ year: 0, outlook: 1, low: false, offer: null, asked: 0, lots: 0, tanker: false, pond: false, dry: true, watered: 0, straw: 1, thirsty: 3 }]; } return state; };
+  const covers = (season: number): readonly (string | null)[] => { const state = dry(season); return [0, 1, 10, 11].map((id) => { const block = state.blocks[id]; return block === undefined ? '?' : coverOf(state, block); }); };
+  it('shows straw under trees, and cracked earth until the next spring', () => { expect(covers(2)).toEqual(['tile-straw', 'tile-dry', null, null]); expect(covers(3)).toEqual(['tile-straw', 'tile-dry', null, null]); expect(covers(4)).toEqual(['tile-straw', null, null, null]); });
+  it('shows neither where nobody buys water', () => { const state = newGame(5); for (const block of state.blocks) block.thirsty = true; expect(state.blocks.map((block) => coverOf(state, block)).every((one) => one === null)).toBe(true); });
 });

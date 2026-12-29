@@ -616,7 +616,7 @@ What it shows:
 
 It lasts ten years after the first, as Gisborne does. Starting four blocks again comes out about even with leaving them. More does not: six won 40% of 400 orchards, and eight 24%. Over 1,200 orchards four and none both earn back $31,000 on average, and win 84% and 88% of the time. By year 8 it would be 26% and 41%.
 
-**North Canterbury**, 600 orchards each, from `REPORT=1`. Its rules are built, and its pictures are in the build in a list of their own that no phone fetches yet. Its screens are not, so it is not in `PLACE_IDS`, and only tests can open it. Water is bought there each spring, before anybody knows the summer. The players are in `tests/balance/canterbury.ts`. They never lime, and buy from year 4 or 6 on, but for those who always buy three lots, who do so from year 1. The money is cash less the loan and what Ferris is owed.
+**North Canterbury**, 600 orchards each, from `REPORT=1`. Its rules are built, and its pictures are in the build in a list of their own that no phone fetches yet. Its screens for spring and summer are built, and those of the evening and the end are not, so it is not in `PLACE_IDS`, and only tests can open it. Water is bought there each spring, before anybody knows the summer. The players are in `tests/balance/canterbury.ts`. They never lime, and buy from year 4 or 6 on, but for those who always buy three lots, who do so from year 1. The money is cash less the loan and what Ferris is owed.
 
 | Player | Wins | Needs the Lifeline | Money at the end |
 |---|---|---|---|

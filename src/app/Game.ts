@@ -1,13 +1,13 @@
 /** Runs everything outside the interface: which screen is up, what is saved, what is held, and what is on the canvas. */
 import { isRecord, isWhole } from '@game/check';
-import { COSTS, GROUND, PLACE_IDS, PLACES, seasonOf, type Companion, type JobId, type Place, type PlaceId, type Season, type Stock, type Tree, type Lifeline } from '@game/content';
+import { COSTS, GROUND, PLACE_IDS, PLACES, seasonOf, type Companion, type Place, type PlaceId, type Season, type Stock, type Tree, type Lifeline } from '@game/content';
 import { findRate, NATURE, type Nature } from '@game/dog';
 import { expectedPh, cropOf } from '@game/ground';
 import { FIELD, newHunt, praise, pull, resultOf, stepHunt, type Hunt, type HuntEvent, type HuntSetup, type Spot } from '@game/hunt';
 import { newGame } from '@game/newGame';
 import { mixSeed } from '@game/rng';
 import type { GameState, Way } from '@game/state';
-import { apply, billOf, canHunt, fits, HUNT_LABOUR, truffleCount, type Bill, type Command } from '@game/step';
+import { apply, canHunt, HUNT_LABOUR, truffleCount, type Bill, type Command } from '@game/step';
 import { carryFrom, isOpen, KEY, newProfile, openRun, parseProfile, runsOf, withFeats, withPhotos, withRun, withStars, type Profile, type ProfileStore, type Settings } from '@progress/profile';
 import type { DogName } from '@render/art';
 import type { Frame } from '@render/layout';
@@ -28,11 +28,12 @@ import { Camera, type Taken } from './camera';
 import { newPages } from './pages';
 import { Pull } from './pull';
 import { gaveNow, markOf, searchedNow, whyNot } from './words';
+import { canWork, commandOf, workBill, type Work } from './works';
 
 export type Screen = 'loading' | 'failed' | 'title' | 'play' | 'almanac' | 'settings';
 export type Tab = 'ground' | 'farm' | 'kennel' | 'bank';
 /** What is waiting for blocks to be tapped. */
-export type Held = { readonly job: JobId; readonly blocks: readonly number[]; readonly tree: Tree; readonly stock: Stock } | null;
+export type Held = { readonly job: Work; readonly blocks: readonly number[]; readonly tree: Tree; readonly stock: Stock } | null;
 export interface Outing { readonly hunt: Hunt; readonly lesson: boolean; readonly who: DogName; ready: boolean; /** What was last lifted. */ last: string | null; /** How often the player has gone on with it: led the dog, praised it, or had to lift. A question that was asked before that is no longer open. */ steps: number }
 
 const TICK = 1 / 30, LESS_MOTION = '(prefers-reduced-motion: reduce)';
@@ -43,8 +44,8 @@ const LEAFING_MS = 300;
 /** The keys that the game can be played with. Any other is no sign that somebody does. */
 const PLAYS: readonly string[] = ['Tab', 'Enter', ' ', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
 const freshSeed = (): number => crypto.getRandomValues(new Uint32Array(1))[0] ?? 1;
-const JOB_CUES: Readonly<Record<JobId, CueName>> = { lime: 'spread', top: 'spread', plant: 'plant', soil: 'test', roots: 'test', tend: 'spread', traps: 'plant', clear: 'plant' };
-const DUST: Readonly<Record<JobId, number>> = { lime: 0xfffaf0, top: 0xfffaf0, plant: 0x8a6a48, soil: 0xcfe0dd, roots: 0xcfe0dd, tend: 0x8fb06a, traps: 0x4a3a32, clear: 0x8a6a48 };
+const JOB_CUES: Readonly<Record<Work, CueName>> = { straw: 'spread', lime: 'spread', top: 'spread', plant: 'plant', soil: 'test', roots: 'test', tend: 'spread', traps: 'plant', clear: 'plant' };
+const DUST: Readonly<Record<Work, number>> = { straw: 0xeac04a, lime: 0xfffaf0, top: 0xfffaf0, plant: 0x8a6a48, soil: 0xcfe0dd, roots: 0xcfe0dd, tend: 0x8fb06a, traps: 0x4a3a32, clear: 0x8a6a48 };
 
 const phOf = ({ blocks, season }: GameState, id: number): number | null => { const block = blocks[id]; return block === undefined ? null : expectedPh(block, season); };
 
@@ -346,7 +347,7 @@ export class Game {
     if (state.season !== season) { this.held = null; this.chosen = null; this.way = null; this.below = false; this.sound('season', { pitch: [0, 2, -2, -5][state.season % 4] ?? 0 }); if (seasonOf(state.season) === 'winter') this.tab = 'kennel'; else if (this.tab === 'kennel') this.tab = 'ground'; }
     if (firstTruffle === null && state.firstTruffle !== null) { this.firstEver = true; this.sound('first'); }
     else if (state.phase !== phase) { if (state.phase === 'event' || state.phase === 'lifeline') this.sound('event'); if (state.phase === 'won') this.sound('won'); if (state.phase === 'over') this.sound(state.ending === 'won' ? 'won' : 'lost'); }
-    if (state.season === season && state.cash !== cash && command.type !== 'job') this.sound(state.cash > cash ? 'coin' : 'pay');
+    if (state.season === season && state.cash !== cash && command.type !== 'job' && command.type !== 'straw') this.sound(state.cash > cash ? 'coin' : 'pay');
     const pages = newPages(state, this.profile.pages);
     if (pages.length > 0) { this.fresh = pages[0] ?? null; this.profile = { ...this.profile, pages: [...this.profile.pages, ...pages], unread: [...this.profile.unread, ...pages] }; }
     this.profile = withPhotos(withStars(this.profile, state), state);
@@ -368,11 +369,11 @@ export class Game {
 
   go(tab: Tab): void { this.tab = tab; this.held = null; this.way = null; this.chosen = null; this.sound('tap'); this.#changed(); }
   lift(): void { this.below = !this.below; this.sound('card'); this.#changed(); }
-  hold(job: JobId | null): void { const { state } = this; this.chosen = null; this.held = job === null || state === null ? null : { job, blocks: [], tree: this.held?.tree ?? 'hazel', stock: this.held?.stock ?? 'certified' }; if (job === 'top' || job === 'traps' || job === 'soil' || job === 'roots') this.below = true; else if (job !== null) this.below = false; this.sound('tap'); this.#changed(); }
+  hold(job: Work | null): void { const { state } = this; this.chosen = null; this.held = job === null || state === null ? null : { job, blocks: [], tree: this.held?.tree ?? 'hazel', stock: this.held?.stock ?? 'certified' }; if (job === 'top' || job === 'traps' || job === 'soil' || job === 'roots') this.below = true; else if (job !== null) this.below = false; this.sound('tap'); this.#changed(); }
   choose(of: { readonly tree?: Tree; readonly stock?: Stock }): void { if (this.held !== null) { this.held = { ...this.held, ...of }; this.held = { ...this.held, blocks: this.#within(this.held.blocks) }; this.sound('tap'); this.#changed(); } }
   /** The blocks that what is held can be done on. */
-  get openBlocks(): readonly number[] | null { const { held, state } = this; return held === null || state === null ? null : state.blocks.filter((block) => fits(state, held.job, block)).map(({ id }) => id); }
-  bill(blocks = this.held?.blocks ?? []): Bill { const { held, state } = this; return held === null || state === null ? { labour: 0, cash: 0 } : billOf(state, held.job, blocks.length, held.stock); }
+  get openBlocks(): readonly number[] | null { const { held, state } = this; return held === null || state === null ? null : state.blocks.filter((block) => canWork(state, held.job, block)).map(({ id }) => id); }
+  bill(blocks = this.held?.blocks ?? []): Bill { const { held, state } = this; return held === null || state === null ? { labour: 0, cash: 0 } : workBill(state, held.job, blocks.length, held.stock); }
   /** As many of them as there is labour and money for. */
   #within(blocks: readonly number[]): readonly number[] { const { state } = this, some = [...blocks]; if (state === null) return []; while (some.length > 0) { const { labour, cash } = this.bill(some); if (labour <= state.labour && (cash === 0 || cash <= state.cash)) break; some.pop(); } return some; }
   /** Open blocks that by the last test, and the lime since, are at the most that a top-up goes to, so that one would be money for nothing. Only what the player has been told is looked at. */
@@ -387,7 +388,7 @@ export class Game {
   mark(id: number, on: boolean): void {
     const { held, state } = this, block = state?.blocks[id];
     if (held === null || state === null || block === undefined || held.blocks.includes(id) === on) return;
-    if (!fits(state, held.job, block)) { this.#refuse(whyNot(state, held.job, block)); return; }
+    if (!canWork(state, held.job, block)) { this.#refuse(whyNot(state, held.job, block)); return; }
     const blocks = on ? this.#within([...held.blocks, id]) : held.blocks.filter((other) => other !== id);
     if (blocks.length === held.blocks.length) { this.#refuse(this.bill([...held.blocks, id]).labour > state.labour ? 'No labour for one more block' : 'No money for one more block'); return; }
     this.held = { ...held, blocks }; this.sound('tap', { pitch: on ? blocks.length % 8 : -3 }); this.#changed();
@@ -395,10 +396,10 @@ export class Game {
   doHeld(): void {
     const { held } = this;
     if (held === null || held.blocks.length === 0) return;
-    const { job, blocks, tree, stock } = held;
+    const { job, blocks } = held;
     this.held = null; this.#stage?.puff(blocks, DUST[job]); this.sound(JOB_CUES[job]);
     if (job !== 'soil' && job !== 'roots' && job !== 'traps' && job !== 'top') this.below = false;
-    this.do({ type: 'job', job, blocks, tree, stock });
+    this.do(commandOf(held));
   }
 
   // ---------------------------------------------------------------- the finger on the picture

@@ -345,6 +345,7 @@ describe('the version of a save', () => {
   it('opens the next place as soon as a run has won, whatever version saved it, and counts that run once', () => {
     const won = { ...newGame(5), won: true }, going = withRun(newProfile(), won); expect(isOpen(newProfile(), 'plenty')).toBe(false); expect(isOpen(withRun(newProfile(), newGame(5)), 'plenty')).toBe(false); expect(isOpen(going, 'plenty')).toBe(true);
     for (const [version, held] of [[3, { run: won }], [4, { runs: { gisborne: won }, feats: {} }]] as const) expect(isOpen(parseProfile(JSON.stringify({ ...old, version, bestKg: 0, wins: 0, ...held })).profile, 'plenty'), String(version)).toBe(true);
+    const byBay = { ...newProfile(), feats: { gisborne: { bestKg: 40, wins: 3 } } }; expect(isOpen(byBay, 'canterbury')).toBe(false); expect(isOpen({ ...byBay, feats: { ...byBay.feats, plenty: { bestKg: 40, wins: 1 } } }, 'canterbury')).toBe(true);
     expect(withFeats(going, { ...won, phase: 'over', ending: 'won' }).wins).toBe(1); expect(withFeats(going, won).wins).toBe(1);
   });
   describe('with a run at each of two places', () => {

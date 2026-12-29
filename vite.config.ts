@@ -17,6 +17,13 @@ const listSounds = (): Plugin => ({ name: 'list-sounds', transformIndexHtml: () 
 export const LATER: readonly string[] = ['plenty', 'canterbury'];
 /** What else is listed apart: the wild animals, whose pictures come with the first of them. */
 const APART: readonly string[] = [...LATER, 'wild'];
+/** For trying a place out before it opens: `ORCHARDS=all npm run dev`. It changes the list in the source on its way into the page, so that nothing of it is in the game itself. */
+const openAll = (): Plugin => ({ name: 'open-all', enforce: 'pre', transform: (code, id) => {
+  if (process.env['ORCHARDS'] !== 'all' || !id.endsWith('src/game/content.ts')) return null;
+  const all = code.replace(/(PLACE_IDS: readonly PlaceId\[\] = )\[[^\]]*\]/, '$1Object.keys(PLACES) as PlaceId[]');
+  if (all === code) throw new Error('The list of open places is not where it was');
+  return all;
+} });
 /** Tells the service worker, once everything else is written, which files make up this release and what each must contain. */
 function listRelease(): Plugin {
   return {
@@ -42,7 +49,7 @@ function listRelease(): Plugin {
 export default defineConfig({
   // Relative, so that one build runs from a GitHub Pages folder, a local preview and an app's own files alike.
   base: './',
-  plugins: [react(), tsconfigPaths(), listSounds(), listRelease()],
+  plugins: [openAll(), react(), tsconfigPaths(), listSounds(), listRelease()],
   build: {
     assetsInlineLimit: 0, chunkSizeWarningLimit: 700,
     rollupOptions: {
