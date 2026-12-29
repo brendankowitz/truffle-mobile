@@ -306,6 +306,18 @@ describe('the pictures of a place that is not open from the first', () => {
     await keeper(shelf, one, net('one')).keepPlace('bay'); await keeper(shelf, two, net('two', 'bay-tree-b.webp')).fill();
     expect(await read(keeper(shelf, two, gone), 'index.html')).toBe('two index.html');
   });
+  it('hold up no release when a request for them is never answered, and are not whole for it', async () => {
+    vi.useFakeTimers();
+    try {
+      const shelf = new Shelf(), site = net('two'); let filled = false; await keeper(shelf, one, net('one')).keepPlace('bay');
+      const hangs: typeof fetch = (asked) => (asked as string).endsWith(NEWER) ? new Promise<Response>(() => undefined) : site(asked);
+      const work = keeper(shelf, two, hangs).fill().then(() => { filled = true; }); await vi.advanceTimersByTimeAsync(9_000); expect(filled).toBe(false);
+      await vi.advanceTimersByTimeAsync(1_000); expect(filled).toBe(true); await work;
+      expect(await read(keeper(shelf, two, gone), 'index.html')).toBe('two index.html'); expect(kept(shelf)).toEqual([HILL, TREE]);
+      // The page asks for the place when it starts, and only what is missing is fetched.
+      const later = net('two'); await keeper(shelf, two, later).keepPlace('bay'); expect(askedOf(later)).toEqual([NEWER]); expect(kept(shelf)).toEqual([HILL, TREE, NEWER].sort());
+    } finally { vi.useRealTimers(); }
+  });
   it('go before a new release that does not fit beside them, after the sounds, and come back when there is room', async () => {
     const shelf = new Shelf(), drop = shelf.delete, given: string[] = [], old = keeper(shelf, one, net('one'));
     await old.fill(); await old.keepPlace('bay'); await old.keepSounds();

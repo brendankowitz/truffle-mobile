@@ -236,15 +236,30 @@ The sun, clouds, gusts and the companion on a walk are decoration. They have a c
 | File in `src/render` | What it decides |
 |---|---|
 | `day.ts` | Where the sun stands. A season is one day: it rises as the season opens, and sinks as the labour is used up. It goes from right to left, as it does in New Zealand |
-| `air.ts` | Clouds, gusts, the petals, leaves or snow in them, and a butterfly. All follow from a seed and the time. Only winter looks at the weather, which is no secret then. A cloud hangs over our land, in front of the hills and the poplars, and always has its shadow right below it. Where there is no room for one between the header and the orchard, there is neither cloud nor shadow, and under "Look below" there are none |
+| `air.ts` | Clouds, gusts, the petals, leaves or snow in them, and a butterfly. All follow from a seed and the time. Only winter looks at the weather, which is no secret then, and a storm while its rain is drawn. A cloud hangs over our land, in front of the hills and the poplars, and always has its shadow right below it. Where there is no room for one between the header and the orchard, there is neither cloud nor shadow, and under "Look below" there are none |
 | `stroll.ts` | Where the companion walks. It is never given the orchard. It comes from the shed, goes down the lanes to the gate in front, out to a place before the fence, now and then round the corner to the strip behind it, and home the same way. The gate opens for it and shuts behind it, and it never goes through the fence. It never sits among the trees, because in a hunt that means a truffle |
 | `show.ts` | The orchard behind the title before there is a run. It grows up in 13 parts of 7 seconds and begins again. It shows no lime, water or rings, so it gives no advice |
 | `life.ts` | Puts these together, and has the one still picture for when nothing may move |
+| `rain.ts` | Where each drop of rain falls, and what it hits. See "Rain" |
 | `Heavens.ts`, `Passing.ts` | Draw it: the sky and hills behind the land, and what passes over it. The rays of the sun turn clockwise, once in eight minutes |
 
 - **It never takes a tap**, and the companion stays away while blocks are being picked, while the player looks below, and during a hunt.
 - **With less movement**, asked for in the settings or by the phone, nothing moves, and the same state always gives the same picture.
 - **To spare the battery** the orchard is drawn about 30 times a second at most. Only a hunt gets more. A hidden page stops.
+
+### Rain
+
+Unlike the sun and the clouds, rain shows the weather of the run: in winter, and on the evening of any other season, when it is told. `Orchard.ts` draws it before and behind the land.
+
+- **There are two kinds**, to be told apart at a glance: light rain for "wet", and a storm. How many drops, how far they lean, and how long, fast, thick and strong they are stands in `KINDS` in `rain.ts`.
+- **A drop comes down on the grass, on a tree or a roof, or on an upper edge of the page**, with a small splash. The cut side of the land stays dry, and so does an edge close below another one.
+- **It falls the way that the wind of the visit blows**, as clouds and gusts do: `windOf` in `air.ts`. While a storm is drawn, the trees stand bent the same way, more gusts come, and a drop that sets out in a gust leans further. When its rain is not drawn, nothing tells of a storm.
+- **Rain aimed above the land is far away.** It is drawn behind the land and leaves no splash.
+- **The app measures the page, and the canvas gets only numbers.** `useSurfaces.ts` finds the header, buttons, panels and sheets, and hands over where each lies and how round its corners are. It measures when something comes, goes, changes its size, scrolls or ends a slide, and not for every picture. A new kind of panel gets splashes once it is in `SURFACES` there.
+- **Where a drop ends is worked out once for each fall**, and again when the page or the land changes, and once a second as the trees grow.
+- **With less movement** the lines stand still and nothing splashes. Under "Look below" there is no rain.
+
+The outlines of the shed, the tank, the caravan and the trees at the back are in `rain.ts`, read off the picture of the land by hand. The trees at the back differ from place to place. The trees in the blocks need none, as theirs follow from the size of their pictures.
 
 ### The portraits
 
@@ -372,7 +387,7 @@ Its blocks look old until something is done for them: tending, a top-up of lime 
 
 - **Once the title is up**, it fetches the whole game but the recordings, three files at a time. It goes to work only when all of them are there and match their hashes.
 - **Each release has its own cache**, and a page gets files of one release only, `index.html` too. Otherwise an older game could meet a newer save. Only a recording that has changed and is not on the phone comes to an old window from the newer release. The net is asked only when the phone has lost a file or its storage has not answered for three seconds.
-- **The pictures of the Bay of Plenty** are in a list and a cache of their own, about 1.4 MB. They are fetched once its gate is open, which is the moment a run at Gisborne has won, or when somebody goes there before that is done. Its voices and its song come after them, and a new release brings those that have changed to whoever has them. Only the small picture on its card comes with the game. Without them its card says so and offers another try, and Gisborne never waits for them.
+- **The pictures of the Bay of Plenty** are in a list and a cache of their own, about 1.4 MB. They are fetched once its gate is open, which is the moment a run at Gisborne has won, or when somebody goes there before that is done. Its voices and its song come after them, and a new release brings those that have changed to whoever has them. It waits ten seconds at most for them, so that a request that hangs does not hold it up. Only the small picture on its card comes with the game. Without them its card says so and offers another try, and Gisborne never waits for them.
 - **A new release** is looked for at every start, and when the player comes back to a game that last looked an hour ago or more. It takes over when the game is closed everywhere, or when the player taps "A new version is ready" on the title. It never reloads a game being played.
 - **Old caches go** at a later start, once no other window or release wants them.
 - **Without a worker**, as in some private windows, the game loads as any page does.
@@ -426,7 +441,7 @@ tools/models/bake-all.sh "$PWD/.venv/bin/python" "$PWD/bake"
 .venv/bin/python tools/models/pack.py bake design/art public
 ```
 
-**After a new bake of the land**, look at the outlines of the shed, the tank, the caravan and the hedges in `tests/e2e/life.spec.ts`. They were drawn by hand after the picture, and the test that the companion walks past those things is only as good as they are.
+**After a new bake of the land**, mend the outlines that were drawn by hand after the picture. They stand in two places: `tests/e2e/life.spec.ts` has the shed, the tank, the caravan and the hedges, and the test that the companion walks past those things is only as good as they are. `src/render/rain.ts` has the shed, the tank, the caravan and the trees at the back of each place, and rain splashes in the air where they are wrong.
 
 `JOBS` sets how many bakes run at once, and is 3 if left out. `public` at the end also writes the icons of the app, if they were baked. `bpy` is Blender as a Python package, and each release of it wants one version of Python.
 
