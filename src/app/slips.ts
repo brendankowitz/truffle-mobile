@@ -6,7 +6,8 @@
  * buttons on it. It is for where a finger is held and moved, and no tap costs anything.
  *
  * A press on the land (`data-land`) belongs to the land. A block that is chosen makes the panel grow, and by the time the
- * finger is up a button may lie under it that was not there before. Its click goes to nobody.
+ * finger is up a button may lie under it that was not there before. Its click goes to nobody. One that
+ * no finger made, as from a screen reader, counts none (`detail`), and is let through.
  *
  * Only the times are compared. A timer that comes late therefore holds nobody up.
  */
@@ -70,7 +71,7 @@ export class Slips {
     page.addEventListener('click', (event) => {
       const from = this.#press !== null && (this.#press.held || this.#after.has(event.timeStamp)) ? this.#press : null;
       this.#press = null; this.#click = { event, made: from?.made ?? event.timeStamp };
-      if (from?.early === true || (from?.land === true && !isLand(event.target)) || this.#pause.has(event.timeStamp)) { event.preventDefault(); event.stopImmediatePropagation(); }
+      if (from?.early === true || (from?.land === true && event.detail > 0 && !isLand(event.target)) || this.#pause.has(event.timeStamp)) { event.preventDefault(); event.stopImmediatePropagation(); }
     }, first);
     return () => { stop.abort(); clearTimeout(this.#timer); page.documentElement.removeAttribute('data-settling'); this.#page = null; };
   }
