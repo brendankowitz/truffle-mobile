@@ -84,7 +84,7 @@ def twig(turned):
 
 # ---------------------------------------------------------------- the weka
 def weka(pose, camera):
-    s = dict(face=dict(pitch=.20, neck=(.110, .225), look=-.24, nod=.02, tilt=.20, step=.05), away=dict(pitch=.05, neck=(.215, .130), look=-.12, nod=-.05, tilt=0, step=.105), own=dict(pitch=-.20, neck=(.225, -.075), look=-.16, nod=-.62, tilt=.10, step=.06))[pose]
+    s = dict(face=dict(pitch=.20, neck=(.110, .225), look=.46, nod=.04, tilt=.10, step=.05), away=dict(pitch=.05, neck=(.215, .130), look=-.12, nod=-.05, tilt=0, step=.105), own=dict(pitch=-.20, neck=(.225, -.075), look=-.16, nod=-.62, tilt=.10, step=.06))[pose]
     B = turn(np.eye(3), y=s['pitch']); mid = V(0, 0, .345); chest = mid + B[0] * .135 + B[2] * .010; skull = chest + V(s['neck'][0], 0, s['neck'][1]); H = turn(np.eye(3), z=s['look'], y=s['nod'], x=s['tilt']); R = .090
     solids = [egg(mid - B[0] * .02, (.235, .150, .152), B, k=.05), egg(chest, (.130, .124, .128), B, k=.06), limb(chest + unit(skull - chest) * .05, skull - H[0] * .015, .092, .054, k=.06, tag=3), egg(skull, (R * 1.18, R * .92, R * .95), H, k=.035, tag=1),
               limb(mid - B[0] * .16 + B[2] * .02, mid - B[0] * .30 + B[2] * .015, .085, .030, k=.05)]
