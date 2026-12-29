@@ -8,6 +8,7 @@ import { billOf, canHunt, fits, HUNT_LABOUR } from '@game/step';
 import { canStraw, isLow } from '@game/water';
 import { CALLED } from '../story/companions';
 import type { Person } from '../story/people';
+import { OUTLOOK_WORDS } from '../story/water';
 import { count, dollars, huntOn } from './words';
 
 export interface Advice { readonly who: Person; readonly line: string; /** For whoever taps. */ readonly more: string; /** Good news or a joke, which whoever says it may smile at. All else is told with a straight face, so a line that nobody thought about hurts nobody. */ readonly glad: boolean }
@@ -51,9 +52,9 @@ export function adviceFor(state: GameState): Advice {
   // Such an orchard is judged only as the year closes, and until then every bill can undo it.
   if (goal === null && !state.won && goalMet(state)) return say('okafor', 'It has all come back. Now it has to hold until the winter ends.', 'I count it when the year closes. What you spend before then counts against you.', true);
   if (when === 'autumn' && year >= 5 && state.signed === 0 && state.bestKg > 0) return say('okafor', 'The restaurants are signing for winter. How much will you promise?', 'They pay the full market price. The broker pays 70%. If you come up short, you pay for what is missing. Last winter’s harvest is a fair guide. Rings are not: they come a year or two before the fruit.');
-  // Water comes up once there are trees with a crop to lose. In spring until the offer is made, and in summer only when it is likely to be dry.
+  // Water comes up once there are trees with a crop to lose. In spring until the offer is made, but not when a dry summer is unlikely, as then buying does not pay. In summer only when it is likely to be dry.
   if (water !== null && planted.some((block) => ageOf(block, season) >= 3)) {
-    if (when === 'spring' && water.bid === null) return say('pip', `A dry summer is ${(['unlikely', 'as likely as most', 'likely'] as const)[water.outlook]}. How much water will you buy?`, `You can make one offer a spring. A higher one wins more often, and you pay only if it wins.${isLow(water) ? ` The river is low, so a lot waters ${WATER.low.lot} blocks and costs more.` : ''}`);
+    if (when === 'spring' && water.bid === null && water.outlook > 0) return say('pip', `A dry summer is ${OUTLOOK_WORDS[water.outlook]}. How much water will you buy?`, `You can make one offer a spring. A higher one wins more often, and you pay only if it wins.${isLow(water) ? ` The river is low, so a lot waters ${WATER.low.lot} blocks and costs more.` : ''}`);
     const open = blocks.filter((block) => canStraw(state, block)).length, [none, some] = WATER.bears.hazel;
     if (when === 'summer' && water.outlook === 2 && open > 0 && state.labour > 0) return say('pip', `${count(open, 'block has', 'blocks have')} no water. Straw helps ${open === 1 ? 'it' : 'them'} through a dry summer.`, `One labour and ${dollars(WATER.straw.cost)} cover ${WATER.straw.blocks} blocks. A thirsty hazel under straw keeps about ${Math.round(100 * some)}% of its crop instead of ${Math.round(100 * none)}%.`);
   }

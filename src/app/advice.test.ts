@@ -276,9 +276,9 @@ describe('where the ground is good and water is bought', () => {
   });
   it('asks for an offer each spring once there is a crop to lose, until one is made', () => {
     const spring = (outlook: 0 | 1 | 2, more: (state: GameState) => void = () => undefined, season = 16) => (state: GameState): void => { grown(state, season); if (state.water !== null) state.water.outlook = outlook; more(state); };
-    expect(([0, 1, 2] as const).map((outlook) => asked(spring(outlook)).line)).toEqual(['unlikely', 'as likely as most', 'likely'].map((word) => `A dry summer is ${word}. How much water will you buy?`));
+    expect(([1, 2] as const).map((outlook) => asked(spring(outlook)).line)).toEqual(['possible', 'likely'].map((word) => `A dry summer is ${word}. How much water will you buy?`));
     expect(asked(spring(2)).more).not.toMatch(/river/); expect(asked(spring(2, ({ water }) => { if (water !== null) water.dry = 1; })).more).toMatch(/The river is low, so a lot waters 3 blocks and costs more\.$/);
-    for (const quiet of [spring(2, rested), spring(2, undefined, 4)]) expect(asked(quiet).line).not.toMatch(/How much water/);
+    for (const quiet of [spring(0), spring(2, rested), spring(2, undefined, 4)]) expect(asked(quiet).line).not.toMatch(/How much water/);
   });
   it('names the straw when a dry summer is likely, for blocks without water, and what it is worth', () => {
     const summer = (outlook: 0 | 1 | 2, watered: number) => (state: GameState): void => { grown(state, 17); if (state.water !== null) { state.water.outlook = outlook; state.water.watered = state.blocks.slice(0, watered).map(({ id }) => id); } };
