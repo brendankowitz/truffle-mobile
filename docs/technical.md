@@ -296,7 +296,7 @@ Everything is in one entry of `localStorage`, `trufflewick.profile.1`: the open 
 
 ### Versions
 
-Saves are written as version 4. Version 1 is what the first release wrote, version 2 came with the companions, version 3 with a winter that goes block by block, and version 4 with places. Each older version has a step of its own in `profile.ts`, and `runOf` takes them in turn: 1 to 2, 2 to 3, then 3 to 4.
+Saves are written as version 5. Version 1 is what the first release wrote, version 2 came with the companions, version 3 with a winter that goes block by block, version 4 with places, and version 5 with the Bay of Plenty. Each older version has a step of its own in `profile.ts`, and `runOf` takes them in turn: 1 to 2, 2 to 3, then 3 to 4. Version 5 changes nothing in an older save. It only keeps an older release from dropping a run at a place that it does not know.
 
 From version 1, `fromFirst` adds:
 
@@ -343,7 +343,7 @@ A window left open from before an update still writes the older version. Two rul
 
 ### Places
 
-An orchard stands at a place, and there is one: Gisborne. What belongs to it is data in three layers, all by the same `PlaceId`:
+An orchard stands at a place: Gisborne or the Bay of Plenty, which opens after a win at Gisborne (`isOpen`). What belongs to it is data in three layers, all by the same `PlaceId`:
 
 | What | Where |
 |---|---|
@@ -352,6 +352,14 @@ An orchard stands at a place, and there is one: Gisborne. What belongs to it is 
 | Pictures | `design/art/<place>-<name>.webp`, taken by `pictureOf` in place of the shared `<name>.webp` where there is one. The faces, icons and animals are always the shared ones |
 
 Which place is open belongs to the profile (`place`), and a run knows its own. The rules never ask what is open. The Almanac, the settings, the notebook, and the money, name and dog that a run leaves to the next are shared by all places.
+
+**The title** shows a card for each place, the last one played first (`Places.tsx`). The canvas itself lies behind the card in the middle: `Game` tells the stage where the opening is, and `fitOf` lays the whole land into it. While the row is swiped, the card shows a picture of what the canvas last showed, or the small one from `design/cards`, which `tools/cards.py` puts together. A locked place can be looked at, but its pictures are not loaded. At another place the pictures of the one before are freed. In Chromium the graphics card held about 18 MB of pictures on the title, 20 after six changes, and 26 at the most in between.
+
+**The Bay of Plenty** has rules of its own only in what stands there at the start and in its goal:
+
+- **Every block carries grown trees, and nothing is known of them.** Each is one of four kinds, all of them in every run: good roots in sour ground (2 blocks), good roots that are nearly all of one mating type (4), winter truffle on most roots (7), and hardly any roots (7). `planted` lies before season 0, and `stock` is null, as nobody knows the nursery.
+- **It has to earn back all that was put into it**, with the loan paid. The price is the first cost in the books. A loan is not earned, and neither is the money of a Lifeline. It is judged when a year closes.
+- **No storm** is set in a summer or in the first year.
 
 ## Without a net
 
@@ -506,6 +514,20 @@ What it shows:
 - **No companion is a wrong choice.** Over several draws of 3,200 other seeds, a learner who plants only hazel won about 82% with Mudge, and within about a point of that with any of the others. The piglet is furthest behind, with about 3% less truffle and 4% less cash in year 10. A late buyer sees the difference sooner: for one who brings the companion home in the spring of year 5, that winter's harvest is 12% above Mudge's with the dachshund, 14% with the piglet, 2% with the cavalier, and 1% below with the beagle.
 - **The piglet is hard on a player who is slow to praise**, which the table cannot show, because it gives every companion the same score for the hunt. In 1,000 runs with the mornings really walked, the same learner, always taking seven seconds, won 78% with the piglet and 88% with Mudge. That is a script that finds every truffle, which people will not, so trust the direction more than the figures. One who took a second and a half won 86% and 88%. "Patient animals" in the settings takes the wait away.
 - **The Lifeline is not at 30% for a script that errs like a beginner.** It is at 95% for the first-timer. That says how hard those habits are punished, not how often people will have them.
+
+**The Bay of Plenty**, 120 orchards each, from `REPORT=1`. The players are in `tests/balance/bay.ts` and go by `known` alone. The money is what the orchard has earned back beyond all costs: for the tenth from below, the middle one and the tenth from above.
+
+| Player | Wins | In year | Earned back |
+|---|---|---|---|
+| Tests all blocks, acts on it, hires a dog | 91% | 8.1 | $1,000, $33,000, $70,000 |
+| The same, with a dog of their own | 100% | 7.6 | $25,000, $61,000, $110,000 |
+| Tests all, and replants four of the hopeless blocks | 87% | 8.3 | −$4,000, $32,000, $76,000 |
+| Learner: half the tests a year late, half as good at lessons, a dog of their own | 81% | 8.5 | −$9,000, $22,000, $56,000 |
+| Rescues all, tests nothing | 11% | 9.0 | −$49,000, −$27,000, $1,000 |
+| Replants all, tests nothing | 0% | | |
+| Hunts and does nothing else, or does nothing at all | 0% | | |
+
+It lasts as long as Gisborne. In eight years after the first a replanted block does not earn what it costs, and those who start some blocks again won less often than those who left them.
 
 **Does irrigation pay?** On hazel, yes, unless the summers are kind. This compares cash less all debts at the end, for the careful grower with and without it, over 2,400 other seeds:
 
