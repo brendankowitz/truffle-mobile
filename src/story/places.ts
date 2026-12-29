@@ -14,7 +14,7 @@ export interface PlaceWords {
   readonly opening: readonly string[]; readonly voice?: VoiceId;
   /** Mags Hale's page on it, from the notebook called Patient Ground. */
   readonly mags: readonly string[];
-  readonly endings: Readonly<Record<Ending, { readonly title: string; readonly who: Person; readonly said: string; readonly told: string; readonly voice?: VoiceId; /** The same, for whoever owes the bank nothing. */ readonly clear?: { readonly said: string; readonly told: string } }>>;
+  readonly endings: Readonly<Record<Ending, { readonly title: string; readonly who: Person; readonly said: string; readonly told: string; readonly voice?: VoiceId; /** The same, for whoever owes the bank nothing and only had too few good winters. */ readonly clear?: { readonly said: string; readonly told: string } }>>;
 }
 const GISBORNE: PlaceWords = {
   name: 'Gisborne', problem: 'Bare ground and a loan',
