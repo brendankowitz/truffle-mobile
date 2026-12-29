@@ -13,8 +13,8 @@ FRAMES = json.loads((HERE / 'art/frames.json').read_text())
 SIZE, OWN, FINE = 750, (250, 236), 3
 HALF, ACROSS, ALONG = (42, 26), 4, 5
 KINDS = {'land': (2, 250, 236), 'tile': (3, 46, 30), 'tree': (3, 52, 82), 'pond': (3, 46, 32)}
-# In the grass before the blocks on the right.
-POND = (112, 54)
+# In the grass before the fence in front, between the gate and the near corner, where neither the companion nor the farm needs the room.
+POND = (-53, 117)
 FOUND = {2: 'oak-3', 4: 'hazel-0', 6: 'hazel-2', 8: 'hazel-3', 11: 'oak-2', 13: 'hazel-1', 15: 'oak-1', 17: 'hazel-3'}
 
 
