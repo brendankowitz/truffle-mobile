@@ -206,7 +206,7 @@ const SCREENS = {
   'the camera, one moment at a time': [`${sheet('The camera')} [data-testid=wait]`, (page, more) => bird(false, 'visitor', 'aim')(page, { ...more, settings: { ...newProfile().settings, ...more.settings, patient: true } })],
   'the camera, asking whether to leave': [`${sheet('The camera')} :text("It goes too")`, (page, more) => bird(false, 'visitor', 'aim', 'leave')(page, { ...more, settings: { ...newProfile().settings, ...more.settings, patient: true } })],
   'a picture': [`${sheet('The picture')} [data-testid=paid]`, bird(true, 'visitor', 'aim', 'shoot')],
-  'the Almanac, with pictures of every animal': [`${sheet('Almanac')} .album article:nth-of-type(6)`, (page, more) => title(null, (one) => press(one, /^Almanac/))(page, { ...EVERY_PAGE, ...more, photos: Object.fromEntries(KINDS.map((kind, i) => [kind, { marks: 2, seed: i * 7 + 2, at: i, close: i % 2 === 0 }])) })],
+  'the Almanac, with pictures of every animal': [`${sheet('Almanac')} .album article:nth-of-type(7)`, (page, more) => title(null, (one) => press(one, /^Almanac/))(page, { ...EVERY_PAGE, ...more, photos: Object.fromEntries(KINDS.map((kind, i) => [kind, { marks: 2, seed: i * 7 + 2, at: i, close: i % 2 === 0 }])) })],
   'the title, for the first time': ['[data-testid=start]:has-text("Open the gate")', title(null)],
   'the title, with a run and unread pages': ['main:has([data-testid=continue]) [aria-label="2 new pages"]', (page, more) => title('tested')(page, { ...EVERY_PAGE, ...more })],
   'the title, with a run that is over': ['[data-testid=continue]:has-text("How it ended")', finished],

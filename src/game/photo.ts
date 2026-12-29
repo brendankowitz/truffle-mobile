@@ -1,6 +1,6 @@
 /** The animals that come by, and the one picture that can be taken of each. */
 import { isWhole } from './check';
-import { KINDS, PHOTO, VISITS, yearOf } from './content';
+import { PHOTO, PLACES, VISITS, yearOf, type Kind } from './content';
 import { createRng, mixSeed } from './rng';
 import { book, type GameState, type Photo, type Wild } from './state';
 
@@ -43,7 +43,7 @@ export function visits(state: GameState): void {
   if (state.event !== null) return;
   const must = wild.empty >= VISITS.atMost && yearOf(season) < VISITS.untilYear, chance = rng.next(), old = rng.next(), which = rng.next();
   if (wild.last === season - 1 || (!must && chance >= VISITS.chance)) { wild.empty += 1; return; }
-  const fresh = KINDS.filter((kind) => wild.photos[kind] === undefined), known = KINDS.filter((kind) => wild.photos[kind] !== undefined), from = fresh.length > 0 && (known.length === 0 || old < VISITS.fresh) ? fresh : known, kind = from[Math.floor(which * from.length)];
+  const lives: readonly Kind[] = PLACES[state.place].wild, fresh = lives.filter((kind) => wild.photos[kind] === undefined), known = lives.filter((kind) => wild.photos[kind] !== undefined), from = fresh.length > 0 && (known.length === 0 || old < VISITS.fresh) ? fresh : known, kind = from[Math.floor(which * from.length)];
   if (kind === undefined) return;
   wild.visit = { kind, seed: mixSeed(mixSeed(seed, 9_002), season) }; wild.last = season; wild.empty = 0;
 }

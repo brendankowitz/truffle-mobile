@@ -15,6 +15,10 @@ export type Goal = { readonly kind: 'winter'; readonly kg: number } | { readonly
 type Span = readonly [from: number, to: number];
 /** A block as it is found. Every run has `of` of each kind, in a new order. `side` is how far its mating lies from the middle, to either side. */
 export interface Found { readonly of: number; readonly ph: Span; readonly roots: Span; readonly rival: Span; readonly side: Span }
+/** The wild animals that come by, and are only looked at. Which of them live at a place is a thing of the place. */
+export const KINDS = ['fantail', 'kereru', 'tui', 'pukeko', 'kingfisher', 'shelduck', 'weka'] as const;
+export type Kind = (typeof KINDS)[number];
+
 /** What the rules of a place have of their own. */
 export interface Place {
   /** Year 0 is for the ground, and is one of them. */
@@ -23,6 +27,8 @@ export interface Place {
   readonly goal: Goal;
   /** What the three stars are for: won by the end of that year, so many kilograms in one winter, and won with no more blocks worked on than that. */
   readonly stars: { readonly early: number; readonly full: number; readonly small: number };
+  /** The wild animals that come by there. */
+  readonly wild: readonly Kind[];
   /** What the orchard itself costs. It is the first line in the books. */
   readonly price: number;
   /** What stands there already, or null for bare ground: how old the trees are, and what can be the matter with a block. */
@@ -37,13 +43,13 @@ export interface Place {
 }
 /** Ten orchard years, as in the ledgers of the design. */
 const GISBORNE = {
-  years: 11, goal: { kind: 'winter', kg: 20 }, stars: { early: 8, full: 50, small: 10 }, price: 0, found: null, cash: 40_000, loan: 30_000, ground: { ph: 6.0, spread: 0.25, water: 58 },
+  years: 11, goal: { kind: 'winter', kg: 20 }, stars: { early: 8, full: 50, small: 10 }, wild: ['fantail', 'kereru', 'tui', 'pukeko', 'kingfisher', 'shelduck'], price: 0, found: null, cash: 40_000, loan: 30_000, ground: { ph: 6.0, spread: 0.25, water: 58 },
   weather: { spring: [['fair', 0.6], ['wet', 0.9], ['storm', 1]], summer: [['dry', 0.3], ['fair', 0.72], ['wet', 1]], autumn: [['fair', 0.6], ['wet', 0.9], ['storm', 1]], winter: [['still', 0.5], ['frost', 0.75], ['wet', 1]] },
   storms: [14, 15, 18, 19, 22],
 } as const satisfies Place;
 /** Old trees that nobody looked after. Nobody can tell the four kinds of block apart by their looks. */
 const PLENTY = {
-  years: 11, goal: { kind: 'earned' }, stars: { early: 7, full: 35, small: 5 }, price: 125_000, cash: 120_000, loan: 30_000, ground: { ph: 6.5, spread: 0.2, water: 62 },
+  years: 11, goal: { kind: 'earned' }, stars: { early: 7, full: 35, small: 5 }, wild: ['fantail', 'kereru', 'tui', 'pukeko', 'kingfisher', 'weka'], price: 125_000, cash: 120_000, loan: 30_000, ground: { ph: 6.5, spread: 0.2, water: 62 },
   found: { age: [12, 16], oaks: 0.35, states: [
     // Good roots in sour ground.
     { of: 2, ph: [6.6, 6.9], roots: [45, 65], rival: [0, 0], side: [0, 12] },
@@ -136,9 +142,6 @@ export type Lifeline = keyof typeof LIFELINES;
 export const seasonOf = (season: number): Season => SEASONS[season % 4] ?? 'spring';
 export const yearOf = (season: number): number => Math.floor(season / 4);
 
-/** The wild animals that come by, and are only looked at. */
-export const KINDS = ['fantail', 'weka', 'ruru', 'kereru', 'pukeko', 'tui'] as const;
-export type Kind = (typeof KINDS)[number];
 export const VISITS = {
   /** Never two seasons running. After that this often, and for certain after so many empty ones while the orchard is young. */
   chance: 0.45, atMost: 3, untilYear: 5,

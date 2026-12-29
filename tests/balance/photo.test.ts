@@ -1,6 +1,6 @@
 /** What pictures bring to people who take them, and that nobody wins by them. */
 import { expect, it } from 'vitest';
-import { KINDS, PHOTO } from '@game/content';
+import { KINDS, PHOTO, PLACES } from '@game/content';
 import { marksOf, momentsOf, worthOf } from '@game/photo';
 import { mixSeed } from '@game/rng';
 import { momentWords } from '../../src/app/words';
@@ -18,7 +18,7 @@ it.each([['the learner', 'gisborne', () => LEARNER], ['the careful player', 'gis
   const run = (hand: Hand | null): { readonly won: number; readonly money: number } => { let won = 0, money = 0; for (let i = 0; i < 400; i += 1) won += Number(play(i * 977 + 5, (make as () => Habits)(), hand === null ? undefined : shoots(hand, (paid) => { money += paid; }), place).state.won); return { won: won / 4, money: money / 400 }; };
   const none = run(null), any = run(HANDS.any), patient = run(HANDS.patient);
   for (const { won } of [any, patient]) expect(won - none.won).toBeLessThanOrEqual(3);
-  expect(any.money).toBeGreaterThan(350); expect(any.money).toBeLessThan(600); expect(patient.money).toBeGreaterThan(750); expect(patient.money).toBeLessThan(KINDS.length * 4 * PHOTO.mark);
+  expect(any.money).toBeGreaterThan(350); expect(any.money).toBeLessThan(600); expect(patient.money).toBeGreaterThan(750); expect(patient.money).toBeLessThan(PLACES[place].wild.length * 4 * PHOTO.mark);
 }, 120_000);
 it('has words for every moment of every kind, and other words for other moments', () => {
   const all = new Map([...Array(500).keys()].flatMap((seed) => momentsOf(seed)).map((one) => [JSON.stringify(one), one] as const)); expect(all.size).toBe(12);

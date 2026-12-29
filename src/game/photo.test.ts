@@ -1,6 +1,6 @@
 /** The animals that come by, and the one picture of each. */
 import { describe, expect, it } from 'vitest';
-import { KINDS, PHOTO, VISITS, yearOf, type Kind } from './content';
+import { KINDS, PHOTO, PLACES, VISITS, yearOf, type Kind } from './content';
 import { newGame } from './newGame';
 import { marksOf, momentsOf, paysFor, scares, worthOf, type Shot } from './photo';
 import type { GameState } from './state';
@@ -70,9 +70,9 @@ describe('a visit', () => {
   it('changes nothing but itself, whether it is looked at or not', () => {
     for (let seed = 1; seed <= 60; seed += 1) { const left = seasons(seed), gone = seasons(seed, (state) => { apply(state, { type: 'photo', nearer: null, at: null }); }); expect({ ...gone.state, wild: null }).toEqual({ ...left.state, wild: null }); expect(gone.met).toEqual(left.met); }
   });
-  it('is mostly by a kind that has not been photographed yet, and brings all six in time', () => {
+  it('is mostly by a kind that has not been photographed yet, and brings all that live at a place, and nobody else', () => {
     let fresh = 0, both = 0; const kinds = new Set<Kind>();
-    for (let seed = 1; seed <= 300; seed += 1) { const { state, met } = seasons(seed, (now) => { apply(now, { type: 'photo', nearer: null, at: 0 }); }); let known = 0; for (const { kind, seen } of met) if (kind !== null) { kinds.add(kind); if (known > 0 && known < KINDS.length) { both += 1; if (!seen) fresh += 1; } if (!seen) known += 1; } expect(Object.keys(state.wild.photos)).toHaveLength(known); }
+    for (let seed = 1; seed <= 300; seed += 1) { const { state, met } = seasons(seed, (now) => { apply(now, { type: 'photo', nearer: null, at: 0 }); }); for (const { kind } of met) if (kind !== null) expect(PLACES[state.place].wild).toContain(kind); let known = 0; for (const { kind, seen } of met) if (kind !== null) { kinds.add(kind); if (known > 0 && known < PLACES[state.place].wild.length) { both += 1; if (!seen) fresh += 1; } if (!seen) known += 1; } expect(Object.keys(state.wild.photos)).toHaveLength(known); }
     expect([...kinds].sort()).toEqual([...KINDS].sort()); expect(Math.abs(fresh / both - VISITS.fresh)).toBeLessThan(0.05);
   });
   it('never takes money, whatever is pressed', () => { for (let seed = 1; seed <= 20; seed += 1) randomRun(seed, (state, command) => { const { cash } = state; apply(state, command); if (command.type === 'photo') { expect(state.cash).toBeGreaterThanOrEqual(cash); expect((state.cash - cash) % PHOTO.mark).toBe(0); } }); });
