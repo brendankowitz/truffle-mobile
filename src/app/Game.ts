@@ -1,6 +1,7 @@
 /** Runs everything outside the interface: which screen is up, what is saved, what is held, and what is on the canvas. */
 import { isRecord, isWhole } from '@game/check';
 import { COSTS, GROUND, PLACE_IDS, PLACES, seasonOf, type Companion, type JobId, type Place, type PlaceId, type Season, type Stock, type Tree, type Lifeline } from '@game/content';
+import { isStory } from '@game/events';
 import { findRate, NATURE, type Nature } from '@game/dog';
 import { expectedPh, cropOf } from '@game/ground';
 import { FIELD, newHunt, praise, pull, resultOf, stepHunt, type Hunt, type HuntEvent, type HuntSetup, type Spot } from '@game/hunt';
@@ -248,7 +249,7 @@ export class Game {
     if (state === null || this.screen !== 'play' || this.outing !== null) return null;
     if (this.letter) return PLACE_WORDS[state.place].voice ?? null;
     if (this.firstEver) return 'first';
-    if (state.phase === 'event') return state.event?.step === 'ask' ? state.event.id : null;
+    if (state.phase === 'event') return state.event?.step === 'ask' && !isStory(state.event.id) ? state.event.id : null;
     if (state.phase === 'lifeline') return 'lifeline';
     const ending = state.phase === 'won' ? 'won' : state.phase === 'over' ? state.ending : null;
     return ending === null ? null : PLACE_WORDS[state.place].endings[ending].voice ?? null;

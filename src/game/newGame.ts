@@ -20,7 +20,7 @@ export function newGame(seed: number, carry: Carry = NOTHING, place: PlaceId = '
     version: 1, place, seed: seed >>> 0, rng: mixSeed(seed, 1), season: 0, phase: 'work', labour: LABOUR, cash: cash + loan + carry.cash, loan, owed: 0, rating: 'B', strikes: 0, goodYears: 0,
     reputation: REPUTATION + carry.reputation, blocks: [], fence: false, irrigation: false, dog: carry.mudge ? oldFriend(carry.who) : null, sky: 'fair',
     late: slow < 0.62 ? 0 : slow < 0.9 ? 1 : 2, storm: stormy < 0.5 ? storms[Math.floor(when * storms.length)] ?? null : null, wild: NO_VISITS(), farm: NO_FARM(), dryYear: false, market: 1, signed: 0, worked: 0, tours: 0, hunted: [], sold: false, start: null, ferris: null, crop: null, luck: 1,
-    event: null, seen: [], cards: [], dealt: [], perks: { limeHalf: false, treesOff: false, labour: 0, rain: 0, chef: false, forecast: null, tours: 0, noInterest: false }, news: [], tale: [],
+    event: null, seen: [], lastEvent: null, later: [], takings: 0, cards: [], dealt: [], perks: { limeHalf: false, treesOff: false, labour: 0, rain: 0, chef: false, forecast: null, tours: 0, noInterest: false }, news: [], tale: [],
     years: [{ year: 0, kg: 0, income: 0, costs: 0, borrowed: 0, repaid: 0, cash: cash + loan }], bestKg: 0, firstTruffle: null, lifeline: null, won: false, ending: null,
   };
   for (let id = 0; id < BLOCKS; id += 1) state.blocks.push(newBlock(state, id));

@@ -181,3 +181,24 @@ export const FARM = {
   /** What the stand gets for postcards of a picture, for each thing that the paper pays for. */
   card: 5,
 } as const;
+
+/** The smaller events, in the order of the plan. Their rules are in stories.ts. */
+export const STORY_IDS = ['gale', 'slip', 'pigeon', 'gaveUp', 'survey', 'load', 'tin', 'roots', 'visitors', 'broker', 'promise', 'lunch', 'guests', 'wet', 'bottle', 'chef', 'gaston'] as const;
+export type StoryId = (typeof STORY_IDS)[number];
+export const STORY = {
+  /** How often one comes when one fits, and after how many quiet seasons it is certain. */
+  chance: 0.3, atMost: 3,
+  /** One step of the good name. */
+  fame: 0.5,
+  /** What friends save after a storm, and what the poles and the slip cost. */
+  friends: 500, poles: 250, slide: 500,
+  rescue: 40, tip: 150, tools: 100,
+  /** The blocks whose roots are tested for nothing. */
+  tests: 4,
+  load: { cost: 50, blocks: 3, ph: 0.1, upTo: 7.6, favour: 150 },
+  tin: { shut: 200, open: 250 },
+  /** Night visitors: the takings of a winter that bring them, what keeps them out, how often they come otherwise, and their share. */
+  raid: { from: 4_000, gate: 600, chance: 0.4, share: 0.08 },
+  dusk: 400, promise: { today: 300, chance: 0.2, kept: 1_000, broken: 125 }, lunch: { cook: 100, show: 200 }, guests: { back: 100, hide: 60 },
+  wet: { drains: 500, share: 0.1 }, bottle: 600, chef: { ugly: 100, best: 400 }, pig: 100,
+} as const;

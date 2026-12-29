@@ -2,6 +2,7 @@
 import { isWhole } from './check';
 import { FARM, PHOTO, PLACES, VISITS, yearOf, type Kind } from './content';
 import { createRng, mixSeed } from './rng';
+import { pigeonIsDue } from './stories';
 import { book, type GameState, type Photo, type Wild } from './state';
 
 export interface Moment { /** All of it is in the frame. */ readonly whole: boolean; readonly facing: boolean; /** Busy with what its kind does. */ readonly doing: boolean; /** Looks up at whoever is there, and so faces them. */ readonly wary: boolean }
@@ -43,9 +44,9 @@ export function visits(state: GameState): void {
   wild.visit = null;
   // A season with an event has enough to ask, and does not count as an empty one. Nor does one with honey to take, as there is one thing for the hands in a season.
   if (state.event !== null || state.farm.frames !== null) return;
-  const must = wild.empty >= VISITS.atMost && yearOf(season) < VISITS.untilYear, chance = rng.next(), old = rng.next(), which = rng.next();
+  const back = state.later.some((owed) => pigeonIsDue(state, owed)), must = back || (wild.empty >= VISITS.atMost && yearOf(season) < VISITS.untilYear), chance = rng.next(), old = rng.next(), which = rng.next();
   if (wild.last === season - 1 || (!must && chance >= VISITS.chance)) { wild.empty += 1; return; }
-  const lives: readonly Kind[] = PLACES[state.place].wild, fresh = lives.filter((kind) => wild.photos[kind] === undefined), known = lives.filter((kind) => wild.photos[kind] !== undefined), from = fresh.length > 0 && (known.length === 0 || old < VISITS.fresh) ? fresh : known, kind = from[Math.floor(which * from.length)];
+  const lives: readonly Kind[] = PLACES[state.place].wild, fresh = lives.filter((kind) => wild.photos[kind] === undefined), known = lives.filter((kind) => wild.photos[kind] !== undefined), from = fresh.length > 0 && (known.length === 0 || old < VISITS.fresh) ? fresh : known, kind = back ? 'kereru' : from[Math.floor(which * from.length)];
   if (kind === undefined) return;
   wild.visit = { kind, seed: mixSeed(mixSeed(seed, 9_002), season) }; wild.last = season; wild.empty = 0;
 }
