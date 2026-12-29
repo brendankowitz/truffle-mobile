@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { chancesOf, crownOf, dropAt, edgeAt, grassAt, meet, specksOf, standing, type Drop, type Fall, type Shower, type Surface } from './rain';
+import { chancesOf, crownOf, dropAt, edgeAt, grassAt, KINDS, meet, specksOf, standing, type Drop, type Fall, type Shower, type Surface } from './rain';
 
 const button: Surface = { x: 20, y: 600, w: 350, h: 60, round: 16, airy: false }, under: Surface = { ...button, y: 670 }, head: Surface = { ...button, y: 10, h: 90, airy: true };
-const ground = { x: 195, y: 330, scale: 0.8, stands: standing('gisborne') }, shower: Shower = { w: 390, h: 844, lean: 14, surfaces: [head, button, under], ground };
+const ground = { x: 195, y: 330, scale: 0.8, stands: standing('gisborne') }, shower: Shower = { w: 390, h: 844, kind: KINDS.storm, surfaces: [head, button, under], ground };
 /** Every drop of a storm, at many moments. */
-const all = (of: Shower): readonly Drop[] => Array.from({ length: 400 }, (_, t) => Array.from({ length: 90 }, (__, i) => dropAt(i, t * 0.05, of))).flat();
+const all = (of: Shower): readonly Drop[] => Array.from({ length: 400 }, (_, t) => Array.from({ length: of.kind.drops }, (__, i) => dropAt(i, t * 0.05, of))).flat();
 const splashes = (of: Shower): readonly NonNullable<Drop['splash']>[] => all(of).flatMap(({ splash }) => (splash === null ? [] : [splash]));
 
 describe('Where the rain lands', () => {
@@ -25,6 +25,11 @@ describe('Where the rain lands', () => {
     for (const { far, line, splash } of all(shower)) { if (far) expect(splash).toBeNull(); if (line !== null && splash !== null) expect(line.toy).toBeLessThanOrEqual(splash.y + 0.01); }
   });
   it('keeps to the page when the land is not to be seen', () => { expect(new Set(splashes({ ...shower, ground: null }).map(({ on }) => on))).toEqual(new Set(['edge'])); });
+  it('is lighter without a storm: fewer drops that fall nearly straight, and still land on the ground and the edges', () => {
+    const light = { ...shower, kind: KINDS.wet }, slant = (of: Shower): number => { const lines = all(of).flatMap(({ line }) => (line === null || line.toy - line.y < 1 ? [] : [(line.x - line.tox) / (line.toy - line.y)])); return Math.max(...lines); };
+    expect(KINDS.wet.drops).toBeLessThan(KINDS.storm.drops / 2); expect(slant(light)).toBeLessThan(0.15); expect(slant(shower)).toBeGreaterThan(0.6);
+    expect(new Set(splashes(light).map(({ on }) => on))).toEqual(new Set(['earth', 'leaf', 'edge'])); expect(splashes(light).length).toBeLessThan(splashes(shower).length / 2);
+  });
   it('has nothing to splash on when there is nothing', () => { expect(splashes({ ...shower, ground: null, surfaces: [] })).toEqual([]); });
 });
 

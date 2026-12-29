@@ -9,6 +9,7 @@ import type { GameState } from '@game/state';
 import { Art } from './art';
 import { skyOf } from './Heavens';
 import { opensIn } from './life';
+import { KINDS } from './rain';
 import { Orchard, PLAIN, type Look } from './Orchard';
 
 /** What was asked for, and what is refused. */
@@ -60,8 +61,8 @@ it('lets no weather of the run fall on the summer of another orchard', async () 
   const { orchard } = await make(3), run: GameState = { ...grown(19), sky: 'wet' }, drops = (): number => all(orchard.view).filter((one): one is Graphics => one instanceof Graphics && one.visible).reduce((sum, one) => sum + one.context.instructions.reduce((lines, { action, data }) => lines + (action === 'stroke' ? data.path.instructions.filter(({ action: part }) => part === 'moveTo').length : 0), 0), 0);
   orchard.fit(ROOM); orchard.draw(run, TITLE, FRAME); const wet = drops();
   orchard.draw(run, { ...TITLE, away: true, season: 'summer' }, FRAME); const dry = drops();
-  // Some of the 46 have just landed, and are a splash.
-  expect(wet - dry).toBeGreaterThanOrEqual(23);
+  // Some have just landed, and are a splash.
+  expect(wet - dry).toBeGreaterThanOrEqual(KINDS.wet.drops / 2);
   orchard.draw(run, { ...PLAIN, evening: true, below: true }, FRAME); expect(drops()).toBeLessThanOrEqual(dry);
 });
 it('holds the land as it was found one season at a time, and lets it go once most blocks are worked on', async () => {
