@@ -28,6 +28,9 @@ bay.py old:hazel-0-spring old:hazel-0-summer old:hazel-0-autumn old:hazel-0-wint
 bay.py old:hazel-2-spring old:hazel-2-summer old:hazel-2-autumn old:hazel-2-winter old:hazel-3-spring old:hazel-3-summer old:hazel-3-autumn old:hazel-3-winter
 bay.py old:oak-0-spring old:oak-0-summer old:oak-0-autumn old:oak-0-winter old:oak-1-spring old:oak-1-summer old:oak-1-autumn old:oak-1-winter
 bay.py old:oak-2-spring old:oak-2-summer old:oak-2-autumn old:oak-2-winter old:oak-3-spring old:oak-3-summer old:oak-3-autumn old:oak-3-winter
+canterbury.py land:spring land:summer
+canterbury.py land:autumn land:winter
+canterbury.py sky:spring sky:summer sky:autumn sky:winter
 people.py ferris
 people.py pip
 people.py okafor

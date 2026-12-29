@@ -45,7 +45,7 @@ The problem of the map is water, so this is the dry one: a small green orchard o
 
 **Behind it.** Wide, soft hills with sharp folds, without a wood on them; only the dark, straight-edged patches of pine. Pale blue mountains far off, as in [this view of Waiau](https://commons.wikimedia.org/wiki/File:WaiauFromLeaderRoad.JPG).
 
-**Trees and buildings.** On the back corner a white bluff with one leaning boulder, and a short block of dark pines beside it. Gisborne has the poplars already, so here they stay in the hills. The shed becomes a cream hut with a red door and a rusty roof.
+**Trees and buildings.** Along the back a white bluff, drawn as a long ledge in three level beds: upright cracks, turf on every step, the hill coming down over both ends, one block that slid down. A short row of dark pines stands beside it. Gisborne has the poplars already, so here they stay in the hills. The shed becomes a cream hut with a red door and a rusty roof.
 
 **Ground.** The thinnest topsoil of all: at one vineyard near Waikari ["a scant six inches of topsoil"](https://www.vinography.com/2017/04/new_zealands_heart_of_limeston) on limestone so white that it blinds. So a dark line, then broken white stone in its own rubble, then white rock in thick beds with a few cracks.
 
@@ -131,14 +131,14 @@ The old one: groves that somebody's grandfather planted, stone walls and a small
 
 **Photographs**
 
-1. [An old truffle grove near Lalbenque](https://commons.wikimedia.org/wiki/File:https://thumb.wikimedia.org/wikipedia/commons/thumb/0/02/Lalbenque_-_20140922_-_Truffi%C3%A8re.jpg/): oaks far apart in thin dry grass, with the lowest branches near the ground.
-2. [A field close by](https://commons.wikimedia.org/wiki/File:https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d7/Lalbenque_-_20140922_-_Vers_le_Gascou_3.jpg/): ploughed earth of a dusty red-brown, and a low hill of oak wood right behind.
-3. [A stone hut near Lalbenque](https://commons.wikimedia.org/wiki/File:https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/Lalbenque_Caselle_de_l%27Az%C3%A9.JPG/): a tall cone of flat grey stones on a round wall, with yellow moss on it.
-4. [A hut in the Lot](https://commons.wikimedia.org/wiki/File:https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e2/Cabane_lot.jpg/): white stones, a door frame of three big blocks, a grey roof like a beehive.
-5. [A hut at Issendolus](https://commons.wikimedia.org/wiki/File:https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a5/Cazelle_felix_issendolus.JPG/): a pointed roof beside a field that is full of stones.
-6. [Pasture near Lalbenque](https://commons.wikimedia.org/wiki/File:https://thumb.wikimedia.org/wikipedia/commons/thumb/8/86/Lalbenque_landscape.jpg/): a flat plateau under a grey sky, white stones all over the grass.
-7. [The next plateau, at Montfaucon](https://commons.wikimedia.org/wiki/File:https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9f/Montfaucon_vue_causse_frau.jpg/): straw-coloured grass, juniper bushes, a cart track that is orange.
-8. [The market at Lalbenque](https://commons.wikimedia.org/wiki/File:https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3e/March%C3%A9_aux_truffes_Lalbenque.JPG/): a long row of low benches with a basket on each, and the sellers behind them.
+1. [An old truffle grove near Lalbenque](https://commons.wikimedia.org/wiki/File:Lalbenque_-_20140922_-_Truffi%C3%A8re.jpg): oaks far apart in thin dry grass, with the lowest branches near the ground.
+2. [A field close by](https://commons.wikimedia.org/wiki/File:Lalbenque_-_20140922_-_Vers_le_Gascou_3.jpg): ploughed earth of a dusty red-brown, and a low hill of oak wood right behind.
+3. [A stone hut near Lalbenque](https://commons.wikimedia.org/wiki/File:Lalbenque_Caselle_de_l%27Az%C3%A9.JPG): a tall cone of flat grey stones on a round wall, with yellow moss on it.
+4. [A hut in the Lot](https://commons.wikimedia.org/wiki/File:Cabane_lot.jpg): white stones, a door frame of three big blocks, a grey roof like a beehive.
+5. [A hut at Issendolus](https://commons.wikimedia.org/wiki/File:Cazelle_felix_issendolus.JPG): a pointed roof beside a field that is full of stones.
+6. [Pasture near Lalbenque](https://commons.wikimedia.org/wiki/File:Lalbenque_landscape.jpg): a flat plateau under a grey sky, white stones all over the grass.
+7. [The next plateau, at Montfaucon](https://commons.wikimedia.org/wiki/File:Montfaucon_vue_causse_frau.jpg): straw-coloured grass, juniper bushes, a cart track that is orange.
+8. [The market at Lalbenque](https://commons.wikimedia.org/wiki/File:March%C3%A9_aux_truffes_Lalbenque.JPG): a long row of low benches with a basket on each, and the sellers behind them.
 
 **Land.** Thin olive-green grass with stones in it, and bare ground under the trees. Low walls of dry stone on two sides, broken in places.
 
@@ -164,14 +164,14 @@ The one with rows: lavender between the oaks.
 
 **Photographs**
 
-1. [Lavender between truffle oaks at Richerenches](https://commons.wikimedia.org/wiki/File:https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c3/Truffi%C3%A8res_%C3%A0_Richerenches_001.jpg/): purple ribs that run to the horizon, young oaks on both sides.
-2. [Vines and truffle oaks](https://commons.wikimedia.org/wiki/File:https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ea/Ch%C3%AAnes_truffiers_et_vignes.JPG/): black, knotted old vines, evergreen oaks behind, pale stony ground.
-3. [A truffle grove](https://commons.wikimedia.org/wiki/File:https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/Truffi%C3%A8re_%C3%A0_Richerenches.JPG/) in winter: one oak still green, the next one full of brown leaves.
-4. [Truffle oaks and lavender under a hill](https://commons.wikimedia.org/wiki/File:https://thumb.wikimedia.org/wikipedia/commons/thumb/7/75/La_Roche-Saint-Secret-Beconne_Truffi%C3%A8re_et_lavandin.JPG/): bare, cream-coloured stones between the trees, grey-green stripes of cut lavender on the slope.
-5. [Lavender and Mont Ventoux](https://commons.wikimedia.org/wiki/File:https://thumb.wikimedia.org/wikipedia/commons/thumb/0/03/Lavender_field_and_Mont_Ventoux.jpg/): the long mountain with its white top and grey gullies.
-6. [A field at Sault](https://commons.wikimedia.org/wiki/File:https://thumb.wikimedia.org/wikipedia/commons/thumb/4/42/Champ_de_lavande_%28Sault%29.jpg/): more white stones than earth.
-7. [The Dentelles](https://commons.wikimedia.org/wiki/File:https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b4/Dentelles_seen_from_Rasteau.jpg/): a row of stone teeth on a blue ridge, a pointed cypress and a low wall in front.
-8. [Vines in the mist near Goult](https://commons.wikimedia.org/wiki/File:https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/Goult-vaucluse-vignes-dans-le-brouillard.jpg/): orange rows, a small square hut between two trees.
+1. [Lavender between truffle oaks at Richerenches](https://commons.wikimedia.org/wiki/File:Truffi%C3%A8res_%C3%A0_Richerenches_001.jpg): purple ribs that run to the horizon, young oaks on both sides.
+2. [Vines and truffle oaks](https://commons.wikimedia.org/wiki/File:Ch%C3%AAnes_truffiers_et_vignes.JPG): black, knotted old vines, evergreen oaks behind, pale stony ground.
+3. [A truffle grove](https://commons.wikimedia.org/wiki/File:Truffi%C3%A8re_%C3%A0_Richerenches.JPG) in winter: one oak still green, the next one full of brown leaves.
+4. [Truffle oaks and lavender under a hill](https://commons.wikimedia.org/wiki/File:La_Roche-Saint-Secret-Beconne_Truffi%C3%A8re_et_lavandin.JPG): bare, cream-coloured stones between the trees, grey-green stripes of cut lavender on the slope.
+5. [Lavender and Mont Ventoux](https://commons.wikimedia.org/wiki/File:Lavender_field_and_Mont_Ventoux.jpg): the long mountain with its white top and grey gullies.
+6. [A field at Sault](https://commons.wikimedia.org/wiki/File:Champ_de_lavande_%28Sault%29.jpg): more white stones than earth.
+7. [The Dentelles](https://commons.wikimedia.org/wiki/File:Dentelles_seen_from_Rasteau.jpg): a row of stone teeth on a blue ridge, a pointed cypress and a low wall in front.
+8. [Vines in the mist near Goult](https://commons.wikimedia.org/wiki/File:Goult-vaucluse-vignes-dans-le-brouillard.jpg): orange rows, a small square hut between two trees.
 
 **Land.** Cream-coloured, stony and nearly bare. Two ribs of lavender along the back edge and one at the front corner: purple in summer, grey-green cushions in all other seasons.
 
@@ -197,14 +197,14 @@ The wide one: a cold, high plain with more truffle trees than anywhere else, in 
 
 **Photographs**
 
-1. [Evergreen oaks in the mist](https://commons.wikimedia.org/wiki/File:https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9b/Niebla_sobre_la_dehesa_turolense_-_51485034175.jpg/) near Teruel: a round, dense crown on four or five thin trunks.
-2. [A juniper of the same kind](https://commons.wikimedia.org/wiki/File:https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a1/Juniperus_thurifera._Xinebru_tur%C3%ADferu.jpg/), elsewhere in Spain: dark green balls on bare, pale scree.
-3. [An old juniper](https://commons.wikimedia.org/wiki/File:https://thumb.wikimedia.org/wikipedia/commons/thumb/2/29/1-Veguillas-paisajeRural_%282017%290070.jpg/): half of it dead and silver, bent by the wind.
-4. [Rock on the Javalambre](https://commons.wikimedia.org/wiki/File:https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bf/Alto_de_las_Barracas_vista_%281%29.JPG/): grey-white limestone, cushions of low juniper, black pines.
-5. [South of Teruel, early in December](https://commons.wikimedia.org/wiki/File:https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e8/2026-12-03_Landscape_south_of_Teruel_01.jpg/): layers of white and orange in a gully, small dark bushes, a flat blue mountain.
-6. [Red badlands](https://commons.wikimedia.org/wiki/File:https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a3/2026-12-03_Landscape_south_of_Teruel_08.jpg/): ridges of orange clay to the horizon.
-7. [Table mountains](https://commons.wikimedia.org/wiki/File:https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/2026-12-04_Landscape_south_of_Teruel_01.jpg/): flat tops, one pale blue shape behind another, and winter wheat in front.
-8. [A village below the mountains](https://commons.wikimedia.org/wiki/File:https://thumb.wikimedia.org/wikipedia/commons/thumb/6/63/Pina.JPG/): brown terraces, roofs crowded round one tower.
+1. [Evergreen oaks in the mist](https://commons.wikimedia.org/wiki/File:Niebla_sobre_la_dehesa_turolense_-_51485034175.jpg) near Teruel: a round, dense crown on four or five thin trunks.
+2. [A juniper of the same kind](https://commons.wikimedia.org/wiki/File:Juniperus_thurifera._Xinebru_tur%C3%ADferu.jpg), elsewhere in Spain: dark green balls on bare, pale scree.
+3. [An old juniper](https://commons.wikimedia.org/wiki/File:1-Veguillas-paisajeRural_%282017%290070.jpg): half of it dead and silver, bent by the wind.
+4. [Rock on the Javalambre](https://commons.wikimedia.org/wiki/File:Alto_de_las_Barracas_vista_%281%29.JPG): grey-white limestone, cushions of low juniper, black pines.
+5. [South of Teruel, early in December](https://commons.wikimedia.org/wiki/File:2026-12-03_Landscape_south_of_Teruel_01.jpg): layers of white and orange in a gully, small dark bushes, a flat blue mountain.
+6. [Red badlands](https://commons.wikimedia.org/wiki/File:2026-12-03_Landscape_south_of_Teruel_08.jpg): ridges of orange clay to the horizon.
+7. [Table mountains](https://commons.wikimedia.org/wiki/File:2026-12-04_Landscape_south_of_Teruel_01.jpg): flat tops, one pale blue shape behind another, and winter wheat in front.
+8. [A village below the mountains](https://commons.wikimedia.org/wiki/File:Pina.JPG): brown terraces, roofs crowded round one tower.
 
 **Land.** Bare, raked earth, pale ochre with a touch of pink, and little white stones. Hardly any grass. A straight track goes along one side.
 
@@ -230,15 +230,15 @@ The dark one: truffles under firs, in the rain.
 
 **Photographs**
 
-1. [Christmas trees in Yamhill County](https://commons.wikimedia.org/wiki/File:https://thumb.wikimedia.org/wikipedia/commons/thumb/7/71/Bellevue-Hopewell_Road_Tree_Farm_%28Yamhill_County%2C_Oregon_scenic_images%29_%28yamDA0033a%29.jpg/): perfect cones in rows, with brown needles between them.
-2. [The same farm](https://commons.wikimedia.org/wiki/File:https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d7/Bellevue-Hopewell_Road_Tree_Farm_%28Yamhill_County%2C_Oregon_scenic_images%29_%28yamDA0036%29.jpg/): behind the cones a wall of tall, thin oaks in their first leaves.
-3. [Christmas trees in the Salem hills](https://commons.wikimedia.org/wiki/File:https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8b/West_Salem_View_%28Polk_County%2C_Oregon_scenic_images%29_%28polDA0111%29.jpg/): rust-red earth, and the white cone of a volcano far away.
-4. [Young trees in Polk County](https://commons.wikimedia.org/wiki/File:https://thumb.wikimedia.org/wikipedia/commons/thumb/8/81/Young_Christmas_trees_in_Polk_County_Oregon.JPG/): wet red-brown rows, cloud that lies on the hills.
-5. [A barn on Airlie Road](https://commons.wikimedia.org/wiki/File:https://thumb.wikimedia.org/wikipedia/commons/thumb/5/52/Airlie_Road_Barn_%28Polk_County%2C_Oregon_scenic_images%29_%28polDA0086%29.jpg/): white boards, a grey roof that is bent twice on each side, the volcano beside it.
-6. [A barn at Banks](https://commons.wikimedia.org/wiki/File:https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a8/Aerts_Road%2C_Banks_-_DPLA_-_b4f409520343a6611d656bdb0dd1ef1b.jpg/): dark, unpainted boards, one half of it about to fall.
-7. [Vines in autumn](https://commons.wikimedia.org/wiki/File:https://thumb.wikimedia.org/wikipedia/commons/thumb/5/58/Autumn_in_the_Vineyards_%28Yamhill_County%2C_Oregon_scenic_images%29_%28yamDA0001%29.jpg/): an orange hedge before black firs.
-8. [Oregon oaks](https://commons.wikimedia.org/wiki/File:https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a1/Oregon_oak_grove.jpg/): a round grove in the middle of a field.
-9. [The valley](https://commons.wikimedia.org/wiki/File:https://thumb.wikimedia.org/wikipedia/commons/thumb/9/97/Wvatbethel1.jpg/): wide brown and green fields, lines of trees, long blue hills.
+1. [Christmas trees in Yamhill County](https://commons.wikimedia.org/wiki/File:Bellevue-Hopewell_Road_Tree_Farm_%28Yamhill_County%2C_Oregon_scenic_images%29_%28yamDA0033a%29.jpg): perfect cones in rows, with brown needles between them.
+2. [The same farm](https://commons.wikimedia.org/wiki/File:Bellevue-Hopewell_Road_Tree_Farm_%28Yamhill_County%2C_Oregon_scenic_images%29_%28yamDA0036%29.jpg): behind the cones a wall of tall, thin oaks in their first leaves.
+3. [Christmas trees in the Salem hills](https://commons.wikimedia.org/wiki/File:West_Salem_View_%28Polk_County%2C_Oregon_scenic_images%29_%28polDA0111%29.jpg): rust-red earth, and the white cone of a volcano far away.
+4. [Young trees in Polk County](https://commons.wikimedia.org/wiki/File:Young_Christmas_trees_in_Polk_County_Oregon.JPG): wet red-brown rows, cloud that lies on the hills.
+5. [A barn on Airlie Road](https://commons.wikimedia.org/wiki/File:Airlie_Road_Barn_%28Polk_County%2C_Oregon_scenic_images%29_%28polDA0086%29.jpg): white boards, a grey roof that is bent twice on each side, the volcano beside it.
+6. [A barn at Banks](https://commons.wikimedia.org/wiki/File:Aerts_Road%2C_Banks_-_DPLA_-_b4f409520343a6611d656bdb0dd1ef1b.jpg): dark, unpainted boards, one half of it about to fall.
+7. [Vines in autumn](https://commons.wikimedia.org/wiki/File:Autumn_in_the_Vineyards_%28Yamhill_County%2C_Oregon_scenic_images%29_%28yamDA0001%29.jpg): an orange hedge before black firs.
+8. [Oregon oaks](https://commons.wikimedia.org/wiki/File:Oregon_oak_grove.jpg): a round grove in the middle of a field.
+9. [The valley](https://commons.wikimedia.org/wiki/File:Wvatbethel1.jpg): wide brown and green fields, lines of trees, long blue hills.
 
 **Land.** Deep green and wet, with moss, brown needles and the light green of sword ferns along the edge.
 
@@ -264,15 +264,15 @@ The big, warm one: a working pecan orchard, and truffles that happen to grow und
 
 **Photographs**
 
-1. [Pecans in Evans County, Georgia](https://commons.wikimedia.org/wiki/File:https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d8/Evans_County_Agriculture.jpg/): tall trees far apart, short grass, long shadows, hay bales in the sun behind.
-2. [Pecans and cotton in Florida](https://commons.wikimedia.org/wiki/File:https://thumb.wikimedia.org/wikipedia/commons/thumb/4/43/Pecan_and_cotton_alley_cropping_in_Florida_%2826219448802%29.jpg/): dark, high vaults of leaves with crop rows between them.
-3. [A pecan orchard in winter, state not given](https://commons.wikimedia.org/wiki/File:https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ce/20100125-NRCS-JMV-0001_-_Flickr_-_USDAgov.jpg/): grey, bare vases of branches, cut wood on the ground, a red tractor.
-4. [Spanish moss on a live oak in Louisiana](https://commons.wikimedia.org/wiki/File:https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4d/2016-03-22_17_22_22_Southern_Live_Oak_draped_with_Spanish_Moss_along_Henderson_Levee_Road_in_Saint_Martin_Parish%2C_Louisiana.jpg/): grey beards, longer than an arm.
-5. [Longleaf pines](https://commons.wikimedia.org/wiki/File:https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c7/Pinus_palustris_UGA1.jpg/): thin, straight trunks with a little tuft on top, light between them.
-6. [The Flint River](https://commons.wikimedia.org/wiki/File:https://thumb.wikimedia.org/wikipedia/commons/thumb/f/ff/Flint_River_looking_North_from_near_Plant_Mitchell.JPG/) near Albany: brown water between low green banks.
-7. [Providence Canyon](https://commons.wikimedia.org/wiki/File:https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2a/Providence_Canyon_from_rim.jpg/), Georgia: orange, pink and white earth in soft folds.
-8. [A cut through soil of the same family](https://commons.wikimedia.org/wiki/File:https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c7/Ultisol.jpg/): a brown top, and brick red all the way below.
-9. [Hay in Georgia](https://commons.wikimedia.org/wiki/File:https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cb/Martin-farm-fields-ga.jpg/): a flat, very green field and a silo.
+1. [Pecans in Evans County, Georgia](https://commons.wikimedia.org/wiki/File:Evans_County_Agriculture.jpg): tall trees far apart, short grass, long shadows, hay bales in the sun behind.
+2. [Pecans and cotton in Florida](https://commons.wikimedia.org/wiki/File:Pecan_and_cotton_alley_cropping_in_Florida_%2826219448802%29.jpg): dark, high vaults of leaves with crop rows between them.
+3. [A pecan orchard in winter, state not given](https://commons.wikimedia.org/wiki/File:20100125-NRCS-JMV-0001_-_Flickr_-_USDAgov.jpg): grey, bare vases of branches, cut wood on the ground, a red tractor.
+4. [Spanish moss on a live oak in Louisiana](https://commons.wikimedia.org/wiki/File:2016-03-22_17_22_22_Southern_Live_Oak_draped_with_Spanish_Moss_along_Henderson_Levee_Road_in_Saint_Martin_Parish%2C_Louisiana.jpg): grey beards, longer than an arm.
+5. [Longleaf pines](https://commons.wikimedia.org/wiki/File:Pinus_palustris_UGA1.jpg): thin, straight trunks with a little tuft on top, light between them.
+6. [The Flint River](https://commons.wikimedia.org/wiki/File:Flint_River_looking_North_from_near_Plant_Mitchell.JPG) near Albany: brown water between low green banks.
+7. [Providence Canyon](https://commons.wikimedia.org/wiki/File:Providence_Canyon_from_rim.jpg), Georgia: orange, pink and white earth in soft folds.
+8. [A cut through soil of the same family](https://commons.wikimedia.org/wiki/File:Ultisol.jpg): a brown top, and brick red all the way below.
+9. [Hay in Georgia](https://commons.wikimedia.org/wiki/File:Martin-farm-fields-ga.jpg): a flat, very green field and a silo.
 
 **Land.** Smooth, short, bright green grass, with fallen brown leaves and nut shells. A bare strip under each row of trees.
 
@@ -298,14 +298,14 @@ The bare one: truffles under a low bush, and years without rain.
 
 **Photographs**
 
-1. [Esparto grass](https://commons.wikimedia.org/wiki/File:https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ac/Plantas_de_esparto_o_Stipa_tenacissima.jpg/) in seed: straw-coloured plumes on pink, stony ground.
-2. [Two tufts of it](https://commons.wikimedia.org/wiki/File:https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c2/Esparto_Sierra.jpg/): grey-green fountains, higher than a knee.
-3. [Sierra de la Pila](https://commons.wikimedia.org/wiki/File:https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0a/Parque_Regional_Sierra_de_la_Pila_-_52476626831.jpg/): dry terraces between brown, bushy slopes, a jagged ridge, a trace of snow.
-4. [Campo de San Juan](https://commons.wikimedia.org/wiki/File:https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fa/Campo_de_San_Juan.jpg/): a wide, empty valley in the last light, one yellow line of poplars.
-5. [The Mojantes](https://commons.wikimedia.org/wiki/File:https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c5/Mojantes_Caravaca_de_la_Cruz_desde_venta_Cavila.jpg/) near Caravaca: one lonely mountain with a flat, broken top.
-6. [Near Moratalla](https://commons.wikimedia.org/wiki/File:https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0d/Die_Landschaft_bei_Moratalla_-_52305662350.jpg/): rocks, pines and evergreen oaks on a warm hill.
-7. [White hills in Murcia](https://commons.wikimedia.org/wiki/File:https://thumb.wikimedia.org/wikipedia/commons/thumb/5/52/Murcia%2C_Regi%C3%B3n_%281985%29_14.jpg/) in 1985: soft, bare mounds that are nearly white, a blue peak behind.
-8. [A desert truffle](https://commons.wikimedia.org/wiki/File:https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/Trueffel_Wuesten_%281%29.JPG/): pale brown and smooth, like a potato.
+1. [Esparto grass](https://commons.wikimedia.org/wiki/File:Plantas_de_esparto_o_Stipa_tenacissima.jpg) in seed: straw-coloured plumes on pink, stony ground.
+2. [Two tufts of it](https://commons.wikimedia.org/wiki/File:Esparto_Sierra.jpg): grey-green fountains, higher than a knee.
+3. [Sierra de la Pila](https://commons.wikimedia.org/wiki/File:Parque_Regional_Sierra_de_la_Pila_-_52476626831.jpg): dry terraces between brown, bushy slopes, a jagged ridge, a trace of snow.
+4. [Campo de San Juan](https://commons.wikimedia.org/wiki/File:Campo_de_San_Juan.jpg): a wide, empty valley in the last light, one yellow line of poplars.
+5. [The Mojantes](https://commons.wikimedia.org/wiki/File:Mojantes_Caravaca_de_la_Cruz_desde_venta_Cavila.jpg) near Caravaca: one lonely mountain with a flat, broken top.
+6. [Near Moratalla](https://commons.wikimedia.org/wiki/File:Die_Landschaft_bei_Moratalla_-_52305662350.jpg): rocks, pines and evergreen oaks on a warm hill.
+7. [White hills in Murcia](https://commons.wikimedia.org/wiki/File:Murcia%2C_Regi%C3%B3n_%281985%29_14.jpg) in 1985: soft, bare mounds that are nearly white, a blue peak behind.
+8. [A desert truffle](https://commons.wikimedia.org/wiki/File:Trueffel_Wuesten_%281%29.JPG): pale brown and smooth, like a potato.
 
 **Land.** Pale, dusty pink-beige with cracks in it. Low grey-green cushions instead of grass. In a good spring thousands of small yellow flowers cover it for a few weeks; in a dry year nothing.
 
@@ -331,15 +331,15 @@ The last one: fog, a wood by a stream, and a white truffle that hardly lets itse
 
 **Photographs**
 
-1. [Hills of the Langhe in autumn](https://commons.wikimedia.org/wiki/File:https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c6/Colline_delle_Langhe_in_autunno.JPG/): steep, combed vineyards in gold, and a hut with a pink roof.
-2. [The Langhe in summer](https://commons.wikimedia.org/wiki/File:https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5b/Langhe.jpg/): hill behind hill, a farm with cypresses on the highest.
-3. [Serralunga](https://commons.wikimedia.org/wiki/File:https://thumb.wikimedia.org/wikipedia/commons/thumb/1/13/La_Luna_su_Serralunga_d%27Alba.jpg/) in the evening: a tall, narrow castle on a ridge, a pink sky.
-4. [Vines in the morning fog](https://commons.wikimedia.org/wiki/File:https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ee/Early_morning_fog_in_Nebbiolo_vineyard.jpg/): red leaves in front, and nothing at all after ten metres.
-5. [The Rocche of the Roero](https://commons.wikimedia.org/wiki/File:https://thumb.wikimedia.org/wikipedia/commons/thumb/5/56/Rocche7.JPG/): cliffs of yellow sand with trees that hang over the edge.
-6. [A pillar of sand](https://commons.wikimedia.org/wiki/File:https://thumb.wikimedia.org/wikipedia/commons/thumb/6/62/Rocche1.jpg/) in the woods of the Roero.
-7. [The Alps from Diano d'Alba](https://commons.wikimedia.org/wiki/File:https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b6/Alpi_Cozie_da_Diano_d%27Alba.jpg/): a thin white line below the clouds.
-8. [Autumn in the Charente](https://commons.wikimedia.org/wiki/File:https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6f/Blanzac-Porcheresse_Labours_D10.jpg/), Nouvelle-Aquitaine: soft ploughed hills and a row of yellow poplars.
-9. [A poplar wood](https://commons.wikimedia.org/wiki/File:https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4f/Bernac%28Ronsenac%29_Peupleraie.jpg/) there: thin, pale trunks in rows with light between them.
+1. [Hills of the Langhe in autumn](https://commons.wikimedia.org/wiki/File:Colline_delle_Langhe_in_autunno.JPG): steep, combed vineyards in gold, and a hut with a pink roof.
+2. [The Langhe in summer](https://commons.wikimedia.org/wiki/File:Langhe.jpg): hill behind hill, a farm with cypresses on the highest.
+3. [Serralunga](https://commons.wikimedia.org/wiki/File:La_Luna_su_Serralunga_d%27Alba.jpg) in the evening: a tall, narrow castle on a ridge, a pink sky.
+4. [Vines in the morning fog](https://commons.wikimedia.org/wiki/File:Early_morning_fog_in_Nebbiolo_vineyard.jpg): red leaves in front, and nothing at all after ten metres.
+5. [The Rocche of the Roero](https://commons.wikimedia.org/wiki/File:Rocche7.JPG): cliffs of yellow sand with trees that hang over the edge.
+6. [A pillar of sand](https://commons.wikimedia.org/wiki/File:Rocche1.jpg) in the woods of the Roero.
+7. [The Alps from Diano d'Alba](https://commons.wikimedia.org/wiki/File:Alpi_Cozie_da_Diano_d%27Alba.jpg): a thin white line below the clouds.
+8. [Autumn in the Charente](https://commons.wikimedia.org/wiki/File:Blanzac-Porcheresse_Labours_D10.jpg), Nouvelle-Aquitaine: soft ploughed hills and a row of yellow poplars.
+9. [A poplar wood](https://commons.wikimedia.org/wiki/File:Bernac%28Ronsenac%29_Peupleraie.jpg) there: thin, pale trunks in rows with light between them.
 
 **Land.** Orchard in France: soft, green and damp, with chalky, pale brown earth. At the back corner it falls to a stream, and a wood begins.
 

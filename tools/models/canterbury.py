@@ -10,23 +10,37 @@ import press
 from land import HX, HY, W, H, OX, OY, caravan, layer, shed
 from living import over, save, W as SKY_W, H as SKY_H, BACK
 
-GRASS = {'spring': '#b3bb6c', 'summer': '#d9c07a', 'autumn': '#cdb377', 'winter': '#b4b080'}
-BLADES = {'spring': ('#7f9448', '#98a95a'), 'summer': ('#b0924c', '#a5864a'), 'autumn': ('#a88d52', '#8f8a4c'), 'winter': ('#8f915c', '#a39a68')}
+GRASS = {'spring': '#c6c177', 'summer': '#d9c07a', 'autumn': '#cdb377', 'winter': '#b4b080'}
+BLADES = {'spring': ('#93984c', '#a9a95c'), 'summer': ('#b0924c', '#a5864a'), 'autumn': ('#a88d52', '#8f8a4c'), 'winter': ('#8f915c', '#a39a68')}
 STONE = ('#ece5d2', '#e3dac3', '#f3eddd')
 PINE = ('#3d5a45', '#47664c', '#35503f')
 
-def rock(x, y, wide, high, r, notch=.42):
-    """A block of limestone, split from the next one by frost. Low down the rain has eaten a notch into it, and on top it has rounded it off."""
-    n = 7; turn = r.uniform(0, 1); far = [r.uniform(.84, 1.12) for _ in range(n)]; col = r.choice(STONE)
-    outline = lambda k: [(wide * k * f * math.cos(math.tau * i / n + turn), wide * k * f * math.sin(math.tau * i / n + turn)) for i, f in enumerate(far)]
-    prism(outline(1), high * notch, (x, y, 0), col, top=.88); prism(outline(1.03), high * (.80 - notch), (x, y, high * notch), col, top=.93)
-    ball(wide * .95, (x + r.uniform(-.02, .02), y, high * .79), r.choice(STONE), (1, 1, high * .21 / wide), rough=.22, size=.7, seed=x * 9 + y)
+def slope(x, y, wide, deep, high, g, seed):
+    """A soft rise of the ground, wider than it is high."""
+    ball(1, (x, y, -.06), g, (wide, deep, high), rough=.05, size=1.4, seed=seed)
 
-def bluff(r, g):
-    """A wall that comes out of the hill at the back, and one block that has slid down and leans."""
-    for x, y, wide, high, notch in ((-2.30, 2.96, .41, 1.10, .40), (-1.80, 3.02, .37, 1.24, .46), (-1.36, 3.05, .27, .86, .38), (-2.58, 2.52, .30, .84, .44), (-2.62, 2.12, .20, .50, .40), (-1.98, 2.70, .22, .70, .36), (-1.56, 2.82, .17, .48, .4)): rock(x, y, wide, high, r, notch)
-    for x, y, z, s in ((-2.42, 3.06, 1.06, .20), (-1.72, 3.12, 1.20, .17), (-2.72, 2.60, .80, .16)): ball(s, (x, y, z), g, (1.3, 1.1, .30), rough=.25, size=.5, seed=x)
-    ball(.20, (-2.12, 2.24, .19), STONE[2], (1.2, .9, 1.15), rough=.24, size=.8, seed=3, rot=(.2, -.35, 0)); ball(.09, (-1.80, 2.44, .05), STONE[1], (1.2, 1, .8), rough=.25, seed=5); ball(.07, (-2.42, 1.86, .05), STONE[0], (1.2, 1, .8), rough=.25, seed=6); ball(.06, (-1.52, 2.60, .04), STONE[0], (1.3, 1, .8), rough=.25, seed=8)
+def ledge(r, g):
+    """A long wall of limestone in level beds, along the back. Frost has split each bed upright into blocks, the soft seams between the beds have worn back, and the hill comes down over both ends of it."""
+    left, right = -2.62, -.52
+    # The hill it stands in, a little higher than the rock, and the ground that rises to it at both ends.
+    slope(-1.72, 3.20, 1.16, .30, .86, g, 1); slope(-2.32, 3.12, .46, .24, .82, g, 2); slope(-2.62, 2.80, .22, .50, .50, g, 3); slope(-.60, 3.08, .40, .20, .30, g, 4)
+    # The cracks go down through all the beds, as frost knows no courses: in line, or it would be a wall that somebody built.
+    cracks = [left]
+    while cracks[-1] < right - .5: cracks.append(cracks[-1] + r.uniform(.22, .50))
+    out = [r.uniform(-.05, .035) for _ in cracks]
+    for bed, (z, h, a, b, front) in enumerate(((-.02, .25, left, right, 2.79), (.255, .16, left, right - .28, 2.82), (.435, .20, left, right - .62, 2.84))):
+        # What shows in the cracks and in the seams lies in the shade.
+        box((b - a - .06, .20, h + .02), ((a + b) / 2, front + .17, z), '#8f8269')
+        ends = [a] + [c + r.uniform(-.018, .018) for c in cracks[1:] if c < b - .12] + [b]
+        for k, (x0, x1) in enumerate(zip(ends, ends[1:])):
+            j = lambda: r.uniform(-.012, .012); w, d = (x1 - x0) / 2 - .008, out[k] + r.uniform(-.012, .012); col = STONE[(k * 2 + bed) % 3]
+            prism([(-w + j(), -.14 + d + j()), (w + j(), -.14 + d + j()), (w + j(), .14), (-w + j(), .14)], h - .010, ((x0 + x1) / 2, front + .14, z), col, top=.98)
+        # Turf lies on every bed as far as the next one leaves it free, and hangs down over the edge here and there.
+        back = front + .26; prism([(a + .10, back), (a + .03, front + .05)] + [(a + (b - a) * k / 11, front + r.uniform(.0, .06)) for k in range(1, 11)] + [(b - .05, front + .06), (b - .03, back)], .045, (0, 0, z + h - .012), g)
+        for _ in range(2): x = r.uniform(a + .3, b - .1); ball(r.uniform(.025, .04), (x, front - .01, z + h), g, (1.5, 1, .6), rough=.3, seed=x)
+    # One block has slid down and leans.
+    group([box((.22, .17, .20), (0, 0, 0), STONE[2], taper=.93)], (-1.30, 2.70, .0), (.12, -.34, .3))
+    for x, y, s in ((-1.05, 2.72, .05), (-1.66, 2.70, .045), (-.72, 2.74, .04), (-2.36, 2.30, .05)): box((s * 2, s * 1.6, s * 1.3), (x, y, -.01), r.choice(STONE), rot=(.1, .08, x * 7), taper=.85)
 
 def pine(x, y, high, r):
     """Dark, ragged and leaning a little away from the north-west."""
@@ -54,9 +68,8 @@ def land(out, season):
     for _ in range(20):
         a = r.uniform(-.93, .93); side = r.random() < .5; d = r.uniform(.3, .8); s = r.uniform(-.09, .09)
         tube([cut(a, -.09, side, .03), cut(a + s, -.09 - d * .5, side, .03), cut(a + s * .5, -.09 - d, side, .03)], .013, '#b98f5f', tip=.3)
-    for x, y, s, h in ((-2.30, 2.75, .62, .34), (-1.35, 3.04, .55, .26), (-.35, 3.14, .40, .16)): ball(s, (x, y, -.08), g, (1, 1, h / s), rough=.12, seed=x)
-    bluff(r, g)
-    for x, h in ((-.72, .92), (-.36, 1.14), (.03, .98), (.40, 1.08)): pine(x, 3.02 - .03 * math.sin(x * 9), h, r)
+    ledge(r, g)
+    for x, h in ((-.26, 1.10), (.09, .92), (.43, 1.04)): pine(x, 3.02 - .03 * math.sin(x * 9), h, r)
     shed((-2.34, .95, 0), 0, '#eadcb2', '#a4553c'); caravan((1.05, 2.86, 0), math.pi)
     for x, y, turn in ((-2.30, 1.52, .3), (-2.05, 1.72, .9)): cyl(.13, .24, (x, y - .12, .13), '#d2ae62', rot=(-math.pi / 2, 0, turn), n=20)
     for i in range(24):
@@ -71,7 +84,7 @@ def land(out, season):
 
 # The sky and the clouds in it, the mountains far off, the hills in light and in shade, pines, and the edge of the paddocks in front.
 SKIES = {
-    'spring': ('#a9cbd6', '#eef0e2', '#a9bccb', '#c4c17f', '#94a06a', '#486552', '#b9bf74'), 'summer': ('#98c4d8', '#f2eedd', '#a6b6c6', '#dfc684', '#b99a62', '#45604e', '#dcc27c'),
+    'spring': ('#a9cbd6', '#eef0e2', '#a9bccb', '#cdc588', '#a2a26c', '#486552', '#c9c37d'), 'summer': ('#98c4d8', '#f2eedd', '#a6b6c6', '#dfc684', '#b99a62', '#45604e', '#dcc27c'),
     'autumn': ('#adc6cf', '#f1ead6', '#abb5c0', '#d3b87c', '#ab9062', '#48604f', '#cdb277'), 'winter': ('#b3c5cf', '#eceee9', '#c4cfd8', '#bdb58a', '#929274', '#48604f', '#b3b083'),
 }
 def sky(out, season):
