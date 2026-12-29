@@ -1,6 +1,6 @@
 /** The small farm beside the orchard: a stand, and two places for three things. Nobody needs it to win, and chance is asked only for what is there. */
 import { isWhole } from './check';
-import { FARM, seasonOf, THINGS, type Thing } from './content';
+import { FARM, PLACES, seasonOf, THINGS, type Thing } from './content';
 import { book, clamp, roll, type Block, type Farm, type GameState } from './state';
 
 export const NO_FARM = (): Farm => ({ places: Array.from({ length: FARM.places }, () => null), boxes: 0, weak: false, tired: false, crowded: false, frames: null, taken: null, jars: 0, minded: false, grazed: false });
@@ -83,7 +83,7 @@ export const canGraze = (state: GameState): boolean => seasonOf(state.season) ==
 export function graze(state: GameState, ids: readonly number[]): void {
   if (!canGraze(state)) return;
   const blocks = [...new Set(ids)].map((id) => state.blocks[id]).filter((block): block is Block => block !== undefined && block.tree !== null);
-  if (blocks.length === 0 || blocks.length > FARM.graze) return;
+  if (blocks.length === 0 || blocks.length > PLACES[state.place].graze) return;
   state.farm.grazed = true;
   for (const block of blocks) { block.tended = true; block.roots = clamp(block.roots - FARM.tread, 0, block.room); block.unsoured = clamp(block.unsoured - FARM.tread, 0, block.room); }
 }
@@ -111,7 +111,7 @@ export function farmEnds(state: GameState): void {
     if (farm.crowded && roll(state) < FARM.swarms) farm.weak = true;
     farm.crowded = false;
     // Left to themselves they keep to the ground they know, so that the other blocks are never trodden.
-    if (canGraze(state)) graze(state, toGraze(state).slice(0, FARM.graze).map(({ id }) => id));
+    if (canGraze(state)) graze(state, toGraze(state).slice(0, PLACES[state.place].graze).map(({ id }) => id));
   }
   if (now === 'summer' && has(state, 'hives')) {
     const taken = farm.taken ?? (farm.frames === null ? null : { ripe: FARM.itself, open: 0 });

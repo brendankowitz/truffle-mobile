@@ -248,7 +248,7 @@ A save or a next orchard that has a companion but does not say which has Mudge. 
 
 ## The photograph
 
-Now and then a wild animal sits on the grass behind the blocks. Whoever taps it can take the camera, and has one picture. It costs no labour, and whoever leaves it alone loses nothing. Which kinds live at a place is `wild` in `PLACES`: six at each, the paradise shelduck not in the Bay of Plenty, and the weka only there. The swamp harrier belongs to North Canterbury, which nobody can come to yet, so nobody meets it.
+Now and then a wild animal sits on the grass behind the blocks. Whoever taps it can take the camera, and has one picture. It costs no labour, and whoever leaves it alone loses nothing. Which kinds live at a place is `wild` in `PLACES`: six at each, the paradise shelduck not in the Bay of Plenty, the weka only there, and the swamp harrier only in North Canterbury.
 
 **When one comes** is settled as a season opens (`visits` in `src/game/photo.ts`), and it is gone with the season. It never comes in a season with an event or with honey to take, nor two seasons running. Otherwise one comes 45% of the time, and up to year 4 for certain after three empty seasons without an event. While there are both, it is a kind without a picture in this run 80% of the time. This has a chance of its own, from the seed and the season, and not from `roll(state)`. So nothing else in a run changes with it.
 
@@ -273,18 +273,18 @@ Beside the orchard, outside the fence in front, is a stand with room for two mor
 |---|---|---|---|
 | The stand | None, it is there from the first day | Sells honey, and postcards of pictures | In autumn: sell the honey now for $8 a jar, or keep up to 25 jars for the winter? |
 | Hives | $300 with two boxes, $40 for a third | Seven jars a box from five ripe frames, in a fair summer. A dry one leaves 70% of that and a wet one 60% | In 7 strong springs of 10: more room, or let them be? In summer: the honey harvest |
-| Sheep | $300 | Up to ten blocks count as weeded for the year. Each loses 2.5 points of its roots | In spring: which blocks? |
+| Sheep | $300 | Up to ten blocks count as weeded for the year, and up to three in North Canterbury, where dry country has less grass (`graze` in `PLACES`). Each loses 2.5 points of its roots | In spring: which blocks? |
 | Shelter trees | $1,000 | After eight seasons a storm costs half, and hives bring a quarter more | Nothing |
 
 - **Things can be put there** from the spring of year 1 on. What stands there can be changed in spring only, and not in the season it came. Half the price of hives and sheep comes back, and nothing for shelter trees.
 - **A crowded hive that is let be** loses half its bees in one spring of two, and brings half the honey that summer. More room costs $40. The third box stays, and after that the room is for one summer.
 - **The honey harvest** has eight frames, of which four, five or six are ripe. An open one counts half. Whoever leaves fewer than three has half the honey next year. Whoever takes none has no honey this year. Both are asked about once more. No clock runs. The rules know which frames are ripe, and the command `honey` says which were taken. How many jars they fill is worked out as the summer ends, by its weather.
 - **Honey in winter** goes along with truffle: one jar for every two kilos found that winter sells for $12, and each of the others for $5. It is sold as the winter ends. So the question in autumn is how much truffle will come.
-- **No question holds a season up.** One that nobody answers is settled as the season ends: nothing is built for the bees, three ripe frames are taken, the stand sells at four fifths of the price, and the sheep graze the first ten blocks with trees that nobody has weeded this year. Where all are weeded they graze none, as they would only tread on the roots.
+- **No question holds a season up.** One that nobody answers is settled as the season ends: nothing is built for the bees, three ripe frames are taken, the stand sells at four fifths of the price, and the sheep graze the first blocks with trees that nobody has weeded this year. Where all are weeded they graze none, as they would only tread on the roots.
 - **The evening says what a storm cost.** The words in `TALES` name no sum. `Sheets.tsx` adds the one that was booked, and with grown shelter trees it says that it would have been twice as much (`MENDING`).
 - **The sheep are no work of the player's.** What they graze does not count for the star Small in the Bay.
 - **Chance is asked only for what is there.** A run with both places empty and no pictures is the same, roll for roll, as one before there was a farm.
-- **Two Season Cards stay away.** "Somebody's sheep" is not dealt to whoever has sheep, nor "Honey at the gate" to whoever has hives.
+- **Two Season Cards stay away.** "Somebody's sheep" is not dealt to whoever has sheep, nor "Honey at the gate" to whoever has hives. In North Canterbury the sheep come all the same, among one's own.
 - **In the app** a question stands in the place of the advice, unless the player is overdrawn. Put off, it waits in the Farm tab for the rest of the season. A tap on the stand opens its card, and so does one on a place from the spring of year 1 on. Where they stand in front of a block, they take the tap only near its edge (`besideAt` in `layout.ts`). While blocks are chosen or looked at they are faint, and the ticks are drawn over them. On a screen up to 700 points high the Farm tab has no tile for it as long as the whole stand is on the screen, takes a finger over 44 points (`standFree`), and is not left out because the grass is up (`farmTaps`).
 - **On the land** (`Beside.ts`, `flock.ts`) two sheep walk about by the time alone, and bees fly, few of them in winter. With less movement they stand still and no bees are drawn. An empty place has two pegs and a string.
 
@@ -558,7 +558,8 @@ The pictures are modelled in Python, rendered with Blender and printed like a li
 | `trees.py` | Hazel and oak at four sizes, in four seasons |
 | `wild.py`, `birds.py` | The wild animals, large, for the camera |
 | `backdrop.py` | What lies behind them, for each place |
-| `canterbury.py`, `farm.py`, `island.py` | A third orchard, what stands beside an orchard, and an island. The game shows only the second of them yet |
+| `canterbury.py`, `farm.py` | North Canterbury, and what stands beside an orchard |
+| `island.py` | A place that the game does not have yet |
 | `bay.py` | The Bay of Plenty: its land, hills and skies, and the old trees and ground |
 | `companions.py` | The five companions and the hired dog, Biscotti: for the hunt, and their portraits |
 | `living.py` | What moves over the orchard: the parts of the skies, clouds, small things in the air, and the companions on a walk |
@@ -574,9 +575,9 @@ The pictures are modelled in Python, rendered with Blender and printed like a li
 
 **The animals** are rendered at 16 headings with the light held still. Turning a finished picture would turn its shadows too. The ears of a dog are set anew for each heading, and the bake stops when one of the two cannot be seen, because a dog with one ear looks like a mistake. The piglet has a body and ears of its own, and is not measured this way. Mudge's chest is brown in the hunt and cream in the portrait, and the dachshund's collar is left out where the jaw hides it.
 
-**Packing.** `pack.py` cuts the empty margins off land, trees, tiles and roots, because they cost memory on the graphics chip, and notes what it cut in `design/art/frames.json`. `src/render/art.ts` uses that to put each picture in its place. The 285 pictures in `design/art` are 8.7 MB. When each is loaded is under "Memory".
+**Packing.** `pack.py` cuts the empty margins off land, trees, tiles and roots, because they cost memory on the graphics chip, and notes what it cut in `design/art/frames.json`. `src/render/art.ts` uses that to put each picture in its place. The 361 pictures in `design/art` are 10.3 MB. When each is loaded is under "Memory".
 
-**What is drawn for later stays out of the build.** `src/render/urls.ts` lists every picture in `design/art` but the 22 that nothing shows yet, 0.7 MB: `canterbury-…`, the harrier and what lies behind it at the third place. The service worker fetches the whole build, so each of them would be fetched by every phone for nothing. A name goes from that list with the change that shows it.
+**What is drawn for later stays out of the build.** 76 pictures in `design/art`, 1.6 MB, and one card wait for places that nobody can come to yet. `src/render/urls.ts` leaves out their files, and `UNOPENED` in `vite.config.ts` their names in `frames.json`. The service worker fetches the whole build, so each of them would be fetched by every phone for nothing. `src/render/urls.test.ts` holds the two lists together, and looks for the names of such places in the source of the game. A name goes from both with the change that shows it.
 
 To bake them again:
 
@@ -700,39 +701,38 @@ What it shows:
 
 It lasts ten years after the first, as Gisborne does. Starting four blocks again comes out about even with leaving them. More does not: six won 40% of 400 orchards, and eight 24%. Over 1,200 orchards four and none both earn back $31,000 on average, and win 84% and 88% of the time. By year 8 it would be 26% and 41%.
 
-**North Canterbury**, 3,000 orchards each, by the players that `REPORT=1` runs over 600. Its rules are built, and its pictures are in the build in a list of their own that no phone fetches yet. Its screens are built too. Until its song is there, and a save version of its own, it is not in `PLACE_IDS`, and only tests can open it, or `ORCHARDS=all npm run dev`, which puts every place on that list while it serves the page. A build takes the same switch, and nothing of it is in a build without it. The rows for it in `tests/e2e/layout.spec.ts` are skipped until then: `ORCHARDS=all npm run test:e2e -- layout -g "North Canterbury"` runs them. At the end of a run, trees that came with good roots and lost them to thirst are put down to the drought, and not to the nursery. Water is bought there each spring, before anybody knows the summer. The players are in `tests/balance/canterbury.ts`. They never lime, and buy from year 4 or 6 on, but for those who always buy three lots, who do so from year 1. The money is cash less the loan and what Ferris is owed.
+**North Canterbury**, 3,000 orchards each, by the players that `REPORT=1` runs over 600, with nothing beside the orchard and the kind answer to every event. At the end of a run, trees that came with good roots and lost them to thirst are put down to the drought, and not to the nursery. Water is bought there each spring, before anybody knows the summer. The players are in `tests/balance/canterbury.ts`. They never lime, and buy from year 4 or 6 on, but for those who always buy three lots, who do so from year 1. The money is cash less the loan and what Ferris is owed.
 
 | Player | Wins | Needs the Lifeline | Money at the end |
 |---|---|---|---|
-| Buys by the outlook, digs a pond, spreads straw when it may be dry | 85% | 0% | $99,800 |
-| The same, with Mudge | 92% | 0% | $128,400 |
-| The same without straw | 80% | 0% | $94,100 |
-| The same without a pond | 78% | 0% | $92,300 |
-| Three lots every year, whatever the outlook | 63% | 53% | $43,300 |
-| Three lots every year, a pond and straw | 72% | 84% | $44,600 |
-| Always offers low | 46% | 0% | $69,200 |
-| Always offers low, and spreads straw | 57% | 0% | $87,400 |
-| Never buys, only hazel | 41% | 0% | $64,000 |
-| Never buys, only hazel, and spreads straw | 60% | 0% | $89,600 |
-| Never buys, only oak, and spreads straw | 71% | 0% | $91,100 |
-| Learner who buys by the outlook at the fair price, and neither tests nor tends | 42% | 0% | $57,700 |
-| The same learner, with two labour of straw | 54% | 0% | $65,400 |
+| Buys by the outlook, digs a pond, spreads straw when it may be dry | 84% | 0% | $98,700 |
+| The same, with Mudge | 92% | 0% | $126,500 |
+| The same without straw | 79% | 0% | $93,200 |
+| The same without a pond | 78% | 0% | $92,200 |
+| Three lots every year, whatever the outlook | 62% | 52% | $43,800 |
+| Three lots every year, a pond and straw | 70% | 83% | $43,600 |
+| Always offers low | 47% | 0% | $69,800 |
+| Always offers low, and spreads straw | 59% | 0% | $87,000 |
+| Never buys, only hazel | 39% | 0% | $63,500 |
+| Never buys, only hazel, and spreads straw | 57% | 0% | $88,700 |
+| Never buys, only oak, and spreads straw | 69% | 0% | $90,100 |
+| Learner who buys by the outlook at the fair price, and neither tests nor tends | 39% | 0% | $56,700 |
+| The same learner, with two labour of straw | 50% | 0% | $64,600 |
 
 What an offer is worth, with a pond and straw for everybody, over the same 3,000 orchards. A tanker comes only to whoever made an offer that spring and lost, so nobody gets one by keeping quiet or by parting with a lot. Each cell has the wins and the money at the end:
 
 | Trees | Fair offers, a tanker when one fails | Low offers, a tanker when one fails | No offers |
 |---|---|---|---|
-| Hazel | 83.1%, $101,000 | 80.0%, $99,600 | 74.3%, $99,400 |
-| Half and half | 82.9%, $100,200 | 81.7%, $100,400 | 76.4%, $101,000 |
-| Oak | 80.9%, $93,600 | 79.7%, $94,800 | 77.2%, $96,800 |
+| Hazel | 82.7%, $100,000 | 79.7%, $98,600 | 71.1%, $98,300 |
+| Half and half | 81.7%, $98,900 | 79.9%, $98,900 | 74.5%, $99,000 |
+| Oak | 79.4%, $93,000 | 78.6%, $94,000 | 76.2%, $95,700 |
 
-Whoever never bids ends with about as much money and wins less often, the more so with hazel.
+Whoever never bids ends with about as much money and wins less often, the more so with hazel. `tests/balance/canterbury.test.ts` compares low offers with none over the same 1,400 orchards, with a margin of two standard errors, about $1,300. It notices once a low offer wins 35 times in a hundred and not 25.
 
 The rain tank among the cards of an evening is not dealt here. It would water every block for nothing, and make the offers, the straw and what the panel says of thirst untrue. With it gone a thirsty block loses 5 points of roots (`WATER.roots`), and old oak half as many. At 9, over 1,000 orchards, the first player here won 77% and the learner 27%.
 
 Reading the outlook beats buying everything, a pond and straw both pay, and oak with straw is a way without any bidding. Nobody can go under before the end of year 3, here or anywhere, as that takes two bad years before the Lifeline and two after it. What the summer will be is rolled only as it ends, so nothing in the state gives it away: until then `sky` says fair. No answer to its two events is a trap: over 1,200 orchards each, none moved the wins of four players by more than 4 points.
 
-**The pictures.** `tests/balance/photo.test.ts` has people with a camera, who see each moment and nothing of the ones to come (`hands.ts`). These are means of 1,200 orchards for each player. A visit is counted without what a better picture was paid already:
 **The pictures.** `tests/balance/photo.test.ts` has people with a camera, who see each moment and nothing of the ones to come (`hands.ts`). These are means of 1,200 orchards for each player. A visit is counted without what a better picture was paid already. The postcards are not in it, and add an eighth:
 
 | With the camera | One visit | A whole run |
@@ -742,7 +742,7 @@ Reading the outlook beats buying everything, a pond and straw both pay, and oak 
 | Waits for a good moment, from afar | $94 | Not measured |
 | Waits, and steps nearer when it is safe | $134 | $870 |
 
-About 14 animals come in a run, and all six kinds of the place. The money is much the same for every player at both places. Nobody wins by it: the learner and the careful player at Gisborne, and the learner and two who test in the Bay, win at most 1 point more often with it. The test fails above 3.
+About 14 animals come in a run, and all six kinds of the place. The money is much the same for every player at Gisborne and in the Bay. Nobody wins by it: the learner and the careful player at Gisborne, and the learner and two who test in the Bay, win at most 1 point more often with it. The test fails above 3.
 
 **The small farm.** `tests/balance/farm.test.ts` holds its limits, with the people in `farmers.ts`. The figures here are from 12,000 orchards for each, without the smaller events, measured by hand and not part of the report. A share of wins can be off by a little under 1 point. Each cell has the wins, then the Lifeline at Gisborne or the mean money at the end in the Bay, less the loan.
 
@@ -779,6 +779,17 @@ About 14 animals come in a run, and all six kinds of the place. The money is muc
 | Sheep and shelter trees | +5.2, +4.0 | +0.8, +1.0 | −0.2, +0.2 | +1.0, −0.2 |
 
 The aim is at most 7 for the learner at Gisborne and at most 3 for the others, and it holds. The kind answers are worth up to 1.4 points more than the quick ones.
+
+**North Canterbury, with everything**, 5,000 orchards for each. Here the events are in both games: each figure is the points of wins over the same player with the same events, but with an empty farm and no pictures. The first is with the kind answers and the second with the quick ones.
+
+| Beside the orchard | Learner | Learner with straw | Buys by the outlook |
+|---|---|---|---|
+| Nothing: wins | 39.6%, 39.3% | 50.1%, 51.3% | 83.3%, 83.0% |
+| Hives and sheep | +5.0, +4.8 | +4.0, +2.7 | +0.6, +0.5 |
+| Hives and shelter trees | +0.3, +0.2 | +0.0, −0.3 | +0.0, +1.2 |
+| Sheep and shelter trees | +3.0, +3.2 | +3.9, +3.4 | −0.3, −0.2 |
+
+Without any events the three win 41.2%, 53.4% and 84.3%. The limits are 7 points for a learner and 3 for the reader, and `farm.test.ts` holds them, each one point wider, as at the other places. Two rules keep a flock from being worth more there. It grazes three blocks. And the evening card with the neighbour's sheep, which costs every block 1.5 points of roots, is dealt to whoever has sheep too. Elsewhere it is not. Without that second rule a flock was worth up to 9 points to a learner, three to five of them for keeping the card away.
 
 **The stars**, from the same 1,200 orchards as the pictures, but without them:
 

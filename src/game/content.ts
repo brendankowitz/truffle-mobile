@@ -42,6 +42,8 @@ export interface Place {
   readonly storms: readonly number[];
   /** Whether water is bought there, a summer at a time and by the block, or null where a pump waters the whole orchard. */
   readonly water: typeof WATER | null;
+  /** The most blocks that sheep graze in a spring. */
+  readonly graze: number;
 }
 /** Water that is bought in lots, each spring for the summer after it. The outlook is 0 for a dry summer that is unlikely, 1 for one that is possible, and 2 for a likely one. */
 export const WATER = {
@@ -72,7 +74,7 @@ export const WATER = {
 const GISBORNE = {
   years: 11, goal: { kind: 'winter', kg: 20 }, stars: { early: 8, full: 50, small: 10 }, wild: ['fantail', 'kereru', 'tui', 'pukeko', 'kingfisher', 'shelduck'], price: 0, found: null, cash: 40_000, loan: 30_000, ground: { ph: 6.0, spread: 0.25, water: 58 },
   weather: { spring: [['fair', 0.6], ['wet', 0.9], ['storm', 1]], summer: [['dry', 0.3], ['fair', 0.72], ['wet', 1]], autumn: [['fair', 0.6], ['wet', 0.9], ['storm', 1]], winter: [['still', 0.5], ['frost', 0.75], ['wet', 1]] },
-  storms: [14, 15, 18, 19, 22], water: null,
+  storms: [14, 15, 18, 19, 22], water: null, graze: 10,
 } as const satisfies Place;
 /** Old trees that nobody looked after. Nobody can tell the four kinds of block apart by their looks. */
 const PLENTY = {
@@ -88,14 +90,15 @@ const PLENTY = {
     { of: 7, ph: [6.4, 7.2], roots: [2, 12], rival: [0, 0], side: [0, 40] },
   ] },
   weather: { spring: [['fair', 0.5], ['wet', 0.92], ['storm', 1]], summer: [['dry', 0.12], ['fair', 0.55], ['wet', 1]], autumn: [['fair', 0.5], ['wet', 0.92], ['storm', 1]], winter: [['still', 0.45], ['frost', 0.65], ['wet', 1]] },
-  storms: [8, 10, 11, 14, 15, 18], water: null,
+  storms: [8, 10, 11, 14, 15, 18], water: null, graze: 10,
 } as const satisfies Place;
 /** Sweet ground under an uncertain sky. The drought is its disaster, so it has no great storm. */
 const CANTERBURY = {
   years: 11, goal: { kind: 'winters', kg: 30, times: 2 }, stars: { early: 8, full: 60, small: 12 }, wild: ['fantail', 'kereru', 'shelduck', 'pukeko', 'kingfisher', 'harrier'], price: 0, found: null, cash: 42_000, loan: 30_000, ground: { ph: 7.75, spread: 0.2, water: 50 },
   // Its summers go by the outlook, in WATER.
   weather: { spring: [['fair', 0.75], ['wet', 0.92], ['storm', 1]], summer: [['dry', 0.4], ['fair', 0.9], ['wet', 1]], autumn: [['fair', 0.7], ['wet', 0.92], ['storm', 1]], winter: [['still', 0.45], ['frost', 0.85], ['wet', 1]] },
-  storms: [], water: WATER,
+  // Dry country has less grass. With ten, a flock would be worth far too much to whoever never weeds.
+  storms: [], water: WATER, graze: 3,
 } as const satisfies Place;
 export const PLACES = {
   gisborne: GISBORNE,
@@ -212,8 +215,8 @@ export const FARM = {
   frames: 8, ripe: [4, 5, 6], open: 0.5, leave: 3, itself: 3,
   /** How often a strong hive is crowded in spring, how often half of the bees leave if it is let be, and what a weak one brings. */
   crowded: 0.7, swarms: 0.5, weak: 0.5,
-  /** The blocks that sheep graze in a spring, and what their hooves cost the roots. */
-  graze: 10, tread: 2.5,
+  /** What the hooves of the sheep cost the roots of a block. How many blocks they graze is a thing of the place. */
+  tread: 2.5,
   /** The seasons until the shelter stands, and what is left of a storm's bill then. */
   grown: 8, storm: 0.5,
   /** What the stand gets for postcards of a picture, for each thing that the paper pays for. */

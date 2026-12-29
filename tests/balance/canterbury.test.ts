@@ -20,13 +20,16 @@ describe('North Canterbury', () => {
   it('pays back a pond', () => { expect(wins('readerNoPond')).toBeLessThanOrEqual(wins('reader') - 0.03); });
   it('pays for straw where nobody buys water', () => { expect(wins('hazelStraw')).toBeGreaterThanOrEqual(wins('hazel') + 0.08); });
   it('lets oak and straw win without any water, but not as often', () => { expect(wins('oakStraw')).toBeLessThan(wins('reader')); expect(wins('oakStraw')).toBeGreaterThan(wins('hazelStraw')); });
-  it('is won more often by a fair offer than by none, the more so with hazel, and never only by a low offer and a tanker', () => {
+  it('is won more often by a fair offer than by none, the more so with hazel, and no more often by a low one', () => {
     // Over 3,000 orchards a fair offer is worth 9, 6 and 4 points. Four hundred tell each to about three, so that oak may even seem to lose.
     for (const [trees, least] of [['hazel', 0.05], ['mixed', 0.02], ['oak', -0.02]] as const) { expect(wins(`${trees}Fair`) - wins(`${trees}Never`), trees).toBeGreaterThanOrEqual(least); expect(wins(`${trees}Cheap`) - wins(`${trees}Fair`), trees).toBeLessThanOrEqual(0.02); }
-    const money = (name: string): number => runs(name).reduce((sum, { state }) => sum + state.cash - state.loan - state.owed, 0) / 400, cheap = Math.max(money('hazelCheap'), money('mixedCheap'), money('oakCheap'));
-    // Over 4,000 orchards the best of each end within $300. Four hundred tell a mean to about $2,000.
-    expect(cheap).toBeLessThan(Math.max(money('hazelNever'), money('mixedNever'), money('oakNever')) + 4_000);
   });
+  it('brings no more money by low offers and a tanker than by no offer at all, with the trees that do best without', () => {
+    // The same orchards for both. The margin is two standard errors of the mean difference, about $1,300. It goes red once a low offer wins 35 times in a hundred and not 25.
+    const money = (name: string, i: number): number => { const { cash, loan, owed } = play(i * 977 + 5, CANTERBURY[name] ?? {} as never, undefined, 'canterbury').state; return cash - loan - owed; };
+    const more = Array.from({ length: 1_400 }, (_, i) => money('mixedCheap', i) - money('mixedNever', i)), mean = more.reduce((sum, one) => sum + one, 0) / more.length, error = Math.sqrt(more.reduce((sum, one) => sum + (one - mean) ** 2, 0)) / more.length;
+    expect(mean).toBeLessThan(2 * error);
+  }, 60_000);
   it('is mostly lost on low offers alone', () => { expect(wins('low')).toBeLessThanOrEqual(0.65); });
   it('leaves a learner an even chance with straw', () => { expect(wins('learnerStraw')).toBeGreaterThanOrEqual(0.45); expect(wins('learnerStraw')).toBeLessThanOrEqual(0.65); });
   it('is hard, but not out of reach, for a learner who spreads none', () => { expect(wins('learner')).toBeGreaterThanOrEqual(0.33); expect(wins('learner')).toBeLessThanOrEqual(wins('learnerStraw') - 0.05); });

@@ -21,7 +21,8 @@ export const CARDS = {
   puppy: { when: (s) => s.dog === null && yearOf(s.season) >= 1 && can(s, 900), weight: 2, play: (s, who = 'mudge') => { s.dog = newDog(who); book(s, COMPANION_NAMES[who], -BOX); } },
   limeTruck: { when: (s) => s.season < 3 || (planted(s) && s.blocks.some(({ ph }) => ph < 7.6)), play: (s) => { s.perks.limeHalf = true; } },
   shells: { when: planted, play: (s) => { for (const block of s.blocks) block.ph = Math.max(block.ph, Math.min(8.1, block.ph + 0.08)); s.perks.labour -= 1; } },
-  sheep: { when: (s) => planted(s) && s.season > 4 && !has(s, 'sheep'), play: (s) => { book(s, 'Grazing', 400); for (const block of s.blocks) if (block.tree !== null) { block.roots = Math.max(0, block.roots - 1.5); block.unsoured = Math.max(0, block.unsoured - 1.5); } } },
+  // At North Canterbury the neighbour's come in among one's own. Without that, a flock would be worth most for keeping them away.
+  sheep: { when: (s) => planted(s) && s.season > 4 && (s.place === 'canterbury' || !has(s, 'sheep')), play: (s) => { book(s, 'Grazing', 400); for (const block of s.blocks) if (block.tree !== null) { block.roots = Math.max(0, block.roots - 1.5); block.unsoured = Math.max(0, block.unsoured - 1.5); } } },
   volunteers: { when: known, play: (s) => { s.perks.labour += 2; } },
   tractor: { when: () => true, play: (s) => { book(s, 'Tractor hire', 300); s.perks.labour -= 1; } },
   // Enough that the driest summer, with 21 of its own and 5 short of that, still leaves no block thirsty. Where water is bought there is no such gift, or every offer and all the straw would be for nothing.
