@@ -105,7 +105,7 @@ The four new kinds before the camera:
 - **Only the male wren is blue, and only when it breeds.** For the rest of the year he looks [much like the brown female](https://australian.museum/learn/animals/birds/splendid-fairy-wren/), so in autumn and winter the picture is a small untruth. The Almanac says so.
 - **No joey and no boxing.** The kangaroo stands far off, and nobody feeds it.
 - **The parrot also [chews orchard fruit for the seeds](https://library.dbca.wa.gov.au/static/Journals/082168/082168-23.pdf),** and growers dislike it for that. Not a word against it, and none about chasing it off.
-- **Names:** quenda is what the parks service calls it, so the game does too. Whether the word comes from Noongar is **not verified** here. If it does, the Almanac should say so in a sentence, and that sentence should be asked about first.
+- **Names:** quenda is what the parks service calls it, and the ordinary English name there. Decided: the game uses it as the animal's name and says nothing more about the word.
 - **Left out:** the emu, which lives there too, as it fits no frame beside the wren, and the kookaburra, [which was brought there from the east](https://library.dbca.wa.gov.au/static/Journals/080291/080291-05.pdf).
 
 ### For everybody
