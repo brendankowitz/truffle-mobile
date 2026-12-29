@@ -92,7 +92,7 @@ Three checks guard the first layer. ESLint refuses imports from every other laye
 
 | File | Job |
 |---|---|
-| `src/game/content.ts` | Prices, trees, seedlings, jobs and credit. What a card, a storm or a lesson is worth stands beside its rule |
+| `src/game/content.ts` | Prices, trees, seedlings, jobs and credit, and the table of places. What a card, a storm or a lesson is worth stands beside its rule |
 | `src/game/state.ts` | Everything there is to know about a run, as plain data, and the check that a save holds one |
 | `src/game/step.ts` | `apply(state, command)`, the only way the game moves on |
 | `src/game/ground.ts` | What goes on under the trees |
@@ -296,7 +296,7 @@ Everything is in one entry of `localStorage`, `trufflewick.profile.1`: the open 
 
 ### Versions
 
-Saves are written as version 3. Version 1 is what the first release wrote, version 2 came with the companions, and version 3 with a winter that goes block by block. Each older version has a step of its own in `profile.ts`, and `runOf` takes them in turn: 1 to 2, then 2 to 3.
+Saves are written as version 4. Version 1 is what the first release wrote, version 2 came with the companions, version 3 with a winter that goes block by block, and version 4 with places. Each older version has a step of its own in `profile.ts`, and `runOf` takes them in turn: 1 to 2, 2 to 3, then 3 to 4.
 
 From version 1, `fromFirst` adds:
 
@@ -318,9 +318,19 @@ From version 2, `fromSecond` adds or changes:
 | `known.ph.added` | The lime put on since the test, worked out from the ground in whole portions of 0.3. A save does not say when the first lime went on, so this can be too low until the next test |
 | `flies`, in a winter under way | Kept over blocks with a rich year only. They used to dance over any ripe block |
 
+From version 3, `fromThird` and `runsOf` add or change:
+
+| Field | What it gets |
+|---|---|
+| `place`, in the run and in the profile | Gisborne, the only place there was |
+| `runs` | The run that was `run`, under Gisborne. Each place keeps one of its own |
+| `feats` | The best winter and the wins, under Gisborne. `bestKg` and `wins` stay, and count over all places |
+
 **A save from a newer version is never written over**, and the game offers no way to clear it. The title says what to do.
 
 **To add a field to the state**, give it a check in `isState` and raise `VERSION`. Then add a step to `runOf`, which `parseProfile` calls before `isRun` looks at the run, or everybody's open orchard is dropped. An earlier step would not do, because it would put guesses in place of what a later save knows.
+
+**A new place** raises `VERSION` too. An older release would otherwise read the save, find a run at a place that it does not know, and drop it.
 
 ### Two windows
 
@@ -330,6 +340,18 @@ A window left open from before an update still writes the older version. Two rul
 
 - **Who gives way.** A new window takes over what an old one plays only until somebody has played in the new one.
 - **Putting back.** When an old window writes over a save that a new one holds, the new one writes it back: at once if it is awake, and otherwise when it next saves.
+
+### Places
+
+An orchard stands at a place, and there is one: Gisborne. What belongs to it is data in three layers, all by the same `PlaceId`:
+
+| What | Where |
+|---|---|
+| Money and loan at the start, years, goal, ground and weather | `PLACES` in `src/game/content.ts` |
+| The letter and its recording, Mags's page and the endings | `PLACE_WORDS` in `src/story/places.ts` |
+| Pictures | `design/art/<place>-<name>.webp`, taken by `pictureOf` in place of the shared `<name>.webp` where there is one. The faces, icons and animals are always the shared ones |
+
+Which place is open belongs to the profile (`place`), and a run knows its own. The rules never ask what is open. The Almanac, the settings, the notebook, and the money, name and dog that a run leaves to the next are shared by all places.
 
 ## Without a net
 

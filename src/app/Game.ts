@@ -8,10 +8,11 @@ import { newGame } from '@game/newGame';
 import { mixSeed } from '@game/rng';
 import type { GameState, Way } from '@game/state';
 import { apply, billOf, canHunt, fits, HUNT_LABOUR, truffleCount, type Bill, type Command } from '@game/step';
-import { carryFrom, KEY, newProfile, parseProfile, type Profile, type ProfileStore, type Settings } from '@progress/profile';
+import { carryFrom, KEY, newProfile, openRun, parseProfile, runsOf, withFeats, withRun, type Profile, type ProfileStore, type Settings } from '@progress/profile';
 import type { DogName } from '@render/art';
 import type { Look } from '@render/Orchard';
 import type { Stage } from '@render/Stage';
+import { PLACE_WORDS } from '../story/places';
 import type { VoiceId } from '../story/voices';
 import type { Cue, CueName } from './audio/cues';
 import { has, type Piece } from './audio/recorded';
@@ -177,7 +178,7 @@ export class Game {
   /** Nothing moves on a page that is being left. It looks again when it comes back. Before the first picture there is nothing to save, and a save would only stop an old window. */
   #leave(): void { if (this.screen !== 'loading' && this.screen !== 'failed' && this.#later() === null) this.#save(); this.#sound.hush(); this.#sound.suspend(); this.#letLead(); }
   /** Whether the game is still where it was, and has not stepped back to the title. */
-  #save(): boolean { if (!this.kept && this.#stepBack()) return false; if (!this.kept) return true; this.profile = { ...this.profile, run: this.state ?? this.profile.run }; return this.#write(); }
+  #save(): boolean { if (!this.kept && this.#stepBack()) return false; if (!this.kept) return true; this.profile = withRun(this.profile, this.state ?? openRun(this.profile)); return this.#write(); }
   /** Nothing else writes. A later game is given way to, and one that only a newer version can read is left alone. */
   #write(): boolean {
     if (this.#stepBack() || (!this.kept && !parseProfile(this.#seen).writable)) return false;
@@ -214,7 +215,7 @@ export class Game {
   #lineNow(): VoiceId | null {
     const { state } = this;
     if (state === null || this.screen !== 'play' || this.outing !== null) return null;
-    if (this.letter) return 'letter';
+    if (this.letter) return PLACE_WORDS[state.place].voice;
     if (this.firstEver) return 'first';
     if (state.phase === 'event') return state.event?.step === 'ask' ? state.event.id : null;
     if (state.phase === 'lifeline' || state.phase === 'won') return state.phase;
@@ -226,7 +227,7 @@ export class Game {
     if (this.#host === null) return;
     this.#go('loading');
     try {
-      const { Stage: Canvas } = await import('@render/Stage'), stage = await Canvas.create(this.#host, (done) => { this.loaded = done; this.#changed(); }, this.profile.run, this.calm);
+      const { Stage: Canvas } = await import('@render/Stage'), stage = await Canvas.create(this.#host, (done) => { this.loaded = done; this.#changed(); }, openRun(this.profile), this.calm, this.profile.place);
       this.#stage = stage;
       stage.onFrame((seconds) => { this.#frame(seconds); });
       stage.onGraphics((lost) => { this.graphics = lost ? 'lost' : 'back'; this.#letLead(); this.#pull.clear(); this.#owed = 0; this.#changed(); });
@@ -244,10 +245,10 @@ export class Game {
   /** Whatever was picked up belongs to the orchard that is being left. */
   #letGo(): void { this.held = null; this.chosen = null; this.below = false; this.way = null; this.selling = false; this.letter = false; this.firstEver = false; this.fresh = null; }
   /** Whoever goes there from a run that is over has closed its gate. Until then it stays in the save, to be looked at again. */
-  title(): void { if (this.state?.phase === 'over') { this.state = null; this.profile = { ...this.profile, run: null }; } this.#save(); this.#show ??= showpiece(); this.#letGo(); this.state = null; this.#go('title'); }
-  begin(): void { this.state = newGame(freshSeed(), this.profile.carry); this.profile = { ...this.profile, orchards: this.profile.orchards + 1 }; this.tab = 'ground'; this.letter = true; this.sound('season'); if (this.#save()) { this.#untouched = false; this.#go('play'); } }
+  title(): void { if (this.state?.phase === 'over') { this.state = null; this.profile = withRun(this.profile, null); } this.#save(); this.#show ??= showpiece(); this.#letGo(); this.state = null; this.#go('title'); }
+  begin(): void { this.state = newGame(freshSeed(), this.profile.carry, this.profile.place); this.profile = { ...this.profile, orchards: this.profile.orchards + 1 }; this.tab = 'ground'; this.letter = true; this.sound('season'); if (this.#save()) { this.#untouched = false; this.#go('play'); } }
   goOn(): void {
-    const { run } = this.profile;
+    const run = openRun(this.profile);
     if (run === null) return;
     // A morning that was cut short is walked again.
     this.state = run; this.tab = (run.phase === 'work' || run.phase === 'hunt' || run.phase === 'event') && seasonOf(run.season) === 'winter' ? 'kennel' : 'ground'; this.sound('pluck'); this.#go('play');
@@ -282,7 +283,7 @@ export class Game {
     if (state.season === season && state.cash !== cash && command.type !== 'job') this.sound(state.cash > cash ? 'coin' : 'pay');
     const pages = newPages(state, this.profile.pages);
     if (pages.length > 0) { this.fresh = pages[0] ?? null; this.profile = { ...this.profile, pages: [...this.profile.pages, ...pages], unread: [...this.profile.unread, ...pages] }; }
-    if (state.phase === 'over' && phase !== 'over') this.profile = { ...this.profile, carry: carryFrom(state), wins: this.profile.wins + (state.ending === 'won' ? 1 : 0), bestKg: Math.max(this.profile.bestKg, state.bestKg) };
+    if (state.phase === 'over' && phase !== 'over') this.profile = { ...withFeats(this.profile, state), carry: carryFrom(state) };
     if (this.way !== null && !this.#canGo(this.way, state)) this.way = null;
     if (this.#save()) this.#untouched = false;
     this.#changed();
@@ -449,7 +450,7 @@ export class Game {
       stage.drawHunt(outing.hunt, this.#lead, seconds);
       return;
     }
-    const state = this.screen === 'title' || this.state === null ? (this.profile.run ?? this.#show) : this.state;
+    const state = this.screen === 'title' || this.state === null ? (openRun(this.profile) ?? this.#show) : this.state;
     if (state !== null) { const playing = this.screen === 'play', look: Look = { below: playing && this.below, open: playing ? this.openBlocks : null, marked: playing ? (this.held?.blocks ?? []) : [], lime: playing && (this.held?.job === 'lime' || this.held?.job === 'top') ? this.held.job : null, chosen: playing ? this.chosen : null, searched: playing ? this.#marks(state) : new Map(), focused: playing ? this.focused : null, clues: !playing ? 'off' : this.way !== null ? 'plain' : 'seen', evening: playing && state.phase === 'evening', place: playing || this.state !== null ? 'work' : state === this.#show ? 'show' : 'title' }; this.#murmur(stage.drawOrchard(state, look, seconds), seconds); }
   }
   /** Birds by day, crickets in summer, a far bell in winter, and now and then a string. */
@@ -471,7 +472,7 @@ function isForeign(text: string | null): boolean { try { const raw: unknown = JS
  * Nor is one from an older version, once somebody has played here.
  */
 function whole(text: string, strict: boolean, untouched: boolean): boolean {
-  try { const raw: unknown = JSON.parse(text), { profile, writable } = parseProfile(text); return !writable || (isRecord(raw) && (!strict || ((raw['version'] === profile.version || (untouched && isWhole(raw['version'], 1))) && (raw['run'] === null || profile.run !== null)))); } catch { return false; }
+  try { const raw: unknown = JSON.parse(text), { profile, writable } = parseProfile(text); return !writable || (isRecord(raw) && (!strict || ((raw['version'] === profile.version || (untouched && isWhole(raw['version'], 1))) && Object.keys(runsOf(raw) ?? { lost: null }).every((place) => Object.hasOwn(profile.runs, place))))); } catch { return false; }
 }
 /** The orchard of the show behind the title. The show grows its own trees, and nothing here tells how: no lime, no water, no rings. */
 export function showpiece(): GameState {

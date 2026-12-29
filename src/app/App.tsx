@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type PointerEvent, type ReactElement, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
+import { openRun } from '@progress/profile';
 import { startAfresh } from './afresh';
 import type { Game } from './Game';
 import { Almanac } from './components/Almanac';
@@ -16,7 +17,7 @@ function where(event: PointerEvent): readonly [number, number] { const box = eve
 /** It goes by itself when the picture comes back, perhaps just as somebody taps. */
 function Lost({ game, heading }: { readonly game: Game; readonly heading: RefObject<HTMLHeadingElement | null> }): ReactElement {
   useSlips();
-  const { saves, outing } = game, orchard = game.state ?? game.profile.run, what = outing?.lesson === true ? 'lesson' : 'morning';
+  const { saves, outing } = game, orchard = game.state ?? openRun(game.profile), what = outing?.lesson === true ? 'lesson' : 'morning';
   return <div className="over" role="alert"><div className="sheet"><h2 ref={heading} tabIndex={-1}>The picture is gone</h2><p>Your phone needed the memory.{!saves ? ' Nothing is saved just now. If you bring the picture back, whatever was not saved is lost. It may also come back by itself.' : orchard === null ? '' : ' The orchard is saved.'}{saves && outing !== null && ` If the picture comes back by itself, this ${what} goes on. If you bring it back, the ${what} ${outing.lesson ? 'has to begin' : 'starts'} again.`}</p><button type="button" className="go whole" onClick={() => { location.reload(); }}>Bring it back</button></div></div>;
 }
 

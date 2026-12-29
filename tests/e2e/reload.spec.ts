@@ -2,7 +2,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { GameState, Phase } from '@game/state';
 import type { Command } from '@game/step';
-import { carryFrom } from '@progress/profile';
+import { carryFrom, openRun } from '@progress/profile';
 import { dollars } from '../../src/app/words';
 import { answer, awake, begin, comes, graphics, job, lead, lift, phase, pick, press, setOut, sure, tab, tap } from './playing';
 import { after, at, dig, goOn, kept, morningOf, walk, type Moment } from './saves';
@@ -13,14 +13,14 @@ import { after, at, dig, goOn, kept, morningOf, walk, type Moment } from './save
  */
 async function again(page: Page, now: Phase, as?: GameState): Promise<void> {
   await comes(page, now);
-  const { run: before } = await kept(page), cash = page.getByTestId('cash'), hunting = now === 'hunt', shown = hunting ? '' : await cash.innerText();
+  const before = openRun(await kept(page)), cash = page.getByTestId('cash'), hunting = now === 'hunt', shown = hunting ? '' : await cash.innerText();
   expect(before?.phase).toBe(await phase(page));
   if (!hunting) expect(shown).toContain(dollars(before?.cash ?? NaN));
   if (as !== undefined) expect(before).toEqual(as);
   await page.reload();
   await tap(page, 'continue');
   await comes(page, now);
-  expect((await kept(page)).run).toEqual(before);
+  expect(openRun(await kept(page))).toEqual(before);
   if (!hunting) expect(await cash.innerText()).toBe(shown);
 }
 
@@ -65,7 +65,7 @@ test('a morning on which the picture went starts again, as was said', async ({ p
   // The click may be over before the page goes, and a look at what is just going fails.
   await Promise.all([page.waitForEvent('load'), page.getByRole('button', { name: 'Bring it back' }).click()]);
   await tap(page, 'continue'); await comes(page, 'hunt');
-  expect((await kept(page)).run).toEqual(state);
+  expect(openRun(await kept(page))).toEqual(state);
   await expect(page.getByRole('status')).toContainText('Lead Biscotti with your finger');
   await lead(page, first);
 });
@@ -110,7 +110,7 @@ for (const [now, moment, into, out] of SHEETS) {
     await again(page, now, there);
     await out.by(page);
     await comes(page, next.phase);
-    expect((await kept(page)).run).toEqual(next);
+    expect(openRun(await kept(page))).toEqual(next);
   });
 }
 
@@ -120,7 +120,7 @@ test('the ending comes back until the gate is closed, and what it brought is cou
   await pick(page);
   await comes(page, 'over');
   const once = await kept(page);
-  expect([once.run, once.carry]).toEqual([over, carryFrom(over)]);
+  expect([openRun(once), once.carry]).toEqual([over, carryFrom(over)]);
   await page.reload();
   await expect(page.getByTestId('continue')).toContainText('How it ended');
   await expect(page.getByTestId('start')).toContainText('A new orchard');
@@ -134,7 +134,7 @@ test('the ending comes back until the gate is closed, and what it brought is cou
   await page.reload();
   await expect(page.getByTestId('start')).toContainText('A new orchard');
   await expect(page.getByTestId('continue')).toHaveCount(0);
-  expect(await kept(page)).toEqual({ ...once, run: null });
+  expect(await kept(page)).toEqual({ ...once, runs: {} });
   await tap(page, 'start');
   await expect(page.getByRole('dialog', { name: 'Trufflewick is yours' })).toBeVisible();
 });
@@ -143,12 +143,12 @@ test('leaving for the title and coming back changes nothing either', async ({ pa
   await goOn(page, at('tested'));
   await tab(page, 'Farm');
   await tap(page, 'work');
-  const before = (await kept(page)).run;
+  const before = openRun(await kept(page));
   expect(before).toEqual(after(at('tested'), { type: 'work', what: 'offFarm' }));
   await press(page.getByRole('button', { name: 'Menu' }));
   await tap(page, 'continue');
   await comes(page, 'work');
-  expect((await kept(page)).run).toEqual(before);
+  expect(openRun(await kept(page))).toEqual(before);
 });
 
 test('a window that slept through what was played in another one gives way to it, and writes nothing over it', async ({ page, context }) => {
@@ -169,5 +169,5 @@ test('a window that slept through what was played in another one gives way to it
   await tap(page, 'continue');
   await comes(page, 'evening');
   await pick(page);
-  expect((await kept(page)).run?.season).toBe((later.run?.season ?? NaN) + 1);
+  expect(openRun(await kept(page))?.season).toBe((openRun(later)?.season ?? NaN) + 1);
 });

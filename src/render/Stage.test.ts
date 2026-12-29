@@ -29,7 +29,7 @@ let stage: Stage;
 beforeEach(async () => {
   loads.length = 0; made.length = 0; sent.length = 0; freed.length = 0; shown.clear();
   Object.defineProperty(document, 'fonts', { configurable: true, value: { load: () => Promise.resolve([]) } });
-  stage = await Stage.create(document.createElement('div'), () => undefined, null, true);
+  stage = await Stage.create(document.createElement('div'), () => undefined, null, true, 'gisborne');
 });
 const open = (of: Hunt): Promise<void> => stage.openHunt(of, 'hazel', 'mudge', true);
 

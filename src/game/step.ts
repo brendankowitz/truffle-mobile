@@ -1,7 +1,7 @@
 /** The only way the game moves on: one command from the player at a time. There is no clock. */
 import { CARDS, COMPANION_NAMES, deal, isCard, newDog, readRoots } from './cards';
 import { isWhole } from './check';
-import { BLOCKS, COSTS, CONTRACTS, FENCE, GROUND, IRRIGATION, isCompanion, JOBS, LABOUR, LAST_SEASON, LIFELINES, OFF_FARM, PUPPY, SALE, seasonOf, STOCKS, TOUR, TREES_A_BLOCK, yearOf, type Companion, type JobId, type Lifeline, type Stock, type Tree } from './content';
+import { BLOCKS, COSTS, CONTRACTS, FENCE, GROUND, IRRIGATION, isCompanion, JOBS, LABOUR, lastSeasonOf, LIFELINES, OFF_FARM, PLACES, PUPPY, SALE, seasonOf, STOCKS, TOUR, TREES_A_BLOCK, yearOf, type Companion, type JobId, type Lifeline, type Place, type Season, type Stock, type Tree } from './content';
 import { findRate, NATURE, playWith, teach } from './dog';
 import { answer, begin, canChoose, happens, LABELS } from './events';
 import { cropOf, growGround, note, phShare, readPh, showFlies, spread } from './ground';
@@ -92,9 +92,9 @@ function uproot(block: Block): void { block.tree = null; block.stock = null; blo
 function weather(state: GameState): Sky {
   const chance = roll(state), season = seasonOf(state.season);
   if (state.season === state.storm) return 'storm';
-  if (season === 'summer') { const said = state.perks.forecast; return said ?? (chance < 0.3 ? 'dry' : chance < 0.72 ? 'fair' : 'wet'); }
-  if (season === 'winter') return chance < 0.5 ? 'still' : chance < 0.75 ? 'frost' : 'wet';
-  return chance < 0.6 ? 'fair' : chance < 0.9 ? 'wet' : 'storm';
+  if (season === 'summer' && state.perks.forecast !== null) return state.perks.forecast;
+  const skies: Place['weather'][Season] = PLACES[state.place].weather[season];
+  return (skies.find(([, upTo]) => chance < upTo) ?? ['fair'])[0];
 }
 
 function endSeason(state: GameState): void {
@@ -126,7 +126,7 @@ function endSeason(state: GameState): void {
 function nextSeason(state: GameState): void {
   if (seasonOf(state.season) === 'winter') {
     const lost = closeYear(state);
-    const last = state.season >= LAST_SEASON;
+    const last = state.season >= lastSeasonOf(state.place);
     // A Lifeline is for the seasons after it, so in the last winter nobody offers one.
     if (lost && state.lifeline === null && !last) { state.phase = 'lifeline'; return; }
     if (lost || last) { state.ending = state.won ? 'won' : lost && state.lifeline !== null ? 'fallow' : 'short'; state.phase = 'over'; return; }

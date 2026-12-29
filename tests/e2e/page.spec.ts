@@ -1,6 +1,6 @@
 /** What the page does round the game: when it cannot load all of it, and when somebody wants to see it larger. */
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
-import { newProfile } from '@progress/profile';
+import { newProfile, openRun } from '@progress/profile';
 import { awake, comes, ease, free, lead, placesOf, press, tap, tapBlock } from './playing';
 import { at, goOn, kept, lay, morningOf, walk } from './saves';
 
@@ -72,11 +72,11 @@ test.describe('two fingers', () => {
     await small(page, fingers, [195, 400]);
     await press(page.getByRole('button', { name: 'Close' }));
     await tap(page, 'continue'); await awake(page);
-    const before = (await kept(page)).run;
+    const before = openRun(await kept(page));
     await pinch(page, fingers, [195, 330]);
     expect(await scale(page)).toBeGreaterThan(1.5);
     await small(page, fingers, [195, 330]);
-    expect((await kept(page)).run).toEqual(before);
+    expect(openRun(await kept(page))).toEqual(before);
   });
   test('leave the blocks as they are, marked or not, and choose none', async ({ page }) => {
     const fingers = await page.context().newCDPSession(page), run = at('young'), marked = page.locator('[data-testid^=block-][aria-pressed=true]');
@@ -100,7 +100,7 @@ test.describe('two fingers', () => {
     expect(all).toBeGreaterThan(1);
     await both(6);
     await expect(marked).toHaveCount(all);
-    expect((await kept(page)).run).toEqual(run);
+    expect(openRun(await kept(page))).toEqual(run);
   });
   for (const slid of [20, 40]) test(`leave the blocks as they are when the first has slid ${slid} px before the second is there`, async ({ page }) => {
     const fingers = await page.context().newCDPSession(page), run = at('young'), marked = page.locator('[data-testid^=block-][aria-pressed=true]');
@@ -116,7 +116,7 @@ test.describe('two fingers', () => {
     const all = await marked.count();
     await both();
     await expect(marked).toHaveCount(all);
-    expect((await kept(page)).run).toEqual(run);
+    expect(openRun(await kept(page))).toEqual(run);
   });
   test('do not make a morning larger in the middle of it, nor the lift, nor do two quick taps', async ({ page }) => {
     const fingers = await page.context().newCDPSession(page), run = at('hunt');

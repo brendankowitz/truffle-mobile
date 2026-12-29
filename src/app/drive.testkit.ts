@@ -7,7 +7,7 @@ import { newGame } from '@game/newGame';
 import { createRng } from '@game/rng';
 import type { Block, GameState, Way } from '@game/state';
 import { apply, billOf, canHunt, fits, hasFruit, type Command } from '@game/step';
-import { newProfile, type Profile, type ProfileStore } from '@progress/profile';
+import { newProfile, withRun, type Profile, type ProfileStore } from '@progress/profile';
 
 /** One orchard from the first day to the last, handed over after every command. The seed also decides what sort of grower this is. */
 export function* orchard(seed: number): Generator<GameState> {
@@ -69,11 +69,13 @@ export function otherwise(state: GameState, seed: number): GameState {
   return other;
 }
 export interface Kept extends ProfileStore { text: string | null; writes: number; /** As when the phone is full. */ full: boolean; readonly profile: () => Profile }
+/** What a store begins with: some of a save, and the `run` that is open. */
+export type Laid = Partial<Profile> & { readonly run?: GameState | null };
 /** A store that remembers. Faces and leaves keep still, so that nothing runs on a timer. */
-export function store(profile: Partial<Profile> | string = {}): Kept {
-  const fresh = newProfile();
+export function store(profile: Laid | string = {}): Kept {
+  const { run = null, ...more } = typeof profile === 'string' ? {} : profile, fresh = withRun(newProfile(), run);
   const kept: Kept = {
-    text: typeof profile === 'string' ? profile : JSON.stringify({ ...fresh, settings: { ...fresh.settings, calm: true }, ...profile }), writes: 0, full: false,
+    text: typeof profile === 'string' ? profile : JSON.stringify({ ...fresh, settings: { ...fresh.settings, calm: true }, ...more }), writes: 0, full: false,
     read: () => kept.text, write: (text) => { if (kept.full) return false; kept.text = text; kept.writes += 1; return true; },
     profile: () => JSON.parse(kept.text ?? 'null') as Profile,
   };

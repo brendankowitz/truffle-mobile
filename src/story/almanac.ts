@@ -18,7 +18,3 @@ export const PAGES = {
 } as const satisfies Record<string, Page>;
 export type PageId = keyof typeof PAGES;
 export const PAGE_IDS = Object.keys(PAGES) as PageId[];
-
-/** Mags Hale's page on Gisborne, from the notebook called Patient Ground. */
-export const MAGS = ['Gisborne. Clay, sun, wind off the bay. The soil is polite and says yes to everything.', 'Do not trust a soil that agrees with you too quickly.', 'I limed it, then I hurried. I have always been good at the first part.', 'The unsolved bit: how do you wait for something without looking at it every day?'] as const;
-export const OPENING = ['Mags Hale has left you Trufflewick: one hectare near Gisborne, a debt, and a notebook with the word PATIENT on the front.', 'You get one year to prepare the soil, then ten orchard years.'] as const;

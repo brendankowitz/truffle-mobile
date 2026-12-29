@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { expect, test as base, type Page } from '@playwright/test';
-import { newProfile } from '@progress/profile';
+import { newProfile, openRun } from '@progress/profile';
 import { tap } from './playing';
 import { kept as saved } from './saves';
 import { TONE } from './tone';
@@ -119,7 +119,7 @@ test('a new version waits until the player taps, and keeps the save', async ({ p
   await kept(page);
   await tap(page, 'start');
   await tap(page, 'letter');
-  const save = (await saved(page)).run?.seed;
+  const save = openRun(await saved(page))?.seed;
   expect(save).toBeDefined();
 
   site.release = 'second';
@@ -142,7 +142,7 @@ test('a new version waits until the player taps, and keeps the save', async ({ p
   await title(page);
   await expect(page.getByTestId('fresh')).toHaveCount(0);
   await expect(page.getByTestId('continue')).toContainText('Go on');
-  expect((await saved(page)).run?.seed).toBe(save);
+  expect(openRun(await saved(page))?.seed).toBe(save);
   await page.reload();
   await expect.poll(async () => (await releases(page)).length).toBe(1);
 });
@@ -225,7 +225,7 @@ test('the save is only blamed once the newest release has broken too, and not fo
   await expect(clear).toBeVisible({ timeout: 60_000 });
 
   const before = await saved(page);
-  expect([before.orchards, before.run?.phase]).toEqual([1, 'work']);
+  expect([before.orchards, openRun(before)?.phase]).toEqual([1, 'work']);
   await clear.tap();
   // Half a second has to go by between the two, or the second counts as a slip.
   await page.waitForTimeout(700);

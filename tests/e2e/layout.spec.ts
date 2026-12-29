@@ -3,10 +3,11 @@ import type { Crop, GameState } from '../../src/game/state';
 import { expect, test, type Page } from '@playwright/test';
 import { BLOCKS, CONTRACTS } from '@game/content';
 import { newGame } from '@game/newGame';
-import { newProfile, type Profile } from '@progress/profile';
+import { newProfile, openRun, type Profile } from '@progress/profile';
 import { fitOf, HALF, nameOf } from '@render/layout';
 import { CARD_WORDS } from '../../src/story/cards';
-import { CAUSES, ENDINGS, TALES } from '../../src/story/endings';
+import { CAUSES, TALES } from '../../src/story/endings';
+import { PLACE_WORDS } from '../../src/story/places';
 import { EVENT_WORDS } from '../../src/story/events';
 import { answer, awake, comes, drawn, ease, graphics, lead, pick, placesOf, press as touch, sure, tab, tap, tapBlock } from './playing';
 import { after, at, dig, EVERY_PAGE, goOn, kept, KEY, lay, morningOf, walk, type Moment } from './saves';
@@ -117,7 +118,7 @@ const marks = (page: Page, hoped: readonly number[]): Promise<number[]> => page.
 async function missed(page: Page, toggles: boolean, [where, dy]: Side, small = false, tidy?: () => Promise<void>): Promise<string[]> {
   const all: string[] = [], ids = Array.from({ length: BLOCKS }, (_, id) => id), places = await placesOf(page, ids);
   if (!small) all.push(...places.flatMap(({ up }, id) => (up * 2 < THUMB ? [`${nameOf(id)} is ${(up * 2).toFixed(1)} high`] : [])));
-  const { run } = await kept(page);
+  const run = openRun(await kept(page));
   let before = await marks(page, []);
   for (const [id, { x, y }] of places.entries()) {
     const hoped = toggles ? ids.filter((one) => before.includes(one) !== (one === id)) : [id];
@@ -128,7 +129,7 @@ async function missed(page: Page, toggles: boolean, [where, dy]: Side, small = f
     await tidy?.();
     before = tidy === undefined ? now : [];
   }
-  expect((await kept(page)).run, 'only looking and marking').toEqual(run);
+  expect(openRun(await kept(page)), 'only looking and marking').toEqual(run);
   return all;
 }
 
@@ -274,10 +275,10 @@ const SCREENS = {
   'an evening after a promise too soon': [`${sheet('Evening')} p:has-text("${TALES['barren'] ?? 'no such tale'}")`, async (page, more) => { await goOn(page, after(at('young'), { type: 'end' }, { type: 'card', pick: 0 }, { type: 'sign', kg: 2 }, { type: 'end' }, { type: 'card', pick: 0 }, { type: 'end' }), more); }],
   'the Lifeline': [`${sheet('A second bad year')}:not(:has(.hot))`, from('lifeline')],
   'the Lifeline, asked twice': [`${sheet('A second bad year')} [data-testid=way-coop]:has-text("Shake on it?")`, from('lifeline', (page) => tap(page, 'way-coop'))],
-  'the loan cleared': [`${sheet(ENDINGS.won.title)} [data-testid=finish]`, from('won')],
-  'the end: won': [`${sheet(ENDINGS.won.title)} [data-testid=ground]`, from('won', async (page) => { await tap(page, 'finish'); await comes(page, 'over'); })],
-  'the end: short': [sheet(ENDINGS.short.title), from('lastEvening', end)],
-  'the end: fallow': [sheet(ENDINGS.fallow.title), from('helped', end)],
+  'the loan cleared': [`${sheet(PLACE_WORDS.gisborne.endings.won.title)} [data-testid=finish]`, from('won')],
+  'the end: won': [`${sheet(PLACE_WORDS.gisborne.endings.won.title)} [data-testid=ground]`, from('won', async (page) => { await tap(page, 'finish'); await comes(page, 'over'); })],
+  'the end: short': [sheet(PLACE_WORDS.gisborne.endings.short.title), from('lastEvening', end)],
+  'the end: fallow': [sheet(PLACE_WORDS.gisborne.endings.fallow.title), from('helped', end)],
   'what the ground knew': [`${sheet('What the ground knew')} .came`, from('lastEvening', async (page) => { await end(page); await tap(page, 'ground'); })],
   'what sour ground knew': [`${sheet('What the ground knew')} p:has-text("${CAUSES.sour.could}")`, from('helped', async (page) => { await end(page); await tap(page, 'ground'); })],
   'the Almanac': [`${sheet('Almanac')} .pages .open`, (page, more) => title(null, () => press(page, /^Almanac/))(page, { ...EVERY_PAGE, ...more })],
@@ -510,7 +511,7 @@ for (const large of [false, true]) {
         for (const id of [0, 3, 10, 16, 19]) { await tapBlock(page, id); await expect(page.getByTestId(`block-${id}`)).toHaveAttribute('aria-pressed', 'true'); }
         await tapBlock(page, 19);
         await expect(page.getByTestId('block-19')).toHaveAttribute('aria-pressed', 'false');
-        const { run } = await kept(page), was = before.run;
+        const run = openRun(await kept(page)), was = openRun(before);
         expect([run?.cash, run?.labour, run?.season, run?.phase]).toEqual([was?.cash, was?.labour, was?.season, was?.phase]);
         expect(run).toEqual(was);
         expect(await page.getByTestId('cash').innerText()).toBe(cash);
@@ -518,7 +519,7 @@ for (const large of [false, true]) {
         // Leaving for the title saves whatever had not been saved yet.
         await press(page, 'Menu');
         await expect(page.getByTestId('continue')).toBeVisible();
-        expect((await kept(page)).run).toEqual(was);
+        expect(openRun(await kept(page))).toEqual(was);
       });
     }
     test('the Bank shows every promise without scrolling, with all its buttons there', async ({ page }) => {

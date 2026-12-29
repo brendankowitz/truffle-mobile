@@ -1,6 +1,6 @@
 /** People who play whole runs, each with habits of their own. */
 import type { CardId } from '@game/cards';
-import { BLOCKS, CONTRACTS, GOAL, seasonOf, yearOf, type Companion, type JobId, type Stock, type Tree } from '@game/content';
+import { BLOCKS, CONTRACTS, PLACES, seasonOf, yearOf, type Companion, type JobId, type Stock, type Tree } from '@game/content';
 import { creditLeft } from '@game/money';
 import { newGame } from '@game/newGame';
 import { createRng, mixSeed } from '@game/rng';
@@ -81,7 +81,7 @@ export function play(seed: number, habits: Habits, until: (state: GameState) => 
       if (season === 'autumn' && habits.signs > 0) { const guess = (state.years.at(-2)?.kg ?? 0) * habits.signs; apply(state, { type: 'sign', kg: [...CONTRACTS].reverse().find((kg) => kg <= guess) ?? 0 }); }
       if (habits.works) while (state.labour > 0) { const before = state.labour; apply(state, { type: 'work', what: 'tour' }); apply(state, { type: 'work', what: 'offFarm' }); if (state.labour === before) break; }
       if (habits.borrows && state.cash < 1_500 && creditLeft(state) > 0) apply(state, { type: 'borrow', amount: 5_000 });
-      if (habits.repays && season === 'winter' && state.bestKg >= GOAL.kg * 0.4) { apply(state, { type: 'repayFerris' }); apply(state, { type: 'repay', amount: Math.max(0, Math.floor((state.cash - 9_000) / 1000) * 1000) }); }
+      if (habits.repays && season === 'winter' && state.bestKg >= PLACES[state.place].goal * 0.4) { apply(state, { type: 'repayFerris' }); apply(state, { type: 'repay', amount: Math.max(0, Math.floor((state.cash - 9_000) / 1000) * 1000) }); }
       if ((state.phase as string) === 'work') apply(state, { type: 'end' });
     }
   }
