@@ -65,7 +65,7 @@ export class Game {
   /** The place whose card is looked at on the title, and the one that lies behind it: the same, unless that one is still locked. */
   card: PlaceId; ground: PlaceId;
   /** Whether the pictures of that ground are here. */
-  arrival: 'here' | 'coming' | 'missing' = 'here';
+  arrival: 'here' | 'coming' | 'missing' = 'here'; #way = 0;
   /** Whether the cards are on the move, and the land of each place as it was when its card last began to be. */
   swiping = false; readonly stills = new Map<PlaceId, HTMLCanvasElement>();
   graphics: 'fine' | 'lost' | 'back' = 'fine';
@@ -266,8 +266,10 @@ export class Game {
   /** Has the pictures of a place brought. Also for another try. */
   #travel(place: PlaceId): void {
     this.card = this.ground = place;
-    const stage = this.#stage, arrive = (arrival: 'here' | 'missing'): void => { if (this.ground === place && this.arrival === 'coming') { this.arrival = arrival; this.#changed(); } };
+    const stage = this.#stage;
     if (stage === null || (stage.place === place && this.arrival === 'here')) return;
+    // Only the last way there tells how it ended. One before it can have led to the same place.
+    const way = this.#way += 1, arrive = (arrival: 'here' | 'missing'): void => { if (way === this.#way) { this.arrival = arrival; this.#changed(); } };
     this.arrival = 'coming';
     stage.go(place, this.#behind(place)).then(() => { arrive('here'); }, () => { arrive('missing'); });
   }

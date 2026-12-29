@@ -1233,6 +1233,15 @@ describe('from one orchard to another', () => {
     come[0]?.(); await Promise.resolve(); await Promise.resolve(); expect([game.ground, game.arrival]).toEqual(['gisborne', 'coming']);
     come[1]?.(); await vi.waitFor(() => { expect(game.arrival).toBe('here'); });
   });
+  it.each([['came to nothing', true], ['failed', false]])('hears only of the last of two ways to the same place, when the first %s', async (_, ends) => {
+    const { game, stage } = await open(store(both)), ways: { readonly yes: () => void; readonly no: () => void }[] = [];
+    stage.go.mockImplementation((place) => new Promise((yes, no) => { ways.push({ yes: () => { stage.place = place; yes(); }, no: () => { no(new Error('no net')); } }); }));
+    game.turnTo('plenty'); game.turnTo('gisborne'); game.turnTo('plenty');
+    if (ends) ways[0]?.yes(); else ways[0]?.no();
+    for (let i = 0; i < 5; i += 1) await Promise.resolve();
+    expect(game.arrival).toBe('coming');
+    ways[2]?.yes(); await vi.waitFor(() => { expect(game.arrival).toBe('here'); });
+  });
   it.each([['on the title', false], ['while pictures are under way', true]])('follows the place that another window has saved, %s', async (_, busy) => {
     const { game, kept, stage } = await open(store(both));
     let come: () => void = () => undefined;
