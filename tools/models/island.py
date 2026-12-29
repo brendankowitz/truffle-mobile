@@ -1,7 +1,7 @@
 """The Island That Smells of Cabbage: granite in the sea, turf as short as a carpet, and cabbages.
 
 It is a tale of one evening, so there is one of each picture. The slab and the blocks have the places and sizes of Gisborne's. docs/plans/looks.md tells what the look goes back to.
-Usage: island.py <out dir> <land | sky | sea | steam | patch-1 | patch-2> ...
+Usage: island.py <out dir> <land | sky | sea | steam | patch-1 | patch-2 | puffins-left | puffins-ahead | puffins-right | card> ...
 """
 import math, random, sys
 from press import *
@@ -22,6 +22,20 @@ def cabbage(x, y, z, size, r, head=True):
             if size > .2: tube([foot + way * l * a + up * l * b for a, b in ((.10, .060), (.50, .078), (.92, .050))], size * .030, RIB, tip=.4)
     if head: ball(size * .46, (x, y, z + size * .42), HEART, (1, 1, .92), rough=.05, seed=3)
     if head and size > .2: [tube([(x + size * .10 * math.cos(a), y + size * .10 * math.sin(a), z + size * .82), (x + size * .36 * math.cos(a), y + size * .36 * math.sin(a), z + size * .66), (x + size * .45 * math.cos(a), y + size * .45 * math.sin(a), z + size * .44)], size * .024, RIB, tip=.4) for a in (-1.5, -.7, .2, 1.4)]
+
+def giant(x, y, z, size):
+    """The cabbage of the card. It is seen from near, so its leaves are smooth, and rib and veins lie on the side that we see."""
+    sees = Vector((1, -1, .9)).normalized()
+    for lean, n, long, off, colour in ((1.22, 8, 1.0, .1, '#5d8577'), (.86, 7, .92, .5, '#7ba18c'), (.50, 6, .80, .2, '#9dbd98')):
+        for i in range(n):
+            t = math.tau * (i + off) / n; q = lean + .06 * math.sin(i * 2.1); l = size * long; side = Vector((-math.sin(t), math.cos(t), 0))
+            way = Vector((math.sin(q) * math.cos(t), math.sin(q) * math.sin(t), math.cos(q))); up = Vector((-math.cos(q) * math.cos(t), -math.cos(q) * math.sin(t), math.sin(q))); foot = Vector((x, y, z)) + Vector((way.x, way.y, 0)) * size * .16; up = up if up.dot(sees) > 0 else -up
+            ball(l * .5, foot + way * l * .5, colour, (.13, .80, 1.0), rot=(0, q, t), rough=.045, size=.5, seed=i)
+            on = lambda a, b: foot + way * l * a + side * l * b + up * l * (.065 * math.sqrt(max(0, 1 - (2 * a - 1) ** 2 - (b / .40) ** 2)) + .012)
+            tube([on(a, 0) for a in (.06, .25, .5, .75, .95)], size * .030, RIB, tip=.4)
+            for a in (.30, .52, .72): [tube([on(a, 0), on(a + .09, b * .12), on(a + .13, b * .22)], size * .015, RIB, tip=.5) for b in (-1, 1)]
+    ball(size * .44, (x, y, z + size * .46), HEART, (1, 1, .95), n=30)
+    for a in (-2.2, -1.35, -.75, -.1, .7): tube([(x + size * .45 * math.sin(b) * math.cos(a + b * .25), y + size * .45 * math.sin(b) * math.sin(a + b * .25), z + size * (.46 + .43 * math.cos(b))) for b in (.12, .5, .9, 1.3)], size * .016, RIB, tip=.5)
 
 def wild(x, y, z, size, r):
     """The cabbage of the island itself: few leaves, and tall yellow flowers."""
@@ -96,6 +110,46 @@ def patch(out, size):
     for x, y in ((-.24, .24), (.24, .24), (0, 0), (-.24, -.24), (.24, -.24)): cabbage(x, y, 0, (.105, .185)[int(size) - 1] * r.uniform(.92, 1.08), r)
     pull(f'{out}/cabbage-patch-{size}.png', 104, 104, seed=7)
 
+def puffin(at, body, head, size=1.0):
+    """Upright and stout, with a pale cheek and a bill too big for it. body and head: which way they look, in degrees on the ground."""
+    c, s = math.cos(math.radians(head - body)), math.sin(math.radians(head - body)); way = lambda f, w, u: (f * c - w * s, f * s + w * c, u)
+    out = [ball(.050, (-.006, 0, .086), '#2c2a2d', (.92, .90, 1.28), rot=(0, .16, 0)), ball(.046, (.013, 0, .080), '#f8f4e6', (.90, .80, 1.22), rot=(0, .10, 0)), ball(.024, (-.046, 0, .040), '#2c2a2d', (1.2, .8, .7))]
+    out += [ball(.022, (-.004, y * .043, .082), '#2c2a2d', (.9, .45, 1.9)) for y in (-1, 1)] + [ball(.012, (.022, y * .020, .007), '#e8762b', (1.7, 1, .5), n=10) for y in (-1, 1)]
+    spin = (0, 0, math.radians(head - body))
+    # Hardly ten pixels high: a black cap, a round pale face and a bright bill, and no eyes, which would only look cross.
+    spin = (0, 0, math.radians(head - body)); out += [ball(.043, way(-.012, 0, .170), '#2c2a2d', (.95, .95, 1), rot=spin), ball(.043, way(.012, 0, .160), '#f4f0e4', (.95, 1.0, .84), rot=spin)]
+    for f, r, colour in ((.050, .027, '#5a6570'), (.064, .026, '#f0a03a'), (.082, .020, '#e2542b')): out.append(ball(r, way(f, 0, .156 - (f - .05) * .2), colour, (.80, .60, 1.0), rot=spin, n=12))
+    group(out, at, (0, 0, math.radians(body)), size)
+
+LOOKS = {'left': -118, 'ahead': -48, 'right': 24}
+def puffins(out, look):
+    """Four on the edge, doing nothing. Only their heads turn, all together, after whoever walks by."""
+    reset(); stage(104, 104, 52, 82)
+    for i, (y, turned, size) in enumerate(((.02, -58, 1.40), (-.02, -40, 1.30), (.015, -52, 1.46), (-.01, -38, 1.36))): puffin((-.42 + i * .28, y, 0), turned, LOOKS[look] + (i * 7) % 5 - 2, size)
+    pull(f'{out}/cabbage-puffins-{look}.png', 104, 104, shadow=.42, seed=9)
+
+def card(out):
+    """For the title: a block of the sea, a piece of the island in it, and on that one cabbage, larger than the house."""
+    reset(); r = random.Random(33); size, half = 750, 2.55; stage(size // 3, size // 3, 125, 132, px=30, ground=False)
+    box((half * 2, half * 2, 1.0), (0, 0, -1.55), '#5b9499'); box((half * 2, half * 2, .06), (0, 0, -.55), '#6aa5a8')
+    for row in range(9):
+        for k in range(5):
+            u, v = (k - 2 + r.uniform(-.3, .3) + row % 2 * .5) * 1.0, (row - 4) * .56 + r.uniform(-.08, .08); x, y = u + v, u - v; l = r.uniform(.18, .30)   # u goes to the right on the picture, v towards us
+            if max(abs(x), abs(y)) > half - .32 or math.hypot(x, y) < 1.92: continue
+            tube([(x - l, y - l, -.50), (x, y, -.45), (x + l, y + l, -.50)], .040, '#f4f5ec', tip=.3)
+    # The rock, in slabs as on the island itself, with surf round it.
+    n = 16
+    for k in range(n):
+        q = math.tau * (k + r.uniform(-.15, .15)) / n; d = 1.42 + r.uniform(-.06, .08); wide = r.uniform(.52, .74); high = r.uniform(.46, .60)
+        box((.42, wide, high), (d * math.cos(q), d * math.sin(q), -.56), r.choice(GRANITE), rot=(0, r.uniform(-.05, .05), q), taper=.90); a = q + .1; ball(r.uniform(.13, .19), (1.74 * math.cos(a), 1.74 * math.sin(a), -.47), '#f4f5ec', (1.15, 1.15, .6), rough=.18, size=.6, seed=k)
+    cyl(1.56, .52, (0, 0, -.52), GRANITE[2], n=22); ball(1.62, (0, 0, -.02), TURF, (1, 1, .13), rough=.05, size=1.2, seed=3)
+    giant(-.10, .18, .12, 1.16)
+    house = [box((.22, .42, .16), (0, 0, 0), '#b8b3a8'), prism([(-.14, 0), (.14, 0), (0, .10)], .46, (0, .23, .16), '#5f6870', rot=(math.pi / 2, 0, 0)), box((.012, .07, .11), (.112, 0, 0), '#3f6b73')] + [box((.07, .06, .11), (0, y, .21), '#a9a59d') for y in (-.18, .18)]
+    group(house, (1.18, -.10, .12), (0, 0, -.25), 1.15)
+    for i, (x, y) in enumerate(((-.36, -1.26), (-.02, -1.34), (.32, -1.30))): puffin((x, y, .05), -60 + i * 8, (-110, -48, -100)[i], 1.9)
+    for x, y in ((-1.32, -.52), (.86, -1.08), (-.86, -1.10)): wild(x, y, .06, .13, r)
+    pull(f'{out}/cabbage-card.png', size // 3, size // 3, shadow=0, seed=3)
+
 def sky(out):
     """Pale and wet, drawn out long by the wind. Below, there is light over the sea."""
     top, low = np.array(rgb('#9fbfc4')), np.array(rgb('#f3ead0')); yy, xx = np.mgrid[0:SKY_H, 0:SKY_W].astype(np.float32); wob = press._wobble(SKY_H, SKY_W, 120, 5)
@@ -141,4 +195,4 @@ def steam(out):
 
 if __name__ == '__main__':
     out = sys.argv[1]
-    for name in sys.argv[2:]: kind, _, rest = name.partition('-'); {'land': land, 'sky': sky, 'sea': sea, 'steam': steam, 'patch': patch}[kind](out, *([rest] if rest else []))
+    for name in sys.argv[2:]: kind, _, rest = name.partition('-'); {'land': land, 'sky': sky, 'sea': sea, 'steam': steam, 'patch': patch, 'puffins': puffins, 'card': card}[kind](out, *([rest] if rest else []))
