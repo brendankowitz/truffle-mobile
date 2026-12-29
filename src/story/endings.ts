@@ -1,6 +1,7 @@
 import type { Cause } from '@game/replay';
 import type { Lifeline } from '@game/content';
 import { STORY_TALES } from './stories';
+import { WISH_TALES } from './wishes';
 
 export const LIFELINE_WORDS: Readonly<Record<Lifeline, { readonly title: string; readonly line: string; readonly does: string }>> = {
   share: { title: 'Sell a quarter', line: 'Aurum Ground Holdings. Glossy folder. “You wait for trees. I buy waiting.”', does: '$20,000 now. A quarter of all truffle money goes to them' },
@@ -28,6 +29,7 @@ export const TALES: Readonly<Record<string, string>> = {
   bigStorm: 'The storm takes the shed roof, two gates and a good part of the bank balance.', storm: 'A gale. Branches down, and a gate off.', firstRing: 'There is a bare ring under one of the trees. The grass has simply given up. Dr Pip is delighted.', rings: 'More bare rings have come up overnight.',
   thirst: 'The trees went thirsty this summer. You will hear about it in winter.', unharvested: 'Truffle was left in the ground, and the restaurant was left waiting.', barren: 'There was nothing to dig this winter, and the restaurant was left waiting.',
   ...STORY_TALES,
+  ...WISH_TALES,
 };
 /** What a storm's bill is followed by: as it is, or with grown shelter trees. */
 export const MENDING = { whole: 'to mend.', halved: 'to mend. Without the shelter trees it would be twice as much.' } as const;

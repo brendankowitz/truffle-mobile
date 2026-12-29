@@ -41,7 +41,7 @@ export const CARDS = {
   paper: { when: (s) => fruiting(s), play: (s) => { s.perks.tours = 4; } },
   butter: { when: fruiting, play: (s) => { book(s, 'Truffle butter', 120 + 25 * Math.round(s.reputation)); } },
   chef: { when: (s) => fruiting(s) || yearOf(s.season) >= 4, play: (s) => { s.perks.chef = true; } },
-  holiday: { when: (s) => s.loan > 0, play: (s) => { s.perks.noInterest = true; } },
+  holiday: { when: (s) => s.loan > 0 && !s.perks.noInterest, play: (s) => { s.perks.noInterest = true; } },
   grant: { when: (s) => s.season < 8 && known(s), play: (s) => { book(s, 'The Long Furrow Fund', 1_500); s.perks.labour -= 2; } },
   // Whoever trusts as far as it ever will has nothing to gain by the river. Trust is a sum of fractions, so a hair under counts as there.
   rest: { when: (s) => s.dog !== null && NATURE[s.dog.name].trust - s.dog.bond > 0.01, play: (s) => { if (s.dog !== null) befriend(s.dog, 1.5); } },

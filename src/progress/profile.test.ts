@@ -5,6 +5,7 @@ import { COMPANIONS, PLACES, lastSeasonOf, PLACE_IDS, type PlaceId } from '@game
 import { yieldOf } from '@game/ground';
 import { newGame, type Carry } from '@game/newGame';
 import { NO_FARM } from '@game/farm';
+import { NO_WISHES } from '@game/wishes';
 import { NO_VISITS, visits } from '@game/photo';
 import type { Block, GameState, Phase } from '@game/state';
 import { apply } from '@game/step';
@@ -166,7 +167,7 @@ describe('the version of a save', () => {
   // Written by the release that knew only Mudge.
   const old = JSON.parse(save1) as Omit<Profile, 'version'> & { version: number; run: GameState };
   /** What each save before version 4 is read as, with this run. */
-  const read = (save: typeof old, run: object | null): object => { const { run: before, ...rest } = save; expect(before).toBeTypeOf('object'); return { ...rest, version: 8, stars: {}, photos: {}, place: 'gisborne', runs: run === null ? {} : { gisborne: { wild: NO_VISITS(), farm: NO_FARM(), ...NO_STORIES, ...run, place: 'gisborne' } }, feats: { gisborne: { bestKg: rest.bestKg, wins: rest.wins } } }; };
+  const read = (save: typeof old, run: object | null): object => { const { run: before, ...rest } = save; expect(before).toBeTypeOf('object'); return { ...rest, version: 8, stars: {}, photos: {}, place: 'gisborne', runs: run === null ? {} : { gisborne: { wild: NO_VISITS(), farm: NO_FARM(), ...NO_STORIES, wishes: NO_WISHES(), ...run, place: 'gisborne' } }, feats: { gisborne: { bestKg: rest.bestKg, wins: rest.wins } } }; };
 
   it('takes over a version 1 save unchanged, but for the borrowing and the harm of sour ground that it did not keep', () => {
     expect(old.version).toBe(1);
@@ -263,7 +264,7 @@ describe('the version of a save', () => {
     // Written by that release: one orchard before a harvest and at each step of it.
     const { runs, ...rest } = JSON.parse(save2) as Omit<Profile, 'version' | 'runs'> & { version: number; runs: Readonly<Record<'before' | 'hunt' | 'wrong' | 'market' | 'sold', GameState & { harvested?: boolean }>> };
     const taken = (run: object): GameState => { const { profile, writable } = parseProfile(JSON.stringify({ ...rest, run })); const read = openRun(profile); if (read === null || !writable) throw new Error('dropped'); expect(profile.note).toBe('Lime first.'); return read; };
-    const now = ({ harvested, ...run }: GameState & { harvested?: boolean }, more: object): object => { expect(harvested).toBeTypeOf('boolean'); return { ...run, wild: NO_VISITS(), farm: NO_FARM(), ...NO_STORIES, lastEvent: run.event === null ? null : run.season, place: 'gisborne', blocks: run.blocks.map((block) => ({ ...block, last: null })), ...more }; };
+    const now = ({ harvested, ...run }: GameState & { harvested?: boolean }, more: object): object => { expect(harvested).toBeTypeOf('boolean'); return { ...run, wild: NO_VISITS(), farm: NO_FARM(), ...NO_STORIES, wishes: NO_WISHES(), lastEvent: run.event === null ? null : run.season, place: 'gisborne', blocks: run.blocks.map((block) => ({ ...block, last: null })), ...more }; };
     const every = runs.before.blocks.map(({ id }) => id);
 
     it('goes on with a winter in which nobody has looked yet', () => { expect(taken(runs.before)).toStrictEqual(now(runs.before, { hunted: [], sold: false })); });

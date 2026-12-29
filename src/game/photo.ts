@@ -50,15 +50,16 @@ export function visits(state: GameState): void {
   wild.visit = { kind, seed: mixSeed(mixSeed(seed, 9_002), season) }; wild.last = season; wild.empty = 0;
 }
 const isMoment = (at: number | null): boolean => at === null || isWhole(at, 0, PHOTO.moments - 1);
-/** The visit ends with the shot, or without one. What is in the picture is worked out here, from the seed. */
-export function photograph(state: GameState, { nearer, at }: Shot): void {
+/** The visit ends with the shot, or without one. What is in the picture is worked out here, from the seed. Returns whether there is one. */
+export function photograph(state: GameState, { nearer, at }: Shot): boolean {
   const { wild } = state, { visit } = wild;
-  if (visit === null || !isMoment(nearer) || !isMoment(at)) return;
+  if (visit === null || !isMoment(nearer) || !isMoment(at)) return false;
   const marks = marksOf(visit.seed, { nearer, at });
   wild.visit = null;
-  if (marks === null || at === null) return;
+  if (marks === null || at === null) return false;
   const best = wild.photos[visit.kind];
   const paid = paysFor(marks, best);
   book(state, 'Photographs', paid); book(state, 'Postcards', cardsFor(paid));
   if (best === undefined || worthOf(marks) > best.marks) wild.photos[visit.kind] = { marks: worthOf(marks), seed: visit.seed, at, close: marks.close, place: state.place };
+  return true;
 }

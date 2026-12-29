@@ -1,7 +1,7 @@
 /** Whether a saved run can be gone on with. Each field can be sound by itself and the parts still disagree. */
 import { isCard } from './cards';
 import { isWhole, type Check } from './check';
-import { BLOCKS, FARM, LABOUR, lastSeasonOf, PLACES, seasonOf, yearOf, type Place } from './content';
+import { BLOCKS, FARM, LABOUR, lastSeasonOf, PLACES, seasonOf, WISH, yearOf, type Place } from './content';
 import { SCHOOL } from './dog';
 import { has } from './farm';
 import { isState, type GameState } from './state';
@@ -39,6 +39,9 @@ function agrees(state: GameState): boolean {
   if (crop !== null && (sold || seasonOf(season) !== 'winter')) return false;
   // Something is owed only from an event that has been, and each comes once.
   if (state.later.some(({ id, since }, i) => since > season || !state.seen.includes(id) || state.later.findIndex((one) => one.id === id) !== i) || (state.lastEvent !== null && state.lastEvent > season)) return false;
+  // Each wish is there once, whether it is open or granted.
+  const { open, done } = state.wishes, asked = [...open.map(({ id }) => id), ...done];
+  if (open.length > WISH.open || new Set(asked).size !== asked.length || open.some(({ since }) => since > season)) return false;
   return isBlockOrNone(state.start) && isBlockOrNone(state.ferris) && (state.phase === 'event') === (state.event !== null) && farmAgrees(state) && canLeave(state);
 }
 

@@ -10,6 +10,7 @@ import { GRADES, type HuntResult } from './hunt';
 import { closeYear, creditLeft, goalMet, saleOf, seasonCosts, sell, tourPays } from './money';
 import { photograph, visits } from './photo';
 import { storiesEnd, storiesOpen } from './stories';
+import { heed, wishesEnd, wishesOpen } from './wishes';
 import { between, book, clamp, roll, type Block, type GameState, type Sky, type Way } from './state';
 
 export type Command =
@@ -48,10 +49,12 @@ export type Command =
   | { readonly type: 'lifeline'; readonly way: Lifeline }
   | { readonly type: 'stay' | 'finish' };
 
+/** Whether the next lime comes at half price, from a card or from Trevor. */
+export const isLimeHalf = ({ perks, wishes }: GameState): boolean => perks.limeHalf || wishes.half;
 export interface Bill { readonly labour: number; readonly cash: number }
 /** What a job takes, for as many blocks. */
 export function billOf(state: GameState, job: JobId, blocks: number, stock: Stock = 'certified'): Bill {
-  const { reach, price } = JOBS[job], each = job === 'plant' ? STOCKS[stock].price * TREES_A_BLOCK * (state.perks.treesOff ? 0.85 : 1) : price * ((job === 'lime' || job === 'top') && state.perks.limeHalf ? 0.5 : 1);
+  const { reach, price } = JOBS[job], each = job === 'plant' ? STOCKS[stock].price * TREES_A_BLOCK * (state.perks.treesOff ? 0.85 : 1) : price * ((job === 'lime' || job === 'top') && isLimeHalf(state) ? 0.5 : 1);
   return { labour: Math.ceil(blocks / (job === 'plant' ? STOCKS[stock].reach : reach)), cash: Math.round(each * blocks) };
 }
 /** Whether a job can be done on a block at all, this season. */
@@ -84,6 +87,8 @@ function doJob(state: GameState, job: JobId, ids: readonly number[], tree: Tree,
   if (blocks.length === 0 || bill.labour > state.labour || (bill.cash > 0 && bill.cash > state.cash)) return;
   state.labour -= bill.labour;
   book(state, { lime: 'Lime', top: 'Lime', plant: 'Trees', soil: 'Soil tests', roots: 'Root tests', tend: 'Tending', traps: 'Spore traps', clear: 'Clearing' }[job], -bill.cash);
+  // One discount at a time: his next load waits while there is another.
+  if ((job === 'lime' || job === 'top') && !state.perks.limeHalf) state.wishes.half = false;
   for (const block of blocks) {
     const at = state.season;
     if ((job === 'top' || job === 'tend' || job === 'traps') && isUntouched(block)) note(state, block, 'rescued', block.ph);
@@ -101,6 +106,7 @@ function doJob(state: GameState, job: JobId, ids: readonly number[], tree: Tree,
     else if (job === 'traps') { block.mating += Math.sign(50 - block.mating) * Math.min(10, Math.abs(50 - block.mating)); if (block.known.mating !== null) block.known.mating = { value: Math.round(block.mating), at }; }
     else uproot(block);
   }
+  if (job === 'lime' || job === 'top') heed(state, 'lime', Math.min(5, state.blocks.filter(({ limed }) => limed).length));
 }
 function uproot(block: Block): void { block.tree = null; block.stock = null; block.planted = null; block.roots = 0; block.unsoured = 0; block.room = 0; block.rival = 0; block.brule = false; block.flies = false; block.hurt = 0; block.last = null; block.known.roots = null; block.known.rival = null; block.known.mating = null; }
 
@@ -139,6 +145,7 @@ function endSeason(state: GameState): void {
   if (season === 'summer') state.perks.rain = 0;
   if (season === 'winter') state.perks.chef = false;
   state.perks.limeHalf = false; state.perks.treesOff = false; state.perks.labour = 0; state.perks.tours = Math.max(0, state.perks.tours - 1);
+  wishesEnd(state);
   deal(state);
   state.phase = 'evening';
 }
@@ -175,6 +182,7 @@ function open(state: GameState): void {
   if (event !== null) begin(state, event);
   farmOpens(state);
   visits(state);
+  wishesOpen(state);
 }
 
 function harvest(state: GameState, way: Way, id: number): void {
@@ -210,6 +218,7 @@ function hunted(state: GameState, result: HuntResult | null): void {
   crop.black = weigh(crop.black + ripe); crop.over = weigh(crop.over + over); crop.unripe = weigh(crop.unripe + (raked ? kg * 0.45 : 0)); crop.rival = weigh(crop.rival + rival * rate * home);
   // Winter truffle that was passed off lies among the black by now, so the year counts what each morning brings.
   year.kg = weigh(year.kg + ripe + over); state.bestKg = Math.max(state.bestKg, year.kg);
+  if (result?.extra === true) heed(state, 'best');
   if (state.firstTruffle === null && ripe > 0) state.firstTruffle = state.season;
   state.phase = 'work';
   if (crop.rival > 0.12 && !state.seen.includes('wrong')) begin(state, 'wrong');
@@ -282,7 +291,7 @@ export function apply(state: GameState, command: Command): void {
     case 'harvest': if (phase === 'work') harvest(state, command.way, command.block); return;
     case 'hunted': if (phase === 'hunt') hunted(state, command.result); return;
     case 'sell': if (phase === 'work' && state.crop !== null) market(state); return;
-    case 'photo': if (phase === 'work') photograph(state, command); return;
+    case 'photo': if (phase === 'work') if (photograph(state, command)) heed(state, 'bird'); return;
     case 'place': if (phase === 'work') settleOn(state, command.at, command.what); return;
     case 'box': if (phase === 'work') addBox(state); return;
     case 'honey': if (phase === 'work') takeHoney(state, command.take); return;

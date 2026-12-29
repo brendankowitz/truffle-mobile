@@ -98,7 +98,7 @@ it.each(KINDS)('stands a %s on a post only if it sits on a branch, which nothing
 });
 it('leaves out the name of the animal where the header would cover it, and is still there to be tapped', async () => {
   await met(1); expect(screen.getByTestId('visitor')).toHaveTextContent('A weka'); cleanup();
-  const place = vi.spyOn(Game.prototype, 'perch').mockReturnValue({ x: 40, y: 150, named: false }); await met(1); expect(screen.getByTestId('visitor')).toHaveTextContent(/^$/); expect(screen.getByRole('button', { name: 'A weka by the edge of the orchard' })).toBeVisible();
+  const place = vi.spyOn(Game.prototype, 'perch').mockReturnValue({ x: 40, y: 150, named: false, above: 0 }); await met(1); expect(screen.getByTestId('visitor')).toHaveTextContent(/^$/); expect(screen.getByRole('button', { name: 'A weka by the edge of the orchard' })).toBeVisible();
   cleanup(); place.mockReturnValue(null); await met(1); expect(there('visitor')).toBe(false);
 });
 it('stays behind with the orchard that is left, and its camera too', async () => {

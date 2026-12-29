@@ -313,7 +313,7 @@ it.each(COMPANIONS)('deals the cards of the Kennel by the name of the %s', async
 const lastEvening = (change: Partial<GameState>): GameState => Object.assign(reach((s) => s.phase === 'evening' && s.season % 4 === 3 && s.season > 26), { won: false }, change);
 const ENDS: readonly (readonly ['won' | 'short' | 'fallow', () => GameState, string])[] = [
   ['won', () => reach((s) => s.phase === 'won'), 'finish'],
-  ['short', () => reach((s) => s.phase === 'evening' && s.season === 43 && !s.won), 'card-0'],
+  ['short', () => reach((s) => s.phase === 'evening' && s.season === 43 && !s.won && s.lifeline === null), 'card-0'],
   ['fallow', () => lastEvening({ cash: -90_000, strikes: 1, lifeline: 'coop' }), 'card-0'],
 ];
 it.each(ENDS)('ends the run %s, tells what the ground knew, and keeps the notebook line', async (ending, run, last) => {

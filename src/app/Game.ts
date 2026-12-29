@@ -32,8 +32,8 @@ import { gaveNow, markOf, searchedNow, whyNot } from './words';
 
 export type Screen = 'loading' | 'failed' | 'title' | 'play' | 'almanac' | 'settings';
 export type Tab = 'ground' | 'farm' | 'kennel' | 'bank';
-/** All of the farm beside the orchard, one of its two places, or a question it asks. */
-export type Beside = 'all' | 0 | 1 | Ask;
+/** All of the farm beside the orchard, one of its two places, a question it asks, or what people wish for. */
+export type Beside = 'all' | 0 | 1 | Ask | 'wishes';
 /** What is waiting for blocks to be tapped. */
 export type Held = { readonly job: JobId; readonly blocks: readonly number[]; readonly tree: Tree; readonly stock: Stock } | null;
 export interface Outing { readonly hunt: Hunt; readonly lesson: boolean; readonly who: DogName; ready: boolean; /** What was last lifted. */ last: string | null; /** How often the player has gone on with it: led the dog, praised it, or had to lift. A question that was asked before that is no longer open. */ steps: number }

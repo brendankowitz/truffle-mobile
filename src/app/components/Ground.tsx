@@ -3,7 +3,7 @@ import type { ReactElement } from 'react';
 import { GROUND, JOBS, seasonOf, STOCKS, TREES, TREES_A_BLOCK, yearOf, type JobId, type Stock, type Tree } from '@game/content';
 import { ageOf, expectedPh, spread } from '@game/ground';
 import type { Block, GameState } from '@game/state';
-import { fits } from '@game/step';
+import { fits, isLimeHalf } from '@game/step';
 import { nameOf } from '@render/layout';
 import type { Game } from '../Game';
 import { count, dollars, JOB_WORDS, limedOut, limedOutWords, searchedNow, searchedWords, springComes, STOCK_WORDS, TREE_WORDS, whyNot, yearNameOf } from '../words';
@@ -18,7 +18,7 @@ export function Ground({ game, state }: { readonly game: Game; readonly state: G
   return (
     <div className="tiles" style={{ gridTemplateColumns: `repeat(${jobs.length > 4 ? Math.ceil(jobs.length / 2) : jobs.length}, 1fr)` }}>{jobs.map((job) => {
       const open = state.blocks.filter((one) => fits(state, job, one)).length, { price } = JOBS[job], why = job === 'plant' && seasonOf(state.season) === 'summer' ? 'Too hot' : job === 'top' && open === 0 ? (limedOut(state).now > 0 ? 'Next season' : springComes(state) ? 'In spring' : 'All done') : job === 'lime' && open === 0 && state.blocks.some(({ tree, limed, doses }) => tree === null && limed && doses < GROUND.doses) ? (seasonOf(state.season) !== 'winter' ? 'Next season' : springComes(state) ? 'In spring' : 'All done') : job === 'traps' && !state.blocks.some(({ known }) => known.mating !== null) ? 'Test roots first' : open === 0 ? 'All done' : null;
-      return <button key={job} type="button" className="tile" data-testid={`job-${job}`} disabled={open === 0 || state.labour < 1} onClick={() => { game.hold(job); }}><Picture name={`icon-${job === 'top' ? 'lime' : job}`} /><b>{JOB_WORDS[job].name}</b><small>{why ?? (job === 'plant' ? `from ${dollars(STOCKS.diy.price * TREES_A_BLOCK)}` : price === 0 ? 'Free' : `${dollars(state.perks.limeHalf && (job === 'lime' || job === 'top') ? price / 2 : price)} a block`)}</small></button>;
+      return <button key={job} type="button" className="tile" data-testid={`job-${job}`} disabled={open === 0 || state.labour < 1} onClick={() => { game.hold(job); }}><Picture name={`icon-${job === 'top' ? 'lime' : job}`} /><b>{JOB_WORDS[job].name}</b><small>{why ?? (job === 'plant' ? `from ${dollars(STOCKS.diy.price * TREES_A_BLOCK)}` : price === 0 ? 'Free' : `${dollars(isLimeHalf(state) && (job === 'lime' || job === 'top') ? price / 2 : price)} a block`)}</small></button>;
     })}</div>
   );
 }

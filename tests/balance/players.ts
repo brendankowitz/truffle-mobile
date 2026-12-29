@@ -1,6 +1,6 @@
 /** People who play whole runs, each with habits of their own. */
 import type { CardId } from '@game/cards';
-import { BLOCKS, CONTRACTS, PLACES, seasonOf, STORY_IDS, yearOf, type Companion, type JobId, type PlaceId, type Stock, type Tree } from '@game/content';
+import { BLOCKS, CONTRACTS, PLACES, seasonOf, STORY_IDS, WISH_IDS, yearOf, type Companion, type JobId, type PlaceId, type Stock, type Tree } from '@game/content';
 import { isStory } from '@game/events';
 import { creditLeft } from '@game/money';
 import { newGame } from '@game/newGame';
@@ -29,6 +29,8 @@ export interface Habits {
   readonly rounds?: (state: GameState) => void;
   /** The order in which it tries the answers to the smaller events, or that none of them come. The first one first, if not said. */
   readonly stories?: 'none' | readonly number[];
+  /** That nobody has a wish. */
+  readonly wishes?: 'none';
 }
 export const CAREFUL: Habits = { doses: 3, tree: () => 'hazel', stock: 'certified', fence: true, water: true, tests: true, tends: true, top: true, way: 'hire', works: true, signs: 0.7, repays: true, well: 0.7, borrows: false };
 /** Goes without water, and so will not take the card that brings it. */
@@ -56,12 +58,13 @@ export function play(seed: number, habits: Habits, until: (state: GameState) => 
     return looks.sort((a, b) => Number(a.last) - Number(b.last) || b.score - a.score)[0]?.id;
   };
   if (habits.stories === 'none') state.seen.push(...STORY_IDS);
+  if (habits.wishes === 'none') state.wishes = { open: [], done: [...WISH_IDS], half: false };
   for (let guard = 0; state.phase !== 'over' && !until(state) && guard < 2000; guard += 1) {
     if (state.phase === 'event' && state.event !== null) {
       const { step } = state.event;
       if (step === 'ask') { const before = state.event.outcome; for (const choice of isStory(state.event.id) && Array.isArray(habits.stories) ? habits.stories as readonly number[] : [0, 1, 2]) { apply(state, { type: 'answer', choice }); if (state.event.outcome !== before) break; } }
       else apply(state, step === 'told' ? { type: 'guess', label: 'true' } : { type: 'goOn' });
-    } else if (state.phase === 'hunt') apply(state, { type: 'hunted', result: { found: Math.round(5 * habits.well), of: 5, quality: 0.6 + 0.5 * habits.well } });
+    } else if (state.phase === 'hunt') apply(state, { type: 'hunted', result: { found: Math.round(5 * habits.well), of: 5, quality: 0.6 + 0.5 * habits.well, extra: state.season % 8 < 8 * habits.well } });
     else if (state.phase === 'evening') {
       const year = yearOf(state.season), refused = habits.refuses?.some((id) => id === state.cards[guard % 2]) ?? false;
       if (seasonOf(state.season) === 'summer' && state.sky === 'dry' && year >= 5 && year <= 10) drySummers += 1;

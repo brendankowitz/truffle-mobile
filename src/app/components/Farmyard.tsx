@@ -10,6 +10,7 @@ import type { Game } from '../Game';
 import { count, dollars } from '../words';
 import { Picture, Sheet } from './Parts';
 import { useSure } from './useSure';
+import { WishSheet } from './Wishes';
 
 interface Props { readonly game: Game; readonly state: GameState }
 /** A thing as it stands on the land, but the sheep instead of their trough. */
@@ -25,6 +26,7 @@ export function Farmyard({ game, state }: Props): ReactElement | null {
   const { beside } = game, { farm } = state;
   switch (beside) {
     case null: return null;
+    case 'wishes': return <WishSheet game={game} state={state} />;
     case 'all': return <All game={game} state={state} />;
     case 0: case 1: return <Place key={beside} game={game} state={state} at={beside} />;
     // Once it is answered there is nothing left to ask, but the harvest has a last word.

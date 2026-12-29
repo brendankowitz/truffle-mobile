@@ -741,6 +741,15 @@ for (const large of [false, true]) {
   });
 }
 
+const NARROW = [...SIZES, { width: 320, height: 568 }] as const;
+for (const large of [false, true]) for (const size of NARROW) test(`the wishes lie beside the land, and open with a tap: ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
+  const run = at('young'); run.wishes = { open: [{ id: 'named', since: 0, count: 0 }, { id: 'play', since: 0, count: 1 }], done: [], half: false };
+  await page.setViewportSize(size); await goOn(page, run, { settings: { ...newProfile().settings, large } }); await settled(page);
+  const tag = page.getByTestId('wishes'), box = await tag.boundingBox(), look = await page.getByRole('button', { name: 'Look below' }).boundingBox(); if (box === null || look === null) throw new Error('It is not on the screen');
+  expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44); expect(box.x + box.width + 8).toBeLessThan(look.x);
+  for (const { x, y, up } of await placesOf(page, Array.from({ length: BLOCKS }, (_, id) => id))) { const aside = Math.max(0, x - box.x - box.width), over = y - up + aside * (HALF.h / HALF.w); expect(over, 'a block under it').toBeGreaterThan(box.y + box.height); }
+  await tap(page, 'wishes'); await settled(page); expect(await faults(page)).toEqual([]); await expect(page.getByTestId('wish-play')).toContainText('1 of 3 so far.'); await tap(page, 'farm-back'); await expect(tag).toHaveText('Wishes1 of 3');
+});
 for (const width of [320, 340, 360]) for (const cash of [122_098, -112_345]) test(`the season and the money keep apart with large text: ${width}, ${cash}`, async ({ page }) => {
   await page.setViewportSize({ width, height: 568 }); await goOn(page, Object.assign(at('young'), { cash }), { settings: { ...newProfile().settings, large: true } });
   expect(await page.evaluate(() => { const box = (what: string): DOMRect => { const words = document.createRange(); words.selectNodeContents(document.querySelector(what) ?? document.body); return words.getBoundingClientRect(); }; return box('.cash b').left - box('.when b').right; })).toBeGreaterThanOrEqual(10);

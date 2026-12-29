@@ -7,6 +7,7 @@ import { NOTHING, type Carry } from '@game/newGame';
 import { isRun } from '@game/saved';
 import { NO_FARM } from '@game/farm';
 import { NO_VISITS } from '@game/photo';
+import { NO_WISHES } from '@game/wishes';
 import { STARS, starsOf, type Star } from '@game/stars';
 import { isPhoto, type Block, type GameState, type Photo } from '@game/state';
 
@@ -143,7 +144,9 @@ const fromSixth = (run: unknown): unknown => (isRecord(run) ? { farm: NO_FARM(),
 /** A run as version 7 saved it. Nobody owed it anything, and what its last basket brought was not written down. */
 const fromSeventh = (run: unknown): unknown => (isRecord(run) ? { lastEvent: isRecord(run['event']) ? run['season'] : null, later: [], takings: 0, ...run } : run);
 /** A run as this version plays it, from a save of any version so far. Each version that lacks something has a step of its own here, and they are taken in turn: an earlier one would put guesses in place of what a later save knows. */
-export const runOf = (version: unknown, run: unknown): unknown => (isWhole(version, 8) ? run : fromSeventh(isWhole(version, 7) ? run : fromSixth(isWhole(version, 6) ? run : fromFifth(isWhole(version, 4) ? run : fromThird(isWhole(version, 3) ? run : fromSecond(isWhole(version, 2) ? run : fromFirst(run)))))));
+/** A run in which nobody had a wish yet. The first comes with the next spring. */
+const withoutWishes = (run: unknown): unknown => (isRecord(run) && run['wishes'] === undefined ? { ...run, wishes: NO_WISHES() } : run);
+export const runOf = (version: unknown, run: unknown): unknown => withoutWishes(isWhole(version, 8) ? run : fromSeventh(isWhole(version, 7) ? run : fromSixth(isWhole(version, 6) ? run : fromFifth(isWhole(version, 4) ? run : fromThird(isWhole(version, 3) ? run : fromSecond(isWhole(version, 2) ? run : fromFirst(run)))))));
 /** The runs of a save, by their place, or null where it does not say. Until version 4 there was one of them. */
 export function runsOf(raw: Record<string, unknown>): Record<string, unknown> | null {
   if (!isWhole(raw['version'], 4)) return raw['run'] === undefined ? null : raw['run'] === null ? {} : { gisborne: runOf(raw['version'], raw['run']) };

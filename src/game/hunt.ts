@@ -128,5 +128,5 @@ export function pull(hunt: Hunt, by: number): HuntEvent[] {
   if (hunt.truffles.every(({ found }) => found)) { hunt.over = true; events.push('over'); }
   return events;
 }
-export interface HuntResult { readonly found: number; readonly of: number; /** The mean worth of what was lifted. */ readonly quality: number }
-export const resultOf = ({ grades, truffles }: Hunt): HuntResult => ({ found: grades.length, of: truffles.length, quality: grades.length === 0 ? 0.9 : grades.reduce((sum, grade) => sum + GRADES[grade], 0) / grades.length });
+export interface HuntResult { readonly found: number; readonly of: number; /** The mean worth of what was lifted. */ readonly quality: number; /** Whether one of them was of the best grade. */ readonly extra?: boolean }
+export const resultOf = ({ grades, truffles }: Hunt): HuntResult => ({ found: grades.length, of: truffles.length, quality: grades.length === 0 ? 0.9 : grades.reduce((sum, grade) => sum + GRADES[grade], 0) / grades.length, extra: grades.includes('extra') });

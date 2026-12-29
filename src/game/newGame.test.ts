@@ -41,7 +41,8 @@ describe('a new orchard', () => {
 
   it.each(COMPANIONS)('takes along the %s that the player had, as far on as Mudge would be', (who) => {
     const state = newGame(1, { cash: 0, reputation: 0, mudge: true, who });
-    expect(state).toEqual({ ...newGame(1), dog: { name: who, schooling: 2.5, bond: 6, lessons: 0, played: false } });
+    // Somebody with a dog has it to play with, and so may be asked for that.
+    expect(state).toEqual({ ...newGame(1), wishes: state.wishes, dog: { name: who, schooling: 2.5, bond: 6, lessons: 0, played: false } });
     expect(newGame(1, { cash: 0, reputation: 0, mudge: false, who }).dog).toBeNull();
   });
 });
