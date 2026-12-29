@@ -233,7 +233,7 @@ const SCREENS = {
   'a crowded hive': [`${sheet('A crowded hive')} [data-testid=box]`, farmed(8, (run) => { run.farm.crowded = true; }, 'asks')],
   'the honey harvest': [`${sheet('The honey harvest')} .comb`, farmed(5, (run) => { run.farm.frames = [...HONEY]; }, 'asks', 'frame-0', 'frame-take', 'frame-1')],
   'the honey to sell or to keep': [`${sheet('40 jars of honey')} [data-testid=keep-jars]`, farmed(6, (run) => { run.farm.jars = 40; }, 'asks')],
-  'where the sheep graze': [`${sheet('Where shall they graze?')} [data-testid=graze-19]`, async (page, more) => { const was = at('tested'), run = untilSeason(was, Math.ceil((was.season + 1) / 4) * 4); run.wild.visit = null; run.farm.places[1] = { what: 'sheep', since: 4 }; await goOn(page, run, more); await tap(page, 'asks'); }],
+  'where the sheep graze': [`${sheet('Where shall they graze?')} [data-testid=graze-19]`, async (page, more) => { const was = at('tested'), run = untilSeason(was, Math.ceil((was.season + 1) / 4) * 4); run.wild.visit = null; run.cash = 5_000; run.farm.places[1] = { what: 'sheep', since: 4 }; await goOn(page, run, more); await tap(page, 'asks'); }],
   'an animal by the orchard': ['[data-testid=visitor]', bird(false)],
   'the card of an animal': [`${sheet('A pūkeko')} :text("Your best picture")`, bird(true, 'visitor')],
   'the camera, one moment at a time': [`${sheet('The camera')} [data-testid=wait]`, (page, more) => bird(false, 'visitor', 'aim')(page, { ...more, settings: { ...newProfile().settings, ...more.settings, patient: true } })],

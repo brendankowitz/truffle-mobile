@@ -67,8 +67,8 @@ const ready: Stop = (state) => working(state) && hasFruit(state) && state.hunted
 const MOMENTS = {
   /** The ground is sweet, and still bare. */
   limed: [CAREFUL, (s) => working(s) && s.season === 3],
-  /** Trees in, nothing tested yet, and enough money for more. */
-  young: [{ ...CAREFUL, tests: false }, (s) => working(s) && s.season === 5],
+  /** Trees in, nothing tested yet, no dog, and enough money for more. */
+  young: [{ ...CAREFUL, tests: false }, (s) => working(s) && s.season === 5 && s.dog === null],
   /** Somebody has said what the summer will bring, and there is a lot of money to show beside it. */
   forecast: [CAREFUL, (s) => working(s) && s.perks.forecast !== null && s.cash > 10_000],
   untrained: [{ ...CAREFUL, dog: true }, (s) => working(s) && s.season === 5 && s.dog !== null && s.dog.lessons === 0],
@@ -77,7 +77,7 @@ const MOMENTS = {
   /** After a first small harvest, when the restaurants ask again. */
   promising: [CAREFUL, (s) => working(s) && seasonOf(s.season) === 'autumn' && s.bestKg > 0 && s.bestKg < PLACES.gisborne.goal.kg && s.cash > 6_000],
   indebted: [{ ...CARELESS, repays: false }, (s) => working(s) && s.owed > 0 && s.cash > 2_500],
-  winter: [{ ...CAREFUL, dog: true }, (s) => ready(s) && s.season > 20 && s.cash > 1_000 && s.dog !== null && s.blocks.some(({ flies }) => flies)],
+  winter: [{ ...CAREFUL, dog: true }, (s) => ready(s) && s.firstTruffle !== null && s.season > 20 && s.cash > 1_000 && s.dog !== null && s.blocks.some(({ flies }) => flies)],
   hunt: [CAREFUL, (s) => s.phase === 'hunt' && s.firstTruffle !== null && morningOf(s).truffles.length === 3],
   /** With Mudge, who is the steadier of the two. */
   mudge: [{ ...CAREFUL, dog: true, way: 'mudge' }, (s) => s.phase === 'hunt' && s.firstTruffle !== null && morningOf(s).truffles.length === 3],
@@ -91,7 +91,7 @@ const MOMENTS = {
   wrongComing: [CAREFUL, (s) => s.phase === 'hunt' && s.firstTruffle !== null && asked('wrong')(after(s, { type: 'hunted', result: null }))],
   marketComing: [CAREFUL, (s) => s.phase === 'hunt' && s.firstTruffle !== null && after(s, { type: 'hunted', result: null }).phase === 'work'],
   /** Home with a basket, and nothing sold yet. */
-  market: [CAREFUL, (s) => working(s) && s.crop !== null && s.season > 28],
+  market: [CAREFUL, (s) => working(s) && s.crop !== null && s.season > 28 && s.cash > 0],
   evening: [CAREFUL, (s) => dealt(s) && s.tale.length > 1 && s.season > 20],
   /** The box by the road is the second of the two cards. */
   roadside: [CAREFUL, (s) => dealt(s) && s.cards[1] === 'puppy'],

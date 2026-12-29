@@ -129,7 +129,7 @@ for (const key of ['Enter', 'Space'] as const) test(`nor does ${key}, pressed tw
 });
 
 test('the open advice, closed by two taps, spends nothing on what it lay over', async ({ page }) => {
-  const run = at('tested');
+  const run = { ...at('tested'), cash: 10_000 };
   await slip(page, async () => {
     await goOn(page, { ...run, irrigation: false }, EVERY_PAGE);
     await tab(page, 'Farm'); await tap(page, 'advice');
