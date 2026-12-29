@@ -1,5 +1,5 @@
 /** The orchard on its slab of earth. It reads the state and never changes it. */
-import { Container, Graphics, GraphicsContext, Rectangle, Sprite, Text, Texture } from 'pixi.js';
+import { Container, Graphics, GraphicsContext, Rectangle, type Renderer, Sprite, Text, Texture } from 'pixi.js';
 import { ALONG, seasonOf, type Season } from '@game/content';
 import { expectedPh } from '@game/ground';
 import type { Block, GameState } from '@game/state';
@@ -12,8 +12,10 @@ import { Passing } from './Passing';
 
 /** What the player is doing with it. */
 export interface Look {
-  /** Whether only the sky and the hills are to be seen, as the land is on the cards of the title. */
+  /** Whether only the sky and what is up there are to be seen, while a card of the title shows the land as a picture. */
   readonly away: boolean;
+  /** The season of that picture, for the sky to go by. */
+  readonly season: Season | null;
   readonly below: boolean;
   /** The blocks that can be tapped now, or null when all can. */
   readonly open: readonly number[] | null;
@@ -33,7 +35,7 @@ export interface Look {
   readonly place: 'work' | 'title' | 'show';
 }
 export interface Spot extends Point { readonly up: number; readonly under: boolean }
-export const PLAIN: Look = { below: false, open: null, marked: [], lime: null, chosen: null, searched: new Map(), focused: null, clues: 'off', evening: false, place: 'work', away: false };
+export const PLAIN: Look = { below: false, open: null, marked: [], lime: null, chosen: null, searched: new Map(), focused: null, clues: 'off', evening: false, place: 'work', away: false, season: null };
 const INK = 0x231b18, PAPER = 0xf4eedd, HAZE = 0xe8d5a8, OCHRE = 0xe0a030, LEAF = 0x4f7a3a;
 
 /** The outline of all the blocks together, a little wider than they are. */
@@ -144,11 +146,11 @@ export class Orchard {
 
   /** Returns the season that is on the picture, which behind the title need not be the one of `state`. */
   draw(state: GameState, look: Look, seconds: number): Season {
-    this.#world.visible = !look.away;
+    for (const one of this.#world.children) if (one !== this.#passing.clouds) one.renderable = !look.away;
     this.#time = this.still ? 0 : this.#time + seconds;
     // It stays away from blocks that are being picked, from the bare ground, and from the rings that somebody chooses by.
     const show = look.place === 'show', scene = { run: show ? null : state, title: look.place !== 'work', free: !this.#hunting && !look.below && look.open === null && look.marked.length === 0 && look.clues !== 'plain' };
-    const moment = this.#life.pass(scene, seconds, this.still), season = moment.show?.season.now ?? seasonOf(state.season), turns = this.still ? 0 : show ? 2.4 : 0.7;
+    const moment = this.#life.pass(scene, seconds, this.still), season = look.season ?? moment.show?.season.now ?? seasonOf(state.season), turns = this.still ? 0 : show ? 2.4 : 0.7;
     if (season !== this.#season) {
       if (this.#season !== null) { this.#art.dress(this.#oldLand, `land-${this.#season}`); this.#oldLand.alpha = 1; }
       this.#season = season; this.#art.dress(this.#land, `land-${season}`);
@@ -166,6 +168,15 @@ export class Orchard {
     this.#fly(seconds);
     this.#rain(state, look);
     return season;
+  }
+  /** The land as it is now, in the opening that it lies in, as a picture without the sky. */
+  picture(renderer: Renderer): HTMLCanvasElement | null {
+    const { frame } = this.#room, { x, y, scale } = fitOf(this.#room), { clouds } = this.#passing;
+    if (frame === undefined || frame === null) return null;
+    clouds.renderable = false;
+    const still = renderer.extract.canvas({ target: this.#world, frame: new Rectangle((frame.x - x) / scale, (frame.y - y) / scale, frame.w / scale, frame.h / scale), resolution: scale * renderer.resolution });
+    clouds.renderable = true;
+    return still instanceof HTMLCanvasElement ? still : null;
   }
   /** For a hunt: the companion is out there, so it is not here, nor are its pictures, until `home`. */
   away(): void { this.#hunting = true; this.#life.away(); this.#passing.away(); }

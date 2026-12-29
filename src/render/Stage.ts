@@ -6,7 +6,7 @@ import type { Hunt, Spot } from '@game/hunt';
 import type { GameState } from '@game/state';
 import { Art, type DogName } from './art';
 import { skyOf } from './Heavens';
-import { blockAt, type Point } from './layout';
+import { blockAt, type Frame, type Point } from './layout';
 import { opensIn } from './life';
 import { Morning } from './Morning';
 import { Orchard, type Look } from './Orchard';
@@ -21,7 +21,7 @@ export class Stage {
   #morning: Morning | null = null;
   /** Counts up whenever a morning is opened or closed, so that one whose pictures come too late is not shown. */
   #turn = 0;
-  #room = { top: 0, bottom: 0, near: false };
+  #room = { top: 0, bottom: 0, near: false }; #frame: Frame | null = null;
   #fitted: () => void = () => undefined;
   private constructor(app: Application, art: Art) {
     this.#app = app; this.#art = art; this.#to = art.place; this.#orchard = new Orchard(art, Math.floor(Math.random() * 2 ** 31)); app.stage.addChild(this.#orchard.view);
@@ -70,7 +70,10 @@ export class Stage {
 
   /** The panels say how much of the screen they cover, and whether the blocks are there to be tapped. */
   room(top: number, bottom: number, near: boolean): void { if (top === this.#room.top && bottom === this.#room.bottom && near === this.#room.near) return; this.#room = { top, bottom, near }; this.#fit(); }
-  #fit(): void { const { width, height } = this.#app.screen, { top, bottom } = this.#room; this.#orchard.fit({ w: width, h: height, ...this.#room }); this.#morning?.fit(width, height, top, bottom); this.#fitted(); }
+  #fit(): void { const { width, height } = this.#app.screen, { top, bottom } = this.#room; this.#orchard.fit({ w: width, h: height, ...this.#room, frame: this.#frame }); this.#morning?.fit(width, height, top, bottom); this.#fitted(); }
+  /** The opening on the page that the land shows through, or null where it has the page to itself. */
+  frame(frame: Frame | null): void { const was = this.#frame; if (frame === was || (frame !== null && was !== null && frame.x === was.x && frame.y === was.y && frame.w === was.w && frame.h === was.h)) return; this.#frame = frame; this.#fit(); }
+  picture(): HTMLCanvasElement | null { return this.#orchard.picture(this.#app.renderer); }
   /** The picture has another size or place now. */
   onFit(fitted: () => void): void { this.#fitted = fitted; }
 

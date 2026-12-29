@@ -10,6 +10,7 @@ import type { GameState, Way } from '@game/state';
 import { apply, billOf, canHunt, fits, HUNT_LABOUR, truffleCount, type Bill, type Command } from '@game/step';
 import { carryFrom, isOpen, KEY, newProfile, openRun, parseProfile, runsOf, withFeats, withRun, type Profile, type ProfileStore, type Settings } from '@progress/profile';
 import type { DogName } from '@render/art';
+import type { Frame } from '@render/layout';
 import type { Look } from '@render/Orchard';
 import type { Stage } from '@render/Stage';
 import { PLACE_WORDS } from '../story/places';
@@ -65,6 +66,8 @@ export class Game {
   card: PlaceId; ground: PlaceId;
   /** Whether the pictures of that ground are here. */
   arrival: 'here' | 'coming' | 'missing' = 'here';
+  /** Whether the cards are on the move, and the land of each place as it was when its card last began to be. */
+  swiping = false; readonly stills = new Map<PlaceId, HTMLCanvasElement>();
   graphics: 'fine' | 'lost' | 'back' = 'fine';
   /** Something that has just turned up in the Almanac. */
   fresh: string | null = null;
@@ -159,7 +162,7 @@ export class Game {
   }
   #go(screen: Screen): void { this.screen = screen; this.#changed(); }
   /** Takes what another tab has saved for the later game, also one that only a newer version can read, and goes back to the title. */
-  #take({ profile, writable }: ReturnType<typeof parseProfile>): void { this.kept = writable; if (!writable) this.#own = []; this.profile = writable ? profile : { ...profile, settings: this.profile.settings }; this.#settle(); this.#travel(this.profile.place); if (this.screen === 'loading' || this.screen === 'failed') return; this.#letGo(); this.state = null; this.outing = null; this.#from = 'title'; this.#stage?.closeHunt(); this.#go('title'); }
+  #take({ profile, writable }: ReturnType<typeof parseProfile>): void { this.kept = writable; if (!writable) this.#own = []; this.profile = writable ? profile : { ...profile, settings: this.profile.settings }; this.stills.clear(); this.#settle(); this.#travel(this.profile.place); if (this.screen === 'loading' || this.screen === 'failed') return; this.#letGo(); this.state = null; this.outing = null; this.#from = 'title'; this.#stage?.closeHunt(); this.#go('title'); }
   /** What there is in the store that this page does not hold. Nothing, when the browser has cleared or damaged it, or has lost the last writes: then what is played here is all there is. */
   #later(): string | null {
     const now = this.#store.read();
@@ -261,6 +264,15 @@ export class Game {
     this.arrival = 'coming';
     stage.go(place, this.profile.runs[place] ?? null).then(() => { arrive('here'); }, () => { arrive('missing'); });
   }
+  /** Whether the land behind the card in the middle is to be seen itself. If not, the card shows a picture of it. */
+  get live(): boolean { return !this.swiping && this.card === this.ground && this.arrival === 'here'; }
+  swipe(on: boolean): void {
+    if (on === this.swiping) return;
+    const still = on && this.live ? this.#stage?.picture() : null;
+    if (still) this.stills.set(this.ground, still);
+    this.swiping = on; this.#changed();
+  }
+  frame(frame: Frame | null): void { this.#stage?.frame(frame); }
   again(): void { this.#travel(this.ground); this.#changed(); }
   /** Whether the place on the card can be walked into now. It is the open one from then on. */
   #enter(): boolean { if (this.card !== this.ground || this.arrival !== 'here') return false; this.profile = { ...this.profile, place: this.card }; return true; }
@@ -285,7 +297,7 @@ export class Game {
     const { profile } = this;
     this.profile = newProfile();
     if (!this.#write() || this.#full) { this.profile = profile; return false; }
-    this.state = null; this.outing = null; this.#untouched = false; this.#travel(this.profile.place);
+    this.state = null; this.outing = null; this.#untouched = false; this.stills.clear(); this.#travel(this.profile.place);
     return true;
   }
 
@@ -470,7 +482,7 @@ export class Game {
       return;
     }
     const state = this.screen === 'title' || this.state === null ? (this.profile.runs[this.ground] ?? this.#show) : this.state;
-    if (state !== null) { const playing = this.screen === 'play', look: Look = { away: this.screen === 'title', below: playing && this.below, open: playing ? this.openBlocks : null, marked: playing ? (this.held?.blocks ?? []) : [], lime: playing && (this.held?.job === 'lime' || this.held?.job === 'top') ? this.held.job : null, chosen: playing ? this.chosen : null, searched: playing ? this.#marks(state) : new Map(), focused: playing ? this.focused : null, clues: !playing ? 'off' : this.way !== null ? 'plain' : 'seen', evening: playing && state.phase === 'evening', place: playing || this.state !== null ? 'work' : state === this.#show ? 'show' : 'title' }; this.#murmur(stage.drawOrchard(state, look, seconds), seconds); }
+    if (state !== null) { const playing = this.screen === 'play', look: Look = { away: this.screen === 'title' && !this.live, season: this.screen === 'title' && this.card !== this.ground ? 'summer' : null, below: playing && this.below, open: playing ? this.openBlocks : null, marked: playing ? (this.held?.blocks ?? []) : [], lime: playing && (this.held?.job === 'lime' || this.held?.job === 'top') ? this.held.job : null, chosen: playing ? this.chosen : null, searched: playing ? this.#marks(state) : new Map(), focused: playing ? this.focused : null, clues: !playing ? 'off' : this.way !== null ? 'plain' : 'seen', evening: playing && state.phase === 'evening', place: playing || this.state !== null ? 'work' : state === this.#show ? 'show' : 'title' }; this.#murmur(stage.drawOrchard(state, look, seconds), seconds); }
   }
   /** Birds by day, crickets in summer, a far bell in winter, and now and then a string. */
   #murmur(season: Season, seconds: number): void {

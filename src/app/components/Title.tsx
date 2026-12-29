@@ -17,6 +17,7 @@ export function Title({ game }: { readonly game: Game }): ReactElement {
   useSlipsAfter(true);
   const sure = asked === card, locked = card !== ground, here = game.arrival === 'here' && !locked;
   const left = [carry.cash > 0 ? 'some savings' : '', carry.mudge ? CALLED[carry.who ?? 'mudge'].the : '', carry.reputation > 0 ? 'a good name' : ''].filter((one) => one !== '');
+  const brings = left.length > 0 && <small>You bring {left.join(', ').replace(/, ([^,]*)$/, ' and $1')}</small>;
   return (
     <>
       <div className="title" inert={leaving}>
@@ -29,10 +30,13 @@ export function Title({ game }: { readonly game: Game }): ReactElement {
           {/* While any place has a run there is room for this, so that the cards stay as they are from one to the next. */}
           {run === null && Object.keys(runs).length > 0 && <button type="button" className="go whole gone" disabled>Go on<small>Spring</small></button>}
           {run !== null && <button type="button" className="go whole" data-testid="continue" disabled={!here} onClick={() => { game.goOn(); }}>{ended ? 'How it ended' : 'Go on'}<small>{whenOf(run.season)}</small></button>}
+          <div className="start">
+          {brings !== false && <button type="button" className="go whole gone" disabled>A new orchard{brings}</button>}
           {game.arrival === 'missing' && !locked ? <button type="button" className="go whole" data-testid="again" onClick={() => { game.again(); }}>Try again<small>The pictures of this place did not come</small></button> :
           <button type="button" className={`go whole ${run === null ? '' : sure ? 'hot' : 'dim'}`} data-testid="start" disabled={!here} onClick={(event) => { if (run === null) game.begin(); else ask(event, card, () => { game.begin(); }); }}>
-            {locked ? 'Locked' : sure ? <>Leave the old one?<small>{ended ? 'Only its ending cannot be read again' : 'It cannot be brought back'}</small></> : <>{orchards === 0 || (run === null && feats[card] === undefined) ? 'Open the gate' : 'A new orchard'}{(run === null || ended) && left.length > 0 && <small>You bring {left.join(', ').replace(/, ([^,]*)$/, ' and $1')}</small>}</>}
+            {locked ? 'Locked' : sure ? <>Leave the old one?<small>{ended ? 'Only its ending cannot be read again' : 'It cannot be brought back'}</small></> : <>{orchards === 0 || (run === null && feats[card] === undefined) ? 'Open the gate' : 'A new orchard'}{(run === null || ended) && brings}</>}
           </button>}
+          </div>
           <div className="pair">
             <button type="button" className="go dim" onClick={() => { game.open('almanac'); }}><Picture name="icon-book" />Almanac{unread.length > 0 && <b className="new" aria-label={count(unread.length, 'new page')}>{unread.length}</b>}</button>
             <button type="button" className="go dim" onClick={() => { game.open('settings'); }}>Settings</button>
