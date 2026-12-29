@@ -81,7 +81,7 @@ describe('what stands beside the orchard', () => {
   it('stands clear of every block, and a tap on its foot or on its body finds it', () => { BESIDE.forEach(({ x, y }, at) => { expect(blockAt({ x, y })).toBeNull(); for (const up of [0, 9]) expect(besideAt({ x, y: y - up }), `${at} at ${up}`).toBe(at); }); });
   it('never takes a tap that is meant for a block', () => { for (let id = 0; id < BLOCKS; id += 1) for (const [x, y] of [[0, 0], [0.6, 0], [0, 0.6], [0, -0.95], [0, 0.95], [0.3, 0.3], [-0.45, -0.45]] as const) { const at = placeOf(id); expect(besideAt({ x: at.x + x * HALF.w, y: at.y + y * HALF.h })).toBeNull(); } });
   it('is only the stand before the places are there, and the corners of the blocks behind them are theirs', () => {
-    expect(blockAt({ x: 43, y: 56 })).toBe(15); expect([besideAt({ x: 43, y: 56 }), besideAt({ x: 43, y: 56 }, 1)]).toEqual([1, null]);
+    expect(blockAt({ x: 55, y: 64 })).toBe(15); expect([besideAt({ x: 55, y: 64 }), besideAt({ x: 55, y: 64 }, 1)]).toEqual([1, null]);
     BESIDE.forEach(({ x, y }, at) => { expect(besideAt({ x, y }, 1)).toBe(at === 0 ? 0 : null); });
   });
   it('can be got at where nothing covers any of it', () => {

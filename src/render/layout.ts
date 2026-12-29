@@ -79,8 +79,10 @@ export function perchOf(room: Room): Perch | null {
   const above = feet - PERCH.size - room.top;
   return above < 0 || feet > room.h - room.bottom ? null : { x: at, y: feet, named: above >= PERCH.name };
 }
-/** What stands beside the orchard: the stand and the two places, on the strip outside the fence in front, on the right. The stand is the nearest. */
-export const BESIDE: readonly Point[] = [0, 1.5, 3].map((along) => ({ x: (0.86 + along - 0.5) * HALF.w - HALF.w / 2, y: (0.86 - along) * HALF.h + 91 }));
+/** Where the fence stands, as `land.py` draws it, in blocks from the middle: closer behind the orchard than in front of it, so that as much bare grass is seen before the rails on all four sides. */
+export const FENCE = { back: { a: -(ACROSS / 2 + 0.063), b: ALONG / 2 + 0.063 }, front: { a: ACROSS / 2 + 0.206, b: -(ALONG / 2 + 0.206) } } as const;
+/** What stands beside the orchard: the stand and the two places, on the strip outside the fence in front, on the right. The stand is the nearest, and its front legs are at the edge of the ground. */
+export const BESIDE: readonly Point[] = [{ along: 0, x: 12, y: 98.4 }, { along: 1.5, x: 10.5, y: 97.5 }, { along: 3, x: 10.5, y: 97.5 }].map(({ along, x, y }) => ({ x: (0.86 + along - 0.5) * HALF.w - HALF.w / 2 + x, y: (0.86 - along) * HALF.h + y }));
 /** How far each reaches to the sides and up from its foot. */
 const REACH = [{ aside: 22, up: 42 }, { aside: 17, up: 26 }, { aside: 17, up: 26 }] as const;
 /** How far out from the middle of a block, of the way to its edge, things may take a tap that goes over it, and how far to the side. Straight above and below its middle all of it is the block's, as that is where a thumb needs its height. */

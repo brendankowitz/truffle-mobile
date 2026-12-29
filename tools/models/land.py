@@ -78,36 +78,56 @@ def land(out, season):
         for k in (-1, 0, 1): tube([(x, y, 0), (x + .03 * k, y + .03 * k, .08)], .008, '#5e7a3c' if season != 'summer' else '#8a8440', tip=.4)
     pull(f'{out}/land-{season}.png', W, H, shadow=0, seed=3)
 
-FX, FY, GAP = 2.14, 2.64, .35     # how far out the fence stands, and half the way through it
+# The rails hang above the ground, and what hangs is higher up on the picture. So on the ground the fence is nearer to the blocks at the back than in front, and as much bare grass is seen on all four sides.
+RAILS, POST, CLEAR = (.05, .13), .155, 7.0             # how high they are, and how many pixels of grass are seen between the blocks and the rails
+DOWN, UP = 52, 46.6                                    # pixels for one block outwards, and for one upwards
+EDGE, THICK = (X / 2 - .045, Y / 2 - .045), .02        # where the blocks end, and how high their ground lies
+near, far = (CLEAR + RAILS[-1] * UP) / DOWN, (CLEAR + (THICK - RAILS[0]) * UP) / DOWN
+FRONT, BACK = (round(EDGE[0] + near, 3), round(-EDGE[1] - near, 3)), (round(-EDGE[0] - far, 3), round(EDGE[1] + far, 3))
+GAP = .35                                              # half the way through it
+
+def post(x, y, wide=.05, high=POST): box((wide, wide, high), (x, y, 0), '#c9a877')
+def rails(ax, ay, bx, by):
+    for z in RAILS: tube([(ax, ay, z), (bx, by, z)], .007, '#8f8578', smooth=False)
+def posts(ax, ay, bx, by):
+    n = round(math.dist((ax, ay), (bx, by)) / .5)
+    for i in range(n + 1): post(ax + (bx - ax) * i / n, ay + (by - ay) * i / n)
+
+def fence_back(path, building=lambda: shed((-2.34, .95, 0), 0), side=(.66, .73, 1.17, 1.33), van=(.66, 1.54)):
+    """The building stands in the line of the fence, and its end wall looks onto the orchard. side is, along the fence, the last post before it, where the rails go into its walls, and the first post after it. It is not drawn, but what goes on behind it is hidden. The rails go on before the caravan, below its door, and van is the last post before it and the first after it."""
+    reset(); stage(W, H, OX, OY, ground=False); (x, y), before, near, far, after = BACK, *side
+    posts(x, FRONT[1], x, before); rails(x, FRONT[1], x, near); rails(x, far, x, y); posts(x, after, x, y)
+    posts(x, y, van[0], y); posts(van[1], y, FRONT[0], y); rails(x, y, FRONT[0], y)
+    others = set(bpy.data.objects); building()
+    for one in set(bpy.data.objects) - others: one.is_holdout = True
+    pull(path, W, H, shadow=0, seed=6)
 
 def fence(out):
     """Drawn over the land once it is paid for. The back goes behind the trees, the front before them. In front on the left there is a way through, round the middle lane, and what closes it is a picture of its own."""
-    post = lambda x, y, wide=.05, high=.25: box((wide, wide, high), (x, y, 0), '#c9a877')
-    def run(ax, ay, bx, by, posts):
-        for i in posts: post(ax + (bx - ax) * i / 9, ay + (by - ay) * i / 9)
-        for z in (.08, .15, .22): tube([(ax, ay, z), (bx, by, z)], .007, '#8f8578', smooth=False)
-    def back(): run(-FX, -FY, -FX, FY, range(10)); run(-FX, FY, FX, FY, range(10))
+    x, y = FRONT
     def front():
-        run(FX, -FY, FX, FY, range(10))
-        for side in (-1, 1):
-            # The stout ones stand outside the opening, and the two that stood in it are gone.
-            end = GAP + .045; post(side * end, -FY, .09, .30)
-            for i in range(4): post(side * (FX - 2 * FX * i / 9), -FY)
-            for z in (.08, .15, .22): tube([(side * FX, -FY, z), (side * end, -FY, z)], .007, '#8f8578', smooth=False)
+        posts(x, y, x, BACK[1]); rails(x, y, x, BACK[1])
+        for corner, end in ((BACK[0], -GAP - .045), (x, GAP + .045)):
+            # The stout ones stand on either side of the way through.
+            post(end, y, .09, .20); n = round(abs(corner - end) / .5)
+            for i in range(n): post(corner + (end - corner) * i / n, y)
+            rails(corner, y, end, y)
     def leaf(at, turn):
         """Hangs on the post at the right, which is on the side that nobody walks along."""
-        long = 2 * GAP - .07; wood = '#c9a877'
-        group([box((.04, .035, .22), (-x, 0, .025), wood) for x in (.02, long - .02)] + [tube([(0, 0, z), (-long, 0, z)], .012, wood, smooth=False) for z in (.08, .15, .22)] + [tube([(-.02, 0, .08), (.02 - long, 0, .22)], .011, wood, smooth=False)], at, (0, 0, turn))
+        long = 2 * GAP - .07; wood = '#c9a877'; low, high = RAILS[0], RAILS[-1]
+        group([box((.04, .035, high + .005), (-u, 0, .02), wood) for u in (.02, long - .02)] + [tube([(0, 0, z), (-long, 0, z)], .012, wood, smooth=False) for z in RAILS] + [tube([(-.02, 0, low), (.02 - long, 0, high)], .011, wood, smooth=False)], at, (0, 0, turn))
     # Open it lies along the fence outside, as straight out it would reach over the edge of the land.
-    for name, draw in (('back', back), ('front', front), ('gate-shut', lambda: leaf((GAP - .035, -FY, 0), 0)), ('gate-open', lambda: leaf((GAP + .05, -FY - .065, 0), math.radians(168)))):
+    fence_back(f'{out}/fence-back.png')
+    for name, draw in (('front', front), ('gate-shut', lambda: leaf((GAP - .035, y, 0), 0)), ('gate-open', lambda: leaf((GAP + .05, y - .065, 0), math.radians(168)))):
         reset(); stage(W, H, OX, OY, ground=False); draw()
         pull(f'{out}/fence-{name}.png', W, H, shadow=0, seed=6)
 
 def irrigation(out):
-    reset(); stage(W, H, OX, OY, ground=False)
+    """The pipes lie in the lanes, and round the outside under the edge of the blocks, so that the grass before the fence stays bare. One goes under the fence to the tank."""
+    reset(); stage(W, H, OX, OY, ground=False); main, end = -1.92, 2.42
     cyl(.24, .40, (-2.36, -.32, 0), '#5d8f94'); cyl(.25, .05, (-2.36, -.32, .40), '#3f6a70', r2=.05)
-    for y in range(6): tube([(-2.15, -2.5 + y, .015), (2.0, -2.5 + y, .015)], .012, '#3f6a70', smooth=False)
-    tube([(-2.15, -2.5, .015), (-2.15, 2.5, .015)], .016, '#3f6a70', smooth=False)
+    for y in (-end, -1.5, -.5, .5, 1.5, end): tube([(main, y, .015), (1.92, y, .015)], .012, '#3f6a70', smooth=False)
+    tube([(main, -end, .015), (main, end, .015)], .016, '#3f6a70', smooth=False); tube([(-2.2, -.5, .015), (main, -.5, .015)], .016, '#3f6a70', smooth=False)
     pull(f'{out}/irrigation.png', W, H, shadow=0, seed=6)
 
 def letters(text, size, mat, gap, font):
