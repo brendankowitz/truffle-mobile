@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BLOCKS } from '@game/content';
-import { BACK_TO_FRONT, besideAt, BESIDE, blockAt, BOARD, fitOf, goesUnder, HALF, leanOf, GRASS, PERCH, perchOf, POST, placeOf, SLAB, type Room } from './layout';
+import { BACK_TO_FRONT, besideAt, BESIDE, blockAt, BOARD, fitOf, goesUnder, HALF, leanOf, GRASS, PERCH, perchOf, POST, placeOf, SLAB, standFree, type Room } from './layout';
 
 describe('blocks on the picture', () => {
   it('a tap anywhere well inside a block finds that block', () => {
@@ -83,6 +83,14 @@ describe('what stands beside the orchard', () => {
   it('is only the stand before the places are there, and the corners of the blocks behind them are theirs', () => {
     expect(blockAt({ x: 43, y: 56 })).toBe(15); expect([besideAt({ x: 43, y: 56 }), besideAt({ x: 43, y: 56 }, 1)]).toEqual([1, null]);
     BESIDE.forEach(({ x, y }, at) => { expect(besideAt({ x, y }, 1)).toBe(at === 0 ? 0 : null); });
+  });
+  it('can be got at where nothing covers any of it', () => {
+    const room = { w: 390, h: 844, top: 90, near: true };
+    expect(standFree({ ...room, bottom: 380 })).toBe(true); expect(standFree({ w: 667, h: 375, top: 90, bottom: 290, near: true })).toBe(false); expect(standFree({ ...room, w: 0, bottom: 380 })).toBe(false);
+    // Down to where its foot would go under the jobs, a finger finds it on every point of its middle.
+    let last = NaN; for (let bottom = 300; bottom < 740; bottom += 1) if (standFree({ ...room, bottom })) last = bottom;
+    const { x, y, scale } = fitOf({ ...room, bottom: last }), [stand] = BESIDE; if (stand === undefined) throw new Error('no stand');
+    expect(last).toBeGreaterThan(380); expect(y + (stand.y + 8) * scale).toBeLessThanOrEqual(844 - last); expect(x + stand.x * scale).toBeGreaterThan(0);
   });
   it('is one thing at a time, and nothing is far out on the grass', () => { for (const [x, y] of [[-150, 120], [0, -200], [239, -60]] as const) expect(besideAt({ x, y })).toBeNull(); });
 });

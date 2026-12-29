@@ -106,6 +106,8 @@ export class Stage {
   besideAt(point: Point, places: boolean): number | null { return besideAt(this.#orchard.toLand(point), places ? undefined : 1); }
   spotOf(id: number): ReturnType<Orchard['spotOf']> { return this.#orchard.spotOf(id); }
   perch(): Perch | null { return this.#orchard.perch(); }
+  /** Whether a finger can get at the farm stand on the land. */
+  get standFree(): boolean { return this.#orchard.standFree; }
 
   async openHunt(hunt: Hunt, tree: Tree, who: DogName, still: boolean): Promise<void> {
     this.closeHunt();

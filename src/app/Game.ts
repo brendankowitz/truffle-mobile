@@ -70,6 +70,8 @@ export class Game {
   way: Way | null = null;
   /** The animal that is looked at: its card, or the camera with it. */
   visit: 'card' | Camera | null = null;
+  /** Whether the farm stand on the land is where a finger can get at it. */
+  standFree = false;
   /** What is open of the farm: all of it, one of its places, or a question. */
   beside: Beside | null = null;
   /** The questions that were put off, each with its run and its season. */
@@ -267,7 +269,7 @@ export class Game {
       this.#stage = stage; stage.surfaces(this.#surfaces);
       stage.onFrame((seconds) => { this.#frame(seconds); });
       stage.onGraphics((lost) => { this.graphics = lost ? 'lost' : 'back'; this.#letLead(); this.#pull.clear(); this.#owed = 0; this.#changed(); });
-      stage.onFit(() => { if (this.focused !== null || this.state?.wild.visit != null) this.#changed(); });
+      stage.onFit(() => { const was = this.standFree; this.standFree = stage.standFree; if (this.standFree !== was || this.focused !== null || this.state?.wild.visit != null) this.#changed(); });
       stage.rest(false);
       this.#settle();
       this.#travel(this.ground);

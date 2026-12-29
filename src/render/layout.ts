@@ -93,3 +93,8 @@ export function besideAt(point: Point, many: number = BESIDE.length): number | n
   const far = BESIDE.slice(0, many).map(({ x, y }, at) => { const { aside, up } = REACH[at] ?? REACH[1], more = id === null ? 14 : 0; return Math.abs(point.x - x) <= aside + more && point.y <= y + 8 + more && point.y >= y - up ? Math.hypot(point.x - x, point.y - y + up / 2) : Infinity; }), least = Math.min(...far);
   return least === Infinity ? null : far.indexOf(least);
 }
+/** Whether a finger can get at the stand: all of it is between the header and what covers the bottom, and none of it is off the screen. */
+export function standFree(room: Room): boolean {
+  const { x, y, scale } = fitOf(room), [stand = { x: 0, y: 0 }] = BESIDE, { aside, up } = REACH[0], foot = y + (stand.y + 8) * scale, middle = x + stand.x * scale;
+  return scale > 0 && foot <= room.h - room.bottom && foot - (up + 8) * scale >= room.top && middle - aside * scale >= 0 && middle + aside * scale <= room.w;
+}

@@ -6,7 +6,7 @@ import type { Block, GameState } from '@game/state';
 import type { Art } from './art';
 import { Heavens } from './Heavens';
 import { growthOf, isWild, sizeOf, tileOf, treeOf, wildLand } from './framed';
-import { BACK_TO_FRONT, fitOf, goesUnder, HALF, limeOn, perchOf, placeOf, rootsOf, type Perch, type Point, type Room } from './layout';
+import { BACK_TO_FRONT, fitOf, goesUnder, HALF, limeOn, perchOf, standFree, placeOf, rootsOf, type Perch, type Point, type Room } from './layout';
 import { Beside } from './Beside';
 import { Life, type Moment } from './life';
 import { Passing } from './Passing';
@@ -158,6 +158,7 @@ export class Orchard {
   spotOf(id: number): Spot { const { scale, position } = this.#world, { h, top, bottom } = this.#room, at = placeOf(id), y = position.y + at.y * scale.y, up = HALF.h * scale.y; return { x: position.x + at.x * scale.x, y, up, under: goesUnder(y - up - top, h - bottom - y - up) }; }
 
   perch(): Perch | null { return perchOf(this.#room); }
+  get standFree(): boolean { return standFree(this.#room); }
 
   /** Returns the season that is on the picture, which behind the title need not be the one of `state`. */
   draw(state: GameState, look: Look, seconds: number): Season {
