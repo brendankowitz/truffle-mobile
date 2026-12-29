@@ -77,7 +77,7 @@ describe('the sheep', () => {
   const plant = (): void => { for (const block of state.blocks) Object.assign(block, { tree: 'hazel', stock: 'certified', planted: 3, roots: 60, unsoured: 60, room: 90, ph: 7.9, tended: false }); };
   it('graze ten blocks in spring, which count as weeded and lose a little of their roots', () => {
     to(4); plant(); put('sheep'); const { labour, cash } = state; apply(state, { type: 'graze', blocks: Array.from({ length: 11 }, (_, id) => id) }); expect(state.farm.grazed).toBe(false);
-    apply(state, { type: 'graze', blocks: [0, 1, 2, 2, 99] }); expect(state.blocks.filter(({ tended }) => tended).map(({ id }) => id)).toEqual([0, 1, 2]); expect(state.blocks[0]).toMatchObject({ roots: 58, unsoured: 58 }); expect([state.labour, state.cash]).toEqual([labour, cash]);
+    apply(state, { type: 'graze', blocks: [0, 1, 2, 2, 99] }); expect(state.blocks.filter(({ tended }) => tended).map(({ id }) => id)).toEqual([0, 1, 2]); expect(state.blocks[0]).toMatchObject({ roots: 60 - FARM.tread, unsoured: 60 - FARM.tread }); expect([state.labour, state.cash]).toEqual([labour, cash]);
     apply(state, { type: 'graze', blocks: [5] }); expect(state.blocks[5]?.tended).toBe(false);
   });
   it('choose ten themselves when nobody does, and stay off the orchard in every other season', () => {

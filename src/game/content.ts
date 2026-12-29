@@ -175,7 +175,7 @@ export const FARM = {
   /** How often a strong hive is crowded in spring, how often half of the bees leave if it is let be, and what a weak one brings. */
   crowded: 0.7, swarms: 0.5, weak: 0.5,
   /** The blocks that sheep graze in a spring, and what their hooves cost the roots. */
-  graze: 10, tread: 2,
+  graze: 10, tread: 2.5,
   /** The seasons until the shelter stands, and what is left of a storm's bill then. */
   grown: 8, storm: 0.5,
   /** What the stand gets for postcards of a picture, for each thing that the paper pays for. */
