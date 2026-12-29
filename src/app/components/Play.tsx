@@ -18,6 +18,7 @@ import { HuntView } from './HuntView';
 import { Kennel } from './Kennel';
 import { Ledger } from './Ledger';
 import { Face, Meter, Picture, Unsaved } from './Parts';
+import { Visitor } from './Photo';
 import { Sheets } from './Sheets';
 import { useBack } from './useBack';
 import { useRoom } from './useRoom';
@@ -42,7 +43,7 @@ function Farmstead({ game, state }: Props): ReactElement {
   const cash = useRef<HTMLButtonElement>(null), read = useRef(false);
   useEffect(() => { if (read.current && !ledger) cash.current?.focus({ preventScroll: true }); read.current = ledger; }, [ledger]);
   // While blocks are being picked, the land gets the room.
-  const picking = game.held !== null || game.way !== null, covered = !working || ledger || game.letter || game.selling || game.firstEver;
+  const picking = game.held !== null || game.way !== null, covered = !working || ledger || game.letter || game.selling || game.firstEver || game.visit !== null;
   useRoom(game, top, bottom, !hunting, picking);
   useBack(game, bottom, covered);
   // The tabs that were away on a small screen come back, with End season among them.
@@ -58,6 +59,7 @@ function Farmstead({ game, state }: Props): ReactElement {
         <div className="aim">{goal === null ? <><span>{back < 0 ? <>Still to earn back <b>{dollars(-back)}</b></> : <b>All earned back</b>}</span><Meter of={1 + Math.min(0, back) / Math.max(1, PLACES[state.place].price)} name="Earned back" /></> : <><span>Best winter <b>{kilos(state.bestKg)}</b> of {goal} kg</span><Meter of={state.bestKg / goal} name="Best winter" /></>}<span>{state.loan > 0 ? <>Loan <b>{dollars(state.loan)}</b></> : <b>Loan cleared</b>}</span></div>
       </div>
       <Blocks game={game} state={state} inert={covered} />
+      {working && !picking && !game.below && <Visitor game={game} state={state} inert={covered} />}
       <button type="button" className="below" aria-pressed={game.below} inert={covered} onClick={() => { game.lift(); }}>{game.below ? 'Put the grass back' : 'Look below'}</button>
       <div className={`dock ${picking ? 'picking' : ''}`} ref={bottom} inert={covered}>
         {!picking && <Advice game={game} state={state} covered={covered} saidRef={game.said} />}

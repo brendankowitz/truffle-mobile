@@ -1,7 +1,7 @@
 /** Every screen and sheet on a tall phone and on a small one, with plain and with large text: all of it can be read, and reached with a thumb. */
 import type { Crop, GameState } from '../../src/game/state';
 import { expect, test, type Page } from '@playwright/test';
-import { BLOCKS, CONTRACTS } from '@game/content';
+import { BLOCKS, CONTRACTS, KINDS } from '@game/content';
 import { newGame } from '@game/newGame';
 import { apply } from '@game/step';
 import { newProfile, openRun, type Profile } from '@progress/profile';
@@ -197,7 +197,16 @@ const unkept = (then: (page: Page) => Promise<unknown> = () => Promise.resolve()
 /** A sheet by its name, and the orchard with none over it. */
 const GONE = '[role=alert]:has-text("The picture is gone")', sheet = (name: string): string => `[role=dialog][aria-label="${name}"]`, FREE = 'main:not(:has([role=dialog]))';
 /** How to get to each screen, after what only that screen has. A tap that was not taken would leave the one before it, and that may well be without a fault. */
+/** An orchard with a bird by it, whose first moment is a good one, and which has been photographed once before. */
+const visited = (known = false): GameState => { const run = at('young'); run.wild.visit = { kind: 'pukeko', seed: 21 }; if (known) run.wild.photos.pukeko = { marks: 1, seed: 1, at: 1, close: false }; return run; };
+const bird = (known: boolean, ...taps: readonly string[]): Go => async (page, more) => { await goOn(page, visited(known), more); for (const id of taps) await tap(page, id); };
 const SCREENS = {
+  'an animal by the orchard': ['[data-testid=visitor]', bird(false)],
+  'the card of an animal': [`${sheet('A pūkeko')} :text("Your best picture")`, bird(true, 'visitor')],
+  'the camera, one moment at a time': [`${sheet('The camera')} [data-testid=wait]`, (page, more) => bird(false, 'visitor', 'aim')(page, { ...more, settings: { ...newProfile().settings, ...more.settings, patient: true } })],
+  'the camera, asking whether to leave': [`${sheet('The camera')} :text("It goes too")`, (page, more) => bird(false, 'visitor', 'aim', 'leave')(page, { ...more, settings: { ...newProfile().settings, ...more.settings, patient: true } })],
+  'a picture': [`${sheet('The picture')} [data-testid=paid]`, bird(true, 'visitor', 'aim', 'shoot')],
+  'the Almanac, with pictures of every animal': [`${sheet('Almanac')} .album article:nth-of-type(6)`, (page, more) => title(null, (one) => press(one, /^Almanac/))(page, { ...EVERY_PAGE, ...more, photos: Object.fromEntries(KINDS.map((kind, i) => [kind, { marks: 2, seed: i * 7 + 2, at: i, close: i % 2 === 0 }])) })],
   'the title, for the first time': ['[data-testid=start]:has-text("Open the gate")', title(null)],
   'the title, with a run and unread pages': ['main:has([data-testid=continue]) [aria-label="2 new pages"]', (page, more) => title('tested')(page, { ...EVERY_PAGE, ...more })],
   'the title, with a run that is over': ['[data-testid=continue]:has-text("How it ended")', finished],

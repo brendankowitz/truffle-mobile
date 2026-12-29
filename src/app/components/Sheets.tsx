@@ -20,6 +20,7 @@ import { Chooser } from './Chooser';
 import { Entries } from './Ledger';
 import { isWon, StarList } from './Stars';
 import { Picture, Says, Sheet } from './Parts';
+import { Photo } from './Photo';
 import { useSure } from './useSure';
 
 interface Props { readonly game: Game; readonly state: GameState }
@@ -28,7 +29,7 @@ export function Sheets({ game, state }: Props): ReactElement | null {
   if (game.firstEver) return <First game={game} />;
   switch (state.phase) {
     case 'event': return <Event game={game} state={state} />;
-    case 'work': return game.selling ? <Market game={game} state={state} /> : null;
+    case 'work': return game.visit !== null ? <Photo game={game} state={state} /> : game.selling ? <Market game={game} state={state} /> : null;
     case 'evening': return <Evening game={game} state={state} />;
     case 'lifeline': return <Saved game={game} state={state} />;
     case 'won': return <Won game={game} state={state} />;

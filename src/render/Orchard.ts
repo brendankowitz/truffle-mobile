@@ -6,7 +6,7 @@ import type { Block, GameState } from '@game/state';
 import type { Art } from './art';
 import { Heavens } from './Heavens';
 import { growthOf, isWild, sizeOf, tileOf, treeOf, wildLand } from './framed';
-import { BACK_TO_FRONT, fitOf, goesUnder, HALF, limeOn, placeOf, rootsOf, type Point, type Room } from './layout';
+import { BACK_TO_FRONT, fitOf, goesUnder, HALF, limeOn, perchOf, placeOf, rootsOf, type Point, type Room } from './layout';
 import { Life, type Moment } from './life';
 import { Passing } from './Passing';
 
@@ -144,6 +144,8 @@ export class Orchard {
 
   /** And back: the middle of a block on the screen, how far it is from there to its top corner, and whether its label goes under it. */
   spotOf(id: number): Spot { const { scale, position } = this.#world, { h, top, bottom } = this.#room, at = placeOf(id), y = position.y + at.y * scale.y, up = HALF.h * scale.y; return { x: position.x + at.x * scale.x, y, up, under: goesUnder(y - up - top, h - bottom - y - up) }; }
+
+  perch(): Point { return perchOf(this.#room); }
 
   /** Returns the season that is on the picture, which behind the title need not be the one of `state`. */
   draw(state: GameState, look: Look, seconds: number): Season {

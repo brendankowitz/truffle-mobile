@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BLOCKS } from '@game/content';
-import { BACK_TO_FRONT, blockAt, BOARD, fitOf, goesUnder, HALF, leanOf, placeOf, SLAB, type Room } from './layout';
+import { BACK_TO_FRONT, blockAt, BOARD, fitOf, goesUnder, HALF, leanOf, PERCH, perchOf, placeOf, SLAB, type Room } from './layout';
 
 describe('blocks on the picture', () => {
   it('a tap anywhere well inside a block finds that block', () => {
@@ -46,4 +46,9 @@ it('a label that fits the screen stays on it, wherever its block is', () => {
 it('a label goes under its block rather than over the header, and over the button up there only when it must', () => {
   expect([10, 45, 46, 101, 102, 400].map((above) => goesUnder(above, 200))).toEqual([true, true, true, true, false, false]);
   expect([10, 45, 46, 101].map((above) => goesUnder(above, 10))).toEqual([true, true, false, false]);
+});
+it.each([[360, 640], [390, 844], [430, 932], [1000, 700]].flatMap(([w = 0, h = 0]) => [90, 113, 135].flatMap((top) => [150, 230, 300, 360].map((bottom) => ({ w, h, top, bottom, near: true })))))('an animal at $w by $h, $top and $bottom covered, is on the screen and lets every block be tapped', (room) => {
+  const { x, y } = perchOf(room), { x: midX, y: midY, scale } = fitOf(room);
+  expect(x - PERCH.size / 2).toBeGreaterThanOrEqual(4); expect(y - PERCH.size - PERCH.name).toBeGreaterThanOrEqual(room.top); expect(y).toBeLessThan(room.h - room.bottom);
+  for (let across = 0; across <= PERCH.size; across += 2) for (let up = 0; up <= PERCH.size; up += 2) expect(blockAt({ x: (x - PERCH.size / 2 + across - midX) / scale, y: (y - up - midY) / scale })).toBeNull();
 });
