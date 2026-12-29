@@ -142,8 +142,8 @@ describe('where things move', () => {
     for (const clues of ['seen', 'plain'] as const) {
       orchard.still = true;
       await watch(orchard, state, { ...PLAIN, clues }, 0.1);
-      const swarms = flies(), order = all(orchard.view), [first] = swarms, rings = order.filter((one) => one.children.length === 2 && one.children.every((child) => child instanceof Graphics));
-      expect(swarms).toHaveLength(20); expect(rings).toHaveLength(20);
+      const swarms = flies(), order = all(orchard.view), [first] = swarms, rings = order.filter(({ label }) => /^(bare|mark)-/.test(label));
+      expect(swarms).toHaveLength(20); expect(rings).toHaveLength(40);
       if (first === undefined) throw new Error('no flies');
       expect(Math.max(...rings.map((one) => order.indexOf(one)))).toBeLessThan(order.indexOf(first));
       // One drawing for all of them.
@@ -330,7 +330,7 @@ it.each([[6, 'young'], [19, 'grown']])('rain in season %i falls on the trees as 
   for (const block of run.blocks) { block.tree = null; block.stock = null; } await rains(); expect(crowns).not.toHaveBeenCalled();
 });
 it('shows what marks a block over all of the farm, and the farm only faintly while blocks are looked at', async () => {
-  const { orchard } = await make(3), state = grown(17); state.farm.places = [{ what: 'hives', since: 4 }, { what: 'shelter', since: 4 }]; state.farm.boxes = 3; state.farm.jars = 9;
+  const { orchard } = await make(3), state = grown(17); Object.assign(state.farm, { places: [{ what: 'hives', since: 4 }, { what: 'shelter', since: 4 }] }); state.farm.boxes = 3; state.farm.jars = 9;
   const order = (): readonly (readonly [Container, number])[] => all(orchard.view).map((one, at) => [one, at] as const), at = (label: string): number => order().find(([one]) => one.label === label)?.[1] ?? NaN, farm = (): Container | undefined => all(orchard.view).find((one) => one.label === 'beside');
   for (let id = 0; id < 20; id += 1) expect(at(`mark-${id}`)).toBeGreaterThan(at('beside') + all(farm() ?? new Container()).length - 1);
   const ids = state.blocks.map(({ id }) => id), faint = (look: Look): number => { orchard.draw(state, look, FRAME); return farm()?.alpha ?? NaN; };

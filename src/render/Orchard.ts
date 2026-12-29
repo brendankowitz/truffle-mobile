@@ -129,7 +129,7 @@ export class Orchard {
       for (let i = 0; i < GNATS; i += 1) { const one = new Graphics(fly); one.scale.set([0.62, 0.77, 0.92][i % 3] ?? 1); one.rotation = i * 2.4; flies.addChild(one); }
       swarm(flies, 0, id);
       gone.visible = false; stand.addChild(gone, tree); stand.position.copyFrom(at); trees.addChild(stand);
-      top.addChild(bare); top.position.copyFrom(at); marks.addChild(top); mark.position.copyFrom(at); mark.label = `mark-${id}`; signs.addChild(mark);
+      top.addChild(bare); top.position.copyFrom(at); marks.addChild(top); bare.label = `bare-${id}`; mark.position.copyFrom(at); mark.label = `mark-${id}`; signs.addChild(mark);
       // Over the middle of the block, and a little up, where what lies behind is lighter.
       flies.position.set(at.x, at.y - CLOUD.up); swarms.addChild(flies);
       this.#plots[id] = { at: top, tile, ring, stand, tree, gone, roots, rival, words, done, kg, tick, bare, mark, dust, pips, flies, shown: '' };
