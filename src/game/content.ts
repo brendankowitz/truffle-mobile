@@ -57,8 +57,8 @@ export const WATER = {
   lot: 5, most: 3,
   /** After a dry summer the river is low: fewer blocks to a lot, at a higher price. */
   low: { lot: 3, price: 1.4 },
-  /** One full lot in summer, for whoever has none. */
-  tanker: 1_200,
+  /** What a tanker costs in summer, and the blocks that it waters. It comes only to whoever made an offer in spring and lost. */
+  tanker: { cost: 1_200, blocks: 3 },
   /** Filled by any wet or stormy season since the last summer, and empty after the next. */
   pond: { cost: 4_000, blocks: 10 },
   /** Blocks to one labour, each: the pipes in summer, and straw with what it costs. */

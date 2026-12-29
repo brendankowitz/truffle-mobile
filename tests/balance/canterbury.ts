@@ -12,19 +12,19 @@ export interface Sips {
   readonly pond: number | null; readonly spare: number;
   /** The most labour that goes into straw in a summer, and the least outlook that it is spread for. */
   readonly straw: number; readonly fears: Outlook;
-  /** Whether it calls a tanker when a dry summer is likely and it has no water. */
-  readonly tanker: boolean;
+  /** The least outlook for which it calls a tanker after an offer that lost, or null. */
+  readonly tanker: Outlook | null;
 }
 /** Buys nothing when a dry summer is unlikely, some when nobody can say, and all it can when it is likely. */
-const READER: Sips = { lots: [0, 2, 3], offer: [1, 1, 2], from: 6, pond: 5, spare: 6_000, straw: 3, fears: 1, tanker: true };
-const NOTHING: Sips = { ...READER, lots: [0, 0, 0], pond: null, straw: 0, tanker: false };
+const READER: Sips = { lots: [0, 2, 3], offer: [1, 1, 2], from: 6, pond: 5, spare: 6_000, straw: 3, fears: 1, tanker: 2 };
+const NOTHING: Sips = { ...READER, lots: [0, 0, 0], pond: null, straw: 0, tanker: null };
 
 export const drinks = (sips: Sips) => (state: GameState): void => {
   const { water } = state, year = yearOf(state.season), season = seasonOf(state.season);
   if (water === null) return;
   if (season === 'spring' && year >= sips.from) for (let lots = sips.lots[water.outlook]; lots > 0; lots -= 1) if (canBid(state, lots, sips.offer[water.outlook])) { apply(state, { type: 'bid', lots, offer: sips.offer[water.outlook] }); break; }
   if (season === 'summer') {
-    if (sips.tanker && year >= sips.from && water.outlook === 2) apply(state, { type: 'tanker' });
+    if (sips.tanker !== null && year >= sips.from && water.outlook >= sips.tanker) apply(state, { type: 'tanker' });
     if (year >= sips.from && water.outlook >= sips.fears) {
       const dry = state.blocks.filter((block) => canStraw(state, block)).map(({ id }) => id).slice(0, sips.straw * WATER.straw.blocks);
       while (dry.length > 0 && (strawBill(dry.length).labour > state.labour || strawBill(dry.length).cash > state.cash)) dry.pop();
@@ -45,11 +45,11 @@ export const CANTERBURY: Readonly<Record<string, Habits>> = {
   readerNoPond: grower({ pond: null }),
   buysAll: grower({ ...ALL, pond: null, straw: 0 }),
   buysAllPondStraw: grower(ALL),
-  low: grower({ ...LOW, pond: null, straw: 0, tanker: false }),
-  lowStraw: grower({ ...LOW, pond: null, tanker: false }),
+  low: grower({ ...LOW, pond: null, straw: 0, tanker: null }),
+  lowStraw: grower({ ...LOW, pond: null, tanker: null }),
   hazel: dry({}),
   hazelStraw: dry({ straw: 4 }),
   oakStraw: dry({ straw: 4 }, OAK),
-  learner: grower({ offer: [1, 1, 1], from: 4, pond: null, straw: 0, tanker: false }, LEARNER),
-  learnerStraw: grower({ offer: [1, 1, 1], from: 4, pond: null, straw: 2, tanker: false }, LEARNER),
+  learner: grower({ offer: [1, 1, 1], from: 4, pond: null, straw: 0, tanker: null }, LEARNER),
+  learnerStraw: grower({ offer: [1, 1, 1], from: 4, pond: null, straw: 2, tanker: null }, LEARNER),
 };

@@ -43,10 +43,10 @@ export const PLACE_WORDS: Readonly<Record<PlaceId, PlaceWords>> = {
   // It has its rules and is not built yet, so nothing shows these words. The endings are a first draft.
   canterbury: {
     name: 'North Canterbury', problem: 'Good soil and an uncertain sky', locked: 'Win in the Bay of Plenty once to open this gate',
-    opening: ['The soil in North Canterbury is right from the first day. The sky is not.', 'Mags laid pipes here, and never bought any water for them. Each spring you choose how much of next summer’s to buy, before anybody knows whether it will be dry.'],
+    opening: ['The soil in North Canterbury is right from the first day. The sky is not.', 'Mags laid pipes here, and never bought any water for them. Each spring you choose how much to buy for the summer, before anybody knows whether it will be dry.'],
     mags: ['North Canterbury. Good ground, and it knows it. I never had to ask it for anything.', 'Water is another matter. Everybody asks for that.', 'The unsolved bit: what do you pay for something that may fall from the sky?'],
     endings: {
-      won: { title: 'Two good winters', who: 'okafor', said: '“You have bought rain. I have filed it under rain.”', told: 'Two harvests worth the name, and the loan is cleared. The sky never did say what it was going to do.' },
+      won: { title: 'Two good winters', who: 'okafor', said: '“You have bought rain. I have filed it under rain.”', told: 'Two winters of 30 kg or more, and the loan is cleared. The sky never did say what it was going to do.' },
       short: { title: 'Still looking up', who: 'okafor', said: '“It is a good orchard. It is also still partly mine.”', told: 'The two good winters or the last of the loan did not come in time. The gate is still yours, and so is the view of the clouds.' },
       fallow: { title: 'Fallow', who: 'pip', said: '“It will rain. It always does, when nobody needs it.”', told: 'The bank sells the land. You keep the animals, the notebook and the good boots. In autumn it rains for a week.' },
     },

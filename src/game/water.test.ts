@@ -92,9 +92,14 @@ describe('a summer', () => {
     const lost = (tree: 'hazel' | 'oak', planted: number): number => { const state = orchard(); for (const one of state.blocks) Object.assign(one, { tree, planted }); next(state); const dry = copy(state); summer(dry, true); const fair = copy(state); summer(fair, false); return block(fair, 0).roots - block(dry, 0).roots; };
     const old = lost('oak', 3), young = lost('oak', 20), hazel = lost('hazel', 3); expect(young).toBeGreaterThan(old + 3); expect(Math.abs(young - hazel)).toBeLessThan(1.5);
   });
-  it('takes a tanker only where no lot was won, on the outlook alone', () => {
-    const state = orchard(); next(state); expect(canCallTanker(state)).toBe(true); const { cash } = state; apply(state, { type: 'tanker' }); expect([cash - state.cash, state.water.watered.length, canCallTanker(state)]).toEqual([1_200, 5, false]);
+  it('takes a tanker only after an offer that failed, on the outlook alone', () => {
+    const state = orchard({ bid: { lots: 1, offer: 0, won: false } }); next(state); expect(canCallTanker(state)).toBe(true); const { cash } = state; apply(state, { type: 'tanker' }); expect([cash - state.cash, state.water.watered.length, canCallTanker(state)]).toEqual([1_200, 3, false]);
     const other = orchard(); apply(other, { type: 'bid', lots: 1, offer: 2 }); next(other); expect(canCallTanker(other)).toBe(false);
+    const quiet = orchard(); next(quiet); expect(canCallTanker(quiet)).toBe(false);
+  });
+  it.each([0, 1])('brings no tanker to whoever parted with the only lot, by answer %d', (choice) => {
+    const state = orchard({ outlook: 2, dry: 1 }); apply(state, { type: 'bid', lots: 1, offer: 2 }); next(state); begin(state, 'neighbour'); apply(state, { type: 'answer', choice }); apply(state, { type: 'guess', label: 'true' }); apply(state, { type: 'goOn' });
+    expect([state.phase, state.water.lots, canCallTanker(state)]).toEqual(['work', 0, false]); const { cash } = state; apply(state, { type: 'tanker' }); expect([state.cash, state.water.tanker, state.water.watered]).toEqual([cash, false, []]);
   });
   it('fills a pond by rain or storm only, and empties it', () => {
     const state = orchard({ pond: true }); state.sky = 'fair'; next(state); expect(state.water.full).toBe(false);

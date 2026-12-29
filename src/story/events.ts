@@ -67,17 +67,17 @@ export const EVENT_WORDS: Readonly<Record<EventId, EventWords>> = {
       gave: 'The trough fills. Nobody says much. There is a leg of lamb on the step in the morning.', sold: 'You shake on it over the fence. It is a fair price, and you both look at the sky.',
       kept: 'A nod, and a long walk back to the ute. You would have asked, too.',
     },
-    truth: 'The visit is made up. But farmers in Canterbury have passed on water that they did not use, for a season at a time, and once a website even auctioned it.',
+    truth: 'The visit is made up. But farmers in Canterbury have traded water that they did not use, and from 2007 a website auctioned it. A yearly auction among neighbours is the game’s.',
   },
   weeks: {
     title: 'Truffle Weeks', who: 'okafor',
-    told: ['“There are people at the gate. They would like to pay you to watch a dog.”', 'It is the best of the season, and visitors have come from all over to see a truffle leave the ground.'],
+    told: ['“There are people at the gate. They would like to pay you to watch a dog.”', 'The truffle festival is on, and visitors have come from all over to see a truffle leave the ground.'],
     choices: [
       { label: 'Open the gate', does: 'One labour. The visitors pay, and reputation goes up' },
       { label: 'Hunt in peace', does: 'Costs nothing today' },
     ],
-    outcomes: { opened: 'Forty pairs of clean boots, and one dog who knows it is being watched. Everybody goes home smelling faintly of truffle.', peace: 'You wave from a long way off. The dog is relieved.' },
-    truth: 'North Canterbury has had a truffle festival each July, with growers showing what they found.',
+    outcomes: { opened: 'Forty pairs of clean boots, and one dog that knows it is being watched. Everybody goes home smelling faintly of truffle.', peace: 'You wave from a long way off. They wave back, and go to see the neighbours.' },
+    truth: 'Canterbury has had a truffle festival each July. Growers there, some of them in North Canterbury, take visitors along on a hunt.',
   },
 };
 export const LABEL_WORDS = { true: 'It happened', inspired: 'Half and half', tall: 'Tall tale' } as const;

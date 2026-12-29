@@ -15,7 +15,7 @@ export const offerWins = (offer: Offer): number => Math.min(1, (WATER.offers[off
 /** The blocks that a lot waters this year. */
 export const blocksALot = (water: Pick<Water, 'dry'>): number => (isLow(water) ? WATER.low.lot : WATER.lot);
 /** The blocks that all the water there is reaches this summer. */
-export const reachOf = (water: Water): number => water.lots * blocksALot(water) + (water.tanker ? WATER.lot : 0) + (water.full ? WATER.pond.blocks : 0);
+export const reachOf = (water: Water): number => water.lots * blocksALot(water) + (water.tanker ? WATER.tanker.blocks : 0) + (water.full ? WATER.pond.blocks : 0);
 
 /** A new spring: what was for last summer is over, and the outlook is told. It stands on the last summer alone. */
 export function openSpring(state: GameState): void {
@@ -66,11 +66,12 @@ export function bid(state: GameState, lots: number, offer: Offer): void {
   water.bid = { lots, offer, won };
   if (won) { water.lots = lots; book(state, 'Water', -lots * offerPrice(water, offer)); }
 }
-export const canCallTanker = ({ water, season, cash }: GameState): boolean => water !== null && season % 4 === 1 && water.lots === 0 && !water.tanker && cash >= WATER.tanker;
+/** A tanker is for whoever tried to buy and was outbid. Nobody who never bid gets one, nor anybody who had a lot and parted with it. */
+export const canCallTanker = ({ water, season, cash }: GameState): boolean => water !== null && season % 4 === 1 && water.bid !== null && !water.bid.won && !water.tanker && cash >= WATER.tanker.cost;
 export function callTanker(state: GameState): void {
   const { water } = state;
   if (water === null || !canCallTanker(state)) return;
-  water.tanker = true; book(state, 'A tanker of water', -WATER.tanker);
+  water.tanker = true; book(state, 'A tanker of water', -WATER.tanker.cost);
   runPipes(state);
 }
 /** Whether a block can have straw: in summer, under trees, where no water comes. */

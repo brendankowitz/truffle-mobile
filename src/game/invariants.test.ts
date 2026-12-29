@@ -108,7 +108,7 @@ function refused(state: GameState, command: Command): string | null {
       const { water } = state, season = seasonOf(state.season);
       if (water === null) return 'no water to buy here';
       if (season !== (command.type === 'bid' ? 'spring' : 'summer')) return 'bad season';
-      if (command.type === 'tanker') return water.lots > 0 || water.tanker ? 'has water' : cash < 1_200 ? 'cannot pay for it' : null;
+      if (command.type === 'tanker') return water.bid === null || water.bid.won || water.tanker ? 'no offer that failed' : cash < 1_200 ? 'cannot pay for it' : null;
       if (command.type === 'straw') {
         const fit = [...new Set(command.blocks)].filter((id) => state.blocks[id] !== undefined && state.blocks[id].tree !== null && !water.watered.includes(id) && !water.straw.includes(id)).length;
         return fit === 0 ? 'nothing to spread it on' : Math.ceil(fit / 5) > labour ? 'too little labour' : fit * 20 > cash ? 'too little money' : null;
