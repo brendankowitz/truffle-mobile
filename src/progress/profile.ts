@@ -37,7 +37,8 @@ export const browserStore: ProfileStore = {
 export const newProfile = (): Profile => ({ version: VERSION, settings: { sound: true, music: true, voices: true, patient: false, large: false, calm: false }, place: 'gisborne', runs: {}, feats: {}, pages: [], unread: [], note: '', orchards: 0, bestKg: 0, wins: 0, carry: NOTHING });
 /** The place that must have been won once before another opens. */
 const AFTER: Readonly<Partial<Record<PlaceId, PlaceId>>> = { plenty: 'gisborne' };
-export function isOpen({ feats }: Profile, place: PlaceId): boolean { const first = AFTER[place]; return first === undefined || (feats[first]?.wins ?? 0) > 0; }
+/** A run that has won opens it too, as it may go on for years before it is over and counted. */
+export function isOpen({ feats, runs }: Profile, place: PlaceId): boolean { const first = AFTER[place]; return first === undefined || (feats[first]?.wins ?? 0) > 0 || runs[first]?.won === true; }
 /** The run at the place that is open. */
 export const openRun = ({ place, runs }: Profile): GameState | null => runs[place] ?? null;
 /** With another run at the place that is open, or with none. */
@@ -45,9 +46,9 @@ export function withRun(profile: Profile, run: GameState | null): Profile {
   const others = Object.fromEntries(Object.entries(profile.runs).filter(([place]) => place !== profile.place));
   return { ...profile, runs: run === null ? others : { ...others, [profile.place]: run } };
 }
-/** With what came of a run that is over, for its place and in all. */
-export function withFeats(profile: Profile, { place, bestKg, ending }: GameState): Profile {
-  const win = ending === 'won' ? 1 : 0, more = (was: Feats): Feats => ({ bestKg: Math.max(was.bestKg, bestKg), wins: was.wins + win });
+/** With what came of a run that is over, for its place and in all. Or of one that is given up after it has won. */
+export function withFeats(profile: Profile, { place, bestKg, won, ending }: GameState): Profile {
+  const win = won || ending === 'won' ? 1 : 0, more = (was: Feats): Feats => ({ bestKg: Math.max(was.bestKg, bestKg), wins: was.wins + win });
   return { ...profile, ...more(profile), feats: { ...profile.feats, [place]: more(profile.feats[place] ?? { bestKg: 0, wins: 0 }) } };
 }
 

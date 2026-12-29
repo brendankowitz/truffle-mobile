@@ -256,7 +256,9 @@ export class Game {
   /** Whatever was picked up belongs to the orchard that is being left. */
   #letGo(): void { this.held = null; this.chosen = null; this.below = false; this.way = null; this.selling = false; this.letter = false; this.firstEver = false; this.fresh = null; }
   /** Whoever goes there from a run that is over has closed its gate. Until then it stays in the save, to be looked at again. */
-  title(): void { if (this.state?.phase === 'over') { this.state = null; this.profile = withRun(this.profile, null); } this.#save(); for (const place of PLACE_IDS) if (place !== 'gisborne' && isOpen(this.profile, place)) offline.keepPlace(place); this.#show ??= showpiece(); this.#letGo(); this.state = null; this.#go('title'); }
+  title(): void { if (this.state?.phase === 'over') { this.state = null; this.profile = withRun(this.profile, null); } this.#save(); this.#keepPlaces(); this.#show ??= showpiece(); this.#letGo(); this.state = null; this.#go('title'); }
+  /** Has the pictures of every place that is open kept for play without a net. Harmless to call again. */
+  #keepPlaces(): void { for (const place of PLACE_IDS) if (place !== 'gisborne' && isOpen(this.profile, place)) offline.keepPlace(place); }
   /** Turns to the card of a place. The land behind follows, unless that place is locked. */
   turnTo(place: PlaceId): void { if (place === this.card) return; if (isOpen(this.profile, place)) this.#travel(place); else this.card = place; this.sound('tap'); this.#changed(); }
   /** The orchard behind the title: the run there, or else a place as it is found. Null where that is bare ground, and the show grows on it. */
@@ -281,7 +283,13 @@ export class Game {
   again(): void { this.#travel(this.ground); this.#changed(); }
   /** Whether the place on the card can be walked into now. It is the open one from then on. */
   #enter(): boolean { if (this.card !== this.ground || this.arrival !== 'here') return false; this.profile = { ...this.profile, place: this.card }; return true; }
-  begin(): void { if (!this.#enter()) return; this.state = newGame(freshSeed(), this.profile.carry, this.profile.place); this.profile = { ...this.profile, orchards: this.profile.orchards + 1 }; this.tab = 'ground'; this.letter = true; this.sound('season'); if (this.#save()) { this.#untouched = false; this.#go('play'); } }
+  begin(): void {
+    if (!this.#enter()) return;
+    // A run that has won and was never closed is counted now, as nobody will see the end of it.
+    const left = openRun(this.profile);
+    if (left?.won === true && left.phase !== 'over') this.profile = withFeats(this.profile, left);
+    this.state = newGame(freshSeed(), this.profile.carry, this.profile.place); this.profile = { ...this.profile, orchards: this.profile.orchards + 1 }; this.tab = 'ground'; this.letter = true; this.sound('season'); if (this.#save()) { this.#untouched = false; this.#go('play'); }
+  }
   goOn(): void {
     if (!this.#enter()) return;
     const run = openRun(this.profile);
@@ -310,7 +318,7 @@ export class Game {
   do(command: Command): void {
     const { state } = this;
     if (state === null) return;
-    const { phase, cash, season, firstTruffle } = state;
+    const { phase, cash, season, firstTruffle, won } = state;
     apply(state, command);
     this.fresh = null;
     if (state.season !== season) { this.held = null; this.chosen = null; this.way = null; this.below = false; this.sound('season', { pitch: [0, 2, -2, -5][state.season % 4] ?? 0 }); if (seasonOf(state.season) === 'winter') this.tab = 'kennel'; else if (this.tab === 'kennel') this.tab = 'ground'; }
@@ -322,6 +330,7 @@ export class Game {
     if (state.phase === 'over' && phase !== 'over') this.profile = { ...withFeats(this.profile, state), carry: carryFrom(state) };
     if (this.way !== null && !this.#canGo(this.way, state)) this.way = null;
     if (this.#save()) this.#untouched = false;
+    if (state.won && !won) this.#keepPlaces();
     this.#changed();
   }
   #canGo(way: Way, state: GameState): boolean { return state.labour >= HUNT_LABOUR && state.blocks.some((block) => canHunt(state, block)) && (way !== 'hire' || state.cash >= COSTS.hire) && (way !== 'mudge' || state.dog !== null); }
