@@ -475,11 +475,11 @@ If time is short: without the second tile, the trees in between and the closed b
 
 | Moment | On the screen | The player |
 |---|---|---|
-| Title | A button under the gate: "Today's hunt". Once done: "Today's hunt: 71%" | Taps, or leaves it. It never calls, and there is no dot on it |
+| Title | A button under the gate: "Today's hunt". Once done: "Today's hunt: 58%" | Taps, or leaves it. It never calls, and there is no dot on it |
 | Start | A card: the date, three small fields, Biscotti. "Three fields. The same for everybody today." | "Set out" |
 | A field | The hunt as it is. At the top "Field 1 of 3" instead of the block | Leads, praises, lifts |
 | Between | What the basket weighs so far, for a moment. Then the next field | Goes on, or stops for now |
-| End | Three rows with a mark for each truffle: extra, first, second, torn, or left in the ground. Below: "940 g of 1,320 g. 71%." And one line from the cast | "Show somebody", "Again, for fun", "Back" |
+| End | Three rows with a mark for each truffle: extra, first, second, torn, or left in the ground. Below: "940 g of 1,320 g, worth 58% of all that lay there." And one line from the cast | "Show somebody", "Again, for fun", "Back" |
 
 - **The dog is Biscotti for everybody,** the hired one. With their own companions the better nose would win. The player's own sits at the gate on the start card and is not asked.
 - **She waits to be told, for everybody.** Whoever has the setting for it in the game would otherwise lift more truffles whole than others.
@@ -493,7 +493,7 @@ If time is short: without the second tile, the trees in between and the closed b
 ### The day
 
 - The day is the date on the phone, as a whole number. It turns at midnight where the player is. So New Zealand hunts first, and nobody waits for anybody.
-- The app reads the date and hands the number in. `src/game` may not read a clock.
+- The app reads the date and hands the number in. `src/game` may not read a clock. The app makes the number from `getFullYear`, `getMonth` and `getDate`, never from the UTC ones, or in New Zealand the hunt would change at noon or one in the afternoon. The game has the sums for it (`dayOf`), and they hold through clock changes.
 - The day is taken when the player sets out, and stays the same over midnight until the third field is done.
 - Setting the clock forward shows tomorrow's hunt. That harms nobody, so nothing guards against it.
 - **The hunt must not change under people.** Two phones have the same fields only while the rules of the hunt are the same. So the kind of hunt has a number, `DAILY`, that goes into the seed and stands on what is shown to others. It goes up when `hunt.ts` changes what lies where or how the dog walks.
@@ -507,7 +507,7 @@ export const DAILY = {
   fields: 3,
   // More than the 1 to 4 of an orchard: the fields are for the hunt alone.
   truffles: 5,
-  // A fair nose, not the best. At 0.8 the dog finds so much by itself that reading it hardly pays.
+  // A fair nose, not the best. At 0.8 the dog finds more by itself, and reading it pays less.
   skill: 0.6,
   // The rest of the dog. A whole morning, no mind of its own, and it never digs unasked.
   drive: 4, steadiness: 4, stamina: 5, wander: 0, bite: 1, patient: true,
@@ -516,16 +516,20 @@ export const DAILY = {
 // seed = mixSeed(mixSeed(mixSeed(DAILY.kind, 777), day), field)
 ```
 
-I let three simple players hunt the first 1,000 days, in a throw-away copy:
+Three simple players hunted the first 1,000 days, in `tests/balance/daily.ts`. How far apart the rows are matters most, so the two that walk rows are held against each other in the same ones:
 
-| Player | Finds, of 15 | Its share, middle day | One day in twenty below, one above | Time spent leading |
-|---|---|---|---|---|
-| Walks up and down and looks at nothing | 9.4 | 63% | 39%, 86% | 130 s |
-| Follows the dog's signs, roughly | 10.0 | 69% | 35%, 93% | 126 s |
-| Knows where they lie | 15 | 100% | 100%, 100% | 40 s |
+| Player | Rows apart | Finds, of 15 | Its share, middle day | One day in twenty below, one above | Time spent leading |
+|---|---|---|---|---|---|
+| Walks to and fro and looks at nothing | 16 | 13.0 | 88% | 66%, 100% | 107 s |
+| | 24 | 12.0 | 80% | 57%, 97% | 108 s |
+| | 32 | 7.1 | 47% | 25%, 70% | 119 s |
+| Walks the same rows and follows the signs, roughly | 16 | 14.0 | 95% | 78%, 100% | 98 s |
+| | 24 | 13.5 | 91% | 71%, 100% | 100 s |
+| | 32 | 9.2 | 61% | 37%, 84% | 116 s |
+| Knows where they lie | | 15 | 100% | 100%, 100% | 23 s |
 
-- **Two minutes of leading** and the praising and lifting make about three minutes, as the design says.
-- **Reading the dog pays, but not much:** 6 points. With a nose of 0.8 it was nothing, over 300 days. A person who watches well should beat this rough player. That is not measured.
+- **Under two minutes of leading** and the praising and lifting make about three minutes, as the design says.
+- **Reading the dog pays:** 7 to 14 points on average in the same rows. With a nose of 0.8 it is 4 to 14, and least in narrow rows. A person who watches well should beat this rough player. That is not measured.
 - **Luck is large** on a single day. That is one more reason against a table of the best.
 - **The last row is why only the first time counts.**
 
@@ -533,7 +537,7 @@ I let three simple players hunt the first 1,000 days, in a throw-away copy:
 
 | Share | Who | Line |
 |---|---|---|
-| Under 40% | Biscotti's card | "She found them. She did mention it." |
+| Under 40% | Biscotti's card | "She had a few more to mention." |
 | 40 to 69% | Dr Pip | "A fair morning. The ground keeps the rest." |
 | 70 to 94% | Ms Okafor | "I should like to see this in an orchard." |
 | 95% and more | Ferris | "I would have started on the left, but well done." |
@@ -565,7 +569,8 @@ I let three simple players hunt the first 1,000 days, in a throw-away copy:
 5. A day counts once. "Again, for fun" changes nothing that is kept.
 6. A field that was broken off begins again, and fields that were done stay done, also after a reload.
 7. Set out before midnight and done after it: one day, the first.
-8. The text to share holds no place of a truffle, and nothing from the profile but the result.
+8. The day is the phone's own date: a test runs in a time zone far from UTC, such as Auckland, in a morning that is still yesterday in UTC.
+9. The text to share holds no place of a truffle, and nothing from the profile but the result.
 
 **Not verified:** how the share sheet behaves inside the iPhone app; how a real person's share lies against the two rough players.
 
