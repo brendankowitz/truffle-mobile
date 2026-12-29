@@ -1,10 +1,12 @@
 /** How numbers and seasons are put. */
 import { canHunt } from '@game/step';
-import { goalKgOf, GROUND, PLACE_IDS, PLACES, seasonOf, TREES, yearOf, type JobId, type PlaceId, type Season } from '@game/content';
+import { goalKgOf, GROUND, PLACE_IDS, PLACES, seasonOf, TREES, yearOf, type JobId, type Kind, type PlaceId, type Season } from '@game/content';
 import { ageOf, isFound } from '@game/ground';
+import type { Moment } from '@game/photo';
 import { workedOn, type Star } from '@game/stars';
 import type { Block, Crop, GameState } from '@game/state';
 import { limeOn } from '@render/layout';
+import { KIND_WORDS } from '../story/visits';
 export const dollars = (amount: number): string => `${amount < 0 ? '−' : ''}$${Math.abs(Math.round(amount)).toLocaleString('en-NZ')}`;
 /** Whether a weight that falls short of a goal would look as if it had reached it. */
 const flatters = (kg: number, shown: number): boolean => PLACE_IDS.some((place) => { const goal = goalKgOf(place); return [goal, PLACES[place].stars.full].some((mark) => mark !== null && kg < mark && shown >= mark); });
@@ -111,3 +113,5 @@ export function starSoFar(state: GameState, star: Star): string {
   if (star === 'early') return `It is ${yearNameOf(state.season, state.place).replace(/^(?=prep|first)/, 'the ')}`;
   return `${workedOn(state)} of ${PLACES[state.place].stars.small} blocks so far`;
 }
+/** All that can be seen of an animal in a moment, for whoever hears it and does not see it. */
+export const momentWords = (kind: Kind, { whole, facing, doing, wary }: Moment): string => [whole ? 'All of it in the frame' : 'Half out of the frame', facing ? 'Facing you' : 'Its back to you', ...doing ? [KIND_WORDS[kind].doing] : [], ...wary ? [facing ? 'Looking up at you' : 'Looking back at you'] : []].map((one) => `${one}.`).join(' ');

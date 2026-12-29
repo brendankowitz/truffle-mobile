@@ -1,6 +1,6 @@
 /** Everything there is to know about one run. It is plain data, so that it can be saved as it is. */
-import { count, flag, list, number, one, orNull, shape, text, type Check } from './check';
-import { ACROSS, BLOCKS, isCompanion, JOBS, LIFELINES, PLACES, RATINGS, STOCKS, TREES, type Companion, type Lifeline, type PlaceId, type Rating, type Season, type Stock, type Tree } from './content';
+import { count, flag, isRecord, list, number, one, orNull, shape, text, upTo, type Check } from './check';
+import { ACROSS, BLOCKS, isCompanion, JOBS, KINDS, LIFELINES, PHOTO, PLACES, RATINGS, STOCKS, TREES, type Companion, type Kind, type Lifeline, type PlaceId, type Rating, type Season, type Stock, type Tree } from './content';
 import { createRng } from './rng';
 
 export type Sky = 'fair' | 'dry' | 'wet' | 'frost' | 'storm' | 'still';
@@ -67,6 +67,18 @@ export interface Happening { readonly id: EventId; step: 'ask' | 'told' | 'guess
 export type Phase = 'work' | 'event' | 'hunt' | 'evening' | 'lifeline' | 'won' | 'over';
 export type Ending = 'won' | 'short' | 'fallow';
 
+/** The best picture of a kind: how many things are in it, and all it takes to draw it again. */
+export interface Photo { readonly marks: number; readonly seed: number; readonly at: number; readonly close: boolean }
+/** The wild animals. */
+export interface Wild {
+  /** The one that is here this season, and what its moments come from. */
+  visit: { readonly kind: Kind; readonly seed: number } | null;
+  /** The season of the last visit, and the empty ones since. */
+  last: number | null; empty: number;
+  /** The best picture of each kind in this run. */
+  readonly photos: Partial<Record<Kind, Photo>>;
+}
+
 export interface GameState {
   version: 1;
   readonly place: PlaceId;
@@ -90,6 +102,7 @@ export interface GameState {
   sky: Sky;
   /** How late the first fruit comes, in years. Nobody is told. */
   readonly late: number;
+  wild: Wild;
   /** The season of the one great storm, or null for a lucky run. */
   readonly storm: number | null;
   /** Whether this year's summer was a dry one, which makes truffle dear. */
@@ -154,10 +167,12 @@ const block = shape<Block>({
   known: shape<Block['known']>({ ph: orNull(shape<PhReading>({ value: number, at: count, added: least })), water: reading, roots: range, rival: range, mating: reading }), notes: list(shape<Note>({ at: count, kind: one(...NOTE_KINDS), value: number })),
 });
 const event = one('pigs', 'wrong', 'cabbage');
+export const isPhoto: Check = shape<Photo>({ marks: upTo(4), seed: count, at: upTo(PHOTO.moments - 1), close: flag });
+const wild = shape<Wild>({ visit: orNull(shape<NonNullable<Wild['visit']>>({ kind: one(...KINDS), seed: count })), last: orNull(count), empty: count, photos: (value) => isRecord(value) && Object.entries(value).every(([kind, photo]) => one(...KINDS)(kind) && isPhoto(photo)) });
 /** Whether a save holds a run that can be gone on with. One bad field can stop a game for good, so each is looked at. */
 export const isState: Check = shape<GameState>({
   version: one(1), place: keysOf(PLACES), seed: count, rng: count, season: count, phase: one('work', 'event', 'hunt', 'evening', 'lifeline', 'won', 'over'), labour: count, cash: number, loan: number, owed: number, rating: keysOf(RATINGS), strikes: count, goodYears: count,
-  reputation: number, blocks: (value) => list(block)(value) && (value as unknown[]).length === BLOCKS, fence: flag, irrigation: flag, dog: orNull(shape<Dog>({ name: isCompanion, schooling: number, bond: number, lessons: count, played: flag })), sky, late: count, storm: orNull(count), dryYear: flag, market: number, signed: number,
+  reputation: number, blocks: (value) => list(block)(value) && (value as unknown[]).length === BLOCKS, fence: flag, irrigation: flag, dog: orNull(shape<Dog>({ name: isCompanion, schooling: number, bond: number, lessons: count, played: flag })), sky, late: count, wild, storm: orNull(count), dryYear: flag, market: number, signed: number,
   worked: count, tours: count, hunted: list(count), sold: flag, start: orNull(count), ferris: orNull(count), crop: orNull(shape<Crop>({ black: number, over: number, unripe: number, rival: number, quality: number, way })), luck: number,
   event: orNull(shape<Happening>({ id: event, step: one('ask', 'told', 'guessed'), choice: number, outcome: one('', ...OUTCOMES), right: flag })), seen: list(event), cards: list(text), dealt: list(text),
   perks: shape<GameState['perks']>({ limeHalf: flag, treesOff: flag, labour: number, rain: number, chef: flag, forecast: orNull(sky), tours: count, noInterest: flag }),

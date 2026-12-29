@@ -135,3 +135,21 @@ export type Lifeline = keyof typeof LIFELINES;
 
 export const seasonOf = (season: number): Season => SEASONS[season % 4] ?? 'spring';
 export const yearOf = (season: number): number => Math.floor(season / 4);
+
+/** The wild animals that come by, and are only looked at. */
+export const KINDS = ['fantail', 'weka', 'ruru', 'kereru', 'pukeko', 'tui'] as const;
+export type Kind = (typeof KINDS)[number];
+export const VISITS = {
+  /** Never two seasons running. After that this often, and for certain after so many empty ones while the orchard is young. */
+  chance: 0.45, atMost: 3, untilYear: 5,
+  /** How often it is a kind that has not been photographed yet in this run, while there are both. */
+  fresh: 0.8,
+} as const;
+export const PHOTO = {
+  /** The moments of a visit. The rules count them and know no time. */
+  moments: 8,
+  /** How often it is whole in the frame, facing you, doing something, and looking up at you. */
+  whole: 0.7, facing: 0.45, doing: 0.35, wary: 0.3,
+  /** What the paper pays for each thing that is in the picture: whole, facing, doing and close. */
+  mark: 40,
+} as const;
