@@ -288,6 +288,14 @@ describe('the pictures of a place that is not open from the first', () => {
     await keeper(shelf, one, net('one', 'bay-tree-a.webp')).keepPlace('bay'); expect(kept(shelf)).toEqual([HILL]);
     await keeper(shelf, one, again).keepPlace('bay'); expect(askedOf(again)).toEqual([TREE]);
   });
+  it('of a place stop at the first that cannot be had, as the next try fetches the rest', async () => {
+    const site = net('one', 'bay-hill-a.webp'), shelf = new Shelf(); await keeper(shelf, one, site).keepPlace('bay'); expect(kept(shelf)).toEqual([]); expect(new Set(askedOf(site))).toEqual(new Set([HILL]));
+  });
+  it('of the animal that is here come before the others, also when another comes by meanwhile', async () => {
+    const WILD = ['ruru-a', 'ruru-b', 'tui-a', 'tui-b', 'weka-a', 'weka-b'].map((name) => `assets/wild-${name}.webp`), wild = { ...OLD, places: { wild: Object.fromEntries(WILD.map((file) => [file, 'sha256-x'])) } }, order: string[] = [], one = net('one');
+    const here = keeper(new Shelf(), wild, (...asked) => { order.push((asked[0] as string).replace(/^.*wild-(.*)\.webp$/, '$1')); here.first = 'wild-tui-'; return one(asked[0]); });
+    here.first = 'wild-weka-'; await here.keepPlace('wild'); expect(order).toEqual(['weka-a', 'tui-a', 'tui-b', 'ruru-a', 'ruru-b', 'weka-b']);
+  });
   it('of the animals come one by one, past any that cannot be had, but not once the phone is full', async () => {
     const WILD = ['a', 'b', 'c'].map((name) => `assets/wild-${name}.webp`), wild = { ...OLD, places: { wild: Object.fromEntries(WILD.map((file) => [file, 'sha256-x'])) } }, shelf = new Shelf();
     await keeper(shelf, wild, net('one', 'wild-b.webp')).keepPlace('wild'); expect(kept(shelf)).toEqual([WILD[0], WILD[2]]);

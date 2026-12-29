@@ -62,7 +62,7 @@ export function App({ game }: { readonly game: Game }): ReactElement {
     <main className={look} ref={page} inert={lost} data-screen={screen} data-phase={game.state?.phase}>
       <i className="inset" ref={inset} />
       {/* The click does nothing. But browsers move a touch to the nearest thing that can be clicked, and without it a tap on a block went to the button beside it. */}
-      <div className="canvas" ref={host} data-testid="board" data-free={game.outing === null ? undefined : ''} onClick={() => undefined}
+      <div className="canvas" ref={host} data-testid="board" data-land="" data-free={game.outing === null ? undefined : ''} onClick={() => undefined}
         /* A second finger makes the land larger. If the first had slid before, no browser need say that it was taken away. In a hunt nothing gets larger, and the first goes on leading until it is lifted itself. */
         onPointerDown={(event) => { if (!event.isPrimary) { if (game.outing === null) game.cancel(); return; } event.currentTarget.setPointerCapture(event.pointerId); game.press(...where(event)); }} onPointerMove={(event) => { if (event.isPrimary) game.drag(...where(event)); }}
         onPointerUp={(event) => { if (event.isPrimary) game.release(); }} onPointerCancel={(event) => { if (event.isPrimary || game.outing === null) game.cancel(); }} />

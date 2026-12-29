@@ -1,6 +1,7 @@
 /** The Season Cards: what each does, and when it can turn up. Their words are in src/story/cards.ts. */
 import { IRRIGATION, seasonOf, yearOf, type Companion } from './content';
 import { befriend, NATURE } from './dog';
+import { has } from './farm';
 import { book, clamp, roll, type Dog, type GameState } from './state';
 
 /** What the ledger calls whoever comes home. */
@@ -20,7 +21,7 @@ export const CARDS = {
   puppy: { when: (s) => s.dog === null && yearOf(s.season) >= 1 && can(s, 900), weight: 2, play: (s, who = 'mudge') => { s.dog = newDog(who); book(s, COMPANION_NAMES[who], -BOX); } },
   limeTruck: { when: (s) => s.season < 3 || (planted(s) && s.blocks.some(({ ph }) => ph < 7.6)), play: (s) => { s.perks.limeHalf = true; } },
   shells: { when: planted, play: (s) => { for (const block of s.blocks) block.ph = Math.max(block.ph, Math.min(8.1, block.ph + 0.08)); s.perks.labour -= 1; } },
-  sheep: { when: (s) => planted(s) && s.season > 4, play: (s) => { book(s, 'Grazing', 400); for (const block of s.blocks) if (block.tree !== null) { block.roots = Math.max(0, block.roots - 1.5); block.unsoured = Math.max(0, block.unsoured - 1.5); } } },
+  sheep: { when: (s) => planted(s) && s.season > 4 && !has(s, 'sheep'), play: (s) => { book(s, 'Grazing', 400); for (const block of s.blocks) if (block.tree !== null) { block.roots = Math.max(0, block.roots - 1.5); block.unsoured = Math.max(0, block.unsoured - 1.5); } } },
   volunteers: { when: known, play: (s) => { s.perks.labour += 2; } },
   tractor: { when: () => true, play: (s) => { book(s, 'Tractor hire', 300); s.perks.labour -= 1; } },
   // Enough that the driest summer, with 21 of its own and 5 short of that, still leaves no block thirsty. Where water is bought there is no such gift, or every offer and all the straw would be for nothing.
@@ -46,7 +47,7 @@ export const CARDS = {
   // Whoever trusts as far as it ever will has nothing to gain by the river. Trust is a sum of fractions, so a hair under counts as there.
   rest: { when: (s) => s.dog !== null && NATURE[s.dog.name].trust - s.dog.bond > 0.01, play: (s) => { if (s.dog !== null) befriend(s.dog, 1.5); } },
   oldDog: { when: (s) => s.dog !== null && s.dog.schooling < 4, play: (s) => { if (s.dog !== null) s.dog.schooling = Math.min(5, s.dog.schooling + 0.5); } },
-  honey: { when: (s) => s.season > 4, play: (s) => { book(s, 'Honey at the gate', 160); } },
+  honey: { when: (s) => s.season > 4 && !has(s, 'hives'), play: (s) => { book(s, 'Honey at the gate', 160); } },
   sleep: { when: () => true, play: (s) => { s.perks.labour += 1; } },
 } as const satisfies Record<string, Card>;
 export type CardId = keyof typeof CARDS;

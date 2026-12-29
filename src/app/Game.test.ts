@@ -703,7 +703,7 @@ describe('a player alone', () => {
   const away = (): void => { look('hidden'); window.dispatchEvent(new Event('pagehide')); window.dispatchEvent(new Event('pageshow')); look('visible'); window.dispatchEvent(new StorageEvent('storage', { key: KEY })); };
   /** Plays a year, and is called away after every command. */
   function year(game: Game, after: () => void = () => undefined): void {
-    for (let i = 0; i < 4; i += 1) for (const command of [{ type: 'job', job: 'lime', blocks: [i] }, { type: 'end' }, { type: 'card', pick: 0 }] as const) { game.do(command); after(); away(); expect(game.screen).toBe('play'); }
+    for (let i = 0; i < 4; i += 1) for (const command of [{ type: 'job', job: 'lime', blocks: [i] }, { type: 'end' }, { type: 'card', pick: 0 }, { type: 'answer', choice: 1 }, { type: 'guess', label: 'true' }, { type: 'goOn' }] as const) { game.do(command); after(); away(); expect(game.screen).toBe('play'); }
     expect([game.state?.season, game.state?.blocks.filter(({ doses }) => doses > 0).length]).toEqual([4, 4]);
   }
   it('is never sent back to the title, from a first start with nothing stored', async () => {
@@ -873,6 +873,12 @@ describe('a finger that the browser takes away, as for two that make the page la
     expect(game.chosen).not.toBe(chosen);
     game.cancel();
     expect(game.chosen).toBe(chosen);
+  });
+  it('shuts what of the farm it had opened, and nothing that was opened otherwise', async () => {
+    const { game, stage } = await playing(newGame(5)); game.tapBlock(3); stage.besideAt.mockReturnValue(0);
+    game.press(0, 0); expect([game.beside, game.chosen]).toEqual(['all', null]); game.cancel(); expect([game.beside, game.chosen]).toEqual([null, 3]);
+    game.press(0, 0); game.release(); game.cancel(); expect(game.beside).toBe('all');
+    game.leaveFarm(); game.press(0, 0); game.openFarm(0); game.cancel(); expect(game.beside).toBe(0);
   });
   it('brings back nothing from before its own press, and nothing that was done since', async () => {
     const { game, stage } = await playing(newGame(5));
@@ -1178,7 +1184,7 @@ describe('from one orchard to another', () => {
   it('has the pictures of the next place fetched the moment a run wins', async () => {
     const keep = vi.spyOn(offline, 'keepPlace').mockImplementation(() => undefined);
     try {
-      const run = reach((s) => s.phase === 'work' && s.bestKg >= 15 && s.loan > 0 && s.owed === 0 && !s.won, 2000); run.cash = run.loan + 9000;
+      const run = reach((s) => s.phase === 'work' && s.bestKg >= 15 && s.loan > 0 && s.owed === 0 && !s.won, 2000); run.cash = run.loan + 9000; run.wild.visit = null;
       const { game } = await open(store({ run })); game.goOn(); expect(keep).not.toHaveBeenCalled();
       game.do({ type: 'repay', amount: run.loan }); expect(game.state?.phase).toBe('won'); expect(keep.mock.calls).toEqual([['plenty']]);
     } finally { keep.mockRestore(); }

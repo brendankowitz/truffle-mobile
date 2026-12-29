@@ -2,17 +2,20 @@ import { expect, it } from 'vitest';
 import { newDog } from '@game/cards';
 import { newGame } from '@game/newGame';
 import type { GameState } from '@game/state';
+import { apply } from '@game/step';
 import { PAGE_IDS, type PageId } from '../story/almanac';
 import { orchard } from './drive.testkit';
 import { newPages } from './pages';
 
 const event = (id: 'pigs', step: 'ask' | 'guessed'): GameState['event'] => ({ id, step, choice: 0, outcome: '', right: false });
 const first = (state: GameState): GameState['blocks'][number] => state.blocks[0] as GameState['blocks'][number];
+const told = { step: 'guessed', choice: 0, outcome: 'first', right: false } as const;
 /** The least that brings each page. */
 const BRINGS: Readonly<Record<PageId, (state: GameState) => void>> = {
   soil: (s) => { first(s).doses = 1; }, partners: (s) => { first(s).tree = 'hazel'; }, brule: (s) => { first(s).brule = true; }, water: (s) => { Object.assign(first(s), { tree: 'oak', thirsty: true }); },
   rivals: (s) => { first(s).known.rival = { lo: 0, hi: 9, at: 0 }; }, dogs: (s) => { s.dog = { ...newDog(), schooling: 1 }; }, pigs: (s) => { s.seen = ['pigs']; s.event = event('pigs', 'guessed'); }, ripe: (s) => { s.firstTruffle = 23; },
   spores: (s) => { first(s).known.mating = { value: 50, at: 0 }; }, cash: (s) => { s.season = 12; }, yields: (s) => { s.bestKg = 8; }, barren: (s) => { s.strikes = 1; }, price: (s) => { s.years = [{ year: 0, kg: 1, income: 0, costs: 0, borrowed: 0, repaid: 0, cash: 0 }]; }, noses: (s) => { s.ferris = 0; },
+  bees: (s) => { s.farm.places[0] = { what: 'hives', since: 4 }; }, flock: (s) => { s.farm.places[0] = { what: 'sheep', since: 4 }; }, lee: (s) => { s.farm.places[0] = { what: 'shelter', since: 4 }; }, ugly: (s) => { s.event = { ...told, id: 'chef' }; },
 };
 
 it('has nothing to say on the first day', () => { expect(newPages(newGame(1), [])).toEqual([]); });
@@ -29,7 +32,7 @@ it('waits with the pigs until the story has been told', () => {
 });
 /** Just short of what brings each. */
 const SHORT: readonly (readonly [PageId, (state: GameState) => void])[] = [
-  ['cash', (s) => { s.season = 11; }], ['yields', (s) => { s.bestKg = 7.9; }], ['rivals', (s) => { first(s).known.rival = { lo: 0, hi: 0, at: 0 }; }],
+  ['cash', (s) => { s.season = 11; }], ['yields', (s) => { s.bestKg = 7.9; }], ['rivals', (s) => { first(s).known.rival = { lo: 0, hi: 0, at: 0 }; }], ['ugly', (s) => { s.event = { ...told, id: 'chef', choice: 1 }; }],
 ];
 it.each(SHORT)('holds back the page %s until there is enough for it', (id, almost) => {
   const state = newGame(1);
@@ -38,6 +41,10 @@ it.each(SHORT)('holds back the page %s until there is enough for it', (id, almos
 });
 it('can fill the whole Almanac through play', () => {
   const had: string[] = [];
-  for (let seed = 1; seed <= 60 && had.length < PAGE_IDS.length; seed += 1) for (const state of orchard(seed)) had.push(...newPages(state, had));
+  for (let seed = 1; seed <= 60 && had.length < PAGE_IDS.length; seed += 1) for (const state of orchard(seed)) {
+    // Every other orchard keeps something beside it, which is bought when it can be paid for.
+    if (seed % 2 === 0 && state.phase === 'work') { apply(state, { type: 'place', at: 0, what: 'hives' }); apply(state, { type: 'place', at: 1, what: seed % 4 === 0 ? 'sheep' : 'shelter' }); }
+    had.push(...newPages(state, had));
+  }
   expect([...had].sort()).toEqual([...PAGE_IDS].sort());
 });

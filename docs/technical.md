@@ -37,6 +37,8 @@ The design was checked against itself before and while building. It is left as i
 | Who hunts for you | Mudge. Several dogs, and pigs that hunt, are left out of the first version | Mudge, a dachshund, a cavalier, a beagle or a piglet, one a run and all at $2,500. The owner asked for them later. See "The five companions" |
 | Cultural advice | To be taken before the Bay of Plenty map | Not taken yet. The owner decided to publish the map before it, and it is still to be sought. Until then the words of the map use real place names only. They have no Māori characters, patterns or stories, and say nothing about whose land it is. The only other Māori words are the names of four birds, weka, kererū, tūī and pūkeko, which the pages that they were checked against use too |
 | Wild animals | None | Seven kinds of birds come by and can be photographed. The owner asked for them later. See "The photograph" |
+| The land beside the orchard | None | A stand, and two places for hives, sheep or shelter trees. The owner asked for more to do in the quiet years. See "The small farm" |
+| Events | Thirteen, for all maps together | Three of them, and sixteen smaller ones. Night Visitors, the Car-Park Broker and the Influencer Chef are the design's. The owner asked for more to do in the quiet years. See "The smaller events" |
 | After the win | The next map | Also three stars for each place. The owner asked for them later. See "The stars" |
 | Event labels | True, Inspired, Tall tale | The buttons say "It happened", "Half and half" and "Tall tale" |
 
@@ -68,6 +70,10 @@ The figures come from the design document. In December 2026 the sources were ope
 | `noses` | [The 1989 study](https://pubmed.ncbi.nlm.nih.gov/2813372/), its summary only |
 | The cabbage event | [Bristol University](https://www.chm.bris.ac.uk/motm/dimethylsulphide/dmsh.htm): dimethyl sulphide is in truffles and is the smell of cooked cabbage |
 | The eight birds, in `src/story/visits.ts` | The Department of Conservation on the [fantail](https://www.doc.govt.nz/nature/native-animals/birds/birds-a-z/fantail-piwakawaka) and the [kererū](https://www.doc.govt.nz/nature/native-animals/birds/birds-a-z/nz-pigeon-kereru), and New Zealand Birds Online on the [weka](https://www.nzbirdsonline.org.nz/species/weka), [pūkeko](https://www.nzbirdsonline.org.nz/species/pukeko), [kingfisher](https://www.nzbirdsonline.org.nz/species/sacred-kingfisher), [paradise shelduck](https://www.nzbirdsonline.org.nz/species/paradise-shelduck), [swamp harrier](https://www.nzbirdsonline.org.nz/species/swamp-harrier) and [tūī](https://www.nzbirdsonline.org.nz/species/tui): what each eats and does. How often one comes is the game's |
+| `bees` | [The Waikato Domestic Beekeepers Association](https://waikatobeekeepers.org.nz/bee-information/beekeeping-calendar): about 25 kg of honey or more is left for the winter, and a strong hive that is short of room gets ready to swarm |
+| `flock` | [Saint-Géry](https://www.saint-gery.com/en/des-animaux-en-symbiose/), a truffle farm in Quercy: 400 kg on four hooves pressed the ground too hard, and 20 kg does so less |
+| `lee` | [The EU CAP Network](https://eu-cap-network.ec.europa.eu/projects/practice-abstracts/ensuring-presence-trees-or-other-barriers-create-protection-against_en): trees at least three metres high shelter hives, and bees can fly even in strong wind. That shelter halves the cost of a storm is the game's |
+| The words of the hives, in `src/story/farm.ts` | [Countryfile](https://www.countryfile.com/wildlife/trees-plants/hazel): the wind carries the pollen of hazel, so nothing in the game may say that bees help the crop. A ripe frame is [closed for about 80%](https://www.dummies.com/article/home-auto-hobbies/hobby-farming/beekeeping/how-to-know-when-to-harvest-honey-from-your-beehive-188377). That every beekeeper has to register, and the places of the hives with it: [AsureQuality](https://www.asurequality.com/industries/apiculture/apiary-register) |
 
 **Not checked:**
 
@@ -75,7 +81,7 @@ The figures come from the design document. In December 2026 the sources were ope
 - The article at Stuff that the design cites for barren orchards would not show its text, so `barren` uses RNZ.
 - How fast lime works in Gisborne soil. The design could not confirm it either.
 
-The labels of the first three events are the design's: the pigs are true, the wrong truffle is inspired, and cabbage day is a tall tale (`LABELS` in `src/game/events.ts`). Two more belong to North Canterbury: the dry year is inspired, and the Truffle Weeks are true.
+The labels of the three large events are the design's: the pigs are true, the wrong truffle is inspired, and cabbage day is a tall tale (`LABELS` in `src/game/events.ts`). Two more large ones belong to North Canterbury: the dry year is inspired, and the Truffle Weeks are true. Those of the smaller events, with a source for each that is not made up, are in the [plan](plans/side-jobs.md#sixteen-events).
 
 ## Technology
 
@@ -102,9 +108,11 @@ Three checks guard the first layer. ESLint refuses imports from every other laye
 | `src/game/step.ts` | `apply(state, command)`, the only way the game moves on |
 | `src/game/ground.ts` | What goes on under the trees |
 | `src/game/money.ts` | Credit, costs, sales and the end of a year |
-| `src/game/cards.ts`, `events.ts` | What the 23 Season Cards and the five events do |
+| `src/game/cards.ts`, `events.ts` | What the 23 Season Cards and the five large events do |
+| `src/game/stories.ts` | The sixteen smaller events: when each fits, what an answer does, and what comes of it later |
 | `src/game/water.ts` | Water that is bought: the outlook, the offer, the pond, the tanker and the straw |
 | `src/game/hunt.ts`, `dog.ts` | A morning with a dog, and how a dog learns |
+| `src/game/farm.ts` | The small farm beside the orchard: what it costs, what it asks and what it brings |
 | `src/game/photo.ts` | The wild animals: when one comes, what it does, and what a picture of it is worth |
 | `src/game/stars.ts` | The three stars: which a run has won, and which it still can |
 | `src/game/replay.ts` | "What the ground knew": the poorest block, and when its trouble could have been seen |
@@ -129,7 +137,7 @@ There is no clock outside the hunt. The state has a `phase`, each command is onl
 
 1. **Open.** The season gets 5 labour, more or less by a Season Card, and its weather. In winter it also gets a market price. If there is fruit, there may be flies, and Ferris swears by a block. An event may come first.
 2. **Work.** The player spends labour and money. Winter adds the hunts, a labour each, and the basket. See "The winter".
-3. **End.** The weather acts on the ground. Upkeep, interest, biscuits, pumping and storm repairs go out, and hay money comes in.
+3. **End.** The weather acts on the ground. Upkeep, interest, biscuits, pumping and storm repairs go out, hay money comes in, and the farm settles what nobody answered. Then comes whatever is still owed from a smaller event.
 4. **Evening.** The weather is told, and two Season Cards are dealt. The last six dealt do not come again, unless too few others fit. Taking one opens the next season.
 
 Winter's weather shows at once, because it decides whether there are flies. In the other seasons it shows in the evening. The card "An old forecaster" settles next summer's weather, and the panel says what it will be until that summer is over.
@@ -209,7 +217,7 @@ A lesson is the same hunt with one to three targets.
 
 ### Touch and keys
 
-- **A second tap that comes too soon does nothing.** For half a second after a sheet closes or changes, no press gets through, or the second of two quick taps would press what lay under it. Leading the dog and lifting are exempt (`src/app/slips.ts`).
+- **A second tap that comes too soon does nothing.** For half a second after a sheet closes or changes, no press gets through, or the second of two quick taps would press what lay under it. Leading the dog and lifting are exempt. A press on the land also belongs to the land alone: the panel may have grown under the finger by the time it is lifted, and what lies there then gets no click (`src/app/slips.ts`).
 - **A busy phone does not spoil a gentle pull.** Moves that arrive all at once are counted with the time they took (`src/app/pull.ts`).
 - **Two fingers zoom the page.**
 - **The arrow keys lead the dog**, and a truffle can be lifted by keys too.
@@ -242,20 +250,59 @@ A save or a next orchard that has a companion but does not say which has Mudge. 
 
 Now and then a wild animal sits on the grass behind the blocks. Whoever taps it can take the camera, and has one picture. It costs no labour, and whoever leaves it alone loses nothing. Which kinds live at a place is `wild` in `PLACES`: six at each, the paradise shelduck not in the Bay of Plenty, and the weka only there. The swamp harrier belongs to North Canterbury, which nobody can come to yet, so nobody meets it.
 
-**When one comes** is settled as a season opens (`visits` in `src/game/photo.ts`), and it is gone with the season. It never comes in a season with an event, nor two seasons running. Otherwise one comes 45% of the time, and up to year 4 for certain after three empty seasons without an event. While there are both, it is a kind without a picture in this run 80% of the time. This has a chance of its own, from the seed and the season, and not from `roll(state)`. So nothing else in a run changes with it.
+**When one comes** is settled as a season opens (`visits` in `src/game/photo.ts`), and it is gone with the season. It never comes in a season with an event or with honey to take, nor two seasons running. Otherwise one comes 45% of the time, and up to year 4 for certain after three empty seasons without an event. While there are both, it is a kind without a picture in this run 80% of the time. This has a chance of its own, from the seed and the season, and not from `roll(state)`. So nothing else in a run changes with it.
 
 **A visit is eight moments**, which follow from its seed. In each the animal is whole in the frame or half out of it (whole 70% of the time), and it looks up at you 30% of the time. Then it faces you and has stopped what it did. In the other moments it faces you 30% and is busy 45% of the time. No two in a row are alike.
 
 - **A step nearer** can be taken once, and lasts. While the animal looks up, it drives it away.
-- **The paper pays $40** for each of four things in the picture: whole, facing you, busy, and close. For a kind that has a picture in this run already, it pays only for what is better.
+- **The paper pays $40** for each of four things in the picture: whole, facing you, busy, and close. For a kind that has a picture in this run already, it pays only for what is better. The stand then sells postcards of it, for $5 where the paper pays $40.
 - **The rules know no time.** The app sends one command, `photo`, with the moment of the step and that of the picture. What is in the picture and what it pays is worked out from the seed.
-- **In the app** a moment lasts 1.8 seconds, and a tap in the first third of a second still counts for the one before, but for a step nearer that would have driven the animal away then and does not now. With "One moment at a time" nothing runs, and each moment stands in words. Whoever has "Patient animals" on, or asks for less movement, begins that way.
+- **In the app** a moment lasts 1.8 seconds, and a tap in the first third of a second still counts for the one before. Only a step nearer that would have scared the animal in that one counts for the one that is seen. With "One moment at a time" nothing runs, and each moment stands in words. Whoever has "Patient animals" on, or asks for less movement, begins that way.
 
 **The best picture of each kind** is kept in the Almanac, over all runs and places. It is not a picture but what it takes to draw it again: the seed, the moment, and whether it was close. So a change to the numbers in `PHOTO`, or to the order in which `momentsOf` draws them, changes the pictures that people have, and they no longer fit the marks that are kept with them. It also keeps the place where it was taken, so a kererū from the Bay of Plenty still has the Bay behind it when the Almanac is opened at Gisborne.
 
-**The pictures.** Each kind has five, `wild-<kind>-<pose>.webp`: `face`, `face-doing`, `away`, `away-doing` and `wary`. Close, and half out of the frame, are made of the same five. Behind them lies `wild-back-<place>`. They are fetched when an animal comes and not before, and it shows itself only once all five of its kind are there. Without a net, and without them on the phone, nobody comes to be seen that season. How they are kept is under "Without a net".
+**The pictures.** Each kind has five, `wild-<kind>-<pose>.webp`: `face`, `face-doing`, `away`, `away-doing` and `wary`. Close, and half out of the frame, are made of the same five. Behind them lies `wild-back-<place>`. The fantail, the kererū and the tūī sit on a branch, and on the land `wild-post` holds it up. They are fetched when an animal comes and not before, and it shows itself only once all five of its kind are there. Without a net, and without them on the phone, nobody comes to be seen that season. Where the screen has no room for an animal between the header and the jobs, a line above the jobs says that it has come by, and opens the same card. After that card, whoever plays by keys is back on the animal or on that line. How they are kept is under "Without a net".
 
 What it brings is under "Balance".
+
+## The small farm
+
+Beside the orchard, outside the fence in front, is a stand with room for two more things. There are three to choose from, each to be had once, so one is always left out. The rules are in `src/game/farm.ts`, the numbers in `FARM`, and the words in `src/story/farm.ts`. Nothing here is needed to win, none of it costs labour, and no animal is ever lost or hurt.
+
+| | Price | What it does | What it asks |
+|---|---|---|---|
+| The stand | None, it is there from the first day | Sells honey, and postcards of pictures | In autumn: sell the honey now for $8 a jar, or keep up to 25 jars for the winter? |
+| Hives | $300 with two boxes, $40 for a third | Seven jars a box from five ripe frames, in a fair summer. A dry one leaves 70% of that and a wet one 60% | In 7 strong springs of 10: more room, or let them be? In summer: the honey harvest |
+| Sheep | $300 | Up to ten blocks count as weeded for the year. Each loses 2.5 points of its roots | In spring: which blocks? |
+| Shelter trees | $1,000 | After eight seasons a storm costs half, and hives bring a quarter more | Nothing |
+
+- **Things can be put there** from the spring of year 1 on. What stands there can be changed in spring only, and not in the season it came. Half the price of hives and sheep comes back, and nothing for shelter trees.
+- **A crowded hive that is let be** loses half its bees in one spring of two, and brings half the honey that summer. More room costs $40. The third box stays, and after that the room is for one summer.
+- **The honey harvest** has eight frames, of which four, five or six are ripe. An open one counts half. Whoever leaves fewer than three has half the honey next year. Whoever takes none has no honey this year. Both are asked about once more. No clock runs. The rules know which frames are ripe, and the command `honey` says which were taken. How many jars they fill is worked out as the summer ends, by its weather.
+- **Honey in winter** goes along with truffle: one jar for every two kilos found that winter sells for $12, and each of the others for $5. It is sold as the winter ends. So the question in autumn is how much truffle will come.
+- **No question holds a season up.** One that nobody answers is settled as the season ends: nothing is built for the bees, three ripe frames are taken, the stand sells at four fifths of the price, and the sheep graze the first ten blocks with trees that nobody has weeded this year. Where all are weeded they graze none, as they would only tread on the roots.
+- **The evening says what a storm cost.** The words in `TALES` name no sum. `Sheets.tsx` adds the one that was booked, and with grown shelter trees it says that it would have been twice as much (`MENDING`).
+- **The sheep are no work of the player's.** What they graze does not count for the star Small in the Bay.
+- **Chance is asked only for what is there.** A run with both places empty and no pictures is the same, roll for roll, as one before there was a farm.
+- **Two Season Cards stay away.** "Somebody's sheep" is not dealt to whoever has sheep, nor "Honey at the gate" to whoever has hives.
+- **In the app** a question stands in the place of the advice, unless the player is overdrawn. Put off, it waits in the Farm tab for the rest of the season. A tap on the stand opens its card, and so does one on a place from the spring of year 1 on. Where they stand in front of a block, they take the tap only near its edge (`besideAt` in `layout.ts`). While blocks are chosen or looked at they are faint, and the ticks are drawn over them. On a screen up to 700 points high the Farm tab has no tile for it as long as the whole stand is on the screen, takes a finger over 44 points (`standFree`), and is not left out because the grass is up (`farmTaps`).
+- **On the land** (`Beside.ts`, `flock.ts`) two sheep walk about by the time alone, and bees fly, few of them in winter. With less movement they stand still and no bees are drawn. An empty place has two pegs and a string.
+
+What it is worth is under "Balance".
+
+**The fence** round the blocks stands 0.063 of a block outside them behind and 0.206 in front (`FENCE` in `layout.ts`, and `land.py`). The rails have height and are seen from above, so those in front hide the grass behind them. With these distances as much bare grass is seen before the rails on all four sides.
+
+## The smaller events
+
+Sixteen small stories, each with two or three answers. The rules are in `src/game/stories.ts`, the numbers in `STORY`, and the words in `src/story/stories.ts`. What each asks, does and brings back is in the [plan](plans/side-jobs.md#sixteen-events), with its label and its source.
+
+- **How often.** Each comes once in a run at most, and none in the season after another event. When one fits, it comes three times in ten, and for certain after three seasons without any. The three large events keep their own rules, and count as events here. About ten smaller ones come in a run.
+- **What an answer brings later** waits in `state.later` as the event, the answer and the season, and with Ferris and Gaston the block. It is told in the evening on which it comes. Only a wet winter without drains comes back more than once.
+- **None asks for more than one labour**, and all but two have an answer that costs nothing. Those two are the guests and the wet winter.
+- **A right guess brings no reputation**, unlike after the three large events. With ten more of them it was the largest help of all.
+- **The takings of a winter** are kept until the next one ends (`takings`). Night visitors and the wet winter take a share of them.
+- **No animal is drunk, ill or hurt in one, not even as a joke.**
+- **Neither kindness nor the quick dollar is the right answer.** `tests/balance/stories.test.ts` holds that.
 
 ## The stars
 
@@ -319,13 +366,13 @@ The animals in the Kennel, the box by the road and "Who goes looking?" move a li
 
 A phone has to hold every picture unpacked, which takes far more room than its file. So only what is needed stays:
 
-- **The land, trees and tiles** are loaded before the title, and stay.
+- **The land, trees, tiles and the farm** are loaded before the title, and stay. The farm's 20 pictures take 0.6 MB.
 - **The sky and the walking companion** are on a shelf (`shelf.ts`). It keeps the old sky until the next one has replaced it, and asks again after five seconds when a picture did not arrive.
 - **The land of the Bay of Plenty as it was found** is on a shelf of its own, one season at a time, and goes once most blocks have been worked on. All four seasons would take 12 MB.
 - **The hunt's field and one animal's sheets** come with the first hunt of a winter or a lesson. All six animals would take 253 MB, so another animal frees the one before it.
 - **They stay between the hunts of one winter**, so that the next one starts at once. They go as soon as no hunt is left, because there is no labour, no block or nothing to dig, or the basket is sold. The title and a hidden page let go of them too (`#keepsHunt` in `Game.ts`). After a lesson they go too, unless there is a hunt to be had. So the next season's sky never comes on top of them.
 
-Unpacked pictures on the canvas, measured in Chromium. A MB is 1,048,576 bytes here:
+Unpacked pictures on the canvas, measured in Chromium before there was a farm, so 0.6 MB is to be added to each. A MB is 1,048,576 bytes here:
 
 | When | MB |
 |---|---|
@@ -381,7 +428,7 @@ Reading the dog is worth 7 to 14 points on average in the same rows. How the fie
 
 ### Versions
 
-Saves are written as version 8. Version 1 is what the first release wrote, version 2 came with the companions, version 3 with a winter that goes block by block, version 4 with places, version 5 with the Bay of Plenty, version 6 with the stars and the wild animals, version 7 with water that is bought and a sign that is painted once, and version 8 with the hunt of a day. Each older version has a step of its own in `profile.ts`, and `runOf` takes them in turn: 1 to 2, 2 to 3, 3 to 4, 4 or 5 to 6, then 6 to 7. Version 8 changes nothing in a run. Version 5 changes nothing in an older save. It only keeps an older release from dropping a run at a place that it does not know.
+Saves are written as version 9. Version 1 is what the first release wrote, version 2 came with the companions, version 3 with a winter that goes block by block, version 4 with places, version 5 with the Bay of Plenty, version 6 with the stars and the wild animals, version 7 with the small farm, version 8 with the smaller events, and version 9 with water that is bought, the hunt of a day and a sign that is painted once. Each older version has a step of its own in `profile.ts`, and `runOf` takes them in turn: 1 to 2, 2 to 3, 3 to 4, 4 or 5 to 6, 6 to 7, 7 to 8, then 8 to 9. Version 5 changes nothing in an older save. It only keeps an older release from dropping a run at a place that it does not know.
 
 From version 1, `fromFirst` adds:
 
@@ -419,17 +466,22 @@ From versions 4 and 5, `fromFifth` and `parseProfile` add:
 | `stars`, in the profile | Full, where the best winter of that place was enough. In which year older runs won, and with how many blocks, was not written down. A run still under way gets what it shows |
 | `photos`, in the profile | None |
 
-From version 6, `fromSixth` and `parseProfile` add:
+From version 6, `fromSixth` adds `farm` to the run: two empty places and an empty shelf. So an orchard under way can still have a farm.
+
+From version 7, `fromSeventh` adds, in the run:
+
+| Field | What it gets |
+|---|---|
+| `lastEvent` | This season, if an event is open, and otherwise none. When the last one was had not been written down |
+| `later` | Nothing. Nobody owed the player anything |
+| `takings` | 0. So neither night visitors nor the wet winter come before the next winter is sold |
+
+From version 8, `fromEighth` and `parseProfile` add:
 
 | Field | What it gets |
 |---|---|
 | `water`, in the run | Null. At the places there were, a pump watered the whole orchard |
 | `painted`, in the profile | False. The sign still counts as painted where the save knows of a truffle |
-
-From version 7, `parseProfile` adds:
-
-| Field | What it gets |
-|---|---|
 | `daily`, in the profile | Null. No day has been hunted |
 
 **A save from a newer version is never written over**, and the game offers no way to clear it. The title says what to do.
@@ -476,7 +528,7 @@ Its blocks look old until something is done for them: tending, a top-up of lime 
 - **Once the title is up**, it fetches the whole game but the recordings, three files at a time. It goes to work only when all of them are there and match their hashes.
 - **Each release has its own cache**, and a page gets files of one release only, `index.html` too. Otherwise an older game could meet a newer save. Only a recording that has changed and is not on the phone comes to an old window from the newer release. The net is asked only when the phone has lost a file or its storage has not answered for three seconds.
 - **The pictures of the Bay of Plenty** are in a list and a cache of their own, about 1.4 MB. They are fetched once its gate is open, which is the moment a run at Gisborne has won, or when somebody goes there before that is done. Its voices and its song come after them, and a new release brings those that have changed to whoever has them. It waits ten seconds at most for them, so that a request that hangs does not hold it up. Only the small picture on its card comes with the game. Without them its card says so and offers another try, and Gisborne never waits for them. Whoever was last there starts at Gisborne instead when no picture of the Bay has come for ten seconds, and the Bay follows when it can.
-- **The pictures of the wild animals** are listed apart in the same way, 38 files of 0.5 MB together. The page fetches the five of the animal that has come, and the worker then all of them, for every place. So the next kind can come without a net. A new release brings those that have changed to whoever has any.
+- **The pictures of the wild animals** are listed apart in the same way, 38 files of 0.5 MB together. The page fetches the five of the animal that has come, and the worker then all of them, for every place, those of that animal before the others. So the next kind can come without a net. A new release brings those that have changed to whoever has any.
 - **A new release** is looked for at every start, and when the player comes back to a game that last looked an hour ago or more. It takes over when the game is closed everywhere, or when the player taps "A new version is ready" on the title. It never reloads a game being played.
 - **Old caches go** at a later start, once no other window or release wants them.
 - **Without a worker**, as in some private windows, the game loads as any page does.
@@ -506,7 +558,7 @@ The pictures are modelled in Python, rendered with Blender and printed like a li
 | `trees.py` | Hazel and oak at four sizes, in four seasons |
 | `wild.py`, `birds.py` | The wild animals, large, for the camera |
 | `backdrop.py` | What lies behind them, for each place |
-| `canterbury.py`, `farm.py`, `island.py` | Pictures for later: a third orchard, what may stand beside an orchard, and an island. The game shows none of them yet |
+| `canterbury.py`, `farm.py`, `island.py` | A third orchard, what stands beside an orchard, and an island. The game shows only the second of them yet |
 | `bay.py` | The Bay of Plenty: its land, hills and skies, and the old trees and ground |
 | `companions.py` | The five companions and the hired dog, Biscotti: for the hunt, and their portraits |
 | `living.py` | What moves over the orchard: the parts of the skies, clouds, small things in the air, and the companions on a walk |
@@ -524,7 +576,7 @@ The pictures are modelled in Python, rendered with Blender and printed like a li
 
 **Packing.** `pack.py` cuts the empty margins off land, trees, tiles and roots, because they cost memory on the graphics chip, and notes what it cut in `design/art/frames.json`. `src/render/art.ts` uses that to put each picture in its place. The 285 pictures in `design/art` are 8.7 MB. When each is loaded is under "Memory".
 
-**What is drawn for later stays out of the build.** `src/render/urls.ts` lists every picture in `design/art` but those that nothing shows yet: `farm-…`, and the harrier and what lies behind it, until North Canterbury opens. The service worker fetches the whole build, so each of them would be fetched by every phone for nothing. A name goes from that list with the change that shows it.
+**What is drawn for later stays out of the build.** `src/render/urls.ts` lists every picture in `design/art` but the 22 that nothing shows yet, 0.7 MB: `canterbury-…`, the harrier and what lies behind it at the third place. The service worker fetches the whole build, so each of them would be fetched by every phone for nothing. A name goes from that list with the change that shows it.
 
 To bake them again:
 
@@ -558,7 +610,7 @@ Music and voices are recordings, MP3 files in `public/sound`. Each of them may b
 - **A voice says only what stands on its sheet**, once in a season. `src/app/recorded.test.tsx` compares the two, so a changed word on the screen fails until it is recorded anew. A tap stops it.
 - **Through Web Audio, not an `<audio>` element**, because by the draft of the [Audio Session API](https://www.w3.org/TR/audio-session/) that one counts as `playback`, which should not mix with other sound, and Web Audio as `ambient`, which does. How a real iPhone treats either, the switch at its side included, has not been tried.
 - **Unpacked music is large**, about 8 MB a minute in mono at 32 kHz. So only the piece of this place is held, and a second one while they change over. Nothing is fetched before the first touch.
-- **Each orchard has its song on the title**, by the name of the place. It changes once the row of cards has come to rest, and not while it is swiped. The new one waits another 0.3 seconds (`LEAFING_MS` in `Game.ts`) before the page fetches and unpacks it, so whoever leafs through the places unpacks no song on the way. The service worker keeps the songs of the open places all the same, for playing without a net. The pieces of the seasons and of a hunt are shared.
+- **Each orchard has its song on the title**, by the name of the place. It changes once the row of cards has come to rest, and not while it is swiped. The new one waits another 0.3 seconds (`LEAFING_MS` in `Game.ts`) before the page fetches and unpacks it, so whoever leafs through the places unpacks no song on the way. Whoever comes back to a card waits anew. A title in a hidden window fetches no song, but one that plays already goes on. The service worker keeps the songs of the open places all the same, for playing without a net. The pieces of the seasons and of a hunt are shared.
 - **A piece ends, rests for 12 seconds and starts again.** An MP3 cannot promise a loop without a gap. After a hunt, the orchard's piece goes on where it was. One fades out and the next one in, over a second and a half. Music makes room for a voice and for a sitting dog.
 - **Without a net**, the service worker plays them from a cache of their own, which it fills after the first touch, as far as there is room. A new release keeps what has not changed. A release does not wait for them.
 
@@ -680,6 +732,7 @@ The rain tank among the cards of an evening is not dealt here. It would water ev
 Reading the outlook beats buying everything, a pond and straw both pay, and oak with straw is a way without any bidding. Nobody can go under before the end of year 3, here or anywhere, as that takes two bad years before the Lifeline and two after it. What the summer will be is rolled only as it ends, so nothing in the state gives it away: until then `sky` says fair. No answer to its two events is a trap: over 1,200 orchards each, none moved the wins of four players by more than 4 points.
 
 **The pictures.** `tests/balance/photo.test.ts` has people with a camera, who see each moment and nothing of the ones to come (`hands.ts`). These are means of 1,200 orchards for each player. A visit is counted without what a better picture was paid already:
+**The pictures.** `tests/balance/photo.test.ts` has people with a camera, who see each moment and nothing of the ones to come (`hands.ts`). These are means of 1,200 orchards for each player. A visit is counted without what a better picture was paid already. The postcards are not in it, and add an eighth:
 
 | With the camera | One visit | A whole run |
 |---|---|---|
@@ -690,7 +743,43 @@ Reading the outlook beats buying everything, a pond and straw both pay, and oak 
 
 About 14 animals come in a run, and all six kinds of the place. The money is much the same for every player at both places. Nobody wins by it: the learner and the careful player at Gisborne, and the learner and two who test in the Bay, win at most 1 point more often with it. The test fails above 3.
 
-**The stars**, from the same 1,200 orchards without pictures:
+**The small farm.** `tests/balance/farm.test.ts` holds its limits, with the people in `farmers.ts`. The figures here are from 12,000 orchards for each, without the smaller events, measured by hand and not part of the report. A share of wins can be off by a little under 1 point. Each cell has the wins, then the Lifeline at Gisborne or the mean money at the end in the Bay, less the loan.
+
+| Beside the orchard | Learner, Gisborne | Careful, Gisborne | Learner, Bay | Tester, Bay |
+|---|---|---|---|---|
+| Nothing | 78.6%, 2% | 91.2%, 13% | 73.3%, $136,200 | 87.9%, $151,500 |
+| Hives | 80.3%, 1% | 91.5%, 11% | 75.0%, $137,400 | 88.5%, $152,900 |
+| Sheep | 82.4%, 2% | 91.4%, 15% | 71.7%, $135,300 | 88.1%, $152,000 |
+| Shelter trees | 79.1%, 0% | 91.4%, 7% | 73.0%, $135,900 | 87.7%, $151,400 |
+| Hives and sheep | 84.6%, 2% | 92.0%, 14% | 73.4%, $136,700 | 89.1%, $153,400 |
+| Hives and shelter trees | 81.0%, 0% | 91.5%, 6% | 75.0%, $137,400 | 88.7%, $152,900 |
+| Sheep and shelter trees | 82.9%, 1% | 91.6%, 10% | 71.3%, $135,000 | 87.9%, $151,800 |
+| Pictures alone | 79.2%, 1% | 91.5%, 9% | 74.6%, $137,200 | 88.8%, $152,600 |
+| Pictures, hives and sheep | 85.0%, 1% | 92.3%, 10% | 74.9%, $137,700 | 89.7%, $154,400 |
+| Pictures, hives and shelter trees | 81.7%, 0% | 92.0%, 3% | 76.4%, $138,400 | 89.5%, $153,900 |
+| Pictures, sheep and shelter trees | 83.5%, 0% | 91.9%, 6% | 72.9%, $136,200 | 88.7%, $152,800 |
+| Hives, left alone | 80.1%, 2% | 91.3%, 13% | 73.9%, $136,700 | 87.9%, $152,000 |
+| Sheep, left alone | 82.0%, 2% | 91.4%, 15% | 72.7%, $136,000 | 87.7%, $151,600 |
+| Hives and sheep, left alone | 83.5%, 3% | 91.5%, 16% | 74.0%, $136,800 | 87.5%, $152,100 |
+| Sheep and shelter trees, left alone | 82.5%, 1% | 91.6%, 10% | 72.4%, $135,800 | 87.6%, $151,500 |
+
+- **It matters most to the learner at Gisborne**, who never weeds: 6.4 points with hives, sheep and pictures together. At most 7 were meant. For the learner in the Bay it is about 3 with hives, shelter trees and pictures, and 3 is the aim there. So neither has room for more.
+- **For the other two it is less than 2 points.** The careful player at Gisborne needs the Lifeline less often with shelter trees: 7% instead of 13%.
+- **Hives bring about $1,300 in a run**, and $1,500 behind shelter trees. Left alone they bring about $350, a little more than they cost.
+- **Sheep cost the learner in the Bay** up to 2 points, because of what they tread. Left alone they are no trap: there they cost 1 point at most, as they then leave out what is weeded.
+
+**With everything that is built**: two things on the places, patient pictures and the smaller events. Each figure is the points of wins over the empty farm without pictures or events, for whoever always gives the kind answer to an event, and for whoever always takes the quick one. Also 12,000 orchards for each, measured by hand:
+
+| Beside the orchard | Learner, Gisborne | Careful, Gisborne | Learner, Bay | Tester, Bay |
+|---|---|---|---|---|
+| Nothing: wins | 78.6% | 91.2% | 73.2% | 87.9% |
+| Hives and sheep | +6.4, +5.4 | +1.2, +0.9 | +1.8, +1.6 | +1.8, +0.5 |
+| Hives and shelter trees | +2.7, +2.1 | +1.4, +0.9 | +2.4, +1.9 | +2.0, +0.6 |
+| Sheep and shelter trees | +5.2, +4.0 | +0.8, +1.0 | −0.2, +0.2 | +1.0, −0.2 |
+
+The aim is at most 7 for the learner at Gisborne and at most 3 for the others, and it holds. The kind answers are worth up to 1.4 points more than the quick ones.
+
+**The stars**, from the same 1,200 orchards as the pictures, but without them:
 
 | Player | Early | Full | Small |
 |---|---|---|---|

@@ -1,6 +1,7 @@
 /** The animals that come by, and the one picture of each. */
 import { describe, expect, it } from 'vitest';
-import { KINDS, PHOTO, PLACES, VISITS, yearOf, type Kind } from './content';
+import { FARM, KINDS, PHOTO, PLACES, VISITS, yearOf, type Kind } from './content';
+import { choicesOf } from './events';
 import { newGame } from './newGame';
 import { marksOf, momentsOf, paysFor, scares, worthOf, type Shot } from './photo';
 import type { GameState } from './state';
@@ -33,10 +34,10 @@ describe('a picture', () => {
   });
   it('is paid for by what is in it, and one of the same kind only by what is better in it, never below nothing', () => {
     const [low, lowAt] = seedOf(1), [high, highAt] = seedOf(3), state = facing(low);
-    expect(shoot(state, { nearer: null, at: lowAt })).toBe(40); expect(state.wild).toMatchObject({ visit: null, photos: { weka: { marks: 1, seed: low, at: lowAt, close: false, place: 'gisborne' } } });
-    state.wild.visit = { kind: 'weka', seed: high }; expect(shoot(state, { nearer: null, at: highAt })).toBe(80); expect(state.wild.photos.weka).toEqual({ marks: 3, seed: high, at: highAt, close: false, place: 'gisborne' });
+    expect(shoot(state, { nearer: null, at: lowAt })).toBe(45); expect(state.wild).toMatchObject({ visit: null, photos: { weka: { marks: 1, seed: low, at: lowAt, close: false, place: 'gisborne' } } });
+    state.wild.visit = { kind: 'weka', seed: high }; expect(shoot(state, { nearer: null, at: highAt })).toBe(90); expect(state.wild.photos.weka).toEqual({ marks: 3, seed: high, at: highAt, close: false, place: 'gisborne' });
     state.wild.visit = { kind: 'weka', seed: low }; expect(shoot(state, { nearer: null, at: lowAt })).toBe(0); expect(state.wild.photos.weka?.marks).toBe(3);
-    state.wild.visit = { kind: 'tui', seed: low }; expect(shoot(state, { nearer: null, at: lowAt })).toBe(40); expect(state.years.at(-1)?.income).toBe(160); expect(state.news.at(-1)).toEqual({ what: 'Photographs', amount: 160 });
+    state.wild.visit = { kind: 'tui', seed: low }; expect(shoot(state, { nearer: null, at: lowAt })).toBe(45); expect(state.years.at(-1)?.income).toBe(180); expect(state.news).toEqual([{ what: 'Photographs', amount: 160 }, { what: 'Postcards', amount: 20 }]);
     expect(paysFor({ whole: true, facing: true, doing: true, close: true }, undefined)).toBe(160);
   });
   it('costs no labour, needs somebody there and a day of work, and ends the visit also when none is taken', () => {
@@ -51,7 +52,7 @@ function seasons(seed: number, does: (state: GameState) => void = () => undefine
   const look = (state: GameState): void => { if (state.season === last) return; last = state.season; met.push({ season: last, kind: state.wild.visit?.kind ?? null, event: state.event !== null, seen: state.wild.visit !== null && state.wild.photos[state.wild.visit.kind] !== undefined }); };
   const state = newGame(seed, undefined, (['gisborne', 'plenty', 'canterbury'] as const)[seed % 3]); look(state);
   for (let guard = 0; state.phase !== 'over' && guard < 400; guard += 1) {
-    if (state.phase === 'work') { does(state); apply(state, { type: 'end' }); } else if (state.phase === 'event') apply(state, state.event?.step === 'ask' ? { type: 'answer', choice: 2 } : state.event?.step === 'told' ? { type: 'guess', label: 'true' } : { type: 'goOn' });
+    if (state.phase === 'work') { does(state); apply(state, { type: 'end' }); } else if (state.phase === 'event') apply(state, state.event?.step === 'ask' ? { type: 'answer', choice: choicesOf(state, state.event.id).length - 1 } : state.event?.step === 'told' ? { type: 'guess', label: 'true' } : { type: 'goOn' });
     else apply(state, state.phase === 'evening' ? { type: 'card', pick: 0 } : state.phase === 'lifeline' ? { type: 'lifeline', way: 'share' } : { type: 'stay' });
     look(state);
   }
@@ -76,5 +77,5 @@ describe('a visit', () => {
     for (let seed = 1; seed <= 300; seed += 1) { const { state, met } = seasons(seed, (now) => { apply(now, { type: 'photo', nearer: null, at: 0 }); }); for (const { kind } of met) if (kind !== null) expect(PLACES[state.place].wild).toContain(kind); let known = 0; for (const { kind, seen } of met) if (kind !== null) { kinds.add(kind); if (known > 0 && known < PLACES[state.place].wild.length) { both += 1; if (!seen) fresh += 1; } if (!seen) known += 1; } expect(Object.keys(state.wild.photos)).toHaveLength(known); }
     expect([...kinds].sort()).toEqual([...KINDS].sort()); expect(Math.abs(fresh / both - VISITS.fresh)).toBeLessThan(0.05);
   });
-  it('never takes money, whatever is pressed', () => { for (let seed = 1; seed <= 20; seed += 1) randomRun(seed, (state, command) => { const { cash } = state; apply(state, command); if (command.type === 'photo') { expect(state.cash).toBeGreaterThanOrEqual(cash); expect((state.cash - cash) % PHOTO.mark).toBe(0); } }); });
+  it('never takes money, whatever is pressed', () => { for (let seed = 1; seed <= 20; seed += 1) randomRun(seed, (state, command) => { const { cash } = state; apply(state, command); if (command.type === 'photo') { expect(state.cash).toBeGreaterThanOrEqual(cash); expect((state.cash - cash) % (PHOTO.mark + FARM.card)).toBe(0); } }); });
 });

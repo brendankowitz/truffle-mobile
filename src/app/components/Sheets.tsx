@@ -1,8 +1,9 @@
 /** Whatever wants an answer before the work goes on. */
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { goalKgOf, LIFELINES, PLACES, seasonOf, yearOf, type Goal, type Lifeline, type PlaceId } from '@game/content';
+import { isGrown } from '@game/farm';
 import { BOX, isCard } from '@game/cards';
-import { canChoose, LABELS } from '@game/events';
+import { canChoose, isStory, LABELS } from '@game/events';
 import { readPh, isFound } from '@game/ground';
 import { goodWinters, kiloPrice, saleOf } from '@game/money';
 import { replayOf } from '@game/replay';
@@ -12,12 +13,14 @@ import { nameOf, rootsOf } from '@render/layout';
 import { pictureOf, urlOf } from '@render/urls';
 import { cardWordsFor } from '../../story/cards';
 import { DRY_CAUSES } from '../../story/water';
-import { CAUSES, LIFELINE_WORDS, SKY_WORDS, TALES, THIN_FROM_THE_FIRST } from '../../story/endings';
+import { CAUSES, LIFELINE_WORDS, MENDING, SKY_WORDS, TALES, THIN_FROM_THE_FIRST } from '../../story/endings';
 import { PLACE_WORDS } from '../../story/places';
 import { EVENT_WORDS, LABEL_WORDS } from '../../story/events';
+import { NAMED } from '../../story/stories';
 import type { Game } from '../Game';
 import { count, dollars, inBasket, kilos, onScales, weighed, whenOf, yearNameOf } from '../words';
 import { Chooser } from './Chooser';
+import { Farmyard } from './Farmyard';
 import { Entries } from './Ledger';
 import { AfterSummer } from './Water';
 import { isWon, StarList } from './Stars';
@@ -31,7 +34,7 @@ export function Sheets({ game, state }: Props): ReactElement | null {
   if (game.firstEver) return <First game={game} />;
   switch (state.phase) {
     case 'event': return <Event game={game} state={state} />;
-    case 'work': return game.visit !== null ? <Photo game={game} state={state} /> : game.selling ? <Market game={game} state={state} /> : null;
+    case 'work': return game.visit !== null ? <Photo game={game} state={state} /> : game.beside !== null ? <Farmyard game={game} state={state} /> : game.selling ? <Market game={game} state={state} /> : null;
     case 'evening': return <Evening game={game} state={state} />;
     case 'lifeline': return <Saved game={game} state={state} />;
     case 'won': return <Won game={game} state={state} />;
@@ -61,7 +64,7 @@ function First({ game }: { readonly game: Game }): ReactElement {
 function Event({ game, state }: Props): ReactElement | null {
   const { event } = state;
   if (event === null) return null;
-  const words = EVENT_WORDS[event.id];
+  const words = EVENT_WORDS[event.id], story = isStory(event.id) ? event.id : null, named = story === null ? undefined : NAMED[story], block = state.later.find(({ id }) => id === story)?.block ?? null;
   if (event.step === 'ask') return (
     <Sheet title={words.title} kicker={whenOf(state.season, state.place)} name="event" step={event.step}>
       <Says who={words.who} line={words.told[0] ?? ''} still={game.calm} glad={event.id === 'cabbage'} />{words.told.slice(1).map((line) => <p key={line}>{line}</p>)}
@@ -70,11 +73,11 @@ function Event({ game, state }: Props): ReactElement | null {
   );
   return (
     <Sheet title={words.title} kicker={whenOf(state.season, state.place)} name="event" label={`${words.title}, what came of it`} step={event.step}>
-      <p className="came">{words.outcomes[event.outcome]}</p>
+      <p className="came">{words.outcomes[event.outcome]}{named !== undefined && block !== null && ` ${named} ${nameOf(block)}.`}</p>
       {event.step === 'told' ? (
         <div className="guess"><h3>True or Truffle?</h3><p>Did something like this really happen?</p><div className="choices">{(['true', 'inspired', 'tall'] as const).map((label) => <button key={label} type="button" data-testid={`guess-${label}`} onClick={() => { game.do({ type: 'guess', label }); game.sound(state.event?.right === true ? 'praise' : 'card'); }}><b>{LABEL_WORDS[label]}</b></button>)}</div></div>
       ) : (
-        <div className="guess"><h3>{LABEL_WORDS[LABELS[event.id]]}</h3><p>{words.truth}</p><p className="aside">{event.right ? 'You had it right. Word gets round that you know things.' : 'Not what you guessed. Nobody saw.'}</p><button type="button" className="go whole" data-testid="goon" onClick={() => { game.do({ type: 'goOn' }); }}>Back to work</button></div>
+        <div className="guess"><h3>{LABEL_WORDS[LABELS[event.id]]}</h3><p>{words.truth}</p><p className="aside">{!event.right ? 'Not what you guessed. Nobody saw.' : story === null ? 'You had it right. Word gets round that you know things.' : 'You had it right.'}</p><button type="button" className="go whole" data-testid="goon" onClick={() => { game.do({ type: 'goOn' }); }}>Back to work</button></div>
       )}
     </Sheet>
   );
@@ -109,7 +112,7 @@ function Market({ game, state }: Props): ReactElement | null {
 }
 
 function Evening({ game, state }: Props): ReactElement {
-  const { water } = state, season = seasonOf(state.season), sum = state.news.reduce((all, { amount }) => all + amount, 0), last = season === 'winter', [box, setBox] = useState<number | null>(null), was = useRef<number | null>(null);
+  const { water } = state, season = seasonOf(state.season), sum = state.news.reduce((all, { amount }) => all + amount, 0), repairs = -(state.news.find(({ what }) => what === 'Storm repairs')?.amount ?? 0), last = season === 'winter', [box, setBox] = useState<number | null>(null), was = useRef<number | null>(null);
   // Opened, the box has the keys on whoever is chosen in it. Closed again, they are back on its card.
   useEffect(() => { if (box !== was.current) document.querySelector<HTMLElement>(box !== null ? '.box [aria-checked=true]' : `[data-testid=card-${was.current ?? 0}]`)?.focus(); was.current = box; }, [box]);
   // Nothing is paid and nothing saved until somebody has been chosen, so it is no phase of the game: a page that is closed here opens on the two cards.
@@ -123,7 +126,7 @@ function Evening({ game, state }: Props): ReactElement {
     <Sheet title={SKY_WORDS[season][state.sky]} kicker={`${whenOf(state.season, state.place)} is over`} name="evening" label="Evening">
       <Picture name={`sky-${season}`} place={state.place} className="sky" />
       {water !== null && season === 'summer' && <AfterSummer state={state} water={water} />}
-      {state.tale.filter((id) => id !== 'thirst' || water === null).map((id) => <p key={id}>{TALES[id]}</p>)}
+      {state.tale.filter((id) => id !== 'thirst' || water === null).map((id) => <p key={id}>{TALES[id]}{(id === 'storm' || id === 'bigStorm') && ` ${dollars(repairs)} ${MENDING[isGrown(state) ? 'halved' : 'whole']}`}</p>)}
       <details><summary>{last && state.cash < 0 ? 'The year ends below zero' : 'This season'}<b className={sum < 0 ? 'red' : 'green'}>{sum > 0 ? '+' : ''}{dollars(sum)}</b></summary><Entries news={state.news} /></details>
       <h3>Pick one</h3>
       <div className="cards">{state.cards.map((id, pick) => { if (!isCard(id)) return null; const { title, line, does } = cardWordsFor(id, state.dog?.name ?? 'mudge'); return <button key={id} type="button" data-testid={`card-${pick}`} onClick={() => { game.sound('card'); if (id === 'puppy') setBox(pick); else game.do({ type: 'card', pick }); }}><b>{title}</b><em>{line}</em><small>{does}</small></button>; })}</div>

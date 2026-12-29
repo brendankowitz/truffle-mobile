@@ -90,6 +90,8 @@ export class SoundEngine {
     }
   }
 
+  /** Whether there is recorded music now. */
+  get musical(): boolean { return this.#recordings.musical; }
   /** The recorded music for this place, or none. */
   music(piece: Piece | null, wait = 0): void { this.#without(() => { this.#recordings.play(piece, wait); }); }
   say(line: VoiceId, begun: () => void): void { this.#without(() => { this.#recordings.say(line, begun); }); }

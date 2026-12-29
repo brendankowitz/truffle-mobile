@@ -21,7 +21,7 @@ function secretly(state: GameState): GameState {
 }
 const PLACES = [{ x: -105, y: 0 }, { x: 0, y: 0 }, { x: 105, y: 0 }];
 /** All but the wind, which only rain and what moves can show. */
-const told = (moment: Moment): string => JSON.stringify([{ ...moment, wind: 0 }, PLACES.map((at) => moment.lean(at, 1))]);
+const told = (moment: Moment): string => JSON.stringify([moment, PLACES.map((at) => moment.lean(at, 1))]);
 const scene = (run: GameState | null, more: Partial<Scene> = {}): Scene => ({ run, title: run === null, free: true, storm: false, ...more });
 /** What is to be seen in so many seconds. */
 const watch = (life: Life, of: Scene, seconds: number, each = FRAME): readonly string[] => Array.from({ length: Math.round(seconds / each) }, () => told(life.pass(of, each, false)));
@@ -68,7 +68,10 @@ describe('a storm that is to be seen', () => {
       const told = pass(first, 16), said = [0, 1, 2, 3].map((size) => told.lean(at, size, 1)), then = pass(first, 1 / FRAME); said.forEach((lean, size) => { expect(lean).toBeCloseTo(then.lean(at, size), 9); });
     }
   });
-  it('stands still with less movement, but its rain still knows the side', () => { for (const seed of [1, 2, 3, 4]) { const { wind } = new Life(seed).pass(scene(run, { storm: true }), FRAME, false), still = new Life(seed).pass(scene(run, { storm: true }), FRAME, true); expect([still.wind, still.lean(at, 0), still.squall(1)]).toEqual([wind, 0, 0]); } });
+  it('stands still with less movement, and its rain falls to the same side on every visit', () => {
+    const stills = Array.from({ length: 30 }, (_, seed) => new Life(seed).pass(scene(run, { storm: true }), FRAME, true)); expect(new Set(stills.map(({ wind }) => wind)).size).toBe(1);
+    for (const still of stills) expect([still.lean(at, 0), still.squall(1)]).toEqual([0, 0]);
+  });
 });
 describe('where nothing may move', () => {
   it('the same state always gives the same picture, whatever the visit, the time and what was there before', () => {

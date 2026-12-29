@@ -112,6 +112,8 @@ it('has the song of the place in the middle of the title, once the row has come 
   act(() => { game.turnTo('gisborne'); }); act(() => { game.swipe(false); }); expect(music.mock.calls.some(([piece]) => piece === 'plenty')).toBe(false);
   act(() => { game.swipe(true); }); act(() => { game.turnTo('plenty'); }); act(() => { game.swipe(false); }); expect(now()).toBe('plenty');
   await vi.waitFor(() => { expect(game.live).toBe(true); }); act(() => { game.begin(); }); expect(now()).toBe('warm'); act(() => { game.title(); }); expect(now()).toBe('plenty');
+  const see = vi.spyOn(document, 'visibilityState', 'get'), turn = (how: 'hidden' | 'visible'): void => { see.mockReturnValue(how); act(() => { document.dispatchEvent(new Event('visibilitychange')); }); }, plays = vi.spyOn(SoundEngine.prototype, 'musical', 'get').mockReturnValue(true);
+  act(() => { game.swipe(true); }); act(() => { game.turnTo('gisborne'); }); turn('hidden'); act(() => { game.swipe(false); }); expect(now(), 'where nobody sees it').toBe('plenty'); turn('visible'); expect(now()).toBe('title'); see.mockRestore(); plays.mockRestore();
   cleanup();
   const locked = await at(false); act(() => { locked.swipe(true); }); act(() => { locked.turnTo('plenty'); }); act(() => { locked.swipe(false); });
   expect([locked.card, now()]).toEqual(['plenty', 'title']);
@@ -140,4 +142,10 @@ it('offers to turn off what there is, and says who made it', async () => {
   document.head.innerHTML = '<meta name="sounds" content="sound/voice-won.mp3?v=1">';
   settings();
   expect(row('Music')).toBeNull(); expect(row('Voices')).not.toBeNull();
+});
+it('asks for no song of a title that nobody sees, and anew once it is seen, but leaves one that plays, and that of a run', async () => {
+  const see = vi.spyOn(document, 'visibilityState', 'get'), turn = (how: 'hidden' | 'visible'): void => { see.mockReturnValue(how); act(() => { document.dispatchEvent(new Event('visibilitychange')); }); }, plays = vi.spyOn(SoundEngine.prototype, 'musical', 'get').mockReturnValue(false), game = await on(newGame(5));
+  turn('hidden'); expect(music.mock.lastCall?.[0]).not.toBeNull(); turn('visible'); act(() => { game.title(); }); expect(music.mock.lastCall).toEqual([expect.any(String), 300]);
+  turn('hidden'); expect(music.mock.lastCall?.[0]).toBeNull(); turn('visible'); expect(music.mock.lastCall).toEqual([expect.any(String), 300]);
+  plays.mockReturnValue(true); turn('hidden'); expect(music.mock.lastCall?.[0]).not.toBeNull(); see.mockRestore(); plays.mockRestore();
 });

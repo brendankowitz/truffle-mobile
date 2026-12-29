@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BLOCKS } from '@game/content';
-import { BACK_TO_FRONT, blockAt, BOARD, fitOf, goesUnder, HALF, leanOf, GRASS, PERCH, perchOf, POST, placeOf, SLAB, type Room } from './layout';
+import { BACK_TO_FRONT, besideAt, BESIDE, blockAt, BOARD, fitOf, goesUnder, HALF, leanOf, GRASS, PERCH, perchOf, POST, placeOf, SLAB, standFree, type Room } from './layout';
 
 describe('blocks on the picture', () => {
   it('a tap anywhere well inside a block finds that block', () => {
@@ -66,9 +66,48 @@ it.each([[0, 0], [0, 844], [390, 0], [-1, 844]])('no animal has a place on a scr
 it.each([[320, 568, 90, 294, 'name'], [320, 568, 94, 303, 'name'], [320, 568, 94, 386, 'none'], [360, 560, 90, 308, 'name'], [360, 560, 94, 335, 'animal'], [667, 375, 90, 291, 'none'], [844, 390, 94, 307, 'none']])('an animal at %i by %i, %i and %i covered, is shown as far as there is room under the header: %s', (w, h, top, bottom, shows) => {
   const at = perchOf({ w, h, top, bottom, near: true }); expect(at === null ? 'none' : at.named ? 'name' : 'animal').toBe(shows);
 });
+it('an animal whose feet would be under the jobs is not shown, however much room there is above it', () => {
+  // The land is told by its frame, and the jobs lie over it.
+  const room: Room = { w: 390, h: 844, top: 90, bottom: 300, near: true, frame: { x: 0, y: 90, w: 390, h: 454 } }, feet = perchOf(room)?.y ?? NaN;
+  expect(feet).toBeGreaterThan(200); expect(perchOf({ ...room, bottom: 844 - Math.floor(feet) + 2 })).toBeNull(); expect(perchOf({ ...room, bottom: 844 - Math.ceil(feet) - 1 })?.y).toBe(feet);
+});
 it('an animal and its name are never under the header, nor its feet under the jobs, on any screen', () => {
   for (let w = 300; w <= 900; w += 60) for (let h = 360; h <= 900; h += 36) for (const top of [90, 94, 135]) for (let bottom = 150; bottom <= 400; bottom += 25) {
     const at = perchOf({ w, h, top, bottom, near: true }); if (at === null) continue;
     expect(at.y - PERCH.size).toBeGreaterThanOrEqual(top); expect(at.y).toBeLessThanOrEqual(h - bottom); expect(at.named).toBe(at.y - PERCH.size - PERCH.name >= top);
   }
+});
+describe('what stands beside the orchard', () => {
+  it('stands clear of every block, and a tap on its foot or on its body finds it', () => { BESIDE.forEach(({ x, y }, at) => { expect(blockAt({ x, y })).toBeNull(); for (const up of [0, 9]) expect(besideAt({ x, y: y - up }), `${at} at ${up}`).toBe(at); }); });
+  it('never takes a tap that is meant for a block', () => { for (let id = 0; id < BLOCKS; id += 1) for (const [x, y] of [[0, 0], [0.6, 0], [0, 0.6], [0, -0.95], [0, 0.95], [0.3, 0.3], [-0.45, -0.45]] as const) { const at = placeOf(id); expect(besideAt({ x: at.x + x * HALF.w, y: at.y + y * HALF.h })).toBeNull(); } });
+  it('is only the stand before the places are there, and the corners of the blocks behind them are theirs', () => {
+    expect(blockAt({ x: 55, y: 64 })).toBe(15); expect([besideAt({ x: 55, y: 64 }), besideAt({ x: 55, y: 64 }, 1)]).toEqual([1, null]);
+    BESIDE.forEach(({ x, y }, at) => { expect(besideAt({ x, y }, 1)).toBe(at === 0 ? 0 : null); });
+  });
+  it('can be got at where nothing covers any of it', () => {
+    const room = { w: 390, h: 844, top: 90, near: true };
+    expect(standFree({ ...room, bottom: 380 })).toBe(true); expect(standFree({ w: 667, h: 375, top: 90, bottom: 290, near: true })).toBe(false); expect(standFree({ ...room, w: 0, bottom: 380 })).toBe(false);
+    // Down to where its foot would go under the jobs, a finger finds it on every point of its middle.
+    let last = NaN; for (let bottom = 300; bottom < 740; bottom += 1) if (standFree({ ...room, bottom })) last = bottom;
+    const { x, y, scale } = fitOf({ ...room, bottom: last }), [stand] = BESIDE; if (stand === undefined) throw new Error('no stand');
+    expect(last).toBeGreaterThan(380); expect(y + (stand.y + 8) * scale).toBeLessThanOrEqual(844 - last); expect(x + stand.x * scale).toBeGreaterThan(0);
+  });
+  it('can be got at only where a finger has 44 pixels each way to hit it, however high the dock is', () => {
+    let free = 0, small = 0;
+    for (const [w, h] of [[320, 568], [360, 560], [360, 640], [390, 844], [667, 375]] as const) for (let bottom = 100; bottom < h - 60; bottom += 7) for (const near of [false, true]) {
+      const room = { w, h, top: 90, bottom, near }, { x, y, scale } = fitOf(room), hits = (px: number, py: number): boolean => py < h - bottom && besideAt({ x: (px - x) / scale, y: (py - y) / scale }) === 0;
+      if (!standFree(room)) { small += 1; continue; }
+      free += 1; const [stand] = BESIDE; if (stand === undefined) throw new Error('no stand');
+      const midX = x + (stand.x + 8) * scale, midY = y + (stand.y - 4) * scale; const xs: number[] = [], ys: number[] = [];
+      for (let dx = -60; dx <= 60; dx += 1) for (let dy = -60; dy <= 60; dy += 1) if (hits(midX + dx, midY + dy)) { xs.push(dx); ys.push(dy); }
+      for (const along of [xs, ys]) expect(along.reduce((most, one) => Math.max(most, one), -99) - along.reduce((least, one) => Math.min(least, one), 99), JSON.stringify(room)).toBeGreaterThanOrEqual(43);
+      // A thumb that comes down a few pixels off still has it.
+      for (const [dx, dy] of [[-4, 0], [4, 0], [0, -4], [0, 4]] as const) expect(hits(midX + dx, midY + dy), JSON.stringify(room)).toBe(true);
+    }
+    expect(free).toBeGreaterThan(50); expect(small).toBeGreaterThan(50);
+  });
+  it('is judged alike with the tile that stands in for it and without', () => {
+    for (let bottom = 100; bottom < 560; bottom += 1) for (const spare of [48, 71]) expect(standFree({ w: 360, h: 640, top: 94, bottom: bottom + spare, near: true, spare })).toBe(standFree({ w: 360, h: 640, top: 94, bottom, near: true }));
+  });
+  it('is one thing at a time, and nothing is far out on the grass', () => { for (const [x, y] of [[-150, 120], [0, -200], [239, -60]] as const) expect(besideAt({ x, y })).toBeNull(); });
 });

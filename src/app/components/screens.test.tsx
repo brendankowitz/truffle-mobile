@@ -8,16 +8,18 @@ import { findRate } from '@game/dog';
 import type { Hunt } from '@game/hunt';
 import { COMPANIONS, PLACES, lastSeasonOf, yearOf } from '@game/content';
 import { newGame } from '@game/newGame';
-import type { Crop, GameState } from '@game/state';
+import type { Block, Crop, GameState } from '@game/state';
 import { apply, fits, hasFruit, HUNT_LABOUR, type Command } from '@game/step';
+import { huntsOf, storiesOpen } from '@game/stories';
 import { KEY, newProfile, openRun } from '@progress/profile';
 import { nameOf } from '@render/layout';
 import { PAGE_IDS, PAGES } from '../../story/almanac';
 import { CALLED, natureOf } from '../../story/companions';
+import { adviceFor } from '../advice';
 import { App } from '../App';
 import { reach, StageStub, store, stubMedia, tapMade, type Kept, type Laid } from '../drive.testkit';
 import { Game, type Outing } from '../Game';
-import { laden } from '../words';
+import { huntWhen, laden, searchedWords } from '../words';
 import { offline } from '../offline';
 
 vi.mock('@render/Stage', async () => ({ Stage: (await import('../drive.testkit')).StageStub }));
@@ -147,7 +149,7 @@ it('gives the land the same room while somebody has made the page larger, when a
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) { return { top: this.closest('.dock') !== null ? 600 : 0, bottom: this.matches('.head') ? 90 : 844 } as DOMRect; });
   vi.stubGlobal('innerHeight', 400);
   await at(orchard({}));
-  expect(StageStub.last.room).toHaveBeenLastCalledWith(90, 244, true);
+  expect(StageStub.last.room).toHaveBeenLastCalledWith(90, 244, true, 0);
   vi.unstubAllGlobals();
 });
 it('borrows, repays a part and clears the loan at the bank', async () => {
@@ -547,6 +549,27 @@ it('asks who goes looking and in which block', async () => {
   expect(screen.getByRole('button', { name: /^Rake it/ })).toBeEnabled();
   tap('setout');
   expect([state.hunted, game.way, game.chosen]).toEqual([[6], 'rake', null]);
+});
+it('says before a hunt which block Ferris heard, and where Gaston has eaten', async () => {
+  const winter = reach((s) => s.phase === 'work' && hasFruit(s) && s.hunted.length === 0 && s.labour >= 2 && s.ferris !== null); winter.labour = 5;
+  winter.later = [{ id: 'roots', choice: 0, since: 8, block: 9 }]; const { state } = await at(winter, 'Kennel'); tap('way-rake'); expect(screen.getByText(`Ferris heard block ${nameOf(9)} hum.`)).toBeVisible(); expect(screen.queryByText(/swears by/)).toBeNull();
+  state.later.push({ id: 'gaston', choice: 0, since: state.season, block: 6 }); state.hunted = [6]; tap('block-6'); expect(screen.getByText(/hum\.$/)).toBeVisible(); state.hunted = [6, 8]; tap('block-6'); tap('block-6');
+  expect(screen.getByText('Gaston was here first')).toBeVisible(); expect(screen.getByTestId('setout')).toBeDisabled(); expect(screen.queryByText(/hum\.$/)).toBeNull();
+});
+it('counts no hunt where Gaston has eaten: what is said before the first one stays, and his block names him', async () => {
+  const winter = reach((s) => s.phase === 'work' && hasFruit(s) && s.hunted.length === 0 && s.labour >= 3 && s.cash > 1_000); Object.assign(winter, { labour: 5, loan: 0 }); winter.wild.visit = null;
+  // The opening of a season puts his block among those that are done for this winter.
+  winter.later = [{ id: 'gaston', choice: 0, since: winter.season - 1, block: 6 }]; winter.seen.push('gaston'); storiesOpen(winter); expect([winter.hunted, huntsOf(winter)]).toEqual([[6], []]);
+  expect(adviceFor(winter).line).toContain('I would stake my caravan on it');
+  const { state } = await at(winter, 'Kennel'); expect(screen.queryByTestId('found')).toBeNull(); tap('way-rake');
+  expect(screen.getByRole('button', { name: 'Back' })).toBeVisible(); expect(screen.queryByText(/basket is empty/)).toBeNull(); expect(screen.getByText(/^(Start where flies dance|No flies does not mean)/)).toBeVisible(); expect(screen.getByText(/^Ferris swears by block/)).toBeVisible();
+  expect(screen.getByTestId('block-6')).toHaveTextContent(/Gaston was here, done for this winter/); expect(screen.getByTestId('block-6')).not.toHaveTextContent('searched');
+  tap('block-6'); expect(screen.getByText('Gaston was here first')).toBeVisible(); tap('block-7'); tap('setout'); wait(); if (screen.queryByTestId('first') !== null) { tap('first'); wait(); }
+  expect(huntsOf(state)).toEqual([7]); expect(searchedWords(state.blocks[6] as Block, state)).toBe('Gaston was here, and left nothing for this winter.'); expect(searchedWords(state.blocks[7] as Block, state)).toMatch(/^Searched this winter: /);
+});
+it('says nothing of a basket, or of a search of every block, where only Gaston was', () => {
+  const winter = reach((s) => s.phase === 'work' && hasFruit(s) && s.hunted.length === 0); winter.seen.push('gaston'); winter.later = [{ id: 'gaston', choice: 0, since: winter.season, block: 6 }]; winter.hunted = [6];
+  expect(huntWhen(winter).line).toBe('Nothing to dig. End the season.'); winter.hunted = [6, 7]; expect(huntWhen(winter).line).toBe('Nothing more to dig this winter. The basket is empty.');
 });
 it('does not send anybody to a block that was searched already, or that is bare', async () => {
   const winter = reach((s) => s.phase === 'work' && hasFruit(s) && s.hunted.length === 0 && s.labour >= 2 && s.seen.includes('wrong'));

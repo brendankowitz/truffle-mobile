@@ -79,6 +79,7 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 .dot { position: absolute; top: 4px; right: 3px; width: 12px; height: 12px; border-radius: 50%; background: var(--clay); border: 2px solid var(--paper); }
 .aim { flex: 1 0 100%; display: flex; align-items: center; gap: 9px; padding-right: 6px; font-size: calc(14px * var(--k)); white-space: nowrap; }
 .aim b { font-weight: 800; }
+@media (max-width: 340px) { .large .aim .meter { display: none; } }
 .below { position: absolute; right: 8px; }
 .tw .below { top: calc(var(--head, 92px) + 12px); bottom: auto; min-height: 44px; padding: 0 13px; border-radius: 10px 13px 11px 12px; border: 2.5px solid var(--ink); background: var(--paper); font-weight: 700; font-size: calc(15px * var(--k)); }
 /* Out of the flow while it says nothing, or it would take a gap of its own. */
@@ -250,7 +251,9 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 .choices em, .cards em { display: block; margin: 2px 0 3px; }
 .cards { flex-direction: row; }
 .tw .cards button { flex: 1 1 0; min-width: 0; min-height: 168px; display: flex; flex-direction: column; background: #efe3c0; }
-.cards b { font: 900 calc(19px * var(--k)) / 1.05 Vollkorn, serif; }
+/* As large as "Somebody's" can be in half of the sheet. At 320 px that is 17, with larger text too. */
+.cards b { font: 900 min(calc(19px * var(--k)), 8.3vw - 9.4px) / 1.05 Vollkorn, serif; }
+@media (max-width: 400px) { .tw .cards button { padding-inline: 9px; } }
 .cards em { flex: 1; margin: 6px 0; }
 /* One a little after the other, and both there before the half second is over in which a new sheet takes no taps. They come up where they stay. */
 .lively .cards button { animation: come .16s ease-out backwards; }
@@ -417,6 +420,13 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 /* What holds up the branch of a bird, behind it and further down than a tap reaches. */
 .visitor .post { position: absolute; z-index: -1; left: 50%; transform: translateX(-50%); object-fit: contain; object-position: bottom; pointer-events: none; }
 .wild { display: block; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.instead { position: relative; margin-top: -30px; }
+.tw .instead .advice { margin: 0; visibility: hidden; }
+.tw .instead .passing { position: absolute; inset: 0; margin: 0; border-width: 2.5px; border-radius: 14px 11px 13px 12px; }
+.passing .by { position: relative; flex: none; width: 52px; height: 52px; }
+.tw .passing { width: 100%; min-height: 48px; margin-bottom: 8px; padding: 4px 10px; justify-content: center; background: var(--ochre); }
+/* On its side a phone has room for one row of jobs under it, and no more. */
+@media (min-width: 620px) and (max-height: 450px) { .tw .panel .passing { min-height: 44px; margin-bottom: 5px; } .panel .passing ~ .tiles { grid-template-columns: none !important; grid-auto-flow: column; grid-auto-columns: 1fr; } }
 .visitor small { position: absolute; left: 0; bottom: calc(100% - 4px); padding: 2px 8px; border: 2px solid var(--ink); border-radius: 9px 11px 8px 10px; background: var(--paper); font-weight: 700; white-space: nowrap; pointer-events: none; }
 .photo .portrait { width: 130px; margin: 0 auto; }
 .view { position: relative; overflow: hidden; height: clamp(140px, 29vh, 300px); border: 2.5px solid var(--ink); border-radius: 12px 10px 13px 11px; background: var(--behind, none) bottom / 100% auto no-repeat, linear-gradient(#cfe0dc 0 52%, #93ab62 52% 100%); }
@@ -439,6 +449,38 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 .ticks i { display: inline-block; width: 1.2em; font-style: normal; font-weight: 900; }
 .album article { padding: 10px 0; border-top: 2px solid var(--shade); }
 .album h4 { margin: 0 0 6px; font-size: calc(18px * var(--k)); }
+/* The small farm beside the orchard. Its line stands where the advice does, and its tile takes the whole row. */
+.tw .advice.asks { padding-left: 10px; background: var(--ochre); text-align: left; }
+.advice.asks > img { height: 46px; margin: 0; transform: none; object-fit: contain; }
+.advice.asks small, .yard .tile.sure small { color: var(--ink); }
+.pegs { flex: none; width: 46px; height: 46px; }
+.tile:disabled .pegs { opacity: .45; }
+.tw .tile.yard { min-height: 48px; }
+.yard .tiles { margin: 8px 0; }
+.yard .tile { width: 100%; }
+.yard .tile small, .yard .go small { display: block; }
+.yard .tile.sure { background: var(--ochre); }
+.yard > .go { margin-top: 8px; }
+.plots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+.frames { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-top: 8px; }
+.tw .plots button, .tw .frames button { min-height: 46px; padding: 2px; border: 2px solid var(--ink); border-radius: 9px 11px 8px 10px; background: var(--tan); line-height: 1.1; text-align: center; }
+.tw .plots small, .tw .frames small { display: block; font-size: calc(12.5px * var(--k)); }
+.tw .plots button:disabled { border-color: #b3a486; color: #75684f; }
+.tw .plots small, .tw .frames small { color: inherit; }
+.tw .plots [aria-pressed=true], .tw .frames [aria-pressed=true] { background: var(--ochre); }
+.tw .plots [aria-pressed=true] b::before { content: '✓ '; }
+.tw .frames .taken:not([aria-pressed=true]) { background: var(--paper); border-style: dashed; }
+.lifted { display: grid; place-items: center; height: clamp(84px, 17vh, 150px); border: 2.5px solid var(--ink); border-radius: 12px 10px 13px 11px; background: #cfe0dc; touch-action: none; }
+.comb { display: block; height: 88%; max-width: 94%; }
+/* Seen only while a key is on one of them. */
+.tw .strip:focus-within { z-index: 2; left: 8px; top: calc(var(--head, 92px) + 10px); width: auto; height: auto; clip-path: none; }
+.tw .strip button { display: block; min-height: 44px; padding: 4px 12px; border: 2.5px solid var(--ink); border-radius: 9px 11px 8px 10px; background: var(--paper); font-weight: 700; }
+/* On a small screen a third row of tiles would take the room of the blocks. The stand on the land opens the same card, so it goes where a finger can get at that one. */
+@media (max-height: 700px) { .tw .tile.yard.spare { display: none; } }
+/* Where it stays it has one line, or large text would push it under the tabs. */
+@media (max-width: 619px) and (max-height: 700px) { .tw .tile.yard { padding-block: 2px; } .tile.yard small { display: none; } .tile.yard > img { width: 38px; height: 38px; } .tiles.two:has(> .yard) { gap: 4px; } .tiles.two:has(> .yard) .tile.wide:not(.yard) { min-height: 60px; padding-block: 1px; } .tw .panel:has(.tile.yard) { min-height: 0; padding-block: 2px; } }
+/* On its side a phone shows no land above these tiles, and has no room for a third row of them. */
+@media (min-width: 620px) and (max-height: 450px) { .tiles.two:has(> .yard:not(.spare)) { grid-template-columns: repeat(3, 1fr); } .tiles.two > .tile.yard:last-child { grid-column: span 2; } .tiles.two:has(> .yard) .tile.wide { min-height: 68px; padding: 4px 6px; gap: 4px; } .tiles.two:has(> .yard) .tile.wide > img { width: 34px; height: 34px; } }
 
 /* Water where it is bought. */
 .water .aside { line-height: 1.2; }

@@ -1,8 +1,9 @@
 import type { EventId } from '@game/state';
 import type { Person } from './people';
+import { STORY_WORDS } from './stories';
 import type { VoiceId } from './voices';
 
-interface EventWords {
+export interface EventWords {
   readonly title: string; readonly who: Person; readonly told: readonly string[];
   /** The recording of its first line, where there is one. */
   readonly voice?: VoiceId;
@@ -79,5 +80,6 @@ export const EVENT_WORDS: Readonly<Record<EventId, EventWords>> = {
     outcomes: { opened: 'Forty pairs of clean boots, and one dog that knows it is being watched. Everybody goes home smelling faintly of truffle.', peace: 'You wave from a long way off. They wave back, and go to see the neighbours.' },
     truth: 'Canterbury has had a truffle festival each July. Growers there, some of them in North Canterbury, take visitors along on a hunt.',
   },
+  ...STORY_WORDS,
 };
 export const LABEL_WORDS = { true: 'It happened', inspired: 'Half and half', tall: 'Tall tale' } as const;

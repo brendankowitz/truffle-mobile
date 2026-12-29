@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CARDS } from './cards';
-import { BLOCKS, PLACE_IDS, PLACES, seasonOf, TREES, WATER } from './content';
+import { BLOCKS, PLACE_IDS, PLACES, seasonOf, STORY_IDS, TREES, WATER } from './content';
 import { begin, happens } from './events';
 import { bearsOf, thirstShare } from './ground';
 import { goalMet } from './money';
@@ -16,7 +16,7 @@ const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 function orchard(more: Partial<Water> = {}, rng = 1): GameState & { water: Water } {
   const state = newGame(7, undefined, 'canterbury'), water = state.water;
   if (water === null) throw new Error('no water');
-  Object.assign(state, { season: 24, rng, cash: 60_000, years: Array.from({ length: 7 }, (_, year) => ({ year, kg: 0, income: 0, costs: 0, borrowed: 0, repaid: 0, cash: 0 })), seen: ['pigs', 'cabbage', 'neighbour', 'weeks'], sky: 'fair' });
+  Object.assign(state, { season: 24, rng, cash: 60_000, years: Array.from({ length: 7 }, (_, year) => ({ year, kg: 0, income: 0, costs: 0, borrowed: 0, repaid: 0, cash: 0 })), seen: ['pigs', 'cabbage', 'neighbour', 'weeks', ...STORY_IDS], sky: 'fair' });
   for (const block of state.blocks) Object.assign(block, { tree: 'hazel', stock: 'certified', planted: 3, roots: 60, room: 90, unsoured: 60, ph: 7.9 });
   Object.assign(water, { summers: Array.from({ length: 6 }, (_, year) => ({ year, outlook: 0, low: false, offer: null, asked: 0, lots: 0, tanker: false, pond: false, dry: false, watered: 0, straw: 0, thirsty: 0 })) }, more);
   return { ...state, water };
@@ -131,8 +131,10 @@ describe('the goal of two winters', () => {
 
 describe('its events and cards', () => {
   it('bring the farmer next door only after a dry summer, when another is likely and there is a lot to ask for', () => {
-    const asks = (more: Partial<Water>): boolean => happens({ ...orchard({ outlook: 2, dry: 1, lots: 2, ...more }), season: 25, seen: [] }) === 'neighbour';
-    expect([asks({}), asks({ dry: 0 }), asks({ outlook: 1 }), asks({ lots: 0 })]).toEqual([true, false, false, false]); expect(happens({ ...newGame(4), season: 25 })).toBeNull();
+    const asks = (more: Partial<Water>, also: Partial<GameState> = {}): boolean => happens({ ...orchard({ outlook: 2, dry: 1, lots: 2, ...more }), season: 25, seen: ['pigs'], ...also }) === 'neighbour';
+    expect([asks({}), asks({ dry: 0 }), asks({ outlook: 1 }), asks({ lots: 0 })]).toEqual([true, false, false, false]); expect(happens({ ...newGame(4), season: 25, lastEvent: 24 })).toBeNull();
+    // The pigs of the coming autumn go first, and no two seasons running have an event.
+    expect([asks({}, { seen: [] }), asks({}, { lastEvent: 24 }), asks({}, { lastEvent: 23 })]).toEqual([false, false, true]);
   });
   it.each([[0, 1, 1, 0], [1, 1, 0, 1_540], [2, 2, 0, 0]] as const)('do what the button says about the lot: %d', (choice, lots, name, money) => {
     const state = orchard({ outlook: 2, dry: 1 }); apply(state, { type: 'bid', lots: 2, offer: 2 }); next(state); expect(state.water.watered).toHaveLength(6); const { cash, reputation } = state;

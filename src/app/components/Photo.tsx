@@ -1,7 +1,7 @@
 /** The animal that comes by: where it sits on the land, its card, the camera, and the picture. */
 import type { CSSProperties, ReactElement } from 'react';
 import { PHOTO, type Kind, type PlaceId } from '@game/content';
-import { worthOf, type Marks, type Moment } from '@game/photo';
+import { cardsFor, worthOf, type Marks, type Moment } from '@game/photo';
 import type { GameState } from '@game/state';
 import { PERCH, POST } from '@render/layout';
 import { urlOf } from '@render/urls';
@@ -22,6 +22,11 @@ export function Visitor({ game, state, inert }: Props & { readonly inert: boolea
   if (visit === null || at === null) return null;
   const { a, on } = KIND_WORDS[visit.kind], post = on === 'branch' ? urlOf('wild-post') : '';
   return <button type="button" className="visitor" data-testid="visitor" inert={inert} style={{ left: at.x - PERCH.size / 2, top: at.y - PERCH.size, width: PERCH.size, height: PERCH.size }} aria-label={`${capital(a)} by the edge of the orchard`} onClick={() => { game.meet(); }}>{post !== '' && <img className="post" data-testid="post" src={post} alt="" draggable={false} style={{ width: POST.wide, height: POST.foot + POST.under, bottom: -POST.foot }} />}{post === '' ? <Wild kind={visit.kind} /> : <span style={{ position: 'absolute', inset: 0, top: POST.drop, bottom: -POST.drop, pointerEvents: 'none' }}><Wild kind={visit.kind} /></span>}{game.saves && at.named && <small aria-hidden="true">{capital(a)}</small>}</button>;
+}
+/** The same, as a line above the jobs or in the place of the advice, where the screen has no room for it on the land. */
+export function PassingBy({ game, state, drawn = false }: Props & { readonly drawn?: boolean }): ReactElement | null {
+  const { visit } = state.wild;
+  return visit === null || game.perch() !== null ? null : <button type="button" className="tile wide passing" data-testid="passing" onClick={() => { game.meet(); }}>{drawn && <span className="by"><Wild kind={visit.kind} /></span>}<b>{capital(KIND_WORDS[visit.kind].a)} has come by</b></button>;
 }
 /** What a camera sees. The other half of an animal that is not all in it is beyond the edge. */
 export function View({ kind, moment, close, place, side = 0 }: { readonly kind: Kind; readonly moment: Moment; readonly close: boolean; /** Where it is, for what lies behind it. */ readonly place: PlaceId; readonly side?: number }): ReactElement {
@@ -70,7 +75,7 @@ function Print({ game, state, camera }: Props & { readonly camera: Camera }): Re
   const worth = worthOf(marks);
   return (
     <Sheet title={name} label="The picture" name="photo print"><View kind={kind} moment={moment} close={marks.close} place={state.place} side={shot.at ?? 0} /><MarkList marks={marks} />
-      <p data-testid="paid">{paid > 0 ? <>The paper takes it{known && ', and pays for what is better than before'}: <b>{dollars(paid)}</b>.</> : worth === 0 ? 'The paper finds nothing in it to pay for.' : `The paper has a picture of ${a} already that is as good as this one.`}</p>
+      <p data-testid="paid">{paid > 0 ? <>The paper takes it{known && ', and pays for what is better than before'}: <b>{dollars(paid)}</b>. The stand sells postcards of it: <b>{dollars(cardsFor(paid))}</b>.</> : worth === 0 ? 'The paper finds nothing in it to pay for.' : `The paper has a picture of ${a} already that is as good as this one.`}</p>
       <button type="button" className="go whole" data-testid="keep" onClick={() => { game.putAway(); }}>Keep it</button>
     </Sheet>
   );

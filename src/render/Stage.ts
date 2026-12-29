@@ -7,7 +7,7 @@ import type { Hunt, Spot } from '@game/hunt';
 import type { GameState } from '@game/state';
 import { Art, type DogName } from './art';
 import { skyOf } from './Heavens';
-import { blockAt, type Frame, type Perch, type Point } from './layout';
+import { besideAt, blockAt, type Frame, type Perch, type Point } from './layout';
 import { isWild, wildLand } from './framed';
 import { opensIn } from './life';
 import { Morning } from './Morning';
@@ -37,7 +37,7 @@ export class Stage {
   #morning: Morning | null = null;
   /** Counts up whenever a morning is opened or closed, so that one whose pictures come too late is not shown. */
   #turn = 0;
-  #room = { top: 0, bottom: 0, near: false }; #frame: Frame | null = null;
+  #room = { top: 0, bottom: 0, near: false, spare: 0 }; #frame: Frame | null = null;
   #fitted: () => void = () => undefined;
   private constructor(app: Application, art: Art) {
     this.#app = app; this.#art = art; this.#to = art.place; this.#orchard = new Orchard(art, Math.floor(Math.random() * 2 ** 31)); app.stage.addChild(this.#orchard.view);
@@ -88,7 +88,7 @@ export class Stage {
   set still(still: boolean) { this.#orchard.still = still; if (this.#morning !== null) this.#morning.still = still; }
 
   /** The panels say how much of the screen they cover, and whether the blocks are there to be tapped. */
-  room(top: number, bottom: number, near: boolean): void { if (top === this.#room.top && bottom === this.#room.bottom && near === this.#room.near) return; this.#room = { top, bottom, near }; this.#fit(); }
+  room(top: number, bottom: number, near: boolean, spare = 0): void { if (top === this.#room.top && bottom === this.#room.bottom && near === this.#room.near && spare === this.#room.spare) return; this.#room = { top, bottom, near, spare }; this.#fit(); }
   #fit(): void { const { width, height } = this.#app.screen, { top, bottom } = this.#room; this.#orchard.fit({ w: width, h: height, ...this.#room, frame: this.#frame }); this.#morning?.fit(width, height, top, bottom); this.#fitted(); }
   /** The opening on the page that the land shows through, or null where it has the page to itself. */
   frame(frame: Frame | null): void { const was = this.#frame; if (frame === was || (frame !== null && was !== null && frame.x === was.x && frame.y === was.y && frame.w === was.w && frame.h === was.h)) return; this.#frame = frame; this.#fit(); }
@@ -102,8 +102,12 @@ export class Stage {
   puff(ids: readonly number[], color: number): void { this.#orchard.puff(ids, color); }
   blockAt(point: Point): number | null { return blockAt(this.#orchard.toLand(point)); }
 
+  /** The stand, which is 0, or one of the places beside the orchard, where they are there. */
+  besideAt(point: Point, places: boolean): number | null { return besideAt(this.#orchard.toLand(point), places ? undefined : 1); }
   spotOf(id: number): ReturnType<Orchard['spotOf']> { return this.#orchard.spotOf(id); }
   perch(): Perch | null { return this.#orchard.perch(); }
+  /** Whether a finger can get at the farm stand on the land. */
+  get standFree(): boolean { return this.#orchard.standFree; }
 
   async openHunt(hunt: Hunt, tree: Tree, who: DogName, still: boolean): Promise<void> {
     this.closeHunt();
