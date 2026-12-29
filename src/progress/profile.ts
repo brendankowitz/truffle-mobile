@@ -5,13 +5,14 @@ import { APOLOGY } from '@game/events';
 import { readPh, yieldOf } from '@game/ground';
 import { NOTHING, type Carry } from '@game/newGame';
 import { isRun } from '@game/saved';
+import { NO_FARM } from '@game/farm';
 import { NO_VISITS } from '@game/photo';
 import { STARS, starsOf, type Star } from '@game/stars';
 import { isPhoto, type Block, type GameState, type Photo } from '@game/state';
 
 export interface Settings { readonly sound: boolean; /** The recorded ones, which are only heard with the sound on. */ readonly music: boolean; readonly voices: boolean; /** The dog waits as long as it takes. */ readonly patient: boolean; readonly large: boolean; readonly calm: boolean }
 // A release drops a run that it cannot read, and leaves a save with a higher number than its own alone. So the number goes up when a run holds something new: 2 for the other companions, 3 for a winter that goes block by block, 4 for a place to each run, 5 for a second place. And when a release that does not know a field would lose it: 6 for the stars, and the animals that come by.
-const VERSION = 6;
+const VERSION = 7;
 /** What has been done at one place. */
 export interface Feats { readonly bestKg: number; readonly wins: number }
 export interface Profile {
@@ -137,8 +138,10 @@ function fromSecond(run: unknown): unknown {
 const fromThird = (run: unknown): unknown => (isRecord(run) ? { ...run, place: 'gisborne' } : run);
 /** A run as versions 4 and 5 saved it. No animal came by then, and the first may come with the next season. */
 const fromFifth = (run: unknown): unknown => (isRecord(run) ? { wild: NO_VISITS(), ...run } : run);
+/** A run as version 6 saved it. Nothing stood beside the orchard then. */
+const fromSixth = (run: unknown): unknown => (isRecord(run) ? { farm: NO_FARM(), ...run } : run);
 /** A run as this version plays it, from a save of any version so far. Each version that lacks something has a step of its own here, and they are taken in turn: an earlier one would put guesses in place of what a later save knows. */
-export const runOf = (version: unknown, run: unknown): unknown => (isWhole(version, 6) ? run : fromFifth(isWhole(version, 4) ? run : fromThird(isWhole(version, 3) ? run : fromSecond(isWhole(version, 2) ? run : fromFirst(run)))));
+export const runOf = (version: unknown, run: unknown): unknown => (isWhole(version, 7) ? run : fromSixth(isWhole(version, 6) ? run : fromFifth(isWhole(version, 4) ? run : fromThird(isWhole(version, 3) ? run : fromSecond(isWhole(version, 2) ? run : fromFirst(run))))));
 /** The runs of a save, by their place, or null where it does not say. Until version 4 there was one of them. */
 export function runsOf(raw: Record<string, unknown>): Record<string, unknown> | null {
   if (!isWhole(raw['version'], 4)) return raw['run'] === undefined ? null : raw['run'] === null ? {} : { gisborne: runOf(raw['version'], raw['run']) };

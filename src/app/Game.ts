@@ -20,7 +20,7 @@ import type { Cue, CueName } from './audio/cues';
 import { has, type Piece } from './audio/recorded';
 import { SoundEngine } from './audio/SoundEngine';
 import { offline } from './offline';
-import { marksOf, type Shot } from '@game/photo';
+import { marksOf, paysFor, type Shot } from '@game/photo';
 import type { Point } from '@render/layout';
 import { anyPainted, fetchWild, isPainted } from './wild';
 import { Camera, type Taken } from './camera';
@@ -466,8 +466,8 @@ export class Game {
   #picture(shot: Shot, why: Taken['why']): void {
     const { state, visit: camera } = this;
     if (state === null || !(camera instanceof Camera)) return;
-    const { cash } = state, known = state.wild.photos[camera.kind] !== undefined;
-    camera.taken = { shot, marks: marksOf(camera.seed, shot), paid: 0, known, why }; this.sound('pluck'); this.do({ type: 'photo', ...shot }); camera.taken = { ...camera.taken, paid: state.cash - cash }; this.#changed();
+    const best = state.wild.photos[camera.kind], marks = marksOf(camera.seed, shot);
+    camera.taken = { shot, marks, paid: marks === null ? 0 : paysFor(marks, best), known: best !== undefined, why }; this.sound('pluck'); this.do({ type: 'photo', ...shot });
   }
 
   // ---------------------------------------------------------------- mornings with a dog

@@ -1,6 +1,6 @@
 /** The animals that come by, and the one picture that can be taken of each. */
 import { isWhole } from './check';
-import { PHOTO, PLACES, VISITS, yearOf, type Kind } from './content';
+import { FARM, PHOTO, PLACES, VISITS, yearOf, type Kind } from './content';
 import { createRng, mixSeed } from './rng';
 import { book, type GameState, type Photo, type Wild } from './state';
 
@@ -32,14 +32,17 @@ export const worthOf = (marks: Marks): number => Object.values(marks).filter(Boo
 /** What the paper pays for a picture: only for what is better in it than in the best of that kind so far. */
 export const paysFor = (marks: Marks, best: Photo | undefined): number => Math.max(0, worthOf(marks) - (best?.marks ?? 0)) * PHOTO.mark;
 
+/** What the stand makes of it with postcards. */
+export const cardsFor = (paid: number): number => paid / PHOTO.mark * FARM.card;
+
 /** Whether an animal comes with a new season, and which. It has a chance of its own, so that nothing else in a run hangs on it. */
 export function visits(state: GameState): void {
   const { wild, seed, season } = state, rng = createRng(mixSeed(mixSeed(seed, 9_001), season));
   // The first number of neighbouring seasons is too much alike.
   rng.next();
   wild.visit = null;
-  // A season with an event has enough to ask, and does not count as an empty one.
-  if (state.event !== null) return;
+  // A season with an event has enough to ask, and does not count as an empty one. Nor does one with honey to take, as there is one thing for the hands in a season.
+  if (state.event !== null || state.farm.frames !== null) return;
   const must = wild.empty >= VISITS.atMost && yearOf(season) < VISITS.untilYear, chance = rng.next(), old = rng.next(), which = rng.next();
   if (wild.last === season - 1 || (!must && chance >= VISITS.chance)) { wild.empty += 1; return; }
   const lives: readonly Kind[] = PLACES[state.place].wild, fresh = lives.filter((kind) => wild.photos[kind] === undefined), known = lives.filter((kind) => wild.photos[kind] !== undefined), from = fresh.length > 0 && (known.length === 0 || old < VISITS.fresh) ? fresh : known, kind = from[Math.floor(which * from.length)];
@@ -55,6 +58,7 @@ export function photograph(state: GameState, { nearer, at }: Shot): void {
   wild.visit = null;
   if (marks === null || at === null) return;
   const best = wild.photos[visit.kind];
-  book(state, 'Photographs', paysFor(marks, best));
+  const paid = paysFor(marks, best);
+  book(state, 'Photographs', paid); book(state, 'Postcards', cardsFor(paid));
   if (best === undefined || worthOf(marks) > best.marks) wild.photos[visit.kind] = { marks: worthOf(marks), seed: visit.seed, at, close: marks.close };
 }

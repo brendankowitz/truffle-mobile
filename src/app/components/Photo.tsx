@@ -1,7 +1,7 @@
 /** The animal that comes by: where it sits on the land, its card, the camera, and the picture. */
 import type { CSSProperties, ReactElement } from 'react';
 import { PHOTO, type Kind } from '@game/content';
-import { worthOf, type Marks, type Moment } from '@game/photo';
+import { cardsFor, worthOf, type Marks, type Moment } from '@game/photo';
 import type { GameState } from '@game/state';
 import { PERCH } from '@render/layout';
 import { KIND_WORDS, MARK_NAMES } from '../../story/visits';
@@ -68,7 +68,7 @@ function Print({ game, camera }: { readonly game: Game; readonly camera: Camera 
   const worth = worthOf(marks);
   return (
     <Sheet title={name} label="The picture" name="photo print"><View kind={kind} moment={moment} close={marks.close} side={shot.at ?? 0} /><MarkList marks={marks} />
-      <p data-testid="paid">{paid > 0 ? <>The paper takes it{known && ', and pays for what is better than before'}: <b>{dollars(paid)}</b>.</> : worth === 0 ? 'The paper finds nothing in it to pay for.' : `The paper has a picture of ${a} already that is as good as this one.`}</p>
+      <p data-testid="paid">{paid > 0 ? <>The paper takes it{known && ', and pays for what is better than before'}: <b>{dollars(paid)}</b>. The stand sells postcards of it: <b>{dollars(cardsFor(paid))}</b>.</> : worth === 0 ? 'The paper finds nothing in it to pay for.' : `The paper has a picture of ${a} already that is as good as this one.`}</p>
       <button type="button" className="go whole" data-testid="keep" onClick={() => { game.putAway(); }}>Keep it</button>
     </Sheet>
   );

@@ -1,0 +1,106 @@
+/** The small farm beside the orchard: a stand, and two places for three things. Nobody needs it to win, and chance is asked only for what is there. */
+import { isWhole } from './check';
+import { FARM, seasonOf, THINGS, type Thing } from './content';
+import { book, clamp, roll, type Block, type Farm, type GameState } from './state';
+
+export const NO_FARM = (): Farm => ({ places: Array.from({ length: FARM.places }, () => null), boxes: 0, weak: false, tired: false, crowded: false, frames: null, taken: null, jars: 0, minded: false, grazed: false });
+const placeOf = ({ farm }: GameState, what: Thing): Farm['places'][number] => farm.places.find((place) => place?.what === what) ?? null;
+export const has = (state: GameState, what: Thing): boolean => placeOf(state, what) !== null;
+/** Whether the shelter trees are tall enough to help. */
+export const isGrown = (state: GameState): boolean => { const trees = placeOf(state, 'shelter'); return trees !== null && state.season - trees.since >= FARM.grown; };
+export const stormBill = (state: GameState, cost: number): number => cost * (isGrown(state) ? FARM.storm : 1);
+
+const backFor = (what: Thing): number => FARM.price[what] * FARM.back[what];
+/** What it costs to put a thing on a place, less what comes back for the one that goes, or null where it cannot be done now. */
+export function costOf(state: GameState, at: number, what: Thing | null): number | null {
+  if (!isWhole(at, 0, FARM.places - 1) || state.season < FARM.from) return null;
+  const there = state.farm.places[at] ?? null;
+  if (what === null ? there === null : !(THINGS as readonly unknown[]).includes(what) || has(state, what)) return null;
+  // A mind is changed in spring, and a new thing has a year to show what it is good for.
+  if (there !== null && (seasonOf(state.season) !== 'spring' || there.since === state.season)) return null;
+  const cost = (what === null ? 0 : FARM.price[what]) - (there === null ? 0 : backFor(there.what));
+  return cost > 0 && cost > state.cash ? null : cost;
+}
+const NAMES = { hives: 'Hives', sheep: 'Sheep', shelter: 'Shelter trees' } as const satisfies Record<Thing, string>;
+export function settleOn(state: GameState, at: number, what: Thing | null): void {
+  const { farm } = state;
+  if (costOf(state, at, what) === null) return;
+  const there = farm.places[at] ?? null;
+  if (there !== null) {
+    book(state, NAMES[there.what], backFor(there.what));
+    if (there.what === 'hives') Object.assign(farm, { boxes: 0, weak: false, tired: false, crowded: false, frames: null, taken: null });
+  }
+  farm.places[at] = what === null ? null : { what, since: state.season };
+  if (what === null) return;
+  book(state, NAMES[what], -FARM.price[what]);
+  if (what === 'hives') farm.boxes = FARM.first;
+}
+
+/** More room for the bees, so that none of them leave. Past the last box it is only for this summer. */
+export const canBox = ({ farm, cash }: GameState): boolean => farm.crowded && cash >= FARM.box;
+export function addBox(state: GameState): void {
+  const { farm } = state;
+  if (!canBox(state)) return;
+  book(state, 'Hives', -FARM.box); farm.boxes = Math.min(FARM.boxes, farm.boxes + 1); farm.crowded = false;
+}
+export function takeHoney(state: GameState, take: readonly number[]): void {
+  const { farm } = state, { frames } = farm, chosen = [...new Set(take)];
+  if (frames === null || !chosen.every((at) => isWhole(at, 0, FARM.frames - 1))) return;
+  const ripe = chosen.filter((at) => frames[at]).length;
+  farm.taken = { ripe, open: chosen.length - ripe }; farm.frames = null;
+}
+/** The jars of a harvest. Nobody knows them before the summer is over. */
+export function jarsOf(state: GameState, { ripe, open }: NonNullable<Farm['taken']>): number {
+  const { boxes, weak } = state.farm, sky = state.sky === 'dry' ? FARM.dry : state.sky === 'wet' ? FARM.wet : 1;
+  return Math.round(boxes * FARM.jars * (ripe + open * FARM.open) / 5 * sky * (weak ? FARM.weak : 1) * (isGrown(state) ? FARM.lee : 1));
+}
+/** Sells jars, as many as are bought in a season. */
+function sellJars(state: GameState, jars: number, price: number): void { const sold = Math.min(jars, state.farm.jars, FARM.sold); state.farm.jars -= sold; book(state, 'Honey', sold * price); }
+/** Whether there is honey to be sold or kept, and nobody has said which. */
+export const canStock = ({ season, farm }: GameState): boolean => seasonOf(season) === 'autumn' && farm.jars > 0 && !farm.minded;
+/** The most that can be kept, so that all is sold by the end of the winter. */
+export const mostKept = ({ farm }: GameState): number => Math.min(farm.jars, FARM.sold);
+export function stock(state: GameState, keep: number): void {
+  if (!canStock(state) || !isWhole(keep, 0, mostKept(state))) return;
+  state.farm.minded = true;
+  sellJars(state, state.farm.jars - keep, FARM.honey);
+}
+/** Whether the sheep can go on the orchard, and on which blocks. */
+export const canGraze = (state: GameState): boolean => seasonOf(state.season) === 'spring' && has(state, 'sheep') && !state.farm.grazed && state.blocks.some(({ tree }) => tree !== null);
+/** They count as weeded for the year. Nobody has worked on them for that. */
+export function graze(state: GameState, ids: readonly number[]): void {
+  if (!canGraze(state)) return;
+  const blocks = [...new Set(ids)].map((id) => state.blocks[id]).filter((block): block is Block => block !== undefined && block.tree !== null);
+  if (blocks.length === 0 || blocks.length > FARM.graze) return;
+  state.farm.grazed = true;
+  for (const block of blocks) { block.tended = true; block.roots = clamp(block.roots - FARM.tread, 0, block.room); block.unsoured = clamp(block.unsoured - FARM.tread, 0, block.room); }
+}
+
+/** What a new season asks of the farm. */
+export function farmOpens(state: GameState): void {
+  const { farm } = state, now = seasonOf(state.season);
+  if (now === 'spring') farm.grazed = false;
+  if (now === 'winter') { sellJars(state, farm.jars, FARM.winterHoney * (farm.minded ? 1 : FARM.alone)); farm.minded = false; }
+  if (!has(state, 'hives')) return;
+  if (now === 'spring') { farm.weak = farm.tired; farm.tired = false; farm.crowded = !farm.weak && roll(state) < FARM.crowded; }
+  if (now === 'summer') {
+    // Which of the eight are ripe: as many as there are, drawn from all of them.
+    let ripe = FARM.ripe[Math.floor(roll(state) * FARM.ripe.length)] ?? 0;
+    farm.frames = Array.from({ length: FARM.frames }, (_, at) => { const is = roll(state) * (FARM.frames - at) < ripe; if (is) ripe -= 1; return is; });
+  }
+}
+/** What becomes of a question that nobody has answered, and of the summer's honey. */
+export function farmEnds(state: GameState): void {
+  const { farm } = state, now = seasonOf(state.season);
+  if (now === 'spring') {
+    if (farm.crowded && roll(state) < FARM.swarms) farm.weak = true;
+    farm.crowded = false;
+    if (canGraze(state)) { const from = state.blocks.filter(({ tree }) => tree !== null).map(({ id }) => id), goes: number[] = []; while (from.length > 0 && goes.length < FARM.graze) goes.push(...from.splice(Math.floor(roll(state) * from.length), 1)); graze(state, goes); }
+  }
+  if (now === 'summer' && has(state, 'hives')) {
+    const taken = farm.taken ?? (farm.frames === null ? null : { ripe: FARM.itself, open: 0 });
+    if (taken !== null) { farm.jars += jarsOf(state, taken); farm.tired = FARM.frames - taken.ripe - taken.open < FARM.leave; }
+    farm.frames = null; farm.taken = null; farm.minded = false;
+  }
+  if (canStock(state)) sellJars(state, farm.jars, FARM.honey * FARM.alone);
+}
