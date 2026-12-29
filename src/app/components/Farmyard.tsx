@@ -1,7 +1,7 @@
 /** The cards of the small farm: the stand and the two places, and what each season asks of them. */
 import { useRef, useState, type PointerEvent, type ReactElement } from 'react';
 import { FARM, seasonOf, THINGS, type Thing } from '@game/content';
-import { asksOf, canBox, costOf, isGrown, mostKept, type Ask } from '@game/farm';
+import { asksOf, canBox, costOf, isGrown, mostKept, winterWorth, type Ask } from '@game/farm';
 import type { GameState } from '@game/state';
 import { nameOf } from '@render/layout';
 import { thingOf } from '@render/urls';
@@ -144,11 +144,11 @@ const Taken = ({ game, taken: { ripe, open } }: { readonly game: Game; readonly 
 function Shelf({ game, state }: Props): ReactElement {
   const { jars } = state.farm, most = mostKept(state);
   const way = (keep: number): { readonly now: number; readonly later: number } => { const now = Math.min(jars - keep, FARM.sold); return { now, later: Math.min(jars - now, FARM.sold) }; };
-  const worth = (keep: number): string => { const { now, later } = way(keep); return [now > 0 ? `${dollars(now * FARM.honey)} now` : '', later > 0 ? `${dollars(later * FARM.winterHoney)} in winter` : ''].filter((one) => one !== '').join(', '); };
+  const worth = (keep: number): string => { const { now, later } = way(keep); return [now > 0 ? `${dollars(now * FARM.honey)} now` : '', later > 0 ? `${dollars(winterWorth(later, 0))} to ${dollars(winterWorth(later, Infinity))} in winter` : ''].filter((one) => one !== '').join(', '); };
   const choose = (keep: number): void => { game.do({ type: 'shelf', keep }); game.leaveFarm(); };
   return (
     <Sheet title={count(jars, 'jar of honey', 'jars of honey')} kicker="The stand" name="yard">
-      <p>A jar brings {dollars(FARM.honey)} now and {dollars(FARM.winterHoney)} in winter. No more than {FARM.sold} are sold in a season.</p>
+      <p>{dollars(FARM.honey)} a jar now. In winter {dollars(FARM.withTruffle)}, but only one jar for every two kilos of truffle you find. The rest go for {dollars(FARM.without)}.{jars > FARM.sold && ` No more than ${FARM.sold} are sold in a season.`}</p>
       <button type="button" className="go whole" data-testid="sell-now" onClick={() => { choose(0); }}>{jars > FARM.sold ? `Sell ${FARM.sold} now` : 'Sell all now'}<small>{worth(0)}</small></button>
       <button type="button" className="go whole" data-testid="keep-jars" onClick={() => { choose(most); }}>{most < jars ? `Keep ${most} for winter` : 'Keep all for winter'}<small>{worth(most)}</small></button>
       <Back game={game} says="Not now" hint="Nobody minds the stand then, and it sells for a fifth less" />

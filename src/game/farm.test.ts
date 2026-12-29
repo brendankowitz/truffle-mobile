@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CARDS } from './cards';
 import { FARM, seasonOf, THINGS, type Thing } from './content';
-import { canGraze, costOf, farmEnds, has, isGrown, jarsOf, NO_FARM, stormBill } from './farm';
+import { canGraze, costOf, farmEnds, has, isGrown, jarsOf, NO_FARM, stormBill, winterWorth } from './farm';
 import { newGame } from './newGame';
 import { marksOf, worthOf, type Marks } from './photo';
 import { isRun } from './saved';
@@ -66,8 +66,15 @@ describe('the hives', () => {
   it('sell now or in winter, and for less at a stand that nobody looks after', () => {
     jars([0, 1, 2, 3, 4]); next(); calm(state); const { cash } = state; expect([seasonOf(state.season), state.farm.jars]).toEqual(['autumn', 14]);
     apply(state, { type: 'shelf', keep: 15 }); expect(state.cash).toBe(cash); apply(state, { type: 'shelf', keep: 10 }); expect(state.cash).toBe(cash + 32); apply(state, { type: 'shelf', keep: 0 }); expect(state.farm.jars).toBe(10);
-    next(); expect(state.news).toContainEqual({ what: 'Honey', amount: 100 }); expect(state.farm.jars).toBe(0);
+    next(); expect([seasonOf(state.season), state.farm.jars]).toEqual(['winter', 10]); const year = state.years.at(-1); if (year === undefined) throw new Error('no year'); year.kg = 7.9;
+    apply(state, { type: 'end' }); expect(state.news).toContainEqual({ what: 'Honey', amount: 3 * 12 + 7 * 5 }); expect([state.farm.jars, state.farm.minded]).toEqual([0, false]);
   });
+  it('go along with truffle in winter, one for every two kilos', () => {
+    expect([[14, 0], [14, 1.99], [14, 2], [14, 27.9], [14, 28], [14, 500], [0, 50]].map(([many = 0, kg = 0]) => winterWorth(many, kg))).toEqual([70, 70, 77, 161, 168, 168, 0]);
+    // Fourteen are worth keeping from twelve kilos on.
+    expect(winterWorth(14, 11.9)).toBeLessThan(14 * FARM.honey); expect(winterWorth(14, 12)).toBeGreaterThanOrEqual(14 * FARM.honey);
+  });
+  it('that are over from the autumn sell for a fifth less in winter too, if nobody looks after them', () => { to(6); state.farm.jars = 30; apply(state, { type: 'end' }); expect(state.farm.jars).toBe(5); next(); apply(state, { type: 'end' }); expect(state.news).toContainEqual({ what: 'Honey', amount: 5 * 5 * 0.8 }); expect(state.farm.jars).toBe(0); });
   it('sell all at four fifths of the price when nobody comes, and leave none', () => { jars([0, 1, 2, 3, 4]); next(); calm(state); apply(state, { type: 'end' }); expect(state.news).toContainEqual({ what: 'Honey', amount: Math.round(14 * 8 * 0.8) }); expect(state.farm.jars).toBe(0); });
   it('need room when they are crowded, or half of them may leave', () => {
     to(8); state.farm.crowded = true; const { cash } = state; apply(state, { type: 'box' }); apply(state, { type: 'box' }); expect([state.cash, state.farm.boxes, state.farm.crowded]).toEqual([cash - 40, 3, false]);

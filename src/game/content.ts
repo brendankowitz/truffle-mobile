@@ -168,8 +168,8 @@ export const FARM = {
   first: 2, box: 40, boxes: 3,
   /** Jars from a box when five ripe frames are taken, and what is left of them after a summer that was not fair. Bees in the lee of grown trees bring more. */
   jars: 7, dry: 0.7, wet: 0.6, lee: 1.25,
-  /** What a jar brings, now and in winter, how many are sold in a season, and what is left of the price at a stand that nobody looks after. */
-  honey: 8, winterHoney: 10, sold: 25, alone: 0.8,
+  /** What a jar brings in autumn. In winter people come for truffles and take honey along: one jar for every so many kilos found that winter, and the others are sold for less. Then how many are sold in a season, and what is left of the price at a stand that nobody looks after. */
+  honey: 8, withTruffle: 12, kilosAJar: 2, without: 5, sold: 25, alone: 0.8,
   /** The frames of a harvest, how many of them can be ripe, what one that is still open counts, how many the bees need for the winter, and how many are taken if nobody comes. */
   frames: 8, ripe: [4, 5, 6], open: 0.5, leave: 3, itself: 3,
   /** How often a strong hive is crowded in spring, how often half of the bees leave if it is let be, and what a weak one brings. */

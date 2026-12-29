@@ -109,6 +109,6 @@ it('lets ten blocks be grazed, which are marked to begin with', async () => {
 });
 it.each([[14, 'sell-now', 112, 0], [14, 'keep-jars', 0, 14], [40, 'sell-now', 200, 15], [40, 'keep-jars', 120, 25]] as const)('sells or keeps %d jars by %s, for the sum on the button', async (jars, by, now, left) => {
   const { run } = await at(6, (state) => { hives(state); state.farm.jars = jars; }), { cash } = run(); tap('asks');
-  expect(screen.getByTestId(by)).toHaveTextContent([now > 0 ? `$${now} now` : '', left > 0 ? `$${left * FARM.winterHoney} in winter` : ''].filter((one) => one !== '').join(', '));
+  expect(screen.getByTestId(by)).toHaveTextContent([now > 0 ? `$${now} now` : '', left > 0 ? `$${left * 5} to $${left * 12} in winter` : ''].filter((one) => one !== '').join(', '));
   tap(by); expect(run().cash).toBe(cash + now); expect(run().farm.jars).toBe(left);
 });
