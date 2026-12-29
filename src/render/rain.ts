@@ -118,8 +118,9 @@ function fallOf(i: number, round: number, shower: Shower, push: number): Fall {
 export function dropAt(i: number, time: number, shower: Shower, falls: Fall[] = [], squall: (ago: number) => number = () => 0): Drop {
   const { h, kind: { long, pace } } = shower, tall = h + 2 * long, speed = (520 + (i % 7) * 60) * pace, run = ((i * 137.5) % h) + time * speed, round = Math.floor(run / tall), y = run - round * tall - long, was = falls[i];
   const fall = was?.round === round && was.shower === shower ? was : (falls[i] = fallOf(i, round, shower, squall((y + long) / speed))), { lane, lean, end, on, far, chances } = fall;
-  const tip = y + long, x = across(lane, lean, tip, shower) + lean, stop = Math.min(tip, end), age = (tip - end) / Math.min(SPLASH * speed, Math.max(1, h + 2 * long - end));
-  return { line: y >= end ? null : { x, y, tox: x - (lean * (stop - y)) / long, toy: stop }, far, splash: on === null || age < 0 || age >= 1 ? null : { x: across(lane, lean, end, shower), y: end, on, age, chances } };
+  // Once it has landed its foot stays there, while the rest of the line comes in.
+  const tip = y + long, stop = Math.min(tip, end), foot = across(lane, lean, stop, shower), age = (tip - end) / Math.min(SPLASH * speed, Math.max(1, h + 2 * long - end));
+  return { line: y >= end ? null : { x: foot + (lean * (stop - y)) / long, y, tox: foot, toy: stop }, far, splash: on === null || age < 0 || age >= 1 ? null : { x: foot, y: end, on, age, chances } };
 }
 
 /** The specks of a splash round the point where it landed: how far to the side, how high, and how big. They hop off and come down again. */

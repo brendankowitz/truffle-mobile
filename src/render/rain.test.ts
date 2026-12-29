@@ -26,6 +26,15 @@ describe('Where the rain lands', () => {
   it('leaves nothing where the rain of the distance ends, and draws no drop past its end', () => {
     for (const { far, line, splash } of all(shower)) { if (far) expect(splash).toBeNull(); if (line !== null && splash !== null) expect(line.toy).toBeLessThanOrEqual(splash.y + 0.01); }
   });
+  it('keeps the foot of a drop where it landed while the rest of the line comes in, as steep as before', () => {
+    let late = 0;
+    for (const wind of [1, -1] as const) for (const push of [0, 1]) for (let i = 0; i < 90; i += 1) for (let t = 0; t < 200; t += 1) {
+      const falls: Fall[] = [], { line, splash } = dropAt(i, t * 0.02, { ...shower, wind }, falls, () => push);
+      if (line === null || splash === null) continue;
+      late += 1; expect(line.tox).toBeCloseTo(splash.x); expect((line.x - line.tox) * KINDS.storm.long).toBeCloseTo((line.toy - line.y) * (falls[i]?.lean ?? 0));
+    }
+    expect(late).toBeGreaterThan(100);
+  });
   it('keeps to the page when the land is not to be seen', () => { expect(new Set(splashes({ ...shower, ground: null }).map(({ on }) => on))).toEqual(new Set(['edge'])); });
   it('is lighter without a storm: fewer drops that fall nearly straight, and still land on the ground and the edges', () => {
     const light = { ...shower, kind: KINDS.wet }, slant = (of: Shower): number => { const lines = all(of).flatMap(({ line }) => (line === null || line.toy - line.y < 1 ? [] : [(line.x - line.tox) / (line.toy - line.y)])); return Math.max(...lines); };
