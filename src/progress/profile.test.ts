@@ -323,7 +323,7 @@ describe('the version of a save', () => {
     it.each([4, 5])('nothing from a run of version %i, which goes on, and has them from its next season', (version) => {
       const { wild, ...run } = newGame(5), read = parseProfile(JSON.stringify({ ...newProfile(), version, runs: { gisborne: run } })).profile; expect(wild).toEqual(NO_VISITS()); expect(read.runs.gisborne).toStrictEqual(newGame(5)); expect(read.photos).toEqual({});
     });
-    const photo = (marks: number, seed = 7) => ({ marks, seed, at: 3, close: true });
+    const photo = (marks: number, seed = 7) => ({ marks, seed, at: 3, close: true, place: 'gisborne' as const });
     it('the best picture of each kind, over all runs', () => {
       const run = (photos: GameState['wild']['photos']): GameState => { const state = newGame(5); state.wild = { ...state.wild, photos }; return state; }, once = withPhotos(newProfile(), run({ weka: photo(2), tui: photo(0) }));
       expect(once.photos).toEqual({ weka: photo(2), tui: photo(0) }); expect(withPhotos(once, run({ weka: photo(2, 9), tui: photo(0, 9) }))).toBe(once); expect(withPhotos(once, run({ weka: photo(3, 9) })).photos).toEqual({ weka: photo(3, 9), tui: photo(0) });

@@ -417,7 +417,7 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 .wild { display: block; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .visitor small { position: absolute; left: 0; bottom: calc(100% - 4px); padding: 2px 8px; border: 2px solid var(--ink); border-radius: 9px 11px 8px 10px; background: var(--paper); font-weight: 700; white-space: nowrap; pointer-events: none; }
 .photo .portrait { width: 130px; margin: 0 auto; }
-.view { position: relative; overflow: hidden; height: clamp(140px, 29vh, 300px); border: 2.5px solid var(--ink); border-radius: 12px 10px 13px 11px; background: linear-gradient(#cfe0dc 0 52%, #93ab62 52% 100%); }
+.view { position: relative; overflow: hidden; height: clamp(140px, 29vh, 300px); border: 2.5px solid var(--ink); border-radius: 12px 10px 13px 11px; background: var(--behind, none) bottom / 100% auto no-repeat, linear-gradient(#cfe0dc 0 52%, #93ab62 52% 100%); }
 .view > span { position: absolute; left: 50%; bottom: 3%; height: 58%; aspect-ratio: 1; transform: translateX(-50%); }
 .view.close > span { height: 88%; }
 .view.left > span { left: 0; }
