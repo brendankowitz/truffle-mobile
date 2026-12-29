@@ -79,7 +79,7 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 .dot { position: absolute; top: 4px; right: 3px; width: 12px; height: 12px; border-radius: 50%; background: var(--clay); border: 2px solid var(--paper); }
 .aim { flex: 1 0 100%; display: flex; align-items: center; gap: 9px; padding-right: 6px; font-size: calc(14px * var(--k)); white-space: nowrap; }
 .aim b { font-weight: 800; }
-@media (max-width: 340px) { .large .aim .meter { display: none; } }
+@media (max-width: 340px) { .large .aim .meter { display: none; } .large .head:not(.hunt) :is(.when, .cash) b { font-size: 19px; } .large .cash { padding: 0 4px !important; } }
 .below { position: absolute; right: 8px; }
 .tw .below { top: calc(var(--head, 92px) + 12px); bottom: auto; min-height: 44px; padding: 0 13px; border-radius: 10px 13px 11px 12px; border: 2.5px solid var(--ink); background: var(--paper); font-weight: 700; font-size: calc(15px * var(--k)); }
 /* Out of the flow while it says nothing, or it would take a gap of its own. */

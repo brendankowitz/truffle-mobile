@@ -740,3 +740,8 @@ for (const large of [false, true]) {
     });
   });
 }
+
+for (const width of [320, 340, 360]) for (const cash of [122_098, -112_345]) test(`the season and the money keep apart with large text: ${width}, ${cash}`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 568 }); await goOn(page, Object.assign(at('young'), { cash }), { settings: { ...newProfile().settings, large: true } });
+  expect(await page.evaluate(() => { const box = (what: string): DOMRect => { const words = document.createRange(); words.selectNodeContents(document.querySelector(what) ?? document.body); return words.getBoundingClientRect(); }; return box('.cash b').left - box('.when b').right; })).toBeGreaterThanOrEqual(10);
+});
