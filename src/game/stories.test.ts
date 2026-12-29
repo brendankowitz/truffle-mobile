@@ -121,6 +121,27 @@ describe('what comes of them', () => {
     }
     expect(now / 600).toBeCloseTo(STORY.raid.chance, 1); expect(next / 600).toBeCloseTo(STORY.raid.chance, 1); expect(answered(orchard(26, { takings: 10_000 }), 'visitors', 0).later).toEqual([]);
   });
+  it.each([['by hand', [{ type: 'sell' }, { type: 'end' }]], ['with the season', [{ type: 'end' }]]] as const)('what is lost on a later winter evening is a share of the winter that was just sold: %s', (_, commands) => {
+    for (const id of ['visitors', 'wet'] as const) {
+      let lost = 0;
+      for (let rng = 0; rng < 12; rng += 1) {
+        const state = orchard(27, { rng: rng * 7_919, takings: 100_000, sky: 'wet', crop: { black: 4, over: 0, unripe: 0, rival: 0, quality: 1, way: 'hire' }, start: 0, hunted: [0], seen: [id], lastEvent: 23, later: [{ id, choice: 1, since: 23, block: null }] });
+        for (const command of commands) { apply(state, command); if (state.phase === 'won') apply(state, { type: 'stay' }); }
+        if (state.phase === 'work') apply(state, { type: 'end' });
+        const bill = state.news.find(({ what }) => what === (id === 'wet' ? 'Rotten truffles' : 'Night visitors')); expect(state.takings).toBeLessThan(20_000); expect(state.takings).toBeGreaterThan(0);
+        if (id === 'wet') expect(bill).toBeDefined(); if (bill !== undefined) { lost += 1; expect(bill.amount).toBeCloseTo(-state.takings * (id === 'wet' ? STORY.wet.share : STORY.raid.share), -1); }
+      }
+      expect(lost).toBeGreaterThan(0);
+    }
+  });
+  it('nobody comes at night for a winter that brought nothing, and nothing rots', () => {
+    for (const id of ['visitors', 'wet'] as const) for (let rng = 0; rng < 40; rng += 1) {
+      const state = orchard(27, { rng: rng * 7_919, takings: 100_000, sky: 'wet', seen: [id], lastEvent: 23, later: [{ id, choice: 1, since: 23, block: null }] }), cash = state.cash;
+      // No basket has come home, so last winter's takings no longer count.
+      apply(state, { type: 'end' }); expect(state.takings).toBe(0); expect(state.tale).not.toContain('robbed'); expect(state.tale).not.toContain('rot'); if (id === 'visitors') expect(state.tale).toContain('spared');
+      expect(cash).toBeGreaterThan(0); expect(state.news.some(({ what }) => what === 'Night visitors' || what === 'Rotten truffles')).toBe(false);
+    }
+  });
   it('a deal at dusk is heard of one time in two, and driving on does good', () => {
     const drove = orchard(27, { reputation: 4 }); answered(drove, 'broker', 0); expect(good(drove, () => { expect(later(drove, 4)).toEqual(['heard']); })).toBe(STORY.fame);
     const tales = Array.from({ length: 400 }, (_, i) => { const state = answered(orchard(27, { rng: i * 7_919 }), 'broker', 1); return later(state, 4)[0]; }); expect(tales.filter((tale) => tale === 'talked').length / 400).toBeCloseTo(0.5, 1); expect(new Set(tales)).toEqual(new Set(['talked', 'quiet']));

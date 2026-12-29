@@ -30,8 +30,8 @@ const fame = (state: GameState, steps: number): void => { state.reputation = cla
 const after = (seasons: number) => (state: GameState, { since }: Owed): boolean => state.season >= since + seasons;
 const nextWinter = (state: GameState, { since }: Owed): boolean => state.season > since && winter(state);
 const loses = (state: GameState, what: string, share: number): void => { book(state, what, -state.takings * share); };
-/** Whether they come, and take what they take. */
-const raided = (state: GameState): boolean => { const come = roll(state) < STORY.raid.chance; if (come) loses(state, 'Night visitors', STORY.raid.share); return come; };
+/** Whether they come, and take what they take. Nobody comes for nothing. A share is always one of the winter sold last: as a season opens that is last year's, and on a winter's evening the one that has just been sold. */
+const raided = (state: GameState): boolean => { const come = roll(state) < STORY.raid.chance && state.takings > 0; if (come) loses(state, 'Night visitors', STORY.raid.share); return come; };
 
 export const STORIES: Readonly<Record<StoryId, Story>> = {
   gale: { label: 'inspired', books: 'The neighbours’ help', when: blew, answers: [

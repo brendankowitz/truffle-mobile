@@ -130,7 +130,7 @@ export const STORY_TALES = {
   page: 'The first truffle, and so the tin may be opened. There is money in it, and a page of Mags’s: “I knew that it would be you. Do not tell Ferris where.”',
   heardRight: 'Ferris listened well: his block was among the best this winter. He takes the stethoscope to dinner.',
   heardWrong: 'There was nothing out of the ordinary in the block that Ferris had named. The roots, he says, were joking.',
-  robbed: 'There were visitors in the night again, and what they took was worth a good slice of last winter.',
+  robbed: 'There were visitors in the night, and what they took was worth a good slice of this winter.',
   spared: 'There were new prints round the orchard this winter, but nobody came in.',
   heard: 'A restaurant has heard of the car park, and that you drove on. They think well of you.',
   quiet: 'Nobody has said a word about the car park. You have stopped listening for it.',
