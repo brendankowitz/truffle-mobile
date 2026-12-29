@@ -94,6 +94,6 @@ describe('the day that is kept', () => {
   it('is read from a save only where it is sound', () => {
     expect([whole(7), whole(-3), { ...whole(7), fields: [done({ grades: [], found: 0, worth: 0 })] }].map(isDaily)).toEqual([true, true, true]);
     const field = (more: object): unknown => ({ ...whole(7), fields: [{ ...done(), ...more }] });
-    for (const bad of [null, 7, [], { ...whole(7), day: 1.5 }, { ...whole(7), day: '7' }, { ...whole(7), kind: 0 }, { ...whole(7), fields: [] }, { ...whole(7), fields: [done(), done(), done(), done()] }, { ...whole(7), fields: {} }, { day: 7, kind: 1 }, field({ grades: ['gold'] }), field({ grades: 3 }), field({ lay: 1 }), field({ found: 401 }), field({ worth: 40_001 }), field({ best: 0, worth: 0 }), field({ of: null }), field({ found: -1 })]) expect(isDaily(bad), JSON.stringify(bad)).toBe(false);
+    for (const bad of [null, 7, [], { ...whole(7), day: 1.5 }, { ...whole(7), day: '7' }, { ...whole(7), day: 1e14 }, { ...whole(7), day: -1e14 }, { ...whole(7), kind: 0 }, { ...whole(7), fields: [] }, { ...whole(7), fields: [done(), done(), done(), done()] }, { ...whole(7), fields: {} }, { day: 7, kind: 1 }, field({ grades: ['gold'] }), field({ grades: 3 }), field({ lay: 1 }), field({ lay: 21 }), field({ lay: 1e12 }), field({ grades: [], worth: 0 }), field({ grades: [], found: 0 }), field({ found: 401 }), field({ worth: 40_001 }), field({ best: 0, worth: 0 }), field({ of: null }), field({ found: -1 })]) expect(isDaily(bad), JSON.stringify(bad)).toBe(false);
   });
 });

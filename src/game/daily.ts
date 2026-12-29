@@ -9,7 +9,7 @@ export const DAILY = {
   fields: 3,
   /** More than the 1 to 4 of an orchard: the fields are for the hunt alone. */
   truffles: 5,
-  /** A fair nose, not the best. At 0.8 the dog finds so much by itself that reading it hardly pays. */
+  /** A fair nose, not the best. At 0.8 the dog finds more by itself, and reading it pays less. */
   skill: 0.6,
   /** The rest of the dog. A whole morning, no mind of its own, and it never digs unasked. */
   drive: 4, steadiness: 4, stamina: 5, wander: 0, bite: 1, patient: true,
@@ -71,6 +71,10 @@ export function totalOf({ fields }: Pick<Daily, 'fields'>): Total {
 export type Went = 'poor' | 'fair' | 'good' | 'best';
 export const wentOf = (share: number): Went => (share >= 95 ? 'best' : share >= 70 ? 'good' : share >= 40 ? 'fair' : 'poor');
 
-const isField: Check = (value) => shape<FieldDone>({ grades: list(one(...ORDER)), lay: (n) => isWhole(n, 1), found: (n) => isWhole(n), of: (n) => isWhole(n), worth: (n) => isWhole(n), best: (n) => isWhole(n, 1) })(value) && isRecord(value) && Number(value['found']) <= Number(value['of']) && Number(value['worth']) <= Number(value['best']) && (value['grades'] as unknown[]).length <= Number(value['lay']);
+/** More than any kind of hunt will ever lay in a field. A save may hold anything, and each of them is a mark on the screen. */
+const MOST = 20;
+const isField: Check = (value) => shape<FieldDone>({ grades: list(one(...ORDER)), lay: (n) => isWhole(n, 1, MOST), found: (n) => isWhole(n), of: (n) => isWhole(n), worth: (n) => isWhole(n), best: (n) => isWhole(n, 1) })(value) && isRecord(value) && Number(value['found']) <= Number(value['of']) && Number(value['worth']) <= Number(value['best']) && (value['grades'] as unknown[]).length <= Number(value['lay']) && ((value['grades'] as unknown[]).length > 0 || (value['found'] === 0 && value['worth'] === 0));
+/** Whether a calendar goes that far. */
+const isDay: Check = (n) => Number.isSafeInteger(n) && !Number.isNaN(new Date(FIRST + Number(n) * LONG).getTime());
 /** Whether a save tells of a day. */
-export const isDaily = (value: unknown): value is Daily => shape<Daily>({ day: Number.isSafeInteger, kind: (n) => isWhole(n, 1), fields: (all) => list(isField)(all) && isWhole((all as unknown[]).length, 1, DAILY.fields) })(value);
+export const isDaily = (value: unknown): value is Daily => shape<Daily>({ day: isDay, kind: (n) => isWhole(n, 1), fields: (all) => list(isField)(all) && isWhole((all as unknown[]).length, 1, DAILY.fields) })(value);
