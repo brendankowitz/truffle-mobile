@@ -62,6 +62,12 @@ it('asks again in another run, and puts nothing off that was answered', async ()
   Object.assign(next, { season: 8 }); hives(next); next.farm.crowded = true; expect(game.asks).toBe('crowded');
   act(() => { game.openFarm('crowded'); game.do({ type: 'box' }); game.leaveFarm(); }); expect(next.farm.crowded).toBe(false); next.farm.crowded = true; expect(game.asks).toBe('crowded');
 });
+it('gives the focus back to what opened it, however far somebody went in, and to the advice where the question is answered', async () => {
+  const { game } = await at(8, (state) => { hives(state); state.farm.crowded = true; }), by = (id: string): void => { screen.getByTestId(id).focus(); tap(id); };
+  for (const id of ['stand', 'beside-0', 'asks']) { by(id); expect(screen.getByRole('heading', { level: 2 })).toHaveFocus(); tap('farm-back'); expect(id === 'asks' ? screen.getByTestId('advice') : screen.getByTestId(id), id).toHaveFocus(); }
+  act(() => { game.go('farm'); }); by('yard'); by('ask-crowded'); tap('farm-back'); expect(screen.getByTestId('yard')).toHaveFocus();
+  by('yard'); by('place-1'); tap('farm-back'); expect(screen.getByTestId('yard')).toHaveFocus();
+});
 it('ends a season whatever is asked', async () => { const { run } = await at(5, (state) => { hives(state); state.farm.frames = [...RIPE]; }); expect(screen.getByTestId('asks')).toBeVisible(); tap('end'); expect(run().phase).not.toBe('work'); });
 it('shows and says of every frame whether it is ripe, and takes what was taken', async () => {
   const { run } = await at(5, (state) => { hives(state); state.farm.frames = [...RIPE]; }); tap('asks');
