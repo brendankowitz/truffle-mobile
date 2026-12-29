@@ -18,7 +18,7 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 const RIPE = [true, false, true, true, false, true, true, false];
 async function at(season: number, set: (run: GameState) => void = () => undefined): Promise<{ readonly game: Game; readonly run: () => GameState }> {
   const run = newGame(5);
-  for (let guard = 0; (run.season < season || run.phase !== 'work') && guard < 90; guard += 1) for (const command of [{ type: 'end' }, { type: 'card', pick: 0 }, { type: 'answer', choice: 2 }, { type: 'guess', label: 'true' }, { type: 'goOn' }] as const) if (run.season < season || run.phase !== 'work') apply(run, command);
+  for (let guard = 0; (run.season < season || run.phase !== 'work') && guard < 90; guard += 1) for (const command of [{ type: 'end' }, { type: 'card', pick: 0 }, { type: 'answer', choice: 2 }, { type: 'answer', choice: 1 }, { type: 'guess', label: 'true' }, { type: 'goOn' }] as const) if (run.season < season || run.phase !== 'work') apply(run, command);
   run.wild.visit = null; set(run);
   const game = new Game(store({ run })); render(<App game={game} />); await screen.findByTestId('start'); tap('continue');
   return { game, run: () => { if (game.state === null) throw new Error('no run'); return game.state; } };

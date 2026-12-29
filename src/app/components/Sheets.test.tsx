@@ -4,7 +4,8 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { newDog } from '@game/cards';
 import type { Hunt } from '@game/hunt';
-import { COMPANIONS } from '@game/content';
+import { COMPANIONS, STORY_IDS } from '@game/content';
+import { begin, LABELS } from '@game/events';
 import { newGame } from '@game/newGame';
 import { saleOf } from '@game/money';
 import type { Cause } from '@game/replay';
@@ -18,6 +19,8 @@ import type { CardId } from '@game/cards';
 import { CAUSES, SKY_WORDS, TALES, THIN_FROM_THE_FIRST } from '../../story/endings';
 import { PLACE_WORDS } from '../../story/places';
 import { EVENT_WORDS, LABEL_WORDS } from '../../story/events';
+import { NAMED } from '../../story/stories';
+import { nameOf } from '@render/layout';
 import { App } from '../App';
 import { reach, StageStub, store, stubMedia, type Kept } from '../drive.testkit';
 import { Game, type Outing } from '../Game';
@@ -91,6 +94,17 @@ it.each(['pigs', 'wrong', 'cabbage'] as const)('tells of %s, hears the answer, a
   expect(Object.values(LABEL_WORDS)).toContain(screen.getByRole('heading', { level: 3 }).textContent);
   tap('goon');
   expect(state.event).toBeNull();
+});
+it.each(STORY_IDS)('tells of %s, with every answer, what came of it and what was true, and promises no word of it', async (id) => {
+  const { choices, title, outcomes, truth } = EVENT_WORDS[id], run = reach((s) => s.phase === 'work' && s.season === 20); run.event = null; begin(run, id); run.cash = 5_000; run.labour = 4;
+  const { state } = await at(run), { reputation } = state; expect(heading()).toBe(title); expect(screen.getAllByTestId(/^choice-/)).toHaveLength(choices.length);
+  const label = LABELS[id]; tap('choice-0'); wait(); const before = state.reputation, block = state.later.find((one) => one.id === id)?.block ?? null; expect(before).toBeGreaterThanOrEqual(reputation);
+  expect(document.querySelector('.came')).toHaveTextContent(`${outcomes[state.event?.outcome ?? ''] ?? 'none'}${block === null ? '' : ` ${NAMED[id] ?? 'none'} ${nameOf(block)}.`}`);
+  tap(`guess-${label}`); wait(); const said = screen.getByRole('dialog'); expect(said).toHaveTextContent(truth); expect(said).toHaveTextContent('You had it right.'); expect(said).not.toHaveTextContent('Word gets round'); expect(state.reputation).toBe(before);
+  expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent(LABEL_WORDS[label]); tap('goon'); expect(state.event).toBeNull();
+});
+it('tells in the evening what comes back', async () => {
+  const run = reach((s) => s.phase === 'evening'); run.tale = ['friends', 'page']; await at(run); expect(screen.getByText(TALES['friends'] ?? '')).toBeVisible(); expect(screen.getByText(TALES['page'] ?? '')).toBeVisible();
 });
 it('greys out an answer that cannot be paid for', async () => {
   const run = reach((s) => s.phase === 'event' && s.event?.id === 'pigs' && s.event.step === 'ask');

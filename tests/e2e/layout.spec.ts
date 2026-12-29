@@ -1,7 +1,8 @@
 /** Every screen and sheet on a tall phone and on a small one, with plain and with large text: all of it can be read, and reached with a thumb. */
 import type { Crop, GameState } from '../../src/game/state';
 import { expect, test, type Page } from '@playwright/test';
-import { BLOCKS, CONTRACTS, KINDS } from '@game/content';
+import { BLOCKS, CONTRACTS, KINDS, type StoryId } from '@game/content';
+import { begin } from '@game/events';
 import { newGame } from '@game/newGame';
 import { apply } from '@game/step';
 import { newProfile, openRun, type Profile } from '@progress/profile';
@@ -171,7 +172,7 @@ const justTested = (state: GameState): GameState => { for (const { known } of st
 function oldOrchard(): GameState {
   const state = newGame(9, undefined, 'plenty');
   for (const { id, known } of state.blocks) Object.assign(known, { roots: id < 14 ? { lo: 2, hi: 14, at: 0 } : { lo: 45, hi: 60, at: 0 }, rival: { lo: 0, hi: 5, at: 0 }, mating: { value: 50, at: 0 }, ph: { value: 7.8, at: 0, added: 0 } });
-  for (let guard = 0; state.season < 4 && guard < 60; guard += 1) for (const command of [{ type: 'end' }, { type: 'card', pick: 0 }, { type: 'answer', choice: 2 }, { type: 'guess', label: 'true' }, { type: 'goOn' }] as const) if (state.season < 4) apply(state, command);
+  for (let guard = 0; state.season < 4 && guard < 60; guard += 1) for (const command of [{ type: 'end' }, { type: 'card', pick: 0 }, { type: 'answer', choice: 2 }, { type: 'answer', choice: 1 }, { type: 'guess', label: 'true' }, { type: 'goOn' }] as const) if (state.season < 4) apply(state, command);
   return state;
 }
 
@@ -204,7 +205,7 @@ const bird = (known: boolean, ...taps: readonly string[]): Go => async (page, mo
 const HONEY = [true, false, true, true, false, true, true, false];
 /** The same run at the work of a later season, with nothing done until then. */
 const untilSeason = (run: GameState, season: number): GameState => {
-  for (let guard = 0; (run.season < season || run.phase !== 'work') && guard < 90; guard += 1) for (const command of [{ type: 'end' }, { type: 'card', pick: 0 }, { type: 'answer', choice: 2 }, { type: 'guess', label: 'true' }, { type: 'goOn' }] as const) if (run.season < season || run.phase !== 'work') apply(run, command);
+  for (let guard = 0; (run.season < season || run.phase !== 'work') && guard < 90; guard += 1) for (const command of [{ type: 'end' }, { type: 'card', pick: 0 }, { type: 'answer', choice: 2 }, { type: 'answer', choice: 1 }, { type: 'guess', label: 'true' }, { type: 'goOn' }] as const) if (run.season < season || run.phase !== 'work') apply(run, command);
   return run;
 };
 /** An orchard with something of the farm beside it, in a season that asks for something. */
@@ -213,7 +214,17 @@ const farmed = (season: number, change: (run: GameState) => void, ...taps: reado
   run.wild.visit = null; Object.assign(run.farm, { places: [{ what: 'hives', since: 4 }, null], boxes: 2 }); change(run);
   await goOn(page, run, more); for (const id of taps) await tap(page, id);
 };
+/** One of the smaller events, asked about in an orchard that bears, and gone on with by these taps. */
+const story = (id: StoryId, ...taps: readonly string[]): Go => async (page, more) => {
+  const run = at('tested'); run.wild.visit = null; run.cash = Math.max(run.cash, 5_000); run.labour = 4; begin(run, id);
+  await goOn(page, run, more); for (const tapped of taps) { await tap(page, tapped); await awake(page); }
+};
 const SCREENS = {
+  ...Object.fromEntries((['wet', 'bottle', 'guests', 'broker'] as const).map((id) => [`the event ${id}`, [`${sheet(EVENT_WORDS[id].title)} [data-testid=choice-1]`, story(id)]])) as Record<string, readonly [string, Go]>,
+  'an event with three answers': [`${sheet(EVENT_WORDS.lunch.title)} [data-testid=choice-2]`, story('lunch')],
+  'a block that somebody has named': [`${sheet(`${EVENT_WORDS.gaston.title}, what came of it`)} .came:has-text("He sits in block")`, story('gaston', 'choice-0')],
+  'what is true of an event': [`${sheet(`${EVENT_WORDS.guests.title}, what came of it`)} [data-testid=goon]`, story('guests', 'choice-0', 'guess-inspired')],
+  'an evening on which much comes back': ['.sheet:has-text("Gaston has gone home") [data-testid^=card-]', async (page, more) => { const run = at('evening'); run.tale = ['storm', 'friends', 'favour', 'gaston']; run.news = [{ what: 'Storm repairs', amount: -500 }, ...run.news]; await goOn(page, run, more); }],
   'the Farm tab with the stand': [`${FREE} .tiles:has([data-testid=yard])`, async (page, more) => { await farmed(8, () => undefined)(page, more); await tab(page, 'Farm'); }],
   'a question of the farm above the jobs': [`${FREE} [data-testid=asks]`, farmed(5, (run) => { run.farm.frames = [...HONEY]; })],
   'the farm stand': [`${sheet('The farm stand')} [data-testid=ask-shelf]`, async (page, more) => { await farmed(6, (run) => { run.farm.jars = 14; run.wild.photos.pukeko = { marks: 1, seed: 1, at: 1, close: false, place: 'gisborne' }; })(page, more); await page.getByTestId('stand').dispatchEvent('click'); }],

@@ -123,6 +123,8 @@ export const STORY_WORDS: Readonly<Record<StoryId, EventWords>> = {
     truth: 'We made this one up. Gaston would say the same of us.',
   },
 };
+/** What goes before the name of the block that somebody has picked out. */
+export const NAMED: Readonly<Partial<Record<StoryId, string>>> = { roots: 'It is block', gaston: 'He sits in block' };
 /** What comes back later. The ledger has the sums. */
 export const STORY_TALES = {
   friends: 'The neighbours remember their fence. They come after the storm with hammers and with friends, and your bill is the smaller for it.',
@@ -133,7 +135,7 @@ export const STORY_TALES = {
   tests: 'The people of the survey remember an honest answer. They have tested some of your roots for nothing.',
   printed: 'The survey is printed, with your answer in it. People who know your orchard have read it too.',
   favour: 'Trevor is here about that spare load. He calls it a favour. It is one that has to be paid for.',
-  page: 'The first truffle, and so the tin may be opened. There is money in it, and a page that Mags has kept for this day.',
+  page: 'The first truffle, and so the tin may be opened. There is money in it, and a page of Mags’s: “I knew that it would be you. Do not tell Ferris where.”',
   heardRight: 'Ferris listened well: his block was among the best this winter. He takes the stethoscope to dinner.',
   heardWrong: 'There was nothing out of the ordinary in the block that Ferris had named. The roots, he says, were joking.',
   robbed: 'There were visitors in the night again, and what they took was worth a good slice of last winter.',

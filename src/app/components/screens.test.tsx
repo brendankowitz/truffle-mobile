@@ -548,6 +548,12 @@ it('asks who goes looking and in which block', async () => {
   tap('setout');
   expect([state.hunted, game.way, game.chosen]).toEqual([[6], 'rake', null]);
 });
+it('says before a hunt which block Ferris heard, and where Gaston has eaten', async () => {
+  const winter = reach((s) => s.phase === 'work' && hasFruit(s) && s.hunted.length === 0 && s.labour >= 2); Object.assign(winter, { labour: 5, ferris: null });
+  winter.later = [{ id: 'roots', choice: 0, since: 8, block: 9 }]; const { state } = await at(winter, 'Kennel'); tap('way-rake'); expect(screen.getByText(`Ferris heard block ${nameOf(9)} hum.`)).toBeVisible();
+  state.later.push({ id: 'gaston', choice: 0, since: state.season, block: 6 }); state.hunted = [6]; tap('block-6');
+  expect(screen.getByText('Gaston was here first')).toBeVisible(); expect(screen.getByTestId('setout')).toBeDisabled(); expect(screen.queryByText(/hum\.$/)).toBeNull();
+});
 it('does not send anybody to a block that was searched already, or that is bare', async () => {
   const winter = reach((s) => s.phase === 'work' && hasFruit(s) && s.hunted.length === 0 && s.labour >= 2 && s.seen.includes('wrong'));
   Object.assign(winter, { cash: 1_000, labour: 5 });
