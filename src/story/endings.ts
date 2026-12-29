@@ -24,7 +24,7 @@ export const CAUSES: Readonly<Record<Cause, { readonly was: string; readonly cou
 /** Of trees that were there before the player: there was no nursery to ask, and no price to go by. */
 export const THIN_FROM_THE_FIRST = 'A root test in the first year tells you. From above, nothing does.';
 export const TALES: Readonly<Record<string, string>> = {
-  bigStorm: 'The storm takes the shed roof, two gates and a good part of the bank balance.', storm: 'A gale. Branches down, a gate off, $500 gone.', firstRing: 'There is a bare ring under one of the trees. The grass has simply given up. Dr Pip is delighted.', rings: 'More bare rings have come up overnight.',
+  bigStorm: 'The storm takes the shed roof, two gates and a good part of the bank balance.', storm: 'A gale. Branches down, a gate off, $500 to mend. Grown shelter trees halve that.', firstRing: 'There is a bare ring under one of the trees. The grass has simply given up. Dr Pip is delighted.', rings: 'More bare rings have come up overnight.',
   thirst: 'The trees went thirsty this summer. You will hear about it in winter.', unharvested: 'Truffle was left in the ground, and the restaurant was left waiting.', barren: 'There was nothing to dig this winter, and the restaurant was left waiting.',
 };
 export const SKY_WORDS = {
