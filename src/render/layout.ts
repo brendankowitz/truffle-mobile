@@ -64,14 +64,16 @@ export const nameOf = (id: number): string => `${'ABCDE'[Math.floor(id / ACROSS)
 export const PERCH = { size: 50, name: 26 } as const;
 /** The post that holds up the branch of a bird: how wide it is, how far its foot is in front of the bird's place, and how far up behind the branch it goes. In pixels of the screen, and all of it on the grass. */
 export const POST = { wide: 12, foot: 11, under: 4 } as const;
-/** Where its feet are on the screen: on the grass behind the blocks, as far to the left as the screen shows it and as the grass has room for a post, and never so that it covers a block. */
-export function perchOf(room: Room): Point {
+/** Where its feet are on the screen: on the grass behind the blocks, as far to the left as the screen shows it and as the grass has room for a post, and never so that it covers a block. Null while there is no land to see. */
+export function perchOf(room: Room): Point | null {
   const { x, y, scale } = fitOf(room), half = PERCH.size / 2, [backX = 0, backY = 0] = GRASS, leftX = GRASS[6] ?? 0, leftY = GRASS[7] ?? 0;
+  if (!(scale > 0)) return null;
   const at = Math.max((leftX + 40) * scale + x, half + 6), along = ((at - x) / scale - leftX) / (backX - leftX);
   let feet = y + (leftY + (backY - leftY) * along + 24) * scale;
   const covers = (across: number, down: number): boolean => blockAt({ x: (across - x) / scale, y: (down - y) / scale }) !== null;
   // Any of its edges, as a block can be smaller than it.
   const steps = Array.from({ length: 11 }, (_, i) => i * PERCH.size / 10);
-  while (steps.some((step) => covers(at - half + step, feet) || covers(at + half, feet - step) || covers(at - half, feet - step))) feet -= 1;
+  // Above the land there is no block, so that it ends there whatever happens.
+  while (feet > y - SLAB.h * scale && steps.some((step) => covers(at - half + step, feet) || covers(at + half, feet - step) || covers(at - half, feet - step))) feet -= 1;
   return { x: at, y: feet };
 }

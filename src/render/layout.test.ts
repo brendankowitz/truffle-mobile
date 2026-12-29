@@ -49,11 +49,15 @@ it('a label goes under its block rather than over the header, and over the butto
 });
 // On the smallest phone 94 and 339 are covered at most, which is the Farm in large text.
 it.each([[360, 640], [390, 844], [430, 932], [806, 900], [820, 1180], [1000, 700], [1280, 900]].flatMap(([w = 0, h = 0]) => [90, 113, 135].flatMap((top) => [150, 230, 300, h === 640 ? 340 : 360].map((bottom) => ({ w, h, top, bottom, near: true })))))('an animal at $w by $h, $top and $bottom covered, is on the screen and lets every block be tapped', (room) => {
-  const { x, y } = perchOf(room), { x: midX, y: midY, scale } = fitOf(room);
+  const { x, y } = perchOf(room) ?? { x: NaN, y: NaN }, { x: midX, y: midY, scale } = fitOf(room);
   expect(x - PERCH.size / 2).toBeGreaterThanOrEqual(4); expect(y - PERCH.size - PERCH.name).toBeGreaterThanOrEqual(room.top); expect(y).toBeLessThan(room.h - room.bottom);
   for (let across = 0; across <= PERCH.size; across += 2) for (let up = 0; up <= PERCH.size; up += 2) expect(blockAt({ x: (x - PERCH.size / 2 + across - midX) / scale, y: (y - up - midY) / scale })).toBeNull();
   // The post under a branch stands on the grass from top to bottom, and in front of no block. More is covered nowhere in the game than leaves 200 free.
   if (room.h - room.top - room.bottom < 180) return;
   const corners = GRASS.flatMap((along, i) => (i % 2 === 0 ? [{ x: along, y: GRASS[i + 1] ?? 0 }] : [])), onGrass = (at: { x: number; y: number }): boolean => corners.every((from, i) => { const to = corners[(i + 1) % corners.length] ?? from; return (to.x - from.x) * (at.y - from.y) - (to.y - from.y) * (at.x - from.x) > 0; });
   for (const side of [-POST.wide / 2, 0, POST.wide / 2]) for (const down of [-POST.under, 0, POST.foot]) { const at = { x: (x + side - midX) / scale, y: (y + down - midY) / scale }; expect(onGrass(at), `${side} ${down}`).toBe(true); expect(blockAt(at)).toBeNull(); }
+});
+it.each([[0, 0], [0, 844], [390, 0], [-1, 844]])('no animal has a place on a screen of %i by %i, unless there is land on it', (w, h) => {
+  for (const near of [true, false]) { const room = { w, h, top: 90, bottom: 300, near }, at = perchOf(room); expect(at === null).toBe(!(fitOf(room).scale > 0)); if (at !== null) expect([at.x, at.y].every(Number.isFinite)).toBe(true); }
+  expect(perchOf({ w: 390, h: 844, top: 90, bottom: 300, near: true, frame: { x: 0, y: 0, w: 0, h: 0 } })).toBeNull();
 });
