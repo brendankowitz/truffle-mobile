@@ -1,7 +1,7 @@
 /** The cards of the small farm: the stand and the two places, and what each season asks of them. */
 import { useRef, useState, type PointerEvent, type ReactElement } from 'react';
 import { FARM, THINGS, type Thing } from '@game/content';
-import { asksOf, backAt, canBox, costOf, isGrown, isSettled, mostKept, priceAt, tires, winterWorth, type Ask } from '@game/farm';
+import { asksOf, backAt, canBox, costOf, isGrown, isSettled, mostKept, priceAt, shelfPlan, tires, winterWorth, type Ask } from '@game/farm';
 import type { GameState } from '@game/state';
 import { nameOf } from '@render/layout';
 import { thingOf } from '@render/urls';
@@ -143,8 +143,7 @@ const Taken = ({ game, taken: { ripe, open } }: { readonly game: Game; readonly 
 );
 function Shelf({ game, state }: Props): ReactElement {
   const { jars } = state.farm, most = mostKept(state);
-  const way = (keep: number): { readonly now: number; readonly later: number } => { const now = Math.min(jars - keep, FARM.sold); return { now, later: Math.min(jars - now, FARM.sold) }; };
-  const worth = (keep: number): string => { const { now, later } = way(keep); return [now > 0 ? `${dollars(now * FARM.honey)} now` : '', later > 0 ? `${dollars(winterWorth(later, 0))} to ${dollars(winterWorth(later, Infinity))} in winter` : ''].filter((one) => one !== '').join(', '); };
+  const worth = (keep: number): string => { const { now, later } = shelfPlan(state, keep); return [now > 0 ? `${dollars(now * FARM.honey)} now` : '', later > 0 ? `${dollars(winterWorth(later, 0))} to ${dollars(winterWorth(later, Infinity))} in winter` : ''].filter((one) => one !== '').join(', '); };
   const choose = (keep: number): void => { game.do({ type: 'shelf', keep }); game.leaveFarm(); };
   return (
     <Sheet title={count(jars, 'jar of honey', 'jars of honey')} kicker="The stand" name="yard">

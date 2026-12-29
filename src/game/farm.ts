@@ -68,10 +68,12 @@ export const winterWorth = (jars: number, kg: number): number => { const along =
 export const canStock = ({ season, farm }: GameState): boolean => seasonOf(season) === 'autumn' && farm.jars > 0 && !farm.minded;
 /** The most that can be kept, so that all is sold by the end of the winter. */
 export const mostKept = ({ farm }: GameState): number => Math.min(farm.jars, FARM.sold);
+/** How many jars go now and how many in winter, when so many are kept. */
+export const shelfPlan = ({ farm }: GameState, keep: number): { readonly now: number; readonly later: number } => { const now = Math.min(farm.jars - keep, FARM.sold); return { now, later: Math.min(farm.jars - now, FARM.sold) }; };
 export function stock(state: GameState, keep: number): void {
   if (!canStock(state) || !isWhole(keep, 0, mostKept(state))) return;
   state.farm.minded = true;
-  sellJars(state, state.farm.jars - keep, (sold) => sold * FARM.honey);
+  sellJars(state, shelfPlan(state, keep).now, (sold) => sold * FARM.honey);
 }
 /** Whether the sheep can go on the orchard, and on which blocks. */
 export const canGraze = (state: GameState): boolean => seasonOf(state.season) === 'spring' && has(state, 'sheep') && !state.farm.grazed && state.blocks.some(({ tree }) => tree !== null);
