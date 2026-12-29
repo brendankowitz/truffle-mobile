@@ -66,6 +66,11 @@ it.each([[0, 0], [0, 844], [390, 0], [-1, 844]])('no animal has a place on a scr
 it.each([[320, 568, 90, 294, 'name'], [320, 568, 94, 303, 'name'], [320, 568, 94, 386, 'none'], [360, 560, 90, 308, 'name'], [360, 560, 94, 335, 'animal'], [667, 375, 90, 291, 'none'], [844, 390, 94, 307, 'none']])('an animal at %i by %i, %i and %i covered, is shown as far as there is room under the header: %s', (w, h, top, bottom, shows) => {
   const at = perchOf({ w, h, top, bottom, near: true }); expect(at === null ? 'none' : at.named ? 'name' : 'animal').toBe(shows);
 });
+it('an animal whose feet would be under the jobs is not shown, however much room there is above it', () => {
+  // The land is told by its frame, and the jobs lie over it.
+  const room: Room = { w: 390, h: 844, top: 90, bottom: 300, near: true, frame: { x: 0, y: 90, w: 390, h: 454 } }, feet = perchOf(room)?.y ?? NaN;
+  expect(feet).toBeGreaterThan(200); expect(perchOf({ ...room, bottom: 844 - Math.floor(feet) + 2 })).toBeNull(); expect(perchOf({ ...room, bottom: 844 - Math.ceil(feet) - 1 })?.y).toBe(feet);
+});
 it('an animal and its name are never under the header, nor its feet under the jobs, on any screen', () => {
   for (let w = 300; w <= 900; w += 60) for (let h = 360; h <= 900; h += 36) for (const top of [90, 94, 135]) for (let bottom = 150; bottom <= 400; bottom += 25) {
     const at = perchOf({ w, h, top, bottom, near: true }); if (at === null) continue;
