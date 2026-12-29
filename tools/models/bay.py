@@ -1,8 +1,10 @@
-"""The second orchard, in the Bay of Plenty: planted long ago, and left to itself. A draft, which the game does not load yet.
+"""The second orchard, in the Bay of Plenty: planted long ago, and left to itself.
 
-The slab, the blocks and the buildings have the same places and sizes as at Gisborne, and the pictures the same names, so
-that they can be laid over a copy of design/art to look at them.
-Usage: bay.py <out dir> <land:old | land:kept | sky:old | sky:kept | tile | block:name> ...
+Its pictures are called plenty-<name>, by the name of Gisborne's that each of them stands for; the slab, the blocks and the
+buildings have the same places and sizes. What it has on top of that: the land as it was found (plenty-land-old-<season>),
+the long grass on its blocks (plenty-tile-old-<season>), and blocks of old trees (plenty-old-<tree>-<which>-<season>), where
+<which> says how much still stands, from 0 to 3.
+Usage: bay.py <out dir> <land:season | land-old:season | sky:season | tile-old:season | old:tree-which-season> ...
 
 The cut follows the profile of Te Puke sandy loam in "Soils of the Bay of Plenty", volume 1: black and crumbly on top, then
 one shower of volcanic ash on another, from yellowish to reddish brown, with something paler under them.
@@ -13,8 +15,12 @@ import press, trees
 from land import HX, HY, W, H, OX, OY, FX, FY, caravan, layer, shed
 from living import over, save, W as SKY_W, H as SKY_H, BACK
 
-SEASON = {'old': 'spring', 'kept': 'summer'}
-GRASS = {'old': '#7f9f52', 'kept': '#93ab55'}
+GRASS = {'spring': '#93ab55', 'summer': '#a3ab58', 'autumn': '#97a052', 'winter': '#8b9f6a'}
+# Nobody mows it: the ground, the long grass on it, single blades and their ears.
+LONG = {
+    'spring': ('#7f9f52', ('#8fb350', '#9cbc5a', '#86aa4b'), '#b7cc74', '#cbb57c'), 'summer': ('#939f52', ('#a9b05a', '#b6b866', '#9aa652'), '#cfc67e', '#d9c288'),
+    'autumn': ('#8c9450', ('#a2a254', '#b0a65c', '#939a4e'), '#c9b872', '#c3a468'), 'winter': ('#7d9160', ('#8ea168', '#9aab74', '#829860'), '#b5bd8c', '#b9ab86'),
+}
 BUSH = ('#4f7442', '#5d8449', '#44663d')
 BLADES = ('#7c9f4a', '#97b45a', '#b3c06c')
 
@@ -25,12 +31,12 @@ def tuft(x, y, z, high, r, n=5, thick=.015):
         tube([(x + r.uniform(-.02, .02), y + r.uniform(-.02, .02), z), (x + lean * .35 * math.cos(a), y + lean * .35 * math.sin(a), z + up * .7), tip], thick, col, tip=.3)
         if r.random() < .05: ball(.015, tip, '#d8cf98', (1, 1, 2.0))
 
-def swell(x, y, z, wide, high, r, blades=3):
+def swell(x, y, z, wide, high, r, blades=3, season='spring'):
     """Long grass as one sees it from above: a soft swell that has fallen over, with only a few blades and ears that stand out."""
-    ball(wide, (x, y, z), r.choice(('#8fb350', '#9cbc5a', '#86aa4b')), (1.3, 1.15, high / wide), rough=.10, size=.5, seed=x * 7 + y * 3)
+    _, mounds, blade, straw = LONG[season]; ball(wide, (x, y, z), r.choice(mounds), (1.3, 1.15, high / wide), rough=.10, size=.5, seed=x * 7 + y * 3)
     for _ in range(blades):
         a, far = r.uniform(0, math.tau), wide * r.uniform(.2, .9); px, py = x + far * math.cos(a), y + far * math.sin(a); up = high + r.uniform(.04, .09); ear = r.random() < .4
-        tube([(px, py, z), (px + .015, py - .01, z + up * .7), (px + .04, py - .02, z + up * (1.4 if ear else 1))], .010, '#cbb57c' if ear else '#b7cc74', tip=.6 if ear else .4)
+        tube([(px, py, z), (px + .015, py - .01, z + up * .7), (px + .04, py - .02, z + up * (1.4 if ear else 1))], .010, straw if ear else blade, tip=.6 if ear else .4)
 
 def cabbage_tree(x, y, high, r):
     """A bare stem that forks, and a round head of stiff leaves on each end."""
@@ -65,8 +71,8 @@ def belt(points, r, kept):
         cyl(.03, .2, (x, y, 0), '#5a4635', n=8)
         ball(.17, (x, y, h * .53), BUSH[i % 3], (1, 1, h * 2.9), rough=.12 if kept else .3, size=.4, seed=i + 2)
 
-def land(out, how):
-    reset(); r = random.Random(8); kept = how == 'kept'; g = GRASS[how]; stage(W, H, OX, OY, ground=False)
+def land(out, season, kept=True):
+    reset(); r = random.Random(8); g = GRASS[season] if kept else LONG[season][0]; stage(W, H, OX, OY, ground=False)
     cuts = ((-.10, 0, g, .02, 0), (-.40, -.10, '#33291f', .06, .02), (-.56, -.40, '#c08a48', .08, .06), (-.90, -.56, '#a3622f', .13, .08), (-1.20, -.90, '#80482a', .19, .13), (-1.50, -1.20, '#d3bd9d', .30, .19))
     for z0, z1, col, i0, i1 in cuts: layer(z0, z1, col, r, i0, i1)
     def cut(a, z, side, off=0.0): back = .03 + max(0, -z - .3) * .20 - off; return (HX - back, a * HY * .95, z) if side else (a * HX * .95, -HY + back, z)
@@ -99,72 +105,76 @@ def land(out, how):
         x, y = r.uniform(-HX, HX) * .985, r.uniform(-HY, HY) * .985
         if abs(x) < 2.06 and abs(y) < 2.56: continue
         if kept: tuft(x, y, 0, .08, r, 3)
-        else: swell(x, y, -.01, r.uniform(.06, .13), r.uniform(.05, .09), r, r.choice((0, 1, 1, 2)))
+        else: swell(x, y, -.01, r.uniform(.06, .13), r.uniform(.05, .09), r, r.choice((0, 1, 1, 2)), season)
     # It hangs over the edge.
     for _ in range(0 if kept else 90):
         side = r.random() < .5; x, y, _z = cut(r.uniform(-1, 1), -.02, side, .04); n = (1, 0) if side else (0, -1)
-        tube([(x - n[0] * .06, y - n[1] * .06, .01), (x + n[0] * .04, y + n[1] * .04, .05), (x + n[0] * .08, y + n[1] * .08, -r.uniform(.05, .16))], .011, r.choice(BLADES), tip=.3)
-    pull(f'{out}/land-{SEASON[how]}.png', W, H, shadow=0, seed=3)
+        tube([(x - n[0] * .06, y - n[1] * .06, .01), (x + n[0] * .04, y + n[1] * .04, .05), (x + n[0] * .08, y + n[1] * .08, -r.uniform(.05, .16))], .011, LONG[season][2], tip=.3)
+    pull(f'{out}/plenty-land-{"" if kept else "old-"}{season}.png', W, H, shadow=0, seed=3)
 
-def tile(out):
-    """What lies on a block that nobody has mown."""
+def tile(out, season):
+    """What lies on a block of old trees that nobody has mown."""
     reset(); r = random.Random(5); w, h = 92, 60; stage(w, h, 46, 30, ground=False); s = .455
-    prism([(-s, -s), (s, -s), (s, s), (-s, s)], .02, (0, 0, 0), '#86a94e')
+    prism([(-s, -s), (s, -s), (s, s), (-s, s)], .02, (0, 0, 0), LONG[season][1][2])
     # All the grass of the block is here, as on a tree's own picture each blade would get the thick outline of a tree.
-    for _ in range(44): swell(r.uniform(-.35, .35), r.uniform(-.35, .35), .02, r.uniform(.06, .10), r.uniform(.02, .035), r, 3)
+    for _ in range(44): swell(r.uniform(-.35, .35), r.uniform(-.35, .35), .02, r.uniform(.06, .10), r.uniform(.02, .035), r, 3, season)
     # Last year's leaves, blown together under the trees.
     for _ in range(46): x, y = r.choice(trees.SPOTS); ball(r.uniform(.012, .024), (x + r.gauss(0, .07), y + r.gauss(0, .07), .05), r.choice(('#a5835a', '#8d6b48', '#b8956a')), (1.3, 1, .4))
-    pull(f'{out}/tile-weedy.png', w, h, shadow=0, seed=11)
+    pull(f'{out}/plenty-tile-old-{season}.png', w, h, shadow=0, seed=11)
 
-# What stands on a block, by the name of the picture that it is laid over: kind, size, and how far from its place in the row.
-BLOCKS = {
-    'hazel-0': [('stump', 0)], 'oak-0': [('hazel', .40), None, None, ('bramble', 0)],
-    'hazel-1': [('hazel', .66), None, ('dead', .60), ('hazel', .50)], 'hazel-2': [('hazel', .80), ('hazel', .56), None, ('hazel', .72), ('hazel', .60)], 'hazel-3': [('hazel', .74), ('hazel', .82), ('hazel', .64), ('hazel', .78), ('hazel', .70)],
-    'oak-1': [None, None, ('oak', .86), ('stump', 0)], 'oak-2': [('oak', .78), ('hazel', .52), None, None, ('oak', .70)], 'oak-3': [('oak', .72), ('dead', .62), ('oak', .82), ('oak', .62)],
+# What stands on each of the five places of a block: a living tree or a dead one, by its size, a stump or nothing.
+OLD = {
+    'hazel': [['stump', None, .46, None, None], [.66, None, 'dead', .50, None], [.80, .56, None, .72, .60], [.74, .82, .64, .78, .70]],
+    'oak': [[None, 'stump', None, None, .48], [None, None, .86, 'stump', None], [.78, 'dead', None, None, .70], [.72, None, .82, .62, .66]],
 }
-def block(out, name):
-    """Trees of thirty years and more. Some have died, some have sown themselves, and nobody mows between them."""
-    trees.LEAF['hazel']['spring'], trees.LEAF['oak']['spring'] = '#86a94e', '#5a7f40'; trees.BARK['hazel'], trees.BARK['oak'] = '#a39a86', '#8f8674'  # Grey with lichen.
-    reset(); r = random.Random(name); stage(110, trees.H, trees.OX, trees.OY)
-    for spot, one in zip(trees.SPOTS, BLOCKS[name] + [None] * 5):
-        x, y = (v + r.uniform(-.06, .06) for v in spot)
-        if one is None:
-            continue
-        kind, size = one
-        if kind == 'stump': cyl(.075, .10, (x, y, 0), '#7b6853', r2=.06, n=14); cyl(.055, .012, (x, y, .10), '#cbb48c', n=14); ball(.045, (x + .05, y - .05, .05), '#7f9148', rough=.3)
-        elif kind == 'bramble':
-            for i in range(4): ball(.09, (x + r.uniform(-.09, .09), y + r.uniform(-.09, .09), .06), BUSH[i % 3], (1.2, 1.2, .8), rough=.4, size=.4, seed=i)
-        elif kind == 'dead': trees.tree(x, y, size, r, 'oak', 'winter')
-        else: trees.tree(x, y, size, r, kind, 'spring')
-    pull(f'{out}/{name}-spring.png', 110, trees.H, seed=5)
+def old(out, name):
+    """Trees of thirty years and more. Some have died and some were felled, and the bark of all is grey with lichen."""
+    kind, which, season = name.split('-'); reset(); r = random.Random(f'{kind}{which}'); stage(110, trees.H, trees.OX, trees.OY)
+    trees.LEAF['hazel'].update(spring='#86a94e', summer='#6c9442'); trees.LEAF['oak'].update(spring='#5a7f40', summer='#3f6a3a'); trees.BARK.update(hazel='#a39a86', oak='#8f8674')
+    for spot, one in zip(trees.SPOTS, OLD[kind][int(which)]):
+        # Every place throws the same dice in every season, so that each tree stays where it is and as it is.
+        x, y = (v + r.uniform(-.06, .06) for v in spot); own = random.Random(r.random())
+        if one == 'stump': cyl(.075, .10, (x, y, 0), '#7b6853', r2=.06, n=14); cyl(.055, .012, (x, y, .10), '#cbb48c', n=14); ball(.045, (x + .05, y - .05, .05), '#7f9148', rough=.3)
+        elif one == 'dead':
+            # A bare oak still has leaves that cling to it. This one has none.
+            leaves, trees.ball = trees.ball, lambda *_, **__: None; trees.tree(x, y, .60, own, 'oak', 'winter'); trees.ball = leaves
+        elif one is not None: trees.tree(x, y, one, own, kind, season)
+    pull(f'{out}/plenty-old-{name}.png', 110, trees.H, seed=5)
 
-def sky(out, how):
+# The sky above and below, the far and the near forest, pasture, mist, and how much of it there is.
+SKIES = {
+    'spring': ('#c9d3ce', '#eceee3', '#a3bbb0', '#557b56', '#b3c476', '#d8e6f0', 1), 'summer': ('#bcd8dc', '#f0eed6', '#8fb09a', '#5d8456', '#b9c472', '#eaf0ea', .35),
+    'autumn': ('#d3d5c6', '#f0e9d6', '#a5b5a2', '#5f7a50', '#c0b96e', '#dde6ec', .8), 'winter': ('#bccad2', '#e8ebea', '#a2b4b6', '#54706a', '#a9b68a', '#d8e4ee', .9),
+}
+def sky(out, season):
     """Long, level ranges in dark forest, with tongues of pasture in it. In the morning mist fills the valleys, and each range is fainter than the one before."""
-    kept = how == 'kept'; top, low, far, near, field, white = (np.array(rgb(c)) for c in (('#bcd8dc', '#f0eed6', '#8fb09a', '#5d8456', '#b4c878', '#eef0de') if kept else ('#c9d3ce', '#eceee3', '#a3bbb0', '#557b56', '#b3c476', '#e6eeec')))
+    *colours, much = SKIES[season]; top, low, far, near, field, white = (np.array(rgb(c)) for c in colours)
     ink_ = np.array(rgb(INK)); yy, xx = np.mgrid[0:SKY_H, 0:SKY_W].astype(np.float32); wob = press._wobble(SKY_H, SKY_W, 90, 3); x = xx[0]
     t = smooth(.40, .60, yy / 900 + np.sin((yy + wob * 26) * math.tau / 17) * .24 + wob * .05)[..., None]
-    Image.fromarray(((top * (1 - t) + low * t)[:BACK].clip(0, 1) * 255).round().astype(np.uint8)).save(f'{out}/sky-{SEASON[how]}-back.png')
+    Image.fromarray(((top * (1 - t) + low * t)[:BACK].clip(0, 1) * 255).round().astype(np.uint8)).save(f'{out}/plenty-sky-{season}-back.png')
     hills = np.zeros((SKY_H, SKY_W, 4)); rough = np.random.default_rng(6)
     for i, (y0, amp, tall) in enumerate(((372, 46, 5), (492, 40, 8), (640, 34, 12))):
         ridge = y0 + amp * (np.sin(x / (230 + 40 * i) + i * 2.4 + 2.2) + .30 * np.sin(x / (61 + 9 * i) + i) + .12 * np.sin(x / 23 + i * 2))
-        slope = smooth(-.05, .30, press._wobble(SKY_H, SKY_W, 150 + 40 * i, 21 + i) + .35 * np.sin((xx * .9 + yy * 1.6) / (105 + 20 * i) + i * 2) - .06)
+        slope = smooth(.04, .20, press._wobble(SKY_H, SKY_W, 150 + 40 * i, 21 + i) + .35 * np.sin((xx * .9 + yy * 1.6) / (105 + 20 * i) + i * 2) - .06)
         # Crowns of all sizes stand along the forest, and none along the pasture.
         crowns, at = np.zeros(SKY_W), -10.0
         while at < SKY_W:
             wide = rough.uniform(.7, 2.0) * tall; crowns = np.maximum(crowns, rough.uniform(.5, 1.1) * tall * np.sqrt(np.clip(1 - ((x - at) / wide) ** 2, 0, 1))); at += wide * rough.uniform(.8, 1.5)
         open_ = slope[np.clip(ridge + 14, 0, SKY_H - 1).astype(int), np.arange(SKY_W)]
-        below = yy - (ridge - crowns * (1 - open_))[None, :]; wood = far * (1 - i / 2) + near * (i / 2); grass_ = wood * (.35 - .1 * i) + field * (.65 + .1 * i)
+        below = yy - (ridge - crowns * (1 - open_))[None, :]; slope = np.maximum(slope, smooth(6, 60, below + wob * 34 + 14 * np.sin(xx / 37))) if i == 2 else slope; wood = far * (1 - i / 2) + near * (i / 2); grass_ = wood * (.35 - .1 * i) + field * (.65 + .1 * i)
         cut = np.sin((yy * .9 + xx * (.35 if i % 2 else -.35) + wob * 16) * math.tau / 15)
         lines = (smooth(-.1, .15, cut - .35 - below / 520) * (1 - slope) + smooth(-.1, .15, cut - .85) * slope)[..., None] * (.14, .22, .26)[i]
         body = (wood * (1 - slope[..., None]) + grass_ * slope[..., None]) * (1 - lines) + ink_ * lines
         # The mist is cut like all the rest: in strokes that lie level.
-        depth = (60, 78, 150)[i] * (1.5 if kept else (.80, .85, 1.25)[i]); veil = smooth(.30, .70, below / depth + np.sin((yy + wob * 20) * math.tau / 13) * .16 + wob * .22 - .10)[..., None] * (.40 if kept else (.92, .88, .62)[i])
+        depth = (60, 78, 150)[i] * (.80, .85, 1.25)[i] * (1.8 - .8 * much); veil = smooth(.30, .70, below / depth + np.sin((yy + wob * 20) * math.tau / 13) * .16 + wob * .22 - .10)[..., None] * (.92, .88, .62)[i] * much
         body = body * (1 - veil) + white * veil
         edge = (ink_ * .45 + wood * .55, ink_ * .75 + wood * .25, ink_)[i]
         hills = over(over(hills, body, smooth(-1, 1, below)), edge, smooth(3.4, 1.3, np.abs(below)) * (.55, .8, 1)[i])
-    save(f'{out}/hills-{SEASON[how]}.png', over(hills, np.array(rgb('#dfe3cc')), smooth(760, 1150, yy)))
+    save(f'{out}/plenty-hills-{season}.png', over(hills, np.array(rgb('#dfe3cc')), smooth(760, 1150, yy)))
 
 if __name__ == '__main__':
     out = sys.argv[1]
     for name in sys.argv[2:]:
-        kind, _, rest = name.partition(':'); {'land': land, 'sky': sky, 'block': block}[kind](out, rest) if rest else tile(out)
+        kind, _, rest = name.partition(':')
+        if kind == 'land-old': land(out, rest, kept=False)
+        else: {'land': land, 'sky': sky, 'tile-old': tile, 'old': old}[kind](out, rest)
