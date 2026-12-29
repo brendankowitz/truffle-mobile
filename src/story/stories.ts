@@ -19,7 +19,7 @@ export const STORY_WORDS: Readonly<Record<StoryId, EventWords>> = {
   },
   pigeon: {
     title: 'The drunk pigeon', who: 'pip',
-    told: ['“Don’t step back. There’s a kererū behind you, and it can’t get up.”', 'It has been at fruit that lay in the sun too long. It looks at you as if you were several people.'],
+    told: ['“Don’t step back. There’s a kererū behind you, and it can’t get up.”', 'It has been at fruit that lay in the sun too long. Now it sits in the grass, and does not mind who comes near.'],
     choices: [{ label: 'Drive it to the bird rescue', does: '$40' }, { label: 'Let it sleep', does: 'Costs nothing. Everybody keeps away from the tree' }],
     outcomes: { first: 'It sits in a box on the passenger seat all the way, and is signed in under your name.', second: 'You put up a rope and go on tiptoe. Towards evening it flies off by itself.' },
     truth: 'It happens. Kererū do get drunk on fruit that has begun to ferment, and a rescue centre in Northland nurses them until they can fly.',
@@ -41,7 +41,7 @@ export const STORY_WORDS: Readonly<Record<StoryId, EventWords>> = {
   load: {
     title: 'Trevor’s spare load', who: 'trevor',
     told: ['“It’s a spare. It fell off nothing.”', 'There is a trailer of lime at the gate. There is no paper with it, and Trevor is in a hurry.'],
-    choices: [{ label: 'Take it', does: '$50. The three sourest blocks get a little sweeter' }, { label: 'No, thank you', does: 'Costs nothing' }],
+    choices: [{ label: 'Take it', does: '$50. The three sourest blocks get a little sweeter. He will want a favour' }, { label: 'No, thank you', does: 'Costs nothing' }],
     outcomes: { first: 'It goes on before breakfast. “You’ll do the same for me one day,” says Trevor, and it sounds like a date.', second: 'Trevor drives on. An hour later the trailer is at the gate next door.' },
     truth: 'We made this one up. Trevor would like that to be known.',
   },
@@ -104,7 +104,7 @@ export const STORY_WORDS: Readonly<Record<StoryId, EventWords>> = {
   bottle: {
     title: 'Your name on the bottle', who: 'okafor',
     told: ['“It is truffle oil. I have read the back. There is no truffle in it.”', 'Somebody wants your name for the front, in gold. They have brought the money and a very small spoon.'],
-    choices: [{ label: 'No', does: 'Costs nothing' }, { label: 'Yes', does: '$600 for you' }],
+    choices: [{ label: 'No', does: 'Costs nothing' }, { label: 'Yes', does: '$600 for you. Somebody may read the back' }],
     outcomes: { first: 'They leave the spoon.', second: 'It looks very fine on the shelf. You hope that nobody turns it round.' },
     truth: 'This bottle is made up, but nearly all truffle oil gets its taste from a single flavour made in a factory.',
   },

@@ -224,7 +224,7 @@ const SCREENS = {
   'an event with three answers': [`${sheet(EVENT_WORDS.lunch.title)} [data-testid=choice-2]`, story('lunch')],
   'a block that somebody has named': [`${sheet(`${EVENT_WORDS.gaston.title}, what came of it`)} .came:has-text("He sits in block")`, story('gaston', 'choice-0')],
   'what is true of an event': [`${sheet(`${EVENT_WORDS.guests.title}, what came of it`)} [data-testid=goon]`, story('guests', 'choice-0', 'guess-inspired')],
-  'an evening on which much comes back': ['.sheet:has-text("Gaston has gone home") [data-testid^=card-]', async (page, more) => { const run = at('evening'); run.tale = ['storm', 'friends', 'favour', 'gaston']; run.news = [{ what: 'Storm repairs', amount: -500 }, ...run.news]; await goOn(page, run, more); }],
+  'an evening on which much comes back': ['.sheet:has-text("Gaston has gone home") [data-testid=card-0]', async (page, more) => { const run = at('evening'); run.tale = ['storm', 'friends', 'favour', 'gaston']; run.news = [{ what: 'Storm repairs', amount: -500 }, ...run.news]; await goOn(page, run, more); }],
   'the Farm tab with the stand': [`${FREE} .tiles:has([data-testid=yard])`, async (page, more) => { await farmed(8, () => undefined)(page, more); await tab(page, 'Farm'); }],
   'a question of the farm above the jobs': [`${FREE} [data-testid=asks]`, farmed(5, (run) => { run.farm.frames = [...HONEY]; })],
   'the farm stand': [`${sheet('The farm stand')} [data-testid=ask-shelf]`, async (page, more) => { await farmed(6, (run) => { run.farm.jars = 14; run.wild.photos.pukeko = { marks: 1, seed: 1, at: 1, close: false, place: 'gisborne' }; })(page, more); await page.getByTestId('stand').dispatchEvent('click'); }],
