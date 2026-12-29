@@ -331,7 +331,7 @@ const visited = async (page: Page, kind: Kind): Promise<void> => { const run = n
 test('all the wild animals are fetched with the first that comes, and another kind then comes without a net', async ({ page, site, context }) => {
   await page.goto(site.url); await title(page); await kept(page); expect(await pictures(page)).toBe(0); expect(site.asked.filter((name) => name.includes('wild-'))).toEqual([]);
   await visited(page, 'weka'); await page.reload(); await title(page); await tap(page, 'continue'); await expect(page.getByTestId('visitor').locator('img')).toBeVisible();
-  const all = listed('wild'); expect(all).toBe(KINDS.length * 5 + PLACE_IDS.length); await expect.poll(() => pictures(page), { timeout: 60_000 }).toBe(all);
+  const all = listed('wild'); expect(all).toBe(KINDS.length * 5 + PLACE_IDS.length + 1); await expect.poll(() => pictures(page), { timeout: 60_000 }).toBe(all);
   await page.close(); site.down = true;
   const again = await context.newPage(); await visited(again, 'pukeko'); await again.goto(site.url); await title(again); await tap(again, 'continue');
   await tap(again, 'visitor'); await tap(again, 'aim');

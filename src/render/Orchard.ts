@@ -6,7 +6,7 @@ import type { Block, GameState } from '@game/state';
 import type { Art } from './art';
 import { Heavens } from './Heavens';
 import { growthOf, isWild, sizeOf, tileOf, treeOf, wildLand } from './framed';
-import { BACK_TO_FRONT, fitOf, goesUnder, HALF, limeOn, perchOf, placeOf, rootsOf, type Point, type Room } from './layout';
+import { BACK_TO_FRONT, fitOf, goesUnder, HALF, limeOn, perchOf, placeOf, rootsOf, type Perch, type Point, type Room } from './layout';
 import { Beside } from './Beside';
 import { Life, type Moment } from './life';
 import { Passing } from './Passing';
@@ -157,7 +157,7 @@ export class Orchard {
   /** And back: the middle of a block on the screen, how far it is from there to its top corner, and whether its label goes under it. */
   spotOf(id: number): Spot { const { scale, position } = this.#world, { h, top, bottom } = this.#room, at = placeOf(id), y = position.y + at.y * scale.y, up = HALF.h * scale.y; return { x: position.x + at.x * scale.x, y, up, under: goesUnder(y - up - top, h - bottom - y - up) }; }
 
-  perch(): Point { return perchOf(this.#room); }
+  perch(): Perch | null { return perchOf(this.#room); }
 
   /** Returns the season that is on the picture, which behind the title need not be the one of `state`. */
   draw(state: GameState, look: Look, seconds: number): Season {
@@ -299,9 +299,10 @@ export class Orchard {
   /** The land as the rain finds it. */
   #standing(state: GameState): Ground {
     const { x, y, scale } = fitOf(this.#room), crowns = [...BACK_TO_FRONT].reverse().flatMap((id): readonly ((ahead: number) => Stand)[] => {
-      const { tree } = this.#plots[id] ?? {}, block = state.blocks[id], at = placeOf(id);
-      if (block === undefined || tree === undefined || !tree.visible) return [];
-      const w = tree.width, h = tree.height, box = { x: at.x - tree.anchor.x * w, y: at.y - tree.anchor.y * h, w, h }, size = sizeOf(block, state.season);
+      const { tree, stand } = this.#plots[id] ?? {}, block = state.blocks[id], at = placeOf(id);
+      if (block === undefined || tree === undefined || stand === undefined || !tree.visible) return [];
+      // As large as it is drawn, which is by its growth too.
+      const w = tree.width * stand.scale.x, h = tree.height * stand.scale.y, box = { x: at.x - tree.anchor.x * w, y: at.y - tree.anchor.y * h, w, h }, size = sizeOf(block, state.season);
       return h < 16 ? [] : [(ahead) => crownOf(box, this.#bent(id, size, ahead), at.y)];
     }), others = [...(state.irrigation ? [TANK] : []), ...standing(this.#art.place)];
     return { x, y, scale, stands: (ahead) => [...crowns.map((crown) => crown(ahead)), ...others] };

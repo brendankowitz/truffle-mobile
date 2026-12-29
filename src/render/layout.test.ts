@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BLOCKS } from '@game/content';
-import { BACK_TO_FRONT, besideAt, BESIDE, blockAt, BOARD, fitOf, goesUnder, HALF, leanOf, PERCH, perchOf, placeOf, SLAB, type Room } from './layout';
+import { BACK_TO_FRONT, besideAt, BESIDE, blockAt, BOARD, fitOf, goesUnder, HALF, leanOf, GRASS, PERCH, perchOf, POST, placeOf, SLAB, type Room } from './layout';
 
 describe('blocks on the picture', () => {
   it('a tap anywhere well inside a block finds that block', () => {
@@ -47,10 +47,30 @@ it('a label goes under its block rather than over the header, and over the butto
   expect([10, 45, 46, 101, 102, 400].map((above) => goesUnder(above, 200))).toEqual([true, true, true, true, false, false]);
   expect([10, 45, 46, 101].map((above) => goesUnder(above, 10))).toEqual([true, true, false, false]);
 });
-it.each([[360, 640], [390, 844], [430, 932], [1000, 700]].flatMap(([w = 0, h = 0]) => [90, 113, 135].flatMap((top) => [150, 230, 300, 360].map((bottom) => ({ w, h, top, bottom, near: true })))))('an animal at $w by $h, $top and $bottom covered, is on the screen and lets every block be tapped', (room) => {
-  const { x, y } = perchOf(room), { x: midX, y: midY, scale } = fitOf(room);
-  expect(x - PERCH.size / 2).toBeGreaterThanOrEqual(4); expect(y - PERCH.size - PERCH.name).toBeGreaterThanOrEqual(room.top); expect(y).toBeLessThan(room.h - room.bottom);
+// On the smallest phone 94 and 339 are covered at most, which is the Farm in large text.
+it.each([[360, 640], [390, 844], [430, 932], [806, 900], [820, 1180], [1000, 700], [1280, 900]].flatMap(([w = 0, h = 0]) => [90, 113, 135].flatMap((top) => [150, 230, 300, h === 640 ? 340 : 360].map((bottom) => ({ w, h, top, bottom, near: true })))))('an animal at $w by $h, $top and $bottom covered, is on the screen and lets every block be tapped', (room) => {
+  const { x, y, named } = perchOf(room) ?? { x: NaN, y: NaN, named: false }, { x: midX, y: midY, scale } = fitOf(room);
+  expect(x - PERCH.size / 2).toBeGreaterThanOrEqual(4); expect(y - PERCH.size - PERCH.name).toBeGreaterThanOrEqual(room.top); expect(named).toBe(true); expect(y).toBeLessThan(room.h - room.bottom);
   for (let across = 0; across <= PERCH.size; across += 2) for (let up = 0; up <= PERCH.size; up += 2) expect(blockAt({ x: (x - PERCH.size / 2 + across - midX) / scale, y: (y - up - midY) / scale })).toBeNull();
+  // The post under a branch stands on the grass from top to bottom, and in front of no block. More is covered nowhere in the game than leaves 200 free.
+  if (room.h - room.top - room.bottom < 180) return;
+  const corners = GRASS.flatMap((along, i) => (i % 2 === 0 ? [{ x: along, y: GRASS[i + 1] ?? 0 }] : [])), onGrass = (at: { x: number; y: number }): boolean => corners.every((from, i) => { const to = corners[(i + 1) % corners.length] ?? from; return (to.x - from.x) * (at.y - from.y) - (to.y - from.y) * (at.x - from.x) > 0; });
+  // Its outline in shares of its picture, which is round at the top.
+  for (const [side, down] of [[0.5, 0], [0.2, 0.083], [0.8, 0.083], [0.13, 0.17], [0.87, 0.17], [0, 0.67], [1, 0.67], [0.2, 0.92], [0.8, 0.92], [0.5, 1]] as const) { const at = { x: (x + (side - 0.5) * POST.wide - midX) / scale, y: (y - POST.under + down * (POST.foot + POST.under) - midY) / scale }; expect(onGrass(at), `${side} ${down}`).toBe(true); expect(blockAt(at)).toBeNull(); }
+});
+it.each([[0, 0], [0, 844], [390, 0], [-1, 844]])('no animal has a place on a screen of %i by %i', (w, h) => {
+  for (const near of [true, false]) expect(perchOf({ w, h, top: 90, bottom: 300, near })).toBeNull();
+  expect(perchOf({ w: 390, h: 844, top: 90, bottom: 300, near: true, frame: { x: 0, y: 0, w: 0, h: 0 } })).toBeNull();
+});
+// As measured in the game: the header, and the jobs with the advice.
+it.each([[320, 568, 90, 294, 'name'], [320, 568, 94, 303, 'name'], [320, 568, 94, 386, 'none'], [360, 560, 90, 308, 'name'], [360, 560, 94, 335, 'animal'], [667, 375, 90, 291, 'none'], [844, 390, 94, 307, 'none']])('an animal at %i by %i, %i and %i covered, is shown as far as there is room under the header: %s', (w, h, top, bottom, shows) => {
+  const at = perchOf({ w, h, top, bottom, near: true }); expect(at === null ? 'none' : at.named ? 'name' : 'animal').toBe(shows);
+});
+it('an animal and its name are never under the header, nor its feet under the jobs, on any screen', () => {
+  for (let w = 300; w <= 900; w += 60) for (let h = 360; h <= 900; h += 36) for (const top of [90, 94, 135]) for (let bottom = 150; bottom <= 400; bottom += 25) {
+    const at = perchOf({ w, h, top, bottom, near: true }); if (at === null) continue;
+    expect(at.y - PERCH.size).toBeGreaterThanOrEqual(top); expect(at.y).toBeLessThanOrEqual(h - bottom); expect(at.named).toBe(at.y - PERCH.size - PERCH.name >= top);
+  }
 });
 describe('what stands beside the orchard', () => {
   it('stands clear of every block, and a tap on its foot or on its body finds it', () => { BESIDE.forEach(({ x, y }, at) => { expect(blockAt({ x, y })).toBeNull(); for (const up of [0, 9]) expect(besideAt({ x, y: y - up }), `${at} at ${up}`).toBe(at); }); });

@@ -161,10 +161,20 @@ def post(turned):
     for x, z in ((-.03, .15), (.035, .10)): tube([(x, -.086, z), (x + .008, -.088, z * .5), (x - .004, -.090, .01)], .0045, '#5b4636', tip=.4)
     for i in range(16): a = math.pi * (1 + i / 15); x, y = .096 * math.cos(a), .096 * math.sin(a); tube([(x, y, 0), (x * 1.15, y * 1.15, .035 + .02 * (i % 3)), (x * 1.5, y * 1.4, .055 + .025 * (i % 3))], .0075, ('#7d9a45', '#94ae5a')[i % 2], tip=.3)
 
+def stake(out):
+    """An old post that stands on the land, for the birds that sit on a branch: the branch lies over its top. It is shown 12 by 15 points large and seen from as high as the land is, so its lines are thick, and it is cut without a margin, foot down."""
+    reset(); wild.stage(64, 64, 32, 48, px=100, scale=6, sun=(-1, .8, 1.5), ground=False); wide, high = .125, .315
+    cyl(wide, high, (0, 0, 0), '#a48e6e', r2=wide * .95, n=24); cyl(wide * .95, .008, (0, 0, high), '#dcc7a0', n=24)
+    for turned, z, low in ((-.55, high - .03, .13), (.30, .20, .10)): a = AHEAD + turned; x, y = wide * 1.0 * math.cos(a), wide * 1.0 * math.sin(a); tube([(x, y, z), (x, y, low)], .010, '#5b4636', tip=.6)
+    for i in range(9): a = AHEAD + (i - 4) * .36; x, y = wide * 1.05 * math.cos(a), wide * 1.05 * math.sin(a); tube([(x, y, 0), (x * 1.22, y * 1.22, .085 + .035 * (i % 2))], .024, ('#7d9a45', '#a3bd62')[i % 2], tip=.35)
+    path = f'{out}/wild-post.png'; wild.pull(path, 64, 64, spp=64, seed=4, line=5, outline=8, pitch=26, hatch=.5, shadow=0); im = wild.Image.open(path).convert('RGBA'); box = im.getchannel('A').point(lambda v: 255 * (v > 128)).getbbox(); print('cut', box, (box[2] - box[0]) / (box[3] - box[1]))
+    im.crop(box).resize((96, 120), wild.Image.LANCZOS).save(path)
+AHEAD = -math.pi / 4   # from there the land is seen
+
 turns = lambda **k: {'face': .95, 'face-doing': .94, 'away': -1.00, 'away-doing': -1.05, 'wary': 1.00} | k
 wild.WHO |= {'kereru': (one('kereru'), 268, turns()), 'tui': (one('tui'), 256, turns()), 'kingfisher': (one('kingfisher'), 292, turns()), 'pukeko': (one('pukeko'), 230, turns(**{'away-doing': -.86})), 'shelduck': (pair, 182, turns(face=.80)),
     'harrier': (one('harrier'), 268, turns(**{'face': 1.10, 'face-doing': 1.20, 'away-doing': -1.05, 'wary': 1.12}))}
 wild.GROUND |= {'pukeko', 'shelduck'}; wild.SEAT |= {'kereru': wild.twig, 'tui': wild.twig, 'kingfisher': post, 'harrier': perch}
 
 if __name__ == '__main__':
-    for a in sys.argv[2:]: wild.together(sys.argv[1]) if a == 'sheet' else wild.picture(sys.argv[1], *a.split('-', 1))
+    for a in sys.argv[2:]: wild.together(sys.argv[1]) if a == 'sheet' else stake(sys.argv[1]) if a == 'post' else wild.picture(sys.argv[1], *a.split('-', 1))

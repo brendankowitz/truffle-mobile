@@ -64,3 +64,14 @@ it('has behind it what lies at the place where it is taken, in the finder and in
   const behind = (): string => document.querySelector<HTMLElement>('.view')?.style.getPropertyValue('--behind') ?? '';
   expect(behind()).toContain('wild-back-gisborne'); tap('shoot'); expect(behind()).toContain('wild-back-gisborne');
 });
+it.each(KINDS)('stands a %s on a post only if it sits on a branch, which nothing else holds up', async (kind) => {
+  await met(1, {}, ({ wild }) => { wild.visit = { kind, seed: 1 }; }); expect(there('post')).toBe(['fantail', 'kereru', 'tui'].includes(kind)); tap('visitor'); expect(there('aim')).toBe(true);
+});
+it('leaves out the name of the animal where the header would cover it, and is still there to be tapped', async () => {
+  await met(1); expect(screen.getByTestId('visitor')).toHaveTextContent('A weka'); cleanup();
+  const place = vi.spyOn(Game.prototype, 'perch').mockReturnValue({ x: 40, y: 150, named: false }); await met(1); expect(screen.getByTestId('visitor')).toHaveTextContent(/^$/); expect(screen.getByRole('button', { name: 'A weka by the edge of the orchard' })).toBeVisible();
+  cleanup(); place.mockReturnValue(null); await met(1); expect(there('visitor')).toBe(false);
+});
+it('stays behind with the orchard that is left, and its camera too', async () => {
+  const { game } = await met(3); tap('visitor'); tap('aim'); expect(game.visit).not.toBeNull(); act(() => { game.title(); }); expect(game.visit).toBeNull(); expect(there('shoot')).toBe(false); tap('continue'); expect(there('shoot')).toBe(false); expect(there('visitor')).toBe(true);
+});

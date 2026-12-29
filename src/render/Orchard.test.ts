@@ -10,9 +10,10 @@ import { pictures as store } from './store';
 import { Art } from './art';
 import { skyOf } from './Heavens';
 import { opensIn } from './life';
-import { KINDS } from './rain';
+import { crownOf, KINDS } from './rain';
 import { Orchard, PLAIN, type Look } from './Orchard';
 
+vi.mock('./rain', async (load) => { const real = await load<typeof import('./rain')>(); return { ...real, crownOf: vi.fn(real.crownOf) }; });
 /** What was asked for, and what is refused. */
 let asked: string[] = [], refused = new Set<string>();
 class Picture {
@@ -317,4 +318,14 @@ describe('the lime on the land', () => {
     expect(state.phase).not.toBe('work');
     expect(draw()).toEqual([]);
   });
+});
+it.each([[6, 'young'], [19, 'grown']])('rain in season %i falls on the trees as they are drawn, which are %s, and on none that is gone', async (season) => {
+  const { orchard } = await make(3), run: GameState = { ...grown(season), sky: 'wet' }, look = { ...PLAIN, evening: true }, crowns = vi.mocked(crownOf);
+  for (const block of run.blocks) { block.planted = 0; if (block.id > 2) { block.tree = null; block.stock = null; } }
+  // The trees are dressed by the first look, and measured by the rain a second later.
+  const rains = async (): Promise<void> => { await watch(orchard, run, look, 1.2); crowns.mockClear(); await watch(orchard, run, look, 1.2); };
+  await rains(); const trees = all(orchard.view).filter((one): one is Sprite => one instanceof Sprite && one.visible && names(one.texture).startsWith('hazel')).map((tree) => ({ w: tree.width * (tree.parent?.scale.x ?? 1), h: tree.height * (tree.parent?.scale.y ?? 1) }));
+  expect(trees).toHaveLength(3); expect(crowns).toHaveBeenCalled();
+  for (const [box] of crowns.mock.calls) expect(trees.some(({ w, h }) => Math.abs(w - box.w) < 1e-6 && Math.abs(h - box.h) < 1e-6), `${box.w} by ${box.h}`).toBe(true);
+  for (const block of run.blocks) { block.tree = null; block.stock = null; } await rains(); expect(crowns).not.toHaveBeenCalled();
 });

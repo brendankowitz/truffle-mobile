@@ -7,7 +7,7 @@ import type { Hunt, Spot } from '@game/hunt';
 import type { GameState } from '@game/state';
 import { Art, type DogName } from './art';
 import { skyOf } from './Heavens';
-import { besideAt, blockAt, type Frame, type Point } from './layout';
+import { besideAt, blockAt, type Frame, type Perch, type Point } from './layout';
 import { isWild, wildLand } from './framed';
 import { opensIn } from './life';
 import { Morning } from './Morning';
@@ -105,7 +105,7 @@ export class Stage {
   /** The stand, which is 0, or one of the places beside the orchard. */
   besideAt(point: Point): number | null { return besideAt(this.#orchard.toLand(point)); }
   spotOf(id: number): ReturnType<Orchard['spotOf']> { return this.#orchard.spotOf(id); }
-  perch(): Point { return this.#orchard.perch(); }
+  perch(): Perch | null { return this.#orchard.perch(); }
 
   async openHunt(hunt: Hunt, tree: Tree, who: DogName, still: boolean): Promise<void> {
     this.closeHunt();

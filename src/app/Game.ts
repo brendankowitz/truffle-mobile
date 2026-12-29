@@ -22,7 +22,7 @@ import { SoundEngine } from './audio/SoundEngine';
 import { offline } from './offline';
 import { asksOf, type Ask } from '@game/farm';
 import { marksOf, paysFor, type Shot } from '@game/photo';
-import type { Point } from '@render/layout';
+import type { Perch } from '@render/layout';
 import { anyPainted, fetchWild, isPainted } from './wild';
 import { Camera, type Taken } from './camera';
 import { newPages } from './pages';
@@ -40,7 +40,7 @@ export interface Outing { readonly hunt: Hunt; readonly lesson: boolean; readonl
 const TICK = 1 / 30, LESS_MOTION = '(prefers-reduced-motion: reduce)';
 /** How long the first pictures of another place may stand still before Gisborne comes up without them. All of them are 1.4 MB, so a line of 1.2 Mbit/s would bring even the whole lot in that time. It is counted from the last that came, so that a slower one is not cut off either while they trickle in. */
 const STUCK_MS = 10_000;
-/** On the title a song is fetched only where somebody stays this long. */
+/** On the title a song is made ready to play only where somebody stays this long. The service worker keeps those of the open places anyway, for playing without a net. */
 const LEAFING_MS = 300;
 /** The keys that the game can be played with. Any other is no sign that somebody does. */
 const PLAYS: readonly string[] = ['Tab', 'Enter', ' ', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
@@ -470,7 +470,7 @@ export class Game {
   /** Whether the animal that is here can be seen. */
   get shown(): boolean { const here = this.state?.wild.visit ?? null; return here !== null && here.seed === this.#came; }
   /** Where it sits on the screen. */
-  perch(): Point | null { return this.#stage?.perch() ?? null; }
+  perch(): Perch | null { return this.#stage?.perch() ?? null; }
   /** Only shows its card. Nothing has come of it yet. */
   meet(): void { if (this.state?.phase !== 'work' || this.state.wild.visit === null) return; this.held = null; this.chosen = null; this.way = null; this.visit = 'card'; this.sound('card'); this.#changed(); }
   /** Goes back to the work, with the animal where it was, or with its picture in the bag. */
