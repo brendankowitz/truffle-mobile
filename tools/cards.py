@@ -12,7 +12,9 @@ FRAMES = json.loads((HERE / 'art/frames.json').read_text())
 # As in src/render/framed.ts and layout.ts: the land lies in a frame of 500 by 500 around its own point.
 SIZE, OWN, FINE = 750, (250, 236), 3
 HALF, ACROSS, ALONG = (42, 26), 4, 5
-KINDS = {'land': (2, 250, 236), 'tile': (3, 46, 30), 'tree': (3, 52, 82)}
+KINDS = {'land': (2, 250, 236), 'tile': (3, 46, 30), 'tree': (3, 52, 82), 'pond': (3, 46, 32)}
+# In the grass before the fence in front, between the gate and the near corner, where neither the companion nor the farm needs the room.
+POND = (-53, 117)
 FOUND = {2: 'oak-3', 4: 'hazel-0', 6: 'hazel-2', 8: 'hazel-3', 11: 'oak-2', 13: 'hazel-1', 15: 'oak-1', 17: 'hazel-3'}
 
 
@@ -33,7 +35,7 @@ def put(card, name, kind, at=(0, 0)):
     card.alpha_composite(layer)
 
 
-def bake(place, land, tiles, trees):
+def bake(place, land, tiles, trees, pond=None):
     card = Image.new('RGBA', (SIZE, SIZE))
     put(card, land, 'land')
     order = sorted(range(ACROSS * ALONG), key=lambda block: place_of(block)[1])
@@ -41,6 +43,8 @@ def bake(place, land, tiles, trees):
         for block in order:
             if block in names:
                 put(card, names[block], kind, place_of(block))
+    if pond:
+        put(card, pond, 'pond', POND)
     path = HERE / f'cards/{place}.webp'
     card.save(path, quality=80, method=6)
     print(path.name, path.stat().st_size)
@@ -49,3 +53,4 @@ def bake(place, land, tiles, trees):
 every = range(ACROSS * ALONG)
 bake('gisborne', 'land-summer', dict.fromkeys(every, 'tile-planted'), {block: f"{'oak' if block % 3 == 1 else 'hazel'}-2-summer" for block in every})
 bake('plenty', 'plenty-land-old-summer', dict.fromkeys(FOUND, 'plenty-tile-old-summer'), {block: f'plenty-old-{tree}-summer' for block, tree in FOUND.items()})
+bake('canterbury', 'canterbury-land-summer', dict.fromkeys(every, 'canterbury-tile-dry'), {block: f"{'oak' if block % 3 == 1 else 'hazel'}-1-summer" for block in every}, 'canterbury-pond-full')
