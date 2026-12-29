@@ -1,9 +1,14 @@
 /** Mags's notebook on one side, and what is really known on the other. */
 import { useState, type ReactElement } from 'react';
+import { KINDS } from '@game/content';
+import { momentsOf } from '@game/photo';
+import type { Profile } from '@progress/profile';
 import { PAGE_IDS, PAGES, type Page } from '../../story/almanac';
 import { PLACE_WORDS } from '../../story/places';
+import { KIND_WORDS } from '../../story/visits';
 import type { Game } from '../Game';
 import { Sheet, Unsaved } from './Parts';
+import { MarkList, View } from './Photo';
 
 export function Almanac({ game }: { readonly game: Game }): ReactElement {
   const { pages, unread, note } = game.profile, [side, setSide] = useState<'almanac' | 'notebook'>('almanac'), [open, setOpen] = useState<string | null>(unread[0] ?? null), [text, setText] = useState(note);
@@ -23,11 +28,21 @@ export function Almanac({ game }: { readonly game: Game }): ReactElement {
               </li>
             );
           })}</ul>
+          <Seen photos={game.profile.photos} />
         </>
       ) : (
         <div className="notebook">{PLACE_WORDS[game.profile.place].mags.map((line) => <p key={line}>{line}</p>)}<label htmlFor="note">Your line</label><textarea id="note" value={text} maxLength={400} rows={4} placeholder="Something the ground has taught you" onChange={(event) => { setText(event.target.value); }} onBlur={() => { game.write(text); }} /></div>
       )}
       <div className="foot"><Unsaved saves={game.saves} says="Nothing is saved, your notebook line included" /><button type="button" className="go whole" onClick={() => { if (text !== note) game.write(text); game.back(); }}>Close</button></div>
     </Sheet>
+  );
+}
+/** The best picture of each kind, drawn again from its moment. */
+function Seen({ photos }: Pick<Profile, 'photos'>): ReactElement {
+  const had = KINDS.flatMap((kind) => { const photo = photos[kind], moment = photo === undefined ? undefined : momentsOf(photo.seed)[photo.at]; return photo === undefined || moment === undefined ? [] : [{ kind, photo, moment, marks: { whole: moment.whole, facing: moment.facing, doing: moment.doing, close: photo.close } }]; });
+  return (
+    <section className="album"><h3>Who came by</h3><p className="aside">Your best picture of each, from all your orchards. {had.length} of {KINDS.length}.</p>
+      {had.map(({ kind, photo, moment, marks }) => { const { name, fact, source } = KIND_WORDS[kind]; return <article key={kind}><h4>{name}</h4><View kind={kind} moment={moment} close={photo.close} place={photo.place} side={photo.at} /><MarkList marks={marks} /><p>{fact}</p><a href={source.url} target="_blank" rel="noreferrer">{source.name}</a></article>; })}
+    </section>
   );
 }

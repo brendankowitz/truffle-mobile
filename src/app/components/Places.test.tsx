@@ -21,6 +21,11 @@ describe('the cards', () => {
     expect(card('gisborne')).toHaveAccessibleName(/^Gisborne.*Best winter 21 kg\. 1 win/); expect(card('plenty')).toHaveAccessibleName(/^Bay of Plenty.*Not begun yet/);
     expect(screen.getAllByRole('radio').map((one) => [one.getAttribute('aria-checked'), one.tabIndex])).toEqual([['true', 0], ['false', -1]]);
   });
+  it('show the stars of an orchard that has been won, and speak of none before', async () => {
+    await title({ ...won, stars: { gisborne: ['early', 'small'] } }); const marks = (place: string): number[] => [card(place).querySelectorAll('.star').length, card(place).querySelectorAll('.star.won').length];
+    expect(card('gisborne')).toHaveAccessibleName(/^Gisborne\s*\. Stars: Early, Small\./); expect([marks('gisborne'), marks('plenty')]).toEqual([[3, 2], [0, 0]]); expect(card('plenty')).not.toHaveAccessibleName(/star/i);
+  });
+  it('say of a won orchard without one that there is none yet', async () => { await title(won); expect(card('gisborne')).toHaveAccessibleName(/No star yet/); });
   it('tell of a locked place that it is locked and why, and let nobody begin', async () => {
     const game = await title();
     expect(card('plenty')).toHaveAccessibleName(/Locked\.\s*Win at Gisborne once/);

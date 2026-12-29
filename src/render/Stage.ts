@@ -103,6 +103,7 @@ export class Stage {
   blockAt(point: Point): number | null { return blockAt(this.#orchard.toLand(point)); }
 
   spotOf(id: number): ReturnType<Orchard['spotOf']> { return this.#orchard.spotOf(id); }
+  perch(): Point { return this.#orchard.perch(); }
 
   async openHunt(hunt: Hunt, tree: Tree, who: DogName, still: boolean): Promise<void> {
     this.closeHunt();

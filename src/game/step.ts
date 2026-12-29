@@ -7,6 +7,7 @@ import { answer, begin, canChoose, happens, LABELS } from './events';
 import { cropOf, growGround, note, phShare, readPh, showFlies, spread, isUntouched } from './ground';
 import { GRADES, type HuntResult } from './hunt';
 import { closeYear, creditLeft, goalMet, seasonCosts, sell, tourPays } from './money';
+import { photograph, visits } from './photo';
 import { between, book, clamp, roll, type Block, type GameState, type Sky, type Way } from './state';
 
 export type Command =
@@ -27,6 +28,8 @@ export type Command =
   | { readonly type: 'hunted'; readonly result: HuntResult | null }
   /** Takes the whole basket to market. */
   | { readonly type: 'sell' }
+  /** The animal that is here is photographed, or lost: in which moment the step nearer was taken, and in which the picture. */
+  | { readonly type: 'photo'; readonly nearer: number | null; readonly at: number | null }
   | { readonly type: 'end' }
   /** `who` is for the box by the road alone, as it is for a puppy. */
   | { readonly type: 'card'; readonly pick: number; readonly who?: Companion }
@@ -153,6 +156,7 @@ function open(state: GameState): void {
   }
   const event = happens(state);
   if (event !== null) begin(state, event);
+  visits(state);
 }
 
 function harvest(state: GameState, way: Way, id: number): void {
@@ -259,6 +263,7 @@ export function apply(state: GameState, command: Command): void {
     case 'harvest': if (phase === 'work') harvest(state, command.way, command.block); return;
     case 'hunted': if (phase === 'hunt') hunted(state, command.result); return;
     case 'sell': if (phase === 'work' && state.crop !== null) market(state); return;
+    case 'photo': if (phase === 'work') photograph(state, command); return;
     case 'end': if (phase === 'work') endSeason(state); return;
     case 'card': { const { pick, who = 'mudge' } = command, id = state.cards[pick]; if (phase !== 'evening' || id === undefined || !isCard(id) || (id === 'puppy' && !isCompanion(who))) return; CARDS[id].play(state, who); state.cards = []; nextSeason(state); return; }
     case 'lifeline':

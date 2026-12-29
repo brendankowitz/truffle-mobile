@@ -4,7 +4,9 @@ import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { expect, test as base, type Page } from '@playwright/test';
-import { newProfile, openRun } from '@progress/profile';
+import { KINDS, PLACE_IDS, type Kind } from '@game/content';
+import { newGame } from '@game/newGame';
+import { newProfile, openRun, withRun } from '@progress/profile';
 import { tap } from './playing';
 import { kept as saved } from './saves';
 import { TONE } from './tone';
@@ -322,10 +324,23 @@ test('music and voices are fetched after the first touch, and play without a net
 
 const inBay = async (page: Page): Promise<void> => { await page.addInitScript(() => { const key = 'trufflewick.profile.1', now = JSON.parse(localStorage.getItem(key) ?? '{"version":5}') as Record<string, unknown>; localStorage.setItem(key, JSON.stringify({ ...now, place: 'plenty', feats: { gisborne: { bestKg: 21, wins: 1 } } })); }); };
 const pictures = (page: Page): Promise<number> => page.evaluate(async () => { for (const name of await caches.keys()) if (name.startsWith('trufflewick-places ')) return (await (await caches.open(name)).keys()).length; return 0; });
+/** How many pictures the release lists apart under this name. */
+const listed = (name: string): number => new RegExp(`"${name}":\\{[^}]*\\}`).exec(readFileSync('dist/sw.js', 'utf8'))?.[0].match(/sha256-/g)?.length ?? 0;
+/** An orchard with this animal by it, unless the page has a save already. */
+const visited = async (page: Page, kind: Kind): Promise<void> => { const run = newGame(5); run.season = 1; run.wild.visit = { kind, seed: 21 }; await page.addInitScript((text) => { localStorage.setItem('trufflewick.profile.1', text); }, JSON.stringify(withRun(newProfile(), run))); };
+test('all the wild animals are fetched with the first that comes, and another kind then comes without a net', async ({ page, site, context }) => {
+  await page.goto(site.url); await title(page); await kept(page); expect(await pictures(page)).toBe(0); expect(site.asked.filter((name) => name.includes('wild-'))).toEqual([]);
+  await visited(page, 'weka'); await page.reload(); await title(page); await tap(page, 'continue'); await expect(page.getByTestId('visitor').locator('img')).toBeVisible();
+  const all = listed('wild'); expect(all).toBe(KINDS.length * 5 + PLACE_IDS.length); await expect.poll(() => pictures(page), { timeout: 60_000 }).toBe(all);
+  await page.close(); site.down = true;
+  const again = await context.newPage(); await visited(again, 'pukeko'); await again.goto(site.url); await title(again); await tap(again, 'continue');
+  await tap(again, 'visitor'); await tap(again, 'aim');
+  const seen = again.locator('.view img'); await expect(seen).toHaveAttribute('src', /wild-pukeko/); expect(await seen.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth)).toBeGreaterThan(300);
+});
 test('the second orchard is fetched only by whoever may go there, and is then played without a net', async ({ page, site, context }) => {
   await page.goto(site.url); await title(page); await kept(page); expect(await pictures(page)).toBe(0);
   await inBay(page); await page.reload(); await title(page);
-  const all = /"places":\{.*?\}\}/.exec(readFileSync('dist/sw.js', 'utf8'))?.[0].match(/sha256-/g)?.length ?? 0; expect(all).toBeGreaterThan(40);
+  const all = listed('plenty'); expect(all).toBeGreaterThan(40);
   await expect.poll(() => pictures(page), { timeout: 60_000 }).toBe(all);
   await page.close(); site.down = true;
   const again = await context.newPage(); await inBay(again); await again.goto(site.url); await title(again);

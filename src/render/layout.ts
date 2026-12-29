@@ -60,3 +60,16 @@ export const rootsOf = (share: number): { readonly name: string; readonly tint: 
 export const BACK_TO_FRONT: readonly number[] = Array.from({ length: BLOCKS }, (_, id) => id).sort((a, b) => placeOf(a).y - placeOf(b).y);
 /** Names as on Dr Pip's map: a letter for the row and a number along it. */
 export const nameOf = (id: number): string => `${'ABCDE'[Math.floor(id / ACROSS)] ?? '?'}${(id % ACROSS) + 1}`;
+/** How large a wild animal is on the land, which is also what a finger has to hit, and how high its name is above it. Both in pixels of the screen. */
+export const PERCH = { size: 50, name: 26 } as const;
+/** Where its feet are on the screen: on the grass behind the blocks, as far to the left as the screen shows it, and never so that it covers a block. */
+export function perchOf(room: Room): Point {
+  const { x, y, scale } = fitOf(room), half = PERCH.size / 2, [backX = 0, backY = 0] = GRASS, leftX = GRASS[6] ?? 0, leftY = GRASS[7] ?? 0;
+  const at = Math.max((leftX + 14) * scale + x, half + 6), along = ((at - x) / scale - leftX) / (backX - leftX);
+  let feet = y + (leftY + (backY - leftY) * along + 24) * scale;
+  const covers = (across: number, down: number): boolean => blockAt({ x: (across - x) / scale, y: (down - y) / scale }) !== null;
+  // Any of its edges, as a block can be smaller than it.
+  const steps = Array.from({ length: 11 }, (_, i) => i * PERCH.size / 10);
+  while (steps.some((step) => covers(at - half + step, feet) || covers(at + half, feet - step) || covers(at - half, feet - step))) feet -= 1;
+  return { x: at, y: feet };
+}

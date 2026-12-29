@@ -6,6 +6,7 @@ import { NATURE } from '@game/dog';
 import { cropOf } from '@game/ground';
 import { FIELD, praise, pull, type Hunt, type Spot } from '@game/hunt';
 import { newGame } from '@game/newGame';
+import { starsOf } from '@game/stars';
 import type { GameState, Phase } from '@game/state';
 import { apply, canHunt, hasFruit } from '@game/step';
 import { browserStore, isOpen, KEY, newProfile, openRun, withRun, type Profile } from '@progress/profile';
@@ -1181,6 +1182,16 @@ describe('from one orchard to another', () => {
       const { game } = await open(store({ run })); game.goOn(); expect(keep).not.toHaveBeenCalled();
       game.do({ type: 'repay', amount: run.loan }); expect(game.state?.phase).toBe('won'); expect(keep.mock.calls).toEqual([['plenty']]);
     } finally { keep.mockRestore(); }
+  });
+  it('keeps a star from the moment that it is won, whatever becomes of the run', async () => {
+    const run = reach((s) => s.phase === 'work' && s.season === 28, 2000); Object.assign(run, { bestKg: 21, loan: 1000, owed: 0, won: false, cash: 9000 });
+    // As few blocks as the star allows.
+    for (const block of run.blocks.slice(10)) Object.assign(block, { tree: null, stock: null, planted: null, notes: [], last: null });
+    const { game, kept } = await open(store({ run })); game.goOn(); expect(kept.profile().stars.gisborne ?? []).not.toContain('small');
+    game.do({ type: 'repay', amount: run.loan }); expect([game.state?.won, kept.profile().stars.gisborne]).toEqual([true, expect.arrayContaining(['early', 'small'])]);
+    game.do({ type: 'stay' }); const { state } = game; if (state === null) expect.fail(); state.labour = 6; state.season -= state.season % 4; game.do({ type: 'job', job: 'plant', blocks: [15], tree: 'oak', stock: 'certified' });
+    expect([starsOf(state).includes('small'), kept.profile().stars.gisborne?.includes('small')]).toEqual([false, true]);
+    game.title(); game.begin(); expect(kept.profile().stars.gisborne).toEqual(expect.arrayContaining(['early', 'small']));
   });
   it('looks at a locked place without going there, and begins nothing in it', async () => {
     const { game, stage, kept } = await open(store({ run: here })), writes = kept.writes;
