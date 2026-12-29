@@ -8,7 +8,7 @@ import { newGame } from '@game/newGame';
 import { mixSeed } from '@game/rng';
 import type { GameState, Way } from '@game/state';
 import { apply, billOf, canHunt, fits, HUNT_LABOUR, truffleCount, type Bill, type Command } from '@game/step';
-import { carryFrom, isOpen, KEY, newProfile, openRun, parseProfile, runsOf, withFeats, withRun, type Profile, type ProfileStore, type Settings } from '@progress/profile';
+import { carryFrom, isOpen, KEY, newProfile, openRun, parseProfile, runsOf, withFeats, withRun, withStars, type Profile, type ProfileStore, type Settings } from '@progress/profile';
 import type { DogName } from '@render/art';
 import type { Frame } from '@render/layout';
 import type { Look } from '@render/Orchard';
@@ -329,6 +329,7 @@ export class Game {
     if (state.season === season && state.cash !== cash && command.type !== 'job') this.sound(state.cash > cash ? 'coin' : 'pay');
     const pages = newPages(state, this.profile.pages);
     if (pages.length > 0) { this.fresh = pages[0] ?? null; this.profile = { ...this.profile, pages: [...this.profile.pages, ...pages], unread: [...this.profile.unread, ...pages] }; }
+    this.profile = withStars(this.profile, state);
     if (state.phase === 'over' && phase !== 'over') this.profile = { ...withFeats(this.profile, state), carry: carryFrom(state) };
     if (this.way !== null && !this.#canGo(this.way, state)) this.way = null;
     if (this.#save()) this.#untouched = false;

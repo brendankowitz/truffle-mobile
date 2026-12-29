@@ -1,15 +1,16 @@
 /** What is kept between visits: the orchard that is open, the Almanac, the notebook and the settings. */
 import { isRecord, isWhole } from '@game/check';
-import { GROUND, isCompanion, PLACE_IDS, seasonOf, STOCKS, type PlaceId } from '@game/content';
+import { GROUND, isCompanion, PLACE_IDS, PLACES, seasonOf, STOCKS, type PlaceId } from '@game/content';
 import { APOLOGY } from '@game/events';
 import { readPh, yieldOf } from '@game/ground';
 import { NOTHING, type Carry } from '@game/newGame';
 import { isRun } from '@game/saved';
+import { STARS, starsOf, type Star } from '@game/stars';
 import type { Block, GameState } from '@game/state';
 
 export interface Settings { readonly sound: boolean; /** The recorded ones, which are only heard with the sound on. */ readonly music: boolean; readonly voices: boolean; /** The dog waits as long as it takes. */ readonly patient: boolean; readonly large: boolean; readonly calm: boolean }
-// A release drops a run that it cannot read, and leaves a save with a higher number than its own alone. So the number goes up when a run holds something new: 2 for the other companions, 3 for a winter that goes block by block, 4 for a place to each run, 5 for a second place.
-const VERSION = 5;
+// A release drops a run that it cannot read, and leaves a save with a higher number than its own alone. So the number goes up when a run holds something new: 2 for the other companions, 3 for a winter that goes block by block, 4 for a place to each run, 5 for a second place. And when a release that does not know a field would lose it: 6 for the stars.
+const VERSION = 6;
 /** What has been done at one place. */
 export interface Feats { readonly bestKg: number; readonly wins: number }
 export interface Profile {
@@ -19,6 +20,8 @@ export interface Profile {
   readonly place: PlaceId;
   readonly runs: Readonly<Partial<Record<PlaceId, GameState>>>;
   readonly feats: Readonly<Partial<Record<PlaceId, Feats>>>;
+  /** Those won at each place, over all runs. A star stays from the moment that a run has won it, whatever becomes of that run. */
+  readonly stars: Readonly<Partial<Record<PlaceId, readonly Star[]>>>;
   /** Pages of the Almanac, and those that nobody has looked at yet. */
   readonly pages: readonly string[]; readonly unread: readonly string[];
   /** The player's own line under Mags's. */
@@ -34,7 +37,7 @@ export const browserStore: ProfileStore = {
   // A full or forbidden store must not stop the game.
   write: (text) => { try { localStorage.setItem(KEY, text); return true; } catch { return false; } },
 };
-export const newProfile = (): Profile => ({ version: VERSION, settings: { sound: true, music: true, voices: true, patient: false, large: false, calm: false }, place: 'gisborne', runs: {}, feats: {}, pages: [], unread: [], note: '', orchards: 0, bestKg: 0, wins: 0, carry: NOTHING });
+export const newProfile = (): Profile => ({ version: VERSION, settings: { sound: true, music: true, voices: true, patient: false, large: false, calm: false }, place: 'gisborne', runs: {}, feats: {}, stars: {}, pages: [], unread: [], note: '', orchards: 0, bestKg: 0, wins: 0, carry: NOTHING });
 /** The place that must have been won once before another opens. */
 const AFTER: Readonly<Partial<Record<PlaceId, PlaceId>>> = { plenty: 'gisborne' };
 /** A run that has won opens it too, as it may go on for years before it is over and counted. */
@@ -50,6 +53,12 @@ export function withRun(profile: Profile, run: GameState | null): Profile {
 export function withFeats(profile: Profile, { place, bestKg, won, ending }: GameState): Profile {
   const win = won || ending === 'won' ? 1 : 0, more = (was: Feats): Feats => ({ bestKg: Math.max(was.bestKg, bestKg), wins: was.wins + win });
   return { ...profile, ...more(profile), feats: { ...profile.feats, [place]: more(profile.feats[place] ?? { bestKg: 0, wins: 0 }) } };
+}
+
+/** With what a run has won by now. The same profile where that is nothing new. */
+export function withStars(profile: Profile, state: GameState): Profile {
+  const had = profile.stars[state.place] ?? [], more = starsOf(state).filter((star) => !had.includes(star));
+  return more.length === 0 ? profile : { ...profile, stars: { ...profile.stars, [state.place]: STARS.filter((star) => had.includes(star) || more.includes(star)) } };
 }
 
 const words = (value: unknown): string[] => (Array.isArray(value) ? value.filter((one) => typeof one === 'string') : []);
@@ -135,18 +144,19 @@ export function parseProfile(text: string | null): { readonly profile: Profile; 
   /** What each place has of its own, where there is something. */
   const each = <T>(read: (place: PlaceId) => T | null): Partial<Record<PlaceId, T>> => Object.fromEntries(PLACE_IDS.map((place) => [place, read(place)] as const).filter(([, one]) => one !== null));
   const settings = isRecord(raw['settings']) ? raw['settings'] : {}, carry = isRecord(raw['carry']) ? raw['carry'] : {}, set = (key: keyof Settings): boolean => (typeof settings[key] === 'boolean' ? settings[key] : fresh.settings[key]);
-  return {
-    writable: true,
-    profile: {
-      version: VERSION, settings: { sound: set('sound'), music: set('music'), voices: set('voices'), patient: set('patient'), large: set('large'), calm: set('calm') },
-      place: PLACE_IDS.find((place) => place === raw['place']) ?? fresh.place,
-      runs: each((place) => { const run = runs[place]; return isRecord(run) && run['place'] === place && isRun(run) ? (run as unknown as GameState) : null; }),
-      feats: each((place) => { const one = feats[place]; return isRecord(one) ? { bestKg: amount(one['bestKg']), wins: amount(one['wins']) } : null; }),
-      pages: words(raw['pages']), unread: words(raw['unread']),
-      note: typeof raw['note'] === 'string' ? raw['note'].slice(0, 400) : '', orchards: amount(raw['orchards']), ...total,
-      carry: { cash: Math.min(12_000, amount(carry['cash'])), reputation: Math.min(2, amount(carry['reputation'])), mudge: carry['mudge'] === true, ...(isCompanion(carry['who']) ? { who: carry['who'] } : {}) },
-    },
+  const stars = isRecord(raw['stars']) ? raw['stars'] : {}, profile: Profile = {
+    version: VERSION, settings: { sound: set('sound'), music: set('music'), voices: set('voices'), patient: set('patient'), large: set('large'), calm: set('calm') },
+    place: PLACE_IDS.find((place) => place === raw['place']) ?? fresh.place,
+    runs: each((place) => { const run = runs[place]; return isRecord(run) && run['place'] === place && isRun(run) ? (run as unknown as GameState) : null; }),
+    feats: each((place) => { const one = feats[place]; return isRecord(one) ? { bestKg: amount(one['bestKg']), wins: amount(one['wins']) } : null; }),
+    // The best winter of older runs is known, and so is that star. In which year they won, and with how many blocks, nobody wrote down.
+    stars: each((place) => { const held = words(stars[place]), one = feats[place], won = STARS.filter((star) => held.includes(star) || (star === 'full' && isRecord(one) && amount(one['bestKg']) >= PLACES[place].stars.full)); return won.length === 0 ? null : won; }),
+    pages: words(raw['pages']), unread: words(raw['unread']),
+    note: typeof raw['note'] === 'string' ? raw['note'].slice(0, 400) : '', orchards: amount(raw['orchards']), ...total,
+    carry: { cash: Math.min(12_000, amount(carry['cash'])), reputation: Math.min(2, amount(carry['reputation'])), mudge: carry['mudge'] === true, ...(isCompanion(carry['who']) ? { who: carry['who'] } : {}) },
   };
+  // A run under way may still show what it has won.
+  return { writable: true, profile: Object.values(profile.runs).reduce(withStars, profile) };
 }
 /** What goes along to the next orchard: a tenth of the money, some of the good name, and the companion. */
 export const carryFrom = ({ cash, reputation, dog }: GameState): Carry => ({ cash: Math.min(12_000, Math.round(Math.max(0, cash) / 1000) * 100), reputation: Math.min(2, Math.floor(reputation / 4)), mudge: dog !== null, ...(dog === null ? {} : { who: dog.name }) });

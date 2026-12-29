@@ -1,6 +1,6 @@
 /** How the baked pictures were cut, and where their own point lies. */
 import { SEASONS, type Season } from '@game/content';
-import { ageOf, isUntouched } from '@game/ground';
+import { ageOf, isFound, isUntouched } from '@game/ground';
 import type { Block, GameState } from '@game/state';
 import frames from '../../design/art/frames.json';
 
@@ -22,6 +22,16 @@ export function kindOf(name: string): Kind {
 export function sizeOf(block: Block, season: number): number {
   const age = ageOf(block, season) + (season % 4) / 4;
   return age < 1.2 ? 0 : age < 3.4 ? 1 : age < 6.2 ? 2 : 3;
+}
+/** How much of its picture's size a tree has, by its size and the years it has stood. Each size begins where the one before has got to, so that nothing ever shrinks. */
+const GROWTH: readonly (readonly number[])[] = [[0.85, 0.9], [0.9, 0.9, 0.95, 1], [0.9, 0.9, 0.9, 0.9, 0.94, 0.97, 1], [0.94, 0.94, 0.94, 0.94, 0.94, 0.94, 0.94, 0.975, 1.01, 1.045, 1.08]];
+/**
+ * The trees grow a little every spring, on top of their four sizes. That goes by their age and their place on the board alone, and tells nothing of what is under them.
+ * Those that were found there are grown, and do so more slowly, from the day they are taken over.
+ */
+export function growthOf(block: Block, season: number): number {
+  const age = ageOf(block, season), steps = GROWTH[sizeOf(block, season)] ?? [], own = 1 - ((block.id * 7) % 5) * 0.01;
+  return own * (isFound(block) ? 0.94 + 0.014 * Math.min(10, age - ageOf(block, 0)) : steps[Math.min(age, steps.length - 1)] ?? 1);
 }
 export function tileOf(block: Block, season: number): string | null {
   if (isUntouched(block)) return `tile-old-${SEASONS[season % 4] ?? 'spring'}`;
