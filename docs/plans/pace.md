@@ -109,10 +109,12 @@ A block counts for Small once it is worked on: limed, tended, given spores or cl
 |---|---|---|---|---|
 | Now | 64%, 4% | 91%, 14% | 49% | 70% |
 | Pictures | 66%, 1% | 91%, 7% | 49% | 70% |
-| Hives and sheep | 69%, 3% | 90%, 11% | 48% | 72% |
-| Both | 70%, 1% | 92%, 6% | 49% | 72% |
+| Hives and sheep | 69%, 2% | 91%, 10% | 49% | 72% |
+| Both | 70%, 1% | 92%, 5% | 49% | 72% |
 
 So the places stay about as hard as they are, but the learner at Gisborne wins up to 6 points more often. The Lifeline gets rarer, which is agreed. An earlier trial, in which the project cost labour in year 1, took 2 points from the Bay. So buying costs no labour, and the farm need not start later there.
+
+[Events and wishes](side-jobs.md#all-of-it-together) come on top. All together the learner at Gisborne gains 9 points and the careful 3 to 4, which has to be taken back somewhere.
 
 ## What it needs
 

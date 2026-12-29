@@ -27,13 +27,19 @@ What fills the years before the first truffle. [The measurements](pace.md) show 
 
 ### Never the same twice
 
-Each moment is drawn from the visit's own seed: whole in the frame or not, facing or not, doing something or not, looking up or not. No two in a row are alike. What "doing something" is belongs to the kind. What the animals do is to be checked with a source for each kind, like any other fact:
+Each moment is drawn from the visit's own seed: whole in the frame or not, facing or not, doing something or not, looking up or not. No two in a row are alike. What "doing something" is belongs to the kind. Six kinds at each place:
 
-- **Fantail:** turns in the air after an insect. It [follows people for the insects they stir up](https://www.doc.govt.nz/nature/native-animals/birds/birds-a-z/fantail-piwakawaka).
-- **Ruru:** turns its head, or takes a moth. It [hunts large insects by night](https://www.nzbirdsonline.org.nz/species/morepork).
-- **Kererū:** reaches for a fruit it can hardly get. It [swallows large fruit whole](https://www.sciencelearn.org.nz/resources/2719-kereru-our-native-pigeon). (Extract: read in a search result, not on the page.)
+| Animal | Where | What it does when it is busy |
+|---|---|---|
+| Fantail | Both | Turns in the air after an insect. It [follows people for the insects they stir up](https://www.doc.govt.nz/nature/native-animals/birds/birds-a-z/fantail-piwakawaka), and [calls while it hunts them in flight](https://www.nzbirdsonline.org.nz/species/new-zealand-fantail) |
+| Kererū | Both | Has a fruit in its bill. It [eats buds, leaves, flowers and fruit](https://www.nzbirdsonline.org.nz/species/new-zealand-pigeon). I found nothing about it reaching for one |
+| Tūī | Both | Drinks from a flower. It [travels more than 10 km a day for nectar](https://www.nzbirdsonline.org.nz/species/tui) |
+| Pūkeko | Both | Holds a shoot in its foot. Plants are ["typically held and manipulated in the foot"](https://www.nzbirdsonline.org.nz/species/pukeko) |
+| Sacred kingfisher | Both | Dives from a post. It waits on a high perch, then is ["a streak of green diving steeply"](https://www.nzbirdsonline.org.nz/species/sacred-kingfisher) |
+| Paradise shelduck | Gisborne | Grazes, two together. They [live in pairs and graze on pasture](https://www.nzbirdsonline.org.nz/species/paradise-shelduck) |
+| Weka | The Bay | Turns over leaves with its bill. They [move leaf litter with their bills, but not their feet](https://www.nzbirdsonline.org.nz/species/weka) |
 
-The first build needs six kinds. Which six, and how they look, is for the page on visitors.
+**To be checked:** the same page on weka names Kawakawa Bay and the land between Motu and Ōpōtiki as strongholds. As far as I know, both reach into the Gisborne district. So the game can show weka in the Bay only, but must not say that there are none near Gisborne.
 
 ### For everybody
 
@@ -129,7 +135,7 @@ The stand is there from the first day, costs nothing and takes no place. It sell
 
 | | Price | What it does | For what | Work |
 |---|---|---|---|---|
-| **Hives** | $300, and $40 for each box more, three at most | Seven jars of honey a box in a good summer. $8 a jar, $10 in winter | The stand | The most: a question in spring, summer and autumn |
+| **Hives** | $300 with two boxes, and $40 for a third | Seven jars of honey a box in a good summer. $8 a jar, $10 in winter | The stand | The most: a question in spring, summer and autumn |
 | **Sheep** | $300 for a few, with guards for the trees | Every spring they graze ten blocks, and those count as weeded for that year. Their hooves cost the roots a little | The trees, and one labour a year saved | One question a year |
 | **Shelter trees** | $1,000 | After two years every storm costs half, and the hives in their lee bring a quarter more | The whole farm, and the hives | None |
 
@@ -146,7 +152,7 @@ The stand is there from the first day, costs nothing and takes no place. It sell
 | **Autumn** | What to sell now, and what to keep for the winter? Honey pays a quarter more then, but no more than 25 jars are sold in a season | |
 | **Winter** | Nothing. What was kept is sold | Nothing. They stay off the orchard while there are truffles |
 
-- A question is one line above the jobs. A tap on the thing itself opens the same card. Unanswered, it is gone at the end of the season: no box is added, three frames are taken, the stand sells at four fifths of the price, and the sheep stay on their own place.
+- A question is one line above the jobs. A tap on the thing itself opens the same card. Unanswered, it is gone at the end of the season: no box is added, three frames are taken, the stand sells at four fifths of the price, and the sheep choose their ten blocks themselves.
 - **At most one hand game a season.** If there is honey to harvest, no animal comes.
 - Whoever wants a quiet farm takes sheep and shelter trees. Whoever wants something to do takes hives. That is a choice too.
 
@@ -174,14 +180,14 @@ None, everywhere. 1,000 runs each, without pictures. Wins, then the Lifeline at 
 | Places | Learner, Gisborne | Careful, Gisborne | Learner, Bay | Tester, Bay |
 |---|---|---|---|---|
 | Both empty | 64.3%, 4% | 90.6%, 14% | **48.8%**, $138,300 | 69.9%, $150,800 |
-| Hives | 65.8%, 3% | 90.3%, 11% | 48.4%, $139,200 | 69.7%, $151,800 |
+| Hives | 65.7%, 2% | 90.2%, 9% | 48.6%, $139,500 | 69.7%, $152,000 |
 | Sheep | 67.8%, 4% | 90.4%, 14% | 48.4%, $137,400 | 71.7%, $151,600 |
 | Shelter trees | 65.7%, 1% | 90.4%, 8% | 48.2%, $138,100 | 69.5%, $150,600 |
-| Hives and sheep | **68.7%**, 3% | 90.4%, 11% | 48.5%, $138,500 | 71.6%, $152,500 |
-| Hives and shelter | 66.9%, 0% | **91.3%**, 5% | 48.0%, $139,200 | 69.7%, $152,100 |
+| Hives and sheep | **68.7%**, 2% | 90.5%, 10% | 48.5%, $138,600 | 71.6%, $152,700 |
+| Hives and shelter | 66.9%, 0% | **91.1%**, 4% | 48.1%, $139,500 | 69.6%, $152,200 |
 | Sheep and shelter | 68.4%, 1% | 90.8%, 9% | 47.8%, $137,500 | **71.9%**, $151,600 |
 
-- **Sheep** are for whoever forgets the weeding, and for the Bay, where labour is short. **Shelter trees** are for Gisborne, where most big storms come from year 3 on. In the Bay half of them come before the trees have grown. **Hives** bring the steadiest money: about $1,340 in a run, and they take most of the attention.
+- **Sheep** are for whoever forgets the weeding, and for the Bay, where labour is short. **Shelter trees** are for Gisborne, where most big storms come from year 3 on. In the Bay half of them come before the trees have grown. **Hives** bring the steadiest money: about $1,500 in a run, and they take most of the attention.
 - **Two places are right.** With one there is no pair to think about. For three there is no room at every orchard, and with three things nothing would be left to choose.
 - My first sheep were much too good: they grazed all twenty blocks each year, and the learner, who never weeds, went from 64% to 76%. So they graze once a year, ten blocks, and tread harder.
 
@@ -195,7 +201,18 @@ None, everywhere. 1,000 runs each, without pictures. Wins, then the Lifeline at 
 | And hives and shelter | 68%, 0% | 92%, 1% | 48% | 70% |
 | And sheep and shelter | 70%, 0% | 91%, 3% | 48% | 72% |
 
-Nobody wins by the farm alone. The learner gains up to 6 points with everything, which is more than the few that were allowed. Cheaper postcards ($2 for each mark instead of $5) hardly change that: 69.5%. If it is too much, the sheep are the thing to turn, by grazing five blocks and not ten. That is not measured. A farm that is bought and then left alone is not measured either.
+Nobody wins by the farm alone. The learner gains up to 6 points, and that is agreed: it is help where it is needed.
+
+**Bought and left alone:**
+
+| | Learner, Gisborne | Careful, Gisborne | Learner, Bay | Tester, Bay |
+|---|---|---|---|---|
+| Hives | 64.6%, 4% | 91.1%, 14% | 48.4%, $138,300 | 69.7%, $150,900 |
+| Sheep | 70.1%, 4% | 90.1%, 13% | 47.4%, $136,600 | 69.5%, $151,100 |
+| Shelter trees | As above | As above | As above | As above |
+| Hives and sheep | 68.8%, 3% | 90.1%, 13% | 47.7%, $136,700 | 70.6%, $151,700 |
+
+It is no trap. Hives that nobody looks after bring about $355 in a run and cost $300. That is why they come with two boxes: with one they brought $178, and were a loss. Cared for, they bring four times as much. Sheep look after themselves, so leaving them alone costs almost nothing, and the question of where they graze matters less than it seems. In the simulation nobody chose the blocks by a root test, so what a good choice is worth is not measured.
 
 ### Does it cure the dull years?
 
@@ -242,7 +259,7 @@ export const FARM = {
   from: 4, places: 2, back: 0.5,                   // from the spring of year 1. What comes back for a thing given up
   price: { hives: 300, sheep: 300, shelter: 1_000 }, box: 40, boxes: 3,
   // Honey: jars a box with five ripe frames, by the summer's sky, and what sells in a season.
-  jars: 7, dry: 0.7, wet: 0.6, lee: 1.25, honey: 8, winterHoney: 10, sold: 25,
+  jars: 7, first: 2, dry: 0.7, wet: 0.6, lee: 1.25, honey: 8, winterHoney: 10, sold: 25,
   frames: 8, ripe: [4, 5, 6], open: 0.5, leave: 3, itself: 3,
   // A strong hive is crowded this often in spring, and swarms this often if it is let be. Weak is half, for a year.
   crowded: 0.7, swarms: 0.5, weak: 0.5,
@@ -268,7 +285,7 @@ A block that only sheep have grazed does not count as worked on for the star Sma
 2. At most one hand game a season, over 1,000 runs, and "End season" is never blocked by a question.
 3. All eight frames never pay more over three years than the ripe ones, five at most.
 4. Every frame that is ripe looks and reads as ripe.
-5. Left alone, no hive and no sheep is ever lost.
+5. Left alone, no hive and no sheep is ever lost, and hives bring at least what they cost over a run.
 6. No filling has the most wins for all four players of the table, and none costs any of them more than 2 points.
 7. The learner wins at most 7 points more with the best filling and the pictures, the others at most 3.
 8. Shelter trees halve the bill of every storm once they are grown, and never before.
@@ -290,3 +307,133 @@ There is room beside the orchard for the stand and two places of the same size, 
 ### Later
 
 The second version: fruit in a block, which feeds the bees and is pollinated by them, and goods that are made where two things meet, such as honey with truffle.
+
+## Seventeen events
+
+There are three events today: the pigs, the wrong truffle, and cabbage day. With these it is twenty, and about ten of them turn up in one run. A guess "True or Truffle?" follows each, as now. The words come later.
+
+**Now** is what happens at once, **later** is what comes back. Nothing here needs more than one labour. The first answer is the kind or careful one. All but numbers 13 and 14 also have one that costs nothing.
+
+### In the waiting years
+
+| | Event, and its label | When | Choice, and now | Later |
+|---|---|---|---|---|
+| 1 | **The neighbour's fence.** A gale has laid it flat. *Inspired* | After any storm | **Help:** 1 labour | They bring friends after your next storm: $500 less to pay |
+| | | | **Not this time** | |
+| 2 | **The slip.** The bank by the creek is moving. *Inspired* | Gisborne, spring or autumn, up to year 7 | **Willow poles:** $200 | It holds. A line in the evening says so |
+| | | | **Leave it** | It comes down after a year: $500 |
+| 3 | **The drunk pigeon.** A kererū sits under a tree and cannot get up. *True* | Autumn | **Drive it to the bird rescue:** $40 | Two seasons later it is back, and that is a visit to photograph |
+| | | | **Let it sleep,** and keep your companion in | It flies off by itself |
+| 4 | **The orchard that gave up.** A grower is selling: nothing in all those years. *True* | Years 1 to 4 | **Go and look once more:** 1 labour | Two years later the new owner has found the first one, and sends you $300 for the tip |
+| | | | **Buy the old tools and sell them on:** $100 | |
+| 5 | **The survey.** How is it going, honestly? *Inspired* | Years 1 to 6 | **Tell the truth** | Two years later: root tests for four blocks, free |
+| | | | **Make it sound better:** reputation up | The results are printed two years later: reputation down |
+| 6 | **Trevor's spare load.** "It fell off nothing." *Tall tale* | Years 1 to 8 | **Take it:** $50, and the three sourest blocks get a little sweeter | A year later he needs a favour, and it costs you $100 |
+| | | | **No, thank you** | |
+| 7 | **The tin under the shed.** Mags wrote on it: "Not before the first truffle." *Tall tale* | Years 1 to 4, before a truffle | **Leave it shut** | After the first truffle: a page of her notebook, $500, and reputation up |
+| | | | **Open it:** $250 | The page is not there. It says so, kindly |
+| 8 | **Ferris listens to the roots.** With a stethoscope. *Tall tale* | Years 1 to 6 | **Let him:** he names a block as the best | Its first winter shows whether he was right. It is no better than his nose |
+| | | | **Ask him to mind the seedlings** | |
+
+### Once there are truffles
+
+| | Event, and its label | When | Choice, and now | Later |
+|---|---|---|---|---|
+| 9 | **Night visitors.** Boot prints along the fence. *Inspired* | Autumn or winter, after a winter worth $4,000 | **Lights and a gate:** $400 | They do not come back |
+| | | | **Hope:** four times in ten they come, and take 8% of last winter's money | The same chance next winter |
+| 10 | **The car-park broker.** Cash at dusk, no questions. *Inspired* | Winter | **Drive on** | A restaurant has heard of it: reputation up next winter |
+| | | | **Deal:** $400, reputation down | One time in two somebody talks: reputation down again |
+| 11 | **The big promise.** A buyer names a sum for your largest truffle, if you wait. *Inspired* | Winter | **Sell today:** $900 | |
+| | | | **Wait:** one time in five it is $3,000, otherwise $500 | The answer comes on the same evening |
+| 12 | **Lunch under the trees.** Twenty guests, one table. *Inspired* | Spring or autumn | **Cook, and tell them everything:** 1 labour, $300, reputation up | |
+| | | | **Only show them round:** 1 labour, $400 | |
+| | | | **Not today** | |
+| 13 | **Guests, and no truffle.** The dog has found nothing for an hour. *Inspired* | Winter | **Tell them:** $100 back, reputation up | |
+| | | | **Hide one for the dog to find:** $60 | Everybody is happy, the dog most of all |
+| 14 | **The wet winter.** They rot where they lie. *Inspired* | A wet winter from year 4 on | **Dig drains:** $500 | No harm now, nor in any wet winter after |
+| | | | **Sort harder:** a tenth of last winter's takings are lost | The same in every wet winter |
+| 15 | **Your name on the bottle.** Truffle oil, and no truffle in it. *Inspired* | With a good reputation (5 or more) | **No** | Somebody noticed: reputation up |
+| | | | **Yes:** $900 | A year later somebody reads the label: reputation down by two |
+| 16 | **The influencer chef** wants the truffle with the most personality. *Tall tale* | Winter | **The ugliest one:** $150, reputation up | It has its own page in the Almanac |
+| | | | **The best one,** at a price: $400 | |
+| 17 | **Gaston's holiday.** A retired truffle pig needs a bed. *Tall tale* | Autumn or winter from year 4 on | **Take him in:** $100 | He shows one good block, and eats what is there |
+| | | | **He snores** | |
+
+### How often
+
+An event never comes two seasons running, and each once in a run. After a quiet season there is a chance of three in ten, and after three quiet ones it is certain, if one fits. The three old events keep their own rules and count as events here.
+
+| 1,000 runs each, with the farm and pictures left out | No new events | Always the first answer | Always the quick one |
+|---|---|---|---|
+| New events in a run | 0 | 10 | 10 |
+| Of them in the 15 dead seasons | 0 | 5 at Gisborne, 4 in the Bay | The same |
+| Learner, Gisborne: wins, Lifeline | 64%, 4% | 68%, 1% | 68%, 1% |
+| Careful, Gisborne: wins, Lifeline | 91%, 14% | 92%, 8% | 92%, 10% |
+| Learner, Bay: wins | 49% | 49% | 49% |
+| Tester, Bay: wins | 70% | 70% | 70% |
+
+- **Kindness and the quick dollar win equally often.** So neither is the right answer, and a player can choose by what they like. The kind one ends with a little more money.
+- **Hardly two runs have the same events:** 1,000 careful runs met about 630 different sets.
+- The longest stretch without a new event was seven seasons, in one run or a few. Some winters have nothing that fits.
+- My first version asked for two labour in places. Then kindness cost the learner in the Bay 5 points. Labour is what is dear there, not money.
+- Some small effects were left out of the simulation: the four root tests, the pigeon's picture (counted as $80), and what Gaston and Ferris find.
+
+### What is true
+
+| | Source |
+|---|---|
+| 1 | Farmers in the ["Farmy Army"](https://www.nzherald.co.nz/gisborne-herald/news/farmy-army-rallies-troops-to-help-with-massive-clean-up-effort/YQ5M4LLAGNHONMWA3X5EBVVMYA) mend each other's fences after a disaster, at Gisborne in 2023 too. **People lost their lives and homes in that cyclone.** So the event is a common gale, and names no storm |
+| 2 | [Willows are the "workhorses" of the Gisborne hills](https://www.nzherald.co.nz/gisborne-herald/news/willows-often-the-unsung-heroes-of-the-gisborne-hills/5V2Z5HGHVZHT5MWEN2VYODBXAY), planted as poles. Willows may carry rival fungi, so the card says that the creek is well away from the orchard |
+| 3 | [Kererū get drunk on fermented fruit](https://www.1news.co.nz/2019/06/18/wed-better-open-up-a-brewery-jokes-veteran-rescuer-of-drunk-kereru-as-numbers-soar) and are nursed at a rescue centre, in Northland |
+| 4 | A dog trainer's saddest find: the first truffle [on a site that had just been sold](https://ourwayoflife.co.nz/behind-the-scenes-on-a-truffle-hunt-in-the-rai-valley-with-truffle-dog-trainer-tracy-billingsley/), because the owner had given up. The tip and the $300 are ours |
+| 5 | The survey of 75 growers in 2017 is in the Almanac already |
+| 9 | Truffles are [stolen from orchards in France](https://crimereads.com/the-dark-underworld-of-the-truffle-trade/). I found no case in New Zealand, and the card must not suggest one |
+| 10 | [Deals in cash](https://www.sbs.com.au/news/article/exploring-the-truffles-dark-underbelly/wvr4ks4cy) at a French market. The car park is from the design |
+| 11 | In 2014 a firm said it had turned down a million dollars for a giant white truffle. [It sold for $61,250](https://www.nbcnews.com/business/consumer/massive-truffle-sells-more-61-000-auction-n263766) |
+| 12 | A truffle farm in the Bay [hosted hunts for visitors](https://www.nzherald.co.nz/the-country/news/colin-and-maureen-binns-saying-goodbye-to-te-puke-truffles/VCIAMXQDZZAFBH5EBWPC4HMG74) |
+| 13 | ["We planted one for the dogs to find,"](https://www.nzherald.co.nz/whanganui-chronicle/news/canine-truffle-hunters-found-gourmet-gold-at-kowhai-park/TMTORKAGORB2VJVGHSXG43IQKI) at a public hunt in Whanganui. That was practice and no trick, so the label is Inspired |
+| 14 | In 2023 [truffles rotted in the wet](https://www.nzherald.co.nz/the-country/news/truffles-rotting-as-wet-weather-hampers-harvest-efforts/MS65KSO6GZAXLIHGFNT5VFXVEQ), and free-draining soil helped. That drains cure it is ours |
+| 15 | [Nearly all truffle oil is made with one synthetic flavour](https://en.wikipedia.org/wiki/Truffle_oil) |
+
+6, 7, 8, 16 and 17 are made up, and labelled so. The influencer chef and Gaston are from the design.
+
+**In the code:** one list with when, what now, and what later. `state.later` holds what is still to come, as the event, the answer and the season, so that a save keeps it. The evening names the event again when it comes back ("The neighbours remember your gale"). All chances by `roll(state)`.
+
+**Tests:** each event once a run, and never two seasons running. Everything owed comes, or the run ends before. Every label has a source here, or is a tall tale. No answer needs more than one labour, and all but 13 and 14 have one that costs nothing. Always kind and always quick differ by at most 2 points of winning for each player, over 1,000 runs.
+
+## Wishes
+
+Somebody wants something small. **Two are open at a time,** so that one is always nearly done. A new one comes at the next evening after one is granted.
+
+| Who | Wish | Thanks |
+|---|---|---|
+| Dr Pip | Test the soil of three blocks in one year | She tells you the soil of a fourth |
+| Dr Pip | Know the roots of four blocks | The mating types of two more |
+| Dr Pip | A picture of a bird for the laboratory wall | $100 |
+| Ms Okafor | A year without a new loan | A season without interest |
+| Ms Okafor | $5,000 in the bank at the end of a winter | Reputation up |
+| Trevor | Lime for five blocks in one season | His next load at half price |
+| Trevor | A jar of honey, if you have hives | $100, and he admits that he was wrong once |
+| Ferris | Search the block that he has named | If he was right, reputation up. If not, he says so |
+| Ferris | A truffle of the best grade, only to smell | $100 |
+| Your companion | Play in four seasons of one year | It trusts you more |
+| Mags's notebook | A winter without the rake | The next page |
+| Mags's notebook | A truffle from three different blocks in one winter | The next page |
+
+- **A wish never fails.** It has no end date, nobody is cross, and one that cannot be done any more is quietly replaced.
+- It never asks for something you do not have: honey only with hives, a picture only once there are visitors, truffles only once there is fruit.
+- No wish is good for nothing: each is something that a good grower does anyway, or a reason to look at something new. None asks to spend more than $250.
+- One line for both on the season's screen. A tap shows the two. Two taps a season at most.
+- In the simulation a wish is counted as $100 about every third season, not played out one by one. *It worked if:* players can name an open wish when asked what they are up to.
+
+## All of it together
+
+The farm, patient pictures, all events with the kind answer, and the wishes. 1,000 runs each:
+
+| | Learner, Gisborne: wins, Lifeline, cash | Careful, Gisborne: wins, Lifeline, cash | Learner, Bay: wins, cash | Tester, Bay: wins, cash |
+|---|---|---|---|---|
+| Today | 64%, 4%, $25,700 | 91%, 14%, $67,400 | 49%, $138,300 | 70%, $150,800 |
+| With hives and sheep | 73%, 0%, $34,200 | 94%, 2%, $75,900 | 48%, $142,300 | 72%, $156,700 |
+| With hives and shelter | 73%, 0%, $32,100 | 94%, 0%, $76,400 | 49%, $143,200 | 71%, $157,300 |
+
+**This is the one thing to watch.** Each part alone is small, but at Gisborne they add up: 9 points for the learner, 3 to 4 for the careful, and the Lifeline all but disappears. That is more than "a few points". The Bay hardly moves. The people in this table also do everything, every season, and do it well. I would build the parts one after another, measure after each, and then take it back in one place: a little more upkeep at Gisborne. How much is not measured.
