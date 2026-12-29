@@ -64,6 +64,8 @@ export function after(state: GameState, ...commands: readonly Command[]): GameSt
 const working: Stop = ({ phase }) => phase === 'work', asked = (id: EventId): Stop => ({ phase, event }) => phase === 'event' && event?.id === id, dealt: Stop = ({ phase, cards }) => phase === 'evening' && cards.length === 2;
 const broke: Stop = (state) => dealt(state) && seasonOf(state.season) === 'winter' && state.strikes === 1 && state.cash < -2_000;
 const ready: Stop = (state) => working(state) && hasFruit(state) && state.hunted.length === 0;
+/** From an autumn without a ring: a promise, and two seasons, with nothing in between that asks for an answer. */
+export const TOO_SOON: readonly Command[] = [{ type: 'sign', kg: 2 }, { type: 'end' }, { type: 'card', pick: 0 }, { type: 'end' }];
 const MOMENTS = {
   /** The ground is sweet, and still bare. */
   limed: [CAREFUL, (s) => working(s) && s.season === 3],
@@ -71,6 +73,7 @@ const MOMENTS = {
   young: [{ ...CAREFUL, tests: false }, (s) => working(s) && s.season === 5 && s.dog === null && s.perks.forecast === null],
   /** Somebody has said what the summer will bring, and there is a lot of money to show beside it. */
   forecast: [CAREFUL, (s) => working(s) && s.perks.forecast !== null && s.cash > 10_000],
+  barrenComing: [{ ...CAREFUL, tests: false }, (s) => working(s) && seasonOf(s.season) === 'autumn' && after(s, ...TOO_SOON).tale.includes('barren')],
   untrained: [{ ...CAREFUL, dog: true }, (s) => working(s) && s.season === 5 && s.dog !== null && s.dog.lessons === 0],
   tested: [CAREFUL, (s) => working(s) && s.season > 16 && s.cash > 3_000 && s.blocks.some(({ brule }) => brule) && s.blocks.some(({ known }) => known.mating !== null && Math.abs(known.mating.value - 50) > 4)],
   autumn: [{ ...CAREFUL, repays: false }, (s) => working(s) && s.season > 28 && seasonOf(s.season) === 'autumn' && s.loan > 10_000 && s.cash > 10_500],
