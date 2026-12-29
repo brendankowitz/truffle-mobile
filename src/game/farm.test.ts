@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CARDS } from './cards';
 import { FARM, seasonOf, THINGS, type Thing } from './content';
-import { canGraze, costOf, has, isGrown, jarsOf, NO_FARM, stormBill } from './farm';
+import { canGraze, costOf, farmEnds, has, isGrown, jarsOf, NO_FARM, stormBill } from './farm';
 import { newGame } from './newGame';
 import { marksOf, worthOf, type Marks } from './photo';
 import { workedOn } from './stars';
@@ -83,6 +83,10 @@ describe('the sheep', () => {
   it('choose ten themselves when nobody does, and stay off the orchard in every other season', () => {
     to(4); plant(); put('sheep'); apply(state, { type: 'end' }); expect(state.blocks.filter(({ tended }) => tended)).toHaveLength(10);
     for (const season of [5, 6, 7]) { to(season); state.farm.grazed = false; expect(canGraze(state)).toBe(false); const before = copy(state.blocks); apply(state, { type: 'graze', blocks: [0] }); expect(state.blocks).toEqual(before); }
+  });
+  it('keep to the same ten blocks when nobody says where, and leave chance alone', () => {
+    to(4); plant(); put('sheep'); const went = (): readonly number[] => { const end = copy(state); farmEnds(end); expect(end.rng).toEqual(state.rng); return end.blocks.filter(({ roots }, id) => roots < (state.blocks[id]?.roots ?? 0)).map(({ id }) => id); };
+    const first = went(); expect(first).toHaveLength(10); to(8); for (const block of state.blocks) if (block.tree !== null) block.roots = 50; expect(went()).toEqual(first);
   });
   it('do not make a block of the old orchard one that was worked on', () => { state = newGame(11, undefined, 'plenty'); to(4); put('sheep'); apply(state, { type: 'graze', blocks: [0, 1, 2] }); expect(state.farm.grazed).toBe(true); expect(workedOn(state)).toBe(0); });
 });

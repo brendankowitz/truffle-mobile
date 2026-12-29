@@ -97,7 +97,7 @@ function Graze({ game, state }: Props): ReactElement {
       })}</div>
       <p role="status">{on.length} of {FARM.graze} marked. A percentage is black truffle on the roots, as last tested.</p>
       <button type="button" className="go whole" data-testid="graze" disabled={on.length === 0} onClick={() => { game.do({ type: 'graze', blocks: [...on] }); game.leaveFarm(); }}>Let them graze</button>
-      <Back game={game} says="Not now" hint="By summer they choose for themselves" />
+      <Back game={game} says="Not now" hint="By summer they graze the first ten with trees" />
     </Sheet>
   );
 }

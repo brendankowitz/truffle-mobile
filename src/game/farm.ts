@@ -99,7 +99,8 @@ export function farmEnds(state: GameState): void {
   if (now === 'spring') {
     if (farm.crowded && roll(state) < FARM.swarms) farm.weak = true;
     farm.crowded = false;
-    if (canGraze(state)) { const from = state.blocks.filter(({ tree }) => tree !== null).map(({ id }) => id), goes: number[] = []; while (from.length > 0 && goes.length < FARM.graze) goes.push(...from.splice(Math.floor(roll(state) * from.length), 1)); graze(state, goes); }
+    // Left to themselves they keep to the ground they know, so that the other blocks are never trodden.
+    if (canGraze(state)) graze(state, state.blocks.filter(({ tree }) => tree !== null).slice(0, FARM.graze).map(({ id }) => id));
   }
   if (now === 'summer' && has(state, 'hives')) {
     const taken = farm.taken ?? (farm.frames === null ? null : { ripe: FARM.itself, open: 0 });
