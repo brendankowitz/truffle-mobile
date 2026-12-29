@@ -8,8 +8,10 @@ export function useRoom(game: Game, top: RefObject<HTMLElement | null>, bottom: 
       // Not by the height of the window: on an iPhone that is less while somebody has made the page larger.
       const head = top.current?.getBoundingClientRect().bottom ?? 0, dock = bottom.current, floor = dock?.parentElement?.getBoundingClientRect().bottom ?? 0;
       top.current?.parentElement?.style.setProperty('--head', `${head}px`);
+      // The tile that stands in for the farm stand has a row of its own, or shares one, and then it takes no room.
+      const tile = dock?.querySelector('.tile.yard') ?? null, before = tile?.previousElementSibling ?? null, spare = tile === null || before === null || tile.getClientRects().length === 0 ? 0 : Math.max(0, tile.getBoundingClientRect().bottom - before.getBoundingClientRect().bottom);
       // The advice stands up above the dock, and is the first thing in it.
-      game.room(head, dock === null ? 0 : floor - Math.min(dock.getBoundingClientRect().top, (dock.firstElementChild ?? dock).getBoundingClientRect().top), near);
+      game.room(head, dock === null ? 0 : floor - Math.min(dock.getBoundingClientRect().top, (dock.firstElementChild ?? dock).getBoundingClientRect().top), near, spare);
     };
     measure();
     if (typeof ResizeObserver === 'undefined') return;

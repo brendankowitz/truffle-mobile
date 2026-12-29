@@ -147,7 +147,7 @@ it('gives the land the same room while somebody has made the page larger, when a
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) { return { top: this.closest('.dock') !== null ? 600 : 0, bottom: this.matches('.head') ? 90 : 844 } as DOMRect; });
   vi.stubGlobal('innerHeight', 400);
   await at(orchard({}));
-  expect(StageStub.last.room).toHaveBeenLastCalledWith(90, 244, true);
+  expect(StageStub.last.room).toHaveBeenLastCalledWith(90, 244, true, 0);
   vi.unstubAllGlobals();
 });
 it('borrows, repays a part and clears the loan at the bank', async () => {

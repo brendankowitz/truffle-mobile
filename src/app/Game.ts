@@ -549,7 +549,7 @@ export class Game {
   quickLesson(): void { this.do({ type: 'train', well: 0.4 }); this.speak(); }
   lifeline(way: Lifeline): void { this.do({ type: 'lifeline', way }); }
 
-  room(top: number, bottom: number, near: boolean): void { this.#stage?.room(top, bottom, near); }
+  room(top: number, bottom: number, near: boolean, spare: number): void { this.#stage?.room(top, bottom, near, spare); }
   #frame(since: number): void {
     const stage = this.#stage, { outing } = this;
     // Nothing goes on that nobody can see, and the time without a picture is not made up for.
