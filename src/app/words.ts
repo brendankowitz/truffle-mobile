@@ -78,7 +78,7 @@ export function whyNot({ place, season, water }: Pick<GameState, 'place' | 'seas
     case 'lime': return tree !== null ? 'Planted already. Only top-ups from here on' : doses >= GROUND.doses ? 'This block has had all its lime' : 'Limed this season. One dressing a season';
     case 'top': return topped >= GROUND.topUps ? `Topped up twice this year. Lime on top sinks in slowly${springComes({ place, season }) ? '. Again in spring' : ''}` : `Limed this season${topped > 0 ? '. Lime on top sinks in slowly, so once a season' : seasonOf(season) !== 'winter' ? '. Again next season' : springComes({ place, season }) ? '. Again in spring' : ''}`;
     case 'plant': return tree !== null ? 'Trees stand here already' : 'Too hot to plant in summer';
-    case 'straw': return water?.watered.includes(id) === true ? 'The pipes bring water here' : 'Straw lies here already';
+    case 'straw': return water?.watered.includes(id) === true ? 'This block has water' : 'Straw lies here already';
     case 'soil': return 'Tested this season already';
     case 'roots': return 'Roots tested this season already';
     case 'tend': return 'Weeded and pruned this year already';
@@ -111,8 +111,8 @@ export function drinkOf(state: Pick<GameState, 'water' | 'season'>, block: Block
   const { water } = state;
   if (water === null || block.tree === null) return '';
   const straw = water.straw.includes(block.id);
-  if (isParched(state, block)) return straw ? 'Dry last summer, under straw' : 'Dry last summer';
-  return water.watered.includes(block.id) ? seasonOf(state.season) === 'summer' ? 'From the pipes' : 'Had water last summer' : straw ? 'Straw' : seasonOf(state.season) === 'summer' ? 'None, and no straw' : '';
+  if (isParched(state, block)) return straw ? 'Dry, under straw' : 'Dry last summer';
+  return water.watered.includes(block.id) ? seasonOf(state.season) === 'summer' ? 'Has water' : 'Had water last summer' : straw ? 'Straw' : seasonOf(state.season) === 'summer' ? 'None, and no straw' : '';
 }
 /** What a star is for, and all that counts for it. */
 export function starWords(place: PlaceId, star: Star): string {

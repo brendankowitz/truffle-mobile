@@ -326,7 +326,7 @@ const DRY_SCREENS: Readonly<Record<string, readonly [string, Go]>> = {
   'an offer that lost': ['.water [data-testid=answer]:has-text("Somebody offered more.")', inDry(() => dryLand(4, (_, water) => { water.bid = LOST; }), toWater)],
   'an offer that won': ['.water [data-testid=answer]:has-text("The water is yours.")', inDry(() => dryLand(4, (_, water) => { water.bid = { lots: 2, offer: 1, won: true }; water.lots = 2; }), toWater)],
   'a dry summer coming, with a tanker to call': ['.water [data-testid=tanker]:enabled', inDry(() => dryLand(5, (_, water) => { water.bid = LOST; }), toWater)],
-  'a summer with a full pond': ['.water .aside:has-text("The pond is full")', inDry(() => dryLand(5, (_, water, planted) => { water.pond = water.full = true; water.watered = [...planted]; }), toWater)],
+  'a summer with a full pond': ['.water .aside:has-text("The pond is feeding the pipes")', inDry(() => dryLand(5, (_, water, planted) => { water.pond = water.full = true; water.watered = [...planted]; }), toWater)],
   'the water in autumn': ['.water [data-testid=pond]', inDry(() => dryLand(6), toWater)],
   'straw, on every block': ['.holding [data-testid=do]:has-text("Straw 8 blocks")', inDry(() => dryLand(5), async (page) => { await toWater(page); await tap(page, 'straw'); await tap(page, 'all'); })],
   'the advice on straw, all of it': ['[data-testid=advice][aria-expanded=true] em:has-text("under straw")', inDry(() => dryLand(13), (page) => tap(page, 'advice'))],

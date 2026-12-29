@@ -64,7 +64,7 @@ export type EventId = 'pigs' | 'wrong' | 'cabbage' | 'neighbour' | 'weeks';
 const OUTCOMES = ['walked', 'fenced', 'guarded', 'guardedSome', 'gap', 'held', 'eaten', 'waited', 'bribed', 'ferrisRight', 'ferrisWrong', 'honest', 'pulled', 'caught', 'away', 'gave', 'sold', 'kept', 'opened', 'peace'] as const, TALES = ['bigStorm', 'storm', 'firstRing', 'rings', 'thirst', 'unharvested', 'barren'] as const;
 export type Outcome = (typeof OUTCOMES)[number];
 export interface Happening { readonly id: EventId; step: 'ask' | 'told' | 'guessed'; choice: number; /** What came of it, and nothing before it is answered. */ outcome: Outcome | ''; right: boolean }
-/** How likely a dry summer is: unlikely, as likely as most, or likely. */
+/** How likely a dry summer is: unlikely, possible or likely. */
 export type Outlook = 0 | 1 | 2;
 /** What is offered for water: low, fair or high. */
 export type Offer = 0 | 1 | 2;

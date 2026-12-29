@@ -1,10 +1,10 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { GROUND, WATER } from '@game/content';
+import { GROUND, lastSeasonOf, WATER } from '@game/content';
 import { newGame } from '@game/newGame';
 import type { GameState, Summer } from '@game/state';
 import { apply, fits } from '@game/step';
-import { closeWater, offerPrice, reachOf } from '@game/water';
+import { closeWater, offerPrice, openSummer, reachOf } from '@game/water';
 import { newProfile, withRun } from '@progress/profile';
 import { stubMedia } from '../drive.testkit';
 import { Game } from '../Game';
@@ -48,7 +48,7 @@ describe('spring', () => {
     const price = 2 * offerPrice(water, 2);
     expect(text('bid')).toBe(`Offer ${dollars(price)}10 blocks`); expect(text('offer-2')).toBe(`High ${dollars(offerPrice(water, 2))}Always wins`); expect(text('offer-0')).toContain('Wins 1 in 4'); expect(text('offer-1')).toContain('Wins 2 in 3');
     tap('bid');
-    expect(state.cash).toBe(before - price); expect(text('answer')).toBe('The water is yours. 2 lots, enough for 10 blocks.');
+    expect(state.cash).toBe(before - price); expect(text('answer')).toBe('The water is yours. 2 lots, enough for 10 blocks. Opening the pipes takes 1 labour in summer.');
     expect(screen.queryByTestId('bid')).toBeNull(); expect(screen.queryByRole('button', { name: 'Farm, water is for sale' })).toBeNull();
   });
   it('takes nothing for an offer that loses, and says what is left to do', () => {
@@ -82,16 +82,16 @@ describe('summer', () => {
     expect(state.cash).toBe(before - WATER.tanker.cost); expect(counts()).toEqual(['3 blocks', '0 blocks', '5 blocks']); expect(screen.queryByTestId('tanker')).toBeNull();
   });
   it('has no tanker for whoever made no offer, and that was said in spring', () => {
-    open(dryLand(8)); farm(); tap('water'); expect(document.querySelector('.water')?.textContent).toContain(`If it loses: a tanker in summer, ${dollars(WATER.tanker.cost)} for ${WATER.tanker.blocks} blocks.`); cleanup();
+    open(dryLand(8)); farm(); tap('water'); expect(document.querySelector('.water')?.textContent).toContain(`Only if it loses can a tanker come in summer: ${WATER.tanker.blocks} blocks, ${dollars(WATER.tanker.cost)}.`); cleanup();
     open(dryLand(8, summer)); farm(); tap('water'); expect(screen.queryByTestId('tanker')).toBeNull();
   });
-  it.each([[true, 'The pond is full: 10 blocks.'], [false, 'The pond is empty.']] as const)('says in words whether the pond is full, in spring and in summer: %s', (full, says) => {
-    for (const season of [0, 1]) { open(dryLand(8, (one) => { one.season = season; if (one.water !== null) { one.water.pond = true; one.water.full = full; } })); farm(); tap('water'); expect(document.querySelector('.water')?.textContent).toContain(says); expect(screen.queryByTestId('pond')).toBeNull(); cleanup(); }
+  it.each([[true, ['The pond is full: 10 blocks.', 'The pond is feeding the pipes.']], [false, ['The pond is empty.', 'The pond is empty.']]] as const)('says in words whether the pond is full, in spring and in summer: %s', (full, says) => {
+    for (const season of [0, 1]) { open(dryLand(8, (one) => { one.season = season; if (one.water !== null) { one.water.pond = true; one.water.full = full; } })); farm(); tap('water'); expect(document.querySelector('.water')?.textContent).toContain(says[season]); expect(screen.queryByTestId('pond')).toBeNull(); cleanup(); }
   });
   it('spreads straw by the block like any other job, and not where water comes', () => {
     const state = dryLand(8, (one) => { summer(one); if (one.water !== null) one.water.watered = [one.blocks.findIndex(({ tree }) => tree !== null)]; }), before = state.cash, game = open(state);
     tap('job-straw'); expect(game.held?.job).toBe('straw'); expect(game.openBlocks).toHaveLength(7);
-    const wet = state.water?.watered[0] ?? 0; game.tapBlock(wet); expect(game.refused).toBe('The pipes bring water here');
+    const wet = state.water?.watered[0] ?? 0; game.tapBlock(wet); expect(game.refused).toBe('This block has water');
     game.markAll(); expect(game.bill()).toEqual({ labour: 2, cash: 140 }); game.doHeld();
     expect([state.cash, state.labour, state.water?.straw.length]).toEqual([before - 140, 3, 7]);
   });
@@ -106,10 +106,10 @@ describe('a block', () => {
     const state = dryLand(4, summer), [a, b, c] = state.blocks.filter(({ tree }) => tree !== null), { water } = state;
     if (a === undefined || b === undefined || c === undefined || water === null) throw new Error('Too few');
     water.watered = [a.id]; water.straw = [b.id];
-    expect([a, b, c].map((one) => drinkOf(state, one))).toEqual(['From the pipes', 'Straw', 'None, and no straw']);
+    expect([a, b, c].map((one) => drinkOf(state, one))).toEqual(['Has water', 'Straw', 'None, and no straw']);
     expect(whyNot(state, 'straw', b)).toBe('Straw lies here already');
     state.season = 2; b.thirsty = c.thirsty = true; water.summers = [{ year: 0, outlook: 1, low: false, offer: null, asked: 0, lots: 0, tanker: false, pond: false, dry: true, watered: 1, straw: 1, thirsty: 2 }];
-    expect([a, b, c].map((one) => drinkOf(state, one))).toEqual(['Had water last summer', 'Dry last summer, under straw', 'Dry last summer']);
+    expect([a, b, c].map((one) => drinkOf(state, one))).toEqual(['Had water last summer', 'Dry, under straw', 'Dry last summer']);
     // By the next spring that is over.
     state.season = 4; expect(drinkOf(state, c)).toBe('');
   });
@@ -180,3 +180,18 @@ it('says of lime on top that this ground seldom needs it, and only here', () => 
   const bay = newGame(1); bay.season = 3; apply(bay, { type: 'job', job: 'plant', blocks: [0] }); bay.season = 6; bay.labour = 5; const there = open(bay); there.hold('top'); expect(there.held?.job).toBe('top'); expect(document.querySelector('.why')?.textContent).not.toBe(SWEET_TOP);
 });
 it('says of straw at the end what the rules make of it', () => { expect(DRY_CAUSES.dry?.could).toContain('about half of a thirsty crop, and nearly all of the roots'); expect(WATER.bears.hazel[1]).toBeCloseTo(0.55, 9); expect(WATER.straws).toBeLessThanOrEqual(0.1); });
+it.each([['a pond that is full', 8, { pond: true, full: true, bid: { lots: 1, offer: 0, won: false } }, 1], ['more water than there are trees', 8, { lots: 3, bid: { lots: 3, offer: 2, won: true } }, 1], ['trees on every block', 20, { lots: 3, bid: { lots: 3, offer: 2, won: true } }, 2], ['no water at all', 8, { bid: { lots: 1, offer: 0, won: false } }, 0]] as const)('says in spring what labour the pipes will take, with %s, and summer takes it', (_, planted, water, labour) => {
+  const state = dryLand(planted, (one) => { for (const block of one.blocks.slice(0, planted)) Object.assign(block, { tree: 'hazel', stock: 'certified', planted: 0 }); Object.assign(one.water ?? {}, water); }); open(state); farm(); tap('water');
+  if (labour === 0) expect(text('answer')).not.toContain('pipes'); else expect(text('answer')).toContain(`Opening the pipes takes ${labour} labour in summer.`);
+  const before = 5; state.season = 1; state.labour = before; openSummer(state); expect(before - state.labour).toBe(labour);
+});
+it('sells nothing for a summer that does not come', () => {
+  const last = lastSeasonOf('canterbury');
+  for (const season of [last - 1, last]) { open(dryLand(8, (one) => { one.season = season; })); farm(); expect(text('water')).toContain('No more summers to water'); tap('water'); expect(text('outlook')).toBe('No more summers to water'); expect(screen.queryByTestId('pond')).toBeNull(); expect(document.querySelector('.water')?.textContent).not.toContain('Each spring'); cleanup(); }
+  open(dryLand(8, (one) => { one.season = last - 2; })); farm(); tap('water'); expect(screen.queryByTestId('pond')).toBeNull(); expect(screen.getByTestId('straw')).toBeTruthy(); cleanup();
+  open(dryLand(8, (one) => { one.season = 2; })); farm(); tap('water'); expect(text('outlook')).toBe('For sale again in spring'); expect(screen.getByTestId('pond')).toBeTruthy();
+});
+it('says in the first letter that both winters count by themselves, in a row or not', () => {
+  const game = open(dryLand(0)); game.letter = true; cleanup(); render(<Play game={game} state={game.state ?? dryLand(0)} />);
+  expect(document.querySelector('.goal')?.textContent).toBe('Two winters with 30 kg of black truffle in each, in a row or not, and the loan paid back.');
+});

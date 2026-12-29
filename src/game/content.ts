@@ -43,7 +43,7 @@ export interface Place {
   /** Whether water is bought there, a summer at a time and by the block, or null where a pump waters the whole orchard. */
   readonly water: typeof WATER | null;
 }
-/** Water that is bought in lots, each spring for the summer after it. The outlook is 0 for a dry summer that is unlikely, 1 for one as likely as most, and 2 for a likely one. */
+/** Water that is bought in lots, each spring for the summer after it. The outlook is 0 for a dry summer that is unlikely, 1 for one that is possible, and 2 for a likely one. */
 export const WATER = {
   /** How likely a dry summer is, for each outlook. When it is not dry, it is fair so often, and otherwise wet. */
   dry: [0.1, 0.4, 0.75], fair: 0.8,
@@ -103,7 +103,7 @@ export const PLACES = {
   canterbury: CANTERBURY,
 } as const satisfies Readonly<Record<string, Place>>;
 export type PlaceId = keyof typeof PLACES;
-/** The places that a player can come to, in order. North Canterbury has its rules, and no screens yet: it is in no save and on no card until it stands here. */
+/** The places that a player can come to, in order. North Canterbury has its rules and its screens, and waits for its song: it is in no save and on no card until it stands here. */
 export const PLACE_IDS: readonly PlaceId[] = ['gisborne', 'plenty'];
 /** The wild animals that a player can meet, which are those of the places above. */
 export const LIVING: readonly Kind[] = KINDS.filter((kind) => PLACE_IDS.some((place) => (PLACES[place].wild as readonly Kind[]).includes(kind)));
