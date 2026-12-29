@@ -385,7 +385,7 @@ for (const size of SIZES) test(`a finger finds what stands beside the orchard, a
   }
 });
 
-for (const large of [false, true]) for (const [width, height] of [[320, 568], [360, 560], [360, 640], [390, 700], [390, 844], [667, 375], [844, 390]] as const) test(`there is a way to the farm: ${width}x${height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
+for (const large of [false, true]) for (const [width, height] of [[320, 568], [360, 560], [360, 640], [375, 667], [390, 700], [390, 844], [667, 375], [844, 390]] as const) test(`there is a way to the farm: ${width}x${height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
   await page.setViewportSize({ width, height });
   await farmed(8, (run) => { run.farm.grazed = true; })(page, { settings: { ...newProfile().settings, large } }); await tab(page, 'Farm'); await drawn(page);
   const tile = page.getByTestId('yard'), [first] = await placesOf(page, [0]), { x: onX, y: onY } = placeOf(0), [stand] = BESIDE;
@@ -407,7 +407,7 @@ test('there is a way to the farm below the grass, where the stand takes no tap',
 });
 
 // Whichever way the dock has come to its height, and by a pixel more or less, there is one way or the other, and it does not come and go. At each of these sizes it changes over somewhere.
-for (const [width, height, large] of [[320, 700, true], [360, 630, false], [360, 670, true], [390, 650, true], [390, 700, true]] as const) test(`the way to the farm holds while the dock grows and shrinks: ${width}x${height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
+for (const [width, height, large] of [[320, 680, false], [360, 640, false], [360, 690, true], [375, 667, true], [390, 700, true]] as const) test(`the way to the farm holds while the dock grows and shrinks: ${width}x${height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
   await page.setViewportSize({ width, height });
   await farmed(8, (run) => { run.farm.grazed = true; })(page, { settings: { ...newProfile().settings, large } }); await tab(page, 'Farm'); await drawn(page);
   // A machine without a graphics card is slow to draw, whatever has changed. So first in steps, and then by the pixel round where it changes over, up and down.
