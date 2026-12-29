@@ -2,8 +2,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { seasonOf } from '@game/content';
 import { KEY, newProfile, openRun } from '@progress/profile';
-import { awake, comes, ease, endSeason, graphics, lead, onScreen, setOut, settle, sure, tab, tap } from './playing';
-import { after, at, dig, goOn, kept, morningOf, walk } from './saves';
+import { awake, comes, drawn as painted, ease, endSeason, graphics, lead, onScreen, press, setOut, settle, sure, tab, tap } from './playing';
+import { after, at, dig, goOn, kept, lay, morningOf, walk } from './saves';
 
 /** The rows and an animal's sheets: those whose pictures the page still has, and those that lie on the graphics card. */
 interface Held { readonly pictures: readonly string[]; readonly card: readonly string[] }
@@ -81,6 +81,20 @@ test('the pictures of a hunt stay between the blocks of one winter, and are gone
   expect(await crowded(page)).toEqual([]);
 });
 
+test('whoever turns back from an orchard whose pictures hang can go on at once, and they change nothing when they do come', async ({ page }) => {
+  const errors: string[] = [], waiting: (() => void)[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.route(/\/assets\/plenty-/, async (route) => { await new Promise<void>((go) => { waiting.push(go); }); await route.continue(); });
+  await lay(page, at('winter'), { feats: { gisborne: { bestKg: 21, wins: 1 } } }); await page.goto('./');
+  const start = page.getByTestId('continue'); await expect(start).toBeEnabled({ timeout: 30_000 });
+  await tap(page, 'place-plenty'); await expect.poll(() => waiting.length).toBeGreaterThan(0); await expect(page.getByTestId('start')).toBeDisabled();
+  await tap(page, 'place-gisborne'); await expect(start).toBeEnabled(); await start.tap(); await expect(page.locator('main')).toHaveAttribute('data-screen', 'play'); await awake(page);
+  await page.unrouteAll({ behavior: 'ignoreErrors' }); for (const go of waiting) go();
+  await page.waitForLoadState('networkidle'); await page.waitForTimeout(1000); await painted(page);
+  await expect(page.locator('main')).toHaveAttribute('data-screen', 'play');
+  await press(page.getByRole('button', { name: 'Menu' })); await tap(page, 'place-plenty'); await expect(page.getByTestId('start')).toBeEnabled({ timeout: 20_000 }); await painted(page);
+  expect(errors).toEqual([]);
+});
 test('the dog is still there after the phone took the picture and gave it back', async ({ page }) => {
   const state = at('hunt');
   await goOn(page, state);

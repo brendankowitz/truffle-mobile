@@ -10,8 +10,8 @@ export class Shelf {
   #wanted: readonly string[] = [];
   readonly #here = new Map<string, Texture>(); readonly #cut = new Map<string, Texture>();
   #busy = false;
-  /** Addresses that somebody else goes on using, once this shelf is given up. */
-  #kept: ReadonlySet<string> = new Set(); #done: Promise<void> = Promise.resolve();
+  /** Whether somebody else goes on using an address, once this shelf is given up. */
+  #kept: (url: string) => boolean = () => false; #done: Promise<void> = Promise.resolve();
   /** Whose own pictures it has, where there are any. They go by the shared names here. */
   readonly #place: PlaceId;
   constructor(place: PlaceId = 'gisborne') { this.#place = place; }
@@ -31,7 +31,7 @@ export class Shelf {
   /** The addresses of all that it has or is still to have. */
   get urls(): readonly string[] { return [...new Set([...this.#here.keys(), ...this.#wanted])].map((name) => this.#url(name)); }
   /** Gives everything back but what is in use elsewhere. Nothing may draw it any more. */
-  async close(kept: ReadonlySet<string>): Promise<void> { this.#kept = kept; this.hold([]); await this.#done.catch(() => undefined); }
+  async close(kept: (url: string) => boolean): Promise<void> { this.#kept = kept; this.hold([]); await this.#done.catch(() => undefined); }
   #url(name: string): string { return urlOf(pictureOf(this.#place, name)); }
   get(name: string): Texture | null { return this.#here.get(name) ?? null; }
   has(names: readonly string[]): boolean { return names.every((name) => this.#here.has(name)); }
@@ -53,7 +53,7 @@ export class Shelf {
         if (gone !== undefined) {
           for (const [key, frame] of this.#cut) if (key.startsWith(`${gone}:`)) { frame.destroy(); this.#cut.delete(key); }
           this.#here.delete(gone);
-          if (!this.#kept.has(this.#url(gone))) await Assets.unload(this.#url(gone));
+          if (!this.#kept(this.#url(gone))) await Assets.unload(this.#url(gone));
         } else if (next !== undefined) {
           try { this.#here.set(next, await Assets.load<Texture>(this.#url(next))); } catch (error) { if (once) throw error; await new Promise<void>((done) => { const pause = setTimeout(done, AGAIN); this.#wake = () => { clearTimeout(pause); done(); }; }); }
         } else return;

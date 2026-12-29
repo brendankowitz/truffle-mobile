@@ -183,7 +183,7 @@ it('opens a hunt while the last one is still being freed only once that is done'
 });
 it('of a place that comes only in part gives back what did come, but for what the place before draws from', async () => {
   held = true;
-  const wait = expect(Art.load(() => undefined, [], 'plenty', ['land-old-spring'], art)).rejects.toThrow(), url = (name: string): string => urlOf(`plenty-${name}`);
+  const wait = expect(Art.load(() => undefined, [], 'plenty', ['land-old-spring'], () => art)).rejects.toThrow(), url = (name: string): string => urlOf(`plenty-${name}`);
   await quiet();
   const [first, ...rest] = asked.splice(0); if (first === undefined) throw new Error('nothing was asked for');
   first.onerror(new Error('no net')); await quiet();
@@ -193,4 +193,11 @@ it('of a place that comes only in part gives back what did come, but for what th
   const names = [first, ...rest].map(({ name }) => name); expect(names.length).toBeGreaterThan(10);
   expect(names.filter((name) => Assets.cache.has(urlOf(name)))).toEqual([]); expect(Assets.cache.has(url('land-old-spring'))).toBe(false);
   expect([sheet('gate-old').source.destroyed, sheet('land-summer').source.destroyed]).toEqual([false, false]);
+});
+it('gives back no picture that the next place has asked for while it was still on its way here', async () => {
+  const next = await Art.load(() => undefined, [], 'plenty', [], () => art); held = true; asked = [];
+  art.walks.hold(['walk-mudge']); await quiet(); const closing = art.close(() => next); await quiet();
+  next.walks.hold(['walk-mudge']); await quiet(); expect(asked.map(({ name }) => name)).toEqual(['walk-mudge']);
+  await come(); await closing; await quiet();
+  expect(next.walks.has(['walk-mudge'])).toBe(true); expect(next.walks.get('walk-mudge')?.source.destroyed).toBe(false);
 });
