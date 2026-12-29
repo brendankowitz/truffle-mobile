@@ -8,7 +8,7 @@ import { isRun } from '@game/saved';
 import type { Block, GameState } from '@game/state';
 
 export interface Settings { readonly sound: boolean; /** The recorded ones, which are only heard with the sound on. */ readonly music: boolean; readonly voices: boolean; /** The dog waits as long as it takes. */ readonly patient: boolean; readonly large: boolean; readonly calm: boolean }
-// A release drops a run that it cannot read, and leaves a save with a higher number than its own alone. So the number goes up when a run holds something new: 2 for the other companions, 3 for a winter that goes block by block, 4 for a place to each run, 5 for a second place, 6 for water that is bought.
+// A release drops a run that it cannot read, and leaves a save with a higher number than its own alone. So the number goes up when a run holds something new: 2 for the other companions, 3 for a winter that goes block by block, 4 for a place to each run, 5 for a second place, 6 for water that is bought and a sign that is painted once.
 const VERSION = 6;
 /** What has been done at one place. */
 export interface Feats { readonly bestKg: number; readonly wins: number }
@@ -25,6 +25,8 @@ export interface Profile {
   readonly note: string;
   /** Over all places. */
   readonly orchards: number; readonly bestKg: number; readonly wins: number;
+  /** Set when a run in which a truffle was found is put away, as nothing else would remember it. `isPainted` tells how the sign stands. */
+  readonly painted: boolean;
   readonly carry: Carry;
 }
 export interface ProfileStore { read(): string | null; /** Whether it is stored now. */ write(text: string): boolean }
@@ -34,17 +36,19 @@ export const browserStore: ProfileStore = {
   // A full or forbidden store must not stop the game.
   write: (text) => { try { localStorage.setItem(KEY, text); return true; } catch { return false; } },
 };
-export const newProfile = (): Profile => ({ version: VERSION, settings: { sound: true, music: true, voices: true, patient: false, large: false, calm: false }, place: 'gisborne', runs: {}, feats: {}, pages: [], unread: [], note: '', orchards: 0, bestKg: 0, wins: 0, carry: NOTHING });
+export const newProfile = (): Profile => ({ version: VERSION, settings: { sound: true, music: true, voices: true, patient: false, large: false, calm: false }, place: 'gisborne', runs: {}, feats: {}, pages: [], unread: [], note: '', orchards: 0, bestKg: 0, wins: 0, painted: false, carry: NOTHING });
 /** The place that must have been won once before another opens. */
 const AFTER: Readonly<Partial<Record<PlaceId, PlaceId>>> = { plenty: 'gisborne', canterbury: 'plenty' };
 /** A run that has won opens it too, as it may go on for years before it is over and counted. */
 export function isOpen({ feats, runs }: Profile, place: PlaceId): boolean { const first = AFTER[place]; return first === undefined || (feats[first]?.wins ?? 0) > 0 || runs[first]?.won === true; }
 /** The run at the place that is open. */
 export const openRun = ({ place, runs }: Profile): GameState | null => runs[place] ?? null;
+/** Whether the sign at the gates is painted anew: once a truffle has been found at any place, and from then on for good. */
+export const isPainted = ({ painted, bestKg, runs }: Pick<Profile, 'painted' | 'bestKg' | 'runs'>): boolean => painted || bestKg > 0 || Object.values(runs).some(({ firstTruffle }) => firstTruffle !== null);
 /** With another run at the place that is open, or with none. */
 export function withRun(profile: Profile, run: GameState | null): Profile {
   const others = Object.fromEntries(Object.entries(profile.runs).filter(([place]) => place !== profile.place));
-  return { ...profile, runs: run === null ? others : { ...others, [profile.place]: run } };
+  return { ...profile, painted: profile.painted || (openRun(profile)?.firstTruffle ?? null) !== null, runs: run === null ? others : { ...others, [profile.place]: run } };
 }
 /** With what came of a run that is over, for its place and in all. Or of one that is given up after it has won. */
 export function withFeats(profile: Profile, { place, bestKg, won, ending }: GameState): Profile {
@@ -145,7 +149,7 @@ export function parseProfile(text: string | null): { readonly profile: Profile; 
       runs: each((place) => { const run = runs[place]; return isRecord(run) && run['place'] === place && isRun(run) ? (run as unknown as GameState) : null; }),
       feats: each((place) => { const one = feats[place]; return isRecord(one) ? { bestKg: amount(one['bestKg']), wins: amount(one['wins']) } : null; }),
       pages: words(raw['pages']), unread: words(raw['unread']),
-      note: typeof raw['note'] === 'string' ? raw['note'].slice(0, 400) : '', orchards: amount(raw['orchards']), ...total,
+      note: typeof raw['note'] === 'string' ? raw['note'].slice(0, 400) : '', orchards: amount(raw['orchards']), ...total, painted: raw['painted'] === true,
       carry: { cash: Math.min(12_000, amount(carry['cash'])), reputation: Math.min(2, amount(carry['reputation'])), mudge: carry['mudge'] === true, ...(isCompanion(carry['who']) ? { who: carry['who'] } : {}) },
     },
   };

@@ -10,7 +10,7 @@ import { randomRun } from '@game/testing';
 import save1 from './__fixtures__/save-1.json?raw';
 import save2 from './__fixtures__/save-2.json?raw';
 import save3 from './__fixtures__/save-3.json?raw';
-import { isOpen, newProfile, openRun, parseProfile, runOf, withFeats, withRun, type Profile } from './profile';
+import { isOpen, isPainted, newProfile, openRun, parseProfile, runOf, withFeats, withRun, type Profile } from './profile';
 
 const carry: Carry = { cash: 4_000, reputation: 1, mudge: true };
 const kept: Profile = { ...newProfile(), settings: { sound: false, music: false, voices: true, patient: true, large: true, calm: true }, pages: ['brule'], unread: ['brule'], note: 'Lime first.', orchards: 3, bestKg: 12, wins: 1, feats: { gisborne: { bestKg: 12, wins: 1 } }, carry };
@@ -160,7 +160,7 @@ describe('the version of a save', () => {
   // Written by the release that knew only Mudge.
   const old = JSON.parse(save1) as Omit<Profile, 'version'> & { version: number; run: GameState };
   /** What each save before version 4 is read as, with this run. */
-  const read = (save: typeof old, run: object | null): object => { const { run: before, ...rest } = save; expect(before).toBeTypeOf('object'); return { ...rest, version: 6, place: 'gisborne', runs: run === null ? {} : { gisborne: { ...run, place: 'gisborne', water: null } }, feats: { gisborne: { bestKg: rest.bestKg, wins: rest.wins } } }; };
+  const read = (save: typeof old, run: object | null): object => { const { run: before, ...rest } = save; expect(before).toBeTypeOf('object'); return { ...rest, version: 6, painted: false, place: 'gisborne', runs: run === null ? {} : { gisborne: { ...run, place: 'gisborne', water: null } }, feats: { gisborne: { bestKg: rest.bestKg, wins: rest.wins } } }; };
 
   it('takes over a version 1 save unchanged, but for the borrowing and the harm of sour ground that it did not keep', () => {
     expect(old.version).toBe(1);
@@ -370,7 +370,8 @@ describe('the version of a save', () => {
   it('takes a run of version 5 for one with a pump, at both places that there were', () => {
     for (const place of ['gisborne', 'plenty'] as const) {
       const state = newGame(3, undefined, place), { water, ...before } = state; expect(water).toBeNull();
-      expect(parseProfile(JSON.stringify({ ...kept, version: 5, place, runs: { [place]: before } }))).toStrictEqual({ writable: true, profile: { ...kept, place, runs: { [place]: state } } });
+      const { painted, ...rest } = kept; expect(painted).toBe(false);
+      expect(parseProfile(JSON.stringify({ ...rest, version: 5, place, runs: { [place]: before } }))).toStrictEqual({ writable: true, profile: { ...kept, place, runs: { [place]: state } } });
     }
   });
   it('goes up with every new place, as an older release would drop the run there', () => {
@@ -380,5 +381,20 @@ describe('the version of a save', () => {
   });
   it('leaves a save of a later version alone', () => {
     expect(parseProfile(JSON.stringify({ ...kept, version: 7 }))).toStrictEqual({ writable: false, profile: newProfile() });
+  });
+});
+
+describe('the sign at the gates', () => {
+  const found = { ...newGame(5), firstTruffle: 19 };
+  it('is painted once a truffle has been found, at any place', () => {
+    expect(isPainted(newProfile())).toBe(false); expect(isPainted(withRun(newProfile(), newGame(5)))).toBe(false);
+    expect(isPainted(withRun(newProfile(), found))).toBe(true); expect(isPainted({ ...newProfile(), bestKg: 0.4 })).toBe(true);
+    const elsewhere: Profile = { ...withRun(newProfile(), found), place: 'plenty' }; expect(isPainted(elsewhere)).toBe(true);
+  });
+  it('stays painted when the run with that truffle is given up, and in the save after it', () => {
+    for (const next of [null, newGame(6)]) {
+      const after = withRun(withRun(newProfile(), found), next); expect([after.bestKg, isPainted(after)]).toEqual([0, true]);
+      expect(isPainted(withRun(parseProfile(JSON.stringify(after)).profile, newGame(7)))).toBe(true);
+    }
   });
 });
