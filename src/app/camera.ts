@@ -27,8 +27,8 @@ export class Camera {
   hold(still: boolean): void { this.still = still; this.#since = GRACE; }
   /** The moment that a tap was meant for. One that somebody asked for is not mistaken for the one before. */
   get meant(): number { return !this.still && this.#since < GRACE && this.at > 0 ? this.at - 1 : this.at; }
-  /** Whether it is still there after a step nearer. */
-  step(): boolean { if (this.nearer !== null) return true; this.nearer = this.meant; return !scares(this.seed, this.nearer); }
+  /** Whether it is still there after a step nearer. A late thumb is no excuse to scare it: where the moment before would, the one that is seen counts. */
+  step(): boolean { if (this.nearer !== null) return true; this.nearer = scares(this.seed, this.meant) ? this.at : this.meant; return !scares(this.seed, this.nearer); }
   /** Not before the step nearer, or the picture would be from where nobody stood. */
   shoot(): Shot { return { nearer: this.nearer, at: Math.max(this.meant, this.nearer ?? 0) }; }
 }
