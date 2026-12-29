@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { goalKgOf, LIFELINES, seasonOf, yearOf, type Lifeline, type PlaceId } from '@game/content';
 import { BOX, isCard } from '@game/cards';
 import { canChoose, LABELS } from '@game/events';
-import { readPh } from '@game/ground';
+import { readPh, isFound } from '@game/ground';
 import { kiloPrice, saleOf } from '@game/money';
 import { replayOf } from '@game/replay';
 import type { Crop, GameState, Note } from '@game/state';
@@ -11,7 +11,7 @@ import { canHunt, HUNT_LABOUR } from '@game/step';
 import { nameOf, rootsOf } from '@render/layout';
 import { pictureOf, urlOf } from '@render/urls';
 import { cardWordsFor } from '../../story/cards';
-import { CAUSES, LIFELINE_WORDS, SKY_WORDS, TALES } from '../../story/endings';
+import { CAUSES, LIFELINE_WORDS, SKY_WORDS, TALES, THIN_FROM_THE_FIRST } from '../../story/endings';
 import { PLACE_WORDS } from '../../story/places';
 import { EVENT_WORDS, LABEL_WORDS } from '../../story/events';
 import type { Game } from '../Game';
@@ -40,7 +40,7 @@ function Letter({ game, state }: Props): ReactElement {
   return (
     <Sheet title="Trufflewick is yours" name="letter">
       <Picture name="gate-old" place={state.place} className="gate" />{PLACE_WORDS[state.place].opening.map((line) => <p key={line}>{line}</p>)}
-      <p className="goal">{goalKgOf(state.place) === null ? <>The orchard has to <b>earn back all you put into it</b>, and the <b>loan has to be paid back</b>.</> : <>One winter with <b>{goalKgOf(state.place)} kg</b> of black truffle, and the <b>loan paid back</b>.</>}</p>
+      <p className="goal">{goalKgOf(state.place) === null ? <>By the end of the last winter the orchard has to have <b>earned back all you put into it</b>, its price too, and the <b>loan has to be paid back</b>.</> : <>One winter with <b>{goalKgOf(state.place)} kg</b> of black truffle, and the <b>loan paid back</b>.</>}</p>
       <button type="button" className="go whole" data-testid="letter" onClick={() => { game.readLetter(); }}>Walk in</button>
     </Sheet>
   );
@@ -143,7 +143,7 @@ function Won({ game, state }: Props): ReactElement {
 }
 
 const NOTE_WORDS: Readonly<Record<Note['kind'], (value: number) => string>> = {
-  planted: (ph) => `Planted, at pH ${readPh(ph).toFixed(1)}`, sour: (ph) => `Too sour: pH ${readPh(ph).toFixed(1)}`, dry: () => 'Too little water in summer', rival: (share) => `Winter truffle on ${Math.round(share)}% of the roots`, thin: (share) => `Black truffle down to ${Math.round(share)}% of the roots`,
+  planted: (ph) => `Planted, at pH ${readPh(ph).toFixed(1)}`, sour: (ph) => `Too sour: pH ${readPh(ph).toFixed(1)}`, dry: () => 'Too little water in summer', rival: (share) => `Winter truffle on ${Math.round(share)}% of the roots`, thin: (share) => `Black truffle on only ${Math.round(share)}% of the roots`,
   raked: () => 'Raked, and torn', pigs: () => 'Turned over by pigs', brule: () => 'A bare ring came up', mating: (share) => `Mating types ${Math.round(share)} to ${100 - Math.round(share)}`, rescued: () => 'You began to look after it',
   limed: () => 'Limed past pH 8.3',
 };
@@ -168,7 +168,7 @@ function Over({ game, state }: Props): ReactElement {
           <p>Block <b>{nameOf(replay.block)}</b> {replay.cause === 'left' ? 'had the most truffle in the last winter, and none of it came home.' : `was the poorest: in an ordinary year, no other planted block would bear less. ${replay.given < 0.05 ? 'Nothing was ever found there.' : `Over the years, ${kilos(replay.given)} kg was found there.`}`}</p>
           <div className="under"><Roots share={replay.roots} place={state.place} /><p className="came">{CAUSES[replay.cause].was}</p></div>
           <ol className="notes">{replay.notes.map(({ at, kind, value }) => <li key={kind} className={at === replay.caught ? 'caught' : ''}><small>{whenOf(at)}</small>{NOTE_WORDS[kind](value)}</li>)}</ol>
-          <p>{CAUSES[replay.cause].could}</p>
+          <p>{replay.cause === 'thin' && state.blocks.some((block) => block.id === replay.block && isFound(block)) ? THIN_FROM_THE_FIRST : CAUSES[replay.cause].could}</p>
         </>
       )}
       <label htmlFor="own">In the notebook, under Mags’s last line</label><p className="aside">{mags.at(-1)}</p><textarea id="own" rows={2} maxLength={400} value={text} onChange={(event) => { setText(event.target.value); }} />

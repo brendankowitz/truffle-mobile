@@ -14,7 +14,7 @@ import { openRun } from '@progress/profile';
 import { CARD_WORDS, cardWordsFor } from '../../story/cards';
 import { CALLED } from '../../story/companions';
 import type { CardId } from '@game/cards';
-import { CAUSES, SKY_WORDS, TALES } from '../../story/endings';
+import { CAUSES, SKY_WORDS, TALES, THIN_FROM_THE_FIRST } from '../../story/endings';
 import { PLACE_WORDS } from '../../story/places';
 import { EVENT_WORDS, LABEL_WORDS } from '../../story/events';
 import { App } from '../App';
@@ -329,6 +329,9 @@ it.each(WHY)('says why the worst block was %s', (cause, state) => {
   const sheet = replay(state());
   expect(sheet).toHaveTextContent(CAUSES[cause].was);
   expect(sheet).toHaveTextContent(CAUSES[cause].could);
+});
+it('sends nobody to the price of trees that were there before', () => {
+  expect(replay(Object.assign(ended({ roots: 10, stock: null, planted: -50 }), { place: 'plenty' }))).toHaveTextContent(CAUSES.thin.was); expect(screen.getByRole('dialog')).toHaveTextContent(THIN_FROM_THE_FIRST); expect(screen.getByRole('dialog')).not.toHaveTextContent('price');
 });
 it.each([
   ['the poorest block, with what was found there', () => ended({ given: 3.2 }), 'Block A1 was the poorest: in an ordinary year, no other planted block would bear less. Over the years, 3.2 kg was found there.'],

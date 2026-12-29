@@ -1,7 +1,7 @@
 /** How numbers and seasons are put. */
 import { canHunt } from '@game/step';
 import { goalKgOf, GROUND, PLACE_IDS, PLACES, seasonOf, TREES, yearOf, type JobId, type Season } from '@game/content';
-import { ageOf } from '@game/ground';
+import { ageOf, isFound } from '@game/ground';
 import type { Block, Crop, GameState } from '@game/state';
 import { limeOn } from '@render/layout';
 export const dollars = (amount: number): string => `${amount < 0 ? '−' : ''}$${Math.abs(Math.round(amount)).toLocaleString('en-NZ')}`;
@@ -88,7 +88,7 @@ export function searchedWords(block: Block, state: GameState): string {
  * The `line` is short enough to stay on one with large text on the smallest screen. There is no room for `more` there.
  */
 export function huntWhen({ place, season, sold, hunted, firstTruffle, blocks }: GameState): { readonly line: string; readonly more: string } {
-  const winter = seasonOf(season) === 'winter', last = !springComes({ place, season }), never = firstTruffle === null ? 'Hazel from about year 4 or 5, oak later.' : '';
+  const winter = seasonOf(season) === 'winter', last = !springComes({ place, season }), never = firstTruffle === null ? (blocks.some(isFound) ? 'These trees are old enough. It is the roots that decide.' : 'Hazel from about year 4 or 5, oak later.') : '';
   // Another winter is promised only where a tree will be old enough for it: all may have been cleared and planted again since the sale.
   if (winter && sold) return { line: !last && blocks.some((block) => oldEnough(block, season + 4)) ? 'The harvest is in. Next one next winter.' : 'The harvest is in.', more: '' };
   if (winter && hunted.length > 0) return { line: 'Nothing more to dig this winter. The basket is empty.', more: '' };
