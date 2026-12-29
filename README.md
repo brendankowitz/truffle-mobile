@@ -77,10 +77,14 @@ roots. To win, earn back what the place has cost and pay the loan.
 **Birds come by.** Now and then one sits by the edge of the orchard: a fantail, a kererū, or in the Bay of Plenty a weka.
 You may take one picture of it. The paper pays for a good one, and your best of each goes into the Almanac.
 
+**A small farm fits beside the orchard.** There is a stand by the gate, and room for two of three things: hives, sheep or
+shelter trees. Bees make honey to sell, sheep do some of the weeding, and the trees take the worst out of a storm. You can
+win without any of it.
+
 **Three stars for each place** are for whoever wants more than the win. Early is for winning soon, Full for a great winter,
 and Small for winning with few blocks.
 
-![Three screens. Spring of year 9: grown hazels in full leaf, and a fantail on a branch at the edge of the land. The picture: the fantail close up with its tail spread, ticked for all four things that the paper pays for, $160 in all. The ledger: the stars Early and Full are won, and Small is out of reach for this run.](docs/screenshots/more.jpg)
+![Three screens. Spring of year 9: grown hazels in full leaf, and a fantail on a branch at the edge of the land. The picture: the fantail close up with its tail spread, ticked for all four things that the paper pays for, $160 in all, and $20 for postcards at the stand. The ledger: the stars Early and Full are won, and Small is out of reach for this run.](docs/screenshots/more.jpg)
 
 The Almanac has real facts about truffles. [The technical notes](docs/technical.md#the-almanacs-facts) list the source
 of each, and what could not be checked. The numbers in the game are made to play well, not to plan an orchard with.
