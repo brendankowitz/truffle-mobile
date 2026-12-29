@@ -26,20 +26,20 @@ Water comes in **lots**. One lot keeps five blocks from going thirsty for one su
 
 1. **The outlook, in spring.** One of three, each with its odds in words: a dry summer is *unlikely* (1 in 10), *as likely as most* (4 in 10) or *likely* (3 in 4). The odds are true. After a dry summer, "likely" comes up six times in ten, and otherwise about one time in three. So droughts run on for years, as real ones do.
 2. **The offer.** Pick 0 to 3 lots and one of three prices. Neighbours bid too, and what they bid is hidden. The button says how often each offer wins: *low* 1 in 4, *fair* 2 in 3, *high* always. Whoever wins pays what they offered.
-3. **If the offer fails,** a tanker can bring one lot in summer, at a hard price. Nobody is left with nothing.
+3. **If the offer fails,** a tanker can bring water for three blocks in summer, at a hard price. It comes only to whoever made an offer that spring and lost. Whoever made none, or let a neighbour have the lot, gets no tanker. Otherwise it would pay to keep quiet and wait for it.
 4. **If last summer was dry,** the river is low. Each lot then waters three blocks instead of five and costs 40% more. The spring page says so before the offer.
 5. **A pond** is the preparation. It fills in any wet or stormy season and waters ten blocks in the next summer. It is no help when no rain came to fill it.
-6. **Straw,** in summer, for blocks without water. One labour spreads it on five of them. A strawed block that goes thirsty keeps about half its crop, and loses a third of the roots it would have lost.
+6. **Straw,** in summer, for blocks without water. One labour spreads it on five of them. A strawed hazel that goes thirsty keeps about half its crop, and an oak two thirds. Both lose only a tenth of the roots they would have lost.
 
-A thirsty block gives a quarter of its crop next winter if hazel, and half if oak. It also loses some of its roots, so a second dry summer hurts more than the first. No summer ends a run by itself.
+A thirsty block gives a quarter of its crop next winter if hazel, and a little under half if oak. It also loses some of its roots, so a second dry summer hurts more than the first. No summer ends a run by itself.
 
 | Number | Value |
 |---|---|
 | Usual price of a lot | $800, $900 or $1,100, by outlook, and what the neighbours offer lies up to 30% either side |
 | The three offers | 85%, 110% and 130% of the usual price |
-| Tanker | $1,200, one lot, only for whoever has none |
-| Pond | $4,000, waters ten blocks |
-| Straw | One labour and $100 for five blocks. A thirsty hazel then gives 55% of its crop instead of 25%, an oak 75% instead of 50% |
+| Tanker | $1,800, three blocks, only after an offer of the same spring that failed |
+| Pond | $4,000, waters ten blocks. It lies in front on the left, with its middle at (-53, 117) from the middle of the land, as the small farm has the strip on the right |
+| Straw | One labour and $100 for five blocks. A thirsty hazel then gives 55% of its crop instead of 25%, an oak 65% instead of 45% |
 | Opening the pipes | One labour for ten blocks |
 | Roots lost by a thirsty block | 9 points for hazel and for any tree under four years, 4.5 for older oak |
 
@@ -48,7 +48,7 @@ A thirsty block gives a quarter of its crop next winter if hazel, and half if oa
 | Season | On the screen | The choice |
 |---|---|---|
 | Spring | A card at the top: "Dry summer: likely. The river is low." Below it three drops to tap, three offers, and one line that adds up: "2 lots, 6 blocks, $3,388" | How much to insure, against the same money for trees, tests or a dog |
-| Summer | The pipes run by themselves to the blocks that bear best, as far as is known. The outlook still stands at the top, as nobody knows yet how the summer ends | Five labour, and more to do than that: straw for the blocks without water, tending against rival fungi, or work in town. And the tanker, for whoever has no lots |
+| Summer | The pipes run by themselves to the blocks that bear best, as far as is known. The outlook still stands at the top, as nobody knows yet how the summer ends | Five labour, and more to do than that: straw for the blocks without water, tending against rival fungi, or work in town. And the tanker, for whoever was outbid |
 | Autumn | One line of result: "Dry. 10 blocks had water, 5 had straw, 5 had neither." The thirsty blocks turn yellow and stay so | How much to promise the restaurant: less truffle, but dear. The pond, before the rain |
 | Winter | The hunt as it is. Dry blocks can still be searched | Five mornings: a dry block with flies, or a watered one without |
 
@@ -58,7 +58,7 @@ Nobody waits for lime, so in year 0 the first choice is the tree: hazel bears ea
 
 ### Who should win
 
-Played in a throw-away copy of the rules: 600 orchards each, which can be off by about 4 points either way. The careful player tests, tends and hires a dog, as in the [balance table](../technical.md#balance), but never limes.
+**These are the figures of the proposal.** The tanker, the oak and the straw were changed as they were built, and what is true of those rules stands in the technical notes, under "Balance". Played in a throw-away copy of the rules: 600 orchards each, which can be off by about 4 points either way. The careful player tests, tends and hires a dog, as in the [balance table](../technical.md#balance), but never limes.
 
 | Player | Wins | Needs the Lifeline | Cash less loan at the end |
 |---|---|---|---|
@@ -118,7 +118,7 @@ The land here is in the takiwā of [Ngāi Tūāhuriri](https://ngaitahu.iwi.nz/n
 | A drought of about three years, 2014 to 2016 | [RNZ 2017](https://www.rnz.co.nz/news/national/345826/fatigued-farmers-brace-for-possible-drought), [RNZ 2024](https://www.rnz.co.nz/news/top/526852/perfect-storm-the-impact-of-drought-in-hurunui-district) |
 | Farmers who draw from rivers are restricted when those run low. Water stored earlier may still be used | [Environment Canterbury](https://www.ecan.govt.nz/get-involved/news-and-events/2026/understanding-irrigation-restrictions-when-its-dry) |
 | Farmers have passed unused water to each other for a season, and a website auctioned it | [NZ Herald 2007](https://www.nzherald.co.nz/the-country/news/government-wary-of-website-selling-water-rights/HVD3GWI7UJXO5ICU6S2FMFBCC4), [RNZ 2012](https://www.rnz.co.nz/news/rural/100510/company-concerned-council-will-axe-water-trading) |
-| Growers in the Lot in France mulch, water and dig ponds against drought. How much mulch saves is **not verified**: the 55% is ours | [French inventory of living heritage](https://www.culture.gouv.fr/fr/Media/Medias-creation-rapide/La-culture-de-la-truffe-noire-du-Quercy-a-Lalbenque.pdf) |
+| Growers in the Lot in France mulch, water and dig ponds against drought. How much mulch saves is **not verified**: the 55% and the 65% of the crop are ours, and so is the tenth of the roots | [French inventory of living heritage](https://www.culture.gouv.fr/fr/Media/Medias-creation-rapide/La-culture-de-la-truffe-noire-du-Quercy-a-Lalbenque.pdf) |
 | In Spain, black truffle harvests go most of all with summer rain | [Agronomy 2023](https://mdpi.com/2073-4395/13/10/2505) |
 
 **Not verified:** today's rules and prices for water at Waipara; that thirst costs a truffle tree its roots; how much a dry summer takes from a harvest here; how well anybody can foresee a dry summer in spring. "Game vs Real" must say that a yearly auction with your neighbours is our invention.
@@ -176,16 +176,16 @@ const WATER = {
   lot: 5, most: 3,
   // After a dry summer: a lot waters 3 blocks and costs 1.4 times as much. Usual price and hidden price both.
   low: { lot: 3, price: 1.4 },
-  // One lot of 5 blocks, for whoever has none.
-  tanker: 1_200,
+  // Only after an offer of this spring that failed.
+  tanker: { cost: 1_800, blocks: 3 },
   // Full once a season since the last summer was wet or stormy. Empty again after each summer.
   pond: { cost: 4_000, blocks: 10 },
   // For each labour in summer, for blocks without water. $100 for five blocks.
   straw: { blocks: 5, cost: 100 },
   // What a thirsty block still bears next winter, without and with straw. Instead of `thirst` in TREES.
-  bears: { hazel: [0.25, 0.55], oak: [0.5, 0.75] },
-  // The points of roots that a thirsty block loses, oak from its fourth year on half. With straw, a third of that.
-  roots: 9, straws: 0.33,
+  bears: { hazel: [0.25, 0.55], oak: [0.45, 0.65] },
+  // The points of roots that a thirsty block loses, oak from its fourth year on half. With straw, a tenth of that.
+  roots: 9, straws: 0.1,
 };
 ```
 
