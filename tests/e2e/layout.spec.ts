@@ -390,9 +390,36 @@ for (const large of [false, true]) for (const [width, height] of [[320, 568], [3
   const tile = page.getByTestId('yard'), [first] = await placesOf(page, [0]), { x: onX, y: onY } = placeOf(0), [stand] = BESIDE;
   if (first === undefined || stand === undefined) throw new Error('It is not on the screen');
   const scale = first.up / HALF.h, x = first.x + (stand.x - onX) * scale, y = first.y + (stand.y - onY) * scale;
-  if (await tile.isVisible()) { await expect(tile).toBeInViewport({ ratio: 0.99 }); expect((await tile.boundingBox())?.height).toBeGreaterThanOrEqual(44); await touch(tile); }
-  else { for (const up of [0, 36]) expect(await page.evaluate(([over, down]) => document.elementFromPoint(over, down)?.tagName, [x, y - up * scale] as const)).toBe('CANVAS'); await page.touchscreen.tap(x, y - 10 * scale); }
-  await expect(page.locator(sheet('The farm stand'))).toBeVisible();
+  // The middle of what takes a tap for the stand is a little to the right of it, as the corner of a block is behind its left side.
+  const byTile = await tile.isVisible(), way = byTile ? 'by the tile' : `by the stand, at ${x.toFixed(1)}, ${y.toFixed(1)}, drawn at ${scale.toFixed(3)}`;
+  if (byTile) { await expect(tile).toBeInViewport({ ratio: 0.99 }); expect((await tile.boundingBox())?.height).toBeGreaterThanOrEqual(44); await touch(tile); }
+  else { for (const up of [0, 36]) expect(await page.evaluate(([over, down]) => document.elementFromPoint(over, down)?.tagName, [x, y - up * scale] as const)).toBe('CANVAS'); await page.touchscreen.tap(x + 8 * scale, y - 4 * scale); }
+  await expect(page.locator(sheet('The farm stand')), way).toBeVisible();
+});
+
+test('there is a way to the farm below the grass, where the stand takes no tap', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await farmed(8, (run) => { run.farm.grazed = true; })(page, { settings: newProfile().settings }); await tab(page, 'Farm'); await drawn(page);
+  const tile = page.getByTestId('yard'); await expect(tile).toBeHidden();
+  await press(page, 'Look below'); await expect(tile).toBeInViewport({ ratio: 0.99 }); await touch(tile); await expect(page.locator(sheet('The farm stand'))).toBeVisible();
+  await touch(page.getByTestId('farm-back')); await press(page, 'Put the grass back'); await expect(tile).toBeHidden();
+});
+
+// Whichever way the dock has come to its height, and by a pixel more or less, there is one way or the other, and it does not come and go.
+for (const [width, height, large] of [[320, 568, true], [360, 560, false], [360, 600, true], [360, 640, true], [390, 700, true]] as const) test(`the way to the farm holds while the dock grows and shrinks: ${width}x${height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
+  await page.setViewportSize({ width, height });
+  await farmed(8, (run) => { run.farm.grazed = true; })(page, { settings: { ...newProfile().settings, large } }); await tab(page, 'Farm'); await drawn(page);
+  // It is given time to change its mind.
+  const seen = await page.evaluate(async () => {
+    const dock = document.querySelector('.dock'), gap = document.createElement('i'), found: Record<number, string[]> = {}; gap.style.display = 'block'; dock?.append(gap);
+    for (const tall of [...Array.from({ length: 90 }, (_, i) => i), ...Array.from({ length: 90 }, (_, i) => 89 - i)]) {
+      gap.style.height = `${tall}px`; const saw = new Set<string>();
+      for (let i = 0; i < 14; i += 1) { await new Promise(requestAnimationFrame); if (i > 4) saw.add(document.querySelector('.tile.yard')?.getClientRects().length === 0 ? 'stand' : 'tile'); }
+      (found[tall] ??= []).push([...saw].join(' and '));
+    }
+    return found;
+  });
+  for (const [tall, [up, down]] of Object.entries(seen)) { expect(['stand', 'tile'], `${tall} more`).toContain(up); expect(down, `${tall} more, on the way back`).toBe(up); }
 });
 
 for (const [width, large] of [[320, true], [390, false]] as const) test(`the farm's words keep off the edge and can be read: ${width}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
@@ -591,11 +618,11 @@ const AT_REST = { Ground: ['young', 'Ground'], Farm: ['young', 'Farm'], Bank: ['
  * line to spare has to leave the list. Everything else is held to 44.
  * The winter Kennel in plain text is as high as a thumb, but has no line to spare, so it stays.
  */
-const SMALL_AT_REST: Readonly<Record<string, number>> = { 'Bank, 360x640, plain': 20.2, 'Bank, 360x640, large': 17.3, 'winter Kennel, 360x640, plain': 44.5, 'winter Kennel, 360x640, large': 41.7, 'winter Kennel with a basket, 360x640, plain': 44.5, 'winter Kennel with a basket, 360x640, large': 40.7, 'Farm, 360x640, large': 42.1, 'Ground, 360x640, large': 40 };
+const SMALL_AT_REST: Readonly<Record<string, number>> = { 'Bank, 360x640, plain': 20.2, 'Bank, 360x640, large': 17.3, 'winter Kennel, 360x640, plain': 44.5, 'winter Kennel, 360x640, large': 41.7, 'winter Kennel with a basket, 360x640, plain': 44.5, 'winter Kennel with a basket, 360x640, large': 40.7, 'Ground, 360x640, large': 40 };
 /**
  * About a line of large text, in pixels. Browsers do not agree on how wide a text is, so one that only just fits is
- * a line longer or shorter elsewhere: with hinted letters, as on GitHub, "$150 for 1 labour" on the Farm takes one line
- * instead of two. That is 18 px more room, and blocks of 44.5 instead of 42.1, which is as high as they ever get here.
+ * a line longer or shorter elsewhere: with hinted letters, as on GitHub, "$150 for 1 labour" on the Farm took one line
+ * instead of two. That was 18 px more room, and blocks of 44.5 instead of 42.1, which is as high as they ever get here.
  * So the room has to tell, not the height: with both texts that are near it on one line, 44 is reached by 12 px.
  */
 const LINE = 23;

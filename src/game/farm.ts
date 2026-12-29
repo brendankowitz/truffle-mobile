@@ -10,15 +10,21 @@ export const has = (state: GameState, what: Thing): boolean => placeOf(state, wh
 export const isGrown = (state: GameState): boolean => { const trees = placeOf(state, 'shelter'); return trees !== null && state.season - trees.since >= FARM.grown; };
 export const stormBill = (state: GameState, cost: number): number => cost * (isGrown(state) ? FARM.storm : 1);
 
-const backFor = (what: Thing): number => FARM.price[what] * FARM.back[what];
-/** What it costs to put a thing on a place, less what comes back for the one that goes, or null where it cannot be done now. */
+/** What comes back for the thing on a place when it goes. */
+export const backAt = ({ farm }: GameState, at: number): number => { const there = farm.places[at] ?? null; return there === null ? 0 : FARM.price[there.what] * FARM.back[there.what]; };
+/** What it takes to put a thing on a place, less what comes back for the one that goes. Below nothing it brings money. */
+export const priceAt = (state: GameState, at: number, what: Thing | null): number => (what === null ? 0 : FARM.price[what]) - backAt(state, at);
+/** Whether what is on a place has to stay for now. A mind is changed in spring, and a new thing has a year to show what it is good for. */
+export const isSettled = ({ farm, season }: GameState, at: number): boolean => { const there = farm.places[at] ?? null; return there !== null && (seasonOf(season) !== 'spring' || there.since === season); };
+/** Whether the bees are left too little of their honey, when so many frames stay in the hive. */
+export const tires = (left: number): boolean => left < FARM.leave;
+/** What `priceAt` says, or null where it cannot be done now. */
 export function costOf(state: GameState, at: number, what: Thing | null): number | null {
   if (!isWhole(at, 0, FARM.places - 1) || state.season < FARM.from) return null;
   const there = state.farm.places[at] ?? null;
   if (what === null ? there === null : !(THINGS as readonly unknown[]).includes(what) || has(state, what)) return null;
-  // A mind is changed in spring, and a new thing has a year to show what it is good for.
-  if (there !== null && (seasonOf(state.season) !== 'spring' || there.since === state.season)) return null;
-  const cost = (what === null ? 0 : FARM.price[what]) - (there === null ? 0 : backFor(there.what));
+  if (isSettled(state, at)) return null;
+  const cost = priceAt(state, at, what);
   return cost > 0 && cost > state.cash ? null : cost;
 }
 const NAMES = { hives: 'Hives', sheep: 'Sheep', shelter: 'Shelter trees' } as const satisfies Record<Thing, string>;
@@ -27,7 +33,7 @@ export function settleOn(state: GameState, at: number, what: Thing | null): void
   if (costOf(state, at, what) === null) return;
   const there = farm.places[at] ?? null;
   if (there !== null) {
-    book(state, NAMES[there.what], backFor(there.what));
+    book(state, NAMES[there.what], backAt(state, at));
     if (there.what === 'hives') Object.assign(farm, { boxes: 0, weak: false, tired: false, crowded: false, frames: null, taken: null });
   }
   farm.places[at] = what === null ? null : { what, since: state.season };
@@ -105,7 +111,7 @@ export function farmEnds(state: GameState): void {
   }
   if (now === 'summer' && has(state, 'hives')) {
     const taken = farm.taken ?? (farm.frames === null ? null : { ripe: FARM.itself, open: 0 });
-    if (taken !== null) { farm.jars += jarsOf(state, taken); farm.tired = FARM.frames - taken.ripe - taken.open < FARM.leave; }
+    if (taken !== null) { farm.jars += jarsOf(state, taken); farm.tired = tires(FARM.frames - taken.ripe - taken.open); }
     farm.frames = null; farm.taken = null; farm.minded = false;
   }
   if (canStock(state)) sellJars(state, farm.jars, (sold) => sold * FARM.honey * FARM.alone);

@@ -1,7 +1,7 @@
 /** The cards of the small farm: the stand and the two places, and what each season asks of them. */
 import { useRef, useState, type PointerEvent, type ReactElement } from 'react';
-import { FARM, seasonOf, THINGS, type Thing } from '@game/content';
-import { asksOf, canBox, costOf, isGrown, mostKept, winterWorth, type Ask } from '@game/farm';
+import { FARM, THINGS, type Thing } from '@game/content';
+import { asksOf, backAt, canBox, costOf, isGrown, isSettled, mostKept, priceAt, tires, winterWorth, type Ask } from '@game/farm';
 import type { GameState } from '@game/state';
 import { nameOf } from '@render/layout';
 import { thingOf } from '@render/urls';
@@ -60,15 +60,15 @@ function All({ game, state }: Props): ReactElement {
 }
 /** What stands there, and what could. Money is spent by a second tap. */
 function Place({ game, state, at }: Props & { readonly at: 0 | 1 }): ReactElement {
-  const there = state.farm.places[at] ?? null, { asked, ask } = useSure<Thing | 'none'>(), spring = seasonOf(state.season) === 'spring', settled = there !== null && (!spring || there.since === state.season);
-  const others = settled ? [] : THINGS.filter((what) => !state.farm.places.some((place) => place?.what === what)), back = there === null ? 0 : FARM.price[there.what] * FARM.back[there.what];
+  const there = state.farm.places[at] ?? null, { asked, ask } = useSure<Thing | 'none'>(), settled = isSettled(state, at), back = backAt(state, at);
+  const others = settled ? [] : THINGS.filter((what) => !state.farm.places.some((place) => place?.what === what));
   return (
     <Sheet title={there === null ? 'An empty place' : THING_WORDS[there.what].name} kicker="Beside the orchard" name="yard" step={there?.what ?? 'none'}>
       {there !== null && <><p data-testid="standing"><b>{standing(state, there.what)}.</b> {THING_WORDS[there.what].does}</p><p className="aside">{THING_WORDS[there.what].more}</p></>}
-      {settled ? <p className="aside">{there.since === state.season ? 'They have only just come. You can change your mind next spring.' : 'You can change your mind in spring.'}</p>
+      {settled ? <p className="aside">{there?.since === state.season ? 'They have only just come. You can change your mind next spring.' : 'You can change your mind in spring.'}</p>
         : there !== null && <p>{back > 0 ? `If they go, ${dollars(back)} comes back. It is taken off the price of what comes instead.` : 'If they go, nothing comes back, and new ones need two years again.'}</p>}
       <div className="tiles">{others.map((what) => {
-        const cost = costOf(state, at, what), price = FARM.price[what] - back, sure = asked === what;
+        const cost = costOf(state, at, what), price = priceAt(state, at, what), sure = asked === what;
         return <button key={what} type="button" className={`tile wide ${sure ? 'sure' : ''}`} data-testid={`put-${what}`} disabled={cost === null} onClick={(event) => { ask(event, what, () => { game.do({ type: 'place', at, what }); }); }}>{thing(state, what)}<span><b>{sure ? `${price < 0 ? 'Change to' : 'Buy'} ${THING_WORDS[what].name.toLowerCase()}?` : `${THING_WORDS[what].name}, ${price < 0 ? `${dollars(-price)} back` : dollars(price)}`}</b><small>{cost === null ? 'Not enough cash' : `${THING_WORDS[what].does} No labour.`}</small></span></button>;
       })}</div>
       {there !== null && !settled && <button type="button" className={`go whole ${asked === 'none' ? 'hot' : 'dim'}`} data-testid="put-none" onClick={(event) => { ask(event, 'none', () => { game.do({ type: 'place', at, what: null }); }); }}>{asked === 'none' ? 'Really give them up?' : 'Give them up'}<small>{back > 0 ? `${dollars(back)} back` : 'Nothing comes back'}</small></button>}
@@ -121,7 +121,7 @@ export function Comb({ ripe }: { readonly ripe: boolean }): ReactElement {
 /** A frame is drawn up by a tap. A stroke upwards takes it and one downwards lets it down again, and so do the two buttons. Nothing runs meanwhile. */
 function Honey({ game, frames }: { readonly game: Game; readonly frames: readonly boolean[] }): ReactElement {
   const [up, setUp] = useState<number | null>(null), [seen, setSeen] = useState<readonly number[]>([]), [taken, setTaken] = useState<readonly number[]>([]), { asked, ask, forget } = useSure<string>(), from = useRef<number | null>(null);
-  const left = frames.length - taken.length, short = left < FARM.leave, nameAt = (at: number): string => `Frame ${NUMBERS[at] ?? at + 1}`;
+  const left = frames.length - taken.length, short = tires(left), nameAt = (at: number): string => `Frame ${NUMBERS[at] ?? at + 1}`;
   const draw = (at: number): void => { game.sound('tap'); forget(); setUp(at); if (!seen.includes(at)) setSeen([...seen, at]); };
   const put = (at: number, take: boolean): void => { game.sound(take ? 'pluck' : 'tap'); forget(); setTaken(take ? [...taken.filter((one) => one !== at), at] : taken.filter((one) => one !== at)); setUp(null); };
   const lift = ({ clientY }: PointerEvent): void => { const { current } = from; from.current = null; if (current === null || up === null || Math.abs(clientY - current) < 36) return; put(up, clientY < current); };

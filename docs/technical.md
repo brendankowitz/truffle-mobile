@@ -212,7 +212,7 @@ A lesson is the same hunt with one to three targets.
 
 ### Touch and keys
 
-- **A second tap that comes too soon does nothing.** For half a second after a sheet closes or changes, no press gets through, or the second of two quick taps would press what lay under it. Leading the dog and lifting are exempt (`src/app/slips.ts`).
+- **A second tap that comes too soon does nothing.** For half a second after a sheet closes or changes, no press gets through, or the second of two quick taps would press what lay under it. Leading the dog and lifting are exempt. A press on the land also belongs to the land alone: the panel may have grown under the finger by the time it is lifted, and what lies there then gets no click (`src/app/slips.ts`).
 - **A busy phone does not spoil a gentle pull.** Moves that arrive all at once are counted with the time they took (`src/app/pull.ts`).
 - **Two fingers zoom the page.**
 - **The arrow keys lead the dog**, and a truffle can be lifted by keys too.
@@ -273,12 +273,13 @@ Beside the orchard, outside the fence in front, is a stand with room for two mor
 
 - **Things can be put there** from the spring of year 1 on. What stands there can be changed in spring only, and not in the season it came. Half the price of hives and sheep comes back, and nothing for shelter trees.
 - **A crowded hive that is let be** loses half its bees in one spring of two, and brings half the honey that summer. More room costs $40. The third box stays, and after that the room is for one summer.
-- **The honey harvest** has eight frames, of which four, five or six are ripe. An open one counts half. Whoever leaves fewer than three has half the honey next year. No clock runs. The rules know which frames are ripe, and the command `honey` says which were taken. How many jars they fill is worked out as the summer ends, by its weather.
+- **The honey harvest** has eight frames, of which four, five or six are ripe. An open one counts half. Whoever leaves fewer than three has half the honey next year. Whoever takes none has no honey this year. Both are asked about once more. No clock runs. The rules know which frames are ripe, and the command `honey` says which were taken. How many jars they fill is worked out as the summer ends, by its weather.
 - **No question holds a season up.** One that nobody answers is settled as the season ends: nothing is built for the bees, three ripe frames are taken, the stand sells at four fifths of the price, and the sheep graze the first ten blocks with trees. They are the same ten each year, so that the others are never trodden.
+- **The evening says what a storm cost.** The words in `TALES` name no sum. `Sheets.tsx` adds the one that was booked, and with grown shelter trees it says that it would have been twice as much (`MENDING`).
 - **The sheep are no work of the player's.** What they graze does not count for the star Small in the Bay.
 - **Chance is asked only for what is there.** A run with both places empty and no pictures is the same, roll for roll, as one before there was a farm.
 - **Two Season Cards stay away.** "Somebody's sheep" is not dealt to whoever has sheep, nor "Honey at the gate" to whoever has hives.
-- **In the app** a question stands in the place of the advice, unless the player is overdrawn. Put off, it waits in the Farm tab for the rest of the season. A tap on the stand or on a place opens its card. The corners of the blocks behind them take such a tap only near their edges (`besideAt` in `layout.ts`). On a screen up to 700 points high the Farm tab has no tile for it, and the stand on the land is the way in.
+- **In the app** a question stands in the place of the advice, unless the player is overdrawn. Put off, it waits in the Farm tab for the rest of the season. A tap on the stand opens its card, and so does one on a place from the spring of year 1 on. Where they stand in front of a block, they take the tap only near its edge (`besideAt` in `layout.ts`). While blocks are chosen or looked at they are faint, and the ticks are drawn over them. On a screen up to 700 points high the Farm tab has no tile for it as long as the whole stand is on the screen, takes a finger over 44 points (`standFree`), and is not left out because the grass is up (`farmTaps`).
 - **On the land** (`Beside.ts`, `flock.ts`) two sheep walk about by the time alone, and bees fly, few of them in winter. With less movement they stand still and no bees are drawn. An empty place has two pegs and a string.
 
 What it is worth is under "Balance".
@@ -498,7 +499,7 @@ The pictures are modelled in Python, rendered with Blender and printed like a li
 | `trees.py` | Hazel and oak at four sizes, in four seasons |
 | `wild.py`, `birds.py` | The wild animals, large, for the camera |
 | `backdrop.py` | What lies behind them, for each place |
-| `canterbury.py`, `farm.py`, `island.py` | Pictures for later: a third orchard, what may stand beside an orchard, and an island. The game shows none of them yet |
+| `canterbury.py`, `farm.py`, `island.py` | A third orchard, what stands beside an orchard, and an island. The game shows only the second of them yet |
 | `bay.py` | The Bay of Plenty: its land, hills and skies, and the old trees and ground |
 | `companions.py` | The five companions and the hired dog, Biscotti: for the hunt, and their portraits |
 | `living.py` | What moves over the orchard: the parts of the skies, clouds, small things in the air, and the companions on a walk |

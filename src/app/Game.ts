@@ -417,12 +417,14 @@ export class Game {
   /** Everything that says whether something else has been done since. */
   #now(): readonly unknown[] { const { held, chosen, beside, way, tab, screen, state } = this; return [held, chosen, beside, way, tab, screen, state?.season, state?.cash, state?.labour]; }
   #same(): boolean { const now = this.#now(); return this.#before?.now.every((one, i) => one === now[i]) === true; }
+  /** Whether what stands beside the orchard takes a tap just now. The Farm tab has a tile for it wherever it does not. */
+  get farmTaps(): boolean { return this.outing === null && this.state?.phase === 'work' && this.screen === 'play' && this.held === null && !this.below && this.way === null; }
   #down(x: number, y: number): void {
     if (this.outing !== null) { if (!this.#leads) this.#goesOn(); this.#leads = true; this.drag(x, y); return; }
     const id = this.#stage?.blockAt({ x, y }) ?? null;
     if (this.state?.phase !== 'work' || this.screen !== 'play') return;
     if (this.held !== null) { if (id === null) return; const on = !this.held.blocks.includes(id); this.#paint = { on, last: id }; this.mark(id, on); return; }
-    const beside = this.below || this.way !== null ? null : this.#stage?.besideAt({ x, y }, this.state.season >= FARM.from) ?? null;
+    const beside = this.farmTaps ? this.#stage?.besideAt({ x, y }, this.state.season >= FARM.from) ?? null : null;
     if (beside !== null) { this.openFarm(beside === 1 || beside === 2 ? beside - 1 as 0 | 1 : 'all'); return; }
     this.#choose(id);
   }
@@ -550,7 +552,7 @@ export class Game {
   quickLesson(): void { this.do({ type: 'train', well: 0.4 }); this.speak(); }
   lifeline(way: Lifeline): void { this.do({ type: 'lifeline', way }); }
 
-  room(top: number, bottom: number, near: boolean): void { this.#stage?.room(top, bottom, near); }
+  room(top: number, bottom: number, near: boolean, spare: number): void { this.#stage?.room(top, bottom, near, spare); }
   #frame(since: number): void {
     const stage = this.#stage, { outing } = this;
     // Nothing goes on that nobody can see, and the time without a picture is not made up for.
