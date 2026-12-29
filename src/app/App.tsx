@@ -8,6 +8,7 @@ import { Play } from './components/Play';
 import { SettingsScreen } from './components/Settings';
 import { Title } from './components/Title';
 import { useSlips } from './components/useSlips';
+import { useSurfaces } from './components/useSurfaces';
 import { slips } from './slips';
 import { isWrapped } from './wrapped';
 
@@ -40,6 +41,7 @@ export function App({ game }: { readonly game: Game }): ReactElement {
   const host = useCallback((element: HTMLDivElement | null) => { if (element !== null) game.attach(element); }, [game]), [failed, setFailed] = useState(false), { screen } = game;
   const lost = game.graphics === 'lost', page = useRef<HTMLElement>(null), inset = useRef<HTMLElement>(null), heading = useRef<HTMLHeadingElement>(null), look = `tw ${game.calm ? 'calm' : 'lively'} ${game.profile.settings.large ? 'large' : ''}`;
   useAside(lost, page, heading);
+  useSurfaces(game, page);
   useEffect(() => slips.listen(document), []);
   useEffect(() => {
     const view = window.visualViewport, measure = (): void => { document.documentElement.toggleAttribute('data-zoomed', (view?.scale ?? 1) > 1.01); };

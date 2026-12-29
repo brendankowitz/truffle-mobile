@@ -12,6 +12,7 @@ import { isWild, wildLand } from './framed';
 import { opensIn } from './life';
 import { Morning } from './Morning';
 import { Orchard, type Look } from './Orchard';
+import type { Surface } from './rain';
 
 // Plain image elements load everywhere, whatever a page's security policy says about workers and fetches.
 if (loadTextures.config !== undefined) { loadTextures.config.preferWorkers = false; loadTextures.config.preferCreateImageBitmap = false; }
@@ -65,8 +66,8 @@ export class Stage {
     if (place !== this.#to || place === this.#art.place) return;
     const old = this.#art, art = await Art.load(() => undefined, skyOf(opensIn(run, this.#orchard.still)), place, landOf(run));
     if (place !== this.#to) { await art.close(old); return; }
-    const { still, view } = this.#orchard;
-    this.#art = art; this.#orchard = new Orchard(art, Math.floor(Math.random() * 2 ** 31)); this.#orchard.still = still;
+    const { still, surfaces, view } = this.#orchard;
+    this.#art = art; this.#orchard = new Orchard(art, Math.floor(Math.random() * 2 ** 31)); this.#orchard.still = still; this.#orchard.surfaces = surfaces;
     this.#app.stage.addChildAt(this.#orchard.view, 0); view.destroy({ children: true }); this.#fit();
     await old.close(art);
   }
@@ -77,6 +78,8 @@ export class Stage {
   #fit(): void { const { width, height } = this.#app.screen, { top, bottom } = this.#room; this.#orchard.fit({ w: width, h: height, ...this.#room, frame: this.#frame }); this.#morning?.fit(width, height, top, bottom); this.#fitted(); }
   /** The opening on the page that the land shows through, or null where it has the page to itself. */
   frame(frame: Frame | null): void { const was = this.#frame; if (frame === was || (frame !== null && was !== null && frame.x === was.x && frame.y === was.y && frame.w === was.w && frame.h === was.h)) return; this.#frame = frame; this.#fit(); }
+  /** What of the page the rain can hit. */
+  surfaces(surfaces: readonly Surface[]): void { this.#orchard.surfaces = surfaces; }
   picture(): HTMLCanvasElement | null { return this.#orchard.picture(this.#app.renderer); }
   /** The picture has another size or place now. */
   onFit(fitted: () => void): void { this.#fitted = fitted; }

@@ -57,10 +57,12 @@ const ALL = [...COMPANIONS.map((who) => `walk-${who}`), ...new Set((['spring', '
 beforeEach(() => { asked = []; refused = new Set(); Assets.reset(); });
 
 it('lets no weather of the run fall on the summer of another orchard', async () => {
-  const { orchard } = await make(3), run: GameState = { ...grown(19), sky: 'wet' }, drops = (): number => all(orchard.view).filter((one): one is Graphics => one instanceof Graphics && one.visible).reduce((sum, one) => sum + one.context.instructions.filter(({ action }) => action === 'stroke').length, 0);
+  const { orchard } = await make(3), run: GameState = { ...grown(19), sky: 'wet' }, drops = (): number => all(orchard.view).filter((one): one is Graphics => one instanceof Graphics && one.visible).reduce((sum, one) => sum + one.context.instructions.reduce((lines, { action, data }) => lines + (action === 'stroke' ? data.path.instructions.filter(({ action: part }) => part === 'moveTo').length : 0), 0), 0);
   orchard.fit(ROOM); orchard.draw(run, TITLE, FRAME); const wet = drops();
   orchard.draw(run, { ...TITLE, away: true, season: 'summer' }, FRAME); const dry = drops();
-  expect(wet - dry).toBeGreaterThanOrEqual(46);
+  // Some of the 46 have just landed, and are a splash.
+  expect(wet - dry).toBeGreaterThanOrEqual(23);
+  orchard.draw(run, { ...PLAIN, evening: true, below: true }, FRAME); expect(drops()).toBeLessThanOrEqual(dry);
 });
 it('holds the land as it was found one season at a time, and lets it go once most blocks are worked on', async () => {
   const run = newGame(9, undefined, 'plenty'), art = await Art.load(() => undefined, skyOf('spring'), 'plenty', ['land-old-spring']), orchard = new Orchard(art, 3), lands = (): string[] => ['spring', 'summer', 'autumn', 'winter'].map((season) => `land-old-${season}`).filter((name) => art.lands.get(name) !== null);

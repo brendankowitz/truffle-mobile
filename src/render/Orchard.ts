@@ -9,6 +9,7 @@ import { isWild, sizeOf, tileOf, treeOf, wildLand } from './framed';
 import { BACK_TO_FRONT, fitOf, goesUnder, HALF, limeOn, placeOf, rootsOf, type Point, type Room } from './layout';
 import { Life, type Moment } from './life';
 import { Passing } from './Passing';
+import { crownOf, dropAt, specksOf, standing, TANK, type Drop, type Ground, type Stand, type Surface } from './rain';
 
 /** What the player is doing with it. */
 export interface Look {
@@ -37,6 +38,9 @@ export interface Look {
 export interface Spot extends Point { readonly up: number; readonly under: boolean }
 export const PLAIN: Look = { below: false, open: null, marked: [], lime: null, chosen: null, searched: new Map(), focused: null, clues: 'off', evening: false, place: 'work', away: false, season: null };
 const INK = 0x231b18, PAPER = 0xf4eedd, HAZE = 0xe8d5a8, OCHRE = 0xe0a030, LEAF = 0x4f7a3a;
+
+/** Two drops in three are pale. */
+const RAIN = [PAPER, 0x3c5563] as const, colorOf = (i: number): number => RAIN[i % 3 ? 0 : 1];
 
 /** The outline of all the blocks together, a little wider than they are. */
 const CORNERS = [[0, 1], [3, 2], [19, -1], [16, -2]].flatMap(([id = 0, side = 0]) => { const { x, y } = placeOf(id); return Math.abs(side) === 1 ? [x, y - side * HALF.h * 1.16] : [x + (side / 2) * HALF.w * 1.16, y]; });
@@ -80,7 +84,10 @@ export class Orchard {
   readonly #world = new Container();
   readonly #land = new Sprite(); readonly #oldLand = new Sprite(); readonly #fence: readonly Sprite[]; readonly #leaf: Sprite; readonly #pipes: Sprite; readonly #gate: Sprite;
   readonly #plots: Plot[] = [];
-  readonly #weather = new Graphics();
+  /** The rain before the land, and what of it falls in the distance, behind the land. */
+  readonly #weather = new Graphics(); readonly #distance = new Graphics();
+  /** What of the page the rain can hit. */
+  surfaces: readonly Surface[] = [];
   readonly #puffs: Puff[] = [];
   readonly #puffLayer = new Container();
   readonly #shade = new Graphics();
@@ -127,7 +134,7 @@ export class Orchard {
     this.#passing = new Passing(art, trees);
     const { shadows, air, front } = this.#passing;
     this.#world.addChild(this.#land, this.#oldLand, this.#shade, this.#pipes, this.#passing.clouds, this.#passing.back, back, floor, trees, shadows, marks, far, this.#passing.gate, near, this.#leaf, this.#gate, front, air, this.#puffLayer, swarms, labels);
-    this.view.addChild(this.#heavens.view, this.#world, this.#weather);
+    this.view.addChild(this.#heavens.view, this.#distance, this.#world, this.#weather);
     this.#lit = [this.#heavens.view, this.#land, this.#oldLand, this.#pipes, this.#passing.clouds, this.#passing.back, ...this.#fence, floor, trees, this.#passing.gate, this.#gate, front, air];
     // Not only the ticker draws: a canvas of another size is drawn at once.
     this.#world.onRender = () => { this.#drawn = { x: this.#world.x, y: this.#world.y, scale: this.#world.scale.x }; };
@@ -277,16 +284,39 @@ export class Orchard {
   #fly(seconds: number): void {
     for (const puff of [...this.#puffs]) { puff.left -= seconds; puff.y -= puff.up * seconds; puff.dot.position.set(puff.x, puff.y); puff.dot.alpha = Math.max(0, puff.left); if (puff.left <= 0) { puff.dot.destroy(); this.#puffs.splice(this.#puffs.indexOf(puff), 1); } }
   }
-  /** Rain, frost and heat are cut into the picture as lines. */
+  /** The land as the rain finds it. */
+  #standing(state: GameState): Ground {
+    const { x, y, scale } = fitOf(this.#room), crowns = [...BACK_TO_FRONT].reverse().flatMap((id): readonly Stand[] => {
+      const { tree } = this.#plots[id] ?? {}, at = placeOf(id);
+      if (tree === undefined || !tree.visible) return [];
+      const w = tree.width, h = tree.height;
+      return h < 16 ? [] : [crownOf({ x: at.x - tree.anchor.x * w, y: at.y - tree.anchor.y * h, w, h })];
+    });
+    return { x, y, scale, stands: [...crowns, ...(state.irrigation ? [TANK] : []), ...standing(this.#art.place)] };
+  }
+  /** Rain and frost are cut into the picture as lines. */
   #rain(state: GameState, look: Look): void {
     const { w, h } = this.#room, { sky } = state, winter = seasonOf(state.season) === 'winter', shown = look.evening || winter;
-    this.#weather.clear();
-    // Another orchard's summer has nothing of this run's weather.
-    if (look.season !== null || !shown || (sky !== 'wet' && sky !== 'storm' && sky !== 'frost')) return;
-    const n = sky === 'storm' ? 90 : 46, lean = sky === 'storm' ? 14 : 5, snow = sky === 'frost';
-    for (let i = 0; i < n; i += 1) {
-      const speed = snow ? 26 + (i % 5) * 7 : 520 + (i % 7) * 60, y = (((i * 137.5) % h) + this.#time * speed) % (h + 40) - 20, x = ((i * 89.3) % (w + 60)) - 30 + (snow ? Math.sin(this.#time + i) * 8 : (y / h) * -lean * 3);
-      if (snow) this.#weather.circle(x, y, 1.6 + (i % 3) * 0.6).fill({ color: 0xffffff, alpha: 0.9 }); else this.#weather.moveTo(x, y).lineTo(x - lean, y + 20).stroke({ color: i % 3 ? 0xf4eedd : 0x3c5563, width: 1.6, alpha: 0.6 });
+    this.#weather.clear(); this.#distance.clear();
+    // Another orchard's summer has nothing of this run's weather, and there is none under the ground.
+    if (look.season !== null || look.below || !shown || (sky !== 'wet' && sky !== 'storm' && sky !== 'frost')) return;
+    if (sky === 'frost') {
+      for (let i = 0; i < 46; i += 1) { const speed = 26 + (i % 5) * 7, y = (((i * 137.5) % h) + this.#time * speed) % (h + 40) - 20, x = ((i * 89.3) % (w + 60)) - 30 + Math.sin(this.#time + i) * 8; this.#weather.circle(x, y, 1.6 + (i % 3) * 0.6); }
+      this.#weather.fill({ color: 0xffffff, alpha: 0.9 });
+      return;
     }
+    const storm = sky === 'storm', ground = look.away || this.still ? null : this.#standing(state), shower = { w, h, lean: storm ? 14 : 5, surfaces: this.still ? [] : this.surfaces, ground };
+    const drops = Array.from({ length: storm ? 90 : 46 }, (_, i) => dropAt(i, this.#time, shower));
+    for (const far of [true, false]) for (const color of RAIN) {
+      const on = far ? this.#distance : this.#weather, lines = drops.flatMap(({ line, ...drop }, i) => (line !== null && drop.far === far && colorOf(i) === color ? [line] : []));
+      for (const { x, y, tox, toy } of lines) on.moveTo(x, y).lineTo(tox, toy);
+      if (lines.length > 0) on.stroke({ color, width: 1.6, alpha: 0.6 });
+    }
+    drops.forEach(({ splash }, i) => { if (splash !== null) this.#splash(splash, colorOf(i), (splash.on === 'edge' ? 1 : Math.max(0.9, 1.15 * (ground?.scale ?? 1))) * (storm ? 1.2 : 1)); });
+  }
+  #splash({ x, y, on, age, seed }: NonNullable<Drop['splash']>, color: number, size: number): void {
+    if (on === 'earth') { const wide = (1.5 + 6.5 * age) * size; this.#weather.ellipse(x, y, wide, wide * 0.5).stroke({ color, width: 1.1, alpha: 0.6 * (1 - age) }); }
+    for (const speck of specksOf(on, age, seed)) this.#weather.circle(x + speck.x * size, y + speck.y * size, speck.r * size);
+    this.#weather.fill({ color, alpha: 0.85 * (1 - age * age) });
   }
 }
