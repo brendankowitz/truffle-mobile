@@ -32,6 +32,8 @@ canterbury.py land:spring land:summer
 canterbury.py land:autumn land:winter
 canterbury.py sky:spring sky:summer sky:autumn sky:winter tile:straw tile:dry pond:empty pond:full
 farm.py stand-empty stand-goods hive-1 hive-2 hive-3
+wild.py fantail-face fantail-face-doing fantail-away fantail-away-doing fantail-wary
+wild.py weka-face weka-face-doing weka-away weka-away-doing weka-wary
 people.py ferris
 people.py pip
 people.py okafor

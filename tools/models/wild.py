@@ -1,7 +1,7 @@
 """The wild visitors, large, as the camera sees them: a fantail and a weka.
 
 They are built like the companions: a skin blended from simple solids, painted by where a point lies on the animal. Feathers of the tail are single leaves.
-Usage: wild.py <out dir> <who>-<pose> ... [sheet]   who: fantail weka, pose: face away own side up (it has heard something, and will be gone). sheet puts all that is in <out dir> on one picture, wild.png, to look at.
+Usage: wild.py <out dir> <who>-<pose> ... [sheet]   who: fantail weka, pose: face face-doing away away-doing wary (it has heard something, and will be gone). sheet puts all that is in <out dir> on one picture, wild.png, to look at.
 """
 import math, os, sys
 import numpy as np
@@ -9,7 +9,8 @@ from press import *
 from mathutils import Matrix
 from companions import V, axes, carve, egg, leaf, limb, pick, ripple, seen_from, surface, turn, unit
 
-SIZE, FOOT = 240, 206   # of the picture, and how far down in it the feet are
+SIZE, FOOT, LARGE = 240, 211, 520   # the picture as it is built, how far down in it the ground is (88 %), and its width in pixels when it is done
+STANCE = {'face': 'face', 'face-doing': 'own', 'away': 'away', 'away-doing': 'own', 'wary': 'up'}   # the five pictures of a kind, and how it holds itself in each
 HIGH = 9                # from how far above we look, in degrees
 EYE, SHINE = '#1b1412', '#fffaf0'
 
@@ -44,7 +45,7 @@ def foot(at, ahead, r, colour, long=.10, grip=False):
 # ---------------------------------------------------------------- the fantail
 def fantail(pose, camera):
     s = dict(face=dict(pitch=.30, look=-.42, nod=-.02, tilt=.16, spread=.20, lift=.80), away=dict(pitch=.22, look=-.95, nod=.04, tilt=.04, spread=.24, lift=.70), own=dict(pitch=.06, look=-.22, nod=.04, tilt=.20, spread=1.25, lift=1.22),
-        side=dict(pitch=.24, look=-.10, nod=.02, tilt=0, spread=.22, lift=1.0), up=dict(pitch=.42, look=-.10, nod=.62, tilt=.06, spread=.16, lift=1.12))[pose]
+        up=dict(pitch=.42, look=-.10, nod=.62, tilt=.06, spread=.16, lift=1.12))[pose]
     B = turn(np.eye(3), y=s['pitch']); mid = V(0, 0, .272); R = .108
     chest = mid + B[0] * .075 + B[2] * .02; skull = mid + B[0] * .150 + V(.012, 0, .098); H = turn(np.eye(3), z=s['look'], y=s['nod'], x=s['tilt'])
     solids = [egg(mid, (.170, .128, .126), B, k=.05), egg(chest - V(0, 0, .012), (.112, .118, .112), B, k=.05), egg(skull, (R * 1.04, R * .98, R * .96), H, k=.055, tag=1), limb(mid - B[0] * .10, mid - B[0] * .20 + B[2] * .02, .075, .040, k=.05)]
@@ -77,8 +78,8 @@ def fantail(pose, camera):
 def twig(turned):
     """Across the picture, whichever way the bird looks."""
     r = V(math.cos(turned), math.sin(turned), 0); q = lambda x, z: tuple(r * x + V(0, 0, z))
-    out = [tube([q(-.62, .010), q(-.30, .050), q(0, .058), q(.30, .045), q(.66, .095)], .030, '#8a6a4c', tip=.62), tube([q(.28, .05), q(.38, .11), q(.43, .17)], .013, '#8a6a4c', tip=.6)]
-    for x, z, lean in ((.43, .17, -.5), (.36, .10, -1.3), (-.40, .035, .9)):
+    out = [tube([q(-.36, .036), q(-.18, .052), q(0, .058), q(.18, .048), q(.36, .072)], .030, '#8a6a4c', tip=.66), tube([q(.17, .05), q(.26, .10), q(.31, .15)], .013, '#8a6a4c', tip=.6)]
+    for x, z, lean in ((.31, .15, -.5), (.25, .09, -1.2), (-.24, .062, .7)):
         root = V(*q(x, z)); up = unit(r * math.sin(lean) + V(0, 0, math.cos(lean))); side = unit(np.cross(up, V(0, 0, 1)) + r * .3)
         L, _ = leaf([(0, 0), (.040, .05), (.034, .12), (0, .165), (-.034, .12), (-.040, .05)], root, unit(np.cross(up, unit(np.cross(r, up)))), up, .005); out.append(carve([L], lambda p, t: pick(len(p), '#84a24c'), fine=.004))
     return out
@@ -86,7 +87,7 @@ def twig(turned):
 # ---------------------------------------------------------------- the weka
 def weka(pose, camera):
     s = dict(face=dict(pitch=.20, neck=(.110, .225), look=.46, nod=.04, tilt=.10, step=.05), away=dict(pitch=.05, neck=(.215, .130), look=-.12, nod=-.05, tilt=0, step=.105), own=dict(pitch=-.20, neck=(.225, -.075), look=-.16, nod=-.62, tilt=.10, step=.06),
-        side=dict(pitch=.08, neck=(.185, .160), look=-.08, nod=.02, tilt=0, step=.13), up=dict(pitch=.24, neck=(.085, .250), look=-.10, nod=.62, tilt=.05, step=.03))[pose]
+        up=dict(pitch=.24, neck=(.085, .250), look=-.10, nod=.62, tilt=.05, step=.03))[pose]
     B = turn(np.eye(3), y=s['pitch']); mid = V(0, 0, .345); chest = mid + B[0] * .135 + B[2] * .010; skull = chest + V(s['neck'][0], 0, s['neck'][1]); H = turn(np.eye(3), z=s['look'], y=s['nod'], x=s['tilt']); R = .090
     solids = [egg(mid - B[0] * .02, (.235, .150, .152), B, k=.05), egg(chest, (.130, .124, .128), B, k=.06), limb(chest + unit(skull - chest) * .05, skull - H[0] * .015, .092, .054, k=.06, tag=3), egg(skull, (R * 1.18, R * .92, R * .95), H, k=.035, tag=1),
               limb(mid - B[0] * .16 + B[2] * .02, mid - B[0] * .30 + B[2] * .015, .085, .030, k=.05)]
@@ -116,24 +117,31 @@ def weka(pose, camera):
         out.append(carve([L], lambda p, t: pick(len(p), '#c9843a', (np.abs((p - tip) @ unit(np.cross(up, camera))) < .0045, '#8a5527')), fine=.004))
     return out, 0
 
-WHO = {'fantail': (fantail, 292, {'face': 1.02, 'away': -.72, 'own': 1.30, 'side': .26, 'up': .42}, {'face': 132, 'away': 138, 'own': 124, 'side': 139, 'up': 142}), 'weka': (weka, 236, {'face': .95, 'away': -.62, 'own': .42, 'side': .16, 'up': .40}, {'face': 112, 'away': 104, 'own': 101, 'side': 108, 'up': 112})}   # px of a unit, how far each pose is turned, where it stands
+WHO = {   # px of a unit, so that all it does stays inside the picture, and how far each pose is turned: towards us, or away
+    'fantail': (fantail, 256, {'face': 1.02, 'face-doing': 1.30, 'away': -.72, 'away-doing': -.62, 'wary': .42}),
+    'weka': (weka, 222, {'face': .95, 'face-doing': .74, 'away': -.62, 'away-doing': -.88, 'wary': .40}),
+}
+GROUND, SEAT = {'weka'}, {'fantail': twig}   # who walks, and what the others sit on
 
 def picture(out, who, pose):
-    make, px, turned, middle = WHO[who]; reset(); stage(SIZE, SIZE, middle[pose], FOOT, px=px, elev=math.radians(HIGH), azim=90, scale=3, sun=(-.75, 1.0, 2.0), ground=who == 'weka')
-    objects, _ = make(pose, seen_from(turned[pose], HIGH)); g = group(objects); g.rotation_euler = (0, 0, -turned[pose])
-    if who == 'fantail': twig(0)
+    make, px, turned = WHO[who]; reset(); stage(SIZE, SIZE, SIZE / 2, FOOT, px=px, elev=math.radians(HIGH), azim=90, scale=3, sun=(-.75, 1.0, 2.0), ground=who in GROUND)
+    objects, _ = make(STANCE[pose], seen_from(turned[pose], HIGH)); g = group(objects); g.rotation_euler = (0, 0, -turned[pose])
+    if who in SEAT: SEAT[who](0)
     path = f'{out}/wild-{who}-{pose}.png'
-    pull(path, SIZE, SIZE, spp=48, seed=4, line=2, outline=3, pitch=9, hatch=.8, shadow=.42 if who == 'weka' else 0)
-    if who == 'weka':
+    pull(path, SIZE, SIZE, spp=48, seed=4, line=2, outline=3, pitch=9, hatch=.8, shadow=.42 if who in GROUND else 0)
+    if who in GROUND:
         # A long shadow fades out before the edge of the picture.
         im = np.asarray(Image.open(path)).astype(np.float32); a = im[..., 3]; far = np.minimum(np.arange(a.shape[1]), np.arange(a.shape[1])[::-1]) / 70; im[..., 3] = np.where(a > 160, a, a * np.clip(far, 0, 1)[None]); Image.fromarray(im.astype(np.uint8), 'RGBA').save(path)
+    im = Image.open(path).convert('RGBA'); left, top, right, bottom = im.getchannel('A').point(lambda v: 255 * (v > 160)).getbbox()   # a shadow may fade out there
+    if min(left, top, im.width - right) < 3: print(f'{who}-{pose} runs over the edge: {left} {top} {im.width - right}')
+    im.resize((LARGE, LARGE), Image.LANCZOS).save(path)
 
 def together(out):
     who = [w for w in WHO if os.path.exists(f'{out}/wild-{w}-face.png')]; full = Image.new('RGB', (2590, 515 * len(who) + 15), PAPER)
     for y, w in enumerate(who):
-        for x, pose in enumerate(('face', 'side', 'away', 'own', 'up')):
+        for x, pose in enumerate(STANCE):
             one = Image.open(f'{out}/wild-{w}-{pose}.png').resize((500, 500), Image.LANCZOS); back = Image.new('RGB', one.size, '#dce3c6'); back.paste(one, (0, 0), one); full.paste(back, (15 + x * 515, 15 + y * 515))
     full.save(f'{out}/wild.png')
 
 if __name__ == '__main__':
-    for a in sys.argv[2:]: together(sys.argv[1]) if a == 'sheet' else picture(sys.argv[1], *a.split('-'))
+    for a in sys.argv[2:]: together(sys.argv[1]) if a == 'sheet' else picture(sys.argv[1], *a.split('-', 1))
