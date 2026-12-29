@@ -35,7 +35,9 @@ export const drinks = (sips: Sips) => (state: GameState): void => {
 };
 const grower = (sips: Partial<Sips>, more: Partial<Habits> = {}): Habits => ({ ...CAREFUL, doses: 0, top: false, water: false, rounds: drinks({ ...READER, ...sips }), ...more });
 const dry = (sips: Partial<Sips>, more: Partial<Habits> = {}): Habits => grower({ ...NOTHING, ...sips }, more);
-const ALL: Partial<Sips> = { lots: [3, 3, 3], offer: [2, 2, 2], from: 1, pond: 1, spare: 0 }, LOW: Partial<Sips> = { lots: [0, 2, 3], offer: [0, 0, 0] }, OAK: Partial<Habits> = { tree: () => 'oak' };
+const ALL: Partial<Sips> = { lots: [3, 3, 3], offer: [2, 2, 2], from: 1, pond: 1, spare: 0 }, LOW: Partial<Sips> = { lots: [0, 2, 3], offer: [0, 0, 0] }, OAK: Partial<Habits> = { tree: () => 'oak' }, MIXED: Partial<Habits> = { tree: (id) => (id % 2 ? 'oak' : 'hazel') };
+/** Three ways with a pond and straw, for each kind of trees: a fair offer, a low one, both with a tanker when it fails, or none at all. */
+const FAIR: Partial<Sips> = { offer: [1, 1, 1], tanker: 1 }, CHEAP: Partial<Sips> = { offer: [0, 0, 0], tanker: 1 }, NEVER: Partial<Sips> = { lots: [0, 0, 0], tanker: null, straw: 4 };
 /** The learner of the other places: trains Mudge, hunts less well, plants a third in oak, and neither tests nor tends. It buys as the outlook says, at the fair price. */
 const LEARNER: Partial<Habits> = { tests: false, tends: false, well: 0.5, signs: 0.5, tree: (id) => (id % 3 ? 'hazel' : 'oak'), way: 'mudge' };
 export const CANTERBURY: Readonly<Record<string, Habits>> = {
@@ -50,6 +52,9 @@ export const CANTERBURY: Readonly<Record<string, Habits>> = {
   hazel: dry({}),
   hazelStraw: dry({ straw: 4 }),
   oakStraw: dry({ straw: 4 }, OAK),
+  hazelFair: grower(FAIR), hazelCheap: grower(CHEAP), hazelNever: grower(NEVER),
+  mixedFair: grower(FAIR, MIXED), mixedCheap: grower(CHEAP, MIXED), mixedNever: grower(NEVER, MIXED),
+  oakFair: grower(FAIR, OAK), oakCheap: grower(CHEAP, OAK), oakNever: grower(NEVER, OAK),
   learner: grower({ offer: [1, 1, 1], from: 4, pond: null, straw: 0, tanker: null }, LEARNER),
   learnerStraw: grower({ offer: [1, 1, 1], from: 4, pond: null, straw: 2, tanker: null }, LEARNER),
 };

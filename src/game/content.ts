@@ -58,15 +58,15 @@ export const WATER = {
   /** After a dry summer the river is low: fewer blocks to a lot, at a higher price. */
   low: { lot: 3, price: 1.4 },
   /** What a tanker costs in summer, and the blocks that it waters. It comes only to whoever made an offer in spring and lost. */
-  tanker: { cost: 1_200, blocks: 3 },
+  tanker: { cost: 1_800, blocks: 3 },
   /** Filled by any wet or stormy season since the last summer, and empty after the next. */
   pond: { cost: 4_000, blocks: 10 },
   /** Blocks to one labour, each: the pipes in summer, and straw with what it costs. */
   pipes: 10, straw: { blocks: 5, cost: 100 },
   /** What a thirsty block still bears, without and with straw. In place of `thirst` in TREES. */
-  bears: { hazel: [0.25, 0.55], oak: [0.5, 0.75] },
+  bears: { hazel: [0.25, 0.55], oak: [0.45, 0.65] },
   /** The points of roots that a thirsty block loses, the share of that for oak from its fourth year on, and with straw. */
-  roots: 9, oldOak: 0.5, straws: 0.33, grown: 4,
+  roots: 9, oldOak: 0.5, straws: 0.1, grown: 4,
 } as const;
 /** Ten orchard years, as in the ledgers of the design. */
 const GISBORNE = {

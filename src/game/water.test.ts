@@ -93,7 +93,7 @@ describe('a summer', () => {
     const old = lost('oak', 3), young = lost('oak', 20), hazel = lost('hazel', 3); expect(young).toBeGreaterThan(old + 3); expect(Math.abs(young - hazel)).toBeLessThan(1.5);
   });
   it('takes a tanker only after an offer that failed, on the outlook alone', () => {
-    const state = orchard({ bid: { lots: 1, offer: 0, won: false } }); next(state); expect(canCallTanker(state)).toBe(true); const { cash } = state; apply(state, { type: 'tanker' }); expect([cash - state.cash, state.water.watered.length, canCallTanker(state)]).toEqual([1_200, 3, false]);
+    const state = orchard({ bid: { lots: 1, offer: 0, won: false } }); next(state); expect(canCallTanker(state)).toBe(true); const { cash } = state; apply(state, { type: 'tanker' }); expect([cash - state.cash, state.water.watered.length, canCallTanker(state)]).toEqual([1_800, 3, false]);
     const other = orchard(); apply(other, { type: 'bid', lots: 1, offer: 2 }); next(other); expect(canCallTanker(other)).toBe(false);
     const quiet = orchard(); next(quiet); expect(canCallTanker(quiet)).toBe(false);
   });

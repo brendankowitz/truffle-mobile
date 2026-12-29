@@ -620,19 +620,29 @@ It lasts ten years after the first, as Gisborne does. Starting four blocks again
 
 | Player | Wins | Needs the Lifeline | Money at the end |
 |---|---|---|---|
-| Buys by the outlook, digs a pond, spreads straw when it may be dry | 83% | 1% | $96,100 |
-| The same, with Mudge | 91% | 0% | $124,900 |
-| The same without straw | 78% | 0% | $92,700 |
-| The same without a pond | 77% | 0% | $90,600 |
-| Three lots every year, whatever the outlook | 64% | 53% | $45,400 |
-| Three lots every year, a pond and straw | 70% | 86% | $41,500 |
+| Buys by the outlook, digs a pond, spreads straw when it may be dry | 84% | 1% | $96,800 |
+| The same, with Mudge | 91% | 0% | $125,900 |
+| The same without straw | 78% | 0% | $92,800 |
+| The same without a pond | 78% | 0% | $92,000 |
+| Three lots every year, whatever the outlook | 65% | 52% | $45,800 |
+| Three lots every year, a pond and straw | 71% | 85% | $43,400 |
 | Always offers low | 52% | 0% | $72,700 |
-| Always offers low, and spreads straw | 62% | 0% | $89,000 |
+| Always offers low, and spreads straw | 63% | 0% | $90,600 |
 | Never buys, only hazel | 47% | 0% | $68,800 |
-| Never buys, only hazel, and spreads straw | 57% | 0% | $89,700 |
-| Never buys, only oak, and spreads straw | 77% | 0% | $99,500 |
-| Learner who buys by the outlook at the fair price, and neither tests nor tends | 44% | 0% | $58,400 |
-| The same learner, with two labour of straw | 53% | 0% | $64,900 |
+| Never buys, only hazel, and spreads straw | 62% | 0% | $92,800 |
+| Never buys, only oak, and spreads straw | 72% | 0% | $94,300 |
+| Learner who buys by the outlook at the fair price, and neither tests nor tends | 45% | 0% | $58,000 |
+| The same learner, with two labour of straw | 54% | 0% | $65,200 |
+
+What an offer is worth, with a pond and straw for everybody, over 2,400 orchards each. A tanker comes only to whoever made an offer that spring and lost, so nobody gets one by keeping quiet or by parting with a lot. Each cell has the wins and the money at the end:
+
+| Trees | Fair offers, a tanker when one fails | Low offers, a tanker when one fails | No offers |
+|---|---|---|---|
+| Hazel | 82.5%, $97,900 | 80.3%, $98,500 | 73.3%, $99,300 |
+| Half and half | 82.6%, $98,700 | 81.4%, $99,600 | 76.4%, $100,600 |
+| Oak | 80.6%, $91,200 | 79.9%, $93,500 | 77.3%, $96,800 |
+
+Whoever never bids ends a little richer and wins less often, the more so with hazel. Over the same 2,400 the learner with straw wins 52%.
 
 Reading the outlook beats buying everything, a pond and straw both pay, and oak with straw is a way without any bidding. Nobody can go under before the end of year 3, here or anywhere, as that takes two bad years before the Lifeline and two after it. What the summer will be is rolled only as it ends, so nothing in the state gives it away: until then `sky` says fair. No answer to its two events is a trap: over 1,200 orchards each, none moved the wins of three players by more than 5 points.
 
