@@ -161,10 +161,24 @@ def post(turned):
     for x, z in ((-.03, .15), (.035, .10)): tube([(x, -.086, z), (x + .008, -.088, z * .5), (x - .004, -.090, .01)], .0045, '#5b4636', tip=.4)
     for i in range(16): a = math.pi * (1 + i / 15); x, y = .096 * math.cos(a), .096 * math.sin(a); tube([(x, y, 0), (x * 1.15, y * 1.15, .035 + .02 * (i % 3)), (x * 1.5, y * 1.4, .055 + .025 * (i % 3))], .0075, ('#7d9a45', '#94ae5a')[i % 2], tip=.3)
 
+def stake(out):
+    """An old post in the grass, for a bird that sits on the land and not before the camera. It is drawn first and the bird over it, 120 of 520 higher, so that the branch lies on its top. The shadow is that of the post and the bird: that of the branch would be a mere line."""
+    path = f'{out}/wild-post.png'; prints = []
+    for whole in (False, True):
+        reset(); wild.stage(wild.SIZE, wild.SIZE, wild.SIZE / 2, wild.FOOT, px=256, elev=math.radians(wild.HIGH), azim=90, scale=3, sun=(-.75, 1.0, 2.0)); wide, high = .094, .272
+        cyl(wide, high, (0, 0, 0), '#988467', r2=wide * .93, n=20); cyl(wide * .93, .006, (0, 0, high), '#c9b592', n=20)
+        for x, z, low in ((-.045, high - .01, .09), (.034, .20, .03), (-.004, .13, .02), (.060, high - .01, .19)): y = -math.sqrt(wide * wide - x * x); tube([(x, y, z), (x + .006, y - .001, (z + low) / 2), (x - .003, y - .001, low)], .0055, '#5b4636', tip=.4)
+        for i in range(19): a = math.pi * (1 + i / 18); x, y = wide * 1.08 * math.cos(a), wide * 1.08 * math.sin(a); tube([(x, y, 0), (x * 1.15, y * 1.15, .035 + .02 * (i % 3)), (x * 1.5, y * 1.4, .055 + .025 * (i % 3))], .0095, ('#7d9a45', '#94ae5a')[i % 2], tip=.3)
+        if whole: ball(.15, (0, 0, .50), '#988467', (1, .9, 1.2))
+        wild.pull(path, wild.SIZE, wild.SIZE, spp=48, seed=4, line=2, outline=3, pitch=9, hatch=.8, shadow=.42); prints.append(np.asarray(wild.Image.open(path).convert('RGBA')))
+    # Of the bird only the shadow is kept, which lies on the grass, well below it.
+    old, new = prints; rows = np.arange(old.shape[0])[:, None] > old.shape[0] * .70; dark = rows & (old[..., 3] < 160) & (new[..., 3] < 160) & (new[..., 3] > old[..., 3])
+    wild.Image.fromarray(np.where(dark[..., None], new, old)).resize((wild.LARGE, wild.LARGE), wild.Image.LANCZOS).save(path)
+
 turns = lambda **k: {'face': .95, 'face-doing': .94, 'away': -1.00, 'away-doing': -1.05, 'wary': 1.00} | k
 wild.WHO |= {'kereru': (one('kereru'), 268, turns()), 'tui': (one('tui'), 256, turns()), 'kingfisher': (one('kingfisher'), 292, turns()), 'pukeko': (one('pukeko'), 230, turns(**{'away-doing': -.86})), 'shelduck': (pair, 182, turns(face=.80)),
     'harrier': (one('harrier'), 268, turns(**{'face': 1.10, 'face-doing': 1.20, 'away-doing': -1.05, 'wary': 1.12}))}
 wild.GROUND |= {'pukeko', 'shelduck'}; wild.SEAT |= {'kereru': wild.twig, 'tui': wild.twig, 'kingfisher': post, 'harrier': perch}
 
 if __name__ == '__main__':
-    for a in sys.argv[2:]: wild.together(sys.argv[1]) if a == 'sheet' else wild.picture(sys.argv[1], *a.split('-', 1))
+    for a in sys.argv[2:]: wild.together(sys.argv[1]) if a == 'sheet' else stake(sys.argv[1]) if a == 'post' else wild.picture(sys.argv[1], *a.split('-', 1))
