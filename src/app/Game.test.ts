@@ -1226,6 +1226,10 @@ describe('from one orchard to another', () => {
     const keep = vi.spyOn(offline, 'keepPlace').mockImplementation(() => undefined);
     try { await open(store()); expect(keep).not.toHaveBeenCalled(); await open(store(won)); expect(keep.mock.calls).toEqual([['plenty']]); } finally { keep.mockRestore(); }
   });
+  it('asks for them to be kept once more with another try', async () => {
+    const keep = vi.spyOn(offline, 'keepPlace').mockImplementation(() => undefined);
+    try { const { game } = await open(store(won)); keep.mockClear(); game.again(); expect(keep.mock.calls).toEqual([['plenty']]); } finally { keep.mockRestore(); }
+  });
   it('is not taken for there by the pictures of a place that was left again', async () => {
     const { game, stage } = await open(store(both)); const come: (() => void)[] = [];
     stage.go.mockImplementation((place) => new Promise((yes) => { come.push(() => { stage.place = place; yes(); }); }));

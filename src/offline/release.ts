@@ -48,6 +48,8 @@ export class Keeper {
   readonly #coming = new Map<string, Promise<Heard>>();
 
   get version(): string { return this.#release.version; }
+  /** The places whose pictures are being fetched. */
+  readonly #keeping = new Map<string, Promise<void>>();
   constructor(scope: string, release: Release, caches: CacheStorage, fetcher: typeof fetch) {
     this.#scope = new URL(scope);
     this.#release = release;
@@ -92,8 +94,13 @@ export class Keeper {
     if (!(await this.#caches.keys()).includes(this.#places)) return false;
     return (await (await this.#caches.open(this.#places)).keys()).some(({ url }) => url.startsWith(this.#url(`assets/${place}-`)));
   }
-  /** Fetches the pictures of a place that are not here yet, for playing there without a net. It stops at the first that cannot be had or kept. */
-  async keepPlace(place: string): Promise<void> {
+  /** Fetches the pictures of a place that are not here yet, for playing there without a net. It stops at the first that cannot be had or kept. Asked again meanwhile, it does not begin anew. */
+  keepPlace(place: string): Promise<void> {
+    const keeping = this.#keeping.get(place) ?? this.#keepPlace(place).finally(() => { this.#keeping.delete(place); });
+    this.#keeping.set(place, keeping);
+    return keeping;
+  }
+  async #keepPlace(place: string): Promise<void> {
     try {
       const cache = await this.#caches.open(this.#places), had = new Set((await cache.keys()).map(({ url }) => url)), files = Object.hasOwn(this.#release.places ?? {}, place) ? this.#release.places?.[place] : undefined;
       for (const [file, integrity] of Object.entries(files ?? {})) if (!had.has(this.#url(file))) await this.#keep(cache, file, integrity);

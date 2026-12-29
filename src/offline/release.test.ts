@@ -276,6 +276,12 @@ describe('the pictures of a place that is not open from the first', () => {
     expect(askedOf(site)).toEqual([HILL, TREE]); expect(site).toHaveBeenCalledWith(HOME + HILL, expect.objectContaining({ integrity: 'sha256-h' }));
     expect(await read(keeper(shelf, one, gone), TREE)).toBe(`one ${TREE}`);
   });
+  it('are fetched once when they are asked for again while they are on their way, and again after that has failed', async () => {
+    const shelf = new Shelf(), site = net('one'), here = keeper(shelf, one, site);
+    await Promise.all([here.keepPlace('bay'), here.keepPlace('bay')]); expect(askedOf(site)).toEqual([HILL, TREE]);
+    const late = net('one'), cut = keeper(new Shelf(), one, late); late.mockImplementationOnce(gone);
+    await cut.keepPlace('bay'); await cut.keepPlace('bay'); expect(askedOf(late)).toEqual([HILL, HILL, TREE]);
+  });
   it('come from the net until they are kept, and go on where they were when it went away', async () => {
     const shelf = new Shelf(), again = net('one');
     expect(await read(keeper(shelf, one, net('one')), TREE)).toBe(`one ${TREE}`);
