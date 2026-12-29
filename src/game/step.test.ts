@@ -3,7 +3,7 @@ import { newDog } from './cards';
 import { BLOCKS, COMPANIONS, type JobId, type Stock, type Tree } from './content';
 import { expectedPh, readPh } from './ground';
 import { kiloPrice } from './money';
-import { newGame } from './newGame';
+import { quietGame as newGame } from './quiet.testkit';
 import type { Block, Crop, GameState, Way } from './state';
 import { apply, type Command } from './step';
 

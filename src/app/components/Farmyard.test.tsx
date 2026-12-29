@@ -2,7 +2,7 @@ import '@testing-library/jest-dom/vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { FARM } from '@game/content';
-import { newGame } from '@game/newGame';
+import { quietGame as newGame } from '@game/quiet.testkit';
 import type { GameState } from '@game/state';
 import { apply } from '@game/step';
 import { FRAME_WORDS } from '../../story/farm';

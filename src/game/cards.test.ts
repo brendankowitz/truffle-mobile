@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BOX, CARDS, COMPANION_NAMES, deal, isCard, newDog, type CardId } from './cards';
 import { COMPANIONS } from './content';
 import { NATURE, playWith, teach } from './dog';
-import { newGame } from './newGame';
+import { quietGame as newGame } from './quiet.testkit';
 import type { GameState } from './state';
 import { apply, billOf } from './step';
 import { randomRun } from './testing';

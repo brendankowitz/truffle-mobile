@@ -397,7 +397,7 @@ const CLOSES: readonly (readonly [string, () => Promise<unknown>, () => void])[]
   ['the evening, for the box by the road', () => at(roadside()), () => { tap('card-1'); }],
   ['the box by the road', async () => { await at(roadside()); tap('card-1'); }, () => { tap('puppy'); }],
   ['the box by the road, left as it is', async () => { await at(roadside()); tap('card-1'); }, () => { tap('cards'); }],
-  ['an event that asks', () => at(reach((s) => s.phase === 'event' && s.event?.step === 'ask')), () => { tap('choice-2'); }],
+  ['an event that asks', () => at(reach((s) => s.event?.id === 'pigs' && s.event.step === 'ask')), () => { tap('choice-2'); }],
   ['an event that has been told', () => at(reach((s) => s.phase === 'event' && s.event?.step === 'told')), () => { tap('guess-true'); }],
   ['an event that is over', () => at(reach((s) => s.phase === 'event' && s.event?.step === 'guessed')), () => { tap('goon'); }],
   ['the market', () => weigh(reach(laden)), () => { tap('sell'); }],
