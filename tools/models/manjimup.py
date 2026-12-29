@@ -225,7 +225,7 @@ def sky(out, season):
 
 def fence(out):
     """The back of the fence. Its own, as the shed is longer here, and two boxes stand beside the van."""
-    fence_back(f'{out}/manjimup-fence-back.png', lambda: shed(-2.34, .95), (.55, .65, 1.72, 1.86), (.66, 1.66))
+    fence_back(f'{out}/manjimup-fence-back.png', lambda: shed(-2.34, .95), (.55, .55, 1.86, 1.86), (.66, 1.66))
 
 if __name__ == '__main__':
     out = sys.argv[1]
