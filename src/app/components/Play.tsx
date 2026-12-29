@@ -8,13 +8,14 @@ import { canHunt, HUNT_LABOUR } from '@game/step';
 import { gastonsBlock } from '@game/stories';
 import { leanOf, nameOf } from '@render/layout';
 import { PAGES, type PageId } from '../../story/almanac';
+import { ASKS } from '../../story/farm';
 import { PEOPLE } from '../../story/people';
 import { adviceFor } from '../advice';
 import type { Game, Tab } from '../Game';
 import { count, dollars, kilos, laden, limeLeft, SEASON_NAMES, TREE_WORDS, gaveNow, searchedNow, weighed } from '../words';
 import { Bank } from './Bank';
 import { Farm } from './Farm';
-import { AskLine, Beside } from './Farmyard';
+import { asking, AskLine, Beside } from './Farmyard';
 import { Ground } from './Ground';
 import { HuntView } from './HuntView';
 import { Kennel } from './Kennel';
@@ -92,11 +93,15 @@ function Advice({ game, state, covered, saidRef, passing }: { readonly game: Gam
     if (!still) words.current?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' });
     saidRef.current = now;
   }, [covered, still, now, saidRef]);
+  // Whoever is overdrawn hears of that before a question.
+  const ask = state.cash >= 0 ? game.asks : null;
+  if (passing && state.cash >= 0 && state.wild.visit !== null && game.perch() === null) {
+    // The animal leaves, and the page and the question wait. It lies over the words that it stands in for, and so takes their height: with less of it the land could have room for the animal after all, and the two would take turns.
+    const [kind, picture, small, text] = news !== null ? ['news', <Picture key="book" name="icon-book" />, 'New in the Almanac', news] : ask !== null ? ['asks', asking(state, ask), ASKS[ask].about, ASKS[ask].line] : ['', <span key="face" className="face small" />, PEOPLE[who].name, line];
+    return <div className="instead"><div className={`advice ${kind}`} aria-hidden="true">{picture}<span><small>{small}</small><b>{text}</b></span></div><PassingBy game={game} state={state} drawn /></div>;
+  }
   if (news !== null) return <button type="button" className="advice news" onClick={() => { game.open('almanac'); }}><Picture name="icon-book" /><span ref={words}><small>New in the Almanac</small><b>{news}</b></span></button>;
-  // Whoever is overdrawn hears of that first.
-  if (game.asks !== null && state.cash >= 0) return <AskLine game={game} state={state} ask={game.asks} />;
-  // It lies over the words that it stands in for, and so takes their height: with less of it the land could have room for the animal after all, and the two would take turns.
-  if (passing && state.cash >= 0 && state.wild.visit !== null && game.perch() === null) return <div className="instead"><div className="advice" aria-hidden="true"><span className="face small" /><span><small>{PEOPLE[who].name}</small><b>{line}</b></span></div><PassingBy game={game} state={state} drawn /></div>;
+  if (ask !== null) return <AskLine game={game} state={state} ask={ask} />;
   return (
     <button type="button" className="advice" aria-expanded={shown} data-testid="advice" onClick={() => { game.sound('tap'); setOpen(shown ? null : here); }}>
       <Face who={who} line={line} still={still} glad={glad} small said={saidRef} /><span ref={words}><small>{PEOPLE[who].name}</small><b>{line}</b></span>{shown && <em>{more}</em>}

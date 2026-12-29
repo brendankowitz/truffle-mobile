@@ -6,6 +6,8 @@ import { KINDS } from '@game/content';
 import { marksOf, momentsOf, worthOf } from '@game/photo';
 import { newGame } from '@game/newGame';
 import type { GameState } from '@game/state';
+import { PAGES } from '../../story/almanac';
+import { ASKS } from '../../story/farm';
 import { App } from '../App';
 import { StageStub, store, stubMedia, type Kept, type Laid } from '../drive.testkit';
 import { Game } from '../Game';
@@ -42,6 +44,17 @@ describe('an animal on the land', () => {
     for (const its of ['farm', 'kennel', 'bank'] as const) { act(() => { game.go(its); }); expect(screen.getAllByTestId('passing')).toHaveLength(1); expect(there('advice')).toBe(false); }
     const { cash } = state; act(() => { state.cash = -5; game.go('bank'); }); expect([there('passing'), there('advice')]).toEqual([false, true]); act(() => { state.cash = cash; game.go('bank'); }); tap('passing'); expect(screen.getByRole('dialog', { name: 'A weka' })).toBeVisible(); tap('let-be');
     act(() => { state.wild.visit = null; game.go('ground'); }); expect(there('passing')).toBe(false);
+  });
+  it('goes before a new page and a question of the farm, which wait, and takes the room that they would', async () => {
+    const { game, state } = await met(3), asks = vi.spyOn(game, 'asks', 'get').mockReturnValue('shelf'), under = (): string => document.querySelector('.instead [aria-hidden=true].advice')?.textContent ?? ''; StageStub.last.perch.mockReturnValue(null as never);
+    for (const its of ['farm', 'kennel', 'bank'] as const) { act(() => { game.go(its); }); expect([there('passing'), there('asks')]).toEqual([true, false]); expect(under()).toBe(ASKS.shelf.about + ASKS.shelf.line); }
+    game.fresh = 'soil'; act(() => { game.go('farm'); }); expect(there('passing')).toBe(true); expect(screen.queryByRole('button', { name: /New in the Almanac/ })).toBeNull(); expect(under()).toBe(`New in the Almanac${PAGES.soil.title}`);
+    // On the Ground it has a line of its own, so nothing has to wait there.
+    act(() => { game.go('ground'); }); expect(there('passing')).toBe(true); expect(screen.getByRole('button', { name: /New in the Almanac/ })).toBeVisible();
+    act(() => { state.wild.visit = null; game.go('farm'); }); expect(screen.getByRole('button', { name: /New in the Almanac/ })).toBeVisible(); game.fresh = null; act(() => { game.go('bank'); }); expect(there('asks')).toBe(true); asks.mockRestore();
+  });
+  it('leaves the advice alone in every tab while it is seen on the land', async () => {
+    const { game } = await met(3); for (const its of ['ground', 'farm', 'kennel', 'bank'] as const) { act(() => { game.go(its); }); expect([there('visitor'), there('passing'), there('advice')]).toEqual([true, false, true]); expect(screen.getByTestId('advice')).not.toBeEmptyDOMElement(); expect(document.querySelector('.instead')).toBeNull(); }
   });
   it('has the focus again after its card, and without it that goes on to the work', async () => {
     await met(3, { settings: { ...store().profile().settings, patient: true } }); tap('visitor'); tap('let-be'); expect(screen.getByTestId('visitor')).toHaveFocus();
