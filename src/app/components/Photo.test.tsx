@@ -51,7 +51,9 @@ describe('an animal on the land', () => {
     game.fresh = 'soil'; act(() => { game.go('farm'); }); expect(there('passing')).toBe(true); expect(screen.queryByRole('button', { name: /New in the Almanac/ })).toBeNull(); expect(under()).toBe(`New in the Almanac${PAGES.soil.title}`);
     // On the Ground it has a line of its own, so nothing has to wait there.
     act(() => { game.go('ground'); }); expect(there('passing')).toBe(true); expect(screen.getByRole('button', { name: /New in the Almanac/ })).toBeVisible();
-    act(() => { state.wild.visit = null; game.go('farm'); }); expect(screen.getByRole('button', { name: /New in the Almanac/ })).toBeVisible(); game.fresh = null; act(() => { game.go('bank'); }); expect(there('asks')).toBe(true); asks.mockRestore();
+    act(() => { state.wild.visit = null; game.go('farm'); }); expect(screen.getByRole('button', { name: /New in the Almanac/ })).toBeVisible(); game.fresh = null; act(() => { game.go('bank'); }); expect(there('asks')).toBe(true);
+    // The question does not stand before the warning of whoever is overdrawn either.
+    act(() => { state.cash = -5; game.go('farm'); }); expect([there('asks'), there('advice')]).toEqual([false, true]); asks.mockRestore();
   });
   it('leaves the advice alone in every tab while it is seen on the land', async () => {
     const { game } = await met(3); for (const its of ['ground', 'farm', 'kennel', 'bank'] as const) { act(() => { game.go(its); }); expect([there('visitor'), there('passing'), there('advice')]).toEqual([true, false, true]); expect(screen.getByTestId('advice')).not.toBeEmptyDOMElement(); expect(document.querySelector('.instead')).toBeNull(); }
