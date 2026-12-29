@@ -6,7 +6,7 @@ import { dollars } from '../words';
 import { lead, wait } from './Animal';
 import { Picture } from './Parts';
 
-const STEPS: ReadonlyMap<string, number> = new Map([['ArrowRight', 1], ['ArrowDown', 1], ['ArrowLeft', -1], ['ArrowUp', -1]]);
+export const STEPS: ReadonlyMap<string, number> = new Map([['ArrowRight', 1], ['ArrowDown', 1], ['ArrowLeft', -1], ['ArrowUp', -1]]);
 interface Props { readonly price: number; readonly off?: boolean; readonly patient: boolean; readonly still: boolean; readonly look: () => void; readonly bring: (who: Companion) => void }
 export function Chooser({ price, off = false, patient, still, look, bring }: Props): ReactElement {
   const [who, setWho] = useState<Companion>('mudge'), tiles = useRef<HTMLDivElement>(null), large = useRef<HTMLDivElement>(null), picked = useRef(false);
