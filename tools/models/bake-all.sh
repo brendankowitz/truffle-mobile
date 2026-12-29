@@ -35,6 +35,8 @@ manjimup.py land:spring land:summer
 manjimup.py land:autumn land:winter
 manjimup.py strip fence sky:spring sky:summer sky:autumn sky:winter evening
 manjimup.py tile:scorched tile:after tree:hazel-1 tree:hazel-2 tree:hazel-3 tree:oak-1 tree:oak-2 tree:oak-3 box:empty box:half box:full box:shut
+island.py land fence butterfly
+island.py sky sea steam patch-1 patch-2 puffins-left puffins-ahead puffins-right card
 farm.py stand-empty stand-goods hive-1 hive-2 hive-3
 farm.py trough shelter-young shelter-grown sheep-stand-right sheep-graze-right sheep-walk-right-1 sheep-walk-right-2 sheep-walk-right-3 sheep-walk-right-4 sheep-stand-left sheep-graze-left sheep-walk-left-1 sheep-walk-left-2 sheep-walk-left-3 sheep-walk-left-4
 wild.py fantail-face fantail-face-doing fantail-away fantail-away-doing fantail-wary
@@ -46,11 +48,12 @@ birds.py pukeko-face pukeko-face-doing pukeko-away pukeko-away-doing pukeko-wary
 birds.py shelduck-face shelduck-face-doing shelduck-away shelduck-away-doing shelduck-wary
 birds.py harrier-face harrier-face-doing harrier-away harrier-away-doing harrier-wary
 birds.py post
+birds.py puffin-face puffin-face-doing puffin-away puffin-away-doing puffin-wary
 bush.py parrot-face parrot-face-doing parrot-away parrot-away-doing parrot-wary
 bush.py wren-face wren-face-doing wren-away wren-away-doing wren-wary
 bush.py kangaroo-face kangaroo-face-doing kangaroo-away kangaroo-away-doing kangaroo-wary
 bush.py quenda-face quenda-face-doing quenda-away quenda-away-doing quenda-wary
-backdrop.py gisborne plenty canterbury manjimup
+backdrop.py gisborne plenty canterbury manjimup cabbage
 people.py ferris
 people.py pip
 people.py okafor

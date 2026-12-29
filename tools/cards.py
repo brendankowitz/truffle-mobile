@@ -1,6 +1,6 @@
 """Puts the approved pictures of each place together into the one small picture of its land on the title: python3 tools/cards.py
 
-It is what a card shows before its place is open or its pictures are here. Nothing is drawn anew. Needs Pillow.
+It is what a card shows before its place is open or its pictures are here. Nothing is drawn anew. Only the island of the cabbages has a picture made for its card, with the sea round it: tools/models/island.py bakes it and pack.py puts it here. Needs Pillow.
 """
 import json
 from pathlib import Path

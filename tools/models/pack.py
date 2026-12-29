@@ -19,7 +19,10 @@ def flat(im, colours=20, rare=6, steps=6):
 if os.path.exists(f'{out}/frames.json'): frames = {k: v for k, v in json.load(open(f'{out}/frames.json')).items() if os.path.exists(f'{out}/{k.split(":")[0]}.webp')}
 for name in sorted(os.listdir(src)):
     if not name.endswith('.png') or name.startswith('_') or name.startswith('app'): continue
-    im = Image.open(f'{src}/{name}').convert('RGBA'); key = name[:-4]; what = key.removeprefix('plenty-').removeprefix('canterbury-').removeprefix('manjimup-').removeprefix('cabbage-'); ox = oy = 0; w, h = im.size
+    im = Image.open(f'{src}/{name}').convert('RGBA'); key = name[:-4]
+    # The card of a place that has a picture made for it goes to the others, which tools/cards.py puts together.
+    if key.endswith('-card'): os.makedirs(f'{out}/../cards', exist_ok=True); im.save(f'{out}/../cards/{key[:-5]}.webp', quality=80, method=6); continue
+    what = key.removeprefix('plenty-').removeprefix('canterbury-').removeprefix('manjimup-').removeprefix('cabbage-'); ox = oy = 0; w, h = im.size
     if what.startswith(('sky', 'face', 'hunt-ground')): im = im.convert('RGB')
     elif not what.startswith(('box', 'dog', 'idle', 'icon', 'kennel', 'truffle', 'walk', 'wild')):
         # Empty margins cost memory on the graphics chip. What was cut off is written down.

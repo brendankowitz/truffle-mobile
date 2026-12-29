@@ -71,6 +71,8 @@ Only checked for being there and for being native. Each needs a second look, wit
 | 12. Piedmont | **[Tawny owl](https://en.wikipedia.org/wiki/Tawny_owl)** ([59](https://www.inaturalist.org/observations?place_id=33167&quality_grade=research&taxon_name=Strix%20aluco)) | Sits over the hunters at night and turns its head after the lantern |
 | | **[Roe deer](https://en.wikipedia.org/wiki/Roe_deer)** ([598](https://www.inaturalist.org/observations?place_id=33167&quality_grade=research&taxon_name=Capreolus%20capreolus)): also in open farmland | Stands at the edge of the fog, and then there is only fog |
 
+**The Island That Smells of Cabbage** is made up, but its puffin is not. The [Atlantic puffin](https://en.wikipedia.org/wiki/Atlantic_puffin) nests in burrows on grassy slopes above the cliffs, some carry dry grass into them, and in the evening they stand about outside. Four stand on the wall and turn their heads after whoever walks by, and for the camera one carries grass and a yellow flower across its bill. It never holds a fish, as nobody is hurt here. Looked at for shape and colour, for study only: [Skomer](https://www.inaturalist.org/observations/217763898), [Skomer again](https://www.inaturalist.org/observations/260466628), [Iceland](https://www.inaturalist.org/observations/39776008), [a head from near](https://www.inaturalist.org/observations/128894465).
+
 **Left out:** Italy's crested porcupine and Murcia's tortoise, until it is certain that nobody brought them there.
 
 ## Photographs for the first four

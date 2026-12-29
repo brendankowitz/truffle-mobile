@@ -2,7 +2,7 @@
 
 Every bird must stand out against it, the dark ones and those with a white head. So it has no ink and no hard edge, and all its tones lie between a white feather and a black one, nearer to the white.
 The finder shows the lowest three quarters at most, over the full width. The ground begins at 70 % of the height.
-Usage: backdrop.py <out dir> <place> ...   place: gisborne plenty canterbury manjimup
+Usage: backdrop.py <out dir> <place> ...   place: gisborne plenty canterbury manjimup cabbage
 """
 import random, sys
 import numpy as np
@@ -18,6 +18,8 @@ PLACES = {
     'canterbury': dict(sky=('#aecbdc', '#e8e6d4'), peaks=('#b0c4d2', .420, '#dde5ea'), hills=(('#e2d6ab', .520, .040, 2.2), ('#d9c994', .605, .036, 5.0)), trees='#9caa7c', meadow=('#e0d6a6', '#cfc088'), light='#efe7c2'),
     # A wall of forest in the morning mist, and before it the pale stems of the karri.
     'manjimup': dict(sky=('#c2cfd2', '#f0dfcb'), hills=(('#b3c4bd', .400, .022, 1.0), ('#9db49c', .470, .026, 3.2)), mist=((.450, .030), (.640, .050)), stems=('#ecdfca', .27), trees='#86a272', meadow=('#b4c987', '#9db768'), light='#dbe2a8'),
+    # The sea with its level line, and before it the short turf with wild cabbage in flower.
+    'cabbage': dict(sky=('#b7d0d2', '#f3ead0'), sea=('#8fb9b9', '#76a9ab', .435), hills=(('#b3c988', .640, .030, 4.2),), trees='#adc685', meadow=('#b6cc7e', '#98b761'), light='#e6d873'),
 }
 
 rgb = lambda h: np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)], np.float32)
@@ -33,6 +35,9 @@ def backdrop(out, place):
     im = np.zeros((SIZE, SIZE, 3), np.float32) + rgb(c['sky'][0]); im = mix(im, c['sky'][1], smooth(.24, .56, y + .012 * np.sin(x * 7)))
     if 'peaks' in c:
         colour, at, snow = c['peaks']; saw = lambda f, o: np.abs((x * f + o) % 1 - .5) * 2; top = at - .055 * saw(3.1, .2) - .030 * saw(7.3, .6) - .012 * saw(17, .1); im = mix(im, colour, smooth(-.003, .003, y - top)); im = mix(im, snow, smooth(-.003, .003, y - top) * smooth(.030, .010, y - top) * smooth(at - .035, at - .055, top))
+    if 'sea' in c:
+        far, near, line = c['sea']; im = mix(im, far, smooth(-.002, .002, y - line)); im = mix(im, near, smooth(line, .66, y))
+        for _ in range(26): b = r.uniform(line + .012, .66); im = mix(im, '#eef3ea', np.exp(-((x - r.random()) / (.03 + .5 * (b - line))) ** 2 - ((y - b) / (.0025 + .012 * (b - line))) ** 2) * .7)
     for k, (colour, at, high, turn) in enumerate(c['hills']):
         top = at - high * (.6 * np.sin(x * 5.2 + turn) + .4 * np.sin(x * 9.7 + turn * 2.3)); im = mix(im, colour, smooth(-.004, .004, y - top))
         if k < len(c.get('mist', ())): b, s = c['mist'][k]; im = mix(im, '#e6ebe4', .75 * np.exp(-((y - b - .010 * np.sin(x * 8 + k * 2)) / s) ** 2) * (.65 + .35 * np.sin(x * 5 + k * 3)))
