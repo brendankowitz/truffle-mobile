@@ -345,6 +345,22 @@ test('looking a screen over finds what is wrong with it', async ({ page }) => {
   expect(await after('[data-testid=advice] { height: 20px; min-height: 0 !important; overflow: hidden }')).toMatch(/too small: button[^]*cut off above or below/);
 });
 
+test('a tap on the lowest block never lands on what comes up under the finger', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  for (const asks of [false, true]) {
+    const run = at('young'); if (asks) Object.assign(run.farm, { places: [{ what: 'hives', since: 4 }, null], boxes: 2, frames: Array.from({ length: 8 }, () => true) });
+    await goOn(page, run); await tab(page, 'Ground');
+    const [e4, a1] = await placesOf(page, [19, 0]); if (e4 === undefined || a1 === undefined) throw new Error('It is not on the screen');
+    await page.touchscreen.tap(Math.round(e4.x), Math.floor(e4.y + 21));
+    await expect(page.getByTestId('block-19')).toHaveAttribute('aria-pressed', 'true'); await drawn(page);
+    // The panel has come up over the place that was tapped.
+    expect(await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('.advice') !== null, [Math.round(e4.x), Math.floor(e4.y + 21)] as const)).toBe(true);
+    await expect(page.locator('.sheet')).toHaveCount(0); if (!asks) await expect(page.getByTestId('advice')).toHaveAttribute('aria-expanded', 'false');
+    // And so the next tap is not taken for a slip.
+    await tab(page, 'Ground'); await drawn(page); await page.touchscreen.tap(Math.round(a1.x), Math.round(a1.y));
+    await expect(page.getByTestId('block-0')).toHaveAttribute('aria-pressed', 'true');
+  }
+});
 for (const size of SIZES) test(`a finger finds what stands beside the orchard, and all of it is in sight: ${size.width}x${size.height}`, async ({ page }) => {
   await page.setViewportSize(size);
   await SCREENS['the Farm tab with the stand'][1](page, {});
@@ -355,6 +371,34 @@ for (const size of SIZES) test(`a finger finds what stands beside the orchard, a
     await expect(page.locator(sheet(name))).toBeVisible();
     await tap(page, 'farm-back'); await awake(page);
   }
+});
+
+for (const large of [false, true]) for (const [width, height] of [[320, 568], [360, 560], [360, 640], [390, 700], [390, 844], [667, 375], [844, 390]] as const) test(`there is a way to the farm: ${width}x${height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
+  await page.setViewportSize({ width, height });
+  await farmed(8, (run) => { run.farm.grazed = true; })(page, { settings: { ...newProfile().settings, large } }); await tab(page, 'Farm'); await drawn(page);
+  const tile = page.getByTestId('yard'), [first] = await placesOf(page, [0]), { x: onX, y: onY } = placeOf(0), [stand] = BESIDE;
+  if (first === undefined || stand === undefined) throw new Error('It is not on the screen');
+  const scale = first.up / HALF.h, x = first.x + (stand.x - onX) * scale, y = first.y + (stand.y - onY) * scale;
+  if (await tile.isVisible()) { await expect(tile).toBeInViewport({ ratio: 0.99 }); expect((await tile.boundingBox())?.height).toBeGreaterThanOrEqual(44); await touch(tile); }
+  else { for (const up of [0, 36]) expect(await page.evaluate(([over, down]) => document.elementFromPoint(over, down)?.tagName, [x, y - up * scale] as const)).toBe('CANVAS'); await page.touchscreen.tap(x, y - 10 * scale); }
+  await expect(page.locator(sheet('The farm stand'))).toBeVisible();
+});
+
+for (const [width, large] of [[320, true], [390, false]] as const) test(`the farm's words keep off the edge and can be read: ${width}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 844 });
+  await farmed(5, (run) => { run.farm.frames = [...HONEY]; })(page, { settings: { ...newProfile().settings, large } }); await drawn(page);
+  /** For each: how far its words are from the left edge, how much further they are from the left than from the right, and the least contrast. */
+  const read = (within: string): Promise<{ readonly left: number; readonly off: number; readonly contrast: number }[]> => page.locator(within).evaluateAll((all) => all.map((one) => {
+    const light = (color: string): number => (color.match(/[\d.]+/g) ?? []).slice(0, 3).map((n) => Number(n) / 255).map((n) => (n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4)).reduce((sum, n, i) => sum + n * ([0.2126, 0.7152, 0.0722][i] ?? 0), 0);
+    const box = one.getBoundingClientRect(), back = light(getComputedStyle(one).backgroundColor), words = [...one.querySelectorAll('b, small')];
+    const sides = words.map((word) => { const range = document.createRange(); range.selectNodeContents(word); const at = range.getBoundingClientRect(); return [at.left - box.left, box.right - at.right] as const; });
+    return { left: Math.min(...sides.map(([left]) => left)), off: Math.max(...sides.map(([left, right]) => Math.abs(left - right))), contrast: Math.min(...words.map((word) => { const ink = light(getComputedStyle(word).color); return (Math.max(ink, back) + 0.05) / (Math.min(ink, back) + 0.05); })) };
+  }));
+  for (const { left, contrast } of await read('[data-testid=asks]')) { expect(left).toBeGreaterThanOrEqual(56); expect(contrast).toBeGreaterThanOrEqual(4.5); }
+  await tap(page, 'asks'); await tap(page, 'frame-0'); const frames = await read('.frames button'); expect(frames).toHaveLength(8);
+  for (const { left, off, contrast } of frames) { expect(left).toBeGreaterThanOrEqual(3); expect(off).toBeLessThanOrEqual(3); expect(contrast).toBeGreaterThanOrEqual(4.5); }
+  await tap(page, 'farm-back'); await awake(page); await page.getByTestId('stand').dispatchEvent('click');
+  for (const { left, contrast } of await read('.yard .tile')) { expect(left).toBeGreaterThanOrEqual(56); expect(contrast).toBeGreaterThanOrEqual(4.5); }
 });
 
 // Where the land has no room for it, a line above the jobs stands for the animal, and keeps no job from the finger.

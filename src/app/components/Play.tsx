@@ -93,7 +93,7 @@ function Advice({ game, state, covered, saidRef }: { readonly game: Game; readon
   }, [covered, still, now, saidRef]);
   if (news !== null) return <button type="button" className="advice news" onClick={() => { game.open('almanac'); }}><Picture name="icon-book" /><span ref={words}><small>New in the Almanac</small><b>{news}</b></span></button>;
   // Whoever is overdrawn hears of that first.
-  if (game.asks !== null && state.cash >= 0) return <AskLine game={game} ask={game.asks} />;
+  if (game.asks !== null && state.cash >= 0) return <AskLine game={game} state={state} ask={game.asks} />;
   return (
     <button type="button" className="advice" aria-expanded={shown} data-testid="advice" onClick={() => { game.sound('tap'); setOpen(shown ? null : here); }}>
       <Face who={who} line={line} still={still} glad={glad} small said={saidRef} /><span ref={words}><small>{PEOPLE[who].name}</small><b>{line}</b></span>{shown && <em>{more}</em>}

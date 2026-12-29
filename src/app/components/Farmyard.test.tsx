@@ -45,15 +45,39 @@ it('opens by a tap on the land, but not while blocks are picked or the grass is 
   land(3, null, game); expect(game.beside).toBeNull(); expect(game.chosen).toBe(3); land(3, 1, game); expect(game.beside).toBe(0); expect(game.chosen).toBeNull(); tap('farm-back');
   tap('job-lime'); land(3, 1, game); expect(game.beside).toBeNull(); expect(game.held?.blocks).toEqual([3]); act(() => { game.release(); game.go('ground'); }); act(() => { game.lift(); }); land(null, 1, game); expect(game.beside).toBeNull();
 });
+it('has only the stand under a finger until the places are there', async () => {
+  const { game } = await at(3); land(15, null, game); expect(StageStub.last.besideAt).toHaveBeenLastCalledWith({ x: 10, y: 10 }, false); expect(game.chosen).toBe(15); cleanup();
+  const later = await at(4); land(null, 1, later.game); expect(StageStub.last.besideAt).toHaveBeenLastCalledWith({ x: 10, y: 10 }, true);
+});
 it('puts one question above the jobs, which can wait and never holds the season up', async () => {
   const { game, run } = await at(4, (state) => { hives(state); state.farm.crowded = true; });
   tap('asks'); tap('farm-back'); expect(screen.queryByTestId('asks')).toBeNull(); expect(screen.getByTestId('advice')).toBeVisible();
   act(() => { game.go('farm'); }); tap('yard'); tap('ask-crowded'); const { cash } = run(); tap('box'); expect(run().cash).toBe(cash); tap('box');
   expect(run().farm).toMatchObject({ boxes: 3, crowded: false }); expect(run().cash).toBe(cash - FARM.box); expect(game.beside).toBeNull();
 });
+it('asks again in another run, and puts nothing off that was answered', async () => {
+  const { game, run } = await at(8, (state) => { hives(state); state.farm.crowded = true; }); expect(game.asks).toBe('crowded'); act(() => { game.openFarm('crowded'); }); act(() => { game.leaveFarm(); }); expect(game.asks).toBeNull();
+  const { seed } = run(); vi.spyOn(crypto, 'getRandomValues').mockImplementation((into) => { if (into instanceof Uint32Array) into[0] = seed; return into; });
+  act(() => { game.title(); }); act(() => { game.begin(); }); game.letter = false; const next = game.state; if (next === null) throw new Error('no run');
+  Object.assign(next, { season: 8 }); hives(next); next.farm.crowded = true; expect(game.asks).toBe('crowded');
+  act(() => { game.openFarm('crowded'); game.do({ type: 'box' }); game.leaveFarm(); }); expect(next.farm.crowded).toBe(false); next.farm.crowded = true; expect(game.asks).toBe('crowded');
+});
+it('gives the focus back to what opened it, however far somebody went in, and to the advice where the question is answered', async () => {
+  const { game } = await at(8, (state) => { hives(state); state.farm.crowded = true; }), by = (id: string): void => { screen.getByTestId(id).focus(); tap(id); };
+  for (const id of ['stand', 'beside-0', 'asks']) { by(id); expect(screen.getByRole('heading', { level: 2 })).toHaveFocus(); tap('farm-back'); expect(id === 'asks' ? screen.getByTestId('advice') : screen.getByTestId(id), id).toHaveFocus(); }
+  act(() => { game.go('farm'); }); by('yard'); by('ask-crowded'); tap('farm-back'); expect(screen.getByTestId('yard')).toHaveFocus();
+  by('yard'); by('place-1'); tap('farm-back'); expect(screen.getByTestId('yard')).toHaveFocus();
+});
+it('has a picture of its own for every question and everything that stands there', async () => {
+  const shown = (id: string): string => /farm-[^./]*/.exec(screen.getByTestId(id).querySelector('img')?.src ?? '')?.[0] ?? '';
+  const { game, run } = await at(5, (state) => { hives(state); state.farm.boxes = 3; state.farm.frames = [...RIPE]; }); expect(shown('asks')).toBe('farm-hive-3');
+  act(() => { game.go('farm'); }); expect(shown('yard')).toBe('farm-hive-3'); act(() => { run().farm.frames = null; run().farm.jars = 4; game.openFarm('all'); });
+  expect([shown('yard'), shown('place-0'), shown('place-1')]).toEqual(['farm-stand-goods', 'farm-hive-3', '']); expect(screen.getByTestId('place-1').querySelector('svg')).toBeInTheDocument();
+  tap('place-1'); expect([shown('put-sheep'), shown('put-shelter')]).toEqual(['farm-sheep-stand-right', 'farm-shelter-young']);
+});
 it('ends a season whatever is asked', async () => { const { run } = await at(5, (state) => { hives(state); state.farm.frames = [...RIPE]; }); expect(screen.getByTestId('asks')).toBeVisible(); tap('end'); expect(run().phase).not.toBe('work'); });
 it('shows and says of every frame whether it is ripe, and takes what was taken', async () => {
-  const { run } = await at(5, (state) => { hives(state); state.farm.frames = [...RIPE]; }); tap('asks'); expect(screen.getByTestId('harvest')).toBeDisabled();
+  const { run } = await at(5, (state) => { hives(state); state.farm.frames = [...RIPE]; }); tap('asks');
   RIPE.forEach((ripe, i) => {
     tap(`frame-${i}`); expect(screen.getByTestId('frame-says')).toHaveTextContent(FRAME_WORDS[ripe ? 'ripe' : 'open']);
     const open = [...screen.getByTestId('lifted').querySelectorAll('circle')].filter((cell) => cell.getAttribute('fill') === '#7a3d12').length; expect(open / 60 < 0.2).toBe(ripe);
@@ -61,6 +85,12 @@ it('shows and says of every frame whether it is ripe, and takes what was taken',
   });
   expect(run().farm.taken).toBeNull(); tap('harvest'); expect(run().farm.taken).toEqual({ ripe: 5, open: 0 }); expect(screen.getByTestId('taken')).toHaveTextContent('5 ripe frames');
   tap('farm-back'); expect(screen.queryByRole('dialog')).toBeNull();
+});
+it('closes with all eight left to the bees, by a second tap, and says so', async () => {
+  const { run } = await at(5, (state) => { hives(state); state.farm.frames = [...RIPE]; }); tap('asks'); const button = screen.getByTestId('harvest');
+  expect(button).toBeEnabled(); expect(button).toHaveTextContent('0 frames for you, 8 for the bees'); tap('harvest'); expect(run().farm.taken).toBeNull(); expect(button).toHaveTextContent('No honey this year?');
+  tap('harvest'); expect(run().farm.taken).toEqual({ ripe: 0, open: 0 }); expect(screen.getByTestId('taken')).toHaveTextContent('left all of it to the bees'); tap('farm-back');
+  tap('end'); expect(run().farm).toMatchObject({ jars: 0, tired: false });
 });
 it('takes by a stroke upwards, leaves by one downwards, and asks before the bees go short', async () => {
   const { run } = await at(5, (state) => { hives(state); state.farm.frames = [...RIPE]; }); tap('asks');

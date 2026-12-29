@@ -223,11 +223,15 @@ it('leaves out the freight row when there is no crop to weigh', async () => {
   expect(screen.getByRole('dialog', { name: 'Market' }).querySelector('tr')).not.toBeNull();
   expect(screen.queryByRole('rowheader', { name: 'Washing, grading, freight' })).toBeNull();
 });
+it.each([['storm', 500, 5, '$500 to mend.'], ['storm', 250, 12, '$250 to mend. Without the shelter trees it would be twice as much.'], ['bigStorm', 5_000, 5, '$5,000 to mend.'], ['bigStorm', 2_500, 12, '$2,500 to mend. Without the shelter trees it would be twice as much.']] as const)('names what a %s really cost: $%d', async (tale, cost, season, says) => {
+  const run = reach((s) => s.phase === 'evening' && s.season === season); run.tale = [tale]; run.news = [{ what: 'Storm repairs', amount: -cost }]; Object.assign(run.farm, { places: [{ what: 'shelter', since: 4 }, null] });
+  await at(run); const line = screen.getByText(TALES[tale] ?? '', { exact: false }).textContent; expect(line.endsWith(`. ${says}`)).toBe(true); expect(line.match(/\$/g)).toHaveLength(1);
+});
 it('sums up the evening and deals the cards', async () => {
   const { game, state } = await at(reach((s) => s.phase === 'evening' && s.tale.length > 0 && s.cards.length === 2)), sent = vi.spyOn(game, 'do');
   const { season, sky, tale, cards } = structuredClone(state);
   expect(heading()).toBe(SKY_WORDS[(['spring', 'summer', 'autumn', 'winter'] as const)[season % 4] ?? 'spring'][sky]);
-  for (const id of tale) expect(screen.getByText(TALES[id] ?? 'no such tale')).toBeInTheDocument();
+  for (const id of tale) expect(screen.getByText(TALES[id] ?? 'no such tale', { exact: false })).toBeInTheDocument();
   cards.forEach((id, pick) => { expect(screen.getByTestId(`card-${pick}`)).toHaveTextContent(CARD_WORDS[id as CardId].title); });
   tap('card-1');
   expect(sent).toHaveBeenCalledExactlyOnceWith({ type: 'card', pick: 1 });
