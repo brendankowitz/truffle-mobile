@@ -39,10 +39,12 @@ it('promises no spring in the last year, for none comes', () => {
   expect([0, 1, 2].map((id) => why(run, id))).toEqual(['Topped up twice this year. Lime on top sinks in slowly', 'Limed this season. Lime on top sinks in slowly, so once a season', 'Limed this season. Again next season']);
   expect([0, 1, 2].map((id) => why(last, id))).toEqual(['Topped up twice this year. Lime on top sinks in slowly', 'Limed this season. Lime on top sinks in slowly, so once a season', 'Limed this season']);
 });
-it('counts in winter only the one top-up that can still be had this year', () => {
+it('counts only the top-ups that there are seasons left for this year', () => {
   const left = (season: number): readonly string[] => { const run = topped(season, [0, false], [1, false], [2, false], [1, true]); return run.blocks.slice(0, 4).map((block) => limeLeft('top', block, season).slice(0, 6)); };
   expect(left(6)).toEqual(['2 of 2', '1 of 2', '0 of 2', '1 of 2']);
   expect(left(7)).toEqual(['1 of 2', '1 of 2', '0 of 2', '0 of 2']);
+  const over = topped(6, [0, true]), [block] = over.blocks;
+  expect([4, 5, 6, 7].map((season) => (block === undefined ? '' : limeLeft('top', block, season).slice(0, 6))), 'limed and planted over in one season').toEqual(['2 of 2', '2 of 2', '1 of 2', '0 of 2']);
 });
 it('tells of the lime that a block may still have what its pips show, and only for the job that is held', () => {
   const run = topped(6, [2, true], [1, false]), left = (job: 'lime' | 'top' | 'soil', id: number): string => { const block = run.blocks[id]; return block === undefined ? '' : limeLeft(job, block, run.season); };

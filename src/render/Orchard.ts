@@ -221,7 +221,7 @@ export class Orchard {
     const wide = gave === '' ? 0 : kg.width, left = -(14 + (wide > 0 ? 4 + wide : 0)) / 2;
     tick.x = left + 7; kg.x = left + 18;
   }
-  /** How much more of the lime that is held a block may have: a full pip for each dressing still to come, and a hollow one for each that it has had. */
+  /** The dressings of the lime that is held: a full pip for each that can still be had, and a hollow one for each that cannot, being used or too late in the year. */
   #pips({ pips, words, at }: Plot, { of, left }: ReturnType<typeof limeOn>): void {
     pips.clear(); words.y = at.y - (of > 0 ? 5 : 0);
     for (let i = 0; i < of; i += 1) {
