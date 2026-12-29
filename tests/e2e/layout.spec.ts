@@ -322,7 +322,8 @@ const toWater = async (page: Page): Promise<void> => { await tab(page, 'Farm'); 
 const DRY_OPEN = PLACE_IDS.includes('canterbury') || process.env['ORCHARDS'] === 'all';
 const DRY_SCREENS: Readonly<Record<string, readonly [string, Go]>> = {
   'water for sale': ['.water [data-testid=bid]:enabled', inDry(() => dryLand(4), toWater)],
-  'water for sale, with a pond': ['.water:has-text("The pond is empty.") [data-testid=bid]', inDry(() => dryLand(4, (_, water) => { water.pond = true; }), toWater)],
+  'water for sale, with an empty pond': ['.water:has-text("The pond is empty.") [data-testid=bid]', inDry(() => dryLand(4, (_, water) => { water.pond = true; }), toWater)],
+  'water for sale, with a full pond': ['.water:has-text("The pond is full: ") [data-testid=bid]', inDry(() => dryLand(4, (_, water) => { water.pond = water.full = true; }), toWater)],
   'an offer that lost': ['.water [data-testid=answer]:has-text("Somebody offered more.")', inDry(() => dryLand(4, (_, water) => { water.bid = LOST; }), toWater)],
   'an offer that won': ['.water [data-testid=answer]:has-text("The water is yours.")', inDry(() => dryLand(4, (_, water) => { water.bid = { lots: 2, offer: 1, won: true }; water.lots = 2; }), toWater)],
   'a dry summer coming, with a tanker to call': ['.water [data-testid=tanker]:enabled', inDry(() => dryLand(5, (_, water) => { water.bid = LOST; }), toWater)],

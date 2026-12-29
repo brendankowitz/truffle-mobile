@@ -90,7 +90,12 @@ describe('a summer', () => {
   });
   it('harms old oak half as much, and no tree that has water', () => {
     const lost = (tree: 'hazel' | 'oak', planted: number): number => { const state = orchard(); for (const one of state.blocks) Object.assign(one, { tree, planted }); next(state); const dry = copy(state); summer(dry, true); const fair = copy(state); summer(fair, false); return block(fair, 0).roots - block(dry, 0).roots; };
-    const old = lost('oak', 3), young = lost('oak', 20), hazel = lost('hazel', 3); expect(young).toBeGreaterThan(old + 3); expect(Math.abs(young - hazel)).toBeLessThan(1.5);
+    const old = lost('oak', 3), young = lost('oak', 20), hazel = lost('hazel', 3); expect(young).toBeGreaterThan(old + 2); expect(Math.abs(young - hazel)).toBeLessThan(1.5);
+  });
+  it('leaves no block that had no water unharmed, for whoever counts on something else, and no card gives it any', () => {
+    const state = orchard(); next(state); summer(state, true); expect(state.blocks.filter(({ tree, thirsty }) => tree !== null && !thirsty)).toEqual([]);
+    // The rain tank of the other places would water all of it for nothing.
+    for (const season of [0, 2, 3, 20, 22, 23]) { expect(CARDS.tank.when({ ...orchard(), season })).toBe(false); expect(CARDS.tank.when({ ...newGame(1), season })).toBe(true); }
   });
   it('takes a tanker only after an offer that failed, on the outlook alone', () => {
     const state = orchard({ bid: { lots: 1, offer: 0, won: false } }); next(state); expect(canCallTanker(state)).toBe(true); const { cash } = state; apply(state, { type: 'tanker' }); expect([cash - state.cash, state.water.watered.length, canCallTanker(state)]).toEqual([1_800, 3, false]);

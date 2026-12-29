@@ -66,7 +66,7 @@ export const WATER = {
   /** What a thirsty block still bears, without and with straw. In place of `thirst` in TREES. */
   bears: { hazel: [0.25, 0.55], oak: [0.45, 0.65] },
   /** The points of roots that a thirsty block loses, the share of that for oak from its fourth year on, and with straw. */
-  roots: 9, oldOak: 0.5, straws: 0.1, grown: 4,
+  roots: 5, oldOak: 0.5, straws: 0.1, grown: 4,
 } as const;
 /** Ten orchard years, as in the ledgers of the design. */
 const GISBORNE = {

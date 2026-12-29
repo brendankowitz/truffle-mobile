@@ -21,13 +21,14 @@ describe('North Canterbury', () => {
   it('pays for straw where nobody buys water', () => { expect(wins('hazelStraw')).toBeGreaterThanOrEqual(wins('hazel') + 0.08); });
   it('lets oak and straw win without any water, but not as often', () => { expect(wins('oakStraw')).toBeLessThan(wins('reader')); expect(wins('oakStraw')).toBeGreaterThan(wins('hazelStraw')); });
   it('is won more often by a fair offer than by none, the more so with hazel, and never only by a low offer and a tanker', () => {
-    // Over 2,400 orchards a fair offer is worth 9, 6 and 3 points. Four hundred tell each to about three, so that oak may even seem to lose.
+    // Over 3,000 orchards a fair offer is worth 9, 6 and 4 points. Four hundred tell each to about three, so that oak may even seem to lose.
     for (const [trees, least] of [['hazel', 0.05], ['mixed', 0.02], ['oak', -0.02]] as const) { expect(wins(`${trees}Fair`) - wins(`${trees}Never`), trees).toBeGreaterThanOrEqual(least); expect(wins(`${trees}Cheap`) - wins(`${trees}Fair`), trees).toBeLessThanOrEqual(0.02); }
     const money = (name: string): number => runs(name).reduce((sum, { state }) => sum + state.cash - state.loan - state.owed, 0) / 400, cheap = Math.max(money('hazelCheap'), money('mixedCheap'), money('oakCheap'));
     expect(cheap).toBeLessThan(Math.max(money('hazelNever'), money('mixedNever'), money('oakNever')));
   });
   it('is mostly lost on low offers alone', () => { expect(wins('low')).toBeLessThanOrEqual(0.65); });
   it('leaves a learner an even chance with straw', () => { expect(wins('learnerStraw')).toBeGreaterThanOrEqual(0.45); expect(wins('learnerStraw')).toBeLessThanOrEqual(0.65); });
+  it('is hard, but not out of reach, for a learner who spreads none', () => { expect(wins('learner')).toBeGreaterThanOrEqual(0.33); expect(wins('learner')).toBeLessThanOrEqual(wins('learnerStraw') - 0.05); });
   it('lets nobody go under before year 3, whatever is pressed, and nobody by a dry summer alone', () => {
     // It takes four bad years, two before the Lifeline and two after it, so one summer cannot do it.
     const first = (year: number, where: string): void => { expect(year, where).toBeGreaterThanOrEqual(3); };

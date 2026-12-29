@@ -647,35 +647,37 @@ What it shows:
 
 It lasts ten years after the first, as Gisborne does. Starting four blocks again comes out about even with leaving them. More does not: six won 40% of 400 orchards, and eight 24%. Over 1,200 orchards four and none both earn back $31,000 on average, and win 84% and 88% of the time. By year 8 it would be 26% and 41%.
 
-**North Canterbury**, 600 orchards each, from `REPORT=1`. Its rules are built, and its pictures are in the build in a list of their own that no phone fetches yet. Its screens are built too. Until its song is there, and a save version of its own, it is not in `PLACE_IDS`, and only tests can open it, or `ORCHARDS=all npm run dev`, which puts every place on that list while it serves the page. A build takes the same switch, and nothing of it is in a build without it. The rows for it in `tests/e2e/layout.spec.ts` are skipped until then: `ORCHARDS=all npm run test:e2e -- layout -g "North Canterbury"` runs them. At the end of a run, trees that came with good roots and lost them to thirst are put down to the drought, and not to the nursery. Water is bought there each spring, before anybody knows the summer. The players are in `tests/balance/canterbury.ts`. They never lime, and buy from year 4 or 6 on, but for those who always buy three lots, who do so from year 1. The money is cash less the loan and what Ferris is owed.
+**North Canterbury**, 3,000 orchards each, by the players that `REPORT=1` runs over 600. Its rules are built, and its pictures are in the build in a list of their own that no phone fetches yet. Its screens are built too. Until its song is there, and a save version of its own, it is not in `PLACE_IDS`, and only tests can open it, or `ORCHARDS=all npm run dev`, which puts every place on that list while it serves the page. A build takes the same switch, and nothing of it is in a build without it. The rows for it in `tests/e2e/layout.spec.ts` are skipped until then: `ORCHARDS=all npm run test:e2e -- layout -g "North Canterbury"` runs them. At the end of a run, trees that came with good roots and lost them to thirst are put down to the drought, and not to the nursery. Water is bought there each spring, before anybody knows the summer. The players are in `tests/balance/canterbury.ts`. They never lime, and buy from year 4 or 6 on, but for those who always buy three lots, who do so from year 1. The money is cash less the loan and what Ferris is owed.
 
 | Player | Wins | Needs the Lifeline | Money at the end |
 |---|---|---|---|
-| Buys by the outlook, digs a pond, spreads straw when it may be dry | 84% | 1% | $96,800 |
-| The same, with Mudge | 91% | 0% | $125,900 |
-| The same without straw | 78% | 0% | $92,800 |
-| The same without a pond | 78% | 0% | $92,000 |
-| Three lots every year, whatever the outlook | 65% | 52% | $45,800 |
-| Three lots every year, a pond and straw | 71% | 85% | $43,400 |
-| Always offers low | 52% | 0% | $72,700 |
-| Always offers low, and spreads straw | 63% | 0% | $90,600 |
-| Never buys, only hazel | 47% | 0% | $68,800 |
-| Never buys, only hazel, and spreads straw | 62% | 0% | $92,800 |
-| Never buys, only oak, and spreads straw | 72% | 0% | $94,300 |
-| Learner who buys by the outlook at the fair price, and neither tests nor tends | 45% | 0% | $58,000 |
-| The same learner, with two labour of straw | 54% | 0% | $65,200 |
+| Buys by the outlook, digs a pond, spreads straw when it may be dry | 85% | 0% | $99,800 |
+| The same, with Mudge | 92% | 0% | $128,400 |
+| The same without straw | 80% | 0% | $94,100 |
+| The same without a pond | 78% | 0% | $92,300 |
+| Three lots every year, whatever the outlook | 63% | 53% | $43,300 |
+| Three lots every year, a pond and straw | 72% | 84% | $44,600 |
+| Always offers low | 46% | 0% | $69,200 |
+| Always offers low, and spreads straw | 57% | 0% | $87,400 |
+| Never buys, only hazel | 41% | 0% | $64,000 |
+| Never buys, only hazel, and spreads straw | 60% | 0% | $89,600 |
+| Never buys, only oak, and spreads straw | 71% | 0% | $91,100 |
+| Learner who buys by the outlook at the fair price, and neither tests nor tends | 42% | 0% | $57,700 |
+| The same learner, with two labour of straw | 54% | 0% | $65,400 |
 
-What an offer is worth, with a pond and straw for everybody, over 2,400 orchards each. A tanker comes only to whoever made an offer that spring and lost, so nobody gets one by keeping quiet or by parting with a lot. Each cell has the wins and the money at the end:
+What an offer is worth, with a pond and straw for everybody, over the same 3,000 orchards. A tanker comes only to whoever made an offer that spring and lost, so nobody gets one by keeping quiet or by parting with a lot. Each cell has the wins and the money at the end:
 
 | Trees | Fair offers, a tanker when one fails | Low offers, a tanker when one fails | No offers |
 |---|---|---|---|
-| Hazel | 82.5%, $97,900 | 80.3%, $98,500 | 73.3%, $99,300 |
-| Half and half | 82.6%, $98,700 | 81.4%, $99,600 | 76.4%, $100,600 |
-| Oak | 80.6%, $91,200 | 79.9%, $93,500 | 77.3%, $96,800 |
+| Hazel | 83.1%, $101,000 | 80.0%, $99,600 | 74.3%, $99,400 |
+| Half and half | 82.9%, $100,200 | 81.7%, $100,400 | 76.4%, $101,000 |
+| Oak | 80.9%, $93,600 | 79.7%, $94,800 | 77.2%, $96,800 |
 
-Whoever never bids ends a little richer and wins less often, the more so with hazel. Over the same 2,400 the learner with straw wins 52%.
+Whoever never bids ends with about as much money and wins less often, the more so with hazel.
 
-Reading the outlook beats buying everything, a pond and straw both pay, and oak with straw is a way without any bidding. Nobody can go under before the end of year 3, here or anywhere, as that takes two bad years before the Lifeline and two after it. What the summer will be is rolled only as it ends, so nothing in the state gives it away: until then `sky` says fair. No answer to its two events is a trap: over 1,200 orchards each, none moved the wins of three players by more than 5 points.
+The rain tank among the cards of an evening is not dealt here. It would water every block for nothing, and make the offers, the straw and what the panel says of thirst untrue. With it gone a thirsty block loses 5 points of roots (`WATER.roots`), and old oak half as many. At 9, over 1,000 orchards, the first player here won 77% and the learner 27%.
+
+Reading the outlook beats buying everything, a pond and straw both pay, and oak with straw is a way without any bidding. Nobody can go under before the end of year 3, here or anywhere, as that takes two bad years before the Lifeline and two after it. What the summer will be is rolled only as it ends, so nothing in the state gives it away: until then `sky` says fair. No answer to its two events is a trap: over 1,200 orchards each, none moved the wins of four players by more than 4 points.
 
 **The pictures.** `tests/balance/photo.test.ts` has people with a camera, who see each moment and nothing of the ones to come (`hands.ts`). These are means of 1,200 orchards for each player. A visit is counted without what a better picture was paid already:
 

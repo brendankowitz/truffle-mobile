@@ -11,7 +11,7 @@ export const RIVER_WORDS = {
   full: 'Nobody knows what the neighbours will offer.',
 } as const;
 /** What lime on top does where the ground is sweet by itself. */
-export const SWEET_TOP = 'This ground seldom needs it. pH up 0.3, and past 8.3 is too much';
+export const SWEET_TOP = 'This ground needs none. pH up 0.3, and past 8.3 is too much';
 /** The end of a run where water was bought: what is not so there in the words for every other place. */
 export const DRY_CAUSES: Partial<Readonly<Record<Cause, { readonly was: string; readonly could: string }>>> = {
   dry: { was: 'It was too dry. What should have swollen, shrivelled, and some of the roots died back.', could: 'Water has to be bought in spring, before anybody knows. In summer straw saves about half of a thirsty crop, and nearly all of the roots.' },
