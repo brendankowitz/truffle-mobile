@@ -217,6 +217,112 @@ The limits lie nearer than the measured figures because 400 orchards can be off 
 
 Step 1 needs nothing in the save. Step 2 probably needs nothing either: it holds when `bestKg` in the profile is above 0, or a run on this phone has a `firstTruffle`. Whoever builds it should check a run that is given up between the two: a sign once painted must stay so. Two pictures are needed. It gives the player nothing but the sight of it, and the words say so.
 
+## Daily Hunt, ready to build
+
+**In one sentence:** one morning, three fields, the same truffles for everybody, and tomorrow there are others.
+
+**What it gives:** a reason to open the game tomorrow, and the best part of it without the ten years around it. It touches no orchard: no money, no labour, no help and no harm to a run.
+
+**Already in the game:** the hunt, whole. It follows from a seed, and that seed is all that "the same for everybody" needs. It works offline.
+
+### How it goes
+
+| Moment | On the screen | The player |
+|---|---|---|
+| Title | A button under the gate: "Today's hunt". Once done: "Today's hunt: 71%" | Taps, or leaves it. It never calls, and there is no dot on it |
+| Start | A card: the date, three small fields, Biscotti. "Three fields. The same for everybody today." | "Set out" |
+| A field | The hunt as it is. At the top "Field 1 of 3" instead of the block | Leads, praises, lifts |
+| Between | What the basket weighs so far, for a moment. Then the next field | Goes on, or stops for now |
+| End | Three rows with a mark for each truffle: extra, first, second, torn, or left in the ground. Below: "940 g of 1,320 g. 71%." And one line from the cast | "Show somebody", "Again, for fun", "Back" |
+
+- **The dog is Biscotti for everybody,** the hired one. With their own companions the better nose would win. The player's own sits at the gate on the start card and is not asked.
+- **She waits to be told, for everybody.** Whoever has the setting for it in the game would otherwise lift more truffles whole than others.
+- **No clock.** A field ends when the dog is tired, as now. Standing still costs nothing.
+- **What counts is weight by grade,** as at the market, against all that lay there. So a poor day and a rich day can be compared.
+- **The first time counts.** After that every truffle's place is known. "Again, for fun" can be played as often as one likes and says that it does not count.
+- **It opens with the first truffle** ever found in an orchard. Before that nobody knows what the dog is saying. The button is not there until then, and nothing says that it is missing.
+
+**What is left out:** a table of the best (that needs a server, accounts and somebody to stop cheats), rewards, days in a row, reminders, yesterday's hunt, and any word about a day that was missed.
+
+### The day
+
+- The day is the date on the phone, as a whole number. It turns at midnight where the player is. So New Zealand hunts first, and nobody waits for anybody.
+- The app reads the date and hands the number in. `src/game` may not read a clock.
+- The day is taken when the player sets out, and stays the same over midnight until the third field is done.
+- Setting the clock forward shows tomorrow's hunt. That harms nobody, so nothing guards against it.
+- **The hunt must not change under people.** Two phones have the same fields only while the rules of the hunt are the same. So the kind of hunt has a number, `DAILY`, that goes into the seed and stands on what is shown to others. It goes up when `hunt.ts` changes what lies where or how the dog walks.
+
+### The numbers to build
+
+```ts
+export const DAILY = {
+  // Goes into the seed. Up by one when the same seed no longer gives the same hunt.
+  kind: 1,
+  fields: 3,
+  // More than the 1 to 4 of an orchard: the fields are for the hunt alone.
+  truffles: 5,
+  // A fair nose, not the best. At 0.8 the dog finds so much by itself that reading it hardly pays.
+  skill: 0.6,
+  // The rest of the dog. A whole morning, no mind of its own, and it never digs unasked.
+  drive: 4, steadiness: 4, stamina: 5, wander: 0, bite: 1, patient: true,
+};
+// day: whole days since 1 January 2027, by the phone's own date. field: 0, 1 or 2.
+// seed = mixSeed(mixSeed(mixSeed(DAILY.kind, 777), day), field)
+```
+
+I let three simple players hunt the first 1,000 days, in a throw-away copy:
+
+| Player | Finds, of 15 | Its share, middle day | One day in twenty below, one above | Time spent leading |
+|---|---|---|---|---|
+| Walks up and down and looks at nothing | 9.4 | 63% | 39%, 86% | 130 s |
+| Follows the dog's signs, roughly | 10.0 | 69% | 35%, 93% | 126 s |
+| Knows where they lie | 15 | 100% | 100%, 100% | 40 s |
+
+- **Two minutes of leading** and the praising and lifting make about three minutes, as the design says.
+- **Reading the dog pays, but not much:** 6 points. With a nose of 0.8 it was nothing, over 300 days. A person who watches well should beat this rough player. That is not measured.
+- **Luck is large** on a single day. That is one more reason against a table of the best.
+- **The last row is why only the first time counts.**
+
+### Words
+
+| Share | Who | Line |
+|---|---|---|
+| Under 40% | Biscotti's card | "She found them. She did mention it." |
+| 40 to 69% | Dr Pip | "A fair morning. The ground keeps the rest." |
+| 70 to 94% | Ms Okafor | "I should like to see this in an orchard." |
+| 95% and more | Ferris | "I would have started on the left, but well done." |
+
+**What is shown to somebody:** plain text, made on the phone, and the phone's own share sheet sends it where the player wants. Where there is no share sheet, "Copy" stands there instead. It holds the date, the kind of hunt, the three rows as marks that differ in shape and not only in colour, and the share. It does not tell where anything lay, and holds nothing about the player.
+
+> Trufflewick, 14 March, hunt 1
+> ★●●○·
+> ★★●··
+> ●○×··
+> 58%
+
+### What it changes in the code
+
+| Where | What | Size |
+|---|---|---|
+| `src/game/daily.ts`, new | `DAILY`, the hunt for a day and a field, and the share by weight and grade | Small |
+| `src/progress/profile.ts` | One field `daily`: the day, and for each field that is done its grades, what was found and what lay there. Only the last day is kept. A higher `VERSION`, and `null` for older saves | Small |
+| `src/app/Game.ts` | An outing without an orchard. Today `#openHunt` asks for a run, so this is the real work. The land is Gisborne's in winter | Middle |
+| App | The button on the title, the start card, the end card, and the share sheet. That has to be tried in the iPhone app too | Middle |
+| `src/story` | The lines above | Small |
+
+**The tests that must hold:**
+
+1. The same day gives the same three fields, and two days in a row give others. One day is pinned number by number, so that a change to `hunt.ts` cannot slip by without `DAILY.kind` going up.
+2. Every field of the first 1,000 days has five truffles. Measured: so it is.
+3. The rough reader of signs has at least 3 points more than the one who looks at nothing, over 1,000 days.
+4. A daily hunt leaves the run as it was, byte for byte. So does one that is broken off.
+5. A day counts once. "Again, for fun" changes nothing that is kept.
+6. A field that was broken off begins again, and fields that were done stay done, also after a reload.
+7. Set out before midnight and done after it: one day, the first.
+8. The text to share holds no place of a truffle, and nothing from the profile but the result.
+
+**Not verified:** how the share sheet behaves inside the iPhone app; how a real person's share lies against the two rough players.
+
 ## The other places, a sheet each
 
 | # | Place | Years after year 0 | Starts with | New to decide | Disaster |
@@ -481,7 +587,7 @@ The design's joke stands on a real thing. Dimethyl sulphide [gives cooked cabbag
 
 ### Modes
 
-**Daily Hunt (small).** Three fields, the same for everybody that day, about three minutes in all. The hunts exist and already follow from a seed. The app hands in the day as a number, because the rules may not read a clock. *Choices to make now:* everybody hunts with the same guest dog, or a better nose would win. No timer, as hunts are untimed for whoever wants that. At the end a small picture to share. No table of the world's best: that needs a server, accounts and somebody to stop cheats, and the game works offline. No reward for days in a row, and no scolding for a missed one. *Needs first:* nothing.
+**Daily Hunt (small).** Three fields, the same for everybody that day, about three minutes in all. [Its own page](#daily-hunt-ready-to-build) says how. *Needs first:* nothing.
 
 **Long Lease (middle).** The orchard that you won goes on without an end. Trees age, tire and are replaced a few at a time, so the oaks that were too slow for ten years come into their own. It gives a player who has won a reason to stay. *Needs first:* yields after year 10, and the rule for old trees that Quercy wants too, so build them together. The trees' far years have no source yet beyond [Lalbenque's 10 to 20 good years](https://www.culture.gouv.fr/fr/Media/Medias-creation-rapide/La-culture-de-la-truffe-noire-du-Quercy-a-Lalbenque.pdf). *Watch:* the save grows each year, so keep only the last ten in full.
 
@@ -504,7 +610,7 @@ The owner agreed to this order on 29 December 2026. The four things left out com
 | | What | Size | Why here |
 |---|---|---|---|
 | 1 | [North Canterbury](#north-canterbury-ready-to-build), with [the gate sign's first two steps](#the-gate-sign-first-two-steps) | Large | It is nearly drawn up, and it ends the New Zealand act |
-| 2 | Daily Hunt | Small | A reason to open the game tomorrow, out of what is there |
+| 2 | [Daily Hunt](#daily-hunt-ready-to-build) | Small | A reason to open the game tomorrow, out of what is there |
 | 3 | The Island That Smells of Cabbage | Middle | A holiday after three earnest places, and the second release is whole |
 | 4 | Manjimup, disasters as one system, and what counts towards the endings | Large | The second disaster shows what is shared. Sterling arrives. Later sales build on export |
 | 5 | Quercy and Long Lease | Large | Both need trees that grow old |
