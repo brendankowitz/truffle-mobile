@@ -49,7 +49,7 @@ def thorn(x, y, h, r):
     tube([(x, y, 0), (x + .02, y, h * .40), (x + .13, y + .02, h * .72), (x + .30, y + .04, h * .88)], .034, '#6f5f50', tip=.5)
     for i in range(6): t = i / 5; ball(.15 - .055 * t, (x + .10 + .62 * t, y + .03 * math.sin(i * 2), h * (.93 + .06 * math.sin(i * 1.7))), ('#5f7f4a', '#6e8e52')[i % 2], (1.5, 1.05, .50), rough=.35, size=.35, seed=i + x)
 
-HUT = (-.62, 3.00, .58)
+HUT, POT = (-.62, 3.00, .58), (-2.42, -.38, .78)
 SIDE, VAN = (.50, .60, 1.45, 1.54), (-1.16, -.08)      # where the fence has its posts and its rails beside the house, and its posts beside the great cabbage
 def behind_the_fence():
     """What stands in its line or close to it: the house, long and low, and the cabbages. The fence ends at the walls of the house and at the leaves of the one that is as big as a hut."""
@@ -97,14 +97,15 @@ def land(out):
         while a < 2.40 - row * .06:
             w = r.uniform(.13, .24); box((w - .012, .19 - row * .025, .098), (a + w / 2, 2.97 + r.uniform(-.012, .012), row * .100), r.choice(GRANITE), rot=(0, r.uniform(-.05, .05), 0), taper=.93); a += w
     behind_the_fence()
-    x, y = -2.37, -.30
-    for i in range(9): a = math.tau * i / 9; tube([(x + .26 * math.cos(a), y + .26 * math.sin(a), .03), (x + .06 * math.cos(a), y + .06 * math.sin(a), .07)], .030, ('#7a5a40', '#8d6a4c')[i % 2])
-    for i in range(11): a = math.tau * i / 11; ball(.050, (x + .20 * math.cos(a), y + .20 * math.sin(a), .09), ('#f0a13a', '#f6cf55')[i % 2], (.8, .8, 1.7), n=10)
+    # Its fire is narrow, so that grass is seen between it and the fence. No spoon: it would show through the steam.
+    others = set(bpy.data.objects); x = y = 0
+    for i in range(9): a = math.tau * i / 9; tube([(x + .21 * math.cos(a), y + .21 * math.sin(a), .03), (x + .06 * math.cos(a), y + .06 * math.sin(a), .07)], .030, ('#7a5a40', '#8d6a4c')[i % 2])
+    for i in range(11): a = math.tau * i / 11; ball(.050, (x + .165 * math.cos(a), y + .165 * math.sin(a), .09), ('#f0a13a', '#f6cf55')[i % 2], (.8, .8, 1.7), n=10)
     lathe([(.0, .13), (.17, .15), (.27, .27), (.29, .42), (.25, .55), (.275, .60), (.275, .63), (.235, .63), (.23, .56), (.0, .56)], (x, y, 0), '#4c5254')
     cyl(.235, .015, (x, y, .575), '#a9c07a')
     for dx, dy, s in ((-.08, .06, .08), (.07, -.05, .09), (.05, .11, .06), (-.09, -.09, .06)): ball(s, (x + dx, y + dy, .59), HEART, (1, 1, .55), rough=.10, seed=dx)
     for s in (-1, 1): tube([(x + .20, y + s * .20, .50), (x + .27, y + s * .27, .47), (x + .22, y + s * .24, .40)], .016, INK)
-    tube([(x + .02, y - .02, .60), (x - .10, y + .16, .92)], .020, '#b98a5a')
+    group(list(set(bpy.data.objects) - others), (*POT[:2], 0), (0, 0, 0), POT[2])
     # Stones and flowers lie where nobody walks and nothing is built: the companion goes along the front on the left and round that corner, and the farm stands along the right.
     for i in range(13):
         u = (r.uniform(-2.3, 2.3), -3.0 + r.uniform(-.03, .03)) if i % 2 else (2.42 + r.uniform(-.07, .07), r.uniform(1.35, 2.7)); ball(r.uniform(.03, .065), (*u, -.01), r.choice(GRANITE), (1.2, 1.1, .6), rough=.12, seed=i)
@@ -209,7 +210,7 @@ def steam(out):
     """It leaves the pot at the lower left, and the wind takes it to the right. Paper and ink only, as the clouds."""
     w, h = 420, 340; yy, xx = np.mgrid[0:h, 0:w].astype(np.float32); wob = press._wobble(h, w, 60, 4); x, y = xx + wob * 3, yy + press._wobble(h, w, 50, 14) * 3; ink_, white = np.array(rgb(INK)), np.array(rgb('#f1eee2'))
     heads = [(36 + 330 * t ** 1.5, 306 - 250 * t ** .80 + 7 * math.sin(i * 2.3), 18 + 27 * math.sin(min(1, t * 1.2) * math.pi * .60) - 40 * max(0, t - .70)) for i, t in ((i, i / 13) for i in range(14))]
-    rounds = [np.hypot(x - a, y - b) - c for a, b, c in heads]; body = np.minimum.reduce(rounds); fade = smooth(w - 20, w - 190, xx); im = over(np.zeros((h, w, 4)), white, smooth(1, -1, body) * fade * .92); inside = smooth(0, -4, body)
+    rounds = [np.hypot(x - a, y - b) - c for a, b, c in heads]; body = np.minimum.reduce(rounds); fade = smooth(w - 20, w - 190, xx); im = over(np.zeros((h, w, 4)), white, smooth(1, -1, body) * fade); inside = smooth(0, -4, body)
     for i in range(1, 13, 2):
         a0, b0, c = heads[i]; a = np.arctan2(-(y - b0), x - a0); reach = np.clip(np.cos((a - 2.2) * .9), 0, 1) * (np.abs(a - 2.2) < 1.3); im = over(im, ink_, smooth(.6, -.6, np.abs(rounds[i] + 7) - 1.7 * reach) * (reach > .05) * inside * fade * .8)
     save(f'{out}/cabbage-steam.png', over(im, ink_, smooth(.8, -.8, np.abs(body) - 1.9) * fade))

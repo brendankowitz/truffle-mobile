@@ -387,11 +387,11 @@ The first tall tale comes between places 3 and 4. The island is made up, but it 
 
 **Weather.** Wind always, [mild and wet summers](https://en.wikipedia.org/wiki/Lundy). Steam and clouds go the same way.
 
-**Moves there.** The steam, the combs of the waves, white cabbage butterflies, and a row of puffins that turn their heads all together after whoever walks by.
+**Moves there.** The steam, white cabbage butterflies, and a row of puffins that turn their heads all together after whoever walks by.
 
 **Its card.** A giant cabbage in front of the sea. No other card has sea on it.
 
-**What it has.** One evening, so one season, early in summer when the cabbage flowers and the puffins are ashore. Baked and packed, 18 files and the card, 314 kB: a land, a sky, a "hills" picture that is sea, a cabbage in two sizes in place of the trees, the steam, the back of the fence, the row of puffins with their heads to the left, ahead and to the right, a white butterfly, and for the camera a puffin and the background. The great cabbage and the house stand in the line of the fence, and it ends at them. The combs of the waves do not move yet. No water pipes are drawn, as nobody buys any in one evening, and the tank would stand in the pot.
+**What it has.** One evening, so one season, early in summer when the cabbage flowers and the puffins are ashore. Baked and packed, 18 files and the card, 314 kB: a land, a sky, a "hills" picture that is sea, a cabbage in two sizes in place of the trees, the steam, the back of the fence, the row of puffins with their heads to the left, ahead and to the right, a white butterfly, and for the camera a puffin and the background. The great cabbage and the house stand in the line of the fence, and it ends at them. The waves stand still, as they are part of the picture of the sea. No water pipes are drawn, as nobody buys any in one evening, and the tank would stand in the pot.
 
 **Invented.** Everything but the cabbage, the granite and the puffins. Truffles do not grow in granite, and nobody there boils cabbage in a pot that size.
 
