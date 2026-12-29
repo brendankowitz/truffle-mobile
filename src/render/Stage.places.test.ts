@@ -43,11 +43,8 @@ it('begins anew when the load that ran has failed meanwhile', async () => {
   stage.go('plenty', null).catch(() => undefined); await quiet(); void stage.go('gisborne', null); const again = stage.go('plenty', null);
   loads[0]?.fail(); await quiet(); expect(loads).toHaveLength(2); loads[1]?.come(); expect(await over(again)).toBe(true); expect(stage.place).toBe('plenty');
 });
-it('is there as soon as it is shown, also while a picture of the old orchard has still to come before it can go, and only the next change waits for that', async () => {
-  const first = stage.go('plenty', null); await quiet(); let closed: () => void = () => undefined;
-  loads[0]?.come(); expect(await over(first)).toBe(true);
-  loads[0]?.art.close.mockImplementationOnce(() => new Promise<void>((done) => { closed = done; }));
-  const back = stage.go('gisborne', null); await quiet(); loads[1]?.come(); expect(await over(back)).toBe(true); expect(up()).toEqual(['gisborne']);
-  void stage.go('plenty', null); await quiet(); expect(loads).toHaveLength(2);
-  closed(); await quiet(); expect(loads).toHaveLength(3);
+it('waits for no old orchard to be gone, neither to show the new one nor to go back', async () => {
+  const first = stage.go('plenty', null); await quiet(); loads[0]?.come(); expect(await over(first)).toBe(true);
+  loads[0]?.art.close.mockImplementationOnce(() => new Promise<void>(() => undefined));
+  for (const [i, place] of (['gisborne', 'plenty'] as const).entries()) { const go = stage.go(place, null); await quiet(); loads[i + 1]?.come(); expect(await over(go)).toBe(true); expect(up()).toEqual([place]); }
 });

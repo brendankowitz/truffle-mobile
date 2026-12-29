@@ -1,6 +1,7 @@
 /** What the canvas holds of the animals. Six of them at once would be more than a phone has room for. */
 import { expect, test, type Page } from '@playwright/test';
 import { seasonOf } from '@game/content';
+import { newGame } from '@game/newGame';
 import { KEY, newProfile, openRun } from '@progress/profile';
 import { awake, comes, drawn as painted, ease, endSeason, graphics, lead, onScreen, press, setOut, settle, sure, tab, tap } from './playing';
 import { after, at, dig, goOn, kept, lay, morningOf, walk } from './saves';
@@ -94,6 +95,18 @@ test('whoever turns back from an orchard whose pictures hang can go on at once, 
   await expect(page.locator('main')).toHaveAttribute('data-screen', 'play');
   await press(page.getByRole('button', { name: 'Menu' })); await tap(page, 'place-plenty'); await expect(page.getByTestId('start')).toBeEnabled({ timeout: 20_000 }); await painted(page);
   expect(errors).toEqual([]);
+});
+test('a lesson left before its pictures came, and then one with the same dog at the other orchard, shows the dog there and holds nothing afterwards', async ({ page }) => {
+  test.slow();
+  const waiting: (() => void)[] = [], puppy = { type: 'buy', what: 'puppy' } as const, here = after(at('autumn'), puppy), there = after(newGame(1, undefined, 'plenty'), puppy); expect(there.dog?.name).toBe(here.dog?.name);
+  await page.route(/\/assets\/dog-/, async (route) => { await new Promise<void>((go) => { waiting.push(go); }); await route.continue(); });
+  await goOn(page, here, { runs: { gisborne: here, plenty: there }, feats: { gisborne: { bestKg: 21, wins: 1 } }, settings: { ...newProfile().settings, patient: true } });
+  await tab(page, 'Kennel'); await tap(page, 'train'); await expect.poll(() => waiting.length).toBe(4); await tap(page, 'home');
+  await press(page.getByRole('button', { name: 'Menu' })); await tap(page, 'place-plenty'); await expect(page.getByTestId('continue')).toBeEnabled({ timeout: 20_000 }); await tap(page, 'continue'); await awake(page);
+  await tab(page, 'Kennel'); await tap(page, 'train'); await page.waitForTimeout(500);
+  await page.unrouteAll({ behavior: 'ignoreErrors' }); for (const go of waiting) go();
+  await expect(page.getByTestId('skip')).toBeEnabled({ timeout: 20_000 }); await only(page, 'mudge');
+  await tap(page, 'home'); await none(page);
 });
 test('the dog is still there after the phone took the picture and gave it back', async ({ page }) => {
   const state = at('hunt');

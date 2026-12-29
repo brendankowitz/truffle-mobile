@@ -22,8 +22,6 @@ export class Stage {
   readonly #app: Application; #art: Art; #orchard: Orchard;
   /** The place that was asked for last, and when the last change of places is over. */
   #to: PlaceId; #moved: Promise<void> = Promise.resolve();
-  /** Settles when the pictures of a place that was left are gone. That can take as long as one of them is still on its way. */
-  #gone: Promise<void> = Promise.resolve();
   #morning: Morning | null = null;
   /** Counts up whenever a morning is opened or closed, so that one whose pictures come too late is not shown. */
   #turn = 0;
@@ -62,18 +60,20 @@ export class Stage {
     this.#to = place;
     if (place === this.#art.place) return Promise.resolve();
     const move = this.#moved.then(() => this.#move(place, run));
-    this.#moved = move.catch(() => undefined).then(() => this.#gone).catch(() => undefined);
+    this.#moved = move.catch(() => undefined);
     return move;
   }
   async #move(place: PlaceId, run: GameState | null): Promise<void> {
     if (place !== this.#to || place === this.#art.place) return;
-    const old = this.#art, art = await Art.load(() => undefined, skyOf(opensIn(run, this.#orchard.still)), place, landOf(run), () => this.#art);
-    if (place !== this.#to) { this.#gone = art.close(() => this.#art); return; }
+    const old = this.#art, art = await Art.load(() => undefined, skyOf(opensIn(run, this.#orchard.still)), place, landOf(run));
+    if (place !== this.#to) { this.#leave(art); return; }
     const { still, view } = this.#orchard;
     this.#art = art; this.#orchard = new Orchard(art, Math.floor(Math.random() * 2 ** 31)); this.#orchard.still = still;
     this.#app.stage.addChildAt(this.#orchard.view, 0); view.destroy({ children: true }); this.#fit();
-    this.#gone = old.close(() => this.#art);
+    this.#leave(old);
   }
+  /** Nobody waits for this, as a picture that is still on its way may hang. */
+  #leave(art: Art): void { art.close().catch((error: unknown) => { console.error(error); }); }
   set still(still: boolean) { this.#orchard.still = still; if (this.#morning !== null) this.#morning.still = still; }
 
   /** The panels say how much of the screen they cover, and whether the blocks are there to be tapped. */
