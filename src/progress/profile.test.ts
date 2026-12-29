@@ -311,6 +311,25 @@ describe('the version of a save', () => {
     expect(twice).toEqual(once);
   });
 
+  describe('with a run at each of two places', () => {
+    const won = { ...kept, feats: { gisborne: { bestKg: 21, wins: 1 } } }, there = newGame(9, undefined, 'plenty'), here = newGame(5), both = withRun({ ...withRun(won, here), place: 'plenty' }, there), again = (profile: Profile): Profile => parseProfile(JSON.stringify(profile)).profile;
+    it('keeps both, and the place that was open', () => { expect(again(both)).toEqual(both); expect(openRun(again(both))).toEqual(there); expect(openRun({ ...again(both), place: 'gisborne' })).toEqual(here); });
+    it('replaces and clears one, and leaves the other alone', () => {
+      const next = newGame(11, undefined, 'plenty');
+      expect(again(withRun(both, next)).runs).toEqual({ gisborne: here, plenty: next });
+      expect(again(withRun(both, null)).runs).toEqual({ gisborne: here });
+      expect(again(withRun({ ...both, place: 'gisborne' }, null)).runs).toEqual({ plenty: there });
+    });
+    it('counts a win where it was won', () => {
+      const profile = again(withFeats(both, { ...there, phase: 'over', ending: 'won', bestKg: 14 }));
+      expect(profile.feats).toEqual({ gisborne: { bestKg: 21, wins: 1 }, plenty: { bestKg: 14, wins: 1 } }); expect(profile.runs).toEqual(both.runs);
+    });
+    it('drops a run that lies under the name of another place, or is damaged, and keeps the good one', () => {
+      expect(parseProfile(JSON.stringify({ ...both, runs: { gisborne: here, plenty: { ...there, blocks: [] } } })).profile.runs).toEqual({ gisborne: here });
+      expect(parseProfile(JSON.stringify({ ...both, runs: { gisborne: there, plenty: there } })).profile.runs).toEqual({ plenty: there });
+    });
+  });
+
   it('lets the run of a version 1 save be played to the end, and saved on the way', () => {
     const { profile } = parseProfile(save1), first = openRun(profile);
     if (first === null) expect.fail('dropped');
