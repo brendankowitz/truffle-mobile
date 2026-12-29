@@ -102,7 +102,7 @@ it('closes with all eight left to the bees, by a second tap, and says so', async
 });
 it('takes by a stroke upwards, leaves by one downwards, and asks before the bees go short', async () => {
   const { run } = await at(5, (state) => { hives(state); state.farm.frames = [...RIPE]; }); tap('asks');
-  const stroke = (id: number, by: number): void => { tap(`frame-${id}`); const on = screen.getByTestId('lifted'); fireEvent.pointerDown(on, { clientY: 100 }); fireEvent.pointerUp(on, { clientY: 100 + by }); };
+  const stroke = (id: number, by: number): void => { tap(`frame-${id}`); const held = vi.fn(), on = Object.assign(screen.getByTestId('lifted'), { setPointerCapture: held }); fireEvent.pointerDown(on, { clientY: 100 }); expect(held).toHaveBeenCalledOnce(); fireEvent.pointerUp(on, { clientY: 100 + by }); };
   stroke(0, -10); expect(screen.getByTestId('frame-0')).toHaveAttribute('aria-pressed', 'true'); stroke(0, -60); expect(screen.getByTestId('frame-0')).toHaveTextContent('taken'); stroke(0, 60); expect(screen.getByTestId('frame-0')).toHaveTextContent('left');
   for (let i = 0; i < 6; i += 1) stroke(i, -60);
   tap('harvest'); expect(run().farm.taken).toBeNull(); expect(screen.getByTestId('harvest')).toHaveTextContent('Half the honey next year?'); tap('harvest'); expect(run().farm.taken).toEqual({ ripe: 4, open: 2 });

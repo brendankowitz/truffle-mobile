@@ -439,6 +439,13 @@ for (const [width, large] of [[320, true], [390, false]] as const) test(`the far
   for (const { left, contrast } of await read('.yard .tile')) { expect(left).toBeGreaterThanOrEqual(56); expect(contrast).toBeGreaterThanOrEqual(4.5); }
 });
 
+test('a frame of honey is taken by a stroke that ends far outside it, with a mouse too', async ({ page }) => {
+  await farmed(5, (run) => { run.farm.frames = [...HONEY]; })(page, {}); await tap(page, 'asks'); await tap(page, 'frame-0'); await awake(page);
+  const box = await page.getByTestId('lifted').boundingBox(); if (box === null) throw new Error('No frame is up');
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down(); await page.mouse.move(box.x + box.width / 2, 4, { steps: 4 }); await page.mouse.up();
+  await expect(page.getByTestId('lifted')).toHaveText('Tap a frame to draw it up.'); await expect(page.getByTestId('frame-0')).toHaveAccessibleName(/taken/i);
+});
+
 // Where the land has no room for it, a line above the jobs stands for the animal, and keeps no job from the finger.
 for (const large of [false, true]) for (const [width, height] of [[320, 568], [360, 560], [667, 375], [844, 390], [390, 844]] as const) test(`an animal can be met, and every job be reached: ${width}x${height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
   await page.setViewportSize({ width, height });
