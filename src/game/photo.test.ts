@@ -17,9 +17,9 @@ describe('the moments of a visit', () => {
     for (const seed of SEEDS) { const all = momentsOf(seed); expect(momentsOf(seed)).toEqual(all); expect(all).toHaveLength(8); all.forEach((one, i) => { if (i > 0) expect(alike(one, all[i - 1])).toBe(false); }); }
     expect(new Set(SEEDS.map((seed) => JSON.stringify(momentsOf(seed)))).size).toBeGreaterThan(SEEDS.length * 0.99);
   });
-  it('show each thing about as often as is said, and nobody busy who looks up', () => {
-    const all = SEEDS.flatMap((seed) => momentsOf(seed)); for (const key of ['whole', 'facing', 'doing', 'wary'] as const) expect(Math.abs(all.filter((one) => one[key]).length / all.length - PHOTO[key]), key).toBeLessThan(0.04);
-    expect(all.some(({ doing, wary }) => doing && wary)).toBe(false);
+  it('show each thing about as often as is said, and whoever looks up faces you and is not busy', () => {
+    const all = SEEDS.flatMap((seed) => momentsOf(seed)), often = (of: typeof all, key: 'whole' | 'facing' | 'doing' | 'wary'): void => { expect(Math.abs(of.filter((one) => one[key]).length / of.length - PHOTO[key]), key).toBeLessThan(0.04); }, up = all.filter(({ wary }) => wary), others = all.filter(({ wary }) => !wary);
+    often(all, 'whole'); often(all, 'wary'); often(others, 'facing'); often(others, 'doing'); expect(up.every(({ facing: turned, doing }) => turned && !doing)).toBe(true);
   });
 });
 describe('a picture', () => {

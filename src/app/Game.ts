@@ -22,6 +22,7 @@ import { SoundEngine } from './audio/SoundEngine';
 import { offline } from './offline';
 import { marksOf, type Shot } from '@game/photo';
 import type { Point } from '@render/layout';
+import { anyPainted, fetchWild, isPainted } from './wild';
 import { Camera, type Taken } from './camera';
 import { newPages } from './pages';
 import { Pull } from './pull';
@@ -64,6 +65,8 @@ export class Game {
   way: Way | null = null;
   /** The animal that is looked at: its card, or the camera with it. */
   visit: 'card' | Camera | null = null;
+  /** The visit whose pictures were asked for, and the one that has them. */
+  #called: number | null = null; #came: number | null = null;
   /** Whether the basket is on the scales, and not yet sold. */
   selling = false;
   outing: Outing | null = null;
@@ -158,7 +161,7 @@ export class Game {
   /** Only a morning says anything of it. */
   #by(keys: boolean): void { if (keys === this.keys) return; this.keys = keys; if (this.outing !== null) this.#changed(); }
   readonly watch = (watcher: () => void): (() => void) => { this.#watchers.add(watcher); return () => { this.#watchers.delete(watcher); }; };
-  #changed(): void { if (!this.#keepsHunt()) this.#stage?.freeHunt(); this.#tune(); this.version += 1; for (const watcher of this.#watchers) watcher(); }
+  #changed(): void { this.#callWild(); if (!this.#keepsHunt()) this.#stage?.freeHunt(); this.#tune(); this.version += 1; for (const watcher of this.#watchers) watcher(); }
   /**
    * The pictures of a hunt stay between the hunts of one winter, so that going out again has no still. They are let go as soon as no
    * hunt is left, and so before the pictures of another season are asked for: both at once would be too much for a phone.
@@ -434,6 +437,17 @@ export class Game {
   #letLead(): void { this.#lead = null; this.#leads = false; }
 
   // ---------------------------------------------------------------- an animal that comes by
+  /** Has its pictures fetched. Without all of them it does not show itself this season, and nothing is lost. */
+  #callWild(): void {
+    const here = this.state?.wild.visit ?? null;
+    if (here === null || here.seed === this.#called) return;
+    this.#called = here.seed; this.#came = null;
+    if (anyPainted()) offline.keepPlace('wild');
+    if (!isPainted(here.kind)) { this.#came = here.seed; return; }
+    void fetchWild(here.kind).then(() => { if (this.#called === here.seed) { this.#came = here.seed; this.#changed(); } }, () => undefined);
+  }
+  /** Whether the animal that is here can be seen. */
+  get shown(): boolean { const here = this.state?.wild.visit ?? null; return here !== null && here.seed === this.#came; }
   /** Where it sits on the screen. */
   perch(): Point | null { return this.#stage?.perch() ?? null; }
   /** Only shows its card. Nothing has come of it yet. */

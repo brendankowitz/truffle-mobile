@@ -151,8 +151,8 @@ export const VISITS = {
 export const PHOTO = {
   /** The moments of a visit. The rules count them and know no time. */
   moments: 8,
-  /** How often it is whole in the frame, facing you, doing something, and looking up at you. */
-  whole: 0.7, facing: 0.45, doing: 0.35, wary: 0.3,
+  /** How often it is whole in the frame, and how often it looks up at you. Then it faces you, and has stopped what it did. In the other moments, how often it faces you and is busy. */
+  whole: 0.7, wary: 0.3, facing: 0.3, doing: 0.45,
   /** What the paper pays for each thing that is in the picture: whole, facing, doing and close. */
   mark: 40,
 } as const;

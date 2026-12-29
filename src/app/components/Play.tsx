@@ -59,7 +59,7 @@ function Farmstead({ game, state }: Props): ReactElement {
         <div className="aim">{goal === null ? <><span>{back < 0 ? <>Still to earn back <b>{dollars(-back)}</b></> : <b>All earned back</b>}</span><Meter of={1 + Math.min(0, back) / Math.max(1, PLACES[state.place].price)} name="Earned back" /></> : <><span>Best winter <b>{kilos(state.bestKg)}</b> of {goal} kg</span><Meter of={state.bestKg / goal} name="Best winter" /></>}<span>{state.loan > 0 ? <>Loan <b>{dollars(state.loan)}</b></> : <b>Loan cleared</b>}</span></div>
       </div>
       <Blocks game={game} state={state} inert={covered} />
-      {working && !picking && !game.below && <Visitor game={game} state={state} inert={covered} />}
+      {working && !picking && !game.below && game.shown && <Visitor game={game} state={state} inert={covered} />}
       <button type="button" className="below" aria-pressed={game.below} inert={covered} onClick={() => { game.lift(); }}>{game.below ? 'Put the grass back' : 'Look below'}</button>
       <div className={`dock ${picking ? 'picking' : ''}`} ref={bottom} inert={covered}>
         {!picking && <Advice game={game} state={state} covered={covered} saidRef={game.said} />}

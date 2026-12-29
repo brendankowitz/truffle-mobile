@@ -1,17 +1,14 @@
 /** A wild animal, as large as whatever it is put in. */
-import type { ReactElement } from 'react';
+import { useState, type ReactElement } from 'react';
 import type { Kind } from '@game/content';
-import type { Moment } from '@game/photo';
 import { urlOf } from '@render/urls';
+import { isPainted, poseOf, RESTING, wildName, type Posed } from '../wild';
 
-export type Pose = 'face' | 'own' | 'up' | 'away' | 'away-own' | 'away-up';
-/** THE SEAM FOR THE ART: `wild-<kind>-<pose>.webp`, six for each kind, square, with the feet in the middle at `FEET` of the height. The first three face you, `own` is busy, and `up` looks up at you. Whatever is not there yet is drawn below. Half out of the frame, and close, are made of the same six. */
-export const wildName = (kind: Kind, { facing, doing, wary }: Pick<Moment, 'facing' | 'doing' | 'wary'>): `wild-${Kind}-${Pose}` => { const act = doing ? 'own' : wary ? 'up' : null, pose: Pose = facing ? act ?? 'face' : act === null ? 'away' : `away-${act}`; return `wild-${kind}-${pose}`; };
-export const FEET = 0.88;
-const RESTING = { facing: true, doing: false, wary: false } as const;
-export function Wild({ kind, moment = RESTING }: { readonly kind: Kind; readonly moment?: Pick<Moment, 'facing' | 'doing' | 'wary'> }): ReactElement {
-  const url = urlOf(wildName(kind, moment));
-  return url === '' ? <StandIn kind={kind} {...moment} /> : <img className="wild" src={url} alt="" draggable={false} />;
+/** THE SEAM FOR THE ART: `wild-<kind>-<pose>.webp`, five for each kind, square, with the feet in the middle at 88% of the height. Half out of the frame, and close, are made of the same five. A kind of which one is missing in the build is drawn below. */
+export function Wild({ kind, moment = RESTING }: { readonly kind: Kind; readonly moment?: Posed }): ReactElement {
+  const [broken, setBroken] = useState(false);
+  if (!isPainted(kind)) return <StandIn kind={kind} {...moment} />;
+  return broken ? <small className="wild">The picture is not here just now.</small> : <img className="wild" src={urlOf(wildName(kind, poseOf(moment)))} alt="" draggable={false} onError={() => { setBroken(true); }} />;
 }
 
 const LOOKS: Readonly<Record<Kind, { readonly back: string; readonly front: string; readonly head: string; readonly bill: string; readonly eye: string; readonly legs: number; readonly tail: number }>> = {
@@ -35,7 +32,7 @@ const THINGS: Readonly<Record<Kind, ReactElement>> = {
   tui: <g {...INK} fill="#e0a030"><path d="M98 24q-8 6-10 14" fill="none" stroke="#4f7a3a" strokeWidth="3" /><path d="M80 44q2-9 11-8q3 8-3 13z" /></g>,
 };
 /** A plain bird with the colours of its kind, until the real ones are painted. */
-function StandIn({ kind, facing, doing, wary }: { readonly kind: Kind } & Pick<Moment, 'facing' | 'doing' | 'wary'>): ReactElement {
+function StandIn({ kind, facing, doing, wary }: { readonly kind: Kind } & Posed): ReactElement {
   const { back, front, head, bill, eye, legs, tail } = LOOKS[kind], low = 88 - legs, post = kind === 'kingfisher', body = low - 18, up = wary ? -9 : doing ? 3 : 0, x = 50 + (doing ? 14 : 0), y = body - 25 + up, round = 12;
   const fan = <path {...INK} fill={kind === 'fantail' ? '#f4eedd' : back} d={facing ? `M50 ${body}L${50 - tail} ${body - tail}Q50 ${body - tail * 1.7} ${50 + tail} ${body - tail}Z` : `M50 ${body}L${50 - tail * 0.7} ${body + 14 + tail * 0.4}Q50 ${body + 20 + tail * 0.6} ${50 + tail * 0.7} ${body + 14 + tail * 0.4}Z`} />;
   const one = (at: number, r: number): ReactElement => <g><circle {...INK} cx={at} cy={y - 1} r={r} fill={eye} /><circle cx={at} cy={y - 1} r={r * 0.5} fill="#231b18" /></g>;
@@ -47,7 +44,7 @@ function StandIn({ kind, facing, doing, wary }: { readonly kind: Kind } & Pick<M
       <ellipse {...INK} cx="50" cy={body} rx="20" ry="20" fill={back} />{facing && <ellipse cx="50" cy={body + 3} rx="13" ry="14" fill={front} />}
       <path stroke={head} strokeWidth="13" strokeLinecap="round" d={`M50 ${body - 12}L${x} ${y + 3}`} /><circle {...INK} cx={x} cy={y} r={round} fill={head} />
       {facing ? <>{one(x - 5.5, (wary ? 4 : 2.8))}{one(x + 5.5, (wary ? 4 : 2.8))}<path {...INK} fill={bill} d={doing ? `M${x + 6} ${y + 2}l11 3l-11 5z` : `M${x - 3.5} ${y + 3}h7L${x} ${y + 11}z`} />{kind === 'tui' && <circle {...INK} cx={x} cy={y + 14} r="4" fill="#fffaf0" />}</>
-        : <>{fan}{wary && <><path {...INK} fill={bill} d={`M${x - 10} ${y - 2}l-10 4l10 4z`} />{one(x - 5, 4)}</>}{doing && <path {...INK} fill={bill} d={`M${x + 10} ${y}l9 4l-9 4z`} />}</>}
+        : <>{fan}{doing && <path {...INK} fill={bill} d={`M${x + 10} ${y}l9 4l-9 4z`} />}</>}
       {doing && THINGS[kind]}
     </svg>
   );

@@ -4,7 +4,7 @@ import { PHOTO, PLACES, VISITS, yearOf, type Kind } from './content';
 import { createRng, mixSeed } from './rng';
 import { book, type GameState, type Photo, type Wild } from './state';
 
-export interface Moment { /** All of it is in the frame. */ readonly whole: boolean; readonly facing: boolean; /** Busy with what its kind does. */ readonly doing: boolean; /** Looks up at whoever is there. */ readonly wary: boolean }
+export interface Moment { /** All of it is in the frame. */ readonly whole: boolean; readonly facing: boolean; /** Busy with what its kind does. */ readonly doing: boolean; /** Looks up at whoever is there, and so faces them. */ readonly wary: boolean }
 /** What the player did: in which moment a step nearer was taken, and in which the picture. Null for not at all. */
 export interface Shot { readonly nearer: number | null; readonly at: number | null }
 
@@ -12,8 +12,7 @@ export const NO_VISITS = (): Wild => ({ visit: null, last: null, empty: 1, photo
 /** What the animal does, one moment after the other. The same seed gives the same, and no two in a row are alike. */
 export function momentsOf(seed: number): readonly Moment[] {
   const rng = createRng(mixSeed(seed, 5)), moments: Moment[] = [];
-  // Whoever looks up at you has stopped what it was doing. Over all moments it is still busy as often as `PHOTO` says.
-  const draw = (): Moment => { const whole = rng.next() < PHOTO.whole, facing = rng.next() < PHOTO.facing, wary = rng.next() < PHOTO.wary; return { whole, facing, wary, doing: rng.next() < PHOTO.doing / (1 - PHOTO.wary) && !wary }; };
+  const draw = (): Moment => { const whole = rng.next() < PHOTO.whole, wary = rng.next() < PHOTO.wary, turned = rng.next() < PHOTO.facing, busy = rng.next() < PHOTO.doing; return { whole, wary, facing: wary || turned, doing: !wary && busy }; };
   while (moments.length < PHOTO.moments) {
     const next = draw(), last = moments.at(-1);
     if (last === undefined || next.whole !== last.whole || next.facing !== last.facing || next.doing !== last.doing || next.wary !== last.wary) moments.push(next);

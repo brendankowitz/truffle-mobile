@@ -21,6 +21,6 @@ it.each([['the learner', 'gisborne', () => LEARNER], ['the careful player', 'gis
   expect(any.money).toBeGreaterThan(350); expect(any.money).toBeLessThan(600); expect(patient.money).toBeGreaterThan(750); expect(patient.money).toBeLessThan(PLACES[place].wild.length * 4 * PHOTO.mark);
 }, 120_000);
 it('has words for every moment of every kind, and other words for other moments', () => {
-  const all = new Map([...Array(500).keys()].flatMap((seed) => momentsOf(seed)).map((one) => [JSON.stringify(one), one] as const)); expect(all.size).toBe(12);
-  const said = KINDS.map((kind) => new Set([...all.values()].map((one) => momentWords(kind, one)))); for (const lines of said) { expect(lines.size).toBe(12); for (const line of lines) expect(line).toMatch(/^(All|Half).*\.$/); }
+  const all = new Map([...Array(500).keys()].flatMap((seed) => momentsOf(seed)).map((one) => [JSON.stringify(one), one] as const)); expect(all.size).toBe(10);
+  const said = KINDS.map((kind) => new Set([...all.values()].map((one) => momentWords(kind, one)))); for (const lines of said) { expect(lines.size).toBe(10); for (const line of lines) expect(line).toMatch(/^(All|Half).*\.$/); }
 });

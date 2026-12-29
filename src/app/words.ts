@@ -114,4 +114,4 @@ export function starSoFar(state: GameState, star: Star): string {
   return `${workedOn(state)} of ${PLACES[state.place].stars.small} blocks so far`;
 }
 /** All that can be seen of an animal in a moment, for whoever hears it and does not see it. */
-export const momentWords = (kind: Kind, { whole, facing, doing, wary }: Moment): string => [whole ? 'All of it in the frame' : 'Half out of the frame', facing ? 'Facing you' : 'Its back to you', ...doing ? [KIND_WORDS[kind].doing] : [], ...wary ? [facing ? 'Looking up at you' : 'Looking back at you'] : []].map((one) => `${one}.`).join(' ');
+export const momentWords = (kind: Kind, { whole, facing, doing, wary }: Moment): string => [whole ? 'All of it in the frame' : 'Half out of the frame', facing ? 'Facing you' : 'Its back to you', ...doing ? [KIND_WORDS[kind].doing] : [], ...wary ? ['Looking up at you'] : []].map((one) => `${one}.`).join(' ');
