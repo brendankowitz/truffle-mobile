@@ -29,9 +29,10 @@ export function Places({ game }: { readonly game: Game }): ReactElement {
     if (hole !== undefined) { hole.left = `${row.offsetLeft + (row.clientWidth - one.offsetWidth) / 2}px`; hole.top = `${row.offsetTop + one.offsetTop}px`; hole.width = `${one.offsetWidth}px`; hole.height = `${one.offsetHeight}px`; }
     game.frame({ x: left + (row.clientWidth - one.offsetWidth) / 2 + one.clientLeft, y: top + one.offsetTop + one.clientTop, w: scene.clientWidth, h: scene.clientHeight }); game.swipe(false);
   };
+  // Before the row is laid by it.
+  useLayoutEffect(() => { now.current = card; }, [card]);
   // Where the cards stand when they come up, or change places because another window has played on.
   useLayoutEffect(() => { if (strip.current !== null) strip.current.scrollLeft = spot(now.current); settle(); }, [first]); // eslint-disable-line react-hooks/exhaustive-deps -- Only when the row is another one.
-  useLayoutEffect(() => { now.current = card; }, [card]);
   useEffect(() => {
     const row = strip.current;
     if (row === null || typeof ResizeObserver === 'undefined') return;
