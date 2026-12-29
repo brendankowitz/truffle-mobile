@@ -76,6 +76,38 @@ The harrier before the camera:
 - **Not the falcon.** It is known for chasing small birds and for diving at people near its nest, which does not suit a quiet moment.
 - If a second new kind is ever wanted, take the [bellbird](https://www.nzbirdsonline.org.nz/species/bellbird). It is the most widespread honeyeater of the South Island, and would do there what the tūī does in the north.
 
+**Manjimup,** for when it is built. Two that are drawn for New Zealand, and four new kinds:
+
+| Animal | Lives there? | What it does when it is busy |
+|---|---|---|
+| **Red-capped parrot** (new) | Yes. The state's parks service [writes of it in the district of Manjimup](https://library.dbca.wa.gov.au/static/Journals/082168/082168-23.pdf) | [Holds a seed capsule in one foot, turns it, and picks out the seeds](https://www.birdsinbackyards.net/species/Purpureicephalus-spurius) with its long upper bill |
+| **Western grey kangaroo** (new) | Yes. Its strongholds are [the state forests of jarrah and karri](https://library.dbca.wa.gov.au/static/Journals/082168/082168-29.pdf), and it was counted in [a reserve 45 km east of Manjimup](https://archive.org/download/biostor-256603/biostor-256603.pdf) | Grazes. By day it rests in the shade, and comes out from late afternoon on |
+| **Quenda** (new), a small bandicoot | Yes, in [the same reserve](https://exploreparks.dbca.wa.gov.au/park/tone-perup-nature-reserve) | Digs with its nose in the hole. It [makes cone-shaped holes, and is about by day and by night](https://natureconservation.org.au/naturecon/wp-content/uploads/2019/11/Quenda-Our-Ecosystem-Engineers.pdf) |
+| **Splendid fairy-wren** (new) | Yes, in [the forests of the south-west](https://library.dbca.wa.gov.au/static/Journals/080291/080291-05.pdf). The list does not name Manjimup, and in old karri forest it is rare | Hops after insects, tail up. It [feeds on the ground and in shrubs, in a group](https://australian.museum/learn/animals/birds/splendid-fairy-wren/) |
+| Sacred kingfisher | In spring and summer only. It is [all through the forest and on farmland, from September to January](https://library.dbca.wa.gov.au/static/Journals/080291/080291-05.pdf) | Dives from a post, as in New Zealand |
+| Swamp harrier | Yes. The same list has it [often on farmland, and breeding there](https://library.dbca.wa.gov.au/static/Journals/080291/080291-05.pdf) | Glides low over the grass, looking down |
+
+The kingfisher must not come in autumn or winter here. That is a new rule for visits: a kind may have seasons. It is one line, and the other kinds have none.
+
+**The quenda is the animal of this place.** It [digs for truffles](https://natureconservation.org.au/naturecon/wp-content/uploads/2019/11/Quenda-Our-Ecosystem-Engineers.pdf), or for what grows underground much like them, and carries their spores about. It never takes any from the player, and the Almanac says that it looks for the wild kinds.
+
+The four new kinds before the camera:
+
+| Pose | Red-capped parrot | Western grey kangaroo | Quenda | Splendid fairy-wren |
+|---|---|---|---|---|
+| Face | On a low branch, upright: [red cap, lime green cheeks, blue-purple breast](https://www.birdsinbackyards.net/species/Purpureicephalus-spurius) | Standing, forepaws together, ears up, looking past you | On all fours, long pointed face and small round ears towards you | On a stem, tail straight up, all blue with a black band through the eye |
+| Busy | One foot up, with a seed capsule in it, bill in the opening | Bent down on its forepaws, mouth in the grass | Nose in a small round hole, soil behind it | On the ground in mid-hop, an insect in front of it, not in its bill |
+| Away | From behind: green back, long tail | From behind: broad back, long thick tail on the ground | From behind: round back, short tail | From behind: blue back, tail up |
+| Away and busy | From behind, head bent to its foot | From behind, bent down, only back and tail | From behind, half in the hole | From behind, hopping off after an insect |
+| Looking up | Flat on the branch, both eyes on you | Bolt upright and stiff, both ears on you | Head out of the hole, soil on its nose, quite still | Low on the stem, tail down |
+
+- **What the four look like** beyond the sources above is from memory. Whoever draws them looks at photographs first.
+- **Only the male wren is blue, and only when it breeds.** For the rest of the year he looks [much like the brown female](https://australian.museum/learn/animals/birds/splendid-fairy-wren/), so in autumn and winter the picture is a small untruth. The Almanac says so.
+- **No joey and no boxing.** The kangaroo stands far off, and nobody feeds it.
+- **The parrot also [chews orchard fruit for the seeds](https://library.dbca.wa.gov.au/static/Journals/082168/082168-23.pdf),** and growers dislike it for that. Not a word against it, and none about chasing it off.
+- **Names:** quenda is what the parks service calls it, so the game does too. Whether the word comes from Noongar is **not verified** here. If it does, the Almanac should say so in a sentence, and that sentence should be asked about first.
+- **Left out:** the emu, which lives there too, as it fits no frame beside the wren, and the kookaburra, [which was brought there from the east](https://library.dbca.wa.gov.au/static/Journals/080291/080291-05.pdf).
+
 ### For everybody
 
 - **One moment at a time.** With "calm" on, or by a button in the camera itself, the moments do not run. Each stands still until the player taps "Wait" or "Take it". There is no going back. The odds are the same.
