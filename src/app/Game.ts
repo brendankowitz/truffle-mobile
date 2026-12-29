@@ -21,7 +21,7 @@ import { has, songOf, type Piece } from './audio/recorded';
 import { SoundEngine } from './audio/SoundEngine';
 import { offline } from './offline';
 import { marksOf, type Shot } from '@game/photo';
-import type { Point } from '@render/layout';
+import type { Perch } from '@render/layout';
 import { anyPainted, fetchWild, isPainted } from './wild';
 import { Camera, type Taken } from './camera';
 import { newPages } from './pages';
@@ -454,7 +454,7 @@ export class Game {
   /** Whether the animal that is here can be seen. */
   get shown(): boolean { const here = this.state?.wild.visit ?? null; return here !== null && here.seed === this.#came; }
   /** Where it sits on the screen. */
-  perch(): Point | null { return this.#stage?.perch() ?? null; }
+  perch(): Perch | null { return this.#stage?.perch() ?? null; }
   /** Only shows its card. Nothing has come of it yet. */
   meet(): void { if (this.state?.phase !== 'work' || this.state.wild.visit === null) return; this.held = null; this.chosen = null; this.way = null; this.visit = 'card'; this.sound('card'); this.#changed(); }
   /** Goes back to the work, with the animal where it was, or with its picture in the bag. */
