@@ -387,7 +387,7 @@ Its blocks look old until something is done for them: tending, a top-up of lime 
 
 - **Once the title is up**, it fetches the whole game but the recordings, three files at a time. It goes to work only when all of them are there and match their hashes.
 - **Each release has its own cache**, and a page gets files of one release only, `index.html` too. Otherwise an older game could meet a newer save. Only a recording that has changed and is not on the phone comes to an old window from the newer release. The net is asked only when the phone has lost a file or its storage has not answered for three seconds.
-- **The pictures of the Bay of Plenty** are in a list and a cache of their own, about 1.4 MB. They are fetched once its gate is open, which is the moment a run at Gisborne has won, or when somebody goes there before that is done. Its voices come after them, and a new release brings those that have changed to whoever has them. Only the small picture on its card comes with the game. Without them its card says so and offers another try, and Gisborne never waits for them.
+- **The pictures of the Bay of Plenty** are in a list and a cache of their own, about 1.4 MB. They are fetched once its gate is open, which is the moment a run at Gisborne has won, or when somebody goes there before that is done. Its voices come after them, and a new release brings those that have changed to whoever has them. It waits ten seconds at most for them, so that a request that hangs does not hold it up. Only the small picture on its card comes with the game. Without them its card says so and offers another try, and Gisborne never waits for them.
 - **A new release** is looked for at every start, and when the player comes back to a game that last looked an hour ago or more. It takes over when the game is closed everywhere, or when the player taps "A new version is ready" on the title. It never reloads a game being played.
 - **Old caches go** at a later start, once no other window or release wants them.
 - **Without a worker**, as in some private windows, the game loads as any page does.
@@ -549,7 +549,7 @@ What it shows:
 | Replants all, tests nothing | 0% | | |
 | Hunts and does nothing else, or does nothing at all | 0% | | |
 
-It lasts ten years after the first, as Gisborne does. Starting some blocks again comes out about even with leaving them, so neither is the wrong choice. Over 1,200 orchards both earn back $31,000 on average, and win 84% and 88% of the time. By year 8 it would be 26% and 41%.
+It lasts ten years after the first, as Gisborne does. Starting four blocks again comes out about even with leaving them. More does not: six won 40% of 400 orchards, and eight 24%. Over 1,200 orchards four and none both earn back $31,000 on average, and win 84% and 88% of the time. By year 8 it would be 26% and 41%.
 
 **Does irrigation pay?** On hazel, yes, unless the summers are kind. This compares cash less all debts at the end, for the careful grower with and without it, over 2,400 other seeds:
 

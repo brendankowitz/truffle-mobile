@@ -18,7 +18,7 @@ it('fetches and frees it on the shelf by that address, and hands it out by the s
   expect(load.mock.calls.map(([url]) => url)).toEqual([urlOf('sky-summer'), urlOf('gate-old')]);
   expect([shelf.get('summer'), shelf.get('sky-summer')]).toEqual([Texture.WHITE, null]);
   await shelf.first([]);
-  expect(unload.mock.calls.map(([url]) => url)).toEqual([urlOf('sky-summer'), urlOf('gate-old')]);
+  expect(unload.mock.calls.flatMap(([url]) => url)).toEqual([urlOf('sky-summer'), urlOf('gate-old')]);
 });
 it('places it by what was trimmed off itself, not off the shared one', async () => {
   vi.spyOn(Assets, 'load').mockResolvedValue(Texture.WHITE as never);

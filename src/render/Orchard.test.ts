@@ -6,6 +6,7 @@ import { COMPANIONS, type Companion } from '@game/content';
 import { newGame } from '@game/newGame';
 import { apply } from '@game/step';
 import type { GameState } from '@game/state';
+import { pictures as store } from './store';
 import { Art } from './art';
 import { skyOf } from './Heavens';
 import { opensIn } from './life';
@@ -55,7 +56,7 @@ const held = (art: Art, prefix: RegExp): readonly string[] => [...ALL].filter((n
 const ALL = [...COMPANIONS.map((who) => `walk-${who}`), ...new Set((['spring', 'summer', 'autumn', 'winter'] as const).flatMap(skyOf))];
 
 // Pixi's store is one for all.
-beforeEach(() => { asked = []; refused = new Set(); Assets.reset(); });
+beforeEach(() => { asked = []; refused = new Set(); Assets.reset(); store.clear(); });
 
 it('lets no weather of the run fall on the summer of another orchard', async () => {
   const { orchard } = await make(3), run: GameState = { ...grown(19), sky: 'wet' }, drops = (): number => all(orchard.view).filter((one): one is Graphics => one instanceof Graphics && one.visible).reduce((sum, one) => sum + one.context.instructions.reduce((lines, { action, data }) => lines + (action === 'stroke' ? data.path.instructions.filter(({ action: part }) => part === 'moveTo').length : 0), 0), 0);
@@ -85,7 +86,7 @@ describe('where nothing may move', () => {
       const [first, later] = [seen(orchard), (await watch(orchard, state, look, 1), seen(orchard))];
       expect(later).toEqual(first);
       pictures.push(JSON.stringify(first));
-      Assets.reset();
+      Assets.reset(); store.clear();
     }
     expect(new Set(pictures).size).toBe(1);
     expect(pictures[0]?.length).toBeGreaterThan(2_000);
@@ -100,7 +101,7 @@ describe('where nothing may move', () => {
       // Bare ground first, as a new run has it, and then trees.
       await watch(orchard, newGame(7), PLAIN, 0.2); await watch(orchard, state, PLAIN, 0.2);
       pictures.push(JSON.stringify(seen(orchard)));
-      Assets.reset();
+      Assets.reset(); store.clear();
     }
     expect(pictures[1]).toBe(pictures[0]);
   });
@@ -123,7 +124,7 @@ describe('where things move', () => {
       expect(out).toBe(true);
       await watch(orchard, state, { ...PLAIN, ...look }, 0.4);
       expect(animal(orchard), JSON.stringify(look)).toBeUndefined();
-      Assets.reset();
+      Assets.reset(); store.clear();
     }
   });
   it('sets aside the blocks that a job cannot be done on, and none while no job is held', async () => {
