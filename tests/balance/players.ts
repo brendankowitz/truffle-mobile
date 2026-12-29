@@ -49,8 +49,8 @@ export function play(seed: number, habits: Habits, until: (state: GameState) => 
   /** The block that looks best to somebody who sees what the player sees, and any at all among equals. */
   const best = (): number | undefined => {
     if (state.hunted.length >= (habits.hunts ?? BLOCKS)) return undefined;
-    const chance = createRng(mixSeed(mixSeed(seed, state.season), state.hunted.length)), looks = state.blocks.filter((block) => canHunt(state, block)).map((block) => ({ id: block.id, flies: block.flies, brule: block.brule, last: habits.shuns?.(block, state.season) === true })).map(({ id, flies, brule, last }) => ({ id, score: (last ? -1 : 0) + (habits.blind === true ? 0 : (flies ? 3 : 0) + (brule ? 1 : 0) + (state.ferris === id ? 0.4 : 0)) + chance.next() * 0.2 }));
-    return looks.sort((a, b) => b.score - a.score)[0]?.id;
+    const chance = createRng(mixSeed(mixSeed(seed, state.season), state.hunted.length)), looks = state.blocks.filter((block) => canHunt(state, block)).map((block) => ({ id: block.id, flies: block.flies, brule: block.brule, last: habits.shuns?.(block, state.season) === true })).map(({ id, flies, brule, last }) => ({ id, last, score: (habits.blind === true ? 0 : (flies ? 3 : 0) + (brule ? 1 : 0) + (state.ferris === id ? 0.4 : 0)) + chance.next() * 0.2 }));
+    return looks.sort((a, b) => Number(a.last) - Number(b.last) || b.score - a.score)[0]?.id;
   };
   for (let guard = 0; state.phase !== 'over' && !until(state) && guard < 2000; guard += 1) {
     if (state.phase === 'event' && state.event !== null) {
@@ -90,6 +90,8 @@ export function play(seed: number, habits: Habits, until: (state: GameState) => 
       if ((state.phase as string) === 'work') apply(state, { type: 'end' });
     }
   }
+  // A win at the close of the last year goes straight to the ending, with nobody asked to stay.
+  if (state.won) wonIn ??= PLACES[place].years - 1;
   return { state, wonIn, lifelineIn, hands, drySummers };
 }
 export const BLOCK_COUNT = BLOCKS;
