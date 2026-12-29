@@ -27,6 +27,14 @@ const tap = (id: string): void => { clock += 600; fireEvent.click(screen.getByTe
 const hives = (run: GameState): void => { run.farm.places[0] = { what: 'hives', since: 4 }; run.farm.boxes = 2; };
 const land = (blockId: number | null, beside: number | null, game: Game): void => { StageStub.last.blockAt.mockReturnValue(blockId); StageStub.last.besideAt.mockReturnValue(beside); act(() => { game.press(10, 10); }); };
 
+it('has a tile in the Farm tab wherever the stand on the land takes no tap', async () => {
+  const { game } = await at(8); act(() => { game.standFree = true; game.go('farm'); });
+  for (const below of [false, true, false]) {
+    if (game.below !== below) act(() => { game.lift(); });
+    expect(screen.getByTestId('yard').classList.contains('spare')).toBe(!below);
+    land(null, 0, game); expect(game.beside).toBe(below ? null : 'all'); act(() => { game.leaveFarm(); });
+  }
+});
 it('buys a thing by the second tap only, and never before the spring of year 1', async () => {
   const early = await at(3); act(() => { early.game.openFarm('all'); }); expect(screen.getByTestId('place-0')).toBeDisabled(); cleanup();
   const { game, run } = await at(4), { cash } = run(); act(() => { game.openFarm(0); });

@@ -386,6 +386,14 @@ for (const large of [false, true]) for (const [width, height] of [[320, 568], [3
   await expect(page.locator(sheet('The farm stand')), way).toBeVisible();
 });
 
+test('there is a way to the farm below the grass, where the stand takes no tap', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await farmed(8, (run) => { run.farm.grazed = true; })(page, { settings: newProfile().settings }); await tab(page, 'Farm'); await drawn(page);
+  const tile = page.getByTestId('yard'); await expect(tile).toBeHidden();
+  await press(page, 'Look below'); await expect(tile).toBeInViewport({ ratio: 0.99 }); await touch(tile); await expect(page.locator(sheet('The farm stand'))).toBeVisible();
+  await touch(page.getByTestId('farm-back')); await press(page, 'Put the grass back'); await expect(tile).toBeHidden();
+});
+
 // Whichever way the dock has come to its height, and by a pixel more or less, there is one way or the other, and it does not come and go.
 for (const [width, height, large] of [[320, 568, true], [360, 560, false], [360, 600, true], [360, 640, true], [390, 700, true]] as const) test(`the way to the farm holds while the dock grows and shrinks: ${width}x${height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
   await page.setViewportSize({ width, height });
