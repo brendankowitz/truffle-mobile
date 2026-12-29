@@ -3,7 +3,7 @@ import type { CSSProperties, ReactElement } from 'react';
 import { PHOTO, type Kind, type PlaceId } from '@game/content';
 import { worthOf, type Marks, type Moment } from '@game/photo';
 import type { GameState } from '@game/state';
-import { PERCH } from '@render/layout';
+import { PERCH, POST } from '@render/layout';
 import { urlOf } from '@render/urls';
 import { KIND_WORDS, MARK_NAMES } from '../../story/visits';
 import type { Camera } from '../camera';
@@ -20,8 +20,8 @@ interface Props { readonly game: Game; readonly state: GameState }
 export function Visitor({ game, state, inert }: Props & { readonly inert: boolean }): ReactElement | null {
   const { visit } = state.wild, at = game.perch();
   if (visit === null || at === null) return null;
-  const { a } = KIND_WORDS[visit.kind];
-  return <button type="button" className="visitor" data-testid="visitor" inert={inert} style={{ left: at.x - PERCH.size / 2, top: at.y - PERCH.size, width: PERCH.size, height: PERCH.size }} aria-label={`${capital(a)} by the edge of the orchard`} onClick={() => { game.meet(); }}><Wild kind={visit.kind} />{game.saves && <small aria-hidden="true">{capital(a)}</small>}</button>;
+  const { a, on } = KIND_WORDS[visit.kind], post = on === 'branch' ? urlOf('wild-post') : '';
+  return <button type="button" className="visitor" data-testid="visitor" inert={inert} style={{ left: at.x - PERCH.size / 2, top: at.y - PERCH.size, width: PERCH.size, height: PERCH.size }} aria-label={`${capital(a)} by the edge of the orchard`} onClick={() => { game.meet(); }}>{post !== '' && <img className="post" data-testid="post" src={post} alt="" draggable={false} style={{ width: POST.wide, height: POST.foot + POST.under, bottom: -POST.foot }} />}<Wild kind={visit.kind} />{game.saves && <small aria-hidden="true">{capital(a)}</small>}</button>;
 }
 /** What a camera sees. The other half of an animal that is not all in it is beyond the edge. */
 export function View({ kind, moment, close, place, side = 0 }: { readonly kind: Kind; readonly moment: Moment; readonly close: boolean; /** Where it is, for what lies behind it. */ readonly place: PlaceId; readonly side?: number }): ReactElement {

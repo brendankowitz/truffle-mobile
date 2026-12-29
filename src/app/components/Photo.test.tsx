@@ -14,6 +14,8 @@ import { momentWords } from '../words';
 
 vi.mock('@render/Stage', async () => ({ Stage: (await import('../drive.testkit')).StageStub }));
 // No picture ever arrives in jsdom. What becomes of one that is late or missing is in Shy.test.tsx.
+// The post is there whether or not the build has its picture.
+vi.mock('@render/urls', async (load) => { const real = await load<typeof import('@render/urls')>(); return { ...real, urlOf: (name: string) => (name === 'wild-post' ? '/wild-post.webp' : real.urlOf(name)) }; });
 vi.mock('../wild', async (load) => ({ ...await load<typeof import('../wild')>(), fetchWild: () => Promise.resolve() }));
 let clock = 0;
 beforeEach(() => { stubMedia(); clock = 1000; vi.spyOn(performance, 'now').mockImplementation(() => clock); });
@@ -63,4 +65,7 @@ it('has behind it what lies at the place where it is taken, in the finder and in
   await met(SEEDS[0] ?? 0); tap('visitor'); tap('aim');
   const behind = (): string => document.querySelector<HTMLElement>('.view')?.style.getPropertyValue('--behind') ?? '';
   expect(behind()).toContain('wild-back-gisborne'); tap('shoot'); expect(behind()).toContain('wild-back-gisborne');
+});
+it.each(KINDS)('stands a %s on a post only if it sits on a branch, which nothing else holds up', async (kind) => {
+  await met(1, {}, ({ wild }) => { wild.visit = { kind, seed: 1 }; }); expect(there('post')).toBe(['fantail', 'kereru', 'tui'].includes(kind)); tap('visitor'); expect(there('aim')).toBe(true);
 });
