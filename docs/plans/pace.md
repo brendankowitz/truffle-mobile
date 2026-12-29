@@ -22,11 +22,11 @@ Simple players went through whole runs in a throw-away copy: 200 runs each for w
 | Years 5 to 10, the other seasons | 0.1 at most, but 0.3 in one autumn | Almost none | 9 to 13 | $80 to $8,800, and at most 1 point |
 
 - The $484 that an autumn or winter of the waiting years is worth is little more than two days of work in town ($300). There is one thing to do, and it is always the same.
-- The learner does one kind of thing a season through all of the waiting years: 6 taps, 14 times over.
+- A learner who hires a dog does one kind of thing a season through all of the waiting years: 6 taps, 14 times over.
 - **The trees grow three times in ten years,** all twenty blocks on the same day: in year 1, year 3 and year 6. In between, the picture only goes round with the seasons.
 - Up to the first bare rings, nine evenings of ten say nothing but the weather.
 
-**The Bay of Plenty** has no such wait, as its first truffles come in the first winter. Its trouble is later. Every winter counts (about 40 points), but from year 2 on each year is the last one again: under 1 new thing a season without the cards, and no event before Cabbage Day in year 6. A spring or summer there is worth 1 or 2 points.
+**The Bay of Plenty** has no such wait, as its first truffles come in the first winter. Its trouble is later. Every winter counts (16 points in the first, 25 to 34 in each later one), but from year 2 on each year is the last one again: under 1 new thing a season without the cards, and no event before Cabbage Day in year 6. A spring or summer there is worth 1 or 2 points.
 
 ## What other games do
 
@@ -107,14 +107,14 @@ A block counts for Small once it is worked on: limed, tended, given spores or cl
 
 | | Learner, Gisborne: wins, Lifeline | Careful, Gisborne: wins, Lifeline | Learner, Bay: wins | Tester, Bay: wins |
 |---|---|---|---|---|
-| Now | 64%, 4% | 91%, 14% | 49% | 70% |
-| Pictures | 66%, 1% | 91%, 7% | 49% | 70% |
-| Hives and sheep | 69%, 2% | 91%, 10% | 49% | 72% |
-| Both | 70%, 1% | 92%, 5% | 49% | 72% |
+| Now | 79%, 2% | 91%, 14% | 74% | 88% |
+| Pictures | 79%, 0% | 91%, 7% | 74% | 88% |
+| Hives and sheep | 82%, 1% | 91%, 10% | 73% | 88% |
+| Both | 83%, 0% | 92%, 5% | 74% | 88% |
 
-So the places stay about as hard as they are, but the learner at Gisborne wins up to 6 points more often. The Lifeline gets rarer, which is agreed. An earlier trial, in which the project cost labour in year 1, took 2 points from the Bay. So buying costs no labour, and the farm need not start later there.
+So the places stay about as hard as they are, but the learner at Gisborne wins about 4 points more often here, and up to 5.9 on the rules as they are being built. The Lifeline gets rarer, which is agreed. An earlier trial, in which the project cost labour in year 1, took 2 points from the Bay. So buying costs no labour, and the farm need not start later there.
 
-[Events and wishes](side-jobs.md#all-of-it-together) come on top. All together the learner at Gisborne gains 9 points and the careful 3 to 4, which has to be taken back somewhere.
+[Events and wishes](side-jobs.md#all-of-it-together) come on top. With smaller amounts for those, all together the learner at Gisborne gains about 5 points of the 7 that are allowed, and the careful player 2.9 of 3.
 
 ## What it needs
 
