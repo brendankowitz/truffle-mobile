@@ -20,6 +20,8 @@ function whyOf(state: GameState, block: Block): Cause {
   if (ageOf(block, state.season) < TREES[block.tree].first) return 'young';
   // Slowness is named only when nothing else is much wrong, since its words say so.
   const [worst] = shares.sort((a, b) => a[1] - b[1]);
+  // Where water is bought a dry summer takes roots too, so trees that came with good ones are not blamed for having few.
+  if (state.water !== null && worst?.[0] === 'thin' && worst[1] <= 0.8 && came >= 40 && had('dry')) return 'dry';
   return worst === undefined || worst[1] > 0.8 ? (state.late > 0 ? 'late' : 'fine') : worst[0];
 }
 export function replayOf(state: GameState): Replay | null {
