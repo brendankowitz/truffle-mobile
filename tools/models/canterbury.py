@@ -2,7 +2,7 @@
 
 Its pictures are called canterbury-<name>, by the name of Gisborne's that each of them stands for; the slab, the blocks and
 the buildings have the same places and sizes. docs/plans/looks.md tells what the look goes back to.
-Usage: canterbury.py <out dir> <land:season | sky:season> ...
+Usage: canterbury.py <out dir> <land:season | sky:season | tile:straw | tile:dry | pond:empty | pond:full> ...
 """
 import math, random, sys
 from press import *
@@ -82,6 +82,55 @@ def land(out, season):
         for k in (-1, 0, 1): tube([(x, y, 0), (x + .03 * k + .02, y + .03 * k, .07)], .008, r.choice(BLADES[season]), tip=.4)
     pull(f'{out}/canterbury-land-{season}.png', W, H, shadow=0, seed=3)
 
+TRUNKS = ((-.24, -.24), (.24, -.24), (0, 0), (-.24, .24), (.24, .24))
+def tile(out, name):
+    """What a dry summer leaves on a block. Straw lies thick, bright and tousled, with a ring left open round each trunk. Without it the bare earth is pale and has cracked into plates."""
+    reset(); r = random.Random(name); w, h = 92, 60; stage(w, h, 46, 30, ground=False); s = .455
+    prism([(-s, -s), (s, -s), (s, s), (-s, s)], .02, (0, 0, 0), '#dba936' if name == 'straw' else '#7c6248')
+    if name == 'straw':
+        for a, b in TRUNKS: cyl(.075, .006, (a, b, .018), '#6b4f38', n=16)
+        for i in range(120):
+            x, y = r.uniform(-.44, .44), r.uniform(-.44, .44)
+            if min(math.hypot(x - a, y - b) for a, b in TRUNKS) < .085: continue
+            a = r.gauss(.5, .75); l = r.uniform(.07, .12); z = .03 + r.uniform(0, .035); dx, dy = l * math.cos(a), l * math.sin(a)
+            tube([(x - dx, y - dy, z), (x, y, z + .025), (x + dx, y + dy, z)], .016, r.choice(('#f0c647', '#eac04a', '#f7da74', '#f3cf5c')), tip=.7)
+    else:
+        # Plates of earth: every point belongs to the nearest of some scattered middles, and shrinks towards it.
+        middles = [((i + .5 + r.uniform(-.3, .3)) / 5 * .9 - .45, (k + .5 + r.uniform(-.3, .3)) / 5 * .9 - .45) for i in range(5) for k in range(5)]
+        for m in middles:
+            plate = [(-s, -s), (s, -s), (s, s), (-s, s)]
+            for o in middles:
+                if o == m: continue
+                nx, ny = o[0] - m[0], o[1] - m[1]; c = (o[0] ** 2 + o[1] ** 2 - m[0] ** 2 - m[1] ** 2) / 2; cut = []
+                for p, q in zip(plate, plate[1:] + plate[:1]):
+                    u, v = p[0] * nx + p[1] * ny - c, q[0] * nx + q[1] * ny - c
+                    if u <= 0: cut.append(p)
+                    if u * v < 0: k = u / (u - v); cut.append((p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k))
+                plate = cut
+            prism([((x - m[0]) * .87, (y - m[1]) * .87) for x, y in plate], .022, (*m, .018), r.choice(('#d3b98f', '#cbb086', '#dac39c')), top=.95)
+        for _ in range(9):
+            x, y = r.uniform(-.40, .40), r.uniform(-.40, .40)
+            for k in (-1, 0, 1): tube([(x, y, .03), (x + .025 * k, y + .02 * k, .075), (x + .06 * k + .02, y + .05 * k, .055)], .008, '#a98a4e', tip=.4)
+    pull(f'{out}/canterbury-tile-{name}.png', w, h, shadow=0, seed=11)
+
+def pond(out, state):
+    """A long, narrow pond for the strip in front of the blocks on the right. Empty, there is a cracked bottom and one last puddle."""
+    reset(); r = random.Random(5); w, h = 92, 64; stage(w, h, 46, 32, ground=False)
+    ring = lambda a, b, seed=0: [(a * math.cos(t) * (1 + .06 * math.sin(3 * t + seed)), b * math.sin(t) * (1 + .05 * math.sin(2 * t + seed))) for t in (math.tau * i / 40 for i in range(40))]
+    prism(ring(.250, .640), .022, (0, 0, 0), '#b79b6c'); prism(ring(.205, .590), .004, (0, 0, .021), '#8b6c4b' if state == 'empty' else '#4f8fa6')
+    if state == 'full':
+        prism(ring(.170, .535, 1), .003, (0, 0, .025), '#6fb0c2')
+        for x, y, l in ((-.05, .22, .13), (.06, -.05, .16), (-.04, -.30, .10)): tube([(x, y - l, .030), (x + .012, y, .030), (x, y + l, .030)], .017, '#e6f1ee', tip=.3)
+    else:
+        prism(ring(.150, .480, 1), .003, (0, 0, .025), '#a38560')
+        for _ in range(13): x, y = r.uniform(-.09, .09), r.uniform(-.40, .40); a = r.uniform(0, math.pi); tube([(x, y, .029), (x + .05 * math.cos(a), y + .05 * math.sin(a), .029), (x + .08 * math.cos(a + .6), y + .08 * math.sin(a + .6), .029)], .006, '#5b4531')
+        prism(ring(.060, .130, 2), .004, (.01, -.10, .028), '#6b9aa3')
+    for i in range(22):
+        t = math.tau * i / 22 + r.uniform(-.08, .08); ball(r.uniform(.026, .044), (.240 * math.cos(t), .625 * math.sin(t), .02), r.choice(STONE), (1.1, 1.1, .7), rough=.25, seed=i)
+    for x, y in ((-.19, .50), (-.22, .38), (.12, .60)):
+        for k in (-1, 0, 1): tube([(x, y, .02), (x + .012 * k, y + .015 * k, .15), (x + .03 * k, y + .045 * k, .22 - .02 * abs(k))], .009, '#7d8f4a' if state == 'full' else '#b89a58', tip=.35)
+    pull(f'{out}/canterbury-pond-{state}.png', w, h, shadow=0, seed=13)
+
 # The sky and the clouds in it, the mountains far off, the hills in light and in shade, pines, and the edge of the paddocks in front.
 SKIES = {
     'spring': ('#a9cbd6', '#eef0e2', '#a9bccb', '#cdc588', '#a2a26c', '#486552', '#c9c37d'), 'summer': ('#98c4d8', '#f2eedd', '#a6b6c6', '#dfc684', '#b99a62', '#45604e', '#dcc27c'),
@@ -123,4 +172,4 @@ def sky(out, season):
 
 if __name__ == '__main__':
     out = sys.argv[1]
-    for name in sys.argv[2:]: kind, _, rest = name.partition(':'); {'land': land, 'sky': sky}[kind](out, rest)
+    for name in sys.argv[2:]: kind, _, rest = name.partition(':'); {'land': land, 'sky': sky, 'tile': tile, 'pond': pond}[kind](out, rest)

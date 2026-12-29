@@ -30,7 +30,7 @@ bay.py old:oak-0-spring old:oak-0-summer old:oak-0-autumn old:oak-0-winter old:o
 bay.py old:oak-2-spring old:oak-2-summer old:oak-2-autumn old:oak-2-winter old:oak-3-spring old:oak-3-summer old:oak-3-autumn old:oak-3-winter
 canterbury.py land:spring land:summer
 canterbury.py land:autumn land:winter
-canterbury.py sky:spring sky:summer sky:autumn sky:winter
+canterbury.py sky:spring sky:summer sky:autumn sky:winter tile:straw tile:dry pond:empty pond:full
 people.py ferris
 people.py pip
 people.py okafor
