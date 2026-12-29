@@ -68,7 +68,13 @@ describe('in an orchard that was there before', () => {
   it('wastes neither lime nor spores on a lost block, and leaves it to the player whether to start it again', () => {
     expect(asked((state) => { sound(state); poor(state.blocks[3]); })).not.toMatch(/below pH|mating type/);
     const state = newGame(9, undefined, 'plenty'); sound(state); poor(state.blocks[3]); state.season = 4;
-    expect(adviceFor(state)).toMatchObject({ line: '1 block has little to rescue. Leave it, or start again.', more: expect.stringMatching(/^Look after the good blocks first\..*about even\.$/) as string });
+    expect(adviceFor(state)).toMatchObject({ line: '1 block has little to rescue. Leave it, or start it again.', more: expect.stringMatching(/^Look after the good blocks first\..*Three or four come out about even\. With many more you lose by it\.$/) as string });
+    for (const block of state.blocks.slice(4, 17)) poor(block); expect(adviceFor(state).line).toBe('14 blocks have little to rescue. Leave them, or start a few again.'); fits(adviceFor(state));
+  });
+  it('talks nobody into starting still more blocks again once one has been', () => {
+    const state = newGame(9, undefined, 'plenty'); sound(state); for (const block of state.blocks.slice(0, 14)) poor(block); state.season = 4;
+    expect(adviceFor(state).line).toMatch(/start a few again/);
+    Object.assign(state.blocks[0] as Block, { tree: 'hazel', stock: 'certified', planted: 4 }); expect(adviceFor(state).line).not.toMatch(/again/);
   });
 });
 it('asks for a promise only when the coming winter has something to keep it with', () => {

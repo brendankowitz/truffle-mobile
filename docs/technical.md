@@ -534,7 +534,7 @@ What it shows:
 | Replants all, tests nothing | 0% | | |
 | Hunts and does nothing else, or does nothing at all | 0% | | |
 
-It lasts ten years after the first, as Gisborne does. Starting some blocks again comes out about even with leaving them, so neither is the wrong choice. Over 1,200 orchards both earn back $31,000 on average, and win 84% and 88% of the time. By year 8 it would be 26% and 41%.
+It lasts ten years after the first, as Gisborne does. Starting four blocks again comes out about even with leaving them. More does not: six won 40% of 400 orchards, and eight 24%. Over 1,200 orchards four and none both earn back $31,000 on average, and win 84% and 88% of the time. By year 8 it would be 26% and 41%.
 
 **Does irrigation pay?** On hazel, yes, unless the summers are kind. This compares cash less all debts at the end, for the careful grower with and without it, over 2,400 other seeds:
 

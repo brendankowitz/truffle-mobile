@@ -3,6 +3,7 @@ import type { Crop, GameState } from '../../src/game/state';
 import { expect, test, type Page } from '@playwright/test';
 import { BLOCKS, CONTRACTS } from '@game/content';
 import { newGame } from '@game/newGame';
+import { apply } from '@game/step';
 import { newProfile, openRun, type Profile } from '@progress/profile';
 import { fitOf, HALF, nameOf } from '@render/layout';
 import { CARD_WORDS } from '../../src/story/cards';
@@ -166,6 +167,13 @@ const limedTo = (state: GameState, ph: number): GameState => { for (const block 
 
 /** The same orchard with no lime put on since any test, so that none is expected to be at the most. */
 const justTested = (state: GameState): GameState => { for (const { known } of state.blocks) if (known.ph !== null) known.ph = { ...known.ph, added: 0 }; return state; };
+/** The old orchard in its second spring, all tested, with 14 blocks that are past help. */
+function oldOrchard(): GameState {
+  const state = newGame(9, undefined, 'plenty');
+  for (const { id, known } of state.blocks) Object.assign(known, { roots: id < 14 ? { lo: 2, hi: 14, at: 0 } : { lo: 45, hi: 60, at: 0 }, rival: { lo: 0, hi: 5, at: 0 }, mating: { value: 50, at: 0 }, ph: { value: 7.8, at: 0, added: 0 } });
+  for (let guard = 0; state.season < 4 && guard < 60; guard += 1) for (const command of [{ type: 'end' }, { type: 'card', pick: 0 }, { type: 'answer', choice: 2 }, { type: 'guess', label: 'true' }, { type: 'goOn' }] as const) if (state.season < 4) apply(state, command);
+  return state;
+}
 
 /** The interface breaks although the newest release has been fetched, over what is stored. */
 async function broken(page: Page, stored: string): Promise<void> {
@@ -235,6 +243,7 @@ const SCREENS = {
   'topping up where the lime is at its most': ['.holding small:text-is("Past 8.3 is too much. All skips 8.6")', async (page, more) => { await goOn(page, limedTo(at('tested'), 8.6), more); await tap(page, 'job-top'); }],
   'a block with too much lime': ['.known dd.red:text-is("8.5")', async (page, more) => { await goOn(page, limedTo(at('tested'), 8.5), more); await page.getByTestId('block-1').dispatchEvent('click'); }],
   'the advice on sour ground, all of it': ['[data-testid=advice][aria-expanded=true] em:has-text("past pH 8.3 is too much")', async (page, more) => { await goOn(page, limedTo(at('young'), 7.2), more); await tap(page, 'advice'); }],
+  'the advice on blocks that are past help, all of it': ['[data-testid=advice][aria-expanded=true]:has-text("14 blocks have little to rescue") em:has-text("you lose by it")', async (page, more) => { await goOn(page, oldOrchard(), { ...more, feats: { gisborne: { bestKg: 21, wins: 1 } } }); await tap(page, 'advice'); }],
   'the Farm': [`${FREE} [data-testid=fence]`, from('young', (page) => tab(page, 'Farm'))],
   'the Kennel without a dog': [`${FREE} [data-testid=puppy]`, title(null, async (page) => { await tap(page, 'start'); await tap(page, 'letter'); await tab(page, 'Kennel'); })],
   'the Kennel without a dog, looking at the piglet': [`${FREE} [data-testid=who-piglet][aria-checked=true]`, from('young', async (page) => { await tab(page, 'Kennel'); await tap(page, 'who-piglet'); })],
