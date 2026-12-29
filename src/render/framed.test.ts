@@ -4,7 +4,7 @@ import { newGame } from '@game/newGame';
 import { ageOf, isUntouched } from '@game/ground';
 import type { Block, GameState } from '@game/state';
 import { apply, type Command } from '@game/step';
-import { FRAMES, isWild, kindOf, tileOf, treeOf } from './framed';
+import { FRAMES, growthOf, isWild, kindOf, tileOf, treeOf } from './framed';
 
 const found = (seed = 9): GameState => newGame(seed, undefined, 'plenty'), first = (state: GameState): Block => { const [block] = state.blocks; if (block === undefined) throw new Error('no block'); return block; };
 describe('trees that were there before the player', () => {
@@ -34,6 +34,27 @@ describe('trees that were there before the player', () => {
     for (const block of found().blocks) for (const season of [0, 1, 2, 3]) for (const name of [tileOf(block, season), treeOf(block, season)]) expect(FRAMES[`plenty-${name ?? ''}`], name ?? '').toBeDefined();
     for (const season of ['spring', 'summer', 'autumn', 'winter']) for (const name of [`land-old-${season}`, `tile-old-${season}`, ...['hazel', 'oak'].flatMap((tree) => [0, 1, 2, 3].map((n) => `old-${tree}-${String(n)}-${season}`))]) expect(FRAMES[`plenty-${name}`], name).toBeDefined();
     expect([kindOf('land-old-spring'), kindOf('tile-old-spring'), kindOf('old-oak-2-winter')]).toEqual([kindOf('land-spring'), kindOf('tile-planted'), kindOf('oak-2-winter')]);
+  });
+});
+describe('trees grow every spring', () => {
+  const planted = (id: number, tree: 'hazel' | 'oak', at: number): Block => ({ ...first(newGame(1)), id, tree, planted: at, stock: 'certified' });
+  /** How high a tree stands on the screen, in points of the board: its picture, by as much as that is scaled. */
+  const high = (block: Block, season: number): number => { const name = treeOf(block, season) ?? '', frame = FRAMES[name], { fine, y } = kindOf(name); if (frame === undefined) throw new Error('no picture'); return (y - frame[1] / fine) * growthOf(block, season); };
+  const EVERY = Array.from({ length: 20 }, (_, id) => id);
+  it.each(['hazel', 'oak'] as const)('and the %s is higher each year than in the same season of the last one, wherever and whenever it was planted', (tree) => {
+    for (const id of EVERY) for (const at of [0, 2, 3, 5]) { const block = planted(id, tree, at); for (let season = at; season < 44; season += 1) if (season >= at + 4) { const was = high(block, season - 4), now = high(block, season), old = ageOf(block, season) > 10; expect(old ? now >= was : now > was, `${String(id)} ${String(at)} ${String(season)}`).toBe(true); } }
+  });
+  it('and never shrink from one season to the next, but for the leaves that fall, nor grow past the size that they were painted in', () => {
+    for (const id of EVERY) for (const tree of ['hazel', 'oak'] as const) { const block = planted(id, tree, 0); for (let season = 1; season < 44; season += 1) { expect(growthOf(block, season)).toBeLessThanOrEqual(1); if (season % 4 !== 3) expect(high(block, season), `${tree} ${String(season)}`).toBeGreaterThanOrEqual(high(block, season - 1 - (season % 4 === 0 ? 1 : 0)) - 0.001); } }
+  });
+  it('and between two springs change by nothing but the steps of their pictures', () => {
+    for (const block of [planted(3, 'oak', 0), ...found().blocks]) for (let season = 0; season < 44; season += 1) if (season % 4 !== 0 && treeOf(block, season)?.replace(/-[a-z]+$/, '') === treeOf(block, season - 1)?.replace(/-[a-z]+$/, '')) expect(growthOf(block, season)).toBe(growthOf(block, season - 1));
+  });
+  it('and those that were there before grow too, touched or not, by the years of the orchard alone', () => {
+    const { blocks } = found(); for (const block of blocks) for (let season = 4; season < 44; season += 1) { expect(growthOf(block, season)).toBeGreaterThan(growthOf(block, season - 4)); expect(growthOf(block, season)).toBeLessThanOrEqual(1); expect(growthOf({ ...block, planted: (block.planted ?? 0) - 4 }, season)).toBeCloseTo(growthOf(block, season), 9); }
+  });
+  it('and tell nothing of what is under them', () => {
+    for (const block of [planted(4, 'hazel', 0), ...found().blocks]) for (const season of [0, 9, 30]) expect(growthOf({ ...block, roots: 1, ph: 5, rival: 90, mating: 3, room: 10, brule: true, flies: true, stock: 'bargain', hurt: 1 }, season)).toBe(growthOf(block, season));
   });
 });
 it('takes the land for wild until more than half of the blocks are worked on, and never in Gisborne', () => {

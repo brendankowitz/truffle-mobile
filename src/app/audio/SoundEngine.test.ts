@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { Recordings } from './Recordings';
 import { SoundEngine } from './SoundEngine';
 
 const made: Context[] = [];
@@ -54,6 +55,13 @@ it('plays only while the context runs, and alerts first', async () => {
   await made[0]?.suspend();
   sound.play([{ name: 'coin' }]);
   expect(played).toEqual(['sit', 'tap']);
+});
+it('has the music make room for an animal that sits down, and not for a tap', () => {
+  const lower = vi.spyOn(Recordings.prototype, 'lower'), sound = new SoundEngine(() => undefined);
+  sound.unlock(); lower.mockClear();
+  sound.play([{ name: 'tap' }]); expect(lower).not.toHaveBeenCalled();
+  sound.play([{ name: 'sit' }]); expect(lower).toHaveBeenCalledExactlyOnceWith(1);
+  lower.mockRestore();
 });
 it('counts from when it fell asleep, whatever else happens in the pocket', () => {
   const sound = new SoundEngine(() => undefined);

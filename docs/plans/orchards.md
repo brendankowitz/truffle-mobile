@@ -1,0 +1,916 @@
+# The orchards after the Bay of Plenty
+
+A plan, not a description of the game: nothing here is built. The frame is [the design](../functional-design.md), and each place where this plan departs from it says so. The numbers are game values. Facts have a source that was opened, or say "not verified".
+
+## North Canterbury, ready to build
+
+**In one sentence:** the soil is right from the first day, and the sky is not.
+
+**New to decide:** each spring, how much of next summer's water to buy and what to offer for it, before anybody knows whether the summer will be dry.
+
+**Already in the game:** thirsty blocks, irrigation, dry years that make truffle dear, hazel against oak, and the notes behind "What the ground knew".
+
+| | Proposed |
+|---|---|
+| Label | Inspired |
+| Opens | After a win in the Bay of Plenty |
+| Years | Year 0 and ten more, as the owner asked for the first few places |
+| Goal | Two harvests over 30 kg, in any two winters, and the loan cleared |
+| Start | $42,000 and a loan of $30,000. Bare ground, no lime needed, and pipes that Mags laid without ever buying water for them |
+| Ground | pH 7.75, up to 0.2 either way, so about one block in eight wants a top-up |
+| Great storm | None. The drought is this place's disaster |
+
+### The water
+
+Water comes in **lots**. One lot keeps five blocks from going thirsty for one summer. Nobody may buy more than three, so at least five blocks need something else or take their chance.
+
+1. **The outlook, in spring.** One of three, each with its odds in words: a dry summer is *unlikely* (1 in 10), *as likely as most* (4 in 10) or *likely* (3 in 4). The odds are true. After a dry summer, "likely" comes up six times in ten, and otherwise about one time in three. So droughts run on for years, as real ones do.
+2. **The offer.** Pick 0 to 3 lots and one of three prices. Neighbours bid too, and what they bid is hidden. The button says how often each offer wins: *low* 1 in 4, *fair* 2 in 3, *high* always. Whoever wins pays what they offered.
+3. **If the offer fails,** a tanker can bring one lot in summer, at a hard price. Nobody is left with nothing.
+4. **If last summer was dry,** the river is low. Each lot then waters three blocks instead of five and costs 40% more. The spring page says so before the offer.
+5. **A pond** is the preparation. It fills in any wet or stormy season and waters ten blocks in the next summer. It is no help when no rain came to fill it.
+6. **Straw,** in summer, for blocks without water. One labour spreads it on five of them. A strawed block that goes thirsty keeps about half its crop, and loses a third of the roots it would have lost.
+
+A thirsty block gives a quarter of its crop next winter if hazel, and half if oak. It also loses some of its roots, so a second dry summer hurts more than the first. No summer ends a run by itself.
+
+| Number | Value |
+|---|---|
+| Usual price of a lot | $800, $900 or $1,100, by outlook, and what the neighbours offer lies up to 30% either side |
+| The three offers | 85%, 110% and 130% of the usual price |
+| Tanker | $1,200, one lot, only for whoever has none |
+| Pond | $4,000, waters ten blocks |
+| Straw | One labour and $100 for five blocks. A thirsty hazel then gives 55% of its crop instead of 25%, an oak 75% instead of 50% |
+| Opening the pipes | One labour for ten blocks |
+| Roots lost by a thirsty block | 9 points for hazel and for any tree under four years, 4.5 for older oak |
+
+### A year as it is played
+
+| Season | On the screen | The choice |
+|---|---|---|
+| Spring | A card at the top: "Dry summer: likely. The river is low." Below it three drops to tap, three offers, and one line that adds up: "2 lots, 6 blocks, $3,388" | How much to insure, against the same money for trees, tests or a dog |
+| Summer | The pipes run by themselves to the blocks that bear best, as far as is known. The outlook still stands at the top, as nobody knows yet how the summer ends | Five labour, and more to do than that: straw for the blocks without water, tending against rival fungi, or work in town. And the tanker, for whoever has no lots |
+| Autumn | One line of result: "Dry. 10 blocks had water, 5 had straw, 5 had neither." The thirsty blocks turn yellow and stay so | How much to promise the restaurant: less truffle, but dear. The pond, before the rain |
+| Winter | The hunt as it is. Dry blocks can still be searched | Five mornings: a dry block with flies, or a watered one without |
+
+Nobody waits for lime, so in year 0 the first choice is the tree: hazel bears early and suffers most in a drought, while oak comes later and bears it better.
+
+**Why the player does not pick the blocks.** I tried it, with deep and shallow ground that a soil test could tell apart. In 250 orchards each, choosing well and choosing blindly both won 87%: with five mornings and twenty blocks there are always enough good ones. A screen that changes nothing is left out. **This departs from the design,** whose Dry Year asks "young trees or the producing ones". The event below asks something else.
+
+### Who should win
+
+Played in a throw-away copy of the rules: 600 orchards each, which can be off by about 4 points either way. The careful player tests, tends and hires a dog, as in the [balance table](../technical.md#balance), but never limes.
+
+| Player | Wins | Needs the Lifeline | Cash less loan at the end |
+|---|---|---|---|
+| Buys by the outlook, has a pond, spreads straw when it looks dry | 85% | 9% | $97,200 |
+| The same, with Mudge | 93% | 2% | $128,900 |
+| The same without straw | 83% | 3% | $95,900 |
+| The same without a pond | 78% | 8% | $81,700 |
+| Three lots every year, whatever the outlook | 70% | 67% | $47,100 |
+| Three lots every year, a pond and straw | 74% | 92% | $48,000 |
+| Always offers low | 55% | 0% | $74,400 |
+| Always offers low, and spreads straw when it looks dry | 68% | 0% | $89,300 |
+| Never buys, only hazel | 47% | 0% | $69,000 |
+| Never buys, only hazel, spreads straw when it looks dry | 62% | 0% | $87,900 |
+| Never buys, only oak, spreads straw when it looks dry | 77% | 0% | $97,400 |
+| Learner who buys some, and neither tests nor tends | 38% | 0% | $51,900 |
+| The same learner, with two labour of straw when it looks dry | 54% | 1% | $62,700 |
+
+**What it shows:**
+
+- **The outlook is worth reading.** Whoever buys everything wins 11 to 15 points less often than whoever reads it, and nearly always needs the bank.
+- **The pond pays:** 7 points and $15,500, for $4,000.
+- **Straw is the choice of summer** for whoever is short of water: 13 to 16 points. For whoever has plenty it changes the wins hardly at all, and spreading it every summer costs money. That is as it should be: it is the poor grower's insurance.
+- **Oak with straw is a real second way,** without any bidding.
+
+What must hold, as tests: reading the outlook beats buying everything by 10 points or more; a pond is worth 5 points or more; straw is worth 10 or more to a player without water; oak and straw never beat the reader of the outlook; low offers lose.
+
+**What to watch.** A learner who finds neither straw nor tending wins only 38%. So Dr Pip has to name the straw in the first summer that looks dry. And the best player needs the Lifeline a little more often with straw than without: its $100 comes in the leanest years. If that hurts in play, give the straw away for the labour alone.
+
+### Can a phone player see why they lost?
+
+- **At once:** yellow blocks, and the autumn line that counts them.
+- **At harvest:** the block's page says "Dry last summer: a quarter of its crop".
+- **At the end:** "What the ground knew" names the summers, what was offered, and what enough water would have cost. It must not scold a good bet that went wrong. If the outlook said "unlikely", it says "Bad luck. One in ten."
+
+### Events, people and words
+
+| Event | Label | What happens | Choice |
+|---|---|---|---|
+| The Dry Year | Inspired | In the second dry summer running, the sheep farmer next door asks for one of your lots | Give it (good name), sell it (cash), keep it |
+| Truffle Weeks | True, as a fact: the region has had a [truffle festival each July](https://www.odt.co.nz/rural-life/horticulture/growers-showing-wares-truffle-festival) | Visitors want to see a hunt in the best week of the harvest | Open the gate (tour money and good name, one morning gone), or hunt in peace |
+
+- **Dr Pip** reads the outlook, and says how sure she is. **Ms Okafor** on the water bill: "You have bought rain. I have filed it under rain." **Trevor Limb** has no lime to sell here and tries to sell ponds. **Ferris** can smell rain, and is right as often as chance.
+- **Mags's page:** "North Canterbury. Good ground, and it knows it. I never had to ask it for anything. / Water is another matter. Everybody asks for that. / The unsolved bit: what do you pay for something that may fall from the sky?"
+
+### The song
+
+A plucked guitar in front, dry and unhurried, perhaps on twelve strings, with a banjo or piano accordion far behind: instruments that [a Christchurch collector of South Island songs](https://audioculture.co.nz/articles/phil-garland-song-collector) recorded with. Those songs are about shearers, swaggers and gold miners. Write a new tune, and quote none. Under it, a hot wind in dry grass that drops before the last verse.
+
+The land here is in the takiwā of [Ngāi Tūāhuriri](https://ngaitahu.iwi.nz/ngai-tahu/papatipu-runanga/ngai-tuahuriri), from the Hurunui River to the Hakatere, within Ngāi Tahu. Their influence should stay as loose as in the Bay. No words in Māori, no chant and no traditional instruments, unless somebody from there is asked and agrees. Which rūnanga speaks for a place near the river: ask, not verified.
+
+### Facts, and what could be wrong
+
+| Fact | Source |
+|---|---|
+| Waipara gets about 620 mm of rain a year, fairly evenly over the months. The plains still need irrigation, and north-westerly days dry the ground out | [NIWA, figures](https://webstatic.niwa.co.nz/static/web/canterbury_climatology_second_ed_niwa.pdf), [and text](https://niwa.co.nz/climate-and-weather/regional-climatologies/canterbury) |
+| One Waipara truffle orchard has naturally alkaline, limestone-rich soil. Its trees went in in 1997 and gave their first black truffles after nine years. Rabbits and pigs are fenced out, and the harvest is best from June to early August | [Rural Delivery](https://ruraldelivery.net.nz/posts/Limestone-Hills-Trufffles), [the orchard](https://limestonehills.co.nz/truffles/) |
+| A drought of about three years, 2014 to 2016 | [RNZ 2017](https://www.rnz.co.nz/news/national/345826/fatigued-farmers-brace-for-possible-drought), [RNZ 2024](https://www.rnz.co.nz/news/top/526852/perfect-storm-the-impact-of-drought-in-hurunui-district) |
+| Farmers who draw from rivers are restricted when those run low. Water stored earlier may still be used | [Environment Canterbury](https://www.ecan.govt.nz/get-involved/news-and-events/2026/understanding-irrigation-restrictions-when-its-dry) |
+| Farmers have passed unused water to each other for a season, and a website auctioned it | [NZ Herald 2007](https://www.nzherald.co.nz/the-country/news/government-wary-of-website-selling-water-rights/HVD3GWI7UJXO5ICU6S2FMFBCC4), [RNZ 2012](https://www.rnz.co.nz/news/rural/100510/company-concerned-council-will-axe-water-trading) |
+| Growers in the Lot in France mulch, water and dig ponds against drought. How much mulch saves is **not verified**: the 55% is ours | [French inventory of living heritage](https://www.culture.gouv.fr/fr/Media/Medias-creation-rapide/La-culture-de-la-truffe-noire-du-Quercy-a-Lalbenque.pdf) |
+| In Spain, black truffle harvests go most of all with summer rain | [Agronomy 2023](https://mdpi.com/2073-4395/13/10/2505) |
+
+**Not verified:** today's rules and prices for water at Waipara; that thirst costs a truffle tree its roots; how much a dry summer takes from a harvest here; how well anybody can foresee a dry summer in spring. "Game vs Real" must say that a yearly auction with your neighbours is our invention.
+
+**Careful with:** water is a sore subject between farmers, towns and Ngāi Tahu. Nobody in the game is a villain for wanting some. The river is low for its own sake too, and Dr Pip says so once. The rock drawings at [Weka Pass](https://www.doc.govt.nz/parks-and-recreation/places-to-go/canterbury/places/weka-pass-historic-reserve/) are fenced off and are not ours: do not draw them, and do not make a joke or a prize of them. Real growers and the real festival stay in the Almanac.
+
+### What it changes in the code
+
+| Where | What | Size |
+|---|---|---|
+| `content.ts` | The place, a `WATER` table, and a goal of so many winters over so many kilograms | Small |
+| `state.ts`, `profile.ts` | One field `water`: outlook, going price, lots, pond, whether the pond is full, dry summers in a row, and which blocks have water or straw. A check in `isState`, a higher `VERSION`, and a value for older saves | Small |
+| `step.ts` | Commands to bid, to call the tanker, to spread straw and to dig the pond. The outlook is rolled in spring, and the summer follows it | Middle |
+| `ground.ts` | Water by block instead of for the whole orchard, and the roots lost to thirst | Small |
+| `money.ts` | `goalMet` counts the years in the ledger. That needs no new field | Small |
+| `cards.ts` | No "cheap bore" and no "old forecaster" here. The rain tank stays, and is in the figures above | Small |
+| `events.ts` | The two events, and events that belong to a place | Middle |
+| App and render | The water card, the straw, the yellow of a dry block, the autumn line, two causes for the replay | Middle |
+| `tests/balance` | The players above | Small |
+
+### The numbers to build
+
+These are the ones that were played. Change one, and the table under "Who should win" has to be measured again.
+
+```ts
+const CANTERBURY = {
+  // Year 0 and ten more. Two winters over 30 kg, not necessarily in a row.
+  years: 11, goal: { kind: 'winters', kg: 30, times: 2 }, price: 0, found: null,
+  cash: 42_000, loan: 30_000,
+  // Sweet from the start: no lime before planting, and a top-up for about one block in eight.
+  ground: { ph: 7.75, spread: 0.2, water: 50 },
+  weather: {
+    spring: [['fair', 0.75], ['wet', 0.92], ['storm', 1]],
+    // Only for a summer without an outlook. Else the outlook decides, see WATER.dry.
+    summer: [['dry', 0.4], ['fair', 0.9], ['wet', 1]],
+    autumn: [['fair', 0.7], ['wet', 0.92], ['storm', 1]],
+    winter: [['still', 0.45], ['frost', 0.85], ['wet', 1]],
+  },
+  // No great storm: the drought is the disaster here.
+  storms: [],
+};
+const WATER = {
+  // How likely a dry summer is, for each outlook: unlikely, as likely as most, likely.
+  // When it is not dry, it is fair 4 times in 5 and wet otherwise.
+  dry: [0.1, 0.4, 0.75],
+  // How likely each outlook is. The second row counts after a dry summer, so droughts run on.
+  outlook: [[0.3, 0.35, 0.35], [0.1, 0.3, 0.6]],
+  // The usual price of a lot, for each outlook.
+  price: [800, 900, 1_100],
+  // The neighbours' price lies up to so much to either side of the usual one, evenly. It is hidden.
+  spread: 0.3,
+  // The three offers, against the usual price. They win 1 in 4, 2 in 3, and always.
+  offers: [0.85, 1.1, 1.3],
+  // Blocks to a lot, and the most lots.
+  lot: 5, most: 3,
+  // After a dry summer: a lot waters 3 blocks and costs 1.4 times as much. Usual price and hidden price both.
+  low: { lot: 3, price: 1.4 },
+  // One lot of 5 blocks, for whoever has none.
+  tanker: 1_200,
+  // Full once a season since the last summer was wet or stormy. Empty again after each summer.
+  pond: { cost: 4_000, blocks: 10 },
+  // For each labour in summer, for blocks without water. $100 for five blocks.
+  straw: { blocks: 5, cost: 100 },
+  // What a thirsty block still bears next winter, without and with straw. Instead of `thirst` in TREES.
+  bears: { hazel: [0.25, 0.55], oak: [0.5, 0.75] },
+  // The points of roots that a thirsty block loses, oak from its fourth year on half. With straw, a third of that.
+  roots: 9, straws: 0.33,
+};
+```
+
+- **A block is thirsty** as it is now: water below 30 in summer. A watered block has 50. So only a dry summer makes any thirsty.
+- **The order in summer:** water, thirst, roots lost to it, then growth. Straw is kept until the winter's crop is counted and taken away in spring.
+- **Hidden from the player:** the neighbours' price, and what the summer will be. Shown: the outlook with its odds, the usual price, how often each offer wins, and whether the river is low.
+- **Not played:** the two events, the first season of a new player with the screens in front of them, and a tanker called after the summer has shown itself. In the copy it is called on the outlook alone, and the rule should be the same.
+
+**The tests that must hold,** at 400 orchards each, with the players of the table above:
+
+1. Reads the outlook, pond and straw: wins at least 78%, and needs the Lifeline in at most 15%.
+2. Three lots every year, pond and straw: at least 5 points fewer wins than player 1, and the Lifeline in at least half the runs. Measured 11.
+3. Without a pond: at least 3 points fewer than player 1. Measured 7.
+4. Never buys, hazel: straw brings at least 8 points. Measured 15.
+5. Never buys, oak and straw: fewer wins than player 1. Measured 8.
+6. Always offers low, no straw: at most 65%.
+7. The learner with two labour of straw: between 45% and 65%.
+8. Each outlook keeps its odds: over many summers 10, 40 and 75 in a hundred are dry, give or take 3. Each offer wins as often as its button says.
+9. No player goes under before year 3, and no dry summer by itself ends a run.
+
+The limits lie nearer than the measured figures because 400 orchards can be off by 5 points. Test 9 was not measured and is a demand. The players are in `tests/balance`, and need one addition: water, pond and straw, decided in spring and summer.
+
+### The gate sign, first two steps
+
+| Step | When | What is seen | Words |
+|---|---|---|---|
+| 1. Faded | From the first letter on, at every place where no truffle has been found yet | The sign at the gate is pale and hangs crooked. Two letters are missing: TR FFLEW CK | Ferris, in the first spring: "I could repaint that. LUMBWICK. Same number of letters, nearly." No choice, no cost |
+| 2. Repainted | The evening of the season in which `firstTruffle` is set for the first time, at any place | Straight and freshly painted, from then on, everywhere | "You straighten the sign and paint it. It says TRUFFLEWICK again." Ferris: "It lacks something. A Lumb, mostly." |
+
+Step 1 needs nothing in the save. Step 2 probably needs nothing either: it holds when `bestKg` in the profile is above 0, or a run on this phone has a `firstTruffle`. Whoever builds it should check a run that is given up between the two: a sign once painted must stay so. Two pictures are needed. It gives the player nothing but the sight of it, and the words say so.
+
+## Manjimup, ready to build
+
+**In one sentence:** the truffle is easy to grow here and hard to get to the plate in time.
+
+**New to decide:** after each morning of the harvest, send the box now, or fill it first?
+
+**Already in the game:** trees that stand there from the start, contracts, grades, the market's good and bad years, storms that hurt an orchard, tending.
+
+| | Proposed |
+|---|---|
+| Label | Inspired |
+| Opens | After a win in North Canterbury |
+| Years | Year 0 and nine more |
+| Goal | 100 kg flown out in all, and the loan cleared |
+| Start | $25,000 and a loan of $60,000. Hazel, and about one oak in seven, planted two years ago on limed ground. Two of the twenty blocks have a rival fungus |
+| Ground | pH 7.8 to 8.0, and nobody limes before year 1. Left alone the natural ground is sour, 6.2, so the lime wears off and wants topping up |
+| Great storm | None. The bushfire is this place's disaster |
+
+### The box
+
+1. **What is dug goes into the box.** Under it the player sees what it holds, what it would bring today and what the flight costs.
+2. **What waits, shrinks.** From one morning to the next a box loses a fifth of its weight. The mornings of a winter lie about a week apart, and a truffle [loses three per cent of its mass every day](https://www.cathaycargo.com/en-us/stories/our-customers/shipping-perishable-black-gold.html): after seven days that is a fifth.
+3. **A flight costs $1,000, however full the box is,** and $25 a kilogram for washing and grading as everywhere. The $1,000 is ours.
+4. **The going rate moves** by up to 20% either way from morning to morning, and is shown before the choice. Tomorrow's is not.
+5. **The restaurant's kilograms go first** and bring the full price, as now. The rest abroad brings 80% of it. What stays at home brings half of what it would abroad, and does not count towards the goal.
+6. **After the last morning** the box goes, or is sold at home if that brings more. The button says which.
+
+The screen does the sum that matters: "Waiting costs about $570. A flight costs $1,000." Whoever only follows that sum is nearly as good as the best player I could write. It is meant to be so: the choice is one of sense, not of arithmetic.
+
+### The bushfire
+
+It follows [the rules for all disasters](#disasters-as-one-system-middle), and these are its numbers:
+
+| | |
+|---|---|
+| Forecast, in spring | *Quiet* (1 in 50), *dry forest* (1 in 8) or *fire weather* (2 in 5). They come in 50, 35 and 15 springs of a hundred. Only from year 3 on, and never again after a fire |
+| Preparation, in spring | One labour and $1,000: mow and clear a strip along the edge towards the forest. It lasts one summer |
+| Hit, at the end of summer | Ten blocks along that edge are scorched, with a strip three. Each loses 25 points of roots. Repairs cost $8,000, with a strip $2,000 |
+| Mending | A scorched block bears nothing next winter. If nobody tended it that year, it bears nothing in the winter after that either |
+
+- **More than half of all runs meet a fire,** 56 in 100. So the fire is not an accident of this place, but part of it.
+- **The full tank of the first sheet is gone.** I tried pipes that save blocks too. Nearly everybody has them anyway, so it was a prize and not a choice.
+
+### A year as it is played
+
+| Season | On the screen | The choice |
+|---|---|---|
+| Spring | A card at the top: "Forest: dry. A fire this summer: 1 in 8." | A strip, against a labour for tests and $1,000 |
+| Summer | Dry nearly two years in three. Pipes help, as at Gisborne | Tending or town. Then, perhaps, one evening page about the fire |
+| Autumn | Which blocks bear nothing this winter | How much to promise the restaurant |
+| Winter | Five mornings, and the box between them | Which block, and after each: send or fill |
+
+How it feels over the years: up to year 3 there is hardly more than 1 kg a winter, and none of it is worth a flight. In year 4 the careful player flies about one box, in years 5 and 6 two or three, and in the last three winters, with 33 to 51 kg each, four. So the right answer moves from "wait" to "send" in the course of a run, and that is the point of the place.
+
+**A harvest morning,** year 5, in the words of the screen:
+
+> **Morning 2 of 5.** 1.9 kg from the block by the shed.
+> In the box: 3.3 kg. Today they pay $870 a kilogram.
+> *Send it:* $1,790, with the flight and the washing paid.
+> *Fill it first:* by next week it is 2.6 kg.
+
+### Who should win
+
+Played in a throw-away copy of the rules: 2,000 orchards each, over two sets of seeds, which can be off by about 2 points either way. The careful player and the learner are those of the [balance table](../technical.md#balance), without lime before planting. The learner sends every second morning, and mows only when it says fire weather.
+
+| Player | Wins | Needs the Lifeline | Flights | Cash less loan at the end |
+|---|---|---|---|---|
+| Careful: sends by what waiting costs and by the day's rate, mows unless it is quiet | 86.5% | 2% | 17 | $134,000 |
+| The same, only by the sum on the screen | 85.8% | 2% | 16 | $133,100 |
+| The same, with Mudge | 91.8% | 2% | 18 | $162,600 |
+| Sends every morning | 86.1% | 75% | 31 | $105,000 |
+| Sends every second morning | 83.2% | 16% | 17 | $121,300 |
+| Sends once, after the last morning | 51.3% | 2% | 5 | $97,100 |
+| Mows every spring | 86.1% | 1% | 17 | $131,600 |
+| Mows only in fire weather | 86.0% | 8% | 17 | $132,400 |
+| Never mows | 83.8% | 15% | 16 | $127,400 |
+| Neither tests nor tends | 76.6% | 1% | 16 | $121,900 |
+| No pipes | 69.8% | 0% | 15 | $106,400 |
+| Learner | 77.9% | 7% | 16 | $114,400 |
+| Learner who sends once a winter and never mows | 36.0% | 5% | 5 | $89,700 |
+| Does nothing | 0% | 99% | 0 | $7,600 |
+
+**With the small farm and patient pictures:** the learner wins 82.9%, 5 points more, and the careful player 86.4%, as before. The limit is 7 for the learner and 3 for everybody else. Events and wishes were not played here. In the first two places they added about 1 point.
+
+**What it shows:**
+
+- **Waiting too long loses the orchard,** 35 points of it. Sending too often does not. It costs $29,000 and brings three in four to the bank, but they still win, as the goal counts kilograms and not dollars.
+- **I tried to make "every morning" lose as well,** with more debt and less cash. Then nearly everybody needed the Lifeline, also those who chose well. So the honest description is: too late loses the goal, too early loses money.
+- **The strip pays when the odds say so:** $2,500 more than mowing every spring, and $6,600 more than never. In wins the first two are the same, as the difference of 0.4 is within the error.
+- **Whoever sees a fire still wins,** 85.5% against 87.5% without one. Without any strip it is 80.5%. A fire in the last summer does no more harm than one in year 7 or 8.
+
+**A trap that I walked into:** at first the young trees had weaker roots and more room to grow. Then a flock of sheep, which weeds ten blocks a year, was worth 9 points to the learner, and the farm broke its limit. The roots now start at 65 to 80 and can grow by 16. Whoever changes that has to play the farm again.
+
+### Can a phone player see why they lost?
+
+- **At once:** the box shows its weight before and after a week of waiting.
+- **After the winter:** "Dug 21 kg. Flown 17 kg. Lost to waiting 4 kg. Three flights, $3,000."
+- **At the end:** "What the ground knew" names the kilograms that waiting cost in all, beside how many were missing to 100. For the fire it says what the forecast was, whether there was a strip, and how many blocks it saved or would have saved.
+
+### Events, people and words
+
+| Event | Label | What happens | Choice |
+|---|---|---|---|
+| The Soft Ones | Inspired | Some truffles near the surface are rotten | Loosen the soil between the rows (labour, and half the loss from now on), or sort harder (lose them this year) |
+| The Labrador's Find | True | In 2003 [a labrador found one of 168 g](https://spearswms.com/wealth/how-australia-created-the-worlds-biggest-truffle-producer-2/), and people whispered that [it had been brought in and buried](https://www.sbs.com.au/news/article/exploring-the-truffles-dark-underbelly/wvr4ks4cy) | Weigh it in public (good name, one labour), or let them talk |
+| Ten Years of Yours | Inspired | Sterling Vance offers cash now for a tenth of all that flies from here on | Take it, or show him the gate |
+
+- **Ten Years of Yours is not played yet.** His cash must be worth less than what he takes, and the card says so in numbers. Nobody signs away the goal: what he takes still counts as flown.
+- **Sterling Vance:** "You wait for trees. I buy waiting." It is the design's line, and here for once waiting really has a price.
+- **Dr Pip** on the rot: "I can tell you what helps. I cannot tell you why. That should worry you less than it worries me."
+- **Ms Okafor** on the first flight: "A thousand dollars, for a box I could carry."
+- **Ferris** came in an old blue van, and is sure it could have flown.
+- **On the evening of the fire nobody jokes,** and there are no flames. Dr Pip: "Everybody is well, on two legs and on four. The rest is wood and soil, and we can work on that."
+- **Mags's page:** "Manjimup. Easy ground, once it is limed. I grew more than I could sell. / I had a cool room, and thought I had time. / The unsolved bit: how do you hurry something that took five years?"
+
+### The song
+
+Flat-picked guitar with a fiddle behind it, brisk, as if there were a truck to meet. [The sheet](#4-manjimup-western-australia-inspired) says what it leans on, and what has to be asked and paid for first. No didgeridoo.
+
+### Facts, and what could be wrong
+
+| Fact | Source |
+|---|---|
+| Truffles lose three per cent of their mass a day, and are an "odourless woody husk" in around two weeks. They should be sent on within 24 hours, on ice in polystyrene boxes, and a cold truck takes them from Manjimup to Perth every day | [Cathay Cargo, on a grower and his forwarder](https://www.cathaycargo.com/en-us/stories/our-customers/shipping-perishable-black-gold.html) |
+| One orchard near there had its first truffles after five years. Trees do best after twelve | The same page |
+| Fresh truffle keeps "normally only 7–10 days". Most of the smell changes in the first week, also in the fridge | [Journal of Fungi 2024](https://mdpi.com/2309-608X/10/5/354) |
+| Lightning set off the fire of January 2015 in a summer that was hotter and drier than usual, with much lightning. It burnt about 98,650 ha in some 20 days | [Honours thesis, 2016](https://library.dbca.wa.gov.au/FullTextFiles/628115.pdf) |
+| Two houses, five sheds and livestock were lost in it | [Countryman](https://www.countryman.com.au/news/wa/fires-ravage-northcliffe-farms-ng-ya-385278) |
+| A fire north of Perth in 2024 scorched mango, avocado and citrus. Growers expected years of recovery | [ABC](https://abc.gov.au/news/rural/2024-05-08/long-fire-recovery-gingin-orchards-after-bushfire/103814616) |
+| Lime, rain, the harvest months, the 8.7 tonnes flown out, the rot | [The sheet](#4-manjimup-western-australia-inspired) |
+
+**Not verified:** what a flight costs a grower; that a scorched truffle tree bears again after a year, or loses that much of its fungus; that a mown strip would save so many blocks. I found nothing on fire in a truffle orchard. "Game vs Real" must say that the fire's numbers are ours, and that real growers send within a day and do not wait for a week.
+
+**The odds are ours too,** and far too high for a real farm. "Game vs Real" says that as well, so that nobody thinks every second orchard there burns.
+
+**Careful with:** people lost homes in 2015. Name neither that fire nor the towns in play. The Noongar people have their own knowledge of fire. It is not ours to use: no card, no tool and no line of Dr Pip's refers to it. No Noongar words or stories either, unless [Karri Karrak Aboriginal Corporation](https://karrikarrak-rc.squarespace.com/about-1) is asked and agrees. Place names stay as they are on the map.
+
+### What it changes in the code
+
+| Where | What | Size |
+|---|---|---|
+| `content.ts` | The place, a `BOX` table, and a goal of kilograms flown | Small |
+| `state.ts`, `profile.ts` | `box`: weight, grade, today's rate, and what has flown and been lost so far. `danger`: forecast, prepared or not, the year it struck. On each block `barren`, the winters without a crop. A check in `isState`, a higher `VERSION`, and values for older saves | Small |
+| `step.ts` | Commands to send the box and to prepare. The box shrinks when the next morning begins | Middle |
+| `disaster.ts`, new | Forecast, hit and mending, for the fire and for what comes after it | Middle |
+| `ground.ts` | A barren block bears nothing, neither truffle nor rival | Small |
+| `money.ts` | What a box brings, and `goalMet` for kilograms flown | Small |
+| `newGame.ts` | Trees that stand there already are in the game since the Bay. Here they begin with three doses of lime and with room for more roots | Small |
+| `events.ts` | The three events | Middle |
+| App and render | The box card, the forecast card, the strip, scorched blocks, the evening page, the replay's two causes | Middle |
+
+### The numbers to build
+
+These are the ones that were played. Change one, and the table under "Who should win" has to be measured again.
+
+```ts
+const MANJIMUP = {
+  // Year 0 and nine more.
+  years: 10, goal: { kind: 'flown', kg: 100 }, price: 0,
+  cash: 25_000, loan: 60_000,
+  // The natural ground, to which the lime wears off.
+  ground: { ph: 6.2, spread: 0.2, water: 58 },
+  // Planted two years before the start. All blocks begin with three doses of lime.
+  // `room` is how far above their first value the roots can grow, and never above 95.
+  found: { age: [2, 2], oaks: 0.15, room: 16, states: [
+    { of: 18, ph: [7.8, 8.0], roots: [65, 80], rival: [0, 0], side: [0, 6] },
+    { of: 2, ph: [7.8, 8.0], roots: [65, 80], rival: [20, 45], side: [0, 6] },
+  ] },
+  weather: {
+    spring: [['fair', 0.6], ['wet', 0.95], ['storm', 1]],
+    summer: [['dry', 0.6], ['fair', 0.95], ['wet', 1]],
+    autumn: [['fair', 0.65], ['wet', 0.95], ['storm', 1]],
+    winter: [['still', 0.3], ['frost', 0.45], ['wet', 1]],
+  },
+  // No great storm: the fire is the disaster here.
+  storms: [],
+};
+const BOX = {
+  flight: 1_000,
+  // What a box loses from one morning to the next.
+  waits: 0.2,
+  // The day's rate lies up to so much to either side of the winter's price, evenly.
+  rate: 0.2,
+  // Shares of that price for what is promised to the restaurant and for all else abroad. `home` is a share of what the box would bring abroad.
+  promised: 1, abroad: 0.8, home: 0.5,
+};
+const FIRE = {
+  // Quiet, dry forest, fire weather: how likely each is, and how likely a fire is then.
+  outlook: [0.5, 0.35, 0.15], odds: [0.02, 0.12, 0.4],
+  from: 3, most: 1,
+  prepare: { labour: 1, cost: 1_000 },
+  // Without a strip, and with one.
+  blocks: [10, 3], bill: [8_000, 2_000],
+  roots: 25,
+  // Winters without a crop: tended that year, and not tended.
+  barren: [1, 2],
+};
+```
+
+- **The order in a winter:** a morning's truffle goes into the box, the day's rate is drawn, the player chooses. When the next morning's truffle comes in, what was in the box has lost its fifth.
+- **The grade of a box** is the mean of what is in it by weight.
+- **Overripe truffle, and any of a rival fungus,** is sold at home after the winter, as now.
+- **The chef's card,** a tenth more for the restaurant until now, was played as a twentieth more on every box.
+- **The weight that counts** is what flies, not what was dug.
+- **Which blocks burn:** the row of five towards the forest first, then the row behind it. With a strip, three of the first row.
+- **Trees tended by sheep** count as tended, as everywhere.
+- **Not played:** the three events; the end by an early win, after which the orchard goes on; a new player with the screens in front of them.
+
+**The tests that must hold,** at 1,000 orchards each, with the players of the table:
+
+1. Careful: at least 82% wins, the Lifeline in at most 7%.
+2. Learner: between 73% and 83%.
+3. Sends once a winter: at least 25 points fewer than careful. Measured 35.
+4. Sends every morning: at least $20,000 less at the end than careful. Measured $29,000.
+5. Follows only the sum on the screen: at most 4 points behind careful. Measured 0.7.
+6. Never mows: at least $3,000 less than careful, and the Lifeline at least 8 points more often. Measured $6,600 and 13 points.
+7. Mows every spring: not richer than whoever goes by the odds. Measured $2,500 less.
+8. Farm and pictures: the learner gains at most 7 points and the careful player at most 3. Measured 5 and none.
+9. Each forecast keeps its odds, give or take 3 in 100. No fire before year 3, and never two.
+10. A fire alone never ends a run.
+
+Numbers 9 and 10 were not measured and are demands.
+
+### The pictures it needs
+
+For whoever draws it. The look of the place is written down in `looks.md`, which comes with the art, and its land is being drawn already. Sizes are pixels of the picture, then about how large it stands on a phone, in points.
+
+| Picture | How many | Drawn | Shown |
+|---|---|---|---|
+| Land and sky, with the packing shed and the blue van | 4 seasons each | as the other places | as the other places |
+| The mown strip, along the long edge of the orchard towards the karri: short pale grass and bare red soil, seen in spring and summer | 1 | 1000 × 1000, over the land as the fence is | 500 × 500 |
+| Tile, scorched: grey-brown ground with ash and burnt grass. No flames, no smoke, no glow | 1 | 276 × 180 | 92 × 60 |
+| Tile, the year after: the same with first green | 1 | 276 × 180 | 92 × 60 |
+| Hazel and oak, scorched: brown leaves that still hang, dark stems. For the sizes that trees have from year 3 on | 2 kinds, 3 sizes | as the trees that are there | as the trees that are there |
+| The box, open: nearly empty, half, full. White polystyrene, ice packs and silver foil, truffles on top | 3 | 276 × 252 | 92 × 84 |
+| The box, closed and taped, for "sent" | 1 | 276 × 252 | 92 × 84 |
+| Icon for "Send it": a small plane | 1 | 192 × 192 | 46 × 42 |
+| Icon for "Fill it first": the open box | 1 | 192 × 192 | 46 × 42 |
+| Icon for the strip: a mower | 1 | 192 × 192 | 46 × 42 |
+| The forecast: karri under a clear sky, a hazy one, and a yellow and windy one. They must also differ in shape | 3 | 192 × 192 | 46 × 42 |
+| The evening after the fire: the orchard under a dull sky, the scorched rows, the shed standing | 1 | as a sky | 350 × 104 |
+| Sterling Vance | 4 faces, as the others have | as the others | 92 × 92, and small 52 × 52 |
+| Animals: [red-capped parrot, western grey kangaroo, quenda and splendid fairy-wren](side-jobs.md#never-the-same-twice), new. The kingfisher and the harrier are those of New Zealand | 4 kinds, 5 poses | as the fantail, 520 × 520 | as the fantail |
+
+If time is short: without the second tile, the trees in between and the closed box the rules can still be played.
+
+## Daily Hunt, ready to build
+
+**In one sentence:** one morning, three fields, the same truffles for everybody, and tomorrow there are others.
+
+**What it gives:** a reason to open the game tomorrow, and the best part of it without the ten years around it. It touches no orchard: no money, no labour, no help and no harm to a run.
+
+**Already in the game:** the hunt, whole. It follows from a seed, and that seed is all that "the same for everybody" needs. It works offline.
+
+### How it goes
+
+| Moment | On the screen | The player |
+|---|---|---|
+| Title | A button under the gate: "Today's hunt". Once done: "Today's hunt: 71%" | Taps, or leaves it. It never calls, and there is no dot on it |
+| Start | A card: the date, three small fields, Biscotti. "Three fields. The same for everybody today." | "Set out" |
+| A field | The hunt as it is. At the top "Field 1 of 3" instead of the block | Leads, praises, lifts |
+| Between | What the basket weighs so far, for a moment. Then the next field | Goes on, or stops for now |
+| End | Three rows with a mark for each truffle: extra, first, second, torn, or left in the ground. Below: "940 g of 1,320 g. 71%." And one line from the cast | "Show somebody", "Again, for fun", "Back" |
+
+- **The dog is Biscotti for everybody,** the hired one. With their own companions the better nose would win. The player's own sits at the gate on the start card and is not asked.
+- **She waits to be told, for everybody.** Whoever has the setting for it in the game would otherwise lift more truffles whole than others.
+- **No clock.** A field ends when the dog is tired, as now. Standing still costs nothing.
+- **What counts is weight by grade,** as at the market, against all that lay there. So a poor day and a rich day can be compared.
+- **The first time counts.** After that every truffle's place is known. "Again, for fun" can be played as often as one likes and says that it does not count.
+- **It opens with the first truffle** ever found in an orchard. Before that nobody knows what the dog is saying. The button is not there until then, and nothing says that it is missing.
+
+**What is left out:** a table of the best (that needs a server, accounts and somebody to stop cheats), rewards, days in a row, reminders, yesterday's hunt, and any word about a day that was missed.
+
+### The day
+
+- The day is the date on the phone, as a whole number. It turns at midnight where the player is. So New Zealand hunts first, and nobody waits for anybody.
+- The app reads the date and hands the number in. `src/game` may not read a clock.
+- The day is taken when the player sets out, and stays the same over midnight until the third field is done.
+- Setting the clock forward shows tomorrow's hunt. That harms nobody, so nothing guards against it.
+- **The hunt must not change under people.** Two phones have the same fields only while the rules of the hunt are the same. So the kind of hunt has a number, `DAILY`, that goes into the seed and stands on what is shown to others. It goes up when `hunt.ts` changes what lies where or how the dog walks.
+
+### The numbers to build
+
+```ts
+export const DAILY = {
+  // Goes into the seed. Up by one when the same seed no longer gives the same hunt.
+  kind: 1,
+  fields: 3,
+  // More than the 1 to 4 of an orchard: the fields are for the hunt alone.
+  truffles: 5,
+  // A fair nose, not the best. At 0.8 the dog finds so much by itself that reading it hardly pays.
+  skill: 0.6,
+  // The rest of the dog. A whole morning, no mind of its own, and it never digs unasked.
+  drive: 4, steadiness: 4, stamina: 5, wander: 0, bite: 1, patient: true,
+};
+// day: whole days since 1 January 2027, by the phone's own date. field: 0, 1 or 2.
+// seed = mixSeed(mixSeed(mixSeed(DAILY.kind, 777), day), field)
+```
+
+I let three simple players hunt the first 1,000 days, in a throw-away copy:
+
+| Player | Finds, of 15 | Its share, middle day | One day in twenty below, one above | Time spent leading |
+|---|---|---|---|---|
+| Walks up and down and looks at nothing | 9.4 | 63% | 39%, 86% | 130 s |
+| Follows the dog's signs, roughly | 10.0 | 69% | 35%, 93% | 126 s |
+| Knows where they lie | 15 | 100% | 100%, 100% | 40 s |
+
+- **Two minutes of leading** and the praising and lifting make about three minutes, as the design says.
+- **Reading the dog pays, but not much:** 6 points. With a nose of 0.8 it was nothing, over 300 days. A person who watches well should beat this rough player. That is not measured.
+- **Luck is large** on a single day. That is one more reason against a table of the best.
+- **The last row is why only the first time counts.**
+
+### Words
+
+| Share | Who | Line |
+|---|---|---|
+| Under 40% | Biscotti's card | "She found them. She did mention it." |
+| 40 to 69% | Dr Pip | "A fair morning. The ground keeps the rest." |
+| 70 to 94% | Ms Okafor | "I should like to see this in an orchard." |
+| 95% and more | Ferris | "I would have started on the left, but well done." |
+
+**What is shown to somebody:** plain text, made on the phone, and the phone's own share sheet sends it where the player wants. Where there is no share sheet, "Copy" stands there instead. It holds the date, the kind of hunt, the three rows as marks that differ in shape and not only in colour, and the share. It does not tell where anything lay, and holds nothing about the player.
+
+> Trufflewick, 14 March, hunt 1
+> ★●●○·
+> ★★●··
+> ●○×··
+> 58%
+
+### What it changes in the code
+
+| Where | What | Size |
+|---|---|---|
+| `src/game/daily.ts`, new | `DAILY`, the hunt for a day and a field, and the share by weight and grade | Small |
+| `src/progress/profile.ts` | One field `daily`: the day, and for each field that is done its grades, what was found and what lay there. Only the last day is kept. A higher `VERSION`, and `null` for older saves | Small |
+| `src/app/Game.ts` | An outing without an orchard. Today `#openHunt` asks for a run, so this is the real work. The land is Gisborne's in winter | Middle |
+| App | The button on the title, the start card, the end card, and the share sheet. That has to be tried in the iPhone app too | Middle |
+| `src/story` | The lines above | Small |
+
+**The tests that must hold:**
+
+1. The same day gives the same three fields, and two days in a row give others. One day is pinned number by number, so that a change to `hunt.ts` cannot slip by without `DAILY.kind` going up.
+2. Every field of the first 1,000 days has five truffles. Measured: so it is.
+3. The rough reader of signs has at least 3 points more than the one who looks at nothing, over 1,000 days.
+4. A daily hunt leaves the run as it was, byte for byte. So does one that is broken off.
+5. A day counts once. "Again, for fun" changes nothing that is kept.
+6. A field that was broken off begins again, and fields that were done stay done, also after a reload.
+7. Set out before midnight and done after it: one day, the first.
+8. The text to share holds no place of a truffle, and nothing from the profile but the result.
+
+**Not verified:** how the share sheet behaves inside the iPhone app; how a real person's share lies against the two rough players.
+
+## The other places, a sheet each
+
+| # | Place | Years after year 0 | Starts with | New to decide | Disaster |
+|---|---|---|---|---|---|
+| 3 | North Canterbury | 10 | Bare, sweet ground | What to offer for water | Drought |
+| 4 | Manjimup | 9 | Young trees, two years in | Fly the box now, or fill it first | Bushfire |
+| 5 | Tasmania | 7 | Bare, sour ground | Where the covers go | Flood |
+| 6 | Quercy | 8 | Old trees | Sell before the rope drops, or wait | Gale |
+| 7 | Provence | 8 | Trees that bear | What to give away | Heat and boar |
+| 8 | Teruel | 8 | Trees that bear | Where the traps stand | Dry summer, water cut |
+| 9 | Oregon | 6 | A young forest | Dig today, or come back | Ice storm |
+| 10 | South Georgia | 7 | Working pecans | Whose turn the ground is | Hurricane |
+| 11 | Murcia | 7 | Bare, limy ground | Which crack to open | Cloudburst |
+| 12 | Piedmont and Nouvelle-Aquitaine | 8 | Bare ground, and a name | The dog's way home | A dry, warm autumn |
+
+**On the years.** The owner wants fewer in later places. A tree cannot be hurried, so a short map starts with trees that stand already, as the Bay does. Three later places start bare and are short all the same: Tasmania and the last one, because one truffle is enough there, and Murcia, because its plants bear after two years. All years, money and starts below are proposals, and only North Canterbury's and Manjimup's have been played.
+
+**For all of them.** A disaster never takes more than about a year's crop, never kills an animal or a person, and never ends a run alone. A song quotes no existing tune. Words, songs, stories and signs of a people of the land are used only when their own organisation agrees, and it is asked first. The companion may be a piglet, and three places have no room for one: Oregon wants a *dog-harvested* label, Murcia needs no nose, and Piedmont bans pigs. There the piglet keeps the caravan warm and a dog is hired, or the design finds something better. Quotes from pages in other languages were read by a tool: have a speaker check them before they are printed.
+
+### 4. Manjimup, Western Australia (Inspired)
+
+**Feel:** tall karri, red loam and a cold morning, with a plane to catch.
+
+**Everything that is played** stands in [its own page](#manjimup-ready-to-build): the box, the fire, the year, the numbers, the events and the words. Here are the sources, and what to be careful with.
+
+**Facts:**
+- Karri loam is good for truffles, but the pH has to be [brought up with lime](https://manjimuptruffles.com.au/trufferie-setup). About 980 mm of rain a year, [nearly all in winter](http://www.bom.gov.au/climate/averages/tables/cw_009573.shtml). Harvest [from about May to September](https://www.sbs.com.au/news/article/exploring-the-truffles-dark-underbelly/wvr4ks4cy).
+- The state grew [about 80% of Australia's truffles, and 8.7 tonnes were flown out in 2022](https://www.wa.gov.au/government/media-statements/Cook-Labor-Government/Supporting-WA's-truffle-industry-to-unearth-market-opportunities--20230624). They leave [within a day if possible, and stay cold all the way](https://www.cathaycargo.com/en-us/stories/our-customers/shipping-perishable-black-gold.html).
+- The cause of the rot was not found. Truffles near the surface rotted far more often, and [loosening the soil between the rows halved it](https://researchportal.murdoch.edu.au/esploro/outputs/conferencePresentation/Trouble-in-the-truffière-Investigating-the/991005544615507891).
+- In 2015 lightning set off a fire nearby that burnt [about 98,650 ha in 20 days](https://library.dbca.wa.gov.au/FullTextFiles/628115.pdf). **Not verified:** harm to truffle orchards by fire, and the soil's own pH in figures.
+
+**Careful:** fire is real loss here, so no flames for show and no jokes. "Ancient fire wisdom" is not ours to hand out as a tool. The people are Noongar, and [Karri Karrak Aboriginal Corporation](https://karrikarrak-rc.squarespace.com/about-1) speaks for the area.
+
+**Song:** flat-picked guitar with fiddle, as at the town's [bluegrass and old-time weekend](https://www.trybooking.com/events/landing/1251917). A Noongar professor of music says that guitar and fiddle [have been in Noongar country for well over a hundred years](https://uwa.edu.au/news/Article/2022/November/Travelling-song-Noongar-heritage-and-the-Kronos-Quartet), so the best way to the influence the owner wants is a Noongar guitarist who is asked, paid and named. No didgeridoo: it is [from the far north](https://www.sbs.com.au/nitv/article/the-remarkable-yidaki-and-no-its-not-a-didge/e2g8zlvor).
+
+### 5. Tasmania (Inspired)
+
+**Feel:** green, steep and shivering, and everybody has a story about the first one.
+
+**New to decide:** you own covers for six blocks. Each season you lay them where frost or heat may hit the youngest trees. Lime, planting and tests are Gisborne's.
+
+**Disaster: flood.** *Warning:* "a week of rain is coming" in early winter. *Preparation:* dig what is ripe now, or cut a drain. *Harm:* the low blocks cannot be searched for two mornings, and what lay there comes up overripe. *Mending:* the water runs off by itself.
+
+**Years, goal, start, opening:** 7 years. The first truffle by year 6, loan cleared. Bare sour ground and little money. Opens after Manjimup.
+
+**Events:** *The First One* (True): the first black truffle grown in Australia came up near Deloraine in June 1999. Tell the paper, or tell nobody. *Before the Water* (True): in 2016 a farm there dug 10 kg just before the flood. Dig all night, or trust the drain.
+
+**Who speaks:** Trevor, delighted: nowhere is so much lime needed. For once he is right. Mags's page is about a harvest she missed by a week.
+
+**Facts:**
+- The soils are not limy and [have been heavily limed](https://webarchive.library.unt.edu/eot2008/20090116180159id_/http://www.rirdc.gov.au/reports/NPP/03-129.pdf). The same report found frost damage mostly in early truffles, many of them less than 3 cm deep, and more truffles under hazel than under oak.
+- First truffle: [18 June 1999](https://italianmycology.unibo.it/article/download/6794/6583). Harvest [June to August](https://www.discovertasmania.com.au/off-season/local-experts/hunting-for-truffles).
+- In June 2016 Deloraine had [107.6 mm in a day](https://www.bom.gov.au/climate/current/month/tas/archive/201606.summary.shtml). A truffle farm [stopped for about a week and found little rot after it](https://www.stockandland.com.au/story/3968775/rain-delays-truffle-harvest/).
+- **Not verified:** that frost or heat harms young truffle trees here. Winter frost is a friend: growers say [it ripens the truffle](https://www.examiner.com.au/story/6201016/truffle-farms-aromatic-awakening/). So the covers are the design's idea and a game rule, and "Game vs Real" must say so.
+
+**Careful:** the fires of 1967 and the floods of 2016 cost lives, so name neither in play. Sources differ on who found the first truffle: name nobody. Never suggest that the Aboriginal people of Tasmania are gone. Their language, palawa kani, [needs written permission](https://tacinc.com.au/the-policy-and-protocol-for-use-of-palawa-kani-aboriginal-language/) beyond place names.
+
+**Song:** a new waltz: guitar in front, fiddle and button accordion behind, as in the island's [shed dances](https://www.huonvalley.tas.gov.au/explore/steve-gadd/). The fiddle music of Cape Barren Island is [a style of the Tasmanian Aborigines](https://vfmc.org.au/workshops/TASMANIAN%20TUNES%20SESSION.pdf): do not imitate it, ask there first.
+
+### 6. Quercy, France (Inspired)
+
+**Feel:** stony hills, old trees, and a village street that holds its breath.
+
+**New to decide:** on market day the rope is still up. A buyer murmurs a price into your ear. Take it, or wait for the rope, when it may be better or worse. A nod, not a timer. Testing and rescuing old trees is the Bay's.
+
+**Disaster: gale.** *Warning:* a storm warning two days ahead, in winter. *Preparation:* thin and prune in the summer before, or prop the best trees now. *Harm:* the oldest unpruned blocks lose their crop for a year. *Mending:* cut back and let them sprout.
+
+**Years, goal, start, opening:** 8 years. The top market price three times, loan cleared. Old oaks, few of them bearing. Opens after Tasmania.
+
+**Events:** *The Whistle* (True, in the design): sell early, or hold out. *The Giant Omelette* (True): every July the village cooks one. Give a truffle, or bring your own fork.
+
+**Who speaks:** Gaston, the retired pig, at last at home. Ferris stands behind the rope and is certain of everything. Ms Okafor asks why nobody writes the price down.
+
+**Facts:**
+- The [French inventory of living heritage](https://www.culture.gouv.fr/fr/Media/Medias-creation-rapide/La-culture-de-la-truffe-noire-du-Quercy-a-Lalbenque.pdf) says: limy, stony ground; baskets behind a rope, without prices; about 300 tonnes a year in the Lot around 1900 and about 3 now; pigs still used by a few; the omelette in July.
+- Tired groves are [renewed by thinning, cutting back and planting between](https://ofme.org/documents/Sylvi/FicheTK_CRPF-LR_Sylviculture-truffiere.pdf).
+- In January 2009 a great storm hit the south-west, and [early warning helped](https://www.assemblee-nationale.fr/dyn/13/questions/QANR5L13QE41134.pdf). **Not verified:** gale damage to truffle groves, and the hour of the market: sources say 14:30 and 15:00, so say "early afternoon".
+
+**Careful:** "Truffe noire du Quercy", "du Lot" and "de Lalbenque" are registered marks: say "black truffle". Give the market an invented name. Gaston is retired and well fed.
+
+**Song:** guitar picking a slow mazurka, a fiddle, and a breath of cabrette, the small bagpipe [played in the Lot](https://www.culture.gouv.fr/Media/Thematiques/Patrimoine-culturel-immateriel/Files/Fiches-inventaire-du-PCI/La-pratique-de-la-cabrette-ou-musette). [Mazurkas were danced there](https://cdt46.media.tourinsoft.eu/upload/Dan-ccedil-arem-2026-Pr-eacute-sentation-Stages-Rencontres-Dan-ccedil-arem-VF1.02.pdf). The guitar is our choice, not the tradition. Under it, a crowd that goes quiet.
+
+### 7. Provence, France (Inspired)
+
+**Feel:** hot stone, a bell, and neighbours who remember.
+
+**New to decide:** what to give away: a truffle, a day's work, a turn of your water. Nothing comes back that day. A good name moves the rating and brings help when the boar come. Reputation, ratings and the fence exist already.
+
+**Disaster: heat and boar.** *Warning:* no rain in spring; tracks along the fence. *Preparation:* a tank; mend the fence. *Harm:* a thirsty year as in North Canterbury, and hungry boar in the blocks that still bear. *Mending:* neighbours, if you have been one.
+
+**Years, goal, start, opening:** 8 years. An A rating and 40 kg in one winter, loan cleared. Bearing trees, a poor fence, no pipes. Opens after Quercy.
+
+**Events:** *The Collection Plate* (True, in the design): give a truffle, or keep it. *The Black Year* (Inspired by 2022): half the harvest is gone. Open the stall with what there is, or stay at home.
+
+**Who speaks:** Ms Okafor, who finds that a gift has no column. Sterling sends a hamper with his name on it.
+
+**Facts:**
+- Over most of a century of records in the Vaucluse, the harvest of a year [followed the dryness of its summer](https://doi.org/10.1007/s00572-018-0877-1). In 2022 a grower at Richerenches [lost half](https://www.echodumardi.com/actualite/2022-annee-noire-pour-la-truffe-mais-le-diamant-noir-a-attire-les-foules-ce-dimanche-matin-aux-halles-davignon/?print=pdf), and only [about one grower in ten could water](https://www.terre-net.fr/secheresse/article/223390/les-trufficulteurs-a-la-peine-a-cause-de-la-secheresse).
+- Boar are called [by far the worst raider](https://ofme.org/documents/Sylvi/FicheTK_CRPF-LR_Sylviculture-truffiere.pdf), and a 1.20 m fence or small enclosures are the advice. That settles the design's open question on boar, at least from the growers' side.
+- On the third Sunday of January truffles are [given at mass and auctioned before the town hall](https://www.provenceguide.com/fetes-et-manifestations/enclave-des-papes/messe-aux-truffes/provence-7063801-1.html).
+
+**Careful:** the mass is worship. Show the square and the scales, never the altar, and make no bargain of the gift: the card says "Give it. Nothing comes back today." Boar trot off. Avoid "truffe de Provence" as a name for goods: its protection was being sought in 2022, and what came of it is not verified.
+
+**Song:** guitar in a light, skipping time, answered by the [three-holed pipe and long drum](https://www.provence7.com/portails/traditions/musique-traditionnelle-provencale/tambourin/) that one person plays together. Never quote the [Coupo Santo](https://www.lexilogos.com/coupo_santo.htm), which many hold as their anthem.
+
+### 8. Teruel, Spain (Inspired)
+
+**Feel:** high, bare and starry, and it counts every drop.
+
+**New to decide:** where the traps stand. Each guards its own block and those beside it, on a board of four by five, and there are never enough. The code knows neighbours already. The water is North Canterbury's rule without the bidding: everybody gets a share, and you choose the month.
+
+**Disaster: a dry summer.** *Warning:* the pond of the growers' association is low in spring. *Preparation:* save your share, or build a small pond. *Harm:* shares are halved, and a warm autumn after it brings beetles. *Mending:* rain in late August.
+
+**Years, goal, start, opening:** 8 years. 60 kg in one winter with less than 15% spoiled by beetles, loan cleared. Bearing holm oaks. Opens after Provence.
+
+**Events:** *Beetle Surge* (Inspired, in the design): traps, or an early harvest. *Fair Day* (True): the heaviest truffle of the fair is auctioned for charity. Enter yours, or sell it.
+
+**Who speaks:** Beetle Bea, in her element. Ferris sells torches at the night market.
+
+**Facts:**
+- Limy ground, holm oak, dry summers, cold winters, harvest from 15 November to 15 March, and a [weekly market on Saturday evenings](https://www.aragon.es/documents/d/guest/2026_pc_igp_trufa_negra_de_teruel_registro_ue).
+- The beetle can spoil [30 to 60% of a harvest](https://diariodeteruel.es/uploads/diariodeteruel/contenidos/files/45600_211203-revtrufa.pdf), says a newspaper. In a trial, [80 traps a hectare cut the damage by more than 40%](https://doi.org/10.1093/jee/toaa317).
+- A [shared irrigation of 618 ha](https://diariodeteruel.es/uploads/diariodeteruel/contenidos/files/24966_regadios-social-sarrion.pdf) was planned. Whether it runs today is not verified.
+
+**Careful:** "Trufa negra de Teruel" is [a protected name since June 2026](https://www.boe.es/doue/2026/1250/L00001-00001.pdf). Do not call it Périgord truffle: for long it was sold as French, and that still hurts. Leave theft out.
+
+**Song:** a jota on guitar, with lute and bandurria between the verses. An [old recording from this province](https://www.culturalequity.org/sites/default/files/2018-07/Aragon%26ValenciaLinerNotes.pdf) says that guitars alone were quite usual for it. The jota joined [UNESCO's list](https://ich.unesco.org/en/RL/jota) in December 2026, which is a good reason to hire a player from there.
+
+### 9. Oregon, USA (Inspired)
+
+**Feel:** wet firs, soft ground, and nothing planted by you.
+
+**New to decide:** a place can be searched more than once in a winter. The dog points out only what is ripe and leaves the rest, so there is something to come back for. A rake takes all of it at once, green and ripe, and the place is done.
+
+**Disaster: ice storm.** *Warning:* rain with frost behind it. *Preparation:* thin the crowded trees in summer. *Harm:* broken tops, blocked tracks, two mornings lost, less from the worst places next year. *Mending:* neighbours and saws clear the road.
+
+**Years, goal, start, opening:** 6 years. Earn the dog-harvested label and keep it, with no raking, loan cleared. A young fir forest, sour soil, no lime at all. Opens after Teruel.
+
+**Events:** *Too Much Lime* (True): a tree farmer over-limed by accident and got giants. Try it on one block, or leave it. *The Championship* (True): a contest for truffle dogs. Enter your companion, or cheer.
+
+**Who speaks:** Biscotti, who works only under an umbrella. Ferris goes to Nose Camp here.
+
+**Facts:**
+- Native truffles grow [under young to middle-aged Douglas fir on old pasture; white ones from October to June, black from September to February](https://extension.oregonstate.edu/catalog/em-9369-oregon-native-edible-truffles). Dogs leave the unripe ones to ripen.
+- Raked truffles [bring less than those found by dogs](https://lookouteugene-springfield.com/story/food-dining/2026/02/25/the-hunt-for-oregons-funkiest-edible-jewels-involves-four-legged-friends/). The over-liming is in a [2009 study](https://oregontrufflefestival.org/app/uploads/2014/08/truffles_feasibility_final.pdf).
+- In February 2021 [young conifers suffered most from the ice](https://oregonforests.org/node/9664).
+
+**Careful:** raking is a poor choice in this game, not a crime, and whoever rakes is no villain. No fire here: people died in 2020. The valley is the homeland of the Kalapuya, who were [removed by force](https://www.grandronde.org/culture-history/trail-of-tears/). No empty land and no jolly pioneers. The Confederated Tribes of Grand Ronde say that [their story is theirs to tell](https://www.grandronde.org/culture-history/). Ask them and the Confederated Tribes of Siletz.
+
+**Song:** guitar and [old-time fiddle](https://www.ootfa.org/), played in Oregon's halls to this day, with frogs and rain on needles. No flute, drum or chant that stands for "Native".
+
+### 10. South Georgia, USA (Inspired)
+
+**Feel:** long shade, warm nights, and two harvests that want the same floor.
+
+**New to decide:** each block, late in summer: hold the ground for truffles, or mow and sweep it for the nuts. Both can be had, but not in the same weeks.
+
+**Disaster: hurricane.** *Warning:* five days, and a path that narrows. *Preparation:* bring in what is ripe; prune in winter. *Harm:* some old trees fall, and those blocks earn nothing for the rest of the run. That is harder than elsewhere, so no more than three blocks. *Mending:* stand up the young ones, replant the old.
+
+**Years, goal, start, opening:** 7 years. A fifth more income than the nuts alone, loan cleared. Working pecans, sour soil, a decent income. Opens after Oregon.
+
+**Events:** *Another Nose* (True): a kennel that trains dogs to find explosives teaches some of them truffles. Hire one, or train your own. *A Name of Its Own* (True): a truffle is named after a pecan scientist. Send samples, or keep digging.
+
+**Who speaks:** Dr Pip, among colleagues. Ms Okafor, happy: there is income in year one.
+
+**Facts:**
+- The truffle [peaks in August and September, and depends on moist soil](https://plantpath.ifas.ufl.edu/misc/media/mushroomfactsheets/PP33000.pdf). The nut work [begins in September and October](https://pecans.uga.edu/content/dam/caes-subsite/pecans/docs/resources/grower-info/Georgia-Pecan-Production-Calender.pdf).
+- A planted orchard gave its first crop [after about 11 years](https://fieldreport.caes.uga.edu/truffles-hidden-gems-in-pecan-orchards-for-farmers), and the same page tells of the kennel. The [name](https://fieldreport.caes.uga.edu/news/new-truffle-species-named-after-ugas-tim-brenneman/) was given in 2018.
+- In 2018 a hurricane destroyed [30 to 40% of the pecans in three counties](https://fieldreport.caes.uga.edu/news/7752/).
+- **Not verified:** whether sprays, shakers or sweepers harm the truffle, and when a dog may go in after spraying. The game says neither.
+
+**Careful:** the hardest place to get right. This land was [taken from the Muscogee](https://www.georgiaencyclopedia.org/articles/history-archaeology/creek-indians/) and worked by [enslaved people](https://www.georgiaencyclopedia.org/articles/counties-cities-neighborhoods/albany/). No "plantation", no big white house, no nameless labourers in the picture. The Almanac says it plainly in one page, and tells of [New Communities](https://www.wfae.org/2019-10-03/5-decades-later-new-communities-land-trust-still-helps-black-farmers), a Black-led land trust that grows pecans near Albany. Take advice there before drawing. The hurricane gets an invented name.
+
+**Song:** fingerpicked country blues, as the late [Precious Bryant](https://www.georgiaencyclopedia.org/articles/arts-culture/precious-bryant-1942-2013) of west Georgia played it, by a player from Georgia who is hired and named. Not the freedom songs that Albany is known for, nor those of the Sea Islands. Those are not background music.
+
+### 11. Murcia, Spain (Inspired)
+
+**Feel:** pale, dry and patient, until it rains.
+
+**New to decide:** nobody needs a dog. The ground lifts and cracks over a truffle, and you read which crack is worth opening. The bet on the rain uses rules that exist by then: North Canterbury's outlook, and the contract.
+
+**Disaster: cloudburst.** *Warning:* an autumn storm alert. *Preparation:* clear the ditches, or low walls to slow the water. *Harm:* soil and young plants wash off the lowest blocks. *Mending:* plant again, and it bears in two years. The same rain fills the rest of the orchard for spring.
+
+**Years, goal, start, opening:** 7 years. Come through three dry years with the loan cleared. Bare limy ground, cheap plants, cheap truffle, no trees. Opens after South Georgia.
+
+**Events:** *Thunder* (Inspired): people here and in the desert say that thunder makes truffles. Believe it, or read the gauge. *A Plot for the Village* (True): a town sets ground aside for a trial. Lend a hand, or sell them plants.
+
+**Who speaks:** Mags's best page. Ferris is out of work, as there is nothing to smell, and helps by looking.
+
+**Facts:**
+- It grows on [a small white-flowered shrub, is gathered mostly in March and April, and is found by eye](https://dialnet.unirioja.es/descarga/articulo/4413805.pdf). First crop [about two years after planting, in soil near pH 8](https://www.infoagro.com/documentos/turma__trufa_del_desierto__manejo_del_cultivo.asp).
+- [Rain in autumn and in spring decides the harvest](https://doi.org/10.1038/s41598-025-24621-4).
+- **Departs from the design:** a fixed two-year cycle is not verified. Four years of figures went up and down, and the authors point to the weather. So the rain drives it, with no hidden clock.
+- **Not verified:** what a cloudburst does to such a field, and today's prices.
+
+**Careful:** use the local word, *turma*. It has a coarse second meaning, so have a speaker read every line. It is not black truffle, and not a Spanish invention: people gather it in [Syria, Kuwait and Saudi Arabia](https://archive.aramcoworld.com/issue/200205/desert.truffles.galore.htm) too.
+
+**Song:** guitar with the small ten-string [guitarro of Murcia](https://estaticoarchivo.carm.es/adjuntos/DOC24574924747_99_instrumentos-web.pdf), a fiddle, and castanets far off. The dawn singers called *auroros* are [living worship](https://www.borm.es/services/anuncio/491028/pdf): leave them be.
+
+### 12. Piedmont and Nouvelle-Aquitaine (Inspired)
+
+**Feel:** fog, a lantern, and one white truffle that may not come.
+
+**New to decide:** before each night walk, draw the way: the short lane that nobody has swept, or the long one that is safe. The soil's DNA test is the root test again. The auction is Quercy's rope with a full room.
+
+**Disaster: a dry, warm autumn.** *Warning:* a hot August. *Preparation:* water, shade, and keeping old trees standing. *Harm:* the season opens late and brings little. *Mending:* next autumn.
+
+**Years, goal, start, opening:** 8 years. Bring one white truffle to the auction. You plant in France and walk with the dog in Italy. Opens after Murcia, and is the last.
+
+**Events:** *Safe Route* (Inspired, in the design): muzzle, go round, or wait for the sweep. *The Impossible White* (True, in the design): fund the trial, or play safe.
+
+**Who speaks:** everybody. Ferris names Sterling's fake at last, and it is a matter of grading, as his arc wants. The last page of the notebook is yours.
+
+**Facts:**
+- In France an orchard gave [three white truffles in 2019 and four in 2020](https://www.inrae.fr/en/news/controlled-production-white-truffles-made-france-global-first), [4.5 years after planting](https://doi.org/10.1007/s00572-020-01013-2). More of its DNA in the soil [goes with more truffles, but it was also there in plots without any](https://doi.org/10.1186/1471-2180-12-93). So a good test is hope, not a promise.
+- In Piedmont the season runs [from 1 October to 31 January](https://www.regione.piemonte.it/web/media/5629/download), only with a dog and a small spade, and [pigs are banned](https://www.regione.piemonte.it/web/media/14351/download). Gaston stays home.
+- Poison bait is real, and the answer is [muzzles](https://www.ilpost.it/2023/01/24/avvelenamenti-cani-tartufo/) and [sweeps with trained dogs](https://cuneodice.it/cronaca/saluzzese/bocconi-avvelenati-controlli-dei-forestali-tra-la-granda-asti-e-savona_67110.html).
+
+**Careful:** no dog is ever hurt, sick or in doubt. An unswept lane costs time or the find, never health. Do not blame truffle hunters. Never call the French one "Alba truffle", nor let one country beat the other. Italy's truffle hunting is [on UNESCO's list](https://ich.unesco.org/en/RL/truffle-hunting-and-extraction-in-italy-traditional-knowledge-and-practice-01395): the practice, not the truffle.
+
+**Song:** guitar, soft accordion, and a chorus that asks and answers, like the [egg songs sung from farm to farm in the Langhe](https://www.greenme.it/?p=1026193) before Easter. A guitar tradition there is not verified. A few bars of Gisborne's tune come home in it.
+
+## The other features
+
+Small, middle and large compare with work already done: a new event is small, the choice of companions was middle, the Bay of Plenty was large.
+
+### Disasters as one system (middle)
+
+A storm, a drought and a fire have the same four steps: foretold, prepared for, suffered, mended. These rules hold for every place from Manjimup on. The [bushfire](#the-bushfire) is the first that is built by them.
+
+**The four steps**
+
+1. **Forecast.** One or two seasons before, a card names one of three outlooks, each with its true odds as a number: "1 in 8". The outlook and the hit are drawn from the run's own seed. The card stays until the danger is past.
+2. **Prepare.** On the same card there is one thing to do, for a price in labour and money. It says what it saves, in blocks. It lasts for one danger and is not kept for the next year. Doing nothing is a choice too, and is never scolded.
+3. **Hit.** It strikes at the end of its season, on one evening page: what happened, to which blocks, what the preparation saved, what it costs. There is nothing to tap in haste, and nothing to win by tapping.
+4. **Mend.** The blocks that were hit are marked, and say how long they stay so. A job that is in the game already shortens it. Waiting mends them too, only later.
+
+**What the rules hold for each disaster**
+
+| Field | Meaning | The fire |
+|---|---|---|
+| `outlook`, `odds` | How likely each of the three outlooks is, and the disaster under it | 50, 35, 15 in 100; 2, 12, 40 in 100 |
+| `from`, `most` | The first year, and how many a run can have | Year 3, one |
+| `prepare` | Labour and money | 1, $1,000 |
+| `blocks` | How many are hit, without and with preparation | 10, 3 |
+| `bill` | Repairs, without and with | $8,000, $2,000 |
+| `roots`, `barren`, `mornings` | What a block loses, for how many winters it bears nothing, and how many mornings of a harvest are lost | 25 points, 1 or 2 winters, none |
+| `where` | Which blocks: an edge, the lowest, the oldest, the weakest | The edge towards the forest |
+
+A disaster is a row of numbers, a picture, and words. If a place needs a rule of its own, it is no disaster but the place's subject, as water is in North Canterbury.
+
+**Limits, the same everywhere**
+
+- At most one a run. Never in the first three years, which are year 0 to year 2.
+- At most about a year's crop in all, bill included.
+- It never takes a life, never hurts an animal, never ends a run alone. The evening page says first that everybody is well.
+- Droughts are the exception to "one", as they are North Canterbury's whole subject.
+
+**What has to be shown before one is built,** with simulated players, 1,000 orchards each:
+
+| Player | Must |
+|---|---|
+| Prepares when the odds say so | End with more money than both others |
+| Always prepares | Lose money by it, but no more than about 3 points of wins |
+| Never prepares | Lose clearly more money, or need the Lifeline clearly more often |
+
+The fire does: $134,000, $131,600 and $127,400 at the end, and the Lifeline in 2, 1 and 15 of 100. If always and never come out alike, the price is wrong. If never comes out best, leave the disaster out.
+
+**How the later ones fit.** Only the place is decided, none of these numbers is played:
+
+| Place | Disaster | Foretold | Prepare | Hits |
+|---|---|---|---|---|
+| Tasmania | Flood | Autumn, for winter | Cut a drain | The low blocks: mornings, not roots |
+| Quercy | Gale | Autumn, for winter | Prop and thin | The oldest blocks: a winter without a crop |
+| Provence | Heat | Spring, for summer | Shade and mulch | The youngest blocks: roots |
+| Teruel | Dry summer | Spring | A full tank | That is water again. Take North Canterbury's rules, not these |
+| Oregon | Ice storm | Autumn, for winter | Clear the paths | Mornings |
+| South Georgia | Hurricane | Summer, for autumn | Tie down, and pick early | The edge: a crop |
+| Murcia | Cloudburst | Summer, for autumn | Dig a ditch | The low blocks: roots |
+
+- **Told afterwards:** "What the ground knew" names the forecast and what the player did with it. If it said 1 in 50 and it came, it says "Bad luck. One in fifty."
+- **Build it with the fire, not before.** Drought is built by itself, as it keeps its own rules. The file for disasters begins with the fire, and holds nothing that the fire does not use. Tasmania's flood is the test whether the table above was right.
+- **The storms of Gisborne and the Bay stay as they are.** Their balance is measured, and no save has to change.
+
+### The three tall tales
+
+Each is one short evening, not ten years: about ten minutes, no loan, nothing to lose. They carry the label Tall tale on the gate, and "Game vs Real" has nothing to defend.
+
+| | What it gives | Size | Needs first |
+|---|---|---|---|
+| **The Island That Smells of Cabbage** | The hunt turned round. The companion shrugs, scent is everywhere, and the player finds truffles by bare rings and flies alone. Ferris is certain and, for once, no worse than the dog | Middle: a hunt without a nose, one land, one song | North Canterbury |
+| **The Orchard Under the Golf Course** | The hunt in the dark by lantern. Half the finds are golf balls, and one kind of truffle is worth less than a good ball | Small to middle: the hunt as it is, with a second thing to dig up and little light | Quercy |
+| **The Midnight Market** | A riddle of words. Five sellers, each lies about one thing. Ask, compare, buy one basket. A small set of true rules makes each night solvable | Middle: no hunt at all, a new screen, and a check that every riddle has one answer | Oregon |
+
+The design's joke stands on a real thing. Dimethyl sulphide [gives cooked cabbage its smell](https://doi.org/10.1021/jf901765q), and [two North American truffles are rich in it](https://doi.org/10.1080/00275514.2024.2407755) (both papers by way of PubMed, summaries only). For black truffle a source is still to be opened.
+
+### Modes
+
+**Daily Hunt (small).** Three fields, the same for everybody that day, about three minutes in all. [Its own page](#daily-hunt-ready-to-build) says how. *Needs first:* nothing.
+
+**Long Lease (middle).** The orchard that you won goes on without an end. Trees age, tire and are replaced a few at a time, so the oaks that were too slow for ten years come into their own. It gives a player who has won a reason to stay. *Needs first:* yields after year 10, and the rule for old trees that Quercy wants too, so build them together. The trees' far years have no source yet beyond [Lalbenque's 10 to 20 good years](https://www.culture.gouv.fr/fr/Media/Medias-creation-rapide/La-culture-de-la-truffe-noire-du-Quercy-a-Lalbenque.pdf). *Watch:* the save grows each year, so keep only the last ten in full.
+
+**True Grower (middle, and mostly reading).** The same rules with life's numbers: slower trees, dearer lime, more blocks that never bear. It gives the game its honesty, and some players will want it at once. *Needs first:* a source for every number, and three places to play it in. The goal has to change: with true odds most orchards do not clear a loan in ten years, so the aim is "still here", and the page says so beforehand.
+
+**Weekly Orchard (middle).** One shared orchard for a week, with a twist such as no lab tests. *Needs first:* four or more places and a list of twists that have each been played by the simulated players. A twist that nobody can win is worse than none.
+
+### The gate sign, Ferris, and the end
+
+**The gate sign (small, a step at a time).** Four pictures. Faded on arrival; repainted at the first truffle; a small one at each new gate; and the name on the label at the end. The first two need only the places that are there. The space for a line of the player's own on each notebook page belongs with it. The keyboard comes up only when asked for, and the line stays on the phone.
+
+**Ferris (small, spread over the places).** *Certainty* is in the game. *Nose Camp* comes at Oregon: three letters, one a year, each funnier and a bit humbler. *The best grader* follows from the next place on, with 10% better prices, and the button says whose nose it is. *The payoff* is in the last place. Sterling must be known by then: he arrives in Manjimup, and turns up in Provence and at Teruel with something shiny.
+
+**The finale (large).** The last map and the auction together. It needs the rope of Quercy, the root test, the contract, and Ferris's and Sterling's stories told so far. Then the ending: Steward, Tycoon, The Nose or Fallow. The first three grow out of what the player did over the whole campaign, so what counts towards them has to be written down from early on. Decide that by the time Manjimup is built.
+
+## One order of building
+
+The owner agreed to this order on 29 December 2026. The four things left out come later. The design itself stays as it is.
+
+| | What | Size | Why here |
+|---|---|---|---|
+| 1 | [North Canterbury](#north-canterbury-ready-to-build), with [the gate sign's first two steps](#the-gate-sign-first-two-steps) | Large | It is nearly drawn up, and it ends the New Zealand act |
+| 2 | [Daily Hunt](#daily-hunt-ready-to-build) | Small | A reason to open the game tomorrow, out of what is there |
+| 3 | The Island That Smells of Cabbage | Middle | A holiday after three earnest places, and the second release is whole |
+| 4 | [Manjimup](#manjimup-ready-to-build), [disasters as one system](#disasters-as-one-system-middle), and what counts towards the endings | Large | The second disaster shows what is shared. Sterling arrives. Later sales build on export |
+| 5 | Quercy and Long Lease | Large | Both need trees that grow old |
+| 6 | Teruel | Large | Traps on a board are the most puzzle-like of all, and its water is North Canterbury's |
+| 7 | The Orchard Under the Golf Course | Small to middle | A rest |
+| 8 | Provence | Middle | Fence, drought and boar are there by then. Only giving is new |
+| 9 | Oregon, with Nose Camp | Middle | The hunt itself becomes the choice |
+| 10 | Murcia | Middle | Few new rules, and a wholly other look |
+| 11 | True Grower | Middle | There is enough to play it in, and time to have found the numbers |
+| 12 | Piedmont and Nouvelle-Aquitaine, the finale | Large | Everything meets |
+
+**A place opens after the one before it that is built.** Its number is never shown, so a gap is not seen.
+
+**Start asking now, not when it is built.** The Aboriginal organisations for Manjimup and Tasmania, Grand Ronde and Siletz for Oregon, and people in Albany for South Georgia. Answers take months. An answer may be no, and then the place is changed or left out.
+
+**What I would leave out, at least at first:**
+
+- **Tasmania.** Its one new rule, covers against frost and heat, is the one for which no source was found, and the rest is Gisborne again. If the flood proves a good disaster, it can carry the place later.
+- **South Georgia,** until somebody from there helps to make it. The idea is good. Done without that help it could do harm.
+- **The Midnight Market.** It shares nothing with the rest of the game. A fine extra once the campaign is whole.
+- **Weekly Orchard.** Daily Hunt does its work for a tenth of the effort.
+
+**What is left** is ten places: Gisborne, the Bay, North Canterbury, Manjimup, Quercy, Teruel, Provence, Oregon, Murcia and the finale. The design has twelve. That is a departure, and the owner's to decide.

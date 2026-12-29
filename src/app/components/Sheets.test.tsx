@@ -1,7 +1,7 @@
 /** Every sheet that wants an answer, and what the answer does. */
 import '@testing-library/jest-dom/vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { newDog } from '@game/cards';
 import type { Hunt } from '@game/hunt';
 import { COMPANIONS } from '@game/content';
@@ -9,6 +9,7 @@ import { newGame } from '@game/newGame';
 import { saleOf } from '@game/money';
 import type { Cause } from '@game/replay';
 import type { Block, Crop, GameState, Note } from '@game/state';
+import { workedOn } from '@game/stars';
 import { apply, type Command } from '@game/step';
 import { openRun } from '@progress/profile';
 import { CARD_WORDS, cardWordsFor } from '../../story/cards';
@@ -362,6 +363,27 @@ it('shows what was borrowed and paid back under the year, so that the year adds 
   run.season = 12;
   await at(run); tap('cash');
   expect(within(screen.getByRole('dialog')).getAllByRole('row').slice(1).map((row) => row.textContent.replace(/^\d\$100.*/, 'year'))).toEqual(['year', 'year', 'Borrowed $5,000', 'year', 'Repaid $1,000', 'year', 'Borrowed $5,000, repaid $1,000']);
+});
+
+describe('the three stars', () => {
+  const lines = (): (string | null)[] => within(screen.getByTestId('stars')).getAllByRole('listitem').map((line) => line.textContent), run = (place: 'gisborne' | 'plenty', more: Partial<GameState> = {}): GameState => ({ ...newGame(5, undefined, place), years: Array.from({ length: (more.season ?? 0) / 4 + 1 }, (_, n) => ({ year: n, kg: 0, income: 0, costs: 0, borrowed: 0, repaid: 0, cash: 0 })), ...more });
+  it('are in the ledger with what each is for and how the run stands', async () => {
+    await at(run('gisborne', { season: 12, bestKg: 49.7 })); tap('cash');
+    expect(lines()).toEqual(['Early Won by the end of year 8It is year 3', 'Full 50 kg of black truffle in one winterBest winter so far 49.7 kg', 'Small Won with no more than 10 blocks planted by then0 of 10 blocks so far']);
+  });
+  it('say at the Bay which work counts, and count it', async () => {
+    const state = run('plenty', { labour: 6 }); apply(state, { type: 'job', job: 'tend', blocks: [0, 1] }); expect(workedOn(state)).toBe(2); await at(state); tap('cash');
+    expect(lines()).toEqual(['Early Won by the end of year 7It is the first year', 'Full 35 kg of black truffle in one winterNo truffle yet', 'Small Won with no more than 5 blocks limed, weeded, given spores or cleared by then2 of 5 blocks so far']);
+  });
+  it('say so when a run can no longer win one', async () => {
+    await at(run('gisborne', { season: 36, blocks: newGame(5).blocks.map((block) => ({ ...block, tree: 'hazel', stock: 'certified', planted: 0 })) })); tap('cash');
+    expect(lines().map((line) => line?.endsWith('Not in this run any more'))).toEqual([true, false, true]);
+  });
+  it('stand on the end card of an orchard that has been won, those that are kept and those still open, and on no other', async () => {
+    const { game } = await at(reach((s) => s.phase === 'won', 2000)); tap('finish'); wait(); const mine = game.profile.stars.gisborne ?? [];
+    expect(lines().map((line) => /(Won, and kept|Still open)$/.exec(line ?? '')?.[1])).toEqual(['early', 'full', 'small'].map((star) => (mine.includes(star as never) ? 'Won, and kept' : 'Still open')));
+  });
+  it('are no word on the end card of an orchard that was never won', async () => { await at(reach((s) => s.phase === 'over' && !s.won, 2000)); expect(screen.getByTestId('ground')).toBeInTheDocument(); expect(screen.queryByTestId('stars')).toBeNull(); });
 });
 
 const button = (name: string | RegExp): void => { fireEvent.click(screen.getByRole('button', { name })); };

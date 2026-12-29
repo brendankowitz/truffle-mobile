@@ -6,11 +6,14 @@ import { COMPANIONS, type Companion } from '@game/content';
 import { newGame } from '@game/newGame';
 import { apply } from '@game/step';
 import type { GameState } from '@game/state';
+import { pictures as store } from './store';
 import { Art } from './art';
 import { skyOf } from './Heavens';
 import { opensIn } from './life';
+import { crownOf, KINDS } from './rain';
 import { Orchard, PLAIN, type Look } from './Orchard';
 
+vi.mock('./rain', async (load) => { const real = await load<typeof import('./rain')>(); return { ...real, crownOf: vi.fn(real.crownOf) }; });
 /** What was asked for, and what is refused. */
 let asked: string[] = [], refused = new Set<string>();
 class Picture {
@@ -54,13 +57,15 @@ const held = (art: Art, prefix: RegExp): readonly string[] => [...ALL].filter((n
 const ALL = [...COMPANIONS.map((who) => `walk-${who}`), ...new Set((['spring', 'summer', 'autumn', 'winter'] as const).flatMap(skyOf))];
 
 // Pixi's store is one for all.
-beforeEach(() => { asked = []; refused = new Set(); Assets.reset(); });
+beforeEach(() => { asked = []; refused = new Set(); Assets.reset(); store.clear(); });
 
 it('lets no weather of the run fall on the summer of another orchard', async () => {
-  const { orchard } = await make(3), run: GameState = { ...grown(19), sky: 'wet' }, drops = (): number => all(orchard.view).filter((one): one is Graphics => one instanceof Graphics && one.visible).reduce((sum, one) => sum + one.context.instructions.filter(({ action }) => action === 'stroke').length, 0);
+  const { orchard } = await make(3), run: GameState = { ...grown(19), sky: 'wet' }, drops = (): number => all(orchard.view).filter((one): one is Graphics => one instanceof Graphics && one.visible).reduce((sum, one) => sum + one.context.instructions.reduce((lines, { action, data }) => lines + (action === 'stroke' ? data.path.instructions.filter(({ action: part }) => part === 'moveTo').length : 0), 0), 0);
   orchard.fit(ROOM); orchard.draw(run, TITLE, FRAME); const wet = drops();
   orchard.draw(run, { ...TITLE, away: true, season: 'summer' }, FRAME); const dry = drops();
-  expect(wet - dry).toBeGreaterThanOrEqual(46);
+  // Some have just landed, and are a splash.
+  expect(wet - dry).toBeGreaterThanOrEqual(KINDS.wet.drops / 2);
+  orchard.draw(run, { ...PLAIN, evening: true, below: true }, FRAME); expect(drops()).toBeLessThanOrEqual(dry);
 });
 it('holds the land as it was found one season at a time, and lets it go once most blocks are worked on', async () => {
   const run = newGame(9, undefined, 'plenty'), art = await Art.load(() => undefined, skyOf('spring'), 'plenty', ['land-old-spring']), orchard = new Orchard(art, 3), lands = (): string[] => ['spring', 'summer', 'autumn', 'winter'].map((season) => `land-old-${season}`).filter((name) => art.lands.get(name) !== null);
@@ -82,7 +87,7 @@ describe('where nothing may move', () => {
       const [first, later] = [seen(orchard), (await watch(orchard, state, look, 1), seen(orchard))];
       expect(later).toEqual(first);
       pictures.push(JSON.stringify(first));
-      Assets.reset();
+      Assets.reset(); store.clear();
     }
     expect(new Set(pictures).size).toBe(1);
     expect(pictures[0]?.length).toBeGreaterThan(2_000);
@@ -97,7 +102,7 @@ describe('where nothing may move', () => {
       // Bare ground first, as a new run has it, and then trees.
       await watch(orchard, newGame(7), PLAIN, 0.2); await watch(orchard, state, PLAIN, 0.2);
       pictures.push(JSON.stringify(seen(orchard)));
-      Assets.reset();
+      Assets.reset(); store.clear();
     }
     expect(pictures[1]).toBe(pictures[0]);
   });
@@ -120,7 +125,7 @@ describe('where things move', () => {
       expect(out).toBe(true);
       await watch(orchard, state, { ...PLAIN, ...look }, 0.4);
       expect(animal(orchard), JSON.stringify(look)).toBeUndefined();
-      Assets.reset();
+      Assets.reset(); store.clear();
     }
   });
   it('sets aside the blocks that a job cannot be done on, and none while no job is held', async () => {
@@ -312,4 +317,14 @@ describe('the lime on the land', () => {
     expect(state.phase).not.toBe('work');
     expect(draw()).toEqual([]);
   });
+});
+it.each([[6, 'young'], [19, 'grown']])('rain in season %i falls on the trees as they are drawn, which are %s, and on none that is gone', async (season) => {
+  const { orchard } = await make(3), run: GameState = { ...grown(season), sky: 'wet' }, look = { ...PLAIN, evening: true }, crowns = vi.mocked(crownOf);
+  for (const block of run.blocks) { block.planted = 0; if (block.id > 2) { block.tree = null; block.stock = null; } }
+  // The trees are dressed by the first look, and measured by the rain a second later.
+  const rains = async (): Promise<void> => { await watch(orchard, run, look, 1.2); crowns.mockClear(); await watch(orchard, run, look, 1.2); };
+  await rains(); const trees = all(orchard.view).filter((one): one is Sprite => one instanceof Sprite && one.visible && names(one.texture).startsWith('hazel')).map((tree) => ({ w: tree.width * (tree.parent?.scale.x ?? 1), h: tree.height * (tree.parent?.scale.y ?? 1) }));
+  expect(trees).toHaveLength(3); expect(crowns).toHaveBeenCalled();
+  for (const [box] of crowns.mock.calls) expect(trees.some(({ w, h }) => Math.abs(w - box.w) < 1e-6 && Math.abs(h - box.h) < 1e-6), `${box.w} by ${box.h}`).toBe(true);
+  for (const block of run.blocks) { block.tree = null; block.stock = null; } await rains(); expect(crowns).not.toHaveBeenCalled();
 });

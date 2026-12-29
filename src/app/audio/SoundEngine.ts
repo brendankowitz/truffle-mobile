@@ -91,7 +91,7 @@ export class SoundEngine {
   }
 
   /** The recorded music for this place, or none. */
-  music(piece: Piece | null): void { this.#without(() => { this.#recordings.play(piece); }); }
+  music(piece: Piece | null, wait = 0): void { this.#without(() => { this.#recordings.play(piece, wait); }); }
   say(line: VoiceId, begun: () => void): void { this.#without(() => { this.#recordings.say(line, begun); }); }
   hush(): void { this.#without(() => { this.#recordings.hush(); }); }
   /** Whatever goes wrong with a recording, the effects go on. */

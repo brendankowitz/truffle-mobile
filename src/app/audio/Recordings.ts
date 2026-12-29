@@ -2,7 +2,7 @@
  * Music and voices from files, over the context of the sound engine.
  *
  * Unpacked music is large, about 8 MB for a minute in mono, so only the piece of this place is held, and for a moment
- * the one that fades away. A file that is missing or broken is left out, and everything else goes on.
+ * the one that fades away. Where somebody leafs through the places, a song waits until they stay at one. A file that is missing or broken is left out, and everything else goes on.
  */
 import { addressOf, type Piece, type Recording } from './recorded';
 import type { VoiceId } from '../../story/voices';
@@ -44,6 +44,8 @@ export class Recordings {
   #voice: Sounding | null = null;
   #line: VoiceId | null = null;
   #quietTill = 0;
+  /** Runs until it is certain that this piece is wanted. */
+  #waits: ReturnType<typeof setTimeout> | null = null;
   /** Where each piece was when it was left. */
   readonly #left = new Map<Piece, number>();
   readonly #failed = new Map<Recording, number>();
@@ -62,27 +64,31 @@ export class Recordings {
   /** The context is gone, and everything on it. */
   sleep(): void { this.#leave(0); this.hush(); this.#context = null; this.#music = null; this.#output = null; }
 
-  /** The piece for this place, or none. It may be told so as often as anybody likes. */
-  play(piece: Piece | null): void {
-    if (piece !== this.#wanted) { this.#leave(FADE); this.#wanted = piece; }
+  /** The piece for this place, or none. It may be told so as often as anybody likes. A new one is not even fetched before `wait` has gone by. */
+  play(piece: Piece | null, wait = 0): void {
+    if (piece !== this.#wanted) {
+      this.#leave(FADE); this.#wanted = piece;
+      if (this.#waits !== null) clearTimeout(this.#waits);
+      this.#waits = wait === 0 ? null : setTimeout(() => { this.#waits = null; this.#begin(); }, wait);
+    }
     if (this.#piece === null) this.#begin();
   }
   #begin(): void {
     const piece = this.#wanted, context = this.#context;
-    if (piece === null || context === null) return;
+    if (piece === null || context === null || this.#waits !== null) return;
     void this.#fetch(`music-${piece}`, context).then((sound) => {
       if (sound === null || this.#piece !== null || this.#wanted !== piece || this.#context !== context) return;
-      this.#start(piece, sound, context, context.currentTime, this.#left.get(piece) ?? 0);
+      this.#start(piece, sound, context, context.currentTime, this.#left.get(piece) ?? 0, FADE);
     }).catch(() => undefined);
   }
-  #start(piece: Piece, sound: AudioBuffer, context: AudioContext, at: number, offset: number): void {
+  #start(piece: Piece, sound: AudioBuffer, context: AudioContext, at: number, offset: number, fade: number): void {
     if (this.#music === null) return;
     const source = context.createBufferSource(), gain = context.createGain(), now: Sounding = { source, gain, from: at - offset };
     source.buffer = sound;
     gain.gain.setValueAtTime(0, at);
-    gain.gain.linearRampToValueAtTime(1, at + (offset > 0 ? FADE : 0.05));
+    gain.gain.linearRampToValueAtTime(1, at + fade);
     source.connect(gain).connect(this.#music);
-    source.onended = () => { gain.disconnect(); if (this.#piece === now) this.#start(piece, sound, context, context.currentTime + REST, 0); };
+    source.onended = () => { gain.disconnect(); if (this.#piece === now) this.#start(piece, sound, context, context.currentTime + REST, 0, 0.05); };
     source.start(at, offset);
     this.#piece = now;
   }

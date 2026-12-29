@@ -1,6 +1,7 @@
 /** Pictures that are only here while they are needed. Whoever stops asking for one must not draw it any more. */
-import { Assets, Rectangle, Texture } from 'pixi.js';
+import { Rectangle, Texture } from 'pixi.js';
 import type { PlaceId } from '@game/content';
+import { give, take } from './store';
 import { pictureOf, urlOf } from './urls';
 
 /** After a picture could not be had. */
@@ -10,8 +11,7 @@ export class Shelf {
   #wanted: readonly string[] = [];
   readonly #here = new Map<string, Texture>(); readonly #cut = new Map<string, Texture>();
   #busy = false;
-  /** Addresses that somebody else goes on using, once this shelf is given up. */
-  #kept: ReadonlySet<string> = new Set(); #done: Promise<void> = Promise.resolve();
+  #done: Promise<void> = Promise.resolve();
   /** Whose own pictures it has, where there are any. They go by the shared names here. */
   readonly #place: PlaceId;
   constructor(place: PlaceId = 'gisborne') { this.#place = place; }
@@ -28,10 +28,8 @@ export class Shelf {
   }
   /** Settles when what is wanted is here, or could not be had. */
   async first(names: readonly string[]): Promise<void> { this.#wanted = names; await this.#tidy(true); }
-  /** The addresses of all that it has or is still to have. */
-  get urls(): readonly string[] { return [...new Set([...this.#here.keys(), ...this.#wanted])].map((name) => this.#url(name)); }
-  /** Gives everything back but what is in use elsewhere. Nothing may draw it any more. */
-  async close(kept: ReadonlySet<string>): Promise<void> { this.#kept = kept; this.hold([]); await this.#done.catch(() => undefined); }
+  /** Gives everything back. Nothing may draw it any more. */
+  async close(): Promise<void> { this.hold([]); await this.#done.catch(() => undefined); }
   #url(name: string): string { return urlOf(pictureOf(this.#place, name)); }
   get(name: string): Texture | null { return this.#here.get(name) ?? null; }
   has(names: readonly string[]): boolean { return names.every((name) => this.#here.has(name)); }
@@ -43,7 +41,7 @@ export class Shelf {
     if (frame === undefined) { frame = new Texture({ source: sheet.source, frame: new Rectangle(column * size, row * size, size, size) }); this.#cut.set(key, frame); }
     return frame;
   }
-  /** One thing after another: Pixi hands out a picture that is just being unloaded as if it would stay. Old ones go before new ones come. */
+  /** One thing after another. Old ones go before new ones come. */
   async #tidy(once = false): Promise<void> {
     if (this.#busy) return;
     this.#busy = true;
@@ -53,9 +51,9 @@ export class Shelf {
         if (gone !== undefined) {
           for (const [key, frame] of this.#cut) if (key.startsWith(`${gone}:`)) { frame.destroy(); this.#cut.delete(key); }
           this.#here.delete(gone);
-          if (!this.#kept.has(this.#url(gone))) await Assets.unload(this.#url(gone));
+          await give([this.#url(gone)]);
         } else if (next !== undefined) {
-          try { this.#here.set(next, await Assets.load<Texture>(this.#url(next))); } catch (error) { if (once) throw error; await new Promise<void>((done) => { const pause = setTimeout(done, AGAIN); this.#wake = () => { clearTimeout(pause); done(); }; }); }
+          try { this.#here.set(next, await take(this.#url(next))); } catch (error) { if (once) throw error; await new Promise<void>((done) => { const pause = setTimeout(done, AGAIN); this.#wake = () => { clearTimeout(pause); done(); }; }); }
         } else return;
       }
     } finally { this.#busy = false; }
