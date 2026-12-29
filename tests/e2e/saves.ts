@@ -67,8 +67,8 @@ const ready: Stop = (state) => working(state) && hasFruit(state) && state.hunted
 const MOMENTS = {
   /** The ground is sweet, and still bare. */
   limed: [CAREFUL, (s) => working(s) && s.season === 3],
-  /** Trees in, nothing tested yet, no dog, and enough money for more. */
-  young: [{ ...CAREFUL, tests: false }, (s) => working(s) && s.season === 5 && s.dog === null],
+  /** Trees in, nothing tested yet, no dog, no word of the summer, and enough money for more. */
+  young: [{ ...CAREFUL, tests: false }, (s) => working(s) && s.season === 5 && s.dog === null && s.perks.forecast === null],
   /** Somebody has said what the summer will bring, and there is a lot of money to show beside it. */
   forecast: [CAREFUL, (s) => working(s) && s.perks.forecast !== null && s.cash > 10_000],
   untrained: [{ ...CAREFUL, dog: true }, (s) => working(s) && s.season === 5 && s.dog !== null && s.dog.lessons === 0],
