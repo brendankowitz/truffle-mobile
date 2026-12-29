@@ -259,7 +259,7 @@ Unlike the sun and the clouds, rain shows the weather of the run: in winter, and
 - **Where a drop ends is worked out once for each fall**, and again when the page or the land changes, and once a second as the trees grow.
 - **With less movement** the lines stand still and nothing splashes. Under "Look below" there is no rain.
 
-The outlines of the shed, the tank, the caravan and the trees at the back are in `rain.ts`, read off the picture of the land by hand. The trees at the back differ from place to place. The trees in the blocks need none, as theirs follow from the size of their pictures.
+The outlines of the shed, the tank, the caravan and the trees at the back are in `rain.ts`, read off the picture of the land by hand. The trees at the back differ from place to place. The trees in the blocks need none, as theirs follow from the size of their pictures. They lean with the tree: a drop asks, as it sets out, how each will stand when it lands.
 
 ### The portraits
 
