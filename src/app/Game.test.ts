@@ -8,7 +8,7 @@ import { FIELD, praise, pull, type Hunt, type Spot } from '@game/hunt';
 import { newGame } from '@game/newGame';
 import type { GameState, Phase } from '@game/state';
 import { apply, canHunt, hasFruit } from '@game/step';
-import { browserStore, KEY, newProfile, openRun, withRun, type Profile } from '@progress/profile';
+import { browserStore, isOpen, KEY, newProfile, openRun, withRun, type Profile } from '@progress/profile';
 import { SoundEngine } from './audio/SoundEngine';
 import { reach, StageStub, store, stubMedia, type Kept } from './drive.testkit';
 import { Game } from './Game';
@@ -1163,6 +1163,25 @@ describe('from one orchard to another', () => {
     expect(drawn()).toEqual(['plenty', true, 'title']); game.goOn(); expect(game.state).toBeNull();
   });
   const won = { feats: { gisborne: { bestKg: 21, wins: 1 } } }, here = newGame(5), there = newGame(9, undefined, 'plenty'), both = { ...won, runs: { gisborne: here, plenty: there } };
+  it('opens the next place at the win, also for whoever stays a while, and counts the win once', async () => {
+    const keep = vi.spyOn(offline, 'keepPlace').mockImplementation(() => undefined);
+    try {
+      const almost = reach((s) => s.phase === 'won', 2000);
+      const { game, kept } = await open(store({ run: almost })); game.goOn(); game.do({ type: 'stay' }); game.title();
+      expect(isOpen(game.profile, 'plenty')).toBe(true); expect(keep).toHaveBeenCalledWith('plenty'); expect(kept.profile().wins).toBe(0);
+      game.begin(); expect([kept.profile().wins, kept.profile().feats.gisborne?.wins, isOpen(game.profile, 'plenty')]).toEqual([1, 1, true]);
+      game.title(); game.begin(); expect(kept.profile().wins).toBe(1);
+      const other = await open(store({ run: almost })); other.game.goOn(); other.game.do({ type: 'finish' }); expect(other.kept.profile().wins).toBe(1); other.game.title(); other.game.begin(); expect(other.kept.profile().wins).toBe(1);
+    } finally { keep.mockRestore(); }
+  });
+  it('has the pictures of the next place fetched the moment a run wins', async () => {
+    const keep = vi.spyOn(offline, 'keepPlace').mockImplementation(() => undefined);
+    try {
+      const run = reach((s) => s.phase === 'work' && s.bestKg >= 15 && s.loan > 0 && s.owed === 0 && !s.won, 2000); run.cash = run.loan + 9000;
+      const { game } = await open(store({ run })); game.goOn(); expect(keep).not.toHaveBeenCalled();
+      game.do({ type: 'repay', amount: run.loan }); expect(game.state?.phase).toBe('won'); expect(keep.mock.calls).toEqual([['plenty']]);
+    } finally { keep.mockRestore(); }
+  });
   it('looks at a locked place without going there, and begins nothing in it', async () => {
     const { game, stage, kept } = await open(store({ run: here })), writes = kept.writes;
     game.turnTo('plenty');

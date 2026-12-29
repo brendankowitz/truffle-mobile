@@ -51,8 +51,8 @@ export function* orchard(seed: number, place: PlaceId = 'gisborne'): Generator<G
   }
 }
 /** A copy of the first state that will do, from whichever orchard comes to it. */
-export function reach(wanted: (state: GameState) => boolean, seeds = 400): GameState {
-  for (let seed = 1; seed <= seeds; seed += 1) for (const state of orchard(seed)) if (wanted(state)) return structuredClone(state);
+export function reach(wanted: (state: GameState) => boolean, seeds = 400, place: PlaceId = 'gisborne'): GameState {
+  for (let seed = 1; seed <= seeds; seed += 1) for (const state of orchard(seed, place)) if (wanted(state)) return structuredClone(state);
   throw new Error('No orchard came to that');
 }
 
@@ -74,7 +74,7 @@ export interface Kept extends ProfileStore { text: string | null; writes: number
 export type Laid = Partial<Profile> & { readonly run?: GameState | null };
 /** A store that remembers. Faces and leaves keep still, so that nothing runs on a timer. */
 export function store(profile: Laid | string = {}): Kept {
-  const { run = null, ...more } = typeof profile === 'string' ? {} : profile, fresh = withRun(newProfile(), run);
+  const { run = null, ...more } = typeof profile === 'string' ? {} : profile, fresh = withRun({ ...newProfile(), place: run?.place ?? newProfile().place }, run);
   const kept: Kept = {
     text: typeof profile === 'string' ? profile : JSON.stringify({ ...fresh, settings: { ...fresh.settings, calm: true }, ...more }), writes: 0, full: false,
     read: () => kept.text, write: (text) => { if (kept.full) return false; kept.text = text; kept.writes += 1; return true; },

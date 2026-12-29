@@ -51,7 +51,7 @@ function Farmstead({ game, state }: Props): ReactElement {
   return (
     <>
       <div className="head" ref={top} inert={covered}>
-        <div className="when"><b>{SEASON_NAMES[seasonOf(state.season)]}</b><small>{yearOf(state.season) === 0 ? 'Prep year' : `Year ${yearOf(state.season)} of ${PLACES[state.place].years - 1}`}</small><Forecast state={state} /></div>
+        <div className="when"><b>{SEASON_NAMES[seasonOf(state.season)]}</b><small>{yearOf(state.season) === 0 ? (PLACES[state.place].found === null ? 'Prep year' : 'First year') : `Year ${yearOf(state.season)} of ${PLACES[state.place].years - 1}`}</small><Forecast state={state} /></div>
         <button type="button" ref={cash} className={`cash ${state.cash < 0 ? 'red' : ''}`} data-testid="cash" aria-label={`Ledger. Cash ${dollars(state.cash)}`} onClick={() => { game.sound('card'); setLedger(true); }}><b>{dollars(state.cash)}</b><small>{state.strikes > 0 ? 'One strike' : 'Ledger'}</small></button>
         <button type="button" className="round" aria-label="Almanac" onClick={() => { game.open('almanac'); }}><Picture name="icon-book" />{game.profile.unread.length > 0 && <i className="dot" />}</button>
         <button type="button" className="round" aria-label="Menu" onClick={() => { game.title(); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg></button>

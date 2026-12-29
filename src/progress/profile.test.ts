@@ -10,7 +10,7 @@ import { randomRun } from '@game/testing';
 import save1 from './__fixtures__/save-1.json?raw';
 import save2 from './__fixtures__/save-2.json?raw';
 import save3 from './__fixtures__/save-3.json?raw';
-import { newProfile, openRun, parseProfile, runOf, withFeats, withRun, type Profile } from './profile';
+import { isOpen, newProfile, openRun, parseProfile, runOf, withFeats, withRun, type Profile } from './profile';
 
 const carry: Carry = { cash: 4_000, reputation: 1, mudge: true };
 const kept: Profile = { ...newProfile(), settings: { sound: false, music: false, voices: true, patient: true, large: true, calm: true }, pages: ['brule'], unread: ['brule'], note: 'Lime first.', orchards: 3, bestKg: 12, wins: 1, feats: { gisborne: { bestKg: 12, wins: 1 } }, carry };
@@ -311,6 +311,11 @@ describe('the version of a save', () => {
     expect(twice).toEqual(once);
   });
 
+  it('opens the next place as soon as a run has won, whatever version saved it, and counts that run once', () => {
+    const won = { ...newGame(5), won: true }, going = withRun(newProfile(), won); expect(isOpen(newProfile(), 'plenty')).toBe(false); expect(isOpen(withRun(newProfile(), newGame(5)), 'plenty')).toBe(false); expect(isOpen(going, 'plenty')).toBe(true);
+    for (const [version, held] of [[3, { run: won }], [4, { runs: { gisborne: won }, feats: {} }]] as const) expect(isOpen(parseProfile(JSON.stringify({ ...old, version, bestKg: 0, wins: 0, ...held })).profile, 'plenty'), String(version)).toBe(true);
+    expect(withFeats(going, { ...won, phase: 'over', ending: 'won' }).wins).toBe(1); expect(withFeats(going, won).wins).toBe(1);
+  });
   describe('with a run at each of two places', () => {
     const won = { ...kept, feats: { gisborne: { bestKg: 21, wins: 1 } } }, there = newGame(9, undefined, 'plenty'), here = newGame(5), both = withRun({ ...withRun(won, here), place: 'plenty' }, there), again = (profile: Profile): Profile => parseProfile(JSON.stringify(profile)).profile;
     it('keeps both, and the place that was open', () => { expect(again(both)).toEqual(both); expect(openRun(again(both))).toEqual(there); expect(openRun({ ...again(both), place: 'gisborne' })).toEqual(here); });

@@ -29,7 +29,7 @@ export function Title({ game }: { readonly game: Game }): ReactElement {
           <NewVersion saves={game.saves} />
           {/* While any place has a run there is room for this, so that the cards stay as they are from one to the next. */}
           {run === null && Object.keys(runs).length > 0 && <button type="button" className="go whole gone" disabled>Go on<small>Spring</small></button>}
-          {run !== null && <button type="button" className="go whole" data-testid="continue" disabled={!here} onClick={() => { game.goOn(); }}>{ended ? 'How it ended' : 'Go on'}<small>{whenOf(run.season)}</small></button>}
+          {run !== null && <button type="button" className="go whole" data-testid="continue" disabled={!here} onClick={() => { game.goOn(); }}>{ended ? 'How it ended' : 'Go on'}<small>{whenOf(run.season, run.place)}</small></button>}
           <div className="start">
           {brings !== false && <button type="button" className="go whole gone" disabled>A new orchard{brings}</button>}
           {game.arrival === 'missing' && !locked ? <button type="button" className="go whole" data-testid="again" onClick={() => { game.again(); }}>Try again<small>The pictures of this place did not come</small></button> :

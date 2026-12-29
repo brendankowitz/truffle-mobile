@@ -16,7 +16,7 @@ export interface PlaceWords {
   readonly mags: readonly string[];
   readonly endings: Readonly<Record<Ending, { readonly title: string; readonly who: Person; readonly said: string; readonly told: string; readonly voice?: VoiceId }>>;
 }
-const GISBORNE = {
+const GISBORNE: PlaceWords = {
   name: 'Gisborne', problem: 'Bare ground and a loan',
   opening: ['Mags Hale has left you Trufflewick: one hectare near Gisborne, a debt, and a notebook with the word PATIENT on the front.', 'You get one year to prepare the soil, then ten orchard years.'],
   voice: 'letter',
@@ -26,13 +26,18 @@ const GISBORNE = {
     short: { title: 'Still here', who: 'okafor', voice: 'short', said: '“It’s a lovely orchard. It’s also still partly mine.”', told: 'Ten years, and the trees are only getting started. The loan or the harvest was not there in time, but nobody has taken the sign down.' },
     fallow: { title: 'Fallow', who: 'pip', voice: 'fallow', said: '“The ground doesn’t mind, you know. It’s very good at waiting.”', told: 'The bank sells the land. You keep the animals, the notebook and the good boots. The next spring a bare ring appears beneath the gate sign.' },
   },
-} as const satisfies PlaceWords;
+};
 export const PLACE_WORDS: Readonly<Record<PlaceId, PlaceWords>> = {
   gisborne: GISBORNE,
-  /** Its page and its endings are still to be written, and its letter has no recording yet. */
   plenty: {
     name: 'Bay of Plenty', problem: 'Old trees that nobody looked after', locked: 'Win at Gisborne once to open this gate',
-    opening: ['Nobody has ever found a truffle in this orchard in the Bay of Plenty. The trees are grown, and nobody wrote down what is on their roots.', 'Test them, block by block. Rescue what you can, and start the rest again.'],
-    mags: GISBORNE.mags, endings: GISBORNE.endings,
+    opening: ['Nobody has ever found a truffle in this orchard in the Bay of Plenty. The trees are grown, and nobody wrote down what is on their roots.', 'Test them, block by block. Rescue what can be rescued, and leave the rest or start it again.'],
+    voice: 'plenty-letter',
+    mags: ['Bay of Plenty. Somebody planted this, and somebody stopped coming.', 'The trees did not mind. The roots may have.', 'I walked it twice and learned nothing. It all looks the same from above.', 'The unsolved bit: how do you tell what is lost from what is only waiting?'],
+    endings: {
+      won: { title: 'Paid for itself', who: 'okafor', voice: 'plenty-won', said: '“It earned it back. All of it. I checked twice.”', told: 'All that you put in has come back, and the loan is cleared. Nobody can say any more that there was never a truffle here.' },
+      short: { title: 'Not paid for yet', who: 'okafor', voice: 'plenty-short', said: '“It does not add up yet. I have kept it in pencil, for your sake.”', told: 'The orchard has not earned back all you put in, or there is still a debt. The gate is still yours, and most of what was wrong here was wrong long before you came.' },
+      fallow: { title: 'Fallow', who: 'pip', voice: 'plenty-fallow', said: '“It waited before you came. It can wait again.”', told: 'The bank sells the land. You keep the animals, the notebook and the good boots. The grass grows long again.' },
+    },
   },
 };

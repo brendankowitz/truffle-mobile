@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newDog } from '@game/cards';
-import { COMPANIONS, yearOf } from '@game/content';
+import { COMPANIONS, yearOf, type PlaceId } from '@game/content';
 import { ageOf } from '@game/ground';
 import { runway, seasonCosts } from '@game/money';
 import { newGame } from '@game/newGame';
@@ -10,6 +10,7 @@ import { CALLED } from '../story/companions';
 import { PEOPLE } from '../story/people';
 import { adviceFor, type Advice } from './advice';
 import { orchard, otherwise } from './drive.testkit';
+import { huntWhen } from './words';
 
 /** A line that runs to more than two rows of a small phone's card is too long. */
 const FITS = 80;
@@ -53,6 +54,16 @@ describe('in an orchard that was there before', () => {
     expect(asked((state) => { sound(state); for (const { known } of state.blocks) known.ph = null; })).toMatch(/Test the soil/);
     expect(asked((state) => { sound(state); const { known } = state.blocks[3] as Block; known.mating = { value: 8, at: 0 }; })).toMatch(/^1 block has too much of one mating type/);
     expect(asked((state) => { sound(state); const { known } = state.blocks[3] as Block; known.ph = { value: 6.8, at: 0, added: 0 }; })).toMatch(/^1 block is below pH 7.5/);
+  });
+  it('says that what has come back has to hold until the winter ends, and not once it is won', () => {
+    const all = (state: GameState): void => { sound(state); Object.assign(state, { season: 20, loan: 0, cash: 60_000 }); state.years = state.years.map((year) => ({ ...year, income: 400_000 })); };
+    expect(asked(all)).toMatch(/hold until the winter ends/); expect(asked((state) => { all(state); state.won = true; })).not.toMatch(/hold until/);
+  });
+  it('promises no wait for fruit under old trees with a ring, nor a nursery to have asked', () => {
+    const ring = (place: PlaceId, planted: number): string => { const state = newGame(9, undefined, place); state.season = 20; sound(state); for (const block of state.blocks) Object.assign(block, { tree: 'hazel', planted }); Object.assign(state.blocks[0] as Block, { brule: true }); Object.assign(state, { dog: { name: 'mudge', schooling: 5, bond: 3, lessons: 1, played: false } }); return adviceFor(state).line; };
+    expect([ring('plenty', -46), ring('gisborne', 3)]).toEqual(['1 bare ring! The fungus is winning. Look there in winter.', '1 bare ring! The fungus is winning. Fruit in a year or two.']);
+    const state = newGame(9, undefined, 'plenty'); expect(huntWhen(state).more).toBe('These trees are old enough. It is the roots that decide.');
+    for (const block of state.blocks) { block.tree = null; block.planted = null; } expect(huntWhen(state).more).toMatch(/^Hazel from about/);
   });
   it('wastes neither lime nor spores on a lost block, and leaves it to the player whether to start it again', () => {
     expect(asked((state) => { sound(state); poor(state.blocks[3]); })).not.toMatch(/below pH|mating type/);

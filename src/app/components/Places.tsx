@@ -61,7 +61,7 @@ export function Places({ game }: { readonly game: Game }): ReactElement {
     <div className={game.swiping ? 'wash off' : 'wash'} aria-hidden="true"><i ref={gap} /></div>
     <div className="places" role="radiogroup" aria-label="Orchards" ref={strip} onScroll={follow} onKeyDown={step}>
       {order.map((place) => {
-        const { name, problem, locked } = PLACE_WORDS[place], open = isOpen(profile, place), run = profile.runs[place] ?? null, feats = profile.feats[place], best = feats === undefined || feats.bestKg === 0 ? '' : `Best winter ${kilos(feats.bestKg)} kg${feats.wins > 0 ? `. ${count(feats.wins, 'win')}` : ''}`, under = !open ? locked ?? '' : [run === null ? '' : run.phase === 'over' ? 'This run is over' : whenOf(run.season), best].filter((one) => one !== '').join('. ');
+        const { name, problem, locked } = PLACE_WORDS[place], open = isOpen(profile, place), run = profile.runs[place] ?? null, feats = profile.feats[place], best = feats === undefined || feats.bestKg === 0 ? '' : `Best winter ${kilos(feats.bestKg)} kg${feats.wins > 0 ? `. ${count(feats.wins, 'win')}` : ''}`, under = !open ? locked ?? '' : [run === null ? '' : run.phase === 'over' ? 'This run is over' : whenOf(run.season, place), best].filter((one) => one !== '').join('. ');
         return (
           <button key={place} type="button" role="radio" aria-checked={place === card} tabIndex={place === card ? 0 : -1} className={open ? 'place' : 'place shut'} data-testid={`place-${place}`} onClick={() => { go(place); }}>
             <Scene place={place} live={place === card && game.live} still={game.stills.get(place)} />{!open && <Padlock />}

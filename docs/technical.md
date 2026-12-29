@@ -11,6 +11,7 @@ The design was checked against itself before and while building. It is left as i
 | A run is "10 years, or 40 seasons" | Its ledgers run from year 0 to year 10, which is 11 years | 11 years, 44 seasons. Year 0 is for the ground |
 | Tap a 3×3 block of trees; 400 trees | 400 does not divide by 9 | 20 blocks of 20 trees, 4 across and 5 along, like the grid of the paper prototype |
 | In the bad-luck run "years 6 and 7 are strikes" | Its table is also below zero in year 8, at −$6,400. It leaves out the cash of the Lifeline taken in year 7 | Every year that ends below zero is a strike. Two in a row bring the Lifeline, which sets the count back to none |
+| The Bay of Plenty asks for "Profit by year 8" | In eight years a block that is started again does not earn what it costs, so there would be one right way to play | Ten years after the first, as at Gisborne. The owner decided it. The length is a value of each place (`years` in `PLACES`), so a harder one may differ |
 | Hazel peaks in year 8 | The good-orchard table still grows in year 10. It does not say which trees it has, but only hazel among the first version's trees fruits by year 5 | Follows the table: hazel bears 55% of a full crop at 8 years, 90% at 9 and 105% at 10 (`TREES` in `content.ts`) |
 | Truffles sell at $1,000/kg in the ledgers | That is the full price. The first version's broker pays 70% | Restaurants pay the full price, so contracts matter. They are signed in autumn, before the winter's price is known, and each kilo short costs 40% of that price |
 | The credit line is a share of "orchard value" | The value is never defined | `worth()` in `src/game/money.ts`, below |
@@ -286,7 +287,7 @@ From iOS 26 on, an iPhone seems to lay a blur over the top of a game opened from
 
 ## Saves
 
-Everything is in one entry of `localStorage`, `trufflewick.profile.1`: the open run, the Almanac, the player's note, the settings, and what goes along to the next orchard. It is written after every command and when the game is put away.
+Everything is in one entry of `localStorage`, `trufflewick.profile.1`: one open run for each place, the Almanac, the player's note, the settings, and what goes along to the next orchard. It is written after every command and when the game is put away.
 
 - **A hunt is not saved halfway.** It starts again with the same truffles, because its seed comes from the run and the season. A lesson that is cut short has cost nothing.
 - **Every field of a run is checked** when it is read (`isState`). TypeScript refuses a new field in the state that has no check. `src/game/saved.ts` then checks that the fields agree with each other, such as a market that has a crop to sell, and that labour and schooling are numbers that play can lead to. A run that fails is dropped, and the Almanac, the note and the settings stay.
@@ -350,7 +351,7 @@ An orchard stands at a place: Gisborne or the Bay of Plenty, which opens after a
 |---|---|
 | Money and loan at the start, years, goal, ground and weather | `PLACES` in `src/game/content.ts` |
 | The letter and its recording, Mags's page and the endings | `PLACE_WORDS` in `src/story/places.ts` |
-| Pictures | `design/art/<place>-<name>.webp`, taken by `pictureOf` in place of the shared `<name>.webp` where there is one. The faces, icons and animals are always the shared ones |
+| Pictures | `design/art/<place>-<name>.webp`, taken by `pictureOf` in place of the shared `<name>.webp` where there is one. No place has its own faces, icons or animals |
 
 Which place is open belongs to the profile (`place`), and a run knows its own. The rules never ask what is open. The Almanac, the settings, the notebook, and the money, name and dog that a run leaves to the next are shared by all places.
 
@@ -359,7 +360,7 @@ Which place is open belongs to the profile (`place`), and a run knows its own. T
 **The Bay of Plenty** has rules of its own only in what stands there at the start and in its goal:
 
 - **Every block carries grown trees, and nothing is known of them.** Each is one of four kinds, all of them in every run: good roots in sour ground (2 blocks), good roots that are nearly all of one mating type (4), winter truffle on most roots (7), and hardly any roots (7). `planted` lies before season 0, and `stock` is null, as nobody knows the nursery.
-- **It has to earn back all that was put into it**, with the loan paid. The price is the first cost in the books. A loan is not earned, and neither is the money of a Lifeline. It is judged when a year closes.
+- **It has to earn back all that was put into it**, with the loan paid. The price is the first cost in the books. All income counts as earned, also from work in town, tours and hay. A loan does not, nor does the money of a Lifeline. It is judged when a year closes.
 - **No storm** is set in a summer or in the first year.
 
 Its blocks look old until something is done for them: tending, a top-up of lime or spores, but not a test. The note `rescued` says when that was. Which of the four old looks a block gets goes by its place and the age of its trees, so it gives away nothing of what is on the roots. The land turns from old to cared for once more than half of the blocks have been worked on (`framed.ts`).
@@ -370,7 +371,7 @@ Its blocks look old until something is done for them: tending, a top-up of lime 
 
 - **Once the title is up**, it fetches the whole game but the recordings, three files at a time. It goes to work only when all of them are there and match their hashes.
 - **Each release has its own cache**, and a page gets files of one release only, `index.html` too. Otherwise an older game could meet a newer save. Only a recording that has changed and is not on the phone comes to an old window from the newer release. The net is asked only when the phone has lost a file or its storage has not answered for three seconds.
-- **The pictures of the Bay of Plenty** are in a list and a cache of their own, about 1.4 MB. They are fetched once its gate is open, or when somebody goes there before that is done, and a new release brings those that have changed to whoever has them. Only the small picture on its card comes with the game. Without them its card says so and offers another try, and Gisborne never waits for them.
+- **The pictures of the Bay of Plenty** are in a list and a cache of their own, about 1.4 MB. They are fetched once its gate is open, which is the moment a run at Gisborne has won, or when somebody goes there before that is done. Its voices come after them, and a new release brings those that have changed to whoever has them. Only the small picture on its card comes with the game. Without them its card says so and offers another try, and Gisborne never waits for them.
 - **A new release** is looked for at every start, and when the player comes back to a game that last looked an hour ago or more. It takes over when the game is closed everywhere, or when the player taps "A new version is ready" on the title. It never reloads a game being played.
 - **Old caches go** at a later start, once no other window or release wants them.
 - **Without a worker**, as in some private windows, the game loads as any page does.
@@ -398,6 +399,7 @@ The pictures are modelled in Python, rendered with Blender and printed like a li
 | `press.py` | Shapes, camera, light, and the print itself |
 | `land.py` | The slab of land in four seasons, fence, irrigation, gate, and what lies on a block |
 | `trees.py` | Hazel and oak at four sizes, in four seasons |
+| `bay.py` | The Bay of Plenty: its land, hills and skies, and the old trees and ground |
 | `companions.py` | The five companions and the hired dog, Biscotti: for the hunt, and their portraits |
 | `living.py` | What moves over the orchard: the parts of the skies, clouds, small things in the air, and the companions on a walk |
 | `idle.py` | Small movements for the portraits |
@@ -531,7 +533,7 @@ What it shows:
 | Replants all, tests nothing | 0% | | |
 | Hunts and does nothing else, or does nothing at all | 0% | | |
 
-It lasts as long as Gisborne. In eight years after the first a replanted block does not earn what it costs, and those who start some blocks again won less often than those who left them.
+It lasts ten years after the first, as Gisborne does. Starting some blocks again comes out about even with leaving them, so neither is the wrong choice.
 
 **Does irrigation pay?** On hazel, yes, unless the summers are kind. This compares cash less all debts at the end, for the careful grower with and without it, over 2,400 other seeds:
 

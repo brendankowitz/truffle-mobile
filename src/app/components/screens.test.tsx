@@ -93,7 +93,7 @@ it('opens a first orchard with one tap', async () => {
 });
 it('asks twice before leaving an orchard for a new one, and goes on with the old one', async () => {
   const { game } = await title({ run: orchard({ cash: 1234 }), orchards: 1 });
-  expect(screen.getByTestId('continue')).toHaveTextContent('Spring, year 0');
+  expect(screen.getByTestId('continue')).toHaveTextContent('Spring, prep year');
   tap('start');
   expect(screen.getByTestId('start')).toHaveTextContent(/^Leave the old one\?It cannot be brought back$/);
   clock += 499;

@@ -9,6 +9,7 @@ import { apply, fits, hasFruit } from '@game/step';
 import { orchard, reach } from '../app/drive.testkit';
 import { CARD_WORDS } from './cards';
 import { CAUSES, LIFELINE_WORDS, SKY_WORDS, TALES } from './endings';
+import { whenOf } from '../app/words';
 import { PLACE_WORDS } from './places';
 import { VOICES } from './voices';
 import { EVENT_WORDS, LABEL_WORDS } from './events';
@@ -84,7 +85,7 @@ it('tells of truffle left in the ground only when there was some', () => {
 });
 it('has a name for every sky in every season, and words for every ending and cause', () => {
   for (const season of SEASONS) for (const sky of ['fair', 'dry', 'wet', 'frost', 'storm', 'still'] as const) expect(SKY_WORDS[season][sky]).toBeTruthy();
-  for (const [name, words] of [...Object.entries(PLACE_WORDS.gisborne.endings), ...Object.entries(CAUSES)]) worded(words, name);
+  for (const [name, words] of [...Object.values(PLACE_WORDS).flatMap(({ endings }) => Object.entries(endings)), ...Object.entries(CAUSES)]) worded(words, name);
 });
 it('says of sour ground only what holds however often it was limed', () => {
   const state = Object.assign(newGame(1), { season: 3 });
@@ -100,4 +101,7 @@ it('has recordings only of what a place says itself', () => {
     for (const { said, voice: spoken } of Object.values(endings)) if (spoken !== undefined) expect(said.replace(/[“”]/g, '')).toBe(VOICES[spoken]);
   }
   expect(PLACE_WORDS.gisborne).toMatchObject({ voice: 'letter', endings: { won: { voice: 'won' }, short: { voice: 'short' }, fallow: { voice: 'fallow' } } });
+});
+it('calls the year before the count by what it is for', () => {
+  expect([whenOf(3, 'gisborne'), whenOf(3, 'plenty'), whenOf(4, 'gisborne'), whenOf(43, 'plenty')]).toEqual(['Winter, prep year', 'Winter, first year', 'Spring, year 1', 'Winter, year 10']);
 });

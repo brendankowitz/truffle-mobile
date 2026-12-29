@@ -290,6 +290,11 @@ describe('the pictures of a place that is not open from the first', () => {
     await keeper(shelf, two, gone).tidy(); expect(kept(shelf)).toEqual([HILL, NEWER].sort());
     await keeper(shelf, two, gone).leave(); expect(shelf.all.size).toBe(0);
   });
+  it('bring the voices of the place with them, which nobody else fetches', async () => {
+    const shelf = new Shelf(), site = net('one'), here = keeper(shelf, { ...one, sounds: { 'sound/voice-bay-won.mp3?v=1': 'sha256-v', 'sound/voice-won.mp3?v=1': 'sha256-w' } }, site);
+    await here.keepSounds(); expect(askedOf(site)).toEqual(['sound/voice-won.mp3?v=1']); site.mockClear();
+    await here.keepPlace('bay'); expect(askedOf(site)).toEqual([HILL, TREE, 'sound/voice-bay-won.mp3?v=1']);
+  });
   it('hold up no release when they cannot be had', async () => {
     const shelf = new Shelf();
     await keeper(shelf, one, net('one')).keepPlace('bay'); await keeper(shelf, two, net('two', 'bay-tree-b.webp')).fill();

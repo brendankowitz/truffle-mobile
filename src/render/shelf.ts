@@ -17,8 +17,9 @@ export class Shelf {
   constructor(place: PlaceId = 'gisborne') { this.#place = place; }
   /** Ends the pause after a failure, while there is one. */
   #wake: () => void = () => undefined;
-  /** Says which pictures to have, and no others. They come one after another, each as soon as it can. */
-  hold(names: readonly string[]): void {
+  /** Says which pictures to have, and no others. They come one after another, each as soon as it can. What this place has no picture for is not asked for. */
+  hold(asked: readonly string[]): void {
+    const names = asked.filter((name) => this.#url(name) !== '');
     if (names.length === this.#wanted.length && names.every((name, i) => name === this.#wanted[i])) return;
     this.#wanted = names;
     // What is asked for now has not failed yet, or is worth another try.

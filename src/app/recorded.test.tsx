@@ -5,6 +5,8 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { EventId, GameState } from '@game/state';
 import { newGame } from '@game/newGame';
 import { newProfile, type Settings } from '@progress/profile';
+import { inBay } from '../../tests/balance/bay';
+import { play } from '../../tests/balance/players';
 import { VOICES, type VoiceId } from '../story/voices';
 import { App } from './App';
 import { SoundEngine } from './audio/SoundEngine';
@@ -28,22 +30,26 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); for (const remove of heard.splice(0)) remove(); document.head.innerHTML = ''; });
 async function on(run: GameState, settings: Partial<Settings> = {}): Promise<Game> {
-  const game = new Game(store({ run, settings: { ...newProfile().settings, calm: true, ...settings } }));
+  const game = new Game(store({ run, feats: { gisborne: { bestKg: 21, wins: 1 } }, settings: { ...newProfile().settings, calm: true, ...settings } }));
   render(<App game={game} />);
-  await screen.findByTestId('start');
+  await screen.findByTestId('start'); await vi.waitFor(() => { expect(game.live).toBe(true); });
   act(() => { game.goOn(); });
   return game;
 }
 const event = (id: EventId): GameState => reach((s) => s.phase === 'event' && s.event?.step === 'ask' && s.event.id === id, 2000);
+const bay = (wanted: (state: GameState) => boolean): GameState => reach(wanted, 2000, 'plenty');
+/** It takes somebody who tests the roots to win there. */
+const wonThere = (): GameState => { for (let seed = 1; seed <= 20; seed += 1) { const { state } = play(seed, inBay({}), (s) => s.phase === 'won', 'plenty'); if (state.phase === 'won') return structuredClone(state); } throw new Error('Nobody won'); };
 const MOMENTS: Readonly<Record<VoiceId, () => GameState>> = {
   letter: () => newGame(5), first: () => newGame(5), pigs: () => event('pigs'), wrong: () => event('wrong'), cabbage: () => event('cabbage'),
   lifeline: () => reach((s) => s.phase === 'lifeline'), won: () => reach((s) => s.phase === 'won', 2000), short: () => reach((s) => s.phase === 'over' && s.ending === 'short'), fallow: () => reach((s) => s.phase === 'over' && s.ending === 'fallow', 2000),
+  'plenty-letter': () => newGame(5, undefined, 'plenty'), 'plenty-won': () => wonThere(), 'plenty-short': () => bay((s) => s.ending === 'short'), 'plenty-fallow': () => bay((s) => s.ending === 'fallow'),
 };
 const spoken = (): string[] => said.mock.calls.map(([line]) => line), bare = (text: string): string => text.replace(/\s/g, '');
 
 it.each(Object.keys(MOMENTS) as VoiceId[])('has a voice say what stands on the sheet, to the letter, and once: %s', async (id) => {
   const game = await on(MOMENTS[id]());
-  if (id === 'letter') act(() => { game.begin(); });
+  if (id === 'letter' || id === 'plenty-letter') act(() => { game.begin(); });
   if (id === 'first') act(() => { game.firstEver = true; game.lift(); });
   expect(spoken()).toEqual([id]);
   expect(bare(screen.getByRole('dialog').textContent)).toContain(bare(VOICES[id]));
