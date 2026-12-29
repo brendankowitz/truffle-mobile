@@ -112,6 +112,8 @@ Three checks guard the first layer. ESLint refuses imports from every other laye
 | `src/progress/profile.ts` | What is saved, and how a save from an older version is read |
 | `src/app/Game.ts` | Screens, saves, sound, and what the player is holding |
 | `src/app/advice.ts` | The one line of advice above the panels |
+| `src/app/works.ts` | The jobs that can be held over the blocks, and straw among them, with what each costs |
+| `src/app/components/Water.tsx` | The water panel, at a place where water is bought |
 | `src/app/pages.ts` | When each page of the Almanac turns up |
 | `src/app/camera.ts`, `wild.ts` | The moments of the camera in time, and the pictures of the wild animals |
 | `src/app/alive.ts`, `life.ts` | Portraits that move, see "The portraits" |
@@ -616,7 +618,7 @@ What it shows:
 
 It lasts ten years after the first, as Gisborne does. Starting four blocks again comes out about even with leaving them. More does not: six won 40% of 400 orchards, and eight 24%. Over 1,200 orchards four and none both earn back $31,000 on average, and win 84% and 88% of the time. By year 8 it would be 26% and 41%.
 
-**North Canterbury**, 600 orchards each, from `REPORT=1`. Its rules are built, and its pictures are in the build in a list of their own that no phone fetches yet. Its screens are not, so it is not in `PLACE_IDS`, and only tests can open it. Water is bought there each spring, before anybody knows the summer. The players are in `tests/balance/canterbury.ts`. They never lime, and buy from year 4 or 6 on, but for those who always buy three lots, who do so from year 1. The money is cash less the loan and what Ferris is owed.
+**North Canterbury**, 600 orchards each, from `REPORT=1`. Its rules are built, and its pictures are in the build in a list of their own that no phone fetches yet. Its screens for spring and summer are built, and those of the evening and the end are not, so it is not in `PLACE_IDS`, and only tests can open it, or `ORCHARDS=all npm run dev`, which puts every place on that list while it serves the page. A build takes the same switch, and nothing of it is in a build without it. Water is bought there each spring, before anybody knows the summer. The players are in `tests/balance/canterbury.ts`. They never lime, and buy from year 4 or 6 on, but for those who always buy three lots, who do so from year 1. The money is cash less the loan and what Ferris is owed.
 
 | Player | Wins | Needs the Lifeline | Money at the end |
 |---|---|---|---|

@@ -1,6 +1,6 @@
 /** Whatever wants an answer before the work goes on. */
 import { useEffect, useRef, useState, type ReactElement } from 'react';
-import { goalKgOf, LIFELINES, seasonOf, yearOf, type Lifeline, type PlaceId } from '@game/content';
+import { goalKgOf, LIFELINES, PLACES, seasonOf, yearOf, type Goal, type Lifeline, type PlaceId } from '@game/content';
 import { BOX, isCard } from '@game/cards';
 import { canChoose, LABELS } from '@game/events';
 import { readPh, isFound } from '@game/ground';
@@ -39,10 +39,11 @@ export function Sheets({ game, state }: Props): ReactElement | null {
 }
 
 function Letter({ game, state }: Props): ReactElement {
+  const aim: Goal = PLACES[state.place].goal;
   return (
     <Sheet title="Trufflewick is yours" name="letter">
       <Picture name="gate-old" place={state.place} className="gate" />{PLACE_WORDS[state.place].opening.map((line) => <p key={line}>{line}</p>)}
-      <p className="goal">{goalKgOf(state.place) === null ? <>By the end of the last winter the orchard has to have <b>earned back all you put into it</b>, its price too, and the <b>loan has to be paid back</b>. It is counted when each winter ends.</> : <>One winter with <b>{goalKgOf(state.place)} kg</b> of black truffle, and the <b>loan paid back</b>.</>}</p>
+      <p className="goal">{goalKgOf(state.place) === null ? <>By the end of the last winter the orchard has to have <b>earned back all you put into it</b>, its price too, and the <b>loan has to be paid back</b>. It is counted when each winter ends.</> : <>{aim.kind === 'winters' ? <><b>Two winters</b>, whichever they are, with</> : 'One winter with'} <b>{goalKgOf(state.place)} kg</b> of black truffle, and the <b>loan paid back</b>.</>}</p>
       <button type="button" className="go whole" data-testid="letter" onClick={() => { game.readLetter(); }}>Walk in</button>
     </Sheet>
   );

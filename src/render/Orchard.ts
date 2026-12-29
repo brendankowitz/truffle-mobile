@@ -5,7 +5,7 @@ import { expectedPh } from '@game/ground';
 import type { Block, GameState } from '@game/state';
 import type { Art } from './art';
 import { Heavens } from './Heavens';
-import { growthOf, isWild, sizeOf, tileOf, treeOf, wildLand } from './framed';
+import { coverOf, growthOf, isParched, isWild, sizeOf, tileOf, treeOf, wildLand } from './framed';
 import { BACK_TO_FRONT, fitOf, goesUnder, HALF, limeOn, perchOf, placeOf, rootsOf, type Perch, type Point, type Room } from './layout';
 import { Life, type Moment } from './life';
 import { Passing } from './Passing';
@@ -77,12 +77,18 @@ function halves(fence: Sprite): readonly [Sprite, Sprite] {
   return [part(0, cut), part(cut, frame.width)];
 }
 
+/** Where a pond lies: in the strip before the blocks on the right. */
+const POND = { x: -53, y: 117 };
+/** What a dry summer does to the leaves, over whatever the season has made of them. A full tree hides the ground it stands on. */
+const PARCHED = 0xb98f6c;
+/** Whether pipes lie between the blocks. Where water is bought, somebody laid them long ago. */
+const hasPipes = ({ irrigation, water }: GameState): boolean => irrigation || water !== null;
 export class Orchard {
   readonly view = new Container();
   readonly #art: Art;
   readonly #life: Life; readonly #heavens: Heavens; readonly #passing: Passing;
   readonly #world = new Container();
-  readonly #land = new Sprite(); readonly #oldLand = new Sprite(); readonly #fence: readonly Sprite[]; readonly #leaf: Sprite; readonly #pipes: Sprite; readonly #gate: Sprite;
+  readonly #land = new Sprite(); readonly #oldLand = new Sprite(); readonly #fence: readonly Sprite[]; readonly #leaf: Sprite; readonly #pipes: Sprite; readonly #gate: Sprite; readonly #pond = new Sprite();
   readonly #plots: Plot[] = [];
   /** The rain before the land, and what of it falls in the distance, behind the land. */
   readonly #weather = new Graphics(); readonly #distance = new Graphics();
@@ -136,9 +142,9 @@ export class Orchard {
     this.#gate.scale.set(0.62 / 3); this.#gate.position.set(-24, 166);
     this.#passing = new Passing(art, trees);
     const { shadows, air, front } = this.#passing;
-    this.#world.addChild(this.#land, this.#oldLand, this.#shade, this.#pipes, this.#passing.clouds, this.#passing.back, back, floor, trees, shadows, marks, far, this.#passing.gate, near, this.#leaf, this.#gate, front, air, this.#puffLayer, swarms, labels);
+    this.#world.addChild(this.#land, this.#oldLand, this.#shade, this.#pipes, this.#pond, this.#passing.clouds, this.#passing.back, back, floor, trees, shadows, marks, far, this.#passing.gate, near, this.#leaf, this.#gate, front, air, this.#puffLayer, swarms, labels);
     this.view.addChild(this.#heavens.view, this.#distance, this.#world, this.#weather);
-    this.#lit = [this.#heavens.view, this.#land, this.#oldLand, this.#pipes, this.#passing.clouds, this.#passing.back, ...this.#fence, floor, trees, this.#passing.gate, this.#gate, front, air];
+    this.#lit = [this.#heavens.view, this.#land, this.#oldLand, this.#pipes, this.#pond, this.#passing.clouds, this.#passing.back, ...this.#fence, floor, trees, this.#passing.gate, this.#gate, front, air];
     // Not only the ticker draws: a canvas of another size is drawn at once.
     this.#world.onRender = () => { this.#drawn = { x: this.#world.x, y: this.#world.y, scale: this.#world.scale.x }; };
   }
@@ -177,7 +183,8 @@ export class Orchard {
     this.#heavens.draw(season, moment.sun, seconds, turns, scene.title);
     this.#art.dress(this.#leaf, moment.walker?.gate === true ? 'fence-gate-open' : 'fence-gate-shut');
     for (const fence of this.#fence) { fence.visible = state.fence; fence.alpha = look.below ? 0.35 : 1; }
-    this.#pipes.visible = state.irrigation; this.#pipes.alpha = look.below ? 0.5 : 1;
+    const laid = hasPipes(state); this.#pond.visible = state.water?.pond === true; if (this.#pond.visible) { this.#art.dress(this.#pond, state.water?.full === true ? 'pond-full' : 'pond-empty'); this.#pond.position.copyFrom(POND); this.#pond.alpha = look.below ? 0.5 : 1; }
+    this.#pipes.visible = laid; this.#pipes.alpha = look.below ? 0.5 : 1;
     this.#art.dress(this.#gate, state.firstTruffle === null ? 'gate-old' : 'gate-new'); this.#gate.scale.set(0.62 / 3);
     this.#ground(look.below);
     this.#light(moment.sun.tint);
@@ -213,10 +220,11 @@ export class Orchard {
   #plot(state: GameState, block: Block, look: Look, { show }: Moment): void {
     const plot = this.#plots[block.id];
     if (plot === undefined) return;
-    const { below } = look, { known } = block, change = show?.trees[block.id], tile = change === undefined ? tileOf(block, state.season) : 'tile-planted', size = show?.size ?? sizeOf(block, state.season), tree = change === undefined ? treeOf(block, state.season) : change.now, growth = change === undefined ? growthOf(block, state.season) : 1, open = look.open === null || look.open.includes(block.id), marked = look.marked.includes(block.id), chosen = look.chosen === block.id, focused = look.focused === block.id, done = below ? undefined : look.searched.get(block.id), searched = done !== undefined;
+    const { below } = look, { known } = block, change = show?.trees[block.id], tile = change === undefined ? coverOf(state, block) ?? tileOf(block, state.season) : 'tile-planted', size = show?.size ?? sizeOf(block, state.season), tree = change === undefined ? treeOf(block, state.season) : change.now, growth = change === undefined ? growthOf(block, state.season) : 1, open = look.open === null || look.open.includes(block.id), marked = look.marked.includes(block.id), chosen = look.chosen === block.id, focused = look.focused === block.id, done = below ? undefined : look.searched.get(block.id), searched = done !== undefined;
+    const parched = change === undefined && isParched(state, block);
     const mid = known.roots === null ? 0 : (known.roots.lo + known.roots.hi) / 2, bad = known.rival !== null && known.rival.hi > 0, acid = expectedPh(block, state.season), ph = acid === null ? '' : `${(known.ph?.added ?? 0) > 0 ? '~' : ''}${acid.toFixed(1)}`;
     const lime = look.lime === null ? { of: 0, left: 0 } : limeOn(block, look.lime, state.season);
-    const shown = [below, tile, tree, growth, block.brule, block.flies, open, marked, chosen, searched, done, focused, look.clues, look.open === null, lime.of, lime.left, block.limed, mid, bad, ph, change?.was].join();
+    const shown = [below, tile, tree, growth, block.brule, block.flies, open, marked, chosen, searched, done, focused, look.clues, look.open === null, lime.of, lime.left, block.limed, mid, bad, ph, change?.was, parched].join();
     if (shown !== plot.shown) {
       plot.shown = shown;
       plot.tile.visible = !below && tile !== null; if (tile !== null) this.#art.dress(plot.tile, tile);
@@ -226,6 +234,7 @@ export class Orchard {
       // About the point that it stands on, so that its foot and its shadow stay where they are.
       plot.stand.scale.set(growth);
       plot.tree.visible = tree !== null; if (tree !== null) this.#art.dress(plot.tree, tree);
+      plot.tree.tint = parched ? PARCHED : 0xffffff;
       plot.gone.visible = change !== undefined && change.was !== null; if (change !== undefined && change.was !== null) this.#art.dress(plot.gone, change.was);
       plot.stand.alpha = below ? 0.09 : look.clues === 'plain' ? 0.22 : look.open !== null && !marked ? 0.72 : 1;
       plot.roots.visible = below && known.roots !== null; const roots = rootsOf(mid); this.#art.dress(plot.roots, roots.name); plot.roots.tint = roots.tint;
@@ -301,11 +310,11 @@ export class Orchard {
       // As large as it is drawn, which is by its growth too.
       const w = tree.width * stand.scale.x, h = tree.height * stand.scale.y, box = { x: at.x - tree.anchor.x * w, y: at.y - tree.anchor.y * h, w, h }, size = sizeOf(block, state.season);
       return h < 16 ? [] : [(ahead) => crownOf(box, this.#bent(id, size, ahead), at.y)];
-    }), others = [...(state.irrigation ? [TANK] : []), ...standing(this.#art.place)];
+    }), others = [...(hasPipes(state) ? [TANK] : []), ...standing(this.#art.place)];
     return { x, y, scale, stands: (ahead) => [...crowns.map((crown) => crown(ahead)), ...others] };
   }
   #showerOf(state: GameState, kind: Kind, away: boolean, wind: 1 | -1): Shower {
-    const { w, h } = this.#room, { x, y, scale } = fitOf(this.#room), found = [w, h, x, y, scale, kind, away, wind, this.still, this.surfaces, state.irrigation, Math.floor(this.#time)];
+    const { w, h } = this.#room, { x, y, scale } = fitOf(this.#room), found = [w, h, x, y, scale, kind, away, wind, this.still, this.surfaces, hasPipes(state), Math.floor(this.#time)];
     if (this.#shower === null || found.some((one, i) => one !== this.#found[i])) { this.#found = found; this.#shower = { w, h, kind, surfaces: this.still ? [] : this.surfaces, ground: away || this.still ? null : this.#standing(state), wind }; }
     return this.#shower;
   }

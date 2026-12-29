@@ -439,3 +439,15 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 .ticks i { display: inline-block; width: 1.2em; font-style: normal; font-weight: 900; }
 .album article { padding: 10px 0; border-top: 2px solid var(--shade); }
 .album h4 { margin: 0 0 6px; font-size: calc(18px * var(--k)); }
+
+/* Water where it is bought. */
+.water .aside { line-height: 1.2; }
+.water .picks b { white-space: nowrap; }
+.water .row > .go { padding-inline: 6px !important; }
+.tw .water .top small b { display: inline; font: inherit; font-weight: 800; }
+.tw .holding.water { gap: 4px; }
+.water .row > .dim { flex: 1 1 0; width: auto; }
+.water .drinks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.water .drinks > div { display: block; padding: 4px 6px; border-radius: 9px; background: var(--shade); text-align: center; }
+.drinks dt { color: var(--quiet); font-size: calc(13px * var(--k)); }
+.water .drinks dd { margin: 0; text-align: center; font-weight: 800; }

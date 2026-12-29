@@ -1,5 +1,5 @@
 /** How the baked pictures were cut, and where their own point lies. */
-import { SEASONS, type Season } from '@game/content';
+import { SEASONS, yearOf, type Season } from '@game/content';
 import { ageOf, isFound, isUntouched } from '@game/ground';
 import type { Block, GameState } from '@game/state';
 import frames from '../../design/art/frames.json';
@@ -9,10 +9,11 @@ export const FRAMES = frames as unknown as Readonly<Record<string, readonly [num
 
 /** Pixels in a picture for one on the board, and the point that stands on the board's own. */
 interface Kind { readonly fine: number; readonly x: number; readonly y: number }
-const LAND: Kind = { fine: 2, x: 250, y: 236 }, TILE: Kind = { fine: 3, x: 46, y: 30 }, TREE: Kind = { fine: 3, x: 52, y: 82 }, HUNT: Kind = { fine: 3, x: 75, y: 150 };
+const LAND: Kind = { fine: 2, x: 250, y: 236 }, TILE: Kind = { fine: 3, x: 46, y: 30 }, TREE: Kind = { fine: 3, x: 52, y: 82 }, HUNT: Kind = { fine: 3, x: 75, y: 150 }, POND: Kind = { fine: 3, x: 46, y: 32 };
 export function kindOf(name: string): Kind {
   if (/^(land|fence|irrigation)/.test(name)) return LAND;
   if (/^(tile|brule)/.test(name)) return TILE;
+  if (name.startsWith('pond')) return POND;
   if (name.startsWith('gate')) return { fine: 3, x: 75, y: 84 };
   if (name.startsWith('roots')) return { fine: 4, x: 46, y: 38 };
   return name.startsWith('hunt') ? HUNT : TREE;
@@ -33,6 +34,10 @@ export function growthOf(block: Block, season: number): number {
   const age = ageOf(block, season), { from, steps } = GROWTH[sizeOf(block, season)] ?? { from: 0, steps: [] }, own = 1 - ((block.id * 7) % 5) * 0.01;
   return own * (isFound(block) ? 0.88 + 0.012 * Math.min(10, age - ageOf(block, 0)) : steps[Math.min(age - from, steps.length - 1)] ?? 1);
 }
+/** Whether last summer left a block dry, where water is bought. It is to be seen until the next spring. */
+export const isParched = ({ water, season }: Pick<GameState, 'water' | 'season'>, { tree, thirsty }: Block): boolean => water !== null && tree !== null && thirsty && water.summers.at(-1)?.year === yearOf(season);
+/** What lies on a block where water is bought: straw, or earth that has cracked. */
+export const coverOf = (state: Pick<GameState, 'water' | 'season'>, block: Block): string | null => (state.water?.straw.includes(block.id) === true && block.tree !== null ? 'tile-straw' : isParched(state, block) ? 'tile-dry' : null);
 export function tileOf(block: Block, season: number): string | null {
   if (isUntouched(block)) return `tile-old-${SEASONS[season % 4] ?? 'spring'}`;
   if (block.tree !== null) return !block.tended && ageOf(block, season) >= 1 && season % 4 !== 0 && season % 4 !== 3 ? 'tile-weedy' : 'tile-planted';
