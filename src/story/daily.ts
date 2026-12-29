@@ -5,7 +5,7 @@ import type { Person } from './people';
 
 /** What somebody says at the end of it. Biscotti has a card, as a dog that says more than it lets on. */
 export const DAILY_LINES: Readonly<Record<Went, { readonly who: Person | 'biscotti'; readonly line: string }>> = {
-  poor: { who: 'biscotti', line: 'She found them. She did mention it.' },
+  poor: { who: 'biscotti', line: 'She had a few more to mention.' },
   fair: { who: 'pip', line: 'A fair morning. The ground keeps the rest.' },
   good: { who: 'okafor', line: 'I should like to see this in an orchard.' },
   best: { who: 'ferris', line: 'I would have started on the left, but well done.' },
