@@ -549,6 +549,7 @@ Music and voices are recordings, MP3 files in `public/sound`. Each of them may b
 |---|---|
 | `music-title` | The title, with the card of Gisborne in the middle, or of a place that is locked or has no song |
 | `music-plenty` | The title, with the card of the Bay of Plenty in the middle |
+| `music-canterbury` | The title, with the card of North Canterbury in the middle |
 | `music-warm`, `music-cold` | The orchard in spring and summer, and in autumn and winter |
 | `music-hunt` | A morning with a dog or a pig, and a lesson |
 | `music-won` | The end of a run that was won. There is no such file yet |
