@@ -54,6 +54,8 @@ export class Keeper {
   get version(): string { return this.#release.version; }
   /** The places whose pictures are being fetched. */
   readonly #keeping = new Map<string, Promise<void>>();
+  /** What the names of those pictures begin with that are wanted before the others, as they are on the screen now. */
+  first = '';
   constructor(scope: string, release: Release, caches: CacheStorage, fetcher: typeof fetch) {
     this.#scope = new URL(scope);
     this.#release = release;
@@ -108,8 +110,11 @@ export class Keeper {
   async #keepPlace(place: string): Promise<void> {
     try {
       const cache = await this.#caches.open(this.#places), had = new Set((await cache.keys()).map(({ url }) => url)), files = Object.hasOwn(this.#release.places ?? {}, place) ? this.#release.places?.[place] : undefined;
-      for (const [file, integrity] of Object.entries(files ?? {})) {
-        if (had.has(this.#url(file))) continue;
+      const left = Object.entries(files ?? {}).filter(([file]) => !had.has(this.#url(file)));
+      // Looked up before each one, as another animal can come by while they are on their way.
+      const next = (): (typeof left)[number] | undefined => left.splice(Math.max(0, left.findIndex(([file]) => file.startsWith(`assets/${this.first}`))), 1)[0];
+      for (let one = next(); one !== undefined; one = next()) {
+        const [file, integrity] = one;
         const picture = this.#get(file, integrity), found = place === LOOSE ? await picture.catch(() => null) : await picture;
         if (found !== null) await cache.put(this.#url(file), found);
       }

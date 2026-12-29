@@ -31,6 +31,8 @@ export class Offline {
   /** Whether music and voices are wanted, and the worker that was told so since there was a net. */
   #sounds = false;
   #told: ServiceWorker | null = null;
+  /** What the names of the pictures begin with that are wanted first. */
+  #first = '';
   /** The places whose pictures are wanted, and those that a worker was told of since there was a net. */
   readonly #places = new Set<string>(); #toldOf: { readonly worker: ServiceWorker; readonly places: Set<string> } | null = null;
   readonly #watchers = new Set<() => void>();
@@ -74,12 +76,14 @@ export class Offline {
     const worker = this.#registration?.active ?? null;
     if (worker !== null && worker !== this.#told) { this.#told = worker; worker.postMessage('keep sounds'); }
   }
-  /** Has the worker fetch the pictures of a place that is open, so that it can be played without a net. It is told each time, as it does not say whether it could, and it fetches only what is not here. */
-  keepPlace(place: string): void { this.#places.add(place); this.#toldOf?.places.delete(place); this.#keepPlaces(); }
+  /** Has the worker fetch the pictures of a place that is open, so that it can be played without a net, and those whose names begin with `first` before the others. It is told each time, as it does not say whether it could, and it fetches only what is not here. */
+  keepPlace(place: string, first = ''): void { this.#first = first === '' ? this.#first : first; this.#places.add(place); this.#toldOf?.places.delete(place); this.#keepPlaces(); }
   #keepPlaces(): void {
     const worker = this.#registration?.active ?? null;
     if (worker === null) return;
     if (this.#toldOf?.worker !== worker) this.#toldOf = { worker, places: new Set() };
+    // By itself, as a worker of an earlier release does not know it.
+    if (this.#first !== '' && [...this.#places].some((place) => this.#toldOf?.places.has(place) !== true)) worker.postMessage(`first ${this.#first}`);
     for (const place of this.#places) if (!this.#toldOf.places.has(place)) { this.#toldOf.places.add(place); worker.postMessage(`keep place ${place}`); }
   }
   async #see(): Promise<void> {

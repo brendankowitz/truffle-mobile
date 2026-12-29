@@ -52,6 +52,16 @@ it('does not keep a click for itself after a scroll, which has none', () => {
   now += 1000; send('pointercancel'); now += 500; send('click');
   expect(clicked).toHaveBeenCalledOnce();
 });
+it('gives nobody the click of a press on the land, however long the finger was down', () => {
+  const land = document.body.appendChild(document.createElement('div')), tapped = vi.fn(); land.dataset['land'] = ''; land.addEventListener('click', tapped);
+  const on = (what: Element, type: string): void => { const event = new MouseEvent(type, { bubbles: true, cancelable: true, detail: type === 'click' ? 1 : 0 }); Object.defineProperty(event, 'timeStamp', { value: now }); what.dispatchEvent(event); };
+  for (const held of [40, 2_000]) { on(land, 'pointerdown'); now += held; on(land, 'pointerup'); on(button, 'click'); expect(clicked).not.toHaveBeenCalled(); }
+  // What a screen reader sends has no finger to it.
+  on(land, 'pointerdown'); send('click'); expect(clicked).toHaveBeenCalledOnce(); clicked.mockClear();
+  // A tap on the button itself is one again at once, and the land still has its own.
+  tap(); expect(clicked).toHaveBeenCalledOnce(); on(land, 'pointerdown'); on(land, 'pointerup'); on(land, 'click'); expect(tapped).toHaveBeenCalledOnce();
+  land.remove();
+});
 it('is not stuck when the end of a press never comes', () => { slips.changed(); send('pointerdown'); now += 900; send('click'); send('click'); expect(clicked).toHaveBeenCalledOnce(); });
 
 it('holds back Space that goes down inside it and comes up after', () => {

@@ -1,10 +1,11 @@
 /** The only way the game moves on: one command from the player at a time. There is no clock. */
 import { CARDS, COMPANION_NAMES, deal, isCard, newDog, readRoots } from './cards';
 import { isWhole } from './check';
-import { BLOCKS, COSTS, CONTRACTS, FENCE, GROUND, IRRIGATION, isCompanion, JOBS, LABOUR, lastSeasonOf, LIFELINES, OFF_FARM, PLACES, PUPPY, SALE, seasonOf, STOCKS, TOUR, TREES_A_BLOCK, yearOf, type Companion, type JobId, type Lifeline, type Place, type Season, type Stock, type Tree } from './content';
+import { BLOCKS, COSTS, CONTRACTS, FENCE, GROUND, IRRIGATION, isCompanion, JOBS, LABOUR, lastSeasonOf, LIFELINES, OFF_FARM, PLACES, PUPPY, SALE, seasonOf, STOCKS, TOUR, TREES_A_BLOCK, yearOf, type Companion, type JobId, type Lifeline, type Place, type Season, type Stock, type Thing, type Tree } from './content';
 import { findRate, NATURE, playWith, teach } from './dog';
 import { answer, begin, canChoose, happens, LABELS } from './events';
 import { cropOf, growGround, note, phShare, readPh, showFlies, spread, isUntouched } from './ground';
+import { addBox, farmEnds, farmOpens, graze, settleOn, stock, stormBill, takeHoney } from './farm';
 import { GRADES, type HuntResult } from './hunt';
 import { closeYear, creditLeft, goalMet, seasonCosts, sell, tourPays } from './money';
 import { photograph, visits } from './photo';
@@ -30,6 +31,16 @@ export type Command =
   | { readonly type: 'sell' }
   /** The animal that is here is photographed, or lost: in which moment the step nearer was taken, and in which the picture. */
   | { readonly type: 'photo'; readonly nearer: number | null; readonly at: number | null }
+  /** Puts something on one of the two places beside the orchard, in place of what is there, or clears it. */
+  | { readonly type: 'place'; readonly at: number; readonly what: Thing | null }
+  /** Room for the bees, when they are crowded. */
+  | { readonly type: 'box' }
+  /** The frames that are taken, and the rest stay with the bees. */
+  | { readonly type: 'honey'; readonly take: readonly number[] }
+  /** How many jars are kept for the winter. The others are sold. */
+  | { readonly type: 'shelf'; readonly keep: number }
+  /** Where the sheep go this spring. */
+  | { readonly type: 'graze'; readonly blocks: readonly number[] }
   | { readonly type: 'end' }
   /** `who` is for the box by the road alone, as it is for a puppy. */
   | { readonly type: 'card'; readonly pick: number; readonly who?: Companion }
@@ -108,9 +119,10 @@ function endSeason(state: GameState): void {
   state.tale = [];
   if (season === 'winter' && state.signed > 0) { state.tale.push(hasFruit(state) ? 'unharvested' : 'barren'); sell(state); }
   if (season === 'summer') { state.dryYear = state.sky === 'dry'; state.perks.forecast = null; }
-  if (state.season === state.storm) { state.tale.push('bigStorm'); book(state, 'Storm repairs', -5_000); }
-  else if (state.sky === 'storm') { state.tale.push('storm'); book(state, 'Storm repairs', -500); }
+  if (state.season === state.storm) { state.tale.push('bigStorm'); book(state, 'Storm repairs', -stormBill(state, 5_000)); }
+  else if (state.sky === 'storm') { state.tale.push('storm'); book(state, 'Storm repairs', -stormBill(state, 500)); }
   const rings = state.blocks.filter(({ brule }) => brule).length;
+  farmEnds(state);
   growGround(state);
   const now = state.blocks.filter(({ brule }) => brule).length;
   if (now > rings) state.tale.push(rings === 0 ? 'firstRing' : 'rings');
@@ -156,6 +168,7 @@ function open(state: GameState): void {
   }
   const event = happens(state);
   if (event !== null) begin(state, event);
+  farmOpens(state);
   visits(state);
 }
 
@@ -264,6 +277,11 @@ export function apply(state: GameState, command: Command): void {
     case 'hunted': if (phase === 'hunt') hunted(state, command.result); return;
     case 'sell': if (phase === 'work' && state.crop !== null) market(state); return;
     case 'photo': if (phase === 'work') photograph(state, command); return;
+    case 'place': if (phase === 'work') settleOn(state, command.at, command.what); return;
+    case 'box': if (phase === 'work') addBox(state); return;
+    case 'honey': if (phase === 'work') takeHoney(state, command.take); return;
+    case 'shelf': if (phase === 'work') stock(state, command.keep); return;
+    case 'graze': if (phase === 'work') graze(state, command.blocks); return;
     case 'end': if (phase === 'work') endSeason(state); return;
     case 'card': { const { pick, who = 'mudge' } = command, id = state.cards[pick]; if (phase !== 'evening' || id === undefined || !isCard(id) || (id === 'puppy' && !isCompanion(who))) return; CARDS[id].play(state, who); state.cards = []; nextSeason(state); return; }
     case 'lifeline':

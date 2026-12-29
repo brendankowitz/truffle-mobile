@@ -9,7 +9,11 @@ export function useRoom(game: Game, top: RefObject<HTMLElement | null>, bottom: 
       const head = top.current?.getBoundingClientRect().bottom ?? 0, dock = bottom.current, floor = dock?.parentElement?.getBoundingClientRect().bottom ?? 0;
       top.current?.parentElement?.style.setProperty('--head', `${head}px`);
       // The advice stands up above the dock, and is the first thing in it.
-      game.room(head, dock === null ? 0 : floor - Math.min(dock.getBoundingClientRect().top, (dock.firstElementChild ?? dock).getBoundingClientRect().top), near);
+      const covers = (): number => (dock === null ? 0 : floor - Math.min(dock.getBoundingClientRect().top, (dock.firstElementChild ?? dock).getBoundingClientRect().top)), all = covers(), tile = dock?.querySelector<HTMLElement>('.tile.yard') ?? null;
+      // What goes with the tile that stands in for the farm stand is seen by taking it away: the panel has a least height, so the tile's own is not the answer, and two pixels out would have it come and go for ever.
+      let spare = 0;
+      if (tile !== null && tile.getClientRects().length > 0) { tile.style.display = 'none'; spare = all - covers(); tile.style.display = ''; }
+      game.room(head, all, near, spare);
     };
     measure();
     if (typeof ResizeObserver === 'undefined') return;

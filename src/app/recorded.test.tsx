@@ -141,3 +141,9 @@ it('offers to turn off what there is, and says who made it', async () => {
   settings();
   expect(row('Music')).toBeNull(); expect(row('Voices')).not.toBeNull();
 });
+it('asks for no song of a title that nobody sees, and anew once it is seen, but leaves one that plays, and that of a run', async () => {
+  const see = vi.spyOn(document, 'visibilityState', 'get'), turn = (how: 'hidden' | 'visible'): void => { see.mockReturnValue(how); act(() => { document.dispatchEvent(new Event('visibilitychange')); }); }, plays = vi.spyOn(SoundEngine.prototype, 'musical', 'get').mockReturnValue(false), game = await on(newGame(5));
+  turn('hidden'); expect(music.mock.lastCall?.[0]).not.toBeNull(); turn('visible'); act(() => { game.title(); }); expect(music.mock.lastCall).toEqual([expect.any(String), 300]);
+  turn('hidden'); expect(music.mock.lastCall?.[0]).toBeNull(); turn('visible'); expect(music.mock.lastCall).toEqual([expect.any(String), 300]);
+  plays.mockReturnValue(true); turn('hidden'); expect(music.mock.lastCall?.[0]).not.toBeNull(); see.mockRestore(); plays.mockRestore();
+});
