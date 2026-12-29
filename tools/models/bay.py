@@ -155,16 +155,19 @@ def sky(out, season):
     hills = np.zeros((SKY_H, SKY_W, 4)); rough = np.random.default_rng(6)
     for i, (y0, amp, tall) in enumerate(((372, 46, 5), (492, 40, 8), (640, 34, 12))):
         ridge = y0 + amp * (np.sin(x / (230 + 40 * i) + i * 2.4 + 2.2) + .30 * np.sin(x / (61 + 9 * i) + i) + .12 * np.sin(x / 23 + i * 2))
-        slope = smooth(.04, .20, press._wobble(SKY_H, SKY_W, 150 + 40 * i, 21 + i) + .35 * np.sin((xx * .9 + yy * 1.6) / (105 + 20 * i) + i * 2) - .06)
+        patch = press._wobble(SKY_H, SKY_W, 150 + 40 * i, 21 + i) + .35 * np.sin((xx * .9 + yy * 1.6) / (105 + 20 * i) + i * 2) - .18 + press._wobble(SKY_H, SKY_W, 11 + 3 * i, 31 + i) * .05
         # Crowns of all sizes stand along the forest, and none along the pasture.
         crowns, at = np.zeros(SKY_W), -10.0
         while at < SKY_W:
             wide = rough.uniform(.7, 2.0) * tall; crowns = np.maximum(crowns, rough.uniform(.5, 1.1) * tall * np.sqrt(np.clip(1 - ((x - at) / wide) ** 2, 0, 1))); at += wide * rough.uniform(.8, 1.5)
-        open_ = slope[np.clip(ridge + 14, 0, SKY_H - 1).astype(int), np.arange(SKY_W)]
-        below = yy - (ridge - crowns * (1 - open_))[None, :]; slope = np.maximum(slope, smooth(6, 60, below + wob * 34 + 14 * np.sin(xx / 37))) if i == 2 else slope; wood = far * (1 - i / 2) + near * (i / 2); grass_ = wood * (.35 - .1 * i) + field * (.65 + .1 * i)
+        open_ = smooth(-.05, .05, patch[np.clip(ridge + 14, 0, SKY_H - 1).astype(int), np.arange(SKY_W)])
+        below = yy - (ridge - crowns * (1 - open_))[None, :]; patch = np.maximum(patch, (below + wob * 34 + 14 * np.sin(xx / 37) - 33) / 200) if i == 2 else patch
+        # How far it is to where forest and pasture meet. A line goes along there, as round everything else.
+        far_off = patch / np.maximum(np.hypot(*np.gradient(patch)), 1e-3); slope = smooth(-1, 1, far_off); rim = smooth(2.6, 1, np.abs(far_off))[..., None] * (.30, .45, .60)[i]
+        wood = far * (1 - i / 2) + near * (i / 2); grass_ = wood * (.35 - .1 * i) + field * (.65 + .1 * i)
         cut = np.sin((yy * .9 + xx * (.35 if i % 2 else -.35) + wob * 16) * math.tau / 15)
         lines = (smooth(-.1, .15, cut - .35 - below / 520) * (1 - slope) + smooth(-.1, .15, cut - .85) * slope)[..., None] * (.14, .22, .26)[i]
-        body = (wood * (1 - slope[..., None]) + grass_ * slope[..., None]) * (1 - lines) + ink_ * lines
+        body = (wood * (1 - slope[..., None]) + grass_ * slope[..., None]) * (1 - lines) + ink_ * lines; body = body * (1 - rim) + ink_ * rim
         # The mist is cut like all the rest: in strokes that lie level.
         depth = (60, 78, 150)[i] * (.80, .85, 1.25)[i] * (1.8 - .8 * much); veil = smooth(.30, .70, below / depth + np.sin((yy + wob * 20) * math.tau / 13) * .16 + wob * .22 - .10)[..., None] * (.92, .88, .62)[i] * much
         body = body * (1 - veil) + white * veil
