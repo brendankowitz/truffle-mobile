@@ -72,7 +72,7 @@ export class Game {
   visit: 'card' | Camera | null = null;
   /** What is open of the farm: all of it, one of its places, or a question. */
   beside: Beside | null = null;
-  /** The questions that were put off, each with its season. */
+  /** The questions that were put off, each with its run and its season. */
   readonly #putOff = new Set<string>();
   /** The visit whose pictures were asked for, and the one that has them. */
   #called: number | null = null; #came: number | null = null;
@@ -318,7 +318,7 @@ export class Game {
     // A run that has won and was never closed is counted now, as nobody will see the end of it.
     const left = openRun(this.profile);
     if (left?.won === true && left.phase !== 'over') this.profile = withFeats(this.profile, left);
-    this.state = newGame(freshSeed(), this.profile.carry, this.profile.place); this.profile = { ...this.profile, orchards: this.profile.orchards + 1 }; this.tab = 'ground'; this.letter = true; this.sound('season'); if (this.#save()) { this.#untouched = false; this.#go('play'); }
+    this.#putOff.clear(); this.state = newGame(freshSeed(), this.profile.carry, this.profile.place); this.profile = { ...this.profile, orchards: this.profile.orchards + 1 }; this.tab = 'ground'; this.letter = true; this.sound('season'); if (this.#save()) { this.#untouched = false; this.#go('play'); }
   }
   goOn(): void {
     if (!this.#enter()) return;
@@ -455,10 +455,11 @@ export class Game {
   // ---------------------------------------------------------------- an animal that comes by
   // ---------------------------------------------------------------- the farm beside the orchard
   openFarm(what: Beside): void { if (this.state?.phase !== 'work') return; this.held = null; this.chosen = null; this.way = null; this.visit = null; this.beside = what; this.sound('card'); this.#changed(); }
+  #nameOf({ place, seed, season }: GameState, ask: Beside): string { return `${place} ${seed} ${season} ${ask}`; }
   /** Back to the work. A question that was open is not put above the jobs again this season, but it still waits in the Farm. */
-  leaveFarm(): void { const { beside, state } = this; if (state !== null && typeof beside === 'string' && beside !== 'all') this.#putOff.add(`${state.season} ${beside}`); this.beside = null; this.sound('tap'); this.#changed(); }
+  leaveFarm(): void { const { beside, state } = this; if (state !== null && beside !== null && asksOf(state).some((ask) => ask === beside)) this.#putOff.add(this.#nameOf(state, beside)); this.beside = null; this.sound('tap'); this.#changed(); }
   /** The question to put above the jobs. */
-  get asks(): Ask | null { const { state } = this; return state?.phase !== 'work' ? null : asksOf(state).find((ask) => !this.#putOff.has(`${state.season} ${ask}`)) ?? null; }
+  get asks(): Ask | null { const { state } = this; return state?.phase !== 'work' ? null : asksOf(state).find((ask) => !this.#putOff.has(this.#nameOf(state, ask))) ?? null; }
 
   /** Has its pictures fetched. Without all of them it does not show itself this season, and nothing is lost. */
   #callWild(): void {

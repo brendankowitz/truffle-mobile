@@ -55,6 +55,13 @@ it('puts one question above the jobs, which can wait and never holds the season 
   act(() => { game.go('farm'); }); tap('yard'); tap('ask-crowded'); const { cash } = run(); tap('box'); expect(run().cash).toBe(cash); tap('box');
   expect(run().farm).toMatchObject({ boxes: 3, crowded: false }); expect(run().cash).toBe(cash - FARM.box); expect(game.beside).toBeNull();
 });
+it('asks again in another run, and puts nothing off that was answered', async () => {
+  const { game, run } = await at(8, (state) => { hives(state); state.farm.crowded = true; }); expect(game.asks).toBe('crowded'); act(() => { game.openFarm('crowded'); }); act(() => { game.leaveFarm(); }); expect(game.asks).toBeNull();
+  const { seed } = run(); vi.spyOn(crypto, 'getRandomValues').mockImplementation((into) => { if (into instanceof Uint32Array) into[0] = seed; return into; });
+  act(() => { game.title(); }); act(() => { game.begin(); }); game.letter = false; const next = game.state; if (next === null) throw new Error('no run');
+  Object.assign(next, { season: 8 }); hives(next); next.farm.crowded = true; expect(game.asks).toBe('crowded');
+  act(() => { game.openFarm('crowded'); game.do({ type: 'box' }); game.leaveFarm(); }); expect(next.farm.crowded).toBe(false); next.farm.crowded = true; expect(game.asks).toBe('crowded');
+});
 it('ends a season whatever is asked', async () => { const { run } = await at(5, (state) => { hives(state); state.farm.frames = [...RIPE]; }); expect(screen.getByTestId('asks')).toBeVisible(); tap('end'); expect(run().phase).not.toBe('work'); });
 it('shows and says of every frame whether it is ripe, and takes what was taken', async () => {
   const { run } = await at(5, (state) => { hives(state); state.farm.frames = [...RIPE]; }); tap('asks'); expect(screen.getByTestId('harvest')).toBeDisabled();
