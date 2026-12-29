@@ -226,7 +226,9 @@ export class Game {
   /** What there is of recorded music and voices goes with the place and the sheet. */
   #tune(): void {
     const { sound, music, voices } = this.profile.settings, seen = this.graphics !== 'lost' && document.visibilityState !== 'hidden', line = sound && voices && seen ? this.#lineNow() : null, key = line === null || this.state === null ? null : `${this.state.seed} ${this.state.season} ${line}`;
-    this.#sound.music(sound && music && this.graphics !== 'lost' ? this.#pieceNow() : null, this.state === null ? LEAFING_MS : 0);
+    // The song of a title that nobody sees is not fetched, but one that plays stays where it is.
+    const asks = this.state !== null || document.visibilityState !== 'hidden' || this.#sound.musical;
+    this.#sound.music(sound && music && asks && this.graphics !== 'lost' ? this.#pieceNow() : null, this.state === null ? LEAFING_MS : 0);
     if (key === this.#line) return;
     // Also under the word that the picture is gone. One that was cut short does not start over when it is back, but one that had not begun may.
     this.#line = key; this.#sound.hush();
