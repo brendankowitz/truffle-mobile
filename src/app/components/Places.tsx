@@ -18,14 +18,15 @@ function Scene({ place, live, still }: { readonly place: PlaceId; readonly live:
 const Padlock = (): ReactElement => <svg className="padlock" viewBox="0 0 64 76" aria-hidden="true"><path d="M17 34V23a15 15 0 0 1 30 0v11" fill="none" stroke="#3b2a22" strokeWidth="13" strokeLinecap="round" /><path d="M17 34V23a15 15 0 0 1 30 0v11" fill="none" stroke="#e9dfc4" strokeWidth="6" strokeLinecap="round" /><path d="M8 33 56 31l3 37-53 4z" fill="#c58a2c" stroke="#3b2a22" strokeWidth="4" strokeLinejoin="round" /><circle cx="32" cy="48" r="5" fill="#3b2a22" /><path d="M32 49v11" stroke="#3b2a22" strokeWidth="5" strokeLinecap="round" /></svg>;
 
 export function Places({ game }: { readonly game: Game }): ReactElement {
-  const { profile, card, calm } = game, strip = useRef<HTMLDivElement>(null), now = useRef(card), later = useRef(0), first = profile.place, order = [first, ...PLACE_IDS.filter((place) => place !== first)];
+  const { profile, card, calm } = game, strip = useRef<HTMLDivElement>(null), gap = useRef<HTMLElement>(null), now = useRef(card), later = useRef(0), first = profile.place, order = [first, ...PLACE_IDS.filter((place) => place !== first)];
   const boxOf = (place: PlaceId): HTMLElement | null => strip.current?.querySelector<HTMLElement>(`[data-testid=place-${place}]`) ?? null;
   const spot = (place: PlaceId): number => { const row = strip.current, one = boxOf(place); return row === null || one === null ? 0 : one.offsetLeft - (row.clientWidth - one.offsetWidth) / 2; };
   /** Tells the canvas where the frame of the card in the middle is. By where things are laid out, as a card grows a little when it gets there. */
   const settle = (): void => {
     const row = strip.current, one = boxOf(now.current), scene = one?.querySelector<HTMLElement>('.scene');
     if (row === null || one === null || scene === null || scene === undefined) return;
-    const { left, top } = row.getBoundingClientRect();
+    const { left, top } = row.getBoundingClientRect(), hole = gap.current?.style;
+    if (hole !== undefined) { hole.left = `${row.offsetLeft + (row.clientWidth - one.offsetWidth) / 2}px`; hole.top = `${row.offsetTop + one.offsetTop}px`; hole.width = `${one.offsetWidth}px`; hole.height = `${one.offsetHeight}px`; }
     game.frame({ x: left + (row.clientWidth - one.offsetWidth) / 2 + one.clientLeft, y: top + one.offsetTop + one.clientTop, w: scene.clientWidth, h: scene.clientHeight }); game.swipe(false);
   };
   // Where the cards stand when they come up, or change places because another window has played on.
@@ -56,6 +57,8 @@ export function Places({ game }: { readonly game: Game }): ReactElement {
     if (to !== undefined) { boxOf(to)?.focus({ preventScroll: true }); go(to); }
   };
   return (
+    <>
+    <div className={game.swiping ? 'wash off' : 'wash'} aria-hidden="true"><i ref={gap} /></div>
     <div className="places" role="radiogroup" aria-label="Orchards" ref={strip} onScroll={follow} onKeyDown={step}>
       {order.map((place) => {
         const { name, problem, locked } = PLACE_WORDS[place], open = isOpen(profile, place), run = profile.runs[place] ?? null, feats = profile.feats[place], best = feats === undefined || feats.bestKg === 0 ? '' : `Best winter ${kilos(feats.bestKg)} kg${feats.wins > 0 ? `. ${count(feats.wins, 'win')}` : ''}`, under = !open ? locked ?? '' : [run === null ? '' : run.phase === 'over' ? 'This run is over' : whenOf(run.season), best].filter((one) => one !== '').join('. ');
@@ -67,5 +70,6 @@ export function Places({ game }: { readonly game: Game }): ReactElement {
         );
       })}
     </div>
+    </>
   );
 }

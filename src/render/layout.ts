@@ -24,8 +24,8 @@ const GAP = 4, CROWN = 46;
  * run off the screen, but never a block: where even that is too little room, the blocks are as large as they can be.
  */
 export function fitOf({ w, h, top, bottom, near, frame }: Room): Point & { readonly scale: number } {
-  // The slab and the trees at the back, and a little air. app.css lays the flat pictures of `.scene` down by the same numbers.
-  if (frame !== undefined && frame !== null) { const scale = Math.min(frame.w / 500, frame.h / 380); return { x: frame.x + frame.w / 2, y: frame.y + frame.h * 0.55 - 6 * scale, scale }; }
+  // All of the land, from the trees at the back to the tip in front, and more sky than earth where there is room. app.css lays the flat pictures of `.scene` down by the same numbers.
+  if (frame !== undefined && frame !== null) { const scale = Math.min(frame.w / 500, frame.h / 428); return { x: frame.x + frame.w / 2, y: frame.y + Math.min(frame.h * 0.55 - 6 * scale, frame.h - 214 * scale), scale }; }
   const free = Math.max(80, h - top - bottom), whole = Math.min(w / SLAB.w, Math.max(120, free) / (SLAB.h - 40), 1.9), most = Math.min((w - 2 * GAP) / BOARD.w, (free - 2 * GAP) / BOARD.h);
   const scale = near ? Math.max(whole, Math.min(most, THUMB / (2 * HALF.h))) : whole, half = (BOARD.h / 2) * scale;
   // What room is left over goes to the trees at the back and the button up there, before the bare earth in front.

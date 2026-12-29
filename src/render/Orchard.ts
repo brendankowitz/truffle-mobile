@@ -275,7 +275,8 @@ export class Orchard {
   #rain(state: GameState, look: Look): void {
     const { w, h } = this.#room, { sky } = state, winter = seasonOf(state.season) === 'winter', shown = look.evening || winter;
     this.#weather.clear();
-    if (!shown || (sky !== 'wet' && sky !== 'storm' && sky !== 'frost')) return;
+    // Another orchard's summer has nothing of this run's weather.
+    if (look.season !== null || !shown || (sky !== 'wet' && sky !== 'storm' && sky !== 'frost')) return;
     const n = sky === 'storm' ? 90 : 46, lean = sky === 'storm' ? 14 : 5, snow = sky === 'frost';
     for (let i = 0; i < n; i += 1) {
       const speed = snow ? 26 + (i % 5) * 7 : 520 + (i % 7) * 60, y = (((i * 137.5) % h) + this.#time * speed) % (h + 40) - 20, x = ((i * 89.3) % (w + 60)) - 30 + (snow ? Math.sin(this.#time + i) * 8 : (y / h) * -lean * 3);

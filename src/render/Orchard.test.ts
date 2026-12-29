@@ -56,6 +56,12 @@ const ALL = [...COMPANIONS.map((who) => `walk-${who}`), ...new Set((['spring', '
 // Pixi's store is one for all.
 beforeEach(() => { asked = []; refused = new Set(); Assets.reset(); });
 
+it('lets no weather of the run fall on the summer of another orchard', async () => {
+  const { orchard } = await make(3), run: GameState = { ...grown(19), sky: 'wet' }, drops = (): number => all(orchard.view).filter((one): one is Graphics => one instanceof Graphics && one.visible).reduce((sum, one) => sum + one.context.instructions.filter(({ action }) => action === 'stroke').length, 0);
+  orchard.fit(ROOM); orchard.draw(run, TITLE, FRAME); const wet = drops();
+  orchard.draw(run, { ...TITLE, away: true, season: 'summer' }, FRAME); const dry = drops();
+  expect(wet - dry).toBeGreaterThanOrEqual(46);
+});
 describe('where nothing may move', () => {
   it.each([['at work', PLAIN, grown(17, 'beagle')], ['in winter', PLAIN, { ...grown(19), sky: 'frost' as const, labour: 2 }], ['behind the title', TITLE, grown(18)], ['in the show', SHOW, newGame(41)]] as const)('the same state gives the same picture, whatever the visit and what moved before: %s', async (_, look, state) => {
     const pictures: string[] = [];
