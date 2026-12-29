@@ -1,6 +1,6 @@
 """Writes what was baked as the small files the game loads. Usage: pack.py <bake dir> <art dir> [public dir]
 
-Only what is in the bake directory is written. A picture of one place only (plenty-…, canterbury-…) is packed like the one it stands for. Pictures already in the art directory keep their files and their entries, and icons in the public directory stay when theirs were not baked."""
+Only what is in the bake directory is written. A picture of one place only (plenty-…, canterbury-…, cabbage-…) is packed like the one it stands for. Pictures already in the art directory keep their files and their entries, and icons in the public directory stay when theirs were not baked."""
 import json, os, sys
 import numpy as np
 from PIL import Image
@@ -19,7 +19,7 @@ def flat(im, colours=20, rare=6, steps=6):
 if os.path.exists(f'{out}/frames.json'): frames = {k: v for k, v in json.load(open(f'{out}/frames.json')).items() if os.path.exists(f'{out}/{k.split(":")[0]}.webp')}
 for name in sorted(os.listdir(src)):
     if not name.endswith('.png') or name.startswith('_') or name.startswith('app'): continue
-    im = Image.open(f'{src}/{name}').convert('RGBA'); key = name[:-4]; what = key.removeprefix('plenty-').removeprefix('canterbury-'); ox = oy = 0; w, h = im.size
+    im = Image.open(f'{src}/{name}').convert('RGBA'); key = name[:-4]; what = key.removeprefix('plenty-').removeprefix('canterbury-').removeprefix('cabbage-'); ox = oy = 0; w, h = im.size
     if what.startswith(('sky', 'face', 'hunt-ground')): im = im.convert('RGB')
     elif not what.startswith(('dog', 'idle', 'icon', 'kennel', 'truffle', 'walk')):
         # Empty margins cost memory on the graphics chip. What was cut off is written down.

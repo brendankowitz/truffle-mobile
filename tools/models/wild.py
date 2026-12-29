@@ -56,7 +56,7 @@ def fantail(pose, camera):
         belly = (b[:, 2] < .012 + soft + .20 * np.clip(b[:, 0], 0, 1)) & (tags != 2)
         return pick(len(p), '#6d5140', (belly, '#dfa662'), (head | (np.linalg.norm(p - skull, axis=1) < R * 1.22 + soft) & (tags != 2), '#4b403b'),
             ((neck > .30) & (neck < .86 + soft * 4) & (f > -.05) & (w < 1.05) & (tags != 2) & (u < -.18), '#f6efe0'), ((neck >= .84 + soft * 4) & (neck < 1.16 + soft * 6) & front & (tags != 2), '#2b2422'),
-            (head & (np.abs(u - .40 - .20 * f + .55 * (w - .55) ** 2) < .075) & (f > .22) & (w > .26), '#f6efe0'),
+            (head & (np.abs(u - .47 - .16 * f + 1.5 * (w - .60) ** 2) < .066) & (f > .22) & (w > .26), '#f6efe0'),
             (tags == 2, '#4a372c'), ((tags == 2) & (np.abs(b[:, 0] + .03 + .5 * (b[:, 2] + .03)) < .008), '#e9dcc4'), ((tags == 2) & (np.abs(b[:, 0] + .085 + .5 * (b[:, 2] + .03)) < .007), '#e9dcc4'))
     out = [carve(solids, paint, fine=.0042)]; out += eyes(solids, skull, H, R, (.66, .66, .16), .0275, camera)
     beak = surface(solids, skull, unit(H[0] - H[2] * .10))[0]
@@ -98,7 +98,7 @@ def weka(pose, camera):
         streak = ripple((p - mid) @ B.T * V(.30, 1, 1), .034, 3) > .36; back = b[:, 2] > -.035 + soft
         grey = (tags != 2) & (tags != 4) & (b[:, 0] > -.05 + soft) & (np.where(t > .02, fore > .010 + soft, b[:, 2] < -.045 + soft + .42 * np.clip(b[:, 0] + .03, 0, .4)))
         bars = np.sin((b[:, 0] + b[:, 2] * .5) * math.tau / .034) > .2
-        return pick(len(p), '#8f5b34', (streak & (back | (tags == 2)), '#3a2820'), ((tags == 2) & (b[:, 0] < -.10), '#7a4a2b'), ((tags == 2) & (b[:, 0] < -.10) & bars, '#33231c'), (~back & (tags != 2) & (b[:, 0] < -.05), '#6a4a37'), (grey, '#99948c'), (tags == 4, '#6a4a37'),
+        return pick(len(p), '#8f5b34', (streak & (back | (tags == 2)), '#3a2820'), ((tags == 2) & (b[:, 0] < -.10), '#7a4a2b'), ((tags == 2) & (b[:, 0] < -.10) & bars, '#33231c'), (~back & (tags != 2) & (b[:, 0] < -.05), '#6a4a37'), (grey, '#99948c'), (grey & (ripple((p - chest) * V(1, 1, .34), .030, 5) > .40), '#8a857d'), (tags == 4, '#6a4a37'),
             (head, '#8a5733'), (head & (u < -.18), '#a8a39a'), (head & (np.abs(u - .50 - .10 * f + .30 * (w - .6) ** 2) < .075) & (f > -.35) & (w > .30), '#beb7aa'), (head & (np.abs(u - .10) < .16) & (w > .35) & (f > -.2), '#6f4227'))
     out = [carve(solids, paint, fine=.0046)]; out += eyes(solids, skull, H, R, (.62, .74, .16), .0265, camera, '#b5562f', k=.035)
     beak = surface(solids, skull, unit(H[0] - H[2] * .12), .035)[0]; tip = beak + H[0] * .098 - H[2] * .020

@@ -14,8 +14,10 @@ def box(size, at, colour, rot=(0, 0, 0)):
     """By its middle. press.box stands on its foot."""
     o = press.box(size, (0, 0, -size[2] / 2), colour); return group([o], at, rot)
 
-def jar(x, y, z):
-    cyl(.026, .052, (x, y, z), '#e8a02c', n=16); cyl(.028, .016, (x, y, z + .052), '#f4ecd8', n=16)
+def jar(x, y, z, label=False):
+    """Tall, and amber nearly to the top, with a thin dark red lid: with a pale one it looks like a mug of beer."""
+    cyl(.032, .078, (x, y, z), '#dd8f1f', n=18); cyl(.029, .013, (x, y, z + .078), '#8e2f22', n=18)
+    if label: box((.006, .036, .034), (x + .031, y, z + .038), '#f6eeda')
 
 def stand(state):
     """A counter with a striped awning behind it. The goods lie in front of the awning, where they can be seen."""
@@ -32,8 +34,8 @@ def stand(state):
         box((.235, wide, .014), (-.105, y, .495), c, rot=(0, lean, 0))
         cyl(wide / 2, .012, (.006, y, .452), c, rot=(0, math.pi / 2, 0), n=20)
     if state == 'goods':
-        for x, y in ((.065, -.28), (.065, -.20), (.065, -.12), (.135, -.24), (.135, -.16)): jar(x, y, .238)
-        jar(.10, -.20, .306)
+        for x, y in ((.055, -.285), (.055, -.195), (.055, -.105)): jar(x, y, .238)
+        for y in (-.245, -.150): jar(.145, y, .238, True)
         box((.10, .15, .012), (.10, .03, .244), DARK)
         for i, c in enumerate(('#8fb9c9', '#e6c46a', '#94ae62')):                                              # postcards, leaning in a tray
             box((.008, .115, .085), (.070 + i * .030, .03, .292), '#fbf6e8', rot=(0, -.30, 0)); box((.004, .092, .062), (.0755 + i * .030, .03, .293), c, rot=(0, -.30, 0))
