@@ -9,7 +9,7 @@ import { isWild, sizeOf, tileOf, treeOf, wildLand } from './framed';
 import { BACK_TO_FRONT, fitOf, goesUnder, HALF, limeOn, placeOf, rootsOf, type Point, type Room } from './layout';
 import { Life, type Moment } from './life';
 import { Passing } from './Passing';
-import { crownOf, dropAt, specksOf, standing, TANK, type Drop, type Ground, type Stand, type Surface } from './rain';
+import { crownOf, dropAt, specksOf, standing, TANK, type Drop, type Fall, type Ground, type Shower, type Stand, type Surface } from './rain';
 
 /** What the player is doing with it. */
 export interface Look {
@@ -86,6 +86,8 @@ export class Orchard {
   readonly #plots: Plot[] = [];
   /** The rain before the land, and what of it falls in the distance, behind the land. */
   readonly #weather = new Graphics(); readonly #distance = new Graphics();
+  /** What the rain finds, looked at anew when it changes, and once a second as the trees grow. */
+  #shower: Shower | null = null; #found: readonly unknown[] = []; readonly #falls: Fall[] = [];
   /** What of the page the rain can hit. */
   surfaces: readonly Surface[] = [];
   readonly #puffs: Puff[] = [];
@@ -294,6 +296,11 @@ export class Orchard {
     });
     return { x, y, scale, stands: [...crowns, ...(state.irrigation ? [TANK] : []), ...standing(this.#art.place)] };
   }
+  #showerOf(state: GameState, lean: number, away: boolean): Shower {
+    const { w, h } = this.#room, { x, y, scale } = fitOf(this.#room), found = [w, h, x, y, scale, lean, away, this.still, this.surfaces, state.irrigation, Math.floor(this.#time)];
+    if (this.#shower === null || found.some((one, i) => one !== this.#found[i])) { this.#found = found; this.#shower = { w, h, lean, surfaces: this.still ? [] : this.surfaces, ground: away || this.still ? null : this.#standing(state) }; }
+    return this.#shower;
+  }
   /** Rain and frost are cut into the picture as lines. */
   #rain(state: GameState, look: Look): void {
     const { w, h } = this.#room, { sky } = state, winter = seasonOf(state.season) === 'winter', shown = look.evening || winter;
@@ -305,18 +312,17 @@ export class Orchard {
       this.#weather.fill({ color: 0xffffff, alpha: 0.9 });
       return;
     }
-    const storm = sky === 'storm', ground = look.away || this.still ? null : this.#standing(state), shower = { w, h, lean: storm ? 14 : 5, surfaces: this.still ? [] : this.surfaces, ground };
-    const drops = Array.from({ length: storm ? 90 : 46 }, (_, i) => dropAt(i, this.#time, shower));
+    const storm = sky === 'storm', shower = this.#showerOf(state, storm ? 14 : 5, look.away), drops = Array.from({ length: storm ? 90 : 46 }, (_, i) => dropAt(i, this.#time, shower, this.#falls));
     for (const far of [true, false]) for (const color of RAIN) {
       const on = far ? this.#distance : this.#weather, lines = drops.flatMap(({ line, ...drop }, i) => (line !== null && drop.far === far && colorOf(i) === color ? [line] : []));
       for (const { x, y, tox, toy } of lines) on.moveTo(x, y).lineTo(tox, toy);
       if (lines.length > 0) on.stroke({ color, width: 1.6, alpha: 0.6 });
     }
-    drops.forEach(({ splash }, i) => { if (splash !== null) this.#splash(splash, colorOf(i), (splash.on === 'edge' ? 1 : Math.max(0.9, 1.15 * (ground?.scale ?? 1))) * (storm ? 1.2 : 1)); });
+    drops.forEach(({ splash }, i) => { if (splash !== null) this.#splash(splash, colorOf(i), (splash.on === 'edge' ? 1 : Math.max(0.9, 1.15 * (shower.ground?.scale ?? 1))) * (storm ? 1.2 : 1)); });
   }
-  #splash({ x, y, on, age, seed }: NonNullable<Drop['splash']>, color: number, size: number): void {
+  #splash({ x, y, on, age, chances }: NonNullable<Drop['splash']>, color: number, size: number): void {
     if (on === 'earth') { const wide = (1.5 + 6.5 * age) * size; this.#weather.ellipse(x, y, wide, wide * 0.5).stroke({ color, width: 1.1, alpha: 0.6 * (1 - age) }); }
-    for (const speck of specksOf(on, age, seed)) this.#weather.circle(x + speck.x * size, y + speck.y * size, speck.r * size);
+    for (const speck of specksOf(on, age, chances)) this.#weather.circle(x + speck.x * size, y + speck.y * size, speck.r * size);
     this.#weather.fill({ color, alpha: 0.85 * (1 - age * age) });
   }
 }

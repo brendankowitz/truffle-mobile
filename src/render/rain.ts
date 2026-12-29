@@ -13,7 +13,7 @@ export interface Shower { readonly w: number; readonly h: number; readonly lean:
 
 export type On = 'earth' | 'leaf' | 'edge';
 /** A drop: the line that is left of it, if any, whether it falls behind the land, and what it does where it landed, with `age` going from 0 to 1. */
-export interface Drop { readonly line: { readonly x: number; readonly y: number; readonly tox: number; readonly toy: number } | null; readonly far: boolean; readonly splash: (Point & { readonly on: On; readonly age: number; readonly seed: number }) | null }
+export interface Drop { readonly line: { readonly x: number; readonly y: number; readonly tox: number; readonly toy: number } | null; readonly far: boolean; readonly splash: (Point & { readonly on: On; readonly age: number; readonly chances: readonly number[] }) | null }
 
 /** The length of a drop on the screen, and how long a splash lasts, in seconds. */
 const LONG = 20, SPLASH = 0.3;
@@ -79,34 +79,46 @@ export function edgeAt({ x: left, y, w, round }: Surface, x: number): number | n
   return y + r - Math.sqrt(Math.max(0, r * r - into * into));
 }
 
-/** One drop out of many. */
-export function dropAt(i: number, time: number, { w, h, lean, surfaces, ground }: Shower): Drop {
-  const tall = h + 2 * LONG, wide = w + 60, speed = 520 + (i % 7) * 60, run = ((i * 137.5) % h) + time * speed, round = Math.floor(run / tall), y = run - round * tall - LONG;
+/** Where a drop ends that is coming down, which stays the same until it has landed. */
+export interface Fall { readonly round: number; readonly shower: Shower; readonly lane: number; readonly end: number; readonly on: On | null; readonly far: boolean; /** Two for each speck of its splash. */ readonly chances: readonly number[] }
+
+/** Where a drop is to the side when its tip is that low. */
+const across = (lane: number, tip: number, { h, lean }: Shower): number => lane - ((tip - LONG) / h) * lean * 3 - lean;
+
+/** What makes one splash unlike another. */
+export function chancesOf(seed: number): readonly number[] { const by = Math.floor(seed * 1e6); return [part(by, 0), part(by, 1), part(by, 2), part(by, 0, 1), part(by, 1, 1), part(by, 2, 1)]; }
+
+function fallOf(i: number, round: number, shower: Shower): Fall {
+  const { w, h, surfaces, ground } = shower, wide = w + 60;
   // Each time it comes down elsewhere. All of them move on by as much, so they stay evenly strewn.
-  const lane = ((i * 89.3 + round * 0.382 * wide) % wide) - 30, xAt = (tip: number): number => lane - ((tip - LONG) / h) * lean * 3 - lean;
-  const aim = { x: 0, y: part(i, round, 1) * h }; aim.x = xAt(aim.y);
-  const met = part(i, round, 2) < NEAR ? 'front' : ground === null ? 'sky' : meet({ x: (aim.x - ground.x) / ground.scale, y: (aim.y - ground.y) / ground.scale }, ground.stands);
+  const lane = ((i * 89.3 + round * 0.382 * wide) % wide) - 30, xAt = (tip: number): number => across(lane, tip, shower), aimed = part(i, round, 1) * h;
+  const met = part(i, round, 2) < NEAR ? 'front' : ground === null ? 'sky' : meet({ x: (xAt(aimed) - ground.x) / ground.scale, y: (aimed - ground.y) / ground.scale }, ground.stands);
   let end = Infinity, on: On | null = null;
   if (met === 'sky' || met === 'front') {
     // What each surface below would stop, by where the drop gets to at that height.
     const hits = surfaces.flatMap((one) => { const at = edgeAt(one, xAt(one.y)); return at === null ? [] : [{ one, at }]; });
-    const open = hits.filter(({ one, at }) => !surfaces.some((other) => other !== one && !other.airy && other.y < one.y && at - (other.y + other.h) < AIR && xAt(at) > other.x && xAt(at) < other.x + other.w));
-    if (met === 'front') { const hit = open[Math.floor(part(i, round, 3) * open.length)]; if (hit !== undefined) { end = hit.at; on = 'edge'; } }
+    if (met === 'front') {
+      const open = hits.filter(({ one, at }) => !surfaces.some((other) => other !== one && !other.airy && other.y < one.y && at - (other.y + other.h) < AIR && xAt(at) > other.x && xAt(at) < other.x + other.w)), hit = open[Math.floor(part(i, round, 3) * open.length)];
+      if (hit !== undefined) { end = hit.at; on = 'edge'; }
+    }
     // Rain in the distance is gone behind the first thing that is lower than the land's back, and leaves nothing on it.
     else end = Math.min(Infinity, ...hits.filter(({ one }) => !one.airy).map(({ at }) => at));
   } else if (ground !== null) { end = ground.y + met.y * ground.scale; ({ on } = met); }
-  const tip = y + LONG, age = (tip - end) / Math.min(SPLASH * speed, Math.max(1, h + 2 * LONG - end));
-  return {
-    line: y >= end ? null : { x: xAt(tip) + lean, y, tox: xAt(tip) + lean - (lean * (Math.min(tip, end) - y)) / LONG, toy: Math.min(tip, end) },
-    far: met === 'sky',
-    splash: on === null || age < 0 || age >= 1 ? null : { x: xAt(end), y: end, on, age, seed: part(i, round, 4) },
-  };
+  return { round, shower, lane, end, on, far: met === 'sky', chances: on === null ? [] : chancesOf(part(i, round, 4)) };
+}
+
+/** One drop out of many. `falls` keeps what is known of each until it has landed, or until the shower is another one. */
+export function dropAt(i: number, time: number, shower: Shower, falls: Fall[] = []): Drop {
+  const { h, lean } = shower, tall = h + 2 * LONG, speed = 520 + (i % 7) * 60, run = ((i * 137.5) % h) + time * speed, round = Math.floor(run / tall), y = run - round * tall - LONG, was = falls[i];
+  const fall = was?.round === round && was.shower === shower ? was : (falls[i] = fallOf(i, round, shower)), { lane, end, on, far, chances } = fall;
+  const tip = y + LONG, x = across(lane, tip, shower) + lean, stop = Math.min(tip, end), age = (tip - end) / Math.min(SPLASH * speed, Math.max(1, h + 2 * LONG - end));
+  return { line: y >= end ? null : { x, y, tox: x - (lean * (stop - y)) / LONG, toy: stop }, far, splash: on === null || age < 0 || age >= 1 ? null : { x: across(lane, end, shower), y: end, on, age, chances } };
 }
 
 /** The specks of a splash round the point where it landed: how far to the side, how high, and how big. They hop off and come down again. */
-export function specksOf(on: On, age: number, seed: number): readonly (Point & { readonly r: number })[] {
-  return Array.from({ length: 3 }, (_, i) => {
-    const more = part(Math.floor(seed * 1e6), i), high = part(Math.floor(seed * 1e6), i, 1), side = i - 1;
+export function specksOf(on: On, age: number, chances: readonly number[]): readonly (Point & { readonly r: number })[] {
+  return [-1, 0, 1].map((side, i) => {
+    const more = chances[i] ?? 0, high = chances[i + 3] ?? 0;
     return { x: (side * (4 + 4 * more) + (more - 0.5) * 3) * age, y: -(on === 'leaf' ? 1.5 + 4 * high : 2 + 6 * high) * 4 * age * (1 - age), r: 1.3 - 0.5 * age };
   });
 }
