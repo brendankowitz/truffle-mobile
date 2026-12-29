@@ -1,4 +1,5 @@
 /** What people would like, two of them at a time. None has an end date, none fails, and one that can no longer be done makes way for another. All go by what the player can know. */
+import { foretell } from './cards';
 import { lastSeasonOf, seasonOf, WISH, yearOf, type WishId } from './content';
 import { befriend, NATURE } from './dog';
 import { has } from './farm';
@@ -47,9 +48,11 @@ export const RULES: Readonly<Record<WishId, Rule>> = {
     return 'wishRoots';
   } },
   bird: { who: 'pip', can: ({ wild }) => wild.last !== null, of: 1, have: counted, thanks: (state) => { pays(state, 'A picture for Dr Pip'); return 'wishBird'; } },
-  // Whoever has no loan has no use for a season without interest.
-  noLoan: { who: 'okafor', can: (state, wish) => state.loan > 0 && (!lastYear(state) || (wish !== null && wish.since <= opening(state.season) && borrowed(state) === 0) || (wish === null && seasonOf(state.season) === 'spring')), of: 1, atYearsEnd: true,
-    have: (state, { since }) => Number(winter(state) && since <= opening(state.season) && borrowed(state) === 0), thanks: (state) => { state.perks.noInterest = true; return 'wishNoLoan'; } },
+  // It is told as a winter ends, so there has to be a summer after it.
+  noLoan: { who: 'okafor', can: (state) => state.loan > 0 && !lastYear(state), of: 1, atYearsEnd: true, have: (state, { since }) => Number(winter(state) && since <= opening(state.season) && borrowed(state) === 0), thanks: (state) => {
+    if (state.perks.forecast !== null) { fame(state); return 'wishNoLoanKnown'; }
+    foretell(state); return 'wishNoLoan';
+  } },
   savings: { who: 'okafor', can: () => true, asks: (state) => bore(state) && state.cash < WISH.savings, of: 1, atYearsEnd: true, have: (state) => Number(winter(state) && state.cash >= WISH.savings), thanks: (state) => { fame(state); return 'wishSavings'; } },
   // Only as long as the player's own tests say that it would do five blocks good, and that there is something in them to save.
   lime: { who: 'trevor', can: (state) => planted(state).filter((block) => (expectedPh(block, state.season) ?? 9) < WISH.sour && !isLost(block)).length >= 5, of: 5, have: counted, thanks: (state) => { state.wishes.half = true; return 'wishLime'; } },

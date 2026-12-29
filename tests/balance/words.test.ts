@@ -98,7 +98,7 @@ describe('the words for the wishes', () => {
   it.each(WISH_IDS)('%s says what it brings, and in the evening the same sum', (id) => {
     const state = Object.assign(orchard(false), { dog: newDog(), ferris: 1, hunted: [1] }), { cash, reputation } = state; for (const block of state.blocks) block.last = { at: 23, kg: 1, way: 'hire' };
     const tale = TALES[RULES[id].thanks(state)] ?? '', paid = state.cash - cash, { asks, brings } = WISH_WORDS[id];
-    expect(dollars(brings)).toEqual(paid > 0 ? [paid] : []); expect(dollars(tale)).toEqual(paid > 0 ? [paid] : []); expect(brings.includes('Reputation up')).toBe(state.reputation > reputation); expect(dollars(asks)).toEqual(id === 'savings' ? [WISH.savings] : []);
+    expect(dollars(brings)).toEqual(paid > 0 ? [paid] : []); expect(dollars(tale)).toEqual(paid > 0 ? [paid] : []); if (id !== 'noLoan') expect(brings.includes('Reputation up')).toBe(state.reputation > reputation); expect(dollars(asks)).toEqual(id === 'savings' ? [WISH.savings] : []);
     expect(asks.includes('three') ? 3 : asks.includes('two') ? 2 : asks.includes('five') ? 5 : 1).toBe(RULES[id].of);
   });
 });
@@ -123,7 +123,7 @@ describe('the tales of a season', () => {
     apply(second, { type: 'end' });
     for (const tale of second.tale) told.add(tale);
     // Whoever got a wish, with a dog that can still trust more or cannot, and with Ferris right or wrong.
-    for (const id of WISH_IDS) for (const bond of [0, 10]) { const state = Object.assign(orchard(false), { dog: Object.assign(newDog(), { bond }), ferris: 1, hunted: [1] }); for (const block of state.blocks) block.last = { at: 23, kg: bond, way: 'hire' }; told.add(RULES[id].thanks(state)); }
+    for (const id of WISH_IDS) for (const bond of [0, 10]) { const state = Object.assign(orchard(false), { dog: Object.assign(newDog(), { bond }), ferris: 1, hunted: [1] }); for (const block of state.blocks) block.last = { at: 23, kg: bond, way: 'hire' }; if (bond > 0) state.perks.forecast = 'dry'; told.add(RULES[id].thanks(state)); }
     // Whatever can come back from the smaller events, in a wet winter after a storm.
     for (const id of STORY_IDS) for (const choice of STORIES[id].answers.keys()) for (let rng = 0; rng < 30; rng += 1) {
       const state = Object.assign(orchard(false), { rng, seed: rng, takings: 5_000, sky: 'wet' as const, tale: ['storm'], firstTruffle: 19, seen: [id], later: [{ id, choice, since: 3, block: rng % 2 }] });

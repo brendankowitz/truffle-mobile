@@ -63,8 +63,10 @@ describe('what counts, and what it brings', () => {
     expect(billOf(state, 'top', 2).cash).toBe(25); apply(state, { type: 'job', job: 'top', blocks: [0, 1] }); expect(isLimeHalf(state)).toBe(false); expect(billOf(state, 'top', 2).cash).toBe(50);
     const slow = asked('lime', 22); for (const one of slow.wishes.open) one.count = 3; wishesEnd(slow); expect(have(slow)).toBe(0);
   });
-  it('noLoan: a whole year from its spring, for a season without interest', () => {
-    for (const [since, borrowed, granted] of [[20, 0, true], [21, 0, false], [20, 5_000, false]] as const) { const state = asked('noLoan', 23, { loan: 30_000, years: [{ borrowed } as GameState['years'][number]] }); state.perks.noInterest = false; for (const wish of state.wishes.open) Object.assign(wish, { since }); wishesEnd(state); expect([state.perks.noInterest, state.wishes.done.length]).toEqual([granted, Number(granted)]); }
+  it('noLoan: a whole year from its spring, for next summer’s weather, or a good word where that is known', () => {
+    for (const [since, borrowed, granted] of [[20, 0, true], [21, 0, false], [20, 5_000, false]] as const) { const state = asked('noLoan', 23, { loan: 30_000, years: [{ borrowed } as GameState['years'][number]] }); for (const wish of state.wishes.open) Object.assign(wish, { since }); wishesEnd(state); expect([state.perks.forecast !== null, state.wishes.done.length]).toEqual([granted, Number(granted)]); }
+    const told = asked('noLoan', 23, { loan: 30_000, reputation: 5, years: [{ borrowed: 0 } as GameState['years'][number]] }); told.perks.forecast = 'wet'; wishesEnd(told); expect([told.perks.forecast, told.reputation, told.tale.at(-1)]).toEqual(['wet', 5 + WISH.fame, 'wishNoLoanKnown']);
+    const last = asked('noLoan', 40, { loan: 30_000 }); wishesOpen(last); expect(ids(last)).not.toContain('noLoan');
     expect(have(asked('noLoan', 22, { loan: 30_000, years: [{ borrowed: 0 } as GameState['years'][number]] }))).toBe(0);
   });
   it('savings: what is in the bank as the winter ends', () => {

@@ -8,6 +8,8 @@ import { book, clamp, roll, type Dog, type GameState } from './state';
 export const COMPANION_NAMES = { mudge: 'Mudge', dachshund: 'Dachshund', cavalier: 'Cavalier', beagle: 'Beagle', piglet: 'Piglet' } as const satisfies Record<Companion, string>;
 /** What the box by the road costs, whoever is in it. */
 export const BOX = 800;
+/** What the next summer brings is settled as soon as somebody tells of it. */
+export const foretell = (s: GameState): void => { s.perks.forecast = roll(s) < 0.34 ? 'dry' : roll(s) < 0.6 ? 'fair' : 'wet'; };
 export const newDog = (name: Companion = 'mudge'): Dog => ({ name, schooling: 0, bond: NATURE[name].bond, lessons: 0, played: false });
 const planted = (state: GameState): boolean => state.blocks.some(({ tree }) => tree !== null);
 const fruiting = (state: GameState): boolean => state.firstTruffle !== null;
@@ -25,7 +27,7 @@ export const CARDS = {
   tractor: { when: () => true, play: (s) => { book(s, 'Tractor hire', 300); s.perks.labour -= 1; } },
   // Enough that the driest summer, with 21 of its own and 5 short of that, still leaves no block thirsty.
   tank: { when: (s) => !s.irrigation && seasonOf(s.season) !== 'summer', play: (s) => { s.perks.rain = Math.max(s.perks.rain, 14); } },
-  almanac: { when: (s) => s.perks.forecast === null && seasonOf(s.season) !== 'summer', play: (s) => { s.perks.forecast = roll(s) < 0.34 ? 'dry' : roll(s) < 0.6 ? 'fair' : 'wet'; } },
+  almanac: { when: (s) => s.perks.forecast === null && seasonOf(s.season) !== 'summer', play: foretell },
   // Its discount lasts the next season, and nothing can be planted in summer.
   nursery: { when: (s) => s.season < 5 && seasonOf(s.season + 1) !== 'summer' && s.blocks.some(({ tree }) => tree === null), play: (s) => { s.perks.treesOff = true; } },
   students: { when: (s) => planted(s) && s.blocks.some((b) => b.tree !== null && b.known.roots === null), weight: 2, play: (s) => {
@@ -41,7 +43,7 @@ export const CARDS = {
   paper: { when: (s) => fruiting(s), play: (s) => { s.perks.tours = 4; } },
   butter: { when: fruiting, play: (s) => { book(s, 'Truffle butter', 120 + 25 * Math.round(s.reputation)); } },
   chef: { when: (s) => fruiting(s) || yearOf(s.season) >= 4, play: (s) => { s.perks.chef = true; } },
-  holiday: { when: (s) => s.loan > 0 && !s.perks.noInterest, play: (s) => { s.perks.noInterest = true; } },
+  holiday: { when: (s) => s.loan > 0, play: (s) => { s.perks.noInterest = true; } },
   grant: { when: (s) => s.season < 8 && known(s), play: (s) => { book(s, 'The Long Furrow Fund', 1_500); s.perks.labour -= 2; } },
   // Whoever trusts as far as it ever will has nothing to gain by the river. Trust is a sum of fractions, so a hair under counts as there.
   rest: { when: (s) => s.dog !== null && NATURE[s.dog.name].trust - s.dog.bond > 0.01, play: (s) => { if (s.dog !== null) befriend(s.dog, 1.5); } },
