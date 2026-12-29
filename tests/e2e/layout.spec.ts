@@ -357,6 +357,16 @@ for (const size of SIZES) test(`a finger finds what stands beside the orchard, a
   }
 });
 
+// Where the land has no room for it, a line above the jobs stands for the animal, and keeps no job from the finger.
+for (const large of [false, true]) for (const [width, height] of [[320, 568], [360, 560], [667, 375], [844, 390], [390, 844]] as const) test(`an animal can be met, and every job be reached: ${width}x${height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
+  await page.setViewportSize({ width, height });
+  await goOn(page, visited(false), { settings: { ...newProfile().settings, large } }); await settled(page);
+  const animal = page.locator('[data-testid=visitor], [data-testid=passing]'); await expect(animal).toHaveCount(1); await expect(animal).toBeInViewport({ ratio: 0.99 });
+  const box = await animal.boundingBox(); expect(Math.min(box?.width ?? 0, box?.height ?? 0)).toBeGreaterThanOrEqual(44);
+  for (const job of await page.locator('[data-testid^=job-]').all()) await expect.soft(job).toBeInViewport({ ratio: 0.99 });
+  await touch(animal); await expect(page.locator(sheet('A pūkeko'))).toBeVisible(); await tap(page, 'let-be'); await expect(animal).toBeFocused();
+});
+
 // Under an opaque dock Chromium leaves out the wrong end of the canvas: a black band comes up under the header.
 for (const [name, moment] of [['work', 'young'], ['a morning', 'hunt']] as const) test(`the dock is a hair short of opaque: ${name}`, async ({ page }) => {
   await goOn(page, at(moment));

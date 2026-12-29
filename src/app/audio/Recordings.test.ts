@@ -71,6 +71,12 @@ it('fetches only the song of the place where somebody stays, however quickly the
   // Into the game, which does not wait, whatever the title was waiting for.
   sound.play('hunt', 300); sound.play('warm'); await settle(); expect(heard()).toHaveLength(2); vi.advanceTimersByTime(1_000); await settle(); expect(heard()).toHaveLength(2);
 });
+it('does not begin before the wait is over, though the song was already on its way from an earlier one', async () => {
+  let come: (answer: Response) => void = () => undefined; net.mockReturnValueOnce(new Promise((done) => { come = done; }));
+  sound.play('warm', 300); vi.advanceTimersByTime(300); await settle(); expect(net).toHaveBeenCalledOnce();
+  sound.play('hunt', 300); sound.play('warm', 300); come(new Response('sound/music-warm.mp3?v=1')); await settle(); expect(heard()).toEqual([]);
+  vi.advanceTimersByTime(300); await settle(); expect(heard()).toEqual(['sound/music-warm.mp3?v=1']);
+});
 it('waits also when the sound wakes up meanwhile', async () => {
   sound.sleep(); sound.play('warm', 300); wake(); await settle(); expect(net).not.toHaveBeenCalled(); vi.advanceTimersByTime(300); await settle(); expect(heard()).toEqual(['sound/music-warm.mp3?v=1']);
 });

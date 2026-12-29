@@ -33,6 +33,17 @@ describe('an animal on the land', () => {
     const { state } = await met(3), before = structuredClone(state); expect(screen.getByTestId('visitor')).toHaveAccessibleName('A weka by the edge of the orchard');
     tap('visitor'); expect(screen.getByRole('dialog', { name: 'A weka' })).toBeVisible(); expect(screen.getByRole('dialog')).toHaveTextContent('If you put the camera down without a picture, it goes on its way.'); tap('let-be'); expect(there('visitor')).toBe(true); expect(state).toEqual(before);
   });
+  it('is a line above the jobs where the land has no room for it, only while it can be seen, and opens the same card', async () => {
+    const { game, state } = await met(3); expect(there('passing')).toBe(false); StageStub.last.perch.mockReturnValue(null as never); act(() => { game.go('ground'); });
+    expect(there('visitor')).toBe(false); expect(screen.getByTestId('passing')).toHaveAccessibleName('A weka has come by'); expect(screen.getByTestId('passing').compareDocumentPosition(screen.getByTestId('job-lime')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    tap('passing'); expect(screen.getByRole('dialog', { name: 'A weka' })).toBeVisible(); tap('let-be'); expect(screen.getByTestId('passing')).toHaveFocus();
+    for (const [away, back] of [[() => { game.hold('lime'); }, () => { game.hold(null); }], [() => { game.lift(); }, () => { game.lift(); }], [() => { game.go('farm'); }, () => { game.go('ground'); }], [() => { game.tapBlock(4); }, () => { game.look(null); }]] as const) { act(away); expect(there('passing')).toBe(false); act(back); expect(there('passing')).toBe(true); }
+    act(() => { state.wild.visit = null; game.go('ground'); }); expect(there('passing')).toBe(false);
+  });
+  it('has the focus again after its card, and without it that goes on to the work', async () => {
+    await met(3, { settings: { ...store().profile().settings, patient: true } }); tap('visitor'); tap('let-be'); expect(screen.getByTestId('visitor')).toHaveFocus();
+    tap('visitor'); tap('aim'); tap('shoot'); tap('keep'); expect(there('visitor')).toBe(false); expect(document.activeElement).toHaveClass('panel');
+  });
   it('is not there without one, or while blocks are picked, or below the grass', async () => { const { game, state } = await met(3); act(() => { game.hold('lime'); }); expect(there('visitor')).toBe(false); act(() => { game.hold(null); game.lift(); }); expect(there('visitor')).toBe(false); act(() => { game.lift(); }); expect(there('visitor')).toBe(true); act(() => { state.wild.visit = null; game.go('farm'); }); expect(there('visitor')).toBe(false); });
 });
 describe('the camera', () => {
