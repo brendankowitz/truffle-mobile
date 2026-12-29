@@ -2,7 +2,7 @@
 
 A plan, not a description of the game: nothing here is built. The frame is [the design](../functional-design.md), and each place where this plan departs from it says so. The numbers are game values. Facts have a source that was opened, or say "not verified".
 
-## North Canterbury, nearly ready to build
+## North Canterbury, ready to build
 
 **In one sentence:** the soil is right from the first day, and the sky is not.
 
@@ -22,22 +22,24 @@ A plan, not a description of the game: nothing here is built. The frame is [the 
 
 ### The water
 
-Water comes in **lots**. One lot keeps five blocks from going thirsty for one summer, and four lots cover the orchard.
+Water comes in **lots**. One lot keeps five blocks from going thirsty for one summer. Nobody may buy more than three, so at least five blocks need something else or take their chance.
 
 1. **The outlook, in spring.** One of three, each with its odds in words: a dry summer is *unlikely* (1 in 10), *as likely as most* (4 in 10) or *likely* (3 in 4). The odds are true. After a dry summer, "likely" comes up six times in ten, and otherwise about one time in three. So droughts run on for years, as real ones do.
-2. **The offer.** Pick 0 to 4 lots and one of three prices. Neighbours bid too, and what they bid is hidden. The button says how often each offer wins: *low* 1 in 4, *fair* 2 in 3, *high* always. Whoever wins pays what they offered.
+2. **The offer.** Pick 0 to 3 lots and one of three prices. Neighbours bid too, and what they bid is hidden. The button says how often each offer wins: *low* 1 in 4, *fair* 2 in 3, *high* always. Whoever wins pays what they offered.
 3. **If the offer fails,** a tanker can bring one lot in summer, at a hard price. Nobody is left with nothing.
 4. **If last summer was dry,** the river is low. Each lot then waters three blocks instead of five and costs 40% more. The spring page says so before the offer.
-5. **A pond** is the preparation. It fills in any wet or stormy season and waters five blocks in the next summer. It is no help when no rain came to fill it.
+5. **A pond** is the preparation. It fills in any wet or stormy season and waters ten blocks in the next summer. It is no help when no rain came to fill it.
+6. **Straw,** in summer, for blocks without water. One labour spreads it on five of them. A strawed block that goes thirsty keeps about half its crop, and loses a third of the roots it would have lost.
 
 A thirsty block gives a quarter of its crop next winter if hazel, and half if oak. It also loses some of its roots, so a second dry summer hurts more than the first. No summer ends a run by itself.
 
 | Number | Value |
 |---|---|
-| Usual price of a lot | $150, $350 or $700, by outlook, and what the neighbours offer lies up to 30% either side |
+| Usual price of a lot | $800, $900 or $1,100, by outlook, and what the neighbours offer lies up to 30% either side |
 | The three offers | 85%, 110% and 130% of the usual price |
 | Tanker | $1,200, one lot, only for whoever has none |
-| Pond | $4,000 and one labour |
+| Pond | $4,000, waters ten blocks |
+| Straw | One labour and $100 for five blocks. A thirsty hazel then gives 55% of its crop instead of 25%, an oak 75% instead of 50% |
 | Opening the pipes | One labour for ten blocks |
 | Roots lost by a thirsty block | 9 points for hazel and for any tree under four years, 4.5 for older oak |
 
@@ -45,9 +47,9 @@ A thirsty block gives a quarter of its crop next winter if hazel, and half if oa
 
 | Season | On the screen | The choice |
 |---|---|---|
-| Spring | A card at the top: "Dry summer: likely. The river is low." Below it four drops to tap, three offers, and one line that adds up: "2 lots, 6 blocks, $2,160" | How much to insure, against the same money for trees, tests or a dog |
-| Summer | The pipes run by themselves to the blocks that bear best, as far as is known. Blocks without water turn straw-coloured once it is dry | Tanker or not. Tend, or work in town. **This is the thinnest season** |
-| Autumn | One line of result: "Dry. 12 blocks had water, 8 did not." The straw colour stays | How much to promise the restaurant: less truffle, but dear. The pond, before the rain |
+| Spring | A card at the top: "Dry summer: likely. The river is low." Below it three drops to tap, three offers, and one line that adds up: "2 lots, 6 blocks, $3,388" | How much to insure, against the same money for trees, tests or a dog |
+| Summer | The pipes run by themselves to the blocks that bear best, as far as is known. The outlook still stands at the top, as nobody knows yet how the summer ends | Five labour, and more to do than that: straw for the blocks without water, tending against rival fungi, or work in town. And the tanker, for whoever has no lots |
+| Autumn | One line of result: "Dry. 10 blocks had water, 5 had straw, 5 had neither." The thirsty blocks turn yellow and stay so | How much to promise the restaurant: less truffle, but dear. The pond, before the rain |
 | Winter | The hunt as it is. Dry blocks can still be searched | Five mornings: a dry block with flies, or a watered one without |
 
 Nobody waits for lime, so in year 0 the first choice is the tree: hazel bears early and suffers most in a drought, while oak comes later and bears it better.
@@ -56,27 +58,38 @@ Nobody waits for lime, so in year 0 the first choice is the tree: hazel bears ea
 
 ### Who should win
 
-Played in a throw-away copy of the rules: 400 orchards each, which can be off by about 5 points either way. The careful player tests, tends and hires a dog, as in the [balance table](../technical.md#balance), but never limes.
+Played in a throw-away copy of the rules: 600 orchards each, which can be off by about 4 points either way. The careful player tests, tends and hires a dog, as in the [balance table](../technical.md#balance), but never limes.
 
 | Player | Wins | Needs the Lifeline | Cash less loan at the end |
 |---|---|---|---|
-| Buys by the outlook, has a pond | 87% | 5% | $100,300 |
-| The same, with Mudge | 92% | 1% | $132,400 |
-| The same, half of it oak | 84% | 4% | $100,600 |
-| Buys by the outlook, no pond | 85% | 1% | $98,300 |
-| Buys all four lots every year | 87% | 16% | $94,600 |
-| Always offers low | 57% | 0% | $78,500 |
-| Never buys, only oak | 62% | 0% | $91,100 |
-| Never buys, only hazel | 48% | 0% | $69,000 |
-| Learner who buys some, and neither tests nor tends | 40% | 0% | $62,300 |
+| Buys by the outlook, has a pond, spreads straw when it looks dry | 85% | 9% | $97,200 |
+| The same, with Mudge | 93% | 2% | $128,900 |
+| The same without straw | 83% | 3% | $95,900 |
+| The same without a pond | 78% | 8% | $81,700 |
+| Three lots every year, whatever the outlook | 70% | 67% | $47,100 |
+| Three lots every year, a pond and straw | 74% | 92% | $48,000 |
+| Always offers low | 55% | 0% | $74,400 |
+| Always offers low, and spreads straw when it looks dry | 68% | 0% | $89,300 |
+| Never buys, only hazel | 47% | 0% | $69,000 |
+| Never buys, only hazel, spreads straw when it looks dry | 62% | 0% | $87,900 |
+| Never buys, only oak, spreads straw when it looks dry | 77% | 0% | $97,400 |
+| Learner who buys some, and neither tests nor tends | 38% | 0% | $51,900 |
+| The same learner, with two labour of straw when it looks dry | 54% | 1% | $62,700 |
 
-What must hold, as tests: buying by the outlook beats never buying by 25 points or more; buying everything wins no more often and needs help more often; oak without water is a fair second way, never the best one; low offers lose.
+**What it shows:**
 
-**What is not right yet.** The learner should win about 55%. The pond hardly pays for itself, so it should hold more or cost less. "Always all four" is too good for somebody who ignores the outlook. All three are a matter of prices, for whoever builds it.
+- **The outlook is worth reading.** Whoever buys everything wins 11 to 15 points less often than whoever reads it, and nearly always needs the bank.
+- **The pond pays:** 7 points and $15,500, for $4,000.
+- **Straw is the choice of summer** for whoever is short of water: 13 to 16 points. For whoever has plenty it changes the wins hardly at all, and spreading it every summer costs money. That is as it should be: it is the poor grower's insurance.
+- **Oak with straw is a real second way,** without any bidding.
+
+What must hold, as tests: reading the outlook beats buying everything by 10 points or more; a pond is worth 5 points or more; straw is worth 10 or more to a player without water; oak and straw never beat the reader of the outlook; low offers lose.
+
+**What to watch.** A learner who finds neither straw nor tending wins only 38%. So Dr Pip has to name the straw in the first summer that looks dry. And the best player needs the Lifeline a little more often with straw than without: its $100 comes in the leanest years. If that hurts in play, give the straw away for the labour alone.
 
 ### Can a phone player see why they lost?
 
-- **At once:** straw-coloured blocks, and the autumn line that counts them.
+- **At once:** yellow blocks, and the autumn line that counts them.
 - **At harvest:** the block's page says "Dry last summer: a quarter of its crop".
 - **At the end:** "What the ground knew" names the summers, what was offered, and what enough water would have cost. It must not scold a good bet that went wrong. If the outlook said "unlikely", it says "Bad luck. One in ten."
 
@@ -105,6 +118,7 @@ The land here is in the takiwā of [Ngāi Tūāhuriri](https://ngaitahu.iwi.nz/n
 | A drought of about three years, 2014 to 2016 | [RNZ 2017](https://www.rnz.co.nz/news/national/345826/fatigued-farmers-brace-for-possible-drought), [RNZ 2024](https://www.rnz.co.nz/news/top/526852/perfect-storm-the-impact-of-drought-in-hurunui-district) |
 | Farmers who draw from rivers are restricted when those run low. Water stored earlier may still be used | [Environment Canterbury](https://www.ecan.govt.nz/get-involved/news-and-events/2026/understanding-irrigation-restrictions-when-its-dry) |
 | Farmers have passed unused water to each other for a season, and a website auctioned it | [NZ Herald 2007](https://www.nzherald.co.nz/the-country/news/government-wary-of-website-selling-water-rights/HVD3GWI7UJXO5ICU6S2FMFBCC4), [RNZ 2012](https://www.rnz.co.nz/news/rural/100510/company-concerned-council-will-axe-water-trading) |
+| Growers in the Lot in France mulch, water and dig ponds against drought. How much mulch saves is **not verified**: the 55% is ours | [French inventory of living heritage](https://www.culture.gouv.fr/fr/Media/Medias-creation-rapide/La-culture-de-la-truffe-noire-du-Quercy-a-Lalbenque.pdf) |
 | In Spain, black truffle harvests go most of all with summer rain | [Agronomy 2023](https://mdpi.com/2073-4395/13/10/2505) |
 
 **Not verified:** today's rules and prices for water at Waipara; that thirst costs a truffle tree its roots; how much a dry summer takes from a harvest here; how well anybody can foresee a dry summer in spring. "Game vs Real" must say that a yearly auction with your neighbours is our invention.
@@ -116,13 +130,13 @@ The land here is in the takiwā of [Ngāi Tūāhuriri](https://ngaitahu.iwi.nz/n
 | Where | What | Size |
 |---|---|---|
 | `content.ts` | The place, a `WATER` table, and a goal of so many winters over so many kilograms | Small |
-| `state.ts`, `profile.ts` | One field `water`: outlook, going price, lots, pond, whether the pond is full, dry summers in a row. A check in `isState`, a higher `VERSION`, and a value for older saves | Small |
-| `step.ts` | Commands to bid, to call the tanker and to dig the pond. The outlook is rolled in spring, and the summer follows it | Middle |
+| `state.ts`, `profile.ts` | One field `water`: outlook, going price, lots, pond, whether the pond is full, dry summers in a row, and which blocks have water or straw. A check in `isState`, a higher `VERSION`, and a value for older saves | Small |
+| `step.ts` | Commands to bid, to call the tanker, to spread straw and to dig the pond. The outlook is rolled in spring, and the summer follows it | Middle |
 | `ground.ts` | Water by block instead of for the whole orchard, and the roots lost to thirst | Small |
 | `money.ts` | `goalMet` counts the years in the ledger. That needs no new field | Small |
 | `cards.ts` | No "cheap bore" and no "old forecaster" here. The rain tank stays, and is in the figures above | Small |
 | `events.ts` | The two events, and events that belong to a place | Middle |
-| App and render | The water card, the straw colour, the autumn line, two causes for the replay | Middle |
+| App and render | The water card, the straw, the yellow of a dry block, the autumn line, two causes for the replay | Middle |
 | `tests/balance` | The players above | Small |
 
 ## The other places, a sheet each
@@ -140,7 +154,7 @@ The land here is in the takiwā of [Ngāi Tūāhuriri](https://ngaitahu.iwi.nz/n
 | 11 | Murcia | 7 | Bare, limy ground | Which crack to open | Cloudburst |
 | 12 | Piedmont and Nouvelle-Aquitaine | 8 | Bare ground, and a name | The dog's way home | A dry, warm autumn |
 
-**On the years.** The owner wants fewer in later places. A tree cannot be hurried, so a short map starts with trees that stand already, as the Bay does. Tasmania alone starts bare and is short, because its goal is only the first truffle. All years, money and starts below are proposals, and none has been played like North Canterbury's.
+**On the years.** The owner wants fewer in later places. A tree cannot be hurried, so a short map starts with trees that stand already, as the Bay does. Three later places start bare and are short all the same: Tasmania and the last one, because one truffle is enough there, and Murcia, because its plants bear after two years. All years, money and starts below are proposals, and none has been played like North Canterbury's.
 
 **For all of them.** A disaster never takes more than about a year's crop, never kills an animal or a person, and never ends a run alone. A song quotes no existing tune. Words, songs, stories and signs of a people of the land are used only when their own organisation agrees, and it is asked first. The companion may be a piglet, and three places have no room for one: Oregon wants a *dog-harvested* label, Murcia needs no nose, and Piedmont bans pigs. There the piglet keeps the caravan warm and a dog is hired, or the design finds something better. Quotes from pages in other languages were read by a tool: have a speaker check them before they are printed.
 
@@ -371,7 +385,7 @@ A storm, a drought and a fire have the same four steps: foretold, prepared for, 
 | **Mend** | The hurt blocks are marked, and one job mends them, at once or over a year | How long a block stays hurt |
 
 - **Limits, the same everywhere:** one great disaster a run at most, never in the first three years, never two in a row, at most about a year's crop, never a life. Droughts are the exception to "one", as they are North Canterbury's whole subject.
-- **Fair:** prepared or not has to show in the money. A simulated player who prepares when the odds say so must do better than one who always does and one who never does. That is the test that North Canterbury has not passed yet.
+- **Fair:** prepared or not has to show in the money. A simulated player who prepares when the odds say so must do better than one who always does and one who never does. North Canterbury passes that test in the throw-away copy.
 - **Told afterwards:** "What the ground knew" names the forecast and what the player did with it.
 - **Build it second, not first.** Build North Canterbury's drought by itself, then Manjimup's fire, and take out what they share. A system drawn up before there are two of them will be wrong. The storms of Gisborne and the Bay stay as they are: their balance is measured.
 
