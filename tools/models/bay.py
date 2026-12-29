@@ -156,11 +156,14 @@ def sky(out, season):
     for i, (y0, amp, tall) in enumerate(((372, 46, 5), (492, 40, 8), (640, 34, 12))):
         ridge = y0 + amp * (np.sin(x / (230 + 40 * i) + i * 2.4 + 2.2) + .30 * np.sin(x / (61 + 9 * i) + i) + .12 * np.sin(x / 23 + i * 2))
         patch = press._wobble(SKY_H, SKY_W, 150 + 40 * i, 21 + i) + .35 * np.sin((xx * .9 + yy * 1.6) / (105 + 20 * i) + i * 2) - .18 + press._wobble(SKY_H, SKY_W, 11 + 3 * i, 31 + i) * .05
+        if i == 0: patch = patch + press._wobble(SKY_H, SKY_W, 52, 45) * .22   # or its pasture is an oval
+        # Two corners of wood would stand up from a ridge like a flag and a curl. Pasture runs on there, and a dot of it in the far wood is gone.
+        for at_x, at_y, wide, more in (((222, 376, 9, -.3),), ((862, 565, 34, .7),), ((715, 635, 40, .7), (757, 640, 20, .7)))[i]: patch = patch + more * np.exp(-((xx - at_x) ** 2 + (yy - at_y) ** 2) / (2 * wide ** 2))
         # Crowns of all sizes stand along the forest, and none along the pasture.
         crowns, at = np.zeros(SKY_W), -10.0
         while at < SKY_W:
             wide = rough.uniform(.7, 2.0) * tall; crowns = np.maximum(crowns, rough.uniform(.5, 1.1) * tall * np.sqrt(np.clip(1 - ((x - at) / wide) ** 2, 0, 1))); at += wide * rough.uniform(.8, 1.5)
-        open_ = smooth(-.05, .05, patch[np.clip(ridge + 14, 0, SKY_H - 1).astype(int), np.arange(SKY_W)])
+        open_ = smooth(-.05, .05, patch[np.clip(ridge + 14, 0, SKY_H - 1).astype(int), np.arange(SKY_W)]); open_ = np.convolve(np.pad(open_, 30, 'edge'), np.ones(61) / 61, 'valid')   # the wood rises slowly from the pasture
         below = yy - (ridge - crowns * (1 - open_))[None, :]; patch = np.maximum(patch, (below + wob * 34 + 14 * np.sin(xx / 37) - 33) / 200) if i == 2 else patch
         # How far it is to where forest and pasture meet. A line goes along there, as round everything else.
         far_off = patch / np.maximum(np.hypot(*np.gradient(patch)), 1e-3); slope = smooth(-1, 1, far_off); rim = smooth(2.6, 1, np.abs(far_off))[..., None] * (.30, .45, .60)[i]
