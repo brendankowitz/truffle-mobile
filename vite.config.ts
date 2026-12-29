@@ -13,11 +13,15 @@ const sounds = (): Record<string, string> => Object.fromEntries((existsSync(SOUN
 /** Tells the page which of them there are. */
 const listSounds = (): Plugin => ({ name: 'list-sounds', transformIndexHtml: () => [{ tag: 'meta', attrs: { name: 'sounds', content: Object.keys(sounds()).join(' ') }, injectTo: 'head' }] });
 
+/** The places whose gate does not stand open from the first. A test holds this to the places there are. */
+export const LATER: readonly string[] = ['plenty'];
 /** Tells the service worker, once everything else is written, which files make up this release and what each must contain. */
 function listRelease(): Plugin {
   return {
     name: 'list-release', apply: 'build',
-    writeBundle({ dir = 'dist' }) {
+    writeBundle({ dir = 'dist' }, bundle) {
+      // The pictures of a place that is not open from the first are listed apart, as not everybody fetches them.
+      const places: Record<string, Record<string, string>> = {}, apart = new Map(Object.values(bundle).flatMap((file) => { const place = file.type === 'asset' ? /design\/art\/([a-z]+)-/.exec(file.originalFileNames[0] ?? '')?.[1] : undefined; return place !== undefined && LATER.includes(place) ? [[file.fileName, place] as const] : []; }));
       const worker = join(dir, 'sw.js');
       const page = join(dir, 'index.html'), list = (): Record<string, string> => Object.fromEntries(readdirSync(dir, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile())
         .map((entry) => join(entry.parentPath, entry.name)).filter((path) => path !== worker && !path.startsWith(join(dir, 'sound') + sep)).sort()
@@ -25,7 +29,9 @@ function listRelease(): Plugin {
       // The page says which release it is, so that it knows a new one from its own. A worker that was mended is a new one too.
       const version = hash(JSON.stringify(list()) + readFileSync(worker, 'utf8')).toString('hex').slice(0, 12);
       writeFileSync(page, readFileSync(page, 'utf8').replace('<head>', `<head>\n    <meta name="release" content="${version}" />`));
-      const release = { version, files: list(), sounds: sounds() };
+      const all = list(), files = Object.fromEntries(Object.entries(all).filter(([file]) => !apart.has(file)));
+      for (const [file, place] of apart) (places[place] ??= {})[file] = all[file] ?? '';
+      const release = { version, files, sounds: sounds(), places };
       writeFileSync(worker, readFileSync(worker, 'utf8').replace('__RELEASE__', () => JSON.stringify(release)));
     },
   };

@@ -19,6 +19,15 @@ trees.py hazel-0-spring hazel-0-summer hazel-0-autumn hazel-0-winter hazel-1-spr
 trees.py hazel-2-spring hazel-2-summer hazel-2-autumn hazel-2-winter hazel-3-spring hazel-3-summer hazel-3-autumn hazel-3-winter
 trees.py oak-0-spring oak-0-summer oak-0-autumn oak-0-winter oak-1-spring oak-1-summer oak-1-autumn oak-1-winter
 trees.py oak-2-spring oak-2-summer oak-2-autumn oak-2-winter oak-3-spring oak-3-summer oak-3-autumn oak-3-winter
+bay.py land:spring land-old:spring
+bay.py land:summer land-old:summer
+bay.py land:autumn land-old:autumn
+bay.py land:winter land-old:winter
+bay.py sky:spring sky:summer sky:autumn sky:winter tile-old:spring tile-old:summer tile-old:autumn tile-old:winter
+bay.py old:hazel-0-spring old:hazel-0-summer old:hazel-0-autumn old:hazel-0-winter old:hazel-1-spring old:hazel-1-summer old:hazel-1-autumn old:hazel-1-winter
+bay.py old:hazel-2-spring old:hazel-2-summer old:hazel-2-autumn old:hazel-2-winter old:hazel-3-spring old:hazel-3-summer old:hazel-3-autumn old:hazel-3-winter
+bay.py old:oak-0-spring old:oak-0-summer old:oak-0-autumn old:oak-0-winter old:oak-1-spring old:oak-1-summer old:oak-1-autumn old:oak-1-winter
+bay.py old:oak-2-spring old:oak-2-summer old:oak-2-autumn old:oak-2-winter old:oak-3-spring old:oak-3-summer old:oak-3-autumn old:oak-3-winter
 people.py ferris
 people.py pip
 people.py okafor

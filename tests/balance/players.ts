@@ -1,10 +1,10 @@
 /** People who play whole runs, each with habits of their own. */
 import type { CardId } from '@game/cards';
-import { BLOCKS, CONTRACTS, PLACES, seasonOf, yearOf, type Companion, type JobId, type Stock, type Tree } from '@game/content';
+import { BLOCKS, CONTRACTS, PLACES, seasonOf, yearOf, type Companion, type JobId, type PlaceId, type Stock, type Tree } from '@game/content';
 import { creditLeft } from '@game/money';
 import { newGame } from '@game/newGame';
 import { createRng, mixSeed } from '@game/rng';
-import type { GameState, Way } from '@game/state';
+import type { Block, GameState, Way } from '@game/state';
 import { apply, billOf, canHunt, fits } from '@game/step';
 
 export interface Habits {
@@ -22,6 +22,10 @@ export interface Habits {
   readonly blind?: boolean;
   /** The most mornings it goes out in a winter, and as many as it has labour for if not said. */
   readonly hunts?: number;
+  /** Blocks that it does not look through while there are others. */
+  readonly shuns?: (block: Block, season: number) => boolean;
+  /** What it does on its blocks each season, in place of all that is said above of lime, trees, tests and tending. */
+  readonly rounds?: (state: GameState) => void;
 }
 export const CAREFUL: Habits = { doses: 3, tree: () => 'hazel', stock: 'certified', fence: true, water: true, tests: true, tends: true, top: true, way: 'hire', works: true, signs: 0.7, repays: true, well: 0.7, borrows: false };
 /** Goes without water, and so will not take the card that brings it. */
@@ -39,14 +43,14 @@ export function workAll(state: GameState, job: JobId, more: Trees = {}, which: (
   if (blocks.length > 0) apply(state, { type: 'job', job, blocks, ...more });
 }
 
-export function play(seed: number, habits: Habits, until: (state: GameState) => boolean = () => false): Run {
-  const state = newGame(seed), hands: (readonly string[])[] = []; let wonIn: number | null = null, lifelineIn: number | null = null, drySummers = 0;
+export function play(seed: number, habits: Habits, until: (state: GameState) => boolean = () => false, place: PlaceId = 'gisborne'): Run {
+  const state = newGame(seed, undefined, place), hands: (readonly string[])[] = []; let wonIn: number | null = null, lifelineIn: number | null = null, drySummers = 0;
   const all = (job: JobId, more: Trees = {}, which: (id: number) => boolean = () => true): void => { workAll(state, job, more, (id) => id < (habits.plants ?? BLOCKS) && which(id)); };
   /** The block that looks best to somebody who sees what the player sees, and any at all among equals. */
   const best = (): number | undefined => {
     if (state.hunted.length >= (habits.hunts ?? BLOCKS)) return undefined;
-    const chance = createRng(mixSeed(mixSeed(seed, state.season), state.hunted.length)), looks = state.blocks.filter((block) => canHunt(state, block)).map(({ id, flies, brule }) => ({ id, score: (habits.blind === true ? 0 : (flies ? 3 : 0) + (brule ? 1 : 0) + (state.ferris === id ? 0.4 : 0)) + chance.next() * 0.2 }));
-    return looks.sort((a, b) => b.score - a.score)[0]?.id;
+    const chance = createRng(mixSeed(mixSeed(seed, state.season), state.hunted.length)), looks = state.blocks.filter((block) => canHunt(state, block)).map((block) => ({ id: block.id, flies: block.flies, brule: block.brule, last: habits.shuns?.(block, state.season) === true })).map(({ id, flies, brule, last }) => ({ id, last, score: (habits.blind === true ? 0 : (flies ? 3 : 0) + (brule ? 1 : 0) + (state.ferris === id ? 0.4 : 0)) + chance.next() * 0.2 }));
+    return looks.sort((a, b) => Number(a.last) - Number(b.last) || b.score - a.score)[0]?.id;
   };
   for (let guard = 0; state.phase !== 'over' && !until(state) && guard < 2000; guard += 1) {
     if (state.phase === 'event' && state.event !== null) {
@@ -70,6 +74,7 @@ export function play(seed: number, habits: Habits, until: (state: GameState) => 
         if (state.labour < before) continue;
         if (state.crop !== null) { apply(state, { type: 'sell' }); continue; }
       }
+      habits.rounds?.(state);
       if (state.season < habits.doses) all('lime');
       if (state.season === 1 && habits.fence) apply(state, { type: 'buy', what: 'fence' });
       if (state.season === 2 && habits.water) apply(state, { type: 'buy', what: 'water' });
@@ -81,10 +86,12 @@ export function play(seed: number, habits: Habits, until: (state: GameState) => 
       if (season === 'autumn' && habits.signs > 0) { const guess = (state.years.at(-2)?.kg ?? 0) * habits.signs; apply(state, { type: 'sign', kg: [...CONTRACTS].reverse().find((kg) => kg <= guess) ?? 0 }); }
       if (habits.works) while (state.labour > 0) { const before = state.labour; apply(state, { type: 'work', what: 'tour' }); apply(state, { type: 'work', what: 'offFarm' }); if (state.labour === before) break; }
       if (habits.borrows && state.cash < 1_500 && creditLeft(state) > 0) apply(state, { type: 'borrow', amount: 5_000 });
-      if (habits.repays && season === 'winter' && state.bestKg >= PLACES[state.place].goal * 0.4) { apply(state, { type: 'repayFerris' }); apply(state, { type: 'repay', amount: Math.max(0, Math.floor((state.cash - 9_000) / 1000) * 1000) }); }
+      if (habits.repays && season === 'winter' && (place !== 'gisborne' || state.bestKg >= PLACES.gisborne.goal.kg * 0.4)) { apply(state, { type: 'repayFerris' }); apply(state, { type: 'repay', amount: Math.max(0, Math.floor((state.cash - 9_000) / 1000) * 1000) }); }
       if ((state.phase as string) === 'work') apply(state, { type: 'end' });
     }
   }
+  // A win at the close of the last year goes straight to the ending, with nobody asked to stay.
+  if (state.won) wonIn ??= PLACES[place].years - 1;
   return { state, wonIn, lifelineIn, hands, drySummers };
 }
 export const BLOCK_COUNT = BLOCKS;

@@ -4,7 +4,7 @@ import { isWhole } from './check';
 import { BLOCKS, COSTS, CONTRACTS, FENCE, GROUND, IRRIGATION, isCompanion, JOBS, LABOUR, lastSeasonOf, LIFELINES, OFF_FARM, PLACES, PUPPY, SALE, seasonOf, STOCKS, TOUR, TREES_A_BLOCK, yearOf, type Companion, type JobId, type Lifeline, type Place, type Season, type Stock, type Tree } from './content';
 import { findRate, NATURE, playWith, teach } from './dog';
 import { answer, begin, canChoose, happens, LABELS } from './events';
-import { cropOf, growGround, note, phShare, readPh, showFlies, spread } from './ground';
+import { cropOf, growGround, note, phShare, readPh, showFlies, spread, isUntouched } from './ground';
 import { GRADES, type HuntResult } from './hunt';
 import { closeYear, creditLeft, goalMet, seasonCosts, sell, tourPays } from './money';
 import { between, book, clamp, roll, type Block, type GameState, type Sky, type Way } from './state';
@@ -71,6 +71,7 @@ function doJob(state: GameState, job: JobId, ids: readonly number[], tree: Tree,
   book(state, { lime: 'Lime', top: 'Lime', plant: 'Trees', soil: 'Soil tests', roots: 'Root tests', tend: 'Tending', traps: 'Spore traps', clear: 'Clearing' }[job], -bill.cash);
   for (const block of blocks) {
     const at = state.season;
+    if ((job === 'top' || job === 'tend' || job === 'traps') && isUntouched(block)) note(state, block, 'rescued', block.ph);
     if (job === 'lime') { block.ph += GROUND.heavy; spread(block, job, at); block.doses += 1; block.limed = true; }
     else if (job === 'top') { block.ph = Math.max(block.ph, Math.min(block.ph + GROUND.topUp, GROUND.cap)); spread(block, job, at); block.topped += 1; block.doses = Math.max(1, block.doses); block.limed = true; }
     else if (job === 'plant') {
@@ -127,6 +128,7 @@ function nextSeason(state: GameState): void {
   if (seasonOf(state.season) === 'winter') {
     const lost = closeYear(state);
     const last = state.season >= lastSeasonOf(state.place);
+    if (byYear(state) && !lost && !state.won && goalMet(state)) { state.won = true; if (!last) { state.phase = 'won'; return; } }
     // A Lifeline is for the seasons after it, so in the last winter nobody offers one.
     if (lost && state.lifeline === null && !last) { state.phase = 'lifeline'; return; }
     if (lost || last) { state.ending = state.won ? 'won' : lost && state.lifeline !== null ? 'fallow' : 'short'; state.phase = 'over'; return; }
@@ -191,7 +193,9 @@ function hunted(state: GameState, result: HuntResult | null): void {
   if (crop.rival > 0.12 && !state.seen.includes('wrong')) begin(state, 'wrong');
 }
 
-const checkGoal = (state: GameState): void => { if (!state.won && goalMet(state) && state.phase === 'work') { state.won = true; state.phase = 'won'; } };
+/** Whether it is judged as a year closes, and then the next one opens after that. */
+const byYear = ({ place }: GameState): boolean => PLACES[place].goal.kind === 'earned';
+const checkGoal = (state: GameState): void => { if (!byYear(state) && !state.won && goalMet(state) && state.phase === 'work') { state.won = true; state.phase = 'won'; } };
 function market(state: GameState): void { sell(state); state.sold = true; checkGoal(state); }
 
 export function apply(state: GameState, command: Command): void {
@@ -264,7 +268,7 @@ export function apply(state: GameState, command: Command): void {
       { const year = state.years.at(-1); if (year !== undefined) year.cash = state.cash; }
       open(state);
       return;
-    case 'stay': if (phase === 'won') state.phase = 'work'; return;
+    case 'stay': if (phase === 'won') { if (byYear(state)) open(state); else state.phase = 'work'; } return;
     // Whoever has won with a full basket is paid for it before the book is closed.
     case 'finish': if (phase === 'won') { if (state.crop !== null) market(state); state.ending = 'won'; state.phase = 'over'; }
   }

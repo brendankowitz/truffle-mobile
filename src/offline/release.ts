@@ -11,6 +11,8 @@ export interface Release {
   readonly version: string; readonly files: Readonly<Record<string, string>>;
   /** Music and voices, which a release can do without. Each address has a piece of the hash in it, so it always means the same file. */
   readonly sounds?: Readonly<Record<string, string>>;
+  /** The pictures of the places that are not open from the first, by place. Only who gets there fetches them. */
+  readonly places?: Readonly<Record<string, Readonly<Record<string, string>>>>;
 }
 
 const PAGE = 'index.html';
@@ -24,9 +26,11 @@ const isGame = async (page: Response): Promise<boolean> => (await page.clone().t
 const AT_ONCE = 3;
 /** A phone's storage can hang. After this long the net is asked as well, and whoever answers first is believed. If the net has failed too, it is waited for a little longer. */
 const HANGS_MS = 3000, DEAD_MS = 12_000;
+/** How long a release that is all here waits for the changed pictures of the places, under 2 MB each. That is enough on a fair line. On a slow one they go on coming beside it, and the page asks for the rest. */
+const PLACES_MS = 10_000;
 
 /** Nothing, where the storage hangs. */
-const within = <T>(work: Promise<T>): Promise<T | undefined> => Promise.race([work, new Promise<undefined>((late) => { setTimeout(late, HANGS_MS); })]);
+const within = <T>(work: Promise<T>, ms = HANGS_MS): Promise<T | undefined> => Promise.race([work, new Promise<undefined>((late) => { setTimeout(late, ms); })]);
 
 /** A recording, and whether it is on the phone now. */
 interface Heard { readonly answer: Response; readonly kept: boolean }
@@ -41,9 +45,13 @@ export class Keeper {
   readonly #name: string;
   /** Outside the family, so that a new release finds what the one before has fetched. `index.html` knows this name too. */
   readonly #sounds: string;
+  /** Outside the family too, for the same reason. */
+  readonly #places: string;
   readonly #coming = new Map<string, Promise<Heard>>();
 
   get version(): string { return this.#release.version; }
+  /** The places whose pictures are being fetched. */
+  readonly #keeping = new Map<string, Promise<void>>();
   constructor(scope: string, release: Release, caches: CacheStorage, fetcher: typeof fetch) {
     this.#scope = new URL(scope);
     this.#release = release;
@@ -52,15 +60,22 @@ export class Keeper {
     this.#family = `trufflewick ${this.#scope.pathname} `;
     this.#name = this.#family + release.version;
     this.#sounds = `trufflewick-sound ${this.#scope.pathname}`;
+    this.#places = `trufflewick-places ${this.#scope.pathname}`;
   }
   #url(file: string): string { return new URL(file, this.#scope).href; }
   async #ours(): Promise<string[]> { return (await this.#caches.keys()).filter((name) => name.startsWith(this.#family)); }
 
-  /** Fetches the whole release, or fails. What did arrive is kept for the next try, unless there was no room for it, not even without the music and the voices. */
+  /**
+   * Fetches the whole release, or fails. What did arrive is kept for the next try. On a full phone the music and the voices make room
+   * first, then the pictures of the places, which the page asks for again. If that is not enough, nothing of the release stays.
+   */
   async fill(): Promise<void> {
-    try { await this.#fill().catch(async (error: unknown) => { if (!isFull(error) || !(await this.#caches.delete(this.#sounds))) throw error; await this.#fill(); }); } catch (error) {
-      if (isFull(error)) await this.#caches.delete(this.#name);
-      throw error;
+    const spare = [this.#sounds, this.#places];
+    for (;;) try { await this.#fill(); return; } catch (error) {
+      if (!isFull(error)) throw error;
+      let freed = false;
+      for (let next = spare.shift(); next !== undefined; next = freed ? undefined : spare.shift()) freed = await this.#caches.delete(next);
+      if (!freed) { await this.#caches.delete(this.#name); throw error; }
     }
   }
   async #fill(): Promise<void> {
@@ -73,6 +88,28 @@ export class Keeper {
       left.length = 0;
       throw error;
     }
+    // Whoever has been to a place has the changed pictures of it with the new release. Without them the release is still good.
+    await within(this.#fillPlaces().catch(() => undefined), PLACES_MS);
+  }
+  async #fillPlaces(): Promise<void> { for (const place of Object.keys(this.#release.places ?? {})) if (await this.#hasBeen(place)) await this.keepPlace(place); }
+  /** Whether anything of a place is kept, from this release or from the one before. */
+  async #hasBeen(place: string): Promise<boolean> {
+    if (!(await this.#caches.keys()).includes(this.#places)) return false;
+    return (await (await this.#caches.open(this.#places)).keys()).some(({ url }) => url.startsWith(this.#url(`assets/${place}-`)));
+  }
+  /** Fetches the pictures of a place that are not here yet, for playing there without a net. It stops at the first that cannot be had or kept. Asked again meanwhile, it does not begin anew. */
+  keepPlace(place: string): Promise<void> {
+    const keeping = this.#keeping.get(place) ?? this.#keepPlace(place).finally(() => { this.#keeping.delete(place); });
+    this.#keeping.set(place, keeping);
+    return keeping;
+  }
+  async #keepPlace(place: string): Promise<void> {
+    try {
+      const cache = await this.#caches.open(this.#places), had = new Set((await cache.keys()).map(({ url }) => url)), files = Object.hasOwn(this.#release.places ?? {}, place) ? this.#release.places?.[place] : undefined;
+      for (const [file, integrity] of Object.entries(files ?? {})) if (!had.has(this.#url(file))) await this.#keep(cache, file, integrity);
+      // Its voices, for whoever has those of the game.
+      if ((await this.#caches.keys()).includes(this.#sounds) && (await (await this.#caches.open(this.#sounds)).keys()).length > 0) await this.keepSounds();
+    } catch { /* The next start tries again. */ }
   }
   /** Fetches again what this release has lost, as far as it can still be had. It never throws away what is there. */
   async mend(): Promise<void> {
@@ -94,7 +131,7 @@ export class Keeper {
   }
   /** Looks in this release first, and then in any other. */
   async #find(url: string): Promise<Response | undefined> {
-    for (const name of new Set([this.#name, ...await this.#ours()])) {
+    for (const name of new Set([this.#name, ...await this.#ours(), ...(await this.#caches.keys()).filter((one) => one === this.#places)])) {
       const found = await (await this.#caches.open(name)).match(url, { ignoreVary: true });
       if (found !== undefined) return found;
     }
@@ -149,9 +186,11 @@ export class Keeper {
     if (answer.ok && cache !== undefined) try { await cache.put(url, answer.clone()); return { answer, kept: true }; } catch { /* It is fetched again another time. */ }
     return { answer, kept: false };
   }
-  /** Fetches the music and voices that are not here yet, one after the other. It stops at the first that cannot be kept, or a full phone would fetch all the rest in vain at every start. */
+  /** Fetches the music and voices that are not here yet, but for those of a place where nobody has been, one after the other. It stops at the first that cannot be kept, or a full phone would fetch all the rest in vain at every start. */
   async keepSounds(): Promise<void> {
-    for (const file of Object.keys(this.#release.sounds ?? {})) try { if (!(await this.#sound(file)).kept) return; } catch { /* The next start tries again. */ }
+    const shut: string[] = [];
+    for (const place of Object.keys(this.#release.places ?? {})) if (!(await this.#hasBeen(place).catch(() => false))) shut.push(`sound/voice-${place}-`);
+    for (const file of Object.keys(this.#release.sounds ?? {}).filter((one) => !shut.some((start) => one.startsWith(start)))) try { if (!(await this.#sound(file)).kept) return; } catch { /* The next start tries again. */ }
   }
 
   /** Drops what earlier releases left. Not to be asked while another release waits: after going back to an old one, that may be the earlier. */
@@ -159,10 +198,14 @@ export class Keeper {
     const names = await this.#ours();
     await Promise.all(names.slice(0, Math.max(0, names.indexOf(this.#name))).map((name) => this.#caches.delete(name)));
     // After going back to an old one, the later release is still here and will want its recordings.
-    if ((await this.#ours()).some((name) => name !== this.#name) || !(await this.#caches.keys()).includes(this.#sounds)) return;
-    const kept = await this.#caches.open(this.#sounds);
-    for (const { url } of await kept.keys()) if (!this.#isListed(url.slice(this.#scope.href.length))) await kept.delete(url);
+    if ((await this.#ours()).some((name) => name !== this.#name)) return;
+    const there = await this.#caches.keys(), pictures = new Set(Object.values(this.#release.places ?? {}).flatMap((files) => Object.keys(files)));
+    for (const [name, isWanted] of [[this.#sounds, (file: string) => this.#isListed(file)], [this.#places, (file: string) => pictures.has(file)]] as const) {
+      if (!there.includes(name)) continue;
+      const kept = await this.#caches.open(name);
+      for (const { url } of await kept.keys()) if (!isWanted(url.slice(this.#scope.href.length))) await kept.delete(url);
+    }
   }
   /** Drops everything, for a worker that is being taken away. */
-  async leave(): Promise<void> { await Promise.all([...await this.#ours(), this.#sounds].map((name) => this.#caches.delete(name))); }
+  async leave(): Promise<void> { await Promise.all([...await this.#ours(), this.#sounds, this.#places].map((name) => this.#caches.delete(name))); }
 }

@@ -75,7 +75,7 @@ const MOMENTS = {
   tested: [CAREFUL, (s) => working(s) && s.season > 16 && s.cash > 3_000 && s.blocks.some(({ brule }) => brule) && s.blocks.some(({ known }) => known.mating !== null && Math.abs(known.mating.value - 50) > 4)],
   autumn: [{ ...CAREFUL, repays: false }, (s) => working(s) && s.season > 28 && seasonOf(s.season) === 'autumn' && s.loan > 10_000 && s.cash > 10_500],
   /** After a first small harvest, when the restaurants ask again. */
-  promising: [CAREFUL, (s) => working(s) && seasonOf(s.season) === 'autumn' && s.bestKg > 0 && s.bestKg < PLACES.gisborne.goal && s.cash > 6_000],
+  promising: [CAREFUL, (s) => working(s) && seasonOf(s.season) === 'autumn' && s.bestKg > 0 && s.bestKg < PLACES.gisborne.goal.kg && s.cash > 6_000],
   indebted: [{ ...CARELESS, repays: false }, (s) => working(s) && s.owed > 0 && s.cash > 2_500],
   winter: [{ ...CAREFUL, dog: true }, (s) => ready(s) && s.season > 20 && s.cash > 1_000 && s.dog !== null && s.blocks.some(({ flies }) => flies)],
   hunt: [CAREFUL, (s) => s.phase === 'hunt' && s.firstTruffle !== null && morningOf(s).truffles.length === 3],
@@ -102,7 +102,7 @@ const MOMENTS = {
   helped: [{ ...CARELESS, repays: false }, (s) => broke(s) && s.lifeline !== null],
   lastEvening: [{ ...CAREFUL, repays: false }, (s) => dealt(s) && s.season === lastSeasonOf('gisborne') && !s.won],
   /** Only the loan is still in the way, and the money for it is there. */
-  nearlyWon: [{ ...CAREFUL, dog: true, way: 'mudge', tests: false, repays: false }, (s) => working(s) && s.bestKg >= PLACES.gisborne.goal && s.owed === 0 && s.dog !== null && s.cash > s.loan + 3_000 && s.season < lastSeasonOf('gisborne') - 1],
+  nearlyWon: [{ ...CAREFUL, dog: true, way: 'mudge', tests: false, repays: false }, (s) => working(s) && s.bestKg >= PLACES.gisborne.goal.kg && s.owed === 0 && s.dog !== null && s.cash > s.loan + 3_000 && s.season < lastSeasonOf('gisborne') - 1],
   won: [{ ...CAREFUL, dog: true, way: 'mudge', tests: false }, ({ phase }) => phase === 'won'],
 } as const satisfies Record<string, readonly [Habits, Stop]>;
 export type Moment = keyof typeof MOMENTS;
@@ -119,7 +119,7 @@ export function at(moment: Moment): GameState {
 
 /** A save, put there before the page opens and only when there is none, so that a reload finds what the game itself has saved. */
 export async function lay(page: Page, run: GameState | null, more: Partial<Profile> = {}): Promise<void> {
-  const text = JSON.stringify({ ...withRun(newProfile(), run), orchards: run === null ? 0 : 1, ...more });
+  const text = JSON.stringify({ ...withRun({ ...newProfile(), place: run?.place ?? 'gisborne' }, run), orchards: run === null ? 0 : 1, ...more });
   await page.addInitScript(([key, value]) => { if (localStorage.getItem(key) === null) localStorage.setItem(key, value); }, [KEY, text] as const);
 }
 /** What the game has saved by now. */

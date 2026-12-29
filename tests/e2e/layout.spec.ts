@@ -3,6 +3,7 @@ import type { Crop, GameState } from '../../src/game/state';
 import { expect, test, type Page } from '@playwright/test';
 import { BLOCKS, CONTRACTS } from '@game/content';
 import { newGame } from '@game/newGame';
+import { apply } from '@game/step';
 import { newProfile, openRun, type Profile } from '@progress/profile';
 import { fitOf, HALF, nameOf } from '@render/layout';
 import { CARD_WORDS } from '../../src/story/cards';
@@ -19,16 +20,16 @@ const faults = (page: Page): Promise<string[]> => page.evaluate(() => {
   // What lies over the rest is all that can be used: a sheet, or the advice while it is open, which another tap closes.
   const LEAST = 44, wrong = new Set<string>(), { innerWidth: wide, innerHeight: high } = window, main = document.querySelector('main') ?? document.body;
   const dialogs = [...document.querySelectorAll('.tw :is([role=dialog], [role=alert])')], top = dialogs.at(-1) ?? main.querySelector('[data-testid=advice][aria-expanded=true]') ?? main;
-  /** The blocks as buttons for a screen reader are out of sight on purpose. */
-  const seen = (one: Element): boolean => one.closest('[inert], [aria-hidden=true], [aria-label=Blocks]') === null && one.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && one.getBoundingClientRect().width > 0;
+  /** The blocks as buttons for a screen reader are out of sight on purpose, and so are words for it alone. An orchard's card beside the middle waits to be swiped there: 'every card in the middle' looks at it then. */
+  const seen = (one: Element): boolean => one.closest('[inert], [aria-hidden=true], [aria-label=Blocks], .unseen, .place[aria-checked=false]') === null && one.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && one.getBoundingClientRect().width > 0;
   const nameOf = (one: Element): string => `${one.tagName.toLowerCase()} "${(one.getAttribute('aria-label') ?? one.textContent).trim().replace(/\s+/g, ' ').slice(0, 40)}"`;
   const px = (n: number): string => String(Math.round(n * 10) / 10);
   const parents = (one: Element): Element[] => { const all: Element[] = []; for (let at = one.parentElement; at !== null; at = at.parentElement) all.push(at); return all; };
   /** What a finger cannot scroll. A page can, which would hide that something is out of reach. */
-  const stuck = (one: Element): boolean => { const { overflowX, overflowY } = getComputedStyle(one); return overflowX === 'hidden' || overflowY === 'hidden' || one === document.documentElement; };
+  const stuck = (one: Element): readonly [across: boolean, down: boolean] => { const { overflowX, overflowY } = getComputedStyle(one), page = one === document.documentElement; return [page || overflowX === 'hidden', page || overflowY === 'hidden']; };
   /** Whether it stays where it is, because nothing round it scrolls. */
   const still = (one: Element): boolean => getComputedStyle(one).overflowY !== 'auto';
-  const show = (one: Element): boolean => { one.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' }); let moved = false; for (const at of parents(one)) if (stuck(at) && (at.scrollTop !== 0 || at.scrollLeft !== 0)) { at.scrollTop = 0; at.scrollLeft = 0; moved = true; } return moved; };
+  const show = (one: Element): boolean => { one.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' }); let moved = false; for (const at of parents(one)) { const [across, down] = stuck(at); if (across && at.scrollLeft !== 0) { at.scrollLeft = 0; moved = true; } if (down && at.scrollTop !== 0) { at.scrollTop = 0; moved = true; } } return moved; };
   /** The part of the screen in which something can be seen, after whatever is round it has cut off the rest. */
   const windowOf = (one: Element): { left: number; right: number; top: number; bottom: number } => {
     const view = { left: 0, right: wide, top: 0, bottom: high };
@@ -79,7 +80,7 @@ const faults = (page: Page): Promise<string[]> => page.evaluate(() => {
     const { left, right, top: above, bottom } = one.getBoundingClientRect(), { overflowX, overflowY } = getComputedStyle(one);
     if (left < -1 || right > wide + 1) wrong.add(`wider than the screen: ${nameOf(one)} from ${px(left)} to ${px(right)}`);
     if (overflowY === 'auto' && parents(one).every(still) && (above < -1 || bottom > high + 1)) wrong.add(`leaves the screen: ${nameOf(one)} from ${px(above)} to ${px(bottom)}`);
-    if ((overflowX !== 'visible' || overflowY !== 'visible') && one.scrollWidth > one.clientWidth + 1 && one !== main) wrong.add(`scrolls sideways: ${nameOf(one)}, ${one.scrollWidth} in ${one.clientWidth}`);
+    if ((overflowX !== 'visible' || overflowY !== 'visible') && one.scrollWidth > one.clientWidth + 1 && one !== main && !one.matches('.places')) wrong.add(`scrolls sideways: ${nameOf(one)}, ${one.scrollWidth} in ${one.clientWidth}`);
   }
   return [...wrong];
 });
@@ -166,6 +167,13 @@ const limedTo = (state: GameState, ph: number): GameState => { for (const block 
 
 /** The same orchard with no lime put on since any test, so that none is expected to be at the most. */
 const justTested = (state: GameState): GameState => { for (const { known } of state.blocks) if (known.ph !== null) known.ph = { ...known.ph, added: 0 }; return state; };
+/** The old orchard in its second spring, all tested, with 14 blocks that are past help. */
+function oldOrchard(): GameState {
+  const state = newGame(9, undefined, 'plenty');
+  for (const { id, known } of state.blocks) Object.assign(known, { roots: id < 14 ? { lo: 2, hi: 14, at: 0 } : { lo: 45, hi: 60, at: 0 }, rival: { lo: 0, hi: 5, at: 0 }, mating: { value: 50, at: 0 }, ph: { value: 7.8, at: 0, added: 0 } });
+  for (let guard = 0; state.season < 4 && guard < 60; guard += 1) for (const command of [{ type: 'end' }, { type: 'card', pick: 0 }, { type: 'answer', choice: 2 }, { type: 'guess', label: 'true' }, { type: 'goOn' }] as const) if (state.season < 4) apply(state, command);
+  return state;
+}
 
 /** The interface breaks although the newest release has been fetched, over what is stored. */
 async function broken(page: Page, stored: string): Promise<void> {
@@ -235,6 +243,7 @@ const SCREENS = {
   'topping up where the lime is at its most': ['.holding small:text-is("Past 8.3 is too much. All skips 8.6")', async (page, more) => { await goOn(page, limedTo(at('tested'), 8.6), more); await tap(page, 'job-top'); }],
   'a block with too much lime': ['.known dd.red:text-is("8.5")', async (page, more) => { await goOn(page, limedTo(at('tested'), 8.5), more); await page.getByTestId('block-1').dispatchEvent('click'); }],
   'the advice on sour ground, all of it': ['[data-testid=advice][aria-expanded=true] em:has-text("past pH 8.3 is too much")', async (page, more) => { await goOn(page, limedTo(at('young'), 7.2), more); await tap(page, 'advice'); }],
+  'the advice on blocks that are past help, all of it': ['[data-testid=advice][aria-expanded=true]:has-text("14 blocks have little to rescue") em:has-text("you lose by it")', async (page, more) => { await goOn(page, oldOrchard(), { ...more, feats: { gisborne: { bestKg: 21, wins: 1 } } }); await tap(page, 'advice'); }],
   'the Farm': [`${FREE} [data-testid=fence]`, from('young', (page) => tab(page, 'Farm'))],
   'the Kennel without a dog': [`${FREE} [data-testid=puppy]`, title(null, async (page) => { await tap(page, 'start'); await tap(page, 'letter'); await tab(page, 'Kennel'); })],
   'the Kennel without a dog, looking at the piglet': [`${FREE} [data-testid=who-piglet][aria-checked=true]`, from('young', async (page) => { await tab(page, 'Kennel'); await tap(page, 'who-piglet'); })],
@@ -495,6 +504,15 @@ for (const large of [false, true]) {
   test.describe(large ? 'large text' : 'plain text', () => {
     test.use({ viewport: SIZES[0], contextOptions: { reducedMotion: 'reduce' } });
     for (const name of Object.keys(SCREENS) as (keyof typeof SCREENS)[]) test(name, async ({ page }) => { await show(page, name, { settings: { ...newProfile().settings, large, patient: true } }); await onEach(page, async () => { const found = await faults(page); await proven(page, name); return found; }); });
+    for (const wins of [0, 1]) test(`every card in the middle, the Bay of Plenty ${wins === 0 ? 'locked' : 'open'}`, async ({ page }) => {
+      await lay(page, at('autumn'), { settings: { ...newProfile().settings, large, patient: true }, feats: { gisborne: { bestKg: 21.4, wins } } });
+      await page.goto('./');
+      for (const place of ['gisborne', 'plenty'] as const) {
+        if (place === 'plenty') await page.getByTestId('place-gisborne').press('ArrowRight');
+        await expect(page.getByTestId(`place-${place}`)).toHaveAttribute('aria-checked', 'true');
+        await onEach(page, async () => { const found = await faults(page), box = await page.getByTestId(`place-${place}`).boundingBox(), wide = page.viewportSize()?.width ?? NaN; expect(Math.abs((box?.x ?? NaN) + ((box?.width ?? NaN) - wide) / 2)).toBeLessThan(1.5); return found; });
+      }
+    });
     for (const name of ['planting', 'where to start looking'] as const) for (const size of SIZES) for (const side of SIDES) test(`every block is large enough for a thumb: ${name}, ${size.width}x${size.height}, ${side[0]}`, async ({ page }) => {
       await page.setViewportSize(size);
       await show(page, name, { settings: { ...newProfile().settings, large } });

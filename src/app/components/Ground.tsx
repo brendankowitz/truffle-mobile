@@ -6,7 +6,7 @@ import type { Block, GameState } from '@game/state';
 import { fits } from '@game/step';
 import { nameOf } from '@render/layout';
 import type { Game } from '../Game';
-import { count, dollars, JOB_WORDS, limedOut, limedOutWords, searchedNow, searchedWords, springComes, STOCK_WORDS, TREE_WORDS, whyNot } from '../words';
+import { count, dollars, JOB_WORDS, limedOut, limedOutWords, searchedNow, searchedWords, springComes, STOCK_WORDS, TREE_WORDS, whyNot, yearNameOf } from '../words';
 import { Picture } from './Parts';
 
 export function Ground({ game, state }: { readonly game: Game; readonly state: GameState }): ReactElement {
@@ -62,14 +62,14 @@ function phAfter(block: Block, job: 'lime' | 'top', season: number): number | nu
   return expectedPh(copy, season);
 }
 function Known({ game, state, block }: { readonly game: Game; readonly state: GameState; readonly block: Block }): ReactElement {
-  const { tree, stock, known, id } = block, old = (at: number): string => (state.season - at > 7 ? ` (year ${yearOf(at)})` : '');
+  const { tree, stock, known, id } = block, old = (at: number): string => (state.season - at > 7 ? ` (${yearNameOf(at, state.place)})` : '');
   const age = tree === null ? 0 : ageOf(block, state.season), searched = tree === null ? '' : searchedWords(block, state), done = searchedNow(block, state);
   // Once lime has gone on, the last test is no longer what to go by.
   const ph = expectedPh(block, state.season), since = (known.ph?.added ?? 0) > 0;
   const lime = tree === null ? 'lime' : 'top', more = fits(state, lime, block), next = more ? phAfter(block, lime, state.season) : null;
   return (
     <div className="known">
-      <div className="top"><div><b>Block {nameOf(id)}</b><small>{tree === null || stock === null ? `Bare ground${block.doses > 0 ? `, limed ${count(block.doses, 'time')}` : ''}` : `${TREE_WORDS[tree].name}, ${STOCK_WORDS[stock].name.toLowerCase()}, ${age === 0 ? 'just planted' : count(age, 'year')}`}</small></div><button type="button" className="link" onClick={({ detail }) => { game.tapBlock(id); if (detail === 0) document.querySelector<HTMLElement>(`[data-testid=block-${id}]`)?.focus(); }}>Back</button></div>
+      <div className="top"><div><b>Block {nameOf(id)}</b><small>{tree === null ? `Bare ground${block.doses > 0 ? `, limed ${count(block.doses, 'time')}` : ''}` : `${TREE_WORDS[tree].name}, ${stock === null ? 'here before you' : STOCK_WORDS[stock].name.toLowerCase()}, ${age === 0 ? 'just planted' : count(age, 'year')}`}</small></div><button type="button" className="link" onClick={({ detail }) => { game.tapBlock(id); if (detail === 0) document.querySelector<HTMLElement>(`[data-testid=block-${id}]`)?.focus(); }}>Back</button></div>
       <Scale ph={ph} about={since} next={next} />
       <dl>
         <div><dt>pH</dt><dd className={ph !== null && (ph < GROUND.full || ph > GROUND.most) ? 'red' : ''}>{known.ph === null || ph === null ? 'Not tested' : since ? <>about {ph.toFixed(1)} <small>limed since the test</small></> : `${ph.toFixed(1)}${old(known.ph.at)}`}</dd></div>

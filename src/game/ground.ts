@@ -66,6 +66,11 @@ export function note(state: GameState, block: Block, kind: Note['kind'], value: 
   if (!block.notes.some((other) => other.kind === kind)) block.notes.push({ at: state.season, kind, value });
 }
 
+/** Whether these are trees that were there before the player. */
+export const isFound = ({ tree, planted }: Pick<Block, 'tree' | 'planted'>): boolean => tree !== null && planted !== null && planted < 0;
+/** Whether nobody has done anything for them yet. A test does nothing for them. */
+export const isUntouched = (block: Pick<Block, 'tree' | 'planted' | 'notes'>): boolean => isFound(block) && !block.notes.some(({ kind }) => kind === 'rescued');
+
 /** One season under the ground, after the weather. */
 export function growGround(state: GameState): void {
   const season = seasonOf(state.season);

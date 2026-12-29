@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { newDog } from '@game/cards';
 import { isWhole } from '@game/check';
-import { COMPANIONS, PLACES, lastSeasonOf } from '@game/content';
+import { COMPANIONS, PLACES, lastSeasonOf, PLACE_IDS, type PlaceId } from '@game/content';
 import { yieldOf } from '@game/ground';
 import { newGame, type Carry } from '@game/newGame';
 import type { Block, GameState, Phase } from '@game/state';
@@ -10,7 +10,7 @@ import { randomRun } from '@game/testing';
 import save1 from './__fixtures__/save-1.json?raw';
 import save2 from './__fixtures__/save-2.json?raw';
 import save3 from './__fixtures__/save-3.json?raw';
-import { newProfile, openRun, parseProfile, runOf, withFeats, withRun, type Profile } from './profile';
+import { isOpen, newProfile, openRun, parseProfile, runOf, withFeats, withRun, type Profile } from './profile';
 
 const carry: Carry = { cash: 4_000, reputation: 1, mudge: true };
 const kept: Profile = { ...newProfile(), settings: { sound: false, music: false, voices: true, patient: true, large: true, calm: true }, pages: ['brule'], unread: ['brule'], note: 'Lime first.', orchards: 3, bestKg: 12, wins: 1, feats: { gisborne: { bestKg: 12, wins: 1 } }, carry };
@@ -148,7 +148,7 @@ describe('a saved run', () => {
     };
     for (let seed = 0; seed < 40; seed += 1) {
       // Few runs are ever won by chance, so every other seed begins with the crop that wins already seen.
-      const from = Object.assign(newGame(seed), seed % 2 === 0 ? {} : { bestKg: PLACES.gisborne.goal });
+      const from = Object.assign(newGame(seed), seed % 2 === 0 ? {} : { bestKg: PLACES.gisborne.goal.kg });
       look(seed, from);
       randomRun(seed, (state, command) => { apply(state, command); look(seed, state); }, from);
     }
@@ -160,7 +160,7 @@ describe('the version of a save', () => {
   // Written by the release that knew only Mudge.
   const old = JSON.parse(save1) as Omit<Profile, 'version'> & { version: number; run: GameState };
   /** What each save before version 4 is read as, with this run. */
-  const read = (save: typeof old, run: object | null): object => { const { run: before, ...rest } = save; expect(before).toBeTypeOf('object'); return { ...rest, version: 4, place: 'gisborne', runs: run === null ? {} : { gisborne: { ...run, place: 'gisborne' } }, feats: { gisborne: { bestKg: rest.bestKg, wins: rest.wins } } }; };
+  const read = (save: typeof old, run: object | null): object => { const { run: before, ...rest } = save; expect(before).toBeTypeOf('object'); return { ...rest, version: 5, place: 'gisborne', runs: run === null ? {} : { gisborne: { ...run, place: 'gisborne' } }, feats: { gisborne: { bestKg: rest.bestKg, wins: rest.wins } } }; };
 
   it('takes over a version 1 save unchanged, but for the borrowing and the harm of sour ground that it did not keep', () => {
     expect(old.version).toBe(1);
@@ -311,6 +311,30 @@ describe('the version of a save', () => {
     expect(twice).toEqual(once);
   });
 
+  it('opens the next place as soon as a run has won, whatever version saved it, and counts that run once', () => {
+    const won = { ...newGame(5), won: true }, going = withRun(newProfile(), won); expect(isOpen(newProfile(), 'plenty')).toBe(false); expect(isOpen(withRun(newProfile(), newGame(5)), 'plenty')).toBe(false); expect(isOpen(going, 'plenty')).toBe(true);
+    for (const [version, held] of [[3, { run: won }], [4, { runs: { gisborne: won }, feats: {} }]] as const) expect(isOpen(parseProfile(JSON.stringify({ ...old, version, bestKg: 0, wins: 0, ...held })).profile, 'plenty'), String(version)).toBe(true);
+    expect(withFeats(going, { ...won, phase: 'over', ending: 'won' }).wins).toBe(1); expect(withFeats(going, won).wins).toBe(1);
+  });
+  describe('with a run at each of two places', () => {
+    const won = { ...kept, feats: { gisborne: { bestKg: 21, wins: 1 } } }, there = newGame(9, undefined, 'plenty'), here = newGame(5), both = withRun({ ...withRun(won, here), place: 'plenty' }, there), again = (profile: Profile): Profile => parseProfile(JSON.stringify(profile)).profile;
+    it('keeps both, and the place that was open', () => { expect(again(both)).toEqual(both); expect(openRun(again(both))).toEqual(there); expect(openRun({ ...again(both), place: 'gisborne' })).toEqual(here); });
+    it('replaces and clears one, and leaves the other alone', () => {
+      const next = newGame(11, undefined, 'plenty');
+      expect(again(withRun(both, next)).runs).toEqual({ gisborne: here, plenty: next });
+      expect(again(withRun(both, null)).runs).toEqual({ gisborne: here });
+      expect(again(withRun({ ...both, place: 'gisborne' }, null)).runs).toEqual({ plenty: there });
+    });
+    it('counts a win where it was won', () => {
+      const profile = again(withFeats(both, { ...there, phase: 'over', ending: 'won', bestKg: 14 }));
+      expect(profile.feats).toEqual({ gisborne: { bestKg: 21, wins: 1 }, plenty: { bestKg: 14, wins: 1 } }); expect(profile.runs).toEqual(both.runs);
+    });
+    it('drops a run that lies under the name of another place, or is damaged, and keeps the good one', () => {
+      expect(parseProfile(JSON.stringify({ ...both, runs: { gisborne: here, plenty: { ...there, blocks: [] } } })).profile.runs).toEqual({ gisborne: here });
+      expect(parseProfile(JSON.stringify({ ...both, runs: { gisborne: there, plenty: there } })).profile.runs).toEqual({ plenty: there });
+    });
+  });
+
   it('lets the run of a version 1 save be played to the end, and saved on the way', () => {
     const { profile } = parseProfile(save1), first = openRun(profile);
     if (first === null) expect.fail('dropped');
@@ -319,7 +343,7 @@ describe('the version of a save', () => {
       apply(state, command);
       if (state.phase === 'over') return;
       const text = JSON.stringify(withRun(profile, state));
-      expect(JSON.parse(text)).toHaveProperty('version', 4);
+      expect(JSON.parse(text)).toHaveProperty('version', 5);
       expect(openRun(parseProfile(text).profile)).toStrictEqual(state);
       saves += 1;
     }, first);
@@ -343,7 +367,12 @@ describe('the version of a save', () => {
     expect(state).toEqual(before);
     for (const version of [1, 0, 1.5, '2', null, undefined]) expect((runOf(version, state) as GameState).blocks[0]?.unsoured).toBeLessThan(85);
   });
+  it('goes up with every new place, as an older release would drop the run there', () => {
+    // Whoever adds a place puts it here, with the version that first knew it.
+    const since: Readonly<Record<PlaceId, number>> = { gisborne: 1, plenty: 5 };
+    expect(Object.keys(since)).toEqual(PLACE_IDS); expect(newProfile().version).toBeGreaterThanOrEqual(Math.max(...Object.values(since)));
+  });
   it('leaves a save of a later version alone', () => {
-    expect(parseProfile(JSON.stringify({ ...kept, version: 5 }))).toStrictEqual({ writable: false, profile: newProfile() });
+    expect(parseProfile(JSON.stringify({ ...kept, version: 6 }))).toStrictEqual({ writable: false, profile: newProfile() });
   });
 });

@@ -1,9 +1,10 @@
 /** What the canvas holds of the animals. Six of them at once would be more than a phone has room for. */
 import { expect, test, type Page } from '@playwright/test';
 import { seasonOf } from '@game/content';
+import { newGame } from '@game/newGame';
 import { KEY, newProfile, openRun } from '@progress/profile';
-import { awake, comes, ease, endSeason, graphics, lead, onScreen, setOut, settle, sure, tab, tap } from './playing';
-import { after, at, dig, goOn, kept, morningOf, walk } from './saves';
+import { awake, comes, drawn as painted, ease, endSeason, graphics, lead, onScreen, press, setOut, settle, sure, tab, tap } from './playing';
+import { after, at, dig, goOn, kept, lay, morningOf, walk } from './saves';
 
 /** The rows and an animal's sheets: those whose pictures the page still has, and those that lie on the graphics card. */
 interface Held { readonly pictures: readonly string[]; readonly card: readonly string[] }
@@ -81,6 +82,47 @@ test('the pictures of a hunt stay between the blocks of one winter, and are gone
   expect(await crowded(page)).toEqual([]);
 });
 
+test('whoever turns back from an orchard whose pictures hang can go on at once, and they change nothing when they do come', async ({ page }) => {
+  const errors: string[] = [], waiting: (() => void)[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.route(/\/assets\/plenty-/, async (route) => { await new Promise<void>((go) => { waiting.push(go); }); await route.continue(); });
+  await lay(page, at('winter'), { feats: { gisborne: { bestKg: 21, wins: 1 } } }); await page.goto('./');
+  const start = page.getByTestId('continue'); await expect(start).toBeEnabled({ timeout: 30_000 });
+  await tap(page, 'place-plenty'); await expect.poll(() => waiting.length).toBeGreaterThan(0); await expect(page.getByTestId('start')).toBeDisabled();
+  await tap(page, 'place-gisborne'); await expect(start).toBeEnabled(); await start.tap(); await expect(page.locator('main')).toHaveAttribute('data-screen', 'play'); await awake(page);
+  await page.unrouteAll({ behavior: 'ignoreErrors' }); for (const go of waiting) go();
+  await page.waitForLoadState('networkidle'); await page.waitForTimeout(1000); await painted(page);
+  await expect(page.locator('main')).toHaveAttribute('data-screen', 'play');
+  await press(page.getByRole('button', { name: 'Menu' })); await tap(page, 'place-plenty'); await expect(page.getByTestId('start')).toBeEnabled({ timeout: 20_000 }); await painted(page);
+  expect(errors).toEqual([]);
+});
+test('whoever starts at an orchard of which a picture hangs gets to the title, can play at Gisborne, and there once it has come', async ({ page }) => {
+  test.slow();
+  const errors: string[] = [], waiting: (() => void)[] = [], here = at('winter');
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.route(/\/assets\/plenty-old-oak-3-summer/, async (route) => { await new Promise<void>((go) => { waiting.push(go); }); await route.continue(); });
+  await lay(page, here, { place: 'plenty', runs: { gisborne: here, plenty: newGame(1, undefined, 'plenty') }, feats: { gisborne: { bestKg: 21, wins: 1 } } }); await page.goto('./');
+  await expect.poll(() => waiting.length).toBeGreaterThan(0); await expect(page.locator('main')).toHaveAttribute('data-screen', 'loading');
+  await expect(page.locator('main')).toHaveAttribute('data-screen', 'title', { timeout: 40_000 }); await expect(page.getByTestId('continue')).toBeDisabled(); await expect(page.locator('main canvas:not(.scene canvas)')).toHaveCount(1);
+  await tap(page, 'place-gisborne'); await expect(page.getByTestId('continue')).toBeEnabled(); await tap(page, 'continue'); await expect(page.locator('main')).toHaveAttribute('data-screen', 'play'); await awake(page); await painted(page);
+  await press(page.getByRole('button', { name: 'Menu' })); await tap(page, 'place-plenty'); await expect(page.getByTestId('continue')).toBeDisabled();
+  await page.unrouteAll({ behavior: 'ignoreErrors' }); for (const go of waiting) go();
+  await expect(page.getByTestId('continue')).toBeEnabled({ timeout: 20_000 }); await page.waitForTimeout(500); await expect(page.locator('main canvas:not(.scene canvas)')).toHaveCount(1);
+  await tap(page, 'continue'); await expect(page.locator('main')).toHaveAttribute('data-screen', 'play'); await awake(page); await painted(page);
+  expect(errors).toEqual([]);
+});
+test('a lesson left before its pictures came, and then one with the same dog at the other orchard, shows the dog there and holds nothing afterwards', async ({ page }) => {
+  test.slow();
+  const waiting: (() => void)[] = [], puppy = { type: 'buy', what: 'puppy' } as const, here = after(at('autumn'), puppy), there = after(newGame(1, undefined, 'plenty'), puppy); expect(there.dog?.name).toBe(here.dog?.name);
+  await page.route(/\/assets\/dog-/, async (route) => { await new Promise<void>((go) => { waiting.push(go); }); await route.continue(); });
+  await goOn(page, here, { runs: { gisborne: here, plenty: there }, feats: { gisborne: { bestKg: 21, wins: 1 } }, settings: { ...newProfile().settings, patient: true } });
+  await tab(page, 'Kennel'); await tap(page, 'train'); await expect.poll(() => waiting.length).toBe(4); await tap(page, 'home');
+  await press(page.getByRole('button', { name: 'Menu' })); await tap(page, 'place-plenty'); await expect(page.getByTestId('continue')).toBeEnabled({ timeout: 20_000 }); await tap(page, 'continue'); await awake(page);
+  await tab(page, 'Kennel'); await tap(page, 'train'); await page.waitForTimeout(500);
+  await page.unrouteAll({ behavior: 'ignoreErrors' }); for (const go of waiting) go();
+  await expect(page.getByTestId('skip')).toBeEnabled({ timeout: 20_000 }); await only(page, 'mudge');
+  await tap(page, 'home'); await none(page);
+});
 test('the dog is still there after the phone took the picture and gave it back', async ({ page }) => {
   const state = at('hunt');
   await goOn(page, state);
@@ -109,7 +151,7 @@ const ENDS: Readonly<Record<string, readonly [(page: Page) => Promise<void>, (pa
   'a lesson broken off before it could begin': [async (page) => { await page.route(/\/dog-[^/]*$/, async (route) => { await new Promise((go) => { setTimeout(go, 1_500); }); await route.continue(); }); await lesson(page); }, async (page) => { await expect(page.getByTestId('skip')).toBeDisabled(); await tap(page, 'home'); await comes(page, 'work'); }],
   'a lesson whose pictures cannot all be had': [async (page) => { await page.route(/\/dog-[a-z]+-dig-[^/]*$/, (route) => route.abort()); await lesson(page); }, async (page) => { await expect(page.getByTestId('home')).toHaveCount(0); await comes(page, 'work'); }],
   'a morning after the picture was gone for a while': [morning, async (page) => { await there(page); await graphics(page, true); await expect(page.getByRole('alert')).toBeVisible(); await graphics(page, false); await expect(page.getByRole('alert')).toHaveCount(0); await awake(page); await sure(page, 'home'); }],
-  'a morning that a later game in another window ends': [morning, async (page) => { await there(page); await page.evaluate(([key, text]) => { localStorage.setItem(key, text); window.dispatchEvent(new StorageEvent('storage', { key })); }, [KEY, JSON.stringify({ ...newProfile(), run: at('tested') })] as const); await expect(page.locator('main')).toHaveAttribute('data-screen', 'title'); }],
+  'a morning that a later game in another window ends': [morning, async (page) => { await there(page); await page.evaluate(([key, text]) => { localStorage.setItem(key, text); window.dispatchEvent(new StorageEvent('storage', { key })); }, [KEY, JSON.stringify({ ...newProfile(), runs: { gisborne: at('tested') } })] as const); await expect(page.locator('main')).toHaveAttribute('data-screen', 'title'); expect(openRun(await kept(page))).toEqual(JSON.parse(JSON.stringify(at('tested')))); }],
 };
 for (const [name, [out, end]] of Object.entries(ENDS)) test(`nothing of a hunt is held at home: ${name}`, async ({ page }) => {
   test.slow();

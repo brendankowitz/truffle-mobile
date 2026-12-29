@@ -15,7 +15,7 @@ const freeze = <T>(value: T): T => {
   if (typeof value === 'object' && value !== null) Object.values(value).forEach(freeze);
   return Object.freeze(value);
 };
-const nearWin = (seed: number): GameState => Object.assign(newGame(seed), { bestKg: PLACES.gisborne.goal });
+const nearWin = (seed: number): GameState => Object.assign(newGame(seed), { bestKg: PLACES.gisborne.goal.kg });
 const at = (seed: number, state: GameState, command: Command): string => `seed ${seed}, season ${state.season}, ${state.phase}, ${JSON.stringify(command, (_, value: unknown) => (typeof value === 'number' && !Number.isFinite(value) ? String(value) : value))}`;
 
 /** Which commands a phase listens to. Every other one is to be ignored. */

@@ -8,10 +8,11 @@ import { FIELD, praise, pull, type Hunt, type Spot } from '@game/hunt';
 import { newGame } from '@game/newGame';
 import type { GameState, Phase } from '@game/state';
 import { apply, canHunt, hasFruit } from '@game/step';
-import { browserStore, KEY, newProfile, openRun, withRun, type Profile } from '@progress/profile';
+import { browserStore, isOpen, KEY, newProfile, openRun, withRun, type Profile } from '@progress/profile';
 import { SoundEngine } from './audio/SoundEngine';
 import { reach, StageStub, store, stubMedia, type Kept } from './drive.testkit';
 import { Game } from './Game';
+import { offline } from './offline';
 
 vi.mock('@render/Stage', async () => ({ Stage: (await import('./drive.testkit')).StageStub }));
 /** A game listens to the page for as long as it lives, so each test takes its games' ears away again. */
@@ -1152,4 +1153,115 @@ it('goes on with a winter event at the Kennel, where it was left from', async ()
   const run = winter(); Object.assign(run, { phase: 'event', event: { id: 'pigs', step: 'ask', choice: 0, outcome: '', right: false } });
   const { game } = await playing(run);
   expect([game.state?.phase, game.tab]).toEqual(['event', 'kennel']);
+});
+
+describe('from one orchard to another', () => {
+  it('shows a place where nobody has begun as it is found, and the show only on bare ground', async () => {
+    const { game, stage } = await open(store({ feats: { gisborne: { bestKg: 21, wins: 1 } } })), frame = stage.onFrame.mock.calls[0]?.[0] as (seconds: number) => void, drawn = (): unknown => { frame(1 / 30); const [state, look] = stage.drawOrchard.mock.lastCall as [GameState, { place: string }]; return [state.place, state.blocks.every(({ tree }) => tree !== null), look.place]; };
+    expect(drawn()).toEqual(['gisborne', false, 'show']);
+    game.turnTo('plenty'); expect(stage.go).toHaveBeenLastCalledWith('plenty', expect.objectContaining({ place: 'plenty', season: 1 })); await vi.waitFor(() => { expect(game.live).toBe(true); });
+    expect(drawn()).toEqual(['plenty', true, 'title']); game.goOn(); expect(game.state).toBeNull();
+  });
+  const won = { feats: { gisborne: { bestKg: 21, wins: 1 } } }, here = newGame(5), there = newGame(9, undefined, 'plenty'), both = { ...won, runs: { gisborne: here, plenty: there } };
+  it('opens the next place at the win, also for whoever stays a while, and counts the win once', async () => {
+    const keep = vi.spyOn(offline, 'keepPlace').mockImplementation(() => undefined);
+    try {
+      const almost = reach((s) => s.phase === 'won', 2000);
+      const { game, kept } = await open(store({ run: almost })); game.goOn(); game.do({ type: 'stay' }); game.title();
+      expect(isOpen(game.profile, 'plenty')).toBe(true); expect(keep).toHaveBeenCalledWith('plenty'); expect(kept.profile().wins).toBe(0);
+      game.begin(); expect([kept.profile().wins, kept.profile().feats.gisborne?.wins, isOpen(game.profile, 'plenty')]).toEqual([1, 1, true]);
+      game.title(); game.begin(); expect(kept.profile().wins).toBe(1);
+      const other = await open(store({ run: almost })); other.game.goOn(); other.game.do({ type: 'finish' }); expect(other.kept.profile().wins).toBe(1); other.game.title(); other.game.begin(); expect(other.kept.profile().wins).toBe(1);
+    } finally { keep.mockRestore(); }
+  });
+  it('has the pictures of the next place fetched the moment a run wins', async () => {
+    const keep = vi.spyOn(offline, 'keepPlace').mockImplementation(() => undefined);
+    try {
+      const run = reach((s) => s.phase === 'work' && s.bestKg >= 15 && s.loan > 0 && s.owed === 0 && !s.won, 2000); run.cash = run.loan + 9000;
+      const { game } = await open(store({ run })); game.goOn(); expect(keep).not.toHaveBeenCalled();
+      game.do({ type: 'repay', amount: run.loan }); expect(game.state?.phase).toBe('won'); expect(keep.mock.calls).toEqual([['plenty']]);
+    } finally { keep.mockRestore(); }
+  });
+  it('looks at a locked place without going there, and begins nothing in it', async () => {
+    const { game, stage, kept } = await open(store({ run: here })), writes = kept.writes;
+    game.turnTo('plenty');
+    expect([game.card, game.ground, game.live]).toEqual(['plenty', 'gisborne', false]); expect(stage.go).not.toHaveBeenCalled();
+    game.begin(); game.goOn();
+    expect([game.screen, game.state, kept.writes]).toEqual(['title', null, writes]);
+    game.turnTo('gisborne'); expect(game.live).toBe(true);
+  });
+  it('goes on with the run of the card, and keeps the other', async () => {
+    const { game, stage, kept } = await open(store(both));
+    game.turnTo('plenty'); expect(stage.go).toHaveBeenLastCalledWith('plenty', there); expect(game.live).toBe(false);
+    await vi.waitFor(() => { expect(game.live).toBe(true); });
+    game.goOn(); expect(game.state).toEqual(there);
+    game.do({ type: 'job', job: 'roots', blocks: [3] });
+    expect(kept.profile().place).toBe('plenty'); expect(kept.profile().runs.gisborne).toEqual(JSON.parse(JSON.stringify(here))); expect(kept.profile().runs.plenty?.blocks[3]?.known.roots).not.toBeNull();
+  });
+  it('begins anew at one place only', async () => {
+    const { game, kept } = await open(store(both));
+    game.turnTo('plenty'); await vi.waitFor(() => { expect(game.live).toBe(true); });
+    game.begin();
+    expect(game.state?.place).toBe('plenty'); expect(kept.profile().runs.gisborne?.seed).toBe(5);
+  });
+  it('lets nobody in while the pictures are under way, and says when they did not come', async () => {
+    const { game, stage } = await open(store(both)); let fail: () => void = () => undefined;
+    stage.go.mockImplementationOnce(() => new Promise((_, no) => { fail = () => { no(new Error('no net')); }; }));
+    game.turnTo('plenty'); game.goOn(); game.begin(); expect([game.screen, game.arrival]).toEqual(['title', 'coming']);
+    fail(); await vi.waitFor(() => { expect(game.arrival).toBe('missing'); });
+    game.goOn(); expect(game.screen).toBe('title');
+    game.again(); await vi.waitFor(() => { expect(game.live).toBe(true); });
+    game.goOn(); expect(game.state?.place).toBe('plenty');
+  });
+  it('comes up with Gisborne when the pictures of the place last played are not there, and says so', async () => {
+    const create = vi.spyOn(StageStub, 'create').mockRejectedValueOnce(new Error('no net')).mockImplementationOnce(() => { const stage = StageStub.last = new StageStub(); stage.go.mockRejectedValueOnce(new Error('no net')); return Promise.resolve(stage); });
+    try {
+      const { game } = await open(store({ ...both, place: 'plenty' }));
+      // Only the place that can be done without has a limit of time.
+      expect(create.mock.calls.map((asked) => (asked as unknown[]).slice(4))).toEqual([['plenty', 10_000], ['gisborne', undefined]]);
+      await vi.waitFor(() => { expect([game.card, game.arrival]).toEqual(['plenty', 'missing']); });
+      game.turnTo('gisborne'); await vi.waitFor(() => { expect(game.live).toBe(true); }); game.goOn(); expect(game.state?.place).toBe('gisborne');
+    } finally { vi.restoreAllMocks(); }
+  });
+  it('has the pictures of a place kept for play without a net as soon as its gate is open, and not before', async () => {
+    const keep = vi.spyOn(offline, 'keepPlace').mockImplementation(() => undefined);
+    try { await open(store()); expect(keep).not.toHaveBeenCalled(); await open(store(won)); expect(keep.mock.calls).toEqual([['plenty']]); } finally { keep.mockRestore(); }
+  });
+  it('asks for them to be kept once more with another try', async () => {
+    const keep = vi.spyOn(offline, 'keepPlace').mockImplementation(() => undefined);
+    try { const { game } = await open(store(won)); keep.mockClear(); game.again(); expect(keep.mock.calls).toEqual([['plenty']]); } finally { keep.mockRestore(); }
+  });
+  it('is not taken for there by the pictures of a place that was left again', async () => {
+    const { game, stage } = await open(store(both)); const come: (() => void)[] = [];
+    stage.go.mockImplementation((place) => new Promise((yes) => { come.push(() => { stage.place = place; yes(); }); }));
+    game.turnTo('plenty'); game.turnTo('gisborne'); expect(game.arrival).toBe('coming');
+    come[0]?.(); await Promise.resolve(); await Promise.resolve(); expect([game.ground, game.arrival]).toEqual(['gisborne', 'coming']);
+    come[1]?.(); await vi.waitFor(() => { expect(game.arrival).toBe('here'); });
+  });
+  it.each([['came to nothing', true], ['failed', false]])('hears only of the last of two ways to the same place, when the first %s', async (_, ends) => {
+    const { game, stage } = await open(store(both)), ways: { readonly yes: () => void; readonly no: () => void }[] = [];
+    stage.go.mockImplementation((place) => new Promise((yes, no) => { ways.push({ yes: () => { stage.place = place; yes(); }, no: () => { no(new Error('no net')); } }); }));
+    game.turnTo('plenty'); game.turnTo('gisborne'); game.turnTo('plenty');
+    if (ends) ways[0]?.yes(); else ways[0]?.no();
+    for (let i = 0; i < 5; i += 1) await Promise.resolve();
+    expect(game.arrival).toBe('coming');
+    ways[2]?.yes(); await vi.waitFor(() => { expect(game.arrival).toBe('here'); });
+  });
+  it.each([['on the title', false], ['while pictures are under way', true]])('follows the place that another window has saved, %s', async (_, busy) => {
+    const { game, kept, stage } = await open(store(both));
+    let come: () => void = () => undefined;
+    if (busy) { stage.go.mockImplementationOnce((place) => new Promise((yes) => { come = () => { stage.place = place; yes(); }; })); game.turnTo('plenty'); }
+    const to = busy ? 'gisborne' : 'plenty';
+    kept.text = JSON.stringify({ ...JSON.parse(kept.text ?? '') as object, place: to, note: 'from next door' }); window.dispatchEvent(new StorageEvent('storage', { key: KEY }));
+    come(); await vi.waitFor(() => { expect(game.live).toBe(true); });
+    expect([game.card, game.ground, stage.go.mock.lastCall?.[0]]).toEqual([to, to, to]);
+    game.goOn(); expect(game.state).toEqual(both.runs[to]);
+  });
+  it('comes back to the title and the place, when another window has saved that during play', async () => {
+    const { game, kept, stage } = await open(store(both));
+    game.goOn(); expect(game.state?.place).toBe('gisborne');
+    kept.text = JSON.stringify({ ...JSON.parse(kept.text ?? '') as object, place: 'plenty' }); window.dispatchEvent(new StorageEvent('storage', { key: KEY }));
+    await vi.waitFor(() => { expect(game.live).toBe(true); });
+    expect([game.screen, game.ground, stage.place]).toEqual(['title', 'plenty', 'plenty']);
+  });
 });

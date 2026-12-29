@@ -14,7 +14,7 @@ import { openRun } from '@progress/profile';
 import { CARD_WORDS, cardWordsFor } from '../../story/cards';
 import { CALLED } from '../../story/companions';
 import type { CardId } from '@game/cards';
-import { CAUSES, SKY_WORDS, TALES } from '../../story/endings';
+import { CAUSES, SKY_WORDS, TALES, THIN_FROM_THE_FIRST } from '../../story/endings';
 import { PLACE_WORDS } from '../../story/places';
 import { EVENT_WORDS, LABEL_WORDS } from '../../story/events';
 import { App } from '../App';
@@ -330,6 +330,9 @@ it.each(WHY)('says why the worst block was %s', (cause, state) => {
   expect(sheet).toHaveTextContent(CAUSES[cause].was);
   expect(sheet).toHaveTextContent(CAUSES[cause].could);
 });
+it('sends nobody to the price of trees that were there before', () => {
+  expect(replay(Object.assign(ended({ roots: 10, stock: null, planted: -50 }), { place: 'plenty' }))).toHaveTextContent(CAUSES.thin.was); expect(screen.getByRole('dialog')).toHaveTextContent(THIN_FROM_THE_FIRST); expect(screen.getByRole('dialog')).not.toHaveTextContent('price');
+});
 it.each([
   ['the poorest block, with what was found there', () => ended({ given: 3.2 }), 'Block A1 was the poorest: in an ordinary year, no other planted block would bear less. Over the years, 3.2 kg was found there.'],
   ['the poorest block, where nothing was found', () => { const state = ended({ given: 0, roots: 10 }); state.blocks[1] = { ...(state.blocks[0] as Block), id: 1, roots: 80, given: 1 }; return state; }, 'Block A1 was the poorest: in an ordinary year, no other planted block would bear less. Nothing was ever found there.'],
@@ -342,7 +345,7 @@ it.each(['never planted', 'cleared'])('has nothing to say where nothing grows an
   expect(replay(Object.assign(state, { phase: 'over', ending: 'fallow' }))).toHaveTextContent('Nothing is growing here now, so the ground has nothing to say.');
 });
 it('puts every kind of note into words', () => {
-  const kinds: readonly Note['kind'][] = ['planted', 'sour', 'dry', 'rival', 'thin', 'raked', 'pigs', 'brule', 'mating', 'limed'];
+  const kinds: readonly Note['kind'][] = ['planted', 'sour', 'dry', 'rival', 'thin', 'raked', 'pigs', 'brule', 'mating', 'limed', 'rescued'];
   replay(ended({ notes: kinds.map((kind) => note(kind, 40)) }));
   const lines = screen.getAllByRole('listitem').map((line) => line.textContent);
   expect(lines).toHaveLength(kinds.length);

@@ -1,7 +1,7 @@
 /** Whether a saved run can be gone on with. Each field can be sound by itself and the parts still disagree. */
 import { isCard } from './cards';
 import { isWhole, type Check } from './check';
-import { BLOCKS, LABOUR, lastSeasonOf, seasonOf, yearOf } from './content';
+import { BLOCKS, LABOUR, lastSeasonOf, PLACES, seasonOf, yearOf, type Place } from './content';
 import { SCHOOL } from './dog';
 import { isState, type GameState } from './state';
 
@@ -19,9 +19,10 @@ function canLeave({ phase, place, season, crop, start, hunted, cards, lifeline, 
 }
 
 function agrees(state: GameState): boolean {
-  const { place, season, years, blocks, hunted, sold, crop } = state;
+  const { place, season, years, blocks, hunted, sold, crop } = state, old = (PLACES[place] as Place).found !== null;
   if (season > lastSeasonOf(place) || years.length !== yearOf(season) + 1 || years.some(({ year }, i) => year !== i)) return false;
-  if (blocks.some(({ id, tree, stock, planted }, i) => id !== i || (tree === null) !== (stock === null) || (tree === null) !== (planted === null))) return false;
+  // Nobody knows where trees come from that were there before the player.
+  if (blocks.some(({ id, tree, stock, planted }, i) => id !== i || (tree === null) !== (planted === null) || (planted !== null && planted < 0 ? stock !== null || !old : (tree === null) !== (stock === null)))) return false;
   // A block tells of a hunt that was: in a winter so far, under the trees that stand there, and this winter's only where somebody has been.
   if (blocks.some(({ id, planted, last }) => last !== null && (planted === null || last.at < planted || last.at > season || seasonOf(last.at) !== 'winter' || (last.at === season && !hunted.includes(id))))) return false;
   if (new Set(hunted).size !== hunted.length || !hunted.every((id) => isWhole(id, 0, BLOCKS - 1))) return false;

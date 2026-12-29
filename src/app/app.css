@@ -297,6 +297,34 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 .title header { text-align: center; }
 .title h1 { font-size: min(62px, 15.6vw); letter-spacing: -.02em; }
 .title header p { font-size: calc(19px * var(--k)); font-weight: 700; }
+/* Paper over all but the card in the middle, so that its land is the brightest thing there is. */
+.title { isolation: isolate; }
+.wash { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
+.wash i { position: absolute; border-radius: 15px 19px 14px 18px; box-shadow: 0 0 0 200vmax #f4eedd52; }
+.wash.off { opacity: 0; }
+.lively .wash { transition: opacity .25s; }
+/* The row goes from edge to edge, and the next card looks in from the side. */
+.places { position: relative; pointer-events: auto; flex: 1 1 0; min-height: 0; display: flex; gap: 14px; margin: 10px -16px 14px; padding: 4px max(11%, calc(50% - 190px)) 8px; overflow: auto hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; touch-action: pan-x pinch-zoom; }
+.places::-webkit-scrollbar { display: none; }
+.tw .place { position: relative; flex: 0 0 100%; min-width: 0; display: flex; flex-direction: column; overflow: hidden; scroll-snap-align: center; scroll-snap-stop: always; border: 2.5px solid var(--ink); border-radius: 15px 19px 14px 18px; box-shadow: var(--lip); }
+.tw.lively .place { transition: transform .25s, opacity .25s; }
+.place[aria-checked=false] { transform: scale(.94); opacity: .85; }
+.scene { position: relative; flex: 1 1 0; min-height: 0; overflow: hidden; display: block; container-type: size; border-bottom: 2.5px solid var(--ink); }
+/* As `fitOf` lays the land into a frame: 500 by 428 of it, and its own point 250, 236. */
+.scene img { --all: min(100cqw, 116.8cqh); position: absolute; left: 50%; top: min(55cqh - .012 * var(--all), 100cqh - .428 * var(--all)); width: var(--all); max-width: none; aspect-ratio: 1; transform: translate(-50%, -47.2%); }
+.scene canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; }
+.scene.live > * { opacity: 0; }
+.lively .scene.live > * { transition: opacity .35s; }
+.tells { flex: none; background: var(--paper); display: flex; flex-direction: column; gap: 1px; padding: 7px 13px 10px; line-height: 1.15; }
+.tells b { font: 900 calc(23px * var(--k)) / 1.1 Vollkorn, Georgia, serif; }
+.tells small { color: var(--quiet); font-weight: 700 !important; }
+.shut .scene { background: #6b6f70a0; }
+.shut .scene img { filter: saturate(.3) brightness(.82); }
+.padlock { position: absolute; left: 50%; top: calc(50% - 88px); width: 74px; margin-left: -37px; }
+.gone { visibility: hidden; }
+/* As high as the longest that this button has to say on any card. */
+.start { display: grid; align-items: end; }
+.start > * { grid-area: 1 / 1; }
 .menu { pointer-events: auto; display: flex; flex-direction: column; gap: 11px; max-width: 430px; width: 100%; margin: 0 auto; }
 .pair { display: flex; gap: 10px; }
 .pair .go { flex: 1; flex-direction: row; gap: 7px; }

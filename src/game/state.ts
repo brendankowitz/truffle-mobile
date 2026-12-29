@@ -11,7 +11,7 @@ export interface PhReading extends Reading { readonly added: number }
 /** A laboratory never gives one number for living roots. */
 export interface Range { readonly lo: number; readonly hi: number; readonly at: number }
 /** Every kind has words of its own on the last sheet, and there are none for any other. */
-const NOTE_KINDS = ['planted', 'sour', 'dry', 'rival', 'thin', 'raked', 'pigs', 'brule', 'mating', 'limed'] as const;
+const NOTE_KINDS = ['planted', 'sour', 'dry', 'rival', 'thin', 'raked', 'pigs', 'brule', 'mating', 'limed', 'rescued'] as const;
 /** Something that happened to a block out of sight, kept for "What the ground knew". The value of `limed` is the kilograms that the lime cost, beside the block's `given`. */
 export interface Note { readonly at: number; readonly kind: (typeof NOTE_KINDS)[number]; value: number }
 
@@ -145,8 +145,10 @@ export function book(state: GameState, what: string, amount: number): void {
 
 const least: Check = (value) => number(value) && Number(value) >= 0, reading = orNull(shape<Reading>({ value: number, at: count })), range = orNull(shape<Range>({ lo: number, hi: number, at: count }));
 const way = one('mudge', 'hire', 'rake'), sky = one('fair', 'dry', 'wet', 'frost', 'storm', 'still'), keysOf = (of: object): Check => one(...Object.keys(of));
+/** A season, which for trees that were found there lies before the first. */
+const past: Check = (value) => Number.isInteger(value) && Number(value) >= -200;
 const block = shape<Block>({
-  id: count, tree: orNull(keysOf(TREES)), stock: orNull(keysOf(STOCKS)), planted: orNull(count), ph: number, water: number, roots: number, unsoured: number, room: number, rival: number, mating: number, thirsty: flag, hurt: number,
+  id: count, tree: orNull(keysOf(TREES)), stock: orNull(keysOf(STOCKS)), planted: orNull(past), ph: number, water: number, roots: number, unsoured: number, room: number, rival: number, mating: number, thirsty: flag, hurt: number,
   doses: count, topped: count, tended: flag, limed: flag, brule: flag, flies: flag, given: number,
   last: orNull(shape<NonNullable<Block['last']>>({ at: count, kg: least, way })),
   known: shape<Block['known']>({ ph: orNull(shape<PhReading>({ value: number, at: count, added: least })), water: reading, roots: range, rival: range, mating: reading }), notes: list(shape<Note>({ at: count, kind: one(...NOTE_KINDS), value: number })),

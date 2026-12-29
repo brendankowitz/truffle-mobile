@@ -30,6 +30,11 @@ describe('the land on the screen', () => {
   it('gives the blocks all there is when that is too little', () => {
     for (const bottom of [350, 400, 450]) { const room = { w: 360, h: 640, top: 94, bottom, near: true }, { scale } = fitOf(room), free = 640 - 94 - bottom; expect(BOARD.h * scale).toBeLessThanOrEqual(free); expect(BOARD.h * scale).toBeGreaterThan(free - 10); }
   });
+  it.each([[230, 150], [290, 187], [300, 400], [380, 330], [900, 200]])('shows the whole land in an opening of %i by %i, with its trees and its tip', (w, h) => {
+    const { x, y, scale } = fitOf({ w: 390, h: 844, top: 0, bottom: 0, near: false, frame: { x: 40, y: 130, w, h } });
+    // As far as the pictures of both places reach from their own point: measured on design/cards.
+    expect([x - 245 * scale, y - 208 * scale, x + 246 * scale, y + 211 * scale].map((side, i) => (i < 2 ? side >= ([40, 130][i] ?? 0) : side <= ([40 + w, 130 + h][i - 2] ?? 0)))).toEqual([true, true, true, true]);
+  });
   it('shows all of the slab when no block is to be tapped', () => { for (const w of [360, 390]) expect(SLAB.w * fitOf({ w, h: 844, top: 90, bottom: 200, near: false }).scale).toBeLessThanOrEqual(w); });
 });
 it('a label that fits the screen stays on it, wherever its block is', () => {

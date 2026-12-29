@@ -1,8 +1,8 @@
-import { BLOCKS, LABOUR, PLACES, REPUTATION, type Companion, type PlaceId } from './content';
+import { BLOCKS, LABOUR, PLACES, REPUTATION, type Companion, type Place, type PlaceId } from './content';
 import { newDog } from './cards';
 import { NATURE } from './dog';
 import { mixSeed, createRng } from './rng';
-import { between, roll, type Block, type Dog, type GameState } from './state';
+import { between, book, roll, type Block, type Dog, type GameState } from './state';
 
 /** What a finished orchard leaves for the next. */
 export interface Carry { readonly cash: number; readonly reputation: number; /** Whether the companion comes along. */ readonly mudge: boolean; /** Which one. Mudge, when none is named. */ readonly who?: Companion }
@@ -12,7 +12,7 @@ export const NOTHING: Carry = { cash: 0, reputation: 0, mudge: false };
 function oldFriend(who?: Companion): Dog { const dog = newDog(who); return { ...dog, schooling: 2.5, bond: Math.min(6, NATURE[dog.name].trust) }; }
 
 export function newGame(seed: number, carry: Carry = NOTHING, place: PlaceId = 'gisborne'): GameState {
-  const { cash, loan, storms } = PLACES[place];
+  const { cash, loan, storms, price } = PLACES[place];
   const luck = createRng(mixSeed(seed, 77)), slow = luck.next(), stormy = luck.next(), when = luck.next();
   const state: GameState = {
     version: 1, place, seed: seed >>> 0, rng: mixSeed(seed, 1), season: 0, phase: 'work', labour: LABOUR, cash: cash + loan + carry.cash, loan, owed: 0, rating: 'B', strikes: 0, goodYears: 0,
@@ -22,8 +22,22 @@ export function newGame(seed: number, carry: Carry = NOTHING, place: PlaceId = '
     years: [{ year: 0, kg: 0, income: 0, costs: 0, borrowed: 0, repaid: 0, cash: cash + loan }], bestKg: 0, firstTruffle: null, lifeline: null, won: false, ending: null,
   };
   for (let id = 0; id < BLOCKS; id += 1) state.blocks.push(newBlock(state, id));
+  book(state, 'The orchard', -price);
+  settle(state);
   state.sky = roll(state) < 0.5 ? 'fair' : 'wet';
   return state;
+}
+/** The trees that stand there already. Nothing is known of them, and no block tells of itself. */
+function settle(state: GameState): void {
+  const { found } = PLACES[state.place] as Place;
+  if (found === null) return;
+  const kinds = found.states.flatMap((one) => Array.from({ length: one.of }, () => one)), span = ([from, to]: readonly [number, number]): number => between(state, from, to);
+  for (const block of state.blocks) {
+    const [kind] = kinds.splice(Math.floor(roll(state) * kinds.length), 1);
+    if (kind === undefined) return;
+    block.tree = roll(state) < found.oaks ? 'oak' : 'hazel'; block.planted = 2 - 4 * Math.round(span(found.age));
+    block.ph = span(kind.ph); block.roots = span(kind.roots); block.unsoured = block.roots; block.room = Math.min(95, block.roots + 6); block.rival = span(kind.rival); block.mating = 50 + (roll(state) < 0.5 ? -1 : 1) * span(kind.side);
+  }
 }
 export const newBlock = (state: GameState, id: number, { ph, spread, water } = PLACES[state.place].ground): Block => ({
   id, tree: null, stock: null, planted: null, ph: ph + between(state, -spread, spread), water, roots: 0, unsoured: 0, room: 0, rival: 0, mating: 50, thirsty: false, hurt: 0, doses: 0, topped: 0, tended: false, limed: false, brule: false, flies: false, given: 0, last: null,

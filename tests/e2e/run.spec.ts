@@ -112,7 +112,7 @@ test('whoever closes the book has won, and takes the good name, the dog and some
   await comes(page, 'over');
   const last = after(state, { type: 'repay', amount: state.loan }, { type: 'finish' });
   await closeTheGate(page, last);
-  await expect(page.getByText(/1 loan cleared/)).toBeVisible();
+  await expect(page.getByTestId('place-gisborne').getByText(/1 win/)).toBeVisible();
   const { carry, wins } = await kept(page), brought = carryFrom(last);
   expect(wins).toBe(1);
   expect(carry).toEqual(brought);

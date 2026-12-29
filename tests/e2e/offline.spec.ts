@@ -319,3 +319,22 @@ test('music and voices are fetched after the first touch, and play without a net
   await tap(page, 'start');
   await expect(page.getByTestId('letter')).toBeVisible();
 });
+
+const inBay = async (page: Page): Promise<void> => { await page.addInitScript(() => { const key = 'trufflewick.profile.1', now = JSON.parse(localStorage.getItem(key) ?? '{"version":5}') as Record<string, unknown>; localStorage.setItem(key, JSON.stringify({ ...now, place: 'plenty', feats: { gisborne: { bestKg: 21, wins: 1 } } })); }); };
+const pictures = (page: Page): Promise<number> => page.evaluate(async () => { for (const name of await caches.keys()) if (name.startsWith('trufflewick-places ')) return (await (await caches.open(name)).keys()).length; return 0; });
+test('the second orchard is fetched only by whoever may go there, and is then played without a net', async ({ page, site, context }) => {
+  await page.goto(site.url); await title(page); await kept(page); expect(await pictures(page)).toBe(0);
+  await inBay(page); await page.reload(); await title(page);
+  const all = /"places":\{.*?\}\}/.exec(readFileSync('dist/sw.js', 'utf8'))?.[0].match(/sha256-/g)?.length ?? 0; expect(all).toBeGreaterThan(40);
+  await expect.poll(() => pictures(page), { timeout: 60_000 }).toBe(all);
+  await page.close(); site.down = true;
+  const again = await context.newPage(); await inBay(again); await again.goto(site.url); await title(again);
+  await tap(again, 'start'); await tap(again, 'letter'); await tap(again, 'end'); await tap(again, 'card-0');
+  await expect(again.locator('main')).toHaveAttribute('data-phase', 'work');
+});
+test('without a net and without its pictures the second orchard says so, and Gisborne still opens', async ({ page, site, context }) => {
+  await page.goto(site.url); await title(page); await kept(page); await page.close(); site.down = true;
+  const again = await context.newPage(); await inBay(again); await again.goto(site.url);
+  await expect(again.getByTestId('again')).toBeVisible({ timeout: 60_000 }); await expect(again.getByTestId('again')).toContainText('The pictures of this place did not come');
+  await again.locator('[data-testid=place-gisborne]').tap(); await expect(again.getByTestId('start')).toBeEnabled({ timeout: 30_000 });
+});

@@ -93,7 +93,7 @@ it('opens a first orchard with one tap', async () => {
 });
 it('asks twice before leaving an orchard for a new one, and goes on with the old one', async () => {
   const { game } = await title({ run: orchard({ cash: 1234 }), orchards: 1 });
-  expect(screen.getByTestId('continue')).toHaveTextContent('Spring, year 0');
+  expect(screen.getByTestId('continue')).toHaveTextContent('Spring, prep year');
   tap('start');
   expect(screen.getByTestId('start')).toHaveTextContent(/^Leave the old one\?It cannot be brought back$/);
   clock += 499;
@@ -119,7 +119,7 @@ it('goes on where it was', async () => {
 });
 
 it('does not say that the goal is reached a few grams before it is', async () => {
-  const { state } = await at(reach((s) => s.phase === 'work' && s.bestKg >= 19.5 && s.bestKg < PLACES.gisborne.goal, 2000)), aim = (): string => document.querySelector('.aim')?.textContent ?? '';
+  const { state } = await at(reach((s) => s.phase === 'work' && s.bestKg >= 19.5 && s.bestKg < PLACES.gisborne.goal.kg, 2000)), aim = (): string => document.querySelector('.aim')?.textContent ?? '';
   expect(aim()).toContain(`Best winter ${Math.floor(state.bestKg * 10) / 10} of 20 kg`);
 });
 it.each([[0, '0'], [19.96, '99'], [20, '100'], [25, '100']])('fills the meter of the goal only with the last gram, and never says more than full: %s kg', async (bestKg, says) => {

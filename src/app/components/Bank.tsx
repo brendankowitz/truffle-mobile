@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
-import { CONTRACTS, PLACES, RATINGS, SALE, seasonOf } from '@game/content';
-import { creditLeft, kiloPrice, runway, seasonCosts } from '@game/money';
+import { goalKgOf, CONTRACTS, RATINGS, SALE, seasonOf } from '@game/content';
+import { earned, creditLeft, kiloPrice, runway, seasonCosts } from '@game/money';
 import type { GameState } from '@game/state';
 import type { Game } from '../Game';
 import { count, dollars } from '../words';
@@ -24,7 +24,7 @@ export function Bank({ game, state }: { readonly game: Game; readonly state: Gam
       <div className="row">
         <button type="button" className="go dim" data-testid="borrow" disabled={lend <= 0} onClick={() => { game.do({ type: 'borrow', amount: lend }); }}>{lend > 0 ? `Borrow ${dollars(lend)}` : 'Borrow'}<small>{credit > 0 ? `Up to ${dollars(credit)}` : 'No credit left'}</small></button>
         {pay.map((amount) => <button key={amount} type="button" className="go dim" onClick={() => { game.do({ type: 'repay', amount }); }}>Repay {dollars(amount)}</button>)}
-        {state.loan > 0 && <button type="button" className={`go ${state.bestKg >= PLACES[state.place].goal ? '' : 'dim'}`} data-testid="repay" disabled={whole <= 0} onClick={() => { game.do({ type: 'repay', amount: whole }); }}>{whole >= state.loan ? 'Clear the loan' : 'Repay all you have'}{whole > 0 && <small>{dollars(whole)}</small>}</button>}
+        {state.loan > 0 && <button type="button" className={`go ${(goalKgOf(state.place) === null ? earned(state) >= 0 : state.bestKg >= (goalKgOf(state.place) ?? 0)) ? '' : 'dim'}`} data-testid="repay" disabled={whole <= 0} onClick={() => { game.do({ type: 'repay', amount: whole }); }}>{whole >= state.loan ? 'Clear the loan' : 'Repay all you have'}{whole > 0 && <small>{dollars(whole)}</small>}</button>}
         {state.owed > 0 && <button type="button" className="go" disabled={state.cash < state.owed} onClick={() => { game.do({ type: 'repayFerris' }); }}>Buy back the caravan<small>{dollars(state.owed)}</small></button>}
       </div>
       {seasonOf(state.season) === 'winter' && <p className="aside">Black truffle fetches {dollars(kiloPrice(state))} a kilo this winter.{state.signed > 0 ? ` You promised ${state.signed} kg.` : ''}</p>}

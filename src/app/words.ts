@@ -1,12 +1,12 @@
 /** How numbers and seasons are put. */
 import { canHunt } from '@game/step';
-import { GROUND, PLACE_IDS, PLACES, seasonOf, TREES, yearOf, type JobId, type Season } from '@game/content';
-import { ageOf } from '@game/ground';
+import { goalKgOf, GROUND, PLACE_IDS, PLACES, seasonOf, TREES, yearOf, type JobId, type PlaceId, type Season } from '@game/content';
+import { ageOf, isFound } from '@game/ground';
 import type { Block, Crop, GameState } from '@game/state';
 import { limeOn } from '@render/layout';
 export const dollars = (amount: number): string => `${amount < 0 ? '−' : ''}$${Math.abs(Math.round(amount)).toLocaleString('en-NZ')}`;
 /** Whether a weight that falls short of a goal would look as if it had reached it. */
-const flatters = (kg: number, shown: number): boolean => PLACE_IDS.some((place) => kg < PLACES[place].goal && shown >= PLACES[place].goal);
+const flatters = (kg: number, shown: number): boolean => PLACE_IDS.some((place) => { const goal = goalKgOf(place); return goal !== null && kg < goal && shown >= goal; });
 /** Whole from 10 on, but what falls short of the goal is never rounded up to it. */
 export const kilos = (kg: number): string => `${kg < 10 ? Math.round(kg * 10) / 10 : flatters(kg, Math.round(kg)) ? Math.floor(kg * 10) / 10 : Math.round(kg)}`;
 /** A weight on the scales. What is there is never nothing, however little. */
@@ -27,7 +27,9 @@ export const laden = (crop: Crop | null): boolean => crop !== null && crop.black
 export const huntOn = (state: GameState): boolean => laden(state.crop) || state.blocks.some((block) => canHunt(state, block));
 export const count = (n: number, one: string, more = `${one}s`): string => `${n} ${n === 1 ? one : more}`;
 export const SEASON_NAMES: Readonly<Record<Season, string>> = { spring: 'Spring', summer: 'Summer', autumn: 'Autumn', winter: 'Winter' };
-export const whenOf = (season: number): string => `${SEASON_NAMES[seasonOf(season)]}, year ${yearOf(season)}`;
+/** What the year of a season is called. The one before the count is for preparing bare ground, and in an orchard that was there before it is simply the first. */
+export const yearNameOf = (season: number, place: PlaceId): string => (yearOf(season) > 0 ? `year ${yearOf(season)}` : PLACES[place].found === null ? 'prep year' : 'first year');
+export const whenOf = (season: number, place: PlaceId): string => `${SEASON_NAMES[seasonOf(season)]}, ${yearNameOf(season, place)}`;
 export const JOB_WORDS = {
   lime: { name: 'Lime', does: 'pH up 0.6, before planting only' }, top: { name: 'Top up lime', does: 'pH up 0.3. Sinks in slowly, so twice a year. Past 8.3 is too much' }, plant: { name: 'Plant', does: 'Twenty trees a block' }, soil: { name: 'Soil test', does: 'pH and water. Best at pH 7.5 to 8.3' }, roots: { name: 'Root test', does: 'What lives on the roots' },
   tend: { name: 'Weed and prune', does: 'Roots spread faster this year' }, traps: { name: 'Spore traps', does: 'Mating balance towards even' }, clear: { name: 'Clear', does: 'Pulls the trees out' },
@@ -80,7 +82,7 @@ export function searchedWords(block: Block, state: GameState): string {
   const { last } = block, { place, season } = state, now = searchedNow(block, state), gave = (kg: number): string => (kg === 0 ? 'no black truffle' : weighed(kg).replace('Under', 'under'));
   const raked = (way: NonNullable<Block['last']>['way']): string => (way === 'rake' ? ' Raked, which tore roots.' : '');
   if (now) return `${last?.at === season ? `Searched this winter: ${gave(last.kg)}.${raked(last.way)}` : 'Searched this winter.'}${springComes({ place, season }) && oldEnough(block, season + 4) ? ' Again next winter.' : ''}`;
-  if (last !== null) return `Last searched in year ${yearOf(last.at)}: ${gave(last.kg)}.${raked(last.way)}`;
+  if (last !== null) return `Last searched in ${yearOf(last.at) === 0 ? 'the ' : ''}${yearNameOf(last.at, place)}: ${gave(last.kg)}.${raked(last.way)}`;
   return oldEnough(block, season) ? 'No search noted yet.' : '';
 }
 /**
@@ -88,7 +90,7 @@ export function searchedWords(block: Block, state: GameState): string {
  * The `line` is short enough to stay on one with large text on the smallest screen. There is no room for `more` there.
  */
 export function huntWhen({ place, season, sold, hunted, firstTruffle, blocks }: GameState): { readonly line: string; readonly more: string } {
-  const winter = seasonOf(season) === 'winter', last = !springComes({ place, season }), never = firstTruffle === null ? 'Hazel from about year 4 or 5, oak later.' : '';
+  const winter = seasonOf(season) === 'winter', last = !springComes({ place, season }), never = firstTruffle === null ? (blocks.some(isFound) ? 'These trees are old enough. It is the roots that decide.' : 'Hazel from about year 4 or 5, oak later.') : '';
   // Another winter is promised only where a tree will be old enough for it: all may have been cleared and planted again since the sale.
   if (winter && sold) return { line: !last && blocks.some((block) => oldEnough(block, season + 4)) ? 'The harvest is in. Next one next winter.' : 'The harvest is in.', more: '' };
   if (winter && hunted.length > 0) return { line: 'Nothing more to dig this winter. The basket is empty.', more: '' };

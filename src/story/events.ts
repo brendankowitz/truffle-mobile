@@ -11,7 +11,7 @@ interface EventWords {
 export const EVENT_WORDS: Readonly<Record<EventId, EventWords>> = {
   pigs: {
     title: 'The neighbour’s pigs', who: 'trevor',
-    told: ['“Don’t look now, but next door’s pigs are on the road.”', 'They have their noses up. There is truffle ripening here for the first time, and they knew before you did.'],
+    told: ['“Don’t look now, but next door’s pigs are on the road.”', 'They have their noses up. There is truffle ripening here, and they knew before you did.'],
     choices: [
       { label: 'Fence, today', does: 'A whole fence in a hurry: $6,000', fenced: { label: 'Walk the fence', does: 'One labour. Nothing gets through' } },
       { label: 'Stand guard', does: 'Two labour, a torch and a saucepan. Something may slip past' },
