@@ -13,6 +13,8 @@ import { STAYS } from '../camera';
 import { momentWords } from '../words';
 
 vi.mock('@render/Stage', async () => ({ Stage: (await import('../drive.testkit')).StageStub }));
+// No picture ever arrives in jsdom. What becomes of one that is late or missing is in Shy.test.tsx.
+vi.mock('../wild', async (load) => ({ ...await load<typeof import('../wild')>(), fetchWild: () => Promise.resolve() }));
 let clock = 0;
 beforeEach(() => { stubMedia(); clock = 1000; vi.spyOn(performance, 'now').mockImplementation(() => clock); });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
