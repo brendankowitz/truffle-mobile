@@ -78,6 +78,10 @@ it.each([['has begun, and does not start it over', true], ['is still to come, an
   picture(false);
   expect(spoken()).toEqual(begins ? ['pigs'] : ['pigs', 'pigs']);
 });
+it('stops the music too while the picture is gone', async () => {
+  const picture = (lost: boolean): void => { act(() => { (StageStub.last.onGraphics.mock.lastCall?.[0] as (lost: boolean) => void)(lost); }); };
+  await on(newGame(5)); expect(now()).toBe('warm'); picture(true); expect(now()).toBeNull(); picture(false); expect(now()).toBe('warm');
+});
 it('says nothing where voices, or all sound, are not wanted, and does once they are', async () => {
   const game = await on(event('pigs'), { voices: false });
   act(() => { game.set({ voices: true, sound: false }); });
