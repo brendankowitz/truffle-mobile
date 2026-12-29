@@ -26,9 +26,11 @@ const isGame = async (page: Response): Promise<boolean> => (await page.clone().t
 const AT_ONCE = 3;
 /** A phone's storage can hang. After this long the net is asked as well, and whoever answers first is believed. If the net has failed too, it is waited for a little longer. */
 const HANGS_MS = 3000, DEAD_MS = 12_000;
+/** How long a release that is all here waits for the changed pictures of the places, under 2 MB each. That is enough on a fair line. On a slow one they go on coming beside it, and the page asks for the rest. */
+const PLACES_MS = 10_000;
 
 /** Nothing, where the storage hangs. */
-const within = <T>(work: Promise<T>): Promise<T | undefined> => Promise.race([work, new Promise<undefined>((late) => { setTimeout(late, HANGS_MS); })]);
+const within = <T>(work: Promise<T>, ms = HANGS_MS): Promise<T | undefined> => Promise.race([work, new Promise<undefined>((late) => { setTimeout(late, ms); })]);
 
 /** A recording, and whether it is on the phone now. */
 interface Heard { readonly answer: Response; readonly kept: boolean }
@@ -87,8 +89,9 @@ export class Keeper {
       throw error;
     }
     // Whoever has been to a place has the changed pictures of it with the new release. Without them the release is still good.
-    for (const place of Object.keys(this.#release.places ?? {})) if (await this.#hasBeen(place)) await this.keepPlace(place);
+    await within(this.#fillPlaces().catch(() => undefined), PLACES_MS);
   }
+  async #fillPlaces(): Promise<void> { for (const place of Object.keys(this.#release.places ?? {})) if (await this.#hasBeen(place)) await this.keepPlace(place); }
   /** Whether anything of a place is kept, from this release or from the one before. */
   async #hasBeen(place: string): Promise<boolean> {
     if (!(await this.#caches.keys()).includes(this.#places)) return false;
