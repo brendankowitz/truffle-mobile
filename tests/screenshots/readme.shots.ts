@@ -2,8 +2,10 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { seasonOf, yearOf } from '@game/content';
+import { momentsOf } from '@game/photo';
 import { FIELD, stepHunt, type Spot } from '@game/hunt';
 import { replayOf } from '@game/replay';
+import { starsOf } from '@game/stars';
 import type { GameState } from '@game/state';
 import { CAREFUL, play, raises, type Habits } from '../balance/players';
 import { awake, comes, lead, onScreen, press, tab, tap, tapBlock } from '../e2e/playing';
@@ -62,6 +64,16 @@ const UP = 9;
 const evening: Stop = (s) => s.phase === 'evening' && seasonOf(s.season) === 'autumn' && s.tale.length > 0 && s.cash > 3_000 && yearOf(s.season) > 4;
 const sour: Stop = (s) => s.phase === 'over' && s.ending === 'short' && replayOf(s)?.cause === 'sour';
 
+/** A fantail by grown trees, and the moment in which all of it is seen, busy and with its face to us. Null where it has none, or where nobody can step nearer first. */
+const poses = ({ wild }: GameState): { readonly near: number; readonly at: number } | null => {
+  if (wild.visit?.kind !== 'fantail') return null;
+  const moments = momentsOf(wild.visit.seed), at = moments.findIndex((one) => one.whole && one.facing && one.doing), near = moments.findIndex(({ wary }) => !wary);
+  return at < 0 || near > at ? null : { near, at };
+};
+const visited: Stop = (s) => s.phase === 'work' && seasonOf(s.season) === 'spring' && yearOf(s.season) >= 8 && s.wild.photos.fantail === undefined && poses(s) !== null;
+/** Two stars are won, and the third is out of reach. */
+const starry: Stop = (s) => s.phase === 'work' && s.won && starsOf(s).join() === 'early,full';
+
 test('title', async ({ page }) => { await open(page); await snap(page, 'title'); });
 test('lime', async ({ page }) => {
   await open(page); await tap(page, 'start'); await tap(page, 'letter');
@@ -111,3 +123,19 @@ test('lift', async ({ page }) => {
 test('market', async ({ page }) => { await goOn(page, when({}, scales)); await tap(page, 'market'); await says(page, '28.5 kg', '$23,744'); await snap(page, 'market'); });
 test('won', async ({ page }) => { await goOn(page, when({}, cleared)); await comes(page, 'won'); await says(page, 'Ms Adaeze Okafor', 'Year 9'); await snap(page, 'won'); });
 test('knew', async ({ page }) => { await goOn(page, when({ doses: 2, top: false }, sour)); await comes(page, 'over'); await tap(page, 'ground'); await says(page, 'A1', '6.9'); await snap(page, 'knew'); });
+test('visitor', async ({ page }) => { await goOn(page, when({}, visited)); await expect(page.getByTestId('visitor').locator('img.wild')).toBeVisible(); await expect(page.getByTestId('visitor')).toHaveText('A fantail'); await snap(page, 'visitor'); });
+test('picture', async ({ page }) => {
+  const state = when({}, visited), way = poses(state);
+  if (way === null) throw new Error('The fantail never poses');
+  await goOn(page, state); await tap(page, 'visitor'); await tap(page, 'aim');
+  for (let at = 0; at <= way.at; at += 1) { if (at === way.near) await tap(page, 'nearer'); if (at < way.at) await tap(page, 'wait'); }
+  await tap(page, 'shoot');
+  await says(page, '$160');
+  await snap(page, 'picture');
+});
+test('stars', async ({ page }) => {
+  await goOn(page, when({}, starry)); await press(page.getByRole('button', { name: 'Ledger' }));
+  await page.getByTestId('stars').evaluate((list) => { list.scrollIntoView({ block: 'center' }); });
+  await says(page, 'Early', 'Full', 'Small');
+  await snap(page, 'stars');
+});
