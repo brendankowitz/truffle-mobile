@@ -701,6 +701,17 @@ About 14 animals come in a run, and all six kinds of the place. The money is muc
 - **Hives bring about $1,300 in a run**, and $1,500 behind shelter trees. Left alone they bring about $350, a little more than they cost.
 - **Sheep cost the learner in the Bay** up to 2 points, because of what they tread. Left alone they are no trap: there they cost 1 point at most, as they then leave out what is weeded.
 
+**With everything that is built**: two things on the places, patient pictures and the smaller events. Each figure is the points of wins over the empty farm without pictures or events, for whoever always gives the kind answer to an event, and for whoever always takes the quick one. Also 12,000 orchards for each, measured by hand:
+
+| Beside the orchard | Learner, Gisborne | Careful, Gisborne | Learner, Bay | Tester, Bay |
+|---|---|---|---|---|
+| Nothing: wins | 78.6% | 91.2% | 73.2% | 87.9% |
+| Hives and sheep | +6.4, +5.4 | +1.2, +0.9 | +1.8, +1.6 | +1.8, +0.5 |
+| Hives and shelter trees | +2.7, +2.1 | +1.4, +0.9 | +2.4, +1.9 | +2.0, +0.6 |
+| Sheep and shelter trees | +5.2, +4.0 | +0.8, +1.0 | −0.2, +0.2 | +1.0, −0.2 |
+
+The aim is at most 7 for the learner at Gisborne and at most 3 for the others, and it holds. The kind answers are worth up to 1.4 points more than the quick ones.
+
 **The stars**, from the same 1,200 orchards as the pictures, but without them:
 
 | Player | Early | Full | Small |

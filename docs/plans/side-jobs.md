@@ -554,8 +554,8 @@ The farm, patient pictures, all events, and the wishes, with about the amounts a
 
 **Decided:** with everything built, the learner at Gisborne may win at most 7 points more than with an empty farm, and everybody else at most 3. The parts are built one after another and measured after each: stars and growing trees, the photograph, the stand with hives, sheep and shelter trees, the events, the wishes.
 
-- **It fits, on paper.** Events and wishes add about 1 point to the farm and the pictures. Those take 6.4 of the learner's 7 on the built rules, so little is left for the wishes.
-- **The careful player is the tight one,** not the learner: 2.9 of 3, and in one of the two sets alone it was 3.3. If it goes over when it is built, make the wishes' thanks things to know instead of money first. After that, a little more upkeep at Gisborne.
+- **It fits, on paper.** Events and wishes add about 1 point to the farm and the pictures. As built, the farm, the pictures and the events together take 6.4 of the learner's 7, and at most 2.4 of the 3 of the others ([measured](../technical.md#balance)). So little is left for the wishes.
+- **The careful player is the tight one here,** not the learner: 2.9 of 3, and in one of the two sets alone it was 3.3. If it goes over when it is built, make the wishes' thanks things to know instead of money first. After that, a little more upkeep at Gisborne.
 - With the first amounts the careful player was about 3.6 points up, which is over the limit.
 - The Lifeline all but disappears for whoever does everything. The people in this table do everything, every season, and do it well.
 
