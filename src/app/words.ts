@@ -103,11 +103,11 @@ export function starWords(place: PlaceId, star: Star): string {
   const { found, stars: { early, full, small } } = PLACES[place];
   if (star === 'full') return `${full} kg of black truffle in one winter`;
   if (star === 'early') return `Won by the end of year ${early}`;
-  return found === null ? `Won with no more than ${small} blocks planted by then` : `Won with no more than ${small} blocks limed, tended, given spores or cleared by then`;
+  return found === null ? `Won with no more than ${small} blocks planted by then` : `Won with no more than ${small} blocks limed, weeded, given spores or cleared by then`;
 }
 /** How a run stands with a star that it can still win. */
 export function starSoFar(state: GameState, star: Star): string {
   if (star === 'full') return state.bestKg > 0 ? `Best winter so far ${kilos(state.bestKg)} kg` : 'No truffle yet';
   if (star === 'early') return `It is ${yearNameOf(state.season, state.place).replace(/^(?=prep|first)/, 'the ')}`;
-  return `${count(workedOn(state), 'block')} so far`;
+  return `${workedOn(state)} of ${PLACES[state.place].stars.small} blocks so far`;
 }

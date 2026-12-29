@@ -66,7 +66,7 @@ function Farmstead({ game, state }: Props): ReactElement {
         </div>
         <nav className="tabs">{TABS.map(({ id, name, icon }) => { const waits = id === 'kennel' && state.labour >= HUNT_LABOUR && state.blocks.some((block) => canHunt(state, block)); return <button key={id} type="button" aria-current={game.tab === id ? 'page' : undefined} aria-label={waits ? `${name}, a hunt waits` : undefined} onClick={() => { game.go(id); }}><Picture name={`icon-${icon}`} />{name}{waits && <i className="waits" data-testid="waits" aria-hidden="true">!</i>}</button>; })}<End game={game} state={state} /></nav>
       </div>
-      {ledger && <Ledger state={state} close={() => { setLedger(false); }} />}
+      {ledger && <Ledger state={state} profile={game.profile} close={() => { setLedger(false); }} />}
       {!ledger && <Sheets game={game} state={state} />}
     </>
   );

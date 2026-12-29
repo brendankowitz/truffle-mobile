@@ -318,6 +318,15 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 .tells { flex: none; background: var(--paper); display: flex; flex-direction: column; gap: 1px; padding: 7px 13px 10px; line-height: 1.15; }
 .tells b { font: 900 calc(23px * var(--k)) / 1.1 Vollkorn, Georgia, serif; }
 .tells small { color: var(--quiet); font-weight: 700 !important; }
+.tells b { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.marks { flex: none; display: flex; gap: 2px; }
+.star { flex: none; width: calc(17px * var(--k)); height: calc(17px * var(--k)); fill: none; stroke: #a3947a; stroke-width: 2.2; stroke-linejoin: round; }
+.star.won { fill: var(--ochre); stroke: var(--ink); }
+.stars { display: flex; flex-direction: column; gap: 6px; }
+.stars ul { display: flex; flex-direction: column; gap: 7px; }
+.stars li { display: flex; gap: 9px; line-height: 1.2; }
+.stars li .star { width: 22px; height: 22px; }
+.stars li small { display: block; color: var(--quiet); font-weight: 700; }
 .shut .scene { background: #6b6f70a0; }
 .shut .scene img { filter: saturate(.3) brightness(.82); }
 .padlock { position: absolute; left: 50%; top: calc(50% - 88px); width: 74px; margin-left: -37px; }

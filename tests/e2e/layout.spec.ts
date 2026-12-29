@@ -257,6 +257,7 @@ const SCREENS = {
   'the card of a searched block': ['.known [data-testid=searched]:has-text("Searched this winter")', from('market', async (page) => { await tab(page, 'Ground'); await searched(page); })],
   'the Bank in autumn': [`${FREE} [aria-label="Kilograms to promise"]`, from('autumn', (page) => tab(page, 'Bank'))],
   'the Bank with a caravan to buy back': [`${FREE} button:has-text("Buy back the caravan")`, from('indebted', (page) => tab(page, 'Bank'))],
+  'the ledger of an old orchard, with what counts for its stars': [`${sheet('The ledger')} .stars:has-text("limed, weeded, given spores or cleared")`, async (page, more) => { await goOn(page, oldOrchard(), { ...more, feats: { gisborne: { bestKg: 21, wins: 1 } } }); await tap(page, 'cash'); }],
   'the ledger': [`${sheet('The ledger')} .years`, from('autumn', (page) => tap(page, 'cash'))],
   'the ledger, with money from the bank and back to it': [`${sheet('The ledger')} .moved.now:has-text("Borrowed $30,000, repaid $30,000")`, async (page, more) => { const run = at('autumn'); for (const year of run.years) Object.assign(year, { borrowed: 30_000, repaid: 30_000 }); await goOn(page, run, more); await tap(page, 'cash'); }],
   'a morning': ['[data-testid=skip]:enabled', from('hunt')],
@@ -505,7 +506,7 @@ for (const large of [false, true]) {
     test.use({ viewport: SIZES[0], contextOptions: { reducedMotion: 'reduce' } });
     for (const name of Object.keys(SCREENS) as (keyof typeof SCREENS)[]) test(name, async ({ page }) => { await show(page, name, { settings: { ...newProfile().settings, large, patient: true } }); await onEach(page, async () => { const found = await faults(page); await proven(page, name); return found; }); });
     for (const wins of [0, 1]) test(`every card in the middle, the Bay of Plenty ${wins === 0 ? 'locked' : 'open'}`, async ({ page }) => {
-      await lay(page, at('autumn'), { settings: { ...newProfile().settings, large, patient: true }, feats: { gisborne: { bestKg: 21.4, wins } } });
+      await lay(page, at('autumn'), { settings: { ...newProfile().settings, large, patient: true }, feats: { gisborne: { bestKg: 21.4, wins } }, stars: { gisborne: ['early'] } });
       await page.goto('./');
       for (const place of ['gisborne', 'plenty'] as const) {
         if (place === 'plenty') await page.getByTestId('place-gisborne').press('ArrowRight');
