@@ -442,7 +442,7 @@ The farm, patient pictures, all events with the kind answer, and the wishes. 1,0
 
 ## Second version: fruit, goods and cheese
 
-For after all of the above. The short answer:
+For after all of the above. **Decided:** the goods come after the events and wishes, once $400 a batch has been measured. No oil of your own. Whether fruit is built at all is still open, as it does nothing for the truffle trees. If it is, it begins with apples in North Canterbury. Every date marked here as not checked needs a source before it stands in the game. The short answer:
 
 | Idea | Advice |
 |---|---|
@@ -463,7 +463,7 @@ A block is planted with fruit instead of truffle trees. The fruit comes sooner a
 - **What it brings:** nothing for two years, a fifth in the third, then more each year up to $250 a block in the eighth.
 - **Changing your mind:** the block is cleared like any other: $50 and one labour for five. Nothing comes back.
 - It shows no rings and no flies, and nobody can hunt there. The picture must tell it from a truffle tree at a glance.
-- Whether the star for a small orchard counts fruit as planted has to be decided. I would count it: a block is a block.
+- A block with fruit counts as used for the star for a small orchard.
 
 | Place | Fruit | What speaks for it, and against |
 |---|---|---|
