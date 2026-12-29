@@ -48,9 +48,9 @@ def foot(at, ahead, r, colour, long=.10, grip=False):
 # ---------------------------------------------------------------- the fantail
 def fantail(pose, camera):
     s = dict(face=dict(pitch=.30, look=-.42, nod=-.02, tilt=.16, spread=.20, lift=.80), away=dict(pitch=.22, look=-.05, nod=.04, tilt=.04, spread=.24, lift=.70), own=dict(pitch=.06, look=-.22, nod=.04, tilt=.20, spread=1.25, lift=1.22),
-        up=dict(pitch=.46, look=-.44, nod=.12, tilt=.06, spread=.16, lift=1.12))[pose]
-    B = turn(np.eye(3), y=s['pitch']); mid = V(0, 0, .272); R = .108
-    chest = mid + B[0] * .075 + B[2] * .02; skull = mid + B[0] * .150 + V(.012, 0, .098); H = turn(np.eye(3), z=s['look'], y=s['nod'], x=s['tilt'])
+        up=dict(pitch=.52, look=-.44, nod=.10, tilt=.04, spread=.16, lift=1.62, tall=.034))[pose]   # alarmed: on straight legs, with a long neck and its tail straight up
+    B = turn(np.eye(3), y=s['pitch']); tall = s.get('tall', 0); mid = V(0, 0, .272 + tall); R = .108
+    chest = mid + B[0] * .075 + B[2] * .02; skull = mid + B[0] * .150 + V(.012, 0, .098 + tall * .8); H = turn(np.eye(3), z=s['look'], y=s['nod'], x=s['tilt'])
     solids = [egg(mid, (.170, .128, .126), B, k=.05), egg(chest - V(0, 0, .012), (.112, .118, .112), B, k=.05), egg(skull, (R * 1.04, R * .98, R * .96), H, k=.055, tag=1), limb(mid - B[0] * .10, mid - B[0] * .20 + B[2] * .02, .075, .040, k=.05)]
     drop = .05 if pose == 'own' else 0
     for y in (-1, 1):
