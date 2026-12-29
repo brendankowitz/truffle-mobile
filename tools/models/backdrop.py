@@ -12,6 +12,10 @@ SIZE, GROUND = 780, .70
 PLACES = {
     # sky above and at the hills, the hills from far to near, the round trees at the foot of them, the meadow far and near, and lights in the grass
     'gisborne': dict(sky=('#b9d3d3', '#efe3c4'), hills=(('#d8cf9f', .47, .070, 1.3), ('#cdc583', .545, .050, 2.9), ('#bfbd76', .615, .032, 4.4)), trees='#a3b173', meadow=('#c8ca86', '#aeb768'), light='#dfdc9f'),
+    # Mist lies between the hills after the rain.
+    'plenty': dict(sky=('#bcd0d6', '#e3e6da'), hills=(('#aac5b8', .455, .060, .6), ('#9cbc9c', .535, .050, 3.6), ('#a5bf7c', .620, .030, 5.4)), mist=((.500, .022), (.590, .018)), trees='#7fa277', meadow=('#bccf8c', '#a0bc68'), light='#dbe3aa'),
+    # Dry hills, and the mountains blue behind them, with a little snow.
+    'canterbury': dict(sky=('#aecbdc', '#e8e6d4'), peaks=('#b0c4d2', .420, '#dde5ea'), hills=(('#e2d6ab', .520, .040, 2.2), ('#d9c994', .605, .036, 5.0)), trees='#9caa7c', meadow=('#e0d6a6', '#cfc088'), light='#efe7c2'),
 }
 
 rgb = lambda h: np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)], np.float32)
@@ -25,8 +29,11 @@ def backdrop(out, place):
     c = PLACES[place]; r = random.Random(place); yy, xx = np.mgrid[0:SIZE, 0:SIZE].astype(np.float32); x, y = xx / SIZE, yy / SIZE
     mix = lambda im, colour, amount: im * (1 - amount[..., None]) + rgb(colour) * amount[..., None]
     im = np.zeros((SIZE, SIZE, 3), np.float32) + rgb(c['sky'][0]); im = mix(im, c['sky'][1], smooth(.24, .56, y + .012 * np.sin(x * 7)))
-    for colour, at, high, turn in c['hills']:
+    if 'peaks' in c:
+        colour, at, snow = c['peaks']; saw = lambda f, o: np.abs((x * f + o) % 1 - .5) * 2; top = at - .055 * saw(3.1, .2) - .030 * saw(7.3, .6) - .012 * saw(17, .1); im = mix(im, colour, smooth(-.003, .003, y - top)); im = mix(im, snow, smooth(-.003, .003, y - top) * smooth(.030, .010, y - top) * smooth(at - .035, at - .055, top))
+    for k, (colour, at, high, turn) in enumerate(c['hills']):
         top = at - high * (.6 * np.sin(x * 5.2 + turn) + .4 * np.sin(x * 9.7 + turn * 2.3)); im = mix(im, colour, smooth(-.004, .004, y - top))
+        if k < len(c.get('mist', ())): b, s = c['mist'][k]; im = mix(im, '#e6ebe4', .75 * np.exp(-((y - b - .010 * np.sin(x * 8 + k * 2)) / s) ** 2) * (.65 + .35 * np.sin(x * 5 + k * 3)))
     im = blur(im, 9)
     for i in range(15):
         a, b, s = (i + r.uniform(-.3, .3)) / 14, GROUND - .012 + r.uniform(-.006, .006), r.uniform(.026, .046); im = mix(im, c['trees'], smooth(1.1, .9, np.hypot((x - a) / s, (y - b + s * .5) / (s * .8))) * .8)
