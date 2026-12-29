@@ -286,7 +286,7 @@ export class Game {
   frame(frame: Frame | null): void { this.#stage?.frame(frame); }
   /** What of the page the rain can hit. */
   surfaces(surfaces: readonly Surface[]): void { this.#surfaces = surfaces; this.#stage?.surfaces(surfaces); }
-  again(): void { this.#travel(this.ground); this.#changed(); }
+  again(): void { this.#travel(this.ground); this.#keepPlaces(); this.#changed(); }
   /** Whether the place on the card can be walked into now. It is the open one from then on. */
   #enter(): boolean { if (this.card !== this.ground || this.arrival !== 'here') return false; this.profile = { ...this.profile, place: this.card }; return true; }
   begin(): void {

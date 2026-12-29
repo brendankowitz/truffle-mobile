@@ -35,6 +35,7 @@ The design was checked against itself before and while building. It is left as i
 | Grants | 10 to 25% of the setup | One card, worth $1,500 |
 | Music | Tightens at harvest | One piece for spring and summer and one for autumn and winter. It falls silent for a hunt and a win, and never tightens |
 | Who hunts for you | Mudge. Several dogs, and pigs that hunt, are left out of the first version | Mudge, a dachshund, a cavalier, a beagle or a piglet, one a run and all at $2,500. The owner asked for them later. See "The five companions" |
+| Cultural advice | To be taken before the Bay of Plenty map | Not taken yet. The owner decided to publish the map before it, and it is still to be sought. Until then the words of the map use real place names only. They have no Māori words, characters, patterns or stories, and say nothing about whose land it is |
 | Event labels | True, Inspired, Tall tale | The buttons say "It happened", "Half and half" and "Tall tale" |
 
 ### What only players can settle
@@ -521,19 +522,19 @@ What it shows:
 - **The piglet is hard on a player who is slow to praise**, which the table cannot show, because it gives every companion the same score for the hunt. In 1,000 runs with the mornings really walked, the same learner, always taking seven seconds, won 78% with the piglet and 88% with Mudge. That is a script that finds every truffle, which people will not, so trust the direction more than the figures. One who took a second and a half won 86% and 88%. "Patient animals" in the settings takes the wait away.
 - **The Lifeline is not at 30% for a script that errs like a beginner.** It is at 95% for the first-timer. That says how hard those habits are punished, not how often people will have them.
 
-**The Bay of Plenty**, 120 orchards each, from `REPORT=1`. The players are in `tests/balance/bay.ts` and go by `known` alone. The money is what the orchard has earned back beyond all costs: for the tenth from below, the middle one and the tenth from above.
+**The Bay of Plenty**, 120 orchards each, from `REPORT=1`. The players are in `tests/balance/bay.ts` and go by `known` alone. They search a block that their tests gave up on only when no other is left. The money is what the orchard has earned back beyond all costs: for the tenth from below, the middle one and the tenth from above.
 
 | Player | Wins | In year | Earned back |
 |---|---|---|---|
-| Tests all blocks, acts on it, hires a dog | 91% | 8.1 | $1,000, $33,000, $70,000 |
-| The same, with a dog of their own | 100% | 7.6 | $25,000, $61,000, $110,000 |
-| Tests all, and replants four of the hopeless blocks | 87% | 8.3 | −$4,000, $32,000, $76,000 |
-| Learner: half the tests a year late, half as good at lessons, a dog of their own | 81% | 8.5 | −$9,000, $22,000, $56,000 |
-| Rescues all, tests nothing | 11% | 9.0 | −$49,000, −$27,000, $1,000 |
+| Tests all blocks, acts on it, hires a dog | 93% | 8.5 | $6,000, $33,000, $69,000 |
+| The same, with a dog of their own | 99% | 7.7 | $23,000, $62,000, $98,000 |
+| Tests all, and replants four of the hopeless blocks | 84% | 8.7 | −$5,000, $31,000, $71,000 |
+| Learner: half the tests a year late, half as good at lessons, a dog of their own | 80% | 9.0 | −$10,000, $20,000, $50,000 |
+| Rescues all, tests nothing | 11% | 9.9 | −$49,000, −$27,000, $1,000 |
 | Replants all, tests nothing | 0% | | |
 | Hunts and does nothing else, or does nothing at all | 0% | | |
 
-It lasts ten years after the first, as Gisborne does. Starting some blocks again comes out about even with leaving them, so neither is the wrong choice.
+It lasts ten years after the first, as Gisborne does. Starting some blocks again comes out about even with leaving them, so neither is the wrong choice. Over 1,200 orchards both earn back $31,000 on average, and win 84% and 88% of the time. By year 8 it would be 26% and 41%.
 
 **Does irrigation pay?** On hazel, yes, unless the summers are kind. This compares cash less all debts at the end, for the careful grower with and without it, over 2,400 other seeds:
 
