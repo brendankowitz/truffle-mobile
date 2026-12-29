@@ -6,9 +6,9 @@ import { isPainted, poseOf, RESTING, wildName, type Posed } from '../wild';
 
 /** THE SEAM FOR THE ART: `wild-<kind>-<pose>.webp`, five for each kind, square, with the feet in the middle at 88% of the height. Half out of the frame, and close, are made of the same five. A kind of which one is missing in the build is drawn below. */
 export function Wild({ kind, moment = RESTING }: { readonly kind: Kind; readonly moment?: Posed }): ReactElement {
-  const [broken, setBroken] = useState(false);
+  const [lost, setLost] = useState<string | null>(null), url = urlOf(wildName(kind, poseOf(moment)));
   if (!isPainted(kind)) return <StandIn kind={kind} {...moment} />;
-  return broken ? <small className="wild">The picture is not here just now.</small> : <img className="wild" src={urlOf(wildName(kind, poseOf(moment)))} alt="" draggable={false} onError={() => { setBroken(true); }} />;
+  return lost === url ? <small className="wild">The picture is not here just now.</small> : <img className="wild" src={url} alt="" draggable={false} onError={() => { setLost(url); }} />;
 }
 
 const LOOKS: Readonly<Record<Kind, { readonly back: string; readonly front: string; readonly head: string; readonly bill: string; readonly eye: string; readonly legs: number; readonly tail: number }>> = {
