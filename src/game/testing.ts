@@ -1,5 +1,5 @@
 /** A player who presses anything at all, for the tests that hold the rules. Game code does not import it. */
-import { BLOCKS, COMPANIONS, CONTRACTS, JOBS, PLACES, seasonOf, STOCKS, TREES, type Companion, type JobId, type Lifeline, type Stock, type Tree } from './content';
+import { BLOCKS, COMPANIONS, CONTRACTS, JOBS, PLACES, seasonOf, STOCKS, THINGS, TREES, type Companion, type JobId, type Lifeline, type Stock, type Thing, type Tree } from './content';
 import { newGame } from './newGame';
 import { createRng, mixSeed, type Rng } from './rng';
 import type { GameState, Way } from './state';
@@ -34,6 +34,11 @@ export const ANY: Readonly<Record<Command['type'], (rng: Rng) => Command>> = {
   hunted: (rng) => ({ type: 'hunted', result: rng.next() < 0.2 ? null : { found: oddOr(rng, Math.floor(rng.next() * 6)), of: oddOr(rng, 5), quality: oddOr(rng, 0.45 + 0.75 * rng.next()) } }),
   sell: () => ({ type: 'sell' }),
   photo: (rng) => ({ type: 'photo', nearer: rng.next() < 0.5 ? null : oddOr(rng, Math.floor(rng.next() * 8)), at: rng.next() < 0.1 ? null : oddOr(rng, Math.floor(rng.next() * 8)) }),
+  place: (rng) => ({ type: 'place', at: oddOr(rng, Math.floor(rng.next() * 2)), what: pick<Thing | null>(rng, [...THINGS, ...THINGS, null, 'toString' as Thing]) }),
+  box: () => ({ type: 'box' }),
+  honey: (rng) => ({ type: 'honey', take: Array.from({ length: Math.floor(rng.next() * 10) }, () => oddOr(rng, Math.floor(rng.next() * 8))) }),
+  shelf: (rng) => ({ type: 'shelf', keep: oddOr(rng, Math.floor(rng.next() * 30)) }),
+  graze: (rng) => ({ type: 'graze', blocks: someBlocks(rng) }),
   end: () => ({ type: 'end' }),
   card: (rng) => ({ type: 'card', pick: oddOr(rng, Math.floor(rng.next() * 2)) }),
   lifeline: (rng) => ({ type: 'lifeline', way: pick<Lifeline>(rng, ['share', 'coop', 'caravan']) }),
@@ -63,9 +68,15 @@ function sensible(rng: Rng, state: GameState): Command {
         if (state.season < 3 && bare.some(({ limed }) => !limed)) return { type: 'job', job: 'lime', blocks: EVERY_BLOCK };
         if (state.season >= 3 && state.season < 12 && bare.length > 0 && seasonOf(state.season) !== 'summer' && state.labour >= 4) return { type: 'job', job: 'plant', blocks: EVERY_BLOCK, tree: 'hazel', stock: 'certified' };
       }
+      // Whatever the farm asks is answered now and then, and else goes by itself.
+      const { farm } = state;
+      if (farm.crowded && rng.next() < 0.3) return ANY.box(rng);
+      if (farm.frames !== null && rng.next() < 0.5) return ANY.honey(rng);
+      if (seasonOf(state.season) === 'autumn' && farm.jars > 0 && !farm.minded && rng.next() < 0.5) return ANY.shelf(rng);
+      if (seasonOf(state.season) === 'spring' && !farm.grazed && farm.places.some((place) => place?.what === 'sheep') && rng.next() < 0.5) return ANY.graze(rng);
       const chance = rng.next();
       if (chance < 0.2) return { type: 'job', job: pick(rng, ['top', 'tend', 'soil', 'roots', 'traps'] as const), blocks: EVERY_BLOCK };
-      return chance < 0.4 ? ANY[pick(rng, ['train', 'sign', 'buy', 'borrow', 'repayFerris'] as const)](rng) : { type: 'end' };
+      return chance < 0.4 ? ANY[pick(rng, ['train', 'sign', 'buy', 'borrow', 'repayFerris', 'place'] as const)](rng) : { type: 'end' };
     }
   }
 }

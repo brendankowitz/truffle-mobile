@@ -1,4 +1,5 @@
 /** When each page of the Almanac turns up. */
+import { has } from '@game/farm';
 import type { GameState } from '@game/state';
 import { PAGE_IDS, type PageId } from '../story/almanac';
 
@@ -17,5 +18,8 @@ const WHEN: Readonly<Record<PageId, (state: GameState) => boolean>> = {
   barren: ({ strikes, lifeline, ending }) => strikes > 0 || lifeline !== null || ending === 'fallow' || ending === 'short',
   price: ({ years }) => years.some(({ kg }) => kg > 0),
   noses: ({ ferris }) => ferris !== null,
+  bees: (state) => has(state, 'hives'),
+  flock: (state) => has(state, 'sheep'),
+  lee: (state) => has(state, 'shelter'),
 };
 export const newPages = (state: GameState, had: readonly string[]): PageId[] => PAGE_IDS.filter((id) => !had.includes(id) && WHEN[id](state));
