@@ -2,7 +2,7 @@
 
 A plan, not a description of the game: nothing here is built. The frame is [the design](../functional-design.md), and each place where this plan departs from it says so. The numbers are game values. Facts have a source that was opened, or say "not verified".
 
-## North Canterbury, ready to build
+## North Canterbury, nearly ready to build
 
 **In one sentence:** the soil is right from the first day, and the sky is not.
 
@@ -354,3 +354,83 @@ The land here is in the takiwā of [Ngāi Tūāhuriri](https://ngaitahu.iwi.nz/n
 **Careful:** no dog is ever hurt, sick or in doubt. An unswept lane costs time or the find, never health. Do not blame truffle hunters. Never call the French one "Alba truffle", nor let one country beat the other. Italy's truffle hunting is [on UNESCO's list](https://ich.unesco.org/en/RL/truffle-hunting-and-extraction-in-italy-traditional-knowledge-and-practice-01395): the practice, not the truffle.
 
 **Song:** guitar, soft accordion, and a chorus that asks and answers, like the [egg songs sung from farm to farm in the Langhe](https://www.greenme.it/?p=1026193) before Easter. A guitar tradition there is not verified. A few bars of Gisborne's tune come home in it.
+
+## The other features
+
+Small, middle and large compare with work already done: a new event is small, the choice of companions was middle, the Bay of Plenty was large.
+
+### Disasters as one system (middle)
+
+A storm, a drought and a fire have the same four steps: foretold, prepared for, suffered, mended. One set of rules can serve them all.
+
+| Step | What the player sees | What the rules hold |
+|---|---|---|
+| **Forecast** | One line in the season before, with true odds in words: unlikely, as likely as most, likely | The odds, drawn from the run's own seed, and whether it comes |
+| **Prepare** | One card: do it, for this much money or labour, or leave it. It says what it saves | Whether it was done |
+| **Hit** | The sky, then one evening page: what happened, to which blocks, and what the preparation saved | Which blocks, and what they lose: some roots, a crop, or mornings |
+| **Mend** | The hurt blocks are marked, and one job mends them, at once or over a year | How long a block stays hurt |
+
+- **Limits, the same everywhere:** one great disaster a run at most, never in the first three years, never two in a row, at most about a year's crop, never a life. Droughts are the exception to "one", as they are North Canterbury's whole subject.
+- **Fair:** prepared or not has to show in the money. A simulated player who prepares when the odds say so must do better than one who always does and one who never does. That is the test that North Canterbury has not passed yet.
+- **Told afterwards:** "What the ground knew" names the forecast and what the player did with it.
+- **Build it second, not first.** Build North Canterbury's drought by itself, then Manjimup's fire, and take out what they share. A system drawn up before there are two of them will be wrong. The storms of Gisborne and the Bay stay as they are: their balance is measured.
+
+### The three tall tales
+
+Each is one short evening, not ten years: about ten minutes, no loan, nothing to lose. They carry the label Tall tale on the gate, and "Game vs Real" has nothing to defend.
+
+| | What it gives | Size | Needs first |
+|---|---|---|---|
+| **The Island That Smells of Cabbage** | The hunt turned round. The companion shrugs, scent is everywhere, and the player finds truffles by bare rings and flies alone. Ferris is certain and, for once, no worse than the dog | Middle: a hunt without a nose, one land, one song | North Canterbury |
+| **The Orchard Under the Golf Course** | The hunt in the dark by lantern. Half the finds are golf balls, and one kind of truffle is worth less than a good ball | Small to middle: the hunt as it is, with a second thing to dig up and little light | Quercy |
+| **The Midnight Market** | A riddle of words. Five sellers, each lies about one thing. Ask, compare, buy one basket. A small set of true rules makes each night solvable | Middle: no hunt at all, a new screen, and a check that every riddle has one answer | Oregon |
+
+The design's joke stands on a real thing. Dimethyl sulphide [gives cooked cabbage its smell](https://doi.org/10.1021/jf901765q), and [two North American truffles are rich in it](https://doi.org/10.1080/00275514.2024.2407755) (both papers by way of PubMed, summaries only). For black truffle a source is still to be opened.
+
+### Modes
+
+**Daily Hunt (small).** Three fields, the same for everybody that day, about three minutes in all. The hunts exist and already follow from a seed. The app hands in the day as a number, because the rules may not read a clock. *Choices to make now:* everybody hunts with the same guest dog, or a better nose would win. No timer, as hunts are untimed for whoever wants that. At the end a small picture to share. No table of the world's best: that needs a server, accounts and somebody to stop cheats, and the game works offline. No reward for days in a row, and no scolding for a missed one. *Needs first:* nothing.
+
+**Long Lease (middle).** The orchard that you won goes on without an end. Trees age, tire and are replaced a few at a time, so the oaks that were too slow for ten years come into their own. It gives a player who has won a reason to stay. *Needs first:* yields after year 10, and the rule for old trees that Quercy wants too, so build them together. The trees' far years have no source yet beyond [Lalbenque's 10 to 20 good years](https://www.culture.gouv.fr/fr/Media/Medias-creation-rapide/La-culture-de-la-truffe-noire-du-Quercy-a-Lalbenque.pdf). *Watch:* the save grows each year, so keep only the last ten in full.
+
+**True Grower (middle, and mostly reading).** The same rules with life's numbers: slower trees, dearer lime, more blocks that never bear. It gives the game its honesty, and some players will want it at once. *Needs first:* a source for every number, and three places to play it in. The goal has to change: with true odds most orchards do not clear a loan in ten years, so the aim is "still here", and the page says so beforehand.
+
+**Weekly Orchard (middle).** One shared orchard for a week, with a twist such as no lab tests. *Needs first:* four or more places and a list of twists that have each been played by the simulated players. A twist that nobody can win is worse than none.
+
+### The gate sign, Ferris, and the end
+
+**The gate sign (small, a step at a time).** Four pictures. Faded on arrival; repainted at the first truffle; a small one at each new gate; and the name on the label at the end. The first two need only the places that are there. The space for a line of the player's own on each notebook page belongs with it. The keyboard comes up only when asked for, and the line stays on the phone.
+
+**Ferris (small, spread over the places).** *Certainty* is in the game. *Nose Camp* comes at Oregon: three letters, one a year, each funnier and a bit humbler. *The best grader* follows from the next place on, with 10% better prices, and the button says whose nose it is. *The payoff* is in the last place. Sterling must be known by then: he arrives in Manjimup, and turns up in Provence and at Teruel with something shiny.
+
+**The finale (large).** The last map and the auction together. It needs the rope of Quercy, the root test, the contract, and Ferris's and Sterling's stories told so far. Then the ending: Steward, Tycoon, The Nose or Fallow. The first three grow out of what the player did over the whole campaign, so what counts towards them has to be written down from early on. Decide that by the time Manjimup is built.
+
+## One order of building
+
+| | What | Size | Why here |
+|---|---|---|---|
+| 1 | North Canterbury, with the gate sign's first steps | Large | It is nearly drawn up, and it ends the New Zealand act |
+| 2 | Daily Hunt | Small | A reason to open the game tomorrow, out of what is there |
+| 3 | The Island That Smells of Cabbage | Middle | A holiday after three earnest places, and the second release is whole |
+| 4 | Manjimup, disasters as one system, and what counts towards the endings | Large | The second disaster shows what is shared. Sterling arrives. Later sales build on export |
+| 5 | Quercy and Long Lease | Large | Both need trees that grow old |
+| 6 | Teruel | Large | Traps on a board are the most puzzle-like of all, and its water is North Canterbury's |
+| 7 | The Orchard Under the Golf Course | Small to middle | A rest |
+| 8 | Provence | Middle | Fence, drought and boar are there by then. Only giving is new |
+| 9 | Oregon, with Nose Camp | Middle | The hunt itself becomes the choice |
+| 10 | Murcia | Middle | Few new rules, and a wholly other look |
+| 11 | True Grower | Middle | There is enough to play it in, and time to have found the numbers |
+| 12 | Piedmont and Nouvelle-Aquitaine, the finale | Large | Everything meets |
+
+**A place opens after the one before it that is built.** Its number is never shown, so a gap is not seen.
+
+**Start asking now, not when it is built.** The Aboriginal organisations for Manjimup and Tasmania, Grand Ronde and Siletz for Oregon, and people in Albany for South Georgia. Answers take months. An answer may be no, and then the place is changed or left out.
+
+**What I would leave out, at least at first:**
+
+- **Tasmania.** Its one new rule, covers against frost and heat, is the one for which no source was found, and the rest is Gisborne again. If the flood proves a good disaster, it can carry the place later.
+- **South Georgia,** until somebody from there helps to make it. The idea is good. Done without that help it could do harm.
+- **The Midnight Market.** It shares nothing with the rest of the game. A fine extra once the campaign is whole.
+- **Weekly Orchard.** Daily Hunt does its work for a tenth of the effort.
+
+**What is left** is ten places: Gisborne, the Bay, North Canterbury, Manjimup, Quercy, Teruel, Provence, Oregon, Murcia and the finale. The design has twelve. That is a departure, and the owner's to decide.
