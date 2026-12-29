@@ -1,18 +1,18 @@
 /** The way from one orchard to another, and back before its pictures are here. */
-import { beforeEach, expect, it, vi, type Mock } from 'vitest';
+import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import type { PlaceId } from '@game/content';
 
 interface Loaded { readonly place: PlaceId; readonly close: Mock<() => Promise<void>> }
-const { loads, orchards } = vi.hoisted(() => ({ loads: [] as { art: Loaded; come: () => void; fail: () => void }[], orchards: [] as { place: PlaceId; gone: boolean }[] }));
+const { loads, orchards, destroyed } = vi.hoisted(() => ({ destroyed: vi.fn(), loads: [] as { art: Loaded; tell: (done: number) => void; come: () => void; fail: () => void }[], orchards: [] as { place: PlaceId; gone: boolean }[] }));
 vi.mock('pixi.js/unsafe-eval', () => ({}));
 vi.mock('pixi.js', () => ({
   loadTextures: {},
   Application: class {
     stage = { addChild: () => undefined, addChildAt: () => undefined }; renderer = { on: () => undefined }; screen = { width: 390, height: 844 }; canvas = document.createElement('canvas');
-    ticker = { maxFPS: 0, start: () => undefined, stop: () => undefined, add: () => undefined }; init = (): Promise<void> => Promise.resolve();
+    ticker = { maxFPS: 0, start: () => undefined, stop: () => undefined, add: () => undefined }; init = (): Promise<void> => Promise.resolve(); destroy = destroyed;
   },
 }));
-vi.mock('./art', () => ({ Art: { load: (_: unknown, __: unknown, place: PlaceId) => new Promise((come, fail) => { const art = { place, close: vi.fn<() => Promise<void>>(() => Promise.resolve()), hunt: () => Promise.resolve(), home: () => undefined }; loads.push({ art, come: () => { come(art); }, fail: () => { fail(new Error('no net')); } }); }) } }));
+vi.mock('./art', () => ({ Art: { load: (tell: (done: number) => void, __: unknown, place: PlaceId) => new Promise((come, fail) => { const art = { place, close: vi.fn<() => Promise<void>>(() => Promise.resolve()), hunt: () => Promise.resolve(), home: () => undefined }; loads.push({ art, tell, come: () => { come(art); }, fail: () => { fail(new Error('no net')); } }); }) } }));
 vi.mock('./Orchard', () => ({ Orchard: class { readonly #one; view; still = false; constructor(art: Loaded) { const one = { place: art.place, gone: false }; this.#one = one; orchards.push(this.#one); this.view = { visible: true, destroy: () => { one.gone = true; } }; } fit = (): void => undefined; } }));
 import { Stage } from './Stage';
 
@@ -47,4 +47,29 @@ it('waits for no old orchard to be gone, neither to show the new one nor to go b
   const first = stage.go('plenty', null); await quiet(); loads[0]?.come(); expect(await over(first)).toBe(true);
   loads[0]?.art.close.mockImplementationOnce(() => new Promise<void>(() => undefined));
   for (const [i, place] of (['gisborne', 'plenty'] as const).entries()) { const go = stage.go(place, null); await quiet(); loads[i + 1]?.come(); expect(await over(go)).toBe(true); expect(up()).toEqual([place]); }
+});
+describe('the first load of all', () => {
+  const start = async (): Promise<{ readonly host: HTMLElement; readonly told: Mock; readonly end: () => unknown }> => {
+    vi.useFakeTimers(); destroyed.mockClear(); const host = document.createElement('div'), told = vi.fn(); let end: unknown = 'none yet';
+    Stage.create(host, told, null, true, 'plenty', 1000).then(({ place }) => { end = place; }, () => { end = 'failed'; });
+    await vi.advanceTimersByTimeAsync(0); return { host, told, end: () => end };
+  };
+  it('fails when no picture has come for so long, leaves no canvas, and gives back what comes in later without a word', async () => {
+    try {
+      const { host, told, end } = await start(); loads[0]?.tell(0.5); await vi.advanceTimersByTimeAsync(999); expect(end()).toBe('none yet');
+      await vi.advanceTimersByTimeAsync(1); expect([end(), host.childElementCount, destroyed.mock.calls.length]).toEqual(['failed', 0, 1]);
+      loads[0]?.tell(1); loads[0]?.come(); await vi.advanceTimersByTimeAsync(5000);
+      expect([told.mock.calls, host.childElementCount, up(), loads[0]?.art.close.mock.calls.length]).toEqual([[[0.5]], 0, ['gisborne'], 1]);
+    } finally { vi.useRealTimers(); }
+  });
+  it('goes on for as long as pictures come, however slowly, and is not cut off once it is there', async () => {
+    try {
+      const { host, end } = await start(); for (let i = 1; i < 9; i += 1) { await vi.advanceTimersByTimeAsync(900); loads[0]?.tell(i / 9); }
+      loads[0]?.come(); await vi.advanceTimersByTimeAsync(5000);
+      expect([end(), host.childElementCount, up(), loads[0]?.art.close.mock.calls.length]).toEqual(['plenty', 1, ['gisborne', 'plenty'], 0]);
+    } finally { vi.useRealTimers(); }
+  });
+  it('fails as before when they cannot be had', async () => {
+    try { const { end } = await start(); loads[0]?.fail(); await vi.advanceTimersByTimeAsync(5000); expect([end(), destroyed.mock.calls.length]).toEqual(['failed', 1]); } finally { vi.useRealTimers(); }
+  });
 });

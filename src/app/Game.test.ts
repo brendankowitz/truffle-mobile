@@ -1217,7 +1217,8 @@ describe('from one orchard to another', () => {
     const create = vi.spyOn(StageStub, 'create').mockRejectedValueOnce(new Error('no net')).mockImplementationOnce(() => { const stage = StageStub.last = new StageStub(); stage.go.mockRejectedValueOnce(new Error('no net')); return Promise.resolve(stage); });
     try {
       const { game } = await open(store({ ...both, place: 'plenty' }));
-      expect(create.mock.calls.map((asked) => (asked as unknown[])[4])).toEqual(['plenty', 'gisborne']);
+      // Only the place that can be done without has a limit of time.
+      expect(create.mock.calls.map((asked) => (asked as unknown[]).slice(4))).toEqual([['plenty', 10_000], ['gisborne', undefined]]);
       await vi.waitFor(() => { expect([game.card, game.arrival]).toEqual(['plenty', 'missing']); });
       game.turnTo('gisborne'); await vi.waitFor(() => { expect(game.live).toBe(true); }); game.goOn(); expect(game.state?.place).toBe('gisborne');
     } finally { vi.restoreAllMocks(); }
