@@ -11,6 +11,7 @@ The design was checked against itself before and while building. It is left as i
 | A run is "10 years, or 40 seasons" | Its ledgers run from year 0 to year 10, which is 11 years | 11 years, 44 seasons. Year 0 is for the ground |
 | Tap a 3×3 block of trees; 400 trees | 400 does not divide by 9 | 20 blocks of 20 trees, 4 across and 5 along, like the grid of the paper prototype |
 | In the bad-luck run "years 6 and 7 are strikes" | Its table is also below zero in year 8, at −$6,400. It leaves out the cash of the Lifeline taken in year 7 | Every year that ends below zero is a strike. Two in a row bring the Lifeline, which sets the count back to none |
+| The Bay of Plenty asks for "Profit by year 8" | In eight years a block that is started again does not earn what it costs, so there would be one right way to play | Ten years after the first, as at Gisborne. The owner decided it. The length is a value of each place (`years` in `PLACES`), so a harder one may differ |
 | Hazel peaks in year 8 | The good-orchard table still grows in year 10. It does not say which trees it has, but only hazel among the first version's trees fruits by year 5 | Follows the table: hazel bears 55% of a full crop at 8 years, 90% at 9 and 105% at 10 (`TREES` in `content.ts`) |
 | Truffles sell at $1,000/kg in the ledgers | That is the full price. The first version's broker pays 70% | Restaurants pay the full price, so contracts matter. They are signed in autumn, before the winter's price is known, and each kilo short costs 40% of that price |
 | The credit line is a share of "orchard value" | The value is never defined | `worth()` in `src/game/money.ts`, below |
@@ -532,7 +533,7 @@ What it shows:
 | Replants all, tests nothing | 0% | | |
 | Hunts and does nothing else, or does nothing at all | 0% | | |
 
-It lasts as long as Gisborne. Starting some blocks again comes out about even with leaving them, so neither is the wrong choice.
+It lasts ten years after the first, as Gisborne does. Starting some blocks again comes out about even with leaving them, so neither is the wrong choice.
 
 **Does irrigation pay?** On hazel, yes, unless the summers are kind. This compares cash less all debts at the end, for the careful grower with and without it, over 2,400 other seeds:
 
