@@ -9,6 +9,7 @@ import { isState, type GameState } from './state';
 import { apply } from './step';
 
 let state: GameState;
+const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 /** On to the next season, whatever is asked. */
 function next(run = state): void {
   const { season } = run;
@@ -69,7 +70,7 @@ describe('the hives', () => {
   it('need room when they are crowded, or half of them may leave', () => {
     to(8); state.farm.crowded = true; const { cash } = state; apply(state, { type: 'box' }); apply(state, { type: 'box' }); expect([state.cash, state.farm.boxes, state.farm.crowded]).toEqual([cash - 40, 3, false]);
     state.farm.crowded = true; apply(state, { type: 'box' }); expect(state.farm.boxes).toBe(3);
-    let left = 0; for (let seed = 0; seed < 100; seed += 1) { const run = structuredClone(state); run.rng = seed * 7_919; run.farm.crowded = true; apply(run, { type: 'end' }); expect(run.farm.crowded).toBe(false); left += Number(run.farm.weak); } expect(left).toBeGreaterThan(30); expect(left).toBeLessThan(70);
+    let left = 0; for (let seed = 0; seed < 100; seed += 1) { const run = copy(state); run.rng = seed * 7_919; run.farm.crowded = true; apply(run, { type: 'end' }); expect(run.farm.crowded).toBe(false); left += Number(run.farm.weak); } expect(left).toBeGreaterThan(30); expect(left).toBeLessThan(70);
   });
 });
 describe('the sheep', () => {
@@ -81,7 +82,7 @@ describe('the sheep', () => {
   });
   it('choose ten themselves when nobody does, and stay off the orchard in every other season', () => {
     to(4); plant(); put('sheep'); apply(state, { type: 'end' }); expect(state.blocks.filter(({ tended }) => tended)).toHaveLength(10);
-    for (const season of [5, 6, 7]) { to(season); state.farm.grazed = false; expect(canGraze(state)).toBe(false); const before = structuredClone(state.blocks); apply(state, { type: 'graze', blocks: [0] }); expect(state.blocks).toEqual(before); }
+    for (const season of [5, 6, 7]) { to(season); state.farm.grazed = false; expect(canGraze(state)).toBe(false); const before = copy(state.blocks); apply(state, { type: 'graze', blocks: [0] }); expect(state.blocks).toEqual(before); }
   });
   it('do not make a block of the old orchard one that was worked on', () => { state = newGame(11, undefined, 'plenty'); to(4); put('sheep'); apply(state, { type: 'graze', blocks: [0, 1, 2] }); expect(state.farm.grazed).toBe(true); expect(workedOn(state)).toBe(0); });
 });
