@@ -1,5 +1,8 @@
 // @vitest-environment node
+import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
+import { PLACE_IDS } from '@game/content';
+import { isOpen, newProfile } from '@progress/profile';
 import { Keeper, type Release } from './release';
 
 const HOME = 'https://site.test/truffle-mobile/', FAMILY = 'trufflewick /truffle-mobile/ ';
@@ -259,5 +262,41 @@ describe('music and voices', () => {
     await keeper(shelf, many, first).keepSounds(); await keeper(shelf, many, next).keepSounds();
     expect([askedOf(first).length, askedOf(next)]).toEqual([4, ['sound/3.mp3?v=1']]);
     expect(await heard(keeper(shelf, many, net('one')), 'sound/7.mp3?v=1')).toBe('one sound/7.mp3?v=1');
+  });
+});
+
+describe('the pictures of a place that is not open from the first', () => {
+  const HILL = 'assets/bay-hill-a.webp', TREE = 'assets/bay-tree-a.webp', NEWER = 'assets/bay-tree-b.webp';
+  const one = { ...OLD, places: { bay: { [HILL]: 'sha256-h', [TREE]: 'sha256-t' } } }, two = { ...NEW, places: { bay: { [HILL]: 'sha256-h', [NEWER]: 'sha256-u' } } };
+  const kept = (shelf: Shelf): string[] => [...shelf.all.get('trufflewick-places /truffle-mobile/')?.keys() ?? []].map((url) => url.slice(HOME.length)).sort();
+  it('are not fetched with the game, but for whoever gets there, checked and only once', async () => {
+    const shelf = new Shelf(), site = net('one'), here = keeper(shelf, one, site);
+    await here.fill(); expect([askedOf(site), kept(shelf)]).toEqual([Object.keys(OLD.files).sort(), []]); site.mockClear();
+    await here.keepPlace('bay'); await here.keepPlace('bay'); await here.keepPlace('nowhere'); await here.keepPlace('constructor');
+    expect(askedOf(site)).toEqual([HILL, TREE]); expect(site).toHaveBeenCalledWith(HOME + HILL, expect.objectContaining({ integrity: 'sha256-h' }));
+    expect(await read(keeper(shelf, one, gone), TREE)).toBe(`one ${TREE}`);
+  });
+  it('come from the net until they are kept, and go on where they were when it went away', async () => {
+    const shelf = new Shelf(), again = net('one');
+    expect(await read(keeper(shelf, one, net('one')), TREE)).toBe(`one ${TREE}`);
+    await keeper(shelf, one, net('one', 'bay-tree-a.webp')).keepPlace('bay'); expect(kept(shelf)).toEqual([HILL]);
+    await keeper(shelf, one, again).keepPlace('bay'); expect(askedOf(again)).toEqual([TREE]);
+  });
+  it('that have changed come with a new release, for whoever has been there, and the old ones go with the old release', async () => {
+    const shelf = new Shelf(), site = net('two');
+    await keeper(shelf, one, net('one')).fill(); await keeper(shelf, one, net('one')).keepPlace('bay');
+    await keeper(shelf, two, site).fill(); expect(askedOf(site)).toContain(NEWER); expect(askedOf(site)).not.toContain(HILL);
+    await keeper(shelf, one, gone).tidy(); expect(kept(shelf)).toEqual([HILL, TREE, NEWER].sort());
+    await keeper(shelf, two, gone).tidy(); expect(kept(shelf)).toEqual([HILL, NEWER].sort());
+    await keeper(shelf, two, gone).leave(); expect(shelf.all.size).toBe(0);
+  });
+  it('hold up no release when they cannot be had', async () => {
+    const shelf = new Shelf();
+    await keeper(shelf, one, net('one')).keepPlace('bay'); await keeper(shelf, two, net('two', 'bay-tree-b.webp')).fill();
+    expect(await read(keeper(shelf, two, gone), 'index.html')).toBe('two index.html');
+  });
+  it('are listed apart by the build for every place that is locked at first', () => {
+    const listed = /LATER: readonly string\[\] = \[([^\]]*)\]/.exec(readFileSync('vite.config.ts', 'utf8'))?.[1];
+    expect(listed).toBe(PLACE_IDS.filter((place) => !isOpen(newProfile(), place)).map((place) => `'${place}'`).join(', '));
   });
 });

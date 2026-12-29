@@ -12,6 +12,7 @@ import { browserStore, KEY, newProfile, openRun, withRun, type Profile } from '@
 import { SoundEngine } from './audio/SoundEngine';
 import { reach, StageStub, store, stubMedia, type Kept } from './drive.testkit';
 import { Game } from './Game';
+import { offline } from './offline';
 
 vi.mock('@render/Stage', async () => ({ Stage: (await import('./drive.testkit')).StageStub }));
 /** A game listens to the page for as long as it lives, so each test takes its games' ears away again. */
@@ -1192,6 +1193,19 @@ describe('from one orchard to another', () => {
     game.goOn(); expect(game.screen).toBe('title');
     game.again(); await vi.waitFor(() => { expect(game.live).toBe(true); });
     game.goOn(); expect(game.state?.place).toBe('plenty');
+  });
+  it('comes up with Gisborne when the pictures of the place last played are not there, and says so', async () => {
+    const create = vi.spyOn(StageStub, 'create').mockRejectedValueOnce(new Error('no net')).mockImplementationOnce(() => { const stage = StageStub.last = new StageStub(); stage.go.mockRejectedValueOnce(new Error('no net')); return Promise.resolve(stage); });
+    try {
+      const { game } = await open(store({ ...both, place: 'plenty' }));
+      expect(create.mock.calls.map((asked) => (asked as unknown[])[4])).toEqual(['plenty', 'gisborne']);
+      await vi.waitFor(() => { expect([game.card, game.arrival]).toEqual(['plenty', 'missing']); });
+      game.turnTo('gisborne'); await vi.waitFor(() => { expect(game.live).toBe(true); }); game.goOn(); expect(game.state?.place).toBe('gisborne');
+    } finally { vi.restoreAllMocks(); }
+  });
+  it('has the pictures of a place kept for play without a net as soon as its gate is open, and not before', async () => {
+    const keep = vi.spyOn(offline, 'keepPlace').mockImplementation(() => undefined);
+    try { await open(store()); expect(keep).not.toHaveBeenCalled(); await open(store(won)); expect(keep.mock.calls).toEqual([['plenty']]); } finally { keep.mockRestore(); }
   });
   it('is not taken for there by the pictures of a place that was left again', async () => {
     const { game, stage } = await open(store(both)); const come: (() => void)[] = [];

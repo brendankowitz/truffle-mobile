@@ -1,6 +1,6 @@
 /** Runs everything outside the interface: which screen is up, what is saved, what is held, and what is on the canvas. */
 import { isRecord, isWhole } from '@game/check';
-import { COSTS, GROUND, PLACES, seasonOf, type Companion, type JobId, type Place, type PlaceId, type Season, type Stock, type Tree, type Lifeline } from '@game/content';
+import { COSTS, GROUND, PLACE_IDS, PLACES, seasonOf, type Companion, type JobId, type Place, type PlaceId, type Season, type Stock, type Tree, type Lifeline } from '@game/content';
 import { findRate, NATURE, type Nature } from '@game/dog';
 import { expectedPh, cropOf } from '@game/ground';
 import { FIELD, newHunt, praise, pull, resultOf, stepHunt, type Hunt, type HuntEvent, type HuntSetup, type Spot } from '@game/hunt';
@@ -234,7 +234,9 @@ export class Game {
     if (this.#host === null) return;
     this.#go('loading');
     try {
-      const { Stage: Canvas } = await import('@render/Stage'), stage = await Canvas.create(this.#host, (done) => { this.loaded = done; this.#changed(); }, this.#behind(this.ground), this.calm, this.ground);
+      const { Stage: Canvas } = await import('@render/Stage'), host = this.#host, create = (place: PlaceId): Promise<Stage> => Canvas.create(host, (done) => { this.loaded = done; this.#changed(); }, this.#behind(place), this.calm, place);
+      // The pictures of Gisborne are always there. Where those of another place are not, the title comes up all the same, and says so.
+      const stage = await create(this.ground).catch((error: unknown) => { if (this.ground === 'gisborne') throw error; return create('gisborne'); });
       this.#stage = stage;
       stage.onFrame((seconds) => { this.#frame(seconds); });
       stage.onGraphics((lost) => { this.graphics = lost ? 'lost' : 'back'; this.#letLead(); this.#pull.clear(); this.#owed = 0; this.#changed(); });
@@ -253,7 +255,7 @@ export class Game {
   /** Whatever was picked up belongs to the orchard that is being left. */
   #letGo(): void { this.held = null; this.chosen = null; this.below = false; this.way = null; this.selling = false; this.letter = false; this.firstEver = false; this.fresh = null; }
   /** Whoever goes there from a run that is over has closed its gate. Until then it stays in the save, to be looked at again. */
-  title(): void { if (this.state?.phase === 'over') { this.state = null; this.profile = withRun(this.profile, null); } this.#save(); this.#show ??= showpiece(); this.#letGo(); this.state = null; this.#go('title'); }
+  title(): void { if (this.state?.phase === 'over') { this.state = null; this.profile = withRun(this.profile, null); } this.#save(); for (const place of PLACE_IDS) if (place !== 'gisborne' && isOpen(this.profile, place)) offline.keepPlace(place); this.#show ??= showpiece(); this.#letGo(); this.state = null; this.#go('title'); }
   /** Turns to the card of a place. The land behind follows, unless that place is locked. */
   turnTo(place: PlaceId): void { if (place === this.card) return; if (isOpen(this.profile, place)) this.#travel(place); else this.card = place; this.sound('tap'); this.#changed(); }
   /** The orchard behind the title: the run there, or else a place as it is found. Null where that is bare ground, and the show grows on it. */

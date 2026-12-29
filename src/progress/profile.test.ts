@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { newDog } from '@game/cards';
 import { isWhole } from '@game/check';
-import { COMPANIONS, PLACES, lastSeasonOf } from '@game/content';
+import { COMPANIONS, PLACES, lastSeasonOf, PLACE_IDS, type PlaceId } from '@game/content';
 import { yieldOf } from '@game/ground';
 import { newGame, type Carry } from '@game/newGame';
 import type { Block, GameState, Phase } from '@game/state';
@@ -361,6 +361,11 @@ describe('the version of a save', () => {
     for (const version of [4, 5]) expect(runOf(version, state)).toBe(state);
     expect(state).toEqual(before);
     for (const version of [1, 0, 1.5, '2', null, undefined]) expect((runOf(version, state) as GameState).blocks[0]?.unsoured).toBeLessThan(85);
+  });
+  it('goes up with every new place, as an older release would drop the run there', () => {
+    // Whoever adds a place puts it here, with the version that first knew it.
+    const since: Readonly<Record<PlaceId, number>> = { gisborne: 1, plenty: 5 };
+    expect(Object.keys(since)).toEqual(PLACE_IDS); expect(newProfile().version).toBeGreaterThanOrEqual(Math.max(...Object.values(since)));
   });
   it('leaves a save of a later version alone', () => {
     expect(parseProfile(JSON.stringify({ ...kept, version: 6 }))).toStrictEqual({ writable: false, profile: newProfile() });

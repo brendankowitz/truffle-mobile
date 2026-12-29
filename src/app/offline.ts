@@ -31,6 +31,8 @@ export class Offline {
   /** Whether music and voices are wanted, and the worker that was told so since there was a net. */
   #sounds = false;
   #told: ServiceWorker | null = null;
+  /** The places whose pictures are wanted, and those that a worker was told of since there was a net. */
+  readonly #places = new Set<string>(); #toldOf: { readonly worker: ServiceWorker; readonly places: Set<string> } | null = null;
   readonly #watchers = new Set<() => void>();
 
   readonly watch = (watcher: () => void): (() => void) => { this.#watchers.add(watcher); return () => { this.#watchers.delete(watcher); }; };
@@ -44,7 +46,7 @@ export class Offline {
     // Only what was asked for here may start the page afresh.
     workers.addEventListener('controllerchange', () => { if (this.leaving) location.reload(); else void this.#see(); });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') this.#look(); });
-    window.addEventListener('online', () => { void this.#register(workers); this.#told = null; if (this.#sounds) this.keepSounds(); });
+    window.addEventListener('online', () => { void this.#register(workers); this.#told = null; this.#toldOf = null; if (this.#sounds) this.keepSounds(); this.#keepPlaces(); });
     await this.#register(workers);
     // On the home screen it is somebody's game, and the phone should not clear it away to make room.
     if (window.matchMedia('(display-mode: standalone)').matches) try { await navigator.storage.persist(); } catch { /* Older phones cannot be asked. */ }
@@ -72,7 +74,16 @@ export class Offline {
     const worker = this.#registration?.active ?? null;
     if (worker !== null && worker !== this.#told) { this.#told = worker; worker.postMessage('keep sounds'); }
   }
+  /** Has the worker fetch the pictures of a place that is open, so that it can be played without a net. */
+  keepPlace(place: string): void { this.#places.add(place); this.#keepPlaces(); }
+  #keepPlaces(): void {
+    const worker = this.#registration?.active ?? null;
+    if (worker === null) return;
+    if (this.#toldOf?.worker !== worker) this.#toldOf = { worker, places: new Set() };
+    for (const place of this.#places) if (!this.#toldOf.places.has(place)) { this.#toldOf.places.add(place); worker.postMessage(`keep place ${place}`); }
+  }
   async #see(): Promise<void> {
+    this.#keepPlaces();
     if (this.#sounds) this.keepSounds();
     // Beside a worker at work, one that waits is another release. The first one never waits. But a page that came from the net
     // can be that release already, and one that was taken back can leave this very release waiting.
