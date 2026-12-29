@@ -33,7 +33,7 @@ The design was checked against itself before and while building. It is left as i
 | Flies | They show 15% of the ripe spots, on still mornings only | They dance over most blocks with a rich year, a few with a fair one and none with a poor one. On other mornings there are fewer |
 | Rake | Finds 60% | Finds 40%, nearly half of it unripe |
 | Grants | 10 to 25% of the setup | One card, worth $1,500 |
-| Music | Tightens at harvest | One piece for spring and summer and one for autumn and winter. It falls silent for a hunt and a win, and never tightens |
+| Music | Tightens at harvest | One piece for spring and summer, one for autumn and winter and one for a hunt. It falls silent for a win, and never tightens |
 | Who hunts for you | Mudge. Several dogs, and pigs that hunt, are left out of the first version | Mudge, a dachshund, a cavalier, a beagle or a piglet, one a run and all at $2,500. The owner asked for them later. See "The five companions" |
 | Cultural advice | To be taken before the Bay of Plenty map | Not taken yet. The owner decided to publish the map before it, and it is still to be sought. Until then the words of the map use real place names only. They have no Māori words, characters, patterns or stories, and say nothing about whose land it is |
 | Event labels | True, Inspired, Tall tale | The buttons say "It happened", "Half and half" and "Tall tale" |
@@ -372,7 +372,7 @@ Its blocks look old until something is done for them: tending, a top-up of lime 
 
 - **Once the title is up**, it fetches the whole game but the recordings, three files at a time. It goes to work only when all of them are there and match their hashes.
 - **Each release has its own cache**, and a page gets files of one release only, `index.html` too. Otherwise an older game could meet a newer save. Only a recording that has changed and is not on the phone comes to an old window from the newer release. The net is asked only when the phone has lost a file or its storage has not answered for three seconds.
-- **The pictures of the Bay of Plenty** are in a list and a cache of their own, about 1.4 MB. They are fetched once its gate is open, which is the moment a run at Gisborne has won, or when somebody goes there before that is done. Its voices come after them, and a new release brings those that have changed to whoever has them. Only the small picture on its card comes with the game. Without them its card says so and offers another try, and Gisborne never waits for them.
+- **The pictures of the Bay of Plenty** are in a list and a cache of their own, about 1.4 MB. They are fetched once its gate is open, which is the moment a run at Gisborne has won, or when somebody goes there before that is done. Its voices and its song come after them, and a new release brings those that have changed to whoever has them. Only the small picture on its card comes with the game. Without them its card says so and offers another try, and Gisborne never waits for them.
 - **A new release** is looked for at every start, and when the player comes back to a game that last looked an hour ago or more. It takes over when the game is closed everywhere, or when the player taps "A new version is ready" on the title. It never reloads a game being played.
 - **Old caches go** at a later start, once no other window or release wants them.
 - **Without a worker**, as in some private windows, the game loads as any page does.
@@ -434,21 +434,23 @@ tools/models/bake-all.sh "$PWD/.venv/bin/python" "$PWD/bake"
 
 No sound effect is a file. `src/app/audio/synth.ts` holds a recipe for each: a few layers of swept tones or filtered noise, each with a level and a length. Web Audio plays them. Birds, crickets or a bell come by season, and single plucked strings, which are silent while recorded music plays.
 
-Music and voices are recordings, MP3 files in `public/sound`. Each of them may be missing, and the game then sounds as it does without it. So far a hunt and a win have no music.
+Music and voices are recordings, MP3 files in `public/sound`. Each of them may be missing, and the game then sounds as it does without it. So far a win has no music.
 
 | File | Where |
 |---|---|
-| `music-title` | The title |
+| `music-title` | The title, with the card of Gisborne in the middle, or of a place that is locked or has no song |
+| `music-plenty` | The title, with the card of the Bay of Plenty in the middle |
 | `music-warm`, `music-cold` | The orchard in spring and summer, and in autumn and winter |
-| `music-hunt` | A morning with a dog or a pig, and a lesson. There is no such file yet |
+| `music-hunt` | A morning with a dog or a pig, and a lesson |
 | `music-won` | The end of a run that was won. There is no such file yet |
 | `voice-<id>` | The sheet with that text. `src/story/voices.ts` has the ids and the words |
 
-- **To add or change one**, put the file in the folder. The build lists what is there in `index.html`, each with a part of its hash in its address, so nothing is asked for that does not exist. `src/app/audio/recorded.test.ts` checks the names, and that all of them together take no more than 3 MB.
+- **To add or change one**, put the file in the folder. The build lists what is there in `index.html`, each with a part of its hash in its address, so nothing is asked for that does not exist. `src/app/audio/recorded.test.ts` checks the names, that those of a new player take no more than 3 MB together, and those of each further place no more than 1 MB.
 - **A voice says only what stands on its sheet**, once in a season. `src/app/recorded.test.tsx` compares the two, so a changed word on the screen fails until it is recorded anew. A tap stops it.
 - **Through Web Audio, not an `<audio>` element**, because by the draft of the [Audio Session API](https://www.w3.org/TR/audio-session/) that one counts as `playback`, which should not mix with other sound, and Web Audio as `ambient`, which does. How a real iPhone treats either, the switch at its side included, has not been tried.
 - **Unpacked music is large**, about 8 MB a minute in mono at 32 kHz. So only the piece of this place is held, and a second one while they change over. Nothing is fetched before the first touch.
-- **A piece ends, rests for 12 seconds and starts again.** An MP3 cannot promise a loop without a gap. After a hunt, the orchard's piece goes on where it was. Music makes room for a voice and for a sitting dog.
+- **Each orchard has its song on the title**, by the name of the place. It changes once the row of cards has come to rest, and not while it is swiped. The pieces of the seasons and of a hunt are shared.
+- **A piece ends, rests for 12 seconds and starts again.** An MP3 cannot promise a loop without a gap. After a hunt, the orchard's piece goes on where it was. One fades out and the next one in, over a second and a half. Music makes room for a voice and for a sitting dog.
 - **Without a net**, the service worker plays them from a cache of their own, which it fills after the first touch, as far as there is room. A new release keeps what has not changed. A release does not wait for them.
 
 At most six sounds play at once, and nine when one of them matters, such as a dog sitting down. A browser only allows sound after a touch, so the engine wakes at the first one. After a minute in the background it is made anew, because an iPhone's old one may stay silent. The switch on the side of an iPhone should silence it. If anything about sound fails, the game goes on without it. A voice can speak over a screen reader, because a page cannot know that one is on.

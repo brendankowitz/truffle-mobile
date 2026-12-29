@@ -186,7 +186,7 @@ export class Keeper {
   /** Fetches the music and voices that are not here yet, but for those of a place where nobody has been, one after the other. It stops at the first that cannot be kept, or a full phone would fetch all the rest in vain at every start. */
   async keepSounds(): Promise<void> {
     const shut: string[] = [];
-    for (const place of Object.keys(this.#release.places ?? {})) if (!(await this.#hasBeen(place).catch(() => false))) shut.push(`sound/voice-${place}-`);
+    for (const place of Object.keys(this.#release.places ?? {})) if (!(await this.#hasBeen(place).catch(() => false))) shut.push(`sound/voice-${place}-`, `sound/music-${place}.`);
     for (const file of Object.keys(this.#release.sounds ?? {}).filter((one) => !shut.some((start) => one.startsWith(start)))) try { if (!(await this.#sound(file)).kept) return; } catch { /* The next start tries again. */ }
   }
 
