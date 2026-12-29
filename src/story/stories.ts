@@ -62,7 +62,7 @@ export const STORY_WORDS: Readonly<Record<StoryId, EventWords>> = {
   broker: {
     title: 'The car-park broker', who: 'trevor',
     told: ['“There’s a bloke behind the hall. Pays cash, at dusk. I never said so.”', 'He has a cool box and a small scale, and he does not ask where anything comes from. He would like you not to ask either.'],
-    choices: [{ label: 'Drive on', does: 'Costs nothing' }, { label: 'Deal', does: '$400 for you. Reputation down' }],
+    choices: [{ label: 'Drive on', does: 'Costs nothing' }, { label: 'Deal', does: '$400 for you. Reputation down, and people may talk' }],
     outcomes: { first: 'You wave, which confuses him.', second: 'He counts it out on the bonnet. Neither of you says a name.' },
     truth: 'At a truffle market in France a good deal is sold for cash, and quietly. The car park is ours.',
   },
