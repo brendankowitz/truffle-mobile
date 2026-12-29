@@ -359,6 +359,40 @@ The last one: fog, a wood by a stream, and a white truffle that hardly lets itse
 
 **Invented.** That one stream joins two countries. The [orchard in Nouvelle-Aquitaine that gave three truffles in 2019 and four in 2020](https://www.inrae.fr/en/news/controlled-production-white-truffles-made-france-global-first) is real, but where it lies and how it looks was not found, so its land follows the Charente.
 
+## The Island That Smells of Cabbage
+
+The first tall tale comes between places 3 and 4. The island is made up, but it has a model: Lundy, off the coast of Devon, where [a cabbage grows that is found nowhere else in the world](https://lundy.org.uk/about-lundy/wildlife-on-the-island/lundy-cabbage). And [dimethyl sulphide](https://www.chm.bris.ac.uk/motm/dimethylsulphide/dmsh.htm) really is both in truffles and in the smell of cooked cabbage. The game never says Lundy: it would not be fair to the island.
+
+**Photographs**
+
+1. [The bay at the landing](https://commons.wikimedia.org/wiki/File:The_Jetty,_Lundy.jpg): green-topped rocks in blue-green water, a small white lighthouse on the outermost.
+2. [The cabbage in flower](https://www.inaturalist.org/observations/334091173): a whole slope of lemon yellow over blue-green leaves, bent trees on the ridge.
+3. [Its leaves](https://www.inaturalist.org/observations/302961483): grey-green, lobed, with pale ribs, in a rosette.
+4. [Granite](https://commons.wikimedia.org/wiki/File:Jointed_Granite_on_Lundy_in_England.jpg): a tower of grey blocks with rounded corners, like stacked loaves.
+5. [The castle](https://commons.wikimedia.org/wiki/File:Mariscocastle.jpg): short-cropped turf and broken walls of loose stone.
+6. [A long low house](https://commons.wikimedia.org/wiki/File:Government_House_on_Lundy_Island.jpg): granite, slate roof, small white windows.
+7. [Puffins](https://commons.wikimedia.org/wiki/File:Atlantic_Puffin_Lundy.jpg): six of them on a ledge, doing nothing.
+
+**Land.** Turf cropped as short as a carpet, a dry-stone wall in place of a hedge, and cabbages everywhere: wild ones in yellow flower on the slope, and among them a few that are as big as a hut.
+
+**Behind it.** No hills at all, only sea: a level line, three stripes of blue-green with white combs, one small green rock with a white lighthouse. It is the one place with a flat horizon.
+
+**Trees and buildings.** Two thorn trees, combed flat by the wind, all to the same side. A low granite house, and beside it one gigantic pot on a fire, with steam that drifts over the land. The steam is the joke and the reason in one picture.
+
+**Ground.** Lundy is [granite, under loam with some peat](https://en.wikipedia.org/wiki/Lundy). So a dark, thin top, then grey blocks with rounded corners and dark joints, and at the foot of the slab a frill of white surf.
+
+**Light and colours.** Wet, bright and windy. Turf `#8fb05a`, cabbage `#8fa88f`, flower `#f0d43c`, granite `#a9a59d`, sea `#5f9fa6`, steam `#f1eee2`.
+
+**Weather.** Wind always, [mild and wet summers](https://en.wikipedia.org/wiki/Lundy). Steam and clouds go the same way.
+
+**Moves there.** The steam, the combs of the waves, white cabbage butterflies, and a row of puffins that turn their heads all together after whoever walks by.
+
+**Its card.** A giant cabbage in front of the sea. No other card has sea on it.
+
+**What it needs.** One evening, so one season: a land, a sky, a "hills" picture that is sea, a cabbage in two sizes in place of the trees, and the steam. About 6 files.
+
+**Invented.** Everything but the cabbage, the granite and the puffins. Truffles do not grow in granite, and nobody there boils cabbage in a pot that size.
+
 ## What each place needs
 
 A guess from the notes above, to plan with. Bay of Plenty has 52 files of its own, as it also has old trees in every season. A place that shares Gisborne's young trees needs 12: a land, a sky and hills for each season.
