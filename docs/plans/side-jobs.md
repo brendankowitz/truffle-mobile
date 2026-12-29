@@ -306,7 +306,7 @@ There is room beside the orchard for the stand and two places of the same size, 
 
 ### Later
 
-The second version: fruit in a block, which feeds the bees and is pollinated by them, and goods that are made where two things meet, such as honey with truffle.
+The second version: [fruit in a block, and goods from the kitchen](#second-version-fruit-goods-and-cheese).
 
 ## Seventeen events
 
@@ -436,4 +436,102 @@ The farm, patient pictures, all events with the kind answer, and the wishes. 1,0
 | With hives and sheep | 73%, 0%, $34,200 | 94%, 2%, $75,900 | 48%, $142,300 | 72%, $156,700 |
 | With hives and shelter | 73%, 0%, $32,100 | 94%, 0%, $76,400 | 49%, $143,200 | 71%, $157,300 |
 
-**This is the one thing to watch.** Each part alone is small, but at Gisborne they add up: 9 points for the learner, 3 to 4 for the careful, and the Lifeline all but disappears. That is more than "a few points". The Bay hardly moves. The people in this table also do everything, every season, and do it well. I would build the parts one after another, measure after each, and then take it back in one place: a little more upkeep at Gisborne. How much is not measured.
+**This is the one thing to watch.** Each part alone is small, but at Gisborne they add up: 9 points for the learner, 3 to 4 for the careful, and the Lifeline all but disappears. That is more than "a few points". The Bay hardly moves. The people in this table also do everything, every season, and do it well.
+
+**Decided:** the parts are built one after another and measured after each: stars and growing trees, the photograph, the stand with hives, sheep and shelter trees, the events, the wishes. For all of them together the limit is 72% for the learner at Gisborne, 93% for the careful, and within 3 points of today in the Bay. What goes over is taken back with a little more upkeep at Gisborne, found by measuring, and not by weakening the farm.
+
+## Second version: fruit, goods and cheese
+
+For after all of the above. The short answer:
+
+| Idea | Advice |
+|---|---|
+| Goods from broken truffles | **Yes,** and first. One tap a year, and it gives the broken pieces a use |
+| Fruit in place of truffle trees | **Yes, but small:** one kind for each place, at most four blocks |
+| Truffle cheese | **Yes, as one of the goods,** with a neighbour's dairy |
+| Fruit that helps the truffle trees next to it | **No.** I found nothing that supports it |
+| Milking your own sheep, making cheese at home | **No.** That is a second game |
+| Goats, or hens as weeders | **No.** Sheep do this already |
+| Truffle oil of your own | **No.** Leave it to the event, and to Sterling |
+
+### Fruit in a block
+
+A block is planted with fruit instead of truffle trees. The fruit comes sooner and brings the same every year, but **it never brings a truffle**, and the block is gone for the goal.
+
+- **Planting:** $500 a block, one labour for five. No lime is needed.
+- **Picking:** once a year, one labour for up to five blocks. A year not picked is lost, and nothing else.
+- **What it brings:** nothing for two years, a fifth in the third, then more each year up to $250 a block in the eighth.
+- **Changing your mind:** the block is cleared like any other: $50 and one labour for five. Nothing comes back.
+- It shows no rings and no flies, and nobody can hunt there. The picture must tell it from a truffle tree at a glance.
+- Whether the star for a small orchard counts fruit as planted has to be decided. I would count it: a block is a block.
+
+| Place | Fruit | What speaks for it, and against |
+|---|---|---|
+| Gisborne | Mandarins | [More than 65% of the country's citrus](https://www.tupu.nz/en/fact-sheets/citrus) grows there. A small crop after three years, a full one at about eight. Picked in autumn: a northern grower names [April and May](https://www.nzherald.co.nz/the-country/news/sweet-start-to-northland-mandarin-season-for-citrus-grower-tg-fresh/IR2LAVXB2B2UEOT6GA2LF7OTM4) for one kind. For Gisborne the months are to be checked |
+| The Bay | Avocados | They grow there, but like [sour ground, pH 5.5 to 6](https://www.nrc.govt.nz/media/fycf0yie/03-avocado-info-sheet-pdf.pdf) (extract). Truffle wants 7.5 and more. So they suit only blocks that nobody has limed, which is a nice question for a poor block. Years to a crop and the season for picking are not checked |
+| North Canterbury | Apples | Honey bees do [more than 95% of the pollination](https://www.dpird.nsw.gov.au/animals-and-livestock/bees/pollination/apples) in most New Zealand orchards (extract). **Here the hives have a real reason,** which they lack at the two places of today. Apples get [too little iron from the soil at pH 7.5 and above](https://extension.usu.edu/planthealth/ipm/notes_ag/fruit-iron-chlorosis), so they too belong in blocks without lime |
+| Further places | Olives, grapes, pecans | With the place itself. Pecans are the exception to all that is said here: they host the same kind of fungi as truffle trees |
+
+**No help for the neighbours.** The idea was that fruit trees have other fungi on their roots, and so make a gap that winter truffle does not cross.
+
+- The first half is true: [most fruit trees host none of the rivals](https://micofora.com/en/tuber-melanosporum-truffle-farming-guide/), except hazel, fig, pecan and walnut. The guide says it of land that had fruit *before*, not of fruit beside truffle.
+- For the gap I found no source. And in the game winter truffle does not spread from block to block, so there would be nothing to stop.
+- One study points the other way: herbs in the same pot, with the fungi of their own roots, [weakened truffle on oaks](https://doi.org/10.3390/biology12040628). Those were lavender and the like, not fruit.
+
+So fruit does nothing for the truffle beside it, and nothing against it. What it does for the farm: it feeds the stand and pays the bank while the trees grow, and later apples need the hives.
+
+**How many blocks?** Four players, 1,000 runs each, planted in the first year, all other side jobs left out:
+
+| Fruit blocks | Learner, Gisborne: wins, Lifeline, cash | Careful, Gisborne: wins, Lifeline, cash | Learner, Bay: wins, cash | Tester, Bay: wins, cash |
+|---|---|---|---|---|
+| 0 | 64%, 4%, $25,700 | 91%, 14%, $67,400 | 49%, $138,300 | 70%, $150,800 |
+| 2 | 65%, 0%, $26,600 | 92%, 2%, $69,400 | 47%, $136,500 | 69%, $150,100 |
+| 4 | 67%, 0%, $29,800 | 94%, 0%, $70,700 | 40%, $134,200 | 64%, $148,500 |
+| 8 | 60%, 0%, $32,600 | 95%, 0%, $69,600 | 15%, $112,200 | 47%, $138,300 |
+| 20 | **0%** | **0%** | **0%**, always the Lifeline | **0%**, always the Lifeline |
+
+The row with 20 was played at $200 and at $300 a block. Nobody ever won with either.
+
+- **None is fine, a few help a little at Gisborne, and all of it loses.** In the Bay it costs, as trees that already stand there have to go.
+- Why eight do so little harm to the careful: nobody can search more than about five blocks in a winter, so some of the 20 are to spare. It is also why **the limit of four** is needed. Without it eight would be the best answer for good players.
+- **When it is too late:** four blocks at Gisborne bring $5,900 when planted in the first year, $3,900 in the third, and $2,000 in the fifth, which is what they cost. After that they lose money. The card should say in which year the first and the full crop come.
+- **Not in winter.** When picking fell in winter it took a morning from the hunt, and the learner fell from 64% to 57%. Oranges are picked in winter, so mandarins it is.
+- Four blocks add up to 3 points at Gisborne. With all the rest that breaks the limit, so it must be measured with the rest and taken back too.
+
+### Goods from the kitchen
+
+Broken pieces only pull down the price of the basket today. In the second half of a run they can become something for the stand.
+
+- After a winter with at least 3 kg, spring asks once: **what shall we make?** One labour, one batch, sold over the year.
+
+| Good | Needs | Real? |
+|---|---|---|
+| Truffle butter or salt | Broken pieces | Growers sell [truffle salt](https://truffles-ohiwa.myshopify.com/collections/ohiwa-kitchen). There is a card for truffle butter already |
+| Truffle honey | Pieces, and honey of your own | An Australian farm makes it [from its own hives and its own truffle](https://www.truffledore.com.au/product/truffle-honey) |
+| Truffle cheese | Pieces, and a neighbour's dairy | A New Zealand [black truffle brie](https://nzherald.co.nz/eatwell/food-news/over-the-moon/XCPLFZWQINS5PPBHAHTSDEMK3A) won a prize in Britain, and there is [sheep's cheese with 4% truffle](https://www.lovecheese.co.uk/?p=15041) from Sardinia |
+
+- **Worth:** $300 for a batch. Honey with truffle $400, because it needs a hive. Cheese $400, but it has to ripen and is sold a year later.
+- At $300 a batch the wins rise by about 1 point at both places. At $500 the tester in the Bay gains 4, which is too much for one tap a year. $400 was not measured.
+- **Sheep give no milk here.** They keep the weeds down. The cheese comes from a dairy down the road, and the card says so.
+- **No truffle oil.** [Nearly all of it](https://en.wikipedia.org/wiki/Truffle_oil) is made with a synthetic flavour, and fresh truffle in oil at home [can cause botulism](https://extension.umaine.edu/publications/4385e/). A game should not show that as a kitchen idea. It suits Sterling very well: his glossy bottle at the last auction has never seen a truffle.
+
+### Too much for a phone?
+
+**The limit is what a season asks, not what there is to own.** Today a season asks for a few taps on blocks. With everything above, a full year asks at most: one question from each of the two places, one visit, one event, a look at the wishes, picking, and what to make. That is about seven small things in four seasons, and they should never come two on one evening.
+
+I would stop there:
+
+- Two places on the farm, one fruit, one batch a year. Never a third place.
+- Nothing has to be refilled, cleaned or fed.
+- If players in a test skip questions of the farm, take questions out before anything new goes in.
+
+### The numbers to build
+
+| | |
+|---|---|
+| `FRUIT` | `{ cost: 500, pays: 250, share: [0, 0, 0, 0.2, 0.4, 0.6, 0.8, 0.9, 1], most: 4, reach: 5 }` |
+| `GOODS` | `{ from: 3, salt: 300, honey: 400, cheese: 400, labour: 1 }` |
+| `GameState` | How much of the last basket was broken. Today only the average quality is kept |
+| `Block` | `fruit`: the season it was planted in, or `null`. A block has trees or fruit, never both |
+
+**Tests:** a block with fruit never gives a truffle, rings or flies, and cannot be hunted, limed or tested for roots. A fifth block of fruit is refused with a reason. All fruit never wins. Four blocks planted in the first two years earn more than they cost, and from the sixth on less. Goods come once a year at most, and only with what they need. A save from before has no fruit.
