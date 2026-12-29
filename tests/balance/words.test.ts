@@ -17,7 +17,7 @@ const EVENTS = Object.keys(LABELS) as EventId[];
 
 /** An orchard in its sixth winter, with fruit enough for any event. */
 function orchard(fence: boolean): GameState {
-  const state: GameState = { ...newGame(1), season: 23, late: 0, fence };
+  const state: GameState = { ...newGame(1), season: 23, late: 0, fence, takings: 5_000 };
   state.years = Array.from({ length: 6 }, (_, year) => ({ year, kg: 0, income: 0, costs: 0, borrowed: 0, repaid: 0, cash: 0 }));
   for (const block of state.blocks) Object.assign(block, { tree: 'hazel', stock: 'certified', planted: 3, ph: 7.9, roots: 80, room: 90 });
   return state;
