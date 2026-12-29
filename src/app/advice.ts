@@ -55,8 +55,8 @@ export function adviceFor(state: GameState): Advice {
   // Water comes up once there are trees with a crop to lose. In spring until the offer is made, but not when a dry summer is unlikely, as then buying does not pay. In summer only when it is likely to be dry.
   if (water !== null && planted.some((block) => ageOf(block, season) >= 3)) {
     if (when === 'spring' && water.bid === null && water.outlook > 0) return say('pip', `A dry summer is ${OUTLOOK_WORDS[water.outlook]}. How much water will you buy?`, `You can make one offer a spring. A higher one wins more often, and you pay only if it wins.${isLow(water) ? ` The river is low, so a lot waters ${WATER.low.lot} blocks and costs more.` : ''}`);
-    const open = blocks.filter((block) => canStraw(state, block)).length, [none, some] = WATER.bears.hazel;
-    if (when === 'summer' && water.outlook === 2 && open > 0 && state.labour > 0) return say('pip', `${count(open, 'block has', 'blocks have')} no water. Straw helps ${open === 1 ? 'it' : 'them'} through a dry summer.`, `One labour and ${dollars(WATER.straw.cost)} cover ${WATER.straw.blocks} blocks. A thirsty hazel under straw keeps about ${Math.round(100 * some)}% of its crop instead of ${Math.round(100 * none)}%.`);
+    const thirsty = blocks.filter((block) => canStraw(state, block)), open = thirsty.length, tree = thirsty.some((block) => block.tree === 'hazel') ? 'hazel' : 'oak', [none, some] = WATER.bears[tree];
+    if (when === 'summer' && water.outlook === 2 && open > 0 && state.labour > 0) return say('pip', `${count(open, 'block has', 'blocks have')} no water. Straw helps ${open === 1 ? 'it' : 'them'} through a dry summer.`, `One labour and ${dollars(WATER.straw.cost)} cover ${WATER.straw.blocks} blocks. A thirsty ${tree} under straw keeps about ${Math.round(100 * some)}% of its crop instead of ${Math.round(100 * none)}%.`);
   }
   const first = rescue(state);
   if (first !== null) return first;

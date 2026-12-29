@@ -283,6 +283,7 @@ describe('where the ground is good and water is bought', () => {
   it('names the straw when a dry summer is likely, for blocks without water, and what it is worth', () => {
     const summer = (outlook: 0 | 1 | 2, watered: number) => (state: GameState): void => { grown(state, 17); if (state.water !== null) { state.water.outlook = outlook; state.water.watered = state.blocks.slice(0, watered).map(({ id }) => id); } };
     expect(asked(summer(2, 5))).toMatchObject({ line: '15 blocks have no water. Straw helps them through a dry summer.', more: 'One labour and $100 cover 5 blocks. A thirsty hazel under straw keeps about 55% of its crop instead of 25%.' }); expect(asked(summer(2, 19)).line).toMatch(/^1 block has no water\. Straw helps it/);
+    expect(asked((state) => { summer(2, 5)(state); for (const block of state.blocks) block.tree = 'oak'; }).more).toMatch(/A thirsty oak under straw keeps about 65% of its crop instead of 45%\./);
     for (const quiet of [summer(1, 5), summer(2, 20)]) expect(asked(quiet).line).not.toMatch(/Straw/);
   });
   it('lets Trevor think of a pond, to whoever has none and could pay for it', () => {
