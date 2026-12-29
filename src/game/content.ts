@@ -1,16 +1,41 @@
-/** Every number of the game that is the same for everyone. All money is in New Zealand dollars. */
+/** Every number of the game. What a place has of its own is in `PLACES`, and the rest is the same everywhere. All money is in New Zealand dollars. */
+import type { Sky } from './state';
+
 export const SEASONS = ['spring', 'summer', 'autumn', 'winter'] as const;
 export type Season = (typeof SEASONS)[number];
-/** Year 0 is for the ground. Ten orchard years follow it, as in the ledgers of the design. */
-export const YEARS = 11;
-export const LAST_SEASON = YEARS * 4 - 1;
 
 /** Four blocks across and five along, with twenty trees in each: 400 trees on one hectare. */
 export const ACROSS = 4, ALONG = 5, BLOCKS = ACROSS * ALONG, TREES_A_BLOCK = 20;
 
 export const LABOUR = 5;
-export const START = { cash: 40_000, loan: 30_000, reputation: 3 } as const;
-export const GOAL = { kg: 20 } as const;
+/** The good name that anybody begins with. */
+export const REPUTATION = 3;
+
+/** What the rules of a place have of their own. */
+export interface Place {
+  /** Year 0 is for the ground, and is one of them. */
+  readonly years: number;
+  /** The kilograms of one winter that win, once the loan is paid. */
+  readonly goal: number;
+  readonly cash: number; readonly loan: number;
+  /** The ground before anybody has touched it: its pH and how far a block can lie from that, and its water. */
+  readonly ground: { readonly ph: number; readonly spread: number; readonly water: number };
+  /** The skies of each season, each with the chance of it or of one before it. */
+  readonly weather: Readonly<Record<Season, readonly (readonly [sky: Sky, upTo: number])[]>>;
+  /** The seasons that the one great storm can come in. */
+  readonly storms: readonly number[];
+}
+export const PLACES = {
+  /** Ten orchard years, as in the ledgers of the design. */
+  gisborne: {
+    years: 11, goal: 20, cash: 40_000, loan: 30_000, ground: { ph: 6.0, spread: 0.25, water: 58 },
+    weather: { spring: [['fair', 0.6], ['wet', 0.9], ['storm', 1]], summer: [['dry', 0.3], ['fair', 0.72], ['wet', 1]], autumn: [['fair', 0.6], ['wet', 0.9], ['storm', 1]], winter: [['still', 0.5], ['frost', 0.75], ['wet', 1]] },
+    storms: [14, 15, 18, 19, 22],
+  },
+} as const satisfies Readonly<Record<string, Place>>;
+export type PlaceId = keyof typeof PLACES;
+export const PLACE_IDS = Object.keys(PLACES) as PlaceId[];
+export const lastSeasonOf = (place: PlaceId): number => PLACES[place].years * 4 - 1;
 
 export const TREES = {
   /** Share of a full crop by the age of the tree, in winters. */
@@ -41,7 +66,6 @@ export const JOBS = {
 export type JobId = keyof typeof JOBS;
 
 export const GROUND = {
-  start: 6.0, spread: 0.25,
   /** Three dressings before planting, each a season apart. */
   heavy: 0.6, doses: 3,
   topUp: 0.3, topUps: 2,

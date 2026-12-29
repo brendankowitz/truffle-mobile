@@ -29,7 +29,7 @@ let stage: Stage;
 const tick = (): void => { stage.drawOrchard(state, PLAIN, 0.03); app.render(); }, places = (): { x: number; y: number }[] => all.map((id) => stage.spotOf(id)), hits = (at = places()): (number | null)[] => at.map((spot) => stage.blockAt(spot));
 beforeEach(async () => {
   Object.defineProperty(document, 'fonts', { configurable: true, value: { load: () => Promise.resolve([]) } });
-  stage = await Stage.create(document.createElement('div'), () => undefined, null, true);
+  stage = await Stage.create(document.createElement('div'), () => undefined, null, true, 'gisborne');
   stage.room(92, 260, true); tick();
 });
 

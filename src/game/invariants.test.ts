@@ -1,7 +1,7 @@
 /** What must be true of every run, whatever is pressed. Each is tried over many seeded runs, and a failure names its seed. */
 import { describe, expect, it } from 'vitest';
 import { isCard } from './cards';
-import { BLOCKS, COMPANIONS, CONTRACTS, GOAL, LIFELINES, seasonOf } from './content';
+import { BLOCKS, COMPANIONS, CONTRACTS, PLACES, LIFELINES, seasonOf } from './content';
 import { saleOf } from './money';
 import { newGame } from './newGame';
 import { createRng } from './rng';
@@ -15,7 +15,7 @@ const freeze = <T>(value: T): T => {
   if (typeof value === 'object' && value !== null) Object.values(value).forEach(freeze);
   return Object.freeze(value);
 };
-const nearWin = (seed: number): GameState => Object.assign(newGame(seed), { bestKg: GOAL.kg });
+const nearWin = (seed: number): GameState => Object.assign(newGame(seed), { bestKg: PLACES.gisborne.goal });
 const at = (seed: number, state: GameState, command: Command): string => `seed ${seed}, season ${state.season}, ${state.phase}, ${JSON.stringify(command, (_, value: unknown) => (typeof value === 'number' && !Number.isFinite(value) ? String(value) : value))}`;
 
 /** Which commands a phase listens to. Every other one is to be ignored. */

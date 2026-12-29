@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { resultOf, stepHunt } from '@game/hunt';
 import { canHunt } from '@game/step';
 import { nameOf } from '@render/layout';
-import { newProfile } from '@progress/profile';
+import { newProfile, openRun } from '@progress/profile';
 import { awake, comes, ease, free, lead, lift, onScreen, press, setOut, settle, sure, tab, tap, tapBlock, yank } from './playing';
 import { after, at, dig, goOn, kept, morningOf, walk } from './saves';
 
@@ -33,7 +33,7 @@ test('the dog sits where a truffle lies, waits for praise, and a slow hand lifts
   await sure(page, 'home');
   await comes(page, 'work');
   // The basket may hold another block's truffle too, so it is the one that node makes of the same morning.
-  expect((await kept(page)).run?.crop).toEqual(after(state, { type: 'hunted', result: resultOf(twin) }).crop);
+  expect(openRun(await kept(page))?.crop).toEqual(after(state, { type: 'hunted', result: resultOf(twin) }).crop);
 });
 
 test('everything can be found, and a pull that is too fast shows in the basket', async ({ page }) => {
@@ -66,11 +66,11 @@ test('the dog can be left to it, and the harvest is sold all the same', async ({
   await sure(page, 'skip');
   await comes(page, 'work');
   const left = after(state, { type: 'hunted', result: null });
-  expect((await kept(page)).run?.crop).toEqual(left.crop);
+  expect(openRun(await kept(page))?.crop).toEqual(left.crop);
   await tap(page, 'market');
   await tap(page, 'sell');
   await comes(page, 'work');
-  await expect.poll(async () => (await kept(page)).run?.cash).toBe(after(left, { type: 'sell' }).cash);
+  await expect.poll(async () => openRun(await kept(page))?.cash).toBe(after(left, { type: 'sell' }).cash);
 });
 
 test('the very first truffle is looked at before it is weighed', async ({ page }) => {
@@ -87,7 +87,7 @@ test('a morning starts in the Kennel, from the block that was tapped', async ({ 
   await setOut(page, 'mudge', 6);
   await comes(page, 'hunt');
   await expect(mood(page)).toContainText('Lead Mudge with your finger');
-  const { run } = await kept(page);
+  const run = openRun(await kept(page));
   expect(run?.start).toBe(6);
   expect(run?.crop?.way).toBe('mudge');
 });
@@ -108,7 +108,7 @@ test('two blocks are searched in one winter, and the basket is sold', async ({ p
   await expect(found).toContainText('in the basket');
   await expect(page.getByTestId(`block-${first}`)).toContainText('searched this winter');
   await expect(page.getByTestId('setout')).toBeDisabled();
-  const { labour } = (await kept(page)).run ?? {};
+  const { labour } = openRun(await kept(page)) ?? {};
   await tapBlock(page, first);
   await expect(page.getByText('Done for this winter.')).toBeVisible();
   await expect(page.getByTestId('setout')).toBeDisabled();
@@ -117,13 +117,13 @@ test('two blocks are searched in one winter, and the basket is sold', async ({ p
   await comes(page, 'hunt');
   await settle(page);
   await expect(found).toContainText(nameOf(second));
-  expect((await kept(page)).run).toMatchObject({ hunted: [first, second], labour: (labour ?? 0) - 1, sold: false });
+  expect(openRun(await kept(page))).toMatchObject({ hunted: [first, second], labour: (labour ?? 0) - 1, sold: false });
   await tap(page, 'market');
   await expect(page.getByRole('dialog', { name: 'Market' })).toContainText('there are no more hunts this winter');
   await tap(page, 'sell');
   await settle(page);
   await expect(page.getByTestId('hunts')).toHaveText(/The harvest is in/);
-  expect((await kept(page)).run).toMatchObject({ crop: null, sold: true });
+  expect(openRun(await kept(page))).toMatchObject({ crop: null, sold: true });
 });
 
 test('a lesson hides targets in the yard, and finding them teaches', async ({ page }) => {
@@ -136,7 +136,7 @@ test('a lesson hides targets in the yard, and finding them teaches', async ({ pa
   await expect(page.getByRole('dialog', { name: 'The basket' })).toContainText('Well done');
   await tap(page, 'done');
   await expect(page.getByTestId('train')).toContainText('Tired');
-  const dog = (await kept(page)).run?.dog;
+  const dog = openRun(await kept(page))?.dog;
   expect(dog?.lessons).toBe(1);
   expect(dog?.schooling).toBeCloseTo((state.dog?.schooling ?? 0) + 1.15, 5);
 });
@@ -174,7 +174,7 @@ test('a dog that nobody praises digs by itself, and nicks the truffle', async ({
   expect(twin.grades).not.toEqual(whole.grades);
   await sure(page, 'home');
   await comes(page, 'work');
-  expect((await kept(page)).run?.crop).toEqual(after(state, { type: 'hunted', result: resultOf(twin) }).crop);
+  expect(openRun(await kept(page))?.crop).toEqual(after(state, { type: 'hunted', result: resultOf(twin) }).crop);
 });
 
 test('whoever plays with keys can lift a truffle for any dog', async ({ page }) => {

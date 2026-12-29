@@ -1,7 +1,7 @@
 /** The one canvas of the game, and whichever picture is on it. */
 import 'pixi.js/unsafe-eval';
 import { Application, loadTextures } from 'pixi.js';
-import type { Tree, Season } from '@game/content';
+import type { PlaceId, Tree, Season } from '@game/content';
 import type { Hunt, Spot } from '@game/hunt';
 import type { GameState } from '@game/state';
 import { Art, type DogName } from './art';
@@ -27,12 +27,12 @@ export class Stage {
     this.#fit();
   }
   /** `run` is what lies behind the title at first, or null for the show, and `still` whether nothing may move there. */
-  static async create(host: HTMLElement, progress: (done: number) => void, run: GameState | null, still: boolean): Promise<Stage> {
+  static async create(host: HTMLElement, progress: (done: number) => void, run: GameState | null, still: boolean, place: PlaceId): Promise<Stage> {
     const app = new Application();
     // Past 2 the eye gains nothing and the phone gets hot.
     await app.init({ resizeTo: host, background: 0xe9dfc4, antialias: true, autoDensity: true, preference: 'webgl', resolution: Math.min(2, window.devicePixelRatio) });
     let art: Art;
-    try { await document.fonts.load('900 20px Vollkorn'); art = await Art.load(progress, skyOf(opensIn(run, still))); } catch (error) { app.destroy(); throw error; }
+    try { await document.fonts.load('900 20px Vollkorn'); art = await Art.load(progress, skyOf(opensIn(run, still)), place); } catch (error) { app.destroy(); throw error; }
     app.canvas.setAttribute('aria-hidden', 'true');
     host.appendChild(app.canvas);
     return new Stage(app, art);

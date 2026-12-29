@@ -1,9 +1,9 @@
 /** The baked pictures: where they are, and how to place them. */
 import { Assets, Rectangle, Sprite, Texture } from 'pixi.js';
-import type { Companion } from '@game/content';
+import type { Companion, PlaceId } from '@game/content';
 import frames from '../../design/art/frames.json';
 import { Shelf } from './shelf';
-import { urlOf } from './urls';
+import { pictureOf, urlOf } from './urls';
 
 /** What a trimmed picture lost: where it lay in its frame, and how big that frame was. */
 const FRAMES = frames as unknown as Readonly<Record<string, readonly [number, number, number, number]>>;
@@ -31,7 +31,9 @@ const huntOf = (who: DogName): string[] => [...ROWS, ...(Object.keys(DOG_FRAMES)
 
 export class Art {
   /** The sky of the season, and the walking sheet of whoever lives here. */
-  readonly skies = new Shelf(); readonly walks = new Shelf();
+  readonly skies: Shelf; readonly walks: Shelf;
+  /** Whose own pictures are taken, where there are any. All else here goes by the shared names. */
+  readonly #place: PlaceId;
   readonly #textures = new Map<string, Texture>();
   readonly #dogs = new Map<string, Texture>();
   /** The animal that was asked for last, or null once everybody is home, and the one whose hunt is here, with all its pictures. */
@@ -40,9 +42,10 @@ export class Art {
   #own: readonly string[] = [];
   /** Settles when no sheet is on its way any more, and when the last change of animals is over. */
   #coming: Promise<unknown> = Promise.resolve(); #changed: Promise<void> = Promise.resolve();
+  private constructor(place: PlaceId) { this.#place = place; this.skies = new Shelf(place); this.walks = new Shelf(place); }
   /** `sky` is what the first picture needs of the shelf. */
-  static async load(progress: (done: number) => void, sky: readonly string[] = []): Promise<Art> {
-    const art = new Art();
+  static async load(progress: (done: number) => void, sky: readonly string[] = [], place: PlaceId = 'gisborne'): Promise<Art> {
+    const art = new Art(place);
     await Promise.all([art.#fetch(FIRST, progress), art.skies.first(sky)]);
     return art;
   }
@@ -66,7 +69,7 @@ export class Art {
     await this.#free();
     if (who === null || who !== this.#wanted) return;
     const names = huntOf(who);
-    this.#own = names.filter((name) => !Assets.cache.has(urlOf(name)));
+    this.#own = names.filter((name) => !Assets.cache.has(this.#url(name)));
     const sheets = names.map((name) => this.#fetch([name], () => undefined));
     this.#coming = Promise.allSettled(sheets);
     await Promise.all(sheets);
@@ -80,19 +83,21 @@ export class Art {
     this.#here = null; this.#own = [];
     for (const [key, frame] of this.#dogs) if (sources.includes(frame.source)) { frame.destroy(); this.#dogs.delete(key); }
     for (const name of names) this.#textures.delete(name);
-    await Assets.unload(names.map(urlOf));
+    await Assets.unload(names.map((name) => this.#url(name)));
   }
   async #fetch(names: readonly string[], progress: (done: number) => void): Promise<void> {
     let done = 0;
-    await Promise.all(names.map(async (name) => { this.#textures.set(name, await Assets.load<Texture>(urlOf(name))); done += 1; progress(done / names.length); }));
+    await Promise.all(names.map(async (name) => { this.#textures.set(name, await Assets.load<Texture>(this.#url(name))); done += 1; progress(done / names.length); }));
   }
+  #url(name: string): string { return urlOf(pictureOf(this.#place, name)); }
+  #frame(name: string): readonly [number, number, number, number] { return FRAMES[pictureOf(this.#place, name)] ?? [0, 0, 1, 1]; }
   texture(name: string): Texture { return this.#textures.get(name) ?? Texture.EMPTY; }
   /** Where a trimmed picture lay, and how big it was before. */
-  frameOf(name: string): { readonly left: number; readonly top: number; readonly w: number; readonly h: number } { const [left, top, w, h] = FRAMES[name] ?? [0, 0, 1, 1]; return { left, top, w, h }; }
+  frameOf(name: string): { readonly left: number; readonly top: number; readonly w: number; readonly h: number } { const [left, top, w, h] = this.#frame(name); return { left, top, w, h }; }
   /** A sprite whose own point lies at (0, 0). */
   sprite(name: string): Sprite { return this.dress(new Sprite(), name); }
   dress(sprite: Sprite, name: string): Sprite {
-    const texture = this.texture(name), [left, top] = FRAMES[name] ?? [0, 0, 1, 1], { fine, x, y } = kindOf(name);
+    const texture = this.texture(name), [left, top] = this.#frame(name), { fine, x, y } = kindOf(name);
     sprite.texture = texture;
     sprite.anchor.set((x * fine - left) / texture.width, (y * fine - top) / texture.height);
     sprite.scale.set(1 / fine);

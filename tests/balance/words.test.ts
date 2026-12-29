@@ -7,7 +7,8 @@ import { newGame } from '@game/newGame';
 import type { EventId, GameState } from '@game/state';
 import { apply } from '@game/step';
 import { CARD_WORDS } from '../../src/story/cards';
-import { ENDINGS, LIFELINE_WORDS, TALES } from '../../src/story/endings';
+import { LIFELINE_WORDS, TALES } from '../../src/story/endings';
+import { PLACE_WORDS } from '../../src/story/places';
 import { EVENT_WORDS, LABEL_WORDS } from '../../src/story/events';
 
 const dollars = (words: string): number[] => [...words.matchAll(/\$([\d,]+)/g)].map(([, n]) => Number(n?.replaceAll(',', '')));
@@ -80,7 +81,7 @@ describe('the words for the Lifelines and the endings', () => {
     for (const way of Object.keys(LIFELINES) as Lifeline[]) expect(dollars(LIFELINE_WORDS[way].does)).toEqual([LIFELINES[way].cash]);
   });
 
-  it('are there for all three ways that a run can end', () => { expect(Object.keys(ENDINGS).sort()).toEqual(['fallow', 'short', 'won']); });
+  it('are there for all three ways that a run can end', () => { expect(Object.keys(PLACE_WORDS.gisborne.endings).sort()).toEqual(['fallow', 'short', 'won']); });
 });
 
 describe('the tales of a season', () => {

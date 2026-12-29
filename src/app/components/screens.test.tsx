@@ -6,16 +6,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { newDog } from '@game/cards';
 import { findRate } from '@game/dog';
 import type { Hunt } from '@game/hunt';
-import { COMPANIONS, GOAL, LAST_SEASON, yearOf } from '@game/content';
+import { COMPANIONS, PLACES, lastSeasonOf, yearOf } from '@game/content';
 import { newGame } from '@game/newGame';
 import type { Crop, GameState } from '@game/state';
 import { apply, fits, hasFruit, HUNT_LABOUR, type Command } from '@game/step';
-import { KEY, newProfile, type Profile } from '@progress/profile';
+import { KEY, newProfile, openRun } from '@progress/profile';
 import { nameOf } from '@render/layout';
 import { PAGE_IDS, PAGES } from '../../story/almanac';
 import { CALLED, natureOf } from '../../story/companions';
 import { App } from '../App';
-import { reach, StageStub, store, stubMedia, tapMade, type Kept } from '../drive.testkit';
+import { reach, StageStub, store, stubMedia, tapMade, type Kept, type Laid } from '../drive.testkit';
 import { Game, type Outing } from '../Game';
 import { laden } from '../words';
 import { offline } from '../offline';
@@ -29,7 +29,7 @@ const click = (name: string | RegExp, role = 'button'): void => { fireEvent.clic
 const tap = (testid: string): void => { fireEvent.click(screen.getByTestId(testid)); };
 /** For half a second after a sheet has opened, closed or changed, no tap gets through. */
 const wait = (): void => { clock += 500; };
-async function title(profile: Partial<Profile> = {}): Promise<{ game: Game; kept: Kept }> {
+async function title(profile: Laid = {}): Promise<{ game: Game; kept: Kept }> {
   const kept = store(profile), game = new Game(kept);
   render(<App game={game} />);
   await screen.findByTestId('start');
@@ -119,7 +119,7 @@ it('goes on where it was', async () => {
 });
 
 it('does not say that the goal is reached a few grams before it is', async () => {
-  const { state } = await at(reach((s) => s.phase === 'work' && s.bestKg >= 19.5 && s.bestKg < GOAL.kg, 2000)), aim = (): string => document.querySelector('.aim')?.textContent ?? '';
+  const { state } = await at(reach((s) => s.phase === 'work' && s.bestKg >= 19.5 && s.bestKg < PLACES.gisborne.goal, 2000)), aim = (): string => document.querySelector('.aim')?.textContent ?? '';
   expect(aim()).toContain(`Best winter ${Math.floor(state.bestKg * 10) / 10} of 20 kg`);
 });
 it.each([[0, '0'], [19.96, '99'], [20, '100'], [25, '100']])('fills the meter of the goal only with the last gram, and never says more than full: %s kg', async (bestKg, says) => {
@@ -529,7 +529,7 @@ it.each(['evening', 'over', 'lifeline', 'market'] as const)('says that the orcha
   if (sheet === 'market') { act(() => { game.weigh(true); }); expect(screen.getByRole('dialog', { name: 'Market' })).toBeVisible(); }
   act(() => { (StageStub.last.onGraphics.mock.calls[0]?.[0] as (lost: boolean) => void)(true); });
   expect(screen.getByRole('alert').querySelector('p')).toHaveTextContent(/^Your phone needed the memory. The orchard is saved.$/);
-  expect(kept.profile().run).toEqual(JSON.parse(JSON.stringify(game.state)));
+  expect(openRun(kept.profile())).toEqual(JSON.parse(JSON.stringify(game.state)));
 });
 it('says nothing of an orchard whose gate has been closed', async () => {
   const { game } = await title({ run: reach((s) => s.phase === 'over') });
@@ -595,13 +595,13 @@ it('stays on the failed start when another tab saves, and has that save on tryin
   const kept = store({ note: 'old' }), game = new Game(kept);
   render(<App game={game} />);
   await screen.findByRole('button', { name: 'Try again' });
-  kept.text = JSON.stringify({ ...newProfile(), note: 'from next door', run: newGame(9) });
+  kept.text = JSON.stringify({ ...newProfile(), note: 'from next door', runs: { gisborne: newGame(9) } });
   act(() => { window.dispatchEvent(new StorageEvent('storage', { key: KEY })); });
   expect(game.screen).toBe('failed');
   expect(screen.getByRole('alert')).toHaveTextContent('The game could not start');
   click('Try again');
   await screen.findByTestId('continue');
-  expect([game.screen, game.profile.note, kept.profile().run?.seed]).toEqual(['title', 'from next door', 9]);
+  expect([game.screen, game.profile.note, openRun(kept.profile())?.seed]).toEqual(['title', 'from next door', 9]);
 });
 
 it('keeps each switch as it is flipped', async () => {
@@ -653,7 +653,7 @@ it('offers the ending again on the title, until the gate has been closed', async
   tap('ground'); wait();
   expect(screen.getByRole('dialog', { name: 'What the ground knew' })).toBeInTheDocument();
   tap('leave');
-  expect([game.screen, game.profile.run, game.profile.wins]).toEqual(['title', null, 1]);
+  expect([game.screen, openRun(game.profile), game.profile.wins]).toEqual(['title', null, 1]);
   expect(screen.queryByTestId('continue')).toBeNull();
 });
 it('shows how the morning goes by and what the dog is doing while nothing else happens, and draws no more than that takes', async () => {
@@ -832,7 +832,7 @@ const WINTERS: readonly (readonly [string, Partial<GameState>, string])[] = [
   ['in autumn, after the first one', { season: 30, firstTruffle: 19 }, 'Hunts come in winter, once trees bear.'],
   ['in a winter with nothing to dig', { season: 3 }, 'Nothing to dig. End the season. Hazel from about year 4 or 5, oak later.'],
   ['in such a winter after the first one', { season: 27, firstTruffle: 19 }, 'Nothing to dig. End the season.'],
-  ['in such a winter, and the last', { season: LAST_SEASON }, 'Nothing to dig. End the season.'],
+  ['in such a winter, and the last', { season: lastSeasonOf('gisborne') }, 'Nothing to dig. End the season.'],
 ];
 it.each(WINTERS)('says in the Kennel when the hunt comes, %s', async (_, change, words) => {
   for (const dog of [null, newDog()]) {
@@ -841,7 +841,7 @@ it.each(WINTERS)('says in the Kennel when the hunt comes, %s', async (_, change,
     expect(screen.getByTestId('hunts').textContent).toBe(words);
   }
 });
-it.each([['another winter to come', 0, false, 'The harvest is in. Next one next winter.'], ['all planted again since', 0, true, 'The harvest is in.'], ['none to come', LAST_SEASON, false, 'The harvest is in.']])('says after the harvest, with %s', async (_, season, young, words) => {
+it.each([['another winter to come', 0, false, 'The harvest is in. Next one next winter.'], ['all planted again since', 0, true, 'The harvest is in.'], ['none to come', lastSeasonOf('gisborne'), false, 'The harvest is in.']])('says after the harvest, with %s', async (_, season, young, words) => {
   const run = reach((s) => s.phase === 'work' && hasFruit(s) && !s.sold && s.hunted.length === 0);
   Object.assign(run, { sold: true, season: season === 0 ? run.season : season });
   if (young) for (const block of run.blocks) if (block.tree !== null) block.planted = run.season;

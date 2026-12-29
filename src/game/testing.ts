@@ -1,5 +1,5 @@
 /** A player who presses anything at all, for the tests that hold the rules. Game code does not import it. */
-import { BLOCKS, COMPANIONS, CONTRACTS, GOAL, JOBS, seasonOf, STOCKS, TREES, type Companion, type JobId, type Lifeline, type Stock, type Tree } from './content';
+import { BLOCKS, COMPANIONS, CONTRACTS, JOBS, PLACES, seasonOf, STOCKS, TREES, type Companion, type JobId, type Lifeline, type Stock, type Tree } from './content';
 import { newGame } from './newGame';
 import { createRng, mixSeed, type Rng } from './rng';
 import type { GameState, Way } from './state';
@@ -55,7 +55,7 @@ function sensible(rng: Rng, state: GameState): Command {
       if (seasonOf(state.season) === 'winter' && !state.sold && state.labour > 0 && rng.next() < 0.8) return { type: 'harvest', way: pick<Way>(rng, ['mudge', 'hire', 'hire', 'rake']), block: Math.floor(rng.next() * BLOCKS) };
       // Now and then the basket is left for the end of the season to sell.
       if (state.crop !== null && rng.next() < 0.7) return { type: 'sell' };
-      if (state.bestKg >= GOAL.kg && rng.next() < 0.3) return { type: 'repay', amount: Infinity };
+      if (state.bestKg >= PLACES[state.place].goal && rng.next() < 0.3) return { type: 'repay', amount: Infinity };
       // The ground is limed three times and then planted, as soon as each can be done.
       if (rng.next() < 0.9) {
         const bare = state.blocks.filter(({ tree }) => tree === null);

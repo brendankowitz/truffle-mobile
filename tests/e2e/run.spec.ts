@@ -1,10 +1,11 @@
 /** Whole runs and every way that one can end, by taps alone. */
 import { expect, test, type Page } from '@playwright/test';
-import { LAST_SEASON, LIFELINES, type Lifeline } from '@game/content';
+import { lastSeasonOf, LIFELINES, type Lifeline } from '@game/content';
 import { replayOf } from '@game/replay';
 import type { GameState } from '@game/state';
-import { carryFrom } from '@progress/profile';
-import { CAUSES, ENDINGS, LIFELINE_WORDS } from '../../src/story/endings';
+import { carryFrom, openRun } from '@progress/profile';
+import { CAUSES, LIFELINE_WORDS } from '../../src/story/endings';
+import { PLACE_WORDS } from '../../src/story/places';
 import { dollars } from '../../src/app/words';
 import { answer, begin, comes, endSeason, job, leaveChoice, pick, press, setOut, settle, sure, tab, tap, tapBlock } from './playing';
 import { after, at, goOn, kept } from './saves';
@@ -13,7 +14,7 @@ import { after, at, goOn, kept } from './saves';
 async function closeTheGate(page: Page, last: GameState): Promise<void> {
   const ending = last.ending ?? 'none', cause = replayOf(last)?.cause ?? 'empty';
   if (ending === 'none') throw new Error('This orchard is not at its end');
-  await expect(page.getByRole('dialog', { name: ENDINGS[ending].title })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: PLACE_WORDS.gisborne.endings[ending].title })).toBeVisible();
   await tap(page, 'ground');
   const replay = page.getByRole('dialog', { name: 'What the ground knew' });
   await expect(replay).toContainText(/Block [A-E][1-4] (was the poorest|had the most truffle)/);
@@ -47,7 +48,7 @@ test('one run from the gate to the end, with whatever comes', async ({ page }) =
     const hire = page.getByTestId('way-hire');
     if (await hire.count() > 0) { await setOut(page, await hire.isEnabled() ? 'hire' : 'rake'); for (const one of await settle(page)) met.add(one); }
   };
-  for (let season = 0; season < LAST_SEASON; season += 1) {
+  for (let season = 0; season < lastSeasonOf('gisborne'); season += 1) {
     if (season < 3) expect(await job(page, 'lime')).toBe(true);
     if (season === 3) expect(await job(page, 'plant', /Hazel/)).toBe(true);
     if (season % 4 === 3 && season > 3) await winter();
@@ -58,13 +59,13 @@ test('one run from the gate to the end, with whatever comes', async ({ page }) =
   await leaveChoice(page);
   await sure(page, 'end');
   await comes(page, 'evening');
-  const evening = (await kept(page)).run;
+  const evening = openRun(await kept(page));
   if (evening === null) throw new Error('The last evening was not saved');
   await pick(page);
   expect([...met].sort()).toEqual(['evening', 'event', 'first', 'hunt', 'lifeline']);
   await comes(page, 'over');
   await closeTheGate(page, after(evening, { type: 'card', pick: 0 }));
-  const { carry, bestKg, run } = await kept(page);
+  const profile = await kept(page), { carry, bestKg } = profile, run = openRun(profile);
   expect(run).toBeNull();
   expect(bestKg).toBeGreaterThan(0);
   // The next orchard starts with what this one left: $70,000, and a tenth of the rest.
@@ -93,7 +94,7 @@ test('clearing the loan in the Bank wins, and whoever stays goes on working', as
   await expect(page.getByTestId('repay')).toContainText('Clear the loan');
   await tap(page, 'repay');
   await comes(page, 'won');
-  await expect(page.getByRole('dialog', { name: ENDINGS.won.title })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: PLACE_WORDS.gisborne.endings.won.title })).toBeVisible();
   await tap(page, 'stay');
   await comes(page, 'work');
   await expect(page.getByText('Loan cleared')).toBeVisible();
@@ -155,7 +156,7 @@ for (const way of Object.keys(LIFELINES) as Lifeline[]) {
     await sure(page, `way-${way}`);
     await comes(page, 'work');
     await expect(page.getByTestId('cash')).toContainText(dollars(after(state, { type: 'card', pick: 0 }).cash + LIFELINES[way].cash));
-    expect((await kept(page)).run?.lifeline).toBe(way);
+    expect(openRun(await kept(page))?.lifeline).toBe(way);
     await tab(page, 'Bank');
     await expect(page.getByRole('button', { name: /Buy back the caravan/ })).toHaveCount(way === 'caravan' ? 1 : 0);
   });

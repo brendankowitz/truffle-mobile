@@ -2,7 +2,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { newGame } from '@game/newGame';
 import type { GameState } from '@game/state';
-import { newProfile } from '@progress/profile';
+import { newProfile, openRun } from '@progress/profile';
 import { answer, awake, comes, free, lead, lift, onScreen, placesOf, press, tab, tap } from './playing';
 import { after, at, dig, EVERY_PAGE, goOn, kept, morningOf, walk } from './saves';
 
@@ -79,7 +79,7 @@ async function evening(page: Page, name: 'Farm' | 'Bank', card = 0, large = fals
   throw new Error(`The card does not lie over any button of the ${name}`);
 }
 /** By then a tap has done whatever it does. */
-const saved = async (page: Page): Promise<GameState | null> => { await comes(page, 'work'); await rest(page, 300); return (await kept(page)).run; };
+const saved = async (page: Page): Promise<GameState | null> => { await comes(page, 'work'); await rest(page, 300); return openRun(await kept(page)); };
 
 for (const size of SIZES) for (const name of ['Farm', 'Bank'] as const) for (const gap of [0, 120, 400]) {
   // On the tallest screen the cards only reach the buttons of the Bank when the text is larger.
@@ -142,7 +142,7 @@ test('the open advice, closed by two taps, spends nothing on what it lay over', 
   });
   await expect(page.getByTestId('advice')).toHaveAttribute('aria-expanded', 'false');
   await rest(page, 300);
-  expect((await kept(page)).run).toMatchObject({ irrigation: false, cash: run.cash });
+  expect(openRun(await kept(page))).toMatchObject({ irrigation: false, cash: run.cash });
 });
 
 test('the land does not take the second tap either', async ({ page }) => {
@@ -175,7 +175,7 @@ test('a sheet that follows a sheet does not take the second tap as its answer', 
     await page.touchscreen.tap(choice.x, choice.y);
   });
   await rest(page, 300);
-  expect((await kept(page)).run?.event?.step).toBe('ask');
+  expect(openRun(await kept(page))?.event?.step).toBe('ask');
 });
 
 test('nor does the same sheet, when it goes on to the next question', async ({ page }) => {
@@ -189,7 +189,7 @@ test('nor does the same sheet, when it goes on to the next question', async ({ p
     await page.touchscreen.tap(on.x, on.y);
   });
   await rest(page, 300);
-  expect((await kept(page)).run?.event?.step).toBe('guessed');
+  expect(openRun(await kept(page))?.event?.step).toBe('guessed');
 });
 
 test('nor does the evening, when the season is ended with two taps', async ({ page }) => {
@@ -201,7 +201,7 @@ test('nor does the evening, when the season is ended with two taps', async ({ pa
     await page.touchscreen.tap(card.x, card.y);
   });
   await rest(page, 300);
-  expect((await kept(page)).run?.phase).toBe('evening');
+  expect(openRun(await kept(page))?.phase).toBe('evening');
 });
 
 test('a morning that is left to the dog does not end the season', async ({ page }) => {
@@ -217,7 +217,7 @@ test('a morning that is left to the dog does not end the season', async ({ page 
     await page.touchscreen.tap(end.x, end.y);
   });
   await rest(page, 300);
-  expect((await kept(page)).run).toMatchObject({ season: run.season, phase: 'work' });
+  expect(openRun(await kept(page))).toMatchObject({ season: run.season, phase: 'work' });
 });
 
 for (const gap of [0, 250, 450]) test(`a job done with two taps does not end the season, ${gap} ms`, async ({ page }) => {
@@ -238,7 +238,7 @@ for (const gap of [0, 250, 450]) test(`a job done with two taps does not end the
     await page.touchscreen.tap(x, y);
   });
   await rest(page, 300);
-  const { run } = await kept(page);
+  const run = openRun(await kept(page));
   expect(run?.blocks.filter(({ doses }) => doses > 0).length).toBeGreaterThan(0);
   expect([run?.season, run?.phase]).toEqual([0, 'work']);
 });
@@ -296,7 +296,7 @@ for (const size of [SIZES[0], SIZES[2]]) for (const [name, [where, run, first, l
     await page.touchscreen.tap(x, y);
   });
   await rest(page, 300);
-  expect((await kept(page)).run).toMatchObject(left);
+  expect(openRun(await kept(page))).toMatchObject(left);
   await expect(page.locator('main')).toHaveAttribute('data-phase', 'work');
   await expect(page.getByTestId('home')).toHaveCount(0);
 });
@@ -314,7 +314,7 @@ test('what cannot be undone takes no second tap that comes at once', async ({ pa
   });
   await rest(page, 300);
   await expect(page.getByRole('button', { name: /^Forget everything/ })).toBeVisible();
-  expect((await kept(page)).run).toEqual(plain);
+  expect(openRun(await kept(page))).toEqual(plain);
 });
 test('nor does the Lifeline, which comes only once', async ({ page }) => {
   await slip(page, async () => {
@@ -328,7 +328,7 @@ test('nor does the Lifeline, which comes only once', async ({ page }) => {
     await page.touchscreen.tap(x, y);
   });
   await rest(page, 300);
-  expect((await kept(page)).run?.phase).toBe('lifeline');
+  expect(openRun(await kept(page))?.phase).toBe('lifeline');
 });
 
 for (const id of ['skip', 'home'] as const) test(`nor does a morning, which is walked only once: ${id}`, async ({ page }) => {
@@ -343,7 +343,7 @@ for (const id of ['skip', 'home'] as const) test(`nor does a morning, which is w
   });
   await rest(page, 300);
   await expect(page.getByTestId(id)).toHaveClass(/hot/);
-  expect((await kept(page)).run?.phase).toBe('hunt');
+  expect(openRun(await kept(page))?.phase).toBe('hunt');
   // Whoever goes on with it has answered.
   const { bottom, width } = await free(page);
   await page.mouse.move(width / 2, bottom - 20); await page.mouse.down(); await page.mouse.up();
@@ -418,7 +418,7 @@ for (const [size, large] of [[SIZES[0], false], [SIZES[2], true]] as const) {
     await rest(page, gap);
     await page.touchscreen.tap(it.x, it.y);
     await rest(page, 300);
-    expect((await kept(page)).run?.phase).toBe('hunt');
+    expect(openRun(await kept(page))?.phase).toBe('hunt');
     // The rows are free at once.
     await expect(page.getByText('1 truffle', { exact: true })).toBeVisible();
   });
@@ -463,7 +463,7 @@ test('a tap that is meant works as soon as the half second is over', async ({ pa
   // By the page's own clock, with room for one that is slow to redraw.
   expect((await since(page)).listens).toBeLessThan(2_000);
   await page.touchscreen.tap(x, y);
-  await expect.poll(async () => (await kept(page)).run?.labour).toBe((only(0).labour ?? 0) - 1);
+  await expect.poll(async () => openRun(await kept(page))?.labour).toBe((only(0).labour ?? 0) - 1);
 });
 
 test('a sheet can be scrolled at once', async ({ page, browserName }) => {
@@ -487,9 +487,9 @@ test('a page that is loaded again at once comes back as it was, and listens', as
   await comes(page, 'work');
   await page.reload();
   await tap(page, 'continue');
-  expect((await kept(page)).run).toMatchObject(only(0));
+  expect(openRun(await kept(page))).toMatchObject(only(0));
   await tab(page, 'Farm'); await tap(page, 'fence');
-  await expect.poll(async () => (await kept(page)).run?.fence).toBe(true);
+  await expect.poll(async () => openRun(await kept(page))?.fence).toBe(true);
 });
 for (const size of [SIZES[0], SIZES[2]]) test(`a double tap on the box by the road brings nobody home, nor does one on the way back pick a card, ${size.width}x${size.height}`, async ({ page }) => {
   const run = at('roadside');
@@ -517,5 +517,5 @@ for (const size of [SIZES[0], SIZES[2]]) test(`a double tap on the box by the ro
   });
   await rest(page, 300);
   await expect(page.getByRole('dialog', { name: 'Evening' })).toBeVisible();
-  expect((await kept(page)).run).toEqual(run);
+  expect(openRun(await kept(page))).toEqual(run);
 });

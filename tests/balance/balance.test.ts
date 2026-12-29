@@ -4,7 +4,7 @@
  * With 400 seeds the standard error of a share p is sqrt(p(1 - p) / 400): 1.1 points at 95%, 2.5 points at 50%.
  */
 import { describe, expect, it } from 'vitest';
-import { COMPANIONS, GROUND, LAST_SEASON } from '@game/content';
+import { COMPANIONS, GROUND, lastSeasonOf } from '@game/content';
 import { replayOf, type Replay } from '@game/replay';
 import { CAREFUL, NO_WATER, play, raises, type Habits, type Run } from './players';
 
@@ -149,7 +149,7 @@ describe('every run above', () => {
 
   it('ends by itself within 44 seasons', () => {
     // A run that the player loop had to give up on would not be over.
-    expect(failing(({ state }) => state.phase !== 'over' || state.ending === null || state.season > LAST_SEASON)).toEqual([]);
+    expect(failing(({ state }) => state.phase !== 'over' || state.ending === null || state.season > lastSeasonOf('gisborne'))).toEqual([]);
   });
 
   it('deals two different cards every evening', () => {

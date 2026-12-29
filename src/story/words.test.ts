@@ -8,7 +8,8 @@ import type { EventId } from '@game/state';
 import { apply, fits, hasFruit } from '@game/step';
 import { orchard, reach } from '../app/drive.testkit';
 import { CARD_WORDS } from './cards';
-import { CAUSES, ENDINGS, LIFELINE_WORDS, SKY_WORDS, TALES } from './endings';
+import { CAUSES, LIFELINE_WORDS, SKY_WORDS, TALES } from './endings';
+import { PLACE_WORDS } from './places';
 import { EVENT_WORDS, LABEL_WORDS } from './events';
 import { PEOPLE } from './people';
 
@@ -82,7 +83,7 @@ it('tells of truffle left in the ground only when there was some', () => {
 });
 it('has a name for every sky in every season, and words for every ending and cause', () => {
   for (const season of SEASONS) for (const sky of ['fair', 'dry', 'wet', 'frost', 'storm', 'still'] as const) expect(SKY_WORDS[season][sky]).toBeTruthy();
-  for (const [name, words] of [...Object.entries(ENDINGS), ...Object.entries(CAUSES)]) worded(words, name);
+  for (const [name, words] of [...Object.entries(PLACE_WORDS.gisborne.endings), ...Object.entries(CAUSES)]) worded(words, name);
 });
 it('says of sour ground only what holds however often it was limed', () => {
   const state = Object.assign(newGame(1), { season: 3 });

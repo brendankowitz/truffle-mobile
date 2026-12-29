@@ -1,5 +1,5 @@
 /** Credit, costs and sales. */
-import { COSTS, FENCE, GOAL, IRRIGATION, LAND, PRICE, RATINGS, SALE, STOCKS, TOUR, TREES_A_BLOCK, type Rating } from './content';
+import { COSTS, FENCE, IRRIGATION, LAND, PLACES, PRICE, RATINGS, SALE, STOCKS, TOUR, TREES_A_BLOCK, type Rating } from './content';
 import { book, type GameState } from './state';
 
 /** What the bank thinks the orchard is worth. It can count trees, fences and last year's harvest, and nothing else. */
@@ -49,7 +49,7 @@ export function sell(state: GameState): void {
   state.crop = null;
 }
 
-export const goalMet = (state: GameState): boolean => state.bestKg >= GOAL.kg && state.loan <= 0 && state.owed <= 0;
+export const goalMet = (state: GameState): boolean => state.bestKg >= PLACES[state.place].goal && state.loan <= 0 && state.owed <= 0;
 
 // One losing year takes a rating no lower than C. D is for two in a row.
 const DOWN: Readonly<Record<Rating, Rating>> = { A: 'C', B: 'C', C: 'C', D: 'D' }, UP: Readonly<Record<Rating, Rating>> = { D: 'C', C: 'B', B: 'A', A: 'A' };

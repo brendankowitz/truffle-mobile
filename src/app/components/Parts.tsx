@@ -1,12 +1,14 @@
 /** What every panel is made of. */
 import { useEffect, useLayoutEffect, useRef, useState, type ReactElement, type ReactNode, type RefObject } from 'react';
-import { urlOf } from '@render/urls';
+import type { PlaceId } from '@game/content';
+import { pictureOf, urlOf } from '@render/urls';
 import { PEOPLE, type Person } from '../../story/people';
 import { live } from '../alive';
 import { adviser } from '../life';
 import { useSlips, useSlipsWhen } from './useSlips';
 
-export const Picture = ({ name, className = '' }: { readonly name: string; readonly className?: string }): ReactElement => <img src={urlOf(name)} alt="" draggable={false} className={className} />;
+/** With a `place`, that one's own picture where it has one. */
+export const Picture = ({ name, place, className = '' }: { readonly name: string; readonly place?: PlaceId; readonly className?: string }): ReactElement => <img src={urlOf(place === undefined ? name : pictureOf(place, name))} alt="" draggable={false} className={className} />;
 
 /** Somebody's face. It talks for as long as it takes to say the line, unless that has been `said`, and then blinks, looks at the land now and then, and smiles if the line is a `glad` one. */
 export function Face({ who, line, still, glad = false, small = false, said }: { readonly who: Person; readonly line: string; readonly still: boolean; readonly glad?: boolean; readonly small?: boolean; readonly said?: RefObject<string> }): ReactElement {

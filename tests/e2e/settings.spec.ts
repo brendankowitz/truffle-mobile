@@ -1,6 +1,6 @@
 /** What a player can change about the game, and that it is still so the next time. */
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { newProfile } from '@progress/profile';
+import { newProfile, openRun } from '@progress/profile';
 import { awake, begin, free, press, tab, tap } from './playing';
 import { at, goOn, kept, lay, type Moment } from './saves';
 
@@ -159,10 +159,10 @@ test('clearing the save asks first, and then forgets everything', async ({ page 
   await press(page.getByRole('button', { name: 'Clear the save' }));
   const sure = page.getByRole('button', { name: /^Forget everything/ });
   await expect(sure).toBeVisible();
-  expect((await kept(page)).run).not.toBeNull();
+  expect(openRun(await kept(page))).not.toBeNull();
   // A tap that came too early is not taken, and one that was may not show at once.
   await expect(async () => { if (await sure.count() > 0) await sure.tap({ timeout: 1_000 }); await expect(sure).toHaveCount(0, { timeout: 500 }); }).toPass();
   await expect(page.getByTestId('start')).toContainText('Open the gate');
   await expect(page.getByTestId('continue')).toHaveCount(0);
-  expect((await kept(page)).run).toBeNull();
+  expect(openRun(await kept(page))).toBeNull();
 });
