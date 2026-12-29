@@ -2,7 +2,7 @@
 import { goalKgOf, seasonOf, TREES, yearOf } from '@game/content';
 import { stageOf } from '@game/dog';
 import { ageOf, expectedPh, isFound } from '@game/ground';
-import { earned, creditLeft, runway } from '@game/money';
+import { earned, creditLeft, goalMet, runway } from '@game/money';
 import type { Block, GameState } from '@game/state';
 import { billOf, canHunt, fits, HUNT_LABOUR } from '@game/step';
 import { CALLED } from '../story/companions';
@@ -44,6 +44,8 @@ export function adviceFor(state: GameState): Advice {
   const goal = goalKgOf(state.place), nearly = goal === null ? earned(state) >= 0 : state.bestKg >= goal;
   if (left !== null && left <= 3 && !nearly) return say('okafor', `At this rate the money lasts ${count(left, 'season')}.`, `Upkeep and interest come out every season, whether anything grows or not. ${creditLeft(state) > 0 ? `You could still borrow ${dollars(creditLeft(state))}.` : 'There is no credit left.'} Work in town helps a little.`);
   if (nearly && state.loan > 0) return say('okafor', `${goal === null ? 'It has earned back what you put in' : `You have had your ${goal} kg`}. Now clear the loan: ${dollars(state.loan)}.`, 'Pay it back at the Bank as soon as you can spare it. The year still has to end above zero.', left === null || left > 1);
+  // Such an orchard is judged only as the year closes, and until then every bill can undo it.
+  if (goal === null && !state.won && goalMet(state)) return say('okafor', 'It has all come back. Now it has to hold until the winter ends.', 'I count it when the year closes. What you spend before then counts against you.', true);
   if (when === 'autumn' && year >= 5 && state.signed === 0 && state.bestKg > 0) return say('okafor', 'The restaurants are signing for winter. How much will you promise?', 'They pay the full market price. The broker pays 70%. If you come up short, you pay for what is missing. Last winter’s harvest is a fair guide. Rings are not: they come a year or two before the fruit.');
   const first = rescue(state);
   if (first !== null) return first;
