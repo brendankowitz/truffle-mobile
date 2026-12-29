@@ -1,7 +1,7 @@
 /** The cards of the small farm: the stand and the two places, and what each season asks of them. */
 import { useRef, useState, type PointerEvent, type ReactElement } from 'react';
 import { FARM, THINGS, type Thing } from '@game/content';
-import { asksOf, backAt, canBox, costOf, isGrown, isSettled, mostKept, priceAt, shelfPlan, tires, winterWorth, type Ask } from '@game/farm';
+import { asksOf, backAt, canBox, costOf, isGrown, isSettled, mostKept, priceAt, shelfPlan, tires, toGraze, winterWorth, type Ask } from '@game/farm';
 import type { GameState } from '@game/state';
 import { nameOf } from '@render/layout';
 import { thingOf } from '@render/urls';
@@ -87,10 +87,10 @@ function Crowded({ game, state }: Props): ReactElement {
     </Sheet>
   );
 }
-/** Ten blocks are marked to begin with: those that nobody has weeded, and of them the ones that are known to have the most truffle on their roots. */
-export function grazed({ blocks }: GameState): readonly number[] {
+/** Up to ten blocks are marked to begin with, and only such as nobody has weeded: the ones that are known to have the most truffle on their roots. */
+export function grazed(state: GameState): readonly number[] {
   const roots = ({ known }: GameState['blocks'][number]): number => (known.roots === null ? 0 : known.roots.lo + known.roots.hi);
-  return blocks.filter(({ tree }) => tree !== null).sort((a, b) => Number(a.tended) - Number(b.tended) || roots(b) - roots(a) || a.id - b.id).slice(0, FARM.graze).map(({ id }) => id);
+  return [...toGraze(state)].sort((a, b) => roots(b) - roots(a) || a.id - b.id).slice(0, FARM.graze).map(({ id }) => id);
 }
 function Graze({ game, state }: Props): ReactElement {
   const [on, setOn] = useState<readonly number[]>(() => grazed(state)), full = on.length >= FARM.graze;
@@ -104,7 +104,7 @@ function Graze({ game, state }: Props): ReactElement {
       })}</div>
       <p role="status">{on.length} of {FARM.graze} marked. A percentage is black truffle on the roots, as last tested.</p>
       <button type="button" className="go whole" data-testid="graze" disabled={on.length === 0} onClick={() => { game.do({ type: 'graze', blocks: [...on] }); game.leaveFarm(); }}>Let them graze</button>
-      <Back game={game} says="Not now" hint="By summer they graze the first ten with trees" />
+      <Back game={game} says="Not now" hint="By summer they graze up to ten that nobody has weeded" />
     </Sheet>
   );
 }

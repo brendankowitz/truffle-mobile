@@ -110,6 +110,7 @@ it('takes by a stroke upwards, leaves by one downwards, and asks before the bees
 it('lets ten blocks be grazed, which are marked to begin with', async () => {
   const { game, run } = await at(8, (state) => { state.farm.places[1] = { what: 'sheep', since: 4 }; });
   for (const block of run().blocks.slice(0, 14)) { block.tree = 'hazel'; block.tended = block.id < 2; if (block.id === 9) block.known.roots = { lo: 40, hi: 60, at: 6 }; }
+  for (const { id } of run().blocks.slice(4, 14)) { const block = run().blocks[id]; if (block) block.tended = true; } expect(grazed(run()), 'only what nobody has weeded').toEqual([2, 3]); for (const block of run().blocks.slice(4, 14)) block.tended = false;
   expect(grazed(run())[0]).toBe(9); expect(grazed(run())).not.toContain(0); act(() => { game.openFarm('graze'); });
   const plots = within(within(screen.getByRole('dialog')).getByRole('group', { name: 'Blocks' })).getAllByRole('button'); expect(plots.filter((plot) => plot.getAttribute('aria-pressed') === 'true')).toHaveLength(10);
   expect(screen.getByTestId('graze-13')).toBeDisabled(); expect(screen.getByTestId('graze-19')).toBeDisabled(); tap('graze-2'); tap('graze-13'); tap('graze');

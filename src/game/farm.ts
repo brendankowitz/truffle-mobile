@@ -75,8 +75,10 @@ export function stock(state: GameState, keep: number): void {
   state.farm.minded = true;
   sellJars(state, shelfPlan(state, keep).now, (sold) => sold * FARM.honey);
 }
-/** Whether the sheep can go on the orchard, and on which blocks. */
-export const canGraze = (state: GameState): boolean => seasonOf(state.season) === 'spring' && has(state, 'sheep') && !state.farm.grazed && state.blocks.some(({ tree }) => tree !== null);
+/** What is left for the sheep: the blocks with trees that nobody has weeded this year. */
+export const toGraze = (state: GameState): readonly Block[] => state.blocks.filter(({ tree, tended }) => tree !== null && !tended);
+/** Whether the sheep can go on the orchard. Where all is weeded they would only tread on the roots. */
+export const canGraze = (state: GameState): boolean => seasonOf(state.season) === 'spring' && has(state, 'sheep') && !state.farm.grazed && toGraze(state).length > 0;
 /** They count as weeded for the year. Nobody has worked on them for that. */
 export function graze(state: GameState, ids: readonly number[]): void {
   if (!canGraze(state)) return;
@@ -109,7 +111,7 @@ export function farmEnds(state: GameState): void {
     if (farm.crowded && roll(state) < FARM.swarms) farm.weak = true;
     farm.crowded = false;
     // Left to themselves they keep to the ground they know, so that the other blocks are never trodden.
-    if (canGraze(state)) graze(state, state.blocks.filter(({ tree }) => tree !== null).slice(0, FARM.graze).map(({ id }) => id));
+    if (canGraze(state)) graze(state, toGraze(state).slice(0, FARM.graze).map(({ id }) => id));
   }
   if (now === 'summer' && has(state, 'hives')) {
     const taken = farm.taken ?? (farm.frames === null ? null : { ripe: FARM.itself, open: 0 });

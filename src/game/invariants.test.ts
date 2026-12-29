@@ -105,6 +105,7 @@ function refused(state: GameState, command: Command): string | null {
     case 'graze': {
       const { places, grazed } = state.farm, many = new Set(command.blocks.filter((id) => (state.blocks[id]?.tree ?? null) !== null)).size;
       if (seasonOf(state.season) !== 'spring' || grazed || !places.some((place) => place?.what === 'sheep')) return 'no sheep to send';
+      if (state.blocks.every(({ tree, tended }) => tree === null || tended)) return 'nothing left to weed';
       return many === 0 || many > 10 ? 'too many blocks, or none' : null;
     }
     case 'sell': return state.crop === null ? 'empty basket' : null;
