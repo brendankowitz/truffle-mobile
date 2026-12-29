@@ -162,18 +162,14 @@ def post(turned):
     for i in range(16): a = math.pi * (1 + i / 15); x, y = .096 * math.cos(a), .096 * math.sin(a); tube([(x, y, 0), (x * 1.15, y * 1.15, .035 + .02 * (i % 3)), (x * 1.5, y * 1.4, .055 + .025 * (i % 3))], .0075, ('#7d9a45', '#94ae5a')[i % 2], tip=.3)
 
 def stake(out):
-    """An old post in the grass, for a bird that sits on the land and not before the camera. It is drawn first and the bird over it, 120 of 520 higher, so that the branch lies on its top. The shadow is that of the post and the bird: that of the branch would be a mere line."""
-    path = f'{out}/wild-post.png'; prints = []
-    for whole in (False, True):
-        reset(); wild.stage(wild.SIZE, wild.SIZE, wild.SIZE / 2, wild.FOOT, px=256, elev=math.radians(wild.HIGH), azim=90, scale=3, sun=(-.75, 1.0, 2.0)); wide, high = .094, .272
-        cyl(wide, high, (0, 0, 0), '#988467', r2=wide * .93, n=20); cyl(wide * .93, .006, (0, 0, high), '#c9b592', n=20)
-        for x, z, low in ((-.045, high - .01, .09), (.034, .20, .03), (-.004, .13, .02), (.060, high - .01, .19)): y = -math.sqrt(wide * wide - x * x); tube([(x, y, z), (x + .006, y - .001, (z + low) / 2), (x - .003, y - .001, low)], .0055, '#5b4636', tip=.4)
-        for i in range(19): a = math.pi * (1 + i / 18); x, y = wide * 1.08 * math.cos(a), wide * 1.08 * math.sin(a); tube([(x, y, 0), (x * 1.15, y * 1.15, .035 + .02 * (i % 3)), (x * 1.5, y * 1.4, .055 + .025 * (i % 3))], .0095, ('#7d9a45', '#94ae5a')[i % 2], tip=.3)
-        if whole: ball(.15, (0, 0, .50), '#988467', (1, .9, 1.2))
-        wild.pull(path, wild.SIZE, wild.SIZE, spp=48, seed=4, line=2, outline=3, pitch=9, hatch=.8, shadow=.42); prints.append(np.asarray(wild.Image.open(path).convert('RGBA')))
-    # Of the bird only the shadow is kept, which lies on the grass, well below it.
-    old, new = prints; rows = np.arange(old.shape[0])[:, None] > old.shape[0] * .70; dark = rows & (old[..., 3] < 160) & (new[..., 3] < 160) & (new[..., 3] > old[..., 3])
-    wild.Image.fromarray(np.where(dark[..., None], new, old)).resize((wild.LARGE, wild.LARGE), wild.Image.LANCZOS).save(path)
+    """An old post that stands on the land, for the birds that sit on a branch: the branch lies over its top. It is shown 12 by 15 points large and seen from as high as the land is, so its lines are thick, and it is cut without a margin, foot down."""
+    reset(); wild.stage(64, 64, 32, 48, px=100, scale=6, sun=(-1, .8, 1.5), ground=False); wide, high = .125, .315
+    cyl(wide, high, (0, 0, 0), '#a48e6e', r2=wide * .95, n=24); cyl(wide * .95, .008, (0, 0, high), '#dcc7a0', n=24)
+    for turned, z, low in ((-.55, high - .03, .13), (.30, .20, .10)): a = AHEAD + turned; x, y = wide * 1.0 * math.cos(a), wide * 1.0 * math.sin(a); tube([(x, y, z), (x, y, low)], .010, '#5b4636', tip=.6)
+    for i in range(9): a = AHEAD + (i - 4) * .36; x, y = wide * 1.05 * math.cos(a), wide * 1.05 * math.sin(a); tube([(x, y, 0), (x * 1.22, y * 1.22, .085 + .035 * (i % 2))], .024, ('#7d9a45', '#a3bd62')[i % 2], tip=.35)
+    path = f'{out}/wild-post.png'; wild.pull(path, 64, 64, spp=64, seed=4, line=5, outline=8, pitch=26, hatch=.5, shadow=0); im = wild.Image.open(path).convert('RGBA'); box = im.getchannel('A').point(lambda v: 255 * (v > 128)).getbbox(); print('cut', box, (box[2] - box[0]) / (box[3] - box[1]))
+    im.crop(box).resize((96, 120), wild.Image.LANCZOS).save(path)
+AHEAD = -math.pi / 4   # from there the land is seen
 
 turns = lambda **k: {'face': .95, 'face-doing': .94, 'away': -1.00, 'away-doing': -1.05, 'wary': 1.00} | k
 wild.WHO |= {'kereru': (one('kereru'), 268, turns()), 'tui': (one('tui'), 256, turns()), 'kingfisher': (one('kingfisher'), 292, turns()), 'pukeko': (one('pukeko'), 230, turns(**{'away-doing': -.86})), 'shelduck': (pair, 182, turns(face=.80)),
