@@ -39,7 +39,37 @@ Each moment is drawn from the visit's own seed: whole in the frame or not, facin
 | Paradise shelduck | Gisborne | Grazes, two together. They [live in pairs and graze on pasture](https://www.nzbirdsonline.org.nz/species/paradise-shelduck) |
 | Weka | The Bay | Turns over leaves with its bill. They [move leaf litter with their bills, but not their feet](https://www.nzbirdsonline.org.nz/species/weka) |
 
-**To be checked:** the same page on weka names Kawakawa Bay and the land between Motu and Ōpōtiki as strongholds. As far as I know, both reach into the Gisborne district. So the game can show weka in the Bay only, but must not say that there are none near Gisborne.
+**No text may say that there are no weka near Gisborne.** On the mainland of the North Island they are [now only found in the hills between Gisborne and Ōpōtiki](https://www.doc.govt.nz/nature/native-animals/birds/birds-a-z/weka/). The game shows them in the Bay only, for variety.
+
+**North Canterbury,** for when it is built. Five of the seven above, and one new kind:
+
+| Animal | Lives there? |
+|---|---|
+| Fantail | Yes. [Widespread, in shelterbelts and orchards too](https://www.nzbirdsonline.org.nz/species/new-zealand-fantail) |
+| Kererū | Yes. [Widespread through the country](https://www.nzbirdsonline.org.nz/species/new-zealand-pigeon) |
+| Paradise shelduck | Yes. [Throughout farmland, high or low](https://www.nzbirdsonline.org.nz/species/paradise-shelduck) |
+| Pūkeko | Yes, but [less common in drier regions](https://www.nzbirdsonline.org.nz/species/pukeko), and Waipara is dry. So it stands by the pond or the river, or comes in a wet season |
+| Sacred kingfisher | Probably. The page names [farmland with a high perch near by](https://www.nzbirdsonline.org.nz/species/sacred-kingfisher), and says they are met less often in the far south than in the north. It does not name Canterbury |
+| **Swamp harrier, or kāhu** (new) | Yes. It [occurs throughout New Zealand](https://www.nzbirdsonline.org.nz/species/swamp-harrier), hunts over open land, and farming has helped it |
+| Tūī | **No.** "Widespread", says its page, ["unless you live in Canterbury"](https://www.nzbirdsonline.org.nz/species/tui) |
+| Weka | **No.** The kind of the eastern South Island [died out there](https://www.nzbirdsonline.org.nz/species/weka), apart from a few that were brought back |
+
+These pages speak of the country or the island. From the district itself I could open only one, on [Tiromoana Bush](https://www.odt.co.nz/star-news/star-districts/star-north-canterbury/native-bird-numbers-rise), and of these birds it names the fantail.
+
+The harrier before the camera:
+
+| Pose | What is seen |
+|---|---|
+| Face | On a fence post, upright on long legs, with the round face and the hooked bill towards you. It [often perches on posts by the road](https://www.nzbirdsonline.org.nz/species/swamp-harrier) |
+| Busy | Low over the grass, gliding, with its wings in a shallow V, looking down |
+| Away | On the post, with its back to you |
+| Away and busy | Gliding off, seen from behind, with the same V |
+| Looking up | On the post, body low, staring straight at you. The next step sends it off |
+
+- **It lives mostly on dead animals,** and takes small birds too. The game shows neither: it is searching, and never has anything in its claws.
+- It flies when it is busy, so this kind needs room above the grass in the frame.
+- **Not the falcon.** It is known for chasing small birds and for diving at people near its nest, which does not suit a quiet moment.
+- If a second new kind is ever wanted, take the [bellbird](https://www.nzbirdsonline.org.nz/species/bellbird). It is the most widespread honeyeater of the South Island, and would do there what the tūī does in the north.
 
 ### For everybody
 
