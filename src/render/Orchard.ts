@@ -296,9 +296,10 @@ export class Orchard {
   /** The land as the rain finds it. */
   #standing(state: GameState): Ground {
     const { x, y, scale } = fitOf(this.#room), crowns = [...BACK_TO_FRONT].reverse().flatMap((id): readonly ((ahead: number) => Stand)[] => {
-      const { tree } = this.#plots[id] ?? {}, block = state.blocks[id], at = placeOf(id);
-      if (block === undefined || tree === undefined || !tree.visible) return [];
-      const w = tree.width, h = tree.height, box = { x: at.x - tree.anchor.x * w, y: at.y - tree.anchor.y * h, w, h }, size = sizeOf(block, state.season);
+      const { tree, stand } = this.#plots[id] ?? {}, block = state.blocks[id], at = placeOf(id);
+      if (block === undefined || tree === undefined || stand === undefined || !tree.visible) return [];
+      // As large as it is drawn, which is by its growth too.
+      const w = tree.width * stand.scale.x, h = tree.height * stand.scale.y, box = { x: at.x - tree.anchor.x * w, y: at.y - tree.anchor.y * h, w, h }, size = sizeOf(block, state.season);
       return h < 16 ? [] : [(ahead) => crownOf(box, this.#bent(id, size, ahead), at.y)];
     }), others = [...(state.irrigation ? [TANK] : []), ...standing(this.#art.place)];
     return { x, y, scale, stands: (ahead) => [...crowns.map((crown) => crown(ahead)), ...others] };

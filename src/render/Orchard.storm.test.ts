@@ -25,7 +25,7 @@ it('tells the rain of each tree as it stands, now and when a drop will land, als
   const drawn = (): readonly number[] => [...BACK_TO_FRONT].reverse().map((id) => {
     const at = placeOf(id), stand = all(orchard.view).find((one) => one.children.length === 2 && one.children[1] instanceof Sprite && one.children[1].visible && one.x === at.x && one.y === at.y), tree = stand?.children[1];
     if (stand === undefined || !(tree instanceof Sprite)) throw new Error('no tree');
-    return at.x + (0.5 - tree.anchor.x) * tree.width + Math.tan(stand.skew.x) * (0.4 - tree.anchor.y) * tree.height;
+    return at.x + (0.5 - tree.anchor.x) * tree.width * stand.scale.x + Math.tan(stand.skew.x) * (0.4 - tree.anchor.y) * tree.height * stand.scale.y;
   });
   const guessed: (readonly number[])[] = []; let most = 0;
   for (let i = 0; i < 15 / FRAME; i += 1) {
