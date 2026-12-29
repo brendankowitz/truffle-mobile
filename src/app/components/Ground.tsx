@@ -7,6 +7,7 @@ import { fits } from '@game/step';
 import { nameOf } from '@render/layout';
 import type { Game } from '../Game';
 import { canWork, type Work } from '../works';
+import { SWEET_TOP } from '../../story/water';
 import { count, dollars, drinkOf, JOB_WORDS, limedOut, limedOutWords, searchedNow, searchedWords, springComes, STOCK_WORDS, TREE_WORDS, whyNot, yearNameOf } from '../words';
 import { Picture } from './Parts';
 
@@ -36,7 +37,7 @@ function Holding({ game, state, held }: { readonly game: Game; readonly state: G
   const out = job === 'top' ? limedOutWords(state) : '', capped = game.capped.length > 0;
   return (
     <div className="holding">
-      <div className="top"><Picture name={pictureFor(job)} place={state.place} /><div><b>{JOB_WORDS[job].name}</b><small className="why" role="status">{game.refused ?? (capped ? `${out === '' ? 'Past 8.3 is too much' : out.replace(/^.*: /, '')}. All skips ${GROUND.cap}` : out === '' ? JOB_WORDS[job].does : out)}</small></div><button type="button" className="link" onClick={() => { game.hold(null); }}>Back</button></div>
+      <div className="top"><Picture name={pictureFor(job)} place={state.place} /><div><b>{JOB_WORDS[job].name}</b><small className="why" role="status">{game.refused ?? (capped ? `${out === '' ? 'Past 8.3 is too much' : out.replace(/^.*: /, '')}. All skips ${GROUND.cap}` : out === '' ? job === 'top' && state.water !== null ? SWEET_TOP : JOB_WORDS[job].does : out)}</small></div><button type="button" className="link" onClick={() => { game.hold(null); }}>Back</button></div>
       {job === 'plant' && (
         <>
           <div className="picks trees" role="radiogroup" aria-label="Tree">{(Object.keys(TREES) as Tree[]).map((one) => <button key={one} type="button" role="radio" aria-checked={tree === one} onClick={() => { game.choose({ tree: one }); }}><b>{TREE_WORDS[one].name}</b><small>{TREE_WORDS[one].does}</small></button>)}</div>

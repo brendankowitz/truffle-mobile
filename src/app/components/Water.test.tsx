@@ -1,14 +1,16 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { WATER } from '@game/content';
+import { GROUND, WATER } from '@game/content';
 import { newGame } from '@game/newGame';
-import type { GameState } from '@game/state';
+import type { GameState, Summer } from '@game/state';
 import { apply, fits } from '@game/step';
-import { offerPrice, reachOf } from '@game/water';
+import { closeWater, offerPrice, reachOf } from '@game/water';
 import { newProfile, withRun } from '@progress/profile';
 import { stubMedia } from '../drive.testkit';
 import { Game } from '../Game';
 import { chance, dollars, drinkOf, whyNot } from '../words';
+import { CAUSES } from '../../story/endings';
+import { DRY_CAUSES, SWEET_TOP } from '../../story/water';
 import { Play } from './Play';
 
 beforeEach(stubMedia);
@@ -123,3 +125,58 @@ it('offers no lime where the ground needs none, and leaves the other places as t
 });
 it('puts odds as somebody would say them', () => { expect([0.1, 0.4, 0.75, 0.25, 2 / 3, 1].map(chance)).toEqual(['1 in 10', '4 in 10', '3 in 4', '1 in 4', '2 in 3', 'always']); });
 it('says how many blocks the water is enough for', () => { const { water } = dryLand(1); if (water === null) throw new Error('No water here'); water.lots = 2; water.full = true; expect(reachOf(water)).toBe(20); });
+
+describe('the evening of a summer', () => {
+  /** After a summer with a lot of water that was paid for, and straw on two blocks. */
+  const after = (planted: number, sky: GameState['sky'], change: (state: GameState) => void = () => undefined): string => {
+    const state = dryLand(planted, (one) => {
+      summer(one); one.sky = sky; one.phase = 'evening'; const { water } = one, on = one.blocks.filter(({ tree }) => tree !== null); if (water === null) throw new Error('No water here');
+      Object.assign(water, { outlook: 2, dry: 1, bid: { lots: 1, offer: 1, won: true }, lots: 1, watered: on.slice(0, 3).map(({ id }) => id), straw: on.slice(3, 5).map(({ id }) => id) });
+      change(one);
+      for (const block of on) block.thirsty = sky === 'dry' && !water.watered.includes(block.id);
+      closeWater(one); one.tale = sky === 'dry' ? ['thirst'] : [];
+    });
+    open(state); return screen.getByRole('dialog').textContent;
+  };
+  const paid = dollars(offerPrice({ outlook: 2, dry: 1 }, 1));
+  it('says who was dry, and what the water had cost', () => {
+    const says = after(8, 'dry'); expect(says).toContain('Dry. 3 blocks had water, 2 had straw, 3 had neither. Without water some roots die, and any crop is smaller this winter.'); expect(says).toContain(`You paid ${paid} for the water in spring.`);
+    expect(says).not.toContain('The trees went thirsty');
+  });
+  it('leaves out who there was none of', () => {
+    expect(after(3, 'dry')).toMatch(/Dry\. 3 blocks had water\.You paid/); cleanup();
+    expect(after(8, 'dry', ({ water }) => { if (water !== null) { water.watered = []; water.straw = []; } })).toContain('Dry. None of your 8 blocks had water or straw. Without');
+  });
+  it('says so when the water was not needed, and what it had cost all the same', () => { const says = after(8, 'fair'); expect(says).toContain('Not a dry summer. No block went thirsty.'); expect(says).toContain(`You paid ${paid}`); });
+  it.each([['lost', { lots: 1, offer: 1, won: false } as const], ['never made', null]])('speaks of no money for an offer that was %s', (_, bid) => { expect(after(8, 'dry', ({ water }) => { if (water !== null) water.bid = bid; })).not.toContain('You paid'); });
+  it('counts a lot that went next door, as it was paid for', () => { expect(after(8, 'dry', ({ water }) => { if (water !== null) { water.lots = 0; water.watered = []; } })).toContain(`You paid ${paid}`); });
+  it('has nothing to say of bare land, and only of a summer', () => {
+    expect(after(0, 'dry')).not.toContain('Dry.'); cleanup();
+    const state = dryLand(8, (one) => { one.season = 2; one.phase = 'evening'; if (one.water !== null) one.water.summers = [{ year: 0, outlook: 1, low: false, offer: null, asked: 0, lots: 0, tanker: false, pond: false, dry: true, watered: 0, straw: 0, thirsty: 8 }]; }); open(state);
+    expect(screen.queryByTestId('summer')).toBeNull();
+  });
+});
+it('marks the winters that count in the ledger, and says how many there were', () => {
+  const state = dryLand(2), year = state.years[0]; if (year === undefined) throw new Error('No year');
+  state.years = [{ ...year, kg: 30 }, { ...year, year: 1, kg: 29.9 }, { ...year, year: 2, kg: 41 }]; open(state); tap('cash');
+  expect([...document.querySelectorAll('.years tbody tr')].map((row) => row.querySelector('i') !== null)).toEqual([true, false, true]); expect(text('winters')).toBe('2 of 2 winters of 30 kg or more.'); cleanup();
+  const bay = newGame(1); bay.years = bay.years.map((one) => ({ ...one, kg: 50 })); open(bay); tap('cash'); expect(screen.queryByTestId('winters')).toBeNull(); expect(document.querySelector('.years i')).toBeNull();
+});
+describe('what the ground knew', () => {
+  const SUMMER = { year: 1, outlook: 1, low: false, offer: null, asked: 0, lots: 0, tanker: false, pond: false, dry: true, watered: 0, straw: 0, thirsty: 8 } as const;
+  const over = (change: Partial<GameState['blocks'][number]>, summers: readonly Summer[] = []): string => { const state = dryLand(1, (one) => { one.season = 43; one.phase = 'over'; one.ending = 'short'; for (const block of one.blocks) if (block.tree !== null) Object.assign(block, { planted: 0, given: 1, roots: 80, rival: 0, mating: 50, ph: 7.8, ...change }); if (one.water !== null) one.water.summers = [...summers]; }); open(state); tap('ground'); return screen.getByRole('dialog').textContent; };
+  it('says of dry ground what could be done about it here, and nothing of a pump', () => { const says = over({ thirsty: true }); expect(says).toContain(DRY_CAUSES.dry?.could); expect(says).not.toContain('Irrigation'); });
+  it('does not say that lime had to come first where it had not', () => { const says = over({ planted: 40 }); expect(says).toContain(DRY_CAUSES.young?.could); expect(says).not.toContain('the lime had to'); });
+  it('keeps the other causes as they are', () => { expect(over({ rival: 70 })).toContain(CAUSES.rival.could); });
+  it('counts the dry summers', () => {
+    expect(over({}, [SUMMER, { ...SUMMER, year: 2, dry: false, thirsty: 0 }, { ...SUMMER, year: 3, thirsty: 12 }])).toContain('2 of the 3 summers were dry. In the worst, 12 blocks went thirsty.'); cleanup();
+    expect(over({}, [SUMMER, { ...SUMMER, year: 2, dry: false, thirsty: 0 }])).toContain('1 of the 2 summers was dry. In it, 8 blocks went thirsty.'); cleanup();
+    expect(over({}, [SUMMER, { ...SUMMER, year: 2 }])).toContain('All 2 summers were dry. In the worst, 8 blocks went thirsty.'); cleanup();
+    expect(over({}, [1, 2].map((year) => ({ ...SUMMER, year, dry: false, thirsty: 0 })))).toContain('None of the 2 summers was dry.');
+  });
+});
+it('says of lime on top that this ground seldom needs it, and only here', () => {
+  const game = open(dryLand(2, (one) => { one.season = 2; })); game.hold('top'); expect(document.querySelector('.why')?.textContent).toBe(SWEET_TOP); expect(SWEET_TOP).toContain(String(GROUND.most)); cleanup();
+  const bay = newGame(1); bay.season = 3; apply(bay, { type: 'job', job: 'plant', blocks: [0] }); bay.season = 6; bay.labour = 5; const there = open(bay); there.hold('top'); expect(there.held?.job).toBe('top'); expect(document.querySelector('.why')?.textContent).not.toBe(SWEET_TOP);
+});
+it('says of straw at the end what the rules make of it', () => { expect(DRY_CAUSES.dry?.could).toContain('about half of a thirsty crop, and nearly all of the roots'); expect(WATER.bears.hazel[1]).toBeCloseTo(0.55, 9); expect(WATER.straws).toBeLessThanOrEqual(0.1); });

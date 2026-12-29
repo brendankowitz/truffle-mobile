@@ -2,7 +2,7 @@
 import { useState, type ReactElement } from 'react';
 import { WATER, seasonOf } from '@game/content';
 import type { GameState, Offer, Water as Bought } from '@game/state';
-import { blocksALot, canBid, canCallTanker, isLow, offerPrice, offerWins, reachOf, usualPrice } from '@game/water';
+import { blocksALot, canBid, canCallTanker, isLow, offerPrice, offerWins, paidForLots, reachOf, usualPrice } from '@game/water';
 import { OFFER_WORDS, OUTLOOK_WORDS, RIVER_WORDS } from '../../story/water';
 import type { Game } from '../Game';
 import { canWork } from '../works';
@@ -30,6 +30,19 @@ export function Water({ game, state, water, close }: Props & { readonly close: (
         : when === 'summer' ? <Summer game={game} state={state} water={water} planted={planted} />
           : <><p>Each spring you can buy water for the summer after it.{water.pond ? water.full ? ` The pond is full: ${WATER.pond.blocks} blocks next summer.` : ' The pond is empty. Any wet or stormy season fills it.' : ''}</p>{!water.pond && <div className="row"><Pond game={game} state={state} water={water} /></div>}</>}
     </div>
+  );
+}
+
+/** The evening of a summer: whether it was dry, who had water, and what that had cost. What was paid in the summer itself stands in the sums below. */
+export function AfterSummer({ state, water }: { readonly state: GameState; readonly water: Bought }): ReactElement | null {
+  const last = water.summers.at(-1), planted = state.blocks.filter(({ tree }) => tree !== null).length, paid = paidForLots(water);
+  if (last === undefined || planted === 0) return null;
+  const neither = planted - last.watered - last.straw, parts = ([[last.watered, 'water'], [last.straw, 'straw'], [neither, 'neither']] as const).filter(([blocks]) => blocks > 0).map(([blocks, what], i) => `${i === 0 ? count(blocks, 'block') : blocks} had ${what}`);
+  return (
+    <>
+      <p data-testid="summer">{last.dry ? <><b>Dry.</b> {neither === planted ? `None of your ${count(planted, 'block')} had water or straw.` : `${parts.join(', ')}.`}{last.thirsty > 0 && ' Without water some roots die, and any crop is smaller this winter.'}</> : <><b>Not a dry summer.</b> No block went thirsty.</>}</p>
+      {paid > 0 && <p className="aside">You paid {dollars(paid)} for the water in spring.</p>}
+    </>
   );
 }
 

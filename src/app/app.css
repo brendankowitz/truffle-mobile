@@ -445,6 +445,7 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 .water .picks b { white-space: nowrap; }
 .water .row > .go { padding-inline: 6px !important; }
 .tw .water .top small b { display: inline; font: inherit; font-weight: 800; }
+.years td i { margin-right: 3px; color: var(--deep); font-style: normal; font-weight: 800; }
 .tw .holding.water { gap: 4px; }
 .water .row > .dim { flex: 1 1 0; width: auto; }
 .water .drinks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }

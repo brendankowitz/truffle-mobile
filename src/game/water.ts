@@ -55,6 +55,12 @@ export function openSummer(state: GameState): void {
   state.labour = Math.max(0, state.labour - pipeLabour(state.water.watered.length));
 }
 
+/** What the lots of this summer cost in spring, also when one of them has been parted with. For after the summer, when it stands in the notes. */
+export function paidForLots({ bid: offered, summers }: Pick<Water, 'bid' | 'summers'>): number {
+  const last = summers.at(-1);
+  return offered?.won !== true || last === undefined ? 0 : offered.lots * offerPrice({ outlook: last.outlook, dry: last.low ? 1 : 0 }, offered.offer);
+}
+
 const isOffer = (offer: unknown): offer is Offer => offer === 0 || offer === 1 || offer === 2;
 /** Whether so many lots can be bid for at that price. There is one offer a spring. */
 export const canBid = ({ water, season, cash }: GameState, lots: number, offer: Offer): boolean => water !== null && season % 4 === 0 && water.bid === null && Number.isInteger(lots) && lots >= 1 && lots <= WATER.most && isOffer(offer) && cash >= lots * offerPrice(water, offer);
