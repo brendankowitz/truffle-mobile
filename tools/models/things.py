@@ -38,6 +38,24 @@ def icon(out, name):
     elif name == 'work': lathe([(.30, 0), (.30, .04), (.20, .08), (.22, .30), (0, .38)], (0, 0, .1), '#e0b03c'); box((.5, .62, .05), (0, 0, -.08), '#8a5a35'); [tube([(.12, y, -.02), (.14, y, .16)], .03, '#76706a') for y in (-.24, .24)]
     elif name == 'tour': [cyl(.05, .60, (0, y, -.1), '#8a5a35', n=10) for y in (-.0,)]; box((.05, .62, .20), (.03, .06, .42), '#4f7a3a', rot=(0, 0, 0)); box((.05, .46, .16), (.03, -.05, .18), '#e0b03c'); ball(.1, (0, 0, .70), '#b5482f')
     elif name == 'clear': group([tube([(0, -.40, .05), (0, .22, .82)], .04, '#a5763f', smooth=False), prism([(-.14, 0), (.16, -.05), (.20, .26), (-.12, .18)], .05, (.02, .26, .72), '#76706a', rot=(math.pi / 2, 0, math.pi / 2)), cyl(.22, .16, (.1, -.12, 0), '#a5763f', n=20)], (0, 0, -.1), scale=.84)
+    elif name == 'send':
+        # A small plane, a little nose up.
+        group([ball(.15, (0, 0, 0), '#f6f3ea', (1, 3.3, 1)), prism([(-.68, -.10), (-.68, .02), (0, .22), (.68, .02), (.68, -.10), (0, -.02)], .035, (0, -.02, -.05), '#5d8f94'), prism([(-.25, .02), (-.25, .10), (0, .16), (.25, .10), (.25, .02), (0, .02)], .03, (0, -.50, .04), '#5d8f94'), prism([(0, 0), (.20, 0), (.05, .24), (-.03, .24)], .035, (.018, -.53, .05), '#b5482f', rot=(math.pi / 2, 0, -math.pi / 2)),
+               *[box((.10, .07, .06), (x, .30, .07), '#3c5563') for x in (-.05, .05)], *[ball(.065, (x, .10, -.09), '#e0b03c', (1, 1.7, 1)) for x in (-.33, .33)]], (0, 0, .34), (.20, -.10, 2.35))
+    elif name == 'fill':
+        group([box((.66, .06, .36), (0, y, 0), '#f6f5f0') for y in (-.42, .42)] + [box((.06, .80, .36), (x, 0, 0), '#f6f5f0') for x in (-.30, .30)] + [box((.56, .78, .16), (0, 0, .04), '#b9c4c9')] + [ball(.15, (x, y, z), '#2e2420', rough=.2, seed=x * 9 + y) for x, y, z in ((-.08, -.22, .28), (.06, .10, .29), (-.14, .22, .27), (.12, -.10, .33))], (0, 0, -.1))
+    elif name == 'mow':
+        group([box((.44, .56, .15), (0, 0, .07), '#b5482f', taper=.9), cyl(.14, .15, (0, .04, .21), '#4a4641', n=18), cyl(.09, .05, (0, .04, .36), '#8f8a82', n=16), *[cyl(.105, .06, (x, y, .10), '#2b2623', rot=(0, math.pi / 2, 0), n=18) for x in (-.29, .23) for y in (-.21, .21)], *[tube([(x, -.24, .16), (x, -.62, .66)], .026, '#76706a', smooth=False) for x in (-.15, .15)], tube([(-.17, -.62, .66), (.17, -.62, .66)], .038, '#2b2623', smooth=False)], (-.16, .10, -.1), (0, 0, 1.15), 1.22)
+    elif name.startswith('forest-'):
+        # A karri before three skies. They differ in outline too: a round one, one in level bars, one torn by the wind.
+        reset(); stage(64, 64, 32, 55, px=50, elev=math.radians(6), azim=90, scale=3, sun=(-1, .8, 1.8), ground=False); kind = name[7:]; lean = .20 if kind == 'windy' else 0; flat = (math.pi / 2, 0, 0)
+        if kind == 'quiet': cyl(.50, .04, (0, .5, .52), '#a9d0dc', n=48, rot=flat)
+        elif kind == 'dry': [box((w, .04, .125), (x, .5, z), c) for w, x, z, c in ((.62, .02, .90, '#ecd9b0'), (.98, -.03, .72, '#e3c994'), (1.10, .03, .54, '#ecd9b0'), (.94, -.04, .36, '#e3c994'), (1.08, .02, .18, '#ecd9b0'))]
+        else: prism([(-.56, .16), (-.30, .10), (-.05, .18), (.30, .08), (.60, .22), (.44, .34), (.62, .50), (.42, .60), (.58, .82), (.30, .84), (.24, 1.04), (-.06, .92), (-.36, 1.0), (-.38, .80), (-.58, .70), (-.42, .50), (-.60, .36)], .04, (0, .5, 0), '#e8b93c', rot=flat)
+        at = lambda z: (lean * (z * z - .5), 0, z); tube([at(z) for z in (0, .25, .5, .8)], .050, '#efe3d0', tip=.5)
+        for x, z, s in ((-.17, .76, .13), (.17, .80, .14), (0, .93, .16)): far = lean * 1.1; tube([at(.55), (x * .6 + far * .2, 0, z - .08)], .018, '#efe3d0'); ball(s, (x + far * .5 + (.05 if lean and x > 0 else 0), 0, z - lean * .25), '#56724a', (1.45 if lean else 1.15, .8, .62), rough=.3, size=.5, seed=z * 9)
+        if lean: [tube([(-.60, -.2, z), (-.34, -.2, z + .035), (-.10 + d, -.2, z - .01)], .016, '#7a5a2a', tip=.4) for z, d in ((.62, 0), (.44, -.08), (.28, .05))]
+        ball(.30, (0, 0, -.02), '#7fa04c' if kind == 'quiet' else '#c2ae62', (1.5, .8, .22)); return pull(f'{out}/icon-{name}.png', 64, 64, spp=32, seed=3, pitch=6, outline=2, shadow=0)
     elif name == 'dog':
         from companions import animal, printing, stance
         # Half turned to us, or one ear is all that shows.

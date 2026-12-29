@@ -1,4 +1,4 @@
-"""The four people of the first orchard, from the chest up. Each is printed three times: looking, blinking and talking."""
+"""The four people of the first orchard, and Sterling Vance, who comes at the fourth, from the chest up. Each is printed three times: looking, blinking and talking."""
 import math, random, sys
 from press import *
 SIZE = 220
@@ -69,11 +69,24 @@ def trevor(**k):
     for i in range(16): p.append(ball(.016 + .012 * (i % 3), (.62 * math.cos(i * 2.4), .33 + .08 * math.sin(i), -1.1 - .03 * (i % 7)), '#fffaf0'))
     return p
 
+def sterling(**k):
+    """He sells what is not there yet. All about him is smooth: the hair, the collar, the smile."""
+    s = '#d9a277'; hair, grey = '#5b4a40', '#c9c4ba'; p = head(s, '#7d3d2e', .88, 1.10, 1.02, (1.05, 1.9, 1.05), brow='#4a3a31', smile=.052, iris='#6d8f86', **k)
+    p += [ball(.44, (0, -.13, .22), hair, (.98, .96, .93)), ball(.105, (0, .16, -.52), s, (1.15, 1, .75)), ball(.21, (.07, .20, .475), hair, (1.45, .85, .62), rot=(-.35, .16, 0)), ball(.15, (-.22, .19, .42), hair, (1.0, .85, .75), rot=(-.3, -.5, 0))]
+    # Combed back, and every line of the comb can be seen.
+    for i in range(7):
+        x = (i - 3) * .105; arc = [(x * (1 - .05 * k), -.13 + .428 * math.cos(u) * math.sqrt(1 - (x / .46) ** 2), .22 + .415 * math.sin(u) * math.sqrt(1 - (x / .46) ** 2)) for k, u in enumerate((1.05, 1.35, 1.7, 2.1, 2.5))]
+        p.append(tube(arc, .013, '#3d302a', tip=.5))
+    for x in (-1, 1): p += [ball(.115, (.378 * x, -.02, .17), grey, (.40, 1.5, .95), rough=.08, size=.3), ball(.06, (.392 * x, .10, .05), grey, (.35, .8, 1.5))]
+    p += shoulders('#8b8f98', .96) + [prism([(-.17, 0), (.17, 0), (0, -.46)], .04, (0, .37, -.84), '#fbf6e8', rot=(math.pi / 2 - .30, 0, 0)), prism([(-.055, 0), (.055, 0), (.085, -.38), (0, -.50), (-.085, -.38)], .05, (0, .41, -.90), '#d2a02f', rot=(math.pi / 2 - .30, 0, 0)), ball(.062, (0, .44, -.89), '#d2a02f', (1.1, .8, .85))]
+    p += [prism([(0, .03), (x * .36, .07), (x * .20, -.16), (x * .26, -.20), (x * .06, -.60)], .05, (.055 * x, .36, -.88), '#6f737d', rot=(math.pi / 2 - .30, 0, 0)) for x in (-1, 1)]
+    return p + [prism([(-.07, 0), (.08, -.01), (.05, .12), (.0, .07), (-.05, .13)], .03, (.42, .40, -1.10), '#fbf6e8', rot=(math.pi / 2 - .30, 0, 0))]
+
 def _ring(r, t, loc, col, flat=False):
     pts = [(r * math.cos(a), r * math.sin(a), 0) if flat else (r * math.cos(a), 0, r * math.sin(a)) for a in (math.tau * i / 28 for i in range(29))]
     o = tube(pts, t, col, smooth=False); o.location = loc; return o
 
-WHO = {'ferris': (ferris, '#cdbfd8', -.52), 'pip': (pip, '#c7d3a4', .42), 'okafor': (okafor, '#e6c79a', -.40), 'trevor': (trevor, '#b9cdd0', .42)}
+WHO = {'ferris': (ferris, '#cdbfd8', -.52), 'pip': (pip, '#c7d3a4', .42), 'okafor': (okafor, '#e6c79a', -.40), 'trevor': (trevor, '#b9cdd0', .42), 'sterling': (sterling, '#dfb9a6', -.42)}
 FRAMES = {'look': {}, 'blink': {'eyes': 'closed'}, 'talk': {'mouth': 'open'}}
 MORE = {'glance': {'gaze': (-.058, .026)}, 'smile': {'mouth': 'smile'}, 'talk2': {'mouth': 'wide'}}   # printed by idle.py, which keeps only what moves
 def bake(out, name, frames=FRAMES):

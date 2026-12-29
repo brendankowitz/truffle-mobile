@@ -69,7 +69,7 @@ def kangaroo(pose, camera):
     def paint(p, tags):
         h = (p - skull) @ H.T / R; f, w, u = h[:, 0], np.abs(h[:, 1]), h[:, 2]; q = (p - hips) @ D.T; soft = ripple(p, .06) * .012; head = tags == 1
         hair = ripple((p - hips) @ D.T * V(.35, 1, 1), .036, 3); trunk = (tags == 0) | (tags == 3); axis = unit(skull - chest); t = (p - chest) @ axis; fore = (p - chest - np.multiply.outer(t, axis)) @ unit(D[0] * .8 - D[2] - axis * ((D[0] * .8 - D[2]) @ axis))
-        pale = (tags == 0) & (np.abs(q[:, 1]) < .080 + soft) & (q[:, 2] < -.050 + soft + .06 * np.clip(q[:, 0] / .3, 0, 1)) | (tags == 3) & (fore > .012 + soft) & (not down)
+        pale = (tags == 0) & (np.abs(q[:, 1]) < .080 + soft) & (q[:, 2] < -.050 + soft + .06 * np.clip(q[:, 0] / .3, 0, 1)) & (q[:, 0] < (.26 if down else 9)) | (tags == 3) & (fore > .012 + soft) & (not down)
         return pick(len(p), '#92765f', (hair > .55, '#7f6552'), (tags == 5, '#876c57'), ((tags == 5) & ((p - V(-.10, 0, 0)) @ way > l - .20 + soft), '#54423a'), (pale, '#dccfba'), (pale & (hair > .60), '#cbbca6'), ((trunk | (tags == 7)) & ~pale & (q[:, 2] + .035 * hair > .115), '#7f6552'),
             (tags == 6, '#8a7160'), ((tags == 6) & (p[:, 0] > .080), '#4c3c35'), ((tags == 7) & (hair > .55), '#7f6552'), ((tags == 7) & (((p - (chest + V(.085, 0, -.225))) @ V(0, 0, 1) < .03) if not down else p[:, 2] < .075), '#4c3c35'),
             (head, '#84695a'), (head & (f > .75) & (u > -.42), '#6b5347'), (head & (u < -.50 + .12 * np.clip(f, 0, 2)) & (f > (.25 if down else -9)), '#d6c8b4'), (head & (f > 1.40) & (u < -.45), '#cdbfab'))

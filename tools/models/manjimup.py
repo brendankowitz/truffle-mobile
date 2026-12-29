@@ -2,12 +2,14 @@
 
 Its pictures are called manjimup-<name>, by the name of Gisborne's that each of them stands for; the slab, the blocks and
 the buildings have the same places. docs/plans/looks.md tells what the look goes back to.
-Usage: manjimup.py <out dir> <land:season | sky:season> ...
+Usage: manjimup.py <out dir> <land:season | sky:season | strip | tile:scorched | tile:after | tree:hazel-1 ... tree:oak-3 | box:empty | box:half | box:full | box:shut | evening> ...
 """
-import math, random, sys
+import math, os, random, sys
 from press import *
 import press
 from PIL import ImageDraw, ImageFilter
+import importlib, trees
+from things import truffle_shape
 from land import HX, HY, W, H, OX, OY, layer
 from living import over, save, W as SKY_W, H as SKY_H, BACK
 
@@ -62,7 +64,21 @@ def van(loc, turn):
     s += [ball(.024, (.302, b, .13), '#f3e3a6') for b in (-.10, .10)] + [box((.07, .010, .035), (-.24, .148, .075), '#a5694a')]
     group(s, loc, (0, 0, turn))
 
-def land(out, season):
+def mown(r, flat=None):
+    """The strip along the side of the forest: mown short, and scraped to the red soil down the middle, so that a fire finds nothing there. flat paints all of it in one colour."""
+    def band(x0, x1, z, colour, wild): n = 26; prism([(x0 + r.uniform(-wild, wild), -2.95 + 5.71 * i / n) for i in range(n + 1)] + [(x1 + r.uniform(-wild, wild), 2.76 - 5.71 * i / n) for i in range(n + 1)], .006, (0, 0, z), flat or colour)
+    band(-2.55, -2.17, .001, '#dcd29b', .012); band(-2.47, -2.25, .006, '#b9653f', .018)
+    for x in (-2.42, -2.36, -2.30): tube([(x + r.uniform(-.01, .01), -2.88 + 5.56 * i / 12, .012) for i in range(13)], .007, flat or '#8f4327')
+    for _ in range(70):
+        x, y = r.choice((r.uniform(-2.54, -2.48), r.uniform(-2.24, -2.18))), r.uniform(-2.8, 2.7); tube([(x, y, .005), (x + .008, y + .006, .035)], .007, flat or r.choice(('#c4b878', '#eee6b8')), tip=.4)
+
+def strip(out):
+    """It lies on the land, but behind the stems and the shed. So all of the land is drawn with it, and what is not strip is cut away."""
+    path = f'{out}/manjimup-strip.png'; marked = f'{out}/_strip.png'; land(out, 'summer', path, '#ff00ff'); os.replace(path, marked); land(out, 'summer', path)
+    a = np.asarray(Image.open(marked).convert('RGBA')).astype(int); os.unlink(marked); hit = (a[..., 0] > a[..., 1] * 1.7 + 8) & (a[..., 2] > a[..., 1] * 1.7 + 8) & (a[..., 3] > 200)
+    m = Image.fromarray((hit * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(7)).filter(ImageFilter.MinFilter(5)); im = Image.open(path).convert('RGBA'); im.putalpha(Image.fromarray(np.minimum(np.asarray(m.filter(ImageFilter.GaussianBlur(.6))), np.asarray(im.getchannel('A'))))); im.save(path)
+
+def land(out, season, path=None, flat=None):
     reset(); r = random.Random(21); g = GRASS[season]; stage(W, H, OX, OY, ground=False)
     # Gravelly loam, red earth, redder still, and pale clay with blotches at the bottom.
     for z0, z1, col, i0, i1 in ((-.09, 0, g, .02, 0), (-.30, -.09, '#7a3826', .05, .02), (-.76, -.30, '#b24a2b', .09, .05), (-1.14, -.76, '#96371f', .15, .09), (-1.50, -1.14, '#e2c6a4', .28, .15)): layer(z0, z1, col, r, i0, i1)
@@ -78,6 +94,7 @@ def land(out, season):
         while y < .5:
             l = r.uniform(.7, 1.3); w = r.uniform(.030, .040); end = min(y + l, .62); mid = -2.32 + off + r.uniform(-.012, .012)
             prism([(mid - w * .6, y), (mid + w * .7, y + .02), (mid + w, y + .10), (mid + w * .8, (y + end) / 2), (mid + w, end - .10), (mid + w * .5, end), (mid - w * .7, end - .02), (mid - w, end - .12), (mid - w * .8, (y + end) / 2), (mid - w, y + .10)], .004, (0, 0, .001), '#bd8058'); y = end + r.uniform(.02, .10)
+    if path: mown(random.Random(9), flat)
     for x, y, top, wide in ((-2.42, -.28, 176, .95), (-2.44, .22, 194, 1.1), (-2.38, 1.98, 178, .9), (-2.05, 2.62, 192, 1.0), (-1.45, 2.92, 182, .9), (-.92, 2.96, 195, 1.0), (-.42, 2.84, 184, .95), (.02, 2.98, 196, 1.1), (.50, 2.92, 180, .95), (1.62, 2.94, 194, 1.15), (2.06, 2.90, 170, 1.0)): karri(x, y, min(top, ROOF), r, wide)
     for x, y, s in ((-2.34, 2.30, .17), (-2.30, 2.80, .20), (-1.75, 2.86, .18), (-1.18, 2.92, .15), (-.66, 2.95, .17), (-.20, 2.92, .15), (.28, 2.95, .16), (1.84, 2.96, .17), (2.36, 2.92, .13), (-2.50, -.02, .13), (-2.50, -.55, .13)): ball(s, (x, y, .03), r.choice(('#4f7442', '#5f8648', '#6c8a4a')), (1.2, 1.2, .85), rough=.3, size=.6, seed=x * 5 + y)
     # Nothing stands where the companion walks, on the left half of the front and round that corner, or where the farm has its things, on the right.
@@ -91,7 +108,66 @@ def land(out, season):
         x, y = r.uniform(-HX, HX) * .98, r.uniform(-HY, HY) * .98
         if (abs(x) < 2.08 and abs(y) < 2.58) or x < -2.1: continue
         for k in (-1, 0, 1): tube([(x, y, 0), (x + .03 * k + .02, y + .03 * k, .07)], .008, r.choice(BLADES[season]), tip=.4)
-    pull(f'{out}/manjimup-land-{season}.png', W, H, shadow=0, seed=3)
+    pull(path or f'{out}/manjimup-land-{season}.png', W, H, shadow=0, seed=3)
+
+SPOTS = ((-.24, -.24), (.24, -.24), (0, 0), (-.24, .24), (.24, .24))
+def tile(out, name):
+    """The ground of a block after the fire, and a year later. No flame and no glow: grey, brown and quiet."""
+    reset(); r = random.Random(7); w, h = 92, 60; stage(w, h, 46, 30, ground=False); s = .455; after = name == 'after'
+    prism([(-s, -s), (s, -s), (s, s), (-s, s)], .02, (0, 0, 0), '#8f7a66' if after else '#6f6259')
+    for i in range(15): x, y = r.uniform(-.33, .33), r.uniform(-.33, .33); ball(r.uniform(.06, .11), (x, y, .018), r.choice(('#a08c76', '#85715f') if after else ('#a39a90', '#574a43', '#8d8278')), (1.3, 1, .10), rough=.35, size=.5, seed=i)
+    for i in range(34 if after else 26):
+        x, y = r.uniform(-.42, .42), r.uniform(-.42, .42); green = after and i % 4
+        for k in (-1, 0, 1): tube([(x, y, .02), (x + .018 * k, y + .012 * k, .055 if green else .04), (x + .040 * k, y + .026 * k, .075 if green else .035)], .0095, r.choice(('#7fae45', '#98c25a')) if green else r.choice(('#33291f', '#4a3a2c')), tip=.35)
+    pull(f'{out}/manjimup-tile-{name}.png', w, h, shadow=0, seed=11)
+
+def singed(size):
+    """For a while the trees are drawn with dark stems, and with brown leaves of which a third has gone."""
+    q = random.Random(size); whole = trees.ball
+    def ball_(rad, at, colour, *a, **k): return None if q.random() < .30 else whole(rad * q.uniform(.72, .95), at, q.choice((colour, colour, '#6e4a33')), *a, **k)
+    trees.ball = ball_; trees.LEAF = {'hazel': {'scorched': '#a3754a'}, 'oak': {'scorched': '#875a3c'}}; trees.BARK = {'hazel': '#3d2f28', 'oak': '#33271f'}
+def healed(): importlib.reload(trees)
+def tree(out, name):
+    kind, size = name.split('-'); singed(int(size)); trees.bake(out, kind, int(size), 'scorched'); healed(); os.replace(f'{out}/{name}-scorched.png', f'{out}/manjimup-{name}-scorched.png')
+
+def carton(state, r):
+    """The box that flies: white foam, silver foil, ice, and truffles on top. state is how many truffles, or None for shut."""
+    foam, foil = '#f6f5f0', '#aebbc2'; a, b, h, t = .62, .43, .46, .075; out = []
+    if state is None:
+        out += [box((a * 2, b * 2, h), (0, 0, 0), foam), box((a * 2 + .05, b * 2 + .05, .13), (0, 0, h + .012), foam), box((a * 2 + .062, .15, .136), (0, 0, h + .012), '#d3a862'), box((a * 2 + .012, .15, .20), (0, 0, h - .19), '#d3a862')]
+        return out
+    out += [box((a * 2 - t * 2.2, b * 2 - t * 2.2, .08), (0, 0, .01), foam), *(box((t, b * 2, h), (x * (a - t / 2), 0, 0), foam) for x in (-1, 1)), *(box((a * 2 - t * 2, t, h), (0, y * (b - t / 2), 0), foam) for y in (-1, 1))]
+    out.append(box((a * 2 - t * 2.1, b * 2 - t * 2.1, .10), (0, 0, .09), foil))
+    # The foil is turned over the edge, and crumpled.
+    for i in range(30): x, y = r.uniform(-a + .12, a - .12), r.uniform(-b + .12, b - .12); ball(r.uniform(.05, .09), (x, y, .18), r.choice((foil, '#dfe5e7', '#a9b4b9')), (1.2, 1, .45), rough=.4, size=.35, seed=i)
+    for k in range(9): x = -a + .13 + k * (a * 2 - .26) / 8; out.append(box((.15, .10, .012), (x, -b + .035, h + .002), ('#dfe5e7', foil)[k % 2], rot=(.10 * (-1) ** k, .06, .1)))
+    for x, y, z in ((-.36, .20, .20), (.38, .22, .20)): out.append(box((.27, .20, .10), (x, y, z), '#7fb7d2', rot=(.12, .05, .2 * x)))
+    spots = [(-.12, -.12, .24, .150), (.20, -.10, .24, .135), (.02, .14, .25, .140), (-.36, -.12, .25, .130), (.42, -.12, .25, .120), (.22, .14, .27, .130), (-.22, .10, .29, .140), (.06, -.04, .42, .150), (-.24, -.10, .42, .135), (.34, .00, .42, .140), (-.08, .18, .43, .125), (-.42, .06, .40, .115), (.18, .18, .45, .115)][:state]
+    for i, (x, y, z, rad) in enumerate(spots): truffle_shape(rad, (x, y, z), i + 2)
+    # Its lid leans against the back.
+    out.append(box((a * 2 + .04, b * 1.5, .10), (.02, b + .16, .31), '#e6e6df', rot=(1.15, 0, 0))); return out
+def crate(out, name):
+    reset(); stage(92, 84, 44, 58, px=50, elev=math.radians(36), azim=62, sun=(-1, .7, 2.2)); carton({'empty': 2, 'half': 6, 'full': 13, 'shut': None}[name], random.Random(3)); pull(f'{out}/manjimup-box-{name}.png', 92, 84, spp=40, seed=3, pitch=6, outline=2, shadow=.4)
+
+def evening(out):
+    """The evening after the fire. Rain cloud, no sun, no flame: brown rows, green rows, the shed and the forest that still stand. Only a band of this picture is seen, from 286 to 595."""
+    reset(); r = random.Random(5); w, h = 520, 210; stage(w, h, 260, 167, px=62, elev=math.radians(13), azim=90, scale=2, ground=False, sun=(-.7, .8, 1.6))
+    prism([(-6, -4), (6, -4), (6, 4.1), (-6, 4.1)], .02, (0, 0, -.02), '#76824f'); prism([(-3.1 + r.uniform(-.1, .1), .15), (6, .10), (6, 2.1), (-2.6, 2.2)], .006, (0, 0, .001), '#75685d')
+    for i in range(60): ball(r.uniform(.06, .16), (r.uniform(-2.7, 4.8), r.uniform(.25, 2.0), .008), r.choice(('#9b9187', '#5b4e46')), (1.6, 1, .10), rough=.3, seed=i)
+    for x in (-4.3, -3.75, -3.2, -2.1, -1.5, -.95, -.4, .25, .8, 1.35, 1.9, 2.55, 3.1, 3.7, 4.2): y = 3.55 + r.uniform(-.2, .2); karri(x, y, (r.uniform(1.0, 1.22) + .14) * 48 + (y - x) * 26, r, .62); ball(.2, (x + .25, y - .1, .03), '#4f6d43', (1.4, 1, .8), rough=.3, seed=x)
+    shed(-3.35, 2.35)
+    for y, burnt in ((1.65, True), (.75, True), (-.25, False), (-1.2, False)):
+        if burnt: singed(int(y * 10))
+        for k in range(12): x = -2.3 + k * .78 + (.3 if y in (.75, -1.2) else 0) + r.uniform(-.05, .05); trees.tree(x if burnt else x - 2.1, y, .70, r, 'oak' if k % 5 == 3 else 'hazel', 'scorched' if burnt else 'summer')
+        if burnt: healed()
+    path = f'{out}/_evening.png'; pull(path, w, h, shadow=0, seed=9); front = np.asarray(Image.open(path).convert('RGBA')).astype(np.float32) / 255; os.unlink(path)
+    yy, xx = np.mgrid[0:SKY_H, 0:SKY_W].astype(np.float32); wob = press._wobble(SKY_H, SKY_W, 90, 3); c = lambda h: np.array(rgb(h)); t = smooth(.4, .6, (yy - 250) / 200 + np.sin((yy + wob * 26) * math.tau / 17) * .22)[..., None]; im = c('#8f979e') * (1 - t) + c('#c9b9ab') * t
+    for y0, amp, col in ((408, 12, '#7f8c8c'), (430, 8, '#5f726a')):
+        ridge = y0 + amp * np.sin(xx[0] / 130 + y0) - 7 * np.abs(np.sin(xx[0] / 11 + np.sin(xx[0] / 37))); below = yy - ridge[None, :]; m = smooth(-1, 1, below)[..., None]; im = im * (1 - m) + c(col) * m; e = smooth(3, 1.2, np.abs(below))[..., None] * .6; im = im * (1 - e) + c(INK) * e
+    low = smooth(600, 640, yy)[..., None]; im = im * (1 - low) + c('#66704a') * low
+    # Dusk lies over all that stands there.
+    a = front[..., 3:]; dusk = front[..., :3] * c('#c9c3cc') * .98; at = 640 - front.shape[0]; part = im[at:at + front.shape[0]]; im[at:at + front.shape[0]] = part * (1 - a) + dusk * a
+    Image.fromarray((im.clip(0, 1) * 255).round().astype(np.uint8)).save(f'{out}/manjimup-sky-evening.png')
 
 # The sky, the cloud and the light low down in it; forest far off and near, the paddock in front, and how much mist there is.
 SKIES = {
@@ -149,4 +225,4 @@ def sky(out, season):
 
 if __name__ == '__main__':
     out = sys.argv[1]
-    for name in sys.argv[2:]: kind, _, rest = name.partition(':'); {'land': land, 'sky': sky}[kind](out, rest)
+    for name in sys.argv[2:]: kind, _, rest = name.partition(':'); (lambda make: make(out, rest) if rest else make(out))({'land': land, 'sky': sky, 'strip': strip, 'tile': tile, 'tree': tree, 'box': crate, 'evening': evening}[kind])
