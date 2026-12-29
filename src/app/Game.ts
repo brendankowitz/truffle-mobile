@@ -37,6 +37,8 @@ export interface Outing { readonly hunt: Hunt; readonly lesson: boolean; readonl
 const TICK = 1 / 30, LESS_MOTION = '(prefers-reduced-motion: reduce)';
 /** How long the first pictures of another place may stand still before Gisborne comes up without them. All of them are 1.4 MB, so a line of 1.2 Mbit/s would bring even the whole lot in that time. It is counted from the last that came, so that a slower one is not cut off either while they trickle in. */
 const STUCK_MS = 10_000;
+/** On the title a song is fetched only where somebody stays this long. */
+const LEAFING_MS = 300;
 /** The keys that the game can be played with. Any other is no sign that somebody does. */
 const PLAYS: readonly string[] = ['Tab', 'Enter', ' ', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
 const freshSeed = (): number => crypto.getRandomValues(new Uint32Array(1))[0] ?? 1;
@@ -217,7 +219,7 @@ export class Game {
   /** What there is of recorded music and voices goes with the place and the sheet. */
   #tune(): void {
     const { sound, music, voices } = this.profile.settings, seen = this.graphics !== 'lost' && document.visibilityState !== 'hidden', line = sound && voices && seen ? this.#lineNow() : null, key = line === null || this.state === null ? null : `${this.state.seed} ${this.state.season} ${line}`;
-    this.#sound.music(sound && music && this.graphics !== 'lost' ? this.#pieceNow() : null);
+    this.#sound.music(sound && music && this.graphics !== 'lost' ? this.#pieceNow() : null, this.state === null ? LEAFING_MS : 0);
     if (key === this.#line) return;
     // Also under the word that the picture is gone. One that was cut short does not start over when it is back, but one that had not begun may.
     this.#line = key; this.#sound.hush();
