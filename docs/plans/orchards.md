@@ -24,22 +24,22 @@ A plan, not a description of the game: nothing here is built. The frame is [the 
 
 Water comes in **lots**. One lot keeps five blocks from going thirsty for one summer. Nobody may buy more than three, so at least five blocks need something else or take their chance.
 
-1. **The outlook, in spring.** One of three, each with its odds in words: a dry summer is *unlikely* (1 in 10), *as likely as most* (4 in 10) or *likely* (3 in 4). The odds are true. After a dry summer, "likely" comes up six times in ten, and otherwise about one time in three. So droughts run on for years, as real ones do.
+1. **The outlook, in spring.** One of three, each with its odds in words: a dry summer is *unlikely* (1 in 10), *possible* (4 in 10) or *likely* (3 in 4). The odds are true. After a dry summer, "likely" comes up six times in ten, and otherwise about one time in three. So droughts run on for years, as real ones do.
 2. **The offer.** Pick 0 to 3 lots and one of three prices. Neighbours bid too, and what they bid is hidden. The button says how often each offer wins: *low* 1 in 4, *fair* 2 in 3, *high* always. Whoever wins pays what they offered.
-3. **If the offer fails,** a tanker can bring one lot in summer, at a hard price. Nobody is left with nothing.
+3. **If the offer fails,** a tanker can bring water for three blocks in summer, at a hard price. It comes only to whoever made an offer that spring and lost. Whoever made none, or let a neighbour have the lot, gets no tanker. Otherwise it would pay to keep quiet and wait for it.
 4. **If last summer was dry,** the river is low. Each lot then waters three blocks instead of five and costs 40% more. The spring page says so before the offer.
 5. **A pond** is the preparation. It fills in any wet or stormy season and waters ten blocks in the next summer. It is no help when no rain came to fill it.
-6. **Straw,** in summer, for blocks without water. One labour spreads it on five of them. A strawed block that goes thirsty keeps about half its crop, and loses a third of the roots it would have lost.
+6. **Straw,** in summer, for blocks without water. One labour spreads it on five of them. A strawed hazel that goes thirsty keeps about half its crop, and an oak two thirds. Both lose only a tenth of the roots they would have lost.
 
-A thirsty block gives a quarter of its crop next winter if hazel, and half if oak. It also loses some of its roots, so a second dry summer hurts more than the first. No summer ends a run by itself.
+A thirsty block gives a quarter of its crop next winter if hazel, and a little under half if oak. It also loses some of its roots, so a second dry summer hurts more than the first. No summer ends a run by itself.
 
 | Number | Value |
 |---|---|
 | Usual price of a lot | $800, $900 or $1,100, by outlook, and what the neighbours offer lies up to 30% either side |
 | The three offers | 85%, 110% and 130% of the usual price |
-| Tanker | $1,200, one lot, only for whoever has none |
-| Pond | $4,000, waters ten blocks |
-| Straw | One labour and $100 for five blocks. A thirsty hazel then gives 55% of its crop instead of 25%, an oak 75% instead of 50% |
+| Tanker | $1,800, three blocks, only after an offer of the same spring that failed |
+| Pond | $4,000, waters ten blocks. It lies in front on the left, with its middle at (-53, 117) from the middle of the land, as the small farm has the strip on the right |
+| Straw | One labour and $100 for five blocks. A thirsty hazel then gives 55% of its crop instead of 25%, an oak 65% instead of 45% |
 | Opening the pipes | One labour for ten blocks |
 | Roots lost by a thirsty block | 9 points for hazel and for any tree under four years, 4.5 for older oak |
 
@@ -48,7 +48,7 @@ A thirsty block gives a quarter of its crop next winter if hazel, and half if oa
 | Season | On the screen | The choice |
 |---|---|---|
 | Spring | A card at the top: "Dry summer: likely. The river is low." Below it three drops to tap, three offers, and one line that adds up: "2 lots, 6 blocks, $3,388" | How much to insure, against the same money for trees, tests or a dog |
-| Summer | The pipes run by themselves to the blocks that bear best, as far as is known. The outlook still stands at the top, as nobody knows yet how the summer ends | Five labour, and more to do than that: straw for the blocks without water, tending against rival fungi, or work in town. And the tanker, for whoever has no lots |
+| Summer | The pipes run by themselves to the blocks that bear best, as far as is known. The outlook still stands at the top, as nobody knows yet how the summer ends | Five labour, and more to do than that: straw for the blocks without water, tending against rival fungi, or work in town. And the tanker, for whoever was outbid |
 | Autumn | One line of result: "Dry. 10 blocks had water, 5 had straw, 5 had neither." The thirsty blocks turn yellow and stay so | How much to promise the restaurant: less truffle, but dear. The pond, before the rain |
 | Winter | The hunt as it is. Dry blocks can still be searched | Five mornings: a dry block with flies, or a watered one without |
 
@@ -58,7 +58,7 @@ Nobody waits for lime, so in year 0 the first choice is the tree: hazel bears ea
 
 ### Who should win
 
-Played in a throw-away copy of the rules: 600 orchards each, which can be off by about 4 points either way. The careful player tests, tends and hires a dog, as in the [balance table](../technical.md#balance), but never limes.
+**These are the figures of the proposal.** The tanker, the oak and the straw were changed as they were built, and what is true of those rules stands in the technical notes, under "Balance". Played in a throw-away copy of the rules: 600 orchards each, which can be off by about 4 points either way. The careful player tests, tends and hires a dog, as in the [balance table](../technical.md#balance), but never limes.
 
 | Player | Wins | Needs the Lifeline | Cash less loan at the end |
 |---|---|---|---|
@@ -118,7 +118,7 @@ The land here is in the takiwā of [Ngāi Tūāhuriri](https://ngaitahu.iwi.nz/n
 | A drought of about three years, 2014 to 2016 | [RNZ 2017](https://www.rnz.co.nz/news/national/345826/fatigued-farmers-brace-for-possible-drought), [RNZ 2024](https://www.rnz.co.nz/news/top/526852/perfect-storm-the-impact-of-drought-in-hurunui-district) |
 | Farmers who draw from rivers are restricted when those run low. Water stored earlier may still be used | [Environment Canterbury](https://www.ecan.govt.nz/get-involved/news-and-events/2026/understanding-irrigation-restrictions-when-its-dry) |
 | Farmers have passed unused water to each other for a season, and a website auctioned it | [NZ Herald 2007](https://www.nzherald.co.nz/the-country/news/government-wary-of-website-selling-water-rights/HVD3GWI7UJXO5ICU6S2FMFBCC4), [RNZ 2012](https://www.rnz.co.nz/news/rural/100510/company-concerned-council-will-axe-water-trading) |
-| Growers in the Lot in France mulch, water and dig ponds against drought. How much mulch saves is **not verified**: the 55% is ours | [French inventory of living heritage](https://www.culture.gouv.fr/fr/Media/Medias-creation-rapide/La-culture-de-la-truffe-noire-du-Quercy-a-Lalbenque.pdf) |
+| Growers in the Lot in France mulch, water and dig ponds against drought. How much mulch saves is **not verified**: the 55% and the 65% of the crop are ours, and so is the tenth of the roots | [French inventory of living heritage](https://www.culture.gouv.fr/fr/Media/Medias-creation-rapide/La-culture-de-la-truffe-noire-du-Quercy-a-Lalbenque.pdf) |
 | In Spain, black truffle harvests go most of all with summer rain | [Agronomy 2023](https://mdpi.com/2073-4395/13/10/2505) |
 
 **Not verified:** today's rules and prices for water at Waipara; that thirst costs a truffle tree its roots; how much a dry summer takes from a harvest here; how well anybody can foresee a dry summer in spring. "Game vs Real" must say that a yearly auction with your neighbours is our invention.
@@ -161,7 +161,7 @@ const CANTERBURY = {
   storms: [],
 };
 const WATER = {
-  // How likely a dry summer is, for each outlook: unlikely, as likely as most, likely.
+  // How likely a dry summer is, for each outlook: unlikely, possible, likely.
   // When it is not dry, it is fair 4 times in 5 and wet otherwise.
   dry: [0.1, 0.4, 0.75],
   // How likely each outlook is. The second row counts after a dry summer, so droughts run on.
@@ -176,16 +176,16 @@ const WATER = {
   lot: 5, most: 3,
   // After a dry summer: a lot waters 3 blocks and costs 1.4 times as much. Usual price and hidden price both.
   low: { lot: 3, price: 1.4 },
-  // One lot of 5 blocks, for whoever has none.
-  tanker: 1_200,
+  // Only after an offer of this spring that failed.
+  tanker: { cost: 1_800, blocks: 3 },
   // Full once a season since the last summer was wet or stormy. Empty again after each summer.
   pond: { cost: 4_000, blocks: 10 },
   // For each labour in summer, for blocks without water. $100 for five blocks.
   straw: { blocks: 5, cost: 100 },
   // What a thirsty block still bears next winter, without and with straw. Instead of `thirst` in TREES.
-  bears: { hazel: [0.25, 0.55], oak: [0.5, 0.75] },
-  // The points of roots that a thirsty block loses, oak from its fourth year on half. With straw, a third of that.
-  roots: 9, straws: 0.33,
+  bears: { hazel: [0.25, 0.55], oak: [0.45, 0.65] },
+  // The points of roots that a thirsty block loses, oak from its fourth year on half. With straw, a tenth of that.
+  roots: 9, straws: 0.1,
 };
 ```
 
@@ -475,11 +475,11 @@ If time is short: without the second tile, the trees in between and the closed b
 
 | Moment | On the screen | The player |
 |---|---|---|
-| Title | A button under the gate: "Today's hunt". Once done: "Today's hunt: 71%" | Taps, or leaves it. It never calls, and there is no dot on it |
+| Title | A button under the gate: "Today's hunt". Once done: "Today's hunt: 58%" | Taps, or leaves it. It never calls, and there is no dot on it |
 | Start | A card: the date, three small fields, Biscotti. "Three fields. The same for everybody today." | "Set out" |
 | A field | The hunt as it is. At the top "Field 1 of 3" instead of the block | Leads, praises, lifts |
 | Between | What the basket weighs so far, for a moment. Then the next field | Goes on, or stops for now |
-| End | Three rows with a mark for each truffle: extra, first, second, torn, or left in the ground. Below: "940 g of 1,320 g. 71%." And one line from the cast | "Show somebody", "Again, for fun", "Back" |
+| End | Three rows with a mark for each truffle: extra, first, second, torn, or left in the ground. Below: "940 g of 1,320 g, worth 58% of all that lay there." And one line from the cast | "Show somebody", "Again, for fun", "Back" |
 
 - **The dog is Biscotti for everybody,** the hired one. With their own companions the better nose would win. The player's own sits at the gate on the start card and is not asked.
 - **She waits to be told, for everybody.** Whoever has the setting for it in the game would otherwise lift more truffles whole than others.
@@ -493,7 +493,7 @@ If time is short: without the second tile, the trees in between and the closed b
 ### The day
 
 - The day is the date on the phone, as a whole number. It turns at midnight where the player is. So New Zealand hunts first, and nobody waits for anybody.
-- The app reads the date and hands the number in. `src/game` may not read a clock.
+- The app reads the date and hands the number in. `src/game` may not read a clock. The app makes the number from `getFullYear`, `getMonth` and `getDate`, never from the UTC ones, or in New Zealand the hunt would change at noon or one in the afternoon. The game has the sums for it (`dayOf`), and they hold through clock changes.
 - The day is taken when the player sets out, and stays the same over midnight until the third field is done.
 - Setting the clock forward shows tomorrow's hunt. That harms nobody, so nothing guards against it.
 - **The hunt must not change under people.** Two phones have the same fields only while the rules of the hunt are the same. So the kind of hunt has a number, `DAILY`, that goes into the seed and stands on what is shown to others. It goes up when `hunt.ts` changes what lies where or how the dog walks.
@@ -507,7 +507,7 @@ export const DAILY = {
   fields: 3,
   // More than the 1 to 4 of an orchard: the fields are for the hunt alone.
   truffles: 5,
-  // A fair nose, not the best. At 0.8 the dog finds so much by itself that reading it hardly pays.
+  // A fair nose, not the best. At 0.8 the dog finds more by itself, and reading it pays less.
   skill: 0.6,
   // The rest of the dog. A whole morning, no mind of its own, and it never digs unasked.
   drive: 4, steadiness: 4, stamina: 5, wander: 0, bite: 1, patient: true,
@@ -516,16 +516,20 @@ export const DAILY = {
 // seed = mixSeed(mixSeed(mixSeed(DAILY.kind, 777), day), field)
 ```
 
-I let three simple players hunt the first 1,000 days, in a throw-away copy:
+Three simple players hunted the first 1,000 days, in `tests/balance/daily.ts`. How far apart the rows are matters most, so the two that walk rows are held against each other in the same ones:
 
-| Player | Finds, of 15 | Its share, middle day | One day in twenty below, one above | Time spent leading |
-|---|---|---|---|---|
-| Walks up and down and looks at nothing | 9.4 | 63% | 39%, 86% | 130 s |
-| Follows the dog's signs, roughly | 10.0 | 69% | 35%, 93% | 126 s |
-| Knows where they lie | 15 | 100% | 100%, 100% | 40 s |
+| Player | Rows apart | Finds, of 15 | Its share, middle day | One day in twenty below, one above | Time spent leading |
+|---|---|---|---|---|---|
+| Walks to and fro and looks at nothing | 16 | 13.0 | 88% | 66%, 100% | 107 s |
+| | 24 | 12.0 | 80% | 57%, 97% | 108 s |
+| | 32 | 7.1 | 47% | 25%, 70% | 119 s |
+| Walks the same rows and follows the signs, roughly | 16 | 14.0 | 95% | 78%, 100% | 98 s |
+| | 24 | 13.5 | 91% | 71%, 100% | 100 s |
+| | 32 | 9.2 | 61% | 37%, 84% | 116 s |
+| Knows where they lie | | 15 | 100% | 100%, 100% | 23 s |
 
-- **Two minutes of leading** and the praising and lifting make about three minutes, as the design says.
-- **Reading the dog pays, but not much:** 6 points. With a nose of 0.8 it was nothing, over 300 days. A person who watches well should beat this rough player. That is not measured.
+- **Under two minutes of leading** and the praising and lifting make about three minutes, as the design says.
+- **Reading the dog pays:** 7 to 14 points on average in the same rows. With a nose of 0.8 it is 4 to 14, and least in narrow rows. A person who watches well should beat this rough player. That is not measured.
 - **Luck is large** on a single day. That is one more reason against a table of the best.
 - **The last row is why only the first time counts.**
 
@@ -533,7 +537,7 @@ I let three simple players hunt the first 1,000 days, in a throw-away copy:
 
 | Share | Who | Line |
 |---|---|---|
-| Under 40% | Biscotti's card | "She found them. She did mention it." |
+| Under 40% | Biscotti's card | "She had a few more to mention." |
 | 40 to 69% | Dr Pip | "A fair morning. The ground keeps the rest." |
 | 70 to 94% | Ms Okafor | "I should like to see this in an orchard." |
 | 95% and more | Ferris | "I would have started on the left, but well done." |
@@ -565,7 +569,8 @@ I let three simple players hunt the first 1,000 days, in a throw-away copy:
 5. A day counts once. "Again, for fun" changes nothing that is kept.
 6. A field that was broken off begins again, and fields that were done stay done, also after a reload.
 7. Set out before midnight and done after it: one day, the first.
-8. The text to share holds no place of a truffle, and nothing from the profile but the result.
+8. The day is the phone's own date: a test runs in a time zone far from UTC, such as Auckland, in a morning that is still yesterday in UTC.
+9. The text to share holds no place of a truffle, and nothing from the profile but the result.
 
 **Not verified:** how the share sheet behaves inside the iPhone app; how a real person's share lies against the two rough players.
 
