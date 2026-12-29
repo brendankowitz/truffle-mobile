@@ -102,8 +102,8 @@ export class Stage {
   puff(ids: readonly number[], color: number): void { this.#orchard.puff(ids, color); }
   blockAt(point: Point): number | null { return blockAt(this.#orchard.toLand(point)); }
 
-  /** The stand, which is 0, or one of the places beside the orchard. */
-  besideAt(point: Point): number | null { return besideAt(this.#orchard.toLand(point)); }
+  /** The stand, which is 0, or one of the places beside the orchard, where they are there. */
+  besideAt(point: Point, places: boolean): number | null { return besideAt(this.#orchard.toLand(point), places ? undefined : 1); }
   spotOf(id: number): ReturnType<Orchard['spotOf']> { return this.#orchard.spotOf(id); }
   perch(): Perch | null { return this.#orchard.perch(); }
 

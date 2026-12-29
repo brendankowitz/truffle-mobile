@@ -1,6 +1,6 @@
 /** Runs everything outside the interface: which screen is up, what is saved, what is held, and what is on the canvas. */
 import { isRecord, isWhole } from '@game/check';
-import { COSTS, GROUND, PLACE_IDS, PLACES, seasonOf, type Companion, type JobId, type Place, type PlaceId, type Season, type Stock, type Tree, type Lifeline } from '@game/content';
+import { COSTS, FARM, GROUND, PLACE_IDS, PLACES, seasonOf, type Companion, type JobId, type Place, type PlaceId, type Season, type Stock, type Tree, type Lifeline } from '@game/content';
 import { findRate, NATURE, type Nature } from '@game/dog';
 import { expectedPh, cropOf } from '@game/ground';
 import { FIELD, newHunt, praise, pull, resultOf, stepHunt, type Hunt, type HuntEvent, type HuntSetup, type Spot } from '@game/hunt';
@@ -419,7 +419,7 @@ export class Game {
     const id = this.#stage?.blockAt({ x, y }) ?? null;
     if (this.state?.phase !== 'work' || this.screen !== 'play') return;
     if (this.held !== null) { if (id === null) return; const on = !this.held.blocks.includes(id); this.#paint = { on, last: id }; this.mark(id, on); return; }
-    const beside = this.below || this.way !== null ? null : this.#stage?.besideAt({ x, y }) ?? null;
+    const beside = this.below || this.way !== null ? null : this.#stage?.besideAt({ x, y }, this.state.season >= FARM.from) ?? null;
     if (beside !== null) { this.openFarm(beside === 1 || beside === 2 ? beside - 1 as 0 | 1 : 'all'); return; }
     this.#choose(id);
   }

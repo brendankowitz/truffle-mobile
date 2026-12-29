@@ -45,6 +45,10 @@ it('opens by a tap on the land, but not while blocks are picked or the grass is 
   land(3, null, game); expect(game.beside).toBeNull(); expect(game.chosen).toBe(3); land(3, 1, game); expect(game.beside).toBe(0); expect(game.chosen).toBeNull(); tap('farm-back');
   tap('job-lime'); land(3, 1, game); expect(game.beside).toBeNull(); expect(game.held?.blocks).toEqual([3]); act(() => { game.release(); game.go('ground'); }); act(() => { game.lift(); }); land(null, 1, game); expect(game.beside).toBeNull();
 });
+it('has only the stand under a finger until the places are there', async () => {
+  const { game } = await at(3); land(15, null, game); expect(StageStub.last.besideAt).toHaveBeenLastCalledWith({ x: 10, y: 10 }, false); expect(game.chosen).toBe(15); cleanup();
+  const later = await at(4); land(null, 1, later.game); expect(StageStub.last.besideAt).toHaveBeenLastCalledWith({ x: 10, y: 10 }, true);
+});
 it('puts one question above the jobs, which can wait and never holds the season up', async () => {
   const { game, run } = await at(4, (state) => { hives(state); state.farm.crowded = true; });
   tap('asks'); tap('farm-back'); expect(screen.queryByTestId('asks')).toBeNull(); expect(screen.getByTestId('advice')).toBeVisible();

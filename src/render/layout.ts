@@ -85,11 +85,11 @@ export const BESIDE: readonly Point[] = [0, 1.5, 3].map((along) => ({ x: (0.86 +
 const REACH = [{ aside: 22, up: 42 }, { aside: 17, up: 26 }, { aside: 17, up: 26 }] as const;
 /** How far out from the middle of a block, of the way to its edge, things may take a tap that goes over it, and how far to the side. Straight above and below its middle all of it is the block's, as that is where a thumb needs its height. */
 const EDGE = 0.7, SIDE = 0.3;
-/** Which of them is under a point of the picture, or null. They stand up over the outermost corners of the blocks behind them, and there the thing that is seen takes the tap. Further in it is the block's. */
-export function besideAt(point: Point): number | null {
+/** Which of the first `many` of them is under a point of the picture, or null: before the places are there, only the stand is. They stand up over the outermost corners of the blocks behind them, and there the thing that is seen takes the tap. Further in it is the block's. */
+export function besideAt(point: Point, many: number = BESIDE.length): number | null {
   const id = blockAt(point);
   if (id !== null) { const { x, y } = placeOf(id), aside = Math.abs(point.x - x) / HALF.w; if (aside < SIDE || aside + Math.abs(point.y - y) / HALF.h < EDGE) return null; }
   // On the bare grass a little more, for a thumb.
-  const far = BESIDE.map(({ x, y }, at) => { const { aside, up } = REACH[at] ?? REACH[1], more = id === null ? 14 : 0; return Math.abs(point.x - x) <= aside + more && point.y <= y + 8 + more && point.y >= y - up ? Math.hypot(point.x - x, point.y - y + up / 2) : Infinity; }), least = Math.min(...far);
+  const far = BESIDE.slice(0, many).map(({ x, y }, at) => { const { aside, up } = REACH[at] ?? REACH[1], more = id === null ? 14 : 0; return Math.abs(point.x - x) <= aside + more && point.y <= y + 8 + more && point.y >= y - up ? Math.hypot(point.x - x, point.y - y + up / 2) : Infinity; }), least = Math.min(...far);
   return least === Infinity ? null : far.indexOf(least);
 }
