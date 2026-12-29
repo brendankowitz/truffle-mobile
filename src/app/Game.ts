@@ -465,7 +465,7 @@ export class Game {
     const here = this.state?.wild.visit ?? null;
     if (here === null || here.seed === this.#called) return;
     this.#called = here.seed; this.#came = null;
-    if (anyPainted()) offline.keepPlace('wild');
+    if (anyPainted()) offline.keepPlace('wild', `wild-${here.kind}-`);
     if (!isPainted(here.kind)) { this.#came = here.seed; return; }
     void fetchWild(here.kind).then(() => { if (this.#called === here.seed) { this.#came = here.seed; this.#changed(); } }, () => undefined);
   }
