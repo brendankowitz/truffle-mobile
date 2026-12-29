@@ -559,7 +559,7 @@ The pictures are modelled in Python, rendered with Blender and printed like a li
 | `wild.py`, `birds.py` | The wild animals, large, for the camera |
 | `backdrop.py` | What lies behind them, for each place |
 | `canterbury.py`, `farm.py` | North Canterbury, and what stands beside an orchard |
-| `island.py` | A place that the game does not have yet |
+| `manjimup.py`, `bush.py`, `island.py` | Places that the game does not have yet |
 | `bay.py` | The Bay of Plenty: its land, hills and skies, and the old trees and ground |
 | `companions.py` | The five companions and the hired dog, Biscotti: for the hunt, and their portraits |
 | `living.py` | What moves over the orchard: the parts of the skies, clouds, small things in the air, and the companions on a walk |

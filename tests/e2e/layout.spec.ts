@@ -352,8 +352,6 @@ function dryLand(season: number, change: (state: GameState, water: NonNullable<G
 }
 const inDry = (state: () => GameState, then: (page: Page) => Promise<unknown> = () => Promise.resolve()): Go => async (page, more) => { await goOn(page, state(), { ...more, place: 'canterbury', feats: { gisborne: { bestKg: 21, wins: 1 }, plenty: { bestKg: 21, wins: 1 } } }); await then(page); };
 const toWater = async (page: Page): Promise<void> => { await tab(page, 'Farm'); await tap(page, 'water'); };
-/** The place is closed for now, and so are these. `ORCHARDS=all` opens it, for the build as for the tests. */
-const DRY_OPEN = PLACE_IDS.includes('canterbury') || process.env['ORCHARDS'] === 'all';
 const DRY_SCREENS: Readonly<Record<string, readonly [string, Go]>> = {
   'water for sale': ['.water [data-testid=bid]:enabled', inDry(() => dryLand(4), toWater)],
   'water for sale, with an empty pond': ['.water:has-text("The pond is empty.") [data-testid=bid]', inDry(() => dryLand(4, (_, water) => { water.pond = true; }), toWater)],
@@ -366,6 +364,10 @@ const DRY_SCREENS: Readonly<Record<string, readonly [string, Go]>> = {
   'straw, on every block': ['.holding [data-testid=do]:has-text("Straw 8 blocks")', inDry(() => dryLand(5), async (page) => { await toWater(page); await tap(page, 'straw'); await tap(page, 'all'); })],
   'the advice on straw, all of it': ['[data-testid=advice][aria-expanded=true] em:has-text("under straw")', inDry(() => dryLand(13), (page) => tap(page, 'advice'))],
   'the evening of a dry summer': [`${sheet('Evening')} [data-testid=summer]:has-text("had neither")`, inDry(() => dryLand(5, (state, water, planted) => { water.bid = { lots: 1, offer: 1, won: true }; water.lots = 1; water.watered = planted.slice(0, 3); water.straw = planted.slice(3, 5); water.summers.push({ ...DRY, year: 1, offer: 1, asked: 1, lots: 1, watered: 3, straw: 2, thirsty: 5 }); Object.assign(state, { phase: 'evening', sky: 'dry', tale: ['thirst'], cards: ['rest', 'tank'], news: [{ what: 'Straw', amount: -40 }] }); }))],
+  'sheep to buy, for three blocks': [`${sheet('An empty place')} [data-testid=put-sheep]:has-text("Grass is short in dry country.")`, inDry(() => dryLand(8), async (page) => { await page.getByTestId('stand').dispatchEvent('click'); await tap(page, 'place-1'); })],
+  'where the sheep graze, in dry country': [`${sheet('Where shall they graze?')} :text("3 of 3 marked")`, inDry(() => dryLand(8, (state) => { state.farm.places[1] = { what: 'sheep', since: 4 }; }), (page) => tap(page, 'asks'))],
+  'the neighbour who asks for water': [`${sheet(EVENT_WORDS.neighbour.title)} [data-testid=choice-0]`, inDry(() => dryLand(9, (state, water) => { water.lots = 2; water.bid = { lots: 2, offer: 1, won: true }; Object.assign(state, { phase: 'event', event: { id: 'neighbour', step: 'ask', choice: 0, outcome: '', right: false } }); }))],
+  'the Truffle Weeks': [`${sheet(EVENT_WORDS.weeks.title)} [data-testid=choice-0]`, inDry(() => dryLand(23, (state) => { Object.assign(state, { phase: 'event', event: { id: 'weeks', step: 'ask', choice: 0, outcome: '', right: false } }); }))],
   'the ledger, with a winter that counts': [`${sheet('The ledger')} .years i`, inDry(() => dryLand(6, (state) => { state.years = state.years.map((year, at) => ({ ...year, kg: at === 1 ? 31.5 : 12 })); }), (page) => tap(page, 'cash'))],
   'what dry ground knew': [`${sheet('What the ground knew')} [data-testid=summers]`, inDry(() => dryLand(43, (state, _, planted) => { Object.assign(state, { phase: 'over', ending: 'short' }); for (const id of planted) Object.assign(state.blocks[id] ?? {}, { planted: 0, thirsty: true, given: 1, roots: 80 }); }), (page) => tap(page, 'ground'))],
 };
@@ -710,12 +712,12 @@ for (const large of [false, true]) {
   test.describe(large ? 'large text' : 'plain text', () => {
     test.use({ viewport: SIZES[0], contextOptions: { reducedMotion: 'reduce' } });
     for (const name of Object.keys(SCREENS) as (keyof typeof SCREENS)[]) test(name, async ({ page }) => { await show(page, name, { settings: { ...newProfile().settings, large, patient: true } }); await onEach(page, async () => { const found = await faults(page); await proven(page, name); return found; }); });
-    for (const [name, [seen, go]] of Object.entries(DRY_SCREENS)) test(`North Canterbury: ${name}`, async ({ page }) => { test.skip(!DRY_OPEN, 'The place is closed'); await go(page, { settings: { ...newProfile().settings, large, patient: true } }); await expect(page.locator(seen)).toBeVisible(); await onEach(page, async () => { const found = await faults(page); await expect(page.locator(seen)).toBeVisible(); return found; }); });
-    for (const wins of [0, 1]) test(`every card in the middle, the Bay of Plenty ${wins === 0 ? 'locked' : 'open'}`, async ({ page }) => {
-      await lay(page, at('autumn'), { settings: { ...newProfile().settings, large, patient: true }, feats: { gisborne: { bestKg: 21.4, wins } }, stars: { gisborne: ['early'] } });
+    for (const [name, [seen, go]] of Object.entries(DRY_SCREENS)) test(`North Canterbury: ${name}`, async ({ page }) => { await go(page, { settings: { ...newProfile().settings, large, patient: true } }); await expect(page.locator(seen)).toBeVisible(); await onEach(page, async () => { const found = await faults(page); await expect(page.locator(seen)).toBeVisible(); return found; }); });
+    for (const wins of [0, 1]) test(`every card in the middle, the others ${wins === 0 ? 'locked' : 'open'}`, async ({ page }) => {
+      await lay(page, at('autumn'), { settings: { ...newProfile().settings, large, patient: true }, feats: { gisborne: { bestKg: 21.4, wins }, plenty: { bestKg: 35.2, wins } }, stars: { gisborne: ['early'] } });
       await page.goto('./');
-      for (const place of ['gisborne', 'plenty'] as const) {
-        if (place === 'plenty') await page.getByTestId('place-gisborne').press('ArrowRight');
+      for (const [i, place] of PLACE_IDS.entries()) {
+        if (i > 0) await page.getByTestId(`place-${PLACE_IDS[i - 1] ?? ''}`).press('ArrowRight');
         await expect(page.getByTestId(`place-${place}`)).toHaveAttribute('aria-checked', 'true');
         await onEach(page, async () => { const found = await faults(page), box = await page.getByTestId(`place-${place}`).boundingBox(), wide = page.viewportSize()?.width ?? NaN; expect(Math.abs((box?.x ?? NaN) + ((box?.width ?? NaN) - wide) / 2)).toBeLessThan(1.5); return found; });
       }
