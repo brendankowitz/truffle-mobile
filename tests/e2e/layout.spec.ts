@@ -19,16 +19,16 @@ const faults = (page: Page): Promise<string[]> => page.evaluate(() => {
   // What lies over the rest is all that can be used: a sheet, or the advice while it is open, which another tap closes.
   const LEAST = 44, wrong = new Set<string>(), { innerWidth: wide, innerHeight: high } = window, main = document.querySelector('main') ?? document.body;
   const dialogs = [...document.querySelectorAll('.tw :is([role=dialog], [role=alert])')], top = dialogs.at(-1) ?? main.querySelector('[data-testid=advice][aria-expanded=true]') ?? main;
-  /** The blocks as buttons for a screen reader are out of sight on purpose. */
-  const seen = (one: Element): boolean => one.closest('[inert], [aria-hidden=true], [aria-label=Blocks]') === null && one.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && one.getBoundingClientRect().width > 0;
+  /** The blocks as buttons for a screen reader are out of sight on purpose, and so are words for it alone. An orchard's card beside the middle waits to be swiped there: 'every card in the middle' looks at it then. */
+  const seen = (one: Element): boolean => one.closest('[inert], [aria-hidden=true], [aria-label=Blocks], .unseen, .place[aria-checked=false]') === null && one.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && one.getBoundingClientRect().width > 0;
   const nameOf = (one: Element): string => `${one.tagName.toLowerCase()} "${(one.getAttribute('aria-label') ?? one.textContent).trim().replace(/\s+/g, ' ').slice(0, 40)}"`;
   const px = (n: number): string => String(Math.round(n * 10) / 10);
   const parents = (one: Element): Element[] => { const all: Element[] = []; for (let at = one.parentElement; at !== null; at = at.parentElement) all.push(at); return all; };
   /** What a finger cannot scroll. A page can, which would hide that something is out of reach. */
-  const stuck = (one: Element): boolean => { const { overflowX, overflowY } = getComputedStyle(one); return overflowX === 'hidden' || overflowY === 'hidden' || one === document.documentElement; };
+  const stuck = (one: Element): readonly [across: boolean, down: boolean] => { const { overflowX, overflowY } = getComputedStyle(one), page = one === document.documentElement; return [page || overflowX === 'hidden', page || overflowY === 'hidden']; };
   /** Whether it stays where it is, because nothing round it scrolls. */
   const still = (one: Element): boolean => getComputedStyle(one).overflowY !== 'auto';
-  const show = (one: Element): boolean => { one.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' }); let moved = false; for (const at of parents(one)) if (stuck(at) && (at.scrollTop !== 0 || at.scrollLeft !== 0)) { at.scrollTop = 0; at.scrollLeft = 0; moved = true; } return moved; };
+  const show = (one: Element): boolean => { one.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' }); let moved = false; for (const at of parents(one)) { const [across, down] = stuck(at); if (across && at.scrollLeft !== 0) { at.scrollLeft = 0; moved = true; } if (down && at.scrollTop !== 0) { at.scrollTop = 0; moved = true; } } return moved; };
   /** The part of the screen in which something can be seen, after whatever is round it has cut off the rest. */
   const windowOf = (one: Element): { left: number; right: number; top: number; bottom: number } => {
     const view = { left: 0, right: wide, top: 0, bottom: high };
@@ -79,7 +79,7 @@ const faults = (page: Page): Promise<string[]> => page.evaluate(() => {
     const { left, right, top: above, bottom } = one.getBoundingClientRect(), { overflowX, overflowY } = getComputedStyle(one);
     if (left < -1 || right > wide + 1) wrong.add(`wider than the screen: ${nameOf(one)} from ${px(left)} to ${px(right)}`);
     if (overflowY === 'auto' && parents(one).every(still) && (above < -1 || bottom > high + 1)) wrong.add(`leaves the screen: ${nameOf(one)} from ${px(above)} to ${px(bottom)}`);
-    if ((overflowX !== 'visible' || overflowY !== 'visible') && one.scrollWidth > one.clientWidth + 1 && one !== main) wrong.add(`scrolls sideways: ${nameOf(one)}, ${one.scrollWidth} in ${one.clientWidth}`);
+    if ((overflowX !== 'visible' || overflowY !== 'visible') && one.scrollWidth > one.clientWidth + 1 && one !== main && !one.matches('.places')) wrong.add(`scrolls sideways: ${nameOf(one)}, ${one.scrollWidth} in ${one.clientWidth}`);
   }
   return [...wrong];
 });
@@ -495,6 +495,15 @@ for (const large of [false, true]) {
   test.describe(large ? 'large text' : 'plain text', () => {
     test.use({ viewport: SIZES[0], contextOptions: { reducedMotion: 'reduce' } });
     for (const name of Object.keys(SCREENS) as (keyof typeof SCREENS)[]) test(name, async ({ page }) => { await show(page, name, { settings: { ...newProfile().settings, large, patient: true } }); await onEach(page, async () => { const found = await faults(page); await proven(page, name); return found; }); });
+    for (const wins of [0, 1]) test(`every card in the middle, the Bay of Plenty ${wins === 0 ? 'locked' : 'open'}`, async ({ page }) => {
+      await lay(page, at('autumn'), { settings: { ...newProfile().settings, large, patient: true }, feats: { gisborne: { bestKg: 21.4, wins } } });
+      await page.goto('./');
+      for (const place of ['gisborne', 'plenty'] as const) {
+        if (place === 'plenty') await page.getByTestId('place-gisborne').press('ArrowRight');
+        await expect(page.getByTestId(`place-${place}`)).toHaveAttribute('aria-checked', 'true');
+        await onEach(page, async () => { const found = await faults(page), box = await page.getByTestId(`place-${place}`).boundingBox(), wide = page.viewportSize()?.width ?? NaN; expect(Math.abs((box?.x ?? NaN) + ((box?.width ?? NaN) - wide) / 2)).toBeLessThan(1.5); return found; });
+      }
+    });
     for (const name of ['planting', 'where to start looking'] as const) for (const size of SIZES) for (const side of SIDES) test(`every block is large enough for a thumb: ${name}, ${size.width}x${size.height}, ${side[0]}`, async ({ page }) => {
       await page.setViewportSize(size);
       await show(page, name, { settings: { ...newProfile().settings, large } });
