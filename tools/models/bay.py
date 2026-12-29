@@ -124,7 +124,7 @@ def tile(out, season):
 
 # What stands on each of the five places of a block: a living tree or a dead one, by its size, a stump or nothing.
 OLD = {
-    'hazel': [['stump', None, .46, None, None], [.66, None, 'dead', .50, None], [.80, .56, None, .72, .60], [.74, .82, .64, .78, .70]],
+    'hazel': [['stump', None, .46, None, None], [.66, None, 'dead', None, .50], [.80, .56, None, .72, .60], [.74, .82, .64, .78, .70]],
     'oak': [[None, 'stump', None, None, .48], [None, None, .86, 'stump', None], [.78, 'dead', None, None, .70], [.72, None, .82, .62, .66]],
 }
 def old(out, name):
@@ -143,7 +143,7 @@ def old(out, name):
 
 # The sky above and below, the far and the near forest, pasture, mist, and how much of it there is.
 SKIES = {
-    'spring': ('#c9d3ce', '#eceee3', '#a3bbb0', '#557b56', '#b3c476', '#d8e6f0', 1), 'summer': ('#bcd8dc', '#f0eed6', '#8fb09a', '#5d8456', '#b9c472', '#eaf0ea', .35),
+    'spring': ('#c9d3ce', '#eceee3', '#a3bbb0', '#557b56', '#b3c476', '#dae4e9', 1), 'summer': ('#bcd8dc', '#f0eed6', '#8fb09a', '#5d8456', '#b9c472', '#eaf0ea', .35),
     'autumn': ('#d3d5c6', '#f0e9d6', '#a5b5a2', '#5f7a50', '#c0b96e', '#dde6ec', .8), 'winter': ('#bccad2', '#e8ebea', '#a2b4b6', '#54706a', '#a9b68a', '#d8e4ee', .9),
 }
 def sky(out, season):
@@ -168,6 +168,8 @@ def sky(out, season):
         # The mist is cut like all the rest: in strokes that lie level.
         depth = (60, 78, 150)[i] * (.80, .85, 1.25)[i] * (1.8 - .8 * much); veil = smooth(.30, .70, below / depth + np.sin((yy + wob * 20) * math.tau / 13) * .16 + wob * .22 - .10)[..., None] * (.92, .88, .62)[i] * much
         body = body * (1 - veil) + white * veil
+        # Where nothing shines through, it has strokes of its own, or it would look like water.
+        if much == 1: body = body * (1 - .11 * veil * smooth(.35, .75, np.sin((yy + xx * .06 + wob * 34) * math.tau / 19) + wob * .5)[..., None])
         edge = (ink_ * .45 + wood * .55, ink_ * .75 + wood * .25, ink_)[i]
         hills = over(over(hills, body, smooth(-1, 1, below)), edge, smooth(3.4, 1.3, np.abs(below)) * (.55, .8, 1)[i])
     save(f'{out}/plenty-hills-{season}.png', over(hills, np.array(rgb('#dfe3cc')), smooth(760, 1150, yy)))
