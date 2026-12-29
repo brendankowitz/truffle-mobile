@@ -1,6 +1,6 @@
 # Side jobs, story events and stars
 
-What fills the years before the first truffle. [The measurements](pace.md) show how empty they are. The owner agreed on 29 December 2026 to about twenty story events, three stars for an orchard, and animals and wishes as small aims, and asked for side jobs that earn a little while the truffles grow. Nothing of it is built. The amounts below were played by simulated players, not by people.
+What fills the years before the first truffle. [The measurements](pace.md) show how empty they are. The owner agreed on 29 December 2026 to about twenty story events, three stars for an orchard, and animals and wishes as small aims, and asked for side jobs that earn a little while the truffles grow: first pictures of animals, then bee hives, a farm stand and hens. Nothing of it is built. The amounts below were played by simulated players, not by people.
 
 ## The photograph
 
@@ -114,3 +114,148 @@ An animal comes 1.4 times a year up to year 4. All six kinds are met in nearly e
 7. The still version and the running one give the same marks for the same choices.
 8. Every moment of every kind has words.
 9. The wins of the learner and the careful player rise by no more than 3 points through pictures alone.
+
+## The small farm
+
+**In one sentence:** a stand by the gate, bee hives and a coop with three hens, each bought when you like, and one thing to decide each season.
+
+The stand is the middle of it: honey, eggs and the pictures (as postcards) are all sold there. Nothing here is needed to win, and nothing goes wrong for whoever leaves it alone. Animals are never lost: a hive can be weak for a year, an egg can go missing, and that is the worst.
+
+### The three things
+
+| | Price | What it does | Left alone |
+|---|---|---|---|
+| **The stand** | $150 | Sells what there is. Without it, no hives and no coop. Once there are pictures, it also sells a few postcards, $5 to $20 a season | Sells at four fifths of the price |
+| **The hives** | $300 for the first, $250 for a second, $40 for each box more. Two hives of three boxes at most | Five jars of honey a box in a good summer, $8 a jar, $10 in winter | No new boxes, and a careful harvest of three frames. When it is crowded, half of the bees may move out |
+| **The coop** | $150, three hens | Eggs, about $100 a year | The hens stay in their run, and the eggs are there |
+
+They can be bought from the spring of year 1, in the Farm tab, or by a tap on the empty place by the gate once the stand is there. **Buying and looking after cost no labour.** I tried one labour for each thing bought: it cost the learner in the Bay about 3 points of winning, because labour is what is short there in the first years. Without it nothing is lost, in the Bay either, and the small farm need not start later there.
+
+### One question a season
+
+| Season | The question | Why it is one |
+|---|---|---|
+| **Spring** | The hive is crowded (seven springs in ten, if it is strong). A box more, a second hive, or let them be? | Money now for honey later. Let them be, and half of the bees may leave: half the honey this summer |
+| **Summer** | The honey harvest: which frames to take, and how many to leave? | Taking more than five of the eight gives more today, and half as much next year |
+| **Autumn** | What goes on the shelf, and what is kept for the winter? | Honey pays a quarter more in winter, but no more than 25 jars are sold in a season |
+| **Winter** | Nothing. What was kept is sold | The hunts are here |
+| **Any quiet season but winter** | Let the hens out for a day? | If you go and look for the eggs, up to a third more. If you do not, a third less |
+
+- **At most one hand game a season:** an animal to photograph, or the honey, or the eggs, in that order. So the eggs are for the seasons in which nothing else is there.
+- The question stands as a line above the jobs, and a tap on the thing itself opens the same card. Unanswered, it is gone at the end of the season, and the thing runs by itself.
+- **Hives are patient, hens are daily.** What you leave the bees comes back next year. Eggs do not keep.
+- The hens do nothing to the truffles, neither good nor bad. I found one grower whose [poultry "help with insect control"](https://edibleblueridge.com/buried-treasure-uncovering-virginias-newest-cash-crop-truffles/) in a truffle orchard, and nothing at all about scratching, roots or droppings. So the game claims nothing.
+
+### The honey harvest
+
+Eight frames hang in a row. You draw one up with the thumb, look at it, and take it or let it down again. No clock runs.
+
+- **Four, five or six of the eight are ripe,** and it can be seen: a ripe frame is closed with wax nearly all over. An open one is still thin honey, and counts half.
+- **Leave at least three** for the bees' winter. The card says so before the first frame is taken.
+- One harvest for all hives, once a year.
+
+| Player | Honey, of a full harvest | Next year's strength |
+|---|---|---|
+| Looks, takes the ripe ones, five at most | 93% | Full |
+| Takes any five | 81% | Full |
+| Takes every ripe one | 100% | Half in one year of three |
+| Takes all eight | 130% | Half |
+| Lets it run by itself | 60% | Full |
+
+*For everybody:* each frame has a line that is read out ("Frame three. Closed nearly all over"), and two buttons, "Take" and "Leave", do the same as the swipe. There is no running version, so none is needed for "calm".
+
+### Looking for the eggs
+
+Twelve tufts of grass, and four eggs under them. Where a hen has sat, the grass is pressed flat. Six tries, no clock, and what was not found stays where it is. Each egg found is a quarter of the way from a third less to a third more. It is the lightest thing in the game, and the first to drop if there is too much. In the simulation all four are always found. *For everybody:* the tufts are buttons with words: "Pressed flat", "Standing".
+
+### What it brings
+
+1,000 runs each. "Together" means looked after well, with all eggs found.
+
+| | Nothing | Stand and hives | Stand and coop | All three | All three, left alone | All three, and patient pictures |
+|---|---|---|---|---|---|---|
+| Comes in, whole run | $0 | $1,426 | $1,255 | $2,591 | $934 | $4,207 |
+| Was paid for it | $0 | $853 | $300 | $1,002 | $600 | $1,003 |
+| Learner, Gisborne: wins, Lifeline | 64%, 4% | 65%, 4% | 66%, 2% | 66%, 2% | 65%, 4% | 68%, 0% |
+| Careful, Gisborne: wins, Lifeline | 91%, 14% | 91%, 13% | 90%, 10% | 91%, 10% | 91%, 13% | 92%, 5% |
+| Learner, Bay: wins | 49% | 48% | 49% | 48% | 48% | 49% |
+| Tester, Bay: wins | 70% | 70% | 70% | 70% | 70% | 70% |
+
+- Everything together leaves about $3,200 in ten years, next to the $27,000 to $52,000 that a single winter in years 8 to 10 is worth ([measured](pace.md#what-was-measured)). **Nobody wins by it, and it helps the learner by 4 points at the most.** That is one point more than I set for pictures alone. If it is too much, eggs at three quarters is the first thing to turn.
+- In the thin years 1 to 4 it brings $407 to $448 a year with the pictures, before what it costs. A day in town brings $150 for one labour.
+- Whoever takes all the honey every summer earns $1,391 instead of $2,591: a weak hive is never crowded, so it never grows. Patience pays, and greed is no disaster.
+- With half as much money again for honey and eggs ($3,966 instead of $2,591) the learner came to 70% with the pictures. That was too much.
+- Two hives are enough. A third needs more places on the land and more jars than anybody buys.
+
+### Does it cure the dull years?
+
+- **Of the 15 dead seasons, 12 now hold one thing to decide, and 13 with the pictures.** The rest are mostly winters without fruit. They are for the wishes and the events.
+- **Taps:** about 28 a year for the farm, 5 more for the pictures. The most in one season is 13, in the spring in which all is bought. A quiet season has 6 to 15 taps today, so it would come to about 17 to 26: as many as a winter with hunts. That is the limit, and I would add nothing more. Reckoned from the buttons, not watched. In winter the farm adds two at most.
+- **Is it still a truffle game?** Yes, as long as three things hold: the farm has one line on the screen and not three, it earns less in ten years than one good winter, and nothing on it has to be done. A fourth thing beside these three would break the first.
+
+### What is true
+
+| In the game | Source |
+|---|---|
+| A swarm may leave in spring, less often late in summer. About 25 kg of honey is left to the bees for winter. Honey is taken in late summer | [Waikato beekeepers' calendar](https://waikatobeekeepers.org.nz/bee-information/beekeeping-calendar) |
+| A frame is ripe when about 80 percent of it is closed. Thin honey may ferment | [Dummies](https://www.dummies.com/article/home-auto-hobbies/hobby-farming/beekeeping/how-to-know-when-to-harvest-honey-from-your-beehive-188377) |
+| Whoever sells honey must meet the Food Act and have it tested | [Our Way of Life](https://ourwayoflife.co.nz/honey-making-rules-and-regulations-5-important-things-to-know-if-you-want-to-sell-honey-in-new-zealand/) |
+| Hazel is pollinated by the wind. Bees take some of its pollen. **So the hives do nothing for the crop, and no card may say so** | [Countryfile](https://www.countryfile.com/wildlife/trees-plants/hazel) |
+| Hens lay less when the days are short | [University of Arizona](https://extension.arizona.edu/publication/nine-common-reasons-your-hens-arent-laying) |
+| In New Zealand many hens stop from March to June while they moult, and begin again in July or August | [Our Way of Life](https://ourwayoflife.co.nz/8-practical-things-to-consider-before-selling-eggs-for-profit/) |
+| Up to 100 hens, eggs may be sold straight to whoever eats them without a food safety programme of one's own. To a shop or a restaurant they may not | [Timaru council](https://www.timaru.govt.nz/__data/assets/pdf_file/0006/839130/Selling-Eggs-Exemption-Info.pdf) (extract) |
+
+- **So the eggs are sold at the gate only, and never to the chef.** Honey may go there.
+- Just "honey", never the name of a plant. I found no source for what bees fly to near Gisborne or in the Bay.
+- Every beekeeper and every place with hives must be registered (extract, council pages). The card for the first hive can say "registered, as the law asks". It costs nothing in the game.
+- The prices, the number of jars and all chances are ours. The Almanac says so, as it does for the other numbers. Real hives give far more than five jars a box.
+- The season card "Honey at the gate" ($160 now) belongs to somebody else's bees. Once the player has hives, it is not drawn any more.
+
+### The numbers to build
+
+```ts
+export const FARM = {
+  from: 4,                                         // the spring of year 1, as a season counted from 0
+  stand: 150, coop: 150, hive: [300, 250], box: 40, boxes: 3,   // boxes for each hive
+  // Honey: jars a box with five ripe frames, by the summer's sky, and what sells in a season.
+  jars: 5, dry: 0.7, wet: 0.6, honey: 8, winterHoney: 10, sold: 25,
+  frames: 8, ripe: [4, 5, 6], open: 0.5, leave: 3, itself: 3,
+  // A strong hive is crowded this often in spring, and swarms this often if it is let be. Weak is half, for a year.
+  crowded: 0.7, swarms: 0.5, weak: 0.5,
+  // Eggs a season in dollars, from spring on, and what a day out does to them: nothing found to all found.
+  eggs: [40, 30, 15, 15], out: [0.7, 1.3],
+  alone: 0.8, card: 5,                             // a price at the stand that nobody looks after, and a postcard for each mark
+};
+```
+
+| Where | What | Size |
+|---|---|---|
+| `src/game/farm.ts`, new | `FARM`, and what a season does to it: pure functions, chances by `roll(state)` | Middle |
+| `src/game/state.ts` | `farm`: what is there, boxes, strength, jars, the season's question and its answer | Small |
+| `src/game/step.ts` | Three commands: `buy`, `harvest` (which frames) and `shelf` (what is kept). `hens` for a day out and the tufts lifted. The rules know which frames are ripe, the app only sends the choice | Middle |
+| `src/progress` | A higher `VERSION`. An older save has no farm, and can buy one at once | Small |
+| `src/render`, app | Three things on the land, one card, two hand games | Large |
+
+**The tests that must hold:**
+
+1. Nobody has to: a run in which the farm is never bought is the same, seed for seed, as one without the rule. So its chances are rolled only when something is there.
+2. Every season asks at most one farm question and opens at most one hand game, over 1,000 runs.
+3. All eight frames never pay more over three years than the ripe ones, five at most.
+4. Every frame that is ripe looks and reads as ripe.
+5. Left alone, no jar, hive or hen is ever lost, and money never goes down through the farm.
+6. A question never blocks "End season".
+7. The learner and the careful player win at most 5 points more with all three and the pictures, and the tester in the Bay moves by at most 1.
+8. The farm brings less in ten years than the best winter of the careful player.
+
+### What has to be drawn
+
+The strip outside the fence **in front on the right, from the gate towards the caravan, is empty,** and the companion never goes there: out of the gate it turns left. All three fit on it and cover no block and no button. From the gate: the stand, then the coop, then the hives, the furthest from the path. A thing on the land is small for a thumb, so the line above the jobs does the same.
+
+| | Pictures |
+|---|---|
+| Stand | Empty and full. On it, each by itself: jars, a bowl of eggs, postcards. A lantern in winter, if there is time |
+| Hives | One box, two, three. Bees as fine dots by the canvas, few in winter and still with "calm" |
+| Coop | One. Two or three hens that peck and take a few steps on their own patch, still with "calm" |
+| Close up | A frame of honey, closed, half closed and open. A tuft of grass, standing and pressed flat. An egg |
+
+A fourth place on the strip stays free for later.

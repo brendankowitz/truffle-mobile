@@ -4,7 +4,7 @@ A plan. Nothing of it is built. The questions were: how do we stop people being 
 
 **In short:** the suspicion is right, and it can be measured. At Gisborne there are 15 seasons in a row, from the spring of year 1 to the autumn of year 4, in which it makes almost no difference what the player does, and nothing asks them anything until the pigs come. **Animals alone will not cure that.** They give something to look at. What is missing is something to decide and something to look forward to. [The design](../functional-design.md) saw it coming: "Quiet seasons run short; each has a choice, omen or project". The game has the first part of that, and hardly the second.
 
-**Build first:** a project for the waiting years, visitors that ask something, and three stars for an orchard.
+**Build first:** a small farm beside the orchard, visitors to photograph, and three stars for an orchard. This page says why. How the first two work, with their numbers, is in [Side jobs](side-jobs.md).
 
 ## What was measured
 
@@ -56,8 +56,8 @@ The effect is my judgement from the measurements above, and not itself measured.
 
 | | What | Dull stretches | Second run | Size |
 |---|---|---|---|---|
-| **1** | **A project for the waiting years** | **Large** | Some: three to choose from | Middle |
-| **2** | **Visitors with a question,** and their page in the Almanac | **Large** | Some: not all come in one run | Middle |
+| **1** | **A project for the waiting years:** the small farm | **Large** | Some: three things to buy, or not | Large |
+| **2** | **Visitors to photograph,** and their page in the Almanac | **Large** | Some: not all come in one run | Middle |
 | **3** | **Three stars for an orchard** | Some | **Large** | Small |
 | 4 | Wishes from the people: one or two open at a time, so that one is always nearly done. Dr Pip wants three blocks tested, Ms Okafor a year without a new loan | Large, also in the Bay | Some | Middle, most of it words |
 | 5 | Trees that grow every year. The canvas draws them a little larger each spring, by age and place only, so that it gives nothing away. No new art | Some | None | Small |
@@ -70,61 +70,55 @@ Number 5 is so small that it can go along with any of the first three. Number 8 
 
 ## The first three
 
-### 1. One project for the waiting years
+### 1. A small farm for the waiting years
 
-In the spring of year 1 the player picks one of three and builds it over that year: one labour and $150 a season. It stands on the picture from the first day, a little further each season.
+A stand by the gate, hives and a coop, each bought when the player likes, with one question a season. [All of it](side-jobs.md#the-small-farm). My first idea was one project out of three: hives, a row of shelter trees, or a path for visitors. The owner liked the hives and asked for more of that kind, so the trees and the path are dropped.
 
-| Project | What it gives afterwards |
-|---|---|
-| **Hives** by the gate | $200 each autumn |
-| **A row of shelter trees** | A gale costs half as much |
-| **A path for visitors** | One more tour a season, once there are truffles |
+*It worked if:* at least 12 of the 15 dead seasons hold something to decide. In the simulation it is 12, and 13 with the pictures.
 
-*It worked if:* doing nothing in a season of year 1 costs at least twice what it costs now, and each of the three is best for some way of playing.
+### 2. A visitor, about once or twice a year
 
-### 2. A visitor with a question, about one a year
+An animal is there when a season opens. Whoever taps it may take [one picture](side-jobs.md#the-photograph), which is paid for and stays in the Almanac. Whoever does not has lost nothing: it is gone next season. It never comes two seasons running, and never in a season with an event.
 
-An animal is there when a season opens. Whoever taps it gets a card with two answers. Whoever does not has lost nothing: it is gone next season. Each kind comes once a run, never two seasons running, and never in a season with an event.
+A few visitors make no sense as a picture. They ask something instead:
 
 | | Example | The choice |
 |---|---|---|
-| **A hint** | A fantail follows whoever works. It [takes the insects that people stir up](https://www.doc.govt.nz/nature/native-animals/birds/birds-a-z/fantail-piwakawaka) | Work along with it (1 labour) and learn how dry one block is, or watch it |
-| **A nuisance** | Pūkeko among the young trees. They [pull up young plants](https://kvh.org.nz/newsroom/problem-pukeko) | Walk them off (1 labour), or pay $50 for guards |
-| **A gift** | A swarm of bees in the hedge | A neighbour takes it for $100, or it goes to your own hives |
-| **Company** | A ruru calls at dusk. It [hunts large insects by night](https://www.nzbirdsonline.org.nz/species/morepork) | Stay up and listen with your dog, which trusts you a little more, or sleep |
+| **A nuisance** | Pūkeko among the young trees. They [pull up young plants](https://kvh.org.nz/newsroom/problem-pukeko) (extract) | Walk them off (1 labour), or pay $50 for guards |
+| **A gift** | A swarm of bees in the hedge. They are [best left alone until a beekeeper comes](https://apinz.org.nz/swarm-collection/) | The beekeeper takes it and leaves $100, or it moves into a hive of yours that has room |
 
-What the fantail shows is made up, and its card says so. The page on pūkeko did not open for me; I have it from a search result, so it is to be read before the fact goes into the game. The bees have no source yet. The page in the Almanac has a place for each visitor of that orchard, filled when it is seen, also without a tap, with one true sentence and its source. Who comes and how they look is for the page on visitors (`visitors.md`). *It worked if:* no more than three seasons in a row are without anything new, cards aside.
+Who comes and how they look is for the page on visitors (`visitors.md`). *It worked if:* no more than three seasons in a row are without anything new, cards aside.
 
 ### 3. Three stars for an orchard
 
-Winning stays as it is and opens the next place. The stars are extra, and each is kept for good once it is won, so nobody needs all three in one run. For Gisborne:
+Winning stays as it is and opens the next place. The stars are extra, and each is kept for good once it is won, so nobody needs all three in one run. Decided:
 
-| Star | What for | Careful player | Careful, only ten blocks | Learner |
-|---|---|---|---|---|
-| **Early** | Won by year 8 | 25% | 31% | 1% |
-| **Full** | 50 kg in one winter | 61% | 25% | 2% |
-| **Small** | Won with no more than ten blocks planted | Never | 94% | Not measured |
+| Star | Gisborne | Careful player | The Bay of Plenty | Careful player | Careful, with a dog |
+|---|---|---|---|---|---|
+| **Early** | Won by year 8 | 25% | Won by year 7 | 20% | 41% |
+| **Full** | 50 kg in one winter | 61% | 35 kg in one winter | 38% | 74% |
+| **Small** | Won with no more than ten blocks | 94%, if that is the plan | Won with no more than five | 74% | 94% |
 
-Full and Small pull against each other, and that is the point: the second run is played in another way. 600 runs each. *Size:* small. Best results per place in the profile, a line on the end card, three marks at the gate. *It worked if:* people who have won Gisborne start it again. That needs people to ask.
+A block counts for Small once it is worked on: limed, tended, given spores or cleared. Full counts without a win. Gisborne: 600 runs each, by me. The Bay: 400 orchards, measured by whoever builds the stars. At Gisborne, Full and Small pull against each other, and that is the point: with ten blocks only 25% reach Full. The second run is played in another way. *It worked if:* people who have won Gisborne start it again. That needs people to ask.
 
 ## What it would do to the balance
 
-1,000 runs each. The projects are played as the hives. Visits are played as $100 or $200 in about three of ten seasons, and a quarter of them cost half as much.
+1,000 runs each, the farm well looked after and the pictures taken with patience. More in [Side jobs](side-jobs.md#what-it-brings-1).
 
-| | Learner, Gisborne: wins, Lifeline | Careful, Gisborne: wins, Lifeline | Careful, Bay: wins |
-|---|---|---|---|
-| Now | 64%, 4% | 91%, 14% | 70% |
-| Visits, $100 | 65%, 2% | 90%, 10% | 70% |
-| Hives, $200 a year | 66%, 2% | 90%, 10% | 68% |
-| Both | 67%, 2% | 91%, 8% | 68% |
+| | Learner, Gisborne: wins, Lifeline | Careful, Gisborne: wins, Lifeline | Learner, Bay: wins | Tester, Bay: wins |
+|---|---|---|---|---|
+| Now | 64%, 4% | 91%, 14% | 49% | 70% |
+| Pictures | 66%, 2% | 91%, 9% | 49% | 70% |
+| The small farm | 66%, 2% | 91%, 10% | 48% | 70% |
+| Both | 68%, 0% | 92%, 5% | 49% | 70% |
 
-So Gisborne hardly moves, but the Lifeline gets rarer, by about 4 to 6 points for the careful one. If that should not be, the hives give less. **In the Bay the project costs 2 points,** I think because labour is short there in year 1. There it starts in year 2, or is left out at first. That is not measured, and neither are the shelter trees and the path.
+So the places stay as hard as they are, and the Lifeline gets rarer, which is agreed. An earlier trial, in which the project cost labour in year 1, took 2 points from the Bay. So nothing on the farm costs labour, and it need not start later there.
 
 ## What it needs
 
-- **In `src/game`:** the project and the visitor as data in the state (`project`, `visitor`, and the ones that came), with chances by `roll(state)`. Two commands: one to start a project, one to answer a visitor. The rolls shift the luck of every seed, so the saved runs in the tests have to be made again.
+- **In `src/game`:** the farm and the visitor as data in the state, with chances by `roll(state)`. [Side jobs](side-jobs.md) has the commands. The rolls shift the luck of every seed, so the saved runs in the tests have to be made again.
 - **In `src/render`:** the growth, and all visitors that only look nice and ask nothing. These use the canvas's own chance and never touch the state.
-- **In the save:** the new fields, the stars and the visitors seen, a higher `VERSION`, and values for older saves. A run that is under way gets no project and no visitors from the past.
+- **In the save:** the new fields, the stars and the visitors seen, a higher `VERSION`, and values for older saves. A run that is under way gets no visitors from the past, and may buy the farm at once.
 - **A visitor never covers a button,** stays clear of the blocks' own signs (flies, rings), and can also be reached without the picture, as a line above the jobs, for whoever plays with a screen reader.
 - **Not to be done:** rewards for days in a row, reminders, anything that is only to be had by looking in often.
 
