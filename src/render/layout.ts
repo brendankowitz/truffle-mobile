@@ -62,8 +62,8 @@ export const BACK_TO_FRONT: readonly number[] = Array.from({ length: BLOCKS }, (
 export const nameOf = (id: number): string => `${'ABCDE'[Math.floor(id / ACROSS)] ?? '?'}${(id % ACROSS) + 1}`;
 /** How large a wild animal is on the land, which is also what a finger has to hit, and how high its name is above it. Both in pixels of the screen. */
 export const PERCH = { size: 50, name: 26 } as const;
-/** The post that holds up the branch of a bird: how wide it is, how far its foot is in front of the bird's place, and how far up behind the branch it goes. In pixels of the screen, and all of it on the grass. */
-export const POST = { wide: 12, foot: 11, under: 4 } as const;
+/** The post that holds up the branch of a bird: how wide it is, how far its foot is in front of the bird's place, and how far its top is behind it, where the branch lies across. The bird is drawn a little lower with it than what a finger hits. In pixels of the screen, as 4 by 5 like its picture, and all of it on the grass. */
+export const POST = { wide: 14, foot: 11, under: 6.5, drop: 4 } as const;
 /** Where its feet are on the screen: on the grass behind the blocks, as far to the left as the screen shows it and as the grass has room for a post, and never so that it covers a block. Null while there is no land to see. */
 export function perchOf(room: Room): Point | null {
   const { x, y, scale } = fitOf(room), half = PERCH.size / 2, [backX = 0, backY = 0] = GRASS, leftX = GRASS[6] ?? 0, leftY = GRASS[7] ?? 0;

@@ -55,7 +55,8 @@ it.each([[360, 640], [390, 844], [430, 932], [806, 900], [820, 1180], [1000, 700
   // The post under a branch stands on the grass from top to bottom, and in front of no block. More is covered nowhere in the game than leaves 200 free.
   if (room.h - room.top - room.bottom < 180) return;
   const corners = GRASS.flatMap((along, i) => (i % 2 === 0 ? [{ x: along, y: GRASS[i + 1] ?? 0 }] : [])), onGrass = (at: { x: number; y: number }): boolean => corners.every((from, i) => { const to = corners[(i + 1) % corners.length] ?? from; return (to.x - from.x) * (at.y - from.y) - (to.y - from.y) * (at.x - from.x) > 0; });
-  for (const side of [-POST.wide / 2, 0, POST.wide / 2]) for (const down of [-POST.under, 0, POST.foot]) { const at = { x: (x + side - midX) / scale, y: (y + down - midY) / scale }; expect(onGrass(at), `${side} ${down}`).toBe(true); expect(blockAt(at)).toBeNull(); }
+  // Its outline in shares of its picture, which is round at the top.
+  for (const [side, down] of [[0.5, 0], [0.2, 0.083], [0.8, 0.083], [0.13, 0.17], [0.87, 0.17], [0, 0.67], [1, 0.67], [0.2, 0.92], [0.8, 0.92], [0.5, 1]] as const) { const at = { x: (x + (side - 0.5) * POST.wide - midX) / scale, y: (y - POST.under + down * (POST.foot + POST.under) - midY) / scale }; expect(onGrass(at), `${side} ${down}`).toBe(true); expect(blockAt(at)).toBeNull(); }
 });
 it.each([[0, 0], [0, 844], [390, 0], [-1, 844]])('no animal has a place on a screen of %i by %i, unless there is land on it', (w, h) => {
   for (const near of [true, false]) { const room = { w, h, top: 90, bottom: 300, near }, at = perchOf(room); expect(at === null).toBe(!(fitOf(room).scale > 0)); if (at !== null) expect([at.x, at.y].every(Number.isFinite)).toBe(true); }
