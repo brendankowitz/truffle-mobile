@@ -2,6 +2,7 @@
 import { SEASONS, yearOf, type Season } from '@game/content';
 import { ageOf, isFound, isUntouched } from '@game/ground';
 import type { Block, GameState } from '@game/state';
+import { isParched } from '@game/water';
 import frames from '../../design/art/frames.json';
 
 /** What a trimmed picture lost: where it lay in its frame, and how big that frame was. */
@@ -34,8 +35,6 @@ export function growthOf(block: Block, season: number): number {
   const age = ageOf(block, season), { from, steps } = GROWTH[sizeOf(block, season)] ?? { from: 0, steps: [] }, own = 1 - ((block.id * 7) % 5) * 0.01;
   return own * (isFound(block) ? 0.88 + 0.012 * Math.min(10, age - ageOf(block, 0)) : steps[Math.min(age - from, steps.length - 1)] ?? 1);
 }
-/** Whether last summer left a block dry, where water is bought. It is to be seen until the next spring. */
-export const isParched = ({ water, season }: Pick<GameState, 'water' | 'season'>, { tree, thirsty }: Block): boolean => water !== null && tree !== null && thirsty && water.summers.at(-1)?.year === yearOf(season);
 /** What lies on a block where water is bought: straw, or earth that has cracked. */
 export const coverOf = (state: Pick<GameState, 'water' | 'season'>, block: Block): string | null => (state.water?.straw.includes(block.id) === true && block.tree !== null ? 'tile-straw' : isParched(state, block) ? 'tile-dry' : null);
 export function tileOf(block: Block, season: number): string | null {

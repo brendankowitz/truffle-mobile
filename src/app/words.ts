@@ -5,7 +5,7 @@ import { ageOf, isFound } from '@game/ground';
 import type { Moment } from '@game/photo';
 import { workedOn, type Star } from '@game/stars';
 import type { Block, Crop, GameState } from '@game/state';
-import { isParched } from '@render/framed';
+import { isParched } from '@game/water';
 import { limeOn } from '@render/layout';
 import { KIND_WORDS } from '../story/visits';
 import type { Work } from './works';

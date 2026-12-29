@@ -3,9 +3,10 @@ import { Container, Graphics, GraphicsContext, Rectangle, type Renderer, Sprite,
 import { ALONG, seasonOf, type Season } from '@game/content';
 import { expectedPh } from '@game/ground';
 import type { Block, GameState } from '@game/state';
+import { isParched } from '@game/water';
 import type { Art } from './art';
 import { Heavens } from './Heavens';
-import { coverOf, growthOf, isParched, isWild, sizeOf, tileOf, treeOf, wildLand } from './framed';
+import { coverOf, growthOf, isWild, sizeOf, tileOf, treeOf, wildLand } from './framed';
 import { BACK_TO_FRONT, fitOf, goesUnder, HALF, limeOn, perchOf, placeOf, rootsOf, type Perch, type Point, type Room } from './layout';
 import { Life, type Moment } from './life';
 import { Passing } from './Passing';

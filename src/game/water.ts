@@ -95,3 +95,5 @@ export function closeWater(state: GameState): void {
   water.summers.push({ year: yearOf(season), outlook, low: isLow(water), offer: offered?.offer ?? null, asked: offered?.lots ?? 0, lots: water.lots, tanker, pond: water.full, dry: sky === 'dry', watered: watered.filter((id) => state.blocks[id]?.tree != null).length, straw: straw.filter((id) => state.blocks[id]?.tree != null).length, thirsty: trees.filter(({ thirsty }) => thirsty).length });
   water.dry = sky === 'dry' ? water.dry + 1 : 0; water.full = false;
 }
+/** Whether last summer left a block dry, where water is bought. It is to be seen until the next spring. */
+export const isParched = ({ water, season }: Pick<GameState, 'water' | 'season'>, { tree, thirsty }: Block): boolean => water !== null && tree !== null && thirsty && water.summers.at(-1)?.year === yearOf(season);
