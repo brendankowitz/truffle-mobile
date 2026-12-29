@@ -463,6 +463,12 @@ for (const large of [false, true]) for (const [width, height] of [[320, 568], [3
   await touch(animal); await expect(page.locator(sheet('A pūkeko'))).toBeVisible(); await tap(page, 'let-be'); await expect(animal).toBeFocused();
 });
 
+for (const place of ['gisborne', 'plenty'] as const) test(`the loan keeps within the header on the narrowest screen, with large text: ${place}`, async ({ page }) => {
+  const run = place === 'gisborne' ? at('young') : newGame(5, undefined, 'plenty'); Object.assign(run, { loan: 30_000, bestKg: 19.9 }); run.wild.visit = null;
+  await page.setViewportSize({ width: 320, height: 568 }); await goOn(page, run, { settings: { ...newProfile().settings, large: true }, feats: { gisborne: { bestKg: 21, wins: 1 } } });
+  expect(await page.locator('.aim').evaluate((aim) => (aim.lastElementChild?.getBoundingClientRect().right ?? Infinity) - aim.getBoundingClientRect().right)).toBeLessThanOrEqual(0);
+  expect(await page.locator('.head').evaluate((head) => (head.querySelector('.aim')?.lastElementChild?.getBoundingClientRect().right ?? Infinity) - head.getBoundingClientRect().right)).toBeLessThan(-6);
+});
 for (const [width, least] of [[320, 17], [360, 20], [390, 22]] as const) test(`the title of every card keeps within it, and is as large as it can be, with large text: ${width}`, async ({ page }) => {
   await page.setViewportSize({ width, height: 640 }); await goOn(page, at('evening'), { settings: { ...newProfile().settings, large: true } });
   const titles = (Object.keys(CARDS) as CardId[]).map((id) => cardWordsFor(id, 'mudge').title);
