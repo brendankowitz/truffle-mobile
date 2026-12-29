@@ -17,7 +17,7 @@ import type { Stage } from '@render/Stage';
 import { PLACE_WORDS } from '../story/places';
 import type { VoiceId } from '../story/voices';
 import type { Cue, CueName } from './audio/cues';
-import { has, type Piece } from './audio/recorded';
+import { has, songOf, type Piece } from './audio/recorded';
 import { SoundEngine } from './audio/SoundEngine';
 import { offline } from './offline';
 import { asksOf, type Ask } from '@game/farm';
@@ -219,6 +219,8 @@ export class Game {
   speak(): void { this.sound((this.outing?.who ?? this.state?.dog?.name) === 'piglet' ? 'oink' : 'bark'); }
   sound(name: CueName, more: Partial<Cue> = {}): void { if (this.profile.settings.sound && this.graphics !== 'lost') this.#sound.play([{ name, ...more }]); }
 
+  /** The place whose song the title has. */
+  #song: PlaceId = 'gisborne';
   /** What there is of recorded music and voices goes with the place and the sheet. */
   #tune(): void {
     const { sound, music, voices } = this.profile.settings, seen = this.graphics !== 'lost' && document.visibilityState !== 'hidden', line = sound && voices && seen ? this.#lineNow() : null, key = line === null || this.state === null ? null : `${this.state.seed} ${this.state.season} ${line}`;
@@ -231,7 +233,8 @@ export class Game {
   #pieceNow(): Piece | null {
     const { state, screen } = this;
     if (screen === 'loading' || screen === 'failed') return null;
-    if (state === null) return 'title';
+    // While the row of cards moves, the song stays. A locked place leaves the one before in the middle.
+    if (state === null) { if (!this.swiping) this.#song = this.ground; return songOf(this.#song); }
     if (this.outing !== null) return 'hunt';
     if (state.phase === 'won' || state.ending === 'won') return 'won';
     const season = seasonOf(state.season);
