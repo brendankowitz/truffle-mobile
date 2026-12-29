@@ -1,7 +1,7 @@
 """What stands beside the orchard: a farm stand by the gate, and beehives, a trough with sheep, or shelter trees. They have the frame of a tree on a block, and look the same at every place.
 
 Each has 0.42 by 0.75 of a block to stand on, long side along the strip, and its front to the road. Nothing is higher than 0.55, or it would lie over the blocks behind it.
-Usage: farm.py <out dir> <stand-empty | stand-goods | hive-1 | hive-2 | hive-3 | sheep-<stand, graze, walk>-<right, left, away> | trough | shelter-young | shelter-grown> ...
+Usage: farm.py <out dir> <stand-empty | stand-goods | hive-1 | hive-2 | hive-3 | sheep-<stand, graze>-<right, left, away> | sheep-walk-<right, left>-<1 to 4> | trough | shelter-young | shelter-grown> ...
 """
 import math, random, sys
 from press import *
@@ -58,13 +58,23 @@ def hive(boxes):
 WAYS = {'right': 20, 'left': -110, 'away': 80}   # which way it looks on the picture, in degrees on the ground
 WOOL, FACE, LEG = '#f6f0e0', '#e4d3ba', '#7d6a58'
 
-def sheep(pose, heading):
+ALONG = {'right': 90, 'left': -90}   # a walk goes along the strip, up to the right or down to the left, so the sheep must look exactly that way
+STRIDE = .12                         # of a block, how far it comes in its four frames: the feet slide if it is moved by more or less
+
+def gait(frame):
+    """How far each foot is forward and up: front left, front right, hind left, hind right. A sheep that walks has three feet on the ground, and sets them down in the order hind left, front left, hind right, front right."""
+    feet = []
+    for lag in (.25, .75, 0, .5):
+        p = ((frame - 1) / 4 - lag + .125) % 1; feet.append(((.375 - p) * STRIDE, 0) if p < .75 else (((p - .875) * 3 * STRIDE), .022))
+    return feet
+
+def sheep(pose, heading, frame=1):
     """A white-faced sheep, 0.3 of a block long. It looks along +x, then the whole is turned, so that its shadow stays right."""
     out = [ball(.092, (0, 0, .148), WOOL, (1.32, .92, .90), rough=.17, size=.30, seed=4), ball(.016, (-.125, 0, .155), WOOL, (1, 1, 1.6), rough=.2, size=.3)]
-    step = {'stand': (0, 0, 0, 0), 'graze': (.012, -.018, -.006, .016), 'walk': (.040, -.036, -.034, .038)}[pose]
-    for (x, y), s in zip(((.066, .040), (.066, -.040), (-.070, .042), (-.070, -.042)), step): out.append(tube([(x, y, .10), (x + s * .5, y, .052), (x + s, y, .004)], .0125, LEG, tip=.85))
+    step = {'stand': (0, 0, 0, 0), 'graze': (.012, -.018, -.006, .016)}.get(pose); step = gait(frame) if pose == 'walk' else [(s, 0) for s in step]; bob = .004 * (-1) ** frame if pose == 'walk' else 0
+    for (x, y), (s, up) in zip(((.066, .040), (.066, -.040), (-.070, .042), (-.070, -.042)), step): out.append(tube([(x, y, .10), (x + s * .5 + up * (.8 if x > 0 else -.3), y, .052 + up * .5), (x + s, y, .004 + up)], .0125, LEG, tip=.85))
     # The head: a long muzzle, ears straight out to the sides and a little down, a cap of wool.
-    neck, skull, nod = {'stand': ((.108, 0, .200), (.152, 0, .238), .45), 'walk': ((.112, 0, .188), (.160, 0, .214), .50), 'graze': ((.120, 0, .118), (.160, 0, .070), 1.15)}[pose]
+    neck, skull, nod = {'stand': ((.108, 0, .200), (.152, 0, .238), .45), 'walk': ((.112, 0, .188 + bob * .5), (.160, 0, .214 + bob), .50), 'graze': ((.120, 0, .118), (.160, 0, .070), 1.15)}[pose]
     out.append(ball(.050, neck, WOOL, (1.1, .95, 1.1), rough=.15, size=.3, seed=6)); way, up = Vector((math.cos(nod), 0, -math.sin(nod))), Vector((math.sin(nod), 0, math.cos(nod))); c = Vector(skull)
     out.append(ball(.036, c + way * .018, FACE, (1.55, .88, .92), rot=(0, nod, 0))); out.append(ball(.034, c - way * .016 + up * .020, WOOL, (1, 1, .8), rough=.2, size=.3, seed=8)); out.append(ball(.0125, c + way * .070, '#5a463c', (.8, 1.3, .9)))
     for y in (-1, 1): out += [ball(.027, c + Vector((0, y * .052, 0)) - way * .010 + up * .010, '#c9a684', (.55, 1.3, .45), rot=(y * -.25, nod, 0)), ball(.0064, c + way * .030 + Vector((0, y * .0265, 0)) + up * .014, INK, n=12)]
@@ -90,4 +100,4 @@ if __name__ == '__main__':
     out = sys.argv[1]
     for name in sys.argv[2:]:
         kind, *rest = name.split('-'); reset(); stage(W, H, OX, OY)
-        {'stand': stand, 'hive': lambda n: hive(int(n)), 'sheep': lambda pose, way: sheep(pose, WAYS[way]), 'trough': trough, 'shelter': shelter}[kind](*rest); pull(f'{out}/farm-{name}.png', W, H, seed=17)
+        {'stand': stand, 'hive': lambda n: hive(int(n)), 'sheep': lambda pose, way, frame='1': sheep(pose, (ALONG if pose == 'walk' else WAYS)[way], int(frame)), 'trough': trough, 'shelter': shelter}[kind](*rest); pull(f'{out}/farm-{name}.png', W, H, seed=17)
