@@ -216,7 +216,7 @@ The stand is there from the first day, costs nothing and takes no place. It sell
 |---|---|---|
 | **Spring** | The hive is crowded, in seven strong springs of ten. A box more, or let them be? Let be, half of the bees may leave, and there is half the honey this summer | Which ten blocks do they graze? They save the weeding there. Where roots are thin, better not |
 | **Summer** | **The honey harvest:** which frames to take, and how many to leave? | |
-| **Autumn** | What to sell now, and what to keep for the winter? Honey pays a quarter more then, but no more than 25 jars are sold in a season | |
+| **Autumn** | What to sell now, and what to keep for the winter? See [Now, or in winter?](#now-or-in-winter) No more than 25 jars are sold in a season | |
 | **Winter** | Nothing. What was kept is sold | Nothing. They stay off the orchard while there are truffles |
 
 - A question is one line above the jobs. A tap on the thing itself opens the same card. Unanswered, it is gone at the end of the season: no box is added, three frames are taken, the stand sells at four fifths of the price, and the sheep choose their ten blocks themselves.
@@ -239,6 +239,50 @@ Eight frames hang in a row. You draw one up with the thumb, look at it, and take
 | Lets it run by itself | 60% | Full |
 
 *For everybody:* each frame has a line that is read out ("Frame three. Closed nearly all over"), and two buttons, "Take" and "Leave", do the same as the swipe. There is no running version, so none is needed for "calm".
+
+### Now, or in winter?
+
+**Not built yet.** As built, a jar brings $8 in autumn and $10 in winter for certain. So keeping always pays more, and the question is none.
+
+**The proposal:** in winter people come for truffles, and take honey along. **One jar for every two kilos of truffle found that winter sells for $12, and every other jar for $5.** In autumn a jar still brings $8. The numbers are the game's own.
+
+On the card, in place of the line on prices: *"$8 a jar now. In winter $12, but only one jar for every two kilos of truffle you find. The rest go for $5."* Under "Keep" stands the least and the most that it can bring.
+
+- **What there is to think about** is how much truffle will come. The restaurants ask the same in the same season, and last winter's harvest is the guide to both. Nothing new has to be read or learned.
+- **The answer changes.** Fourteen jars are worth keeping from about 12 kg on. This is how often keeping was right, over 800 orchards for each player:
+
+| | Years 1 to 6 | Year 7 | Year 8 | Year 9 | Year 10 |
+|---|---|---|---|---|---|
+| Learner, Gisborne | 0% | 4% | 43% | 77% | 91% |
+| Careful, Gisborne | 0% | 25% | 68% | 91% | 99% |
+| Learner, Bay | 63 to 77% | 76% | 79% | 79% | 80% |
+| Tester, Bay | 67 to 85% | 72% | 74% | 75% | 75% |
+
+**Its weak side:** at Gisborne the answer is plain until year 6. It is "sell now", as there is hardly any truffle yet. In the Bay it is a real doubt every year, but keeping is the better guess.
+
+| Honey in a run, 1,000 orchards each | Always sells now | Always keeps | Goes by last winter | As built, always keeps |
+|---|---|---|---|---|
+| Learner, Gisborne | $1,200 | $980 | $1,270 | $1,500 |
+| Careful, Gisborne | $1,200 | $1,050 | $1,310 | $1,500 |
+| Learner, Bay | $1,180 | $1,390 | $1,370 | $1,480 |
+| Tester, Bay | $1,180 | $1,370 | $1,350 | $1,480 |
+
+**It does not trim the farm enough.** Honey hardly moves the wins. What helps the learner is the weeding by the sheep, so they have to tread a little harder: 2.5 points of roots instead of 2. With hives, sheep and pictures, against an empty farm, over 5,000 orchards each:
+
+| | Learner, Gisborne | Learner, Bay |
+|---|---|---|
+| Aim, with the events in | At most 6.5 | At most 2.6 |
+| As built | +6.9 | +3.2 |
+| The new honey | +6.7 | +3.1 |
+| **The new honey, and sheep that tread 2.5** | **+6.3** | **+1.7** |
+
+- Each figure can be off by about 1 point. All rows are the same orchards, so the differences between them are surer than that.
+- **The events are not in it.** At Gisborne they may add no more than 0.2 points. If they add more, 3 points of roots bring about 0.4 less (4,000 orchards, with slightly other prices).
+- **What it costs:** sheep and shelter trees then take 1.8 points from the learner in the Bay, just inside the limit of 2. Sheep left alone cost 1.0 there, and 1.8 to the tester. At 3 points of roots this would have to be measured again.
+
+**To build:** `withTruffle: 12, without: 5, kilosAJar: 2` in `FARM` in place of `winterHoney`, and `tread: 2.5`. What was kept is sold as the winter ends, after the last basket, by the `kg` of that year, whole jars rounded down. A stand that nobody looked after still sells a fifth cheaper. The state needs no new field, so the save keeps its version.
+
+**What must hold:** going by last winter brings more than always selling and more than always keeping at Gisborne, and in the Bay no less than 95% of the better of the two. No jar is left after the winter.
 
 ### Which filling is best?
 
