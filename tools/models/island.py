@@ -123,10 +123,10 @@ def puffin(at, body, head, size=1.0):
 
 LOOKS = {'left': -118, 'ahead': -48, 'right': 24}
 def puffins(out, look):
-    """Four on the edge, doing nothing. Only their heads turn, all together, after whoever walks by."""
+    """Four on top of the wall, at a 1.12, b 2.97 and 0.29 up, doing nothing. The wall is narrow, so they have no shadow on the ground. Only their heads turn, all together, after whoever walks by."""
     reset(); stage(104, 104, 52, 82)
     for i, (y, turned, size) in enumerate(((.02, -58, 1.40), (-.02, -40, 1.30), (.015, -52, 1.46), (-.01, -38, 1.36))): puffin((-.42 + i * .28, y, 0), turned, LOOKS[look] + (i * 7) % 5 - 2, size)
-    pull(f'{out}/cabbage-puffins-{look}.png', 104, 104, shadow=.42, seed=9)
+    pull(f'{out}/cabbage-puffins-{look}.png', 104, 104, shadow=0, seed=9)
 
 def card(out):
     """For the title: a block of the sea, a piece of the island in it, and on that one cabbage, larger than the house."""
