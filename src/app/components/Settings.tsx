@@ -16,7 +16,7 @@ export function SettingsScreen({ game }: { readonly game: Game }): ReactElement 
       <Switch name="Sound" line="Everything you need to hear can also be seen" on={sound} flip={() => { game.set({ sound: !sound }); }} />
       {has('music') && <Switch name="Music" line="Made with AI, by Suno" on={sound && music} fixed={!sound} flip={() => { game.set({ music: !music }); }} />}
       {has('voice') && <Switch name="Voices" line="Made with AI, by ElevenLabs" on={sound && voices} fixed={!sound} flip={() => { game.set({ voices: !voices }); }} />}
-      <Switch name="Patient animals" line="They wait to be praised, and never dig on their own" on={patient} flip={() => { game.set({ patient: !patient }); }} />
+      <Switch name="Patient animals" line="They wait to be praised and never dig on their own, and the camera waits too" on={patient} flip={() => { game.set({ patient: !patient }); }} />
       <Switch name="Larger text" line="For small screens and long days" on={large} flip={() => { game.set({ large: !large }); }} />
       <Switch name="Less movement" line={game.phoneCalm ? 'Your phone asks for this' : 'No drifting leaves, no talking faces'} on={game.calm} fixed={game.phoneCalm} flip={() => { game.set({ calm: !game.calm }); }} />
       <HomeScreen />

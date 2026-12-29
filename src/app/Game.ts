@@ -8,18 +8,23 @@ import { newGame } from '@game/newGame';
 import { mixSeed } from '@game/rng';
 import type { GameState, Way } from '@game/state';
 import { apply, billOf, canHunt, fits, HUNT_LABOUR, truffleCount, type Bill, type Command } from '@game/step';
-import { carryFrom, isOpen, KEY, newProfile, openRun, parseProfile, runsOf, withFeats, withRun, type Profile, type ProfileStore, type Settings } from '@progress/profile';
+import { carryFrom, isOpen, KEY, newProfile, openRun, parseProfile, runsOf, withFeats, withPhotos, withRun, withStars, type Profile, type ProfileStore, type Settings } from '@progress/profile';
 import type { DogName } from '@render/art';
 import type { Frame } from '@render/layout';
+import type { Surface } from '@render/rain';
 import type { Look } from '@render/Orchard';
 import type { Stage } from '@render/Stage';
 import { PLACE_WORDS } from '../story/places';
 import { EVENT_WORDS } from '../story/events';
 import type { VoiceId } from '../story/voices';
 import type { Cue, CueName } from './audio/cues';
-import { has, type Piece } from './audio/recorded';
+import { has, songOf, type Piece } from './audio/recorded';
 import { SoundEngine } from './audio/SoundEngine';
 import { offline } from './offline';
+import { marksOf, type Shot } from '@game/photo';
+import type { Perch } from '@render/layout';
+import { anyPainted, fetchWild, isPainted } from './wild';
+import { Camera, type Taken } from './camera';
 import { newPages } from './pages';
 import { Pull } from './pull';
 import { gaveNow, markOf, searchedNow, whyNot } from './words';
@@ -31,6 +36,10 @@ export type Held = { readonly job: JobId; readonly blocks: readonly number[]; re
 export interface Outing { readonly hunt: Hunt; readonly lesson: boolean; readonly who: DogName; ready: boolean; /** What was last lifted. */ last: string | null; /** How often the player has gone on with it: led the dog, praised it, or had to lift. A question that was asked before that is no longer open. */ steps: number }
 
 const TICK = 1 / 30, LESS_MOTION = '(prefers-reduced-motion: reduce)';
+/** How long the first pictures of another place may stand still before Gisborne comes up without them. All of them are 1.4 MB, so a line of 1.2 Mbit/s would bring even the whole lot in that time. It is counted from the last that came, so that a slower one is not cut off either while they trickle in. */
+const STUCK_MS = 10_000;
+/** On the title a song is made ready to play only where somebody stays this long. The service worker keeps those of the open places anyway, for playing without a net. */
+const LEAFING_MS = 300;
 /** The keys that the game can be played with. Any other is no sign that somebody does. */
 const PLAYS: readonly string[] = ['Tab', 'Enter', ' ', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
 const freshSeed = (): number => crypto.getRandomValues(new Uint32Array(1))[0] ?? 1;
@@ -57,6 +66,10 @@ export class Game {
   below = false;
   /** Who goes looking, while a block to start in is being picked. It stays chosen from one hunt to the next. */
   way: Way | null = null;
+  /** The animal that is looked at: its card, or the camera with it. */
+  visit: 'card' | Camera | null = null;
+  /** The visit whose pictures were asked for, and the one that has them. */
+  #called: number | null = null; #came: number | null = null;
   /** Whether the basket is on the scales, and not yet sold. */
   selling = false;
   outing: Outing | null = null;
@@ -98,6 +111,7 @@ export class Game {
   readonly #lessMotion = window.matchMedia(LESS_MOTION);
   #stage: Stage | null = null;
   #host: HTMLElement | null = null;
+  #surfaces: readonly Surface[] = [];
   #show: GameState | null = null; readonly #found: Partial<Record<PlaceId, GameState>> = {};
   #lead: Spot | null = null;
   /** A finger is down on the rows. It may have been so before there was a picture of them. */
@@ -150,7 +164,7 @@ export class Game {
   /** Only a morning says anything of it. */
   #by(keys: boolean): void { if (keys === this.keys) return; this.keys = keys; if (this.outing !== null) this.#changed(); }
   readonly watch = (watcher: () => void): (() => void) => { this.#watchers.add(watcher); return () => { this.#watchers.delete(watcher); }; };
-  #changed(): void { if (!this.#keepsHunt()) this.#stage?.freeHunt(); this.#tune(); this.version += 1; for (const watcher of this.#watchers) watcher(); }
+  #changed(): void { this.#callWild(); if (!this.#keepsHunt()) this.#stage?.freeHunt(); this.#tune(); this.version += 1; for (const watcher of this.#watchers) watcher(); }
   /**
    * The pictures of a hunt stay between the hunts of one winter, so that going out again has no still. They are let go as soon as no
    * hunt is left, and so before the pictures of another season are asked for: both at once would be too much for a phone.
@@ -201,10 +215,12 @@ export class Game {
   speak(): void { this.sound((this.outing?.who ?? this.state?.dog?.name) === 'piglet' ? 'oink' : 'bark'); }
   sound(name: CueName, more: Partial<Cue> = {}): void { if (this.profile.settings.sound && this.graphics !== 'lost') this.#sound.play([{ name, ...more }]); }
 
+  /** The place whose song the title has. */
+  #song: PlaceId = 'gisborne';
   /** What there is of recorded music and voices goes with the place and the sheet. */
   #tune(): void {
     const { sound, music, voices } = this.profile.settings, seen = this.graphics !== 'lost' && document.visibilityState !== 'hidden', line = sound && voices && seen ? this.#lineNow() : null, key = line === null || this.state === null ? null : `${this.state.seed} ${this.state.season} ${line}`;
-    this.#sound.music(sound && music && this.graphics !== 'lost' ? this.#pieceNow() : null);
+    this.#sound.music(sound && music && this.graphics !== 'lost' ? this.#pieceNow() : null, this.state === null ? LEAFING_MS : 0);
     if (key === this.#line) return;
     // Also under the word that the picture is gone. One that was cut short does not start over when it is back, but one that had not begun may.
     this.#line = key; this.#sound.hush();
@@ -213,7 +229,8 @@ export class Game {
   #pieceNow(): Piece | null {
     const { state, screen } = this;
     if (screen === 'loading' || screen === 'failed') return null;
-    if (state === null) return 'title';
+    // While the row of cards moves, the song stays. A locked place leaves the one before in the middle.
+    if (state === null) { if (!this.swiping) this.#song = this.ground; return songOf(this.#song); }
     if (this.outing !== null) return 'hunt';
     if (state.phase === 'won' || state.ending === 'won') return 'won';
     const season = seasonOf(state.season);
@@ -236,13 +253,13 @@ export class Game {
     if (this.#host === null) return;
     this.#go('loading');
     try {
-      const { Stage: Canvas } = await import('@render/Stage'), host = this.#host, create = (place: PlaceId): Promise<Stage> => Canvas.create(host, (done) => { this.loaded = done; this.#changed(); }, this.#behind(place), this.calm, place);
-      // The pictures of Gisborne are always there. Where those of another place are not, the title comes up all the same, and says so.
-      const stage = await create(this.ground).catch((error: unknown) => { if (this.ground === 'gisborne') throw error; return create('gisborne'); });
-      this.#stage = stage;
+      const { Stage: Canvas } = await import('@render/Stage'), host = this.#host, first = this.ground, create = (place: PlaceId): Promise<Stage> => Canvas.create(host, (done) => { this.loaded = done; this.#changed(); }, this.#behind(place), this.calm, place, place === 'gisborne' ? undefined : STUCK_MS);
+      // The pictures of Gisborne come with the game. Where those of another place cannot be had or hang, the title comes up all the same, and says so.
+      const stage = await create(first).catch((error: unknown) => { if (first === 'gisborne') throw error; return create('gisborne'); });
+      this.#stage = stage; stage.surfaces(this.#surfaces);
       stage.onFrame((seconds) => { this.#frame(seconds); });
       stage.onGraphics((lost) => { this.graphics = lost ? 'lost' : 'back'; this.#letLead(); this.#pull.clear(); this.#owed = 0; this.#changed(); });
-      stage.onFit(() => { if (this.focused !== null) this.#changed(); });
+      stage.onFit(() => { if (this.focused !== null || this.state?.wild.visit != null) this.#changed(); });
       stage.rest(false);
       this.#settle();
       this.#travel(this.ground);
@@ -255,7 +272,7 @@ export class Game {
   #settle(): void { if (this.#stage !== null) this.#stage.still = this.calm; this.#changed(); }
 
   /** Whatever was picked up belongs to the orchard that is being left. */
-  #letGo(): void { this.held = null; this.chosen = null; this.below = false; this.way = null; this.selling = false; this.letter = false; this.firstEver = false; this.fresh = null; }
+  #letGo(): void { this.held = null; this.chosen = null; this.below = false; this.way = null; this.visit = null; this.selling = false; this.letter = false; this.firstEver = false; this.fresh = null; }
   /** Whoever goes there from a run that is over has closed its gate. Until then it stays in the save, to be looked at again. */
   title(): void { if (this.state?.phase === 'over') { this.state = null; this.profile = withRun(this.profile, null); } this.#save(); this.#keepPlaces(); this.#show ??= showpiece(); this.#letGo(); this.state = null; this.#go('title'); }
   /** Has the pictures of every place that is open kept for play without a net. Harmless to call again. */
@@ -283,6 +300,8 @@ export class Game {
     this.swiping = on; this.#changed();
   }
   frame(frame: Frame | null): void { this.#stage?.frame(frame); }
+  /** What of the page the rain can hit. */
+  surfaces(surfaces: readonly Surface[]): void { this.#surfaces = surfaces; this.#stage?.surfaces(surfaces); }
   again(): void { this.#travel(this.ground); this.#keepPlaces(); this.#changed(); }
   /** Whether the place on the card can be walked into now. It is the open one from then on. */
   #enter(): boolean { if (this.card !== this.ground || this.arrival !== 'here') return false; this.profile = { ...this.profile, place: this.card }; return true; }
@@ -330,6 +349,7 @@ export class Game {
     if (state.season === season && state.cash !== cash && command.type !== 'job') this.sound(state.cash > cash ? 'coin' : 'pay');
     const pages = newPages(state, this.profile.pages);
     if (pages.length > 0) { this.fresh = pages[0] ?? null; this.profile = { ...this.profile, pages: [...this.profile.pages, ...pages], unread: [...this.profile.unread, ...pages] }; }
+    this.profile = withPhotos(withStars(this.profile, state), state);
     if (state.phase === 'over' && phase !== 'over') this.profile = { ...withFeats(this.profile, state), carry: carryFrom(state) };
     if (this.way !== null && !this.#canGo(this.way, state)) this.way = null;
     if (this.#save()) this.#untouched = false;
@@ -422,6 +442,40 @@ export class Game {
   #goesOn(): void { if (this.outing !== null) { this.outing.steps += 1; this.#changed(); } }
   #letLead(): void { this.#lead = null; this.#leads = false; }
 
+  // ---------------------------------------------------------------- an animal that comes by
+  /** Has its pictures fetched. Without all of them it does not show itself this season, and nothing is lost. */
+  #callWild(): void {
+    const here = this.state?.wild.visit ?? null;
+    if (here === null || here.seed === this.#called) return;
+    this.#called = here.seed; this.#came = null;
+    if (anyPainted()) offline.keepPlace('wild');
+    if (!isPainted(here.kind)) { this.#came = here.seed; return; }
+    void fetchWild(here.kind).then(() => { if (this.#called === here.seed) { this.#came = here.seed; this.#changed(); } }, () => undefined);
+  }
+  /** Whether the animal that is here can be seen. */
+  get shown(): boolean { const here = this.state?.wild.visit ?? null; return here !== null && here.seed === this.#came; }
+  /** Where it sits on the screen. */
+  perch(): Perch | null { return this.#stage?.perch() ?? null; }
+  /** Only shows its card. Nothing has come of it yet. */
+  meet(): void { if (this.state?.phase !== 'work' || this.state.wild.visit === null) return; this.held = null; this.chosen = null; this.way = null; this.visit = 'card'; this.sound('card'); this.#changed(); }
+  /** Goes back to the work, with the animal where it was, or with its picture in the bag. */
+  putAway(): void { this.visit = null; this.sound('tap'); this.#changed(); }
+  /** Whoever wants no hurry, or no movement, has the moments one at a time. */
+  aim(): void { const here = this.state?.wild.visit; if (here == null) return; this.visit = new Camera(here.kind, here.seed, this.calm || this.profile.settings.patient); this.sound('pluck'); this.#changed(); }
+  get #camera(): Camera | null { return this.visit instanceof Camera && this.visit.taken === null ? this.visit : null; }
+  holdMoment(still: boolean): void { this.#camera?.hold(still); this.sound('tap'); this.#changed(); }
+  waitMoment(): void { const camera = this.#camera; if (camera === null) return; camera.wait(); if (camera.late) this.#picture({ nearer: camera.nearer, at: null }, 'late'); else { this.sound('tap'); this.#changed(); } }
+  nearer(): void { const camera = this.#camera; if (camera === null) return; if (camera.step()) { this.sound('tap'); this.#changed(); } else this.#picture({ nearer: camera.nearer, at: null }, 'scared'); }
+  shoot(): void { const camera = this.#camera; if (camera !== null) this.#picture(camera.shoot(), 'taken'); }
+  /** The animal goes too, as its card says. */
+  leaveCamera(): void { const camera = this.#camera; if (camera === null) return; this.visit = null; this.do({ type: 'photo', nearer: camera.nearer, at: null }); }
+  #picture(shot: Shot, why: Taken['why']): void {
+    const { state, visit: camera } = this;
+    if (state === null || !(camera instanceof Camera)) return;
+    const { cash } = state, known = state.wild.photos[camera.kind] !== undefined;
+    camera.taken = { shot, marks: marksOf(camera.seed, shot), paid: 0, known, why }; this.sound('pluck'); this.do({ type: 'photo', ...shot }); camera.taken = { ...camera.taken, paid: state.cash - cash }; this.#changed();
+  }
+
   // ---------------------------------------------------------------- mornings with a dog
   look(way: Way | null): void { this.way = way; this.chosen = null; this.held = null; this.sound('tap'); this.#changed(); }
   /** Shows what the basket would bring, or goes back to the work with it. */
@@ -498,6 +552,7 @@ export class Game {
       stage.drawHunt(outing.hunt, this.#lead, seconds);
       return;
     }
+    if (this.visit instanceof Camera && this.screen === 'play' && this.visit.tick(seconds)) { if (this.visit.late) this.#picture({ nearer: this.visit.nearer, at: null }, 'late'); else this.#changed(); }
     const state = this.screen === 'title' || this.state === null ? (this.#behind(this.ground) ?? this.#show) : this.state;
     if (state !== null) { const playing = this.screen === 'play', look: Look = { away: this.screen === 'title' && !this.live, season: this.screen === 'title' && this.card !== this.ground ? 'summer' : null, below: playing && this.below, open: playing ? this.openBlocks : null, marked: playing ? (this.held?.blocks ?? []) : [], lime: playing && (this.held?.job === 'lime' || this.held?.job === 'top') ? this.held.job : null, chosen: playing ? this.chosen : null, searched: playing ? this.#marks(state) : new Map(), focused: playing ? this.focused : null, clues: !playing ? 'off' : this.way !== null ? 'plain' : 'seen', evening: playing && state.phase === 'evening', place: playing || this.state !== null ? 'work' : state === this.#show ? 'show' : 'title' }; this.#murmur(stage.drawOrchard(state, look, seconds), seconds); }
   }

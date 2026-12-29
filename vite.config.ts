@@ -15,13 +15,15 @@ const listSounds = (): Plugin => ({ name: 'list-sounds', transformIndexHtml: () 
 
 /** The places whose gate does not stand open from the first. A test holds this to the places there are. */
 export const LATER: readonly string[] = ['plenty'];
+/** What else is listed apart: the wild animals, whose pictures come with the first of them. */
+const APART: readonly string[] = [...LATER, 'wild'];
 /** Tells the service worker, once everything else is written, which files make up this release and what each must contain. */
 function listRelease(): Plugin {
   return {
     name: 'list-release', apply: 'build',
     writeBundle({ dir = 'dist' }, bundle) {
       // The pictures of a place that is not open from the first are listed apart, as not everybody fetches them.
-      const places: Record<string, Record<string, string>> = {}, apart = new Map(Object.values(bundle).flatMap((file) => { const place = file.type === 'asset' ? /design\/art\/([a-z]+)-/.exec(file.originalFileNames[0] ?? '')?.[1] : undefined; return place !== undefined && LATER.includes(place) ? [[file.fileName, place] as const] : []; }));
+      const places: Record<string, Record<string, string>> = {}, apart = new Map(Object.values(bundle).flatMap((file) => { const place = file.type === 'asset' ? /design\/art\/([a-z]+)-/.exec(file.originalFileNames[0] ?? '')?.[1] : undefined; return place !== undefined && APART.includes(place) ? [[file.fileName, place] as const] : []; }));
       const worker = join(dir, 'sw.js');
       const page = join(dir, 'index.html'), list = (): Record<string, string> => Object.fromEntries(readdirSync(dir, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile())
         .map((entry) => join(entry.parentPath, entry.name)).filter((path) => path !== worker && !path.startsWith(join(dir, 'sound') + sep)).sort()

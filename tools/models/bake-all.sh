@@ -28,6 +28,21 @@ bay.py old:hazel-0-spring old:hazel-0-summer old:hazel-0-autumn old:hazel-0-wint
 bay.py old:hazel-2-spring old:hazel-2-summer old:hazel-2-autumn old:hazel-2-winter old:hazel-3-spring old:hazel-3-summer old:hazel-3-autumn old:hazel-3-winter
 bay.py old:oak-0-spring old:oak-0-summer old:oak-0-autumn old:oak-0-winter old:oak-1-spring old:oak-1-summer old:oak-1-autumn old:oak-1-winter
 bay.py old:oak-2-spring old:oak-2-summer old:oak-2-autumn old:oak-2-winter old:oak-3-spring old:oak-3-summer old:oak-3-autumn old:oak-3-winter
+canterbury.py land:spring land:summer
+canterbury.py land:autumn land:winter
+canterbury.py sky:spring sky:summer sky:autumn sky:winter tile:straw tile:dry pond:empty pond:full
+farm.py stand-empty stand-goods hive-1 hive-2 hive-3
+farm.py trough shelter-young shelter-grown sheep-stand-right sheep-graze-right sheep-walk-right-1 sheep-walk-right-2 sheep-walk-right-3 sheep-walk-right-4 sheep-stand-left sheep-graze-left sheep-walk-left-1 sheep-walk-left-2 sheep-walk-left-3 sheep-walk-left-4
+wild.py fantail-face fantail-face-doing fantail-away fantail-away-doing fantail-wary
+wild.py weka-face weka-face-doing weka-away weka-away-doing weka-wary
+birds.py kereru-face kereru-face-doing kereru-away kereru-away-doing kereru-wary
+birds.py tui-face tui-face-doing tui-away tui-away-doing tui-wary
+birds.py kingfisher-face kingfisher-face-doing kingfisher-away kingfisher-away-doing kingfisher-wary
+birds.py pukeko-face pukeko-face-doing pukeko-away pukeko-away-doing pukeko-wary
+birds.py shelduck-face shelduck-face-doing shelduck-away shelduck-away-doing shelduck-wary
+birds.py harrier-face harrier-face-doing harrier-away harrier-away-doing harrier-wary
+birds.py post
+backdrop.py gisborne plenty canterbury
 people.py ferris
 people.py pip
 people.py okafor

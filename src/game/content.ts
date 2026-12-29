@@ -15,12 +15,20 @@ export type Goal = { readonly kind: 'winter'; readonly kg: number } | { readonly
 type Span = readonly [from: number, to: number];
 /** A block as it is found. Every run has `of` of each kind, in a new order. `side` is how far its mating lies from the middle, to either side. */
 export interface Found { readonly of: number; readonly ph: Span; readonly roots: Span; readonly rival: Span; readonly side: Span }
+/** The wild animals that come by, and are only looked at. Which of them live at a place is a thing of the place. */
+export const KINDS = ['fantail', 'kereru', 'tui', 'pukeko', 'kingfisher', 'shelduck', 'weka', 'harrier'] as const;
+export type Kind = (typeof KINDS)[number];
+
 /** What the rules of a place have of their own. */
 export interface Place {
   /** Year 0 is for the ground, and is one of them. */
   readonly years: number;
   /** What wins, once the loan is paid: the kilograms of one winter, those of so many winters, or that the orchard has earned back all that was put into it. */
   readonly goal: Goal;
+  /** What the three stars are for: won by the end of that year, so many kilograms in one winter, and won with no more blocks worked on than that. */
+  readonly stars: { readonly early: number; readonly full: number; readonly small: number };
+  /** The wild animals that come by there. */
+  readonly wild: readonly Kind[];
   /** What the orchard itself costs. It is the first line in the books. */
   readonly price: number;
   /** What stands there already, or null for bare ground: how old the trees are, and what can be the matter with a block. */
@@ -62,13 +70,13 @@ export const WATER = {
 } as const;
 /** Ten orchard years, as in the ledgers of the design. */
 const GISBORNE = {
-  years: 11, goal: { kind: 'winter', kg: 20 }, price: 0, found: null, cash: 40_000, loan: 30_000, ground: { ph: 6.0, spread: 0.25, water: 58 },
+  years: 11, goal: { kind: 'winter', kg: 20 }, stars: { early: 8, full: 50, small: 10 }, wild: ['fantail', 'kereru', 'tui', 'pukeko', 'kingfisher', 'shelduck'], price: 0, found: null, cash: 40_000, loan: 30_000, ground: { ph: 6.0, spread: 0.25, water: 58 },
   weather: { spring: [['fair', 0.6], ['wet', 0.9], ['storm', 1]], summer: [['dry', 0.3], ['fair', 0.72], ['wet', 1]], autumn: [['fair', 0.6], ['wet', 0.9], ['storm', 1]], winter: [['still', 0.5], ['frost', 0.75], ['wet', 1]] },
   storms: [14, 15, 18, 19, 22], water: null,
 } as const satisfies Place;
 /** Old trees that nobody looked after. Nobody can tell the four kinds of block apart by their looks. */
 const PLENTY = {
-  years: 11, goal: { kind: 'earned' }, price: 125_000, cash: 120_000, loan: 30_000, ground: { ph: 6.5, spread: 0.2, water: 62 },
+  years: 11, goal: { kind: 'earned' }, stars: { early: 7, full: 35, small: 5 }, wild: ['fantail', 'kereru', 'tui', 'pukeko', 'kingfisher', 'weka'], price: 125_000, cash: 120_000, loan: 30_000, ground: { ph: 6.5, spread: 0.2, water: 62 },
   found: { age: [12, 16], oaks: 0.35, states: [
     // Good roots in sour ground.
     { of: 2, ph: [6.6, 6.9], roots: [45, 65], rival: [0, 0], side: [0, 12] },
@@ -84,7 +92,7 @@ const PLENTY = {
 } as const satisfies Place;
 /** Sweet ground under an uncertain sky. The drought is its disaster, so it has no great storm. */
 const CANTERBURY = {
-  years: 11, goal: { kind: 'winters', kg: 30, times: 2 }, price: 0, found: null, cash: 42_000, loan: 30_000, ground: { ph: 7.75, spread: 0.2, water: 50 },
+  years: 11, goal: { kind: 'winters', kg: 30, times: 2 }, stars: { early: 8, full: 60, small: 12 }, wild: ['fantail', 'kereru', 'shelduck', 'pukeko', 'kingfisher', 'harrier'], price: 0, found: null, cash: 42_000, loan: 30_000, ground: { ph: 7.75, spread: 0.2, water: 50 },
   // Its summers go by the outlook, in WATER.
   weather: { spring: [['fair', 0.75], ['wet', 0.92], ['storm', 1]], summer: [['dry', 0.4], ['fair', 0.9], ['wet', 1]], autumn: [['fair', 0.7], ['wet', 0.92], ['storm', 1]], winter: [['still', 0.45], ['frost', 0.85], ['wet', 1]] },
   storms: [], water: WATER,
@@ -95,8 +103,10 @@ export const PLACES = {
   canterbury: CANTERBURY,
 } as const satisfies Readonly<Record<string, Place>>;
 export type PlaceId = keyof typeof PLACES;
-/** The places that a player can come to, in order. North Canterbury has its rules, and no pictures or screens yet: it is in no save and on no card until it stands here. */
+/** The places that a player can come to, in order. North Canterbury has its rules, and no screens yet: it is in no save and on no card until it stands here. */
 export const PLACE_IDS: readonly PlaceId[] = ['gisborne', 'plenty'];
+/** The wild animals that a player can meet, which are those of the places above. */
+export const LIVING: readonly Kind[] = KINDS.filter((kind) => PLACE_IDS.some((place) => (PLACES[place].wild as readonly Kind[]).includes(kind)));
 /** The kilograms of one winter that count at a place, or null where another thing does. */
 export const goalKgOf = (place: PlaceId): number | null => { const goal: Goal = PLACES[place].goal; return goal.kind === 'earned' ? null : goal.kg; };
 export const lastSeasonOf = (place: PlaceId): number => PLACES[place].years * 4 - 1;
@@ -169,3 +179,18 @@ export type Lifeline = keyof typeof LIFELINES;
 
 export const seasonOf = (season: number): Season => SEASONS[season % 4] ?? 'spring';
 export const yearOf = (season: number): number => Math.floor(season / 4);
+
+export const VISITS = {
+  /** Never two seasons running. After that this often, and for certain after so many empty ones while the orchard is young. */
+  chance: 0.45, atMost: 3, untilYear: 5,
+  /** How often it is a kind that has not been photographed yet in this run, while there are both. */
+  fresh: 0.8,
+} as const;
+export const PHOTO = {
+  /** The moments of a visit. The rules count them and know no time. */
+  moments: 8,
+  /** How often it is whole in the frame, and how often it looks up at you. Then it faces you, and has stopped what it did. In the other moments, how often it faces you and is busy. */
+  whole: 0.7, wary: 0.3, facing: 0.3, doing: 0.45,
+  /** What the paper pays for each thing that is in the picture: whole, facing, doing and close. */
+  mark: 40,
+} as const;

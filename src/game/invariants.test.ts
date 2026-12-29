@@ -20,7 +20,7 @@ const at = (seed: number, state: GameState, command: Command): string => `seed $
 
 /** Which commands a phase listens to. Every other one is to be ignored. */
 const HEARD: Readonly<Record<Phase, readonly Command['type'][]>> = {
-  work: ['job', 'buy', 'work', 'train', 'borrow', 'repay', 'repayFerris', 'sign', 'harvest', 'sell', 'end', 'bid', 'tanker', 'straw'],
+  work: ['job', 'buy', 'work', 'train', 'borrow', 'repay', 'repayFerris', 'sign', 'harvest', 'sell', 'photo', 'end', 'bid', 'tanker', 'straw'],
   event: ['answer', 'guess', 'goOn'],
   hunt: ['hunted'],
   evening: ['card'],
@@ -91,6 +91,7 @@ function refused(state: GameState, command: Command): string | null {
       if (state.hunted.includes(command.block)) return 'searched already';
       if (state.blocks[command.block]?.tree === null) return 'bare block';
       return hasFruit(state) ? null : 'nothing to find';
+    case 'photo': return state.wild.visit === null ? 'nobody there' : [command.nearer, command.at].some((at) => at !== null && !(Number.isInteger(at) && at >= 0 && at < 8)) ? 'a moment that never was' : null;
     case 'sell': return state.crop === null ? 'empty basket' : null;
     case 'hunted': return command.result !== null && [command.result.found, command.result.of, command.result.quality].some((value) => !Number.isFinite(value) || value < 0) ? 'a morning that cannot be' : null;
     case 'answer': {

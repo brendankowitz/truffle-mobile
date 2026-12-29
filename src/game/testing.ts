@@ -33,6 +33,7 @@ export const ANY: Readonly<Record<Command['type'], (rng: Rng) => Command>> = {
   harvest: (rng) => ({ type: 'harvest', way: pick<Way>(rng, ['mudge', 'hire', 'rake']), block: oddOr(rng, Math.floor(rng.next() * BLOCKS)) }),
   hunted: (rng) => ({ type: 'hunted', result: rng.next() < 0.2 ? null : { found: oddOr(rng, Math.floor(rng.next() * 6)), of: oddOr(rng, 5), quality: oddOr(rng, 0.45 + 0.75 * rng.next()) } }),
   sell: () => ({ type: 'sell' }),
+  photo: (rng) => ({ type: 'photo', nearer: rng.next() < 0.5 ? null : oddOr(rng, Math.floor(rng.next() * 8)), at: rng.next() < 0.1 ? null : oddOr(rng, Math.floor(rng.next() * 8)) }),
   end: () => ({ type: 'end' }),
   card: (rng) => ({ type: 'card', pick: oddOr(rng, Math.floor(rng.next() * 2)) }),
   lifeline: (rng) => ({ type: 'lifeline', way: pick<Lifeline>(rng, ['share', 'coop', 'caravan']) }),

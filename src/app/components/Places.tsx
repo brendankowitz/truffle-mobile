@@ -7,6 +7,7 @@ import { PLACE_WORDS } from '../../story/places';
 import type { Game } from '../Game';
 import { count, kilos, whenOf } from '../words';
 import { STEPS } from './Chooser';
+import { StarMarks } from './Stars';
 
 /** The land in the frame of a card: the canvas itself behind it, or a picture. The one that was taken last of what the canvas showed, or else the one that every place has. */
 function Scene({ place, live, still }: { readonly place: PlaceId; readonly live: boolean; readonly still: HTMLCanvasElement | undefined }): ReactElement {
@@ -66,7 +67,7 @@ export function Places({ game }: { readonly game: Game }): ReactElement {
         return (
           <button key={place} type="button" role="radio" aria-checked={place === card} tabIndex={place === card ? 0 : -1} className={open ? 'place' : 'place shut'} data-testid={`place-${place}`} onClick={() => { go(place); }}>
             <Scene place={place} live={place === card && game.live} still={game.stills.get(place)} />{!open && <Padlock />}
-            <span className="tells"><b>{name}</b><span>{problem}</span><small>{open ? under === '' ? 'Not begun yet' : under : <><span className="unseen">Locked. </span>{under}</>}</small></span>
+            <span className="tells"><b>{name}<StarMarks profile={profile} place={place} /></b><span>{problem}</span><small>{open ? under === '' ? 'Not begun yet' : under : <><span className="unseen">Locked. </span>{under}</>}</small></span>
           </button>
         );
       })}
