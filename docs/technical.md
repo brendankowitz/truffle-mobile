@@ -35,6 +35,7 @@ The design was checked against itself before and while building. It is left as i
 | Grants | 10 to 25% of the setup | One card, worth $1,500 |
 | Music | Tightens at harvest | One piece for spring and summer and one for autumn and winter. It falls silent for a hunt and a win, and never tightens |
 | Who hunts for you | Mudge. Several dogs, and pigs that hunt, are left out of the first version | Mudge, a dachshund, a cavalier, a beagle or a piglet, one a run and all at $2,500. The owner asked for them later. See "The five companions" |
+| Cultural advice | To be taken before the Bay of Plenty map | Not taken yet. The owner decided to publish the map before it, and it is still to be sought. Until then the words of the map use real place names only. They have no Māori words, characters, patterns or stories, and say nothing about whose land it is |
 | Event labels | True, Inspired, Tall tale | The buttons say "It happened", "Half and half" and "Tall tale" |
 
 ### What only players can settle
