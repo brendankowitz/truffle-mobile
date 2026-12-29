@@ -124,3 +124,233 @@ The land here is in the takiwā of [Ngāi Tūāhuriri](https://ngaitahu.iwi.nz/n
 | `events.ts` | The two events, and events that belong to a place | Middle |
 | App and render | The water card, the straw colour, the autumn line, two causes for the replay | Middle |
 | `tests/balance` | The players above | Small |
+
+## The other places, a sheet each
+
+| # | Place | Years after year 0 | Starts with | New to decide | Disaster |
+|---|---|---|---|---|---|
+| 3 | North Canterbury | 10 | Bare, sweet ground | What to offer for water | Drought |
+| 4 | Manjimup | 9 | Young trees, two years in | Fly the box now, or fill it first | Bushfire |
+| 5 | Tasmania | 7 | Bare, sour ground | Where the covers go | Flood |
+| 6 | Quercy | 8 | Old trees | Sell before the rope drops, or wait | Gale |
+| 7 | Provence | 8 | Trees that bear | What to give away | Heat and boar |
+| 8 | Teruel | 8 | Trees that bear | Where the traps stand | Dry summer, water cut |
+| 9 | Oregon | 6 | A young forest | Dig today, or come back | Ice storm |
+| 10 | South Georgia | 7 | Working pecans | Whose turn the ground is | Hurricane |
+| 11 | Murcia | 7 | Bare, limy ground | Which crack to open | Cloudburst |
+| 12 | Piedmont and Nouvelle-Aquitaine | 8 | Bare ground, and a name | The dog's way home | A dry, warm autumn |
+
+**On the years.** The owner wants fewer in later places. A tree cannot be hurried, so a short map starts with trees that stand already, as the Bay does. Tasmania alone starts bare and is short, because its goal is only the first truffle. All years, money and starts below are proposals, and none has been played like North Canterbury's.
+
+**For all of them.** A disaster never takes more than about a year's crop, never kills an animal or a person, and never ends a run alone. A song quotes no existing tune. Words, songs, stories and signs of a people of the land are used only when their own organisation agrees, and it is asked first. The companion may be a piglet, and three places have no room for one: Oregon wants a *dog-harvested* label, Murcia needs no nose, and Piedmont bans pigs. There the piglet keeps the caravan warm and a dog is hired, or the design finds something better. Quotes from pages in other languages were read by a tool: have a speaker check them before they are printed.
+
+### 4. Manjimup, Western Australia (Inspired)
+
+**Feel:** tall karri, red loam and a cold morning, with a plane to catch.
+
+**New to decide:** a truffle loses worth every morning it waits, and each box that flies costs the same however full it is. So after each morning: send it, or fill it first? The contract, the grades and the market carry the rest.
+
+**Disaster: bushfire.** *Warning:* a fire-weather day in the summer outlook. *Preparation:* one labour to mow and clear a break, and a full tank. *Harm:* the blocks along one edge are scorched, bear nothing next winter and lose some roots. Without a break, two edges. *Mending:* tend them.
+
+**Years, goal, start, opening:** 9 years. Export 100 kg in all, loan cleared. Young hazel and oak on limed ground, and a middling loan. Opens after North Canterbury.
+
+**Events:** *The Soft Ones* (Inspired): some truffles rot. Loosen the soil between the rows, or sort harder. *The Labrador's Find* (True): in 2003 a labrador found one of 168 g, and people whispered that it had been brought in and buried. Weigh it in public, or let them talk.
+
+**Who speaks:** Dr Pip on rot, which she cannot explain either. Sterling Vance arrives here, offering to buy the harvest of the next ten years.
+
+**Facts:**
+- Karri loam is good for truffles, but the pH has to be [brought up with lime](https://manjimuptruffles.com.au/trufferie-setup). About 980 mm of rain a year, [nearly all in winter](http://www.bom.gov.au/climate/averages/tables/cw_009573.shtml). Harvest [from about May to September](https://www.sbs.com.au/news/article/exploring-the-truffles-dark-underbelly/wvr4ks4cy).
+- The state grew [about 80% of Australia's truffles, and 8.7 tonnes were flown out in 2022](https://www.wa.gov.au/government/media-statements/Cook-Labor-Government/Supporting-WA's-truffle-industry-to-unearth-market-opportunities--20230624). They leave [within a day if possible, and stay cold all the way](https://www.cathaycargo.com/en-us/stories/our-customers/shipping-perishable-black-gold.html).
+- The cause of the rot was not found. Truffles near the surface rotted far more often, and [loosening the soil between the rows halved it](https://researchportal.murdoch.edu.au/esploro/outputs/conferencePresentation/Trouble-in-the-truffière-Investigating-the/991005544615507891).
+- In 2015 lightning set off a fire nearby that burnt [about 98,650 ha in 20 days](https://library.dbca.wa.gov.au/FullTextFiles/628115.pdf). **Not verified:** harm to truffle orchards by fire, and the soil's own pH in figures.
+
+**Careful:** fire is real loss here, so no flames for show and no jokes. "Ancient fire wisdom" is not ours to hand out as a tool. The people are Noongar, and [Karri Karrak Aboriginal Corporation](https://karrikarrak-rc.squarespace.com/about-1) speaks for the area.
+
+**Song:** flat-picked guitar with fiddle, as at the town's [bluegrass and old-time weekend](https://www.trybooking.com/events/landing/1251917). A Noongar professor of music says that guitar and fiddle [have been in Noongar country for well over a hundred years](https://uwa.edu.au/news/Article/2022/November/Travelling-song-Noongar-heritage-and-the-Kronos-Quartet), so the best way to the influence the owner wants is a Noongar guitarist who is asked, paid and named. No didgeridoo: it is [from the far north](https://www.sbs.com.au/nitv/article/the-remarkable-yidaki-and-no-its-not-a-didge/e2g8zlvor).
+
+### 5. Tasmania (Inspired)
+
+**Feel:** green, steep and shivering, and everybody has a story about the first one.
+
+**New to decide:** you own covers for six blocks. Each season you lay them where frost or heat may hit the youngest trees. Lime, planting and tests are Gisborne's.
+
+**Disaster: flood.** *Warning:* "a week of rain is coming" in early winter. *Preparation:* dig what is ripe now, or cut a drain. *Harm:* the low blocks cannot be searched for two mornings, and what lay there comes up overripe. *Mending:* the water runs off by itself.
+
+**Years, goal, start, opening:** 7 years. The first truffle by year 6, loan cleared. Bare sour ground and little money. Opens after Manjimup.
+
+**Events:** *The First One* (True): the first black truffle grown in Australia came up near Deloraine in June 1999. Tell the paper, or tell nobody. *Before the Water* (True): in 2016 a farm there dug 10 kg just before the flood. Dig all night, or trust the drain.
+
+**Who speaks:** Trevor, delighted: nowhere is so much lime needed. For once he is right. Mags's page is about a harvest she missed by a week.
+
+**Facts:**
+- The soils are not limy and [have been heavily limed](https://webarchive.library.unt.edu/eot2008/20090116180159id_/http://www.rirdc.gov.au/reports/NPP/03-129.pdf). The same report found frost damage mostly in early truffles, many of them less than 3 cm deep, and more truffles under hazel than under oak.
+- First truffle: [18 June 1999](https://italianmycology.unibo.it/article/download/6794/6583). Harvest [June to August](https://www.discovertasmania.com.au/off-season/local-experts/hunting-for-truffles).
+- In June 2016 Deloraine had [107.6 mm in a day](https://www.bom.gov.au/climate/current/month/tas/archive/201606.summary.shtml). A truffle farm [stopped for about a week and found little rot after it](https://www.stockandland.com.au/story/3968775/rain-delays-truffle-harvest/).
+- **Not verified:** that frost or heat harms young truffle trees here. Winter frost is a friend: growers say [it ripens the truffle](https://www.examiner.com.au/story/6201016/truffle-farms-aromatic-awakening/). So the covers are the design's idea and a game rule, and "Game vs Real" must say so.
+
+**Careful:** the fires of 1967 and the floods of 2016 cost lives, so name neither in play. Sources differ on who found the first truffle: name nobody. Never suggest that the Aboriginal people of Tasmania are gone. Their language, palawa kani, [needs written permission](https://tacinc.com.au/the-policy-and-protocol-for-use-of-palawa-kani-aboriginal-language/) beyond place names.
+
+**Song:** a new waltz: guitar in front, fiddle and button accordion behind, as in the island's [shed dances](https://www.huonvalley.tas.gov.au/explore/steve-gadd/). The fiddle music of Cape Barren Island is [a style of the Tasmanian Aborigines](https://vfmc.org.au/workshops/TASMANIAN%20TUNES%20SESSION.pdf): do not imitate it, ask there first.
+
+### 6. Quercy, France (Inspired)
+
+**Feel:** stony hills, old trees, and a village street that holds its breath.
+
+**New to decide:** on market day the rope is still up. A buyer murmurs a price into your ear. Take it, or wait for the rope, when it may be better or worse. A nod, not a timer. Testing and rescuing old trees is the Bay's.
+
+**Disaster: gale.** *Warning:* a storm warning two days ahead, in winter. *Preparation:* thin and prune in the summer before, or prop the best trees now. *Harm:* the oldest unpruned blocks lose their crop for a year. *Mending:* cut back and let them sprout.
+
+**Years, goal, start, opening:** 8 years. The top market price three times, loan cleared. Old oaks, few of them bearing. Opens after Tasmania.
+
+**Events:** *The Whistle* (True, in the design): sell early, or hold out. *The Giant Omelette* (True): every July the village cooks one. Give a truffle, or bring your own fork.
+
+**Who speaks:** Gaston, the retired pig, at last at home. Ferris stands behind the rope and is certain of everything. Ms Okafor asks why nobody writes the price down.
+
+**Facts:**
+- The [French inventory of living heritage](https://www.culture.gouv.fr/fr/Media/Medias-creation-rapide/La-culture-de-la-truffe-noire-du-Quercy-a-Lalbenque.pdf) says: limy, stony ground; baskets behind a rope, without prices; about 300 tonnes a year in the Lot around 1900 and about 3 now; pigs still used by a few; the omelette in July.
+- Tired groves are [renewed by thinning, cutting back and planting between](https://ofme.org/documents/Sylvi/FicheTK_CRPF-LR_Sylviculture-truffiere.pdf).
+- In January 2009 a great storm hit the south-west, and [early warning helped](https://www.assemblee-nationale.fr/dyn/13/questions/QANR5L13QE41134.pdf). **Not verified:** gale damage to truffle groves, and the hour of the market: sources say 14:30 and 15:00, so say "early afternoon".
+
+**Careful:** "Truffe noire du Quercy", "du Lot" and "de Lalbenque" are registered marks: say "black truffle". Give the market an invented name. Gaston is retired and well fed.
+
+**Song:** guitar picking a slow mazurka, a fiddle, and a breath of cabrette, the small bagpipe [played in the Lot](https://www.culture.gouv.fr/Media/Thematiques/Patrimoine-culturel-immateriel/Files/Fiches-inventaire-du-PCI/La-pratique-de-la-cabrette-ou-musette). [Mazurkas were danced there](https://cdt46.media.tourinsoft.eu/upload/Dan-ccedil-arem-2026-Pr-eacute-sentation-Stages-Rencontres-Dan-ccedil-arem-VF1.02.pdf). The guitar is our choice, not the tradition. Under it, a crowd that goes quiet.
+
+### 7. Provence, France (Inspired)
+
+**Feel:** hot stone, a bell, and neighbours who remember.
+
+**New to decide:** what to give away: a truffle, a day's work, a turn of your water. Nothing comes back that day. A good name moves the rating and brings help when the boar come. Reputation, ratings and the fence exist already.
+
+**Disaster: heat and boar.** *Warning:* no rain in spring; tracks along the fence. *Preparation:* a tank; mend the fence. *Harm:* a thirsty year as in North Canterbury, and hungry boar in the blocks that still bear. *Mending:* neighbours, if you have been one.
+
+**Years, goal, start, opening:** 8 years. An A rating and 40 kg in one winter, loan cleared. Bearing trees, a poor fence, no pipes. Opens after Quercy.
+
+**Events:** *The Collection Plate* (True, in the design): give a truffle, or keep it. *The Black Year* (Inspired by 2022): half the harvest is gone. Open the stall with what there is, or stay at home.
+
+**Who speaks:** Ms Okafor, who finds that a gift has no column. Sterling sends a hamper with his name on it.
+
+**Facts:**
+- Over most of a century of records in the Vaucluse, the harvest of a year [followed the dryness of its summer](https://doi.org/10.1007/s00572-018-0877-1). In 2022 a grower at Richerenches [lost half](https://www.echodumardi.com/actualite/2022-annee-noire-pour-la-truffe-mais-le-diamant-noir-a-attire-les-foules-ce-dimanche-matin-aux-halles-davignon/?print=pdf), and only [about one grower in ten could water](https://www.terre-net.fr/secheresse/article/223390/les-trufficulteurs-a-la-peine-a-cause-de-la-secheresse).
+- Boar are called [by far the worst raider](https://ofme.org/documents/Sylvi/FicheTK_CRPF-LR_Sylviculture-truffiere.pdf), and a 1.20 m fence or small enclosures are the advice. That settles the design's open question on boar, at least from the growers' side.
+- On the third Sunday of January truffles are [given at mass and auctioned before the town hall](https://www.provenceguide.com/fetes-et-manifestations/enclave-des-papes/messe-aux-truffes/provence-7063801-1.html).
+
+**Careful:** the mass is worship. Show the square and the scales, never the altar, and make no bargain of the gift: the card says "Give it. Nothing comes back today." Boar trot off. Avoid "truffe de Provence" as a name for goods: its protection was being sought in 2022, and what came of it is not verified.
+
+**Song:** guitar in a light, skipping time, answered by the [three-holed pipe and long drum](https://www.provence7.com/portails/traditions/musique-traditionnelle-provencale/tambourin/) that one person plays together. Never quote the [Coupo Santo](https://www.lexilogos.com/coupo_santo.htm), which many hold as their anthem.
+
+### 8. Teruel, Spain (Inspired)
+
+**Feel:** high, bare and starry, and it counts every drop.
+
+**New to decide:** where the traps stand. Each guards its own block and those beside it, on a board of four by five, and there are never enough. The code knows neighbours already. The water is North Canterbury's rule without the bidding: everybody gets a share, and you choose the month.
+
+**Disaster: a dry summer.** *Warning:* the pond of the growers' association is low in spring. *Preparation:* save your share, or build a small pond. *Harm:* shares are halved, and a warm autumn after it brings beetles. *Mending:* rain in late August.
+
+**Years, goal, start, opening:** 8 years. 60 kg in one winter with less than 15% spoiled by beetles, loan cleared. Bearing holm oaks. Opens after Provence.
+
+**Events:** *Beetle Surge* (Inspired, in the design): traps, or an early harvest. *Fair Day* (True): the heaviest truffle of the fair is auctioned for charity. Enter yours, or sell it.
+
+**Who speaks:** Beetle Bea, in her element. Ferris sells torches at the night market.
+
+**Facts:**
+- Limy ground, holm oak, dry summers, cold winters, harvest from 15 November to 15 March, and a [weekly market on Saturday evenings](https://www.aragon.es/documents/d/guest/2026_pc_igp_trufa_negra_de_teruel_registro_ue).
+- The beetle can spoil [30 to 60% of a harvest](https://diariodeteruel.es/uploads/diariodeteruel/contenidos/files/45600_211203-revtrufa.pdf), says a newspaper. In a trial, [80 traps a hectare cut the damage by more than 40%](https://doi.org/10.1093/jee/toaa317).
+- A [shared irrigation of 618 ha](https://diariodeteruel.es/uploads/diariodeteruel/contenidos/files/24966_regadios-social-sarrion.pdf) was planned. Whether it runs today is not verified.
+
+**Careful:** "Trufa negra de Teruel" is [a protected name since June 2026](https://www.boe.es/doue/2026/1250/L00001-00001.pdf). Do not call it Périgord truffle: for long it was sold as French, and that still hurts. Leave theft out.
+
+**Song:** a jota on guitar, with lute and bandurria between the verses. An [old recording from this province](https://www.culturalequity.org/sites/default/files/2018-07/Aragon%26ValenciaLinerNotes.pdf) says that guitars alone were quite usual for it. The jota joined [UNESCO's list](https://ich.unesco.org/en/RL/jota) in December 2026, which is a good reason to hire a player from there.
+
+### 9. Oregon, USA (Inspired)
+
+**Feel:** wet firs, soft ground, and nothing planted by you.
+
+**New to decide:** a place can be searched more than once in a winter. The dog points out only what is ripe and leaves the rest, so there is something to come back for. A rake takes all of it at once, green and ripe, and the place is done.
+
+**Disaster: ice storm.** *Warning:* rain with frost behind it. *Preparation:* thin the crowded trees in summer. *Harm:* broken tops, blocked tracks, two mornings lost, less from the worst places next year. *Mending:* neighbours and saws clear the road.
+
+**Years, goal, start, opening:** 6 years. Earn the dog-harvested label and keep it, with no raking, loan cleared. A young fir forest, sour soil, no lime at all. Opens after Teruel.
+
+**Events:** *Too Much Lime* (True): a tree farmer over-limed by accident and got giants. Try it on one block, or leave it. *The Championship* (True): a contest for truffle dogs. Enter your companion, or cheer.
+
+**Who speaks:** Biscotti, who works only under an umbrella. Ferris goes to Nose Camp here.
+
+**Facts:**
+- Native truffles grow [under young to middle-aged Douglas fir on old pasture; white ones from October to June, black from September to February](https://extension.oregonstate.edu/catalog/em-9369-oregon-native-edible-truffles). Dogs leave the unripe ones to ripen.
+- Raked truffles [bring less than those found by dogs](https://lookouteugene-springfield.com/story/food-dining/2026/02/25/the-hunt-for-oregons-funkiest-edible-jewels-involves-four-legged-friends/). The over-liming is in a [2009 study](https://oregontrufflefestival.org/app/uploads/2014/08/truffles_feasibility_final.pdf).
+- In February 2021 [young conifers suffered most from the ice](https://oregonforests.org/node/9664).
+
+**Careful:** raking is a poor choice in this game, not a crime, and whoever rakes is no villain. No fire here: people died in 2020. The valley is the homeland of the Kalapuya, who were [removed by force](https://www.grandronde.org/culture-history/trail-of-tears/). No empty land and no jolly pioneers. The Confederated Tribes of Grand Ronde say that [their story is theirs to tell](https://www.grandronde.org/culture-history/). Ask them and the Confederated Tribes of Siletz.
+
+**Song:** guitar and [old-time fiddle](https://www.ootfa.org/), played in Oregon's halls to this day, with frogs and rain on needles. No flute, drum or chant that stands for "Native".
+
+### 10. South Georgia, USA (Inspired)
+
+**Feel:** long shade, warm nights, and two harvests that want the same floor.
+
+**New to decide:** each block, late in summer: hold the ground for truffles, or mow and sweep it for the nuts. Both can be had, but not in the same weeks.
+
+**Disaster: hurricane.** *Warning:* five days, and a path that narrows. *Preparation:* bring in what is ripe; prune in winter. *Harm:* some old trees fall, and those blocks earn nothing for the rest of the run. That is harder than elsewhere, so no more than three blocks. *Mending:* stand up the young ones, replant the old.
+
+**Years, goal, start, opening:** 7 years. A fifth more income than the nuts alone, loan cleared. Working pecans, sour soil, a decent income. Opens after Oregon.
+
+**Events:** *Another Nose* (True): a kennel that trains dogs to find explosives teaches some of them truffles. Hire one, or train your own. *A Name of Its Own* (True): a truffle is named after a pecan scientist. Send samples, or keep digging.
+
+**Who speaks:** Dr Pip, among colleagues. Ms Okafor, happy: there is income in year one.
+
+**Facts:**
+- The truffle [peaks in August and September, and depends on moist soil](https://plantpath.ifas.ufl.edu/misc/media/mushroomfactsheets/PP33000.pdf). The nut work [begins in September and October](https://pecans.uga.edu/content/dam/caes-subsite/pecans/docs/resources/grower-info/Georgia-Pecan-Production-Calender.pdf).
+- A planted orchard gave its first crop [after about 11 years](https://fieldreport.caes.uga.edu/truffles-hidden-gems-in-pecan-orchards-for-farmers), and the same page tells of the kennel. The [name](https://fieldreport.caes.uga.edu/news/new-truffle-species-named-after-ugas-tim-brenneman/) was given in 2018.
+- In 2018 a hurricane destroyed [30 to 40% of the pecans in three counties](https://fieldreport.caes.uga.edu/news/7752/).
+- **Not verified:** whether sprays, shakers or sweepers harm the truffle, and when a dog may go in after spraying. The game says neither.
+
+**Careful:** the hardest place to get right. This land was [taken from the Muscogee](https://www.georgiaencyclopedia.org/articles/history-archaeology/creek-indians/) and worked by [enslaved people](https://www.georgiaencyclopedia.org/articles/counties-cities-neighborhoods/albany/). No "plantation", no big white house, no nameless labourers in the picture. The Almanac says it plainly in one page, and tells of [New Communities](https://www.wfae.org/2019-10-03/5-decades-later-new-communities-land-trust-still-helps-black-farmers), a Black-led land trust that grows pecans near Albany. Take advice there before drawing. The hurricane gets an invented name.
+
+**Song:** fingerpicked country blues, as the late [Precious Bryant](https://www.georgiaencyclopedia.org/articles/arts-culture/precious-bryant-1942-2013) of west Georgia played it, by a player from Georgia who is hired and named. Not the freedom songs that Albany is known for, nor those of the Sea Islands. Those are not background music.
+
+### 11. Murcia, Spain (Inspired)
+
+**Feel:** pale, dry and patient, until it rains.
+
+**New to decide:** nobody needs a dog. The ground lifts and cracks over a truffle, and you read which crack is worth opening. The bet on the rain uses rules that exist by then: North Canterbury's outlook, and the contract.
+
+**Disaster: cloudburst.** *Warning:* an autumn storm alert. *Preparation:* clear the ditches, or low walls to slow the water. *Harm:* soil and young plants wash off the lowest blocks. *Mending:* plant again, and it bears in two years. The same rain fills the rest of the orchard for spring.
+
+**Years, goal, start, opening:** 7 years. Come through three dry years with the loan cleared. Bare limy ground, cheap plants, cheap truffle, no trees. Opens after South Georgia.
+
+**Events:** *Thunder* (Inspired): people here and in the desert say that thunder makes truffles. Believe it, or read the gauge. *A Plot for the Village* (True): a town sets ground aside for a trial. Lend a hand, or sell them plants.
+
+**Who speaks:** Mags's best page. Ferris is out of work, as there is nothing to smell, and helps by looking.
+
+**Facts:**
+- It grows on [a small white-flowered shrub, is gathered mostly in March and April, and is found by eye](https://dialnet.unirioja.es/descarga/articulo/4413805.pdf). First crop [about two years after planting, in soil near pH 8](https://www.infoagro.com/documentos/turma__trufa_del_desierto__manejo_del_cultivo.asp).
+- [Rain in autumn and in spring decides the harvest](https://doi.org/10.1038/s41598-025-24621-4).
+- **Departs from the design:** a fixed two-year cycle is not verified. Four years of figures went up and down, and the authors point to the weather. So the rain drives it, with no hidden clock.
+- **Not verified:** what a cloudburst does to such a field, and today's prices.
+
+**Careful:** use the local word, *turma*. It has a coarse second meaning, so have a speaker read every line. It is not black truffle, and not a Spanish invention: people gather it in [Syria, Kuwait and Saudi Arabia](https://archive.aramcoworld.com/issue/200205/desert.truffles.galore.htm) too.
+
+**Song:** guitar with the small ten-string [guitarro of Murcia](https://estaticoarchivo.carm.es/adjuntos/DOC24574924747_99_instrumentos-web.pdf), a fiddle, and castanets far off. The dawn singers called *auroros* are [living worship](https://www.borm.es/services/anuncio/491028/pdf): leave them be.
+
+### 12. Piedmont and Nouvelle-Aquitaine (Inspired)
+
+**Feel:** fog, a lantern, and one white truffle that may not come.
+
+**New to decide:** before each night walk, draw the way: the short lane that nobody has swept, or the long one that is safe. The soil's DNA test is the root test again. The auction is Quercy's rope with a full room.
+
+**Disaster: a dry, warm autumn.** *Warning:* a hot August. *Preparation:* water, shade, and keeping old trees standing. *Harm:* the season opens late and brings little. *Mending:* next autumn.
+
+**Years, goal, start, opening:** 8 years. Bring one white truffle to the auction. You plant in France and walk with the dog in Italy. Opens after Murcia, and is the last.
+
+**Events:** *Safe Route* (Inspired, in the design): muzzle, go round, or wait for the sweep. *The Impossible White* (True, in the design): fund the trial, or play safe.
+
+**Who speaks:** everybody. Ferris names Sterling's fake at last, and it is a matter of grading, as his arc wants. The last page of the notebook is yours.
+
+**Facts:**
+- In France an orchard gave [three white truffles in 2019 and four in 2020](https://www.inrae.fr/en/news/controlled-production-white-truffles-made-france-global-first), [4.5 years after planting](https://doi.org/10.1007/s00572-020-01013-2). More of its DNA in the soil [goes with more truffles, but it was also there in plots without any](https://doi.org/10.1186/1471-2180-12-93). So a good test is hope, not a promise.
+- In Piedmont the season runs [from 1 October to 31 January](https://www.regione.piemonte.it/web/media/5629/download), only with a dog and a small spade, and [pigs are banned](https://www.regione.piemonte.it/web/media/14351/download). Gaston stays home.
+- Poison bait is real, and the answer is [muzzles](https://www.ilpost.it/2023/01/24/avvelenamenti-cani-tartufo/) and [sweeps with trained dogs](https://cuneodice.it/cronaca/saluzzese/bocconi-avvelenati-controlli-dei-forestali-tra-la-granda-asti-e-savona_67110.html).
+
+**Careful:** no dog is ever hurt, sick or in doubt. An unswept lane costs time or the find, never health. Do not blame truffle hunters. Never call the French one "Alba truffle", nor let one country beat the other. Italy's truffle hunting is [on UNESCO's list](https://ich.unesco.org/en/RL/truffle-hunting-and-extraction-in-italy-traditional-knowledge-and-practice-01395): the practice, not the truffle.
+
+**Song:** guitar, soft accordion, and a chorus that asks and answers, like the [egg songs sung from farm to farm in the Langhe](https://www.greenme.it/?p=1026193) before Easter. A guitar tradition there is not verified. A few bars of Gisborne's tune come home in it.
