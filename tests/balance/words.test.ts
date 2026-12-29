@@ -25,7 +25,7 @@ function orchard(fence: boolean): GameState {
 describe('the words for the events', () => {
   it.each(EVENTS)('%s has words for every outcome that can happen, and none for one that cannot', (id) => {
     const met = new Set<string>();
-    for (const fence of [false, true]) for (const choice of [0, 1, 2]) for (let rng = 0; rng < 200; rng += 1) {
+    for (const fence of [false, true]) for (const choice of EVENT_WORDS[id].choices.keys()) for (let rng = 0; rng < 200; rng += 1) {
       const state = orchard(fence);
       begin(state, id);
       state.rng = rng;

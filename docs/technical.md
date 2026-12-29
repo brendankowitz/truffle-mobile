@@ -72,7 +72,7 @@ The figures come from the design document. In December 2026 the sources were ope
 - The article at Stuff that the design cites for barren orchards would not show its text, so `barren` uses RNZ.
 - How fast lime works in Gisborne soil. The design could not confirm it either.
 
-The labels of the three events are the design's: the pigs are true, the wrong truffle is inspired, and cabbage day is a tall tale (`LABELS` in `src/game/events.ts`).
+The labels of the first three events are the design's: the pigs are true, the wrong truffle is inspired, and cabbage day is a tall tale (`LABELS` in `src/game/events.ts`). Two more belong to North Canterbury: the dry year is inspired, and the Truffle Weeks are true.
 
 ## Technology
 
@@ -99,7 +99,8 @@ Three checks guard the first layer. ESLint refuses imports from every other laye
 | `src/game/step.ts` | `apply(state, command)`, the only way the game moves on |
 | `src/game/ground.ts` | What goes on under the trees |
 | `src/game/money.ts` | Credit, costs, sales and the end of a year |
-| `src/game/cards.ts`, `events.ts` | What the 23 Season Cards and the three events do |
+| `src/game/cards.ts`, `events.ts` | What the 23 Season Cards and the five events do |
+| `src/game/water.ts` | Water that is bought: the outlook, the offer, the pond, the tanker and the straw |
 | `src/game/hunt.ts`, `dog.ts` | A morning with a dog, and how a dog learns |
 | `src/game/replay.ts` | "What the ground knew": the poorest block, and when its trouble could have been seen |
 | `src/game/saved.ts` | Whether a saved run can be gone on with |
@@ -299,7 +300,7 @@ Everything is in one entry of `localStorage`, `trufflewick.profile.1`: one open 
 
 ### Versions
 
-Saves are written as version 5. Version 1 is what the first release wrote, version 2 came with the companions, version 3 with a winter that goes block by block, version 4 with places, and version 5 with the Bay of Plenty. Each older version has a step of its own in `profile.ts`, and `runOf` takes them in turn: 1 to 2, 2 to 3, then 3 to 4. Version 5 changes nothing in an older save. It only keeps an older release from dropping a run at a place that it does not know.
+Saves are written as version 6. Version 1 is what the first release wrote, version 2 came with the companions, version 3 with a winter that goes block by block, version 4 with places, version 5 with the Bay of Plenty, and version 6 with water that is bought. Each older version has a step of its own in `profile.ts`, and `runOf` takes them in turn: 1 to 2, 2 to 3, 3 to 4, then 5 to 6. Version 5 changes nothing in an older save. It only keeps an older release from dropping a run at a place that it does not know.
 
 From version 1, `fromFirst` adds:
 
@@ -535,6 +536,26 @@ What it shows:
 | Hunts and does nothing else, or does nothing at all | 0% | | |
 
 It lasts ten years after the first, as Gisborne does. Starting four blocks again comes out about even with leaving them. More does not: six won 40% of 400 orchards, and eight 24%. Over 1,200 orchards four and none both earn back $31,000 on average, and win 84% and 88% of the time. By year 8 it would be 26% and 41%.
+
+**North Canterbury**, 600 orchards each, from `REPORT=1`. Its rules are built and its pictures and screens are not, so it is not in `PLACE_IDS`, and only tests can open it. Water is bought there each spring, before anybody knows the summer. The players are in `tests/balance/canterbury.ts`. They never lime, and buy from year 4 or 6 on, but for those who always buy three lots, who do so from year 1. The money is cash less the loan and what Ferris is owed.
+
+| Player | Wins | Needs the Lifeline | Money at the end |
+|---|---|---|---|
+| Buys by the outlook, digs a pond, spreads straw when it may be dry | 83% | 1% | $96,100 |
+| The same, with Mudge | 91% | 0% | $124,900 |
+| The same without straw | 78% | 0% | $92,700 |
+| The same without a pond | 77% | 0% | $90,600 |
+| Three lots every year, whatever the outlook | 64% | 53% | $45,400 |
+| Three lots every year, a pond and straw | 70% | 86% | $41,500 |
+| Always offers low | 52% | 0% | $72,700 |
+| Always offers low, and spreads straw | 62% | 0% | $89,000 |
+| Never buys, only hazel | 47% | 0% | $68,800 |
+| Never buys, only hazel, and spreads straw | 57% | 0% | $89,700 |
+| Never buys, only oak, and spreads straw | 77% | 0% | $99,500 |
+| Learner who buys by the outlook at the fair price, and neither tests nor tends | 44% | 0% | $58,400 |
+| The same learner, with two labour of straw | 53% | 0% | $64,900 |
+
+Reading the outlook beats buying everything, a pond and straw both pay, and oak with straw is a way without any bidding. Nobody can go under before the end of year 3, here or anywhere, as that takes two bad years before the Lifeline and two after it. What the summer will be is rolled only as it ends, so nothing in the state gives it away: until then `sky` says fair. No answer to its two events is a trap: over 1,200 orchards each, none moved the wins of three players by more than 5 points.
 
 **Does irrigation pay?** On hazel, yes, unless the summers are kind. This compares cash less all debts at the end, for the careful grower with and without it, over 2,400 other seeds:
 
