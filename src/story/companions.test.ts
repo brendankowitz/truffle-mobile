@@ -59,7 +59,7 @@ it('names the same span for all of them together, in the Almanac and by Ferris',
 it.each(COMPANIONS)('has the two cards of the Kennel speak of the %s', (who) => {
   const { The, the } = CALLED[who];
   expect(cardWordsFor('rest', who)).toEqual({ title: 'A day at the river', line: `${The} finds a stick. Then a better stick.`, does: `${The} trusts you more` });
-  expect(cardWordsFor('oldDog', who)).toEqual({ title: 'An old hand', line: `A retired truffle dog visits. ${The} copies everything, limp included.`, does: `Half a season’s schooling for ${the}` });
+  expect(cardWordsFor('oldDog', who)).toEqual({ title: 'An old hand', line: `A retired truffle dog visits. ${The} copies everything, naps included.`, does: `Half a season’s schooling for ${the}` });
   expect(cardWordsFor('sleep', who)).toBe(CARD_WORDS.sleep);
 });
 it('names and describes nobody on the box by the road', () => { expect(Object.values(CARD_WORDS.puppy).join(' ')).not.toMatch(/mudge|dachshund|cavalier|beagle|pig|dog|pup|ears|feet/i); });
