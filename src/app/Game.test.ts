@@ -1227,7 +1227,9 @@ describe('from one orchard to another', () => {
   it('comes up with Gisborne when the pictures of the place last played are not there, and says so', async () => {
     const create = vi.spyOn(StageStub, 'create').mockRejectedValueOnce(new Error('no net')).mockImplementationOnce(() => { const stage = StageStub.last = new StageStub(); stage.go.mockRejectedValueOnce(new Error('no net')); return Promise.resolve(stage); });
     try {
-      const { game } = await open(store({ ...both, place: 'plenty' }));
+      const { game, stage } = await open(store({ ...both, place: 'plenty' }));
+      // The canvas that did come up is told what of the page the rain can hit.
+      expect(stage.surfaces).toHaveBeenCalledTimes(1);
       // Only the place that can be done without has a limit of time.
       expect(create.mock.calls.map((asked) => (asked as unknown[]).slice(4))).toEqual([['plenty', 10_000], ['gisborne', undefined]]);
       await vi.waitFor(() => { expect([game.card, game.arrival]).toEqual(['plenty', 'missing']); });

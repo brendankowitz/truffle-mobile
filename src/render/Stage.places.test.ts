@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import type { PlaceId } from '@game/content';
 
 interface Loaded { readonly place: PlaceId; readonly close: Mock<() => Promise<void>> }
-const { loads, orchards, destroyed } = vi.hoisted(() => ({ destroyed: vi.fn(), loads: [] as { art: Loaded; tell: (done: number) => void; come: () => void; fail: () => void }[], orchards: [] as { place: PlaceId; gone: boolean }[] }));
+const { loads, orchards, destroyed } = vi.hoisted(() => ({ destroyed: vi.fn(), loads: [] as { art: Loaded; tell: (done: number) => void; come: () => void; fail: () => void }[], orchards: [] as { place: PlaceId; gone: boolean; surfaces: readonly unknown[] }[] }));
 vi.mock('pixi.js/unsafe-eval', () => ({}));
 vi.mock('pixi.js', () => ({
   loadTextures: {},
@@ -13,7 +13,7 @@ vi.mock('pixi.js', () => ({
   },
 }));
 vi.mock('./art', () => ({ Art: { load: (tell: (done: number) => void, __: unknown, place: PlaceId) => new Promise((come, fail) => { const art = { place, close: vi.fn<() => Promise<void>>(() => Promise.resolve()), hunt: () => Promise.resolve(), home: () => undefined }; loads.push({ art, tell, come: () => { come(art); }, fail: () => { fail(new Error('no net')); } }); }) } }));
-vi.mock('./Orchard', () => ({ Orchard: class { readonly #one; view; still = false; constructor(art: Loaded) { const one = { place: art.place, gone: false }; this.#one = one; orchards.push(this.#one); this.view = { visible: true, destroy: () => { one.gone = true; } }; } fit = (): void => undefined; } }));
+vi.mock('./Orchard', () => ({ Orchard: class { readonly #one; view; still = false; constructor(art: Loaded) { const one = { place: art.place, gone: false, surfaces: [] as readonly unknown[] }; this.#one = one; orchards.push(this.#one); this.view = { visible: true, destroy: () => { one.gone = true; } }; } fit = (): void => undefined; get surfaces(): readonly unknown[] { return this.#one.surfaces; } set surfaces(surfaces) { this.#one.surfaces = surfaces; } } }));
 import { Stage } from './Stage';
 
 const up = (): PlaceId[] => orchards.filter(({ gone }) => !gone).map(({ place }) => place), quiet = (): Promise<void> => new Promise((done) => { setTimeout(done, 5); });
@@ -47,6 +47,10 @@ it('waits for no old orchard to be gone, neither to show the new one nor to go b
   const first = stage.go('plenty', null); await quiet(); loads[0]?.come(); expect(await over(first)).toBe(true);
   loads[0]?.art.close.mockImplementationOnce(() => new Promise<void>(() => undefined));
   for (const [i, place] of (['gisborne', 'plenty'] as const).entries()) { const go = stage.go(place, null); await quiet(); loads[i + 1]?.come(); expect(await over(go)).toBe(true); expect(up()).toEqual([place]); }
+});
+it('lets the rain fall on the same page at the next orchard', async () => {
+  const page = [{ x: 0, y: 0, w: 390, h: 60, round: 0, airy: true }]; stage.surfaces(page); const go = stage.go('plenty', null); await quiet(); loads[0]?.come(); await over(go);
+  expect([up(), orchards.at(-1)?.surfaces]).toEqual([['plenty'], page]);
 });
 describe('the first load of all', () => {
   const start = async (): Promise<{ readonly host: HTMLElement; readonly told: Mock; readonly end: () => unknown }> => {

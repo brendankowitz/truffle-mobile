@@ -11,6 +11,7 @@ import { apply, billOf, canHunt, fits, HUNT_LABOUR, truffleCount, type Bill, typ
 import { carryFrom, isOpen, KEY, newProfile, openRun, parseProfile, runsOf, withFeats, withPhotos, withRun, withStars, type Profile, type ProfileStore, type Settings } from '@progress/profile';
 import type { DogName } from '@render/art';
 import type { Frame } from '@render/layout';
+import type { Surface } from '@render/rain';
 import type { Look } from '@render/Orchard';
 import type { Stage } from '@render/Stage';
 import { PLACE_WORDS } from '../story/places';
@@ -104,6 +105,7 @@ export class Game {
   readonly #lessMotion = window.matchMedia(LESS_MOTION);
   #stage: Stage | null = null;
   #host: HTMLElement | null = null;
+  #surfaces: readonly Surface[] = [];
   #show: GameState | null = null; readonly #found: Partial<Record<PlaceId, GameState>> = {};
   #lead: Spot | null = null;
   /** A finger is down on the rows. It may have been so before there was a picture of them. */
@@ -245,7 +247,7 @@ export class Game {
       const { Stage: Canvas } = await import('@render/Stage'), host = this.#host, first = this.ground, create = (place: PlaceId): Promise<Stage> => Canvas.create(host, (done) => { this.loaded = done; this.#changed(); }, this.#behind(place), this.calm, place, place === 'gisborne' ? undefined : STUCK_MS);
       // The pictures of Gisborne come with the game. Where those of another place cannot be had or hang, the title comes up all the same, and says so.
       const stage = await create(first).catch((error: unknown) => { if (first === 'gisborne') throw error; return create('gisborne'); });
-      this.#stage = stage;
+      this.#stage = stage; stage.surfaces(this.#surfaces);
       stage.onFrame((seconds) => { this.#frame(seconds); });
       stage.onGraphics((lost) => { this.graphics = lost ? 'lost' : 'back'; this.#letLead(); this.#pull.clear(); this.#owed = 0; this.#changed(); });
       stage.onFit(() => { if (this.focused !== null || this.state?.wild.visit != null) this.#changed(); });
@@ -289,6 +291,8 @@ export class Game {
     this.swiping = on; this.#changed();
   }
   frame(frame: Frame | null): void { this.#stage?.frame(frame); }
+  /** What of the page the rain can hit. */
+  surfaces(surfaces: readonly Surface[]): void { this.#surfaces = surfaces; this.#stage?.surfaces(surfaces); }
   again(): void { this.#travel(this.ground); this.#keepPlaces(); this.#changed(); }
   /** Whether the place on the card can be walked into now. It is the open one from then on. */
   #enter(): boolean { if (this.card !== this.ground || this.arrival !== 'here') return false; this.profile = { ...this.profile, place: this.card }; return true; }
