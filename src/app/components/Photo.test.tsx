@@ -72,3 +72,6 @@ it('leaves out the name of the animal where the header would cover it, and is st
   const place = vi.spyOn(Game.prototype, 'perch').mockReturnValue({ x: 40, y: 150, named: false }); await met(1); expect(screen.getByTestId('visitor')).toHaveTextContent(/^$/); expect(screen.getByRole('button', { name: 'A weka by the edge of the orchard' })).toBeVisible();
   cleanup(); place.mockReturnValue(null); await met(1); expect(there('visitor')).toBe(false);
 });
+it('stays behind with the orchard that is left, and its camera too', async () => {
+  const { game } = await met(3); tap('visitor'); tap('aim'); expect(game.visit).not.toBeNull(); act(() => { game.title(); }); expect(game.visit).toBeNull(); expect(there('shoot')).toBe(false); tap('continue'); expect(there('shoot')).toBe(false); expect(there('visitor')).toBe(true);
+});

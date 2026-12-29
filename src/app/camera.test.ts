@@ -27,6 +27,8 @@ describe('a late thumb', () => {
   it('means the moment before, for a third of a second, and only when they run', () => {
     const camera = new Camera('weka', 7, false); run(camera, 0.1); expect(camera.meant).toBe(0); run(camera, STAYS - 0.1); run(camera, 0.2); expect([camera.at, camera.meant]).toEqual([1, 0]); expect(camera.shoot()).toEqual({ nearer: null, at: 0 }); run(camera, 0.2); expect(camera.meant).toBe(1);
     const stands = new Camera('weka', 7, true); stands.wait(); expect(stands.meant).toBe(1);
+    // Let go again, it has been looked at long enough to be meant.
+    stands.hold(false); expect(stands.meant).toBe(1);
   });
   it('loses nothing by a step where the moment before would have scared it and the one that is seen does not', () => {
     const seed = SEEDS.find((one) => scares(one, 0) && !scares(one, 1)) ?? 0, camera = new Camera('weka', seed, false); run(camera, STAYS + 0.1); expect([camera.at, camera.meant, camera.moment.wary]).toEqual([1, 0, false]);

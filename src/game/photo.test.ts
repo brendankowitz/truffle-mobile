@@ -26,6 +26,7 @@ describe('a picture', () => {
   it('holds what the moment shows, and whether it was taken from close by', () => {
     for (const seed of SEEDS.slice(0, 200)) for (const at of AT) { const { whole, facing: turned, doing } = momentsOf(seed)[at] ?? {}; expect(marksOf(seed, { nearer: null, at })).toEqual({ whole, facing: turned, doing, close: false }); if (!scares(seed, 0)) expect(marksOf(seed, { nearer: 0, at })).toEqual({ whole, facing: turned, doing, close: true }); }
   });
+  it('is not from close by where the step came after it, nor is it paid for', () => { const seed = SEEDS.find((one) => !scares(one, 5)) ?? 0, state = facing(seed); expect(marksOf(seed, { nearer: 5, at: 2 })).toBeNull(); expect(shoot(state, { nearer: 5, at: 2 })).toBe(0); expect(state.wild.photos).toEqual({}); });
   it('is lost by a step nearer while the animal looks up, and by a step at no other moment', () => {
     let gone = 0; for (const seed of SEEDS) for (const nearer of AT) { const { wary } = momentsOf(seed)[nearer] ?? {}; expect(marksOf(seed, { nearer, at: 7 }) === null).toBe(wary); if (wary === true) { gone += 1; const state = facing(seed); expect([shoot(state, { nearer, at: 7 }), state.wild.visit, state.wild.photos]).toEqual([0, null, {}]); } }
     expect(gone).toBeGreaterThan(1000);
