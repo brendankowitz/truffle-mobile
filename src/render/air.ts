@@ -1,6 +1,7 @@
 /**
  * Clouds, gusts and what they carry. All of it follows from a seed and the time, and never from the orchard, so it tells nothing.
- * The one exception is winter, whose weather the player sees anyway: no gust blows on a still day, or it would seem to be another.
+ * There are two exceptions, where the player sees the weather anyway. In winter no gust blows on a still day, or it would seem to be another.
+ * And while a storm is drawn it blows all the time, and more gusts come.
  */
 import { createRng, mixSeed } from '@game/rng';
 import type { Season } from '@game/content';
@@ -49,13 +50,16 @@ export function driftOf(cloud: Cloud, picture: { readonly w: number; readonly h:
   return { x, y: (top + high / 2 + cloud.y * (low - top - high) - land.y) / land.scale, scale, shadow: { x, y: cloud.lane, wide: picture.w * scale * 1.2, alpha: cloud.dark } };
 }
 
-const GUST_EVERY = 45, SPEED = 130, BENDS = 3.2;
+const SPEED = 130, BENDS = 3.2;
+/** How gusts come: one at most in so many seconds, how likely, and how much of that time may pass before it. It has to be over by the end. */
+interface Blow { readonly every: number; readonly likely: number; readonly late: number }
+const FAIR: Blow = { every: 45, likely: 0.7, late: 0.7 }, STORM: Blow = { every: 13, likely: 0.85, late: 0.4 };
 /** Where the front of a gust starts, on the side that it comes from. */
 const EDGE = BOARD.w / 2 + 30;
 interface Gust { readonly turn: number; readonly age: number; readonly force: number }
 /** The gust that is under way, if there is one. */
-function gustAt(seed: number, time: number): Gust | null {
-  const turn = Math.floor(time / GUST_EVERY), chance = chances(seed, 2, turn), blows = chance() < 0.7, start = (turn + chance() * 0.7) * GUST_EVERY, age = time - start, force = 0.7 + chance() * 0.3;
+function gustAt(seed: number, time: number, { every, likely, late }: Blow): Gust | null {
+  const turn = Math.floor(time / every), chance = chances(seed, 2, turn), blows = chance() < likely, start = (turn + chance() * late) * every, age = time - start, force = 0.7 + chance() * 0.3;
   return blows && age > 0 && age < (2 * EDGE) / SPEED + BENDS ? { turn, age, force } : null;
 }
 /** Whether there is wind at all, and what it carries. Only winter looks at the weather, which is no secret then. */
@@ -66,19 +70,29 @@ export function airOf(season: Season, sky: Sky): { readonly gusts: boolean; read
 /** How far trees lean when a gust is on them, by their size: whips far, full ones a little. */
 const GIVES = [0.3, 0.2, 0.12, 0.07] as const;
 /** How far a tree at a place leans, in radians, to the right when above 0. It bends when the front reaches it, and swings back. */
-export function leanAt(seed: number, time: number, at: Point, size: number): number {
-  const gust = gustAt(seed, time), wind = windOf(seed);
+export const leanAt = (seed: number, time: number, at: Point, size: number): number => windOf(seed) * pushAt(seed, time, at, FAIR) * (GIVES[Math.max(0, Math.min(3, size))] ?? 0);
+/** How hard a gust pushes at a place, from 0 to 1. */
+function pushAt(seed: number, time: number, at: Point, blow: Blow): number {
+  const gust = gustAt(seed, time, blow);
   if (gust === null) return 0;
-  const since = gust.age - (EDGE + wind * at.x) / SPEED;
-  if (since <= 0 || since >= BENDS) return 0;
-  return wind * gust.force * (GIVES[Math.max(0, Math.min(3, size))] ?? 0) * smooth(since / 0.5) * (1 - smooth(since / BENDS)) * (0.75 + 0.25 * Math.cos(since * 6));
+  const since = gust.age - (EDGE + windOf(seed) * at.x) / SPEED;
+  return since <= 0 || since >= BENDS ? 0 : gust.force * smooth(since / 0.5) * (1 - smooth(since / BENDS)) * (0.75 + 0.25 * Math.cos(since * 6));
 }
+/** How far they stand bent in a storm all the time, by their size, and how much of a gust comes on top. */
+const STANDS = [0.12, 0.1, 0.08, 0.055] as const, MORE = 0.9;
+/** The same in a storm: bent the way that it blows, swaying, and further in a gust. */
+export function stormLeanAt(seed: number, time: number, at: Point, size: number): number {
+  const one = Math.max(0, Math.min(3, size)), wind = windOf(seed), sway = 1 + 0.3 * Math.sin(time * 1.9 - wind * at.x * 0.02) + 0.12 * Math.sin(time * 4.3 + at.y * 0.05);
+  return wind * ((STANDS[one] ?? 0) * sway + pushAt(seed, time, at, STORM) * (GIVES[one] ?? 0) * MORE);
+}
+/** How hard a gust of a storm pushes over the middle of the land, from 0 to 1. The rain leans by it. */
+export const squallAt = (seed: number, time: number): number => pushAt(seed, time, { x: 0, y: 0 }, STORM);
 /** A place on the picture of the land. */
 export interface Bit extends Point { readonly kind: 'petal' | 'leaf' | 'snow'; readonly turn: number; readonly size: number; readonly alpha: number }
 const BITS = 9;
 /** What flies along with a gust, just behind its front. */
-export function bitsAt(seed: number, time: number, kind: Bit['kind'] | null): readonly Bit[] {
-  const gust = gustAt(seed, time), wind = windOf(seed);
+export function bitsAt(seed: number, time: number, kind: Bit['kind'] | null, storm = false): readonly Bit[] {
+  const gust = gustAt(seed, time, storm ? STORM : FAIR), wind = windOf(seed);
   if (gust === null || kind === null) return [];
   const chance = chances(seed, 3, gust.turn), all = (2 * EDGE) / SPEED + BENDS;
   return Array.from({ length: BITS }, (_, i) => {

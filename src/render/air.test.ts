@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { SEASONS } from '@game/content';
 import type { Sky } from '@game/state';
-import { airOf, bitsAt, butterflyAt, cloudsAt, driftOf, leanAt, ORCHARD, POPLARS, windOf } from './air';
+import { airOf, bitsAt, butterflyAt, cloudsAt, driftOf, leanAt, squallAt, stormLeanAt, ORCHARD, POPLARS, windOf } from './air';
 import { BACK_TO_FRONT, fitOf, placeOf, type Room } from './layout';
 
 const SEEDS = [1, 2, 3, 77, 4_000_000_000], HOUR = 3600, FRAME = 1 / 32;
@@ -78,6 +78,20 @@ describe('gusts', () => {
       expect(far - near).toBeGreaterThan(1.5); expect(far - near).toBeLessThan(4);
       for (let time = 0; time < 400; time += 0.1) for (const size of [0, 1, 2, 3]) most[size] = Math.max(most[size] ?? 0, Math.abs(leanAt(seed, time, { x: 0, y: 0 }, size)));
       expect(most).toEqual([...most].sort((a, b) => b - a)); expect(most[0]).toBeGreaterThan(2 * (most[3] ?? 1)); expect(most[3]).toBeGreaterThan(0.02);
+    }
+  });
+  it('come more often in a storm, which bends every tree the way that it blows all the time, further in a gust, and never with a jerk', () => {
+    for (const seed of SEEDS) {
+      const wind = windOf(seed), fair = { times: 0, on: false }, storm = { times: 0, on: false };
+      for (let time = 0; time < 1800; time += FRAME) {
+        for (const [one, push] of [[fair, Math.abs(leanAt(seed, time, { x: 0, y: 0 }, 0))], [storm, squallAt(seed, time)]] as const) { if (push > 0 && !one.on) one.times += 1; one.on = push > 0; }
+      }
+      expect(storm.times).toBeGreaterThan(2 * fair.times);
+      for (const size of [0, 1, 2, 3]) {
+        let last = stormLeanAt(seed, 0, placeOf(LEFT), size) * wind, calm = 0, most = 0;
+        for (let time = 0; time < 400; time += FRAME) { const lean = stormLeanAt(seed, time, placeOf(LEFT), size) * wind; expect(Math.abs(lean - last)).toBeLessThan(0.03); last = lean; expect(lean).toBeGreaterThan(0.02); calm = calm === 0 ? lean : Math.min(calm, lean); most = Math.max(most, lean); }
+        expect(most).toBeGreaterThan(calm * 2); expect(most).toBeLessThan(0.45);
+      }
     }
   });
   it('blow both ways, on one visit or another', () => { expect(new Set(Array.from({ length: 30 }, (_, seed) => windOf(seed)))).toEqual(new Set([1, -1])); });
