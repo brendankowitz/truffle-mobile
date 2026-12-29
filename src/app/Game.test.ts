@@ -874,6 +874,12 @@ describe('a finger that the browser takes away, as for two that make the page la
     game.cancel();
     expect(game.chosen).toBe(chosen);
   });
+  it('shuts what of the farm it had opened, and nothing that was opened otherwise', async () => {
+    const { game, stage } = await playing(newGame(5)); game.tapBlock(3); stage.besideAt.mockReturnValue(0);
+    game.press(0, 0); expect([game.beside, game.chosen]).toEqual(['all', null]); game.cancel(); expect([game.beside, game.chosen]).toEqual([null, 3]);
+    game.press(0, 0); game.release(); game.cancel(); expect(game.beside).toBe('all');
+    game.leaveFarm(); game.press(0, 0); game.openFarm(0); game.cancel(); expect(game.beside).toBe(0);
+  });
   it('brings back nothing from before its own press, and nothing that was done since', async () => {
     const { game, stage } = await playing(newGame(5));
     game.hold('lime');
