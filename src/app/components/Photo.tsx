@@ -1,9 +1,10 @@
 /** The animal that comes by: where it sits on the land, its card, the camera, and the picture. */
 import type { CSSProperties, ReactElement } from 'react';
-import { PHOTO, type Kind } from '@game/content';
+import { PHOTO, type Kind, type PlaceId } from '@game/content';
 import { cardsFor, worthOf, type Marks, type Moment } from '@game/photo';
 import type { GameState } from '@game/state';
 import { PERCH } from '@render/layout';
+import { urlOf } from '@render/urls';
 import { KIND_WORDS, MARK_NAMES } from '../../story/visits';
 import type { Camera } from '../camera';
 import type { Game } from '../Game';
@@ -23,14 +24,15 @@ export function Visitor({ game, state, inert }: Props & { readonly inert: boolea
   return <button type="button" className="visitor" data-testid="visitor" inert={inert} style={{ left: at.x - PERCH.size / 2, top: at.y - PERCH.size, width: PERCH.size, height: PERCH.size }} aria-label={`${capital(a)} by the edge of the orchard`} onClick={() => { game.meet(); }}><Wild kind={visit.kind} />{game.saves && <small aria-hidden="true">{capital(a)}</small>}</button>;
 }
 /** What a camera sees. The other half of an animal that is not all in it is beyond the edge. */
-export function View({ kind, moment, close, side = 0 }: { readonly kind: Kind; readonly moment: Moment; readonly close: boolean; readonly side?: number }): ReactElement {
-  return <div className={`view ${close ? 'close' : ''} ${moment.whole ? '' : side % 2 === 0 ? 'left' : 'right'}`} data-whole={moment.whole} data-close={close} aria-hidden="true"><span><Wild kind={kind} moment={moment} /></span></div>;
+export function View({ kind, moment, close, place, side = 0 }: { readonly kind: Kind; readonly moment: Moment; readonly close: boolean; /** Where it is, for what lies behind it. */ readonly place: PlaceId; readonly side?: number }): ReactElement {
+  const behind = urlOf(`wild-back-${place}`);
+  return <div style={behind === '' ? undefined : { '--behind': `url("${behind}")` } as CSSProperties} className={`view ${close ? 'close' : ''} ${moment.whole ? '' : side % 2 === 0 ? 'left' : 'right'}`} data-whole={moment.whole} data-close={close} aria-hidden="true"><span><Wild kind={kind} moment={moment} /></span></div>;
 }
 export const MarkList = ({ marks }: { readonly marks: Marks }): ReactElement => <ul className="ticks">{(Object.keys(MARK_NAMES) as (keyof Marks)[]).map((mark) => <li key={mark} className={marks[mark] ? 'on' : ''}><i aria-hidden="true">{marks[mark] ? '✓' : '–'}</i>{MARK_NAMES[mark]}<span className="unseen">{marks[mark] ? ': yes' : ': no'}</span></li>)}</ul>;
 
 export function Photo({ game, state }: Props): ReactElement | null {
   const { visit } = game;
-  return visit === null ? null : visit === 'card' ? <Card game={game} state={state} /> : visit.taken === null ? <Finder game={game} camera={visit} /> : <Print game={game} camera={visit} />;
+  return visit === null ? null : visit === 'card' ? <Card game={game} state={state} /> : visit.taken === null ? <Finder game={game} state={state} camera={visit} /> : <Print game={game} state={state} camera={visit} />;
 }
 function Card({ game, state }: Props): ReactElement | null {
   const { visit, photos } = state.wild;
@@ -45,13 +47,13 @@ function Card({ game, state }: Props): ReactElement | null {
     </Sheet>
   );
 }
-function Finder({ game, camera }: { readonly game: Game; readonly camera: Camera }): ReactElement {
+function Finder({ game, state, camera }: Props & { readonly camera: Camera }): ReactElement {
   const { kind, at, moment, nearer, still } = camera, { asked, ask } = useSure<'leave'>(), left = PHOTO.moments - at, last = left <= 1;
   // One tap, one moment.
   useSlipsWhen(still ? String(at) : '');
   return (
     <Sheet title={capital(KIND_WORDS[kind].a)} label="The camera" solid name="photo finder">
-      <View kind={kind} moment={moment} close={nearer !== null} side={at} />
+      <View kind={kind} moment={moment} close={nearer !== null} place={state.place} side={at} />
       <div className="film" style={{ '--of': PHOTO.moments } as CSSProperties} aria-hidden="true">{Array.from({ length: PHOTO.moments }, (_, i) => <i key={i} className={i < at ? 'gone' : i === at ? 'now' : ''} />)}</div>
       <p className={still ? 'seen' : 'unseen'} role="status" data-testid="moment">{momentWords(kind, moment)}{nearer !== null && ' Close.'}{last && ' It is about to go.'}</p>
       <div className="row"><button type="button" className="go dim" data-testid="nearer" disabled={nearer !== null} onClick={() => { game.nearer(); }}>{nearer !== null ? 'You are close' : 'A step nearer'}<small>{nearer !== null ? 'As near as it lets you' : 'Not while it looks up'}</small></button><button type="button" className="go" data-testid="shoot" onClick={() => { game.shoot(); }}>Take it<small>You have one picture</small></button></div>
@@ -60,14 +62,14 @@ function Finder({ game, camera }: { readonly game: Game; readonly camera: Camera
     </Sheet>
   );
 }
-function Print({ game, camera }: { readonly game: Game; readonly camera: Camera }): ReactElement | null {
+function Print({ game, state, camera }: Props & { readonly camera: Camera }): ReactElement | null {
   const { kind, taken, moments } = camera;
   if (taken === null) return null;
   const { marks, shot, paid, known, why } = taken, { name, a } = KIND_WORDS[kind], moment = shot.at === null ? undefined : moments[shot.at];
   if (marks === null || moment === undefined) return <Sheet title="Off it went" label="No picture" name="photo"><p>{why === 'scared' ? 'It looked straight at you, and you moved.' : 'It had seen enough of you.'} Another time.</p><button type="button" className="go whole" data-testid="keep" onClick={() => { game.putAway(); }}>Back to work</button></Sheet>;
   const worth = worthOf(marks);
   return (
-    <Sheet title={name} label="The picture" name="photo print"><View kind={kind} moment={moment} close={marks.close} side={shot.at ?? 0} /><MarkList marks={marks} />
+    <Sheet title={name} label="The picture" name="photo print"><View kind={kind} moment={moment} close={marks.close} place={state.place} side={shot.at ?? 0} /><MarkList marks={marks} />
       <p data-testid="paid">{paid > 0 ? <>The paper takes it{known && ', and pays for what is better than before'}: <b>{dollars(paid)}</b>. The stand sells postcards of it: <b>{dollars(cardsFor(paid))}</b>.</> : worth === 0 ? 'The paper finds nothing in it to pay for.' : `The paper has a picture of ${a} already that is as good as this one.`}</p>
       <button type="button" className="go whole" data-testid="keep" onClick={() => { game.putAway(); }}>Keep it</button>
     </Sheet>

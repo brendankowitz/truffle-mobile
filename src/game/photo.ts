@@ -60,5 +60,5 @@ export function photograph(state: GameState, { nearer, at }: Shot): void {
   const best = wild.photos[visit.kind];
   const paid = paysFor(marks, best);
   book(state, 'Photographs', paid); book(state, 'Postcards', cardsFor(paid));
-  if (best === undefined || worthOf(marks) > best.marks) wild.photos[visit.kind] = { marks: worthOf(marks), seed: visit.seed, at, close: marks.close };
+  if (best === undefined || worthOf(marks) > best.marks) wild.photos[visit.kind] = { marks: worthOf(marks), seed: visit.seed, at, close: marks.close, place: state.place };
 }

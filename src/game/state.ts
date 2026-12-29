@@ -68,7 +68,7 @@ export type Phase = 'work' | 'event' | 'hunt' | 'evening' | 'lifeline' | 'won' |
 export type Ending = 'won' | 'short' | 'fallow';
 
 /** The best picture of a kind: how many things are in it, and all it takes to draw it again. */
-export interface Photo { readonly marks: number; readonly seed: number; readonly at: number; readonly close: boolean }
+export interface Photo { readonly marks: number; readonly seed: number; readonly at: number; readonly close: boolean; /** Where it was taken, for what lies behind the animal. */ readonly place: PlaceId }
 /** The wild animals. */
 export interface Wild {
   /** The one that is here this season, and what its moments come from. */
@@ -184,7 +184,7 @@ const block = shape<Block>({
   known: shape<Block['known']>({ ph: orNull(shape<PhReading>({ value: number, at: count, added: least })), water: reading, roots: range, rival: range, mating: reading }), notes: list(shape<Note>({ at: count, kind: one(...NOTE_KINDS), value: number })),
 });
 const event = one('pigs', 'wrong', 'cabbage');
-export const isPhoto: Check = shape<Photo>({ marks: upTo(4), seed: count, at: upTo(PHOTO.moments - 1), close: flag });
+export const isPhoto: Check = shape<Photo>({ marks: upTo(4), seed: count, at: upTo(PHOTO.moments - 1), close: flag, place: keysOf(PLACES) });
 const wild = shape<Wild>({ visit: orNull(shape<NonNullable<Wild['visit']>>({ kind: one(...KINDS), seed: count })), last: orNull(count), empty: count, photos: (value) => isRecord(value) && Object.entries(value).every(([kind, photo]) => one(...KINDS)(kind) && isPhoto(photo)) });
 const farm = shape<Farm>({
   places: (value) => list(orNull(shape<NonNullable<Farm['places'][number]>>({ what: one(...THINGS), since: count })))(value) && (value as unknown[]).length === FARM.places && THINGS.every((what) => (value as Farm['places']).filter((place) => place?.what === what).length < 2),

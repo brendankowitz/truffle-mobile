@@ -32,8 +32,8 @@ describe('a picture', () => {
   });
   it('is paid for by what is in it, and one of the same kind only by what is better in it, never below nothing', () => {
     const [low, lowAt] = seedOf(1), [high, highAt] = seedOf(3), state = facing(low);
-    expect(shoot(state, { nearer: null, at: lowAt })).toBe(45); expect(state.wild).toMatchObject({ visit: null, photos: { weka: { marks: 1, seed: low, at: lowAt, close: false } } });
-    state.wild.visit = { kind: 'weka', seed: high }; expect(shoot(state, { nearer: null, at: highAt })).toBe(90); expect(state.wild.photos.weka).toEqual({ marks: 3, seed: high, at: highAt, close: false });
+    expect(shoot(state, { nearer: null, at: lowAt })).toBe(45); expect(state.wild).toMatchObject({ visit: null, photos: { weka: { marks: 1, seed: low, at: lowAt, close: false, place: 'gisborne' } } });
+    state.wild.visit = { kind: 'weka', seed: high }; expect(shoot(state, { nearer: null, at: highAt })).toBe(90); expect(state.wild.photos.weka).toEqual({ marks: 3, seed: high, at: highAt, close: false, place: 'gisborne' });
     state.wild.visit = { kind: 'weka', seed: low }; expect(shoot(state, { nearer: null, at: lowAt })).toBe(0); expect(state.wild.photos.weka?.marks).toBe(3);
     state.wild.visit = { kind: 'tui', seed: low }; expect(shoot(state, { nearer: null, at: lowAt })).toBe(45); expect(state.years.at(-1)?.income).toBe(180); expect(state.news).toEqual([{ what: 'Photographs', amount: 160 }, { what: 'Postcards', amount: 20 }]);
     expect(paysFor({ whole: true, facing: true, doing: true, close: true }, undefined)).toBe(160);

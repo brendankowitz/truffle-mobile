@@ -41,6 +41,7 @@ birds.py kingfisher-face kingfisher-face-doing kingfisher-away kingfisher-away-d
 birds.py pukeko-face pukeko-face-doing pukeko-away pukeko-away-doing pukeko-wary
 birds.py shelduck-face shelduck-face-doing shelduck-away shelduck-away-doing shelduck-wary
 birds.py harrier-face harrier-face-doing harrier-away harrier-away-doing harrier-wary
+backdrop.py gisborne plenty canterbury
 people.py ferris
 people.py pip
 people.py okafor
