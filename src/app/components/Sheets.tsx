@@ -1,6 +1,6 @@
 /** Whatever wants an answer before the work goes on. */
 import { useEffect, useRef, useState, type ReactElement } from 'react';
-import { LIFELINES, PLACES, seasonOf, yearOf, type Lifeline, type PlaceId } from '@game/content';
+import { goalKgOf, LIFELINES, seasonOf, yearOf, type Lifeline, type PlaceId } from '@game/content';
 import { BOX, isCard } from '@game/cards';
 import { canChoose, LABELS } from '@game/events';
 import { readPh } from '@game/ground';
@@ -40,7 +40,7 @@ function Letter({ game, state }: Props): ReactElement {
   return (
     <Sheet title="Trufflewick is yours" name="letter">
       <Picture name="gate-old" place={state.place} className="gate" />{PLACE_WORDS[state.place].opening.map((line) => <p key={line}>{line}</p>)}
-      <p className="goal">One winter with <b>{PLACES[state.place].goal} kg</b> of black truffle, and the <b>loan paid back</b>.</p>
+      <p className="goal">{goalKgOf(state.place) === null ? <>The orchard has to <b>earn back all you put into it</b>, and the <b>loan has to be paid back</b>.</> : <>One winter with <b>{goalKgOf(state.place)} kg</b> of black truffle, and the <b>loan paid back</b>.</>}</p>
       <button type="button" className="go whole" data-testid="letter" onClick={() => { game.readLetter(); }}>Walk in</button>
     </Sheet>
   );
@@ -77,11 +77,11 @@ function Event({ game, state }: Props): ReactElement | null {
 
 /** What there is to say of a winter that brought `own` of the `kg` in the title, the rest of them being winter truffle that is passed off. */
 function harvestLine(own: number, kg: number, { rival }: Crop, { place, bestKg }: GameState): string {
-  const { goal } = PLACES[place];
+  const goal = goalKgOf(place);
   if (own === 0) return kg + rival === 0 ? 'There is next to nothing on the scales.' : 'None of it is black truffle, and only that counts.';
   const passed = kilos(own) !== kilos(kg);
   if (passed && kilos(own) === '0') return 'Next to none of it is black truffle, and only that counts.';
-  return `${passed ? `${kilos(own)} kg of it is black truffle, and only that counts. ` : ''}${own >= goal ? `That is a ${goal} kilo winter.` : own < 0.5 ? 'It is not much. It is not nothing, either.' : `The best winter so far is ${kilos(bestKg)} kg.`}`;
+  return `${passed ? `${kilos(own)} kg of it is black truffle, and only that counts. ` : ''}${goal !== null && own >= goal ? `That is a ${goal} kilo winter.` : own < 0.5 ? 'It is not much. It is not nothing, either.' : `The best winter so far is ${kilos(bestKg)} kg.`}`;
 }
 function Market({ game, state }: Props): ReactElement | null {
   const { crop } = state;

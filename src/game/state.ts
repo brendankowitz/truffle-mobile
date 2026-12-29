@@ -145,8 +145,10 @@ export function book(state: GameState, what: string, amount: number): void {
 
 const least: Check = (value) => number(value) && Number(value) >= 0, reading = orNull(shape<Reading>({ value: number, at: count })), range = orNull(shape<Range>({ lo: number, hi: number, at: count }));
 const way = one('mudge', 'hire', 'rake'), sky = one('fair', 'dry', 'wet', 'frost', 'storm', 'still'), keysOf = (of: object): Check => one(...Object.keys(of));
+/** A season, which for trees that were found there lies before the first. */
+const past: Check = (value) => Number.isInteger(value) && Number(value) >= -200;
 const block = shape<Block>({
-  id: count, tree: orNull(keysOf(TREES)), stock: orNull(keysOf(STOCKS)), planted: orNull(count), ph: number, water: number, roots: number, unsoured: number, room: number, rival: number, mating: number, thirsty: flag, hurt: number,
+  id: count, tree: orNull(keysOf(TREES)), stock: orNull(keysOf(STOCKS)), planted: orNull(past), ph: number, water: number, roots: number, unsoured: number, room: number, rival: number, mating: number, thirsty: flag, hurt: number,
   doses: count, topped: count, tended: flag, limed: flag, brule: flag, flies: flag, given: number,
   last: orNull(shape<NonNullable<Block['last']>>({ at: count, kg: least, way })),
   known: shape<Block['known']>({ ph: orNull(shape<PhReading>({ value: number, at: count, added: least })), water: reading, roots: range, rival: range, mating: reading }), notes: list(shape<Note>({ at: count, kind: one(...NOTE_KINDS), value: number })),

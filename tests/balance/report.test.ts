@@ -1,5 +1,7 @@
 import { it } from 'vitest';
 import { COMPANIONS } from '@game/content';
+import { earned } from '@game/money';
+import { BAY } from './bay';
 import { CAREFUL, NO_WATER, play, raises, type Habits } from './players';
 const N = 120;
 const mean = (of: readonly number[]): number => of.reduce((a, b) => a + b, 0) / Math.max(1, of.length);
@@ -16,5 +18,11 @@ it.skipIf(!process.env['REPORT'])('reports', () => {
   for (const [name, habits] of Object.entries(PLAYERS)) {
     const runs = Array.from({ length: N }, (_, i) => play(i * 977 + 5, { ...CAREFUL, ...habits })), years = Array.from({ length: 11 }, (_, y) => mean(runs.map(({ state }) => state.years[y]?.kg ?? 0)).toFixed(1)), cash = [0, 4, 5, 6, 7, 8, 9, 10].map((y) => Math.round(mean(runs.map(({ state }) => state.years[y]?.cash ?? 0)) / 100) / 10);
     console.log(name.padEnd(11), `won ${Math.round(100 * runs.filter(({ wonIn }) => wonIn !== null).length / N)}% y${mean(runs.flatMap(({ wonIn }) => (wonIn === null ? [] : [wonIn]))).toFixed(1)}  lifeline ${Math.round(100 * runs.filter(({ lifelineIn }) => lifelineIn !== null).length / N)}%  fallow ${Math.round(100 * runs.filter(({ state }) => state.ending === 'fallow').length / N)}%  kg ${years.slice(5).join(' ')}  cash(0,4..10) ${cash.join(' ')}`);
+  }
+});
+it.skipIf(!process.env['REPORT'])('reports on the Bay of Plenty', () => {
+  for (const [name, make] of Object.entries(BAY)) {
+    const runs = Array.from({ length: N }, (_, i) => play(i * 977 + 5, make(), undefined, 'plenty')), back = runs.map(({ state }) => earned(state)).sort((a, b) => a - b), share = (part: number): string => `${Math.round((back[Math.floor(part * N)] ?? 0) / 1000)}k`;
+    console.log(name.padEnd(15), `won ${Math.round(100 * runs.filter(({ state }) => state.won).length / N)}% y${mean(runs.flatMap(({ wonIn }) => (wonIn === null ? [] : [wonIn]))).toFixed(1)}  lifeline ${Math.round(100 * runs.filter(({ lifelineIn }) => lifelineIn !== null).length / N)}%  earned back ${share(0.1)} ${share(0.5)} ${share(0.9)}  kg ${Array.from({ length: 11 }, (_, y) => mean(runs.map(({ state }) => state.years[y]?.kg ?? 0)).toFixed(1)).join(' ')}`);
   }
 });

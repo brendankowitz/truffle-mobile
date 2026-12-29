@@ -127,6 +127,7 @@ function nextSeason(state: GameState): void {
   if (seasonOf(state.season) === 'winter') {
     const lost = closeYear(state);
     const last = state.season >= lastSeasonOf(state.place);
+    if (byYear(state) && !lost && !state.won && goalMet(state)) { state.won = true; if (!last) { state.phase = 'won'; return; } }
     // A Lifeline is for the seasons after it, so in the last winter nobody offers one.
     if (lost && state.lifeline === null && !last) { state.phase = 'lifeline'; return; }
     if (lost || last) { state.ending = state.won ? 'won' : lost && state.lifeline !== null ? 'fallow' : 'short'; state.phase = 'over'; return; }
@@ -191,7 +192,9 @@ function hunted(state: GameState, result: HuntResult | null): void {
   if (crop.rival > 0.12 && !state.seen.includes('wrong')) begin(state, 'wrong');
 }
 
-const checkGoal = (state: GameState): void => { if (!state.won && goalMet(state) && state.phase === 'work') { state.won = true; state.phase = 'won'; } };
+/** Whether it is judged as a year closes, and then the next one opens after that. */
+const byYear = ({ place }: GameState): boolean => PLACES[place].goal.kind === 'earned';
+const checkGoal = (state: GameState): void => { if (!byYear(state) && !state.won && goalMet(state) && state.phase === 'work') { state.won = true; state.phase = 'won'; } };
 function market(state: GameState): void { sell(state); state.sold = true; checkGoal(state); }
 
 export function apply(state: GameState, command: Command): void {
@@ -264,7 +267,7 @@ export function apply(state: GameState, command: Command): void {
       { const year = state.years.at(-1); if (year !== undefined) year.cash = state.cash; }
       open(state);
       return;
-    case 'stay': if (phase === 'won') state.phase = 'work'; return;
+    case 'stay': if (phase === 'won') { if (byYear(state)) open(state); else state.phase = 'work'; } return;
     // Whoever has won with a full basket is paid for it before the book is closed.
     case 'finish': if (phase === 'won') { if (state.crop !== null) market(state); state.ending = 'won'; state.phase = 'over'; }
   }

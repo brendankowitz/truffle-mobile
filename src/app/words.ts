@@ -1,12 +1,12 @@
 /** How numbers and seasons are put. */
 import { canHunt } from '@game/step';
-import { GROUND, PLACE_IDS, PLACES, seasonOf, TREES, yearOf, type JobId, type Season } from '@game/content';
+import { goalKgOf, GROUND, PLACE_IDS, PLACES, seasonOf, TREES, yearOf, type JobId, type Season } from '@game/content';
 import { ageOf } from '@game/ground';
 import type { Block, Crop, GameState } from '@game/state';
 import { limeOn } from '@render/layout';
 export const dollars = (amount: number): string => `${amount < 0 ? '−' : ''}$${Math.abs(Math.round(amount)).toLocaleString('en-NZ')}`;
 /** Whether a weight that falls short of a goal would look as if it had reached it. */
-const flatters = (kg: number, shown: number): boolean => PLACE_IDS.some((place) => kg < PLACES[place].goal && shown >= PLACES[place].goal);
+const flatters = (kg: number, shown: number): boolean => PLACE_IDS.some((place) => { const goal = goalKgOf(place); return goal !== null && kg < goal && shown >= goal; });
 /** Whole from 10 on, but what falls short of the goal is never rounded up to it. */
 export const kilos = (kg: number): string => `${kg < 10 ? Math.round(kg * 10) / 10 : flatters(kg, Math.round(kg)) ? Math.floor(kg * 10) / 10 : Math.round(kg)}`;
 /** A weight on the scales. What is there is never nothing, however little. */

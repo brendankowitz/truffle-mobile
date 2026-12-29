@@ -1,8 +1,8 @@
 /** One line, from whoever knows most about what matters now. It only ever goes by what the player can see. */
-import { PLACES, seasonOf, TREES, yearOf } from '@game/content';
+import { goalKgOf, seasonOf, TREES, yearOf } from '@game/content';
 import { stageOf } from '@game/dog';
 import { ageOf, expectedPh } from '@game/ground';
-import { creditLeft, runway } from '@game/money';
+import { earned, creditLeft, runway } from '@game/money';
 import type { GameState } from '@game/state';
 import { billOf, canHunt, fits, HUNT_LABOUR } from '@game/step';
 import { CALLED } from '../story/companions';
@@ -31,8 +31,9 @@ export function adviceFor(state: GameState): Advice {
     return say('pip', when === 'summer' ? 'Too hot to plant now. Wait for autumn.' : least >= 3 ? 'The ground is as sweet as it will get. Time to plant.' : 'You can plant now, but the ground is still sour.', 'Hazel fruits first and oak lasts longer, so many growers mix them. Certified trees cost more, and you know what you are getting.', when !== 'summer' && least >= 3);
   }
   if (state.labour >= HUNT_LABOUR && state.hunted.length === 0 && blocks.some((block) => canHunt(state, block))) return say('ferris', '“There is truffle down there. I would stake my caravan on it.”', 'For once everybody agrees. Go to the Kennel and choose who looks for it. Start in a block with a bare ring, or flies.', true);
-  if (left !== null && left <= 3 && state.bestKg < PLACES[state.place].goal) return say('okafor', `At this rate the money lasts ${count(left, 'season')}.`, `Upkeep and interest come out every season, whether anything grows or not. ${creditLeft(state) > 0 ? `You could still borrow ${dollars(creditLeft(state))}.` : 'There is no credit left.'} Work in town helps a little.`);
-  if (state.bestKg >= PLACES[state.place].goal && state.loan > 0) return say('okafor', `You have had your ${PLACES[state.place].goal} kg. Now clear the loan: ${dollars(state.loan)}.`, 'Pay it back at the Bank as soon as you can spare it. The year still has to end above zero.', left === null || left > 1);
+  const goal = goalKgOf(state.place), nearly = goal === null ? earned(state) >= 0 : state.bestKg >= goal;
+  if (left !== null && left <= 3 && !nearly) return say('okafor', `At this rate the money lasts ${count(left, 'season')}.`, `Upkeep and interest come out every season, whether anything grows or not. ${creditLeft(state) > 0 ? `You could still borrow ${dollars(creditLeft(state))}.` : 'There is no credit left.'} Work in town helps a little.`);
+  if (nearly && state.loan > 0) return say('okafor', `${goal === null ? 'It has earned back what you put in' : `You have had your ${goal} kg`}. Now clear the loan: ${dollars(state.loan)}.`, 'Pay it back at the Bank as soon as you can spare it. The year still has to end above zero.', left === null || left > 1);
   if (when === 'autumn' && year >= 5 && state.signed === 0 && state.bestKg > 0) return say('okafor', 'The restaurants are signing for winter. How much will you promise?', 'They pay the full market price. The broker pays 70%. If you come up short, you pay for what is missing. Last winter’s harvest is a fair guide. Rings are not: they come a year or two before the fruit.');
   if (sour.length > 0) return say('pip', limed === sour.length ? `${count(sour.length, 'block is', 'blocks are')} still below pH 7.5, even with the lime since the test.` : `${count(sour.length, 'block is', 'blocks are')} below pH 7.5. Top ${sour.length === 1 ? 'it' : 'them'} up.`, 'Under 7.5 the fungus shrinks back a little every season. Under 7.0 it goes fast. A top-up adds 0.3, twice a year at most, and past pH 8.3 is too much.');
   // One slot for either, so that a test is never asked for more often than it was.

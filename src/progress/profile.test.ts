@@ -148,7 +148,7 @@ describe('a saved run', () => {
     };
     for (let seed = 0; seed < 40; seed += 1) {
       // Few runs are ever won by chance, so every other seed begins with the crop that wins already seen.
-      const from = Object.assign(newGame(seed), seed % 2 === 0 ? {} : { bestKg: PLACES.gisborne.goal });
+      const from = Object.assign(newGame(seed), seed % 2 === 0 ? {} : { bestKg: PLACES.gisborne.goal.kg });
       look(seed, from);
       randomRun(seed, (state, command) => { apply(state, command); look(seed, state); }, from);
     }
