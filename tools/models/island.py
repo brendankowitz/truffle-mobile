@@ -30,10 +30,6 @@ def wild(x, y, z, size, r):
         a = r.uniform(0, math.tau); h = size * r.uniform(1.7, 2.3); dx, dy = size * .4 * math.cos(a) + .04, size * .4 * math.sin(a); tube([(x, y, z), (x + dx, y + dy, z + h)], size * .045, '#8a9f62')
         for k in range(6): ball(size * .15, (x + dx * (.72 + .06 * k) + r.uniform(-.14, .14) * size, y + dy * (.72 + .06 * k) + r.uniform(-.14, .14) * size, z + h * (.66 + .075 * k)), FLOWER, n=10)
 
-def loaf(w, h, bulge=.30, n=5):
-    """The front of a block of granite: frost and rain have rounded its corners."""
-    c = min(w, h) * bulge; return [(sx * (w / 2 - c) + c * math.cos(a), sy * (h / 2 - c) + c * math.sin(a)) for sx, sy, a0 in ((1, 1, 0), (-1, 1, math.pi / 2), (-1, -1, math.pi), (1, -1, 1.5 * math.pi)) for a in (a0 + math.pi / 2 * i / (n - 1) for i in range(n))]
-
 def thorn(x, y, h, r):
     """The wind has combed it flat, and to one side."""
     tube([(x, y, 0), (x + .02, y, h * .40), (x + .13, y + .02, h * .72), (x + .30, y + .04, h * .88)], .034, '#6f5f50', tip=.5)
@@ -42,29 +38,37 @@ def thorn(x, y, h, r):
 def land(out):
     reset(); r = random.Random(21); stage(W, H, OX, OY, ground=False)
     for z0, z1, col, i0, i1 in ((-.08, 0, TURF, .02, 0), (-.27, -.08, '#4a3a2e', .04, .02), (-1.46, -.27, '#5d5a56', .34, .09)): layer(z0, z1, col, r, i0, i1)
-    # The granite: courses of blocks like loaves, a finger of shade between them.
-    z = -.275
-    for course, h in enumerate((.25, .33, .28, .32)):
-        mid = z - h / 2; back = .05 + max(0, -mid - .3) * .20
-        for side in (False, True):
-            end = (HY if side else HX) - back; a = -end - r.uniform(0, .25)
-            while a < end - .08:
-                w = min(r.uniform(.42, .86), end - a) if a > -end else r.uniform(.42, .8); w = max(w, .16); m = a + w / 2; col = r.choice(GRANITE); deep = r.uniform(.05, .10)
-                m2 = max(-end + w / 2, m) if a < -end else m; front = [(px, py) for px, py in loaf(w - .025, h - .022)]
-                prism(front, deep, (HX - back - .04, m2, mid) if side else (m2, -HY + back + .04, mid), col, rot=(math.pi / 2, 0, math.pi / 2) if side else (math.pi / 2, 0, 0), top=.95); a = m2 + w / 2
-        z -= h
+    # The granite stands in tall slabs, as in a sea cliff: long cracks go down, short ones across, never two at one height. In rows it would look built.
+    for side in (False, True):
+        end = (HY if side else HX) - .07; a = -end
+        def slab(m, w, z0, z1, deep, lean, col):
+            h, mid = z1 - z0, (z0 + z1) / 2; c = min(w, h) * .16; k = [r.uniform(.5, 1.5) * c for _ in range(4)]; tip = r.uniform(-.25, .25) * w
+            front = [(w / 2, -h / 2 + k[0]), (w / 2, h / 2 - k[1]), (w / 2 - k[1], h / 2), (tip, h / 2 + .015), (-w / 2 + k[2], h / 2), (-w / 2, h / 2 - k[2]), (-w / 2, -h / 2 + k[3]), (-w / 2 + k[3] * .6, -h / 2), (w / 2 - k[0] * .6, -h / 2)]
+            m = max(-end + w / 2, min(end - w / 2, m)); prism(front, deep, (HX - .13, m, mid) if side else (m, -HY + .13, mid), col, rot=(math.pi / 2, lean, math.pi / 2) if side else (math.pi / 2, lean, 0), top=.86)
+        while a < end - .10:
+            w = min(r.choice((.22, .30, .38, .46, .60, .85)) * r.uniform(.9, 1.1), end - a); w = end - a if end - a - w < .18 else w; deep = r.uniform(.02, .15); lean = r.uniform(-.035, .035); col = r.choice(GRANITE[:3])
+            cut = r.choice((None, r.uniform(-.62, -.42), r.uniform(-1.18, -.92))) if w > .3 else None
+            if cut: slab(a + w / 2, w - .02, cut + .012, -.27, deep, lean, col); slab(a + w / 2 + r.uniform(-.03, .03), w - .02, -1.46, cut - .012, deep + r.uniform(.03, .09), -lean, col)
+            else: slab(a + w / 2, w - .02, -1.46, -.27, deep, lean, col)
+            a += w
+        for _ in range(7): m = r.uniform(-end + .2, end - .2); s = r.uniform(.10, .19); ball(s, (HX - .10, m, -1.40) if side else (m, -HY + .10, -1.40), r.choice(GRANITE), (1.1, 1.1, .85), rough=.22, size=.8, seed=m)
     for _ in range(16):
         side = r.random() < .5; a = r.uniform(-.92, .92); d = r.uniform(.12, .22); s = r.uniform(-.06, .06); p = (lambda u, z: (HX + .005, a * HY + u, z)) if side else (lambda u, z: (a * HX + u, -HY - .005, z)); tube([p(0, -.07), p(s, -.07 - d)], .011, '#cfc2a0', tip=.3)
     # Surf breaks round the foot of it.
     for side in (False, True):
-        end = (HY if side else HX) - .22
+        end = (HY if side else HX) - .20
         for i in range(17):
-            a = -end + 2 * end * i / 16; s = r.uniform(.10, .17); ball(s, (HX - .24, a, -1.46) if side else (a, -HY + .24, -1.46), '#f4f5ec', (1.1, 1.1, .72), rough=.18, size=.6, seed=i + side * 20)
-    for i in range(6): ball(.13, (HX - .22 - .02 * i, -HY + .22 + .02 * i, -1.44), '#f4f5ec', (1, 1, .8), rough=.18, seed=i + 50)
+            a = -end + 2 * end * i / 16; s = r.uniform(.10, .17); ball(s, (HX + .02, a, -1.46) if side else (a, -HY - .02, -1.46), '#f4f5ec', (1.1, 1.1, .72), rough=.18, size=.6, seed=i + side * 20)
+    for i in range(6): ball(.13, (HX + .03 - .02 * i, -HY - .03 + .02 * i, -1.45), '#f4f5ec', (1, 1, .8), rough=.18, seed=i + 50)
     # The slope behind, yellow with the wild ones, the thorns on it, and the wall.
-    for x, y, s, high in ((-2.10, 3.02, .78, .42), (-1.20, 3.12, .70, .30), (-2.62, 2.40, .40, .30)): ball(1, (x, y, -.06), TURF, (s, s * .52, high), rough=.05, size=1.3, seed=x)
+    for x, y, s, high in ((-2.10, 3.02, .78, .42), (-1.20, 3.12, .70, .30), (-2.30, 2.46, .30, .20)):
+        ball(1, (x, y, -.06), TURF, (s, s * .52, high), rough=.05, size=1.3, seed=x)
+        # A line at its foot, as everything else has one, and blades of grass over it.
+        foot = [(x + s * 1.05 * math.cos(q), y + s * .57 * math.sin(q), .035) for q in (math.pi * (1.02 + .96 * k / 24) for k in range(25))]
+        tube(foot, .012, INK, tip=.4)
+        for k in range(1, 24, 3): u, v, _ = foot[k]; tube([(u, v - .01, 0), (u + .03, v - .02, r.uniform(.07, .12))], .014, '#7d9a45', tip=.3)
     thorn(-2.10, 3.10, .92, r); thorn(-1.22, 3.16, .78, r)
-    for x, y, z, s in ((-2.42, 2.74, .20, .14), (-2.12, 2.76, .22, .13), (-1.84, 2.82, .22, .14), (-1.56, 2.78, .15, .13), (-1.30, 2.84, .14, .14), (-2.56, 2.40, .18, .14), (-2.24, 2.92, .30, .12), (-1.68, 2.98, .24, .12), (-1.40, 3.04, .20, .12)): wild(x, y, z, s, r)
+    for x, y, z, s in ((-2.42, 2.74, .20, .14), (-2.12, 2.76, .22, .13), (-1.84, 2.82, .22, .14), (-1.56, 2.78, .15, .13), (-1.30, 2.84, .14, .14), (-2.40, 2.46, .12, .13), (-2.24, 2.92, .30, .12), (-1.68, 2.98, .24, .12), (-1.40, 3.04, .20, .12)): wild(x, y, z, s, r)
     for row in range(3):
         a = -.02 + row * .05
         while a < 2.40 - row * .06:
