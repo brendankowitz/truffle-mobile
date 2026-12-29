@@ -63,12 +63,12 @@ export class Stage {
   }
   async #move(place: PlaceId, run: GameState | null): Promise<void> {
     if (place !== this.#to || place === this.#art.place) return;
-    const old = this.#art, art = await Art.load(() => undefined, skyOf(opensIn(run, this.#orchard.still)), place, landOf(run), old);
-    if (place !== this.#to) { await art.close(old); return; }
+    const old = this.#art, art = await Art.load(() => undefined, skyOf(opensIn(run, this.#orchard.still)), place, landOf(run), () => this.#art);
+    if (place !== this.#to) { await art.close(() => this.#art); return; }
     const { still, view } = this.#orchard;
     this.#art = art; this.#orchard = new Orchard(art, Math.floor(Math.random() * 2 ** 31)); this.#orchard.still = still;
     this.#app.stage.addChildAt(this.#orchard.view, 0); view.destroy({ children: true }); this.#fit();
-    await old.close(art);
+    await old.close(() => this.#art);
   }
   set still(still: boolean) { this.#orchard.still = still; if (this.#morning !== null) this.#morning.still = still; }
 

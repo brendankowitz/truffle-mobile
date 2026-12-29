@@ -33,20 +33,20 @@ export class Art {
   /** Settles when no sheet is on its way any more, and when the last change of animals is over. */
   #coming: Promise<unknown> = Promise.resolve(); #changed: Promise<void> = Promise.resolve();
   private constructor(place: PlaceId) { this.place = place; this.skies = new Shelf(place); this.walks = new Shelf(place); this.lands = new Shelf(place); }
-  /** `sky` and `land` are what the first picture needs of the shelves. If anything fails, all that came is freed but what `now`, the one that is on, draws from. */
-  static async load(progress: (done: number) => void, sky: readonly string[] = [], place: PlaceId = 'gisborne', land: readonly string[] = [], now: Art | null = null): Promise<Art> {
+  /** `sky` and `land` are what the first picture needs of the shelves. If anything fails, all that came is freed but what `now`, the one that is on by then, draws from. */
+  static async load(progress: (done: number) => void, sky: readonly string[] = [], place: PlaceId = 'gisborne', land: readonly string[] = [], now: () => Art | null = () => null): Promise<Art> {
     const art = new Art(place);
     const ends = await Promise.allSettled([art.#fetch([...FIRST, ...ownOf(place)], progress), art.skies.first(sky), art.lands.first(land)]), failed = ends.find((end) => end.status === 'rejected');
     if (failed !== undefined) { await art.close(now); throw failed.reason; }
     return art;
   }
-  /** Every address that it uses now. */
-  get #urls(): readonly string[] { return [...[...this.#textures.keys()].map((name) => this.#url(name)), ...this.skies.urls, ...this.walks.urls, ...this.lands.urls]; }
-  /** Frees everything that the other one does not use too. Nothing may draw it any more. */
-  async close(other: Art | null): Promise<void> {
+  /** Whether it has the picture of that address, or is still to have it. */
+  uses(url: string): boolean { return [...this.#textures.keys()].some((name) => this.#url(name) === url) || [this.skies, this.walks, this.lands].some((shelf) => shelf.urls.includes(url)); }
+  /** Frees everything that the one which is on does not use too. Nothing may draw it any more. That one is asked each time, as it goes on asking for pictures of its own meanwhile. */
+  async close(now: () => Art | null): Promise<void> {
     this.home();
     await this.#changed;
-    const kept = new Set(other === null ? [] : other.#urls), gone = [...this.#textures.keys()].map((name) => this.#url(name)).filter((url) => !kept.has(url));
+    const kept = (url: string): boolean => now()?.uses(url) === true, gone = [...this.#textures.keys()].map((name) => this.#url(name)).filter((url) => !kept(url));
     this.#textures.clear();
     await Promise.all([Assets.unload(gone), this.skies.close(kept), this.walks.close(kept), this.lands.close(kept)]);
   }
