@@ -139,6 +139,84 @@ The land here is in the takiwā of [Ngāi Tūāhuriri](https://ngaitahu.iwi.nz/n
 | App and render | The water card, the straw, the yellow of a dry block, the autumn line, two causes for the replay | Middle |
 | `tests/balance` | The players above | Small |
 
+### The numbers to build
+
+These are the ones that were played. Change one, and the table under "Who should win" has to be measured again.
+
+```ts
+const CANTERBURY = {
+  // Year 0 and ten more. Two winters over 30 kg, not necessarily in a row.
+  years: 11, goal: { kind: 'winters', kg: 30, times: 2 }, price: 0, found: null,
+  cash: 42_000, loan: 30_000,
+  // Sweet from the start: no lime before planting, and a top-up for about one block in eight.
+  ground: { ph: 7.75, spread: 0.2, water: 50 },
+  weather: {
+    spring: [['fair', 0.75], ['wet', 0.92], ['storm', 1]],
+    // Only for a summer without an outlook. Else the outlook decides, see WATER.dry.
+    summer: [['dry', 0.4], ['fair', 0.9], ['wet', 1]],
+    autumn: [['fair', 0.7], ['wet', 0.92], ['storm', 1]],
+    winter: [['still', 0.45], ['frost', 0.85], ['wet', 1]],
+  },
+  // No great storm: the drought is the disaster here.
+  storms: [],
+};
+const WATER = {
+  // How likely a dry summer is, for each outlook: unlikely, as likely as most, likely.
+  // When it is not dry, it is fair 4 times in 5 and wet otherwise.
+  dry: [0.1, 0.4, 0.75],
+  // How likely each outlook is. The second row counts after a dry summer, so droughts run on.
+  outlook: [[0.3, 0.35, 0.35], [0.1, 0.3, 0.6]],
+  // The usual price of a lot, for each outlook.
+  price: [800, 900, 1_100],
+  // The neighbours' price lies up to so much to either side of the usual one, evenly. It is hidden.
+  spread: 0.3,
+  // The three offers, against the usual price. They win 1 in 4, 2 in 3, and always.
+  offers: [0.85, 1.1, 1.3],
+  // Blocks to a lot, and the most lots.
+  lot: 5, most: 3,
+  // After a dry summer: a lot waters 3 blocks and costs 1.4 times as much. Usual price and hidden price both.
+  low: { lot: 3, price: 1.4 },
+  // One lot of 5 blocks, for whoever has none.
+  tanker: 1_200,
+  // Full once a season since the last summer was wet or stormy. Empty again after each summer.
+  pond: { cost: 4_000, blocks: 10 },
+  // For each labour in summer, for blocks without water. $100 for five blocks.
+  straw: { blocks: 5, cost: 100 },
+  // What a thirsty block still bears next winter, without and with straw. Instead of `thirst` in TREES.
+  bears: { hazel: [0.25, 0.55], oak: [0.5, 0.75] },
+  // The points of roots that a thirsty block loses, oak from its fourth year on half. With straw, a third of that.
+  roots: 9, straws: 0.33,
+};
+```
+
+- **A block is thirsty** as it is now: water below 30 in summer. A watered block has 50. So only a dry summer makes any thirsty.
+- **The order in summer:** water, thirst, roots lost to it, then growth. Straw is kept until the winter's crop is counted and taken away in spring.
+- **Hidden from the player:** the neighbours' price, and what the summer will be. Shown: the outlook with its odds, the usual price, how often each offer wins, and whether the river is low.
+- **Not played:** the two events, the first season of a new player with the screens in front of them, and a tanker called after the summer has shown itself. In the copy it is called on the outlook alone, and the rule should be the same.
+
+**The tests that must hold,** at 400 orchards each, with the players of the table above:
+
+1. Reads the outlook, pond and straw: wins at least 78%, and needs the Lifeline in at most 15%.
+2. Three lots every year, pond and straw: at least 5 points fewer wins than player 1, and the Lifeline in at least half the runs. Measured 11.
+3. Without a pond: at least 3 points fewer than player 1. Measured 7.
+4. Never buys, hazel: straw brings at least 8 points. Measured 15.
+5. Never buys, oak and straw: fewer wins than player 1. Measured 8.
+6. Always offers low, no straw: at most 65%.
+7. The learner with two labour of straw: between 45% and 65%.
+8. Each outlook keeps its odds: over many summers 10, 40 and 75 in a hundred are dry, give or take 3. Each offer wins as often as its button says.
+9. No player goes under before year 3, and no dry summer by itself ends a run.
+
+The limits lie nearer than the measured figures because 400 orchards can be off by 5 points. Test 9 was not measured and is a demand. The players are in `tests/balance`, and need one addition: water, pond and straw, decided in spring and summer.
+
+### The gate sign, first two steps
+
+| Step | When | What is seen | Words |
+|---|---|---|---|
+| 1. Faded | From the first letter on, at every place where no truffle has been found yet | The sign at the gate is pale and hangs crooked. Two letters are missing: TR FFLEW CK | Ferris, in the first spring: "I could repaint that. LUMBWICK. Same number of letters, nearly." No choice, no cost |
+| 2. Repainted | The evening of the season in which `firstTruffle` is set for the first time, at any place | Straight and freshly painted, from then on, everywhere | "You straighten the sign and paint it. It says TRUFFLEWICK again." Ferris: "It lacks something. A Lumb, mostly." |
+
+Step 1 needs nothing in the save. Step 2 probably needs nothing either: it holds when `bestKg` in the profile is above 0, or a run on this phone has a `firstTruffle`. Whoever builds it should check a run that is given up between the two: a sign once painted must stay so. Two pictures are needed. It gives the player nothing but the sight of it, and the words say so.
+
 ## The other places, a sheet each
 
 | # | Place | Years after year 0 | Starts with | New to decide | Disaster |
@@ -421,9 +499,11 @@ The design's joke stands on a real thing. Dimethyl sulphide [gives cooked cabbag
 
 ## One order of building
 
+The owner agreed to this order on 29 December 2026. The four things left out come later. The design itself stays as it is.
+
 | | What | Size | Why here |
 |---|---|---|---|
-| 1 | North Canterbury, with the gate sign's first steps | Large | It is nearly drawn up, and it ends the New Zealand act |
+| 1 | [North Canterbury](#north-canterbury-ready-to-build), with [the gate sign's first two steps](#the-gate-sign-first-two-steps) | Large | It is nearly drawn up, and it ends the New Zealand act |
 | 2 | Daily Hunt | Small | A reason to open the game tomorrow, out of what is there |
 | 3 | The Island That Smells of Cabbage | Middle | A holiday after three earnest places, and the second release is whole |
 | 4 | Manjimup, disasters as one system, and what counts towards the endings | Large | The second disaster shows what is shared. Sterling arrives. Later sales build on export |
