@@ -61,18 +61,24 @@ export function jarsOf(state: GameState, { ripe, open }: NonNullable<Farm['taken
   return Math.round(boxes * FARM.jars * (ripe + open * FARM.open) / 5 * sky * (weak ? FARM.weak : 1) * (isGrown(state) ? FARM.lee : 1));
 }
 /** Sells jars, as many as are bought in a season. */
-function sellJars(state: GameState, jars: number, price: number): void { const sold = Math.min(jars, state.farm.jars, FARM.sold); state.farm.jars -= sold; book(state, 'Honey', sold * price); }
+function sellJars(state: GameState, jars: number, worth: (sold: number) => number): void { const sold = Math.min(jars, state.farm.jars, FARM.sold); state.farm.jars -= sold; book(state, 'Honey', worth(sold)); }
+/** What so many jars bring in a winter with so many kilos of truffle. */
+export const winterWorth = (jars: number, kg: number): number => { const along = Math.min(jars, Math.floor(kg / FARM.kilosAJar)); return along * FARM.withTruffle + (jars - along) * FARM.without; };
 /** Whether there is honey to be sold or kept, and nobody has said which. */
 export const canStock = ({ season, farm }: GameState): boolean => seasonOf(season) === 'autumn' && farm.jars > 0 && !farm.minded;
 /** The most that can be kept, so that all is sold by the end of the winter. */
 export const mostKept = ({ farm }: GameState): number => Math.min(farm.jars, FARM.sold);
+/** How many jars go now and how many in winter, when so many are kept. */
+export const shelfPlan = ({ farm }: GameState, keep: number): { readonly now: number; readonly later: number } => { const now = Math.min(farm.jars - keep, FARM.sold); return { now, later: Math.min(farm.jars - now, FARM.sold) }; };
 export function stock(state: GameState, keep: number): void {
   if (!canStock(state) || !isWhole(keep, 0, mostKept(state))) return;
   state.farm.minded = true;
-  sellJars(state, state.farm.jars - keep, FARM.honey);
+  sellJars(state, shelfPlan(state, keep).now, (sold) => sold * FARM.honey);
 }
-/** Whether the sheep can go on the orchard, and on which blocks. */
-export const canGraze = (state: GameState): boolean => seasonOf(state.season) === 'spring' && has(state, 'sheep') && !state.farm.grazed && state.blocks.some(({ tree }) => tree !== null);
+/** What is left for the sheep: the blocks with trees that nobody has weeded this year. */
+export const toGraze = (state: GameState): readonly Block[] => state.blocks.filter(({ tree, tended }) => tree !== null && !tended);
+/** Whether the sheep can go on the orchard. Where all is weeded they would only tread on the roots. */
+export const canGraze = (state: GameState): boolean => seasonOf(state.season) === 'spring' && has(state, 'sheep') && !state.farm.grazed && toGraze(state).length > 0;
 /** They count as weeded for the year. Nobody has worked on them for that. */
 export function graze(state: GameState, ids: readonly number[]): void {
   if (!canGraze(state)) return;
@@ -90,7 +96,6 @@ export const asksOf = (state: GameState): readonly Ask[] => [...state.farm.crowd
 export function farmOpens(state: GameState): void {
   const { farm } = state, now = seasonOf(state.season);
   if (now === 'spring') farm.grazed = false;
-  if (now === 'winter') { sellJars(state, farm.jars, FARM.winterHoney * (farm.minded ? 1 : FARM.alone)); farm.minded = false; }
   if (!has(state, 'hives')) return;
   if (now === 'spring') { farm.weak = farm.tired; farm.tired = false; farm.crowded = !farm.weak && roll(state) < FARM.crowded; }
   if (now === 'summer') {
@@ -106,12 +111,14 @@ export function farmEnds(state: GameState): void {
     if (farm.crowded && roll(state) < FARM.swarms) farm.weak = true;
     farm.crowded = false;
     // Left to themselves they keep to the ground they know, so that the other blocks are never trodden.
-    if (canGraze(state)) graze(state, state.blocks.filter(({ tree }) => tree !== null).slice(0, FARM.graze).map(({ id }) => id));
+    if (canGraze(state)) graze(state, toGraze(state).slice(0, FARM.graze).map(({ id }) => id));
   }
   if (now === 'summer' && has(state, 'hives')) {
     const taken = farm.taken ?? (farm.frames === null ? null : { ripe: FARM.itself, open: 0 });
     if (taken !== null) { farm.jars += jarsOf(state, taken); farm.tired = tires(FARM.frames - taken.ripe - taken.open); }
     farm.frames = null; farm.taken = null; farm.minded = false;
   }
-  if (canStock(state)) sellJars(state, farm.jars, FARM.honey * FARM.alone);
+  if (canStock(state)) sellJars(state, farm.jars, (sold) => sold * FARM.honey * FARM.alone);
+  // After the last basket, so that all of the winter's truffle counts.
+  if (now === 'winter') { const kg = state.years.at(-1)?.kg ?? 0; sellJars(state, farm.jars, (sold) => winterWorth(sold, kg) * (farm.minded ? 1 : FARM.alone)); farm.minded = false; }
 }

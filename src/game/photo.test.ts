@@ -1,6 +1,7 @@
 /** The animals that come by, and the one picture of each. */
 import { describe, expect, it } from 'vitest';
 import { FARM, KINDS, PHOTO, PLACES, VISITS, yearOf, type Kind } from './content';
+import { choicesOf } from './events';
 import { newGame } from './newGame';
 import { marksOf, momentsOf, paysFor, scares, worthOf, type Shot } from './photo';
 import type { GameState } from './state';
@@ -51,7 +52,7 @@ function seasons(seed: number, does: (state: GameState) => void = () => undefine
   const look = (state: GameState): void => { if (state.season === last) return; last = state.season; met.push({ season: last, kind: state.wild.visit?.kind ?? null, event: state.event !== null, seen: state.wild.visit !== null && state.wild.photos[state.wild.visit.kind] !== undefined }); };
   const state = newGame(seed, undefined, seed % 2 === 0 ? 'plenty' : 'gisborne'); look(state);
   for (let guard = 0; state.phase !== 'over' && guard < 400; guard += 1) {
-    if (state.phase === 'work') { does(state); apply(state, { type: 'end' }); } else if (state.phase === 'event') apply(state, state.event?.step === 'ask' ? { type: 'answer', choice: 2 } : state.event?.step === 'told' ? { type: 'guess', label: 'true' } : { type: 'goOn' });
+    if (state.phase === 'work') { does(state); apply(state, { type: 'end' }); } else if (state.phase === 'event') apply(state, state.event?.step === 'ask' ? { type: 'answer', choice: choicesOf(state, state.event.id).length - 1 } : state.event?.step === 'told' ? { type: 'guess', label: 'true' } : { type: 'goOn' });
     else apply(state, state.phase === 'evening' ? { type: 'card', pick: 0 } : state.phase === 'lifeline' ? { type: 'lifeline', way: 'share' } : { type: 'stay' });
     look(state);
   }

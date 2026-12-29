@@ -4,17 +4,17 @@
  */
 import { ACROSS, ALONG, type Companion } from '@game/content';
 import { createRng, type Rng } from '@game/rng';
-import { BACK_TO_FRONT, HALF, placeOf, type Point } from './layout';
+import { BACK_TO_FRONT, FENCE, HALF, placeOf, type Point } from './layout';
 
 /** A place on the ground, in blocks from the middle: `a` along the rows that go down to the right, `b` along those that go up to the right. */
 interface Ground { readonly a: number; readonly b: number }
 const onPicture = ({ a, b }: Ground): Point => ({ x: (a + b) * HALF.w, y: (a - b) * HALF.h });
-/** The fence stands this far out, and the strip outside it is wide enough to walk on. */
-const FENCE = { a: ACROSS / 2 + 0.14, b: ALONG / 2 + 0.14 }, STRIP = { a: -(ACROSS / 2 + 0.38), b: -(ALONG / 2 + 0.38) };
+/** Where it walks outside the fence: behind it, and in front in the middle between the rails and the end of the grass. */
+const STRIP = { a: -(ACROSS / 2 + 0.38), b: -(ALONG / 2 + 0.41) };
 /** By the end wall of the shed, which looks onto the orchard, where it comes from. */
 const DOOR: Ground = { a: -1.75, b: 1.5 };
 /** The gate in the fence in front, at the end of the lane in the middle. Its leaf opens outwards and to the right, so whoever comes out goes to the left. */
-const GATE: Ground = { a: 0, b: -FENCE.b };
+const GATE: Ground = { a: 0, b: FENCE.front.b };
 /** How near the companion is when the gate opens for it, and how far when it shuts again. The leaf swings past it with room to spare. */
 const NEAR = 0.75;
 /** On the strip behind the fence, before the tank. Full trees hide most of it there. */
@@ -44,7 +44,7 @@ const TO_US = Math.PI / 2;
 
 function drawn(who: Companion, at: Ground, heading: number, column: number, alpha: number): Walker {
   const { x, y } = onPicture(at), row = ((Math.round((heading / (2 * Math.PI)) * HEADINGS) % HEADINGS) + HEADINGS) % HEADINGS;
-  return { who, x, y, row, column, alpha, layer: at.b <= -ALONG / 2 && at.a > -0.3 && at.a < 0.35 ? 'gate' : at.b < -FENCE.b || at.a > FENCE.a ? 'front' : at.a < -FENCE.a || at.b > FENCE.b ? 'back' : 'trees', over: BACK_TO_FRONT.filter((id) => placeOf(id).y <= y).length, gate: Math.hypot(at.a - GATE.a, at.b - GATE.b) < NEAR };
+  return { who, x, y, row, column, alpha, layer: at.b <= -ALONG / 2 && at.a > -0.3 && at.a < 0.35 ? 'gate' : at.b < FENCE.front.b || at.a > FENCE.front.a ? 'front' : at.a < FENCE.back.a || at.b > FENCE.back.b ? 'back' : 'trees', over: BACK_TO_FRONT.filter((id) => placeOf(id).y <= y).length, gate: Math.hypot(at.a - GATE.a, at.b - GATE.b) < NEAR };
 }
 /** Where it sits when nothing on the picture may move. */
 export const sitting = (who: Companion): Walker => drawn(who, IN_SIGHT, TO_US, SIT, 1);

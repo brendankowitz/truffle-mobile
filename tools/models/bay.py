@@ -12,7 +12,7 @@ one shower of volcanic ash on another, from yellowish to reddish brown, with som
 import math, random, sys
 from press import *
 import press, trees
-from land import HX, HY, W, H, OX, OY, FX, FY, caravan, layer, shed
+from land import HX, HY, W, H, OX, OY, FRONT, caravan, layer, shed
 from living import over, save, W as SKY_W, H as SKY_H, BACK
 
 GRASS = {'spring': '#93ab55', 'summer': '#a3ab58', 'autumn': '#97a052', 'winter': '#8b9f6a'}
@@ -98,8 +98,8 @@ def land(out, season, kept=True):
     if not kept:
         # What is left of a fence.
         for i in range(10):
-            for x, y in ((-FX + 2 * FX * i / 9, -FY), (FX, -FY + 2 * FY * i / 9)):
-                if r.random() < .42 and not (y == -FY and abs(x) < .5): box((.05, .05, r.uniform(.15, .25)), (x, y, 0), '#9a9080', rot=(r.uniform(-.28, .28), r.uniform(-.28, .28), 0))
+            for x, y in ((-2.14 + 4.28 * i / 9, FRONT[1]), (FRONT[0], -2.64 + 5.28 * i / 9)):
+                if r.random() < .42 and not (y == FRONT[1] and abs(x) < .5): box((.05, .05, r.uniform(.15, .25)), (x, y, 0), '#9a9080', rot=(r.uniform(-.28, .28), r.uniform(-.28, .28), 0))
         for i in range(3): ball(.05 + .01 * i, (-2.30 + .06 * i, 1.24 + .05 * i, .03), BUSH[i], rough=.3, seed=i)
     for _ in range(70 if kept else 460):
         x, y = r.uniform(-HX, HX) * .985, r.uniform(-HY, HY) * .985

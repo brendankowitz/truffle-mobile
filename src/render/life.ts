@@ -34,10 +34,10 @@ const upright = (): number => 0;
 const RISES = 2;
 /** The season that the first picture shows. */
 export const opensIn = (run: GameState | null, still: boolean): Season => (run === null ? showAt(still ? STILL : OPENS).season.now : seasonOf(run.season));
-/** The one picture of a scene where nothing may move. It has neither chance nor clock, so the same state always looks the same, but for the side that rain comes from. */
-export function stillOf({ run, free }: Scene, wind: 1 | -1 = 1): Moment {
+/** The one picture of a scene where nothing may move. It has neither chance nor clock, so the same state always looks the same. */
+export function stillOf({ run, free }: Scene): Moment {
   const show = run === null ? showAt(STILL) : null, who: Companion | null = run === null ? 'mudge' : (run.dog?.name ?? null);
-  return { sun: run === null ? showAt(STILL).sun : sunOf(run), clouds: [], bits: [], butterfly: null, walker: who !== null && free ? sitting(who) : null, show, lean: upright, wind, squall: upright };
+  return { sun: run === null ? showAt(STILL).sun : sunOf(run), clouds: [], bits: [], butterfly: null, walker: who !== null && free ? sitting(who) : null, show, lean: upright, wind: 1, squall: upright };
 }
 
 export class Life {
@@ -52,7 +52,7 @@ export class Life {
   /** What there is to be seen after so many seconds more. A page that is hidden asks for nothing, so nothing goes on there. */
   pass(scene: Scene, seconds: number, still: boolean): Moment {
     const { run, title, free } = scene;
-    if (still) { this.#stroll.leave(); this.#day.reset(); this.#storm = 0; return stillOf(scene, windOf(this.#seed)); }
+    if (still) { this.#stroll.leave(); this.#day.reset(); this.#storm = 0; return stillOf(scene); }
     this.#time += seconds; this.#storm = scene.storm ? Math.min(1, this.#storm + seconds / RISES) : Math.max(0, this.#storm - seconds / RISES);
     if (run === null) this.#shown += seconds;
     // Another orchard has a sun of its own, and it does not run after the last one's.

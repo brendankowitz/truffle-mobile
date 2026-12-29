@@ -37,6 +37,8 @@ function agrees(state: GameState): boolean {
   if (new Set(hunted).size !== hunted.length || !hunted.every((id) => isWhole(id, 0, BLOCKS - 1))) return false;
   // There is a basket in winter alone, and none once it is sold.
   if (crop !== null && (sold || seasonOf(season) !== 'winter')) return false;
+  // Something is owed only from an event that has been, and each comes once.
+  if (state.later.some(({ id, since }, i) => since > season || !state.seen.includes(id) || state.later.findIndex((one) => one.id === id) !== i) || (state.lastEvent !== null && state.lastEvent > season)) return false;
   return isBlockOrNone(state.start) && isBlockOrNone(state.ferris) && (state.phase === 'event') === (state.event !== null) && farmAgrees(state) && canLeave(state);
 }
 

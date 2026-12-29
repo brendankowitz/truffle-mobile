@@ -112,6 +112,8 @@ it('has the song of the place in the middle of the title, once the row has come 
   act(() => { game.turnTo('gisborne'); }); act(() => { game.swipe(false); }); expect(music.mock.calls.some(([piece]) => piece === 'plenty')).toBe(false);
   act(() => { game.swipe(true); }); act(() => { game.turnTo('plenty'); }); act(() => { game.swipe(false); }); expect(now()).toBe('plenty');
   await vi.waitFor(() => { expect(game.live).toBe(true); }); act(() => { game.begin(); }); expect(now()).toBe('warm'); act(() => { game.title(); }); expect(now()).toBe('plenty');
+  const see = vi.spyOn(document, 'visibilityState', 'get'), turn = (how: 'hidden' | 'visible'): void => { see.mockReturnValue(how); act(() => { document.dispatchEvent(new Event('visibilitychange')); }); }, plays = vi.spyOn(SoundEngine.prototype, 'musical', 'get').mockReturnValue(true);
+  act(() => { game.swipe(true); }); act(() => { game.turnTo('gisborne'); }); turn('hidden'); act(() => { game.swipe(false); }); expect(now(), 'where nobody sees it').toBe('plenty'); turn('visible'); expect(now()).toBe('title'); see.mockRestore(); plays.mockRestore();
   cleanup();
   const locked = await at(false); act(() => { locked.swipe(true); }); act(() => { locked.turnTo('plenty'); }); act(() => { locked.swipe(false); });
   expect([locked.card, now()]).toEqual(['plenty', 'title']);

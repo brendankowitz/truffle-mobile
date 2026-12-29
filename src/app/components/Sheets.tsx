@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { goalKgOf, LIFELINES, seasonOf, yearOf, type Lifeline, type PlaceId } from '@game/content';
 import { isGrown } from '@game/farm';
 import { BOX, isCard } from '@game/cards';
-import { canChoose, LABELS } from '@game/events';
+import { canChoose, isStory, LABELS } from '@game/events';
 import { readPh, isFound } from '@game/ground';
 import { kiloPrice, saleOf } from '@game/money';
 import { replayOf } from '@game/replay';
@@ -15,6 +15,7 @@ import { cardWordsFor } from '../../story/cards';
 import { CAUSES, LIFELINE_WORDS, MENDING, SKY_WORDS, TALES, THIN_FROM_THE_FIRST } from '../../story/endings';
 import { PLACE_WORDS } from '../../story/places';
 import { EVENT_WORDS, LABEL_WORDS } from '../../story/events';
+import { NAMED } from '../../story/stories';
 import type { Game } from '../Game';
 import { count, dollars, inBasket, kilos, onScales, weighed, whenOf, yearNameOf } from '../words';
 import { Chooser } from './Chooser';
@@ -60,7 +61,7 @@ function First({ game }: { readonly game: Game }): ReactElement {
 function Event({ game, state }: Props): ReactElement | null {
   const { event } = state;
   if (event === null) return null;
-  const words = EVENT_WORDS[event.id];
+  const words = EVENT_WORDS[event.id], story = isStory(event.id) ? event.id : null, named = story === null ? undefined : NAMED[story], block = state.later.find(({ id }) => id === story)?.block ?? null;
   if (event.step === 'ask') return (
     <Sheet title={words.title} kicker={whenOf(state.season, state.place)} name="event" step={event.step}>
       <Says who={words.who} line={words.told[0] ?? ''} still={game.calm} glad={event.id === 'cabbage'} />{words.told.slice(1).map((line) => <p key={line}>{line}</p>)}
@@ -69,11 +70,11 @@ function Event({ game, state }: Props): ReactElement | null {
   );
   return (
     <Sheet title={words.title} kicker={whenOf(state.season, state.place)} name="event" label={`${words.title}, what came of it`} step={event.step}>
-      <p className="came">{words.outcomes[event.outcome]}</p>
+      <p className="came">{words.outcomes[event.outcome]}{named !== undefined && block !== null && ` ${named} ${nameOf(block)}.`}</p>
       {event.step === 'told' ? (
         <div className="guess"><h3>True or Truffle?</h3><p>Did something like this really happen?</p><div className="choices">{(['true', 'inspired', 'tall'] as const).map((label) => <button key={label} type="button" data-testid={`guess-${label}`} onClick={() => { game.do({ type: 'guess', label }); game.sound(state.event?.right === true ? 'praise' : 'card'); }}><b>{LABEL_WORDS[label]}</b></button>)}</div></div>
       ) : (
-        <div className="guess"><h3>{LABEL_WORDS[LABELS[event.id]]}</h3><p>{words.truth}</p><p className="aside">{event.right ? 'You had it right. Word gets round that you know things.' : 'Not what you guessed. Nobody saw.'}</p><button type="button" className="go whole" data-testid="goon" onClick={() => { game.do({ type: 'goOn' }); }}>Back to work</button></div>
+        <div className="guess"><h3>{LABEL_WORDS[LABELS[event.id]]}</h3><p>{words.truth}</p><p className="aside">{!event.right ? 'Not what you guessed. Nobody saw.' : story === null ? 'You had it right. Word gets round that you know things.' : 'You had it right.'}</p><button type="button" className="go whole" data-testid="goon" onClick={() => { game.do({ type: 'goOn' }); }}>Back to work</button></div>
       )}
     </Sheet>
   );

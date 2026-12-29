@@ -168,16 +168,37 @@ export const FARM = {
   first: 2, box: 40, boxes: 3,
   /** Jars from a box when five ripe frames are taken, and what is left of them after a summer that was not fair. Bees in the lee of grown trees bring more. */
   jars: 7, dry: 0.7, wet: 0.6, lee: 1.25,
-  /** What a jar brings, now and in winter, how many are sold in a season, and what is left of the price at a stand that nobody looks after. */
-  honey: 8, winterHoney: 10, sold: 25, alone: 0.8,
+  /** What a jar brings in autumn. In winter people come for truffles and take honey along: one jar for every so many kilos found that winter, and the others are sold for less. Then how many are sold in a season, and what is left of the price at a stand that nobody looks after. */
+  honey: 8, withTruffle: 12, kilosAJar: 2, without: 5, sold: 25, alone: 0.8,
   /** The frames of a harvest, how many of them can be ripe, what one that is still open counts, how many the bees need for the winter, and how many are taken if nobody comes. */
   frames: 8, ripe: [4, 5, 6], open: 0.5, leave: 3, itself: 3,
   /** How often a strong hive is crowded in spring, how often half of the bees leave if it is let be, and what a weak one brings. */
   crowded: 0.7, swarms: 0.5, weak: 0.5,
   /** The blocks that sheep graze in a spring, and what their hooves cost the roots. */
-  graze: 10, tread: 2,
+  graze: 10, tread: 2.5,
   /** The seasons until the shelter stands, and what is left of a storm's bill then. */
   grown: 8, storm: 0.5,
   /** What the stand gets for postcards of a picture, for each thing that the paper pays for. */
   card: 5,
+} as const;
+
+/** The smaller events, in the order of the plan. Their rules are in stories.ts. */
+export const STORY_IDS = ['gale', 'slip', 'gaveUp', 'survey', 'load', 'tin', 'roots', 'visitors', 'broker', 'promise', 'lunch', 'guests', 'wet', 'bottle', 'chef', 'gaston'] as const;
+export type StoryId = (typeof STORY_IDS)[number];
+export const STORY = {
+  /** How often one comes when one fits, and after how many quiet seasons it is certain. */
+  chance: 0.3, atMost: 3,
+  /** One step of the good name. */
+  fame: 0.5,
+  /** What friends save after a storm, and what the poles and the slip cost. */
+  friends: 500, poles: 250, slide: 500,
+  tip: 150, tools: 100,
+  /** The blocks whose roots are tested for nothing. */
+  tests: 4,
+  load: { cost: 50, blocks: 3, ph: 0.1, upTo: 7.6, favour: 150 },
+  tin: { shut: 200, open: 250 },
+  /** Night visitors: the takings of a winter that bring them, what keeps them out, how often they come otherwise, and their share. */
+  raid: { from: 4_000, gate: 600, chance: 0.4, share: 0.08 },
+  dusk: 400, promise: { today: 300, chance: 0.2, kept: 1_000, broken: 125 }, lunch: { cook: 100, show: 200 }, guests: { back: 100, hide: 60 },
+  wet: { drains: 500, share: 0.1 }, bottle: 600, chef: { ugly: 100, best: 400 }, pig: 100,
 } as const;

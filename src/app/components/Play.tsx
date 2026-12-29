@@ -5,15 +5,17 @@ import { goalKgOf, LABOUR, PLACES, seasonOf, yearOf } from '@game/content';
 import type { Block, GameState } from '@game/state';
 import { expectedPh } from '@game/ground';
 import { canHunt, HUNT_LABOUR } from '@game/step';
+import { gastonsBlock } from '@game/stories';
 import { leanOf, nameOf } from '@render/layout';
 import { PAGES, type PageId } from '../../story/almanac';
+import { ASKS } from '../../story/farm';
 import { PEOPLE } from '../../story/people';
 import { adviceFor } from '../advice';
 import type { Game, Tab } from '../Game';
 import { count, dollars, kilos, laden, limeLeft, SEASON_NAMES, TREE_WORDS, gaveNow, searchedNow, weighed } from '../words';
 import { Bank } from './Bank';
 import { Farm } from './Farm';
-import { AskLine, Beside } from './Farmyard';
+import { asking, AskLine, Beside } from './Farmyard';
 import { Ground } from './Ground';
 import { HuntView } from './HuntView';
 import { Kennel } from './Kennel';
@@ -64,7 +66,7 @@ function Farmstead({ game, state }: Props): ReactElement {
       {about && <Visitor game={game} state={state} inert={covered} />}
       <button type="button" className="below" aria-pressed={game.below} inert={covered} onClick={() => { game.lift(); }}>{game.below ? 'Put the grass back' : 'Look below'}</button>
       <div className={`dock ${picking ? 'picking' : ''}`} ref={bottom} inert={covered}>
-        {!picking && <Advice game={game} state={state} covered={covered} saidRef={game.said} />}
+        {!picking && <Advice game={game} state={state} covered={covered} saidRef={game.said} passing={about && game.tab !== 'ground'} />}
         <div className="panel" key={game.tab} tabIndex={-1}>
           {about && game.tab === 'ground' && game.chosen === null && <PassingBy game={game} state={state} />}
           {game.tab === 'ground' && <Ground game={game} state={state} />}{game.tab === 'farm' && <Farm game={game} state={state} />}{game.tab === 'kennel' && <Kennel game={game} state={state} still={game.calm || covered} />}{game.tab === 'bank' && <Bank game={game} state={state} />}
@@ -81,7 +83,7 @@ function Farmstead({ game, state }: Props): ReactElement {
 const Forecast = ({ state }: { readonly state: GameState }): ReactElement | null => (state.perks.forecast === null ? null : <small className="forecast" data-testid="forecast">{seasonOf(state.season) === 'summer' ? 'This' : 'Next'} summer: <b>{state.perks.forecast}</b></small>);
 
 /** `saidRef` holds what the card said last. It outlives the card, which makes way for the picking of blocks and for other screens, and comes back with the same line. */
-function Advice({ game, state, covered, saidRef }: { readonly game: Game; readonly state: GameState; readonly covered: boolean; readonly saidRef: RefObject<string> }): ReactElement {
+function Advice({ game, state, covered, saidRef, passing }: { readonly game: Game; readonly state: GameState; readonly covered: boolean; readonly saidRef: RefObject<string>; /** Whether a visitor that has no room on the land is said here, as no other place on the screen does. */ readonly passing: boolean }): ReactElement {
   const { who, line, more, glad } = adviceFor(state), words = useRef<HTMLSpanElement>(null), news = game.fresh !== null && Object.hasOwn(PAGES, game.fresh) ? PAGES[game.fresh as PageId].title : null, now = news ?? line, still = game.calm || covered, [open, setOpen] = useState<string | null>(null), here = `${line} ${game.tab} ${game.chosen ?? ''}`, shown = open === here;
   // It lies over the work, where a tap spends money.
   useSlipsAfter(shown);
@@ -91,9 +93,15 @@ function Advice({ game, state, covered, saidRef }: { readonly game: Game; readon
     if (!still) words.current?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' });
     saidRef.current = now;
   }, [covered, still, now, saidRef]);
+  // Whoever is overdrawn hears of that before a question.
+  const ask = state.cash >= 0 ? game.asks : null;
+  if (passing && state.cash >= 0 && state.wild.visit !== null && game.perch() === null) {
+    // The animal leaves, and the page and the question wait. It lies over the words that it stands in for, and so takes their height: with less of it the land could have room for the animal after all, and the two would take turns.
+    const [kind, picture, small, text] = news !== null ? ['news', <Picture key="book" name="icon-book" />, 'New in the Almanac', news] : ask !== null ? ['asks', asking(state, ask), ASKS[ask].about, ASKS[ask].line] : ['', <span key="face" className="face small" />, PEOPLE[who].name, line];
+    return <div className="instead"><div className={`advice ${kind}`} aria-hidden="true">{picture}<span><small>{small}</small><b>{text}</b></span></div><PassingBy game={game} state={state} drawn /></div>;
+  }
   if (news !== null) return <button type="button" className="advice news" onClick={() => { game.open('almanac'); }}><Picture name="icon-book" /><span ref={words}><small>New in the Almanac</small><b>{news}</b></span></button>;
-  // Whoever is overdrawn hears of that first.
-  if (game.asks !== null && state.cash >= 0) return <AskLine game={game} state={state} ask={game.asks} />;
+  if (ask !== null) return <AskLine game={game} state={state} ask={ask} />;
   return (
     <button type="button" className="advice" aria-expanded={shown} data-testid="advice" onClick={() => { game.sound('tap'); setOpen(shown ? null : here); }}>
       <Face who={who} line={line} still={still} glad={glad} small said={saidRef} /><span ref={words}><small>{PEOPLE[who].name}</small><b>{line}</b></span>{shown && <em>{more}</em>}
@@ -116,7 +124,7 @@ function End({ game, state }: { readonly game: Game; readonly state: GameState }
 function Blocks({ game, state, inert }: { readonly game: Game; readonly state: GameState; readonly inert: boolean }): ReactElement {
   const open = game.openBlocks, { focused } = game, at = focused === null || inert ? null : game.spotOf(focused);
   useEffect(() => () => { game.focus(null); }, [game]);
-  const done = (id: number): string => { const block = state.blocks[id]; if (block === undefined || !searchedNow(block, state)) return ''; const kg = gaveNow(block, state.season); return `searched this winter${kg === undefined ? '' : kg === 0 ? ', no black truffle' : `, gave ${weighed(kg)}`}, done for this winter`; };
+  const done = (id: number): string => { const block = state.blocks[id]; if (block === undefined || !searchedNow(block, state)) return ''; const kg = gaveNow(block, state.season); return gastonsBlock(state) === id ? 'Gaston was here, done for this winter' : `searched this winter${kg === undefined ? '' : kg === 0 ? ', no black truffle' : `, gave ${weighed(kg)}`}, done for this winter`; };
   const says = (block: Block): string => { const { id, tree, brule, flies, known } = block, ph = expectedPh(block, state.season); return [nameOf(id), tree === null ? 'bare' : TREE_WORDS[tree].name.toLowerCase(), done(id), brule ? 'bare ring' : '', flies && done(id) === '' ? 'flies' : '', ph === null ? '' : `pH ${(known.ph?.added ?? 0) > 0 ? 'about ' : ''}${ph.toFixed(1)}`, game.held === null ? '' : limeLeft(game.held.job, block, state.season)].filter((one) => one !== '').join(', '); };
   return (
     <>
