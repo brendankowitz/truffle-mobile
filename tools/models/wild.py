@@ -1,7 +1,7 @@
 """The wild visitors, large, as the camera sees them: a fantail and a weka.
 
 They are built like the companions: a skin blended from simple solids, painted by where a point lies on the animal. Feathers of the tail are single leaves.
-Usage: wild.py <out dir> <who>-<pose> ... [sheet]   who: fantail weka, pose: face away own. sheet puts all that is in <out dir> on one picture, wild.png, to look at.
+Usage: wild.py <out dir> <who>-<pose> ... [sheet]   who: fantail weka, pose: face away own side up (it has heard something, and will be gone). sheet puts all that is in <out dir> on one picture, wild.png, to look at.
 """
 import math, os, sys
 import numpy as np
@@ -43,7 +43,8 @@ def foot(at, ahead, r, colour, long=.10, grip=False):
 
 # ---------------------------------------------------------------- the fantail
 def fantail(pose, camera):
-    s = dict(face=dict(pitch=.30, look=-.42, nod=-.02, tilt=.16, spread=.20, lift=.80), away=dict(pitch=.22, look=-.95, nod=.04, tilt=.04, spread=.24, lift=.70), own=dict(pitch=.06, look=-.22, nod=.04, tilt=.20, spread=1.25, lift=1.22))[pose]
+    s = dict(face=dict(pitch=.30, look=-.42, nod=-.02, tilt=.16, spread=.20, lift=.80), away=dict(pitch=.22, look=-.95, nod=.04, tilt=.04, spread=.24, lift=.70), own=dict(pitch=.06, look=-.22, nod=.04, tilt=.20, spread=1.25, lift=1.22),
+        side=dict(pitch=.24, look=-.10, nod=.02, tilt=0, spread=.22, lift=1.0), up=dict(pitch=.42, look=-.10, nod=.62, tilt=.06, spread=.16, lift=1.12))[pose]
     B = turn(np.eye(3), y=s['pitch']); mid = V(0, 0, .272); R = .108
     chest = mid + B[0] * .075 + B[2] * .02; skull = mid + B[0] * .150 + V(.012, 0, .098); H = turn(np.eye(3), z=s['look'], y=s['nod'], x=s['tilt'])
     solids = [egg(mid, (.170, .128, .126), B, k=.05), egg(chest - V(0, 0, .012), (.112, .118, .112), B, k=.05), egg(skull, (R * 1.04, R * .98, R * .96), H, k=.055, tag=1), limb(mid - B[0] * .10, mid - B[0] * .20 + B[2] * .02, .075, .040, k=.05)]
@@ -84,7 +85,8 @@ def twig(turned):
 
 # ---------------------------------------------------------------- the weka
 def weka(pose, camera):
-    s = dict(face=dict(pitch=.20, neck=(.110, .225), look=.46, nod=.04, tilt=.10, step=.05), away=dict(pitch=.05, neck=(.215, .130), look=-.12, nod=-.05, tilt=0, step=.105), own=dict(pitch=-.20, neck=(.225, -.075), look=-.16, nod=-.62, tilt=.10, step=.06))[pose]
+    s = dict(face=dict(pitch=.20, neck=(.110, .225), look=.46, nod=.04, tilt=.10, step=.05), away=dict(pitch=.05, neck=(.215, .130), look=-.12, nod=-.05, tilt=0, step=.105), own=dict(pitch=-.20, neck=(.225, -.075), look=-.16, nod=-.62, tilt=.10, step=.06),
+        side=dict(pitch=.08, neck=(.185, .160), look=-.08, nod=.02, tilt=0, step=.13), up=dict(pitch=.24, neck=(.085, .250), look=-.10, nod=.62, tilt=.05, step=.03))[pose]
     B = turn(np.eye(3), y=s['pitch']); mid = V(0, 0, .345); chest = mid + B[0] * .135 + B[2] * .010; skull = chest + V(s['neck'][0], 0, s['neck'][1]); H = turn(np.eye(3), z=s['look'], y=s['nod'], x=s['tilt']); R = .090
     solids = [egg(mid - B[0] * .02, (.235, .150, .152), B, k=.05), egg(chest, (.130, .124, .128), B, k=.06), limb(chest + unit(skull - chest) * .05, skull - H[0] * .015, .092, .054, k=.06, tag=3), egg(skull, (R * 1.18, R * .92, R * .95), H, k=.035, tag=1),
               limb(mid - B[0] * .16 + B[2] * .02, mid - B[0] * .30 + B[2] * .015, .085, .030, k=.05)]
@@ -114,7 +116,7 @@ def weka(pose, camera):
         out.append(carve([L], lambda p, t: pick(len(p), '#c9843a', (np.abs((p - tip) @ unit(np.cross(up, camera))) < .0045, '#8a5527')), fine=.004))
     return out, 0
 
-WHO = {'fantail': (fantail, 292, {'face': 1.02, 'away': -.72, 'own': 1.30}, {'face': 132, 'away': 138, 'own': 124}), 'weka': (weka, 236, {'face': .95, 'away': -.62, 'own': .42}, {'face': 112, 'away': 104, 'own': 101})}   # px of a unit, how far each pose is turned, where it stands
+WHO = {'fantail': (fantail, 292, {'face': 1.02, 'away': -.72, 'own': 1.30, 'side': .26, 'up': .42}, {'face': 132, 'away': 138, 'own': 124, 'side': 139, 'up': 142}), 'weka': (weka, 236, {'face': .95, 'away': -.62, 'own': .42, 'side': .16, 'up': .40}, {'face': 112, 'away': 104, 'own': 101, 'side': 108, 'up': 112})}   # px of a unit, how far each pose is turned, where it stands
 
 def picture(out, who, pose):
     make, px, turned, middle = WHO[who]; reset(); stage(SIZE, SIZE, middle[pose], FOOT, px=px, elev=math.radians(HIGH), azim=90, scale=3, sun=(-.75, 1.0, 2.0), ground=who == 'weka')
@@ -127,9 +129,9 @@ def picture(out, who, pose):
         im = np.asarray(Image.open(path)).astype(np.float32); a = im[..., 3]; far = np.minimum(np.arange(a.shape[1]), np.arange(a.shape[1])[::-1]) / 70; im[..., 3] = np.where(a > 160, a, a * np.clip(far, 0, 1)[None]); Image.fromarray(im.astype(np.uint8), 'RGBA').save(path)
 
 def together(out):
-    who = [w for w in WHO if os.path.exists(f'{out}/wild-{w}-face.png')]; full = Image.new('RGB', (1560, 515 * len(who) + 15), PAPER)
+    who = [w for w in WHO if os.path.exists(f'{out}/wild-{w}-face.png')]; full = Image.new('RGB', (2590, 515 * len(who) + 15), PAPER)
     for y, w in enumerate(who):
-        for x, pose in enumerate(('face', 'away', 'own')):
+        for x, pose in enumerate(('face', 'side', 'away', 'own', 'up')):
             one = Image.open(f'{out}/wild-{w}-{pose}.png').resize((500, 500), Image.LANCZOS); back = Image.new('RGB', one.size, '#dce3c6'); back.paste(one, (0, 0), one); full.paste(back, (15 + x * 515, 15 + y * 515))
     full.save(f'{out}/wild.png')
 
