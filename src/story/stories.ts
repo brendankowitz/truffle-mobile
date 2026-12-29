@@ -90,7 +90,7 @@ export const STORY_WORDS: Readonly<Record<StoryId, EventWords>> = {
   wet: {
     title: 'The wet winter', who: 'pip',
     told: ['“You can smell them from here. That isn’t a good thing.”', 'It has rained for weeks. What is ripe lies in water, and rots where it lies.'],
-    choices: [{ label: 'Dig drains', does: '$500. No harm now, nor in a wet winter later' }, { label: 'Sort harder', does: 'You lose a tenth of what last winter brought, and the same in each wet winter' }],
+    choices: [{ label: 'Dig drains', does: '$500. No harm now, nor in a wet winter later' }, { label: 'Sort harder', does: 'You lose a tenth of what last winter brought, and a tenth again in each wet winter' }],
     outcomes: { first: 'By the weekend the water has somewhere better to be.', second: 'You sort by lamplight, with a peg on your nose. One bucket is for the market, and one is not.' },
     truth: 'Your winter is made up. In 2023 truffles in New Zealand did rot in the wet, and soil that drains well helped. That drains put an end to it is ours.',
   },
