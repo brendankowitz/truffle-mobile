@@ -103,7 +103,7 @@ const MOMENTS = {
   lifeline: [CARELESS, ({ phase }) => phase === 'lifeline'],
   /** The same again, when help has been and gone. */
   helped: [{ ...CARELESS, repays: false }, (s) => broke(s) && s.lifeline !== null],
-  lastEvening: [{ ...CAREFUL, repays: false }, (s) => dealt(s) && s.season === lastSeasonOf('gisborne') && !s.won],
+  lastEvening: [{ ...CAREFUL, repays: false }, (s) => dealt(s) && s.season === lastSeasonOf('gisborne') && !s.won && after(s, { type: 'card', pick: 0 }).ending === 'short'],
   /** Only the loan is still in the way, and the money for it is there. */
   nearlyWon: [{ ...CAREFUL, dog: true, way: 'mudge', tests: false, repays: false }, (s) => working(s) && s.bestKg >= PLACES.gisborne.goal.kg && s.owed === 0 && s.dog !== null && s.cash > s.loan + 3_000 && s.season < lastSeasonOf('gisborne') - 1],
   won: [{ ...CAREFUL, dog: true, way: 'mudge', tests: false }, ({ phase }) => phase === 'won'],
