@@ -81,15 +81,15 @@ it('keeps what a block tells of its last hunt, one that brought nothing and one 
   }
 });
 
-/** A run with something in every field and list, so that none goes untried. */
-function rich(): GameState {
+/** A run with something in every field and list, so that none goes untried. The frames of the hives hang there, or have been taken. */
+function rich(taken = false): GameState {
   const state = newGame(5), reading = { value: 7, at: 0 }, range = { lo: 1, hi: 2, at: 0 };
   Object.assign(state, {
-    season: 3, hunted: [0], phase: 'event', event: { ...event }, seen: ['pigs'], cards: ['honey'], dealt: ['sleep'], tale: ['storm'], news: [{ what: 'Upkeep', amount: -700 }], storm: 14, start: 0, ferris: 0, firstTruffle: 0, lifeline: 'coop', ending: 'short',
+    season: 7, years: [0, 1].map((year) => ({ ...state.years[0], year })), hunted: [0], phase: 'event', event: { ...event }, seen: ['pigs'], cards: ['honey'], dealt: ['sleep'], tale: ['storm'], news: [{ what: 'Upkeep', amount: -700 }], storm: 14, start: 0, ferris: 0, firstTruffle: 0, lifeline: 'coop', ending: 'short',
     dog: { name: 'mudge', schooling: 1, bond: 3, lessons: 0, played: false }, crop: { black: 1, over: 0, unripe: 0, rival: 0, quality: 1, way: 'hire' },
   });
   state.perks.forecast = 'dry';
-  Object.assign(state.farm, { places: [{ what: 'hives', since: 1 }, { what: 'sheep', since: 2 }], boxes: 2, frames: Array.from({ length: 8 }, (_, frame) => frame < 5), taken: { ripe: 3, open: 0 }, jars: 4 });
+  Object.assign(state.farm, { places: [{ what: 'hives', since: 4 }, { what: 'sheep', since: 5 }], boxes: 2, frames: taken ? null : Array.from({ length: 8 }, (_, frame) => frame < 5), taken: taken ? { ripe: 3, open: 0 } : null, jars: 4 });
   block(state, 0, { tree: 'hazel', stock: 'certified', planted: 0, last: { at: 3, kg: 0.4, way: 'hire' }, known: { ph: { ...reading, added: 0.3 }, water: reading, roots: range, rival: range, mating: reading }, notes: [{ at: 0, kind: 'planted', value: 6 }] });
   return state;
 }
@@ -109,10 +109,10 @@ describe('a saved run', () => {
   });
 
   it('is dropped alone when any one field of it is of the wrong kind or missing', () => {
-    expect(reload(rich())).toEqual(withRun(kept, rich()));
-    for (const path of leaves(rich())) {
+    for (const taken of [false, true]) expect(reload(rich(taken))).toEqual(withRun(kept, rich(taken)));
+    for (const taken of [false, true]) for (const path of leaves(rich(taken))) {
       for (const how of ['wrong', 'missing'] as const) {
-        const run = rich(), keys = [...path], last = keys.pop() ?? '';
+        const run = rich(taken), keys = [...path], last = keys.pop() ?? '';
         const holder = keys.reduce((inner, key) => inner[key] as Record<string, unknown>, run as unknown as Record<string, unknown>);
         if (how === 'missing') Reflect.deleteProperty(holder, last); else holder[last] = typeof holder[last] === 'string' ? 7 : 'x';
         expect(reload(run), `${path.join('.')} ${how}`).toEqual(kept);
