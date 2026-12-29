@@ -36,9 +36,9 @@ The design was checked against itself before and while building. It is left as i
 | Music | Tightens at harvest | One piece for spring and summer, one for autumn and winter and one for a hunt. It falls silent for a win, and never tightens |
 | Who hunts for you | Mudge. Several dogs, and pigs that hunt, are left out of the first version | Mudge, a dachshund, a cavalier, a beagle or a piglet, one a run and all at $2,500. The owner asked for them later. See "The five companions" |
 | Cultural advice | To be taken before the Bay of Plenty map | Not taken yet. The owner decided to publish the map before it, and it is still to be sought. Until then the words of the map use real place names only. They have no Māori characters, patterns or stories, and say nothing about whose land it is. The only other Māori words are the names of four birds, weka, kererū, tūī and pūkeko, which the pages that they were checked against use too |
-| Wild animals | None | Seven kinds of birds come by and can be photographed. The owner asked for them later. See "The photograph" |
+| Wild animals | None | Eight kinds of birds come by and can be photographed. The owner asked for them later. See "The photograph" |
 | The land beside the orchard | None | A stand, and two places for hives, sheep or shelter trees. The owner asked for more to do in the quiet years. See "The small farm" |
-| Events | Thirteen, for all maps together | Three of them, and sixteen smaller ones. Night Visitors, the Car-Park Broker and the Influencer Chef are the design's. The owner asked for more to do in the quiet years. See "The smaller events" |
+| Events | Thirteen, for all maps together | Five of them, two at North Canterbury alone, and sixteen smaller ones. Night Visitors, the Car-Park Broker and the Influencer Chef are the design's. The owner asked for more to do in the quiet years. See "The smaller events" |
 | After the win | The next map | Also three stars for each place. The owner asked for them later. See "The stars" |
 | Event labels | True, Inspired, Tall tale | The buttons say "It happened", "Half and half" and "Tall tale" |
 
@@ -308,13 +308,13 @@ Sixteen small stories, each with two or three answers. The rules are in `src/gam
 
 Each place has three small aims beside its goal, for whoever wants more than the win. They change nothing in a run (`src/game/stars.ts`, and the numbers in `PLACES`).
 
-| Star | Gisborne | The Bay of Plenty |
-|---|---|---|
-| Early | Won by the end of year 8 | Won by the end of year 7 |
-| Full | 50 kg of black truffle in one winter | 35 kg |
-| Small | Won with no more than 10 blocks planted by then | Won with no more than 5 blocks worked on by then |
+| Star | Gisborne | The Bay of Plenty | North Canterbury |
+|---|---|---|---|
+| Early | Won by the end of year 8 | Won by the end of year 7 | Won by the end of year 8 |
+| Full | 50 kg of black truffle in one winter | 35 kg | 60 kg |
+| Small | Won with no more than 10 blocks planted by then | Won with no more than 5 blocks worked on by then | Won with no more than 12 blocks planted by then |
 
-- **What counts for Small.** At Gisborne each block that was ever planted, cleared since or not. In the Bay each that was limed, weeded, given spores or cleared. Tests and hunts do not count.
+- **What counts for Small.** At Gisborne and in North Canterbury each block that was ever planted, cleared since or not. In the Bay each that was limed, weeded, given spores or cleared. Tests and hunts do not count.
 - **Full does not need a win.** The other two are settled in the moment of the win, and what is planted later takes nothing away.
 - **They are asked for after every command**, and one that is won stays, whatever becomes of the run. No run has to bring all three.
 - **Where they show.** The ledger always has the list, and how this run stands. The card on the title and the end of a run show them once the place has been won.
@@ -501,7 +501,7 @@ A window left open from before an update still writes the older version. Two rul
 
 ### Places
 
-An orchard stands at a place: Gisborne or the Bay of Plenty, which opens after a win at Gisborne (`isOpen`). What belongs to it is data in three layers, all by the same `PlaceId`:
+An orchard stands at a place: Gisborne, the Bay of Plenty, which opens after a win at Gisborne, or North Canterbury, which opens after a win in the Bay (`isOpen`). What belongs to it is data in three layers, all by the same `PlaceId`:
 
 | What | Where |
 |---|---|
@@ -527,8 +527,8 @@ Its blocks look old until something is done for them: tending, a top-up of lime 
 
 - **Once the title is up**, it fetches the whole game but the recordings, three files at a time. It goes to work only when all of them are there and match their hashes.
 - **Each release has its own cache**, and a page gets files of one release only, `index.html` too. Otherwise an older game could meet a newer save. Only a recording that has changed and is not on the phone comes to an old window from the newer release. The net is asked only when the phone has lost a file or its storage has not answered for three seconds.
-- **The pictures of the Bay of Plenty** are in a list and a cache of their own, about 1.4 MB. They are fetched once its gate is open, which is the moment a run at Gisborne has won, or when somebody goes there before that is done. Its voices and its song come after them, and a new release brings those that have changed to whoever has them. It waits ten seconds at most for them, so that a request that hangs does not hold it up. Only the small picture on its card comes with the game. Without them its card says so and offers another try, and Gisborne never waits for them. Whoever was last there starts at Gisborne instead when no picture of the Bay has come for ten seconds, and the Bay follows when it can.
-- **The pictures of the wild animals** are listed apart in the same way, 38 files of 0.5 MB together. The page fetches the five of the animal that has come, and the worker then all of them, for every place, those of that animal before the others. So the next kind can come without a net. A new release brings those that have changed to whoever has any.
+- **The pictures of the Bay of Plenty and of North Canterbury** are in a list for each and a cache of their own, about 1.4 and 0.6 MB. Those of the Bay are fetched once its gate is open, which is the moment a run at Gisborne has won, or when somebody goes there before that is done. Its voices and its song come after them, and a new release brings those that have changed to whoever has them. It waits ten seconds at most for them, so that a request that hangs does not hold it up. Only the small picture on its card comes with the game. Without them its card says so and offers another try, and Gisborne never waits for them. Whoever was last there starts at Gisborne instead when no picture of the Bay has come for ten seconds, and the Bay follows when it can. North Canterbury goes the same way, after a win in the Bay. It has a song and no voices.
+- **The pictures of the wild animals** are listed apart in the same way, 44 files of 0.5 MB together. The page fetches the five of the animal that has come, and the worker then all of them, for every place, those of that animal before the others. So the next kind can come without a net. A new release brings those that have changed to whoever has any.
 - **A new release** is looked for at every start, and when the player comes back to a game that last looked an hour ago or more. It takes over when the game is closed everywhere, or when the player taps "A new version is ready" on the title. It never reloads a game being played.
 - **Old caches go** at a later start, once no other window or release wants them.
 - **Without a worker**, as in some private windows, the game loads as any page does.
