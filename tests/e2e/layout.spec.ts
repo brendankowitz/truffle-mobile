@@ -387,14 +387,15 @@ for (const large of [false, true]) for (const [width, height] of [[320, 568], [3
 });
 
 // Whichever way the dock has come to its height, and by a pixel more or less, there is one way or the other, and it does not come and go.
-for (const [width, height, large] of [[320, 568, true], [360, 560, false], [360, 640, true]] as const) test(`the way to the farm holds while the dock grows and shrinks: ${width}x${height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
+for (const [width, height, large] of [[320, 568, true], [360, 560, false], [360, 600, true], [360, 640, true], [390, 700, true]] as const) test(`the way to the farm holds while the dock grows and shrinks: ${width}x${height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
   await page.setViewportSize({ width, height });
   await farmed(8, (run) => { run.farm.grazed = true; })(page, { settings: { ...newProfile().settings, large } }); await tab(page, 'Farm'); await drawn(page);
+  // It is given time to change its mind.
   const seen = await page.evaluate(async () => {
     const dock = document.querySelector('.dock'), gap = document.createElement('i'), found: Record<number, string[]> = {}; gap.style.display = 'block'; dock?.append(gap);
     for (const tall of [...Array.from({ length: 90 }, (_, i) => i), ...Array.from({ length: 90 }, (_, i) => 89 - i)]) {
       gap.style.height = `${tall}px`; const saw = new Set<string>();
-      for (let i = 0; i < 6; i += 1) { await new Promise(requestAnimationFrame); if (i > 2) saw.add(document.querySelector('.tile.yard')?.getClientRects().length === 0 ? 'stand' : 'tile'); }
+      for (let i = 0; i < 14; i += 1) { await new Promise(requestAnimationFrame); if (i > 4) saw.add(document.querySelector('.tile.yard')?.getClientRects().length === 0 ? 'stand' : 'tile'); }
       (found[tall] ??= []).push([...saw].join(' and '));
     }
     return found;

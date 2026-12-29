@@ -85,8 +85,8 @@ export const BESIDE: readonly Point[] = [0, 1.5, 3].map((along) => ({ x: (0.86 +
 const REACH = [{ aside: 22, up: 42 }, { aside: 17, up: 26 }, { aside: 17, up: 26 }] as const;
 /** How far out from the middle of a block, of the way to its edge, things may take a tap that goes over it, and how far to the side. Straight above and below its middle all of it is the block's, as that is where a thumb needs its height. */
 const EDGE = 0.7, SIDE = 0.3;
-/** How much more of the bare grass round them takes a tap, and the least height in pixels at which the stand is still hit with ease. A little under the 44 of a button: the tile in its place takes so much room that the blocks would be smaller than that. */
-const ROUND = 14, FINGER = 38;
+/** How much more of the bare grass round them takes a tap, and the least height in pixels that a finger is given, as for a button. */
+const ROUND = 14, FINGER = 44;
 /** Which of the first `many` of them is under a point of the picture, or null: before the places are there, only the stand is. They stand up over the outermost corners of the blocks behind them, and there the thing that is seen takes the tap. Further in it is the block's. */
 export function besideAt(point: Point, many: number = BESIDE.length): number | null {
   const id = blockAt(point);
