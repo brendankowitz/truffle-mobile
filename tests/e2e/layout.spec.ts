@@ -7,7 +7,8 @@ import { newGame } from '@game/newGame';
 import { apply } from '@game/step';
 import { newProfile, openRun, type Profile } from '@progress/profile';
 import { BESIDE, fitOf, HALF, nameOf, placeOf } from '@render/layout';
-import { CARD_WORDS } from '../../src/story/cards';
+import { CARDS, type CardId } from '@game/cards';
+import { CARD_WORDS, cardWordsFor } from '../../src/story/cards';
 import { CAUSES, TALES } from '../../src/story/endings';
 import { PLACE_WORDS } from '../../src/story/places';
 import { EVENT_WORDS } from '../../src/story/events';
@@ -454,6 +455,12 @@ for (const large of [false, true]) for (const [width, height] of [[320, 568], [3
   const box = await animal.boundingBox(); expect(Math.min(box?.width ?? 0, box?.height ?? 0)).toBeGreaterThanOrEqual(44);
   for (const job of await page.locator('[data-testid^=job-]').all()) await expect.soft(job).toBeInViewport({ ratio: 0.99 });
   await touch(animal); await expect(page.locator(sheet('A pūkeko'))).toBeVisible(); await tap(page, 'let-be'); await expect(animal).toBeFocused();
+});
+
+for (const width of [320, 360]) test(`the title of every card keeps within it, with large text: ${width}`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 640 }); await goOn(page, at('evening'), { settings: { ...newProfile().settings, large: true } });
+  const titles = (Object.keys(CARDS) as CardId[]).map((id) => cardWordsFor(id, 'mudge').title);
+  expect(await page.locator('[data-testid=card-0] b').evaluate((one, all) => all.filter((title) => { one.textContent = title; return one.scrollWidth > one.clientWidth; }), titles)).toEqual([]);
 });
 
 // Under an opaque dock Chromium leaves out the wrong end of the canvas: a black band comes up under the header.
