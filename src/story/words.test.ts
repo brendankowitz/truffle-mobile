@@ -10,6 +10,7 @@ import { orchard, reach } from '../app/drive.testkit';
 import { CARD_WORDS } from './cards';
 import { CAUSES, LIFELINE_WORDS, SKY_WORDS, TALES } from './endings';
 import { PLACE_WORDS } from './places';
+import { VOICES } from './voices';
 import { EVENT_WORDS, LABEL_WORDS } from './events';
 import { PEOPLE } from './people';
 
@@ -92,4 +93,11 @@ it('says of sour ground only what holds however often it was limed', () => {
   expect(CAUSES.sour.could).toBe(`A $${JOBS.soil.price} soil test shows it. Heavy lime has to go in before the trees do, and only top-ups can follow.`);
   // Some of these blocks still bore a little.
   expect(CAUSES.sour.was).not.toMatch(/nothing/);
+});
+it('has recordings only of what a place says itself', () => {
+  for (const { opening, voice, endings } of Object.values(PLACE_WORDS)) {
+    if (voice !== undefined) expect(opening.join(' ')).toBe(VOICES[voice]);
+    for (const { said, voice: spoken } of Object.values(endings)) if (spoken !== undefined) expect(said.replace(/[“”]/g, '')).toBe(VOICES[spoken]);
+  }
+  expect(PLACE_WORDS.gisborne).toMatchObject({ voice: 'letter', endings: { won: { voice: 'won' }, short: { voice: 'short' }, fallow: { voice: 'fallow' } } });
 });

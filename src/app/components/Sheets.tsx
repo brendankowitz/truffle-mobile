@@ -137,7 +137,7 @@ function Saved({ game, state }: Props): ReactElement {
 function Won({ game, state }: Props): ReactElement {
   const { won } = PLACE_WORDS[state.place].endings;
   return (
-    <Sheet title={won.title} kicker={`Year ${yearOf(state.season)}`} name="won"><Picture name="gate-new" place={state.place} className="gate" /><Says who="okafor" line={won.said} still={game.calm} glad /><p>{won.told}</p>
+    <Sheet title={won.title} kicker={`Year ${yearOf(state.season)}`} name="won"><Picture name="gate-new" place={state.place} className="gate" /><Says who={won.who} line={won.said} still={game.calm} glad /><p>{won.told}</p>
       <div className="row"><button type="button" className="go dim" data-testid="stay" onClick={() => { game.do({ type: 'stay' }); }}>Stay a while</button><button type="button" className="go" data-testid="finish" onClick={() => { game.do({ type: 'finish' }); }}>Close the book</button></div></Sheet>
   );
 }

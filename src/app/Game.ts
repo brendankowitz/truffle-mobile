@@ -222,11 +222,12 @@ export class Game {
   #lineNow(): VoiceId | null {
     const { state } = this;
     if (state === null || this.screen !== 'play' || this.outing !== null) return null;
-    if (this.letter) return PLACE_WORDS[state.place].voice;
+    if (this.letter) return PLACE_WORDS[state.place].voice ?? null;
     if (this.firstEver) return 'first';
     if (state.phase === 'event') return state.event?.step === 'ask' ? state.event.id : null;
-    if (state.phase === 'lifeline' || state.phase === 'won') return state.phase;
-    return state.phase === 'over' ? state.ending : null;
+    if (state.phase === 'lifeline') return 'lifeline';
+    const ending = state.phase === 'won' ? 'won' : state.phase === 'over' ? state.ending : null;
+    return ending === null ? null : PLACE_WORDS[state.place].endings[ending].voice ?? null;
   }
 
   attach(host: HTMLElement): void { if (this.#host !== null) return; this.#host = host; void this.start(); }
