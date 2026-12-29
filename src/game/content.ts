@@ -103,8 +103,8 @@ export const PLACES = {
   canterbury: CANTERBURY,
 } as const satisfies Readonly<Record<string, Place>>;
 export type PlaceId = keyof typeof PLACES;
-/** The places that a player can come to, in order. North Canterbury has its rules and its screens, and waits for its song: it is in no save and on no card until it stands here. */
-export const PLACE_IDS: readonly PlaceId[] = ['gisborne', 'plenty'];
+/** The places that a player can come to, in order. A place is in no save and on no card until it stands here. */
+export const PLACE_IDS: readonly PlaceId[] = ['gisborne', 'plenty', 'canterbury'];
 /** The wild animals that a player can meet, which are those of the places above. */
 export const LIVING: readonly Kind[] = KINDS.filter((kind) => PLACE_IDS.some((place) => (PLACES[place].wild as readonly Kind[]).includes(kind)));
 /** The kilograms of one winter that count at a place, or null where another thing does. */

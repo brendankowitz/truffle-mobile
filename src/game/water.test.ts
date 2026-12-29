@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CARDS } from './cards';
-import { BLOCKS, PLACE_IDS, PLACES, seasonOf, STORY_IDS, TREES, WATER } from './content';
+import { BLOCKS, PLACE_IDS, seasonOf, STORY_IDS, TREES, WATER } from './content';
 import { begin, happens } from './events';
 import { bearsOf, thirstShare } from './ground';
 import { goalMet } from './money';
@@ -30,10 +30,10 @@ function summer(state: GameState, dry: boolean): void {
   throw new Error('no such summer');
 }
 
-describe('a place that is not finished', () => {
-  it('is in no list that the game is made from, and has no run in a save', () => { expect(PLACE_IDS).toEqual(['gisborne', 'plenty']); expect(Object.keys(PLACES)).toContain('canterbury'); });
-  it('leaves the others without any of it', () => {
-    for (const place of PLACE_IDS) {
+describe('water that is bought', () => {
+  it('is there where it is bought, and the other places have none of it', () => {
+    expect(newGame(4, undefined, 'canterbury').water).not.toBeNull();
+    for (const place of PLACE_IDS.filter((one) => one !== 'canterbury')) {
       const state = newGame(4, undefined, place), before = copy(state);
       for (const command of [{ type: 'bid', lots: 1, offer: 2 }, { type: 'tanker' }, { type: 'straw', blocks: [0, 1] }, { type: 'buy', what: 'pond' }] satisfies Command[]) for (const season of [0, 1]) { state.season = season; apply(state, command); }
       state.season = 0; expect(state).toEqual(before);

@@ -117,17 +117,17 @@ def pond(out, state):
     """A long, narrow pond for the strip before the fence in front, between the gate and the near corner. Empty, there is a cracked bottom and one last puddle."""
     reset(); r = random.Random(5); w, h = 92, 64; stage(w, h, 46, 32, ground=False)
     ring = lambda a, b, seed=0: [(a * math.cos(t) * (1 + .06 * math.sin(3 * t + seed)), b * math.sin(t) * (1 + .05 * math.sin(2 * t + seed))) for t in (math.tau * i / 40 for i in range(40))]
-    prism(ring(.600, .220), .022, (0, 0, 0), '#b79b6c'); prism(ring(.555, .178), .004, (0, 0, .021), '#8b6c4b' if state == 'empty' else '#4f8fa6')
+    prism(ring(.540, .188), .022, (0, 0, 0), '#b79b6c'); prism(ring(.497, .150), .004, (0, 0, .021), '#8b6c4b' if state == 'empty' else '#4f8fa6')
     if state == 'full':
-        prism(ring(.505, .146, 1), .003, (0, 0, .025), '#6fb0c2')
+        prism(ring(.450, .122, 1), .003, (0, 0, .025), '#6fb0c2')
         for x, y, l in ((.20, -.035, .12), (-.06, .045, .15), (-.28, -.03, .09)): tube([(x - l, y, .030), (x, y + .012, .030), (x + l, y, .030)], .017, '#e6f1ee', tip=.3)
     else:
-        prism(ring(.455, .128, 1), .003, (0, 0, .025), '#a38560')
+        prism(ring(.410, .108, 1), .003, (0, 0, .025), '#a38560')
         for _ in range(13): x, y = r.uniform(-.38, .38), r.uniform(-.075, .075); a = r.uniform(0, math.pi); tube([(x, y, .029), (x + .05 * math.cos(a), y + .05 * math.sin(a), .029), (x + .08 * math.cos(a + .6), y + .08 * math.sin(a + .6), .029)], .006, '#5b4531')
         prism(ring(.130, .055, 2), .004, (-.10, .01, .028), '#6b9aa3')
     for i in range(22):
-        t = math.tau * i / 22 + r.uniform(-.08, .08); ball(r.uniform(.026, .044), (.585 * math.cos(t), .210 * math.sin(t), .02), r.choice(STONE), (1.1, 1.1, .7), rough=.25, seed=i)
-    for x, y in ((-.50, .15), (-.38, .19), (-.59, .04)):
+        t = math.tau * i / 22 + r.uniform(-.08, .08); ball(r.uniform(.026, .044), (.527 * math.cos(t), .180 * math.sin(t), .02), r.choice(STONE), (1.1, 1.1, .7), rough=.25, seed=i)
+    for x, y in ((-.44, .12), (-.33, .16), (-.53, .03)):
         for k in (-1, 0, 1): tube([(x, y, .02), (x + .012 * k, y + .015 * k, .15), (x + .03 * k, y + .045 * k, .22 - .02 * abs(k))], .009, '#7d8f4a' if state == 'full' else '#b89a58', tip=.35)
     pull(f'{out}/canterbury-pond-{state}.png', w, h, shadow=0, seed=13)
 

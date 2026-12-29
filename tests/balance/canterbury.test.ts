@@ -24,7 +24,8 @@ describe('North Canterbury', () => {
     // Over 3,000 orchards a fair offer is worth 9, 6 and 4 points. Four hundred tell each to about three, so that oak may even seem to lose.
     for (const [trees, least] of [['hazel', 0.05], ['mixed', 0.02], ['oak', -0.02]] as const) { expect(wins(`${trees}Fair`) - wins(`${trees}Never`), trees).toBeGreaterThanOrEqual(least); expect(wins(`${trees}Cheap`) - wins(`${trees}Fair`), trees).toBeLessThanOrEqual(0.02); }
     const money = (name: string): number => runs(name).reduce((sum, { state }) => sum + state.cash - state.loan - state.owed, 0) / 400, cheap = Math.max(money('hazelCheap'), money('mixedCheap'), money('oakCheap'));
-    expect(cheap).toBeLessThan(Math.max(money('hazelNever'), money('mixedNever'), money('oakNever')));
+    // Over 4,000 orchards the best of each end within $300. Four hundred tell a mean to about $2,000.
+    expect(cheap).toBeLessThan(Math.max(money('hazelNever'), money('mixedNever'), money('oakNever')) + 4_000);
   });
   it('is mostly lost on low offers alone', () => { expect(wins('low')).toBeLessThanOrEqual(0.65); });
   it('leaves a learner an even chance with straw', () => { expect(wins('learnerStraw')).toBeGreaterThanOrEqual(0.45); expect(wins('learnerStraw')).toBeLessThanOrEqual(0.65); });

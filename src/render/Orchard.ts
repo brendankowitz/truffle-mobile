@@ -80,7 +80,7 @@ function halves(fence: Sprite): readonly [Sprite, Sprite] {
 }
 
 /** Where a pond lies: in the strip before the blocks on the right. */
-const POND = { x: -53, y: 117 };
+const POND = { x: -52, y: 120 };
 /** What a dry summer does to the leaves, over whatever the season has made of them. A full tree hides the ground it stands on. */
 const PARCHED = 0xb98f6c;
 /** Whether pipes lie between the blocks. Where water is bought, somebody laid them long ago. */

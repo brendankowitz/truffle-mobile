@@ -353,6 +353,9 @@ describe('the version of a save', () => {
     const won = { ...newGame(5), won: true }, going = withRun(newProfile(), won); expect(isOpen(newProfile(), 'plenty')).toBe(false); expect(isOpen(withRun(newProfile(), newGame(5)), 'plenty')).toBe(false); expect(isOpen(going, 'plenty')).toBe(true);
     for (const [version, held] of [[3, { run: won }], [4, { runs: { gisborne: won }, feats: {} }]] as const) expect(isOpen(parseProfile(JSON.stringify({ ...old, version, bestKg: 0, wins: 0, ...held })).profile, 'plenty'), String(version)).toBe(true);
     const byBay = { ...newProfile(), feats: { gisborne: { bestKg: 40, wins: 3 } } }; expect(isOpen(byBay, 'canterbury')).toBe(false); expect(isOpen({ ...byBay, feats: { ...byBay.feats, plenty: { bestKg: 40, wins: 1 } } }, 'canterbury')).toBe(true);
+    // Whoever had won the Bay before there was anything after it.
+    const { painted, daily, ...before } = byBay, bay = { ...newGame(5, undefined, 'plenty'), won: true }; expect([painted, daily]).toEqual([false, null]);
+    for (const version of [5, 6, 7, 8]) for (const held of [{ feats: { ...byBay.feats, plenty: { bestKg: 40, wins: 1 } } }, { place: 'plenty', runs: { plenty: bay } }]) expect(isOpen(parseProfile(JSON.stringify({ ...before, version, ...held })).profile, 'canterbury'), String(version)).toBe(true);
     expect(withFeats(going, { ...won, phase: 'over', ending: 'won' }).wins).toBe(1); expect(withFeats(going, won).wins).toBe(1);
   });
   describe('with a run at each of two places', () => {

@@ -1,10 +1,11 @@
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { Assets, Texture } from 'pixi.js';
 import { afterEach, expect, it, vi } from 'vitest';
 import { PLACE_IDS, PLACES, SEASONS, type PlaceId } from '@game/content';
 import { Art } from './art';
 import { Shelf } from './shelf';
 import { cardOf, pictureOf, urlOf } from './urls';
+import { FRAMES } from './framed';
 
 // No place has pictures of its own yet. A place that is called "sky" would have: its "summer" is `sky-summer`.
 const SKY = 'sky' as PlaceId;
@@ -36,4 +37,18 @@ it.each(PLACE_IDS)('has every picture of %s in the build, as somebody can come t
   const own = drawn('art').filter((name) => name.startsWith(`${place}-`)); if (place !== 'gisborne') expect(own).toEqual(expect.arrayContaining(SEASONS.map((season) => `${place}-land-${season}`)));
   const wild = PLACES[place].wild.flatMap((kind) => ['face', 'face-doing', 'away', 'away-doing', 'wary'].map((pose) => `wild-${kind}-${pose}`));
   for (const name of [...own, ...SEASONS.map((season) => pictureOf(place, `land-${season}`)), `wild-back-${place}`, ...wild]) expect(urlOf(name), name).not.toBe('');
+});
+
+/** What `vite.config.ts` says of places that nobody can come to yet. */
+const unopened = (/UNOPENED: readonly string\[\] = \[([^\]]*)\]/.exec(readFileSync('vite.config.ts', 'utf8'))?.[1] ?? '').split(',').map((name) => name.trim().slice(1, -1));
+it('leaves out of the build whatever waits for a place that is not open, and nothing else', () => {
+  const waits = (name: string): boolean => unopened.some((begins) => name === begins || name.startsWith(`${begins}-`)), all = drawn('art');
+  for (const begins of unopened) expect(all.some((name) => name === begins || name.startsWith(`${begins}-`)), begins).toBe(true);
+  expect(all.filter((name) => (urlOf(name) === '') !== waits(name))).toEqual([]);
+  expect(all.filter((name) => (name in FRAMES) === waits(name))).toEqual([]);
+  expect(drawn('cards').filter((place) => cardOf(place as PlaceId) !== '').sort()).toEqual([...PLACE_IDS].sort());
+});
+it('names no place in the game that nobody can come to', () => {
+  const files = (readdirSync('src', { recursive: true }) as string[]).filter((name) => /\.(ts|tsx|css)$/.test(name) && !/\.test\.|fixtures/.test(name) && !name.endsWith('urls.ts'));
+  expect(files.length).toBeGreaterThan(60); expect(files.filter((name) => /manjimup|karri|sterling vance|kangaroo|quenda|puffin|smells of cabbage/i.test(readFileSync(`src/${name}`, 'utf8')))).toEqual([]);
 });
