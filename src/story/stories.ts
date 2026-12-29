@@ -104,7 +104,7 @@ export const STORY_WORDS: Readonly<Record<StoryId, EventWords>> = {
   bottle: {
     title: 'Your name on the bottle', who: 'okafor',
     told: ['“It is truffle oil. I have read the back. There is no truffle in it.”', 'Somebody wants your name for the front, in gold. They have brought the money and a very small spoon.'],
-    choices: [{ label: 'No', does: 'Costs nothing' }, { label: 'Yes', does: '$600 for you. Somebody may read the back' }],
+    choices: [{ label: 'No', does: 'Costs nothing' }, { label: 'Yes', does: '$600 for you. One day somebody will read the back' }],
     outcomes: { first: 'They leave the spoon.', second: 'It looks very fine on the shelf. You hope that nobody turns it round.' },
     truth: 'This bottle is made up, but nearly all truffle oil gets its taste from a single flavour made in a factory.',
   },
