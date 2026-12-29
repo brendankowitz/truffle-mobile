@@ -3,6 +3,7 @@ import '@testing-library/jest-dom/vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { newGame } from '@game/newGame';
+import { KEY } from '@progress/profile';
 import { App } from '../App';
 import { StageStub, store, stubMedia, type Laid } from '../drive.testkit';
 import { Game } from '../Game';
@@ -35,6 +36,17 @@ describe('the cards', () => {
     fireEvent.keyDown(card('plenty'), { key: 'ArrowLeft' }); expect(game.card).toBe('gisborne');
   });
   it('stand in the order of the last one played', async () => { await title({ ...won, place: 'plenty' }); expect(screen.getAllByRole('radio').map((one) => one.dataset['testid'])).toEqual(['place-plenty', 'place-gisborne']); });
+  it('stand with the place in the middle that another window has saved, and do not turn back from it', async () => {
+    const wide = 200, at = (one: HTMLElement): number => [...one.parentElement?.querySelectorAll('[data-testid^=place-]') ?? []].indexOf(one) * wide;
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(wide); vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(wide);
+    vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockImplementation(function (this: HTMLElement) { return this.dataset['testid']?.startsWith('place-') === true ? at(this) : 0; });
+    const kept = store(won), game = new Game(kept); render(<App game={game} />); await screen.findByTestId('start');
+    kept.text = JSON.stringify({ ...JSON.parse(kept.text ?? '') as object, place: 'plenty' });
+    act(() => { window.dispatchEvent(new StorageEvent('storage', { key: KEY })); });
+    await vi.waitFor(() => { expect(game.live).toBe(true); });
+    const row = screen.getByRole('radiogroup'); expect([game.card, row.scrollLeft]).toEqual(['plenty', 0]);
+    fireEvent.scroll(row); expect(game.card).toBe('plenty');
+  });
   it('offer another try when the pictures did not come', async () => {
     const game = await title(won); StageStub.last.go.mockImplementationOnce(() => Promise.reject(new Error('no net')));
     act(() => { game.turnTo('plenty'); });

@@ -33,19 +33,20 @@ export class Art {
   /** Settles when no sheet is on its way any more, and when the last change of animals is over. */
   #coming: Promise<unknown> = Promise.resolve(); #changed: Promise<void> = Promise.resolve();
   private constructor(place: PlaceId) { this.place = place; this.skies = new Shelf(place); this.walks = new Shelf(place); this.lands = new Shelf(place); }
-  /** `sky` and `land` are what the first picture needs of the shelves. */
-  static async load(progress: (done: number) => void, sky: readonly string[] = [], place: PlaceId = 'gisborne', land: readonly string[] = []): Promise<Art> {
+  /** `sky` and `land` are what the first picture needs of the shelves. If anything fails, all that came is freed but what `now`, the one that is on, draws from. */
+  static async load(progress: (done: number) => void, sky: readonly string[] = [], place: PlaceId = 'gisborne', land: readonly string[] = [], now: Art | null = null): Promise<Art> {
     const art = new Art(place);
-    await Promise.all([art.#fetch([...FIRST, ...ownOf(place)], progress), art.skies.first(sky), art.lands.first(land)]);
+    const ends = await Promise.allSettled([art.#fetch([...FIRST, ...ownOf(place)], progress), art.skies.first(sky), art.lands.first(land)]), failed = ends.find((end) => end.status === 'rejected');
+    if (failed !== undefined) { await art.close(now); throw failed.reason; }
     return art;
   }
   /** Every address that it uses now. */
   get #urls(): readonly string[] { return [...[...this.#textures.keys()].map((name) => this.#url(name)), ...this.skies.urls, ...this.walks.urls, ...this.lands.urls]; }
   /** Frees everything that the other one does not use too. Nothing may draw it any more. */
-  async close(other: Art): Promise<void> {
+  async close(other: Art | null): Promise<void> {
     this.home();
     await this.#changed;
-    const kept = new Set(other.#urls), gone = [...this.#textures.keys()].map((name) => this.#url(name)).filter((url) => !kept.has(url));
+    const kept = new Set(other === null ? [] : other.#urls), gone = [...this.#textures.keys()].map((name) => this.#url(name)).filter((url) => !kept.has(url));
     this.#textures.clear();
     await Promise.all([Assets.unload(gone), this.skies.close(kept), this.walks.close(kept), this.lands.close(kept)]);
   }
@@ -87,7 +88,9 @@ export class Art {
   }
   async #fetch(names: readonly string[], progress: (done: number) => void): Promise<void> {
     let done = 0;
-    await Promise.all(names.map(async (name) => { this.#textures.set(name, await Assets.load<Texture>(this.#url(name))); done += 1; progress(done / names.length); }));
+    // It fails only once nothing is on its way any more, so that all that came can be freed.
+    const failed = (await Promise.allSettled(names.map(async (name) => { this.#textures.set(name, await Assets.load<Texture>(this.#url(name))); done += 1; progress(done / names.length); }))).find((end) => end.status === 'rejected');
+    if (failed !== undefined) throw failed.reason;
   }
   #url(name: string): string { return urlOf(pictureOf(this.place, name)); }
   #frame(name: string): readonly [number, number, number, number] { return FRAMES[pictureOf(this.place, name)] ?? [0, 0, 1, 1]; }

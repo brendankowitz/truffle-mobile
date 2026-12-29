@@ -181,3 +181,16 @@ it('opens a hunt while the last one is still being freed only once that is done'
   expect(order).toEqual(['frees', 'freed', 'here']);
   expect([here('mudge'), sheetsOf('mudge').map((name) => sheet(name).source.destroyed)]).toEqual([ALL, NONE]);
 });
+it('of a place that comes only in part gives back what did come, but for what the place before draws from', async () => {
+  held = true;
+  const wait = expect(Art.load(() => undefined, [], 'plenty', ['land-old-spring'], art)).rejects.toThrow(), url = (name: string): string => urlOf(`plenty-${name}`);
+  await quiet();
+  const [first, ...rest] = asked.splice(0); if (first === undefined) throw new Error('nothing was asked for');
+  first.onerror(new Error('no net')); await quiet();
+  // What is still on its way comes after the failure, and must not stay either.
+  held = false; for (const one of rest) one.come();
+  await wait; await quiet();
+  const names = [first, ...rest].map(({ name }) => name); expect(names.length).toBeGreaterThan(10);
+  expect(names.filter((name) => Assets.cache.has(urlOf(name)))).toEqual([]); expect(Assets.cache.has(url('land-old-spring'))).toBe(false);
+  expect([sheet('gate-old').source.destroyed, sheet('land-summer').source.destroyed]).toEqual([false, false]);
+});
