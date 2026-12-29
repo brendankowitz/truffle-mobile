@@ -64,7 +64,7 @@ function Farmstead({ game, state }: Props): ReactElement {
       {about && <Visitor game={game} state={state} inert={covered} />}
       <button type="button" className="below" aria-pressed={game.below} inert={covered} onClick={() => { game.lift(); }}>{game.below ? 'Put the grass back' : 'Look below'}</button>
       <div className={`dock ${picking ? 'picking' : ''}`} ref={bottom} inert={covered}>
-        {!picking && <Advice game={game} state={state} covered={covered} saidRef={game.said} />}
+        {!picking && <Advice game={game} state={state} covered={covered} saidRef={game.said} passing={about && game.tab !== 'ground'} />}
         <div className="panel" key={game.tab} tabIndex={-1}>
           {about && game.tab === 'ground' && game.chosen === null && <PassingBy game={game} state={state} />}
           {game.tab === 'ground' && <Ground game={game} state={state} />}{game.tab === 'farm' && <Farm game={game} state={state} />}{game.tab === 'kennel' && <Kennel game={game} state={state} still={game.calm || covered} />}{game.tab === 'bank' && <Bank game={game} state={state} />}
@@ -81,7 +81,7 @@ function Farmstead({ game, state }: Props): ReactElement {
 const Forecast = ({ state }: { readonly state: GameState }): ReactElement | null => (state.perks.forecast === null ? null : <small className="forecast" data-testid="forecast">{seasonOf(state.season) === 'summer' ? 'This' : 'Next'} summer: <b>{state.perks.forecast}</b></small>);
 
 /** `saidRef` holds what the card said last. It outlives the card, which makes way for the picking of blocks and for other screens, and comes back with the same line. */
-function Advice({ game, state, covered, saidRef }: { readonly game: Game; readonly state: GameState; readonly covered: boolean; readonly saidRef: RefObject<string> }): ReactElement {
+function Advice({ game, state, covered, saidRef, passing }: { readonly game: Game; readonly state: GameState; readonly covered: boolean; readonly saidRef: RefObject<string>; /** Whether a visitor that has no room on the land is said here, as no other place on the screen does. */ readonly passing: boolean }): ReactElement {
   const { who, line, more, glad } = adviceFor(state), words = useRef<HTMLSpanElement>(null), news = game.fresh !== null && Object.hasOwn(PAGES, game.fresh) ? PAGES[game.fresh as PageId].title : null, now = news ?? line, still = game.calm || covered, [open, setOpen] = useState<string | null>(null), here = `${line} ${game.tab} ${game.chosen ?? ''}`, shown = open === here;
   // It lies over the work, where a tap spends money.
   useSlipsAfter(shown);
@@ -94,6 +94,8 @@ function Advice({ game, state, covered, saidRef }: { readonly game: Game; readon
   if (news !== null) return <button type="button" className="advice news" onClick={() => { game.open('almanac'); }}><Picture name="icon-book" /><span ref={words}><small>New in the Almanac</small><b>{news}</b></span></button>;
   // Whoever is overdrawn hears of that first.
   if (game.asks !== null && state.cash >= 0) return <AskLine game={game} state={state} ask={game.asks} />;
+  // It lies over the words that it stands in for, and so takes their height: with less of it the land could have room for the animal after all, and the two would take turns.
+  if (passing && state.cash >= 0 && state.wild.visit !== null && game.perch() === null) return <div className="instead"><div className="advice" aria-hidden="true"><span className="face small" /><span><small>{PEOPLE[who].name}</small><b>{line}</b></span></div><PassingBy game={game} state={state} drawn /></div>;
   return (
     <button type="button" className="advice" aria-expanded={shown} data-testid="advice" onClick={() => { game.sound('tap'); setOpen(shown ? null : here); }}>
       <Face who={who} line={line} still={still} glad={glad} small said={saidRef} /><span ref={words}><small>{PEOPLE[who].name}</small><b>{line}</b></span>{shown && <em>{more}</em>}

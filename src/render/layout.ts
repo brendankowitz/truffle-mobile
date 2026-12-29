@@ -4,7 +4,7 @@ import type { Block } from '@game/state';
 
 export interface Point { readonly x: number; readonly y: number }
 /** The screen, how much of it is covered at the top and at the bottom, and whether the blocks are there to be tapped. */
-export interface Room { readonly w: number; readonly h: number; readonly top: number; readonly bottom: number; readonly near: boolean; /** The opening that the land has to lie in, as on the title. */ readonly frame?: Frame | null }
+export interface Room { readonly w: number; readonly h: number; readonly top: number; readonly bottom: number; readonly near: boolean; /** What of the bottom goes with the tile that stands in for the farm stand, where that is shown. */ readonly spare?: number; /** The opening that the land has to lie in, as on the title. */ readonly frame?: Frame | null }
 export interface Frame extends Point { readonly w: number; readonly h: number }
 /** Half a block on the board, in pixels of the picture. */
 export const HALF = { w: 42, h: 26 } as const;
@@ -79,22 +79,27 @@ export function perchOf(room: Room): Perch | null {
   const above = feet - PERCH.size - room.top;
   return above < 0 || feet > room.h - room.bottom ? null : { x: at, y: feet, named: above >= PERCH.name };
 }
-/** What stands beside the orchard: the stand and the two places, on the strip outside the fence in front, on the right. The stand is the nearest. */
-export const BESIDE: readonly Point[] = [0, 1.5, 3].map((along) => ({ x: (0.86 + along - 0.5) * HALF.w - HALF.w / 2, y: (0.86 - along) * HALF.h + 91 }));
+/** Where the fence stands, as `land.py` draws it, in blocks from the middle: closer behind the orchard than in front of it, so that as much bare grass is seen before the rails on all four sides. */
+export const FENCE = { back: { a: -(ACROSS / 2 + 0.063), b: ALONG / 2 + 0.063 }, front: { a: ACROSS / 2 + 0.206, b: -(ALONG / 2 + 0.206) } } as const;
+/** What stands beside the orchard: the stand and the two places, on the strip outside the fence in front, on the right. The stand is the nearest, and its front legs are at the edge of the ground. */
+export const BESIDE: readonly Point[] = [{ along: 0, x: 12, y: 98.4 }, { along: 1.5, x: 10.5, y: 97.5 }, { along: 3, x: 10.5, y: 97.5 }].map(({ along, x, y }) => ({ x: (0.86 + along - 0.5) * HALF.w - HALF.w / 2 + x, y: (0.86 - along) * HALF.h + y }));
 /** How far each reaches to the sides and up from its foot. */
 const REACH = [{ aside: 22, up: 42 }, { aside: 17, up: 26 }, { aside: 17, up: 26 }] as const;
 /** How far out from the middle of a block, of the way to its edge, things may take a tap that goes over it, and how far to the side. Straight above and below its middle all of it is the block's, as that is where a thumb needs its height. */
 const EDGE = 0.7, SIDE = 0.3;
+/** How much more of the bare grass round them takes a tap, and the least height in pixels that a finger is given, as for a button. */
+const ROUND = 14, FINGER = 44;
 /** Which of the first `many` of them is under a point of the picture, or null: before the places are there, only the stand is. They stand up over the outermost corners of the blocks behind them, and there the thing that is seen takes the tap. Further in it is the block's. */
 export function besideAt(point: Point, many: number = BESIDE.length): number | null {
   const id = blockAt(point);
   if (id !== null) { const { x, y } = placeOf(id), aside = Math.abs(point.x - x) / HALF.w; if (aside < SIDE || aside + Math.abs(point.y - y) / HALF.h < EDGE) return null; }
   // On the bare grass a little more, for a thumb.
-  const far = BESIDE.slice(0, many).map(({ x, y }, at) => { const { aside, up } = REACH[at] ?? REACH[1], more = id === null ? 14 : 0; return Math.abs(point.x - x) <= aside + more && point.y <= y + 8 + more && point.y >= y - up ? Math.hypot(point.x - x, point.y - y + up / 2) : Infinity; }), least = Math.min(...far);
+  const far = BESIDE.slice(0, many).map(({ x, y }, at) => { const { aside, up } = REACH[at] ?? REACH[1], more = id === null ? ROUND : 0; return Math.abs(point.x - x) <= aside + more && point.y <= y + 8 + more && point.y >= y - up ? Math.hypot(point.x - x, point.y - y + up / 2) : Infinity; }), least = Math.min(...far);
   return least === Infinity ? null : far.indexOf(least);
 }
-/** Whether a finger can get at the stand: all of it is between the header and what covers the bottom, and none of it is off the screen. */
-export function standFree(room: Room): boolean {
-  const { x, y, scale } = fitOf(room), [stand = { x: 0, y: 0 }] = BESIDE, { aside, up } = REACH[0], foot = y + (stand.y + 8) * scale, middle = x + stand.x * scale;
-  return scale > 0 && foot <= room.h - room.bottom && foot - (up + 8) * scale >= room.top && middle - aside * scale >= 0 && middle + aside * scale <= room.w;
+/** Whether a finger can get at the stand: it is drawn large enough to be hit, all of it is between the header and what covers the bottom, and none of it is off the screen. It is judged by the room that there is without the tile, so that the answer is the same with it and without. */
+export function standFree({ spare = 0, ...rest }: Room): boolean {
+  const room = { ...rest, bottom: rest.bottom - spare };
+  const { x, y, scale } = fitOf(room), [stand = { x: 0, y: 0 }] = BESIDE, { aside, up } = REACH[0], foot = y + (stand.y + 8) * scale, middle = x + stand.x * scale, below = room.h - room.bottom - foot;
+  return (up + 8) * scale + Math.min(ROUND * scale, below) >= FINGER && below >= 0 && foot - (up + 8) * scale >= room.top && middle - aside * scale >= 0 && middle + aside * scale <= room.w;
 }

@@ -4,7 +4,7 @@ import type { Ask } from '@game/farm';
 
 export const THING_WORDS: Readonly<Record<Thing, { readonly name: string; readonly does: string; readonly more: string }>> = {
   hives: { name: 'Hives', does: 'Honey for the stand. They ask something in most seasons.', more: 'They do nothing for the truffle trees: wind carries the pollen of hazel. The hives are registered, as the law asks.' },
-  sheep: { name: 'Sheep', does: 'They weed ten blocks each spring, and tread on the roots a little.', more: 'The trees wear guards, or the sheep would eat them. They stay off the orchard for the rest of the year.' },
+  sheep: { name: 'Sheep', does: 'They weed up to ten blocks each spring, and tread on the roots a little.', more: 'The trees wear guards, or the sheep would eat them. They stay off the orchard for the rest of the year.' },
   shelter: { name: 'Shelter trees', does: 'After two years a storm costs half, and hives bring a quarter more.', more: 'Bees can fly behind them even in strong wind. Nothing comes back for them if they go.' },
 };
 /** One line above the jobs for each question, and who it is about. */

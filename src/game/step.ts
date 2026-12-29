@@ -3,12 +3,13 @@ import { CARDS, COMPANION_NAMES, deal, isCard, newDog, readRoots } from './cards
 import { isWhole } from './check';
 import { BLOCKS, COSTS, CONTRACTS, FENCE, GROUND, IRRIGATION, isCompanion, JOBS, LABOUR, lastSeasonOf, LIFELINES, OFF_FARM, PLACES, PUPPY, SALE, seasonOf, STOCKS, TOUR, TREES_A_BLOCK, yearOf, type Companion, type JobId, type Lifeline, type Place, type Season, type Stock, type Thing, type Tree } from './content';
 import { findRate, NATURE, playWith, teach } from './dog';
-import { answer, begin, canChoose, happens, LABELS } from './events';
+import { answer, begin, canChoose, happens, isStory, LABELS } from './events';
 import { cropOf, growGround, note, phShare, readPh, showFlies, spread, isUntouched } from './ground';
 import { addBox, farmEnds, farmOpens, graze, settleOn, stock, stormBill, takeHoney } from './farm';
 import { GRADES, type HuntResult } from './hunt';
-import { closeYear, creditLeft, goalMet, seasonCosts, sell, tourPays } from './money';
+import { closeYear, creditLeft, goalMet, saleOf, seasonCosts, sell, tourPays } from './money';
 import { photograph, visits } from './photo';
+import { storiesEnd, storiesOpen } from './stories';
 import { between, book, clamp, roll, type Block, type GameState, type Sky, type Way } from './state';
 
 export type Command =
@@ -117,10 +118,13 @@ function endSeason(state: GameState): void {
   if (state.crop !== null) { market(state); if (state.phase !== 'work') return; }
   const season = seasonOf(state.season);
   state.tale = [];
+  // A winter without a basket brought nothing.
+  if (season === 'winter' && !state.sold) state.takings = 0;
   if (season === 'winter' && state.signed > 0) { state.tale.push(hasFruit(state) ? 'unharvested' : 'barren'); sell(state); }
   if (season === 'summer') { state.dryYear = state.sky === 'dry'; state.perks.forecast = null; }
   if (state.season === state.storm) { state.tale.push('bigStorm'); book(state, 'Storm repairs', -stormBill(state, 5_000)); }
   else if (state.sky === 'storm') { state.tale.push('storm'); book(state, 'Storm repairs', -stormBill(state, 500)); }
+  storiesEnd(state);
   const rings = state.blocks.filter(({ brule }) => brule).length;
   farmEnds(state);
   growGround(state);
@@ -166,6 +170,7 @@ function open(state: GameState): void {
       state.ferris = best !== undefined && roll(state) < 0.35 ? best.id : Math.floor(roll(state) * BLOCKS);
     }
   }
+  storiesOpen(state);
   const event = happens(state);
   if (event !== null) begin(state, event);
   farmOpens(state);
@@ -213,7 +218,7 @@ function hunted(state: GameState, result: HuntResult | null): void {
 /** Whether it is judged as a year closes, and then the next one opens after that. */
 const byYear = ({ place }: GameState): boolean => PLACES[place].goal.kind === 'earned';
 const checkGoal = (state: GameState): void => { if (!byYear(state) && !state.won && goalMet(state) && state.phase === 'work') { state.won = true; state.phase = 'won'; } };
-function market(state: GameState): void { sell(state); state.sold = true; checkGoal(state); }
+function market(state: GameState): void { const { money, lost } = saleOf(state); state.takings = Math.max(0, money - lost); sell(state); state.sold = true; checkGoal(state); }
 
 export function apply(state: GameState, command: Command): void {
   const { phase } = state;
@@ -269,7 +274,8 @@ export function apply(state: GameState, command: Command): void {
       const { event } = state;
       if (phase !== 'event' || event?.step !== 'told') return;
       event.step = 'guessed'; event.right = LABELS[event.id] === command.label;
-      if (event.right) state.reputation = Math.min(10, state.reputation + 0.5);
+      // There are many of the smaller ones, and half a point each time would be worth more than all that they bring.
+      if (event.right && !isStory(event.id)) state.reputation = Math.min(10, state.reputation + 0.5);
       return;
     }
     case 'goOn': if (phase === 'event' && state.event?.step === 'guessed') { state.event = null; state.phase = 'work'; } return;

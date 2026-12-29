@@ -1,7 +1,8 @@
 import type { EventId } from '@game/state';
 import type { Person } from './people';
+import { STORY_WORDS } from './stories';
 
-interface EventWords {
+export interface EventWords {
   readonly title: string; readonly who: Person; readonly told: readonly string[];
   /** The first answer to the pigs depends on whether there is a fence. */
   readonly choices: readonly { readonly label: string; readonly does: string; readonly fenced?: { readonly label: string; readonly does: string } }[];
@@ -52,5 +53,6 @@ export const EVENT_WORDS: Readonly<Record<EventId, EventWords>> = {
     },
     truth: 'We made this one up. There is something in it, though: a sulphur compound found in truffles also gives cooked cabbage its smell.',
   },
+  ...STORY_WORDS,
 };
 export const LABEL_WORDS = { true: 'It happened', inspired: 'Half and half', tall: 'Tall tale' } as const;

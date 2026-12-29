@@ -1,7 +1,7 @@
 /** The cards of the small farm: the stand and the two places, and what each season asks of them. */
 import { useRef, useState, type PointerEvent, type ReactElement } from 'react';
-import { FARM, seasonOf, THINGS, type Thing } from '@game/content';
-import { asksOf, canBox, costOf, isGrown, mostKept, type Ask } from '@game/farm';
+import { FARM, THINGS, type Thing } from '@game/content';
+import { asksOf, backAt, canBox, costOf, isGrown, isSettled, mostKept, priceAt, shelfPlan, tires, toGraze, winterWorth, type Ask } from '@game/farm';
 import type { GameState } from '@game/state';
 import { nameOf } from '@render/layout';
 import { thingOf } from '@render/urls';
@@ -60,15 +60,15 @@ function All({ game, state }: Props): ReactElement {
 }
 /** What stands there, and what could. Money is spent by a second tap. */
 function Place({ game, state, at }: Props & { readonly at: 0 | 1 }): ReactElement {
-  const there = state.farm.places[at] ?? null, { asked, ask } = useSure<Thing | 'none'>(), spring = seasonOf(state.season) === 'spring', settled = there !== null && (!spring || there.since === state.season);
-  const others = settled ? [] : THINGS.filter((what) => !state.farm.places.some((place) => place?.what === what)), back = there === null ? 0 : FARM.price[there.what] * FARM.back[there.what];
+  const there = state.farm.places[at] ?? null, { asked, ask } = useSure<Thing | 'none'>(), settled = isSettled(state, at), back = backAt(state, at);
+  const others = settled ? [] : THINGS.filter((what) => !state.farm.places.some((place) => place?.what === what));
   return (
     <Sheet title={there === null ? 'An empty place' : THING_WORDS[there.what].name} kicker="Beside the orchard" name="yard" step={there?.what ?? 'none'}>
       {there !== null && <><p data-testid="standing"><b>{standing(state, there.what)}.</b> {THING_WORDS[there.what].does}</p><p className="aside">{THING_WORDS[there.what].more}</p></>}
-      {settled ? <p className="aside">{there.since === state.season ? 'They have only just come. You can change your mind next spring.' : 'You can change your mind in spring.'}</p>
+      {settled ? <p className="aside">{there?.since === state.season ? 'They have only just come. You can change your mind next spring.' : 'You can change your mind in spring.'}</p>
         : there !== null && <p>{back > 0 ? `If they go, ${dollars(back)} comes back. It is taken off the price of what comes instead.` : 'If they go, nothing comes back, and new ones need two years again.'}</p>}
       <div className="tiles">{others.map((what) => {
-        const cost = costOf(state, at, what), price = FARM.price[what] - back, sure = asked === what;
+        const cost = costOf(state, at, what), price = priceAt(state, at, what), sure = asked === what;
         return <button key={what} type="button" className={`tile wide ${sure ? 'sure' : ''}`} data-testid={`put-${what}`} disabled={cost === null} onClick={(event) => { ask(event, what, () => { game.do({ type: 'place', at, what }); }); }}>{thing(state, what)}<span><b>{sure ? `${price < 0 ? 'Change to' : 'Buy'} ${THING_WORDS[what].name.toLowerCase()}?` : `${THING_WORDS[what].name}, ${price < 0 ? `${dollars(-price)} back` : dollars(price)}`}</b><small>{cost === null ? 'Not enough cash' : `${THING_WORDS[what].does} No labour.`}</small></span></button>;
       })}</div>
       {there !== null && !settled && <button type="button" className={`go whole ${asked === 'none' ? 'hot' : 'dim'}`} data-testid="put-none" onClick={(event) => { ask(event, 'none', () => { game.do({ type: 'place', at, what: null }); }); }}>{asked === 'none' ? 'Really give them up?' : 'Give them up'}<small>{back > 0 ? `${dollars(back)} back` : 'Nothing comes back'}</small></button>}
@@ -87,10 +87,10 @@ function Crowded({ game, state }: Props): ReactElement {
     </Sheet>
   );
 }
-/** Ten blocks are marked to begin with: those that nobody has weeded, and of them the ones that are known to have the most truffle on their roots. */
-export function grazed({ blocks }: GameState): readonly number[] {
+/** Up to ten blocks are marked to begin with, and only such as nobody has weeded: the ones that are known to have the most truffle on their roots. */
+export function grazed(state: GameState): readonly number[] {
   const roots = ({ known }: GameState['blocks'][number]): number => (known.roots === null ? 0 : known.roots.lo + known.roots.hi);
-  return blocks.filter(({ tree }) => tree !== null).sort((a, b) => Number(a.tended) - Number(b.tended) || roots(b) - roots(a) || a.id - b.id).slice(0, FARM.graze).map(({ id }) => id);
+  return [...toGraze(state)].sort((a, b) => roots(b) - roots(a) || a.id - b.id).slice(0, FARM.graze).map(({ id }) => id);
 }
 function Graze({ game, state }: Props): ReactElement {
   const [on, setOn] = useState<readonly number[]>(() => grazed(state)), full = on.length >= FARM.graze;
@@ -104,7 +104,7 @@ function Graze({ game, state }: Props): ReactElement {
       })}</div>
       <p role="status">{on.length} of {FARM.graze} marked. A percentage is black truffle on the roots, as last tested.</p>
       <button type="button" className="go whole" data-testid="graze" disabled={on.length === 0} onClick={() => { game.do({ type: 'graze', blocks: [...on] }); game.leaveFarm(); }}>Let them graze</button>
-      <Back game={game} says="Not now" hint="By summer they graze the first ten with trees" />
+      <Back game={game} says="Not now" hint="By summer they graze up to ten that nobody has weeded" />
     </Sheet>
   );
 }
@@ -121,7 +121,7 @@ export function Comb({ ripe }: { readonly ripe: boolean }): ReactElement {
 /** A frame is drawn up by a tap. A stroke upwards takes it and one downwards lets it down again, and so do the two buttons. Nothing runs meanwhile. */
 function Honey({ game, frames }: { readonly game: Game; readonly frames: readonly boolean[] }): ReactElement {
   const [up, setUp] = useState<number | null>(null), [seen, setSeen] = useState<readonly number[]>([]), [taken, setTaken] = useState<readonly number[]>([]), { asked, ask, forget } = useSure<string>(), from = useRef<number | null>(null);
-  const left = frames.length - taken.length, short = left < FARM.leave, nameAt = (at: number): string => `Frame ${NUMBERS[at] ?? at + 1}`;
+  const left = frames.length - taken.length, short = tires(left), nameAt = (at: number): string => `Frame ${NUMBERS[at] ?? at + 1}`;
   const draw = (at: number): void => { game.sound('tap'); forget(); setUp(at); if (!seen.includes(at)) setSeen([...seen, at]); };
   const put = (at: number, take: boolean): void => { game.sound(take ? 'pluck' : 'tap'); forget(); setTaken(take ? [...taken.filter((one) => one !== at), at] : taken.filter((one) => one !== at)); setUp(null); };
   const lift = ({ clientY }: PointerEvent): void => { const { current } = from; from.current = null; if (current === null || up === null || Math.abs(clientY - current) < 36) return; put(up, clientY < current); };
@@ -129,7 +129,7 @@ function Honey({ game, frames }: { readonly game: Game; readonly frames: readonl
   return (
     <Sheet title="The honey harvest" kicker="The hives" name="yard" label="The honey harvest">
       <p>Leave at least three for the bees’ winter, or there is half the honey next year. A ripe frame is closed with wax nearly all over. An open one is thin, and counts half.</p>
-      <div className="lifted" data-testid="lifted" onPointerDown={({ clientY }) => { from.current = clientY; }} onPointerUp={lift} onPointerCancel={() => { from.current = null; }}>{up === null ? <span>Tap a frame to draw it up.</span> : <Comb ripe={frames[up] === true} />}</div>
+      <div className="lifted" data-testid="lifted" onPointerDown={({ currentTarget, pointerId, clientY }) => { currentTarget.setPointerCapture(pointerId); from.current = clientY; }} onPointerUp={lift} onPointerCancel={() => { from.current = null; }}>{up === null ? <span>Tap a frame to draw it up.</span> : <Comb ripe={frames[up] === true} />}</div>
       <p role="status" data-testid="frame-says">{up === null ? `${taken.length} taken, ${left} left for the bees.` : `${nameAt(up)}. ${words(up)}`}</p>
       <div className="row"><button type="button" className="go dim" data-testid="frame-leave" disabled={up === null} onClick={() => { if (up !== null) put(up, false); }}>Leave</button><button type="button" className="go" data-testid="frame-take" disabled={up === null} onClick={() => { if (up !== null) put(up, true); }}>Take</button></div>
       <div className="frames" role="group" aria-label="The frames">{frames.map((_, at) => { const is = taken.includes(at), says = up === at ? 'held up' : is ? 'taken' : seen.includes(at) ? 'left' : 'not seen'; return <button key={at} type="button" className={is ? 'taken' : ''} aria-pressed={up === at} data-testid={`frame-${at}`} aria-label={`${nameAt(at)}, ${says}${seen.includes(at) ? `. ${words(at)}` : ''}`} onClick={() => { draw(at); }}><b>{at + 1}</b><small>{says}</small></button>; })}</div>
@@ -143,12 +143,11 @@ const Taken = ({ game, taken: { ripe, open } }: { readonly game: Game; readonly 
 );
 function Shelf({ game, state }: Props): ReactElement {
   const { jars } = state.farm, most = mostKept(state);
-  const way = (keep: number): { readonly now: number; readonly later: number } => { const now = Math.min(jars - keep, FARM.sold); return { now, later: Math.min(jars - now, FARM.sold) }; };
-  const worth = (keep: number): string => { const { now, later } = way(keep); return [now > 0 ? `${dollars(now * FARM.honey)} now` : '', later > 0 ? `${dollars(later * FARM.winterHoney)} in winter` : ''].filter((one) => one !== '').join(', '); };
+  const worth = (keep: number): string => { const { now, later } = shelfPlan(state, keep); return [now > 0 ? `${dollars(now * FARM.honey)} now` : '', later > 0 ? `${dollars(winterWorth(later, 0))} to ${dollars(winterWorth(later, Infinity))} in winter` : ''].filter((one) => one !== '').join(', '); };
   const choose = (keep: number): void => { game.do({ type: 'shelf', keep }); game.leaveFarm(); };
   return (
     <Sheet title={count(jars, 'jar of honey', 'jars of honey')} kicker="The stand" name="yard">
-      <p>A jar brings {dollars(FARM.honey)} now and {dollars(FARM.winterHoney)} in winter. No more than {FARM.sold} are sold in a season.</p>
+      <p>{dollars(FARM.honey)} a jar now. In winter {dollars(FARM.withTruffle)}, but only one jar for every two kilos of truffle you find. The rest go for {dollars(FARM.without)}.{jars > FARM.sold && ` No more than ${FARM.sold} are sold in a season.`}</p>
       <button type="button" className="go whole" data-testid="sell-now" onClick={() => { choose(0); }}>{jars > FARM.sold ? `Sell ${FARM.sold} now` : 'Sell all now'}<small>{worth(0)}</small></button>
       <button type="button" className="go whole" data-testid="keep-jars" onClick={() => { choose(most); }}>{most < jars ? `Keep ${most} for winter` : 'Keep all for winter'}<small>{worth(most)}</small></button>
       <Back game={game} says="Not now" hint="Nobody minds the stand then, and it sells for a fifth less" />

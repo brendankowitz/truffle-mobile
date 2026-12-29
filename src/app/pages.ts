@@ -21,5 +21,7 @@ const WHEN: Readonly<Record<PageId, (state: GameState) => boolean>> = {
   bees: (state) => has(state, 'hives'),
   flock: (state) => has(state, 'sheep'),
   lee: (state) => has(state, 'shelter'),
+  // Only of the ugliest one is there anything to tell.
+  ugly: ({ event }) => event?.id === 'chef' && event.step === 'guessed' && event.choice === 0,
 };
 export const newPages = (state: GameState, had: readonly string[]): PageId[] => PAGE_IDS.filter((id) => !had.includes(id) && WHEN[id](state));

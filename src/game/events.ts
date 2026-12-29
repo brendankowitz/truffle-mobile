@@ -1,14 +1,16 @@
-/** The three things that happen to an orchard in its first map, and what comes of each answer. */
-import { FENCE, seasonOf, yearOf } from './content';
+/** What happens to an orchard, and what comes of each answer. The three large events have rules of their own here, and the smaller ones are in stories.ts. */
+import { FENCE, seasonOf, STORY_IDS, yearOf, type StoryId } from './content';
 import { cropOf, note } from './ground';
 import { book, roll, type EventId, type GameState, type Outcome } from './state';
+import { STORIES, storyFor, tell, type Choice } from './stories';
 
 /** What the books call it when passing off the wrong truffle was found out. */
 export const APOLOGY = 'Money back, with an apology';
 /** What each really was. It is asked afterwards. */
-export const LABELS: Readonly<Record<EventId, 'true' | 'inspired' | 'tall'>> = { pigs: 'true', wrong: 'inspired', cabbage: 'tall' };
-export interface Choice { readonly labour?: number; readonly cash?: number }
+export const LABELS: Readonly<Record<EventId, 'true' | 'inspired' | 'tall'>> = { pigs: 'true', wrong: 'inspired', cabbage: 'tall', ...(Object.fromEntries(STORY_IDS.map((id) => [id, STORIES[id].label])) as Record<StoryId, 'true' | 'inspired' | 'tall'>) };
+export const isStory = (id: EventId): id is StoryId => (STORY_IDS as readonly EventId[]).includes(id);
 export function choicesOf(state: GameState, id: EventId): readonly Choice[] {
+  if (isStory(id)) return STORIES[id].answers;
   if (id === 'pigs') return [state.fence ? { labour: 1 } : { cash: FENCE }, { labour: 2 }, {}];
   return id === 'cabbage' ? [{ labour: 1 }, { cash: 150 }, {}] : [{}, {}, {}];
 }
@@ -19,11 +21,14 @@ export const canChoose = (state: GameState, id: EventId, choice: number): boolea
 
 /** What a new season brings, if anything. */
 export function happens(state: GameState): EventId | null {
-  const season = seasonOf(state.season), next = { ...state, season: state.season + (season === 'autumn' ? 1 : 0) }, fruit = state.blocks.some((block) => cropOf(next, block).black > 0.02);
-  if (season === 'autumn' && fruit && !state.seen.includes('pigs')) return 'pigs';
-  return season === 'winter' && yearOf(state.season) >= 6 && fruit && !state.seen.includes('cabbage') && roll(state) < 0.5 ? 'cabbage' : null;
+  // The crop of a winter is that of its year, so the seasons before it can ask as well.
+  const season = seasonOf(state.season), next = { ...state, season: yearOf(state.season) * 4 + 3 }, fruit = state.blocks.some((block) => cropOf(next, block).black > 0.02), pigs = fruit && !state.seen.includes('pigs');
+  if (season === 'autumn' && pigs) return 'pigs';
+  if (season === 'winter' && yearOf(state.season) >= 6 && fruit && !state.seen.includes('cabbage') && state.lastEvent !== state.season - 1 && roll(state) < 0.5) return 'cabbage';
+  // The pigs come next, and no two seasons running have an event.
+  return season === 'summer' && pigs ? null : storyFor(state);
 }
-export function begin(state: GameState, id: EventId): void { state.event = { id, step: 'ask', choice: -1, outcome: '', right: false }; state.seen.push(id); state.phase = 'event'; }
+export function begin(state: GameState, id: EventId): void { state.lastEvent = state.season; state.event = { id, step: 'ask', choice: -1, outcome: '', right: false }; state.seen.push(id); state.phase = 'event'; }
 
 function rooted(state: GameState, blocks: number, harm: number): void {
   const fruit = state.blocks.filter(({ tree }) => tree !== null).sort((a, b) => b.roots - a.roots);
@@ -33,8 +38,10 @@ function rooted(state: GameState, blocks: number, harm: number): void {
 export function answer(state: GameState, choice: number): Outcome | '' {
   const { event } = state;
   if (event === null) return '';
-  const { labour = 0, cash = 0 } = choicesOf(state, event.id)[choice] ?? {}, luck = roll(state);
+  const { labour = 0, cash = 0 } = choicesOf(state, event.id)[choice] ?? {};
   state.labour -= labour;
+  if (isStory(event.id)) return tell(state, event.id, choice);
+  const luck = roll(state);
   if (event.id === 'pigs') {
     if (choice === 0) { if (cash > 0) { state.fence = true; book(state, 'A fence, in a hurry', -cash); } return state.fence && cash === 0 ? 'walked' : 'fenced'; }
     if (choice === 1) { if (luck < 0.25) { rooted(state, 3, 0.15); return 'guardedSome'; } return 'guarded'; }

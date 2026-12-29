@@ -1,6 +1,6 @@
 /** The player's companion: five to choose from, one to teach, and in winter somebody to go looking with. */
 import type { ReactElement } from 'react';
-import { COSTS, PUPPY } from '@game/content';
+import { COSTS, PUPPY, type StoryId } from '@game/content';
 import { findRate, SCHOOL, STAGES, stageOf } from '@game/dog';
 import type { GameState, Way } from '@game/state';
 import { canHunt, HUNT_LABOUR } from '@game/step';
@@ -45,13 +45,14 @@ function Harvest({ game, state, still }: { readonly game: Game; readonly state: 
   const found = again && <p className="aside found" data-testid="found" role="status">{broughtHome(state)}</p>;
   const choice = (id: Way, icon: ReactElement, name: string, line: string, off: boolean): ReactElement => <button type="button" className="tile wide" data-testid={`way-${id}`} disabled={off} onClick={() => { game.look(id); }}>{icon}<span><b>{name}</b><small>{line}</small></span></button>;
   const block = chosen === null ? undefined : state.blocks[chosen], open = block !== undefined && canHunt(state, block), done = chosen !== null && state.hunted.includes(chosen);
+  const picked = (by: StoryId): number | null => state.later.find(({ id }) => id === by)?.block ?? null, hums = picked('roots'), eaten = done && picked('gaston') === chosen;
   const market = (words: string, whole: boolean): ReactElement | false => laden(crop) && <button type="button" className={`go ${whole ? 'whole' : 'dim'}`} data-testid="market" onClick={() => { game.weigh(true); }}>{words}{!whole && <small>{inBasket(onScales(crop))}</small>}</button>;
   if (way !== null) return (
     <div className="holding">
-      <div className="top">{way === 'rake' ? <Picture name="icon-basket" /> : way === 'mudge' && dog === null ? <Picture name="icon-dog" /> : <span className="animal"><Animal who={way === 'mudge' && dog !== null ? dog.name : 'biscotti'} still={still} picked /></span>}<div><b>{chosen === null ? 'Pick a block' : open ? `Block ${nameOf(chosen)}` : done ? 'Searched this winter already' : 'Nothing is planted there'}</b><small>{done ? 'Done for this winter.' : `${way === 'rake' ? 'You rake' : `${way === 'hire' || dog === null ? 'Biscotti' : CALLED[dog.name].name} goes`}. ${state.labour} labour left`}</small></div><button type="button" className="link" onClick={() => { game.look(null); }}>{again ? 'Change or stop' : 'Back'}</button></div>
+      <div className="top">{way === 'rake' ? <Picture name="icon-basket" /> : way === 'mudge' && dog === null ? <Picture name="icon-dog" /> : <span className="animal"><Animal who={way === 'mudge' && dog !== null ? dog.name : 'biscotti'} still={still} picked /></span>}<div><b>{chosen === null ? 'Pick a block' : open ? `Block ${nameOf(chosen)}` : eaten ? 'Gaston was here first' : done ? 'Searched this winter already' : 'Nothing is planted there'}</b><small>{done ? 'Done for this winter.' : `${way === 'rake' ? 'You rake' : `${way === 'hire' || dog === null ? 'Biscotti' : CALLED[dog.name].name} goes`}. ${state.labour} labour left`}</small></div><button type="button" className="link" onClick={() => { game.look(null); }}>{again ? 'Change or stop' : 'Back'}</button></div>
       {/* One line of advice before the first hunt of a winter, and after it what has come home. */}
       {found || <p className="aside">{state.firstTruffle === null ? 'Start where flies dance: nearly always a rich year, never a poor one. No flies? Try a bare ring.' : 'No flies does not mean no truffle. About half of those blocks still have an ordinary year or better.'}</p>}
-      {state.ferris !== null && !again && <p className="aside">Ferris swears by block {nameOf(state.ferris)}.</p>}
+      {state.ferris !== null && !again ? <p className="aside">Ferris swears by block {nameOf(state.ferris)}.</p> : hums !== null && !again && <p className="aside">Ferris heard block {nameOf(hums)} hum.</p>}
       <div className="row">{market('Market', false)}<button type="button" className="go" data-testid="setout" disabled={!open} onClick={() => { game.setOut(); }}>{way === 'rake' ? 'Rake it' : 'Set out'}<small>{HUNT_LABOUR} labour{way === 'hire' && ` and ${dollars(COSTS.hire)}`}</small></button></div>
     </div>
   );

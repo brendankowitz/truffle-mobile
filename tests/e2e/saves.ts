@@ -64,20 +64,23 @@ export function after(state: GameState, ...commands: readonly Command[]): GameSt
 const working: Stop = ({ phase }) => phase === 'work', asked = (id: EventId): Stop => ({ phase, event }) => phase === 'event' && event?.id === id, dealt: Stop = ({ phase, cards }) => phase === 'evening' && cards.length === 2;
 const broke: Stop = (state) => dealt(state) && seasonOf(state.season) === 'winter' && state.strikes === 1 && state.cash < -2_000;
 const ready: Stop = (state) => working(state) && hasFruit(state) && state.hunted.length === 0;
+/** From an autumn without a ring: a promise, and two seasons, with nothing in between that asks for an answer. */
+export const TOO_SOON: readonly Command[] = [{ type: 'sign', kg: 2 }, { type: 'end' }, { type: 'card', pick: 0 }, { type: 'end' }];
 const MOMENTS = {
   /** The ground is sweet, and still bare. */
   limed: [CAREFUL, (s) => working(s) && s.season === 3],
-  /** Trees in, nothing tested yet, and enough money for more. */
-  young: [{ ...CAREFUL, tests: false }, (s) => working(s) && s.season === 5],
+  /** Trees in, nothing tested yet, no dog, no word of the summer, and enough money for more. */
+  young: [{ ...CAREFUL, tests: false }, (s) => working(s) && s.season === 5 && s.dog === null && s.perks.forecast === null],
   /** Somebody has said what the summer will bring, and there is a lot of money to show beside it. */
   forecast: [CAREFUL, (s) => working(s) && s.perks.forecast !== null && s.cash > 10_000],
+  barrenComing: [{ ...CAREFUL, tests: false }, (s) => working(s) && seasonOf(s.season) === 'autumn' && after(s, ...TOO_SOON).tale.includes('barren')],
   untrained: [{ ...CAREFUL, dog: true }, (s) => working(s) && s.season === 5 && s.dog !== null && s.dog.lessons === 0],
   tested: [CAREFUL, (s) => working(s) && s.season > 16 && s.cash > 3_000 && s.blocks.some(({ brule }) => brule) && s.blocks.some(({ known }) => known.mating !== null && Math.abs(known.mating.value - 50) > 4)],
   autumn: [{ ...CAREFUL, repays: false }, (s) => working(s) && s.season > 28 && seasonOf(s.season) === 'autumn' && s.loan > 10_000 && s.cash > 10_500],
   /** After a first small harvest, when the restaurants ask again. */
   promising: [CAREFUL, (s) => working(s) && seasonOf(s.season) === 'autumn' && s.bestKg > 0 && s.bestKg < PLACES.gisborne.goal.kg && s.cash > 6_000],
   indebted: [{ ...CARELESS, repays: false }, (s) => working(s) && s.owed > 0 && s.cash > 2_500],
-  winter: [{ ...CAREFUL, dog: true }, (s) => ready(s) && s.season > 20 && s.cash > 1_000 && s.dog !== null && s.blocks.some(({ flies }) => flies)],
+  winter: [{ ...CAREFUL, dog: true }, (s) => ready(s) && s.firstTruffle !== null && s.season > 20 && s.cash > 1_000 && s.dog !== null && s.blocks.some(({ flies }) => flies)],
   hunt: [CAREFUL, (s) => s.phase === 'hunt' && s.firstTruffle !== null && morningOf(s).truffles.length === 3],
   /** With Mudge, who is the steadier of the two. */
   mudge: [{ ...CAREFUL, dog: true, way: 'mudge' }, (s) => s.phase === 'hunt' && s.firstTruffle !== null && morningOf(s).truffles.length === 3],
@@ -91,7 +94,7 @@ const MOMENTS = {
   wrongComing: [CAREFUL, (s) => s.phase === 'hunt' && s.firstTruffle !== null && asked('wrong')(after(s, { type: 'hunted', result: null }))],
   marketComing: [CAREFUL, (s) => s.phase === 'hunt' && s.firstTruffle !== null && after(s, { type: 'hunted', result: null }).phase === 'work'],
   /** Home with a basket, and nothing sold yet. */
-  market: [CAREFUL, (s) => working(s) && s.crop !== null && s.season > 28],
+  market: [CAREFUL, (s) => working(s) && s.crop !== null && s.season > 28 && s.cash > 0],
   evening: [CAREFUL, (s) => dealt(s) && s.tale.length > 1 && s.season > 20],
   /** The box by the road is the second of the two cards. */
   roadside: [CAREFUL, (s) => dealt(s) && s.cards[1] === 'puppy'],

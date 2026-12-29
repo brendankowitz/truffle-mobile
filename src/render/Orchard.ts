@@ -1,12 +1,12 @@
 /** The orchard on its slab of earth. It reads the state and never changes it. */
 import { Container, Graphics, GraphicsContext, Rectangle, type Renderer, Sprite, Text, Texture } from 'pixi.js';
-import { ALONG, seasonOf, type Season } from '@game/content';
+import { seasonOf, type Season } from '@game/content';
 import { expectedPh } from '@game/ground';
 import type { Block, GameState } from '@game/state';
 import type { Art } from './art';
 import { Heavens } from './Heavens';
 import { growthOf, isWild, sizeOf, tileOf, treeOf, wildLand } from './framed';
-import { BACK_TO_FRONT, fitOf, goesUnder, HALF, limeOn, perchOf, standFree, placeOf, rootsOf, type Perch, type Point, type Room } from './layout';
+import { BACK_TO_FRONT, FENCE, fitOf, goesUnder, HALF, limeOn, perchOf, standFree, placeOf, rootsOf, type Perch, type Point, type Room } from './layout';
 import { Beside } from './Beside';
 import { Life, type Moment } from './life';
 import { Passing } from './Passing';
@@ -73,7 +73,7 @@ interface Puff { readonly dot: Graphics; x: number; y: number; up: number; left:
 
 /** The fence in front on either side of its gate, in two pictures, so that somebody can go between the posts: past the far one and behind the near one. It is cut where the lane in the middle comes out. */
 function halves(fence: Sprite): readonly [Sprite, Sprite] {
-  const { source, frame } = fence.texture, cut = fence.anchor.x * frame.width - (HALF.w * (ALONG / 2 + 0.14)) / fence.scale.x;
+  const { source, frame } = fence.texture, cut = fence.anchor.x * frame.width - HALF.w * -FENCE.front.b / fence.scale.x;
   const part = (from: number, to: number): Sprite => { const one = new Sprite(new Texture({ source, frame: new Rectangle(frame.x + from, frame.y, to - from, frame.height) })); one.scale.copyFrom(fence.scale); one.anchor.set((fence.anchor.x * frame.width - from) / (to - from), fence.anchor.y); return one; };
   return [part(0, cut), part(cut, frame.width)];
 }

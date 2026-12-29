@@ -703,7 +703,7 @@ describe('a player alone', () => {
   const away = (): void => { look('hidden'); window.dispatchEvent(new Event('pagehide')); window.dispatchEvent(new Event('pageshow')); look('visible'); window.dispatchEvent(new StorageEvent('storage', { key: KEY })); };
   /** Plays a year, and is called away after every command. */
   function year(game: Game, after: () => void = () => undefined): void {
-    for (let i = 0; i < 4; i += 1) for (const command of [{ type: 'job', job: 'lime', blocks: [i] }, { type: 'end' }, { type: 'card', pick: 0 }] as const) { game.do(command); after(); away(); expect(game.screen).toBe('play'); }
+    for (let i = 0; i < 4; i += 1) for (const command of [{ type: 'job', job: 'lime', blocks: [i] }, { type: 'end' }, { type: 'card', pick: 0 }, { type: 'answer', choice: 1 }, { type: 'guess', label: 'true' }, { type: 'goOn' }] as const) { game.do(command); after(); away(); expect(game.screen).toBe('play'); }
     expect([game.state?.season, game.state?.blocks.filter(({ doses }) => doses > 0).length]).toEqual([4, 4]);
   }
   it('is never sent back to the title, from a first start with nothing stored', async () => {

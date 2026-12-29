@@ -37,7 +37,10 @@ describe('an animal on the land', () => {
     const { game, state } = await met(3); expect(there('passing')).toBe(false); StageStub.last.perch.mockReturnValue(null as never); act(() => { game.go('ground'); });
     expect(there('visitor')).toBe(false); expect(screen.getByTestId('passing')).toHaveAccessibleName('A weka has come by'); expect(screen.getByTestId('passing').compareDocumentPosition(screen.getByTestId('job-lime')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     tap('passing'); expect(screen.getByRole('dialog', { name: 'A weka' })).toBeVisible(); tap('let-be'); expect(screen.getByTestId('passing')).toHaveFocus();
-    for (const [away, back] of [[() => { game.hold('lime'); }, () => { game.hold(null); }], [() => { game.lift(); }, () => { game.lift(); }], [() => { game.go('farm'); }, () => { game.go('ground'); }], [() => { game.tapBlock(4); }, () => { game.look(null); }]] as const) { act(away); expect(there('passing')).toBe(false); act(back); expect(there('passing')).toBe(true); }
+    for (const [away, back] of [[() => { game.hold('lime'); }, () => { game.hold(null); }], [() => { game.lift(); }, () => { game.lift(); }], [() => { game.tapBlock(4); }, () => { game.look(null); }]] as const) { act(away); expect(there('passing')).toBe(false); act(back); expect(there('passing')).toBe(true); }
+    // In the other tabs it stands in for the advice, but not for the warning of whoever is overdrawn.
+    for (const its of ['farm', 'kennel', 'bank'] as const) { act(() => { game.go(its); }); expect(screen.getAllByTestId('passing')).toHaveLength(1); expect(there('advice')).toBe(false); }
+    const { cash } = state; act(() => { state.cash = -5; game.go('bank'); }); expect([there('passing'), there('advice')]).toEqual([false, true]); act(() => { state.cash = cash; game.go('bank'); }); tap('passing'); expect(screen.getByRole('dialog', { name: 'A weka' })).toBeVisible(); tap('let-be');
     act(() => { state.wild.visit = null; game.go('ground'); }); expect(there('passing')).toBe(false);
   });
   it('has the focus again after its card, and without it that goes on to the work', async () => {
