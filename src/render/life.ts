@@ -24,8 +24,8 @@ export interface Moment {
   readonly sun: Sun; readonly clouds: readonly Cloud[]; readonly bits: readonly Bit[]; readonly butterfly: Butterfly | null; readonly walker: Walker | null;
   /** What grows behind the title, when there is no run. */
   readonly show: Show | null;
-  /** How far a tree leans, to the right when above 0, by its place and its size. */
-  readonly lean: (at: Point, size: number) => number;
+  /** How far a tree leans, to the right when above 0, by its place and its size, now or so many seconds from now. */
+  readonly lean: (at: Point, size: number, ahead?: number) => number;
   /** Which way the wind blows, and how hard a storm's gust pushed so many seconds ago, from 0 to 1. */
   readonly wind: 1 | -1; readonly squall: (ago: number) => number;
 }
@@ -61,7 +61,10 @@ export class Life {
     return {
       sun: run === null ? showAt(this.#shown).sun : this.#day.pass(run, seconds), clouds: cloudsAt(seed, time), bits: gusts ? this.#bits(time, carries) : [], butterfly: butterflyAt(seed, time, season), show,
       walker: this.#stroll.step(show?.who ?? run?.dog?.name ?? null, free, seconds, title ? ON_TITLE : IN_PLAY),
-      lean: (at, size) => (storm < 1 && gusts ? leanAt(seed, time, at, size) * (1 - storm) : 0) + (storm > 0 ? stormLeanAt(seed, time, at, size) * storm : 0),
+      lean: (at, size, ahead = 0) => {
+        const then = time + ahead, part = Math.max(0, Math.min(1, storm + ((scene.storm ? 1 : -1) * Math.max(0, ahead)) / RISES));
+        return (part < 1 && gusts ? leanAt(seed, then, at, size) * (1 - part) : 0) + (part > 0 ? stormLeanAt(seed, then, at, size) * part : 0);
+      },
       wind: windOf(seed), squall: scene.storm ? (ago) => squallAt(seed, time - ago) : upright,
     };
   }

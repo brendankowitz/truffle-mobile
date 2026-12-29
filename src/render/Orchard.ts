@@ -88,6 +88,7 @@ export class Orchard {
   readonly #weather = new Graphics(); readonly #distance = new Graphics();
   /** What the rain finds, looked at anew when it changes, and once a second as the trees grow. */
   #shower: Shower | null = null; #found: readonly unknown[] = []; readonly #falls: Fall[] = [];
+  #lean: Moment['lean'] = () => 0;
   /** What of the page the rain can hit. */
   surfaces: readonly Surface[] = [];
   readonly #puffs: Puff[] = [];
@@ -181,6 +182,7 @@ export class Orchard {
     this.#ground(look.below);
     this.#light(moment.sun.tint);
     this.#passing.draw(moment, this.#room, this.#heavens.crest, this.#hunting ? null : (moment.show?.who ?? state.dog?.name ?? null), look.below, seconds);
+    this.#lean = moment.lean;
     for (const block of state.blocks) this.#plot(state, block, look, moment);
     this.#fly(seconds);
     this.#rain(state, look, moment);
@@ -206,7 +208,9 @@ export class Orchard {
   }
   /** In the evening the land is golden, and at night it is blue. What Dr Pip painted keeps its colours. */
   #light(tint: number): void { const by = Math.min(1, this.#shade.alpha), [r = 255, g = 255, b = 255] = [16, 8, 0].map((bits) => { const one = (tint >> bits) & 255; return Math.round(one + (255 - one) * by); }), light = (r << 16) | (g << 8) | b; for (const one of this.#lit) one.tint = light; }
-  #plot(state: GameState, block: Block, look: Look, { show, lean }: Moment): void {
+  /** How far a tree leans, now or so many seconds from now. Leaves are never quite still, and a gust bends the whole tree. */
+  #bent(id: number, size: number, ahead = 0): number { return this.#lean(placeOf(id), size, ahead) - Math.sin((this.#time + ahead) * 1.1 + id * 0.9) * 0.012; }
+  #plot(state: GameState, block: Block, look: Look, { show }: Moment): void {
     const plot = this.#plots[block.id];
     if (plot === undefined) return;
     const { below } = look, { known } = block, change = show?.trees[block.id], tile = change === undefined ? tileOf(block, state.season) : 'tile-planted', size = show?.size ?? sizeOf(block, state.season), tree = change === undefined ? treeOf(block, state.season) : change.now, growth = change === undefined ? growthOf(block, state.season) : 1, open = look.open === null || look.open.includes(block.id), marked = look.marked.includes(block.id), chosen = look.chosen === block.id, focused = look.focused === block.id, done = below ? undefined : look.searched.get(block.id), searched = done !== undefined;
@@ -234,8 +238,7 @@ export class Orchard {
     }
     // One of the two is always whole, so that nothing shows through. A run's own trees are always whole, whatever a show was at when it ended.
     plot.gone.alpha = change === undefined ? 1 : Math.min(1, 2 - 2 * change.turn); plot.tree.alpha = change === undefined ? 1 : Math.min(1, 2 * change.turn);
-    // Leaves are never quite still, and a gust bends the whole tree.
-    if (tree !== null || change !== undefined) plot.stand.skew.x = this.still ? 0 : Math.sin(this.#time * 1.1 + block.id * 0.9) * 0.012 - lean(placeOf(block.id), size);
+    if (tree !== null || change !== undefined) plot.stand.skew.x = this.still ? 0 : -this.#bent(block.id, size);
     if (plot.flies.visible) swarm(plot.flies, this.#time, block.id);
   }
   /** The tick and the kilos in one short line, so that neighbours stand side by side. */
@@ -292,13 +295,13 @@ export class Orchard {
   }
   /** The land as the rain finds it. */
   #standing(state: GameState): Ground {
-    const { x, y, scale } = fitOf(this.#room), crowns = [...BACK_TO_FRONT].reverse().flatMap((id): readonly Stand[] => {
-      const { tree } = this.#plots[id] ?? {}, at = placeOf(id);
-      if (tree === undefined || !tree.visible) return [];
-      const w = tree.width, h = tree.height;
-      return h < 16 ? [] : [crownOf({ x: at.x - tree.anchor.x * w, y: at.y - tree.anchor.y * h, w, h })];
-    });
-    return { x, y, scale, stands: [...crowns, ...(state.irrigation ? [TANK] : []), ...standing(this.#art.place)] };
+    const { x, y, scale } = fitOf(this.#room), crowns = [...BACK_TO_FRONT].reverse().flatMap((id): readonly ((ahead: number) => Stand)[] => {
+      const { tree } = this.#plots[id] ?? {}, block = state.blocks[id], at = placeOf(id);
+      if (block === undefined || tree === undefined || !tree.visible) return [];
+      const w = tree.width, h = tree.height, box = { x: at.x - tree.anchor.x * w, y: at.y - tree.anchor.y * h, w, h }, size = sizeOf(block, state.season);
+      return h < 16 ? [] : [(ahead) => crownOf(box, this.#bent(id, size, ahead), at.y)];
+    }), others = [...(state.irrigation ? [TANK] : []), ...standing(this.#art.place)];
+    return { x, y, scale, stands: (ahead) => [...crowns.map((crown) => crown(ahead)), ...others] };
   }
   #showerOf(state: GameState, kind: Kind, away: boolean, wind: 1 | -1): Shower {
     const { w, h } = this.#room, { x, y, scale } = fitOf(this.#room), found = [w, h, x, y, scale, kind, away, wind, this.still, this.surfaces, state.irrigation, Math.floor(this.#time)];

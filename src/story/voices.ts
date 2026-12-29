@@ -9,7 +9,7 @@ export const VOICES = {
   won: 'Cleared. In full. I had to look up the form.',
   short: 'It’s a lovely orchard. It’s also still partly mine.',
   fallow: 'The ground doesn’t mind, you know. It’s very good at waiting.',
-  'plenty-letter': 'Nobody has ever found a truffle in this orchard in the Bay of Plenty. The trees are grown, and nobody wrote down what is on their roots. Test them, block by block. Rescue what can be rescued, and leave the rest or start it again.',
+  'plenty-letter': 'Nobody has ever found a truffle in this orchard in the Bay of Plenty. The trees are grown, and nobody wrote down what is on their roots. Test them, block by block. Rescue what can be rescued, and leave the rest, or start a few again.',
   'plenty-won': 'It earned it back. All of it. I checked twice.',
   'plenty-short': 'It does not add up yet. I have kept it in pencil, for your sake.',
   'plenty-fallow': 'It waited before you came. It can wait again.',
