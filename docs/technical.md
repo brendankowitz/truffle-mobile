@@ -240,11 +240,25 @@ The sun, clouds, gusts and the companion on a walk are decoration. They have a c
 | `stroll.ts` | Where the companion walks. It is never given the orchard. It comes from the shed, goes down the lanes to the gate in front, out to a place before the fence, now and then round the corner to the strip behind it, and home the same way. The gate opens for it and shuts behind it, and it never goes through the fence. It never sits among the trees, because in a hunt that means a truffle |
 | `show.ts` | The orchard behind the title before there is a run. It grows up in 13 parts of 7 seconds and begins again. It shows no lime, water or rings, so it gives no advice |
 | `life.ts` | Puts these together, and has the one still picture for when nothing may move |
+| `rain.ts` | Where each drop of rain falls, and what it hits. See "Rain" |
 | `Heavens.ts`, `Passing.ts` | Draw it: the sky and hills behind the land, and what passes over it. The rays of the sun turn clockwise, once in eight minutes |
 
 - **It never takes a tap**, and the companion stays away while blocks are being picked, while the player looks below, and during a hunt.
 - **With less movement**, asked for in the settings or by the phone, nothing moves, and the same state always gives the same picture.
 - **To spare the battery** the orchard is drawn about 30 times a second at most. Only a hunt gets more. A hidden page stops.
+
+### Rain
+
+Unlike the sun and the clouds, rain shows the weather of the run: in winter, and on the evening of any other season, when it is told. `Orchard.ts` draws it before and behind the land.
+
+- **There are two kinds**, to be told apart at a glance: light rain for "wet", and a storm. How many drops, how far they lean, and how long, fast, thick and strong they are stands in `KINDS` in `rain.ts`.
+- **A drop comes down on the grass, on a tree or a roof, or on an upper edge of the page**, with a small splash. The cut side of the land stays dry, and so does an edge close below another one.
+- **Rain aimed above the land is far away.** It is drawn behind the land and leaves no splash.
+- **The app measures the page, and the canvas gets only numbers.** `useSurfaces.ts` finds the header, buttons, panels and sheets, and hands over where each lies and how round its corners are. It measures when something comes, goes, changes its size, scrolls or ends a slide, and not for every picture. A new kind of panel gets splashes once it is in `SURFACES` there.
+- **Where a drop ends is worked out once for each fall**, and again when the page or the land changes, and once a second as the trees grow.
+- **With less movement** the lines stand still and nothing splashes. Under "Look below" there is no rain.
+
+The outlines of the shed, the tank, the caravan and the trees at the back are in `rain.ts`, read off the picture of the land by hand. The trees at the back differ from place to place. The trees in the blocks need none, as theirs follow from the size of their pictures.
 
 ### The portraits
 
@@ -426,7 +440,7 @@ tools/models/bake-all.sh "$PWD/.venv/bin/python" "$PWD/bake"
 .venv/bin/python tools/models/pack.py bake design/art public
 ```
 
-**After a new bake of the land**, look at the outlines of the shed, the tank, the caravan and the hedges in `tests/e2e/life.spec.ts`. They were drawn by hand after the picture, and the test that the companion walks past those things is only as good as they are.
+**After a new bake of the land**, mend the outlines that were drawn by hand after the picture. They stand in two places: `tests/e2e/life.spec.ts` has the shed, the tank, the caravan and the hedges, and the test that the companion walks past those things is only as good as they are. `src/render/rain.ts` has the shed, the tank, the caravan and the trees at the back of each place, and rain splashes in the air where they are wrong.
 
 `JOBS` sets how many bakes run at once, and is 3 if left out. `public` at the end also writes the icons of the app, if they were baked. `bpy` is Blender as a Python package, and each release of it wants one version of Python.
 
