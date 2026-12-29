@@ -1,0 +1,113 @@
+"""The third orchard, in North Canterbury: dry hills the colour of straw, and white limestone under a hand of earth.
+
+Its pictures are called canterbury-<name>, by the name of Gisborne's that each of them stands for; the slab, the blocks and
+the buildings have the same places and sizes. docs/plans/looks.md tells what the look goes back to.
+Usage: canterbury.py <out dir> <land:season | sky:season> ...
+"""
+import math, random, sys
+from press import *
+import press
+from land import HX, HY, W, H, OX, OY, caravan, layer, shed
+from living import over, save, W as SKY_W, H as SKY_H, BACK
+
+GRASS = {'spring': '#b3bb6c', 'summer': '#d9c07a', 'autumn': '#cdb377', 'winter': '#b4b080'}
+BLADES = {'spring': ('#7f9448', '#98a95a'), 'summer': ('#b0924c', '#a5864a'), 'autumn': ('#a88d52', '#8f8a4c'), 'winter': ('#8f915c', '#a39a68')}
+STONE = ('#ece5d2', '#e3dac3', '#f3eddd')
+PINE = ('#3d5a45', '#47664c', '#35503f')
+
+def rock(x, y, wide, high, r, notch=.42):
+    """A block of limestone, split from the next one by frost. Low down the rain has eaten a notch into it, and on top it has rounded it off."""
+    n = 7; turn = r.uniform(0, 1); far = [r.uniform(.84, 1.12) for _ in range(n)]; col = r.choice(STONE)
+    outline = lambda k: [(wide * k * f * math.cos(math.tau * i / n + turn), wide * k * f * math.sin(math.tau * i / n + turn)) for i, f in enumerate(far)]
+    prism(outline(1), high * notch, (x, y, 0), col, top=.88); prism(outline(1.03), high * (.80 - notch), (x, y, high * notch), col, top=.93)
+    ball(wide * .95, (x + r.uniform(-.02, .02), y, high * .79), r.choice(STONE), (1, 1, high * .21 / wide), rough=.22, size=.7, seed=x * 9 + y)
+
+def bluff(r, g):
+    """A wall that comes out of the hill at the back, and one block that has slid down and leans."""
+    for x, y, wide, high, notch in ((-2.30, 2.96, .41, 1.10, .40), (-1.80, 3.02, .37, 1.24, .46), (-1.36, 3.05, .27, .86, .38), (-2.58, 2.52, .30, .84, .44), (-2.62, 2.12, .20, .50, .40), (-1.98, 2.70, .22, .70, .36), (-1.56, 2.82, .17, .48, .4)): rock(x, y, wide, high, r, notch)
+    for x, y, z, s in ((-2.42, 3.06, 1.06, .20), (-1.72, 3.12, 1.20, .17), (-2.72, 2.60, .80, .16)): ball(s, (x, y, z), g, (1.3, 1.1, .30), rough=.25, size=.5, seed=x)
+    ball(.20, (-2.12, 2.24, .19), STONE[2], (1.2, .9, 1.15), rough=.24, size=.8, seed=3, rot=(.2, -.35, 0)); ball(.09, (-1.80, 2.44, .05), STONE[1], (1.2, 1, .8), rough=.25, seed=5); ball(.07, (-2.42, 1.86, .05), STONE[0], (1.2, 1, .8), rough=.25, seed=6); ball(.06, (-1.52, 2.60, .04), STONE[0], (1.3, 1, .8), rough=.25, seed=8)
+
+def pine(x, y, high, r):
+    """Dark, ragged and leaning a little away from the north-west."""
+    cyl(.04, high * .4, (x, y, 0), '#7a5f49', n=8); col = r.choice(PINE)
+    for t, s, at in ((.36, 1, (.05, -.04)), (.54, .82, (-.04, .03)), (.72, .60, (.03, 0)), (.90, .32, (.05, -.02))): ball(.17 * s, (x + at[0] + .05 * t, y + at[1] - .03 * t, high * t), col, (1.1, 1.1, .80 * high), rough=.38, size=.42, seed=x * 7 + t * 5)
+
+def tussock(x, y, r, dry):
+    """A head of fine, stiff leaves that falls outwards."""
+    for i in range(20):
+        a = math.tau * i / 20 + r.uniform(-.2, .2); far = r.uniform(.05, .15); up = r.uniform(.12, .20)
+        tube([(x, y, 0), (x + far * .4 * math.cos(a), y + far * .4 * math.sin(a), up), (x + far * math.cos(a), y + far * math.sin(a), up * .75)], .011, r.choice(('#d8c184', '#c7a868', '#e3d19a') if dry else ('#c2b872', '#a9aa60', '#d3c888')), tip=.3)
+
+def land(out, season):
+    reset(); r = random.Random(12); g = GRASS[season]; dry = season in ('summer', 'autumn'); stage(W, H, OX, OY, ground=False)
+    # "A scant six inches of topsoil", then broken stone, then the rock in thick beds.
+    for z0, z1, col, i0, i1 in ((-.09, 0, g, .02, 0), (-.24, -.09, '#4b3b2f', .04, .02), (-.50, -.24, '#c9b48e', .07, .05), (-.80, -.50, '#eee7d5', .09, .06), (-.85, -.80, '#a99c83', .14, .13), (-1.17, -.85, '#e6decb', .16, .11), (-1.22, -1.17, '#a99c83', .22, .21), (-1.50, -1.22, '#f1ebdb', .30, .19)): layer(z0, z1, col, r, i0, i1)
+    def cut(a, z, side, off=0.0): back = .03 + max(0, -z - .3) * .20 - off; return (HX - back, a * HY * .95, z) if side else (a * HX * .95, -HY + back, z)
+    for _ in range(120): z = -r.uniform(.23, .52); ball(r.uniform(.025, .06), cut(r.uniform(-1, 1), z, r.random() < .5), r.choice(STONE), (1.3, 1.3, .75), rough=.35, seed=z * 40)
+    for _ in range(26): z = -r.uniform(.10, .20); ball(r.uniform(.014, .03), cut(r.uniform(-1, 1), z, r.random() < .5), STONE[1], (1.2, 1.2, .8), rough=.3, seed=z * 90)
+    # The rock has cracked upright. Earth has washed down some cracks, and roots have followed it.
+    for z0, z1 in ((-.50, -.80), (-.85, -1.17), (-1.22, -1.47)):
+        for side in (False, True):
+            for i in range(9):
+                a = -1 + (i + r.uniform(.2, .8)) / 4.5; s = r.uniform(-.02, .02); tube([cut(a, z0, side, .02), cut(a + s, (z0 + z1) / 2, side, .02), cut(a + s * .3, z1, side, .02)], r.choice((.009, .013)), '#8d7f68', tip=.5)
+    for _ in range(20):
+        a = r.uniform(-.93, .93); side = r.random() < .5; d = r.uniform(.3, .8); s = r.uniform(-.09, .09)
+        tube([cut(a, -.09, side, .03), cut(a + s, -.09 - d * .5, side, .03), cut(a + s * .5, -.09 - d, side, .03)], .013, '#b98f5f', tip=.3)
+    for x, y, s, h in ((-2.30, 2.75, .62, .34), (-1.35, 3.04, .55, .26), (-.35, 3.14, .40, .16)): ball(s, (x, y, -.08), g, (1, 1, h / s), rough=.12, seed=x)
+    bluff(r, g)
+    for x, h in ((-.72, .92), (-.36, 1.14), (.03, .98), (.40, 1.08)): pine(x, 3.02 - .03 * math.sin(x * 9), h, r)
+    shed((-2.34, .95, 0), 0, '#eadcb2', '#a4553c'); caravan((1.05, 2.86, 0), math.pi)
+    for x, y, turn in ((-2.30, 1.52, .3), (-2.05, 1.72, .9)): cyl(.13, .24, (x, y - .12, .13), '#d2ae62', rot=(-math.pi / 2, 0, turn), n=20)
+    for i in range(24):
+        # The stones lie where the plough left them.
+        side = r.random() < .5; ball(r.uniform(.03, .085), (2.36 + r.uniform(-.1, .12), r.uniform(-2.9, 2.6), -.01) if side else (r.uniform(-2.4, 2.3), -2.86 + r.uniform(-.1, .1), -.01), r.choice(STONE), (1.2, 1.1, .6), rough=.28, seed=i)
+    for x, y in ((2.40, 2.78), (2.18, 2.92), (1.80, 2.90), (2.42, 1.60), (2.44, -.20), (2.38, -1.90), (-1.95, -2.90), (-.95, -2.92), (1.55, -2.88), (-2.42, .28), (-2.44, -1.40), (-2.36, -2.55), (.62, 2.92)): tussock(x, y, r, dry)
+    for _ in range(170):
+        x, y = r.uniform(-HX, HX) * .98, r.uniform(-HY, HY) * .98
+        if abs(x) < 2.08 and abs(y) < 2.58: continue
+        for k in (-1, 0, 1): tube([(x, y, 0), (x + .03 * k + .02, y + .03 * k, .07)], .008, r.choice(BLADES[season]), tip=.4)
+    pull(f'{out}/canterbury-land-{season}.png', W, H, shadow=0, seed=3)
+
+# The sky and the clouds in it, the mountains far off, the hills in light and in shade, pines, and the edge of the paddocks in front.
+SKIES = {
+    'spring': ('#a9cbd6', '#eef0e2', '#a9bccb', '#c4c17f', '#94a06a', '#486552', '#b9bf74'), 'summer': ('#98c4d8', '#f2eedd', '#a6b6c6', '#dfc684', '#b99a62', '#45604e', '#dcc27c'),
+    'autumn': ('#adc6cf', '#f1ead6', '#abb5c0', '#d3b87c', '#ab9062', '#48604f', '#cdb277'), 'winter': ('#b3c5cf', '#eceee9', '#c4cfd8', '#bdb58a', '#929274', '#48604f', '#b3b083'),
+}
+def sky(out, season):
+    """Bare hills with sharp folds, and pines on them in patches as straight as a field. Over it the arch of cloud that comes with the north-wester, and clear sky under the arch."""
+    high, cloud, far, light, shade, pines, field = (np.array(rgb(c)) for c in SKIES[season]); ink_ = np.array(rgb(INK))
+    yy, xx = np.mgrid[0:SKY_H, 0:SKY_W].astype(np.float32); wob = press._wobble(SKY_H, SKY_W, 90, 3); x = xx[0]
+    arch = 262 - 78 * np.sin(np.clip((xx + 60) / 1160, 0, 1) * math.pi) + wob * 12; up = arch - yy
+    strokes = smooth(-.15, .25, np.sin((yy + (xx - 520) ** 2 / 9000 + wob * 22) * math.tau / 21) + wob * .5 + .15)
+    t = (smooth(0, 5, up) * np.maximum(strokes, smooth(26, 8, up)) + smooth(-4, 0, up) * 0)[..., None]
+    Image.fromarray(((high * (1 - t) + cloud * t)[:BACK].clip(0, 1) * 255).round().astype(np.uint8)).save(f'{out}/canterbury-sky-{season}-back.png')
+    hills = np.zeros((SKY_H, SKY_W, 4)); rough = np.random.default_rng(6)
+    def put(ridge, body, edge, much, wide=3.4): nonlocal hills; below = yy - ridge[None, :]; hills = over(over(hills, body, smooth(-1, 1, below)), edge, smooth(wide, 1.3, np.abs(below)) * much)
+    # The mountains, pale and pointed, with snow in the cold half of the year.
+    peak = lambda wide, at: 1 - np.abs(((x + 24 * np.sin(x / 170) + at) / wide % 2) - 1) ** .85
+    jag = 384 - 44 * peak(118, 30) * (.7 + .3 * np.sin(x / 200)) - 20 * peak(47, 9) - 7 * peak(17, 0); below = yy - jag[None, :]
+    snow = (smooth(30, 22, below + wob * 16 + 9 * np.sin(xx / 9)) if season in ('winter', 'spring') else np.zeros_like(yy))[..., None] * .75
+    lines = smooth(.35, .6, np.sin((xx * .8 + yy * .7 + wob * 20) * math.tau / 17))[..., None] * .16
+    put(jag, (far * (1 - snow) + cloud * snow) * (1 - lines) + ink_ * lines * .5 + far * lines * .5, ink_ * .4 + far * .6, .6, 2.8)
+    for i, (y0, amp) in enumerate(((432, 34), (552, 34), (668, 22))):
+        ridge = y0 + amp * (np.sin(x / (170 + 34 * i) + i * 2.1 + .8) + .42 * np.sin(x / (63 + 8 * i) + i * 1.7)); below = yy - ridge[None, :]
+        # Spurs run down from the ridge. Between them lie gullies that open downhill, with one side in the shade; the two sides meet in an edge.
+        deep = np.clip(below / (150, 170, 1)[i], 0, 1); u = xx / (74 + 16 * i) + .55 * np.sin(xx / 83 + i * 2) + i * .4 + deep * (.45 * np.sin(xx / 150 + i * 2.4) + .12 * np.sin(below / 26 + xx / 60)); fold = u % 1.0
+        wide = .05 + .40 * deep ** .8 * (.75 + .25 * np.sin(np.floor(u) * 2.4)); dark = smooth(.94 - wide, .96 - wide, fold) * smooth(.95, .93, fold) * smooth(3, 14, below + 9 * np.sin(np.floor(u) * 4.1)) * smooth(1, .72, deep) * (i < 2)
+        hatch = smooth(.05, .30, np.sin((yy * .8 + xx * .55 + wob * 10) * math.tau / 11)) * dark
+        grain = smooth(.80, .95, np.sin((below + wob * 14) * math.tau / 19)) * (1 - dark) * .20
+        ground = light * (.82, .92, 0)[i] + far * (.18, .08, 0)[i] + field * (0, 0, 1)[i]; cold = shade * (.80, .94, 1)[i] + far * (.20, .06, 0)[i]
+        body = ground * (1 - dark[..., None]) + cold * dark[..., None]; k = (hatch * (.16, .26, .22)[i] + grain)[..., None]; body = body * (1 - k) + ink_ * k
+        rim = (smooth(.028, .010, np.abs(fold - .945)) * smooth(4, 16, below) * smooth(.95, .6, deep))[..., None] * (.35, .55, 0)[i]; body = body * (1 - rim) + ink_ * rim
+        put(ridge, body, (ink_ * .55 + shade * .45, ink_ * .8 + shade * .2, ink_)[i], (.65, .9, 1)[i])
+        # Pines, planted: straight sides, and treetops only along the upper edge.
+        for left, right, top, deep, lean in (((96, 190, 26, 34, 14), (610, 742, 18, 30, -20), (880, 938, 40, 26, 10)), ((262, 420, 24, 40, 22), (842, 1010, 16, 44, -18)), ((-10, 150, -20, 24, 0), (600, 770, -18, 22, 0)))[i]:
+            at = np.clip(((xx - left) - lean * (below - top) / deep) / (right - left), -1, 2); saw = np.abs(np.sin((xx + 5 * np.sin(xx / 13)) * math.pi / (11, 15, 21)[i])) ** .8 * (-6, -9, -13)[i] + (6, 9, 13)[i]
+            inside = np.minimum(np.minimum(at, 1 - at) * (right - left), np.minimum(below - top - saw, top + deep + wob * 5 - below)); wood = pines * (.78, .95, 1)[i] + far * (.22, .05, 0)[i]
+            cuts = smooth(.2, .5, np.sin((yy + xx * .4 + wob * 8) * math.tau / 9))[..., None] * .22; hills = over(over(hills, wood * (1 - cuts) + ink_ * cuts, smooth(-1, 1, inside)), ink_ * .7 + wood * .3, smooth(2.2, .8, np.abs(inside)) * (.6, .85, 1)[i])
+    save(f'{out}/canterbury-hills-{season}.png', over(hills, np.array(rgb('#e6dfc2')), smooth(740, 1120, yy)))
+
+if __name__ == '__main__':
+    out = sys.argv[1]
+    for name in sys.argv[2:]: kind, _, rest = name.partition(':'); {'land': land, 'sky': sky}[kind](out, rest)
