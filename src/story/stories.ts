@@ -5,7 +5,7 @@ import type { EventWords } from './events';
 export const STORY_WORDS: Readonly<Record<StoryId, EventWords>> = {
   gale: {
     title: 'The neighbour’s fence', who: 'trevor',
-    told: ['“You’ve still got a fence. Next door has a very long thin pile of wood.”', 'The gale has laid it flat from the road to the creek. They are out there with one hammer.'],
+    told: ['“Next door has a very long thin pile of wood. It was a fence last night.”', 'The gale has laid it flat from the road to the creek. They are out there with one hammer.'],
     choices: [{ label: 'Help them', does: 'One labour' }, { label: 'Not this time', does: 'Costs nothing' }],
     outcomes: { first: 'It takes all day, and the last post is nearly straight. They write your name on it.', second: 'They manage. You can hear them managing until dark.' },
     truth: 'This fence is made up. Farmers round Gisborne do turn out to mend each other’s fences after bad weather, though.',
@@ -54,7 +54,7 @@ export const STORY_WORDS: Readonly<Record<StoryId, EventWords>> = {
   },
   visitors: {
     title: 'Night visitors', who: 'okafor',
-    told: ['“Those are not your boots, I take it.”', 'There are prints along the fence, all the way round, and they stop at the gate. It was a good winter, and people talk.'],
+    told: ['“Those are not your boots, I take it.”', 'There are prints all the way round the orchard, and they stop at the shed. It was a good winter, and people talk.'],
     choices: [{ label: 'Lights and a gate', does: '$600' }, { label: 'Hope', does: 'Costs nothing, if nobody comes' }],
     outcomes: { first: 'The light goes on for hedgehogs, for Trevor and for the moon. Nobody else tries it.', second: 'You lie awake, and nobody comes.', robbed: 'They come while you sleep. What they take was worth a good slice of last winter.' },
     truth: 'This one is made up. Truffles are stolen from orchards in France, but we have found no case in New Zealand.',
@@ -131,7 +131,7 @@ export const STORY_TALES = {
   heardRight: 'Ferris listened well: his block was among the best this winter. He takes the stethoscope to dinner.',
   heardWrong: 'There was nothing out of the ordinary in the block that Ferris had named. The roots, he says, were joking.',
   robbed: 'There were visitors in the night again, and what they took was worth a good slice of last winter.',
-  spared: 'There were new prints along the fence this winter, but nobody came over it.',
+  spared: 'There were new prints round the orchard this winter, but nobody came in.',
   heard: 'A restaurant has heard of the car park, and that you drove on. They think well of you.',
   quiet: 'Nobody has said a word about the car park. You have stopped listening for it.',
   talked: 'Somebody has talked about the car park. People are polite to you, and count their change.',
