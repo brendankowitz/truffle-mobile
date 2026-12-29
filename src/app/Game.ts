@@ -17,7 +17,7 @@ import type { Stage } from '@render/Stage';
 import { PLACE_WORDS } from '../story/places';
 import type { VoiceId } from '../story/voices';
 import type { Cue, CueName } from './audio/cues';
-import { has, type Piece } from './audio/recorded';
+import { has, songOf, type Piece } from './audio/recorded';
 import { SoundEngine } from './audio/SoundEngine';
 import { offline } from './offline';
 import { newPages } from './pages';
@@ -31,6 +31,8 @@ export type Held = { readonly job: JobId; readonly blocks: readonly number[]; re
 export interface Outing { readonly hunt: Hunt; readonly lesson: boolean; readonly who: DogName; ready: boolean; /** What was last lifted. */ last: string | null; /** How often the player has gone on with it: led the dog, praised it, or had to lift. A question that was asked before that is no longer open. */ steps: number }
 
 const TICK = 1 / 30, LESS_MOTION = '(prefers-reduced-motion: reduce)';
+/** How long the first pictures of another place may stand still before Gisborne comes up without them. All of them are 1.4 MB, so a line of 1.2 Mbit/s would bring even the whole lot in that time. It is counted from the last that came, so that a slower one is not cut off either while they trickle in. */
+const STUCK_MS = 10_000;
 /** The keys that the game can be played with. Any other is no sign that somebody does. */
 const PLAYS: readonly string[] = ['Tab', 'Enter', ' ', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
 const freshSeed = (): number => crypto.getRandomValues(new Uint32Array(1))[0] ?? 1;
@@ -202,6 +204,8 @@ export class Game {
   speak(): void { this.sound((this.outing?.who ?? this.state?.dog?.name) === 'piglet' ? 'oink' : 'bark'); }
   sound(name: CueName, more: Partial<Cue> = {}): void { if (this.profile.settings.sound && this.graphics !== 'lost') this.#sound.play([{ name, ...more }]); }
 
+  /** The place whose song the title has. */
+  #song: PlaceId = 'gisborne';
   /** What there is of recorded music and voices goes with the place and the sheet. */
   #tune(): void {
     const { sound, music, voices } = this.profile.settings, seen = this.graphics !== 'lost' && document.visibilityState !== 'hidden', line = sound && voices && seen ? this.#lineNow() : null, key = line === null || this.state === null ? null : `${this.state.seed} ${this.state.season} ${line}`;
@@ -214,7 +218,8 @@ export class Game {
   #pieceNow(): Piece | null {
     const { state, screen } = this;
     if (screen === 'loading' || screen === 'failed') return null;
-    if (state === null) return 'title';
+    // While the row of cards moves, the song stays. A locked place leaves the one before in the middle.
+    if (state === null) { if (!this.swiping) this.#song = this.ground; return songOf(this.#song); }
     if (this.outing !== null) return 'hunt';
     if (state.phase === 'won' || state.ending === 'won') return 'won';
     const season = seasonOf(state.season);
@@ -237,9 +242,9 @@ export class Game {
     if (this.#host === null) return;
     this.#go('loading');
     try {
-      const { Stage: Canvas } = await import('@render/Stage'), host = this.#host, create = (place: PlaceId): Promise<Stage> => Canvas.create(host, (done) => { this.loaded = done; this.#changed(); }, this.#behind(place), this.calm, place);
-      // The pictures of Gisborne are always there. Where those of another place are not, the title comes up all the same, and says so.
-      const stage = await create(this.ground).catch((error: unknown) => { if (this.ground === 'gisborne') throw error; return create('gisborne'); });
+      const { Stage: Canvas } = await import('@render/Stage'), host = this.#host, first = this.ground, create = (place: PlaceId): Promise<Stage> => Canvas.create(host, (done) => { this.loaded = done; this.#changed(); }, this.#behind(place), this.calm, place, place === 'gisborne' ? undefined : STUCK_MS);
+      // The pictures of Gisborne come with the game. Where those of another place cannot be had or hang, the title comes up all the same, and says so.
+      const stage = await create(first).catch((error: unknown) => { if (first === 'gisborne') throw error; return create('gisborne'); });
       this.#stage = stage; stage.surfaces(this.#surfaces);
       stage.onFrame((seconds) => { this.#frame(seconds); });
       stage.onGraphics((lost) => { this.graphics = lost ? 'lost' : 'back'; this.#letLead(); this.#pull.clear(); this.#owed = 0; this.#changed(); });
@@ -286,7 +291,7 @@ export class Game {
   frame(frame: Frame | null): void { this.#stage?.frame(frame); }
   /** What of the page the rain can hit. */
   surfaces(surfaces: readonly Surface[]): void { this.#surfaces = surfaces; this.#stage?.surfaces(surfaces); }
-  again(): void { this.#travel(this.ground); this.#changed(); }
+  again(): void { this.#travel(this.ground); this.#keepPlaces(); this.#changed(); }
   /** Whether the place on the card can be walked into now. It is the open one from then on. */
   #enter(): boolean { if (this.card !== this.ground || this.arrival !== 'here') return false; this.profile = { ...this.profile, place: this.card }; return true; }
   begin(): void {

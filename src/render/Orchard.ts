@@ -88,6 +88,7 @@ export class Orchard {
   readonly #weather = new Graphics(); readonly #distance = new Graphics();
   /** What the rain finds, looked at anew when it changes, and once a second as the trees grow. */
   #shower: Shower | null = null; #found: readonly unknown[] = []; readonly #falls: Fall[] = [];
+  #lean: Moment['lean'] = () => 0;
   /** What of the page the rain can hit. */
   surfaces: readonly Surface[] = [];
   readonly #puffs: Puff[] = [];
@@ -159,7 +160,7 @@ export class Orchard {
     for (const one of this.#world.children) if (one !== this.#passing.clouds) one.renderable = !look.away;
     this.#time = this.still ? 0 : this.#time + seconds;
     // It stays away from blocks that are being picked, from the bare ground, and from the rings that somebody chooses by.
-    const show = look.place === 'show', scene = { run: show ? null : state, title: look.place !== 'work', free: !this.#hunting && !look.below && look.open === null && look.marked.length === 0 && look.clues !== 'plain' };
+    const show = look.place === 'show', scene = { run: show ? null : state, title: look.place !== 'work', free: !this.#hunting && !look.below && look.open === null && look.marked.length === 0 && look.clues !== 'plain', storm: this.#falling(state, look) === 'storm' };
     const moment = this.#life.pass(scene, seconds, this.still), own = moment.show?.season.now ?? seasonOf(state.season), season = look.season ?? own, turns = this.still ? 0 : show ? 2.4 : 0.7;
     // The land keeps its own season while another orchard's is in the sky, as it is not to be seen then.
     const { lands } = this.#art, wild = !show && isWild(state) ? wildLand(own) : null, soil = wild ?? `land-${own}`;
@@ -179,9 +180,10 @@ export class Orchard {
     this.#ground(look.below);
     this.#light(moment.sun.tint);
     this.#passing.draw(moment, this.#room, this.#heavens.crest, this.#hunting ? null : (moment.show?.who ?? state.dog?.name ?? null), look.below, seconds);
+    this.#lean = moment.lean;
     for (const block of state.blocks) this.#plot(state, block, look, moment);
     this.#fly(seconds);
-    this.#rain(state, look);
+    this.#rain(state, look, moment);
     return season;
   }
   /** The land as it is now, in the opening that it lies in, as a picture without the sky. */
@@ -204,7 +206,9 @@ export class Orchard {
   }
   /** In the evening the land is golden, and at night it is blue. What Dr Pip painted keeps its colours. */
   #light(tint: number): void { const by = Math.min(1, this.#shade.alpha), [r = 255, g = 255, b = 255] = [16, 8, 0].map((bits) => { const one = (tint >> bits) & 255; return Math.round(one + (255 - one) * by); }), light = (r << 16) | (g << 8) | b; for (const one of this.#lit) one.tint = light; }
-  #plot(state: GameState, block: Block, look: Look, { show, lean }: Moment): void {
+  /** How far a tree leans, now or so many seconds from now. Leaves are never quite still, and a gust bends the whole tree. */
+  #bent(id: number, size: number, ahead = 0): number { return this.#lean(placeOf(id), size, ahead) - Math.sin((this.#time + ahead) * 1.1 + id * 0.9) * 0.012; }
+  #plot(state: GameState, block: Block, look: Look, { show }: Moment): void {
     const plot = this.#plots[block.id];
     if (plot === undefined) return;
     const { below } = look, { known } = block, change = show?.trees[block.id], tile = change === undefined ? tileOf(block, state.season) : 'tile-planted', size = show?.size ?? sizeOf(block, state.season), tree = change === undefined ? treeOf(block, state.season) : change.now, open = look.open === null || look.open.includes(block.id), marked = look.marked.includes(block.id), chosen = look.chosen === block.id, focused = look.focused === block.id, done = below ? undefined : look.searched.get(block.id), searched = done !== undefined;
@@ -230,8 +234,7 @@ export class Orchard {
     }
     // One of the two is always whole, so that nothing shows through. A run's own trees are always whole, whatever a show was at when it ended.
     plot.gone.alpha = change === undefined ? 1 : Math.min(1, 2 - 2 * change.turn); plot.tree.alpha = change === undefined ? 1 : Math.min(1, 2 * change.turn);
-    // Leaves are never quite still, and a gust bends the whole tree.
-    if (tree !== null || change !== undefined) plot.stand.skew.x = this.still ? 0 : Math.sin(this.#time * 1.1 + block.id * 0.9) * 0.012 - lean(placeOf(block.id), size);
+    if (tree !== null || change !== undefined) plot.stand.skew.x = this.still ? 0 : -this.#bent(block.id, size);
     if (plot.flies.visible) swarm(plot.flies, this.#time, block.id);
   }
   /** The tick and the kilos in one short line, so that neighbours stand side by side. */
@@ -288,31 +291,32 @@ export class Orchard {
   }
   /** The land as the rain finds it. */
   #standing(state: GameState): Ground {
-    const { x, y, scale } = fitOf(this.#room), crowns = [...BACK_TO_FRONT].reverse().flatMap((id): readonly Stand[] => {
-      const { tree } = this.#plots[id] ?? {}, at = placeOf(id);
-      if (tree === undefined || !tree.visible) return [];
-      const w = tree.width, h = tree.height;
-      return h < 16 ? [] : [crownOf({ x: at.x - tree.anchor.x * w, y: at.y - tree.anchor.y * h, w, h })];
-    });
-    return { x, y, scale, stands: [...crowns, ...(state.irrigation ? [TANK] : []), ...standing(this.#art.place)] };
+    const { x, y, scale } = fitOf(this.#room), crowns = [...BACK_TO_FRONT].reverse().flatMap((id): readonly ((ahead: number) => Stand)[] => {
+      const { tree } = this.#plots[id] ?? {}, block = state.blocks[id], at = placeOf(id);
+      if (block === undefined || tree === undefined || !tree.visible) return [];
+      const w = tree.width, h = tree.height, box = { x: at.x - tree.anchor.x * w, y: at.y - tree.anchor.y * h, w, h }, size = sizeOf(block, state.season);
+      return h < 16 ? [] : [(ahead) => crownOf(box, this.#bent(id, size, ahead), at.y)];
+    }), others = [...(state.irrigation ? [TANK] : []), ...standing(this.#art.place)];
+    return { x, y, scale, stands: (ahead) => [...crowns.map((crown) => crown(ahead)), ...others] };
   }
-  #showerOf(state: GameState, kind: Kind, away: boolean): Shower {
-    const { w, h } = this.#room, { x, y, scale } = fitOf(this.#room), found = [w, h, x, y, scale, kind, away, this.still, this.surfaces, state.irrigation, Math.floor(this.#time)];
-    if (this.#shower === null || found.some((one, i) => one !== this.#found[i])) { this.#found = found; this.#shower = { w, h, kind, surfaces: this.still ? [] : this.surfaces, ground: away || this.still ? null : this.#standing(state) }; }
+  #showerOf(state: GameState, kind: Kind, away: boolean, wind: 1 | -1): Shower {
+    const { w, h } = this.#room, { x, y, scale } = fitOf(this.#room), found = [w, h, x, y, scale, kind, away, wind, this.still, this.surfaces, state.irrigation, Math.floor(this.#time)];
+    if (this.#shower === null || found.some((one, i) => one !== this.#found[i])) { this.#found = found; this.#shower = { w, h, kind, surfaces: this.still ? [] : this.surfaces, ground: away || this.still ? null : this.#standing(state), wind }; }
     return this.#shower;
   }
+  /** What is seen to fall. Another orchard's summer has nothing of this run's weather, and there is none under the ground. */
+  #falling({ sky, season }: GameState, look: Look): 'wet' | 'storm' | 'frost' | null { return look.season === null && !look.below && (look.evening || seasonOf(season) === 'winter') && (sky === 'wet' || sky === 'storm' || sky === 'frost') ? sky : null; }
   /** Rain and frost are cut into the picture as lines. */
-  #rain(state: GameState, look: Look): void {
-    const { w, h } = this.#room, { sky } = state, winter = seasonOf(state.season) === 'winter', shown = look.evening || winter;
+  #rain(state: GameState, look: Look, { wind, squall }: Moment): void {
+    const { w, h } = this.#room, sky = this.#falling(state, look);
     this.#weather.clear(); this.#distance.clear();
-    // Another orchard's summer has nothing of this run's weather, and there is none under the ground.
-    if (look.season !== null || look.below || !shown || (sky !== 'wet' && sky !== 'storm' && sky !== 'frost')) return;
+    if (sky === null) return;
     if (sky === 'frost') {
       for (let i = 0; i < 46; i += 1) { const speed = 26 + (i % 5) * 7, y = (((i * 137.5) % h) + this.#time * speed) % (h + 40) - 20, x = ((i * 89.3) % (w + 60)) - 30 + Math.sin(this.#time + i) * 8; this.#weather.circle(x, y, 1.6 + (i % 3) * 0.6); }
       this.#weather.fill({ color: 0xffffff, alpha: 0.9 });
       return;
     }
-    const kind = KINDS[sky], shower = this.#showerOf(state, kind, look.away), drops = Array.from({ length: kind.drops }, (_, i) => dropAt(i, this.#time, shower, this.#falls));
+    const kind = KINDS[sky], shower = this.#showerOf(state, kind, look.away, wind), drops = Array.from({ length: kind.drops }, (_, i) => dropAt(i, this.#time, shower, this.#falls, squall));
     for (const far of [true, false]) for (const color of RAIN) {
       const on = far ? this.#distance : this.#weather, lines = drops.flatMap(({ line, ...drop }, i) => (line !== null && drop.far === far && colorOf(i) === color ? [line] : []));
       for (const { x, y, tox, toy } of lines) on.moveTo(x, y).lineTo(tox, toy);

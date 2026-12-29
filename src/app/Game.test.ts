@@ -1216,8 +1216,11 @@ describe('from one orchard to another', () => {
   it('comes up with Gisborne when the pictures of the place last played are not there, and says so', async () => {
     const create = vi.spyOn(StageStub, 'create').mockRejectedValueOnce(new Error('no net')).mockImplementationOnce(() => { const stage = StageStub.last = new StageStub(); stage.go.mockRejectedValueOnce(new Error('no net')); return Promise.resolve(stage); });
     try {
-      const { game } = await open(store({ ...both, place: 'plenty' }));
-      expect(create.mock.calls.map((asked) => (asked as unknown[])[4])).toEqual(['plenty', 'gisborne']);
+      const { game, stage } = await open(store({ ...both, place: 'plenty' }));
+      // The canvas that did come up is told what of the page the rain can hit.
+      expect(stage.surfaces).toHaveBeenCalledTimes(1);
+      // Only the place that can be done without has a limit of time.
+      expect(create.mock.calls.map((asked) => (asked as unknown[]).slice(4))).toEqual([['plenty', 10_000], ['gisborne', undefined]]);
       await vi.waitFor(() => { expect([game.card, game.arrival]).toEqual(['plenty', 'missing']); });
       game.turnTo('gisborne'); await vi.waitFor(() => { expect(game.live).toBe(true); }); game.goOn(); expect(game.state?.place).toBe('gisborne');
     } finally { vi.restoreAllMocks(); }
@@ -1225,6 +1228,10 @@ describe('from one orchard to another', () => {
   it('has the pictures of a place kept for play without a net as soon as its gate is open, and not before', async () => {
     const keep = vi.spyOn(offline, 'keepPlace').mockImplementation(() => undefined);
     try { await open(store()); expect(keep).not.toHaveBeenCalled(); await open(store(won)); expect(keep.mock.calls).toEqual([['plenty']]); } finally { keep.mockRestore(); }
+  });
+  it('asks for them to be kept once more with another try', async () => {
+    const keep = vi.spyOn(offline, 'keepPlace').mockImplementation(() => undefined);
+    try { const { game } = await open(store(won)); keep.mockClear(); game.again(); expect(keep.mock.calls).toEqual([['plenty']]); } finally { keep.mockRestore(); }
   });
   it('is not taken for there by the pictures of a place that was left again', async () => {
     const { game, stage } = await open(store(both)); const come: (() => void)[] = [];

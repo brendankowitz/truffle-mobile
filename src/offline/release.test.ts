@@ -276,6 +276,12 @@ describe('the pictures of a place that is not open from the first', () => {
     expect(askedOf(site)).toEqual([HILL, TREE]); expect(site).toHaveBeenCalledWith(HOME + HILL, expect.objectContaining({ integrity: 'sha256-h' }));
     expect(await read(keeper(shelf, one, gone), TREE)).toBe(`one ${TREE}`);
   });
+  it('are fetched once when they are asked for again while they are on their way, and again after that has failed', async () => {
+    const shelf = new Shelf(), site = net('one'), here = keeper(shelf, one, site);
+    await Promise.all([here.keepPlace('bay'), here.keepPlace('bay')]); expect(askedOf(site)).toEqual([HILL, TREE]);
+    const late = net('one'), cut = keeper(new Shelf(), one, late); late.mockImplementationOnce(gone);
+    await cut.keepPlace('bay'); await cut.keepPlace('bay'); expect(askedOf(late)).toEqual([HILL, HILL, TREE]);
+  });
   it('come from the net until they are kept, and go on where they were when it went away', async () => {
     const shelf = new Shelf(), again = net('one');
     expect(await read(keeper(shelf, one, net('one')), TREE)).toBe(`one ${TREE}`);
@@ -290,15 +296,27 @@ describe('the pictures of a place that is not open from the first', () => {
     await keeper(shelf, two, gone).tidy(); expect(kept(shelf)).toEqual([HILL, NEWER].sort());
     await keeper(shelf, two, gone).leave(); expect(shelf.all.size).toBe(0);
   });
-  it('bring the voices of the place with them, which nobody else fetches', async () => {
-    const shelf = new Shelf(), site = net('one'), here = keeper(shelf, { ...one, sounds: { 'sound/voice-bay-won.mp3?v=1': 'sha256-v', 'sound/voice-won.mp3?v=1': 'sha256-w' } }, site);
+  it('bring the voices and the song of the place with them, which nobody else fetches', async () => {
+    const shelf = new Shelf(), site = net('one'), here = keeper(shelf, { ...one, sounds: { 'sound/music-bay.mp3?v=1': 'sha256-m', 'sound/voice-bay-won.mp3?v=1': 'sha256-v', 'sound/voice-won.mp3?v=1': 'sha256-w' } }, site);
     await here.keepSounds(); expect(askedOf(site)).toEqual(['sound/voice-won.mp3?v=1']); site.mockClear();
-    await here.keepPlace('bay'); expect(askedOf(site)).toEqual([HILL, TREE, 'sound/voice-bay-won.mp3?v=1']);
+    await here.keepPlace('bay'); expect(askedOf(site)).toEqual([HILL, TREE, 'sound/music-bay.mp3?v=1', 'sound/voice-bay-won.mp3?v=1']);
   });
   it('hold up no release when they cannot be had', async () => {
     const shelf = new Shelf();
     await keeper(shelf, one, net('one')).keepPlace('bay'); await keeper(shelf, two, net('two', 'bay-tree-b.webp')).fill();
     expect(await read(keeper(shelf, two, gone), 'index.html')).toBe('two index.html');
+  });
+  it('hold up no release when a request for them is never answered, and are not whole for it', async () => {
+    vi.useFakeTimers();
+    try {
+      const shelf = new Shelf(), site = net('two'); let filled = false; await keeper(shelf, one, net('one')).keepPlace('bay');
+      const hangs: typeof fetch = (asked) => (asked as string).endsWith(NEWER) ? new Promise<Response>(() => undefined) : site(asked);
+      const work = keeper(shelf, two, hangs).fill().then(() => { filled = true; }); await vi.advanceTimersByTimeAsync(9_000); expect(filled).toBe(false);
+      await vi.advanceTimersByTimeAsync(1_000); expect(filled).toBe(true); await work;
+      expect(await read(keeper(shelf, two, gone), 'index.html')).toBe('two index.html'); expect(kept(shelf)).toEqual([HILL, TREE]);
+      // The page asks for the place when it starts, and only what is missing is fetched.
+      const later = net('two'); await keeper(shelf, two, later).keepPlace('bay'); expect(askedOf(later)).toEqual([NEWER]); expect(kept(shelf)).toEqual([HILL, TREE, NEWER].sort());
+    } finally { vi.useRealTimers(); }
   });
   it('go before a new release that does not fit beside them, after the sounds, and come back when there is room', async () => {
     const shelf = new Shelf(), drop = shelf.delete, given: string[] = [], old = keeper(shelf, one, net('one'));

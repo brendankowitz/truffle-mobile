@@ -72,17 +72,17 @@ export class Recordings {
     if (piece === null || context === null) return;
     void this.#fetch(`music-${piece}`, context).then((sound) => {
       if (sound === null || this.#piece !== null || this.#wanted !== piece || this.#context !== context) return;
-      this.#start(piece, sound, context, context.currentTime, this.#left.get(piece) ?? 0);
+      this.#start(piece, sound, context, context.currentTime, this.#left.get(piece) ?? 0, FADE);
     }).catch(() => undefined);
   }
-  #start(piece: Piece, sound: AudioBuffer, context: AudioContext, at: number, offset: number): void {
+  #start(piece: Piece, sound: AudioBuffer, context: AudioContext, at: number, offset: number, fade: number): void {
     if (this.#music === null) return;
     const source = context.createBufferSource(), gain = context.createGain(), now: Sounding = { source, gain, from: at - offset };
     source.buffer = sound;
     gain.gain.setValueAtTime(0, at);
-    gain.gain.linearRampToValueAtTime(1, at + (offset > 0 ? FADE : 0.05));
+    gain.gain.linearRampToValueAtTime(1, at + fade);
     source.connect(gain).connect(this.#music);
-    source.onended = () => { gain.disconnect(); if (this.#piece === now) this.#start(piece, sound, context, context.currentTime + REST, 0); };
+    source.onended = () => { gain.disconnect(); if (this.#piece === now) this.#start(piece, sound, context, context.currentTime + REST, 0, 0.05); };
     source.start(at, offset);
     this.#piece = now;
   }

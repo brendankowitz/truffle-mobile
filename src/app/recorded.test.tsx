@@ -100,6 +100,18 @@ it('has music for the title, the seasons, a morning out and a run that was won',
   cleanup();
   await on(MOMENTS.won()); expect(now()).toBe('won');
 });
+it('has the song of the place in the middle of the title, once the row has come to rest', async () => {
+  document.head.innerHTML = `<meta name="sounds" content="${ALL} sound/music-plenty.mp3?v=1">`;
+  const at = async (won: boolean): Promise<Game> => { const game = new Game(store(won ? { feats: { gisborne: { bestKg: 21, wins: 1 } } } : {})); render(<App game={game} />); await screen.findByTestId('start'); await vi.waitFor(() => { expect(game.live).toBe(true); }); return game; };
+  const game = await at(true); expect(now()).toBe('title');
+  act(() => { game.swipe(true); }); act(() => { game.turnTo('plenty'); }); expect(now(), 'on the way').toBe('title');
+  act(() => { game.turnTo('gisborne'); }); act(() => { game.swipe(false); }); expect(music.mock.calls.some(([piece]) => piece === 'plenty')).toBe(false);
+  act(() => { game.swipe(true); }); act(() => { game.turnTo('plenty'); }); act(() => { game.swipe(false); }); expect(now()).toBe('plenty');
+  await vi.waitFor(() => { expect(game.live).toBe(true); }); act(() => { game.begin(); }); expect(now()).toBe('warm'); act(() => { game.title(); }); expect(now()).toBe('plenty');
+  cleanup();
+  const locked = await at(false); act(() => { locked.swipe(true); }); act(() => { locked.turnTo('plenty'); }); act(() => { locked.swipe(false); });
+  expect([locked.card, now()]).toEqual(['plenty', 'title']);
+});
 it('has no music where it, or all sound, is not wanted', async () => {
   const game = await on(newGame(5), { music: false });
   expect(now()).toBeNull();

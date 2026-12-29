@@ -33,8 +33,9 @@ The design was checked against itself before and while building. It is left as i
 | Flies | They show 15% of the ripe spots, on still mornings only | They dance over most blocks with a rich year, a few with a fair one and none with a poor one. On other mornings there are fewer |
 | Rake | Finds 60% | Finds 40%, nearly half of it unripe |
 | Grants | 10 to 25% of the setup | One card, worth $1,500 |
-| Music | Tightens at harvest | One piece for spring and summer and one for autumn and winter. It falls silent for a hunt and a win, and never tightens |
+| Music | Tightens at harvest | One piece for spring and summer, one for autumn and winter and one for a hunt. It falls silent for a win, and never tightens |
 | Who hunts for you | Mudge. Several dogs, and pigs that hunt, are left out of the first version | Mudge, a dachshund, a cavalier, a beagle or a piglet, one a run and all at $2,500. The owner asked for them later. See "The five companions" |
+| Cultural advice | To be taken before the Bay of Plenty map | Not taken yet. The owner decided to publish the map before it, and it is still to be sought. Until then the words of the map use real place names only. They have no Māori words, characters, patterns or stories, and say nothing about whose land it is |
 | Event labels | True, Inspired, Tall tale | The buttons say "It happened", "Half and half" and "Tall tale" |
 
 ### What only players can settle
@@ -235,7 +236,7 @@ The sun, clouds, gusts and the companion on a walk are decoration. They have a c
 | File in `src/render` | What it decides |
 |---|---|
 | `day.ts` | Where the sun stands. A season is one day: it rises as the season opens, and sinks as the labour is used up. It goes from right to left, as it does in New Zealand |
-| `air.ts` | Clouds, gusts, the petals, leaves or snow in them, and a butterfly. All follow from a seed and the time. Only winter looks at the weather, which is no secret then. A cloud hangs over our land, in front of the hills and the poplars, and always has its shadow right below it. Where there is no room for one between the header and the orchard, there is neither cloud nor shadow, and under "Look below" there are none |
+| `air.ts` | Clouds, gusts, the petals, leaves or snow in them, and a butterfly. All follow from a seed and the time. Only winter looks at the weather, which is no secret then, and a storm while its rain is drawn. A cloud hangs over our land, in front of the hills and the poplars, and always has its shadow right below it. Where there is no room for one between the header and the orchard, there is neither cloud nor shadow, and under "Look below" there are none |
 | `stroll.ts` | Where the companion walks. It is never given the orchard. It comes from the shed, goes down the lanes to the gate in front, out to a place before the fence, now and then round the corner to the strip behind it, and home the same way. The gate opens for it and shuts behind it, and it never goes through the fence. It never sits among the trees, because in a hunt that means a truffle |
 | `show.ts` | The orchard behind the title before there is a run. It grows up in 13 parts of 7 seconds and begins again. It shows no lime, water or rings, so it gives no advice |
 | `life.ts` | Puts these together, and has the one still picture for when nothing may move |
@@ -252,12 +253,13 @@ Unlike the sun and the clouds, rain shows the weather of the run: in winter, and
 
 - **There are two kinds**, to be told apart at a glance: light rain for "wet", and a storm. How many drops, how far they lean, and how long, fast, thick and strong they are stands in `KINDS` in `rain.ts`.
 - **A drop comes down on the grass, on a tree or a roof, or on an upper edge of the page**, with a small splash. The cut side of the land stays dry, and so does an edge close below another one.
+- **It falls the way that the wind of the visit blows**, as clouds and gusts do: `windOf` in `air.ts`. While a storm is drawn, the trees stand bent the same way, more gusts come, and a drop that sets out in a gust leans further. When its rain is not drawn, nothing tells of a storm.
 - **Rain aimed above the land is far away.** It is drawn behind the land and leaves no splash.
 - **The app measures the page, and the canvas gets only numbers.** `useSurfaces.ts` finds the header, buttons, panels and sheets, and hands over where each lies and how round its corners are. It measures when something comes, goes, changes its size, scrolls or ends a slide, and not for every picture. A new kind of panel gets splashes once it is in `SURFACES` there.
 - **Where a drop ends is worked out once for each fall**, and again when the page or the land changes, and once a second as the trees grow.
 - **With less movement** the lines stand still and nothing splashes. Under "Look below" there is no rain.
 
-The outlines of the shed, the tank, the caravan and the trees at the back are in `rain.ts`, read off the picture of the land by hand. The trees at the back differ from place to place. The trees in the blocks need none, as theirs follow from the size of their pictures.
+The outlines of the shed, the tank, the caravan and the trees at the back are in `rain.ts`, read off the picture of the land by hand. The trees at the back differ from place to place. The trees in the blocks need none, as theirs follow from the size of their pictures. They lean with the tree: a drop asks, as it sets out, how each will stand when it lands.
 
 ### The portraits
 
@@ -385,7 +387,7 @@ Its blocks look old until something is done for them: tending, a top-up of lime 
 
 - **Once the title is up**, it fetches the whole game but the recordings, three files at a time. It goes to work only when all of them are there and match their hashes.
 - **Each release has its own cache**, and a page gets files of one release only, `index.html` too. Otherwise an older game could meet a newer save. Only a recording that has changed and is not on the phone comes to an old window from the newer release. The net is asked only when the phone has lost a file or its storage has not answered for three seconds.
-- **The pictures of the Bay of Plenty** are in a list and a cache of their own, about 1.4 MB. They are fetched once its gate is open, which is the moment a run at Gisborne has won, or when somebody goes there before that is done. Its voices come after them, and a new release brings those that have changed to whoever has them. Only the small picture on its card comes with the game. Without them its card says so and offers another try, and Gisborne never waits for them.
+- **The pictures of the Bay of Plenty** are in a list and a cache of their own, about 1.4 MB. They are fetched once its gate is open, which is the moment a run at Gisborne has won, or when somebody goes there before that is done. Its voices and its song come after them, and a new release brings those that have changed to whoever has them. It waits ten seconds at most for them, so that a request that hangs does not hold it up. Only the small picture on its card comes with the game. Without them its card says so and offers another try, and Gisborne never waits for them.
 - **A new release** is looked for at every start, and when the player comes back to a game that last looked an hour ago or more. It takes over when the game is closed everywhere, or when the player taps "A new version is ready" on the title. It never reloads a game being played.
 - **Old caches go** at a later start, once no other window or release wants them.
 - **Without a worker**, as in some private windows, the game loads as any page does.
@@ -447,21 +449,23 @@ tools/models/bake-all.sh "$PWD/.venv/bin/python" "$PWD/bake"
 
 No sound effect is a file. `src/app/audio/synth.ts` holds a recipe for each: a few layers of swept tones or filtered noise, each with a level and a length. Web Audio plays them. Birds, crickets or a bell come by season, and single plucked strings, which are silent while recorded music plays.
 
-Music and voices are recordings, MP3 files in `public/sound`. Each of them may be missing, and the game then sounds as it does without it. So far a hunt and a win have no music.
+Music and voices are recordings, MP3 files in `public/sound`. Each of them may be missing, and the game then sounds as it does without it. So far a win has no music.
 
 | File | Where |
 |---|---|
-| `music-title` | The title |
+| `music-title` | The title, with the card of Gisborne in the middle, or of a place that is locked or has no song |
+| `music-plenty` | The title, with the card of the Bay of Plenty in the middle |
 | `music-warm`, `music-cold` | The orchard in spring and summer, and in autumn and winter |
-| `music-hunt` | A morning with a dog or a pig, and a lesson. There is no such file yet |
+| `music-hunt` | A morning with a dog or a pig, and a lesson |
 | `music-won` | The end of a run that was won. There is no such file yet |
 | `voice-<id>` | The sheet with that text. `src/story/voices.ts` has the ids and the words |
 
-- **To add or change one**, put the file in the folder. The build lists what is there in `index.html`, each with a part of its hash in its address, so nothing is asked for that does not exist. `src/app/audio/recorded.test.ts` checks the names, and that all of them together take no more than 3 MB.
+- **To add or change one**, put the file in the folder. The build lists what is there in `index.html`, each with a part of its hash in its address, so nothing is asked for that does not exist. `src/app/audio/recorded.test.ts` checks the names, that those of a new player take no more than 3 MB together, and those of each further place no more than 1 MB.
 - **A voice says only what stands on its sheet**, once in a season. `src/app/recorded.test.tsx` compares the two, so a changed word on the screen fails until it is recorded anew. A tap stops it.
 - **Through Web Audio, not an `<audio>` element**, because by the draft of the [Audio Session API](https://www.w3.org/TR/audio-session/) that one counts as `playback`, which should not mix with other sound, and Web Audio as `ambient`, which does. How a real iPhone treats either, the switch at its side included, has not been tried.
 - **Unpacked music is large**, about 8 MB a minute in mono at 32 kHz. So only the piece of this place is held, and a second one while they change over. Nothing is fetched before the first touch.
-- **A piece ends, rests for 12 seconds and starts again.** An MP3 cannot promise a loop without a gap. After a hunt, the orchard's piece goes on where it was. Music makes room for a voice and for a sitting dog.
+- **Each orchard has its song on the title**, by the name of the place. It changes once the row of cards has come to rest, and not while it is swiped. The pieces of the seasons and of a hunt are shared.
+- **A piece ends, rests for 12 seconds and starts again.** An MP3 cannot promise a loop without a gap. After a hunt, the orchard's piece goes on where it was. One fades out and the next one in, over a second and a half. Music makes room for a voice and for a sitting dog.
 - **Without a net**, the service worker plays them from a cache of their own, which it fills after the first touch, as far as there is room. A new release keeps what has not changed. A release does not wait for them.
 
 At most six sounds play at once, and nine when one of them matters, such as a dog sitting down. A browser only allows sound after a touch, so the engine wakes at the first one. After a minute in the background it is made anew, because an iPhone's old one may stay silent. The switch on the side of an iPhone should silence it. If anything about sound fails, the game goes on without it. A voice can speak over a screen reader, because a page cannot know that one is on.
@@ -535,19 +539,19 @@ What it shows:
 - **The piglet is hard on a player who is slow to praise**, which the table cannot show, because it gives every companion the same score for the hunt. In 1,000 runs with the mornings really walked, the same learner, always taking seven seconds, won 78% with the piglet and 88% with Mudge. That is a script that finds every truffle, which people will not, so trust the direction more than the figures. One who took a second and a half won 86% and 88%. "Patient animals" in the settings takes the wait away.
 - **The Lifeline is not at 30% for a script that errs like a beginner.** It is at 95% for the first-timer. That says how hard those habits are punished, not how often people will have them.
 
-**The Bay of Plenty**, 120 orchards each, from `REPORT=1`. The players are in `tests/balance/bay.ts` and go by `known` alone. The money is what the orchard has earned back beyond all costs: for the tenth from below, the middle one and the tenth from above.
+**The Bay of Plenty**, 120 orchards each, from `REPORT=1`. The players are in `tests/balance/bay.ts` and go by `known` alone. They search a block that their tests gave up on only when no other is left. The money is what the orchard has earned back beyond all costs: for the tenth from below, the middle one and the tenth from above.
 
 | Player | Wins | In year | Earned back |
 |---|---|---|---|
-| Tests all blocks, acts on it, hires a dog | 91% | 8.1 | $1,000, $33,000, $70,000 |
-| The same, with a dog of their own | 100% | 7.6 | $25,000, $61,000, $110,000 |
-| Tests all, and replants four of the hopeless blocks | 87% | 8.3 | −$4,000, $32,000, $76,000 |
-| Learner: half the tests a year late, half as good at lessons, a dog of their own | 81% | 8.5 | −$9,000, $22,000, $56,000 |
-| Rescues all, tests nothing | 11% | 9.0 | −$49,000, −$27,000, $1,000 |
+| Tests all blocks, acts on it, hires a dog | 93% | 8.5 | $6,000, $33,000, $69,000 |
+| The same, with a dog of their own | 99% | 7.7 | $23,000, $62,000, $98,000 |
+| Tests all, and replants four of the hopeless blocks | 84% | 8.7 | −$5,000, $31,000, $71,000 |
+| Learner: half the tests a year late, half as good at lessons, a dog of their own | 80% | 9.0 | −$10,000, $20,000, $50,000 |
+| Rescues all, tests nothing | 11% | 9.9 | −$49,000, −$27,000, $1,000 |
 | Replants all, tests nothing | 0% | | |
 | Hunts and does nothing else, or does nothing at all | 0% | | |
 
-It lasts ten years after the first, as Gisborne does. Starting some blocks again comes out about even with leaving them, so neither is the wrong choice.
+It lasts ten years after the first, as Gisborne does. Starting four blocks again comes out about even with leaving them. More does not: six won 40% of 400 orchards, and eight 24%. Over 1,200 orchards four and none both earn back $31,000 on average, and win 84% and 88% of the time. By year 8 it would be 26% and 41%.
 
 **Does irrigation pay?** On hazel, yes, unless the summers are kind. This compares cash less all debts at the end, for the careful grower with and without it, over 2,400 other seeds:
 

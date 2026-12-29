@@ -31,7 +31,7 @@ export const PLACE_WORDS: Readonly<Record<PlaceId, PlaceWords>> = {
   gisborne: GISBORNE,
   plenty: {
     name: 'Bay of Plenty', problem: 'Old trees that nobody looked after', locked: 'Win at Gisborne once to open this gate',
-    opening: ['Nobody has ever found a truffle in this orchard in the Bay of Plenty. The trees are grown, and nobody wrote down what is on their roots.', 'Test them, block by block. Rescue what can be rescued, and leave the rest or start it again.'],
+    opening: ['Nobody has ever found a truffle in this orchard in the Bay of Plenty. The trees are grown, and nobody wrote down what is on their roots.', 'Test them, block by block. Rescue what can be rescued, and leave the rest, or start a few again.'],
     voice: 'plenty-letter',
     mags: ['Bay of Plenty. Somebody planted this, and somebody stopped coming.', 'The trees did not mind. The roots may have.', 'I walked it twice and learned nothing. It all looks the same from above.', 'The unsolved bit: how do you tell what is lost from what is only waiting?'],
     endings: {

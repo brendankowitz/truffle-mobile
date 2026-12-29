@@ -26,9 +26,11 @@ const isGame = async (page: Response): Promise<boolean> => (await page.clone().t
 const AT_ONCE = 3;
 /** A phone's storage can hang. After this long the net is asked as well, and whoever answers first is believed. If the net has failed too, it is waited for a little longer. */
 const HANGS_MS = 3000, DEAD_MS = 12_000;
+/** How long a release that is all here waits for the changed pictures of the places, under 2 MB each. That is enough on a fair line. On a slow one they go on coming beside it, and the page asks for the rest. */
+const PLACES_MS = 10_000;
 
 /** Nothing, where the storage hangs. */
-const within = <T>(work: Promise<T>): Promise<T | undefined> => Promise.race([work, new Promise<undefined>((late) => { setTimeout(late, HANGS_MS); })]);
+const within = <T>(work: Promise<T>, ms = HANGS_MS): Promise<T | undefined> => Promise.race([work, new Promise<undefined>((late) => { setTimeout(late, ms); })]);
 
 /** A recording, and whether it is on the phone now. */
 interface Heard { readonly answer: Response; readonly kept: boolean }
@@ -48,6 +50,8 @@ export class Keeper {
   readonly #coming = new Map<string, Promise<Heard>>();
 
   get version(): string { return this.#release.version; }
+  /** The places whose pictures are being fetched. */
+  readonly #keeping = new Map<string, Promise<void>>();
   constructor(scope: string, release: Release, caches: CacheStorage, fetcher: typeof fetch) {
     this.#scope = new URL(scope);
     this.#release = release;
@@ -85,15 +89,21 @@ export class Keeper {
       throw error;
     }
     // Whoever has been to a place has the changed pictures of it with the new release. Without them the release is still good.
-    for (const place of Object.keys(this.#release.places ?? {})) if (await this.#hasBeen(place)) await this.keepPlace(place);
+    await within(this.#fillPlaces().catch(() => undefined), PLACES_MS);
   }
+  async #fillPlaces(): Promise<void> { for (const place of Object.keys(this.#release.places ?? {})) if (await this.#hasBeen(place)) await this.keepPlace(place); }
   /** Whether anything of a place is kept, from this release or from the one before. */
   async #hasBeen(place: string): Promise<boolean> {
     if (!(await this.#caches.keys()).includes(this.#places)) return false;
     return (await (await this.#caches.open(this.#places)).keys()).some(({ url }) => url.startsWith(this.#url(`assets/${place}-`)));
   }
-  /** Fetches the pictures of a place that are not here yet, for playing there without a net. It stops at the first that cannot be had or kept. */
-  async keepPlace(place: string): Promise<void> {
+  /** Fetches the pictures of a place that are not here yet, for playing there without a net. It stops at the first that cannot be had or kept. Asked again meanwhile, it does not begin anew. */
+  keepPlace(place: string): Promise<void> {
+    const keeping = this.#keeping.get(place) ?? this.#keepPlace(place).finally(() => { this.#keeping.delete(place); });
+    this.#keeping.set(place, keeping);
+    return keeping;
+  }
+  async #keepPlace(place: string): Promise<void> {
     try {
       const cache = await this.#caches.open(this.#places), had = new Set((await cache.keys()).map(({ url }) => url)), files = Object.hasOwn(this.#release.places ?? {}, place) ? this.#release.places?.[place] : undefined;
       for (const [file, integrity] of Object.entries(files ?? {})) if (!had.has(this.#url(file))) await this.#keep(cache, file, integrity);
@@ -179,7 +189,7 @@ export class Keeper {
   /** Fetches the music and voices that are not here yet, but for those of a place where nobody has been, one after the other. It stops at the first that cannot be kept, or a full phone would fetch all the rest in vain at every start. */
   async keepSounds(): Promise<void> {
     const shut: string[] = [];
-    for (const place of Object.keys(this.#release.places ?? {})) if (!(await this.#hasBeen(place).catch(() => false))) shut.push(`sound/voice-${place}-`);
+    for (const place of Object.keys(this.#release.places ?? {})) if (!(await this.#hasBeen(place).catch(() => false))) shut.push(`sound/voice-${place}-`, `sound/music-${place}.`);
     for (const file of Object.keys(this.#release.sounds ?? {}).filter((one) => !shut.some((start) => one.startsWith(start)))) try { if (!(await this.#sound(file)).kept) return; } catch { /* The next start tries again. */ }
   }
 

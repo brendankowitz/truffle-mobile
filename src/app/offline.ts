@@ -74,8 +74,8 @@ export class Offline {
     const worker = this.#registration?.active ?? null;
     if (worker !== null && worker !== this.#told) { this.#told = worker; worker.postMessage('keep sounds'); }
   }
-  /** Has the worker fetch the pictures of a place that is open, so that it can be played without a net. */
-  keepPlace(place: string): void { this.#places.add(place); this.#keepPlaces(); }
+  /** Has the worker fetch the pictures of a place that is open, so that it can be played without a net. It is told each time, as it does not say whether it could, and it fetches only what is not here. */
+  keepPlace(place: string): void { this.#places.add(place); this.#toldOf?.places.delete(place); this.#keepPlaces(); }
   #keepPlaces(): void {
     const worker = this.#registration?.active ?? null;
     if (worker === null) return;

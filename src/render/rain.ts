@@ -7,12 +7,12 @@ import { GRASS, type Point } from './layout';
 export interface Surface extends Point { readonly w: number; readonly h: number; readonly round: number; /** Whether the rain comes down behind it too, as behind the header, which would else keep the whole page dry. */ readonly airy: boolean }
 /** What stands on the land, as an outline from left to right on the picture of the land: where it ends at the top, how far down the rain still hits it from above, and its foot. */
 export interface Stand { readonly from: number; readonly to: number; readonly top: (x: number) => number; readonly low: (x: number) => number; readonly foot: (x: number) => number }
-/** The land on the screen, and what stands on it, the nearest first. */
-export interface Ground extends Point { readonly scale: number; readonly stands: readonly Stand[] }
+/** The land on the screen, and what will stand on it so many seconds from now, the nearest first. Trees bend in the wind, and a drop has to meet them where they are when it lands. */
+export interface Ground extends Point { readonly scale: number; readonly stands: (ahead: number) => readonly Stand[] }
 /** The two kinds of rain, to be told apart at a glance: how many drops there are, how far each leans over its length, how long it is on the screen, how fast against the others, and how thick and strong its line is. */
 export interface Kind { readonly drops: number; readonly lean: number; readonly long: number; readonly pace: number; readonly width: number; readonly alpha: number }
 export const KINDS = { wet: { drops: 32, lean: 1.5, long: 15, pace: 0.8, width: 1.5, alpha: 0.54 }, storm: { drops: 90, lean: 14, long: 20, pace: 1, width: 1.6, alpha: 0.6 } } as const satisfies Readonly<Record<string, Kind>>;
-export interface Shower { readonly w: number; readonly h: number; readonly kind: Kind; readonly surfaces: readonly Surface[]; /** Null when the land is not to be seen. */ readonly ground: Ground | null }
+export interface Shower { readonly w: number; readonly h: number; readonly kind: Kind; readonly surfaces: readonly Surface[]; /** Null when the land is not to be seen. */ readonly ground: Ground | null; /** Which way the wind blows: to the right, or to the left. */ readonly wind: 1 | -1 }
 
 export type On = 'earth' | 'leaf' | 'edge';
 /** A drop: the line that is left of it, if any, whether it falls behind the land, and what it does where it landed, with `age` going from 0 to 1. */
@@ -24,6 +24,8 @@ const SPLASH = 0.3;
 const AIR = 40;
 /** The part of the rain that falls nearer than the land wherever it would come down, and so on what lies over the picture. */
 const NEAR = 0.24;
+/** How much further the rain of a storm leans at the height of a gust. */
+const GUST = 0.45;
 
 /** A chance between 0 and 1, the same each time it is asked. */
 const part = (...by: readonly number[]): number => createRng(by.reduce((seed, one) => mixSeed(seed, one), 31)).next();
@@ -37,10 +39,12 @@ function along(points: readonly (readonly [number, number])[]): (x: number) => n
 }
 type Line = readonly (readonly [number, number])[];
 const standOf = (top: Line, low: Line, foot: Line): Stand => ({ from: top[0]?.[0] ?? 0, to: top.at(-1)?.[0] ?? 0, top: along(top), low: along(low), foot: along(foot) });
-/** The part of a tree that the rain hits: the upper half of an oval in its box. */
-export function crownOf({ x, y, w, h }: Point & { readonly w: number; readonly h: number }): Stand {
-  const half = w / 2, up = h * 0.4, arch = (at: number): number => up * Math.sqrt(Math.max(0, 1 - ((at - x - half) / half) ** 2));
-  return { from: x + w * 0.04, to: x + w * 0.96, top: (at) => y + up - arch(at) * 0.94, low: () => y + up, foot: (at) => y + up + arch(at) };
+/** The part of a tree that the rain hits: the upper half of an oval in its box. It leans by an angle round its `root`, to the right when above 0, and the oval with it. */
+export function crownOf({ x, y, w, h }: Point & { readonly w: number; readonly h: number }, lean = 0, root = y + h): Stand {
+  const half = w / 2, up = h * 0.4, bend = Math.tan(lean), side = bend * (root - y - up), steep = (bend / half) ** 2 + 1 / up ** 2;
+  // Where the leaning oval ends above its middle there, and where below it. Upright, the two are as far away.
+  const arch = (at: number, way: 1 | -1): number => { const off = (at - x - half - side) / half, mid = (off * bend) / half; return Math.max(0, (way * mid + Math.sqrt(Math.max(0, mid * mid - steep * (off * off - 1)))) / steep); };
+  return { from: x + side + w * 0.04, to: x + side + w * 0.96, top: (at) => y + up - arch(at, 1) * 0.94, low: () => y + up, foot: (at) => y + up + arch(at, -1) };
 }
 
 const SHED = standOf([[-84, -103], [-74, -117], [-62, -116], [-34, -99]], [[-84, -101], [-55, -85], [-34, -98]], [[-84, -90], [-55, -72], [-34, -82]]);
@@ -75,27 +79,30 @@ export function meet({ x, y }: Point, stands: readonly Stand[]): (Point & { read
   return y < grass[0] ? 'sky' : y > grass[1] ? 'front' : { x, y, on: 'earth' };
 }
 
+/** How much of each end of an edge stays dry. A corner is so steep there that a drop from the side would splash in the air. */
+const STEEP = 3;
 /** How high the upper edge is there, along its round corners, or null beside it. */
 export function edgeAt({ x: left, y, w, round }: Surface, x: number): number | null {
-  if (x < left + 1 || x > left + w - 1) return null;
+  if (x < left + STEEP || x > left + w - STEEP) return null;
   const r = Math.min(round, w / 2), into = Math.max(0, left + r - x, x - (left + w - r));
   return y + r - Math.sqrt(Math.max(0, r * r - into * into));
 }
 
 /** Where a drop ends that is coming down, which stays the same until it has landed. */
-export interface Fall { readonly round: number; readonly shower: Shower; readonly lane: number; readonly end: number; readonly on: On | null; readonly far: boolean; /** Two for each speck of its splash. */ readonly chances: readonly number[] }
+export interface Fall { readonly round: number; readonly shower: Shower; readonly lane: number; /** How far it leans over its length, to the left when above 0. */ readonly lean: number; readonly end: number; readonly on: On | null; readonly far: boolean; /** Two for each speck of its splash. */ readonly chances: readonly number[] }
 
-/** Where a drop is to the side when its tip is that low. */
-const across = (lane: number, tip: number, { h, kind: { lean, long } }: Shower): number => lane - ((tip - long) / h) * lean * 3 - lean;
+/** Where a drop is to the side when its tip is that low. Halfway down it is in its lane, so that no side of the screen stays dry. */
+const across = (lane: number, lean: number, tip: number, { h, kind: { long } }: Shower): number => lane - ((tip - long) / h - 0.5) * lean * 3;
 
 /** What makes one splash unlike another. */
 export function chancesOf(seed: number): readonly number[] { const by = Math.floor(seed * 1e6); return [part(by, 0), part(by, 1), part(by, 2), part(by, 0, 1), part(by, 1, 1), part(by, 2, 1)]; }
 
-function fallOf(i: number, round: number, shower: Shower): Fall {
-  const { w, h, surfaces, ground } = shower, wide = w + 60;
+/** `until` is how many seconds it takes from now until its tip is that low. */
+function fallOf(i: number, round: number, shower: Shower, push: number, until: (tip: number) => number): Fall {
+  const { w, h, kind, surfaces, ground, wind } = shower, lean = -wind * kind.lean * (1 + GUST * push), wide = w + 60;
   // Each time it comes down elsewhere. All of them move on by as much, so they stay evenly strewn.
-  const lane = ((i * 89.3 + round * 0.382 * wide) % wide) - 30, xAt = (tip: number): number => across(lane, tip, shower), aimed = part(i, round, 1) * h;
-  const met = part(i, round, 2) < NEAR ? 'front' : ground === null ? 'sky' : meet({ x: (xAt(aimed) - ground.x) / ground.scale, y: (aimed - ground.y) / ground.scale }, ground.stands);
+  const lane = ((i * 89.3 + round * 0.382 * wide) % wide) - 30, xAt = (tip: number): number => across(lane, lean, tip, shower), aimed = part(i, round, 1) * h;
+  const met = part(i, round, 2) < NEAR ? 'front' : ground === null ? 'sky' : meet({ x: (xAt(aimed) - ground.x) / ground.scale, y: (aimed - ground.y) / ground.scale }, ground.stands(until(aimed)));
   let end = Infinity, on: On | null = null;
   if (met === 'sky' || met === 'front') {
     // What each surface below would stop, by where the drop gets to at that height.
@@ -107,15 +114,16 @@ function fallOf(i: number, round: number, shower: Shower): Fall {
     // Rain in the distance is gone behind the first thing that is lower than the land's back, and leaves nothing on it.
     else end = Math.min(Infinity, ...hits.filter(({ one }) => !one.airy).map(({ at }) => at));
   } else if (ground !== null) { end = ground.y + met.y * ground.scale; ({ on } = met); }
-  return { round, shower, lane, end, on, far: met === 'sky', chances: on === null ? [] : chancesOf(part(i, round, 4)) };
+  return { round, shower, lane, lean, end, on, far: met === 'sky', chances: on === null ? [] : chancesOf(part(i, round, 4)) };
 }
 
-/** One drop out of many. `falls` keeps what is known of each until it has landed, or until the shower is another one. */
-export function dropAt(i: number, time: number, shower: Shower, falls: Fall[] = []): Drop {
-  const { h, kind: { lean, long, pace } } = shower, tall = h + 2 * long, speed = (520 + (i % 7) * 60) * pace, run = ((i * 137.5) % h) + time * speed, round = Math.floor(run / tall), y = run - round * tall - long, was = falls[i];
-  const fall = was?.round === round && was.shower === shower ? was : (falls[i] = fallOf(i, round, shower)), { lane, end, on, far, chances } = fall;
-  const tip = y + long, x = across(lane, tip, shower) + lean, stop = Math.min(tip, end), age = (tip - end) / Math.min(SPLASH * speed, Math.max(1, h + 2 * long - end));
-  return { line: y >= end ? null : { x, y, tox: x - (lean * (stop - y)) / long, toy: stop }, far, splash: on === null || age < 0 || age >= 1 ? null : { x: across(lane, end, shower), y: end, on, age, chances } };
+/** One drop out of many. `falls` keeps what is known of each until it has landed, or until the shower is another one. `squall` is how hard a gust pushed so many seconds ago: a drop leans by the one that it set out in. */
+export function dropAt(i: number, time: number, shower: Shower, falls: Fall[] = [], squall: (ago: number) => number = () => 0): Drop {
+  const { h, kind: { long, pace } } = shower, tall = h + 2 * long, speed = (520 + (i % 7) * 60) * pace, run = ((i * 137.5) % h) + time * speed, round = Math.floor(run / tall), y = run - round * tall - long, tip = y + long, was = falls[i];
+  const fall = was?.round === round && was.shower === shower ? was : (falls[i] = fallOf(i, round, shower, squall(tip / speed), (low) => (low - tip) / speed)), { lane, lean, end, on, far, chances } = fall;
+  // Once it has landed its foot stays there, while the rest of the line comes in.
+  const stop = Math.min(tip, end), foot = across(lane, lean, stop, shower), age = (tip - end) / Math.min(SPLASH * speed, Math.max(1, h + 2 * long - end));
+  return { line: y >= end ? null : { x: foot + (lean * (stop - y)) / long, y, tox: foot, toy: stop }, far, splash: on === null || age < 0 || age >= 1 ? null : { x: foot, y: end, on, age, chances } };
 }
 
 /** The specks of a splash round the point where it landed: how far to the side, how high, and how big. They hop off and come down again. */
