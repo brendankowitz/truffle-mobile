@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CARDS } from './cards';
 import { FARM, seasonOf, THINGS, type Thing } from './content';
-import { canGraze, costOf, farmEnds, has, isGrown, jarsOf, NO_FARM, stormBill } from './farm';
+import { backAt, canGraze, costOf, farmEnds, has, isGrown, isSettled, jarsOf, NO_FARM, priceAt, stormBill } from './farm';
 import { newGame } from './newGame';
 import { marksOf, worthOf, type Marks } from './photo';
 import { isRun } from './saved';
@@ -42,6 +42,7 @@ describe('a place beside the orchard', () => {
   it('is changed only in a later spring, for half of what the old thing cost, and nothing for trees', () => {
     to(4); put('hives'); put('shelter', 1); expect(costOf(state, 0, 'sheep')).toBeNull(); to(5); expect(costOf(state, 0, 'sheep')).toBeNull(); to(8);
     expect([costOf(state, 0, 'sheep'), costOf(state, 0, null), costOf(state, 1, 'sheep'), costOf(state, 1, null)]).toEqual([150, -150, 300, 0]);
+    expect([isSettled(state, 0), backAt(state, 0), backAt(state, 1)]).toEqual([false, 150, 0]); state.cash = 0; expect([costOf(state, 0, 'sheep'), priceAt(state, 0, 'sheep')]).toEqual([null, 150]); state.cash = 1000;
     const { cash } = state; put('sheep'); expect(state.cash).toBe(cash - 150); expect([has(state, 'hives'), state.farm.boxes, state.farm.crowded]).toEqual([false, 0, false]);
   });
   it('keeps away the cards of other people’s bees and sheep', () => {
