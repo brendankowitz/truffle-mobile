@@ -463,6 +463,20 @@ for (const width of [320, 360]) test(`the title of every card keeps within it, w
   expect(await page.locator('[data-testid=card-0] b').evaluate((one, all) => all.filter((title) => { one.textContent = title; return one.scrollWidth > one.clientWidth; }), titles)).toEqual([]);
 });
 
+// Winter opens on the Kennel, and the other tabs have no row to spare for it.
+for (const large of [false, true]) for (const [width, height] of [[320, 568], [360, 560], [360, 640]] as const) test(`whoever has come by is said in every tab, and takes nothing for it: ${width}x${height}, ${large ? 'large' : 'plain'}`, async ({ page, browser, baseURL }) => {
+  const without = await browser.newPage({ viewport: { width, height }, hasTouch: true, isMobile: true, ...(baseURL === undefined ? {} : { baseURL }) }); await page.setViewportSize({ width, height });
+  const run = at('winter'), dock = async (on: Page): Promise<number | undefined> => (await on.locator('.dock').boundingBox())?.height, animal = page.locator('[data-testid=visitor], [data-testid=passing]');
+  run.cash = Math.max(run.cash, 1_000); run.wild.visit = null; await goOn(without, run, { settings: { ...newProfile().settings, large } });
+  const heights: Record<string, number | undefined> = {}; for (const its of ['Farm', 'Kennel', 'Bank'] as const) { await tab(without, its); await drawn(without); heights[its] = await dock(without); }
+  await without.close(); run.wild.visit = { kind: 'pukeko', seed: 21 }; await goOn(page, run, { settings: { ...newProfile().settings, large } });
+  for (const its of ['Farm', 'Kennel', 'Bank'] as const) {
+    await tab(page, its); await drawn(page); await expect(animal).toHaveCount(1); await expect(animal).toBeInViewport({ ratio: 0.99 }); expect(await dock(page), its).toBe(heights[its]);
+    const box = await animal.boundingBox(); expect(Math.min(box?.width ?? 0, box?.height ?? 0)).toBeGreaterThanOrEqual(44);
+  }
+  await touch(animal); await expect(page.locator(sheet('A pūkeko'))).toBeVisible();
+});
+
 // Under an opaque dock Chromium leaves out the wrong end of the canvas: a black band comes up under the header.
 for (const [name, moment] of [['work', 'young'], ['a morning', 'hunt']] as const) test(`the dock is a hair short of opaque: ${name}`, async ({ page }) => {
   await goOn(page, at(moment));
