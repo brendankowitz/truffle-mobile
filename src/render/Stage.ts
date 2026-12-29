@@ -15,14 +15,16 @@ import { Orchard, type Look } from './Orchard';
 if (loadTextures.config !== undefined) { loadTextures.config.preferWorkers = false; loadTextures.config.preferCreateImageBitmap = false; }
 
 export class Stage {
-  readonly #app: Application; readonly #art: Art; readonly #orchard: Orchard;
+  readonly #app: Application; #art: Art; #orchard: Orchard;
+  /** The place that was asked for last, and when the last change of places is over. */
+  #to: PlaceId; #moved: Promise<void> = Promise.resolve();
   #morning: Morning | null = null;
   /** Counts up whenever a morning is opened or closed, so that one whose pictures come too late is not shown. */
   #turn = 0;
   #room = { top: 0, bottom: 0, near: false };
   #fitted: () => void = () => undefined;
   private constructor(app: Application, art: Art) {
-    this.#app = app; this.#art = art; this.#orchard = new Orchard(art, Math.floor(Math.random() * 2 ** 31)); app.stage.addChild(this.#orchard.view);
+    this.#app = app; this.#art = art; this.#to = art.place; this.#orchard = new Orchard(art, Math.floor(Math.random() * 2 ** 31)); app.stage.addChild(this.#orchard.view);
     app.renderer.on('resize', () => { this.#fit(); });
     this.#fit();
   }
@@ -44,6 +46,26 @@ export class Stage {
   }
   /** Thirty pictures a second are plenty for trees, and spare the battery. A hunt gets them all. */
   rest(hidden: boolean): void { const { ticker } = this.#app; ticker.maxFPS = this.#morning === null ? 32 : 0; if (hidden) ticker.stop(); else ticker.start(); }
+  get place(): PlaceId { return this.#art.place; }
+  /**
+   * Shows another place, and frees the pictures of the one before. That one stays until the new one is all here, so that there is never
+   * a gap: both together take less than a hunt does, and there is no hunt then. Fails when the pictures cannot be had.
+   */
+  go(place: PlaceId, run: GameState | null): Promise<void> {
+    this.#to = place;
+    const move = this.#moved.then(() => this.#move(place, run));
+    this.#moved = move.catch(() => undefined);
+    return move;
+  }
+  async #move(place: PlaceId, run: GameState | null): Promise<void> {
+    if (place !== this.#to || place === this.#art.place) return;
+    const old = this.#art, art = await Art.load(() => undefined, skyOf(opensIn(run, this.#orchard.still)), place);
+    if (place !== this.#to) { await art.close(old); return; }
+    const { still, view } = this.#orchard;
+    this.#art = art; this.#orchard = new Orchard(art, Math.floor(Math.random() * 2 ** 31)); this.#orchard.still = still;
+    this.#app.stage.addChildAt(this.#orchard.view, 0); view.destroy({ children: true }); this.#fit();
+    await old.close(art);
+  }
   set still(still: boolean) { this.#orchard.still = still; if (this.#morning !== null) this.#morning.still = still; }
 
   /** The panels say how much of the screen they cover, and whether the blocks are there to be tapped. */

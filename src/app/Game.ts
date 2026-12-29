@@ -1,6 +1,6 @@
 /** Runs everything outside the interface: which screen is up, what is saved, what is held, and what is on the canvas. */
 import { isRecord, isWhole } from '@game/check';
-import { COSTS, GROUND, seasonOf, type Companion, type JobId, type Season, type Stock, type Tree, type Lifeline } from '@game/content';
+import { COSTS, GROUND, seasonOf, type Companion, type JobId, type PlaceId, type Season, type Stock, type Tree, type Lifeline } from '@game/content';
 import { findRate, NATURE, type Nature } from '@game/dog';
 import { expectedPh, cropOf } from '@game/ground';
 import { FIELD, newHunt, praise, pull, resultOf, stepHunt, type Hunt, type HuntEvent, type HuntSetup, type Spot } from '@game/hunt';
@@ -8,7 +8,7 @@ import { newGame } from '@game/newGame';
 import { mixSeed } from '@game/rng';
 import type { GameState, Way } from '@game/state';
 import { apply, billOf, canHunt, fits, HUNT_LABOUR, truffleCount, type Bill, type Command } from '@game/step';
-import { carryFrom, KEY, newProfile, openRun, parseProfile, runsOf, withFeats, withRun, type Profile, type ProfileStore, type Settings } from '@progress/profile';
+import { carryFrom, isOpen, KEY, newProfile, openRun, parseProfile, runsOf, withFeats, withRun, type Profile, type ProfileStore, type Settings } from '@progress/profile';
 import type { DogName } from '@render/art';
 import type { Look } from '@render/Orchard';
 import type { Stage } from '@render/Stage';
@@ -61,6 +61,10 @@ export class Game {
   /** Played by keys just now, and not by a finger or a mouse. */
   keys = false;
   /** It is back until the first picture after that has been drawn. */
+  /** The place whose card is looked at on the title, and the one that lies behind it: the same, unless that one is still locked. */
+  card: PlaceId; ground: PlaceId;
+  /** Whether the pictures of that ground are here. */
+  arrival: 'here' | 'coming' | 'missing' = 'here';
   graphics: 'fine' | 'lost' | 'back' = 'fine';
   /** Something that has just turned up in the Almanac. */
   fresh: string | null = null;
@@ -111,7 +115,7 @@ export class Game {
     this.#store = store;
     this.#seen = store.read();
     const { profile, writable } = parseProfile(this.#seen);
-    this.profile = profile; this.kept = writable; this.#untouched = isForeign(this.#seen);
+    this.profile = profile; this.kept = writable; this.card = this.ground = profile.place; this.#untouched = isForeign(this.#seen);
     this.#lessMotion.addEventListener('change', () => { this.#settle(); });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') this.#leave(); else { this.#sound.resume(); this.#stepBack(); } this.#changed(); this.#stage?.rest(document.visibilityState === 'hidden'); });
     window.addEventListener('pagehide', () => { this.#leave(); });
@@ -155,7 +159,7 @@ export class Game {
   }
   #go(screen: Screen): void { this.screen = screen; this.#changed(); }
   /** Takes what another tab has saved for the later game, also one that only a newer version can read, and goes back to the title. */
-  #take({ profile, writable }: ReturnType<typeof parseProfile>): void { this.kept = writable; if (!writable) this.#own = []; this.profile = writable ? profile : { ...profile, settings: this.profile.settings }; this.#settle(); if (this.screen === 'loading' || this.screen === 'failed') return; this.#letGo(); this.state = null; this.outing = null; this.#from = 'title'; this.#stage?.closeHunt(); this.#go('title'); }
+  #take({ profile, writable }: ReturnType<typeof parseProfile>): void { this.kept = writable; if (!writable) this.#own = []; this.profile = writable ? profile : { ...profile, settings: this.profile.settings }; this.#settle(); this.#travel(this.profile.place); if (this.screen === 'loading' || this.screen === 'failed') return; this.#letGo(); this.state = null; this.outing = null; this.#from = 'title'; this.#stage?.closeHunt(); this.#go('title'); }
   /** What there is in the store that this page does not hold. Nothing, when the browser has cleared or damaged it, or has lost the last writes: then what is played here is all there is. */
   #later(): string | null {
     const now = this.#store.read();
@@ -227,13 +231,14 @@ export class Game {
     if (this.#host === null) return;
     this.#go('loading');
     try {
-      const { Stage: Canvas } = await import('@render/Stage'), stage = await Canvas.create(this.#host, (done) => { this.loaded = done; this.#changed(); }, openRun(this.profile), this.calm, this.profile.place);
+      const { Stage: Canvas } = await import('@render/Stage'), stage = await Canvas.create(this.#host, (done) => { this.loaded = done; this.#changed(); }, this.profile.runs[this.ground] ?? null, this.calm, this.ground);
       this.#stage = stage;
       stage.onFrame((seconds) => { this.#frame(seconds); });
       stage.onGraphics((lost) => { this.graphics = lost ? 'lost' : 'back'; this.#letLead(); this.#pull.clear(); this.#owed = 0; this.#changed(); });
       stage.onFit(() => { if (this.focused !== null) this.#changed(); });
       stage.rest(false);
       this.#settle();
+      this.#travel(this.ground);
       this.title();
     } catch (error) { console.error(error); this.#go('failed'); }
   }
@@ -246,8 +251,22 @@ export class Game {
   #letGo(): void { this.held = null; this.chosen = null; this.below = false; this.way = null; this.selling = false; this.letter = false; this.firstEver = false; this.fresh = null; }
   /** Whoever goes there from a run that is over has closed its gate. Until then it stays in the save, to be looked at again. */
   title(): void { if (this.state?.phase === 'over') { this.state = null; this.profile = withRun(this.profile, null); } this.#save(); this.#show ??= showpiece(); this.#letGo(); this.state = null; this.#go('title'); }
-  begin(): void { this.state = newGame(freshSeed(), this.profile.carry, this.profile.place); this.profile = { ...this.profile, orchards: this.profile.orchards + 1 }; this.tab = 'ground'; this.letter = true; this.sound('season'); if (this.#save()) { this.#untouched = false; this.#go('play'); } }
+  /** Turns to the card of a place. The land behind follows, unless that place is locked. */
+  turnTo(place: PlaceId): void { if (place === this.card) return; if (isOpen(this.profile, place)) this.#travel(place); else this.card = place; this.sound('tap'); this.#changed(); }
+  /** Has the pictures of a place brought. Also for another try. */
+  #travel(place: PlaceId): void {
+    this.card = this.ground = place;
+    const stage = this.#stage, arrive = (arrival: 'here' | 'missing'): void => { if (this.ground === place && this.arrival === 'coming') { this.arrival = arrival; this.#changed(); } };
+    if (stage === null || (stage.place === place && this.arrival === 'here')) return;
+    this.arrival = 'coming';
+    stage.go(place, this.profile.runs[place] ?? null).then(() => { arrive('here'); }, () => { arrive('missing'); });
+  }
+  again(): void { this.#travel(this.ground); this.#changed(); }
+  /** Whether the place on the card can be walked into now. It is the open one from then on. */
+  #enter(): boolean { if (this.card !== this.ground || this.arrival !== 'here') return false; this.profile = { ...this.profile, place: this.card }; return true; }
+  begin(): void { if (!this.#enter()) return; this.state = newGame(freshSeed(), this.profile.carry, this.profile.place); this.profile = { ...this.profile, orchards: this.profile.orchards + 1 }; this.tab = 'ground'; this.letter = true; this.sound('season'); if (this.#save()) { this.#untouched = false; this.#go('play'); } }
   goOn(): void {
+    if (!this.#enter()) return;
     const run = openRun(this.profile);
     if (run === null) return;
     // A morning that was cut short is walked again.
@@ -266,7 +285,7 @@ export class Game {
     const { profile } = this;
     this.profile = newProfile();
     if (!this.#write() || this.#full) { this.profile = profile; return false; }
-    this.state = null; this.outing = null; this.#untouched = false;
+    this.state = null; this.outing = null; this.#untouched = false; this.#travel(this.profile.place);
     return true;
   }
 
@@ -450,8 +469,8 @@ export class Game {
       stage.drawHunt(outing.hunt, this.#lead, seconds);
       return;
     }
-    const state = this.screen === 'title' || this.state === null ? (openRun(this.profile) ?? this.#show) : this.state;
-    if (state !== null) { const playing = this.screen === 'play', look: Look = { below: playing && this.below, open: playing ? this.openBlocks : null, marked: playing ? (this.held?.blocks ?? []) : [], lime: playing && (this.held?.job === 'lime' || this.held?.job === 'top') ? this.held.job : null, chosen: playing ? this.chosen : null, searched: playing ? this.#marks(state) : new Map(), focused: playing ? this.focused : null, clues: !playing ? 'off' : this.way !== null ? 'plain' : 'seen', evening: playing && state.phase === 'evening', place: playing || this.state !== null ? 'work' : state === this.#show ? 'show' : 'title' }; this.#murmur(stage.drawOrchard(state, look, seconds), seconds); }
+    const state = this.screen === 'title' || this.state === null ? (this.profile.runs[this.ground] ?? this.#show) : this.state;
+    if (state !== null) { const playing = this.screen === 'play', look: Look = { away: this.screen === 'title', below: playing && this.below, open: playing ? this.openBlocks : null, marked: playing ? (this.held?.blocks ?? []) : [], lime: playing && (this.held?.job === 'lime' || this.held?.job === 'top') ? this.held.job : null, chosen: playing ? this.chosen : null, searched: playing ? this.#marks(state) : new Map(), focused: playing ? this.focused : null, clues: !playing ? 'off' : this.way !== null ? 'plain' : 'seen', evening: playing && state.phase === 'evening', place: playing || this.state !== null ? 'work' : state === this.#show ? 'show' : 'title' }; this.#murmur(stage.drawOrchard(state, look, seconds), seconds); }
   }
   /** Birds by day, crickets in summer, a far bell in winter, and now and then a string. */
   #murmur(season: Season, seconds: number): void {

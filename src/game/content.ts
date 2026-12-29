@@ -25,13 +25,16 @@ export interface Place {
   /** The seasons that the one great storm can come in. */
   readonly storms: readonly number[];
 }
+/** Ten orchard years, as in the ledgers of the design. */
+const GISBORNE = {
+  years: 11, goal: 20, cash: 40_000, loan: 30_000, ground: { ph: 6.0, spread: 0.25, water: 58 },
+  weather: { spring: [['fair', 0.6], ['wet', 0.9], ['storm', 1]], summer: [['dry', 0.3], ['fair', 0.72], ['wet', 1]], autumn: [['fair', 0.6], ['wet', 0.9], ['storm', 1]], winter: [['still', 0.5], ['frost', 0.75], ['wet', 1]] },
+  storms: [14, 15, 18, 19, 22],
+} as const satisfies Place;
 export const PLACES = {
-  /** Ten orchard years, as in the ledgers of the design. */
-  gisborne: {
-    years: 11, goal: 20, cash: 40_000, loan: 30_000, ground: { ph: 6.0, spread: 0.25, water: 58 },
-    weather: { spring: [['fair', 0.6], ['wet', 0.9], ['storm', 1]], summer: [['dry', 0.3], ['fair', 0.72], ['wet', 1]], autumn: [['fair', 0.6], ['wet', 0.9], ['storm', 1]], winter: [['still', 0.5], ['frost', 0.75], ['wet', 1]] },
-    storms: [14, 15, 18, 19, 22],
-  },
+  gisborne: GISBORNE,
+  /** It has no rules of its own yet, and plays as Gisborne does. */
+  plenty: GISBORNE,
 } as const satisfies Readonly<Record<string, Place>>;
 export type PlaceId = keyof typeof PLACES;
 export const PLACE_IDS = Object.keys(PLACES) as PlaceId[];

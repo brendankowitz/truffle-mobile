@@ -1,23 +1,9 @@
 /** The baked pictures: where they are, and how to place them. */
 import { Assets, Rectangle, Sprite, Texture } from 'pixi.js';
 import type { Companion, PlaceId } from '@game/content';
-import frames from '../../design/art/frames.json';
+import { FRAMES, kindOf } from './framed';
 import { Shelf } from './shelf';
 import { pictureOf, urlOf } from './urls';
-
-/** What a trimmed picture lost: where it lay in its frame, and how big that frame was. */
-const FRAMES = frames as unknown as Readonly<Record<string, readonly [number, number, number, number]>>;
-
-/** Pixels in a picture for one on the board, and the point that stands on the board's own. */
-interface Kind { readonly fine: number; readonly x: number; readonly y: number }
-const LAND: Kind = { fine: 2, x: 250, y: 236 }, TILE: Kind = { fine: 3, x: 46, y: 30 }, TREE: Kind = { fine: 3, x: 52, y: 82 }, HUNT: Kind = { fine: 3, x: 75, y: 150 };
-function kindOf(name: string): Kind {
-  if (/^(land|fence|irrigation)/.test(name)) return LAND;
-  if (/^(tile|brule)/.test(name)) return TILE;
-  if (name.startsWith('gate')) return { fine: 3, x: 75, y: 84 };
-  if (name.startsWith('roots')) return { fine: 4, x: 46, y: 38 };
-  return name.startsWith('hunt') ? HUNT : TREE;
-}
 
 export type Mood = 'trot' | 'sniff' | 'sit' | 'dig';
 export type DogName = Companion | 'biscotti';
@@ -33,7 +19,7 @@ export class Art {
   /** The sky of the season, and the walking sheet of whoever lives here. */
   readonly skies: Shelf; readonly walks: Shelf;
   /** Whose own pictures are taken, where there are any. All else here goes by the shared names. */
-  readonly #place: PlaceId;
+  readonly place: PlaceId;
   readonly #textures = new Map<string, Texture>();
   readonly #dogs = new Map<string, Texture>();
   /** The animal that was asked for last, or null once everybody is home, and the one whose hunt is here, with all its pictures. */
@@ -42,12 +28,22 @@ export class Art {
   #own: readonly string[] = [];
   /** Settles when no sheet is on its way any more, and when the last change of animals is over. */
   #coming: Promise<unknown> = Promise.resolve(); #changed: Promise<void> = Promise.resolve();
-  private constructor(place: PlaceId) { this.#place = place; this.skies = new Shelf(place); this.walks = new Shelf(place); }
+  private constructor(place: PlaceId) { this.place = place; this.skies = new Shelf(place); this.walks = new Shelf(place); }
   /** `sky` is what the first picture needs of the shelf. */
   static async load(progress: (done: number) => void, sky: readonly string[] = [], place: PlaceId = 'gisborne'): Promise<Art> {
     const art = new Art(place);
     await Promise.all([art.#fetch(FIRST, progress), art.skies.first(sky)]);
     return art;
+  }
+  /** Every address that it uses now. */
+  get #urls(): readonly string[] { return [...[...this.#textures.keys()].map((name) => this.#url(name)), ...this.skies.urls, ...this.walks.urls]; }
+  /** Frees everything that the other one does not use too. Nothing may draw it any more. */
+  async close(other: Art): Promise<void> {
+    this.home();
+    await this.#changed;
+    const kept = new Set(other.#urls), gone = [...this.#textures.keys()].map((name) => this.#url(name)).filter((url) => !kept.has(url));
+    this.#textures.clear();
+    await Promise.all([Assets.unload(gone), this.skies.close(kept), this.walks.close(kept)]);
   }
   /**
    * Fetches what a hunt with this animal needs, and frees the one before it: six animals at once are more than a phone has room
@@ -89,8 +85,8 @@ export class Art {
     let done = 0;
     await Promise.all(names.map(async (name) => { this.#textures.set(name, await Assets.load<Texture>(this.#url(name))); done += 1; progress(done / names.length); }));
   }
-  #url(name: string): string { return urlOf(pictureOf(this.#place, name)); }
-  #frame(name: string): readonly [number, number, number, number] { return FRAMES[pictureOf(this.#place, name)] ?? [0, 0, 1, 1]; }
+  #url(name: string): string { return urlOf(pictureOf(this.place, name)); }
+  #frame(name: string): readonly [number, number, number, number] { return FRAMES[pictureOf(this.place, name)] ?? [0, 0, 1, 1]; }
   texture(name: string): Texture { return this.#textures.get(name) ?? Texture.EMPTY; }
   /** Where a trimmed picture lay, and how big it was before. */
   frameOf(name: string): { readonly left: number; readonly top: number; readonly w: number; readonly h: number } { const [left, top, w, h] = this.#frame(name); return { left, top, w, h }; }

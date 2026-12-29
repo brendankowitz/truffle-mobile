@@ -160,7 +160,7 @@ describe('the version of a save', () => {
   // Written by the release that knew only Mudge.
   const old = JSON.parse(save1) as Omit<Profile, 'version'> & { version: number; run: GameState };
   /** What each save before version 4 is read as, with this run. */
-  const read = (save: typeof old, run: object | null): object => { const { run: before, ...rest } = save; expect(before).toBeTypeOf('object'); return { ...rest, version: 4, place: 'gisborne', runs: run === null ? {} : { gisborne: { ...run, place: 'gisborne' } }, feats: { gisborne: { bestKg: rest.bestKg, wins: rest.wins } } }; };
+  const read = (save: typeof old, run: object | null): object => { const { run: before, ...rest } = save; expect(before).toBeTypeOf('object'); return { ...rest, version: 5, place: 'gisborne', runs: run === null ? {} : { gisborne: { ...run, place: 'gisborne' } }, feats: { gisborne: { bestKg: rest.bestKg, wins: rest.wins } } }; };
 
   it('takes over a version 1 save unchanged, but for the borrowing and the harm of sour ground that it did not keep', () => {
     expect(old.version).toBe(1);
@@ -319,7 +319,7 @@ describe('the version of a save', () => {
       apply(state, command);
       if (state.phase === 'over') return;
       const text = JSON.stringify(withRun(profile, state));
-      expect(JSON.parse(text)).toHaveProperty('version', 4);
+      expect(JSON.parse(text)).toHaveProperty('version', 5);
       expect(openRun(parseProfile(text).profile)).toStrictEqual(state);
       saves += 1;
     }, first);
@@ -344,6 +344,6 @@ describe('the version of a save', () => {
     for (const version of [1, 0, 1.5, '2', null, undefined]) expect((runOf(version, state) as GameState).blocks[0]?.unsoured).toBeLessThan(85);
   });
   it('leaves a save of a later version alone', () => {
-    expect(parseProfile(JSON.stringify({ ...kept, version: 5 }))).toStrictEqual({ writable: false, profile: newProfile() });
+    expect(parseProfile(JSON.stringify({ ...kept, version: 6 }))).toStrictEqual({ writable: false, profile: newProfile() });
   });
 });

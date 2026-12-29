@@ -89,6 +89,8 @@ export class StageStub {
   static create(): Promise<StageStub> { return Promise.resolve(StageStub.last = new StageStub()); }
   still = false;
   onFrame = vi.fn(); onGraphics = vi.fn(); onFit = vi.fn(); rest = vi.fn(); room = vi.fn(); puff = vi.fn(); drawHunt = vi.fn(); drawOrchard = vi.fn(); closeHunt = vi.fn(); freeHunt = vi.fn();
+  place = 'gisborne';
+  go = vi.fn<(place: string, run: GameState | null) => Promise<void>>((place) => { this.place = place; return Promise.resolve(); });
   openHunt = vi.fn<(hunt: Hunt, tree: string, who: string, calm: boolean) => Promise<void>>(() => Promise.resolve());
   spotOf = vi.fn(() => null); toField = vi.fn(() => null); blockAt = vi.fn<() => number | null>(() => null);
 }

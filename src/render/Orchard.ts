@@ -1,16 +1,19 @@
 /** The orchard on its slab of earth. It reads the state and never changes it. */
 import { Container, Graphics, GraphicsContext, Rectangle, Sprite, Text, Texture } from 'pixi.js';
 import { ALONG, seasonOf, type Season } from '@game/content';
-import { ageOf, expectedPh } from '@game/ground';
+import { expectedPh } from '@game/ground';
 import type { Block, GameState } from '@game/state';
 import type { Art } from './art';
 import { Heavens } from './Heavens';
+import { sizeOf, tileOf } from './framed';
 import { BACK_TO_FRONT, fitOf, goesUnder, HALF, limeOn, placeOf, rootsOf, type Point, type Room } from './layout';
 import { Life, type Moment } from './life';
 import { Passing } from './Passing';
 
 /** What the player is doing with it. */
 export interface Look {
+  /** Whether only the sky and the hills are to be seen, as the land is on the cards of the title. */
+  readonly away: boolean;
   readonly below: boolean;
   /** The blocks that can be tapped now, or null when all can. */
   readonly open: readonly number[] | null;
@@ -30,7 +33,7 @@ export interface Look {
   readonly place: 'work' | 'title' | 'show';
 }
 export interface Spot extends Point { readonly up: number; readonly under: boolean }
-export const PLAIN: Look = { below: false, open: null, marked: [], lime: null, chosen: null, searched: new Map(), focused: null, clues: 'off', evening: false, place: 'work' };
+export const PLAIN: Look = { below: false, open: null, marked: [], lime: null, chosen: null, searched: new Map(), focused: null, clues: 'off', evening: false, place: 'work', away: false };
 const INK = 0x231b18, PAPER = 0xf4eedd, HAZE = 0xe8d5a8, OCHRE = 0xe0a030, LEAF = 0x4f7a3a;
 
 /** The outline of all the blocks together, a little wider than they are. */
@@ -60,15 +63,6 @@ const strewn = (dust: Graphics, id: number): void => {
 };
 interface Puff { readonly dot: Graphics; x: number; y: number; up: number; left: number }
 
-/** How big its trees are drawn: whips, bushes, young trees and full ones. */
-export function sizeOf(block: Block, season: number): number {
-  const age = ageOf(block, season) + (season % 4) / 4;
-  return age < 1.2 ? 0 : age < 3.4 ? 1 : age < 6.2 ? 2 : 3;
-}
-export function tileOf(block: Block, season: number): string | null {
-  if (block.tree !== null) return !block.tended && ageOf(block, season) >= 1 && season % 4 !== 0 && season % 4 !== 3 ? 'tile-weedy' : 'tile-planted';
-  return block.doses > 0 ? `tile-lime${Math.min(3, block.doses)}` : null;
-}
 
 /** The fence in front on either side of its gate, in two pictures, so that somebody can go between the posts: past the far one and behind the near one. It is cut where the lane in the middle comes out. */
 function halves(fence: Sprite): readonly [Sprite, Sprite] {
@@ -150,6 +144,7 @@ export class Orchard {
 
   /** Returns the season that is on the picture, which behind the title need not be the one of `state`. */
   draw(state: GameState, look: Look, seconds: number): Season {
+    this.#world.visible = !look.away;
     this.#time = this.still ? 0 : this.#time + seconds;
     // It stays away from blocks that are being picked, from the bare ground, and from the rings that somebody chooses by.
     const show = look.place === 'show', scene = { run: show ? null : state, title: look.place !== 'work', free: !this.#hunting && !look.below && look.open === null && look.marked.length === 0 && look.clues !== 'plain' };
