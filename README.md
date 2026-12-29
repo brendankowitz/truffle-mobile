@@ -64,15 +64,28 @@ flies. A setting keeps everything still.
 
 ## How far along it is
 
-One orchard, Gisborne, can be played from the first lime to the end of year 10. After that, "What the ground knew"
-shows your poorest block, and when you could have noticed. The next orchard starts with a little of what you had.
+Two orchards can be played. Gisborne begins with bare ground and runs to the end of year 10. After that, "What the ground
+knew" shows your poorest block, and when you could have noticed. The next orchard starts with a little of what you had.
+
+The Bay of Plenty opens after a win at Gisborne. Grown trees stand there already, and nobody knows what is on their
+roots. To win, earn back what the place has cost and pay the loan.
 
 ![Three screens. The market: 28.5 kg on the scales, sold for $23,744. Year 9 is won: the gate stands straight, and Ms Adaeze Okafor of the bank says that the loan is cleared in full. The end of another run: What the ground knew, where block A1 gave nothing because it was planted at pH 6.9, too sour.](docs/screenshots/harvest.jpg)
+
+## Something to look out for
+
+**Birds come by.** Now and then one sits by the edge of the orchard: a fantail, a kererū, or in the Bay of Plenty a weka.
+You may take one picture of it. The paper pays for a good one, and your best of each goes into the Almanac.
+
+**Three stars for each place** are for whoever wants more than the win. Early is for winning soon, Full for a great winter,
+and Small for winning with few blocks.
+
+![Three screens. Spring of year 9: grown hazels in full leaf, and a fantail on a branch at the edge of the land. The picture: the fantail close up with its tail spread, ticked for all four things that the paper pays for, $160 in all. The ledger: the stars Early and Full are won, and Small is out of reach for this run.](docs/screenshots/more.jpg)
 
 The Almanac has real facts about truffles. [The technical notes](docs/technical.md#the-almanacs-facts) list the source
 of each, and what could not be checked. The numbers in the game are made to play well, not to plan an orchard with.
 
-Other places, more trees and more ways to play are in [the design](docs/functional-design.md), but not in the game yet.
+More places, more trees and more ways to play are in [the design](docs/functional-design.md), but not in the game yet.
 
 After one visit it also plays without a connection, and it can go on the home screen. Saves stay on your phone.
 
