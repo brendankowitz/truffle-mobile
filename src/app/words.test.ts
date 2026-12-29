@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { PLACES } from '@game/content';
-import { newGame } from '@game/newGame';
+import { newBlock, newGame } from '@game/newGame';
 import type { GameState } from '@game/state';
 import { fits } from '@game/step';
 import { inBasket, kilos, limedOutWords, limeLeft, markOf, whyNot } from './words';
@@ -32,6 +32,10 @@ it('says why this block cannot be topped up, by the same rules as the game', () 
   const run = topped(6, [2, false], [1, true], [1, false], [0, true]), why = (id: number, state = run): string | null => { const block = state.blocks[id]; return block === undefined || fits(state, 'top', block) ? null : whyNot(state, 'top', block); };
   expect([0, 1, 2, 3, 4].map((id) => why(id))).toEqual(['Topped up twice this year. Lime on top sinks in slowly. Again in spring', 'Limed this season. Lime on top sinks in slowly, so once a season', null, 'Limed this season. Again next season', 'Nothing is planted here']);
   expect(why(0, topped(7, [0, true])), 'planted over the lime, in winter').toBe('Limed this season. Again in spring');
+});
+it('says that a block has had all its lime from the third dressing on, also in the season of it', () => {
+  const run = topped(2), why = (doses: number, limed: boolean): string => { const block = { ...newBlock(run, 0), doses, limed }; return fits(run, 'lime', block) ? '' : whyNot(run, 'lime', block); };
+  expect([why(2, true), why(3, true), why(3, false), why(2, false)]).toEqual(['Limed this season. One dressing a season', 'This block has had all its lime', 'This block has had all its lime', '']);
 });
 it('promises no spring in the last year, for none comes', () => {
   const run = topped(42, [2, false], [1, true], [0, true]), last = topped(43, [2, false], [1, true], [0, true]), why = (state: GameState, id: number): string => { const block = state.blocks[id]; return block === undefined ? '' : whyNot(state, 'top', block); };

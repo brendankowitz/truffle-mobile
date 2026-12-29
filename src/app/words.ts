@@ -62,10 +62,10 @@ export function limeLeft(job: JobId, block: Block, season: number): string {
   return of === 0 ? '' : `${left} of ${of} ${job === 'top' ? 'top-ups left this year' : 'dressings left'}`;
 }
 /** Why a job cannot be done on a block. It goes by the same rules as `fits`, and says nothing that the player has not been told. */
-export function whyNot({ place, season }: Pick<GameState, 'place' | 'season'>, job: JobId, { tree, limed, topped, known }: Block): string {
+export function whyNot({ place, season }: Pick<GameState, 'place' | 'season'>, job: JobId, { tree, doses, topped, known }: Block): string {
   if (tree === null && job !== 'lime' && job !== 'plant' && job !== 'soil') return 'Nothing is planted here';
   switch (job) {
-    case 'lime': return tree !== null ? 'Planted already. Only top-ups from here on' : limed ? 'Limed this season. One dressing a season' : 'This block has had all its lime';
+    case 'lime': return tree !== null ? 'Planted already. Only top-ups from here on' : doses >= GROUND.doses ? 'This block has had all its lime' : 'Limed this season. One dressing a season';
     case 'top': return topped >= GROUND.topUps ? `Topped up twice this year. Lime on top sinks in slowly${springComes({ place, season }) ? '. Again in spring' : ''}` : `Limed this season${topped > 0 ? '. Lime on top sinks in slowly, so once a season' : seasonOf(season) !== 'winter' ? '. Again next season' : springComes({ place, season }) ? '. Again in spring' : ''}`;
     case 'plant': return tree !== null ? 'Trees stand here already' : 'Too hot to plant in summer';
     case 'soil': return 'Tested this season already';

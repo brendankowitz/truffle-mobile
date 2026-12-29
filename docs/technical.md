@@ -74,7 +74,7 @@ The labels of the three events are the design's: the pigs are true, the wrong tr
 
 ## Technology
 
-TypeScript, PixiJS 8 and React, built by Vite, as in [Fractured Alliance](https://github.com/brendankowitz/fracturedalliance-mobile). The game is a web page that can go on the home screen. The rules on layers, the service worker, the sound engine and the workflows come from there too.
+TypeScript, PixiJS 8 and React, built by Vite, as in [Fractured Alliance](https://github.com/brendankowitz/fracturedalliance-mobile). The game is a web page that can go on the home screen, and the same build goes into an app for iPhones. The rules on layers, the service worker, the sound engine and the workflows come from there too.
 
 | Layer | Rule | Why |
 |---|---|---|
@@ -159,7 +159,7 @@ A dressing before planting adds 0.6, a top-up 0.3, and rain takes 0.013 a season
 
 The shares below 8.3 and what lime adds are the design's. The rest is the game's own, without a source: how fast rain takes the lime away, that roots shrink in sour ground, and the loss above 8.3, which is there so that lime can be overdone. The source for the Almanac gives no figure for that loss.
 
-While lime is held, each block that kind may go on shows how many of its dressings are left: a filled dot can still be had, a ring cannot. A season takes lime once, so late in the year there may be fewer than two left. Blocks limed this season lie dusted until the season ends. The line on a block's card is drawn from `known` and `expectedPh`, never from the true pH, and is left out on low screens with large text.
+While lime is held, each block that kind may go on shows how many of its dressings are left: a filled dot can still be had, a ring cannot. A season takes lime once, so late in the year there may be fewer than two left. Blocks limed this season lie dusted until the season ends. The line on a block's card is drawn from `known` and `expectedPh`, never from the true pH, and on low screens with large text it is only read out, not drawn.
 
 ### What the replay tells
 
@@ -365,7 +365,17 @@ Which place is open belongs to the profile (`place`), and a run knows its own. T
 
 If a published worker is ever broken, set `RETIRED` in `worker.ts` to `true` and publish. It then deletes the caches and takes itself away. `sw.js` must never vanish from the site, because a phone that finds none keeps the old one.
 
-If a published release breaks, "Try again" on the error page drops the worker and the caches and loads the newest one, but only after the net has answered. That code is in `index.html`, so it works even when the game's own does not. The game's address with `?fresh` at the end does the same. Neither touches the save.
+If a published release breaks, "Try again" on the error page drops the worker and the caches and loads the newest one, but only after the net has answered. That code is in `index.html`, so it works even when the game's own does not. The game's address with `?fresh` at the end does the same. Neither touches the save. In the app for iPhones there is no newer one to load.
+
+### In the app for iPhones
+
+Capacitor wraps the same build as an app, and `isWrapped` in `src/app/wrapped.ts` tells whether the game runs in it.
+
+- **It carries its own files.** It has no service worker and never fetches a newer release. Only an update of the app brings one.
+- **"Try again" starts the same release anew.** So the error page speaks of an update of the app before it offers to clear the save, and a save from a newer version asks for an update too.
+- **Recordings come without a status.** Capacitor hands sound files over so, and it reads as 0. `Recordings.ts` takes that for an answer, and what is no sound fails when it is unpacked.
+
+**Not tried on a real iPhone yet:** any of this.
 
 ## How the art is made
 
