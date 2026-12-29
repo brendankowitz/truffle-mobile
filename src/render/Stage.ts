@@ -22,6 +22,8 @@ export class Stage {
   readonly #app: Application; #art: Art; #orchard: Orchard;
   /** The place that was asked for last, and when the last change of places is over. */
   #to: PlaceId; #moved: Promise<void> = Promise.resolve();
+  /** Settles when the pictures of a place that was left are gone. That can take as long as one of them is still on its way. */
+  #gone: Promise<void> = Promise.resolve();
   #morning: Morning | null = null;
   /** Counts up whenever a morning is opened or closed, so that one whose pictures come too late is not shown. */
   #turn = 0;
@@ -53,22 +55,24 @@ export class Stage {
   get place(): PlaceId { return this.#art.place; }
   /**
    * Shows another place, and frees the pictures of the one before. That one stays until the new one is all here, so that there is never
-   * a gap: both together take less than a hunt does, and there is no hunt then. Fails when the pictures cannot be had.
+   * a gap: both together take less than a hunt does. Back to the place that is on it goes at once, however long the other pictures take. Those
+   * are given back when they do come, or shown if that place is asked for again by then. Fails when the pictures cannot be had.
    */
   go(place: PlaceId, run: GameState | null): Promise<void> {
     this.#to = place;
+    if (place === this.#art.place) return Promise.resolve();
     const move = this.#moved.then(() => this.#move(place, run));
-    this.#moved = move.catch(() => undefined);
+    this.#moved = move.catch(() => undefined).then(() => this.#gone).catch(() => undefined);
     return move;
   }
   async #move(place: PlaceId, run: GameState | null): Promise<void> {
     if (place !== this.#to || place === this.#art.place) return;
     const old = this.#art, art = await Art.load(() => undefined, skyOf(opensIn(run, this.#orchard.still)), place, landOf(run), () => this.#art);
-    if (place !== this.#to) { await art.close(() => this.#art); return; }
+    if (place !== this.#to) { this.#gone = art.close(() => this.#art); return; }
     const { still, view } = this.#orchard;
     this.#art = art; this.#orchard = new Orchard(art, Math.floor(Math.random() * 2 ** 31)); this.#orchard.still = still;
     this.#app.stage.addChildAt(this.#orchard.view, 0); view.destroy({ children: true }); this.#fit();
-    await old.close(() => this.#art);
+    this.#gone = old.close(() => this.#art);
   }
   set still(still: boolean) { this.#orchard.still = still; if (this.#morning !== null) this.#morning.still = still; }
 
