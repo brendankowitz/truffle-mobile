@@ -50,6 +50,10 @@ it('fades from one place to the next, and goes on where it was', async () => {
   expect(heard()).toEqual(['sound/music-warm.mp3?v=1', 'sound/music-hunt.mp3?v=1', 'sound/music-warm.mp3?v=1']);
   expect(context.sources[2]?.start).toHaveBeenCalledWith(150, 20);
 });
+it('comes in softly wherever it goes, also from the beginning of a piece, and not after a rest', async () => {
+  sound.play('hunt'); await settle(); expect(context.gains[1]?.gain.goals).toEqual([[0, 100], [1, 101.5]]);
+  context.currentTime = 160; context.sources[0]?.onended?.(); expect(context.gains[2]?.gain.goals).toEqual([[0, 172], [1, 172.05]]);
+});
 it('falls silent in a place that has no music, which leaves room for the plucked strings, and goes on afterwards', async () => {
   sound.play('warm'); await settle();
   context.currentTime = 120; sound.play('title'); await settle();
