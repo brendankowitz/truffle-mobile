@@ -18,6 +18,17 @@ if (loadTextures.config !== undefined) { loadTextures.config.preferWorkers = fal
 
 /** The land that the first picture needs beside the usual ones. */
 const landOf = (run: GameState | null): readonly string[] => (run !== null && isWild(run) ? [wildLand(seasonOf(run.season))] : []);
+/** Gives a place's pictures back. Nobody waits for this, as one that is still on its way may hang. */
+const leave = (art: Art): void => { art.close().catch((error: unknown) => { console.error(error); }); };
+/** What `load` brings, or a failure once no picture has come for `patience`. What comes after that is given back. */
+function unlessStuck(load: (progress: (done: number) => void) => Promise<Art>, progress: (done: number) => void, patience: number): Promise<Art> {
+  return new Promise((yes, no) => {
+    let stuck = false, clock: ReturnType<typeof setTimeout> | undefined;
+    const wait = (): void => { clearTimeout(clock); clock = setTimeout(() => { stuck = true; no(new Error('No picture has come for too long')); }, patience); };
+    wait();
+    load((done) => { if (!stuck) { wait(); progress(done); } }).finally(() => { clearTimeout(clock); }).then((art) => { if (stuck) leave(art); else yes(art); }, no);
+  });
+}
 export class Stage {
   readonly #app: Application; #art: Art; #orchard: Orchard;
   /** The place that was asked for last, and when the last change of places is over. */
@@ -32,13 +43,14 @@ export class Stage {
     app.renderer.on('resize', () => { this.#fit(); });
     this.#fit();
   }
-  /** `run` is what lies behind the title at first, or null for the show, and `still` whether nothing may move there. */
-  static async create(host: HTMLElement, progress: (done: number) => void, run: GameState | null, still: boolean, place: PlaceId): Promise<Stage> {
+  /** `run` is what lies behind the title at first, or null for the show, and `still` whether nothing may move there. With a `patience`, in milliseconds, it fails when the pictures stand still for so long. */
+  static async create(host: HTMLElement, progress: (done: number) => void, run: GameState | null, still: boolean, place: PlaceId, patience?: number): Promise<Stage> {
     const app = new Application();
     // Past 2 the eye gains nothing and the phone gets hot.
     await app.init({ resizeTo: host, background: 0xe9dfc4, antialias: true, autoDensity: true, preference: 'webgl', resolution: Math.min(2, window.devicePixelRatio) });
+    const load = (tell: (done: number) => void): Promise<Art> => Art.load(tell, skyOf(opensIn(run, still)), place, landOf(run));
     let art: Art;
-    try { await document.fonts.load('900 20px Vollkorn'); art = await Art.load(progress, skyOf(opensIn(run, still)), place, landOf(run)); } catch (error) { app.destroy(); throw error; }
+    try { await document.fonts.load('900 20px Vollkorn'); art = await (patience === undefined ? load(progress) : unlessStuck(load, progress, patience)); } catch (error) { app.destroy(); throw error; }
     app.canvas.setAttribute('aria-hidden', 'true');
     host.appendChild(app.canvas);
     return new Stage(app, art);
@@ -66,14 +78,12 @@ export class Stage {
   async #move(place: PlaceId, run: GameState | null): Promise<void> {
     if (place !== this.#to || place === this.#art.place) return;
     const old = this.#art, art = await Art.load(() => undefined, skyOf(opensIn(run, this.#orchard.still)), place, landOf(run));
-    if (place !== this.#to) { this.#leave(art); return; }
+    if (place !== this.#to) { leave(art); return; }
     const { still, view } = this.#orchard;
     this.#art = art; this.#orchard = new Orchard(art, Math.floor(Math.random() * 2 ** 31)); this.#orchard.still = still;
     this.#app.stage.addChildAt(this.#orchard.view, 0); view.destroy({ children: true }); this.#fit();
-    this.#leave(old);
+    leave(old);
   }
-  /** Nobody waits for this, as a picture that is still on its way may hang. */
-  #leave(art: Art): void { art.close().catch((error: unknown) => { console.error(error); }); }
   set still(still: boolean) { this.#orchard.still = still; if (this.#morning !== null) this.#morning.still = still; }
 
   /** The panels say how much of the screen they cover, and whether the blocks are there to be tapped. */
