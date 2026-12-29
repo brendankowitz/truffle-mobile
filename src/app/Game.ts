@@ -37,7 +37,7 @@ export interface Outing { readonly hunt: Hunt; readonly lesson: boolean; readonl
 const TICK = 1 / 30, LESS_MOTION = '(prefers-reduced-motion: reduce)';
 /** How long the first pictures of another place may stand still before Gisborne comes up without them. All of them are 1.4 MB, so a line of 1.2 Mbit/s would bring even the whole lot in that time. It is counted from the last that came, so that a slower one is not cut off either while they trickle in. */
 const STUCK_MS = 10_000;
-/** On the title a song is fetched only where somebody stays this long. */
+/** On the title a song is made ready to play only where somebody stays this long. The service worker keeps those of the open places anyway, for playing without a net. */
 const LEAFING_MS = 300;
 /** The keys that the game can be played with. Any other is no sign that somebody does. */
 const PLAYS: readonly string[] = ['Tab', 'Enter', ' ', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
