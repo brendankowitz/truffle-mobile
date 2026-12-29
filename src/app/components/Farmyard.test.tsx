@@ -64,7 +64,7 @@ it('asks again in another run, and puts nothing off that was answered', async ()
 });
 it('ends a season whatever is asked', async () => { const { run } = await at(5, (state) => { hives(state); state.farm.frames = [...RIPE]; }); expect(screen.getByTestId('asks')).toBeVisible(); tap('end'); expect(run().phase).not.toBe('work'); });
 it('shows and says of every frame whether it is ripe, and takes what was taken', async () => {
-  const { run } = await at(5, (state) => { hives(state); state.farm.frames = [...RIPE]; }); tap('asks'); expect(screen.getByTestId('harvest')).toBeDisabled();
+  const { run } = await at(5, (state) => { hives(state); state.farm.frames = [...RIPE]; }); tap('asks');
   RIPE.forEach((ripe, i) => {
     tap(`frame-${i}`); expect(screen.getByTestId('frame-says')).toHaveTextContent(FRAME_WORDS[ripe ? 'ripe' : 'open']);
     const open = [...screen.getByTestId('lifted').querySelectorAll('circle')].filter((cell) => cell.getAttribute('fill') === '#7a3d12').length; expect(open / 60 < 0.2).toBe(ripe);
@@ -72,6 +72,12 @@ it('shows and says of every frame whether it is ripe, and takes what was taken',
   });
   expect(run().farm.taken).toBeNull(); tap('harvest'); expect(run().farm.taken).toEqual({ ripe: 5, open: 0 }); expect(screen.getByTestId('taken')).toHaveTextContent('5 ripe frames');
   tap('farm-back'); expect(screen.queryByRole('dialog')).toBeNull();
+});
+it('closes with all eight left to the bees, by a second tap, and says so', async () => {
+  const { run } = await at(5, (state) => { hives(state); state.farm.frames = [...RIPE]; }); tap('asks'); const button = screen.getByTestId('harvest');
+  expect(button).toBeEnabled(); expect(button).toHaveTextContent('0 frames for you, 8 for the bees'); tap('harvest'); expect(run().farm.taken).toBeNull(); expect(button).toHaveTextContent('No honey this year?');
+  tap('harvest'); expect(run().farm.taken).toEqual({ ripe: 0, open: 0 }); expect(screen.getByTestId('taken')).toHaveTextContent('left all of it to the bees'); tap('farm-back');
+  tap('end'); expect(run().farm).toMatchObject({ jars: 0, tired: false });
 });
 it('takes by a stroke upwards, leaves by one downwards, and asks before the bees go short', async () => {
   const { run } = await at(5, (state) => { hives(state); state.farm.frames = [...RIPE]; }); tap('asks');
