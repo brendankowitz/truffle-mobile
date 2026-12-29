@@ -116,7 +116,7 @@ export class Orchard {
     // A silhouette in one ink: a dot, and wings that are bumps on it. Behind the cloud a pale haze, without which dark ground would swallow it.
     const fly = new GraphicsContext().ellipse(-1.3, 0.3, 1.1, 0.75).ellipse(1.3, 0.3, 1.1, 0.75).ellipse(0, 0, 1.35, 1.85).fill(GNAT), haze = new GraphicsContext();
     for (const part of [1.4, 1.25, 1.1, 0.95, 0.8, 0.65]) haze.ellipse(0, 0, CLOUD.w * part, CLOUD.h * part).fill({ color: HAZE, alpha: 0.07 });
-    const floor = new Container(), trees = new Container(), marks = new Container(), swarms = new Container(), labels = new Container();
+    const floor = new Container(), trees = new Container(), marks = new Container(), signs = new Container(), swarms = new Container(), labels = new Container();
     for (const id of BACK_TO_FRONT) {
       const at = placeOf(id), tile = new Sprite(), ring = art.sprite('brule'), roots = art.sprite('roots-0'), rival = art.sprite('roots-1'), tree = new Sprite(), gone = new Sprite(), stand = new Container(), bare = new Graphics(), mark = new Graphics(), dust = new Graphics(), pips = new Graphics(), flies = new Container(), top = new Container(), base = new Container();
       const style = { fontFamily: 'Vollkorn', fontWeight: '900', fontSize: 34, fill: PAPER, stroke: { color: INK, width: 8, join: 'round' }, align: 'center' } as const, words = new Text({ text: '', style }), kg = new Text({ text: '', style }), done = new Container(), tick = new Graphics();
@@ -129,7 +129,7 @@ export class Orchard {
       for (let i = 0; i < GNATS; i += 1) { const one = new Graphics(fly); one.scale.set([0.62, 0.77, 0.92][i % 3] ?? 1); one.rotation = i * 2.4; flies.addChild(one); }
       swarm(flies, 0, id);
       gone.visible = false; stand.addChild(gone, tree); stand.position.copyFrom(at); trees.addChild(stand);
-      top.addChild(bare, mark); top.position.copyFrom(at); marks.addChild(top);
+      top.addChild(bare); top.position.copyFrom(at); marks.addChild(top); mark.position.copyFrom(at); mark.label = `mark-${id}`; signs.addChild(mark);
       // Over the middle of the block, and a little up, where what lies behind is lighter.
       flies.position.set(at.x, at.y - CLOUD.up); swarms.addChild(flies);
       this.#plots[id] = { at: top, tile, ring, stand, tree, gone, roots, rival, words, done, kg, tick, bare, mark, dust, pips, flies, shown: '' };
@@ -138,7 +138,7 @@ export class Orchard {
     this.#passing = new Passing(art, trees);
     this.#beside = new Beside(art);
     const { shadows, air, front } = this.#passing;
-    this.#world.addChild(this.#land, this.#oldLand, this.#shade, this.#pipes, this.#passing.clouds, this.#passing.back, back, floor, trees, shadows, marks, far, this.#passing.gate, near, this.#leaf, this.#beside.view, this.#gate, front, air, this.#puffLayer, swarms, labels);
+    this.#world.addChild(this.#land, this.#oldLand, this.#shade, this.#pipes, this.#passing.clouds, this.#passing.back, back, floor, trees, shadows, marks, far, this.#passing.gate, near, this.#leaf, this.#beside.view, signs, this.#gate, front, air, this.#puffLayer, swarms, labels);
     this.view.addChild(this.#heavens.view, this.#distance, this.#world, this.#weather);
     this.#lit = [this.#heavens.view, this.#land, this.#oldLand, this.#pipes, this.#passing.clouds, this.#passing.back, ...this.#fence, floor, trees, this.#beside.view, this.#passing.gate, this.#gate, front, air];
     // Not only the ticker draws: a canvas of another size is drawn at once.
@@ -186,7 +186,7 @@ export class Orchard {
     this.#passing.draw(moment, this.#room, this.#heavens.crest, this.#hunting ? null : (moment.show?.who ?? state.dog?.name ?? null), look.below, seconds);
     this.#lean = moment.lean;
     for (const block of state.blocks) this.#plot(state, block, look, moment);
-    this.#beside.draw(state, { shown: look.place === 'work', below: look.below, still: this.still, time: this.#time });
+    this.#beside.draw(state, { shown: look.place === 'work', faint: look.below || look.open !== null || look.chosen !== null, still: this.still, time: this.#time });
     this.#fly(seconds);
     this.#rain(state, look, moment);
     return season;

@@ -19,7 +19,7 @@ function pegs(): Graphics {
 interface Spot { readonly all: Container; readonly thing: Sprite; readonly pegs: Graphics; readonly sheep: readonly Sprite[]; readonly bees: Graphics }
 const pictureOf = (state: GameState, what: Thing): string => (what === 'hives' ? `farm-hive-${state.farm.boxes}` : what === 'sheep' ? 'farm-trough' : `farm-shelter-${isGrown(state) ? 'grown' : 'young'}`);
 export class Beside {
-  readonly view = new Container();
+  readonly view = new Container({ label: 'beside' });
   readonly #art: Art; readonly #spots: readonly Spot[];
   constructor(art: Art) {
     this.#art = art;
@@ -27,8 +27,8 @@ export class Beside {
     // The nearest is drawn last.
     this.view.addChild(...this.#spots.map(({ all }) => all).reverse());
   }
-  draw(state: GameState, { shown, below, still, time }: { readonly shown: boolean; readonly below: boolean; readonly still: boolean; readonly time: number }): void {
-    this.view.visible = shown; this.view.alpha = below ? 0.35 : 1;
+  draw(state: GameState, { shown, faint, still, time }: { readonly shown: boolean; /** While somebody looks at the blocks themselves, some of which lie behind it. */ readonly faint: boolean; readonly still: boolean; readonly time: number }): void {
+    this.view.visible = shown; this.view.alpha = faint ? 0.35 : 1;
     if (!shown) return;
     const { places, jars } = state.farm, goods = jars > 0 || Object.keys(state.wild.photos).length > 0;
     this.#spots.forEach(({ thing, pegs, sheep, bees }, i) => {
