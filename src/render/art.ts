@@ -1,23 +1,9 @@
 /** The baked pictures: where they are, and how to place them. */
 import { Assets, Rectangle, Sprite, Texture } from 'pixi.js';
-import type { Companion } from '@game/content';
-import frames from '../../design/art/frames.json';
+import type { Companion, PlaceId } from '@game/content';
+import { FRAMES, kindOf } from './framed';
 import { Shelf } from './shelf';
-import { urlOf } from './urls';
-
-/** What a trimmed picture lost: where it lay in its frame, and how big that frame was. */
-const FRAMES = frames as unknown as Readonly<Record<string, readonly [number, number, number, number]>>;
-
-/** Pixels in a picture for one on the board, and the point that stands on the board's own. */
-interface Kind { readonly fine: number; readonly x: number; readonly y: number }
-const LAND: Kind = { fine: 2, x: 250, y: 236 }, TILE: Kind = { fine: 3, x: 46, y: 30 }, TREE: Kind = { fine: 3, x: 52, y: 82 }, HUNT: Kind = { fine: 3, x: 75, y: 150 };
-function kindOf(name: string): Kind {
-  if (/^(land|fence|irrigation)/.test(name)) return LAND;
-  if (/^(tile|brule)/.test(name)) return TILE;
-  if (name.startsWith('gate')) return { fine: 3, x: 75, y: 84 };
-  if (name.startsWith('roots')) return { fine: 4, x: 46, y: 38 };
-  return name.startsWith('hunt') ? HUNT : TREE;
-}
+import { pictureOf, urlOf } from './urls';
 
 export type Mood = 'trot' | 'sniff' | 'sit' | 'dig';
 export type DogName = Companion | 'biscotti';
@@ -26,12 +12,18 @@ const DOG_PIXELS = 208;
 
 /** The faces, icons and dogs' portraits are for the panels, which fetch them as pages do. The rows and the dog of a hunt come when there is one, and skies and walks by the shelf. */
 const FIRST = Object.keys(FRAMES).filter((name) => /^(land|fence|irrigation|tile|brule|gate|roots|hazel|oak|cloud|petal|leaf|butterfly)/.test(name));
+/** And what a place has of its own that has no counterpart among those. Its land as it was found is on a shelf, as it is large and goes for good. */
+const ownOf = (place: PlaceId): string[] => Object.keys(FRAMES).filter((name) => name.startsWith(`${place}-`)).map((name) => name.slice(place.length + 1)).filter((name) => /^(tile-old|old-)/.test(name));
 const ROWS = Object.keys(FRAMES).filter((name) => name.startsWith('hunt'));
 const huntOf = (who: DogName): string[] => [...ROWS, ...(Object.keys(DOG_FRAMES) as Mood[]).map((mood) => `dog-${who}-${mood}`)];
 
 export class Art {
   /** The sky of the season, and the walking sheet of whoever lives here. */
-  readonly skies = new Shelf(); readonly walks = new Shelf();
+  readonly skies: Shelf; readonly walks: Shelf;
+  /** The land as it was found, of the season and of the one before it while that goes. */
+  readonly lands: Shelf;
+  /** Whose own pictures are taken, where there are any. All else here goes by the shared names. */
+  readonly place: PlaceId;
   readonly #textures = new Map<string, Texture>();
   readonly #dogs = new Map<string, Texture>();
   /** The animal that was asked for last, or null once everybody is home, and the one whose hunt is here, with all its pictures. */
@@ -40,11 +32,23 @@ export class Art {
   #own: readonly string[] = [];
   /** Settles when no sheet is on its way any more, and when the last change of animals is over. */
   #coming: Promise<unknown> = Promise.resolve(); #changed: Promise<void> = Promise.resolve();
-  /** `sky` is what the first picture needs of the shelf. */
-  static async load(progress: (done: number) => void, sky: readonly string[] = []): Promise<Art> {
-    const art = new Art();
-    await Promise.all([art.#fetch(FIRST, progress), art.skies.first(sky)]);
+  private constructor(place: PlaceId) { this.place = place; this.skies = new Shelf(place); this.walks = new Shelf(place); this.lands = new Shelf(place); }
+  /** `sky` and `land` are what the first picture needs of the shelves. If anything fails, all that came is freed but what `now`, the one that is on, draws from. */
+  static async load(progress: (done: number) => void, sky: readonly string[] = [], place: PlaceId = 'gisborne', land: readonly string[] = [], now: Art | null = null): Promise<Art> {
+    const art = new Art(place);
+    const ends = await Promise.allSettled([art.#fetch([...FIRST, ...ownOf(place)], progress), art.skies.first(sky), art.lands.first(land)]), failed = ends.find((end) => end.status === 'rejected');
+    if (failed !== undefined) { await art.close(now); throw failed.reason; }
     return art;
+  }
+  /** Every address that it uses now. */
+  get #urls(): readonly string[] { return [...[...this.#textures.keys()].map((name) => this.#url(name)), ...this.skies.urls, ...this.walks.urls, ...this.lands.urls]; }
+  /** Frees everything that the other one does not use too. Nothing may draw it any more. */
+  async close(other: Art | null): Promise<void> {
+    this.home();
+    await this.#changed;
+    const kept = new Set(other === null ? [] : other.#urls), gone = [...this.#textures.keys()].map((name) => this.#url(name)).filter((url) => !kept.has(url));
+    this.#textures.clear();
+    await Promise.all([Assets.unload(gone), this.skies.close(kept), this.walks.close(kept), this.lands.close(kept)]);
   }
   /**
    * Fetches what a hunt with this animal needs, and frees the one before it: six animals at once are more than a phone has room
@@ -66,7 +70,7 @@ export class Art {
     await this.#free();
     if (who === null || who !== this.#wanted) return;
     const names = huntOf(who);
-    this.#own = names.filter((name) => !Assets.cache.has(urlOf(name)));
+    this.#own = names.filter((name) => !Assets.cache.has(this.#url(name)));
     const sheets = names.map((name) => this.#fetch([name], () => undefined));
     this.#coming = Promise.allSettled(sheets);
     await Promise.all(sheets);
@@ -80,19 +84,23 @@ export class Art {
     this.#here = null; this.#own = [];
     for (const [key, frame] of this.#dogs) if (sources.includes(frame.source)) { frame.destroy(); this.#dogs.delete(key); }
     for (const name of names) this.#textures.delete(name);
-    await Assets.unload(names.map(urlOf));
+    await Assets.unload(names.map((name) => this.#url(name)));
   }
   async #fetch(names: readonly string[], progress: (done: number) => void): Promise<void> {
     let done = 0;
-    await Promise.all(names.map(async (name) => { this.#textures.set(name, await Assets.load<Texture>(urlOf(name))); done += 1; progress(done / names.length); }));
+    // It fails only once nothing is on its way any more, so that all that came can be freed.
+    const failed = (await Promise.allSettled(names.map(async (name) => { this.#textures.set(name, await Assets.load<Texture>(this.#url(name))); done += 1; progress(done / names.length); }))).find((end) => end.status === 'rejected');
+    if (failed !== undefined) throw failed.reason;
   }
-  texture(name: string): Texture { return this.#textures.get(name) ?? Texture.EMPTY; }
+  #url(name: string): string { return urlOf(pictureOf(this.place, name)); }
+  #frame(name: string): readonly [number, number, number, number] { return FRAMES[pictureOf(this.place, name)] ?? [0, 0, 1, 1]; }
+  texture(name: string): Texture { return this.#textures.get(name) ?? this.lands.get(name) ?? Texture.EMPTY; }
   /** Where a trimmed picture lay, and how big it was before. */
-  frameOf(name: string): { readonly left: number; readonly top: number; readonly w: number; readonly h: number } { const [left, top, w, h] = FRAMES[name] ?? [0, 0, 1, 1]; return { left, top, w, h }; }
+  frameOf(name: string): { readonly left: number; readonly top: number; readonly w: number; readonly h: number } { const [left, top, w, h] = this.#frame(name); return { left, top, w, h }; }
   /** A sprite whose own point lies at (0, 0). */
   sprite(name: string): Sprite { return this.dress(new Sprite(), name); }
   dress(sprite: Sprite, name: string): Sprite {
-    const texture = this.texture(name), [left, top] = FRAMES[name] ?? [0, 0, 1, 1], { fine, x, y } = kindOf(name);
+    const texture = this.texture(name), [left, top] = this.#frame(name), { fine, x, y } = kindOf(name);
     sprite.texture = texture;
     sprite.anchor.set((x * fine - left) / texture.width, (y * fine - top) / texture.height);
     sprite.scale.set(1 / fine);

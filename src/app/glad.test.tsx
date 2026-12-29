@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { GameState } from '@game/state';
 import { newDog } from '@game/cards';
 import { newGame } from '@game/newGame';
-import { ENDINGS } from '../story/endings';
+import { PLACE_WORDS } from '../story/places';
 import { EVENT_WORDS } from '../story/events';
 import { Play } from './components/Play';
 import { reach, stubMedia } from './drive.testkit';
@@ -23,7 +23,7 @@ it.each(Object.entries(EVENT_WORDS))('lets nobody smile at an event but Ferris o
 });
 it.each(['won', 'short', 'fallow'] as const)('lets nobody smile at the end of a run that is not won: %s', (ending) => {
   show(Object.assign(newGame(5), { phase: 'over', ending, season: 43 } satisfies Partial<GameState>));
-  expect(told).toEqual([[ENDINGS[ending].said, ending === 'won']]);
+  expect(told).toEqual([[PLACE_WORDS.gisborne.endings[ending].said, ending === 'won']]);
 });
 it('lets nobody live under a sheet, neither in the tip nor in the Kennel', () => {
   const state = Object.assign(newGame(5), { season: 5, dog: newDog('beagle') });

@@ -1,6 +1,6 @@
 /** The game without a finger: what the keys reach, and what they must not. */
 import { expect, test, type Page } from '@playwright/test';
-import { newProfile } from '@progress/profile';
+import { newProfile, openRun } from '@progress/profile';
 import { FIELD, stepHunt, type Hunt } from '@game/hunt';
 import { awake, comes, graphics, lead, tab } from './playing';
 import { after, at, dig, goOn, kept, morningOf, walk } from './saves';
@@ -19,7 +19,7 @@ test('nothing behind the word that the picture is gone can be reached by keys, a
   await awake(page);
   await press(page, 'Enter', 'Space');
   for (let i = 0; i < 6; i += 1) { await press(page, 'Tab'); expect(await page.evaluate(() => document.activeElement?.closest('main') === null || document.activeElement === document.body)).toBe(true); }
-  expect((await kept(page)).run).toEqual(run);
+  expect(openRun(await kept(page))).toEqual(run);
   // It comes back just as somebody presses: neither that press nor its end is for the button behind it.
   await gone(page).focus();
   await page.keyboard.down('Space');
@@ -28,9 +28,9 @@ test('nothing behind the word that the picture is gone can be reached by keys, a
   await expect(borrow).toBeFocused();
   await page.keyboard.up('Space');
   await awake(page);
-  expect((await kept(page)).run).toEqual(run);
+  expect(openRun(await kept(page))).toEqual(run);
   await press(page, 'Enter');
-  await expect.poll(async () => (await kept(page)).run?.loan).toBe(after(run, { type: 'borrow', amount: 2_000 }).loan);
+  await expect.poll(async () => openRun(await kept(page))?.loan).toBe(after(run, { type: 'borrow', amount: 2_000 }).loan);
 });
 test('the block that the keys were on says so again once the picture is back', async ({ page }) => {
   await goOn(page, at('young'));
@@ -59,7 +59,7 @@ test('Enter pressed at the moment when the picture comes back spends nothing', a
   await press(page, 'Enter', 'Space');
   await page.clock.resume();
   await awake(page);
-  expect((await kept(page)).run).toEqual(run);
+  expect(openRun(await kept(page))).toEqual(run);
 });
 test('no dog loses its patience while the picture is gone, and the keys are on the praise again afterwards', async ({ page }) => {
   const run = at('hunt');

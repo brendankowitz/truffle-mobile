@@ -32,5 +32,5 @@ export function replayOf(state: GameState): Replay | null {
   if (worst === undefined || worst.tree === null) return null;
   // Roots can be torn by a rake or by pigs, and whichever came first was the moment to see it.
   const cause = left === undefined ? whyOf(state, worst) : 'left', kinds = ({ sour: ['sour'], thin: ['thin'], rival: ['rival'], mating: ['mating'], dry: ['dry'], hurt: ['pigs', 'raked'], limed: ['limed'], left: ['brule'] } as Partial<Record<Cause, readonly Note['kind'][]>>)[cause] ?? [], notes = [...worst.notes].sort((a, b) => a.at - b.at);
-  return { block: worst.id, cause, notes, caught: notes.find((note) => kinds.includes(note.kind))?.at ?? worst.planted, given: worst.given, ph: worst.ph, roots: worst.roots, rival: worst.rival };
+  return { block: worst.id, cause, notes, caught: notes.find((note) => kinds.includes(note.kind))?.at ?? (worst.planted === null ? null : Math.max(0, worst.planted)), given: worst.given, ph: worst.ph, roots: worst.roots, rival: worst.rival };
 }

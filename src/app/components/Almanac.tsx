@@ -1,6 +1,7 @@
 /** Mags's notebook on one side, and what is really known on the other. */
 import { useState, type ReactElement } from 'react';
-import { MAGS, PAGE_IDS, PAGES, type Page } from '../../story/almanac';
+import { PAGE_IDS, PAGES, type Page } from '../../story/almanac';
+import { PLACE_WORDS } from '../../story/places';
 import type { Game } from '../Game';
 import { Sheet, Unsaved } from './Parts';
 
@@ -24,7 +25,7 @@ export function Almanac({ game }: { readonly game: Game }): ReactElement {
           })}</ul>
         </>
       ) : (
-        <div className="notebook">{MAGS.map((line) => <p key={line}>{line}</p>)}<label htmlFor="note">Your line</label><textarea id="note" value={text} maxLength={400} rows={4} placeholder="Something the ground has taught you" onChange={(event) => { setText(event.target.value); }} onBlur={() => { game.write(text); }} /></div>
+        <div className="notebook">{PLACE_WORDS[game.profile.place].mags.map((line) => <p key={line}>{line}</p>)}<label htmlFor="note">Your line</label><textarea id="note" value={text} maxLength={400} rows={4} placeholder="Something the ground has taught you" onChange={(event) => { setText(event.target.value); }} onBlur={() => { game.write(text); }} /></div>
       )}
       <div className="foot"><Unsaved saves={game.saves} says="Nothing is saved, your notebook line included" /><button type="button" className="go whole" onClick={() => { if (text !== note) game.write(text); game.back(); }}>Close</button></div>
     </Sheet>

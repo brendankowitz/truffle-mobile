@@ -1,4 +1,4 @@
-:root { --ink: #231b18; --paper: #f4eedd; --tan: #e9dfc4; --shade: #d6c8a3; --leaf: #4f7a3a; --deep: #3a5c2a; --ochre: #e0a030; --clay: #a83f24; --quiet: #5f5244; --k: 1; --lip: 0 3px 0 var(--ink); }
+:root { --ink: #231b18; --paper: #f4eedd; --tan: #e9dfc4; --shade: #d6c8a3; --leaf: #4f7a3a; --deep: #3a5c2a; --ochre: #e0a030; --clay: #a83f24; --quiet: #5f5244; --k: 1; --blur: 0px; --lip: 0 3px 0 var(--ink); }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--tan); }
 body { position: fixed; inset: 0; }
@@ -8,9 +8,11 @@ body { position: fixed; inset: 0; }
    (bug 313800), it shows the root's colour, so that is the dock's while nothing lies over the dock. The page itself
    covers the root everywhere else. */
 @supports (height: 100dvh) {
+  /* From iOS 26 on, an iPhone seems to lay a blur over the top of a game from the home screen, and some way below its status bar.
+     Nothing in a page takes it away under a status bar that the page lies behind. `--blur` keeps what is read below most of it. */
   :root { --screen: 100dvh; }
   @media (display-mode: standalone), (display-mode: fullscreen) {
-    :root { --screen: min(100lvh, 100dvh + env(safe-area-inset-top)); }
+    :root { --screen: min(100lvh, 100dvh + env(safe-area-inset-top)); --blur: calc(env(safe-area-inset-top) * .4); }
     html, body { height: var(--screen); }
     @media (max-width: 619px) { html:has(.dock):not(:has(.over, .lift)) { background: var(--paper); } }
   }
@@ -62,7 +64,7 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 .meter.warm i { background: var(--ochre); }
 .new { display: inline-block; min-width: 20px; padding: 0 6px; margin-left: 7px; border-radius: 10px; background: var(--clay); color: var(--paper); font-size: calc(13px * var(--k)); text-align: center; }
 
-.head { position: absolute; left: 8px; right: 8px; top: calc(8px + env(safe-area-inset-top)); padding: 5px 7px 7px 12px; border-radius: 12px 15px 11px 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.head { position: absolute; left: 8px; right: 8px; top: calc(8px + env(safe-area-inset-top) + var(--blur)); padding: 5px 7px 7px 12px; border-radius: 12px 15px 11px 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
 .when { flex: 1; min-width: 0; }
 .when b { display: block; font: 900 calc(20px * var(--k)) / 1.1 Vollkorn, Georgia, serif; }
 .when small, .cash small { color: var(--quiet); display: block; }
@@ -148,6 +150,8 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 .holding, .known, .bank { display: flex; flex-direction: column; gap: 9px; }
 .dock.picking .panel { min-height: 0; }
 /* Always one line for the job and one for what it costs. With a line more once a block is marked, the land would move away from under the thumb. */
+/* Always as high as two lines, or the land would move under the finger when a tap is answered here. */
+.tw .holding .why { min-height: 2.4em; }
 .holding .row > .dim { flex: none; width: 88px; }
 .holding .row > .go:not(.dim) { padding-inline: 5px !important; white-space: nowrap; }
 .short { display: none; }
@@ -168,6 +172,16 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 .contract { line-height: 1.15; }
 .tw dl { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 16px; }
 .tw dl > div { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1.5px dotted #a3947a; }
+/* A line for the pH, with its numbers below. The block's own mark points down on it, and what more lime would do is hollow. */
+.scale { position: relative; height: calc(12px + 17px * var(--k)); margin: 5px 4px 0; }
+.scale::before, .scale .good { content: ''; box-sizing: border-box; position: absolute; top: 0; height: 11px; border: 2px solid var(--ink); border-radius: 6px; }
+.scale::before { left: 0; right: 0; background: var(--shade); }
+.scale .good { background: var(--leaf); border-radius: 0; }
+.scale .now, .scale .next { position: absolute; top: -5px; width: 12px; height: 21px; margin-left: -6px; border: 2px solid var(--ink); border-radius: 6px; background: var(--ochre); }
+.scale .next { background: var(--paper); border-style: dashed; }
+.scale small { position: absolute; top: 15px; transform: translateX(-50%); font-size: calc(13px * var(--k)); line-height: 1; color: var(--quiet); }
+/* No room to see it here, but its label is still read out. */
+@media (max-height: 700px) { .large .scale { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); } .large .scale::before, .large .scale > * { display: none; } }
 .known dl > :nth-child(3) { grid-column: 1 / -1; }
 .tw dt { color: var(--quiet); }
 .tw dd { font-weight: 700; text-align: right; }
@@ -210,7 +224,7 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 .line span:first-child { width: 104px; font-size: calc(15px * var(--k)); }
 .ask { margin-bottom: 7px !important; font-weight: 700; }
 
-.over { position: absolute; inset: 0; z-index: 5; display: flex; overflow-y: auto; padding: calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom)); background: #231b1866; }
+.over { position: absolute; inset: 0; z-index: 5; display: flex; overflow-y: auto; padding: calc(12px + env(safe-area-inset-top) + var(--blur)) 12px calc(12px + env(safe-area-inset-bottom)); background: #231b1866; }
 .over:has(.foot) { scroll-padding-bottom: 100px; }
 .over:has(.foot .unsaved:not(:empty)) { scroll-padding-bottom: 150px; }
 .over.solid { background: var(--tan); }
@@ -283,6 +297,34 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 .title header { text-align: center; }
 .title h1 { font-size: min(62px, 15.6vw); letter-spacing: -.02em; }
 .title header p { font-size: calc(19px * var(--k)); font-weight: 700; }
+/* Paper over all but the card in the middle, so that its land is the brightest thing there is. */
+.title { isolation: isolate; }
+.wash { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
+.wash i { position: absolute; border-radius: 15px 19px 14px 18px; box-shadow: 0 0 0 200vmax #f4eedd52; }
+.wash.off { opacity: 0; }
+.lively .wash { transition: opacity .25s; }
+/* The row goes from edge to edge, and the next card looks in from the side. */
+.places { position: relative; pointer-events: auto; flex: 1 1 0; min-height: 0; display: flex; gap: 14px; margin: 10px -16px 14px; padding: 4px max(11%, calc(50% - 190px)) 8px; overflow: auto hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; touch-action: pan-x pinch-zoom; }
+.places::-webkit-scrollbar { display: none; }
+.tw .place { position: relative; flex: 0 0 100%; min-width: 0; display: flex; flex-direction: column; overflow: hidden; scroll-snap-align: center; scroll-snap-stop: always; border: 2.5px solid var(--ink); border-radius: 15px 19px 14px 18px; box-shadow: var(--lip); }
+.tw.lively .place { transition: transform .25s, opacity .25s; }
+.place[aria-checked=false] { transform: scale(.94); opacity: .85; }
+.scene { position: relative; flex: 1 1 0; min-height: 0; overflow: hidden; display: block; container-type: size; border-bottom: 2.5px solid var(--ink); }
+/* As `fitOf` lays the land into a frame: 500 by 428 of it, and its own point 250, 236. */
+.scene img { --all: min(100cqw, 116.8cqh); position: absolute; left: 50%; top: min(55cqh - .012 * var(--all), 100cqh - .428 * var(--all)); width: var(--all); max-width: none; aspect-ratio: 1; transform: translate(-50%, -47.2%); }
+.scene canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; }
+.scene.live > * { opacity: 0; }
+.lively .scene.live > * { transition: opacity .35s; }
+.tells { flex: none; background: var(--paper); display: flex; flex-direction: column; gap: 1px; padding: 7px 13px 10px; line-height: 1.15; }
+.tells b { font: 900 calc(23px * var(--k)) / 1.1 Vollkorn, Georgia, serif; }
+.tells small { color: var(--quiet); font-weight: 700 !important; }
+.shut .scene { background: #6b6f70a0; }
+.shut .scene img { filter: saturate(.3) brightness(.82); }
+.padlock { position: absolute; left: 50%; top: calc(50% - 88px); width: 74px; margin-left: -37px; }
+.gone { visibility: hidden; }
+/* As high as the longest that this button has to say on any card. */
+.start { display: grid; align-items: end; }
+.start > * { grid-area: 1 / 1; }
 .menu { pointer-events: auto; display: flex; flex-direction: column; gap: 11px; max-width: 430px; width: 100%; margin: 0 auto; }
 .pair { display: flex; gap: 10px; }
 .pair .go { flex: 1; flex-direction: row; gap: 7px; }

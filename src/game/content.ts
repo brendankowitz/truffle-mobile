@@ -1,16 +1,69 @@
-/** Every number of the game that is the same for everyone. All money is in New Zealand dollars. */
+/** Every number of the game. What a place has of its own is in `PLACES`, and the rest is the same everywhere. All money is in New Zealand dollars. */
+import type { Sky } from './state';
+
 export const SEASONS = ['spring', 'summer', 'autumn', 'winter'] as const;
 export type Season = (typeof SEASONS)[number];
-/** Year 0 is for the ground. Ten orchard years follow it, as in the ledgers of the design. */
-export const YEARS = 11;
-export const LAST_SEASON = YEARS * 4 - 1;
 
 /** Four blocks across and five along, with twenty trees in each: 400 trees on one hectare. */
 export const ACROSS = 4, ALONG = 5, BLOCKS = ACROSS * ALONG, TREES_A_BLOCK = 20;
 
 export const LABOUR = 5;
-export const START = { cash: 40_000, loan: 30_000, reputation: 3 } as const;
-export const GOAL = { kg: 20 } as const;
+/** The good name that anybody begins with. */
+export const REPUTATION = 3;
+
+export type Goal = { readonly kind: 'winter'; readonly kg: number } | { readonly kind: 'earned' };
+type Span = readonly [from: number, to: number];
+/** A block as it is found. Every run has `of` of each kind, in a new order. `side` is how far its mating lies from the middle, to either side. */
+export interface Found { readonly of: number; readonly ph: Span; readonly roots: Span; readonly rival: Span; readonly side: Span }
+/** What the rules of a place have of their own. */
+export interface Place {
+  /** Year 0 is for the ground, and is one of them. */
+  readonly years: number;
+  /** What wins, once the loan is paid: the kilograms of one winter, or that the orchard has earned back all that was put into it. */
+  readonly goal: Goal;
+  /** What the orchard itself costs. It is the first line in the books. */
+  readonly price: number;
+  /** What stands there already, or null for bare ground: how old the trees are, and what can be the matter with a block. */
+  readonly found: { readonly age: readonly [from: number, to: number]; readonly oaks: number; readonly states: readonly Found[] } | null;
+  readonly cash: number; readonly loan: number;
+  /** The ground before anybody has touched it: its pH and how far a block can lie from that, and its water. */
+  readonly ground: { readonly ph: number; readonly spread: number; readonly water: number };
+  /** The skies of each season, each with the chance of it or of one before it. */
+  readonly weather: Readonly<Record<Season, readonly (readonly [sky: Sky, upTo: number])[]>>;
+  /** The seasons that the one great storm can come in. */
+  readonly storms: readonly number[];
+}
+/** Ten orchard years, as in the ledgers of the design. */
+const GISBORNE = {
+  years: 11, goal: { kind: 'winter', kg: 20 }, price: 0, found: null, cash: 40_000, loan: 30_000, ground: { ph: 6.0, spread: 0.25, water: 58 },
+  weather: { spring: [['fair', 0.6], ['wet', 0.9], ['storm', 1]], summer: [['dry', 0.3], ['fair', 0.72], ['wet', 1]], autumn: [['fair', 0.6], ['wet', 0.9], ['storm', 1]], winter: [['still', 0.5], ['frost', 0.75], ['wet', 1]] },
+  storms: [14, 15, 18, 19, 22],
+} as const satisfies Place;
+/** Old trees that nobody looked after. Nobody can tell the four kinds of block apart by their looks. */
+const PLENTY = {
+  years: 11, goal: { kind: 'earned' }, price: 125_000, cash: 120_000, loan: 30_000, ground: { ph: 6.5, spread: 0.2, water: 62 },
+  found: { age: [12, 16], oaks: 0.35, states: [
+    // Good roots in sour ground.
+    { of: 2, ph: [6.6, 6.9], roots: [45, 65], rival: [0, 0], side: [0, 12] },
+    // Good roots and good ground, but nearly all of one mating type.
+    { of: 4, ph: [7.55, 7.9], roots: [45, 65], rival: [0, 0], side: [40, 48] },
+    // Winter truffle has most of the roots.
+    { of: 7, ph: [7.1, 7.6], roots: [10, 25], rival: [55, 80], side: [0, 30] },
+    // Hardly any truffle at all.
+    { of: 7, ph: [6.4, 7.2], roots: [2, 12], rival: [0, 0], side: [0, 40] },
+  ] },
+  weather: { spring: [['fair', 0.5], ['wet', 0.92], ['storm', 1]], summer: [['dry', 0.12], ['fair', 0.55], ['wet', 1]], autumn: [['fair', 0.5], ['wet', 0.92], ['storm', 1]], winter: [['still', 0.45], ['frost', 0.65], ['wet', 1]] },
+  storms: [8, 10, 11, 14, 15, 18],
+} as const satisfies Place;
+export const PLACES = {
+  gisborne: GISBORNE,
+  plenty: PLENTY,
+} as const satisfies Readonly<Record<string, Place>>;
+export type PlaceId = keyof typeof PLACES;
+export const PLACE_IDS = Object.keys(PLACES) as PlaceId[];
+/** The kilograms of one winter that win at a place, or null where another thing does. */
+export const goalKgOf = (place: PlaceId): number | null => { const goal: Goal = PLACES[place].goal; return goal.kind === 'winter' ? goal.kg : null; };
+export const lastSeasonOf = (place: PlaceId): number => PLACES[place].years * 4 - 1;
 
 export const TREES = {
   /** Share of a full crop by the age of the tree, in winters. */
@@ -41,7 +94,6 @@ export const JOBS = {
 export type JobId = keyof typeof JOBS;
 
 export const GROUND = {
-  start: 6.0, spread: 0.25,
   /** Three dressings before planting, each a season apart. */
   heavy: 0.6, doses: 3,
   topUp: 0.3, topUps: 2,

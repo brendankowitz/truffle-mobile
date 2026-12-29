@@ -1,6 +1,6 @@
 /** Everything there is to know about one run. It is plain data, so that it can be saved as it is. */
 import { count, flag, list, number, one, orNull, shape, text, type Check } from './check';
-import { ACROSS, BLOCKS, isCompanion, JOBS, LIFELINES, RATINGS, STOCKS, TREES, type Companion, type Lifeline, type Rating, type Season, type Stock, type Tree } from './content';
+import { ACROSS, BLOCKS, isCompanion, JOBS, LIFELINES, PLACES, RATINGS, STOCKS, TREES, type Companion, type Lifeline, type PlaceId, type Rating, type Season, type Stock, type Tree } from './content';
 import { createRng } from './rng';
 
 export type Sky = 'fair' | 'dry' | 'wet' | 'frost' | 'storm' | 'still';
@@ -11,7 +11,7 @@ export interface PhReading extends Reading { readonly added: number }
 /** A laboratory never gives one number for living roots. */
 export interface Range { readonly lo: number; readonly hi: number; readonly at: number }
 /** Every kind has words of its own on the last sheet, and there are none for any other. */
-const NOTE_KINDS = ['planted', 'sour', 'dry', 'rival', 'thin', 'raked', 'pigs', 'brule', 'mating', 'limed'] as const;
+const NOTE_KINDS = ['planted', 'sour', 'dry', 'rival', 'thin', 'raked', 'pigs', 'brule', 'mating', 'limed', 'rescued'] as const;
 /** Something that happened to a block out of sight, kept for "What the ground knew". The value of `limed` is the kilograms that the lime cost, beside the block's `given`. */
 export interface Note { readonly at: number; readonly kind: (typeof NOTE_KINDS)[number]; value: number }
 
@@ -69,6 +69,7 @@ export type Ending = 'won' | 'short' | 'fallow';
 
 export interface GameState {
   version: 1;
+  readonly place: PlaceId;
   readonly seed: number;
   rng: number;
   season: number;
@@ -144,8 +145,10 @@ export function book(state: GameState, what: string, amount: number): void {
 
 const least: Check = (value) => number(value) && Number(value) >= 0, reading = orNull(shape<Reading>({ value: number, at: count })), range = orNull(shape<Range>({ lo: number, hi: number, at: count }));
 const way = one('mudge', 'hire', 'rake'), sky = one('fair', 'dry', 'wet', 'frost', 'storm', 'still'), keysOf = (of: object): Check => one(...Object.keys(of));
+/** A season, which for trees that were found there lies before the first. */
+const past: Check = (value) => Number.isInteger(value) && Number(value) >= -200;
 const block = shape<Block>({
-  id: count, tree: orNull(keysOf(TREES)), stock: orNull(keysOf(STOCKS)), planted: orNull(count), ph: number, water: number, roots: number, unsoured: number, room: number, rival: number, mating: number, thirsty: flag, hurt: number,
+  id: count, tree: orNull(keysOf(TREES)), stock: orNull(keysOf(STOCKS)), planted: orNull(past), ph: number, water: number, roots: number, unsoured: number, room: number, rival: number, mating: number, thirsty: flag, hurt: number,
   doses: count, topped: count, tended: flag, limed: flag, brule: flag, flies: flag, given: number,
   last: orNull(shape<NonNullable<Block['last']>>({ at: count, kg: least, way })),
   known: shape<Block['known']>({ ph: orNull(shape<PhReading>({ value: number, at: count, added: least })), water: reading, roots: range, rival: range, mating: reading }), notes: list(shape<Note>({ at: count, kind: one(...NOTE_KINDS), value: number })),
@@ -153,7 +156,7 @@ const block = shape<Block>({
 const event = one('pigs', 'wrong', 'cabbage');
 /** Whether a save holds a run that can be gone on with. One bad field can stop a game for good, so each is looked at. */
 export const isState: Check = shape<GameState>({
-  version: one(1), seed: count, rng: count, season: count, phase: one('work', 'event', 'hunt', 'evening', 'lifeline', 'won', 'over'), labour: count, cash: number, loan: number, owed: number, rating: keysOf(RATINGS), strikes: count, goodYears: count,
+  version: one(1), place: keysOf(PLACES), seed: count, rng: count, season: count, phase: one('work', 'event', 'hunt', 'evening', 'lifeline', 'won', 'over'), labour: count, cash: number, loan: number, owed: number, rating: keysOf(RATINGS), strikes: count, goodYears: count,
   reputation: number, blocks: (value) => list(block)(value) && (value as unknown[]).length === BLOCKS, fence: flag, irrigation: flag, dog: orNull(shape<Dog>({ name: isCompanion, schooling: number, bond: number, lessons: count, played: flag })), sky, late: count, storm: orNull(count), dryYear: flag, market: number, signed: number,
   worked: count, tours: count, hunted: list(count), sold: flag, start: orNull(count), ferris: orNull(count), crop: orNull(shape<Crop>({ black: number, over: number, unripe: number, rival: number, quality: number, way })), luck: number,
   event: orNull(shape<Happening>({ id: event, step: one('ask', 'told', 'guessed'), choice: number, outcome: one('', ...OUTCOMES), right: flag })), seen: list(event), cards: list(text), dealt: list(text),

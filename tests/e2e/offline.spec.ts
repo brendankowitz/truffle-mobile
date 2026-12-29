@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { expect, test as base, type Page } from '@playwright/test';
-import { newProfile } from '@progress/profile';
+import { newProfile, openRun } from '@progress/profile';
 import { tap } from './playing';
 import { kept as saved } from './saves';
 import { TONE } from './tone';
@@ -119,7 +119,7 @@ test('a new version waits until the player taps, and keeps the save', async ({ p
   await kept(page);
   await tap(page, 'start');
   await tap(page, 'letter');
-  const save = (await saved(page)).run?.seed;
+  const save = openRun(await saved(page))?.seed;
   expect(save).toBeDefined();
 
   site.release = 'second';
@@ -142,7 +142,7 @@ test('a new version waits until the player taps, and keeps the save', async ({ p
   await title(page);
   await expect(page.getByTestId('fresh')).toHaveCount(0);
   await expect(page.getByTestId('continue')).toContainText('Go on');
-  expect((await saved(page)).run?.seed).toBe(save);
+  expect(openRun(await saved(page))?.seed).toBe(save);
   await page.reload();
   await expect.poll(async () => (await releases(page)).length).toBe(1);
 });
@@ -225,7 +225,7 @@ test('the save is only blamed once the newest release has broken too, and not fo
   await expect(clear).toBeVisible({ timeout: 60_000 });
 
   const before = await saved(page);
-  expect([before.orchards, before.run?.phase]).toEqual([1, 'work']);
+  expect([before.orchards, openRun(before)?.phase]).toEqual([1, 'work']);
   await clear.tap();
   // Half a second has to go by between the two, or the second counts as a slip.
   await page.waitForTimeout(700);
@@ -318,4 +318,23 @@ test('music and voices are fetched after the first touch, and play without a net
   expect(await page.evaluate(async () => (await (await fetch('sound/voice-letter.mp3?v=1')).arrayBuffer()).byteLength)).toBe(TONE.length);
   await tap(page, 'start');
   await expect(page.getByTestId('letter')).toBeVisible();
+});
+
+const inBay = async (page: Page): Promise<void> => { await page.addInitScript(() => { const key = 'trufflewick.profile.1', now = JSON.parse(localStorage.getItem(key) ?? '{"version":5}') as Record<string, unknown>; localStorage.setItem(key, JSON.stringify({ ...now, place: 'plenty', feats: { gisborne: { bestKg: 21, wins: 1 } } })); }); };
+const pictures = (page: Page): Promise<number> => page.evaluate(async () => { for (const name of await caches.keys()) if (name.startsWith('trufflewick-places ')) return (await (await caches.open(name)).keys()).length; return 0; });
+test('the second orchard is fetched only by whoever may go there, and is then played without a net', async ({ page, site, context }) => {
+  await page.goto(site.url); await title(page); await kept(page); expect(await pictures(page)).toBe(0);
+  await inBay(page); await page.reload(); await title(page);
+  const all = /"places":\{.*?\}\}/.exec(readFileSync('dist/sw.js', 'utf8'))?.[0].match(/sha256-/g)?.length ?? 0; expect(all).toBeGreaterThan(40);
+  await expect.poll(() => pictures(page), { timeout: 60_000 }).toBe(all);
+  await page.close(); site.down = true;
+  const again = await context.newPage(); await inBay(again); await again.goto(site.url); await title(again);
+  await tap(again, 'start'); await tap(again, 'letter'); await tap(again, 'end'); await tap(again, 'card-0');
+  await expect(again.locator('main')).toHaveAttribute('data-phase', 'work');
+});
+test('without a net and without its pictures the second orchard says so, and Gisborne still opens', async ({ page, site, context }) => {
+  await page.goto(site.url); await title(page); await kept(page); await page.close(); site.down = true;
+  const again = await context.newPage(); await inBay(again); await again.goto(site.url);
+  await expect(again.getByTestId('again')).toBeVisible({ timeout: 60_000 }); await expect(again.getByTestId('again')).toContainText('The pictures of this place did not come');
+  await again.locator('[data-testid=place-gisborne]').tap(); await expect(again.getByTestId('start')).toBeEnabled({ timeout: 30_000 });
 });

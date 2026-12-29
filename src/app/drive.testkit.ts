@@ -1,17 +1,17 @@
 /** For the tests of the shell: real orchards played with apply, and stand-ins for the store, the phone and the picture. */
 import { fireEvent } from '@testing-library/react';
 import { vi } from 'vitest';
-import { seasonOf, yearOf, type JobId, type Stock } from '@game/content';
+import { seasonOf, yearOf, type JobId, type PlaceId, type Stock } from '@game/content';
 import type { Hunt } from '@game/hunt';
 import { newGame } from '@game/newGame';
 import { createRng } from '@game/rng';
 import type { Block, GameState, Way } from '@game/state';
 import { apply, billOf, canHunt, fits, hasFruit, type Command } from '@game/step';
-import { newProfile, type Profile, type ProfileStore } from '@progress/profile';
+import { newProfile, withRun, type Profile, type ProfileStore } from '@progress/profile';
 
 /** One orchard from the first day to the last, handed over after every command. The seed also decides what sort of grower this is. */
-export function* orchard(seed: number): Generator<GameState> {
-  const state = newGame(seed), good = seed % 3 !== 0, way = (['hire', 'rake', 'mudge', 'hire'] as const)[seed % 4] ?? 'hire';
+export function* orchard(seed: number, place: PlaceId = 'gisborne'): Generator<GameState> {
+  const state = newGame(seed, undefined, place), old = place === 'plenty', good = seed % 3 !== 0, way = (['hire', 'rake', 'mudge', 'hire'] as const)[seed % 4] ?? 'hire';
   function* act(command: Command): Generator<GameState> { apply(state, command); yield state; }
   function* all(job: JobId, stock: Stock = 'certified'): Generator<GameState> {
     const blocks = state.blocks.filter((block) => fits(state, job, block)).map(({ id }) => id);
@@ -31,6 +31,7 @@ export function* orchard(seed: number): Generator<GameState> {
     else {
       const when = seasonOf(season), year = yearOf(season);
       if (season < 3 && good) yield* all('lime');
+      if (old && good && season < 6 && when !== 'winter') { yield* all('roots'); yield* all('soil'); yield* all('top'); yield* all('traps'); if (seed % 4 === 0 && season === 1) yield* act({ type: 'job', job: 'clear', blocks: [seed % 20] }); }
       if (way === 'mudge' && year >= 1) { if (state.dog === null) yield* act({ type: 'buy', what: 'puppy' }); else if (state.dog.schooling < 5) yield* act({ type: 'train', well: 1 }); }
       if (good && season === 1) yield* act({ type: 'buy', what: 'fence' });
       if (good && season === 2) yield* act({ type: 'buy', what: 'water' });
@@ -50,8 +51,8 @@ export function* orchard(seed: number): Generator<GameState> {
   }
 }
 /** A copy of the first state that will do, from whichever orchard comes to it. */
-export function reach(wanted: (state: GameState) => boolean, seeds = 400): GameState {
-  for (let seed = 1; seed <= seeds; seed += 1) for (const state of orchard(seed)) if (wanted(state)) return structuredClone(state);
+export function reach(wanted: (state: GameState) => boolean, seeds = 400, place: PlaceId = 'gisborne'): GameState {
+  for (let seed = 1; seed <= seeds; seed += 1) for (const state of orchard(seed, place)) if (wanted(state)) return structuredClone(state);
   throw new Error('No orchard came to that');
 }
 
@@ -69,11 +70,13 @@ export function otherwise(state: GameState, seed: number): GameState {
   return other;
 }
 export interface Kept extends ProfileStore { text: string | null; writes: number; /** As when the phone is full. */ full: boolean; readonly profile: () => Profile }
+/** What a store begins with: some of a save, and the `run` that is open. */
+export type Laid = Partial<Profile> & { readonly run?: GameState | null };
 /** A store that remembers. Faces and leaves keep still, so that nothing runs on a timer. */
-export function store(profile: Partial<Profile> | string = {}): Kept {
-  const fresh = newProfile();
+export function store(profile: Laid | string = {}): Kept {
+  const { run = null, ...more } = typeof profile === 'string' ? {} : profile, fresh = withRun({ ...newProfile(), place: run?.place ?? newProfile().place }, run);
   const kept: Kept = {
-    text: typeof profile === 'string' ? profile : JSON.stringify({ ...fresh, settings: { ...fresh.settings, calm: true }, ...profile }), writes: 0, full: false,
+    text: typeof profile === 'string' ? profile : JSON.stringify({ ...fresh, settings: { ...fresh.settings, calm: true }, ...more }), writes: 0, full: false,
     read: () => kept.text, write: (text) => { if (kept.full) return false; kept.text = text; kept.writes += 1; return true; },
     profile: () => JSON.parse(kept.text ?? 'null') as Profile,
   };
@@ -87,6 +90,8 @@ export class StageStub {
   static create(): Promise<StageStub> { return Promise.resolve(StageStub.last = new StageStub()); }
   still = false;
   onFrame = vi.fn(); onGraphics = vi.fn(); onFit = vi.fn(); rest = vi.fn(); room = vi.fn(); puff = vi.fn(); drawHunt = vi.fn(); drawOrchard = vi.fn(); closeHunt = vi.fn(); freeHunt = vi.fn();
+  place = 'gisborne'; frame = vi.fn(); surfaces = vi.fn(); picture = vi.fn(() => null);
+  go = vi.fn<(place: string, run: GameState | null) => Promise<void>>((place) => { this.place = place; return Promise.resolve(); });
   openHunt = vi.fn<(hunt: Hunt, tree: string, who: string, calm: boolean) => Promise<void>>(() => Promise.resolve());
   spotOf = vi.fn(() => null); toField = vi.fn(() => null); blockAt = vi.fn<() => number | null>(() => null);
 }

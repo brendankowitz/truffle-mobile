@@ -1,5 +1,5 @@
 /** What goes on under the trees. The player sees none of it, only what they have paid or waited to learn. */
-import { GROUND, seasonOf, TREES, yearOf } from './content';
+import { GROUND, PLACES, seasonOf, TREES, yearOf } from './content';
 import { createRng, mixSeed } from './rng';
 import { between, clamp, roll, type Block, type GameState, type Note } from './state';
 
@@ -66,6 +66,11 @@ export function note(state: GameState, block: Block, kind: Note['kind'], value: 
   if (!block.notes.some((other) => other.kind === kind)) block.notes.push({ at: state.season, kind, value });
 }
 
+/** Whether these are trees that were there before the player. */
+export const isFound = ({ tree, planted }: Pick<Block, 'tree' | 'planted'>): boolean => tree !== null && planted !== null && planted < 0;
+/** Whether nobody has done anything for them yet. A test does nothing for them. */
+export const isUntouched = (block: Pick<Block, 'tree' | 'planted' | 'notes'>): boolean => isFound(block) && !block.notes.some(({ kind }) => kind === 'rescued');
+
 /** One season under the ground, after the weather. */
 export function growGround(state: GameState): void {
   const season = seasonOf(state.season);
@@ -77,7 +82,7 @@ export function growGround(state: GameState): void {
       block.thirsty = block.water < GROUND.dry;
       if (block.thirsty && block.tree !== null) note(state, block, 'dry', block.water);
     } else block.water = clamp(wet + 12 + between(state, -5, 5), 0, 100);
-    if (block.doses > 0) block.ph = Math.max(GROUND.start - 0.1, block.ph - GROUND.drift);
+    if (block.doses > 0) block.ph = Math.max(PLACES[state.place].ground.ph - 0.1, block.ph - GROUND.drift);
     if (block.tree !== null) {
       const sweet = block.tended ? 1.6 : 0.4, change = block.ph < GROUND.some ? -4 : block.ph < GROUND.full ? -1 : sweet;
       block.roots = clamp(block.roots + change, 0, block.room); block.unsoured = clamp(block.unsoured + sweet, 0, block.room);

@@ -1,12 +1,12 @@
 /** Work on the blocks: pick a job, tap the blocks, do it. Or tap a block and hear what is known of it. */
 import type { ReactElement } from 'react';
 import { GROUND, JOBS, seasonOf, STOCKS, TREES, TREES_A_BLOCK, yearOf, type JobId, type Stock, type Tree } from '@game/content';
-import { ageOf, expectedPh } from '@game/ground';
+import { ageOf, expectedPh, spread } from '@game/ground';
 import type { Block, GameState } from '@game/state';
 import { fits } from '@game/step';
 import { nameOf } from '@render/layout';
 import type { Game } from '../Game';
-import { count, dollars, JOB_WORDS, searchedNow, searchedWords, STOCK_WORDS, TREE_WORDS } from '../words';
+import { count, dollars, JOB_WORDS, limedOut, limedOutWords, searchedNow, searchedWords, springComes, STOCK_WORDS, TREE_WORDS, whyNot, yearNameOf } from '../words';
 import { Picture } from './Parts';
 
 export function Ground({ game, state }: { readonly game: Game; readonly state: GameState }): ReactElement {
@@ -17,7 +17,7 @@ export function Ground({ game, state }: { readonly game: Game; readonly state: G
   const jobs = (Object.keys(JOBS) as JobId[]).filter((job) => (job === 'lime' || job === 'plant' ? bare : job === 'soil' ? true : planted));
   return (
     <div className="tiles" style={{ gridTemplateColumns: `repeat(${jobs.length > 4 ? Math.ceil(jobs.length / 2) : jobs.length}, 1fr)` }}>{jobs.map((job) => {
-      const open = state.blocks.filter((one) => fits(state, job, one)).length, { price } = JOBS[job], why = job === 'plant' && seasonOf(state.season) === 'summer' ? 'Too hot' : job === 'traps' && !state.blocks.some(({ known }) => known.mating !== null) ? 'Test roots first' : open === 0 ? 'All done' : null;
+      const open = state.blocks.filter((one) => fits(state, job, one)).length, { price } = JOBS[job], why = job === 'plant' && seasonOf(state.season) === 'summer' ? 'Too hot' : job === 'top' && open === 0 ? (limedOut(state).now > 0 ? 'Next season' : springComes(state) ? 'In spring' : 'All done') : job === 'lime' && open === 0 && state.blocks.some(({ tree, limed, doses }) => tree === null && limed && doses < GROUND.doses) ? (seasonOf(state.season) !== 'winter' ? 'Next season' : springComes(state) ? 'In spring' : 'All done') : job === 'traps' && !state.blocks.some(({ known }) => known.mating !== null) ? 'Test roots first' : open === 0 ? 'All done' : null;
       return <button key={job} type="button" className="tile" data-testid={`job-${job}`} disabled={open === 0 || state.labour < 1} onClick={() => { game.hold(job); }}><Picture name={`icon-${job === 'top' ? 'lime' : job}`} /><b>{JOB_WORDS[job].name}</b><small>{why ?? (job === 'plant' ? `from ${dollars(STOCKS.diy.price * TREES_A_BLOCK)}` : price === 0 ? 'Free' : `${dollars(state.perks.limeHalf && (job === 'lime' || job === 'top') ? price / 2 : price)} a block`)}</small></button>;
     })}</div>
   );
@@ -25,9 +25,10 @@ export function Ground({ game, state }: { readonly game: Game; readonly state: G
 
 function Holding({ game, state, held }: { readonly game: Game; readonly state: GameState; readonly held: NonNullable<Game['held']> }): ReactElement {
   const { job, blocks, tree, stock } = held, { labour, cash } = game.bill(), all = game.openBlocks?.length ?? 0;
+  const out = job === 'top' ? limedOutWords(state) : '', capped = game.capped.length > 0;
   return (
     <div className="holding">
-      <div className="top"><Picture name={`icon-${job === 'top' ? 'lime' : job}`} /><div><b>{JOB_WORDS[job].name}</b><small>{game.capped.length > 0 ? `Past 8.3 is too much. All skips ${GROUND.cap}` : JOB_WORDS[job].does}</small></div><button type="button" className="link" onClick={() => { game.hold(null); }}>Back</button></div>
+      <div className="top"><Picture name={`icon-${job === 'top' ? 'lime' : job}`} /><div><b>{JOB_WORDS[job].name}</b><small className="why" role="status">{game.refused ?? (capped ? `${out === '' ? 'Past 8.3 is too much' : out.replace(/^.*: /, '')}. All skips ${GROUND.cap}` : out === '' ? JOB_WORDS[job].does : out)}</small></div><button type="button" className="link" onClick={() => { game.hold(null); }}>Back</button></div>
       {job === 'plant' && (
         <>
           <div className="picks trees" role="radiogroup" aria-label="Tree">{(Object.keys(TREES) as Tree[]).map((one) => <button key={one} type="button" role="radio" aria-checked={tree === one} onClick={() => { game.choose({ tree: one }); }}><b>{TREE_WORDS[one].name}</b><small>{TREE_WORDS[one].does}</small></button>)}</div>
@@ -42,21 +43,41 @@ function Holding({ game, state, held }: { readonly game: Game; readonly state: G
 }
 
 const between = ({ lo, hi }: { readonly lo: number; readonly hi: number }): string => (hi === 0 ? 'None' : `${lo} to ${hi}%`);
+/** What the pH is on a line from sour to sweet, with the stretch that truffle wants, and where one more dressing of lime would take it. */
+function Scale({ ph, about, next }: { readonly ph: number | null; readonly about: boolean; readonly next: number | null }): ReactElement {
+  const at = (value: number): string => `${Math.max(1, Math.min(99, ((value - 5.5) / 3.5) * 100))}%`, further = next !== null && ph !== null && next > ph ? next : null;
+  return (
+    <div className="scale" role="img" aria-label={`${ph === null ? 'pH not tested' : `pH ${about ? 'about ' : ''}${ph.toFixed(1)}`}. Good is ${GROUND.full} to ${GROUND.most}.${further === null ? '' : ` More lime now would make it about ${further.toFixed(1)}.`}`}>
+      <i className="good" style={{ left: at(GROUND.full), right: `calc(100% - ${at(GROUND.most)})` }} />
+      {further !== null && <i className="next" style={{ left: at(further) }} />}
+      {ph !== null && <i className="now" style={{ left: at(ph) }} />}
+      {[6, 7, GROUND.full, GROUND.most, 9].map((one) => <small key={one} style={{ left: at(one) }}>{one}</small>)}
+    </div>
+  );
+}
+/** What the card would say of the pH after one more dressing. The rules work it out, on a copy. */
+function phAfter(block: Block, job: 'lime' | 'top', season: number): number | null {
+  const copy = { ...block, known: { ...block.known } };
+  spread(copy, job, season);
+  return expectedPh(copy, season);
+}
 function Known({ game, state, block }: { readonly game: Game; readonly state: GameState; readonly block: Block }): ReactElement {
-  const { tree, stock, known, id } = block, old = (at: number): string => (state.season - at > 7 ? ` (year ${yearOf(at)})` : '');
+  const { tree, stock, known, id } = block, old = (at: number): string => (state.season - at > 7 ? ` (${yearNameOf(at, state.place)})` : '');
   const age = tree === null ? 0 : ageOf(block, state.season), searched = tree === null ? '' : searchedWords(block, state), done = searchedNow(block, state);
   // Once lime has gone on, the last test is no longer what to go by.
   const ph = expectedPh(block, state.season), since = (known.ph?.added ?? 0) > 0;
+  const lime = tree === null ? 'lime' : 'top', more = fits(state, lime, block), next = more ? phAfter(block, lime, state.season) : null;
   return (
     <div className="known">
-      <div className="top"><div><b>Block {nameOf(id)}</b><small>{tree === null || stock === null ? `Bare ground${block.doses > 0 ? `, limed ${count(block.doses, 'time')}` : ''}` : `${TREE_WORDS[tree].name}, ${STOCK_WORDS[stock].name.toLowerCase()}, ${age === 0 ? 'just planted' : count(age, 'year')}`}</small></div><button type="button" className="link" onClick={({ detail }) => { game.tapBlock(id); if (detail === 0) document.querySelector<HTMLElement>(`[data-testid=block-${id}]`)?.focus(); }}>Back</button></div>
+      <div className="top"><div><b>Block {nameOf(id)}</b><small>{tree === null ? `Bare ground${block.doses > 0 ? `, limed ${count(block.doses, 'time')}` : ''}` : `${TREE_WORDS[tree].name}, ${stock === null ? 'here before you' : STOCK_WORDS[stock].name.toLowerCase()}, ${age === 0 ? 'just planted' : count(age, 'year')}`}</small></div><button type="button" className="link" onClick={({ detail }) => { game.tapBlock(id); if (detail === 0) document.querySelector<HTMLElement>(`[data-testid=block-${id}]`)?.focus(); }}>Back</button></div>
+      <Scale ph={ph} about={since} next={next} />
       <dl>
         <div><dt>pH</dt><dd className={ph !== null && (ph < GROUND.full || ph > GROUND.most) ? 'red' : ''}>{known.ph === null || ph === null ? 'Not tested' : since ? <>about {ph.toFixed(1)} <small>limed since the test</small></> : `${ph.toFixed(1)}${old(known.ph.at)}`}</dd></div>
         <div><dt>Water</dt><dd>{known.water === null ? 'Not tested' : known.water.value < 30 ? 'Dry' : known.water.value > 60 ? 'Plenty' : 'Enough'}</dd></div>
         {tree !== null && <><div><dt>Black truffle</dt><dd>{known.roots === null ? 'Not tested' : between(known.roots) + old(known.roots.at)}</dd></div><div><dt>Other truffle</dt><dd className={(known.rival?.hi ?? 0) > 0 ? 'red' : ''}>{known.rival === null ? 'Not tested' : between(known.rival)}</dd></div><div><dt>Mating types</dt><dd>{known.mating === null ? 'Not tested' : `${known.mating.value} to ${100 - known.mating.value}`}</dd></div></>}
       </dl>
       {/* A searched block's clues would only invite somebody there again. */}
-      <p className="aside">{!done && <>{block.brule ? 'A bare ring. The fungus is doing well.' : block.flies ? 'Small flies hang over the ground.' : tree !== null && yearOf(state.season) >= 4 ? 'No ring yet.' : tree !== null && !block.tended ? 'Weeds.' : 'Nothing to see.'}{block.flies && block.brule ? ' Small flies hang over it.' : ''} </>}<span data-testid="searched">{searched}</span></p>
+      <p className="aside">{!done && <>{block.brule ? 'A bare ring. The fungus is doing well.' : block.flies ? 'Small flies hang over the ground.' : tree !== null && yearOf(state.season) >= 4 ? 'No ring yet.' : tree !== null && !block.tended ? 'Weeds.' : 'Nothing to see.'}{block.flies && block.brule ? ' Small flies hang over it.' : ''} </>}<span data-testid="searched">{searched}</span>{!more && <span data-testid="limed"> {whyNot(state, lime, block)}.</span>}</p>
     </div>
   );
 }

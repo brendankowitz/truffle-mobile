@@ -1,6 +1,6 @@
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { newDog } from '@game/cards';
-import { COMPANIONS, yearOf } from '@game/content';
+import { COMPANIONS, yearOf, type PlaceId } from '@game/content';
 import { ageOf } from '@game/ground';
 import { runway, seasonCosts } from '@game/money';
 import { newGame } from '@game/newGame';
@@ -10,6 +10,7 @@ import { CALLED } from '../story/companions';
 import { PEOPLE } from '../story/people';
 import { adviceFor, type Advice } from './advice';
 import { orchard, otherwise } from './drive.testkit';
+import { huntWhen } from './words';
 
 /** A line that runs to more than two rows of a small phone's card is too long. */
 const FITS = 80;
@@ -33,6 +34,43 @@ it('never goes by anything that is out of sight', () => {
   expect(lines.size).toBeGreaterThan(15);
 });
 
+describe('in an orchard that was there before', () => {
+  const asked = (change: (state: GameState) => void): string => { const state = newGame(9, undefined, 'plenty'); change(state); const advice = adviceFor(state); fits(advice); return advice.line; };
+  /** Every block tested, and sound as far as anybody can tell. */
+  const sound = (state: GameState): void => { for (const block of state.blocks) Object.assign(block, { tended: true, known: { ...block.known, roots: { lo: 45, hi: 60, at: 0 }, rival: { lo: 0, hi: 5, at: 0 }, mating: { value: 50, at: 0 }, ph: { value: 7.8, at: 0, added: 0 } } }); };
+  const poor = (block: Block | undefined): void => { if (block !== undefined) Object.assign(block.known, { roots: { lo: 0, hi: 12, at: 0 }, ph: { value: 6.5, at: 0, added: 0 }, mating: { value: 5, at: 0 } }); };
+  it('never goes by anything that is out of sight either', () => {
+    let tried = 0, compared = 0; const lines = new Set<string>();
+    for (let seed = 1; seed <= 24; seed += 1) for (const state of orchard(seed, 'plenty')) {
+      const advice = adviceFor(state); fits(advice); lines.add(advice.line); tried += 1;
+      const other = otherwise(state, tried); if (hasFruit(other) !== hasFruit(state)) continue;
+      expect(adviceFor(other), `seed ${String(seed)}, season ${String(state.season)}`).toEqual(advice); compared += 1;
+    }
+    expect(compared).toBeGreaterThan(tried * 0.8); expect(lines.size).toBeGreaterThan(15);
+    expect([...lines].filter((line) => /slow ground/.test(line))).toEqual([]);
+  });
+  it('asks for tests first, then for spores and lime, and gives up on no block that can be rescued', () => {
+    expect(asked(() => undefined)).toMatch(/Test them first/);
+    expect(asked((state) => { sound(state); for (const { known } of state.blocks) known.ph = null; })).toMatch(/Test the soil/);
+    expect(asked((state) => { sound(state); const { known } = state.blocks[3] as Block; known.mating = { value: 8, at: 0 }; })).toMatch(/^1 block has too much of one mating type/);
+    expect(asked((state) => { sound(state); const { known } = state.blocks[3] as Block; known.ph = { value: 6.8, at: 0, added: 0 }; })).toMatch(/^1 block is below pH 7.5/);
+  });
+  it('says that what has come back has to hold until the winter ends, and not once it is won', () => {
+    const all = (state: GameState): void => { sound(state); Object.assign(state, { season: 20, loan: 0, cash: 60_000 }); state.years = state.years.map((year) => ({ ...year, income: 400_000 })); };
+    expect(asked(all)).toMatch(/hold until the winter ends/); expect(asked((state) => { all(state); state.won = true; })).not.toMatch(/hold until/);
+  });
+  it('promises no wait for fruit under old trees with a ring, nor a nursery to have asked', () => {
+    const ring = (place: PlaceId, planted: number): string => { const state = newGame(9, undefined, place); state.season = 20; sound(state); for (const block of state.blocks) Object.assign(block, { tree: 'hazel', planted }); Object.assign(state.blocks[0] as Block, { brule: true }); Object.assign(state, { dog: { name: 'mudge', schooling: 5, bond: 3, lessons: 1, played: false } }); return adviceFor(state).line; };
+    expect([ring('plenty', -46), ring('gisborne', 3)]).toEqual(['1 bare ring! The fungus is winning. Look there in winter.', '1 bare ring! The fungus is winning. Fruit in a year or two.']);
+    const state = newGame(9, undefined, 'plenty'); expect(huntWhen(state).more).toBe('These trees are old enough. It is the roots that decide.');
+    for (const block of state.blocks) { block.tree = null; block.planted = null; } expect(huntWhen(state).more).toMatch(/^Hazel from about/);
+  });
+  it('wastes neither lime nor spores on a lost block, and leaves it to the player whether to start it again', () => {
+    expect(asked((state) => { sound(state); poor(state.blocks[3]); })).not.toMatch(/below pH|mating type/);
+    const state = newGame(9, undefined, 'plenty'); sound(state); poor(state.blocks[3]); state.season = 4;
+    expect(adviceFor(state)).toMatchObject({ line: '1 block has little to rescue. Leave it, or start again.', more: expect.stringMatching(/^Look after the good blocks first\..*about even\.$/) as string });
+  });
+});
 it('asks for a promise only when the coming winter has something to keep it with', () => {
   let kept = 0;
   for (let seed = 1; seed <= 240; seed += 1) {

@@ -6,16 +6,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { newDog } from '@game/cards';
 import { findRate } from '@game/dog';
 import type { Hunt } from '@game/hunt';
-import { COMPANIONS, GOAL, LAST_SEASON, yearOf } from '@game/content';
+import { COMPANIONS, PLACES, lastSeasonOf, yearOf } from '@game/content';
 import { newGame } from '@game/newGame';
 import type { Crop, GameState } from '@game/state';
-import { apply, hasFruit, HUNT_LABOUR, type Command } from '@game/step';
-import { KEY, newProfile, type Profile } from '@progress/profile';
+import { apply, fits, hasFruit, HUNT_LABOUR, type Command } from '@game/step';
+import { KEY, newProfile, openRun } from '@progress/profile';
 import { nameOf } from '@render/layout';
 import { PAGE_IDS, PAGES } from '../../story/almanac';
 import { CALLED, natureOf } from '../../story/companions';
 import { App } from '../App';
-import { reach, StageStub, store, stubMedia, tapMade, type Kept } from '../drive.testkit';
+import { reach, StageStub, store, stubMedia, tapMade, type Kept, type Laid } from '../drive.testkit';
 import { Game, type Outing } from '../Game';
 import { laden } from '../words';
 import { offline } from '../offline';
@@ -29,7 +29,7 @@ const click = (name: string | RegExp, role = 'button'): void => { fireEvent.clic
 const tap = (testid: string): void => { fireEvent.click(screen.getByTestId(testid)); };
 /** For half a second after a sheet has opened, closed or changed, no tap gets through. */
 const wait = (): void => { clock += 500; };
-async function title(profile: Partial<Profile> = {}): Promise<{ game: Game; kept: Kept }> {
+async function title(profile: Laid = {}): Promise<{ game: Game; kept: Kept }> {
   const kept = store(profile), game = new Game(kept);
   render(<App game={game} />);
   await screen.findByTestId('start');
@@ -49,7 +49,41 @@ it.each([[7.4, true], [7.5, false], [8.3, false], [8.4, true]])('shows a tested 
   Object.assign(run.blocks[5] ?? {}, { known: { ...run.blocks[5]?.known, ph: { value, at: 1, added: 0 } } });
   await at(run);
   tap('block-5');
-  expect(screen.getByText(value.toFixed(1)).classList.contains('red')).toBe(red);
+  expect(screen.getByText(value.toFixed(1), { selector: 'dd' }).classList.contains('red')).toBe(red);
+});
+it.each([
+  ['not tested', { ph: 7.9, known: null }, 'pH not tested. Good is 7.5 to 8.3.'],
+  ['tested, with a top-up to come', { ph: 6.1, known: [7.4, 0] }, 'pH 7.4. Good is 7.5 to 8.3. More lime now would make it about 7.7.'],
+  ['close to the most', { ph: 6.1, known: [8.5, 0] }, 'pH 8.5. Good is 7.5 to 8.3. More lime now would make it about 8.6.'],
+  ['at the most', { ph: 6.1, known: [8.6, 0] }, 'pH 8.6. Good is 7.5 to 8.3.'],
+  ['tested a season ago, on limed ground', { ph: 6.1, known: [7.2, 0], at: 5 }, 'pH 7.2. Good is 7.5 to 8.3. More lime now would make it about 7.4.'],
+  ['near the most, in the fourth year', { ph: 6.1, known: [7.8, 0.3], at: 10, season: 15 }, 'pH about 8.0. Good is 7.5 to 8.3. More lime now would make it about 8.4.'],
+  ['bare, where nothing holds the lime back', { ph: 6.1, known: [8.5, 0], tree: null, stock: null, planted: null }, 'pH 8.5. Good is 7.5 to 8.3. More lime now would make it about 9.1.'],
+  ['limed since the test', { ph: 6.1, known: [7, 0.3], limed: true, topped: 1 }, 'pH about 7.3. Good is 7.5 to 8.3.'],
+] as const)('says on a block what lime has done and could do, and only what the player knows: %s', async (_, { ph, known, ...given }, says) => {
+  const { at: tested, season, ...more } = { at: 6, season: 6, ...given }, run = reach((s) => s.phase === 'work' && s.season === season && s.blocks[5]?.tree !== null), block = run.blocks[5];
+  if (block !== undefined) Object.assign(block, { topped: 0, limed: false, doses: 1, ph, ...more, known: { ...block.known, ph: known === null ? null : { value: known[0], at: tested, added: known[1] } } });
+  const { game } = await at(run), before = JSON.stringify(game.state);
+  click('Ground');
+  tap('block-5');
+  expect(JSON.stringify(game.state), 'looking changes nothing').toBe(before);
+  expect(screen.getByRole('img', { name: /^pH/ })).toHaveAccessibleName(says);
+  expect(screen.queryByTestId('limed')?.textContent).toBe('limed' in more ? ' Limed this season. Lime on top sinks in slowly, so once a season.' : undefined);
+});
+it.each([['Next season', 2, 1], ['In spring', 3, 1], ['All done', 2, 3]] as const)('says on the tile of lime when more can go on: %s', async (says, season, doses) => {
+  const run = orchard({ season });
+  for (const block of run.blocks) Object.assign(block, { tree: null, stock: null, planted: null, limed: true, doses });
+  await at(run);
+  if (screen.queryByTestId('job-lime') === null) click('Ground');
+  expect(screen.getByTestId('job-lime')).toHaveTextContent(`Lime${says}`);
+  expect(screen.getByTestId('job-lime')).toBeDisabled();
+});
+it('promises no spring on the tiles of lime in the last winter', async () => {
+  const run = reach((s) => s.phase === 'work' && s.season === 43);
+  for (const block of run.blocks) Object.assign(block, block.id === 5 ? { ...newGame(1).blocks[5], limed: true, doses: 1 } : { limed: true, topped: Math.max(1, block.topped) });
+  await at(run);
+  click('Ground');
+  for (const id of ['job-lime', 'job-top']) expect(screen.getByTestId(id)).toHaveTextContent('All done');
 });
 it('opens a first orchard with one tap', async () => {
   const { game } = await title();
@@ -59,7 +93,7 @@ it('opens a first orchard with one tap', async () => {
 });
 it('asks twice before leaving an orchard for a new one, and goes on with the old one', async () => {
   const { game } = await title({ run: orchard({ cash: 1234 }), orchards: 1 });
-  expect(screen.getByTestId('continue')).toHaveTextContent('Spring, year 0');
+  expect(screen.getByTestId('continue')).toHaveTextContent('Spring, prep year');
   tap('start');
   expect(screen.getByTestId('start')).toHaveTextContent(/^Leave the old one\?It cannot be brought back$/);
   clock += 499;
@@ -85,7 +119,7 @@ it('goes on where it was', async () => {
 });
 
 it('does not say that the goal is reached a few grams before it is', async () => {
-  const { state } = await at(reach((s) => s.phase === 'work' && s.bestKg >= 19.5 && s.bestKg < GOAL.kg, 2000)), aim = (): string => document.querySelector('.aim')?.textContent ?? '';
+  const { state } = await at(reach((s) => s.phase === 'work' && s.bestKg >= 19.5 && s.bestKg < PLACES.gisborne.goal.kg, 2000)), aim = (): string => document.querySelector('.aim')?.textContent ?? '';
   expect(aim()).toContain(`Best winter ${Math.floor(state.bestKg * 10) / 10} of 20 kg`);
 });
 it.each([[0, '0'], [19.96, '99'], [20, '100'], [25, '100']])('fills the meter of the goal only with the last gram, and never says more than full: %s kg', async (bestKg, says) => {
@@ -495,7 +529,7 @@ it.each(['evening', 'over', 'lifeline', 'market'] as const)('says that the orcha
   if (sheet === 'market') { act(() => { game.weigh(true); }); expect(screen.getByRole('dialog', { name: 'Market' })).toBeVisible(); }
   act(() => { (StageStub.last.onGraphics.mock.calls[0]?.[0] as (lost: boolean) => void)(true); });
   expect(screen.getByRole('alert').querySelector('p')).toHaveTextContent(/^Your phone needed the memory. The orchard is saved.$/);
-  expect(kept.profile().run).toEqual(JSON.parse(JSON.stringify(game.state)));
+  expect(openRun(kept.profile())).toEqual(JSON.parse(JSON.stringify(game.state)));
 });
 it('says nothing of an orchard whose gate has been closed', async () => {
   const { game } = await title({ run: reach((s) => s.phase === 'over') });
@@ -561,13 +595,13 @@ it('stays on the failed start when another tab saves, and has that save on tryin
   const kept = store({ note: 'old' }), game = new Game(kept);
   render(<App game={game} />);
   await screen.findByRole('button', { name: 'Try again' });
-  kept.text = JSON.stringify({ ...newProfile(), note: 'from next door', run: newGame(9) });
+  kept.text = JSON.stringify({ ...newProfile(), note: 'from next door', runs: { gisborne: newGame(9) } });
   act(() => { window.dispatchEvent(new StorageEvent('storage', { key: KEY })); });
   expect(game.screen).toBe('failed');
   expect(screen.getByRole('alert')).toHaveTextContent('The game could not start');
   click('Try again');
   await screen.findByTestId('continue');
-  expect([game.screen, game.profile.note, kept.profile().run?.seed]).toEqual(['title', 'from next door', 9]);
+  expect([game.screen, game.profile.note, openRun(kept.profile())?.seed]).toEqual(['title', 'from next door', 9]);
 });
 
 it('keeps each switch as it is flipped', async () => {
@@ -619,7 +653,7 @@ it('offers the ending again on the title, until the gate has been closed', async
   tap('ground'); wait();
   expect(screen.getByRole('dialog', { name: 'What the ground knew' })).toBeInTheDocument();
   tap('leave');
-  expect([game.screen, game.profile.run, game.profile.wins]).toEqual(['title', null, 1]);
+  expect([game.screen, openRun(game.profile), game.profile.wins]).toEqual(['title', null, 1]);
   expect(screen.queryByTestId('continue')).toBeNull();
 });
 it('shows how the morning goes by and what the dog is doing while nothing else happens, and draws no more than that takes', async () => {
@@ -798,7 +832,7 @@ const WINTERS: readonly (readonly [string, Partial<GameState>, string])[] = [
   ['in autumn, after the first one', { season: 30, firstTruffle: 19 }, 'Hunts come in winter, once trees bear.'],
   ['in a winter with nothing to dig', { season: 3 }, 'Nothing to dig. End the season. Hazel from about year 4 or 5, oak later.'],
   ['in such a winter after the first one', { season: 27, firstTruffle: 19 }, 'Nothing to dig. End the season.'],
-  ['in such a winter, and the last', { season: LAST_SEASON }, 'Nothing to dig. End the season.'],
+  ['in such a winter, and the last', { season: lastSeasonOf('gisborne') }, 'Nothing to dig. End the season.'],
 ];
 it.each(WINTERS)('says in the Kennel when the hunt comes, %s', async (_, change, words) => {
   for (const dog of [null, newDog()]) {
@@ -807,7 +841,7 @@ it.each(WINTERS)('says in the Kennel when the hunt comes, %s', async (_, change,
     expect(screen.getByTestId('hunts').textContent).toBe(words);
   }
 });
-it.each([['another winter to come', 0, false, 'The harvest is in. Next one next winter.'], ['all planted again since', 0, true, 'The harvest is in.'], ['none to come', LAST_SEASON, false, 'The harvest is in.']])('says after the harvest, with %s', async (_, season, young, words) => {
+it.each([['another winter to come', 0, false, 'The harvest is in. Next one next winter.'], ['all planted again since', 0, true, 'The harvest is in.'], ['none to come', lastSeasonOf('gisborne'), false, 'The harvest is in.']])('says after the harvest, with %s', async (_, season, young, words) => {
   const run = reach((s) => s.phase === 'work' && hasFruit(s) && !s.sold && s.hunted.length === 0);
   Object.assign(run, { sold: true, season: season === 0 ? run.season : season });
   if (young) for (const block of run.blocks) if (block.tree !== null) block.planted = run.season;
@@ -922,6 +956,25 @@ it('leaves out of All a block that the last test read at the most a top-up goes 
   expect(game.held?.blocks).toContain(second);
   // It can still be marked by hand.
   expect(game.openBlocks).toContain(first);
+});
+
+it('says which blocks have had their lime, answers a tap on one of them, and has them all back in spring', async () => {
+  const run = reach((s) => s.phase === 'work' && s.season % 4 === 3 && s.labour >= 3 && s.cash > 5_000 && s.season < 30 && s.blocks.filter((block) => block.tree !== null).length > 5), planted = run.blocks.filter(({ tree }) => tree !== null), [first] = planted;
+  for (const block of planted) Object.assign(block, { topped: block === first ? 0 : 2, limed: false, known: { ...block.known, ph: null } });
+  const { game, state } = await at(run);
+  click('Ground'); tap('job-top');
+  expect(screen.getByRole('status', { name: '' })).toHaveTextContent(`Limed already: ${planted.length - 1} blocks wait for spring`);
+  tap(`block-${planted[1]?.id ?? -1}`);
+  expect(screen.getByText('Topped up twice this year. Lime on top sinks in slowly. Again in spring')).toBeVisible();
+  expect(game.held?.blocks).toEqual([]);
+  tap(`block-${first?.id ?? -1}`);
+  expect(screen.queryByText('Topped up twice this year. Lime on top sinks in slowly. Again in spring')).toBeNull();
+  click('Back'); if (first !== undefined) act(() => { Object.assign(first, { topped: 2 }); Object.assign(state.blocks[first.id] ?? {}, { topped: 2 }); game.go('ground'); });
+  expect(screen.getByTestId('job-top')).toBeDisabled();
+  expect(screen.getByTestId('job-top')).toHaveTextContent('In spring');
+  for (let i = 0; i < 9 && state.season === run.season; i += 1) apply(state, state.phase === 'evening' ? { type: 'card', pick: 0 } : state.phase === 'work' ? { type: 'end' } : { type: 'goOn' });
+  expect(state.season % 4).toBe(0);
+  expect(planted.every(({ id }) => { const block = state.blocks[id]; return block !== undefined && fits(state, 'top', block); })).toBe(true);
 });
 
 it('offers no All when every block that can be topped up is at the most, and takes back what was marked by hand', async () => {

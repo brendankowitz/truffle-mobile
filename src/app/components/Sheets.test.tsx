@@ -10,10 +10,12 @@ import { saleOf } from '@game/money';
 import type { Cause } from '@game/replay';
 import type { Block, Crop, GameState, Note } from '@game/state';
 import { apply, type Command } from '@game/step';
+import { openRun } from '@progress/profile';
 import { CARD_WORDS, cardWordsFor } from '../../story/cards';
 import { CALLED } from '../../story/companions';
 import type { CardId } from '@game/cards';
-import { CAUSES, ENDINGS, SKY_WORDS, TALES } from '../../story/endings';
+import { CAUSES, SKY_WORDS, TALES, THIN_FROM_THE_FIRST } from '../../story/endings';
+import { PLACE_WORDS } from '../../story/places';
 import { EVENT_WORDS, LABEL_WORDS } from '../../story/events';
 import { App } from '../App';
 import { reach, StageStub, store, stubMedia, type Kept } from '../drive.testkit';
@@ -249,7 +251,7 @@ it.each([['before there ever was a truffle', null, 'gate-old'], ['from the first
 });
 it('lets the winner stay', async () => {
   const { state } = await at(reach((s) => s.phase === 'won'));
-  expect(heading()).toBe(ENDINGS.won.title);
+  expect(heading()).toBe(PLACE_WORDS.gisborne.endings.won.title);
   tap('stay');
   expect(state.phase).toBe('work');
 });
@@ -265,7 +267,7 @@ it.each(COMPANIONS)('lets the %s out of the box by the road for its price, and t
   expect(screen.getByTestId('puppy')).toHaveTextContent(`Bring ${CALLED[who].the} home$800`);
   expect([state, kept.writes]).toEqual([before, writes]);
   tap('puppy');
-  expect([state.dog?.name, state.cash, state.season, kept.profile().run?.dog?.name]).toEqual([who, before.cash - 800, before.season + 1, who]);
+  expect([state.dog?.name, state.cash, state.season, openRun(kept.profile())?.dog?.name]).toEqual([who, before.cash - 800, before.season + 1, who]);
   expect(said).toHaveBeenLastCalledWith(who === 'piglet' ? 'oink' : 'bark');
 });
 it('goes back from the box to the two cards, with the keys on it again', async () => {
@@ -300,13 +302,13 @@ it.each(ENDS)('ends the run %s, tells what the ground knew, and keeps the notebo
   tap(last); wait();
   expect(state.ending).toBe(ending);
   expect(kept.profile().wins).toBe(ending === 'won' ? 1 : 0);
-  expect(heading()).toBe(ENDINGS[ending].title);
-  expect(screen.getByRole('dialog')).toHaveTextContent(ENDINGS[ending].told);
+  expect(heading()).toBe(PLACE_WORDS.gisborne.endings[ending].title);
+  expect(screen.getByRole('dialog')).toHaveTextContent(PLACE_WORDS.gisborne.endings[ending].told);
   tap('ground'); wait();
   expect(heading()).toBe('What the ground knew');
   fireEvent.change(screen.getByRole('textbox'), { target: { value: `after ${ending}` } });
   tap('leave');
-  expect([game.screen, kept.profile().note, kept.profile().run]).toEqual(['title', `after ${ending}`, null]);
+  expect([game.screen, kept.profile().note, openRun(kept.profile())]).toEqual(['title', `after ${ending}`, null]);
 });
 
 /** One planted block in good order that has given a little, eleven years in the books, and then the one thing wrong with it. */
@@ -328,6 +330,9 @@ it.each(WHY)('says why the worst block was %s', (cause, state) => {
   expect(sheet).toHaveTextContent(CAUSES[cause].was);
   expect(sheet).toHaveTextContent(CAUSES[cause].could);
 });
+it('sends nobody to the price of trees that were there before', () => {
+  expect(replay(Object.assign(ended({ roots: 10, stock: null, planted: -50 }), { place: 'plenty' }))).toHaveTextContent(CAUSES.thin.was); expect(screen.getByRole('dialog')).toHaveTextContent(THIN_FROM_THE_FIRST); expect(screen.getByRole('dialog')).not.toHaveTextContent('price');
+});
 it.each([
   ['the poorest block, with what was found there', () => ended({ given: 3.2 }), 'Block A1 was the poorest: in an ordinary year, no other planted block would bear less. Over the years, 3.2 kg was found there.'],
   ['the poorest block, where nothing was found', () => { const state = ended({ given: 0, roots: 10 }); state.blocks[1] = { ...(state.blocks[0] as Block), id: 1, roots: 80, given: 1 }; return state; }, 'Block A1 was the poorest: in an ordinary year, no other planted block would bear less. Nothing was ever found there.'],
@@ -340,7 +345,7 @@ it.each(['never planted', 'cleared'])('has nothing to say where nothing grows an
   expect(replay(Object.assign(state, { phase: 'over', ending: 'fallow' }))).toHaveTextContent('Nothing is growing here now, so the ground has nothing to say.');
 });
 it('puts every kind of note into words', () => {
-  const kinds: readonly Note['kind'][] = ['planted', 'sour', 'dry', 'rival', 'thin', 'raked', 'pigs', 'brule', 'mating', 'limed'];
+  const kinds: readonly Note['kind'][] = ['planted', 'sour', 'dry', 'rival', 'thin', 'raked', 'pigs', 'brule', 'mating', 'limed', 'rescued'];
   replay(ended({ notes: kinds.map((kind) => note(kind, 40)) }));
   const lines = screen.getAllByRole('listitem').map((line) => line.textContent);
   expect(lines).toHaveLength(kinds.length);

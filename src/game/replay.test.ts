@@ -1,6 +1,6 @@
 /** What a run says of itself at its end has to be what happened under the grass. */
 import { describe, expect, it } from 'vitest';
-import { BLOCKS, LAST_SEASON, seasonOf, TREES, type JobId, type Stock } from './content';
+import { BLOCKS, lastSeasonOf, seasonOf, TREES, type JobId, type Stock } from './content';
 import { begin } from './events';
 import { ageOf, growGround } from './ground';
 import { newGame } from './newGame';
@@ -323,7 +323,7 @@ function played(seed: number, { stock, limes, tops, topFrom = 1, tended = true }
       if (state.labour === labour) apply(state, { type: 'end' });
     }
   }
-  expect(state.season).toBe(LAST_SEASON);
+  expect(state.season).toBe(lastSeasonOf('gisborne'));
   return { state, first };
 }
 const SEEDS = Array.from({ length: 100 }, (_, i) => i + 1);

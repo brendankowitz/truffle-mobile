@@ -1,5 +1,5 @@
 /** Credit, costs and sales. */
-import { COSTS, FENCE, GOAL, IRRIGATION, LAND, PRICE, RATINGS, SALE, STOCKS, TOUR, TREES_A_BLOCK, type Rating } from './content';
+import { COSTS, FENCE, IRRIGATION, LAND, LIFELINES, PLACES, PRICE, RATINGS, SALE, STOCKS, TOUR, TREES_A_BLOCK, type Goal, type Rating } from './content';
 import { book, type GameState } from './state';
 
 /** What the bank thinks the orchard is worth. It can count trees, fences and last year's harvest, and nothing else. */
@@ -49,7 +49,13 @@ export function sell(state: GameState): void {
   state.crop = null;
 }
 
-export const goalMet = (state: GameState): boolean => state.bestKg >= GOAL.kg && state.loan <= 0 && state.owed <= 0;
+/** What the orchard has earned over all its years, less all that went into it. Money that was borrowed, or came from a Lifeline, is not earned. */
+export const earned = ({ years, lifeline }: Pick<GameState, 'years' | 'lifeline'>): number => years.reduce((sum, { income, costs }) => sum + income - costs, lifeline === null ? 0 : -LIFELINES[lifeline].cash);
+/** An orchard that has to earn its money back is judged when a year closes, and one that needs a good winter as soon as it has had one. */
+export function goalMet(state: GameState): boolean {
+  const goal: Goal = PLACES[state.place].goal;
+  return (goal.kind === 'winter' ? state.bestKg >= goal.kg : earned(state) >= 0) && state.loan <= 0 && state.owed <= 0;
+}
 
 // One losing year takes a rating no lower than C. D is for two in a row.
 const DOWN: Readonly<Record<Rating, Rating>> = { A: 'C', B: 'C', C: 'C', D: 'D' }, UP: Readonly<Record<Rating, Rating>> = { D: 'C', C: 'B', B: 'A', A: 'A' };

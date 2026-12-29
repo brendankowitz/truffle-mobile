@@ -1,9 +1,11 @@
 /** Where the blocks lie on the picture of the land. Kept apart from Pixi, so that it can be tested. */
-import { ACROSS, ALONG, BLOCKS } from '@game/content';
+import { ACROSS, ALONG, BLOCKS, GROUND } from '@game/content';
+import type { Block } from '@game/state';
 
 export interface Point { readonly x: number; readonly y: number }
 /** The screen, how much of it is covered at the top and at the bottom, and whether the blocks are there to be tapped. */
-export interface Room { readonly w: number; readonly h: number; readonly top: number; readonly bottom: number; readonly near: boolean }
+export interface Room { readonly w: number; readonly h: number; readonly top: number; readonly bottom: number; readonly near: boolean; /** The opening that the land has to lie in, as on the title. */ readonly frame?: Frame | null }
+export interface Frame extends Point { readonly w: number; readonly h: number }
 /** Half a block on the board, in pixels of the picture. */
 export const HALF = { w: 42, h: 26 } as const;
 export const SLAB = { w: 486, h: 440 } as const;
@@ -21,7 +23,9 @@ const GAP = 4, CROWN = 46;
  * the slab, if a thumb can then hit a block. If not, and if blocks are there to be hit (`near`), the edges of the slab
  * run off the screen, but never a block: where even that is too little room, the blocks are as large as they can be.
  */
-export function fitOf({ w, h, top, bottom, near }: Room): Point & { readonly scale: number } {
+export function fitOf({ w, h, top, bottom, near, frame }: Room): Point & { readonly scale: number } {
+  // All of the land, from the trees at the back to the tip in front, and more sky than earth where there is room. app.css lays the flat pictures of `.scene` down by the same numbers.
+  if (frame !== undefined && frame !== null) { const scale = Math.min(frame.w / 500, frame.h / 428); return { x: frame.x + frame.w / 2, y: frame.y + Math.min(frame.h * 0.55 - 6 * scale, frame.h - 214 * scale), scale }; }
   const free = Math.max(80, h - top - bottom), whole = Math.min(w / SLAB.w, Math.max(120, free) / (SLAB.h - 40), 1.9), most = Math.min((w - 2 * GAP) / BOARD.w, (free - 2 * GAP) / BOARD.h);
   const scale = near ? Math.max(whole, Math.min(most, THUMB / (2 * HALF.h))) : whole, half = (BOARD.h / 2) * scale;
   // What room is left over goes to the trees at the back and the button up there, before the bare earth in front.
@@ -31,6 +35,12 @@ export function fitOf({ w, h, top, bottom, near }: Room): Point & { readonly sca
 export function placeOf(id: number): Point {
   const x = (id % ACROSS) - (ACROSS - 1) / 2, y = (ALONG - 1) / 2 - Math.floor(id / ACROSS);
   return { x: (x + y) * HALF.w, y: (x - y) * HALF.h };
+}
+/** How many dressings of this kind a block has in all, and how many of them it can still have. None where that kind may not go. A season takes one kind of lime once, and the count starts again in spring, so no more are left than there are seasons to come. */
+export function limeOn({ tree, doses, topped, limed }: Block, job: 'lime' | 'top', season: number): { readonly of: number; readonly left: number } {
+  if ((tree === null) !== (job === 'lime')) return { of: 0, left: 0 };
+  if (job === 'lime') return { of: GROUND.doses, left: Math.max(0, GROUND.doses - doses) };
+  return { of: GROUND.topUps, left: Math.max(0, Math.min(GROUND.topUps - topped, 4 - (season % 4) - (limed ? 1 : 0))) };
 }
 /** The block under a point of the picture, or null beside them all. */
 export function blockAt({ x, y }: Point): number | null {
