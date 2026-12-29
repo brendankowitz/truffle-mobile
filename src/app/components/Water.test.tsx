@@ -85,7 +85,7 @@ describe('summer', () => {
     open(dryLand(8)); farm(); tap('water'); expect(document.querySelector('.water')?.textContent).toContain(`Only if it loses can a tanker come in summer: ${WATER.tanker.blocks} blocks, ${dollars(WATER.tanker.cost)}.`); cleanup();
     open(dryLand(8, summer)); farm(); tap('water'); expect(screen.queryByTestId('tanker')).toBeNull();
   });
-  it.each([[true, ['The pond is full: 10 blocks.', 'The pond is feeding the pipes.']], [false, ['The pond is empty.', 'The pond is empty.']]] as const)('says in words whether the pond is full, in spring and in summer: %s', (full, says) => {
+  it.each([[true, ['The pond is full: 8 blocks, and 1 labour to open the pipes.', 'The pond is feeding the pipes.']], [false, ['The pond is empty.', 'The pond is empty.']]] as const)('says in words whether the pond is full, in spring and in summer: %s', (full, says) => {
     for (const season of [0, 1]) { open(dryLand(8, (one) => { one.season = season; if (one.water !== null) { one.water.pond = true; one.water.full = full; } })); farm(); tap('water'); expect(document.querySelector('.water')?.textContent).toContain(says[season]); expect(screen.queryByTestId('pond')).toBeNull(); cleanup(); }
   });
   it('spreads straw by the block like any other job, and not where water comes', () => {
@@ -165,6 +165,10 @@ it('marks the winters that count in the ledger, and says how many there were', (
 describe('what the ground knew', () => {
   const SUMMER = { year: 1, outlook: 1, low: false, offer: null, asked: 0, lots: 0, tanker: false, pond: false, dry: true, watered: 0, straw: 0, thirsty: 8 } as const;
   const over = (change: Partial<GameState['blocks'][number]>, summers: readonly Summer[] = []): string => { const state = dryLand(1, (one) => { one.season = 43; one.phase = 'over'; one.ending = 'short'; for (const block of one.blocks) if (block.tree !== null) Object.assign(block, { planted: 0, given: 1, roots: 80, rival: 0, mating: 50, ph: 7.8, ...change }); if (one.water !== null) one.water.summers = [...summers]; }); open(state); tap('ground'); return screen.getByRole('dialog').textContent; };
+  it('says that the orchard is still partly the bank’s only while it is', () => {
+    const ends = (loan: number, ending: 'short' | 'won'): string => { const state = dryLand(8, (one) => { one.phase = 'over'; one.ending = ending; one.loan = loan; }); open(state); const says = document.querySelector('.sheet')?.textContent ?? ''; cleanup(); return says; };
+    expect(ends(100, 'short')).toContain('still partly mine'); expect(ends(0, 'short')).toContain('You owe me nothing.'); expect(ends(0, 'short')).toContain('The loan is cleared, but the two good winters'); expect(ends(0, 'short')).not.toMatch(/partly mine|last of the loan/); expect(ends(0, 'won')).toContain('rain');
+  });
   it('says of dry ground what could be done about it here, and nothing of a pump', () => { const says = over({ thirsty: true }); expect(says).toContain(DRY_CAUSES.dry?.could); expect(says).not.toContain('Irrigation'); });
   it('does not say that lime had to come first where it had not', () => { const says = over({ planted: 40 }); expect(says).toContain(DRY_CAUSES.young?.could); expect(says).not.toContain('the lime had to'); });
   it('keeps the other causes as they are', () => { expect(over({ rival: 70 })).toContain(CAUSES.rival.could); });
@@ -175,7 +179,7 @@ describe('what the ground knew', () => {
     expect(over({}, [1, 2].map((year) => ({ ...SUMMER, year, dry: false, thirsty: 0 })))).toContain('None of the 2 summers was dry.');
   });
 });
-it('says of lime on top that this ground seldom needs it, and only here', () => {
+it('says of lime on top that this ground needs none, and only here', () => {
   const game = open(dryLand(2, (one) => { one.season = 2; })); game.hold('top'); expect(document.querySelector('.why')?.textContent).toBe(SWEET_TOP); expect(SWEET_TOP).toContain(String(GROUND.most)); cleanup();
   const bay = newGame(1); bay.season = 3; apply(bay, { type: 'job', job: 'plant', blocks: [0] }); bay.season = 6; bay.labour = 5; const there = open(bay); there.hold('top'); expect(there.held?.job).toBe('top'); expect(document.querySelector('.why')?.textContent).not.toBe(SWEET_TOP);
 });
