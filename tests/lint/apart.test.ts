@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { build } from 'vite';
-import { PLACE_IDS } from '@game/content';
+import { LIVING, PLACE_IDS, PLACES, type Kind } from '@game/content';
 import type { Release } from '../../src/offline/release';
 import * as WORDS from '../../src/story/island';
 import { PLACE_WORDS } from '../../src/story/places';
@@ -29,6 +29,13 @@ it('lists the pictures of the island, its bird and its piece of the program apar
   expect([own.filter((file) => file.endsWith('.js')).length, own.filter((file) => file.endsWith('.css')).length]).toEqual([1, 1]);
   expect(own.reduce((all, file) => all + statSync(join(DIR, file)).size, 0)).toBeLessThanOrEqual(1024 * 1024);
   expect(Object.keys({ ...release.files, ...release.places?.['wild'] }).filter((file) => /cabbage-(?!-)|puffin/.test(file) && !/^assets\/cabbage-[\w-]{8}\.webp$/.test(file))).toEqual([]);
+});
+it('lists the animals that live at Manjimup alone with its pictures, and those that live elsewhere too with the wild ones', () => {
+  const namesOf = (place: string): readonly string[] => Object.keys(release.places?.[place] ?? {}).flatMap((file) => /^assets\/(wild-.*)-[\w-]{8}\.webp$/.exec(file)?.[1] ?? []).sort();
+  const lives = (kind: Kind, place: (typeof PLACE_IDS)[number]): boolean => (PLACES[place].wild as readonly Kind[]).includes(kind), own = LIVING.filter((kind) => PLACE_IDS.every((place) => lives(kind, place) === (place === 'manjimup')));
+  const posed = (kinds: readonly Kind[]): readonly string[] => kinds.flatMap((kind) => ['face', 'face-doing', 'away', 'away-doing', 'wary'].map((pose) => `wild-${kind}-${pose}`));
+  expect(own).toHaveLength(4); expect(namesOf('manjimup')).toEqual([...posed(own), 'wild-back-manjimup'].sort());
+  expect(namesOf('wild')).toEqual([...posed(LIVING.filter((kind) => !own.includes(kind))), ...PLACE_IDS.filter((place) => place !== 'manjimup').map((place) => `wild-back-${place}`), 'wild-post'].sort());
 });
 it('has the words of the evening in that piece, and not in the game that everybody fetches', () => {
   const first = scripts(release.files).map(read).join('\n'), piece = scripts(release.places?.['cabbage'] ?? {}).map(read).join('\n');
