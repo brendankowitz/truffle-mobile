@@ -160,10 +160,12 @@ The old one: groves that somebody's grandfather planted, stone walls and a small
 
 **Invented.** The hut right beside the orchard. The pockets of red clay are how such rock usually weathers; no photograph of a cut at Lalbenque was found. The jays.
 
-**Drafts, not packed.** `tools/models/quercy.py` draws them, and nothing of it is in the game: [the land in summer](drafts/quercy-land.webp) and [the street](drafts/quercy-street.webp). Drawn after photographs 1, 3, 4, 6 and 8.
+**Drafts, not packed.** `tools/models/quercy.py` draws them, and nothing of it is in the game: [the land in summer](drafts/quercy-land.webp) and [the street](drafts/quercy-street.webp) on a middling day. The other two streets wait until this one is right. Drawn after photographs 1, 3, 4, 6 and 8.
 
 - **One oak stands for a block** here, in three looks, with its bare ring on the tile. Elsewhere a block shows five trees. Five old crowns would hide the rings.
-- **The street has eight benches.** Few: two are taken. Some: five. Many: all eight, with two baskets on each, and a second row of people behind. The houses, the rope and the light are the same in all three.
+- **The street has eight benches.** Few: two are taken. Some: four, so half of them are empty. Many: all eight, with two baskets on each, and a second row of people behind. The houses, the rope and the light are the same in all three.
+- **People, not dolls.** Each stands, looks and holds the hands in a way of their own, and a face is two dots and a nose. The whole street is printed at twice its size and made small, as such faces break up otherwise.
+- **The cloth in the basket is plain linen with a blue-grey border.** At Lalbenque it is checked in red and white, but so small that looks like teeth.
 - **Nobody who buys is in the picture.** The player does not know how many buyers came, so the picture must not show it.
 - **Your own basket is not in it either.** It would be counted with the others, so it belongs beside the street.
 - The houses, the people, the red of the rope and the trailer with oak logs are invented.
@@ -177,8 +179,8 @@ The old one: groves that somebody's grandfather planted, stone walls and a small
 | Back of the fence, round the hut | 1 | 22* |
 | Old oak, three looks in four seasons, 7* each | 12 | 85 |
 | Tile with the ring, and the same with weeds, 6* each | 2 | 13 |
-| Street: few, some, many | 3 | 293* |
-| Street with the rope down | 1 | 115 |
+| Street: few, some, many; the middle one is 75* | 3 | 235 |
+| Street with the rope down | 1 | 90 |
 | The buyer in the grey cap: calm, and a little too calm, each looking, blinking and talking | 6 | 140 |
 | Your basket: nearly empty, half, full | 3 | 30 |
 | Icons: nod, wait for the rope, props, and three for the forecast | 6 | 50 |
@@ -189,9 +191,9 @@ The old one: groves that somebody's grandfather planted, stone walls and a small
 | Gaston at home, and with his nose up | 2 | 20 |
 | Six animals, five pictures each | 30 | 390 |
 | The card of the place | 1 | 90 |
-| **Together** | **87** | **about 1,920** |
+| **Together** | **87** | **about 1,840** |
 
-The three streets differ only in the benches and the people. One empty street with the people laid over it would save a part of the 293, if weight matters.
+The three streets differ only in the benches and the people. One empty street with the people laid over it would save a part of the 235, if weight matters.
 
 ## 7. Provence, France
 

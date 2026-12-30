@@ -11,12 +11,12 @@ from living import over, save, W as SKY_W, H as SKY_H, BACK
 
 GRASS = {'summer': '#b7b284'}
 BLADES = {'summer': ('#8f8f5e', '#d6cfa0')}
-LEAF = {'summer': ('#66753f', '#78874a', '#59683a')}
+LEAF = {'summer': ('#66753f', '#78874a', '#59683a'), 'wood': ('#4f6040', '#5c6c48', '#46563a')}
 STONE = ('#e2dccb', '#cfc8b4', '#f0ecdf')
 BARK, DEAD = '#57493e', '#a79c8c'
 CLAY, LIME = '#a2593a', '#dedacb'
 
-def oak(x, y, size, r, season='summer', spread=1.0, bare=(-2.6,)):
+def oak(x, y, size, r, season='summer', spread=1.0, bare=(-2.6,), leaf=None):
     """An old one: a short thick trunk that leans, heavy limbs that start low, a crown with holes in it, and dead wood that nobody took out."""
     lx, ly = r.uniform(-.05, .05) * size, r.uniform(-.05, .05) * size; fork = (x + lx, y + ly, .36 * size)
     tube([(x, y, -.01), (x + lx * .2, y + ly * .2, .15 * size), fork], .070 * size, BARK, tip=.78); cyl(.105 * size, .06 * size, (x, y, 0), BARK, r2=.07 * size, n=10)
@@ -27,12 +27,12 @@ def oak(x, y, size, r, season='summer', spread=1.0, bare=(-2.6,)):
         elbow = (fork[0] + far * .55 * c, fork[1] + far * .55 * s, fork[2] + (up - .36 * size) * .35 + .03); tip = (fork[0] + far * c, fork[1] + far * s, up)
         if i in dead:
             top = (fork[0] + size * .40 * c, fork[1] + size * .40 * s, size * .86); tube([fork, elbow, top], .034 * size, DEAD, tip=.35)
-            for b in (-.6, .7): tube([tuple(p + (q - p) * .55 for p, q in zip(elbow, top)), (top[0] + .09 * size * math.cos(a + b), top[1] + .09 * size * math.sin(a + b), size * .95)], .017 * size, DEAD, tip=.4)
+            for b, k in ((r.uniform(-1.6, -.4), r.uniform(.40, .62)), (r.uniform(.4, 1.6), r.uniform(.62, .85))): tube([tuple(p + (q - p) * k for p, q in zip(elbow, top)), (top[0] + .12 * size * math.cos(a + b), top[1] + .12 * size * math.sin(a + b), size * r.uniform(.72, 1.0))], .017 * size, DEAD, tip=.4)
             continue
         tube([fork, elbow, tip], .036 * size, BARK, tip=.45)
-        ball(size * r.uniform(.120, .160), (*tip[:2], tip[2] + .03 * size), LEAF[season][i % 3], (1.15, 1.15, .66), rough=.36, size=.40, seed=i + r.random() * 9)
+        ball(size * r.uniform(.120, .160), (*tip[:2], tip[2] + .03 * size), LEAF[leaf or season][i % 3], (1.15, 1.15, .66), rough=.36, size=.40, seed=i + r.random() * 9)
     for i in range(3):
-        a = math.tau * i / 3 + r.uniform(0, 1); ball(size * r.uniform(.12, .155), (fork[0] + .16 * size * math.cos(a), fork[1] + .14 * size * math.sin(a), size * r.uniform(.76, .86)), LEAF[season][(i + 1) % 3], (1.1, 1.1, .70), rough=.36, size=.40, seed=r.random() * 9)
+        a = math.tau * i / 3 + r.uniform(0, 1); ball(size * r.uniform(.12, .155), (fork[0] + .16 * size * math.cos(a), fork[1] + .14 * size * math.sin(a), size * r.uniform(.76, .86)), LEAF[leaf or season][(i + 1) % 3], (1.1, 1.1, .70), rough=.36, size=.40, seed=r.random() * 9)
 
 def block(out, rest):
     """One oak stands for a block here, as they are planted so far apart. Its ring is on the tile."""
@@ -117,7 +117,7 @@ def land(out, season):
     for _ in range(18):
         a = r.uniform(-.93, .93); side = r.random() < .5; d = r.uniform(.2, .55); s = r.uniform(-.09, .09); tube([cut(a, -.09, side, .03), cut(a + s, -.09 - d * .5, side, .03), cut(a + s * .5, -.09 - d, side, .03)], .012, '#cbb79a', tip=.3)
     wall([(-2.52, 1.46), (-2.52, 2.98), (HX - .12, 2.98)], r, gaps=((.55, 1.6), (-1.05, -.72), (1.9, 2.15))); wall([(-2.52, -1.30), (-2.52, .50)], r, gaps=((-.75, -.45),))
-    oak(-2.18, 2.66, 1.30, r, season); oak(-.62, 2.72, 1.16, r, season, 1.05)
+    oak(-2.36, 2.88, 1.00, r, season, 1.1, (-2.7,), 'wood'); oak(-.80, 2.90, 1.02, r, season, 1.0, (.4,), 'wood')   # darker than those on the blocks, and further off, so that nobody takes them for two more
     for x, y, high in ((-1.32, 2.78, .52), (.32, 2.80, .60), (1.92, 2.78, .50), (2.30, 2.74, .66), (-2.40, -1.55, .55)): juniper(x, y, high, r)
     hut(-2.34, .95); trailer((1.05, 2.72, 0), math.pi)
     for _ in range(330):
@@ -152,79 +152,95 @@ def sky(out, season):
 SW, SH = 350, 200
 STEP, FIRST, PLACES = .94, -3.29, 8            # eight places at the benches, and all of them are seen
 # Which places are taken, by how full the street is. Nothing else in the picture changes with it.
-TAKEN = {'few': (2, 5), 'some': (0, 2, 3, 5, 7), 'many': tuple(range(8))}
+TAKEN = {'few': (2, 5), 'some': (2, 3, 5, 7), 'many': tuple(range(8))}
 
-def person(x, y, turn, r, skin, coat, trousers='#3f434c', hair='#3b2c24', cut='short', hat=None, scarf=None, tall=1.0, wide=1.0, glasses=False, beard=None, hands='front', seat=False):
-    """Somebody in a winter coat, facing us. Large enough for a face with ears, and no larger."""
-    drop = -.40 if seat else 0; s = []
-    if seat:
-        for b in (-1, 1): s += [_wheel(.31, (b * .27, .02, .31)), tube([(b * .09, -.02, .47), (b * .10, -.34, .46), (b * .10, -.36, .10)], .070, trousers, tip=.8), ball(.065, (b * .10, -.41, .07), '#2c2623', (1, 1.5, .8))]
-        s += [box((.42, .40, .05), (0, .02, .36), '#46505a'), box((.40, .04, .42), (0, .22, .40), '#46505a')]
-    else:
-        for b in (-1, 1): s += [cyl(.072 * wide, .62, (b * .092, 0, .06), trousers, r2=.082 * wide, n=14), ball(.075, (b * .097, -.045, .045), '#2c2623', (1, 1.55, .75))]
-    s.append(lathe([(.205 * wide, .52), (.212 * wide, .60), (.196 * wide, .86), (.205 * wide, 1.08), (.165 * wide, 1.21), (.07, 1.275)], (0, 0, drop), coat, 26)); s[-1].scale = (1, .74, 1)
-    s.append(tube([(0, -.158 * wide, .60 + drop), (0, -.152 * wide, 1.12 + drop)], .008, INK, smooth=False))
+def person(x, y, turn=0.0, skin='#d9a27c', coat='#4d6272', legs='#3f434c', hair='#3b2c24', cut='short', hat=None, scarf=None, under=None, beard=None, tall=1.0, wide=1.0, long=False, lean=.0, look=(0, 0, 0), left=None, right=None, mouth=True, shift=0.0, lids=False):
+    """Somebody in a winter coat behind the benches, no larger than a thumbnail: a shape first, then a head that looks somewhere, and hardly a face.
+
+    look is how far the head is turned, bowed and tilted. left and right say, on the street and not on the body, where the hands are: the side is the one we see.
+    None is a hand in its pocket. shift puts the weight on one leg."""
+    hip = .80; cs, sn = math.cos(turn), math.sin(turn); lower, upper = [], []
+    bend = lambda p: (p[0] + shift, p[1] * math.cos(lean) - (p[2] - hip) * math.sin(lean), hip + (p[2] - hip) * math.cos(lean) + p[1] * math.sin(lean))
+    mine = lambda p: ((p[0] - x) * cs + (p[1] - y) * sn, -(p[0] - x) * sn + (p[1] - y) * cs, p[2] / tall)
     for b in (-1, 1):
-        sh = (b * .195 * wide, 0, 1.13 + drop)
-        if hands == 'front': s += [tube([sh, (b * .275 * wide, -.05, .90 + drop), (b * .10, -.235, .80 + drop)], .060 * wide, coat, tip=.85), ball(.048, (b * .055, -.250, .795 + drop), skin)]
-        elif hands == 'pockets': s.append(tube([sh, (b * .30 * wide, .02, .92 + drop), (b * .195 * wide, -.10, .74 + drop)], .062 * wide, coat, tip=.9))
-        else: s += [tube([sh, (b * .25 * wide, -.02, .92 + drop), (b * .235 * wide, -.07, .66 + drop)], .058 * wide, coat, tip=.85), ball(.046, (b * .235 * wide, -.08, .625 + drop), skin)]
-    z = 1.43 + drop; s += [cyl(.062, .14, (0, 0, 1.22 + drop), skin), ball(.158, (0, 0, z), skin, (.90, .92, 1.10)), ball(.033, (0, -.150, z - .015), skin, (1, 1.15, .95))]
-    if hat != 'headscarf': s += [ball(.040, (b * .143, .005, z - .005), skin, (.55, .9, 1.25)) for b in (-1, 1)]
-    for b in (-1, 1): s += [ball(.0170, (b * .055, -.139, z + .020), INK, (1, .6, 1.3)), tube([(b * .032, -.140, z + .076), (b * .058, -.138, z + .086), (b * .086, -.122, z + .074)], .0055, hair if hair != '#e3dccd' else '#a9a195')]
-    s.append(tube([(-.060, -.128, z - .048), (-.03, -.140, z - .074), (0, -.143, z - .080), (.03, -.140, z - .074), (.060, -.128, z - .048)], .0080, '#7a3a30'))
-    if glasses: s += [_hoop(.040, (b * .056, -.158, z + .022)) for b in (-1, 1)]
-    if beard: s.append(ball(.120, (0, -.022, z - .096), beard, (.98, .92, .72), rough=.12, size=.4)); s.append(tube([(-.052, -.140, z - .050), (0, -.156, z - .076), (.052, -.140, z - .050)], .010, '#7a3a30'))
+        foot = (b * .085 * wide + (.03 * b if shift * b < 0 else 0), -.02 * b, .05); lower += [tube([(b * .075 * wide + shift, 0, hip + .02), (b * .080 * wide + shift * .5, -.015, .44), foot], .068 * wide, legs, tip=.72), ball(.052, (foot[0], -.05, .035), '#2f2925', (.95, 1.7, .70))]
+    hem = .44 if long else .70
+    upper.append(lathe([(.172 * wide, hem), (.166 * wide, .84), (.158 * wide, .98), (.170 * wide, 1.10), (.150 * wide, 1.19), (.092 * wide, 1.265), (.050, 1.31)], (0, 0, -hip), coat, 28)); upper[-1].scale = (1, .66, 1)
+    front = lambda z: -.66 * wide * (.172 if z < .85 else .160 if z < 1.0 else .176 if z < 1.16 else .150) - .004
+    if under: upper.append(prism([(-.052, .13), (.052, .13), (.012, 0)], .016, (0, front(1.1) + .020, 1.125 - hip), under, rot=(math.pi / 2 - .22, 0, 0)))
+    upper += [tube([(.012, front(z), z - hip) for z in (hem + .02, .84, .98, 1.06, 1.13)], .0045, INK)] + [ball(.0095, (.034, front(z) - .002, z - hip), '#d8c8a4') for z in (.80, .92, 1.04)]
+    for b in (-1, 1): upper += [ball(.062 * wide, (b * .128 * wide, .004, 1.172 - hip), coat, (1.05, .9, .85)), tube([(b * .062, .040, 1.315 - hip), (b * .070, -.030, 1.300 - hip), (b * .030, front(1.2) + .010, 1.225 - hip)], .020, coat, tip=.7)]
+    if scarf and hat != 'headscarf': upper += [ball(.088, (0, -.006, 1.318 - hip), scarf, (1.05, .98, .52), rough=.08, size=.5), tube([(.030, front(1.2) - .014, 1.29 - hip), (.045, front(1.1) - .020, 1.17 - hip), (.038, front(1.1) - .018, 1.05 - hip)], .027, scarf, tip=1.15)]
+    parts = lower + [group(upper, (shift, 0, hip), (lean, 0, 0))]
+    # An arm is two straight parts and an elbow. Its hand is where it was told to be, or as near as it can come.
+    for b, goal in ((-1, left), (1, right)):
+        a = Vector(bend((b * .152 * wide, 0, 1.165))); hidden = goal is None; g = Vector((b * .150 * wide + shift, front(.8) * .72 - .02, .815)) if hidden else Vector(mine(goal)); up, fore = .275, .265
+        d = g - a; reach = min(d.length, (up + fore) * .985); d.normalize(); g = a + d * reach; k = (up * up - fore * fore + reach * reach) / (2 * reach); rise = math.sqrt(max(0, up * up - k * k))
+        out = Vector((b * 1.0, .55, -.55)); out -= d * out.dot(d); out.normalize(); elbow = a + d * k + out * rise; cuff = elbow + (g - elbow) * .86
+        parts += [tube([a, elbow], .050 * wide, coat, smooth=False, tip=.88), ball(.0445 * wide, elbow, coat), tube([elbow, cuff], .044 * wide, coat, smooth=False, tip=.86)]
+        if not hidden: h = g - elbow; parts.append(ball(.034, g, skin, (.86, .95, 1.25), rot=h.to_track_quat('Z', 'Y').to_euler()))
+    # The head. Its face is a brow, a nose and two short strokes.
+    f = [cyl(.043, .12, (0, .008, -.085), skin, n=14), ball(.100, (0, .008, .112), skin, (.86, .98, 1.06)), ball(.066, (0, -.030, .052), skin, (.98, .92, .86)), tube([(0, -.086, .118), (0, -.112, .076), (0, -.092, .070)], .0145, skin, tip=1.15)]
+    if hat != 'headscarf': f += [ball(.023, (b * .086, .012, .094), skin, (.5, .9, 1.35)) for b in (-1, 1)]
+    # Any stroke gets an outline when it is printed. So an eye is one dot, and brow and mouth are hardly darker than the skin.
+    dim = lambda k: '#' + ''.join(f'{int(c * k * 255):02x}' for c in rgb(skin))
+    for b in (-1, 1): f += [ball(.0072, (b * .034, -.0865, .100), '#2f2420', (1, .6, .7 if lids else 1.15)), tube([(b * .018, -.0900, .127), (b * .036, -.0875, .131), (b * .054, -.0750, .125)], .0050, dim(.80))]
+    if mouth and not beard: f.append(tube([(-.020, -.0880, .036), (.002, -.0920, .0335), (.022, -.0870, .037)], .0045, dim(.76)))
+    if beard: f.append(ball(.070, (0, -.028, .030), beard, (1.0, .94, .78), rough=.12, size=.5))
     if hat != 'headscarf' and cut != 'bald':
-        s.append(ball(.166, (0, .030, z + .035), hair, (.94, .92, 1.02), rough=.07, size=.4))
-        if cut == 'long': s += [ball(.10, (b * .118, .060, z - .11), hair, (.62, .9, 1.7), rough=.08) for b in (-1, 1)]
-        elif cut == 'bun': s.append(ball(.075, (0, .05, z + .195), hair, rough=.08))
-        elif cut == 'curls': s += [ball(.068, (.150 * math.cos(a), .045, z + .055 + .125 * math.sin(a)), hair, rough=.2, seed=a) for a in np.linspace(-.35, math.pi + .35, 9)]
-    if hat == 'wool': s += [ball(.166, (0, .020, z + .100), scarf or '#a5492f', (.96, .96, 1.08)), _band(.158, z + .086, '#d8ccb0')]
-    elif hat == 'bobble': s += [ball(.170, (0, .020, z + .088), '#c99a35', (.97, .97, .92)), _band(.158, z + .092, '#f0e6cd'), ball(.050, (0, .02, z + .245), '#f0e6cd', rough=.2)]
-    elif hat == 'brim': s += [cyl(.215, .018, (0, .02, z + .112), '#6b5a45', n=30), cyl(.150, .115, (0, .02, z + .12), '#6b5a45', r2=.125, n=26)]
-    elif hat == 'hood': s += [ball(.190, (0, .055, z + .015), coat, (1.0, .84, 1.10))]
-    elif hat == 'headscarf': s += [ball(.182, (0, .038, z + .018), scarf, (.98, .86, 1.10)), ball(.155, (0, .000, z - .175), scarf, (1.05, .92, .62))]
-    if scarf and hat not in ('headscarf', 'wool'): s += [ball(.120, (0, -.010, 1.265 + drop), scarf, (1.12, 1.02, .50)), box((.090, .035, .26), (.055, -.150, 1.02 + drop), scarf, rot=(.12, 0, 0))]
-    return group(s, (x, y, 0), (0, 0, turn), (1, 1, tall))
-def _hoop(r, loc): o = tube([(r * math.cos(a), 0, r * math.sin(a)) for a in (math.tau * i / 16 for i in range(17))], .0055, '#a8772a', smooth=False); o.location = loc; return o
-def _band(r, z, col): o = tube([(r * math.cos(a), r * math.sin(a) + .008, 0) for a in (math.tau * i / 24 for i in range(25))], .026, col, smooth=False); o.location = (0, 0, z); return o
-def _wheel(r, loc):
-    o = [tube([(0, r * math.cos(a), r * math.sin(a)) for a in (math.tau * i / 26 for i in range(27))], .020, INK, smooth=False), *(tube([(0, 0, 0), (0, r * math.cos(a), r * math.sin(a))], .005, '#8d877a', smooth=False) for a in (math.tau * i / 8 for i in range(8)))]
-    return group(o, loc)
+        f.append(ball(.106, (0, .030, .130), hair, (.92, .94, 1.0), rough=.08, size=.5))
+        if cut == 'long': f += [ball(.060, (b * .070, .040, .045), hair, (.60, 1.0, 1.9), rough=.08) for b in (-1, 1)] + [ball(.085, (0, .065, .020), hair, (1.0, .6, 1.3))]
+        elif cut == 'bun': f.append(ball(.044, (0, .085, .205), hair, rough=.08))
+        elif cut == 'curls': f += [ball(.041, (.098 * math.cos(a), .034, .132 + .080 * math.sin(a)), hair, rough=.2, seed=a) for a in np.linspace(-.25, math.pi + .25, 9)]
+        elif cut == 'side': f.append(ball(.060, (.030, -.045, .185), hair, (1.25, .8, .50), rough=.1))
+    if hat == 'wool': f += [ball(.108, (0, .018, .158), '#5f7480', (.94, .98, .92)), _band(.100, .148, '#4c5f6a')]
+    elif hat == 'bobble': f += [ball(.108, (0, .018, .158), '#b98a35', (.94, .98, .95)), _band(.100, .148, '#e6d9bb'), ball(.028, (0, .022, .272), '#e6d9bb', rough=.2)]
+    elif hat == 'brim': f += [ball(.165, (0, .006, .165), '#75624b', (1, 1, .085)), lathe([(.100, 0), (.092, .070), (.060, .090), (0, .080)], (0, .010, .165), '#75624b', 26), tube([(.101 * math.cos(a), .010 + .101 * math.sin(a), .180) for a in np.linspace(0, math.tau, 25)], .009, '#3f342a')]
+    elif hat == 'headscarf': f += [ball(.118, (0, .044, .122), scarf, (.95, .92, 1.08)), ball(.098, (0, .006, -.012), scarf, (1.02, .92, .66)), tube([(-.055, -.062, .02), (0, -.080, -.03), (.070, -.040, -.075)], .022, scarf)]
+    at = bend((0, .004, 1.345)); parts.append(group(f, at, (look[1] + lean * .4, look[2], look[0]), 1.17))
+    return group(parts, (x, y, 0), (0, 0, turn), (1, 1, tall))
+def _band(r, z, col): o = tube([(r * .95 * math.cos(a), r * math.sin(a) + .012, 0) for a in (math.tau * i / 24 for i in range(25))], .019, col, smooth=False); o.location = (0, 0, z); return o
 
 def bench(x, y):
-    """Low, of plain boards. Empty, all of its pale top is seen."""
-    s = [box((STEP - .07, .40, .045), (0, 0, .40), '#e3c897')] + [box((.05, .32, .40), (b * (STEP / 2 - .15), 0, 0), '#b08a5d') for b in (-1, 1)]; group(s, (x, y, 0))
-def basket(x, y, r, much=6):
-    """Wicker, a checked cloth, and black truffles on it."""
-    s = [lathe([(.115, 0), (.165, .145), (.176, .150)], (0, 0, 0), '#8a5f38', 24), *(_ringed(.122 + .012 * k, .028 + .040 * k, '#6d4727') for k in range(3)), ball(.186, (0, 0, .140), '#f6efe2', (1, 1, .42))]
-    for k in (-1, 0, 1):
-        d = k * .092; half = math.sqrt(.186 ** 2 - d * d) * .97; lift = lambda u, v: .140 + .42 * math.sqrt(max(0, .186 ** 2 - u * u - v * v)) + .002
-        for flip in (0, 1): s.append(tube([((d, v) if flip else (v, d)) + (lift(d, v),) for v in np.linspace(-half, half, 9)], .021, '#c23b34', smooth=False))
-    for i in range(much): a = i * 2.4; d = .030 * math.sqrt(i) * 1.15; s.append(ball(r.uniform(.034, .042), (d * math.cos(a), d * math.sin(a) - .01, .226 - d * .18), '#2f2723', rough=.22, size=.4, seed=i + x))
-    s.append(tube([(-.165, 0, .14), (-.150, 0, .30), (0, 0, .385), (.150, 0, .30), (.165, 0, .14)], .015, '#8a5f38')); group(s, (x, y, .445), (0, 0, r.uniform(-.35, .35)))
-def _ringed(rad, z, col): o = tube([(rad * math.cos(a), rad * math.sin(a), 0) for a in (math.tau * i / 24 for i in range(25))], .012, col, smooth=False); o.location = (0, 0, z); return o
+    """Two boards on trestles, low. Empty, all of its pale top is seen."""
+    s = [box((STEP - .06, .19, .035), (0, b * .100, .41), ('#e3c897', '#dcbf8c')[b > 0]) for b in (-1, 1)]
+    for a in (-1, 1): s += [box((.05, .36, .04), (a * (STEP / 2 - .15), 0, .37), '#b08a5d'), *(tube([(a * (STEP / 2 - .15), b * .10, .38), (a * (STEP / 2 - .15), b * .17, 0)], .024, '#b08a5d', smooth=False) for b in (-1, 1))]
+    group(s, (x, y, 0))
+TOP = .445
+def basket(x, y, r, much=6, turn=0.0):
+    """Wicker, and in it a linen cloth in folds with a blue-grey border. The truffles lie on that. The top of its handle is at TOP + .33."""
+    s = [lathe([(.110, 0), (.140, .060), (.155, .125), (.162, .130)], (0, 0, 0), '#9a6d42', 26), *(_ringed(.121 + .014 * k, .026 + .036 * k, '#76502f') for k in range(3)), _ringed(.160, .130, '#b98a58')]
+    # A square cloth: it dips in the middle, comes over the rim, and its corners hang down outside, each in its own way.
+    seed = r.uniform(0, 9); n, half = 44, .190; bm = bmesh.new(); grid = []
+    def drop(u, v):
+        d = math.hypot(u, v); a = math.atan2(v, u); fold = .012 * math.sin(a * 5 + seed) + .006 * math.sin(a * 9 + seed * 2)
+        if d < .150: return (u, v, .150 + .020 * math.cos(d / .150 * math.pi) * -.6 + fold * d / .150)
+        over = d - .150; out = .150 + .028 * (1 - math.exp(-over * 22)) + fold * 1.2; return (out * math.cos(a), out * math.sin(a), .162 + fold - over * .95)
+    for i in range(n + 1): grid.append([bm.verts.new(drop((i / n * 2 - 1) * half, (k / n * 2 - 1) * half)) for k in range(n + 1)])
+    linen, border = '#ece5d3', '#8b9ba6'; o = None
+    for i in range(n):
+        for k in range(n): f = bm.faces.new((grid[i][k], grid[i + 1][k], grid[i + 1][k + 1], grid[i][k + 1])); f.material_index = 1 if any(t in (4, 5, n - 6, n - 5) for t in (i, k)) else 0
+    o = press._obj(bm, linen, sharp=80); o.data.materials.append(ink(border)); o.rotation_euler = (0, 0, r.uniform(.5, 1.1)); s.append(o)
+    for i in range(much): a = i * 2.4 + seed; d = .054 * math.sqrt(i); s.append(ball(r.uniform(.032, .043), (d * math.cos(a), d * math.sin(a), .178 - d * .10), ('#3a302a', '#4a3d34', '#2f2723')[i % 3], (1, 1, .86), rough=.22, size=.4, seed=i + x))
+    s.append(tube([(-.158, 0, .12), (-.150, 0, .24), (-.085, 0, .325), (.085, 0, .325), (.150, 0, .24), (.158, 0, .12)], .0135, '#9a6d42')); group(s, (x, y, TOP), (0, 0, turn))
+def _ringed(rad, z, col): o = tube([(rad * math.cos(a), rad * math.sin(a), 0) for a in (math.tau * i / 24 for i in range(25))], .010, col, smooth=False); o.location = (0, 0, z); return o
 
-SKINS = ('#edc4a0', '#d9a27c', '#a8703f', '#6e4430', '#f0ccae', '#c58a5e')
-# Who stands at each place. They are the same people on every market day, so that only their number tells.
-SELLERS = [
-    dict(skin=SKINS[0], coat='#4d6272', hair='#e3dccd', cut='bun', scarf='#b5482f', glasses=True, tall=.93),
-    dict(skin=SKINS[3], coat='#7d4a35', hair='#241a17', cut='short', beard='#241a17', hat='wool', scarf='#b5572f', tall=1.05, wide=1.08),
-    dict(skin=SKINS[1], coat='#51613f', hair='#b9b0a2', cut='short', hat='brim', tall=1.02, wide=1.10, hands='pockets'),
-    dict(skin=SKINS[5], coat='#6b4a63', scarf='#d3a24b', hat='headscarf', tall=.96),
-    dict(skin=SKINS[4], coat='#39465c', hair='#b06a34', cut='long', scarf='#cfc3a4', tall=.99),
-    dict(skin=SKINS[2], coat='#8a3f35', hair='#2a1d18', cut='curls', scarf='#e0c87f', tall=.97, hands='sides'),
-    dict(skin=SKINS[0], coat='#5c5148', hair='#8d8278', cut='short', beard='#a59b8e', seat=True, scarf='#4f7a78'),
-    dict(skin=SKINS[1], coat='#3f5a56', hair='#4a3426', cut='short', hat='bobble', tall=.90, wide=.94, hands='pockets'),
-]
-# Behind them when the street is full.
-BEHIND = [
-    dict(skin=SKINS[4], coat='#6a5a44', hair='#5a4030', cut='short', tall=1.10), dict(skin=SKINS[2], coat='#454f6b', hair='#1f1716', cut='long', tall=1.06, scarf='#c9793f'),
-    dict(skin=SKINS[0], coat='#713f47', hair='#d9b56c', cut='bun', tall=1.09), dict(skin=SKINS[3], coat='#4f6a4a', hair='#1f1716', cut='curls', tall=1.12, glasses=True),
-    dict(skin=SKINS[5], coat='#3d3f48', hair='#e3dccd', cut='short', tall=1.07, beard='#e3dccd'), dict(skin=SKINS[1], coat='#7a5c39', hair='#4a3426', cut='short', tall=1.13, hat='wool', scarf='#37546b'),
-    dict(skin=SKINS[4], coat='#55707a', hair='#a5492f', cut='curls', tall=1.08),
-]
+SKINS = ('#e6bd98', '#d09a76', '#a8703f', '#6e4430', '#ecc9ab', '#c08a60')
+at = lambda i: FIRST + STEP * i
+# Who stands at each place, how, and where their basket is. The same people stand there on every market day.
+GRIP = TOP + .335
+SELLERS = {
+    # Hands folded, and an eye on her basket.
+    0: (.30, dict(turn=.10, skin=SKINS[0], coat='#4f6473', long=True, hair='#e3dccd', cut='bun', scarf='#a5563f', tall=.93, look=(.25, .34, .05), lean=.05, left=(-.045, .20, .84), right=(.035, .18, .83), lids=True)),
+    # He tells her something, and has his thumb on the handle meanwhile.
+    2: (-.12, dict(turn=.55, skin=SKINS[1], coat='#5b6445', legs='#5a4a3a', hair='#a59b8e', hat='brim', under='#d9cdb0', tall=1.04, wide=1.12, look=(.45, .08, -.06), shift=.03, left=(-.12, .02, GRIP), right=(.26, .10, 1.02))),
+    # She listens, arms folded.
+    3: (.12, dict(turn=-.42, skin=SKINS[5], coat='#6d5468', long=True, scarf='#c79a4a', hat='headscarf', tall=.97, look=(-.45, .02, .10), left=(-.02, .20, 1.06), right=(.20, .02, GRIP), shift=.02)),
+    # Puts the cloth straight.
+    5: (-.02, dict(turn=-.06, skin=SKINS[3], coat='#8a4a3c', hair='#2a1d18', cut='curls', under='#d8c08a', tall=1.0, lean=.24, look=(-.12, .42, 0), left=(-.14, -.03, TOP + .20), right=(.12, .0, GRIP - .03), lids=True)),
+    # Too young to stand still, and there is something to be seen up the street.
+    7: (-.20, dict(turn=-.50, skin=SKINS[4], coat='#47665f', legs='#4b5a6e', hair='#6b4a33', hat='bobble', tall=.90, wide=.90, look=(-.55, -.06, .08), shift=-.035)),
+}
 
 def apart(r, n, xs, zs, far):
     """Places for loose stones, none of them on another."""
@@ -238,7 +254,9 @@ def houses(r):
     """Two plain fronts of pale stone with their shutters. No house of any real village."""
     y = 1.75; box((4.3, .5, 4.2), (-2.75, y + .25, 0), '#e9dfc8'); box((5.2, .5, 4.2), (2.02, y + .33, 0), '#ddd0b4')
     for x0, x1 in ((-4.8, -.7), (-.5, 4.6)):
-        for bx, bz in apart(r, 40, (x0 + .2, x1 - .2), (.15, 3.6), (.34, .16)): box((r.uniform(.12, .26), .03, r.uniform(.07, .11)), (bx, y + (.07 if x0 > -1 else -.005), bz), r.choice(('#d8ccb0', '#cfc1a2', '#f1e9d6')))
+        for bx, bz in apart(r, 40, (x0 + .2, x1 - .2), (.15, 3.6), (.34, .16)):
+            if .75 < bz < 2.0: continue   # a pale stone behind a head takes its outline away
+            box((r.uniform(.12, .26), .03, r.uniform(.07, .11)), (bx, y + (.07 if x0 > -1 else -.005), bz), r.choice(('#d8ccb0', '#cfc1a2', '#f1e9d6')))
     def window(x, z, col, back=0.0):
         s = [box((.46, .05, .66), (0, 0, 0), '#4d5a62'), box((.56, .07, .07), (0, -.01, -.07), '#f3ecda'), box((.56, .07, .08), (0, -.01, .66), '#f3ecda'), box((.03, .07, .66), (0, -.01, 0), '#f3ecda'), box((.46, .07, .03), (0, -.01, .36), '#f3ecda')]
         s += [box((.27, .05, .70), (b * .40, -.02, -.02), col) for b in (-1, 1)] + [box((.21, .06, .018), (b * .40, -.03, .08 + .09 * k), INK) for b in (-1, 1) for k in range(7)]; group(s, (x, y - .01 + back, z))
@@ -249,24 +267,21 @@ def houses(r):
 
 def street(out, full):
     """A village street in winter, just before the sale: the rope is up, and nobody who buys is in the picture, as the player does not know how many came. How full it is shows by the benches, the baskets and the people behind them, all of the same measure."""
-    reset(); r = random.Random(31); stage(SW, SH, 178, 154, px=45.5, elev=math.radians(21), azim=80, ground=False, sun=(-.7, 1.7, 1.5))
+    reset(); r = random.Random(31); stage(SW, SH, 178, 154, px=45.5, elev=math.radians(21), azim=80, scale=6, ground=False, sun=(-.7, 1.7, 1.5))
     prism([(-9, -7), (9, -7), (9, 3), (-9, 3)], .02, (0, 0, -.02), '#cdc4b0')
     for bx, by in apart(r, 220, (-4.6, 4.6), (-2.6, 1.40), (.32, .24)): ball(r.uniform(.05, .10), (bx, by, 0), r.choice(('#bdb39c', '#d9d1be', '#b3a88f')), (1.4, 1, .10), rough=.2, seed=r.random() * 9)
     houses(r); taken = TAKEN[full]
     for i in range(PLACES):
-        x = FIRST + STEP * i; q = random.Random(i); bench(x, 0)
+        bench(at(i), 0)
         if i not in taken: continue
-        person(x, .50, q.uniform(-.25, .25), q, **SELLERS[i])
-        if full == 'many':
-            basket(x - .22, .0, q, 5); basket(x + .22, -.02, q, 4)
-        else: basket(x, .0, q, 5)
-    if full == 'many':
-        for i, who in enumerate(BEHIND): q = random.Random(i + 40); person(FIRST + STEP * (i + .5), .98, q.uniform(-.2, .2), q, **{**who, 'hands': 'sides'})
+        beside, who = SELLERS[i]; move = lambda p: p and (at(i) + p[0], p[1], p[2]); person(at(i), .43, **{**who, 'left': move(who.get('left')), 'right': move(who.get('right'))}); basket(at(i) + beside, .0, random.Random(i + 3), 5, (.25, -.2, .1)[i % 3])
     # The rope, on iron posts, well before the benches, so that it hides none of them.
     posts = [FIRST - .55 + k * (STEP * PLACES + .16) / 3 for k in range(4)]; y = -.98
     for x in posts: cyl(.085, .03, (x, y, 0), '#4b4643', n=18); cyl(.022, .62, (x, y, 0), '#4b4643', n=10); ball(.040, (x, y, .64), '#4b4643')
     for a, b in zip(posts, posts[1:]): tube([(a + (b - a) * t, y - .01, .59 - .19 * math.sin(math.pi * t)) for t in np.linspace(0, 1, 9)], .027, '#c8402f').visible_shadow = False
-    pull(f'{out}/quercy-street-{full}.png', SW, SH, spp=32, shadow=0, seed=7, pitch=6.5)
+    pull(f'{out}/quercy-street-{full}.png', SW, SH, spp=32, denoise=4, shadow=0, seed=7, pitch=13, outline=4)
+    # Printed at twice the size, as a face of thirty pixels breaks up otherwise.
+    path = f'{out}/quercy-street-{full}.png'; Image.open(path).resize((SW * 3, SH * 3), Image.LANCZOS).save(path)
 
 if __name__ == '__main__':
     out = sys.argv[1]
