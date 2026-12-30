@@ -37,10 +37,11 @@ export function strikes(state: GameState): void {
   rng.next(); danger.outlook = null;
   if (rng.next() >= rules.odds[outlook]) return;
   const many = rules.blocks[ready ? 1 : 0], hit: number[] = [];
-  for (const row of rules.edge) { const left = [...row]; while (left.length > 0 && hit.length < many) hit.push(...left.splice(Math.floor(rng.next() * left.length), 1)); }
+  // Bare ground does not burn. Where fewer trees stand there, fewer burn.
+  for (const row of rules.edge) { const left = row.filter((id) => state.blocks[id]?.tree != null); while (left.length > 0 && hit.length < many) hit.push(...left.splice(Math.floor(rng.next() * left.length), 1)); }
   for (const id of hit) {
     const block = state.blocks[id];
-    if (block === undefined || block.tree === null) continue;
+    if (block === undefined) continue;
     block.roots = Math.max(0, block.roots - rules.roots); block.unsoured = Math.max(0, block.unsoured - rules.roots); block.barren = rules.barren[1]; block.brule = false;
     note(state, block, 'burnt', rules.roots);
   }

@@ -645,7 +645,7 @@ Its blocks look old until something is done for them: tending, a top-up of lime 
 
 - **Its dice are its own**, made from the seed and the year. Nothing that a player does moves them, and they move nothing else.
 - **It comes as summer ends**, after the season's growth and bills. The state gives only the outlook until then.
-- **It comes from the forest by the van.** `edge` lists the rows from there inwards. It takes blocks 0 to 7 and two of 8 to 11 by lot, and with a strip three of 0 to 3. Another place can name another edge.
+- **It comes from the forest by the van.** `edge` lists the rows from there inwards. It takes blocks 0 to 7 and two of 8 to 11 by lot, and with a strip three of 0 to 3. Only blocks with a tree count: where some are bare, it goes on into the next row, and it ends with block 11. Another place can name another edge.
 - **A scorched block** bears nothing for two winters (`barren`), and for one where it was tended at any time in the year of the fire. That is looked at as the year ends, so autumn is in time, and the player has something to do after it.
 - **Nobody and no animal is hurt by it**, and it names no real fire and no real town.
 

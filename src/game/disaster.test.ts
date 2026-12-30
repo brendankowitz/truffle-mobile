@@ -40,7 +40,12 @@ describe('a fire', () => {
     expect(ready.danger.struck?.blocks).toHaveLength(FIRE.blocks[1]); expect(ready.danger.struck?.blocks.every((id) => id < 4)).toBe(true); expect(bill(ready)).toBe(FIRE.bill[1]); expect(ready.tale).toContain('fire');
     for (const { id, roots, barren } of open.blocks) expect([roots, barren]).toEqual(open.danger.struck?.blocks.includes(id) === true ? [90 - FIRE.roots, 2] : [90, 0]);
   });
-  it('leaves bare ground alone', () => { for (let seed = 1; ; seed += 1) { const state = orchard(seed, 5, 1); Object.assign(state.blocks[0] ?? {}, { tree: null, stock: null, planted: null, roots: 0, unsoured: 0, room: 0 }); state.danger.outlook = 2; strikes(state); if (state.danger.struck === null) continue; expect(state.blocks[0]).toMatchObject({ roots: 0, barren: 0, notes: [] }); return; } });
+  it('burns only where a tree stands, goes on into the next row for what is missing, and names what burnt', () => {
+    const struck = (bare: readonly number[], ready: boolean): Exposed => { for (let seed = 1; ; seed += 1) { const state = orchard(seed, 5, 1); for (const id of bare) Object.assign(state.blocks[id] ?? {}, { tree: null, stock: null, planted: null, roots: 0, unsoured: 0, room: 0 }); Object.assign(state.danger, { outlook: 2, ready }); strikes(state); if (state.danger.struck !== null) return state; } };
+    const hit = (state: Exposed): readonly number[] => { const all = state.blocks.filter(({ barren }) => barren > 0).map(({ id }) => id); expect(state.danger.struck?.blocks).toEqual(all); return all; };
+    const one = struck([0], false); expect(hit(one)).toHaveLength(FIRE.blocks[0]); expect(hit(one).slice(0, 7)).toEqual([1, 2, 3, 4, 5, 6, 7]); expect(one.blocks[0]).toMatchObject({ roots: 0, barren: 0, notes: [] });
+    expect(hit(struck([0, 1, 2, 3, 4, 5], false))).toEqual([6, 7, 8, 9, 10, 11]); expect(hit(struck([0, 1], true)).slice(0, 2)).toEqual([2, 3]); expect(hit(struck([0, 1], true))).toHaveLength(FIRE.blocks[1]); expect(hit(struck(Array.from({ length: 12 }, (_, id) => id), false))).toEqual([]);
+  });
   it('costs a block that was tended by the end of that year one winter, and any other two', () => {
     const state = burnt(false), scorched = state.blocks[0], other = state.blocks[1]; if (scorched === undefined || other === undefined) expect.fail('no block');
     state.season = 23; Object.assign(state, { years: Array.from({ length: 6 }, (_, n) => ({ year: n, kg: 0, income: 0, costs: 0, borrowed: 0, repaid: 0, cash: 0 })) }); scorched.tended = true; expect([cropOf(state, scorched).black, cropOf(state, other).black]).toEqual([0, 0]);
