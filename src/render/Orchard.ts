@@ -6,7 +6,7 @@ import type { Block, GameState } from '@game/state';
 import { isParched } from '@game/water';
 import type { Art } from './art';
 import { Heavens } from './Heavens';
-import { coverOf, growthOf, isWild, sizeOf, tileOf, treeOf, wildLand } from './framed';
+import { coverOf, growthOf, landOf, sizeOf, tileOf, treeOf } from './framed';
 import { BACK_TO_FRONT, FENCE, fitOf, HALF, limeOn, perchOf, standFree, placeOf, rootsOf, spotIn, type Perch, type Point, type Room, type Spot } from './layout';
 import { Beside } from './Beside';
 import { Life, type Moment } from './life';
@@ -82,7 +82,7 @@ export class Orchard {
   readonly #art: Art;
   readonly #life: Life; readonly #heavens: Heavens; readonly #passing: Passing; readonly #beside: Beside;
   readonly #world = new Container();
-  readonly #land = new Sprite(); readonly #oldLand = new Sprite(); readonly #fence: readonly Sprite[]; readonly #leaf: Sprite; readonly #pipes: Sprite; readonly #gate: Sprite; readonly #pond = new Sprite(); readonly #strip: Sprite; readonly #box = new Sprite();
+  readonly #land = new Sprite(); readonly #oldLand = new Sprite(); readonly #fence: readonly Sprite[]; readonly #leaf: Sprite; readonly #pipes: Sprite; readonly #gate: Sprite; readonly #pond = new Sprite(); readonly #box = new Sprite();
   readonly #plots: Plot[] = [];
   /** The rain before the land, and what of it falls in the distance, behind the land. */
   readonly #weather = new Graphics(); readonly #distance = new Graphics();
@@ -109,7 +109,7 @@ export class Orchard {
   /** `seed` is a chance for looks alone. */
   constructor(art: Art, seed: number) {
     this.#art = art; this.#life = new Life(seed, art.place); this.#heavens = new Heavens(art);
-    this.#oldLand.alpha = 0; const back = art.sprite('fence-back'), [far, near] = halves(art.sprite('fence-front')); this.#leaf = art.sprite('fence-gate-shut'); this.#fence = [back, far, near, this.#leaf]; this.#pipes = art.sprite('irrigation'); this.#strip = art.sprite('strip'); this.#strip.alpha = 0; this.#strip.label = 'strip'; this.#box.label = 'box'; this.#box.position.copyFrom(PACKED); this.#gate = art.sprite('gate-old');
+    this.#oldLand.alpha = 0; const back = art.sprite('fence-back'), [far, near] = halves(art.sprite('fence-front')); this.#leaf = art.sprite('fence-gate-shut'); this.#fence = [back, far, near, this.#leaf]; this.#pipes = art.sprite('irrigation'); this.#box.label = 'box'; this.#box.position.copyFrom(PACKED); this.#gate = art.sprite('gate-old');
     this.#shade.poly(CORNERS).fill({ color: 0x3b2a22 }).stroke({ color: INK, width: 2 }); this.#shade.alpha = 0;
     const newSwarm = swarms(), floor = new Container(), trees = new Container(), marks = new Container(), signs = new Container(), clouds = new Container(), labels = new Container();
     for (const id of BACK_TO_FRONT) {
@@ -130,9 +130,9 @@ export class Orchard {
     this.#passing = new Passing(art, trees);
     this.#beside = new Beside(art);
     const { shadows, air, front } = this.#passing;
-    this.#world.addChild(this.#land, this.#oldLand, this.#strip, this.#shade, this.#pipes, this.#pond, this.#passing.clouds, this.#passing.back, back, floor, trees, shadows, marks, far, this.#passing.gate, near, this.#leaf, this.#box, this.#beside.view, signs, this.#gate, front, air, this.#puffLayer, clouds, labels);
+    this.#world.addChild(this.#land, this.#oldLand, this.#shade, this.#pipes, this.#pond, this.#passing.clouds, this.#passing.back, back, floor, trees, shadows, marks, far, this.#passing.gate, near, this.#leaf, this.#box, this.#beside.view, signs, this.#gate, front, air, this.#puffLayer, clouds, labels);
     this.view.addChild(this.#heavens.view, this.#distance, this.#world, this.#weather);
-    this.#lit = [this.#heavens.view, this.#land, this.#oldLand, this.#strip, this.#pipes, this.#pond, this.#box, this.#passing.clouds, this.#passing.back, ...this.#fence, floor, trees, this.#beside.view, this.#passing.gate, this.#gate, front, air];
+    this.#lit = [this.#heavens.view, this.#land, this.#oldLand, this.#pipes, this.#pond, this.#box, this.#passing.clouds, this.#passing.back, ...this.#fence, floor, trees, this.#beside.view, this.#passing.gate, this.#gate, front, air];
     // Not only the ticker draws: a canvas of another size is drawn at once.
     this.#world.onRender = () => { this.#drawn = { x: this.#world.x, y: this.#world.y, scale: this.#world.scale.x }; };
   }
@@ -160,20 +160,19 @@ export class Orchard {
     const show = look.place === 'show', scene = { run: show ? null : state, title: look.place !== 'work', free: !this.#hunting && !look.below && look.open === null && look.marked.length === 0 && look.clues !== 'plain', storm: this.#falling(state, look) === 'storm' };
     const moment = this.#life.pass(scene, seconds, this.still), own = moment.show?.season.now ?? seasonOf(state.season), season = look.season ?? own, turns = this.still ? 0 : show ? 2.4 : 0.7;
     // The land keeps its own season while another orchard's is in the sky, as it is not to be seen then.
-    const { lands } = this.#art, wild = !show && isWild(state) ? wildLand(own) : null, soil = wild ?? `land-${own}`;
+    const { lands } = this.#art, other = show ? null : landOf(state, own), soil = other ?? `land-${own}`;
     // Land that is still on its way is waited for on the one before.
-    if (soil !== this.#soil && (wild === null || lands.has([wild]) || this.#soil === '')) {
+    if (soil !== this.#soil && (other === null || lands.has([other]) || this.#soil === '')) {
       if (this.#soil !== '') { this.#art.dress(this.#oldLand, this.#soil); this.#oldLand.alpha = 1; this.#oldSoil = this.#soil; }
       this.#soil = soil; this.#art.dress(this.#land, soil);
     }
     this.#oldLand.alpha = turns === 0 ? 0 : Math.max(0, this.#oldLand.alpha - seconds / turns); this.#oldLand.visible = this.#oldLand.alpha > 0;
     if (!this.#oldLand.visible && this.#oldSoil !== '') { this.#oldLand.texture = Texture.EMPTY; this.#oldSoil = ''; }
-    lands.hold([...new Set([this.#soil, this.#oldSoil, wild ?? ''])].filter((name) => name.startsWith('land-old')));
+    lands.hold([...new Set([this.#soil, this.#oldSoil, other ?? ''])].filter((name) => /^land-(old|mown)/.test(name)));
     this.#heavens.draw(season, moment.sun, seconds, turns, scene.title);
     this.#art.dress(this.#leaf, moment.walker?.gate === true ? 'fence-gate-open' : 'fence-gate-shut');
     for (const fence of this.#fence) { fence.visible = state.fence; fence.alpha = look.below ? 0.35 : 1; }
     const laid = hasPipes(state); this.#pond.visible = state.water?.pond === true; if (this.#pond.visible) { this.#art.dress(this.#pond, state.water?.full === true ? 'pond-full' : 'pond-empty'); this.#pond.position.copyFrom(POND); this.#pond.alpha = look.below ? 0.5 : 1; }
-    this.#mown(!show && state.danger?.ready === true && state.season % 4 < 2, look.below, turns === 0 ? 1 : seconds / turns);
     // Nothing is packed but in winter.
     this.#box.visible = !show && state.box !== null && own === 'winter'; if (state.box !== null && this.#box.visible) { this.#art.dress(this.#box, `crate-${boxOf(state.box)}`); this.#box.alpha = look.below || look.open !== null ? 0.35 : 1; }
     this.#pipes.visible = laid; this.#pipes.alpha = look.below ? 0.5 : 1;
@@ -200,8 +199,6 @@ export class Orchard {
   /** For a hunt: the companion is out there, so it is not here, nor are its pictures, until `home`. */
   away(): void { this.#hunting = true; this.#life.away(); this.#passing.away(); }
   home(): void { this.#hunting = false; }
-  /** The strip along the forest comes and goes little by little, as the seasons do. */
-  #mown(there: boolean, below: boolean, step: number): void { const want = there ? (below ? 0.5 : 1) : 0, off = want - this.#strip.alpha; this.#strip.alpha += Math.sign(off) * Math.min(Math.abs(off), step); this.#strip.visible = this.#strip.alpha > 0; }
   /** Dr Pip lifts the grass off, and paints what she knows. */
   #ground(below: boolean): void {
     const want = below ? 0.94 : 0;

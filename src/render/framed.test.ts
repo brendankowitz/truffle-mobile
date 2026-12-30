@@ -5,7 +5,7 @@ import { newGame } from '@game/newGame';
 import { ageOf, isUntouched } from '@game/ground';
 import type { Block, GameState } from '@game/state';
 import { apply, type Command } from '@game/step';
-import { coverOf, FRAMES, growthOf, isWild, kindOf, tileOf, treeOf } from './framed';
+import { coverOf, FRAMES, growthOf, isWild, kindOf, landOf, tileOf, treeOf } from './framed';
 
 const found = (seed = 9): GameState => newGame(seed, undefined, 'plenty'), first = (state: GameState): Block => { const [block] = state.blocks; if (block === undefined) throw new Error('no block'); return block; };
 describe('trees that were there before the player', () => {
@@ -91,8 +91,13 @@ describe('the land where a fire can come', () => {
     const state = newGame(5, undefined, 'manjimup'), there = state.blocks.filter((block) => isUntouched(block)); expect(there.length).toBeGreaterThan(9); expect(isWild(state)).toBe(false);
     for (const block of there) for (const season of [0, 1, 2, 3, 16]) { expect(tileOf(block, season)).not.toMatch(/old/); expect(treeOf(block, season)).toMatch(/^(hazel|oak)-[123]-/); expect(growthOf(block, season)).toBeLessThanOrEqual(1); }
   });
+  it('has a strip along the forest in spring and summer once it is mown, and is not left waiting for a picture anywhere else', () => {
+    const state = newGame(5, undefined, 'manjimup'), all = (): readonly (string | null)[] => (['spring', 'summer', 'autumn', 'winter'] as const).map((season) => landOf(state, season));
+    expect(all()).toEqual([null, null, null, null]); if (state.danger !== null) state.danger.ready = true; expect(all()).toEqual(['land-mown-spring', 'land-mown-summer', null, null]);
+    expect(landOf(newGame(5), 'summer')).toBeNull(); expect(landOf(found(), 'summer')).toBe('land-old-summer');
+  });
   it('has every picture that is asked for', () => {
-    for (const name of ['strip', 'tile-scorched', 'tile-after', ...['empty', 'half', 'full', 'shut'].flatMap((how) => [`box-${how}`, `crate-${how}`]), ...['hazel', 'oak'].flatMap((tree) => [1, 2, 3].map((size) => `${tree}-${String(size)}-scorched`)), 'fence-back', ...['spring', 'summer', 'autumn', 'winter'].flatMap((season) => [`land-${season}`, `hills-${season}`, `sky-${season}-back`])]) expect(drawn[`manjimup-${name}`], name).toBeDefined();
-    expect(kindOf('strip')).toEqual(kindOf('land-spring'));
+    for (const name of ['land-mown-spring', 'land-mown-summer', 'tile-scorched', 'tile-after', ...['empty', 'half', 'full', 'shut'].flatMap((how) => [`box-${how}`, `crate-${how}`]), ...['hazel', 'oak'].flatMap((tree) => [1, 2, 3].map((size) => `${tree}-${String(size)}-scorched`)), 'fence-back', ...['spring', 'summer', 'autumn', 'winter'].flatMap((season) => [`land-${season}`, `hills-${season}`, `sky-${season}-back`])]) expect(drawn[`manjimup-${name}`], name).toBeDefined();
+    expect(kindOf('land-mown-summer')).toEqual(kindOf('land-spring'));
   });
 });

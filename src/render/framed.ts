@@ -12,7 +12,7 @@ export const FRAMES = frames as unknown as Readonly<Record<string, readonly [num
 export interface Kind { readonly fine: number; readonly x: number; readonly y: number }
 const LAND: Kind = { fine: 2, x: 250, y: 236 }, TILE: Kind = { fine: 3, x: 46, y: 30 }, TREE: Kind = { fine: 3, x: 52, y: 82 }, HUNT: Kind = { fine: 3, x: 75, y: 150 }, POND: Kind = { fine: 3, x: 46, y: 32 }, CRATE: Kind = { fine: 3, x: 17, y: 24 };
 export function kindOf(name: string): Kind {
-  if (/^(land|fence|irrigation|strip)/.test(name)) return LAND;
+  if (/^(land|fence|irrigation)/.test(name)) return LAND;
   if (/^(tile|brule)/.test(name)) return TILE;
   if (name.startsWith('pond')) return POND;
   if (name.startsWith('crate')) return CRATE;
@@ -62,3 +62,5 @@ export function treeOf(block: Block, season: number): string | null {
 /** Whether the land still looks as it was found: until more than half of the blocks have been worked on. */
 export const isWild = ({ blocks }: Pick<GameState, 'blocks'>): boolean => blocks.filter(isNeglected).length * 2 >= blocks.length;
 export const wildLand = (season: Season): string => `land-old-${season}`;
+/** The picture of the land in place of the season's own, or null: as it was found, or with the strip along the forest that a fire stops at. That is mown in spring, and grown over by autumn. */
+export const landOf = (state: Pick<GameState, 'blocks' | 'danger'>, season: Season): string | null => (isWild(state) ? wildLand(season) : state.danger?.ready === true && (season === 'spring' || season === 'summer') ? `land-mown-${season}` : null);
