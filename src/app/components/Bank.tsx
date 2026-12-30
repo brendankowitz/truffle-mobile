@@ -4,7 +4,7 @@ import { goalKgOf, CONTRACTS, PLACES, RATINGS, SALE, seasonOf, type Goal, type P
 import { earned, creditLeft, runway, seasonCosts } from '@game/money';
 import { kiloPrice } from '@game/price';
 import type { GameState } from '@game/state';
-import { SOUTH } from '../../story/apart';
+import { FLOWN } from '../../story/flown';
 import type { Game } from '../Game';
 import { count, dollars, filled } from '../words';
 import { useSlipsWhen } from './useSlips';
@@ -23,7 +23,7 @@ export function Bank({ game, state }: { readonly game: Game; readonly state: Gam
       </dl>
       {/* Above the loan, which can be five buttons: a promise below the edge of a small screen would look like no choice at all. */}
       {seasonOf(state.season) === 'autumn' && (state.season > 12 || state.bestKg > 0) && (
-        <div className="contract"><p><b>Promise the restaurants</b> <small>{SOUTH !== null && abroad !== undefined ? filled(SOUTH.FLOWN.bank, { rest: Math.round(abroad * 100), fine: SALE.penalty * 100 }) : `They pay the full price, the broker ${SALE.broker * 100}%. Each kilo you miss costs ${SALE.penalty * 100}%.`}</small></p>
+        <div className="contract"><p><b>Promise the restaurants</b> <small>{abroad !== undefined ? filled(FLOWN.bank, { rest: Math.round(abroad * 100), fine: SALE.penalty * 100 }) : `They pay the full price, the broker ${SALE.broker * 100}%. Each kilo you miss costs ${SALE.penalty * 100}%.`}</small></p>
           <Picks name="Kilograms to promise" of={CONTRACTS} chosen={state.signed} pick={(kg) => { game.do({ type: 'sign', kg }); game.sound('tap'); }}>{(kg) => <b>{kg === 0 ? 'None' : kg}</b>}</Picks></div>
       )}
       <div className="row">

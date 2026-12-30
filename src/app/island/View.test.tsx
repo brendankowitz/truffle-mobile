@@ -112,7 +112,7 @@ describe('the way there and back', () => {
     expect(kept.profile().photos.puffin).toMatchObject({ place: null, at: 0 }); expect(kept.profile().runs).toEqual(before.runs);
     tap('leave'); expect([game.screen, game.card]).toEqual(['title', 'cabbage']); expect(screen.getByTestId('place-cabbage')).toHaveAccessibleName(/^The Island That Smells of Cabbage.*Tall tale\. Your best: 0 of 9$/); act(() => { game.turnTo('gisborne'); }); expect(screen.getByTestId('continue')).toBeInTheDocument();
     // The Almanac has the page, the picture, and Mags's lines.
-    wait(); fireEvent.click(screen.getByRole('button', { name: /^Almanac/ })); expect(screen.getByRole('dialog')).toHaveTextContent('Dimethyl sulphide'); expect(screen.getByRole('dialog')).toHaveTextContent('The island is made up.'); expect(screen.getByRole('dialog')).toHaveTextContent(/0 of 8, and one from the island\..*Atlantic puffin/);
+    wait(); fireEvent.click(screen.getByRole('button', { name: /^Almanac/ })); expect(screen.getByRole('dialog')).toHaveTextContent('Dimethyl sulphide'); expect(screen.getByRole('dialog')).toHaveTextContent('The island is made up.'); expect(screen.getByRole('dialog')).toHaveTextContent(/0 of 12, and one from the island\..*Atlantic puffin/);
     wait(); fireEvent.click(screen.getByRole('tab', { name: /notebook/ })); expect(screen.getByText('The unsolved bit: what were the birds looking at?')).toBeInTheDocument();
   });
   it('brings that page no second time', async () => {

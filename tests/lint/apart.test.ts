@@ -1,12 +1,14 @@
 // @vitest-environment node
-/** What belongs to the island comes later than the game itself: this builds the game as `npm run build` does, and looks at what the service worker is told. */
+/** What belongs to the island and to the later orchards comes after the game itself: this builds the game as `npm run build` does, and looks at what the service worker is told. */
 import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { build } from 'vite';
+import { PLACE_IDS } from '@game/content';
 import type { Release } from '../../src/offline/release';
 import * as WORDS from '../../src/story/island';
+import { PLACE_WORDS } from '../../src/story/places';
 
 const DIR = mkdtempSync(join(tmpdir(), 'trufflewick-'));
 let release: Release;
@@ -31,6 +33,10 @@ it('lists the pictures of the island, its bird and its piece of the program apar
 it('has the words of the evening in that piece, and not in the game that everybody fetches', () => {
   const first = scripts(release.files).map(read).join('\n'), piece = scripts(release.places?.['cabbage'] ?? {}).map(read).join('\n');
   expect(LINES.length).toBeGreaterThan(50); expect(LINES.filter((line) => first.includes(line))).toEqual([]); expect(LINES.filter((line) => !piece.includes(line))).toEqual([]);
+});
+it('lists the pictures of every orchard but the first apart, in no more than two megabytes each, and has the words of all of them at once', () => {
+  for (const place of PLACE_IDS.slice(1)) { const own = Object.keys(release.places?.[place] ?? {}); expect(own.length, place).toBeGreaterThan(10); expect(own.reduce((all, file) => all + statSync(join(DIR, file)).size, 0), place).toBeLessThanOrEqual(2 * 1024 * 1024); expect(Object.keys(release.files).filter((file) => file.startsWith(`assets/${place}-`) && !/^assets\/[a-z]+-[\w-]{8}\.webp$/.test(file)), place).toEqual([]); }
+  const first = scripts(release.files).map(read).join('\n'); for (const { name, opening } of Object.values(PLACE_WORDS)) for (const line of [name, ...opening]) expect(first).toContain(line);
 });
 it('fetches no piece of the program ahead by a `<link>`, only styles: see `modulePreload` in vite.config.ts', () => {
   const ahead = scripts({ ...release.files, ...release.places?.['cabbage'] }).flatMap((file) => [...read(file).matchAll(/m\.f=\[([^\]]*)\]/g)]).flatMap(([, list = '']) => list.split(',').filter((one) => one !== ''));

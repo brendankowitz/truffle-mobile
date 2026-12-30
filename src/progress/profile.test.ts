@@ -350,7 +350,7 @@ describe('the version of a save', () => {
     });
   });
   it.each([9, 10, 11])('takes over a run of version %i, from which nothing was flown and where nothing had burnt', (version) => {
-    for (const place of PLACE_IDS) { const run = newGame(5, undefined, place), { box, danger, ...older } = run, blocks = run.blocks.map(({ barren, ...one }) => { expect(barren).toBe(0); return one; }); expect([box, danger]).toEqual([null, null]); expect(parseProfile(JSON.stringify({ ...newProfile(), version, place, runs: { [place]: { ...older, blocks } } })).profile.runs[place]).toStrictEqual(run); }
+    for (const place of PLACE_IDS.filter((one) => one !== 'manjimup')) { const run = newGame(5, undefined, place), { box, danger, ...older } = run, blocks = run.blocks.map(({ barren, ...one }) => { expect(barren).toBe(0); return one; }); expect([box, danger]).toEqual([null, null]); expect(parseProfile(JSON.stringify({ ...newProfile(), version, place, runs: { [place]: { ...older, blocks } } })).profile.runs[place]).toStrictEqual(run); }
   });
   it('counts what a run came to for its place and in all', () => {
     const over = (more: object): GameState => ({ ...newGame(5), phase: 'over', ...more });

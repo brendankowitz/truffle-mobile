@@ -3,7 +3,7 @@ import type { Stop } from '@game/island';
 import type { VoiceId } from '../../story/voices';
 
 /** `title` is the song of Gisborne, and the others that have one of their own go by the name of the place. That of the island goes by its cabbage. */
-export const PIECES = ['title', 'plenty', 'canterbury', 'cabbage', 'warm', 'cold', 'hunt', 'won'] as const;
+export const PIECES = ['title', 'plenty', 'canterbury', 'manjimup', 'cabbage', 'warm', 'cold', 'hunt', 'won'] as const;
 export type Piece = (typeof PIECES)[number];
 export type Recording = `music-${Piece}` | `voice-${VoiceId}`;
 

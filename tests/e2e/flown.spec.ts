@@ -1,5 +1,5 @@
 /** Whole runs of the fourth orchard by touch, one won and one lost, and a reload in each phase of it. After every tap but those of a morning the save has to be what the rules make of it in node. */
-import { expect, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { newGame } from '@game/newGame';
 import type { GameState } from '@game/state';
 import type { Command } from '@game/step';
@@ -8,7 +8,7 @@ import { dollars } from '../../src/app/words';
 import { PLACE, START } from '../../src/story/manjimup';
 import { comes, tap } from './playing';
 import { after, KEY } from './saves';
-import { next, open, saved, serve, test, touch } from './southern';
+import { next, open, saved, touch } from './southern';
 
 /** All that somebody does in an orchard, from the letter to the last page. */
 function whole(seed: number, keen: boolean): { readonly steps: readonly { readonly state: GameState; readonly command: Command }[]; readonly last: GameState } {
@@ -35,12 +35,12 @@ test.describe('with a quarter of the drawing', () => {
   // The one that wins does so a year before the end, as its mornings can go a little otherwise by touch than in node.
   const RUNS = [['won', true, 9, (run: Run) => run.last.ending === 'won' && run.last.season < 36], ['short', false, 3, (run: Run) => run.last.ending === 'short']] as const;
   // Each is played in parts of about as many taps, as a machine of GitHub's would take eight minutes for the whole. A part begins where node has come to by then, and goes on until the season in which the next one begins.
-  for (const [ending, keen, parts, wanted] of RUNS) for (let part = 0; part < parts; part += 1) test(`a run from the letter to the last page: ${ending}, part ${part + 1} of ${parts}`, async ({ page, all, browserName }) => {
+  for (const [ending, keen, parts, wanted] of RUNS) for (let part = 0; part < parts; part += 1) test(`a run from the letter to the last page: ${ending}, part ${part + 1} of ${parts}`, async ({ page, browserName }) => {
     test.skip(!keen && browserName !== 'chromium', 'Once is enough for the one that is lost'); test.slow(); await page.emulateMedia({ reducedMotion: 'reduce' });
     const { steps } = find(keen, wanted), from = (one: number): number => (one === 0 ? 0 : one === parts ? Infinity : steps[Math.round(steps.length * one / parts)]?.state.season ?? 0), first = steps.find(({ state }) => state.season === from(part))?.state; if (first === undefined) throw new Error('Nothing was done');
-    if (part > 0) await open(page, all, first, false, before);
+    if (part > 0) await open(page, first, false, before);
     else {
-      const fresh = newProfile(); await serve(page, all); await page.addInitScript(([key, save, seed]) => { if (localStorage.getItem(key) === null) localStorage.setItem(key, save); crypto.getRandomValues = (into) => { if (into instanceof Uint32Array) into.fill(seed); return into; }; }, [KEY, JSON.stringify({ ...fresh, ...before, place: 'manjimup', settings: { ...fresh.settings, sound: false } } satisfies Profile), first.seed] as const);
+      const fresh = newProfile(); await page.addInitScript(([key, save, seed]) => { if (localStorage.getItem(key) === null) localStorage.setItem(key, save); crypto.getRandomValues = (into) => { if (into instanceof Uint32Array) into.fill(seed); return into; }; }, [KEY, JSON.stringify({ ...fresh, ...before, place: 'manjimup', settings: { ...fresh.settings, sound: false } } satisfies Profile), first.seed] as const);
       await page.goto('./'); await tap(page, 'start'); await expect(page.getByRole('dialog', { name: 'Trufflewick is yours' })).toContainText(START); await tap(page, 'letter'); expect(await saved(page)).toEqual(first);
     }
     let state = first; for (let i = 0; i < 400 && state.phase !== 'over' && state.season < from(part + 1); i += 1) state = await touch(page, state, next(state, keen));
@@ -60,13 +60,13 @@ const MOMENTS: readonly (readonly [string, (state: GameState, by: Command) => bo
   ['the evening of the fire', ({ phase, season, danger }) => phase === 'evening' && season % 4 === 1 && danger?.struck?.year === Math.floor(season / 4)], ['the evening of a winter with flights', ({ phase, season, box }) => phase === 'evening' && season % 4 === 3 && (box?.winters.at(-1)?.flights ?? 0) > 0],
   ['the win', ({ phase }) => phase === 'won'],
 ];
-for (const [name, wanted] of MOMENTS) test(`goes on after a reload: ${name}`, async ({ page, all }) => {
+for (const [name, wanted] of MOMENTS) test(`goes on after a reload: ${name}`, async ({ page }) => {
   const at = ({ steps }: Run): number => steps.findIndex(({ state }, i) => { const by = steps[i - 1]?.command; return by !== undefined && wanted(state, by); }), run = find(true, (one) => at(one) > 0), into = run.steps[at(run) - 1], out = run.steps[at(run)]; if (into === undefined || out === undefined) throw new Error('Nothing led there');
-  await open(page, all, into.state, false); await touch(page, into.state, into.command); await again(page, out.state); await touch(page, out.state, out.command);
+  await open(page, into.state, false); await touch(page, into.state, into.command); await again(page, out.state); await touch(page, out.state, out.command);
 });
-test('goes on after a reload: the bank that calls it in', async ({ page, all }) => {
+test('goes on after a reload: the bank that calls it in', async ({ page }) => {
   // Neither of the two players ever comes to that, so the debt is laid there.
   const evening = find(true, () => true).steps.find(({ state }) => state.phase === 'evening' && state.season % 4 === 3 && state.season > 8)?.state; if (evening === undefined) throw new Error('There was no winter');
   const state = { ...evening, strikes: 1, cash: -9_000 }, by = next(state, true), then = after(state, by); expect(then.phase).toBe('lifeline');
-  await open(page, all, state, false); await touch(page, state, by); await again(page, then); await touch(page, then, next(then, true));
+  await open(page, state, false); await touch(page, state, by); await again(page, then); await touch(page, then, next(then, true));
 });

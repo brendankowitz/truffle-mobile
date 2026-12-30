@@ -10,7 +10,8 @@ import { gastonsBlock, huntsOf } from '@game/stories';
 import { isParched } from '@game/water';
 import { limeOn } from '@render/layout';
 import { PUFFIN as PUFFIN_WORDS } from '../story/away';
-import { SOUTH } from '../story/apart';
+import { FLOWN } from '../story/flown';
+import * as SOUTH from '../story/manjimup';
 import { KIND_WORDS, type KindWords } from '../story/visits';
 import type { Sitter } from './camera';
 import type { Work } from './works';
@@ -112,7 +113,7 @@ export function huntWhen(state: GameState): { readonly line: string; readonly mo
   const { place, season, sold, firstTruffle, blocks } = state, winter = seasonOf(season) === 'winter', last = !springComes({ place, season }), never = firstTruffle === null ? (blocks.some(isFound) ? 'These trees are old enough. It is the roots that decide.' : 'Hazel from about year 4 or 5, oak later.') : '';
   // Another winter is promised only where a tree will be old enough for it: all may have been cleared and planted again since the sale.
   if (winter && sold) return { line: !last && blocks.some((block) => oldEnough(block, season + 4)) ? 'The harvest is in. Next one next winter.' : 'The harvest is in.', more: '' };
-  if (winter && huntsOf(state).length > 0) return { line: `Nothing more to dig this winter. ${state.box === null || SOUTH === null ? 'The basket is empty.' : SOUTH.BOX.empty}`, more: '' };
+  if (winter && huntsOf(state).length > 0) return { line: `Nothing more to dig this winter. ${state.box === null ? 'The basket is empty.' : SOUTH.BOX.empty}`, more: '' };
   if (winter) return { line: 'Nothing to dig. End the season.', more: last ? '' : never };
   return { line: 'Hunts come in winter, once trees bear.', more: never };
 }
@@ -127,7 +128,7 @@ export function drinkOf(state: Pick<GameState, 'water' | 'season'>, block: Block
 /** What a star is for, and all that counts for it. */
 export function starWords(place: PlaceId, star: Star): string {
   const { found, goal, stars: { early, full, small } } = PLACES[place];
-  if (SOUTH !== null && goal.kind === 'flown') return filled(SOUTH.STARS[star], { year: early, kg: full, blocks: `${small} blocks` });
+  if (goal.kind === 'flown') return filled(SOUTH.STARS[star], { year: early, kg: full, blocks: `${small} blocks` });
   if (star === 'full') return `${full} kg of black truffle in one winter`;
   if (star === 'early') return `Won by the end of year ${early}`;
   return found === null ? `Won with no more than ${small} blocks planted by then` : `Won with no more than ${small} blocks limed, weeded, given spores or cleared by then`;
@@ -135,7 +136,7 @@ export function starWords(place: PlaceId, star: Star): string {
 /** How a run stands with a star that it can still win. */
 export function starSoFar(state: GameState, star: Star): string {
   const best = bestOf(state);
-  if (star === 'full' && SOUTH !== null && state.box !== null) return best > 0 ? filled(SOUTH.FLOWN.soFar, { kg: kilos(best) }) : SOUTH.FLOWN.nothing;
+  if (star === 'full' && state.box !== null) return best > 0 ? filled(FLOWN.soFar, { kg: kilos(best) }) : FLOWN.nothing;
   if (star === 'full') return best > 0 ? `Best winter so far ${kilos(best)} kg` : 'No truffle yet';
   if (star === 'early') return `It is ${yearNameOf(state.season, state.place).replace(/^(?=prep|first)/, 'the ')}`;
   return `${workedOn(state)} of ${PLACES[state.place].stars.small} blocks so far`;

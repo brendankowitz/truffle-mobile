@@ -1,8 +1,5 @@
-/** The fourth orchard as `ORCHARDS=all` makes it, from a build of its own, and somebody who plays it by touch. Once the place is open, `all` and the route in `open` go, and the rest stays. */
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { expect, test as base, type Page } from '@playwright/test';
-import { build } from 'vite';
+/** Somebody who plays the fourth orchard by touch. */
+import { expect, type Page } from '@playwright/test';
 import { flownBy, waitingCosts } from '@game/box';
 import { BOX, COSTS, seasonOf, type JobId } from '@game/content';
 import { newGame } from '@game/newGame';
@@ -12,16 +9,6 @@ import { newProfile, withRun, type Profile } from '@progress/profile';
 import { answer, awake, comes, job, leaveChoice, morning, press, setOut, sure, tab, tap } from './playing';
 import { after, KEY } from './saves';
 
-const TYPES: Readonly<Record<string, string>> = { html: 'text/html', js: 'text/javascript', css: 'text/css', webp: 'image/webp', woff2: 'font/woff2', webmanifest: 'application/manifest+json' };
-export const test = base.extend<object, { all: string }>({
-  // Built once for each worker, in a folder of its own.
-  // eslint-disable-next-line no-empty-pattern -- Playwright asks for the braces.
-  all: [async ({}, use, info) => {
-    const dir = join(info.project.outputDir, `all-${info.workerIndex}`), kept = process.env['ORCHARDS']; process.env['ORCHARDS'] = 'all';
-    try { await build({ mode: 'production', logLevel: 'silent', build: { outDir: dir, emptyOutDir: true } }); } finally { if (kept === undefined) delete process.env['ORCHARDS']; else process.env['ORCHARDS'] = kept; }
-    await use(dir);
-  }, { scope: 'worker', timeout: 180_000 }],
-});
 
 /** The first orchard that comes to that, where nobody does more than go on and dig. */
 export function reach(wanted: (state: GameState) => boolean): GameState {
@@ -47,15 +34,10 @@ export function reach(wanted: (state: GameState) => boolean): GameState {
   }
   throw new Error('No orchard comes to that any more');
 }
-/** Gives the page that build in place of the one that is published. */
-export async function serve(page: Page, dir: string): Promise<void> {
-  await page.route((url) => url.port === '4173', async (route) => { const name = new URL(route.request().url()).pathname.slice(1) || 'index.html'; try { await route.fulfill({ body: readFileSync(join(dir, name)), contentType: TYPES[name.split('.').at(-1) ?? ''] ?? 'application/octet-stream' }); } catch { await route.fulfill({ status: 404 }); } });
-}
-export async function open(page: Page, dir: string, run: GameState, large: boolean, more: Partial<Profile> = {}): Promise<void> {
-  await serve(page, dir);
+export async function open(page: Page, run: GameState, large: boolean, more: Partial<Profile> = {}): Promise<void> {
   const fresh = newProfile(), text = JSON.stringify({ ...withRun({ ...fresh, place: 'manjimup' }, run), ...more, orchards: 1, settings: { ...fresh.settings, large, sound: false, calm: true } } satisfies Profile);
   await page.addInitScript(([key, save]) => { if (localStorage.getItem(key) === null) localStorage.setItem(key, save); }, [KEY, text] as const);
-  await page.goto('/'); await tap(page, 'continue'); await awake(page);
+  await page.goto('./'); await tap(page, 'continue'); await awake(page);
 }
 export const saved = async (page: Page): Promise<GameState> => (JSON.parse(await page.evaluate((key) => localStorage.getItem(key) ?? '', KEY)) as Profile).runs.manjimup as GameState;
 /**

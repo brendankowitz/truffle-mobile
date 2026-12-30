@@ -4,7 +4,7 @@ import { PLACE_IDS, PLACES } from '@game/content';
 import { AWAY, wasThere, type Stop } from '@game/island';
 import { isOpen, type Profile } from '@progress/profile';
 import { cardOf } from '@render/urls';
-import { SOUTH } from '../../story/apart';
+import { FLOWN } from '../../story/flown';
 import { CARD } from '../../story/away';
 import { PLACE_WORDS } from '../../story/places';
 import type { Game } from '../Game';
@@ -25,7 +25,7 @@ const Padlock = (): ReactElement => <svg className="padlock" viewBox="0 0 64 76"
 function tellsOf(profile: Profile, place: Stop): readonly [name: string, line: string, under: string] {
   const open = isOpen(profile, place);
   if (place === AWAY) { const { island } = profile; return [CARD.name, CARD.line, [CARD.label, ...open ? [island.evening === null ? '' : CARD.on, wasThere(island) ? filled(CARD.best, { best: island.best }) : ''] : [CARD.locked]].filter((one) => one !== '').join('. ')]; }
-  const { name, problem, locked } = PLACE_WORDS[place], run = profile.runs[place] ?? null, feats = profile.feats[place], best = feats === undefined || feats.bestKg === 0 ? '' : `${PLACES[place].box === null ? 'Best winter' : `${SOUTH?.FLOWN.best ?? ''},`} ${kilos(feats.bestKg)} kg${feats.wins > 0 ? `. ${count(feats.wins, 'win')}` : ''}`;
+  const { name, problem, locked } = PLACE_WORDS[place], run = profile.runs[place] ?? null, feats = profile.feats[place], best = feats === undefined || feats.bestKg === 0 ? '' : `${PLACES[place].box === null ? 'Best winter' : `${FLOWN.best},`} ${kilos(feats.bestKg)} kg${feats.wins > 0 ? `. ${count(feats.wins, 'win')}` : ''}`;
   const under = !open ? locked ?? '' : [run === null ? '' : run.phase === 'over' ? 'This run is over' : whenOf(run.season, place), best].filter((one) => one !== '').join('. ');
   return [name, problem, under === '' ? 'Not begun yet' : under];
 }

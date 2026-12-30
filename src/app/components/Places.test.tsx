@@ -38,9 +38,9 @@ describe('the card of the island', () => {
     const game = await title(FAR); await vi.waitFor(() => { expect(game.live).toBe(true); }); let fail = (): void => undefined; StageStub.last.go.mockImplementationOnce(() => new Promise((_, no) => { fail = () => { no(new Error('no net')); }; }));
     act(() => { game.turnTo('plenty'); }); act(() => { game.turnTo('cabbage'); }); expect(screen.getByTestId('start')).toBeDisabled(); act(() => { fail(); }); await vi.waitFor(() => { expect(screen.getByTestId('start')).toBeEnabled(); }); expect(screen.getByTestId('start')).toHaveTextContent('To the island');
   });
-  it('is the last one for the arrow keys', async () => { const game = await there(); card('cabbage').focus(); fireEvent.keyDown(card('cabbage'), { key: 'ArrowRight' }); expect(game.card).toBe('cabbage'); fireEvent.keyDown(card('cabbage'), { key: 'ArrowLeft' }); expect([game.card, document.activeElement]).toEqual(['canterbury', card('canterbury')]); });
+  it('is the last one for the arrow keys', async () => { const game = await there(); card('cabbage').focus(); fireEvent.keyDown(card('cabbage'), { key: 'ArrowRight' }); expect(game.card).toBe('cabbage'); fireEvent.keyDown(card('cabbage'), { key: 'ArrowLeft' }); expect([game.card, document.activeElement]).toEqual(['manjimup', card('manjimup')]); });
   it('has its pictures kept for play without a net once it is open, and not before', async () => {
-    const keep = vi.spyOn(offline, 'keepPlace'); await title(won); expect(keep.mock.calls.map(([place]) => place)).toEqual(['plenty']); cleanup(); keep.mockClear(); await title(FAR); expect(keep.mock.calls.map(([place]) => place)).toEqual(['plenty', 'canterbury', 'cabbage']);
+    const keep = vi.spyOn(offline, 'keepPlace'); await title(won); expect(keep.mock.calls.map(([place]) => place)).toEqual(['plenty']); cleanup(); keep.mockClear(); await title(FAR); expect(keep.mock.calls.map(([place]) => place)).toEqual(['plenty', 'canterbury', 'manjimup', 'cabbage']);
   });
 });
 
@@ -48,7 +48,7 @@ describe('the cards', () => {
   it('say what is the matter with each place, and how it stands there', async () => {
     await title({ ...won, run: newGame(5) });
     expect(card('gisborne')).toHaveAccessibleName(/^Gisborne.*Best winter 21 kg\. 1 win/); expect(card('plenty')).toHaveAccessibleName(/^Bay of Plenty.*Not begun yet/);
-    expect(screen.getAllByRole('radio').map((one) => [one.getAttribute('aria-checked'), one.tabIndex])).toEqual([['true', 0], ['false', -1], ['false', -1], ['false', -1]]);
+    expect(screen.getAllByRole('radio').map((one) => [one.getAttribute('aria-checked'), one.tabIndex])).toEqual([['true', 0], ['false', -1], ['false', -1], ['false', -1], ['false', -1]]);
   });
   it('show the stars of an orchard that has been won, and speak of none before', async () => {
     await title({ ...won, stars: { gisborne: ['early', 'small'] } }); const marks = (place: string): number[] => [card(place).querySelectorAll('.star').length, card(place).querySelectorAll('.star.won').length];
@@ -57,7 +57,7 @@ describe('the cards', () => {
   it('say of a won orchard without one that there is none yet', async () => { await title(won); expect(card('gisborne')).toHaveAccessibleName(/No star yet/); });
   it('tell of a locked place that it is locked and why, and let nobody begin', async () => {
     const game = await title();
-    expect(card('plenty')).toHaveAccessibleName(/Locked\.\s*Win at Gisborne once/); expect(card('canterbury')).toHaveAccessibleName(/^North Canterbury.*Locked\.\s*Win in the Bay of Plenty once/);
+    expect(card('plenty')).toHaveAccessibleName(/Locked\.\s*Win at Gisborne once/); expect(card('canterbury')).toHaveAccessibleName(/^North Canterbury.*Locked\.\s*Win in the Bay of Plenty once/); expect(card('manjimup')).toHaveAccessibleName(/^Manjimup.*Locked\.\s*Win in North Canterbury once/);
     fireEvent.click(card('plenty'));
     await vi.waitFor(() => { expect(screen.getByTestId('start')).toHaveTextContent('Locked'); });
     expect(screen.getByTestId('start')).toBeDisabled(); fireEvent.click(screen.getByTestId('start')); expect(game.state).toBeNull();
@@ -66,10 +66,10 @@ describe('the cards', () => {
     const game = await title(won);
     card('gisborne').focus(); fireEvent.keyDown(card('gisborne'), { key: 'ArrowRight' });
     expect([game.card, document.activeElement]).toEqual(['plenty', card('plenty')]);
-    fireEvent.keyDown(card('plenty'), { key: 'ArrowRight' }); fireEvent.keyDown(card('canterbury'), { key: 'ArrowRight' }); fireEvent.keyDown(card('cabbage'), { key: 'ArrowRight' }); expect(game.card).toBe('cabbage');
-    fireEvent.keyDown(card('cabbage'), { key: 'ArrowLeft' }); fireEvent.keyDown(card('canterbury'), { key: 'ArrowLeft' }); fireEvent.keyDown(card('plenty'), { key: 'ArrowLeft' }); expect(game.card).toBe('gisborne');
+    fireEvent.keyDown(card('plenty'), { key: 'ArrowRight' }); fireEvent.keyDown(card('canterbury'), { key: 'ArrowRight' }); fireEvent.keyDown(card('manjimup'), { key: 'ArrowRight' }); fireEvent.keyDown(card('cabbage'), { key: 'ArrowRight' }); expect(game.card).toBe('cabbage');
+    fireEvent.keyDown(card('cabbage'), { key: 'ArrowLeft' }); fireEvent.keyDown(card('manjimup'), { key: 'ArrowLeft' }); fireEvent.keyDown(card('canterbury'), { key: 'ArrowLeft' }); fireEvent.keyDown(card('plenty'), { key: 'ArrowLeft' }); expect(game.card).toBe('gisborne');
   });
-  it('stand in the order of the last one played', async () => { await title({ ...won, place: 'plenty' }); expect(screen.getAllByRole('radio').map((one) => one.dataset['testid'])).toEqual(['place-plenty', 'place-gisborne', 'place-canterbury', 'place-cabbage']); });
+  it('stand in the order of the last one played', async () => { await title({ ...won, place: 'plenty' }); expect(screen.getAllByRole('radio').map((one) => one.dataset['testid'])).toEqual(['place-plenty', 'place-gisborne', 'place-canterbury', 'place-manjimup', 'place-cabbage']); });
   it('stand with the place in the middle that another window has saved, and do not turn back from it', async () => {
     const wide = 200, at = (one: HTMLElement): number => [...one.parentElement?.querySelectorAll('[data-testid^=place-]') ?? []].indexOf(one) * wide;
     vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(wide); vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(wide);
@@ -109,8 +109,8 @@ describe('the cards', () => {
       fireEvent.click(card('canterbury')); act(() => { to(230); }); expect([game.card, game.swiping]).toEqual(['plenty', true]); await vi.waitFor(() => { expect([game.card, row.scrollLeft, game.swiping]).toEqual(['canterbury', 400, false]); });
     });
     it('goes one card on for each key, also while the row is still on its way', async () => {
-      const { game, slide } = await sliding(); right(); fireEvent.keyDown(card('plenty'), { key: 'ArrowRight' }); fireEvent.keyDown(card('canterbury'), { key: 'ArrowRight' }); expect(slide).toHaveBeenLastCalledWith({ left: 600, behavior: 'smooth' }); expect(card('cabbage')).toHaveFocus();
-      fireEvent.keyDown(card('cabbage'), { key: 'ArrowLeft' }); await vi.waitFor(() => { expect([game.card, game.swiping]).toEqual(['canterbury', false]); }); expect(card('canterbury')).toHaveFocus();
+      const { game, slide } = await sliding(); right(); fireEvent.keyDown(card('plenty'), { key: 'ArrowRight' }); fireEvent.keyDown(card('canterbury'), { key: 'ArrowRight' }); expect(slide).toHaveBeenLastCalledWith({ left: 600, behavior: 'smooth' }); expect(card('manjimup')).toHaveFocus();
+      fireEvent.keyDown(card('manjimup'), { key: 'ArrowLeft' }); await vi.waitFor(() => { expect([game.card, game.swiping]).toEqual(['canterbury', false]); }); expect(card('canterbury')).toHaveFocus();
     });
     it('counts a key from the card that the row stands at, also before the page has shown it', async () => {
       const { row, slide, to } = await sliding(); fireEvent.wheel(row); act(() => { to(200); fireEvent.keyDown(card('gisborne'), { key: 'ArrowRight' }); }); expect(slide).toHaveBeenLastCalledWith({ left: 400, behavior: 'smooth' });

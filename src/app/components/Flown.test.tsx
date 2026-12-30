@@ -19,8 +19,6 @@ import { dollars, filled, huntWhen, kilos, onBox, starSoFar } from '../words';
 import { AfterWinter, scorchedWords } from './Flown';
 
 vi.mock('@render/Stage', async () => ({ Stage: (await import('../drive.testkit')).StageStub }));
-vi.mock('../../story/apart', async () => ({ SOUTH: { ...await import('../../story/manjimup'), FLOWN: (await import('../../story/flown')).FLOWN } }));
-vi.mock('@game/content', async (original) => { const all = await original<object & { PLACES: object }>(); return { ...all, PLACE_IDS: Object.keys(all.PLACES) }; });
 let clock = 0;
 beforeEach(() => { stubMedia(); clock = 1000; vi.spyOn(performance, 'now').mockImplementation(() => clock); });
 afterEach(() => { vi.restoreAllMocks(); });
