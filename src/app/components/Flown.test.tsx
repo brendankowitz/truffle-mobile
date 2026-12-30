@@ -6,16 +6,16 @@ import { fill, flownBy, keptOf, takesOf } from '@game/box';
 import { yearOf } from '@game/content';
 import { cropOf } from '@game/ground';
 import type { GameState } from '@game/state';
-import { canHunt } from '@game/step';
+import { apply, canHunt } from '@game/step';
 import { KEY } from '@progress/profile';
 import { FLOWN } from '../../story/flown';
 import * as WORDS from '../../story/manjimup';
 import { adviceFor } from '../advice';
 import { App } from '../App';
-import { reach, StageStub, stubMedia, store } from '../drive.testkit';
+import { orchard, reach, StageStub, stubMedia, store } from '../drive.testkit';
 import { Game } from '../Game';
 import { dollars, filled, huntWhen, kilos, onBox, starSoFar } from '../words';
-import { scorchedWords } from './Flown';
+import { AfterWinter, scorchedWords } from './Flown';
 
 vi.mock('@render/Stage', async () => ({ Stage: (await import('../drive.testkit')).StageStub }));
 vi.mock('../../story/apart', async () => ({ SOUTH: { ...await import('../../story/manjimup'), FLOWN: (await import('../../story/flown')).FLOWN } }));
@@ -101,6 +101,38 @@ it('tells after a winter where all of it went, and the parts make up the whole',
   await at(south((s) => s.phase === 'evening' && s.season % 4 === 3 && (s.box?.winters.at(-1)?.flights ?? 0) > 0 && (s.box?.winters.at(-1)?.lost ?? 0) > 0.1));
   const text = screen.getByTestId('winter').textContent, numbers = [...text.matchAll(/([\d.]+) kg/g)].map(([, kg]) => Number(kg)), [dug = 0, ...parts] = numbers.slice(-(text.split(/(?<=kg)\./).length - 1));
   expect(parts.length).toBeGreaterThan(1); expect(parts.reduce((all, kg) => all + kg, 0)).toBeCloseTo(dug, 6);
+});
+/** From an autumn to the evening of the winter after it, without a morning. */
+function idle(run: GameState, kg: number, clear = false): GameState {
+  if (kg > 0) apply(run, { type: 'sign', kg }); expect(run.signed).toBe(kg); apply(run, { type: 'end' }); apply(run, { type: 'card', pick: 0 });
+  for (let i = 0; i < 9 && run.phase === 'event'; i += 1) apply(run, run.event?.step === 'ask' ? { type: 'answer', choice: i % 3 } : run.event?.step === 'told' ? { type: 'guess', label: 'true' } : { type: 'goOn' });
+  if (clear) { run.cash = 9_000; run.labour = 6; apply(run, { type: 'job', job: 'clear', blocks: run.blocks.filter(({ tree }) => tree !== null).map(({ id }) => id) }); }
+  expect([run.phase, run.season % 4, run.hunted.length]).toEqual(['work', 3, 0]); apply(run, { type: 'end' }); expect(run.phase).toBe('evening'); return run;
+}
+const autumn = (s: GameState): boolean => s.phase === 'work' && s.season === 22 && s.signed === 0, fined = ({ news }: GameState): number => -(news.find(({ what }) => what === 'Short on the contract')?.amount ?? 0);
+it.each([['with fruit in the ground', 5, false, 'unharvested'], ['with nothing to dig', 5, true, 'barren'], ['and nothing promised', 0, false, null]] as const)('says after a winter without a morning that nothing flew, and what the promise cost, %s', async (_, kg, clear, tale) => {
+  const { state } = await at(idle(south(autumn), kg, clear)), fine = fined(state); expect(state.box?.winters.at(-1)?.year).not.toBe(yearOf(state.season)); expect(state.tale.filter((id) => id === 'unharvested' || id === 'barren')).toEqual(tale === null ? [] : [tale]);
+  expect(screen.getByTestId('winter')).toHaveTextContent(WORDS.AFTER.flights.none); expect(screen.getByTestId('winter')).not.toHaveTextContent('Dug'); expect(fine > 0).toBe(kg > 0);
+  if (fine > 0) expect(screen.getByTestId('broken')).toHaveTextContent(filled(FLOWN.end.broken, { fine: dollars(fine) })); else expect(screen.queryByTestId('broken')).toBeNull();
+});
+it('says nothing of flights on the evening of another season, nor where nothing is flown', async () => {
+  await at(south((s) => s.phase === 'evening' && s.season === 22)); expect(screen.queryByTestId('winter')).toBeNull(); cleanup();
+  await at(reach((s) => s.phase === 'evening' && s.season === 23)); expect(screen.queryByTestId('winter')).toBeNull();
+});
+it('tells on every evening of a winter how often something flew, and the fine to the dollar as it was booked', () => {
+  const met = new Set<string>();
+  for (let seed = 1; seed <= 12; seed += 1) for (const state of orchard(seed, 'manjimup')) {
+    if (state.phase !== 'evening' || state.season % 4 !== 3) continue;
+    render(<AfterWinter state={state} />); const own = state.box?.winters.find(({ year }) => year === yearOf(state.season)), flew = own?.flights ?? 0, fine = fined(state), { none, one, more } = WORDS.AFTER.flights;
+    expect(screen.getByTestId('winter')).toHaveTextContent(filled(flew === 0 ? none : flew === 1 ? one : more, { count: flew, money: dollars(own?.money ?? 0) }));
+    expect(screen.queryByTestId('broken')?.textContent ?? '').toBe(fine > 0 ? filled(FLOWN.end.broken, { fine: dollars(fine) }) : ''); met.add(`${own === undefined ? 'no morning' : flew === 0 ? 'no flight' : 'flown'}${fine > 0 ? ', fined' : ''}`); cleanup();
+  }
+  expect([...met].sort()).toEqual(expect.arrayContaining(['flown', 'flown, fined', 'no flight', 'no morning']));
+});
+it('names the wrong truffle among what is sold beside the box, before and after', async () => {
+  const run = south((s) => s.phase === 'work' && s.season % 4 === 3 && s.crop !== null && s.box !== null); Object.assign(run.crop ?? {}, { over: 0, unripe: 0, rival: 1.2 });
+  const line = filled(WORDS.AFTER.beside, { kg: 1.2 }); expect(line).toContain('the wrong truffle'); const { game, state } = await at(run); act(() => { game.weigh(true); }); wait(); expect(screen.getByTestId('beside')).toHaveTextContent(line);
+  tap('sell'); render(<AfterWinter state={state} />); expect(screen.getByTestId('winter')).toHaveTextContent(line);
 });
 it('gives the forecast from the third spring on, and a strip that is asked for twice', async () => {
   const { state } = await at(south((s) => s.phase === 'work' && s.danger?.outlook === 2 && !s.danger.ready && s.season % 4 === 0)), { cash, labour } = state;
