@@ -1,6 +1,6 @@
 /** What the small farm is worth, and that nobody needs it to win. */
 import { expect, it } from 'vitest';
-import { FARM, PLACES, type Thing } from '@game/content';
+import { FARM, type Thing } from '@game/content';
 import { mixSeed } from '@game/rng';
 import { BAY } from './bay';
 import { CANTERBURY } from './canterbury';
@@ -10,8 +10,6 @@ import { HANDS, shoots } from './hands';
 import { CAREFUL, play, type Habits } from './players';
 
 const N = 1_000, LEARNER: Habits = { ...CAREFUL, tests: false, top: false, well: 0.5, signs: 0.5, tree: (id) => (id % 3 ? 'hazel' : 'oak'), way: 'mudge', tends: false };
-// No animal has been drawn for Manjimup yet, so four of the others stand in for them.
-Object.assign(PLACES.manjimup, { wild: ['fantail', 'kereru', 'tui', 'pukeko'] });
 const PAIRS: readonly (readonly Thing[])[] = [['hives', 'sheep'], ['hives', 'shelter'], ['sheep', 'shelter']];
 // A thousand runs tell a share of wins to a little over one point, so each limit here is one wider than the one that ten thousand are held to.
 it.each([['the learner', 'gisborne', () => LEARNER, 8], ['the careful player', 'gisborne', () => CAREFUL, 4], ['the learner', 'plenty', BAY.learner, 4], ['the tester', 'plenty', BAY.tester, 4],

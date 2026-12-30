@@ -78,3 +78,8 @@ test('is played by keys alone: the box is read out first, and the choice is one 
   await page.keyboard.press('Tab'); await expect(page.getByTestId('send')).toBeFocused(); await page.keyboard.press('Tab'); await expect(page.getByTestId('fill')).toBeFocused(); await page.waitForTimeout(600); await page.keyboard.press('Enter');
   await expect(page.locator('.over')).toHaveCount(0); expect((await saved(page)).phase).toBe('work'); expect(await page.evaluate(() => document.activeElement !== document.body)).toBe(true);
 });
+test('has an animal of the place come by, painted, with the land of that place behind it', async ({ page, all }) => {
+  const run = reach((s) => s.phase === 'work' && s.wild.visit?.kind === 'wren'); await open(page, all, run, false); await tap(page, 'visitor'); await expect(page.locator('.over')).toContainText('fairy-wren'); await tap(page, 'aim');
+  const drawn = page.locator('.view img.wild'); await expect(drawn).toBeVisible(); expect(await drawn.evaluate((one) => (one as HTMLImageElement).naturalWidth)).toBeGreaterThan(100);
+  expect(await page.locator('.view').evaluate((one) => (one as HTMLElement).style.getPropertyValue('--behind'))).toMatch(/wild-back-manjimup/);
+});

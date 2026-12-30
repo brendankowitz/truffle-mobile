@@ -16,7 +16,7 @@ type Span = readonly [from: number, to: number];
 /** A block as it is found. Every run has `of` of each kind, in a new order. `side` is how far its mating lies from the middle, to either side. */
 export interface Found { readonly of: number; readonly ph: Span; readonly roots: Span; readonly rival: Span; readonly side: Span }
 /** The wild animals that come by, and are only looked at. Which of them live at a place is a thing of the place. */
-export const KINDS = ['fantail', 'kereru', 'tui', 'pukeko', 'kingfisher', 'shelduck', 'weka', 'harrier'] as const;
+export const KINDS = ['fantail', 'kereru', 'tui', 'pukeko', 'kingfisher', 'shelduck', 'weka', 'harrier', 'parrot', 'wren', 'kangaroo', 'quenda'] as const;
 export type Kind = (typeof KINDS)[number];
 
 /** What the rules of a place have of their own. */
@@ -29,6 +29,8 @@ export interface Place {
   readonly stars: { readonly early: number; readonly full: number; readonly small: number };
   /** The wild animals that come by there. */
   readonly wild: readonly Kind[];
+  /** The seasons in which one of them is somewhere else. */
+  readonly away?: Readonly<Partial<Record<Kind, readonly Season[]>>>;
   /** What the orchard itself costs. It is the first line in the books. */
   readonly price: number;
   /** What stands there already, or null for bare ground: how old the trees are, how many doses of lime the ground had, how much further the roots can fill, and what can be the matter with a block. */
@@ -130,7 +132,7 @@ const CANTERBURY = {
 } as const satisfies Place;
 /** Young trees on limed ground, and a long way to the plate. The fire is its disaster, so it has no great storm. */
 const MANJIMUP = {
-  years: 10, goal: { kind: 'flown', kg: 100 }, stars: { early: 8, full: 55, small: 5 }, wild: [], price: 0, cash: 25_000, loan: 60_000,
+  years: 10, goal: { kind: 'flown', kg: 100 }, stars: { early: 8, full: 55, small: 5 }, wild: ['parrot', 'wren', 'kangaroo', 'quenda', 'kingfisher', 'harrier'], away: { kingfisher: ['autumn', 'winter'] }, price: 0, cash: 25_000, loan: 60_000,
   // The natural ground, to which the lime wears off.
   ground: { ph: 6.2, spread: 0.2, water: 58 },
   // Weaker roots with more room to grow would make a flock of sheep worth far too much to whoever never weeds.
