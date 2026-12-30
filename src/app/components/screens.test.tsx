@@ -1153,6 +1153,8 @@ it('takes ten letters of any script for a name, and leaves one alone that is sti
   expect(put('Bartholomew the dog', 19)).toEqual(['Bartholome', 10]); expect(type('Wilma')).toBe('Wilma'); expect(put('WiXXXXXXXXXXlma', 12)).toEqual(['WiXXXXXlma', 7]); expect(put('Bartholomew the china', 21)).toEqual(['Bartholome', 10]);
   // What nobody sees takes no room from what can be seen.
   expect(put('\u200BWil\u200B\u200Bhelmina', 13)[0]).toMatch(/Wil.*helmina$/); tap('named'); wait(); expect(screen.getByTestId('puppy')).toHaveTextContent('Wilhelmina'); tap('rename'); wait(); expect(put(`${'\u200B'.repeat(12)}Bartholomew`, 23)).toEqual(['Bartholome', 10]); expect(type('Wil')).toBe('Wil');
+  // The caret may stand inside a picture that is put together from several. That stays whole, or goes whole.
+  const FLIER = '\u{1F469}\u200D\u{1F680}'; expect(put(`${FLIER}abcdefgh`, 2)).toEqual(['abcdefgh', 0]); expect(put(`ab${FLIER}cdefghij`, 7)).toEqual(['abcdefghij', 2]); expect(put(`Wilhelmin${FLIER}`, 14)).toEqual(['Wilhelmin', 9]); expect(put(`a\u200Bb${FLIER}cdefghijk`, 5)).toEqual(['acdefghijk', 1]); expect(type('Wil')).toBe('Wil');
   type('한나한나한나한나한'); fireEvent.compositionStart(field()); fireEvent.input(field(), { target: { value: '한나한나한나한나한ㄴㅏㅁ' }, isComposing: true }); expect(field().value).toBe('한나한나한나한나한ㄴㅏㅁ');
   fireEvent.input(field(), { target: { value: '한나한나한나한나한남' }, isComposing: true }); fireEvent.compositionEnd(field()); expect(field().value).toBe('한나한나한나한나한남');
   fireEvent.compositionStart(field()); fireEvent.input(field(), { target: { value: '한나한나한나한나한남가' }, isComposing: true }); fireEvent.compositionEnd(field()); expect(field().value).toBe('한나한나한나한나한남');
