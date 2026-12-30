@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 import { goalKgOf, CONTRACTS, RATINGS, SALE, seasonOf } from '@game/content';
-import { earned, creditLeft, kiloPrice, runway, seasonCosts } from '@game/money';
+import { earned, creditLeft, runway, seasonCosts } from '@game/money';
+import { kiloPrice } from '@game/price';
 import type { GameState } from '@game/state';
 import type { Game } from '../Game';
 import { count, dollars } from '../words';

@@ -5,7 +5,8 @@ import { isGrown } from '@game/farm';
 import { BOX, isCard } from '@game/cards';
 import { canChoose, isStory, LABELS } from '@game/events';
 import { readPh, isFound } from '@game/ground';
-import { goodWinters, kiloPrice, saleOf } from '@game/money';
+import { goodWinters, saleOf } from '@game/money';
+import { kiloPrice } from '@game/price';
 import { replayOf } from '@game/replay';
 import type { Crop, GameState, Note } from '@game/state';
 import { canHunt, HUNT_LABOUR } from '@game/step';
@@ -157,7 +158,7 @@ const nameOfYear = ({ season, place }: GameState): string => { const name = year
 const NOTE_WORDS: Readonly<Record<Note['kind'], (value: number) => string>> = {
   planted: (ph) => `Planted, at pH ${readPh(ph).toFixed(1)}`, sour: (ph) => `Too sour: pH ${readPh(ph).toFixed(1)}`, dry: () => 'Too little water in summer', rival: (share) => `Winter truffle on ${Math.round(share)}% of the roots`, thin: (share) => `Black truffle on only ${Math.round(share)}% of the roots`,
   raked: () => 'Raked, and torn', pigs: () => 'Turned over by pigs', brule: () => 'A bare ring came up', mating: (share) => `Mating types ${Math.round(share)} to ${100 - Math.round(share)}`, rescued: () => 'You began to look after it',
-  limed: () => 'Limed past pH 8.3',
+  limed: () => 'Limed past pH 8.3', burnt: () => 'Scorched by the fire',
 };
 /** The roots as they are drawn under the grass: white on the picture, so they get their colour and their earth here. */
 function Roots({ share, place }: { readonly share: number; readonly place: PlaceId }): ReactElement {

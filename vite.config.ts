@@ -14,7 +14,7 @@ const sounds = (): Record<string, string> => Object.fromEntries((existsSync(SOUN
 const listSounds = (): Plugin => ({ name: 'list-sounds', transformIndexHtml: () => [{ tag: 'meta', attrs: { name: 'sounds', content: Object.keys(sounds()).join(' ') }, injectTo: 'head' }] });
 
 /** The places whose gate does not stand open from the first, and those that nobody can come to yet. A test holds this to the places there are. */
-export const LATER: readonly string[] = ['plenty', 'canterbury'];
+export const LATER: readonly string[] = ['plenty', 'canterbury', 'manjimup'];
 /** What else is listed apart: the island, and the wild animals, whose pictures come with the first of them. */
 const APART: readonly string[] = [...LATER, 'cabbage', 'wild'];
 /** Of the wild ones, those that only the island has. */

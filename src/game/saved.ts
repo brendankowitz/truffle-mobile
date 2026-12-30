@@ -11,9 +11,11 @@ const MOST_LABOUR = 2;
 const isBlockOrNone = (id: number | null): boolean => id === null || isWhole(id, 0, BLOCKS - 1);
 
 /** Whether there is what the phase needs, so that the player has a way out of it. */
-function canLeave({ phase, place, season, crop, start, hunted, cards, lifeline, ending }: GameState): boolean {
+function canLeave({ phase, place, season, crop, start, hunted, cards, lifeline, ending, box }: GameState): boolean {
   if (phase === 'hunt') return crop !== null && start !== null && hunted.includes(start);
   if (phase === 'evening') return cards.some(isCard);
+  // The question about the box stands for as long as it is not answered, and is asked again after an event.
+  if (box?.asks === true ? phase !== 'box' && phase !== 'event' : phase === 'box') return false;
   // It is for the seasons after it, and after the last there are none.
   if (phase === 'lifeline') return lifeline === null && season < lastSeasonOf(place);
   return phase !== 'over' || ending !== null;
@@ -36,6 +38,18 @@ function hasWater({ place, season, water }: GameState): boolean {
   if (summers.some(({ year }, i) => year !== i) || (summers.length !== over && !(season % 4 === 1 && summers.length === over + 1)) || dry > summers.length) return false;
   return new Set(blocks).size === blocks.length && blocks.every((id) => isWhole(id, 0, BLOCKS - 1));
 }
+/** The box and what can befall a place, where they are and nowhere else: a line for each winter with a morning in it, and only blocks that a fire can reach. */
+function hasBox({ place, season, signed, crop, box, danger, blocks }: GameState): boolean {
+  const { box: rules, danger: fire } = PLACES[place] as Place;
+  if ((box === null) !== (rules === null) || (danger === null) !== (fire === null)) return false;
+  if (box !== null && (box.winters.some(({ year }, i) => year > yearOf(season) || year <= (box.winters[i - 1]?.year ?? -1)) || box.served > signed || (box.asks && box.kg <= 0) || Math.abs(box.rate - 1) > (rules?.rate ?? 0) + 1e-9 || (box.kg > 0 && crop === null))) return false;
+  if (danger === null || fire === null) return blocks.every(({ barren }) => barren === 0);
+  if (danger.outlook !== null && (danger.struck !== null || yearOf(season) < fire.from || season % 4 > 1)) return false;
+  const { struck } = danger;
+  if (struck === null) return blocks.every(({ barren }) => barren === 0);
+  const edge: readonly number[] = fire.edge.flat();
+  return struck.year >= fire.from && struck.year <= yearOf(season) && struck.near <= edge.length && new Set(struck.blocks).size === struck.blocks.length && struck.blocks.every((id) => edge.includes(id)) && struck.blocks.length === Math.min(struck.near, fire.blocks[struck.ready ? 1 : 0]);
+}
 function agrees(state: GameState): boolean {
   const { place, season, years, blocks, hunted, sold, crop } = state, old = (PLACES[place] as Place).found !== null;
   if (season > lastSeasonOf(place) || years.length !== yearOf(season) + 1 || years.some(({ year }, i) => year !== i)) return false;
@@ -51,7 +65,7 @@ function agrees(state: GameState): boolean {
   // Each wish is there once, whether it is open, granted or gone.
   const { open, done, gone } = state.wishes, asked = [...open.map(({ id }) => id), ...done, ...gone];
   if (open.length > WISH.open || new Set(asked).size !== asked.length || open.some(({ since }) => since > season)) return false;
-  return isBlockOrNone(state.start) && isBlockOrNone(state.ferris) && (state.phase === 'event') === (state.event !== null) && farmAgrees(state) && hasWater(state) && canLeave(state);
+  return isBlockOrNone(state.start) && isBlockOrNone(state.ferris) && (state.phase === 'event') === (state.event !== null) && farmAgrees(state) && hasWater(state) && hasBox(state) && canLeave(state);
 }
 
 /** What the screens draw one by one, or a morning hides one by one: a number that no play leads to could stop them for good. */

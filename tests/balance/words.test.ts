@@ -1,8 +1,10 @@
 /** The rules and the words are written apart. These hold the one to the other. */
 import { describe, expect, it } from 'vitest';
 import { CARDS, newDog } from '@game/cards';
-import { LIFELINES, PLACE_IDS, STORY, STORY_IDS, WISH, WISH_IDS, type Lifeline } from '@game/content';
+import { FIRE, LIFELINES, PLACE_IDS, PLACES, STORY, STORY_IDS, WISH, WISH_IDS, type Lifeline } from '@game/content';
 import { begin, choicesOf, LABELS } from '@game/events';
+import { takesOf } from '@game/box';
+import { saleOf } from '@game/money';
 import { newGame } from '@game/newGame';
 import type { EventId, GameState } from '@game/state';
 import { apply } from '@game/step';
@@ -10,12 +12,15 @@ import { STORIES, storiesEnd } from '@game/stories';
 import { RULES } from '@game/wishes';
 import { CARD_WORDS } from '../../src/story/cards';
 import { LIFELINE_WORDS, TALES } from '../../src/story/endings';
+import { CARDS as THERE, EVENTS as MANJIMUP, FOREST, ROT, STRIP } from '../../src/story/manjimup';
 import { PLACE_WORDS } from '../../src/story/places';
+import { WAITING } from '../../src/story/stories';
 import { EVENT_WORDS, LABEL_WORDS } from '../../src/story/events';
 import { bringsOf, WISH_WORDS } from '../../src/story/wishes';
 
 const dollars = (words: string): number[] => [...words.matchAll(/\$([\d,]+)/g)].map(([, n]) => Number(n?.replaceAll(',', '')));
-const EVENTS = Object.keys(LABELS) as EventId[];
+/** The events of a place that is not open have their words apart, which come last here. */
+const EVENTS = (Object.keys(LABELS) as EventId[]).filter((id) => !WAITING.some((waits) => waits === id)), TOLD = STORY_IDS.filter((id) => !WAITING.includes(id));
 
 /** An orchard in its sixth winter, with fruit enough for any event. */
 function orchard(fence: boolean): GameState {
@@ -51,10 +56,23 @@ describe('the words for the events', () => {
     }
   });
 
-  it.each(STORY_IDS)('%s says of each answer what it does to the good name, and with what odds', (id) => {
+  it.each(TOLD)('%s says of each answer what it does to the good name, and with what odds', (id) => {
     STORIES[id].answers.forEach(({ fame = 0 }, i) => { expect(/Reputation (up|down)/.exec(EVENT_WORDS[id].choices[i]?.does ?? '')?.[1]).toBe(fame > 0 ? 'up' : fame < 0 ? 'down' : undefined); });
     expect([STORY.promise.chance, STORY.wet.share, STORY.load.blocks]).toEqual([1 / 5, 1 / 10, 3]);
     for (const { does } of EVENT_WORDS[id].choices) if (does.includes('Costs nothing')) expect(STORIES[id].answers[EVENT_WORDS[id].choices.findIndex((one) => one.does === does)]).not.toHaveProperty('cash');
+  });
+
+  it.each(WAITING)('%s, which waits for its place, has the outcomes, the labour and the good name of the rules', (id) => {
+    const words = MANJIMUP[id as keyof typeof MANJIMUP]; expect(words.label).toBe(LABELS[id]);
+    STORIES[id].answers.forEach(({ labour = 0, fame = 0, pays }, choice) => {
+      const { does } = words.choices[choice] ?? { does: '' }, state = newGame(1, undefined, 'manjimup'); begin(state, id); state.labour = 5; apply(state, { type: 'answer', choice }); expect(Object.keys(words.outcomes)[choice]).toBe(state.event?.outcome);
+      expect(/(One|Two) labour/.exec(does)?.[1]).toBe([undefined, 'One', 'Two'][labour]); expect(does.includes('Reputation up')).toBe(fame > 0); expect(does.includes('{cash} now')).toBe(pays !== undefined);
+    });
+  });
+  it('say of the soft ones and of the fire what the rules do', () => {
+    const share = (of: number): string => (of === 0.1 ? 'a tenth' : of === 0.05 ? 'a twentieth' : 'no such share'), [loosens, sorts] = MANJIMUP.soft.choices.map(({ does }) => [...does.matchAll(/a (?:tenth|twentieth)/g)].map(([one]) => one));
+    expect([loosens, sorts]).toEqual([[share(STORY.soft.loose)], [share(STORY.soft.sorted), share(STORY.soft.wet)]]); expect(ROT).toContain(share(STORY.soft.wet));
+    expect(Object.values(FOREST).map(({ odds }) => odds.split(' in ').map(Number)).map(([one = 0, of = 1]) => one / of)).toEqual([...FIRE.odds]); expect(dollars(STRIP.does)).toEqual([FIRE.prepare.cost, FIRE.bill[1], FIRE.bill[0]]); expect(STRIP.does).toContain(`up to ${FIRE.blocks[1]} blocks and not up to ${FIRE.blocks[0]}`); expect(STRIP.does).toMatch(/^1 labour/); expect(FIRE.prepare.labour).toBe(1);
   });
 
   it('name what it costs to be found out, and promise nothing for the truffle', () => {
@@ -83,6 +101,16 @@ describe('the words on the cards', () => {
     const state = newGame(1), before = state.cash;
     CARDS[id as keyof typeof CARDS].play(state);
     expect(Math.abs(state.cash - before)).toBe(dollars(does)[0]);
+  });
+  it.each(Object.keys(PLACES) as (keyof typeof PLACES)[])('say of the chef at %s what a sale then brings, and for whom', (place) => {
+    const sold = (chef: boolean, signed: number): number => {
+      const state = { ...newGame(1, undefined, place), signed, crop: { black: 1_000, over: 0, unripe: 0, rival: 0, quality: 1, way: 'hire' as const } }; if (chef) CARDS.chef.play(state);
+      if (state.box === null) return saleOf(state).money;
+      state.box.kg = 1_000; return takesOf(state, true).money;
+    };
+    const more = (signed: number): number => Math.round((sold(true, signed) / sold(false, signed) - 1) * 1_000) / 10, flies = PLACES[place].box !== null, { does } = flies ? THERE.chef : CARD_WORDS.chef, said = Number(/(\d+)% more until winter is out/.exec(does)?.[1]);
+    // Where it flies the broker's part brings more too, and elsewhere only the restaurant's.
+    expect(more(1_000)).toBe(said); expect(more(0)).toBe(flies ? said : 0); expect(does).toMatch(flies ? /^Every box you fly/ : /^Restaurants pay/);
   });
 });
 
@@ -136,7 +164,7 @@ describe('the tales of a season', () => {
     for (const id of WISH_IDS) for (const bond of [0, 10]) { const state = Object.assign(orchard(false), { dog: Object.assign(newDog(), { bond }), ferris: 1, hunted: [1] }); for (const block of state.blocks) block.last = { at: 23, kg: bond, way: 'hire' }; if (bond > 0) state.perks.forecast = 'dry'; told.add(RULES[id].thanks(state)); }
     told.add(RULES.noLoan.thanks(newGame(1, undefined, 'canterbury')));
     // Whatever can come back from the smaller events, in a wet winter after a storm.
-    for (const id of STORY_IDS) for (const choice of STORIES[id].answers.keys()) for (let rng = 0; rng < 30; rng += 1) {
+    for (const id of TOLD) for (const choice of STORIES[id].answers.keys()) for (let rng = 0; rng < 30; rng += 1) {
       const state = Object.assign(orchard(false), { rng, seed: rng, takings: 5_000, sky: 'wet' as const, tale: ['storm'], firstTruffle: 19, seen: [id], later: [{ id, choice, since: 3, block: rng % 2 }] });
       state.wild.last = state.season; for (const block of state.blocks.slice(1)) block.roots = 40;
       storiesEnd(state);

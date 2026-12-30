@@ -54,6 +54,8 @@ it('leaves out of the build whatever waits for a place that is not open, and not
 });
 it('names no place in the game that nobody can come to', () => {
   const files = (readdirSync('src', { recursive: true }) as string[]).filter((name) => /\.(ts|tsx|css)$/.test(name) && !/\.test\.|fixtures/.test(name) && !name.endsWith('urls.ts'));
-  const read = (name: string): string => readFileSync(`src/${name}`, 'utf8');
-  expect(files.length).toBeGreaterThan(60); expect(files.filter((name) => /manjimup|karri|sterling vance|kangaroo|quenda/i.test(read(name)))).toEqual([]);
+  const read = (name: string): string => readFileSync(`src/${name}`, 'utf8'), waits = ['story/manjimup.ts'];
+  // The rules of Manjimup are there, and the tables that go by place have a row for it. Its words wait, and their own test holds that nothing asks for them. No panel names it.
+  const rows = ['game/content.ts', 'progress/profile.ts', 'render/rain.ts', 'story/places.ts']; expect(files.filter((name) => !waits.includes(name) && /manjimup/i.test(read(name))).sort()).toEqual(rows);
+  expect(files.length).toBeGreaterThan(60); expect(files).toEqual(expect.arrayContaining(waits)); expect(files.filter((name) => !waits.includes(name) && /karri|sterling vance|kangaroo|quenda/i.test(read(name)))).toEqual([]);
 });

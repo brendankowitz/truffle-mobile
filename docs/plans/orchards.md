@@ -241,7 +241,7 @@ Step 1 needs nothing in the save. Step 2 probably needs nothing either: it holds
 2. **What waits, shrinks.** From one morning to the next a box loses a fifth of its weight. The mornings of a winter lie about a week apart, and a truffle [loses three per cent of its mass every day](https://www.cathaycargo.com/en-us/stories/our-customers/shipping-perishable-black-gold.html): after seven days that is a fifth.
 3. **A flight costs $1,000, however full the box is,** and $25 a kilogram for washing and grading as everywhere. The $1,000 is ours.
 4. **The going rate moves** by up to 20% either way from morning to morning, and is shown before the choice. Tomorrow's is not.
-5. **The restaurant's kilograms go first** and bring the full price, as now. The rest abroad brings 80% of it. What stays at home brings half of what it would abroad, and does not count towards the goal.
+5. **The restaurant's kilograms go first** and bring the full price, as now. The rest abroad brings 80% of it. What stays at home brings half of that, also where the restaurant was promised it, and does not count towards the goal.
 6. **After the last morning** the box goes, or is sold at home if that brings more. The button says which.
 
 The screen does the sum that matters: "Waiting costs about $570. A flight costs $1,000." Whoever only follows that sum is nearly as good as the best player I could write. It is meant to be so: the choice is one of sense, not of arithmetic.
@@ -253,7 +253,7 @@ It follows [the rules for all disasters](#disasters-as-one-system-middle), and t
 | | |
 |---|---|
 | Forecast, in spring | *Quiet* (1 in 50), *dry forest* (1 in 8) or *fire weather* (2 in 5). They come in 50, 35 and 15 springs of a hundred. Only from year 3 on, and never again after a fire |
-| Preparation, in spring | One labour and $1,000: mow and clear a strip along the edge towards the forest. It lasts one summer |
+| Preparation, in spring | One labour and $1,000: mow and clear a strip along the edge towards the forest, behind blocks A1 to A4, on the side of the van. It lasts one summer |
 | Hit, at the end of summer | Ten blocks along that edge are scorched, with a strip three. Each loses 25 points of roots. Repairs cost $8,000, with a strip $2,000 |
 | Mending | A scorched block bears nothing next winter. If nobody tended it that year, it bears nothing in the winter after that either |
 
@@ -320,7 +320,7 @@ Played in a throw-away copy of the rules: 2,000 orchards each, over two sets of 
 
 | Event | Label | What happens | Choice |
 |---|---|---|---|
-| The Soft Ones | Inspired | Some truffles near the surface are rotten | Loosen the soil between the rows (labour, and half the loss from now on), or sort harder (lose them this year) |
+| The Soft Ones | Inspired | Some truffles near the surface are rotten | Loosen the soil between the rows (one labour, a twentieth lost this winter and none later), or sort harder (a tenth lost this winter, and a twentieth in each later wet winter) |
 | The Labrador's Find | True | In 2003 [a labrador found one of 168 g](https://spearswms.com/wealth/how-australia-created-the-worlds-biggest-truffle-producer-2/), and people whispered that [it had been brought in and buried](https://www.sbs.com.au/news/article/exploring-the-truffles-dark-underbelly/wvr4ks4cy) | Weigh it in public (good name, one labour), or let them talk |
 | Ten Years of Yours | Inspired | Sterling Vance offers cash now for a tenth of all that flies from here on | Take it, or show him the gate |
 
@@ -348,7 +348,11 @@ Flat-picked guitar with a fiddle behind it, brisk, as if there were a truck to m
 | A fire north of Perth in 2024 scorched mango, avocado and citrus. Growers expected years of recovery | [ABC](https://abc.gov.au/news/rural/2024-05-08/long-fire-recovery-gingin-orchards-after-bushfire/103814616) |
 | Lime, rain, the harvest months, the 8.7 tonnes flown out, the rot | [The sheet](#4-manjimup-western-australia-inspired) |
 
-**Not verified:** what a flight costs a grower; that a scorched truffle tree bears again after a year, or loses that much of its fungus; that a mown strip would save so many blocks. I found nothing on fire in a truffle orchard. "Game vs Real" must say that the fire's numbers are ours, and that real growers send within a day and do not wait for a week.
+**Not verified:** what a flight costs a grower; that a scorched truffle tree bears again after a year, or loses that much of its fungus; that a mown strip would save so many blocks. I found nothing on fire in a truffle orchard.
+
+**Opened again for the words,** which are in `src/story/manjimup.ts`: the rot, the labrador, the whispers, the 7 to 10 days, the 8.7 tonnes. The page of Cathay Cargo could not be opened, so its three per cent a day, the 24 hours and the truck stand in no words of the game. The trees after a fire go by [a project on orchards, mostly apple](https://www.horticulture.com.au/information-hub/our-projects/project-reports/as19002): those that only felt the heat had recovered by the second season. The labrador's 168 g and the whispers are from two reports, and neither says that both were the same truffle. One grower gives [pH 7.2 to 7.6](https://manjimuptruffles.com.au/trufferie-setup) as the aim, lower than the game's best.
+
+"Game vs Real" must say that the fire's numbers are ours, and that real growers send within a day and do not wait for a week.
 
 **The odds are ours too,** and far too high for a real farm. "Game vs Real" says that as well, so that nobody thinks every second orchard there burns.
 
@@ -421,7 +425,7 @@ const FIRE = {
 - **Overripe truffle, and any of a rival fungus,** is sold at home after the winter, as now.
 - **The chef's card,** a tenth more for the restaurant until now, was played as a twentieth more on every box.
 - **The weight that counts** is what flies, not what was dug.
-- **Which blocks burn:** the row of five towards the forest first, then the row behind it. With a strip, three of the first row.
+- **Which blocks burn:** the row of four towards the forest first (blocks 0 to 3, on the side of the van), then the next row (4 to 7), then two of the third (8 to 11). With a strip, three of the first row. The numbers above were played with rows of five along the side of the shed.
 - **Trees tended by sheep** count as tended, as everywhere.
 - **Not played:** the three events; the end by an early win, after which the orchard goes on; a new player with the screens in front of them.
 
@@ -447,7 +451,7 @@ For whoever draws it. The look of the place is written down in `looks.md`, which
 | Picture | How many | Drawn | Shown |
 |---|---|---|---|
 | Land and sky, with the packing shed and the blue van | 4 seasons each | as the other places | as the other places |
-| The mown strip, along the long edge of the orchard towards the karri: short pale grass and bare red soil, seen in spring and summer | 1 | 1000 × 1000, over the land as the fence is | 500 × 500 |
+| The mown strip, along the short edge of the orchard towards the karri, on the side of the van: short pale grass and bare red soil, seen in spring and summer | 1 | 1000 × 1000, over the land as the fence is | 500 × 500 |
 | Tile, scorched: grey-brown ground with ash and burnt grass. No flames, no smoke, no glow | 1 | 276 × 180 | 92 × 60 |
 | Tile, the year after: the same with first green | 1 | 276 × 180 | 92 × 60 |
 | Hazel and oak, scorched: brown leaves that still hang, dark stems. For the sizes that trees have from year 3 on | 2 kinds, 3 sizes | as the trees that are there | as the trees that are there |
