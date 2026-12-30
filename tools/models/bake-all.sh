@@ -33,8 +33,9 @@ canterbury.py land:autumn land:winter
 canterbury.py sky:spring sky:summer sky:autumn sky:winter tile:straw tile:dry pond:empty pond:full
 manjimup.py land:spring land:summer
 manjimup.py land:autumn land:winter
-manjimup.py strip fence sky:spring sky:summer sky:autumn sky:winter evening
-manjimup.py tile:scorched tile:after tree:hazel-1 tree:hazel-2 tree:hazel-3 tree:oak-1 tree:oak-2 tree:oak-3 box:empty box:half box:full box:shut
+manjimup.py mown:spring mown:summer
+manjimup.py fence sky:spring sky:summer sky:autumn sky:winter evening
+manjimup.py tile:scorched tile:after tree:hazel-1 tree:hazel-2 tree:hazel-3 tree:oak-1 tree:oak-2 tree:oak-3 box:empty box:half box:full box:shut crate:empty crate:half crate:full crate:shut
 island.py land fence butterfly
 island.py sky sea steam gust dug-hole-1 dug-hole-2 dug-spade-1 dug-spade-2 patch-1 patch-2 puffins-left puffins-ahead puffins-right card
 farm.py stand-empty stand-goods hive-1 hive-2 hive-3
