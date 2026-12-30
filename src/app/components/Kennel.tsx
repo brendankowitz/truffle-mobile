@@ -6,9 +6,10 @@ import type { GameState, Way } from '@game/state';
 import { canHunt, HUNT_LABOUR } from '@game/step';
 import { gastonsBlock, huntsOf } from '@game/stories';
 import { nameOf } from '@render/layout';
+import { SOUTH } from '../../story/apart';
 import { HIRED } from '../../story/companions';
 import type { Game } from '../Game';
-import { dollars, gaveNow, huntOn, huntWhen, inBasket, laden, onScales, weighed } from '../words';
+import { dollars, filled, gaveNow, huntOn, huntWhen, inBasket, laden, onBox, onScales, weighed } from '../words';
 import { Animal } from './Animal';
 import { Chooser } from './Chooser';
 import { Fitted, Meter, Pencil, Picture } from './Parts';
@@ -34,10 +35,11 @@ export function Kennel({ game, state, still }: { readonly game: Game; readonly s
 }
 
 /** What the last hunt brought, and what there is by now. */
-function broughtHome({ crop, start, blocks, season }: GameState): string {
+function broughtHome({ crop, box, start, blocks, season }: GameState): string {
   const kg = onScales(crop), basket = kg === 0 ? (laden(crop) ? 'No ripe black truffle in the basket.' : 'The basket is empty.') : `${inBasket(kg)} in the basket.`, block = start === null ? undefined : blocks[start], last = block === undefined ? undefined : gaveNow(block, season);
-  if (start === null || last === undefined) return basket;
-  return `${last === 0 ? `No black truffle in ${nameOf(start)} this time. That happens.` : `${nameOf(start)} gave ${weighed(last).replace('Under', 'under')}.`} ${basket}`;
+  const holds = box === null || SOUTH === null ? basket : box.kg > 0 ? filled(SOUTH.BOX.holds, { kg: onBox(box.kg) }) : SOUTH.BOX.empty;
+  if (start === null || last === undefined) return holds;
+  return `${last === 0 ? `No black truffle in ${nameOf(start)} this time. That happens.` : `${nameOf(start)} gave ${weighed(last).replace('Under', 'under')}.`} ${holds}`;
 }
 
 function Harvest({ game, state, still }: { readonly game: Game; readonly state: GameState; readonly still: boolean }): ReactElement {
@@ -47,7 +49,7 @@ function Harvest({ game, state, still }: { readonly game: Game; readonly state: 
   const choice = (id: Way, icon: ReactElement, name: string, line: string, off: boolean): ReactElement => <button type="button" className="tile wide" data-testid={`way-${id}`} disabled={off} onClick={() => { game.look(id); }}>{icon}<span><b>{name}</b><small>{line}</small></span></button>;
   const block = chosen === null ? undefined : state.blocks[chosen], open = block !== undefined && canHunt(state, block), done = chosen !== null && state.hunted.includes(chosen);
   const picked = (by: StoryId): number | null => state.later.find(({ id }) => id === by)?.block ?? null, hums = picked('roots'), eaten = chosen !== null && gastonsBlock(state) === chosen;
-  const market = (words: string, whole: boolean): ReactElement | false => laden(crop) && <button type="button" className={`go ${whole ? 'whole' : 'dim'}`} data-testid="market" onClick={() => { game.weigh(true); }}>{words}{!whole && <small>{inBasket(onScales(crop))}</small>}</button>;
+  const market = (words: string, whole: boolean): ReactElement | false => laden(crop) && <button type="button" className={`go ${whole ? 'whole' : 'dim'}`} data-testid="market" onClick={() => { game.weigh(true); }}>{state.box === null ? words : SOUTH?.FLOWN.end.name}{!whole && state.box === null && <small>{inBasket(onScales(crop))}</small>}</button>;
   if (way !== null) return (
     <div className="holding">
       <div className="top">{way === 'rake' ? <Picture name="icon-basket" /> : way === 'mudge' && dog === null ? <Picture name="icon-dog" /> : <span className="animal"><Animal who={way === 'mudge' && dog !== null ? dog.name : 'biscotti'} still={still} picked /></span>}<div><b>{chosen === null ? 'Pick a block' : open ? `Block ${nameOf(chosen)}` : eaten ? 'Gaston was here first' : done ? 'Searched this winter already' : 'Nothing is planted there'}</b><small>{done ? 'Done for this winter.' : `${way === 'rake' ? 'You rake' : `${way === 'hire' || dog === null ? HIRED : dog.called} goes`}. ${state.labour} labour left`}</small></div><button type="button" className="link" onClick={() => { game.look(null); }}>{again ? 'Change or stop' : 'Back'}</button></div>
@@ -62,7 +64,7 @@ function Harvest({ game, state, still }: { readonly game: Game; readonly state: 
     <div className="holding">
       {found}
       <p className="ask">{weak ? 'No labour left for a hunt.' : state.blocks.every(({ id, tree }) => tree === null || hunts.includes(id)) ? 'Every planted block has been searched this winter.' : 'Nothing more to dig this winter.'}</p>
-      <p className="aside">{laden(crop) ? 'Take the basket to market now, or End season sells it for you.' : 'End the season when you are ready.'}</p>
+      <p className="aside">{laden(crop) ? SOUTH !== null && state.box !== null ? SOUTH.FLOWN.end.hint : 'Take the basket to market now, or End season sells it for you.' : 'End the season when you are ready.'}</p>
       {market('Take the basket to market', true)}
     </div>
   );

@@ -1,0 +1,98 @@
+/** The screens of an orchard that flies its truffle out and stands beside a forest, with the gate and the words that the published game does not have yet. */
+import '@testing-library/jest-dom/vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { flownBy, keptOf, takesOf } from '@game/box';
+import { yearOf } from '@game/content';
+import type { GameState } from '@game/state';
+import { FLOWN } from '../../story/flown';
+import * as WORDS from '../../story/manjimup';
+import { adviceFor } from '../advice';
+import { App } from '../App';
+import { reach, stubMedia, store } from '../drive.testkit';
+import { Game } from '../Game';
+import { dollars, filled, kilos } from '../words';
+
+vi.mock('@render/Stage', async () => ({ Stage: (await import('../drive.testkit')).StageStub }));
+vi.mock('../../story/apart', async () => ({ SOUTH: { ...await import('../../story/manjimup'), FLOWN: (await import('../../story/flown')).FLOWN } }));
+vi.mock('@game/content', async (original) => { const all = await original<object & { PLACES: object }>(); return { ...all, PLACE_IDS: Object.keys(all.PLACES) }; });
+let clock = 0;
+beforeEach(() => { stubMedia(); clock = 1000; vi.spyOn(performance, 'now').mockImplementation(() => clock); });
+afterEach(() => { vi.restoreAllMocks(); });
+const wait = (): void => { clock += 500; }, tap = (testid: string): void => { fireEvent.click(screen.getByTestId(testid)); wait(); };
+const south = (wanted: (state: GameState) => boolean): GameState => reach(wanted, 120, 'manjimup');
+async function at(run: GameState): Promise<{ game: Game; state: GameState }> {
+  const game = new Game(store({ run })); render(<App game={game} />);
+  fireEvent.click(await screen.findByTestId('continue')); wait();
+  return { game, state: game.state as GameState };
+}
+const flights = ({ box }: GameState): number => (box?.winters ?? []).reduce((all, one) => all + one.flights, 0), asked = (s: GameState): boolean => s.phase === 'box' && (s.box?.kg ?? 0) > 1;
+const sheet = (): HTMLElement => screen.getByRole('dialog');
+
+it('names on both buttons of the box what the rules then do', async () => {
+  const run = south((s) => asked(s) && takesOf(s, true).arrives > 0 && flights(s) > 0), { state } = await at(run), { arrives } = takesOf(state, true), cash = state.cash, kept = keptOf(state);
+  expect(sheet()).toHaveTextContent(filled(WORDS.BOX.fill.does, { kg: kilos(kept) })); expect(screen.getByTestId('send')).toHaveTextContent(filled(WORDS.BOX.send.does, { money: dollars(arrives) }));
+  // Whoever has sent one before is told how it works no more.
+  expect(sheet()).not.toHaveTextContent('Ripe truffle goes into the box');
+  tap('send');
+  expect(state.cash - cash).toBe(arrives); expect(screen.queryByRole('dialog')).toBeNull(); expect(screen.getAllByText(filled(WORDS.BOX.goal, { kg: kilos(flownBy(state)) }))[0]).toBeVisible();
+});
+it('says that a flight costs more than the box brings, and keeps the box where it is filled on', async () => {
+  const { state } = await at(south((s) => s.phase === 'box' && takesOf(s, true).arrives < 0)), { arrives } = takesOf(state, true), kg = state.box?.kg;
+  expect(screen.getByTestId('send')).toHaveTextContent(filled(WORDS.BOX.send.loses, { money: dollars(-arrives) }));
+  const { cash } = state; tap('fill');
+  expect(state.phase).toBe('work'); expect(state.cash).toBe(cash); expect(state.box?.kg).toBe(kg); expect(screen.queryByRole('dialog')).toBeNull();
+});
+it('explains the box before the first choice, and lets the banker speak after the first flight only', async () => {
+  const { state } = await at(south((s) => s.phase === 'box' && flights(s) === 0 && (s.box?.winters.every(({ home, lost }) => home + lost === 0) ?? false)));
+  expect(sheet()).toHaveTextContent(filled(WORDS.BOX.first, { flight: '$1,000' })); tap('send');
+  expect(flights(state)).toBe(1); expect(sheet()).toHaveTextContent('A thousand dollars, for a box I could carry.'); tap('goon'); expect(screen.queryByRole('dialog')).toBeNull();
+});
+it('says why a box went by itself, and whether it flew', async () => {
+  // Raking with the last labour: nobody is asked, as there is no other morning.
+  const ready = (s: GameState): boolean => s.phase === 'work' && s.labour === 1 && (s.box?.kg ?? 0) > 1 && s.season % 4 === 3 && !s.sold && s.blocks.some((block) => block.tree !== null && block.barren === 0 && !s.hunted.includes(block.id));
+  const run = south(ready), block = run.blocks.find(({ id, tree, barren }) => tree !== null && barren === 0 && !run.hunted.includes(id))?.id ?? 0, { game, state } = await at(run);
+  act(() => { game.do({ type: 'harvest', way: 'rake', block }); }); wait();
+  const gone = state.box?.gone; expect(gone?.why).not.toBe('sent');
+  const told = screen.getByTestId('gone'); expect(told).toHaveTextContent(gone?.why === 'goal' ? WORDS.BOX.alone.goal : WORDS.BOX.alone[gone?.why as 'labour']); expect(told).toHaveTextContent(gone?.flew === true ? 'have flown' : 'not worth a flight');
+});
+it('takes a harvest to its end only when asked twice', async () => {
+  const { game, state } = await at(south((s) => s.phase === 'work' && s.crop !== null && (s.box?.kg ?? 0) > 0 && s.labour > 0)), { cash } = state;
+  act(() => { game.weigh(true); }); wait(); expect(sheet()).toHaveAccessibleName(FLOWN.end.name); tap('keep'); expect(state.cash).toBe(cash); expect(state.crop).not.toBeNull();
+  act(() => { game.weigh(true); }); wait(); tap('sell'); expect(state.sold).toBe(true); expect(state.box?.kg).toBe(0);
+});
+it('tells after a winter where all of it went, and the parts make up the whole', async () => {
+  await at(south((s) => s.phase === 'evening' && s.season % 4 === 3 && (s.box?.winters.at(-1)?.flights ?? 0) > 0 && (s.box?.winters.at(-1)?.lost ?? 0) > 0.1));
+  const text = screen.getByTestId('winter').textContent, numbers = [...text.matchAll(/([\d.]+) kg/g)].map(([, kg]) => Number(kg)), [dug = 0, ...parts] = numbers.slice(-(text.split(/(?<=kg)\./).length - 1));
+  expect(parts.length).toBeGreaterThan(1); expect(parts.reduce((all, kg) => all + kg, 0)).toBeCloseTo(dug, 6);
+});
+it('gives the forecast from the third spring on, and a strip that is asked for twice', async () => {
+  const { state } = await at(south((s) => s.phase === 'work' && s.danger?.outlook === 2 && !s.danger.ready && s.season % 4 === 0)), { cash, labour } = state;
+  expect(screen.getByTestId('forest')).toHaveTextContent('Forest: fire weather. A fire this summer: 2 in 5.'); expect(screen.getByTestId('advice')).toHaveTextContent('I would clear the edge');
+  tap('job-strip'); expect(state.cash).toBe(cash); tap('strip');
+  expect(state.danger?.ready).toBe(true); expect(state.cash).toBe(cash - 1_000); expect(state.labour).toBe(labour - 1); expect(screen.getByTestId('job-strip')).toBeDisabled();
+});
+it('has nothing of a forest where none is near, nor before there is a forecast', async () => {
+  await at(reach((s) => s.phase === 'work' && s.season === 12)); expect(screen.queryByTestId('forest')).toBeNull(); expect(screen.queryByTestId('job-strip')).toBeNull(); expect(screen.queryByTestId('flown')).toBeNull();
+});
+it('tells of the fire first, on a page without a joke, and only then of the season', async () => {
+  const { state } = await at(south((s) => s.phase === 'evening' && s.danger?.struck?.year === yearOf(s.season) && s.season % 4 === 1 && !s.danger.struck.ready)), hit = state.danger?.struck?.blocks.length ?? 0;
+  expect(sheet()).toHaveTextContent('Everybody is well, on two legs and on four.'); expect(sheet()).toHaveTextContent(filled(WORDS.FIRE.none, { blocks: hit === 1 ? '1 block' : `${hit} blocks` })); expect(sheet()).toHaveTextContent('Repairs cost $8,000.'); expect(screen.queryByTestId('cards')).toBeNull();
+  tap('goon'); expect(sheet()).toHaveTextContent(WORDS.TALE); expect(screen.getByTestId('card-0')).toBeVisible();
+});
+it('says on a scorched block what tending does, and says so on the list too', async () => {
+  const { state } = await at(south((s) => s.phase === 'work' && s.season % 4 === 2 && s.danger?.struck?.year === yearOf(s.season) && s.blocks.some(({ barren, tended }) => barren > 0 && !tended))), burnt = state.blocks.find(({ barren, tended }) => barren > 0 && !tended)?.id ?? 0;
+  expect(screen.getByTestId(`block-${burnt}`)).toHaveAccessibleName(/scorched/); tap(`block-${burnt}`);
+  expect(screen.getByTestId('scorched')).toHaveTextContent(WORDS.SCORCHED.untended); expect(screen.getByTestId('scorched')).not.toHaveTextContent(WORDS.SCORCHED.tended);
+});
+it('speaks at the end of the box and of the fire, and of nothing that was not so', async () => {
+  const { state } = await at(south((s) => s.phase === 'over' && s.danger?.struck != null && s.ending !== 'won')); tap('ground');
+  const lost = state.box?.winters.reduce((all, one) => all + one.lost, 0) ?? 0; expect(screen.getByTestId('knew-box').textContent.includes(WORDS.KNEW.box.none)).toBe(lost === 0); expect(screen.getByTestId('knew-fire')).toHaveTextContent('The forecast in spring was');
+});
+it('fills in both sums of the man who buys waiting, under his own name', async () => {
+  await at(south((s) => s.phase === 'event' && s.event?.id === 'ten' && s.event.step === 'ask'));
+  expect(sheet()).toHaveTextContent('Sterling Vance'); expect(screen.getByTestId('choice-0')).toHaveTextContent('$8,000 now.'); expect(screen.getByTestId('choice-0')).toHaveTextContent('$13,000'); expect(sheet().textContent).not.toMatch(/[{}]/);
+});
+it('never says that the money has come back, or that the broker pays, where neither is so', () => {
+  for (let seed = 1; seed <= 12; seed += 1) south((s) => { if (s.phase === 'work') { const { line, more } = adviceFor(s); expect(`${line} ${more}`).not.toMatch(/earned back|all come back|broker|[{}]/i); } return s.season === seed * 3; });
+});

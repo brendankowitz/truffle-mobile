@@ -360,10 +360,12 @@ export class Game {
   do(command: Command): void {
     const { state } = this;
     if (state === null) return;
-    const { phase, cash, season, firstTruffle, won } = state;
+    const { phase, cash, season, firstTruffle, won } = state, gone = state.box?.gone ?? null;
     apply(state, command);
+    // As the season ends, the evening says it.
+    const now = state.box?.gone ?? null; this.boxGone = now !== null && now !== gone && (now.why !== 'sent' || (state.box?.winters ?? []).reduce((all, { flights }) => all + flights, 0) === 1) && (state.phase === 'work' || state.phase === 'won');
     this.fresh = null;
-    if (state.season !== season) { this.held = null; this.chosen = null; this.way = null; this.below = false; this.sound('season', { pitch: [0, 2, -2, -5][state.season % 4] ?? 0 }); if (seasonOf(state.season) === 'winter') this.tab = 'kennel'; else if (this.tab === 'kennel') this.tab = 'ground'; }
+    if (state.season !== season) { this.strip = false; this.held = null; this.chosen = null; this.way = null; this.below = false; this.sound('season', { pitch: [0, 2, -2, -5][state.season % 4] ?? 0 }); if (seasonOf(state.season) === 'winter') this.tab = 'kennel'; else if (this.tab === 'kennel') this.tab = 'ground'; }
     if (firstTruffle === null && state.firstTruffle !== null) { this.firstEver = true; this.sound('first'); }
     else if (state.phase !== phase) { if (state.phase === 'event' || state.phase === 'lifeline') this.sound('event'); if (state.phase === 'won') this.sound('won'); if (state.phase === 'over') this.sound(state.ending === 'won' ? 'won' : 'lost'); }
     if (state.season === season && state.cash !== cash && command.type !== 'job' && command.type !== 'straw') this.sound(state.cash > cash ? 'coin' : 'pay');
@@ -382,11 +384,17 @@ export class Game {
     if (state.phase === 'evening') return new Map();
     return new Map(state.blocks.filter((block) => searchedNow(block, state)).map((block) => [block.id, markOf(gaveNow(block, state.season))]));
   }
+  /** Whether something has to be said of the box that has just gone: nobody was asked, or it was the first flight. */
+  boxGone = false;
+  seeGone(): void { this.boxGone = false; this.sound('card'); this.#changed(); }
+  /** Whether the card of the strip is open. */
+  strip = false;
+  openStrip(open: boolean): void { if (this.state?.phase !== 'work') return; this.strip = open; this.sound('tap'); this.#changed(); }
   readLetter(): void { this.letter = false; this.sound('card'); this.#changed(); }
   seeFirst(): void { this.firstEver = false; this.#changed(); }
   seeFresh(): void { this.fresh = null; this.#changed(); }
 
-  go(tab: Tab): void { this.tab = tab; this.held = null; this.way = null; this.chosen = null; this.sound('tap'); this.#changed(); }
+  go(tab: Tab): void { this.tab = tab; this.strip = false; this.held = null; this.way = null; this.chosen = null; this.sound('tap'); this.#changed(); }
   lift(): void { this.below = !this.below; this.sound('card'); this.#changed(); }
   hold(job: Work | null): void { const { state } = this; this.chosen = null; this.held = job === null || state === null ? null : { job, blocks: [], tree: this.held?.tree ?? 'hazel', stock: this.held?.stock ?? 'certified' }; if (job === 'top' || job === 'traps' || job === 'soil' || job === 'roots') this.below = true; else if (job !== null) this.below = false; this.sound('tap'); this.#changed(); }
   choose(of: { readonly tree?: Tree; readonly stock?: Stock }): void { if (this.held !== null) { this.held = { ...this.held, ...of }; this.held = { ...this.held, blocks: this.#within(this.held.blocks) }; this.sound('tap'); this.#changed(); } }
