@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { flownBy, keptOf, takesOf } from '@game/box';
 import { yearOf } from '@game/content';
 import { cropOf } from '@game/ground';
+import { newGame } from '@game/newGame';
 import type { GameState } from '@game/state';
 import { canHunt } from '@game/step';
 import { KEY } from '@progress/profile';
@@ -144,6 +145,10 @@ it('speaks of the box and of what flew, not of a basket', async () => {
   Object.assign(run.box?.winters[0] ?? {}, { flown: 7.3 }); expect(starSoFar(run, 'full')).toBe('Best winter so far, flown, 7.3 kg'); Object.assign(run.box?.winters[0] ?? {}, { flown: 0 }); expect(starSoFar(run, 'full')).toBe('Nothing flown yet');
   const early = south((s) => s.phase === 'work' && s.season % 4 === 3 && s.labour > 1 && s.blocks.some((block) => canHunt(s, block) && cropOf(s, block).black > 0.2)), block = early.blocks.find((one) => canHunt(early, one) && cropOf(early, one).black > 0.2)?.id ?? 0; early.firstTruffle = null;
   const { game } = await at(early); act(() => { game.do({ type: 'harvest', way: 'rake', block }); }); expect(screen.getByTestId('first')).toHaveTextContent('Put it in the box');
+});
+it('says in the letter what is in hand and what of it is borrowed, as the books have it', async () => {
+  const run = newGame(5, undefined, 'manjimup'); expect(WORDS.START).toContain(`${dollars(run.cash)} in hand`); expect(WORDS.START).toContain(`${dollars(run.loan)} is borrowed`);
+  const { game } = await at(run); act(() => { game.letter = true; game.sound('tap'); game.write('x'); }); expect(screen.getByTestId('letter').closest('section, dialog, [role=dialog]')).toHaveTextContent(WORDS.START);
 });
 it('says of the chef’s card what it does where truffle is flown', async () => {
   const run = south((s) => s.phase === 'evening' && s.season % 4 !== 1); run.cards = ['chef', 'sleep']; await at(run); expect(screen.getByTestId('card-0')).toHaveTextContent('Every box you fly brings 5% more until winter is out'); expect(screen.getByTestId('card-0')).toHaveTextContent('A chef at the gate');
