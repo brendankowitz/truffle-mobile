@@ -28,7 +28,12 @@ async function open(page: Page, dir: string, large: boolean, begun = newEvening(
   const fresh = newProfile(), text = JSON.stringify({ ...fresh, settings: { ...fresh.settings, large, sound: false }, island: { evening: begun, best: 0, evenings: 0 } } satisfies Profile);
   await page.addInitScript(([key, save]) => { if (localStorage.getItem(key) === null) localStorage.setItem(key, save); }, [KEY, text] as const); await page.goto('/');
 }
-const arrive = async (page: Page): Promise<void> => { await tap(page, 'evening'); await tap(page, 'arrive'); };
+/** Taps the way there. Where nothing comes of it, says what the button says and what the page has written down. */
+const setOut = async (page: Page, told: readonly string[] = []): Promise<void> => {
+  const gate = page.getByTestId('evening'); await expect(gate).toBeEnabled({ timeout: 60_000 }); await tap(page, 'evening');
+  try { await expect(page.getByTestId('arrive')).toBeVisible(); } catch (error) { const now = await gate.evaluateAll((all) => all.map((one) => `“${one.textContent}”, ${one.matches(':disabled') ? 'disabled' : one.getAttribute('aria-disabled') === 'true' ? 'on its way' : 'to be tapped'}`)); throw new Error(`The evening did not open. Its button: ${now.join() || 'none'}. The page: ${told.join('\n') || 'nothing'}`, { cause: error }); }
+};
+const arrive = async (page: Page): Promise<void> => { await setOut(page); await tap(page, 'arrive'); };
 const patch = async (page: Page, at: number): Promise<void> => { await tapBlock(page, at, 'patch'); await expect(page.getByTestId(`patch-${String(at)}`)).toHaveAttribute('aria-pressed', 'true'); };
 
 for (const [width, height, large] of [[320, 568, true], [390, 844, false]] as const) test(`is played with a thumb on ${String(width)} × ${String(height)}, and goes on after the page was closed`, async ({ page, tried }) => {
@@ -52,10 +57,11 @@ for (const [width, height, large] of [[320, 568, true], [390, 844, false]] as co
   await expect(page.getByTestId('yours')).toHaveText('1'); expect((await evening(page)).digs[0]?.at(-1)?.at).toBe(next);
 });
 test('says so when its piece of the program does not come, and opens once that can be had', async ({ page, tried }) => {
+  const told: string[] = []; page.on('console', (one) => { told.push(`${one.type()}: ${one.text()}`); }); page.on('pageerror', ({ message }) => { told.push(`error: ${message}`); }); page.on('load', () => { told.push('loaded'); }); page.on('request', (one) => { if (/island|Island/.test(one.url())) told.push(`asked: ${one.url()}`); }); page.on('requestfailed', (one) => { told.push(`failed: ${one.url()}`); }); page.on('response', (one) => { if (/island|Island/.test(one.url())) told.push(`answered: ${String(one.status())} ${one.url()}`); });
   let down = true; await open(page, tried, false); await page.route(/assets\/island-.*\.js/, async (route) => { if (down) await route.abort(); else await route.fallback(); });
   await tap(page, 'evening'); await expect(page.getByTestId('evening')).toContainText('Try again'); await expect(page.getByTestId('evening')).toContainText('did not come'); await expect(page.getByTestId('start')).toBeVisible();
   // Trying again begins the page anew, as not every browser would ask for that piece a second time before. Only this tap can load the page.
-  down = false; const anew = page.waitForEvent('load'); await tap(page, 'evening'); await anew; await expect(page.getByTestId('evening')).toHaveText('An evening away', { timeout: 60_000 }); await tap(page, 'evening'); await expect(page.getByTestId('arrive')).toBeVisible();
+  down = false; const anew = page.waitForEvent('load'); await tap(page, 'evening'); await anew; await expect(page.getByTestId('evening')).toHaveText('An evening away', { timeout: 60_000 }); await setOut(page, told);
 });
 for (const [field, large] of [[0, false], [0, true], [2, false], [2, true]] as const) test(`keeps a line of the bar free for the word that nothing is saved, ${field === 0 ? 'without' : 'with'} the puffins${large ? ', with large text' : ''}`, async ({ page, tried }) => {
   let now = newEvening(SEED); while (fieldOf(now) < field) now = seen(now).over ? goOn(now) : seen(now).lifting !== null ? lift(now, false) : dig(now, FREE.find((at) => !holes(now).includes(at)) ?? 0);
@@ -70,7 +76,7 @@ for (const [field, large] of [[0, false], [0, true], [2, false], [2, true]] as c
   }
 });
 test('needs no more of the program once its first page is up, and brings its pictures at another try', async ({ page, tried }) => {
-  await open(page, tried, false); await tap(page, 'evening'); await expect(page.getByTestId('arrive')).toBeVisible();
+  await open(page, tried, false); await setOut(page);
   let down = true; const asked: string[] = []; await page.route(/assets\/.*\.(?:js|css|webp)$/, async (route) => { asked.push(route.request().url()); if (down) await route.abort(); else await route.fallback(); });
   await tap(page, 'arrive'); await expect(page.getByRole('alert').filter({ hasText: 'pictures of the island' })).toBeVisible(); down = false; await tap(page, 'arrive'); await expect(page.getByTestId('read')).toBeVisible(); expect(asked.filter((one) => !one.endsWith('.webp'))).toEqual([]);
 });
