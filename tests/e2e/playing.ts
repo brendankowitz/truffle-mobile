@@ -127,11 +127,11 @@ export const drawn = (page: Page): Promise<void> => page.evaluate(async () => {
   await new Promise<void>((done) => { gl.drawElements = (...how) => { Reflect.deleteProperty(gl, 'drawElements'); gl.drawElements(...how); done(); }; });
 });
 /** Asks the game itself, once the land lies still: whoever goes by keys gets a label at the block, on its upper corner or on its lower one. */
-export async function placesOf(page: Page, ids: readonly number[]): Promise<Place[]> {
+export async function placesOf(page: Page, ids: readonly number[], what: 'block' | 'patch' = 'block'): Promise<Place[]> {
   await drawn(page);
-  const corners = await page.evaluate(async (all) => {
+  const corners = await page.evaluate(async ([all, kind]) => {
     const corner = async (one: number): Promise<{ x: number; y: number; side: number }> => {
-      document.querySelector<HTMLElement>(`[data-testid=block-${one}]`)?.focus();
+      document.querySelector<HTMLElement>(`[data-testid=${kind}-${one}]`)?.focus();
       await new Promise(requestAnimationFrame);
       const label = document.querySelector<HTMLElement>('main > .tag');
       if (label === null) throw new Error(`Block ${one} has no label when the keys are on it`);
@@ -141,7 +141,7 @@ export async function placesOf(page: Page, ids: readonly number[]): Promise<Plac
     for (const id of all) for (const one of [id, id % 4 < 3 ? id + 1 : id - 1]) said.push(await corner(one));
     (document.activeElement as HTMLElement | null)?.blur();
     return said;
-  }, ids);
+  }, [ids, what] as const);
   return ids.map((id, i) => {
     const own = corners[i * 2], next = corners[i * 2 + 1], step = id % 4 < 3 ? 1 : -1;
     if (own === undefined || next === undefined) throw new Error('A block is not on the screen');
@@ -151,7 +151,7 @@ export async function placesOf(page: Page, ids: readonly number[]): Promise<Plac
   });
 }
 /** A tap on a block of the picture. */
-export async function tapBlock(page: Page, id: number): Promise<void> { await awake(page); const [place] = await placesOf(page, [id]); if (place !== undefined) await page.touchscreen.tap(place.x, place.y); }
+export async function tapBlock(page: Page, id: number, what?: 'block' | 'patch'): Promise<void> { await awake(page); const [place] = await placesOf(page, [id], what); if (place !== undefined) await page.touchscreen.tap(place.x, place.y); }
 /** The part of the screen between the head and the dock. */
 export async function free(page: Page): Promise<{ readonly top: number; readonly bottom: number; readonly width: number }> {
   const board = await page.getByTestId('board').boundingBox(), head = await page.locator('.head').boundingBox(), dock = await page.locator('.dock').boundingBox();

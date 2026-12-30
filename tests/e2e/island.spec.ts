@@ -1,0 +1,65 @@
+/** The evening on the island, in a build that was asked for it. The game that is published has no way there: see `src/app/apart.ts`. */
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { expect, test as base, type Page } from '@playwright/test';
+import { answerOf, dig, lift, newEvening, seen, type Evening } from '@game/island';
+import { newProfile, type Profile } from '@progress/profile';
+import { awake, placesOf, press, tap, tapBlock } from './playing';
+import { KEY } from './saves';
+
+const FREE = Array.from({ length: 20 }, (_, at) => at), SEED = 5;
+const TYPES: Readonly<Record<string, string>> = { html: 'text/html', js: 'text/javascript', css: 'text/css', webp: 'image/webp', woff2: 'font/woff2', webmanifest: 'application/manifest+json' };
+const test = base.extend<object, { tried: string }>({
+  // Built once for each worker, in a folder of its own.
+  // eslint-disable-next-line no-empty-pattern -- Playwright asks for the braces.
+  tried: [async ({}, give) => { const dir = mkdtempSync(join(tmpdir(), 'trufflewick-')); execFileSync(process.execPath, ['node_modules/vite/bin/vite.js', 'build', '--outDir', dir, '--emptyOutDir', '--logLevel', 'silent'], { env: { ...process.env, ISLAND: 'yes', NODE_ENV: 'production' } }); await give(dir); rmSync(dir, { recursive: true }); }, { scope: 'worker', timeout: 120_000 }],
+});
+test.setTimeout(150_000);
+
+const kept = async (page: Page): Promise<Profile> => JSON.parse(await page.evaluate((key) => localStorage.getItem(key) ?? '', KEY)) as Profile;
+const evening = async (page: Page): Promise<Evening> => { const now = (await kept(page)).island.evening; if (now === null) throw new Error('No evening'); return now; };
+const holes = (now: Evening): readonly number[] => seen(now).holes.map(({ at }) => at);
+/** Where a truffle still lies, by playing the field to its end. */
+const lies = (from: Evening): readonly number[] => { let now = from; while (!seen(now).over) now = seen(now).lifting !== null ? lift(now, false) : dig(now, FREE.find((at) => !holes(now).includes(at)) ?? 0); return (answerOf(now) ?? []).map(({ at }) => at).filter((at) => !holes(from).includes(at)); };
+async function open(page: Page, dir: string, large: boolean): Promise<void> {
+  await page.route((url) => url.port === '4173', async (route) => { const name = new URL(route.request().url()).pathname.slice(1) || 'index.html'; try { await route.fulfill({ body: readFileSync(join(dir, name)), contentType: TYPES[name.split('.').at(-1) ?? ''] ?? 'application/octet-stream' }); } catch { await route.fulfill({ status: 404 }); } });
+  const fresh = newProfile(), text = JSON.stringify({ ...fresh, settings: { ...fresh.settings, large, sound: false }, island: { evening: newEvening(SEED), best: 0, evenings: 0 } } satisfies Profile);
+  await page.addInitScript(([key, save]) => { if (localStorage.getItem(key) === null) localStorage.setItem(key, save); }, [KEY, text] as const); await page.goto('/');
+}
+const arrive = async (page: Page): Promise<void> => { await tap(page, 'evening'); await tap(page, 'arrive'); };
+const patch = async (page: Page, at: number): Promise<void> => { await tapBlock(page, at, 'patch'); await expect(page.getByTestId(`patch-${String(at)}`)).toHaveAttribute('aria-pressed', 'true'); };
+
+for (const [width, height, large] of [[320, 568, true], [390, 844, false]] as const) test(`is played with a thumb on ${String(width)} × ${String(height)}, and goes on after the page was closed`, async ({ page, tried }) => {
+  await page.setViewportSize({ width, height }); await open(page, tried, large); await arrive(page); await expect(page.getByRole('dialog')).toContainText('A bare ring means'); await tap(page, 'read');
+  await expect(page.getByTestId('told')).toBeVisible(); await awake(page);
+  // Nothing of the panels is wider than the phone, and each button is large enough for a thumb.
+  expect(await page.evaluate(() => [...document.querySelectorAll('.head, .dock, .dock *, .head *')].filter((one) => { const { left, right } = one.getBoundingClientRect(); return right > innerWidth + 1 || left < -1; }).length)).toBe(0);
+  for (const button of await page.locator('.head button, .dock button').all()) { const box = await button.boundingBox(); expect(Math.min(box?.width ?? 0, box?.height ?? 0)).toBeGreaterThanOrEqual(44); }
+  // A finger gets at every patch, between the bar and the panel.
+  const head = await page.locator('.head').boundingBox(), low = await page.locator('.dock').boundingBox(); for (const { x, y, up } of await placesOf(page, FREE, 'patch')) { expect(y - up * 0.5).toBeGreaterThan((head?.y ?? 0) + (head?.height ?? 0)); expect(y + up * 0.5).toBeLessThan(low?.y ?? 0); expect(Math.min(x, width - x)).toBeGreaterThan(5); expect(up).toBeGreaterThan(17); }
+  const first = await evening(page), found = lies(first)[0] ?? 0, bare = FREE.find((at) => !lies(first).includes(at)) ?? 0;
+  await patch(page, bare); await expect(page.getByTestId('told')).toContainText('patch.'); expect((await page.locator('.dock').boundingBox())?.height).toBe(low?.height);
+  await tap(page, 'dig'); await expect(page.getByTestId('told')).toContainText('Ferris looks up');
+  // Closed while he looks: his dig is kept already, and he digs no other.
+  const was = await evening(page); expect(was.digs).toEqual([[{ at: bare, torn: false }]]); await page.reload(); await arrive(page); await expect(page.getByTestId('dig')).toBeVisible(); expect(await evening(page)).toEqual(was); await expect(page.locator('[data-testid^=patch-]', { hasText: 'Ferris' })).toHaveCount(1);
+  // A truffle, drawn up with a finger.
+  const next = holes(was).includes(found) ? lies(was)[0] ?? 0 : found; await patch(page, next); await tap(page, 'dig'); const pit = page.getByTestId('lift'); await expect(pit).toBeVisible(); await awake(page);
+  const x = width / 2, from = height - 40; await page.mouse.move(x, from); await page.mouse.down(); for (let up = 0; up < 330 && await pit.count() > 0; up += 6) { await page.mouse.move(x, from - up); await page.waitForTimeout(30); } await page.mouse.up(); await expect(pit).toHaveCount(0);
+  await expect(page.getByTestId('yours')).toHaveText('1'); expect((await evening(page)).digs[0]?.at(-1)?.at).toBe(next);
+});
+test('is played to its end with keys alone, and shows its best', async ({ page, tried }) => {
+  await open(page, tried, false); await arrive(page); await press(page.getByTestId('read'));
+  for (let field = 0; field < 3; field += 1) {
+    if (field > 0) { await awake(page); await page.getByTestId('read').focus(); await page.keyboard.press('Enter'); }
+    while (await page.getByTestId('next').count() === 0) {
+      await awake(page); const at = lies(await evening(page))[0] ?? 0; await page.getByTestId(`patch-${String(at)}`).focus(); await page.keyboard.press('Enter'); await page.getByTestId('dig').focus(); await page.keyboard.press('Enter');
+      await expect(page.getByTestId('lift')).toBeVisible(); await awake(page); await page.getByText('Lift it for me').focus(); await page.keyboard.press('Enter'); await expect(page.getByTestId('lift')).toHaveCount(0); await awake(page);
+      if (await page.getByTestId('next').count() === 0) { await expect(page.getByTestId('dig')).toBeFocused(); await expect(page.getByTestId('dig')).toHaveText('Dig here'); }
+    }
+    await awake(page); await page.getByTestId('next').focus(); await page.keyboard.press('Enter');
+  }
+  const { island } = await kept(page); expect(island).toMatchObject({ evening: null, evenings: 1 }); expect(island.best).toBeGreaterThan(5);
+  await expect(page.getByRole('dialog')).toContainText('Your evening'); await expect(page.getByRole('dialog')).toContainText(`Your best: ${String(island.best)} of 9`);
+});
