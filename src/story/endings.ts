@@ -22,6 +22,7 @@ export const CAUSES: Readonly<Record<Cause, { readonly was: string; readonly cou
   fine: { was: 'Nothing much was wrong. This was the worst of a good lot.', could: 'You did not miss much here.' },
   empty: { was: 'Nothing was planted here.', could: '' },
   left: { was: 'There was truffle down here, and it never came up.', could: 'It was there in winter, for a dog to find. Even a rake would have found some.' },
+  burnt: { was: 'The fire went over these roots.', could: 'A strip along the forest keeps most of a fire out. It has to be mown in spring.' },
 };
 /** Of trees that were there before the player: there was no nursery to ask, and no price to go by. */
 export const THIN_FROM_THE_FIRST = 'A root test in the first year tells you. From above, nothing does.';

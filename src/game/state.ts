@@ -11,7 +11,7 @@ export interface PhReading extends Reading { readonly added: number }
 /** A laboratory never gives one number for living roots. */
 export interface Range { readonly lo: number; readonly hi: number; readonly at: number }
 /** Every kind has words of its own on the last sheet, and there are none for any other. */
-const NOTE_KINDS = ['planted', 'sour', 'dry', 'rival', 'thin', 'raked', 'pigs', 'brule', 'mating', 'limed', 'rescued'] as const;
+const NOTE_KINDS = ['planted', 'sour', 'dry', 'rival', 'thin', 'raked', 'pigs', 'brule', 'mating', 'limed', 'rescued', 'burnt'] as const;
 /** Something that happened to a block out of sight, kept for "What the ground knew". The value of `limed` is the kilograms that the lime cost, beside the block's `given`. */
 export interface Note { readonly at: number; readonly kind: (typeof NOTE_KINDS)[number]; value: number }
 
@@ -36,6 +36,8 @@ export interface Block {
   thirsty: boolean;
   /** Harm from rakes and pigs, between 0 and 1. */
   hurt: number;
+  /** The winters, this year's first, in which it bears nothing after a fire. */
+  barren: number;
   doses: number;
   topped: number;
   tended: boolean;
@@ -61,8 +63,8 @@ export interface Crop { black: number; over: number; unripe: number; rival: numb
 export type Way = 'mudge' | 'hire' | 'rake';
 export type EventId = 'pigs' | 'wrong' | 'cabbage' | 'neighbour' | 'weeks' | StoryId;
 /** What can come of an event, and what an evening can tell of its season. Each has words of its own. */
-const OUTCOMES = ['walked', 'fenced', 'guarded', 'guardedSome', 'gap', 'held', 'eaten', 'waited', 'bribed', 'ferrisRight', 'ferrisWrong', 'honest', 'pulled', 'caught', 'away', 'gave', 'sold', 'kept', 'opened', 'peace', 'first', 'second', 'third', 'robbed'] as const, TALES = ['bigStorm', 'storm', 'firstRing', 'rings', 'thirst', 'unharvested', 'barren',
-  'friends', 'bankHeld', 'bankFell', 'tip', 'tests', 'printed', 'favour', 'page', 'heardRight', 'heardWrong', 'robbed', 'spared', 'heard', 'quiet', 'talked', 'kept', 'broken', 'rot', 'noticed', 'label', 'gaston',
+const OUTCOMES = ['walked', 'fenced', 'guarded', 'guardedSome', 'gap', 'held', 'eaten', 'waited', 'bribed', 'ferrisRight', 'ferrisWrong', 'honest', 'pulled', 'caught', 'away', 'gave', 'sold', 'kept', 'opened', 'peace', 'first', 'second', 'third', 'robbed', 'loosened', 'sorted', 'weighed', 'talked', 'taken', 'refused'] as const, TALES = ['bigStorm', 'storm', 'firstRing', 'rings', 'thirst', 'unharvested', 'barren',
+  'friends', 'bankHeld', 'bankFell', 'tip', 'tests', 'printed', 'favour', 'page', 'heardRight', 'heardWrong', 'robbed', 'spared', 'heard', 'quiet', 'talked', 'kept', 'broken', 'rot', 'noticed', 'label', 'gaston', 'soft', 'fire',
   'wishSoil', 'wishRoots', 'wishBird', 'wishNoLoan', 'wishNoLoanKnown', 'wishNoLoanWord', 'wishSavings', 'wishLime', 'wishTown', 'wishJar', 'wishBoth', 'wishNamed', 'wishNamedWrong', 'wishBest', 'wishPlay', 'wishPlayFull', 'wishAgain', 'wishNoRake', 'wishThree'] as const;
 export type Tale = (typeof TALES)[number];
 export type Outcome = (typeof OUTCOMES)[number];
@@ -88,12 +90,36 @@ export interface Water {
   watered: number[]; straw: number[];
   summers: Summer[];
 }
+/** Why a box has gone: somebody sent it, there was no labour or no block for another morning, or the winter was brought to an end. */
+const REASONS = ['sent', 'labour', 'last', 'ended'] as const;
+/** What has become of a winter's truffle, in kilograms: what was soft and never got into a box, what flew, what was sold at home and what was lost by waiting. `money` is what the flights brought before any share or cost. */
+export interface Winter { readonly year: number; soft: number; flown: number; home: number; lost: number; flights: number; money: number }
+/** The box, where truffle is flown out. All of it may be shown. */
+export interface Box {
+  /** What is in it, and the price of that against first grade. */
+  kg: number; grade: number;
+  /** The day's rate, against the winter's price, and whether it has to be said if the box goes or waits. */
+  rate: number; asks: boolean;
+  /** What the restaurant has had of its promise this winter. */
+  served: number;
+  /** Whether a tenth of every flight is somebody else's. */
+  tenth: boolean;
+  /** How the last box of this winter went: where to, why, with how much in it and what arrived. */
+  gone: { readonly flew: boolean; readonly why: (typeof REASONS)[number]; readonly kg: number; readonly arrives: number } | null;
+  readonly winters: Winter[];
+}
+/** What can befall an orchard once. The outlook is there from spring until the danger is past, and null in all other seasons and years. */
+export interface Danger {
+  outlook: Outlook | null; ready: boolean;
+  /** When it came, what had been foretold, whether there was a strip, and the blocks that it hit. */
+  struck: { readonly year: number; readonly outlook: Outlook; readonly ready: boolean; readonly blocks: readonly number[] } | null;
+}
 /** What is still to come of an answer: which it was, the season it was given in, and the block that it is about. */
 export interface Owed { readonly id: StoryId; readonly choice: number; readonly since: number; block: number | null }
 /** What somebody would like, and since which season. `count` is for what leaves no trace in the orchard. */
 export interface Wish { readonly id: WishId; readonly since: number; count: number }
 export interface Wishes { open: Wish[]; /** Those that have been granted, the first one first. */ readonly done: WishId[]; /** Those that made way. Nobody asks for them again. */ readonly gone: WishId[]; /** Whether Trevor's next load comes at half price. */ half: boolean }
-export type Phase = 'work' | 'event' | 'hunt' | 'evening' | 'lifeline' | 'won' | 'over';
+export type Phase = 'work' | 'event' | 'hunt' | 'box' | 'evening' | 'lifeline' | 'won' | 'over';
 export type Ending = 'won' | 'short' | 'fallow';
 
 /** The best picture of a kind: how many things are in it, and all it takes to draw it again. */
@@ -147,6 +173,10 @@ export interface GameState {
   irrigation: boolean;
   /** Null where a pump waters the whole orchard. */
   water: Water | null;
+  /** Null where a winter's basket goes to market at once. */
+  box: Box | null;
+  /** Null where nothing of the kind can come. */
+  danger: Danger | null;
   dog: Dog | null;
   sky: Sky;
   /** How late the first fruit comes, in years. Nobody is told. */
@@ -217,7 +247,7 @@ const way = one('mudge', 'hire', 'rake'), sky = one('fair', 'dry', 'wet', 'frost
 /** A season, which for trees that were found there lies before the first. */
 const past: Check = (value) => Number.isInteger(value) && Number(value) >= -200;
 const block = shape<Block>({
-  id: count, tree: orNull(keysOf(TREES)), stock: orNull(keysOf(STOCKS)), planted: orNull(past), ph: number, water: number, roots: number, unsoured: number, room: number, rival: number, mating: number, thirsty: flag, hurt: number,
+  id: count, tree: orNull(keysOf(TREES)), stock: orNull(keysOf(STOCKS)), planted: orNull(past), ph: number, water: number, roots: number, unsoured: number, room: number, rival: number, mating: number, thirsty: flag, hurt: number, barren: upTo(2),
   doses: count, topped: count, tended: flag, limed: flag, brule: flag, flies: flag, given: number,
   last: orNull(shape<NonNullable<Block['last']>>({ at: count, kg: least, way })),
   known: shape<Block['known']>({ ph: orNull(shape<PhReading>({ value: number, at: count, added: least })), water: reading, roots: range, rival: range, mating: reading }), notes: list(shape<Note>({ at: count, kind: one(...NOTE_KINDS), value: number })),
@@ -227,6 +257,11 @@ const third = one(0, 1, 2), water = shape<Water>({
   outlook: third, dry: count, bid: orNull(shape<NonNullable<Water['bid']>>({ lots: count, offer: third, won: flag })), lots: count, tanker: flag, pond: flag, full: flag, watered: list(count), straw: list(count),
   summers: list(shape<Summer>({ year: count, outlook: third, low: flag, offer: orNull(third), asked: count, lots: count, tanker: flag, pond: flag, dry: flag, watered: count, straw: count, thirsty: count })),
 });
+const box = shape<Box>({
+  kg: least, grade: least, rate: least, asks: flag, served: least, tenth: flag, gone: orNull(shape<NonNullable<Box['gone']>>({ flew: flag, why: one(...REASONS), kg: least, arrives: number })),
+  winters: list(shape<Winter>({ year: count, soft: least, flown: least, home: least, lost: least, flights: count, money: least })),
+});
+const danger = shape<Danger>({ outlook: orNull(third), ready: flag, struck: orNull(shape<NonNullable<Danger['struck']>>({ year: count, outlook: third, ready: flag, blocks: list(upTo(BLOCKS - 1)) })) });
 const picture = { marks: upTo(4), seed: count, at: upTo(PHOTO.moments - 1), close: flag };
 export const isPhoto: Check = shape<Photo>({ ...picture, place: keysOf(PLACES) });
 export const isFarPhoto: Check = shape<FarPhoto>({ ...picture, place: (value) => value === null });
@@ -237,8 +272,8 @@ const farm = shape<Farm>({
 });
 /** Whether a save holds a run that can be gone on with. One bad field can stop a game for good, so each is looked at. */
 export const isState: Check = shape<GameState>({
-  version: one(1), place: keysOf(PLACES), seed: count, rng: count, season: count, phase: one('work', 'event', 'hunt', 'evening', 'lifeline', 'won', 'over'), labour: count, cash: number, loan: number, owed: number, rating: keysOf(RATINGS), strikes: count, goodYears: count,
-  reputation: number, blocks: (value) => list(block)(value) && (value as unknown[]).length === BLOCKS, fence: flag, irrigation: flag, water: orNull(water), dog: orNull(shape<Dog>({ name: isCompanion, called: text, schooling: number, bond: number, lessons: count, played: flag })), sky, late: count, wild, farm, storm: orNull(count), dryYear: flag, market: number, signed: number,
+  version: one(1), place: keysOf(PLACES), seed: count, rng: count, season: count, phase: one('work', 'event', 'hunt', 'box', 'evening', 'lifeline', 'won', 'over'), labour: count, cash: number, loan: number, owed: number, rating: keysOf(RATINGS), strikes: count, goodYears: count,
+  reputation: number, blocks: (value) => list(block)(value) && (value as unknown[]).length === BLOCKS, fence: flag, irrigation: flag, water: orNull(water), box: orNull(box), danger: orNull(danger), dog: orNull(shape<Dog>({ name: isCompanion, called: text, schooling: number, bond: number, lessons: count, played: flag })), sky, late: count, wild, farm, storm: orNull(count), dryYear: flag, market: number, signed: number,
   worked: count, tours: count, hunted: list(count), sold: flag, start: orNull(count), ferris: orNull(count), crop: orNull(shape<Crop>({ black: number, over: number, unripe: number, rival: number, quality: number, way })), luck: number,
   event: orNull(shape<Happening>({ id: event, step: one('ask', 'told', 'guessed'), choice: number, outcome: one('', ...OUTCOMES), right: flag })), seen: list(event), lastEvent: orNull(count), later: list(shape<Owed>({ id: one(...STORY_IDS), choice: upTo(2), since: count, block: orNull(upTo(BLOCKS - 1)) })), takings: least, wishes: shape<Wishes>({ open: list(shape<Wish>({ id: one(...WISH_IDS), since: count, count: upTo(5) })), done: list(one(...WISH_IDS)), gone: list(one(...WISH_IDS)), half: flag }), cards: list(text), dealt: list(text),
   perks: shape<GameState['perks']>({ limeHalf: flag, treesOff: flag, labour: number, rain: number, chef: flag, forecast: orNull(sky), tours: count, noInterest: flag }),

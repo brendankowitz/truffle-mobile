@@ -110,9 +110,11 @@ Three checks guard the first layer. ESLint refuses imports from every other laye
 | `src/game/ground.ts` | What goes on under the trees |
 | `src/game/money.ts` | Credit, costs, sales and the end of a year |
 | `src/game/cards.ts`, `events.ts` | What the 23 Season Cards and the five large events do |
-| `src/game/stories.ts` | The sixteen smaller events: when each fits, what an answer does, and what comes of it later |
+| `src/game/stories.ts` | The nineteen smaller events: when each fits, what an answer does, and what comes of it later |
 | `src/game/wishes.ts` | What people wish for: who asks, when it fits, how far it has come, and the thanks |
 | `src/game/water.ts` | Water that is bought: the outlook, the offer, the pond, the tanker and the straw |
+| `src/game/box.ts` | The box that truffle is flown out in: what it brings today, what waiting costs, and what has flown |
+| `src/game/disaster.ts` | What can befall an orchard once: the forecast, the preparation, the hit and the mending. The bushfire is the only one |
 | `src/game/hunt.ts`, `dog.ts` | A morning with a dog, and how a dog learns |
 | `src/game/farm.ts` | The small farm beside the orchard: what it costs, what it asks and what it brings |
 | `src/game/photo.ts` | The wild animals: when one comes, what it does, and what a picture of it is worth |
@@ -304,10 +306,10 @@ What it is worth is under "Balance".
 
 ## The smaller events
 
-Sixteen small stories, each with two or three answers. The rules are in `src/game/stories.ts`, the numbers in `STORY`, and the words in `src/story/stories.ts`. What each asks, does and brings back is in the [plan](plans/side-jobs.md#sixteen-events), with its label and its source.
+Sixteen small stories, each with two or three answers, and three more for Manjimup, which nobody can go to yet. The rules are in `src/game/stories.ts`, the numbers in `STORY`, and the words in `src/story/stories.ts`. What each asks, does and brings back is in the [plan](plans/side-jobs.md#sixteen-events), with its label and its source.
 
 - **How often.** Each comes once in a run at most, and none in the season after another event. When one fits, it comes three times in ten, and for certain after three seasons without any. The three large events keep their own rules, and count as events here. About ten smaller ones come in a run.
-- **What an answer brings later** waits in `state.later` as the event, the answer and the season, and with Ferris and Gaston the block. It is told in the evening on which it comes. Only a wet winter without drains comes back more than once.
+- **What an answer brings later** waits in `state.later` as the event, the answer and the season, and with Ferris and Gaston the block. It is told in the evening on which it comes. Only a wet winter without drains, and soft truffles that are only sorted, come back more than once.
 - **None asks for more than one labour**, and all but two have an answer that costs nothing. Those two are the guests and the wet winter.
 - **A right guess brings no reputation**, unlike after the three large events. With ten more of them it was the largest help of all.
 - **The takings of a winter** are kept until the next one ends (`takings`). Night visitors and the wet winter take a share of them.
@@ -494,7 +496,7 @@ These players went there 10,000 times, in `tests/balance/island.ts`, and tore no
 
 ### Versions
 
-Saves are written as version 11. Version 1 is what the first release wrote, version 2 came with the companions, version 3 with a winter that goes block by block, version 4 with places, version 5 with the Bay of Plenty, version 6 with the stars and the wild animals, version 7 with the small farm, version 8 with the smaller events, version 9 with water that is bought, the hunt of a day and a sign that is painted once, version 10 with the wishes and a companion's own name, and version 11 with an evening away from the orchards. Each older version has a step of its own in `profile.ts`, and `runOf` takes them in turn: 1 to 2, 2 to 3, 3 to 4, 4 or 5 to 6, 6 to 7, 7 to 8, 8 to 9, then 9 to 10. Version 11 changes nothing in a run, so it has no step there. Version 5 changes nothing in an older save. It only keeps an older release from dropping a run at a place that it does not know.
+Saves are written as version 12. Version 1 is what the first release wrote, version 2 came with the companions, version 3 with a winter that goes block by block, version 4 with places, version 5 with the Bay of Plenty, version 6 with the stars and the wild animals, version 7 with the small farm, version 8 with the smaller events, version 9 with water that is bought, the hunt of a day and a sign that is painted once, version 10 with the wishes and a companion's own name, version 11 with an evening away from the orchards, and version 12 with a box that flies and a fire. Each older version has a step of its own in `profile.ts`, and `runOf` takes them in turn: 1 to 2, 2 to 3, 3 to 4, 4 or 5 to 6, 6 to 7, 7 to 8, 8 to 9, 9 to 10, then 10 or 11 to 12. Version 11 changes nothing in a run, so it has no step there. Version 5 changes nothing in an older save. It only keeps an older release from dropping a run at a place that it does not know.
 
 From version 1, `fromFirst` adds:
 
@@ -563,6 +565,13 @@ From version 10, `parseProfile` adds:
 |---|---|
 | `island`, in the profile | Nobody was there: no evening, no best, none played |
 
+From versions 10 and 11, `fromEleventh` adds, in the run:
+
+| Field | What it gets |
+|---|---|
+| `box`, `danger` | Null. At the places there were, a winter's basket went to market at once, and nothing burnt |
+| `barren`, for each block | 0. Every block bears |
+
 **A save from a newer version is never written over**, and the game offers no way to clear it. The title says what to do.
 
 **To add a field to the state**, give it a check in `isState` and raise `VERSION`. Then add a step to `runOf`, which `parseProfile` calls before `isRun` looks at the run, or everybody's open orchard is dropped. An earlier step would not do, because it would put guesses in place of what a later save knows.
@@ -620,6 +629,27 @@ Its blocks look old until something is done for them: tending, a top-up of lime 
 - **Thirst also takes roots**: 5 points, half of that from oak in its fourth year or older, and with straw a tenth of either.
 
 **Nothing may give the summer away.** Until it ends, `sky` says fair, and the outlook is all that anybody can know, the save included. What all this comes to for different players is under "Balance".
+
+**Manjimup** has its rules, and nothing to be seen of it yet. It is in `PLACES` but not in `PLACE_IDS`, so it is on no card and in no save. Its words wait in `src/story/manjimup.ts`, and the tables of the game have an empty row for the place and for its events (`WAITING`). `src/render/urls.test.ts` holds that nothing else names it, and `tests/balance/words.test.ts` holds the waiting words to the rules. The [plan](plans/orchards.md#manjimup-ready-to-build) says how it is meant. The numbers are `BOX` and `FIRE` in `content.ts`.
+
+*The box* (`src/game/box.ts`, and `box` in the run). What is dug goes into it, and after each morning the phase is `box` until the player has said whether it flies now.
+
+- **What the screen names is what arrives.** `takesOf` gives every part of the sum, with a promise, a Lifeline and a tenth that was sold, and `waitingCosts` what a box loses until the next morning. The rules pay by the same two.
+- **A morning that finds nothing** costs the box its fifth as well, and brings a new rate. Nobody is asked about an empty box.
+- **Where no morning can follow** nobody is asked either. The box flies if that brings at least as much as a sale at home, with the fine that it saves, or if it holds what the goal still lacks. `gone` says what became of it and why: sent, the last morning, no labour left, or the winter ended by hand.
+- **A promise** counts over all flights of a winter, and is fined when the winter ends.
+- **The goal is asked for after every flight.** Whoever wins in the middle of a winter can go on with it.
+- **The star Full** goes by what flew in one winter.
+
+*The fire* (`src/game/disaster.ts`, and `danger` in the run). A place names its disaster in `PLACES`, and there is one row so far.
+
+- **Its dice are its own**, made from the seed and the year. Nothing that a player does moves them, and they move nothing else.
+- **It comes as summer ends**, after the season's growth and bills. The state gives only the outlook until then.
+- **It comes from the forest by the van.** `edge` lists the rows from there inwards. It takes blocks 0 to 7 and two of 8 to 11 by lot, and with a strip three of 0 to 3. Another place can name another edge.
+- **A scorched block** bears nothing for two winters (`barren`), and for one where it was tended at any time in the year of the fire. That is looked at as the year ends, so autumn is in time, and the player has something to do after it.
+- **Nobody and no animal is hurt by it**, and it names no real fire and no real town.
+
+*Its three events* come as soon as they fit, before all others, as they belong to this place. The Labrador's Find comes in a winter of years 4 to 6, after the first truffle. The Soft Ones comes in a winter from year 5 on. Ten Years of Yours comes between winters from year 5 to year 7, and never to whoever has sold a quarter in the Lifeline. The card names the cash and `STORY.worth`, which is what the tenth comes to by measure. The sliding bank, the survey, the night visitors, the drains and Trevor's load are left out there: they speak of New Zealand, or of ground that is not like this. What each answer is worth is under "Balance".
 
 ## Without a net
 
@@ -833,6 +863,42 @@ The rain tank among the cards of an evening is not dealt here. It would water ev
 
 Reading the outlook beats buying everything, a pond and straw both pay, and oak with straw is a way without any bidding. Nobody can go under before the end of year 3, here or anywhere, as that takes two bad years before the Lifeline and two after it. What the summer will be is rolled only as it ends, so nothing in the state gives it away: until then `sky` says fair. No answer to its two events is a trap: over 1,200 orchards each, none moved the wins of four players by more than 4 points.
 
+**Manjimup**, 3,000 orchards each, with nothing beside the orchard and with the events and wishes of the place. A share of wins can be off by about 1.5 points. The players are in `tests/balance/manjimup.ts`. They keep their tenth, loosen the soil and weigh in public. The money is cash less the loan and what Ferris is owed.
+
+| Player | Wins | Needs the Lifeline | Flights | Money at the end |
+|---|---|---|---|---|
+| Careful: flies by the sum and by the day's rate, mows unless the forest is quiet | 86% | 2% | 15.8 | $132,400 |
+| The same, only by the sum on the screen | 86% | 2% | 15.2 | $131,800 |
+| The same, with Mudge | 92% | 1% | 16.9 | $161,300 |
+| Flies every morning | 86% | 66% | 29.9 | $107,300 |
+| Flies every second morning | 84% | 11% | 16.0 | $121,600 |
+| Flies once, after the last morning | 52% | 2% | 5.4 | $98,600 |
+| Mows every spring | 86% | 1% | 15.9 | $130,300 |
+| Mows only in fire weather | 85% | 7% | 15.6 | $131,000 |
+| Never mows | 83% | 13% | 15.2 | $126,800 |
+| Neither tests nor tends | 80% | 1% | 14.9 | $124,800 |
+| No pipes | 66% | 0% | 14.3 | $105,400 |
+| Works on no more than five blocks | 80% | 0% | 15.2 | $125,700 |
+| Goes out three times a winter at most | 54% | 1% | 10.9 | $96,200 |
+| Learner: a dog of their own, neither tests nor tends, flies every second morning, mows in fire weather | 81% | 7% | 15.8 | $117,000 |
+| The same learner, who tends in autumn what a fire has scorched | 82% | 7% | 15.9 | $118,400 |
+| The same learner, who flies once a winter and never mows | 37% | 4% | 5.2 | $92,000 |
+| Does nothing | 0% | 87% | 0 | $8,300 |
+
+- **Too late loses the goal, and too early loses money.** One flight a winter costs 34 points of wins. A flight every morning costs none, but $25,100, and brings the bank to two in three.
+- **A fire comes in more than half of all runs.** The careful grower wins hardly less often after one. The strip is worth $5,600 against never mowing, and $2,100 more than one every spring. Tending what is scorched is worth $1,400 to a learner. No run ends by a fire.
+- **The plan's numbers hold with events and wishes**, but for a learner who wins 3 points more often than in the plan.
+
+What the events are worth, over the same 4,000 orchards. A difference in wins under half a point may be chance:
+
+| Event | Answer | Careful | Learner | Whoever is short, or goes out seldom |
+|---|---|---|---|---|
+| Ten Years of Yours | The $8,000 taken | $6,100 less, 0.2 points less | $3,700 less, 0.6 points less | Never mows: 0.9 points more, the Lifeline 5% and not 14%. Flies every morning: 1.4 points more, 35% and not 66% |
+| The Soft Ones | Sorted, not loosened | $800 less, 0.2 points less | $800 less, 0.1 points more | Goes out three times a winter: 4.2 points less |
+| The Labrador's Find | Not weighed | $900 more, 0.5 points more | $300 less, 0.5 points more | Flies every morning: $1,500 less, 0.3 points less |
+
+The $8,000 are 56% of what the tenth comes to for the careful grower, $14,300. For the learner it comes to $11,700, so the card says $13,000. At first loosening took two labour, and sorting lost a tenth again in every wet winter. Then loosening was right for everybody. Now it takes one labour, and a wet winter a twentieth.
+
 **The pictures.** `tests/balance/photo.test.ts` has people with a camera, who see each moment and nothing of the ones to come (`hands.ts`). These are means of 1,200 orchards for each player. A visit is counted without what a better picture was paid already. The postcards are not in it, and add an eighth:
 
 | With the camera | One visit | A whole run |
@@ -880,11 +946,13 @@ About 14 animals come in a run, and all six kinds of the place. The money is muc
 | Learner, North Canterbury | 39.9% | −1.1 to +3.9 | 7 |
 | Learner with straw, North Canterbury | 49.8% | −0.8 to +4.5 | 7 |
 | Buys by the outlook, North Canterbury | 83.3% | −0.3 to +0.5 | 3 |
+| Learner, Manjimup | 80.7% | −0.7 to +6.1 | 7 |
+| Careful, Manjimup | 86.3% | −0.7 to +0.3 | 3 |
 
 - **The learner in the Bay is over the limit** in three cases, by 3.6, 3.5 and 3.1 points instead of 3. A figure can be off by 0.3 to 0.65, so it is about at the limit or a little above. That was accepted. It leaves no room there for anything more that brings money.
 - **Granting wishes decides nothing.** The simulated players do what is asked with labour that is left over (`tests/balance/wishers.ts`). Against leaving them alone it is worth −1.1 to +0.7 points over 42 cases, in no clear direction.
 - **At North Canterbury shelter trees do not help a learner win.** With hives beside them the learner is no better off than with an empty farm.
-- **The wins with nothing** are with the kind answers, over 36,000 orchards for the learner in the Bay, 5,000 for the last row and 12,000 for the others.
+- **The wins with nothing** are with the kind answers, over 36,000 orchards for the learner in the Bay, 5,000 for the reader at North Canterbury, 4,000 at Manjimup and 12,000 for the others. No animal has been drawn for Manjimup yet, so four of the others stood in for them.
 
 Without any events the three at North Canterbury win 41.2%, 53.4% and 84.3%. `farm.test.ts` holds the limits, with the events in both games and each limit one point wider. Two rules keep a flock from being worth more there. It grazes three blocks. And the evening card with the neighbour's sheep, which costs every block 1.5 points of roots, is dealt to whoever has sheep too. Elsewhere it is not. Without that second rule a flock was worth up to 9 points to a learner, three to five of them for keeping the card away.
 
@@ -898,8 +966,12 @@ Without any events the three at North Canterbury win 41.2%, 53.4% and 84.3%. `fa
 | Bay of Plenty: tests all blocks, hires a dog | 19% | 40% | 0% |
 | Bay of Plenty: the same, with a dog of their own | 39% | 74% | 0% |
 | Bay of Plenty: learner | 3% | 53% | 0% |
+| Manjimup: careful | 52% | 43% | 0% |
+| Manjimup: careful, with Mudge | 65% | 73% | 0% |
+| Manjimup: careful, works on five blocks | 41% | 27% | 80% |
+| Manjimup: learner | 39% | 28% | 0% |
 
-At Gisborne Full and Small pull against each other. With ten blocks one run in ten brings all three. Small in the Bay needs a plan of its own, which none of these players has.
+At Gisborne Full and Small pull against each other. With ten blocks one run in ten brings all three. Small in the Bay needs a plan of its own, which none of these players has. The rows of Manjimup are from 3,000 orchards of their own, with events and wishes. Early is easier there than elsewhere: by the end of year 7 hardly 1 in 100 has won, so there was nothing between.
 
 **Does irrigation pay?** On hazel, yes, unless the summers are kind. This compares cash less all debts at the end, for the careful grower with and without it, over 2,400 other seeds:
 

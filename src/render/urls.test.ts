@@ -55,5 +55,7 @@ it('names no place in the game that nobody can come to', () => {
   const keeps = ['progress/profile.ts'], names = [...waits, ...keeps, 'game/photo.ts'];
   expect(files).toEqual(expect.arrayContaining([...waits, ...names])); expect(files.filter((name) => ![...waits, ...keeps].includes(name) && /^(?:import|export) (?!type\b)[^;]*from '[^']*\/island'|import\('[^']*\/island'\)/im.test(read(name)))).toEqual([]);
   expect(read('render/apart.ts')).toMatch(/export const ISLAND: .* = null;/);
-  expect(files.length).toBeGreaterThan(60); expect(files.filter((name) => !waits.includes(name) && /manjimup|karri|sterling vance|kangaroo|quenda|smells of cabbage/i.test(read(name)))).toEqual([]); expect(files.filter((name) => !names.includes(name) && /puffin/i.test(read(name)))).toEqual([]);
+  // Its rules are there, and the tables that go by place have a row for it. No panel names it.
+  const rows = ['game/content.ts', 'progress/profile.ts', 'render/rain.ts', 'story/places.ts']; expect(files.filter((name) => !waits.includes(name) && /manjimup/i.test(read(name))).sort()).toEqual(rows);
+  expect(files.length).toBeGreaterThan(60); expect(files.filter((name) => !waits.includes(name) && /karri|sterling vance|kangaroo|quenda|smells of cabbage/i.test(read(name)))).toEqual([]); expect(files.filter((name) => !names.includes(name) && /puffin/i.test(read(name)))).toEqual([]);
 });

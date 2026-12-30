@@ -26,6 +26,8 @@ const readRun = (save: object): GameState | null => openRun(parseProfile(JSON.st
 /** What a run from before the smaller events holds of them. */
 /** Until version 10 a companion was only called by what it is. */
 const named = (run: { dog?: GameState['dog'] }): object => (run.dog == null ? {} : { dog: { ...run.dog, called: 'Mudge' } });
+/** Until version 12 nothing was flown out and nothing had burnt. */
+const unburnt = (run: { blocks: readonly object[] }): object => ({ ...run, box: null, danger: null, blocks: run.blocks.map((one) => ({ ...one, barren: 0 })) });
 const NO_STORIES = { lastEvent: null, later: [], takings: 0 } as const;
 
 const year = (n: number): GameState['years'][number] => ({ year: n, kg: 0, income: 0, costs: 0, borrowed: 0, repaid: 0, cash: 0 });
@@ -171,7 +173,7 @@ describe('the version of a save', () => {
   // Written by the release that knew only Mudge.
   const old = JSON.parse(save1) as Omit<Profile, 'version'> & { version: number; run: GameState };
   /** What each save before version 4 is read as, with this run. */
-  const read = (save: typeof old, run: object | null): object => { const { run: before, ...rest } = save; expect(before).toBeTypeOf('object'); return { ...rest, version: 11, painted: false, daily: null, island: NOWHERE, stars: {}, photos: {}, place: 'gisborne', runs: run === null ? {} : { gisborne: { wild: NO_VISITS(), farm: NO_FARM(), ...NO_STORIES, wishes: NO_WISHES(), ...run, ...named(run), place: 'gisborne', water: null } }, feats: { gisborne: { bestKg: rest.bestKg, wins: rest.wins } } }; };
+  const read = (save: typeof old, run: object | null): object => { const { run: before, ...rest } = save; expect(before).toBeTypeOf('object'); return { ...rest, version: 12, painted: false, daily: null, island: NOWHERE, stars: {}, photos: {}, place: 'gisborne', runs: run === null ? {} : { gisborne: { wild: NO_VISITS(), farm: NO_FARM(), ...NO_STORIES, wishes: NO_WISHES(), ...unburnt(run as GameState), ...named(run), place: 'gisborne', water: null } }, feats: { gisborne: { bestKg: rest.bestKg, wins: rest.wins } } }; };
 
   it('takes over a version 1 save unchanged, but for the borrowing and the harm of sour ground that it did not keep', () => {
     expect(old.version).toBe(1);
@@ -268,7 +270,7 @@ describe('the version of a save', () => {
     // Written by that release: one orchard before a harvest and at each step of it.
     const { runs, ...rest } = JSON.parse(save2) as Omit<Profile, 'version' | 'runs'> & { version: number; runs: Readonly<Record<'before' | 'hunt' | 'wrong' | 'market' | 'sold', GameState & { harvested?: boolean }>> };
     const taken = (run: object): GameState => { const { profile, writable } = parseProfile(JSON.stringify({ ...rest, run })); const read = openRun(profile); if (read === null || !writable) throw new Error('dropped'); expect(profile.note).toBe('Lime first.'); return read; };
-    const now = ({ harvested, ...run }: GameState & { harvested?: boolean }, more: object): object => { expect(harvested).toBeTypeOf('boolean'); return { ...run, wild: NO_VISITS(), farm: NO_FARM(), ...NO_STORIES, wishes: NO_WISHES(), ...named(run), lastEvent: run.event === null ? null : run.season, place: 'gisborne', blocks: run.blocks.map((block) => ({ ...block, last: null })), water: null, ...more }; };
+    const now = ({ harvested, ...run }: GameState & { harvested?: boolean }, more: object): object => { expect(harvested).toBeTypeOf('boolean'); return { ...run, wild: NO_VISITS(), farm: NO_FARM(), ...NO_STORIES, wishes: NO_WISHES(), ...named(run), lastEvent: run.event === null ? null : run.season, place: 'gisborne', ...unburnt({ blocks: run.blocks.map((block) => ({ ...block, last: null })) }), water: null, ...more }; };
     const every = runs.before.blocks.map(({ id }) => id);
 
     it('goes on with a winter in which nobody has looked yet', () => { expect(taken(runs.before)).toStrictEqual(now(runs.before, { hunted: [], sold: false })); });
@@ -347,6 +349,9 @@ describe('the version of a save', () => {
       for (const wild of [null, { ...run.wild, visit: { kind: 'moa', seed: 1 } }, { ...run.wild, empty: -1 }, { ...run.wild, photos: { weka: 1 } }]) expect(reload({ ...run, wild }).runs).toEqual({});
     });
   });
+  it.each([9, 10, 11])('takes over a run of version %i, from which nothing was flown and where nothing had burnt', (version) => {
+    for (const place of PLACE_IDS) { const run = newGame(5, undefined, place), { box, danger, ...older } = run, blocks = run.blocks.map(({ barren, ...one }) => { expect(barren).toBe(0); return one; }); expect([box, danger]).toEqual([null, null]); expect(parseProfile(JSON.stringify({ ...newProfile(), version, place, runs: { [place]: { ...older, blocks } } })).profile.runs[place]).toStrictEqual(run); }
+  });
   it('counts what a run came to for its place and in all', () => {
     const over = (more: object): GameState => ({ ...newGame(5), phase: 'over', ...more });
     const once = withFeats(newProfile(), over({ bestKg: 21, ending: 'won' })), twice = withFeats(once, over({ bestKg: 9, ending: 'short' }));
@@ -390,7 +395,7 @@ describe('the version of a save', () => {
       apply(state, command);
       if (state.phase === 'over') return;
       const text = JSON.stringify(withRun(profile, state));
-      expect(JSON.parse(text)).toHaveProperty('version', 11);
+      expect(JSON.parse(text)).toHaveProperty('version', 12);
       expect(openRun(parseProfile(text).profile)).toStrictEqual(state);
       saves += 1;
     }, first);
@@ -424,7 +429,7 @@ describe('the version of a save', () => {
   });
   it('goes up with every new place, as an older release would drop the run there', () => {
     // Whoever adds a place puts it here, with the version that first knew it.
-    const since: Readonly<Record<PlaceId, number>> = { gisborne: 1, plenty: 5, canterbury: 9 };
+    const since: Readonly<Record<PlaceId, number>> = { gisborne: 1, plenty: 5, canterbury: 9, manjimup: 12 };
     expect(Object.keys(since)).toEqual(expect.arrayContaining([...PLACE_IDS])); expect(newProfile().version).toBeGreaterThanOrEqual(Math.max(...Object.values(since)));
   });
   it('gives a run of version 9 the name to start with and no wish yet, and leaves it its water', () => {
@@ -436,7 +441,7 @@ describe('the version of a save', () => {
     }
   });
   it('leaves a save of a later version alone', () => {
-    expect(parseProfile(JSON.stringify({ ...kept, version: 12 }))).toStrictEqual({ writable: false, profile: newProfile() });
+    expect(parseProfile(JSON.stringify({ ...kept, version: 13 }))).toStrictEqual({ writable: false, profile: newProfile() });
   });
 });
 

@@ -27,6 +27,8 @@ export interface Habits {
   readonly shuns?: (block: Block, season: number) => boolean;
   /** What it does on its blocks each season, in place of all that is said above of lime, trees, tests and tending. */
   readonly rounds?: (state: GameState) => void;
+  /** Whether it flies the box out after a morning, where there is one, or lets it wait. It always does, if not said. */
+  readonly sends?: (state: GameState) => boolean;
   /** What it answers to an event, before it tries the others. The first that it can afford, if not said. */
   readonly answers?: Partial<Record<EventId, number>>;
   /** The order in which it tries the answers to the smaller events, or that none of them come. The first one first, if not said. */
@@ -67,6 +69,7 @@ export function play(seed: number, habits: Habits, until: (state: GameState) => 
       if (step === 'ask') { const before = state.event.outcome; for (const choice of isStory(state.event.id) && Array.isArray(habits.stories) ? habits.stories as readonly number[] : [habits.answers?.[state.event.id] ?? 0, 0, 1, 2]) { apply(state, { type: 'answer', choice }); if (state.event.outcome !== before) break; } }
       else apply(state, step === 'told' ? { type: 'guess', label: 'true' } : { type: 'goOn' });
     } else if (state.phase === 'hunt') apply(state, { type: 'hunted', result: { found: Math.round(5 * habits.well), of: 5, quality: 0.6 + 0.5 * habits.well, extra: state.season % 8 < 8 * habits.well } });
+    else if (state.phase === 'box') apply(state, { type: 'fly', now: habits.sends?.(state) ?? true });
     else if (state.phase === 'evening') {
       const year = yearOf(state.season), refused = habits.refuses?.some((id) => id === state.cards[guard % 2]) ?? false;
       if (seasonOf(state.season) === 'summer' && state.sky === 'dry' && year >= 5 && year <= 10) drySummers += 1;

@@ -25,6 +25,8 @@ const later = (state: GameState, seasons: number, more: Partial<GameState> = {})
 const money = (state: GameState, does: () => void): number => { const { cash } = state; does(); return state.cash - cash; };
 const good = (state: GameState, does: () => void): number => { const { reputation } = state; does(); return state.reputation - reputation; };
 
+/** They come only where truffle is flown out. See `box.test.ts`. */
+const BOXED: readonly StoryId[] = ['soft', 'labrador', 'ten'];
 interface Seen { readonly events: readonly { readonly id: EventId; readonly season: number }[]; readonly state: GameState; readonly tales: ReadonlyMap<number, readonly Tale[]> }
 const played = (seed: number, more: Pick<Habits, 'stories'>, place: PlaceId): Seen => {
   const events: { id: EventId; season: number }[] = [], tales = new Map<number, readonly Tale[]>();
@@ -44,7 +46,7 @@ describe('the smaller events', () => {
       expect(new Set(events.map(({ id }) => id)).size).toBe(events.length);
       events.forEach(({ id, season }, i) => { met.add(id); const before = events[i - 1]; if (isStory(id) && before !== undefined) expect(season - before.season, `${before.id}, ${id}`).toBeGreaterThan(1); });
     }
-    expect(STORY_IDS.filter((id) => !met.has(id))).toEqual([]);
+    expect(STORY_IDS.filter((id) => !met.has(id))).toEqual(BOXED);
   });
   it('are about ten in a run, and hardly two runs have the same', () => {
     const many = RUNS.map(({ events }) => events.filter(({ id }) => isStory(id)).length), mean = many.reduce((sum, one) => sum + one, 0) / many.length;
@@ -58,7 +60,7 @@ describe('the smaller events', () => {
   });
   it('leave out of North Canterbury what is not true there: a sliding bank, and lime for ground that stands on it', () => {
     const asked = (place: PlaceId): StoryId[] => STORY_IDS.filter((id) => [5, 6, 7, 21, 22, 23].some((season) => { const state = orchard(season, { place, sky: 'wet', tale: ['storm'], takings: 9_000, reputation: 6, firstTruffle: season > 7 ? 7 : null }); for (const block of state.blocks) block.ph = 7.5; return STORIES[id].when(state); }));
-    expect(asked('gisborne')).toEqual([...STORY_IDS]); expect(asked('canterbury')).toEqual(STORY_IDS.filter((id) => id !== 'slip' && id !== 'load'));
+    const here = STORY_IDS.filter((id) => !BOXED.includes(id)); expect(asked('gisborne')).toEqual(here); expect(asked('canterbury')).toEqual(here.filter((id) => id !== 'slip' && id !== 'load'));
   });
   it('ask for one labour at most, and all but two can be answered for nothing', () => {
     const paid: StoryId[] = [];
