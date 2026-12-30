@@ -72,6 +72,10 @@ describe('a dig', () => {
     const evening = await walk(); digAt(evening, bare(now())); const was = now(); evening.leave();
     const again = await walk(); expect(now()).toBe(was); expect([again.waiting, again.page]).toEqual([false, null]); expect(again.seen).toEqual(seen(was));
   });
+  it('does not go on to the next field before his last dig has been shown', async () => {
+    const evening = await walk(); for (let digs = 0; digs < ISLAND.digs; digs += 1) { evening.skip(); digAt(evening, bare(now())); }
+    const was = now(); expect(seen(was).over).toBe(true); expect([evening.waiting, evening.seen?.over]).toEqual([true, false]); evening.goOn(); expect(now()).toBe(was); evening.skip(); evening.goOn(); expect(now().digs).toHaveLength(2);
+  });
   it('waits with his turn while the rules are read', async () => {
     const evening = await walk(); digAt(evening, bare(now())); evening.read('all'); wait(evening, 5); expect(evening.waiting).toBe(true); evening.read(null); wait(evening, 2); expect(evening.waiting).toBe(false);
   });

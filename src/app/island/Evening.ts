@@ -1,6 +1,6 @@
 /** An evening on the island as it is played: what is on the screen, whose turn it is, and what is put away. The rules are in `src/game/island.ts`, and what is drawn or said comes from `seen`. */
-import { gradeOf, GENTLE } from '@game/hunt';
-import { answerOf, basketsOf, canDig, dig, fieldOf, goOn, isDone, ISLAND, lift, newEvening, NOWHERE, putAway, seen, type Evening as Played, type Hole, type Island, type Seen } from '@game/island';
+import { gradeOf, raise, type Lift } from '@game/hunt';
+import { answerOf, basketsOf, canDig, dig, fieldOf, goOn, isDone, ISLAND, lift, newEvening, putAway, seen, type Evening as Played, type Hole, type Island, type Seen } from '@game/island';
 import type { Stage } from '@render/Stage';
 import type { DogName } from '@render/art';
 import type { CueName } from '../audio/cues';
@@ -10,8 +10,8 @@ import { Pull } from '../pull';
 export interface Lent {
   readonly stage: Stage; readonly who: DogName; readonly name: string;
   readonly calm: () => boolean; readonly changed: () => void; readonly sound: (cue: CueName) => void; readonly seed: () => number;
-  /** What is kept of the island. `keep` says whether it could be saved. */
-  readonly kept: () => Island | null; readonly keep: (island: Island) => void;
+  /** What is kept of the island. Where nothing can be saved, the page says so itself, as it does over an orchard. */
+  readonly kept: () => Island; readonly keep: (island: Island) => void;
   readonly leave: () => void;
 }
 const TICK = 1 / 30;
@@ -26,7 +26,7 @@ export class Evening {
   /** What is new on this field, or all that there is to know. */
   page: 'new' | 'all' | null = null;
   /** The truffle that comes up. */
-  up: { up: number; nicks: number; calm: number } | null = null;
+  up: Lift | null = null;
   /** The hole that was dug last by each of the two, until the next one is dug. */
   mine: Hole | null = null; his: Hole | null = null;
   /** An evening that has been put away, to be read once more at its end. */
@@ -36,7 +36,7 @@ export class Evening {
   readonly #pull = new Pull(TICK * 1000);
   constructor(lent: Lent) { this.lent = lent; }
 
-  get island(): Island { return this.lent.kept() ?? NOWHERE; }
+  get island(): Island { return this.lent.kept(); }
   get evening(): Played | null { return this.over ?? this.island.evening; }
   /** Whether Ferris is about to dig. He has done so already in what is kept, so nothing can be had by leaving now. */
   get waiting(): boolean { return this.#waits > 0; }
@@ -102,7 +102,9 @@ export class Evening {
     this.lent.changed();
   }
   /** Back to the gates. The evening waits as it is. */
-  leave(): void { this.#left = true; this.lent.leave(); }
+  leave(): void { this.drop(); this.lent.leave(); }
+  /** Whoever has left does not come back to it because its pictures have arrived. */
+  drop(): void { this.#left = true; }
 
   // The lift takes these from whoever it is for, as in a hunt.
   pull(by: number, from: number, to: number): void { this.#pull.add(by, from, to); }
@@ -112,12 +114,10 @@ export class Evening {
   /** Says whether there is still something to lift. */
   #raise(by: number): boolean {
     const { up, evening } = this; if (up === null || evening === null) return false;
-    if (up.calm > 0) up.calm -= 1;
-    if (by > GENTLE && up.calm === 0) { up.nicks += 1; up.calm = 12; this.lent.sound('tear'); }
-    up.up = Math.min(1, up.up + Math.min(by, GENTLE));
-    if (up.up >= 1) { this.up = null; this.#keep(lift(evening, gradeOf(1, up.nicks) === 'pieces')); this.lent.sound('lift'); this.#dug(); }
+    const events = raise(up, by), out = events.includes('out'); if (events.includes('nick')) this.lent.sound('tear');
+    if (out) { this.up = null; this.#keep(lift(evening, gradeOf(1, up.nicks) === 'pieces')); this.lent.sound('lift'); this.#dug(); }
     if (by > 0) this.lent.changed();
-    return up.up < 1;
+    return !out;
   }
   frame(seconds: number): void {
     if (this.step !== 'field' || this.seen === null || this.evening === null) return;
