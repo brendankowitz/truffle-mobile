@@ -840,6 +840,11 @@ for (const size of NARROW) test(`the longest name fits wherever it stands, with 
   // The keyboard takes about half of the page, from below.
   expect((box?.y ?? NaN) + (box?.height ?? NaN)).toBeLessThan(size.height / 2);
 });
+test('a name that is full can be written over, and loses nothing to a letter in its middle', async ({ page }) => {
+  await goOn(page, at('young')); await tab(page, 'Kennel'); await tap(page, 'rename'); const field = page.getByTestId('called'), caret = (): Promise<number | null> => field.evaluate((one: HTMLInputElement) => one.selectionStart);
+  await field.fill('Wilhelmina'); for (let i = 0; i < 6; i += 1) await field.press('ArrowLeft'); await page.keyboard.type('xy'); await expect(field).toHaveValue('Wilhelmina'); expect(await caret()).toBe(4);
+  await field.press('ControlOrMeta+a'); await page.keyboard.insertText('Bartholomew the dog'); await expect(field).toHaveValue('Bartholome'); await field.press('Backspace'); await page.keyboard.type('ä'); await expect(field).toHaveValue('Bartholomä');
+});
 for (const large of [false, true]) for (const size of SIZES) test(`the picker is whole with other names in it: ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
   await page.setViewportSize(size); await goOn(page, at('young'), { settings: { ...newProfile().settings, large } }); await settled(page); await tab(page, 'Kennel'); await settled(page);
   for (const who of COMPANIONS) for (const name of ['Strudel', 'Wilhelmina']) {

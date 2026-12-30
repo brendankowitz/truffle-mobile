@@ -1,9 +1,16 @@
 /** What people would like, two of them at a time. None has an end date, none fails, and one that can no longer be done makes way for another. All go by what the player can know. */
 import { foretell } from './cards';
+<<<<<<< HEAD
 import { GROUND, lastSeasonOf, PLACES, seasonOf, WISH, yearOf, type WishId } from './content';
 import { befriend, NATURE } from './dog';
 import { has } from './farm';
 import { expectedPh, readPh } from './ground';
+=======
+import { GROUND, lastSeasonOf, PLACES, seasonOf, TREES, WISH, yearOf, type WishId } from './content';
+import { befriend, NATURE } from './dog';
+import { has } from './farm';
+import { ageOf, expectedPh, readPh } from './ground';
+>>>>>>> origin/main
 import { createRng, mixSeed } from './rng';
 import { book, type Block, type GameState, type Tale, type Way, type Wish, type Wishes } from './state';
 
@@ -29,6 +36,17 @@ const thisYear = ({ season }: GameState, at: number | undefined): boolean => at 
 const planted = ({ blocks }: GameState): Block[] => blocks.filter(({ tree }) => tree !== null);
 /** Whether a test has given up on its roots. */
 const isLost = ({ known: { roots, rival } }: Block): boolean => roots !== null && (roots.hi < 40 || (rival?.lo ?? 0) > 25);
+<<<<<<< HEAD
+=======
+/** How many blocks can have truffle in the last winter, by the age of the trees alone. Bare ground counts while there is time to plant it. What nobody has searched yet may still be empty: that is not said. */
+function bearers(state: GameState): number {
+  const last = lastSeasonOf(state.place), now = state.season === last, soon = state.season + (seasonOf(state.season) === 'summer' ? 1 : 0);
+  // Ferris names a block in every winter in which there is something to find.
+  return now && state.ferris === null ? 0 : state.blocks.filter(({ id, tree, planted }) => ageOf({ planted: planted ?? soon }, last) >= TREES[tree ?? 'hazel'].first && !(now && state.hunted.includes(id))).length;
+}
+/** Whether that is still to be had from so many blocks. Every winter before the last one may do as well, and no trees are older in it. */
+const bears = (many: number) => (state: GameState): boolean => bore(state) && bearers(state) >= many;
+>>>>>>> origin/main
 const bore = ({ firstTruffle }: GameState): boolean => firstTruffle !== null;
 const borrowed = ({ years }: GameState): number => years.at(-1)?.borrowed ?? 0;
 const winter = ({ season }: GameState): boolean => seasonOf(season) === 'winter';
@@ -71,19 +89,32 @@ export const RULES: Readonly<Record<WishId, Rule>> = {
     for (const kind of ['hazel', 'oak'] as const) for (const block of oldest(planted(state).filter(({ tree }) => tree === kind), ({ known }) => known.mating?.at).slice(0, 1)) block.known.mating = { value: Math.round(block.mating), at: state.season };
     return 'wishBoth';
   } },
+<<<<<<< HEAD
   named: { who: 'ferris', can: bore, of: 1, have: (state) => Number(given(state).some(({ id }) => id === state.ferris)), thanks: (state) => {
+=======
+  named: { who: 'ferris', can: (state) => bears(1)(state) && (state.season < lastSeasonOf(state.place) || (state.blocks[state.ferris ?? -1]?.tree !== null && !state.hunted.includes(state.ferris ?? -1))), of: 1, have: (state) => Number(given(state).some(({ id }) => id === state.ferris)), thanks: (state) => {
+>>>>>>> origin/main
     // He is right where nothing that was searched this winter gave more. What still lies elsewhere nobody knows, and so nobody says.
     const all = given(state), his = all.find(({ id }) => id === state.ferris)?.kg ?? 0, right = his > 0 && all.every(({ kg }) => kg <= his);
     if (right) fame(state);
     return right ? 'wishNamed' : 'wishNamedWrong';
   } },
+<<<<<<< HEAD
   best: { who: 'ferris', can: bore, of: 1, have: counted, thanks: (state) => { pays(state, 'A truffle for Ferris to smell'); return 'wishBest'; } },
+=======
+  best: { who: 'ferris', can: bears(1), of: 1, have: counted, thanks: (state) => { pays(state, 'A truffle for Ferris to smell'); return 'wishBest'; } },
+>>>>>>> origin/main
   play: { who: 'dog', can: (state, wish) => state.dog !== null && inOneYear(state, wish?.count ?? 0, 3), asks: ({ dog }) => dog !== null && NATURE[dog.name].trust - dog.bond > 0.01, of: 3, have: ({ dog }, { count }) => count + Number(dog?.played === true),
     thanks: ({ dog }) => { const before = dog?.bond ?? 0; if (dog !== null) befriend(dog, WISH.trust); return (dog?.bond ?? 0) > before ? 'wishPlay' : 'wishPlayFull'; } },
   // Where the ground is sweet by itself, nobody has to lime.
   again: { who: 'mags', can: ({ place, blocks }) => PLACES[place].ground.ph < GROUND.full || blocks.some(({ doses }) => doses > 0), of: 1, have: counted, thanks: () => 'wishAgain' },
+<<<<<<< HEAD
   noRake: { who: 'mags', can: bore, of: 1, atYearsEnd: true, have: (state) => { const all = given(state); return Number(winter(state) && all.length > 0 && all.every(({ way }) => way !== 'rake')); }, thanks: () => 'wishNoRake' },
   three: { who: 'mags', can: bore, of: 3, have: (state) => given(state).filter(({ kg }) => kg > 0).length, thanks: () => 'wishThree' },
+=======
+  noRake: { who: 'mags', can: bears(1), of: 1, atYearsEnd: true, have: (state) => { const all = given(state); return Number(winter(state) && all.length > 0 && all.every(({ way }) => way !== 'rake')); }, thanks: () => 'wishNoRake' },
+  three: { who: 'mags', can: bears(3), of: 3, have: (state) => given(state).filter(({ kg }) => kg > 0).length, thanks: () => 'wishThree' },
+>>>>>>> origin/main
 };
 /** How far it has come, and never further than it has to. */
 export const haveOf = (state: GameState, wish: Wish): number => Math.min(RULES[wish.id].of, RULES[wish.id].have(state, wish));
