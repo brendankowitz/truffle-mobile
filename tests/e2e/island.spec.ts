@@ -71,6 +71,10 @@ test('is played to its end with keys alone, and shows its best', async ({ page, 
   const { island } = await kept(page); expect(island).toMatchObject({ evening: null, evenings: 1 }); expect(island.best).toBeGreaterThan(5);
   await expect(page.getByRole('dialog')).toContainText('Your evening'); await expect(page.getByRole('dialog')).toContainText(`Your best: ${String(island.best)} of 9`);
 });
+test('has a name on both baskets for whoever has them read out, on a narrow phone and a wide one', async ({ page, tried }) => {
+  await open(page, tried, false); await arrive(page); await tap(page, 'read');
+  for (const width of [320, 390]) { await page.setViewportSize({ width, height: 700 }); await expect(page.getByRole('group', { name: 'Baskets' })).toMatchAriaSnapshot('- group "Baskets": You 0 Ferris 0'); }
+});
 test('keeps the title of a field off the baskets with large text on a narrow phone, in every field, also once that is done', async ({ page, tried }) => {
   await page.setViewportSize({ width: 320, height: 568 }); await open(page, tried, true); await arrive(page);
   /** How far the ink of the title and the line below it ends before the baskets, at the narrowest of these widths. */

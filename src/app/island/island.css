@@ -13,7 +13,8 @@
 /* On the narrowest phones the title has the room of that word, which is still read aloud. The other basket has a face. */
 @media (max-width: 374px) { .head.isle .baskets span:first-child small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 .head.isle .face { width: 40px; height: 40px; }
-.head.isle .baskets span:has(.face) small { display: none; }
+/* He has a face there. His name is still read aloud. */
+.head.isle .baskets span:has(.face) small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .sheet.isle .baskets { justify-content: center; gap: 30px; }
 .head.isle .ask { min-width: 44px; padding: 0 !important; }
 .head.isle .look { flex-basis: 100%; margin: 0; padding-top: 4px; border-top: 1.5px solid var(--shade); font-weight: 700; }
