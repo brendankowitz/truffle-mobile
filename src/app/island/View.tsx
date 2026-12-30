@@ -51,9 +51,9 @@ function Field({ game, on }: Props): ReactElement | null {
   const top = useRef<HTMLDivElement>(null), bottom = useRef<HTMLDivElement>(null), next = useRef<HTMLButtonElement>(null), { evening, seen: now, up, chosen, page, waiting, mine, his } = on, covered = up !== null || page !== null, over = now?.over === true;
   useRoom(game, top, bottom, true);
   useSlipsWhen(over ? 'over' : 'on');
-  // Whoever goes by keys lands on what is to be done next, once a page or the lift is gone.
-  const was = useRef(covered);
-  useLayoutEffect(() => { const { activeElement: at } = document; if (was.current && !covered && (at === null || at === document.body)) next.current?.focus({ preventScroll: true }); was.current = covered; }, [covered]);
+  // Whoever goes by keys lands on what is to be done next, once a page or the lift is gone, or the button to dig because the field is over.
+  const was = useRef({ covered, over });
+  useLayoutEffect(() => { const { activeElement: at } = document; if (!covered && (was.current.covered || (over && !was.current.over)) && (at === null || at === document.body)) next.current?.focus({ preventScroll: true }); was.current = { covered, over }; }, [covered, over]);
   if (evening === null || now === null) return null;
   const field = fieldOf(evening), digs = ISLAND.digs - (evening.digs.at(-1)?.length ?? 0), told = toldOf({ mine, his, waiting, now, field }), patch = chosen === null ? null : patchOf(now, chosen, field), dug = chosen !== null && now.holes.some(({ at }) => at === chosen);
   return (

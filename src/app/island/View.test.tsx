@@ -1,5 +1,5 @@
 /** The evening on the island as it is played, from the title and back to it, with an orchard beside it. */
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BLOCKS } from '@game/content';
 import { newDog } from '@game/cards';
@@ -103,6 +103,13 @@ describe('a field', () => {
     const { kept, pass } = await walk(on(5)); expect(screen.queryByTestId('look')).toBeNull(); tap('how'); expect(screen.getByRole('dialog')).not.toHaveTextContent('puffins'); tap('read');
     for (let turn = 0; turn < 6; turn += 1) { digAt(bare(evening(kept))); pass(2); } expect(screen.getByTestId('told')).toHaveTextContent('Thick lines lead to a ring next door'); tap('next'); expect(screen.getByRole('dialog')).toHaveTextContent(/^Field 2 of 3Three puffins/); tap('read');
     expect(screen.getByTestId('look')).toHaveTextContent(`The puffins look ${{ left: 'left', middle: 'straight ahead', right: 'right' }[seen(evening(kept)).puffins ?? 'left']}`); tap('how'); expect(screen.getByRole('dialog')).toHaveTextContent('They look left or right if');
+  });
+  it('hands the keys on to the next button when the field is over, whether Ferris has dug by himself or was skipped, and takes them from nowhere else', async () => {
+    for (const how of ['skip', 'wait', 'elsewhere'] as const) {
+      const { kept, pass } = await walk(on(5)); for (let turn = 0; turn < 5; turn += 1) { digAt(bare(evening(kept))); pass(2); } digAt(bare(evening(kept))); expect(screen.queryByTestId('next')).toBeNull();
+      const held = screen.getByTestId(how === 'elsewhere' ? 'leave' : 'dig'); act(() => { held.focus(); }); if (how === 'skip') tap('dig'); else pass(2);
+      expect(screen.getByTestId(how === 'elsewhere' ? 'leave' : 'next'), how).toHaveFocus(); cleanup();
+    }
   });
   it('goes by keys: one stop for all patches, and the arrows from one to the next', async () => {
     await walk(on(5)); expect(FREE.filter((at) => screen.getByTestId(`patch-${at}`).tabIndex === 0)).toEqual([0]); const at = (id: number): HTMLElement => screen.getByTestId(`patch-${id}`); act(() => { at(0).focus(); });
