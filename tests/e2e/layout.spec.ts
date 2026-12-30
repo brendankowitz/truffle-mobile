@@ -813,6 +813,11 @@ for (const large of [false, true]) for (const size of NARROW) test(`the wishes l
   for (const { x, y, up } of await placesOf(page, Array.from({ length: BLOCKS }, (_, id) => id))) { const aside = Math.max(0, x - box.x - box.width), over = y - up + aside * (HALF.h / HALF.w); expect(over, 'a block under it').toBeGreaterThan(box.y + box.height); }
   await tap(page, 'wishes'); await settled(page); expect(await faults(page)).toEqual([]); await expect(page.getByTestId('wish-play')).toContainText('1 of 3 so far.'); await tap(page, 'farm-back'); await expect(tag).toHaveText('Wishes1 of 3');
 });
+for (const size of NARROW) test(`the longest wishes fit with large text, also where the good name is at its best: ${size.width}x${size.height}`, async ({ page }) => {
+  const run = at('young'); run.reputation = 10; run.wishes = { open: [{ id: 'savings', since: 0, count: 0 }, { id: 'named', since: 0, count: 0 }], done: [], half: false };
+  await page.setViewportSize(size); await goOn(page, run, { settings: { ...newProfile().settings, large: true } }); await tap(page, 'wishes'); await settled(page); expect(await faults(page)).toEqual([]);
+  await expect(page.getByTestId('wish-savings')).toContainText('Thanks: a good word. Your reputation is at its best already.'); await tap(page, 'farm-back');
+});
 // The header has a line more there, for the outlook.
 for (const large of [false, true]) for (const size of NARROW) test(`the wishes lie clear of the header where water is bought, and promise no weather: ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
   await page.setViewportSize(size);
