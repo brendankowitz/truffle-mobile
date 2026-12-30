@@ -90,9 +90,9 @@ export function LastBox({ game, state, more }: Props & { readonly more: boolean 
 export function AfterWinter({ state }: { readonly state: GameState }): ReactElement | null {
   const winter = winterNow(state), gone = state.box?.gone ?? null;
   if (SOUTH === null || winter === null) return null;
-  const { AFTER } = SOUTH, { flights, money } = winter, tenth = (kg: number): number => Math.round(kg * 10) / 10;
-  // The parts are told to a tenth, and the sum is that of what is told. What flew is never rounded up to a star.
-  const all = ([[AFTER.flown, Math.floor(winter.flown * 10 + 1e-6) / 10], [AFTER.home, tenth(winter.home)], [AFTER.lost, tenth(winter.lost)], [AFTER.soft, tenth(winter.soft)], [AFTER.beside, tenth(winter.beside)]] as const).filter(([, kg]) => kg > 0), parts = all.length === 0 ? [] : [[AFTER.dug, tenth(all.reduce((sum, [, kg]) => sum + kg, 0))] as const, ...all];
+  const { AFTER } = SOUTH, { flights, money } = winter;
+  // The parts are told as they are everywhere, and the sum is that of what is told.
+  const all = ([[AFTER.flown, winter.flown], [AFTER.home, winter.home], [AFTER.lost, winter.lost], [AFTER.soft, winter.soft], [AFTER.beside, winter.beside]] as const).map(([line, kg]) => [line, Number(kilos(kg))] as const).filter(([, kg]) => kg > 0), parts = all.length === 0 ? [] : [[AFTER.dug, Math.round(all.reduce((sum, [, kg]) => sum + kg, 0) * 10) / 10] as const, ...all];
   return (
     <div data-testid="winter">
       {gone !== null && gone.why === 'ended' && winter.flown + winter.home > 0 && <p>{goneWords(SOUTH, state, gone)}</p>}

@@ -1,6 +1,6 @@
 /** The screens of an orchard that flies its truffle out and stands beside a forest, with the gate and the words that the published game does not have yet. */
 import '@testing-library/jest-dom/vitest';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { flownBy, keptOf, takesOf } from '@game/box';
 import { yearOf } from '@game/content';
@@ -62,6 +62,9 @@ it('takes a harvest to its end only when asked twice', async () => {
   const { game, state } = await at(south((s) => s.phase === 'work' && s.crop !== null && (s.box?.kg ?? 0) > 0 && s.labour > 0)), { cash } = state;
   act(() => { game.weigh(true); }); wait(); expect(sheet()).toHaveAccessibleName(FLOWN.end.name); tap('keep'); expect(state.cash).toBe(cash); expect(state.crop).not.toBeNull();
   act(() => { game.weigh(true); }); wait(); tap('sell'); expect(state.sold).toBe(true); expect(state.box?.kg).toBe(0);
+});
+it('gives the same weight in the header and on the page of the evening', async () => {
+  for (const kg of [1.36, 1.34, 9.96, 12.4]) { const run = south((s) => s.phase === 'evening' && s.season % 4 === 3 && s.box?.winters.length === 1); Object.assign(run.box?.winters[0] ?? {}, { flown: kg }); await at(run); expect(screen.getByTestId('winter')).toHaveTextContent(`Flown ${kilos(kg)} kg.`); expect(screen.getAllByTestId('flown').at(-1)).toHaveTextContent(`${kilos(kg)} of 100 kg flown`); cleanup(); }
 });
 it('tells after a winter where all of it went, and the parts make up the whole', async () => {
   await at(south((s) => s.phase === 'evening' && s.season % 4 === 3 && (s.box?.winters.at(-1)?.flights ?? 0) > 0 && (s.box?.winters.at(-1)?.lost ?? 0) > 0.1));
