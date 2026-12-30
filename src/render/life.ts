@@ -2,7 +2,7 @@
  * Everything on the picture of the orchard that moves by itself: the sun, clouds, gusts, a butterfly, and the companion on its own.
  * It has a clock and chances of its own. It never touches a run, and tells nothing that the player does not see already.
  */
-import { seasonOf, type Companion, type Season } from '@game/content';
+import { seasonOf, type Companion, type PlaceId, type Season } from '@game/content';
 import { mixSeed } from '@game/rng';
 import type { GameState } from '@game/state';
 import { airOf, bitsAt, butterflyAt, cloudsAt, leanAt, squallAt, stormLeanAt, windOf, type Bit, type Butterfly, type Cloud } from './air';
@@ -46,7 +46,7 @@ export class Life {
   /** How much of a storm there is in the air, from 0 to 1. */
   #storm = 0;
   /** The seed is for looks alone, and must not come from a run. Whatever it is, a whole number is made of it, or the same animal would always come first. */
-  constructor(seed: number) { const whole = Math.floor(Math.abs(seed) < 1 ? Math.abs(seed) * 2 ** 31 : Math.abs(seed)); this.#seed = whole; this.#stroll = new Stroll(mixSeed(whole, 9)); }
+  constructor(seed: number, place?: PlaceId) { const whole = Math.floor(Math.abs(seed) < 1 ? Math.abs(seed) * 2 ** 31 : Math.abs(seed)); this.#seed = whole; this.#stroll = new Stroll(mixSeed(whole, 9), place); }
   /** For a hunt, or any other picture in front: the companion is not found where it was. */
   away(): void { this.#stroll.leave(); }
   /** What there is to be seen after so many seconds more. A page that is hidden asks for nothing, so nothing goes on there. */

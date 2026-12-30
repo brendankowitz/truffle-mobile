@@ -2,7 +2,7 @@
 
 Its pictures are called manjimup-<name>, by the name of Gisborne's that each of them stands for; the slab, the blocks and
 the buildings have the same places. docs/plans/looks.md tells what the look goes back to.
-Usage: manjimup.py <out dir> <land:season | sky:season | strip | tile:scorched | tile:after | tree:hazel-1 ... tree:oak-3 | box:empty | box:half | box:full | box:shut | evening> ...
+Usage: manjimup.py <out dir> <land:season | sky:season | strip | tile:scorched | tile:after | tree:hazel-1 ... tree:oak-3 | box:empty | box:half | box:full | box:shut | crate:empty ... crate:shut | evening> ...
 """
 import math, os, random, sys
 from press import *
@@ -158,6 +158,9 @@ def carton(state, r):
     out.append(box((a * 2 + .04, b * 1.5, .10), (.02, b + .16, .31), '#e6e6df', rot=(1.15, 0, 0))); return out
 def crate(out, name):
     reset(); stage(92, 84, 44, 58, px=50, elev=math.radians(36), azim=62, sun=(-1, .7, 2.2)); carton({'empty': 2, 'half': 6, 'full': 13, 'shut': None}[name], random.Random(3)); pull(f'{out}/manjimup-box-{name}.png', 92, 84, spp=40, seed=3, pitch=6, outline=2, shadow=.4)
+def small(out, name):
+    """The same box as it stands on the land. Its own picture, as the large one loses its outline when it is drawn so small."""
+    reset(); stage(36, 34, 17, 24, px=19, elev=math.radians(36), azim=62, sun=(-1, .7, 2.2)); carton({'empty': 0, 'half': 6, 'full': 13, 'shut': None}[name], random.Random(3)); pull(f'{out}/manjimup-crate-{name}.png', 36, 34, spp=60, seed=3, pitch=6, outline=2, shadow=.4)
 
 def evening(out):
     """The evening after the fire. Rain cloud, no sun, no flame: brown rows, green rows, the shed and the forest that still stand. Only a band of this picture is seen, from 286 to 595."""
@@ -239,4 +242,4 @@ def fence(out):
 
 if __name__ == '__main__':
     out = sys.argv[1]
-    for name in sys.argv[2:]: kind, _, rest = name.partition(':'); (lambda make: make(out, rest) if rest else make(out))({'land': land, 'sky': sky, 'strip': strip, 'tile': tile, 'tree': tree, 'box': crate, 'evening': evening, 'fence': fence}[kind])
+    for name in sys.argv[2:]: kind, _, rest = name.partition(':'); (lambda make: make(out, rest) if rest else make(out))({'land': land, 'sky': sky, 'strip': strip, 'tile': tile, 'tree': tree, 'box': crate, 'crate': small, 'evening': evening, 'fence': fence}[kind])

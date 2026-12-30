@@ -4,7 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { PLACE_IDS, PLACES, SEASONS, type PlaceId } from '@game/content';
 import { Art } from './art';
 import { Shelf } from './shelf';
-import { cardOf, pictureOf, urlOf } from './urls';
+import { boxOf, cardOf, HALF_FULL, pictureOf, urlOf } from './urls';
 import { FRAMES } from './framed';
 
 // No place has pictures of its own yet. A place that is called "sky" would have: its "summer" is `sky-summer`.
@@ -56,6 +56,11 @@ it('names no place in the game that nobody can come to', () => {
   expect(files).toEqual(expect.arrayContaining([...waits, ...names])); expect(files.filter((name) => ![...waits, ...keeps].includes(name) && /^(?:import|export) (?!type\b)[^;]*from '[^']*\/island'|import\('[^']*\/island'\)/im.test(read(name)))).toEqual([]);
   expect(read('render/apart.ts')).toMatch(/export const ISLAND: .* = null;/);
   // Its rules are there, and the tables that go by place have a row for it. No panel names it.
-  const rows = ['game/content.ts', 'progress/profile.ts', 'render/rain.ts', 'story/places.ts']; expect(files.filter((name) => !waits.includes(name) && /manjimup/i.test(read(name))).sort()).toEqual(rows);
+  const rows = ['game/content.ts', 'progress/profile.ts', 'render/rain.ts', 'render/stroll.ts', 'story/places.ts']; expect(files.filter((name) => !waits.includes(name) && /manjimup/i.test(read(name))).sort()).toEqual(rows);
   expect(files.length).toBeGreaterThan(60); expect(files.filter((name) => !waits.includes(name) && /karri|sterling vance|kangaroo|quenda|smells of cabbage/i.test(read(name)))).toEqual([]); expect(files.filter((name) => !names.includes(name) && /puffin/i.test(read(name)))).toEqual([]);
+});
+it('shows how full the box is, and shut once it has flown and nothing new is in it', () => {
+  const gone = { flew: true, why: 'sent', kg: 5, arrives: 5 } as const;
+  expect([0, 0.1, HALF_FULL, HALF_FULL + 0.1, 40].map((kg) => boxOf({ kg, gone: null }))).toEqual(['empty', 'half', 'half', 'full', 'full']);
+  expect([boxOf({ kg: 0, gone }), boxOf({ kg: 1, gone }), boxOf({ kg: 0, gone: { ...gone, flew: false } })]).toEqual(['shut', 'half', 'empty']);
 });
