@@ -1,57 +1,9 @@
-/** The fourth orchard as `ORCHARDS=all` makes it, from a build of its own: what has to be seen at one glance, on the smallest screen with large text too, and by keys alone. */
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { expect, test as base, type Page } from '@playwright/test';
-import { build } from 'vite';
-import { newGame } from '@game/newGame';
+/** The fourth orchard: what has to be seen at one glance, on the smallest screen with large text too, and by keys alone. */
+import { expect } from '@playwright/test';
 import type { GameState } from '@game/state';
-import { apply, canHunt } from '@game/step';
-import { newProfile, withRun, type Profile } from '@progress/profile';
-import { awake, tap } from './playing';
-import { KEY } from './saves';
+import { tap } from './playing';
+import { open, reach, saved, test } from './southern';
 
-const TYPES: Readonly<Record<string, string>> = { html: 'text/html', js: 'text/javascript', css: 'text/css', webp: 'image/webp', woff2: 'font/woff2', webmanifest: 'application/manifest+json' };
-const test = base.extend<object, { all: string }>({
-  // Built once for each worker, in a folder of its own.
-  // eslint-disable-next-line no-empty-pattern -- Playwright asks for the braces.
-  all: [async ({}, use, info) => {
-    const dir = join(info.project.outputDir, `all-${info.workerIndex}`), kept = process.env['ORCHARDS']; process.env['ORCHARDS'] = 'all';
-    try { await build({ mode: 'production', logLevel: 'silent', build: { outDir: dir, emptyOutDir: true } }); } finally { if (kept === undefined) delete process.env['ORCHARDS']; else process.env['ORCHARDS'] = kept; }
-    await use(dir);
-  }, { scope: 'worker', timeout: 180_000 }],
-});
-
-/** The first orchard that comes to that, where nobody does more than go on and dig. */
-function reach(wanted: (state: GameState) => boolean): GameState {
-  for (let seed = 1; seed < 300; seed += 1) {
-    const state = newGame(seed, undefined, 'manjimup');
-    for (let i = 0; i < 900 && state.phase !== 'over'; i += 1) {
-      if (wanted(state)) return state;
-      switch (state.phase) {
-        case 'event': if (state.event?.step === 'ask') for (const choice of [1, 0, 2]) apply(state, { type: 'answer', choice }); else apply(state, state.event?.step === 'told' ? { type: 'guess', label: 'true' } : { type: 'goOn' }); break;
-        case 'hunt': apply(state, { type: 'hunted', result: { found: 5, of: 5, quality: 1.1 } }); break;
-        case 'box': apply(state, { type: 'fly', now: false }); break;
-        case 'evening': apply(state, { type: 'card', pick: 0 }); break;
-        case 'lifeline': apply(state, { type: 'lifeline', way: 'coop' }); break;
-        case 'won': apply(state, { type: 'stay' }); break;
-        default: {
-          if (state.season % 4 === 2) apply(state, { type: 'sign', kg: 5 });
-          const block = state.blocks.find((one) => canHunt(state, one))?.id, { labour } = state;
-          if (block !== undefined) apply(state, { type: 'harvest', way: state.cash > 5_000 ? 'hire' : 'rake', block });
-          if (state.labour === labour) apply(state, { type: 'end' });
-        }
-      }
-    }
-  }
-  throw new Error('No orchard comes to that any more');
-}
-async function open(page: Page, dir: string, run: GameState, large: boolean): Promise<void> {
-  await page.route((url) => url.port === '4173', async (route) => { const name = new URL(route.request().url()).pathname.slice(1) || 'index.html'; try { await route.fulfill({ body: readFileSync(join(dir, name)), contentType: TYPES[name.split('.').at(-1) ?? ''] ?? 'application/octet-stream' }); } catch { await route.fulfill({ status: 404 }); } });
-  const fresh = newProfile(), text = JSON.stringify({ ...withRun({ ...fresh, place: 'manjimup' }, run), orchards: 1, settings: { ...fresh.settings, large, sound: false, calm: true } } satisfies Profile);
-  await page.addInitScript(([key, save]) => { if (localStorage.getItem(key) === null) localStorage.setItem(key, save); }, [KEY, text] as const);
-  await page.goto('/'); await tap(page, 'continue'); await awake(page);
-}
-const saved = async (page: Page): Promise<GameState> => (JSON.parse(await page.evaluate((key) => localStorage.getItem(key) ?? '', KEY)) as Profile).runs.manjimup as GameState;
 /** A question with all that it can have to say: the promise, the sums at their longest, and either how it works or what a week has cost. */
 function fullest(first: boolean): GameState {
   const run = reach((s) => s.phase === 'box' && s.box !== null && (first ? s.box.winters.every(({ lost }) => lost === 0) : s.box.was > 0)), { box } = run;

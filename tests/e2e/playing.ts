@@ -73,7 +73,7 @@ export async function pick(page: Page, card = 0): Promise<void> {
  * Leaves a morning to the dog. One may sit at once, and even dig before anybody has said a word: then there is no leaving it
  * to the dog until that truffle is up. Each look taps once, and no sooner than a tap that is meant.
  */
-async function morning(page: Page): Promise<void> {
+export async function morning(page: Page): Promise<void> {
   const praise = page.getByTestId('praise'), lifting = page.getByTestId('lift'), done = page.getByTestId('done');
   await expect(async () => {
     if (await lifting.count() > 0) await lift(page);
