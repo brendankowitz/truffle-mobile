@@ -129,6 +129,8 @@ Three checks guard the first layer. ESLint refuses imports from every other laye
 | `src/app/alive.ts`, `life.ts` | Portraits that move, see "The portraits" |
 | `src/app/slips.ts`, `pull.ts` | What counts as a tap, and as a gentle pull |
 | `src/render/Stage.ts` | The one canvas |
+| `src/render/signs.ts` | Flies and the outline of a patch, for the orchard and the island |
+| `src/render/apart.ts` | The way to what nobody can come to yet. See "The island that smells of cabbage" |
 | `src/render/Orchard.ts`, `Morning.ts` | The two pictures it shows: the orchard, and the hunt |
 | `src/render/life.ts` | What moves over the orchard by itself, see "The living orchard" |
 | `src/render/art.ts`, `shelf.ts` | Which pictures are loaded, and when they go again |
@@ -458,6 +460,33 @@ Three simple players hunted the first 1,000 days, in `tests/balance/daily.ts`:
 | Knows where they lie | | 15 | 100% | 100%, 100% | 23 s |
 
 Reading the dog is worth 7 to 14 points on average in the same rows. How the field is walked is worth more than that. These are scripts, and how a person fares is not measured.
+
+### The island that smells of cabbage
+
+`src/game/island.ts` holds the rules of one evening: three fields, three truffles in each, six digs for you and six for Ferris. No orchard has a part in it, and nobody can go there yet. The plan is in `docs/plans/orchards.md`.
+
+`src/render/Island.ts` is the picture of it, and draws only what `seen` tells. It is no `Orchard`: it has its own pictures, and `Stage` puts it over the orchard as it does a hunt. Only the flies, the steam and the breath of whoever lies beside the pot move. Where nothing may move, every clue is still there.
+
+**The game that is published has nothing of it**, no picture and no name. `ISLAND=yes npm run dev`, or `build`, puts it in, by changing `src/render/apart.ts` on its way into the page. `tests/lint/apart.test.ts` builds the game both ways and searches it. So nothing outside `src/render/Island.ts` may import `src/game/island.ts` but for types, and what is seen from outside, such as the methods of `Stage`, may not be called after the island.
+
+- **An evening is a seed and the player's digs,** each with whether its truffle tore. That is null until the truffle is out, and before that Ferris has no turn, nobody can dig or go on, and nothing is over or told. So whoever leaves while it is being lifted has to lift it again. The fields, the signs and Ferris's digs all follow from that. So nothing changes by leaving and coming back, and a dig that is saved before Ferris's turn is shown has his turn in it.
+- **What is drawn or said comes from `seen`.** It holds the signs and the holes, and never where a truffle lies. `answerOf` tells that once the field is over.
+- **A ring stays in the grass when its truffle is out,** and the flies leave with theirs. If both left, the puffins would hardly add anything.
+- **A torn truffle counts,** and gives a level evening to Ferris. It turns no other.
+- **Ferris digs at random,** in any patch without a hole. If he went by the rings, he would beat nearly everybody who is new to it and still almost nobody who reads the signs.
+- **One evening is pinned** in `island.test.ts`. If its figures change, evenings that were saved have to begin again.
+
+These players went there 10,000 times, in `tests/balance/island.ts`, and tore nothing. The last one went 1,000 times:
+
+| Player | Finds, of 9 | Ferris | Won | Level | Lost | All nine |
+|---|---|---|---|---|---|---|
+| Digs anywhere | 2.7 | 2.7 | 41% | 18% | 42% | 0% |
+| Digs in the ring itself, or under the flies | 3.6 | 2.4 | 62% | 15% | 23% | 0% |
+| Knows what a ring says, and forgets the wind | 5.6 | 1.9 | 92% | 4% | 4% | 1% |
+| Hasty on the first field, then reads rings and wind | 6.3 | 1.4 | 98% | 1% | 1% | 2% |
+| Reads rings and wind, and never looks at the puffins | 7.7 | 0.9 | 99.9% | 0.1% | 0% | 22% |
+| Reads all three signs, by rule of thumb | 8.1 | 0.7 | 100% | 0% | 0% | 36% |
+| Works out every way in which they may lie | 8.4 | 0.6 | 100% | 0% | 0% | 52% |
 
 ### Versions
 

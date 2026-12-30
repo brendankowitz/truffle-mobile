@@ -1,7 +1,7 @@
 /** The baked pictures: where they are, and how to place them. */
 import { Rectangle, Sprite, Texture } from 'pixi.js';
 import type { Companion, PlaceId } from '@game/content';
-import { FRAMES, kindOf } from './framed';
+import { FRAMES, kindOf, type Kind } from './framed';
 import { Shelf } from './shelf';
 import { give, take } from './store';
 import { pictureOf, urlOf } from './urls';
@@ -17,6 +17,14 @@ const FIRST = Object.keys(FRAMES).filter((name) => /^(land|fence|irrigation|tile
 const ownOf = (place: PlaceId): string[] => Object.keys(FRAMES).filter((name) => name.startsWith(`${place}-`)).map((name) => name.slice(place.length + 1)).filter((name) => /^(tile-old|tile-dry|tile-straw|pond|old-)/.test(name));
 const ROWS = Object.keys(FRAMES).filter((name) => name.startsWith('hunt'));
 const huntOf = (who: DogName): string[] => [...ROWS, ...(Object.keys(DOG_FRAMES) as Mood[]).map((mood) => `dog-${who}-${mood}`)];
+
+/** Puts a picture on a sprite so that the picture's own point lies at (0, 0), whatever was trimmed off it. */
+export function lay(sprite: Sprite, texture: Texture, [left, top]: readonly number[], { fine, x, y }: Kind): Sprite {
+  sprite.texture = texture;
+  sprite.anchor.set((x * fine - (left ?? 0)) / texture.width, (y * fine - (top ?? 0)) / texture.height);
+  sprite.scale.set(1 / fine);
+  return sprite;
+}
 
 export class Art {
   /** The sky of the season, and the walking sheet of whoever lives here. */
@@ -99,11 +107,7 @@ export class Art {
   /** A sprite whose own point lies at (0, 0). */
   sprite(name: string): Sprite { return this.dress(new Sprite(), name); }
   dress(sprite: Sprite, name: string): Sprite {
-    const texture = this.texture(name), [left, top] = this.#frame(name), { fine, x, y } = kindOf(name);
-    sprite.texture = texture;
-    sprite.anchor.set((x * fine - left) / texture.width, (y * fine - top) / texture.height);
-    sprite.scale.set(1 / fine);
-    return sprite;
+    return lay(sprite, this.texture(name), this.#frame(name), kindOf(name));
   }
   dog(who: DogName, mood: Mood, heading: number, frame: number): Texture {
     const row = ((Math.round(heading) % HEADINGS) + HEADINGS) % HEADINGS, column = frame % DOG_FRAMES[mood], key = `${who}-${mood}-${row}-${column}`, sheet = this.texture(`dog-${who}-${mood}`);
