@@ -1,11 +1,7 @@
 /** Each wish by itself: what counts for it, what it brings, and that nothing hidden shows in it. */
 import { describe, expect, it } from 'vitest';
 import { newDog } from './cards';
-<<<<<<< HEAD
-import { PLACE_IDS, WISH, WISH_IDS, type WishId } from './content';
-=======
 import { lastSeasonOf, PLACE_IDS, WISH, WISH_IDS, type WishId } from './content';
->>>>>>> origin/main
 import { newGame } from './newGame';
 import { isRun } from './saved';
 import type { Block, GameState } from './state';
@@ -162,8 +158,6 @@ it('are done for certain only where nothing can undo them', () => {
   const soil = asked('soil', 21); apply(soil, { type: 'job', job: 'soil', blocks: [1, 2, 3] }); expect(sure(soil)).toEqual([true]); apply(soil, { type: 'job', job: 'clear', blocks: [1, 2, 3] }); expect(sure(soil)).toEqual([true]);
   expect(met(asked('savings', 23))).toEqual([false]);
 });
-<<<<<<< HEAD
-=======
 it('make way in the last years where no winter is left in which the trees could do it', () => {
   const LAST = lastSeasonOf('gisborne'), all = ['three', 'best', 'noRake', 'named'] as const, stays = (season: number, change: (state: GameState) => void): readonly WishId[] => all.filter((id) => { const state = asked(id, season); change(state); wishesOpen(state); return ids(state).includes(id); });
   const trees = (state: GameState, many: number, planted: number, tree: 'hazel' | 'oak' = 'hazel'): void => { for (const one of state.blocks) Object.assign(one, one.id < many ? { tree, planted } : { tree: null, stock: null, planted: null }); };
@@ -177,7 +171,6 @@ it('make way in the last years where no winter is left in which the trees could 
   expect(stays(LAST, (state) => { trees(state, 3, 2); state.ferris = 1; state.hunted = [1]; })).toEqual(['best', 'noRake']); expect(stays(LAST, (state) => { trees(state, 3, 2); state.ferris = null; })).toEqual([]);
   expect(stays(LAST - 4, (state) => { trees(state, 3, 2); state.ferris = 9; })).toEqual(all);
 });
->>>>>>> origin/main
 it('are asked for once in a run, also those that made way', () => {
   for (let seed = 1; seed <= 40; seed += 1) {
     const state = asked('jar', 4, { seed }); for (const one of state.blocks) one.tree = null; state.farm.jars = 0; wishesOpen(state); expect(state.wishes.gone).toEqual(['jar']);
