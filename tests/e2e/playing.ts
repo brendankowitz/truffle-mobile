@@ -212,6 +212,6 @@ export async function lead(page: Page, spot: Spot): Promise<void> {
 /** Turns the row of the gates to its last card, one after the other. */
 export async function toIsland(page: Page): Promise<void> {
   await expect(page.getByTestId('start')).toBeEnabled({ timeout: 30_000 }); await page.getByRole('radio', { checked: true }).focus();
-  for (const at of [1, 2, 3]) { await page.keyboard.press('ArrowRight'); await expect(page.getByRole('radio').nth(at)).toHaveAttribute('aria-checked', 'true'); }
+  for (let at = 1, all = await page.getByRole('radio').count(); at < all; at += 1) { await page.keyboard.press('ArrowRight'); await expect(page.getByRole('radio').nth(at)).toHaveAttribute('aria-checked', 'true'); }
   await expect(page.getByTestId('place-cabbage')).toHaveAttribute('aria-checked', 'true');
 }
