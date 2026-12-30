@@ -20,6 +20,8 @@ export interface Look {
   /** The season of that picture, for the sky to go by. */
   readonly season: Season | null;
   readonly below: boolean;
+  /** Whether the sign at the gate is painted anew. That is so at every place once a truffle has been found at any. */
+  readonly painted: boolean;
   /** The blocks that can be tapped now, or null when all can. */
   readonly open: readonly number[] | null;
   readonly marked: readonly number[];
@@ -38,7 +40,7 @@ export interface Look {
   readonly place: 'work' | 'title' | 'show';
 }
 export interface Spot extends Point { readonly up: number; readonly under: boolean }
-export const PLAIN: Look = { below: false, open: null, marked: [], lime: null, chosen: null, searched: new Map(), focused: null, clues: 'off', evening: false, place: 'work', away: false, season: null };
+export const PLAIN: Look = { below: false, painted: false, open: null, marked: [], lime: null, chosen: null, searched: new Map(), focused: null, clues: 'off', evening: false, place: 'work', away: false, season: null };
 const INK = 0x231b18, PAPER = 0xf4eedd, HAZE = 0xe8d5a8, OCHRE = 0xe0a030, LEAF = 0x4f7a3a;
 
 /** Two drops in three are pale. */
@@ -189,7 +191,7 @@ export class Orchard {
     for (const fence of this.#fence) { fence.visible = state.fence; fence.alpha = look.below ? 0.35 : 1; }
     const laid = hasPipes(state); this.#pond.visible = state.water?.pond === true; if (this.#pond.visible) { this.#art.dress(this.#pond, state.water?.full === true ? 'pond-full' : 'pond-empty'); this.#pond.position.copyFrom(POND); this.#pond.alpha = look.below ? 0.5 : 1; }
     this.#pipes.visible = laid; this.#pipes.alpha = look.below ? 0.5 : 1;
-    this.#art.dress(this.#gate, state.firstTruffle === null ? 'gate-old' : 'gate-new'); this.#gate.scale.set(0.62 / 3);
+    this.#art.dress(this.#gate, look.painted ? 'gate-new' : 'gate-old'); this.#gate.scale.set(0.62 / 3);
     this.#ground(look.below);
     this.#light(moment.sun.tint);
     this.#passing.draw(moment, this.#room, this.#heavens.crest, this.#hunting ? null : (moment.show?.who ?? state.dog?.name ?? null), look.below, seconds);

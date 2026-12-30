@@ -11,7 +11,7 @@ import { closeYear, creditLeft, goalMet, saleOf, seasonCosts, sell, tourPays } f
 import { photograph, visits } from './photo';
 import { storiesEnd, storiesOpen } from './stories';
 import { between, book, clamp, roll, type Block, type GameState, type Offer, type Sky, type Way } from './state';
-import { bid, callTanker, closeWater, openSpring, openSummer, spreadStraw, summerSky } from './water';
+import { bid, callTanker, closeWater, leaveBare, openSpring, openSummer, spreadStraw, summerSky } from './water';
 
 export type Command =
   | { readonly type: 'job'; readonly job: JobId; readonly blocks: readonly number[]; readonly tree?: Tree; readonly stock?: Stock }
@@ -106,6 +106,7 @@ function doJob(state: GameState, job: JobId, ids: readonly number[], tree: Tree,
     else if (job === 'traps') { block.mating += Math.sign(50 - block.mating) * Math.min(10, Math.abs(50 - block.mating)); if (block.known.mating !== null) block.known.mating = { value: Math.round(block.mating), at }; }
     else uproot(block);
   }
+  if (job === 'clear') leaveBare(state);
 }
 function uproot(block: Block): void { block.tree = null; block.stock = null; block.planted = null; block.roots = 0; block.unsoured = 0; block.room = 0; block.rival = 0; block.brule = false; block.flies = false; block.hurt = 0; block.last = null; block.known.roots = null; block.known.rival = null; block.known.mating = null; }
 
@@ -281,7 +282,7 @@ export function apply(state: GameState, command: Command): void {
       event.outcome = answer(state, command.choice); event.choice = command.choice; event.step = 'told';
       // Passing it off sells it as the real thing. Found out, it earns nothing, and it leaves the basket so that the market sheet shows only what is sold.
       if (event.id === 'wrong' && command.choice === 2 && state.crop !== null) { if (event.outcome !== 'caught') state.crop.black += state.crop.rival; state.crop.rival = 0; }
-      if (event.id === 'wrong' && command.choice === 1) for (const block of state.blocks) if (block.rival > 20) uproot(block);
+      if (event.id === 'wrong' && command.choice === 1) { for (const block of state.blocks) if (block.rival > 20) uproot(block); leaveBare(state); }
       return;
     }
     case 'guess': {

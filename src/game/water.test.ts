@@ -7,7 +7,7 @@ import { goalMet } from './money';
 import { newGame } from './newGame';
 import { isRun } from './saved';
 import type { Block, GameState, Offer, Outlook, Water } from './state';
-import { apply, type Command } from './step';
+import { apply, billOf, type Command } from './step';
 import { randomRun } from './testing';
 import { blocksALot, canBid, canCallTanker, canStraw, offerPrice, offerWins, reachOf, strawBill, usualPrice } from './water';
 
@@ -105,6 +105,25 @@ describe('a summer', () => {
   it.each([0, 1])('brings no tanker to whoever parted with the only lot, by answer %d', (choice) => {
     const state = orchard({ outlook: 2, dry: 1 }); apply(state, { type: 'bid', lots: 1, offer: 2 }); next(state); begin(state, 'neighbour'); apply(state, { type: 'answer', choice }); apply(state, { type: 'guess', label: 'true' }); apply(state, { type: 'goOn' });
     expect([state.phase, state.water.lots, canCallTanker(state)]).toEqual(['work', 0, false]); const { cash } = state; apply(state, { type: 'tanker' }); expect([state.cash, state.water.tanker, state.water.watered]).toEqual([cash, false, []]);
+  });
+  it('gives the water of a cleared block to the next one, for no labour, and the tanker still comes for whoever is dry', () => {
+    // Fifteen blocks, ten with water from the pond, three from the tanker, and two with neither.
+    const state = orchard({ outlook: 2, pond: true, full: true }); for (const one of state.blocks.slice(15)) one.tree = null;
+    state.water.bid = { lots: 1, offer: 0, won: false }; next(state); state.season = 25; state.phase = 'work'; state.labour = 5; apply(state, { type: 'tanker' }); expect(state.water.watered).toHaveLength(13);
+    apply(state, { type: 'straw', blocks: state.blocks.filter(({ id, tree }) => tree !== null && !state.water.watered.includes(id)).map(({ id }) => id) }); expect(state.water.straw).toHaveLength(2);
+    const [gone, before] = [state.water.watered.slice(0, 5), state.labour]; apply(state, { type: 'job', job: 'clear', blocks: gone }); expect(before - state.labour).toBe(billOf(state, 'clear', 5).labour);
+    const stand = state.blocks.filter(({ tree }) => tree !== null).map(({ id }) => id); expect(stand).toHaveLength(10); expect([...state.water.watered].sort((a, b) => a - b)).toEqual(stand); expect(state.water.straw).toEqual([]);
+    summer(state, true); expect(state.water.summers.at(-1)).toMatchObject({ watered: 10, straw: 0, thirsty: 0 });
+  });
+  it('waters ten of eleven blocks from a pond, and all ten once one of them is cleared', () => {
+    const state = orchard({ pond: true, full: true }); for (const one of state.blocks.slice(11)) one.tree = null; state.water.bid = { lots: 1, offer: 0, won: false }; next(state);
+    const dry = state.blocks.find(({ id, tree }) => tree !== null && !state.water.watered.includes(id))?.id ?? NaN; expect(state.water.watered).toHaveLength(10);
+    apply(state, { type: 'job', job: 'clear', blocks: state.water.watered.slice(0, 1) }); expect(state.water.watered).toHaveLength(10); expect(state.water.watered).toContain(dry);
+  });
+  it('takes straw off with the trees, and waters nothing after the summer is over', () => {
+    const state = orchard({ pond: true, full: true }); next(state); const [first = NaN] = state.water.watered, straw = state.blocks.filter(({ id }) => !state.water.watered.includes(id)).slice(0, 5).map(({ id }) => id); apply(state, { type: 'straw', blocks: straw }); expect(state.water.straw).toEqual(straw);
+    apply(state, { type: 'job', job: 'clear', blocks: straw.slice(0, 1) }); expect(state.water.straw).toEqual(straw.slice(1)); next(state); expect(state.season).toBe(26);
+    apply(state, { type: 'job', job: 'clear', blocks: [first] }); expect(state.water.watered).toHaveLength(9); expect(state.water.watered).not.toContain(first);
   });
   it('fills a pond by rain or storm only, and empties it', () => {
     const state = orchard({ pond: true }); state.sky = 'fair'; next(state); expect(state.water.full).toBe(false);

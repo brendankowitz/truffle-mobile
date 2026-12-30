@@ -209,6 +209,8 @@ describe('a run', () => {
         phases.add(state.phase);
         const where = at(seed, state, command);
         expect(state.season, where).toBeLessThanOrEqual(43);
+        // Neither water nor straw lies where no tree stands.
+        expect([...(state.water?.watered ?? []), ...(state.water?.straw ?? [])].filter((id) => state.blocks[id]?.tree == null), where).toEqual([]);
         if (state.phase === 'evening') {
           expect(state.cards.filter(isCard), where).toHaveLength(2);
           expect(new Set(state.cards).size, where).toBe(2);

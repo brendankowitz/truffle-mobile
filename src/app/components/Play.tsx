@@ -56,10 +56,11 @@ function Farmstead({ game, state }: Props): ReactElement {
   return (
     <>
       <div className="head" ref={top} inert={covered}>
-        <div className="when"><b>{SEASON_NAMES[seasonOf(state.season)]}</b><small>{yearOf(state.season) === 0 ? (PLACES[state.place].found === null ? 'Prep year' : 'First year') : `Year ${yearOf(state.season)} of ${PLACES[state.place].years - 1}`}</small><Forecast state={state} /></div>
-        <button type="button" ref={cash} className={`cash ${state.cash < 0 ? 'red' : ''}`} data-testid="cash" aria-label={`Ledger. Cash ${dollars(state.cash)}`} onClick={() => { game.sound('card'); setLedger(true); }}><b>{dollars(state.cash)}</b><small>{state.strikes > 0 ? 'One strike' : 'Ledger'}</small></button>
+        <div className="when"><b>{SEASON_NAMES[seasonOf(state.season)]}</b><small>{yearOf(state.season) === 0 ? (PLACES[state.place].found === null ? 'Prep year' : 'First year') : `Year ${yearOf(state.season)} of ${PLACES[state.place].years - 1}`}</small></div>
+        <button type="button" ref={cash} className={`cash ${state.cash < 0 ? 'red' : ''} ${dollars(state.cash).length > 7 ? 'long' : ''}`} data-testid="cash" aria-label={`Ledger. Cash ${dollars(state.cash)}`} onClick={() => { game.sound('card'); setLedger(true); }}><b>{dollars(state.cash)}</b><small>{state.strikes > 0 ? 'One strike' : 'Ledger'}</small></button>
         <button type="button" className="round" aria-label="Almanac" onClick={() => { game.open('almanac'); }}><Picture name="icon-book" />{game.profile.unread.length > 0 && <i className="dot" />}</button>
         <button type="button" className="round" aria-label="Menu" onClick={() => { game.title(); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg></button>
+        <Forecast state={state} />
         <div className="aim">{aim.kind === 'winters' ? <><span>{aim.kg} kg winters <b>{Math.min(good, aim.times)}</b> of {aim.times}</span><Meter of={good / aim.times} name={`Winters with ${aim.kg} kg`} /></> : goal === null ? <><span>{back < 0 ? <>Still to earn back <b>{dollars(-back)}</b></> : <b>All earned back</b>}</span><Meter of={1 + Math.min(0, back) / Math.max(1, PLACES[state.place].price)} name="Earned back" /></> : <><span>Best winter <b>{kilos(state.bestKg)}</b> of {goal} kg</span><Meter of={state.bestKg / goal} name="Best winter" /></>}<span>{state.loan > 0 ? <>Loan <b>{dollars(state.loan)}</b></> : <b>Loan cleared</b>}</span></div>
       </div>
       <Blocks game={game} state={state} inert={covered} />
