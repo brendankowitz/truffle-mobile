@@ -27,9 +27,9 @@ export const HOW: readonly { readonly title: string; readonly text: string; read
   { title: 'A bare ring', text: 'Every truffle has one, in its own patch or in one that shares an edge with it. Two can share a ring. It stays in the grass when its truffle is out.' },
   { title: 'Flies', text: 'The wind blows up and to the right. So their truffle is one patch down and to the left of them. They leave when it is out. Some are blown out over the sea, and then nobody sees them.', until: 1 },
   { title: 'Flies in a gust', text: 'The wind blows up and to the right. So their truffle is down and to the left of them, one patch away or two. They leave when it is out. Some are blown out over the sea, and then nobody sees them.', field: 2 },
-  { title: 'The puffins', text: 'They look left or right if that side has the most truffles still in the ground. They look straight ahead if the middle has the most, or if no side has more than each of the others. They look again after every dig.', field: 1 },
+  { title: 'The puffins', text: 'They look left or right if that side has the most truffles still in the ground. They look straight ahead if the middle has the most, or if no side has more than each of the others, or if none is left. They look again after every dig.', field: 1 },
   { title: 'Holes', text: 'Nobody digs in the same patch twice. A hole with a cabbage in it never had a truffle, whoever dug it.' },
-  { title: 'A torn truffle', text: 'It counts like any other. But if you both have as many at the end, and one of yours is torn, the evening is Ferris’s.' },
+  { title: 'A truffle in pieces', text: 'Pull too hard, and it breaks. It counts like any other. But if you both have as many at the end, and one of yours is in pieces, the evening is Ferris’s. A scratch does not matter.' },
   { title: 'No hurry', text: 'Ferris waits until you have dug. He digs anywhere, and nothing he says is a clue.' },
 ];
 
@@ -44,12 +44,12 @@ export const MEANS = {
   flies: 'Their truffle is one patch down and to the left.',
   gust: 'Their truffle is down and to the left, one patch away or two.',
 } as const;
-export const HOLES = { you: { cabbage: 'You dug here: a cabbage.', truffle: 'You found a truffle here.', torn: 'You found a truffle here, and it tore.' }, ferris: { cabbage: 'Ferris dug here: a cabbage.', truffle: 'Ferris found a truffle here.' } } as const satisfies Record<Hole['by'], object>;
+export const HOLES = { you: { cabbage: 'You dug here: a cabbage.', truffle: 'You found a truffle here.', torn: 'You found a truffle here, and it broke.' }, ferris: { cabbage: 'Ferris dug here: a cabbage.', truffle: 'Ferris found a truffle here.' } } as const satisfies Record<Hole['by'], object>;
 /** Always on the screen from the second field on, as well as in the picture. */
 export const LOOKS = { left: 'The puffins look left', middle: 'The puffins look straight ahead', right: 'The puffins look right' } as const satisfies Record<Side, string>;
 
-/** What came of a dig of the player's. */
-export const DUG = { cabbage: 'A cabbage.', truffle: 'A truffle, and whole.', torn: 'Torn. It counts, but a level evening now goes to Ferris.' } as const;
+/** What came of a dig of the player's. `torn` is one that broke into pieces, and not one with a scratch. */
+export const DUG = { cabbage: 'A cabbage.', truffle: 'A truffle, and in one piece.', torn: 'In pieces. It counts, but a level evening now goes to Ferris.' } as const;
 /** What Ferris says. None of it is a clue. */
 export const FERRIS = {
   start: '“At last! A place that smells of nothing else. Take a spade. Try to keep up.”',
@@ -70,7 +70,7 @@ export const LINES = 'The lines run from each truffle to its ring, and to its fl
 /** How it ends. `pieces` is a level one that a torn truffle gives to Ferris. */
 export const ENDS = {
   you: { title: 'Your evening', said: '“You looked. I call that reading over the island’s shoulder.”', told: 'You have more truffles than Ferris. He carries both baskets back to the pot, and holds yours a little lower.' },
-  level: { title: 'A level evening', said: '“Even. One of us was trying.”', told: 'You have as many as Ferris, and none of yours is torn.' },
+  level: { title: 'A level evening', said: '“Even. One of us was trying.”', told: 'You have as many as Ferris, and none of yours is in pieces.' },
   pieces: { title: 'Ferris’s evening', said: '“Even, until one counts the pieces. I have counted the pieces.”', told: 'You have as many as Ferris, but not all of yours are whole.' },
   ferris: { title: 'Ferris’s evening', said: '“I shall not mention it again. I shall have it printed.”', told: 'Ferris has more truffles than you. {name} never left the pot, and thinks no less of you.' },
 } as const satisfies Record<NonNullable<ReturnType<typeof wonBy>> | 'pieces', object>;
