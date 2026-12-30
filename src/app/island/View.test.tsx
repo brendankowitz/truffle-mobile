@@ -62,7 +62,7 @@ describe('the way there and back', () => {
     act(() => { game.turnTo('gisborne'); }); expect(screen.queryByText('The island did not come')).toBeNull(); expect(screen.getByTestId('start')).not.toHaveTextContent('Try again'); act(() => { game.turnTo('cabbage'); });
     tap('start'); expect(again).toHaveBeenCalledExactlyOnceWith(false); expect(game.evenings).toBe(1);
     // It can take ten seconds until the page goes. What somebody began meanwhile could be lost with it.
-    expect(screen.getByText('One moment').closest('[role=status]')).toBeInTheDocument(); for (const button of screen.getAllByRole('button', { hidden: true })) expect(button.closest('[inert]'), button.textContent).not.toBeNull(); expect(screen.getByTestId('continue').closest('[inert]')).not.toBeNull(); tap('start'); expect(again).toHaveBeenCalledOnce();
+    expect(screen.getByText('One moment').closest('[role=status]')).toBeInTheDocument(); for (const button of screen.getAllByRole('button', { hidden: true })) expect(button.closest('[inert]'), button.textContent).not.toBeNull(); tap('start'); expect(again).toHaveBeenCalledOnce();
   });
   it('does not take a tap on the way there while it could do nothing with it, and says that the evening is coming', async () => {
     const game = new Game(store({ run: RUN, feats: WON })); render(<App game={game} />); await toCard(game); const gate = screen.getByTestId('start'); expect(gate).toBeEnabled(); act(() => { game.arrival = 'coming'; game.write(''); }); expect(gate).toBeDisabled(); act(() => { game.arrival = 'here'; game.write('mine'); }); expect(gate).toBeEnabled();
