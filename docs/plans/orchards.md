@@ -860,6 +860,377 @@ The look of the place is in [looks.md](looks.md#6-quercy-france). Sizes are pixe
 | Gaston at home, lying by the wall | 1, and his nose up | as he is | as he is |
 | Animals: the jay, red squirrel, roe deer, robin, little owl and ocellated lizard from above | 6 kinds, 5 poses | as the fantail, 520 × 520 | as the fantail |
 
+## Teruel, ready to build
+
+**In one sentence:** something in the ground eats truffle, you have four traps for twenty blocks, and after every morning you may move one.
+
+**New to decide:** where. Every other orchard asks what to do, or when. Here the same trap is right on one block and useless two blocks away.
+
+**Already in the game:** trees that stand there, the board of four by five, neighbours, flies, the hunt, tending, and a disaster that is foretold.
+
+**Not decided yet:** whether the owner is content with traps at all. Until then no words are written. If not, the same rules work with something that only attracts and counts, and "guards" becomes "keeps away".
+
+| | Proposed |
+|---|---|
+| Label | Inspired |
+| Opens | After a win in Provence, or in the last place before it that is built |
+| Years | Year 0 and seven more, so eight winters |
+| Goal | Four clean winters, and the loan cleared. A winter is clean with 18 kg of sound truffle or more, and less than 15% spoiled |
+| Start | The grove costs $105,000, and all of it is owed. $15,000 is in hand, and any savings from another orchard on top. Twenty blocks of holm oak, 14 to 18 years old, all of them bearing |
+| Ground | pH 7.7 to 8.1. Nobody has to lime |
+| Great storm | None. The beetle year is this place's disaster |
+| Sold here | Everything that is sold elsewhere. Pipes bring a little money, and cost about a point of wins |
+
+### Where this leaves the design
+
+- **No water quota.** The design has shared water and beetles. Water is what North Canterbury is about, and two puzzles on one screen are one too many. So the summers are dry, and pipes are sold as elsewhere.
+- **Four winters of 18 kg, not one of 60.** The design wants 60 kg with less than 15% spoiled. A winter here has about five mornings, and in 1,000 runs the careful player reached 60 kg in 38, and in 31 of them with a clean winter. The 15% stay. Four winters also ask for good traps year after year, and not for one lucky winter.
+
+### The traps
+
+1. **Beetles come every winter.** They live in nests that nobody sees. A nest spoils the truffle on its own block most, beside it less, and two blocks away a little. Every week that goes by spoils more.
+2. **As winter opens you put out four traps.** Each guards its own block and those that share an edge with it. Six would be enough for all twenty blocks. Four are not.
+3. **A week goes by, and each trap shows its count:** none, few or many.
+4. **You hunt one block,** as everywhere. What the beetles left is sound, and the game says how much they spoiled.
+5. **Then you may move one trap,** to any block. Another week goes by. And so on, about five mornings a winter. After the last one there is one more move and one more week, for the sake of next year.
+6. **A trap that stands on the nest for a week clears it.** The game says so.
+7. **A nest that is left alone** has a second one beside it next winter. A few new ones come somewhere every year, whatever was done.
+
+**What a count says,** and these three lines are the whole art of it:
+
+| Count | It means | How true |
+|---|---|---|
+| **None** | No nest within two blocks | Always, in 1,000 runs |
+| **Few** | No nest here or beside it, but one two blocks away | The first half in 99 of 100, the second in 88 |
+| **Many** | A nest here or right beside it | In 86 of 100. Else there are several, two blocks away |
+
+So two traps that show many, two blocks apart, point at the block between them. A trap that shows none has cleared up to twelve blocks at a stroke. And each move is a choice between two good things: stand guard where the flies promise most truffle, or go and look for the nest.
+
+**No sum to do, no timer.** Nothing happens until the player says "on to the next morning".
+
+### It is not the cabbage island again
+
+Both are a board of twenty patches with something hidden, so the difference has to be felt in the first minute.
+
+| | [The island](#the-island-that-smells-of-cabbage-ready-to-build) | Teruel |
+|---|---|---|
+| What you do with a patch | Dig it, once | Put something there that stays and works |
+| What a sign is | Lies there from the start, for you to read | The answer to where you put your trap. You choose the question |
+| What you want | The hidden thing | The hidden thing gone, and the crop kept meanwhile. The two pull apart |
+| When a guess is wrong | A cabbage, and on to the next | The trap still guards five blocks, and has told you something |
+| How long it matters | One evening | Eight winters. What you leave comes back beside itself |
+| Rival | Ferris digs too | None. The beetles never answer your moves |
+
+### On the phone
+
+The traps have a sheet of their own, with the board as five rows of four buttons, as the Farm tab has it already.
+
+> **After the second morning**
+> Second row, second block: **many.** A nest lies there or right beside it, as a rule.
+> *Twenty blocks. Traps with one, two or three marks and the word "none", "few" or "many". "Flies" where there are flies.*
+> *Leave them, on to the next morning*
+
+- **Two taps move a trap:** the trap, then where it goes. No drag, no third tap to confirm. Until the next morning a trap can be put back.
+- **Measured with a rough drawing** at 360 × 640: each block is 80 by 48 points, and everything ends at 493, so nothing scrolls. It was looked at in Chromium only.
+- **Without a thumb:** the board is one stop for the Tab key. The arrow keys go from block to block, Enter takes the trap and Enter puts it down. Escape lets go of it.
+- **Told in words:** each block has its name, "Second row, second block, trap, many, flies". A mark is never the only sign, and never a colour alone.
+- **At the start of a winter** the four traps lie ready on last winter's blocks, or in the first winter beside the board. So whoever wants to can go on at once.
+- **What was counted stays on the sheet** for the winter, faint, on the blocks where a trap stood. Nobody has to remember it.
+
+### The beetle year
+
+It follows [the rules for all disasters](#disasters-as-one-system-middle), but for one thing that is said below. It is foretold in autumn and comes with the winter.
+
+| | |
+|---|---|
+| Forecast, in autumn | *Cold early* (1 in 50), *mild* (1 in 8) or *as warm as September* (2 in 5). They come in 50, 35 and 15 autumns of a hundred. Only from year 3 on, and never twice |
+| Preparation, in autumn | One labour and $2,000: two more traps for this winter, so six |
+| Hit, as winter opens | Three more nests, anywhere |
+| Mending | Find them. What is left alone is there next winter too |
+
+- **46 in 100 runs meet one.** Of those the careful player wins 89, and of all runs 91.
+- **For a player without slips** that winter is clean in 49 of 100 runs if traps are ordered by the odds, and in 32 if never.
+- **Here the preparation buys certainty, not money.** Our rule says that whoever goes by the odds should end with the most money. That is not so here:
+
+  | A player who makes no slips, four sets of seeds | Wins | Money at the end |
+  |---|---|---|
+  | Orders every autumn | 96.6% | $82,800 |
+  | Orders when it is mild or warm | 94.9% | $84,700 |
+  | Never orders | 93.1% | $86,100 |
+
+  Two more traps are useful in any winter, so ordering always wins most often and costs most. Nobody is wrong, and the forecast says when it is worth more.
+- **Two other ways were played, and are worse.** With beetles that eat three times as much in that winter, never and by the odds came out level in money, and always still won most. With traps that only come if the year is bad, ordering brought no more wins at all, and careful fell to 86%.
+
+### A year as it is played
+
+| Season | On the screen | The choice |
+|---|---|---|
+| Spring | Round dark oaks in bare earth | Tests, or town |
+| Summer | Dry in one year of two | Tending, water if there are pipes, or town |
+| Autumn | A card at the top: "Autumn: mild. A beetle year: 1 in 8." | Two more traps, against a labour and $2,000 |
+| Winter | Four traps, about five mornings | Where they stand, which block to hunt, which trap to move |
+
+There is truffle from the first winter on, about 34 kg a year for the careful player. A win comes in year 5 on average, the earliest in year 3.
+
+### Who should win
+
+Played in a throw-away copy of the rules: 1,000 orchards each over five sets of seeds, so 5,000 for each player. The events that the game has today were in it.
+
+| Player | Wins | Clean winters | Spoiled | Money at the end |
+|---|---|---|---|---|
+| **Careful:** reads counts and crop, orders when it is mild or warm, and leaves the traps alone one week in four | **91.1%** | 5.4 | 12% | $80,200 |
+| The same, without the slip | 94.9% | 6.1 | 10% | $84,700 |
+| **Best crop only:** guards the flies, never asks a count | **73.5%** | 4.4 | 14% | $74,800 |
+| The same, never moves a trap | 71.9% | 4.3 | 14% | $74,200 |
+| **Counts only:** hunts nests, never asks where the crop is | **67.5%** | 4.4 | 16% | $70,000 |
+| **Same four blocks every winter** | **18.6%** | 2.4 | 23% | $52,800 |
+| Goes round the board, block after block | 7.2% | 1.8 | 27% | $40,900 |
+| Moves a trap anywhere | 6.4% | 1.8 | 28% | $38,200 |
+| Puts out no traps | 0% | 0.3 | 59% | −$53,700 |
+| **Learner:** hunts less well, neither tests nor tends, puts traps by the flies, and moves an idle one beside one that shows many | **62.1%** | 4.0 | 15% | $50,000 |
+| The learner who reads the counts as the careful one does | 84.2% | 5.2 | 12% | $55,700 |
+| The learner who uses the same four blocks | 10.5% | 2.0 | 24% | $30,200 |
+| The learner without traps | 0% | 0.3 | 61% | −$58,400 |
+| Does nothing | 0% | 0 | | −$132,500 |
+
+Over the five sets the careful player wins between 90.2 and 91.8, and the learner between 60.9 and 64.4. The Lifeline is needed by 1 in 100 or fewer, but for those without traps and whoever does nothing.
+
+**What it shows:**
+
+- **Where matters, and not that there are traps:** 72 points between the careful player and somebody who always uses the same four blocks.
+- **Neither half is enough.** Only the crop is 18 points behind, only the counts 24. The two are 6 apart, so there is no single trick.
+- **Reading is learned.** A learner who does nothing better but read the counts wins 22 points more often.
+- **It cannot be walked by rote.** Going round the board is worse than standing still.
+- **Not every nest is found, and need not be.** The careful player has cleared 28 of 100 nests after the first week, 38 after two moves, 56 by the end of winter. So a single hunt for a nest does have luck in it. Over eight winters little of it is left.
+
+| Three sets of seeds | Learner | Careful |
+|---|---|---|
+| Nothing more | 62.6% | 90.7% |
+| Hives and sheep, and patient pictures | 63.1% | 90.9% |
+| Hives and shelter, and patient pictures | 62.3% | 90.9% |
+| Sheep and shelter, and patient pictures | 62.3% | 89.3% |
+| Wishes granted wherever it can be done | **68.8%** | 92.6% |
+| Wishes, hives, sheep and pictures | **68.3%** | 92.6% |
+
+**One thing to decide:** the wishes bring the learner 6 points here. The limit is 7 at Gisborne, North Canterbury, Manjimup and Quercy, and 3 at all other places, so this is over it. I would let Teruel have the 7 as well. If it has to be 3, the wishes have to give less here.
+
+**Other things that were played,** four sets of seeds, against the careful player without slips:
+
+| | Wins | Money |
+|---|---|---|
+| Does not tend | Level | $6,800 less |
+| Pipes in year 1, with $15,000 always kept in hand. Compared with a player who keeps as much | 1.5 points less | $4,100 more |
+| Pipes in year 2, the same | 0.7 points less | $4,200 more |
+| A learner who tends | 3 points more | $4,200 more |
+| A learner who orders traps when it is mild too | 3 points more | $2,300 less |
+
+### How the numbers were found
+
+The careful player should win 85 to 92 of 100, the learner 60 to 75, and the careful one should be at least 20 points ahead of fixed traps.
+
+"Harm" is what a guarded block still suffers, of 100 that it would without a trap.
+
+| Tried | Careful | Counts only | Crop only | Learner | Same four blocks | Orchards each |
+|---|---|---|---|---|---|---|
+| Two weeks to clear a nest, one new nest a year, harm 20, five winters of 20 kg | 68% | 23% | 63% | 55% | 21% | 400 |
+| One week, else the same | 99% | 97% | 75% | 63% | 23% | 400 |
+| One week, three new nests, harm 15 | 92% | 65% | 83% | 72% | 21% | 400 |
+| The same, harm 17 | 86% | 58% | 69% | 54% | 14% | 500 |
+| The same, harm 20, four winters of seven | 77% | 57% | 53% | 35% | 11% | 500 |
+| The same, harm 18, four winters of eight | 94% | 73% | 80% | 67% | 23% | 1,000 |
+| Up to seven nests and not six, harm 17, four winters of 18 kg, the grove $110,000 | 89% | 66% | 71% | 59% | 20% | 1,000 |
+| **The same, the grove $105,000** | **91%** | **68%** | **74%** | **62%** | **19%** | **5,000** |
+
+- **One new nest a year was too tidy.** Whoever reads counts had cleared the board by year 3, and the rest was waiting. With three there is something to look for every winter.
+- **Two weeks to clear a nest** punished looking for it. A guard over the crop was then nearly as good as reading.
+- **The first figures for this page were thrown away.** The copy of the rules had the board five blocks across, and it is four. All that stands here was measured after that.
+
+### Can a phone player see why they lost?
+
+- **At once:** each hunt says how much was spoiled. "3.1 kg sound, 1.4 kg spoiled. No trap stood near."
+- **After the winter:** "21 kg sound, 11% spoiled. A clean winter: 3 of 4." Or: "24 kg, 19% spoiled. Not clean: it has to be under 15%."
+- **At the end:** "What the ground knew" shows the board winter by winter: the nests, the traps on the blocks where they stood longest, and the blocks that were spoiled. A line runs from a nest that was left alone to the one that came of it. This is the one place where nests are shown, and it is the lesson.
+- **Before the end** the nests are nowhere: not in the label for a screen reader, not in a sound, not in the picture. Only `counts` and what was dug are known.
+
+### Events and people
+
+| Event | Label | What happens | Choice |
+|---|---|---|---|
+| Beetle Surge | Inspired | The beetle year, as above. In the design | Two more traps, or none |
+| Fair Day | True | At the fair of Sarrión in December [truffles are auctioned for a cancer charity](https://www.festivalesdeespana.com/festival/fitruf-feria-internacional-de-la-trufa-negra-sarrion) | Give one, or keep it. The card says what it brings: a good name, and nothing for the purse |
+| Something Shiny | Inspired | Sterling Vance offers $3,000 for a winter if one of your four traps stands in his window. Gilded, with his name on it | Lend him one, or keep all four |
+
+- **Fair Day was played** on 1,000 orchards for three players: free, for a labour, and for $200. With one step of good name it moves the wins by about 1 point at most, which is chance, and costs $100 to $700. It is a gift and says so. **The sheet's "heaviest truffle of the fair" is not verified,** so the card does not say it.
+- **Something Shiny was played** on the same orchards. In autumn of year 3 it costs the careful player 2.6 points of wins and brings $2,400. In year 6, the answer depends on where you stand:
+
+  | Year 6 | Careful | Learner |
+  |---|---|---|
+  | Four clean winters there already | No win lost, and money gained | No win lost, and money gained |
+  | Not there yet | 2.2 points of wins lost | 1.6 points lost |
+
+  So the card has a right answer, and it is not always the same one. It has to say: "Three traps this winter, and not four."
+- **Beetle Bea** is in her element, on the side of the beetles and of the grower both. "They are not wicked. They have taste. Put it there, dear, and look again on Friday."
+- **Ferris** sells torches at the night market and points at a block with one. He is certain. The replay shows how often he was right.
+- **Ms Okafor:** "Two traps that shout, and one block between them. What would you say?" It comes once, in the second winter, to somebody who has not moved a trap yet.
+- **No joke is made about beetles that are caught,** and none is seen, dead or alive, in picture or word. The trap and its count are all there is.
+- **Nobody steals anything here.** The sheet's cautions hold.
+
+### Six animals of the place
+
+Counts are sightings in the province that others confirmed on iNaturalist, all year and from December to March, read on 30 December 2026.
+
+| Animal | Seen there | What it does here |
+|---|---|---|
+| **[Griffon vulture](https://en.wikipedia.org/wiki/Griffon_vulture)** | [368](https://www.inaturalist.org/observations?place_id=30006&quality_grade=research&taxon_name=Gyps%20fulvus), 55 in winter | Breeds on crags in loose colonies. Two high up, very slow, without a wing beat |
+| **[Iberian hare](https://en.wikipedia.org/wiki/Granada_hare)** | [5](https://www.inaturalist.org/observations?place_id=30006&quality_grade=research&taxon_name=Lepus%20granatensis), 1 | Lives only in Iberia and on Mallorca. Sits as a brown stone until the stone has ears |
+| **[Iberian ibex](https://en.wikipedia.org/wiki/Iberian_ibex)** | [151](https://www.inaturalist.org/observations?place_id=30006&quality_grade=research&taxon_name=Capra%20pyrenaica), 40 | Lives only on the peninsula, and leaps about on steep rock. Stands on the one boulder there is |
+| **[Black redstart](https://en.wikipedia.org/wiki/Black_redstart)** | [110](https://www.inaturalist.org/observations?place_id=30006&quality_grade=research&taxon_name=Phoenicurus%20ochruros), 14 | Nests in holes in buildings. Sits on the shed and flicks its tail |
+| **[Red-billed chough](https://en.wikipedia.org/wiki/Red-billed_chough)** | [19](https://www.inaturalist.org/observations?place_id=30006&quality_grade=research&taxon_name=Pyrrhocorax%20pyrrhocorax), 2 | Pairs for life and flies like an acrobat. Two tumble past, always two |
+| **[Dupont's lark](https://en.wikipedia.org/wiki/Dupont%27s_lark)** | [6](https://www.inaturalist.org/observations?place_id=30006&quality_grade=research&taxon_name=Chersophilus%20duponti), 1 | Runs for cover rather than fly, and sings at dawn, at dusk and at night. Mostly heard, and that is the picture: a tuft of grass with an eye |
+
+None of them eats beetles for the player, and none is fed, chased or caught.
+
+### The song
+
+As in [the sheet](#8-teruel-spain-inspired): a jota on guitar, with lute and bandurria between the verses. While the traps are out and the player thinks, only the guitar goes on, softly.
+
+### Facts, and what could be wrong
+
+| Fact | Source |
+|---|---|
+| In a trial near Teruel 40 and 80 traps a hectare both cut what was caught, by 57% on average. Only 80 cut the damage, by more than 40%. The traps were adapted pitfall traps with a scent in them | [Journal of Economic Entomology, 2020](https://doi.org/10.1093/jee/toaa317), summary only, by way of PubMed |
+| The beetle is the most important pest of black truffle plantations | [Journal of Invertebrate Pathology, 2024](https://doi.org/10.1016/j.jip.2024.108077), summary only, by way of PubMed |
+| It does its harm in autumn and winter | [Bulletin of Entomological Research, 2026](https://doi.org/10.1017/S0007485326101357), summary only, by way of PubMed |
+| Grown beetles and larvae both eat truffle and nothing else, and live under the ground. No pesticide is allowed or works. The province grows 25 to 35% of the world's black truffle | [Research centre of Aragon](https://citateruel.cita-aragon.es/wp-content/uploads/sites/19/2026/06/A2-FITE-2021-ColeopTE.pdf) |
+| Both dig tunnels that rot. Truffles that stay in the ground become a refuge for beetles, so growers are advised to harvest often. In some cases more than half is lost | [Polytechnic University of Valencia](https://www.upv.es/noticias-upv/noticia-12667-contra-el-esca-es.html) |
+| The fair of Sarrión, 5 to 7 December 2026, with an auction for the Spanish cancer association | [Festivales de España](https://www.festivalesdeespana.com/festival/fitruf-feria-internacional-de-la-trufa-negra-sarrion) |
+
+**So the traps are real,** and so is that too few of them do not help. **Ours are:** nests, that they spread to the block beside them, that a trap guards its neighbours, that a count points to a nest, that a trap on a nest clears it, that a mild autumn brings more beetles, and all the numbers.
+
+**What the Almanac says of real traps,** plainly: "Growers near Teruel set traps with a scent that draws the beetles in, and catch them by the many. In a trial it took 80 traps on a hectare to cut the damage. The nests, and what a count tells you, are ours."
+
+**Not verified:**
+
+- What becomes of a beetle in a real trap. No page that could be opened says it, so the Almanac says "catch" and no more.
+- Which scent it is. The paper names methyl disulfide and the university dimethyl sulphide. The game names none.
+- That beetles gather in some places of an orchard and not in others. No source was found. It is the heart of this place, so "Game vs Real" has to say that it is made up.
+- Of the three papers only the summaries were read.
+
+**Careful with:** the protected name, the word Périgord, and theft, as in [the sheet](#8-teruel-spain-inspired).
+
+### What it changes in the code
+
+| Where | What | Size |
+|---|---|---|
+| `content.ts` | The place, a `BEETLES` table, and a goal of clean winters | Small |
+| `beetles.ts`, new | Nests as winter opens, a week with the traps, the counts, what is spoiled, clean winters | Middle |
+| `state.ts`, `profile.ts` | Nests, traps, counts of this winter, what is spoiled on each block, the clean winters. A check in `isState`, a higher `VERSION`, and `null` for older saves | Middle |
+| `step.ts` | Commands to put out and to move a trap. A week before each hunt. What a hunt brings, less what is spoiled | Middle |
+| `disaster.ts` | The beetle year, with autumn as its season. If Quercy is built, the season is there already | Small |
+| `replay.ts` | The boards of all winters, for the end | Middle |
+| `money.ts`, `stars.ts` | The goal, and stars for it | Small |
+| `events.ts`, `cards.ts` | Fair Day and Something Shiny | Small |
+| App and render | The sheet with the traps, traps on the land, the forecast card, the boards at the end | Large |
+
+### The numbers to build
+
+These are the ones that were played. Change one, and "Who should win" has to be measured again.
+
+```ts
+const TERUEL = {
+  // Year 0 and seven more.
+  years: 8, goal: { kind: 'clean', kg: 18, share: 0.15, times: 4 },
+  // The grove is paid with the loan, which leaves the cash in hand.
+  cash: 15_000, loan: 105_000, price: 105_000,
+  ground: { ph: 7.9, spread: 0.2, water: 45 },
+  found: { age: [14, 18], oaks: 1, doses: 0, room: 8, states: [
+    { of: 20, ph: [7.7, 8.1], roots: [50, 70], rival: [0, 0], side: [0, 15] },
+  ] },
+  weather: {
+    spring: [['fair', 0.7], ['wet', 0.95], ['storm', 1]],
+    summer: [['dry', 0.5], ['fair', 0.92], ['wet', 1]],
+    autumn: [['fair', 0.7], ['wet', 0.95], ['storm', 1]],
+    winter: [['still', 0.45], ['frost', 0.85], ['wet', 1]],
+  },
+  storms: [], graze: 6,
+};
+const BEETLES = {
+  traps: 4,
+  // Nests in the first winter, new ones each year after, and how many there may be before no more are added.
+  start: 2, fresh: 3, most: 7,
+  // The share that a nest spoils in a week: on its block, beside it, two blocks away.
+  near: [0.4, 0.18, 0.04],
+  // What is left of that on a block that is guarded.
+  guard: 0.17,
+  // A count is what the nests do on the trap's block and those beside it, give or take 15%.
+  noise: 0.15, few: 0.1, many: 0.55,
+  // Weeks that a trap has to stand on a nest to clear it.
+  weeks: 1,
+};
+const BEETLE_YEAR = {
+  season: 'autumn',
+  // Cold early, mild, as warm as September: how likely each is, and how likely a beetle year is then.
+  outlook: [0.5, 0.35, 0.15], odds: [0.02, 0.125, 0.4],
+  from: 3, most: 1,
+  prepare: { labour: 1, cost: 2_000, traps: 2 },
+  nests: 3,
+};
+```
+
+- **As winter opens:** each nest that is left puts one on a free block beside it, while there are fewer than `most`. Then, if there are still fewer, `fresh` new ones come on any free blocks. A beetle year adds its three after that. There are never more than ten. Last winter's nests stay where they are.
+- **A week:** on each block add up what the nests do there, times `guard` if a trap stands there or beside it, 0.9 at most. That share of what is still sound is spoiled. The counts are taken by the same sums without `guard`. Then every nest with a trap on it is gone.
+- **The order:** traps, a week, counts, a hunt, a move, a week, counts, a hunt, and so on. After the last hunt, one more move and one more week. That is how it was played: five hunts in most winters, between three and seven.
+- **A block's truffle is weighed whole first,** and then the spoiled share is taken off. Spoiled truffle cannot be sold.
+- **A move changes no dice.** They are made from the seed and the year (`mixSeed(mixSeed(seed, 12_001 + year), n)`, the first number thrown away), with *n* = 1 for the forecast, 2 for the nests, 3 for whether it comes true, and 10 + the week for the counts.
+
+**The tests that must hold,** at 1,000 orchards each, with the players of the table:
+
+1. Careful: between 85% and 93% wins. Measured 91.1 over five sets, with 91.8 as the highest.
+2. Learner: between 58% and 75%. Measured 62.1, with 60.9 as the lowest.
+3. The same four blocks: at least 55 points behind careful. Measured 72.
+4. Best crop only and counts only: each at least 12 points behind careful, and not more than 12 apart. Measured 18, 24 and 6.
+5. Going round the board, and moving anywhere: not better than the same four blocks. Measured 11 and 12 points worse.
+6. No traps: nobody wins. Measured 0.
+7. The learner who reads the counts: at least 12 points better than the learner. Measured 22.
+8. Orders always, by the odds, never: wins fall in that order, and money rises. Measured 96.6, 94.9 and 93.1, and $82,800, $84,700 and $86,100.
+9. Farm and pictures: the learner and the careful player gain 3 points at most. Measured 1 and none. Wishes: see above.
+10. Each forecast keeps its odds, give or take 3 in 100. No beetle year before year 3, and never two.
+11. **A rule:** where the traps stand changes no forecast and no beetle year. Measured with three players over 1,000 seeds: none different.
+12. **A rule:** "none" is never shown with a nest within two blocks.
+13. **A rule:** no nest is in what the app may show before the run is over.
+14. Nobody loses a win by playing on. Measured over 1,000 orchards: none.
+
+**To play it again.** Orchard number *i* has the seed 977 × *i* + 5, plus 0, 5,000,011, 11,000,003, 17,000,003 or 23,000,003 for the five sets. The players are built on the careful one in `tests/balance/players.ts`:
+
+| Player | What they do |
+|---|---|
+| All | No lime, no signing for the restaurant, no pipes, and they refuse the card with the bore |
+| Careful | Hunts well (`well: 0.7`), tests and tends. Crosses out: every block where a trap has stood, all within two of a trap that shows none, and a trap that shows few with those beside it. From this week's counts each other block gets a point for a trap beside it that shows many, a quarter for one that shows many two blocks away, and a half for one that shows few there. The best block with a point or more gets the trap that is missed least. If there is none, a trap goes where it guards the most crop. Starts a winter with two traps on last winter's best guesses. Hunts the best block, less if it is near a guess. In one week of four leaves the traps alone |
+| Best crop only | Traps where they guard the most flies and rings. Hunts by the flies |
+| Counts only | As careful, but every block counts the same for guarding, and hunts by the flies |
+| Same four blocks | Blocks 1, 8, 10 and 17, counted from 0 |
+| Goes round the board | One trap a week to the next block of a fixed list |
+| Learner | Hunts less well (`well: 0.5`), with Mudge. Neither tests nor tends. Traps by the flies. Moves one that shows none beside one that shows many. Orders only when it is as warm as September |
+
+**Not played:** a person with the sheet in front of them. That matters most here: whether "few" is read as "two blocks away" without being told twice.
+
+### The pictures it needs
+
+The look of the place is in [looks.md](looks.md#8-teruel-spain). Sizes are pixels of the picture, then about how large it stands on a phone, in points.
+
+| Picture | How many | Drawn | Shown |
+|---|---|---|---|
+| Land and sky, with the long low shed | 4 seasons each | as the other places | as the other places |
+| Holm oak: a round, dark, dense crown on several thin trunks, green in winter too | 1 kind, 4 seasons | as the trees that are there | as the trees that are there |
+| **The trap** on the land: a small clay-coloured lid on three short legs, a flag on a stick so that it is found among trees. Nothing in it to be seen | 1 | 276 × 180 | 92 × 60 |
+| The flag with one, two and three knots, for none, few and many. They must differ in grey too | 3 | 192 × 192 | 46 × 42 |
+| The gilded trap in Sterling's window | 1 | 276 × 252 | 92 × 84 |
+| Truffle that is spoiled: tunnels in it, no beetle | 1 | as the truffles | as the truffles |
+| The forecast: breath in the air, a coat over an arm, a chair in the sun. They must differ in shape | 3 | 192 × 192 | 46 × 42 |
+| The mark of a nest, for the boards at the end only: a ring of small crumbs of earth | 1 | 96 × 96 | 24 × 24 |
+| The night market: stalls with lamps, breath in the cold, Ferris with a tray of torches | 1 | 1050 × 600 | 350 × 200 |
+| Animals: the vulture, hare, ibex, redstart, chough and lark from above | 6 kinds, 5 poses | as the fantail, 520 × 520 | as the fantail |
+
 ## Daily Hunt, ready to build
 
 **In one sentence:** one morning, three fields, the same truffles for everybody, and tomorrow there are others.
@@ -1167,7 +1538,7 @@ I laid what is packed on the board by its own numbers, with rings and flies. It 
 | 5 | Tasmania | 7 | Bare, sour ground | Where the covers go | Flood |
 | 6 | [Quercy](#quercy-ready-to-build) | 6 | Old trees that bear | Nod to a murmured price, or wait for the rope | Gale |
 | 7 | Provence | 8 | Trees that bear | What to give away | Heat and boar |
-| 8 | Teruel | 8 | Trees that bear | Where the traps stand | Dry summer, water cut |
+| 8 | [Teruel](#teruel-ready-to-build) | 7 | Trees that bear | Where the traps stand | A beetle year |
 | 9 | Oregon | 6 | A young forest | Dig today, or come back | Ice storm |
 | 10 | South Georgia | 7 | Working pecans | Whose turn the ground is | Hurricane |
 | 11 | Murcia | 7 | Bare, limy ground | Which crack to open | Cloudburst |
@@ -1257,17 +1628,9 @@ I laid what is packed on the board by its own numbers, with rings and flies. It 
 
 ### 8. Teruel, Spain (Inspired)
 
-**Feel:** high, bare and starry, and it counts every drop.
+**Feel:** high, bare and starry, with something at work under the ground.
 
-**New to decide:** where the traps stand. Each guards its own block and those beside it, on a board of four by five, and there are never enough. The code knows neighbours already. The water is North Canterbury's rule without the bidding: everybody gets a share, and you choose the month.
-
-**Disaster: a dry summer.** *Warning:* the pond of the growers' association is low in spring. *Preparation:* save your share, or build a small pond. *Harm:* shares are halved, and a warm autumn after it brings beetles. *Mending:* rain in late August.
-
-**Years, goal, start, opening:** 8 years. 60 kg in one winter with less than 15% spoiled by beetles, loan cleared. Bearing holm oaks. Opens after Provence.
-
-**Events:** *Beetle Surge* (Inspired, in the design): traps, or an early harvest. *Fair Day* (True): the heaviest truffle of the fair is auctioned for charity. Enter yours, or sell it.
-
-**Who speaks:** Beetle Bea, in her element. Ferris sells torches at the night market.
+**Everything that is played** stands in [its own page](#teruel-ready-to-build): the traps, the beetle year, the numbers, the events and the animals. The water quota of the design is left out. Here are the sources, and what to be careful with.
 
 **Facts:**
 - Limy ground, holm oak, dry summers, cold winters, harvest from 15 November to 15 March, and a [weekly market on Saturday evenings](https://www.aragon.es/documents/d/guest/2026_pc_igp_trufa_negra_de_teruel_registro_ue).
@@ -1418,14 +1781,14 @@ A disaster is a row of numbers, a picture, and words. If a place needs a rule of
 
 The fire does: $134,000, $131,600 and $127,400 at the end, and the Lifeline in 2, 1 and 15 of 100. If always and never come out alike, the price is wrong. If never comes out best, leave the disaster out.
 
-**How the later ones fit.** Except for Quercy's, only the place is decided and no number is played:
+**How the later ones fit.** Except for Quercy's and Teruel's, only the place is decided and no number is played:
 
 | Place | Disaster | Foretold | Prepare | Hits |
 |---|---|---|---|---|
 | Tasmania | Flood | Autumn, for winter | Cut a drain | The low blocks: mornings, not roots |
 | Quercy, [played](#the-gale) | Gale | Autumn, for winter | Prop the heavy limbs | The windward blocks: a winter without a crop |
 | Provence | Heat | Spring, for summer | Shade and mulch | The youngest blocks: roots |
-| Teruel | Dry summer | Spring | A full tank | That is water again. Take North Canterbury's rules, not these |
+| Teruel, [played](#the-beetle-year) | Beetle year | Autumn, for winter | Two more traps | Three more nests: a clean winter |
 | Oregon | Ice storm | Autumn, for winter | Clear the paths | Mornings |
 | South Georgia | Hurricane | Summer, for autumn | Tie down, and pick early | The edge: a crop |
 | Murcia | Cloudburst | Summer, for autumn | Dig a ditch | The low blocks: roots |
@@ -1475,7 +1838,7 @@ The owner agreed to this order on 29 December 2026. The four things left out com
 | 3 | [The Island That Smells of Cabbage](#the-island-that-smells-of-cabbage-ready-to-build) | Middle | A holiday after three earnest places, and the second release is whole |
 | 4 | [Manjimup](#manjimup-ready-to-build), [disasters as one system](#disasters-as-one-system-middle), and what counts towards the endings | Large | The second disaster shows what is shared. Sterling arrives. Later sales build on export |
 | 5 | [Quercy](#quercy-ready-to-build) and Long Lease | Large | Both need trees that grow old |
-| 6 | Teruel | Large | Traps on a board are the most puzzle-like of all, and its water is North Canterbury's |
+| 6 | [Teruel](#teruel-ready-to-build) | Large | Traps on a board are the most puzzle-like of all |
 | 7 | The Orchard Under the Golf Course | Small to middle | A rest |
 | 8 | Provence | Middle | Fence, drought and boar are there by then. Only giving is new |
 | 9 | Oregon, with Nose Camp | Middle | The hunt itself becomes the choice |
