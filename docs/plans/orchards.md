@@ -622,18 +622,18 @@ Three simple players hunted the first 1,000 days, in `tests/balance/daily.ts`. H
 - **At most 36 taps and nine pulls** in the whole evening, and mostly fewer.
 - **No clock.** Ferris moves only after the player has. Whoever thinks for an hour has lost nothing.
 - **A torn truffle counts, but it loses a level evening.** The basket counts truffles, not grams. If both have as many at the end and one of the player's is torn, Ferris has won. So the pull matters, and still no truffle is lost by it. The question mark says so, and so does the bar when one tears: "Torn. It counts, but not if it is level."
-- **A dig is saved before Ferris's turn is shown,** and his dig with it. Whoever closes the game in that second finds both holes when they come back.
+- **A dig is saved before Ferris's turn is shown,** and his follows from it. Whoever closes the game in that second finds both holes when they come back.
 
 ### How the ground is read
 
 | Sign | What is always true of it | From |
 |---|---|---|
-| **A bare ring** | Its truffle is in that patch, or in one that shares an edge with it | Field 1 |
-| **Flies** | The wind carried them one patch along, the way the steam goes: up and to the right. So their truffle is one patch down and to the left. At the far edge they are blown out over the sea, and nobody sees them | Field 1 |
+| **A bare ring** | A truffle is, or was, in that patch or in one that shares an edge with it. The ring stays in the grass when its truffle has been dug | Field 1 |
+| **Flies** | The wind carried them one patch along, the way the steam goes: up and to the right. So their truffle is one patch down and to the left. At the far edge they are blown out over the sea, and nobody sees them. When their truffle is dug they leave with it | Field 1 |
 | **The puffins** | All four look to the side of the field that has the most truffles still in the ground: left, right, or straight ahead for the middle. If no side has the most, they look straight ahead. They look anew after every dig. **A line at the top says it as well:** "The puffins look left", "right" or "straight ahead" | Field 2 |
 | **A gust** | The steam lies flatter and reaches farther. Flies are now one patch along or two | Field 3 |
 
-- **Each truffle has one ring and one swarm.** Two can share one, which happens to the rings in one field of eight. So there are never more signs than truffles, but there can be fewer.
+- **Each truffle has one ring and one swarm.** Two can share one, which happens to the rings in one field of eight. So at the start there are never more signs than truffles, but there can be fewer. Later a ring can be left over from a truffle that is gone.
 - **Ferris's digs count as signs too.** An empty hole of his rules a patch out.
 - **It says so in words,** one sentence at the start of the field in which it is new, and all of them behind the button with the question mark. It has to say that this is the island's rule: in the orchards the ring and the flies stand on the very block they speak of.
 - **Ferris digs at random,** in a patch where nobody has dug. The companion could do no better, and the page says so: that is the design's joke, and no insult to the dog.
@@ -684,7 +684,7 @@ export const ISLAND = {
 // Ferris: any patch without a hole, each as likely.
 ```
 
-What Ferris digs follows from the seed and from what the player has dug, so a reload cannot change it.
+What Ferris digs follows from the seed and from what the player has dug, so a reload cannot change it. Only the seed and the player's digs are saved, each with whether its truffle was torn, as nothing else can tell that.
 
 ### Words
 
