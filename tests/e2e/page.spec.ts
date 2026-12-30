@@ -36,6 +36,11 @@ test('turns to the next card also when a key comes before the page has said of i
   await page.goto('./'); await expect(page.getByTestId('place-plenty')).toBeFocused({ timeout: 60_000 }); await expect(page.getByTestId('place-plenty')).toHaveAttribute('aria-checked', 'true');
   await expect.poll(async () => { const card = await page.getByTestId('place-plenty').boundingBox(), wide = page.viewportSize()?.width ?? NaN; return Math.abs((card?.x ?? NaN) + ((card?.width ?? NaN) - wide) / 2); }).toBeLessThan(1.5);
 });
+test('goes one card on for each key, however quickly they come', async ({ page }) => {
+  await page.goto('./'); await expect(page.getByTestId('start')).toBeVisible({ timeout: 60_000 }); await page.getByTestId('place-gisborne').focus();
+  for (let i = 0; i < 3; i += 1) await page.keyboard.press('ArrowRight', { delay: 20 });
+  await expect(page.getByTestId('place-cabbage')).toBeFocused(); await expect(page.getByTestId('place-cabbage')).toHaveAttribute('aria-checked', 'true');
+});
 test('goes away once the game and its styles are there after all', async ({ page }) => {
   await page.goto('./');
   await expect(page.getByTestId('start')).toBeVisible();

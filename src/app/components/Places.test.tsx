@@ -101,6 +101,10 @@ describe('the cards', () => {
       const { game, row, to } = await sliding(); right(); await vi.waitFor(() => { expect([game.card, row.scrollLeft, game.swiping]).toEqual(['plenty', 200, false]); });
       fireEvent.click(card('canterbury')); act(() => { to(230); }); expect([game.card, game.swiping]).toEqual(['plenty', true]); await vi.waitFor(() => { expect([game.card, row.scrollLeft, game.swiping]).toEqual(['canterbury', 400, false]); });
     });
+    it('goes one card on for each key, also while the row is still on its way', async () => {
+      const { game, slide } = await sliding(); right(); fireEvent.keyDown(card('plenty'), { key: 'ArrowRight' }); fireEvent.keyDown(card('canterbury'), { key: 'ArrowRight' }); expect(slide).toHaveBeenLastCalledWith({ left: 600, behavior: 'smooth' }); expect(card('cabbage')).toHaveFocus();
+      fireEvent.keyDown(card('cabbage'), { key: 'ArrowLeft' }); await vi.waitFor(() => { expect([game.card, game.swiping]).toEqual(['canterbury', false]); }); expect(card('canterbury')).toHaveFocus();
+    });
     it('follows a finger or a wheel that takes the row somewhere else', async () => {
       const { game, row, to } = await sliding();
       for (const take of [() => fireEvent.pointerDown(row), () => fireEvent.wheel(row)]) { fireEvent.click(card('canterbury')); act(() => { to(150); }); take(); act(() => { to(200); }); await vi.waitFor(() => { expect(game.swiping).toBe(false); }); expect([game.card, row.scrollLeft]).toEqual(['plenty', 200]); act(() => { to(0); }); await vi.waitFor(() => { expect([game.card, game.swiping]).toEqual(['gisborne', false]); }); }
