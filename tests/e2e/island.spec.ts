@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test as base, type Page } from '@playwright/test';
-import { answerOf, dig, lift, newEvening, seen, type Evening } from '@game/island';
+import { answerOf, dig, fieldOf, goOn, lift, newEvening, seen, type Evening } from '@game/island';
 import { newProfile, type Profile } from '@progress/profile';
 import { awake, placesOf, press, tap, tapBlock } from './playing';
 import { KEY } from './saves';
@@ -23,9 +23,9 @@ const evening = async (page: Page): Promise<Evening> => { const now = (await kep
 const holes = (now: Evening): readonly number[] => seen(now).holes.map(({ at }) => at);
 /** Where a truffle still lies, by playing the field to its end. */
 const lies = (from: Evening): readonly number[] => { let now = from; while (!seen(now).over) now = seen(now).lifting !== null ? lift(now, false) : dig(now, FREE.find((at) => !holes(now).includes(at)) ?? 0); return (answerOf(now) ?? []).map(({ at }) => at).filter((at) => !holes(from).includes(at)); };
-async function open(page: Page, dir: string, large: boolean): Promise<void> {
+async function open(page: Page, dir: string, large: boolean, begun = newEvening(SEED)): Promise<void> {
   await page.route((url) => url.port === '4173', async (route) => { const name = new URL(route.request().url()).pathname.slice(1) || 'index.html'; try { await route.fulfill({ body: readFileSync(join(dir, name)), contentType: TYPES[name.split('.').at(-1) ?? ''] ?? 'application/octet-stream' }); } catch { await route.fulfill({ status: 404 }); } });
-  const fresh = newProfile(), text = JSON.stringify({ ...fresh, settings: { ...fresh.settings, large, sound: false }, island: { evening: newEvening(SEED), best: 0, evenings: 0 } } satisfies Profile);
+  const fresh = newProfile(), text = JSON.stringify({ ...fresh, settings: { ...fresh.settings, large, sound: false }, island: { evening: begun, best: 0, evenings: 0 } } satisfies Profile);
   await page.addInitScript(([key, save]) => { if (localStorage.getItem(key) === null) localStorage.setItem(key, save); }, [KEY, text] as const); await page.goto('/');
 }
 const arrive = async (page: Page): Promise<void> => { await tap(page, 'evening'); await tap(page, 'arrive'); };
@@ -56,6 +56,18 @@ test('says so when its piece of the program does not come, and opens once that c
   await tap(page, 'evening'); await expect(page.getByTestId('evening')).toContainText('Try again'); await expect(page.getByTestId('evening')).toContainText('did not come'); await expect(page.getByTestId('start')).toBeVisible();
   // Trying again begins the page anew, as not every browser would ask for that piece a second time before. Only this tap can load the page.
   down = false; const anew = page.waitForEvent('load'); await tap(page, 'evening'); await anew; await expect(page.getByTestId('evening')).toHaveText('An evening away', { timeout: 60_000 }); await tap(page, 'evening'); await expect(page.getByTestId('arrive')).toBeVisible();
+});
+for (const [field, large] of [[0, false], [0, true], [2, false], [2, true]] as const) test(`keeps a line of the bar free for the word that nothing is saved, ${field === 0 ? 'without' : 'with'} the puffins${large ? ', with large text' : ''}`, async ({ page, tried }) => {
+  let now = newEvening(SEED); while (fieldOf(now) < field) now = seen(now).over ? goOn(now) : seen(now).lifting !== null ? lift(now, false) : dig(now, FREE.find((at) => !holes(now).includes(at)) ?? 0);
+  await open(page, tried, large, now); await page.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; }); await arrive(page); await tap(page, 'read');
+  await expect(page.getByTestId('unsaved')).toHaveText('Nothing is saved'); await expect(page.getByTestId('look')).toHaveCount(field === 0 ? 0 : 1);
+  for (const [width, height] of [[320, 568], [390, 844]] as const) {
+    await page.setViewportSize({ width, height });
+    // It lies in the bar, and on none of the words, faces and buttons there.
+    await expect.poll(() => page.evaluate(() => { const at = document.querySelector('.unsaved')?.getBoundingClientRect(), bar = document.querySelector('.head')?.getBoundingClientRect(); if (at === undefined || bar === undefined) return ['nothing']; const under = [...document.querySelectorAll('.head :is(b, small, button, .look, .face)')].filter((one) => { const { width, left, right, top, bottom } = one.getBoundingClientRect(); return width > 1 && bottom > at.top + 0.5 && top < at.bottom - 0.5 && right > at.left && left < at.right; }).map((one) => one.textContent); return at.bottom > bar.bottom || at.top < bar.top ? [...under, 'outside'] : under; }), { message: String(width) }).toEqual([]);
+    // The land has made way, and a finger still gets at every patch.
+    await expect.poll(async () => { const low = await page.locator('.dock').boundingBox(), head = await page.locator('.head').boundingBox(); return (await placesOf(page, FREE, 'patch')).every(({ x, y, up }) => y - up * 0.5 > (head?.y ?? 0) + (head?.height ?? 0) && y + up * 0.5 < (low?.y ?? 0) && Math.min(x, width - x) > 5); }).toBe(true);
+  }
 });
 test('needs no more of the program once its first page is up, and brings its pictures at another try', async ({ page, tried }) => {
   await open(page, tried, false); await tap(page, 'evening'); await expect(page.getByTestId('arrive')).toBeVisible();
