@@ -51,9 +51,9 @@ export function reach(wanted: (state: GameState) => boolean): GameState {
 export async function serve(page: Page, dir: string): Promise<void> {
   await page.route((url) => url.port === '4173', async (route) => { const name = new URL(route.request().url()).pathname.slice(1) || 'index.html'; try { await route.fulfill({ body: readFileSync(join(dir, name)), contentType: TYPES[name.split('.').at(-1) ?? ''] ?? 'application/octet-stream' }); } catch { await route.fulfill({ status: 404 }); } });
 }
-export async function open(page: Page, dir: string, run: GameState, large: boolean): Promise<void> {
+export async function open(page: Page, dir: string, run: GameState, large: boolean, more: Partial<Profile> = {}): Promise<void> {
   await serve(page, dir);
-  const fresh = newProfile(), text = JSON.stringify({ ...withRun({ ...fresh, place: 'manjimup' }, run), orchards: 1, settings: { ...fresh.settings, large, sound: false, calm: true } } satisfies Profile);
+  const fresh = newProfile(), text = JSON.stringify({ ...withRun({ ...fresh, place: 'manjimup' }, run), ...more, orchards: 1, settings: { ...fresh.settings, large, sound: false, calm: true } } satisfies Profile);
   await page.addInitScript(([key, save]) => { if (localStorage.getItem(key) === null) localStorage.setItem(key, save); }, [KEY, text] as const);
   await page.goto('/'); await tap(page, 'continue'); await awake(page);
 }

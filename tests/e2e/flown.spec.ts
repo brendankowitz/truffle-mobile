@@ -33,13 +33,18 @@ test.describe('with a quarter of the drawing', () => {
   // As in run.spec.ts: hundreds of sheets, and in Chromium without a graphics chip most of the work is the picture.
   test.use({ deviceScaleFactor: async ({ browserName }, give) => { await give(browserName === 'chromium' ? 0.5 : 1); } });
   // The one that wins does so a year before the end, as its mornings can go a little otherwise by touch than in node.
-  const RUNS = [['won', true, (run: Run) => run.last.ending === 'won' && run.last.season < 36], ['short', false, (run: Run) => run.last.ending === 'short']] as const;
-  for (const [ending, keen, wanted] of RUNS) test(`a run from the letter to the last page: ${ending}`, async ({ page, all }) => {
-    test.setTimeout(test.info().timeout * 8); await page.emulateMedia({ reducedMotion: 'reduce' });
-    const { steps: [first] } = find(keen, wanted), fresh = newProfile(); if (first === undefined) throw new Error('Nothing was done');
-    await serve(page, all); await page.addInitScript(([key, save, seed]) => { if (localStorage.getItem(key) === null) localStorage.setItem(key, save); crypto.getRandomValues = (into) => { if (into instanceof Uint32Array) into.fill(seed); return into; }; }, [KEY, JSON.stringify({ ...fresh, ...before, place: 'manjimup', settings: { ...fresh.settings, sound: false } } satisfies Profile), first.state.seed] as const);
-    await page.goto('./'); await tap(page, 'start'); await expect(page.getByRole('dialog', { name: 'Trufflewick is yours' })).toContainText(START); await tap(page, 'letter'); expect(await saved(page)).toEqual(first.state);
-    let state = first.state; for (let i = 0; i < 400 && state.phase !== 'over'; i += 1) state = await touch(page, state, next(state, keen));
+  const RUNS = [['won', true, 6, (run: Run) => run.last.ending === 'won' && run.last.season < 36], ['short', false, 3, (run: Run) => run.last.ending === 'short']] as const;
+  // Each is played in parts of about as many taps, as a machine of GitHub's would take eight minutes for the whole. A part begins where node has come to by then, and goes on until the season in which the next one begins.
+  for (const [ending, keen, parts, wanted] of RUNS) for (let part = 0; part < parts; part += 1) test(`a run from the letter to the last page: ${ending}, part ${part + 1} of ${parts}`, async ({ page, all, browserName }) => {
+    test.skip(!keen && browserName !== 'chromium', 'Once is enough for the one that is lost'); test.slow(); await page.emulateMedia({ reducedMotion: 'reduce' });
+    const { steps } = find(keen, wanted), from = (one: number): number => (one === 0 ? 0 : one === parts ? Infinity : steps[Math.round(steps.length * one / parts)]?.state.season ?? 0), first = steps.find(({ state }) => state.season === from(part))?.state; if (first === undefined) throw new Error('Nothing was done');
+    if (part > 0) await open(page, all, first, false, before);
+    else {
+      const fresh = newProfile(); await serve(page, all); await page.addInitScript(([key, save, seed]) => { if (localStorage.getItem(key) === null) localStorage.setItem(key, save); crypto.getRandomValues = (into) => { if (into instanceof Uint32Array) into.fill(seed); return into; }; }, [KEY, JSON.stringify({ ...fresh, ...before, place: 'manjimup', settings: { ...fresh.settings, sound: false } } satisfies Profile), first.seed] as const);
+      await page.goto('./'); await tap(page, 'start'); await expect(page.getByRole('dialog', { name: 'Trufflewick is yours' })).toContainText(START); await tap(page, 'letter'); expect(await saved(page)).toEqual(first);
+    }
+    let state = first; for (let i = 0; i < 400 && state.phase !== 'over' && state.season < from(part + 1); i += 1) state = await touch(page, state, next(state, keen));
+    if (part + 1 < parts) { expect(state.season).toBe(from(part + 1)); return; }
     await expect(page.getByRole('dialog', { name: PLACE.endings[ending].title })).toBeVisible(); expect(state.ending).toBe(ending); await again(page, state);
     await tap(page, 'ground'); await expect(page.getByRole('dialog', { name: 'What the ground knew' })).toBeVisible(); await tap(page, 'leave');
     const place = page.getByTestId('place-manjimup'); await expect(place).toContainText(PLACE.name); await expect(place).toHaveAttribute('aria-checked', 'true'); await expect(page.getByTestId('continue')).toHaveCount(0);
