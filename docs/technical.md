@@ -160,7 +160,7 @@ A block holds the truth: `ph`, `water`, `roots`, `rival` (winter truffle), `mati
 | Root test, $90 a block | A range for black truffle and one for winter truffle, and the mating balance. The black truffle range is at most 18 points wide, or 10 the second time. It is shifted a little, but always holds the truth of that day. Winter truffle that is not there is reported as none |
 | Bare ring | In spring or summer, on a block that is doing well, from three years old for hazel and four for oak, later if the run's fruit is late. A block that qualifies has a 75% chance each time |
 | Flies | In winter, on blocks with more than 50 g of ripe truffle. Over a rich year on 90% of still mornings and 70% of others, over a fair one on 15% and 10%, and never over a poor one. No flies is no proof: about half of the blocks without them have a fair year or a rich one |
-| The last hunt | What it brought home, in which year, and whether it was raked (`block.last`). It goes when the trees are cleared |
+| The last hunt | What it brought home, in which year, and whether it was raked (`block.last`). It goes when the trees are cleared, or as spring opens if they were searched this winter. Until then the wishes still count it, and the card says it where new trees stand by now |
 | Ferris | The best block 35% of the time, and otherwise any block |
 
 Two things are decided by the seed, and not told beforehand. In 38% of runs the fruit comes a year or two late, and half of the runs have a storm that costs $5,000.
@@ -249,7 +249,7 @@ A run has one companion. Mudge is the measure, and `NATURE` in `src/game/dog.ts`
 **Its name is the player's.** Each has one to start with: Mudge, Waldi the dachshund, Duchess the cavalier, Waffles the beagle, and Piglet. A tap on the name in the Kennel, or on Rename before one comes home, changes it for nothing and as often as anybody likes.
 
 - **`dog.name` says which of the five it is, and `dog.called` what it answers to.** Everything that follows a rule goes by the first, and every sentence by the second. What it is stands beside its name where one is chosen.
-- **`nameFor` tidies a name** wherever one comes in: from the field, from a command and from a save. Ten letters of any script, without signs that cannot be seen or that turn the line round. Where nothing is left it is the name to start with. A run whose name it would change is not a sound save.
+- **`nameFor` tidies a name** wherever one comes in: from the field, from a command and from a save. It keeps ten letters of any script, and pictures. It takes out what nobody sees or what turns the line round. The signs that join letters or pictures stay only where they do that. Spaces at the ends go, and several in a row become one. Where nothing is left it is the name to start with. The field counts ten in the same way, and leaves a letter alone that is still being put together from several keys. A run whose name it would change is not a sound save.
 - **It goes along** to the next orchard with its owner.
 
 A save or a next orchard that has a companion but does not say which has Mudge. An open run that names an unknown companion is dropped, like any run that fails its checks.
@@ -317,13 +317,13 @@ Sixteen small stories, each with two or three answers. The rules are in `src/gam
 Fifteen small things that somebody would like. The rules are in `src/game/wishes.ts`, the numbers in `WISH`, and the words in `src/story/wishes.ts`. Who asks for what, and what it brings, is in the [plan](plans/side-jobs.md#wishes).
 
 - **Two at the start, two at the most.** Each spring brings one if there is room. Each comes once in a run, and the two are of different people where that can be.
-- **None has an end date, and none fails.** One that cannot be done any more makes way at once for another. That brings no word and costs nothing.
+- **None has an end date, and none fails.** One that cannot be done any more makes way for another as the next season opens. That brings no word and costs nothing. It is not asked for again in that run (`gone`).
 - **Asked for only where it can be done,** and not when the orchard shows that it is done already. Ms Okafor asks for a year without a new loan only while there is a loan, but whoever then pays all of it back gets her thanks too. Honey needs hives, a truffle needs a first winter with fruit, and play needs a companion.
 - **North Canterbury differs in two.** A year without a new loan always brings reputation there, as the outlook for the summer is told to everybody. And Mags asks for a test after lime only once some has been put on, as nobody has to lime there.
-- **Counted from what the run holds,** such as the tests of this year. Only what leaves no trace is counted in the wish itself (`count`): a picture, a fine truffle, the lime of a season, and the seasons of work and of play. A test after lime is counted there too, as only the player's own counts, and not one that Dr Pip gives as thanks.
+- **Counted from what the run holds,** such as the tests of this year and the hunts of this winter, also on a block that was cleared after them. What Gaston ate is no hunt. Only what leaves no trace is counted in the wish itself (`count`): a picture, a fine truffle, the lime of a season, and the seasons of work and of play. A test after lime is counted there too, as only the player's own counts, and not one that Dr Pip gives as thanks.
 - **They go by what the player can know.** A test changes everything hidden, and the same wishes come.
 - **Their chance is their own.** It comes from the seed and the season, so a run goes as it would without them. The one exception is Ms Okafor's forecast, which rolls next summer's weather when she tells it.
-- **The thanks come in the evening,** once the bills are paid. "Done" on the sheet is said only of what the end of the season cannot undo.
+- **The thanks come in the evening,** once the bills are paid. "Done" on the sheet is said of what the season's end will bring thanks for, as things are (`isMet`). Tested roots and two kinds of trees can still be undone by clearing, so there it says "Done, as long as those trees stay" (`isSure`). What only a whole year can settle is never called done.
 - **With a reputation of 10** nothing can go up, so the sheet promises a good word instead (`bringsOf`).
 - **Mags's loose pages** stand in her notebook while the orchard is open. They are a matter of that run, and are not kept in the Almanac.
 - **Nothing calls out.** The tag on the land says how far the nearest one has come. It has no mark and no sound, and makes room for an animal that comes by.
@@ -521,7 +521,7 @@ From version 9, `fromNinth` adds, in the run:
 
 | Field | What it gets |
 |---|---|
-| `wishes` | None open and none granted. The first comes with the next spring |
+| `wishes` | None open, none granted and none that made way. The first comes with the next spring |
 | `dog.called`, where there is a companion | The name to start with. So a dachshund that was only called that is Waldi now, until somebody renames it |
 
 **A save from a newer version is never written over**, and the game offers no way to clear it. The title says what to do.
