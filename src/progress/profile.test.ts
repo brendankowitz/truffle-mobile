@@ -6,7 +6,7 @@ import { yieldOf } from '@game/ground';
 import { newGame, type Carry } from '@game/newGame';
 import { NO_FARM } from '@game/farm';
 import { NO_WISHES } from '@game/wishes';
-import { buriedIn, canDig, dig, goOn, isDone, lift, newEvening, NOWHERE, seen } from '@game/island';
+import { AWAY, buriedIn, canDig, dig, goOn, isDone, lift, newEvening, NOWHERE, seen } from '@game/island';
 import { NO_VISITS, visits } from '@game/photo';
 import type { Block, GameState, Phase } from '@game/state';
 import { apply } from '@game/step';
@@ -482,4 +482,10 @@ describe('the sign at the gates', () => {
       expect(isPainted(withRun(parseProfile(JSON.stringify(after)).profile, newGame(7)))).toBe(true);
     }
   });
+});
+it('opens the island by the same rule as an orchard, also for an older save, and changes nothing else in it', () => {
+  const won = { bestKg: 40, wins: 1 }, two = { gisborne: won, plenty: won }, dry = { ...newGame(5, undefined, 'canterbury'), won: true };
+  expect(isOpen(newProfile(), AWAY)).toBe(false); expect(isOpen({ ...newProfile(), feats: { ...two, canterbury: { bestKg: 12, wins: 0 } } }, AWAY)).toBe(false); expect(isOpen({ ...newProfile(), feats: { canterbury: won } }, AWAY)).toBe(true); expect(isOpen(withRun({ ...newProfile(), place: 'canterbury' }, dry), AWAY)).toBe(true);
+  const before = { ...newProfile(), island: undefined, version: 10, feats: { ...two, canterbury: won }, runs: { canterbury: dry }, orchards: 4, stars: {} } as unknown as Profile, read = parseProfile(JSON.stringify(before));
+  expect(read.writable).toBe(true); expect(isOpen(read.profile, AWAY)).toBe(true); expect(read.profile.island).toEqual(NOWHERE); expect([read.profile.feats, read.profile.orchards, read.profile.runs.canterbury]).toEqual([before.feats, 4, dry]);
 });
