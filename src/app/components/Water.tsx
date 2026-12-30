@@ -20,15 +20,22 @@ export function waterLine({ place, season }: GameState, water: Bought): string {
   return when === 'summer' ? `${count(water.watered.length, 'block has', 'blocks have')} it` : forSale({ place, season });
 }
 
+/** What opening the pipes will take of the summer. A pond that is empty now may still fill before that, and then they reach further. */
+function pipeWords(water: Bought, planted: number): string {
+  const now = pipeLabour(Math.min(planted, reachOf(water))), most = water.pond && !water.full ? pipeLabour(Math.min(planted, reachOf(water) + WATER.pond.blocks)) : now;
+  if (most === 0) return '';
+  return now === 0 ? ` If the pond fills, opening the pipes takes ${most} labour in summer.` : ` Opening the pipes takes ${now} labour in summer${most > now ? `, ${most} if the pond fills` : ''}.`;
+}
+
 export function Water({ game, state, water, close }: Props & { readonly close: () => void }): ReactElement {
-  const when = seasonOf(state.season), planted = state.blocks.filter(({ tree }) => tree !== null).length, more = springComes(state), pipes = pipeLabour(Math.min(planted, reachOf(water)));
+  const when = seasonOf(state.season), planted = state.blocks.filter(({ tree }) => tree !== null).length, more = springComes(state);
   // Other buttons come up here at one tap, and the dock changes its height with them.
   useSlipsWhen(`${when} ${water.bid === null} ${water.tanker} ${water.pond}`);
   useSlipsAfter(true);
   return (
     <div className="holding water">
       <div className="top"><Picture name="icon-water" /><div><b>{when === 'summer' ? 'Water this summer' : when === 'spring' && water.bid === null ? planted === 0 ? 'Water, but nothing is planted yet' : `${count(planted, 'block')} to water` : 'Water'}</b><small data-testid="outlook">{when === 'spring' || when === 'summer' ? <>Dry summer: <b>{OUTLOOK_WORDS[water.outlook]}</b>, {chance(WATER.dry[water.outlook])}</> : forSale(state)}</small></div><button type="button" className="link" onClick={close}>Back</button></div>
-      {when === 'spring' ? water.bid === null ? <Bid game={game} state={state} water={water} /> : <><p data-testid="answer">{water.bid.won ? <><b>The water is yours.</b> {count(water.lots, 'lot')}, enough for {count(water.lots * blocksALot(water), 'block')}.</> : <><b>Somebody offered more.</b> You paid nothing. In summer a tanker can water {WATER.tanker.blocks} blocks for {dollars(WATER.tanker.cost)}, and straw helps those without water.</>}{pipes > 0 && ` Opening the pipes takes ${pipes} labour in summer.`}</p><div className="row"><Pond game={game} state={state} water={water} /></div></>
+      {when === 'spring' ? water.bid === null ? <Bid game={game} state={state} water={water} /> : <><p data-testid="answer">{water.bid.won ? <><b>The water is yours.</b> {count(water.lots, 'lot')}, enough for {count(water.lots * blocksALot(water), 'block')}.</> : <><b>Somebody offered more.</b> You paid nothing. In summer a tanker can water {WATER.tanker.blocks} blocks for {dollars(WATER.tanker.cost)}, and straw helps those without water.</>}{pipeWords(water, planted)}</p><div className="row"><Pond game={game} state={state} water={water} /></div></>
         : when === 'summer' ? <Summer game={game} state={state} water={water} planted={planted} />
           : more && <><p>Each spring you can buy water for the summer after it.{water.pond ? water.full ? ` The pond is full: ${WATER.pond.blocks} blocks next summer.` : ' The pond is empty. A wet or stormy autumn, winter or spring fills it.' : ''}</p>{!water.pond && <div className="row"><Pond game={game} state={state} water={water} /></div>}</>}
     </div>
@@ -53,7 +60,7 @@ function Bid({ game, state, water }: Props): ReactElement {
   return (
     <>
       {/* With large text there is room for three lines. So beside a full pond the river has only a few words, which say why a lot waters less and costs more. */}
-      <p className="aside">{water.full ? pond === 0 ? `The pond is full.${isLow(water) ? ' The river is low.' : ''}` : `The pond is full: ${count(pond, 'block')}, and ${pipeLabour(pond)} labour to open the pipes.${isLow(water) ? ' The river is low.' : ''}` : RIVER_WORDS[isLow(water) ? 'low' : 'full']} One offer a spring. Only if it loses can a tanker come: {WATER.tanker.blocks} blocks, {dollars(WATER.tanker.cost)}.{water.pond && !water.full && ' The pond is empty.'}</p>
+      <p className="aside">{water.full ? pond === 0 ? `The pond is full.${isLow(water) ? ' The river is low.' : ''}` : `The pond is full: ${count(pond, 'block')} for ${pipeLabour(pond)} labour.${isLow(water) ? ' The river is low.' : ''}` : RIVER_WORDS[isLow(water) ? 'low' : 'full']} One offer a spring. Only if it loses can a tanker come: {WATER.tanker.blocks} blocks, {dollars(WATER.tanker.cost)}.{water.pond && !water.full && ' The pond is empty.'}</p>
       <Picks name="How much water" of={all} chosen={lots} id={(one) => `lots-${one}`} pick={(one) => { setLots(one); game.sound('tap'); }}>{(one) => <><b>{count(one, 'lot')}</b><small>{one * each} blocks</small></>}</Picks>
       <Picks name={`Your offer for a lot. Usually ${dollars(usualPrice(water))}`} of={[0, 1, 2] as const} chosen={offer} id={(one) => `offer-${one}`} pick={(one) => { setOffer(one); game.sound('tap'); }}>{(one) => <><b>{OFFER_WORDS[one]} {dollars(offerPrice(water, one))}</b><small>{offerWins(one) >= 1 ? 'Always wins' : `Wins ${chance(offerWins(one))}`}</small></>}</Picks>
       <div className="row">{!water.pond && <Pond game={game} state={state} water={water} />}<button type="button" className="go" data-testid="bid" disabled={!can} onClick={() => { game.do({ type: 'bid', lots, offer }); }}>Offer {dollars(sum)}<small>{can ? wins >= 1 ? `${lots * each} blocks` : `${lots * each} blocks, paid if it wins` : `You have ${dollars(state.cash)}`}</small></button></div>
