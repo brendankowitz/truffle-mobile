@@ -34,8 +34,10 @@ interface Patch { readonly plant: Sprite; readonly ring: Sprite; readonly bare: 
 
 /** The ring goes round all five cabbages of a patch, on the turf between them and those next door. */
 const RING = { w: HALF.w * 0.8, h: HALF.h * 0.8, wide: 1.12 } as const, STRAW = 0xf0c886;
-/** Flies are a clue in every field here, also over the brown of a ring, so they are drawn larger than in an orchard. No higher, or they would seem to be over the patch behind. */
-const NEAR = 1.45;
+/** A paler haze under the flies than in an orchard, as here they often stand over the brown of a ring. */
+const mist = (): Graphics => { const one = new Graphics(); for (const part of [1.3, 1.15, 1, 0.85, 0.7]) one.ellipse(0, 0, CLOUD.w * part, CLOUD.h * part).fill({ color: PAPER, alpha: 0.13 }); return one; };
+/** The row of puffins: how far it reaches to the right of its foot, and how the wall under it rises to the left. */
+const ROW = { reach: 45, rise: 0.56 } as const;
 /** Where the way from the middle of a ring to `from` crosses it. */
 const edgeOf = ({ x, y }: Point, from: Point): Point => { const a = from.x - x, b = from.y - y, far = Math.sqrt((a / RING.w) ** 2 + (b / RING.h) ** 2); return { x: x + a / far, y: y + b / far }; };
 /** One truffle, as it lies beside its hole or under the turf. */
@@ -71,7 +73,7 @@ export class Island {
       for (const [color, width] of [[INK, 5.4], [STRAW, 3]] as const) bare.ellipse(0, 0, RING.w, RING.h).stroke({ color, width });
       for (const [one, name] of [[ring, 'ring'], [plant, 'plant'], [mark, 'mark'], [flies, 'flies'], [found, 'found']] as const) one.label = `${name}-${String(id)}`;
       for (const one of [ring, bare, plant, mark, found]) one.position.set(x, y);
-      flies.position.set(x, y - CLOUD.up); flies.scale.set(NEAR); floor.addChild(ring, bare); plants.addChild(plant); marks.addChild(mark, found); clouds.addChild(flies);
+      flies.position.set(x, y - CLOUD.up); flies.addChildAt(mist(), 0); floor.addChild(ring, bare); plants.addChild(plant); marks.addChild(mark, found); clouds.addChild(flies);
       this.#patches[id] = { plant, ring, bare, flies, found, mark };
     }
     this.#companion = this.#sprite(`lie-${who}`); this.#companion.position.copyFrom(BESIDE_THE_POT); this.#steam.position.copyFrom(POT); this.#puffins.position.copyFrom(WALL);
@@ -89,6 +91,8 @@ export class Island {
     this.#room = { ...room, near: true, frame: null };
     const land = fitOf(this.#room), sky = skyFit(this.#room);
     this.#world.scale.set(land.scale); this.#world.position.set(land.x, land.y); this.#sky.scale.set(sky.scale); this.#sky.position.set(sky.x, sky.y);
+    // On a narrow screen the row moves up along its wall, so that all four can be seen.
+    const aside = Math.max(0, WALL.x + ROW.reach - (room.w - land.x) / land.scale); this.#puffins.position.set(WALL.x - aside, WALL.y - aside * ROW.rise);
   }
   toLand({ x, y }: Point): Point { const { x: left, y: top, scale } = this.#drawn; return { x: (x - left) / scale, y: (y - top) / scale }; }
   spotOf(id: number): Spot { const { x, y, scale } = this.#world; return spotIn({ x, y, scale: scale.x }, this.#room, id); }
@@ -114,12 +118,13 @@ export class Island {
     }
     this.#answer(answer ?? [], holes.map(({ at }) => at));
   }
-  /** From each truffle a line to its ring and one to its flies, out over the sea where they went there. */
+  /** From each truffle a band to its ring, in the colour of the ring, and a trail of dots to its flies, out over the sea where they went there. The wind is one for all, so the trails run side by side. */
   #answer(answer: readonly Buried[], dug: readonly number[]): void {
     const lines = this.#lines; lines.clear();
-    for (const [color, width] of [[INK, 6], [PAPER, 3]] as const) for (const { at, ring, flies } of answer) {
-      const from = placeOf(at), up = flies === null ? { x: from.x + 2 * HALF.w, y: from.y - 2 * HALF.h } : placeOf(flies);
-      for (const to of [...(ring === at ? [] : [edgeOf(placeOf(ring), from)]), { x: up.x, y: up.y - CLOUD.up }]) lines.moveTo(from.x, from.y).lineTo(to.x, to.y).stroke({ color, width, cap: 'round' });
+    for (const { at, ring } of answer) if (ring !== at) { const from = placeOf(at), to = edgeOf(placeOf(ring), from); for (const [color, width] of [[INK, 8], [STRAW, 4.6]] as const) lines.moveTo(from.x, from.y).lineTo(to.x, to.y).stroke({ color, width, cap: 'round' }); }
+    for (const { at, flies } of answer) {
+      const from = placeOf(at), up = flies === null ? { x: from.x + 2 * HALF.w, y: from.y - 2 * HALF.h } : placeOf(flies), to = { x: up.x, y: up.y - CLOUD.up }, long = Math.sqrt((to.x - from.x) ** 2 + (to.y - from.y) ** 2), many = Math.round(long / 9);
+      for (let i = 2; i < many; i += 1) { const part = i / many, x = from.x + (to.x - from.x) * part, y = from.y + (to.y - from.y) * part; lines.circle(x, y, 2.9).fill(INK).circle(x, y, 1.8).fill(PAPER); }
     }
     for (const { at } of answer) { const { x, y } = placeOf(at); truffle(lines, x, y, dug.includes(at) ? 1 : 1.5); }
   }

@@ -3,7 +3,7 @@ import { Assets, Container, Graphics, Sprite, type Texture } from 'pixi.js';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { answerOf, buriedIn, dig, lift, newEvening, seen, type Evening, type Seen } from '@game/island';
 import { Island, type Sight } from './Island';
-import { blockAt, placeOf } from './layout';
+import { blockAt } from './layout';
 import { pictures } from './store';
 
 let refused = '';
@@ -80,7 +80,9 @@ it.each([[390, 844, 64, 200], [360, 640, 56, 170], [320, 568, 72, 210]])('finds 
     expect(blockAt(island.toLand({ x, y }))).toBe(id);
     expect(x).toBeGreaterThan(0); expect(x).toBeLessThan(w); expect(y - up).toBeGreaterThan(top); expect(y + up).toBeLessThan(h - bottom);
   }
-  expect(placeOf(0).y).toBeLessThan(placeOf(19).y);
+  // All four puffins are on the screen. The widest of their pictures reaches 45 to the right of its foot.
+  const row = named(island, 'puffins'), right = row.x + 45, on = named(island, 'plant-0').parent?.parent; if (on == null) throw new Error('no land');
+  expect(on.x + right * on.scale.x).toBeLessThanOrEqual(w + 0.01);
 });
 it('gives back all its pictures when it closes, and what came when one of them could not be had', async () => {
   const island = await make(); expect(pictures.size).toBeGreaterThan(10);

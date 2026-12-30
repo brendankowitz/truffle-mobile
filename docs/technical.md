@@ -441,7 +441,7 @@ Reading the dog is worth 7 to 14 points on average in the same rows. How the fie
 
 `src/game/island.ts` holds the rules of one evening: three fields, three truffles in each, six digs for you and six for Ferris. No orchard has a part in it, and nobody can go there yet. The plan is in `docs/plans/orchards.md`.
 
-`src/render/Island.ts` is the picture of it, and draws only what `seen` tells. It is no `Orchard`: it has its own pictures, and `Stage` puts it over the orchard as it does a hunt. Only the flies, the steam and the breath of whoever lies beside the pot move. Where nothing may move, every clue is still there.
+`src/render/Island.ts` is the picture of it, and draws only what `seen` tells. It is no `Orchard`: it has its own pictures, and `Stage` puts it over the orchard as it does a hunt. Only the flies, the steam and the breath of whoever lies beside the pot move. Where nothing may move, every clue is still there. On a narrow screen the row of puffins stands further up its wall, so that all four can be seen.
 
 **The game that is published has nothing of it** that a player could come upon: no picture, no sound and no word that is shown. `ISLAND=yes npm run dev`, or `build`, puts it in, by changing `src/render/apart.ts` on its way into the page. `tests/lint/apart.test.ts` builds the game both ways and searches it. The names of fields are not searched for, as a save may hold an evening before anybody can have one. When the island gets words of its own, that test has to look for them too.
 

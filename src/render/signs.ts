@@ -12,7 +12,7 @@ const HAZE = 0xe8d5a8, OCHRE = 0xe0a030, LEAF = 0x4f7a3a;
 const GNATS = 14, GNAT = 0x2d211b;
 export const CLOUD = { w: 17, h: 10, up: 12 } as const;
 export const swarm = (flies: Container, time: number, id: number): void => {
-  flies.children.slice(1).forEach((fly, i) => {
+  flies.children.slice(-GNATS).forEach((fly, i) => {
     // Evenly strewn to begin with, by the golden angle, the block's own way round.
     const out = Math.sqrt((i + 0.5) / GNATS), round = i * 2.39996 + id * 1.3, t = time + id * 1.7, away = 1 + 0.6 * Math.max(0, Math.sin(t * 0.31 + i * 1.9)) ** 20;
     fly.position.set((Math.cos(round) * out * CLOUD.w + Math.sin(t * (1.6 + (i % 5) * 0.28) + i * 2.4) * 3.8) * away, (Math.sin(round) * out * CLOUD.h + Math.sin(t * (2 + (i % 4) * 0.31) + i * 1.1) * 2.6) * away);
