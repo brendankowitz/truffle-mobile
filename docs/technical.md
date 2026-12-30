@@ -521,6 +521,27 @@ Which place is open belongs to the profile (`place`), and a run knows its own. T
 
 Its blocks look old until something is done for them: tending, a top-up of lime or spores, but not a test. The note `rescued` says when that was. Which of the four old looks a block gets goes by its place and the age of its trees, so it gives away nothing of what is on the roots. The land turns from old to cared for once more than half of the blocks have been worked on (`framed.ts`).
 
+**North Canterbury** has water that is bought, for one summer at a time. The rules are in `src/game/water.ts`, the numbers in `WATER` (`content.ts`), and `water` in the run holds what was bought. At the other places it is null, and rain or a pump does the work. No source gives these numbers: they are the game's.
+
+| When | What happens |
+|---|---|
+| Spring opens | The outlook says how likely a dry summer is: unlikely (1 in 10), possible (4 in 10) or likely (3 in 4). After a dry summer it is likely more often, 60 times in 100 instead of 35 |
+| Spring | One offer, for one to three lots of 5 blocks each. The usual price is $800, $900 or $1,100 a lot, by the outlook |
+| Summer opens | The pipes run, at one labour for every 10 blocks that get water |
+| Summer | After an offer that lost, a tanker: 3 blocks for $1,800, once. Straw: $100 and one labour for 5 blocks |
+| Summer ends | Only now is it rolled whether it was dry. A block without water goes thirsty if it was. The summer goes into the notes, and the pond is empty |
+
+- **The offer** is 0.85, 1.1 or 1.3 times the usual price. What the neighbours bid lies anywhere from 0.7 to 1.3 times. So a low offer wins 1 time in 4, a fair one 2 in 3, and a high one always. Whoever loses pays nothing. The neighbours' bid is thrown away at once, and no save holds it.
+- **The river is low** in the year after a dry summer: 3 blocks to a lot, at 1.4 times the price.
+- **The pond** costs $4,000 and one labour, once, and waters 10 blocks. Any wet or stormy autumn, winter or spring fills it.
+- **Which blocks get water** nobody chooses. The pipes go first to those that would lose most by thirst, as far as the player can know (`wouldLose`): the crop that trees of that kind and age bear, times what thirst takes of it, by the tests that were made. Where nothing was tested it takes a middling guess, so the order gives nothing away. Bare blocks get none. A block that has water keeps it when the tanker comes.
+- **A lot that goes next door** takes its water with it, from the blocks that came last.
+- **Clearing trees** takes the block's water and straw away (`leaveBare`). In summer the water that is left over goes to the next block with trees at once, without labour. If straw lies there, it is no longer counted, and its price is not paid back.
+- **Straw** can lie only under trees without water. A thirsty hazel bears 25% of its crop, and 55% with straw. An oak bears 45%, and 65% with straw.
+- **Thirst also takes roots**: 5 points, half of that from oak in its fourth year or older, and with straw a tenth of either.
+
+**Nothing may give the summer away.** Until it ends, `sky` says fair, and the outlook is all that anybody can know, the save included. What all this comes to for different players is under "Balance".
+
 ## Without a net
 
 `src/offline/worker.ts` is the service worker, and `release.ts` holds its decisions so that they can be tested. The build writes the worker to `sw.js` with a list of every file and its hash, the recordings in a list of their own (`listRelease` in `vite.config.ts`). `vite dev` has none.
