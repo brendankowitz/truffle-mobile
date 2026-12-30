@@ -2,7 +2,7 @@
 import '@testing-library/jest-dom/vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { flownBy, keptOf, takesOf } from '@game/box';
+import { fill, flownBy, keptOf, takesOf } from '@game/box';
 import { yearOf } from '@game/content';
 import { cropOf } from '@game/ground';
 import { newGame } from '@game/newGame';
@@ -15,7 +15,7 @@ import { adviceFor } from '../advice';
 import { App } from '../App';
 import { reach, StageStub, stubMedia, store } from '../drive.testkit';
 import { Game } from '../Game';
-import { dollars, filled, huntWhen, kilos, starSoFar } from '../words';
+import { dollars, filled, huntWhen, kilos, onBox, starSoFar } from '../words';
 import { scorchedWords } from './Flown';
 
 vi.mock('@render/Stage', async () => ({ Stage: (await import('../drive.testkit')).StageStub }));
@@ -149,6 +149,10 @@ it('speaks of the box and of what flew, not of a basket', async () => {
 it('says in the letter what is in hand and what of it is borrowed, as the books have it', async () => {
   const run = newGame(5, undefined, 'manjimup'); expect(WORDS.START).toContain(`${dollars(run.cash)} in hand`); expect(WORDS.START).toContain(`${dollars(run.loan)} is borrowed`);
   const { game } = await at(run); act(() => { game.letter = true; game.sound('tap'); game.write('x'); }); expect(screen.getByTestId('letter').closest('section, dialog, [role=dialog]')).toHaveTextContent(WORDS.START);
+});
+it('tells of a week in the box as the box has it, also where a tenth hangs on the rounding', async () => {
+  const later = south(asked); if (later.box !== null) Object.assign(later.box, { kg: 1.06, was: 0 }); fill(later, 0, 0.8, 0); expect(later.box).toMatchObject({ was: 1.06, kg: 0.85 }); expect(onBox(1.06 * 0.8)).not.toBe(onBox(0.85));
+  await at(later); expect(sheet()).toHaveTextContent(filled(WORDS.BOX.waited, { before: '1.1', after: onBox(0.85) })); expect(sheet()).toHaveTextContent(filled(WORDS.BOX.holds, { kg: onBox(0.85) }));
 });
 it('says of the chef’s card what it does where truffle is flown', async () => {
   const run = south((s) => s.phase === 'evening' && s.season % 4 !== 1); run.cards = ['chef', 'sleep']; await at(run); expect(screen.getByTestId('card-0')).toHaveTextContent('Every box you fly brings 5% more until winter is out'); expect(screen.getByTestId('card-0')).toHaveTextContent('A chef at the gate');

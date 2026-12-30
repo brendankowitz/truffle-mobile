@@ -12,11 +12,12 @@ import { SOUTH } from '../../story/apart';
 import type { Game } from '../Game';
 import { count, dollars, filled, kilos, onBox, springComes } from '../words';
 import { Meter, Picture, Says, Sheet } from './Parts';
+import { useCard } from './useCard';
 import { useSlipsAfter } from './useSlips';
 
 interface Props { readonly game: Game; readonly state: GameState }
 type Words = NonNullable<typeof SOUTH>;
-const flightOf = ({ place }: GameState): number => (PLACES[place] as Place).box?.flight ?? 0, waits = ({ place }: GameState): number => (PLACES[place] as Place).box?.waits ?? 0;
+const flightOf = ({ place }: GameState): number => (PLACES[place] as Place).box?.flight ?? 0;
 /** What a box with so much in it looks like, the same as on the land. */
 const boxPicture = (kg: number): string => `box-${boxOf({ kg, gone: null })}`;
 const flightsOf = ({ winters }: Box): number => winters.reduce((sum, { flights }) => sum + flights, 0);
@@ -42,7 +43,7 @@ export function BoxCard({ game, state }: Props): ReactElement | null {
     <Sheet title={BOX.name} kicker={filled(BOX.morning, { morning: hunts, mornings: hunts + more })} name="flies" step={`${state.season} ${hunts}`}>
       <Picture name={boxPicture(box.kg)} place={state.place} className="box" />
       {first && <p>{filled(BOX.first, { flight: dollars(flightOf(state)) })}</p>}
-      {box.was > 0 && <p>{filled(BOX.waited, { before: onBox(box.was), after: onBox(box.was * (1 - waits(state))) })}</p>}
+      {box.was > 0 && <p>{filled(BOX.waited, { before: onBox(box.was), after: onBox(keptOf(state, box.was)) })}</p>}
       <p><b>{filled(BOX.holds, { kg: onBox(box.kg) })}</b> {filled(BOX.rate, { price: dollars(price) })}{!first && ` ${BOX.tomorrow}`}{out.promised > 0 && ` ${filled(BOX.promised, { kg: onBox(out.promised) })}`}</p>
       <p className="goal">{filled(BOX.sum, { waiting: dollars(Math.max(0, waitingCosts(state))), flight: dollars(flightOf(state)) })}</p>
       <div className="choices">
@@ -124,10 +125,11 @@ export const hasStrip = (state: GameState): boolean => SOUTH !== null && isDue(s
 export function Strip({ game, state }: Props): ReactElement | null {
   const { danger } = state, rules = (PLACES[state.place] as Place).danger, forest = SOUTH === null || danger === null ? null : forestOf(SOUTH, danger);
   useSlipsAfter(true);
+  const card = useCard('job-strip', () => { game.openStrip(false); });
   if (SOUTH === null || danger === null || rules === null || forest === null) return null;
   const { STRIP, FORECAST } = SOUTH;
   return (
-    <div className="holding strips">
+    <div className="holding strips" ref={card}>
       <div className="top"><Picture name={`icon-forest-${PICTURES[danger.outlook ?? 0]}`} /><div><b>{STRIP.label}</b><small>{filled(FORECAST.card, { outlook: forest.name, odds: forest.odds })}</small></div><button type="button" className="link" onClick={() => { game.openStrip(false); }}>Back</button></div>
       <p>{STRIP.does}.</p><p className="aside">{STRIP.more}</p>
       <button type="button" className="go whole" data-testid="strip" disabled={!canPrepare(state)} onClick={() => { game.do({ type: 'prepare' }); game.openStrip(false); }}>{STRIP.label}<small>{count(rules.prepare.labour, 'labour', 'labour')}, {dollars(rules.prepare.cost)}</small></button>

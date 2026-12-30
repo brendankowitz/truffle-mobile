@@ -30,8 +30,8 @@ export function takesOf(state: GameState, flies: boolean, kg: number = state.box
   const { money, quarter, tenth } = paidFor(state, kiloPrice(state) * box.rate * box.grade * share * (flies && perks.chef ? rules.chef : 1), flies && box.tenth ? rules.tenth : 0), washing = freightOf(kg), flight = flies ? rules.flight : 0;
   return { promised, money, quarter, tenth, washing, flight, arrives: money - quarter - tenth - washing - flight };
 }
-/** What is left of the box when another morning comes in. */
-export const keptOf = ({ box, place }: GameState): number => weigh((box?.kg ?? 0) * (1 - (rulesOf(place)?.waits ?? 0)));
+/** What is left of the box when another morning comes in, or of any other weight. */
+export const keptOf = ({ box, place }: GameState, kg = box?.kg ?? 0): number => weigh(kg * (1 - (rulesOf(place)?.waits ?? 0)));
 /** What the box brings less today for what it loses until the next morning. A flight costs the same whenever it goes, so that is what this is held against. */
 export const waitingCosts = (state: GameState): number => takesOf(state, true).arrives - takesOf(state, true, keptOf(state)).arrives;
 
