@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ACROSS, BLOCKS } from './content';
-import { answerOf, around, basketsOf, blown, buriedIn, canDig, dig, fieldOf, goOn, isDone, ISLAND, lift, lookOf, newEvening, NOWHERE, putAway, seen, sideOf, wasThere, wonBy, type Evening } from './island';
+import { answerOf, around, basketsOf, blown, buriedIn, canDig, dig, fieldOf, goOn, isDone, ISLAND, lift, lookOf, newEvening, NOWHERE, putAway, seen, sideOf, wasThere, wonBy, type Evening, spokenOf } from './island';
 
 const SEEDS = Array.from({ length: 200 }, (_, i) => i * 977 + 3), ALL = Array.from({ length: BLOCKS }, (_, at) => at);
 const copy = <T>(of: T): T => JSON.parse(JSON.stringify(of)) as T;
@@ -40,6 +40,14 @@ describe('the signs', () => {
   it('have the puffins look to where the most lie, and straight ahead where no side has the most', () => {
     const look = (...of: number[]): string => lookOf(of.map((at) => ({ at }))); expect([look(8, 12, 3), look(1, 2, 0), look(0, 4, 3), look(8, 0, 1), look(8, 1), look(16), look()]).toEqual(['left', 'right', 'middle', 'middle', 'middle', 'left', 'middle']);
   });
+  it('speak of the patches that the words name, and the truffle is always among them', () => {
+    const signs = { rings: [0, 9], flies: [9, 15] };
+    expect([0, 1, 9].map((at) => spokenOf(signs, at, 0))).toEqual([[0, 1, 4], [], [5, 8, 9, 10, 13]]); expect([0, 1, 2].map((field) => spokenOf(signs, 15, field))).toEqual([[19], [19], [19]]); expect(spokenOf({ rings: [], flies: [2] }, 2, 1)).toEqual([6]); expect(spokenOf({ rings: [], flies: [2] }, 2, 2)).toEqual([6, 10]);
+    for (const seed of SEEDS.slice(0, 500)) for (let field = 0; field < ISLAND.fields; field += 1) {
+      const lies = buriedIn(seed, field), shown = { rings: lies.map(({ ring }) => ring), flies: lies.flatMap(({ flies }) => flies ?? []) };
+      for (const { at, ring, flies } of lies) { expect(spokenOf(shown, ring, field)).toContain(at); if (flies !== null) expect(spokenOf(shown, flies, field)).toContain(at); }
+    }
+  });
   it('go with their truffle, but for the ring, which stays in the grass', () => {
     for (const seed of SEEDS) {
       const evening = takes(newEvening(seed), pick(newEvening(seed), true) ?? 0), now = seen(evening), gone = now.holes.filter(({ truffle }) => truffle).map(({ at }) => at), left = buriedIn(seed, 0).filter(({ at }) => !gone.includes(at));
@@ -56,6 +64,9 @@ describe('a turn', () => {
       const evening = plays(seed, [1, 2, 3]);
       evening.digs.forEach((mine, field) => { const { holes, left } = seen(evening, field), his = holes.filter(({ by }) => by === 'ferris').length; expect(new Set(holes.map(({ at }) => at)).size).toBe(holes.length); expect([mine.length, mine.length - 1]).toContain(his); if (left > 0) expect(his).toBe(mine.length); else expect(holes.at(-1)?.truffle).toBe(true); expect(mine.length).toBeLessThanOrEqual(ISLAND.digs); });
     }
+  });
+  it('can be seen before Ferris has dug: the same field without his last hole, and with what he took still in the ground', () => {
+    for (const seed of SEEDS) for (const at of [0, 9, 14]) { const after = dig(newEvening(seed), at); if (seen(after).lifting !== null) continue; const { holes, left, over } = seen(after), before = seen(after, 0, true); expect(before.holes).toEqual(holes.slice(0, 1)); expect(before.left).toBe(left + Number(holes[1]?.truffle)); expect(over || before.over).toBe(false); expect(before.flies).toEqual(seen(newEvening(seed)).flies); }
   });
   it('is not taken by a patch that has a hole, is no patch, or comes after the end', () => {
     const evening = dig(newEvening(3), 9), [, his] = seen(evening).holes;

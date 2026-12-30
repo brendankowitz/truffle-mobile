@@ -50,10 +50,10 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 /* Paper, cut by hand: no corner is like the next. */
 .head, .dock, .sheet, .advice, .below { background: var(--paper); border: 2.5px solid var(--ink); }
 .go { min-height: 50px; padding: 7px 14px !important; border-radius: 9px 12px 10px 13px; background: var(--leaf) !important; color: var(--paper) !important; border: 2.5px solid var(--ink) !important; box-shadow: var(--lip); font-weight: 800 !important; font-size: calc(17px * var(--k)) !important; line-height: 1.1 !important; text-align: center !important; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
-.go:active:not(:disabled) { transform: translateY(3px); box-shadow: none; }
+.go:active:not(:disabled, .whole[aria-disabled=true]) { transform: translateY(3px); box-shadow: none; }
 .go.dim { background: var(--tan) !important; color: var(--ink) !important; }
 .go.hot { background: var(--clay) !important; color: var(--paper) !important; }
-.go:disabled { background: var(--tan) !important; color: #7a6d5b !important; border-color: #a3947a !important; box-shadow: none; }
+.go:disabled, .go.whole[aria-disabled=true] { background: var(--tan) !important; color: #7a6d5b !important; border-color: #a3947a !important; box-shadow: none; }
 .go.whole { width: 100%; }
 .go.slim { min-height: 44px; font-size: calc(15px * var(--k)) !important; }
 .link { min-width: 56px; min-height: 44px; font-weight: 700 !important; text-decoration: underline; text-underline-offset: 3px; text-align: right !important; }
@@ -97,9 +97,9 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 .unsaved:not(:empty) { align-self: center; padding: 3px 7px; border: 2.5px solid var(--clay); border-radius: 12px 10px 13px 11px; background: var(--paper); color: var(--clay); font-weight: 700; font-size: calc(15px * var(--k)); line-height: 1.15; text-align: center; text-wrap: balance; }
 /* Beside the land, as the button across from it is. */
 .unsaved.beside:not(:empty) { position: absolute; left: 8px; top: calc(var(--head, 92px) + 9px); max-width: 5.4em; text-align: left; pointer-events: none; }
-/* On a morning the rows have all the room between the header and the dock, so it gets a line of the header to itself. The picture makes way. */
-.head.hunt:has(~ .unsaved.morning:not(:empty)) { flex-wrap: wrap; }
-.head.hunt:has(~ .unsaved.morning:not(:empty))::after { content: ''; flex-basis: 100%; height: calc(22px * var(--k)); }
+/* On a morning and on the island the rows have all the room between the header and the dock, so it gets a line of the header to itself. The picture makes way. */
+.head:is(.hunt, .isle):has(~ .unsaved.morning:not(:empty)) { flex-wrap: wrap; }
+.head:is(.hunt, .isle):has(~ .unsaved.morning:not(:empty))::after { content: ''; flex-basis: 100%; height: calc(22px * var(--k)); }
 /* The tag under "Go home" goes down by as much as the header has grown, its gap included. */
 .head.hunt:has(~ .unsaved.morning:not(:empty)) .go .tag { top: calc(100% + 18px + 22px * var(--k)); }
 .unsaved.morning:not(:empty) { position: absolute; left: 50%; top: calc(var(--head, 92px) - 7px); transform: translate(-50%, -100%); white-space: nowrap; pointer-events: none; }
