@@ -23,5 +23,10 @@ const WHEN: Readonly<Record<PageId, (state: GameState) => boolean>> = {
   lee: (state) => has(state, 'shelter'),
   // Only of the ugliest one is there anything to tell.
   ugly: ({ event }) => event?.id === 'chef' && event.step === 'guessed' && event.choice === 0,
+  south: ({ place }) => place === 'manjimup',
+  box: ({ box }) => box !== null && box.winters.some(({ flights }) => flights > 0),
+  // Not while somebody still has to guess whether it is true.
+  rot: ({ seen, event }) => seen.includes('soft') && (event?.id !== 'soft' || event.step === 'guessed'),
+  fire: ({ danger }) => danger !== null && danger.struck !== null,
 };
 export const newPages = (state: GameState, had: readonly string[]): PageId[] => PAGE_IDS.filter((id) => !had.includes(id) && WHEN[id](state));
