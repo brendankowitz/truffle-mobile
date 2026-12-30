@@ -535,7 +535,9 @@ export class Game {
   /** What is kept of a day. Nothing, where another day or another kind of hunt was the last. */
   #doneOn(day: number): readonly FieldDone[] { const was = this.profile.daily; return nextField(was, day) === 0 ? [] : (was?.fields ?? []); }
   #startOf(day: number): Morning { const fields = this.#doneOn(day); return { day, fun: false, fields, step: fields.length >= DAILY.fields ? 'end' : 'start', missing: false }; }
-  openDaily(): void { if (!this.hasDaily || this.screen !== 'title') return; this.morning = this.#startOf(today()); this.sound('card'); this.#go('daily'); }
+  /** Not while a place is on its way: as it comes, the pictures of the one before are freed, and a hunt would stand on them. One that did not come is no hindrance. */
+  get canHuntDaily(): boolean { return this.hasDaily && this.arrival !== 'coming'; }
+  openDaily(): void { if (!this.canHuntDaily || this.screen !== 'title') return; this.morning = this.#startOf(today()); this.sound('card'); this.#go('daily'); }
   /** Puts up the card of the new day where nobody has set out yet, and says whether it did. What stood on the old one is not true any more. */
   turnDay(): boolean {
     const { morning } = this, day = today();
@@ -555,7 +557,7 @@ export class Game {
   leaveDaily(): void { if (this.morning === null) return; const out = this.outing !== null; this.outing = null; this.morning = null; if (out) this.#stage?.closeHunt(); this.title(); }
   async #openField(): Promise<void> {
     const { morning } = this, stage = this.#stage;
-    if (morning === null || stage === null) return;
+    if (morning === null || stage === null || !this.canHuntDaily) return;
     const hunt = dailyHunt(morning.day, morning.fields.length), outing: Outing = { hunt, lesson: false, who: 'biscotti', ready: false, last: null, steps: 0 };
     this.morning = { ...morning, step: 'field', missing: false }; this.outing = outing; this.#letLead(); this.#owed = 0; this.#pull.clear(); this.#changed();
     try { await stage.openHunt(hunt, 'hazel', 'biscotti', this.calm); } catch (error) { console.error(error); if (this.outing === outing) { this.outing = null; stage.closeHunt(); this.morning = { ...morning, step: morning.fields.length > 0 ? 'between' : 'start', missing: true }; this.#changed(); } return; }

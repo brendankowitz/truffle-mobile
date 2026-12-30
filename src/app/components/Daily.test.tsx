@@ -101,6 +101,14 @@ describe('a day', () => {
     act(() => { vi.advanceTimersByTime(61_000); }); expect(screen.getByTestId('daily')).toHaveTextContent(/^Today’s hunt$/);
     tap('daily'); expect(screen.getByRole('dialog')).toHaveTextContent('15 March'); act(() => { vi.advanceTimersByTime(86_400_000); }); expect(screen.getByRole('dialog')).toHaveTextContent('16 March');
   });
+  it('waits for a place that is on its way, and not for one that did not come', async () => {
+    const { game } = await title({ painted: true, feats: { gisborne: { bestKg: 21, wins: 1 } } }), { go } = StageStub.last; vi.spyOn(console, 'error').mockImplementation(() => undefined); let come: () => void = () => undefined, fail: () => void = () => undefined;
+    go.mockImplementationOnce(() => new Promise((_, no) => { fail = () => { no(new Error('no net')); }; })); act(() => { game.turnTo('plenty'); }); expect(screen.getByTestId('daily')).toBeDisabled(); act(() => { game.openDaily(); }); expect(game.screen).toBe('title');
+    fail(); await waitFor(() => { expect(game.arrival).toBe('missing'); }); expect(screen.getByTestId('daily')).toBeEnabled(); tap('daily'); expect(await setOut(game)).toEqual(dailyHunt(DAY, 0)); act(() => { game.leaveDaily(); });
+    go.mockImplementationOnce(() => new Promise((yes) => { come = () => { yes(); }; })); act(() => { game.again(); }); expect(screen.getByTestId('daily')).toBeDisabled(); come(); await waitFor(() => { expect(screen.getByTestId('daily')).toBeEnabled(); });
+    // Nor does a field begin from a card that is already up.
+    tap('daily'); game.arrival = 'coming'; tap('set-out'); expect([game.outing, game.morning?.step]).toEqual([null, 'start']); game.arrival = 'here'; expect(await setOut(game)).toEqual(dailyHunt(DAY, 0));
+  });
   it('cannot count a field while its pictures are still coming, and holds nobody there', async () => {
     const { game, kept } = await title(); tap('daily'); StageStub.last.openHunt.mockReturnValueOnce(new Promise(() => undefined)); tap('set-out'); expect(game.outing?.ready).toBe(false);
     expect(screen.getByTestId('home')).toBeDisabled(); act(() => { game.endOuting(); }); expect([game.morning?.step, game.morning?.fields, kept.profile().daily]).toEqual(['field', [], null]);

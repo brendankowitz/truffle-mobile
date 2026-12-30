@@ -417,6 +417,7 @@ The screens are in `Daily.tsx`, and `Game.morning` holds the day while it is bei
 - **The day is the date on the phone.** `today()` in `src/app/daily.ts` takes year, month and day as the phone shows them, never by UTC. A day that is begun before midnight is finished as that day. Whoever has not set out by then gets the card of the new day first.
 - **An orchard is not open meanwhile.** `game.state` is null, so no command can reach a run. The tests compare the saved run before and after, letter by letter.
 - **It is there once a truffle has ever been found,** which is when the sign on the title is painted. Before that nothing says that it is missing.
+- **It waits for a place that is on its way.** Once that one is here the pictures of the place before are freed, and a field would stand on them.
 - **One try counts.** A field counts when it is done. One that was left in the middle begins again, as a hunt is never saved halfway. So somebody could leave a poor field and walk it again. That is let be: there is no table to climb.
 - **The text to show somebody** is made and handed over only at a tap. Where there is no sheet for sharing it is copied, and where that fails too it is there to be read. It holds the date, the kind of hunt, the marks and the share, and nothing about the player or their orchard. The sheet of a real phone has not been tried.
 

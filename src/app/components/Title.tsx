@@ -41,7 +41,7 @@ export function Title({ game }: { readonly game: Game }): ReactElement {
           </button>}
           </div>
           <div className={game.hasDaily ? 'pair three' : 'pair'}>
-            {game.hasDaily && <button type="button" className="go dim" data-testid="daily" onClick={() => { game.openDaily(); }}>{dailyWords(game.profile.daily, now)}</button>}
+            {game.hasDaily && <button type="button" className="go dim" data-testid="daily" disabled={!game.canHuntDaily} onClick={() => { game.openDaily(); }}>{dailyWords(game.profile.daily, now)}</button>}
             <button type="button" className="go dim" onClick={() => { game.open('almanac'); }}><Picture name="icon-book" />Almanac{unread.length > 0 && <b className="new" aria-label={count(unread.length, 'new page')}>{unread.length}</b>}</button>
             <button type="button" className="go dim" onClick={() => { game.open('settings'); }}>Settings</button>
           </div>

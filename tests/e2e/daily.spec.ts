@@ -36,6 +36,17 @@ test('the stars of an orchard that was won stand in one line beside its name', a
   await lay(page, at('winter'), { feats: { gisborne: { bestKg: 21, wins: 1 } }, stars: { gisborne: ['early'] } }); await page.goto('./'); await expect(page.getByTestId('daily')).toBeVisible();
   const tops = await page.locator('.tells .marks').first().locator('.star').evaluateAll((all) => all.map((star) => Math.round(star.getBoundingClientRect().top))); expect(tops).toHaveLength(3); expect(new Set(tops).size).toBe(1);
 });
+test('nobody sets out while another place is on its way, and the field is there once it has come', async ({ page }) => {
+  const errors: string[] = [], waiting: (() => void)[] = []; page.on('pageerror', (error) => errors.push(error.message)); await page.route(/\/assets\/plenty-/, async (route) => { await new Promise<void>((go) => { waiting.push(go); }); await route.continue(); });
+  await lay(page, at('winter'), { feats: { gisborne: { bestKg: 21, wins: 1 } } }); await page.goto('./'); const daily = page.getByTestId('daily'); await expect(daily).toBeEnabled(); const was = await daily.boundingBox();
+  await tap(page, 'place-plenty'); await expect.poll(() => waiting.length).toBeGreaterThan(0); await expect(daily).toBeDisabled(); const now = await daily.boundingBox(); expect([now?.width, now?.height]).toEqual([was?.width, was?.height]);
+  await page.unrouteAll({ behavior: 'ignoreErrors' }); for (const go of waiting) go(); await expect(daily).toBeEnabled({ timeout: 20_000 });
+  await daily.tap(); await tap(page, 'set-out'); await expect(page.getByTestId('home')).toBeEnabled({ timeout: 20_000 }); await lead(page, walk(dailyHunt(dayOf(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()), 0))); await tap(page, 'praise'); await ease(page); await expect(page.locator('.head.hunt')).toContainText('1 truffle'); expect(errors).toEqual([]);
+});
+test('a place that did not come keeps nobody from the hunt', async ({ page }) => {
+  await page.route(/\/assets\/plenty-/, (route) => route.abort()); await lay(page, at('winter'), { feats: { gisborne: { bestKg: 21, wins: 1 } } }); await page.goto('./'); await expect(page.getByTestId('daily')).toBeEnabled();
+  await tap(page, 'place-plenty'); await expect(page.getByTestId('again')).toBeVisible({ timeout: 20_000 }); await page.getByTestId('daily').tap(); await tap(page, 'set-out'); await expect(page.getByTestId('home')).toBeEnabled({ timeout: 20_000 });
+});
 test('a field whose pictures are still coming cannot be counted, and can be left', async ({ page }) => {
   const waiting: (() => void)[] = []; await page.route(/\/(hunt|dog)-[^/]*$/, async (route) => { if (!/hunt-hazel/.test(route.request().url())) await new Promise<void>((go) => { waiting.push(go); }); await route.continue(); });
   await open(page); await page.getByTestId('daily').tap(); await tap(page, 'set-out'); await expect(page.getByTestId('home')).toBeDisabled(); await tap(page, 'skip'); await expect(page.locator('[data-testid=skip].hot')).toBeVisible();
