@@ -1,6 +1,7 @@
 /** What must hold at Manjimup, over the same 1,000 orchards for everybody. The players are in `manjimup.ts`, the tests of the box and of the odds with the rules, and what stands beside the orchard in `farm.test.ts`. */
 import { describe, expect, it } from 'vitest';
 import { BOX, STORY } from '@game/content';
+import { newGame } from '@game/newGame';
 import { MANJIMUP } from './manjimup';
 import { play, type Habits, type Run } from './players';
 
@@ -11,6 +12,12 @@ function runs(name: string, more: Partial<Habits> = {}): readonly Run[] {
 }
 const share = (all: readonly Run[], of: (run: Run) => boolean): number => all.filter(of).length / N * 100, won = ({ state }: Run): boolean => state.won, wins = (name: string, more?: Partial<Habits>): number => share(runs(name, more), won), helped = (name: string, more?: Partial<Habits>): number => share(runs(name, more), ({ lifelineIn }) => lifelineIn !== null);
 const money = (name: string, more?: Partial<Habits>): number => runs(name, more).reduce((sum, { state }) => sum + state.cash - state.loan - state.owed, 0) / N;
+
+it('counts the mornings that somebody went out, and not the block that Gaston emptied', () => {
+  const state = newGame(3, undefined, 'manjimup'), flies = (): unknown => MANJIMUP['everySecond']?.sends?.(state);
+  state.season = 27; state.hunted = [4]; expect(flies()).toBe(false); state.hunted = [4, 5]; expect(flies()).toBe(true);
+  state.later = [{ id: 'gaston', since: 24, choice: 0, block: 4 }]; expect(flies()).toBe(false); state.hunted.push(6); expect(flies()).toBe(true);
+});
 
 describe('Manjimup', () => {
   it('is won by whoever tests, tends, mows by the forecast and fills the box, and seldom with a Lifeline', () => { expect(wins('careful')).toBeGreaterThanOrEqual(82); expect(helped('careful')).toBeLessThanOrEqual(7); });

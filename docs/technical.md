@@ -875,7 +875,7 @@ Reading the outlook beats buying everything, a pond and straw both pay, and oak 
 | The same, only by the sum on the screen | 86% | 2% | 15.2 | $131,800 |
 | The same, with Mudge | 92% | 1% | 16.9 | $161,300 |
 | Flies every morning | 86% | 66% | 29.9 | $107,300 |
-| Flies every second morning | 84% | 11% | 16.0 | $121,600 |
+| Flies every second morning | 84% | 10% | 15.7 | $121,500 |
 | Flies once, after the last morning | 52% | 2% | 5.4 | $98,600 |
 | Mows every spring | 86% | 1% | 15.9 | $130,300 |
 | Mows only in fire weather | 85% | 7% | 15.6 | $131,000 |
@@ -883,9 +883,9 @@ Reading the outlook beats buying everything, a pond and straw both pay, and oak 
 | Neither tests nor tends | 80% | 1% | 14.9 | $124,800 |
 | No pipes | 66% | 0% | 14.3 | $105,400 |
 | Works on no more than five blocks | 80% | 0% | 15.2 | $125,700 |
-| Goes out three times a winter at most | 54% | 1% | 10.9 | $96,200 |
-| Learner: a dog of their own, neither tests nor tends, flies every second morning, mows in fire weather | 81% | 7% | 15.8 | $117,000 |
-| The same learner, who tends in autumn what a fire has scorched | 82% | 7% | 15.9 | $118,400 |
+| Goes out three times a winter at most | 60% | 1% | 11.4 | $100,400 |
+| Learner: a dog of their own, neither tests nor tends, flies every second morning, mows in fire weather | 81% | 7% | 15.4 | $116,900 |
+| The same learner, who tends in autumn what a fire has scorched | 82% | 7% | 15.5 | $118,300 |
 | The same learner, who flies once a winter and never mows | 37% | 4% | 5.2 | $92,000 |
 | Does nothing | 0% | 87% | 0 | $8,300 |
 
@@ -897,9 +897,9 @@ What the events are worth, over the same 4,000 orchards. A difference in wins un
 
 | Event | Answer | Careful | Learner | Whoever is short, or goes out seldom |
 |---|---|---|---|---|
-| Ten Years of Yours | The $8,000 taken | $6,100 less, 0.2 points less | $3,700 less, 0.6 points less | Never mows: 0.9 points more, the Lifeline 5% and not 14%. Flies every morning: 1.4 points more, 35% and not 66% |
-| The Soft Ones | Sorted, not loosened | $800 less, 0.2 points less | $800 less, 0.1 points more | Goes out three times a winter: 4.2 points less |
-| The Labrador's Find | Not weighed | $900 more, 0.5 points more | $300 less, 0.5 points more | Flies every morning: $1,500 less, 0.3 points less |
+| Ten Years of Yours | The $8,000 taken | $6,100 less, 0.2 points less | $3,600 less, 0.5 points less | Never mows: 0.9 points more, the Lifeline 5% and not 14%. Flies every morning: 1.4 points more, 35% and not 66% |
+| The Soft Ones | Sorted, not loosened | $800 less, 0.2 points less | $800 less, 0.2 points less | Goes out three times a winter: 3.7 points less |
+| The Labrador's Find | Not weighed | $900 more, 0.5 points more | $300 less, 0.3 points more | Flies every morning: $1,500 less, 0.3 points less |
 
 The $8,000 are 56% of what the tenth comes to for the careful grower, $14,300. For the learner it comes to $11,700, so the card says $13,000. At first loosening took two labour, and sorting lost a tenth again in every wet winter. Then loosening was right for everybody. Now it takes one labour, and a wet winter a twentieth.
 
