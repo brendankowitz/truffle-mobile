@@ -1,10 +1,10 @@
 /** The row of orchards on the title, by its buttons and keys. */
 import '@testing-library/jest-dom/vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { newEvening } from '@game/island';
 import { newGame } from '@game/newGame';
-import { KEY } from '@progress/profile';
+import { KEY, newProfile } from '@progress/profile';
 import { App } from '../App';
 import { StageStub, store, stubMedia, type Laid } from '../drive.testkit';
 import { Game } from '../Game';
@@ -12,7 +12,7 @@ import { offline } from '../offline';
 
 vi.mock('@render/Stage', async () => ({ Stage: (await import('../drive.testkit')).StageStub }));
 beforeEach(() => { stubMedia(); });
-afterEach(() => { vi.restoreAllMocks(); });
+afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 const won = { feats: { gisborne: { bestKg: 21.4, wins: 1 } } };
 async function title(profile: Laid = {}): Promise<Game> { const game = new Game(store(profile)); render(<App game={game} />); await screen.findByTestId('start'); return game; }
 const card = (place: string): HTMLElement => screen.getByTestId(`place-${place}`);
@@ -80,6 +80,31 @@ describe('the cards', () => {
     await vi.waitFor(() => { expect(game.live).toBe(true); });
     const row = screen.getByRole('radiogroup'); expect([game.card, row.scrollLeft]).toEqual(['plenty', 0]);
     fireEvent.scroll(row); expect(game.card).toBe('plenty');
+  });
+  describe('while the row slides to the card that was chosen', () => {
+    /** A page that is laid out, whose row slides only when it is told to, and which says of sizes when it is told to. */
+    async function sliding(): Promise<{ game: Game; row: HTMLElement; slide: Mock; report: () => void; to: (at: number) => void }> {
+      const wide = 200, reports: (() => void)[] = [], left = new WeakMap<Element, number>();
+      vi.stubGlobal('ResizeObserver', class { constructor(report: () => void) { reports.push(report); } observe(): void { /* It says nothing by itself. */ } disconnect(): void { /* Nor after this. */ } });
+      vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(wide); vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(wide);
+      vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockImplementation(function (this: HTMLElement) { return this.dataset['testid']?.startsWith('place-') === true ? [...this.parentElement?.querySelectorAll('[data-testid^=place-]') ?? []].indexOf(this) * wide : 0; });
+      vi.spyOn(Element.prototype, 'scrollLeft', 'get').mockImplementation(function (this: Element) { return left.get(this) ?? 0; }); vi.spyOn(Element.prototype, 'scrollLeft', 'set').mockImplementation(function (this: Element, at: number) { left.set(this, at); });
+      const game = await title({ ...won, settings: { ...newProfile().settings, calm: false } }); await vi.waitFor(() => { expect(game.live).toBe(true); }); const row = screen.getByRole('radiogroup'), slide = vi.fn(); row.scrollTo = slide;
+      return { game, row, slide, report: () => { act(() => { for (const one of reports) one(); }); }, to: (at) => { row.scrollLeft = at; fireEvent.scroll(row); } };
+    }
+    const right = (): void => { card('gisborne').focus(); fireEvent.keyDown(card('gisborne'), { key: 'ArrowRight' }); };
+    it('goes there also when the page says of its sizes only then', async () => {
+      const { game, row, slide, report } = await sliding(); right(); expect(slide).toHaveBeenCalledWith({ left: 200, behavior: 'smooth' }); expect(game.card).toBe('gisborne');
+      report(); expect([game.card, row.scrollLeft, game.swiping]).toEqual(['plenty', 200, false]);
+    });
+    it('gets there when the slide is never begun, or is given up on the way', async () => {
+      const { game, row, to } = await sliding(); right(); await vi.waitFor(() => { expect([game.card, row.scrollLeft, game.swiping]).toEqual(['plenty', 200, false]); });
+      fireEvent.click(card('canterbury')); act(() => { to(230); }); expect([game.card, game.swiping]).toEqual(['plenty', true]); await vi.waitFor(() => { expect([game.card, row.scrollLeft, game.swiping]).toEqual(['canterbury', 400, false]); });
+    });
+    it('follows a finger or a wheel that takes the row somewhere else', async () => {
+      const { game, row, to } = await sliding();
+      for (const take of [() => fireEvent.pointerDown(row), () => fireEvent.wheel(row)]) { fireEvent.click(card('canterbury')); act(() => { to(150); }); take(); act(() => { to(200); }); await vi.waitFor(() => { expect(game.swiping).toBe(false); }); expect([game.card, row.scrollLeft]).toEqual(['plenty', 200]); act(() => { to(0); }); await vi.waitFor(() => { expect([game.card, game.swiping]).toEqual(['gisborne', false]); }); }
+    });
   });
   it('offer another try when the pictures did not come', async () => {
     const game = await title(won); StageStub.last.go.mockImplementationOnce(() => Promise.reject(new Error('no net')));

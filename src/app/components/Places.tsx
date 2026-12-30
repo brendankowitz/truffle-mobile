@@ -30,7 +30,7 @@ function tellsOf(profile: Profile, place: Stop): readonly [name: string, line: s
 }
 
 export function Places({ game }: { readonly game: Game }): ReactElement {
-  const { profile, card, calm } = game, strip = useRef<HTMLDivElement>(null), gap = useRef<HTMLElement>(null), now = useRef(card), later = useRef(0), first = profile.place, order: readonly Stop[] = [first, ...PLACE_IDS.filter((place) => place !== first), AWAY];
+  const { profile, card, calm } = game, strip = useRef<HTMLDivElement>(null), gap = useRef<HTMLElement>(null), now = useRef(card), going = useRef<Stop | null>(null), later = useRef(0), first = profile.place, order: readonly Stop[] = [first, ...PLACE_IDS.filter((place) => place !== first), AWAY];
   const boxOf = (place: Stop): HTMLElement | null => strip.current?.querySelector<HTMLElement>(`[data-testid=place-${place}]`) ?? null;
   const spot = (place: Stop): number => { const row = strip.current, one = boxOf(place); return row === null || one === null ? 0 : one.offsetLeft - (row.clientWidth - one.offsetWidth) / 2; };
   /** Tells the canvas where the frame of the card in the middle is. By where things are laid out, as a card grows a little when it gets there. */
@@ -41,19 +41,26 @@ export function Places({ game }: { readonly game: Game }): ReactElement {
     if (hole !== undefined) { hole.left = `${row.offsetLeft + (row.clientWidth - one.offsetWidth) / 2}px`; hole.top = `${row.offsetTop + one.offsetTop}px`; hole.width = `${one.offsetWidth}px`; hole.height = `${one.offsetHeight}px`; }
     game.frame({ x: left + (row.clientWidth - one.offsetWidth) / 2 + one.clientLeft, y: top + one.offsetTop + one.clientTop, w: scene.clientWidth, h: scene.clientHeight }); game.swipe(false);
   };
+  /** At a card at once, wherever the row stands. */
+  const arrive = (place: Stop): void => { going.current = null; if (place !== now.current) { game.swipe(true); game.turnTo(place); now.current = place; } if (strip.current !== null) strip.current.scrollLeft = spot(place); settle(); };
+  /** Once the row has been still for so long. A browser may give up a slide on the way or never begin it, and whoever chose a card is to get it all the same. */
+  const rest = (ms: number): void => { window.clearTimeout(later.current); later.current = window.setTimeout(() => { const row = strip.current; if (row === null) return; if (going.current !== null) arrive(going.current); else if (Math.abs(row.scrollLeft - spot(now.current)) < 2) settle(); }, ms); };
   // Before the row is laid by it.
   useLayoutEffect(() => { now.current = card; }, [card]);
   // Where the cards stand when they come up, or change places because another window has played on.
-  useLayoutEffect(() => { if (strip.current !== null) strip.current.scrollLeft = spot(now.current); settle(); }, [first]); // eslint-disable-line react-hooks/exhaustive-deps -- Only when the row is another one.
+  useLayoutEffect(() => { going.current = null; if (strip.current !== null) strip.current.scrollLeft = spot(now.current); settle(); }, [first]); // eslint-disable-line react-hooks/exhaustive-deps -- Only when the row is another one.
   useEffect(() => {
     const row = strip.current;
     if (row === null || typeof ResizeObserver === 'undefined') return;
-    const watch = new ResizeObserver(() => { row.scrollLeft = spot(now.current); settle(); });
+    // Its first report comes only with the next picture of the page, so a card can have been chosen before it.
+    const watch = new ResizeObserver(() => { arrive(going.current ?? now.current); });
     for (const one of [row, ...row.querySelectorAll('.scene')]) watch.observe(one);
     return () => { watch.disconnect(); window.clearTimeout(later.current); game.frame(null); game.swipe(false); };
   }, [game]); // eslint-disable-line react-hooks/exhaustive-deps -- What they ask is always the page as it is.
   /** The row slides there, and the card is turned to on the way. With less movement it is there at once. */
-  const go = (place: Stop): void => { const row = strip.current; if (row === null) return; if (calm) { game.swipe(true); game.turnTo(place); now.current = place; row.scrollLeft = spot(place); settle(); } else row.scrollTo({ left: spot(place), behavior: 'smooth' }); };
+  const go = (place: Stop): void => { const row = strip.current; if (row === null) return; if (calm) arrive(place); else { going.current = place; row.scrollTo({ left: spot(place), behavior: 'smooth' }); rest(300); } };
+  /** From here on the row goes where the finger or the wheel takes it. */
+  const hold = (): void => { going.current = null; };
   /** The card nearest to the middle, from the moment that it is. Once the row has come to rest, the canvas is behind it again. */
   const follow = (): void => {
     const row = strip.current;
@@ -61,7 +68,7 @@ export function Places({ game }: { readonly game: Game }): ReactElement {
     game.swipe(true);
     const middle = row.scrollLeft + row.clientWidth / 2, off = (place: Stop): number => { const one = boxOf(place); return one === null ? Infinity : Math.abs(one.offsetLeft + one.offsetWidth / 2 - middle); };
     game.turnTo(order.reduce((best, place) => (off(place) < off(best) ? place : best)));
-    window.clearTimeout(later.current); later.current = window.setTimeout(() => { if (Math.abs(row.scrollLeft - spot(now.current)) < 2) settle(); }, 120);
+    rest(120);
   };
   const step = (event: KeyboardEvent): void => {
     const by = STEPS.get(event.key), to = by === undefined ? undefined : order[order.indexOf(card) + by];
@@ -72,7 +79,7 @@ export function Places({ game }: { readonly game: Game }): ReactElement {
   return (
     <>
     <div className={game.swiping ? 'wash off' : 'wash'} aria-hidden="true"><i ref={gap} /></div>
-    <div className="places" role="radiogroup" aria-label="Places" ref={strip} onScroll={follow} onKeyDown={step}>
+    <div className="places" role="radiogroup" aria-label="Places" ref={strip} onScroll={follow} onPointerDown={hold} onWheel={hold} onKeyDown={step}>
       {order.map((place) => {
         const open = isOpen(profile, place), [name, line, under] = tellsOf(profile, place);
         return (

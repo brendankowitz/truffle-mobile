@@ -27,6 +27,15 @@ for (const [which, what] of PIECES) for (const [how, why] of [['drop', 'the net 
     expect(await start.isVisible(), `Opened neither from the same page nor anew. The page: ${told.join('\n')}`).toBe(true);
   } finally { site.close(); }
 });
+test('turns to the next card also when a key comes before the page has said of its sizes', async ({ page }) => {
+  // On a slow machine the first picture of the page takes so long. Here the key comes as soon as the row is watched.
+  await page.addInitScript(() => {
+    let pressed = false; const Watch = ResizeObserver;
+    window.ResizeObserver = class extends Watch { override observe(one: Element): void { super.observe(one); if (pressed || !one.classList.contains('places')) return; pressed = true; queueMicrotask(() => { const card = one.querySelector<HTMLElement>('[aria-checked=true]'); card?.focus(); card?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true })); }); } };
+  });
+  await page.goto('./'); await expect(page.getByTestId('place-plenty')).toBeFocused({ timeout: 60_000 }); await expect(page.getByTestId('place-plenty')).toHaveAttribute('aria-checked', 'true');
+  await expect.poll(async () => { const card = await page.getByTestId('place-plenty').boundingBox(), wide = page.viewportSize()?.width ?? NaN; return Math.abs((card?.x ?? NaN) + ((card?.width ?? NaN) - wide) / 2); }).toBeLessThan(1.5);
+});
 test('goes away once the game and its styles are there after all', async ({ page }) => {
   await page.goto('./');
   await expect(page.getByTestId('start')).toBeVisible();
