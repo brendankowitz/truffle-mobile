@@ -2,9 +2,11 @@ import { useRef, type ReactElement } from 'react';
 import type { PlaceId } from '@game/content';
 import { CALLED } from '../../story/companions';
 import type { Game } from '../Game';
+import { dailyWords } from '../daily';
 import { count, whenOf } from '../words';
 import { isWrapped } from '../wrapped';
 import { Picture, Unsaved } from './Parts';
+import { useToday } from './useToday';
 import { Leaving, NewVersion, useLeaving } from './Phone';
 import { Places } from './Places';
 import { useRoom } from './useRoom';
@@ -12,6 +14,7 @@ import { useSlipsAfter } from './useSlips';
 import { useSure } from './useSure';
 
 export function Title({ game }: { readonly game: Game }): ReactElement {
+  const now = useToday();
   const { orchards, unread, carry, runs, feats } = game.profile, { card, ground } = game, run = card === ground ? game.profile.runs[card] ?? null : null, ended = run?.phase === 'over', { asked, ask } = useSure<PlaceId>(), leaving = useLeaving(), top = useRef<HTMLElement>(null), bottom = useRef<HTMLDivElement>(null);
   useRoom(game, top, bottom);
   useSlipsAfter(true);
@@ -37,7 +40,8 @@ export function Title({ game }: { readonly game: Game }): ReactElement {
             {locked ? 'Locked' : sure ? <>Leave the old one?<small>{ended ? 'Only its ending cannot be read again' : 'It cannot be brought back'}</small></> : <>{orchards === 0 || (run === null && feats[card] === undefined) ? 'Open the gate' : 'A new orchard'}{(run === null || ended) && brings}</>}
           </button>}
           </div>
-          <div className="pair">
+          <div className={game.hasDaily ? 'pair three' : 'pair'}>
+            {game.hasDaily && <button type="button" className="go dim" data-testid="daily" disabled={!game.canHuntDaily} onClick={() => { game.openDaily(); }}>{dailyWords(game.profile.daily, now)}</button>}
             <button type="button" className="go dim" onClick={() => { game.open('almanac'); }}><Picture name="icon-book" />Almanac{unread.length > 0 && <b className="new" aria-label={count(unread.length, 'new page')}>{unread.length}</b>}</button>
             <button type="button" className="go dim" onClick={() => { game.open('settings'); }}>Settings</button>
           </div>

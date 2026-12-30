@@ -1,5 +1,6 @@
 /** A morning with a dog. The picture and the dog say nearly everything, and this says the rest. */
 import { useEffect, useLayoutEffect, useRef, type ReactElement, type RefObject } from 'react';
+import { DAILY } from '@game/daily';
 import { NATURE } from '@game/dog';
 import type { Grade } from '@game/hunt';
 import { CALLED } from '../../story/companions';
@@ -8,6 +9,7 @@ import { count } from '../words';
 import { Meter, Picture } from './Parts';
 import { useSlips, useSlipsWhen } from './useSlips';
 import { useSure } from './useSure';
+import { useToday } from './useToday';
 
 export const GRADE_WORDS: Readonly<Record<Grade, { readonly name: string; readonly art: string }>> = { extra: { name: 'Extra grade', art: 'truffle-extra' }, first: { name: 'First grade', art: 'truffle-good' }, second: { name: 'Second grade', art: 'truffle-nicked' }, pieces: { name: 'Pieces', art: 'truffle-pieces' } };
 /** Whoever goes by keys lands on what has come up over the rows. */
@@ -15,8 +17,9 @@ const land = (element: HTMLElement | null): void => { element?.focus({ preventSc
 interface Props { readonly game: Game; readonly outing: Outing; readonly top: RefObject<HTMLDivElement | null>; readonly bottom: RefObject<HTMLDivElement | null> }
 
 export function HuntView({ game, outing, top, bottom }: Props): ReactElement {
+  const now = useToday();
   // Whoever waits less long than a dog for hire, which knows the work, says so.
-  const { hunt, lesson, who, ready } = outing, { the: name, The, kind } = CALLED[who], { dog, lift, over, grades } = hunt, sits = dog.mood === 'sit' && lift === null, hasty = !hunt.setup.patient && hunt.setup.steadiness < NATURE.hire.steadiness, covered = lift !== null || over;
+  const { morning } = game, { hunt, lesson, who, ready } = outing, { the: name, The, kind } = CALLED[who], { dog, lift, over, grades } = hunt, sits = dog.mood === 'sit' && lift === null, hasty = !hunt.setup.patient && hunt.setup.steadiness < NATURE.hire.steadiness, covered = lift !== null || over;
   const enjoyed = `The ${kind} enjoyed it anyway.`, targets = count(hunt.truffles.length, 'target');
   // The companion finds some of its own wherever there is any, so nothing, or next to nothing, came home only from a block with as little under it.
   const told = lesson ? (grades.length === 0 ? `None of ${targets}. ${enjoyed}` : `${grades.length} of ${targets}. ${The} would like it known who did the work.`) : hunt.truffles.length === 0 ? `Nothing this time. ${enjoyed}` : grades.length === 0 ? `None by your own hand. Anything ${name} found still counts.` : 'Only this block was searched. It is done for this winter.';
@@ -31,18 +34,19 @@ export function HuntView({ game, outing, top, bottom }: Props): ReactElement {
   useLayoutEffect(() => { if (sits && there.current) praise.current?.focus({ preventScroll: true }); there.current = false; }, [sits]);
   return (
     <>
-      <div className="head hunt" ref={top} inert={covered}><div className="when"><b>{lesson ? 'A lesson' : 'Winter morning'}</b><div className="left"><small>{lesson ? 'Buried targets' : count(grades.length, 'truffle')}</small><Meter of={hunt.left} name="What is left of the morning" /></div></div>
-        <button type="button" className={`go slim ${going ? 'hot' : 'dim'}`} data-testid="home" onClick={(event) => { if (lesson) game.endOuting(); else ask(event, home, () => { game.endOuting(); }); }}>{going ? <>Go home?<small className="tag">What stays in the ground is lost this winter</small></> : 'Go home'}</button></div>
+      <div className="head hunt" ref={top} inert={covered}><div className="when"><b>{morning !== null ? `Field ${morning.fields.length + 1} of ${DAILY.fields}` : lesson ? 'A lesson' : 'Winter morning'}</b><div className="left"><small>{lesson ? 'Buried targets' : count(grades.length, 'truffle')}</small><Meter of={hunt.left} name="What is left of the morning" /></div></div>
+        <button type="button" className={`go slim ${going ? 'hot' : 'dim'}`} data-testid="home" disabled={morning !== null && !ready} onClick={(event) => { if (lesson) game.endOuting(); else ask(event, home, () => { game.endOuting(); }); }}>{morning !== null ? going ? <>Done here?<small className="tag">What stays in the ground counts as left</small></> : 'Done here' : going ? <>Go home?<small className="tag">What stays in the ground is lost this winter</small></> : 'Go home'}</button></div>
       <Rows game={game} name={name} inert={covered} />
       <div className="dock hunt" ref={bottom} inert={covered}>
         <p className="mood" role="status" data-mood={dog.mood}>{line}</p>
         <div className="row">{sits ? <button key="praise" ref={praise} type="button" className="go whole" data-testid="praise" onClick={() => { game.praise(); }}>Good {kind}</button>
-          : <button key="leave" type="button" className={`go whole ${leaving ? 'hot' : 'dim'}`} data-testid="skip" disabled={!ready} onFocus={() => { there.current = true; }} onBlur={() => { there.current = false; }} onClick={(event) => { if (lesson) game.skipOuting(); else ask(event, leave, () => { game.skipOuting(); }); }}>
-            {/* It is worth more than a morning that has hardly begun, and less than a good one. So neither line may speak of a loss. */}
-            Leave it to {name}{leaving && '?'}<small>{lesson ? 'A plain lesson' : leaving ? `${The}'s basket counts, not yours` : 'Finds a little less than a good morning'}</small></button>}</div>
+          : <button key="leave" type="button" className={`go whole ${leaving ? 'hot' : 'dim'}`} data-testid="skip" disabled={!ready && morning === null} onFocus={() => { there.current = true; }} onBlur={() => { there.current = false; }} onClick={(event) => { if (lesson) game.skipOuting(); else ask(event, leave, () => { game.skipOuting(); }); }}>
+            {morning !== null ? <>Stop for now{leaving && '?'}<small>{morning.fun ? 'It does not count' : morning.day === now ? 'Later today this field begins again' : 'The day is over, and its hunt ends here'}</small></> :
+            /* It is worth more than a morning that has hardly begun, and less than a good one. So neither line may speak of a loss. */
+            <>Leave it to {name}{leaving && '?'}<small>{lesson ? 'A plain lesson' : leaving ? `${The}'s basket counts, not yours` : 'Finds a little less than a good morning'}</small></>}</button>}</div>
       </div>
       {lift !== null && <Lift game={game} up={lift.up} nicks={lift.nicks} dug={lift.dug} patient={hunt.setup.patient} name={The} lost={game.graphics === 'lost'} />}
-      {over && lift === null && (
+      {over && lift === null && morning === null && (
         <div className="over"><div className="sheet" role="dialog" aria-label="The basket"><h2 ref={land} tabIndex={-1}>{lesson ? 'Well done' : grades.length > 0 && grades.length === hunt.truffles.length ? 'That was all of it' : 'The morning is over'}</h2>
           <ul className="basket">{grades.map((grade, i) => <li key={i}><Picture name={lesson ? 'icon-basket' : GRADE_WORDS[grade].art} /><small>{lesson ? 'Found' : GRADE_WORDS[grade].name}</small></li>)}</ul>
           <p>{told}</p>
