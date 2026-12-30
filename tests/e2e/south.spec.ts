@@ -78,6 +78,12 @@ test('is played by keys alone: the box is read out first, and the choice is one 
   await page.keyboard.press('Tab'); await expect(page.getByTestId('send')).toBeFocused(); await page.keyboard.press('Tab'); await expect(page.getByTestId('fill')).toBeFocused(); await page.waitForTimeout(600); await page.keyboard.press('Enter');
   await expect(page.locator('.over')).toHaveCount(0); expect((await saved(page)).phase).toBe('work'); expect(await page.evaluate(() => document.activeElement !== document.body)).toBe(true);
 });
+test('has the strip mown by keys alone: into its card, out of it again, and on in the panel once the tile is off', async ({ page, all }) => {
+  await open(page, all, reach((s) => s.phase === 'work' && s.danger?.outlook === 1 && s.season % 4 === 0 && s.cash > 1_000), false); const tile = page.getByTestId('job-strip'), card = page.locator('.strips'), back = card.getByRole('button', { name: 'Back' });
+  for (const key of ['Enter', 'Escape']) { await tile.focus(); await page.keyboard.press('Enter'); await expect(back).toBeFocused(); await awake(page); await page.keyboard.press(key); await expect(card).toHaveCount(0); await expect(tile).toBeFocused(); await awake(page); }
+  await page.keyboard.press('Enter'); await expect(back).toBeFocused(); await page.keyboard.press('Tab'); await expect(page.getByTestId('strip')).toBeFocused(); await awake(page); await page.keyboard.press('Enter');
+  await expect(card).toHaveCount(0); await expect(tile).toBeDisabled(); await expect(page.locator('.panel')).toBeFocused(); expect((await saved(page)).danger?.ready).toBe(true);
+});
 test('has an animal of the place come by, painted, with the land of that place behind it', async ({ page, all }) => {
   const run = reach((s) => s.phase === 'work' && s.wild.visit?.kind === 'wren'); await open(page, all, run, false); await tap(page, 'visitor'); await expect(page.locator('.over')).toContainText('fairy-wren'); await tap(page, 'aim');
   const drawn = page.locator('.view img.wild'); await expect(drawn).toBeVisible(); expect(await drawn.evaluate((one) => (one as HTMLImageElement).naturalWidth)).toBeGreaterThan(100);

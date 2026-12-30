@@ -12,6 +12,7 @@ import { SOUTH } from '../../story/apart';
 import type { Game } from '../Game';
 import { count, dollars, filled, kilos, onBox, springComes } from '../words';
 import { Meter, Picture, Says, Sheet } from './Parts';
+import { useCard } from './useCard';
 import { useSlipsAfter } from './useSlips';
 
 interface Props { readonly game: Game; readonly state: GameState }
@@ -124,10 +125,11 @@ export const hasStrip = (state: GameState): boolean => SOUTH !== null && isDue(s
 export function Strip({ game, state }: Props): ReactElement | null {
   const { danger } = state, rules = (PLACES[state.place] as Place).danger, forest = SOUTH === null || danger === null ? null : forestOf(SOUTH, danger);
   useSlipsAfter(true);
+  const card = useCard('job-strip', () => { game.openStrip(false); });
   if (SOUTH === null || danger === null || rules === null || forest === null) return null;
   const { STRIP, FORECAST } = SOUTH;
   return (
-    <div className="holding strips">
+    <div className="holding strips" ref={card}>
       <div className="top"><Picture name={`icon-forest-${PICTURES[danger.outlook ?? 0]}`} /><div><b>{STRIP.label}</b><small>{filled(FORECAST.card, { outlook: forest.name, odds: forest.odds })}</small></div><button type="button" className="link" onClick={() => { game.openStrip(false); }}>Back</button></div>
       <p>{STRIP.does}.</p><p className="aside">{STRIP.more}</p>
       <button type="button" className="go whole" data-testid="strip" disabled={!canPrepare(state)} onClick={() => { game.do({ type: 'prepare' }); game.openStrip(false); }}>{STRIP.label}<small>{count(rules.prepare.labour, 'labour', 'labour')}, {dollars(rules.prepare.cost)}</small></button>

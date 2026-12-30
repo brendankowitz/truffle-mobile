@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { newGame } from '@game/newGame';
 import { newProfile, openRun } from '@progress/profile';
 import { FIELD, stepHunt, type Hunt } from '@game/hunt';
-import { awake, comes, graphics, lead, tab, tap } from './playing';
+import { awake, comes, graphics, lead, tab } from './playing';
 import { after, at, dig, goOn, kept, morningOf, walk } from './saves';
 
 const gone = (page: Page): ReturnType<Page['getByRole']> => page.getByRole('heading', { name: 'The picture is gone' });
@@ -143,7 +143,9 @@ for (const large of [false, true]) for (const size of [{ width: 390, height: 844
 });
 test('an offer for water is put together by keys: Tab goes from one choice to the next, and the arrows choose', async ({ page }) => {
   await goOn(page, newGame(5, undefined, 'canterbury'), { feats: { gisborne: { bestKg: 21, wins: 1 }, plenty: { bestKg: 21, wins: 1 } } });
-  await tab(page, 'Farm'); await tap(page, 'water'); await page.getByTestId('lots-1').focus();
+  await tab(page, 'Farm'); const tile = page.getByTestId('water'), back = page.locator('.water').getByRole('button', { name: 'Back' });
+  for (const key of ['Enter', 'Escape']) { await tile.focus(); await press(page, 'Enter'); await expect(back).toBeFocused(); await awake(page); await press(page, key); await expect(tile).toBeFocused(); await awake(page); }
+  await press(page, 'Enter'); await expect(back).toBeFocused(); await page.getByTestId('lots-1').focus();
   await press(page, 'ArrowRight', 'ArrowRight'); await expect(page.getByTestId('lots-3')).toBeFocused(); await expect(page.getByTestId('lots-3')).toHaveAttribute('aria-checked', 'true');
   await press(page, 'Tab'); await expect(page.getByTestId('offer-1')).toBeFocused(); await press(page, 'ArrowRight'); await expect(page.getByTestId('offer-2')).toHaveAttribute('aria-checked', 'true');
   await expect(page.getByTestId('bid')).toContainText('15 blocks'); await press(page, 'Tab'); await expect(page.getByTestId('pond')).toBeFocused(); await press(page, 'Shift+Tab'); await expect(page.getByTestId('offer-2')).toBeFocused();
