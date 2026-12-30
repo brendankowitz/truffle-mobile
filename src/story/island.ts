@@ -26,7 +26,7 @@ export const HOW: readonly { readonly title: string; readonly text: string; read
   { title: 'Only on this island', text: 'In your orchards a ring and flies stand on the very block they speak of. Here they may stand next to it.' },
   { title: 'A bare ring', text: 'Every truffle has one, in its own patch or in one that shares an edge with it. Two can share a ring. It stays in the grass when its truffle is out.' },
   { title: 'Flies', text: 'The wind blows up and to the right. So their truffle is one patch down and to the left of them. They leave when it is out. Some are blown out over the sea, and then nobody sees them.', until: 1 },
-  { title: 'Flies in a gust', text: 'The wind blows up and to the right. So their truffle is down and to the left of them, one patch away or two. They leave when it is out. Some are blown out over the sea, and then nobody sees them.', field: 2 },
+  { title: 'Flies in a gust', text: 'The wind blows up and to the right. So their truffle is down and to the left of them, one patch away or two. They leave when it is out. Two truffles can share the same flies, and those stay until both are out. Some are blown out over the sea, and then nobody sees them.', field: 2 },
   { title: 'The puffins', text: 'They look left or right if that side has the most truffles still in the ground. They look straight ahead if the middle has the most, or if no side has more than each of the others, or if none is left. They look again after every dig.', field: 1 },
   { title: 'Holes', text: 'Nobody digs in the same patch twice. A hole with a cabbage in it never had a truffle, whoever dug it.' },
   { title: 'A truffle in pieces', text: 'Pull too hard, and it breaks. It counts like any other. But if you both have as many at the end, and one of yours is in pieces, the evening is Ferris’s. A scratch does not matter.' },
@@ -54,7 +54,7 @@ export const DUG = { cabbage: 'A cabbage.', truffle: 'A truffle, and in one piec
 export const FERRIS = {
   start: '“At last! A place that smells of nothing else. Take a spade. Try to keep up.”',
   fields: ['“Everywhere, my dear. It is simply everywhere.”', '“Birds. What would they know?”', '“A breeze. It only brings out the finer notes.”'],
-  turn: 'Ferris closes his eyes and points.',
+  turn: 'Ferris looks up, sniffs and points.',
   cabbage: ['“A cabbage. I said it would be round.”', '“I dug that one for the exercise.”', '“Somebody has put a cabbage in front of it.”', '“A very truffly cabbage. You would not notice.”'],
   /** The same every time. */
   truffle: '“Naturally.”',
