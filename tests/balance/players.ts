@@ -10,7 +10,7 @@ import { apply, billOf, canHunt, fits } from '@game/step';
 
 export interface Habits {
   readonly doses: number; readonly tree: (id: number) => Tree; readonly stock: Stock; readonly fence: boolean; readonly water: boolean; readonly tests: boolean; readonly tends: boolean; readonly top: boolean;
-  readonly way: Way; readonly works: boolean; readonly signs: number; readonly repays: boolean; readonly well: number; readonly borrows: boolean;
+  readonly way: Way; readonly works: boolean; /** What is done with the labour that the season's own work leaves, before town. */ readonly spare?: (state: GameState) => void; readonly signs: number; readonly repays: boolean; readonly well: number; readonly borrows: boolean;
   /** The companion it brings home, if its way is to raise one. */
   readonly who?: Companion;
   /** The season in which it does so, and the eighth if not said. */
@@ -91,6 +91,7 @@ export function play(seed: number, habits: Habits, until: (state: GameState) => 
       if (season === 'summer' && habits.tends) all('tend');
       // Nobody can see the crop in the ground, so a promise goes by the last harvest in the ledger.
       if (season === 'autumn' && habits.signs > 0) { const guess = (state.years.at(-2)?.kg ?? 0) * habits.signs; apply(state, { type: 'sign', kg: [...CONTRACTS].reverse().find((kg) => kg <= guess) ?? 0 }); }
+      habits.spare?.(state);
       if (habits.works) while (state.labour > 0) { const before = state.labour; apply(state, { type: 'work', what: 'tour' }); apply(state, { type: 'work', what: 'offFarm' }); if (state.labour === before) break; }
       if (habits.borrows && state.cash < 1_500 && creditLeft(state) > 0) apply(state, { type: 'borrow', amount: 5_000 });
       if (habits.repays && season === 'winter' && (place !== 'gisborne' || state.bestKg >= PLACES.gisborne.goal.kg * 0.4)) { apply(state, { type: 'repayFerris' }); apply(state, { type: 'repay', amount: Math.max(0, Math.floor((state.cash - 9_000) / 1000) * 1000) }); }
