@@ -19,10 +19,10 @@ export function HomeScreen(): ReactElement | null {
   );
 }
 
-/** Covers the title while the new version takes over. What lies under it is to be `inert`, or keys would still reach it. */
-export const useLeaving = (): boolean => useSyncExternalStore(offline.watch, () => offline.leaving);
-export function Leaving(): ReactElement {
-  return <div className="over cover" role="status"><div className="loading"><p>Starting the new version</p></div></div>;
+/** Covers the title while the page is about to start afresh. What lies under it is to be `inert`, or keys would still reach it. */
+export const useLeaving = (): typeof offline.leaving => useSyncExternalStore(offline.watch, () => offline.leaving);
+export function Leaving({ why }: { readonly why: 'new' | 'again' }): ReactElement {
+  return <div className="over cover" role="status"><div className="loading"><p>{why === 'new' ? 'Starting the new version' : 'One moment'}</p></div></div>;
 }
 
 /** Only on the title, where nothing is being played. */

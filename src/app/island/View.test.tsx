@@ -10,6 +10,7 @@ import { Island as Picture } from '@render/Island';
 import { App } from '../App';
 import { StageStub, store, stubMedia, type Kept } from '../drive.testkit';
 import { Game } from '../Game';
+import { offline } from '../offline';
 
 vi.mock('@render/Stage', async () => ({ Stage: (await import('../drive.testkit')).StageStub }));
 const net = vi.hoisted(() => ({ down: false, slow: null as Promise<never> | null }));
@@ -22,7 +23,7 @@ const wait = (): void => { clock += 600; };
 const WON = { gisborne: { bestKg: 21, wins: 1 }, plenty: { bestKg: 21, wins: 1 }, canterbury: { bestKg: 31, wins: 1 } } as const;
 const RUN = { ...newGame(5), season: 0, dog: newDog() };
 beforeEach(() => { stubMedia(); clock = 1000; net.down = false; net.slow = null; vi.spyOn(performance, 'now').mockImplementation(() => clock); });
-afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+afterEach(() => { offline.leaving = null; vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 const stage = { openEvening: vi.fn<(place: object, who: string, still: boolean) => Promise<void>>(), drawEvening: vi.fn() };
 const tap = (id: string): void => { wait(); fireEvent.click(screen.getByTestId(id)); };
@@ -59,7 +60,9 @@ describe('the way there and back', () => {
     net.down = true; tap('start'); await waitFor(() => { expect(screen.getByTestId('start')).toHaveTextContent('Try againThe island did not come'); }); expect(screen.getByText('The island did not come', { selector: '[role=status]' })).toBeInTheDocument(); expect(game.screen).toBe('title'); expect(again).not.toHaveBeenCalled();
     // Of an orchard that is not true.
     act(() => { game.turnTo('gisborne'); }); expect(screen.queryByText('The island did not come')).toBeNull(); expect(screen.getByTestId('start')).not.toHaveTextContent('Try again'); act(() => { game.turnTo('cabbage'); });
-    tap('start'); expect(again).toHaveBeenCalledExactlyOnceWith(false); expect(screen.getByTestId('start')).toHaveTextContent(/^One moment$/); expect(screen.getByTestId('start')).toBeDisabled(); expect(game.evenings).toBe(1);
+    tap('start'); expect(again).toHaveBeenCalledExactlyOnceWith(false); expect(game.evenings).toBe(1);
+    // It can take ten seconds until the page goes. What somebody began meanwhile could be lost with it.
+    expect(screen.getByText('One moment').closest('[role=status]')).toBeInTheDocument(); for (const button of screen.getAllByRole('button', { hidden: true })) expect(button.closest('[inert]'), button.textContent).not.toBeNull(); expect(screen.getByTestId('continue').closest('[inert]')).not.toBeNull(); tap('start'); expect(again).toHaveBeenCalledOnce();
   });
   it('does not take a tap on the way there while it could do nothing with it, and says that the evening is coming', async () => {
     const game = new Game(store({ run: RUN, feats: WON })); render(<App game={game} />); await toCard(game); const gate = screen.getByTestId('start'); expect(gate).toBeEnabled(); act(() => { game.arrival = 'coming'; game.write(''); }); expect(gate).toBeDisabled(); act(() => { game.arrival = 'here'; game.write('mine'); }); expect(gate).toBeEnabled();

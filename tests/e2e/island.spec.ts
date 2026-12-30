@@ -5,6 +5,7 @@ import { newGame } from '@game/newGame';
 import { newProfile, withRun, type Profile } from '@progress/profile';
 import { awake, placesOf, press, tap, tapBlock, toIsland } from './playing';
 import { KEY } from './saves';
+import { listen, serve } from './server';
 
 const FREE = Array.from({ length: 20 }, (_, at) => at), SEED = 5;
 test.setTimeout(150_000);
@@ -18,9 +19,9 @@ const lies = (from: Evening): readonly number[] => { let now = from; while (!see
 const last = (): Evening => { let now = newEvening(SEED); for (let field = 1; field <= ISLAND.fields; field += 1) { while (!seen(now).over) now = seen(now).lifting !== null ? lift(now, false) : dig(now, FREE.find((at) => !holes(now).includes(at)) ?? 0); if (field < ISLAND.fields) now = goOn(now); } return now; };
 /** What opens the island: a win in North Canterbury, for which the other two were won. */
 const WON = { bestKg: 31, wins: 1 }, FEATS = { gisborne: WON, plenty: WON, canterbury: WON };
-async function open(page: Page, large: boolean, more: Partial<Profile> = {}): Promise<void> {
+async function open(page: Page, large: boolean, more: Partial<Profile> = {}, from = './'): Promise<void> {
   const fresh = newProfile(), text = JSON.stringify({ ...fresh, settings: { ...fresh.settings, large, sound: false }, feats: FEATS, island: { evening: newEvening(SEED), best: 0, evenings: 0 }, ...more } satisfies Profile);
-  await page.addInitScript(([key, save]) => { if (localStorage.getItem(key) === null) localStorage.setItem(key, save); }, [KEY, text] as const); await page.goto('./'); await toIsland(page);
+  await page.addInitScript(([key, save]) => { if (localStorage.getItem(key) === null) localStorage.setItem(key, save); }, [KEY, text] as const); await page.goto(from); await toIsland(page);
 }
 /** Taps the way there. Where nothing comes of it, says what the button says and what the page has written down. */
 const setOut = async (page: Page, told: readonly string[] = []): Promise<void> => {
@@ -50,16 +51,19 @@ for (const [width, height, large] of [[320, 568, true], [390, 844, false]] as co
   const x = width / 2, from = height - 40; await page.mouse.move(x, from); await page.mouse.down(); for (let up = 0; up < 330 && await pit.count() > 0; up += 6) { await page.mouse.move(x, from - up); await page.waitForTimeout(30); } await page.mouse.up(); await expect(pit).toHaveCount(0);
   await expect(page.getByTestId('yours')).toHaveText('1'); expect((await evening(page)).digs[0]?.at(-1)?.at).toBe(next);
 });
-test('says so when its piece of the program does not come, and opens once that can be had', async ({ page }) => {
-  const told: string[] = []; page.on('console', (one) => { told.push(`${one.type()}: ${one.text()}`); }); page.on('pageerror', ({ message }) => { told.push(`error: ${message}`); }); page.on('load', () => { told.push('loaded'); }); page.on('request', (one) => { if (/island|Island/.test(one.url())) told.push(`asked: ${one.url()}`); }); page.on('requestfailed', (one) => { told.push(`failed: ${one.url()}`); }); page.on('response', (one) => { if (/island|Island/.test(one.url())) told.push(`answered: ${String(one.status())} ${one.url()}`); });
-  let down = true; await open(page, false); await page.route(/assets\/island-.*\.js/, async (route) => { if (down) await route.abort(); else await route.fallback(); });
-  await tap(page, 'start'); await expect(page.getByTestId('start')).toContainText('Try again'); await expect(page.getByTestId('start')).toContainText('did not come'); await expect(page.locator('main')).toHaveAttribute('data-screen', 'title');
-  // Trying again begins the page anew, as not every browser would ask for that piece a second time before. Only this tap can load the page.
-  down = false; const anew = page.waitForEvent('load'); await tap(page, 'start'); await anew; await toIsland(page); await expect(page.getByTestId('start')).toHaveText('Back to the island'); await setOut(page, told);
+for (const [how, why] of [['drop', 'the net fails'], ['gone', 'a new release has replaced it']] as const) test(`says so when its piece of the program does not come as ${why}, and opens once that can be had`, async ({ page }) => {
+  const site = await serve('dist'), told = listen(page, /assets\/island-/); site.lacks = { what: /^assets\/island-.*\.js$/, how };
+  try {
+    await open(page, false, {}, site.url); await tap(page, 'start'); await expect(page.getByTestId('start')).toContainText('Try again'); await expect(page.getByTestId('start')).toContainText('did not come'); await expect(page.locator('main')).toHaveAttribute('data-screen', 'title');
+    // Trying again begins the page anew, as not every browser would ask for that piece a second time before. Only this tap can load the page.
+    site.lacks = null; const anew = page.waitForEvent('load'); await tap(page, 'start'); await anew; await toIsland(page); await expect(page.getByTestId('start')).toHaveText('Back to the island'); await setOut(page, told);
+  } finally { site.close(); }
 });
 for (const [field, large] of [[0, false], [0, true], [2, false], [2, true]] as const) test(`keeps a line of the bar free for the word that nothing is saved, ${field === 0 ? 'without' : 'with'} the puffins${large ? ', with large text' : ''}`, async ({ page }) => {
   let now = newEvening(SEED); while (fieldOf(now) < field) now = seen(now).over ? goOn(now) : seen(now).lifting !== null ? lift(now, false) : dig(now, FREE.find((at) => !holes(now).includes(at)) ?? 0);
   await open(page, large, { island: { evening: now, best: 0, evenings: 0 } }); await page.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; }); await arrive(page); await tap(page, 'read');
+  // Nothing is written before somebody digs, and it is not said before it is true.
+  await expect(page.getByTestId('unsaved')).toBeEmpty(); await patch(page, FREE.find((at) => !lies(now).includes(at)) ?? 0); await tap(page, 'dig'); await tap(page, 'dig');
   await expect(page.getByTestId('unsaved')).toHaveText('Nothing is saved'); await expect(page.getByTestId('look')).toHaveCount(field === 0 ? 0 : 1);
   for (const [width, height] of [[320, 568], [390, 844]] as const) {
     await page.setViewportSize({ width, height });
