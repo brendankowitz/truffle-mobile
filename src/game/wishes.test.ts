@@ -91,7 +91,7 @@ describe('what counts, and what it brings', () => {
     const top = asked('savings', 23, { reputation: 9.8 }); wishesEnd(top); expect(top.reputation).toBe(10);
   });
   it('town: two seasons of the same year, for one more labour in the next', () => {
-    const state = asked('town', 20); state.worked = 1; expect(have(state)).toBe(1); wishesEnd(state); state.season = 21; state.worked = 0; expect(have(state)).toBe(1); state.worked = 2; expect(have(state)).toBe(2); const { labour } = state.perks; wishesEnd(state); expect([state.perks.labour, state.tale.at(-1)]).toEqual([labour + 1, 'wishTown']);
+    const state = asked('town', 20); state.worked = 1; expect(have(state)).toBe(1); wishesEnd(state); state.season = 21; state.worked = 0; expect(have(state)).toBe(1); state.worked = 2; expect(have(state)).toBe(2); const { reputation, perks: { labour } } = state; wishesEnd(state); expect([state.reputation, state.perks.labour, state.tale.at(-1)]).toEqual([reputation + WISH.fame, labour, 'wishTown']);
     const winter = asked('town', 23); winter.worked = 1; wishesEnd(winter); winter.season = 24; winter.worked = 0; expect(have(winter)).toBe(0);
   });
   it('both: one kind is not enough, and with no room for the other it makes way', () => {
