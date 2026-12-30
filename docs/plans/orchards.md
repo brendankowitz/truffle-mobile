@@ -654,11 +654,19 @@ The limit is 7 points for the learner and 3 for everybody else. The most is 2 fo
 |---|---|---|---|
 | The Whistle | True | The first market day. No price is written anywhere, and the sale begins [when the rope drops](https://bonjourterroir.fr/en/produits/truffe-noire-lalbenque/) | The design has "sell early, or hold out". That is every market day now, so the event only explains the first one |
 | The Giant Omelette | True | Every July the village [cooks one with truffle in it](https://www.culture.gouv.fr/fr/Media/Medias-creation-rapide/La-culture-de-la-truffe-noire-du-Quercy-a-Lalbenque.pdf) | Help to stir (one labour, good name), or bring your own fork (nothing, and a good evening) |
-| A Price for the Winter | Inspired | Sterling Vance offers one price for every basket of the coming winter: 85 of 100 of what the market is worth, rope or no rope | Take it, or show him the street |
+| A Price for the Winter | Inspired | Sterling Vance offers one price for every basket of the coming winter: 90 of 100 of what the market is worth, rope or no rope | Take it, or show him the street |
 
-- **A Price for the Winter was played** for the winter of year 4, on five sets of seeds, 1,000 orchards each. In money it is a fair price: the careful player and the learner end within $400 of what they had, and whoever always nods gains $1,700. In wins it costs the careful player 6 points and the learner 7, and gives 2 to whoever always nods. A basket of his counts as well sold only if the rope would have brought less, so he takes away the winter in which one could have read the street. I also played it so that nothing at all counts in his winter. Then taking it drops the careful player from 90.4% to 64.1% and the learner from 64.5% to 32.9%, for no money, and the button is always wrong. So a basket of his can count. The card has to say it: "You are not asked on market days. A basket is well sold only if the rope brings less." At 75 of 100 it was a bad deal in money as well.
-  - **When is it the better choice?** For somebody who always nods, at any time. For somebody who reads the street, at 85 of 100 never clearly. I compared the same orchards with and without it in the last two winters, 8,000 for each player. With twelve baskets there and the loan not cleared, it changes the wins by 1 point at most and brings $90 to $260 less. While baskets are missing it costs 7 to 17 points.
-  - **At 90 of 100 it would be a real trade:** $250 to $700 more for everybody, and 0 to 3 points more wins once the twelve baskets are there, but still 5 to 13 fewer while they are missing. So it is then the better choice for whoever has the baskets and lacks the money.
+- **A Price for the Winter was played** for the winter of year 4, on five sets of seeds, 1,000 orchards each. The market days were counted within each winter, as they should be built.
+
+  | Player | Wins without it | Wins with it | Money with it |
+  |---|---|---|---|
+  | Careful | 90.9% | 87.4% | $600 more |
+  | Learner | 65.3% | 61.5% | $400 more |
+  | Always nods | 15.5% | 19.5% | $2,600 more |
+
+  - **What it takes away** is the winter in which one could have read the street. A basket of his counts as well sold only if the rope would have brought less. The card has to say it: "You are not asked on market days. A basket is well sold only if the rope brings less."
+  - **When it is the better choice:** for somebody who always nods, at any time. For whoever reads the street, once the twelve baskets are there and the loan is not cleared. I compared the same orchards with and without it in the last two winters, 8,000 for each player. With the baskets there it brings $330 to $700 more, and 0 to 3 points more wins, which is within the error. While baskets are missing it costs 5 to 13 points.
+  - **Tried and dropped:** at 85 of 100 it was hardly ever the better choice for whoever reads the street. At 75 it was a bad deal in money as well. And if nothing at all counts in his winter, the careful player falls to 64% and the learner to 33%.
 - **The omelette was played** on the same five sets, for the labour and one step of good name in year 3. It moves the wins by 0.2 on average, and brings about $400 with the visitors. It is there for the evening.
 - **An early win was played.** Of 600 careful orchards 558 won, 415 of them before the last year. All went on to the end and none lost the win again. Whoever stops at once gets the ending too.
 - **It is winter truffle in a July omelette,** so ours comes out of a jar, and the card says so. How the village really does it is not verified. Nobody is asked for a fresh one.
@@ -773,7 +781,7 @@ const STREET = {
   // The kilograms that a basket must hold to count.
   least: 1,
   // Sterling Vance's price for a whole winter.
-  winter: 0.85,
+  winter: 0.9,
 };
 const GALE = {
   season: 'autumn',

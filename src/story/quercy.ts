@@ -160,7 +160,7 @@ export const EVENTS: Readonly<Record<'omelette' | 'winter', Told>> = {
   winter: {
     title: 'A price for the winter', who: 'sterling', label: 'inspired',
     told: ['“You are paying for suspense. I sell sleep.”', 'Aurum Ground Holdings would like the whole of the coming winter, basket by basket, at one price. The man has brought his own pen.'],
-    choices: [{ label: 'Take it', does: 'The money is sure: 85% of what truffle is worth this winter. You are not asked on market days. A basket is well sold only if the rope brings less' }, { label: 'Show him the street', does: 'Costs nothing. You sell your baskets yourself' }],
+    choices: [{ label: 'Take it', does: 'The money is sure: 90% of what truffle is worth this winter. You are not asked on market days. A basket is well sold only if the rope brings less' }, { label: 'Show him the street', does: 'Costs nothing. You sell your baskets yourself' }],
     outcomes: { taken: 'He writes down the price, and that is all he writes down. This winter somebody else will stand behind the rope.', refused: 'He looks along the empty street for a while. “And people do this in the cold?” he says.' },
     truth: 'Sterling, his firm and his offer are made up. That people would like to know a price beforehand is not.',
   },
