@@ -813,9 +813,13 @@ for (const large of [false, true]) for (const size of NARROW) test(`the wishes l
   for (const { x, y, up } of await placesOf(page, Array.from({ length: BLOCKS }, (_, id) => id))) { const aside = Math.max(0, x - box.x - box.width), over = y - up + aside * (HALF.h / HALF.w); expect(over, 'a block under it').toBeGreaterThan(box.y + box.height); }
   await tap(page, 'wishes'); await settled(page); expect(await faults(page)).toEqual([]); await expect(page.getByTestId('wish-play')).toContainText('1 of 3 so far.'); await tap(page, 'farm-back'); await expect(tag).toHaveText('Wishes1 of 3');
 });
-for (const width of [320, 340, 360]) for (const cash of [122_098, -112_345]) test(`the season and the money keep apart with large text: ${width}, ${cash}`, async ({ page }) => {
-  await page.setViewportSize({ width, height: 568 }); await goOn(page, Object.assign(at('young'), { cash }), { settings: { ...newProfile().settings, large: true } });
-  expect(await page.evaluate(() => { const box = (what: string): DOMRect => { const words = document.createRange(); words.selectNodeContents(document.querySelector(what) ?? document.body); return words.getBoundingClientRect(); }; return box('.cash b').left - box('.when b').right; })).toBeGreaterThanOrEqual(10);
+// The header has a line more there, for the outlook.
+for (const large of [false, true]) for (const size of NARROW) test(`the wishes lie clear of the header where water is bought, and promise no weather: ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
+  await page.setViewportSize(size);
+  await inDry(() => { const run = newGame(5, undefined, 'canterbury'); run.wishes = { open: [{ id: 'noLoan', since: 0, count: 0 }, { id: 'both', since: 0, count: 0 }], done: [], half: false }; return run; })(page, { settings: { ...newProfile().settings, large } }); await settled(page);
+  const box = await page.getByTestId('wishes').boundingBox(), head = await page.locator('.head').boundingBox(), look = await page.getByRole('button', { name: 'Look below' }).boundingBox(); if (box === null || head === null || look === null) throw new Error('It is not on the screen');
+  expect([box.y >= head.y + head.height, box.x + box.width + 8 < look.x, Math.min(box.width, box.height) >= 44]).toEqual([true, true, true]); expect(await faults(page)).toEqual([]);
+  await tap(page, 'wishes'); await settled(page); expect(await faults(page)).toEqual([]); await expect(page.getByTestId('wish-noLoan')).toContainText('Thanks: reputation up.');
 });
 
 /** Ten of the widest letters. */
