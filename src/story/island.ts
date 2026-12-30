@@ -1,4 +1,5 @@
 /** The words of the evening on the island that smells of cabbage. The rules are in `src/game/island.ts`, and what is said of a sign here has to be so there. Nothing asks for them yet. */
+import type { Hole, Side, wonBy } from '@game/island';
 import type { Page } from './almanac';
 import type { KindWords } from './visits';
 
@@ -43,9 +44,9 @@ export const MEANS = {
   flies: 'Their truffle is one patch down and to the left.',
   gust: 'Their truffle is down and to the left, one patch away or two.',
 } as const;
-export const HOLES = { you: { cabbage: 'You dug here: a cabbage.', truffle: 'You found a truffle here.', torn: 'You found a truffle here, and it tore.' }, ferris: { cabbage: 'Ferris dug here: a cabbage.', truffle: 'Ferris found a truffle here.' } } as const;
+export const HOLES = { you: { cabbage: 'You dug here: a cabbage.', truffle: 'You found a truffle here.', torn: 'You found a truffle here, and it tore.' }, ferris: { cabbage: 'Ferris dug here: a cabbage.', truffle: 'Ferris found a truffle here.' } } as const satisfies Record<Hole['by'], object>;
 /** Always on the screen from the second field on, as well as in the picture. */
-export const LOOKS = { left: 'The puffins look left', middle: 'The puffins look straight ahead', right: 'The puffins look right' } as const;
+export const LOOKS = { left: 'The puffins look left', middle: 'The puffins look straight ahead', right: 'The puffins look right' } as const satisfies Record<Side, string>;
 
 /** What came of a dig of the player's. */
 export const DUG = { cabbage: 'A cabbage.', truffle: 'A truffle, and whole.', torn: 'Torn. It counts, but a level evening now goes to Ferris.' } as const;
@@ -72,7 +73,7 @@ export const ENDS = {
   level: { title: 'A level evening', said: '“Even. One of us was trying.”', told: 'You have as many as Ferris, and none of yours is torn.' },
   pieces: { title: 'Ferris’s evening', said: '“Even, until one counts the pieces. I have counted the pieces.”', told: 'You have as many as Ferris, but not all of yours are whole.' },
   ferris: { title: 'Ferris’s evening', said: '“I shall not mention it again. I shall have it printed.”', told: 'Ferris has more truffles than you. {name} never left the pot, and thinks no less of you.' },
-} as const;
+} as const satisfies Record<NonNullable<ReturnType<typeof wonBy>> | 'pieces', object>;
 /** Also said where the player has found all nine. */
 export const ALL = 'Nine of nine. The puffins are looking at you now.';
 /** Mags Hale's page on it, for whoever has been there, won or not. */
@@ -83,7 +84,7 @@ export const TOP = { field: 'Field {field} of 3', you: 'You', ferris: 'Ferris' }
 
 /** For its picture in the Almanac. Nothing but this and the smell is true of the island. */
 export const PUFFIN: KindWords = {
-  name: 'Atlantic puffin', a: 'a puffin', doing: 'Carrying grass in its bill', on: 'ground',
+  name: 'Atlantic puffin', a: 'a puffin', doing: 'With grass for its burrow', on: 'ground',
   fact: 'It nests in a burrow, most often on a grassy slope, and many line it with grass, twigs and feathers. It lays a single egg. In winter it lives far out on the open sea.',
   source: { name: 'Hinterland Who’s Who, on the Atlantic puffin', url: 'https://www.hww.ca/wildlife/birds/atlantic-puffin/' },
 };

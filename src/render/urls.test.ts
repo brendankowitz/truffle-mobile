@@ -50,7 +50,7 @@ it('leaves out of the build whatever waits for a place that is not open, and not
 });
 it('names no place in the game that nobody can come to', () => {
   const files = (readdirSync('src', { recursive: true }) as string[]).filter((name) => /\.(ts|tsx|css)$/.test(name) && !/\.test\.|fixtures/.test(name) && !name.endsWith('urls.ts'));
-  const read = (name: string): string => readFileSync(`src/${name}`, 'utf8'), waits = ['game/island.ts', 'render/Island.ts'];
+  const read = (name: string): string => readFileSync(`src/${name}`, 'utf8'), waits = ['game/island.ts', 'render/Island.ts', 'story/island.ts'];
   // The island is there before anybody can go to it. Its rules and its picture may name it for as long as nothing in the game asks for them, but for their types.
   expect(files).toEqual(expect.arrayContaining(waits)); expect(files.filter((name) => !waits.includes(name) && /^(?:import|export) (?!type\b)[^;]*from '[^']*\/island'|import\('[^']*\/island'\)/im.test(read(name)))).toEqual([]);
   expect(read('render/apart.ts')).toMatch(/export const ISLAND: .* = null;/);
