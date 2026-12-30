@@ -157,7 +157,7 @@ def carton(state, r):
     # Its lid leans against the back.
     out.append(box((a * 2 + .04, b * 1.5, .10), (.02, b + .16, .31), '#e6e6df', rot=(1.15, 0, 0))); return out
 def crate(out, name):
-    reset(); stage(92, 84, 44, 58, px=50, elev=math.radians(36), azim=62, sun=(-1, .7, 2.2)); carton({'empty': 2, 'half': 6, 'full': 13, 'shut': None}[name], random.Random(3)); pull(f'{out}/manjimup-box-{name}.png', 92, 84, spp=40, seed=3, pitch=6, outline=2, shadow=.4)
+    reset(); stage(92, 84, 44, 58, px=50, elev=math.radians(36), azim=62, sun=(-1, .7, 2.2)); carton({'empty': 0, 'half': 6, 'full': 13, 'shut': None}[name], random.Random(3)); pull(f'{out}/manjimup-box-{name}.png', 92, 84, spp=40, seed=3, pitch=6, outline=2, shadow=.4)
 def small(out, name):
     """The same box as it stands on the land. Its own picture, as the large one loses its outline when it is drawn so small."""
     reset(); stage(36, 34, 17, 24, px=19, elev=math.radians(36), azim=62, sun=(-1, .7, 2.2)); carton({'empty': 0, 'half': 6, 'full': 13, 'shut': None}[name], random.Random(3)); pull(f'{out}/manjimup-crate-{name}.png', 36, 34, spp=60, seed=3, pitch=6, outline=2, shadow=.4)
