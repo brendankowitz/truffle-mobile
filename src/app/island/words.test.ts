@@ -12,6 +12,11 @@ it('says of a patch its row, its place in the row, what is seen there and who ha
   expect([9, 0, 4, 5, 6].map((at) => patchOf(now, at, 0).signs)).toEqual(['A bare ring, and flies. You found a truffle here, and it broke.', 'Ferris dug here: a cabbage.', 'You dug here: a cabbage.', 'Ferris found a truffle here.', 'You found a truffle here.']);
   expect(new Set(Array.from({ length: BLOCKS }, (_, at) => placeOf(at))).size).toBe(BLOCKS);
 });
+it('says of each patch what lay there once the field is over, with the flies where the picture has them', () => {
+  const now = { ...NONE, flies: [3], left: 1, over: true, holes: [hole(0, 'ferris', false), hole(4, 'you', true), hole(5, 'ferris', true)] }, answer = [{ at: 4, ring: 4, flies: 1 }, { at: 5, ring: 9, flies: null }, { at: 6, ring: 9, flies: 3 }];
+  expect([0, 4, 5, 6, 7, 1, 9, 3].map((at) => patchOf(now, at, 0, answer).signs)).toEqual(['Ferris dug here: a cabbage.', 'You found a truffle here.', 'Ferris found a truffle here.', 'A truffle was left here.', 'Nothing lay here.', 'Flies. Nothing lay here.', 'A bare ring. Nothing lay here.', 'Flies. Nothing lay here.']);
+  expect(heard(now, 6, 0)).toBe('Second row, third patch. No ring and no flies.');
+});
 it('says what a sign means on this field, and nothing where there is none', () => {
   expect(patchOf(NONE, 19, 0).means).toBe(''); expect(patchOf(NONE, 3, 0).means).toMatch(/one patch down and to the left/); expect(patchOf(NONE, 3, 2).means).toMatch(/one patch away or two/); expect(patchOf(NONE, 9, 0).means).toMatch(/shares an edge.*down and to the left/);
 });

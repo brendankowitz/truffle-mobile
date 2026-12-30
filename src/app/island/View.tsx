@@ -64,7 +64,7 @@ function Field({ game, on }: Props): ReactElement | null {
         <button type="button" className="go slim dim ask" data-testid="how" aria-label={BUTTONS.how} onClick={() => { on.read('all'); }}>?</button>
         {now.puffins !== null && <p className="look" role="status" data-testid="look">{LOOKS[now.puffins]}</p>}
       </div>
-      <Patches game={game} on={on} now={now} field={field} inert={covered || over} />
+      <Patches game={game} on={on} now={now} field={field} inert={covered} />
       <div className="dock hunt isle" ref={bottom} inert={covered}>
         <div className="ground" role="status" data-testid="told">
           {patch !== null ? <><p><b>{patch.name}</b> {patch.signs}</p>{patch.means !== '' && <small>{patch.means}</small>}</>
@@ -94,9 +94,9 @@ function Baskets({ you, ferris, line, still, up = false }: { readonly you: numbe
 }
 
 const STEPS: Readonly<Record<string, readonly [number, number]>> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
-/** The patches for whoever goes by keys or by ear. One stop for Tab, and the arrows go from one to the next. */
+/** The patches for whoever goes by keys or by ear. When the field is over they only tell what lay there. One stop for Tab, and the arrows go from one to the next. */
 function Patches({ game, on, now, field, inert }: Props & { readonly now: Seen; readonly field: number; readonly inert: boolean }): ReactElement {
-  const all = useRef<HTMLDivElement>(null), { focused, chosen } = on, at = focused === null || inert ? null : game.spotOf(focused), stop = focused ?? chosen ?? 0;
+  const all = useRef<HTMLDivElement>(null), { focused, chosen, answer } = on, at = focused === null || inert ? null : game.spotOf(focused), stop = focused ?? chosen ?? 0;
   useEffect(() => () => { on.focus(null); }, [on]);
   const step = (event: KeyboardEvent, id: number): void => {
     const way = STEPS[event.key]; if (way === undefined || event.altKey || event.ctrlKey || event.metaKey) return;
@@ -105,8 +105,8 @@ function Patches({ game, on, now, field, inert }: Props & { readonly now: Seen; 
   };
   return (
     <>
-      <div className="unseen" role="group" aria-label="Patches. Arrow keys go from one to the next" ref={all} inert={inert}>{Array.from({ length: BLOCKS }, (_, id) => <button key={id} type="button" tabIndex={id === stop ? 0 : -1} data-testid={`patch-${id}`} aria-pressed={chosen === id} onFocus={() => { on.focus(id); }} onBlur={() => { on.focus(null); }} onKeyDown={(event) => { step(event, id); }} onClick={() => { on.tap(id); }}>{heard(now, id, field)}</button>)}</div>
-      {at !== null && focused !== null && <span className="tag" aria-hidden="true" style={{ left: at.x, top: at.under ? at.y + at.up : at.y - at.up, transform: `translate(${leanOf(at.x, document.documentElement.clientWidth) * -100}%, ${at.under ? '8px' : 'calc(-100% - 8px)'})` }}>{heard(now, focused, field)}</span>}
+      <div className="unseen" role="group" aria-label="Patches. Arrow keys go from one to the next" ref={all} inert={inert}>{Array.from({ length: BLOCKS }, (_, id) => <button key={id} type="button" tabIndex={id === stop ? 0 : -1} data-testid={`patch-${id}`} aria-pressed={now.over ? undefined : chosen === id} aria-disabled={now.over} onFocus={() => { on.focus(id); }} onBlur={() => { on.focus(null); }} onKeyDown={(event) => { step(event, id); }} onClick={() => { on.tap(id); }}>{heard(now, id, field, answer)}</button>)}</div>
+      {at !== null && focused !== null && <span className="tag" aria-hidden="true" style={{ left: at.x, top: at.under ? at.y + at.up : at.y - at.up, transform: `translate(${leanOf(at.x, document.documentElement.clientWidth) * -100}%, ${at.under ? '8px' : 'calc(-100% - 8px)'})` }}>{heard(now, focused, field, answer)}</span>}
     </>
   );
 }

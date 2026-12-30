@@ -49,6 +49,8 @@ export const MEANS = {
   gust: 'Their truffle is down and to the left, one patch away or two.',
 } as const;
 export const HOLES = { you: { cabbage: 'You dug here: a cabbage.', truffle: 'You found a truffle here.', torn: 'You found a truffle here, and it broke.' }, ferris: { cabbage: 'Ferris dug here: a cabbage.', truffle: 'Ferris found a truffle here.' } } as const satisfies Record<Hole['by'], object>;
+/** What lay where nobody has dug, once the field is over and the picture shows it. */
+export const LAY = { truffle: 'A truffle was left here.', nothing: 'Nothing lay here.' } as const;
 /** Always on the screen from the second field on, as well as in the picture. */
 export const LOOKS = { left: 'The puffins look left', middle: 'The puffins look straight ahead', right: 'The puffins look right' } as const satisfies Record<Side, string>;
 
