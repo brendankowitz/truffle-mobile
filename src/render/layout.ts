@@ -54,6 +54,12 @@ export const leanOf = (x: number, w: number): number => Math.max(0, Math.min(1, 
 const LABEL = 46, BUTTON = 56;
 /** Whether the label of a block goes under it, for the room there is above the block and beneath it. Above it would lie over the header or the button there. Without any room beneath, only the header counts. */
 export const goesUnder = (above: number, beneath: number): boolean => above < LABEL || (above < LABEL + BUTTON && beneath >= LABEL);
+/** Where a block is on the screen: its middle, how far it is from there to its top corner, and whether its label goes under it. */
+export interface Spot extends Point { readonly up: number; readonly under: boolean }
+export function spotIn({ x, y, scale }: Point & { readonly scale: number }, { h, top, bottom }: Room, id: number): Spot {
+  const at = placeOf(id), mid = y + at.y * scale, up = HALF.h * scale;
+  return { x: x + at.x * scale, y: mid, up, under: goesUnder(mid - up - top, h - bottom - mid - up) };
+}
 /** The three pictures of roots are white. This is which one, and in what colour, for a share of black truffle in percent. */
 export const rootsOf = (share: number): { readonly name: string; readonly tint: number } => (share < 34 ? { name: 'roots-0', tint: 0xd9b98a } : share < 62 ? { name: 'roots-1', tint: 0xc7cf7a } : { name: 'roots-2', tint: 0x9fd27a });
 /** From the back to the front, so that nearer trees are drawn over those behind. */
