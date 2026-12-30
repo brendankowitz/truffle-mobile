@@ -1,21 +1,12 @@
-/** The evening on the island, in a build that was asked for it. The game that is published has no way there: see `src/app/apart.ts`. */
-import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { expect, test as base, type Page } from '@playwright/test';
-import { answerOf, dig, lift, newEvening, seen, type Evening } from '@game/island';
-import { newProfile, type Profile } from '@progress/profile';
-import { awake, placesOf, press, tap, tapBlock } from './playing';
+/** The evening on the island, from its card in the row of the gates to its end. */
+import { expect, test, type Page } from '@playwright/test';
+import { answerOf, dig, goOn, ISLAND, lift, newEvening, seen, type Evening } from '@game/island';
+import { newGame } from '@game/newGame';
+import { newProfile, withRun, type Profile } from '@progress/profile';
+import { awake, placesOf, press, tap, tapBlock, toIsland } from './playing';
 import { KEY } from './saves';
 
 const FREE = Array.from({ length: 20 }, (_, at) => at), SEED = 5;
-const TYPES: Readonly<Record<string, string>> = { html: 'text/html', js: 'text/javascript', css: 'text/css', webp: 'image/webp', woff2: 'font/woff2', webmanifest: 'application/manifest+json' };
-const test = base.extend<object, { tried: string }>({
-  // Built once for each worker, in a folder of its own.
-  // eslint-disable-next-line no-empty-pattern -- Playwright asks for the braces.
-  tried: [async ({}, give) => { const dir = mkdtempSync(join(tmpdir(), 'trufflewick-')); execFileSync(process.execPath, ['node_modules/vite/bin/vite.js', 'build', '--outDir', dir, '--emptyOutDir', '--logLevel', 'silent'], { env: { ...process.env, ISLAND: 'yes', NODE_ENV: 'production' } }); await give(dir); rmSync(dir, { recursive: true }); }, { scope: 'worker', timeout: 120_000 }],
-});
 test.setTimeout(150_000);
 
 const kept = async (page: Page): Promise<Profile> => JSON.parse(await page.evaluate((key) => localStorage.getItem(key) ?? '', KEY)) as Profile;
@@ -23,16 +14,19 @@ const evening = async (page: Page): Promise<Evening> => { const now = (await kep
 const holes = (now: Evening): readonly number[] => seen(now).holes.map(({ at }) => at);
 /** Where a truffle still lies, by playing the field to its end. */
 const lies = (from: Evening): readonly number[] => { let now = from; while (!seen(now).over) now = seen(now).lifting !== null ? lift(now, false) : dig(now, FREE.find((at) => !holes(now).includes(at)) ?? 0); return (answerOf(now) ?? []).map(({ at }) => at).filter((at) => !holes(from).includes(at)); };
-async function open(page: Page, dir: string, large: boolean): Promise<void> {
-  await page.route((url) => url.port === '4173', async (route) => { const name = new URL(route.request().url()).pathname.slice(1) || 'index.html'; try { await route.fulfill({ body: readFileSync(join(dir, name)), contentType: TYPES[name.split('.').at(-1) ?? ''] ?? 'application/octet-stream' }); } catch { await route.fulfill({ status: 404 }); } });
-  const fresh = newProfile(), text = JSON.stringify({ ...fresh, settings: { ...fresh.settings, large, sound: false }, island: { evening: newEvening(SEED), best: 0, evenings: 0 } } satisfies Profile);
-  await page.addInitScript(([key, save]) => { if (localStorage.getItem(key) === null) localStorage.setItem(key, save); }, [KEY, text] as const); await page.goto('/');
+/** An evening of which only the button that ends it is still to come. */
+const last = (): Evening => { let now = newEvening(SEED); for (let field = 1; field <= ISLAND.fields; field += 1) { while (!seen(now).over) now = seen(now).lifting !== null ? lift(now, false) : dig(now, FREE.find((at) => !holes(now).includes(at)) ?? 0); if (field < ISLAND.fields) now = goOn(now); } return now; };
+/** What opens the island: a win in North Canterbury, for which the other two were won. */
+const WON = { bestKg: 31, wins: 1 }, FEATS = { gisborne: WON, plenty: WON, canterbury: WON };
+async function open(page: Page, large: boolean, more: Partial<Profile> = {}): Promise<void> {
+  const fresh = newProfile(), text = JSON.stringify({ ...fresh, settings: { ...fresh.settings, large, sound: false }, feats: FEATS, island: { evening: newEvening(SEED), best: 0, evenings: 0 }, ...more } satisfies Profile);
+  await page.addInitScript(([key, save]) => { if (localStorage.getItem(key) === null) localStorage.setItem(key, save); }, [KEY, text] as const); await page.goto('./'); await toIsland(page);
 }
-const arrive = async (page: Page): Promise<void> => { await tap(page, 'evening'); await tap(page, 'arrive'); };
+const arrive = async (page: Page): Promise<void> => { await tap(page, 'start'); await tap(page, 'arrive'); };
 const patch = async (page: Page, at: number): Promise<void> => { await tapBlock(page, at, 'patch'); await expect(page.getByTestId(`patch-${String(at)}`)).toHaveAttribute('aria-pressed', 'true'); };
 
-for (const [width, height, large] of [[320, 568, true], [390, 844, false]] as const) test(`is played with a thumb on ${String(width)} × ${String(height)}, and goes on after the page was closed`, async ({ page, tried }) => {
-  await page.setViewportSize({ width, height }); await open(page, tried, large); await arrive(page); await expect(page.getByRole('dialog')).toContainText('A bare ring means'); await tap(page, 'read');
+for (const [width, height, large] of [[320, 568, true], [390, 844, false]] as const) test(`is played with a thumb on ${String(width)} × ${String(height)}, and goes on after the page was closed`, async ({ page }) => {
+  await page.setViewportSize({ width, height }); await open(page, large); await arrive(page); await expect(page.getByRole('dialog')).toContainText('A bare ring means'); await tap(page, 'read');
   await expect(page.getByTestId('told')).toBeVisible(); await awake(page);
   // The title of the bar keeps to one line, also with large text, so that the land has the room.
   expect(await page.locator('.head .when b').evaluate((one) => one.getClientRects().length + Number(one.clientHeight > parseFloat(getComputedStyle(one).fontSize) * 1.6))).toBe(1);
@@ -45,22 +39,22 @@ for (const [width, height, large] of [[320, 568, true], [390, 844, false]] as co
   await patch(page, bare); await expect(page.getByTestId('told')).toContainText('patch.'); expect((await page.locator('.dock').boundingBox())?.height).toBe(low?.height);
   await tap(page, 'dig'); await expect(page.getByTestId('told')).toContainText('Ferris looks up');
   // Closed while he looks: his dig is kept already, and he digs no other.
-  const was = await evening(page); expect(was.digs).toEqual([[{ at: bare, torn: false }]]); await page.reload(); await arrive(page); await expect(page.getByTestId('dig')).toBeVisible(); expect(await evening(page)).toEqual(was); await expect(page.locator('[data-testid^=patch-]', { hasText: 'Ferris' })).toHaveCount(1);
+  const was = await evening(page); expect(was.digs).toEqual([[{ at: bare, torn: false }]]); await page.reload(); await toIsland(page); await arrive(page); await expect(page.getByTestId('dig')).toBeVisible(); expect(await evening(page)).toEqual(was); await expect(page.locator('[data-testid^=patch-]', { hasText: 'Ferris' })).toHaveCount(1);
   // A truffle, drawn up with a finger.
   const next = holes(was).includes(found) ? lies(was)[0] ?? 0 : found; await patch(page, next); await tap(page, 'dig'); const pit = page.getByTestId('lift'); await expect(pit).toBeVisible(); await awake(page);
   const x = width / 2, from = height - 40; await page.mouse.move(x, from); await page.mouse.down(); for (let up = 0; up < 330 && await pit.count() > 0; up += 6) { await page.mouse.move(x, from - up); await page.waitForTimeout(30); } await page.mouse.up(); await expect(pit).toHaveCount(0);
   await expect(page.getByTestId('yours')).toHaveText('1'); expect((await evening(page)).digs[0]?.at(-1)?.at).toBe(next);
 });
-test('says so when its piece of the program does not come, and opens once that can be had', async ({ page, tried }) => {
-  let down = true, refused = 0; await open(page, tried, false); await page.route(/assets\/island-.*\.js/, async (route) => { if (down) { refused += 1; await route.abort(); } else await route.fallback(); });
-  await tap(page, 'evening'); await expect(page.getByTestId('evening')).toContainText('did not come'); expect(refused).toBeGreaterThan(0); await expect(page.getByTestId('start')).toBeVisible();
+test('says so when its piece of the program does not come, and opens once that can be had', async ({ page }) => {
+  let down = true, refused = 0; await open(page, false); await page.route(/assets\/island-.*\.js/, async (route) => { if (down) { refused += 1; await route.abort(); } else await route.fallback(); });
+  await tap(page, 'start'); await expect(page.getByTestId('start')).toContainText('did not come'); expect(refused).toBeGreaterThan(0); await expect(page.locator('main')).toHaveAttribute('data-screen', 'title');
   // One try can ask more than once.
-  const before = refused; await tap(page, 'evening'); await expect.poll(() => refused).toBeGreaterThan(before);
+  const before = refused; await tap(page, 'start'); await expect.poll(() => refused).toBeGreaterThan(before);
   // The page begins anew by now, which works in every browser.
-  await expect(page.getByTestId('evening')).toContainText('Try again'); const anew = page.waitForEvent('load'); await tap(page, 'evening'); await anew; down = false; await expect(page.getByTestId('evening')).toHaveText('An evening away', { timeout: 60_000 }); await tap(page, 'evening'); await expect(page.getByTestId('arrive')).toBeVisible();
+  await expect(page.getByTestId('start')).toContainText('Try again'); const anew = page.waitForEvent('load'); await tap(page, 'start'); await anew; down = false; await toIsland(page); await expect(page.getByTestId('start')).toHaveText('Back to the island'); await tap(page, 'start'); await expect(page.getByTestId('arrive')).toBeVisible();
 });
-test('is played to its end with keys alone, and shows its best', async ({ page, tried }) => {
-  await open(page, tried, false); await arrive(page); await press(page.getByTestId('read'));
+test('is played to its end with keys alone, and shows its best, with a picture of the puffin', async ({ page }) => {
+  await open(page, false, { runs: { gisborne: newGame(9) } }); await arrive(page); await press(page.getByTestId('read'));
   for (let field = 0; field < 3; field += 1) {
     if (field > 0) { await awake(page); await page.getByTestId('read').focus(); await page.keyboard.press('Enter'); }
     while (await page.getByTestId('next').count() === 0) {
@@ -72,4 +66,31 @@ test('is played to its end with keys alone, and shows its best', async ({ page, 
   }
   const { island } = await kept(page); expect(island).toMatchObject({ evening: null, evenings: 1 }); expect(island.best).toBeGreaterThan(5);
   await expect(page.getByRole('dialog')).toContainText('Your evening'); await expect(page.getByRole('dialog')).toContainText(`Your best: ${String(island.best)} of 9`);
+  // The puffin sits for one picture, which nobody buys. All of it goes by keys too.
+  await awake(page); await page.getByTestId('aim').focus(); await page.keyboard.press('Enter'); await expect(page.getByRole('dialog', { name: 'The camera' })).toBeVisible(); await expect.poll(() => page.locator('.view img').first().evaluate((one: HTMLImageElement) => one.complete && one.naturalWidth)).toBeGreaterThan(200); await awake(page);
+  await page.getByTestId('shoot').focus(); await page.keyboard.press('Enter'); await expect(page.getByTestId('kept')).toContainText('Almanac'); await expect(page.getByRole('dialog')).not.toContainText('$'); await awake(page); await page.getByTestId('keep').focus(); await page.keyboard.press('Enter');
+  await expect(page.getByTestId('aim')).toHaveCount(0); await awake(page); await page.getByTestId('leave').focus(); await page.keyboard.press('Enter'); await expect(page.getByTestId('place-cabbage')).toContainText(`Your best: ${String(island.best)} of 9`);
+  // Nothing of the orchards has changed for it.
+  const over = await kept(page); expect(over.photos.puffin).toBeDefined(); expect([over.runs, over.feats, over.stars, over.orchards]).toEqual([withRun(newProfile(), newGame(9)).runs, FEATS, {}, 0]);
+  await press(page.getByRole('button', { name: /^Almanac/ })); await expect(page.getByRole('dialog')).toContainText('Dimethyl sulphide'); await expect(page.getByRole('dialog')).toContainText('Atlantic puffin');
+});
+test('keeps the title of a field off the baskets with large text on a narrow phone, in every field, also once that is done', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 }); await open(page, true); await arrive(page);
+  /** How far the ink of the title and the line below it ends before the baskets, at the narrowest of these widths. */
+  const room = async (): Promise<number> => { const gaps: number[] = []; for (const width of [390, 375, 360, 320]) { await page.setViewportSize({ width, height: 568 }); gaps.push(await page.evaluate(() => { const ink = document.createRange(); ink.selectNodeContents(document.querySelector('.head .when') as Element); return (document.querySelector('.head .baskets')?.getBoundingClientRect().left ?? 0) - Math.max(...[...ink.getClientRects()].map(({ right }) => right)); })); } return Math.min(...gaps); };
+  for (let field = 1; field <= 3; field += 1) {
+    await tap(page, 'read'); await expect(page.locator('.head .when b')).toHaveText(`Field ${String(field)} of 3`); await awake(page); expect(await room(), `field ${String(field)}`).toBeGreaterThan(3);
+    while (await page.getByTestId('next').count() === 0) { const now = await evening(page), at = FREE.find((one) => !holes(now).includes(one) && !lies(now).includes(one)) ?? 0; await page.getByTestId(`patch-${String(at)}`).focus(); await page.keyboard.press('Enter'); await tap(page, 'dig'); await tap(page, 'dig'); }
+    await expect(page.locator('.head .when small')).toHaveText('This field is done'); expect(await room(), `field ${String(field)}, done`).toBeGreaterThan(3); await tap(page, 'next');
+  }
+});
+test('is locked for whoever has not won in North Canterbury, and says what opens it', async ({ page }) => {
+  await open(page, false, { feats: { gisborne: WON, plenty: WON }, island: { evening: null, best: 0, evenings: 0 } }); await expect(page.getByTestId('place-cabbage')).toContainText('Win in North Canterbury once'); await expect(page.getByTestId('start')).toBeDisabled(); await expect(page.getByTestId('start')).toHaveText('Locked');
+});
+for (const [width, height, large] of [[320, 568, true], [390, 844, false], [568, 320, false], [768, 1024, false]] as const) test(`has a card and a camera that fit ${String(width)} × ${String(height)}`, async ({ page }) => {
+  await page.setViewportSize({ width, height }); await open(page, large, { island: { evening: { ...newEvening(SEED) }, best: 8, evenings: 2 } }); await awake(page);
+  const fits = async (what: string): Promise<void> => { await expect.poll(() => page.evaluate(() => ({ wide: document.documentElement.scrollWidth - innerWidth, out: [...document.querySelectorAll('.sheet button, .sheet p, .sheet h2, [data-testid=start], [data-testid=place-cabbage] *')].filter((one) => { const { left, right, width: w } = one.getBoundingClientRect(); return w > 1 && (right > innerWidth + 1 || left < -1); }).map((one) => one.outerHTML.slice(0, 90)) })), { message: what }).toEqual({ wide: 0, out: [] }); };
+  await fits('the card'); await expect(page.getByTestId('place-cabbage')).toContainText('An evening is under way. Your best: 8 of 9');
+  await page.evaluate(([key, text]) => { localStorage.setItem(key, text); }, [KEY, JSON.stringify({ ...await kept(page), island: { evening: last(), best: 8, evenings: 2 } })] as const); await page.reload(); await toIsland(page); await tap(page, 'start'); await tap(page, 'arrive');
+  await expect(page.getByTestId('next')).toBeVisible(); await tap(page, 'next'); await expect(page.getByTestId('aim')).toBeVisible(); await awake(page); await fits('the end'); await tap(page, 'aim'); await expect(page.getByTestId('shoot')).toBeVisible(); await awake(page); await fits('the camera'); await tap(page, 'shoot'); await expect(page.getByTestId('kept')).toBeVisible(); await awake(page); await fits('the picture'); await tap(page, 'keep'); await expect(page.getByTestId('leave')).toBeVisible();
 });
