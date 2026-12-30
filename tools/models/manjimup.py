@@ -2,7 +2,7 @@
 
 Its pictures are called manjimup-<name>, by the name of Gisborne's that each of them stands for; the slab, the blocks and
 the buildings have the same places. docs/plans/looks.md tells what the look goes back to.
-Usage: manjimup.py <out dir> <land:season | sky:season | strip | tile:scorched | tile:after | tree:hazel-1 ... tree:oak-3 | box:empty | box:half | box:full | box:shut | evening> ...
+Usage: manjimup.py <out dir> <land:season | mown:spring | mown:summer | sky:season | tile:scorched | tile:after | tree:hazel-1 ... tree:oak-3 | box:empty | box:half | box:full | box:shut | crate:empty ... crate:shut | evening> ...
 """
 import math, os, random, sys
 from press import *
@@ -37,11 +37,12 @@ def karri(x, y, top, r, wide=1.0):
         if far > .3: tube([at(t - .12), ((px + head[0]) / 2, (py + head[1]) / 2, high * (t - .05)), head], thick * .34, '#e3cdb0', tip=.6)
         ball(size * r.uniform(.80, 1.05), head, r.choice(CROWN), (1.2, 1.2, .58), rough=.32, size=.5, seed=x * 9 + k * 3 + y)
 
-def bracken(x, y, r):
+def bracken(x, y, r, dye=lambda colour: colour):
     """Low fronds that arch outwards, some of them brown."""
     for i in range(7):
         a = math.tau * i / 7 + r.uniform(-.3, .3); far = r.uniform(.09, .15); c, s = math.cos(a), math.sin(a)
-        tube([(x, y, 0), (x + far * .5 * c, y + far * .5 * s, .11), (x + far * c, y + far * s, .05)], .024, r.choice(('#6f8f45', '#84a050', '#5c7c3f', '#a77b45')), tip=.25)
+        colour = dye(r.choice(('#6f8f45', '#84a050', '#5c7c3f', '#a77b45')))
+        if colour: tube([(x, y, 0), (x + far * .5 * c, y + far * .5 * s, .11), (x + far * c, y + far * s, .05)], .024, colour, tip=.25)
 
 def shed(x, y):
     """Where truffles are packed: ribbed grey iron, long and low, with an open bay at its end and white boxes in it."""
@@ -64,21 +65,16 @@ def van(loc, turn):
     s += [ball(.024, (.302, b, .13), '#f3e3a6') for b in (-.10, .10)] + [box((.07, .010, .035), (-.24, .148, .075), '#a5694a')]
     group(s, loc, (0, 0, turn))
 
-def mown(r, flat=None):
-    """The strip along the side of the forest: mown short, and scraped to the red soil down the middle, so that a fire finds nothing there. flat paints all of it in one colour."""
-    def band(x0, x1, z, colour, wild): n = 26; prism([(x0 + r.uniform(-wild, wild), -2.95 + 5.71 * i / n) for i in range(n + 1)] + [(x1 + r.uniform(-wild, wild), 2.76 - 5.71 * i / n) for i in range(n + 1)], .006, (0, 0, z), flat or colour)
-    band(-2.55, -2.17, .001, '#dcd29b', .012); band(-2.47, -2.25, .006, '#b9653f', .018)
-    for x in (-2.42, -2.36, -2.30): tube([(x + r.uniform(-.01, .01), -2.88 + 5.56 * i / 12, .012) for i in range(13)], .007, flat or '#8f4327')
-    for _ in range(70):
-        x, y = r.choice((r.uniform(-2.54, -2.48), r.uniform(-2.24, -2.18))), r.uniform(-2.8, 2.7); tube([(x, y, .005), (x + .008, y + .006, .035)], .007, flat or r.choice(('#c4b878', '#eee6b8')), tip=.4)
+def mown(r):
+    """The strip under the wall of trees, and round the corner past the van: mown, cleared of all that can burn, and raked down to the red soil, so that a fire finds nothing there."""
+    edge = lambda a, b, wild: a + r.uniform(-wild, wild) + b
+    def bare(x0, x1, y0, y1, z, colour, wild): n = 26; prism([(x0 + (x1 - x0) * i / n, edge(y0, 0, wild)) for i in range(n + 1)] + [(x1 - (x1 - x0) * i / n, edge(y1, 0, wild)) for i in range(n + 1)], .006, (0, 0, z), colour)
+    bare(-2.06, HX - .03, 2.60, HY - .03, .001, '#c4683f', .014)
+    for k in range(6): y = 2.655 + .062 * k; tube([(-2.02 + (HX + 1.96) * i / 14, y + r.uniform(-.010, .010), .010) for i in range(15)], .0085, '#8f4327')
+    for _ in range(46): x, y = r.uniform(-2.0, HX - .1), r.uniform(2.63, HY - .06); ball(r.uniform(.012, .024), (x, y, .012), r.choice(('#d88a4e', '#e0a06a', '#8f4327')), seed=x)
 
-def strip(out):
-    """It lies on the land, but behind the stems and the shed. So all of the land is drawn with it, and what is not strip is cut away."""
-    path = f'{out}/manjimup-strip.png'; marked = f'{out}/_strip.png'; land(out, 'summer', path, '#ff00ff'); os.replace(path, marked); land(out, 'summer', path)
-    a = np.asarray(Image.open(marked).convert('RGBA')).astype(int); os.unlink(marked); hit = (a[..., 0] > a[..., 1] * 1.7 + 8) & (a[..., 2] > a[..., 1] * 1.7 + 8) & (a[..., 3] > 200)
-    m = Image.fromarray((hit * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(7)).filter(ImageFilter.MinFilter(5)); im = Image.open(path).convert('RGBA'); im.putalpha(Image.fromarray(np.minimum(np.asarray(m.filter(ImageFilter.GaussianBlur(.6))), np.asarray(im.getchannel('A'))))); im.save(path)
-
-def land(out, season, path=None, flat=None):
+def land(out, season, way=None):
+    """way is 'mown' for the land with its strip ready. The trees stand where they stand without it, and all that is low between them is gone."""
     reset(); r = random.Random(21); g = GRASS[season]; stage(W, H, OX, OY, ground=False)
     # Gravelly loam, red earth, redder still, and pale clay with blotches at the bottom.
     for z0, z1, col, i0, i1 in ((-.09, 0, g, .02, 0), (-.30, -.09, '#7a3826', .05, .02), (-.76, -.30, '#b24a2b', .09, .05), (-1.14, -.76, '#96371f', .15, .09), (-1.50, -1.14, '#e2c6a4', .28, .15)): layer(z0, z1, col, r, i0, i1)
@@ -94,21 +90,28 @@ def land(out, season, path=None, flat=None):
         while y < .5:
             l = r.uniform(.7, 1.3); w = r.uniform(.030, .040); end = min(y + l, .62); mid = -2.32 + off + r.uniform(-.012, .012)
             prism([(mid - w * .6, y), (mid + w * .7, y + .02), (mid + w, y + .10), (mid + w * .8, (y + end) / 2), (mid + w, end - .10), (mid + w * .5, end), (mid - w * .7, end - .02), (mid - w, end - .12), (mid - w * .8, (y + end) / 2), (mid - w, y + .10)], .004, (0, 0, .001), '#bd8058'); y = end + r.uniform(.02, .10)
-    if path: mown(random.Random(9), flat)
+    if way == 'mown': mown(random.Random(9))
+    gone = lambda x, y: way == 'mown' and x > -2.08 and y > 2.40
+    litter = lambda x, y, colour: None if gone(x, y) else colour
     for x, y, top, wide in ((-2.42, -.28, 176, .95), (-2.44, .22, 194, 1.1), (-2.38, 1.98, 178, .9), (-2.05, 2.62, 192, 1.0), (-1.45, 2.92, 182, .9), (-.92, 2.96, 195, 1.0), (-.42, 2.84, 184, .95), (.02, 2.98, 196, 1.1), (.50, 2.92, 180, .95), (1.62, 2.94, 194, 1.15), (2.06, 2.90, 170, 1.0)): karri(x, y, min(top, ROOF), r, wide)
-    for x, y, s in ((-2.34, 2.30, .17), (-2.30, 2.80, .20), (-1.75, 2.86, .18), (-1.18, 2.92, .15), (-.66, 2.95, .17), (-.20, 2.92, .15), (.28, 2.95, .16), (1.84, 2.96, .17), (2.36, 2.92, .13), (-2.50, -.02, .13), (-2.50, -.55, .13)): ball(s, (x, y, .03), r.choice(('#4f7442', '#5f8648', '#6c8a4a')), (1.2, 1.2, .85), rough=.3, size=.6, seed=x * 5 + y)
+    for x, y, s in ((-2.34, 2.30, .17), (-2.30, 2.80, .20), (-1.75, 2.86, .18), (-1.18, 2.92, .15), (-.66, 2.95, .17), (-.20, 2.92, .15), (.28, 2.95, .16), (1.84, 2.96, .17), (2.36, 2.92, .13), (-2.50, -.02, .13), (-2.50, -.55, .13)):
+        colour = litter(x, y, r.choice(('#4f7442', '#5f8648', '#6c8a4a')))
+        if colour: ball(s, (x, y, .03), colour, (1.2, 1.2, .85), rough=.3, size=.6, seed=x * 5 + y)
     # Nothing stands where the companion walks, on the left half of the front and round that corner, or where the farm has its things, on the right.
-    for x, y in ((-2.18, 2.48), (-1.96, 2.74), (-1.30, 2.76), (-.80, 2.78), (-.28, 2.74), (.22, 2.78), (.60, 2.76), (1.50, 2.78), (1.94, 2.74), (2.28, 2.72), (2.44, 2.08), (2.42, -2.34), (2.38, -2.7), (.9, -2.92), (1.7, -2.9)): bracken(x, y, r)
+    for x, y in ((-2.18, 2.48), (-1.96, 2.74), (-1.30, 2.76), (-.80, 2.78), (-.28, 2.74), (.22, 2.78), (.60, 2.76), (1.50, 2.78), (1.94, 2.74), (2.28, 2.72), (2.44, 2.08), (2.42, -2.34), (2.38, -2.7), (.9, -2.92), (1.7, -2.9)): bracken(x, y, r, lambda colour: litter(x, y, colour))
     shed(-2.34, .95); van((1.05, 2.86, 0), math.pi)
     for x, y in ((1.52, 2.68), (1.40, 2.74)): box((.11, .11, .085), (x, y, 0), '#f3f1ea'); box((.116, .116, .018), (x, y, .07), '#dfe5e4')
     # Strips of bark that have come down.
     for x, y, a in ((-1.62, 2.70, .4), (-.55, 2.70, 1.2), (.34, 2.70, .1), (1.75, 2.70, .8), (-2.16, 1.98, 1.9), (2.38, 2.30, 1.4), (2.36, 1.92, .3), (-2.12, 2.24, .9)):
-        l = r.uniform(.10, .17); tube([(x - l * math.cos(a), y - l * math.sin(a), .01), (x, y, .035), (x + l * math.cos(a), y + l * math.sin(a), .012)], .018, r.choice(('#b5713f', '#c98f63')), tip=.4)
+        l = r.uniform(.10, .17); colour = litter(x, y, r.choice(('#b5713f', '#c98f63')))
+        if colour: tube([(x - l * math.cos(a), y - l * math.sin(a), .01), (x, y, .035), (x + l * math.cos(a), y + l * math.sin(a), .012)], .018, colour, tip=.4)
     for _ in range(150):
         x, y = r.uniform(-HX, HX) * .98, r.uniform(-HY, HY) * .98
         if (abs(x) < 2.08 and abs(y) < 2.58) or x < -2.1: continue
-        for k in (-1, 0, 1): tube([(x, y, 0), (x + .03 * k + .02, y + .03 * k, .07)], .008, r.choice(BLADES[season]), tip=.4)
-    pull(path or f'{out}/manjimup-land-{season}.png', W, H, shadow=0, seed=3)
+        for k in (-1, 0, 1):
+            colour = litter(x, y, r.choice(BLADES[season]))
+            if colour: tube([(x, y, 0), (x + .03 * k + .02, y + .03 * k, .07)], .008, colour, tip=.4)
+    pull(f'{out}/manjimup-land-{"mown-" if way else ""}{season}.png', W, H, shadow=0, seed=3)
 
 SPOTS = ((-.24, -.24), (.24, -.24), (0, 0), (-.24, .24), (.24, .24))
 def tile(out, name):
@@ -147,7 +150,10 @@ def carton(state, r):
     # Its lid leans against the back.
     out.append(box((a * 2 + .04, b * 1.5, .10), (.02, b + .16, .31), '#e6e6df', rot=(1.15, 0, 0))); return out
 def crate(out, name):
-    reset(); stage(92, 84, 44, 58, px=50, elev=math.radians(36), azim=62, sun=(-1, .7, 2.2)); carton({'empty': 2, 'half': 6, 'full': 13, 'shut': None}[name], random.Random(3)); pull(f'{out}/manjimup-box-{name}.png', 92, 84, spp=40, seed=3, pitch=6, outline=2, shadow=.4)
+    reset(); stage(92, 84, 44, 58, px=50, elev=math.radians(36), azim=62, sun=(-1, .7, 2.2)); carton({'empty': 0, 'half': 6, 'full': 13, 'shut': None}[name], random.Random(3)); pull(f'{out}/manjimup-box-{name}.png', 92, 84, spp=40, seed=3, pitch=6, outline=2, shadow=.4)
+def small(out, name):
+    """The same box as it stands on the land. Its own picture, as the large one loses its outline when it is drawn so small."""
+    reset(); stage(36, 34, 17, 24, px=19, elev=math.radians(36), azim=62, sun=(-1, .7, 2.2)); carton({'empty': 0, 'half': 6, 'full': 13, 'shut': None}[name], random.Random(3)); pull(f'{out}/manjimup-crate-{name}.png', 36, 34, spp=60, seed=3, pitch=6, outline=2, shadow=.4)
 
 def evening(out):
     """The evening after the fire. Rain cloud, no sun, no flame: brown rows, green rows, the shed and the forest that still stand. Only a band of this picture is seen, from 286 to 595."""
@@ -229,4 +235,4 @@ def fence(out):
 
 if __name__ == '__main__':
     out = sys.argv[1]
-    for name in sys.argv[2:]: kind, _, rest = name.partition(':'); (lambda make: make(out, rest) if rest else make(out))({'land': land, 'sky': sky, 'strip': strip, 'tile': tile, 'tree': tree, 'box': crate, 'evening': evening, 'fence': fence}[kind])
+    for name in sys.argv[2:]: kind, _, rest = name.partition(':'); (lambda make: make(out, rest) if rest else make(out))({'land': land, 'sky': sky, 'mown': lambda out, season: land(out, season, 'mown'), 'tile': tile, 'tree': tree, 'box': crate, 'crate': small, 'evening': evening, 'fence': fence}[kind])

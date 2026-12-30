@@ -8,7 +8,7 @@ import type { GameState } from '@game/state';
 import { Art, type DogName } from './art';
 import { skyOf } from './Heavens';
 import { besideAt, blockAt, type Frame, type Perch, type Point } from './layout';
-import { isWild, wildLand } from './framed';
+import { landOf } from './framed';
 import { opensIn } from './life';
 import { ISLAND } from './apart';
 import type { Island, Sight } from './Island';
@@ -20,7 +20,7 @@ import type { Surface } from './rain';
 if (loadTextures.config !== undefined) { loadTextures.config.preferWorkers = false; loadTextures.config.preferCreateImageBitmap = false; }
 
 /** The land that the first picture needs beside the usual ones. */
-const landOf = (run: GameState | null): readonly string[] => (run !== null && isWild(run) ? [wildLand(seasonOf(run.season))] : []);
+const firstLand = (run: GameState | null): readonly string[] => { const own = run === null ? null : landOf(run, seasonOf(run.season)); return own === null ? [] : [own]; };
 /** Gives a place's pictures back. Nobody waits for this, as one that is still on its way may hang. */
 const leave = (art: Art): void => { art.close().catch((error: unknown) => { console.error(error); }); };
 /** What `load` brings, or a failure once no picture has come for `patience`. What comes after that is given back. */
@@ -51,7 +51,7 @@ export class Stage {
     const app = new Application();
     // Past 2 the eye gains nothing and the phone gets hot.
     await app.init({ resizeTo: host, background: 0xe9dfc4, antialias: true, autoDensity: true, preference: 'webgl', resolution: Math.min(2, window.devicePixelRatio) });
-    const load = (tell: (done: number) => void): Promise<Art> => Art.load(tell, skyOf(opensIn(run, still)), place, landOf(run));
+    const load = (tell: (done: number) => void): Promise<Art> => Art.load(tell, skyOf(opensIn(run, still)), place, firstLand(run));
     let art: Art;
     try { await document.fonts.load('900 20px Vollkorn'); art = await (patience === undefined ? load(progress) : unlessStuck(load, progress, patience)); } catch (error) { app.destroy(); throw error; }
     app.canvas.setAttribute('aria-hidden', 'true');
@@ -80,7 +80,7 @@ export class Stage {
   }
   async #move(place: PlaceId, run: GameState | null): Promise<void> {
     if (place !== this.#to || place === this.#art.place) return;
-    const old = this.#art, art = await Art.load(() => undefined, skyOf(opensIn(run, this.#orchard.still)), place, landOf(run));
+    const old = this.#art, art = await Art.load(() => undefined, skyOf(opensIn(run, this.#orchard.still)), place, firstLand(run));
     if (place !== this.#to) { leave(art); return; }
     const { still, surfaces, view } = this.#orchard;
     this.#art = art; this.#orchard = new Orchard(art, Math.floor(Math.random() * 2 ** 31)); this.#orchard.still = still; this.#orchard.surfaces = surfaces;

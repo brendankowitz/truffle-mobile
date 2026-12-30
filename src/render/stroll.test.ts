@@ -40,6 +40,11 @@ describe('a companion on its own', () => {
       }
     }
   });
+  it('comes out clear of the wall where the shed is longer, and walks the same way from there', () => {
+    const ends = [1, 2, 3].flatMap((seed) => { const seen = watch(new Stroll(seed, 'manjimup'), 1200); return seen.filter((one, i) => one !== null && (seen[i - 1] ?? null) === null); });
+    expect(ends.length).toBeGreaterThan(9); for (const one of ends) expect(one?.x).toBeGreaterThan(-1);
+    for (const now of watch(new Stroll(4, 'manjimup'), 1200)) if (now !== null) { expect(now.x < -1 && now.y < -75 && now.layer === 'trees').toBe(false); expect(fromMiddle(now)).toBeGreaterThan(0.9); }
+  });
   it('sits only outside the fence, since in a hunt a dog that sits among the trees has found something', () => {
     for (const seed of [1, 2, 3, 4, 5, 6]) {
       const sits = watch(new Stroll(seed), 1800).filter((one) => one !== null && one.column >= 6);

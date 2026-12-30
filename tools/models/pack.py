@@ -27,7 +27,7 @@ for name in sorted(os.listdir(src)):
     elif not what.startswith(('box', 'dog', 'idle', 'icon', 'kennel', 'truffle', 'walk', 'wild')):
         # Empty margins cost memory on the graphics chip. What was cut off is written down.
         box = im.getbbox(); ox, oy = box[:2]; im = im.crop(box)
-    if what.startswith(('land', 'fence', 'irrigation', 'strip')): im = im.resize((im.width * 2 // 3, im.height * 2 // 3), Image.LANCZOS); ox, oy, w, h = (v * 2 / 3 for v in (ox, oy, w, h))
+    if what.startswith(('land', 'fence', 'irrigation')): im = im.resize((im.width * 2 // 3, im.height * 2 // 3), Image.LANCZOS); ox, oy, w, h = (v * 2 / 3 for v in (ox, oy, w, h))
     # There are many animals, and a phone keeps them all: their sheets are pressed harder, hardest where they never stand still.
     quality, alpha = 82, 90
     if what.startswith('dog'): quality, alpha = 28 if what.endswith(('trot', 'sniff')) else 40, 25
