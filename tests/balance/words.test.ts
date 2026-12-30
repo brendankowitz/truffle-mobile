@@ -1,8 +1,10 @@
 /** The rules and the words are written apart. These hold the one to the other. */
 import { describe, expect, it } from 'vitest';
 import { CARDS, newDog } from '@game/cards';
-import { FIRE, LIFELINES, PLACE_IDS, STORY, STORY_IDS, WISH, WISH_IDS, type Lifeline } from '@game/content';
+import { FIRE, LIFELINES, PLACE_IDS, PLACES, STORY, STORY_IDS, WISH, WISH_IDS, type Lifeline } from '@game/content';
 import { begin, choicesOf, LABELS } from '@game/events';
+import { takesOf } from '@game/box';
+import { saleOf } from '@game/money';
 import { newGame } from '@game/newGame';
 import type { EventId, GameState } from '@game/state';
 import { apply } from '@game/step';
@@ -10,7 +12,7 @@ import { STORIES, storiesEnd } from '@game/stories';
 import { RULES } from '@game/wishes';
 import { CARD_WORDS } from '../../src/story/cards';
 import { LIFELINE_WORDS, TALES } from '../../src/story/endings';
-import { EVENTS as MANJIMUP, FOREST, ROT, STRIP } from '../../src/story/manjimup';
+import { CARDS as THERE, EVENTS as MANJIMUP, FOREST, ROT, STRIP } from '../../src/story/manjimup';
 import { PLACE_WORDS } from '../../src/story/places';
 import { WAITING } from '../../src/story/stories';
 import { EVENT_WORDS, LABEL_WORDS } from '../../src/story/events';
@@ -70,7 +72,7 @@ describe('the words for the events', () => {
   it('say of the soft ones and of the fire what the rules do', () => {
     const share = (of: number): string => (of === 0.1 ? 'a tenth' : of === 0.05 ? 'a twentieth' : 'no such share'), [loosens, sorts] = MANJIMUP.soft.choices.map(({ does }) => [...does.matchAll(/a (?:tenth|twentieth)/g)].map(([one]) => one));
     expect([loosens, sorts]).toEqual([[share(STORY.soft.loose)], [share(STORY.soft.sorted), share(STORY.soft.wet)]]); expect(ROT).toContain(share(STORY.soft.wet));
-    expect(Object.values(FOREST).map(({ odds }) => odds.split(' in ').map(Number)).map(([one = 0, of = 1]) => one / of)).toEqual([...FIRE.odds]); expect(dollars(STRIP.does)).toEqual([FIRE.prepare.cost, FIRE.bill[1], FIRE.bill[0]]); expect(STRIP.does).toContain(`${FIRE.blocks[1]} blocks and not ${FIRE.blocks[0]}`); expect(STRIP.does).toMatch(/^1 labour/); expect(FIRE.prepare.labour).toBe(1);
+    expect(Object.values(FOREST).map(({ odds }) => odds.split(' in ').map(Number)).map(([one = 0, of = 1]) => one / of)).toEqual([...FIRE.odds]); expect(dollars(STRIP.does)).toEqual([FIRE.prepare.cost, FIRE.bill[1], FIRE.bill[0]]); expect(STRIP.does).toContain(`up to ${FIRE.blocks[1]} blocks and not up to ${FIRE.blocks[0]}`); expect(STRIP.does).toMatch(/^1 labour/); expect(FIRE.prepare.labour).toBe(1);
   });
 
   it('name what it costs to be found out, and promise nothing for the truffle', () => {
@@ -99,6 +101,16 @@ describe('the words on the cards', () => {
     const state = newGame(1), before = state.cash;
     CARDS[id as keyof typeof CARDS].play(state);
     expect(Math.abs(state.cash - before)).toBe(dollars(does)[0]);
+  });
+  it.each(Object.keys(PLACES) as (keyof typeof PLACES)[])('say of the chef at %s what a sale then brings, and for whom', (place) => {
+    const sold = (chef: boolean, signed: number): number => {
+      const state = { ...newGame(1, undefined, place), signed, crop: { black: 1_000, over: 0, unripe: 0, rival: 0, quality: 1, way: 'hire' as const } }; if (chef) CARDS.chef.play(state);
+      if (state.box === null) return saleOf(state).money;
+      state.box.kg = 1_000; return takesOf(state, true).money;
+    };
+    const more = (signed: number): number => Math.round((sold(true, signed) / sold(false, signed) - 1) * 1_000) / 10, flies = PLACES[place].box !== null, { does } = flies ? THERE.chef : CARD_WORDS.chef, said = Number(/(\d+)% more until winter is out/.exec(does)?.[1]);
+    // Where it flies the broker's part brings more too, and elsewhere only the restaurant's.
+    expect(more(1_000)).toBe(said); expect(more(0)).toBe(flies ? said : 0); expect(does).toMatch(flies ? /^Every box you fly/ : /^Restaurants pay/);
   });
 });
 
