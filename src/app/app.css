@@ -512,10 +512,10 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 .daily .gatekeeper { display: flex; align-items: center; gap: 9px; color: var(--quiet); }
 .daily .gatekeeper .animal { width: 44px; height: 40px; }
 .daily .says .animal { width: 74px; height: 74px; }
-.marks { display: flex; flex-direction: column; gap: 3px; align-items: center; }
-.marks li { display: flex; align-items: center; gap: 14px; }
-.marks small { color: var(--quiet); }
-.marks b { min-width: 7.4em; font-size: calc(23px * var(--k)); line-height: 1.15; letter-spacing: .22em; }
+.daily .marks { display: flex; flex-direction: column; gap: 3px; align-items: center; }
+.daily .marks li { display: flex; align-items: center; gap: 14px; }
+.daily .marks small { color: var(--quiet); }
+.daily .marks b { min-width: 7.4em; font-size: calc(23px * var(--k)); line-height: 1.15; letter-spacing: .22em; }
 .daily .key { display: flex; flex-wrap: wrap; justify-content: center; gap: 1px 12px; font-size: calc(14px * var(--k)); color: var(--quiet); }
 .daily .key b { color: var(--ink); }
 .daily .sent:empty { display: none; }

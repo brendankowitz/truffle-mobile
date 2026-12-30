@@ -32,6 +32,10 @@ test.describe('in Auckland, where it is a day later than by UTC', () => {
     await tap(page, 'continue'); await expect(page.locator('main')).toHaveAttribute('data-phase', 'work'); expect(await runs(page)).toBe(before);
   });
 });
+test('the stars of an orchard that was won stand in one line beside its name', async ({ page }) => {
+  await lay(page, at('winter'), { feats: { gisborne: { bestKg: 21, wins: 1 } }, stars: { gisborne: ['early'] } }); await page.goto('./'); await expect(page.getByTestId('daily')).toBeVisible();
+  const tops = await page.locator('.tells .marks').first().locator('.star').evaluateAll((all) => all.map((star) => Math.round(star.getBoundingClientRect().top))); expect(tops).toHaveLength(3); expect(new Set(tops).size).toBe(1);
+});
 test('a field whose pictures are still coming cannot be counted, and can be left', async ({ page }) => {
   const waiting: (() => void)[] = []; await page.route(/\/(hunt|dog)-[^/]*$/, async (route) => { if (!/hunt-hazel/.test(route.request().url())) await new Promise<void>((go) => { waiting.push(go); }); await route.continue(); });
   await open(page); await page.getByTestId('daily').tap(); await tap(page, 'set-out'); await expect(page.getByTestId('home')).toBeDisabled(); await tap(page, 'skip'); await expect(page.locator('[data-testid=skip].hot')).toBeVisible();
