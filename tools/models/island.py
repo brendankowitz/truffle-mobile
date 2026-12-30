@@ -163,8 +163,8 @@ def puffins(out, look):
     pull(f'{out}/cabbage-puffins-{look}.png', 124, 112, shadow=0, seed=9)
 
 def card(out):
-    """For the title: a block of the sea, a piece of the island in it, and on that one cabbage, larger than the house."""
-    reset(); r = random.Random(33); size, half = 750, 2.55; stage(size // 3, size // 3, 125, 132, px=30, ground=False)
+    """For the title: a block of the sea, a piece of the island in it, and on that one cabbage, larger than the house. Its near corner lies as high as that of the other cards, as the frame on a small phone ends right below it."""
+    reset(); r = random.Random(33); size, half = 750, 2.55; stage(size // 3, size // 3, 125, 118, px=30, ground=False)
     box((half * 2, half * 2, 1.0), (0, 0, -1.55), '#5b9499'); box((half * 2, half * 2, .06), (0, 0, -.55), '#6aa5a8')
     for row in range(9):
         for k in range(5):
