@@ -2,7 +2,7 @@
 import { COSTS, PLACES, PRICE, SALE, yearOf, type Goal, type Place, type PlaceId } from './content';
 import { book, roll, type Box, type GameState, type Winter } from './state';
 
-export const newBox = (place: PlaceId): Box | null => ((PLACES[place] as Place).box === null ? null : { kg: 0, grade: 1, rate: 1, asks: false, served: 0, tenth: false, gone: null, winters: [] });
+export const newBox = (place: PlaceId): Box | null => ((PLACES[place] as Place).box === null ? null : { kg: 0, grade: 1, rate: 1, asks: false, was: 0, served: 0, tenth: false, gone: null, winters: [] });
 /** To the ten grams that the scales show. */
 export const weigh = (kg: number): number => Math.round(kg * 100) / 100;
 /** What has flown so far, over all winters. */
@@ -10,7 +10,7 @@ export const flownBy = ({ box }: Pick<GameState, 'box'>): number => weigh((box?.
 /** The most that has flown in one winter. */
 export const bestFlown = ({ winters }: Box): number => winters.reduce((best, { flown }) => Math.max(best, flown), 0);
 const rulesOf = (place: PlaceId): Place['box'] => (PLACES[place] as Place).box;
-const NEW = (year: number): Winter => ({ year, soft: 0, flown: 0, home: 0, lost: 0, flights: 0, money: 0 });
+const NEW = (year: number): Winter => ({ year, soft: 0, flown: 0, home: 0, lost: 0, beside: 0, flights: 0, money: 0 });
 /** The line of this winter, which begins with its first morning. */
 function winterOf(state: GameState, box: Box): Winter {
   const year = yearOf(state.season), last = box.winters.at(-1);
@@ -42,7 +42,7 @@ export function fill(state: GameState, kg: number, quality: number, soft: number
   // The first morning of a winter: what the last one brought no longer counts.
   if (box.winters.at(-1)?.year !== yearOf(state.season)) state.takings = 0;
   const winter = winterOf(state, box), kept = keptOf(state);
-  winter.lost = weigh(winter.lost + box.kg - kept); winter.soft = weigh(winter.soft + soft);
+  box.was = box.kg; winter.lost = weigh(winter.lost + box.kg - kept); winter.soft = weigh(winter.soft + soft);
   if (kept + kg > 0) box.grade = (box.grade * kept + quality * kg) / (kept + kg);
   box.kg = weigh(kept + kg); box.rate = 1 - rules.rate + 2 * rules.rate * roll(state); box.asks = box.kg > 0;
 }
@@ -55,6 +55,11 @@ export function isWorthFlying(state: GameState): boolean {
 export function endsTheGoal(state: GameState): boolean {
   const goal: Goal = PLACES[state.place].goal, flown = flownBy(state);
   return state.box !== null && goal.kind === 'flown' && flown < goal.kg && weigh(flown + state.box.kg) >= goal.kg;
+}
+/** What never got into a box goes to the market here, as the harvest ends. */
+export function sellsBeside(state: GameState): void {
+  const { box, crop } = state;
+  if (box !== null && crop !== null) { const winter = winterOf(state, box); winter.beside = weigh(winter.beside + crop.over + crop.unripe + crop.rival); }
 }
 /** It can wait no longer, and nobody is asked. It goes where it brings more, but always flies if it ends the goal, and then says so if home would have paid more. */
 export function goAlone(state: GameState, why: 'labour' | 'last' | 'ended'): void {
@@ -69,5 +74,5 @@ export function go(state: GameState, flies: boolean, why: NonNullable<Box['gone'
   book(state, 'Truffles sold', takes.money); book(state, 'Aurum’s quarter', -takes.quarter); book(state, 'The tenth that was sold', -takes.tenth); book(state, 'Flights', -takes.flight); book(state, 'Washing, grading, freight', -takes.washing);
   if (flies) { winter.flown = weigh(winter.flown + kg); winter.flights += 1; winter.money += takes.money; box.served = weigh(box.served + takes.promised); } else winter.home = weigh(winter.home + kg);
   state.takings += takes.money - takes.quarter - takes.tenth;
-  box.kg = 0; box.grade = 1; box.asks = false; box.gone = { flew: flies, why, kg, arrives: takes.arrives };
+  box.kg = 0; box.was = 0; box.grade = 1; box.asks = false; box.gone = { flew: flies, why, kg, arrives: takes.arrives };
 }
