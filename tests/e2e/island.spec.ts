@@ -76,9 +76,9 @@ for (const [field, large] of [[0, false], [0, true], [2, false], [2, true]] as c
 for (const way of ['keys', 'swipe'] as const) test(`takes nobody there who has gone to another card meanwhile, by ${way}, and stays for whoever has come back`, async ({ page }) => {
   let pass = (): void => undefined; const held = new Promise<void>((go) => { pass = go; }); await page.route(/assets\/island-.*\.js$/, async (route) => { await held; await route.fallback(); });
   await open(page, false); const gate = page.getByTestId('start'), row = page.getByRole('radiogroup', { name: 'Places' }); await tap(page, 'start'); await expect(gate).toHaveText('One moment');
-  // The piece comes while the row is still on its way to the other card.
-  if (way === 'keys') { await page.getByTestId('place-cabbage').focus(); await page.keyboard.press('ArrowLeft'); } else { const box = await row.boundingBox(); await page.mouse.move((box?.x ?? 0) + 150, (box?.y ?? 0) + 100); await page.mouse.wheel(-330, 0); await expect(page.locator('.wash.off')).toHaveCount(1); }
-  pass(); await expect(page.getByTestId('place-canterbury')).toHaveAttribute('aria-checked', 'true'); await expect(gate).toHaveText(/^Open the gate/); await expect(gate).toBeEnabled({ timeout: 30_000 }); await page.waitForTimeout(500);
+  // By keys the piece comes while the row is still on its way, by swipe once the other card is the nearest.
+  if (way === 'keys') { await page.getByTestId('place-cabbage').focus(); await page.keyboard.press('ArrowLeft'); } else { const box = await row.boundingBox(); await page.mouse.move((box?.x ?? 0) + 150, (box?.y ?? 0) + 100); await page.mouse.wheel(-330, 0); await expect(page.getByTestId('place-manjimup')).toHaveAttribute('aria-checked', 'true'); }
+  pass(); await expect(page.getByTestId('place-manjimup')).toHaveAttribute('aria-checked', 'true'); await expect(gate).toHaveText(/^Open the gate/); await expect(gate).toBeEnabled({ timeout: 30_000 }); await page.waitForTimeout(500);
   await expect(page.locator('main')).toHaveAttribute('data-screen', 'title'); await expect(page.getByTestId('arrive')).toHaveCount(0);
   await page.getByRole('radio', { checked: true }).focus(); await page.keyboard.press('ArrowRight'); await expect(gate).toHaveText('Back to the island'); await setOut(page);
 });

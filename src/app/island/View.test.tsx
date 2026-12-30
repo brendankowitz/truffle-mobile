@@ -64,9 +64,9 @@ describe('the way there and back', () => {
   it.each([['by swipe', false], ['by keys', true]] as const)('takes nobody there who has gone to another card while its piece was on the way, %s, and opens at once for the next tap', async (_, keys) => {
     const game = new Game(store({ run: RUN, feats: WON })); render(<App game={game} />); await toCard(game);
     let come: (piece: object) => void = () => undefined; net.slow = new Promise((yes) => { come = yes; }); tap('start'); expect(game.setsOut).toBe(true);
-    if (keys) fireEvent.keyDown(screen.getByTestId('place-cabbage'), { key: 'ArrowLeft' }); else act(() => { game.swipe(true); game.turnTo('canterbury'); game.swipe(false); });
-    expect(game.card).toBe('canterbury'); expect(screen.getByTestId('start')).toHaveTextContent('Open the gate'); await act(async () => { come(await import('./index')); }); await waitFor(() => { expect(game.setsOut).toBe(false); });
-    expect([game.screen, game.evening, game.card, game.evenings]).toEqual(['title', null, 'canterbury', 0]); act(() => { game.turnTo('cabbage'); }); expect(screen.getByTestId('start')).toHaveTextContent(/^To the island$/); expect(screen.getByTestId('start')).toBeEnabled(); tap('start'); await screen.findByTestId('arrive');
+    if (keys) fireEvent.keyDown(screen.getByTestId('place-cabbage'), { key: 'ArrowLeft' }); else act(() => { game.swipe(true); game.turnTo('manjimup'); game.swipe(false); });
+    expect(game.card).toBe('manjimup'); expect(screen.getByTestId('start')).toHaveTextContent('Open the gate'); await act(async () => { come(await import('./index')); }); await waitFor(() => { expect(game.setsOut).toBe(false); });
+    expect([game.screen, game.evening, game.card, game.evenings]).toEqual(['title', null, 'manjimup', 0]); act(() => { game.turnTo('cabbage'); }); expect(screen.getByTestId('start')).toHaveTextContent(/^To the island$/); expect(screen.getByTestId('start')).toBeEnabled(); tap('start'); await screen.findByTestId('arrive');
   });
   it('waits for a row of cards that still moves, and goes by the card at which it ends', async () => {
     for (const ends of ['cabbage', 'canterbury'] as const) {
