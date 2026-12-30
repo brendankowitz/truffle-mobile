@@ -1,6 +1,6 @@
 # The orchards after the Bay of Plenty
 
-A plan, not a description of the game: nothing here is built. The frame is [the design](../functional-design.md), and each place where this plan departs from it says so. The numbers are game values. Facts have a source that was opened, or say "not verified".
+A plan, not a description of the game: nothing here is built but what says so. The frame is [the design](../functional-design.md), and each place where this plan departs from it says so. The numbers are game values. Facts have a source that was opened, or say "not verified".
 
 ## North Canterbury, ready to build
 
@@ -241,7 +241,7 @@ Step 1 needs nothing in the save. Step 2 probably needs nothing either: it holds
 2. **What waits, shrinks.** From one morning to the next a box loses a fifth of its weight. The mornings of a winter lie about a week apart, and a truffle [loses three per cent of its mass every day](https://www.cathaycargo.com/en-us/stories/our-customers/shipping-perishable-black-gold.html): after seven days that is a fifth.
 3. **A flight costs $1,000, however full the box is,** and $25 a kilogram for washing and grading as everywhere. The $1,000 is ours.
 4. **The going rate moves** by up to 20% either way from morning to morning, and is shown before the choice. Tomorrow's is not.
-5. **The restaurant's kilograms go first** and bring the full price, as now. The rest abroad brings 80% of it. What stays at home brings half of what it would abroad, and does not count towards the goal.
+5. **The restaurant's kilograms go first** and bring the full price, as now. The rest abroad brings 80% of it. What stays at home brings half of that, also where the restaurant was promised it, and does not count towards the goal.
 6. **After the last morning** the box goes, or is sold at home if that brings more. The button says which.
 
 The screen does the sum that matters: "Waiting costs about $570. A flight costs $1,000." Whoever only follows that sum is nearly as good as the best player I could write. It is meant to be so: the choice is one of sense, not of arithmetic.
@@ -1344,6 +1344,8 @@ Three simple players hunted the first 1,000 days, in `tests/balance/daily.ts`. H
 
 ## The Island That Smells of Cabbage, ready to build
 
+**Built.** How it works now stands in [the technical notes](../technical.md#the-island-that-smells-of-cabbage), and where the two differ, those are true. Its song is still to come.
+
 **For the owner, in five lines:**
 
 1. One evening on a made-up island where everything smells of truffle, because somebody is boiling cabbage. About ten minutes, no money, nothing to lose.
@@ -1835,7 +1837,7 @@ The owner agreed to this order on 29 December 2026. The four things left out com
 |---|---|---|---|
 | 1 | [North Canterbury](#north-canterbury-ready-to-build), with [the gate sign's first two steps](#the-gate-sign-first-two-steps) | Large | It is nearly drawn up, and it ends the New Zealand act |
 | 2 | [Daily Hunt](#daily-hunt-ready-to-build) | Small | A reason to open the game tomorrow, out of what is there |
-| 3 | [The Island That Smells of Cabbage](#the-island-that-smells-of-cabbage-ready-to-build) | Middle | A holiday after three earnest places, and the second release is whole |
+| 3 | [The Island That Smells of Cabbage](#the-island-that-smells-of-cabbage-ready-to-build) | Middle | A holiday after three earnest places, and the second release is whole. Built, but for its song |
 | 4 | [Manjimup](#manjimup-ready-to-build), [disasters as one system](#disasters-as-one-system-middle), and what counts towards the endings | Large | The second disaster shows what is shared. Sterling arrives. Later sales build on export |
 | 5 | [Quercy](#quercy-ready-to-build) and Long Lease | Large | Both need trees that grow old |
 | 6 | [Teruel](#teruel-ready-to-build) | Large | Traps on a board are the most puzzle-like of all |

@@ -16,7 +16,7 @@ type Span = readonly [from: number, to: number];
 /** A block as it is found. Every run has `of` of each kind, in a new order. `side` is how far its mating lies from the middle, to either side. */
 export interface Found { readonly of: number; readonly ph: Span; readonly roots: Span; readonly rival: Span; readonly side: Span }
 /** The wild animals that come by, and are only looked at. Which of them live at a place is a thing of the place. */
-export const KINDS = ['fantail', 'kereru', 'tui', 'pukeko', 'kingfisher', 'shelduck', 'weka', 'harrier'] as const;
+export const KINDS = ['fantail', 'kereru', 'tui', 'pukeko', 'kingfisher', 'shelduck', 'weka', 'harrier', 'parrot', 'wren', 'kangaroo', 'quenda'] as const;
 export type Kind = (typeof KINDS)[number];
 
 /** What the rules of a place have of their own. */
@@ -29,6 +29,8 @@ export interface Place {
   readonly stars: { readonly early: number; readonly full: number; readonly small: number };
   /** The wild animals that come by there. */
   readonly wild: readonly Kind[];
+  /** The seasons in which one of them is somewhere else. */
+  readonly away?: Readonly<Partial<Record<Kind, readonly Season[]>>>;
   /** What the orchard itself costs. It is the first line in the books. */
   readonly price: number;
   /** What stands there already, or null for bare ground: how old the trees are, how many doses of lime the ground had, how much further the roots can fill, and what can be the matter with a block. */
@@ -55,7 +57,7 @@ export const BOX = {
   flight: 1_000, waits: 0.2,
   /** How far the day's rate can lie to either side of the winter's price. */
   rate: 0.2,
-  /** The shares of that price for what the restaurant was promised and for all else abroad. What stays at home brings a share of what it would bring abroad. */
+  /** The shares of that price for what the restaurant was promised and for all else abroad. What stays at home brings a share of the second, also where it was promised. */
   promised: 1, abroad: 0.8, home: 0.5,
   /** What the chef's card makes of a box, and the share of a flight that is sold ahead for cash. */
   chef: 1.05, tenth: 0.1,
@@ -130,7 +132,7 @@ const CANTERBURY = {
 } as const satisfies Place;
 /** Young trees on limed ground, and a long way to the plate. The fire is its disaster, so it has no great storm. */
 const MANJIMUP = {
-  years: 10, goal: { kind: 'flown', kg: 100 }, stars: { early: 8, full: 55, small: 5 }, wild: [], price: 0, cash: 25_000, loan: 60_000,
+  years: 10, goal: { kind: 'flown', kg: 100 }, stars: { early: 8, full: 55, small: 5 }, wild: ['parrot', 'wren', 'kangaroo', 'quenda', 'kingfisher', 'harrier'], away: { kingfisher: ['autumn', 'winter'] }, price: 0, cash: 25_000, loan: 60_000,
   // The natural ground, to which the lime wears off.
   ground: { ph: 6.2, spread: 0.2, water: 58 },
   // Weaker roots with more room to grow would make a flock of sheep worth far too much to whoever never weeds.
@@ -148,8 +150,8 @@ export const PLACES = {
   manjimup: MANJIMUP,
 } as const satisfies Readonly<Record<string, Place>>;
 export type PlaceId = keyof typeof PLACES;
-/** The places that a player can come to, in order. A place is in no save and on no card until it stands here. Manjimup has its rules, and no screens yet. */
-export const PLACE_IDS: readonly PlaceId[] = ['gisborne', 'plenty', 'canterbury'];
+/** The places that a player can come to, in order. A place is in no save and on no card until it stands here. */
+export const PLACE_IDS: readonly PlaceId[] = ['gisborne', 'plenty', 'canterbury', 'manjimup'];
 /** The wild animals that a player can meet, which are those of the places above. */
 export const LIVING: readonly Kind[] = KINDS.filter((kind) => PLACE_IDS.some((place) => (PLACES[place].wild as readonly Kind[]).includes(kind)));
 /** The kilograms of one winter that count at a place, or null where another thing does. */
@@ -237,9 +239,10 @@ export const RATINGS = { A: { rate: 0.06, line: 1 }, B: { rate: 0.075, line: 0.6
 export type Rating = keyof typeof RATINGS;
 export const LAND = 40_000;
 
+/** `takes` is the share of every sale that goes to whoever bought it, and `pays` what is left of a price once the co-op has had its part. */
 export const LIFELINES = {
-  share: { cash: 20_000 },
-  coop: { cash: 13_000 },
+  share: { cash: 20_000, takes: 0.25 },
+  coop: { cash: 13_000, pays: 0.9 },
   caravan: { cash: 9_000 },
 } as const;
 export type Lifeline = keyof typeof LIFELINES;

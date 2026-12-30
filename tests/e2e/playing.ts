@@ -73,7 +73,7 @@ export async function pick(page: Page, card = 0): Promise<void> {
  * Leaves a morning to the dog. One may sit at once, and even dig before anybody has said a word: then there is no leaving it
  * to the dog until that truffle is up. Each look taps once, and no sooner than a tap that is meant.
  */
-async function morning(page: Page): Promise<void> {
+export async function morning(page: Page): Promise<void> {
   const praise = page.getByTestId('praise'), lifting = page.getByTestId('lift'), done = page.getByTestId('done');
   await expect(async () => {
     if (await lifting.count() > 0) await lift(page);
@@ -127,11 +127,11 @@ export const drawn = (page: Page): Promise<void> => page.evaluate(async () => {
   await new Promise<void>((done) => { gl.drawElements = (...how) => { Reflect.deleteProperty(gl, 'drawElements'); gl.drawElements(...how); done(); }; });
 });
 /** Asks the game itself, once the land lies still: whoever goes by keys gets a label at the block, on its upper corner or on its lower one. */
-export async function placesOf(page: Page, ids: readonly number[]): Promise<Place[]> {
+export async function placesOf(page: Page, ids: readonly number[], what: 'block' | 'patch' = 'block'): Promise<Place[]> {
   await drawn(page);
-  const corners = await page.evaluate(async (all) => {
+  const corners = await page.evaluate(async ([all, kind]) => {
     const corner = async (one: number): Promise<{ x: number; y: number; side: number }> => {
-      document.querySelector<HTMLElement>(`[data-testid=block-${one}]`)?.focus();
+      document.querySelector<HTMLElement>(`[data-testid=${kind}-${one}]`)?.focus();
       await new Promise(requestAnimationFrame);
       const label = document.querySelector<HTMLElement>('main > .tag');
       if (label === null) throw new Error(`Block ${one} has no label when the keys are on it`);
@@ -141,7 +141,7 @@ export async function placesOf(page: Page, ids: readonly number[]): Promise<Plac
     for (const id of all) for (const one of [id, id % 4 < 3 ? id + 1 : id - 1]) said.push(await corner(one));
     (document.activeElement as HTMLElement | null)?.blur();
     return said;
-  }, ids);
+  }, [ids, what] as const);
   return ids.map((id, i) => {
     const own = corners[i * 2], next = corners[i * 2 + 1], step = id % 4 < 3 ? 1 : -1;
     if (own === undefined || next === undefined) throw new Error('A block is not on the screen');
@@ -151,7 +151,7 @@ export async function placesOf(page: Page, ids: readonly number[]): Promise<Plac
   });
 }
 /** A tap on a block of the picture. */
-export async function tapBlock(page: Page, id: number): Promise<void> { await awake(page); const [place] = await placesOf(page, [id]); if (place !== undefined) await page.touchscreen.tap(place.x, place.y); }
+export async function tapBlock(page: Page, id: number, what?: 'block' | 'patch'): Promise<void> { await awake(page); const [place] = await placesOf(page, [id], what); if (place !== undefined) await page.touchscreen.tap(place.x, place.y); }
 /** The part of the screen between the head and the dock. */
 export async function free(page: Page): Promise<{ readonly top: number; readonly bottom: number; readonly width: number }> {
   const board = await page.getByTestId('board').boundingBox(), head = await page.locator('.head').boundingBox(), dock = await page.locator('.dock').boundingBox();
@@ -208,4 +208,10 @@ export async function lead(page: Page, spot: Spot): Promise<void> {
   await page.mouse.move(width / 2, bottom - 20); await page.mouse.down();
   await page.mouse.move(to.x, to.y, { steps: 4 });
   try { await expect(page.getByTestId('praise')).toBeVisible({ timeout: 40_000 }); } finally { await page.mouse.up(); }
+}
+/** Turns the row of the gates to its last card, one after the other. */
+export async function toIsland(page: Page): Promise<void> {
+  await expect(page.getByTestId('start')).toBeEnabled({ timeout: 30_000 }); await page.getByRole('radio', { checked: true }).focus();
+  for (let at = 1, all = await page.getByRole('radio').count(); at < all; at += 1) { await page.keyboard.press('ArrowRight'); await expect(page.getByRole('radio').nth(at)).toHaveAttribute('aria-checked', 'true'); }
+  await expect(page.getByTestId('place-cabbage')).toHaveAttribute('aria-checked', 'true');
 }

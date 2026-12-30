@@ -7,7 +7,7 @@ import { expect, test as base, type Page } from '@playwright/test';
 import { LIVING, PLACE_IDS, type Kind } from '@game/content';
 import { newGame } from '@game/newGame';
 import { newProfile, openRun, withRun } from '@progress/profile';
-import { tap } from './playing';
+import { tap, toIsland } from './playing';
 import { kept as saved } from './saves';
 import { TONE } from './tone';
 
@@ -346,6 +346,15 @@ test('the second orchard is fetched only by whoever may go there, and is then pl
   const again = await context.newPage(); await inBay(again); await again.goto(site.url); await title(again);
   await tap(again, 'start'); await tap(again, 'letter'); await tap(again, 'end'); await tap(again, 'card-0');
   await expect(again.locator('main')).toHaveAttribute('data-phase', 'work');
+});
+test('the island is fetched only by whoever may go there, and an evening there is then played without a net', async ({ page, site, context }) => {
+  const may = async (one: Page): Promise<void> => { await one.addInitScript(() => { const won = { bestKg: 31, wins: 1 }; if (localStorage.getItem('may') !== null) return; localStorage.setItem('may', 'yes'); localStorage.setItem('trufflewick.profile.1', JSON.stringify({ version: 10, feats: { gisborne: won, plenty: won, canterbury: won } })); }); };
+  const cached = (one: Page): Promise<readonly string[]> => one.evaluate(async () => { for (const name of await caches.keys()) if (name.startsWith('trufflewick-places ')) return (await (await caches.open(name)).keys()).map(({ url }) => url); return []; });
+  await page.goto(site.url); await title(page); await kept(page); expect(await pictures(page)).toBe(0);
+  await may(page); await page.reload(); await title(page); const all = listed('plenty') + listed('canterbury') + listed('manjimup') + listed('cabbage'); expect(listed('cabbage')).toBeGreaterThan(25); await expect.poll(() => pictures(page), { timeout: 60_000 }).toBe(all); expect((await cached(page)).filter((name) => name.includes('wild-puffin'))).toHaveLength(5);
+  await page.close(); site.down = true;
+  const again = await context.newPage(); await again.goto(site.url); await title(again); await toIsland(again);
+  await expect(again.getByTestId('start')).toHaveText('To the island'); await tap(again, 'start'); await tap(again, 'arrive'); await tap(again, 'read'); await expect(again.getByTestId('dig')).toBeVisible();
 });
 test('without a net and without its pictures the second orchard says so, and Gisborne still opens', async ({ page, site, context }) => {
   await page.goto(site.url); await title(page); await kept(page); await page.close(); site.down = true;

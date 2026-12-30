@@ -13,8 +13,9 @@ import { whenOf } from '../app/words';
 import { PLACE_WORDS } from './places';
 import { VOICES } from './voices';
 import { EVENT_WORDS, LABEL_WORDS } from './events';
-import { PEOPLE } from './people';
-import { STORY_TALES, WAITING } from './stories';
+import { nameOfSpeaker } from './speakers';
+import { EVENTS as SOUTH } from './manjimup';
+import { STORY_TALES } from './stories';
 import { WISH_TALES } from './wishes';
 
 const worded = (words: object, name: string): void => { for (const [key, value] of Object.entries(words)) if (!(name === 'empty' && key === 'could')) expect(value, `${name}.${key}`).not.toBe(''); };
@@ -24,15 +25,15 @@ it('has a title, a line and what it does for every card', () => {
   expect(Object.keys(CARD_WORDS).sort()).toEqual(Object.keys(CARDS).sort());
 });
 it('has words for every event, each of its choices and everything that can come of them', () => {
-  for (const id of (Object.keys(LABELS) as EventId[]).filter((one) => !WAITING.some((waits) => waits === one))) {
+  for (const id of Object.keys(LABELS) as EventId[]) {
     const words = EVENT_WORDS[id], came = new Set<string>();
-    expect(Object.keys(PEOPLE)).toContain(words.who);
+    expect(nameOfSpeaker(words.who)).toBeTruthy();
     expect(LABEL_WORDS[LABELS[id]]).toBeTruthy();
     const texts = [words.title, words.truth, ...words.told, ...Object.values(words.outcomes), ...words.choices.flatMap(({ label, does, fenced }) => [label, does, ...(fenced === undefined ? [] : [fenced.label, fenced.does])])];
     expect(words.told.length).toBeGreaterThan(0);
     for (const text of texts) expect(text.trim(), id).not.toBe('');
     for (const fence of [false, true]) for (let seed = 1; seed <= 60; seed += 1) {
-      const state = Object.assign(newGame(seed), { fence, takings: 5_000 });
+      const state = Object.assign(newGame(seed, undefined, id in SOUTH ? 'manjimup' : undefined), { fence, takings: 5_000 });
       begin(state, id);
       const choices = choicesOf(state, id);
       expect(words.choices).toHaveLength(choices.length);
@@ -64,6 +65,8 @@ it('has a tale for every one that a season can leave, and no spare ones', () => 
   apply(lazy, { type: 'end' });
   expect(lazy.tale).toContain('unharvested');
   for (const id of lazy.tale) told.add(id);
+  // Only beside a forest is there a fire, and only where truffle is boxed one that is soft.
+  for (let seed = 1; seed <= 20; seed += 1) for (const state of orchard(seed, 'manjimup')) for (const id of state.tale) told.add(id);
   // What comes back from the smaller events and from wishes is rarer than that, and held in tests/balance/words.
   const rare = Object.keys({ ...STORY_TALES, ...WISH_TALES }); for (const id of told) expect(Object.keys(TALES)).toContain(id);
   expect([...told].filter((id) => !rare.includes(id)).sort()).toEqual(Object.keys(TALES).filter((id) => !rare.includes(id)).sort());

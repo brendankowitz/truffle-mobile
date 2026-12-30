@@ -37,15 +37,24 @@ export function strikes(state: GameState): void {
   rng.next(); danger.outlook = null;
   if (rng.next() >= rules.odds[outlook]) return;
   const many = rules.blocks[ready ? 1 : 0], hit: number[] = [];
-  for (const row of rules.edge) { const left = [...row]; while (left.length > 0 && hit.length < many) hit.push(...left.splice(Math.floor(rng.next() * left.length), 1)); }
+  const near = rules.edge.flat().filter((id) => state.blocks[id]?.tree != null).length;
+  // Bare ground does not burn. Where fewer trees stand there, fewer burn.
+  for (const row of rules.edge) { const left = row.filter((id) => state.blocks[id]?.tree != null); while (left.length > 0 && hit.length < many) hit.push(...left.splice(Math.floor(rng.next() * left.length), 1)); }
   for (const id of hit) {
     const block = state.blocks[id];
-    if (block === undefined || block.tree === null) continue;
+    if (block === undefined) continue;
     block.roots = Math.max(0, block.roots - rules.roots); block.unsoured = Math.max(0, block.unsoured - rules.roots); block.barren = rules.barren[1]; block.brule = false;
     note(state, block, 'burnt', rules.roots);
   }
-  danger.struck = { year: yearOf(state.season), outlook: outlook satisfies Outlook, ready, blocks: hit.sort((a, b) => a - b) };
+  danger.struck = { year: yearOf(state.season), outlook: outlook satisfies Outlook, ready, near, blocks: hit.sort((a, b) => a - b) };
   state.tale.push('fire'); book(state, 'After the fire', -rules.bill[ready ? 1 : 0]);
+}
+/** How many blocks a strip kept it from, or would have where there was none. Nothing where so few trees stood there that it made no difference. */
+export function savedBy({ place, danger }: GameState): number {
+  const rules = rulesOf(place), struck = danger?.struck ?? null;
+  if (rules === null || struck === null) return 0;
+  const [open, less] = rules.blocks;
+  return Math.max(0, Math.min(open, struck.near) - less);
 }
 /** As a year ends. A scorched block that was tended at any time in it, after the fire or before, bears again the next winter. */
 export function mend(state: GameState): void {

@@ -1,5 +1,5 @@
 /** The only way the game moves on: one command from the player at a time. There is no clock. */
-import { fill, go, isWorthFlying, weigh } from './box';
+import { fill, go, goAlone, sellsBeside, weigh } from './box';
 import { CARDS, comesHome, deal, isCard, readRoots } from './cards';
 import { isWhole } from './check';
 import { BLOCKS, COSTS, CONTRACTS, FENCE, GROUND, IRRIGATION, isCompanion, nameFor, JOBS, LABOUR, lastSeasonOf, LIFELINES, OFF_FARM, PLACES, PUPPY, SALE, seasonOf, STOCKS, TOUR, TREES_A_BLOCK, WATER, yearOf, type Companion, type JobId, type Lifeline, type Place, type Season, type Stock, type Thing, type Tree } from './content';
@@ -253,7 +253,7 @@ function askBox(state: GameState): void {
   if (state.box?.asks !== true) return;
   const labour = state.labour >= HUNT_LABOUR;
   if (labour && state.blocks.some((block) => canHunt(state, block))) { state.phase = 'box'; return; }
-  go(state, isWorthFlying(state), labour ? 'last' : 'labour');
+  goAlone(state, labour ? 'last' : 'labour');
   checkGoal(state);
 }
 
@@ -261,7 +261,7 @@ function askBox(state: GameState): void {
 const byYear = ({ place }: GameState): boolean => PLACES[place].goal.kind === 'earned';
 const checkGoal = (state: GameState): void => { if (!byYear(state) && !state.won && goalMet(state) && state.phase === 'work') { state.won = true; state.phase = 'won'; } };
 function market(state: GameState): void {
-  go(state, isWorthFlying(state), 'ended');
+  goAlone(state, 'ended'); sellsBeside(state);
   const { money, lost } = saleOf(state); state.takings = (state.box === null ? 0 : state.takings) + Math.max(0, money - lost); sell(state); state.sold = true;
   // The promise is over with the winter, and so is what was served of it.
   if (state.box !== null) state.box.served = 0;
@@ -318,6 +318,7 @@ export function apply(state: GameState, command: Command): void {
       if (phase !== 'event' || event?.step !== 'ask' || !canChoose(state, event.id, command.choice)) return;
       event.outcome = answer(state, command.choice); event.choice = command.choice; event.step = 'told';
       // Passing it off sells it as the real thing. Found out, it earns nothing, and it leaves the basket so that the market sheet shows only what is sold.
+      // Where truffle is flown out it goes into the box and counts towards the goal once it has flown, unlike anywhere else: there the weight that counts is what flies, and the meter goes up by what the box says.
       if (event.id === 'wrong' && command.choice === 2 && state.crop !== null) { if (event.outcome !== 'caught') { if (state.box === null) state.crop.black += state.crop.rival; else { state.box.kg = weigh(state.box.kg + state.crop.rival); state.box.asks = true; } } state.crop.rival = 0; }
       if (event.id === 'wrong' && command.choice === 1) { for (const block of state.blocks) if (block.rival > 20) uproot(block, state.season); leaveBare(state); }
       return;

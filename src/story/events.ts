@@ -1,10 +1,10 @@
 import type { EventId } from '@game/state';
-import type { Person } from './people';
+import type { Speaker } from './speakers';
 import { STORY_WORDS } from './stories';
 import type { VoiceId } from './voices';
 
 export interface EventWords {
-  readonly title: string; readonly who: Person; readonly told: readonly string[];
+  readonly title: string; readonly who: Speaker; readonly told: readonly string[];
   /** The recording of its first line, where there is one. */
   readonly voice?: VoiceId;
   /** The first answer to the pigs depends on whether there is a fence. */

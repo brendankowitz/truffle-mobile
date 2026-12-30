@@ -1,5 +1,7 @@
 /** One line, from whoever knows most about what matters now. It only ever goes by what the player can see. */
-import { goalKgOf, PLACES, seasonOf, TREES, WATER, yearOf, type Goal } from '@game/content';
+import { flownBy } from '@game/box';
+import { goalKgOf, LABOUR, PLACES, seasonOf, TREES, WATER, yearOf, type Goal, type Place } from '@game/content';
+import { canPrepare } from '@game/disaster';
 import { stageOf } from '@game/dog';
 import { ageOf, expectedPh, isFound } from '@game/ground';
 import { earned, creditLeft, goalMet, goodWinters, runway } from '@game/money';
@@ -7,9 +9,11 @@ import type { Block, GameState } from '@game/state';
 import { billOf, canHunt, fits, HUNT_LABOUR } from '@game/step';
 import { huntsOf } from '@game/stories';
 import { canStraw, isLow } from '@game/water';
+import { FLOWN } from '../story/flown';
+import { FOREST, REGULARS, STRIP } from '../story/manjimup';
 import type { Person } from '../story/people';
 import { OUTLOOK_WORDS } from '../story/water';
-import { count, dollars, huntOn } from './words';
+import { count, dollars, filled, huntOn, kilos } from './words';
 
 export interface Advice { readonly who: Person; readonly line: string; /** For whoever taps. */ readonly more: string; /** Good news or a joke, which whoever says it may smile at. All else is told with a straight face, so a line that nobody thought about hurts nobody. */ readonly glad: boolean }
 const say = (who: Person, line: string, more: string, glad = false): Advice => ({ who, line, more, glad });
@@ -22,6 +26,14 @@ function rescue(state: GameState): Advice | null {
   if (year < 2 && old.some(({ known }) => known.roots === null)) return say('pip', 'Nobody wrote down what these roots carry. Test them first.', 'A root test costs $90 a block. It shows how much truffle is there, whether something else is, and if spore traps would help. From above, one block looks like the next.');
   if (year < 2 && old.some((block) => !isLost(block) && block.known.ph === null)) return say('pip', 'Good roots starve in sour ground. Test the soil under them too.', 'A soil test costs $25 a block. Where it says less than pH 7.5, a top-up of lime helps.');
   if (sided > 0) return say('pip', `${count(sided, 'block has', 'blocks have')} too much of one mating type. Try spore traps.`, 'It takes both types to make a truffle. Every round of spores brings a block closer to even.');
+  return null;
+}
+/** What only an orchard that flies its truffle out, beside a forest, has to be told. */
+function southern(state: GameState): Advice | null {
+  const aim: Goal = PLACES[state.place].goal, { danger, season } = state, friend = season === 0 ? REGULARS.find(({ who }) => who === 'ferris') : undefined, rest = (PLACES[state.place] as Place).box?.abroad ?? 0;
+  if (friend !== undefined && state.labour === LABOUR) return say(friend.who, friend.said, filled(FLOWN.goal, { kg: 'kg' in aim ? aim.kg : 0 }), true);
+  if (danger?.outlook != null && danger.outlook > 0 && canPrepare(state)) return say('pip', FOREST[danger.outlook === 2 ? 'weather' : 'dry'].pip, filled(FLOWN.forest.more, { strip: STRIP.does }));
+  if (seasonOf(season) === 'autumn' && state.signed === 0 && state.bestKg > 0) return say('okafor', FLOWN.autumn.line, filled(FLOWN.autumn.more, { rest: Math.round(rest * 100) }));
   return null;
 }
 export function adviceFor(state: GameState): Advice {
@@ -46,12 +58,16 @@ export function adviceFor(state: GameState): Advice {
     return say('pip', when === 'summer' ? 'Too hot to plant now. Wait for autumn.' : water !== null ? 'The ground is sweet. Time to plant.' : least >= 3 ? 'The ground is as sweet as it will get. Time to plant.' : 'You can plant now, but the ground is still sour.', 'Hazel fruits first and oak lasts longer, so many growers mix them. Certified trees cost more, and you know what you are getting.', when !== 'summer' && (least >= 3 || water !== null));
   }
   if (state.labour >= HUNT_LABOUR && huntsOf(state).length === 0 && blocks.some((block) => canHunt(state, block))) return say('ferris', '“There is truffle down there. I would stake my caravan on it.”', 'For once everybody agrees. Go to the Kennel and choose who looks for it. Start in a block with a bare ring, or flies.', true);
-  const goal = goalKgOf(state.place), aim: Goal = PLACES[state.place].goal, twice = aim.kind === 'winters', nearly = goal === null ? earned(state) >= 0 : twice ? goodWinters(state) >= aim.times : state.bestKg >= goal;
+  const goal = goalKgOf(state.place), aim: Goal = PLACES[state.place].goal, twice = aim.kind === 'winters', flown = aim.kind === 'flown' ? flownBy(state) : 0, nearly = aim.kind === 'flown' ? flown >= aim.kg : goal === null ? earned(state) >= 0 : twice ? goodWinters(state) >= aim.times : state.bestKg >= goal;
   if (left !== null && left <= 3 && !nearly) return say('okafor', `At this rate the money lasts ${count(left, 'season')}.`, `Upkeep and interest come out every season, whether anything grows or not. ${creditLeft(state) > 0 ? `You could still borrow ${dollars(creditLeft(state))}.` : 'There is no credit left.'} Work in town helps a little.`);
+  if (aim.kind === 'flown' && nearly && state.loan > 0) return say('okafor', filled(FLOWN.cleared.line, { goal: aim.kg, loan: dollars(state.loan) }), FLOWN.cleared.more, left === null || left > 1);
   if (nearly && state.loan > 0) return say('okafor', `${goal === null ? 'It has earned back what you put in' : twice ? `You have had your two winters of ${goal} kg` : `You have had your ${goal} kg`}. Now clear the loan: ${dollars(state.loan)}.`, 'Pay it back at the Bank as soon as you can spare it. The year still has to end above zero.', left === null || left > 1);
   // Such an orchard is judged only as the year closes, and until then every bill can undo it.
-  if (goal === null && !state.won && goalMet(state)) return say('okafor', 'It has all come back. Now it has to hold until the winter ends.', 'I count it when the year closes. What you spend before then counts against you.', true);
-  if (when === 'autumn' && year >= 5 && state.signed === 0 && state.bestKg > 0) return say('okafor', 'The restaurants are signing for winter. How much will you promise?', 'They pay the full market price. The broker pays 70%. If you come up short, you pay for what is missing. Last winter’s harvest is a fair guide. Rings are not: they come a year or two before the fruit.');
+  if (aim.kind === 'earned' && !state.won && goalMet(state)) return say('okafor', 'It has all come back. Now it has to hold until the winter ends.', 'I count it when the year closes. What you spend before then counts against you.', true);
+  if (state.box !== null) {
+    const told = southern(state);
+    if (told !== null) return told;
+  } else if (when === 'autumn' && year >= 5 && state.signed === 0 && state.bestKg > 0) return say('okafor', 'The restaurants are signing for winter. How much will you promise?', 'They pay the full market price. The broker pays 70%. If you come up short, you pay for what is missing. Last winter’s harvest is a fair guide. Rings are not: they come a year or two before the fruit.');
   // Water comes up once there are trees with a crop to lose. In spring until the offer is made, but not when a dry summer is unlikely, as then buying does not pay. In summer only when it is likely to be dry.
   if (water !== null && planted.some((block) => ageOf(block, season) >= 3)) {
     if (when === 'spring' && water.bid === null && water.outlook > 0) return say('pip', `A dry summer is ${OUTLOOK_WORDS[water.outlook]}. How much water will you buy?`, `You can make one offer a spring. A higher one wins more often, and you pay only if it wins.${isLow(water) ? ` The river is low, so a lot waters ${WATER.low.lot} blocks and costs more.` : ''}`);
@@ -77,6 +93,8 @@ export function adviceFor(state: GameState): Advice {
   // A ring that has died back was still seen, and after a ring or a truffle nobody can call the ground slow.
   const shown = state.firstTruffle !== null || blocks.some(({ brule, notes }) => brule || notes.some(({ kind }) => kind === 'brule'));
   if (!shown && planted.some((block) => block.tree === 'hazel' && !isFound(block) && ageOf(block, season) >= TREES.hazel.first - 1)) return say('pip', 'No rings yet. This may be slow ground.', `Hazel usually shows them by the time it is ${TREES.hazel.first - 1} years old. If they are late, the fruit will be too, so keep some money back.`);
+  if (state.danger?.ready === true && season % 4 < 2) return say('pip', STRIP.done, FLOWN.forest.ready, true);
+  if (aim.kind === 'flown' && flown > 0 && !nearly) return say('okafor', filled(FLOWN.halfway.line, { kg: kilos(flown), left: kilos(aim.kg - flown) }), FLOWN.halfway.more);
   if (twice && goodWinters(state) === 1) return say('okafor', `One winter of ${goal ?? 0} kg is in the books. It takes two.`, 'They need not follow each other. The loan has to be cleared as well.');
   // In winter this comes up when there is nothing to dig. Only then is the promise broken, and to smile in autumn would tell the one from the other.
   if (state.signed > 0) return say('okafor', `You have promised ${state.signed} kg. I do like a promise with a number in it.`, 'It is due this winter.');

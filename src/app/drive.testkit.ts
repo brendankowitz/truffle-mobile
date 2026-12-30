@@ -1,7 +1,8 @@
 /** For the tests of the shell: real orchards played with apply, and stand-ins for the store, the phone and the picture. */
 import { fireEvent } from '@testing-library/react';
 import { vi } from 'vitest';
-import { seasonOf, yearOf, type JobId, type PlaceId, type Stock } from '@game/content';
+import { PLACES, seasonOf, yearOf, type JobId, type Place, type PlaceId, type Stock } from '@game/content';
+import { canPrepare } from '@game/disaster';
 import type { Hunt } from '@game/hunt';
 import { newGame } from '@game/newGame';
 import { createRng } from '@game/rng';
@@ -11,7 +12,7 @@ import { newProfile, withRun, type Profile, type ProfileStore } from '@progress/
 
 /** One orchard from the first day to the last, handed over after every command. The seed also decides what sort of grower this is. */
 export function* orchard(seed: number, place: PlaceId = 'gisborne'): Generator<GameState> {
-  const state = newGame(seed, undefined, place), old = place === 'plenty', good = seed % 3 !== 0, way = (['hire', 'rake', 'mudge', 'hire'] as const)[seed % 4] ?? 'hire';
+  const state = newGame(seed, undefined, place), old = (PLACES[place] as Place).found !== null, good = seed % 3 !== 0, way = (['hire', 'rake', 'mudge', 'hire'] as const)[seed % 4] ?? 'hire';
   function* act(command: Command): Generator<GameState> { apply(state, command); yield state; }
   function* all(job: JobId, stock: Stock = 'certified'): Generator<GameState> {
     const blocks = state.blocks.filter((block) => fits(state, job, block)).map(({ id }) => id);
@@ -25,6 +26,7 @@ export function* orchard(seed: number, place: PlaceId = 'gisborne'): Generator<G
       if (event?.step === 'ask') for (let c = 0; c < 3 && state.event?.step === 'ask'; c += 1) yield* act({ type: 'answer', choice: (seed + c) % 3 });
       else yield* act(event?.step === 'told' ? { type: 'guess', label: seed % 2 === 0 ? 'true' : 'tall' } : { type: 'goOn' });
     } else if (phase === 'hunt') yield* act({ type: 'hunted', result: seed % 5 === 0 ? null : { found: 5, of: 5, quality: 1.1 } });
+    else if (phase === 'box') yield* act({ type: 'fly', now: seed % 3 === 0 || (state.box?.kg ?? 0) > 3 });
     else if (phase === 'evening') yield* act({ type: 'card', pick: state.cards.length > 1 ? (seed + season) % 2 : 0 });
     else if (phase === 'lifeline') yield* act({ type: 'lifeline', way: (['share', 'coop', 'caravan'] as const)[seed % 3] ?? 'caravan' });
     else if (phase === 'won') yield* act({ type: seed % 2 === 0 ? 'finish' : 'stay' });
@@ -33,6 +35,7 @@ export function* orchard(seed: number, place: PlaceId = 'gisborne'): Generator<G
       if (season < 3 && good) yield* all('lime');
       if (old && good && season < 6 && when !== 'winter') { yield* all('roots'); yield* all('soil'); yield* all('top'); yield* all('traps'); if (seed % 4 === 0 && season === 1) yield* act({ type: 'job', job: 'clear', blocks: [seed % 20] }); }
       if (way === 'mudge' && year >= 1) { if (state.dog === null) yield* act({ type: 'buy', what: 'puppy' }); else if (state.dog.schooling < 5) yield* act({ type: 'train', well: 1 }); }
+      if (good && seed % 2 === 0 && canPrepare(state)) yield* act({ type: 'prepare' });
       if (good && season === 1) yield* act({ type: 'buy', what: 'fence' });
       if (good && season === 2) yield* act({ type: 'buy', what: 'water' });
       if (season >= (good ? 3 : 0) && season < 8) yield* all('plant', seed % 7 === 0 ? 'bargain' : 'certified');

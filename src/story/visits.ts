@@ -1,5 +1,6 @@
 /** The wild animals that come by. What each one does has a source, and says no more than that. */
 import type { Kind } from '@game/content';
+import { ANIMALS } from './manjimup';
 
 export interface KindWords { readonly name: string; /** With its article, inside a sentence. */ readonly a: string; /** What it is busy with. */ readonly doing: string; /** What it sits on in its pictures. A branch needs something to hold it up on the land. */ readonly on: 'ground' | 'branch' | 'post'; readonly fact: string; readonly source: { readonly name: string; readonly url: string } }
 const birds = (page: string): KindWords['source'] => ({ name: 'New Zealand Birds Online', url: `https://www.nzbirdsonline.org.nz/species/${page}` });
@@ -14,4 +15,5 @@ export const KIND_WORDS: Readonly<Record<Kind, KindWords>> = {
   shelduck: { name: 'Paradise shelduck', a: 'a pair of paradise shelducks', doing: 'Grazing', on: 'ground', fact: 'It lives on grass and clover. A pair keeps its own ground all year, but for the weeks when many gather to moult.', source: birds('paradise-shelduck') },
   tui: { name: 'Tūī', a: 'a tūī', doing: 'Drinking from a flower', on: 'branch', fact: 'It likes nectar best, and may fly more than ten kilometres a day for it. Many flowers are pollinated by it on the way.', source: birds('tui') },
   harrier: { name: 'Swamp harrier', a: 'a swamp harrier', doing: 'Gliding low, looking down', on: 'post', fact: 'It looks for food low over open land, with its wings held in a shallow V, and often sits on a fence post beside the road.', source: birds('swamp-harrier') },
+  ...ANIMALS,
 };

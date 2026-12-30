@@ -9,6 +9,7 @@ import { canWork } from '../works';
 import { chance, count, dollars, springComes } from '../words';
 import { Picture } from './Parts';
 import { Picks } from './Picks';
+import { useCard } from './useCard';
 import { useSlipsAfter, useSlipsWhen } from './useSlips';
 
 interface Props { readonly game: Game; readonly state: GameState; readonly water: Bought }
@@ -32,8 +33,9 @@ export function Water({ game, state, water, close }: Props & { readonly close: (
   // Other buttons come up here at one tap, and the dock changes its height with them.
   useSlipsWhen(`${when} ${water.bid === null} ${water.tanker} ${water.pond}`);
   useSlipsAfter(true);
+  const card = useCard('water', close);
   return (
-    <div className="holding water">
+    <div className="holding water" ref={card}>
       <div className="top"><Picture name="icon-water" /><div><b>{when === 'summer' ? 'Water this summer' : when === 'spring' && water.bid === null ? planted === 0 ? 'Water, but nothing is planted yet' : `${count(planted, 'block')} to water` : 'Water'}</b><small data-testid="outlook">{when === 'spring' || when === 'summer' ? <>Dry summer: <b>{OUTLOOK_WORDS[water.outlook]}</b>, {chance(WATER.dry[water.outlook])}</> : forSale(state)}</small></div><button type="button" className="link" onClick={close}>Back</button></div>
       {when === 'spring' ? water.bid === null ? <Bid game={game} state={state} water={water} /> : <><p data-testid="answer">{water.bid.won ? <><b>The water is yours.</b> {count(water.lots, 'lot')}, enough for {count(water.lots * blocksALot(water), 'block')}.</> : <><b>Somebody offered more.</b> You paid nothing. In summer a tanker can water {WATER.tanker.blocks} blocks for {dollars(WATER.tanker.cost)}, and straw helps those without water.</>}{pipeWords(water, planted)}</p><div className="row"><Pond game={game} state={state} water={water} /></div></>
         : when === 'summer' ? <Summer game={game} state={state} water={water} planted={planted} />

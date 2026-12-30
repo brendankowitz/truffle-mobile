@@ -32,46 +32,50 @@ async function closeTheGate(page: Page, last: GameState): Promise<void> {
   await press(page.getByRole('button', { name: 'Close' }));
 }
 
-test('one run from the gate to the end, with whatever comes', async ({ page }) => {
-  test.slow();
-  // Over a hundred sheets, and each would take its time to come up.
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  // This orchard meets pigs, cabbage, the wrong truffle and the bank on the way.
-  await page.addInitScript(() => { crypto.getRandomValues = (into) => { if (into instanceof Uint32Array) into.fill(3); return into; }; });
-  await page.goto('./');
-  await tap(page, 'start');
-  await expect(page.getByRole('dialog', { name: 'Trufflewick is yours' })).toBeVisible();
-  await tap(page, 'letter');
-  const met = new Set<string>();
-  const winter = async (): Promise<void> => {
-    await tab(page, 'Kennel');
-    const hire = page.getByTestId('way-hire');
-    if (await hire.count() > 0) { await setOut(page, await hire.isEnabled() ? 'hire' : 'rake'); for (const one of await settle(page)) met.add(one); }
-  };
-  for (let season = 0; season < lastSeasonOf('gisborne'); season += 1) {
-    if (season < 3) expect(await job(page, 'lime')).toBe(true);
-    if (season === 3) expect(await job(page, 'plant', /Hazel/)).toBe(true);
-    if (season % 4 === 3 && season > 3) await winter();
-    await comes(page, 'work');
-    for (const one of await endSeason(page)) met.add(one);
-  }
-  await winter();
-  await leaveChoice(page);
-  await sure(page, 'end');
-  await comes(page, 'evening');
-  const evening = openRun(await kept(page));
-  if (evening === null) throw new Error('The last evening was not saved');
-  await pick(page);
-  expect([...met].sort()).toEqual(['evening', 'event', 'first', 'hunt', 'lifeline']);
-  await comes(page, 'over');
-  await closeTheGate(page, after(evening, { type: 'card', pick: 0 }));
-  const profile = await kept(page), { carry, bestKg } = profile, run = openRun(profile);
-  expect(run).toBeNull();
-  expect(bestKg).toBeGreaterThan(0);
-  // The next orchard starts with what this one left: $70,000, and a tenth of the rest.
-  await tap(page, 'start');
-  await tap(page, 'letter');
-  await expect(page.getByTestId('cash')).toContainText(dollars(70_000 + carry.cash));
+test.describe('with a quarter of the drawing', () => {
+  // This one is by far the longest, and in Chromium without a graphics chip four fifths of its work were the picture. Buttons and blocks lie where they always do. WebKit has time to spare.
+  test.use({ deviceScaleFactor: async ({ browserName }, give) => { await give(browserName === 'chromium' ? 0.5 : 1); } });
+  test('one run from the gate to the end, with whatever comes', async ({ page }) => {
+    test.slow();
+    // Over a hundred sheets, and each would take its time to come up.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    // This orchard meets pigs, cabbage, the wrong truffle and the bank on the way.
+    await page.addInitScript(() => { crypto.getRandomValues = (into) => { if (into instanceof Uint32Array) into.fill(3); return into; }; });
+    await page.goto('./');
+    await tap(page, 'start');
+    await expect(page.getByRole('dialog', { name: 'Trufflewick is yours' })).toBeVisible();
+    await tap(page, 'letter');
+    const met = new Set<string>();
+    const winter = async (): Promise<void> => {
+      await tab(page, 'Kennel');
+      const hire = page.getByTestId('way-hire');
+      if (await hire.count() > 0) { await setOut(page, await hire.isEnabled() ? 'hire' : 'rake'); for (const one of await settle(page)) met.add(one); }
+    };
+    for (let season = 0; season < lastSeasonOf('gisborne'); season += 1) {
+      if (season < 3) expect(await job(page, 'lime')).toBe(true);
+      if (season === 3) expect(await job(page, 'plant', /Hazel/)).toBe(true);
+      if (season % 4 === 3 && season > 3) await winter();
+      await comes(page, 'work');
+      for (const one of await endSeason(page)) met.add(one);
+    }
+    await winter();
+    await leaveChoice(page);
+    await sure(page, 'end');
+    await comes(page, 'evening');
+    const evening = openRun(await kept(page));
+    if (evening === null) throw new Error('The last evening was not saved');
+    await pick(page);
+    expect([...met].sort()).toEqual(['evening', 'event', 'first', 'hunt', 'lifeline']);
+    await comes(page, 'over');
+    await closeTheGate(page, after(evening, { type: 'card', pick: 0 }));
+    const profile = await kept(page), { carry, bestKg } = profile, run = openRun(profile);
+    expect(run).toBeNull();
+    expect(bestKg).toBeGreaterThan(0);
+    // The next orchard starts with what this one left: $70,000, and a tenth of the rest.
+    await tap(page, 'start');
+    await tap(page, 'letter');
+    await expect(page.getByTestId('cash')).toContainText(dollars(70_000 + carry.cash));
+  });
 });
 
 test('a thumb marks blocks on the picture, and does the work on them', async ({ page }) => {

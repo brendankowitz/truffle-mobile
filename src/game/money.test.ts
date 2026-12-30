@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { closeYear, creditLeft, kiloPrice, saleOf, seasonCosts, sell, tourPays, worth } from './money';
+import { closeYear, creditLeft, saleOf, seasonCosts, sell, tourPays, worth } from './money';
+import { kiloPrice } from './price';
 import { newGame } from './newGame';
 import type { Rating } from './content';
 import type { Crop, GameState } from './state';
