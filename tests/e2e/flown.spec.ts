@@ -33,7 +33,7 @@ test.describe('with a quarter of the drawing', () => {
   // As in run.spec.ts: hundreds of sheets, and in Chromium without a graphics chip most of the work is the picture.
   test.use({ deviceScaleFactor: async ({ browserName }, give) => { await give(browserName === 'chromium' ? 0.5 : 1); } });
   // The one that wins does so a year before the end, as its mornings can go a little otherwise by touch than in node.
-  const RUNS = [['won', true, 6, (run: Run) => run.last.ending === 'won' && run.last.season < 36], ['short', false, 3, (run: Run) => run.last.ending === 'short']] as const;
+  const RUNS = [['won', true, 9, (run: Run) => run.last.ending === 'won' && run.last.season < 36], ['short', false, 3, (run: Run) => run.last.ending === 'short']] as const;
   // Each is played in parts of about as many taps, as a machine of GitHub's would take eight minutes for the whole. A part begins where node has come to by then, and goes on until the season in which the next one begins.
   for (const [ending, keen, parts, wanted] of RUNS) for (let part = 0; part < parts; part += 1) test(`a run from the letter to the last page: ${ending}, part ${part + 1} of ${parts}`, async ({ page, all, browserName }) => {
     test.skip(!keen && browserName !== 'chromium', 'Once is enough for the one that is lost'); test.slow(); await page.emulateMedia({ reducedMotion: 'reduce' });
