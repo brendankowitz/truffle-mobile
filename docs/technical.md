@@ -130,7 +130,7 @@ Three checks guard the first layer. ESLint refuses imports from every other laye
 | `src/app/slips.ts`, `pull.ts` | What counts as a tap, and as a gentle pull |
 | `src/render/Stage.ts` | The one canvas |
 | `src/render/signs.ts` | Flies and the outline of a patch, for the orchard and the island |
-| `src/render/apart.ts` | The way to what nobody can come to yet. See "The island that smells of cabbage" |
+| `src/app/apart.ts` | The way to what nobody can come to yet. See "The island that smells of cabbage" |
 | `src/render/Orchard.ts`, `Morning.ts` | The two pictures it shows: the orchard, and the hunt |
 | `src/render/life.ts` | What moves over the orchard by itself, see "The living orchard" |
 | `src/render/art.ts`, `shelf.ts` | Which pictures are loaded, and when they go again |
@@ -467,9 +467,13 @@ Reading the dog is worth 7 to 14 points on average in the same rows. How the fie
 
 `src/render/Island.ts` is the picture of it, and draws only what `seen` tells. It is no `Orchard`: it has its own pictures, and `Stage` puts it over the orchard as it does a hunt. Only the flies, the steam and the breath of whoever lies beside the pot move. Where nothing may move, every clue is still there.
 
-**The game that is published has nothing of it** that a player could come upon: no picture, no sound and no word that is shown. `ISLAND=yes npm run dev`, or `build`, puts it in, by changing `src/render/apart.ts` on its way into the page. `tests/lint/apart.test.ts` builds the game both ways and searches it. The names of fields are not searched for, as a save may hold an evening before anybody can have one. When the island gets words of its own, that test has to look for them too.
+`src/app/island/Evening.ts` is how an evening is played: whose turn it is, what is chosen, the lift, and when it is kept. Ferris's dig is kept together with the player's, and shown a moment later: until then `seen` is asked to stop short of it, so neither the picture nor the baskets give it away, and leaving does not give the dig back. A truffle is torn where the Daily Hunt would call it so, by three jerks and not by a scratch. One thing can be had by leaving: the jerks are not kept, so whoever goes in the middle of a lift begins it anew. That only matters for an evening that ends level.
 
-**The save knows it already** (`island` in the profile): the evening that is on, the most truffles of one evening, and how many were played. So the rules of the island are in the script that is published, and no word or picture of it is. No screen begins an evening there yet.
+The page around it is `View.tsx` in the same folder, and the title opens it through `openEvening` in `Game.ts`. `Lift.tsx` is the one of the hunt. The panel under the land says in words what is on the chosen patch and what the wind means for it, for everybody, and keeps its height while a field is on, so the land never moves under a thumb. Once the field is over it may grow, as nothing is to be tapped any more. The patches that its signs speak of are lit on the turf meanwhile (`spokenOf`). That goes by the signs alone, so it tells no more than the words do. For keys and screen readers the patches are one stop, with arrow keys from one to the next. `begin`, the page and what draws the island come in one piece of the program, which is fetched when somebody opens an evening. Where it does not come, the title says so and tries again, and from the second failure on the page begins anew: a browser may keep the failure, and a new release may have replaced the piece.
+
+**The game that is published has nothing of it** that a player could come upon: no picture, no sound and no word that is shown. `ISLAND=yes npm run dev`, or `build`, puts it in, by changing `src/app/apart.ts` on its way into the page. `tests/lint/apart.test.ts` builds the game both ways and searches it, also for every longer line of `src/story/island.ts`. `tests/e2e/island.spec.ts` makes such a build for itself and plays it. The names of fields are not searched for, as a save may hold an evening before anybody can have one.
+
+**The save knows it already** (`island` in the profile): the evening that is on, the most truffles of one evening, and how many were played. So the rules of the island are in the script that is published, and no word or picture of it is. No screen of the published game begins an evening there.
 
 - **An evening from a save is played over by the rules** (`eveningOf` in `profile.ts`). One that could not have gone like that is dropped alone: the best, the count, and every orchard stay.
 - **The puffin is a picture of no orchard** (`takenAway` in `photo.ts`). It is kept with the others as `puffin`, with `place: null` and no side of the land. No run holds it and no paper pays for it. The best one stays (`withPuffin`).

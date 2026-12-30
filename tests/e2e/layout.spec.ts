@@ -671,12 +671,13 @@ for (const large of [false, true]) for (const size of SIZES) test(`what says so 
 const rich = (state: GameState): GameState => ({ ...state, cash: 99_000, labour: 7 }), poor = (state: GameState): GameState => ({ ...rich(state), perks: { ...state.perks, limeHalf: true } });
 const trees = (): GameState => { const state = at('tested'); return { ...state, blocks: state.blocks.map((block) => ({ ...block, limed: false, topped: 0, tended: false, known: { ...block.known, ph: null, roots: null, mating: { value: 80, at: 0 } } })) }; };
 const JOBS_ON = [['trees', trees, ['top', 'soil', 'roots', 'tend', 'traps', 'clear']], ['bare ground', () => newGame(5), ['lime', 'soil', 'plant']]] as const;
-for (const large of [false, true]) for (const size of SIZES) for (const [on, orchard, jobs] of JOBS_ON) test(`the land stays where it is while blocks are marked: ${on}, ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
+// One test for each job, as all of them together take minutes where there is no graphics chip.
+for (const large of [false, true]) for (const size of SIZES) for (const [on, orchard, jobs] of JOBS_ON) for (const job of jobs) test(`the land stays where it is while blocks are marked: ${on}, ${job}, ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
   await page.setViewportSize(size);
   await goOn(page, (jobs.length > 3 ? rich : poor)(orchard()), { settings: { ...newProfile().settings, large } });
   await tab(page, 'Ground');
   const marked = page.locator('[data-testid^=block-][aria-pressed=true]'), lies = async (): Promise<unknown> => (await placesOf(page, [9]))[0];
-  for (const job of jobs) for (const stock of job === 'plant' ? ['Certified', 'Bargain nursery', 'Do it yourself'] : [null]) {
+  for (const stock of job === 'plant' ? ['Certified', 'Bargain nursery', 'Do it yourself'] : [null]) {
     await tap(page, `job-${job}`);
     if (stock !== null) await touch(page.getByRole('radio', { name: stock }));
     const what = `${job}${stock === null ? '' : `, ${stock}`}`, still = await lies();
@@ -698,19 +699,17 @@ for (const large of [false, true]) for (const size of SIZES) for (const [on, orc
 
 /** Both sizes, and phones between and beyond them, one of them only just tall enough for the tabs to stay. */
 const PHONES = [...SIZES, { width: 360, height: 710 }, { width: 360, height: 740 }, { width: 375, height: 812 }, { width: 412, height: 915 }, { width: 430, height: 932 }];
-for (const large of [false, true]) test(`the land stays where it is whatever is to be planted: ${large ? 'large' : 'plain'}`, async ({ page }) => {
+for (const large of [false, true]) for (const size of PHONES) test(`the land stays where it is whatever is to be planted: ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
   await goOn(page, rich(newGame(5)), { settings: { ...newProfile().settings, large } });
   await tap(page, 'job-plant');
-  for (const size of PHONES) {
-    await page.setViewportSize(size);
-    await expect.poll(() => page.evaluate(() => { const canvas = document.querySelector('canvas')?.getBoundingClientRect(); return [canvas?.width, canvas?.height]; })).toEqual([size.width, size.height]);
-    const lies: Record<string, unknown> = {};
-    for (const tree of ['Hazel', 'English oak']) for (const stock of ['Certified', 'Bargain nursery', 'Do it yourself']) {
-      for (const name of [tree, stock]) await touch(page.getByRole('radio', { name }));
-      lies[`${tree}, ${stock}`] = (await placesOf(page, [9]))[0];
-    }
-    expect.soft(lies, `${size.width}x${size.height}`).toEqual(Object.fromEntries(Object.keys(lies).map((what) => [what, lies['Hazel, Certified']])));
+  await page.setViewportSize(size);
+  await expect.poll(() => page.evaluate(() => { const canvas = document.querySelector('canvas')?.getBoundingClientRect(); return [canvas?.width, canvas?.height]; })).toEqual([size.width, size.height]);
+  const lies: Record<string, unknown> = {};
+  for (const tree of ['Hazel', 'English oak']) for (const stock of ['Certified', 'Bargain nursery', 'Do it yourself']) {
+    for (const name of [tree, stock]) await touch(page.getByRole('radio', { name }));
+    lies[`${tree}, ${stock}`] = (await placesOf(page, [9]))[0];
   }
+  expect(lies).toEqual(Object.fromEntries(Object.keys(lies).map((what) => [what, lies['Hazel, Certified']])));
 });
 
 /** The screens on which the land is only looked at: from where, and the tab. */

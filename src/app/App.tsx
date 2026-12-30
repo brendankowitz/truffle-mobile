@@ -78,6 +78,7 @@ export function App({ game }: { readonly game: Game }): ReactElement {
       {screen === 'title' && <Title game={game} />}
       {screen === 'play' && game.state !== null && <Play game={game} state={game.state} />}
       {screen === 'daily' && <Daily game={game} />}
+      {screen === 'evening' && game.evening !== null && <game.evening.View game={game} on={game.evening.on} />}
       {screen === 'almanac' && <Almanac game={game} />}
       {screen === 'settings' && <SettingsScreen game={game} />}
       {/* Beside all the rest, which is inert. */}
