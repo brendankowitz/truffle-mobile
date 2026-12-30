@@ -58,11 +58,11 @@ export class Island {
   #time = 0; #shown = '';
   still = false;
 
-  /** Fetches the pictures. If one cannot be had, the others are given back. `who` lies beside the pot. */
+  /** Fetches the pictures. If one cannot be had, it says so at once, and gives back the others, also those that are still on their way. `who` lies beside the pot. */
   static async load(who: DogName): Promise<Island> {
-    const names = [...OWN, ...SHARED, `lie-${who}`], ends = await Promise.allSettled(names.map(async (name) => [name, await take(addressOf(name))] as const)), here = new Map(ends.flatMap((end) => (end.status === 'fulfilled' ? [end.value] : []))), failed = ends.find((end) => end.status === 'rejected');
-    if (failed !== undefined) { await give([...here.keys()].map(addressOf)); throw failed.reason; }
-    return new Island(here, who);
+    const coming = [...OWN, ...SHARED, `lie-${who}`].map((name) => ({ name, one: take(addressOf(name)) }));
+    try { return new Island(new Map(await Promise.all(coming.map(async ({ name, one }) => [name, await one] as const))), who); }
+    catch (error) { for (const { name, one } of coming) one.then(() => give([addressOf(name)])).catch(() => undefined); throw error; }
   }
   /** Goes for good, with its pictures. */
   async close(): Promise<void> { this.view.destroy({ children: true }); await give([...this.#textures.keys()].map(addressOf)); }
@@ -118,6 +118,8 @@ export class Island {
       this.#dress(patch.plant, hole === undefined ? 'patch-1' : hole.by === 'you' ? 'hole-1' : 'spade-1');
       patch.spoken.visible = id !== chosen && spoken.includes(id);
       patch.ring.visible = rings.includes(id); patch.bare.visible = patch.ring.visible; patch.flies.visible = swarmsAt.includes(id); patch.haze.visible = patch.flies.visible;
+      // That haze lies over the lines of the answer, and the other one under them.
+      const [haze] = patch.flies.children; if (haze !== undefined) haze.visible = answer === null;
       // It lies beside its hole once it is out, and at the end where the lines begin.
       patch.found.clear(); if (hole?.truffle === true && hole.torn !== null && answer === null) truffle(patch.found, 0, 11);
       drawMark(patch.mark, { below: false, open: false, shut: false, marked: false, chosen: chosen === id, searched: false, focused: focused === id, empty: false });

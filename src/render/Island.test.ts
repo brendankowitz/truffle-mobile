@@ -6,14 +6,14 @@ import { Island, type Sight } from './Island';
 import { blockAt } from './layout';
 import { pictures } from './store';
 
-let refused = '';
+let refused = '', slow = '', comes = (): void => undefined;
 class Picture {
   onload: () => void = () => undefined; onerror: (why: Error) => void = () => undefined; crossOrigin = ''; complete = false; width = 300; height = 200; #src = '';
   get src(): string { return this.#src; }
-  set src(url: string) { this.#src = url; queueMicrotask(() => { if (refused !== '' && url.includes(refused)) this.onerror(new Error('no net')); else this.onload(); }); }
+  set src(url: string) { this.#src = url; const done = (): void => { if (refused !== '' && url.includes(refused)) this.onerror(new Error('no net')); else this.onload(); }; if (slow !== '' && url.includes(slow)) comes = done; else queueMicrotask(done); }
 }
 vi.stubGlobal('Image', Picture);
-beforeEach(() => { refused = ''; Assets.reset(); pictures.clear(); });
+beforeEach(() => { refused = ''; slow = ''; Assets.reset(); pictures.clear(); });
 
 const ROOM = { w: 390, h: 844, top: 64, bottom: 200, near: true }, SEEN: Seen = { holes: [], rings: [], flies: [], puffins: null, left: 3, lifting: null, over: false };
 const sight = (part: Partial<Seen>, more: Partial<Sight> = {}): Sight => ({ seen: { ...SEEN, ...part }, gust: false, answer: null, chosen: null, spoken: [], focused: null, ...more });
@@ -59,6 +59,8 @@ it('draws no line to the answer before a field is over, and then one for every t
   draw(); expect(lines()).toBe(0);
   for (const { at } of buriedIn(5, 0)) evening = lift(dig(evening, at), false);
   draw(); expect(seen(evening).over).toBe(true); expect(lines()).toBeGreaterThan(0);
+  // The haze of a swarm would lie over the bow that ends in it.
+  const hazes = (): readonly boolean[] => Array.from({ length: 20 }, (_, id) => named(island, `flies-${String(id)}`).children[0]?.visible === true); expect(hazes()).not.toContain(true); island.draw(sight({ flies: [13] }), 0.1); expect(hazes()).not.toContain(false); draw();
   // Whose smell went out to sea has no flies.
   expect(shown(island, 'flies')).toEqual([...new Set(buriedIn(5, 0).flatMap(({ flies }) => (flies === null ? [] : [flies])))].sort((a, b) => a - b));
 });
@@ -99,5 +101,12 @@ it('gives back all its pictures when it closes, and what came when one of them c
   const island = await make(); expect(pictures.size).toBeGreaterThan(10);
   await island.close(); expect(pictures.size).toBe(0);
   refused = 'cabbage-gust'; await expect(Island.load('mudge')).rejects.toThrow();
-  expect(pictures.size).toBe(0);
+  await vi.waitFor(() => { expect(pictures.size).toBe(0); });
+});
+it('says at once that a picture could not be had, and gives back those that come later', async () => {
+  refused = 'cabbage-gust'; slow = 'cabbage-land'; await expect(Island.load('mudge')).rejects.toThrow('gust');
+  await vi.waitFor(() => { expect(pictures.size).toBe(1); }); comes(); await vi.waitFor(() => { expect(pictures.size).toBe(0); });
+  // Whoever tries again at once shares the picture that is still on its way, and keeps it.
+  await expect(Island.load('mudge')).rejects.toThrow('gust'); refused = ''; const again = Island.load('mudge'); comes(); const island = await again; await vi.waitFor(() => { expect(pictures.size).toBeGreaterThan(10); }); expect(wears(island, 'steam')).toBe(''); island.draw(sight({}), 0.1); expect(wears(island, 'steam')).toBe('cabbage-steam');
+  const { size } = pictures; await new Promise((done) => { setTimeout(done, 20); }); expect(pictures.size).toBe(size); await island.close(); expect(pictures.size).toBe(0);
 });

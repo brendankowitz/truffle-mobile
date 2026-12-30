@@ -7,11 +7,25 @@ import { Animal } from './Animal';
 import { Sheet } from './Parts';
 
 const letters = (text: string): readonly string[] => Array.from(text);
+/** What only goes with the picture before it: a joiner, a mark for how it is drawn, a key around a number or the colour of a skin. */
+const BOUND = /^(?:\u200D|\uFE0E|\uFE0F|\u20E3|\p{Emoji_Modifier})/u, JOINER = '\u200D';
+/** So many letters of a text, and fewer where that would go through a picture that is put together from several. */
+function cut(text: string, most: number): string {
+  const all = letters(text); let end = Math.min(all.length, Math.max(0, most));
+  while (end > 0 && end < all.length && (BOUND.test(all[end] ?? '') || all[end - 1] === JOINER)) end -= 1;
+  return all.slice(0, end).join('');
+}
+/** Where the caret stands once everything is out that nobody sees, and not inside of a picture. */
+function placed(text: string, whole: string, caret: number): number {
+  let at = 0; for (let i = 0; i < caret; i += 1) if (text[i] === whole[at]) at += 1;
+  while (at > 0 && at < whole.length && (BOUND.test(whole.slice(at)) || whole[at - 1] === JOINER)) at += letters(whole.slice(at))[0]?.length ?? 1;
+  return at;
+}
 /** What is typed or pasted ends at the caret. Where the name gets too long, it is cut there, and what stands after it stays. Letters are counted as the rules count them: not as the browser does, and none that nobody sees. */
 function fitted(text: string, caret: number): readonly [text: string, caret: number] {
-  if (letters(visible(text)).length <= NAME_MOST) return [text, caret];
-  const after = visible(text.slice(caret)), before = letters(visible(text.slice(0, caret)).replace(/\s+/gu, ' ').trimStart()).slice(0, Math.max(0, NAME_MOST - letters(after).length)).join('');
-  return [letters(before + after).slice(0, NAME_MOST).join(''), before.length];
+  const whole = visible(text); if (letters(whole).length <= NAME_MOST) return [text, caret];
+  const at = placed(text, whole, caret), after = whole.slice(at), before = cut(whole.slice(0, at).replace(/\s+/gu, ' ').trimStart(), NAME_MOST - letters(after).length);
+  return [cut(before + after, NAME_MOST), before.length];
 }
 
 /** It stands at the top of the screen, as the keyboard of a phone comes up from the bottom. */
