@@ -13,7 +13,7 @@ import { STARS, starsOf, type Star } from '@game/stars';
 import { isPhoto, type Block, type GameState, type Photo } from '@game/state';
 
 export interface Settings { readonly sound: boolean; /** The recorded ones, which are only heard with the sound on. */ readonly music: boolean; readonly voices: boolean; /** The dog waits as long as it takes. */ readonly patient: boolean; readonly large: boolean; readonly calm: boolean }
-// A release drops a run that it cannot read, and leaves a save with a higher number than its own alone. So the number goes up when a run holds something new: 2 for the other companions, 3 for a winter that goes block by block, 4 for a place to each run, 5 for a second place. And when a release that does not know a field would lose it: 6 for the stars, and the animals that come by, 7 for the farm, 8 for what is still to come of an event, and 9 for water that is bought, the hunt of a day and a sign that is painted once.
+// A release drops a run that it cannot read, and leaves a save with a higher number than its own alone. So the number goes up when a run holds something new: 2 for the other companions, 3 for a winter that goes block by block, 4 for a place to each run, 5 for a second place. And when a release that does not know a field would lose it: 6 for the stars, and the animals that come by, 7 for the farm, 8 for what is still to come of an event, 9 for water that is bought, the hunt of a day and a sign that is painted once, and 10 for what people wish for and a companion's own name.
 const VERSION = 10;
 /** What has been done at one place. */
 export interface Feats { readonly bestKg: number; readonly wins: number }
