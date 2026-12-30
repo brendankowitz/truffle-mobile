@@ -69,7 +69,7 @@ export class Island {
       const { x, y } = placeOf(id), ring = this.#sprite('brule'), bare = new Graphics(), plant = this.#sprite('patch-1'), mark = new Graphics(), found = new Graphics(), flies = newSwarm(id);
       ring.scale.set(ring.scale.x * RING.wide);
       for (const [color, width] of [[INK, 5.4], [STRAW, 3]] as const) bare.ellipse(0, 0, RING.w, RING.h).stroke({ color, width });
-      for (const [one, name] of [[ring, 'ring'], [plant, 'plant'], [mark, 'mark'], [flies, 'flies']] as const) one.label = `${name}-${String(id)}`;
+      for (const [one, name] of [[ring, 'ring'], [plant, 'plant'], [mark, 'mark'], [flies, 'flies'], [found, 'found']] as const) one.label = `${name}-${String(id)}`;
       for (const one of [ring, bare, plant, mark, found]) one.position.set(x, y);
       flies.position.set(x, y - CLOUD.up); flies.scale.set(NEAR); floor.addChild(ring, bare); plants.addChild(plant); marks.addChild(mark, found); clouds.addChild(flies);
       this.#patches[id] = { plant, ring, bare, flies, found, mark };
@@ -108,8 +108,8 @@ export class Island {
       const hole = holes.find(({ at }) => at === id);
       this.#dress(patch.plant, hole === undefined ? 'patch-1' : hole.by === 'you' ? 'hole-1' : 'spade-1');
       patch.ring.visible = rings.includes(id); patch.bare.visible = patch.ring.visible; patch.flies.visible = swarmsAt.includes(id);
-      // At the end it lies where the lines begin.
-      patch.found.clear(); if (hole?.truffle === true && answer === null) truffle(patch.found, 0, 11);
+      // It lies beside its hole once it is out, and at the end where the lines begin.
+      patch.found.clear(); if (hole?.truffle === true && hole.torn !== null && answer === null) truffle(patch.found, 0, 11);
       drawMark(patch.mark, { below: false, open: false, shut: false, marked: false, chosen: chosen === id, searched: false, focused: focused === id, empty: false });
     }
     this.#answer(answer ?? [], holes.map(({ at }) => at));

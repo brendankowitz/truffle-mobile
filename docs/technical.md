@@ -445,7 +445,7 @@ Reading the dog is worth 7 to 14 points on average in the same rows. How the fie
 
 **The game that is published has nothing of it**, no picture and no name. `ISLAND=yes npm run dev`, or `build`, puts it in, by changing `src/render/apart.ts` on its way into the page. `tests/lint/apart.test.ts` builds the game both ways and searches it. So nothing outside `src/render/Island.ts` may import `src/game/island.ts` but for types, and what is seen from outside, such as the methods of `Stage`, may not be called after the island.
 
-- **An evening is a seed and the player's digs,** each with whether its truffle tore. The fields, the signs and Ferris's digs all follow from that. So nothing changes by leaving and coming back, and a dig that is saved before Ferris's turn is shown has his turn in it.
+- **An evening is a seed and the player's digs,** each with whether its truffle tore. That is null until the truffle is out, and before that Ferris has no turn, nobody can dig or go on, and nothing is over or told. So whoever leaves while it is being lifted has to lift it again. The fields, the signs and Ferris's digs all follow from that. So nothing changes by leaving and coming back, and a dig that is saved before Ferris's turn is shown has his turn in it.
 - **What is drawn or said comes from `seen`.** It holds the signs and the holes, and never where a truffle lies. `answerOf` tells that once the field is over.
 - **A ring stays in the grass when its truffle is out,** and the flies leave with theirs. If both left, the puffins would hardly add anything.
 - **A torn truffle counts,** and gives a level evening to Ferris. It turns no other.

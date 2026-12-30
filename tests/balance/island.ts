@@ -1,6 +1,6 @@
 /** Players for the island that smells of cabbage. They see what `seen` shows, and nothing else. */
 import { BLOCKS } from '@game/content';
-import { around, basketsOf, blown, dig, fieldOf, goOn, isDone, ISLAND, lookOf, newEvening, seen, sideOf, tear, wonBy, type Baskets, type Buried, type Evening, type Seen } from '@game/island';
+import { around, basketsOf, blown, dig, fieldOf, goOn, isDone, ISLAND, lift, lookOf, newEvening, seen, sideOf, wonBy, type Baskets, type Buried, type Evening, type Seen } from '@game/island';
 import { createRng, mixSeed } from '@game/rng';
 
 const ALL = Array.from({ length: BLOCKS }, (_, at) => at), same = (a: readonly number[], b: readonly number[]): boolean => a.length === b.length && a.every((one, i) => one === b[i]);
@@ -61,8 +61,8 @@ export function evening(who: IslandPlayer, seed: number, tears = 0): Night {
     if (sight.over) { now = goOn(now); continue; }
     let score: (at: number) => number;
     if (who === 'exact') { ways = sight.holes.length === 0 ? waysOf(sight, field) : still(ways, sight); score = (at) => chanceOf(ways, at); } else { const by = SCORES[who === 'learns' ? (field === 0 ? 'hasty' : 'wind') : who]; score = (at) => by(at, sight, field); }
-    const had = basketsOf(now).you; now = dig(now, best(sight, score, roll)); digs += 1;
-    if (basketsOf(now).you > had && roll() * 100 < tears) now = tear(now);
+    now = dig(now, best(sight, score, roll)); digs += 1;
+    if (seen(now).lifting !== null) now = lift(now, roll() * 100 < tears);
   }
   return { ...basketsOf(now), by: wonBy(now) ?? 'level', digs, evening: now };
 }

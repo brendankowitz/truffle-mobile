@@ -1,7 +1,7 @@
 /** What is on the picture of the island: every clue that `seen` gives, and no more than that. Only the pictures from the net are made up. */
 import { Assets, Container, Graphics, Sprite, type Texture } from 'pixi.js';
 import { beforeEach, expect, it, vi } from 'vitest';
-import { answerOf, buriedIn, dig, newEvening, seen, type Evening, type Seen } from '@game/island';
+import { answerOf, buriedIn, dig, lift, newEvening, seen, type Evening, type Seen } from '@game/island';
 import { Island, type Sight } from './Island';
 import { blockAt, placeOf } from './layout';
 import { pictures } from './store';
@@ -15,7 +15,7 @@ class Picture {
 vi.stubGlobal('Image', Picture);
 beforeEach(() => { refused = ''; Assets.reset(); pictures.clear(); });
 
-const ROOM = { w: 390, h: 844, top: 64, bottom: 200, near: true }, SEEN: Seen = { holes: [], rings: [], flies: [], puffins: null, left: 3, over: false };
+const ROOM = { w: 390, h: 844, top: 64, bottom: 200, near: true }, SEEN: Seen = { holes: [], rings: [], flies: [], puffins: null, left: 3, lifting: null, over: false };
 const sight = (part: Partial<Seen>, more: Partial<Sight> = {}): Sight => ({ seen: { ...SEEN, ...part }, gust: false, answer: null, chosen: null, focused: null, ...more });
 const all = (of: Container): readonly Container[] => [of, ...of.children.flatMap((one) => all(one))];
 const named = (island: Island, label: string): Container => { const one = all(island.view).find((each) => each.label === label); if (one === undefined) throw new Error(label); return one; };
@@ -34,6 +34,10 @@ it('shows the rings, the flies, the holes and whose they are, where they are', a
   island.draw(sight({}), 0.1);
   expect([shown(island, 'ring'), shown(island, 'flies'), wears(island, 'plant-4')]).toEqual([[], [], 'cabbage-patch-1']);
 });
+it('lays a truffle beside its hole once it is out, and not while it is being lifted', async () => {
+  const island = await make(), lies = (torn: boolean | null): number => { island.draw(sight({ holes: [{ at: 4, by: 'you', truffle: true, torn }] }), 0.1); const one = named(island, 'found-4'); return one instanceof Graphics ? one.context.instructions.length : -1; };
+  expect(lies(null)).toBe(0); expect(lies(false)).toBeGreaterThan(0); expect(lies(true)).toBeGreaterThan(0);
+});
 it('lets the puffins look where they are said to look, and has none before they come', async () => {
   const island = await make(), look = (puffins: Seen['puffins']): string => { island.draw(sight({ puffins }), 0.1); return wears(island, 'puffins'); };
   expect([look(null), look('left'), look('middle'), look('right')]).toEqual(['', 'cabbage-puffins-left', 'cabbage-puffins-ahead', 'cabbage-puffins-right']);
@@ -48,7 +52,7 @@ it('draws no line to the answer before a field is over, and then one for every t
   let evening: Evening = newEvening(5);
   const draw = (): void => { island.draw({ ...sight({}), seen: seen(evening), answer: answerOf(evening) }, 0.1); };
   draw(); expect(lines()).toBe(0);
-  for (const { at } of buriedIn(5, 0)) evening = dig(evening, at);
+  for (const { at } of buriedIn(5, 0)) evening = lift(dig(evening, at), false);
   draw(); expect(seen(evening).over).toBe(true); expect(lines()).toBeGreaterThan(0);
   // Whose smell went out to sea has no flies.
   expect(shown(island, 'flies')).toEqual([...new Set(buriedIn(5, 0).flatMap(({ flies }) => (flies === null ? [] : [flies])))].sort((a, b) => a - b));

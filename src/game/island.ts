@@ -36,8 +36,8 @@ export function buriedIn(seed: number, field: number): readonly Buried[] {
 }
 
 /** What the player has done, and nothing else. All the rest follows from it and the seed, Ferris's digs too, so that nothing can be had by leaving and coming back. */
-export interface Evening { readonly seed: number; /** For each field that was begun, one dig after the other. */ readonly digs: readonly (readonly { readonly at: number; /** The truffle there tore as it was lifted. */ readonly torn: boolean }[])[] }
-export interface Hole { readonly at: number; readonly by: 'you' | 'ferris'; readonly truffle: boolean; readonly torn: boolean }
+export interface Evening { readonly seed: number; /** For each field that was begun, one dig after the other. */ readonly digs: readonly (readonly { readonly at: number; /** Whether the truffle there tore as it was lifted. Null while it is still being lifted: whoever leaves then comes back to it still in the ground. */ readonly torn: boolean | null }[])[] }
+export interface Hole { readonly at: number; readonly by: 'you' | 'ferris'; readonly truffle: boolean; /** Null while it is still being lifted. */ readonly torn: boolean | null }
 export const newEvening = (seed: number): Evening => ({ seed, digs: [[]] });
 /** The field that is on, from 0. */
 export const fieldOf = ({ digs }: Evening): number => digs.length - 1;
@@ -47,48 +47,58 @@ function ferris(seed: number, field: number, turn: number, holes: readonly Hole[
   const free = Array.from({ length: BLOCKS }, (_, at) => at).filter((at) => holes.every((hole) => hole.at !== at));
   return free[Math.floor(createRng(mixSeed(mixSeed(mixSeed(seed, 977), field), turn)).next() * free.length)] ?? 0;
 }
-interface Stand { readonly holes: readonly Hole[]; readonly left: readonly Buried[]; readonly over: boolean }
-/** How a field stands, with every turn played over again. */
+interface Stand { readonly holes: readonly Hole[]; readonly left: readonly Buried[]; readonly lifting: number | null; readonly over: boolean }
+/** How a field stands, with every turn played over again. While a truffle is being lifted it is not yet Ferris's turn, and nothing is over. */
 function standOf({ seed, digs }: Evening, field: number): Stand {
   const mine = digs[field] ?? [], holes: Hole[] = []; let left = buriedIn(seed, field);
   const open = (at: number, by: Hole['by'], torn: boolean): void => { const truffle = left.some((one) => one.at === at); holes.push({ at, by, truffle, torn: truffle && torn }); left = left.filter((one) => one.at !== at); };
-  for (const [turn, { at, torn }] of mine.entries()) { open(at, 'you', torn); if (left.length > 0) open(ferris(seed, field, turn, holes), 'ferris', false); }
-  return { holes, left, over: left.length === 0 || mine.length >= ISLAND.digs };
+  for (const [turn, { at, torn }] of mine.entries()) {
+    if (torn === null && left.some((one) => one.at === at)) return { holes: [...holes, { at, by: 'you', truffle: true, torn }], left, lifting: at, over: false };
+    open(at, 'you', torn === true); if (left.length > 0) open(ferris(seed, field, turn, holes), 'ferris', false);
+  }
+  return { holes, left, lifting: null, over: left.length === 0 || mine.length >= ISLAND.digs };
 }
 
 /** What there is to be seen on a field. Whatever is drawn or said comes from here, and none of it tells more than the player may know. */
 export interface Seen {
   /** In the order in which they were dug. */ readonly holes: readonly Hole[];
-  /** A ring stays in the grass when its truffle is out. So for each of these a truffle is there, or was. */ readonly rings: readonly number[]; /** They leave with their truffle. */ readonly flies: readonly number[];
+  /** A ring stays in the grass when its truffle is out. So for each of these a truffle is there, or was. */ readonly rings: readonly number[]; /** They leave with their truffle, once it is out. */ readonly flies: readonly number[];
   /** Null where there are none. */ readonly puffins: Side | null;
   /** How many truffles are still in the ground. */ readonly left: number;
+  /** The patch with the truffle that is just being lifted. */ readonly lifting: number | null;
   readonly over: boolean;
 }
 const each = (of: readonly (number | null)[]): readonly number[] => [...new Set(of.filter((at) => at !== null))].sort((a, b) => a - b);
+/** Of a field that is not begun there is nothing to be seen but how much lies there. */
 export function seen(evening: Evening, field = fieldOf(evening)): Seen {
-  const { holes, left, over } = standOf(evening, field);
-  return { holes, rings: each(buriedIn(evening.seed, field).map(({ ring }) => ring)), flies: each(left.map(({ flies }) => flies)), puffins: field >= ISLAND.puffins ? lookOf(left) : null, left: left.length, over };
+  if (evening.digs[field] === undefined) return { holes: [], rings: [], flies: [], puffins: null, left: ISLAND.truffles, lifting: null, over: false };
+  const { holes, left, lifting, over } = standOf(evening, field);
+  return { holes, rings: each(buriedIn(evening.seed, field).map(({ ring }) => ring)), flies: each(left.map(({ flies }) => flies)), puffins: field >= ISLAND.puffins ? lookOf(left) : null, left: left.length, lifting, over };
 }
 /** Where everything lay and what spoke for it, once the field is over. Null before that. */
 export const answerOf = (evening: Evening, field = fieldOf(evening)): readonly Buried[] | null => (standOf(evening, field).over ? buriedIn(evening.seed, field) : null);
 
 const withDigs = (evening: Evening, mine: Evening['digs'][number]): Evening => ({ ...evening, digs: [...evening.digs.slice(0, -1), mine] });
-export const canDig = (evening: Evening, at: number): boolean => { const { holes, over } = standOf(evening, fieldOf(evening)); return !over && Number.isInteger(at) && at >= 0 && at < BLOCKS && holes.every((hole) => hole.at !== at); };
-/** Digs, and Ferris digs after it. A patch that cannot be dug changes nothing. */
-export const dig = (evening: Evening, at: number): Evening => (canDig(evening, at) ? withDigs(evening, [...evening.digs.at(-1) ?? [], { at, torn: false }]) : evening);
-/** The truffle that was dug up last has torn. It counts all the same, and only decides an evening that would be level. */
-export function tear(evening: Evening): Evening {
+export const canDig = (evening: Evening, at: number): boolean => { const { holes, lifting, over } = standOf(evening, fieldOf(evening)); return !over && lifting === null && Number.isInteger(at) && at >= 0 && at < BLOCKS && holes.every((hole) => hole.at !== at); };
+/** Digs. Where there is nothing, Ferris digs after it, and where there is a truffle it has to be lifted first. A patch that cannot be dug changes nothing. */
+export function dig(evening: Evening, at: number): Evening {
+  if (!canDig(evening, at)) return evening;
+  const lies = standOf(evening, fieldOf(evening)).left.some((one) => one.at === at);
+  return withDigs(evening, [...evening.digs.at(-1) ?? [], { at, torn: lies ? null : false }]);
+}
+/** The truffle that is being lifted is out, whole or torn, and Ferris digs. A torn one counts all the same, and only decides an evening that would be level. */
+export function lift(evening: Evening, torn: boolean): Evening {
   const mine = evening.digs.at(-1) ?? [], last = mine.at(-1);
-  if (last === undefined || !standOf(evening, fieldOf(evening)).holes.some(({ at, truffle, torn }) => at === last.at && truffle && !torn)) return evening;
-  return withDigs(evening, [...mine.slice(0, -1), { ...last, torn: true }]);
+  return last === undefined || standOf(evening, fieldOf(evening)).lifting === null ? evening : withDigs(evening, [...mine.slice(0, -1), { ...last, torn }]);
 }
 /** On to the next field, once this one is over. */
 export const goOn = (evening: Evening): Evening => (seen(evening).over && evening.digs.length < ISLAND.fields ? { ...evening, digs: [...evening.digs, []] } : evening);
 
+/** What is out of the ground. */
 export interface Baskets { readonly you: number; readonly ferris: number; /** How many of yours are torn. */ readonly torn: number }
 export function basketsOf(evening: Evening): Baskets {
-  const holes = evening.digs.flatMap((_, field) => standOf(evening, field).holes).filter(({ truffle }) => truffle);
-  return { you: holes.filter(({ by }) => by === 'you').length, ferris: holes.filter(({ by }) => by === 'ferris').length, torn: holes.filter(({ torn }) => torn).length };
+  const holes = evening.digs.flatMap((_, field) => standOf(evening, field).holes).filter(({ truffle, torn }) => truffle && torn !== null);
+  return { you: holes.filter(({ by }) => by === 'you').length, ferris: holes.filter(({ by }) => by === 'ferris').length, torn: holes.filter(({ torn }) => torn === true).length };
 }
 export const isDone = (evening: Evening): boolean => evening.digs.length >= ISLAND.fields && seen(evening).over;
 /** Whose evening it was, or null while it goes on. Where both have as many, a torn one of yours gives it to Ferris. */

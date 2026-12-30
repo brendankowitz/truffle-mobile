@@ -1,19 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { ACROSS, BLOCKS } from './content';
-import { answerOf, around, basketsOf, blown, buriedIn, canDig, dig, fieldOf, goOn, isDone, ISLAND, lookOf, newEvening, NOWHERE, putAway, seen, sideOf, tear, wasThere, wonBy, type Evening } from './island';
+import { answerOf, around, basketsOf, blown, buriedIn, canDig, dig, fieldOf, goOn, isDone, ISLAND, lift, lookOf, newEvening, NOWHERE, putAway, seen, sideOf, wasThere, wonBy, type Evening } from './island';
 
 const SEEDS = Array.from({ length: 200 }, (_, i) => i * 977 + 3), ALL = Array.from({ length: BLOCKS }, (_, at) => at);
 const copy = <T>(of: T): T => JSON.parse(JSON.stringify(of)) as T;
 /** A patch without a hole: one with a truffle, or one without. */
 const pick = (evening: Evening, truffle: boolean): number | undefined => { const field = fieldOf(evening), lies = buriedIn(evening.seed, field).map(({ at }) => at); return ALL.find((at) => canDig(evening, at) && lies.includes(at) === truffle); };
+/** Digs, and lifts whole what is there. */
+const takes = (evening: Evening, at: number, torn = false): Evening => lift(dig(evening, at), torn);
 /** A whole evening in which the first digs of each field find something, as far as Ferris leaves them, and the others do not. */
 function plays(seed: number, finds: readonly number[], tears = false): Evening {
   let evening = newEvening(seed);
   for (let guard = 0; !isDone(evening) && guard < 40; guard += 1) {
     if (seen(evening).over) { evening = goOn(evening); continue; }
-    const before = basketsOf(evening).you, field = fieldOf(evening), had = seen(evening).holes.filter(({ by, truffle }) => by === 'you' && truffle).length;
-    evening = dig(evening, pick(evening, had < (finds[field] ?? 0)) ?? pick(evening, true) ?? 0);
-    if (tears && basketsOf(evening).you > before) evening = tear(evening);
+    const field = fieldOf(evening), had = seen(evening).holes.filter(({ by, truffle }) => by === 'you' && truffle).length;
+    evening = takes(evening, pick(evening, had < (finds[field] ?? 0)) ?? pick(evening, true) ?? 0, tears);
   }
   expect(isDone(evening)).toBe(true); return evening;
 }
@@ -41,11 +42,12 @@ describe('the signs', () => {
   });
   it('go with their truffle, but for the ring, which stays in the grass', () => {
     for (const seed of SEEDS) {
-      const evening = dig(newEvening(seed), pick(newEvening(seed), true) ?? 0), now = seen(evening), gone = now.holes.filter(({ truffle }) => truffle).map(({ at }) => at), left = buriedIn(seed, 0).filter(({ at }) => !gone.includes(at));
+      const evening = takes(newEvening(seed), pick(newEvening(seed), true) ?? 0), now = seen(evening), gone = now.holes.filter(({ truffle }) => truffle).map(({ at }) => at), left = buriedIn(seed, 0).filter(({ at }) => !gone.includes(at));
       expect(now.rings).toEqual(seen(newEvening(seed)).rings); expect(now.flies).toEqual([...new Set(left.flatMap(({ flies }) => (flies === null ? [] : [flies])))].sort((a, b) => a - b)); expect(now.left).toBe(left.length);
     }
   });
-  it('are all that is shown before the field is over', () => { const evening = newEvening(3); expect(answerOf(evening)).toBeNull(); expect(Object.keys(seen(evening)).sort()).toEqual(['flies', 'holes', 'left', 'over', 'puffins', 'rings']); expect(answerOf(plays(3, [3, 3, 3]), 0)).toEqual(buriedIn(3, 0)); });
+  it('are not to be had of a field that is not begun', () => { for (const seed of SEEDS) for (const field of [1, 2, 3, -1]) { expect(seen(newEvening(seed), field)).toMatchObject({ holes: [], rings: [], flies: [], puffins: null, over: false }); expect(answerOf(newEvening(seed), field)).toBeNull(); } });
+  it('are all that is shown before the field is over', () => { const evening = newEvening(3); expect(answerOf(evening)).toBeNull(); expect(Object.keys(seen(evening)).sort()).toEqual(['flies', 'holes', 'left', 'lifting', 'over', 'puffins', 'rings']); expect(answerOf(plays(3, [3, 3, 3]), 0)).toEqual(buriedIn(3, 0)); });
 });
 
 describe('a turn', () => {
@@ -63,18 +65,42 @@ describe('a turn', () => {
   it('goes on after a reload at the same dig, with the same holes, and Ferris digs as he would have', () => {
     for (const seed of SEEDS) {
       let there = newEvening(seed), back = newEvening(seed);
-      for (let guard = 0; !isDone(there) && guard < 40; guard += 1) { const step = (one: Evening): Evening => (seen(one).over ? goOn(one) : dig(one, pick(one, guard % 3 === 0) ?? pick(one, true) ?? 0)); there = step(there); back = copy(step(back)); expect(seen(back)).toEqual(seen(there)); expect(wonBy(back)).toBe(wonBy(there)); }
+      for (let guard = 0; !isDone(there) && guard < 80; guard += 1) { const step = (one: Evening): Evening => (seen(one).over ? goOn(one) : seen(one).lifting !== null ? lift(one, guard % 2 === 0) : dig(one, pick(one, guard % 3 === 0) ?? pick(one, true) ?? 0)); there = step(there); back = copy(step(back)); expect(seen(back)).toEqual(seen(there)); expect(wonBy(back)).toBe(wonBy(there)); }
     }
   });
   it('keeps nothing but the seed and the digs, and changes no evening that was handed in', () => {
-    const evening = newEvening(3), was = copy(evening), next = tear(dig(evening, pick(evening, true) ?? 0)); expect(evening).toEqual(was); expect(Object.keys(next)).toEqual(['seed', 'digs']); expect(next.digs).toEqual([[{ at: pick(evening, true), torn: true }]]);
+    const evening = newEvening(3), was = copy(evening), next = takes(evening, pick(evening, true) ?? 0, true); expect(evening).toEqual(was); expect(Object.keys(next)).toEqual(['seed', 'digs']); expect(next.digs).toEqual([[{ at: pick(evening, true), torn: true }]]);
+  });
+});
+
+describe('a truffle that is being lifted', () => {
+  it('is still in the ground: no turn for Ferris, no dig, no way on, and it is in no basket', () => {
+    for (const seed of SEEDS) {
+      const before = newEvening(seed), at = pick(before, true) ?? 0, on = dig(before, at), now = seen(on), was = seen(before);
+      expect(now).toEqual({ ...was, holes: [{ at, by: 'you', truffle: true, torn: null }], lifting: at }); expect(basketsOf(on)).toEqual({ you: 0, ferris: 0, torn: 0 });
+      for (const other of ALL) expect(dig(on, other)).toBe(on);
+      expect(goOn(on)).toBe(on); expect(seen(lift(on, false)).holes.map(({ by }) => by)).toEqual(['you', 'ferris']); expect(seen(lift(on, false)).lifting).toBeNull();
+    }
+  });
+  it('has to be lifted again by whoever left, and nothing is told before that, not even at the last dig of all', () => {
+    let ends = 0;
+    for (const seed of SEEDS) {
+      // Nothing is found until the last dig of the last field.
+      let evening = newEvening(seed); while (fieldOf(evening) < ISLAND.fields - 1 || (evening.digs.at(-1)?.length ?? 0) < ISLAND.digs - 1) { if (seen(evening).over) { if (fieldOf(evening) === ISLAND.fields - 1) break; evening = goOn(evening); } else evening = dig(evening, pick(evening, false) ?? 0); }
+      if (seen(evening).over) continue;
+      ends += 1; const on = copy(dig(evening, pick(evening, true) ?? 0)), kept = { ...NOWHERE, evening: on };
+      expect([seen(on).over, isDone(on), wonBy(on), answerOf(on)]).toEqual([false, false, null, null]); expect(putAway(kept)).toBe(kept);
+      const torn = lift(on, true), whole = lift(on, false); expect([isDone(torn), isDone(whole), basketsOf(torn).torn, basketsOf(whole).torn]).toEqual([true, true, 1, 0]); expect(wonBy(whole)).not.toBeNull(); expect(answerOf(whole)).not.toBeNull();
+      expect(seen(torn).holes.map(({ at }) => at)).toEqual(seen(whole).holes.map(({ at }) => at));
+    }
+    expect(ends).toBeGreaterThan(50);
   });
 });
 
 describe('the baskets', () => {
-  it('count a torn truffle, and only the last dig can tear, and only once, where something was found', () => {
-    const found = dig(newEvening(3), pick(newEvening(3), true) ?? 0), torn = tear(found); expect(basketsOf(torn)).toEqual({ ...basketsOf(found), torn: 1 }); expect(tear(torn)).toBe(torn);
-    const empty = dig(newEvening(3), pick(newEvening(3), false) ?? 0); expect(tear(empty)).toBe(empty); expect(tear(newEvening(3))).toEqual(newEvening(3));
+  it('count a torn truffle, and what is out stays as it came out', () => {
+    const found = dig(newEvening(3), pick(newEvening(3), true) ?? 0), torn = lift(found, true); expect(basketsOf(torn)).toEqual({ ...basketsOf(lift(found, false)), torn: 1 }); expect(lift(torn, false)).toBe(torn);
+    const empty = dig(newEvening(3), pick(newEvening(3), false) ?? 0); expect(empty.digs).toEqual([[{ at: pick(newEvening(3), false), torn: false }]]); expect(lift(empty, true)).toBe(empty); const none = newEvening(3); expect(lift(none, true)).toBe(none);
   });
   it('have a torn truffle turn a level evening, and no other', () => {
     const ways = new Set<string>();
@@ -95,5 +121,5 @@ it('keeps the page and the picture for whoever was there, whoever won, and the b
 // What somebody has begun has to go on as it was after an update. If these figures change, evenings that were saved have to begin again.
 it('is the same field for the same seed', () => {
   expect([0, 1, 2].map((field) => buriedIn(3, field).map(({ at, ring, flies }) => [at, ring, flies]))).toEqual([[[8, 12, 4], [6, 6, 2], [15, 19, 11]], [[5, 9, 1], [8, 9, 4], [11, 11, 7]], [[0, 0, null], [16, 12, 8], [19, 15, 15]]]);
-  expect(seen(dig(dig(newEvening(3), 9), 14)).holes.map(({ at, by }) => [at, by])).toEqual([[9, 'you'], [17, 'ferris'], [14, 'you'], [1, 'ferris']]);
+  expect(seen(takes(takes(newEvening(3), 9), 14)).holes.map(({ at, by }) => [at, by])).toEqual([[9, 'you'], [17, 'ferris'], [14, 'you'], [1, 'ferris']]);
 });

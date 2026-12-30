@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { buriedIn, dig, fieldOf, goOn, isDone, newEvening, seen } from '@game/island';
+import { buriedIn, dig, fieldOf, goOn, isDone, lift, newEvening, seen } from '@game/island';
 import { chanceOf, evening, still, waysOf, type IslandPlayer, type Way } from './island';
 
 const share = (who: IslandPlayer, tears = 0, many = 4_000): { readonly won: number; readonly lost: number; readonly finds: number } => {
@@ -22,7 +22,7 @@ it('lets nobody go wrong who only believes the signs: what is so is never ruled 
       const sight = seen(now), field = fieldOf(now); if (sight.over) { now = goOn(now); continue; }
       ways = sight.holes.length === 0 ? waysOf(sight, field) : still(ways, sight);
       const lies = buriedIn(seed, field).map(({ at }) => at).sort((a, b) => a - b).join(); expect(ways.some((way) => way.lies.map(({ at }) => at).sort((a, b) => a - b).join() === lies), `${seed}, field ${field}`).toBe(true);
-      const sure = Array.from({ length: 20 }, (_, at) => at).filter((at) => sight.holes.every((hole) => hole.at !== at)).sort((a, b) => chanceOf(ways, b) - chanceOf(ways, a)); now = dig(now, sure[0] ?? 0);
+      const sure = Array.from({ length: 20 }, (_, at) => at).filter((at) => sight.holes.every((hole) => hole.at !== at)).sort((a, b) => chanceOf(ways, b) - chanceOf(ways, a)); now = lift(dig(now, sure[0] ?? 0), false);
     }
   }
 }, 120_000);
