@@ -32,3 +32,7 @@ it('has the words of the evening in that piece, and not in the game that everybo
   const first = scripts(release.files).map(read).join('\n'), piece = scripts(release.places?.['cabbage'] ?? {}).map(read).join('\n');
   expect(LINES.length).toBeGreaterThan(50); expect(LINES.filter((line) => first.includes(line))).toEqual([]); expect(LINES.filter((line) => !piece.includes(line))).toEqual([]);
 });
+it('fetches no piece of the program ahead by a `<link>`, only styles: see `modulePreload` in vite.config.ts', () => {
+  const ahead = scripts({ ...release.files, ...release.places?.['cabbage'] }).flatMap((file) => [...read(file).matchAll(/m\.f=\[([^\]]*)\]/g)]).flatMap(([, list = '']) => list.split(',').filter((one) => one !== ''));
+  expect(ahead.filter((one) => !one.endsWith('.css"'))).toEqual([]); expect(ahead).toContainEqual(expect.stringMatching(/island-[^/]*\.css"$/));
+});

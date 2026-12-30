@@ -16,9 +16,10 @@ test('says so when the styles do not arrive though the game does, and can be tri
   await expect(page.getByTestId('start')).toBeInViewport();
   await expect(failed).toBeHidden();
 });
-for (const [how, why] of [['drop', 'the net fails'], ['gone', 'there is no such file']] as const) test(`opens after a start at which ${why} for the piece of the program that draws`, async ({ page }) => {
-  // The first piece is there, or nothing of the game could say what is wrong.
-  const site = await serve('dist'), later = /assets\/(?!index-)[^/]*\.js/, told = listen(page, later); site.lacks = { what: later, how };
+/** All that is fetched after the first piece, or nothing of the game could say what is wrong. And only what the second one asks for itself, once that is there. */
+const PIECES = [['the pieces of the program that draw', /assets\/(?!index-)[^/]*\.js/], ['what those ask for themselves', /assets\/(?!index-|Stage-)[^/]*\.js/]] as const;
+for (const [which, what] of PIECES) for (const [how, why] of [['drop', 'the net fails'], ['gone', 'there is no such file']] as const) test(`opens after a start at which ${why} for ${which}`, async ({ page }) => {
+  const site = await serve('dist'), told = listen(page, /assets\/(?!index-)[^/]*\.js/); site.lacks = { what, how };
   try {
     await page.goto(site.url); const again = page.getByRole('button', { name: 'Try again' }), start = page.getByTestId('start'); await expect(page.getByRole('heading', { name: 'The game could not start' })).toBeVisible(); site.lacks = null;
     // The first try asks again from the same page, which not every browser does, and the second begins it anew.
