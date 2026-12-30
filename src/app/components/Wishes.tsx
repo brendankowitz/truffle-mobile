@@ -1,7 +1,7 @@
 /** What people would like: a small tag over the land, and a sheet with the two that are open. Nothing here has to be done, so nothing here calls out. */
 import type { ReactElement } from 'react';
 import type { GameState, Wish } from '@game/state';
-import { haveOf, isSure, RULES } from '@game/wishes';
+import { haveOf, isMet, isSure, RULES } from '@game/wishes';
 import { nameOf, PERCH } from '@render/layout';
 import { urlOf } from '@render/urls';
 import { PEOPLE } from '../../story/people';
@@ -15,7 +15,7 @@ interface Props { readonly game: Game; readonly state: GameState }
 const HIGH = 60;
 /** What the tag says of the two: the one that has come furthest, or how many there are. */
 function nearest(state: GameState): string {
-  const { open } = state.wishes, ready = open.filter((wish) => isSure(state, wish)).length;
+  const { open } = state.wishes, ready = open.filter((wish) => isMet(state, wish)).length;
   if (ready > 0) return `${String(ready)} done`;
   const [best] = open.map((wish) => ({ have: haveOf(state, wish), of: RULES[wish.id].of })).filter(({ have, of }) => have > 0 && of > 1).sort((a, b) => b.have / b.of - a.have / a.of);
   return best === undefined ? `${String(open.length)} open` : `${String(best.have)} of ${String(best.of)}`;
@@ -37,8 +37,8 @@ export function WishSheet({ game, state }: Props): ReactElement {
   );
 }
 function One({ game, state, wish }: Props & { readonly wish: Wish }): ReactElement {
-  const { who, of } = RULES[wish.id], { said, asks } = WISH_WORDS[wish.id], brings = bringsOf(wish.id, state.water !== null, state.reputation >= 10), have = haveOf(state, wish), sure = isSure(state, wish), dog = state.dog?.name ?? 'mudge';
-  const far = sure ? 'Done. The thanks come as the season ends.' : wish.id === 'named' && state.ferris !== null ? `This winter it is block ${nameOf(state.ferris)}.` : of > 1 && have > 0 ? `${String(have)} of ${String(of)} so far.` : '';
+  const { who, of } = RULES[wish.id], { said, asks } = WISH_WORDS[wish.id], brings = bringsOf(wish.id, state.water !== null, state.reputation >= 10), have = haveOf(state, wish), dog = state.dog?.name ?? 'mudge';
+  const far = isMet(state, wish) ? `${isSure(state, wish) ? 'Done.' : 'Done, as long as those trees stay.'} The thanks come as the season ends.` : wish.id === 'named' && state.ferris !== null ? `This winter it is block ${nameOf(state.ferris)}.` : of > 1 && have > 0 ? `${String(have)} of ${String(of)} so far.` : '';
   return (
     <section className="wish" data-testid={`wish-${wish.id}`}>
       {who === 'dog' ? <span className="animal"><Animal who={dog} still={game.calm} /></span> : who === 'mags' ? <Picture name="icon-book" /> : <span className="face small" aria-hidden="true"><img src={urlOf(`face-${who}-look`)} alt="" draggable={false} /></span>}

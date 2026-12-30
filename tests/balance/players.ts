@@ -60,7 +60,7 @@ export function play(seed: number, habits: Habits, until: (state: GameState) => 
     return looks.sort((a, b) => Number(a.last) - Number(b.last) || b.score - a.score)[0]?.id;
   };
   if (habits.stories === 'none') state.seen.push(...STORY_IDS);
-  if (habits.wishes === 'none') state.wishes = { open: [], done: [...WISH_IDS], half: false };
+  if (habits.wishes === 'none') state.wishes = { open: [], done: [...WISH_IDS], gone: [], half: false };
   for (let guard = 0; state.phase !== 'over' && !until(state) && guard < 2000; guard += 1) {
     if (state.phase === 'event' && state.event !== null) {
       const { step } = state.event;

@@ -23,7 +23,7 @@ function digest(numbers: readonly number[]): number {
 function run(seed: number, way: 'mudge' | 'hire', from: 'bought' | 'card' | 'carried'): number[] {
   const state: GameState = newGame(seed, { cash: 0, reputation: 0, mudge: from === 'carried' }), dice = createRng(seed), seen: number[] = [];
   // They have a test of their own, and nobody here grants one on purpose.
-  state.wishes = { open: [], done: [...WISH_IDS], half: false };
+  state.wishes = { open: [], done: [...WISH_IDS], gone: [], half: false };
   for (let guard = 0; state.phase !== 'over' && guard < 2_000; guard += 1) {
     const { phase, season } = state;
     if (phase === 'event') apply(state, state.event?.step === 'ask' ? { type: 'answer', choice: 2 } : state.event?.step === 'told' ? { type: 'guess', label: 'true' } : { type: 'goOn' });

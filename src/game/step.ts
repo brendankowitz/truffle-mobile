@@ -111,12 +111,13 @@ function doJob(state: GameState, job: JobId, ids: readonly number[], tree: Tree,
     else if (job === 'roots') readRoots(state, block.id);
     else if (job === 'tend') block.tended = true;
     else if (job === 'traps') { block.mating += Math.sign(50 - block.mating) * Math.min(10, Math.abs(50 - block.mating)); if (block.known.mating !== null) block.known.mating = { value: Math.round(block.mating), at }; }
-    else uproot(block);
+    else uproot(block, at);
   }
   if (job === 'lime' || job === 'top') heed(state, 'lime', Math.min(5, state.blocks.filter(({ limed }) => limed).length));
   if (job === 'clear') leaveBare(state);
 }
-function uproot(block: Block): void { block.tree = null; block.stock = null; block.planted = null; block.roots = 0; block.unsoured = 0; block.room = 0; block.rival = 0; block.brule = false; block.flies = false; block.hurt = 0; block.last = null; block.known.roots = null; block.known.rival = null; block.known.mating = null; }
+/** Takes out the trees, and what is known of them. What was found there this winter is still told until the winter is over. */
+function uproot(block: Block, season: number): void { block.tree = null; block.stock = null; block.planted = null; block.roots = 0; block.unsoured = 0; block.room = 0; block.rival = 0; block.brule = false; block.flies = false; block.hurt = 0; if (block.last?.at !== season) block.last = null; block.known.roots = null; block.known.rival = null; block.known.mating = null; }
 
 /** The weather of a season. In winter it is seen at once, and otherwise only when the season is over. */
 function weather(state: GameState): Sky {
@@ -176,6 +177,7 @@ function nextSeason(state: GameState): void {
 }
 function open(state: GameState): void {
   const opens = seasonOf(state.season) === 'winter';
+  for (const block of state.blocks) if (block.last !== null && (block.planted === null || block.last.at <= block.planted)) block.last = null;
   state.season += 1; state.news = []; state.phase = 'work'; state.labour = LABOUR + state.perks.labour; state.worked = 0; state.tours = 0; state.hunted = []; state.sold = false; state.start = null; state.ferris = null; state.luck = 1;
   if (state.dog !== null) { state.dog.lessons = 0; state.dog.played = false; }
   if (opens) { state.years.push({ year: yearOf(state.season), kg: 0, income: 0, costs: 0, borrowed: 0, repaid: 0, cash: state.cash }); for (const block of state.blocks) { block.topped = 0; block.tended = false; } openSpring(state); }
@@ -294,7 +296,7 @@ export function apply(state: GameState, command: Command): void {
       event.outcome = answer(state, command.choice); event.choice = command.choice; event.step = 'told';
       // Passing it off sells it as the real thing. Found out, it earns nothing, and it leaves the basket so that the market sheet shows only what is sold.
       if (event.id === 'wrong' && command.choice === 2 && state.crop !== null) { if (event.outcome !== 'caught') state.crop.black += state.crop.rival; state.crop.rival = 0; }
-      if (event.id === 'wrong' && command.choice === 1) { for (const block of state.blocks) if (block.rival > 20) uproot(block); leaveBare(state); }
+      if (event.id === 'wrong' && command.choice === 1) { for (const block of state.blocks) if (block.rival > 20) uproot(block, state.season); leaveBare(state); }
       return;
     }
     case 'guess': {

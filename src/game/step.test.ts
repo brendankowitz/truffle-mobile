@@ -684,7 +684,7 @@ describe('what a block tells of its last hunt', () => {
     apply(state, { type: 'hunted', result: { found: 0, of: 1, quality: 0 } });
     expect(lastOf(state)).toEqual({ at: state.season, kg: 0, way: 'hire' });
   });
-  it('makes way for the next winter’s, and goes with the trees', () => {
+  it('makes way for the next winter’s, and goes with the trees once this one is over', () => {
     const state = ready('work');
     hunt(state, 0);
     state.season += 4; state.hunted = []; state.labour = 6; state.crop = null;
@@ -692,9 +692,11 @@ describe('what a block tells of its last hunt', () => {
     expect(lastOf(state)).toMatchObject({ at: state.season, way: 'rake' });
     state.cash = 50_000; state.labour = 6; state.phase = 'work';
     apply(state, { type: 'job', job: 'clear', blocks: [0] });
-    expect([state.blocks[0]?.tree, lastOf(state)]).toEqual([null, null]);
+    expect([state.blocks[0]?.tree, lastOf(state)]).toMatchObject([null, { at: state.season, way: 'rake' }]);
     apply(state, { type: 'job', job: 'plant', blocks: [0], tree: 'hazel', stock: 'certified' });
-    expect([state.blocks[0]?.tree, lastOf(state)]).toEqual(['hazel', null]);
+    expect([state.blocks[0]?.tree, lastOf(state)]).toMatchObject(['hazel', { at: state.season, way: 'rake' }]);
+    apply(state, { type: 'end' }); apply(state, { type: 'card', pick: 0 }); expect([state.season % 4, state.blocks[0]?.tree, lastOf(state)]).toEqual([0, 'hazel', null]);
+    const older = ready('work'); hunt(older, 0); older.season += 2; older.hunted = []; older.crop = null; older.labour = 6; older.phase = 'work'; apply(older, { type: 'job', job: 'clear', blocks: [0] }); expect([older.blocks[0]?.tree, lastOf(older)]).toEqual([null, null]);
   });
 });
 

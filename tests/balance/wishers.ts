@@ -3,11 +3,11 @@ import { seasonOf, type WishId } from '@game/content';
 import { expectedPh } from '@game/ground';
 import type { Block, GameState, Way } from '@game/state';
 import { apply, canHunt, fits } from '@game/step';
-import { isSure } from '@game/wishes';
+import { isMet } from '@game/wishes';
 import { kindOf } from './bay';
 
 /** What is done is not done again, although it stays open until the season ends. */
-const open = (state: GameState, id: WishId): boolean => state.wishes.open.some((wish) => wish.id === id && !isSure(state, wish));
+const open = (state: GameState, id: WishId): boolean => state.wishes.open.some((wish) => wish.id === id && !isMet(state, wish));
 /** The tests and the lime that people ask for. They are for `spare` in the habits: done first, they take the labour from liming and planting, and cost about one win in a hundred. Trevor's work in town needs no line, as whoever has labour left goes there. */
 export function tries(state: GameState): void {
   // Nobody spends the last of the money on it.

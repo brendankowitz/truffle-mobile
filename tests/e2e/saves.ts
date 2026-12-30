@@ -21,7 +21,7 @@ type Stop = (state: GameState) => boolean;
 /** Plays one orchard until the moment that is looked for, or gives up on it. */
 function play(seed: number, habits: Habits, stop: Stop): GameState | null {
   const state = newGame(seed), now = (): GameState['phase'] => state.phase;
-  if (habits.wishes === 'none') state.wishes = { open: [], done: [...WISH_IDS], half: false };
+  if (habits.wishes === 'none') state.wishes = { open: [], done: [...WISH_IDS], gone: [], half: false };
   const all = (job: JobId): void => {
     const blocks = state.blocks.filter((block) => fits(state, job, block)).map(({ id }) => id);
     while (blocks.length > 0) { const bill = billOf(state, job, blocks.length); if (bill.labour <= state.labour && bill.cash <= state.cash) break; blocks.pop(); }
