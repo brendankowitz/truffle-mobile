@@ -11,7 +11,7 @@ from press import _emission, _linear
 from mathutils import Matrix
 
 SIZE, OX, OY, HEADINGS = 104, 52, 66, 16
-POSES = {'trot': 6, 'sniff': 6, 'sit': 2, 'dig': 2}   # how many frames each has
+POSES = {'trot': 6, 'sniff': 6, 'sit': 2, 'dig': 2, 'lie': 1}   # how many frames each has
 
 V = lambda *p: np.array(p, np.float64)
 WHITE, BLACK = '#f6ecda', '#3b2b28'
@@ -160,6 +160,9 @@ def stance(who, name, i):
     if name == 'dig':
         low = c['head'] * .9 + .04; s['chest'][2] = max(c['r'][0] + .012, cz - .085); s['hip'][2] += .02; s['skull'] = s['chest'] + V(nx + .035, 0, .02); s['skull'][2] = max(low, s['skull'][2]); s['nod'] = -.42; s['tilt'] = .08 * w
         s['legs'] = [.75 if i else -.1, -.1 if i else .75, -.1, -.1]; s['lift'] = [.05 if i else 0, 0 if i else .05, 0, 0]; s['tail'] = (1.15, .6 * w); s['ears'] = .15
+    if name == 'lie':
+        # On its belly, with the paws in front of it and the head up: it rests, and is well.
+        rc, _, rh = c['r']; s['hip'][2], s['chest'][2] = rh * .96, rc * 1.0; s['skull'] = s['chest'] + V(nx * .95, 0, nz * .86); s['reach'] = [.10, .10, .05, .05]; s['tail'] = (0, .7); s['nod'] = .12 if who != 'dachshund' else .34   # or the dark brow hides its eyes
     if who in SOFT and s['nod'] < 0:
         # A long snout touches the ground, but doesn't go into it.
         snout, r1 = SOFT[who]; s['skull'][2] = max(s['skull'][2], .004 - c['head'] * (math.sin(s['nod']) * (.72 + snout + r1 * .6) + math.cos(s['nod']) * (c['muzzle'][3] - .04 - r1)))
@@ -181,7 +184,7 @@ def animal(who, s, fine=.008, camera=None):
             side = math.copysign(1, y); foot = V(hip[0] + rh * .95 + .035, y + side * .050, paw * .8); knee = V(hip[0] + rh * .30, y + side * .035, hip[2] * .98)
             solids += [egg(knee - V(.012, 0, .015), (rh * .80, rh * .52, rh * .82), k=.02, tag=2 + i), limb(knee - V(0, -side * .01, hip[2] * .6), foot, T * 1.05, T, tag=2 + i, k=.02)]
         else:
-            top = o + V(.012 if not back else -.015, y, -.03); length = top[2] - paw * .8; foot = V(top[0] + length * math.sin(a) + (.02 if s['sit'] else 0), y, paw * .8 + up); knee = (top + foot) / 2 + V((.018 if not back else -.028) + .03 * up / .035 * (1 if not back else .3), 0, .01)
+            top = o + V(.012 if not back else -.015, y, -.03); length = top[2] - paw * .8; foot = V(top[0] + length * math.sin(a) + (.02 if s['sit'] else 0) + s.get('reach', (0,) * 4)[i], y, paw * .8 + up); knee = (top + foot) / 2 + V((.018 if not back else -.028) + .03 * up / .035 * (1 if not back else .3), 0, .01)
             solids += [limb(top, knee, T * (1.35 if back else 1.2), T * 1.02, tag=2 + i, k=.025), limb(knee, foot, T * 1.02, T * .95, tag=2 + i, k=.02)]
             if back: solids.append(egg(top + V(.012, 0, .0), (rh * .62, rh * .42, rh * .78), k=.03, tag=2 + i))
         feet.append((foot + V(.016, 0, 0), paw)); solids.append(egg(foot + V(.016, 0, 0), (paw * 1.45, paw * 1.08, paw * .80), k=.012, tag=2 + i))
@@ -203,6 +206,7 @@ def animal(who, s, fine=.008, camera=None):
     # ---- tail
     lift, wag = s['tail']; root = hip - spine[0] * rh * .80 + V(0, 0, rh * .42); T = c['tail']
     lift = {'beagle': lift * .55 + .95, 'cavalier': lift * .8 + .02, 'dachshund': lift * .7 - .02, 'mudge': lift * .75 + .10, 'biscotti': lift * .6 + .45}[who]; bend = {'beagle': -.5, 'cavalier': -.6, 'dachshund': .7, 'mudge': .9, 'biscotti': 1.3}[who]
+    if 'reach' in s: lift, bend = -.42, .35   # it lies on the ground behind
     if s['sit']: lift = {'beagle': 1.05, 'cavalier': .22, 'dachshund': .30, 'mudge': .40, 'biscotti': .75}[who]
     d = 8
     def bones(wag):
@@ -332,7 +336,7 @@ def piglet(s, fine, camera):
             side = math.copysign(1, y); foot = V(hip[0] + rh * 1.05, y + side * .055, low); knee = V(hip[0] + rh * .25, y + side * .045, hip[2] * .80)
             solids += [egg(knee, (rh * .82, rh * .50, rh * .80), k=.03, tag=2 + i), limb(knee - V(0, 0, hip[2] * .40), foot, T * 1.15, T * .92, tag=2 + i, k=.02)]
         else:
-            top = o + V(.02 if not back else -.03, y, -.05); length = top[2] - low; foot = V(top[0] + length * math.sin(a), y, low + up); knee = (top + foot) / 2 + V(.006 if not back else -.018, 0, .0)
+            top = o + V(.02 if not back else -.03, y, -.05); length = top[2] - low; foot = V(top[0] + length * math.sin(a) + s.get('reach', (0,) * 4)[i], y, low + up); knee = (top + foot) / 2 + V(.006 if not back else -.018, 0, .0)
             solids += [limb(top, knee, T * (1.75 if back else 1.5), T * 1.08, tag=2 + i, k=.03), limb(knee, foot, T * 1.08, T * .86, tag=2 + i, k=.02)]
         # A split hoof: two toes side by side.
         hooves += [egg(foot + V(.008, d * .0145, -.014), (.027, .0165, .021), k=.002) for d in (-1, 1)]

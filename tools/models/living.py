@@ -1,7 +1,7 @@
 """What moves over the orchard: the sky in three parts, clouds, small things for the air, and the companions small enough to walk between the trees.
 
 The parts of a sky laid over one another, with the sun at SUN_AT, are the sky that things.py draws in one piece.
-Usage: living.py <out dir> <sky:season | cloud:number | air | walk:who> ...
+Usage: living.py <out dir> <sky:season | cloud:number | air | walk:who | lie:who> ...
 """
 import math, os, sys
 from press import *
@@ -100,6 +100,11 @@ def air(out):
 CELL_, COLUMNS = 104, [('trot', i) for i in range(6)] + [('sit', i) for i in range(2)]
 TILT = math.degrees(ELEV)   # as the land is seen, which is lower than in the hunt
 
+LYING = 6   # along the fence, as the grass between it and the end of the land is narrow
+def lie(out, who):
+    """One cell like those of a walk, for the evening beside the pot: it lies there and looks towards us, to the left."""
+    walk(out, who, [LYING], [('lie', 0)]); os.replace(f'{out}/walk-{who}.png', f'{out}/cabbage-lie-{who}.png')
+
 def walk(out, who, headings=range(HEADINGS), columns=COLUMNS):
     # Printed at twice the size with a thick outline, so that they are clear and even when it is halved.
     tmp, full, n = f'{out}/_walk-{who}.png', Image.new('RGBA', (CELL_ * len(columns), CELL_ * len(headings))), CELL_ * 2
@@ -119,4 +124,4 @@ if __name__ == '__main__':
     for a in sys.argv[2:]:
         kind, _, name = a.partition(':')
         if kind == 'air': air(out)
-        else: {'sky': sky, 'cloud': lambda o, n: cloud(o, int(n)), 'walk': walk}[kind](out, name)
+        else: {'sky': sky, 'cloud': lambda o, n: cloud(o, int(n)), 'walk': walk, 'lie': lie}[kind](out, name)
