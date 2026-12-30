@@ -562,10 +562,10 @@ export class Game {
     if (this.outing !== outing) return;
     outing.ready = true; this.speak(); this.#changed();
   }
-  /** What was lifted counts, and the rest is left in the ground. Nothing of this goes near a run. */
+  /** What was lifted counts, and the rest is left in the ground. Nothing of this goes near a run. A field that nobody has seen yet can't count. */
   finishField(): void {
     const { outing, morning } = this;
-    if (outing === null || morning === null) return;
+    if (outing?.ready !== true || morning === null) return;
     const done = fieldDone(outing.hunt), fields = [...morning.fields, done], last = fields.length >= DAILY.fields;
     this.outing = null; this.#stage?.closeHunt(); this.morning = { ...morning, fields, step: last ? 'end' : 'between' }; this.sound(last ? 'coin' : 'card');
     if (!morning.fun) { this.profile = { ...this.profile, daily: withField(this.profile.daily, morning.day, morning.fields.length, done) }; if (this.#write()) this.#untouched = false; }

@@ -32,6 +32,12 @@ test.describe('in Auckland, where it is a day later than by UTC', () => {
     await tap(page, 'continue'); await expect(page.locator('main')).toHaveAttribute('data-phase', 'work'); expect(await runs(page)).toBe(before);
   });
 });
+test('a field whose pictures are still coming cannot be counted, and can be left', async ({ page }) => {
+  const waiting: (() => void)[] = []; await page.route(/\/(hunt|dog)-[^/]*$/, async (route) => { if (!/hunt-hazel/.test(route.request().url())) await new Promise<void>((go) => { waiting.push(go); }); await route.continue(); });
+  await open(page); await page.getByTestId('daily').tap(); await tap(page, 'set-out'); await expect(page.getByTestId('home')).toBeDisabled(); await tap(page, 'skip'); await expect(page.locator('[data-testid=skip].hot')).toBeVisible();
+  await expect(async () => { if (await page.getByTestId('skip').isVisible()) await page.getByTestId('skip').tap({ timeout: 2_000 }); await expect(page.getByTestId('daily')).toBeVisible({ timeout: 500 }); }).toPass({ timeout: 20_000 });
+  for (const go of waiting) go(); expect((await kept(page)).daily).toBeNull(); await expect(page.getByTestId('daily')).toHaveText('Today’s hunt');
+});
 test.describe('in Pago Pago, a day behind at the same moment', () => {
   test.use({ timezoneId: 'Pacific/Pago_Pago' });
   test('it is still the day before', async ({ page }) => { await open(page); await page.getByTestId('daily').tap(); await expect(page.locator('.sheet.daily')).toContainText('13 March'); });

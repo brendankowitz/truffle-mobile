@@ -101,6 +101,11 @@ describe('a day', () => {
     act(() => { vi.advanceTimersByTime(61_000); }); expect(screen.getByTestId('daily')).toHaveTextContent(/^Today’s hunt$/);
     tap('daily'); expect(screen.getByRole('dialog')).toHaveTextContent('15 March'); act(() => { vi.advanceTimersByTime(86_400_000); }); expect(screen.getByRole('dialog')).toHaveTextContent('16 March');
   });
+  it('cannot count a field while its pictures are still coming, and holds nobody there', async () => {
+    const { game, kept } = await title(); tap('daily'); StageStub.last.openHunt.mockReturnValueOnce(new Promise(() => undefined)); tap('set-out'); expect(game.outing?.ready).toBe(false);
+    expect(screen.getByTestId('home')).toBeDisabled(); act(() => { game.endOuting(); }); expect([game.morning?.step, game.morning?.fields, kept.profile().daily]).toEqual(['field', [], null]);
+    expect(screen.getByTestId('skip')).toBeEnabled(); tap('skip'); tap('skip'); expect([game.screen, game.outing, kept.profile().daily]).toEqual(['title', null, null]);
+  });
   it('says so where the pictures of a field do not come, and can be tried again', async () => {
     const { game } = await title(); vi.spyOn(console, 'error').mockImplementation(() => undefined); StageStub.last.openHunt.mockRejectedValueOnce(new Error('no net')); tap('daily'); tap('set-out'); await screen.findByRole('alert');
     expect([game.outing, game.morning?.step]).toEqual([null, 'start']); expect(await setOut(game)).toEqual(dailyHunt(DAY, 0));
