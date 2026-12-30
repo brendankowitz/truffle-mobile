@@ -113,6 +113,8 @@ export class Island {
       const hole = holes.find(({ at }) => at === id);
       this.#dress(patch.plant, hole === undefined ? 'patch-1' : hole.by === 'you' ? 'hole-1' : 'spade-1');
       patch.ring.visible = rings.includes(id); patch.bare.visible = patch.ring.visible; patch.flies.visible = swarmsAt.includes(id); patch.haze.visible = patch.flies.visible;
+      // That haze lies over the lines of the answer, and the other one under them.
+      const [haze] = patch.flies.children; if (haze !== undefined) haze.visible = answer === null;
       // It lies beside its hole once it is out, and at the end where the lines begin.
       patch.found.clear(); if (hole?.truffle === true && hole.torn !== null && answer === null) truffle(patch.found, 0, 11);
       drawMark(patch.mark, { below: false, open: false, shut: false, marked: false, chosen: chosen === id, searched: false, focused: focused === id, empty: false });

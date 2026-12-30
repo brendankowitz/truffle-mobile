@@ -54,6 +54,8 @@ it('draws no line to the answer before a field is over, and then one for every t
   draw(); expect(lines()).toBe(0);
   for (const { at } of buriedIn(5, 0)) evening = lift(dig(evening, at), false);
   draw(); expect(seen(evening).over).toBe(true); expect(lines()).toBeGreaterThan(0);
+  // The haze of a swarm would lie over the bow that ends in it.
+  const hazes = (): readonly boolean[] => Array.from({ length: 20 }, (_, id) => named(island, `flies-${String(id)}`).children[0]?.visible === true); expect(hazes()).not.toContain(true); island.draw(sight({ flies: [13] }), 0.1); expect(hazes()).not.toContain(false); draw();
   // Whose smell went out to sea has no flies.
   expect(shown(island, 'flies')).toEqual([...new Set(buriedIn(5, 0).flatMap(({ flies }) => (flies === null ? [] : [flies])))].sort((a, b) => a - b));
 });
