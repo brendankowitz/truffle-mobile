@@ -8,6 +8,7 @@ import type { Game } from '../Game';
 import { canWork } from '../works';
 import { chance, count, dollars, springComes } from '../words';
 import { Picture } from './Parts';
+import { Picks } from './Picks';
 import { useSlipsAfter, useSlipsWhen } from './useSlips';
 
 interface Props { readonly game: Game; readonly state: GameState; readonly water: Bought }
@@ -53,8 +54,8 @@ function Bid({ game, state, water }: Props): ReactElement {
     <>
       {/* With large text there is room for three lines. So beside a full pond the river has only a few words, which say why a lot waters less and costs more. */}
       <p className="aside">{water.full ? pond === 0 ? `The pond is full.${isLow(water) ? ' The river is low.' : ''}` : `The pond is full: ${count(pond, 'block')}, and ${pipeLabour(pond)} labour to open the pipes.${isLow(water) ? ' The river is low.' : ''}` : RIVER_WORDS[isLow(water) ? 'low' : 'full']} One offer a spring. Only if it loses can a tanker come: {WATER.tanker.blocks} blocks, {dollars(WATER.tanker.cost)}.{water.pond && !water.full && ' The pond is empty.'}</p>
-      <div className="picks" role="radiogroup" aria-label="How much water">{all.map((one) => <button key={one} type="button" role="radio" aria-checked={lots === one} data-testid={`lots-${one}`} onClick={() => { setLots(one); game.sound('tap'); }}><b>{count(one, 'lot')}</b><small>{one * each} blocks</small></button>)}</div>
-      <div className="picks" role="radiogroup" aria-label={`Your offer for a lot. Usually ${dollars(usualPrice(water))}`}>{([0, 1, 2] as const).map((one) => <button key={one} type="button" role="radio" aria-checked={offer === one} data-testid={`offer-${one}`} onClick={() => { setOffer(one); game.sound('tap'); }}><b>{OFFER_WORDS[one]} {dollars(offerPrice(water, one))}</b><small>{offerWins(one) >= 1 ? 'Always wins' : `Wins ${chance(offerWins(one))}`}</small></button>)}</div>
+      <Picks name="How much water" of={all} chosen={lots} id={(one) => `lots-${one}`} pick={(one) => { setLots(one); game.sound('tap'); }}>{(one) => <><b>{count(one, 'lot')}</b><small>{one * each} blocks</small></>}</Picks>
+      <Picks name={`Your offer for a lot. Usually ${dollars(usualPrice(water))}`} of={[0, 1, 2] as const} chosen={offer} id={(one) => `offer-${one}`} pick={(one) => { setOffer(one); game.sound('tap'); }}>{(one) => <><b>{OFFER_WORDS[one]} {dollars(offerPrice(water, one))}</b><small>{offerWins(one) >= 1 ? 'Always wins' : `Wins ${chance(offerWins(one))}`}</small></>}</Picks>
       <div className="row">{!water.pond && <Pond game={game} state={state} water={water} />}<button type="button" className="go" data-testid="bid" disabled={!can} onClick={() => { game.do({ type: 'bid', lots, offer }); }}>Offer {dollars(sum)}<small>{can ? wins >= 1 ? `${lots * each} blocks` : `${lots * each} blocks, paid if it wins` : `You have ${dollars(state.cash)}`}</small></button></div>
     </>
   );
