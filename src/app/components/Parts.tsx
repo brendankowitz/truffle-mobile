@@ -2,7 +2,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactElement, type ReactNode, type RefObject } from 'react';
 import type { PlaceId } from '@game/content';
 import { pictureOf, urlOf } from '@render/urls';
-import { PEOPLE, type Person } from '../../story/people';
+import { nameOfSpeaker, type Speaker } from '../../story/speakers';
 import { live } from '../alive';
 import { adviser } from '../life';
 import { useSlips, useSlipsWhen } from './useSlips';
@@ -11,7 +11,7 @@ import { useSlips, useSlipsWhen } from './useSlips';
 export const Picture = ({ name, place, className = '' }: { readonly name: string; readonly place?: PlaceId; readonly className?: string }): ReactElement => <img src={urlOf(place === undefined ? name : pictureOf(place, name))} alt="" draggable={false} className={className} />;
 
 /** Somebody's face. It talks for as long as it takes to say the line, unless that has been `said`, and then blinks, looks at the land now and then, and smiles if the line is a `glad` one. */
-export function Face({ who, line, still, glad = false, small = false, said }: { readonly who: Person; readonly line: string; readonly still: boolean; readonly glad?: boolean; readonly small?: boolean; readonly said?: RefObject<string> }): ReactElement {
+export function Face({ who, line, still, glad = false, small = false, said }: { readonly who: Speaker; readonly line: string; readonly still: boolean; readonly glad?: boolean; readonly small?: boolean; readonly said?: RefObject<string> }): ReactElement {
   const image = useRef<HTMLImageElement>(null);
   // Before the next picture, or the one who spoke last could still blink over the new face.
   useLayoutEffect(() => {
@@ -22,8 +22,8 @@ export function Face({ who, line, still, glad = false, small = false, said }: { 
   }, [who, line, still, glad, said]);
   return <span className={`face ${small ? 'small' : ''}`} aria-hidden="true"><img ref={image} src={urlOf(`face-${who}-look`)} alt="" draggable={false} /></span>;
 }
-export function Says({ who, line, still, glad }: { readonly who: Person; readonly line: string; readonly still: boolean; readonly glad?: boolean }): ReactElement {
-  return <div className="says"><Face who={who} line={line} still={still} glad={glad ?? false} /><div><small>{PEOPLE[who].name}</small><p>{line}</p></div></div>;
+export function Says({ who, line, still, glad }: { readonly who: Speaker; readonly line: string; readonly still: boolean; readonly glad?: boolean }): ReactElement {
+  return <div className="says"><Face who={who} line={line} still={still} glad={glad ?? false} /><div><small>{nameOfSpeaker(who)}</small><p>{line}</p></div></div>;
 }
 
 /** A sheet of paper over the orchard. Whoever plays without seeing lands on its heading. `step` is for one that asks several things in turn: each time the button that was pressed is gone. */

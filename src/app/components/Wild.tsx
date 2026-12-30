@@ -21,6 +21,10 @@ const LOOKS: Readonly<Record<Sitter, { readonly back: string; readonly front: st
   tui: { back: '#1e3438', front: '#2f5a5c', head: '#1b2c30', bill: '#23201e', eye: '#5a4a3a', legs: 9, tail: 18 },
   harrier: { back: '#6b4a30', front: '#c79a68', head: '#7a5a3c', bill: '#23201e', eye: '#e0b030', legs: 27, tail: 20 },
   puffin: { back: '#23252b', front: '#f6f3ea', head: '#d9d6cc', bill: '#e0662a', eye: '#3a2d22', legs: 8, tail: 6 },
+  parrot: { back: '#3f7a3a', front: '#5b4a9a', head: '#a83228', bill: '#b9b4a6', eye: '#3a2d22', legs: 9, tail: 24 },
+  wren: { back: '#2a4fae', front: '#3f7fd0', head: '#2a4fae', bill: '#23201e', eye: '#23201e', legs: 12, tail: 22 },
+  kangaroo: { back: '#7a6a58', front: '#a8977e', head: '#7a6a58', bill: '#4a3d33', eye: '#23201e', legs: 24, tail: 30 },
+  quenda: { back: '#6f5a3e', front: '#cdbb98', head: '#6f5a3e', bill: '#8a6f5c', eye: '#23201e', legs: 8, tail: 12 },
 };
 const INK = { stroke: '#231b18', strokeWidth: 1.6, strokeLinejoin: 'round', strokeLinecap: 'round' } as const;
 /** What each is busy with, beside its bill, unless it is busy by itself. */

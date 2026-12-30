@@ -5,7 +5,7 @@ import { PLACE_IDS, PLACES, SEASONS, type PlaceId } from '@game/content';
 import { AWAY } from '@game/island';
 import { Art } from './art';
 import { Shelf } from './shelf';
-import { cardOf, pictureOf, urlOf } from './urls';
+import { boxOf, cardOf, HALF_FULL, pictureOf, urlOf } from './urls';
 import { FRAMES } from './framed';
 
 // No place has pictures of its own yet. A place that is called "sky" would have: its "summer" is `sky-summer`.
@@ -55,7 +55,14 @@ it('leaves out of the build whatever waits for a place that is not open, and not
 it('names no place in the game that nobody can come to', () => {
   const files = (readdirSync('src', { recursive: true }) as string[]).filter((name) => /\.(ts|tsx|css)$/.test(name) && !/\.test\.|fixtures/.test(name) && !name.endsWith('urls.ts'));
   const read = (name: string): string => readFileSync(`src/${name}`, 'utf8'), waits = ['story/manjimup.ts'];
-  // The rules of Manjimup are there, and the tables that go by place have a row for it. Its words wait, and their own test holds that nothing asks for them. No panel names it.
-  const rows = ['game/content.ts', 'progress/profile.ts', 'render/rain.ts', 'story/places.ts']; expect(files.filter((name) => !waits.includes(name) && /manjimup/i.test(read(name))).sort()).toEqual(rows);
-  expect(files.length).toBeGreaterThan(60); expect(files).toEqual(expect.arrayContaining(waits)); expect(files.filter((name) => !waits.includes(name) && /karri|sterling vance|kangaroo|quenda/i.test(read(name)))).toEqual([]);
+  // The rules of Manjimup are there, and the tables that go by place have a row for it. Its words wait, and a test in `tests/lint` holds that none of them is in the build. No panel names it.
+  const rows = ['game/content.ts', 'progress/profile.ts', 'render/rain.ts', 'render/stroll.ts', 'story/apart.ts', 'story/places.ts']; expect(files.filter((name) => !waits.includes(name) && /manjimup/i.test(read(name))).sort()).toEqual(rows);
+  expect(files.length).toBeGreaterThan(60); expect(files).toEqual(expect.arrayContaining(waits)); expect(files.filter((name) => !waits.includes(name) && /karri|sterling vance/i.test(read(name)))).toEqual([]);
+  // Its animals are kinds among the others, by name and by colour. What is told of them is not there.
+  expect(files.filter((name) => !waits.includes(name) && /kangaroo|quenda/i.test(read(name))).sort()).toEqual(['app/components/Wild.tsx', 'game/content.ts', 'story/visits.ts']);
+});
+it('shows how full the box is, and shut once it has flown and nothing new is in it', () => {
+  const gone = { flew: true, why: 'sent', kg: 5, arrives: 5 } as const;
+  expect([0, 0.1, HALF_FULL, HALF_FULL + 0.1, 40].map((kg) => boxOf({ kg, gone: null }))).toEqual(['empty', 'half', 'half', 'full', 'full']);
+  expect([boxOf({ kg: 0, gone }), boxOf({ kg: 1, gone }), boxOf({ kg: 0, gone: { ...gone, flew: false } })]).toEqual(['shut', 'half', 'empty']);
 });

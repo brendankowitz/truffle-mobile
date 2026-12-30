@@ -1,10 +1,11 @@
 /** Which picture a block and the land get, above all where trees stood before the player came. */
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { newGame } from '@game/newGame';
 import { ageOf, isUntouched } from '@game/ground';
 import type { Block, GameState } from '@game/state';
 import { apply, type Command } from '@game/step';
-import { coverOf, FRAMES, growthOf, isWild, kindOf, tileOf, treeOf } from './framed';
+import { coverOf, FRAMES, growthOf, isWild, kindOf, landOf, tileOf, treeOf } from './framed';
 
 const found = (seed = 9): GameState => newGame(seed, undefined, 'plenty'), first = (state: GameState): Block => { const [block] = state.blocks; if (block === undefined) throw new Error('no block'); return block; };
 describe('trees that were there before the player', () => {
@@ -68,4 +69,35 @@ describe('the land where water is bought', () => {
   const covers = (season: number): readonly (string | null)[] => { const state = dry(season); return [0, 1, 10, 11].map((id) => { const block = state.blocks[id]; return block === undefined ? '?' : coverOf(state, block); }); };
   it('shows straw under trees, and cracked earth until the next spring', () => { expect(covers(2)).toEqual(['tile-straw', 'tile-dry', null, null]); expect(covers(3)).toEqual(['tile-straw', 'tile-dry', null, null]); expect(covers(4)).toEqual(['tile-straw', null, null, null]); });
   it('shows neither where nobody buys water', () => { const state = newGame(5); for (const block of state.blocks) block.thirsty = true; expect(state.blocks.map((block) => coverOf(state, block)).every((one) => one === null)).toBe(true); });
+});
+describe('the land where a fire can come', () => {
+  /** All that is drawn, as this place waits and the game itself does not know its pictures yet. */
+  const drawn = JSON.parse(readFileSync('design/art/frames.json', 'utf8')) as Readonly<Record<string, readonly number[]>>;
+  /** Blocks 0 and 1 were struck in the second summer, and 1 has rested since. */
+  const burnt = (season = 6): GameState => { const state = newGame(5, undefined, 'manjimup'); state.season = season; state.danger = { outlook: null, ready: false, struck: { year: 1, outlook: 1, ready: false, near: 12, blocks: [0, 1] } }; state.blocks.forEach((block, id) => { Object.assign(block, { tree: id % 2 === 0 ? 'hazel' : 'oak', planted: 0, barren: id === 0 ? 2 : 0 }); }); return state; };
+  const at = (state: GameState, id: number): Block => { const block = state.blocks[id]; if (block === undefined) throw new Error('no block'); return block; };
+  it('is scorched where nothing is borne, green in old ash after that, and untouched next to it', () => { const state = burnt(); expect([0, 1, 2].map((id) => coverOf(state, at(state, id)))).toEqual(['tile-scorched', 'tile-after', null]); });
+  it('keeps the ash to the end of the run, but not where the trees were cleared or are new', () => {
+    const state = burnt(43); expect(coverOf(state, at(state, 1))).toBe('tile-after');
+    at(state, 1).planted = 6; expect(coverOf(state, at(state, 1))).toBeNull(); at(state, 1).planted = 5; expect(coverOf(state, at(state, 1))).toBe('tile-after');
+    Object.assign(at(state, 1), { tree: null, planted: null }); expect(coverOf(state, at(state, 1))).toBeNull();
+  });
+  it('has brown trees of the same size in every season, for as long as they bear nothing', () => {
+    const state = burnt(), block = at(state, 0); block.planted = -8;
+    for (const season of [6, 7, 8, 9]) expect(treeOf(block, season)).toMatch(/^hazel-[123]-scorched$/);
+    block.barren = 0; expect(treeOf(block, 9)).toMatch(/-summer$/); block.barren = 1; block.planted = 6; expect(treeOf(block, 6)).toBe('hazel-0-autumn');
+  });
+  it('takes the young trees that were there for ordinary ones, and the land for looked after', () => {
+    const state = newGame(5, undefined, 'manjimup'), there = state.blocks.filter((block) => isUntouched(block)); expect(there.length).toBeGreaterThan(9); expect(isWild(state)).toBe(false);
+    for (const block of there) for (const season of [0, 1, 2, 3, 16]) { expect(tileOf(block, season)).not.toMatch(/old/); expect(treeOf(block, season)).toMatch(/^(hazel|oak)-[123]-/); expect(growthOf(block, season)).toBeLessThanOrEqual(1); }
+  });
+  it('has a strip along the forest in spring and summer once it is mown, and is not left waiting for a picture anywhere else', () => {
+    const state = newGame(5, undefined, 'manjimup'), all = (): readonly (string | null)[] => (['spring', 'summer', 'autumn', 'winter'] as const).map((season) => landOf(state, season));
+    expect(all()).toEqual([null, null, null, null]); if (state.danger !== null) state.danger.ready = true; expect(all()).toEqual(['land-mown-spring', 'land-mown-summer', null, null]);
+    expect(landOf(newGame(5), 'summer')).toBeNull(); expect(landOf(found(), 'summer')).toBe('land-old-summer');
+  });
+  it('has every picture that is asked for', () => {
+    for (const name of ['land-mown-spring', 'land-mown-summer', 'tile-scorched', 'tile-after', ...['empty', 'half', 'full', 'shut'].flatMap((how) => [`box-${how}`, `crate-${how}`]), ...['hazel', 'oak'].flatMap((tree) => [1, 2, 3].map((size) => `${tree}-${String(size)}-scorched`)), 'fence-back', ...['spring', 'summer', 'autumn', 'winter'].flatMap((season) => [`land-${season}`, `hills-${season}`, `sky-${season}-back`])]) expect(drawn[`manjimup-${name}`], name).toBeDefined();
+    expect(kindOf('land-mown-summer')).toEqual(kindOf('land-spring'));
+  });
 });

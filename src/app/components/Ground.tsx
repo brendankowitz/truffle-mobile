@@ -9,20 +9,22 @@ import type { Game } from '../Game';
 import { canWork, type Work } from '../works';
 import { SWEET_TOP } from '../../story/water';
 import { count, dollars, drinkOf, JOB_WORDS, limedOut, limedOutWords, searchedNow, searchedWords, springComes, STOCK_WORDS, TREE_WORDS, whyNot, yearNameOf } from '../words';
+import { hasStrip, scorchedWords, Strip, StripTile } from './Flown';
 import { Picture } from './Parts';
 import { Picks } from './Picks';
 
 export function Ground({ game, state }: { readonly game: Game; readonly state: GameState }): ReactElement {
   const { held, chosen } = game, block = chosen === null ? undefined : state.blocks[chosen];
   if (held !== null) return <Holding game={game} state={state} held={held} />;
+  if (game.strip && hasStrip(state)) return <Strip game={game} state={state} />;
   if (block !== undefined) return <Known game={game} state={state} block={block} />;
   const planted = state.blocks.some(({ tree }) => tree !== null), bare = state.blocks.some(({ tree }) => tree === null);
-  const jobs = (Object.keys(JOBS) as JobId[]).filter((job) => (job === 'lime' ? bare && isSour(state) : job === 'plant' ? bare : job === 'soil' ? true : planted)), straw = state.water !== null && planted && seasonOf(state.season) === 'summer', tiles = jobs.length + (straw ? 1 : 0);
+  const jobs = (Object.keys(JOBS) as JobId[]).filter((job) => (job === 'lime' ? bare && isSour(state) : job === 'plant' ? bare : job === 'soil' ? true : planted)), straw = state.water !== null && planted && seasonOf(state.season) === 'summer', tiles = jobs.length + (straw ? 1 : 0) + (hasStrip(state) ? 1 : 0);
   return (
     <div className="tiles" style={{ gridTemplateColumns: `repeat(${tiles > 4 ? Math.ceil(tiles / 2) : tiles}, 1fr)` }}>{jobs.map((job) => {
       const open = state.blocks.filter((one) => fits(state, job, one)).length, { price } = JOBS[job], why = job === 'plant' && seasonOf(state.season) === 'summer' ? 'Too hot' : job === 'top' && open === 0 ? (limedOut(state).now > 0 ? 'Next season' : springComes(state) ? 'In spring' : 'All done') : job === 'lime' && open === 0 && state.blocks.some(({ tree, limed, doses }) => tree === null && limed && doses < GROUND.doses) ? (seasonOf(state.season) !== 'winter' ? 'Next season' : springComes(state) ? 'In spring' : 'All done') : job === 'traps' && !state.blocks.some(({ known }) => known.mating !== null) ? 'Test roots first' : open === 0 ? 'All done' : null;
       return <button key={job} type="button" className="tile" data-testid={`job-${job}`} disabled={open === 0 || state.labour < 1} onClick={() => { game.hold(job); }}><Picture name={`icon-${job === 'top' ? 'lime' : job}`} /><b>{JOB_WORDS[job].name}</b><small>{why ?? (job === 'plant' ? `from ${dollars(STOCKS.diy.price * TREES_A_BLOCK)}` : price === 0 ? 'Free' : `${dollars(isLimeHalf(state) && (job === 'lime' || job === 'top') ? price / 2 : price)} a block`)}</small></button>;
-    })}{straw && <Straw game={game} state={state} />}</div>
+    })}{straw && <Straw game={game} state={state} />}<StripTile game={game} state={state} /></div>
   );
 }
 /** Whether the ground of the place wants lime before anything is planted. */
@@ -73,7 +75,7 @@ function phAfter(block: Block, job: 'lime' | 'top', season: number): number | nu
 }
 function Known({ game, state, block }: { readonly game: Game; readonly state: GameState; readonly block: Block }): ReactElement {
   const { tree, stock, known, id } = block, old = (at: number): string => (state.season - at > 7 ? ` (${yearNameOf(at, state.place)})` : '');
-  const age = tree === null ? 0 : ageOf(block, state.season), searched = tree === null ? '' : searchedWords(block, state), done = searchedNow(block, state);
+  const age = tree === null ? 0 : ageOf(block, state.season), searched = tree === null ? '' : searchedWords(block, state), done = searchedNow(block, state), scorched = scorchedWords(state, block);
   // Once lime has gone on, the last test is no longer what to go by.
   const ph = expectedPh(block, state.season), since = (known.ph?.added ?? 0) > 0;
   const lime = tree === null ? 'lime' : 'top', dry = drinkOf(state, block), lean = tree === null && !isSour(state), more = !lean && fits(state, lime, block), next = more ? phAfter(block, lime, state.season) : null;
@@ -86,6 +88,7 @@ function Known({ game, state, block }: { readonly game: Game; readonly state: Ga
         <div><dt>Water</dt><dd className={dry.startsWith('Dry') || dry.startsWith('None') ? 'red' : ''}>{dry !== '' ? dry : known.water === null ? 'Not tested' : known.water.value < 30 ? 'Dry' : known.water.value > 60 ? 'Plenty' : 'Enough'}</dd></div>
         {tree !== null && <><div><dt>Black truffle</dt><dd>{known.roots === null ? 'Not tested' : between(known.roots) + old(known.roots.at)}</dd></div><div><dt>Other truffle</dt><dd className={(known.rival?.hi ?? 0) > 0 ? 'red' : ''}>{known.rival === null ? 'Not tested' : between(known.rival)}</dd></div><div><dt>Mating types</dt><dd>{known.mating === null ? 'Not tested' : `${known.mating.value} to ${100 - known.mating.value}`}</dd></div></>}
       </dl>
+      {scorched.length > 0 && <p data-testid="scorched"><b>{scorched[0]}</b> {scorched.slice(1).join(' ')}</p>}
       {/* A searched block's clues would only invite somebody there again. */}
       <p className="aside">{!done && <>{block.brule ? 'A bare ring. The fungus is doing well.' : block.flies ? 'Small flies hang over the ground.' : tree !== null && yearOf(state.season) >= 4 ? 'No ring yet.' : tree !== null && !block.tended ? 'Weeds.' : 'Nothing to see.'}{block.flies && block.brule ? ' Small flies hang over it.' : ''} </>}<span data-testid="searched">{searched}</span>{!more && !lean && <span data-testid="limed"> {whyNot(state, lime, block)}.</span>}</p>
     </div>

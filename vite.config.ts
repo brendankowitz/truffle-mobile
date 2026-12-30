@@ -25,12 +25,19 @@ function placeOf(name: string): string | undefined { const place = ISLANDS.test(
 export const UNOPENED: readonly string[] = ['manjimup', 'face-sterling', 'icon-send', 'icon-fill', 'icon-mow', 'icon-forest', 'wild-parrot', 'wild-wren', 'wild-kangaroo', 'wild-quenda', 'wild-back-manjimup'];
 /** The page knows a picture by its frame too, so those go as well. */
 const leaveOut = (): Plugin => ({ name: 'leave-out', enforce: 'pre', transform: (code, id) => {
-  if (!id.endsWith('design/art/frames.json')) return null;
+  if (process.env['ORCHARDS'] === 'all' || !id.endsWith('design/art/frames.json')) return null;
   return JSON.stringify(Object.fromEntries(Object.entries(JSON.parse(code) as Record<string, unknown>).filter(([name]) => !UNOPENED.some((begins) => name === begins || name.startsWith(`${begins}-`)))));
 } });
-/** For trying a place out before it opens: `ORCHARDS=all npm run dev`. It changes the list in the source on its way into the page, so that nothing of it is in the game itself. */
+/** For trying a place out before it opens: `ORCHARDS=all npm run dev`. It changes the list of places, their words, and which pictures are left out, in the source on its way into the page, so that nothing of it is in the game itself. */
 const openAll = (): Plugin => ({ name: 'open-all', enforce: 'pre', transform: (code, id) => {
-  if (process.env['ORCHARDS'] !== 'all' || !id.endsWith('src/game/content.ts')) return null;
+  if (process.env['ORCHARDS'] !== 'all') return null;
+  if (id.endsWith('src/story/apart.ts')) return "import { FLOWN } from './flown';\nimport * as WORDS from './manjimup';\nexport const SOUTH = { ...WORDS, FLOWN };";
+  if (id.endsWith('src/render/urls.ts')) {
+    const drawn = code.replace(/, '!\.\.\/\.\.\/design\/(?:art|cards)\/[^']*'/g, '');
+    if (drawn === code) throw new Error('The pictures that are left out are not where they were');
+    return drawn;
+  }
+  if (!id.endsWith('src/game/content.ts')) return null;
   const all = code.replace(/(PLACE_IDS: readonly PlaceId\[\] = )\[[^\]]*\]/, '$1Object.keys(PLACES) as PlaceId[]');
   if (all === code) throw new Error('The list of open places is not where it was');
   return all;
