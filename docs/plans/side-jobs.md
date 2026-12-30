@@ -630,14 +630,14 @@ The row with 20 was also played at $200 and at $300 a block, with my first learn
 
 1. When you sell the winter's basket, 300 g of the small and torn truffles can go to the kitchen instead. One tap, once a year, and only if you like.
 2. Three things to make: butter and salt, truffle honey if you have ten jars of your own honey left, or cheese with the dairy down the road.
-3. Each is sold at your stand later on, for about $20 more than those truffles bring in a usual winter. In a dear winter it is wiser to sell them with the rest, so the answer changes. It is small money on purpose.
+3. Each is sold at your stand later on, for about as much as those truffles bring in a usual winter. In a cheap winter that is a gain, and in a dear one it is wiser to sell them with the rest. So the answer changes. It is small money on purpose.
 4. The first of each kind brings a new page in the Almanac, about people who really make it.
 5. No labour, nothing to refill, nothing that spoils, and no truffle oil. In the last winter nobody asks.
 
 **Two questions for the owner:**
 
 1. **May small truffles go to the kitchen too, and not only broken ones?** I recommend yes. A truffle breaks only when the digging goes wrong, so a careful player would never have a broken one, and never see the kitchen. About one in eight is small however well it is dug.
-2. **May the paper pay less for pictures of animals: $25 for each thing in the picture instead of $40?** I recommend yes. Beginners in the Bay of Plenty stand at the limit of 3 points already, before there is any kitchen, and with it at 3.4. The pictures are what helps them most. The other way is to let that one figure stand a little over the limit.
+2. **Is it all right that the kitchen hardly makes anybody richer: $150 a batch?** I recommend yes. Beginners in the Bay of Plenty already get more help from the farm than was meant, so there is no room for a better price. What the kitchen gives is a small choice each winter, three pages and a use for the ugly ones. The other way is $170 and less money for pictures of animals.
 
 **In one sentence:** what is too ugly for a restaurant is good enough for butter.
 
@@ -652,10 +652,10 @@ The row with 20 was also played at $200 and at $300 a block, with my first learn
 | | On the sheet |
 |---|---|
 | New row in the table | "Small and torn · 0.8 kg" |
-| Under the table, only when the kitchen can cook | "300 g of them can go to the kitchen. Here they bring $150." The sum is what the sale loses without them, worked out by the same rule |
-| Tile 1 | **Butter and salt** · "$170 at the stand, in spring" |
-| Tile 2, only with hives | **Truffle honey** · "$280 at the stand, in spring. Takes ten jars" |
-| Tile 3 | **Cheese** · "$180 at the stand, next autumn. The dairy down the road makes it" |
+| Under the table, only when the kitchen can cook | "300 g of them can go to the kitchen. Here they bring $135." The sum is what the sale loses without them, worked out by the same rule |
+| Tile 1 | **Butter and salt** · "$150 at the stand, in spring" |
+| Tile 2, only with hives | **Truffle honey** · "$240 at the stand, in spring. Takes ten jars" |
+| Tile 3 | **Cheese** · "$160 at the stand, next autumn. The dairy down the road makes it" |
 | The button | "Sell", and with a tile chosen "Sell the rest" |
 
 - **A tile is chosen by a tap and let go by another.** The table above changes with it, so what is given up is always to be seen. Nothing has happened until "Sell".
@@ -663,23 +663,23 @@ The row with 20 was also played at $200 and at $300 a block, with my first learn
 - **Truffle honey with fewer than ten jars** stands there greyed out: "Needs ten jars, and you have four". Without hives it is not there at all.
 - **Nothing for the kitchen:** with less than 300 g of small and torn ones there are no tiles, only the row. So there are none while the harvest is tiny.
 - **A promise comes first.** The kitchen takes only from what the restaurants were not promised. If all is promised, the line says so in place of the tiles: "All of it is promised."
-- **Later:** the evening of that season has a line in the sums, "Truffle butter and salt, $170", and the stand's sheet says what waits there: "Truffle honey, sold as spring ends."
+- **Later:** the evening of that season has a line in the sums, "Truffle butter and salt, $150", and the stand's sheet says what waits there: "Truffle honey, sold as spring ends."
 - **At a small screen with large text** the sheet scrolls, as it does now. "Sell" stays in reach at the bottom.
 
 #### What is given up, and for what
 
 | Good | Needs | Pays | When | What speaks for it |
 |---|---|---|---|---|
-| Butter and salt | 300 g | $170 | As spring ends | Always possible, and the money is there before summer |
-| Truffle honey | 300 g, and ten jars from the shelf | $280 | As spring ends | Gives the hives a second use. The ten jars alone would bring $50 to $120 that winter, so it pays best when there was little truffle to sell them with |
-| Cheese | 300 g | $180 | As the next autumn ends | A little more, for waiting |
+| Butter and salt | 300 g | $150 | As spring ends | Always possible, and the money is there before summer |
+| Truffle honey | 300 g, and ten jars from the shelf | $240 | As spring ends | Gives the hives a second use. The ten jars alone would bring $50 to $120 that winter, so it pays best when there was little truffle to sell them with |
+| Cheese | 300 g | $160 | As the next autumn ends | A little more, for waiting |
 
-- The 300 g bring about $120 to $200, by the market of that winter, and up to $255 after a dry summer. **So the kitchen is for ordinary and cheap winters,** about two in three. That is the whole of the arithmetic, and both numbers stand on the sheet.
+- The 300 g bring about $120 to $200, by the market of that winter, and up to $255 after a dry summer. **So the kitchen is for cheap winters.** Players who cook only when it pays did so 4 times in a run in the Bay, and not quite twice at the other two places. That is the whole of the arithmetic, and both numbers stand on the sheet.
 - **One batch a year at most.** Cheese is sold before the next winter, so there is never more than one at a time.
 - **It serves the rest of the farm:** the stand has something in spring, when it had only postcards, honey has a third way to go, and the promise and the kitchen want the same basket.
 - **The last winter:** no tiles, as nobody would be there in spring. After a win with years to go, all is as before.
 - **No labour.** What is left of it in winter is worth $150 in town, and then nobody would ever cook.
-- **With a Lifeline that takes a share,** the kitchen's money is the player's own. It is about $40 a year, and simpler than a rule.
+- **With a Lifeline that takes a share,** the kitchen's money is the player's own. It is little, and simpler than a rule.
 
 #### Is it real?
 
@@ -705,38 +705,37 @@ The row with 20 was also played at $200 and at $300 a block, with my first learn
 
 **Limits:** all extras together, farm, events and wishes included, may add 7 points for beginners at Gisborne and in North Canterbury, and 3 for everybody else.
 
-Played with the real rules and all three orchards. "Without" is an empty farm, no events, no wishes and no pictures. "Today" has all of them, with hives and sheep or with hives and shelter, whichever adds more. Sheep with shelter trees added less everywhere but in North Canterbury, where it is 2.2 with the kitchen for the learner and 1.9 with straw. The kitchen's players look at both numbers and cook when it pays. 12,000 runs for each figure, and 36,000 for the learner in the Bay, on the fifteen wishes of 30 December 2026.
+Played with the real rules and all three orchards. **Both games have the same events.** "Empty farm" has nothing on the farm, no pictures and no wishes. "Today" adds two things on the farm, patient pictures and the fifteen wishes, granted where labour is left. The better of hives with sheep and hives with shelter trees is shown. The kitchen's players look at both numbers and cook when it pays. 12,000 runs for each figure, and 36,000 for the learner in the Bay.
 
-| Wins | Without | Today | With the kitchen | Limit |
-|---|---|---|---|---|
-| Learner, Gisborne | 78.6% | +6.9 | +7.0 | 7 |
-| Careful, Gisborne | 91.2% | +1.4 | +1.4 | 3 |
-| **Learner, Bay** | 73.1% | +3.0 | **+3.4** | 3 |
-| Tester, Bay | 87.9% | +2.3 | +2.5 | 3 |
-| Learner, North Canterbury | 41.4% | +1.0 | +1.1 | 7 |
-| Learner with straw, North Canterbury | 52.6% | +1.2 | +1.3 | 7 |
-| Reader, North Canterbury | 84.0% | -0.6 | -0.5 | 3 |
+| Wins | Empty farm | Today | Kitchen at $150 | Kitchen at $170 | Limit |
+|---|---|---|---|---|---|
+| Learner, Gisborne | 78.8% | +6.7 | +6.7 | +6.8 | 7 |
+| Careful, Gisborne | 91.4% | +1.1 | +1.2 | +1.2 | 3 |
+| **Learner, Bay** | 72.7% | **+3.4** | **+3.6** | **+3.8** | 3 |
+| Tester, Bay | 88.1% | +2.1 | +2.2 | +2.2 | 3 |
+| Learner, North Canterbury | 39.9% | +2.6 | +2.6 | +2.6 | 7 |
+| Learner with straw, North Canterbury | 49.8% | +4.0 | +3.9 | +4.0 | 7 |
 
-- **It fits everywhere but for the learner in the Bay.** The kitchen adds 0.4 points there, as trees bear from the start and something can be cooked in nine winters of ten. At Gisborne it adds less than 0.1.
-- **What should shrink: the paper's pay for pictures.** Events and wishes add about 1 point in the Bay, the pictures about 1.5. With $26 for each thing in the picture instead of $40, the learner in the Bay is at +3.0 with the kitchen, and the learner at Gisborne at +6.8. With $32 it is +3.2 in the Bay.
-- **What does not help:** cheaper postcards ($3 instead of $5: less than 0.1), less for winter honey ($10 instead of $12: less than 0.1), and still less for the goods ($10 less a batch: 0.1).
-- **$300 a batch is too much.** The first sketch had that. The learner in the Bay then gained 1.5 to 2 points by the kitchen alone. Cheese with half a step of reputation was tried too, and is also too much there.
-- **At the limit means nothing is left.** After this, nothing that brings money can be added without taking something else away. Each figure can be off by about half a point, and the differences between the last two columns by about a tenth.
+- **At $150 a batch the kitchen adds 0.2 points at most,** in the Bay, and nothing that can be measured elsewhere. In the Bay trees bear from the start, so there is something to cook in most winters.
+- **The learner in the Bay is over the limit without any kitchen.** That was accepted when the wishes were built. It is why the price has to be this low.
+- **$170 adds 0.4 in the Bay,** and $300, which the first sketch had, added 1.5 to 2 for the kitchen alone (measured before the wishes). Both are too much there.
+- **What would make room for $170: less pay for pictures.** With $26 for each thing in the picture instead of $40 the learner in the Bay lost about 0.4 points of help. That was measured on an empty farm without events, so take it as a direction.
+- **Not measured on this base:** the player who buys by the outlook in North Canterbury, and sheep with shelter trees. Before, at $170, the kitchen added 0.1 for that player.
+- Each figure can be off by about half a point. Between the columns "Today" and "Kitchen" the same orchards are compared, so there it is much less.
 - **What was assumed:** that 40 in 100 truffles are small or torn for the learners, and 15 in 100 for the others. How real people dig is not known.
-- **Seen on the way:** hives with shelter trees cost both learners in North Canterbury about 3 points, with or without the kitchen. No great storm comes there, and $1,000 is a lot in its first years. That is for the farm, not for the kitchen.
+- **Seen on the way:** in North Canterbury hives with shelter trees leave a learner 1.7 points worse off than an empty farm, and 0.2 with straw. No great storm comes there, and $1,000 is a lot in its first years. That is for the farm, not for the kitchen.
 
 #### The numbers to build
 
 | | |
 |---|---|
-| `KITCHEN` in `content.ts` | `{ takes: 0.3, small: 0.75, jars: 10, pays: { butter: 170, honey: 280, cheese: 180 } }`. `small` is what these truffles count for in the quality of a basket |
+| `KITCHEN` in `content.ts` | `{ takes: 0.3, small: 0.75, jars: 10, pays: { butter: 150, honey: 240, cheese: 160 } }`. `small` is what these truffles count for in the quality of a basket |
 | `HuntResult` | `small`: the share of what was lifted that came out as second grade or pieces |
 | `Crop` | `small`: the kilograms of them in the basket. Each morning adds its ripe weight times that share, and with the rake a half |
 | `Farm` | `batch`: `{ what, ready }` or null, with the season in which it is sold |
 | The command | `sell` gets an optional `cook`. Refused, and all is sold as today, when there is too little, when it is promised, in the last winter, or without the jars |
 | The sale | `saleOf(state, cook)`: 0.3 kg less black truffle, `small` less by as much, and the quality of the rest goes up: `(quality × black − 0.75 × 0.3) / (black − 0.3)` |
 | The save | Two new fields, so one more `VERSION` than the wishes bring. A save from before gets `small: 0` and `batch: null`. `isState` checks that `small` is no more than the black truffle, and that what waits is due within three seasons |
-| `PHOTO.mark` | 25 instead of 40, if the owner agrees |
 | Selling | In `farmEnds`, before the honey, with a line in the books for each good |
 | The card "Truffle butter" | It would give butter money for nothing, next to a kitchen that takes truffle for it. **It keeps its cash and gets other words:** "A stall in town / Soup, bread and a folding table. / Cash from the stall, more with a good name" |
 
@@ -750,7 +749,7 @@ Played with the real rules and all three orchards. "Without" is an empty farm, n
 - No promise is ever broken by the kitchen.
 - Trevor's wish for a jar still counts the jars that are left.
 - An old save opens, and a basket that was on the scales in it has no tiles.
-- All extras together stay under the limits above, for each pair of things on the farm.
+- The kitchen adds no more than half a point to anybody's wins, with the same events in both games.
 - On a screen of 320 by 568 with large text, each tile and "Sell" can be reached.
 
 ### Too much for a phone?
