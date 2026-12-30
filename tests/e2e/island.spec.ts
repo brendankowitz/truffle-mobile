@@ -82,6 +82,11 @@ for (const way of ['keys', 'swipe'] as const) test(`takes nobody there who has g
   await expect(page.locator('main')).toHaveAttribute('data-screen', 'title'); await expect(page.getByTestId('arrive')).toHaveCount(0);
   await page.getByRole('radio', { checked: true }).focus(); await page.keyboard.press('ArrowRight'); await expect(gate).toHaveText('Back to the island'); await setOut(page);
 });
+test('says beside the picture of the puffin that it is not saved, on a small phone with large text', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 }); await open(page, true, { island: { evening: last(), best: 0, evenings: 0 } }); await page.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; });
+  await arrive(page); await tap(page, 'next'); await tap(page, 'aim'); await tap(page, 'shoot'); const sheet = page.getByRole('dialog'); await expect(sheet.getByTestId('kept')).toContainText('only for as long as this page is open'); await expect(sheet.getByTestId('unsaved')).toHaveText('Nothing is saved');
+  await sheet.getByTestId('unsaved').scrollIntoViewIfNeeded(); await expect(sheet.getByTestId('unsaved')).toBeInViewport({ ratio: 1 }); expect(await sheet.evaluate((one) => one.scrollWidth <= one.clientWidth)).toBe(true); await tap(page, 'keep'); await expect(page.getByTestId('again')).toBeVisible();
+});
 test('needs no more of the program once its first page is up, and brings its pictures at another try', async ({ page }) => {
   await open(page, false); await setOut(page);
   let down = true; const asked: string[] = []; await page.route(/assets\/.*\.(?:js|css|webp)$/, async (route) => { asked.push(route.request().url()); if (down) await route.abort(); else await route.fallback(); });

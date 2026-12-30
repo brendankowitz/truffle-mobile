@@ -1,5 +1,5 @@
 /** The evening on the island as it is played, from the title and back to it, with an orchard beside it. */
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BLOCKS } from '@game/content';
 import { newDog } from '@game/cards';
@@ -137,6 +137,15 @@ describe('the way there and back', () => {
     // The Almanac has the page, the picture, and Mags's lines.
     wait(); fireEvent.click(screen.getByRole('button', { name: /^Almanac/ })); expect(screen.getByRole('dialog')).toHaveTextContent('Dimethyl sulphide'); expect(screen.getByRole('dialog')).toHaveTextContent('The island is made up.'); expect(screen.getByRole('dialog')).toHaveTextContent(/0 of 8, and one from the island\..*Atlantic puffin/);
     wait(); fireEvent.click(screen.getByRole('tab', { name: /notebook/ })); expect(screen.getByText('The unsolved bit: what were the birds looking at?')).toBeInTheDocument();
+  });
+  it.each([['the first picture', undefined, true], ['one that is no better', { seed: 1, at: 0, place: null, close: true, marks: 4 }, false]] as const)('says beside the picture of the puffin that nothing is saved, and of %s nothing that does not hold', async (_, puffin, better) => {
+    const { game, kept, pass } = await walk({ ...on(5), ...puffin === undefined ? {} : { photos: { puffin } } });
+    for (let field = 0; field < 3; field += 1) { if (screen.queryByTestId('read') !== null) tap('read'); for (let turn = 0; turn < 6 && screen.queryByTestId('next') === null; turn += 1) { digAt(bare(evening(kept))); pass(2); } tap('next'); }
+    await screen.findByTestId('aim'); kept.full = true; tap('aim'); tap('shoot'); const { evening: now } = game; expect(now?.on.better).toBe(better);
+    if (better) { expect(game.saves).toBe(false); expect(screen.getByTestId('kept')).toHaveTextContent('only for as long as this page is open'); expect(screen.getByTestId('kept')).not.toHaveTextContent('Almanac now'); } else expect(screen.getByTestId('kept')).toHaveTextContent('as good or better');
+    if (!game.saves) await waitFor(() => { expect(within(screen.getByRole('dialog')).getByTestId('unsaved')).toHaveTextContent('Nothing is saved'); });
+    // Once there is room again it is true after all.
+    kept.full = false; act(() => { game.write('mine'); }); expect(screen.getByTestId('kept')).not.toHaveTextContent('as long as'); await waitFor(() => { expect(screen.getByTestId('unsaved')).toBeEmptyDOMElement(); });
   });
   it('brings that page no second time', async () => {
     const { kept, pass } = await walk({ ...on(5), pages: ['smell'], unread: [] });
