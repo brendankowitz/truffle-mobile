@@ -1,7 +1,8 @@
 import type { ReactElement } from 'react';
 import { flownBy } from '@game/box';
 import { goalKgOf, CONTRACTS, PLACES, RATINGS, SALE, seasonOf, type Goal, type Place } from '@game/content';
-import { earned, creditLeft, kiloPrice, runway, seasonCosts } from '@game/money';
+import { earned, creditLeft, runway, seasonCosts } from '@game/money';
+import { kiloPrice } from '@game/price';
 import type { GameState } from '@game/state';
 import { SOUTH } from '../../story/apart';
 import type { Game } from '../Game';

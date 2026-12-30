@@ -1,9 +1,12 @@
 /** The words of the fourth orchard, at Manjimup. Nothing in the published game asks for them yet. What stands in braces is filled in by whoever shows it, with money, kilograms and odds already written out. The rules are in “Manjimup, ready to build” in docs/plans/orchards.md. */
+import { BOX as RULES, FIRE as DANGER, PLACES } from '@game/content';
 import type { Page } from './almanac';
 import type { EventWords } from './events';
 import type { Person } from './people';
 import type { PlaceWords } from './places';
 import type { KindWords } from './visits';
+
+const dollars = (sum: number): string => `$${sum.toLocaleString('en')}`, [UNPREPARED, PREPARED] = DANGER.bill, { cash, loan } = PLACES.manjimup;
 
 /** New here. He goes into people.ts on the day that the place opens, as that file is in the published game. */
 export const STERLING = { name: 'Sterling Vance', job: 'Aurum Ground Holdings' } as const;
@@ -18,6 +21,11 @@ export const PLACE: PlaceWords = {
     fallow: { title: 'Fallow', who: 'pip', said: '“The lime wears off. The trees do not hold it against you.”', told: 'The bank sells the land. You keep the animals, the notebook and the good boots. By spring there is grass in the tracks of the van.' },
   },
 };
+
+/** For the card that opens the place. The bank hands the loan out at once, and what was saved elsewhere comes on top. */
+export const START = `You begin with ${dollars(cash + loan)} in hand, and any savings on top. ${dollars(loan)} is borrowed.`;
+/** A Season Card that does something else here than at every other place. The others are as true here. */
+export const CARDS = { chef: { does: `Every box you fly brings ${String(Math.round((RULES.chef - 1) * 100))}% more until winter is out` } } as const;
 
 /** What the regulars say here, each at most once a run. */
 export const REGULARS: readonly { readonly who: Person; readonly when: string; readonly said: string }[] = [
@@ -56,7 +64,7 @@ export const FOREST = {
 } as const;
 export const FORECAST = { card: 'Forest: {outlook}. A fire this summer: {odds}.' } as const;
 export const STRIP = {
-  label: 'Clear a strip', does: '1 labour and $1,000. If a fire comes, it scorches 3 blocks and not 10, and repairs cost $2,000 and not $8,000',
+  label: 'Clear a strip', does: '1 labour and $1,000. If a fire comes, it scorches up to 3 blocks and not up to 10, and repairs cost $2,000 and not $8,000',
   more: 'You mow the edge towards the forest, behind row A, and clear it down to the soil. It lasts for this summer.',
   done: 'The strip is clear for this summer.',
 } as const;
@@ -64,7 +72,7 @@ export const STRIP = {
 export const FIRE = {
   title: 'After the fire', who: 'pip',
   said: '“Everybody is well, on two legs and on four. The rest is wood and soil, and we can work on that.”',
-  told: 'Late in the summer, lightning set the forest alight, and the fire came as far as your land. It is out now.', /** Where nothing was hit. The bill stays, as repairs are for the land. */ bare: 'No tree stood on that side, so none was scorched.',
+  told: 'Late in the summer, lightning set the forest alight, and the fire came as far as your land. It is out now.', /** Where nothing was hit. The bill stays, as repairs are for the land. */ bare: 'No tree stood on the side of the van, so none was scorched.',
   hit: 'It scorched {blocks} on the side of the van.', /** After that, unless it is none. */ strip: 'The strip kept it from {saved} more.',
   bill: 'Repairs cost {money}.',
   /** Only where a block was hit. */
@@ -93,6 +101,8 @@ export const KNEW = {
     title: 'The fire', was: 'The forecast in spring was {outlook}: {odds}.',
     /** Both only where it is more than none. */
     strip: 'There was a strip, and it saved {blocks}.', none: 'There was no strip. One would have saved {blocks}.',
+    /** Where it is none, as only a few trees stood there. The bill is another all the same. */
+    few: { strip: `There was a strip. Too few trees stood there for it to save one, but repairs cost ${dollars(PREPARED)} and not ${dollars(UNPREPARED)}.`, none: `There was no strip. Too few trees stood there for it to save one, but repairs would have cost ${dollars(PREPARED)} and not ${dollars(UNPREPARED)}.` },
     /** Only where it came out of a quiet forest. */
     luck: 'Bad luck. One in fifty.', could: 'The forecast in spring gives the odds. A strip pays when they are bad.',
   },
@@ -104,7 +114,7 @@ export const LIMED_CAUSES = {
 } as const;
 
 /** In the ledger, in a wet winter after the soft ones were only sorted. */
-export const ROT = 'It was a wet winter, and a twentieth of the truffle was soft again.';
+export const ROT = 'It was a wet winter, and a twentieth of the ripe truffle was soft again.';
 /** What each star is for here. Only what has flown fills the second. */
 export const STARS = { early: 'Won by the end of year {year}', full: '{kg} kg flown in one winter', small: 'Won with no more than {blocks} limed, weeded, given spores or cleared by then' } as const;
 
@@ -113,7 +123,7 @@ export const EVENTS: Readonly<Record<'soft' | 'labrador' | 'ten', Told>> = {
   soft: {
     title: 'The soft ones', who: 'pip', label: 'inspired',
     told: ['“I can tell you what helps. I cannot tell you why. That should worry you less than it worries me.”', 'Some of the truffles near the top of the soil have gone soft. You can find them without a dog, and wish that you had not.'],
-    choices: [{ label: 'Loosen the soil between the rows', does: 'One labour. You lose a twentieth of this winter’s truffle, and none in later winters' }, { label: 'Sort harder', does: 'You lose a tenth of this winter’s truffle, and a twentieth again in each wet winter' }],
+    choices: [{ label: 'Loosen the soil between the rows', does: 'One labour. You lose a twentieth of this winter’s ripe truffle, and none in later winters' }, { label: 'Sort harder', does: 'You lose a tenth of this winter’s ripe truffle, and a twentieth again in each wet winter' }],
     outcomes: { loosened: 'Up one row and down the next, not too near the trees. Dr Pip writes down everything, including the weather.', sorted: 'Two buckets. One of them goes a long way from the house.' },
     truth: 'Your soft ones are made up, but the rot is real. In 2011 it was believed to take more than a third of Australia’s truffles. In a trial, loosening the soil between the rows halved it, and nobody could say quite how. That it ends the rot for good is ours.',
   },

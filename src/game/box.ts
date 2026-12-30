@@ -1,5 +1,6 @@
 /** The box that truffle is flown out in: what is in it, what it brings today, and what a morning of waiting costs. The screens show these sums and the rules pay by them. */
-import { COSTS, PLACES, PRICE, SALE, yearOf, type Goal, type Place, type PlaceId } from './content';
+import { COSTS, PLACES, PRICE, yearOf, type Goal, type Place, type PlaceId } from './content';
+import { fineOn } from './price';
 import { book, roll, type Box, type GameState, type Winter } from './state';
 
 export const newBox = (place: PlaceId): Box | null => ((PLACES[place] as Place).box === null ? null : { kg: 0, grade: 1, rate: 1, asks: false, was: 0, served: 0, tenth: false, gone: null, winters: [] });
@@ -46,10 +47,10 @@ export function fill(state: GameState, kg: number, quality: number, soft: number
   if (kept + kg > 0) box.grade = (box.grade * kept + quality * kg) / (kept + kg);
   box.kg = weigh(kept + kg); box.rate = 1 - rules.rate + 2 * rules.rate * roll(state); box.asks = box.kg > 0;
 }
-/** Whether flying it brings no less than selling it at home, with the fine that it saves. */
+/** Whether flying it leaves no less than selling it at home, once what is still short of the promise has been fined, to the dollar as the market does it. */
 export function isWorthFlying(state: GameState): boolean {
-  const out = takesOf(state, true), fine = PRICE * state.market * out.promised * SALE.penalty;
-  return state.box !== null && out.arrives + fine >= takesOf(state, false).arrives;
+  const { box, signed } = state, out = takesOf(state, true);
+  return box !== null && out.arrives - fineOn(state, signed - weigh(box.served + out.promised)) >= takesOf(state, false).arrives - fineOn(state, signed - box.served);
 }
 /** Whether it holds what the goal still lacks. */
 export function endsTheGoal(state: GameState): boolean {
