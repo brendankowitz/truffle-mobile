@@ -74,7 +74,7 @@ export function Places({ game }: { readonly game: Game }): ReactElement {
     rest(120);
   };
   const step = (event: KeyboardEvent): void => {
-    const by = STEPS.get(event.key), to = by === undefined ? undefined : order[order.indexOf(going.current ?? card) + by];
+    const by = STEPS.get(event.key), to = by === undefined ? undefined : order[order.indexOf(going.current ?? now.current) + by];
     if (by === undefined || event.altKey || event.ctrlKey || event.metaKey) return;
     event.preventDefault();
     if (to !== undefined) { boxOf(to)?.focus({ preventScroll: true }); go(to); }

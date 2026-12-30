@@ -112,6 +112,9 @@ describe('the cards', () => {
       const { game, slide } = await sliding(); right(); fireEvent.keyDown(card('plenty'), { key: 'ArrowRight' }); fireEvent.keyDown(card('canterbury'), { key: 'ArrowRight' }); expect(slide).toHaveBeenLastCalledWith({ left: 600, behavior: 'smooth' }); expect(card('cabbage')).toHaveFocus();
       fireEvent.keyDown(card('cabbage'), { key: 'ArrowLeft' }); await vi.waitFor(() => { expect([game.card, game.swiping]).toEqual(['canterbury', false]); }); expect(card('canterbury')).toHaveFocus();
     });
+    it('counts a key from the card that the row stands at, also before the page has shown it', async () => {
+      const { row, slide, to } = await sliding(); fireEvent.wheel(row); act(() => { to(200); fireEvent.keyDown(card('gisborne'), { key: 'ArrowRight' }); }); expect(slide).toHaveBeenLastCalledWith({ left: 400, behavior: 'smooth' });
+    });
     it('shows the card that the button speaks of, when another window has saved and the open place is still the same', async () => {
       const { game, row, kept, to } = await sliding(), stands = (): unknown[] => [game.card, row.scrollLeft, game.swiping], save = (note: string): void => { kept.text = JSON.stringify({ ...JSON.parse(kept.text ?? '') as object, note }); act(() => { window.dispatchEvent(new StorageEvent('storage', { key: KEY })); }); expect(game.profile.note).toBe(note); };
       const choose = (left: number): void => { fireEvent.click(card('plenty')); act(() => { to(left); }); };
