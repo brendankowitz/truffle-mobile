@@ -241,7 +241,7 @@ Step 1 needs nothing in the save. Step 2 probably needs nothing either: it holds
 2. **What waits, shrinks.** From one morning to the next a box loses a fifth of its weight. The mornings of a winter lie about a week apart, and a truffle [loses three per cent of its mass every day](https://www.cathaycargo.com/en-us/stories/our-customers/shipping-perishable-black-gold.html): after seven days that is a fifth.
 3. **A flight costs $1,000, however full the box is,** and $25 a kilogram for washing and grading as everywhere. The $1,000 is ours.
 4. **The going rate moves** by up to 20% either way from morning to morning, and is shown before the choice. Tomorrow's is not.
-5. **The restaurant's kilograms go first** and bring the full price, as now. The rest abroad brings 80% of it. What stays at home brings half of what it would abroad, and does not count towards the goal.
+5. **The restaurant's kilograms go first** and bring the full price, as now. The rest abroad brings 80% of it. What stays at home brings half of that, also where the restaurant was promised it, and does not count towards the goal.
 6. **After the last morning** the box goes, or is sold at home if that brings more. The button says which.
 
 The screen does the sum that matters: "Waiting costs about $570. A flight costs $1,000." Whoever only follows that sum is nearly as good as the best player I could write. It is meant to be so: the choice is one of sense, not of arithmetic.

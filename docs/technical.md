@@ -309,7 +309,7 @@ What it is worth is under "Balance".
 
 Sixteen small stories, each with two or three answers, and three more for Manjimup, which nobody can go to yet. The rules are in `src/game/stories.ts`, the numbers in `STORY`, and the words in `src/story/stories.ts`. What each asks, does and brings back is in the [plan](plans/side-jobs.md#sixteen-events), with its label and its source.
 
-- **How often.** Each comes once in a run at most, and none in the season after another event. When one fits, it comes three times in ten, and for certain after three seasons without any. The three large events keep their own rules, and count as events here. About ten smaller ones come in a run.
+- **How often.** Each comes once in a run at most, and none in the season after another event. When one fits, it comes three times in ten, and for certain after three seasons without any. The three large events keep their own rules, and count as events here. The three of Manjimup come as soon as they fit, and before Cabbage Day, as the scales have only three winters. An event of the season before can still take the last of them: 4% of the careful growers never see the scales. About ten smaller ones come in a run.
 - **What an answer brings later** waits in `state.later` as the event, the answer and the season, and with Ferris and Gaston the block. It is told in the evening on which it comes. Only a wet winter without drains, and soft truffles that are only sorted, come back more than once.
 - **None asks for more than one labour**, and all but three have an answer that costs nothing. Those three are the guests, the wet winter and the soft ones.
 - **A right guess brings no reputation**, unlike after the three large events. With ten more of them it was the largest help of all.
@@ -894,15 +894,15 @@ Reading the outlook beats buying everything, a pond and straw both pay, and oak 
 - **A fire comes in more than half of all runs.** The careful grower wins hardly less often after one. The strip is worth $5,600 against never mowing, and $2,100 more than one every spring. Tending what is scorched is worth $1,400 to a learner. No run ends by a fire.
 - **With events and wishes** the plan's numbers still hold, except that the learner wins 3 points more often.
 
-What the events are worth, over the same 4,000 orchards. A difference in wins under half a point may be chance:
+What the events are worth, over the same 12,000 orchards, and the Lifeline over 4,000. A difference in wins under half a point may be chance, and so may one of $500:
 
 | Event | Answer | Careful | Learner | Whoever is short, or goes out seldom |
 |---|---|---|---|---|
-| Ten Years of Yours | The $8,000 taken | $6,100 less, 0.2 points less | $3,600 less, 0.5 points less | Never mows: 0.9 points more, the Lifeline 5% and not 14%. Flies every morning: 1.4 points more, 35% and not 66% |
-| The Soft Ones | Sorted, not loosened | $800 less, 0.2 points less | $800 less, 0.2 points less | Goes out three times a winter: 3.7 points less |
-| The Labrador's Find | Not weighed | $900 more, 0.5 points more | $300 less, 0.3 points more | Flies every morning: $1,500 less, 0.3 points less |
+| Ten Years of Yours | The $8,000 taken | $6,000 less, 0.1 points less | $3,600 less, 0.6 points less | Never mows: 1.1 points more, the Lifeline 5% and not 14%. Flies every morning: 1.2 points more, 35% and not 66% |
+| The Soft Ones | Sorted, not loosened | $2,100 less, 0.7 points less | $1,700 less, 0.8 points less | Goes out three times a winter: $2,700 less, 3.4 points less |
+| The Labrador's Find | Not weighed | $100 more, 0.2 points more | $100 more, 0.6 points more | Flies every morning: $1,200 less, 0.2 points more |
 
-The $8,000 are 56% of what the tenth comes to for the careful grower, $14,300. For the learner it comes to $11,700, so the card says $13,000. At first loosening took two labour, and sorting lost a tenth again in every wet winter. Then loosening was right for everybody. Now it takes one labour, and a wet winter a twentieth.
+The $8,000 are 56% of what the tenth comes to for the careful grower, $14,400. For the learner it comes to $11,800, so the card says $13,000. At first loosening took two labour, and sorting lost a tenth again in every wet winter. Then loosening was right for everybody. Now it takes one labour, and a wet winter a twentieth.
 
 **The pictures.** `tests/balance/photo.test.ts` has people with a camera, who see each moment and nothing of the ones to come (`hands.ts`). These are means of 1,200 orchards for each player. A visit is counted without what a better picture was paid already. The postcards are not in it, and add an eighth:
 

@@ -131,12 +131,15 @@ export const huntsOf = (state: GameState): readonly number[] => { const his = ga
 /** What is owed from before, as a season opens. */
 export function storiesOpen(state: GameState): void { for (const owed of state.later) gastonEats(state, owed); }
 
+const quietFor = ({ season, lastEvent }: GameState): number => season - (lastEvent ?? -1) - 1;
+const fitting = (state: GameState): readonly StoryId[] => (quietFor(state) < 1 ? [] : (Object.keys(STORIES) as StoryId[]).filter((id) => !state.seen.includes(id) && STORIES[id].when(state)));
+/** One that comes as soon as it fits, if there is one now. */
+export const sureFor = (state: GameState): StoryId | null => fitting(state).find((id) => STORIES[id].sure === true) ?? null;
 /** Which of them comes with this season, if any: none straight after another event, then now and then, and for certain when it has been quiet for long. */
 export function storyFor(state: GameState): StoryId | null {
-  const quiet = state.season - (state.lastEvent ?? -1) - 1, fits = quiet < 1 ? [] : (Object.keys(STORIES) as StoryId[]).filter((id) => !state.seen.includes(id) && STORIES[id].when(state));
-  const sure = fits.find((id) => STORIES[id].sure === true);
-  if (sure !== undefined) return sure;
-  if (fits.length === 0 || (quiet < STORY.atMost && roll(state) >= STORY.chance)) return null;
+  const fits = fitting(state), sure = sureFor(state);
+  if (sure !== null) return sure;
+  if (fits.length === 0 || (quietFor(state) < STORY.atMost && roll(state) >= STORY.chance)) return null;
   return fits[Math.floor(roll(state) * fits.length)] ?? null;
 }
 const OUTCOMES = ['first', 'second', 'third'] as const;
