@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bestFlown, endsTheGoal, flownBy, isWorthFlying, keptOf, takesOf, waitingCosts } from './box';
+import { bestFlown, endsTheGoal, flownBy, go, isWorthFlying, keptOf, takesOf, waitingCosts, weigh } from './box';
 import { BOX, COSTS, PLACES, PRICE, STORY } from './content';
 import { begin } from './events';
 import { goalMet } from './money';
@@ -106,6 +106,18 @@ describe('the box', () => {
   it('flies by itself where only the fine that it saves is worth the flight', () => {
     const kg = 1_000 / (0.8 * PRICE), state = orchard(kg); expect(isWorthFlying(state)).toBe(false); state.signed = 2;
     expect(takesOf(state, true).arrives).toBeLessThan(takesOf(state, false).arrives); expect(isWorthFlying(state)).toBe(true); state.box.served = 2; expect(isWorthFlying(state)).toBe(false);
+  });
+  it('goes the way that leaves more once the fine is paid, to the dollar, by itself and whatever is promised', () => {
+    const left = (state: Flying, flies: boolean): number => { const after = copy(state); go(after, flies, 'last'); apply(after, { type: 'sell' }); return after.cash; };
+    const one = (kg: number, market: number, signed: number, rate: number, served: number): void => {
+      const state = orchard(kg, { market, signed, hunted: [0] }); Object.assign(state.box, { rate, served }); const alone = copy(state), said = [kg, market, signed, rate, served].join(); apply(alone, { type: 'sell' });
+      const [out, home] = [left(state, true), left(state, false)]; expect(alone.cash, said).toBe(Math.max(out, home)); expect(alone.box.gone?.flew, said).toBe(out >= home);
+    };
+    one(0.62, 1.6105, 5, 1, 0); for (let kg = 0.4; kg < 1.6; kg += 0.02) for (const market of [0.8, 1, 1.0371, 1.3, 1.6105]) for (const signed of [0, 1, 5]) for (const rate of [0.8, 1, 1.1337]) one(weigh(kg), market, signed, rate, signed > 1 ? 0.37 : 0);
+  });
+  it('loses only ripe truffle to the rot, and as much of it as is said', () => {
+    const { loose, sorted } = STORY.soft, all = orchard(0, { sky: 'wet' }); dig(all, 0);
+    for (const [choice, share] of [[0, loose], [1, sorted]] as const) { const state = orchard(0, { sky: 'wet' }); begin(state, 'soft'); apply(state, { type: 'answer', choice }); apply(state, { type: 'guess', label: 'true' }); apply(state, { type: 'goOn' }); state.rng = orchard(0).rng; dig(state, 0); expect(state.box.winters[0]?.soft).toBeCloseTo(all.box.kg * share, 1); expect(state.box.kg).toBeCloseTo(all.box.kg * (1 - share), 1); expect(state.crop?.over).toBe(all.crop?.over); expect(state.crop?.over).toBeGreaterThan(0); }
   });
   it('forgets the takings of a winter with the first morning of the next', () => {
     const state = orchard(0); dig(state, 0); apply(state, { type: 'fly', now: true }); const before = state.takings; expect(before).toBeGreaterThan(0);
