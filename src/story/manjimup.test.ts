@@ -11,7 +11,7 @@ const ALL = linesOf(WORDS);
 
 it('leaves nothing empty, and room only for what can be filled in', () => {
   expect(ALL.length).toBeGreaterThan(120);
-  for (const text of ALL) { expect(text.trim()).toBe(text); expect(text).not.toBe(''); expect(text.replace(/\{(?:flight|morning|mornings|kg|price|waiting|money|before|after|count|outlook|odds|blocks|saved|short|labour|share|cash|worth)\}/g, '')).not.toMatch(/[{}]/); }
+  for (const text of ALL) { expect(text.trim()).toBe(text); expect(text).not.toBe(''); expect(text.replace(/\{(?:flight|morning|mornings|kg|price|waiting|money|before|after|count|outlook|odds|blocks|saved|short|cash|worth|year)\}/g, '')).not.toMatch(/[{}]/); }
 });
 it('has nothing of what was agreed to leave out', () => {
   // No people whose words and knowledge are not ours, no real fire and no town that burnt, and no oil.
@@ -25,6 +25,9 @@ it('says first on the evening of the fire that everybody is well, and nothing in
 it('gives the same odds, blocks and kilograms everywhere', () => {
   expect(Object.values(WORDS.FOREST).map(({ odds }) => odds)).toEqual(['1 in 50', '1 in 8', '2 in 5']); expect(WORDS.KNEW.fire.luck).toContain('One in fifty');
   expect(ALL.join('\n').match(/\d+ kg\b/g)?.filter((kg) => kg !== '100 kg')).toEqual([]); expect(WORDS.STRIP.does).toMatch(/3 blocks and not 10/);
+});
+it('says of the soft ones the same loss everywhere', () => {
+  expect(WORDS.EVENTS.soft.choices.map(({ does }) => does.match(/a (?:tenth|twentieth)/)?.[0])).toEqual(['a twentieth', 'a tenth']); for (const text of [WORDS.ROT, WORDS.PAGES.rot.game]) expect(text).toContain('a tenth');
 });
 it('gives each event two choices, an outcome for each, and somebody who is there to say it', () => {
   for (const { who, choices, outcomes, told, truth } of Object.values(WORDS.EVENTS)) {

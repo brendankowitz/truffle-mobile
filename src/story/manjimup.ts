@@ -36,9 +36,9 @@ export const BOX = {
   sum: 'Waiting costs about {waiting}. A flight costs {flight}.',
   send: { label: 'Send it', does: '{money}, with the flight and the washing paid', /** The flight costs more than the box brings. */ loses: 'Costs you {money}: the flight is dearer than the box' },
   fill: { label: 'Fill it first', does: 'By next week it is {kg} kg' },
-  /** After the last morning there is nothing to fill it with. The better of the two is the button. */
-  last: { send: { label: 'Send it', does: '{money}, with the flight and the washing paid' }, home: { label: 'Sell it at home', does: '{money}. It does not count towards the 100 kg' } },
-  sent: 'The box is on its way. {kg} kg have flown.', sold: 'Sold at home. Nothing had to fly.', waited: 'A week in the box: {before} kg have become {after} kg.',
+  /** When it goes by itself, why, and then whether it flew or was sold here, whichever brings more. */
+  alone: { last: 'That was the last morning.', labour: 'There is no labour left for another morning.', ended: 'The winter is over.' },
+  sent: 'The box is on its way. {kg} kg have flown.', sold: 'It was not worth a flight. It was sold at home for half of what it would bring abroad: {money}. That does not count towards the 100 kg.', waited: 'A week in the box: {before} kg have become {after} kg.',
   goal: '{kg} of 100 kg flown',
 } as const;
 /** After the harvest. Each line only where its number is not nothing. */
@@ -47,13 +47,13 @@ export const AFTER = {
   flights: { none: 'No flight this winter.', one: 'One flight, {money}.', more: '{count} flights, {money}.' },
 } as const;
 
-/** The three outlooks of a spring, from the least likely fire to the likeliest. `odds` is how the rules have to come out in words. */
+/** Nothing is said in years 0 to 2, nor once there has been a fire. Else the three outlooks of a spring, from the least likely fire to the likeliest. `odds` is how the rules have to come out in words. */
 export const FOREST = {
   quiet: { name: 'quiet', odds: '1 in 50', pip: '“Damp underfoot. I would still look up now and then.”' },
   dry: { name: 'dry', odds: '1 in 8', pip: '“The leaves crackle. That is not a forecast, but it is not nothing.”' },
   weather: { name: 'fire weather', odds: '2 in 5', pip: '“I do not like this one. I would clear the edge.”' },
 } as const;
-export const FORECAST = { card: 'Forest: {outlook}. A fire this summer: {odds}.', /** Since there is at most one a run. */ over: 'In this game a fire comes at most once.' } as const;
+export const FORECAST = { card: 'Forest: {outlook}. A fire this summer: {odds}.' } as const;
 export const STRIP = {
   label: 'Clear a strip', does: '1 labour and $1,000. If a fire comes, it scorches 3 blocks and not 10',
   more: 'You mow the edge towards the forest, and clear it down to the soil. It lasts for this summer.',
@@ -100,14 +100,19 @@ export const LIMED_CAUSES = {
   young: { was: 'The trees were too young.', could: 'The only cure was planting sooner. The trees that stood here had two years’ start on them.' },
 } as const;
 
+/** In the ledger, in a wet winter after the soft ones were only sorted. */
+export const ROT = 'It was a wet winter, and a tenth of the truffle was soft again.';
+/** What each star is for here. Only what has flown fills the second. */
+export const STARS = { early: 'Won by the end of year {year}', full: '{kg} kg flown in one winter', small: 'Won with work on no more than {blocks}' } as const;
+
 type Told = Omit<EventWords, 'who'> & { readonly who: Person | 'sterling'; readonly label: 'true' | 'inspired' };
 export const EVENTS: Readonly<Record<'soft' | 'labrador' | 'ten', Told>> = {
   soft: {
     title: 'The soft ones', who: 'pip', label: 'inspired',
     told: ['“I can tell you what helps. I cannot tell you why. That should worry you less than it worries me.”', 'Some of the truffles near the top of the soil have gone soft. You can find them without a dog, and wish that you had not.'],
-    choices: [{ label: 'Loosen the soil between the rows', does: '{labour}. From now on only half as many rot' }, { label: 'Sort harder', does: 'You lose {share} of this winter’s truffle' }],
+    choices: [{ label: 'Loosen the soil between the rows', does: 'Two labour. You lose a twentieth of this winter’s truffle, and none in later winters' }, { label: 'Sort harder', does: 'You lose a tenth of this winter’s truffle, and a tenth again in each wet winter' }],
     outcomes: { loosened: 'Up one row and down the next, not too near the trees. Dr Pip writes down everything, including the weather.', sorted: 'Two buckets. One of them goes a long way from the house.' },
-    truth: 'Your soft ones are made up, but the rot is real. In 2011 it was believed to take more than a third of Australia’s truffles. In a trial, loosening the soil between the rows halved it, and nobody could say quite how.',
+    truth: 'Your soft ones are made up, but the rot is real. In 2011 it was believed to take more than a third of Australia’s truffles. In a trial, loosening the soil between the rows halved it, and nobody could say quite how. That it ends the rot for good is ours.',
   },
   labrador: {
     title: 'The labrador’s find', who: 'trevor', label: 'true',
@@ -119,7 +124,7 @@ export const EVENTS: Readonly<Record<'soft' | 'labrador' | 'ten', Told>> = {
   ten: {
     title: 'Ten years of yours', who: 'sterling', label: 'inspired',
     told: ['“You wait for trees. I buy waiting.”', 'So there is a man behind the glossy folder. His shoes are clean, and he does not look at the trees. He offers cash today for a tenth of what every flight brings from here on.'],
-    choices: [{ label: 'Take it', does: '{cash} now. A tenth of each flight goes to him, and that may well come to {worth}. All of it still counts towards the 100 kg' }, { label: 'Show him the gate', does: 'Costs nothing' }],
+    choices: [{ label: 'Take it', does: '{cash} now. A tenth of what each flight brings goes to him, and that may well come to {worth}. All of it still counts towards the 100 kg' }, { label: 'Show him the gate', does: 'Costs nothing' }],
     outcomes: { taken: 'He signs without asking what is in the ground. He is gone before the kettle has boiled.', refused: '“It’s a very nice gate,” he says. He has another orchard at three.' },
     truth: 'Sterling Vance, his firm and his offer are made up. The trouble that he lives on is not: an orchard costs money for years before it pays.',
   },
@@ -137,7 +142,7 @@ export const PAGES: Readonly<Record<'box' | 'rot' | 'fire' | 'south', Page>> = {
   },
   rot: {
     title: 'The soft ones', text: ['In 2011 rot was believed to take more than 35% of Australia’s truffles in a year. Those in the top 5 cm of the soil were over three times as likely to rot as those below.', 'In a trial, working the soil between the rows halved the rot. How it helps was not clear.'],
-    source: { name: 'Murdoch University, 2011', url: 'https://researchportal.murdoch.edu.au/esploro/outputs/conferencePresentation/Trouble-in-the-truffi%C3%A8re-Investigating-the/991005544615507891' }, game: 'How much rots here is ours.',
+    source: { name: 'Murdoch University, 2011', url: 'https://researchportal.murdoch.edu.au/esploro/outputs/conferencePresentation/Trouble-in-the-truffi%C3%A8re-Investigating-the/991005544615507891' }, game: 'Here it is a tenth, and loosened soil ends it for good. Both are ours.',
   },
   fire: {
     title: 'After a fire', text: ['Researchers followed Australian orchards, most of them apple, for three to four seasons after bushfires. Trees that had only felt the heat had recovered by the second season. Where the fire had smouldered, trees died.'],
