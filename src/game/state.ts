@@ -111,8 +111,8 @@ export interface Box {
 /** What can befall an orchard once. The outlook is there from spring until the danger is past, and null in all other seasons and years. */
 export interface Danger {
   outlook: Outlook | null; ready: boolean;
-  /** When it came, what had been foretold, whether there was a strip, and the blocks that it hit. */
-  struck: { readonly year: number; readonly outlook: Outlook; readonly ready: boolean; readonly blocks: readonly number[] } | null;
+  /** When it came, what had been foretold, whether there was a strip, how many blocks in its reach had trees, and those that it hit. */
+  struck: { readonly year: number; readonly outlook: Outlook; readonly ready: boolean; readonly near: number; readonly blocks: readonly number[] } | null;
 }
 /** What is still to come of an answer: which it was, the season it was given in, and the block that it is about. */
 export interface Owed { readonly id: StoryId; readonly choice: number; readonly since: number; block: number | null }
@@ -261,7 +261,7 @@ const box = shape<Box>({
   kg: least, grade: least, rate: least, asks: flag, served: least, tenth: flag, gone: orNull(shape<NonNullable<Box['gone']>>({ flew: flag, why: one(...REASONS), kg: least, arrives: number })),
   winters: list(shape<Winter>({ year: count, soft: least, flown: least, home: least, lost: least, flights: count, money: least })),
 });
-const danger = shape<Danger>({ outlook: orNull(third), ready: flag, struck: orNull(shape<NonNullable<Danger['struck']>>({ year: count, outlook: third, ready: flag, blocks: list(upTo(BLOCKS - 1)) })) });
+const danger = shape<Danger>({ outlook: orNull(third), ready: flag, struck: orNull(shape<NonNullable<Danger['struck']>>({ year: count, outlook: third, ready: flag, near: count, blocks: list(upTo(BLOCKS - 1)) })) });
 const picture = { marks: upTo(4), seed: count, at: upTo(PHOTO.moments - 1), close: flag };
 export const isPhoto: Check = shape<Photo>({ ...picture, place: keysOf(PLACES) });
 export const isFarPhoto: Check = shape<FarPhoto>({ ...picture, place: (value) => value === null });

@@ -45,7 +45,10 @@ function hasBox({ place, season, signed, crop, box, danger, blocks }: GameState)
   if (box !== null && (box.winters.some(({ year }, i) => year > yearOf(season) || year <= (box.winters[i - 1]?.year ?? -1)) || box.served > signed || (box.asks && box.kg <= 0) || Math.abs(box.rate - 1) > (rules?.rate ?? 0) + 1e-9 || (box.kg > 0 && crop === null))) return false;
   if (danger === null || fire === null) return blocks.every(({ barren }) => barren === 0);
   if (danger.outlook !== null && (danger.struck !== null || yearOf(season) < fire.from || season % 4 > 1)) return false;
-  return danger.struck === null ? blocks.every(({ barren }) => barren === 0) : danger.struck.year >= fire.from && danger.struck.year <= yearOf(season);
+  const { struck } = danger;
+  if (struck === null) return blocks.every(({ barren }) => barren === 0);
+  const edge: readonly number[] = fire.edge.flat();
+  return struck.year >= fire.from && struck.year <= yearOf(season) && struck.near <= edge.length && new Set(struck.blocks).size === struck.blocks.length && struck.blocks.every((id) => edge.includes(id)) && struck.blocks.length === Math.min(struck.near, fire.blocks[struck.ready ? 1 : 0]);
 }
 function agrees(state: GameState): boolean {
   const { place, season, years, blocks, hunted, sold, crop } = state, old = (PLACES[place] as Place).found !== null;
