@@ -19,6 +19,9 @@ export const PLACE: PlaceWords = {
   },
 };
 
+/** On the card of the place. The game hands a loan out as cash, so what is in hand is said as it is once the grove is paid for. */
+export const START = 'You begin with $15,000 in hand. You owe $46,000 for the grove.';
+
 /** What the regulars say here, each at most once a run. The second market day has two of them, who do not agree. Ferris is wrong. */
 export const REGULARS: readonly { readonly who: Person; readonly when: string; readonly said: string }[] = [
   { who: 'okafor', when: 'The first market day', said: '“Why does nobody write the price down?”' },
@@ -124,6 +127,8 @@ export const KNEW = {
     title: 'The gale', was: 'The forecast in autumn was {outlook}: {odds}.',
     /** Both only where it is more than none. */
     props: 'There were props, and they saved {blocks}.', none: 'There were no props. They would have saved {blocks}.',
+    /** Instead of those two, where it is none. */
+    few: { props: 'There were props. Too few trees stood there for them to save one, but clearing up cost $2,000 and not $9,000.', none: 'There were no props. Too few trees stood there for them to save one, but clearing up would have cost $2,000 and not $9,000.' },
     /** Only where it came out of a calm autumn. */
     luck: 'Bad luck. One in fifty.', could: 'The forecast in autumn gives the odds. Props pay when they are bad.',
   },
@@ -155,7 +160,7 @@ export const EVENTS: Readonly<Record<'omelette' | 'winter', Told>> = {
   winter: {
     title: 'A price for the winter', who: 'sterling', label: 'inspired',
     told: ['“You are paying for suspense. I sell sleep.”', 'Aurum Ground Holdings would like the whole of the coming winter, basket by basket, at one price. The man has brought his own pen.'],
-    choices: [{ label: 'Take it', does: 'For each basket 85% of what truffle is worth this winter. You are not asked on market days. A basket is well sold only if the rope brings less' }, { label: 'Show him the street', does: 'Costs nothing. You sell your baskets yourself' }],
+    choices: [{ label: 'Take it', does: 'The money is sure: 85% of what truffle is worth this winter. You are not asked on market days. A basket is well sold only if the rope brings less' }, { label: 'Show him the street', does: 'Costs nothing. You sell your baskets yourself' }],
     outcomes: { taken: 'He writes down the price, and that is all he writes down. This winter somebody else will stand behind the rope.', refused: 'He looks along the empty street for a while. “And people do this in the cold?” he says.' },
     truth: 'Sterling, his firm and his offer are made up. That people would like to know a price beforehand is not.',
   },

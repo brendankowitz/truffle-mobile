@@ -50,10 +50,11 @@ it('says first on the evening of the gale that nobody was hurt, and nothing in j
 });
 it('gives the same odds, blocks and costs everywhere', () => {
   expect(Object.values(WORDS.WIND).map(({ odds }) => odds)).toEqual(['1 in 50', '1 in 8', '2 in 5']); expect(KNEW.gale.luck).toContain('One in fifty');
+  for (const text of Object.values(KNEW.gale.few)) expect(text).toContain('$2,000 and not $9,000');
   expect(PROPS.does).toMatch(/^1 labour and \$800\. .* 3 blocks and not 13, .* \$2,000 and not \$9,000$/);
 });
 it('says what the offer for a winter takes away', () => {
-  const [take] = EVENTS.winter.choices; expect(take?.does).toMatch(/85%/); expect(take?.does).toMatch(/not asked on market days/); expect(take?.does).toMatch(/well sold only if the rope brings less/);
+  const [take] = EVENTS.winter.choices; expect(take?.does).toMatch(/^The money is sure: 85%/); expect(take?.does).toMatch(/not asked on market days/); expect(take?.does).toMatch(/well sold only if the rope brings less/);
 });
 it('gives each event two choices, an outcome for each, and somebody who is there to say it', () => {
   for (const { who, choices, outcomes, told, truth } of Object.values(EVENTS)) {
