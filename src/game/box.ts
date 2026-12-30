@@ -44,12 +44,20 @@ export function fill(state: GameState, kg: number, quality: number, soft: number
   if (kept + kg > 0) box.grade = (box.grade * kept + quality * kg) / (kept + kg);
   box.kg = weigh(kept + kg); box.rate = 1 - rules.rate + 2 * rules.rate * roll(state); box.asks = box.kg > 0;
 }
-/** Whether it is better flown than sold at home, when it can wait no longer: by the money, with the fine that it saves, or because it is what the goal still lacks. */
+/** Whether flying it brings no less than selling it at home, with the fine that it saves. */
 export function isWorthFlying(state: GameState): boolean {
-  const { box, place } = state, goal: Goal = PLACES[place].goal, flown = flownBy(state), out = takesOf(state, true);
-  if (box === null) return false;
-  const fine = PRICE * state.market * out.promised * SALE.penalty;
-  return out.arrives + fine >= takesOf(state, false).arrives || (goal.kind === 'flown' && flown < goal.kg && weigh(flown + box.kg) >= goal.kg);
+  const out = takesOf(state, true), fine = PRICE * state.market * out.promised * SALE.penalty;
+  return state.box !== null && out.arrives + fine >= takesOf(state, false).arrives;
+}
+/** Whether it holds what the goal still lacks. */
+export function endsTheGoal(state: GameState): boolean {
+  const goal: Goal = PLACES[state.place].goal, flown = flownBy(state);
+  return state.box !== null && goal.kind === 'flown' && flown < goal.kg && weigh(flown + state.box.kg) >= goal.kg;
+}
+/** It can wait no longer, and nobody is asked. It goes where it brings more, but always flies if it ends the goal, and then says so if home would have paid more. */
+export function goAlone(state: GameState, why: 'labour' | 'last' | 'ended'): void {
+  const pays = isWorthFlying(state), ends = endsTheGoal(state);
+  go(state, pays || ends, ends && !pays ? 'goal' : why);
 }
 /** The box goes, and an empty one takes its place. */
 export function go(state: GameState, flies: boolean, why: NonNullable<Box['gone']>['why']): void {

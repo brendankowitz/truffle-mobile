@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bestFlown, flownBy, isWorthFlying, keptOf, takesOf, waitingCosts } from './box';
+import { bestFlown, endsTheGoal, flownBy, isWorthFlying, keptOf, takesOf, waitingCosts } from './box';
 import { BOX, COSTS, PLACES, PRICE, STORY } from './content';
 import { begin } from './events';
 import { goalMet } from './money';
@@ -68,7 +68,9 @@ describe('the box', () => {
   it('sells at home by itself what is not worth a flight, unless the goal still lacks it', () => {
     const state = orchard(0.5); expect(isWorthFlying(state)).toBe(false); expect(isWorthFlying(orchard(5))).toBe(true);
     state.hunted = [0]; expect(cashOf(state, () => { apply(state, { type: 'sell' }); })).toBe(takesOf(orchard(0.5), false).arrives); expect(state.box.gone).toMatchObject({ flew: false, kg: 0.5 }); expect(flownBy(state)).toBe(0);
-    const near = orchard(0.5); near.box.winters.push({ year: 5, soft: 0, flown: 99.5, home: 0, lost: 0, flights: 9, money: 9 }); expect(isWorthFlying(near)).toBe(true); near.box.kg = 0.49; expect(isWorthFlying(near)).toBe(false);
+    const near = orchard(0.5); near.box.winters.push({ year: 5, soft: 0, flown: 99.5, home: 0, lost: 0, flights: 9, money: 9 }); expect([isWorthFlying(near), endsTheGoal(near)]).toEqual([false, true]); const less = copy(near); less.box.kg = 0.49; expect(endsTheGoal(less)).toBe(false);
+    // It says so, as home would have paid more. Where flying pays anyway, the reason is why nobody was asked.
+    near.hunted = [0]; const rich = copy(near); rich.box.kg = 5; apply(near, { type: 'end' }); expect(near.box.gone).toMatchObject({ flew: true, why: 'goal', kg: 0.5 }); apply(rich, { type: 'end' }); expect(rich.box.gone).toMatchObject({ flew: true, why: 'ended', kg: 5 });
   });
   it('counts a promise over all flights of a winter, and fines what is still short when it ends', () => {
     const state = asked(2, { signed: 5, hunted: [0] }); apply(state, { type: 'fly', now: true }); expect(state.box.served).toBe(2); expect(state.news.some(({ what }) => what === 'Short on the contract')).toBe(false);

@@ -91,7 +91,7 @@ export interface Water {
   summers: Summer[];
 }
 /** Why a box has gone: somebody sent it, there was no labour or no block for another morning, or the winter was brought to an end. */
-const REASONS = ['sent', 'labour', 'last', 'ended'] as const;
+const REASONS = ['sent', 'labour', 'last', 'ended', 'goal'] as const;
 /** What has become of a winter's truffle, in kilograms: what was soft and never got into a box, what flew, what was sold at home and what was lost by waiting. `money` is what the flights brought before any share or cost. */
 export interface Winter { readonly year: number; soft: number; flown: number; home: number; lost: number; flights: number; money: number }
 /** The box, where truffle is flown out. All of it may be shown. */

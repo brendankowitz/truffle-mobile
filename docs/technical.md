@@ -636,7 +636,7 @@ Its blocks look old until something is done for them: tending, a top-up of lime 
 
 - **What the screen names is what arrives.** `takesOf` gives every part of the sum, with a promise, a Lifeline and a tenth that was sold, and `waitingCosts` what a box loses until the next morning. The rules pay by the same two.
 - **A morning that finds nothing** costs the box its fifth as well, and brings a new rate. Nobody is asked about an empty box.
-- **Where no morning can follow** nobody is asked either. The box flies if that brings at least as much as a sale at home, with the fine that it saves, or if it holds what the goal still lacks. `gone` says what became of it and why: sent, the last morning, no labour left, or the winter ended by hand.
+- **Where no morning can follow** nobody is asked either. The box flies if that brings at least as much as a sale at home, with the fine that it saves, or if it holds what the goal still lacks. `gone` says what became of it and why: sent, the last morning, no labour left, or the winter ended by hand. A box that flies only because it ends the goal, though home would pay more, says `goal`.
 - **A promise** counts over all flights of a winter, and is fined when the winter ends.
 - **The goal is asked for after every flight.** Whoever wins in the middle of a winter can go on with it.
 - **The star Full** goes by what flew in one winter.
