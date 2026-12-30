@@ -25,6 +25,8 @@ export function Title({ game }: { readonly game: Game }): ReactElement {
   const away = card === AWAY && isOpen(game.profile, AWAY), sure = asked === card, locked = card !== ground, here = game.arrival === 'here' && !locked;
   const left = [carry.cash > 0 ? 'some savings' : '', carry.mudge ? carry.called ?? COMPANION_NAMES[carry.who ?? 'mudge'] : '', carry.reputation > 0 ? 'a good name' : ''].filter((one) => one !== '');
   const brings = left.length > 0 && <small>You bring {left.length === 1 ? left[0] : `${left.slice(0, -1).join(', ')} and ${left.at(-1) ?? ''}`}</small>;
+  // Not every browser asks again for a piece that did not come once, for as long as the page is open, and a new release may have replaced it. So trying again for the island begins the page anew, unless nothing can be saved: then all that was played is in this page alone.
+  const failed = !away || game.evenings === 0 ? '' : game.evenings > 1 && !game.saves ? CARD.stuck : CARD.failed;
   return (
     <>
       <div className="title" inert={leaving}>
@@ -39,7 +41,7 @@ export function Title({ game }: { readonly game: Game }): ReactElement {
           {run !== null && <button type="button" className="go whole" data-testid="continue" disabled={!here} onClick={() => { game.goOn(); }}>{ended ? 'How it ended' : 'Go on'}<small>{whenOf(run.season, run.place)}</small></button>}
           <div className="start">
           {brings !== false && <button type="button" className="go whole gone" disabled>A new orchard{brings}</button>}
-          {away ? <button type="button" className="go whole" data-testid="start" disabled={going || game.arrival === 'coming'} onClick={() => { if (game.evenings > 1 && game.saves) { setGoing(true); startAfresh(false); } else void game.openEvening(); }}>{going ? 'One moment' : game.evenings > 0 ? <>Try again<small>{CARD.failed}</small></> : game.profile.island.evening === null ? CARD.go : CARD.back}</button>
+          {away ? <button type="button" className="go whole" data-testid="start" disabled={going || game.arrival === 'coming'} onClick={() => { if (game.evenings > 0 && game.saves) { setGoing(true); startAfresh(false); } else void game.openEvening(); }}>{going ? 'One moment' : game.evenings > 0 ? <>Try again<small>{failed}</small></> : game.profile.island.evening === null ? CARD.go : CARD.back}</button>
           : game.arrival === 'missing' && !locked ? <button type="button" className="go whole" data-testid="again" onClick={() => { game.again(); }}>Try again<small>The pictures of this place did not come</small></button> :
           <button type="button" className={`go whole ${run === null ? '' : sure ? 'hot' : 'dim'}`} data-testid="start" disabled={!here} onClick={(event) => { if (run === null) game.begin(); else ask(event, card, () => { game.begin(); }); }}>
             {locked ? 'Locked' : sure ? <>Leave the old one?<small>{ended ? 'Only its ending cannot be read again' : 'It cannot be brought back'}</small></> : <>{orchards === 0 || (run === null && feats[ground] === undefined) ? 'Open the gate' : 'A new orchard'}{(run === null || ended) && brings}</>}
@@ -50,8 +52,7 @@ export function Title({ game }: { readonly game: Game }): ReactElement {
             <button type="button" className="go dim" onClick={() => { game.open('almanac'); }}><Picture name="icon-book" />Almanac{unread.length > 0 && <b className="new" aria-label={count(unread.length, 'new page')}>{unread.length}</b>}</button>
             <button type="button" className="go dim" onClick={() => { game.open('settings'); }}>Settings</button>
           </div>
-          {/* Some browsers keep a failure for as long as the page is open, and a new release may have replaced that piece. So the second time the page begins anew, unless nothing can be saved: then all that was played is in this page alone. */}
-          <p className="unseen" role="status">{away && game.evenings > 0 ? CARD.failed : ''}</p>
+          <p className="unseen" role="status">{failed}</p>
           {!game.kept && <p className="best">This save is from a newer version. {isWrapped() ? 'Update the app' : 'Close this window'} and open the game again. Until then nothing you play here is saved, and nothing is written over it.</p>}
         </div>
       </div>

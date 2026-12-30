@@ -1,5 +1,5 @@
 /** The evening on the island as it is played, from the title and back to it, with an orchard beside it. */
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BLOCKS } from '@game/content';
 import { newDog } from '@game/cards';
@@ -53,16 +53,17 @@ describe('the way there and back', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined); await there(); stage.openEvening.mockRejectedValueOnce(new Error('no net')); tap('arrive'); expect(await screen.findByRole('alert')).toHaveTextContent('The pictures of the island did not come.');
     tap('arrive'); await screen.findByTestId('read');
   });
-  it('says at the title that its piece of the program did not come, tries once more, and then has the page begin anew', async () => {
+  it('says at the title that its piece of the program did not come, and has the page begin anew to try again', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined); const again = window.again = vi.fn(), game = new Game(store({ run: RUN, feats: WON })); render(<App game={game} />); await toCard(game);
-    net.down = true; tap('start'); await waitFor(() => { expect(screen.getByTestId('start')).toHaveTextContent('Try againThe island did not come'); }); expect(screen.getByText('The island did not come', { selector: '[role=status]' })).toBeInTheDocument(); expect(game.screen).toBe('title');
-    net.down = false; tap('start'); await screen.findByTestId('arrive'); tap('leave'); expect(screen.getByTestId('start')).toHaveTextContent('To the island');
-    net.down = true; tap('start'); await waitFor(() => { expect(game.evenings).toBe(1); }); tap('start'); await waitFor(() => { expect(game.evenings).toBe(2); }); expect(again).not.toHaveBeenCalled(); tap('start'); expect(again).toHaveBeenCalledWith(false); expect(screen.getByTestId('start')).toHaveTextContent(/^One moment$/); expect(screen.getByTestId('start')).toBeDisabled();
+    net.down = true; tap('start'); await waitFor(() => { expect(screen.getByTestId('start')).toHaveTextContent('Try againThe island did not come'); }); expect(screen.getByText('The island did not come', { selector: '[role=status]' })).toBeInTheDocument(); expect(game.screen).toBe('title'); expect(again).not.toHaveBeenCalled();
+    // Of an orchard that is not true.
+    act(() => { game.turnTo('gisborne'); }); expect(screen.queryByText('The island did not come')).toBeNull(); expect(screen.getByTestId('start')).not.toHaveTextContent('Try again'); act(() => { game.turnTo('cabbage'); });
+    tap('start'); expect(again).toHaveBeenCalledExactlyOnceWith(false); expect(screen.getByTestId('start')).toHaveTextContent(/^One moment$/); expect(screen.getByTestId('start')).toBeDisabled(); expect(game.evenings).toBe(1);
   });
-  it('never has the page begin anew where nothing can be saved, as all that was played is there alone', async () => {
+  it('never has the page begin anew where nothing can be saved, as all that was played is there alone, and says what that would cost', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined); const again = window.again = vi.fn(), kept = store({ run: RUN, feats: WON }), game = new Game(kept); render(<App game={game} />); await toCard(game); kept.full = true; act(() => { game.write('mine'); }); expect(game.saves).toBe(false);
-    net.down = true; for (const times of [1, 2, 3]) { tap('start'); await waitFor(() => { expect(game.evenings).toBe(times); }); } expect(again).not.toHaveBeenCalled(); expect(game.profile.note).toBe('mine');
-    net.down = false; tap('start'); await screen.findByTestId('arrive');
+    net.down = true; for (const times of [1, 2, 3]) { tap('start'); await waitFor(() => { expect(game.evenings).toBe(times); }); const said = times === 1 ? 'The island did not come' : 'It may come only once this page is loaded again. What is not saved is lost then'; expect(screen.getByTestId('start')).toHaveTextContent(`Try again${said}`); expect(screen.getByText(said, { selector: '[role=status]' })).toBeInTheDocument(); }
+    expect(again).not.toHaveBeenCalled(); expect(game.profile.note).toBe('mine'); net.down = false; tap('start'); await screen.findByTestId('arrive'); tap('leave'); expect(screen.getByTestId('start')).toHaveTextContent(/^To the island$/);
   });
   it('goes back to the title at any time, and on again from the same dig', async () => {
     const { game, kept, pass } = await walk(on(5)); digAt(bare(evening(kept))); pass(2); const was = evening(kept); tap('leave'); expect([game.screen, game.evening]).toEqual(['title', null]); expect(StageStub.last.closeHunt).toHaveBeenCalled();
@@ -120,6 +121,19 @@ describe('a field', () => {
     const { kept, pass } = await walk(on(5)); expect(screen.queryByTestId('look')).toBeNull(); tap('how'); expect(screen.getByRole('dialog')).not.toHaveTextContent('puffins'); tap('read');
     for (let turn = 0; turn < 6; turn += 1) { digAt(bare(evening(kept))); pass(2); } expect(screen.getByTestId('told')).toHaveTextContent('Thick lines lead to a ring next door'); tap('next'); expect(screen.getByRole('dialog')).toHaveTextContent(/^Field 2 of 3Three puffins/); tap('read');
     expect(screen.getByTestId('look')).toHaveTextContent(`The puffins look ${{ left: 'left', middle: 'straight ahead', right: 'right' }[seen(evening(kept)).puffins ?? 'left']}`); tap('how'); expect(screen.getByRole('dialog')).toHaveTextContent('They look left or right if');
+  });
+  it('hands the keys on to the next button when the field is over, whether Ferris has dug by himself or was skipped, and takes them from nowhere else', async () => {
+    for (const how of ['skip', 'wait', 'elsewhere'] as const) {
+      const { kept, pass } = await walk(on(5)); for (let turn = 0; turn < 5; turn += 1) { digAt(bare(evening(kept))); pass(2); } digAt(bare(evening(kept))); expect(screen.queryByTestId('next')).toBeNull();
+      const held = screen.getByTestId(how === 'elsewhere' ? 'leave' : 'dig'); act(() => { held.focus(); }); if (how === 'skip') tap('dig'); else pass(2);
+      expect(screen.getByTestId(how === 'elsewhere' ? 'leave' : 'next'), how).toHaveFocus(); cleanup();
+    }
+  });
+  it('can still be read when it is over, with what lay where, and nothing can be dug there', async () => {
+    const { game, kept, pass } = await walk(on(5)); for (let turn = 0; turn < 6; turn += 1) { expect(screen.getByRole('group', { name: /^Patches/ })).not.toHaveTextContent(/left here|Nothing lay/); digAt(bare(evening(kept))); pass(2); }
+    const now = evening(kept), left = (answerOf(now) ?? []).map(({ at }) => at).filter((at) => seen(now).holes.every((one) => one.at !== at)), none = FREE.find((at) => !left.includes(at) && seen(now).holes.every((one) => one.at !== at)) ?? -1; expect(left.length).toBeGreaterThan(0);
+    expect(screen.getByRole('group', { name: /^Patches/ })).not.toHaveAttribute('inert'); for (const at of left) expect(screen.getByTestId(`patch-${at}`)).toHaveTextContent('A truffle was left here.'); expect(screen.getByTestId(`patch-${none}`)).toHaveTextContent('Nothing lay here.');
+    const one = screen.getByTestId(`patch-${none}`); expect(one).toHaveAttribute('aria-disabled', 'true'); expect(one).not.toHaveAttribute('aria-pressed'); act(() => { one.focus(); }); tap(`patch-${none}`); expect(game.evening?.on.chosen).toBeNull(); expect(evening(kept)).toEqual(now);
   });
   it('goes by keys: one stop for all patches, and the arrows from one to the next', async () => {
     await walk(on(5)); expect(FREE.filter((at) => screen.getByTestId(`patch-${at}`).tabIndex === 0)).toEqual([0]); const at = (id: number): HTMLElement => screen.getByTestId(`patch-${id}`); act(() => { at(0).focus(); });

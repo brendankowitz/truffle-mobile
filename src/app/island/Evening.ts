@@ -1,6 +1,6 @@
 /** An evening on the island as it is played: what is on the screen, whose turn it is, and what is put away. The rules are in `src/game/island.ts`, and what is drawn or said comes from `seen`. */
 import { gradeOf, raise, type Lift } from '@game/hunt';
-import { answerOf, basketsOf, canDig, dig, fieldOf, goOn, isDone, ISLAND, lift, newEvening, putAway, seen, spokenOf, type Evening as Played, type Hole, type Island, type Seen } from '@game/island';
+import { answerOf, basketsOf, canDig, dig, fieldOf, goOn, isDone, ISLAND, lift, newEvening, putAway, seen, spokenOf, type Buried, type Evening as Played, type Hole, type Island, type Seen } from '@game/island';
 import { marksOf, PUFFIN, takenAway, type Shot } from '@game/photo';
 import { mixSeed } from '@game/rng';
 import type { FarPhoto } from '@game/state';
@@ -162,9 +162,11 @@ export class Evening implements Lens {
     } else if (this.waiting && this.page === null) { if (this.#waits > seconds) this.#waits -= seconds; else this.skip(); }
     this.draw(seconds);
   }
+  /** Where everything lay, for as long as the picture shows it: once the field is over, and Ferris has been seen to dig. */
+  get answer(): readonly Buried[] | null { return this.evening !== null && this.seen?.over === true ? answerOf(this.evening) : null; }
   draw(seconds: number): void {
     const now = this.seen, { evening } = this; if (now === null || evening === null) return;
     const field = fieldOf(evening), { chosen } = this;
-    this.lent.stage.drawEvening({ seen: now, gust: (ISLAND.wind[field]?.length ?? 1) > 1, answer: now.over ? answerOf(evening) : null, chosen, spoken: chosen === null ? [] : spokenOf(now, chosen, field), focused: this.focused }, seconds);
+    this.lent.stage.drawEvening({ seen: now, gust: (ISLAND.wind[field]?.length ?? 1) > 1, answer: this.answer, chosen, spoken: chosen === null ? [] : spokenOf(now, chosen, field), focused: this.focused }, seconds);
   }
 }

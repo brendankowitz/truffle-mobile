@@ -5,7 +5,7 @@ import type { KindWords } from './visits';
 export const CARD = {
   name: 'The Island That Smells of Cabbage', label: 'Tall tale', line: 'One evening, three fields, no use for a nose',
   /** The button under it, and the same while an evening is on, which the card says as well. */ go: 'To the island', back: 'Back to the island', on: 'An evening is under way',
-  /** Where its piece of the program could not be had. */ failed: 'The island did not come',
+  /** Where its piece of the program could not be had. */ failed: 'The island did not come', /** Where it did not come twice, and nothing can be saved. */ stuck: 'It may come only once this page is loaded again. What is not saved is lost then',
   locked: 'Win in North Canterbury once to go there', best: 'Your best: {best} of 9',
 } as const;
 /** Mags Hale's page on it, for whoever has been there, won or not, and what stands above it. */

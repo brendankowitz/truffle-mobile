@@ -46,12 +46,10 @@ for (const [width, height, large] of [[320, 568, true], [390, 844, false]] as co
   await expect(page.getByTestId('yours')).toHaveText('1'); expect((await evening(page)).digs[0]?.at(-1)?.at).toBe(next);
 });
 test('says so when its piece of the program does not come, and opens once that can be had', async ({ page }) => {
-  let down = true, refused = 0; await open(page, false); await page.route(/assets\/island-.*\.js/, async (route) => { if (down) { refused += 1; await route.abort(); } else await route.fallback(); });
-  await tap(page, 'start'); await expect(page.getByTestId('start')).toContainText('did not come'); expect(refused).toBeGreaterThan(0); await expect(page.locator('main')).toHaveAttribute('data-screen', 'title');
-  // One try can ask more than once.
-  const before = refused; await tap(page, 'start'); await expect.poll(() => refused).toBeGreaterThan(before);
-  // The page begins anew by now, which works in every browser.
-  await expect(page.getByTestId('start')).toContainText('Try again'); const anew = page.waitForEvent('load'); await tap(page, 'start'); await anew; down = false; await toIsland(page); await expect(page.getByTestId('start')).toHaveText('Back to the island'); await tap(page, 'start'); await expect(page.getByTestId('arrive')).toBeVisible();
+  let down = true; await open(page, false); await page.route(/assets\/island-.*\.js/, async (route) => { if (down) await route.abort(); else await route.fallback(); });
+  await tap(page, 'start'); await expect(page.getByTestId('start')).toContainText('Try again'); await expect(page.getByTestId('start')).toContainText('did not come'); await expect(page.locator('main')).toHaveAttribute('data-screen', 'title');
+  // Trying again begins the page anew, as not every browser would ask for that piece a second time before. Only this tap can load the page.
+  down = false; const anew = page.waitForEvent('load'); await tap(page, 'start'); await anew; await toIsland(page); await expect(page.getByTestId('start')).toHaveText('Back to the island'); await tap(page, 'start'); await expect(page.getByTestId('arrive')).toBeVisible();
 });
 test('is played to its end with keys alone, and shows its best, with a picture of the puffin', async ({ page }) => {
   await open(page, false, { runs: { gisborne: newGame(9) } }); await arrive(page); await press(page.getByTestId('read'));
@@ -73,6 +71,10 @@ test('is played to its end with keys alone, and shows its best, with a picture o
   // Nothing of the orchards has changed for it.
   const over = await kept(page); expect(over.photos.puffin).toBeDefined(); expect([over.runs, over.feats, over.stars, over.orchards]).toEqual([withRun(newProfile(), newGame(9)).runs, FEATS, {}, 0]);
   await press(page.getByRole('button', { name: /^Almanac/ })); await expect(page.getByRole('dialog')).toContainText('Dimethyl sulphide'); await expect(page.getByRole('dialog')).toContainText('Atlantic puffin');
+});
+test('has a name on both baskets for whoever has them read out, on a narrow phone and a wide one', async ({ page }) => {
+  await open(page, false); await arrive(page); await tap(page, 'read');
+  for (const width of [320, 390]) { await page.setViewportSize({ width, height: 700 }); await expect(page.getByRole('group', { name: 'Baskets' })).toMatchAriaSnapshot('- group "Baskets": You 0 Ferris 0'); }
 });
 test('keeps the title of a field off the baskets with large text on a narrow phone, in every field, also once that is done', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 }); await open(page, true); await arrive(page);
