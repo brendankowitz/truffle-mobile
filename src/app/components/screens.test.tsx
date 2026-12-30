@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { newDog } from '@game/cards';
 import { findRate } from '@game/dog';
 import type { Hunt } from '@game/hunt';
-import { COMPANION_NAMES, COMPANIONS, PLACES, lastSeasonOf, yearOf } from '@game/content';
+import { COMPANION_NAMES, COMPANIONS, PLACES, lastSeasonOf, yearOf, NAME_MOST, nameFor } from '@game/content';
 import { newGame } from '@game/newGame';
 import type { Block, Crop, GameState } from '@game/state';
 import { apply, fits, hasFruit, HUNT_LABOUR, type Command } from '@game/step';
@@ -1153,9 +1153,31 @@ it('takes ten letters of any script for a name, and leaves one alone that is sti
   expect(put('Bartholomew the dog', 19)).toEqual(['Bartholome', 10]); expect(type('Wilma')).toBe('Wilma'); expect(put('WiXXXXXXXXXXlma', 12)).toEqual(['WiXXXXXlma', 7]); expect(put('Bartholomew the china', 21)).toEqual(['Bartholome', 10]);
   // What nobody sees takes no room from what can be seen.
   expect(put('\u200BWil\u200B\u200Bhelmina', 13)[0]).toMatch(/Wil.*helmina$/); tap('named'); wait(); expect(screen.getByTestId('puppy')).toHaveTextContent('Wilhelmina'); tap('rename'); wait(); expect(put(`${'\u200B'.repeat(12)}Bartholomew`, 23)).toEqual(['Bartholome', 10]); expect(type('Wil')).toBe('Wil');
+  // The caret may stand inside a picture that is put together from several. That stays whole, or goes whole.
+  const FLIER = '\u{1F469}\u200D\u{1F680}'; expect(put(`${FLIER}abcdefgh`, 2)).toEqual(['abcdefgh', 0]); expect(put(`ab${FLIER}cdefghij`, 7)).toEqual(['abcdefghij', 2]); expect(put(`Wilhelmin${FLIER}`, 14)).toEqual(['Wilhelmin', 9]); expect(put(`a\u200Bb${FLIER}cdefghijk`, 5)).toEqual(['acdefghijk', 1]); expect(type('Wil')).toBe('Wil');
   type('한나한나한나한나한'); fireEvent.compositionStart(field()); fireEvent.input(field(), { target: { value: '한나한나한나한나한ㄴㅏㅁ' }, isComposing: true }); expect(field().value).toBe('한나한나한나한나한ㄴㅏㅁ');
   fireEvent.input(field(), { target: { value: '한나한나한나한나한남' }, isComposing: true }); fireEvent.compositionEnd(field()); expect(field().value).toBe('한나한나한나한나한남');
   fireEvent.compositionStart(field()); fireEvent.input(field(), { target: { value: '한나한나한나한나한남가' }, isComposing: true }); fireEvent.compositionEnd(field()); expect(field().value).toBe('한나한나한나한나한남');
+});
+it('cuts a name between its signs, wherever the caret stands, and leaves nothing for the save to take out', async () => {
+  const run = orchard({ cash: 9_000 }); await at(run, 'Kennel'); tap('rename'); wait(); const field = (): HTMLInputElement => screen.getByTestId('called');
+  const put = (value: string, caret: number): readonly [string, number] => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field(), ''); fireEvent.input(field()); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field(), value); field().setSelectionRange(caret, caret); fireEvent.input(field()); return [field().value, field().selectionStart ?? -1]; };
+  const CLEF = '\u{1D11E}', UNSEEN = '\u{1D173}', FLAG = '\u{1F1F3}\u{1F1FF}', KEY = '1\uFE0F\u20E3', HAND = '\u{1F44B}\u{1F3FD}', FLIER = '\u{1F469}\u200D\u{1F680}', COMBINED = 'e\u0301';
+  // The first half of what nobody sees here is the first half of the clef too.
+  expect(put(`AX${UNSEEN}${CLEF}BCDEFGHI`, 4)).toEqual([`A${CLEF}BCDEFGHI`, 1]);
+  expect(put(`Wilhelmin${FLAG}`, 13)).toEqual(['Wilhelmin', 9]); expect(put(`Wilhelmi${FLAG}`, 12)).toEqual([`Wilhelmi${FLAG}`, 12]); expect(put(`${FLAG}Wilhelmin`, 2)).toEqual(['Wilhelmin', 0]);
+  // Whatever is left are signs that were there, in their order, and as many as fit.
+  const SIGNS = ['A', UNSEEN, CLEF, FLAG, '\u200B', KEY, HAND, FLIER, COMBINED, 'b', FLAG, UNSEEN, CLEF, 'c'];
+  for (let from = 0; from < SIGNS.length; from += 1) {
+    const signs = [...SIGNS.slice(from), ...SIGNS.slice(0, from)], text = signs.join(''), seen = signs.filter((one) => one !== UNSEEN && one !== '\u200B');
+    for (let caret = 0; caret <= text.length; caret += 1) {
+      const [name, at] = put(text, caret), says = `${String(from)} ${String(caret)}`; let rest = name;
+      for (const one of seen) if (rest.startsWith(one)) rest = rest.slice(one.length);
+      expect(rest, says).toBe(''); expect(Array.from(name).length, says).toBeLessThanOrEqual(NAME_MOST); expect(nameFor('mudge', name), says).toBe(name); expect(at >= 0 && at <= name.length && Array.from(name.slice(0, at)).join('') === name.slice(0, at), says).toBe(true);
+    }
+  }
+  // A browser that knows nothing of signs still halves no letter.
+  vi.stubGlobal('Intl', { ...Intl, Segmenter: undefined }); try { expect(put(`AX${UNSEEN}${CLEF}BCDEFGHI`, 4)).toEqual([`A${CLEF}BCDEFGHI`, 1]); } finally { vi.unstubAllGlobals(); }
 });
 it('says of a wish that it is done, and what that hangs on', async () => {
   const run = reach((s) => s.phase === 'work' && s.season === 5); run.wild.visit = null; run.wishes = { open: [{ id: 'soil', since: 4, count: 0 }, { id: 'both', since: 4, count: 0 }], done: [], gone: [], half: false }; const trees = run.blocks.filter(({ tree }) => tree !== null); if (trees[0] === undefined || trees.length < 2) expect.fail('two trees'); trees.forEach((block, i) => { block.tree = i === 0 ? 'oak' : 'hazel'; }); for (const block of run.blocks.slice(0, 3)) block.known.ph = { value: 7.5, at: 5, added: 0 };

@@ -19,7 +19,7 @@ function play(seed: number, pick: (evening: Evening, free: readonly number[]) =>
 const left = (evening: Evening): readonly number[] => { const field = evening.digs.length - 1, holes = seen(evening).holes.map(({ at }) => at); return buriedIn(evening.seed, field).map(({ at }) => at).filter((at) => !holes.includes(at)); };
 
 it('gives the numbers of the rules', () => {
-  expect(how('The evening').text).toContain(`${COUNT[ISLAND.fields] ?? ''} fields, with ${COUNT[ISLAND.truffles] ?? ''} truffles in each`); expect(how('The evening').text).toContain(`dug ${COUNT[ISLAND.digs] ?? ''} times`); expect(WORDS.GOAL).toContain(`up to ${COUNT[ISLAND.digs] ?? ''} times each`); expect(WORDS.GOAL).toContain(`after ${COUNT[ISLAND.fields] ?? ''} fields`);
+  expect(how('The evening').text).toContain(`${COUNT[ISLAND.fields] ?? ''} fields, with ${COUNT[ISLAND.truffles] ?? ''} truffles in each`); expect(how('The evening').text).toContain(`dug ${COUNT[ISLAND.digs] ?? ''} times`);
   expect([WORDS.FIELDS.length, WORDS.FERRIS.fields.length, WORDS.LEFT.length]).toEqual([ISLAND.fields, ISLAND.fields, ISLAND.truffles + 1]); expect([WORDS.ROWS.length, WORDS.PATCHES.length]).toEqual([ALONG, ACROSS]);
   expect(WORDS.CARD.best).toContain(`of ${String(ISLAND.fields * ISLAND.truffles)}`); expect(WORDS.TOP.field).toContain(`of ${String(ISLAND.fields)}`);
 });
@@ -29,6 +29,7 @@ it('explains each sign from the field on which it is there, and the flies as the
   expect(WORDS.FIELDS.map((text) => /puffins/.test(text))).toEqual(WORDS.FIELDS.map((_, field) => field === ISLAND.puffins)); expect(WORDS.FIELDS.map((text) => /, or two/.test(text))).toEqual(ISLAND.wind.map((wind) => wind.length > 1));
 });
 it('says of rings, flies and holes what is so, at every moment of an evening', () => {
+  expect(how('Holes').text).toContain('A hole without one never had any');
   for (const seed of SEEDS) play(seed, (_, free) => free[seed % free.length], false, (evening) => {
     const field = evening.digs.length - 1, now = seen(evening), lay = buriedIn(seed, field).map(({ at }) => at), lies = left(evening);
     // A ring: a truffle is, or was, there or next door. And each truffle has one there.

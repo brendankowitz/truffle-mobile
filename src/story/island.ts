@@ -14,12 +14,10 @@ export const ARRIVAL = [
   'Cabbage and truffle share a smell. So every nose on the island is quite sure of itself, and none is of any use.',
   '{name} smells truffle here. And here. And there. So {name} lies down beside the pot and leaves it to you.',
 ] as const;
-/** What it is about, on the first field and above what is new there. Nobody should have to look behind the question mark for it. */
-export const GOAL = 'You and Ferris dig in turn, up to six times each. Whoever has more truffles after three fields has won.';
 /** What is new on each field, said as it begins. */
 export const FIELDS = [
-  'A bare ring means that a truffle is, or was, in that patch or in one that shares an edge with it. Flies have been blown one patch up and to the right of their truffle.',
-  'Three puffins have come to sit on the wall. They look left, right or straight ahead, to where the most truffles still lie. If no side has the most, they look straight ahead.',
+  'A bare ring means that a truffle is, or was, in that patch or in one that shares an edge with it. Flies have been blown one patch up and to the right of theirs.',
+  'Three puffins have come to sit on the wall. They look to the side that has the most truffles still in the ground.',
   'The wind has got up. Flies are one patch away from their truffle now, or two.',
 ] as const;
 /** Behind the question mark. `field` is the one from which on it is so, from 0, and `until` the last one. */
@@ -30,7 +28,7 @@ export const HOW: readonly { readonly title: string; readonly text: string; read
   { title: 'Flies', text: 'The wind blows up and to the right. So their truffle is one patch down and to the left of them. They leave when it is out. Some are blown out over the sea, and then nobody sees them.', until: 1 },
   { title: 'Flies in a gust', text: 'The wind blows up and to the right. So their truffle is down and to the left of them, one patch away or two. They leave when it is out. Two truffles can share the same flies, and those stay until both are out. Some are blown out over the sea, and then nobody sees them.', field: 2 },
   { title: 'The puffins', text: 'They look left or right if that side has the most truffles still in the ground. They look straight ahead if the middle has the most, or if no side has more than each of the others, or if none is left. They look again after every dig.', field: 1 },
-  { title: 'Holes', text: 'Nobody digs in the same patch twice. A hole with a cabbage in it never had a truffle, whoever dug it.' },
+  { title: 'Holes', text: 'Nobody digs in the same patch twice. A truffle that was found lies beside its hole. A hole without one never had any, whoever dug it.' },
   { title: 'A truffle in pieces', text: 'Pull too hard, and it breaks. It counts like any other. But if you both have as many at the end, and one of yours is in pieces, the evening is Ferris’s. A scratch does not matter.' },
   { title: 'No hurry', text: 'Ferris waits until you have dug. He digs anywhere, and nothing he says is a clue.' },
 ];
@@ -52,8 +50,6 @@ export const LOOKS = { left: 'The puffins look left', middle: 'The puffins look 
 
 /** What came of a dig of the player's. `torn` is one that broke into pieces, and not one with a scratch. */
 export const DUG = { cabbage: 'A cabbage.', truffle: 'A truffle, and in one piece.', torn: 'In pieces. It counts, but a level evening now goes to Ferris.' } as const;
-/** What came of his, with the place after it. */
-export const HIS = { cabbage: 'Ferris has dug: a cabbage.', truffle: 'Ferris has found a truffle.' } as const;
 /** What Ferris says. None of it is a clue. */
 export const FERRIS = {
   start: '“At last! A place that smells of nothing else. Take a spade. Try to keep up.”',
@@ -69,7 +65,6 @@ export const FERRIS = {
 
 /** When a field is over, by how many are left in the ground. */
 export const LEFT = ['All three are out.', 'One was left in the ground.', 'Two were left in the ground.', 'All three were left in the ground.'] as const;
-/** Of the lines that are drawn then. A ring on the very patch has none, and flies out over the sea have one that goes there. */
 export const LINES = 'Thick lines lead to a ring next door, thin ones to the flies.';
 
 /** How it ends. `pieces` is a level one that a torn truffle gives to Ferris. */
@@ -81,14 +76,13 @@ export const ENDS = {
 } as const satisfies Record<NonNullable<ReturnType<typeof wonBy>> | 'pieces', object>;
 /** Also said where the player has found all nine. */
 export const ALL = 'Nine of nine. The puffins are looking at you now.';
-/** Mags Hale's page on it, for whoever has been there, won or not, and what stands above it. */
-export const MAGS_FROM = 'In Mags’s notebook';
+/** Mags Hale's page on it, for whoever has been there, won or not. */
 export const MAGS = ['The island. I am not sure that I was ever there.', 'I had a very good nose in those days, and it was no use at all.', 'The unsolved bit: what were the birds looking at?'] as const;
 
-export const BUTTONS = { arrive: 'Look around', /** From the page of a field, and from the one behind the question mark. */ begin: 'To the field', back: 'Back to the field', dig: 'Dig here', /** On a patch with a hole, where it cannot be pressed. */ dug: 'Already dug', /** Past the second in which Ferris digs. */ skip: 'Skip', how: 'How to read the ground', next: 'On to the next field', end: 'See how it ended', again: 'Another evening', resume: 'Go on with the evening', leave: 'Back to the gates' } as const;
-export const TOP = { field: 'Field {field} of 3', done: 'This field is done', you: 'You', ferris: 'Ferris' } as const;
+export const BUTTONS = { arrive: 'Look around', dig: 'Dig here', /** On a patch with a hole, where it cannot be pressed. */ dug: 'Already dug', /** Past the second in which Ferris digs. */ skip: 'Skip', how: 'How to read the ground', next: 'On to the next field', end: 'See how it ended', again: 'Another evening', resume: 'Go on with the evening', leave: 'Back to the gates' } as const;
+export const TOP = { field: 'Field {field} of 3', you: 'You', ferris: 'Ferris' } as const;
 /** What is left to the player on a field, and what is left in it. Once either is nothing the field is over, and `LEFT` says the rest. */
-export const STILL = { digs: { one: '1 dig left', more: '{count} digs left' }, truffles: { one: '1 truffle left', more: '{count} truffles left' } } as const;
+export const STILL = { digs: { one: '1 dig left', more: '{count} digs left' }, truffles: { one: '1 truffle in the ground', more: '{count} truffles in the ground' } } as const;
 /** In the bar while no patch is chosen. */
 export const CHOOSE = 'Tap a patch to see what is there.';
 /** Where the pictures could not be had. */
