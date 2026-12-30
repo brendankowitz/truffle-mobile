@@ -173,7 +173,7 @@ describe('the version of a save', () => {
   // Written by the release that knew only Mudge.
   const old = JSON.parse(save1) as Omit<Profile, 'version'> & { version: number; run: GameState };
   /** What each save before version 4 is read as, with this run. */
-  const read = (save: typeof old, run: object | null): object => { const { run: before, ...rest } = save; expect(before).toBeTypeOf('object'); return { ...rest, version: 12, painted: false, daily: null, island: NOWHERE, stars: {}, photos: {}, place: 'gisborne', runs: run === null ? {} : { gisborne: { wild: NO_VISITS(), farm: NO_FARM(), ...NO_STORIES, wishes: NO_WISHES(), ...unburnt(run as GameState), ...named(run), place: 'gisborne', water: null } }, feats: { gisborne: { bestKg: rest.bestKg, wins: rest.wins } } }; };
+  const read = (save: typeof old, run: object | null): object => { const { run: before, ...rest } = save; expect(before).toBeTypeOf('object'); return { ...rest, version: 13, painted: false, daily: null, island: NOWHERE, stars: {}, photos: {}, place: 'gisborne', runs: run === null ? {} : { gisborne: { wild: NO_VISITS(), farm: NO_FARM(), ...NO_STORIES, wishes: NO_WISHES(), ...unburnt(run as GameState), ...named(run), place: 'gisborne', water: null } }, feats: { gisborne: { bestKg: rest.bestKg, wins: rest.wins } } }; };
 
   it('takes over a version 1 save unchanged, but for the borrowing and the harm of sour ground that it did not keep', () => {
     expect(old.version).toBe(1);
@@ -399,7 +399,7 @@ describe('the version of a save', () => {
       apply(state, command);
       if (state.phase === 'over') return;
       const text = JSON.stringify(withRun(profile, state));
-      expect(JSON.parse(text)).toHaveProperty('version', 12);
+      expect(JSON.parse(text)).toHaveProperty('version', 13);
       expect(openRun(parseProfile(text).profile)).toStrictEqual(state);
       saves += 1;
     }, first);
@@ -433,7 +433,7 @@ describe('the version of a save', () => {
   });
   it('goes up with every new place, as an older release would drop the run there', () => {
     // Whoever adds a place puts it here, with the version that first knew it.
-    const since: Readonly<Record<PlaceId, number>> = { gisborne: 1, plenty: 5, canterbury: 9, manjimup: 12 };
+    const since: Readonly<Record<PlaceId, number>> = { gisborne: 1, plenty: 5, canterbury: 9, manjimup: 13 };
     expect(Object.keys(since)).toEqual(expect.arrayContaining([...PLACE_IDS])); expect(newProfile().version).toBeGreaterThanOrEqual(Math.max(...Object.values(since)));
   });
   it('gives a run of version 9 the name to start with and no wish yet, and leaves it its water', () => {
@@ -445,7 +445,7 @@ describe('the version of a save', () => {
     }
   });
   it('leaves a save of a later version alone', () => {
-    expect(parseProfile(JSON.stringify({ ...kept, version: 13 }))).toStrictEqual({ writable: false, profile: newProfile() });
+    expect(parseProfile(JSON.stringify({ ...kept, version: 14 }))).toStrictEqual({ writable: false, profile: newProfile() });
   });
 });
 
@@ -492,10 +492,10 @@ describe('the sign at the gates', () => {
     }
   });
 });
-it.each([11, 12])('goes on with an evening on the island and with a run beside it, from a save of version %i', (version) => {
+it.each([11, 12, 13])('goes on with an evening on the island and with a run beside it, from a save of version %i', (version) => {
   const run = newGame(3), { box, danger, ...older } = run, island = { evening: newEvening(3), best: 8, evenings: 2 }; expect([box, danger]).toEqual([null, null]);
-  const saved = version === 12 ? run : { ...older, blocks: run.blocks.map(({ barren, ...one }) => { expect(barren).toBe(0); return one; }) };
-  const { profile, writable } = parseProfile(JSON.stringify({ ...newProfile(), version, island, runs: { gisborne: saved } })); expect([writable, profile.version]).toEqual([true, 12]); expect(profile.island).toStrictEqual(island); expect(openRun(profile)).toStrictEqual(run);
+  const saved = version >= 12 ? run : { ...older, blocks: run.blocks.map(({ barren, ...one }) => { expect(barren).toBe(0); return one; }) };
+  const { profile, writable } = parseProfile(JSON.stringify({ ...newProfile(), version, island, runs: { gisborne: saved } })); expect([writable, profile.version]).toEqual([true, 13]); expect(profile.island).toStrictEqual(island); expect(openRun(profile)).toStrictEqual(run);
 });
 it('opens the island by the same rule as an orchard, also for an older save, and changes nothing else in it', () => {
   const won = { bestKg: 40, wins: 1 }, two = { gisborne: won, plenty: won }, dry = { ...newGame(5, undefined, 'canterbury'), won: true };
