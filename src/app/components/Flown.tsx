@@ -10,7 +10,7 @@ import { huntsOf } from '@game/stories';
 import { boxOf } from '@render/urls';
 import { SOUTH } from '../../story/apart';
 import type { Game } from '../Game';
-import { count, dollars, filled, kilos, onBox } from '../words';
+import { count, dollars, filled, kilos, onBox, springComes } from '../words';
 import { Meter, Picture, Says, Sheet } from './Parts';
 import { useSlipsAfter } from './useSlips';
 
@@ -147,16 +147,16 @@ export function AfterFire({ game, state, done }: Props & { readonly done: () => 
       <Says who={FIRE.who} line={FIRE.said} still={game.calm} />
       <p>{[FIRE.told, hit === 0 ? FIRE.bare : filled(FIRE.hit, { blocks: count(hit, 'block') }), struck.ready && saved > 0 ? filled(FIRE.strip, { saved }) : ''].join(' ').trim()}</p>
       <p>{filled(FIRE.bill, { money: dollars(rules.bill[struck.ready ? 1 : 0]) })}</p>
-      {hit > 0 && <p className="goal">{FIRE.next}</p>}
+      {hit > 0 && <p className="goal">{springComes(state) ? `${FIRE.next} ${FIRE.again}` : FIRE.next}</p>}
       <button type="button" className="go whole" data-testid="goon" onClick={done}>{FIRE.button}</button>
     </Sheet>
   );
 }
 /** What is said of a scorched block, on its card and in the list. */
-export function scorchedWords({ danger, season }: Pick<GameState, 'danger' | 'season'>, { barren, tended }: Pick<Block, 'barren' | 'tended'>): readonly string[] {
+export function scorchedWords({ danger, season, place }: Pick<GameState, 'danger' | 'season' | 'place'>, { barren, tended }: Pick<Block, 'barren' | 'tended'>): readonly string[] {
   if (SOUTH === null || barren === 0) return [];
   const { name, now, untended, tended: helped, still } = SOUTH.SCORCHED;
-  return danger?.struck?.year === yearOf(season) ? [`${name}.`, now, tended ? helped : untended] : [`${name}.`, still];
+  return danger?.struck?.year === yearOf(season) ? [`${name}.`, now, ...springComes({ place, season }) ? [tended ? helped : untended] : []] : [`${name}.`, still];
 }
 
 /** At the end: what waiting cost, and what the forest had said. */

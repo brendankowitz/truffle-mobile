@@ -76,7 +76,7 @@ export const FIRE = {
   hit: 'It scorched {blocks} on the side of the van.', /** After that, unless it is none. */ strip: 'The strip kept it from {saved} more.',
   bill: 'Repairs cost {money}.',
   /** Only where a block was hit. */
-  next: 'A scorched block has lost some of its fungus, and bears nothing this winter. If it is tended this year, it can bear again in the winter after.',
+  next: 'A scorched block has lost some of its fungus, and bears nothing this winter.', /** After that, while there is a winter after. */ again: 'If it is tended this year, it can bear again in the winter after.',
   button: 'Go on',
 } as const;
 /** On a scorched block, and on the list of blocks. */
