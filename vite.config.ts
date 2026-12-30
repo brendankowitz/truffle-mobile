@@ -21,6 +21,9 @@ const APART: readonly string[] = [...LATER, 'wild'];
 export const UNOPENED: readonly string[] = ['manjimup', 'cabbage', 'face-sterling', 'icon-send', 'icon-fill', 'icon-mow', 'icon-forest', 'wild-parrot', 'wild-wren', 'wild-kangaroo', 'wild-quenda', 'wild-puffin', 'wild-back-manjimup', 'wild-back-cabbage'];
 /** For trying out the island before it opens: `ISLAND=yes npm run dev`. It has to be asked for, so that nothing of it is in the game itself. */
 const ISLAND = process.env['ISLAND'] === 'yes';
+/** `ORCHARDS=all` opens the orchards, and leaves the island shut. */
+const ORCHARDS = process.env['ORCHARDS'] === 'all', ISLES: readonly string[] = ['cabbage', 'wild-puffin', 'wild-back-cabbage'];
+const waits = (begins: string): boolean => (ISLES.includes(begins) ? !(ISLAND && begins === 'cabbage') : !ORCHARDS);
 const openIsland = (): Plugin => ({ name: 'open-island', enforce: 'pre', transform: (code, id) => {
   if (!ISLAND || !id.endsWith('src/render/apart.ts')) return null;
   const open = code.replace(/(ISLAND: [^=]*(?:=>[^=]*)?= )null;/, "$1() => import('./Island');");
@@ -30,11 +33,17 @@ const openIsland = (): Plugin => ({ name: 'open-island', enforce: 'pre', transfo
 /** The page knows a picture by its frame too, so those go as well. */
 const leaveOut = (): Plugin => ({ name: 'leave-out', enforce: 'pre', transform: (code, id) => {
   if (!id.endsWith('design/art/frames.json')) return null;
-  return JSON.stringify(Object.fromEntries(Object.entries(JSON.parse(code) as Record<string, unknown>).filter(([name]) => !UNOPENED.some((begins) => !(ISLAND && begins === 'cabbage') && (name === begins || name.startsWith(`${begins}-`))))));
+  return JSON.stringify(Object.fromEntries(Object.entries(JSON.parse(code) as Record<string, unknown>).filter(([name]) => !UNOPENED.some((begins) => waits(begins) && (name === begins || name.startsWith(`${begins}-`))))));
 } });
-/** For trying a place out before it opens: `ORCHARDS=all npm run dev`. It changes the list in the source on its way into the page, so that nothing of it is in the game itself. */
+/** For trying a place out before it opens: `ORCHARDS=all npm run dev`. It changes the list in the source, and which pictures are left out, on their way into the page, so that nothing of it is in the game itself. */
 const openAll = (): Plugin => ({ name: 'open-all', enforce: 'pre', transform: (code, id) => {
-  if (process.env['ORCHARDS'] !== 'all' || !id.endsWith('src/game/content.ts')) return null;
+  if (process.env['ORCHARDS'] !== 'all') return null;
+  if (id.endsWith('src/render/urls.ts')) {
+    const drawn = code.replace(/, '!\.\.\/\.\.\/design\/(?:art|cards)\/([^']*?)(?:-\*)?\.webp'/g, (left, name: string) => (ISLES.includes(name) ? left : ''));
+    if (drawn === code) throw new Error('The pictures that are left out are not where they were');
+    return drawn;
+  }
+  if (!id.endsWith('src/game/content.ts')) return null;
   const all = code.replace(/(PLACE_IDS: readonly PlaceId\[\] = )\[[^\]]*\]/, '$1Object.keys(PLACES) as PlaceId[]');
   if (all === code) throw new Error('The list of open places is not where it was');
   return all;
