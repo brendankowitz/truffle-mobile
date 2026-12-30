@@ -1,4 +1,5 @@
 /** The animals move where one of them is chosen and where one lives. Nothing else on the page moves for it, and nothing is seen of how it is done. */
+import { writeFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { COMPANIONS, type Companion } from '@game/content';
 import type { GameState } from '@game/state';
@@ -65,7 +66,7 @@ async function wanted(page: Page, where: string, who: string, pose: string): Pro
 // As phones have them. With 2.625 no edge of the box lies on a whole pixel.
 for (const fine of [2.625, 3]) test.describe(`${fine} pixels to a point`, () => {
   test.use({ deviceScaleFactor: fine });
-  for (const who of [...COMPANIONS, 'biscotti'] as const) test(`the ${who} changes only where a patch lies, without a ghost or a seam`, async ({ page }) => {
+  for (const who of [...COMPANIONS, 'biscotti'] as const) test(`the ${who} changes only where a patch lies, without a ghost or a seam`, async ({ page }, info) => {
     test.slow();
     page.on('requestfinished', (asked) => { if (asked.url().includes(`/idle-${who}-`)) strips.set(page, asked.url()); });
     // Biscotti is only ever hired. With nobody in the Kennel it is the one to look at.
@@ -79,7 +80,10 @@ for (const fine of [2.625, 3]) test.describe(`${fine} pixels to a point`, () => 
         await until(page, where, pose);
         const now = await shot(page, where);
         expect(await apart(page, now, rest), `${pose} is seen`).toBeGreaterThan(40);
-        expect(await apart(page, now, await wanted(page, where, who, pose)), pose).toBeLessThanOrEqual(2);
+        const should = await wanted(page, where, who, pose), off = await apart(page, now, should);
+        // Rarely and only on a busy machine it is off by a shade. What was seen, what should be, and both once more tell which of the two it was.
+        if (off > 2) for (const [name, picture] of [['seen', now], ['should', should], ['seen-again', await shot(page, where)], ['should-again', await wanted(page, where, who, pose)]] as const) await writeFile(info.outputPath(`${pose}-${name}.png`), picture, 'base64');
+        expect(off, pose).toBeLessThanOrEqual(2);
       }
     }
     await until(page, where, 'rest');
