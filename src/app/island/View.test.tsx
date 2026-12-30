@@ -13,7 +13,7 @@ import { Game } from '../Game';
 import { offline } from '../offline';
 
 vi.mock('@render/Stage', async () => ({ Stage: (await import('../drive.testkit')).StageStub }));
-const net = vi.hoisted(() => ({ down: false, slow: null as Promise<never> | null }));
+const net = vi.hoisted(() => ({ down: false, slow: null as Promise<object> | null }));
 vi.mock('./piece', () => ({ fetchPiece: () => net.slow ?? (net.down ? Promise.reject(new Error('no net')) : import('./index')) }));
 // No picture ever arrives in jsdom.
 vi.mock('../wild', async (load) => ({ ...await load<typeof import('../wild')>(), fetchWild: () => Promise.resolve() }));
@@ -54,6 +54,12 @@ describe('the way there and back', () => {
   it('says so where the pictures do not come, and can be tried again', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined); await there(); stage.openEvening.mockRejectedValueOnce(new Error('no net')); tap('arrive'); expect(await screen.findByRole('alert')).toHaveTextContent('The pictures of the island did not come.');
     tap('arrive'); await screen.findByTestId('read');
+  });
+  it('stays at the title, under its cover, when its piece comes while the page is about to start afresh', async () => {
+    const again = window.again = vi.fn(), game = new Game(store({ run: RUN, feats: WON })); render(<App game={game} />); await toCard(game);
+    let come: (piece: object) => void = () => undefined; net.slow = new Promise((yes) => { come = yes; }); tap('start'); expect(game.setsOut).toBe(true);
+    act(() => { offline.again(); }); expect(again).toHaveBeenCalledOnce(); await act(async () => { come(await import('./index')); }); await waitFor(() => { expect(game.setsOut).toBe(false); });
+    expect(game.screen).toBe('title'); expect(game.evening).toBeNull(); expect(screen.getByText('One moment', { selector: '.over *' })).toBeInTheDocument(); expect(screen.getByTestId('start').closest('[inert]')).not.toBeNull();
   });
   it('says at the title that its piece of the program did not come, and has the page begin anew to try again', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined); const again = window.again = vi.fn(), game = new Game(store({ run: RUN, feats: WON })); render(<App game={game} />); await toCard(game);

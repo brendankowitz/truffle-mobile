@@ -592,8 +592,8 @@ export class Game {
   // ---------------------------------------------------------------- an evening away
   /** How often in a row that piece of the program could not be had, and whether it is on its way. */
   evenings = 0; setsOut = false;
-  /** As for the hunt of a day, not while the pictures of a place are on their way. */
-  get canSetOut(): boolean { return this.screen === 'title' && this.arrival !== 'coming' && !this.setsOut && isOpen(this.profile, AWAY); }
+  /** As for the hunt of a day, not while the pictures of a place are on their way. Nor while the page is about to start afresh: its cover lies on the title, and the load would come in the middle of the evening. Nothing else leaves the title later than the tap that asked for it. */
+  get canSetOut(): boolean { return this.screen === 'title' && offline.leaving === null && this.arrival !== 'coming' && !this.setsOut && isOpen(this.profile, AWAY); }
   async openEvening(): Promise<void> {
     const stage = this.#stage, free = (): boolean => this.canSetOut; if (stage === null || !free()) return;
     this.setsOut = true; this.#changed();
