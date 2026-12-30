@@ -6,6 +6,7 @@ import { newDog } from '@game/cards';
 import { answerOf, dig, lift, newEvening, seen, type Evening } from '@game/island';
 import { newGame } from '@game/newGame';
 import { newProfile, type Profile } from '@progress/profile';
+import { Island as Picture } from '@render/Island';
 import { App } from '../App';
 import { StageStub, store, stubMedia, type Kept } from '../drive.testkit';
 import { Game } from '../Game';
@@ -19,7 +20,7 @@ const RUN = { ...newGame(5), season: 0, dog: newDog() };
 beforeEach(() => { stubMedia(); clock = 1000; net.down = false; vi.spyOn(performance, 'now').mockImplementation(() => clock); });
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
-const stage = { openEvening: vi.fn<(who: string, still: boolean) => Promise<void>>(), drawEvening: vi.fn() };
+const stage = { openEvening: vi.fn<(place: object, who: string, still: boolean) => Promise<void>>(), drawEvening: vi.fn() };
 const tap = (id: string): void => { wait(); fireEvent.click(screen.getByTestId(id)); };
 async function there(more: Partial<Profile> & { run?: typeof RUN | null } = {}): Promise<{ game: Game; kept: Kept; pass: (seconds: number) => void }> {
   const kept = store({ run: RUN, ...more }), game = new Game(kept); render(<App game={game} />); await screen.findByTestId('evening');
@@ -41,7 +42,7 @@ const runs = (kept: Kept): string => JSON.stringify({ ...kept.profile(), island:
 describe('the way there and back', () => {
   it('says that none of it is true, has the companion of the orchard along, and saves nothing before somebody looks around', async () => {
     const { kept } = await there(); expect(screen.getByRole('dialog')).toHaveTextContent('Tall tale'); expect(screen.getByRole('dialog')).toHaveTextContent('So Mudge lies down beside the pot'); expect(kept.profile().island.evening).toBeNull();
-    tap('arrive'); await screen.findByTestId('read'); expect(stage.openEvening).toHaveBeenCalledWith('mudge', true); expect(evening(kept).digs).toEqual([[]]); expect(screen.getByRole('dialog')).toHaveTextContent(/Whoever has more truffles after three fields has won\..*A bare ring means/); expect(screen.getByTestId('read')).toHaveTextContent('To the field');
+    tap('arrive'); await screen.findByTestId('read'); expect(stage.openEvening).toHaveBeenCalledWith(Picture, 'mudge', true); expect(evening(kept).digs).toEqual([[]]); expect(screen.getByRole('dialog')).toHaveTextContent(/Whoever has more truffles after three fields has won\..*A bare ring means/); expect(screen.getByTestId('read')).toHaveTextContent('To the field');
   });
   it('has Biscotti along where nobody lives at the orchard', async () => { await there({ run: null }); expect(screen.getByRole('dialog')).toHaveTextContent('So Biscotti lies down'); });
   it('says so where the pictures do not come, and can be tried again', async () => {

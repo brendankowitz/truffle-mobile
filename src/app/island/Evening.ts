@@ -1,6 +1,7 @@
 /** An evening on the island as it is played: what is on the screen, whose turn it is, and what is put away. The rules are in `src/game/island.ts`, and what is drawn or said comes from `seen`. */
 import { gradeOf, raise, type Lift } from '@game/hunt';
 import { answerOf, basketsOf, canDig, dig, fieldOf, goOn, isDone, ISLAND, lift, newEvening, putAway, seen, spokenOf, type Buried, type Evening as Played, type Hole, type Island, type Seen } from '@game/island';
+import { Island as Picture } from '@render/Island';
 import type { Stage } from '@render/Stage';
 import type { DogName } from '@render/art';
 import type { CueName } from '../audio/cues';
@@ -55,7 +56,7 @@ export class Evening {
   async lookAround(): Promise<void> {
     if (this.arrival === 'coming') return;
     this.arrival = 'coming'; this.lent.changed();
-    try { await this.lent.stage.openEvening(this.lent.who, this.lent.calm()); }
+    try { await this.lent.stage.openEvening(Picture, this.lent.who, this.lent.calm()); }
     catch (error) { console.error(error); if (!this.#left) { this.lent.stage.closeHunt(); this.arrival = 'missing'; this.lent.changed(); } return; }
     if (this.#left) return;
     this.arrival = 'here'; this.over = null;

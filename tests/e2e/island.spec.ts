@@ -57,6 +57,11 @@ test('says so when its piece of the program does not come, and opens once that c
   // Trying again begins the page anew, as not every browser would ask for that piece a second time before. Only this tap can load the page.
   down = false; const anew = page.waitForEvent('load'); await tap(page, 'evening'); await anew; await expect(page.getByTestId('evening')).toHaveText('An evening away', { timeout: 60_000 }); await tap(page, 'evening'); await expect(page.getByTestId('arrive')).toBeVisible();
 });
+test('needs no more of the program once its first page is up, and brings its pictures at another try', async ({ page, tried }) => {
+  await open(page, tried, false); await tap(page, 'evening'); await expect(page.getByTestId('arrive')).toBeVisible();
+  let down = true; const asked: string[] = []; await page.route(/assets\/.*\.(?:js|css|webp)$/, async (route) => { asked.push(route.request().url()); if (down) await route.abort(); else await route.fallback(); });
+  await tap(page, 'arrive'); await expect(page.getByRole('alert').filter({ hasText: 'pictures of the island' })).toBeVisible(); down = false; await tap(page, 'arrive'); await expect(page.getByTestId('read')).toBeVisible(); expect(asked.filter((one) => !one.endsWith('.webp'))).toEqual([]);
+});
 test('is played to its end with keys alone, and shows its best', async ({ page, tried }) => {
   await open(page, tried, false); await arrive(page); await press(page.getByTestId('read'));
   for (let field = 0; field < 3; field += 1) {

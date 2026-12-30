@@ -1,4 +1,4 @@
-/** One evening on the island that smells of cabbage. It shows what `seen` tells, and never changes it. Only the build with the island in it has this file: see `apart.ts`. */
+/** One evening on the island that smells of cabbage. It shows what `seen` tells, and never changes it. Only the build with the island in it has this file: see `src/app/apart.ts`. */
 import { Container, Graphics, Sprite, Texture } from 'pixi.js';
 import type { Buried, Seen, Side } from '@game/island';
 import { HALF, BACK_TO_FRONT, fitOf, placeOf, spotIn, type Point, type Room, type Spot } from './layout';
