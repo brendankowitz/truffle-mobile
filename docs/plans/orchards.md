@@ -846,7 +846,7 @@ The look of the place is in [looks.md](looks.md#6-quercy-france). Sizes are pixe
 | Picture | How many | Drawn | Shown |
 |---|---|---|---|
 | Land and sky, with the round stone hut | 4 seasons each | as the other places | as the other places |
-| **The street,** with the rope up: few baskets, some, many. Low benches in a long row, a checked cloth in each basket, sellers behind them. The three must differ at a glance and in grey too, by the empty benches and not only by the number | 3 | 1050 × 600 | 350 × 200 |
+| **The street,** with the rope up: few baskets, some, many. Low benches in a long row, a plain linen cloth with a blue-grey border in each basket, sellers behind them. The three must differ at a glance and in grey too, by the empty benches and not only by the number | 3 | 1050 × 600 | 350 × 200 |
 | The same street with the rope down, people bent over baskets | 1 | 1050 × 600 | 350 × 200 |
 | The buyer in the grey cap, leaning over: any age, no moustache joke, a warm coat | 2 faces: calm, and a little too calm. The face must not tell more than the offer does | as the others | 92 × 92 |
 | Your basket: nearly empty, half, full | 3 | 276 × 252 | 92 × 84 |
