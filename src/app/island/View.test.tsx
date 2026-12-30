@@ -52,7 +52,12 @@ describe('the way there and back', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined); const again = window.again = vi.fn(), game = new Game(store({ run: RUN })); render(<App game={game} />); await screen.findByTestId('evening');
     net.down = true; tap('evening'); await waitFor(() => { expect(screen.getByTestId('evening')).toHaveTextContent('Try againThe evening away did not come'); }); expect(screen.getByText('The evening away did not come', { selector: '[role=status]' })).toBeInTheDocument(); expect(game.screen).toBe('title');
     net.down = false; tap('evening'); await screen.findByTestId('arrive'); tap('leave'); expect(screen.getByTestId('evening')).toHaveTextContent('An evening away');
-    net.down = true; tap('evening'); await waitFor(() => { expect(game.evenings).toBe(1); }); tap('evening'); await waitFor(() => { expect(game.evenings).toBe(2); }); expect(again).not.toHaveBeenCalled(); tap('evening'); expect(again).toHaveBeenCalledWith(false);
+    net.down = true; tap('evening'); await waitFor(() => { expect(game.evenings).toBe(1); }); tap('evening'); await waitFor(() => { expect(game.evenings).toBe(2); }); expect(again).not.toHaveBeenCalled(); tap('evening'); expect(again).toHaveBeenCalledWith(false); expect(screen.getByTestId('evening')).toHaveTextContent(/^One moment$/); expect(screen.getByTestId('evening')).toBeDisabled();
+  });
+  it('never has the page begin anew where nothing can be saved, as all that was played is there alone', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined); const again = window.again = vi.fn(), kept = store({ run: RUN }), game = new Game(kept); render(<App game={game} />); await screen.findByTestId('evening'); kept.full = true; act(() => { game.write('mine'); }); expect(game.saves).toBe(false);
+    net.down = true; for (const times of [1, 2, 3]) { tap('evening'); await waitFor(() => { expect(game.evenings).toBe(times); }); } expect(again).not.toHaveBeenCalled(); expect(game.profile.note).toBe('mine');
+    net.down = false; tap('evening'); await screen.findByTestId('arrive');
   });
   it('goes back to the title at any time, and on again from the same dig', async () => {
     const { game, kept, pass } = await walk(on(5)); digAt(bare(evening(kept))); pass(2); const was = evening(kept); tap('leave'); expect([game.screen, game.evening]).toEqual(['title', null]); expect(StageStub.last.closeHunt).toHaveBeenCalled();

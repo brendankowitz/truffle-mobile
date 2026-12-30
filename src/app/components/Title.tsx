@@ -1,4 +1,4 @@
-import { useRef, type ReactElement } from 'react';
+import { useRef, useState, type ReactElement } from 'react';
 import { COMPANION_NAMES, type PlaceId } from '@game/content';
 import type { Game } from '../Game';
 import { startAfresh } from '../afresh';
@@ -14,7 +14,7 @@ import { useSlipsAfter } from './useSlips';
 import { useSure } from './useSure';
 
 export function Title({ game }: { readonly game: Game }): ReactElement {
-  const now = useToday();
+  const now = useToday(), [going, setGoing] = useState(false);
   const { orchards, unread, carry, runs, feats } = game.profile, { card, ground } = game, run = card === ground ? game.profile.runs[card] ?? null : null, ended = run?.phase === 'over', { asked, ask } = useSure<PlaceId>(), leaving = useLeaving(), top = useRef<HTMLElement>(null), bottom = useRef<HTMLDivElement>(null);
   useRoom(game, top, bottom);
   useSlipsAfter(true);
@@ -46,8 +46,8 @@ export function Title({ game }: { readonly game: Game }): ReactElement {
             <button type="button" className="go dim" onClick={() => { game.open('settings'); }}>Settings</button>
           </div>
           {/* Only where the build was asked for it, until it has a card of its own. */}
-          {game.hasEvening && <button type="button" className="go dim whole" data-testid="evening" onClick={() => { if (game.evenings > 1) startAfresh(false); else void game.openEvening(); }}>{game.evenings > 0 ? <>Try again<small>The evening away did not come</small></> : 'An evening away'}</button>}
-          {/* Some browsers keep a failure for as long as the page is open, and a new release may have replaced that piece. So the second time the page begins anew. */}
+          {game.hasEvening && <button type="button" className="go dim whole" data-testid="evening" disabled={going} onClick={() => { if (game.evenings > 1 && game.saves) { setGoing(true); startAfresh(false); } else void game.openEvening(); }}>{going ? 'One moment' : game.evenings > 0 ? <>Try again<small>The evening away did not come</small></> : 'An evening away'}</button>}
+          {/* Some browsers keep a failure for as long as the page is open, and a new release may have replaced that piece. So the second time the page begins anew, unless nothing can be saved: then all that was played is in this page alone. */}
           <p className="unseen" role="status">{game.evenings > 0 ? 'The evening away did not come' : ''}</p>
           {!game.kept && <p className="best">This save is from a newer version. {isWrapped() ? 'Update the app' : 'Close this window'} and open the game again. Until then nothing you play here is saved, and nothing is written over it.</p>}
         </div>
