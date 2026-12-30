@@ -467,6 +467,8 @@ Reading the dog is worth 7 to 14 points on average in the same rows. How the fie
 
 `src/render/Island.ts` is the picture of it, and draws only what `seen` tells. It is no `Orchard`: it has its own pictures, and `Stage` puts it over the orchard as it does a hunt. Only the flies, the steam and the breath of whoever lies beside the pot move. Where nothing may move, every clue is still there.
 
+`src/app/island/Evening.ts` is how an evening is played: whose turn it is, what is chosen, the lift, and when it is kept. Ferris's dig is kept together with the player's, and shown a moment later: until then `seen` is asked to stop short of it, so neither the picture nor the baskets give it away, and nothing can be had by leaving. A truffle is torn where the Daily Hunt would call it so, by three jerks and not by a scratch.
+
 **The game that is published has nothing of it** that a player could come upon: no picture, no sound and no word that is shown. `ISLAND=yes npm run dev`, or `build`, puts it in, by changing `src/render/apart.ts` on its way into the page. `tests/lint/apart.test.ts` builds the game both ways and searches it. The names of fields are not searched for, as a save may hold an evening before anybody can have one. When the island gets words of its own, that test has to look for them too.
 
 - **An evening is a seed and the player's digs,** each with whether its truffle tore. That is null until the truffle is out, and before that Ferris has no turn, nobody can dig or go on, and nothing is over or told. So whoever leaves while it is being lifted has to lift it again. The fields, the signs and Ferris's digs all follow from that. So nothing changes by leaving and coming back, and a dig that is saved before Ferris's turn is shown has his turn in it.

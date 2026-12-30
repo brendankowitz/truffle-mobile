@@ -57,6 +57,9 @@ describe('a turn', () => {
       evening.digs.forEach((mine, field) => { const { holes, left } = seen(evening, field), his = holes.filter(({ by }) => by === 'ferris').length; expect(new Set(holes.map(({ at }) => at)).size).toBe(holes.length); expect([mine.length, mine.length - 1]).toContain(his); if (left > 0) expect(his).toBe(mine.length); else expect(holes.at(-1)?.truffle).toBe(true); expect(mine.length).toBeLessThanOrEqual(ISLAND.digs); });
     }
   });
+  it('can be seen before Ferris has dug: the same field without his last hole, and with what he took still in the ground', () => {
+    for (const seed of SEEDS) for (const at of [0, 9, 14]) { const after = dig(newEvening(seed), at); if (seen(after).lifting !== null) continue; const { holes, left, over } = seen(after), before = seen(after, 0, true); expect(before.holes).toEqual(holes.slice(0, 1)); expect(before.left).toBe(left + Number(holes[1]?.truffle)); expect(over || before.over).toBe(false); expect(before.flies).toEqual(seen(newEvening(seed)).flies); }
+  });
   it('is not taken by a patch that has a hole, is no patch, or comes after the end', () => {
     const evening = dig(newEvening(3), 9), [, his] = seen(evening).holes;
     for (const at of [9, his?.at ?? 9, -1, BLOCKS, 1.5, NaN]) expect(dig(evening, at)).toBe(evening);
