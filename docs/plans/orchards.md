@@ -320,7 +320,7 @@ Played in a throw-away copy of the rules: 2,000 orchards each, over two sets of 
 
 | Event | Label | What happens | Choice |
 |---|---|---|---|
-| The Soft Ones | Inspired | Some truffles near the surface are rotten | Loosen the soil between the rows (two labour, a twentieth lost this winter and none later), or sort harder (a tenth lost this winter, and again in later wet winters) |
+| The Soft Ones | Inspired | Some truffles near the surface are rotten | Loosen the soil between the rows (one labour, a twentieth lost this winter and none later), or sort harder (a tenth lost this winter, and a twentieth in each later wet winter) |
 | The Labrador's Find | True | In 2003 [a labrador found one of 168 g](https://spearswms.com/wealth/how-australia-created-the-worlds-biggest-truffle-producer-2/), and people whispered that [it had been brought in and buried](https://www.sbs.com.au/news/article/exploring-the-truffles-dark-underbelly/wvr4ks4cy) | Weigh it in public (good name, one labour), or let them talk |
 | Ten Years of Yours | Inspired | Sterling Vance offers cash now for a tenth of all that flies from here on | Take it, or show him the gate |
 

@@ -27,7 +27,7 @@ it('gives the same odds, blocks and kilograms everywhere', () => {
   expect(ALL.join('\n').match(/\d+ kg\b/g)?.filter((kg) => kg !== '100 kg')).toEqual([]); expect(WORDS.STRIP.does).toMatch(/3 blocks and not 10/);
 });
 it('says of the soft ones the same loss everywhere', () => {
-  expect(WORDS.EVENTS.soft.choices.map(({ does }) => does.match(/a (?:tenth|twentieth)/)?.[0])).toEqual(['a twentieth', 'a tenth']); for (const text of [WORDS.ROT, WORDS.PAGES.rot.game]) expect(text).toContain('a tenth');
+  expect(WORDS.EVENTS.soft.choices.map(({ does }) => does.match(/a (?:tenth|twentieth)/g))).toEqual([['a twentieth'], ['a tenth', 'a twentieth']]); expect(WORDS.ROT).toContain('a twentieth'); expect(WORDS.PAGES.rot.game).toContain('a tenth at most');
 });
 it('gives each event two choices, an outcome for each, and somebody who is there to say it', () => {
   for (const { who, choices, outcomes, told, truth } of Object.values(WORDS.EVENTS)) {
