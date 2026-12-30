@@ -68,6 +68,10 @@ describe('the way there and back', () => {
     const text = JSON.stringify({ ...kept.profile(), note: 'later' }); kept.text = text; act(() => { window.dispatchEvent(new StorageEvent('storage', { key: null, newValue: text })); }); expect([game.screen, game.evening]).toEqual(['title', null]);
     await act(async () => { come(); await Promise.resolve(); }); expect(kept.profile().island.evening).toBeNull(); expect(kept.profile().note).toBe('later');
   });
+  it('has the name of the patch that the keys are on go along when the land moves, as it does when the phone is turned', async () => {
+    await walk(on(5)); let x = 100; Object.assign(StageStub.last, { spotOf: () => ({ x, y: 300, up: 40, under: false }) }); act(() => { screen.getByTestId('patch-3').focus(); }); const tag = (): string | undefined => document.querySelector<HTMLElement>('.tag')?.style.left;
+    expect(tag()).toBe('100px'); x = 250; act(() => { (StageStub.last.onFit.mock.calls[0]?.[0] as () => void)(); }); expect(tag()).toBe('250px');
+  });
   it('says so where the phone cannot save it', async () => { const { kept, game } = await walk(on(5)); expect(game.saves).toBe(true); kept.full = true; digAt(bare(evening(kept))); expect(game.saves).toBe(false); await waitFor(() => { expect(screen.getByTestId('unsaved')).toHaveTextContent('Nothing is saved'); }); });
   it('changes no orchard, no purse and no star, and no pages, from the first dig to the last', async () => {
     const { kept, pass } = await walk(on(5)), was = runs(kept);
