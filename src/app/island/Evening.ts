@@ -17,6 +17,8 @@ export interface Lent {
 const TICK = 1 / 30;
 /** How long Ferris looks up before his spade is there, in seconds. */
 export const LOOKS_UP = 1.2;
+/** And after a truffle of yours, as he then has something to say that wants to be read. */
+export const SAYS = 2.6;
 
 export class Evening {
   /** The page one arrives at, a field, or how it ended. */
@@ -85,7 +87,7 @@ export class Evening {
   #dug(): void {
     const { evening } = this, holes = evening === null ? [] : seen(evening).holes, last = holes.at(-1);
     this.mine = holes.filter(({ by }) => by === 'you').at(-1) ?? null;
-    if (last?.by === 'ferris') this.#waits = LOOKS_UP; else this.#shown();
+    if (last?.by === 'ferris') this.#waits = this.mine?.truffle === true ? SAYS : LOOKS_UP; else this.#shown();
   }
   #shown(): void { if (this.evening !== null && seen(this.evening).over) this.lent.sound('card'); }
   /** Ferris has dug, or nobody waits for him any longer. */

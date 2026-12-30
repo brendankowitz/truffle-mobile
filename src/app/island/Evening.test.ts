@@ -4,7 +4,7 @@ import { BLOCKS } from '@game/content';
 import type { Stage } from '@render/Stage';
 import type { Sight } from '@render/Island';
 import type { CueName } from '../audio/cues';
-import { Evening, LOOKS_UP } from './Evening';
+import { Evening, LOOKS_UP, SAYS } from './Evening';
 
 const SEED = 7;
 let kept: Island, sights: Sight[], cues: CueName[], left: number, opens: () => Promise<void>, closed: number;
@@ -17,6 +17,8 @@ const now = (): Played => { if (kept.evening === null) throw new Error('No eveni
 const lies = (evening: Played, field = evening.digs.length - 1): number[] => { let over = evening; while (!seen(over).over) over = (seen(over).lifting !== null ? lift(over, false) : dig(over, Array.from({ length: BLOCKS }, (_, at) => at).find((at) => seen(over).holes.every((hole) => hole.at !== at)) ?? 0)); return (answerOf(over, field) ?? []).map(({ at }) => at).filter((at) => seen(evening).holes.every((hole) => hole.at !== at)); };
 const bare = (evening: Played): number => Array.from({ length: BLOCKS }, (_, at) => at).find((at) => !lies(evening).includes(at) && seen(evening).holes.every((hole) => hole.at !== at)) ?? -1;
 const digAt = (evening: Evening, at: number): void => { evening.tap(at); evening.dig(); };
+/** Only until it is out. */
+const out = (evening: Evening): void => { evening.ease(); while (evening.up !== null) evening.frame(0.05); };
 const raise = (evening: Evening): void => { evening.ease(); wait(evening, 3); };
 
 describe('an evening', () => {
@@ -84,6 +86,11 @@ it('shows with a chosen patch what its signs speak of, and nothing more once it 
   const evening = await walk(), ring = seen(now()).rings[0] ?? 0; evening.tap(ring); wait(evening, 0.1); expect(sights.at(-1)?.spoken).toEqual(spokenOf(seen(now()), ring, 0)); expect(sights.at(-1)?.spoken.length).toBeGreaterThan(2); evening.tap(ring); wait(evening, 0.1); expect(sights.at(-1)?.spoken).toEqual([]);
 });
 describe('a truffle', () => {
+  it('leaves time to read what Ferris says of it, and a tap still skips that', async () => {
+    const evening = await walk(); digAt(evening, lies(now())[0] ?? -1); out(evening); expect(evening.waiting).toBe(true);
+    wait(evening, SAYS - 0.2); expect(evening.waiting).toBe(true); wait(evening, 0.3); expect(evening.waiting).toBe(false);
+    digAt(evening, lies(now())[0] ?? -1); out(evening); evening.tap(null); expect(evening.waiting).toBe(false);
+  });
   const found = async (): Promise<Evening> => { const evening = await walk(); digAt(evening, lies(now())[0] ?? -1); return evening; };
   it('has to be lifted before it is in the basket and before Ferris digs', async () => {
     const evening = await found(); expect(evening.up).toEqual({ up: 0, nicks: 0, calm: 0 }); wait(evening, 5); expect([evening.waiting, evening.baskets.you]).toEqual([false, 0]);
