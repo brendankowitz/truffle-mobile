@@ -73,11 +73,19 @@ for (const [field, large] of [[0, false], [0, true], [2, false], [2, true]] as c
     await expect.poll(async () => { const low = await page.locator('.dock').boundingBox(), head = await page.locator('.head').boundingBox(); return (await placesOf(page, FREE, 'patch')).every(({ x, y, up }) => y - up * 0.5 > (head?.y ?? 0) + (head?.height ?? 0) && y + up * 0.5 < (low?.y ?? 0) && Math.min(x, width - x) > 5); }).toBe(true);
   }
 });
+/** What a finger does to the row, in every engine: it is put down on it, and the browser slides the row to the card before, step by step and with its own events. A real finger cannot be drawn along in WebKit. So how a drag begins and how far a flick carries is not in this. */
+const swipeBack = async (page: Page): Promise<void> => {
+  await page.getByRole('radiogroup', { name: 'Places' }).evaluate((one) => {
+    one.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch', isPrimary: true })); const [first, second] = one.querySelectorAll<HTMLElement>('.place'); if (first === undefined || second === undefined) throw new Error('No cards');
+    one.scrollTo({ left: one.scrollLeft + first.offsetLeft - second.offsetLeft, behavior: 'smooth' });
+  });
+  await expect(page.getByTestId('place-manjimup')).toHaveAttribute('aria-checked', 'true');
+};
 for (const way of ['keys', 'swipe'] as const) test(`takes nobody there who has gone to another card meanwhile, by ${way}, and stays for whoever has come back`, async ({ page }) => {
   let pass = (): void => undefined; const held = new Promise<void>((go) => { pass = go; }); await page.route(/assets\/island-.*\.js$/, async (route) => { await held; await route.fallback(); });
-  await open(page, false); const gate = page.getByTestId('start'), row = page.getByRole('radiogroup', { name: 'Places' }); await tap(page, 'start'); await expect(gate).toHaveText('One moment');
-  // By keys the piece comes while the row is still on its way, by swipe once the other card is the nearest.
-  if (way === 'keys') { await page.getByTestId('place-cabbage').focus(); await page.keyboard.press('ArrowLeft'); } else { const box = await row.boundingBox(); await page.mouse.move((box?.x ?? 0) + 150, (box?.y ?? 0) + 100); await page.mouse.wheel(-330, 0); await expect(page.getByTestId('place-manjimup')).toHaveAttribute('aria-checked', 'true'); }
+  await open(page, false); const gate = page.getByTestId('start'); await expect(page.locator('.wash.off')).toHaveCount(0); await tap(page, 'start'); await expect(gate).toHaveText('One moment');
+  // The piece comes as soon as the other card is the chosen one. By keys that is before the row has begun to move.
+  if (way === 'keys') { await page.getByTestId('place-cabbage').focus(); await page.keyboard.press('ArrowLeft'); } else await swipeBack(page);
   pass(); await expect(page.getByTestId('place-manjimup')).toHaveAttribute('aria-checked', 'true'); await expect(gate).toHaveText(/^Open the gate/); await expect(gate).toBeEnabled({ timeout: 30_000 }); await page.waitForTimeout(500);
   await expect(page.locator('main')).toHaveAttribute('data-screen', 'title'); await expect(page.getByTestId('arrive')).toHaveCount(0);
   await page.getByRole('radio', { checked: true }).focus(); await page.keyboard.press('ArrowRight'); await expect(gate).toHaveText('Back to the island'); await setOut(page);
