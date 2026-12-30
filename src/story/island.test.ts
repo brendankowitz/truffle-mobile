@@ -19,7 +19,7 @@ function play(seed: number, pick: (evening: Evening, free: readonly number[]) =>
 const left = (evening: Evening): readonly number[] => { const field = evening.digs.length - 1, holes = seen(evening).holes.map(({ at }) => at); return buriedIn(evening.seed, field).map(({ at }) => at).filter((at) => !holes.includes(at)); };
 
 it('gives the numbers of the rules', () => {
-  expect(how('The evening').text).toContain(`${COUNT[ISLAND.fields] ?? ''} fields, with ${COUNT[ISLAND.truffles] ?? ''} truffles in each`); expect(how('The evening').text).toContain(`dug ${COUNT[ISLAND.digs] ?? ''} times`);
+  expect(how('The evening').text).toContain(`${COUNT[ISLAND.fields] ?? ''} fields, with ${COUNT[ISLAND.truffles] ?? ''} truffles in each`); expect(how('The evening').text).toContain(`dug ${COUNT[ISLAND.digs] ?? ''} times`); expect(WORDS.GOAL).toContain(`up to ${COUNT[ISLAND.digs] ?? ''} times each`); expect(WORDS.GOAL).toContain(`after ${COUNT[ISLAND.fields] ?? ''} fields`);
   expect([WORDS.FIELDS.length, WORDS.FERRIS.fields.length, WORDS.LEFT.length]).toEqual([ISLAND.fields, ISLAND.fields, ISLAND.truffles + 1]); expect([WORDS.ROWS.length, WORDS.PATCHES.length]).toEqual([ALONG, ACROSS]);
   expect(WORDS.CARD.best).toContain(`of ${String(ISLAND.fields * ISLAND.truffles)}`); expect(WORDS.TOP.field).toContain(`of ${String(ISLAND.fields)}`);
 });
