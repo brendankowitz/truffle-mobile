@@ -14,7 +14,7 @@ const sounds = (): Record<string, string> => Object.fromEntries((existsSync(SOUN
 const listSounds = (): Plugin => ({ name: 'list-sounds', transformIndexHtml: () => [{ tag: 'meta', attrs: { name: 'sounds', content: Object.keys(sounds()).join(' ') }, injectTo: 'head' }] });
 
 /** The places whose gate does not stand open from the first, and those that nobody can come to yet. A test holds this to the places there are. */
-export const LATER: readonly string[] = ['plenty', 'canterbury'];
+export const LATER: readonly string[] = ['plenty', 'canterbury', 'manjimup'];
 /** What else is listed apart: the wild animals, whose pictures come with the first of them. */
 const APART: readonly string[] = [...LATER, 'wild'];
 /** What the names of pictures begin with that wait for a place nobody can come to yet. `src/render/urls.ts` leaves the files out, and a test holds the two together. */

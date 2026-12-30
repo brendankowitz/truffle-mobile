@@ -20,9 +20,10 @@ const at = (seed: number, state: GameState, command: Command): string => `seed $
 
 /** Which commands a phase listens to. Every other one is to be ignored. */
 const HEARD: Readonly<Record<Phase, readonly Command['type'][]>> = {
-  work: ['job', 'buy', 'rename', 'work', 'train', 'borrow', 'repay', 'repayFerris', 'sign', 'harvest', 'sell', 'photo', 'place', 'box', 'honey', 'shelf', 'graze', 'end', 'bid', 'tanker', 'straw'],
+  work: ['job', 'buy', 'rename', 'work', 'train', 'borrow', 'repay', 'repayFerris', 'sign', 'harvest', 'sell', 'photo', 'place', 'box', 'honey', 'shelf', 'graze', 'end', 'bid', 'tanker', 'straw', 'prepare'],
   event: ['answer', 'guess', 'goOn'],
   hunt: ['hunted'],
+  box: ['fly'],
   evening: ['card'],
   lifeline: ['lifeline'],
   won: ['stay', 'finish'],
@@ -117,7 +118,7 @@ function refused(state: GameState, command: Command): string | null {
       if (![0, 1, 2].includes(command.choice)) return 'no such answer';
       const price = { pigs: [state.fence ? { labour: 1 } : { cash: 6_000 }, { labour: 2 }, {}], cabbage: [{ labour: 1 }, { cash: 150 }, {}], wrong: [{}, {}, {}], neighbour: [{}, {}, {}], weeks: [{ labour: 1 }, {}],
         gale: [{ labour: 1 }, {}], slip: [{ cash: 250 }, {}], gaveUp: [{ labour: 1 }, {}], survey: [{}, {}], load: [{ cash: 50 }, {}], tin: [{}, {}], roots: [{}, {}], visitors: [{ cash: 600 }, {}],
-        broker: [{}, {}], promise: [{}, {}], lunch: [{ labour: 1 }, { labour: 1 }, {}], guests: [{ cash: 100 }, { cash: 60 }], wet: [{ cash: 500 }, {}], bottle: [{}, {}], chef: [{}, {}], gaston: [{}, {}] }[event.id][command.choice] as { labour?: number; cash?: number } | undefined;
+        broker: [{}, {}], promise: [{}, {}], lunch: [{ labour: 1 }, { labour: 1 }, {}], guests: [{ cash: 100 }, { cash: 60 }], wet: [{ cash: 500 }, {}], bottle: [{}, {}], chef: [{}, {}], gaston: [{}, {}], soft: [{ labour: 1 }, {}], labrador: [{ labour: 1 }, {}], ten: [{}, {}] }[event.id][command.choice] as { labour?: number; cash?: number } | undefined;
       if (price === undefined) return 'no such answer';
       return (price.labour ?? 0) > labour || (price.cash !== undefined && price.cash > cash) ? 'an answer that cannot be afforded' : null;
     }
@@ -137,6 +138,10 @@ function refused(state: GameState, command: Command): string | null {
       if (![1, 2, 3].includes(command.lots) || ![0, 1, 2].includes(command.offer)) return 'no such offer';
       const lot = Math.round(Math.round(([800, 900, 1_100][water.outlook] ?? 0) * (water.dry > 0 ? 1.4 : 1)) * ([0.85, 1.1, 1.3][command.offer] ?? 0));
       return lot * command.lots > cash ? 'cannot pay for it' : null;
+    }
+    case 'prepare': {
+      const { danger } = state;
+      return danger === null ? 'nothing to be ready for here' : danger.outlook === null || danger.ready || seasonOf(state.season) !== 'spring' ? 'nothing foretold' : labour < 1 || cash < 1_000 ? 'cannot pay for a strip' : null;
     }
     default: return null;
   }
@@ -189,22 +194,22 @@ describe('a run', () => {
     for (const seed of SEEDS) {
       const over = run(seed);
       for (const make of Object.values(ANY)) tryOn(seed, over, make(rng));
-      run(seed, nearWin(seed));
+      run(seed, nearWin(seed)); run(seed, newGame(seed, undefined, 'manjimup'));
     }
-    expect([...phases].sort()).toEqual(['evening', 'event', 'hunt', 'lifeline', 'won', 'work']);
+    expect([...phases].sort()).toEqual(['box', 'evening', 'event', 'hunt', 'lifeline', 'won', 'work']);
     // Or else the test would prove less than it says.
     const unheard = Object.entries(HEARD).flatMap(([phase, heard]) => Object.keys(ANY).filter((type) => !(heard as readonly string[]).includes(type)).map((type) => `${type} in ${phase}`));
     expect(unheard.filter((why) => !met.has(why))).toEqual([]);
     expect([...met]).toEqual(expect.arrayContaining([
       'too little labour', 'too little money', 'unfit block', 'bad season', 'searched already', 'sold already', 'bare block', 'empty basket', 'no dog', 'no debt', 'contract size not offered', 'tour before the first truffle', 'an answer that cannot be afforded',
-      'no such block', 'no such companion', 'too early for the farm', 'nothing of the farm', 'there or gone already', 'no time to change', 'no crowd', 'no honey', 'no such frame', 'nothing to sell or keep', 'no such number of jars', 'no sheep to send', 'too many blocks, or none',
+      'no such block', 'no such companion', 'too early for the farm', 'nothing of the farm', 'there or gone already', 'no time to change', 'no crowd', 'no honey', 'no such frame', 'nothing to sell or keep', 'no such number of jars', 'no sheep to send', 'too many blocks, or none', 'nothing to be ready for here', 'nothing foretold',
     ]));
   });
 
   it('ends within 44 seasons with an ending, and every evening before that offers two different cards', () => {
     const phases = new Set<Phase>(), endings = new Set<string>(), companions = new Set<string>();
     // Few runs are ever won by chance, so each seed also begins once with the crop that wins already seen.
-    for (const [seed, from] of [...SEEDS, ...SEEDS.map((seed) => seed + SEEDS.length)].flatMap((seed) => [[seed, newGame(seed)], [seed, nearWin(seed)], ...(seed < 80 ? [[seed, newGame(seed, undefined, 'canterbury')] as const] : [])] as const)) {
+    for (const [seed, from] of [...SEEDS, ...SEEDS.map((seed) => seed + SEEDS.length)].flatMap((seed) => [[seed, newGame(seed)], [seed, nearWin(seed)], ...(seed < 80 ? [[seed, newGame(seed, undefined, 'canterbury')], [seed, newGame(seed, undefined, 'manjimup')]] as const : [])] as const)) {
       const end = randomRun(seed, (state, command) => {
         apply(state, command);
         phases.add(state.phase);
@@ -222,7 +227,7 @@ describe('a run', () => {
       endings.add(end.ending ?? 'none');
       if (end.dog !== null) companions.add(end.dog.name);
     }
-    expect([...phases].sort()).toEqual(['evening', 'event', 'hunt', 'lifeline', 'over', 'won', 'work']);
+    expect([...phases].sort()).toEqual(['box', 'evening', 'event', 'hunt', 'lifeline', 'over', 'won', 'work']);
     expect([...endings].sort()).toEqual(['fallow', 'short', 'won']);
     expect([...companions].sort()).toEqual([...COMPANIONS].sort());
   });
@@ -230,7 +235,7 @@ describe('a run', () => {
   it('has a ledger that adds up, year by year, to the money in the bank', () => {
     const met = { borrowed: 0, repaid: 0, ferris: 0 };
     // Money owed to Ferris is seldom paid back by chance, so each seed also begins once with it.
-    for (const [seed, from] of SEEDS.flatMap((seed) => [[seed, newGame(seed)], [seed, nearWin(seed)], [seed, { ...newGame(seed), owed: 9_000 }]] as const)) {
+    for (const [seed, from] of SEEDS.flatMap((seed) => [[seed, newGame(seed)], [seed, nearWin(seed)], [seed, { ...newGame(seed), owed: 9_000 }], [seed, newGame(seed, undefined, 'manjimup')]] as const)) {
       let opening = from.cash;
       randomRun(seed, (state, command) => {
         const { owed } = state, year = state.years.length;
