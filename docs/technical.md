@@ -613,9 +613,9 @@ The pictures are modelled in Python, rendered with Blender and printed like a li
 
 **The animals** are rendered at 16 headings with the light held still. Turning a finished picture would turn its shadows too. The ears of a dog are set anew for each heading, and the bake stops when one of the two cannot be seen, because a dog with one ear looks like a mistake. The piglet has a body and ears of its own, and is not measured this way. Mudge's chest is brown in the hunt and cream in the portrait, and the dachshund's collar is left out where the jaw hides it.
 
-**Packing.** `pack.py` cuts the empty margins off land, trees, tiles and roots, because they cost memory on the graphics chip, and notes what it cut in `design/art/frames.json`. `src/render/art.ts` uses that to put each picture in its place. The 361 pictures in `design/art` are 10.3 MB. When each is loaded is under "Memory".
+**Packing.** `pack.py` cuts the empty margins off land, trees, tiles and roots, because they cost memory on the graphics chip, and notes what it cut in `design/art/frames.json`. `src/render/art.ts` uses that to put each picture in its place. The 373 pictures in `design/art` are 10.4 MB. When each is loaded is under "Memory".
 
-**What is drawn for later stays out of the build.** 76 pictures in `design/art`, 1.6 MB, and one card wait for places that nobody can come to yet. `src/render/urls.ts` leaves out their files, and `UNOPENED` in `vite.config.ts` their names in `frames.json`. The service worker fetches the whole build, so each of them would be fetched by every phone for nothing. `src/render/urls.test.ts` holds the two lists together, and looks for the names of such places in the source of the game. A name goes from both with the change that shows it.
+**What is drawn for later stays out of the build.** 88 pictures in `design/art`, 1.7 MB, and one card wait for places that nobody can come to yet. `src/render/urls.ts` leaves out their files, and `UNOPENED` in `vite.config.ts` their names in `frames.json`. The service worker fetches the whole build, so each of them would be fetched by every phone for nothing. `src/render/urls.test.ts` holds the two lists together, and looks for the names of such places in the source of the game. A name goes from both with the change that shows it.
 
 To bake them again:
 
