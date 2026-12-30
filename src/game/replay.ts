@@ -18,7 +18,8 @@ function whyOf(state: GameState, block: Block): Cause {
   const shares: [Cause, number][] = [['sour', sour], ['thin', thin / 100 + 0.1], ['rival', rivalShare(block.rival)], ['mating', matingShare(block.mating)], ['dry', thirstShare(state, block)], ['hurt', 1 - block.hurt], ['limed', limed]];
   // Trees too young to fruit anywhere are young, however slow the ground.
   if (ageOf(block, state.season) < TREES[block.tree].first) return 'young';
-  if (had('burnt') && (block.barren > 0 || shares.every(([cause, share]) => cause === 'thin' || share >= thin / 100 + 0.1))) return 'burnt';
+  // Roots that have filled their room again are no longer the fire's, however little room there is.
+  if (had('burnt') && (block.barren > 0 || (block.roots < block.room && shares.every(([cause, share]) => cause === 'thin' || share >= thin / 100 + 0.1)))) return 'burnt';
   // Slowness is named only when nothing else is much wrong, since its words say so.
   const [worst] = shares.sort((a, b) => a[1] - b[1]);
   // Where water is bought a dry summer takes roots too, so trees that came with good ones are not blamed for having few.

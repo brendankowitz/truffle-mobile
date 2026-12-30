@@ -23,8 +23,8 @@ const versionOf = (worker: ServiceWorker): Promise<unknown> => new Promise((say)
 export class Offline {
   /** A whole new release has arrived, and waits for the game to be closed or for the player's word. */
   ready = false;
-  /** It is taking over. The page starts afresh in a moment, so nothing may be begun. */
-  leaving = false;
+  /** Why the page starts afresh in a moment: the new release takes over, or somebody tries again. Until then nothing may be begun, as it would be lost where it cannot be saved. */
+  leaving: 'new' | 'again' | null = null;
   #registration: ServiceWorkerRegistration | null = null;
   #asked = false;
   #looked = 0;
@@ -46,7 +46,7 @@ export class Offline {
     if (workers === undefined) return;
     this.#asked = true;
     // Only what was asked for here may start the page afresh.
-    workers.addEventListener('controllerchange', () => { if (this.leaving) location.reload(); else void this.#see(); });
+    workers.addEventListener('controllerchange', () => { if (this.leaving !== null) location.reload(); else void this.#see(); });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') this.#look(); });
     window.addEventListener('online', () => { void this.#register(workers); this.#told = null; this.#toldOf = null; if (this.#sounds) this.keepSounds(); this.#keepPlaces(); });
     await this.#register(workers);
@@ -95,7 +95,7 @@ export class Offline {
     const ready = waiting !== null && await versionOf(waiting) !== ownVersion();
     if ((this.#registration?.waiting ?? null) === waiting) this.#tell({ ready });
   }
-  #tell(now: { readonly ready?: boolean; readonly leaving?: boolean }): void {
+  #tell(now: { readonly ready?: boolean; readonly leaving?: 'new' | 'again' }): void {
     const { ready = this.ready, leaving = this.leaving } = now;
     if (ready === this.ready && leaving === this.leaving) return;
     Object.assign(this, { ready, leaving });
@@ -111,12 +111,15 @@ export class Offline {
     this.#registration.update().catch(() => undefined);
   }
 
+  /** Fetches the page anew, for something that only a new page asks for again. That can take ten seconds. */
+  again(): void { if (this.leaving !== null) return; this.#tell({ leaving: 'again' }); startAfresh(false); }
+
   /** Lets the new release take over, and starts it. */
   takeOver(): void {
     const waiting = this.#registration?.waiting ?? null;
     // Another window was quicker.
     if (waiting === null) { location.reload(); return; }
-    this.#tell({ leaving: true });
+    this.#tell({ leaving: 'new' });
     waiting.postMessage('take over');
     // A browser may never let go of the old worker while the page is open. The screen stays covered until the page goes, so nothing is being played.
     setTimeout(() => { startAfresh(false); }, TAKES_MS);

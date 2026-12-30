@@ -10,7 +10,6 @@ import { skyOf } from './Heavens';
 import { besideAt, blockAt, type Frame, type Perch, type Point } from './layout';
 import { landOf } from './framed';
 import { opensIn } from './life';
-import { ISLAND } from './apart';
 import type { Island, Sight } from './Island';
 import { Morning } from './Morning';
 import { Orchard, type Look } from './Orchard';
@@ -119,13 +118,12 @@ export class Stage {
     if (turn !== this.#turn) return;
     this.#morning = new Morning(this.#art, hunt, tree, who); this.#morning.still = still; this.#app.stage.addChild(this.#morning.view); this.#orchard.view.visible = false; this.#fit(); this.rest(false);
   }
-  /** The evening on the island, where the build has one. `who` lies down there, so the companion is not at the orchard meanwhile. */
-  async openEvening(who: DogName, still: boolean): Promise<void> {
-    if (ISLAND === null) throw new Error('This build has no such evening');
+  /** The evening on the island. `who` lies down there, so the companion is not at the orchard meanwhile. The code that draws it is handed in by the page, which has it already: only pictures can be missing here. */
+  async openEvening(place: Pick<typeof Island, 'load'>, who: DogName, still: boolean): Promise<void> {
     this.closeHunt();
     const turn = this.#turn;
     this.#orchard.away();
-    const { Island } = await ISLAND(), island = await Island.load(who);
+    const island = await place.load(who);
     if (turn !== this.#turn) { await island.close(); return; }
     this.#evening = island; island.still = still; this.#app.stage.addChild(island.view); this.#orchard.view.visible = false; this.#fit();
   }

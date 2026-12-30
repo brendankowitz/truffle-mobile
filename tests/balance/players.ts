@@ -7,6 +7,7 @@ import { newGame } from '@game/newGame';
 import { createRng, mixSeed } from '@game/rng';
 import type { Block, EventId, GameState, Way } from '@game/state';
 import { apply, billOf, canHunt, fits } from '@game/step';
+import { huntsOf } from '@game/stories';
 
 export interface Habits {
   readonly doses: number; readonly tree: (id: number) => Tree; readonly stock: Stock; readonly fence: boolean; readonly water: boolean; readonly tests: boolean; readonly tends: boolean; readonly top: boolean;
@@ -57,7 +58,7 @@ export function play(seed: number, habits: Habits, until: (state: GameState) => 
   const all = (job: JobId, more: Trees = {}, which: (id: number) => boolean = () => true): void => { workAll(state, job, more, (id) => id < (habits.plants ?? BLOCKS) && which(id)); };
   /** The block that looks best to somebody who sees what the player sees, and any at all among equals. */
   const best = (): number | undefined => {
-    if (state.hunted.length >= (habits.hunts ?? BLOCKS)) return undefined;
+    if (huntsOf(state).length >= (habits.hunts ?? BLOCKS)) return undefined;
     const chance = createRng(mixSeed(mixSeed(seed, state.season), state.hunted.length)), looks = state.blocks.filter((block) => canHunt(state, block)).map((block) => ({ id: block.id, flies: block.flies, brule: block.brule, last: habits.shuns?.(block, state.season) === true })).map(({ id, flies, brule, last }) => ({ id, last, score: (habits.blind === true ? 0 : (flies ? 3 : 0) + (brule ? 1 : 0) + (state.ferris === id ? 0.4 : 0)) + chance.next() * 0.2 }));
     return looks.sort((a, b) => Number(a.last) - Number(b.last) || b.score - a.score)[0]?.id;
   };

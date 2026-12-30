@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { bestFlown, endsTheGoal, flownBy, go, isWorthFlying, keptOf, takesOf, waitingCosts, weigh } from './box';
 import { BOX, COSTS, PLACES, PRICE, STORY } from './content';
 import { begin } from './events';
-import { goalMet } from './money';
+import { goalMet, saleOf } from './money';
 import { newGame } from './newGame';
 import { isRun } from './saved';
 import { starsOf } from './stars';
@@ -39,6 +39,12 @@ describe('the box', () => {
     const state = orchard(5); expect(takesOf(state, true)).toMatchObject({ promised: 0, money: PRICE * 5 * 0.8, washing: 5 * COSTS.kilo, flight: 1_000, arrives: PRICE * 4 - 5 * COSTS.kilo - 1_000 });
     const out = takesOf(state, true), home = takesOf(state, false); expect(home.money).toBe(out.money / 2); expect(home.flight).toBe(0); expect(keptOf(state)).toBe(4);
     state.signed = 2; expect(takesOf(state, true).money / out.money).toBeCloseTo((2 + 3 * 0.8) / 4, 3); state.box.served = 2; expect(takesOf(state, true)).toEqual(out);
+  });
+  it('reckons by the dollar as the market does: the price of a kilogram, and what one costs to wash and carry', () => {
+    for (const kg of [0.01, 0.1, 0.3, 4.37]) for (const market of [0.9034, 1.1477]) {
+      const state = orchard(kg, { market, signed: 5 }), box = takesOf(state, true), sale = saleOf({ ...state, crop: { black: kg, over: 0, unripe: 0, rival: 0, quality: 1, way: 'hire' } });
+      expect([box.money, box.washing]).toEqual([sale.money, sale.freight]);
+    }
   });
   it.each<readonly [string, (state: Flying) => void]>([
     ['nothing else', () => undefined], ['a promise', (s) => { s.signed = 3; }], ['the Lifeline that takes a quarter', (s) => { s.lifeline = 'share'; }], ['the Lifeline that pays less', (s) => { s.lifeline = 'coop'; }], ['a tenth that is sold', (s) => { s.box.tenth = true; }],

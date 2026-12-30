@@ -1,7 +1,7 @@
 /** Credit, costs and sales. */
 import { COSTS, FENCE, goalKgOf, IRRIGATION, LAND, LIFELINES, PLACES, PRICE, RATINGS, SALE, STOCKS, TOUR, TREES_A_BLOCK, type Goal, type Rating } from './content';
 import { flownBy } from './box';
-import { fineOn, kiloPrice } from './price';
+import { fineOn, freightOf, kiloPrice } from './price';
 import { book, type GameState } from './state';
 
 /** What the bank thinks the orchard is worth. It can count trees, fences and last year's harvest, and nothing else. */
@@ -35,9 +35,7 @@ export function saleOf(state: GameState): Sale {
   const money = table * (kilo * crop.quality * (restaurant * SALE.restaurant * chef + broker * SALE.broker) + kilo * SALE.broker * (crop.over * SALE.over + crop.unripe * SALE.unripe + crop.rival * SALE.brumale));
   // Whoever bought a share takes it before anybody else.
   const lost = state.lifeline === 'share' ? money * 0.25 : 0;
-  // Rounded as money going out is rounded in the books, a half towards zero.
-  const freight = -Math.round(-(crop.black + crop.over + crop.unripe + crop.rival) * COSTS.kilo);
-  return { restaurant, broker, rival: crop.rival, missing, money: Math.round(money), fine: fineOn(state, missing), lost: Math.round(lost), freight };
+  return { restaurant, broker, rival: crop.rival, missing, money: Math.round(money), fine: fineOn(state, missing), lost: Math.round(lost), freight: freightOf(crop.black + crop.over + crop.unripe + crop.rival) };
 }
 export function sell(state: GameState): void {
   const sale = saleOf(state);

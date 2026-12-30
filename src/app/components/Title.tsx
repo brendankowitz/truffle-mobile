@@ -1,6 +1,8 @@
 import { useRef, type ReactElement } from 'react';
 import { COMPANION_NAMES, type PlaceId } from '@game/content';
 import type { Game } from '../Game';
+import { ISLAND } from '../apart';
+import { Gate } from '../island/Gate';
 import { dailyWords } from '../daily';
 import { count, whenOf } from '../words';
 import { isWrapped } from '../wrapped';
@@ -22,7 +24,7 @@ export function Title({ game }: { readonly game: Game }): ReactElement {
   const brings = left.length > 0 && <small>You bring {left.length === 1 ? left[0] : `${left.slice(0, -1).join(', ')} and ${left.at(-1) ?? ''}`}</small>;
   return (
     <>
-      <div className="title" inert={leaving}>
+      <div className="title" inert={leaving !== null}>
         <header ref={top}><h1>Trufflewick</h1><p>A truffle orchard story</p></header>
         <Places game={game} />
         <div className="menu" ref={bottom}>
@@ -44,10 +46,12 @@ export function Title({ game }: { readonly game: Game }): ReactElement {
             <button type="button" className="go dim" onClick={() => { game.open('almanac'); }}><Picture name="icon-book" />Almanac{unread.length > 0 && <b className="new" aria-label={count(unread.length, 'new page')}>{unread.length}</b>}</button>
             <button type="button" className="go dim" onClick={() => { game.open('settings'); }}>Settings</button>
           </div>
+          {/* Only where the build was asked for it, until it has a card of its own. */}
+          {ISLAND !== null && <Gate game={game} />}
           {!game.kept && <p className="best">This save is from a newer version. {isWrapped() ? 'Update the app' : 'Close this window'} and open the game again. Until then nothing you play here is saved, and nothing is written over it.</p>}
         </div>
       </div>
-      {leaving && <Leaving />}
+      {leaving !== null && <Leaving why={leaving} />}
     </>
   );
 }

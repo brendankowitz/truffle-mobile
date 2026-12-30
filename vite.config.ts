@@ -25,8 +25,8 @@ const ISLAND = process.env['ISLAND'] === 'yes';
 const ORCHARDS = process.env['ORCHARDS'] === 'all', ISLES: readonly string[] = ['cabbage', 'wild-puffin', 'wild-back-cabbage'];
 const waits = (begins: string): boolean => (ISLES.includes(begins) ? !(ISLAND && begins === 'cabbage') : !ORCHARDS);
 const openIsland = (): Plugin => ({ name: 'open-island', enforce: 'pre', transform: (code, id) => {
-  if (!ISLAND || !id.endsWith('src/render/apart.ts')) return null;
-  const open = code.replace(/(ISLAND: [^=]*(?:=>[^=]*)?= )null;/, "$1() => import('./Island');");
+  if (!ISLAND || !/src\/app\/apart\.ts$/.test(id)) return null;
+  const open = code.replace(/(ISLAND: .* = )null;/, "$1() => import('./island/index');");
   if (open === code) throw new Error('The way to the island is not where it was');
   return open;
 } });
@@ -77,6 +77,8 @@ export default defineConfig({
   plugins: [openAll(), openIsland(), leaveOut(), react(), tsconfigPaths(), listSounds(), listRelease()],
   build: {
     assetsInlineLimit: 0, chunkSizeWarningLimit: 700,
+    // Otherwise each piece of the program is fetched ahead by a `<link>` too, and when one of the island had failed so, WebKit did not ask for it again, not even after a new load. The styles of a piece still come before it.
+    modulePreload: false,
     rollupOptions: {
       input: { index: 'index.html', sw: 'src/offline/worker.ts' },
       // A worker rules over the folder it is in, and is looked up by a name that never changes.

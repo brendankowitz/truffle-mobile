@@ -16,6 +16,7 @@ import type { Surface } from '@render/rain';
 import type { Look } from '@render/Orchard';
 import type { Stage } from '@render/Stage';
 import { PLACE_WORDS } from '../story/places';
+import { HIRED } from '../story/companions';
 import { EVENT_WORDS } from '../story/events';
 import type { VoiceId } from '../story/voices';
 import type { Cue, CueName } from './audio/cues';
@@ -26,14 +27,17 @@ import { asksOf, type Ask } from '@game/farm';
 import { marksOf, paysFor, type Shot } from '@game/photo';
 import type { Perch } from '@render/layout';
 import { anyPainted, fetchWild, isPainted } from './wild';
+import { ISLAND } from './apart';
 import { Camera, type Taken } from './camera';
 import { today } from './daily';
+import type { Evening } from './island/Evening';
+import type { View } from './island/View';
 import { newPages } from './pages';
 import { Pull } from './pull';
 import { gaveNow, markOf, searchedNow, whyNot } from './words';
 import { canWork, commandOf, workBill, type Work } from './works';
 
-export type Screen = 'loading' | 'failed' | 'title' | 'play' | 'daily' | 'almanac' | 'settings';
+export type Screen = 'loading' | 'failed' | 'title' | 'play' | 'daily' | 'evening' | 'almanac' | 'settings';
 /** The hunt of a day, which has no orchard. `fields` are those that are done. One that is only for fun is kept nowhere but here. */
 export interface Morning { readonly day: number; readonly fun: boolean; readonly fields: readonly FieldDone[]; readonly step: 'start' | 'field' | 'between' | 'end'; /** The pictures of the field could not be had. */ readonly missing: boolean }
 export type Tab = 'ground' | 'farm' | 'kennel' | 'bank';
@@ -91,6 +95,8 @@ export class Game {
   selling = false;
   outing: Outing | null = null;
   morning: Morning | null = null;
+  /** An evening away from the orchards, with what it looks like. Only a build that has one can open it. */
+  evening: { readonly on: Evening; readonly View: typeof View } | null = null;
   /** Played by keys just now, and not by a finger or a mouse. */
   keys = false;
   /** It is back until the first picture after that has been drawn. */
@@ -145,7 +151,7 @@ export class Game {
   readonly #heard = new Set<string>();
   #paint: { readonly on: boolean; last: number | null } | null = null;
   /** What was held and chosen before the finger came down, and how things stood after the last that it did. */
-  #before: { readonly held: Held; readonly chosen: number | null; readonly beside: Beside | null; readonly now: readonly unknown[] } | null = null;
+  #before: { readonly held: Held; readonly chosen: number | null; readonly beside: Beside | null; /** Of an evening away. */ readonly patch: number | null; readonly now: readonly unknown[] } | null = null;
 
   constructor(store: ProfileStore) {
     this.#store = store;
@@ -195,7 +201,7 @@ export class Game {
   }
   #go(screen: Screen): void { this.screen = screen; this.#changed(); }
   /** Takes what another tab has saved for the later game, also one that only a newer version can read, and goes back to the title. */
-  #take({ profile, writable }: ReturnType<typeof parseProfile>): void { this.kept = writable; if (!writable) this.#own = []; this.profile = writable ? profile : { ...profile, settings: this.profile.settings }; this.stills.clear(); this.#settle(); this.#travel(this.profile.place); if (this.screen === 'loading' || this.screen === 'failed') return; this.#letGo(); this.state = null; this.outing = null; this.morning = null; this.#from = 'title'; this.#stage?.closeHunt(); this.#go('title'); }
+  #take({ profile, writable }: ReturnType<typeof parseProfile>): void { this.kept = writable; if (!writable) this.#own = []; this.profile = writable ? profile : { ...profile, settings: this.profile.settings }; this.stills.clear(); this.#settle(); this.#travel(this.profile.place); if (this.screen === 'loading' || this.screen === 'failed') return; this.#letGo(); this.state = null; this.outing = null; this.morning = null; this.evening?.on.drop(); this.evening = null; this.#from = 'title'; this.#stage?.closeHunt(); this.#go('title'); }
   /** What there is in the store that this page does not hold. Nothing, when the browser has cleared or damaged it, or has lost the last writes: then what is played here is all there is. */
   #later(): string | null {
     const now = this.#store.read();
@@ -278,8 +284,8 @@ export class Game {
       const stage = await create(first).catch((error: unknown) => { if (first === 'gisborne') throw error; return create('gisborne'); });
       this.#stage = stage; stage.surfaces(this.#surfaces);
       stage.onFrame((seconds) => { this.#frame(seconds); });
-      stage.onGraphics((lost) => { this.graphics = lost ? 'lost' : 'back'; this.#letLead(); this.#pull.clear(); this.#owed = 0; this.#changed(); });
-      stage.onFit(() => { const was = this.standFree; this.standFree = stage.standFree; if (this.standFree !== was || this.focused !== null || this.state?.wild.visit != null) this.#changed(); });
+      stage.onGraphics((lost) => { this.graphics = lost ? 'lost' : 'back'; this.#letLead(); this.#pull.clear(); this.evening?.on.dropPull(); this.#owed = 0; this.#changed(); });
+      stage.onFit(() => { const was = this.standFree; this.standFree = stage.standFree; if (this.standFree !== was || this.focused !== null || this.evening?.on.focused != null || this.state?.wild.visit != null) this.#changed(); });
       stage.rest(false);
       this.#settle();
       this.#travel(this.ground);
@@ -430,13 +436,14 @@ export class Game {
   }
 
   // ---------------------------------------------------------------- the finger on the picture
-  press(x: number, y: number): void { const { held, chosen, beside } = this; this.#down(x, y); this.#before = { held, chosen, beside, now: this.#now() }; }
+  press(x: number, y: number): void { const { held, chosen, beside } = this, patch = this.evening?.on.chosen ?? null; this.#down(x, y); this.#before = { held, chosen, beside, patch, now: this.#now() }; }
   /** Everything that says whether something else has been done since. */
-  #now(): readonly unknown[] { const { held, chosen, beside, way, tab, screen, state } = this; return [held, chosen, beside, way, tab, screen, state?.season, state?.cash, state?.labour]; }
+  #now(): readonly unknown[] { const { held, chosen, beside, way, tab, screen, state } = this; return [held, chosen, beside, this.evening?.on.chosen, way, tab, screen, state?.season, state?.cash, state?.labour]; }
   #same(): boolean { const now = this.#now(); return this.#before?.now.every((one, i) => one === now[i]) === true; }
   /** Whether what stands beside the orchard takes a tap just now. The Farm tab has a tile for it wherever it does not. */
   get farmTaps(): boolean { return this.outing === null && this.state?.phase === 'work' && this.screen === 'play' && this.held === null && !this.below && this.way === null; }
   #down(x: number, y: number): void {
+    if (this.evening !== null) { this.evening.on.tap(this.#stage?.blockAt({ x, y }) ?? null); return; }
     if (this.outing !== null) { if (!this.#leads) this.#goesOn(); this.#leads = true; this.drag(x, y); return; }
     const id = this.#stage?.blockAt({ x, y }) ?? null;
     if (this.state?.phase !== 'work' || this.screen !== 'play') return;
@@ -463,7 +470,7 @@ export class Game {
   }
   release(): void { this.#letLead(); this.#paint = null; this.#before = null; }
   /** The browser has taken the finger for something else, as when a second one makes the page larger. So it was no tap, and what it did on the land is undone. */
-  cancel(): void { const before = this.#same() ? this.#before : null; this.release(); if (before !== null) { this.held = before.held; this.chosen = before.chosen; this.beside = before.beside; this.#changed(); } }
+  cancel(): void { const before = this.#same() ? this.#before : null; this.release(); if (before !== null) { if (this.evening !== null) this.evening.on.chosen = before.patch; this.held = before.held; this.chosen = before.chosen; this.beside = before.beside; this.#changed(); } }
   /** The same lead for whoever goes by keys: to that side of the rows or into that corner, from where the dog is. Not past where a dog can go, or it would spend the morning on the spot. */
   steer(x: number, y: number): void {
     const { dog, lift } = this.outing?.hunt ?? { dog: null, lift: null }, to = (way: number, now: number, least: number, most: number): number => (way < 0 ? least : way > 0 ? most : now);
@@ -589,6 +596,22 @@ export class Game {
     this.#changed();
   }
 
+  // ---------------------------------------------------------------- an evening away
+  /** How often in a row that piece of the program could not be had, and whether it is on its way. */
+  evenings = 0; setsOut = false;
+  /** As for the hunt of a day, not while the pictures of a place are on their way. Nor while the page is about to start afresh: its cover lies on the title, and the load would come in the middle of the evening. Nothing else leaves the title later than the tap that asked for it. */
+  get canSetOut(): boolean { return this.screen === 'title' && offline.leaving === null && this.arrival !== 'coming' && !this.setsOut; }
+  async openEvening(): Promise<void> {
+    const stage = this.#stage, free = (): boolean => this.canSetOut; if (ISLAND === null || stage === null || !free()) return;
+    this.setsOut = true; this.#changed();
+    // A request may hang for good, and then nothing would ever come of the tap.
+    let late = 0; const piece = await Promise.race([ISLAND(), new Promise<never>((_, no) => { late = window.setTimeout(() => { no(new Error('The evening away takes too long')); }, STUCK_MS); })]).catch((error: unknown) => { console.error(error); this.evenings += 1; return null; });
+    window.clearTimeout(late); this.setsOut = false; this.#changed(); if (piece === null) return;
+    this.evenings = 0; const { begin, View } = piece, dog = this.profile.runs[this.ground]?.dog ?? null; if (!free()) return;
+    this.evening = { View, on: begin({ stage, who: dog?.name ?? 'biscotti', name: dog?.called ?? HIRED, calm: () => this.calm, changed: () => { this.#changed(); }, sound: (cue) => { this.sound(cue); }, seed: freshSeed, kept: () => this.profile.island, keep: (island) => { this.profile = { ...this.profile, island }; if (this.#write()) this.#untouched = false; }, leave: () => { this.evening = null; stage.closeHunt(); this.title(); } }) };
+    this.sound('card'); this.#go('evening');
+  }
+
   praise(): void { if (this.outing !== null) { this.#hear(praise(this.outing.hunt)); this.#changed(); } }
   /** How far a finger has pulled the truffle since the last time, of the whole way, and from when to when. */
   pull(by: number, from: number, to: number): void { this.#pull.add(by, from, to); }
@@ -646,6 +669,7 @@ export class Game {
       if (this.morning !== null && outing.hunt.over && outing.hunt.lift === null) this.finishField();
       return;
     }
+    if (this.evening?.on.step === 'field') { this.evening.on.frame(seconds); return; }
     if (this.visit instanceof Camera && this.screen === 'play' && this.visit.tick(seconds)) { if (this.visit.late) this.#picture({ nearer: this.visit.nearer, at: null }, 'late'); else this.#changed(); }
     const state = this.screen === 'title' || this.state === null ? (this.#behind(this.ground) ?? this.#show) : this.state;
     if (state !== null) { const playing = this.screen === 'play', look: Look = { away: this.screen === 'title' && !this.live, season: this.screen === 'title' && this.card !== this.ground ? 'summer' : null, below: playing && this.below, painted: this.painted, open: playing ? this.openBlocks : null, marked: playing ? (this.held?.blocks ?? []) : [], lime: playing && (this.held?.job === 'lime' || this.held?.job === 'top') ? this.held.job : null, chosen: playing ? this.chosen : null, searched: playing ? this.#marks(state) : new Map(), focused: playing ? this.focused : null, clues: !playing ? 'off' : this.way !== null ? 'plain' : 'seen', evening: playing && state.phase === 'evening', place: playing || this.state !== null ? 'work' : state === this.#show ? 'show' : 'title' }; this.#murmur(stage.drawOrchard(state, look, seconds), seconds); }

@@ -133,7 +133,7 @@ Three checks guard the first layer. ESLint refuses imports from every other laye
 | `src/app/slips.ts`, `pull.ts` | What counts as a tap, and as a gentle pull |
 | `src/render/Stage.ts` | The one canvas |
 | `src/render/signs.ts` | Flies and the outline of a patch, for the orchard and the island |
-| `src/render/apart.ts` | The way to what nobody can come to yet. See "The island that smells of cabbage" |
+| `src/app/apart.ts` | The way to what nobody can come to yet. See "The island that smells of cabbage" |
 | `src/render/Orchard.ts`, `Morning.ts` | The two pictures it shows: the orchard, and the hunt |
 | `src/render/life.ts` | What moves over the orchard by itself, see "The living orchard" |
 | `src/render/art.ts`, `shelf.ts` | Which pictures are loaded, and when they go again |
@@ -470,9 +470,13 @@ Reading the dog is worth 7 to 14 points on average in the same rows. How the fie
 
 `src/render/Island.ts` is the picture of it, and draws only what `seen` tells. It is no `Orchard`: it has its own pictures, and `Stage` puts it over the orchard as it does a hunt. Only the flies, the steam and the breath of whoever lies beside the pot move. Where nothing may move, every clue is still there.
 
-**The game that is published has nothing of it** that a player could come upon: no picture, no sound and no word that is shown. `ISLAND=yes npm run dev`, or `build`, puts it in, by changing `src/render/apart.ts` on its way into the page. `tests/lint/apart.test.ts` builds the game both ways and searches it. The names of fields are not searched for, as a save may hold an evening before anybody can have one. When the island gets words of its own, that test has to look for them too.
+`src/app/island/Evening.ts` is how an evening is played: whose turn it is, what is chosen, the lift, and when it is kept. Ferris's dig is kept together with the player's, and shown a moment later: until then `seen` is asked to stop short of it, so neither the picture nor the baskets give it away, and leaving does not give the dig back. A truffle is torn where the Daily Hunt would call it so, by three jerks and not by a scratch. One thing can be had by leaving: the jerks are not kept, so whoever goes in the middle of a lift begins it anew. That only matters for an evening that ends level.
 
-**The save knows it already** (`island` in the profile): the evening that is on, the most truffles of one evening, and how many were played. So the rules of the island are in the script that is published, and no word or picture of it is. No screen begins an evening there yet.
+The page around it is `View.tsx` in the same folder, and the title opens it through `openEvening` in `Game.ts`. `Lift.tsx` is the one of the hunt. The panel under the land says in words what is on the chosen patch and what the wind means for it, for everybody, and keeps its height while a field is on, so the land never moves under a thumb. Once the field is over it may grow, as nothing is to be tapped any more. The patches that its signs speak of are lit on the turf meanwhile (`spokenOf`). That goes by the signs alone, so it tells no more than the words do. For keys and screen readers the patches are one stop, with arrow keys from one to the next. `begin`, the page and what draws the island come in one piece of the program, which is fetched when somebody opens an evening. Where it does not come, the title says so and tries again, and from the second failure on the page begins anew: a browser may keep the failure, and a new release may have replaced the piece.
+
+**The game that is published has nothing of it** that a player could come upon: no picture, no sound and no word that is shown. `ISLAND=yes npm run dev`, or `build`, puts it in, by changing `src/app/apart.ts` on its way into the page. `tests/lint/apart.test.ts` builds the game both ways and searches it, also for every longer line of `src/story/island.ts`. `tests/e2e/island.spec.ts` makes such a build for itself and plays it. The names of fields are not searched for, as a save may hold an evening before anybody can have one.
+
+**The save knows it already** (`island` in the profile): the evening that is on, the most truffles of one evening, and how many were played. So the rules of the island are in the script that is published, and no word or picture of it is. No screen of the published game begins an evening there.
 
 - **An evening from a save is played over by the rules** (`eveningOf` in `profile.ts`). One that could not have gone like that is dropped alone: the best, the count, and every orchard stay.
 - **The puffin is a picture of no orchard** (`takenAway` in `photo.ts`). It is kept with the others as `puffin`, with `place: null` and no side of the land. No run holds it and no paper pays for it. The best one stays (`withPuffin`).
@@ -872,7 +876,7 @@ Reading the outlook beats buying everything, a pond and straw both pay, and oak 
 | The same, only by the sum on the screen | 86% | 2% | 15.2 | $131,800 |
 | The same, with Mudge | 92% | 1% | 16.9 | $161,300 |
 | Flies every morning | 86% | 66% | 29.9 | $107,300 |
-| Flies every second morning | 84% | 11% | 16.0 | $121,600 |
+| Flies every second morning | 84% | 10% | 15.7 | $121,500 |
 | Flies once, after the last morning | 52% | 2% | 5.4 | $98,600 |
 | Mows every spring | 86% | 1% | 15.9 | $130,300 |
 | Mows only in fire weather | 85% | 7% | 15.6 | $131,000 |
@@ -880,9 +884,9 @@ Reading the outlook beats buying everything, a pond and straw both pay, and oak 
 | Neither tests nor tends | 80% | 1% | 14.9 | $124,800 |
 | No pipes | 66% | 0% | 14.3 | $105,400 |
 | Works on no more than five blocks | 80% | 0% | 15.2 | $125,700 |
-| Goes out three times a winter at most | 54% | 1% | 10.9 | $96,200 |
-| Learner: a dog of their own, neither tests nor tends, flies every second morning, mows in fire weather | 81% | 7% | 15.8 | $117,000 |
-| The same learner, who tends in autumn what a fire has scorched | 82% | 7% | 15.9 | $118,400 |
+| Goes out three times a winter at most | 60% | 1% | 11.4 | $100,400 |
+| Learner: a dog of their own, neither tests nor tends, flies every second morning, mows in fire weather | 81% | 7% | 15.4 | $116,900 |
+| The same learner, who tends in autumn what a fire has scorched | 82% | 7% | 15.5 | $118,300 |
 | The same learner, who flies once a winter and never mows | 37% | 4% | 5.2 | $92,000 |
 | Does nothing | 0% | 87% | 0 | $8,300 |
 
@@ -894,9 +898,9 @@ What the events are worth, over the same 4,000 orchards. A difference in wins un
 
 | Event | Answer | Careful | Learner | Whoever is short, or goes out seldom |
 |---|---|---|---|---|
-| Ten Years of Yours | The $8,000 taken | $6,100 less, 0.2 points less | $3,700 less, 0.6 points less | Never mows: 0.9 points more, the Lifeline 5% and not 14%. Flies every morning: 1.4 points more, 35% and not 66% |
-| The Soft Ones | Sorted, not loosened | $800 less, 0.2 points less | $800 less, 0.1 points more | Goes out three times a winter: 4.2 points less |
-| The Labrador's Find | Not weighed | $900 more, 0.5 points more | $300 less, 0.5 points more | Flies every morning: $1,500 less, 0.3 points less |
+| Ten Years of Yours | The $8,000 taken | $6,100 less, 0.2 points less | $3,600 less, 0.5 points less | Never mows: 0.9 points more, the Lifeline 5% and not 14%. Flies every morning: 1.4 points more, 35% and not 66% |
+| The Soft Ones | Sorted, not loosened | $800 less, 0.2 points less | $800 less, 0.2 points less | Goes out three times a winter: 3.7 points less |
+| The Labrador's Find | Not weighed | $900 more, 0.5 points more | $300 less, 0.3 points more | Flies every morning: $1,500 less, 0.3 points less |
 
 The $8,000 are 56% of what the tenth comes to for the careful grower, $14,300. For the learner it comes to $11,700, so the card says $13,000. At first loosening took two labour, and sorting lost a tenth again in every wet winter. Then loosening was right for everybody. Now it takes one labour, and a wet winter a twentieth.
 
