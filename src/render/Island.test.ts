@@ -80,9 +80,15 @@ it.each([[390, 844, 64, 200], [360, 640, 56, 170], [320, 568, 72, 210]])('finds 
     expect(blockAt(island.toLand({ x, y }))).toBe(id);
     expect(x).toBeGreaterThan(0); expect(x).toBeLessThan(w); expect(y - up).toBeGreaterThan(top); expect(y + up).toBeLessThan(h - bottom);
   }
-  // All four puffins are on the screen. The widest of their pictures reaches 45 to the right of its foot.
-  const row = named(island, 'puffins'), right = row.x + 45, on = named(island, 'plant-0').parent?.parent; if (on == null) throw new Error('no land');
-  expect(on.x + right * on.scale.x).toBeLessThanOrEqual(w + 0.01);
+  // All the puffins are on the screen, and so is the steam, but for its last faint wisp. The widest of their pictures reaches 38 to the right of its foot.
+  const row = named(island, 'puffins'), right = row.x + 38, on = named(island, 'plant-0').parent?.parent; if (on == null) throw new Error('no land');
+  expect(on.x + right * on.scale.x).toBeLessThanOrEqual(w); expect(on.y + (named(island, 'steam').y - 142) * on.scale.y).toBeGreaterThanOrEqual(top);
+});
+it('lays the ground under every ring, and a haze under the flies alone', async () => {
+  const island = await make(); island.draw(sight({ rings: [2, 7], flies: [13] }), 0.1); const order = all(island.view), at = (label: string): number => order.indexOf(named(island, label));
+  expect(shown(island, 'tile')).toHaveLength(20); expect(shown(island, 'haze')).toEqual([13]);
+  for (let id = 0; id < 20; id += 1) for (const ring of [2, 7]) expect(at(`tile-${String(id)}`)).toBeLessThan(at(`ring-${String(ring)}`));
+  expect(at('haze-13')).toBeLessThan(at('lines')); expect(at('lines')).toBeLessThan(at('flies-13')); expect(at('lines')).toBeLessThan(at('puffins'));
 });
 it('gives back all its pictures when it closes, and what came when one of them could not be had', async () => {
   const island = await make(); expect(pictures.size).toBeGreaterThan(10);
