@@ -28,6 +28,7 @@ import { useBack } from './useBack';
 import { useRoom } from './useRoom';
 import { useSlipsAfter } from './useSlips';
 import { useSure } from './useSure';
+import { WishTag } from './Wishes';
 
 const TABS: readonly { readonly id: Tab; readonly name: string; readonly icon: string }[] = [{ id: 'ground', name: 'Ground', icon: 'lime' }, { id: 'farm', name: 'Farm', icon: 'work' }, { id: 'kennel', name: 'Kennel', icon: 'dog' }, { id: 'bank', name: 'Bank', icon: 'bank' }];
 
@@ -65,6 +66,7 @@ function Farmstead({ game, state }: Props): ReactElement {
       </div>
       <Blocks game={game} state={state} inert={covered} />
       {working && !picking && !game.below && <Beside game={game} state={state} inert={covered} />}
+      {working && !picking && !game.below && <WishTag game={game} state={state} inert={covered} />}
       {about && <Visitor game={game} state={state} inert={covered} />}
       <button type="button" className="below" aria-pressed={game.below} inert={covered} onClick={() => { game.lift(); }}>{game.below ? 'Put the grass back' : 'Look below'}</button>
       <div className={`dock ${picking ? 'picking' : ''}`} ref={bottom} inert={covered}>

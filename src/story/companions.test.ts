@@ -1,14 +1,14 @@
 /** What is said of the five holds by the rules. */
 import { expect, it } from 'vitest';
 import { newDog } from '@game/cards';
-import { COMPANIONS, type Companion } from '@game/content';
+import { COMPANION_NAMES, COMPANIONS, nameFor, type Companion } from '@game/content';
 import { findRate, NATURE, SCHOOL, teach } from '@game/dog';
 import { newGame } from '@game/newGame';
 import { newHunt, stepHunt } from '@game/hunt';
 import { adviceFor } from '../app/advice';
 import { PAGES } from './almanac';
 import { CARD_WORDS, cardWordsFor } from './cards';
-import { CALLED, natureOf, schoolOf } from './companions';
+import { KIND_NAMES, KIND_SHORT, natureOf, schoolOf, sortOf } from './companions';
 
 /** The seasons that school takes with so many lessons in each, all as good as `well`. */
 const seasons = (who: Companion, well: number, lessons = 1): number => { const dog = newDog(who); let taken = 0; for (; dog.schooling < SCHOOL; taken += 1) { dog.lessons = 0; for (let i = 0; i < lessons; i += 1) teach(dog, well); } return taken; };
@@ -17,9 +17,19 @@ const NUMBERS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'e
 const ends = (key: 'nose' | 'drive' | 'stamina' | 'learns' | 'trust', way: 1 | -1): Companion[] => { const most = Math.max(...COMPANIONS.map((who) => NATURE[who][key] * way)); return COMPANIONS.filter((who) => NATURE[who][key] * way === most); };
 const saying = (words: RegExp, patient = false): Companion[] => COMPANIONS.filter((who) => words.test(natureOf(who, patient)));
 
-it('calls each by a name, inside a sentence and at the start of one', () => {
-  expect(COMPANIONS.map((who) => [CALLED[who].name, CALLED[who].the, CALLED[who].The, CALLED[who].kind].join())).toEqual(['Mudge,Mudge,Mudge,dog', 'Dachshund,the dachshund,The dachshund,dog', 'Cavalier,the cavalier,The cavalier,dog', 'Beagle,the beagle,The beagle,dog', 'Piglet,the piglet,The piglet,pig']);
-  expect(CALLED.biscotti).toEqual({ name: 'Biscotti', the: 'Biscotti', The: 'Biscotti', kind: 'dog' });
+it('gives each a name to start with, and says beside it what it is', () => {
+  expect(COMPANIONS.map((who) => [COMPANION_NAMES[who], KIND_NAMES[who], KIND_SHORT[who], sortOf(who)].join())).toEqual(['Mudge,kelpie cross,Kelpie,dog', 'Waldi,dachshund,Dachshund,dog', 'Duchess,Cavalier King Charles,Cavalier,dog', 'Waffles,beagle,Beagle,dog', 'Piglet,piglet,Piglet,pig']);
+  for (const who of COMPANIONS) expect(nameFor(who, COMPANION_NAMES[who])).toBe(COMPANION_NAMES[who]);
+  for (const empty of ['\u115F', '\u1160', '\u2800', '\u3164', '\uFFA0', '\u3164 \u2800']) expect(nameFor('beagle', empty)).toBe('Waffles');
+  expect(nameFor('beagle', '\u3164Pip\u2800')).toBe('Pip'); expect(nameFor('beagle', '한나')).toBe('한나');
+});
+it('keeps nothing in a name that nobody sees, and what its script needs', () => {
+  const named = (text: string): string => nameFor('beagle', text), HEART = '\u2764\uFE0F', FARMER = '\u{1F469}\u200D\u{1F33E}', KSHA = '\u0915\u094D\u200D\u0937', MI = '\u0645\u06CC\u200C\u062E';
+  for (const unseen of ['\u200B', '\u061C', '\u00AD', '\u034F', '\u2060', '\uFEFF', '\u180E', '\uFFF9', '\u{E0041}', '\u200C', '\u200D', '\uFE0F']) { expect(named(`Pi${unseen}p`), unseen).toBe('Pip'); expect(named(`${unseen}Waldi${unseen.repeat(20)}ne${unseen}`), unseen).toBe('Waldine'); expect(named(unseen.repeat(3)), unseen).toBe('Waffles'); }
+  for (const whole of [HEART, `Pip ${HEART}`, FARMER, KSHA, MI, '1\uFE0F\u20E3']) expect(named(whole)).toBe(whole);
+  // One that is cut in the middle of a joined sign loses the joiner too, and what was kept once stays as it is.
+  expect(named(`Waffles1${FARMER}`)).toBe('Waffles1\u{1F469}');
+  const parts = ['a', '\uFE0F', '\u200D', '\u200C', '\u{1F469}', '\u0915', '\u094D', ' ', '\u200B', '1', '\u20E3', '\u2764']; for (let i = 0; i < 20_000; i += 1) { let of = i * 7919 + 13; const text = Array.from({ length: 13 }, () => { of = (of * 1_103_515 + 12_345) % 2_147_483_647; return parts[of % parts.length] ?? ''; }).join(''), once = named(text); if (named(once) !== once || Array.from(once).length > 10) expect.fail(JSON.stringify(text)); }
 });
 it('says of each only what its nature bears out', () => {
   const first = (who: Companion): number => findRate({ ...newGame(1), dog: newDog(who) }, 'mudge');
@@ -44,7 +54,7 @@ it('says who will not wait, and says nothing of it where nobody digs unasked', (
   expect([digs(false), digs(true)]).toEqual([true, false]);
 });
 it.each(COMPANIONS)('names the seasons that school takes the %s, with good lessons and with plain ones', (who) => {
-  expect(schoolOf(who).toLowerCase()).toBe(`${NUMBERS[seasons(who, 1)] ?? '?'} or ${NUMBERS[seasons(who, 0.4)] ?? '?'} seasons to train, with a lesson in each.`);
+  expect(schoolOf(who).toLowerCase()).toBe(`${NUMBERS[seasons(who, 1)] ?? '?'} or ${NUMBERS[seasons(who, 0.4)] ?? '?'} seasons to train`);
 });
 it('has to say that it means a lesson in each season, as some are done sooner with two', () => {
   expect(COMPANIONS.filter((who) => seasons(who, 1, 2) < seasons(who, 1))).toEqual(expect.arrayContaining(['dachshund', 'piglet']));
@@ -57,9 +67,9 @@ it('names the same span for all of them together, in the Almanac and by Ferris',
   expect(adviceFor(state)).toMatchObject({ who: 'ferris', more: expect.stringContaining(span) as string });
 });
 it.each(COMPANIONS)('has the two cards of the Kennel speak of the %s', (who) => {
-  const { The, the } = CALLED[who];
-  expect(cardWordsFor('rest', who)).toEqual({ title: 'A day at the river', line: `${The} finds a stick. Then a better stick.`, does: `${The} trusts you more` });
-  expect(cardWordsFor('oldDog', who)).toEqual({ title: 'An old hand', line: `A retired truffle dog visits. ${The} copies everything, naps included.`, does: `Half a season’s schooling for ${the}` });
-  expect(cardWordsFor('sleep', who)).toBe(CARD_WORDS.sleep);
+  const The = COMPANION_NAMES[who], the = The;
+  expect(cardWordsFor('rest', The)).toEqual({ title: 'A day at the river', line: `${The} finds a stick. Then a better stick.`, does: `${The} trusts you more` });
+  expect(cardWordsFor('oldDog', The)).toEqual({ title: 'An old hand', line: `A retired truffle dog visits. ${The} copies everything, naps included.`, does: `Half a season’s schooling for ${the}` });
+  expect(cardWordsFor('sleep', The)).toBe(CARD_WORDS.sleep);
 });
 it('names and describes nobody on the box by the road', () => { expect(Object.values(CARD_WORDS.puppy).join(' ')).not.toMatch(/mudge|dachshund|cavalier|beagle|pig|dog|pup|ears|feet/i); });

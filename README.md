@@ -50,7 +50,7 @@ You bring home one companion for a run, and train it for some seasons before it 
 - **The beagle** has a fine nose, and goes where that goes.
 - **The piglet** has the best nose of all, and eats some of what it finds.
 
-None of them is a wrong choice. If you have nobody, you can hire a dog called Biscotti
+Each has a name to start with, and you can give it your own. None of them is a wrong choice. If you have nobody, you can hire a dog called Biscotti
 for $150 a block.
 
 ![Three screens. Which block? The piglet can go out for 1 labour. Two dark blocks with a tick have been searched, and small flies dance over others. A winter morning: a cavalier sits under a bare hazel, over a button that says Good dog. The lift: a black truffle halfway out of the ground, and the words Draw it up slowly.](docs/screenshots/hunt.jpg)
@@ -87,6 +87,10 @@ You may take one picture of it. The paper pays for a good one, and your best of 
 **A small farm fits beside the orchard.** There is a stand by the gate, and room for two of three things: hives, sheep or
 shelter trees. Bees make honey to sell, sheep do some of the weeding, and the trees take the worst out of a storm. You can
 win without any of it.
+
+**People have wishes.** Two at a time, and small ones: three soil tests in one year for Dr Pip, a jar of honey for Trevor, or a
+winter without the rake. Nobody is cross if it takes years. The thanks are small too: some money, a good word, or a test for
+nothing.
 
 **Three stars for each place** are for whoever wants more than the win. Early is for winning soon, Full for a great winter,
 and Small for winning with few blocks.

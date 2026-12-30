@@ -574,6 +574,193 @@ Three simple players hunted the first 1,000 days, in `tests/balance/daily.ts`. H
 
 **Not verified:** how the share sheet behaves inside the iPhone app; how a real person's share lies against the two rough players.
 
+## The Island That Smells of Cabbage, ready to build
+
+**For the owner, in five lines:**
+
+1. One evening on a made-up island where everything smells of truffle, because somebody is boiling cabbage. About ten minutes, no money, nothing to lose.
+2. No nose helps there. Your companion shrugs and lies down by the pot. Ferris is delighted, and digs beside you.
+3. So you read the ground instead: bare rings, flies that the wind has blown along, and three puffins that all look to where the most truffle lies.
+4. It is a small puzzle, not a walk with a dog. Three fields, three truffles in each, and each field adds one thing to think about.
+5. Whoever digs up more, you or Ferris, has won the evening. If it is level, a truffle that you tore decides it for him. Either way you keep a page of Mags's notebook and a picture of a puffin, and every visit has new fields.
+
+**Decided by the owner on 30 December 2026:** the hunt is a puzzle on the board, with no dog to lead, and Ferris can win sometimes.
+
+- **A puzzle,** because leading a dog that smells nothing would be the hunt we have with its best part taken out.
+- **Ferris can win.** Somebody who digs without looking loses to him about one evening in four. It costs nothing, he is unbearable about it for one sentence, and the page is the player's all the same. Without that the evening would have no tension at all.
+
+**In one sentence:** everything smells of truffle, so for once you have to look.
+
+**New to decide:** which of twenty patches to dig, from three kinds of sign that each say only a part of it.
+
+**Already in the game:** the board of twenty blocks, the bare rings, the flies, the lift with a finger, the camera, and all the pictures of the land.
+
+| | Proposed |
+|---|---|
+| Label | Tall tale, on its card and on the first page |
+| Opens | After a win in North Canterbury. Nothing waits for it: Manjimup opens after North Canterbury too, whether or not anybody was here |
+| Length | One evening of three fields. About ten minutes: a guess, to be timed with a person |
+| Goal | More truffles in your basket than in Ferris's |
+| What stays | A page of Mags's notebook, a picture of a puffin, and "Your best: 8 of 9" on the card. No star: stars are for ten years' work |
+| Money, loan, Lifeline, wishes, small farm, side jobs, seasons, events | None of them. The orchards wait as they were left |
+
+### How it goes
+
+| Moment | On the screen | The player |
+|---|---|---|
+| Title | A card like the others: the great cabbage in front of the sea, and "Tall tale" | Taps it |
+| Arrival | One page. The pot, the steam, the companion lying beside it with its nose in the grass | "Look around" |
+| A field | The board with twenty cabbage patches. At the top: "Field 1 of 3", and two baskets, yours and Ferris's | Taps a patch, then "Dig here" |
+| A patch is chosen | The bar says in words, for everybody, what is there: "Third row, second patch. A bare ring, and flies." Nobody has to make out a small ring by eye | Digs, or taps another |
+| A truffle | The lift as it is in the hunt | Pulls gently |
+| No truffle | "A cabbage." | |
+| After each dig | Ferris is no figure on the land. His face beside his basket looks up, his spade stands in the patch of his choice, and what he has is said in a line | Watches, about a second. A tap skips it |
+| End of a field | The truffles that are left show themselves, and a line runs from each of the three to its ring and to its flies | Sees how it could have been read, then goes on |
+| End | Both baskets, one line from Ferris, Mags's page the first time | "Another evening", or back to the gates |
+
+- **A field ends** when all three truffles are out, or after six digs each.
+- **At most 36 taps and nine pulls** in the whole evening, and mostly fewer.
+- **No clock.** Ferris moves only after the player has. Whoever thinks for an hour has lost nothing.
+- **A torn truffle counts, but it loses a level evening.** The basket counts truffles, not grams. If both have as many at the end and one of the player's is torn, Ferris has won. So the pull matters, and still no truffle is lost by it. The question mark says so, and so does the bar when one tears: "Torn. It counts, but not if it is level."
+- **A dig is saved before Ferris's turn is shown,** and his follows from it. Whoever closes the game in that second finds both holes when they come back.
+
+### How the ground is read
+
+| Sign | What is always true of it | From |
+|---|---|---|
+| **A bare ring** | A truffle is, or was, in that patch or in one that shares an edge with it. The ring stays in the grass when its truffle has been dug | Field 1 |
+| **Flies** | The wind carried them one patch along, the way the steam goes: up and to the right. So their truffle is one patch down and to the left. At the far edge they are blown out over the sea, and nobody sees them. When their truffle is dug they leave with it | Field 1 |
+| **The puffins** | All three look to the side of the field that has the most truffles still in the ground: left, right, or straight ahead for the middle. If no side has the most, they look straight ahead. They look anew after every dig. **A line at the top says it as well:** "The puffins look left", "right" or "straight ahead" | Field 2 |
+| **A gust** | The steam lies flatter and reaches farther. Flies are now one patch along or two | Field 3 |
+
+- **Each truffle has one ring and one swarm.** Two can share one, which happens to the rings in one field of eight. So at the start there are never more signs than truffles, but there can be fewer. Later a ring can be left over from a truffle that is gone.
+- **Ferris's digs count as signs too.** An empty hole of his rules a patch out.
+- **It says so in words,** one sentence at the start of the field in which it is new, and all of them behind the button with the question mark. It has to say that this is the island's rule: in the orchards the ring and the flies stand on the very block they speak of.
+- **Ferris digs at random,** in a patch where nobody has dug. The companion could do no better, and the page says so: that is the design's joke, and no insult to the dog.
+
+**How it differs from Gisborne's hunt:** there the dog knows and the player reads the dog, with a finger that is always moving. Here nobody knows, nothing moves until the player does, and the answer can be worked out. The two have only the lift in common.
+
+### Who should win
+
+Played in a throw-away copy of these rules: 20,000 evenings each, and 1,000 for the last row, whose sums take longer. Six digs a field.
+
+| Player | Truffles, of 9 | Ferris has | Wins | Level | Finds all nine |
+|---|---|---|---|---|---|
+| Digs anywhere | 2.7 | 2.7 | 42% | 18% | 0% |
+| **Hasty:** digs in the ring itself or right under the flies | 3.6 | 2.4 | 62% | 15% | 0% |
+| Looks for a patch with a ring beside it, forgets the wind | 5.5 | 1.9 | 90% | 5% | 1% |
+| Hasty in field 1, has understood it by field 2 | 6.5 | 1.4 | 99% | 1% | 2% |
+| Rings and wind, never looks at the puffins | 7.6 | 0.9 | 99.9% | 0.1% | 19% |
+| **Careful:** rings, wind and puffins, by rule of thumb | 8.1 | 0.8 | 100% | 0% | 34% |
+| Works out every possibility | 8.5 | 0.5 | 100% | 0% | 57% |
+
+- **Looking pays, and each sign pays by itself:** wind 2.2 truffles more than rings alone, and puffins 0.4 more on top.
+- **Winning is easy, and nine of nine is not.** That is what a second visit is for. Even perfect play has to be quicker than Ferris's luck, so nobody can be sure of nine.
+- **The fields get harder in the right order.** For who works out everything, six in ten of the first fields have a single answer from the start. Of the third fields it is one in ten: the middle one leaves four answers, on six patches, and one in twenty leaves sixteen or more.
+- **Five digs or seven** change little: the careful player has 7.9 or 8.2, the hasty one 3.2 or 4.0.
+- **A torn truffle was not played.** It can only turn an evening that is level, so at most 15 in 100 for the hasty player, and none for the careful one.
+- **Not measured:** a real person. The question to ask one is whether the wind is understood in the first field. If not, that field shows its lines after the first dig, and not only at the end.
+
+### A second visit
+
+New fields each time, from a new seed, and the first field is as easy as before. The card keeps the best evening. There is no list of evenings, no reward that grows, and nothing that calls anybody back. Whoever wants something every day has the Daily Hunt.
+
+### The numbers to build
+
+```ts
+export const ISLAND = {
+  // By the board of the orchards: 4 across, 5 along.
+  fields: 3, truffles: 3, digs: 6,
+  // How many patches the flies may be blown along, by field.
+  wind: [[1], [1], [1, 2]],
+  // From which field on the puffins are there.
+  puffins: 1,
+};
+// Patch id: column = id % 4, row = floor(id / 4), row 0 at the back.
+// Truffles: three different patches, any of the 20.
+// Ring: one of the truffle's patch and those that share an edge with it, each as likely.
+// Flies: `wind` rows nearer the back, same column. Behind row 0: over the sea, not shown.
+// Side: column - row. -2 and less is left (6 patches), -1 and 0 the middle (8), 1 and more right (6).
+// Ferris: any patch without a hole, each as likely.
+```
+
+What Ferris digs follows from the seed and from what the player has dug, so a reload cannot change it. Only the seed and the player's digs are saved, each with whether its truffle was torn, as nothing else can tell that.
+
+### Words
+
+The place says at once that none of it is true. First drafts:
+
+- **Arrival:** "This island is not on any map. Somebody here is boiling cabbage, in a pot the size of a shed, and nobody will say why. / Cabbage and truffle share a smell. So every nose on the island is quite sure of itself, and none is of any use."
+- **The companion:** "Mudge smells truffle here. And here. And there. So Mudge lies down beside the pot and leaves it to you." With the name of whoever lives at the orchard that is open, and Biscotti where nobody does.
+- **Ferris:** "At last! A place that smells of nothing else. Take a spade. Try to keep up."
+- **Ferris with an empty hole:** "A cabbage. I said it would be round." / "It was here a moment ago." / "I dug that one for the exercise."
+- **Ferris with a truffle:** "Naturally." The same word every time.
+- **The end, player ahead:** "You looked. I call that reading over the island's shoulder." **Level:** "Even. One of us was trying." **Level, with one torn:** "Even, until one counts the pieces. I have counted the pieces." **Ferris ahead:** "I shall not mention it again. I shall have it printed."
+- **Nine of nine:** the puffins look at the player.
+- **Mags's page:** "The island. I am not sure that I was ever there. / I had a very good nose in those days, and it was no use at all. / The unsolved bit: what were the birds looking at?"
+- **The photograph:** a puffin with grass and a yellow flower across its bill. It can be taken in the end, once an evening, with the camera as it is.
+- **"True or Truffle?" is not asked here.** The label has said it already.
+
+**The one true thing, for a new page in the Almanac.** Today the game says it only after Cabbage day. Dimethyl sulphide [gives cooked cabbage its smell](https://doi.org/10.1021/jf901765q), and in ripe black truffle it is [one of the most abundant of the scents that were measured](https://doi.org/10.1016/j.foodres.2024.114938) (both papers by way of PubMed, summaries only). Everything else about the place is invented, and the page has to say so: the truffles under cabbages, the granite they lie in, the ring that speaks for the patch next door, the flies that point upwind, and the puffins that know.
+
+### The song
+
+**For the title:** a plucked guitar in front, as in the others, and quick for once: a bright little tune in three, that walks up with great certainty and always lands one note beside where it meant to. A whistle or a small concertina answers it. Behind it a slow bubbling, low and regular, like a pot. About a minute, no words. Write a new tune, quote none, and imitate no real island's music: this one has no people and no tradition.
+
+**In the evening:** the same tune without the guitar's upper line, slower, so that it does not press anybody who is thinking. If only one piece is made, it is the title.
+
+**Sounds:** a spade in wet turf, a hollow knock for a cabbage, wind, and perhaps a puffin's call, once, when all three turn their heads. What that sounds like has not been looked up, and it needs a recording with a free licence.
+
+### What it changes in the code
+
+| Where | What | Size |
+|---|---|---|
+| `src/game/island.ts`, new | A field from a seed, its signs, a dig, Ferris's dig, where the puffins look, the end | Small |
+| `src/progress/profile.ts` | One field `island`: the evening under way (seed, the patches that the player has dug in each field, and which of the truffles were torn) or `null`, the best, and how many evenings were played. A higher `VERSION`, and a value for older saves. A new kind for the picture of the puffin | Small |
+| `src/render` | The board without an orchard. Today `Orchard.ts` draws the blocks of a run, so this is the real work: patches, rings, swarms, holes, Ferris's spade, steam, and the row of puffins with its three pictures, about twice as large as they stand on the land today | Middle |
+| `src/app` | A card on the title that opens no run, the arrival, the bar with the two baskets, the words for the chosen patch and Ferris's face, the end. The lift, outside a hunt | Middle |
+| `src/story` | The words above, and the song's name | Small |
+| `vite.config.ts` | The island's pictures leave `UNOPENED` and go to those that are fetched later | Small |
+
+**It is not one of the `PLACES`.** Those have a loan, blocks, years, stars and feats, and none of that is here. Pressing it into them would put an exception into every rule. The title shows a row of cards, and one of them is of another sort.
+
+**The tests that must hold:**
+
+1. Every truffle has its ring within one step, and its flies where the wind says or over the sea. No sign stands without a truffle. Over 10,000 fields.
+2. The puffins look by the rule in the table, before and after each dig, and also when Ferris has taken one.
+3. Whoever works out every possibility never rules out the patch where a truffle lies.
+4. The careful player wins at least 98 evenings in 100, and has at least 3 truffles more than the hasty one. The hasty one wins between 50 and 75.
+5. An evening that is left and opened again goes on at the same dig, with the same holes, and Ferris digs as he would have. That is also so when it is closed while his turn is being shown.
+6. No orchard, no purse and no star is changed by it, byte for byte. An older save opens without it and loses nothing.
+7. Without colour, with large text and read aloud: the chosen patch says its row, its place in the row, what is seen there and who has dug, on the screen as well as to a screen reader. So does the line on the puffins. "Third row, second patch. A bare ring, and flies."
+8. A torn truffle turns a level evening and no other.
+9. With calm pictures the steam and the flies stand still, and still show the way the wind goes.
+
+**In three pull requests:**
+
+1. The rules and the save: `island.ts`, the field in the profile, and all tests above that need no screen.
+2. The evening itself, behind a switch of the build, so that nobody comes upon it half done.
+3. The card on the title, the photograph, the page in the Almanac and the song. This one opens it.
+
+### The pictures it needs
+
+I laid what is packed on the board by its own numbers, with rings and flies. It fits: the steam's way is the board's own diagonal, the wall for the puffins is behind the right side, and a thumb has the same room as in the orchards.
+
+| Picture | How many | Drawn | Shown |
+|---|---|---|---|
+| Land, sky, sea, steam, wall, butterfly, card, the camera's puffin | all there | | |
+| The row of puffins | there, but too small to see where they look. **Shown about twice as large,** and baked anew at that size if they get soft | | twice of today |
+| Cabbage patch | there. **Use the small one only.** Under the large one the bare ring is hidden | | |
+| Bare ring | there, from the orchards. On this green it can be seen between the small cabbages. It gains from being a little wider, so that it goes round all five | 276 × 180 | 92 × 60 |
+| Flies | there, drawn by the game | | |
+| A hole, dug and empty, with a little earth beside it | 1 | 276 × 180 | 92 × 60 |
+| A mark for Ferris's holes: his spade stuck in the turf. It must differ in shape, not only in colour | 1 | 312 × 312 | 104 × 104 |
+| Ground for the lift: short turf and dark peat, in place of the leaves of an orchard | 1 | as `hunt-ground` | as `hunt-ground` |
+| The gust: steam, longer and flatter | 1 | 840 × 340 | 280 × 113 |
+| The companions beside the pot, lying down, nose in the grass | 5, and Biscotti | as the farm's | about 60 wide |
+
+**If time is short:** the hole, the spade and the gust are needed. For the rest the companion's portrait and the ground of the hunt will do.
+
 ## The other places, a sheet each
 
 | # | Place | Years after year 0 | Starts with | New to decide | Disaster |
@@ -864,11 +1051,11 @@ Each is one short evening, not ten years: about ten minutes, no loan, nothing to
 
 | | What it gives | Size | Needs first |
 |---|---|---|---|
-| **The Island That Smells of Cabbage** | The hunt turned round. The companion shrugs, scent is everywhere, and the player finds truffles by bare rings and flies alone. Ferris is certain and, for once, no worse than the dog | Middle: a hunt without a nose, one land, one song | North Canterbury |
+| **The Island That Smells of Cabbage** | The hunt turned round. The companion shrugs, scent is everywhere, and the player finds truffles by bare rings, flies and the way the puffins look. Ferris is certain and, for once, no worse than the dog. [Its own page](#the-island-that-smells-of-cabbage-ready-to-build) says how | Middle: a puzzle on the board, one land, one song | North Canterbury |
 | **The Orchard Under the Golf Course** | The hunt in the dark by lantern. Half the finds are golf balls, and one kind of truffle is worth less than a good ball | Small to middle: the hunt as it is, with a second thing to dig up and little light | Quercy |
 | **The Midnight Market** | A riddle of words. Five sellers, each lies about one thing. Ask, compare, buy one basket. A small set of true rules makes each night solvable | Middle: no hunt at all, a new screen, and a check that every riddle has one answer | Oregon |
 
-The design's joke stands on a real thing. Dimethyl sulphide [gives cooked cabbage its smell](https://doi.org/10.1021/jf901765q), and [two North American truffles are rich in it](https://doi.org/10.1080/00275514.2024.2407755) (both papers by way of PubMed, summaries only). For black truffle a source is still to be opened.
+The design's joke stands on a real thing. Dimethyl sulphide [gives cooked cabbage its smell](https://doi.org/10.1021/jf901765q), [two North American truffles are rich in it](https://doi.org/10.1080/00275514.2024.2407755), and [in ripe black truffle it is among the most abundant scents](https://doi.org/10.1016/j.foodres.2024.114938) (all three papers by way of PubMed, summaries only).
 
 ### Modes
 
@@ -896,7 +1083,7 @@ The owner agreed to this order on 29 December 2026. The four things left out com
 |---|---|---|---|
 | 1 | [North Canterbury](#north-canterbury-ready-to-build), with [the gate sign's first two steps](#the-gate-sign-first-two-steps) | Large | It is nearly drawn up, and it ends the New Zealand act |
 | 2 | [Daily Hunt](#daily-hunt-ready-to-build) | Small | A reason to open the game tomorrow, out of what is there |
-| 3 | The Island That Smells of Cabbage | Middle | A holiday after three earnest places, and the second release is whole |
+| 3 | [The Island That Smells of Cabbage](#the-island-that-smells-of-cabbage-ready-to-build) | Middle | A holiday after three earnest places, and the second release is whole |
 | 4 | [Manjimup](#manjimup-ready-to-build), [disasters as one system](#disasters-as-one-system-middle), and what counts towards the endings | Large | The second disaster shows what is shared. Sterling arrives. Later sales build on export |
 | 5 | Quercy and Long Lease | Large | Both need trees that grow old |
 | 6 | Teruel | Large | Traps on a board are the most puzzle-like of all, and its water is North Canterbury's |

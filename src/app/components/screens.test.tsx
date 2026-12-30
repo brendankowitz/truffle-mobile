@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { newDog } from '@game/cards';
 import { findRate } from '@game/dog';
 import type { Hunt } from '@game/hunt';
-import { COMPANIONS, PLACES, lastSeasonOf, yearOf } from '@game/content';
+import { COMPANION_NAMES, COMPANIONS, PLACES, lastSeasonOf, yearOf, NAME_MOST, nameFor } from '@game/content';
 import { newGame } from '@game/newGame';
 import type { Block, Crop, GameState } from '@game/state';
 import { apply, fits, hasFruit, HUNT_LABOUR, type Command } from '@game/step';
@@ -14,7 +14,7 @@ import { huntsOf, storiesOpen } from '@game/stories';
 import { KEY, newProfile, openRun } from '@progress/profile';
 import { nameOf } from '@render/layout';
 import { PAGE_IDS, PAGES } from '../../story/almanac';
-import { CALLED, natureOf } from '../../story/companions';
+import { KIND_NAMES, natureOf, sortOf } from '../../story/companions';
 import { adviceFor } from '../advice';
 import { App } from '../App';
 import { reach, StageStub, store, stubMedia, tapMade, type Kept, type Laid } from '../drive.testkit';
@@ -276,16 +276,16 @@ it.each(COMPANIONS)('lets the %s be looked at for nothing, and brings it home fo
   tap(`who-${who}`);
   expect(state).toEqual(before);
   expect(screen.getByRole('radio', { checked: true })).toBe(screen.getByTestId(`who-${who}`));
-  expect(screen.getByTestId('puppy')).toHaveTextContent(`Bring ${CALLED[who].the} home$2,500`);
+  expect(screen.getByTestId('puppy')).toHaveTextContent(`Bring ${COMPANION_NAMES[who]} home$2,500`);
   tap('puppy'); wait();
   expect([state.dog?.name, state.cash]).toEqual([who, 67_500]);
   expect(said).toHaveBeenLastCalledWith(who === 'piglet' ? 'oink' : 'bark');
-  expect(screen.getByText(CALLED[who].name).tagName).toBe('B');
+  expect(screen.getByText(COMPANION_NAMES[who]).tagName).toBe('B');
   expect(document.querySelector('.kennel > img')).toHaveAttribute('src', expect.stringContaining(`kennel-${who}`));
 });
 it('chooses by the arrow keys, round and round, with one stop for Tab, and says of each who it is and what it is like', async () => {
   const { game } = await at(orchard({}), 'Kennel'), chosen = (): string | null => screen.getByRole('radio', { checked: true }).getAttribute('data-testid'), key = (name: string, more: object = {}): boolean => fireEvent.keyDown(document.activeElement ?? document.body, { key: name, ...more });
-  expect(within(screen.getByRole('radiogroup', { name: 'Who comes home' })).getAllByRole('radio').map((one) => one.getAttribute('aria-label'))).toEqual(COMPANIONS.map((who) => `${CALLED[who].name}. ${natureOf(who, false)}`));
+  expect(within(screen.getByRole('radiogroup', { name: 'Who comes home' })).getAllByRole('radio').map((one) => one.getAttribute('aria-label'))).toEqual(COMPANIONS.map((who) => `${COMPANION_NAMES[who]}, ${KIND_NAMES[who]}. ${natureOf(who, false)}`));
   expect(chosen()).toBe('who-mudge');
   screen.getByTestId('who-mudge').focus();
   const met = ['ArrowRight', 'ArrowDown', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowLeft', 'ArrowUp'].map((name) => { expect(key(name)).toBe(false); expect(document.activeElement).toBe(screen.getByRole('radio', { checked: true })); expect(screen.getAllByRole('radio').filter((one) => one.tabIndex === 0)).toEqual([document.activeElement]); return chosen()?.slice(4); });
@@ -298,7 +298,7 @@ it('chooses by the arrow keys, round and round, with one stop for Tab, and says 
 it('lets somebody who cannot pay look, and no more', async () => {
   const { state } = await at(orchard({ cash: 2_499 }), 'Kennel');
   tap('who-piglet');
-  expect(screen.getByTestId('puppy')).toHaveTextContent('Bring the piglet home');
+  expect(screen.getByTestId('puppy')).toHaveTextContent('Bring Piglet home');
   expect(screen.getByTestId('puppy')).toBeDisabled();
   tap('puppy');
   expect(state.dog).toBeNull();
@@ -306,15 +306,19 @@ it('lets somebody who cannot pay look, and no more', async () => {
 it.each(COMPANIONS)('asks in winter whether the %s goes looking, by its name and picture', async (who) => {
   await at(Object.assign(reach((s) => s.phase === 'work' && hasFruit(s) && s.hunted.length === 0), { dog: newDog(who) }), 'Kennel');
   const way = screen.getByTestId('way-mudge');
-  expect(way).toHaveTextContent(new RegExp(`^${CALLED[who].name}Imprint`));
+  expect(way).toHaveTextContent(new RegExp(`^${COMPANION_NAMES[who]}Imprint`));
   expect(way.querySelector('img')).toHaveAttribute('src', expect.stringContaining(`kennel-${who}`));
 });
 it.each([...COMPANIONS, undefined])('says on the title that the %s comes along', async (who) => {
   await title({ carry: { cash: 100, reputation: 1, mudge: true, ...(who === undefined ? {} : { who }) } });
-  expect(screen.getByTestId('start')).toHaveTextContent(`You bring some savings, ${CALLED[who ?? 'mudge'].the} and a good name`);
+  expect(screen.getByTestId('start')).toHaveTextContent(`You bring some savings, ${COMPANION_NAMES[who ?? 'mudge']} and a good name`);
+});
+it('leaves a comma alone that is part of a name', async () => {
+  await title({ carry: { cash: 0, reputation: 0, mudge: true, called: 'Hi, Bob' } }); expect(screen.getByTestId('start')).toHaveTextContent(/You bring Hi, Bob$/); cleanup();
+  await title({ carry: { cash: 100, reputation: 0, mudge: true, called: 'Hi, Bob' } }); expect(screen.getByTestId('start')).toHaveTextContent(/You bring some savings and Hi, Bob$/);
 });
 it.each(COMPANIONS.flatMap((who) => [[who, false], [who, true]] as const))('speaks on a morning of the %s, with patient animals %s', async (who, patient) => {
-  const { game } = await at(orchard({ dog: { ...newDog(who), schooling: 4 } }), 'Kennel'), { The, the, kind } = CALLED[who];
+  const { game } = await at(orchard({ dog: { ...newDog(who), schooling: 4 } }), 'Kennel'), The = COMPANION_NAMES[who], the = The, kind = sortOf(who);
   game.set({ patient });
   tap('train');
   await vi.waitFor(() => { expect(game.outing?.ready).toBe(true); });
@@ -1118,14 +1122,14 @@ it.each([['old enough by then', 0, true], ['planted again this winter', 1, false
   click('Ground'); tap(`block-${block.id}`);
   expect(screen.getByTestId('searched').textContent).toBe(`Searched this winter: 0.4 kg.${again ? ' Again next winter.' : ''}`);
 });
-it.each([['biscotti', 'Anything Biscotti found still counts.'], ['mudge', 'Anything Mudge found still counts.'], ['piglet', 'Anything the piglet found still counts.']] as const)('says after a morning with %s who found something, and that it is over', async (who, words) => {
+it.each([['biscotti', 'Anything Biscotti found still counts.'], ['mudge', 'Anything Mudge found still counts.'], ['piglet', 'Anything Piglet found still counts.']] as const)('says after a morning with %s who found something, and that it is over', async (who, words) => {
   const run = Object.assign(fresh(), who === 'biscotti' ? {} : { dog: newDog(who) }), { game } = await at(run, 'Kennel');
   tap(who === 'biscotti' ? 'way-hire' : 'way-mudge'); tap(`block-${giving({ ...run, crop: null })}`); tap('setout');
   await vi.waitFor(() => { expect(game.outing?.ready).toBe(true); });
   const { hunt } = game.outing as Outing, sheet = (truffles: Hunt['truffles'], grades: Hunt['grades']): string | null => { Object.assign(hunt, { over: true, truffles, grades }); act(() => { game.seeFresh(); }); return screen.getByRole('dialog', { name: 'The basket' }).textContent; }, one = hunt.truffles.slice(0, 1);
   expect(one).toHaveLength(1);
   expect(sheet(one, [])).toBe(`The morning is overNone by your own hand. ${words}Weigh it`);
-  expect(sheet([], [])).toBe(`The morning is overNothing this time. The ${CALLED[who].kind} enjoyed it anyway.Home`);
+  expect(sheet([], [])).toBe(`The morning is overNothing this time. The ${sortOf(who)} enjoyed it anyway.Home`);
   expect(sheet(one, ['extra'])).toMatch(/^That was all of it.*Only this block was searched\. It is done for this winter\.Weigh it$/);
 });
 it('says that no black truffle came of a block that gave only the other one, and not that nothing did', async () => {
@@ -1138,4 +1142,55 @@ it('says that no black truffle came of a block that gave only the other one, and
   expect(screen.getByTestId(`block-${id}`)).toHaveTextContent(/searched this winter, no black truffle, done for this winter/);
   click('Ground'); wait(); tap(`block-${id}`);
   expect(screen.getByTestId('searched').textContent).toMatch(/^Searched this winter: no black truffle\. Raked/);
+});
+
+it('takes ten letters of any script for a name, and leaves one alone that is still being put together', async () => {
+  await at(orchard({ cash: 9_000 }), 'Kennel'); tap('rename'); wait(); const field = (): HTMLInputElement => screen.getByTestId('called'), type = (value: string): string => { fireEvent.change(field(), { target: { value } }); return field().value; }, DOG = '\u{1F415}';
+  expect(field()).not.toHaveAttribute('maxlength'); expect(type(DOG.repeat(10))).toBe(DOG.repeat(10)); expect(type(DOG.repeat(11))).toBe(DOG.repeat(10));
+  // As a browser has it: the caret stands after what was typed or pasted.
+  const put = (value: string, caret: number): readonly [string, number | null] => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field(), value); field().setSelectionRange(caret, caret); fireEvent.input(field()); return [field().value, field().selectionStart]; };
+  expect(type('Wilhelmina')).toBe('Wilhelmina'); expect(put('Wilhhelmina', 5)).toEqual(['Wilhelmina', 4]); expect(put('WilXYZhelmina', 6)).toEqual(['Wilhelmina', 3]);
+  expect(put('Bartholomew the dog', 19)).toEqual(['Bartholome', 10]); expect(type('Wilma')).toBe('Wilma'); expect(put('WiXXXXXXXXXXlma', 12)).toEqual(['WiXXXXXlma', 7]); expect(put('Bartholomew the china', 21)).toEqual(['Bartholome', 10]);
+  // What nobody sees takes no room from what can be seen.
+  expect(put('\u200BWil\u200B\u200Bhelmina', 13)[0]).toMatch(/Wil.*helmina$/); tap('named'); wait(); expect(screen.getByTestId('puppy')).toHaveTextContent('Wilhelmina'); tap('rename'); wait(); expect(put(`${'\u200B'.repeat(12)}Bartholomew`, 23)).toEqual(['Bartholome', 10]); expect(type('Wil')).toBe('Wil');
+  // The caret may stand inside a picture that is put together from several. That stays whole, or goes whole.
+  const FLIER = '\u{1F469}\u200D\u{1F680}'; expect(put(`${FLIER}abcdefgh`, 2)).toEqual(['abcdefgh', 0]); expect(put(`ab${FLIER}cdefghij`, 7)).toEqual(['abcdefghij', 2]); expect(put(`Wilhelmin${FLIER}`, 14)).toEqual(['Wilhelmin', 9]); expect(put(`a\u200Bb${FLIER}cdefghijk`, 5)).toEqual(['acdefghijk', 1]); expect(type('Wil')).toBe('Wil');
+  type('한나한나한나한나한'); fireEvent.compositionStart(field()); fireEvent.input(field(), { target: { value: '한나한나한나한나한ㄴㅏㅁ' }, isComposing: true }); expect(field().value).toBe('한나한나한나한나한ㄴㅏㅁ');
+  fireEvent.input(field(), { target: { value: '한나한나한나한나한남' }, isComposing: true }); fireEvent.compositionEnd(field()); expect(field().value).toBe('한나한나한나한나한남');
+  fireEvent.compositionStart(field()); fireEvent.input(field(), { target: { value: '한나한나한나한나한남가' }, isComposing: true }); fireEvent.compositionEnd(field()); expect(field().value).toBe('한나한나한나한나한남');
+});
+it('cuts a name between its signs, wherever the caret stands, and leaves nothing for the save to take out', async () => {
+  const run = orchard({ cash: 9_000 }); await at(run, 'Kennel'); tap('rename'); wait(); const field = (): HTMLInputElement => screen.getByTestId('called');
+  const put = (value: string, caret: number): readonly [string, number] => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field(), ''); fireEvent.input(field()); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field(), value); field().setSelectionRange(caret, caret); fireEvent.input(field()); return [field().value, field().selectionStart ?? -1]; };
+  const CLEF = '\u{1D11E}', UNSEEN = '\u{1D173}', FLAG = '\u{1F1F3}\u{1F1FF}', KEY = '1\uFE0F\u20E3', HAND = '\u{1F44B}\u{1F3FD}', FLIER = '\u{1F469}\u200D\u{1F680}', COMBINED = 'e\u0301';
+  // The first half of what nobody sees here is the first half of the clef too.
+  expect(put(`AX${UNSEEN}${CLEF}BCDEFGHI`, 4)).toEqual([`A${CLEF}BCDEFGHI`, 1]);
+  expect(put(`Wilhelmin${FLAG}`, 13)).toEqual(['Wilhelmin', 9]); expect(put(`Wilhelmi${FLAG}`, 12)).toEqual([`Wilhelmi${FLAG}`, 12]); expect(put(`${FLAG}Wilhelmin`, 2)).toEqual(['Wilhelmin', 0]);
+  // Whatever is left are signs that were there, in their order, and as many as fit.
+  const SIGNS = ['A', UNSEEN, CLEF, FLAG, '\u200B', KEY, HAND, FLIER, COMBINED, 'b', FLAG, UNSEEN, CLEF, 'c'];
+  for (let from = 0; from < SIGNS.length; from += 1) {
+    const signs = [...SIGNS.slice(from), ...SIGNS.slice(0, from)], text = signs.join(''), seen = signs.filter((one) => one !== UNSEEN && one !== '\u200B');
+    for (let caret = 0; caret <= text.length; caret += 1) {
+      const [name, at] = put(text, caret), says = `${String(from)} ${String(caret)}`; let rest = name;
+      for (const one of seen) if (rest.startsWith(one)) rest = rest.slice(one.length);
+      expect(rest, says).toBe(''); expect(Array.from(name).length, says).toBeLessThanOrEqual(NAME_MOST); expect(nameFor('mudge', name), says).toBe(name); expect(at >= 0 && at <= name.length && Array.from(name.slice(0, at)).join('') === name.slice(0, at), says).toBe(true);
+    }
+  }
+  // A browser that knows nothing of signs still halves no letter.
+  vi.stubGlobal('Intl', { ...Intl, Segmenter: undefined }); try { expect(put(`AX${UNSEEN}${CLEF}BCDEFGHI`, 4)).toEqual([`A${CLEF}BCDEFGHI`, 1]); } finally { vi.unstubAllGlobals(); }
+});
+it('says of a wish that it is done, and what that hangs on', async () => {
+  const run = reach((s) => s.phase === 'work' && s.season === 5); run.wild.visit = null; run.wishes = { open: [{ id: 'soil', since: 4, count: 0 }, { id: 'both', since: 4, count: 0 }], done: [], gone: [], half: false }; const trees = run.blocks.filter(({ tree }) => tree !== null); if (trees[0] === undefined || trees.length < 2) expect.fail('two trees'); trees.forEach((block, i) => { block.tree = i === 0 ? 'oak' : 'hazel'; }); for (const block of run.blocks.slice(0, 3)) block.known.ph = { value: 7.5, at: 5, added: 0 };
+  await at(run);
+  tap('wishes'); wait(); expect(screen.getByTestId('wish-soil')).toHaveTextContent('Done. The thanks come as the season ends.'); expect(screen.getByTestId('wish-both')).toHaveTextContent('Done, as long as those trees stay. The thanks come as the season ends.');
+});
+it('brings a companion home with one tap by the name to start with, or by another, which the Kennel can change', async () => {
+  const { game, state } = await at(orchard({ cash: 9_000 }), 'Kennel');
+  tap('who-beagle'); expect(screen.getByTestId('puppy')).toHaveTextContent('Bring Waffles home$2,500');
+  tap('rename'); wait(); const field = (): HTMLInputElement => screen.getByTestId('called'); expect([screen.getByRole('heading', { level: 2 }).textContent, field().value]).toEqual(['A name', 'Waffles']);
+  fireEvent.change(field(), { target: { value: '  Biscuit   Thief ' } }); tap('named'); wait();
+  expect(game.beside).toBeNull(); expect(screen.getByTestId('puppy')).toHaveTextContent('Bring Biscuit Th home$2,500'); tap('who-piglet'); expect(screen.getByTestId('puppy')).toHaveTextContent('Bring Piglet home');
+  tap('who-beagle'); wait(); tap('puppy'); wait(); expect([state.dog?.name, state.dog?.called]).toEqual(['beagle', 'Biscuit Th']);
+  const { cash, labour } = state; tap('rename'); wait(); fireEvent.change(field(), { target: { value: 'Nobody' } }); tap('unnamed'); wait(); expect(state.dog?.called).toBe('Biscuit Th');
+  tap('rename'); wait(); fireEvent.change(field(), { target: { value: ' ' } }); fireEvent.submit(field()); wait(); expect([state.dog?.called, state.cash, state.labour]).toEqual(['Waffles', cash, labour]);
 });

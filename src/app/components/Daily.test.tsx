@@ -48,6 +48,10 @@ describe('the button on the title', () => {
 });
 
 describe('a day', () => {
+  it('is hunted with Biscotti while the companion at home minds the gate, by the name the player gave it', async () => {
+    const { game } = await title({ painted: true, runs: { gisborne: { ...RUN, dog: newDog('beagle', 'Wilhelmina') } } }); tap('daily'); expect(screen.getByRole('dialog')).toHaveTextContent('Wilhelmina minds the gate.');
+    await setOut(game); expect(screen.getByText(/^Lead /)).toHaveTextContent('Lead Biscotti with');
+  });
   it('says before it begins that one try counts, and has its fields from the date', async () => {
     const { game } = await title(); tap('daily'); expect(screen.getByRole('dialog')).toHaveTextContent('14 March'); expect(screen.getByRole('dialog')).toHaveTextContent('You get one try that counts.');
     const hunt = await setOut(game); expect(hunt).toEqual(dailyHunt(DAY, 0)); expect(StageStub.last.openHunt.mock.lastCall?.slice(1, 3)).toEqual(['hazel', 'biscotti']); expect(document.body).toHaveTextContent('Field 1 of 3');

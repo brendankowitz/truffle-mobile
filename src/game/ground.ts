@@ -1,10 +1,10 @@
 /** What goes on under the trees. The player sees none of it, only what they have paid or waited to learn. */
-import { GROUND, PLACES, seasonOf, TREES, WATER, yearOf } from './content';
+import { GROUND, PLACES, seasonOf, TREES, WATER, yearOf, type Tree } from './content';
 import { createRng, mixSeed } from './rng';
 import { between, clamp, roll, type Block, type GameState, type Note } from './state';
 
 /** How many winters old a block's trees are this winter. */
-export const ageOf = (block: Block, season: number): number => (block.planted === null ? 0 : Math.max(0, yearOf(season) - Math.round(block.planted / 4 - 0.75 + 0.01)));
+export const ageOf = (block: Pick<Block, 'planted'>, season: number): number => (block.planted === null ? 0 : Math.max(0, yearOf(season) - Math.round(block.planted / 4 - 0.75 + 0.01)));
 /** What the soil lets through: nearly nothing in sour ground. */
 export const phShare = (ph: number): number => (ph < GROUND.some ? 0.2 : ph < GROUND.full ? 0.6 : ph <= GROUND.most ? 1 : 0.7);
 /** What a soil test says: one decimal, and never on the better side of a limit that the ground is past. */
@@ -61,6 +61,8 @@ export function thirstShare({ water }: Pick<GameState, 'water'>, { id, tree, thi
 }
 /** The points of roots that a dry summer takes where water is bought: less from oak that is no longer young, and from any tree under straw. */
 const rootsLost = (state: GameState, block: Block): number => (state.water === null || !block.thirsty ? 0 : WATER.roots * (block.tree === 'oak' && ageOf(block, state.season) >= WATER.grown ? WATER.oldOak : 1) * (state.water.straw.includes(block.id) ? WATER.straws : 1));
+/** Whether trees of that age have ever had truffle under them, in the best of years. */
+export const canBear = (tree: Tree, age: number): boolean => (TREES[tree].crop[clamp(age, 0, TREES[tree].crop.length - 1)] ?? 0) > 0;
 /** What it would be in a year like any other: the ground, the trees and last summer, and no luck. */
 export function bearsOf(state: GameState, block: Block): { readonly black: number; readonly rival: number } {
   if (block.tree === null) return { black: 0, rival: 0 };

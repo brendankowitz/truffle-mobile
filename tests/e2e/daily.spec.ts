@@ -53,6 +53,11 @@ test('a field whose pictures are still coming cannot be counted, and can be left
   await expect(async () => { if (await page.getByTestId('skip').isVisible()) await page.getByTestId('skip').tap({ timeout: 2_000 }); await expect(page.getByTestId('daily')).toBeVisible({ timeout: 500 }); }).toPass({ timeout: 20_000 });
   for (const go of waiting) go(); expect((await kept(page)).daily).toBeNull(); await expect(page.getByTestId('daily')).toHaveText('Today’s hunt');
 });
+for (const [width, height, large] of [[320, 568, false], [360, 640, true], [360, 640, false]] as const) test(`the widest name fits on the card: ${width}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
+  const run = at('winter'); if (run.dog === null) throw new Error('Nobody is home'); run.dog.called = 'WWWWWWWWWW';
+  await page.setViewportSize({ width, height }); await lay(page, run, { settings: { ...newProfile().settings, large }, pages: PAGE_IDS }); await page.goto('./'); await page.getByTestId('daily').tap(); await expect(page.locator('.gatekeeper')).toHaveText('WWWWWWWWWW minds the gate.');
+  await expect(page.locator('.gatekeeper')).toBeInViewport({ ratio: 1 }); expect(await page.locator('.sheet.daily').evaluate((sheet) => sheet.scrollWidth - sheet.clientWidth)).toBeLessThanOrEqual(0); for (const one of await page.locator('.sheet.daily button').all()) await expect(one).toBeInViewport({ ratio: 1 });
+});
 test.describe('in Pago Pago, a day behind at the same moment', () => {
   test.use({ timezoneId: 'Pacific/Pago_Pago' });
   test('it is still the day before', async ({ page }) => { await open(page); await page.getByTestId('daily').tap(); await expect(page.locator('.sheet.daily')).toContainText('13 March'); });

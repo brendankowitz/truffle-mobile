@@ -37,6 +37,20 @@ export function Sheet({ title, children, solid = false, kicker, name = '', label
     </div>
   );
 }
+/** One line that gets smaller where it is too long for its place. A name can be ten of the widest letters. */
+export function Fitted({ children }: { readonly children: string }): ReactElement {
+  const line = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const { current } = line; if (current === null) return;
+    const fit = (): void => { current.style.fontSize = ''; const { clientWidth: room, scrollWidth: wide } = current; if (wide > room && room > 0) current.style.fontSize = `${Math.floor((parseFloat(getComputedStyle(current).fontSize) * room * 10) / wide) / 10}px`; };
+    fit(); // A name in letters that the page has yet to fetch.
+    if ('fonts' in document) void document.fonts.ready.then(fit);
+    window.addEventListener('resize', fit);
+    return () => { window.removeEventListener('resize', fit); };
+  });
+  return <b ref={line}>{children}</b>;
+}
+export const Pencil = (): ReactElement => <svg viewBox="0 0 20 20" className="pencil" aria-hidden="true"><path d="M3 17l1-4L13.5 3.5l3 3L7 16zM11.5 5.5l3 3" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" /></svg>;
 /** Always there, and empty at first: a screen reader only tells of what changes in it. `at` is for where it lies over the orchard; on paper and on the title it stands in line, and may move what is under it. */
 export function Unsaved({ saves, says = 'Nothing is saved', at = '' }: { readonly saves: boolean; readonly says?: string; readonly at?: '' | 'beside' | 'morning' }): ReactElement {
   const [said, setSaid] = useState('');

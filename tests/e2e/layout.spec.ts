@@ -1,14 +1,14 @@
 /** Every screen and sheet on a tall phone and on a small one, with plain and with large text: all of it can be read, and reached with a thumb. */
 import type { Crop, GameState, Outlook } from '../../src/game/state';
 import { expect, test, type Page } from '@playwright/test';
-import { BLOCKS, CONTRACTS, KINDS, PLACE_IDS, type StoryId } from '@game/content';
+import { BLOCKS, COMPANIONS, CONTRACTS, KINDS, PLACE_IDS, type StoryId } from '@game/content';
 import { begin } from '@game/events';
 import { newGame } from '@game/newGame';
 import { isRun } from '@game/saved';
 import { apply } from '@game/step';
 import { newProfile, openRun, type Profile } from '@progress/profile';
 import { BESIDE, fitOf, HALF, nameOf, placeOf } from '@render/layout';
-import { CARDS, type CardId } from '@game/cards';
+import { CARDS, newDog, type CardId } from '@game/cards';
 import { CARD_WORDS, cardWordsFor } from '../../src/story/cards';
 import { CAUSES, TALES } from '../../src/story/endings';
 import { PLACE_WORDS } from '../../src/story/places';
@@ -174,7 +174,8 @@ const justTested = (state: GameState): GameState => { for (const { known } of st
 function oldOrchard(): GameState {
   const state = newGame(9, undefined, 'plenty');
   for (const { id, known } of state.blocks) Object.assign(known, { roots: id < 14 ? { lo: 2, hi: 14, at: 0 } : { lo: 45, hi: 60, at: 0 }, rival: { lo: 0, hi: 5, at: 0 }, mating: { value: 50, at: 0 }, ph: { value: 7.8, at: 0, added: 0 } });
-  for (let guard = 0; state.season < 4 && guard < 60; guard += 1) for (const command of [{ type: 'end' }, { type: 'card', pick: 0 }, { type: 'answer', choice: 2 }, { type: 'answer', choice: 1 }, { type: 'guess', label: 'true' }, { type: 'goOn' }] as const) if (state.season < 4) apply(state, command);
+  const there = (): boolean => state.season >= 4 && state.phase === 'work';
+  for (let guard = 0; !there() && guard < 60; guard += 1) for (const command of [{ type: 'end' }, { type: 'card', pick: 0 }, { type: 'answer', choice: 2 }, { type: 'answer', choice: 1 }, { type: 'guess', label: 'true' }, { type: 'goOn' }] as const) if (!there()) apply(state, command);
   return state;
 }
 
@@ -307,7 +308,7 @@ const SCREENS = {
   'a morning': ['[data-testid=skip]:enabled', from('hunt')],
   'a morning by keys': ['.mood:has-text("with the arrow keys")', from('hunt', async (page) => { await expect(page.getByTestId('skip')).toBeEnabled(); await page.keyboard.press('Tab'); })],
   'leaving it to the dog, asked twice': ['[data-testid=skip].hot:has-text("basket counts, not yours")', from('hunt', (page) => tap(page, 'skip'))],
-  'leaving it to the one with the longest name, asked twice': ['[data-testid=skip].hot:has-text("The dachshund\'s basket counts, not yours")', async (page, more) => { const run = at('mudge'); await goOn(page, { ...run, dog: run.dog && { ...run.dog, name: 'dachshund' } }, more); await tap(page, 'skip'); }],
+  'leaving it to the one with the longest name, asked twice': ['[data-testid=skip].hot:has-text("WWWWWWWWWW\'s basket counts, not yours")', async (page, more) => { const run = at('mudge'); await goOn(page, { ...run, dog: run.dog && { ...run.dog, name: 'dachshund', called: 'WWWWWWWWWW' } }, more); await tap(page, 'skip'); }],
   'going home, asked twice': ['[data-testid=home].hot .tag:has-text("What stays in the ground")', from('hunt', (page) => tap(page, 'home'))],
   'a dog that sits': ['[data-testid=praise]', from('hunt', async (page) => { await lead(page, walk(morningOf(at('hunt'), { patient: true }))); })],
   'the lift': ['[data-testid=lift]', from('hunt', (page) => digging(page, 'hunt'))],
@@ -532,7 +533,7 @@ for (const place of ['gisborne', 'plenty'] as const) test(`the loan keeps within
 });
 for (const [width, least] of [[320, 17], [360, 20], [390, 22]] as const) test(`the title of every card keeps within it, and is as large as it can be, with large text: ${width}`, async ({ page }) => {
   await page.setViewportSize({ width, height: 640 }); await goOn(page, at('evening'), { settings: { ...newProfile().settings, large: true } });
-  const titles = (Object.keys(CARDS) as CardId[]).map((id) => cardWordsFor(id, 'mudge').title);
+  const titles = (Object.keys(CARDS) as CardId[]).map((id) => cardWordsFor(id, 'Mudge').title);
   expect(await page.locator('[data-testid=card-0] b').evaluate((one, all) => all.filter((title) => { one.textContent = title; return one.scrollWidth > one.clientWidth; }), titles)).toEqual([]);
   expect(await page.locator('[data-testid=card-0] b').evaluate((one) => parseFloat(getComputedStyle(one).fontSize))).toBeGreaterThan(least);
 });
@@ -802,3 +803,58 @@ for (const large of [false, true]) {
     });
   });
 }
+
+const NARROW = [...SIZES, { width: 320, height: 568 }] as const;
+for (const large of [false, true]) for (const size of NARROW) test(`the wishes lie beside the land, and open with a tap: ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
+  const run = at('young'); run.wishes = { open: [{ id: 'named', since: 0, count: 0 }, { id: 'play', since: 0, count: 1 }], done: [], gone: [], half: false };
+  await page.setViewportSize(size); await goOn(page, run, { settings: { ...newProfile().settings, large } }); await settled(page);
+  const tag = page.getByTestId('wishes'), box = await tag.boundingBox(), look = await page.getByRole('button', { name: 'Look below' }).boundingBox(); if (box === null || look === null) throw new Error('It is not on the screen');
+  expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44); expect(box.x + box.width + 8).toBeLessThan(look.x);
+  for (const { x, y, up } of await placesOf(page, Array.from({ length: BLOCKS }, (_, id) => id))) { const aside = Math.max(0, x - box.x - box.width), over = y - up + aside * (HALF.h / HALF.w); expect(over, 'a block under it').toBeGreaterThan(box.y + box.height); }
+  await tap(page, 'wishes'); await settled(page); expect(await faults(page)).toEqual([]); await expect(page.getByTestId('wish-play')).toContainText('1 of 3 so far.'); await tap(page, 'farm-back'); await expect(tag).toHaveText('Wishes1 of 3');
+});
+for (const size of NARROW) test(`the longest wishes fit with large text, also where the good name is at its best: ${size.width}x${size.height}`, async ({ page }) => {
+  const run = at('young'); run.reputation = 10; run.wishes = { open: [{ id: 'savings', since: 0, count: 0 }, { id: 'named', since: 0, count: 0 }], done: [], gone: [], half: false };
+  await page.setViewportSize(size); await goOn(page, run, { settings: { ...newProfile().settings, large: true } }); await tap(page, 'wishes'); await settled(page); expect(await faults(page)).toEqual([]);
+  await expect(page.getByTestId('wish-savings')).toContainText('Thanks: a good word. Your reputation is at its best already.'); await tap(page, 'farm-back');
+});
+// The header has a line more there, for the outlook.
+for (const large of [false, true]) for (const size of NARROW) test(`the wishes lie clear of the header where water is bought, and promise no weather: ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
+  await page.setViewportSize(size);
+  await inDry(() => { const run = newGame(5, undefined, 'canterbury'); run.wishes = { open: [{ id: 'noLoan', since: 0, count: 0 }, { id: 'both', since: 0, count: 0 }], done: [], gone: [], half: false }; return run; })(page, { settings: { ...newProfile().settings, large } }); await settled(page);
+  const box = await page.getByTestId('wishes').boundingBox(), head = await page.locator('.head').boundingBox(), look = await page.getByRole('button', { name: 'Look below' }).boundingBox(); if (box === null || head === null || look === null) throw new Error('It is not on the screen');
+  expect([box.y >= head.y + head.height, box.x + box.width + 8 < look.x, Math.min(box.width, box.height) >= 44]).toEqual([true, true, true]); expect(await faults(page)).toEqual([]);
+  await tap(page, 'wishes'); await settled(page); expect(await faults(page)).toEqual([]); await expect(page.getByTestId('wish-noLoan')).toContainText('Thanks: reputation up.');
+});
+
+/** Ten of the widest letters. */
+const WIDEST = 'WWWWWWWWWW';
+for (const size of NARROW) test(`the longest name fits wherever it stands, with large text: ${size.width}x${size.height}`, async ({ page }) => {
+  await page.setViewportSize(size);
+  /** Whether each piece of text with the name in it lies inside what it stands in, and that inside the page. */
+  const cut = (): Promise<string[]> => page.evaluate((name) => [...document.querySelectorAll<HTMLElement>('.tw *')].filter((one) => one.childElementCount === 0 || [...one.childNodes].some((node) => node.nodeType === 3 && node.textContent?.includes(name) === true)).filter((one) => one.textContent.includes(name) && one.getClientRects().length > 0 && one.closest('.unseen, .away') === null).filter((one) => { const words = document.createRange(); words.selectNodeContents(one); const box = words.getBoundingClientRect(), round = (one.closest('button, .sheet, .panel, .advice') ?? document.body).getBoundingClientRect(); return box.left < round.left - 0.5 || box.right > round.right + 0.5; }).map((one) => `${one.tagName} ${one.className} ${one.textContent}`), WIDEST);
+  const run = at('untrained'); if (run.dog !== null) run.dog.called = WIDEST; await goOn(page, run, { settings: { ...newProfile().settings, large: true } }); await settled(page); await tab(page, 'Kennel'); await settled(page); expect(await cut()).toEqual([]); await expect(page.getByTestId('rename')).toHaveText(WIDEST);
+  expect((await page.getByTestId('rename').boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await tap(page, 'rename'); await settled(page); expect(await cut()).toEqual([]); expect(await faults(page)).toEqual([]);
+  const field = page.getByTestId('called'), box = await field.boundingBox(); expect(await field.evaluate((one) => parseFloat(getComputedStyle(one).fontSize)), 'or the phone comes nearer').toBeGreaterThanOrEqual(18); expect(await field.evaluate((one) => getComputedStyle(one).fontWeight)).toBe('700'); expect(await field.evaluate((one: HTMLInputElement) => one.scrollWidth - one.clientWidth)).toBeLessThanOrEqual(0);
+  // The keyboard takes about half of the page, from below.
+  expect((box?.y ?? NaN) + (box?.height ?? NaN)).toBeLessThan(size.height / 2);
+});
+test('a name that is full can be written over, and loses nothing to a letter in its middle', async ({ page }) => {
+  await goOn(page, at('young')); await tab(page, 'Kennel'); await tap(page, 'rename'); const field = page.getByTestId('called'), caret = (): Promise<number | null> => field.evaluate((one: HTMLInputElement) => one.selectionStart);
+  await field.fill('Wilhelmina'); for (let i = 0; i < 6; i += 1) await field.press('ArrowLeft'); await page.keyboard.type('xy'); await expect(field).toHaveValue('Wilhelmina'); expect(await caret()).toBe(4);
+  await field.press('ControlOrMeta+a'); await page.keyboard.insertText('Bartholomew the dog'); await expect(field).toHaveValue('Bartholome'); await field.press('Backspace'); await page.keyboard.type('ä'); await expect(field).toHaveValue('Bartholomä');
+});
+for (const large of [false, true]) for (const size of SIZES) test(`the picker is whole with other names in it: ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
+  await page.setViewportSize(size); await goOn(page, at('young'), { settings: { ...newProfile().settings, large } }); await settled(page); await tab(page, 'Kennel'); await settled(page);
+  for (const who of COMPANIONS) for (const name of ['Strudel', 'Wilhelmina']) {
+    await tap(page, `who-${who}`); await tap(page, 'rename'); await page.getByTestId('called').fill(name); await tap(page, 'named'); await settled(page);
+    expect.soft(await page.evaluate(() => { const panel = document.querySelector('.panel:has(.choose)'), row = panel?.querySelector('.choose .row')?.getBoundingClientRect(), words = panel?.querySelector('.about > div:not(.away) p')?.getBoundingClientRect(); return panel === null || row === undefined || words === undefined ? null : [Math.max(0, Math.round(panel.scrollHeight - panel.clientHeight)), Math.max(0, Math.round(words.bottom - row.top))]; }), `${who}, ${name}`).toEqual([0, 0]);
+  }
+});
+for (const [moment, change] of [['evening', { cards: ['rest', 'oldDog'] }], ['winter', {}]] as const) for (const size of NARROW) test(`the longest name fits in ${moment}, with large text: ${size.width}x${size.height}`, async ({ page }) => {
+  const run = at(moment); Object.assign(run, structuredClone(change)); run.dog = { ...(run.dog ?? newDog('beagle')), called: WIDEST };
+  await page.setViewportSize(size); await goOn(page, run, { settings: { ...newProfile().settings, large: true } }); await settled(page); if (moment === 'winter') await tab(page, 'Kennel');
+  expect(await faults(page)).toEqual([]); await expect(page.getByText(WIDEST).first()).toBeVisible();
+  expect(await page.evaluate((name) => [...document.querySelectorAll<HTMLElement>('.tw *')].filter((one) => one.childElementCount === 0 && one.textContent.includes(name) && one.getClientRects().length > 0 && one.closest('.unseen') === null).filter((one) => one.getBoundingClientRect().right > innerWidth || one.scrollWidth > one.clientWidth + 1 && getComputedStyle(one).display !== 'inline').map((one) => one.textContent), WIDEST)).toEqual([]);
+});

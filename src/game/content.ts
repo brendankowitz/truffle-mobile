@@ -156,6 +156,28 @@ export const GROUND = {
 /** Who can be brought home, one a run. The first is who comes when nobody is named. */
 export const COMPANIONS = ['mudge', 'dachshund', 'cavalier', 'beagle', 'piglet'] as const;
 export type Companion = (typeof COMPANIONS)[number];
+/** What each is called until the player finds another name. */
+export const COMPANION_NAMES = { mudge: 'Mudge', dachshund: 'Waldi', cavalier: 'Duchess', beagle: 'Waffles', piglet: 'Piglet' } as const satisfies Record<Companion, string>;
+/** How many letters a name has at the most. */
+export const NAME_MOST = 10;
+/** What nobody sees, or what upsets the line that it stands in. The joiners and the two marks that choose how a sign is drawn are seen to by themselves. */
+const UNSEEN = /(?!\u200C|\u200D|\uFE0E|\uFE0F)[\p{Default_Ignorable_Code_Point}\p{Cs}\p{Co}\u2800\uFFF9-\uFFFB]|(?!\s)\p{Cc}/gu;
+/** The scripts that write with joiners. In any other nobody sees them. */
+const JOINING = new RegExp(`[${['Arab', 'Syrc', 'Mong', 'Deva', 'Beng', 'Guru', 'Gujr', 'Orya', 'Taml', 'Telu', 'Knda', 'Mlym', 'Sinh', 'Khmr', 'Mymr', 'Tibt'].map((name) => `\\p{scx=${name}}`).join('')}]`, 'u');
+/** A joiner stays between two letters of such a script, and one of the two also between pictures. The marks for how a sign is drawn stay after a picture, and in a number on a key. Nothing here looks behind itself, as a phone from before 2023 would not start with that. */
+const joined = (text: string): string => text
+  .replace(/(\p{Extended_Pictographic}?)([\uFE0E\uFE0F])(?!\u20E3)/gu, (all: string, sign: string) => (sign === '' ? '' : all))
+  .replace(/(.?)([\u200C\u200D])(?=(.?))/gu, (all: string, before: string, joiner: string, after: string) => ((JOINING.test(before) && JOINING.test(after)) || (joiner === '\u200D' && /[\p{Extended_Pictographic}\p{Emoji_Modifier}\uFE0F]/u.test(before) && /\p{Extended_Pictographic}/u.test(after)) ? all : before));
+/** A text without anything that nobody sees. What is taken out can leave a joiner alone, so this goes on until nothing changes. */
+export function visible(text: string): string { let was = '', now = text; while (now !== was) { was = now; now = joined(now.replace(UNSEEN, '')); } return now; }
+/** A name as it is kept: at most so many letters of any script, and nothing in it that nobody sees. Where nothing is left, the one to start with. */
+export function nameFor(who: Companion, wanted: unknown): string {
+  const tidy = (text: string): string => visible(text).replace(/\s+/gu, ' ').trim(), cut = (text: string): string => Array.from(text).slice(0, NAME_MOST).join('');
+  let name = '', next = typeof wanted === 'string' ? wanted : '';
+  // The cut can leave a joiner alone too, and is only made in what is tidy.
+  while (next !== name) { name = next; next = tidy(name); if (next === name) next = cut(name); }
+  return /[\p{L}\p{N}\p{P}\p{S}]/u.test(name) ? name : COMPANION_NAMES[who];
+}
 export const isCompanion = (value: unknown): value is Companion => (COMPANIONS as readonly unknown[]).includes(value);
 
 export const FENCE = 6_000, IRRIGATION = 5_000, PUPPY = 2_500;
@@ -226,6 +248,17 @@ export const FARM = {
 /** The smaller events, in the order of the plan. Their rules are in stories.ts. */
 export const STORY_IDS = ['gale', 'slip', 'gaveUp', 'survey', 'load', 'tin', 'roots', 'visitors', 'broker', 'promise', 'lunch', 'guests', 'wet', 'bottle', 'chef', 'gaston'] as const;
 export type StoryId = (typeof STORY_IDS)[number];
+/** What people wish for. The rules are in wishes.ts. */
+export const WISH_IDS = ['soil', 'roots', 'bird', 'noLoan', 'savings', 'lime', 'town', 'jar', 'both', 'named', 'best', 'play', 'again', 'noRake', 'three'] as const;
+export type WishId = (typeof WISH_IDS)[number];
+export const WISH = {
+  /** How many are open at a time. */
+  open: 2,
+  /** What some of them bring: money, a step of the good name, and a companion's trust. */
+  pays: 50, fame: 0.5, trust: 1.5,
+  /** What Ms Okafor would like to see in the bank, and the pH below which a block could do with more lime. */
+  savings: 5_000, sour: 7.8,
+} as const;
 export const STORY = {
   /** How often one comes when one fits, and after how many quiet seasons it is certain. */
   chance: 0.3, atMost: 3,

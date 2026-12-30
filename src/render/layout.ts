@@ -68,7 +68,7 @@ export const BACK_TO_FRONT: readonly number[] = Array.from({ length: BLOCKS }, (
 export const nameOf = (id: number): string => `${'ABCDE'[Math.floor(id / ACROSS)] ?? '?'}${(id % ACROSS) + 1}`;
 /** How large a wild animal is on the land, which is also what a finger has to hit, and how high its name is above it. Both in pixels of the screen. */
 export const PERCH = { size: 50, name: 26 } as const;
-export interface Perch extends Point { readonly named: boolean }
+export interface Perch extends Point { readonly named: boolean; /** How much room there is between it and the header. */ readonly above: number }
 /** The post that holds up the branch of a bird: how wide it is, how far its foot is in front of the bird's place, and how far its top is behind it, where the branch lies across. The bird is drawn a little lower with it than what a finger hits. In pixels of the screen, as 4 by 5 like its picture, and all of it on the grass. */
 export const POST = { wide: 14, foot: 11, under: 6.5, drop: 4 } as const;
 /** Where its feet are on the screen: on the grass behind the blocks, as far to the left as the screen shows it and as the grass has room for a post, and never so that it covers a block. Without its name (`named`) where that would lie over the header, and null where there is no land to see, or not enough of it for a finger. */
@@ -83,7 +83,7 @@ export function perchOf(room: Room): Perch | null {
   // Above the land there is no block, so that it ends there whatever happens.
   while (feet > y - SLAB.h * scale && steps.some((step) => covers(at - half + step, feet) || covers(at + half, feet - step) || covers(at - half, feet - step))) feet -= 1;
   const above = feet - PERCH.size - room.top;
-  return above < 0 || feet > room.h - room.bottom ? null : { x: at, y: feet, named: above >= PERCH.name };
+  return above < 0 || feet > room.h - room.bottom ? null : { x: at, y: feet, named: above >= PERCH.name, above };
 }
 /** Where the fence stands, as `land.py` draws it, in blocks from the middle: closer behind the orchard than in front of it, so that as much bare grass is seen before the rails on all four sides. */
 export const FENCE = { back: { a: -(ACROSS / 2 + 0.063), b: ALONG / 2 + 0.063 }, front: { a: ACROSS / 2 + 0.206, b: -(ALONG / 2 + 0.206) } } as const;

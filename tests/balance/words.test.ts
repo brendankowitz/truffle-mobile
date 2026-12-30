@@ -1,16 +1,18 @@
 /** The rules and the words are written apart. These hold the one to the other. */
 import { describe, expect, it } from 'vitest';
-import { CARDS } from '@game/cards';
-import { LIFELINES, STORY, STORY_IDS, type Lifeline } from '@game/content';
+import { CARDS, newDog } from '@game/cards';
+import { LIFELINES, PLACE_IDS, STORY, STORY_IDS, WISH, WISH_IDS, type Lifeline } from '@game/content';
 import { begin, choicesOf, LABELS } from '@game/events';
 import { newGame } from '@game/newGame';
 import type { EventId, GameState } from '@game/state';
 import { apply } from '@game/step';
 import { STORIES, storiesEnd } from '@game/stories';
+import { RULES } from '@game/wishes';
 import { CARD_WORDS } from '../../src/story/cards';
 import { LIFELINE_WORDS, TALES } from '../../src/story/endings';
 import { PLACE_WORDS } from '../../src/story/places';
 import { EVENT_WORDS, LABEL_WORDS } from '../../src/story/events';
+import { bringsOf, WISH_WORDS } from '../../src/story/wishes';
 
 const dollars = (words: string): number[] => [...words.matchAll(/\$([\d,]+)/g)].map(([, n]) => Number(n?.replaceAll(',', '')));
 const EVENTS = Object.keys(LABELS) as EventId[];
@@ -92,6 +94,25 @@ describe('the words for the Lifelines and the endings', () => {
   it('are there for all three ways that a run can end', () => { expect(Object.keys(PLACE_WORDS.gisborne.endings).sort()).toEqual(['fallow', 'short', 'won']); });
 });
 
+describe('the words for the wishes', () => {
+  it.each(WISH_IDS)('%s says what it brings, and in the evening the same sum', (id) => {
+    const state = Object.assign(orchard(false), { dog: newDog(), ferris: 1, hunted: [1] }), { cash, reputation } = state; for (const block of state.blocks) block.last = { at: 23, kg: 1, way: 'hire' };
+    const tale = TALES[RULES[id].thanks(state)] ?? '', paid = state.cash - cash, { asks, brings } = WISH_WORDS[id];
+    expect(dollars(brings)).toEqual(paid > 0 ? [paid] : []); expect(dollars(tale)).toEqual(paid > 0 ? [paid] : []); if (id !== 'noLoan') expect(brings.includes('Reputation up')).toBe(state.reputation > reputation); expect(dollars(asks)).toEqual(id === 'savings' ? [WISH.savings] : []);
+    expect(asks.includes('three') ? 3 : asks.includes('two') || asks.includes('Hazel and oak') ? 2 : asks.includes('five') ? 5 : 1).toBe(RULES[id].of);
+  });
+  it.each(WISH_IDS)('%s promises no better name where it is at its best', (id) => {
+    for (const place of PLACE_IDS) for (const known of [false, true]) {
+      const state = Object.assign(orchard(false), { dog: newDog(), ferris: 1, hunted: [1], reputation: 10, water: newGame(1, undefined, place).water }), dry = state.water !== null; if (known) state.perks.forecast = 'fair'; for (const block of state.blocks) block.last = { at: 23, kg: 1, way: 'hire' };
+      const tale = TALES[RULES[id].thanks(state)] ?? '', brings = bringsOf(id, dry, true); expect(state.reputation).toBe(10); expect(brings).not.toMatch(/Reputation up/); expect(tale).not.toMatch(/does you good/);
+      expect(bringsOf(id, dry, false).includes('Reputation up')).toBe(brings.toLowerCase().includes('good word'));
+    }
+  });
+  it('names the good word alone where water is bought, and no weather', () => {
+    const state = newGame(1, undefined, 'canterbury'), { reputation } = state; expect(TALES[RULES.noLoan.thanks(state)]).toContain('good word'); expect([state.reputation > reputation, state.perks.forecast, WISH_WORDS.noLoan.bringsDry]).toEqual([true, null, 'Reputation up']);
+  });
+});
+
 describe('the tales of a season', () => {
   it('have words for everything that a season can tell, and nothing else', () => {
     const told = new Set<string>(), tell = (more: Partial<GameState>, rings = false): void => {
@@ -111,6 +132,9 @@ describe('the tales of a season', () => {
     Object.assign(second.blocks[0] ?? {}, { brule: true });
     apply(second, { type: 'end' });
     for (const tale of second.tale) told.add(tale);
+    // Whoever got a wish, with a dog that can still trust more or cannot, and with Ferris right or wrong.
+    for (const id of WISH_IDS) for (const bond of [0, 10]) { const state = Object.assign(orchard(false), { dog: Object.assign(newDog(), { bond }), ferris: 1, hunted: [1] }); for (const block of state.blocks) block.last = { at: 23, kg: bond, way: 'hire' }; if (bond > 0) state.perks.forecast = 'dry'; told.add(RULES[id].thanks(state)); }
+    told.add(RULES.noLoan.thanks(newGame(1, undefined, 'canterbury')));
     // Whatever can come back from the smaller events, in a wet winter after a storm.
     for (const id of STORY_IDS) for (const choice of STORIES[id].answers.keys()) for (let rng = 0; rng < 30; rng += 1) {
       const state = Object.assign(orchard(false), { rng, seed: rng, takings: 5_000, sky: 'wet' as const, tale: ['storm'], firstTruffle: 19, seen: [id], later: [{ id, choice, since: 3, block: rng % 2 }] });

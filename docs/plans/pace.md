@@ -114,7 +114,7 @@ A block counts for Small once it is worked on: limed, tended, given spores or cl
 
 So the places stay about as hard as they are, but the learner at Gisborne wins about 4 points more often here, and up to 5.9 on the rules as they are being built. The Lifeline gets rarer, which is agreed. An earlier trial, in which the project cost labour in year 1, took 2 points from the Bay. So buying costs no labour, and the farm need not start later there.
 
-[Events and wishes](side-jobs.md#all-of-it-together) come on top. With smaller amounts for those, all together the learner at Gisborne gains about 5 points of the 7 that are allowed, and the careful player 2.9 of 3.
+[Events and wishes](side-jobs.md#all-of-it-together) come on top. With smaller amounts for those, all together the learner at Gisborne gains about 5 points of the 7 that are allowed, and the careful player 2.9 of 3. That was worked out before they were built. What was measured afterwards is in the [technical notes](../technical.md#balance).
 
 ## What it needs
 
