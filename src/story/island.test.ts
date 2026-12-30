@@ -40,6 +40,19 @@ it('says of rings, flies and holes what is so, at every moment of an evening', (
     expect(new Set(now.holes.map(({ at }) => at)).size).toBe(now.holes.length); if (now.over) expect(answerOf(evening)).not.toBeNull();
   });
 });
+it('says when flies leave: with their truffle, and where two share them, with the second', () => {
+  const shared = new Set<number>(), stayed = new Set<number>();
+  for (const seed of SEEDS) play(seed, (evening, free) => left(evening)[0] ?? free[0], false, (evening) => {
+    const field = evening.digs.length - 1, now = seen(evening), lies = left(evening), all = buriedIn(seed, field);
+    for (const at of new Set(all.map(({ flies }) => flies))) {
+      if (at === null) continue;
+      const theirs = all.filter(({ flies }) => flies === at), still = theirs.filter((one) => lies.includes(one.at)).length; expect(now.flies.includes(at)).toBe(still > 0);
+      if (theirs.length > 1) { shared.add(field); expect(theirs).toHaveLength(2); if (still === 1) stayed.add(field); }
+    }
+  });
+  const gusts = ISLAND.wind.flatMap((wind, field) => (wind.length > 1 ? [field] : [])); expect([[...shared], [...stayed]]).toEqual([gusts, gusts]);
+  expect([how('Flies').text, how('Flies in a gust').text].map((text) => /share the same flies, and those stay until both are out/.test(text))).toEqual([false, true]);
+});
 it('says of the puffins what is so', () => {
   const looks = new Set<Side>();
   for (const seed of SEEDS) play(seed, (_, free) => free[seed % free.length], false, (evening) => {
