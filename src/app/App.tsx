@@ -4,6 +4,7 @@ import { openRun } from '@progress/profile';
 import { startAfresh } from './afresh';
 import type { Game } from './Game';
 import { Almanac } from './components/Almanac';
+import { Daily } from './components/Daily';
 import { Play } from './components/Play';
 import { SettingsScreen } from './components/Settings';
 import { Title } from './components/Title';
@@ -18,7 +19,7 @@ function where(event: PointerEvent): readonly [number, number] { const box = eve
 /** It goes by itself when the picture comes back, perhaps just as somebody taps. */
 function Lost({ game, heading }: { readonly game: Game; readonly heading: RefObject<HTMLHeadingElement | null> }): ReactElement {
   useSlips();
-  const { saves, outing } = game, orchard = game.state ?? openRun(game.profile), what = outing?.lesson === true ? 'lesson' : 'morning';
+  const { saves, outing } = game, orchard = game.state ?? openRun(game.profile), what = game.morning !== null ? 'field' : outing?.lesson === true ? 'lesson' : 'morning';
   return <div className="over" role="alert"><div className="sheet"><h2 ref={heading} tabIndex={-1}>The picture is gone</h2><p>Your phone needed the memory.{!saves ? ' Nothing is saved just now. If you bring the picture back, whatever was not saved is lost. It may also come back by itself.' : orchard === null ? '' : ' The orchard is saved.'}{saves && outing !== null && ` If the picture comes back by itself, this ${what} goes on. If you bring it back, the ${what} ${outing.lesson ? 'has to begin' : 'starts'} again.`}</p><button type="button" className="go whole" onClick={() => { location.reload(); }}>Bring it back</button></div></div>;
 }
 
@@ -76,6 +77,7 @@ export function App({ game }: { readonly game: Game }): ReactElement {
       )}
       {screen === 'title' && <Title game={game} />}
       {screen === 'play' && game.state !== null && <Play game={game} state={game.state} />}
+      {screen === 'daily' && <Daily game={game} />}
       {screen === 'almanac' && <Almanac game={game} />}
       {screen === 'settings' && <SettingsScreen game={game} />}
       {/* Beside all the rest, which is inert. */}

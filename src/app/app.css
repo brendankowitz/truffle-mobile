@@ -498,3 +498,25 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 .water .drinks > div { display: block; padding: 4px 6px; border-radius: 9px; background: var(--shade); text-align: center; }
 .drinks dt { color: var(--quiet); font-size: calc(13px * var(--k)); }
 .water .drinks dd { margin: 0; text-align: center; font-weight: 800; }
+/* The hunt of a day. On the title it has a row of its own, or a place in the row where that would take the land from the card. */
+.pair.three { flex-wrap: wrap; }
+.pair.three [data-testid=daily] { flex: 1 0 100%; min-height: 44px; }
+@media (max-height: 700px) { .pair.three { flex-wrap: nowrap; gap: 7px; } .pair.three .go { flex: 1 1 0; padding-inline: 4px !important; font-size: calc(15px * var(--k)) !important; } .pair.three [data-testid=daily] { flex: 1.25 1 0; } .pair.three img { display: none; } }
+@media (max-height: 600px) { .large .daily .gatekeeper { display: none; } .large .sheet.daily { gap: 8px; padding-block: 12px; } .large .daily .key { line-height: 1.1; } .large .daily .says .animal, .large .daily .says .face { width: 58px; height: 58px; } }
+.sheet.daily .plots { display: flex; justify-content: center; align-items: flex-end; gap: 7px; }
+.daily .plot { position: relative; width: 58px; height: 52px; display: grid; place-items: center; border: 2.5px solid var(--ink); border-radius: 9px 12px 10px 13px; background: #c9b48a; }
+.daily .plot img { width: 42px; height: 42px; object-fit: contain; }
+.daily .plot.done img { opacity: .35; }
+.daily .plot i { position: absolute; font: 900 calc(24px * var(--k)) / 1 'Alegreya Sans', sans-serif; color: var(--ink); }
+.daily .plots .animal { width: 78px; height: 74px; margin-left: 4px; }
+.daily .gatekeeper { display: flex; align-items: center; gap: 9px; color: var(--quiet); }
+.daily .gatekeeper .animal { width: 44px; height: 40px; }
+.daily .says .animal { width: 74px; height: 74px; }
+.marks { display: flex; flex-direction: column; gap: 3px; align-items: center; }
+.marks li { display: flex; align-items: center; gap: 14px; }
+.marks small { color: var(--quiet); }
+.marks b { min-width: 7.4em; font-size: calc(23px * var(--k)); line-height: 1.15; letter-spacing: .22em; }
+.daily .key { display: flex; flex-wrap: wrap; justify-content: center; gap: 1px 12px; font-size: calc(14px * var(--k)); color: var(--quiet); }
+.daily .key b { color: var(--ink); }
+.daily .sent:empty { display: none; }
+.daily .text { padding: 8px 12px; background: var(--tan); white-space: pre-wrap; font: inherit; user-select: text; -webkit-user-select: text; }
