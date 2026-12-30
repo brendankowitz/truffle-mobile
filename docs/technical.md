@@ -435,6 +435,29 @@ Three simple players hunted the first 1,000 days, in `tests/balance/daily.ts`:
 
 Reading the dog is worth 7 to 14 points on average in the same rows. How the field is walked is worth more than that. These are scripts, and how a person fares is not measured.
 
+### The island that smells of cabbage
+
+`src/game/island.ts` holds the rules of one evening: three fields, three truffles in each, six digs for you and six for Ferris. No orchard has a part in it, and nothing of it is on the screen yet. The plan is in `docs/plans/orchards.md`.
+
+- **An evening is a seed and the player's digs,** each with whether its truffle tore. The fields, the signs and Ferris's digs all follow from that. So nothing changes by leaving and coming back, and a dig that is saved before Ferris's turn is shown has his turn in it.
+- **What is drawn or said comes from `seen`.** It holds the signs and the holes, and never where a truffle lies. `answerOf` tells that once the field is over.
+- **A ring stays in the grass when its truffle is out,** and the flies leave with theirs. If both left, the puffins would hardly add anything.
+- **A torn truffle counts,** and gives a level evening to Ferris. It turns no other.
+- **Ferris digs at random,** in any patch without a hole. If he went by the rings, he would beat nearly everybody who is new to it and still almost nobody who reads the signs.
+- **One evening is pinned** in `island.test.ts`. If its figures change, evenings that were saved have to begin again.
+
+These players went there 10,000 times, in `tests/balance/island.ts`, and tore nothing. The last one went 1,000 times:
+
+| Player | Finds, of 9 | Ferris | Won | Level | Lost | All nine |
+|---|---|---|---|---|---|---|
+| Digs anywhere | 2.7 | 2.7 | 41% | 18% | 42% | 0% |
+| Digs in the ring itself, or under the flies | 3.6 | 2.4 | 62% | 15% | 23% | 0% |
+| Knows what a ring says, and forgets the wind | 5.6 | 1.9 | 92% | 4% | 4% | 1% |
+| Hasty on the first field, then reads rings and wind | 6.3 | 1.4 | 98% | 1% | 1% | 2% |
+| Reads rings and wind, and never looks at the puffins | 7.7 | 0.9 | 99.9% | 0.1% | 0% | 22% |
+| Reads all three signs, by rule of thumb | 8.1 | 0.7 | 100% | 0% | 0% | 36% |
+| Works out every way in which they may lie | 8.4 | 0.6 | 100% | 0% | 0% | 52% |
+
 ### Versions
 
 Saves are written as version 9. Version 1 is what the first release wrote, version 2 came with the companions, version 3 with a winter that goes block by block, version 4 with places, version 5 with the Bay of Plenty, version 6 with the stars and the wild animals, version 7 with the small farm, version 8 with the smaller events, and version 9 with water that is bought, the hunt of a day and a sign that is painted once. Each older version has a step of its own in `profile.ts`, and `runOf` takes them in turn: 1 to 2, 2 to 3, 3 to 4, 4 or 5 to 6, 6 to 7, 7 to 8, then 8 to 9. Version 5 changes nothing in an older save. It only keeps an older release from dropping a run at a place that it does not know.

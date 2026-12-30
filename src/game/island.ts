@@ -79,7 +79,7 @@ export const dig = (evening: Evening, at: number): Evening => (canDig(evening, a
 /** The truffle that was dug up last has torn. It counts all the same, and only decides an evening that would be level. */
 export function tear(evening: Evening): Evening {
   const mine = evening.digs.at(-1) ?? [], last = mine.at(-1);
-  if (last === undefined || last.torn || !buriedIn(evening.seed, fieldOf(evening)).some(({ at }) => at === last.at) || !standOf(evening, fieldOf(evening)).holes.some(({ at, by, truffle }) => at === last.at && by === 'you' && truffle)) return evening;
+  if (last === undefined || !standOf(evening, fieldOf(evening)).holes.some(({ at, truffle, torn }) => at === last.at && truffle && !torn)) return evening;
   return withDigs(evening, [...mine.slice(0, -1), { ...last, torn: true }]);
 }
 /** On to the next field, once this one is over. */
