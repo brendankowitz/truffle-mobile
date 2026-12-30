@@ -18,8 +18,10 @@ const ends = (key: 'nose' | 'drive' | 'stamina' | 'learns' | 'trust', way: 1 | -
 const saying = (words: RegExp, patient = false): Companion[] => COMPANIONS.filter((who) => words.test(natureOf(who, patient)));
 
 it('gives each a name to start with, and says beside it what it is', () => {
-  expect(COMPANIONS.map((who) => [COMPANION_NAMES[who], KIND_NAMES[who], KIND_SHORT[who], sortOf(who)].join())).toEqual(['Mudge,kelpie cross,Kelpie,dog', 'Waldi,dachshund,Dachshund,dog', 'Duchess,King Charles cavalier,Cavalier,dog', 'Waffles,beagle,Beagle,dog', 'Piglet,piglet,Piglet,pig']);
+  expect(COMPANIONS.map((who) => [COMPANION_NAMES[who], KIND_NAMES[who], KIND_SHORT[who], sortOf(who)].join())).toEqual(['Mudge,kelpie cross,Kelpie,dog', 'Waldi,dachshund,Dachshund,dog', 'Duchess,Cavalier King Charles,Cavalier,dog', 'Waffles,beagle,Beagle,dog', 'Piglet,piglet,Piglet,pig']);
   for (const who of COMPANIONS) expect(nameFor(who, COMPANION_NAMES[who])).toBe(COMPANION_NAMES[who]);
+  for (const empty of ['\u115F', '\u1160', '\u2800', '\u3164', '\uFFA0', '\u3164 \u2800']) expect(nameFor('beagle', empty)).toBe('Waffles');
+  expect(nameFor('beagle', '\u3164Pip\u2800')).toBe('Pip'); expect(nameFor('beagle', '한나')).toBe('한나');
 });
 it('says of each only what its nature bears out', () => {
   const first = (who: Companion): number => findRate({ ...newGame(1), dog: newDog(who) }, 'mudge');

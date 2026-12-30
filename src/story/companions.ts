@@ -2,7 +2,7 @@
 import type { Companion } from '@game/content';
 
 /** What they are, beside the name, wherever one is chosen. The short one is for a narrow button. */
-export const KIND_NAMES: Readonly<Record<Companion, string>> = { mudge: 'kelpie cross', dachshund: 'dachshund', cavalier: 'King Charles cavalier', beagle: 'beagle', piglet: 'piglet' };
+export const KIND_NAMES: Readonly<Record<Companion, string>> = { mudge: 'kelpie cross', dachshund: 'dachshund', cavalier: 'Cavalier King Charles', beagle: 'beagle', piglet: 'piglet' };
 export const KIND_SHORT: Readonly<Record<Companion, string>> = { mudge: 'Kelpie', dachshund: 'Dachshund', cavalier: 'Cavalier', beagle: 'Beagle', piglet: 'Piglet' };
 export const HIRED = 'Biscotti';
 /** A piglet is no dog, so some sentences have to say what goes looking. */
