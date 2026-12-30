@@ -320,7 +320,7 @@ Fifteen small things that somebody would like. The rules are in `src/game/wishes
 
 - **Two at the start, two at the most.** Each spring brings one if there is room. Each comes once in a run, and the two are of different people where that can be.
 - **None has an end date, and none fails.** One that cannot be done any more makes way for another as the next season opens. That brings no word and costs nothing. It is not asked for again in that run (`gone`).
-- **Asked for only where it can be done,** and not when the orchard shows that it is done already. Ms Okafor asks for a year without a new loan only while there is a loan, but whoever then pays all of it back gets her thanks too. Honey needs hives, a truffle needs a first winter with fruit, and play needs a companion.
+- **Asked for only where it can be done,** and not when the orchard shows that it is done already. Ms Okafor asks for a year without a new loan only while there is a loan, but whoever then pays all of it back gets her thanks too. Honey needs hives, a truffle needs a first winter with fruit, and play needs a companion. Wishes for truffle also make way where no trees, or too few, can be old enough by the last winter. Only their age is looked at, as the sheet must not tell what is hidden.
 - **North Canterbury differs in two.** A year without a new loan always brings reputation there, as the outlook for the summer is told to everybody. And Mags asks for a test after lime only once some has been put on, as nobody has to lime there.
 - **Counted from what the run holds,** such as the tests of this year and the hunts of this winter, also on a block that was cleared after them. What Gaston ate is no hunt. Only what leaves no trace is counted in the wish itself (`count`): a picture, a fine truffle, the lime of a season, and the seasons of work and of play. A test after lime is counted there too, as only the player's own counts, and not one that Dr Pip gives as thanks.
 - **They go by what the player can know.** A test changes everything hidden, and the same wishes come.
@@ -463,7 +463,7 @@ Reading the dog is worth 7 to 14 points on average in the same rows. How the fie
 
 ### The island that smells of cabbage
 
-`src/game/island.ts` holds the rules of one evening: three fields, three truffles in each, six digs for you and six for Ferris. No orchard has a part in it, and nobody can go there yet. The plan is in `docs/plans/orchards.md`.
+`src/game/island.ts` holds the rules of one evening: three fields, three truffles in each, six digs for you and six for Ferris. No orchard has a part in it, and nobody can go there yet. The plan is in `docs/plans/orchards.md`. Its words wait in `src/story/island.ts`, and `island.test.ts` beside them holds what they say of the signs against the rules.
 
 `src/render/Island.ts` is the picture of it, and draws only what `seen` tells. It is no `Orchard`: it has its own pictures, and `Stage` puts it over the orchard as it does a hunt. Only the flies, the steam and the breath of whoever lies beside the pot move. Where nothing may move, every clue is still there.
 
