@@ -310,7 +310,7 @@ Sixteen small stories, each with two or three answers, and three more for Manjim
 
 - **How often.** Each comes once in a run at most, and none in the season after another event. When one fits, it comes three times in ten, and for certain after three seasons without any. The three large events keep their own rules, and count as events here. About ten smaller ones come in a run.
 - **What an answer brings later** waits in `state.later` as the event, the answer and the season, and with Ferris and Gaston the block. It is told in the evening on which it comes. Only a wet winter without drains, and soft truffles that are only sorted, come back more than once.
-- **None asks for more than one labour**, and all but two have an answer that costs nothing. Those two are the guests and the wet winter.
+- **None asks for more than one labour**, and all but three have an answer that costs nothing. Those three are the guests, the wet winter and the soft ones.
 - **A right guess brings no reputation**, unlike after the three large events. With ten more of them it was the largest help of all.
 - **The takings of a winter** are kept until the next one ends (`takings`). Night visitors and the wet winter take a share of them.
 - **No animal is drunk, ill or hurt in one, not even as a joke.**
@@ -887,7 +887,7 @@ Reading the outlook beats buying everything, a pond and straw both pay, and oak 
 
 - **Too late loses the goal, and too early loses money.** One flight a winter costs 34 points of wins. A flight every morning costs none, but $25,100, and brings the bank to two in three.
 - **A fire comes in more than half of all runs.** The careful grower wins hardly less often after one. The strip is worth $5,600 against never mowing, and $2,100 more than one every spring. Tending what is scorched is worth $1,400 to a learner. No run ends by a fire.
-- **The plan's numbers hold with events and wishes**, but for a learner who wins 3 points more often than in the plan.
+- **With events and wishes** the plan's numbers still hold, except that the learner wins 3 points more often.
 
 What the events are worth, over the same 4,000 orchards. A difference in wins under half a point may be chance:
 
