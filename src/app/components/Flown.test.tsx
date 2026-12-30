@@ -67,6 +67,18 @@ it('says why a box went by itself, and whether it flew', async () => {
   const gone = state.box?.gone; expect(gone?.why).not.toBe('sent');
   const told = screen.getByTestId('gone'); expect(told).toHaveTextContent(gone?.why === 'goal' ? WORDS.BOX.alone.goal : WORDS.BOX.alone[gone?.why as 'labour']); expect(told).toHaveTextContent(gone?.flew === true ? 'have flown' : 'not worth a flight');
 });
+const waiting = (s: GameState): boolean => s.phase === 'work' && s.season % 4 === 3 && (s.box?.kg ?? 0) > 0 && s.labour > 1 && s.blocks.some((block) => canHunt(s, block));
+it('can end the harvest wherever something waits in the box, also where nothing lies beside it', async () => {
+  const { game, state } = await at(south((s) => waiting(s) && s.crop !== null && s.crop.over + s.crop.unripe + s.crop.rival === 0)), kennel = (): void => { fireEvent.click(screen.getByRole('button', { name: /^Kennel/ })); wait(); };
+  kennel(); expect(screen.getByTestId('market')).toHaveTextContent(FLOWN.end.name); act(() => { game.look('rake'); }); expect(screen.getByTestId('market')).toBeVisible();
+  // The labour can go elsewhere, and then the box still waits.
+  Object.assign(state, { labour: 1 }); act(() => { game.do({ type: 'work', what: 'offFarm' }); }); kennel(); expect(state.labour).toBe(0); expect(state.box?.kg).toBeGreaterThan(0); expect(screen.getByRole('main')).toHaveTextContent(FLOWN.end.hint); expect(screen.getByTestId('end')).toBeVisible();
+  tap('end'); expect(screen.getByTestId('end')).toHaveTextContent('Sell and end?'); tap('market'); tap('sell'); expect(state.box?.kg).toBe(0); expect(screen.queryByTestId('market')).toBeNull();
+});
+it('says of a harvest that is ended by hand that it is over, and not that the winter is', async () => {
+  const { game, state } = await at(south(waiting)); act(() => { game.weigh(true); }); wait(); tap('sell');
+  expect([state.phase, state.season % 4, state.labour > 0, state.box?.gone?.why]).toEqual(['work', 3, true, 'ended']); expect(screen.getByTestId('gone')).toHaveTextContent('The harvest is over.'); expect(sheet()).not.toHaveTextContent('winter is over');
+});
 it.each([['the box that has flown', 'gone', (s: GameState): boolean => s.phase === 'box' && flights(s) === 0, 'send'], ['the strip', 'strip', (s: GameState): boolean => s.phase === 'work' && s.danger?.outlook === 2 && !s.danger.ready && s.season % 4 === 0, 'job-strip']] as const)('leaves nothing covered in the next orchard when another window saves over %s', async (_, shown, wanted, press) => {
   const kept = store({ run: south(wanted) }), game = new Game(kept); render(<App game={game} />); fireEvent.click(await screen.findByTestId('continue')); wait(); tap(press); expect(screen.getByTestId(shown)).toBeVisible();
   kept.text = store({ run: reach((s) => s.phase === 'work' && s.season === 12) }).text; act(() => { window.dispatchEvent(new StorageEvent('storage', { key: KEY })); }); expect([game.screen, game.boxGone, game.strip]).toEqual(['title', false, false]); wait();

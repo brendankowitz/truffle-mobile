@@ -33,10 +33,10 @@ export function inBasket(kg: number): string {
   if (kg === 0) return '0 kg';
   return tenths === 0 ? 'Under 50 g' : `${(flatters(kg, tenths) ? Math.floor(kg * 10) / 10 : tenths).toFixed(1)} kg`;
 }
-/** Whether there is anything in it to take to market. */
-export const laden = (crop: Crop | null): boolean => crop !== null && crop.black + crop.over + crop.unripe + crop.rival > 0;
-/** Whether the Kennel is taken up by the hunt: a basket to weigh, or a block that can still be searched. Only then is the companion not there to be taught. */
-export const huntOn = (state: GameState): boolean => laden(state.crop) || state.blocks.some((block) => canHunt(state, block));
+/** Whether there is anything to sell, in the basket or in the box that is flown out. */
+export const laden = ({ crop, box }: Pick<GameState, 'crop' | 'box'>): boolean => crop !== null && crop.black + crop.over + crop.unripe + crop.rival + (box?.kg ?? 0) > 0;
+/** Whether the Kennel is taken up by the hunt: a basket or a box to sell, or a block that can still be searched. Only then is the companion not there to be taught. */
+export const huntOn = (state: GameState): boolean => laden(state) || state.blocks.some((block) => canHunt(state, block));
 export const count = (n: number, one: string, more = `${one}s`): string => `${n} ${n === 1 ? one : more}`;
 export const SEASON_NAMES: Readonly<Record<Season, string>> = { spring: 'Spring', summer: 'Summer', autumn: 'Autumn', winter: 'Winter' };
 /** What the year of a season is called. The one before the count is for preparing bare ground, and in an orchard that was there before it is simply the first. */
