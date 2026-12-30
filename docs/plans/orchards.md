@@ -481,7 +481,7 @@ If time is short: without the second tile, the trees in between and the closed b
 | Opens | After a win in Manjimup |
 | Years | Year 0 and six more, so seven winters. The first sheet had two more |
 | Goal | Twelve baskets well sold, and the loan cleared. There are about twenty market days in a run |
-| Start | The grove costs $41,000. After that $15,000 is left in hand, and $46,000 is owed. Twenty blocks of old oak, all of them bearing, and all of them tired |
+| Start | The grove costs $41,000. After that $15,000 is left in hand, and any savings from another orchard on top, and $46,000 is owed. Twenty blocks of old oak, all of them bearing, and all of them tired |
 | Ground | pH 7.7 to 8.1. Nobody has to lime |
 | Great storm | None. The gale is this place's disaster |
 | Not sold here | Pipes, new or second-hand |

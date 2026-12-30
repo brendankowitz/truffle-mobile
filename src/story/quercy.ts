@@ -19,8 +19,8 @@ export const PLACE: PlaceWords = {
   },
 };
 
-/** On the card of the place. The game hands a loan out as cash, so what is in hand is said as it is once the grove is paid for. */
-export const START = 'You begin with $15,000 in hand. You owe $46,000 for the grove.';
+/** On the card of the place. The game hands a loan out as cash, so what is in hand is said as it is once the grove is paid for. What was saved elsewhere comes on top. */
+export const START = 'You begin with $15,000 in hand, and any savings on top. You owe $46,000 for the grove.';
 
 /** What the regulars say here, each at most once a run. The second market day has two of them, who do not agree. Ferris is wrong. */
 export const REGULARS: readonly { readonly who: Person; readonly when: string; readonly said: string }[] = [
@@ -95,7 +95,7 @@ export const PROPS = {
 export const EVENING = {
   title: 'After the gale', who: 'pip',
   said: '“Nobody was out in it, and everybody is well, on two legs and on four. An oak that loses a limb is not a dead oak.”',
-  told: 'The gale came over the hills in the night. It is quiet now.', /** Where nothing was hit. The bill stays, as clearing up is for the land. */ bare: 'No tree stood on the windward side, so none was broken.',
+  told: 'The gale came over the woods in the night. It is quiet now.', /** Where nothing was hit. The bill stays, as clearing up is for the land. */ bare: 'No tree stood on the windward side, so none was broken.',
   hit: 'It broke limbs in {blocks} on the windward side.', /** After that, unless it is none. */ props: 'The props kept it from {saved} more.',
   bill: 'Clearing up costs {money}.',
   /** Only where a block was hit. */
@@ -110,7 +110,7 @@ export const BROKEN = {
   still: 'Nobody weeded and pruned it in the year of the gale. It bears nothing this winter either.',
 } as const;
 /** In the ledger. */
-export const TALE = 'A gale came over the hills. Everybody is well. There is clearing up to pay for.';
+export const TALE = 'A gale came over the woods. Everybody is well. There is clearing up to pay for.';
 
 /** “What the ground knew”: the market and the gale, beside what is said of the poorest block. */
 export const KNEW = {
@@ -145,14 +145,14 @@ type Told = Omit<EventWords, 'who'> & { readonly who: Person | 'sterling'; reado
 /** It only explains the first market day, so there is one button and nothing to choose. */
 export const WHISTLE = {
   title: 'The whistle', who: 'trevor', label: 'true',
-  told: ['“You can look. You can murmur. You can’t buy. It’s like a museum, with truffles.”', `Market day in ${VILLAGE}. The baskets stand on low benches behind a rope, each under a checked cloth, and none has a price. At the whistle the rope drops.`],
+  told: ['“You can look. You can murmur. You can’t buy. It’s like a museum, with truffles.”', `Market day in ${VILLAGE}. The baskets stand on low benches behind a rope, each with a cloth in it, and none has a price. At the whistle the rope drops.`],
   button: 'Stand behind the rope',
   truth: `At Lalbenque, in the Lot, the winter truffle market begins like this: a whistle, and the rope drops. Before that, buyers and sellers settle their prices in low voices. ${VILLAGE} is made up, and so is the buyer in the grey cap.`,
 } as const;
 export const EVENTS: Readonly<Record<'omelette' | 'winter', Told>> = {
   omelette: {
     title: 'The giant omelette', who: 'ferris', label: 'true',
-    told: ['“I have counted the eggs. I had to stop. It was becoming personal.”', 'It is July, and the village cooks one omelette for everybody, with truffle in it. Yours comes out of a jar, as nothing fresh is ripe before winter.'],
+    told: ['“I have counted the eggs. I had to stop. It was becoming personal.”', 'It is July, and the village cooks one omelette for everybody, with truffle in it. Yours comes out of a jar, as ours is not ripe before winter.'],
     choices: [{ label: 'Help to stir', does: 'One labour. Reputation up' }, { label: 'Bring your own fork', does: 'Costs nothing' }],
     outcomes: { stirred: 'The spoon is as long as an oar. By the end you know everybody at the pan, and how each of them would have done it.', ate: 'You eat standing up, beside somebody who has come every year and still will not say what the secret is.' },
     truth: 'Every July they cook a giant omelette with truffle in it at Lalbenque. That ours comes out of a jar is our guess, and the length of the spoon is ours too.',
@@ -188,7 +188,7 @@ export const PAGES: Readonly<Record<'rope' | 'grove' | 'prune' | 'gale', Page>> 
 /** The wild animals that are new here. The lizard is shown from spring to autumn only. */
 export const ANIMALS: Readonly<Record<'jay' | 'squirrel' | 'deer' | 'robin' | 'owl' | 'lizard', KindWords>> = {
   jay: { name: 'Jay', a: 'a jay', doing: 'Pushing an acorn into the grass', on: 'ground', fact: 'It buries acorns to eat in winter. Some of them grow, and so it has planted oaks far and wide.', source: { name: 'Wikipedia, on the Eurasian jay', url: 'https://en.wikipedia.org/wiki/Eurasian_jay' } },
-  squirrel: { name: 'Red squirrel', a: 'a red squirrel', doing: 'Holding a nut in both paws', on: 'branch', fact: 'It does not hibernate. It stores nuts and acorns, and sometimes a fungus, up in a tree. Yours it leaves alone.', source: { name: 'Wikipedia, on the red squirrel', url: 'https://en.wikipedia.org/wiki/Red_squirrel' } },
+  squirrel: { name: 'Red squirrel', a: 'a red squirrel', doing: 'Holding a nut in both paws', on: 'branch', fact: 'It does not hibernate. It stores nuts and acorns, and sometimes a fungus, up in a tree.', source: { name: 'Wikipedia, on the red squirrel', url: 'https://en.wikipedia.org/wiki/Red_squirrel' } },
   deer: { name: 'Roe deer', a: 'a roe deer', doing: 'Listening, with one foot up', on: 'ground', fact: 'It keeps to the woods by day, and comes out into the open at night and in the half-light.', source: { name: 'Wikipedia, on the roe deer', url: 'https://en.wikipedia.org/wiki/Roe_deer' } },
   robin: { name: 'Robin', a: 'a robin', doing: 'Singing', on: 'branch', fact: 'It sings in winter too. It comes close to people who dig, for what they turn up. Here it watches your dog.', source: { name: 'Wikipedia, on the European robin', url: 'https://en.wikipedia.org/wiki/European_robin' } },
   owl: { name: 'Little owl', a: 'a little owl', doing: 'Staring back', on: 'post', fact: 'It often sits in full view by day, and nests in holes in trees, walls and old buildings.', source: { name: 'Wikipedia, on the little owl', url: 'https://en.wikipedia.org/wiki/Little_owl' } },
