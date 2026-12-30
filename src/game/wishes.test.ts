@@ -161,11 +161,11 @@ it('are done for certain only where nothing can undo them', () => {
 it('make way in the last years where no winter is left in which the trees could do it', () => {
   const LAST = lastSeasonOf('gisborne'), all = ['three', 'best', 'noRake', 'named'] as const, stays = (season: number, change: (state: GameState) => void): readonly WishId[] => all.filter((id) => { const state = asked(id, season); change(state); wishesOpen(state); return ids(state).includes(id); });
   const trees = (state: GameState, many: number, planted: number, tree: 'hazel' | 'oak' = 'hazel'): void => { for (const one of state.blocks) Object.assign(one, one.id < many ? { tree, planted } : { tree: null, stock: null, planted: null }); };
-  // Planted in autumn, hazel is old enough five winters later, and oak six.
-  for (const [tree, first] of [['hazel', 5], ['oak', 6]] as const) for (const late of [0, 1]) expect(stays(LAST - 3, (state) => { trees(state, 3, LAST - 1 - 4 * (first - late), tree); }), `${tree}, ${String(late)}`).toEqual(late === 0 ? all : []);
+  // Planted in autumn, hazel bears a little four winters later, and oak six.
+  for (const [tree, first] of [['hazel', 4], ['oak', 6]] as const) for (const late of [0, 1]) expect(stays(LAST - 3, (state) => { trees(state, 3, LAST - 1 - 4 * (first - late), tree); }), `${tree}, ${String(late)}`).toEqual(late === 0 ? all : []);
   expect(stays(LAST - 3, (state) => { trees(state, 2, 2); })).toEqual(['best', 'noRake', 'named']);
   // Bare ground will do while there is time to plant it.
-  expect(stays(LAST - 21, (state) => { trees(state, 0, 0); })).toEqual(all); expect(stays(LAST - 17, (state) => { trees(state, 0, 0); })).toEqual([]);
+  expect(stays(LAST - 17, (state) => { trees(state, 0, 0); })).toEqual(all); expect(stays(LAST - 13, (state) => { trees(state, 0, 0); })).toEqual([]);
   // In the last winter it is known which block Ferris names, and where Gaston was.
   expect(stays(LAST, (state) => { trees(state, 3, 2); state.ferris = 1; })).toEqual(all); expect(stays(LAST, (state) => { trees(state, 3, 2); state.ferris = 9; })).toEqual(['three', 'best', 'noRake']);
   expect(stays(LAST, (state) => { trees(state, 3, 2); state.ferris = 1; state.hunted = [1]; })).toEqual(['best', 'noRake']); expect(stays(LAST, (state) => { trees(state, 3, 2); state.ferris = null; })).toEqual([]);
