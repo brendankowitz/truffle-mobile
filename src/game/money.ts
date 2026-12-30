@@ -1,5 +1,7 @@
 /** Credit, costs and sales. */
 import { COSTS, FENCE, goalKgOf, IRRIGATION, LAND, LIFELINES, PLACES, PRICE, RATINGS, SALE, STOCKS, TOUR, TREES_A_BLOCK, type Goal, type Rating } from './content';
+import { flownBy } from './box';
+import { fineOn, freightOf, kiloPrice, paidFor } from './price';
 import { book, type GameState } from './state';
 
 /** What the bank thinks the orchard is worth. It can count trees, fences and last year's harvest, and nothing else. */
@@ -21,22 +23,17 @@ export function runway(state: GameState): number | null {
   return all <= 8 ? all : null;
 }
 export const tourPays = (state: GameState): number => TOUR.base + TOUR.each * Math.round(state.reputation) + (state.perks.tours > 0 ? 100 : 0);
-export const kiloPrice = (state: GameState): number => Math.round(PRICE * state.market);
 
 export interface Sale { readonly restaurant: number; readonly broker: number; readonly rival: number; readonly missing: number; readonly money: number; readonly fine: number; readonly lost: number; /** Washing, grading and freight, in whole dollars. */ readonly freight: number }
 /** What this winter's crop would bring. The market sheet shows exactly what `sell` does. */
 export function saleOf(state: GameState): Sale {
-  const { crop } = state, none = { restaurant: 0, broker: 0, rival: 0, missing: state.signed, money: 0, fine: Math.round(state.signed * kiloPrice(state) * SALE.penalty), lost: 0, freight: 0 };
+  const { crop } = state, due = state.signed - (state.box?.served ?? 0), none = { restaurant: 0, broker: 0, rival: 0, missing: due, money: 0, fine: fineOn(state, due), lost: 0, freight: 0 };
   if (crop === null) return none;
-  const kilo = kiloPrice(state), restaurant = Math.min(state.signed, crop.black), broker = crop.black - restaurant, missing = state.signed - restaurant;
-  const chef = state.perks.chef ? 1.1 : 1, table = state.lifeline === 'coop' ? 0.9 : 1;
-  // The co-op keeps its share of everything sold, whatever the grade.
-  const money = table * (kilo * crop.quality * (restaurant * SALE.restaurant * chef + broker * SALE.broker) + kilo * SALE.broker * (crop.over * SALE.over + crop.unripe * SALE.unripe + crop.rival * SALE.brumale));
-  // Whoever bought a share takes it before anybody else.
-  const lost = state.lifeline === 'share' ? money * 0.25 : 0;
-  // Rounded as money going out is rounded in the books, a half towards zero.
-  const freight = -Math.round(-(crop.black + crop.over + crop.unripe + crop.rival) * COSTS.kilo);
-  return { restaurant, broker, rival: crop.rival, missing, money: Math.round(money), fine: Math.round(missing * kilo * SALE.penalty), lost: Math.round(lost), freight };
+  const kilo = kiloPrice(state), restaurant = Math.min(due, crop.black), broker = crop.black - restaurant, missing = due - restaurant;
+  const chef = state.perks.chef ? 1.1 : 1;
+  // A Lifeline has its share of everything sold, whatever the grade.
+  const { money, quarter } = paidFor(state, kilo * crop.quality * (restaurant * SALE.restaurant * chef + broker * SALE.broker) + kilo * SALE.broker * (crop.over * SALE.over + crop.unripe * SALE.unripe + crop.rival * SALE.brumale));
+  return { restaurant, broker, rival: crop.rival, missing, money, fine: fineOn(state, missing), lost: quarter, freight: freightOf(crop.black + crop.over + crop.unripe + crop.rival) };
 }
 export function sell(state: GameState): void {
   const sale = saleOf(state);
@@ -53,10 +50,10 @@ export function sell(state: GameState): void {
 export const earned = ({ years, lifeline }: Pick<GameState, 'years' | 'lifeline'>): number => years.reduce((sum, { income, costs }) => sum + income - costs, lifeline === null ? 0 : -LIFELINES[lifeline].cash);
 /** The winters so far that came to the kilograms that count at this place. */
 export const goodWinters = ({ place, years }: Pick<GameState, 'place' | 'years'>): number => { const least = goalKgOf(place); return least === null ? 0 : years.filter(({ kg }) => kg >= least).length; };
-/** An orchard that has to earn its money back is judged when a year closes, and one that needs a good winter as soon as it has had one. */
+/** An orchard that has to earn its money back is judged when a year closes, and any other as soon as it has what it needs. */
 export function goalMet(state: GameState): boolean {
   const goal: Goal = PLACES[state.place].goal;
-  return (goal.kind === 'winter' ? state.bestKg >= goal.kg : goal.kind === 'winters' ? goodWinters(state) >= goal.times : earned(state) >= 0) && state.loan <= 0 && state.owed <= 0;
+  return (goal.kind === 'winter' ? state.bestKg >= goal.kg : goal.kind === 'winters' ? goodWinters(state) >= goal.times : goal.kind === 'flown' ? flownBy(state) >= goal.kg : earned(state) >= 0) && state.loan <= 0 && state.owed <= 0;
 }
 
 // One losing year takes a rating no lower than C. D is for two in a row.

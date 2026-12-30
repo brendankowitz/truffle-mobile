@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { newDog } from './cards';
 import { BLOCKS, COMPANIONS, type JobId, type Stock, type Tree } from './content';
 import { expectedPh, readPh } from './ground';
-import { kiloPrice } from './money';
+import { kiloPrice } from './price';
 import { quietGame as newGame } from './quiet.testkit';
 import type { Block, Crop, GameState, Way } from './state';
 import { isRun } from './saved';

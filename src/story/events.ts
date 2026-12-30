@@ -26,7 +26,7 @@ export const EVENT_WORDS: Readonly<Record<EventId, EventWords>> = {
       guarded: 'Three nights, one saucepan. They go home hungry.', guardedSome: 'You nod off at four in the morning. They do not. Three blocks are turned over.',
       held: 'The fence holds. The pigs lean on it and think.', gap: 'They find the one loose staple. Three blocks are turned over.', eaten: 'They come through in a line, like guests. Nine blocks are turned over before breakfast.',
     },
-    truth: 'It happened in Gisborne in 1993. The country’s first black truffles were found there, and pigs threatened the rest.',
+    truth: 'It happened in Gisborne in 1993. New Zealand’s first black truffles were found there, and pigs threatened the rest.',
   },
   wrong: {
     title: 'The wrong truffle', who: 'pip', voice: 'wrong',

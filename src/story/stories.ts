@@ -1,7 +1,11 @@
-/** The words of the sixteen smaller events. What each does, and when, is in the rules, and the amounts here have to be the same. */
+/** The words of the smaller events. What each does, and when, is in the rules, and the amounts here have to be the same. */
 import type { StoryId } from '@game/content';
 import type { EventWords } from './events';
 
+/** The events of a place that is not open. */
+export const WAITING: readonly StoryId[] = ['soft', 'labrador', 'ten'];
+/** For those events. Their words are there, and come in with it. */
+export const UNTOLD: EventWords = { title: 'Not told yet', who: 'pip', told: ['Not told yet'], choices: [{ label: 'First', does: 'Not told yet' }, { label: 'Second', does: 'Not told yet' }], outcomes: {}, truth: 'Not told yet' };
 export const STORY_WORDS: Readonly<Record<StoryId, EventWords>> = {
   gale: {
     title: 'The neighbour’s fence', who: 'trevor',
@@ -115,6 +119,7 @@ export const STORY_WORDS: Readonly<Record<StoryId, EventWords>> = {
     outcomes: { first: 'He walks through the orchard once, sits down, and will not be moved. That will be the block.', second: 'Trevor takes him home. You can hear them both for a while.' },
     truth: 'We made this one up. Gaston would say the same of us.',
   },
+  soft: UNTOLD, labrador: UNTOLD, ten: UNTOLD,
 };
 /** What goes before the name of the block that somebody has picked out. */
 export const NAMED: Readonly<Partial<Record<StoryId, string>>> = { roots: 'It is block', gaston: 'He sits in block' };

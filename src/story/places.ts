@@ -27,6 +27,7 @@ const GISBORNE: PlaceWords = {
     fallow: { title: 'Fallow', who: 'pip', voice: 'fallow', said: '“The ground doesn’t mind, you know. It’s very good at waiting.”', told: 'The bank sells the land. You keep the animals, the notebook and the good boots. The next spring a bare ring appears beneath the gate sign.' },
   },
 };
+const SHUT = { title: 'Not open yet', who: 'pip', said: '“Not yet.”', told: 'Not open yet' } as const;
 export const PLACE_WORDS: Readonly<Record<PlaceId, PlaceWords>> = {
   gisborne: GISBORNE,
   plenty: {
@@ -50,4 +51,6 @@ export const PLACE_WORDS: Readonly<Record<PlaceId, PlaceWords>> = {
       fallow: { title: 'Fallow', who: 'pip', said: '“It will rain. It always does, when nobody needs it.”', told: 'The bank sells the land. You keep the animals, the notebook and the good boots. In autumn it rains for a week.' },
     },
   },
+  // Not open yet. Its words are there, and come in with it.
+  manjimup: { name: 'Not open yet', problem: 'Not open yet', locked: 'Not open yet', opening: ['Not open yet'], mags: ['Not open yet'], endings: { won: SHUT, short: SHUT, fallow: SHUT } },
 };

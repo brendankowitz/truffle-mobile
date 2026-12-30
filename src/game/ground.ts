@@ -65,7 +65,7 @@ const rootsLost = (state: GameState, block: Block): number => (state.water === n
 export const canBear = (tree: Tree, age: number): boolean => (TREES[tree].crop[clamp(age, 0, TREES[tree].crop.length - 1)] ?? 0) > 0;
 /** What it would be in a year like any other: the ground, the trees and last summer, and no luck. */
 export function bearsOf(state: GameState, block: Block): { readonly black: number; readonly rival: number } {
-  if (block.tree === null) return { black: 0, rival: 0 };
+  if (block.tree === null || block.barren > 0) return { black: 0, rival: 0 };
   const { crop } = TREES[block.tree], age = ageOf(block, state.season) - state.late, share = crop[clamp(age, 0, crop.length - 1)] ?? 0;
   const base = FULL * share * thirstShare(state, block), rival = block.rival / 100;
   return { black: base * vigour(block) * rivalShare(block.rival), rival: base * rival * 0.8 * (1 - block.hurt) };

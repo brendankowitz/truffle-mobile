@@ -4,7 +4,7 @@ import { tourPays } from './money';
 import { giveLot, isLow, usualPrice } from './water';
 import { cropOf, note } from './ground';
 import { book, roll, type EventId, type GameState, type Outcome } from './state';
-import { STORIES, storyFor, tell, type Choice } from './stories';
+import { STORIES, storyFor, sureFor, tell, type Choice } from './stories';
 
 /** What the books call it when passing off the wrong truffle was found out. */
 export const APOLOGY = 'Money back, with an apology';
@@ -30,7 +30,8 @@ export function happens(state: GameState): EventId | null {
   const season = seasonOf(state.season), next = { ...state, season: yearOf(state.season) * 4 + 3 }, fruit = state.blocks.some((block) => cropOf(next, block).black > 0.02), pigs = fruit && !state.seen.includes('pigs'), ran = state.lastEvent === state.season - 1;
   if (season === 'autumn' && pigs) return 'pigs';
   if (season === 'winter' && !ran && state.water !== null && fruit && state.firstTruffle !== null && !state.seen.includes('weeks')) return 'weeks';
-  if (season === 'winter' && yearOf(state.season) >= 6 && fruit && !state.seen.includes('cabbage') && !ran && roll(state) < 0.5) return 'cabbage';
+  // Cabbage Day can come in any later winter, and one that is sure may have no other.
+  if (season === 'winter' && yearOf(state.season) >= 6 && fruit && !state.seen.includes('cabbage') && !ran && sureFor(state) === null && roll(state) < 0.5) return 'cabbage';
   // It goes by the outlook and by last summer, as nobody knows yet what this one will be.
   if (season === 'summer' && !pigs && !ran && state.water !== null && isLow(state.water) && state.water.outlook === 2 && state.water.lots > 0 && !state.seen.includes('neighbour')) return 'neighbour';
   // The pigs come next, and no two seasons running have an event.

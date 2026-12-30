@@ -50,10 +50,12 @@ it('leaves out of the build whatever waits for a place that is not open, and not
 });
 it('names no place in the game that nobody can come to', () => {
   const files = (readdirSync('src', { recursive: true }) as string[]).filter((name) => /\.(ts|tsx|css)$/.test(name) && !/\.test\.|fixtures/.test(name) && !name.endsWith('urls.ts'));
-  const read = (name: string): string => readFileSync(`src/${name}`, 'utf8'), waits = ['game/island.ts', 'render/Island.ts', ...['Evening.ts', 'Gate.tsx', 'View.tsx', 'index.ts', 'words.ts'].map((name) => `app/island/${name}`), 'story/island.ts'];
-  // The island is there before anybody can go to it. Its rules, its picture, its words and how it is played may name it for as long as nothing in the game asks for them, but for their types. The save asks for the rules, to keep an evening, and it and the pictures name the bird: neither is read by a player.
+  const read = (name: string): string => readFileSync(`src/${name}`, 'utf8'), waits = ['game/island.ts', 'render/Island.ts', ...['Evening.ts', 'Gate.tsx', 'View.tsx', 'index.ts', 'words.ts'].map((name) => `app/island/${name}`), 'story/island.ts', 'story/manjimup.ts'];
+  // The island is there before anybody can go to it. Its rules, its picture, its words and how it is played may name it for as long as nothing in the game asks for them, but for their types. The save asks for the rules, to keep an evening, and it and the pictures name the bird: neither is read by a player. The words of Manjimup wait as well, and their own test holds that nothing asks for them.
   const keeps = ['progress/profile.ts'], names = [...waits, ...keeps, 'game/photo.ts'];
   expect(files).toEqual(expect.arrayContaining([...waits, ...names])); expect(files.filter((name) => ![...waits, ...keeps].includes(name) && /^(?:import|export) (?!type\b)[^;]*from '[^']*\/island'|import\('[^']*\/island'\)/im.test(read(name)))).toEqual([]);
   expect(read('app/apart.ts')).toMatch(/export const ISLAND: .* = null;/);
-  expect(files.length).toBeGreaterThan(60); expect(files.filter((name) => !waits.includes(name) && /manjimup|karri|sterling vance|kangaroo|quenda|smells of cabbage/i.test(read(name)))).toEqual([]); expect(files.filter((name) => !names.includes(name) && /puffin/i.test(read(name)))).toEqual([]);
+  // Its rules are there, and the tables that go by place have a row for it. No panel names it.
+  const rows = ['game/content.ts', 'progress/profile.ts', 'render/rain.ts', 'story/places.ts']; expect(files.filter((name) => !waits.includes(name) && /manjimup/i.test(read(name))).sort()).toEqual(rows);
+  expect(files.length).toBeGreaterThan(60); expect(files.filter((name) => !waits.includes(name) && /karri|sterling vance|kangaroo|quenda|smells of cabbage/i.test(read(name)))).toEqual([]); expect(files.filter((name) => !names.includes(name) && /puffin/i.test(read(name)))).toEqual([]);
 });
