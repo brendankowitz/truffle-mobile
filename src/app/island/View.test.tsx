@@ -48,16 +48,15 @@ describe('the way there and back', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined); await there(); stage.openEvening.mockRejectedValueOnce(new Error('no net')); tap('arrive'); expect(await screen.findByRole('alert')).toHaveTextContent('The pictures of the island did not come.');
     tap('arrive'); await screen.findByTestId('read');
   });
-  it('says at the title that its piece of the program did not come, tries once more, and then has the page begin anew', async () => {
+  it('says at the title that its piece of the program did not come, and has the page begin anew to try again', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined); const again = window.again = vi.fn(), game = new Game(store({ run: RUN })); render(<App game={game} />); await screen.findByTestId('evening');
-    net.down = true; tap('evening'); await waitFor(() => { expect(screen.getByTestId('evening')).toHaveTextContent('Try againThe evening away did not come'); }); expect(screen.getByText('The evening away did not come', { selector: '[role=status]' })).toBeInTheDocument(); expect(game.screen).toBe('title');
-    net.down = false; tap('evening'); await screen.findByTestId('arrive'); tap('leave'); expect(screen.getByTestId('evening')).toHaveTextContent('An evening away');
-    net.down = true; tap('evening'); await waitFor(() => { expect(game.evenings).toBe(1); }); tap('evening'); await waitFor(() => { expect(game.evenings).toBe(2); }); expect(again).not.toHaveBeenCalled(); tap('evening'); expect(again).toHaveBeenCalledWith(false); expect(screen.getByTestId('evening')).toHaveTextContent(/^One moment$/); expect(screen.getByTestId('evening')).toBeDisabled();
+    net.down = true; tap('evening'); await waitFor(() => { expect(screen.getByTestId('evening')).toHaveTextContent('Try againThe evening away did not come'); }); expect(screen.getByText('The evening away did not come', { selector: '[role=status]' })).toBeInTheDocument(); expect(game.screen).toBe('title'); expect(again).not.toHaveBeenCalled();
+    tap('evening'); expect(again).toHaveBeenCalledExactlyOnceWith(false); expect(screen.getByTestId('evening')).toHaveTextContent(/^One moment$/); expect(screen.getByTestId('evening')).toBeDisabled(); expect(game.evenings).toBe(1);
   });
-  it('never has the page begin anew where nothing can be saved, as all that was played is there alone', async () => {
+  it('never has the page begin anew where nothing can be saved, as all that was played is there alone, and says what that would cost', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined); const again = window.again = vi.fn(), kept = store({ run: RUN }), game = new Game(kept); render(<App game={game} />); await screen.findByTestId('evening'); kept.full = true; act(() => { game.write('mine'); }); expect(game.saves).toBe(false);
-    net.down = true; for (const times of [1, 2, 3]) { tap('evening'); await waitFor(() => { expect(game.evenings).toBe(times); }); } expect(again).not.toHaveBeenCalled(); expect(game.profile.note).toBe('mine');
-    net.down = false; tap('evening'); await screen.findByTestId('arrive');
+    net.down = true; for (const times of [1, 2, 3]) { tap('evening'); await waitFor(() => { expect(game.evenings).toBe(times); }); const said = times === 1 ? 'The evening away did not come' : 'It may come only once this page is loaded again. What is not saved is lost then'; expect(screen.getByTestId('evening')).toHaveTextContent(`Try again${said}`); expect(screen.getByText(said, { selector: '[role=status]' })).toBeInTheDocument(); }
+    expect(again).not.toHaveBeenCalled(); expect(game.profile.note).toBe('mine'); net.down = false; tap('evening'); await screen.findByTestId('arrive'); tap('leave'); expect(screen.getByTestId('evening')).toHaveTextContent(/^An evening away$/);
   });
   it('goes back to the title at any time, and on again from the same dig', async () => {
     const { game, kept, pass } = await walk(on(5)); digAt(bare(evening(kept))); pass(2); const was = evening(kept); tap('leave'); expect([game.screen, game.evening]).toEqual(['title', null]); expect(StageStub.last.closeHunt).toHaveBeenCalled();
