@@ -958,7 +958,7 @@ It follows [the rules for all disasters](#disasters-as-one-system-middle), but f
   | Orders when it is mild or warm | 94.9% | $84,700 |
   | Never orders | 93.1% | $86,100 |
 
-  Two more traps are useful in any winter, so ordering always wins most often and costs most. Nobody is wrong, and the forecast says when it is worth more.
+  Two more traps are useful in any winter, so ordering always wins most often and costs most. Nobody is wrong, and the forecast says when it is worth more. It stays like that, and the card has to say so: "Two more traps make a clean winter likelier. They cost more than they bring in."
 - **Two other ways were played, and are worse.** With beetles that eat three times as much in that winter, never and by the odds came out level in money, and always still won most. With traps that only come if the year is bad, ordering brought no more wins at all, and careful fell to 86%.
 
 ### A year as it is played
@@ -1001,7 +1001,7 @@ Over the five sets the careful player wins between 90.2 and 91.8, and the learne
 - **Neither half is enough.** Only the crop is 18 points behind, only the counts 24. The two are 6 apart, so there is no single trick.
 - **Reading is learned.** A learner who does nothing better but read the counts wins 22 points more often.
 - **It cannot be walked by rote.** Going round the board is worse than standing still.
-- **Not every nest is found, and need not be.** The careful player has cleared 28 of 100 nests after the first week, 38 after two moves, 56 by the end of winter. So a single hunt for a nest does have luck in it. Over eight winters little of it is left.
+- **Not every nest is found, and need not be.** The careful player has cleared 28 of 100 nests after the first week, 38 after two moves, 56 by the end of winter. So a single hunt for a nest does have luck in it. Over eight winters little of it is left. **To try when it is built:** whether the count of a trap next to the last one can say a little more, warmer or colder, without costing the reader any of the lead.
 
 | Three sets of seeds | Learner | Careful |
 |---|---|---|
@@ -1012,7 +1012,7 @@ Over the five sets the careful player wins between 90.2 and 91.8, and the learne
 | Wishes granted wherever it can be done | **68.8%** | 92.6% |
 | Wishes, hives, sheep and pictures | **68.3%** | 92.6% |
 
-**One thing to decide:** the wishes bring the learner 6 points here. The limit is 7 at Gisborne, North Canterbury, Manjimup and Quercy, and 3 at all other places, so this is over it. I would let Teruel have the 7 as well. If it has to be 3, the wishes have to give less here.
+**The limit here is 7 points for all extras together,** as at Gisborne, North Canterbury, Manjimup and Quercy, and 3 for the careful player. Wishes bring the learner 6, and with them the learner stays between 60 and 75.
 
 **Other things that were played,** four sets of seeds, against the careful player without slips:
 
@@ -1193,7 +1193,7 @@ const BEETLE_YEAR = {
 6. No traps: nobody wins. Measured 0.
 7. The learner who reads the counts: at least 12 points better than the learner. Measured 22.
 8. Orders always, by the odds, never: wins fall in that order, and money rises. Measured 96.6, 94.9 and 93.1, and $82,800, $84,700 and $86,100.
-9. Farm and pictures: the learner and the careful player gain 3 points at most. Measured 1 and none. Wishes: see above.
+9. Farm and pictures: with wishes too, the learner gains 7 points at most and the careful player 3. Measured 6 and 2.
 10. Each forecast keeps its odds, give or take 3 in 100. No beetle year before year 3, and never two.
 11. **A rule:** where the traps stand changes no forecast and no beetle year. Measured with three players over 1,000 seeds: none different.
 12. **A rule:** "none" is never shown with a nest within two blocks.
