@@ -4,6 +4,7 @@ import { answerOf, basketsOf, canDig, dig, fieldOf, goOn, isDone, ISLAND, lift, 
 import { marksOf, PUFFIN, takenAway, type Shot } from '@game/photo';
 import { mixSeed } from '@game/rng';
 import type { FarPhoto } from '@game/state';
+import { Island as Picture } from '@render/Island';
 import type { Stage } from '@render/Stage';
 import type { DogName } from '@render/art';
 import type { CueName } from '../audio/cues';
@@ -68,7 +69,7 @@ export class Evening implements Lens {
   async lookAround(): Promise<void> {
     if (this.arrival === 'coming') return;
     this.arrival = 'coming'; this.lent.changed();
-    try { await this.lent.stage.openEvening(this.lent.who, this.lent.calm()); }
+    try { await this.lent.stage.openEvening(Picture, this.lent.who, this.lent.calm()); }
     catch (error) { console.error(error); if (!this.#left) { this.lent.stage.closeHunt(); this.arrival = 'missing'; this.lent.changed(); } return; }
     if (this.#left) return;
     this.arrival = 'here'; this.over = null; this.#gone = false; this.#pose();

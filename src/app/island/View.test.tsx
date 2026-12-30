@@ -6,13 +6,14 @@ import { newDog } from '@game/cards';
 import { answerOf, dig, lift, newEvening, seen, type Evening } from '@game/island';
 import { newGame } from '@game/newGame';
 import { newProfile, type Profile } from '@progress/profile';
+import { Island as Picture } from '@render/Island';
 import { App } from '../App';
 import { StageStub, store, stubMedia, type Kept } from '../drive.testkit';
 import { Game } from '../Game';
 
 vi.mock('@render/Stage', async () => ({ Stage: (await import('../drive.testkit')).StageStub }));
-const net = vi.hoisted(() => ({ down: false }));
-vi.mock('./piece', () => ({ fetchPiece: () => (net.down ? Promise.reject(new Error('no net')) : import('./index')) }));
+const net = vi.hoisted(() => ({ down: false, slow: null as Promise<never> | null }));
+vi.mock('./piece', () => ({ fetchPiece: () => net.slow ?? (net.down ? Promise.reject(new Error('no net')) : import('./index')) }));
 // No picture ever arrives in jsdom.
 vi.mock('../wild', async (load) => ({ ...await load<typeof import('../wild')>(), fetchWild: () => Promise.resolve() }));
 let clock = 0;
@@ -20,10 +21,10 @@ const wait = (): void => { clock += 600; };
 /** What opens the island. */
 const WON = { gisborne: { bestKg: 21, wins: 1 }, plenty: { bestKg: 21, wins: 1 }, canterbury: { bestKg: 31, wins: 1 } } as const;
 const RUN = { ...newGame(5), season: 0, dog: newDog() };
-beforeEach(() => { stubMedia(); clock = 1000; net.down = false; vi.spyOn(performance, 'now').mockImplementation(() => clock); });
+beforeEach(() => { stubMedia(); clock = 1000; net.down = false; net.slow = null; vi.spyOn(performance, 'now').mockImplementation(() => clock); });
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
-const stage = { openEvening: vi.fn<(who: string, still: boolean) => Promise<void>>(), drawEvening: vi.fn() };
+const stage = { openEvening: vi.fn<(place: object, who: string, still: boolean) => Promise<void>>(), drawEvening: vi.fn() };
 const tap = (id: string): void => { wait(); fireEvent.click(screen.getByTestId(id)); };
 const toCard = async (game: Game): Promise<void> => { await screen.findByTestId('start'); act(() => { game.turnTo('cabbage'); }); };
 async function there(more: Partial<Profile> & { run?: typeof RUN | null } = {}): Promise<{ game: Game; kept: Kept; pass: (seconds: number) => void }> {
@@ -46,7 +47,7 @@ const runs = (kept: Kept): string => JSON.stringify({ ...kept.profile(), island:
 describe('the way there and back', () => {
   it('says that none of it is true, has the companion of the orchard along, and saves nothing before somebody looks around', async () => {
     const { kept } = await there(); expect(screen.getByRole('dialog')).toHaveTextContent('Tall tale'); expect(screen.getByRole('dialog')).toHaveTextContent('So Mudge lies down beside the pot'); expect(kept.profile().island.evening).toBeNull();
-    tap('arrive'); await screen.findByTestId('read'); expect(stage.openEvening).toHaveBeenCalledWith('mudge', true); expect(evening(kept).digs).toEqual([[]]); expect(screen.getByRole('dialog')).toHaveTextContent(/Whoever has more truffles after three fields has won\..*A bare ring means/); expect(screen.getByTestId('read')).toHaveTextContent('To the field');
+    tap('arrive'); await screen.findByTestId('read'); expect(stage.openEvening).toHaveBeenCalledWith(Picture, 'mudge', true); expect(evening(kept).digs).toEqual([[]]); expect(screen.getByRole('dialog')).toHaveTextContent(/Whoever has more truffles after three fields has won\..*A bare ring means/); expect(screen.getByTestId('read')).toHaveTextContent('To the field');
   });
   it('has Biscotti along where nobody lives at the orchard', async () => { await there({ run: null }); expect(screen.getByRole('dialog')).toHaveTextContent('So Biscotti lies down'); });
   it('says so where the pictures do not come, and can be tried again', async () => {
@@ -59,6 +60,20 @@ describe('the way there and back', () => {
     // Of an orchard that is not true.
     act(() => { game.turnTo('gisborne'); }); expect(screen.queryByText('The island did not come')).toBeNull(); expect(screen.getByTestId('start')).not.toHaveTextContent('Try again'); act(() => { game.turnTo('cabbage'); });
     tap('start'); expect(again).toHaveBeenCalledExactlyOnceWith(false); expect(screen.getByTestId('start')).toHaveTextContent(/^One moment$/); expect(screen.getByTestId('start')).toBeDisabled(); expect(game.evenings).toBe(1);
+  });
+  it('does not take a tap on the way there while it could do nothing with it, and says that the evening is coming', async () => {
+    const game = new Game(store({ run: RUN, feats: WON })); render(<App game={game} />); await toCard(game); const gate = screen.getByTestId('start'); expect(gate).toBeEnabled(); act(() => { game.arrival = 'coming'; game.write(''); }); expect(gate).toBeDisabled(); act(() => { game.arrival = 'here'; game.write('mine'); }); expect(gate).toBeEnabled();
+    let come = (): void => undefined; net.slow = new Promise((_, no) => { come = () => { no(new Error('no net')); }; }); vi.spyOn(console, 'error').mockImplementation(() => undefined); gate.focus(); tap('start');
+    expect(gate).toHaveTextContent(/^One moment$/); expect(gate).toHaveAttribute('aria-disabled', 'true'); tap('start'); expect(gate).toHaveFocus(); await act(async () => { come(); await Promise.resolve(); }); await waitFor(() => { expect(gate).toHaveTextContent('Try again'); }); expect(gate).not.toHaveAttribute('aria-disabled'); expect(gate).toHaveFocus(); expect(game.evenings).toBe(1);
+  });
+  it('gives the way there up after ten seconds without an answer, and can then be tried again', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined); const game = new Game(store({ run: RUN, feats: WON })); render(<App game={game} />); await toCard(game); vi.useFakeTimers();
+    try { net.slow = new Promise(() => undefined); tap('start'); await act(() => vi.advanceTimersByTimeAsync(9900)); expect(screen.getByTestId('start')).toHaveTextContent('One moment'); await act(() => vi.advanceTimersByTimeAsync(200)); expect(screen.getByTestId('start')).toHaveTextContent('Try againThe island did not come'); } finally { vi.useRealTimers(); }
+  });
+  it('keeps whoever goes by keys on the button while the pictures come and when they do not, and puts them on the field that they left', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined); const { kept, pass } = await walk(on(5)); digAt(bare(evening(kept))); pass(2); tap('leave'); tap('start'); await screen.findByTestId('arrive');
+    let fail = (): void => undefined; stage.openEvening.mockReturnValueOnce(new Promise((_, no) => { fail = () => { no(new Error('no net')); }; })); const button = screen.getByTestId('arrive'); button.focus(); tap('arrive'); expect(button).toHaveAttribute('aria-disabled', 'true'); expect(button).toBeEnabled();
+    await act(async () => { fail(); await Promise.resolve(); }); await screen.findByRole('alert'); expect(button).toHaveFocus(); tap('arrive'); expect(await screen.findByTestId('dig')).toHaveFocus();
   });
   it('never has the page begin anew where nothing can be saved, as all that was played is there alone, and says what that would cost', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined); const again = window.again = vi.fn(), kept = store({ run: RUN, feats: WON }), game = new Game(kept); render(<App game={game} />); await toCard(game); kept.full = true; act(() => { game.write('mine'); }); expect(game.saves).toBe(false);
@@ -73,6 +88,10 @@ describe('the way there and back', () => {
     let come = (): void => undefined; const { game, kept } = await there(); stage.openEvening.mockReturnValueOnce(new Promise((done) => { come = done; })); tap('arrive');
     const text = JSON.stringify({ ...kept.profile(), note: 'later' }); kept.text = text; act(() => { window.dispatchEvent(new StorageEvent('storage', { key: null, newValue: text })); }); expect([game.screen, game.evening]).toEqual(['title', null]);
     await act(async () => { come(); await Promise.resolve(); }); expect(kept.profile().island.evening).toBeNull(); expect(kept.profile().note).toBe('later');
+  });
+  it('has the name of the patch that the keys are on go along when the land moves, as it does when the phone is turned', async () => {
+    await walk(on(5)); let x = 100; Object.assign(StageStub.last, { spotOf: () => ({ x, y: 300, up: 40, under: false }) }); const fit = (): void => { act(() => { (StageStub.last.onFit.mock.calls[0]?.[0] as () => void)(); }); }; fit(); act(() => { screen.getByTestId('patch-3').focus(); }); const tag = (): string | undefined => document.querySelector<HTMLElement>('.tag')?.style.left;
+    expect(tag()).toBe('100px'); x = 250; fit(); expect(tag()).toBe('250px');
   });
   it('says so where the phone cannot save it', async () => { const { kept, game } = await walk(on(5)); expect(game.saves).toBe(true); kept.full = true; digAt(bare(evening(kept))); expect(game.saves).toBe(false); await waitFor(() => { expect(screen.getByTestId('unsaved')).toHaveTextContent('Nothing is saved'); }); });
   it('changes no orchard, no purse and no star, from the first dig to the last, and brings its page of the Almanac once', async () => {

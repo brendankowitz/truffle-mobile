@@ -24,7 +24,7 @@ const LINES = linesOf(WORDS).filter((line) => line.length > 24);
 it('lists the pictures of the island, its bird and its piece of the program apart, in no more than a megabyte', () => {
   const own = Object.keys(release.places?.['cabbage'] ?? {}), names = own.map((file) => /^assets\/(.*)-[\w-]{8}\.\w+$/.exec(file)?.[1] ?? file);
   expect(names).toEqual(expect.arrayContaining(['cabbage-land', 'cabbage-gust', 'cabbage-puffins-left', 'cabbage-lie-mudge', 'wild-back-cabbage', ...['face', 'face-doing', 'away', 'away-doing', 'wary'].map((pose) => `wild-puffin-${pose}`)]));
-  expect([own.filter((file) => file.endsWith('.js')).length, own.filter((file) => file.endsWith('.css')).length]).toEqual([2, 1]);
+  expect([own.filter((file) => file.endsWith('.js')).length, own.filter((file) => file.endsWith('.css')).length]).toEqual([1, 1]);
   expect(own.reduce((all, file) => all + statSync(join(DIR, file)).size, 0)).toBeLessThanOrEqual(1024 * 1024);
   expect(Object.keys({ ...release.files, ...release.places?.['wild'] }).filter((file) => /cabbage-(?!-)|puffin/.test(file) && !/^assets\/cabbage-[\w-]{8}\.webp$/.test(file))).toEqual([]);
 });

@@ -26,6 +26,7 @@ export function Title({ game }: { readonly game: Game }): ReactElement {
   const left = [carry.cash > 0 ? 'some savings' : '', carry.mudge ? carry.called ?? COMPANION_NAMES[carry.who ?? 'mudge'] : '', carry.reputation > 0 ? 'a good name' : ''].filter((one) => one !== '');
   const brings = left.length > 0 && <small>You bring {left.length === 1 ? left[0] : `${left.slice(0, -1).join(', ')} and ${left.at(-1) ?? ''}`}</small>;
   // Not every browser asks again for a piece that did not come once, for as long as the page is open, and a new release may have replaced it. So trying again for the island begins the page anew, unless nothing can be saved: then all that was played is in this page alone.
+  // While the piece is on its way the button only looks disabled, as whoever goes by keys would lose their place on one that is.
   const failed = !away || game.evenings === 0 ? '' : game.evenings > 1 && !game.saves ? CARD.stuck : CARD.failed;
   return (
     <>
@@ -41,7 +42,7 @@ export function Title({ game }: { readonly game: Game }): ReactElement {
           {run !== null && <button type="button" className="go whole" data-testid="continue" disabled={!here} onClick={() => { game.goOn(); }}>{ended ? 'How it ended' : 'Go on'}<small>{whenOf(run.season, run.place)}</small></button>}
           <div className="start">
           {brings !== false && <button type="button" className="go whole gone" disabled>A new orchard{brings}</button>}
-          {away ? <button type="button" className="go whole" data-testid="start" disabled={going || game.arrival === 'coming'} onClick={() => { if (game.evenings > 0 && game.saves) { setGoing(true); startAfresh(false); } else void game.openEvening(); }}>{going ? 'One moment' : game.evenings > 0 ? <>Try again<small>{failed}</small></> : game.profile.island.evening === null ? CARD.go : CARD.back}</button>
+          {away ? <button type="button" className="go whole" data-testid="start" disabled={going || (!game.canSetOut && !game.setsOut)} aria-disabled={game.setsOut || undefined} onClick={() => { if (game.setsOut) return; if (game.evenings > 0 && game.saves) { setGoing(true); startAfresh(false); } else void game.openEvening(); }}>{going || game.setsOut ? 'One moment' : game.evenings > 0 ? <>Try again<small>{failed}</small></> : game.profile.island.evening === null ? CARD.go : CARD.back}</button>
           : game.arrival === 'missing' && !locked ? <button type="button" className="go whole" data-testid="again" onClick={() => { game.again(); }}>Try again<small>The pictures of this place did not come</small></button> :
           <button type="button" className={`go whole ${run === null ? '' : sure ? 'hot' : 'dim'}`} data-testid="start" disabled={!here} onClick={(event) => { if (run === null) game.begin(); else ask(event, card, () => { game.begin(); }); }}>
             {locked ? 'Locked' : sure ? <>Leave the old one?<small>{ended ? 'Only its ending cannot be read again' : 'It cannot be brought back'}</small></> : <>{orchards === 0 || (run === null && feats[ground] === undefined) ? 'Open the gate' : 'A new orchard'}{(run === null || ended) && brings}</>}

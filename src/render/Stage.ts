@@ -118,12 +118,12 @@ export class Stage {
     if (turn !== this.#turn) return;
     this.#morning = new Morning(this.#art, hunt, tree, who); this.#morning.still = still; this.#app.stage.addChild(this.#morning.view); this.#orchard.view.visible = false; this.#fit(); this.rest(false);
   }
-  /** The evening on the island, whose picture is a piece of the program by itself. `who` lies down there, so the companion is not at the orchard meanwhile. */
-  async openEvening(who: DogName, still: boolean): Promise<void> {
+  /** The evening on the island. `who` lies down there, so the companion is not at the orchard meanwhile. The code that draws it is handed in by the page, which has it already: only pictures can be missing here. */
+  async openEvening(place: Pick<typeof Island, 'load'>, who: DogName, still: boolean): Promise<void> {
     this.closeHunt();
     const turn = this.#turn;
     this.#orchard.away();
-    const { Island } = await import('./Island'), island = await Island.load(who);
+    const island = await place.load(who);
     if (turn !== this.#turn) { await island.close(); return; }
     this.#evening = island; island.still = still; this.#app.stage.addChild(island.view); this.#orchard.view.visible = false; this.#fit();
   }

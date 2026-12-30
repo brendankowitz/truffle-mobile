@@ -1,4 +1,4 @@
-/** One evening on the island that smells of cabbage. It shows what `seen` tells, and never changes it. It comes when somebody goes there. */
+/** One evening on the island that smells of cabbage. It shows what `seen` tells, and never changes it. It comes with the rest of an evening, when somebody goes there. */
 import { Container, Graphics, Sprite, Texture } from 'pixi.js';
 import type { Buried, Seen, Side } from '@game/island';
 import { HALF, BACK_TO_FRONT, fitOf, placeOf, spotIn, type Point, type Room, type Spot } from './layout';
