@@ -1,12 +1,13 @@
 /** The pictures in the README. Each orchard is played to its moment by the game's own rules, and the real game draws it. */
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { seasonOf, yearOf } from '@game/content';
+import { seasonOf, yearOf, type PlaceId } from '@game/content';
 import { momentsOf } from '@game/photo';
 import { FIELD, stepHunt, type Spot } from '@game/hunt';
 import { replayOf } from '@game/replay';
 import { starsOf } from '@game/stars';
 import type { GameState } from '@game/state';
+import { CANTERBURY } from '../balance/canterbury';
 import { CAREFUL, play, raises, type Habits } from '../balance/players';
 import { awake, comes, lead, onScreen, press, tab, tap, tapBlock } from '../e2e/playing';
 import { goOn, morningOf, walk } from '../e2e/saves';
@@ -31,9 +32,9 @@ const seen = (word: string): boolean => [...document.querySelectorAll('main *')]
 });
 
 type Stop = (state: GameState) => boolean;
-/** The first orchard with these habits that comes to the moment. It is the same one every time. */
-function when(habits: Partial<Habits>, stop: Stop): GameState {
-  for (let seed = 1; seed < 500; seed += 1) { const { state } = play(seed, { ...CAREFUL, ...habits }, stop); if (stop(state)) return state; }
+/** The first orchard with these habits that comes to the moment. It is the same one every time. None of the smaller events come, so that a new one does not change every picture. */
+function when(habits: Partial<Habits>, stop: Stop, place: PlaceId = 'gisborne'): GameState {
+  for (let seed = 1; seed < 500; seed += 1) { const { state } = play(seed, { ...CAREFUL, stories: 'none', ...habits }, stop, place); if (stop(state)) return state; }
   throw new Error('No orchard comes to this moment any more');
 }
 const sweet: Stop = ({ blocks }) => blocks.every(({ known }) => known.ph !== null && known.ph.value >= 7.5 && known.ph.value <= 8.3);
@@ -73,6 +74,10 @@ const poses = ({ wild }: GameState): { readonly near: number; readonly at: numbe
 const visited: Stop = (s) => s.phase === 'work' && seasonOf(s.season) === 'spring' && yearOf(s.season) >= 8 && s.wild.photos.fantail === undefined && poses(s) !== null;
 /** Two stars are won, and the third is out of reach. */
 const starry: Stop = (s) => s.phase === 'work' && s.won && starsOf(s).join() === 'early,full';
+
+/** A spring or a summer in North Canterbury, after a dry summer and before another that is likely, with somebody at home. */
+const parched = (season: 'spring' | 'summer', also: Stop = () => true): Stop => (s) => s.phase === 'work' && seasonOf(s.season) === season && yearOf(s.season) === 6 && s.water !== null && s.water.outlook === 2 && s.water.dry > 0 && s.dog !== null && s.cash > 6_000 && also(s);
+const dry = (stop: Stop): GameState => when({ ...CANTERBURY['readerWithDog'], ...raises('dachshund') }, stop, 'canterbury');
 
 test('title', async ({ page }) => { await open(page); await snap(page, 'title'); });
 test('lime', async ({ page }) => {
@@ -138,4 +143,13 @@ test('stars', async ({ page }) => {
   await page.getByTestId('stars').evaluate((list) => { list.scrollIntoView({ block: 'center' }); });
   await says(page, 'Early', 'Full', 'Small');
   await snap(page, 'stars');
+});
+// The land, the offer of one spring, and what is left to do when the pipes do not reach every block.
+test('canterbury', async ({ page }) => { await goOn(page, dry(parched('spring'))); await says(page, 'likely'); await snap(page, 'canterbury'); });
+test('water', async ({ page }) => { await goOn(page, dry(parched('spring'))); await tab(page, 'Farm'); await tap(page, 'water'); await says(page, '$1,694'); await snap(page, 'water'); });
+test('straw', async ({ page }) => {
+  await goOn(page, dry(parched('summer', ({ water }) => water !== null && water.watered.length > 0 && water.watered.length < 14 && water.straw.length === 0)));
+  await tab(page, 'Farm'); await tap(page, 'water'); await tap(page, 'straw'); await tap(page, 'all');
+  await says(page, '14 blocks');
+  await snap(page, 'straw');
 });

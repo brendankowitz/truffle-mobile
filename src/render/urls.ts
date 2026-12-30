@@ -3,10 +3,10 @@ import type { PlaceId, Thing } from '@game/content';
 import { isGrown } from '@game/farm';
 import type { GameState } from '@game/state';
 
-/** What is drawn for later stays out of the build: a name goes from this list with what shows it. */
-const URLS = import.meta.glob<string>(['../../design/art/*.webp', '!../../design/art/canterbury-*.webp', '!../../design/art/wild-harrier-*.webp', '!../../design/art/wild-back-canterbury.webp'], { eager: true, query: '?url', import: 'default' });
+/** What is drawn for later stays out of the build: a name goes from this list, and from that in `vite.config.ts`, with what shows it. */
+const URLS = import.meta.glob<string>(['../../design/art/*.webp', '!../../design/art/manjimup-*.webp', '!../../design/art/cabbage-*.webp', '!../../design/art/face-sterling-*.webp', '!../../design/art/icon-send.webp', '!../../design/art/icon-fill.webp', '!../../design/art/icon-mow.webp', '!../../design/art/icon-forest-*.webp', '!../../design/art/wild-parrot-*.webp', '!../../design/art/wild-wren-*.webp', '!../../design/art/wild-kangaroo-*.webp', '!../../design/art/wild-quenda-*.webp', '!../../design/art/wild-puffin-*.webp', '!../../design/art/wild-back-manjimup.webp', '!../../design/art/wild-back-cabbage.webp'], { eager: true, query: '?url', import: 'default' });
 export const urlOf = (name: string): string => URLS[`../../design/art/${name}.webp`] ?? '';
-const CARDS = import.meta.glob<string>('../../design/cards/*.webp', { eager: true, query: '?url', import: 'default' });
+const CARDS = import.meta.glob<string>(['../../design/cards/*.webp', '!../../design/cards/cabbage.webp'], { eager: true, query: '?url', import: 'default' });
 /** The small picture of the land of a place, for the title. */
 export const cardOf = (place: PlaceId): string => CARDS[`../../design/cards/${place}.webp`] ?? '';
 /** The name of a place's own picture, `<place>-<name>`, or of the shared one where it has none. */

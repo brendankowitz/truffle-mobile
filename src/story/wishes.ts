@@ -3,12 +3,12 @@ import type { WishId } from '@game/content';
 
 /** Puts the companion's name where the words leave room for it. */
 export const withName = (words: string, name: string): string => words.replaceAll('{name}', () => name);
-export interface WishWords { readonly said: string; readonly asks: string; readonly brings: string }
+export interface WishWords { readonly said: string; readonly asks: string; readonly brings: string; /** Where water is bought, if it is something else there. */ readonly bringsDry?: string }
 export const WISH_WORDS: Readonly<Record<WishId, WishWords>> = {
   soil: { said: '“Three holes in one year. I will bring the jars.”', asks: 'Test the soil of three blocks in one year', brings: 'The soil of one more, for nothing' },
   roots: { said: '“I only ever get to see the leaves.”', asks: 'Test the roots of two blocks in one year', brings: 'The mating types of two more, for nothing' },
   bird: { said: '“There is a nail in the laboratory wall, and nothing on it.”', asks: 'A picture of any bird that comes by', brings: '$50' },
-  noLoan: { said: '“One year in which you do not ask. I would frame it.”', asks: 'No new loan from spring to the end of winter', brings: 'Next summer’s weather. Reputation up if you know it already' },
+  noLoan: { said: '“One year in which you do not ask. I would frame it.”', asks: 'No new loan from spring to the end of winter', brings: 'Next summer’s weather. Reputation up if you know it already', bringsDry: 'Reputation up' },
   savings: { said: '“I would like to see a comma in it.”', asks: '$5,000 in the bank as a winter ends', brings: 'Reputation up' },
   lime: { said: '“Five’s a nice round number. In lime.”', asks: 'Lime for five blocks in one season', brings: 'Your next lime at half price' },
   town: { said: '“The depot is two hands short. You have two.”', asks: 'Work in town in two seasons of one year', brings: 'Reputation up' },
@@ -33,6 +33,7 @@ export const WISH_TALES = {
   wishBird: 'Your bird hangs on the laboratory wall, above the kettle. Dr Pip pays $50 for it, and will not discuss it.',
   wishNoLoan: 'A whole year, and not one new loan. The bank pays for a long forecast, and Ms Okafor leaves you alone with it for a minute.',
   wishNoLoanKnown: 'A whole year, and not one new loan. You know next summer’s weather already, so Ms Okafor says a good word for you instead.',
+  wishNoLoanWord: 'A whole year, and not one new loan. Ms Okafor has framed it, and says a good word for you all over the district.',
   wishSavings: 'Ms Okafor has read the balance out loud, comma and all. Word gets round that you are good with money.',
   wishLime: 'Five blocks limed in one season. Trevor is moved. Your next lime comes at half price.',
   wishTown: 'The depot has got through its busy weeks. Trevor tells everybody there who it was that helped.',

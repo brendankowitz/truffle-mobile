@@ -54,6 +54,8 @@ export const RULES: Readonly<Record<WishId, Rule>> = {
   // It is told as a winter ends, so there has to be a summer after it.
   // Nobody borrows more in the year for the ground, so there it would come true by itself.
   noLoan: { who: 'okafor', can: (state) => state.loan > 0 && !lastYear(state), asks: ({ season }) => yearOf(season) >= 1, of: 1, atYearsEnd: true, have: (state, { since }) => Number(winter(state) && since <= opening(state.season) && borrowed(state) === 0), thanks: (state) => {
+    // Where water is bought, the outlook is told to everybody, and nobody is told more.
+    if (state.water !== null) { fame(state); return 'wishNoLoanWord'; }
     if (state.perks.forecast !== null) { fame(state); return 'wishNoLoanKnown'; }
     foretell(state); return 'wishNoLoan';
   } },

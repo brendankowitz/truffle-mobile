@@ -48,6 +48,8 @@ describe('a place beside the orchard', () => {
   it('keeps away the cards of other people’s bees and sheep', () => {
     to(8); expect([CARDS.honey.when(state), CARDS.sheep.when(state)]).toEqual([true, state.blocks.some(({ tree }) => tree !== null)]);
     for (const block of state.blocks) block.tree = 'hazel'; expect(CARDS.sheep.when(state)).toBe(true); put('hives'); put('sheep', 1); expect([CARDS.honey.when(state), CARDS.sheep.when(state)]).toEqual([false, false]);
+    // The neighbour's sheep come in among one's own there.
+    expect(CARDS.sheep.when({ ...state, place: 'canterbury' })).toBe(true);
   });
 });
 describe('the hives', () => {
@@ -102,6 +104,10 @@ describe('the sheep', () => {
     const went = (weeded: readonly number[]): readonly number[] => { state = newGame(11); to(4); plant(); put('sheep'); for (const id of weeded) { const block = state.blocks[id]; if (block) block.tended = true; } const before = copy(state.blocks); farmEnds(state); return state.blocks.filter(({ roots }, id) => roots < (before[id]?.roots ?? 0)).map(({ id }) => id); }, all = Array.from({ length: BLOCKS }, (_, id) => id);
     expect(went([0, 1, 5])).toEqual([2, 3, 4, 6, 7, 8, 9, 10, 11, 12]); expect(went(all.slice(0, 17))).toEqual([17, 18, 19]); expect(went(all)).toEqual([]);
     to(4); expect(asksOf(state)).not.toContain('graze'); apply(state, { type: 'graze', blocks: [0] }); expect(state.farm.grazed).toBe(false);
+  });
+  it('graze three blocks in dry country, by hand as by themselves', () => {
+    state = newGame(11, undefined, 'canterbury'); to(4); plant(); put('sheep'); apply(state, { type: 'graze', blocks: [0, 1, 2, 3] }); expect(state.farm.grazed).toBe(false); const alone = copy(state); farmEnds(alone); expect(alone.blocks.filter(({ tended }) => tended)).toHaveLength(3);
+    apply(state, { type: 'graze', blocks: [4, 5, 6] }); expect(state.blocks.filter(({ tended }) => tended).map(({ id }) => id)).toEqual([4, 5, 6]);
   });
   it('can still be sent by hand to a block that is weeded', () => { to(4); plant(); put('sheep'); const block = state.blocks[3]; if (block) block.tended = true; apply(state, { type: 'graze', blocks: [3, 4] }); expect(state.blocks[3]?.roots).toBe(60 - FARM.tread); });
   it('do not make a block of the old orchard one that was worked on', () => { state = newGame(11, undefined, 'plenty'); to(4); put('sheep'); apply(state, { type: 'graze', blocks: [0, 1, 2] }); expect(state.farm.grazed).toBe(true); expect(workedOn(state)).toBe(0); });

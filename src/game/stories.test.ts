@@ -56,6 +56,10 @@ describe('the smaller events', () => {
     const waits: Partial<Record<StoryId, number>> = { slip: 4, gaveUp: 8, survey: 8, load: 4, visitors: 4, broker: 4, promise: 0, bottle: 4, gaston: 4 };
     for (const { state } of RUNS) for (const { id, since } of state.later) expect(state.season - since, id).toBeLessThanOrEqual(waits[id] ?? Infinity);
   });
+  it('leave out of North Canterbury what is not true there: a sliding bank, and lime for ground that stands on it', () => {
+    const asked = (place: PlaceId): StoryId[] => STORY_IDS.filter((id) => [5, 6, 7, 21, 22, 23].some((season) => { const state = orchard(season, { place, sky: 'wet', tale: ['storm'], takings: 9_000, reputation: 6, firstTruffle: season > 7 ? 7 : null }); for (const block of state.blocks) block.ph = 7.5; return STORIES[id].when(state); }));
+    expect(asked('gisborne')).toEqual([...STORY_IDS]); expect(asked('canterbury')).toEqual(STORY_IDS.filter((id) => id !== 'slip' && id !== 'load'));
+  });
   it('ask for one labour at most, and all but two can be answered for nothing', () => {
     const paid: StoryId[] = [];
     for (const id of STORY_IDS) {

@@ -14,7 +14,7 @@ const DOG_PIXELS = 208;
 /** The faces, icons and dogs' portraits are for the panels, which fetch them as pages do. The rows and the dog of a hunt come when there is one, and skies and walks by the shelf. */
 const FIRST = Object.keys(FRAMES).filter((name) => /^(land|fence|irrigation|tile|brule|gate|roots|hazel|oak|cloud|petal|leaf|butterfly|farm)/.test(name));
 /** And what a place has of its own that has no counterpart among those. Its land as it was found is on a shelf, as it is large and goes for good. */
-const ownOf = (place: PlaceId): string[] => Object.keys(FRAMES).filter((name) => name.startsWith(`${place}-`)).map((name) => name.slice(place.length + 1)).filter((name) => /^(tile-old|old-)/.test(name));
+const ownOf = (place: PlaceId): string[] => Object.keys(FRAMES).filter((name) => name.startsWith(`${place}-`)).map((name) => name.slice(place.length + 1)).filter((name) => /^(tile-old|tile-dry|tile-straw|pond|old-)/.test(name));
 const ROWS = Object.keys(FRAMES).filter((name) => name.startsWith('hunt'));
 const huntOf = (who: DogName): string[] => [...ROWS, ...(Object.keys(DOG_FRAMES) as Mood[]).map((mood) => `dog-${who}-${mood}`)];
 

@@ -83,6 +83,7 @@ describe('what counts, and what it brings', () => {
   it('noLoan: a whole year from its spring, for next summer’s weather, or a good word where that is known', () => {
     for (const [since, borrowed, granted] of [[20, 0, true], [21, 0, false], [20, 5_000, false]] as const) { const state = asked('noLoan', 23, { loan: 30_000, years: [{ borrowed } as GameState['years'][number]] }); for (const wish of state.wishes.open) Object.assign(wish, { since }); wishesEnd(state); expect([state.perks.forecast !== null, state.wishes.done.length]).toEqual([granted, Number(granted)]); }
     const told = asked('noLoan', 23, { loan: 30_000, reputation: 5, years: [{ borrowed: 0 } as GameState['years'][number]] }); told.perks.forecast = 'wet'; wishesEnd(told); expect([told.perks.forecast, told.reputation, told.tale.at(-1)]).toEqual(['wet', 5 + WISH.fame, 'wishNoLoanKnown']);
+    const dry = newGame(5, undefined, 'canterbury'); Object.assign(dry, { season: 23, reputation: 5, wishes: { open: [{ id: 'noLoan', since: 20, count: 0 }], done: [], half: false } }); wishesEnd(dry); expect([dry.perks.forecast, dry.reputation, dry.tale.at(-1)]).toEqual([null, 5 + WISH.fame, 'wishNoLoanWord']);
     const last = asked('noLoan', 40, { loan: 30_000 }); wishesOpen(last); expect(ids(last)).not.toContain('noLoan');
     expect(have(asked('noLoan', 22, { loan: 30_000, years: [{ borrowed: 0 } as GameState['years'][number]] }))).toBe(0);
   });

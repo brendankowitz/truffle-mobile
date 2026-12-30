@@ -37,7 +37,7 @@ export function WishSheet({ game, state }: Props): ReactElement {
   );
 }
 function One({ game, state, wish }: Props & { readonly wish: Wish }): ReactElement {
-  const { who, of } = RULES[wish.id], { said, asks, brings } = WISH_WORDS[wish.id], have = haveOf(state, wish), sure = isSure(state, wish), dog = state.dog?.name ?? 'mudge';
+  const { who, of } = RULES[wish.id], words = WISH_WORDS[wish.id], { said, asks } = words, brings = state.water === null ? words.brings : words.bringsDry ?? words.brings, have = haveOf(state, wish), sure = isSure(state, wish), dog = state.dog?.name ?? 'mudge';
   const far = sure ? 'Done. The thanks come as the season ends.' : wish.id === 'named' && state.ferris !== null ? `This winter it is block ${nameOf(state.ferris)}.` : of > 1 && have > 0 ? `${String(have)} of ${String(of)} so far.` : '';
   return (
     <section className="wish" data-testid={`wish-${wish.id}`}>

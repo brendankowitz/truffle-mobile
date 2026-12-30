@@ -3,6 +3,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { GameState } from '@game/state';
 import { newDog } from '@game/cards';
+import { begin } from '@game/events';
 import { newGame } from '@game/newGame';
 import { PLACE_WORDS } from '../story/places';
 import { EVENT_WORDS } from '../story/events';
@@ -18,7 +19,9 @@ afterEach(cleanup);
 
 const show = (state: GameState, how: (game: Game) => void = () => undefined): void => { const game = new Game({ read: () => null, write: () => true }); how(game); render(<Play game={game} state={state} />); };
 it.each(Object.entries(EVENT_WORDS))('lets nobody smile at an event but Ferris on cabbage day: %s', (id, { told: [line = ''] }) => {
-  show(reach((s) => s.phase === 'event' && s.event?.id === id && s.event.step === 'ask'));
+  // Two of them belong to a place that nobody can open yet.
+  const here = newGame(5, undefined, 'canterbury'), only = id === 'neighbour' || id === 'weeks'; if (only) begin(here, id);
+  show(only ? here : reach((s) => s.phase === 'event' && s.event?.id === id && s.event.step === 'ask'));
   expect(told).toEqual([[line, id === 'cabbage']]);
 });
 it.each(['won', 'short', 'fallow'] as const)('lets nobody smile at the end of a run that is not won: %s', (ending) => {

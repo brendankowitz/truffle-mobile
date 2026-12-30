@@ -1,6 +1,6 @@
 /** Mags's notebook on one side, and what is really known on the other. */
 import { useState, type ReactElement } from 'react';
-import { KINDS } from '@game/content';
+import { KINDS, LIVING } from '@game/content';
 import { momentsOf } from '@game/photo';
 import { pagesFound } from '@game/wishes';
 import { openRun, type Profile } from '@progress/profile';
@@ -43,7 +43,7 @@ export function Almanac({ game }: { readonly game: Game }): ReactElement {
 function Seen({ photos }: Pick<Profile, 'photos'>): ReactElement {
   const had = KINDS.flatMap((kind) => { const photo = photos[kind], moment = photo === undefined ? undefined : momentsOf(photo.seed)[photo.at]; return photo === undefined || moment === undefined ? [] : [{ kind, photo, moment, marks: { whole: moment.whole, facing: moment.facing, doing: moment.doing, close: photo.close } }]; });
   return (
-    <section className="album"><h3>Who came by</h3><p className="aside">Your best picture of each, from all your orchards. {had.length} of {KINDS.length}.</p>
+    <section className="album"><h3>Who came by</h3><p className="aside">Your best picture of each, from all your orchards. {had.length} of {LIVING.length}.</p>
       {had.map(({ kind, photo, moment, marks }) => { const { name, fact, source } = KIND_WORDS[kind]; return <article key={kind}><h4>{name}</h4><View kind={kind} moment={moment} close={photo.close} place={photo.place} side={photo.at} /><MarkList marks={marks} /><p>{fact}</p><a href={source.url} target="_blank" rel="noreferrer">{source.name}</a></article>; })}
     </section>
   );

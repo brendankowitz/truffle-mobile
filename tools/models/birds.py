@@ -1,7 +1,7 @@
-"""Six more wild visitors for the camera: kereru, tui, kingfisher, pukeko, a pair of paradise shelducks, and a swamp harrier.
+"""More wild visitors for the camera: kereru, tui, kingfisher, pukeko, a pair of paradise shelducks, a swamp harrier, and a puffin.
 
 wild.py has the fantail and the weka, and the rules for all. These share one plan of a bird: body, neck, head, two wings, a tail of single feathers. What is their own is its sizes, its colours and its bill.
-Usage: birds.py <out dir> <who>-<pose> ... [sheet]   who: kereru tui kingfisher pukeko shelduck harrier, pose: as in wild.py.
+Usage: birds.py <out dir> <who>-<pose> ... [sheet]   who: kereru tui kingfisher pukeko shelduck harrier puffin, pose: as in wild.py.
 """
 import math, random, sys
 import numpy as np
@@ -38,6 +38,7 @@ def bird(k, pose, camera):
         if s['legs'] == 1 and y == -1: toe = tip + V(-.028, -.012, -.105); knee = hip + V(.004, -.012, -.085)   # the joint of a raised leg points back and down
         else: knee = (hip + toe) / 2 + V(-.026 if k.get('walks') else -.012, 0, .010)
         out.append(tube([tuple(hip), tuple(knee), tuple(toe)], r, k['feet'], smooth=not (s['legs'] == 1 and y == -1))); held = s['legs'] == 1 and y == -1; out += [ball(r * 1.12, tuple(knee), k['feet'], n=14)] if held else []; out += foot(toe, V(1, y * -.05, 0), r * .75, k['feet'], k['toes'] * (.45 if held else 1), held or not k.get('walks'))
+        if 'web' in k: out.append(ball(k['toes'] * .52, tuple(toe + V(k['toes'] * .50, y * -.004, r * .55)), k['web'], (1, .92, .17)))
     if pose == 'own' and 'does' in k: out += k['does'](tip, H, R, camera)
     return out, top
 
@@ -58,6 +59,16 @@ def shield(b, H, R):
 def flat(b, H, R):
     tip = b + H[0] * .078 - H[2] * .020; return [tube([tuple(b - H[0] * .02 + H[2] * .004), tuple(b + H[0] * .040 - H[2] * .006), tuple(tip)], .0215, '#35343a', tip=.72), ball(.0150, tuple(tip), '#35343a', (.9, 1.35, .55), rot=(0, 0, 0))], tip
 
+def sail(b, H, R):
+    # As deep as half the face, thin from side to side, and in three colours. A yellow fold sits in the corner of the mouth.
+    root = b - H[0] * .012 - H[2] * .006; tip = root + H[0] * .118 - H[2] * .034
+    solids = [egg(root + H[0] * .026, (.046, .024, .060), H, k=.02), egg(root + H[0] * .060 - H[2] * .006, (.040, .020, .044), H, k=.02), limb(root + H[0] * .060 - H[2] * .004, tip, .030, .009, k=.02)]
+    def paint(p, tags):
+        q = (p - root) @ H.T; at = q[:, 0] + .35 * np.abs(q[:, 2]) ** 1.2 * 1.6; return pick(len(p), '#d8472c', (at < .056, '#f2c95a'), (at < .046, '#5b6672'), (at < .012, '#f0c75e'), ((np.abs(at - .084) < .0035), '#f0a04a'))
+    line = [root + H[0] * a - H[2] * d for a, d in ((.010, .020), (.050, .018), (.100, .026))]; out = [carve(solids, paint, fine=.0036)]
+    out += [tube([tuple(q + H[1] * y * w) for q, w in zip(line, (.0225, .0205, .011))], .0022, '#7a2c22', tip=.6) for y in (-1, 1)] + [ball(.0135, tuple(line[0] + H[1] * y * .024 - H[0] * .006), '#f0b13c', (1.0, .7, 1.25)) for y in (-1, 1)]
+    return out, tip
+
 def hook(b, H, R):
     # Yellow at the root, and the point turned down.
     tip = b + H[0] * .034 - H[2] * .034
@@ -67,6 +78,12 @@ def hook(b, H, R):
 def fruit(tip, H, R, camera): return [ball(.034, tuple(tip + H[0] * .010 - H[2] * .010), '#93324f'), ball(.006, tuple(tip + H[0] * .042 - H[2] * .012), '#4d2233', n=10)]
 def shoot(tip, H, R, camera):
     c = tip + V(-.012, -.004, -.010); return [tube([tuple(c + V(-.03, 0, -.15)), tuple(c + V(-.012, 0, -.06)), tuple(c + V(.012, 0, .05))], .011, '#9cbf5c', tip=.5)] + [tube([tuple(c + V(-.012, 0, -.06)), tuple(c + V(d * .5, 0, .02)), tuple(c + V(d, 0, .05))], .007, '#7fa646', tip=.3) for d in (-.075, .075)]
+def bedding(tip, H, R, camera):
+    """Dry grass for its burrow, as some of them collect it, held across the bill, and a flower of the wild cabbage that came along with it."""
+    c = tip - H[0] * .040 + H[2] * .002; out = []
+    for i, (long, drop, lift) in enumerate(((.150, .060, .010), (.120, .030, .016), (.135, .085, .004), (.100, .012, .020))):
+        for y in (-1, 1): l = long * (1 if (i + (y > 0)) % 2 else .78); at = c + H[0] * .008 * (i - 1.5); out.append(tube([tuple(at), tuple(at + H[1] * y * l * .5 + V(0, 0, lift)), tuple(at + H[1] * y * l - V(0, 0, drop))], .0062, ('#8fae52', '#b4b866', '#7d9a45')[i % 3], tip=.35))
+    f = c + H[1] * .092 + V(0, 0, .012); out += [ball(.0165, tuple(f + H[1] * a + V(0, 0, b)), '#f0d43c', (1, 1, .8)) for a, b in ((-.014, 0), (.014, 0), (0, .014), (0, -.014))] + [ball(.0085, tuple(f + unit(camera) * .014), '#c99a2c')]; return out
 def bells(tip, H, R, camera):
     """The golden flowers of the kowhai hang down in a bunch, and the bill goes in from below or from the side."""
     out = [tube([tuple(tip + V(.095, .03, .175)), tuple(tip + V(.045, .01, .150)), tuple(tip + V(-.02, 0, .13))], .012, '#7d6650', tip=.6)]
@@ -100,7 +117,13 @@ def harrier(c):
     disc = c['head'] & (c['f'] > .28); rim = c['head'] & (np.abs(c['f'] - .22) < .09); under = ~c['wing'] & (c['bz'] < .20 + c['soft'] + .45 * np.clip(c['bx'], 0, 1))
     return ((~c['wing'], '#6b4d38'), (c['wing'], '#5d4231'), (c['wing'] & (c['strokes'] > .55), '#46322a'), (c['wing'] & (c['bx'] > .20) & (c['bz'] < .25 + c['soft']), '#7f5c40'), (under | c['neck'] & (c['fore'] > .01), '#c99f72'), ((under | c['neck']) & (c['strokes'] > .42), '#7a5239'), (c['head'], '#7a5840'), (rim, '#553c2e'), (disc, '#b08a66'), (c['bx'] < -1.0, '#e6d6b8'))
 
+def puffin(c):
+    # The black of the back goes round the neck as a collar and up over the crown. The breast is white from the collar down.
+    breast = ~c['wing'] & ~c['neck'] & ~c['head'] & (c['bz'] < .30 + c['soft'] + .35 * np.clip(c['bx'], 0, 1)); face = c['head'] & (c['u'] < .56 - .10 * np.clip(c['f'], 0, 1)) & (c['f'] > -.62) & (c['w'] > .16)
+    return ((c['wing'], '#322f33'), (c['wing'] & (c['strokes'] > .55), '#242226'), (breast & (c['bx'] > -.52) | c['thigh'], '#f8f4e8'), (c['neck'], '#2a282c'), (c['head'], '#2a282c'), (face, '#efece2'), (face & (np.abs(c['u'] + .02 + .22 * c['f']) < .045) & (c['f'] < .30), '#c9c6c0'))
+
 KINDS = {
+    'puffin': dict(body=(.190, .138, .140), head=.088, neck=(.062, .182), thick=(.98, .92), long=1.08, pitch=.80, leg=.150, coat='#2a282c', paint=puffin, bill=sail, eyes=.0190, iris='#c8553a', eye=(.52, .80, .20), tail=(.090, .036, '#242226', '#242226'), fan=.06, shank=.0185, feet='#e8762b', web='#f08a3c', toes=.090, walks=True, does=bedding, wing=1.10, up=dict(look=-.30, nod=.06), own=dict(look=-.34, nod=.02), away=dict(look=-.62, step=.045), **{'lift': .30}),
     'kereru': dict(up=dict(look=-.36, nod=.10), body=(.205, .148, .150), head=.070, neck=(.070, .185), thick=(.92, .95), pitch=.62, leg=.050, top=.085, coat='#f6f0e2', paint=kereru, bill=pigeon, eyes=.0225, iris='#b8483a', tail=(.225, .046, '#36474a', '#36474a'), fan=.07, lift=.10, shank=.0115, feet='#c4434a', toes=.060, does=fruit, wing=1.20, own=dict(nod=.05)),
     'tui': dict(up=dict(look=-.04, nod=.10), body=(.180, .112, .112), head=.066, neck=(.085, .145), thick=(.92, .95), pitch=.42, leg=.070, top=.085, coat='#26444c', paint=tui, bill=curved, eyes=.0210, iris='#6a4430', tail=(.245, .040, '#1f4a56', '#1f4a56'), fan=.08, shank=.0100, feet='#3a3634', toes=.058, does=bells, own=dict(neck=(.150, .095), nod=.12, pitch=.22)),
     'kingfisher': dict(up=dict(look=-.04, nod=.10), body=(.150, .112, .118), head=.088, neck=(.050, .148), thick=(.98, .98), long=1.14, pitch=.66, leg=.026, top=.20, coat='#efc48a', paint=kingfisher, bill=dagger, eyes=.0235, tail=(.125, .030, '#2f7f9c', '#2a6f8c'), fan=.05, shank=.0090, feet='#6a5a50', toes=.045, own=dict(pitch=-.30, neck=(.135, .045), nod=-.62, open=.55)),
@@ -173,8 +196,8 @@ AHEAD = -math.pi / 4   # from there the land is seen
 
 turns = lambda **k: {'face': .95, 'face-doing': .94, 'away': -1.00, 'away-doing': -1.05, 'wary': 1.00} | k
 wild.WHO |= {'kereru': (one('kereru'), 268, turns()), 'tui': (one('tui'), 256, turns()), 'kingfisher': (one('kingfisher'), 292, turns()), 'pukeko': (one('pukeko'), 230, turns(**{'away-doing': -.86})), 'shelduck': (pair, 182, turns(face=.80)),
-    'harrier': (one('harrier'), 268, turns(**{'face': 1.10, 'face-doing': 1.20, 'away-doing': -1.05, 'wary': 1.12}))}
-wild.GROUND |= {'pukeko', 'shelduck'}; wild.SEAT |= {'kereru': wild.twig, 'tui': wild.twig, 'kingfisher': post, 'harrier': perch}
+    'puffin': (one('puffin'), 262, turns(**{'face-doing': 1.16, 'away-doing': -.62})), 'harrier': (one('harrier'), 268, turns(**{'face': 1.10, 'face-doing': 1.20, 'away-doing': -1.05, 'wary': 1.12}))}
+wild.GROUND |= {'pukeko', 'shelduck', 'puffin'}; wild.SEAT |= {'kereru': wild.twig, 'tui': wild.twig, 'kingfisher': post, 'harrier': perch}
 
 if __name__ == '__main__':
     for a in sys.argv[2:]: wild.together(sys.argv[1]) if a == 'sheet' else stake(sys.argv[1]) if a == 'post' else wild.picture(sys.argv[1], *a.split('-', 1))

@@ -13,4 +13,5 @@ export const KIND_WORDS: Readonly<Record<Kind, KindWords>> = {
   kingfisher: { name: 'Kingfisher', a: 'a kingfisher', doing: 'Looking down for something to eat', on: 'post', fact: 'It waits hunched on a wire or another high perch, and dives at its food as a green streak. It seldom sits on the ground.', source: birds('sacred-kingfisher') },
   shelduck: { name: 'Paradise shelduck', a: 'a pair of paradise shelducks', doing: 'Grazing', on: 'ground', fact: 'It lives on grass and clover. A pair keeps its own ground all year, but for the weeks when many gather to moult.', source: birds('paradise-shelduck') },
   tui: { name: 'Tūī', a: 'a tūī', doing: 'Drinking from a flower', on: 'branch', fact: 'It likes nectar best, and may fly more than ten kilometres a day for it. Many flowers are pollinated by it on the way.', source: birds('tui') },
+  harrier: { name: 'Swamp harrier', a: 'a swamp harrier', doing: 'Gliding low, looking down', on: 'post', fact: 'It looks for food low over open land, with its wings held in a shallow V, and often sits on a fence post beside the road.', source: birds('swamp-harrier') },
 };

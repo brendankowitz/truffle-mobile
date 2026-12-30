@@ -387,3 +387,12 @@ describe('what sour ground took from the roots', () => {
     expect(block.unsoured).toBe(block.roots);
   });
 });
+
+describe('roots that a drought took where water is bought', () => {
+  const caused = (place: 'gisborne' | 'canterbury', more: object, notes: Note[]): unknown => { const state: GameState = { ...newGame(1, undefined, place), season: 43 }; Object.assign(state.blocks[0] ?? {}, { tree: 'hazel', stock: 'certified', planted: 3, ph: 7.8, roots: 28, room: 90, rival: 0, mating: 50, hurt: 0, given: 1, notes, ...more }); const replay = replayOf(state); return [replay?.cause, replay?.caught]; };
+  const dry = note('dry', 25), thin = note('thin', 30);
+  it('are put down to the first dry summer, and not to the trees', () => { expect(caused('canterbury', {}, [dry, thin])).toEqual(['dry', 25]); });
+  it('are the fault of the trees where these came with next to nothing, or where no summer was dry', () => { expect(caused('canterbury', { room: 40 }, [dry, thin])).toEqual(['thin', 30]); expect(caused('canterbury', {}, [thin])).toEqual(['thin', 30]); });
+  it('are the fault of the trees where thirst takes no roots', () => { expect(caused('gisborne', {}, [dry, thin])).toEqual(['thin', 30]); });
+  it('are not named when something else is worse', () => { expect(caused('canterbury', { mating: 95 }, [dry, thin])).toEqual(['mating', 3]); });
+});

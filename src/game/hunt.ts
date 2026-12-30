@@ -6,7 +6,9 @@ export type Grade = 'extra' | 'first' | 'second' | 'pieces';
 /** What each grade fetches, against first grade. */
 export const GRADES: Readonly<Record<Grade, number>> = { extra: 1.2, first: 1, second: 0.75, pieces: 0.45 };
 export interface Spot { readonly x: number; readonly y: number }
-export interface Truffle extends Spot { readonly grams: number; readonly fine: number; found: boolean }
+export interface Truffle extends Spot { readonly grams: number; readonly fine: number; found: boolean; /** What it came out as. */ grade?: Grade }
+/** What a truffle comes out as, by how fine it grew and how often it was nicked. */
+export function gradeOf(fine: number, nicks = 0): Grade { const worth = (fine > 0.45 ? 3 : fine > 0.12 ? 2 : 1) - nicks; return worth >= 3 ? 'extra' : worth === 2 ? 'first' : worth === 1 ? 'second' : 'pieces'; }
 export interface HuntSetup {
   readonly seed: number;
   readonly truffles: number;
@@ -121,8 +123,7 @@ export function pull(hunt: Hunt, by: number): HuntEvent[] {
   if (by > GENTLE && lift.calm === 0) { lift.nicks += 1; lift.calm = 12; events.push('nick'); }
   lift.up = Math.min(1, lift.up + Math.min(by, GENTLE));
   if (lift.up < 1) return events;
-  const worth = (at.fine > 0.45 ? 3 : at.fine > 0.12 ? 2 : 1) - lift.nicks;
-  hunt.grades.push(worth >= 3 ? 'extra' : worth === 2 ? 'first' : worth === 1 ? 'second' : 'pieces');
+  at.grade = gradeOf(at.fine, lift.nicks); hunt.grades.push(at.grade);
   at.found = true; hunt.lift = null; hunt.at = null; hunt.scent = 0; hunt.dog.mood = 'trot';
   events.push('out');
   if (hunt.truffles.every(({ found }) => found)) { hunt.over = true; events.push('over'); }

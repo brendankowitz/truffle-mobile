@@ -104,8 +104,10 @@ test('the song of the title goes with the orchard in the middle, and comes only 
   const asked: string[] = []; page.on('request', (request) => { const name = /sound\/(music-\w+)\.mp3/.exec(request.url())?.[1]; if (name !== undefined) asked.push(name); });
   const plays = (name: string): Promise<void> => expect.poll(async () => [asked.at(-1), (await heard(page)).filter(({ stopped, seconds }) => !stopped && seconds > 30).length], { timeout: 20_000 }).toEqual([name, 1]);
   await listen(page);
-  await lay(page, null, { feats: { gisborne: { bestKg: 21, wins: 1 } } }); await page.goto('./'); await expect(page.getByTestId('start')).toBeEnabled({ timeout: 30_000 });
+  await lay(page, null, { feats: { gisborne: { bestKg: 21, wins: 1 }, plenty: { bestKg: 9, wins: 1 } } }); await page.goto('./'); await expect(page.getByTestId('start')).toBeEnabled({ timeout: 30_000 });
   await tap(page, 'place-gisborne'); await plays('music-title');
+  await tap(page, 'place-plenty'); await plays('music-plenty');
+  await tap(page, 'place-canterbury'); await plays('music-canterbury');
   await tap(page, 'place-plenty'); await plays('music-plenty');
   await tap(page, 'place-gisborne'); await plays('music-title');
 });
