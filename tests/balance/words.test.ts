@@ -99,7 +99,7 @@ describe('the words for the wishes', () => {
     const state = Object.assign(orchard(false), { dog: newDog(), ferris: 1, hunted: [1] }), { cash, reputation } = state; for (const block of state.blocks) block.last = { at: 23, kg: 1, way: 'hire' };
     const tale = TALES[RULES[id].thanks(state)] ?? '', paid = state.cash - cash, { asks, brings } = WISH_WORDS[id];
     expect(dollars(brings)).toEqual(paid > 0 ? [paid] : []); expect(dollars(tale)).toEqual(paid > 0 ? [paid] : []); if (id !== 'noLoan') expect(brings.includes('Reputation up')).toBe(state.reputation > reputation); expect(dollars(asks)).toEqual(id === 'savings' ? [WISH.savings] : []);
-    expect(asks.includes('three') ? 3 : asks.includes('two') ? 2 : asks.includes('five') ? 5 : 1).toBe(RULES[id].of);
+    expect(asks.includes('three') ? 3 : asks.includes('two') || asks.includes('Hazel and oak') ? 2 : asks.includes('five') ? 5 : 1).toBe(RULES[id].of);
   });
 });
 

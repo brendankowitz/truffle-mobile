@@ -195,7 +195,7 @@ export const FARM = {
 export const STORY_IDS = ['gale', 'slip', 'gaveUp', 'survey', 'load', 'tin', 'roots', 'visitors', 'broker', 'promise', 'lunch', 'guests', 'wet', 'bottle', 'chef', 'gaston'] as const;
 export type StoryId = (typeof STORY_IDS)[number];
 /** What people wish for. The rules are in wishes.ts. */
-export const WISH_IDS = ['soil', 'roots', 'bird', 'noLoan', 'savings', 'lime', 'jar', 'named', 'best', 'play', 'noRake', 'three'] as const;
+export const WISH_IDS = ['soil', 'roots', 'bird', 'noLoan', 'savings', 'lime', 'town', 'jar', 'both', 'named', 'best', 'play', 'again', 'noRake', 'three'] as const;
 export type WishId = (typeof WISH_IDS)[number];
 export const WISH = {
   /** How many are open at a time. */

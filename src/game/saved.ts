@@ -6,8 +6,8 @@ import { SCHOOL } from './dog';
 import { has } from './farm';
 import { isState, type GameState } from './state';
 
-/** The most that one card gives for the next season, or takes from it. */
-const MOST_LABOUR = 2;
+/** The most that one card takes from the next season, or gives for it, with the labour that comes back for a wish. */
+const LESS_LABOUR = 2, MORE_LABOUR = 3;
 const isBlockOrNone = (id: number | null): boolean => id === null || isWhole(id, 0, BLOCKS - 1);
 
 /** Whether there is what the phase needs, so that the player has a way out of it. */
@@ -46,6 +46,6 @@ function agrees(state: GameState): boolean {
 }
 
 /** What the screens draw one by one, or a morning hides one by one: a number that no play leads to could stop them for good. */
-const isInBounds = ({ labour, perks, dog }: GameState): boolean => isWhole(labour, 0, LABOUR + MOST_LABOUR) && isWhole(perks.labour, -MOST_LABOUR, MOST_LABOUR) && (dog === null || (dog.called === nameFor(dog.name, dog.called) && dog.schooling >= 0 && dog.schooling <= SCHOOL));
+const isInBounds = ({ labour, perks, dog }: GameState): boolean => isWhole(labour, 0, LABOUR + MORE_LABOUR) && isWhole(perks.labour, -LESS_LABOUR, MORE_LABOUR) && (dog === null || (dog.called === nameFor(dog.name, dog.called) && dog.schooling >= 0 && dog.schooling <= SCHOOL));
 
 export const isRun: Check = (value) => isState(value) && agrees(value as GameState) && isInBounds(value as GameState);

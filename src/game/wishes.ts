@@ -1,6 +1,6 @@
 /** What people would like, two of them at a time. None has an end date, none fails, and one that can no longer be done makes way for another. All go by what the player can know. */
 import { foretell } from './cards';
-import { lastSeasonOf, seasonOf, WISH, yearOf, type WishId } from './content';
+import { GROUND, lastSeasonOf, PLACES, seasonOf, WISH, yearOf, type WishId } from './content';
 import { befriend, NATURE } from './dog';
 import { has } from './farm';
 import { expectedPh, readPh } from './ground';
@@ -31,6 +31,9 @@ const isLost = ({ known: { roots, rival } }: Block): boolean => roots !== null &
 const bore = ({ firstTruffle }: GameState): boolean => firstTruffle !== null;
 const borrowed = ({ years }: GameState): number => years.at(-1)?.borrowed ?? 0;
 const winter = ({ season }: GameState): boolean => seasonOf(season) === 'winter';
+/** Whether so many seasons of one year can still be had, with those that were. What began last year does not count on. */
+const inOneYear = (state: GameState, count: number, of: number): boolean => !lastYear(state) || count + 4 - state.season % 4 >= of;
+const kindsOf = (state: GameState): number => new Set(planted(state).map(({ tree }) => tree)).size;
 const counted = (_: GameState, { count }: Wish): number => count;
 /** Those that nobody has looked at come first, and then the ones that were looked at longest ago. */
 const oldest = (blocks: readonly Block[], at: (block: Block) => number | undefined): Block[] => [...blocks].sort((a, b) => (at(a) ?? -1) - (at(b) ?? -1));
@@ -47,16 +50,22 @@ export const RULES: Readonly<Record<WishId, Rule>> = {
     for (const block of oldest(planted(state), ({ known }) => known.mating?.at).slice(0, 2)) block.known.mating = { value: Math.round(block.mating), at: state.season };
     return 'wishRoots';
   } },
-  bird: { who: 'pip', can: ({ wild }) => wild.last !== null, of: 1, have: counted, thanks: (state) => { pays(state, 'A picture for Dr Pip'); return 'wishBird'; } },
+  bird: { who: 'pip', can: () => true, of: 1, have: counted, thanks: (state) => { pays(state, 'A picture for Dr Pip'); return 'wishBird'; } },
   // It is told as a winter ends, so there has to be a summer after it.
-  noLoan: { who: 'okafor', can: (state) => state.loan > 0 && !lastYear(state), of: 1, atYearsEnd: true, have: (state, { since }) => Number(winter(state) && since <= opening(state.season) && borrowed(state) === 0), thanks: (state) => {
+  // Nobody borrows more in the year for the ground, so there it would come true by itself.
+  noLoan: { who: 'okafor', can: (state) => state.loan > 0 && !lastYear(state), asks: ({ season }) => yearOf(season) >= 1, of: 1, atYearsEnd: true, have: (state, { since }) => Number(winter(state) && since <= opening(state.season) && borrowed(state) === 0), thanks: (state) => {
     if (state.perks.forecast !== null) { fame(state); return 'wishNoLoanKnown'; }
     foretell(state); return 'wishNoLoan';
   } },
   savings: { who: 'okafor', can: () => true, asks: (state) => bore(state) && state.cash < WISH.savings, of: 1, atYearsEnd: true, have: (state) => Number(winter(state) && state.cash >= WISH.savings), thanks: (state) => { fame(state); return 'wishSavings'; } },
   // Only as long as the player's own tests say that it would do five blocks good, and that there is something in them to save.
   lime: { who: 'trevor', can: (state) => planted(state).filter((block) => (expectedPh(block, state.season) ?? 9) < WISH.sour && !isLost(block)).length >= 5, of: 5, have: counted, thanks: (state) => { state.wishes.half = true; return 'wishLime'; } },
+  town: { who: 'trevor', can: (state, wish) => inOneYear(state, wish?.count ?? 0, 2), of: 2, have: ({ worked }, { count }) => count + Number(worked > 0), thanks: (state) => { state.perks.labour += 1; return 'wishTown'; } },
   jar: { who: 'trevor', can: (state) => state.farm.jars > 0 || (has(state, 'hives') && (!lastYear(state) || state.season % 4 <= 1)), of: 1, have: ({ farm }) => Math.min(1, farm.jars), thanks: (state) => { state.farm.jars -= 1; pays(state, 'A jar for Trevor'); return 'wishJar'; } },
+  both: { who: 'ferris', can: (state) => kindsOf(state) === 2 || planted(state).length < state.blocks.length, of: 2, have: kindsOf, thanks: (state) => {
+    for (const kind of ['hazel', 'oak'] as const) for (const block of oldest(planted(state).filter(({ tree }) => tree === kind), ({ known }) => known.mating?.at).slice(0, 1)) block.known.mating = { value: Math.round(block.mating), at: state.season };
+    return 'wishBoth';
+  } },
   named: { who: 'ferris', can: bore, of: 1, have: (state) => Number(state.ferris !== null && huntsOf(state).includes(state.ferris)), thanks: (state) => {
     // He is right where nothing that was searched this winter gave more. What still lies elsewhere nobody knows, and so nobody says.
     const kg = (id: number | null): number => { const last = state.blocks[id ?? -1]?.last; return last?.at === state.season ? last.kg : 0; }, his = kg(state.ferris), right = his > 0 && huntsOf(state).every((id) => kg(id) <= his);
@@ -64,8 +73,10 @@ export const RULES: Readonly<Record<WishId, Rule>> = {
     return right ? 'wishNamed' : 'wishNamedWrong';
   } },
   best: { who: 'ferris', can: bore, of: 1, have: counted, thanks: (state) => { pays(state, 'A truffle for Ferris to smell'); return 'wishBest'; } },
-  play: { who: 'dog', can: (state, wish) => state.dog !== null && (!lastYear(state) || (wish?.count ?? 0) + 4 - state.season % 4 >= 3), asks: ({ dog }) => dog !== null && NATURE[dog.name].trust - dog.bond > 0.01, of: 3, have: ({ dog }, { count }) => count + Number(dog?.played === true),
+  play: { who: 'dog', can: (state, wish) => state.dog !== null && inOneYear(state, wish?.count ?? 0, 3), asks: ({ dog }) => dog !== null && NATURE[dog.name].trust - dog.bond > 0.01, of: 3, have: ({ dog }, { count }) => count + Number(dog?.played === true),
     thanks: ({ dog }) => { const before = dog?.bond ?? 0; if (dog !== null) befriend(dog, WISH.trust); return (dog?.bond ?? 0) > before ? 'wishPlay' : 'wishPlayFull'; } },
+  // Where the ground is sweet by itself, nobody has to lime.
+  again: { who: 'mags', can: ({ place, blocks }) => PLACES[place].ground.ph < GROUND.full || blocks.some(({ doses }) => doses > 0), of: 1, have: (state) => Number(state.blocks.some(({ doses, known: { ph } }) => doses > 0 && ph !== null && ph.added === 0 && thisYear(state, ph.at))), thanks: () => 'wishAgain' },
   noRake: { who: 'mags', can: bore, of: 1, atYearsEnd: true, have: (state) => Number(winter(state) && huntsOf(state).length > 0 && !state.blocks.some(({ last }) => last?.at === state.season && last.way === 'rake')), thanks: () => 'wishNoRake' },
   three: { who: 'mags', can: bore, of: 3, have: (state) => state.blocks.filter(({ last }) => last?.at === state.season && last.kg > 0).length, thanks: () => 'wishThree' },
 };
@@ -99,7 +110,7 @@ export function wishesOpen(state: GameState): void {
 export function wishesEnd(state: GameState): void {
   const { wishes } = state;
   wishes.open = wishes.open.filter((wish) => {
-    if (haveOf(state, wish) < RULES[wish.id].of) { if (wish.id === 'play') wish.count = seasonOf(state.season) === 'winter' ? 0 : haveOf(state, wish); else if (wish.id === 'lime') wish.count = 0; return true; }
+    if (haveOf(state, wish) < RULES[wish.id].of) { if (wish.id === 'play' || wish.id === 'town') wish.count = seasonOf(state.season) === 'winter' ? 0 : haveOf(state, wish); else if (wish.id === 'lime') wish.count = 0; return true; }
     wishes.done.push(wish.id); state.tale.push(RULES[wish.id].thanks(state));
     return false;
   });

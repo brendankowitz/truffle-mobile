@@ -1,7 +1,7 @@
 /** Each wish by itself: what counts for it, what it brings, and that nothing hidden shows in it. */
 import { describe, expect, it } from 'vitest';
 import { newDog } from './cards';
-import { WISH, WISH_IDS, type WishId } from './content';
+import { PLACE_IDS, WISH, WISH_IDS, type WishId } from './content';
 import { newGame } from './newGame';
 import { isRun } from './saved';
 import type { Block, GameState } from './state';
@@ -31,9 +31,26 @@ describe('the two that are open', () => {
   });
   it('are never one that is done already, nor one that nobody has the means for', () => {
     for (let seed = 1; seed <= 200; seed += 1) {
-      const state = newGame(seed); expect(ids(state)).not.toContain('jar'); expect(ids(state)).not.toContain('bird'); expect(ids(state)).not.toContain('best'); expect(ids(state)).not.toContain('play');
+      const state = newGame(seed); expect(ids(state)).not.toContain('jar'); expect(ids(state)).not.toContain('noLoan'); expect(ids(state)).not.toContain('best'); expect(ids(state)).not.toContain('play');
       expect(ids(newGame(seed, { cash: 0, reputation: 0, mudge: false }))).not.toContain('play');
       for (const wish of state.wishes.open) expect(haveOf(state, wish)).toBeLessThan(RULES[wish.id].of);
+    }
+  });
+  it('do not begin every orchard alike, and none of the first comes true by itself', () => {
+    for (const place of PLACE_IDS) {
+      const pairs = new Map<string, number>(), first = new Set<WishId>();
+      for (let seed = 1; seed <= 600; seed += 1) {
+        const state = newGame(seed, undefined, place), two = ids(state), pair = [...two].sort().join(); pairs.set(pair, (pairs.get(pair) ?? 0) + 1); for (const id of two) first.add(id);
+        if (seed > 60) continue;
+        for (let step = 0; step < 60 && state.season < 4; step += 1) {
+          for (const choice of [2, 1, 0]) apply(state, { type: 'answer', choice });
+          for (const command of [{ type: 'guess', label: 'true' }, { type: 'goOn' }, { type: 'card', pick: 0 }] as const) apply(state, command);
+          if (state.season < 4) apply(state, { type: 'end' });
+        }
+        expect(state.season).toBe(4); // The students' card may bring root tests, and that card was picked.
+        expect(state.wishes.done.filter((id) => id !== 'roots')).toEqual([]);
+      }
+      expect(first.size).toBeGreaterThanOrEqual(4); expect(Math.max(...pairs.values())).toBeLessThan(180);
     }
   });
   it('do not hang on anything that is hidden', () => {
@@ -73,6 +90,18 @@ describe('what counts, and what it brings', () => {
     for (const [season, cash, granted] of [[23, 5_000, true], [23, 4_999, false], [22, 9_000, false]] as const) { const state = asked('savings', season, { cash, reputation: 5 }); wishesEnd(state); expect(state.reputation).toBe(granted ? 5 + WISH.fame : 5); }
     const top = asked('savings', 23, { reputation: 9.8 }); wishesEnd(top); expect(top.reputation).toBe(10);
   });
+  it('town: two seasons of the same year, for one more labour in the next', () => {
+    const state = asked('town', 20); state.worked = 1; expect(have(state)).toBe(1); wishesEnd(state); state.season = 21; state.worked = 0; expect(have(state)).toBe(1); state.worked = 2; expect(have(state)).toBe(2); const { labour } = state.perks; wishesEnd(state); expect([state.perks.labour, state.tale.at(-1)]).toEqual([labour + 1, 'wishTown']);
+    const winter = asked('town', 23); winter.worked = 1; wishesEnd(winter); winter.season = 24; winter.worked = 0; expect(have(winter)).toBe(0);
+  });
+  it('both: one kind is not enough, and with no room for the other it makes way', () => {
+    const state = asked('both', 20); expect(have(state)).toBe(1); expect(RULES.both.can(state, null)).toBe(false); block(state, 4, { tree: null }); expect(RULES.both.can(state, null)).toBe(true); block(state, 4, { tree: 'oak' }); expect(have(state)).toBe(2);
+    wishesEnd(state); expect(state.blocks.filter(({ known }) => known.mating !== null).map(({ id }) => id)).toEqual([0, 4]);
+  });
+  it('again: a test since the last lime, and none where nobody has to lime', () => {
+    const state = asked('again', 20); block(state, 2, { tree: null, ph: 6.5 }); apply(state, { type: 'job', job: 'soil', blocks: [2, 3] }); expect(have(state)).toBe(0); apply(state, { type: 'job', job: 'lime', blocks: [2] }); expect(have(state)).toBe(0); state.season = 21; apply(state, { type: 'job', job: 'soil', blocks: [2] }); expect(have(state)).toBe(1);
+    wishesEnd(state); expect([pagesFound(state), state.tale.at(-1)]).toEqual([1, 'wishAgain']);
+  });
   it('jar: one of the jars, for $50', () => { const state = asked('jar', 21); state.farm.jars = 3; const { cash } = state; wishesEnd(state); expect([state.farm.jars, state.cash]).toEqual([2, cash + WISH.pays]); });
   it('named: he is right when nothing else that was searched gave more, and says so when he was not', () => {
     for (const [his, other, tale] of [[2, 1, 'wishNamed'], [1, 2, 'wishNamedWrong'], [0, 0, 'wishNamedWrong']] as const) {
@@ -100,7 +129,7 @@ it('bird and best: a picture, and a truffle of the best grade that was lifted', 
   for (const extra of [false, true, undefined]) { const hunt = asked('best', 23); apply(hunt, { type: 'harvest', way: 'hire', block: 0 }); expect(hunt.phase).toBe('hunt'); apply(hunt, { type: 'hunted', result: { found: 1, of: 2, quality: 1, ...(extra === undefined ? {} : { extra }) } }); expect(have(hunt)).toBe(Number(extra === true)); }
 });
 it('asks for nothing that costs more than $250 with what a block costs today', () => {
-  for (const [id, job, blocks] of [['soil', 'soil', [0, 1, 2]], ['roots', 'roots', [0, 1]], ['lime', 'top', [0, 1, 2, 3, 4]]] as const) { const state = asked(id, 22); for (const one of state.blocks) Object.assign(one, { ph: 7, doses: 0, limed: false }); expect(blocks).toHaveLength(RULES[id].of); expect(billOf(state, job, blocks.length).cash).toBeLessThanOrEqual(250); }
+  for (const [id, job, blocks] of [['soil', 'soil', [0, 1, 2]], ['roots', 'roots', [0, 1]], ['again', 'soil', [0]], ['lime', 'top', [0, 1, 2, 3, 4]]] as const) { const state = asked(id, 22); for (const one of state.blocks) Object.assign(one, { ph: 7, doses: 0, limed: false }); expect(blocks).toHaveLength(RULES[id].of); expect(billOf(state, job, blocks.length).cash).toBeLessThanOrEqual(250); }
 });
 it('is not a save with a wish that is there twice, three that are open, or one from tomorrow', () => {
   const state = newGame(3), one = { id: 'soil', since: 0, count: 0 }; expect(isRun(state)).toBe(true);
