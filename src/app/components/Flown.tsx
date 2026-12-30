@@ -2,7 +2,7 @@
 import type { ReactElement } from 'react';
 import { PLACES, seasonOf, yearOf, type Goal, type Place } from '@game/content';
 import { bestFlown, endsTheGoal, flownBy, isWorthFlying, keptOf, takesOf, waitingCosts } from '@game/box';
-import { canPrepare } from '@game/disaster';
+import { canPrepare, savedBy } from '@game/disaster';
 import type { Block, Box, Danger, GameState, Winter } from '@game/state';
 import { canHunt, HUNT_LABOUR } from '@game/step';
 import { huntsOf } from '@game/stories';
@@ -142,19 +142,12 @@ export function AfterFire({ game, state, done }: Props & { readonly done: () => 
     <Sheet title={FIRE.title} name="fire">
       <Picture name="sky-evening" place={state.place} className="sky" />
       <Says who={FIRE.who} line={FIRE.said} still={game.calm} />
-      <p>{FIRE.told} {struck.ready && saved > 0 ? filled(FIRE.strip, { blocks: count(hit, 'block'), saved }) : filled(FIRE.none, { blocks: count(hit, 'block') })}</p>
+      <p>{[FIRE.told, hit === 0 ? FIRE.bare : filled(FIRE.hit, { blocks: count(hit, 'block') }), struck.ready && saved > 0 ? filled(FIRE.strip, { saved }) : ''].join(' ').trim()}</p>
       <p>{filled(FIRE.bill, { money: dollars(rules.bill[struck.ready ? 1 : 0]) })}</p>
       {hit > 0 && <p className="goal">{FIRE.next}</p>}
       <button type="button" className="go whole" data-testid="goon" onClick={done}>{FIRE.button}</button>
     </Sheet>
   );
-}
-/** How many blocks a strip kept the fire from, or would have. Only as many trees as stand there can burn. */
-function savedBy({ place, blocks, danger }: GameState): number {
-  const rules = (PLACES[place] as Place).danger, struck = danger?.struck ?? null;
-  if (rules === null || struck === null) return 0;
-  const [open, less] = rules.blocks, near = rules.edge.flat().filter((id) => blocks[id]?.tree != null || struck.blocks.includes(id)).length;
-  return struck.ready ? Math.max(0, Math.min(open, near) - struck.blocks.length) : Math.max(0, struck.blocks.length - less);
 }
 /** What is said of a scorched block, on its card and in the list. */
 export function scorchedWords({ danger, season }: Pick<GameState, 'danger' | 'season'>, { barren, tended }: Pick<Block, 'barren' | 'tended'>): readonly string[] {

@@ -27,6 +27,8 @@ async function at(run: GameState): Promise<{ game: Game; state: GameState }> {
   return { game, state: game.state as GameState };
 }
 const flights = ({ box }: GameState): number => (box?.winters ?? []).reduce((all, one) => all + one.flights, 0), asked = (s: GameState): boolean => s.phase === 'box' && (s.box?.kg ?? 0) > 1;
+/** As if a fire had come in that year. */
+function after({ danger }: GameState, near: number, ready: boolean, year: number): void { if (danger !== null) Object.assign(danger, { outlook: null, ready, struck: { year, outlook: 1, ready, near, blocks: Array.from({ length: Math.min(near, ready ? 3 : 10) }, (_, id) => id) } }); }
 const sheet = (): HTMLElement => screen.getByRole('dialog');
 
 it('names on both buttons of the box what the rules then do', async () => {
@@ -77,8 +79,20 @@ it('has nothing of a forest where none is near, nor before there is a forecast',
 });
 it('tells of the fire first, on a page without a joke, and only then of the season', async () => {
   const { state } = await at(south((s) => s.phase === 'evening' && s.danger?.struck?.year === yearOf(s.season) && s.season % 4 === 1 && !s.danger.struck.ready)), hit = state.danger?.struck?.blocks.length ?? 0;
-  expect(sheet()).toHaveTextContent('Everybody is well, on two legs and on four.'); expect(sheet()).toHaveTextContent(filled(WORDS.FIRE.none, { blocks: hit === 1 ? '1 block' : `${hit} blocks` })); expect(sheet()).toHaveTextContent('Repairs cost $8,000.'); expect(screen.queryByTestId('cards')).toBeNull();
+  expect(sheet()).toHaveTextContent('Everybody is well, on two legs and on four.'); expect(sheet()).toHaveTextContent(filled(WORDS.FIRE.hit, { blocks: hit === 1 ? '1 block' : `${hit} blocks` })); expect(sheet()).toHaveTextContent('Repairs cost $8,000.'); expect(screen.queryByTestId('cards')).toBeNull();
   tap('goon'); expect(sheet()).toHaveTextContent(WORDS.TALE); expect(screen.getByTestId('card-0')).toBeVisible();
+});
+it.each([
+  [0, false, WORDS.FIRE.bare, null], [0, true, WORDS.FIRE.bare, null], [1, false, 'It scorched 1 block on the side of the van.', null], [3, true, 'It scorched 3 blocks on the side of the van.', null],
+  [4, true, 'It scorched 3 blocks on the side of the van.', 'The strip kept it from 1 more.'], [12, true, 'It scorched 3 blocks on the side of the van.', 'The strip kept it from 7 more.'], [12, false, 'It scorched 10 blocks on the side of the van.', null],
+] as const)('says on the evening of a fire with %d blocks of trees near it, strip %s, only what is so', async (near, ready, told, kept) => {
+  const run = south((s) => s.phase === 'evening' && s.season % 4 === 1 && yearOf(s.season) > 3); after(run, near, ready, yearOf(run.season)); await at(run);
+  expect(sheet()).toHaveTextContent(told); if (kept === null) expect(sheet()).not.toHaveTextContent('The strip kept'); else expect(sheet()).toHaveTextContent(kept);
+  if (near === 0) expect(sheet()).not.toHaveTextContent('A scorched block'); else expect(sheet()).toHaveTextContent(WORDS.FIRE.next);
+});
+it.each([[0, false, null], [3, true, null], [4, true, 'There was a strip, and it saved 1 block.'], [4, false, 'There was no strip. One would have saved 1 block.'], [12, false, 'There was no strip. One would have saved 7 blocks.']] as const)('says the same at the end, with %d and strip %s', async (near, ready, told) => {
+  const run = south((s) => s.phase === 'over' && s.ending !== 'won'); after(run, near, ready, 5); await at(run); tap('ground');
+  const knew = screen.getByTestId('knew-fire'); expect(knew).toHaveTextContent('The forecast in spring was dry: 1 in 8.'); if (told === null) expect(knew).not.toHaveTextContent(/strip/i); else expect(knew).toHaveTextContent(told);
 });
 it('says on a scorched block what tending does, and says so on the list too', async () => {
   const { state } = await at(south((s) => s.phase === 'work' && s.season % 4 === 2 && s.danger?.struck?.year === yearOf(s.season) && s.blocks.some(({ barren, tended }) => barren > 0 && !tended))), burnt = state.blocks.find(({ barren, tended }) => barren > 0 && !tended)?.id ?? 0;
