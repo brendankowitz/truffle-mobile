@@ -7,11 +7,12 @@ import { yearOf } from '@game/content';
 import { cropOf } from '@game/ground';
 import type { GameState } from '@game/state';
 import { canHunt } from '@game/step';
+import { KEY } from '@progress/profile';
 import { FLOWN } from '../../story/flown';
 import * as WORDS from '../../story/manjimup';
 import { adviceFor } from '../advice';
 import { App } from '../App';
-import { reach, stubMedia, store } from '../drive.testkit';
+import { reach, StageStub, stubMedia, store } from '../drive.testkit';
 import { Game } from '../Game';
 import { dollars, filled, huntWhen, kilos, starSoFar } from '../words';
 import { scorchedWords } from './Flown';
@@ -64,6 +65,15 @@ it('says why a box went by itself, and whether it flew', async () => {
   act(() => { game.do({ type: 'harvest', way: 'rake', block }); }); wait();
   const gone = state.box?.gone; expect(gone?.why).not.toBe('sent');
   const told = screen.getByTestId('gone'); expect(told).toHaveTextContent(gone?.why === 'goal' ? WORDS.BOX.alone.goal : WORDS.BOX.alone[gone?.why as 'labour']); expect(told).toHaveTextContent(gone?.flew === true ? 'have flown' : 'not worth a flight');
+});
+it.each([['the box that has flown', 'gone', (s: GameState): boolean => s.phase === 'box' && flights(s) === 0, 'send'], ['the strip', 'strip', (s: GameState): boolean => s.phase === 'work' && s.danger?.outlook === 2 && !s.danger.ready && s.season % 4 === 0, 'job-strip']] as const)('leaves nothing covered in the next orchard when another window saves over %s', async (_, shown, wanted, press) => {
+  const kept = store({ run: south(wanted) }), game = new Game(kept); render(<App game={game} />); fireEvent.click(await screen.findByTestId('continue')); wait(); tap(press); expect(screen.getByTestId(shown)).toBeVisible();
+  kept.text = store({ run: reach((s) => s.phase === 'work' && s.season === 12) }).text; act(() => { window.dispatchEvent(new StorageEvent('storage', { key: KEY })); }); expect([game.screen, game.boxGone, game.strip]).toEqual(['title', false, false]); wait();
+  fireEvent.click(await screen.findByTestId('continue')); wait(); expect(game.state?.place).toBe('gisborne'); expect(document.querySelector('.head')).not.toHaveAttribute('inert'); expect(screen.queryByTestId(shown)).toBeNull();
+});
+it('stays with the harvest while it asks: in the Kennel after a reload, and with the pictures of the hunt', async () => {
+  const run = south((s) => asked(s) && s.labour > 0), kept = store({ run }), game = new Game(kept); render(<App game={game} />); fireEvent.click(await screen.findByTestId('continue')); wait();
+  const { freeHunt } = StageStub.last; freeHunt.mockClear(); act(() => { game.sound('tap'); game.write('x'); }); tap('fill'); expect(freeHunt).not.toHaveBeenCalled(); expect([game.state?.phase, game.tab]).toEqual(['work', 'kennel']);
 });
 it('takes a harvest to its end only when asked twice', async () => {
   const { game, state } = await at(south((s) => s.phase === 'work' && s.crop !== null && (s.box?.kg ?? 0) > 0 && s.labour > 0)), { cash } = state;
