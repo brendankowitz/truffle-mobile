@@ -3,6 +3,7 @@ import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { newProfile, openRun } from '@progress/profile';
 import { awake, comes, ease, free, lead, placesOf, press, tap, tapBlock } from './playing';
 import { at, goOn, kept, lay, morningOf, walk } from './saves';
+import { listen, serve } from './server';
 
 test('says so when the styles do not arrive though the game does, and can be tried again', async ({ page }) => {
   const failed = page.getByText('Could not load.');
@@ -14,6 +15,16 @@ test('says so when the styles do not arrive though the game does, and can be tri
   await press(page.getByRole('button', { name: 'Try again' }));
   await expect(page.getByTestId('start')).toBeInViewport();
   await expect(failed).toBeHidden();
+});
+for (const [how, why] of [['drop', 'the net fails'], ['gone', 'there is no such file']] as const) test(`opens after a start at which ${why} for the piece of the program that draws`, async ({ page }) => {
+  // The first piece is there, or nothing of the game could say what is wrong.
+  const site = await serve('dist'), later = /assets\/(?!index-)[^/]*\.js/, told = listen(page, later); site.lacks = { what: later, how };
+  try {
+    await page.goto(site.url); const again = page.getByRole('button', { name: 'Try again' }), start = page.getByTestId('start'); await expect(page.getByRole('heading', { name: 'The game could not start' })).toBeVisible(); site.lacks = null;
+    // The first try asks again from the same page, which not every browser does, and the second begins it anew.
+    await press(again); await expect(start.or(again)).toBeVisible({ timeout: 60_000 }); if (!await start.isVisible()) { const anew = page.waitForEvent('load'); await press(again); await anew; await expect(start.or(again)).toBeVisible({ timeout: 60_000 }); }
+    expect(await start.isVisible(), `Opened neither from the same page nor anew. The page: ${told.join('\n')}`).toBe(true);
+  } finally { site.close(); }
 });
 test('goes away once the game and its styles are there after all', async ({ page }) => {
   await page.goto('./');

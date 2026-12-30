@@ -8,9 +8,9 @@ import { answerOf, dig, fieldOf, goOn, lift, newEvening, seen, type Evening } fr
 import { newProfile, type Profile } from '@progress/profile';
 import { awake, placesOf, press, tap, tapBlock } from './playing';
 import { KEY } from './saves';
+import { listen, serve, TYPES } from './server';
 
 const FREE = Array.from({ length: 20 }, (_, at) => at), SEED = 5;
-const TYPES: Readonly<Record<string, string>> = { html: 'text/html', js: 'text/javascript', css: 'text/css', webp: 'image/webp', woff2: 'font/woff2', webmanifest: 'application/manifest+json' };
 const test = base.extend<object, { tried: string }>({
   // Built once for each worker, in a folder of its own.
   // eslint-disable-next-line no-empty-pattern -- Playwright asks for the braces.
@@ -23,10 +23,11 @@ const evening = async (page: Page): Promise<Evening> => { const now = (await kep
 const holes = (now: Evening): readonly number[] => seen(now).holes.map(({ at }) => at);
 /** Where a truffle still lies, by playing the field to its end. */
 const lies = (from: Evening): readonly number[] => { let now = from; while (!seen(now).over) now = seen(now).lifting !== null ? lift(now, false) : dig(now, FREE.find((at) => !holes(now).includes(at)) ?? 0); return (answerOf(now) ?? []).map(({ at }) => at).filter((at) => !holes(from).includes(at)); };
-async function open(page: Page, dir: string, large: boolean, begun = newEvening(SEED)): Promise<void> {
-  await page.route((url) => url.port === '4173', async (route) => { const name = new URL(route.request().url()).pathname.slice(1) || 'index.html'; try { await route.fulfill({ body: readFileSync(join(dir, name)), contentType: TYPES[name.split('.').at(-1) ?? ''] ?? 'application/octet-stream' }); } catch { await route.fulfill({ status: 404 }); } });
+/** From a folder, or from a server with an address. */
+async function open(page: Page, from: string, large: boolean, begun = newEvening(SEED)): Promise<void> {
+  const served = from.startsWith('http'); if (!served) await page.route((url) => url.port === '4173', async (route) => { const name = new URL(route.request().url()).pathname.slice(1) || 'index.html'; try { await route.fulfill({ body: readFileSync(join(from, name)), contentType: TYPES[name.split('.').at(-1) ?? ''] ?? 'application/octet-stream' }); } catch { await route.fulfill({ status: 404 }); } });
   const fresh = newProfile(), text = JSON.stringify({ ...fresh, settings: { ...fresh.settings, large, sound: false }, island: { evening: begun, best: 0, evenings: 0 } } satisfies Profile);
-  await page.addInitScript(([key, save]) => { if (localStorage.getItem(key) === null) localStorage.setItem(key, save); }, [KEY, text] as const); await page.goto('/');
+  await page.addInitScript(([key, save]) => { if (localStorage.getItem(key) === null) localStorage.setItem(key, save); }, [KEY, text] as const); await page.goto(served ? from : '/');
 }
 /** Taps the way there. Where nothing comes of it, says what the button says and what the page has written down. */
 const setOut = async (page: Page, told: readonly string[] = []): Promise<void> => {
@@ -56,12 +57,13 @@ for (const [width, height, large] of [[320, 568, true], [390, 844, false]] as co
   const x = width / 2, from = height - 40; await page.mouse.move(x, from); await page.mouse.down(); for (let up = 0; up < 330 && await pit.count() > 0; up += 6) { await page.mouse.move(x, from - up); await page.waitForTimeout(30); } await page.mouse.up(); await expect(pit).toHaveCount(0);
   await expect(page.getByTestId('yours')).toHaveText('1'); expect((await evening(page)).digs[0]?.at(-1)?.at).toBe(next);
 });
-test('says so when its piece of the program does not come, and opens once that can be had', async ({ page, tried }) => {
-  const told: string[] = []; page.on('console', (one) => { told.push(`${one.type()}: ${one.text()}`); }); page.on('pageerror', ({ message }) => { told.push(`error: ${message}`); }); page.on('load', () => { told.push('loaded'); }); page.on('request', (one) => { if (/island|Island/.test(one.url())) told.push(`asked: ${one.url()}`); }); page.on('requestfailed', (one) => { told.push(`failed: ${one.url()}`); }); page.on('response', (one) => { if (/island|Island/.test(one.url())) told.push(`answered: ${String(one.status())} ${one.url()}`); });
-  let down = true; await open(page, tried, false); await page.route(/assets\/island-.*\.js/, async (route) => { if (down) await route.abort(); else await route.fallback(); });
-  await tap(page, 'evening'); await expect(page.getByTestId('evening')).toContainText('Try again'); await expect(page.getByTestId('evening')).toContainText('did not come'); await expect(page.getByTestId('start')).toBeVisible();
-  // Trying again begins the page anew, as not every browser would ask for that piece a second time before. Only this tap can load the page.
-  down = false; const anew = page.waitForEvent('load'); await tap(page, 'evening'); await anew; await expect(page.getByTestId('evening')).toHaveText('An evening away', { timeout: 60_000 }); await setOut(page, told);
+for (const [how, why] of [['drop', 'the net fails'], ['gone', 'a new release has replaced it']] as const) test(`says so when its piece of the program does not come as ${why}, and opens once that can be had`, async ({ page, tried }) => {
+  const site = await serve(tried), told = listen(page, /assets\/island-/); site.lacks = { what: /^assets\/island-.*\.js$/, how };
+  try {
+    await open(page, site.url, false); await tap(page, 'evening'); await expect(page.getByTestId('evening')).toContainText('Try again'); await expect(page.getByTestId('evening')).toContainText('did not come'); await expect(page.getByTestId('start')).toBeVisible();
+    // Trying again begins the page anew, as not every browser would ask for that piece a second time before. Only this tap can load the page.
+    site.lacks = null; const anew = page.waitForEvent('load'); await tap(page, 'evening'); await anew; await expect(page.getByTestId('evening')).toHaveText('An evening away', { timeout: 60_000 }); await setOut(page, told);
+  } finally { site.close(); }
 });
 for (const [field, large] of [[0, false], [0, true], [2, false], [2, true]] as const) test(`keeps a line of the bar free for the word that nothing is saved, ${field === 0 ? 'without' : 'with'} the puffins${large ? ', with large text' : ''}`, async ({ page, tried }) => {
   let now = newEvening(SEED); while (fieldOf(now) < field) now = seen(now).over ? goOn(now) : seen(now).lifting !== null ? lift(now, false) : dig(now, FREE.find((at) => !holes(now).includes(at)) ?? 0);
