@@ -10,6 +10,8 @@
 .baskets b { font: 900 calc(23px * var(--k)) / 1 Vollkorn, Georgia, serif; min-width: .6em; text-align: center; }
 .baskets small { color: var(--quiet); }
 .head.isle .when b { white-space: nowrap; }
+/* On the narrowest phones the title has the room of that word, which is still read aloud. The other basket has a face. */
+@media (max-width: 374px) { .head.isle .baskets span:first-child small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 .head.isle .face { width: 40px; height: 40px; }
 .head.isle .baskets span:has(.face) small { display: none; }
 .sheet.isle .baskets { justify-content: center; gap: 30px; }

@@ -73,3 +73,13 @@ test('is played to its end with keys alone, and shows its best', async ({ page, 
   const { island } = await kept(page); expect(island).toMatchObject({ evening: null, evenings: 1 }); expect(island.best).toBeGreaterThan(5);
   await expect(page.getByRole('dialog')).toContainText('Your evening'); await expect(page.getByRole('dialog')).toContainText(`Your best: ${String(island.best)} of 9`);
 });
+test('keeps the title of a field off the baskets with large text on a narrow phone, in every field, also once that is done', async ({ page, tried }) => {
+  await page.setViewportSize({ width: 320, height: 568 }); await open(page, tried, true); await arrive(page);
+  /** How far the ink of the title and the line below it ends before the baskets, at the narrowest of these widths. */
+  const room = async (): Promise<number> => { const gaps: number[] = []; for (const width of [390, 375, 360, 320]) { await page.setViewportSize({ width, height: 568 }); gaps.push(await page.evaluate(() => { const ink = document.createRange(); ink.selectNodeContents(document.querySelector('.head .when') as Element); return (document.querySelector('.head .baskets')?.getBoundingClientRect().left ?? 0) - Math.max(...[...ink.getClientRects()].map(({ right }) => right)); })); } return Math.min(...gaps); };
+  for (let field = 1; field <= 3; field += 1) {
+    await tap(page, 'read'); await expect(page.locator('.head .when b')).toHaveText(`Field ${String(field)} of 3`); await awake(page); expect(await room(), `field ${String(field)}`).toBeGreaterThan(3);
+    while (await page.getByTestId('next').count() === 0) { const now = await evening(page), at = FREE.find((one) => !holes(now).includes(one) && !lies(now).includes(one)) ?? 0; await page.getByTestId(`patch-${String(at)}`).focus(); await page.keyboard.press('Enter'); await tap(page, 'dig'); await tap(page, 'dig'); }
+    await expect(page.locator('.head .when small')).toHaveText('This field is done'); expect(await room(), `field ${String(field)}, done`).toBeGreaterThan(3); await tap(page, 'next');
+  }
+});
