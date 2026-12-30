@@ -46,6 +46,13 @@ function runPipes(state: GameState): void {
   water.watered = [...water.watered, ...others].slice(0, reachOf(water));
   water.straw = water.straw.filter((id) => !water.watered.includes(id));
 }
+/** Where trees have been cleared, nothing is watered and no straw counts. In summer the water that is left over goes to the next block at once, for no labour, as the pipes are open. */
+export function leaveBare(state: GameState): void {
+  const { water, season } = state, stands = (id: number): boolean => state.blocks[id]?.tree != null;
+  if (water === null) return;
+  water.watered = water.watered.filter(stands); water.straw = water.straw.filter(stands);
+  if (season % 4 === 1) runPipes(state);
+}
 /** What it takes to open the pipes to so many blocks. */
 export const pipeLabour = (blocks: number): number => Math.ceil(blocks / WATER.pipes);
 /** A new summer: the pipes are opened, before anything else is done. */
@@ -98,7 +105,7 @@ export function closeWater(state: GameState): void {
   if (water === null) return;
   if (season % 4 !== 1) { if (water.pond && (sky === 'wet' || sky === 'storm')) water.full = true; return; }
   const { outlook, bid: offered, tanker, watered, straw } = water, trees = state.blocks.filter(({ tree }) => tree !== null);
-  water.summers.push({ year: yearOf(season), outlook, low: isLow(water), offer: offered?.offer ?? null, asked: offered?.lots ?? 0, lots: water.lots, tanker, pond: water.full, dry: sky === 'dry', watered: watered.filter((id) => state.blocks[id]?.tree != null).length, straw: straw.filter((id) => state.blocks[id]?.tree != null).length, thirsty: trees.filter(({ thirsty }) => thirsty).length });
+  water.summers.push({ year: yearOf(season), outlook, low: isLow(water), offer: offered?.offer ?? null, asked: offered?.lots ?? 0, lots: water.lots, tanker, pond: water.full, dry: sky === 'dry', watered: watered.length, straw: straw.length, thirsty: trees.filter(({ thirsty }) => thirsty).length });
   water.dry = sky === 'dry' ? water.dry + 1 : 0; water.full = false;
 }
 /** Whether last summer left a block dry, where water is bought. It is to be seen until the next spring. */
