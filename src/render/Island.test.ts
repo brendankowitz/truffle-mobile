@@ -6,14 +6,14 @@ import { Island, type Sight } from './Island';
 import { blockAt } from './layout';
 import { pictures } from './store';
 
-let refused = '';
+let refused = '', slow = '', comes = (): void => undefined;
 class Picture {
   onload: () => void = () => undefined; onerror: (why: Error) => void = () => undefined; crossOrigin = ''; complete = false; width = 300; height = 200; #src = '';
   get src(): string { return this.#src; }
-  set src(url: string) { this.#src = url; queueMicrotask(() => { if (refused !== '' && url.includes(refused)) this.onerror(new Error('no net')); else this.onload(); }); }
+  set src(url: string) { this.#src = url; const done = (): void => { if (refused !== '' && url.includes(refused)) this.onerror(new Error('no net')); else this.onload(); }; if (slow !== '' && url.includes(slow)) comes = done; else queueMicrotask(done); }
 }
 vi.stubGlobal('Image', Picture);
-beforeEach(() => { refused = ''; Assets.reset(); pictures.clear(); });
+beforeEach(() => { refused = ''; slow = ''; Assets.reset(); pictures.clear(); });
 
 const ROOM = { w: 390, h: 844, top: 64, bottom: 200, near: true }, SEEN: Seen = { holes: [], rings: [], flies: [], puffins: null, left: 3, lifting: null, over: false };
 const sight = (part: Partial<Seen>, more: Partial<Sight> = {}): Sight => ({ seen: { ...SEEN, ...part }, gust: false, answer: null, chosen: null, focused: null, ...more });
@@ -96,5 +96,12 @@ it('gives back all its pictures when it closes, and what came when one of them c
   const island = await make(); expect(pictures.size).toBeGreaterThan(10);
   await island.close(); expect(pictures.size).toBe(0);
   refused = 'cabbage-gust'; await expect(Island.load('mudge')).rejects.toThrow();
-  expect(pictures.size).toBe(0);
+  await vi.waitFor(() => { expect(pictures.size).toBe(0); });
+});
+it('says at once that a picture could not be had, and gives back those that come later', async () => {
+  refused = 'cabbage-gust'; slow = 'cabbage-land'; await expect(Island.load('mudge')).rejects.toThrow('gust');
+  await vi.waitFor(() => { expect(pictures.size).toBe(1); }); comes(); await vi.waitFor(() => { expect(pictures.size).toBe(0); });
+  // Whoever tries again at once shares the picture that is still on its way, and keeps it.
+  await expect(Island.load('mudge')).rejects.toThrow('gust'); refused = ''; const again = Island.load('mudge'); comes(); const island = await again; await vi.waitFor(() => { expect(pictures.size).toBeGreaterThan(10); }); expect(wears(island, 'steam')).toBe(''); island.draw(sight({}), 0.1); expect(wears(island, 'steam')).toBe('cabbage-steam');
+  const { size } = pictures; await new Promise((done) => { setTimeout(done, 20); }); expect(pictures.size).toBe(size); await island.close(); expect(pictures.size).toBe(0);
 });

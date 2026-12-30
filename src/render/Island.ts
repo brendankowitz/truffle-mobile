@@ -54,11 +54,11 @@ export class Island {
   #time = 0; #shown = '';
   still = false;
 
-  /** Fetches the pictures. If one cannot be had, the others are given back. `who` lies beside the pot. */
+  /** Fetches the pictures. If one cannot be had, it says so at once, and gives back the others, also those that are still on their way. `who` lies beside the pot. */
   static async load(who: DogName): Promise<Island> {
-    const names = [...OWN, ...SHARED, `lie-${who}`], ends = await Promise.allSettled(names.map(async (name) => [name, await take(addressOf(name))] as const)), here = new Map(ends.flatMap((end) => (end.status === 'fulfilled' ? [end.value] : []))), failed = ends.find((end) => end.status === 'rejected');
-    if (failed !== undefined) { await give([...here.keys()].map(addressOf)); throw failed.reason; }
-    return new Island(here, who);
+    const coming = [...OWN, ...SHARED, `lie-${who}`].map((name) => ({ name, one: take(addressOf(name)) }));
+    try { return new Island(new Map(await Promise.all(coming.map(async ({ name, one }) => [name, await one] as const))), who); }
+    catch (error) { for (const { name, one } of coming) one.then(() => give([addressOf(name)])).catch(() => undefined); throw error; }
   }
   /** Goes for good, with its pictures. */
   async close(): Promise<void> { this.view.destroy({ children: true }); await give([...this.#textures.keys()].map(addressOf)); }
