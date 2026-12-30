@@ -8,7 +8,7 @@ import { readPh, yieldOf } from '@game/ground';
 import { NOTHING, type Carry } from '@game/newGame';
 import { isRun } from '@game/saved';
 import { NO_FARM } from '@game/farm';
-import { dig, goOn, ISLAND, lift, newEvening, NOWHERE, type Evening, type Island } from '@game/island';
+import { AWAY, dig, goOn, ISLAND, lift, newEvening, NOWHERE, type Evening, type Island, type Stop } from '@game/island';
 import { NO_VISITS, PUFFIN } from '@game/photo';
 import { NO_WISHES } from '@game/wishes';
 import { STARS, starsOf, type Star } from '@game/stars';
@@ -52,10 +52,10 @@ export const browserStore: ProfileStore = {
   write: (text) => { try { localStorage.setItem(KEY, text); return true; } catch { return false; } },
 };
 export const newProfile = (): Profile => ({ version: VERSION, settings: { sound: true, music: true, voices: true, patient: false, large: false, calm: false }, place: 'gisborne', runs: {}, feats: {}, stars: {}, photos: {}, pages: [], unread: [], note: '', orchards: 0, bestKg: 0, wins: 0, painted: false, carry: NOTHING, daily: null, island: NOWHERE });
-/** The place that must have been won once before another opens. */
-const AFTER: Readonly<Partial<Record<PlaceId, PlaceId>>> = { plenty: 'gisborne', canterbury: 'plenty', manjimup: 'canterbury' };
+/** The place that must have been won once before another opens, or the island. */
+const AFTER: Readonly<Partial<Record<Stop, PlaceId>>> = { plenty: 'gisborne', canterbury: 'plenty', manjimup: 'canterbury', [AWAY]: 'canterbury' };
 /** A run that has won opens it too, as it may go on for years before it is over and counted. */
-export function isOpen({ feats, runs }: Profile, place: PlaceId): boolean { const first = AFTER[place]; return first === undefined || (feats[first]?.wins ?? 0) > 0 || runs[first]?.won === true; }
+export function isOpen({ feats, runs }: Profile, place: Stop): boolean { const first = AFTER[place]; return first === undefined || (feats[first]?.wins ?? 0) > 0 || runs[first]?.won === true; }
 /** The run at the place that is open. */
 export const openRun = ({ place, runs }: Profile): GameState | null => runs[place] ?? null;
 /** Whether the sign at the gates is painted anew: once a truffle has been found at any place, and from then on for good. */

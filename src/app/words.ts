@@ -1,16 +1,18 @@
 /** How numbers and seasons are put. */
 import { bestOf } from '@game/box';
 import { canHunt } from '@game/step';
-import { GROUND, PLACE_IDS, PLACES, seasonOf, TREES, yearOf, type Goal, type Kind, type PlaceId, type Season } from '@game/content';
+import { GROUND, PLACE_IDS, PLACES, seasonOf, TREES, yearOf, type Goal, type PlaceId, type Season } from '@game/content';
 import { ageOf, isFound } from '@game/ground';
-import type { Moment } from '@game/photo';
+import { PUFFIN, type Moment } from '@game/photo';
 import { workedOn, type Star } from '@game/stars';
 import type { Block, Crop, GameState } from '@game/state';
 import { gastonsBlock, huntsOf } from '@game/stories';
 import { isParched } from '@game/water';
 import { limeOn } from '@render/layout';
+import { PUFFIN as PUFFIN_WORDS } from '../story/away';
 import { SOUTH } from '../story/apart';
-import { KIND_WORDS } from '../story/visits';
+import { KIND_WORDS, type KindWords } from '../story/visits';
+import type { Sitter } from './camera';
 import type { Work } from './works';
 export const dollars = (amount: number): string => `${amount < 0 ? '−' : ''}$${Math.abs(Math.round(amount)).toLocaleString('en-NZ')}`;
 /** Whether a weight that falls short of a goal would look as if it had reached it. */
@@ -138,5 +140,9 @@ export function starSoFar(state: GameState, star: Star): string {
   if (star === 'early') return `It is ${yearNameOf(state.season, state.place).replace(/^(?=prep|first)/, 'the ')}`;
   return `${workedOn(state)} of ${PLACES[state.place].stars.small} blocks so far`;
 }
+/** Puts a name or a number into a line. */
+export const fill = (line: string, by: Readonly<Record<string, string | number>>): string => line.replace(/\{([a-z]+)\}/g, (whole, key: string) => String(by[key] ?? whole));
+/** What is said of whoever can be photographed. */
+export const sitterWords = (kind: Sitter): KindWords => (kind === PUFFIN ? PUFFIN_WORDS : KIND_WORDS[kind]);
 /** All that can be seen of an animal in a moment, for whoever hears it and does not see it. */
-export const momentWords = (kind: Kind, { whole, facing, doing, wary }: Moment): string => [whole ? 'All of it in the frame' : 'Half out of the frame', facing ? 'Facing you' : 'Its back to you', ...doing ? [KIND_WORDS[kind].doing] : [], ...wary ? ['Looking up at you'] : []].map((one) => `${one}.`).join(' ');
+export const momentWords = (kind: Sitter, { whole, facing, doing, wary }: Moment): string => [whole ? 'All of it in the frame' : 'Half out of the frame', facing ? 'Facing you' : 'Its back to you', ...doing ? [sitterWords(kind).doing] : [], ...wary ? ['Looking up at you'] : []].map((one) => `${one}.`).join(' ');

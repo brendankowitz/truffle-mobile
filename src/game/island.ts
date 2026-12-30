@@ -1,5 +1,5 @@
 /** One evening on the island that smells of cabbage: three fields to be read, with Ferris digging beside you. No orchard has a part in it. */
-import { ACROSS, ALONG, BLOCKS } from './content';
+import { ACROSS, ALONG, BLOCKS, type PlaceId } from './content';
 import { createRng, mixSeed } from './rng';
 
 export const ISLAND = {
@@ -113,6 +113,10 @@ export function wonBy(evening: Evening): 'you' | 'level' | 'ferris' | null {
   return you > his ? 'you' : you < his || torn > 0 ? 'ferris' : 'level';
 }
 
+/** The island among the cards of the title, and in the names of its files. It is none of `PLACES`: nothing of an orchard is there. */
+export const AWAY = 'cabbage' as const;
+/** Whatever has a card on the title. */
+export type Stop = PlaceId | typeof AWAY;
 /** What is kept of the island. The page of the notebook and the picture of a puffin are for whoever has been there, and not for winning. */
 export interface Island { /** The evening that is on. */ readonly evening: Evening | null; /** The most truffles of one evening. */ readonly best: number; readonly evenings: number }
 export const NOWHERE: Island = { evening: null, best: 0, evenings: 0 };

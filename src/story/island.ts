@@ -1,15 +1,6 @@
-/** The words of the evening on the island that smells of cabbage. The rules are in `src/game/island.ts`, and what is said of a sign here has to be so there. Only the build with the island in it has them. */
+/** The words of the evening on the island that smells of cabbage. The rules are in `src/game/island.ts`, and what is said of a sign here has to be so there. They come with the evening itself: what is said of the island elsewhere is in `away.ts`. */
 import type { Hole, Side, wonBy } from '@game/island';
-import type { Page } from './almanac';
-import type { KindWords } from './visits';
 
-/** At the title. `failed` is said when its piece of the program could not be had, and `stuck` when it could not be had again and nothing can be saved. */
-export const GATE = { go: 'An evening away', failed: 'The evening away did not come', stuck: 'It may come only once this page is loaded again. What is not saved is lost then' } as const;
-/** On its card, among those of the places. */
-export const CARD = {
-  name: 'The Island That Smells of Cabbage', label: 'Tall tale', line: 'One evening, three fields, no use for a nose',
-  locked: 'Win in North Canterbury once to go there', best: 'Your best: {best} of 9',
-} as const;
 /** The one page before the first field. {name} is whoever lives at the orchard that is open, and Biscotti where nobody does. */
 export const ARRIVAL = [
   'This island is not on any map. Somebody here is boiling cabbage, in a pot the size of a shed, and nobody will say why.',
@@ -85,10 +76,6 @@ export const ENDS = {
 } as const satisfies Record<NonNullable<ReturnType<typeof wonBy>> | 'pieces', object>;
 /** Also said where the player has found all nine. */
 export const ALL = 'Nine of nine. The puffins are looking at you now.';
-/** Mags Hale's page on it, for whoever has been there, won or not, and what stands above it. */
-export const MAGS_FROM = 'In Mags’s notebook';
-export const MAGS = ['The island. I am not sure that I was ever there.', 'I had a very good nose in those days, and it was no use at all.', 'The unsolved bit: what were the birds looking at?'] as const;
-
 export const BUTTONS = { arrive: 'Look around', /** From the page of a field, and from the one behind the question mark. */ begin: 'To the field', back: 'Back to the field', dig: 'Dig here', /** On a patch with a hole, where it cannot be pressed. */ dug: 'Already dug', /** Past the second in which Ferris digs. */ skip: 'Skip', how: 'How to read the ground', next: 'On to the next field', end: 'See how it ended', again: 'Another evening', resume: 'Go on with the evening', leave: 'Back to the gates' } as const;
 export const TOP = { field: 'Field {field} of 3', done: 'This field is done', you: 'You', ferris: 'Ferris' } as const;
 /** What is left to the player on a field, and what is left in it. Once either is nothing the field is over, and `LEFT` says the rest. */
@@ -97,15 +84,8 @@ export const STILL = { digs: { one: '1 dig left', more: '{count} digs left' }, t
 export const CHOOSE = 'Tap a patch to see what is there.';
 /** Where the pictures could not be had. */
 export const MISSING = { said: 'The pictures of the island did not come.', todo: 'Try again.' } as const;
-
-/** For its picture in the Almanac. Nothing but this and the smell is true of the island. */
-export const PUFFIN: KindWords = {
-  name: 'Atlantic puffin', a: 'a puffin', doing: 'With grass for its burrow', on: 'ground',
-  fact: 'It nests in a burrow, most often on a grassy slope, and many line it with grass, twigs and feathers. It lays a single egg. In winter it lives far out on the open sea.',
-  source: { name: 'Hinterland Who’s Who, on the Atlantic puffin', url: 'https://www.hww.ca/wildlife/birds/atlantic-puffin/' },
-};
-export const SMELL: Page = {
-  title: 'Truffle and cabbage', text: ['Dimethyl sulphide gives cooked cabbage its smell. It is also in the scent of black truffle, and dogs and pigs can find truffles by it.'],
-  source: { name: 'University of Bristol, on dimethyl sulphide', url: 'https://www.chm.bris.ac.uk/motm/dimethylsulphide/dmsh.htm' },
-  game: 'The island is made up. So are its truffles, the rings and flies that speak for the patch next door, and the puffins that know.',
-};
+/** The bird that can be photographed at the end. No paper pays for it. */
+export const BIRD = {
+  there: 'A puffin has come down from the wall. You may take one picture of it.', take: 'Take the camera', once: 'Then it goes on its way',
+  best: 'No paper would believe it, so none pays for it. It is in your Almanac now.', less: 'No paper would believe it, so none pays for it. The one in your Almanac is as good or better, and stays there.', keep: 'Put it away',
+} as const;

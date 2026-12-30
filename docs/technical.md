@@ -133,7 +133,7 @@ Three checks guard the first layer. ESLint refuses imports from every other laye
 | `src/app/slips.ts`, `pull.ts` | What counts as a tap, and as a gentle pull |
 | `src/render/Stage.ts` | The one canvas |
 | `src/render/signs.ts` | Flies and the outline of a patch, for the orchard and the island |
-| `src/app/apart.ts` | The way to what nobody can come to yet. See "The island that smells of cabbage" |
+| `src/render/Island.ts`, `src/app/island` | The evening on the island: its picture, and how it is played |
 | `src/render/Orchard.ts`, `Morning.ts` | The two pictures it shows: the orchard, and the hunt |
 | `src/render/life.ts` | What moves over the orchard by itself, see "The living orchard" |
 | `src/render/art.ts`, `shelf.ts` | Which pictures are loaded, and when they go again |
@@ -466,17 +466,23 @@ Reading the dog is worth 7 to 14 points on average in the same rows. How the fie
 
 ### The island that smells of cabbage
 
-`src/game/island.ts` holds the rules of one evening: three fields, three truffles in each, six digs for you and six for Ferris. No orchard has a part in it, and nobody can go there yet. The plan is in `docs/plans/orchards.md`. Its words wait in `src/story/island.ts`, and `island.test.ts` beside them holds what they say of the signs against the rules.
+`src/game/island.ts` holds the rules of one evening: three fields, three truffles in each, six digs for you and six for Ferris. No orchard has a part in it. The plan is in `docs/plans/orchards.md`. Its words are in `src/story/island.ts`, and `island.test.ts` beside them holds what they say of the signs against the rules.
 
 `src/render/Island.ts` is the picture of it, and draws only what `seen` tells. It is no `Orchard`: it has its own pictures, and `Stage` puts it over the orchard as it does a hunt. Only the flies, the steam and the breath of whoever lies beside the pot move. Where nothing may move, every clue is still there.
 
 `src/app/island/Evening.ts` is how an evening is played: whose turn it is, what is chosen, the lift, and when it is kept. Ferris's dig is kept together with the player's, and shown a moment later: until then `seen` is asked to stop short of it, so neither the picture nor the baskets give it away, and leaving does not give the dig back. A truffle is torn where the Daily Hunt would call it so, by three jerks and not by a scratch. One thing can be had by leaving: the jerks are not kept, so whoever goes in the middle of a lift begins it anew. That only matters for an evening that ends level.
 
-The page around it is `View.tsx` in the same folder, and the title opens it through `openEvening` in `Game.ts`. `Lift.tsx` is the one of the hunt. The panel under the land says in words what is on the chosen patch and what the wind means for it, for everybody, and keeps its height while a field is on, so the land never moves under a thumb. Once the field is over it may grow, as nothing is to be tapped any more. The patches that its signs speak of are lit on the turf meanwhile (`spokenOf`). That goes by the signs alone, so it tells no more than the words do. For keys and screen readers the patches are one stop, with arrow keys from one to the next. `begin`, the page and what draws the island come in one piece of the program, which is fetched when somebody opens an evening. Where it does not come, the title says so and tries again, and from the second failure on the page begins anew: a browser may keep the failure, and a new release may have replaced the piece.
+The page around it is `View.tsx` in the same folder, and the button under its card opens it through `openEvening` in `Game.ts`. `Lift.tsx` is the one of the hunt. The panel under the land says in words what is on the chosen patch and what the wind means for it, for everybody, and keeps its height while a field is on, so the land never moves under a thumb. Once the field is over it may grow, as nothing is to be tapped any more. The patches that its signs speak of are lit on the turf meanwhile (`spokenOf`). That goes by the signs alone, so it tells no more than the words do. For keys and screen readers the patches are one stop, with arrow keys from one to the next. `begin`, the page and what draws the island come in one piece of the program, which is fetched when somebody opens an evening. Where it does not come within ten seconds, the title says so, and trying again begins the page anew: not every browser asks a second time for a piece that did not come, and a new release may have replaced it. Where nothing can be saved the page stays, as all that was played is in it alone, and the button says what loading it again would cost.
 
-**The game that is published has nothing of it** that a player could come upon: no picture, no sound and no word that is shown. `ISLAND=yes npm run dev`, or `build`, puts it in, by changing `src/app/apart.ts` on its way into the page. `tests/lint/apart.test.ts` builds the game both ways and searches it, also for every longer line of `src/story/island.ts`. `tests/e2e/island.spec.ts` makes such a build for itself and plays it. The names of fields are not searched for, as a save may hold an evening before anybody can have one.
+**Its card is the last in the row of the gates** (`AWAY` in `src/game/island.ts`). It opens by the rule of the orchards, `isOpen` in `profile.ts`: once North Canterbury was won, also in a run that still goes on. So an older save may find it open. It has no land behind it on the title, and the orchard before it stays there. What is said of the island outside of the evening, on the card and in the Almanac, is in `src/story/away.ts`, as the page needs it from the start.
 
-**The save knows it already** (`island` in the profile): the evening that is on, the most truffles of one evening, and how many were played. So the rules of the island are in the script that is published, and no word or picture of it is. No screen of the published game begins an evening there.
+**The puffin comes once an evening, at its end,** and sits for one picture. The camera is that of the orchards (`Lens` in `camera.ts` is what it asks of whoever holds it), with the same moments and marks. Where its pictures do not come, nobody hears of it. Nobody pays for the picture. It stands in the Almanac beside those of the animals, and does not count as one of the eight.
+
+**An evening that is done brings two things to the Almanac:** the page on the smell, and Mags's lines on the island in her notebook. Winning is not asked for. No run, purse or star changes, and `View.test.tsx` holds that.
+
+**What belongs to an evening is fetched apart,** like the pictures of a place: 30 pictures and the piece of the program with its style, 32 files of 0.4 MB. `tests/lint/apart.test.ts` builds the game and holds that list to a megabyte, and looks that none of it, nor a longer line of `src/story/island.ts`, is in what everybody fetches. The rules of the island are there, as the save needs them.
+
+**In the save** (`island` in the profile) are the evening that is on, the most truffles of one evening, and how many were played.
 
 - **An evening from a save is played over by the rules** (`eveningOf` in `profile.ts`). One that could not have gone like that is dropped alone: the best, the count, and every orchard stay.
 - **The puffin is a picture of no orchard** (`takenAway` in `photo.ts`). It is kept with the others as `puffin`, with `place: null` and no side of the land. No run holds it and no paper pays for it. The best one stays (`withPuffin`).
@@ -604,7 +610,7 @@ An orchard stands at a place: Gisborne, the Bay of Plenty, which opens after a w
 
 Which place is open belongs to the profile (`place`), and a run knows its own. The rules never ask what is open. The Almanac, the settings, the notebook, and the money, name and dog that a run leaves to the next are shared by all places.
 
-**The title** shows a card for each place, the last one played first (`Places.tsx`). The canvas itself lies behind the card in the middle: `Game` tells the stage where the opening is, and `fitOf` lays the whole land into it. While the row is swiped, the card shows a picture of what the canvas last showed, or the small one from `design/cards`, which `tools/cards.py` puts together. A locked place can be looked at, but its pictures are not loaded. At another place the pictures of the one before are freed. In Chromium the graphics card held about 18 MB of pictures on the title, 20 after six changes, and 26 at the most in between.
+**The title** shows a card for each place, the last one played first, and that of the island at the end (`Places.tsx`). The canvas itself lies behind the card in the middle: `Game` tells the stage where the opening is, and `fitOf` lays the whole land into it. While the row is swiped, the card shows a picture of what the canvas last showed, or the small one from `design/cards`, which `tools/cards.py` puts together. A locked place can be looked at, but its pictures are not loaded. At another place the pictures of the one before are freed. In Chromium the graphics card held about 18 MB of pictures on the title, 20 after six changes, and 26 at the most in between.
 
 **The Bay of Plenty** has rules of its own only in what stands there at the start and in its goal:
 
@@ -663,6 +669,7 @@ Its blocks look old until something is done for them: tending, a top-up of lime 
 - **Once the title is up**, it fetches the whole game but the recordings, three files at a time. It goes to work only when all of them are there and match their hashes.
 - **Each release has its own cache**, and a page gets files of one release only, `index.html` too. Otherwise an older game could meet a newer save. Only a recording that has changed and is not on the phone comes to an old window from the newer release. The net is asked only when the phone has lost a file or its storage has not answered for three seconds.
 - **The pictures of the Bay of Plenty and of North Canterbury** are in a list for each and a cache of their own, about 1.4 and 0.6 MB. Those of the Bay are fetched once its gate is open, which is the moment a run at Gisborne has won, or when somebody goes there before that is done. Its voices and its song come after them, and a new release brings those that have changed to whoever has them. It waits ten seconds at most for them, so that a request that hangs does not hold it up. Only the small picture on its card comes with the game. Without them its card says so and offers another try, and Gisborne never waits for them. Whoever was last there starts at Gisborne instead when no picture of the Bay has come for ten seconds, and the Bay follows when it can. North Canterbury goes the same way, after a win in the Bay. It has a song and no voices.
+- **What belongs to the island** is one more such list, 0.4 MB with its piece of the program. It is fetched once its card is open. After that an evening can be played without a net.
 - **The pictures of the wild animals** are listed apart in the same way, 44 files of 0.5 MB together. The page fetches the five of the animal that has come, and the worker then all of them, for every place, those of that animal before the others. So the next kind can come without a net. A new release brings those that have changed to whoever has any.
 - **A new release** is looked for at every start, and when the player comes back to a game that last looked an hour ago or more. It takes over when the game is closed everywhere, or when the player taps "A new version is ready" on the title. It never reloads a game being played.
 - **Old caches go** at a later start, once no other window or release wants them.
@@ -694,7 +701,8 @@ The pictures are modelled in Python, rendered with Blender and printed like a li
 | `wild.py`, `birds.py` | The wild animals, large, for the camera |
 | `backdrop.py` | What lies behind them, for each place |
 | `canterbury.py`, `farm.py` | North Canterbury, and what stands beside an orchard |
-| `manjimup.py`, `bush.py`, `island.py` | Places that the game does not have yet |
+| `island.py` | The Island That Smells of Cabbage: its land, sea, puffins and what is dug there |
+| `manjimup.py`, `bush.py` | A place that the game does not have yet |
 | `bay.py` | The Bay of Plenty: its land, hills and skies, and the old trees and ground |
 | `companions.py` | The five companions and the hired dog, Biscotti: for the hunt, and their portraits |
 | `living.py` | What moves over the orchard: the parts of the skies, clouds, small things in the air, and the companions on a walk |
@@ -712,7 +720,7 @@ The pictures are modelled in Python, rendered with Blender and printed like a li
 
 **Packing.** `pack.py` cuts the empty margins off land, trees, tiles and roots, because they cost memory on the graphics chip, and notes what it cut in `design/art/frames.json`. `src/render/art.ts` uses that to put each picture in its place. The 378 pictures in `design/art` are 10.7 MB. When each is loaded is under "Memory".
 
-**What is drawn for later stays out of the build.** 93 pictures in `design/art`, 2.0 MB, and two cards wait for places that nobody can come to yet. `src/render/urls.ts` leaves out their files, and `UNOPENED` in `vite.config.ts` their names in `frames.json`. The service worker fetches the whole build, so each of them would be fetched by every phone for nothing. `src/render/urls.test.ts` holds the two lists together, and looks for the names of such places in the source of the game. A name goes from both with the change that shows it.
+**What is drawn for later stays out of the build.** 63 pictures in `design/art`, 1.7 MB, and one card wait for places that nobody can come to yet. `src/render/urls.ts` leaves out their files, and `UNOPENED` in `vite.config.ts` their names in `frames.json`. The service worker fetches the whole build, so each of them would be fetched by every phone for nothing. `src/render/urls.test.ts` holds the two lists together, and looks for the names of such places in the source of the game. A name goes from both with the change that shows it.
 
 To bake them again:
 
@@ -738,6 +746,7 @@ Music and voices are recordings, MP3 files in `public/sound`. Each of them may b
 | `music-title` | The title, with the card of Gisborne in the middle, or of a place that is locked or has no song |
 | `music-plenty` | The title, with the card of the Bay of Plenty in the middle |
 | `music-canterbury` | The title, with the card of North Canterbury in the middle |
+| `music-cabbage` | The title, with the card of the island in the middle once it is open, and an evening there. There is no such file yet, and until then `music-title` plays |
 | `music-warm`, `music-cold` | The orchard in spring and summer, and in autumn and winter |
 | `music-hunt` | A morning with a dog or a pig, and a lesson |
 | `music-won` | The end of a run that was won. There is no such file yet |

@@ -15,32 +15,25 @@ const listSounds = (): Plugin => ({ name: 'list-sounds', transformIndexHtml: () 
 
 /** The places whose gate does not stand open from the first, and those that nobody can come to yet. A test holds this to the places there are. */
 export const LATER: readonly string[] = ['plenty', 'canterbury', 'manjimup'];
-/** What else is listed apart: the wild animals, whose pictures come with the first of them. */
-const APART: readonly string[] = [...LATER, 'wild'];
+/** What else is listed apart: the island, and the wild animals, whose pictures come with the first of them. */
+const APART: readonly string[] = [...LATER, 'cabbage', 'wild'];
+/** Of the wild ones, those that only the island has. */
+const ISLANDS = /^wild-(?:puffin-|back-cabbage$)/;
+/** Which of them a picture belongs to, if any. */
+function placeOf(name: string): string | undefined { const place = ISLANDS.test(name) ? 'cabbage' : /^[a-z]+(?=-)/.exec(name)?.[0]; return place !== undefined && APART.includes(place) ? place : undefined; }
 /** What the names of pictures begin with that wait for a place nobody can come to yet. `src/render/urls.ts` leaves the files out, and a test holds the two together. */
-export const UNOPENED: readonly string[] = ['manjimup', 'cabbage', 'face-sterling', 'icon-send', 'icon-fill', 'icon-mow', 'icon-forest', 'wild-parrot', 'wild-wren', 'wild-kangaroo', 'wild-quenda', 'wild-puffin', 'wild-back-manjimup', 'wild-back-cabbage'];
-/** For trying out the island before it opens: `ISLAND=yes npm run dev`. It has to be asked for, so that nothing of it is in the game itself. */
-const ISLAND = process.env['ISLAND'] === 'yes';
-/** `ORCHARDS=all` opens the orchards, and leaves the island shut. */
-const ORCHARDS = process.env['ORCHARDS'] === 'all', ISLES: readonly string[] = ['cabbage', 'wild-puffin', 'wild-back-cabbage'];
-const waits = (begins: string): boolean => (ISLES.includes(begins) ? !(ISLAND && begins === 'cabbage') : !ORCHARDS);
-const openIsland = (): Plugin => ({ name: 'open-island', enforce: 'pre', transform: (code, id) => {
-  if (!ISLAND || !/src\/app\/apart\.ts$/.test(id)) return null;
-  const open = code.replace(/(ISLAND: .* = )null;/, "$1() => import('./island/index');");
-  if (open === code) throw new Error('The way to the island is not where it was');
-  return open;
-} });
+export const UNOPENED: readonly string[] = ['manjimup', 'face-sterling', 'icon-send', 'icon-fill', 'icon-mow', 'icon-forest', 'wild-parrot', 'wild-wren', 'wild-kangaroo', 'wild-quenda', 'wild-back-manjimup'];
 /** The page knows a picture by its frame too, so those go as well. */
 const leaveOut = (): Plugin => ({ name: 'leave-out', enforce: 'pre', transform: (code, id) => {
-  if (!id.endsWith('design/art/frames.json')) return null;
-  return JSON.stringify(Object.fromEntries(Object.entries(JSON.parse(code) as Record<string, unknown>).filter(([name]) => !UNOPENED.some((begins) => waits(begins) && (name === begins || name.startsWith(`${begins}-`))))));
+  if (process.env['ORCHARDS'] === 'all' || !id.endsWith('design/art/frames.json')) return null;
+  return JSON.stringify(Object.fromEntries(Object.entries(JSON.parse(code) as Record<string, unknown>).filter(([name]) => !UNOPENED.some((begins) => name === begins || name.startsWith(`${begins}-`)))));
 } });
 /** For trying a place out before it opens: `ORCHARDS=all npm run dev`. It changes the list of places, their words, and which pictures are left out, in the source on its way into the page, so that nothing of it is in the game itself. */
 const openAll = (): Plugin => ({ name: 'open-all', enforce: 'pre', transform: (code, id) => {
   if (process.env['ORCHARDS'] !== 'all') return null;
   if (id.endsWith('src/story/apart.ts')) return "import { FLOWN } from './flown';\nimport * as WORDS from './manjimup';\nexport const SOUTH = { ...WORDS, FLOWN };";
   if (id.endsWith('src/render/urls.ts')) {
-    const drawn = code.replace(/, '!\.\.\/\.\.\/design\/(?:art|cards)\/([^']*?)(?:-\*)?\.webp'/g, (left, name: string) => (ISLES.includes(name) ? left : ''));
+    const drawn = code.replace(/, '!\.\.\/\.\.\/design\/(?:art|cards)\/[^']*'/g, '');
     if (drawn === code) throw new Error('The pictures that are left out are not where they were');
     return drawn;
   }
@@ -55,7 +48,12 @@ function listRelease(): Plugin {
     name: 'list-release', apply: 'build',
     writeBundle({ dir = 'dist' }, bundle) {
       // The pictures of a place that is not open from the first are listed apart, as not everybody fetches them.
-      const places: Record<string, Record<string, string>> = {}, apart = new Map(Object.values(bundle).flatMap((file) => { const place = file.type === 'asset' ? /design\/art\/([a-z]+)-/.exec(file.originalFileNames[0] ?? '')?.[1] : undefined; return place !== undefined && APART.includes(place) ? [[file.fileName, place] as const] : []; }));
+      const places: Record<string, Record<string, string>> = {}, apart = new Map<string, string>();
+      for (const file of Object.values(bundle)) {
+        if (file.type === 'asset') { const place = placeOf(/design\/art\/([^/]+)\.webp$/.exec(file.originalFileNames[0] ?? '')?.[1] ?? ''); if (place !== undefined) apart.set(file.fileName, place); }
+        // The evening on the island is a piece of the program that nobody else needs, with a style of its own.
+        else if (/src\/app\/island\/index\.ts$/.test(file.facadeModuleId ?? '')) for (const name of [file.fileName, ...file.viteMetadata?.importedCss ?? []]) apart.set(name, 'cabbage');
+      }
       const worker = join(dir, 'sw.js');
       const page = join(dir, 'index.html'), list = (): Record<string, string> => Object.fromEntries(readdirSync(dir, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile())
         .map((entry) => join(entry.parentPath, entry.name)).filter((path) => path !== worker && !path.startsWith(join(dir, 'sound') + sep)).sort()
@@ -74,7 +72,7 @@ function listRelease(): Plugin {
 export default defineConfig({
   // Relative, so that one build runs from a GitHub Pages folder, a local preview and an app's own files alike.
   base: './',
-  plugins: [openAll(), openIsland(), leaveOut(), react(), tsconfigPaths(), listSounds(), listRelease()],
+  plugins: [openAll(), leaveOut(), react(), tsconfigPaths(), listSounds(), listRelease()],
   build: {
     assetsInlineLimit: 0, chunkSizeWarningLimit: 700,
     // Otherwise each piece of the program is fetched ahead by a `<link>` too, and when one of the island had failed so, WebKit did not ask for it again, not even after a new load. The styles of a piece still come before it.

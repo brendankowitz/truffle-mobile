@@ -209,3 +209,9 @@ export async function lead(page: Page, spot: Spot): Promise<void> {
   await page.mouse.move(to.x, to.y, { steps: 4 });
   try { await expect(page.getByTestId('praise')).toBeVisible({ timeout: 40_000 }); } finally { await page.mouse.up(); }
 }
+/** Turns the row of the gates to its last card, one after the other. */
+export async function toIsland(page: Page): Promise<void> {
+  await expect(page.getByTestId('start')).toBeEnabled({ timeout: 30_000 }); await page.getByRole('radio', { checked: true }).focus();
+  for (const at of [1, 2, 3]) { await page.keyboard.press('ArrowRight'); await expect(page.getByRole('radio').nth(at)).toHaveAttribute('aria-checked', 'true'); }
+  await expect(page.getByTestId('place-cabbage')).toHaveAttribute('aria-checked', 'true');
+}

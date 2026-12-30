@@ -21,6 +21,8 @@ export const PAGES = {
   flock: { title: 'Lambs, not horses', text: ['At a truffle farm in Quercy, in France, horses kept the grass short until their weight pressed the ground too hard. Lambs do it now: they are far lighter.'], source: { name: 'Saint-Géry', url: 'https://www.saint-gery.com/en/des-animaux-en-symbiose/' }, game: 'Here they graze up to ten blocks each spring, and cost the roots a little. How much is ours.' },
   lee: { title: 'Out of the wind', text: ['Rows of trees at least three metres high shelter beehives, and let the bees fly even in strong wind.'], source: { name: 'EU CAP Network', url: 'https://eu-cap-network.ec.europa.eu/projects/practice-abstracts/ensuring-presence-trees-or-other-barriers-create-protection-against_en' }, game: 'Here they need two years. Then hives bring a quarter more, and storms cost half. Those amounts are ours.' },
   ugly: { title: 'The most personality', text: ['A truffle with a nose, two chins and a look of Trevor. We made it up, and the chef with it.'], game: 'Here it was filmed for an evening, and has more friends than you.' },
+  /** Nothing in a run brings it: it comes with the first evening on the island. */
+  smell: { title: 'Truffle and cabbage', text: ['Dimethyl sulphide gives cooked cabbage its smell. It is also in the scent of black truffle, and in a study dogs and pigs could detect it.'], source: { name: 'University of Bristol, on dimethyl sulphide', url: 'https://www.chm.bris.ac.uk/motm/dimethylsulphide/dmsh.htm' }, game: 'The island is made up. So are its truffles, the rings and flies that speak for the patch next door, and the puffins that know.' },
   ...SOUTH,
 } as const satisfies Record<string, Page>;
 export type PageId = keyof typeof PAGES;
