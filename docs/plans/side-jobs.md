@@ -515,32 +515,38 @@ The table was reckoned before they were built, with somewhat other amounts and w
 
 ## Wishes
 
-Somebody wants something small. **Two are open at a time,** so that one is always nearly done. **One new wish comes each spring,** so about one a year is granted.
+**Built,** with fifteen instead of twelve. The rules as they are now are in the [technical notes](../technical.md#the-wishes).
+
+Somebody wants something small. **Two are open at a time,** and a run begins with two. **Each spring brings a new one, if there is room.** Each comes once in a run.
 
 | Who | Wish | Thanks |
 |---|---|---|
-| Dr Pip | Test the soil of three blocks in one year | She tells you the soil of a fourth |
-| Dr Pip | Know the roots of four blocks | The mating types of two more |
-| Dr Pip | A picture of a bird for the laboratory wall | $50 |
-| Ms Okafor | A year without a new loan | A season without interest |
+| Dr Pip | Test the soil of three blocks in one year | The soil of a fourth, for nothing |
+| Dr Pip | Test the roots of two blocks in one year | The mating types of two more |
+| Dr Pip | A picture of any bird, for the laboratory wall | $50 |
+| Ms Okafor | A year without a new loan | Next summer's weather. Reputation up if that is known already, and always in North Canterbury |
 | Ms Okafor | $5,000 in the bank at the end of a winter | Reputation up |
-| Trevor | Lime for five blocks in one season | His next load at half price |
+| Trevor | Lime for five blocks in one season | His next lime at half price |
+| Trevor | Work in town in two seasons of one year | Reputation up |
 | Trevor | A jar of honey, if you have hives | $50, and he admits that he was wrong once |
+| Ferris | Hazel and oak in the ground at the same time | The mating types of one block of each |
 | Ferris | Search the block that he has named | If he was right, reputation up. If not, he says so |
 | Ferris | A truffle of the best grade, only to smell | $50 |
-| Your companion | Play in four seasons of one year | It trusts you more |
-| Mags's notebook | A winter without the rake | The next page |
-| Mags's notebook | A truffle from three different blocks in one winter | The next page |
+| Your companion | Play in three seasons of one year | It trusts you more |
+| Mags's notebook | Test the soil of a block after liming it | A loose page |
+| Mags's notebook | A winter's hunts without the rake | A loose page |
+| Mags's notebook | Truffle from three blocks in one winter | A loose page |
 
 - **A wish never fails.** It has no end date, nobody is cross, and one that cannot be done any more is quietly replaced.
-- It never asks for something you do not have: honey only with hives, a picture only once there are visitors, truffles only once there is fruit.
+- It never asks for something you do not have: honey only with hives, truffles only once there is fruit.
 - No wish is good for nothing: each is something that a good grower does anyway, or a reason to look at something new. None asks to spend more than $250.
-- One line for both on the season's screen. A tap shows the two. Two taps a season at most.
-- In the simulation a wish is counted as $50 about once a year, not played out one by one. So thanks that are worth more than that, such as a season without interest, have to be measured when they are built. *It worked if:* players can name an open wish when asked what they are up to.
+- One small tag on the land. A tap shows the two. Two taps a season at most.
+- **What changed on the way.** The first two of a run are drawn from more, so that two orchards do not begin alike. That is what the three new ones are for. Ms Okafor brings a forecast instead of a season without interest.
+- *It worked if:* players can name an open wish when asked what they are up to. That still has to be tried with people.
 
 ## All of it together
 
-The farm, patient pictures, all events, and the wishes, with about the amounts above. Each figure is from 2,000 runs, over two sets of seeds:
+**This was the forecast, before the events and the wishes were built.** What came of it is in the [technical notes](../technical.md#balance). The farm, patient pictures, all events, and the wishes, each counted as $50 about once a year. Each figure is from 2,000 runs, over two sets of seeds:
 
 | | Learner, Gisborne: wins, Lifeline | Careful, Gisborne: wins, Lifeline | Learner, Bay: wins | Tester, Bay: wins |
 |---|---|---|---|---|
@@ -554,7 +560,8 @@ The farm, patient pictures, all events, and the wishes, with about the amounts a
 
 **Decided:** with everything built, the learner at Gisborne may win at most 7 points more than with an empty farm, and everybody else at most 3. The parts are built one after another and measured after each: stars and growing trees, the photograph, the stand with hives, sheep and shelter trees, the events, the wishes.
 
-- **It fits, on paper.** Events and wishes add about 1 point to the farm and the pictures. As built, the farm, the pictures and the events together take 6.4 of the learner's 7, and at most 2.4 of the 3 of the others ([measured](../technical.md#balance)). So little is left for the wishes.
+- **It fits, on paper.** Events and wishes add about 1 point to the farm and the pictures. As built, the farm, the pictures and the events together took 6.4 of the learner's 7, and at most 2.4 of the 3 of the others, set against an empty farm without events. So little was left for the wishes.
+- **As built, wishes included, it is tighter in the Bay than on paper.** Set against an empty farm with the same events, the learner there is up to 3.6 points up, where 3 were meant. That was accepted, and leaves no room there for more money.
 - **The careful player is the tight one here,** not the learner: 2.9 of 3, and in one of the two sets alone it was 3.3. If it goes over when it is built, make the wishes' thanks things to know instead of money first. After that, a little more upkeep at Gisborne.
 - With the first amounts the careful player was about 3.6 points up, which is over the limit.
 - The Lifeline all but disappears for whoever does everything. The people in this table do everything, every season, and do it well.
