@@ -116,6 +116,11 @@ it.each([['with fruit in the ground', 5, false, 'unharvested'], ['with nothing t
   expect(screen.getByTestId('winter')).toHaveTextContent(WORDS.AFTER.flights.none); expect(screen.getByTestId('winter')).not.toHaveTextContent('Dug'); expect(fine > 0).toBe(kg > 0);
   if (fine > 0) expect(screen.getByTestId('broken')).toHaveTextContent(filled(FLOWN.end.broken, { fine: dollars(fine) })); else expect(screen.queryByTestId('broken')).toBeNull();
 });
+it('says nothing of flights after a winter that had no fruit, unless a promise was broken in it', async () => {
+  const early = (s: GameState): boolean => s.phase === 'work' && s.season === 2; for (const kg of [0, 5]) {
+    const { state } = await at(idle(south(early), kg)); expect(state.ferris).toBeNull(); if (kg === 0) expect(screen.queryByTestId('winter')).toBeNull(); else { expect(screen.getByTestId('winter')).toHaveTextContent(WORDS.AFTER.flights.none); expect(screen.getByTestId('broken')).toBeVisible(); } cleanup();
+  }
+});
 it('says nothing of flights on the evening of another season, nor where nothing is flown', async () => {
   await at(south((s) => s.phase === 'evening' && s.season === 22)); expect(screen.queryByTestId('winter')).toBeNull(); cleanup();
   await at(reach((s) => s.phase === 'evening' && s.season === 23)); expect(screen.queryByTestId('winter')).toBeNull();
@@ -124,11 +129,12 @@ it('tells on every evening of a winter how often something flew, and the fine to
   const met = new Set<string>();
   for (let seed = 1; seed <= 12; seed += 1) for (const state of orchard(seed, 'manjimup')) {
     if (state.phase !== 'evening' || state.season % 4 !== 3) continue;
-    render(<AfterWinter state={state} />); const own = state.box?.winters.find(({ year }) => year === yearOf(state.season)), flew = own?.flights ?? 0, fine = fined(state), { none, one, more } = WORDS.AFTER.flights;
+    render(<AfterWinter state={state} />); if (state.ferris === null && fined(state) === 0) { expect(screen.queryByTestId('winter')).toBeNull(); expect(state.box?.winters.at(-1)?.year).not.toBe(yearOf(state.season)); met.add('no fruit'); cleanup(); continue; }
+    const own = state.box?.winters.find(({ year }) => year === yearOf(state.season)), flew = own?.flights ?? 0, fine = fined(state), { none, one, more } = WORDS.AFTER.flights;
     expect(screen.getByTestId('winter')).toHaveTextContent(filled(flew === 0 ? none : flew === 1 ? one : more, { count: flew, money: dollars(own?.money ?? 0) }));
     expect(screen.queryByTestId('broken')?.textContent ?? '').toBe(fine > 0 ? filled(FLOWN.end.broken, { fine: dollars(fine) }) : ''); met.add(`${own === undefined ? 'no morning' : flew === 0 ? 'no flight' : 'flown'}${fine > 0 ? ', fined' : ''}`); cleanup();
   }
-  expect([...met].sort()).toEqual(expect.arrayContaining(['flown', 'flown, fined', 'no flight', 'no morning']));
+  expect([...met].sort()).toEqual(expect.arrayContaining(['flown', 'flown, fined', 'no flight', 'no fruit']));
 });
 it('names the wrong truffle among what is sold beside the box, before and after', async () => {
   const run = south((s) => s.phase === 'work' && s.season % 4 === 3 && s.crop !== null && s.box !== null); Object.assign(run.crop ?? {}, { over: 0, unripe: 0, rival: 1.2 });

@@ -87,11 +87,12 @@ export function LastBox({ game, state, more }: Props & { readonly more: boolean 
   );
 }
 
-/** The evening of a winter: where all of it went. Only what is not nothing is named, and the parts make up what was dug. Without a morning there was no flight, and a promise is broken all the same. */
+/** The evening of a winter: where all of it went. Only what is not nothing is named, and the parts make up what was dug. Without a morning there was no flight, and a promise is broken all the same. Where there was neither fruit nor a promise there is nothing to say, and Ferris names a block only in a winter with fruit. */
 export function AfterWinter({ state }: { readonly state: GameState }): ReactElement | null {
   const winter = winterNow(state), gone = state.box?.gone ?? null;
   if (SOUTH === null || state.box === null) return null;
   const { AFTER } = SOUTH, { flights, money } = winter, fine = -(state.news.find(({ what }) => what === 'Short on the contract')?.amount ?? 0);
+  if (state.ferris === null && fine === 0) return null;
   // The parts are told as they are everywhere, and the sum is that of what is told.
   const all = ([[AFTER.flown, winter.flown], [AFTER.home, winter.home], [AFTER.lost, winter.lost], [AFTER.soft, winter.soft], [AFTER.beside, winter.beside]] as const).map(([line, kg]) => [line, Number(kilos(kg))] as const).filter(([, kg]) => kg > 0), parts = all.length === 0 ? [] : [[AFTER.dug, Math.round(all.reduce((sum, [, kg]) => sum + kg, 0) * 10) / 10] as const, ...all];
   return (
