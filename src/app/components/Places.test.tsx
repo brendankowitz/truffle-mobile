@@ -104,6 +104,9 @@ describe('the cards', () => {
       // Once it has stayed there, whatever moves it is the player again, also without a finger.
       act(() => { to(400); }); await vi.waitFor(() => { expect([game.card, row.scrollLeft, game.swiping]).toEqual(['canterbury', 400, false]); });
     });
+    it('counts as moving from the key on, before the row has begun to slide, and not for the card that it is at', async () => {
+      const { game } = await sliding(); fireEvent.click(card('gisborne')); expect(game.swiping).toBe(false); right(); expect([game.card, game.swiping]).toEqual(['gisborne', true]); await vi.waitFor(() => { expect([game.card, game.swiping]).toEqual(['plenty', false]); });
+    });
     it('gets there when the slide is never begun, or is given up on the way', async () => {
       const { game, row, to } = await sliding(); right(); await vi.waitFor(() => { expect([game.card, row.scrollLeft, game.swiping]).toEqual(['plenty', 200, false]); });
       fireEvent.click(card('canterbury')); act(() => { to(230); }); expect([game.card, game.swiping]).toEqual(['plenty', true]); await vi.waitFor(() => { expect([game.card, row.scrollLeft, game.swiping]).toEqual(['canterbury', 400, false]); });

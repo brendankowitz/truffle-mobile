@@ -61,6 +61,29 @@ describe('the way there and back', () => {
     act(() => { offline.again(); }); expect(again).toHaveBeenCalledOnce(); await act(async () => { come(await import('./index')); }); await waitFor(() => { expect(game.setsOut).toBe(false); });
     expect(game.screen).toBe('title'); expect(game.evening).toBeNull(); expect(screen.getByText('One moment', { selector: '.over *' })).toBeInTheDocument(); expect(screen.getByTestId('start').closest('[inert]')).not.toBeNull();
   });
+  it.each([['by swipe', false], ['by keys', true]] as const)('takes nobody there who has gone to another card while its piece was on the way, %s, and opens at once for the next tap', async (_, keys) => {
+    const game = new Game(store({ run: RUN, feats: WON })); render(<App game={game} />); await toCard(game);
+    let come: (piece: object) => void = () => undefined; net.slow = new Promise((yes) => { come = yes; }); tap('start'); expect(game.setsOut).toBe(true);
+    if (keys) fireEvent.keyDown(screen.getByTestId('place-cabbage'), { key: 'ArrowLeft' }); else act(() => { game.swipe(true); game.turnTo('canterbury'); game.swipe(false); });
+    expect(game.card).toBe('canterbury'); expect(screen.getByTestId('start')).toHaveTextContent('Open the gate'); await act(async () => { come(await import('./index')); }); await waitFor(() => { expect(game.setsOut).toBe(false); });
+    expect([game.screen, game.evening, game.card, game.evenings]).toEqual(['title', null, 'canterbury', 0]); act(() => { game.turnTo('cabbage'); }); expect(screen.getByTestId('start')).toHaveTextContent(/^To the island$/); expect(screen.getByTestId('start')).toBeEnabled(); tap('start'); await screen.findByTestId('arrive');
+  });
+  it('waits for a row of cards that still moves, and goes by the card at which it ends', async () => {
+    for (const ends of ['cabbage', 'canterbury'] as const) {
+      const game = new Game(store({ run: RUN, feats: WON })); render(<App game={game} />); await toCard(game); let come: (piece: object) => void = () => undefined; net.slow = new Promise((yes) => { come = yes; }); tap('start');
+      act(() => { game.swipe(true); }); await act(async () => { come(await import('./index')); await Promise.resolve(); }); expect([game.screen, game.setsOut]).toEqual(['title', true]);
+      act(() => { game.turnTo(ends); game.swipe(false); }); await waitFor(() => { expect(game.setsOut).toBe(false); }); expect(game.screen).toBe(ends === 'cabbage' ? 'evening' : 'title'); cleanup();
+    }
+  });
+  it('says so on its own card where its piece did not come while another one was looked at', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined); const game = new Game(store({ run: RUN, feats: WON })); render(<App game={game} />); await toCard(game); let fail = (): void => undefined; net.slow = new Promise((_, no) => { fail = () => { no(new Error('no net')); }; }); tap('start');
+    act(() => { game.turnTo('gisborne'); }); await act(async () => { fail(); await Promise.resolve(); }); await waitFor(() => { expect(game.setsOut).toBe(false); }); expect(screen.queryByText('The island did not come')).toBeNull(); act(() => { game.turnTo('cabbage'); }); expect(screen.getByTestId('start')).toHaveTextContent('Try againThe island did not come');
+  });
+  it('is not opened over what another window has saved while its piece was on the way', async () => {
+    const kept = store({ run: RUN, feats: WON }), game = new Game(kept); render(<App game={game} />); await toCard(game); let come: (piece: object) => void = () => undefined; net.slow = new Promise((yes) => { come = yes; }); tap('start');
+    const text = JSON.stringify({ ...kept.profile(), note: 'later' }); kept.text = text; act(() => { window.dispatchEvent(new StorageEvent('storage', { key: null, newValue: text })); }); await act(async () => { come(await import('./index')); }); await waitFor(() => { expect(game.setsOut).toBe(false); });
+    expect([game.screen, game.evening, game.card, game.profile.note]).toEqual(['title', null, 'gisborne', 'later']);
+  });
   it('says at the title that its piece of the program did not come, and has the page begin anew to try again', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined); const again = window.again = vi.fn(), game = new Game(store({ run: RUN, feats: WON })); render(<App game={game} />); await toCard(game);
     net.down = true; tap('start'); await waitFor(() => { expect(screen.getByTestId('start')).toHaveTextContent('Try againThe island did not come'); }); expect(screen.getByText('The island did not come', { selector: '[role=status]' })).toBeInTheDocument(); expect(game.screen).toBe('title'); expect(again).not.toHaveBeenCalled();

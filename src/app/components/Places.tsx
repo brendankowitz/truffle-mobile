@@ -61,8 +61,8 @@ export function Places({ game }: { readonly game: Game }): ReactElement {
     for (const one of [row, ...row.querySelectorAll('.scene')]) watch.observe(one);
     return () => { watch.disconnect(); window.clearTimeout(later.current); game.frame(null); game.swipe(false); };
   }, [game]); // eslint-disable-line react-hooks/exhaustive-deps -- What they ask is always the page as it is.
-  /** The row slides there, and the card is turned to on the way. With less movement it is there at once. */
-  const go = (place: Stop): void => { const row = strip.current; if (row === null) return; if (calm) arrive(place); else { going.current = place; row.scrollTo({ left: spot(place), behavior: 'smooth' }); rest(300); } };
+  /** The row slides there, and the card is turned to on the way. It counts as moving from the tap on, as nobody who has chosen another card is at this one any more. With less movement it is there at once. */
+  const go = (place: Stop): void => { const row = strip.current; if (row === null) return; if (calm) arrive(place); else { going.current = place; if (place !== now.current) game.swipe(true); row.scrollTo({ left: spot(place), behavior: 'smooth' }); rest(300); } };
   /** From here on the row goes where the finger or the wheel takes it. */
   const hold = (): void => { going.current = null; };
   /** The card nearest to the middle, from the moment that it is. Once the row has come to rest, the canvas is behind it again. */
