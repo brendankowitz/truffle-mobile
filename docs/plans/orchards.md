@@ -348,7 +348,11 @@ Flat-picked guitar with a fiddle behind it, brisk, as if there were a truck to m
 | A fire north of Perth in 2024 scorched mango, avocado and citrus. Growers expected years of recovery | [ABC](https://abc.gov.au/news/rural/2024-05-08/long-fire-recovery-gingin-orchards-after-bushfire/103814616) |
 | Lime, rain, the harvest months, the 8.7 tonnes flown out, the rot | [The sheet](#4-manjimup-western-australia-inspired) |
 
-**Not verified:** what a flight costs a grower; that a scorched truffle tree bears again after a year, or loses that much of its fungus; that a mown strip would save so many blocks. I found nothing on fire in a truffle orchard. "Game vs Real" must say that the fire's numbers are ours, and that real growers send within a day and do not wait for a week.
+**Not verified:** what a flight costs a grower; that a scorched truffle tree bears again after a year, or loses that much of its fungus; that a mown strip would save so many blocks. I found nothing on fire in a truffle orchard.
+
+**Opened again for the words,** which are in `src/story/manjimup.ts`: the rot, the labrador, the whispers, the 7 to 10 days, the 8.7 tonnes. The page of Cathay Cargo could not be opened, so its three per cent a day, the 24 hours and the truck stand in no words of the game. The trees after a fire go by [a project on orchards, mostly apple](https://www.horticulture.com.au/information-hub/our-projects/project-reports/as19002): those that only felt the heat had recovered by the second season. The labrador's 168 g and the whispers are from two reports, and neither says that both were the same truffle. One grower gives [pH 7.2 to 7.6](https://manjimuptruffles.com.au/trufferie-setup) as the aim, lower than the game's best.
+
+"Game vs Real" must say that the fire's numbers are ours, and that real growers send within a day and do not wait for a week.
 
 **The odds are ours too,** and far too high for a real farm. "Game vs Real" says that as well, so that nobody thinks every second orchard there burns.
 

@@ -5,7 +5,7 @@ import type { Person } from './people';
 import type { PlaceWords } from './places';
 import type { KindWords } from './visits';
 
-/** Told once the people of the other places have him as well. */
+/** New here. He goes into people.ts on the day that the place opens, as that file is in the published game. */
 export const STERLING = { name: 'Sterling Vance', job: 'Aurum Ground Holdings' } as const;
 
 export const PLACE: PlaceWords = {
