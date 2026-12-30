@@ -170,17 +170,20 @@ describe('a run', () => {
 
   it('is left alone by any command that the rules refuse', () => {
     const met = new Set<string>(), phases = new Set<Phase>(), rng = createRng(1);
+    // Written down once for all that is tried on the same state, as that is most of the work. The copy goes on to the next command for as long as it is still the same.
+    let before = '', trial: GameState | null = null;
     const tryOn = (seed: number, state: GameState, command: Command): void => {
       const why = refused(state, command);
       if (why === null) return;
       met.add(why);
-      const before = JSON.stringify(state), trial = JSON.parse(before) as GameState;
+      if (trial === null) { before = JSON.stringify(state); trial = JSON.parse(before) as GameState; }
       apply(trial, command);
-      expect(JSON.stringify(trial), `${why}: ${at(seed, state, command)}`).toBe(before);
+      const after = JSON.stringify(trial); if (after !== before) expect(after, `${why}: ${at(seed, state, command)}`).toBe(before);
     };
     const run = (seed: number, from?: GameState): GameState => {
       const seen = new Set<Phase>();
       let pressed = 0;
+      trial = null;
       return randomRun(seed, (state, command) => {
         phases.add(state.phase);
         tryOn(seed, state, command);
@@ -188,7 +191,7 @@ describe('a run', () => {
         if (!seen.has(state.phase) || pressed % 23 === 0) for (const make of Object.values(ANY)) tryOn(seed, state, make(rng));
         seen.add(state.phase);
         pressed += 1;
-        apply(state, command);
+        apply(state, command); trial = null;
       }, from);
     };
     for (const seed of SEEDS) {

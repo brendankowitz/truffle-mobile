@@ -1,7 +1,7 @@
 /** What the island says of its signs is so in its rules. */
 import { expect, it } from 'vitest';
 import { ACROSS, ALONG, BLOCKS } from '@game/content';
-import { answerOf, around, basketsOf, blown, buriedIn, canDig, dig, goOn, isDone, ISLAND, lift, newEvening, seen, sideOf, wonBy, type Evening, type Side } from '@game/island';
+import { answerOf, around, basketsOf, blown, buriedIn, dig, goOn, isDone, ISLAND, lift, newEvening, seen, sideOf, wonBy, type Evening, type Side } from '@game/island';
 import { CARD } from './away';
 import * as WORDS from './island';
 
@@ -12,8 +12,9 @@ function play(seed: number, pick: (evening: Evening, free: readonly number[]) =>
   let evening = newEvening(seed);
   for (let guard = 0; guard < 60; guard += 1) {
     look(evening); if (isDone(evening)) return evening;
-    if (seen(evening).over) { evening = goOn(evening); continue; }
-    const free = ALL.filter((at) => canDig(evening, at)); evening = lift(dig(evening, pick(evening, free) ?? free[0] ?? 0), torn);
+    const { over, holes } = seen(evening); if (over) { evening = goOn(evening); continue; }
+    // As `canDig` has it, which would play the field over again for each patch. A dig that the rules refuse changes nothing, and so would show.
+    const free = ALL.filter((at) => holes.every((hole) => hole.at !== at)), dug = dig(evening, pick(evening, free) ?? free[0] ?? 0); if (dug === evening) expect.fail('refused'); evening = lift(dug, torn);
   }
   return expect.fail('no end');
 }
