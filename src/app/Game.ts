@@ -589,12 +589,16 @@ export class Game {
   }
 
   // ---------------------------------------------------------------- an evening away
-  /** How often in a row that piece of the program could not be had. */
-  evenings = 0;
+  /** How often in a row that piece of the program could not be had, and whether it is on its way. */
+  evenings = 0; setsOut = false;
   /** As for the hunt of a day, not while the pictures of a place are on their way. */
+  get canSetOut(): boolean { return this.screen === 'title' && this.arrival !== 'coming' && !this.setsOut; }
   async openEvening(): Promise<void> {
-    const stage = this.#stage, free = (): boolean => this.screen === 'title' && this.arrival !== 'coming'; if (ISLAND === null || stage === null || !free()) return;
-    const piece = await ISLAND().catch((error: unknown) => { console.error(error); this.evenings += 1; this.#changed(); return null; }); if (piece === null) return;
+    const stage = this.#stage, free = (): boolean => this.canSetOut; if (ISLAND === null || stage === null || !free()) return;
+    this.setsOut = true; this.#changed();
+    // A request may hang for good, and then nothing would ever come of the tap.
+    let late = 0; const piece = await Promise.race([ISLAND(), new Promise<never>((_, no) => { late = window.setTimeout(() => { no(new Error('The evening away takes too long')); }, STUCK_MS); })]).catch((error: unknown) => { console.error(error); this.evenings += 1; return null; });
+    window.clearTimeout(late); this.setsOut = false; this.#changed(); if (piece === null) return;
     this.evenings = 0; const { begin, View } = piece, dog = this.profile.runs[this.ground]?.dog ?? null; if (!free()) return;
     this.evening = { View, on: begin({ stage, who: dog?.name ?? 'biscotti', name: dog?.called ?? HIRED, calm: () => this.calm, changed: () => { this.#changed(); }, sound: (cue) => { this.sound(cue); }, seed: freshSeed, kept: () => this.profile.island, keep: (island) => { this.profile = { ...this.profile, island }; if (this.#write()) this.#untouched = false; }, leave: () => { this.evening = null; stage.closeHunt(); this.title(); } }) };
     this.sound('card'); this.#go('evening');

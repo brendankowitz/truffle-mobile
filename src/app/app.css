@@ -50,10 +50,10 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 /* Paper, cut by hand: no corner is like the next. */
 .head, .dock, .sheet, .advice, .below { background: var(--paper); border: 2.5px solid var(--ink); }
 .go { min-height: 50px; padding: 7px 14px !important; border-radius: 9px 12px 10px 13px; background: var(--leaf) !important; color: var(--paper) !important; border: 2.5px solid var(--ink) !important; box-shadow: var(--lip); font-weight: 800 !important; font-size: calc(17px * var(--k)) !important; line-height: 1.1 !important; text-align: center !important; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
-.go:active:not(:disabled) { transform: translateY(3px); box-shadow: none; }
+.go:active:not(:disabled, .whole[aria-disabled=true]) { transform: translateY(3px); box-shadow: none; }
 .go.dim { background: var(--tan) !important; color: var(--ink) !important; }
 .go.hot { background: var(--clay) !important; color: var(--paper) !important; }
-.go:disabled { background: var(--tan) !important; color: #7a6d5b !important; border-color: #a3947a !important; box-shadow: none; }
+.go:disabled, .go.whole[aria-disabled=true] { background: var(--tan) !important; color: #7a6d5b !important; border-color: #a3947a !important; box-shadow: none; }
 .go.whole { width: 100%; }
 .go.slim { min-height: 44px; font-size: calc(15px * var(--k)) !important; }
 .link { min-width: 56px; min-height: 44px; font-weight: 700 !important; text-decoration: underline; text-underline-offset: 3px; text-align: right !important; }

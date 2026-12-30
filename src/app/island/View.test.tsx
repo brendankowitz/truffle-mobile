@@ -12,12 +12,12 @@ import { StageStub, store, stubMedia, type Kept } from '../drive.testkit';
 import { Game } from '../Game';
 
 vi.mock('@render/Stage', async () => ({ Stage: (await import('../drive.testkit')).StageStub }));
-const net = vi.hoisted(() => ({ down: false }));
-vi.mock('../apart', () => ({ ISLAND: () => (net.down ? Promise.reject(new Error('no net')) : import('./index')) }));
+const net = vi.hoisted(() => ({ down: false, slow: null as Promise<never> | null }));
+vi.mock('../apart', () => ({ ISLAND: () => net.slow ?? (net.down ? Promise.reject(new Error('no net')) : import('./index')) }));
 let clock = 0;
 const wait = (): void => { clock += 600; };
 const RUN = { ...newGame(5), season: 0, dog: newDog() };
-beforeEach(() => { stubMedia(); clock = 1000; net.down = false; vi.spyOn(performance, 'now').mockImplementation(() => clock); });
+beforeEach(() => { stubMedia(); clock = 1000; net.down = false; net.slow = null; vi.spyOn(performance, 'now').mockImplementation(() => clock); });
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 const stage = { openEvening: vi.fn<(place: object, who: string, still: boolean) => Promise<void>>(), drawEvening: vi.fn() };
@@ -53,6 +53,15 @@ describe('the way there and back', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined); const again = window.again = vi.fn(), game = new Game(store({ run: RUN })); render(<App game={game} />); await screen.findByTestId('evening');
     net.down = true; tap('evening'); await waitFor(() => { expect(screen.getByTestId('evening')).toHaveTextContent('Try againThe evening away did not come'); }); expect(screen.getByText('The evening away did not come', { selector: '[role=status]' })).toBeInTheDocument(); expect(game.screen).toBe('title'); expect(again).not.toHaveBeenCalled();
     tap('evening'); expect(again).toHaveBeenCalledExactlyOnceWith(false); expect(screen.getByTestId('evening')).toHaveTextContent(/^One moment$/); expect(screen.getByTestId('evening')).toBeDisabled(); expect(game.evenings).toBe(1);
+  });
+  it('does not take a tap on the way there while it could do nothing with it, and says that the evening is coming', async () => {
+    const game = new Game(store({ run: RUN })); render(<App game={game} />); const gate = await screen.findByTestId('evening'); expect(gate).toBeEnabled(); act(() => { game.arrival = 'coming'; game.write(''); }); expect(gate).toBeDisabled(); act(() => { game.arrival = 'here'; game.write('mine'); }); expect(gate).toBeEnabled();
+    let come = (): void => undefined; net.slow = new Promise((_, no) => { come = () => { no(new Error('no net')); }; }); vi.spyOn(console, 'error').mockImplementation(() => undefined); gate.focus(); tap('evening');
+    expect(gate).toHaveTextContent(/^One moment$/); expect(gate).toHaveAttribute('aria-disabled', 'true'); tap('evening'); expect(gate).toHaveFocus(); await act(async () => { come(); await Promise.resolve(); }); await waitFor(() => { expect(gate).toHaveTextContent('Try again'); }); expect(gate).not.toHaveAttribute('aria-disabled'); expect(gate).toHaveFocus(); expect(game.evenings).toBe(1);
+  });
+  it('gives the way there up after ten seconds without an answer, and can then be tried again', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined); const game = new Game(store({ run: RUN })); render(<App game={game} />); await screen.findByTestId('evening'); vi.useFakeTimers();
+    try { net.slow = new Promise(() => undefined); tap('evening'); await act(() => vi.advanceTimersByTimeAsync(9900)); expect(screen.getByTestId('evening')).toHaveTextContent('One moment'); await act(() => vi.advanceTimersByTimeAsync(200)); expect(screen.getByTestId('evening')).toHaveTextContent('Try againThe evening away did not come'); } finally { vi.useRealTimers(); }
   });
   it('never has the page begin anew where nothing can be saved, as all that was played is there alone, and says what that would cost', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined); const again = window.again = vi.fn(), kept = store({ run: RUN }), game = new Game(kept); render(<App game={game} />); await screen.findByTestId('evening'); kept.full = true; act(() => { game.write('mine'); }); expect(game.saves).toBe(false);
