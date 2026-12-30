@@ -46,7 +46,9 @@ export function Places({ game }: { readonly game: Game }): ReactElement {
   /** The card nearest to the middle. */
   const nearest = (row: HTMLElement): Stop => { const middle = row.scrollLeft + row.clientWidth / 2, off = (place: Stop): number => { const one = boxOf(place); return one === null ? Infinity : Math.abs(one.offsetLeft + one.offsetWidth / 2 - middle); }; return order.reduce((best, place) => (off(place) < off(best) ? place : best)); };
   /** Once the row has been still for so long. A browser may give up a slide on the way or never begin it, and whoever chose a card is to get it all the same. Otherwise it is the card that is seen, whatever another window has saved meanwhile. */
-  const rest = (ms: number): void => { window.clearTimeout(later.current); later.current = window.setTimeout(() => { const row = strip.current; if (row === null) return; const to = going.current ?? nearest(row); if (going.current !== null || Math.abs(row.scrollLeft - spot(to)) < 2) arrive(to); }, ms); };
+  const rest = (ms: number): void => { window.clearTimeout(later.current); later.current = window.setTimeout(() => { const row = strip.current; if (row === null) return; const to = going.current ?? nearest(row); if (Math.abs(row.scrollLeft - spot(to)) < 2) arrive(to); else if (going.current !== null) put(row, to); }, ms); };
+  /** At the card that was chosen, before the slide has brought it there. A slow Chromium still adds a slide that it had not begun, which throws the row a card too far. So the choice stands until the row has stayed there. */
+  const put = (row: HTMLElement, to: Stop): void => { row.scrollLeft = spot(to); if (Math.abs(row.scrollLeft - spot(to)) < 2) { follow(); rest(300); } else arrive(to); };
   // Another window has saved, and the card in the middle is the open place again. A row at rest goes there too, or it would show one place while the button begins in another. One on its way ends where the player has it go.
   useLayoutEffect(() => { if (now.current === card) return; if (game.swiping || going.current !== null) now.current = card; else arrive(card); }, [card]); // eslint-disable-line react-hooks/exhaustive-deps -- Only when the card is another one.
   // Where the cards stand when they come up, or change places because another window has played on.
@@ -55,7 +57,7 @@ export function Places({ game }: { readonly game: Game }): ReactElement {
     const row = strip.current;
     if (row === null || typeof ResizeObserver === 'undefined') return;
     // Its first report comes only with the next picture of the page, so a card can have been chosen before it.
-    const watch = new ResizeObserver(() => { arrive(going.current ?? now.current); });
+    const watch = new ResizeObserver(() => { if (going.current === null) arrive(now.current); else put(row, going.current); });
     for (const one of [row, ...row.querySelectorAll('.scene')]) watch.observe(one);
     return () => { watch.disconnect(); window.clearTimeout(later.current); game.frame(null); game.swipe(false); };
   }, [game]); // eslint-disable-line react-hooks/exhaustive-deps -- What they ask is always the page as it is.

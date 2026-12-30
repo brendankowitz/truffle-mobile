@@ -95,7 +95,14 @@ describe('the cards', () => {
     const right = (): void => { card('gisborne').focus(); fireEvent.keyDown(card('gisborne'), { key: 'ArrowRight' }); };
     it('goes there also when the page says of its sizes only then', async () => {
       const { game, row, slide, report } = await sliding(); right(); expect(slide).toHaveBeenCalledWith({ left: 200, behavior: 'smooth' }); expect(game.card).toBe('gisborne');
-      report(); expect([game.card, row.scrollLeft, game.swiping]).toEqual(['plenty', 200, false]);
+      report(); expect([game.card, row.scrollLeft]).toEqual(['plenty', 200]); await vi.waitFor(() => { expect(game.swiping).toBe(false); }); expect([game.card, row.scrollLeft]).toEqual(['plenty', 200]);
+    });
+    it.each([['once it has waited long enough', false], ['once the page has said of its sizes', true]] as const)('is not thrown a card too far by a slide that comes after the row was put there, %s', async (_, sizes) => {
+      const { game, row, report, to } = await sliding(); right(); if (sizes) report(); else await vi.waitFor(() => { expect(row.scrollLeft).toBe(200); });
+      // Chromium adds the way of the slide to where the row has been put meanwhile.
+      act(() => { to(400); }); await vi.waitFor(() => { expect([game.card, row.scrollLeft, game.swiping]).toEqual(['plenty', 200, false]); }); expect(card('plenty')).toHaveFocus();
+      // Once it has stayed there, whatever moves it is the player again, also without a finger.
+      act(() => { to(400); }); await vi.waitFor(() => { expect([game.card, row.scrollLeft, game.swiping]).toEqual(['canterbury', 400, false]); });
     });
     it('gets there when the slide is never begun, or is given up on the way', async () => {
       const { game, row, to } = await sliding(); right(); await vi.waitFor(() => { expect([game.card, row.scrollLeft, game.swiping]).toEqual(['plenty', 200, false]); });
