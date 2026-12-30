@@ -467,6 +467,343 @@ For whoever draws it. The look of the place is written down in `looks.md`, which
 
 If time is short: without the second tile, the trees in between and the closed box the rules can still be played.
 
+## Quercy, ready to build
+
+**In one sentence:** the trees have done their work, and now it is about whom you believe.
+
+**New to decide:** the rope is still up, and a buyer murmurs a price. Nod, or wait for the rope? The street says how much there is to buy today. The offer says what somebody who knows more than you is afraid of.
+
+**Already in the game:** trees that stand there, a good or bad year for the market, the grade of a basket, tending, a disaster that is foretold.
+
+| | Proposed |
+|---|---|
+| Label | Inspired |
+| Opens | After a win in Manjimup |
+| Years | Year 0 and seven more. The first sheet had one more |
+| Goal | 65 kg well sold in all, and the loan cleared. "Well sold" is a basket that went the way that brought more |
+| Start | $5,000 and a loan of $110,000. Twenty blocks of old oak, all of them bearing, and all of them tired |
+| Ground | pH 7.7 to 8.1. Nobody has to lime |
+| Great storm | None. The gale is this place's disaster |
+
+**The goal of the design is another one:** the top market price three times. I played that first. Whoever always waits for the rope then wins 97 of 100, and whoever reads the street and the offer 96. It rewards deafness. Kilograms well sold reward the reading.
+
+### The rope
+
+1. **Three market days a winter,** after every second morning and after the last. What was dug since the last one lies in the basket. It does not shrink, and there is nothing to pay for the way.
+2. **The street is a picture:** few baskets, some, or many. It is always true.
+3. **One buyer murmurs one price,** a low one or a high one. They know whether many buyers came today, and you do not. If many came, the offer is high in 72 of 100 cases. If few came, it is low in 72 of 100. Now and then somebody tries it on.
+4. **Nod,** and the basket is sold at that price. **Wait,** and it is sold at what the rope brings.
+5. **After the rope the game always says what it brought,** also to those who nodded. So one learns the street over the years, and sees each time whether the basket was well sold.
+
+There is no sum to do, no second question and no timer. The two hints together:
+
+| Street | A low offer | A high offer |
+|---|---|---|
+| Few baskets | Wait. The rope is better in 98 of 100 | Wait, 86 of 100 |
+| Some | Nod. The rope is better in 28 of 100 | Wait, 64 of 100 |
+| Many | Nod, 18 of 100 | Nod, 5 of 100 |
+
+**The high offer is the trap, and the joke of the place.** It looks like the one to take. But a buyer who offers much before the rope is afraid of what comes after it. Whoever nods to high offers and waits after low ones does worst of all, worse than a coin. So somebody has to say it once, on the second market day: Ferris, who is certain of the opposite, and Ms Okafor, who asks: "If it is only worth that, why the hurry?"
+
+### Trees that grow old
+
+Quercy and the Long Lease need the same new number: how **tired** a block is, from 0 to 85. A block that is 60 tired bears 40 of 100 of what it would. Tending slows it. Nothing else about it is new to the player, and it is no second decision here.
+
+| | A year, not tended | A year, tended |
+|---|---|---|
+| Quercy, whose oaks are past the worst | 1 more | None |
+| Long Lease, from a tree's 16th year on | 3 more | 2 more |
+
+**What it does in the Long Lease.** This is only a calculation with the crops by age, not the game: twenty blocks of hazel, ten years old, tended, over sixty years.
+
+| What is replaced | Kilograms a year, on average | In the worst year |
+|---|---|---|
+| Nothing | 67, and 19 in the last ten years | 19 |
+| One block a year, from the start | 79 | 62 |
+| One a year, once it is 20 tired | 85 | 50 |
+| Two a year, once it is 40 tired | 92 | 17 |
+| All at once, when they are 40 tired | 93 | 0 |
+
+So there is a real choice: a steady orchard, or a richer one with empty winters. I first let the tiring stop at 50. Then replacing trees brought next to nothing, and there was no choice. With oak the picture is the same, about a tenth higher. The Long Lease still has to be played in the rules before it is built. It also needs a job that takes old trees out, which the game does not have.
+
+### The gale
+
+It follows [the rules for all disasters](#disasters-as-one-system-middle). It is foretold in autumn and comes at the end of it, before the harvest. The code's fire is foretold in spring, so a disaster needs a season of its own.
+
+| | |
+|---|---|
+| Forecast, in autumn | *Calm* (1 in 50), *wind about* (1 in 8) or *gale warning* (2 in 5). They come in 50, 35 and 15 autumns of a hundred. Only from year 3 on, and never twice |
+| Preparation, in autumn | One labour and $800: prop the heavy limbs on the windward side, and take out dead wood. It lasts one winter |
+| Hit, at the end of autumn | Thirteen blocks on the windward side, with props three. The clearing up costs $9,000, with props $2,000. No roots are lost |
+| Mending | A block that was hit bears nothing this winter. If nobody tended it that year, nothing in the next either |
+
+- **45 in 100 runs meet a gale.**
+- **Not the oldest blocks any more, as the sheet had it.** The most tired trees bear least, so losing them hurt nobody, and never propping came out as good as propping.
+- **A winter with a gale** brings the careful player 15 kg with props and 10 without, against 16 before.
+
+### A year as it is played
+
+| Season | On the screen | The choice |
+|---|---|---|
+| Spring | Old oaks, and what a test says of the ground | Tests, or town |
+| Summer | Dry in one year of three. In July the omelette | Tending or town |
+| Autumn | A card at the top: "Wind: about. A gale before the harvest: 1 in 8." | Props, against a labour and $800 |
+| Winter | Five or so mornings, and three market days between them | Which block, and at the rope: nod or wait |
+
+There is truffle from the first winter on, about 15 kg each year. That is the difference from every place before: no waiting for trees. A careful player wins in year 4 or 5, a learner in year 6.
+
+**A market day,** year 2, in the words of the screen:
+
+> *Picture: a street with a few baskets, the rope up.*
+> **Few baskets today.** Yours holds 5.2 kg.
+> The buyer in the grey cap leans over. "Six hundred and fifty. Before the rope."
+> *Nod.* · *Wait for the rope.*
+
+And after it:
+
+> The rope drops. It brings $980 a kilogram. **Well sold:** 5.2 kg. 21 of 65.
+
+Or, for somebody who nodded: "The rope drops. It would have brought $980."
+
+### Who should win
+
+Played in a throw-away copy of the rules: 2,000 orchards each, over two sets of seeds, which can be off by about 2 points either way. The events and wishes that the game has today were in it. The learner hunts less well, neither tests nor tends, trains Mudge, props only at a gale warning, and goes by the street alone.
+
+| Player | Wins | Well sold | Cash less loan at the end |
+|---|---|---|---|
+| Careful: reads the street and the offer, props unless it is calm | 99.1% | 102 kg | $93,700 |
+| The same, with Mudge | 99.7% | 112 kg | $103,900 |
+| The same, reads only the street | 94.3% | 91 kg | $92,600 |
+| Nods to a low offer, waits after a high one, never looks at the street | 53.1% | 67 kg | $81,700 |
+| Always nods | 46.7% | 64 kg | $79,400 |
+| Tosses a coin | 45.4% | 64 kg | $81,600 |
+| Always waits | 40.8% | 62 kg | $83,300 |
+| Nods to a high offer, waits after a low one | 33.3% | 59 kg | $81,100 |
+| Careful, props every autumn | 99.2% | 102 kg | $92,300 |
+| Careful, never props | 99.0% | 101 kg | $90,500 |
+| Careful, does not tend | 96.9% | 91 kg | $83,000 |
+| Careful, no pipes | 99.4% | 99 kg | $94,500 |
+| Learner | 74.6% | 76 kg | $72,800 |
+| Learner who heeds the offer too from year 3 on | 87.3% | 82 kg | $73,300 |
+| Learner who tends | 89.3% | 85 kg | $81,600 |
+| Learner who never props | 70.2% | 74 kg | $69,500 |
+| Learner who always nods | 17.1% | 52 kg | $59,500 |
+| Learner who always waits | 13.7% | 50 kg | $62,300 |
+| Does nothing | 0% | 0 kg | −$19,700 |
+
+But for the last one, who always did, fewer than 1 in 200 needed the Lifeline.
+
+| With | Learner | Careful |
+|---|---|---|
+| Nothing more, first set of seeds | 75.3% | 98.8% |
+| Hives and sheep, and patient pictures | 78.3% | 98.9% |
+| Hives and shelter, and patient pictures | 76.3% | 99.4% |
+| Sheep and shelter, and patient pictures | 81.0% | 98.7% |
+| Wishes granted wherever it can be done | 76.1% | 99.1% |
+| Wishes, hives, sheep and pictures | 80.7% | 99.2% |
+
+The limit is 7 points for the learner and 3 for everybody else.
+
+**What it shows:**
+
+- **Reading beats both habits by more than 50 points of wins,** and by $10,000 to $14,000. For the learner it is about 60 points.
+- **The street is most of it.** The offer adds 5 points for the careful player and 13 for the learner. That is the right way round: the picture is learnt first, the buyer later.
+- **How much is luck:** the reader sells 81 of 100 baskets well, a coin 50. Over a run that is 102 kg, give or take 16. One bad market day never decides a run.
+- **Props pay when the odds say so:** $1,400 more than every autumn and $3,200 more than never. In wins it is the same for the careful player, and 4 points for the learner.
+
+**What I do not like about it:**
+
+- **The careful player nearly always wins.** In Manjimup it is 86.5%. A higher goal does not mend that without losing the learner: at 70 kg, with numbers close to these, the learner had 64% and the careful player still 99%. What is left for the careful player is the stars.
+- **Money is never short.** The loan slows the win and frightens nobody.
+- **Pipes are not worth their price here.** That may be true of old oaks. The shop should not praise them.
+
+**The trap from Manjimup again:** with ten blocks grazed a year and weaker roots, sheep brought the learner 13 points. So the flock grazes six blocks here, and the roots start at 50 to 70 with 5 points of room. Whoever changes that has to play the farm again.
+
+### Can a phone player see why they lost?
+
+- **At once:** after each rope the two prices stand side by side, and the basket is marked "well sold" or not.
+- **After the winter:** "Three market days, two well sold. 11 of 16 kg."
+- **At the end:** "What the ground knew" shows the market days by street: "Many baskets: you waited 6 times in 8. The rope was better once." That is the lesson in one line. For the gale it says what the forecast was, whether there were props, and how many blocks they saved or would have saved.
+
+### Events, people and words
+
+| Event | Label | What happens | Choice |
+|---|---|---|---|
+| The Whistle | True | The first market day. No price is written anywhere, and the sale begins [when the rope drops](https://bonjourterroir.fr/en/produits/truffe-noire-lalbenque/) | The design has "sell early, or hold out". That is every market day now, so the event only explains the first one |
+| The Giant Omelette | True | Every July the village [cooks one with truffle in it](https://www.culture.gouv.fr/fr/Media/Medias-creation-rapide/La-culture-de-la-truffe-noire-du-Quercy-a-Lalbenque.pdf) | Help to stir (one labour, good name), or bring your own fork (nothing, and a good evening) |
+| A Price for the Winter | Inspired | Sterling Vance offers one price for every basket of the coming winter: 85 of 100 of what the market is worth, rope or no rope | Take it, or show him the street |
+
+- **A Price for the Winter was played,** for the winter of year 4, on one set of seeds. It is a fair price and still a choice. Whoever always nods gains $1,700 and 3 points of wins. The learner gains nothing in money and loses 5 points, as fewer baskets are well sold. The careful player loses 1 point. A basket of his counts as well sold if the rope would have brought less. At 75 of 100 it was a bad deal for everybody.
+- **The omelette was not played.** It costs one labour in one summer.
+- **It is winter truffle in a July omelette,** so ours comes out of a jar, and the card says so. How the village really does it is not verified. Nobody is asked for a fresh one.
+- **Gaston** is at home here at last. He is retired and well fed, lies in the sun by the wall, and gives the baskets a mark by lifting his nose or not. He does not hunt.
+- **Ferris** stands behind the rope and is certain: "A high price is a high price. Shake his hand!" He is wrong, and the replay shows how often.
+- **Ms Okafor:** "Why does nobody write the price down?" And later: "Ah. Because then you would know it."
+- **Sterling Vance:** "You are paying for suspense. I sell sleep."
+- **On the evening of the gale nobody jokes.** Dr Pip: "Nobody was out in it. An oak that loses a limb is not a dead oak."
+- **Mags's page:** "Quercy. The trees were older than my mother and in a better mood. / I nodded at the first good price, for eight winters. / The unsolved bit: what did he know?"
+- **No accents are written out,** and no one is sly because they are French. The buyer is good at their work. The sheet's rule for names holds: the market has an invented one.
+
+### Six animals of the place
+
+Counts are sightings in the Lot that others confirmed on iNaturalist, all year and from December to March.
+
+| Animal | Seen there | What it does here |
+|---|---|---|
+| **[Jay](https://en.wikipedia.org/wiki/Eurasian_jay)** | [36](https://www.inaturalist.org/observations?place_id=30200&quality_grade=research&taxon_name=Garrulus%20glandarius), 4 in winter | Hides acorns for the winter, and so plants oaks. Pushes one into the grass and puts a leaf on it |
+| **[Red squirrel](https://en.wikipedia.org/wiki/Red_squirrel)** | [17](https://www.inaturalist.org/observations?place_id=30200&quality_grade=research&taxon_name=Sciurus%20vulgaris), 2 | Down one trunk, up the next |
+| **[Roe deer](https://en.wikipedia.org/wiki/Roe_deer)** | [62](https://www.inaturalist.org/observations?place_id=30200&quality_grade=research&taxon_name=Capreolus%20capreolus), 8 | Keeps to the wood by day and comes into the open at dusk. Stands at the edge of the mist |
+| **[Robin](https://en.wikipedia.org/wiki/European_robin)** | [58](https://www.inaturalist.org/observations?place_id=30200&quality_grade=research&taxon_name=Erithacus%20rubecula), 19 | Sings in winter too, and comes close where somebody digs. Lands beside the hole that the dog has made |
+| **[Little owl](https://en.wikipedia.org/wiki/Little_owl)** | [7](https://www.inaturalist.org/observations?place_id=30200&quality_grade=research&taxon_name=Athene%20noctua), 1 | Often sits in the open by day, and nests in walls and old buildings. Sits on the stone hut and bobs |
+| **[Ocellated lizard](https://en.wikipedia.org/wiki/Ocellated_lizard)** | [44](https://www.inaturalist.org/observations?place_id=30200&quality_grade=research&taxon_name=Timon%20lepidus), 7 | The largest lizard in France, with blue spots, and shy. It [likes to lie on dry stone walls](https://www.cirkwi.com/fr/point-interet/3794603-faune-du-causse). Shown from spring to autumn only |
+
+The jay and the squirrel were chosen before. The deer and the owl can be used again at the finale. That the owl bobs is not verified.
+
+### The song
+
+As in [the sheet](#6-quercy-france-inspired): guitar picking a slow mazurka, a fiddle, and a breath of cabrette. On a market day it thins out until only the guitar is left, and stops when the rope drops.
+
+### Facts, and what could be wrong
+
+| Fact | Source |
+|---|---|
+| Baskets stand there without a price. Before the rope drops the first buyers pick out their baskets, talk about the price with the sellers and agree on the sale, so that they can take the basket as soon as it falls. A basket is sold whole. Officially nobody knows the price | [French inventory of living heritage](https://www.culture.gouv.fr/fr/Media/Medias-creation-rapide/La-culture-de-la-truffe-noire-du-Quercy-a-Lalbenque.pdf), page 14 |
+| They "negotiate in hushed tones" while the sale is still suspended | [Bonjour Terroir](https://bonjourterroir.fr/en/produits/truffe-noire-lalbenque/) |
+| The rope is about fifty metres long and drops at half past two, on Tuesdays from December to March | Both pages. The second one also gives a quarter to three |
+| Between 50 and 150 sellers on most days | [France Today, 2019](https://francetoday.com/travel/travel-features/lalbenque-truffle-market-in-quercy/) |
+| The price follows the weather, the other markets, how much was found and the time of the season. It rises towards the holidays | The inventory |
+| Red and white checked cloths in the baskets. Small truffles often come from old trees, or from thirst | The inventory |
+| Trees bear after five to ten years, and for ten to twenty. About 300 tonnes a year in the Lot around 1900, about 3 now | The inventory |
+| Cutting a tree to the ground in March or November gives strong shoots and makes the roots young again. The wood should cover 40 to 60 of 100 of the ground. Without care the crop probably falls | [Forestry leaflet](https://ofme.org/documents/Sylvi/FicheTK_CRPF-LR_Sylviculture-truffiere.pdf) |
+| The storm of 24 January 2009 did its worst damage in the south-west of France, and much of it in the woods | [Wikipedia on Klaus](https://en.wikipedia.org/wiki/Cyclone_Klaus) |
+
+**So the murmur is real,** and not ours as I had feared. **Ours are** all the numbers: how many baskets, what they do to the price, how often a buyer tells the truth by their offer, and that you have only one buyer and one offer.
+
+**Not verified:** that a full street makes truffle cheaper on the same day. The inventory says it only of the whole supply. That buyers offer more when they are afraid of the rope is common sense, and no source says it. That a gale costs truffle oaks a winter's crop, or that props help. How fast a tree tires, by numbers. How long a tree that was cut to the ground needs until it bears again: the leaflet does not say. The page of the French parliament on the storm of 2009 was down for maintenance, so its line on early warning could not be read again.
+
+"Game vs Real" must say that the numbers of the rope and of the gale are ours, and that a gale in almost every second run is far too often.
+
+**Careful with:** the three registered marks and the invented name, as in [the sheet](#6-quercy-france-inspired). The pig is well fed and retired, and no page tells what became of working pigs. In real life the price is agreed between two people who will meet again next Tuesday. The game should not make a cheat of either.
+
+### What it changes in the code
+
+| Where | What | Size |
+|---|---|---|
+| `content.ts` | The place, a `STREET` and a `GALE` table, and a goal of kilograms well sold | Small |
+| `box.ts` | The basket is the box of Manjimup without loss and without a flight. New: opening a market day, and selling at the offer or at the rope | Middle |
+| `state.ts`, `profile.ts` | On the box: today's street and offer, kilograms well sold, the market days so far. On each block `tired`. A check in `isState`, a higher `VERSION`, and values for older saves | Small |
+| `step.ts` | A market day after every second morning and after the last. Blocks tire as winter ends | Small |
+| `ground.ts` | A tired block bears less | Small |
+| `disaster.ts` | A season for each disaster, and its own name and words. Now they are the fire's | Small |
+| `money.ts`, `stars.ts` | The goal, and stars for it | Small |
+| `events.ts` | The three events, and a winter at Sterling's price | Middle |
+| App and render | The market card in place of the box card, the forecast card, props, blocks after the gale, the evening page, the replay's market days | Middle |
+
+**The rope's price must not show before the choice,** not in a save that is shown, not in a label for a screen reader, and not by a sound. The day is drawn from the seed, the season and the number of the market day, and not by `roll(state)`. So a nod today changes nothing about next week.
+
+### The numbers to build
+
+These are the ones that were played. Change one, and the table under "Who should win" has to be measured again.
+
+```ts
+const QUERCY = {
+  // Year 0 and seven more.
+  years: 8, goal: { kind: 'sold', kg: 65 }, price: 0,
+  cash: 5_000, loan: 110_000,
+  ground: { ph: 7.9, spread: 0.2, water: 50 },
+  // `tired` is where the blocks start. `tires` is what a year adds: not tended, and tended.
+  tired: [50, 70], tires: [1, 0],
+  // Grown trees, with nothing left to wait for. `room` is how far above their first value the roots can grow.
+  found: { age: [25, 25], oaks: 1, doses: 0, room: 5, states: [
+    { of: 20, ph: [7.7, 8.1], roots: [50, 70], rival: [0, 0], side: [0, 15] },
+  ] },
+  weather: {
+    spring: [['fair', 0.6], ['wet', 0.95], ['storm', 1]],
+    summer: [['dry', 0.35], ['fair', 0.85], ['wet', 1]],
+    autumn: [['fair', 0.6], ['wet', 0.95], ['storm', 1]],
+    winter: [['still', 0.4], ['frost', 0.75], ['wet', 1]],
+  },
+  // No great storm: the gale is the disaster here.
+  storms: [],
+  // Blocks that the flock grazes in a year.
+  graze: 6,
+};
+const STREET = {
+  // A market day after so many mornings, and after the last.
+  every: 2,
+  // How often there are few baskets, some, and many.
+  baskets: [0.3, 0.4, 0.3],
+  // How often many buyers came, and how often the offer tells the truth about it.
+  buyers: 0.5, honest: 0.72,
+  // The offer when it is low and when it is high, as a share of the winter's price.
+  offer: [0.65, 0.85],
+  // What the rope brings, by baskets: with few buyers, and with many.
+  rope: [[0.85, 1.3], [0.45, 1.05], [0.35, 0.7]],
+  // And up to so much to either side, evenly.
+  noise: 0.25,
+  // Sterling Vance's price for a whole winter.
+  winter: 0.85,
+};
+const GALE = {
+  season: 'autumn',
+  // Calm, wind about, gale warning: how likely each is, and how likely a gale is then.
+  outlook: [0.5, 0.35, 0.15], odds: [0.02, 0.125, 0.4],
+  from: 3, most: 1,
+  prepare: { labour: 1, cost: 800 },
+  // Without props, and with them.
+  blocks: [13, 3], bill: [9_000, 2_000],
+  roots: 0,
+  // Winters without a crop: tended that year, and not tended.
+  barren: [1, 2],
+};
+// Long Lease. From which year of a tree on, and what a year adds. Calculated, not played.
+const TIRES = { from: 16, year: [3, 2], most: 85 };
+```
+
+- **The order in a winter:** a morning's truffle goes into the basket, then perhaps a market day. The street and the offer are shown, the player chooses, the rope's price is shown.
+- **The winter's price, the grade of the basket and the washing** at $25 a kilogram count as everywhere.
+- **There is no contract with the restaurant here.** All of it goes to the market.
+- **Which blocks the gale hits:** the windward side first, a column of five (0, 4, 8, 12, 16), then the next (1, 5, 9, 13, 17), then three of the third (2, 6, 10). With props, three of the first.
+- **Not played:** the omelette; an early win, after which the orchard goes on; the Long Lease in the rules; a new player with the screens in front of them. The last one matters most here, as everything hangs on whether people read a picture of a street.
+
+**The tests that must hold,** at 1,000 orchards each, with the players of the table:
+
+1. Careful: at least 95% wins.
+2. Learner: between 70% and 80%.
+3. Always nods and always waits: each at least 40 points behind careful. Measured 52 and 58.
+4. The learner who does either: at least 40 points behind the learner. Measured 58 and 61.
+5. Nods to high offers: not better than a coin. Measured 12 points worse.
+6. The learner who heeds the offer from year 3 on: at least 6 points better than the learner. Measured 13.
+7. Never props: at least $1,500 less than careful. Measured $3,200.
+8. Props every autumn: not richer than whoever goes by the odds. Measured $1,400 less.
+9. Farm and pictures: the learner gains at most 7 points and the careful player at most 3. Measured 6 and 1.
+10. Each forecast keeps its odds, give or take 3 in 100. No gale before year 3, and never two.
+11. The street and the offer keep the odds of the table under "The rope", give or take 3 in 100.
+12. What one chooses today changes no later street, offer or rope.
+
+Numbers 10 and 12 were not measured and are demands.
+
+### The pictures it needs
+
+The look of the place is in [looks.md](looks.md#6-quercy-france). Sizes are pixels of the picture, then about how large it stands on a phone, in points.
+
+| Picture | How many | Drawn | Shown |
+|---|---|---|---|
+| Land and sky, with the round stone hut | 4 seasons each | as the other places | as the other places |
+| **The street,** with the rope up: few baskets, some, many. Low benches in a long row, a checked cloth in each basket, sellers behind them. The three must differ at a glance and in grey too, by the empty benches and not only by the number | 3 | 1050 × 600 | 350 × 200 |
+| The same street with the rope down, people bent over baskets | 1 | 1050 × 600 | 350 × 200 |
+| The buyer in the grey cap, leaning over: any age, no moustache joke, a warm coat | 2 faces: calm, and a little too calm. The face must not tell more than the offer does | as the others | 92 × 92 |
+| Your basket: nearly empty, half, full | 3 | 276 × 252 | 92 × 84 |
+| Icon for "Nod" and for "Wait for the rope" | 2 | 192 × 192 | 46 × 42 |
+| Old oak: wide crown, heavy low limbs, some dead wood. Brown leaves in winter | 1 kind, 4 seasons | as the trees that are there | as the trees that are there |
+| Oak with a prop under a limb | 1 | as the oak | as the oak |
+| Oak after the gale: one limb down, the trunk whole | 1 | as the oak | as the oak |
+| Tile after the gale: twigs and leaves on the grass | 1 | 276 × 180 | 92 × 60 |
+| The forecast: an oak that stands still, one that leans a little, one with leaves flying off. They must also differ in shape | 3 | 192 × 192 | 46 × 42 |
+| The evening after the gale: limbs on the ground, the hut standing | 1 | as a sky | 350 × 104 |
+| Gaston at home, lying by the wall | 1, and his nose up | as he is | as he is |
+| Animals: the jay, red squirrel, roe deer, robin, little owl and ocellated lizard from above | 6 kinds, 5 poses | as the fantail, 520 × 520 | as the fantail |
+
 ## Daily Hunt, ready to build
 
 **In one sentence:** one morning, three fields, the same truffles for everybody, and tomorrow there are others.
@@ -772,7 +1109,7 @@ I laid what is packed on the board by its own numbers, with rings and flies. It 
 | 3 | North Canterbury | 10 | Bare, sweet ground | What to offer for water | Drought |
 | 4 | Manjimup | 9 | Young trees, two years in | Fly the box now, or fill it first | Bushfire |
 | 5 | Tasmania | 7 | Bare, sour ground | Where the covers go | Flood |
-| 6 | Quercy | 8 | Old trees | Sell before the rope drops, or wait | Gale |
+| 6 | [Quercy](#quercy-ready-to-build) | 7 | Old trees that bear | Nod to a murmured price, or wait for the rope | Gale |
 | 7 | Provence | 8 | Trees that bear | What to give away | Heat and boar |
 | 8 | Teruel | 8 | Trees that bear | Where the traps stand | Dry summer, water cut |
 | 9 | Oregon | 6 | A young forest | Dig today, or come back | Ice storm |
@@ -828,20 +1165,12 @@ I laid what is packed on the board by its own numbers, with rings and flies. It 
 
 **Feel:** stony hills, old trees, and a village street that holds its breath.
 
-**New to decide:** on market day the rope is still up. A buyer murmurs a price into your ear. Take it, or wait for the rope, when it may be better or worse. A nod, not a timer. Testing and rescuing old trees is the Bay's.
-
-**Disaster: gale.** *Warning:* a storm warning two days ahead, in winter. *Preparation:* thin and prune in the summer before, or prop the best trees now. *Harm:* the oldest unpruned blocks lose their crop for a year. *Mending:* cut back and let them sprout.
-
-**Years, goal, start, opening:** 8 years. The top market price three times, loan cleared. Old oaks, few of them bearing. Opens after Tasmania.
-
-**Events:** *The Whistle* (True, in the design): sell early, or hold out. *The Giant Omelette* (True): every July the village cooks one. Give a truffle, or bring your own fork.
-
-**Who speaks:** Gaston, the retired pig, at last at home. Ferris stands behind the rope and is certain of everything. Ms Okafor asks why nobody writes the price down.
+**Everything that is played** stands in [its own page](#quercy-ready-to-build): the rope, the old trees, the gale, the numbers, the events, the animals and the words. Here are the sources, and what to be careful with.
 
 **Facts:**
 - The [French inventory of living heritage](https://www.culture.gouv.fr/fr/Media/Medias-creation-rapide/La-culture-de-la-truffe-noire-du-Quercy-a-Lalbenque.pdf) says: limy, stony ground; baskets behind a rope, without prices; about 300 tonnes a year in the Lot around 1900 and about 3 now; pigs still used by a few; the omelette in July.
-- Tired groves are [renewed by thinning, cutting back and planting between](https://ofme.org/documents/Sylvi/FicheTK_CRPF-LR_Sylviculture-truffiere.pdf).
-- In January 2009 a great storm hit the south-west, and [early warning helped](https://www.assemblee-nationale.fr/dyn/13/questions/QANR5L13QE41134.pdf). **Not verified:** gale damage to truffle groves, and the hour of the market: sources say 14:30 and 15:00, so say "early afternoon".
+- Groves are [kept open and renewed by thinning, cutting back and planting between](https://ofme.org/documents/Sylvi/FicheTK_CRPF-LR_Sylviculture-truffiere.pdf).
+- In January 2009 a great storm [hit the south-west and its woods](https://en.wikipedia.org/wiki/Cyclone_Klaus). **Not verified:** gale damage to truffle groves.
 
 **Careful:** "Truffe noire du Quercy", "du Lot" and "de Lalbenque" are registered marks: say "black truffle". Give the market an invented name. Gaston is retired and well fed.
 
@@ -1033,12 +1362,12 @@ A disaster is a row of numbers, a picture, and words. If a place needs a rule of
 
 The fire does: $134,000, $131,600 and $127,400 at the end, and the Lifeline in 2, 1 and 15 of 100. If always and never come out alike, the price is wrong. If never comes out best, leave the disaster out.
 
-**How the later ones fit.** Only the place is decided, none of these numbers is played:
+**How the later ones fit.** Except for Quercy's, only the place is decided and no number is played:
 
 | Place | Disaster | Foretold | Prepare | Hits |
 |---|---|---|---|---|
 | Tasmania | Flood | Autumn, for winter | Cut a drain | The low blocks: mornings, not roots |
-| Quercy | Gale | Autumn, for winter | Prop and thin | The oldest blocks: a winter without a crop |
+| Quercy, [played](#the-gale) | Gale | Autumn, for winter | Prop the heavy limbs | The windward blocks: a winter without a crop |
 | Provence | Heat | Spring, for summer | Shade and mulch | The youngest blocks: roots |
 | Teruel | Dry summer | Spring | A full tank | That is water again. Take North Canterbury's rules, not these |
 | Oregon | Ice storm | Autumn, for winter | Clear the paths | Mornings |
@@ -1065,7 +1394,7 @@ The design's joke stands on a real thing. Dimethyl sulphide [gives cooked cabbag
 
 **Daily Hunt (small).** Three fields, the same for everybody that day, about three minutes in all. [Its own page](#daily-hunt-ready-to-build) says how. *Needs first:* nothing.
 
-**Long Lease (middle).** The orchard that you won goes on without an end. Trees age, tire and are replaced a few at a time, so the oaks that were too slow for ten years come into their own. It gives a player who has won a reason to stay. *Needs first:* yields after year 10, and the rule for old trees that Quercy wants too, so build them together. The trees' far years have no source yet beyond [Lalbenque's 10 to 20 good years](https://www.culture.gouv.fr/fr/Media/Medias-creation-rapide/La-culture-de-la-truffe-noire-du-Quercy-a-Lalbenque.pdf). *Watch:* the save grows each year, so keep only the last ten in full.
+**Long Lease (middle).** The orchard that you won goes on without an end. Trees age, tire and are replaced a few at a time, so the oaks that were too slow for ten years come into their own. It gives a player who has won a reason to stay. *Needs first:* yields after year 10, a job that takes old trees out, and [the rule for old trees](#trees-that-grow-old) that Quercy wants too, so build them together. The trees' far years have no source yet beyond [Lalbenque's 10 to 20 good years](https://www.culture.gouv.fr/fr/Media/Medias-creation-rapide/La-culture-de-la-truffe-noire-du-Quercy-a-Lalbenque.pdf). *Watch:* the save grows each year, so keep only the last ten in full.
 
 **True Grower (middle, and mostly reading).** The same rules with life's numbers: slower trees, dearer lime, more blocks that never bear. It gives the game its honesty, and some players will want it at once. *Needs first:* a source for every number, and three places to play it in. The goal has to change: with true odds most orchards do not clear a loan in ten years, so the aim is "still here", and the page says so beforehand.
 
@@ -1089,7 +1418,7 @@ The owner agreed to this order on 29 December 2026. The four things left out com
 | 2 | [Daily Hunt](#daily-hunt-ready-to-build) | Small | A reason to open the game tomorrow, out of what is there |
 | 3 | [The Island That Smells of Cabbage](#the-island-that-smells-of-cabbage-ready-to-build) | Middle | A holiday after three earnest places, and the second release is whole |
 | 4 | [Manjimup](#manjimup-ready-to-build), [disasters as one system](#disasters-as-one-system-middle), and what counts towards the endings | Large | The second disaster shows what is shared. Sterling arrives. Later sales build on export |
-| 5 | Quercy and Long Lease | Large | Both need trees that grow old |
+| 5 | [Quercy](#quercy-ready-to-build) and Long Lease | Large | Both need trees that grow old |
 | 6 | Teruel | Large | Traps on a board are the most puzzle-like of all, and its water is North Canterbury's |
 | 7 | The Orchard Under the Golf Course | Small to middle | A rest |
 | 8 | Provence | Middle | Fence, drought and boar are there by then. Only giving is new |
