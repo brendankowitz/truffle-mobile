@@ -287,13 +287,13 @@ describe('a companion’s nature, on a morning', () => {
 
 describe('what came of a morning', () => {
   it('is nothing of the truffles there were, when none was lifted', () => {
-    expect(resultOf(hunt({ truffles: 3 }))).toEqual({ found: 0, of: 3, quality: 0.9 });
+    expect(resultOf(hunt({ truffles: 3 }))).toEqual({ found: 0, of: 3, quality: 0.9, extra: false });
   });
 
   it('is the mean worth of the grades, extra above first and pieces far below', () => {
     const of = hunt();
     of.grades.push('extra', 'first', 'second', 'pieces');
-    expect(resultOf(of)).toEqual({ found: 4, of: 4, quality: (1.2 + 1 + 0.75 + 0.45) / 4 });
+    expect(resultOf(of)).toEqual({ found: 4, of: 4, quality: (1.2 + 1 + 0.75 + 0.45) / 4, extra: true });
   });
 });
 
@@ -301,5 +301,5 @@ it('a morning where nothing lies goes on to its end, with no sign of anything', 
   const hunt = newHunt({ seed: 4, truffles: 0, skill: 1, drive: 3, steadiness: 3, patient: false }), told = new Set<HuntEvent>();
   expect([hunt.truffles, hunt.over]).toEqual([[], false]);
   for (let tick = 0; !hunt.over && tick < 5_000; tick += 1) for (const event of stepHunt(hunt, { x: tick % 200 < 100 ? 8 : 92, y: 10 + (tick / 14) % 100 })) told.add(event);
-  expect([hunt.over, [...told], praise(hunt), resultOf(hunt)]).toEqual([true, ['over'], [], { found: 0, of: 0, quality: 0.9 }]);
+  expect([hunt.over, [...told], praise(hunt), resultOf(hunt)]).toEqual([true, ['over'], [], { found: 0, of: 0, quality: 0.9, extra: false }]);
 });

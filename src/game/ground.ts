@@ -4,7 +4,7 @@ import { createRng, mixSeed } from './rng';
 import { between, clamp, roll, type Block, type GameState, type Note } from './state';
 
 /** How many winters old a block's trees are this winter. */
-export const ageOf = (block: Block, season: number): number => (block.planted === null ? 0 : Math.max(0, yearOf(season) - Math.round(block.planted / 4 - 0.75 + 0.01)));
+export const ageOf = (block: Pick<Block, 'planted'>, season: number): number => (block.planted === null ? 0 : Math.max(0, yearOf(season) - Math.round(block.planted / 4 - 0.75 + 0.01)));
 /** What the soil lets through: nearly nothing in sour ground. */
 export const phShare = (ph: number): number => (ph < GROUND.some ? 0.2 : ph < GROUND.full ? 0.6 : ph <= GROUND.most ? 1 : 0.7);
 /** What a soil test says: one decimal, and never on the better side of a limit that the ground is past. */

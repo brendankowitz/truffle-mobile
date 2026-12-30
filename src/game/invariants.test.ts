@@ -20,7 +20,7 @@ const at = (seed: number, state: GameState, command: Command): string => `seed $
 
 /** Which commands a phase listens to. Every other one is to be ignored. */
 const HEARD: Readonly<Record<Phase, readonly Command['type'][]>> = {
-  work: ['job', 'buy', 'work', 'train', 'borrow', 'repay', 'repayFerris', 'sign', 'harvest', 'sell', 'photo', 'place', 'box', 'honey', 'shelf', 'graze', 'end', 'bid', 'tanker', 'straw'],
+  work: ['job', 'buy', 'rename', 'work', 'train', 'borrow', 'repay', 'repayFerris', 'sign', 'harvest', 'sell', 'photo', 'place', 'box', 'honey', 'shelf', 'graze', 'end', 'bid', 'tanker', 'straw'],
   event: ['answer', 'guess', 'goOn'],
   hunt: ['hunted'],
   evening: ['card'],
@@ -53,7 +53,7 @@ function jobRefused(state: GameState, command: Extract<Command, { type: 'job' }>
   }).length;
   if (fit === 0) return command.blocks.some((id) => state.blocks[id] !== undefined) ? (job === 'plant' && season === 'summer' ? 'bad season' : 'unfit block') : 'no such block';
   const [each, reach] = job === 'plant' ? PLANTING[command.stock ?? 'certified'] : RATE[job];
-  const off = job === 'plant' ? (state.perks.treesOff ? 0.85 : 1) : (job === 'lime' || job === 'top') && state.perks.limeHalf ? 0.5 : 1, cash = Math.round(each * off * fit);
+  const off = job === 'plant' ? (state.perks.treesOff ? 0.85 : 1) : (job === 'lime' || job === 'top') && (state.perks.limeHalf || state.wishes.half) ? 0.5 : 1, cash = Math.round(each * off * fit);
   if (Math.ceil(fit / reach) > state.labour) return 'too little labour';
   return cash > 0 && cash > state.cash ? 'too little money' : null;
 }
@@ -71,6 +71,7 @@ function refused(state: GameState, command: Command): string | null {
       if (command.what === 'puppy' && !['mudge', 'dachshund', 'cavalier', 'beagle', 'piglet', undefined].includes(command.who)) return 'no such companion';
       return cash < price ? 'cannot pay for it' : command.what !== 'puppy' && labour < 1 ? 'no labour to put it in' : null;
     }
+    case 'rename': return dog === null ? 'nobody to call' : null;
     case 'work':
       if (labour < 1) return 'no labour left';
       if (command.what === 'offFarm') return state.worked >= 2 ? 'town twice already' : null;

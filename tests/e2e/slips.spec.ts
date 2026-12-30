@@ -278,14 +278,14 @@ const MOVES = {
   'the caravan bought back does not pay the loan': ['Bank', { ...newGame(5), cash: 20_000, owed: 9_000 }, /^Buy back the caravan/, { owed: 0, loan: 30_000, cash: 11_000 }],
   'money borrowed is not paid back': ['Bank', { ...newGame(5), cash: 1_500, loan: 9_000 }, /^Borrow/, { loan: 11_000, cash: 3_500 }],
   'Mudge brought home does not start to learn': ['Kennel', newGame(5), /^Bring Mudge home/, { labour: newGame(5).labour, cash: 67_500 }],
-  'somebody else brought home does not start to learn either': ['Kennel', newGame(5), /^Bring the piglet home/, { labour: newGame(5).labour, cash: 67_500 }],
+  'somebody else brought home does not start to learn either': ['Kennel', newGame(5), /^Bring Piglet home/, { labour: newGame(5).labour, cash: 67_500 }],
 } as const satisfies Record<string, readonly ['Bank' | 'Kennel', GameState, string | RegExp, Partial<GameState>]>;
 for (const size of [SIZES[0], SIZES[2]]) for (const [name, [where, run, first, left]] of Object.entries(MOVES)) test(`${name}, ${size.width}x${size.height}`, async ({ page }) => {
   await page.setViewportSize(size);
   await slip(page, async () => {
     await goOn(page, run);
     await tab(page, where);
-    if (String(first).includes('piglet')) await tap(page, 'who-piglet');
+    if (String(first).includes('Piglet')) await tap(page, 'who-piglet');
     // Low on the button: with fewer of them the rows move down.
     const box = await page.getByRole('button', { name: first }).boundingBox();
     if (box === null) throw new Error('There is no such button');

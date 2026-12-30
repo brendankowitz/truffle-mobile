@@ -66,7 +66,7 @@ it.each([['skip', "Leave it to Biscotti?Biscotti's basket counts, not yours", nu
   expect(state.phase).not.toBe('hunt');
   expect(does.mock.calls[0]?.[0]).toMatchObject({ type: 'hunted', result });
 });
-it.each([['mudge', "Leave it to Mudge?Mudge's basket counts, not yours"], ['dachshund', "Leave it to the dachshund?The dachshund's basket counts, not yours"], ['piglet', "Leave it to the piglet?The piglet's basket counts, not yours"]] as const)('asks by the name of whoever is out: %s', async (who, says) => {
+it.each([['mudge', "Leave it to Mudge?Mudge's basket counts, not yours"], ['dachshund', "Leave it to Waldi?Waldi's basket counts, not yours"], ['piglet', "Leave it to Piglet?Piglet's basket counts, not yours"]] as const)('asks by the name of whoever is out: %s', async (who, says) => {
   const run = reach((s) => s.phase === 'hunt' && s.crop?.way === 'hire'), game = new Game(store({ run: { ...run, dog: { ...newDog(who), schooling: 4 }, crop: run.crop && { ...run.crop, way: 'mudge' } } }));
   render(<App game={game} />);
   await screen.findByTestId('continue');

@@ -15,6 +15,7 @@ import { VOICES } from './voices';
 import { EVENT_WORDS, LABEL_WORDS } from './events';
 import { PEOPLE } from './people';
 import { STORY_TALES } from './stories';
+import { WISH_TALES } from './wishes';
 
 const worded = (words: object, name: string): void => { for (const [key, value] of Object.entries(words)) if (!(name === 'empty' && key === 'could')) expect(value, `${name}.${key}`).not.toBe(''); };
 
@@ -63,8 +64,8 @@ it('has a tale for every one that a season can leave, and no spare ones', () => 
   apply(lazy, { type: 'end' });
   expect(lazy.tale).toContain('unharvested');
   for (const id of lazy.tale) told.add(id);
-  // What comes back from the smaller events is rarer than that, and held in tests/balance/words.
-  const rare = Object.keys(STORY_TALES); for (const id of told) expect(Object.keys(TALES)).toContain(id);
+  // What comes back from the smaller events and from wishes is rarer than that, and held in tests/balance/words.
+  const rare = Object.keys({ ...STORY_TALES, ...WISH_TALES }); for (const id of told) expect(Object.keys(TALES)).toContain(id);
   expect([...told].filter((id) => !rare.includes(id)).sort()).toEqual(Object.keys(TALES).filter((id) => !rare.includes(id)).sort());
 });
 it('does not say that nothing fruited when the trees with the fruit were pulled out', () => {

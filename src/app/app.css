@@ -80,8 +80,17 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 .dot { position: absolute; top: 4px; right: 3px; width: 12px; height: 12px; border-radius: 50%; background: var(--clay); border: 2px solid var(--paper); }
 .aim { flex: 1 0 100%; display: flex; align-items: center; gap: 9px; padding-right: 6px; font-size: calc(14px * var(--k)); white-space: nowrap; }
 .aim b { font-weight: 800; }
-@media (max-width: 340px) { .large .aim .meter { display: none; } .large .cash { padding: 0 2px !important; } /* A hundred thousand beside the longest season. */ .tw.large .cash.long b { font-size: 20px; } }
+@media (max-width: 340px) { .large .aim .meter { display: none; } .large .cash { padding: 0 2px !important; } /* A hundred thousand beside the longest season. */ .tw.large .cash.long b { font-size: 20px; } .tw.large .wishes { padding-inline: 8px; } }
 .below { position: absolute; right: 8px; }
+.wishes { right: auto; left: 8px; height: 44px; }
+.tw .wishes { line-height: 1; padding-block: 0; }
+.wishes :is(b, small) { display: block; }
+.wishes b { font-weight: inherit; }
+.wishes small { color: var(--quiet); }
+.wish { display: flex; gap: 11px; padding: 10px 0; border-top: 2px solid var(--shade); }
+.wish > :is(img, .animal) { flex: none; width: 52px; height: 52px; object-fit: contain; }
+.wish > img { transform: scale(1.4); }
+.wish small { color: var(--quiet); }
 .tw .below { top: calc(var(--head, 92px) + 12px); bottom: auto; min-height: 44px; padding: 0 13px; border-radius: 10px 13px 11px 12px; border: 2.5px solid var(--ink); background: var(--paper); font-weight: 700; font-size: calc(15px * var(--k)); }
 /* Out of the flow while it says nothing, or it would take a gap of its own. */
 .unsaved:empty { position: absolute; }
@@ -123,6 +132,8 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 .tw .tile { min-height: 76px; padding: 4px 3px 7px; border-radius: 10px 12px 9px 11px; background: var(--tan); border: 2px solid var(--ink); display: flex; flex-direction: column; align-items: center; justify-content: flex-end; text-align: center; line-height: 1.1; }
 .tile > img { width: 46px; height: 42px; object-fit: contain; }
 .tile > :is(img, .animal) { transform: scale(1.18); }
+.tile { overflow-wrap: anywhere; }
+.tile.wide > span { min-width: 0; }
 .tile b { font-weight: 800; font-size: calc(15px * var(--k)); }
 .tile small { font-size: calc(13px * var(--k)); }
 .tw .tile:active:not(:disabled) { background: var(--shade); }
@@ -194,6 +205,21 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 .kennel > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .kennel > div > b { font: 900 calc(21px * var(--k)) / 1 Vollkorn, serif; }
 .kennel .row > .go { min-width: 70px; padding: 6px 4px !important; font-size: calc(15px * var(--k)) !important; }
+.called { display: flex; align-items: center; gap: 7px; width: 100%; min-width: 0; min-height: 44px; margin: -11px 0; text-align: left; }
+.called b { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; font: 900 calc(21px * var(--k)) / 1.3 Vollkorn, serif; }
+.pencil { flex: none; width: 18px; height: 18px; color: var(--quiet); }
+.tw .rename { flex: none; padding-inline: 11px; }
+.about i { font-style: normal; }
+.sheet.naming { margin-top: 0; }
+.naming form { display: grid; grid-template-columns: 84px 1fr; gap: 12px; align-items: center; }
+.naming .animal { width: 84px; height: 96px; }
+.naming .row { grid-column: 1 / -1; }
+.naming label { font-weight: 700; }
+.naming input { display: block; width: 100%; min-height: 46px; margin: 4px 0; padding: 6px 10px; border: 2px solid var(--ink); border-radius: 9px; background: #fbf7ea; color: inherit; font-family: inherit; font-size: max(18px, calc(16px * var(--k))); font-weight: 700; line-height: 1.2; user-select: text; -webkit-user-select: text; }
+/* The name stands right above it in the same small panel. */
+.large :is(.whom, .lessons) { display: none; }
+@media (max-height: 779px), (max-width: 380px) { .whom, .lessons { display: none; } }
+@media (max-width: 340px) { .naming form { grid-template-columns: 60px 1fr; } .naming .animal { width: 60px; } .naming input { padding-inline: 7px; } }
 .choose { display: flex; flex-direction: column; gap: 9px; }
 .whos { display: flex; flex-wrap: wrap; gap: 5px; }
 .large .whos { gap: 3px; }
@@ -220,8 +246,8 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 @media (min-height: 701px) and (max-height: 730px) { .large .panel:has(.hunts) { padding-block: 3px 4px; } }
 .choose + .hunts { display: none; }
 @container game (min-height: 806px) { .tw:not(.large) .choose + .hunts { display: block; } }
-@container game (min-height: 840px) { .large .choose + .hunts { display: block; } }
-@media (max-height: 700px) { .hunts { margin-top: 2px !important; } .tw.large .kennel { row-gap: 2px; } .large .panel:has(.kennel) { padding-block: 1px; } }
+@container game (min-height: 870px) { .large .choose + .hunts { display: block; } }
+@media (max-height: 700px) { .hunts { margin-top: 2px !important; } .called { align-items: flex-start; margin: -1px 0 -21px; } .tw.large .kennel { row-gap: 2px; } .large .panel:has(.kennel) { padding-block: 1px; } }
 .large:has(.forecast) .choose + .hunts .more { display: none; }
 .line span:first-child { width: 104px; font-size: calc(15px * var(--k)); }
 .ask { margin-bottom: 7px !important; font-weight: 700; }
@@ -248,6 +274,8 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 .tw .choices button:disabled { color: #75684f; border-color: #a3947a; box-shadow: none; }
 .tw .choices button.hot { background: var(--clay); color: var(--paper); }
 .choices b { font-weight: 800; font-size: calc(17px * var(--k)); display: block; }
+/* A long name goes on in the next line sooner than over the edge. */
+.choices, .cards, .advice, .sheet { overflow-wrap: anywhere; }
 .choices small, .cards small { display: block; }
 .choices em, .cards em { display: block; margin: 2px 0 3px; }
 .cards { flex-direction: row; }
@@ -415,7 +443,7 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 @media (max-height: 700px) { .large:has(.forecast) .panel:has(.choose) { --rest: 353px; } .large:has(.forecast) .panel .choose { gap: 2px; } .large:has(.forecast) .whos .animal { margin: -6px 0 -4px; height: 36px; } .tw.large:has(.forecast) .whos button { padding-block: 0 1px; } .large:has(.forecast) .panel .about p { line-height: 1.04; } .large:has(.forecast) .choose .go { min-height: 44px; } }
 /* A phone just too tall for the small choice, where large text still cut off the button: the name and the small print run on in one paragraph. */
 @container game (min-height: 780px) and (max-height: 815px) { .large .panel .choose { gap: 5px; } .large .whos .animal { height: 46px; } .large .about :is(b, small) { display: inline; } .large .about b::after { content: '.'; } .large .about p { line-height: 1.1; } }
-@media (min-width: 620px) { .dock { left: 50%; right: auto; width: 560px; margin-left: -280px; border-width: 2.5px 2.5px 0; border-radius: 16px 18px 0 0; } .head { left: 50%; right: auto; width: 560px; margin-left: -280px; } .tw .below { right: calc(50% - 280px); } }
+@media (min-width: 620px) { .dock { left: 50%; right: auto; width: 560px; margin-left: -280px; border-width: 2.5px 2.5px 0; border-radius: 16px 18px 0 0; } .head { left: 50%; right: auto; width: 560px; margin-left: -280px; } .tw .below { right: calc(50% - 280px); } .tw .wishes { right: auto; left: calc(50% - 280px); } }
 /* An animal that comes by. Only it takes a tap, and its name does not. */
 .tw .visitor { position: absolute; isolation: isolate; padding: 0; background: none; border: 0; }
 /* What holds up the branch of a bird, behind it and further down than a tap reaches. */

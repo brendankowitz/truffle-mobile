@@ -1,7 +1,7 @@
 /** The only way the game moves on: one command from the player at a time. There is no clock. */
-import { CARDS, COMPANION_NAMES, deal, isCard, newDog, readRoots } from './cards';
+import { CARDS, comesHome, deal, isCard, readRoots } from './cards';
 import { isWhole } from './check';
-import { BLOCKS, COSTS, CONTRACTS, FENCE, GROUND, IRRIGATION, isCompanion, JOBS, LABOUR, lastSeasonOf, LIFELINES, OFF_FARM, PLACES, PUPPY, SALE, seasonOf, STOCKS, TOUR, TREES_A_BLOCK, WATER, yearOf, type Companion, type JobId, type Lifeline, type Place, type Season, type Stock, type Thing, type Tree } from './content';
+import { BLOCKS, COSTS, CONTRACTS, FENCE, GROUND, IRRIGATION, isCompanion, nameFor, JOBS, LABOUR, lastSeasonOf, LIFELINES, OFF_FARM, PLACES, PUPPY, SALE, seasonOf, STOCKS, TOUR, TREES_A_BLOCK, WATER, yearOf, type Companion, type JobId, type Lifeline, type Place, type Season, type Stock, type Thing, type Tree } from './content';
 import { findRate, NATURE, playWith, teach } from './dog';
 import { answer, begin, canChoose, happens, isStory, LABELS } from './events';
 import { cropOf, growGround, note, phShare, readPh, showFlies, spread, isUntouched } from './ground';
@@ -12,11 +12,14 @@ import { photograph, visits } from './photo';
 import { storiesEnd, storiesOpen } from './stories';
 import { between, book, clamp, roll, type Block, type GameState, type Offer, type Sky, type Way } from './state';
 import { bid, callTanker, closeWater, leaveBare, openSpring, openSummer, spreadStraw, summerSky } from './water';
+import { heed, wishesEnd, wishesOpen } from './wishes';
 
 export type Command =
   | { readonly type: 'job'; readonly job: JobId; readonly blocks: readonly number[]; readonly tree?: Tree; readonly stock?: Stock }
-  /** `who` is for a puppy alone, and Mudge when nobody is named. */
-  | { readonly type: 'buy'; readonly what: 'fence' | 'water' | 'puppy' | 'pond'; readonly who?: Companion }
+  /** `who` is for a puppy alone, and Mudge when nobody is named. `called` is what it answers to, where that is not the name to start with. */
+  | { readonly type: 'buy'; readonly what: 'fence' | 'water' | 'puppy' | 'pond'; readonly who?: Companion; readonly called?: string }
+  /** Another name for the one that is there. It costs nothing. */
+  | { readonly type: 'rename'; readonly called: string }
   /** Where water is bought: an offer in spring, a tanker in summer, and straw for blocks without either. */
   | { readonly type: 'bid'; readonly lots: number; readonly offer: Offer }
   | { readonly type: 'tanker' }
@@ -49,14 +52,16 @@ export type Command =
   | { readonly type: 'graze'; readonly blocks: readonly number[] }
   | { readonly type: 'end' }
   /** `who` is for the box by the road alone, as it is for a puppy. */
-  | { readonly type: 'card'; readonly pick: number; readonly who?: Companion }
+  | { readonly type: 'card'; readonly pick: number; readonly who?: Companion; readonly called?: string }
   | { readonly type: 'lifeline'; readonly way: Lifeline }
   | { readonly type: 'stay' | 'finish' };
 
+/** Whether the next lime comes at half price, from a card or from Trevor. */
+export const isLimeHalf = ({ perks, wishes }: GameState): boolean => perks.limeHalf || wishes.half;
 export interface Bill { readonly labour: number; readonly cash: number }
 /** What a job takes, for as many blocks. */
 export function billOf(state: GameState, job: JobId, blocks: number, stock: Stock = 'certified'): Bill {
-  const { reach, price } = JOBS[job], each = job === 'plant' ? STOCKS[stock].price * TREES_A_BLOCK * (state.perks.treesOff ? 0.85 : 1) : price * ((job === 'lime' || job === 'top') && state.perks.limeHalf ? 0.5 : 1);
+  const { reach, price } = JOBS[job], each = job === 'plant' ? STOCKS[stock].price * TREES_A_BLOCK * (state.perks.treesOff ? 0.85 : 1) : price * ((job === 'lime' || job === 'top') && isLimeHalf(state) ? 0.5 : 1);
   return { labour: Math.ceil(blocks / (job === 'plant' ? STOCKS[stock].reach : reach)), cash: Math.round(each * blocks) };
 }
 /** Whether a job can be done on a block at all, this season. */
@@ -89,6 +94,8 @@ function doJob(state: GameState, job: JobId, ids: readonly number[], tree: Tree,
   if (blocks.length === 0 || bill.labour > state.labour || (bill.cash > 0 && bill.cash > state.cash)) return;
   state.labour -= bill.labour;
   book(state, { lime: 'Lime', top: 'Lime', plant: 'Trees', soil: 'Soil tests', roots: 'Root tests', tend: 'Tending', traps: 'Spore traps', clear: 'Clearing' }[job], -bill.cash);
+  // One discount at a time: his next load waits while there is another.
+  if ((job === 'lime' || job === 'top') && !state.perks.limeHalf) state.wishes.half = false;
   for (const block of blocks) {
     const at = state.season;
     if ((job === 'top' || job === 'tend' || job === 'traps') && isUntouched(block)) note(state, block, 'rescued', block.ph);
@@ -100,15 +107,17 @@ function doJob(state: GameState, job: JobId, ids: readonly number[], tree: Tree,
       block.hurt = 0; block.brule = false; block.notes = []; block.known.roots = null; block.known.rival = null; block.known.mating = null;
       note(state, block, 'planted', block.ph);
       if (block.rival > 0) note(state, block, 'rival', block.rival);
-    } else if (job === 'soil') { block.known.ph = { value: readPh(block.ph), at, added: 0 }; block.known.water = { value: Math.round(block.water), at }; }
+    } else if (job === 'soil') { if (block.doses > 0) heed(state, 'again'); block.known.ph = { value: readPh(block.ph), at, added: 0 }; block.known.water = { value: Math.round(block.water), at }; }
     else if (job === 'roots') readRoots(state, block.id);
     else if (job === 'tend') block.tended = true;
     else if (job === 'traps') { block.mating += Math.sign(50 - block.mating) * Math.min(10, Math.abs(50 - block.mating)); if (block.known.mating !== null) block.known.mating = { value: Math.round(block.mating), at }; }
-    else uproot(block);
+    else uproot(block, at);
   }
+  if (job === 'lime' || job === 'top') heed(state, 'lime', Math.min(5, state.blocks.filter(({ limed }) => limed).length));
   if (job === 'clear') leaveBare(state);
 }
-function uproot(block: Block): void { block.tree = null; block.stock = null; block.planted = null; block.roots = 0; block.unsoured = 0; block.room = 0; block.rival = 0; block.brule = false; block.flies = false; block.hurt = 0; block.last = null; block.known.roots = null; block.known.rival = null; block.known.mating = null; }
+/** Takes out the trees, and what is known of them. What was found there this winter is still told until the winter is over. */
+function uproot(block: Block, season: number): void { block.tree = null; block.stock = null; block.planted = null; block.roots = 0; block.unsoured = 0; block.room = 0; block.rival = 0; block.brule = false; block.flies = false; block.hurt = 0; if (block.last?.at !== season) block.last = null; block.known.roots = null; block.known.rival = null; block.known.mating = null; }
 
 /** The weather of a season. In winter it is seen at once, and otherwise only when the season is over. */
 function weather(state: GameState): Sky {
@@ -150,6 +159,7 @@ function endSeason(state: GameState): void {
   if (season === 'summer') state.perks.rain = 0;
   if (season === 'winter') state.perks.chef = false;
   state.perks.limeHalf = false; state.perks.treesOff = false; state.perks.labour = 0; state.perks.tours = Math.max(0, state.perks.tours - 1);
+  wishesEnd(state);
   deal(state);
   state.phase = 'evening';
 }
@@ -167,6 +177,7 @@ function nextSeason(state: GameState): void {
 }
 function open(state: GameState): void {
   const opens = seasonOf(state.season) === 'winter';
+  for (const block of state.blocks) if (block.last !== null && (block.planted === null || block.last.at <= block.planted)) block.last = null;
   state.season += 1; state.news = []; state.phase = 'work'; state.labour = LABOUR + state.perks.labour; state.worked = 0; state.tours = 0; state.hunted = []; state.sold = false; state.start = null; state.ferris = null; state.luck = 1;
   if (state.dog !== null) { state.dog.lessons = 0; state.dog.played = false; }
   if (opens) { state.years.push({ year: yearOf(state.season), kg: 0, income: 0, costs: 0, borrowed: 0, repaid: 0, cash: state.cash }); for (const block of state.blocks) { block.topped = 0; block.tended = false; } openSpring(state); }
@@ -187,6 +198,7 @@ function open(state: GameState): void {
   if (event !== null) begin(state, event);
   farmOpens(state);
   visits(state);
+  wishesOpen(state);
 }
 
 function harvest(state: GameState, way: Way, id: number): void {
@@ -222,6 +234,7 @@ function hunted(state: GameState, result: HuntResult | null): void {
   crop.black = weigh(crop.black + ripe); crop.over = weigh(crop.over + over); crop.unripe = weigh(crop.unripe + (raked ? kg * 0.45 : 0)); crop.rival = weigh(crop.rival + rival * rate * home);
   // Winter truffle that was passed off lies among the black by now, so the year counts what each morning brings.
   year.kg = weigh(year.kg + ripe + over); state.bestKg = Math.max(state.bestKg, year.kg);
+  if (result?.extra === true) heed(state, 'best');
   if (state.firstTruffle === null && ripe > 0) state.firstTruffle = state.season;
   state.phase = 'work';
   if (crop.rival > 0.12 && !state.seen.includes('wrong')) begin(state, 'wrong');
@@ -241,9 +254,10 @@ export function apply(state: GameState, command: Command): void {
       const { what, who = 'mudge' } = command, price = { fence: FENCE, water: IRRIGATION, puppy: PUPPY, pond: WATER.pond.cost }[what], has = { fence: state.fence, water: state.irrigation || state.water !== null, puppy: state.dog !== null, pond: state.water?.pond !== false }[what], labour = what === 'puppy' ? 0 : 1;
       if (has || (what === 'puppy' && !isCompanion(who)) || state.cash < price || state.labour < labour) return;
       state.labour -= labour;
-      if (what === 'fence') { state.fence = true; book(state, 'Fence', -price); } else if (what === 'water') { state.irrigation = true; book(state, 'Irrigation', -price); } else if (what === 'pond') { if (state.water !== null) state.water.pond = true; book(state, 'Pond', -price); } else { state.dog = newDog(who); book(state, COMPANION_NAMES[who], -price); }
+      if (what === 'fence') { state.fence = true; book(state, 'Fence', -price); } else if (what === 'water') { state.irrigation = true; book(state, 'Irrigation', -price); } else if (what === 'pond') { if (state.water !== null) state.water.pond = true; book(state, 'Pond', -price); } else comesHome(state, price, who, command.called);
       return;
     }
+    case 'rename': if (phase === 'work' && state.dog !== null) state.dog.called = nameFor(state.dog.name, command.called); return;
     case 'bid': if (phase === 'work') bid(state, command.lots, command.offer); return;
     case 'tanker': if (phase === 'work') callTanker(state); return;
     case 'straw': if (phase === 'work') spreadStraw(state, command.blocks); return;
@@ -282,7 +296,7 @@ export function apply(state: GameState, command: Command): void {
       event.outcome = answer(state, command.choice); event.choice = command.choice; event.step = 'told';
       // Passing it off sells it as the real thing. Found out, it earns nothing, and it leaves the basket so that the market sheet shows only what is sold.
       if (event.id === 'wrong' && command.choice === 2 && state.crop !== null) { if (event.outcome !== 'caught') state.crop.black += state.crop.rival; state.crop.rival = 0; }
-      if (event.id === 'wrong' && command.choice === 1) { for (const block of state.blocks) if (block.rival > 20) uproot(block); leaveBare(state); }
+      if (event.id === 'wrong' && command.choice === 1) { for (const block of state.blocks) if (block.rival > 20) uproot(block, state.season); leaveBare(state); }
       return;
     }
     case 'guess': {
@@ -297,14 +311,14 @@ export function apply(state: GameState, command: Command): void {
     case 'harvest': if (phase === 'work') harvest(state, command.way, command.block); return;
     case 'hunted': if (phase === 'hunt') hunted(state, command.result); return;
     case 'sell': if (phase === 'work' && state.crop !== null) market(state); return;
-    case 'photo': if (phase === 'work') photograph(state, command); return;
+    case 'photo': if (phase === 'work') if (photograph(state, command)) heed(state, 'bird'); return;
     case 'place': if (phase === 'work') settleOn(state, command.at, command.what); return;
     case 'box': if (phase === 'work') addBox(state); return;
     case 'honey': if (phase === 'work') takeHoney(state, command.take); return;
     case 'shelf': if (phase === 'work') stock(state, command.keep); return;
     case 'graze': if (phase === 'work') graze(state, command.blocks); return;
     case 'end': if (phase === 'work') endSeason(state); return;
-    case 'card': { const { pick, who = 'mudge' } = command, id = state.cards[pick]; if (phase !== 'evening' || id === undefined || !isCard(id) || (id === 'puppy' && !isCompanion(who))) return; CARDS[id].play(state, who); state.cards = []; nextSeason(state); return; }
+    case 'card': { const { pick, who = 'mudge' } = command, id = state.cards[pick]; if (phase !== 'evening' || id === undefined || !isCard(id) || (id === 'puppy' && !isCompanion(who))) return; CARDS[id].play(state, who, command.called); state.cards = []; nextSeason(state); return; }
     case 'lifeline':
       if (phase !== 'lifeline') return;
       state.lifeline = command.way; state.strikes = 0; book(state, { share: 'Aurum buys a quarter', coop: 'The co-op’s advance', caravan: 'Ferris’s caravan' }[command.way], LIFELINES[command.way].cash);

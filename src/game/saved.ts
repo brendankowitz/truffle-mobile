@@ -1,7 +1,7 @@
 /** Whether a saved run can be gone on with. Each field can be sound by itself and the parts still disagree. */
 import { isCard } from './cards';
 import { isWhole, type Check } from './check';
-import { BLOCKS, FARM, LABOUR, lastSeasonOf, PLACES, seasonOf, WATER, yearOf, type Place } from './content';
+import { BLOCKS, FARM, LABOUR, lastSeasonOf, PLACES, nameFor, seasonOf, WATER, WISH, yearOf, type Place } from './content';
 import { SCHOOL } from './dog';
 import { has } from './farm';
 import { isState, type GameState } from './state';
@@ -42,16 +42,19 @@ function agrees(state: GameState): boolean {
   // Nobody knows where trees come from that were there before the player.
   if (blocks.some(({ id, tree, stock, planted }, i) => id !== i || (tree === null) !== (planted === null) || (planted !== null && planted < 0 ? stock !== null || !old : (tree === null) !== (stock === null)))) return false;
   // A block tells of a hunt that was: in a winter so far, under the trees that stand there, and this winter's only where somebody has been.
-  if (blocks.some(({ id, planted, last }) => last !== null && (planted === null || last.at < planted || last.at > season || seasonOf(last.at) !== 'winter' || (last.at === season && !hunted.includes(id))))) return false;
+  if (blocks.some(({ id, planted, last }) => last !== null && ((last.at !== season && (planted === null || last.at < planted)) || last.at > season || seasonOf(last.at) !== 'winter' || (last.at === season && !hunted.includes(id))))) return false;
   if (new Set(hunted).size !== hunted.length || !hunted.every((id) => isWhole(id, 0, BLOCKS - 1))) return false;
   // There is a basket in winter alone, and none once it is sold.
   if (crop !== null && (sold || seasonOf(season) !== 'winter')) return false;
   // Something is owed only from an event that has been, and each comes once.
   if (state.later.some(({ id, since }, i) => since > season || !state.seen.includes(id) || state.later.findIndex((one) => one.id === id) !== i) || (state.lastEvent !== null && state.lastEvent > season)) return false;
+  // Each wish is there once, whether it is open, granted or gone.
+  const { open, done, gone } = state.wishes, asked = [...open.map(({ id }) => id), ...done, ...gone];
+  if (open.length > WISH.open || new Set(asked).size !== asked.length || open.some(({ since }) => since > season)) return false;
   return isBlockOrNone(state.start) && isBlockOrNone(state.ferris) && (state.phase === 'event') === (state.event !== null) && farmAgrees(state) && hasWater(state) && canLeave(state);
 }
 
 /** What the screens draw one by one, or a morning hides one by one: a number that no play leads to could stop them for good. */
-const isInBounds = ({ labour, perks, dog }: GameState): boolean => isWhole(labour, 0, LABOUR + MOST_LABOUR) && isWhole(perks.labour, -MOST_LABOUR, MOST_LABOUR) && (dog === null || (dog.schooling >= 0 && dog.schooling <= SCHOOL));
+const isInBounds = ({ labour, perks, dog }: GameState): boolean => isWhole(labour, 0, LABOUR + MOST_LABOUR) && isWhole(perks.labour, -MOST_LABOUR, MOST_LABOUR) && (dog === null || (dog.called === nameFor(dog.name, dog.called) && dog.schooling >= 0 && dog.schooling <= SCHOOL));
 
 export const isRun: Check = (value) => isState(value) && agrees(value as GameState) && isInBounds(value as GameState);

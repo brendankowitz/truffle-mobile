@@ -1,6 +1,6 @@
 /** Orchards at a chosen moment: played to it in node by the game's own rules, and laid where the game keeps its save. */
 import { expect, type Page } from '@playwright/test';
-import { PLACES, lastSeasonOf, seasonOf, yearOf, type JobId, type Lifeline } from '@game/content';
+import { PLACES, lastSeasonOf, seasonOf, WISH_IDS, yearOf, type JobId, type Lifeline } from '@game/content';
 import { findRate, NATURE } from '@game/dog';
 import { cropOf } from '@game/ground';
 import { newHunt, praise, pull, stepHunt, type Hunt, type Spot } from '@game/hunt';
@@ -14,13 +14,14 @@ import { awake } from './playing';
 
 export const KEY = 'trufflewick.profile.1';
 
-interface Habits { /** Limes before planting, and looks after the trees. */ readonly good: boolean; readonly way: Way; readonly dog: boolean; readonly repays: boolean; readonly lifeline: Lifeline; readonly tests: boolean }
+interface Habits { /** Limes before planting, and looks after the trees. */ readonly good: boolean; readonly way: Way; readonly dog: boolean; readonly repays: boolean; readonly lifeline: Lifeline; readonly tests: boolean; /** That nobody has a wish. */ readonly wishes?: 'none' }
 const CAREFUL: Habits = { good: true, way: 'hire', dog: false, repays: true, lifeline: 'caravan', tests: true }, CARELESS: Habits = { ...CAREFUL, good: false };
 type Stop = (state: GameState) => boolean;
 
 /** Plays one orchard until the moment that is looked for, or gives up on it. */
 function play(seed: number, habits: Habits, stop: Stop): GameState | null {
   const state = newGame(seed), now = (): GameState['phase'] => state.phase;
+  if (habits.wishes === 'none') state.wishes = { open: [], done: [...WISH_IDS], gone: [], half: false };
   const all = (job: JobId): void => {
     const blocks = state.blocks.filter((block) => fits(state, job, block)).map(({ id }) => id);
     while (blocks.length > 0) { const bill = billOf(state, job, blocks.length); if (bill.labour <= state.labour && bill.cash <= state.cash) break; blocks.pop(); }
@@ -69,12 +70,13 @@ export const TOO_SOON: readonly Command[] = [{ type: 'sign', kg: 2 }, { type: 'e
 const MOMENTS = {
   /** The ground is sweet, and still bare. */
   limed: [CAREFUL, (s) => working(s) && s.season === 3],
-  /** Trees in, nothing tested yet, no dog, no word of the summer, and enough money for more. */
-  young: [{ ...CAREFUL, tests: false }, (s) => working(s) && s.season === 5 && s.dog === null && s.perks.forecast === null],
+  /** Trees in, nothing tested yet, no dog, no word of the summer, no wishes, and enough money for more. */
+  young: [{ ...CAREFUL, tests: false, wishes: 'none' }, (s) => working(s) && s.season === 5 && s.dog === null && s.perks.forecast === null],
   /** Somebody has said what the summer will bring, and there is a lot of money to show beside it. */
   forecast: [CAREFUL, (s) => working(s) && s.perks.forecast !== null && s.cash > 10_000],
   barrenComing: [{ ...CAREFUL, tests: false }, (s) => working(s) && seasonOf(s.season) === 'autumn' && after(s, ...TOO_SOON).tale.includes('barren')],
-  untrained: [{ ...CAREFUL, dog: true }, (s) => working(s) && s.season === 5 && s.dog !== null && s.dog.lessons === 0],
+  /** With nobody's thanks to say what the summer will bring. */
+  untrained: [{ ...CAREFUL, dog: true, wishes: 'none' }, (s) => working(s) && s.season === 5 && s.dog !== null && s.dog.lessons === 0],
   tested: [CAREFUL, (s) => working(s) && s.season > 16 && s.cash > 3_000 && s.blocks.some(({ brule }) => brule) && s.blocks.some(({ known }) => known.mating !== null && Math.abs(known.mating.value - 50) > 4)],
   autumn: [{ ...CAREFUL, repays: false }, (s) => working(s) && s.season > 28 && seasonOf(s.season) === 'autumn' && s.loan > 10_000 && s.cash > 10_500],
   /** After a first small harvest, when the restaurants ask again. */

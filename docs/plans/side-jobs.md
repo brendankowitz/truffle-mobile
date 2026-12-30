@@ -515,32 +515,38 @@ The table was reckoned before they were built, with somewhat other amounts and w
 
 ## Wishes
 
-Somebody wants something small. **Two are open at a time,** so that one is always nearly done. **One new wish comes each spring,** so about one a year is granted.
+**Built,** with fifteen instead of twelve. The rules as they are now are in the [technical notes](../technical.md#the-wishes).
+
+Somebody wants something small. **Two are open at a time,** and a run begins with two. **Each spring brings a new one, if there is room.** Each comes once in a run.
 
 | Who | Wish | Thanks |
 |---|---|---|
-| Dr Pip | Test the soil of three blocks in one year | She tells you the soil of a fourth |
-| Dr Pip | Know the roots of four blocks | The mating types of two more |
-| Dr Pip | A picture of a bird for the laboratory wall | $50 |
-| Ms Okafor | A year without a new loan | A season without interest |
-| Ms Okafor | $5,000 in the bank at the end of a winter | Reputation up |
-| Trevor | Lime for five blocks in one season | His next load at half price |
+| Dr Pip | Test the soil of three blocks in one year | The soil of a fourth, for nothing |
+| Dr Pip | Test the roots of two blocks in one year | The mating types of two more |
+| Dr Pip | A picture of any bird, for the laboratory wall | $50 |
+| Ms Okafor | A year without a new loan | Next summer's weather. Reputation up if that is known already, and always in North Canterbury |
+| Ms Okafor | $5,000 in the bank once a winter's bills are paid | Reputation up |
+| Trevor | Lime for five blocks in one season | His next lime at half price |
+| Trevor | Work in town in two seasons of one year | Reputation up |
 | Trevor | A jar of honey, if you have hives | $50, and he admits that he was wrong once |
+| Ferris | Hazel and oak in the ground at the same time | The mating types of one block of each |
 | Ferris | Search the block that he has named | If he was right, reputation up. If not, he says so |
 | Ferris | A truffle of the best grade, only to smell | $50 |
-| Your companion | Play in four seasons of one year | It trusts you more |
-| Mags's notebook | A winter without the rake | The next page |
-| Mags's notebook | A truffle from three different blocks in one winter | The next page |
+| Your companion | Play in three seasons of one year | It trusts you more |
+| Mags's notebook | Test the soil of a block after liming it | A loose page |
+| Mags's notebook | A winter's hunts without the rake | A loose page |
+| Mags's notebook | Truffle from three blocks in one winter | A loose page |
 
 - **A wish never fails.** It has no end date, nobody is cross, and one that cannot be done any more is quietly replaced.
-- It never asks for something you do not have: honey only with hives, a picture only once there are visitors, truffles only once there is fruit.
+- It never asks for something you do not have: honey only with hives, truffles only once there is fruit.
 - No wish is good for nothing: each is something that a good grower does anyway, or a reason to look at something new. None asks to spend more than $250.
-- One line for both on the season's screen. A tap shows the two. Two taps a season at most.
-- In the simulation a wish is counted as $50 about once a year, not played out one by one. So thanks that are worth more than that, such as a season without interest, have to be measured when they are built. *It worked if:* players can name an open wish when asked what they are up to.
+- One small tag on the land. A tap shows the two. Two taps a season at most.
+- **What changed on the way.** The first two of a run are drawn from more, so that two orchards do not begin alike. That is what the three new ones are for. Ms Okafor brings a forecast instead of a season without interest.
+- *It worked if:* players can name an open wish when asked what they are up to. That still has to be tried with people.
 
 ## All of it together
 
-The farm, patient pictures, all events, and the wishes, with about the amounts above. Each figure is from 2,000 runs, over two sets of seeds:
+**This was the forecast, before the events and the wishes were built.** What came of it is in the [technical notes](../technical.md#balance). The farm, patient pictures, all events, and the wishes, each counted as $50 about once a year. Each figure is from 2,000 runs, over two sets of seeds:
 
 | | Learner, Gisborne: wins, Lifeline | Careful, Gisborne: wins, Lifeline | Learner, Bay: wins | Tester, Bay: wins |
 |---|---|---|---|---|
@@ -554,18 +560,19 @@ The farm, patient pictures, all events, and the wishes, with about the amounts a
 
 **Decided:** with everything built, the learner at Gisborne may win at most 7 points more than with an empty farm, and everybody else at most 3. The parts are built one after another and measured after each: stars and growing trees, the photograph, the stand with hives, sheep and shelter trees, the events, the wishes.
 
-- **It fits, on paper.** Events and wishes add about 1 point to the farm and the pictures. As built, the farm, the pictures and the events together take 6.4 of the learner's 7, and at most 2.4 of the 3 of the others ([measured](../technical.md#balance)). So little is left for the wishes.
+- **It fits, on paper.** Events and wishes add about 1 point to the farm and the pictures. As built, the farm, the pictures and the events together took 6.4 of the learner's 7, and at most 2.4 of the 3 of the others, set against an empty farm without events. So little was left for the wishes.
+- **As built, wishes included, it is tighter in the Bay than on paper.** Set against an empty farm with the same events, the learner there is up to 3.6 points up, where 3 were meant. That was accepted, and leaves no room there for more money.
 - **The careful player is the tight one here,** not the learner: 2.9 of 3, and in one of the two sets alone it was 3.3. If it goes over when it is built, make the wishes' thanks things to know instead of money first. After that, a little more upkeep at Gisborne.
 - With the first amounts the careful player was about 3.6 points up, which is over the limit.
 - The Lifeline all but disappears for whoever does everything. The people in this table do everything, every season, and do it well.
 
 ## Second version: fruit, goods and cheese
 
-For after all of the above. **Decided:** the goods come after the events and wishes, once $400 a batch has been measured. No oil of your own. Whether fruit is built at all is still open, as it does nothing for the truffle trees. If it is, it begins with apples in North Canterbury. Every date marked here as not checked needs a source before it stands in the game. The short answer:
+For after all of the above. **Decided:** the goods come after the events and wishes. They are [ready to build](#goods-from-the-kitchen-ready-to-build). No oil of your own. Whether fruit is built at all is still open, as it does nothing for the truffle trees. If it is, it begins with apples in North Canterbury. Every date marked here as not checked needs a source before it stands in the game. The short answer:
 
 | Idea | Advice |
 |---|---|
-| Goods from broken truffles | **Yes,** and first. One tap a year, and it gives the broken pieces a use |
+| Goods from broken truffles | **Yes,** and first. One tap a year, and it gives the small and torn ones a use |
 | Fruit in place of truffle trees | **Yes, but small:** one kind for each place, at most four blocks |
 | Truffle cheese | **Yes, as one of the goods,** with a neighbour's dairy |
 | Fruit that helps the truffle trees next to it | **No.** I found nothing that supports it |
@@ -617,22 +624,133 @@ The row with 20 was also played at $200 and at $300 a block, with my first learn
 - **Not in winter.** When picking fell in winter it took a morning from the hunt, and my first learner fell from 64% to 57%. Oranges are picked in winter, so mandarins it is.
 - Four blocks give the careful player 3 points at Gisborne. The limit is used up without them, so fruit must be measured with the rest and taken back.
 
-### Goods from the kitchen
+### Goods from the kitchen, ready to build
 
-Broken pieces only pull down the price of the basket today. In the second half of a run they can become something for the stand.
+**For the owner, in five lines:**
 
-- After a winter with at least 3 kg, spring asks once: **what shall we make?** One labour, one batch, sold over the year.
+1. When you sell the winter's basket, 300 g of the small and torn truffles can go to the kitchen instead. One tap, once a year, and only if you like.
+2. Three things to make: butter and salt, truffle honey if you have ten jars of your own honey left, or cheese with the dairy down the road.
+3. Each is sold at your stand later on, for about as much as those truffles bring in a usual winter. In a cheap winter that is a gain, and in a dear one it is wiser to sell them with the rest. So the answer changes. It is small money on purpose.
+4. The first of each kind brings a new page in the Almanac, about people who really make it.
+5. No labour, nothing to refill, nothing that spoils, and no truffle oil. In the last winter nobody asks.
 
-| Good | Needs | Real? |
+**Two questions for the owner:**
+
+1. **May small truffles go to the kitchen too, and not only broken ones?** I recommend yes. A truffle breaks only when the digging goes wrong, so a careful player would never have a broken one, and never see the kitchen. About one in eight is small however well it is dug.
+2. **Is it all right that the kitchen hardly makes anybody richer: $150 a batch?** I recommend yes. Beginners in the Bay of Plenty already get more help from the farm than was meant, so there is no room for a better price. What the kitchen gives is a small choice each winter, three pages and a use for the ugly ones. The other way is $170 and less money for pictures of animals.
+
+**In one sentence:** what is too ugly for a restaurant is good enough for butter.
+
+**New to decide:** what the small and torn ones are worth today, against what the stand brings later.
+
+**Already in the game:** the sale, the four grades, the stand, honey kept for winter, the bad and good years of the market.
+
+#### How it goes
+
+**Where:** on the sheet "On the scales", where the basket is sold. The player is there once every winter anyway, and has just seen what was dug. No new sheet, no line above the jobs, no question in spring.
+
+| | On the sheet |
+|---|---|
+| New row in the table | "Small and torn · 0.8 kg" |
+| Under the table, only when the kitchen can cook | "300 g of them can go to the kitchen. Here they bring $135." The sum is what the sale loses without them, worked out by the same rule |
+| Tile 1 | **Butter and salt** · "$150 at the stand, in spring" |
+| Tile 2, only with hives | **Truffle honey** · "$240 at the stand, in spring. Takes ten jars" |
+| Tile 3 | **Cheese** · "$160 at the stand, next autumn. The dairy down the road makes it" |
+| The button | "Sell", and with a tile chosen "Sell the rest" |
+
+- **A tile is chosen by a tap and let go by another.** The table above changes with it, so what is given up is always to be seen. Nothing has happened until "Sell".
+- **Whoever does not care** taps "Sell" as today and loses nothing. The same goes for a basket that is sold by itself as the winter ends.
+- **Truffle honey with fewer than ten jars** stands there greyed out: "Needs ten jars, and you have four". Without hives it is not there at all.
+- **Nothing for the kitchen:** with less than 300 g of small and torn ones there are no tiles, only the row. So there are none while the harvest is tiny.
+- **A promise comes first.** The kitchen takes only from what the restaurants were not promised. If all is promised, the line says so in place of the tiles: "All of it is promised."
+- **Later:** the evening of that season has a line in the sums, "Truffle butter and salt, $150", and the stand's sheet says what waits there: "Truffle honey, sold as spring ends."
+- **At a small screen with large text** the sheet scrolls, as it does now. "Sell" stays in reach at the bottom.
+
+#### What is given up, and for what
+
+| Good | Needs | Pays | When | What speaks for it |
+|---|---|---|---|---|
+| Butter and salt | 300 g | $150 | As spring ends | Always possible, and the money is there before summer |
+| Truffle honey | 300 g, and ten jars from the shelf | $240 | As spring ends | Gives the hives a second use. The ten jars alone would bring $50 to $120 that winter, so it pays best when there was little truffle to sell them with |
+| Cheese | 300 g | $160 | As the next autumn ends | A little more, for waiting |
+
+- The 300 g bring about $120 to $200, by the market of that winter, and up to $255 after a dry summer. **So the kitchen is for cheap winters.** Players who cook only when it pays did so 4 times in a run in the Bay, and not quite twice at the other two places. That is the whole of the arithmetic, and both numbers stand on the sheet.
+- **One batch a year at most.** Cheese is sold before the next winter, so there is never more than one at a time.
+- **It serves the rest of the farm:** the stand has something in spring, when it had only postcards, honey has a third way to go, and the promise and the kitchen want the same basket.
+- **The last winter:** no tiles, as nobody would be there in spring. After a win with years to go, all is as before.
+- **No labour.** What is left of it in winter is worth $150 in town, and then nobody would ever cook.
+- **With a Lifeline that takes a share,** the kitchen's money is the player's own. It is little, and simpler than a rule.
+
+#### Is it real?
+
+| Good | What I found |
+|---|---|
+| Butter or salt | A New Zealand grower sells [truffle salt](https://truffles-ohiwa.myshopify.com/collections/ohiwa-kitchen) |
+| Truffle honey | An Australian farm makes it [from its own hives and its own truffle](https://www.truffledore.com.au/product/truffle-honey) |
+| Truffle cheese | A New Zealand [black truffle brie](https://nzherald.co.nz/eatwell/food-news/over-the-moon/XCPLFZWQINS5PPBHAHTSDEMK3A) won a prize in Britain, and there is [sheep's cheese with 4% truffle](https://www.lovecheese.co.uk/?p=15041) from Sardinia |
+
+- **Not checked:** what a farm in New Zealand must do before it may sell butter or cheese, and how long each keeps. The game says nothing about either. How much truffle goes into a batch, the prices and the seasons are ours, and the pages say so.
+- **Sheep give no milk here.** They keep the weeds down. The milk and the cheese come from the dairy, and the tile says so.
+- **No truffle oil.** [Nearly all of it](https://en.wikipedia.org/wiki/Truffle_oil) is made with a synthetic flavour, and fresh truffle in oil at home [can cause botulism](https://extension.umaine.edu/publications/4385e/). A game should not show that as a kitchen idea. It suits Sterling very well.
+
+**Three pages for the Almanac,** each when the first batch of its kind is made:
+
+| Page | Text | Under "In the game" |
 |---|---|---|
-| Truffle butter or salt | Broken pieces | Growers sell [truffle salt](https://truffles-ohiwa.myshopify.com/collections/ohiwa-kitchen). There is a card for truffle butter already |
-| Truffle honey | Pieces, and honey of your own | An Australian farm makes it [from its own hives and its own truffle](https://www.truffledore.com.au/product/truffle-honey) |
-| Truffle cheese | Pieces, and a neighbour's dairy | A New Zealand [black truffle brie](https://nzherald.co.nz/eatwell/food-news/over-the-moon/XCPLFZWQINS5PPBHAHTSDEMK3A) won a prize in Britain, and there is [sheep's cheese with 4% truffle](https://www.lovecheese.co.uk/?p=15041) from Sardinia |
+| Salt of the earth | A New Zealand grower sells truffle salt from a kitchen of its own. | How much truffle goes in, and what it brings, is ours. |
+| Two harvests in a jar | A farm in Australia puts its own truffle into honey from its own hives. | Ten jars to a batch is ours. |
+| The dairy down the road | A New Zealand brie with black truffle has won a prize in Britain. In Sardinia, truffle goes into sheep's cheese. | Our sheep are not milked. The dairy is made up. |
 
-- **Worth:** $300 for a batch. Honey with truffle $400, because it needs a hive. Cheese $400, but it has to ripen and is sold a year later.
-- At $300 a batch the wins rise by about 1 point at both places. At $500 the tester in the Bay gains 4, which is too much for one tap a year. $400 was not measured.
-- **Sheep give no milk here.** They keep the weeds down. The cheese comes from a dairy down the road, and the card says so.
-- **No truffle oil.** [Nearly all of it](https://en.wikipedia.org/wiki/Truffle_oil) is made with a synthetic flavour, and fresh truffle in oil at home [can cause botulism](https://extension.umaine.edu/publications/4385e/). A game should not show that as a kitchen idea. It suits Sterling very well: his glossy bottle at the last auction has never seen a truffle.
+#### Does it fit?
+
+**Limits:** all extras together, farm, events and wishes included, may add 7 points for beginners at Gisborne and in North Canterbury, and 3 for everybody else.
+
+Played with the real rules and all three orchards. **Both games have the same events.** "Empty farm" has nothing on the farm, no pictures and no wishes. "Today" adds two things on the farm, patient pictures and the fifteen wishes, granted where labour is left. The better of hives with sheep and hives with shelter trees is shown. The kitchen's players look at both numbers and cook when it pays. 12,000 runs for each figure, and 36,000 for the learner in the Bay.
+
+| Wins | Empty farm | Today | Kitchen at $150 | Kitchen at $170 | Limit |
+|---|---|---|---|---|---|
+| Learner, Gisborne | 78.8% | +6.7 | +6.7 | +6.8 | 7 |
+| Careful, Gisborne | 91.4% | +1.1 | +1.2 | +1.2 | 3 |
+| **Learner, Bay** | 72.7% | **+3.4** | **+3.6** | **+3.8** | 3 |
+| Tester, Bay | 88.1% | +2.1 | +2.2 | +2.2 | 3 |
+| Learner, North Canterbury | 39.9% | +2.6 | +2.6 | +2.6 | 7 |
+| Learner with straw, North Canterbury | 49.8% | +4.0 | +3.9 | +4.0 | 7 |
+
+- **At $150 a batch the kitchen adds 0.2 points at most,** in the Bay, and nothing that can be measured elsewhere. In the Bay trees bear from the start, so there is something to cook in most winters.
+- **The learner in the Bay is over the limit without any kitchen.** That was accepted when the wishes were built. It is why the price has to be this low.
+- **$170 adds 0.4 in the Bay,** and $300, which the first sketch had, added 1.5 to 2 for the kitchen alone (measured before the wishes). Both are too much there.
+- **What would make room for $170: less pay for pictures.** With $26 for each thing in the picture instead of $40 the learner in the Bay lost about 0.4 points of help. That was measured on an empty farm without events, so take it as a direction.
+- **Not measured on this base:** the player who buys by the outlook in North Canterbury, and sheep with shelter trees. Before, at $170, the kitchen added 0.1 for that player.
+- Each figure can be off by about half a point. Between the columns "Today" and "Kitchen" the same orchards are compared, so there it is much less.
+- **What was assumed:** that 40 in 100 truffles are small or torn for the learners, and 15 in 100 for the others. How real people dig is not known.
+- **Seen on the way:** in North Canterbury hives with shelter trees leave a learner 1.7 points worse off than an empty farm, and 0.2 with straw. No great storm comes there, and $1,000 is a lot in its first years. That is for the farm, not for the kitchen.
+
+#### The numbers to build
+
+| | |
+|---|---|
+| `KITCHEN` in `content.ts` | `{ takes: 0.3, small: 0.75, jars: 10, pays: { butter: 150, honey: 240, cheese: 160 } }`. `small` is what these truffles count for in the quality of a basket |
+| `HuntResult` | `small`: the share of what was lifted that came out as second grade or pieces |
+| `Crop` | `small`: the kilograms of them in the basket. Each morning adds its ripe weight times that share, and with the rake a half |
+| `Farm` | `batch`: `{ what, ready }` or null, with the season in which it is sold |
+| The command | `sell` gets an optional `cook`. Refused, and all is sold as today, when there is too little, when it is promised, in the last winter, or without the jars |
+| The sale | `saleOf(state, cook)`: 0.3 kg less black truffle, `small` less by as much, and the quality of the rest goes up: `(quality × black − 0.75 × 0.3) / (black − 0.3)` |
+| The save | Two new fields, so one more `VERSION` than the wishes bring. A save from before gets `small: 0` and `batch: null`. `isState` checks that `small` is no more than the black truffle, and that what waits is due within three seasons |
+| Selling | In `farmEnds`, before the honey, with a line in the books for each good |
+| The card "Truffle butter" | It would give butter money for nothing, next to a kitchen that takes truffle for it. **It keeps its cash and gets other words:** "A stall in town / Soup, bread and a folding table. / Cash from the stall, more with a good name" |
+
+**Pictures:** three small ones for the tiles, on the same plate and in the same light: a pat of butter with dark specks beside a jar of salt, a jar of honey with shavings in it, and a round of cheese with one slice out. They are baked like the rest (`tools/models/things.py`). On the land nothing changes: `farm-stand-goods` already shows a full shelf, and stands there while a batch waits.
+
+**Tests that must hold:**
+
+- The number on the line is what the sale loses, to the dollar, also with a promise, a good word from the chef, the co-op and a dear winter.
+- Without `cook` a sale is the same as before, to the dollar.
+- Never a batch from less than 300 g, from what is promised, in the last winter, or without the ten jars. Never two at a time, and none is ever lost.
+- No promise is ever broken by the kitchen.
+- Trevor's wish for a jar still counts the jars that are left.
+- An old save opens, and a basket that was on the scales in it has no tiles.
+- The kitchen adds no more than half a point to anybody's wins, with the same events in both games.
+- On a screen of 320 by 568 with large text, each tile and "Sell" can be reached.
 
 ### Too much for a phone?
 
@@ -644,13 +762,11 @@ I would stop there:
 - Nothing has to be refilled, cleaned or fed.
 - If players in a test skip questions of the farm, take questions out before anything new goes in.
 
-### The numbers to build
+### The numbers to build for fruit
 
 | | |
 |---|---|
 | `FRUIT` | `{ cost: 500, pays: 250, share: [0, 0, 0, 0.2, 0.4, 0.6, 0.8, 0.9, 1], most: 4, reach: 5 }` |
-| `GOODS` | `{ from: 3, salt: 300, honey: 400, cheese: 400, labour: 1 }` |
-| `GameState` | How much of the last basket was broken. Today only the average quality is kept |
 | `Block` | `fruit`: the season it was planted in, or `null`. A block has trees or fruit, never both |
 
-**Tests:** a block with fruit never gives a truffle, rings or flies, and cannot be hunted, limed or tested for roots. A fifth block of fruit is refused with a reason. All fruit never wins. Four blocks planted in the first two years earn more than they cost, and from the sixth on less. Goods come once a year at most, and only with what they need. A save from before has no fruit.
+**Tests:** a block with fruit never gives a truffle, rings or flies, and cannot be hunted, limed or tested for roots. A fifth block of fruit is refused with a reason. All fruit never wins. Four blocks planted in the first two years earn more than they cost, and from the sixth on less. A save from before has no fruit.
