@@ -527,7 +527,7 @@ Its blocks look old until something is done for them: tending, a top-up of lime 
 |---|---|
 | Spring opens | The outlook says how likely a dry summer is: unlikely (1 in 10), possible (4 in 10) or likely (3 in 4). After a dry summer it is likely more often, 60 times in 100 instead of 35 |
 | Spring | One offer, for one to three lots of 5 blocks each. The usual price is $800, $900 or $1,100 a lot, by the outlook |
-| Summer opens | The pipes run, at one labour for every 10 blocks that get water |
+| Summer opens | The pipes run, at one labour for every 10 blocks that get water. An empty pond may still fill in spring, and then they reach further. So the water page names both sums where they differ |
 | Summer | After an offer that lost, a tanker: 3 blocks for $1,800, once. Straw: $100 and one labour for 5 blocks |
 | Summer ends | Only now is it rolled whether it was dry. A block without water goes thirsty if it was. The summer goes into the notes, and the pond is empty |
 
