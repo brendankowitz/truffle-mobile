@@ -2,6 +2,7 @@
  * What the rules make of Mudge and of a hired dog. The figures were taken again when the harvest came to go block by block, with shorter mornings, and three of them when cabbage day stopped coming straight after the pigs.
  * The player here is its own, so that nothing done to the other scripted players can move it. A number changed on purpose means new figures: a failure shows them.
  */
+import { WISH_IDS } from './content';
 import { expect, it } from 'vitest';
 import { findRate, NATURE } from './dog';
 import { FIELD, GENTLE, newHunt, praise, pull, resultOf, stepHunt } from './hunt';
@@ -21,6 +22,8 @@ function digest(numbers: readonly number[]): number {
 /** Plays a whole run, and tells of its end and of every step on the way. Mudge is bought, comes by the roadside card, or came along from an orchard before. */
 function run(seed: number, way: 'mudge' | 'hire', from: 'bought' | 'card' | 'carried'): number[] {
   const state: GameState = newGame(seed, { cash: 0, reputation: 0, mudge: from === 'carried' }), dice = createRng(seed), seen: number[] = [];
+  // They have a test of their own, and nobody here grants one on purpose.
+  state.wishes = { open: [], done: [...WISH_IDS], half: false };
   for (let guard = 0; state.phase !== 'over' && guard < 2_000; guard += 1) {
     const { phase, season } = state;
     if (phase === 'event') apply(state, state.event?.step === 'ask' ? { type: 'answer', choice: 2 } : state.event?.step === 'told' ? { type: 'guess', label: 'true' } : { type: 'goOn' });

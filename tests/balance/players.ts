@@ -1,6 +1,6 @@
 /** People who play whole runs, each with habits of their own. */
 import type { CardId } from '@game/cards';
-import { BLOCKS, CONTRACTS, goalKgOf, PLACES, seasonOf, STORY_IDS, yearOf, type Companion, type JobId, type PlaceId, type Stock, type Tree } from '@game/content';
+import { BLOCKS, CONTRACTS, goalKgOf, PLACES, seasonOf, STORY_IDS, WISH_IDS, yearOf, type Companion, type JobId, type PlaceId, type Stock, type Tree } from '@game/content';
 import { isStory } from '@game/events';
 import { creditLeft } from '@game/money';
 import { newGame } from '@game/newGame';
@@ -10,7 +10,7 @@ import { apply, billOf, canHunt, fits } from '@game/step';
 
 export interface Habits {
   readonly doses: number; readonly tree: (id: number) => Tree; readonly stock: Stock; readonly fence: boolean; readonly water: boolean; readonly tests: boolean; readonly tends: boolean; readonly top: boolean;
-  readonly way: Way; readonly works: boolean; readonly signs: number; readonly repays: boolean; readonly well: number; readonly borrows: boolean;
+  readonly way: Way; readonly works: boolean; /** What is done with the labour that the season's own work leaves, before town. */ readonly spare?: (state: GameState) => void; readonly signs: number; readonly repays: boolean; readonly well: number; readonly borrows: boolean;
   /** The companion it brings home, if its way is to raise one. */
   readonly who?: Companion;
   /** The season in which it does so, and the eighth if not said. */
@@ -31,6 +31,8 @@ export interface Habits {
   readonly answers?: Partial<Record<EventId, number>>;
   /** The order in which it tries the answers to the smaller events, or that none of them come. The first one first, if not said. */
   readonly stories?: 'none' | readonly number[];
+  /** That nobody has a wish. */
+  readonly wishes?: 'none';
 }
 export const CAREFUL: Habits = { doses: 3, tree: () => 'hazel', stock: 'certified', fence: true, water: true, tests: true, tends: true, top: true, way: 'hire', works: true, signs: 0.7, repays: true, well: 0.7, borrows: false };
 /** Goes without water, and so will not take the card that brings it. */
@@ -58,12 +60,13 @@ export function play(seed: number, habits: Habits, until: (state: GameState) => 
     return looks.sort((a, b) => Number(a.last) - Number(b.last) || b.score - a.score)[0]?.id;
   };
   if (habits.stories === 'none') state.seen.push(...STORY_IDS);
+  if (habits.wishes === 'none') state.wishes = { open: [], done: [...WISH_IDS], half: false };
   for (let guard = 0; state.phase !== 'over' && !until(state) && guard < 2000; guard += 1) {
     if (state.phase === 'event' && state.event !== null) {
       const { step } = state.event;
       if (step === 'ask') { const before = state.event.outcome; for (const choice of isStory(state.event.id) && Array.isArray(habits.stories) ? habits.stories as readonly number[] : [habits.answers?.[state.event.id] ?? 0, 0, 1, 2]) { apply(state, { type: 'answer', choice }); if (state.event.outcome !== before) break; } }
       else apply(state, step === 'told' ? { type: 'guess', label: 'true' } : { type: 'goOn' });
-    } else if (state.phase === 'hunt') apply(state, { type: 'hunted', result: { found: Math.round(5 * habits.well), of: 5, quality: 0.6 + 0.5 * habits.well } });
+    } else if (state.phase === 'hunt') apply(state, { type: 'hunted', result: { found: Math.round(5 * habits.well), of: 5, quality: 0.6 + 0.5 * habits.well, extra: state.season % 8 < 8 * habits.well } });
     else if (state.phase === 'evening') {
       const year = yearOf(state.season), refused = habits.refuses?.some((id) => id === state.cards[guard % 2]) ?? false;
       if (seasonOf(state.season) === 'summer' && state.sky === 'dry' && year >= 5 && year <= 10) drySummers += 1;
@@ -90,6 +93,7 @@ export function play(seed: number, habits: Habits, until: (state: GameState) => 
       if (season === 'summer' && habits.tends) all('tend');
       // Nobody can see the crop in the ground, so a promise goes by the last harvest in the ledger.
       if (season === 'autumn' && habits.signs > 0) { const guess = (state.years.at(-2)?.kg ?? 0) * habits.signs; apply(state, { type: 'sign', kg: [...CONTRACTS].reverse().find((kg) => kg <= guess) ?? 0 }); }
+      habits.spare?.(state);
       if (habits.works) while (state.labour > 0) { const before = state.labour; apply(state, { type: 'work', what: 'tour' }); apply(state, { type: 'work', what: 'offFarm' }); if (state.labour === before) break; }
       if (habits.borrows && state.cash < 1_500 && creditLeft(state) > 0) apply(state, { type: 'borrow', amount: 5_000 });
       if (habits.repays && season === 'winter' && state.bestKg >= (goalKgOf(place) ?? 0) * 0.4) { apply(state, { type: 'repayFerris' }); apply(state, { type: 'repay', amount: Math.max(0, Math.floor((state.cash - 9_000) / 1000) * 1000) }); }

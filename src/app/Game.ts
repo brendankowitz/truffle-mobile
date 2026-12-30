@@ -1,6 +1,7 @@
 /** Runs everything outside the interface: which screen is up, what is saved, what is held, and what is on the canvas. */
 import { isRecord, isWhole } from '@game/check';
-import { COSTS, FARM, GROUND, PLACE_IDS, PLACES, seasonOf, type Companion, type Place, type PlaceId, type Season, type Stock, type Tree, type Lifeline } from '@game/content';
+import { COSTS, FARM, GROUND, nameFor, PLACE_IDS, PLACES, seasonOf, type Companion, type Place, type PlaceId, type Season, type Stock, type Tree, type Lifeline } from '@game/content';
+import { DAILY, dailyHunt, fieldDone, nextField, withField, type FieldDone } from '@game/daily';
 import { findRate, NATURE, type Nature } from '@game/dog';
 import { expectedPh, cropOf } from '@game/ground';
 import { FIELD, newHunt, praise, pull, resultOf, stepHunt, type Hunt, type HuntEvent, type HuntSetup, type Spot } from '@game/hunt';
@@ -26,15 +27,18 @@ import { marksOf, paysFor, type Shot } from '@game/photo';
 import type { Perch } from '@render/layout';
 import { anyPainted, fetchWild, isPainted } from './wild';
 import { Camera, type Taken } from './camera';
+import { today } from './daily';
 import { newPages } from './pages';
 import { Pull } from './pull';
 import { gaveNow, markOf, searchedNow, whyNot } from './words';
 import { canWork, commandOf, workBill, type Work } from './works';
 
-export type Screen = 'loading' | 'failed' | 'title' | 'play' | 'almanac' | 'settings';
+export type Screen = 'loading' | 'failed' | 'title' | 'play' | 'daily' | 'almanac' | 'settings';
+/** The hunt of a day, which has no orchard. `fields` are those that are done. One that is only for fun is kept nowhere but here. */
+export interface Morning { readonly day: number; readonly fun: boolean; readonly fields: readonly FieldDone[]; readonly step: 'start' | 'field' | 'between' | 'end'; /** The pictures of the field could not be had. */ readonly missing: boolean }
 export type Tab = 'ground' | 'farm' | 'kennel' | 'bank';
-/** All of the farm beside the orchard, one of its two places, or a question it asks. */
-export type Beside = 'all' | 0 | 1 | Ask;
+/** All of the farm beside the orchard, one of its two places, a question it asks, what people wish for, or the companion's name. */
+export type Beside = 'all' | 0 | 1 | Ask | 'wishes' | 'name';
 /** What is waiting for blocks to be tapped. */
 export type Held = { readonly job: Work; readonly blocks: readonly number[]; readonly tree: Tree; readonly stock: Stock } | null;
 export interface Outing { readonly hunt: Hunt; readonly lesson: boolean; readonly who: DogName; ready: boolean; /** What was last lifted. */ last: string | null; /** How often the player has gone on with it: led the dog, praised it, or had to lift. A question that was asked before that is no longer open. */ steps: number }
@@ -76,6 +80,9 @@ export class Game {
   standFree = false;
   /** What is open of the farm: all of it, one of its places, or a question. */
   beside: Beside | null = null;
+  /** Whose name was asked for last, and what those will be called that are not home yet. */
+  naming: Companion = 'mudge';
+  #names: Partial<Record<Companion, string>> = {};
   /** The questions that were put off, each with its run and its season. */
   readonly #putOff = new Set<string>();
   /** The visit whose pictures were asked for, and the one that has them. */
@@ -83,6 +90,7 @@ export class Game {
   /** Whether the basket is on the scales, and not yet sold. */
   selling = false;
   outing: Outing | null = null;
+  morning: Morning | null = null;
   /** Played by keys just now, and not by a finger or a mouse. */
   keys = false;
   /** It is back until the first picture after that has been drawn. */
@@ -181,13 +189,13 @@ export class Game {
    */
   #keepsHunt(): boolean {
     const { state, outing, screen } = this;
-    if (outing !== null) return true;
+    if (outing !== null || (screen === 'daily' && this.morning?.step === 'between' && document.visibilityState !== 'hidden')) return true;
     if (state === null || screen === 'title' || document.visibilityState === 'hidden') return false;
     return state.phase === 'hunt' || ((state.phase === 'work' || state.phase === 'event') && state.labour >= HUNT_LABOUR && state.blocks.some((block) => canHunt(state, block)));
   }
   #go(screen: Screen): void { this.screen = screen; this.#changed(); }
   /** Takes what another tab has saved for the later game, also one that only a newer version can read, and goes back to the title. */
-  #take({ profile, writable }: ReturnType<typeof parseProfile>): void { this.kept = writable; if (!writable) this.#own = []; this.profile = writable ? profile : { ...profile, settings: this.profile.settings }; this.stills.clear(); this.#settle(); this.#travel(this.profile.place); if (this.screen === 'loading' || this.screen === 'failed') return; this.#letGo(); this.state = null; this.outing = null; this.#from = 'title'; this.#stage?.closeHunt(); this.#go('title'); }
+  #take({ profile, writable }: ReturnType<typeof parseProfile>): void { this.kept = writable; if (!writable) this.#own = []; this.profile = writable ? profile : { ...profile, settings: this.profile.settings }; this.stills.clear(); this.#settle(); this.#travel(this.profile.place); if (this.screen === 'loading' || this.screen === 'failed') return; this.#letGo(); this.state = null; this.outing = null; this.morning = null; this.#from = 'title'; this.#stage?.closeHunt(); this.#go('title'); }
   /** What there is in the store that this page does not hold. Nothing, when the browser has cleared or damaged it, or has lost the last writes: then what is played here is all there is. */
   #later(): string | null {
     const now = this.#store.read();
@@ -241,9 +249,9 @@ export class Game {
   #pieceNow(): Piece | null {
     const { state, screen } = this;
     if (screen === 'loading' || screen === 'failed') return null;
+    if (this.outing !== null) return 'hunt';
     // While the row of cards moves, or nobody sees it, the song stays. A locked place leaves the one before in the middle.
     if (state === null) { if (!this.swiping && document.visibilityState !== 'hidden') this.#song = this.ground; return songOf(this.#song); }
-    if (this.outing !== null) return 'hunt';
     if (state.phase === 'won' || state.ending === 'won') return 'won';
     const season = seasonOf(state.season);
     return season === 'spring' || season === 'summer' ? 'warm' : 'cold';
@@ -284,7 +292,7 @@ export class Game {
   #settle(): void { if (this.#stage !== null) this.#stage.still = this.calm; this.#changed(); }
 
   /** Whatever was picked up belongs to the orchard that is being left. */
-  #letGo(): void { this.held = null; this.chosen = null; this.below = false; this.way = null; this.visit = null; this.beside = null; this.selling = false; this.letter = false; this.firstEver = false; this.fresh = null; }
+  #letGo(): void { this.held = null; this.chosen = null; this.below = false; this.way = null; this.visit = null; this.beside = null; this.naming = 'mudge'; this.#names = {}; this.selling = false; this.letter = false; this.firstEver = false; this.fresh = null; }
   /** Whoever goes there from a run that is over has closed its gate. Until then it stays in the save, to be looked at again. */
   title(): void { if (this.state?.phase === 'over') { this.state = null; this.profile = withRun(this.profile, null); } this.#save(); this.#keepPlaces(); this.#show ??= showpiece(); this.#letGo(); this.state = null; this.#go('title'); }
   /** Has the pictures of every place that is open kept for play without a net. Harmless to call again. */
@@ -344,7 +352,7 @@ export class Game {
     const { profile } = this;
     this.profile = newProfile();
     if (!this.#write() || this.#full) { this.profile = profile; return false; }
-    this.state = null; this.outing = null; this.#untouched = false; this.stills.clear(); this.#travel(this.profile.place);
+    this.state = null; this.outing = null; this.morning = null; this.#untouched = false; this.stills.clear(); this.#travel(this.profile.place);
     return true;
   }
 
@@ -463,6 +471,10 @@ export class Game {
   openFarm(what: Beside): void { if (this.state?.phase !== 'work') return; this.held = null; this.chosen = null; this.way = null; this.visit = null; this.beside = what; this.sound('card'); this.#changed(); }
   #nameOf({ place, seed, season }: GameState, ask: Beside): string { return `${place} ${seed} ${season} ${ask}`; }
   /** Back to the work. A question that was open is not put above the jobs again this season, but it still waits in the Farm. */
+  /** In the evening the box by the road has a page of its own for it. */
+  openName(who: Companion): void { this.naming = who; if (this.state?.phase === 'work') this.openFarm('name'); else this.sound('card'); }
+  nameOf(who: Companion): string { const { dog } = this.state ?? { dog: null }; return dog?.name === who ? dog.called : nameFor(who, this.#names[who]); }
+  call(name: string): void { if (this.state?.dog != null) this.do({ type: 'rename', called: name }); else this.#names[this.naming] = name; }
   leaveFarm(): void { const { beside, state } = this; if (state !== null && beside !== null && asksOf(state).some((ask) => ask === beside)) this.#putOff.add(this.#nameOf(state, beside)); this.beside = null; this.sound('tap'); this.#changed(); }
   /** The question to put above the jobs. */
   get asks(): Ask | null { const { state } = this; return state?.phase !== 'work' ? null : asksOf(state).find((ask) => !this.#putOff.has(this.#nameOf(state, ask))) ?? null; }
@@ -524,6 +536,51 @@ export class Game {
     if (this.outing !== outing) return;
     outing.ready = true; this.speak(); this.#changed();
   }
+  // ---------------------------------------------------------------- the hunt of a day
+  /** Whether there is one yet. Before the first truffle nobody knows what the dog is saying. */
+  get hasDaily(): boolean { return isSignPainted(this.profile); }
+  /** What is kept of a day. Nothing, where another day or another kind of hunt was the last. */
+  #doneOn(day: number): readonly FieldDone[] { const was = this.profile.daily; return nextField(was, day) === 0 ? [] : (was?.fields ?? []); }
+  #startOf(day: number): Morning { const fields = this.#doneOn(day); return { day, fun: false, fields, step: fields.length >= DAILY.fields ? 'end' : 'start', missing: false }; }
+  /** Not while a place is on its way: as it comes, the pictures of the one before are freed, and a hunt would stand on them. One that did not come is no hindrance. */
+  get canHuntDaily(): boolean { return this.hasDaily && this.arrival !== 'coming'; }
+  openDaily(): void { if (!this.canHuntDaily || this.screen !== 'title') return; this.morning = this.#startOf(today()); this.sound('card'); this.#go('daily'); }
+  /** Puts up the card of the new day where nobody has set out yet, and says whether it did. What stood on the old one is not true any more. */
+  turnDay(): boolean {
+    const { morning } = this, day = today();
+    if (morning?.step !== 'start' || morning.fun || morning.day === day) return false;
+    this.morning = this.#startOf(day); this.#changed(); return true;
+  }
+  /** The day is the one on the card as the player sets out, and stays the same over midnight until the last field is done. */
+  goHunting(): void {
+    const { morning } = this;
+    if (morning === null || this.outing !== null || (morning.step !== 'start' && morning.step !== 'between')) return;
+    if (this.turnDay()) return;
+    void this.#openField();
+  }
+  /** The same fields again. That changes nothing that is kept. */
+  huntForFun(): void { const { morning } = this; if (morning?.step !== 'end') return; this.morning = { ...morning, fun: true, fields: [], step: 'start' }; void this.#openField(); }
+  /** Back to the title. A field that was not done begins again another time, and those that were stay done. */
+  leaveDaily(): void { if (this.morning === null) return; const out = this.outing !== null; this.outing = null; this.morning = null; if (out) this.#stage?.closeHunt(); this.title(); }
+  async #openField(): Promise<void> {
+    const { morning } = this, stage = this.#stage;
+    if (morning === null || stage === null || !this.canHuntDaily) return;
+    const hunt = dailyHunt(morning.day, morning.fields.length), outing: Outing = { hunt, lesson: false, who: 'biscotti', ready: false, last: null, steps: 0 };
+    this.morning = { ...morning, step: 'field', missing: false }; this.outing = outing; this.#letLead(); this.#owed = 0; this.#pull.clear(); this.#changed();
+    try { await stage.openHunt(hunt, 'hazel', 'biscotti', this.calm); } catch (error) { console.error(error); if (this.outing === outing) { this.outing = null; stage.closeHunt(); this.morning = { ...morning, step: morning.fields.length > 0 ? 'between' : 'start', missing: true }; this.#changed(); } return; }
+    if (this.outing !== outing) return;
+    outing.ready = true; this.speak(); this.#changed();
+  }
+  /** What was lifted counts, and the rest is left in the ground. Nothing of this goes near a run. A field that nobody has seen yet can't count. */
+  finishField(): void {
+    const { outing, morning } = this;
+    if (outing?.ready !== true || morning === null) return;
+    const done = fieldDone(outing.hunt), fields = [...morning.fields, done], last = fields.length >= DAILY.fields;
+    this.outing = null; this.#stage?.closeHunt(); this.morning = { ...morning, fields, step: last ? 'end' : 'between' }; this.sound(last ? 'coin' : 'card');
+    if (!morning.fun) { this.profile = { ...this.profile, daily: withField(this.profile.daily, morning.day, morning.fields.length, done) }; if (this.#write()) this.#untouched = false; }
+    this.#changed();
+  }
+
   praise(): void { if (this.outing !== null) { this.#hear(praise(this.outing.hunt)); this.#changed(); } }
   /** How far a finger has pulled the truffle since the last time, of the whole way, and from when to when. */
   pull(by: number, from: number, to: number): void { this.#pull.add(by, from, to); }
@@ -545,13 +602,14 @@ export class Game {
   endOuting(): void {
     const { outing } = this;
     if (outing === null) return;
+    if (this.morning !== null) { this.finishField(); return; }
     const result = resultOf(outing.hunt);
     this.outing = null; this.#stage?.closeHunt();
     if (outing.lesson) this.do({ type: 'train', well: result.of === 0 ? 0 : result.found / result.of }); else this.do({ type: 'hunted', result });
   }
   /** Leaves the dog and its handler to it. */
   #skip(): void { const { outing } = this; this.outing = null; this.#stage?.closeHunt(); if (outing?.lesson === true) this.do({ type: 'train', well: 0.4 }); else this.do({ type: 'hunted', result: null }); }
-  skipOuting(): void { this.#skip(); }
+  skipOuting(): void { if (this.morning !== null) this.leaveDaily(); else this.#skip(); }
   quickLesson(): void { this.do({ type: 'train', well: 0.4 }); this.speak(); }
   lifeline(way: Lifeline): void { this.do({ type: 'lifeline', way }); }
 
@@ -576,6 +634,8 @@ export class Game {
       const said = `${Math.round(outing.hunt.left * 100)} ${outing.hunt.dog.mood}`;
       if (said !== this.#said) { this.#said = said; this.#changed(); }
       stage.drawHunt(outing.hunt, this.#lead, seconds);
+      // There is no basket to look at first: the card that comes tells of the whole field.
+      if (this.morning !== null && outing.hunt.over && outing.hunt.lift === null) this.finishField();
       return;
     }
     if (this.visit instanceof Camera && this.screen === 'play' && this.visit.tick(seconds)) { if (this.visit.late) this.#picture({ nearer: this.visit.nearer, at: null }, 'late'); else this.#changed(); }

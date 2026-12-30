@@ -7,6 +7,7 @@ import { createRng } from '@game/rng';
 import { live } from './alive';
 import { Animal } from './components/Animal';
 import { Chooser } from './components/Chooser';
+import type { Game } from './Game';
 import { Face } from './components/Parts';
 import frames from '../../design/art/frames.json';
 import type { Person } from '../story/people';
@@ -172,7 +173,7 @@ it('shows nothing of whoever spoke before, and talks again for a new line only',
 
 /** What is seen of an animal: `rest`, or the address of what was made. */
 const poseOf = (box: Element | null): string => { const all = [...box?.querySelectorAll('img') ?? []].filter(({ style }) => style.visibility !== 'hidden'); expect(all).toHaveLength(1); return all[0]?.src.startsWith('blob') === true ? all[0].src : 'rest'; };
-const chooser = (still = false): React.ReactElement => <Chooser price={2_500} patient={false} still={still} look={() => undefined} bring={() => undefined} />;
+const chooser = (still = false): React.ReactElement => <Chooser game={{ naming: 'mudge', nameOf: () => 'Rex', sound: () => undefined, profile: { settings: { patient: false } } } as unknown as Game} price={2_500} still={still} rename={() => undefined} bring={() => undefined} />;
 const tile = (who: Companion): Element | null => screen.getByTestId(`who-${who}`).querySelector('.animal'), large = (who: Companion): Element | null => document.querySelectorAll('.about .animal')[COMPANIONS.indexOf(who)] ?? null;
 const poses = (box: Element | null): number => (box?.querySelectorAll('img').length ?? 0) - 1;
 /** As if it were shown large. jsdom lays nothing out. */

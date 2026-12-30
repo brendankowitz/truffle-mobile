@@ -405,12 +405,21 @@ Everything is in one entry of `localStorage`, `trufflewick.profile.1`: one open 
 
 ### The hunt of a day
 
-`src/game/daily.ts` makes three fields from the date, and an app on another phone makes the same three. It takes the day as a number: whoever has a clock reads the date and hands it in. The screens for it are not built yet.
+`src/game/daily.ts` makes three fields from the date, and an app on another phone makes the same three. It takes the day as a number: whoever has a clock reads the date and hands it in.
 
 - **`DAILY.kind` goes into the seed.** It has to go up whenever the same seed gives another hunt. One day is pinned in `daily.test.ts`, number by number, and that test fails when `hunt.ts` changes what lies where or how the dog walks. Raise the number first, and take the figures anew after that.
 - **The share goes by weight and grade,** against what all of it would have fetched if every skin had stayed whole. It is 100 only for all of it.
 - **What is kept** is the last day only: its number, the kind of hunt, and for each field that is done the grades, the weight and the worth. No place of a truffle is in it.
 - **A day begun with another kind of hunt** begins again after an update, as its other fields are no longer there. One that is done stays.
+
+The screens are in `Daily.tsx`, and `Game.morning` holds the day while it is being hunted.
+
+- **The day is the date on the phone.** `today()` in `src/app/daily.ts` takes year, month and day as the phone shows them, never by UTC. A day that is begun before midnight is finished as that day. Whoever has not set out by then gets the card of the new day first.
+- **An orchard is not open meanwhile.** `game.state` is null, so no command can reach a run. The tests compare the saved run before and after, letter by letter.
+- **It is there once a truffle has ever been found,** which is when the sign on the title is painted. Before that nothing says that it is missing.
+- **It waits for a place that is on its way.** Once that one is here the pictures of the place before are freed, and a field would stand on them.
+- **One try counts.** A field counts when it is done. One that was left in the middle begins again, as a hunt is never saved halfway. So somebody could leave a poor field and walk it again. That is let be: there is no table to climb.
+- **The text to show somebody** is made and handed over only at a tap. Where there is no sheet for sharing it is copied, and where that fails too it is there to be read. It holds the date, the kind of hunt, the marks and the share, and nothing about the player or their orchard. The sheet of a real phone has not been tried.
 
 Three simple players hunted the first 1,000 days, in `tests/balance/daily.ts`:
 

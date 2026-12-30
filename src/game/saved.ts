@@ -1,7 +1,7 @@
 /** Whether a saved run can be gone on with. Each field can be sound by itself and the parts still disagree. */
 import { isCard } from './cards';
 import { isWhole, type Check } from './check';
-import { BLOCKS, FARM, LABOUR, lastSeasonOf, PLACES, seasonOf, WATER, yearOf, type Place } from './content';
+import { BLOCKS, FARM, LABOUR, lastSeasonOf, PLACES, nameFor, seasonOf, WATER, WISH, yearOf, type Place } from './content';
 import { SCHOOL } from './dog';
 import { has } from './farm';
 import { isState, type GameState } from './state';
@@ -48,10 +48,13 @@ function agrees(state: GameState): boolean {
   if (crop !== null && (sold || seasonOf(season) !== 'winter')) return false;
   // Something is owed only from an event that has been, and each comes once.
   if (state.later.some(({ id, since }, i) => since > season || !state.seen.includes(id) || state.later.findIndex((one) => one.id === id) !== i) || (state.lastEvent !== null && state.lastEvent > season)) return false;
+  // Each wish is there once, whether it is open or granted.
+  const { open, done } = state.wishes, asked = [...open.map(({ id }) => id), ...done];
+  if (open.length > WISH.open || new Set(asked).size !== asked.length || open.some(({ since }) => since > season)) return false;
   return isBlockOrNone(state.start) && isBlockOrNone(state.ferris) && (state.phase === 'event') === (state.event !== null) && farmAgrees(state) && hasWater(state) && canLeave(state);
 }
 
 /** What the screens draw one by one, or a morning hides one by one: a number that no play leads to could stop them for good. */
-const isInBounds = ({ labour, perks, dog }: GameState): boolean => isWhole(labour, 0, LABOUR + MOST_LABOUR) && isWhole(perks.labour, -MOST_LABOUR, MOST_LABOUR) && (dog === null || (dog.schooling >= 0 && dog.schooling <= SCHOOL));
+const isInBounds = ({ labour, perks, dog }: GameState): boolean => isWhole(labour, 0, LABOUR + MOST_LABOUR) && isWhole(perks.labour, -MOST_LABOUR, MOST_LABOUR) && (dog === null || (dog.called === nameFor(dog.name, dog.called) && dog.schooling >= 0 && dog.schooling <= SCHOOL));
 
 export const isRun: Check = (value) => isState(value) && agrees(value as GameState) && isInBounds(value as GameState);

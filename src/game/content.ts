@@ -156,6 +156,15 @@ export const GROUND = {
 /** Who can be brought home, one a run. The first is who comes when nobody is named. */
 export const COMPANIONS = ['mudge', 'dachshund', 'cavalier', 'beagle', 'piglet'] as const;
 export type Companion = (typeof COMPANIONS)[number];
+/** What each is called until the player finds another name. */
+export const COMPANION_NAMES = { mudge: 'Mudge', dachshund: 'Waldi', cavalier: 'Duchess', beagle: 'Waffles', piglet: 'Piglet' } as const satisfies Record<Companion, string>;
+/** How many letters a name has at the most. */
+export const NAME_MOST = 10;
+/** A name as it is kept: letters of any script, without what could upset the line that it stands in. Where nothing is left, the one to start with. */
+export function nameFor(who: Companion, wanted: unknown): string {
+  const tidy = (text: string): string => text.replace(/\s+/gu, ' ').trim(), name = typeof wanted !== 'string' ? '' : tidy(Array.from(tidy(wanted.replace(/[\p{Cs}\p{Co}\u200E\u200F\u202A-\u202E\u2066-\u2069]|(?!\s)\p{Cc}/gu, ''))).slice(0, NAME_MOST).join(''));
+  return /[\p{L}\p{N}\p{P}\p{S}]/u.test(name) ? name : COMPANION_NAMES[who];
+}
 export const isCompanion = (value: unknown): value is Companion => (COMPANIONS as readonly unknown[]).includes(value);
 
 export const FENCE = 6_000, IRRIGATION = 5_000, PUPPY = 2_500;
@@ -226,6 +235,17 @@ export const FARM = {
 /** The smaller events, in the order of the plan. Their rules are in stories.ts. */
 export const STORY_IDS = ['gale', 'slip', 'gaveUp', 'survey', 'load', 'tin', 'roots', 'visitors', 'broker', 'promise', 'lunch', 'guests', 'wet', 'bottle', 'chef', 'gaston'] as const;
 export type StoryId = (typeof STORY_IDS)[number];
+/** What people wish for. The rules are in wishes.ts. */
+export const WISH_IDS = ['soil', 'roots', 'bird', 'noLoan', 'savings', 'lime', 'town', 'jar', 'both', 'named', 'best', 'play', 'again', 'noRake', 'three'] as const;
+export type WishId = (typeof WISH_IDS)[number];
+export const WISH = {
+  /** How many are open at a time. */
+  open: 2,
+  /** What some of them bring: money, a step of the good name, and a companion's trust. */
+  pays: 50, fame: 0.5, trust: 1.5,
+  /** What Ms Okafor would like to see in the bank, and the pH below which a block could do with more lime. */
+  savings: 5_000, sour: 7.8,
+} as const;
 export const STORY = {
   /** How often one comes when one fits, and after how many quiet seasons it is certain. */
   chance: 0.3, atMost: 3,
