@@ -45,8 +45,8 @@ export function Places({ game }: { readonly game: Game }): ReactElement {
   const arrive = (place: Stop): void => { going.current = null; if (place !== now.current) { game.swipe(true); game.turnTo(place); now.current = place; } if (strip.current !== null) strip.current.scrollLeft = spot(place); settle(); };
   /** Once the row has been still for so long. A browser may give up a slide on the way or never begin it, and whoever chose a card is to get it all the same. */
   const rest = (ms: number): void => { window.clearTimeout(later.current); later.current = window.setTimeout(() => { const row = strip.current; if (row === null) return; if (going.current !== null) arrive(going.current); else if (Math.abs(row.scrollLeft - spot(now.current)) < 2) settle(); }, ms); };
-  // Before the row is laid by it.
-  useLayoutEffect(() => { now.current = card; }, [card]);
+  // Another window has saved, and the card in the middle is the open place again. The row goes there too, or it would show one place while the button begins in another.
+  useLayoutEffect(() => { if (now.current !== card) arrive(card); }, [card]); // eslint-disable-line react-hooks/exhaustive-deps -- Only when the card is another one.
   // Where the cards stand when they come up, or change places because another window has played on.
   useLayoutEffect(() => { going.current = null; if (strip.current !== null) strip.current.scrollLeft = spot(now.current); settle(); }, [first]); // eslint-disable-line react-hooks/exhaustive-deps -- Only when the row is another one.
   useEffect(() => {
@@ -67,7 +67,7 @@ export function Places({ game }: { readonly game: Game }): ReactElement {
     if (row === null || (!game.swiping && Math.abs(row.scrollLeft - spot(now.current)) < 2)) return;
     game.swipe(true);
     const middle = row.scrollLeft + row.clientWidth / 2, off = (place: Stop): number => { const one = boxOf(place); return one === null ? Infinity : Math.abs(one.offsetLeft + one.offsetWidth / 2 - middle); };
-    game.turnTo(order.reduce((best, place) => (off(place) < off(best) ? place : best)));
+    now.current = order.reduce((best, place) => (off(place) < off(best) ? place : best)); game.turnTo(now.current);
     rest(120);
   };
   const step = (event: KeyboardEvent): void => {

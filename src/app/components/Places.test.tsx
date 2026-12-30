@@ -6,7 +6,7 @@ import { newEvening } from '@game/island';
 import { newGame } from '@game/newGame';
 import { KEY, newProfile } from '@progress/profile';
 import { App } from '../App';
-import { StageStub, store, stubMedia, type Laid } from '../drive.testkit';
+import { StageStub, store, stubMedia, type Kept, type Laid } from '../drive.testkit';
 import { Game } from '../Game';
 import { offline } from '../offline';
 
@@ -83,14 +83,14 @@ describe('the cards', () => {
   });
   describe('while the row slides to the card that was chosen', () => {
     /** A page that is laid out, whose row slides only when it is told to, and which says of sizes when it is told to. */
-    async function sliding(): Promise<{ game: Game; row: HTMLElement; slide: Mock; report: () => void; to: (at: number) => void }> {
+    async function sliding(): Promise<{ game: Game; row: HTMLElement; slide: Mock; kept: Kept; report: () => void; to: (at: number) => void }> {
       const wide = 200, reports: (() => void)[] = [], left = new WeakMap<Element, number>();
       vi.stubGlobal('ResizeObserver', class { constructor(report: () => void) { reports.push(report); } observe(): void { /* It says nothing by itself. */ } disconnect(): void { /* Nor after this. */ } });
       vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(wide); vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(wide);
       vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockImplementation(function (this: HTMLElement) { return this.dataset['testid']?.startsWith('place-') === true ? [...this.parentElement?.querySelectorAll('[data-testid^=place-]') ?? []].indexOf(this) * wide : 0; });
       vi.spyOn(Element.prototype, 'scrollLeft', 'get').mockImplementation(function (this: Element) { return left.get(this) ?? 0; }); vi.spyOn(Element.prototype, 'scrollLeft', 'set').mockImplementation(function (this: Element, at: number) { left.set(this, at); });
-      const game = await title({ ...won, settings: { ...newProfile().settings, calm: false } }); await vi.waitFor(() => { expect(game.live).toBe(true); }); const row = screen.getByRole('radiogroup'), slide = vi.fn(); row.scrollTo = slide;
-      return { game, row, slide, report: () => { act(() => { for (const one of reports) one(); }); }, to: (at) => { row.scrollLeft = at; fireEvent.scroll(row); } };
+      const kept = store({ ...won, settings: { ...newProfile().settings, calm: false } }), game = new Game(kept); render(<App game={game} />); await screen.findByTestId('start'); await vi.waitFor(() => { expect(game.live).toBe(true); }); const row = screen.getByRole('radiogroup'), slide = vi.fn(); row.scrollTo = slide;
+      return { game, row, slide, kept, report: () => { act(() => { for (const one of reports) one(); }); }, to: (at) => { row.scrollLeft = at; fireEvent.scroll(row); } };
     }
     const right = (): void => { card('gisborne').focus(); fireEvent.keyDown(card('gisborne'), { key: 'ArrowRight' }); };
     it('goes there also when the page says of its sizes only then', async () => {
@@ -104,6 +104,17 @@ describe('the cards', () => {
     it('goes one card on for each key, also while the row is still on its way', async () => {
       const { game, slide } = await sliding(); right(); fireEvent.keyDown(card('plenty'), { key: 'ArrowRight' }); fireEvent.keyDown(card('canterbury'), { key: 'ArrowRight' }); expect(slide).toHaveBeenLastCalledWith({ left: 600, behavior: 'smooth' }); expect(card('cabbage')).toHaveFocus();
       fireEvent.keyDown(card('cabbage'), { key: 'ArrowLeft' }); await vi.waitFor(() => { expect([game.card, game.swiping]).toEqual(['canterbury', false]); }); expect(card('canterbury')).toHaveFocus();
+    });
+    it('shows the card that the button speaks of, when another window has saved and the open place is still the same', async () => {
+      const { game, row, kept, to } = await sliding(), stands = (): unknown[] => [game.card, row.scrollLeft, game.swiping], save = (note: string): void => { kept.text = JSON.stringify({ ...JSON.parse(kept.text ?? '') as object, note }); act(() => { window.dispatchEvent(new StorageEvent('storage', { key: KEY })); }); expect(game.profile.note).toBe(note); };
+      const choose = (left: number): void => { fireEvent.click(card('plenty')); act(() => { to(left); }); };
+      // At rest, and past the middle of the way there.
+      choose(200); await vi.waitFor(() => { expect(stands()).toEqual(['plenty', 200, false]); }); save('at rest'); expect(stands()).toEqual(['gisborne', 0, false]);
+      choose(150); expect(game.card).toBe('plenty'); save('on the way'); expect(stands()).toEqual(['gisborne', 0, false]); await new Promise((yes) => { setTimeout(yes, 400); }); expect(stands()).toEqual(['gisborne', 0, false]);
+      // Before the middle that card was still the one, and the row goes on to the one that was chosen.
+      choose(50); save('early'); await vi.waitFor(() => { expect(stands()).toEqual(['plenty', 200, false]); });
+      // A finger that still holds the row takes it along again.
+      save('back'); fireEvent.pointerDown(row); act(() => { to(150); }); save('held'); expect(stands()).toEqual(['gisborne', 0, false]); act(() => { to(120); to(200); }); await vi.waitFor(() => { expect(stands()).toEqual(['plenty', 200, false]); });
     });
     it('follows a finger or a wheel that takes the row somewhere else', async () => {
       const { game, row, to } = await sliding();

@@ -41,6 +41,13 @@ test('goes one card on for each key, however quickly they come', async ({ page }
   for (let i = 0; i < 3; i += 1) await page.keyboard.press('ArrowRight', { delay: 20 });
   await expect(page.getByTestId('place-cabbage')).toBeFocused(); await expect(page.getByTestId('place-cabbage')).toHaveAttribute('aria-checked', 'true');
 });
+test('shows the card that the button speaks of after another window has saved', async ({ page, context }) => {
+  // Something that changes no size, as the row is put right by that anyway.
+  await lay(page, null, { feats: { gisborne: { bestKg: 21, wins: 1 } } }); await page.goto('./'); await tap(page, 'place-plenty'); await expect(page.getByTestId('place-plenty')).toHaveAttribute('aria-checked', 'true');
+  const other = await context.newPage(); await other.goto('./'); await press(other.getByRole('button', { name: 'Settings' })); await press(other.getByRole('switch', { name: /^Music/ }));
+  await expect(page.getByTestId('place-gisborne')).toHaveAttribute('aria-checked', 'true');
+  await expect.poll(async () => { const card = await page.getByTestId('place-gisborne').boundingBox(), wide = page.viewportSize()?.width ?? NaN; return Math.abs((card?.x ?? NaN) + ((card?.width ?? NaN) - wide) / 2); }).toBeLessThan(1.5);
+});
 test('goes away once the game and its styles are there after all', async ({ page }) => {
   await page.goto('./');
   await expect(page.getByTestId('start')).toBeVisible();
