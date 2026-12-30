@@ -1,6 +1,6 @@
 /** The box that truffle is flown out in: what is in it, what it brings today, and what a morning of waiting costs. The screens show these sums and the rules pay by them. */
 import { PLACES, yearOf, type Goal, type Place, type PlaceId } from './content';
-import { fineOn, freightOf, kiloPrice } from './price';
+import { fineOn, freightOf, kiloPrice, paidFor } from './price';
 import { book, roll, type Box, type GameState, type Winter } from './state';
 
 export const newBox = (place: PlaceId): Box | null => ((PLACES[place] as Place).box === null ? null : { kg: 0, grade: 1, rate: 1, asks: false, served: 0, tenth: false, gone: null, winters: [] });
@@ -24,11 +24,10 @@ function winterOf(state: GameState, box: Box): Winter {
 export interface Takes { /** Kilograms for the restaurant. */ readonly promised: number; readonly money: number; /** What a Lifeline takes of it, and the tenth that was sold. */ readonly quarter: number; readonly tenth: number; readonly washing: number; readonly flight: number; /** What is left of all that. */ readonly arrives: number }
 /** What so many kilograms from the box bring today, flown out or sold at home. */
 export function takesOf(state: GameState, flies: boolean, kg: number = state.box?.kg ?? 0): Takes {
-  const { box, place, signed, lifeline, perks } = state, rules = rulesOf(place);
+  const { box, place, signed, perks } = state, rules = rulesOf(place);
   if (box === null || rules === null) return { promised: 0, money: 0, quarter: 0, tenth: 0, washing: 0, flight: 0, arrives: 0 };
   const promised = flies ? Math.min(kg, Math.max(0, signed - box.served)) : 0, share = flies ? promised * rules.promised + (kg - promised) * rules.abroad : kg * rules.abroad * rules.home;
-  const money = Math.round(kiloPrice(state) * box.rate * box.grade * share * (flies && perks.chef ? rules.chef : 1) * (lifeline === 'coop' ? 0.9 : 1));
-  const quarter = lifeline === 'share' ? Math.round(money * 0.25) : 0, tenth = flies && box.tenth ? Math.round(money * rules.tenth) : 0, washing = freightOf(kg), flight = flies ? rules.flight : 0;
+  const { money, quarter, tenth } = paidFor(state, kiloPrice(state) * box.rate * box.grade * share * (flies && perks.chef ? rules.chef : 1), flies && box.tenth ? rules.tenth : 0), washing = freightOf(kg), flight = flies ? rules.flight : 0;
   return { promised, money, quarter, tenth, washing, flight, arrives: money - quarter - tenth - washing - flight };
 }
 /** What is left of the box when another morning comes in. */

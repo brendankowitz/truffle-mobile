@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { bestFlown, endsTheGoal, flownBy, go, isWorthFlying, keptOf, takesOf, waitingCosts, weigh } from './box';
-import { BOX, COSTS, PLACES, PRICE, STORY } from './content';
-import { begin } from './events';
+import { BOX, COSTS, PLACE_IDS, PLACES, PRICE, STORY, type PlaceId } from './content';
+import { begin, happens } from './events';
 import { goalMet, saleOf } from './money';
 import { newGame } from './newGame';
 import { isRun } from './saved';
 import { starsOf } from './stars';
-import type { Box, GameState } from './state';
+import { roll, type Box, type EventId, type GameState } from './state';
 import { apply, HUNT_LABOUR } from './step';
 import { storyFor } from './stories';
 import { randomRun } from './testing';
@@ -45,6 +45,14 @@ describe('the box', () => {
       const state = orchard(kg, { market, signed: 5 }), box = takesOf(state, true), sale = saleOf({ ...state, crop: { black: kg, over: 0, unripe: 0, rival: 0, quality: 1, way: 'hire' } });
       expect([box.money, box.washing]).toEqual([sale.money, sale.freight]);
     }
+  });
+  it('gives a Lifeline the same share of a box as of the market, to the dollar', () => {
+    // A quarter of 1,001.60 is 250.40, and one of the 1,002 that are paid would be 250.50.
+    for (const lifeline of ['share', 'coop', 'caravan', null] as const) for (const quality of [1.0016, 0.8713, 1]) {
+      const state = orchard(1, { signed: 1, lifeline }); state.box.grade = quality; const box = takesOf(state, true), sale = saleOf({ ...state, crop: { black: 1, over: 0, unripe: 0, rival: 0, quality, way: 'hire' } });
+      expect([box.money, box.quarter]).toEqual([sale.money, sale.lost]); if (quality === 1.0016) expect([box.money, box.quarter]).toEqual([lifeline === 'coop' ? 901 : 1_002, lifeline === 'share' ? 250 : 0]);
+    }
+    const sold = orchard(1, { signed: 1 }); Object.assign(sold.box, { tenth: true, grade: 1.0046 }); expect(takesOf(sold, true)).toMatchObject({ money: 1_005, tenth: 100 });
   });
   it.each<readonly [string, (state: Flying) => void]>([
     ['nothing else', () => undefined], ['a promise', (s) => { s.signed = 3; }], ['the Lifeline that takes a quarter', (s) => { s.lifeline = 'share'; }], ['the Lifeline that pays less', (s) => { s.lifeline = 'coop'; }], ['a tenth that is sold', (s) => { s.box.tenth = true; }],
@@ -147,6 +155,13 @@ describe('its three events', () => {
   const comes = (season: number, more: Partial<GameState> = {}): string | null => storyFor(orchard(0, { lastEvent: null, ...more }, season));
   it('come as soon as they fit, one after the other', () => {
     expect(comes(19)).toBe('labrador'); expect(comes(19, { firstTruffle: null })).not.toBe('labrador'); expect(comes(23, { seen: ['labrador'] })).toBe('soft'); expect(comes(20)).toBe('ten'); expect(comes(20, { lifeline: 'share' })).not.toBe('ten'); expect(comes(32)).not.toBe('ten');
+  });
+  it('does not lose one of them to Cabbage Day, which has other winters', () => {
+    const last = (rng: number, seen: readonly EventId[], place: PlaceId = 'manjimup'): readonly [EventId | null, boolean] => { const state: GameState = orchard(0, { place, rng, lastEvent: 20, seen: [...seen] }); if (place !== 'manjimup') state.box = null; const id = happens(state); return [id, state.rng === rng]; }, all = Array.from({ length: 100 }, (_, i) => i * 7_919);
+    for (const rng of all) { expect(last(rng, ['pigs', 'soft', 'ten'])).toEqual(['labrador', true]); expect(last(rng, ['pigs', 'labrador', 'ten'])).toEqual(['soft', true]); }
+    const cabbages = all.filter((rng) => last(rng, ['pigs', 'labrador', 'soft', 'ten'])[0] === 'cabbage'); expect(cabbages.length).toBeGreaterThan(30); expect(cabbages.length).toBeLessThan(70);
+    // Where nothing is sure the same roll as ever decides.
+    for (const place of PLACE_IDS) expect(all.filter((rng) => last(rng, ['pigs', 'weeks'], place)[0] === 'cabbage')).toEqual(all.filter((rng) => roll(orchard(0, { rng })) < 0.5));
   });
   const answered = (id: 'soft' | 'labrador' | 'ten', choice: number, more: Partial<GameState> = {}): Flying => { const state = orchard(0, more); begin(state, id); apply(state, { type: 'answer', choice }); Object.assign(state, { phase: 'work', event: null }); return state; };
   it('the soft ones are few where the soil is loosened, and more and again where they are only sorted', () => {

@@ -55,7 +55,7 @@ export const BOX = {
   flight: 1_000, waits: 0.2,
   /** How far the day's rate can lie to either side of the winter's price. */
   rate: 0.2,
-  /** The shares of that price for what the restaurant was promised and for all else abroad. What stays at home brings a share of what it would bring abroad. */
+  /** The shares of that price for what the restaurant was promised and for all else abroad. What stays at home brings a share of the second, also where it was promised. */
   promised: 1, abroad: 0.8, home: 0.5,
   /** What the chef's card makes of a box, and the share of a flight that is sold ahead for cash. */
   chef: 1.05, tenth: 0.1,
@@ -237,9 +237,10 @@ export const RATINGS = { A: { rate: 0.06, line: 1 }, B: { rate: 0.075, line: 0.6
 export type Rating = keyof typeof RATINGS;
 export const LAND = 40_000;
 
+/** `takes` is the share of every sale that goes to whoever bought it, and `pays` what is left of a price once the co-op has had its part. */
 export const LIFELINES = {
-  share: { cash: 20_000 },
-  coop: { cash: 13_000 },
+  share: { cash: 20_000, takes: 0.25 },
+  coop: { cash: 13_000, pays: 0.9 },
   caravan: { cash: 9_000 },
 } as const;
 export type Lifeline = keyof typeof LIFELINES;
