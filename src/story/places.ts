@@ -40,7 +40,6 @@ export const PLACE_WORDS: Readonly<Record<PlaceId, PlaceWords>> = {
       fallow: { title: 'Fallow', who: 'pip', voice: 'plenty-fallow', said: '“It waited before you came. It can wait again.”', told: 'The bank sells the land. You keep the animals, the notebook and the good boots. The grass grows long again.' },
     },
   },
-  // Nobody can come here yet. The endings are a first draft.
   canterbury: {
     name: 'North Canterbury', problem: 'Good soil and an uncertain sky', locked: 'Win in the Bay of Plenty once to open this gate',
     opening: ['The soil in North Canterbury is right from the first day. The sky is not.', 'Mags laid pipes here, and never bought any water for them. Each spring you choose how much to buy for the summer, before anybody knows whether it will be dry.'],

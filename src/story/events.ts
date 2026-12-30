@@ -65,7 +65,7 @@ export const EVENT_WORDS: Readonly<Record<EventId, EventWords>> = {
       { label: 'Keep it', does: 'Costs nothing today' },
     ],
     outcomes: {
-      gave: 'The trough fills. Nobody says much. There is a leg of lamb on the step in the morning.', sold: 'You shake on it over the fence. It is a fair price, and you both look at the sky.',
+      gave: 'The trough fills. Nobody says much. There is a jar of plums on the step in the morning.', sold: 'You shake on it over the fence. It is a fair price, and you both look at the sky.',
       kept: 'A nod, and a long walk back to the ute. You would have asked, too.',
     },
     truth: 'The visit is made up. But farmers in Canterbury have traded water that they did not use, and from 2007 a website auctioned it. A yearly auction among neighbours is the game’s.',
