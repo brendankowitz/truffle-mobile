@@ -4,7 +4,9 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { flownBy, keptOf, takesOf } from '@game/box';
 import { yearOf } from '@game/content';
+import { cropOf } from '@game/ground';
 import type { GameState } from '@game/state';
+import { canHunt } from '@game/step';
 import { FLOWN } from '../../story/flown';
 import * as WORDS from '../../story/manjimup';
 import { adviceFor } from '../advice';
@@ -116,8 +118,6 @@ it.each([[0, false, WORDS.KNEW.fire.few.none], [3, true, WORDS.KNEW.fire.few.str
   const run = south((s) => s.phase === 'over' && s.ending !== 'won'); after(run, near, ready, 5); await at(run); tap('ground');
   const knew = screen.getByTestId('knew-fire'); expect(knew).toHaveTextContent('The forecast in spring was dry: 1 in 8.'); expect(knew).toHaveTextContent(told); if (ready) expect(knew).not.toHaveTextContent(WORDS.KNEW.fire.could); else expect(knew).toHaveTextContent(WORDS.KNEW.fire.could);
 });
-it('says of the chef’s card what it does where truffle is flown', async () => {
-  const run = south((s) => s.phase === 'evening' && s.season % 4 !== 1); run.cards = ['chef', 'sleep']; await at(run); expect(screen.getByTestId('card-0')).toHaveTextContent('Every box you fly brings 5% more until winter is out'); expect(screen.getByTestId('card-0')).toHaveTextContent('A chef at the gate');
 it('promises no winter after the last one, neither on the evening of the fire nor on a scorched block', async () => {
   const run = south((s) => s.phase === 'evening' && s.season === 9 * 4 + 1); after(run, 5, false, 9); await at(run); expect(sheet()).toHaveTextContent(WORDS.FIRE.next); expect(sheet()).not.toHaveTextContent('winter after');
   for (const tended of [true, false]) { expect(scorchedWords(run, { barren: 2, tended })).toEqual(['Scorched.', WORDS.SCORCHED.now]); expect(scorchedWords({ ...run, season: 33, danger: run.danger === null ? null : { ...run.danger, struck: { year: 8, outlook: 1, ready: false, near: 5, blocks: [] } } }, { barren: 2, tended })).toHaveLength(3); }
@@ -135,6 +135,8 @@ it('speaks of the box and of what flew, not of a basket', async () => {
   const early = south((s) => s.phase === 'work' && s.season % 4 === 3 && s.labour > 1 && s.blocks.some((block) => canHunt(s, block) && cropOf(s, block).black > 0.2)), block = early.blocks.find((one) => canHunt(early, one) && cropOf(early, one).black > 0.2)?.id ?? 0; early.firstTruffle = null;
   const { game } = await at(early); act(() => { game.do({ type: 'harvest', way: 'rake', block }); }); expect(screen.getByTestId('first')).toHaveTextContent('Put it in the box');
 });
+it('says of the chef’s card what it does where truffle is flown', async () => {
+  const run = south((s) => s.phase === 'evening' && s.season % 4 !== 1); run.cards = ['chef', 'sleep']; await at(run); expect(screen.getByTestId('card-0')).toHaveTextContent('Every box you fly brings 5% more until winter is out'); expect(screen.getByTestId('card-0')).toHaveTextContent('A chef at the gate');
 });
 it('says on a scorched block what tending does, and says so on the list too', async () => {
   const { state } = await at(south((s) => s.phase === 'work' && s.season % 4 === 2 && s.danger?.struck?.year === yearOf(s.season) && s.blocks.some(({ barren, tended }) => barren > 0 && !tended))), burnt = state.blocks.find(({ barren, tended }) => barren > 0 && !tended)?.id ?? 0;

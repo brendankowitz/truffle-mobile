@@ -92,7 +92,7 @@ export function LastBox({ game, state, more }: Props & { readonly more: boolean 
 export function AfterWinter({ state }: { readonly state: GameState }): ReactElement | null {
   const winter = winterNow(state), gone = state.box?.gone ?? null;
   if (SOUTH === null || winter === null) return null;
-  const { AFTER } = SOUTH, { flights, money } = winter;
+  const { AFTER } = SOUTH, { flights, money } = winter, fine = -(state.news.find(({ what }) => what === 'Short on the contract')?.amount ?? 0);
   // The parts are told as they are everywhere, and the sum is that of what is told.
   const all = ([[AFTER.flown, winter.flown], [AFTER.home, winter.home], [AFTER.lost, winter.lost], [AFTER.soft, winter.soft], [AFTER.beside, winter.beside]] as const).map(([line, kg]) => [line, Number(kilos(kg))] as const).filter(([, kg]) => kg > 0), parts = all.length === 0 ? [] : [[AFTER.dug, Math.round(all.reduce((sum, [, kg]) => sum + kg, 0) * 10) / 10] as const, ...all];
   return (

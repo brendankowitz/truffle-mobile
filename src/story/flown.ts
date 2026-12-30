@@ -12,5 +12,5 @@ export const FLOWN = {
   cleared: { line: 'You have flown your {goal} kg. Now clear the loan: {loan}.', more: 'Pay it back at the Bank as soon as you can spare it.' },
   halfway: { line: '{kg} kg have flown. {left} kg to go.', more: 'Every winter counts towards it, and only what flies. The loan has to be cleared as well.' },
   forest: { more: 'It is among the jobs of the Ground, this spring only: {strip}.', ready: 'It lasts until autumn. Whatever comes, less of it will burn.' },
-  best: 'Best winter, flown', all: 'Flown in all', winter: 'Flown', strip: 'Done',
+  best: 'Best winter, flown', soFar: 'Best winter so far, flown, {kg} kg', nothing: 'Nothing flown yet', put: 'Put it in the box', all: 'Flown in all', winter: 'Flown', strip: 'Done',
 } as const;

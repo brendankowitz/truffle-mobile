@@ -36,7 +36,7 @@ import { useSure } from './useSure';
 interface Props { readonly game: Game; readonly state: GameState }
 export function Sheets({ game, state }: Props): ReactElement | null {
   if (game.letter) return <Letter game={game} state={state} />;
-  if (game.firstEver) return <First game={game} />;
+  if (game.firstEver) return <First game={game} state={state} />;
   if (game.boxGone) return <BoxGone game={game} state={state} />;
   switch (state.phase) {
     case 'box': return <BoxCard game={game} state={state} />;
@@ -60,11 +60,11 @@ function Letter({ game, state }: Props): ReactElement {
     </Sheet>
   );
 }
-function First({ game }: { readonly game: Game }): ReactElement {
+function First({ game, state }: Props): ReactElement {
   return (
     <Sheet title="The first one" kicker="It is real" name="first"><Picture name="truffle-extra" className="big" />
       <p>Black, lumpy, still cold. You hold it up to the light, although there is nothing to see through. It smells of earth and a little of trouble.</p><p className="aside">All those years, it was under there, taking its time.</p>
-      <button type="button" className="go whole" data-testid="first" onClick={() => { game.seeFirst(); }}>Put it in the basket</button></Sheet>
+      <button type="button" className="go whole" data-testid="first" onClick={() => { game.seeFirst(); }}>{state.box === null ? 'Put it in the basket' : SOUTH?.FLOWN.put}</button></Sheet>
   );
 }
 
