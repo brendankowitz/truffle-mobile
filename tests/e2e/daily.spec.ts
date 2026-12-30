@@ -60,6 +60,13 @@ for (const large of [false, true]) for (const [width, height] of [[390, 844], [3
     await expect(page.getByTestId('skip')).toContainText('its hunt ends here'); await expect(page.getByTestId('skip')).toBeInViewport({ ratio: 1 }); expect((await free(page)).bottom - (await free(page)).top).toBeGreaterThan(250);
     await leaveField(page); await expect(page.getByTestId('leave')).toContainText('its hunt ends here'); for (const one of await page.locator('.sheet.daily button').all()) await expect(one).toBeInViewport({ ratio: 1 });
   });
+  test('the cards say that nothing is saved, and still fit', async ({ page }) => {
+    await open(page, { ...WHOLE, fields: WHOLE.fields.slice(0, 1) }, large); await page.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; });
+    await page.getByTestId('daily').tap(); for (const card of ['Field 2 is done', 'The day’s hunt']) {
+      await tap(page, 'set-out'); await expect(page.getByTestId('home')).toBeEnabled(); await leaveField(page); await expect(page.getByRole('heading', { name: card })).toBeVisible(); await expect(page.getByTestId('unsaved')).toHaveText('Nothing is saved'); await expect(page.getByTestId('unsaved')).toBeInViewport({ ratio: 1 });
+      for (const one of await page.locator('.sheet.daily button').all()) await expect(one).toBeInViewport({ ratio: 1 });
+    }
+  });
   test('its field has words that fit', async ({ page }) => {
     await open(page, null, large); await page.getByTestId('daily').tap(); await tap(page, 'set-out'); await expect(page.getByTestId('skip')).toBeEnabled(); await tap(page, 'home'); await expect(page.locator('.head.hunt .tag')).toBeInViewport({ ratio: 1 });
     expect((await free(page)).bottom - (await free(page)).top).toBeGreaterThan(250); await expect(page.getByTestId('skip')).toBeInViewport({ ratio: 1 });

@@ -106,6 +106,11 @@ describe('a day', () => {
     expect(screen.getByTestId('home')).toBeDisabled(); act(() => { game.endOuting(); }); expect([game.morning?.step, game.morning?.fields, kept.profile().daily]).toEqual(['field', [], null]);
     expect(screen.getByTestId('skip')).toBeEnabled(); tap('skip'); tap('skip'); expect([game.screen, game.outing, kept.profile().daily]).toEqual(['title', null, null]);
   });
+  it('says on the cards between and at the end that nothing is saved, but not of a walk for fun', async () => {
+    const { game, kept } = await title(); tap('daily'); await setOut(game); kept.full = true; tap('home'); tap('home'); expect(screen.getByRole('dialog')).toHaveTextContent('Field 1 is done'); await waitFor(() => { expect(screen.getByTestId('unsaved')).toHaveTextContent('Nothing is saved'); });
+    await field(game, 1); await field(game, 1); expect(game.morning?.step).toBe('end'); await waitFor(() => { expect(screen.getByTestId('unsaved')).toHaveTextContent('Nothing is saved'); });
+    tap('for-fun'); await waitFor(() => { expect(game.outing?.ready).toBe(true); }); act(() => { game.finishField(); }); await new Promise((go) => { setTimeout(go, 150); }); expect(screen.getByTestId('unsaved')).toBeEmptyDOMElement();
+  });
   it('says so where the pictures of a field do not come, and can be tried again', async () => {
     const { game } = await title(); vi.spyOn(console, 'error').mockImplementation(() => undefined); StageStub.last.openHunt.mockRejectedValueOnce(new Error('no net')); tap('daily'); tap('set-out'); await screen.findByRole('alert');
     expect([game.outing, game.morning?.step]).toEqual([null, 'start']); expect(await setOut(game)).toEqual(dailyHunt(DAY, 0));

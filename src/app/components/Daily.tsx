@@ -54,7 +54,7 @@ function Between({ game, morning }: Props): ReactElement {
   const { fields, fun, day } = morning, next = fields.length + 1, late = useToday() !== day;
   return (
     <Sheet title={`Field ${fields.length} is done`} kicker={fun ? 'Again, for fun' : dateWords(day)} name="daily" step={`${next}`} solid>
-      <Marks fields={fields} /><p>{soFar(fields)}</p><Missing morning={morning} />
+      <Marks fields={fields} /><p>{soFar(fields)}</p><Unsaved saves={game.saves || fun} /><Missing morning={morning} />
       <button type="button" className="go whole" data-testid="set-out" onClick={() => { game.goHunting(); }}>On to field {next}</button>
       <button type="button" className="go dim whole" data-testid="leave" onClick={() => { game.leaveDaily(); }}>Stop for now{!fun && <small>{late ? 'The day is over, and its hunt ends here' : 'Later today you can go on from here'}</small>}</button>
     </Sheet>
@@ -65,7 +65,7 @@ function End({ game, morning }: Props): ReactElement {
   const { fields, fun, day } = morning, kept = game.profile.daily, first: Day | null = fun || kept?.day !== day ? null : kept, { share } = totalOf({ fields }), { who, line } = DAILY_LINES[wentOf(share)], stands = fun && kept?.day === day ? totalOf(kept).share : null;
   return (
     <Sheet title={fun ? 'That was for fun' : 'The day’s hunt'} kicker={dateWords(day)} name="daily" solid>
-      <Marks fields={fields} /><p>{sumWords({ fields })}</p>
+      <Marks fields={fields} /><p>{sumWords({ fields })}</p><Unsaved saves={game.saves || fun} />
       {stands !== null && <p className="goal">This time does not count. Your {stands}% from the first time stands.</p>}
       {who === 'biscotti' ? <div className="says"><span className="animal" aria-hidden="true"><Animal who={who} still={game.calm} /></span><div><small>{CALLED[who].name}’s card</small><p>{line}</p></div></div> : <Says who={who} line={line} still={game.calm} />}
       {first !== null && <Send text={shareText(first)} />}
