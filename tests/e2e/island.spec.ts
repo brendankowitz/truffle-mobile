@@ -51,6 +51,13 @@ for (const [width, height, large] of [[320, 568, true], [390, 844, false]] as co
   const x = width / 2, from = height - 40; await page.mouse.move(x, from); await page.mouse.down(); for (let up = 0; up < 330 && await pit.count() > 0; up += 6) { await page.mouse.move(x, from - up); await page.waitForTimeout(30); } await page.mouse.up(); await expect(pit).toHaveCount(0);
   await expect(page.getByTestId('yours')).toHaveText('1'); expect((await evening(page)).digs[0]?.at(-1)?.at).toBe(next);
 });
+test('says so when its piece of the program does not come, and opens once that can be had', async ({ page, tried }) => {
+  let down = true, refused = 0; await open(page, tried, false); await page.route(/assets\/island-.*\.js/, async (route) => { if (down) { refused += 1; await route.abort(); } else await route.fallback(); });
+  await tap(page, 'evening'); await expect(page.getByTestId('evening')).toContainText('did not come'); expect(refused).toBeGreaterThan(0); await expect(page.getByTestId('start')).toBeVisible();
+  await tap(page, 'evening'); await expect.poll(() => refused).toBeGreaterThan(1); down = false;
+  // The page begins anew by now, which works in every browser.
+  await expect(page.getByTestId('evening')).toContainText('Try again'); await tap(page, 'evening'); await expect(page.getByTestId('evening')).toHaveText('An evening away', { timeout: 60_000 }); await tap(page, 'evening'); await expect(page.getByTestId('arrive')).toBeVisible();
+});
 test('is played to its end with keys alone, and shows its best', async ({ page, tried }) => {
   await open(page, tried, false); await arrive(page); await press(page.getByTestId('read'));
   for (let field = 0; field < 3; field += 1) {

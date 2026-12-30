@@ -11,11 +11,12 @@ import { StageStub, store, stubMedia, type Kept } from '../drive.testkit';
 import { Game } from '../Game';
 
 vi.mock('@render/Stage', async () => ({ Stage: (await import('../drive.testkit')).StageStub }));
-vi.mock('../apart', () => ({ ISLAND: () => import('./index') }));
+const net = vi.hoisted(() => ({ down: false }));
+vi.mock('../apart', () => ({ ISLAND: () => (net.down ? Promise.reject(new Error('no net')) : import('./index')) }));
 let clock = 0;
 const wait = (): void => { clock += 600; };
 const RUN = { ...newGame(5), season: 0, dog: newDog() };
-beforeEach(() => { stubMedia(); clock = 1000; vi.spyOn(performance, 'now').mockImplementation(() => clock); });
+beforeEach(() => { stubMedia(); clock = 1000; net.down = false; vi.spyOn(performance, 'now').mockImplementation(() => clock); });
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 const stage = { openEvening: vi.fn<(who: string, still: boolean) => Promise<void>>(), drawEvening: vi.fn() };
@@ -46,6 +47,12 @@ describe('the way there and back', () => {
   it('says so where the pictures do not come, and can be tried again', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined); await there(); stage.openEvening.mockRejectedValueOnce(new Error('no net')); tap('arrive'); expect(await screen.findByRole('alert')).toHaveTextContent('The pictures of the island did not come.');
     tap('arrive'); await screen.findByTestId('read');
+  });
+  it('says at the title that its piece of the program did not come, tries once more, and then has the page begin anew', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined); const again = window.again = vi.fn(), game = new Game(store({ run: RUN })); render(<App game={game} />); await screen.findByTestId('evening');
+    net.down = true; tap('evening'); await waitFor(() => { expect(screen.getByTestId('evening')).toHaveTextContent('Try againThe evening away did not come'); }); expect(screen.getByText('The evening away did not come', { selector: '[role=status]' })).toBeInTheDocument(); expect(game.screen).toBe('title');
+    net.down = false; tap('evening'); await screen.findByTestId('arrive'); tap('leave'); expect(screen.getByTestId('evening')).toHaveTextContent('An evening away');
+    net.down = true; tap('evening'); await waitFor(() => { expect(game.evenings).toBe(1); }); tap('evening'); await waitFor(() => { expect(game.evenings).toBe(2); }); expect(again).not.toHaveBeenCalled(); tap('evening'); expect(again).toHaveBeenCalledWith(false);
   });
   it('goes back to the title at any time, and on again from the same dig', async () => {
     const { game, kept, pass } = await walk(on(5)); digAt(bare(evening(kept))); pass(2); const was = evening(kept); tap('leave'); expect([game.screen, game.evening]).toEqual(['title', null]); expect(StageStub.last.closeHunt).toHaveBeenCalled();
@@ -83,6 +90,10 @@ describe('a field', () => {
   it('has a truffle lifted by a button too, and only then in the basket', async () => {
     const { kept, pass } = await walk(on(5)); digAt(lies(evening(kept))[0] ?? -1); expect(screen.getByRole('dialog', { name: 'Lift the truffle' })).toHaveFocus(); expect(screen.getByTestId('yours')).toHaveTextContent('0');
     wait(); fireEvent.click(screen.getByText('Lift it for me')); pass(2.5); expect(screen.queryByTestId('lift')).toBeNull(); expect(screen.getByTestId('yours')).toHaveTextContent('1'); await waitFor(() => { expect(screen.getByTestId('dig')).toHaveFocus(); });
+  });
+  it('lets go of the truffle when the picture is lost, so that it does not jump once that is back', async () => {
+    const { game, kept, pass } = await walk(on(5)); digAt(lies(evening(kept))[0] ?? -1); game.evening?.on.pull(0.3, clock, clock + 200);
+    const lost = StageStub.last.onGraphics.mock.calls[0]?.[0] as (is: boolean) => void; act(() => { lost(true); }); act(() => { lost(false); }); pass(0.5); expect(game.evening?.on.up).toMatchObject({ up: 0, nicks: 0 });
   });
   it('says where the puffins look from the second field on, and has its rules behind the question mark', async () => {
     const { kept, pass } = await walk(on(5)); expect(screen.queryByTestId('look')).toBeNull(); tap('how'); expect(screen.getByRole('dialog')).not.toHaveTextContent('puffins'); tap('read');

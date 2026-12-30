@@ -284,7 +284,7 @@ export class Game {
       const stage = await create(first).catch((error: unknown) => { if (first === 'gisborne') throw error; return create('gisborne'); });
       this.#stage = stage; stage.surfaces(this.#surfaces);
       stage.onFrame((seconds) => { this.#frame(seconds); });
-      stage.onGraphics((lost) => { this.graphics = lost ? 'lost' : 'back'; this.#letLead(); this.#pull.clear(); this.#owed = 0; this.#changed(); });
+      stage.onGraphics((lost) => { this.graphics = lost ? 'lost' : 'back'; this.#letLead(); this.#pull.clear(); this.evening?.on.dropPull(); this.#owed = 0; this.#changed(); });
       stage.onFit(() => { const was = this.standFree; this.standFree = stage.standFree; if (this.standFree !== was || this.focused !== null || this.state?.wild.visit != null) this.#changed(); });
       stage.rest(false);
       this.#settle();
@@ -589,11 +589,14 @@ export class Game {
   }
 
   // ---------------------------------------------------------------- an evening away
+  /** How often in a row that piece of the program could not be had. */
+  evenings = 0;
   get hasEvening(): boolean { return ISLAND !== null; }
   /** As for the hunt of a day, not while the pictures of a place are on their way. */
   async openEvening(): Promise<void> {
     const stage = this.#stage, free = (): boolean => this.screen === 'title' && this.arrival !== 'coming'; if (ISLAND === null || stage === null || !free()) return;
-    const { begin, View } = await ISLAND(), dog = this.profile.runs[this.ground]?.dog ?? null; if (!free()) return;
+    const piece = await ISLAND().catch((error: unknown) => { console.error(error); this.evenings += 1; this.#changed(); return null; }); if (piece === null) return;
+    this.evenings = 0; const { begin, View } = piece, dog = this.profile.runs[this.ground]?.dog ?? null; if (!free()) return;
     this.evening = { View, on: begin({ stage, who: dog?.name ?? 'biscotti', name: dog?.called ?? HIRED, calm: () => this.calm, changed: () => { this.#changed(); }, sound: (cue) => { this.sound(cue); }, seed: freshSeed, kept: () => this.profile.island, keep: (island) => { this.profile = { ...this.profile, island }; if (this.#write()) this.#untouched = false; }, leave: () => { this.evening = null; stage.closeHunt(); this.title(); } }) };
     this.sound('card'); this.#go('evening');
   }
