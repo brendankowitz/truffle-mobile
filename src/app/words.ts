@@ -1,5 +1,5 @@
 /** How numbers and seasons are put. */
-import { bestFlown } from '@game/box';
+import { bestOf } from '@game/box';
 import { canHunt } from '@game/step';
 import { GROUND, PLACE_IDS, PLACES, seasonOf, TREES, yearOf, type Goal, type Kind, type PlaceId, type Season } from '@game/content';
 import { ageOf, isFound } from '@game/ground';
@@ -132,7 +132,7 @@ export function starWords(place: PlaceId, star: Star): string {
 }
 /** How a run stands with a star that it can still win. */
 export function starSoFar(state: GameState, star: Star): string {
-  const best = state.box === null ? state.bestKg : bestFlown(state.box);
+  const best = bestOf(state);
   if (star === 'full' && SOUTH !== null && state.box !== null) return best > 0 ? filled(SOUTH.FLOWN.soFar, { kg: kilos(best) }) : SOUTH.FLOWN.nothing;
   if (star === 'full') return best > 0 ? `Best winter so far ${kilos(best)} kg` : 'No truffle yet';
   if (star === 'early') return `It is ${yearNameOf(state.season, state.place).replace(/^(?=prep|first)/, 'the ')}`;

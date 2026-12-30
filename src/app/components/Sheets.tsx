@@ -5,7 +5,7 @@ import { isGrown } from '@game/farm';
 import { BOX, isCard } from '@game/cards';
 import { canChoose, isStory, LABELS } from '@game/events';
 import { readPh, isFound } from '@game/ground';
-import { flownBy } from '@game/box';
+import { bestOf, flownBy } from '@game/box';
 import { goodWinters, saleOf } from '@game/money';
 import { kiloPrice } from '@game/price';
 import { replayOf } from '@game/replay';
@@ -24,7 +24,7 @@ import type { Game } from '../Game';
 import { count, dollars, filled, inBasket, kilos, onScales, weighed, whenOf, yearNameOf } from '../words';
 import { Chooser } from './Chooser';
 import { Farmyard } from './Farmyard';
-import { AfterFire, AfterWinter, bestFlight, BoxCard, BoxGone, hasBurnt, KnewOfBoth, LastBox } from './Flown';
+import { AfterFire, AfterWinter, BoxCard, BoxGone, hasBurnt, KnewOfBoth, LastBox } from './Flown';
 import { Entries } from './Ledger';
 import { AfterSummer } from './Water';
 import { isWon, StarList } from './Stars';
@@ -180,7 +180,7 @@ function Over({ game, state }: Props): ReactElement {
   const { endings, mags } = PLACE_WORDS[state.place], aim: Goal = PLACES[state.place].goal, whole = endings[ending ?? 'short'], words = { ...whole, ...(state.loan === 0 && ((aim.kind === 'winters' && goodWinters(state) < aim.times) || (aim.kind === 'flown' && flownBy(state) < aim.kg)) ? whole.clear : undefined) }, cause = replay?.cause ?? 'empty', why = (state.box === null || (cause !== 'sour' && cause !== 'young') ? undefined : SOUTH?.LIMED_CAUSES[cause]) ?? (state.water === null ? undefined : DRY_CAUSES[cause]) ?? CAUSES[cause], leave = (): void => { if (text !== game.profile.note) game.write(text); game.title(); };
   if (page === 'end') return (
     <Sheet title={words.title} kicker={nameOfYear(state)} name="ending" solid>{/* As on the land and the title. */}<Picture name={game.painted ? 'gate-new' : 'gate-old'} place={state.place} className="gate" /><Says who={words.who} line={words.said} still={game.calm} glad={ending === 'won'} /><p>{words.told}</p>
-      <dl><div><dt>{state.box === null ? 'Best winter' : SOUTH?.FLOWN.best}</dt><dd>{kilos(state.box === null ? state.bestKg : bestFlight(state))} kg</dd></div><div><dt>{state.box === null ? 'In all' : SOUTH?.FLOWN.all}</dt><dd>{kilos(state.box === null ? state.years.reduce((all, { kg }) => all + kg, 0) : flownBy(state))} kg</dd></div><div><dt>Loan left</dt><dd>{dollars(state.loan)}</dd></div></dl>
+      <dl><div><dt>{state.box === null ? 'Best winter' : SOUTH?.FLOWN.best}</dt><dd>{kilos(bestOf(state))} kg</dd></div><div><dt>{state.box === null ? 'In all' : SOUTH?.FLOWN.all}</dt><dd>{kilos(state.box === null ? state.years.reduce((all, { kg }) => all + kg, 0) : flownBy(state))} kg</dd></div><div><dt>Loan left</dt><dd>{dollars(state.loan)}</dd></div></dl>
       {isWon(game.profile, state.place) && <StarList profile={game.profile} state={state} />}
       <button type="button" className="go whole" data-testid="ground" onClick={() => { game.sound('card'); setPage('ground'); }}>What the ground knew</button></Sheet>
   );

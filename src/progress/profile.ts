@@ -1,4 +1,5 @@
 /** What is kept between visits: the orchard that is open, the Almanac, the notebook and the settings. */
+import { bestOf } from '@game/box';
 import { isRecord, isWhole } from '@game/check';
 import { COMPANION_NAMES, nameFor, GROUND, isCompanion, KINDS, PLACE_IDS, PLACES, seasonOf, STOCKS, type Kind, type PlaceId } from '@game/content';
 import { isDaily, type Daily } from '@game/daily';
@@ -64,9 +65,9 @@ export function withRun(profile: Profile, run: GameState | null): Profile {
   const others = Object.fromEntries(Object.entries(profile.runs).filter(([place]) => place !== profile.place));
   return { ...profile, painted: profile.painted || (openRun(profile)?.firstTruffle ?? null) !== null, runs: run === null ? others : { ...others, [profile.place]: run } };
 }
-/** With what came of a run that is over, for its place and in all. Or of one that is given up after it has won. */
-export function withFeats(profile: Profile, { place, bestKg, won, ending }: GameState): Profile {
-  const win = won || ending === 'won' ? 1 : 0, more = (was: Feats): Feats => ({ bestKg: Math.max(was.bestKg, bestKg), wins: was.wins + win });
+/** With what came of a run that is over, for its place and in all. The best winter goes by what counts there. Or of one that is given up after it has won. */
+export function withFeats(profile: Profile, state: GameState): Profile {
+  const { place, won, ending } = state, bestKg = bestOf(state), win = won || ending === 'won' ? 1 : 0, more = (was: Feats): Feats => ({ bestKg: Math.max(was.bestKg, bestKg), wins: was.wins + win });
   return { ...profile, ...more(profile), feats: { ...profile.feats, [place]: more(profile.feats[place] ?? { bestKg: 0, wins: 0 }) } };
 }
 
@@ -210,7 +211,7 @@ export function parseProfile(text: string | null): { readonly profile: Profile; 
     runs: each((place) => { const run = runs[place]; return isRecord(run) && run['place'] === place && isRun(run) ? (run as unknown as GameState) : null; }),
     feats: each((place) => { const one = feats[place]; return isRecord(one) ? { bestKg: amount(one['bestKg']), wins: amount(one['wins']) } : null; }),
     // The best winter of older runs is known, and so is that star. In which year they won, and with how many blocks, nobody wrote down.
-    stars: each((place) => { const held = words(stars[place]), one = feats[place], won = STARS.filter((star) => held.includes(star) || (star === 'full' && PLACES[place].box === null && isRecord(one) && amount(one['bestKg']) >= PLACES[place].stars.full)); return won.length === 0 ? null : won; }),
+    stars: each((place) => { const held = words(stars[place]), one = feats[place], won = STARS.filter((star) => held.includes(star) || (star === 'full' && isRecord(one) && amount(one['bestKg']) >= PLACES[place].stars.full)); return won.length === 0 ? null : won; }),
     photos: { ...Object.fromEntries(KINDS.map((kind) => [kind, photos[kind]] as const).filter(([, photo]) => isPhoto(photo))), ...(isFarPhoto(photos[PUFFIN]) ? { [PUFFIN]: photos[PUFFIN] as FarPhoto } : {}) },
     pages: words(raw['pages']), unread: words(raw['unread']),
     note: typeof raw['note'] === 'string' ? raw['note'].slice(0, 400) : '', orchards: amount(raw['orchards']), ...total, painted: raw['painted'] === true,

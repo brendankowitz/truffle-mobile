@@ -358,6 +358,10 @@ describe('the version of a save', () => {
     expect(once).toEqual({ ...newProfile(), bestKg: 21, wins: 1, feats: { gisborne: { bestKg: 21, wins: 1 } } });
     expect(twice).toEqual(once);
   });
+  it('counts as the best winter what has flown, where truffle is flown out', () => {
+    const run = newGame(5, undefined, 'manjimup'), winter = { year: 5, soft: 0, flown: 0, home: 3, lost: 2, beside: 1, flights: 0, money: 0 }, over = (flown: number): GameState => ({ ...run, phase: 'over', ending: 'short', bestKg: 30, box: run.box === null ? null : { ...run.box, winters: [{ ...winter, flown, flights: 1 }, { ...winter, year: 6 }] } });
+    expect(withFeats(newProfile(), over(12.5))).toMatchObject({ bestKg: 12.5, feats: { manjimup: { bestKg: 12.5, wins: 0 } } }); expect(withFeats(newProfile(), over(0))).toMatchObject({ bestKg: 0, feats: { manjimup: { bestKg: 0, wins: 0 } } });
+  });
 
   it('opens the next place as soon as a run has won, whatever version saved it, and counts that run once', () => {
     const won = { ...newGame(5), won: true }, going = withRun(newProfile(), won); expect(isOpen(newProfile(), 'plenty')).toBe(false); expect(isOpen(withRun(newProfile(), newGame(5)), 'plenty')).toBe(false); expect(isOpen(going, 'plenty')).toBe(true);

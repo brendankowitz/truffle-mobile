@@ -1,7 +1,7 @@
 /** Where truffle is flown out: the box between the mornings, what becomes of it, and what the forest has in mind. All words are in SOUTH, and without them nothing here is shown. */
 import type { ReactElement } from 'react';
 import { PLACES, seasonOf, yearOf, type Goal, type Place } from '@game/content';
-import { bestFlown, flownBy, keptOf, takesOf, waitingCosts, winterNow } from '@game/box';
+import { flownBy, keptOf, takesOf, waitingCosts, winterNow } from '@game/box';
 import { canPrepare, savedBy } from '@game/disaster';
 import { lastOf } from '@game/money';
 import type { Block, Box, Danger, GameState } from '@game/state';
@@ -174,4 +174,3 @@ export function KnewOfBoth({ state }: { readonly state: GameState }): ReactEleme
     </>
   );
 }
-export const bestFlight = ({ box }: GameState): number => (box === null ? 0 : bestFlown(box));

@@ -3,7 +3,7 @@ import '@testing-library/jest-dom/vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { fill, flownBy, keptOf, takesOf } from '@game/box';
-import { yearOf } from '@game/content';
+import { PLACES, yearOf } from '@game/content';
 import { cropOf } from '@game/ground';
 import { newGame } from '@game/newGame';
 import type { GameState } from '@game/state';
@@ -122,6 +122,14 @@ function idle(run: GameState, kg: number, clear = false): GameState {
   if (clear) { run.cash = 9_000; run.labour = 6; apply(run, { type: 'job', job: 'clear', blocks: run.blocks.filter(({ tree }) => tree !== null).map(({ id }) => id) }); }
   expect([run.phase, run.season % 4, run.hunted.length]).toEqual(['work', 3, 0]); apply(run, { type: 'end' }); expect(run.phase).toBe('evening'); return run;
 }
+const before = { gisborne: { bestKg: 21, wins: 1 }, plenty: { bestKg: 30, wins: 1 }, canterbury: { bestKg: 40, wins: 1 } };
+it('says on the card of the place what flew in the best winter, and reads that star from it', async () => {
+  const { full } = PLACES.manjimup.stars;
+  for (const kg of [full, full - 0.1]) {
+    const game = new Game(store({ place: 'manjimup', feats: { ...before, manjimup: { bestKg: kg, wins: 1 } } })); render(<App game={game} />); const card = await screen.findByTestId('place-manjimup');
+    expect(card).toHaveTextContent(`Best winter, flown, ${kilos(kg)} kg. 1 win`); expect(screen.getByTestId('place-gisborne')).toHaveTextContent('Best winter 21 kg'); expect(game.profile.stars.manjimup).toEqual(kg === full ? ['full'] : undefined); cleanup();
+  }
+});
 const autumn = (s: GameState): boolean => s.phase === 'work' && s.season === 22 && s.signed === 0, fined = ({ news }: GameState): number => -(news.find(({ what }) => what === 'Short on the contract')?.amount ?? 0);
 it.each([['with fruit in the ground', 5, false, 'unharvested'], ['with nothing to dig', 5, true, 'barren'], ['and nothing promised', 0, false, null]] as const)('says after a winter without a morning that nothing flew, and what the promise cost, %s', async (_, kg, clear, tale) => {
   const { state } = await at(idle(south(autumn), kg, clear)), fine = fined(state); expect(state.box?.winters.at(-1)?.year).not.toBe(yearOf(state.season)); expect(state.tale.filter((id) => id === 'unharvested' || id === 'barren')).toEqual(tale === null ? [] : [tale]);

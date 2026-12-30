@@ -1,8 +1,9 @@
 /** The orchards on the title: large cards in a row, to be swiped through. The one in the middle is the one that opens. */
 import { useEffect, useLayoutEffect, useRef, type KeyboardEvent, type ReactElement } from 'react';
-import { PLACE_IDS, type PlaceId } from '@game/content';
+import { PLACE_IDS, PLACES, type PlaceId } from '@game/content';
 import { isOpen } from '@progress/profile';
 import { cardOf } from '@render/urls';
+import { SOUTH } from '../../story/apart';
 import { PLACE_WORDS } from '../../story/places';
 import type { Game } from '../Game';
 import { count, kilos, whenOf } from '../words';
@@ -63,7 +64,7 @@ export function Places({ game }: { readonly game: Game }): ReactElement {
     <div className={game.swiping ? 'wash off' : 'wash'} aria-hidden="true"><i ref={gap} /></div>
     <div className="places" role="radiogroup" aria-label="Orchards" ref={strip} onScroll={follow} onKeyDown={step}>
       {order.map((place) => {
-        const { name, problem, locked } = PLACE_WORDS[place], open = isOpen(profile, place), run = profile.runs[place] ?? null, feats = profile.feats[place], best = feats === undefined || feats.bestKg === 0 ? '' : `Best winter ${kilos(feats.bestKg)} kg${feats.wins > 0 ? `. ${count(feats.wins, 'win')}` : ''}`, under = !open ? locked ?? '' : [run === null ? '' : run.phase === 'over' ? 'This run is over' : whenOf(run.season, place), best].filter((one) => one !== '').join('. ');
+        const { name, problem, locked } = PLACE_WORDS[place], open = isOpen(profile, place), run = profile.runs[place] ?? null, feats = profile.feats[place], best = feats === undefined || feats.bestKg === 0 ? '' : `${PLACES[place].box === null ? 'Best winter' : `${SOUTH?.FLOWN.best ?? ''},`} ${kilos(feats.bestKg)} kg${feats.wins > 0 ? `. ${count(feats.wins, 'win')}` : ''}`, under = !open ? locked ?? '' : [run === null ? '' : run.phase === 'over' ? 'This run is over' : whenOf(run.season, place), best].filter((one) => one !== '').join('. ');
         return (
           <button key={place} type="button" role="radio" aria-checked={place === card} tabIndex={place === card ? 0 : -1} className={open ? 'place' : 'place shut'} data-testid={`place-${place}`} onClick={() => { go(place); }}>
             <Scene place={place} live={place === card && game.live} still={game.stills.get(place)} open={open} />
