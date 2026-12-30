@@ -828,6 +828,27 @@ for (const large of [false, true]) for (const size of NARROW) test(`the wishes l
 
 /** Ten of the widest letters. */
 const WIDEST = 'WWWWWWWWWW';
+/** What is wrong with the values that stand beside a label: a word or an amount that goes on in the next line, or that leaves its row or lies over its label. */
+const split = (page: Page): Promise<string[]> => page.locator('.tw dl:not(.drinks) > div').evaluateAll((rows) => rows.flatMap((row) => {
+  const [label, value] = row.children, words = row.ownerDocument.createTreeWalker(row, NodeFilter.SHOW_TEXT), wrong: string[] = []; if (label === undefined || value === undefined) return ['a row without a value'];
+  for (let text = words.nextNode(); text !== null; text = words.nextNode()) for (const { index, 0: word } of (text.textContent ?? '').matchAll(/\S+/g)) { const range = document.createRange(); range.setStart(text, index); range.setEnd(text, index + word.length); if (new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size > 1) wrong.push(`${word} breaks`); }
+  const own = document.createRange(), beside = document.createRange(); own.selectNodeContents(value); beside.selectNodeContents(label); const box = own.getBoundingClientRect(), whole = row.getBoundingClientRect(), said = beside.getBoundingClientRect(), what = `${label.textContent}: ${value.textContent}`;
+  if (box.right > whole.right + 0.5 || said.left < whole.left - 0.5 || whole.right > innerWidth) wrong.push(`${what} leaves its row`); if (said.right > box.left + 0.5) wrong.push(`${what} lies over its label`);
+  if (/^[−$\d.,]+( kg)?$/.test(value.textContent) && new Set([...own.getClientRects()].map(({ top }) => Math.round(top))).size > 1) wrong.push(`${what} is in two lines`);
+  return wrong;
+}));
+for (const large of [false, true]) for (const size of NARROW) for (const loan of [60_000, 168_450]) test(`no value breaks beside its label, with a loan of ${loan}: ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
+  await page.setViewportSize(size); const more = { settings: { ...newProfile().settings, large } };
+  // The bank, and all that a soil card can say.
+  const run = at('winter'); run.loan = loan; const block = run.blocks.find(({ tree }) => tree !== null); if (block === undefined) throw new Error('No block has a tree');
+  block.known = { ph: { value: 7.4, added: 0.3, at: 0 }, water: { value: 45, at: 0 }, roots: { lo: 12, hi: 34, at: 0 }, rival: { lo: 12, hi: 34, at: 0 }, mating: { value: 50, at: 0 } };
+  await goOn(page, run, more); await tab(page, 'Bank'); expect(await split(page)).toEqual([]);
+  await tab(page, 'Ground'); await tapBlock(page, block.id); await expect(page.locator('.known dl > div')).toHaveCount(5); expect(await split(page)).toEqual([]);
+});
+for (const large of [false, true]) for (const size of NARROW) for (const loan of [60_000, 168_450]) for (const place of PLACE_IDS) test(`no value breaks on the last page, with a loan of ${loan}: ${place}, ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
+  await page.setViewportSize(size); const run = { ...newGame(5, undefined, place), phase: 'over', ending: 'short', loan, bestKg: 34.6 } satisfies GameState; run.years = run.years.map((year) => ({ ...year, kg: 1_034.6 }));
+  await goOn(page, run, { settings: { ...newProfile().settings, large } }); await expect(page.locator('.sheet dl dd').last()).toHaveText(loan === 60_000 ? '$60,000' : '$168,450'); expect(await split(page)).toEqual([]);
+});
 for (const size of NARROW) test(`the longest name fits wherever it stands, with large text: ${size.width}x${size.height}`, async ({ page }) => {
   await page.setViewportSize(size);
   /** Whether each piece of text with the name in it lies inside what it stands in, and that inside the page. */
