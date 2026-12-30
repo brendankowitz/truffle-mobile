@@ -55,8 +55,9 @@ jobs:
           exit 1
       # They build and serve the production bundle themselves.
       - run: npm run test:e2e -- --project=${{ matrix.project }} --shard=${{ matrix.part }}/5
-      # What a failed test has written down, such as the pictures that were not alike. The builds in there can be made again.
-      - if: failure()
+      # What a failed test has written down, such as the pictures that were not alike, also when it passed at the second try. There is nothing otherwise.
+      # The builds in there can be made again.
+      - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
           name: test-results-${{ matrix.project }}-${{ matrix.part }}-${{ github.run_attempt }}
