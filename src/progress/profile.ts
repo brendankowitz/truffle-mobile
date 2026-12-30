@@ -7,14 +7,15 @@ import { readPh, yieldOf } from '@game/ground';
 import { NOTHING, type Carry } from '@game/newGame';
 import { isRun } from '@game/saved';
 import { NO_FARM } from '@game/farm';
-import { NO_VISITS } from '@game/photo';
+import { dig, goOn, ISLAND, lift, newEvening, NOWHERE, type Evening, type Island } from '@game/island';
+import { NO_VISITS, PUFFIN } from '@game/photo';
 import { NO_WISHES } from '@game/wishes';
 import { STARS, starsOf, type Star } from '@game/stars';
-import { isPhoto, type Block, type GameState, type Photo } from '@game/state';
+import { isFarPhoto, isPhoto, type Block, type FarPhoto, type GameState, type Photo } from '@game/state';
 
 export interface Settings { readonly sound: boolean; /** The recorded ones, which are only heard with the sound on. */ readonly music: boolean; readonly voices: boolean; /** The dog waits as long as it takes. */ readonly patient: boolean; readonly large: boolean; readonly calm: boolean }
-// A release drops a run that it cannot read, and leaves a save with a higher number than its own alone. So the number goes up when a run holds something new: 2 for the other companions, 3 for a winter that goes block by block, 4 for a place to each run, 5 for a second place. And when a release that does not know a field would lose it: 6 for the stars, and the animals that come by, 7 for the farm, 8 for what is still to come of an event, 9 for water that is bought, the hunt of a day and a sign that is painted once, and 10 for what people wish for and a companion's own name.
-const VERSION = 10;
+// A release drops a run that it cannot read, and leaves a save with a higher number than its own alone. So the number goes up when a run holds something new: 2 for the other companions, 3 for a winter that goes block by block, 4 for a place to each run, 5 for a second place. And when a release that does not know a field would lose it: 6 for the stars, and the animals that come by, 7 for the farm, 8 for what is still to come of an event, 9 for water that is bought, the hunt of a day and a sign that is painted once, 10 for what people wish for and a companion's own name, and 11 for an evening away from the orchards.
+const VERSION = 11;
 /** What has been done at one place. */
 export interface Feats { readonly bestKg: number; readonly wins: number }
 export interface Profile {
@@ -27,7 +28,7 @@ export interface Profile {
   /** Those won at each place, over all runs. A star stays from the moment that a run has won it, whatever becomes of that run. */
   readonly stars: Readonly<Partial<Record<PlaceId, readonly Star[]>>>;
   /** The best picture of each kind of animal, over all runs and places. */
-  readonly photos: Readonly<Partial<Record<Kind, Photo>>>;
+  readonly photos: Readonly<Partial<Record<Kind, Photo> & Record<typeof PUFFIN, FarPhoto>>>;
   /** Pages of the Almanac, and those that nobody has looked at yet. */
   readonly pages: readonly string[]; readonly unread: readonly string[];
   /** The player's own line under Mags's. */
@@ -39,6 +40,8 @@ export interface Profile {
   readonly carry: Carry;
   /** The last day whose hunt was begun, with the fields that are done. No orchard has a part in it. */
   readonly daily: Daily | null;
+  /** The evening that is on away from the orchards, and what came of those before it. No orchard has a part in this either. */
+  readonly island: Island;
 }
 export interface ProfileStore { read(): string | null; /** Whether it is stored now. */ write(text: string): boolean }
 export const KEY = 'trufflewick.profile.1';
@@ -47,7 +50,7 @@ export const browserStore: ProfileStore = {
   // A full or forbidden store must not stop the game.
   write: (text) => { try { localStorage.setItem(KEY, text); return true; } catch { return false; } },
 };
-export const newProfile = (): Profile => ({ version: VERSION, settings: { sound: true, music: true, voices: true, patient: false, large: false, calm: false }, place: 'gisborne', runs: {}, feats: {}, stars: {}, photos: {}, pages: [], unread: [], note: '', orchards: 0, bestKg: 0, wins: 0, painted: false, carry: NOTHING, daily: null });
+export const newProfile = (): Profile => ({ version: VERSION, settings: { sound: true, music: true, voices: true, patient: false, large: false, calm: false }, place: 'gisborne', runs: {}, feats: {}, stars: {}, photos: {}, pages: [], unread: [], note: '', orchards: 0, bestKg: 0, wins: 0, painted: false, carry: NOTHING, daily: null, island: NOWHERE });
 /** The place that must have been won once before another opens. */
 const AFTER: Readonly<Partial<Record<PlaceId, PlaceId>>> = { plenty: 'gisborne', canterbury: 'plenty' };
 /** A run that has won opens it too, as it may go on for years before it is over and counted. */
@@ -78,6 +81,9 @@ export function withPhotos(profile: Profile, { wild }: GameState): Profile {
   const better = KINDS.flatMap((kind) => { const photo = wild.photos[kind]; return photo !== undefined && photo.marks > (profile.photos[kind]?.marks ?? -1) ? [[kind, photo] as const] : []; });
   return better.length === 0 ? profile : { ...profile, photos: { ...profile.photos, ...Object.fromEntries(better) } };
 }
+
+/** With a picture of the puffin, where it is better than the one there was. The same profile where it is not. */
+export const withPuffin = (profile: Profile, photo: FarPhoto): Profile => (photo.marks > (profile.photos[PUFFIN]?.marks ?? -1) ? { ...profile, photos: { ...profile.photos, [PUFFIN]: photo } } : profile);
 
 const words = (value: unknown): string[] => (Array.isArray(value) ? value.filter((one) => typeof one === 'string') : []);
 const amount = (value: unknown): number => (typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : 0);
@@ -161,6 +167,30 @@ export function runsOf(raw: Record<string, unknown>): Record<string, unknown> | 
   if (!isWhole(raw['version'], 4)) return raw['run'] === undefined ? null : raw['run'] === null ? {} : { gisborne: runOf(raw['version'], raw['run']) };
   return isRecord(raw['runs']) ? Object.fromEntries(Object.entries(raw['runs']).map(([place, run]) => [place, runOf(raw['version'], run)])) : null;
 }
+/** An evening from a save, or null where it could not have gone like that: it is played over by the rules, and has to come out the same. */
+function eveningOf(raw: unknown): Evening | null {
+  if (!isRecord(raw) || !isWhole(raw['seed'], 0) || !Array.isArray(raw['digs'])) return null;
+  let evening = newEvening(raw['seed']);
+  for (const [field, mine] of (raw['digs'] as unknown[]).entries()) {
+    if (!Array.isArray(mine)) return null;
+    if (field > 0) { const next = goOn(evening); if (next === evening) return null; evening = next; }
+    for (const one of mine as unknown[]) {
+      if (!isRecord(one) || typeof one['at'] !== 'number') return null;
+      const next = dig(evening, one['at']), { torn } = one;
+      if (next === evening) return null;
+      evening = typeof torn === 'boolean' ? lift(next, torn) : next;
+      // Where nothing lay nothing tore, and what is still being lifted is no more than that.
+      if (evening.digs.at(-1)?.at(-1)?.torn !== torn) return null;
+    }
+  }
+  return evening.digs.length === raw['digs'].length ? evening : null;
+}
+/** What is kept of the evenings. One that cannot be trusted is dropped, and nothing else with it. */
+function islandOf(raw: unknown): Island {
+  if (!isRecord(raw)) return NOWHERE;
+  const evenings = isWhole(raw['evenings'], 0) ? raw['evenings'] : 0;
+  return { evening: eveningOf(raw['evening']), best: evenings > 0 && isWhole(raw['best'], 0, ISLAND.fields * ISLAND.truffles) ? raw['best'] : 0, evenings };
+}
 /** Takes from a save whatever can be trusted. A run that cannot is dropped, and nothing else is lost with it. */
 export function parseProfile(text: string | null): { readonly profile: Profile; /** False for a save from a later game, which is left alone. */ readonly writable: boolean } {
   const fresh = newProfile();
@@ -179,11 +209,11 @@ export function parseProfile(text: string | null): { readonly profile: Profile; 
     feats: each((place) => { const one = feats[place]; return isRecord(one) ? { bestKg: amount(one['bestKg']), wins: amount(one['wins']) } : null; }),
     // The best winter of older runs is known, and so is that star. In which year they won, and with how many blocks, nobody wrote down.
     stars: each((place) => { const held = words(stars[place]), one = feats[place], won = STARS.filter((star) => held.includes(star) || (star === 'full' && isRecord(one) && amount(one['bestKg']) >= PLACES[place].stars.full)); return won.length === 0 ? null : won; }),
-    photos: Object.fromEntries(KINDS.map((kind) => [kind, photos[kind]] as const).filter(([, photo]) => isPhoto(photo))),
+    photos: { ...Object.fromEntries(KINDS.map((kind) => [kind, photos[kind]] as const).filter(([, photo]) => isPhoto(photo))), ...(isFarPhoto(photos[PUFFIN]) ? { [PUFFIN]: photos[PUFFIN] as FarPhoto } : {}) },
     pages: words(raw['pages']), unread: words(raw['unread']),
     note: typeof raw['note'] === 'string' ? raw['note'].slice(0, 400) : '', orchards: amount(raw['orchards']), ...total, painted: raw['painted'] === true,
     carry: { cash: Math.min(12_000, amount(carry['cash'])), reputation: Math.min(2, amount(carry['reputation'])), mudge: carry['mudge'] === true, ...(isCompanion(carry['who']) ? { who: carry['who'] } : {}), ...(typeof carry['called'] === 'string' ? { called: nameFor(isCompanion(carry['who']) ? carry['who'] : 'mudge', carry['called']) } : {}) },
-    daily: isDaily(raw['daily']) ? raw['daily'] : null,
+    daily: isDaily(raw['daily']) ? raw['daily'] : null, island: islandOf(raw['island']),
   };
   // A run under way may still show what it has won.
   return { writable: true, profile: Object.values(profile.runs).reduce((all, run) => withPhotos(withStars(all, run), run), profile) };

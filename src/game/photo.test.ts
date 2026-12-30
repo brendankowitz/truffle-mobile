@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { FARM, KINDS, PHOTO, PLACES, VISITS, yearOf, type Kind } from './content';
 import { choicesOf } from './events';
 import { newGame } from './newGame';
-import { marksOf, momentsOf, paysFor, scares, worthOf, type Shot } from './photo';
+import { marksOf, momentsOf, paysFor, PUFFIN, scares, takenAway, worthOf, type Shot } from './photo';
 import type { GameState } from './state';
 import { apply } from './step';
 import { randomRun } from './testing';
@@ -78,4 +78,10 @@ describe('a visit', () => {
     expect([...kinds].sort()).toEqual([...KINDS].sort()); expect(Math.abs(fresh / both - VISITS.fresh)).toBeLessThan(0.05);
   });
   it('never takes money, whatever is pressed', () => { for (let seed = 1; seed <= 20; seed += 1) randomRun(seed, (state, command) => { const { cash } = state; apply(state, command); if (command.type === 'photo') { expect(state.cash).toBeGreaterThanOrEqual(cash); expect((state.cash - cash) % (PHOTO.mark + FARM.card)).toBe(0); } }); });
+});
+it('takes a picture away from the orchards by the same marks, for no money and no place', () => {
+  for (let seed = 0; seed < 200; seed += 1) for (const nearer of [null, 0, 2]) for (const at of [null, 0, 3]) {
+    const marks = marksOf(seed, { nearer, at }), taken = takenAway(seed, { nearer, at }); expect(taken).toEqual(marks === null ? null : { marks: worthOf(marks), seed, at, close: marks.close, place: null });
+  }
+  expect([takenAway(3, { nearer: null, at: 99 }), takenAway(3, { nearer: -1, at: 1 })]).toEqual([null, null]); expect((KINDS as readonly string[]).includes(PUFFIN)).toBe(false);
 });
