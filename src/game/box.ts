@@ -12,6 +12,8 @@ export const flownBy = ({ box }: Pick<GameState, 'box'>): number => weigh((box?.
 export const bestFlown = ({ winters }: Box): number => winters.reduce((best, { flown }) => Math.max(best, flown), 0);
 const rulesOf = (place: PlaceId): Place['box'] => (PLACES[place] as Place).box;
 const NEW = (year: number): Winter => ({ year, soft: 0, flown: 0, home: 0, lost: 0, beside: 0, flights: 0, money: 0 });
+/** What this winter has brought so far, to be read: nothing at all before its first morning, or without one. */
+export const winterNow = ({ box, season }: Pick<GameState, 'box' | 'season'>): Readonly<Winter> => { const year = yearOf(season), last = box?.winters.at(-1); return last?.year === year ? last : NEW(year); };
 /** The line of this winter, which begins with its first morning. */
 function winterOf(state: GameState, box: Box): Winter {
   const year = yearOf(state.season), last = box.winters.at(-1);

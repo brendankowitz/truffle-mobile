@@ -51,7 +51,7 @@ export const BOX = {
 } as const;
 /** After the harvest. Each line only where its number is not nothing. */
 export const AFTER = {
-  dug: 'Dug {kg} kg.', flown: 'Flown {kg} kg.', home: 'Sold at home {kg} kg.', lost: 'Lost to waiting {kg} kg.', soft: 'Soft and thrown away {kg} kg.', /** What never goes into the box. */ beside: 'Past its best or unripe, and sold beside the box, {kg} kg.',
+  dug: 'Dug {kg} kg.', flown: 'Flown {kg} kg.', home: 'Sold at home {kg} kg.', lost: 'Lost to waiting {kg} kg.', soft: 'Soft and thrown away {kg} kg.', /** What never goes into the box. */ beside: 'Past its best, unripe or the wrong truffle, and sold beside the box, {kg} kg.',
   /** The money before any costs. */
   flights: { none: 'No flight this winter.', one: 'One flight. The box sold for {money}, before costs.', more: '{count} flights. The boxes sold for {money}, before costs.' },
 } as const;

@@ -1,10 +1,10 @@
 /** Where truffle is flown out: the box between the mornings, what becomes of it, and what the forest has in mind. All words are in SOUTH, and without them nothing here is shown. */
 import type { ReactElement } from 'react';
 import { PLACES, seasonOf, yearOf, type Goal, type Place } from '@game/content';
-import { bestFlown, flownBy, keptOf, takesOf, waitingCosts } from '@game/box';
+import { bestFlown, flownBy, keptOf, takesOf, waitingCosts, winterNow } from '@game/box';
 import { canPrepare, savedBy } from '@game/disaster';
 import { lastOf } from '@game/money';
-import type { Block, Box, Danger, GameState, Winter } from '@game/state';
+import type { Block, Box, Danger, GameState } from '@game/state';
 import { canHunt, HUNT_LABOUR } from '@game/step';
 import { huntsOf } from '@game/stories';
 import { boxOf } from '@render/urls';
@@ -21,8 +21,6 @@ const flightOf = ({ place }: GameState): number => (PLACES[place] as Place).box?
 /** What a box with so much in it looks like, the same as on the land. */
 const boxPicture = (kg: number): string => `box-${boxOf({ kg, gone: null })}`;
 const flightsOf = ({ winters }: Box): number => winters.reduce((sum, { flights }) => sum + flights, 0);
-/** This winter's line, once there has been a morning. */
-const winterNow = ({ box, season }: GameState): Winter | null => { const last = box?.winters.at(-1); return last?.year === yearOf(season) ? last : null; };
 
 /** What has flown in a year, for the ledger. */
 export const flownIn = ({ box }: GameState, year: number): number => box?.winters.find((one) => one.year === year)?.flown ?? 0;
@@ -89,10 +87,10 @@ export function LastBox({ game, state, more }: Props & { readonly more: boolean 
   );
 }
 
-/** The evening of a winter: where all of it went. Only what is not nothing is named, and the parts make up what was dug. */
+/** The evening of a winter: where all of it went. Only what is not nothing is named, and the parts make up what was dug. Without a morning there was no flight, and a promise is broken all the same. */
 export function AfterWinter({ state }: { readonly state: GameState }): ReactElement | null {
   const winter = winterNow(state), gone = state.box?.gone ?? null;
-  if (SOUTH === null || winter === null) return null;
+  if (SOUTH === null || state.box === null) return null;
   const { AFTER } = SOUTH, { flights, money } = winter, fine = -(state.news.find(({ what }) => what === 'Short on the contract')?.amount ?? 0);
   // The parts are told as they are everywhere, and the sum is that of what is told.
   const all = ([[AFTER.flown, winter.flown], [AFTER.home, winter.home], [AFTER.lost, winter.lost], [AFTER.soft, winter.soft], [AFTER.beside, winter.beside]] as const).map(([line, kg]) => [line, Number(kilos(kg))] as const).filter(([, kg]) => kg > 0), parts = all.length === 0 ? [] : [[AFTER.dug, Math.round(all.reduce((sum, [, kg]) => sum + kg, 0) * 10) / 10] as const, ...all];
