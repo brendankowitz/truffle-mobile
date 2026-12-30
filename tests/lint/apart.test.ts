@@ -13,7 +13,7 @@ async function game(island: string): Promise<string> {
   return made.output.map((file) => [file.fileName, ...(file.type === 'asset' ? [...file.originalFileNames, typeof file.source === 'string' ? file.source : ''] : [file.code])].join('\n')).join('\n');
 }
 /** What a player could come upon: the files that are called after it, and its words. “Cabbage day” is an event of the orchards, and its voice is `voice-cabbage`. */
-const NAMES = /\bcabbage-[a-z]+|\bwild-(?:back-cabbage|puffin)|\bcards\/cabbage|smells of cabbage/gi;
+const NAMES = /\bcabbage-[a-z]+|\bwild-(?:back-cabbage|puffin)|\bcards\/cabbage|smells of cabbage|evening away/gi;
 /** Every line that is written for it. A short one, such as “Skip”, can be said elsewhere too. */
 const linesOf = (of: unknown): readonly string[] => (typeof of === 'string' ? [of] : typeof of === 'object' && of !== null ? Object.values(of).flatMap(linesOf) : []);
 const LINES = linesOf(WORDS).filter((line) => line.length > 24 && !line.startsWith('https:'));
@@ -22,6 +22,7 @@ it('has nothing of the island in the game, and all of it where it is asked for',
   const published = await game(''), tried = await game('yes');
   expect(published.length).toBeGreaterThan(500_000); expect(published.match(NAMES)).toBeNull();
   expect(LINES.length).toBeGreaterThan(50); expect(LINES.filter((line) => published.includes(line))).toEqual([]);
+  expect(LINES).toContain(WORDS.GATE.failed); expect(tried).toContain(WORDS.GATE.go);
   for (const name of ['cabbage-land', 'cabbage-gust', 'cabbage-puffins-left', 'cabbage-lie-mudge']) expect(tried).toContain(name);
   // What only the Almanac will show is asked for by nothing yet.
   const later = linesOf([WORDS.PUFFIN, WORDS.SMELL, WORDS.CARD]); expect(LINES.filter((line) => !later.includes(line) && !tried.includes(line))).toEqual([]);

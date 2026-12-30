@@ -1,7 +1,9 @@
 import { useRef, useState, type ReactElement } from 'react';
 import { COMPANION_NAMES, type PlaceId } from '@game/content';
+import { GATE } from '../../story/island';
 import type { Game } from '../Game';
 import { startAfresh } from '../afresh';
+import { ISLAND } from '../apart';
 import { dailyWords } from '../daily';
 import { count, whenOf } from '../words';
 import { isWrapped } from '../wrapped';
@@ -13,16 +15,25 @@ import { useRoom } from './useRoom';
 import { useSlipsAfter } from './useSlips';
 import { useSure } from './useSure';
 
+/** The way to the island. Safari keeps a failure for as long as the page is open, and a new release may have replaced that piece. So trying again begins the page anew, unless nothing can be saved: then all that was played is in this page alone. */
+function Away({ game }: { readonly game: Game }): ReactElement {
+  const [going, setGoing] = useState(false), { evenings, saves } = game, failed = evenings === 0 ? '' : evenings > 1 && !saves ? GATE.stuck : GATE.failed;
+  return (
+    <>
+      <button type="button" className="go dim whole" data-testid="evening" disabled={going} onClick={() => { if (evenings > 0 && saves) { setGoing(true); startAfresh(false); } else void game.openEvening(); }}>{going ? 'One moment' : evenings > 0 ? <>Try again<small>{failed}</small></> : GATE.go}</button>
+      <p className="unseen" role="status">{failed}</p>
+    </>
+  );
+}
+
 export function Title({ game }: { readonly game: Game }): ReactElement {
-  const now = useToday(), [going, setGoing] = useState(false);
+  const now = useToday();
   const { orchards, unread, carry, runs, feats } = game.profile, { card, ground } = game, run = card === ground ? game.profile.runs[card] ?? null : null, ended = run?.phase === 'over', { asked, ask } = useSure<PlaceId>(), leaving = useLeaving(), top = useRef<HTMLElement>(null), bottom = useRef<HTMLDivElement>(null);
   useRoom(game, top, bottom);
   useSlipsAfter(true);
   const sure = asked === card, locked = card !== ground, here = game.arrival === 'here' && !locked;
   const left = [carry.cash > 0 ? 'some savings' : '', carry.mudge ? carry.called ?? COMPANION_NAMES[carry.who ?? 'mudge'] : '', carry.reputation > 0 ? 'a good name' : ''].filter((one) => one !== '');
   const brings = left.length > 0 && <small>You bring {left.length === 1 ? left[0] : `${left.slice(0, -1).join(', ')} and ${left.at(-1) ?? ''}`}</small>;
-  // Safari keeps a failure for as long as the page is open, and a new release may have replaced that piece. So trying again begins the page anew, unless nothing can be saved: then all that was played is in this page alone.
-  const failed = game.evenings === 0 ? '' : game.evenings > 1 && !game.saves ? 'It may come only once this page is loaded again. What is not saved is lost then' : 'The evening away did not come';
   return (
     <>
       <div className="title" inert={leaving}>
@@ -48,8 +59,7 @@ export function Title({ game }: { readonly game: Game }): ReactElement {
             <button type="button" className="go dim" onClick={() => { game.open('settings'); }}>Settings</button>
           </div>
           {/* Only where the build was asked for it, until it has a card of its own. */}
-          {game.hasEvening && <button type="button" className="go dim whole" data-testid="evening" disabled={going} onClick={() => { if (game.evenings > 0 && game.saves) { setGoing(true); startAfresh(false); } else void game.openEvening(); }}>{going ? 'One moment' : game.evenings > 0 ? <>Try again<small>{failed}</small></> : 'An evening away'}</button>}
-          <p className="unseen" role="status">{failed}</p>
+          {ISLAND !== null && <Away game={game} />}
           {!game.kept && <p className="best">This save is from a newer version. {isWrapped() ? 'Update the app' : 'Close this window'} and open the game again. Until then nothing you play here is saved, and nothing is written over it.</p>}
         </div>
       </div>

@@ -591,7 +591,6 @@ export class Game {
   // ---------------------------------------------------------------- an evening away
   /** How often in a row that piece of the program could not be had. */
   evenings = 0;
-  get hasEvening(): boolean { return ISLAND !== null; }
   /** As for the hunt of a day, not while the pictures of a place are on their way. */
   async openEvening(): Promise<void> {
     const stage = this.#stage, free = (): boolean => this.screen === 'title' && this.arrival !== 'coming'; if (ISLAND === null || stage === null || !free()) return;

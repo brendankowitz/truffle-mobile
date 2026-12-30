@@ -3,6 +3,8 @@ import type { Hole, Side, wonBy } from '@game/island';
 import type { Page } from './almanac';
 import type { KindWords } from './visits';
 
+/** At the title. `failed` is said when its piece of the program could not be had, and `stuck` when it could not be had again and nothing can be saved. */
+export const GATE = { go: 'An evening away', failed: 'The evening away did not come', stuck: 'It may come only once this page is loaded again. What is not saved is lost then' } as const;
 /** On its card, among those of the places. */
 export const CARD = {
   name: 'The Island That Smells of Cabbage', label: 'Tall tale', line: 'One evening, three fields, no use for a nose',
