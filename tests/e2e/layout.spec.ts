@@ -1,9 +1,10 @@
 /** Every screen and sheet on a tall phone and on a small one, with plain and with large text: all of it can be read, and reached with a thumb. */
-import type { Crop, GameState } from '../../src/game/state';
+import type { Crop, GameState, Outlook } from '../../src/game/state';
 import { expect, test, type Page } from '@playwright/test';
-import { BLOCKS, CONTRACTS, KINDS, type StoryId } from '@game/content';
+import { BLOCKS, CONTRACTS, KINDS, PLACE_IDS, type StoryId } from '@game/content';
 import { begin } from '@game/events';
 import { newGame } from '@game/newGame';
+import { isRun } from '@game/saved';
 import { apply } from '@game/step';
 import { newProfile, openRun, type Profile } from '@progress/profile';
 import { BESIDE, fitOf, HALF, nameOf, placeOf } from '@render/layout';
@@ -12,7 +13,7 @@ import { CARD_WORDS, cardWordsFor } from '../../src/story/cards';
 import { CAUSES, TALES } from '../../src/story/endings';
 import { PLACE_WORDS } from '../../src/story/places';
 import { EVENT_WORDS } from '../../src/story/events';
-import { answer, awake, comes, drawn, ease, graphics, lead, pick, placesOf, press as touch, sure, tab, tap, tapBlock } from './playing';
+import { answer, awake, comes, drawn, ease, free, graphics, lead, pick, placesOf, press as touch, sure, tab, tap, tapBlock } from './playing';
 import { after, at, dig, EVERY_PAGE, goOn, kept, KEY, lay, morningOf, TOO_SOON, walk, type Moment } from './saves';
 
 const SIZES = [{ width: 390, height: 844 }, { width: 360, height: 640 }] as const;
@@ -340,6 +341,36 @@ const SCREENS = {
   'the settings, with a save from a newer version': [`${sheet('Settings')}:not(:has(button:has-text("Clear the save")))`, title('tested', async (page) => { await overtaken(page); await press(page, 'Settings'); })],
   'the settings, asking twice': [`${sheet('Settings')}:has([aria-expanded=true]) button:has-text("Forget everything?")`, title(null, async (page) => { await press(page, 'Settings'); await press(page, 'Clear the save'); await press(page, /^Add to your home screen/); })],
 } satisfies Record<string, readonly [string, Go]>;
+const LOST = { lots: 2, offer: 0, won: false } as const, DRY = { year: 0, outlook: 2, low: true, offer: 0, asked: 2, lots: 0, tanker: false, pond: false, dry: true, watered: 0, straw: 3, thirsty: 8 } as const;
+/** North Canterbury, with trees on eight blocks and a river that is low, taken to a moment. */
+function dryLand(season: number, change: (state: GameState, water: NonNullable<GameState['water']>, planted: readonly number[]) => void = () => undefined): GameState {
+  const state = newGame(5, undefined, 'canterbury'), planted = state.blocks.slice(0, 8).map(({ id }) => id); apply(state, { type: 'job', job: 'plant', blocks: planted, tree: 'hazel', stock: 'certified' });
+  if (state.water === null) throw new Error('No water is bought here');
+  const [first] = state.years, year = Math.floor(season / 4), summers = (many: number): object[] => Array.from({ length: many }, (_, at) => ({ ...DRY, year: at }));
+  Object.assign(state, { season, labour: 5, years: Array.from({ length: year + 1 }, (_, at) => ({ ...first, year: at })) }); Object.assign(state.water, { outlook: 2, dry: 1, summers: summers(year + (season % 4 > 1 ? 1 : 0)) });
+  change(state, state.water, planted); if (!isRun(state)) throw new Error('No save that the game would take'); return state;
+}
+const inDry = (state: () => GameState, then: (page: Page) => Promise<unknown> = () => Promise.resolve()): Go => async (page, more) => { await goOn(page, state(), { ...more, place: 'canterbury', feats: { gisborne: { bestKg: 21, wins: 1 }, plenty: { bestKg: 21, wins: 1 } } }); await then(page); };
+const toWater = async (page: Page): Promise<void> => { await tab(page, 'Farm'); await tap(page, 'water'); };
+const DRY_SCREENS: Readonly<Record<string, readonly [string, Go]>> = {
+  'water for sale': ['.water [data-testid=bid]:enabled', inDry(() => dryLand(4), toWater)],
+  'water for sale, with an empty pond': ['.water:has-text("The pond is empty.") [data-testid=bid]', inDry(() => dryLand(4, (_, water) => { water.pond = true; }), toWater)],
+  'water for sale, with a full pond': ['.water:has-text("The pond is full: ") [data-testid=bid]', inDry(() => dryLand(4, (_, water) => { water.pond = water.full = true; }), toWater)],
+  'an offer that lost': ['.water [data-testid=answer]:has-text("Somebody offered more.")', inDry(() => dryLand(4, (_, water) => { water.bid = LOST; }), toWater)],
+  'an offer that won': ['.water [data-testid=answer]:has-text("The water is yours.")', inDry(() => dryLand(4, (_, water) => { water.bid = { lots: 2, offer: 1, won: true }; water.lots = 2; }), toWater)],
+  'a dry summer coming, with a tanker to call': ['.water [data-testid=tanker]:enabled', inDry(() => dryLand(5, (_, water) => { water.bid = LOST; }), toWater)],
+  'a summer with a full pond': ['.water .aside:has-text("The pond is feeding the pipes")', inDry(() => dryLand(5, (_, water, planted) => { water.pond = water.full = true; water.watered = [...planted]; }), toWater)],
+  'the water in autumn': ['.water [data-testid=pond]', inDry(() => dryLand(6), toWater)],
+  'straw, on every block': ['.holding [data-testid=do]:has-text("Straw 8 blocks")', inDry(() => dryLand(5), async (page) => { await toWater(page); await tap(page, 'straw'); await tap(page, 'all'); })],
+  'the advice on straw, all of it': ['[data-testid=advice][aria-expanded=true] em:has-text("under straw")', inDry(() => dryLand(13), (page) => tap(page, 'advice'))],
+  'the evening of a dry summer': [`${sheet('Evening')} [data-testid=summer]:has-text("had neither")`, inDry(() => dryLand(5, (state, water, planted) => { water.bid = { lots: 1, offer: 1, won: true }; water.lots = 1; water.watered = planted.slice(0, 3); water.straw = planted.slice(3, 5); water.summers.push({ ...DRY, year: 1, offer: 1, asked: 1, lots: 1, watered: 3, straw: 2, thirsty: 5 }); Object.assign(state, { phase: 'evening', sky: 'dry', tale: ['thirst'], cards: ['rest', 'tank'], news: [{ what: 'Straw', amount: -40 }] }); }))],
+  'sheep to buy, for three blocks': [`${sheet('An empty place')} [data-testid=put-sheep]:has-text("Grass is short in dry country.")`, inDry(() => dryLand(8), async (page) => { await page.getByTestId('stand').dispatchEvent('click'); await tap(page, 'place-1'); })],
+  'where the sheep graze, in dry country': [`${sheet('Where shall they graze?')} :text("3 of 3 marked")`, inDry(() => dryLand(8, (state) => { state.farm.places[1] = { what: 'sheep', since: 4 }; }), (page) => tap(page, 'asks'))],
+  'the neighbour who asks for water': [`${sheet(EVENT_WORDS.neighbour.title)} [data-testid=choice-0]`, inDry(() => dryLand(9, (state, water) => { water.lots = 2; water.bid = { lots: 2, offer: 1, won: true }; Object.assign(state, { phase: 'event', event: { id: 'neighbour', step: 'ask', choice: 0, outcome: '', right: false } }); }))],
+  'the Truffle Weeks': [`${sheet(EVENT_WORDS.weeks.title)} [data-testid=choice-0]`, inDry(() => dryLand(23, (state) => { Object.assign(state, { phase: 'event', event: { id: 'weeks', step: 'ask', choice: 0, outcome: '', right: false } }); }))],
+  'the ledger, with a winter that counts': [`${sheet('The ledger')} .years i`, inDry(() => dryLand(6, (state) => { state.years = state.years.map((year, at) => ({ ...year, kg: at === 1 ? 31.5 : 12 })); }), (page) => tap(page, 'cash'))],
+  'what dry ground knew': [`${sheet('What the ground knew')} [data-testid=summers]`, inDry(() => dryLand(43, (state, _, planted) => { Object.assign(state, { phase: 'over', ending: 'short' }); for (const id of planted) Object.assign(state.blocks[id] ?? {}, { planted: 0, thirsty: true, given: 1, roots: 80 }); }), (page) => tap(page, 'ground'))],
+};
 const proven = (page: Page, name: keyof typeof SCREENS): Promise<void> => expect(page.locator(SCREENS[name][0]), `this is ${name}`).toBeVisible();
 /** Goes to a screen, and makes sure that it is up. */
 async function show(page: Page, name: keyof typeof SCREENS, more: Partial<Profile>): Promise<void> { await SCREENS[name][1](page, more); await proven(page, name); }
@@ -463,6 +494,36 @@ for (const large of [false, true]) for (const [width, height] of [[320, 568], [3
   await touch(animal); await expect(page.locator(sheet('A pūkeko'))).toBeVisible(); await tap(page, 'let-be'); await expect(animal).toBeFocused();
 });
 
+/** The words of the header, each with the box round its letters, and how high the header is. */
+const header = (page: Page): Promise<{ readonly words: readonly { readonly text: string; readonly left: number; readonly right: number; readonly top: number; readonly bottom: number }[]; readonly height: number }> => page.evaluate(() => ({
+  words: [...document.querySelectorAll('.when b, .when small, .cash b, .cash small, .forecast, .aim span')].map((one) => { const letters = document.createRange(); letters.selectNodeContents(one); const { left, right, top, bottom } = letters.getBoundingClientRect(); return { text: one.textContent, left, right, top, bottom }; }), height: document.querySelector('.head')?.getBoundingClientRect().height ?? NaN,
+}));
+/** Which words of the header come nearer than four pixels to others on the same line. The boxes of two lines may touch, as no letter fills its own. */
+const crowded = ({ words }: Awaited<ReturnType<typeof header>>): string[] => words.flatMap((a, i) => words.slice(i + 1).filter((b) => a.left < b.right + 4 && b.left < a.right + 4 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > Math.min(a.bottom - a.top, b.bottom - b.top) / 3).map((b) => `${a.text} | ${b.text}`));
+const SUMS: readonly (readonly [name: string, season: number, cash: number, outlook: Outlook])[] = [
+  ...(['unlikely', 'possible', 'likely'] as const).map((word, outlook) => [`a dry summer ${word}`, 41, 123_456, outlook as Outlook] as const),
+  ...[102_859, -11_859].flatMap((cash) => [['summer, unlikely', 41, 0], ['summer, likely', 41, 2], ['autumn', 42, 0]].map(([name, season, outlook]) => [`${String(name)}, ${String(cash)}`, Number(season), cash, outlook as Outlook] as const)),
+];
+for (const large of [false, true]) for (const [width, height] of [[320, 568], [360, 640], [390, 844]] as const) for (const [name, season, cash, outlook] of SUMS) test(`the words of the header keep apart: ${name}, ${width}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
+  await page.setViewportSize({ width, height });
+  await inDry(() => dryLand(season, (state, water) => { state.cash = cash; water.outlook = outlook; }))(page, { settings: { ...newProfile().settings, large } }); await settled(page);
+  if (season === 41) await expect(page.getByTestId('forecast')).toHaveText(`Dry summer: ${['unlikely', 'possible', 'likely'][outlook] ?? ''}`);
+  const head = await header(page); expect(head.words.length).toBeGreaterThan(5); expect(crowded(head)).toEqual([]);
+  // No higher than with the outlook under the year, where it stood before: the land loses nothing.
+  expect(head.height).toBeLessThanOrEqual(!large ? 92.6 : width === 320 ? 123.9 : 105);
+});
+for (const large of [false, true]) for (const name of ['water for sale', 'water for sale, with an empty pond', 'water for sale, with a full pond']) test(`an offer for water is seen whole before it is paid, on the smallest screen: ${name}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 }); await DRY_SCREENS[name]?.[1](page, { settings: { ...newProfile().settings, large } }); await settled(page);
+  expect(await page.locator('.panel').evaluate((panel) => panel.scrollHeight - panel.clientHeight)).toBeLessThanOrEqual(0); await expect(page.getByTestId('bid')).toBeInViewport({ ratio: 1 });
+  const { top } = await free(page); expect((await page.locator('.dock').boundingBox())?.y).toBeGreaterThan(top);
+});
+for (const large of [false, true]) for (const width of [320, 360, 390]) test(`the padlock keeps off the name of the place: ${width}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
+  await page.setViewportSize({ width, height: width === 320 ? 568 : 640 }); await lay(page, null, { settings: { ...newProfile().settings, large } }); await page.goto('./');
+  for (const place of PLACE_IDS.slice(1)) {
+    await page.getByTestId(`place-${PLACE_IDS[PLACE_IDS.indexOf(place) - 1] ?? ''}`).press('ArrowRight'); await settled(page); const card = page.getByTestId(`place-${place}`), lock = await card.locator('.padlock').boundingBox(), name = await card.locator('.tells').boundingBox();
+    expect((name?.y ?? NaN) - ((lock?.y ?? NaN) + (lock?.height ?? NaN)), place).toBeGreaterThanOrEqual(4); expect(lock?.height).toBeGreaterThan(40);
+  }
+});
 for (const place of ['gisborne', 'plenty'] as const) test(`the loan keeps within the header on the narrowest screen, with large text: ${place}`, async ({ page }) => {
   const run = place === 'gisborne' ? at('young') : newGame(5, undefined, 'plenty'); Object.assign(run, { loan: 30_000, bestKg: 19.9 }); run.wild.visit = null;
   await page.setViewportSize({ width: 320, height: 568 }); await goOn(page, run, { settings: { ...newProfile().settings, large: true }, feats: { gisborne: { bestKg: 21, wins: 1 } } });
@@ -681,11 +742,12 @@ for (const large of [false, true]) {
   test.describe(large ? 'large text' : 'plain text', () => {
     test.use({ viewport: SIZES[0], contextOptions: { reducedMotion: 'reduce' } });
     for (const name of Object.keys(SCREENS) as (keyof typeof SCREENS)[]) test(name, async ({ page }) => { await show(page, name, { settings: { ...newProfile().settings, large, patient: true } }); await onEach(page, async () => { const found = await faults(page); await proven(page, name); return found; }); });
-    for (const wins of [0, 1]) test(`every card in the middle, the Bay of Plenty ${wins === 0 ? 'locked' : 'open'}`, async ({ page }) => {
-      await lay(page, at('autumn'), { settings: { ...newProfile().settings, large, patient: true }, feats: { gisborne: { bestKg: 21.4, wins } }, stars: { gisborne: ['early'] } });
+    for (const [name, [seen, go]] of Object.entries(DRY_SCREENS)) test(`North Canterbury: ${name}`, async ({ page }) => { await go(page, { settings: { ...newProfile().settings, large, patient: true } }); await expect(page.locator(seen)).toBeVisible(); await onEach(page, async () => { const found = await faults(page); await expect(page.locator(seen)).toBeVisible(); return found; }); });
+    for (const wins of [0, 1]) test(`every card in the middle, the others ${wins === 0 ? 'locked' : 'open'}`, async ({ page }) => {
+      await lay(page, at('autumn'), { settings: { ...newProfile().settings, large, patient: true }, feats: { gisborne: { bestKg: 21.4, wins }, plenty: { bestKg: 35.2, wins } }, stars: { gisborne: ['early'] } });
       await page.goto('./');
-      for (const place of ['gisborne', 'plenty'] as const) {
-        if (place === 'plenty') await page.getByTestId('place-gisborne').press('ArrowRight');
+      for (const [i, place] of PLACE_IDS.entries()) {
+        if (i > 0) await page.getByTestId(`place-${PLACE_IDS[i - 1] ?? ''}`).press('ArrowRight');
         await expect(page.getByTestId(`place-${place}`)).toHaveAttribute('aria-checked', 'true');
         await onEach(page, async () => { const found = await faults(page), box = await page.getByTestId(`place-${place}`).boundingBox(), wide = page.viewportSize()?.width ?? NaN; expect(Math.abs((box?.x ?? NaN) + ((box?.width ?? NaN) - wide) / 2)).toBeLessThan(1.5); return found; });
       }

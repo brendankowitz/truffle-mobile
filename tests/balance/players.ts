@@ -1,11 +1,11 @@
 /** People who play whole runs, each with habits of their own. */
 import type { CardId } from '@game/cards';
-import { BLOCKS, CONTRACTS, PLACES, seasonOf, STORY_IDS, yearOf, type Companion, type JobId, type PlaceId, type Stock, type Tree } from '@game/content';
+import { BLOCKS, CONTRACTS, goalKgOf, PLACES, seasonOf, STORY_IDS, yearOf, type Companion, type JobId, type PlaceId, type Stock, type Tree } from '@game/content';
 import { isStory } from '@game/events';
 import { creditLeft } from '@game/money';
 import { newGame } from '@game/newGame';
 import { createRng, mixSeed } from '@game/rng';
-import type { Block, GameState, Way } from '@game/state';
+import type { Block, EventId, GameState, Way } from '@game/state';
 import { apply, billOf, canHunt, fits } from '@game/step';
 
 export interface Habits {
@@ -27,6 +27,8 @@ export interface Habits {
   readonly shuns?: (block: Block, season: number) => boolean;
   /** What it does on its blocks each season, in place of all that is said above of lime, trees, tests and tending. */
   readonly rounds?: (state: GameState) => void;
+  /** What it answers to an event, before it tries the others. The first that it can afford, if not said. */
+  readonly answers?: Partial<Record<EventId, number>>;
   /** The order in which it tries the answers to the smaller events, or that none of them come. The first one first, if not said. */
   readonly stories?: 'none' | readonly number[];
 }
@@ -59,7 +61,7 @@ export function play(seed: number, habits: Habits, until: (state: GameState) => 
   for (let guard = 0; state.phase !== 'over' && !until(state) && guard < 2000; guard += 1) {
     if (state.phase === 'event' && state.event !== null) {
       const { step } = state.event;
-      if (step === 'ask') { const before = state.event.outcome; for (const choice of isStory(state.event.id) && Array.isArray(habits.stories) ? habits.stories as readonly number[] : [0, 1, 2]) { apply(state, { type: 'answer', choice }); if (state.event.outcome !== before) break; } }
+      if (step === 'ask') { const before = state.event.outcome; for (const choice of isStory(state.event.id) && Array.isArray(habits.stories) ? habits.stories as readonly number[] : [habits.answers?.[state.event.id] ?? 0, 0, 1, 2]) { apply(state, { type: 'answer', choice }); if (state.event.outcome !== before) break; } }
       else apply(state, step === 'told' ? { type: 'guess', label: 'true' } : { type: 'goOn' });
     } else if (state.phase === 'hunt') apply(state, { type: 'hunted', result: { found: Math.round(5 * habits.well), of: 5, quality: 0.6 + 0.5 * habits.well } });
     else if (state.phase === 'evening') {
@@ -90,7 +92,7 @@ export function play(seed: number, habits: Habits, until: (state: GameState) => 
       if (season === 'autumn' && habits.signs > 0) { const guess = (state.years.at(-2)?.kg ?? 0) * habits.signs; apply(state, { type: 'sign', kg: [...CONTRACTS].reverse().find((kg) => kg <= guess) ?? 0 }); }
       if (habits.works) while (state.labour > 0) { const before = state.labour; apply(state, { type: 'work', what: 'tour' }); apply(state, { type: 'work', what: 'offFarm' }); if (state.labour === before) break; }
       if (habits.borrows && state.cash < 1_500 && creditLeft(state) > 0) apply(state, { type: 'borrow', amount: 5_000 });
-      if (habits.repays && season === 'winter' && (place !== 'gisborne' || state.bestKg >= PLACES.gisborne.goal.kg * 0.4)) { apply(state, { type: 'repayFerris' }); apply(state, { type: 'repay', amount: Math.max(0, Math.floor((state.cash - 9_000) / 1000) * 1000) }); }
+      if (habits.repays && season === 'winter' && state.bestKg >= (goalKgOf(place) ?? 0) * 0.4) { apply(state, { type: 'repayFerris' }); apply(state, { type: 'repay', amount: Math.max(0, Math.floor((state.cash - 9_000) / 1000) * 1000) }); }
       if ((state.phase as string) === 'work') apply(state, { type: 'end' });
     }
   }

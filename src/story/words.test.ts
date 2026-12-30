@@ -88,7 +88,7 @@ it('tells of truffle left in the ground only when there was some', () => {
 });
 it('has a name for every sky in every season, and words for every ending and cause', () => {
   for (const season of SEASONS) for (const sky of ['fair', 'dry', 'wet', 'frost', 'storm', 'still'] as const) expect(SKY_WORDS[season][sky]).toBeTruthy();
-  for (const [name, words] of [...Object.values(PLACE_WORDS).flatMap(({ endings }) => Object.entries(endings)), ...Object.entries(CAUSES)]) worded(words, name);
+  for (const [name, words] of [...Object.values(PLACE_WORDS).flatMap(({ endings }) => Object.entries(endings).flatMap(([name, { clear, ...words }]) => [[name, words] as const, ...(clear === undefined ? [] : [[name, clear] as const])])), ...Object.entries(CAUSES)]) worded(words, name);
 });
 it('says of sour ground only what holds however often it was limed', () => {
   const state = Object.assign(newGame(1), { season: 3 });

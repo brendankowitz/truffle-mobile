@@ -51,7 +51,8 @@ export const STORIES: Readonly<Record<StoryId, Story>> = {
     { later: { due: (state, owed) => after(8)(state, owed) && planted(state).length > 0, comes: (state) => { for (const { id } of planted(state).sort((a, b) => (a.known.roots?.at ?? -1) - (b.known.roots?.at ?? -1)).slice(0, STORY.tests)) readRoots(state, id); return 'tests'; } } },
     { fame: 1, later: { due: after(8), comes: (state) => { fame(state, -1); return 'printed'; } } },
   ] },
-  load: { label: 'tall', books: 'Trevor’s spare load', when: all(years(1, 8), ({ blocks }) => blocks.some(({ ph }) => ph < STORY.load.upTo)), answers: [
+  // North Canterbury stands on lime already, and nobody there would call a block sour.
+  load: { label: 'tall', books: 'Trevor’s spare load', when: all(({ place }) => place !== 'canterbury', years(1, 8), ({ blocks }) => blocks.some(({ ph }) => ph < STORY.load.upTo)), answers: [
     { cash: STORY.load.cost, does: (state) => { for (const block of [...state.blocks].sort((a, b) => a.ph - b.ph).slice(0, STORY.load.blocks)) block.ph = Math.max(block.ph, Math.min(STORY.load.upTo, block.ph + STORY.load.ph)); return undefined; },
       later: { due: after(4), comes: (state) => { book(state, 'A favour for Trevor', -STORY.load.favour); return 'favour'; } } },
     {},

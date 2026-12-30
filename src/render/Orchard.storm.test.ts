@@ -28,13 +28,14 @@ it('tells the rain of each tree as it stands, now and when a drop will land, als
     if (stand === undefined || !(tree instanceof Sprite)) throw new Error('no tree');
     return at.x + (0.5 - tree.anchor.x) * tree.width * stand.scale.x + Math.tan(stand.skew.x) * (0.4 - tree.anchor.y) * tree.height * stand.scale.y;
   });
-  const guessed: (readonly number[])[] = []; let most = 0;
+  const guessed: (readonly number[])[] = [], seen: (readonly number[])[] = [];
   for (let i = 0; i < 15 / FRAME; i += 1) {
     orchard.draw(state, { ...PLAIN, evening: true }, FRAME); const now = drawn(), early = guessed[i - AHEAD / FRAME]; guessed.push(crowns(AHEAD));
     crowns(0).forEach((x, k) => { expect(x).toBeCloseTo(now[k] ?? NaN, 1); }); early?.forEach((x, k) => { expect(x).toBeCloseTo(now[k] ?? NaN, 1); });
-    most = Math.max(most, ...now.map((x, k) => Math.abs(x - placeOf([...BACK_TO_FRONT].reverse()[k] ?? 0).x)));
+    seen.push(now);
   }
-  expect(most).toBeGreaterThan(4);
+  // And they do move: each against itself, from where it is furthest to one side to where it is furthest to the other.
+  BACK_TO_FRONT.forEach((_, k) => { const xs = seen.map((now) => now[k] ?? NaN); expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(4); });
 });
 it.each([1, 5, 11, 13])('tells the rain how high and how wide each tree is in season %i, while they still grow', async (season) => {
   const state: GameState = newGame(7); state.season = season; state.sky = 'wet'; for (const block of state.blocks) { block.tree = 'hazel'; block.stock = 'certified'; block.planted = 0; }

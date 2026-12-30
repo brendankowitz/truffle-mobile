@@ -61,6 +61,13 @@ describe('a storm that is to be seen', () => {
     }
     expect(winds).toEqual(new Set([1, -1]));
   });
+  it('tells beforehand how a tree will stand, while a storm comes up and while it goes', () => {
+    for (let seed = 1; seed <= 4; seed += 1) for (const first of [true, false]) {
+      const life = new Life(seed), pass = (storm: boolean, frames: number): Moment => { let moment = life.pass(scene(run, { storm }), FRAME, false); for (let i = 1; i < frames; i += 1) moment = life.pass(scene(run, { storm }), FRAME, false); return moment; };
+      if (!first) pass(true, 5 / FRAME);
+      const told = pass(first, 16), said = [0, 1, 2, 3].map((size) => told.lean(at, size, 1)), then = pass(first, 1 / FRAME); said.forEach((lean, size) => { expect(lean).toBeCloseTo(then.lean(at, size), 9); });
+    }
+  });
   it('stands still with less movement, and its rain falls to the same side on every visit', () => {
     const stills = Array.from({ length: 30 }, (_, seed) => new Life(seed).pass(scene(run, { storm: true }), FRAME, true)); expect(new Set(stills.map(({ wind }) => wind)).size).toBe(1);
     for (const still of stills) expect([still.lean(at, 0), still.squall(1)]).toEqual([0, 0]);

@@ -1,7 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { FARM } from '@game/content';
+import { FARM, type PlaceId } from '@game/content';
 import { quietGame as newGame } from '@game/quiet.testkit';
 import type { GameState } from '@game/state';
 import { apply } from '@game/step';
@@ -16,11 +16,11 @@ let clock = 0;
 beforeEach(() => { stubMedia(); clock = 1000; vi.spyOn(performance, 'now').mockImplementation(() => clock); });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 const RIPE = [true, false, true, true, false, true, true, false];
-async function at(season: number, set: (run: GameState) => void = () => undefined): Promise<{ readonly game: Game; readonly run: () => GameState }> {
-  const run = newGame(5);
+async function at(season: number, set: (run: GameState) => void = () => undefined, place: PlaceId = 'gisborne'): Promise<{ readonly game: Game; readonly run: () => GameState }> {
+  const run = newGame(5, undefined, place);
   for (let guard = 0; (run.season < season || run.phase !== 'work') && guard < 90; guard += 1) for (const command of [{ type: 'end' }, { type: 'card', pick: 0 }, { type: 'answer', choice: 2 }, { type: 'answer', choice: 1 }, { type: 'guess', label: 'true' }, { type: 'goOn' }] as const) if (run.season < season || run.phase !== 'work') apply(run, command);
   run.wild.visit = null; set(run);
-  const game = new Game(store({ run })); render(<App game={game} />); await screen.findByTestId('start'); tap('continue');
+  const game = new Game(store({ run, feats: { plenty: { bestKg: 40, wins: 1 }, gisborne: { bestKg: 40, wins: 1 } } })); render(<App game={game} />); await screen.findByTestId('start'); tap('continue');
   return { game, run: () => { if (game.state === null) throw new Error('no run'); return game.state; } };
 }
 const tap = (id: string): void => { clock += 600; fireEvent.click(screen.getByTestId(id)); };
@@ -115,6 +115,12 @@ it('lets ten blocks be grazed, which are marked to begin with', async () => {
   const plots = within(within(screen.getByRole('dialog')).getByRole('group', { name: 'Blocks' })).getAllByRole('button'); expect(plots.filter((plot) => plot.getAttribute('aria-pressed') === 'true')).toHaveLength(10);
   expect(screen.getByTestId('graze-13')).toBeDisabled(); expect(screen.getByTestId('graze-19')).toBeDisabled(); tap('graze-2'); tap('graze-13'); tap('graze');
   expect(run().farm.grazed).toBe(true); expect(run().blocks[2]?.tended).toBe(false); expect(run().blocks[13]?.tended).toBe(true);
+});
+it('lets three blocks be grazed in dry country, and says so everywhere', async () => {
+  const { game, run } = await at(8, (state) => { state.cash = 9_000; }, 'canterbury'), says = /up to three blocks/i, dialog = (): HTMLElement => screen.getByRole('dialog');
+  act(() => { game.openFarm(1); }); expect(screen.getByTestId('put-sheep')).toHaveTextContent(/up to three blocks each spring.*Grass is short in dry country/);
+  tap('put-sheep'); tap('put-sheep'); expect(run().farm.places[1]?.what).toBe('sheep'); act(() => { game.leaveFarm(); }); act(() => { game.openFarm(1); }); expect(dialog()).toHaveTextContent(says); for (const block of run().blocks) block.tree = 'hazel';
+  act(() => { game.openFarm('graze'); }); expect(dialog()).toHaveTextContent(says); expect(dialog()).toHaveTextContent('3 of 3 marked'); expect(screen.getByTestId('farm-back')).toHaveTextContent('up to three that'); expect(dialog()).not.toHaveTextContent(/\bten\b/);
 });
 it.each([[14, 'sell-now', 112, 0], [14, 'keep-jars', 0, 14], [40, 'sell-now', 200, 15], [40, 'keep-jars', 120, 25]] as const)('sells or keeps %d jars by %s, for the sum on the button', async (jars, by, now, left) => {
   const { run } = await at(6, (state) => { hives(state); state.farm.jars = jars; }), { cash } = run(); tap('asks');

@@ -1,5 +1,5 @@
 /** Credit, costs and sales. */
-import { COSTS, FENCE, IRRIGATION, LAND, LIFELINES, PLACES, PRICE, RATINGS, SALE, STOCKS, TOUR, TREES_A_BLOCK, type Goal, type Rating } from './content';
+import { COSTS, FENCE, goalKgOf, IRRIGATION, LAND, LIFELINES, PLACES, PRICE, RATINGS, SALE, STOCKS, TOUR, TREES_A_BLOCK, type Goal, type Rating } from './content';
 import { book, type GameState } from './state';
 
 /** What the bank thinks the orchard is worth. It can count trees, fences and last year's harvest, and nothing else. */
@@ -51,10 +51,12 @@ export function sell(state: GameState): void {
 
 /** What the orchard has earned over all its years, less all that went into it. Money that was borrowed, or came from a Lifeline, is not earned. */
 export const earned = ({ years, lifeline }: Pick<GameState, 'years' | 'lifeline'>): number => years.reduce((sum, { income, costs }) => sum + income - costs, lifeline === null ? 0 : -LIFELINES[lifeline].cash);
+/** The winters so far that came to the kilograms that count at this place. */
+export const goodWinters = ({ place, years }: Pick<GameState, 'place' | 'years'>): number => { const least = goalKgOf(place); return least === null ? 0 : years.filter(({ kg }) => kg >= least).length; };
 /** An orchard that has to earn its money back is judged when a year closes, and one that needs a good winter as soon as it has had one. */
 export function goalMet(state: GameState): boolean {
   const goal: Goal = PLACES[state.place].goal;
-  return (goal.kind === 'winter' ? state.bestKg >= goal.kg : earned(state) >= 0) && state.loan <= 0 && state.owed <= 0;
+  return (goal.kind === 'winter' ? state.bestKg >= goal.kg : goal.kind === 'winters' ? goodWinters(state) >= goal.times : earned(state) >= 0) && state.loan <= 0 && state.owed <= 0;
 }
 
 // One losing year takes a rating no lower than C. D is for two in a row.

@@ -89,7 +89,9 @@ The tall one: an orchard in a clearing, with a wall of karri trees behind it.
 
 **Its card.** Pale trunks like the teeth of a comb, and a brick-red cut side.
 
-**Invented.** The packing shed. That the lowest clay is pale and blotched: the source gives its kind, not its colour. No photograph of a truffle orchard here could be opened.
+**Drawn after.** Photographs 1, 2 and 5 again, and twelve of the tree itself, for the bark in patches, the high fork and the crowns in tiers: [1](https://www.inaturalist.org/observations/339508387), [2](https://www.inaturalist.org/observations/420425153), [3](https://www.inaturalist.org/observations/151095108), [4](https://www.inaturalist.org/observations/143118534), [5](https://www.inaturalist.org/observations/383561643), [6](https://www.inaturalist.org/observations/143114141), [7](https://www.inaturalist.org/observations/73296101), [8](https://www.inaturalist.org/observations/328884204), [9](https://www.inaturalist.org/observations/341618548), [10](https://www.inaturalist.org/observations/149546679), [11](https://www.inaturalist.org/observations/151189367), [12](https://www.inaturalist.org/observations/377979114). Some of the trunks there are black from fire; ours are not.
+
+**Invented.** The packing shed and the old van beside the orchard. Both stand in the line of the fence. The shed is longer than elsewhere, so the back of the fence is a picture of its own here. All that belongs to the fire is invented too, and drawn quietly: a mown strip with bare red soil, grey ground, brown leaves that still hang, an evening without sun. No flame, no smoke, no glow, nobody hurt and no tree down. That the lowest clay is pale and blotched: the source gives its kind, not its colour. No photograph of a truffle orchard here could be opened.
 
 ## 5. Tasmania, Australia
 
@@ -385,11 +387,11 @@ The first tall tale comes between places 3 and 4. The island is made up, but it 
 
 **Weather.** Wind always, [mild and wet summers](https://en.wikipedia.org/wiki/Lundy). Steam and clouds go the same way.
 
-**Moves there.** The steam, the combs of the waves, white cabbage butterflies, and a row of puffins that turn their heads all together after whoever walks by.
+**Moves there.** The steam, white cabbage butterflies, and a row of puffins that turn their heads all together after whoever walks by.
 
 **Its card.** A giant cabbage in front of the sea. No other card has sea on it.
 
-**What it needs.** One evening, so one season: a land, a sky, a "hills" picture that is sea, a cabbage in two sizes in place of the trees, and the steam. About 6 files.
+**What it has.** One evening, so one season, early in summer when the cabbage flowers and the puffins are ashore. Baked and packed, 18 files and the card, 314 kB: a land, a sky, a "hills" picture that is sea, a cabbage in two sizes in place of the trees, the steam, the back of the fence, the row of puffins with their heads to the left, ahead and to the right, a white butterfly, and for the camera a puffin and the background. The great cabbage and the house stand in the line of the fence, and it ends at them. The waves stand still, as they are part of the picture of the sea. No water pipes are drawn, as nobody buys any in one evening, and the tank would stand in the pot.
 
 **Invented.** Everything but the cabbage, the granite and the puffins. Truffles do not grow in granite, and nobody there boils cabbage in a pot that size.
 

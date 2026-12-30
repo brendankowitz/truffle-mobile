@@ -64,17 +64,24 @@ flies. A setting keeps everything still.
 
 ## How far along it is
 
-Two orchards can be played. Gisborne begins with bare ground and runs to the end of year 10. After that, "What the ground
+Three orchards can be played. Gisborne begins with bare ground and runs to the end of year 10. After that, "What the ground
 knew" shows your poorest block, and when you could have noticed. The next orchard starts with a little of what you had.
 
 The Bay of Plenty opens after a win at Gisborne. Grown trees stand there already, and nobody knows what is on their
 roots. To win, earn back what the place has cost and pay the loan.
 
+North Canterbury opens after a win in the Bay of Plenty. The soil there is right from the first day, but the summers are
+dry, and water has to be bought. Each spring you make one offer, before anybody knows what the summer will be. Straw
+helps the blocks that have no water. To win, bring in 30 kg in each of two winters and pay the loan.
+
+![Three screens from North Canterbury in year 6. Spring: twenty blocks of hazel above pale limestone, and a dry summer is likely. Water for sale: one lot for 3 blocks, at a low, a fair or a high offer, and the fair one costs $1,694. Summer: six blocks have water, and the other 14 blocks are ticked for straw.](docs/screenshots/dry.jpg)
+
 ![Three screens. The market: 28.5 kg on the scales, sold for $23,744. Year 9 is won: the gate stands straight, and Ms Adaeze Okafor of the bank says that the loan is cleared in full. The end of another run: What the ground knew, where block A1 gave nothing because it was planted at pH 6.9, too sour.](docs/screenshots/harvest.jpg)
 
 ## Something to look out for
 
-**Birds come by.** Now and then one sits by the edge of the orchard: a fantail, a kererū, or in the Bay of Plenty a weka.
+**Birds come by.** Now and then one sits by the edge of the orchard: a fantail, a kererū, in the Bay of Plenty a weka, or in North
+Canterbury a swamp harrier.
 You may take one picture of it. The paper pays for a good one, and your best of each goes into the Almanac.
 
 **A small farm fits beside the orchard.** There is a stand by the gate, and room for two of three things: hives, sheep or

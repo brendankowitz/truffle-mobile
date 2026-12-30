@@ -1,13 +1,13 @@
 """The Island That Smells of Cabbage: granite in the sea, turf as short as a carpet, and cabbages.
 
 It is a tale of one evening, so there is one of each picture. The slab and the blocks have the places and sizes of Gisborne's. docs/plans/looks.md tells what the look goes back to.
-Usage: island.py <out dir> <land | sky | sea | steam | patch-1 | patch-2 | puffins-left | puffins-ahead | puffins-right | card> ...
+Usage: island.py <out dir> <land | sky | sea | steam | patch-1 | patch-2 | puffins-left | puffins-ahead | puffins-right | fence | butterfly | card> ...
 """
 import math, random, sys
 from press import *
 import press
-from land import HX, HY, W, H, OX, OY, layer
-from living import over, save, W as SKY_W, H as SKY_H, BACK
+from land import HX, HY, W, H, OX, OY, fence_back, layer
+from living import drawn, over, save, shape, stroke, W as SKY_W, H as SKY_H, BACK
 
 TURF, GRANITE = '#8fb05a', ('#a9a59d', '#b8b3a8', '#98958f', '#c3bdb0')
 LEAF, HEART, RIB, FLOWER = ('#6c8f80', '#86a892', '#a2bf9d'), '#b4c79f', '#dfe6cf', '#f0d43c'
@@ -49,6 +49,15 @@ def thorn(x, y, h, r):
     tube([(x, y, 0), (x + .02, y, h * .40), (x + .13, y + .02, h * .72), (x + .30, y + .04, h * .88)], .034, '#6f5f50', tip=.5)
     for i in range(6): t = i / 5; ball(.15 - .055 * t, (x + .10 + .62 * t, y + .03 * math.sin(i * 2), h * (.93 + .06 * math.sin(i * 1.7))), ('#5f7f4a', '#6e8e52')[i % 2], (1.5, 1.05, .50), rough=.35, size=.35, seed=i + x)
 
+HUT, POT = (-.62, 3.00, .58), (-2.42, -.38, .78)
+SIDE, VAN = (.50, .60, 1.45, 1.54), (-1.16, -.08)      # where the fence has its posts and its rails beside the house, and its posts beside the great cabbage
+def behind_the_fence():
+    """What stands in its line or close to it: the house, long and low, and the cabbages. The fence ends at the walls of the house and at the leaves of the one that is as big as a hut."""
+    r = random.Random(5); cabbage(*HUT[:2], 0, HUT[2], r); cabbage(.62, 2.80, 0, .20, r); cabbage(1.62, 2.80, 0, .18, r)
+    house = [box((.46, .92, .30), (0, 0, 0), '#b8b3a8'), prism([(-.28, 0), (.28, 0), (0, .19)], 1.0, (0, .50, .30), '#5f6870', rot=(math.pi / 2, 0, 0)), box((.02, .13, .22), (.232, .02, 0), '#3f6b73')]
+    house += [box((.02, .10, .10), (.232, y, .13), '#f6f1e2') for y in (-.30, .30)] + [box((.13, .11, .20), (0, y, .42), '#a9a59d') for y in (-.42, .42)]
+    group(house, (-2.27, 1.02, 0))
+
 def land(out):
     reset(); r = random.Random(21); stage(W, H, OX, OY, ground=False)
     for z0, z1, col, i0, i1 in ((-.08, 0, TURF, .02, 0), (-.27, -.08, '#4a3a2e', .04, .02), (-1.46, -.27, '#5d5a56', .34, .09)): layer(z0, z1, col, r, i0, i1)
@@ -75,34 +84,36 @@ def land(out):
             a = -end + 2 * end * i / 16; s = r.uniform(.10, .17); ball(s, (HX + .02, a, -1.46) if side else (a, -HY - .02, -1.46), '#f4f5ec', (1.1, 1.1, .72), rough=.18, size=.6, seed=i + side * 20)
     for i in range(6): ball(.13, (HX + .03 - .02 * i, -HY - .03 + .02 * i, -1.45), '#f4f5ec', (1, 1, .8), rough=.18, seed=i + 50)
     # The slope behind, yellow with the wild ones, the thorns on it, and the wall.
-    for x, y, s, high in ((-2.10, 3.02, .78, .42), (-1.20, 3.12, .70, .30), (-2.30, 2.46, .30, .20)):
+    for x, y, s, high in ((-2.10, 3.06, .78, .42), (-1.20, 3.14, .70, .30), (-2.46, 2.42, .30, .20)):
         ball(1, (x, y, -.06), TURF, (s, s * .52, high), rough=.05, size=1.3, seed=x)
         # A line at its foot, as everything else has one, and blades of grass over it.
-        foot = [(x + s * 1.05 * math.cos(q), y + s * .57 * math.sin(q), .035) for q in (math.pi * (1.02 + .96 * k / 24) for k in range(25))]
+        foot = [(x + s * 1.05 * math.cos(q), y + s * .57 * math.sin(q), .035) for q in (math.pi * (1.13 + .74 * k / 24) for k in range(25))]
         tube(foot, .012, INK, tip=.4)
         for k in range(1, 24, 3): u, v, _ = foot[k]; tube([(u, v - .01, 0), (u + .03, v - .02, r.uniform(.07, .12))], .014, '#7d9a45', tip=.3)
     thorn(-2.10, 3.10, .92, r); thorn(-1.22, 3.16, .78, r)
-    for x, y, z, s in ((-2.42, 2.74, .20, .14), (-2.12, 2.76, .22, .13), (-1.84, 2.82, .22, .14), (-1.56, 2.78, .15, .13), (-1.30, 2.84, .14, .14), (-2.40, 2.46, .12, .13), (-2.24, 2.92, .30, .12), (-1.68, 2.98, .24, .12), (-1.40, 3.04, .20, .12)): wild(x, y, z, s, r)
+    for x, y, z, s in ((-2.42, 2.74, .20, .14), (-2.12, 2.76, .22, .13), (-1.84, 2.82, .22, .14), (-1.56, 2.78, .15, .13), (-1.30, 2.84, .14, .14), (-2.48, 2.42, .12, .12), (-2.24, 2.92, .30, .12), (-1.68, 2.98, .24, .12), (-1.40, 3.04, .20, .12)): wild(x, y, z, s, r)
     for row in range(3):
         a = -.02 + row * .05
         while a < 2.40 - row * .06:
             w = r.uniform(.13, .24); box((w - .012, .19 - row * .025, .098), (a + w / 2, 2.97 + r.uniform(-.012, .012), row * .100), r.choice(GRANITE), rot=(0, r.uniform(-.05, .05), 0), taper=.93); a += w
-    cabbage(-.62, 2.92, 0, .58, r); cabbage(.62, 2.72, 0, .30, r); cabbage(1.62, 2.76, 0, .24, r)
-    # The house, long and low, and the pot beside it, which is not low at all.
-    house = [box((.46, .92, .30), (0, 0, 0), '#b8b3a8'), prism([(-.28, 0), (.28, 0), (0, .19)], 1.0, (0, .50, .30), '#5f6870', rot=(math.pi / 2, 0, 0)), box((.02, .13, .22), (.232, .02, 0), '#3f6b73')]
-    house += [box((.02, .10, .10), (.232, y, .13), '#f6f1e2') for y in (-.30, .30)] + [box((.13, .11, .20), (0, y, .42), '#a9a59d') for y in (-.42, .42)]
-    group(house, (-2.34, 1.02, 0))
-    x, y = -2.33, -.30
-    for i in range(9): a = math.tau * i / 9; tube([(x + .30 * math.cos(a), y + .30 * math.sin(a), .03), (x + .06 * math.cos(a), y + .06 * math.sin(a), .07)], .030, ('#7a5a40', '#8d6a4c')[i % 2])
-    for i in range(11): a = math.tau * i / 11; ball(.050, (x + .20 * math.cos(a), y + .20 * math.sin(a), .09), ('#f0a13a', '#f6cf55')[i % 2], (.8, .8, 1.7), n=10)
+    behind_the_fence()
+    # Its fire is narrow, so that grass is seen between it and the fence. No spoon: it would show through the steam.
+    others = set(bpy.data.objects); x = y = 0
+    for i in range(9): a = math.tau * i / 9; tube([(x + .21 * math.cos(a), y + .21 * math.sin(a), .03), (x + .06 * math.cos(a), y + .06 * math.sin(a), .07)], .030, ('#7a5a40', '#8d6a4c')[i % 2])
+    for i in range(11): a = math.tau * i / 11; ball(.050, (x + .165 * math.cos(a), y + .165 * math.sin(a), .09), ('#f0a13a', '#f6cf55')[i % 2], (.8, .8, 1.7), n=10)
     lathe([(.0, .13), (.17, .15), (.27, .27), (.29, .42), (.25, .55), (.275, .60), (.275, .63), (.235, .63), (.23, .56), (.0, .56)], (x, y, 0), '#4c5254')
     cyl(.235, .015, (x, y, .575), '#a9c07a')
     for dx, dy, s in ((-.08, .06, .08), (.07, -.05, .09), (.05, .11, .06), (-.09, -.09, .06)): ball(s, (x + dx, y + dy, .59), HEART, (1, 1, .55), rough=.10, seed=dx)
     for s in (-1, 1): tube([(x + .20, y + s * .20, .50), (x + .27, y + s * .27, .47), (x + .22, y + s * .24, .40)], .016, INK)
-    tube([(x + .02, y - .02, .60), (x - .10, y + .16, .92)], .020, '#b98a5a')
-    for i in range(22): side = r.random() < .5; ball(r.uniform(.03, .075), (2.40 + r.uniform(-.08, .08), r.uniform(-2.9, 2.7), -.01) if side else (r.uniform(-2.4, 2.3), -2.90 + r.uniform(-.08, .08), -.01), r.choice(GRANITE), (1.2, 1.1, .6), rough=.12, seed=i)
-    for x, y in ((2.40, 2.42), (2.42, 1.10), (-2.40, -1.55), (-2.36, -2.64), (.9, -2.88)): wild(x, y, 0, .09, r)
+    group(list(set(bpy.data.objects) - others), (*POT[:2], 0), (0, 0, 0), POT[2])
+    # Stones and flowers lie where nobody walks and nothing is built: the companion goes along the front on the left and round that corner, and the farm stands along the right.
+    for i in range(13):
+        u = (r.uniform(-2.3, 2.3), -3.0 + r.uniform(-.03, .03)) if i % 2 else (2.42 + r.uniform(-.07, .07), r.uniform(1.35, 2.7)); ball(r.uniform(.03, .065), (*u, -.01), r.choice(GRANITE), (1.2, 1.1, .6), rough=.12, seed=i)
+    for x, y in ((2.45, 2.62), (2.46, 1.72), (-2.50, -.86), (1.10, -2.92)): wild(x, y, 0, .09, r)
     pull(f'{out}/cabbage-land.png', W, H, shadow=0, seed=3)
+
+def fence(out):
+    fence_back(f'{out}/cabbage-fence-back.png', behind_the_fence, SIDE, VAN)
 
 def patch(out, size):
     """A block of them, in place of its trees and with a tree's frame."""
@@ -118,10 +129,10 @@ def puffin(at, body, head, size=1.0):
     spin = (0, 0, math.radians(head - body))
     # Hardly ten pixels high: a black cap, a round pale face and a bright bill, and no eyes, which would only look cross.
     spin = (0, 0, math.radians(head - body)); out += [ball(.043, way(-.012, 0, .170), '#2c2a2d', (.95, .95, 1), rot=spin), ball(.043, way(.012, 0, .160), '#f4f0e4', (.95, 1.0, .84), rot=spin)]
-    for f, r, colour in ((.050, .027, '#5a6570'), (.064, .026, '#f0a03a'), (.082, .020, '#e2542b')): out.append(ball(r, way(f, 0, .156 - (f - .05) * .2), colour, (.80, .60, 1.0), rot=spin, n=12))
+    for f, r, colour in ((.048, .022, '#5a6570'), (.060, .022, '#f0a03a'), (.078, .017, '#e2542b')): out.append(ball(r, way(f, 0, .156 - (f - .05) * .2), colour, (.80, .60, 1.0), rot=spin, n=12))
     group(out, at, (0, 0, math.radians(body)), size)
 
-LOOKS = {'left': -118, 'ahead': -48, 'right': 24}
+LOOKS = {'left': -118, 'ahead': -76, 'right': 24}
 def puffins(out, look):
     """Four on top of the wall, at a 1.12, b 2.97 and 0.29 up, doing nothing. The wall is narrow, so they have no shadow on the ground. Only their heads turn, all together, after whoever walks by."""
     reset(); stage(104, 104, 52, 82)
@@ -149,6 +160,17 @@ def card(out):
     for i, (x, y) in enumerate(((-.36, -1.26), (-.02, -1.34), (.32, -1.30))): puffin((x, y, .05), -60 + i * 8, (-110, -48, -100)[i], 1.9)
     for x, y in ((-1.32, -.52), (.86, -1.08), (-.86, -1.10)): wild(x, y, .06, .13, r)
     pull(f'{out}/cabbage-card.png', size // 3, size // 3, shadow=0, seed=3)
+
+def butterfly(out):
+    """The white one that every cabbage knows, with a grey tip and two spots. Drawn like the orange one of the other places."""
+    for i, wide in enumerate((1, .42)):
+        def draw(d, k):
+            for s in (-1, 1):
+                p = lambda *q: [(28 + s * x * wide, y) for x, y in q]
+                shape(d, k, p((1, 23), (8, 26), (18, 27), (20, 35), (14, 42), (6, 38), (2, 30)), '#efe9cf'); shape(d, k, p((1, 22), (5, 12), (14, 5), (24, 6), (25, 15), (19, 24), (8, 26)), '#fbf7ec')
+                shape(d, k, p((15, 6), (23, 7), (24, 13)), '#8d8a86', 0); shape(d, k, p((13, 14), (17, 14), (17, 18), (13, 18)), '#8d8a86', 0); stroke(d, k, [(28, 17), (28 + s * 3, 11), (28 + s * 7, 7)], 1.3)
+            shape(d, k, [(28, 15), (30, 20), (30, 30), (28, 37), (26, 30), (26, 20)], '#5a5650', 1.2)
+        drawn(f'{out}/cabbage-butterfly-{i}.png', 56, 48, draw)
 
 def sky(out):
     """Pale and wet, drawn out long by the wind. Below, there is light over the sea."""
@@ -188,11 +210,11 @@ def steam(out):
     """It leaves the pot at the lower left, and the wind takes it to the right. Paper and ink only, as the clouds."""
     w, h = 420, 340; yy, xx = np.mgrid[0:h, 0:w].astype(np.float32); wob = press._wobble(h, w, 60, 4); x, y = xx + wob * 3, yy + press._wobble(h, w, 50, 14) * 3; ink_, white = np.array(rgb(INK)), np.array(rgb('#f1eee2'))
     heads = [(36 + 330 * t ** 1.5, 306 - 250 * t ** .80 + 7 * math.sin(i * 2.3), 18 + 27 * math.sin(min(1, t * 1.2) * math.pi * .60) - 40 * max(0, t - .70)) for i, t in ((i, i / 13) for i in range(14))]
-    rounds = [np.hypot(x - a, y - b) - c for a, b, c in heads]; body = np.minimum.reduce(rounds); fade = smooth(w - 20, w - 190, xx); im = over(np.zeros((h, w, 4)), white, smooth(1, -1, body) * fade * .92); inside = smooth(0, -4, body)
+    rounds = [np.hypot(x - a, y - b) - c for a, b, c in heads]; body = np.minimum.reduce(rounds); fade = smooth(w - 20, w - 190, xx); im = over(np.zeros((h, w, 4)), white, smooth(1, -1, body) * fade); inside = smooth(0, -4, body)
     for i in range(1, 13, 2):
         a0, b0, c = heads[i]; a = np.arctan2(-(y - b0), x - a0); reach = np.clip(np.cos((a - 2.2) * .9), 0, 1) * (np.abs(a - 2.2) < 1.3); im = over(im, ink_, smooth(.6, -.6, np.abs(rounds[i] + 7) - 1.7 * reach) * (reach > .05) * inside * fade * .8)
     save(f'{out}/cabbage-steam.png', over(im, ink_, smooth(.8, -.8, np.abs(body) - 1.9) * fade))
 
 if __name__ == '__main__':
     out = sys.argv[1]
-    for name in sys.argv[2:]: kind, _, rest = name.partition('-'); {'land': land, 'sky': sky, 'sea': sea, 'steam': steam, 'patch': patch, 'puffins': puffins, 'card': card}[kind](out, *([rest] if rest else []))
+    for name in sys.argv[2:]: kind, _, rest = name.partition('-'); {'land': land, 'sky': sky, 'sea': sea, 'steam': steam, 'patch': patch, 'puffins': puffins, 'card': card, 'fence': fence, 'butterfly': butterfly}[kind](out, *([rest] if rest else []))

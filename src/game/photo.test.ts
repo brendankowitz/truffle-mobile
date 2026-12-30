@@ -46,11 +46,11 @@ describe('a picture', () => {
     for (const bad of [-1, 8, 1.5, NaN]) for (const shot of [{ nearer: null, at: bad }, { nearer: bad, at: 3 }]) { const here = facing(seed); shoot(here, shot); expect(here.wild).toMatchObject({ visit: { seed }, photos: {} }); }
   });
 });
-/** A run in which nothing is done but going on, in one place or the other, as only an orchard with fruit has events, and what was there in each season as it opened. */
+/** A run in which nothing is done but going on, in each of the places in turn, as only an orchard with fruit has events, and what was there in each season as it opened. */
 function seasons(seed: number, does: (state: GameState) => void = () => undefined): { readonly state: GameState; readonly met: readonly { readonly season: number; readonly kind: Kind | null; readonly event: boolean; readonly seen: boolean }[] } {
   const met: { season: number; kind: Kind | null; event: boolean; seen: boolean }[] = []; let last = -1;
   const look = (state: GameState): void => { if (state.season === last) return; last = state.season; met.push({ season: last, kind: state.wild.visit?.kind ?? null, event: state.event !== null, seen: state.wild.visit !== null && state.wild.photos[state.wild.visit.kind] !== undefined }); };
-  const state = newGame(seed, undefined, seed % 2 === 0 ? 'plenty' : 'gisborne'); look(state);
+  const state = newGame(seed, undefined, (['gisborne', 'plenty', 'canterbury'] as const)[seed % 3]); look(state);
   for (let guard = 0; state.phase !== 'over' && guard < 400; guard += 1) {
     if (state.phase === 'work') { does(state); apply(state, { type: 'end' }); } else if (state.phase === 'event') apply(state, state.event?.step === 'ask' ? { type: 'answer', choice: choicesOf(state, state.event.id).length - 1 } : state.event?.step === 'told' ? { type: 'guess', label: 'true' } : { type: 'goOn' });
     else apply(state, state.phase === 'evening' ? { type: 'card', pick: 0 } : state.phase === 'lifeline' ? { type: 'lifeline', way: 'share' } : { type: 'stay' });

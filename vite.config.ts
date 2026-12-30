@@ -13,10 +13,24 @@ const sounds = (): Record<string, string> => Object.fromEntries((existsSync(SOUN
 /** Tells the page which of them there are. */
 const listSounds = (): Plugin => ({ name: 'list-sounds', transformIndexHtml: () => [{ tag: 'meta', attrs: { name: 'sounds', content: Object.keys(sounds()).join(' ') }, injectTo: 'head' }] });
 
-/** The places whose gate does not stand open from the first. A test holds this to the places there are. */
-export const LATER: readonly string[] = ['plenty'];
+/** The places whose gate does not stand open from the first, and those that nobody can come to yet. A test holds this to the places there are. */
+export const LATER: readonly string[] = ['plenty', 'canterbury'];
 /** What else is listed apart: the wild animals, whose pictures come with the first of them. */
 const APART: readonly string[] = [...LATER, 'wild'];
+/** What the names of pictures begin with that wait for a place nobody can come to yet. `src/render/urls.ts` leaves the files out, and a test holds the two together. */
+export const UNOPENED: readonly string[] = ['manjimup', 'cabbage', 'face-sterling', 'icon-send', 'icon-fill', 'icon-mow', 'icon-forest', 'wild-parrot', 'wild-wren', 'wild-kangaroo', 'wild-quenda', 'wild-puffin', 'wild-back-manjimup', 'wild-back-cabbage'];
+/** The page knows a picture by its frame too, so those go as well. */
+const leaveOut = (): Plugin => ({ name: 'leave-out', enforce: 'pre', transform: (code, id) => {
+  if (!id.endsWith('design/art/frames.json')) return null;
+  return JSON.stringify(Object.fromEntries(Object.entries(JSON.parse(code) as Record<string, unknown>).filter(([name]) => !UNOPENED.some((begins) => name === begins || name.startsWith(`${begins}-`)))));
+} });
+/** For trying a place out before it opens: `ORCHARDS=all npm run dev`. It changes the list in the source on its way into the page, so that nothing of it is in the game itself. */
+const openAll = (): Plugin => ({ name: 'open-all', enforce: 'pre', transform: (code, id) => {
+  if (process.env['ORCHARDS'] !== 'all' || !id.endsWith('src/game/content.ts')) return null;
+  const all = code.replace(/(PLACE_IDS: readonly PlaceId\[\] = )\[[^\]]*\]/, '$1Object.keys(PLACES) as PlaceId[]');
+  if (all === code) throw new Error('The list of open places is not where it was');
+  return all;
+} });
 /** Tells the service worker, once everything else is written, which files make up this release and what each must contain. */
 function listRelease(): Plugin {
   return {
@@ -42,7 +56,7 @@ function listRelease(): Plugin {
 export default defineConfig({
   // Relative, so that one build runs from a GitHub Pages folder, a local preview and an app's own files alike.
   base: './',
-  plugins: [react(), tsconfigPaths(), listSounds(), listRelease()],
+  plugins: [openAll(), leaveOut(), react(), tsconfigPaths(), listSounds(), listRelease()],
   build: {
     assetsInlineLimit: 0, chunkSizeWarningLimit: 700,
     rollupOptions: {

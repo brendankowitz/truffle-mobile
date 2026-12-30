@@ -187,6 +187,10 @@ describe('where things move', () => {
     expect(both).toBeGreaterThan(10);
     orchard.still = true; orchard.draw(grown(20), PLAIN, FRAME); expect(suns()).toEqual([0]);
   });
+  it('shows the sign at the gate as it is told, whatever this orchard has given', async () => {
+    const { orchard } = await make(2, grown(18)), sign = (painted: boolean, firstTruffle: number | null): readonly string[] => { orchard.draw({ ...grown(18), firstTruffle }, { ...PLAIN, painted }, FRAME); return all(orchard.view).filter((one): one is Sprite => one instanceof Sprite && one.visible && /^gate-/.test(names(one.texture))).map(({ texture }) => names(texture)); };
+    expect([sign(false, null), sign(true, null), sign(false, 3)]).toEqual([['gate-old'], ['gate-new'], ['gate-old']]);
+  });
   it('never lets the sky show through the sun, and never jumps, while the seasons turn', async () => {
     const { orchard } = await make(2, grown(18)), shown = (name: RegExp): readonly Sprite[] => all(orchard.view).filter((one): one is Sprite => one instanceof Sprite && one.visible && name.test(names(one.texture)));
     /** How much of the disc, the hills and the sky comes from which picture, by what lies over what. A frame is a twentieth of a change, and between two looks there are at most two. */

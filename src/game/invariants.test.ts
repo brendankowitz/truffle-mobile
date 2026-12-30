@@ -20,7 +20,7 @@ const at = (seed: number, state: GameState, command: Command): string => `seed $
 
 /** Which commands a phase listens to. Every other one is to be ignored. */
 const HEARD: Readonly<Record<Phase, readonly Command['type'][]>> = {
-  work: ['job', 'buy', 'work', 'train', 'borrow', 'repay', 'repayFerris', 'sign', 'harvest', 'sell', 'photo', 'place', 'box', 'honey', 'shelf', 'graze', 'end'],
+  work: ['job', 'buy', 'work', 'train', 'borrow', 'repay', 'repayFerris', 'sign', 'harvest', 'sell', 'photo', 'place', 'box', 'honey', 'shelf', 'graze', 'end', 'bid', 'tanker', 'straw'],
   event: ['answer', 'guess', 'goOn'],
   hunt: ['hunted'],
   evening: ['card'],
@@ -65,8 +65,9 @@ function refused(state: GameState, command: Command): string | null {
   switch (command.type) {
     case 'job': return jobRefused(state, command);
     case 'buy': {
-      const price = { fence: 6_000, water: 5_000, puppy: 2_500 }[command.what];
-      if ({ fence: state.fence, water: state.irrigation, puppy: dog !== null }[command.what]) return 'owned already';
+      const price = { fence: 6_000, water: 5_000, puppy: 2_500, pond: 4_000 }[command.what];
+      if ({ fence: state.fence, water: state.irrigation, puppy: dog !== null, pond: state.water?.pond }[command.what]) return 'owned already';
+      if (command.what === (state.water === null ? 'pond' : 'water')) return 'not sold here';
       if (command.what === 'puppy' && !['mudge', 'dachshund', 'cavalier', 'beagle', 'piglet', undefined].includes(command.who)) return 'no such companion';
       return cash < price ? 'cannot pay for it' : command.what !== 'puppy' && labour < 1 ? 'no labour to put it in' : null;
     }
@@ -113,7 +114,7 @@ function refused(state: GameState, command: Command): string | null {
     case 'answer': {
       if (event?.step !== 'ask') return 'answered already';
       if (![0, 1, 2].includes(command.choice)) return 'no such answer';
-      const price = { pigs: [state.fence ? { labour: 1 } : { cash: 6_000 }, { labour: 2 }, {}], cabbage: [{ labour: 1 }, { cash: 150 }, {}], wrong: [{}, {}, {}],
+      const price = { pigs: [state.fence ? { labour: 1 } : { cash: 6_000 }, { labour: 2 }, {}], cabbage: [{ labour: 1 }, { cash: 150 }, {}], wrong: [{}, {}, {}], neighbour: [{}, {}, {}], weeks: [{ labour: 1 }, {}],
         gale: [{ labour: 1 }, {}], slip: [{ cash: 250 }, {}], gaveUp: [{ labour: 1 }, {}], survey: [{}, {}], load: [{ cash: 50 }, {}], tin: [{}, {}], roots: [{}, {}], visitors: [{ cash: 600 }, {}],
         broker: [{}, {}], promise: [{}, {}], lunch: [{ labour: 1 }, { labour: 1 }, {}], guests: [{ cash: 100 }, { cash: 60 }], wet: [{ cash: 500 }, {}], bottle: [{}, {}], chef: [{}, {}], gaston: [{}, {}] }[event.id][command.choice] as { labour?: number; cash?: number } | undefined;
       if (price === undefined) return 'no such answer';
@@ -122,6 +123,20 @@ function refused(state: GameState, command: Command): string | null {
     case 'guess': return event?.step === 'told' ? null : 'not the time to guess';
     case 'goOn': return event?.step === 'guessed' ? null : 'not the time to go on';
     case 'card': return command.pick === 0 || command.pick === 1 ? null : 'no such card';
+    case 'bid': case 'tanker': case 'straw': {
+      const { water } = state, season = seasonOf(state.season);
+      if (water === null) return 'no water to buy here';
+      if (season !== (command.type === 'bid' ? 'spring' : 'summer')) return 'bad season';
+      if (command.type === 'tanker') return water.bid === null || water.bid.won || water.tanker ? 'no offer that failed' : cash < 1_800 ? 'cannot pay for it' : null;
+      if (command.type === 'straw') {
+        const fit = [...new Set(command.blocks)].filter((id) => state.blocks[id] !== undefined && state.blocks[id].tree !== null && !water.watered.includes(id) && !water.straw.includes(id)).length;
+        return fit === 0 ? 'nothing to spread it on' : Math.ceil(fit / 5) > labour ? 'too little labour' : fit * 20 > cash ? 'too little money' : null;
+      }
+      if (water.bid !== null) return 'one offer a spring';
+      if (![1, 2, 3].includes(command.lots) || ![0, 1, 2].includes(command.offer)) return 'no such offer';
+      const lot = Math.round(Math.round(([800, 900, 1_100][water.outlook] ?? 0) * (water.dry > 0 ? 1.4 : 1)) * ([0.85, 1.1, 1.3][command.offer] ?? 0));
+      return lot * command.lots > cash ? 'cannot pay for it' : null;
+    }
     default: return null;
   }
 }
@@ -188,12 +203,14 @@ describe('a run', () => {
   it('ends within 44 seasons with an ending, and every evening before that offers two different cards', () => {
     const phases = new Set<Phase>(), endings = new Set<string>(), companions = new Set<string>();
     // Few runs are ever won by chance, so each seed also begins once with the crop that wins already seen.
-    for (const [seed, from] of [...SEEDS, ...SEEDS.map((seed) => seed + SEEDS.length)].flatMap((seed) => [[seed, newGame(seed)], [seed, nearWin(seed)]] as const)) {
+    for (const [seed, from] of [...SEEDS, ...SEEDS.map((seed) => seed + SEEDS.length)].flatMap((seed) => [[seed, newGame(seed)], [seed, nearWin(seed)], ...(seed < 80 ? [[seed, newGame(seed, undefined, 'canterbury')] as const] : [])] as const)) {
       const end = randomRun(seed, (state, command) => {
         apply(state, command);
         phases.add(state.phase);
         const where = at(seed, state, command);
         expect(state.season, where).toBeLessThanOrEqual(43);
+        // Neither water nor straw lies where no tree stands.
+        expect([...(state.water?.watered ?? []), ...(state.water?.straw ?? [])].filter((id) => state.blocks[id]?.tree == null), where).toEqual([]);
         if (state.phase === 'evening') {
           expect(state.cards.filter(isCard), where).toHaveLength(2);
           expect(new Set(state.cards).size, where).toBe(2);
