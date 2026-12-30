@@ -1,5 +1,8 @@
 import { useRef, type ReactElement } from 'react';
-import { COMPANION_NAMES, type PlaceId } from '@game/content';
+import { COMPANION_NAMES } from '@game/content';
+import { AWAY, type Stop } from '@game/island';
+import { isOpen } from '@progress/profile';
+import { CARD } from '../../story/away';
 import type { Game } from '../Game';
 import { startAfresh } from '../afresh';
 import { dailyWords } from '../daily';
@@ -15,10 +18,11 @@ import { useSure } from './useSure';
 
 export function Title({ game }: { readonly game: Game }): ReactElement {
   const now = useToday();
-  const { orchards, unread, carry, runs, feats } = game.profile, { card, ground } = game, run = card === ground ? game.profile.runs[card] ?? null : null, ended = run?.phase === 'over', { asked, ask } = useSure<PlaceId>(), leaving = useLeaving(), top = useRef<HTMLElement>(null), bottom = useRef<HTMLDivElement>(null);
+  const { orchards, unread, carry, runs, feats } = game.profile, { card, ground } = game, run = card === ground ? runs[ground] ?? null : null, ended = run?.phase === 'over', { asked, ask } = useSure<Stop>(), leaving = useLeaving(), top = useRef<HTMLElement>(null), bottom = useRef<HTMLDivElement>(null);
   useRoom(game, top, bottom);
   useSlipsAfter(true);
-  const sure = asked === card, locked = card !== ground, here = game.arrival === 'here' && !locked;
+  // The land of the island is not behind its card, so the orchard before it stays there.
+  const away = card === AWAY && isOpen(game.profile, AWAY), sure = asked === card, locked = card !== ground, here = game.arrival === 'here' && !locked;
   const left = [carry.cash > 0 ? 'some savings' : '', carry.mudge ? carry.called ?? COMPANION_NAMES[carry.who ?? 'mudge'] : '', carry.reputation > 0 ? 'a good name' : ''].filter((one) => one !== '');
   const brings = left.length > 0 && <small>You bring {left.length === 1 ? left[0] : `${left.slice(0, -1).join(', ')} and ${left.at(-1) ?? ''}`}</small>;
   return (
@@ -35,9 +39,10 @@ export function Title({ game }: { readonly game: Game }): ReactElement {
           {run !== null && <button type="button" className="go whole" data-testid="continue" disabled={!here} onClick={() => { game.goOn(); }}>{ended ? 'How it ended' : 'Go on'}<small>{whenOf(run.season, run.place)}</small></button>}
           <div className="start">
           {brings !== false && <button type="button" className="go whole gone" disabled>A new orchard{brings}</button>}
-          {game.arrival === 'missing' && !locked ? <button type="button" className="go whole" data-testid="again" onClick={() => { game.again(); }}>Try again<small>The pictures of this place did not come</small></button> :
+          {away ? <button type="button" className="go whole" data-testid="start" disabled={game.arrival === 'coming'} onClick={() => { if (game.evenings > 1) startAfresh(false); else void game.openEvening(); }}>{game.evenings > 0 ? <>Try again<small>{CARD.failed}</small></> : game.profile.island.evening === null ? CARD.go : CARD.back}</button>
+          : game.arrival === 'missing' && !locked ? <button type="button" className="go whole" data-testid="again" onClick={() => { game.again(); }}>Try again<small>The pictures of this place did not come</small></button> :
           <button type="button" className={`go whole ${run === null ? '' : sure ? 'hot' : 'dim'}`} data-testid="start" disabled={!here} onClick={(event) => { if (run === null) game.begin(); else ask(event, card, () => { game.begin(); }); }}>
-            {locked ? 'Locked' : sure ? <>Leave the old one?<small>{ended ? 'Only its ending cannot be read again' : 'It cannot be brought back'}</small></> : <>{orchards === 0 || (run === null && feats[card] === undefined) ? 'Open the gate' : 'A new orchard'}{(run === null || ended) && brings}</>}
+            {locked ? 'Locked' : sure ? <>Leave the old one?<small>{ended ? 'Only its ending cannot be read again' : 'It cannot be brought back'}</small></> : <>{orchards === 0 || (run === null && feats[ground] === undefined) ? 'Open the gate' : 'A new orchard'}{(run === null || ended) && brings}</>}
           </button>}
           </div>
           <div className={game.hasDaily ? 'pair three' : 'pair'}>
@@ -45,10 +50,8 @@ export function Title({ game }: { readonly game: Game }): ReactElement {
             <button type="button" className="go dim" onClick={() => { game.open('almanac'); }}><Picture name="icon-book" />Almanac{unread.length > 0 && <b className="new" aria-label={count(unread.length, 'new page')}>{unread.length}</b>}</button>
             <button type="button" className="go dim" onClick={() => { game.open('settings'); }}>Settings</button>
           </div>
-          {/* Only where the build was asked for it, until it has a card of its own. */}
-          {game.hasEvening && <button type="button" className="go dim whole" data-testid="evening" onClick={() => { if (game.evenings > 1) startAfresh(false); else void game.openEvening(); }}>{game.evenings > 0 ? <>Try again<small>The evening away did not come</small></> : 'An evening away'}</button>}
           {/* Some browsers keep a failure for as long as the page is open, and a new release may have replaced that piece. So the second time the page begins anew. */}
-          <p className="unseen" role="status">{game.evenings > 0 ? 'The evening away did not come' : ''}</p>
+          <p className="unseen" role="status">{away && game.evenings > 0 ? CARD.failed : ''}</p>
           {!game.kept && <p className="best">This save is from a newer version. {isWrapped() ? 'Update the app' : 'Close this window'} and open the game again. Until then nothing you play here is saved, and nothing is written over it.</p>}
         </div>
       </div>

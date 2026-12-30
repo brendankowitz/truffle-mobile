@@ -1,9 +1,9 @@
 /** Which recordings this build has. All of them may be missing, and then the game sounds as it does without them. */
-import type { PlaceId } from '@game/content';
+import type { Stop } from '@game/island';
 import type { VoiceId } from '../../story/voices';
 
-/** `title` is the song of Gisborne, and the others that have one of their own go by the name of the place. */
-export const PIECES = ['title', 'plenty', 'canterbury', 'warm', 'cold', 'hunt', 'won'] as const;
+/** `title` is the song of Gisborne, and the others that have one of their own go by the name of the place. That of the island goes by its cabbage. */
+export const PIECES = ['title', 'plenty', 'canterbury', 'cabbage', 'warm', 'cold', 'hunt', 'won'] as const;
 export type Piece = (typeof PIECES)[number];
 export type Recording = `music-${Piece}` | `voice-${VoiceId}`;
 
@@ -12,4 +12,4 @@ const listed = (): readonly string[] => document.querySelector<HTMLMetaElement>(
 export const addressOf = (name: Recording): string | null => listed().find((address) => address.startsWith(`sound/${name}.mp3?`)) ?? null;
 export const has = (kind: 'music' | 'voice'): boolean => listed().some((address) => address.startsWith(`sound/${kind}-`));
 /** The song of a place on the title. Where it has none, that of Gisborne. */
-export const songOf = (place: PlaceId): Piece => (place !== 'gisborne' && addressOf(`music-${place}`) !== null ? place : 'title');
+export const songOf = (place: Stop): Piece => (place !== 'gisborne' && addressOf(`music-${place}`) !== null ? place : 'title');

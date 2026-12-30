@@ -1,4 +1,4 @@
-/** One evening on the island that smells of cabbage. It shows what `seen` tells, and never changes it. Only the build with the island in it has this file: see `apart.ts`. */
+/** One evening on the island that smells of cabbage. It shows what `seen` tells, and never changes it. It comes when somebody goes there. */
 import { Container, Graphics, Sprite, Texture } from 'pixi.js';
 import type { Buried, Seen, Side } from '@game/island';
 import { HALF, BACK_TO_FRONT, fitOf, placeOf, spotIn, type Point, type Room, type Spot } from './layout';
@@ -9,14 +9,13 @@ import { CLOUD, drawMark, INK, PAPER, swarm, swarms } from './signs';
 import { give, take } from './store';
 import { urlOf } from './urls';
 
-const URLS = import.meta.glob<string>('../../design/art/cabbage-*.webp', { eager: true, query: '?url', import: 'default' });
 /** Its own pictures go without the first part of their names, and the others are those of the orchards. */
 const OWN = ['land', 'fence-back', 'sky-back', 'hills', 'patch-1', 'hole-1', 'spade-1', 'steam', 'gust', 'puffins-left', 'puffins-ahead', 'puffins-right'], SHARED = ['tile-planted', 'brule', 'fence-front', 'fence-gate-shut'];
 const LOOKS: Readonly<Record<Side, string>> = { left: 'puffins-left', middle: 'puffins-ahead', right: 'puffins-right' };
 const POT = { x: -117.6, y: -74.9 }, WALL = { x: 152, y: -73.8 }, BESIDE_THE_POT = { x: -152, y: -31.7 };
 const KINDS: Readonly<Record<string, Kind>> = { steam: { fine: 2, x: 18, y: 159 }, gust: { fine: 2, x: 18, y: 119 }, puffins: { fine: 3, x: 62, y: 72 }, lie: { fine: 2, x: 26, y: 36 } };
 const kind = (name: string): Kind => KINDS[/^[a-z]+/.exec(name)?.[0] ?? ''] ?? kindOf(name);
-const addressOf = (name: string): string => URLS[`../../design/art/cabbage-${name}.webp`] ?? urlOf(name);
+const addressOf = (name: string): string => urlOf(`cabbage-${name}`) || urlOf(name);
 const frameOf = (name: string): readonly number[] => FRAMES[`cabbage-${name}`] ?? FRAMES[name] ?? [0, 0, 1, 1];
 
 /** What there is to see, and what the player is doing with it. */

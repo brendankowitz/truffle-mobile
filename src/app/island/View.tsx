@@ -1,18 +1,22 @@
 /** The evening on the screen: a page to arrive at, the bar with the two baskets, what is on a patch and what came of a dig, and how it ended. */
 import { useEffect, useLayoutEffect, useRef, type KeyboardEvent, type ReactElement } from 'react';
 import { ACROSS, BLOCKS } from '@game/content';
-import { basketsOf, fieldOf, ISLAND, type Seen } from '@game/island';
+import { AWAY, basketsOf, fieldOf, ISLAND, type Seen } from '@game/island';
 import { leanOf } from '@render/layout';
-import LOOKS_UP from '../../../design/art/cabbage-face-ferris-up.webp?url';
-import { ALL, ARRIVAL, BUTTONS, CARD, CHOOSE, ENDS, FERRIS, FIELDS, GOAL, LOOKS, MAGS, MAGS_FROM, MISSING, STILL, TOP } from '../../story/island';
+import { urlOf } from '@render/urls';
+import { CARD, MAGS, MAGS_FROM } from '../../story/away';
+import { ALL, ARRIVAL, BIRD, BUTTONS, CHOOSE, ENDS, FERRIS, FIELDS, GOAL, LOOKS, MISSING, STILL, TOP } from '../../story/island';
+import type { Camera } from '../camera';
 import type { Game } from '../Game';
+import { fill, sitterWords } from '../words';
 import { Animal } from '../components/Animal';
 import { Lift } from '../components/Lift';
 import { Face, Says, Sheet, Unsaved } from '../components/Parts';
+import { Finder, Gone, MarkList, View as Photo } from '../components/Photo';
 import { useRoom } from '../components/useRoom';
 import { useSlipsWhen } from '../components/useSlips';
 import type { Evening } from './Evening';
-import { endOf, fill, heard, patchOf, rulesOn, toldOf } from './words';
+import { endOf, heard, patchOf, rulesOn, toldOf } from './words';
 import './island.css';
 
 interface Props { readonly game: Game; readonly on: Evening }
@@ -20,7 +24,7 @@ const fieldName = (field: number): string => fill(TOP.field, { field: field + 1 
 const still = ({ one, more }: { readonly one: string; readonly more: string }, n: number): string => (n === 1 ? one : fill(more, { count: n }));
 const Missing = ({ on }: { readonly on: Evening }): ReactElement | null => (on.arrival === 'missing' ? <p role="alert"><b>{MISSING.said}</b> {MISSING.todo}</p> : null);
 
-export function View({ game, on }: Props): ReactElement { return on.step === 'arrival' ? <Arrival game={game} on={on} /> : on.step === 'end' ? <End game={game} on={on} /> : <Field game={game} on={on} />; }
+export function View({ game, on }: Props): ReactElement { return on.step === 'arrival' ? <Arrival game={game} on={on} /> : on.camera !== null ? <Snap on={on} camera={on.camera} /> : on.step === 'end' ? <End game={game} on={on} /> : <Field game={game} on={on} />; }
 
 function Arrival({ game, on }: Props): ReactElement {
   const { evening } = on.island, { who, name } = on.lent;
@@ -88,7 +92,7 @@ function Baskets({ you, ferris, line, still, up = false }: { readonly you: numbe
   return (
     <div className="baskets" role="group" aria-label="Baskets">
       <span><small>{TOP.you}</small> <b data-testid="yours">{you}</b></span>
-      <span>{up ? <span className="face small" aria-hidden="true"><img src={LOOKS_UP} alt="" draggable={false} /></span> : <Face who="ferris" line={line} still={still} small />}<small>{TOP.ferris}</small> <b data-testid="his">{ferris}</b></span>
+      <span>{up ? <span className="face small" aria-hidden="true"><img src={urlOf('cabbage-face-ferris-up')} alt="" draggable={false} /></span> : <Face who="ferris" line={line} still={still} small />}<small>{TOP.ferris}</small> <b data-testid="his">{ferris}</b></span>
     </div>
   );
 }
@@ -111,6 +115,15 @@ function Patches({ game, on, now, field, inert }: Props & { readonly now: Seen; 
   );
 }
 
+/** The puffin in the camera, and then its picture. The camera is the one of the orchards, but nobody buys what it takes here. */
+function Snap({ on, camera }: { readonly on: Evening; readonly camera: Camera }): ReactElement {
+  const { kind, taken, moments } = camera, moment = taken?.shot.at == null ? undefined : moments[taken.shot.at];
+  if (taken === null) return <Finder game={on} place={AWAY} camera={camera} />;
+  const keep = (): void => { on.leaveCamera(); };
+  if (taken.marks === null || moment === undefined) return <Sheet title="Off it went" label="No picture" name="photo"><Gone why={taken.why} /><button type="button" className="go whole" data-testid="keep" onClick={keep}>{BIRD.keep}</button></Sheet>;
+  return <Sheet title={sitterWords(kind).name} label="The picture" name="photo print"><Photo kind={kind} moment={moment} close={taken.marks.close} place={AWAY} side={taken.shot.at ?? 0} /><MarkList marks={taken.marks} /><p data-testid="kept">{on.better ? BIRD.best : BIRD.less}</p><button type="button" className="go whole" data-testid="keep" onClick={keep}>{BIRD.keep}</button></Sheet>;
+}
+
 function End({ game, on }: Props): ReactElement | null {
   const { over, island } = on, how = over === null ? null : endOf(over);
   if (over === null || how === null) return null;
@@ -121,7 +134,9 @@ function End({ game, on }: Props): ReactElement | null {
       <Says who="ferris" line={said} still={game.calm} /><p>{fill(told, { name: on.lent.name })}</p>
       {you === ISLAND.fields * ISLAND.truffles && <p><b>{ALL}</b></p>}
       {island.evenings === 1 && <div className="goal"><p><b>{MAGS_FROM}</b></p>{MAGS.map((line) => <p key={line}>{line}</p>)}</div>}
-      <p><b>{fill(CARD.best, { best: island.best })}</b></p><Missing on={on} /><Unsaved saves={game.saves} />
+      <p><b>{fill(CARD.best, { best: island.best })}</b></p>
+      {on.bird && <><p>{BIRD.there}</p><button type="button" className="go dim whole" data-testid="aim" onClick={() => { on.aim(); }}>{BIRD.take}<small>{BIRD.once}</small></button></>}
+      <Missing on={on} /><Unsaved saves={game.saves} />
       <button type="button" className="go whole" data-testid="leave" onClick={() => { on.leave(); }}>{BUTTONS.leave}</button>
       <button type="button" className="go dim whole" data-testid="again" disabled={on.arrival === 'coming'} onClick={() => { void on.lookAround(); }}>{BUTTONS.again}</button>
     </Sheet>

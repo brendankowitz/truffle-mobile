@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { Assets, Texture } from 'pixi.js';
 import { afterEach, expect, it, vi } from 'vitest';
 import { PLACE_IDS, PLACES, SEASONS, type PlaceId } from '@game/content';
+import { AWAY } from '@game/island';
 import { Art } from './art';
 import { Shelf } from './shelf';
 import { cardOf, pictureOf, urlOf } from './urls';
@@ -38,6 +39,9 @@ it.each(PLACE_IDS)('has every picture of %s in the build, as somebody can come t
   const wild = PLACES[place].wild.flatMap((kind) => ['face', 'face-doing', 'away', 'away-doing', 'wary'].map((pose) => `wild-${kind}-${pose}`));
   for (const name of [...own, ...SEASONS.map((season) => pictureOf(place, `land-${season}`)), `wild-back-${place}`, ...wild]) expect(urlOf(name), name).not.toBe('');
 });
+it('has every picture of the island in the build, with those of its bird', () => {
+  expect(cardOf(AWAY)).not.toBe(''); const all = drawn('art').filter((name) => /^(?:cabbage-|wild-puffin-|wild-back-cabbage$)/.test(name)); expect(all.length).toBeGreaterThan(25); expect(all.filter((name) => urlOf(name) === '')).toEqual([]);
+});
 
 /** What `vite.config.ts` says of places that nobody can come to yet. */
 const unopened = (/UNOPENED: readonly string\[\] = \[([^\]]*)\]/.exec(readFileSync('vite.config.ts', 'utf8'))?.[1] ?? '').split(',').map((name) => name.trim().slice(1, -1));
@@ -46,14 +50,10 @@ it('leaves out of the build whatever waits for a place that is not open, and not
   for (const begins of unopened) expect(all.some((name) => name === begins || name.startsWith(`${begins}-`)), begins).toBe(true);
   expect(all.filter((name) => (urlOf(name) === '') !== waits(name))).toEqual([]);
   expect(all.filter((name) => (name in FRAMES) === waits(name))).toEqual([]);
-  expect(drawn('cards').filter((place) => cardOf(place as PlaceId) !== '').sort()).toEqual([...PLACE_IDS].sort());
+  expect(drawn('cards').filter((place) => cardOf(place as PlaceId) !== '').sort()).toEqual([...PLACE_IDS, AWAY].sort());
 });
 it('names no place in the game that nobody can come to', () => {
   const files = (readdirSync('src', { recursive: true }) as string[]).filter((name) => /\.(ts|tsx|css)$/.test(name) && !/\.test\.|fixtures/.test(name) && !name.endsWith('urls.ts'));
-  const read = (name: string): string => readFileSync(`src/${name}`, 'utf8'), waits = ['game/island.ts', 'render/Island.ts', ...['Evening.ts', 'View.tsx', 'index.ts', 'words.ts'].map((name) => `app/island/${name}`), 'story/island.ts'];
-  // The island is there before anybody can go to it. Its rules, its picture, its words and how it is played may name it for as long as nothing in the game asks for them, but for their types. The save asks for the rules, to keep an evening, and it and the pictures name the bird: neither is read by a player.
-  const keeps = ['progress/profile.ts'], names = [...waits, ...keeps, 'game/photo.ts'];
-  expect(files).toEqual(expect.arrayContaining([...waits, ...names])); expect(files.filter((name) => ![...waits, ...keeps].includes(name) && /^(?:import|export) (?!type\b)[^;]*from '[^']*\/island'|import\('[^']*\/island'\)/im.test(read(name)))).toEqual([]);
-  for (const way of ['render', 'app']) expect(read(`${way}/apart.ts`)).toMatch(/export const ISLAND: .* = null;/);
-  expect(files.length).toBeGreaterThan(60); expect(files.filter((name) => !waits.includes(name) && /manjimup|karri|sterling vance|kangaroo|quenda|smells of cabbage/i.test(read(name)))).toEqual([]); expect(files.filter((name) => !names.includes(name) && /puffin/i.test(read(name)))).toEqual([]);
+  const read = (name: string): string => readFileSync(`src/${name}`, 'utf8');
+  expect(files.length).toBeGreaterThan(60); expect(files.filter((name) => /manjimup|karri|sterling vance|kangaroo|quenda/i.test(read(name)))).toEqual([]);
 });

@@ -1,12 +1,14 @@
 /** The row of orchards on the title, by its buttons and keys. */
 import '@testing-library/jest-dom/vitest';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { newEvening } from '@game/island';
 import { newGame } from '@game/newGame';
 import { KEY } from '@progress/profile';
 import { App } from '../App';
 import { StageStub, store, stubMedia, type Laid } from '../drive.testkit';
 import { Game } from '../Game';
+import { offline } from '../offline';
 
 vi.mock('@render/Stage', async () => ({ Stage: (await import('../drive.testkit')).StageStub }));
 beforeEach(() => { stubMedia(); });
@@ -15,11 +17,38 @@ const won = { feats: { gisborne: { bestKg: 21.4, wins: 1 } } };
 async function title(profile: Laid = {}): Promise<Game> { const game = new Game(store(profile)); render(<App game={game} />); await screen.findByTestId('start'); return game; }
 const card = (place: string): HTMLElement => screen.getByTestId(`place-${place}`);
 
+/** What opens the island. */
+const FAR = { feats: { ...won.feats, plenty: { bestKg: 21, wins: 1 }, canterbury: { bestKg: 31, wins: 1 } } };
+const there = async (more: Laid = {}): Promise<Game> => { const game = await title({ ...FAR, ...more }); await vi.waitFor(() => { expect(game.live).toBe(true); }); act(() => { game.turnTo('cabbage'); }); return game; };
+describe('the card of the island', () => {
+  it('is locked until North Canterbury was won once, and nobody can go there before', async () => {
+    const game = await title({ feats: { ...won.feats, plenty: { bestKg: 21, wins: 1 }, canterbury: { bestKg: 12, wins: 0 } } }); expect(card('cabbage')).toHaveAccessibleName(/^The Island That Smells of Cabbage.*Locked\.\s*Tall tale\. Win in North Canterbury once/); expect(card('cabbage').querySelector('.padlock')).not.toBeNull();
+    act(() => { game.turnTo('cabbage'); }); expect(screen.getByTestId('start')).toBeDisabled(); expect(screen.getByTestId('start')).toHaveTextContent('Locked'); await act(() => game.openEvening()); expect(game.screen).toBe('title');
+  });
+  it('opens with a run there that has won and still goes on', async () => { const run = newGame(5, undefined, 'canterbury'); run.won = true; await title({ runs: { canterbury: run } }); expect(card('cabbage')).not.toHaveAccessibleName(/Locked/); });
+  it('says what is there, and how it stands', async () => {
+    await there(); expect(card('cabbage')).toHaveAccessibleName(/no use for a nose\s*Tall tale$/); expect(screen.getByTestId('start')).toHaveTextContent('To the island'); expect(card('cabbage').querySelector('.star')).toBeNull(); cleanup();
+    await there({ island: { evening: newEvening(5), best: 8, evenings: 2 } }); expect(card('cabbage')).toHaveAccessibleName(/Tall tale\. An evening is under way\. Your best: 8 of 9$/); expect(screen.getByTestId('start')).toHaveTextContent('Back to the island');
+  });
+  it('leaves the orchard behind it where it is, and shows its own picture', async () => {
+    const game = await there({ run: newGame(5) }); expect([game.card, game.ground, game.live]).toEqual(['cabbage', 'gisborne', false]); expect(card('cabbage').querySelector('img')).not.toBeNull(); expect(screen.queryByTestId('continue')).toBeNull();
+    act(() => { game.turnTo('gisborne'); }); expect(game.live).toBe(true); expect(screen.getByTestId('continue')).toBeEnabled(); expect(StageStub.last.go).not.toHaveBeenCalledWith('cabbage', expect.anything());
+  });
+  it('waits while an orchard is still on its way, and not for one that did not come', async () => {
+    const game = await title(FAR); await vi.waitFor(() => { expect(game.live).toBe(true); }); let fail = (): void => undefined; StageStub.last.go.mockImplementationOnce(() => new Promise((_, no) => { fail = () => { no(new Error('no net')); }; }));
+    act(() => { game.turnTo('plenty'); }); act(() => { game.turnTo('cabbage'); }); expect(screen.getByTestId('start')).toBeDisabled(); act(() => { fail(); }); await vi.waitFor(() => { expect(screen.getByTestId('start')).toBeEnabled(); }); expect(screen.getByTestId('start')).toHaveTextContent('To the island');
+  });
+  it('is the last one for the arrow keys', async () => { const game = await there(); card('cabbage').focus(); fireEvent.keyDown(card('cabbage'), { key: 'ArrowRight' }); expect(game.card).toBe('cabbage'); fireEvent.keyDown(card('cabbage'), { key: 'ArrowLeft' }); expect([game.card, document.activeElement]).toEqual(['canterbury', card('canterbury')]); });
+  it('has its pictures kept for play without a net once it is open, and not before', async () => {
+    const keep = vi.spyOn(offline, 'keepPlace'); await title(won); expect(keep.mock.calls.map(([place]) => place)).toEqual(['plenty']); cleanup(); keep.mockClear(); await title(FAR); expect(keep.mock.calls.map(([place]) => place)).toEqual(['plenty', 'canterbury', 'cabbage']);
+  });
+});
+
 describe('the cards', () => {
   it('say what is the matter with each place, and how it stands there', async () => {
     await title({ ...won, run: newGame(5) });
     expect(card('gisborne')).toHaveAccessibleName(/^Gisborne.*Best winter 21 kg\. 1 win/); expect(card('plenty')).toHaveAccessibleName(/^Bay of Plenty.*Not begun yet/);
-    expect(screen.getAllByRole('radio').map((one) => [one.getAttribute('aria-checked'), one.tabIndex])).toEqual([['true', 0], ['false', -1], ['false', -1]]);
+    expect(screen.getAllByRole('radio').map((one) => [one.getAttribute('aria-checked'), one.tabIndex])).toEqual([['true', 0], ['false', -1], ['false', -1], ['false', -1]]);
   });
   it('show the stars of an orchard that has been won, and speak of none before', async () => {
     await title({ ...won, stars: { gisborne: ['early', 'small'] } }); const marks = (place: string): number[] => [card(place).querySelectorAll('.star').length, card(place).querySelectorAll('.star.won').length];
@@ -37,10 +66,10 @@ describe('the cards', () => {
     const game = await title(won);
     card('gisborne').focus(); fireEvent.keyDown(card('gisborne'), { key: 'ArrowRight' });
     expect([game.card, document.activeElement]).toEqual(['plenty', card('plenty')]);
-    fireEvent.keyDown(card('plenty'), { key: 'ArrowRight' }); fireEvent.keyDown(card('canterbury'), { key: 'ArrowRight' }); expect(game.card).toBe('canterbury');
-    fireEvent.keyDown(card('canterbury'), { key: 'ArrowLeft' }); fireEvent.keyDown(card('plenty'), { key: 'ArrowLeft' }); expect(game.card).toBe('gisborne');
+    fireEvent.keyDown(card('plenty'), { key: 'ArrowRight' }); fireEvent.keyDown(card('canterbury'), { key: 'ArrowRight' }); fireEvent.keyDown(card('cabbage'), { key: 'ArrowRight' }); expect(game.card).toBe('cabbage');
+    fireEvent.keyDown(card('cabbage'), { key: 'ArrowLeft' }); fireEvent.keyDown(card('canterbury'), { key: 'ArrowLeft' }); fireEvent.keyDown(card('plenty'), { key: 'ArrowLeft' }); expect(game.card).toBe('gisborne');
   });
-  it('stand in the order of the last one played', async () => { await title({ ...won, place: 'plenty' }); expect(screen.getAllByRole('radio').map((one) => one.dataset['testid'])).toEqual(['place-plenty', 'place-gisborne', 'place-canterbury']); });
+  it('stand in the order of the last one played', async () => { await title({ ...won, place: 'plenty' }); expect(screen.getAllByRole('radio').map((one) => one.dataset['testid'])).toEqual(['place-plenty', 'place-gisborne', 'place-canterbury', 'place-cabbage']); });
   it('stand with the place in the middle that another window has saved, and do not turn back from it', async () => {
     const wide = 200, at = (one: HTMLElement): number => [...one.parentElement?.querySelectorAll('[data-testid^=place-]') ?? []].indexOf(one) * wide;
     vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(wide); vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(wide);

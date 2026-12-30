@@ -118,6 +118,14 @@ it('has the song of the place in the middle of the title, once the row has come 
   const locked = await at(false); act(() => { locked.swipe(true); }); act(() => { locked.turnTo('plenty'); }); act(() => { locked.swipe(false); });
   expect([locked.card, now()]).toEqual(['plenty', 'title']);
 });
+it('has the song of the island with its card, also through an evening there, and not while it is locked', async () => {
+  document.head.innerHTML = `<meta name="sounds" content="${ALL} sound/music-cabbage.mp3?v=1">`; const WON = { bestKg: 31, wins: 1 };
+  for (const [feats, song] of [[{ gisborne: WON, plenty: WON }, 'title'], [{ gisborne: WON, plenty: WON, canterbury: WON }, 'cabbage']] as const) {
+    const game = new Game(store({ feats })); render(<App game={game} />); await screen.findByTestId('start'); await vi.waitFor(() => { expect(game.live).toBe(true); }); act(() => { game.turnTo('cabbage'); }); expect(now()).toBe(song);
+    if (song === 'cabbage') { await act(() => game.openEvening()); expect([game.screen, now()]).toEqual(['evening', 'cabbage']); act(() => { game.evening?.on.leave(); }); act(() => { game.turnTo('gisborne'); }); expect(now()).toBe('title'); }
+    cleanup();
+  }
+});
 it('has no music where it, or all sound, is not wanted', async () => {
   const game = await on(newGame(5), { music: false });
   expect(now()).toBeNull();

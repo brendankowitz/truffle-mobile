@@ -26,5 +26,3 @@ export function toldOf({ mine, his, waiting, now, field }: { readonly mine: Hole
 /** All that is so on this field, of what is behind the question mark. */
 export const rulesOn = (field: number): typeof HOW => HOW.filter((one) => (one.field ?? 0) <= field && field <= (one.until ?? ISLAND.fields));
 export function endOf(evening: Evening): keyof typeof ENDS | null { const by = wonBy(evening), { you, ferris } = basketsOf(evening); return by === 'ferris' && you === ferris ? 'pieces' : by; }
-/** Puts a name or a number into a line. */
-export const fill = (line: string, by: Readonly<Record<string, string | number>>): string => line.replace(/\{([a-z]+)\}/g, (whole, key: string) => String(by[key] ?? whole));

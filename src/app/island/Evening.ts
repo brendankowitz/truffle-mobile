@@ -1,17 +1,24 @@
 /** An evening on the island as it is played: what is on the screen, whose turn it is, and what is put away. The rules are in `src/game/island.ts`, and what is drawn or said comes from `seen`. */
 import { gradeOf, raise, type Lift } from '@game/hunt';
 import { answerOf, basketsOf, canDig, dig, fieldOf, goOn, isDone, ISLAND, lift, newEvening, putAway, seen, spokenOf, type Evening as Played, type Hole, type Island, type Seen } from '@game/island';
+import { marksOf, PUFFIN, takenAway, type Shot } from '@game/photo';
+import { mixSeed } from '@game/rng';
+import type { FarPhoto } from '@game/state';
 import type { Stage } from '@render/Stage';
 import type { DogName } from '@render/art';
 import type { CueName } from '../audio/cues';
+import { Camera, type Lens, type Taken } from '../camera';
 import { Pull } from '../pull';
+import { fetchWild } from '../wild';
 
 /** What the game lends it. */
 export interface Lent {
   readonly stage: Stage; readonly who: DogName; readonly name: string;
-  readonly calm: () => boolean; readonly changed: () => void; readonly sound: (cue: CueName) => void; readonly seed: () => number;
+  readonly calm: () => boolean; /** Whether the moments in the camera wait for whoever holds it. */ readonly patient: () => boolean; readonly changed: () => void; readonly sound: (cue: CueName) => void; readonly seed: () => number;
   /** What is kept of the island. Where nothing can be saved, the page says so itself, as it does over an orchard. */
   readonly kept: () => Island; readonly keep: (island: Island) => void;
+  /** The best picture of the puffin so far, and one that has just been taken. */
+  readonly best: () => FarPhoto | undefined; readonly photo: (photo: FarPhoto) => void;
   readonly leave: () => void;
 }
 const TICK = 1 / 30;
@@ -20,7 +27,7 @@ export const LOOKS_UP = 1.2;
 /** And after a truffle of yours, as he then has something to say that wants to be read. */
 export const SAYS = 2.6;
 
-export class Evening {
+export class Evening implements Lens {
   /** The page one arrives at, a field, or how it ended. */
   step: 'arrival' | 'field' | 'end' = 'arrival';
   arrival: 'here' | 'coming' | 'missing' = 'here';
@@ -33,6 +40,12 @@ export class Evening {
   mine: Hole | null = null; his: Hole | null = null;
   /** An evening that has been put away, to be read once more at its end. */
   over: Played | null = null;
+  /** The camera while it is held, and the picture until it has been looked at. */
+  camera: Camera | null = null;
+  /** Whether all pictures of the puffin are here, and whether it has gone. It comes once an evening. */
+  #posed = false; #gone = false;
+  /** Whether the picture in the camera is better than the one there was. */
+  better = false;
   readonly lent: Lent;
   #waits = 0; #owed = 0; #easing = false; #left = false;
   readonly #pull = new Pull(TICK * 1000);
@@ -58,7 +71,7 @@ export class Evening {
     try { await this.lent.stage.openEvening(this.lent.who, this.lent.calm()); }
     catch (error) { console.error(error); if (!this.#left) { this.lent.stage.closeHunt(); this.arrival = 'missing'; this.lent.changed(); } return; }
     if (this.#left) return;
-    this.arrival = 'here'; this.over = null;
+    this.arrival = 'here'; this.over = null; this.#gone = false; this.#pose();
     if (this.island.evening === null) this.#keep(newEvening(this.lent.seed()));
     this.step = 'field'; this.#begin(); this.lent.sound('season'); this.lent.changed();
   }
@@ -99,7 +112,7 @@ export class Evening {
   goOn(): void {
     const { evening } = this;
     if (evening === null || this.waiting || !seen(evening).over || this.step !== 'field') return;
-    if (isDone(evening)) { this.over = evening; this.lent.keep(putAway(this.island)); this.step = 'end'; this.lent.sound('coin'); }
+    if (isDone(evening)) { this.over = evening; this.lent.keep(putAway(this.island)); this.step = 'end'; this.#pose(); this.lent.sound('coin'); }
     else { this.#keep(goOn(evening)); this.#begin(); this.lent.sound('season'); }
     this.lent.changed();
   }
@@ -107,6 +120,24 @@ export class Evening {
   leave(): void { this.drop(); this.lent.leave(); }
   /** Whoever has left does not come back to it because its pictures have arrived. */
   drop(): void { this.#left = true; }
+
+  /** Has the pictures of the puffin at hand, so that no moment in the camera is without one. Where they do not come, nobody hears of it. */
+  #pose(): void { if (!this.#posed) void fetchWild(PUFFIN).then(() => { this.#posed = true; if (this.step === 'end' && !this.#left) this.lent.changed(); }, () => undefined); }
+  /** Whether the puffin sits there to be photographed. */
+  get bird(): boolean { return this.step === 'end' && this.over !== null && this.#posed && !this.#gone; }
+  aim(): void { if (!this.bird || this.over === null) return; this.#gone = true; this.camera = new Camera(PUFFIN, mixSeed(this.over.seed, 9_003), this.lent.calm() || this.lent.patient()); this.lent.sound('pluck'); this.lent.changed(); }
+  get #held(): Camera | null { return this.camera?.taken === null ? this.camera : null; }
+  holdMoment(still: boolean): void { this.#held?.hold(still); this.lent.sound('tap'); this.lent.changed(); }
+  waitMoment(): void { const camera = this.#held; if (camera === null) return; camera.wait(); if (camera.late) this.#picture(camera, null, 'late'); else { this.lent.sound('tap'); this.lent.changed(); } }
+  nearer(): void { const camera = this.#held; if (camera === null) return; if (camera.step()) { this.lent.sound('tap'); this.lent.changed(); } else this.#picture(camera, null, 'scared'); }
+  shoot(): void { const camera = this.#held; if (camera !== null) this.#picture(camera, camera.shoot(), 'taken'); }
+  leaveCamera(): void { this.camera = null; this.lent.sound('tap'); this.lent.changed(); }
+  #picture(camera: Camera, shot: Shot | null, why: Taken['why']): void {
+    const took = shot ?? { nearer: camera.nearer, at: null }, photo = takenAway(camera.seed, took), best = this.lent.best();
+    this.better = photo !== null && photo.marks > (best?.marks ?? -1); camera.taken = { shot: took, marks: marksOf(camera.seed, took), paid: 0, known: best !== undefined, why };
+    if (photo !== null) this.lent.photo(photo);
+    this.lent.sound('pluck'); this.lent.changed();
+  }
 
   // The lift takes these from whoever it is for, as in a hunt.
   pull(by: number, from: number, to: number): void { this.#pull.add(by, from, to); }
@@ -122,6 +153,8 @@ export class Evening {
     return !out;
   }
   frame(seconds: number): void {
+    const { camera } = this;
+    if (camera !== null) { if (camera.tick(seconds)) { if (camera.late) this.#picture(camera, null, 'late'); else this.lent.changed(); } return; }
     if (this.step !== 'field' || this.seen === null || this.evening === null) return;
     if (this.up !== null) {
       this.#pull.picture(); this.#owed = Math.min(0.2, this.#owed + seconds);

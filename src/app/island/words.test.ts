@@ -2,7 +2,8 @@ import { expect, it } from 'vitest';
 import { BLOCKS } from '@game/content';
 import { basketsOf, dig, goOn, isDone, ISLAND, lift, newEvening, seen, type Evening, type Hole, type Seen } from '@game/island';
 import { FERRIS, LEFT, LINES } from '../../story/island';
-import { endOf, fill, heard, patchOf, placeOf, rulesOn, toldOf } from './words';
+import { fill } from '../words';
+import { endOf, heard, patchOf, placeOf, rulesOn, toldOf } from './words';
 
 const NONE: Seen = { holes: [], rings: [9], flies: [9, 3], puffins: null, left: 3, lifting: null, over: false };
 const hole = (at: number, by: Hole['by'], truffle: boolean, torn = false): Hole => ({ at, by, truffle, torn });

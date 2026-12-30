@@ -1,15 +1,21 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { answerOf, basketsOf, dig, goOn, ISLAND, isDone, lift, newEvening, NOWHERE, seen, spokenOf, type Evening as Played, type Island } from '@game/island';
 import { BLOCKS } from '@game/content';
+import { marksOf, momentsOf, worthOf } from '@game/photo';
+import type { FarPhoto } from '@game/state';
 import type { Stage } from '@render/Stage';
 import type { Sight } from '@render/Island';
 import type { CueName } from '../audio/cues';
 import { Evening, LOOKS_UP, SAYS } from './Evening';
 
+const net = vi.hoisted(() => ({ down: false }));
+vi.mock('../wild', () => ({ fetchWild: () => (net.down ? Promise.reject(new Error('no net')) : Promise.resolve()) }));
+
 const SEED = 7;
+let calm = false, photo: FarPhoto | undefined;
 let kept: Island, sights: Sight[], cues: CueName[], left: number, opens: () => Promise<void>, closed: number;
-const make = (): Evening => new Evening({ stage: { openEvening: () => opens(), closeHunt: () => { closed += 1; }, drawEvening: (sight: Sight) => { sights.push(sight); } } as unknown as Stage, who: 'mudge', name: 'Mudge', calm: () => false, changed: () => undefined, sound: (cue) => { cues.push(cue); }, seed: () => SEED, kept: () => kept, keep: (island) => { kept = island; }, leave: () => { left += 1; } });
-beforeEach(() => { kept = NOWHERE; sights = []; cues = []; left = 0; closed = 0; opens = () => Promise.resolve(); });
+const make = (): Evening => new Evening({ stage: { openEvening: () => opens(), closeHunt: () => { closed += 1; }, drawEvening: (sight: Sight) => { sights.push(sight); } } as unknown as Stage, who: 'mudge', name: 'Mudge', calm: () => calm, patient: () => false, best: () => photo, photo: (one) => { photo = one; }, changed: () => undefined, sound: (cue) => { cues.push(cue); }, seed: () => SEED, kept: () => kept, keep: (island) => { kept = island; }, leave: () => { left += 1; } });
+beforeEach(() => { net.down = false; calm = false; photo = undefined; kept = NOWHERE; sights = []; cues = []; left = 0; closed = 0; opens = () => Promise.resolve(); });
 const walk = async (evening = make()): Promise<Evening> => { await evening.lookAround(); evening.read(null); return evening; };
 const wait = (evening: Evening, seconds: number): void => { for (let past = 0; past < seconds; past += 0.05) evening.frame(0.05); };
 const now = (): Played => { if (kept.evening === null) throw new Error('No evening'); return kept.evening; };
@@ -113,4 +119,26 @@ it('shows the answer once a field is over, and the gust on the last field only',
   for (let digs = 0; digs < ISLAND.digs && evening.seen?.over !== true; digs += 1) { digAt(evening, bare(now())); wait(evening, 0.1); expect(sights.at(-1)?.answer).toBeNull(); evening.skip(); }
   evening.frame(0.05); expect(sights.at(-1)?.answer).toEqual(answerOf(now())); expect(sights.at(-1)?.gust).toBe(false);
   kept = { ...NOWHERE, evening: goOn({ ...now(), digs: [now().digs[0] ?? [], now().digs[0] ?? []] }) }; (await walk()).frame(0.05); expect(sights.at(-1)?.gust).toBe(kept.evening?.digs.length === 3);
+});
+
+describe('the puffin', () => {
+  /** An evening at its end, with nothing found. */
+  const ended = async (): Promise<Evening> => { const evening = await walk(); for (let field = 0; field < ISLAND.fields; field += 1) { evening.read(null); while (evening.seen?.over !== true) { digAt(evening, bare(now())); evening.skip(); } evening.goOn(); } expect(evening.step).toBe('end'); return evening; };
+  it('comes once an evening, at its end, and its picture is kept', async () => {
+    const evening = await walk(); await Promise.resolve(); expect(evening.bird).toBe(false); evening.aim(); expect(evening.camera).toBeNull();
+    const over = await ended(); expect(over.bird).toBe(true); over.aim(); expect([over.bird, over.camera?.still]).toEqual([false, false]); const seed = over.camera?.seed ?? 0; over.shoot();
+    expect(over.camera?.taken).toMatchObject({ why: 'taken', paid: 0, known: false }); const marks = marksOf(seed, { nearer: null, at: 0 }); expect(photo).toEqual({ seed, at: 0, close: false, place: null, marks: marks === null ? -1 : worthOf(marks) }); expect(over.better).toBe(true);
+    over.shoot(); over.nearer(); expect(over.camera?.taken?.shot).toEqual({ nearer: null, at: 0 }); over.leaveCamera(); expect([over.camera, over.bird, over.step]).toEqual([null, false, 'end']); over.aim(); expect(over.camera).toBeNull();
+    await over.lookAround(); expect(over.bird).toBe(false); expect(now().digs).toEqual([[]]);
+  });
+  it('says of a picture that is no better that the other one stays', async () => { photo = { marks: 4, seed: 1, at: 0, close: true, place: null }; const over = await ended(); over.aim(); over.shoot(); expect([over.better, over.camera?.taken?.known]).toEqual([false, true]); });
+  it('goes when it has been watched for too long, with moments that run by themselves or one at a time', async () => {
+    const over = await ended(); over.aim(); wait(over, 1); expect(over.camera?.at).toBe(0); wait(over, 60); expect(over.camera?.taken).toMatchObject({ why: 'late', marks: null }); expect(photo).toBeUndefined();
+    calm = true; const slow = await ended(); slow.aim(); wait(slow, 60); expect([slow.camera?.still, slow.camera?.at]).toEqual([true, 0]); for (let i = 0; i < 99 && slow.camera?.taken === null; i += 1) slow.waitMoment(); expect(slow.camera?.taken?.why).toBe('late');
+  });
+  it('is off when somebody steps nearer while it looks up', async () => {
+    calm = true; const over = await ended(); over.aim(); const { camera } = over, wary = momentsOf(camera?.seed ?? 0).findIndex((one) => one.wary); expect(wary).toBeGreaterThanOrEqual(0); for (let i = 0; i < wary; i += 1) over.waitMoment();
+    over.nearer(); expect(over.camera?.taken).toMatchObject({ why: 'scared', marks: null }); expect(photo).toBeUndefined();
+  });
+  it('stays away where its pictures do not come, and nobody hears of it', async () => { net.down = true; const over = await ended(); await Promise.resolve(); expect(over.bird).toBe(false); over.aim(); expect(over.camera).toBeNull(); });
 });

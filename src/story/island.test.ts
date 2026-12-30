@@ -2,6 +2,7 @@
 import { expect, it } from 'vitest';
 import { ACROSS, ALONG, BLOCKS } from '@game/content';
 import { answerOf, around, basketsOf, blown, buriedIn, canDig, dig, goOn, isDone, ISLAND, lift, newEvening, seen, sideOf, wonBy, type Evening, type Side } from '@game/island';
+import { CARD } from './away';
 import * as WORDS from './island';
 
 const SEEDS = Array.from({ length: 300 }, (_, i) => i * 611 + 7), ALL = Array.from({ length: BLOCKS }, (_, at) => at), COUNT = ['none', 'one', 'two', 'three', 'four', 'five', 'six'];
@@ -21,7 +22,7 @@ const left = (evening: Evening): readonly number[] => { const field = evening.di
 it('gives the numbers of the rules', () => {
   expect(how('The evening').text).toContain(`${COUNT[ISLAND.fields] ?? ''} fields, with ${COUNT[ISLAND.truffles] ?? ''} truffles in each`); expect(how('The evening').text).toContain(`dug ${COUNT[ISLAND.digs] ?? ''} times`); expect(WORDS.GOAL).toContain(`up to ${COUNT[ISLAND.digs] ?? ''} times each`); expect(WORDS.GOAL).toContain(`after ${COUNT[ISLAND.fields] ?? ''} fields`);
   expect([WORDS.FIELDS.length, WORDS.FERRIS.fields.length, WORDS.LEFT.length]).toEqual([ISLAND.fields, ISLAND.fields, ISLAND.truffles + 1]); expect([WORDS.ROWS.length, WORDS.PATCHES.length]).toEqual([ALONG, ACROSS]);
-  expect(WORDS.CARD.best).toContain(`of ${String(ISLAND.fields * ISLAND.truffles)}`); expect(WORDS.TOP.field).toContain(`of ${String(ISLAND.fields)}`);
+  expect(CARD.best).toContain(`of ${String(ISLAND.fields * ISLAND.truffles)}`); expect(WORDS.TOP.field).toContain(`of ${String(ISLAND.fields)}`);
 });
 it('explains each sign from the field on which it is there, and the flies as they go on that field', () => {
   const on = (field: number): readonly string[] => WORDS.HOW.filter((one) => (one.field ?? 0) <= field && field <= (one.until ?? ISLAND.fields)).map(({ title }) => title);

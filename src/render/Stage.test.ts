@@ -24,10 +24,10 @@ vi.mock('./Morning', () => ({
 }));
 /** The evenings elsewhere: which have come, and which were given back. */
 const { evenings } = vi.hoisted(() => ({ evenings: [] as { who: string; done: () => void; closed: boolean }[] }));
-vi.mock('./apart', () => ({ ISLAND: () => Promise.resolve({ Island: { load: (who: string) => new Promise((done) => {
+vi.mock('./Island', () => ({ Island: { load: (who: string) => new Promise((done) => {
   const view = {}, one = { who, closed: false, done: () => { done({ view, still: false, fit: () => undefined, close: () => { one.closed = true; shown.delete(view); return Promise.resolve(); } }); } };
   evenings.push(one);
-}) } }) }));
+}) } }));
 import { Stage } from './Stage';
 
 const hunt = (name: string): Hunt => ({ name }) as unknown as Hunt, up = (): unknown[] => made.filter(({ gone }) => !gone).map((one) => one.hunt);
