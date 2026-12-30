@@ -93,13 +93,15 @@ export interface Water {
 /** Why a box has gone: somebody sent it, there was no labour or no block for another morning, or the winter was brought to an end. */
 const REASONS = ['sent', 'labour', 'last', 'ended', 'goal'] as const;
 /** What has become of a winter's truffle, in kilograms: what was soft and never got into a box, what flew, what was sold at home and what was lost by waiting. `money` is what the flights brought before any share or cost. */
-export interface Winter { readonly year: number; soft: number; flown: number; home: number; lost: number; flights: number; money: number }
+export interface Winter { readonly year: number; soft: number; flown: number; home: number; lost: number; /** Past its best, unripe or the wrong truffle, which never gets into a box and is sold beside it. */ beside: number; flights: number; money: number }
 /** The box, where truffle is flown out. All of it may be shown. */
 export interface Box {
   /** What is in it, and the price of that against first grade. */
   kg: number; grade: number;
   /** The day's rate, against the winter's price, and whether it has to be said if the box goes or waits. */
   rate: number; asks: boolean;
+  /** What was in it before the week that has just passed, or nothing if it was empty or has gone since. */
+  was: number;
   /** What the restaurant has had of its promise this winter. */
   served: number;
   /** Whether a tenth of every flight is somebody else's. */
@@ -258,8 +260,8 @@ const third = one(0, 1, 2), water = shape<Water>({
   summers: list(shape<Summer>({ year: count, outlook: third, low: flag, offer: orNull(third), asked: count, lots: count, tanker: flag, pond: flag, dry: flag, watered: count, straw: count, thirsty: count })),
 });
 const box = shape<Box>({
-  kg: least, grade: least, rate: least, asks: flag, served: least, tenth: flag, gone: orNull(shape<NonNullable<Box['gone']>>({ flew: flag, why: one(...REASONS), kg: least, arrives: number })),
-  winters: list(shape<Winter>({ year: count, soft: least, flown: least, home: least, lost: least, flights: count, money: least })),
+  kg: least, grade: least, rate: least, asks: flag, was: least, served: least, tenth: flag, gone: orNull(shape<NonNullable<Box['gone']>>({ flew: flag, why: one(...REASONS), kg: least, arrives: number })),
+  winters: list(shape<Winter>({ year: count, soft: least, flown: least, home: least, lost: least, beside: least, flights: count, money: least })),
 });
 const danger = shape<Danger>({ outlook: orNull(third), ready: flag, struck: orNull(shape<NonNullable<Danger['struck']>>({ year: count, outlook: third, ready: flag, near: count, blocks: list(upTo(BLOCKS - 1)) })) });
 const picture = { marks: upTo(4), seed: count, at: upTo(PHOTO.moments - 1), close: flag };

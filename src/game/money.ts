@@ -1,6 +1,6 @@
 /** Credit, costs and sales. */
 import { COSTS, FENCE, goalKgOf, IRRIGATION, LAND, LIFELINES, PLACES, PRICE, RATINGS, SALE, STOCKS, TOUR, TREES_A_BLOCK, type Goal, type Rating } from './content';
-import { flownBy } from './box';
+import { endsTheGoal, flownBy, isWorthFlying, takesOf, weigh, type Takes } from './box';
 import { fineOn, freightOf, kiloPrice, paidFor } from './price';
 import { book, type GameState } from './state';
 
@@ -34,6 +34,12 @@ export function saleOf(state: GameState): Sale {
   // A Lifeline has its share of everything sold, whatever the grade.
   const { money, quarter } = paidFor(state, kilo * crop.quality * (restaurant * SALE.restaurant * chef + broker * SALE.broker) + kilo * SALE.broker * (crop.over * SALE.over + crop.unripe * SALE.unripe + crop.rival * SALE.brumale));
   return { restaurant, broker, rival: crop.rival, missing, money, fine: fineOn(state, missing), lost: quarter, freight: freightOf(crop.black + crop.over + crop.unripe + crop.rival) };
+}
+/** What the end of a harvest brings where truffle is flown out: the box, which goes by itself, and then the market for all that never got into it, with the fine for what is short of the promise by then. `spares` is what a box that flies saves of that fine. */
+export function lastOf(state: GameState): { readonly flies: boolean; readonly takes: Takes; readonly sale: Sale; readonly spares: number } {
+  const { box } = state, flies = isWorthFlying(state) || endsTheGoal(state), takes = takesOf(state, flies);
+  const sale = saleOf(box === null ? state : { ...state, box: { ...box, served: weigh(box.served + takes.promised) } });
+  return { flies, takes, sale, spares: saleOf(state).fine - sale.fine };
 }
 export function sell(state: GameState): void {
   const sale = saleOf(state);

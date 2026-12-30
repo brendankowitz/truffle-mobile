@@ -33,7 +33,7 @@ const hit = (state: GameState, blocks: readonly number[], near = 12): void => { 
 describe('the box', () => {
   it('is there where truffle is flown out, and nowhere else', () => {
     for (const place of ['gisborne', 'plenty', 'canterbury'] as const) { const state = newGame(3, undefined, place), before = copy(state); expect(state.box).toBeNull(); apply(state, { type: 'fly', now: true }); expect(state).toEqual(before); expect(takesOf(state, true, 5).arrives).toBe(0); }
-    expect(newGame(3, undefined, 'manjimup').box).toEqual({ kg: 0, grade: 1, rate: 1, asks: false, served: 0, tenth: false, gone: null, winters: [] });
+    expect(newGame(3, undefined, 'manjimup').box).toEqual({ kg: 0, grade: 1, rate: 1, asks: false, was: 0, served: 0, tenth: false, gone: null, winters: [] });
   });
   it('names the sums of the plan: so much a flight, a fifth lost by waiting, and less away from the restaurant and at home', () => {
     const state = orchard(5); expect(takesOf(state, true)).toMatchObject({ promised: 0, money: PRICE * 5 * 0.8, washing: 5 * COSTS.kilo, flight: 1_000, arrives: PRICE * 4 - 5 * COSTS.kilo - 1_000 });
@@ -85,7 +85,7 @@ describe('the box', () => {
   it('sells at home by itself what is not worth a flight, unless the goal still lacks it', () => {
     const state = orchard(0.5); expect(isWorthFlying(state)).toBe(false); expect(isWorthFlying(orchard(5))).toBe(true);
     state.hunted = [0]; expect(cashOf(state, () => { apply(state, { type: 'sell' }); })).toBe(takesOf(orchard(0.5), false).arrives); expect(state.box.gone).toMatchObject({ flew: false, kg: 0.5 }); expect(flownBy(state)).toBe(0);
-    const near = orchard(0.5); near.box.winters.push({ year: 5, soft: 0, flown: 99.5, home: 0, lost: 0, flights: 9, money: 9 }); expect([isWorthFlying(near), endsTheGoal(near)]).toEqual([false, true]); const less = copy(near); less.box.kg = 0.49; expect(endsTheGoal(less)).toBe(false);
+    const near = orchard(0.5); near.box.winters.push({ year: 5, soft: 0, flown: 99.5, home: 0, lost: 0, beside: 0, flights: 9, money: 9 }); expect([isWorthFlying(near), endsTheGoal(near)]).toEqual([false, true]); const less = copy(near); less.box.kg = 0.49; expect(endsTheGoal(less)).toBe(false);
     // It says so, as home would have paid more. Where flying pays anyway, the reason is why nobody was asked.
     near.hunted = [0]; const rich = copy(near); rich.box.kg = 5; apply(near, { type: 'end' }); expect(near.box.gone).toMatchObject({ flew: true, why: 'goal', kg: 0.5 }); apply(rich, { type: 'end' }); expect(rich.box.gone).toMatchObject({ flew: true, why: 'ended', kg: 5 });
   });
@@ -99,13 +99,13 @@ describe('the box', () => {
     state.box.served = 4; apply(state, { type: 'sell' }); expect(state.news.find(({ what }) => what === 'Short on the contract')?.amount).toBeLessThan(0);
   });
   it('wins with the hundredth kilogram that flies, once both loans are paid, and the winter goes on', () => {
-    const near = (more: Partial<GameState>): Flying => { const state = asked(3, { loan: 0, owed: 0, hunted: [0], ...more }); state.box.winters.push({ year: 5, soft: 0, flown: 97, home: 0, lost: 0, flights: 9, money: 9 }); return state; };
+    const near = (more: Partial<GameState>): Flying => { const state = asked(3, { loan: 0, owed: 0, hunted: [0], ...more }); state.box.winters.push({ year: 5, soft: 0, flown: 97, home: 0, lost: 0, beside: 0, flights: 9, money: 9 }); return state; };
     const won = near({}); apply(won, { type: 'fly', now: true }); expect([won.phase, won.won, flownBy(won)]).toEqual(['won', true, 100]); apply(won, { type: 'stay' }); expect(won.phase).toBe('work'); dig(won, 1); expect(won.phase).toBe('box');
     for (const more of [{ loan: 1_000 }, { owed: 1_000 }]) { const state = near(more); apply(state, { type: 'fly', now: true }); expect([state.phase, goalMet(state)]).toEqual(['work', false]); }
-    const home = near({}); home.box.winters.push({ year: 6, soft: 0, flown: 0, home: 50, lost: 0, flights: 0, money: 0 }); expect(goalMet(home)).toBe(false);
+    const home = near({}); home.box.winters.push({ year: 6, soft: 0, flown: 0, home: 50, lost: 0, beside: 0, flights: 0, money: 0 }); expect(goalMet(home)).toBe(false);
   });
   it('gives the star of a full basket for what flew in one winter', () => {
-    const { full } = PLACES.manjimup.stars, state = orchard(0, { bestKg: full + 9 }); expect(starsOf(state)).not.toContain('full'); state.box.winters.push({ year: 5, soft: 0, flown: full, home: 0, lost: 0, flights: 9, money: 9 }); expect(bestFlown(state.box)).toBe(full); expect(starsOf(state)).toContain('full');
+    const { full } = PLACES.manjimup.stars, state = orchard(0, { bestKg: full + 9 }); expect(starsOf(state)).not.toContain('full'); state.box.winters.push({ year: 5, soft: 0, flown: full, home: 0, lost: 0, beside: 0, flights: 9, money: 9 }); expect(bestFlown(state.box)).toBe(full); expect(starsOf(state)).toContain('full');
   });
   it('counts the wrong truffle that is passed off, once it has flown, by just what the box says', () => {
     const passed = (rng: number): Flying => { const state = orchard(1, { rng, hunted: [0] }); if (state.crop !== null) state.crop.rival = 2; begin(state, 'wrong'); apply(state, { type: 'answer', choice: 2 }); return state; }, runs = Array.from({ length: 60 }, (_, n) => passed(n * 7_919 + 1));

@@ -548,3 +548,13 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 .daily .key b { color: var(--ink); }
 .daily .sent:empty { display: none; }
 .daily .text { padding: 8px 12px; background: var(--tan); white-space: pre-wrap; font: inherit; user-select: text; -webkit-user-select: text; }
+
+/* Where truffle is flown out. Both choices of the box are to be seen at once, on the smallest screen and with large text, so its picture stands beside the title and the two stand side by side. */
+.sheet.flies { position: relative; gap: 9px; }
+.sheet.flies .box { position: absolute; right: 12px; top: 6px; width: 82px; height: 66px; object-fit: contain; }
+.sheet.flies h2 { margin-bottom: 6px; padding-right: 84px; }
+.sheet.flies > h2:first-of-type:nth-child(1) { min-height: 54px; }
+.flies .choices { flex-direction: row; }
+.tw .flies .choices button { flex: 1 1 0; min-width: 0; padding: 7px 9px 9px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.flies .choices img { width: 62px; height: 46px; object-fit: contain; }
+@media (max-height: 700px) { .strips .aside { display: none; } .sheet.flies { padding: 11px 12px 13px; gap: 7px; } .flies p { line-height: 1.17; } .flies .goal { padding: 5px 9px; } .flies .choices img { height: 32px; } .tw .flies .choices button { padding: 4px 6px 7px; line-height: 1.12; } .over:has(.flies) { padding-block: 6px; } }

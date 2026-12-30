@@ -1,5 +1,5 @@
 /** The only way the game moves on: one command from the player at a time. There is no clock. */
-import { fill, go, goAlone, weigh } from './box';
+import { fill, go, goAlone, sellsBeside, weigh } from './box';
 import { CARDS, comesHome, deal, isCard, readRoots } from './cards';
 import { isWhole } from './check';
 import { BLOCKS, COSTS, CONTRACTS, FENCE, GROUND, IRRIGATION, isCompanion, nameFor, JOBS, LABOUR, lastSeasonOf, LIFELINES, OFF_FARM, PLACES, PUPPY, SALE, seasonOf, STOCKS, TOUR, TREES_A_BLOCK, WATER, yearOf, type Companion, type JobId, type Lifeline, type Place, type Season, type Stock, type Thing, type Tree } from './content';
@@ -261,7 +261,7 @@ function askBox(state: GameState): void {
 const byYear = ({ place }: GameState): boolean => PLACES[place].goal.kind === 'earned';
 const checkGoal = (state: GameState): void => { if (!byYear(state) && !state.won && goalMet(state) && state.phase === 'work') { state.won = true; state.phase = 'won'; } };
 function market(state: GameState): void {
-  goAlone(state, 'ended');
+  goAlone(state, 'ended'); sellsBeside(state);
   const { money, lost } = saleOf(state); state.takings = (state.box === null ? 0 : state.takings) + Math.max(0, money - lost); sell(state); state.sold = true;
   // The promise is over with the winter, and so is what was served of it.
   if (state.box !== null) state.box.served = 0;

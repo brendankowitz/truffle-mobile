@@ -1,6 +1,7 @@
 /** What a place has of its own to say. All else in this folder is told everywhere. */
 import type { PlaceId } from '@game/content';
 import type { Ending } from '@game/state';
+import { SOUTH } from './apart';
 import type { Person } from './people';
 import type { VoiceId } from './voices';
 
@@ -52,5 +53,5 @@ export const PLACE_WORDS: Readonly<Record<PlaceId, PlaceWords>> = {
     },
   },
   // Not open yet. Its words are there, and come in with it.
-  manjimup: { name: 'Not open yet', problem: 'Not open yet', locked: 'Not open yet', opening: ['Not open yet'], mags: ['Not open yet'], endings: { won: SHUT, short: SHUT, fallow: SHUT } },
+  manjimup: SOUTH?.PLACE ?? { name: 'Not open yet', problem: 'Not open yet', locked: 'Not open yet', opening: ['Not open yet'], mags: ['Not open yet'], endings: { won: SHUT, short: SHUT, fallow: SHUT } },
 };

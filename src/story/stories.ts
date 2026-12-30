@@ -1,5 +1,6 @@
 /** The words of the smaller events. What each does, and when, is in the rules, and the amounts here have to be the same. */
 import type { StoryId } from '@game/content';
+import { SOUTH } from './apart';
 import type { EventWords } from './events';
 
 /** The events of a place that is not open. */
@@ -119,7 +120,7 @@ export const STORY_WORDS: Readonly<Record<StoryId, EventWords>> = {
     outcomes: { first: 'He walks through the orchard once, sits down, and will not be moved. That will be the block.', second: 'Trevor takes him home. You can hear them both for a while.' },
     truth: 'We made this one up. Gaston would say the same of us.',
   },
-  soft: UNTOLD, labrador: UNTOLD, ten: UNTOLD,
+  soft: SOUTH?.EVENTS.soft ?? UNTOLD, labrador: SOUTH?.EVENTS.labrador ?? UNTOLD, ten: SOUTH?.EVENTS.ten ?? UNTOLD,
 };
 /** What goes before the name of the block that somebody has picked out. */
 export const NAMED: Readonly<Partial<Record<StoryId, string>>> = { roots: 'It is block', gaston: 'He sits in block' };

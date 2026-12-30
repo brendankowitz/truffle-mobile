@@ -84,3 +84,8 @@ describe('What stands in the rain', () => {
   it('has corners as round as the button', () => { expect(edgeAt(button, 195)).toBe(600); expect(edgeAt(button, 24)).toBeGreaterThan(604); expect(edgeAt(button, 22)).toBeNull(); expect(edgeAt(button, 10)).toBeNull(); });
   it('throws its specks up and lets them come down again', () => { for (const { y } of specksOf('edge', 0.5, chancesOf(0.3))) { expect(y).toBeLessThan(0); expect(y).toBeGreaterThan(-9); } for (const { y } of specksOf('edge', 1, chancesOf(0.3))) expect(y).toBeCloseTo(0); });
 });
+it('meets the van, the longer shed and the trees at Manjimup where they stand, and nothing where they are not', () => {
+  const at = (x: number, y: number): string | number => { const hit = meet({ x, y }, standing('manjimup')); return typeof hit === 'string' ? hit : hit.on; };
+  expect([at(165, -60), at(-30, -110), at(-100, -170), at(200, -170), at(90, -170)]).toEqual(['leaf', 'leaf', 'leaf', 'leaf', 'leaf']);
+  expect([at(-52, -150), at(0, 0), at(-10, -60), at(130, -20)]).toEqual(['sky', 'earth', 'earth', 'earth']);
+});

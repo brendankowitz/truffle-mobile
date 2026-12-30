@@ -341,3 +341,12 @@ it('shows what marks a block over all of the farm, and the farm only faintly whi
   expect(faint(PLAIN)).toBe(1); for (const look of [{ open: ids }, { open: ids, marked: ids }, { chosen: 19 }, { below: true }]) expect(faint({ ...PLAIN, ...look })).toBeLessThan(0.5);
   orchard.draw(state, { ...PLAIN, open: ids, marked: ids }, FRAME); for (const id of ids) { const mark = all(orchard.view).find((one): one is Graphics => one.label === `mark-${id}` && one instanceof Graphics); expect(mark?.visible).toBe(true); expect(mark?.context.instructions.length).toBeGreaterThan(3); }
 });
+describe('where a fire can come and truffle is flown out', () => {
+  const there = (season: number): GameState => { const state = newGame(5, undefined, 'manjimup'); state.season = season; return state; };
+  const part = (orchard: Orchard, label: string): Container => { const one = all(orchard.view).find((each) => each.label === label); if (one === undefined) throw new Error(label); return one; };
+  it('has the box in winter alone, and none where nothing is flown', async () => {
+    const { orchard } = await make(1), box = part(orchard, 'box');
+    const shown = [0, 1, 2, 3].map((season) => { orchard.draw(there(season), PLAIN, FRAME); return box.visible; }); expect(shown).toEqual([false, false, false, true]);
+    orchard.draw(there(3), SHOW, FRAME); expect(box.visible).toBe(false); orchard.draw(grown(3), PLAIN, FRAME); expect(box.visible).toBe(false);
+  });
+});
