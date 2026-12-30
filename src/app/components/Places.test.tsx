@@ -108,13 +108,13 @@ describe('the cards', () => {
     it('shows the card that the button speaks of, when another window has saved and the open place is still the same', async () => {
       const { game, row, kept, to } = await sliding(), stands = (): unknown[] => [game.card, row.scrollLeft, game.swiping], save = (note: string): void => { kept.text = JSON.stringify({ ...JSON.parse(kept.text ?? '') as object, note }); act(() => { window.dispatchEvent(new StorageEvent('storage', { key: KEY })); }); expect(game.profile.note).toBe(note); };
       const choose = (left: number): void => { fireEvent.click(card('plenty')); act(() => { to(left); }); };
-      // At rest, and past the middle of the way there.
       choose(200); await vi.waitFor(() => { expect(stands()).toEqual(['plenty', 200, false]); }); save('at rest'); expect(stands()).toEqual(['gisborne', 0, false]);
-      choose(150); expect(game.card).toBe('plenty'); save('on the way'); expect(stands()).toEqual(['gisborne', 0, false]); await new Promise((yes) => { setTimeout(yes, 400); }); expect(stands()).toEqual(['gisborne', 0, false]);
-      // Before the middle that card was still the one, and the row goes on to the one that was chosen.
-      choose(50); save('early'); await vi.waitFor(() => { expect(stands()).toEqual(['plenty', 200, false]); });
-      // A finger that still holds the row takes it along again.
-      save('back'); fireEvent.pointerDown(row); act(() => { to(150); }); save('held'); expect(stands()).toEqual(['gisborne', 0, false]); act(() => { to(120); to(200); }); await vi.waitFor(() => { expect(stands()).toEqual(['plenty', 200, false]); });
+      // On the way, before the middle or after it, the row still goes to the card that was chosen.
+      for (const left of [50, 150]) { choose(left); save(`at ${String(left)}`); expect(game.card).toBe('gisborne'); await vi.waitFor(() => { expect(stands()).toEqual(['plenty', 200, false]); }); save(`back from ${String(left)}`); expect(stands()).toEqual(['gisborne', 0, false]); }
+      choose(200); await vi.waitFor(() => { expect(game.swiping).toBe(false); }); fireEvent.click(card('canterbury')); save('before it moves'); expect(game.card).toBe('gisborne'); await vi.waitFor(() => { expect(stands()).toEqual(['canterbury', 400, false]); });
+      // A finger has the row, or has just let it go at a card.
+      fireEvent.pointerDown(row); act(() => { to(150); }); save('held'); expect(stands()).toEqual(['gisborne', 150, true]); await new Promise((yes) => { setTimeout(yes, 200); }); expect(row.scrollLeft).toBe(150);
+      act(() => { to(200); }); save('let go'); expect(game.card).toBe('gisborne'); await vi.waitFor(() => { expect(stands()).toEqual(['plenty', 200, false]); });
     });
     it('follows a finger or a wheel that takes the row somewhere else', async () => {
       const { game, row, to } = await sliding();
