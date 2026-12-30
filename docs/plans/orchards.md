@@ -231,7 +231,7 @@ Step 1 needs nothing in the save. Step 2 probably needs nothing either: it holds
 | Opens | After a win in North Canterbury |
 | Years | Year 0 and nine more |
 | Goal | 100 kg flown out in all, and the loan cleared |
-| Start | $25,000 and a loan of $60,000. Hazel, and about one oak in seven, planted two years ago on limed ground. Two of the twenty blocks have a rival fungus |
+| Start | $85,000 in hand, of which $60,000 is a loan. In the table of the code: cash $25,000 and a loan of $60,000, as the game hands a loan out as cash. Hazel, and about one oak in seven, planted two years ago on limed ground. Two of the twenty blocks have a rival fungus |
 | Ground | pH 7.8 to 8.0, and nobody limes before year 1. Left alone the natural ground is sour, 6.2, so the lime wears off and wants topping up |
 | Great storm | None. The bushfire is this place's disaster |
 
@@ -498,6 +498,12 @@ If time is short: without the second tile, the trees in between and the closed b
 4. **Nod,** and the basket is sold at that price. **Wait,** and it is sold at what the rope brings.
 5. **After the rope the game always says what it brought,** also to those who nodded. So one learns the street over the years, and sees each time whether the basket was well sold.
 
+Three small cases:
+
+- **Both prices the same to the dollar:** well sold, whatever was chosen.
+- **Under 1 kg:** it is sold like any other, and does not count. The game says so before the choice.
+- **An empty basket:** there is nothing to choose. The player watches the street and the rope, and learns from it.
+
 There is no sum to do, no second question and no timer. The two hints together:
 
 | Street | A low offer | A high offer |
@@ -650,7 +656,7 @@ The limit is 7 points for the learner and 3 for everybody else. The most is 2 fo
 | The Giant Omelette | True | Every July the village [cooks one with truffle in it](https://www.culture.gouv.fr/fr/Media/Medias-creation-rapide/La-culture-de-la-truffe-noire-du-Quercy-a-Lalbenque.pdf) | Help to stir (one labour, good name), or bring your own fork (nothing, and a good evening) |
 | A Price for the Winter | Inspired | Sterling Vance offers one price for every basket of the coming winter: 85 of 100 of what the market is worth, rope or no rope | Take it, or show him the street |
 
-- **A Price for the Winter was played** for the winter of year 4, on five sets of seeds, 1,000 orchards each. In money it is a fair price: the careful player and the learner end within $400 of what they had, and whoever always nods gains $1,700. In wins it costs the careful player 6 points and the learner 7, and gives 2 to whoever always nods. A basket of his counts as well sold only if the rope would have brought less, so he takes away the winter in which one could have read the street. The card has to say that: "A fair price, and no market days this winter." At 75 of 100 it was a bad deal in money as well.
+- **A Price for the Winter was played** for the winter of year 4, on five sets of seeds, 1,000 orchards each. In money it is a fair price: the careful player and the learner end within $400 of what they had, and whoever always nods gains $1,700. In wins it costs the careful player 6 points and the learner 7, and gives 2 to whoever always nods. A basket of his counts as well sold only if the rope would have brought less, so he takes away the winter in which one could have read the street. I also played it so that nothing at all counts in his winter. Then taking it drops the careful player from 90.4% to 64.1% and the learner from 64.5% to 32.9%, for no money, and the button is always wrong. So a basket of his can count. The card has to say it: "You are not asked on market days. A basket is well sold only if the rope brings less." At 75 of 100 it was a bad deal in money as well.
 - **The omelette was played** on the same five sets, for the labour and one step of good name in year 3. It moves the wins by 0.2 on average, and brings about $400 with the visitors. It is there for the evening.
 - **An early win was played.** Of 600 careful orchards 558 won, 415 of them before the last year. All went on to the end and none lost the win again. Whoever stops at once gets the ending too.
 - **It is winter truffle in a July omelette,** so ours comes out of a jar, and the card says so. How the village really does it is not verified. Nobody is asked for a fresh one.
@@ -658,8 +664,8 @@ The limit is 7 points for the learner and 3 for everybody else. The most is 2 fo
 - **Ferris** stands behind the rope and is certain: "A high price is a high price. Shake his hand!" He is wrong, and the replay shows how often.
 - **Ms Okafor:** "Why does nobody write the price down?" And later: "Ah. Because then you would know it."
 - **Sterling Vance:** "You are paying for suspense. I sell sleep."
-- **On the evening of the gale nobody jokes.** Dr Pip: "Nobody was out in it. An oak that loses a limb is not a dead oak."
-- **Mags's page:** "Quercy. The trees were older than my mother and in a better mood. / I nodded at the first good price, for eight winters. / The unsolved bit: what did he know?"
+- **On the evening of the gale nobody jokes.** Dr Pip: "Nobody was out in it, and everybody is well, on two legs and on four. An oak that loses a limb is not a dead oak."
+- **Mags's page:** "Quercy. The trees were older than my mother and in a better mood. / I nodded at the first good price, for eight winters. / The unsolved bit: what did they know?"
 - **No accents are written out,** and no one is sly because they are French. The buyer is good at their work. The sheet's rule for names holds: the market has an invented one.
 
 ### Six animals of the place
@@ -672,10 +678,10 @@ Counts are sightings in the Lot that others confirmed on iNaturalist, all year a
 | **[Red squirrel](https://en.wikipedia.org/wiki/Red_squirrel)** | [17](https://www.inaturalist.org/observations?place_id=30200&quality_grade=research&taxon_name=Sciurus%20vulgaris), 2 | Down one trunk, up the next |
 | **[Roe deer](https://en.wikipedia.org/wiki/Roe_deer)** | [62](https://www.inaturalist.org/observations?place_id=30200&quality_grade=research&taxon_name=Capreolus%20capreolus), 8 | Keeps to the wood by day and comes into the open at dusk. Stands at the edge of the mist |
 | **[Robin](https://en.wikipedia.org/wiki/European_robin)** | [58](https://www.inaturalist.org/observations?place_id=30200&quality_grade=research&taxon_name=Erithacus%20rubecula), 19 | Sings in winter too, and comes close where somebody digs. Lands beside the hole that the dog has made |
-| **[Little owl](https://en.wikipedia.org/wiki/Little_owl)** | [7](https://www.inaturalist.org/observations?place_id=30200&quality_grade=research&taxon_name=Athene%20noctua), 1 | Often sits in the open by day, and nests in walls and old buildings. Sits on the stone hut and bobs |
-| **[Ocellated lizard](https://en.wikipedia.org/wiki/Ocellated_lizard)** | [44](https://www.inaturalist.org/observations?place_id=30200&quality_grade=research&taxon_name=Timon%20lepidus), 7 | The largest lizard in France, with blue spots, and shy. It [likes to lie on dry stone walls](https://www.cirkwi.com/fr/point-interet/3794603-faune-du-causse). Shown from spring to autumn only |
+| **[Little owl](https://en.wikipedia.org/wiki/Little_owl)** | [7](https://www.inaturalist.org/observations?place_id=30200&quality_grade=research&taxon_name=Athene%20noctua), 1 | Often sits in the open by day, and nests in walls and old buildings. Sits on the stone hut and stares back |
+| **[Ocellated lizard](https://en.wikipedia.org/wiki/Ocellated_lizard)** | [44](https://www.inaturalist.org/observations?place_id=30200&quality_grade=research&taxon_name=Timon%20lepidus), 7 | One of the largest of its family, 30 to 60 cm long, with blue spots. It [likes to lie on dry stone walls](https://www.cirkwi.com/fr/point-interet/3794603-faune-du-causse). Shown from spring to autumn only |
 
-The jay and the squirrel were chosen before. The deer and the owl can be used again at the finale. That the owl bobs is not verified.
+The jay and the squirrel were chosen before. The deer and the owl can be used again at the finale.
 
 ### The song
 
@@ -717,7 +723,7 @@ As in [the sheet](#6-quercy-france-inspired): guitar picking a slow mazurka, a f
 | `events.ts`, `cards.ts` | The three events, and a winter at Sterling's price. No card with a bore | Middle |
 | App and render | The market card in place of the box card, the forecast card, props, blocks after the gale, the evening page, the replay's market days | Middle |
 
-**The rope's price must not show before the choice,** not in a save that is shown, not in a label for a screen reader, and not by a sound. The day is drawn from the seed, the season and the number of the market day, and not by `roll(state)`. So a nod today changes nothing about next week.
+**The rope's price must not show before the choice,** not in a save that is shown, not in a label for a screen reader, and not by a sound. The day is drawn from the seed, the season and the number of the market day in that winter, and not by `roll(state)`. So a nod today changes nothing about next week. It must be the number in that winter and not in the whole run. Else one winter with fewer mornings changes every street after it.
 
 ### The numbers to build
 
@@ -802,10 +808,26 @@ const TIRES = { from: 16, year: [3, 2], most: 85 };
 9. Farm and pictures: the learner gains at most 7 points and the careful player at most 3. Measured 2 and none.
 10. Each forecast keeps its odds, give or take 3 in 100. No gale before year 3, and never two. Measured 50, 35 and 15 autumns, and a gale in 2, 12 and 42 of 100.
 11. The street and the offer keep the odds of the table under "The rope", give or take 3 in 100.
-12. What one chooses today changes no later street, offer or rope.
+12. **A rule:** what one chooses today changes no later street, offer or rope. Play the same seed with somebody who always nods, somebody who always waits and a learner with a coin, and compare each market day by its winter and its number. Measured over 1,000 seeds: 38,246 pairs, none different.
 13. Nobody loses a win by playing on.
 
-Number 12 was not measured and is a demand.
+**To play it again.** Orchard number *i* has the seed 977 × *i* + 5, plus 0, 5,000,011, 11,000,003, 17,000,003 or 23,000,003 for the five sets. The players are built on the careful one in `tests/balance/players.ts`:
+
+| Player | What they do |
+|---|---|
+| All | No lime at the start, no signing for the restaurant, no pipes, and they refuse the card with the bore |
+| Careful | Hires a dog and hunts well (`well: 0.7`), tests and tends as at the other places. Nods if there are many baskets, or some and a low offer. Else waits. Props from *wind about* on, if there is a labour and $800 |
+| Reads only the street | Nods if there are many baskets, else waits |
+| Learner | The street only. Hunts less well (`well: 0.5`), with Mudge (`way: 'mudge'`). Neither tests nor tends. Props at a gale warning only |
+| Learner who heeds the offer | The same, and from season 12 on nods as the careful one does |
+| Always nods, always waits, a coin | As careful in all else. The learner's versions never prop |
+| Does nothing | No hunts, no work |
+
+A coin is not a die: it nods if 7 × the season + the blocks hunted so far this winter + the seed is even. Sterling's winter is season 19. The omelette costs a labour in season 14 and brings one step of good name. The dice of a market day are made from the seed, then 9,001 + the season, then the number of the market day. The first number is thrown away, and the next ones are the baskets, the buyers, whether the offer is true, and the noise. The table was measured with the number in the whole run. With the number in that winter, as it should be built, the first set gives careful 92.3%, learner 65.5% and always nods 17.0%, against 92.0, 65.8 and 17.0.
+
+### The words
+
+They stand in [quercy.ts](../../src/story/quercy.ts), and nothing in the game asks for them yet. The village is called Saint-Patient. The French Wikipedia has no page of that name, and it has one for nearly every village, but that is no proof. In the dialogs above the file has the last word.
 
 ### The pictures it needs
 
