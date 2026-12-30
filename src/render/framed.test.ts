@@ -74,7 +74,7 @@ describe('the land where a fire can come', () => {
   /** All that is drawn, as this place waits and the game itself does not know its pictures yet. */
   const drawn = JSON.parse(readFileSync('design/art/frames.json', 'utf8')) as Readonly<Record<string, readonly number[]>>;
   /** Blocks 0 and 1 were struck in the second summer, and 1 has rested since. */
-  const burnt = (season = 6): GameState => { const state = newGame(5, undefined, 'manjimup'); state.season = season; state.danger = { outlook: null, ready: false, struck: { year: 1, outlook: 1, ready: false, blocks: [0, 1] } }; state.blocks.forEach((block, id) => { Object.assign(block, { tree: id % 2 === 0 ? 'hazel' : 'oak', planted: 0, barren: id === 0 ? 2 : 0 }); }); return state; };
+  const burnt = (season = 6): GameState => { const state = newGame(5, undefined, 'manjimup'); state.season = season; state.danger = { outlook: null, ready: false, struck: { year: 1, outlook: 1, ready: false, near: 12, blocks: [0, 1] } }; state.blocks.forEach((block, id) => { Object.assign(block, { tree: id % 2 === 0 ? 'hazel' : 'oak', planted: 0, barren: id === 0 ? 2 : 0 }); }); return state; };
   const at = (state: GameState, id: number): Block => { const block = state.blocks[id]; if (block === undefined) throw new Error('no block'); return block; };
   it('is scorched where nothing is borne, green in old ash after that, and untouched next to it', () => { const state = burnt(); expect([0, 1, 2].map((id) => coverOf(state, at(state, id)))).toEqual(['tile-scorched', 'tile-after', null]); });
   it('keeps the ash to the end of the run, but not where the trees were cleared or are new', () => {
