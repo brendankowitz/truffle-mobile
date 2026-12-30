@@ -9,7 +9,7 @@ import frames from '../../design/art/frames.json';
 export const FRAMES = frames as unknown as Readonly<Record<string, readonly [number, number, number, number]>>;
 
 /** Pixels in a picture for one on the board, and the point that stands on the board's own. */
-interface Kind { readonly fine: number; readonly x: number; readonly y: number }
+export interface Kind { readonly fine: number; readonly x: number; readonly y: number }
 const LAND: Kind = { fine: 2, x: 250, y: 236 }, TILE: Kind = { fine: 3, x: 46, y: 30 }, TREE: Kind = { fine: 3, x: 52, y: 82 }, HUNT: Kind = { fine: 3, x: 75, y: 150 }, POND: Kind = { fine: 3, x: 46, y: 32 };
 export function kindOf(name: string): Kind {
   if (/^(land|fence|irrigation)/.test(name)) return LAND;

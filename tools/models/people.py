@@ -91,6 +91,7 @@ def _ring(r, t, loc, col, flat=False):
 WHO = {'ferris': (ferris, '#cdbfd8', -.52), 'pip': (pip, '#c7d3a4', .42), 'okafor': (okafor, '#e6c79a', -.40), 'trevor': (trevor, '#b9cdd0', .42), 'sterling': (sterling, '#dfb9a6', -.42)}
 FRAMES = {'look': {}, 'blink': {'eyes': 'closed'}, 'talk': {'mouth': 'open'}}
 MORE = {'glance': {'gaze': (-.058, .026)}, 'smile': {'mouth': 'smile'}, 'talk2': {'mouth': 'wide'}}   # printed by idle.py, which keeps only what moves
+UP = {'up': {'gaze': (-.006, .040)}}   # over the land, at whatever the wind brings
 def bake(out, name, frames=FRAMES):
     make, back, turn = WHO[name]
     for frame, k in frames.items():
@@ -105,4 +106,6 @@ def press_wobble(n):
     import press; return press._wobble(n, n, 40, 8)
 
 if __name__ == '__main__':
-    for name in sys.argv[2:]: bake(sys.argv[1], name)
+    for name in sys.argv[2:]:
+        who, _, up = name.partition(':'); bake(sys.argv[1], who, UP if up else FRAMES)
+        if up: os.replace(f'{sys.argv[1]}/face-{who}-up.png', f'{sys.argv[1]}/cabbage-face-{who}-up.png')   # only the island shows it

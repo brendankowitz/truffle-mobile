@@ -3,6 +3,7 @@ import { COMPANIONS } from '@game/content';
 import { earned } from '@game/money';
 import { BAY } from './bay';
 import { CANTERBURY } from './canterbury';
+import { evening, type IslandPlayer } from './island';
 import { CAREFUL, NO_WATER, play, raises, type Habits } from './players';
 const N = 120;
 const mean = (of: readonly number[]): number => of.reduce((a, b) => a + b, 0) / Math.max(1, of.length);
@@ -31,5 +32,11 @@ it.skipIf(!process.env['REPORT'])('reports on North Canterbury', () => {
   for (const [name, habits] of Object.entries(CANTERBURY)) {
     const runs = Array.from({ length: 5 * N }, (_, i) => play(i * 977 + 5, habits, undefined, 'canterbury')), money = mean(runs.map(({ state }) => state.cash - state.loan - state.owed));
     console.log(name.padEnd(16), `won ${Math.round(100 * runs.filter(({ state }) => state.won).length / runs.length)}% y${mean(runs.flatMap(({ wonIn }) => (wonIn === null ? [] : [wonIn]))).toFixed(1)}  lifeline ${Math.round(100 * runs.filter(({ lifelineIn }) => lifelineIn !== null).length / runs.length)}%  fallow ${Math.round(100 * runs.filter(({ state }) => state.ending === 'fallow').length / runs.length)}%  first lifeline y${Math.min(...runs.flatMap(({ lifelineIn }) => lifelineIn ?? []))}  first fallow y${Math.min(...runs.flatMap(({ state }) => (state.ending === 'fallow' ? [state.years.length - 1] : [])))}  money ${Math.round(money / 100) / 10}  kg ${Array.from({ length: 7 }, (_, y) => mean(runs.map(({ state }) => state.years[y + 4]?.kg ?? 0)).toFixed(1)).join(' ')}`);
+  }
+}, 300_000);
+it.skipIf(!process.env['REPORT'])('reports on the island that smells of cabbage', () => {
+  for (const who of ['guesses', 'hasty', 'rings', 'learns', 'wind', 'careful', 'exact'] as const satisfies readonly IslandPlayer[]) {
+    const all = Array.from({ length: who === 'exact' ? 1_000 : 10_000 }, (_, i) => evening(who, i * 7919 + 3)), part = (of: (one: (typeof all)[number]) => boolean): string => `${((100 * all.filter(of).length) / all.length).toFixed(1)}%`;
+    console.log(who.padEnd(8), `you ${mean(all.map(({ you }) => you)).toFixed(1)} Ferris ${mean(all.map(({ ferris }) => ferris)).toFixed(1)}  won ${part(({ by }) => by === 'you')} level ${part(({ by }) => by === 'level')} lost ${part(({ by }) => by === 'ferris')}  all nine ${part(({ you }) => you === 9)}`);
   }
 }, 300_000);

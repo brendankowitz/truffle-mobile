@@ -1,19 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { newDog } from '@game/cards';
 import { isWhole } from '@game/check';
-import { COMPANION_NAMES, COMPANIONS, PLACES, lastSeasonOf, PLACE_IDS, type PlaceId } from '@game/content';
+import { BLOCKS, COMPANION_NAMES, COMPANIONS, PLACES, lastSeasonOf, PLACE_IDS, type PlaceId } from '@game/content';
 import { yieldOf } from '@game/ground';
 import { newGame, type Carry } from '@game/newGame';
 import { NO_FARM } from '@game/farm';
 import { NO_WISHES } from '@game/wishes';
+import { buriedIn, canDig, dig, goOn, isDone, lift, newEvening, NOWHERE, seen } from '@game/island';
 import { NO_VISITS, visits } from '@game/photo';
 import type { Block, GameState, Phase } from '@game/state';
 import { apply } from '@game/step';
+import { isRun } from '@game/saved';
 import { randomRun } from '@game/testing';
 import save1 from './__fixtures__/save-1.json?raw';
 import save2 from './__fixtures__/save-2.json?raw';
 import save3 from './__fixtures__/save-3.json?raw';
-import { isOpen, isPainted, newProfile, openRun, parseProfile, runOf, withFeats, withPhotos, withRun, withStars, type Profile } from './profile';
+import { isOpen, isPainted, newProfile, openRun, parseProfile, runOf, withFeats, withPhotos, withPuffin, withRun, withStars, type Profile } from './profile';
 
 const carry: Carry = { cash: 4_000, reputation: 1, mudge: true };
 const kept: Profile = { ...newProfile(), settings: { sound: false, music: false, voices: true, patient: true, large: true, calm: true }, pages: ['brule'], unread: ['brule'], note: 'Lime first.', orchards: 3, bestKg: 12, wins: 1, feats: { gisborne: { bestKg: 12, wins: 1 } }, carry };
@@ -169,7 +171,7 @@ describe('the version of a save', () => {
   // Written by the release that knew only Mudge.
   const old = JSON.parse(save1) as Omit<Profile, 'version'> & { version: number; run: GameState };
   /** What each save before version 4 is read as, with this run. */
-  const read = (save: typeof old, run: object | null): object => { const { run: before, ...rest } = save; expect(before).toBeTypeOf('object'); return { ...rest, version: 10, painted: false, daily: null, stars: {}, photos: {}, place: 'gisborne', runs: run === null ? {} : { gisborne: { wild: NO_VISITS(), farm: NO_FARM(), ...NO_STORIES, wishes: NO_WISHES(), ...run, ...named(run), place: 'gisborne', water: null } }, feats: { gisborne: { bestKg: rest.bestKg, wins: rest.wins } } }; };
+  const read = (save: typeof old, run: object | null): object => { const { run: before, ...rest } = save; expect(before).toBeTypeOf('object'); return { ...rest, version: 11, painted: false, daily: null, island: NOWHERE, stars: {}, photos: {}, place: 'gisborne', runs: run === null ? {} : { gisborne: { wild: NO_VISITS(), farm: NO_FARM(), ...NO_STORIES, wishes: NO_WISHES(), ...run, ...named(run), place: 'gisborne', water: null } }, feats: { gisborne: { bestKg: rest.bestKg, wins: rest.wins } } }; };
 
   it('takes over a version 1 save unchanged, but for the borrowing and the harm of sour ground that it did not keep', () => {
     expect(old.version).toBe(1);
@@ -388,7 +390,7 @@ describe('the version of a save', () => {
       apply(state, command);
       if (state.phase === 'over') return;
       const text = JSON.stringify(withRun(profile, state));
-      expect(JSON.parse(text)).toHaveProperty('version', 10);
+      expect(JSON.parse(text)).toHaveProperty('version', 11);
       expect(openRun(parseProfile(text).profile)).toStrictEqual(state);
       saves += 1;
     }, first);
@@ -434,7 +436,36 @@ describe('the version of a save', () => {
     }
   });
   it('leaves a save of a later version alone', () => {
-    expect(parseProfile(JSON.stringify({ ...kept, version: 11 }))).toStrictEqual({ writable: false, profile: newProfile() });
+    expect(parseProfile(JSON.stringify({ ...kept, version: 12 }))).toStrictEqual({ writable: false, profile: newProfile() });
+  });
+});
+
+describe('an evening away from the orchards', () => {
+  const round = (island: unknown): unknown => parseProfile(JSON.stringify({ ...newProfile(), island })).profile.island, been = { best: 8, evenings: 3 };
+  /** Evenings of many lengths, some of them left while a truffle was being lifted. */
+  const evenings = Array.from({ length: 300 }, (_, seed) => { let now = newEvening(seed); for (let step = 0; step < seed % 40 && !isDone(now); step += 1) { const { over, lifting } = seen(now); now = over ? goOn(now) : lifting !== null ? lift(now, step % 3 === 0) : dig(now, Array.from({ length: BLOCKS }, (_, i) => (i * 7 + seed) % BLOCKS).find((at) => canDig(now, at)) ?? 0); } return now; });
+  it('goes on as it was left, at any dig, also in the middle of a lift', () => {
+    expect(evenings.some((one) => seen(one).lifting !== null)).toBe(true); expect(evenings.some(isDone)).toBe(true);
+    for (const evening of evenings) expect(round({ evening, ...been })).toStrictEqual({ evening, ...been });
+  });
+  it('is dropped alone where it could not have gone like that', () => {
+    const one = evenings.find((evening) => evening.digs.length === 2 && (evening.digs[0] ?? []).some(({ torn }) => torn === true) && (evening.digs[1]?.length ?? 0) > 1); if (one === undefined) expect.fail('no such evening');
+    const first = [...one.digs[0] ?? []], second = [...one.digs[1] ?? []], found = first.findIndex(({ torn }) => torn === true), empty = first.findIndex(({ at }) => !buriedIn(one.seed, 0).some((lies) => lies.at === at)), his = seen(one, 0).holes.find(({ by }) => by === 'ferris')?.at ?? -1, change = (i: number, by: object): object[] => first.map((dug, n) => (n === i ? { ...dug, ...by } : dug));
+    expect([found, empty, his].every((i) => i >= 0)).toBe(true);
+    const bad: unknown[] = [{ ...one, seed: -1 }, { ...one, seed: 0.5 }, { ...one, digs: [] }, { ...one, digs: 3 }, { ...one, digs: [first, 3] }, { ...one, digs: [change(found, { torn: null }), second] }, { ...one, digs: [change(empty, { torn: true }), second] }, { ...one, digs: [change(empty, { torn: null }), second] }, { ...one, digs: [change(0, { torn: 'no' }), second] }, { ...one, digs: [change(0, { at: 20 }), second] }, { ...one, digs: [change(0, { at: '1' }), second] }, { ...one, digs: [[...first, first[0]], second] }, { ...one, digs: [[...first.slice(0, 1), { at: his, torn: false }], []] }, { ...one, digs: [first.slice(0, 1), second] }, { ...one, digs: [first, [], second] }, { ...one, digs: [[first[empty], first[empty]]] }, null, 'x', {}];
+    for (const evening of bad) expect(round({ evening, ...been }), JSON.stringify(evening)).toStrictEqual({ evening: null, ...been });
+    const run = newGame(3), { profile } = parseProfile(JSON.stringify({ ...withRun(newProfile(), run), island: { evening: bad[0], ...been } })); expect(openRun(profile)).toEqual(run);
+  });
+  it('was never there in an older save, and no number is kept that no evening leads to', () => {
+    const { island, ...older } = newProfile(); expect(island).toEqual(NOWHERE); expect(parseProfile(JSON.stringify({ ...older, version: 10 })).profile).toStrictEqual(newProfile());
+    for (const [best, times, kept] of [[10, 3, [0, 3]], [9, 1, [9, 1]], [4, 0, [0, 0]], [-1, 2, [0, 2]], [3, 1.5, [0, 0]]] as const) expect(round({ evening: null, best, evenings: times })).toEqual({ evening: null, best: kept[0], evenings: kept[1] });
+    for (const none of [3, null, []]) expect(round(none)).toEqual(NOWHERE);
+  });
+  it('keeps the best picture of the bird there, which is of no orchard', () => {
+    const photo = { marks: 2, seed: 5, at: 1, close: false, place: null } as const, had = withPuffin(newProfile(), photo); expect(had.photos).toEqual({ puffin: photo }); expect(parseProfile(JSON.stringify(had)).profile).toStrictEqual(had);
+    expect(withPuffin(had, { ...photo, seed: 6 })).toBe(had); expect(withPuffin(had, { ...photo, marks: 3 }).photos.puffin?.marks).toBe(3);
+    for (const photos of [{ puffin: { ...photo, place: 'gisborne' } }, { tui: photo }, { puffin: { ...photo, marks: 5 } }]) expect(parseProfile(JSON.stringify({ ...newProfile(), photos })).profile.photos).toEqual({});
+    expect(isRun({ ...newGame(3), wild: { ...NO_VISITS(), photos: { puffin: photo } } })).toBe(false);
   });
 });
 

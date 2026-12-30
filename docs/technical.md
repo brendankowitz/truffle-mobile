@@ -129,6 +129,8 @@ Three checks guard the first layer. ESLint refuses imports from every other laye
 | `src/app/alive.ts`, `life.ts` | Portraits that move, see "The portraits" |
 | `src/app/slips.ts`, `pull.ts` | What counts as a tap, and as a gentle pull |
 | `src/render/Stage.ts` | The one canvas |
+| `src/render/signs.ts` | Flies and the outline of a patch, for the orchard and the island |
+| `src/render/apart.ts` | The way to what nobody can come to yet. See "The island that smells of cabbage" |
 | `src/render/Orchard.ts`, `Morning.ts` | The two pictures it shows: the orchard, and the hunt |
 | `src/render/life.ts` | What moves over the orchard by itself, see "The living orchard" |
 | `src/render/art.ts`, `shelf.ts` | Which pictures are loaded, and when they go again |
@@ -318,7 +320,7 @@ Fifteen small things that somebody would like. The rules are in `src/game/wishes
 
 - **Two at the start, two at the most.** Each spring brings one if there is room. Each comes once in a run, and the two are of different people where that can be.
 - **None has an end date, and none fails.** One that cannot be done any more makes way for another as the next season opens. That brings no word and costs nothing. It is not asked for again in that run (`gone`).
-- **Asked for only where it can be done,** and not when the orchard shows that it is done already. Ms Okafor asks for a year without a new loan only while there is a loan, but whoever then pays all of it back gets her thanks too. Honey needs hives, a truffle needs a first winter with fruit, and play needs a companion.
+- **Asked for only where it can be done,** and not when the orchard shows that it is done already. Ms Okafor asks for a year without a new loan only while there is a loan, but whoever then pays all of it back gets her thanks too. Honey needs hives, a truffle needs a first winter with fruit, and play needs a companion. Wishes for truffle also make way where no trees, or too few, can bear by the last winter. That goes by the first crop there can be (`canBear`): hazel at 4 years, oak at 6. Only their age is looked at, as the sheet must not tell what is hidden.
 - **North Canterbury differs in two.** A year without a new loan always brings reputation there, as the outlook for the summer is told to everybody. And Mags asks for a test after lime only once some has been put on, as nobody has to lime there.
 - **Counted from what the run holds,** such as the tests of this year and the hunts of this winter, also on a block that was cleared after them. What Gaston ate is no hunt. Only what leaves no trace is counted in the wish itself (`count`): a picture, a fine truffle, the lime of a season, and the seasons of work and of play. A test after lime is counted there too, as only the player's own counts, and not one that Dr Pip gives as thanks.
 - **They go by what the player can know.** A test changes everything hidden, and the same wishes come.
@@ -459,9 +461,40 @@ Three simple players hunted the first 1,000 days, in `tests/balance/daily.ts`:
 
 Reading the dog is worth 7 to 14 points on average in the same rows. How the field is walked is worth more than that. These are scripts, and how a person fares is not measured.
 
+### The island that smells of cabbage
+
+`src/game/island.ts` holds the rules of one evening: three fields, three truffles in each, six digs for you and six for Ferris. No orchard has a part in it, and nobody can go there yet. The plan is in `docs/plans/orchards.md`. Its words wait in `src/story/island.ts`, and `island.test.ts` beside them holds what they say of the signs against the rules.
+
+`src/render/Island.ts` is the picture of it, and draws only what `seen` tells. It is no `Orchard`: it has its own pictures, and `Stage` puts it over the orchard as it does a hunt. Only the flies, the steam and the breath of whoever lies beside the pot move. Where nothing may move, every clue is still there.
+
+**The game that is published has nothing of it** that a player could come upon: no picture, no sound and no word that is shown. `ISLAND=yes npm run dev`, or `build`, puts it in, by changing `src/render/apart.ts` on its way into the page. `tests/lint/apart.test.ts` builds the game both ways and searches it. The names of fields are not searched for, as a save may hold an evening before anybody can have one. When the island gets words of its own, that test has to look for them too.
+
+**The save knows it already** (`island` in the profile): the evening that is on, the most truffles of one evening, and how many were played. So the rules of the island are in the script that is published, and no word or picture of it is. No screen begins an evening there yet.
+
+- **An evening from a save is played over by the rules** (`eveningOf` in `profile.ts`). One that could not have gone like that is dropped alone: the best, the count, and every orchard stay.
+- **The puffin is a picture of no orchard** (`takenAway` in `photo.ts`). It is kept with the others as `puffin`, with `place: null` and no side of the land. No run holds it and no paper pays for it. The best one stays (`withPuffin`).
+- **An evening is a seed and the player's digs,** each with whether its truffle tore. That is null until the truffle is out, and before that Ferris has no turn, nobody can dig or go on, and nothing is over or told. So whoever leaves while it is being lifted has to lift it again. The fields, the signs and Ferris's digs all follow from that. So nothing changes by leaving and coming back, and a dig that is saved before Ferris's turn is shown has his turn in it.
+- **What is drawn or said comes from `seen`.** It holds the signs and the holes, and never where a truffle lies. `answerOf` tells that once the field is over.
+- **A ring stays in the grass when its truffle is out,** and the flies leave with theirs. If both left, the puffins would hardly add anything.
+- **A torn truffle counts,** and gives a level evening to Ferris. It turns no other.
+- **Ferris digs at random,** in any patch without a hole. If he went by the rings, he would beat nearly everybody who is new to it and still almost nobody who reads the signs.
+- **One evening is pinned** in `island.test.ts`. If its figures change, evenings that were saved have to begin again.
+
+These players went there 10,000 times, in `tests/balance/island.ts`, and tore nothing. The last one went 1,000 times:
+
+| Player | Finds, of 9 | Ferris | Won | Level | Lost | All nine |
+|---|---|---|---|---|---|---|
+| Digs anywhere | 2.7 | 2.7 | 41% | 18% | 42% | 0% |
+| Digs in the ring itself, or under the flies | 3.6 | 2.4 | 62% | 15% | 23% | 0% |
+| Knows what a ring says, and forgets the wind | 5.6 | 1.9 | 92% | 4% | 4% | 1% |
+| Hasty on the first field, then reads rings and wind | 6.3 | 1.4 | 98% | 1% | 1% | 2% |
+| Reads rings and wind, and never looks at the puffins | 7.7 | 0.9 | 99.9% | 0.1% | 0% | 22% |
+| Reads all three signs, by rule of thumb | 8.1 | 0.7 | 100% | 0% | 0% | 36% |
+| Works out every way in which they may lie | 8.4 | 0.6 | 100% | 0% | 0% | 52% |
+
 ### Versions
 
-Saves are written as version 10. Version 1 is what the first release wrote, version 2 came with the companions, version 3 with a winter that goes block by block, version 4 with places, version 5 with the Bay of Plenty, version 6 with the stars and the wild animals, version 7 with the small farm, version 8 with the smaller events, version 9 with water that is bought, the hunt of a day and a sign that is painted once, and version 10 with the wishes and a companion's own name. Each older version has a step of its own in `profile.ts`, and `runOf` takes them in turn: 1 to 2, 2 to 3, 3 to 4, 4 or 5 to 6, 6 to 7, 7 to 8, 8 to 9, then 9 to 10. Version 5 changes nothing in an older save. It only keeps an older release from dropping a run at a place that it does not know.
+Saves are written as version 11. Version 1 is what the first release wrote, version 2 came with the companions, version 3 with a winter that goes block by block, version 4 with places, version 5 with the Bay of Plenty, version 6 with the stars and the wild animals, version 7 with the small farm, version 8 with the smaller events, version 9 with water that is bought, the hunt of a day and a sign that is painted once, version 10 with the wishes and a companion's own name, and version 11 with an evening away from the orchards. Each older version has a step of its own in `profile.ts`, and `runOf` takes them in turn: 1 to 2, 2 to 3, 3 to 4, 4 or 5 to 6, 6 to 7, 7 to 8, 8 to 9, then 9 to 10. Version 11 changes nothing in a run, so it has no step there. Version 5 changes nothing in an older save. It only keeps an older release from dropping a run at a place that it does not know.
 
 From version 1, `fromFirst` adds:
 
@@ -523,6 +556,12 @@ From version 9, `fromNinth` adds, in the run:
 |---|---|
 | `wishes` | None open, none granted and none that made way. The first comes with the next spring |
 | `dog.called`, where there is a companion | The name to start with. So a dachshund that was only called that is Waldi now, until somebody renames it |
+
+From version 10, `parseProfile` adds:
+
+| Field | What it gets |
+|---|---|
+| `island`, in the profile | Nobody was there: no evening, no best, none played |
 
 **A save from a newer version is never written over**, and the game offers no way to clear it. The title says what to do.
 
@@ -636,9 +675,9 @@ The pictures are modelled in Python, rendered with Blender and printed like a li
 
 **The animals** are rendered at 16 headings with the light held still. Turning a finished picture would turn its shadows too. The ears of a dog are set anew for each heading, and the bake stops when one of the two cannot be seen, because a dog with one ear looks like a mistake. The piglet has a body and ears of its own, and is not measured this way. Mudge's chest is brown in the hunt and cream in the portrait, and the dachshund's collar is left out where the jaw hides it.
 
-**Packing.** `pack.py` cuts the empty margins off land, trees, tiles and roots, because they cost memory on the graphics chip, and notes what it cut in `design/art/frames.json`. `src/render/art.ts` uses that to put each picture in its place. The 361 pictures in `design/art` are 10.3 MB. When each is loaded is under "Memory".
+**Packing.** `pack.py` cuts the empty margins off land, trees, tiles and roots, because they cost memory on the graphics chip, and notes what it cut in `design/art/frames.json`. `src/render/art.ts` uses that to put each picture in its place. The 373 pictures in `design/art` are 10.4 MB. When each is loaded is under "Memory".
 
-**What is drawn for later stays out of the build.** 76 pictures in `design/art`, 1.6 MB, and one card wait for places that nobody can come to yet. `src/render/urls.ts` leaves out their files, and `UNOPENED` in `vite.config.ts` their names in `frames.json`. The service worker fetches the whole build, so each of them would be fetched by every phone for nothing. `src/render/urls.test.ts` holds the two lists together, and looks for the names of such places in the source of the game. A name goes from both with the change that shows it.
+**What is drawn for later stays out of the build.** 88 pictures in `design/art`, 1.7 MB, and one card wait for places that nobody can come to yet. `src/render/urls.ts` leaves out their files, and `UNOPENED` in `vite.config.ts` their names in `frames.json`. The service worker fetches the whole build, so each of them would be fetched by every phone for nothing. `src/render/urls.test.ts` holds the two lists together, and looks for the names of such places in the source of the game. A name goes from both with the change that shows it.
 
 To bake them again:
 

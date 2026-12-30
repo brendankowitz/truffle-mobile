@@ -1,9 +1,9 @@
 /** What people would like, two of them at a time. None has an end date, none fails, and one that can no longer be done makes way for another. All go by what the player can know. */
 import { foretell } from './cards';
-import { GROUND, lastSeasonOf, PLACES, seasonOf, TREES, WISH, yearOf, type WishId } from './content';
+import { GROUND, lastSeasonOf, PLACES, seasonOf, WISH, yearOf, type WishId } from './content';
 import { befriend, NATURE } from './dog';
 import { has } from './farm';
-import { ageOf, expectedPh, readPh } from './ground';
+import { ageOf, canBear, expectedPh, readPh } from './ground';
 import { createRng, mixSeed } from './rng';
 import { book, type Block, type GameState, type Tale, type Way, type Wish, type Wishes } from './state';
 
@@ -33,7 +33,7 @@ const isLost = ({ known: { roots, rival } }: Block): boolean => roots !== null &
 function bearers(state: GameState): number {
   const last = lastSeasonOf(state.place), now = state.season === last, soon = state.season + (seasonOf(state.season) === 'summer' ? 1 : 0);
   // Ferris names a block in every winter in which there is something to find.
-  return now && state.ferris === null ? 0 : state.blocks.filter(({ id, tree, planted }) => ageOf({ planted: planted ?? soon }, last) >= TREES[tree ?? 'hazel'].first && !(now && state.hunted.includes(id))).length;
+  return now && state.ferris === null ? 0 : state.blocks.filter(({ id, tree, planted }) => canBear(tree ?? 'hazel', ageOf({ planted: planted ?? soon }, last)) && !(now && state.hunted.includes(id))).length;
 }
 /** Whether that is still to be had from so many blocks. Every winter before the last one may do as well, and no trees are older in it. */
 const bears = (many: number) => (state: GameState): boolean => bore(state) && bearers(state) >= many;

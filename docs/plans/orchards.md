@@ -580,7 +580,7 @@ Three simple players hunted the first 1,000 days, in `tests/balance/daily.ts`. H
 
 1. One evening on a made-up island where everything smells of truffle, because somebody is boiling cabbage. About ten minutes, no money, nothing to lose.
 2. No nose helps there. Your companion shrugs and lies down by the pot. Ferris is delighted, and digs beside you.
-3. So you read the ground instead: bare rings, flies that the wind has blown along, and four puffins that all look to where the most truffle lies.
+3. So you read the ground instead: bare rings, flies that the wind has blown along, and three puffins that all look to where the most truffle lies.
 4. It is a small puzzle, not a walk with a dog. Three fields, three truffles in each, and each field adds one thing to think about.
 5. Whoever digs up more, you or Ferris, has won the evening. If it is level, a truffle that you tore decides it for him. Either way you keep a page of Mags's notebook and a picture of a puffin, and every visit has new fields.
 
@@ -630,7 +630,7 @@ Three simple players hunted the first 1,000 days, in `tests/balance/daily.ts`. H
 |---|---|---|
 | **A bare ring** | A truffle is, or was, in that patch or in one that shares an edge with it. The ring stays in the grass when its truffle has been dug | Field 1 |
 | **Flies** | The wind carried them one patch along, the way the steam goes: up and to the right. So their truffle is one patch down and to the left. At the far edge they are blown out over the sea, and nobody sees them. When their truffle is dug they leave with it | Field 1 |
-| **The puffins** | All four look to the side of the field that has the most truffles still in the ground: left, right, or straight ahead for the middle. If no side has the most, they look straight ahead. They look anew after every dig. **A line at the top says it as well:** "The puffins look left", "right" or "straight ahead" | Field 2 |
+| **The puffins** | All three look to the side of the field that has the most truffles still in the ground: left, right, or straight ahead for the middle. If no side has the most, they look straight ahead. They look anew after every dig. **A line at the top says it as well:** "The puffins look left", "right" or "straight ahead" | Field 2 |
 | **A gust** | The steam lies flatter and reaches farther. Flies are now one patch along or two | Field 3 |
 
 - **Each truffle has one ring and one swarm.** Two can share one, which happens to the rings in one field of eight. So at the start there are never more signs than truffles, but there can be fewer. Later a ring can be left over from a truffle that is gone.
@@ -709,7 +709,7 @@ The place says at once that none of it is true. First drafts:
 
 **In the evening:** the same tune without the guitar's upper line, slower, so that it does not press anybody who is thinking. If only one piece is made, it is the title.
 
-**Sounds:** a spade in wet turf, a hollow knock for a cabbage, wind, and perhaps a puffin's call, once, when all four turn their heads. What that sounds like has not been looked up, and it needs a recording with a free licence.
+**Sounds:** a spade in wet turf, a hollow knock for a cabbage, wind, and perhaps a puffin's call, once, when all three turn their heads. What that sounds like has not been looked up, and it needs a recording with a free licence.
 
 ### What it changes in the code
 

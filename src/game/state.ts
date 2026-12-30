@@ -98,6 +98,8 @@ export type Ending = 'won' | 'short' | 'fallow';
 
 /** The best picture of a kind: how many things are in it, and all it takes to draw it again. */
 export interface Photo { readonly marks: number; readonly seed: number; readonly at: number; readonly close: boolean; /** Where it was taken, for what lies behind the animal. */ readonly place: PlaceId }
+/** One that was taken at none of the orchards. */
+export interface FarPhoto extends Omit<Photo, 'place'> { readonly place: null }
 /** The wild animals. */
 export interface Wild {
   /** The one that is here this season, and what its moments come from. */
@@ -225,7 +227,9 @@ const third = one(0, 1, 2), water = shape<Water>({
   outlook: third, dry: count, bid: orNull(shape<NonNullable<Water['bid']>>({ lots: count, offer: third, won: flag })), lots: count, tanker: flag, pond: flag, full: flag, watered: list(count), straw: list(count),
   summers: list(shape<Summer>({ year: count, outlook: third, low: flag, offer: orNull(third), asked: count, lots: count, tanker: flag, pond: flag, dry: flag, watered: count, straw: count, thirsty: count })),
 });
-export const isPhoto: Check = shape<Photo>({ marks: upTo(4), seed: count, at: upTo(PHOTO.moments - 1), close: flag, place: keysOf(PLACES) });
+const picture = { marks: upTo(4), seed: count, at: upTo(PHOTO.moments - 1), close: flag };
+export const isPhoto: Check = shape<Photo>({ ...picture, place: keysOf(PLACES) });
+export const isFarPhoto: Check = shape<FarPhoto>({ ...picture, place: (value) => value === null });
 const wild = shape<Wild>({ visit: orNull(shape<NonNullable<Wild['visit']>>({ kind: one(...KINDS), seed: count })), last: orNull(count), empty: count, photos: (value) => isRecord(value) && Object.entries(value).every(([kind, photo]) => one(...KINDS)(kind) && isPhoto(photo)) });
 const farm = shape<Farm>({
   places: (value) => list(orNull(shape<NonNullable<Farm['places'][number]>>({ what: one(...THINGS), since: count })))(value) && (value as unknown[]).length === FARM.places && THINGS.every((what) => (value as Farm['places']).filter((place) => place?.what === what).length < 2),
