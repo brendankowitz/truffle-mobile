@@ -1,6 +1,6 @@
 /** An evening on the island as it is played: what is on the screen, whose turn it is, and what is put away. The rules are in `src/game/island.ts`, and what is drawn or said comes from `seen`. */
 import { gradeOf, raise, type Lift } from '@game/hunt';
-import { answerOf, basketsOf, canDig, dig, fieldOf, goOn, isDone, ISLAND, lift, newEvening, putAway, seen, type Evening as Played, type Hole, type Island, type Seen } from '@game/island';
+import { answerOf, basketsOf, canDig, dig, fieldOf, goOn, isDone, ISLAND, lift, newEvening, putAway, seen, spokenOf, type Evening as Played, type Hole, type Island, type Seen } from '@game/island';
 import type { Stage } from '@render/Stage';
 import type { DogName } from '@render/art';
 import type { CueName } from '../audio/cues';
@@ -129,6 +129,7 @@ export class Evening {
   }
   draw(seconds: number): void {
     const now = this.seen, { evening } = this; if (now === null || evening === null) return;
-    this.lent.stage.drawEvening({ seen: now, gust: (ISLAND.wind[fieldOf(evening)]?.length ?? 1) > 1, answer: now.over ? answerOf(evening) : null, chosen: this.chosen, focused: this.focused }, seconds);
+    const field = fieldOf(evening), { chosen } = this;
+    this.lent.stage.drawEvening({ seen: now, gust: (ISLAND.wind[field]?.length ?? 1) > 1, answer: now.over ? answerOf(evening) : null, chosen, spoken: chosen === null ? [] : spokenOf(now, chosen, field), focused: this.focused }, seconds);
   }
 }

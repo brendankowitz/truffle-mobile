@@ -76,6 +76,10 @@ export function seen(evening: Evening, field = fieldOf(evening), short = false):
   const { holes, left, lifting, over } = standOf(evening, field, short);
   return { holes, rings: each(buriedIn(evening.seed, field).map(({ ring }) => ring)), flies: each(left.map(({ flies }) => flies)), puffins: field >= ISLAND.puffins ? lookOf(left) : null, left: left.length, lifting, over };
 }
+/** The patches that the signs on this one speak of: for a ring its own and those that share an edge, and for flies those that the wind can have brought them from. It goes by the signs alone, so it knows no more than whoever reads them. */
+export function spokenOf({ rings, flies }: Pick<Seen, 'rings' | 'flies'>, at: number, field: number): readonly number[] {
+  return each([...(rings.includes(at) ? around(at) : []), ...(flies.includes(at) ? (ISLAND.wind[field] ?? []).map((by) => at + by * ACROSS).filter((from) => from < BLOCKS) : [])]);
+}
 /** Where everything lay and what spoke for it, once the field is over. Null before that. */
 export const answerOf = (evening: Evening, field = fieldOf(evening)): readonly Buried[] | null => (standOf(evening, field).over ? buriedIn(evening.seed, field) : null);
 

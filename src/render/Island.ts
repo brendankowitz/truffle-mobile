@@ -27,13 +27,17 @@ export interface Sight {
   /** Where everything lay, once the field is over. */
   readonly answer: readonly Buried[] | null;
   readonly chosen: number | null;
+  /** The patches that the signs on the chosen one speak of. */
+  readonly spoken: readonly number[];
   /** The patch that the keys are on. */
   readonly focused: number | null;
 }
-interface Patch { readonly plant: Sprite; readonly ring: Sprite; readonly bare: Graphics; readonly haze: Graphics; readonly flies: Container; readonly found: Graphics; readonly mark: Graphics }
+interface Patch { readonly plant: Sprite; readonly spoken: Graphics; readonly ring: Sprite; readonly bare: Graphics; readonly haze: Graphics; readonly flies: Container; readonly found: Graphics; readonly mark: Graphics }
 
 /** The ring goes round all five cabbages of a patch, on the turf between them and those next door. */
 const RING = { w: HALF.w * 0.8, h: HALF.h * 0.8, wide: 1.12 } as const, STRAW = 0xf0c886;
+/** What a sign speaks of: a light on the turf with a thin edge, quieter than the frame of the patch that is chosen. */
+const light = (): Graphics => { const w = HALF.w - 4, h = HALF.h - 2.5; return new Graphics().poly([0, -h, w, 0, 0, h, -w, 0]).fill({ color: PAPER, alpha: 0.34 }).stroke({ color: PAPER, width: 1.6, alpha: 0.95 }); };
 /** A paler haze under the flies than in an orchard, as here they often stand over the brown of a ring. */
 const mist = (): Graphics => { const one = new Graphics(); for (const part of [1.3, 1.15, 1, 0.85, 0.7]) one.ellipse(0, 0, CLOUD.w * part, CLOUD.h * part).fill({ color: PAPER, alpha: 0.13 }); return one; };
 /** How high above the middle of the field the steam reaches. */
@@ -65,21 +69,21 @@ export class Island {
 
   private constructor(textures: ReadonlyMap<string, Texture>, who: DogName) {
     this.#textures = textures;
-    const sea = new Sprite(this.#texture('hills')), [left = 0, top = 0] = frameOf('hills'), tiles = new Container(), floor = new Container(), plants = new Container(), hazes = new Container(), marks = new Container(), clouds = new Container(), newSwarm = swarms();
+    const sea = new Sprite(this.#texture('hills')), [left = 0, top = 0] = frameOf('hills'), tiles = new Container(), lights = new Container(), floor = new Container(), plants = new Container(), hazes = new Container(), marks = new Container(), clouds = new Container(), newSwarm = swarms();
     sea.position.set(left, top); this.#sky.addChild(new Sprite(this.#texture('sky-back')), sea);
     for (const id of BACK_TO_FRONT) {
-      const { x, y } = placeOf(id), tile = this.#sprite('tile-planted'), ring = this.#sprite('brule'), bare = new Graphics(), plant = this.#sprite('patch-1'), mark = new Graphics(), found = new Graphics(), flies = newSwarm(id), haze = mist();
+      const { x, y } = placeOf(id), tile = this.#sprite('tile-planted'), ring = this.#sprite('brule'), bare = new Graphics(), plant = this.#sprite('patch-1'), mark = new Graphics(), found = new Graphics(), flies = newSwarm(id), haze = mist(), spoken = light();
       ring.scale.set(ring.scale.x * RING.wide);
       for (const [color, width] of [[INK, 5.4], [STRAW, 3]] as const) bare.ellipse(0, 0, RING.w, RING.h).stroke({ color, width });
-      for (const [one, name] of [[tile, 'tile'], [ring, 'ring'], [plant, 'plant'], [mark, 'mark'], [haze, 'haze'], [flies, 'flies'], [found, 'found']] as const) one.label = `${name}-${String(id)}`;
-      for (const one of [tile, ring, bare, plant, mark, found]) one.position.set(x, y);
+      for (const [one, name] of [[tile, 'tile'], [spoken, 'spoken'], [ring, 'ring'], [plant, 'plant'], [mark, 'mark'], [haze, 'haze'], [flies, 'flies'], [found, 'found']] as const) one.label = `${name}-${String(id)}`;
+      for (const one of [tile, spoken, ring, bare, plant, mark, found]) one.position.set(x, y);
       for (const one of [haze, flies]) one.position.set(x, y - CLOUD.up);
-      tiles.addChild(tile); floor.addChild(ring, bare); hazes.addChild(haze); plants.addChild(plant); marks.addChild(mark, found); clouds.addChild(flies);
-      this.#patches[id] = { plant, ring, bare, haze, flies, found, mark };
+      tiles.addChild(tile); lights.addChild(spoken); floor.addChild(ring, bare); hazes.addChild(haze); plants.addChild(plant); marks.addChild(mark, found); clouds.addChild(flies);
+      this.#patches[id] = { plant, spoken, ring, bare, haze, flies, found, mark };
     }
     this.#companion = this.#sprite(`lie-${who}`); this.#companion.position.copyFrom(BESIDE_THE_POT); this.#steam.position.copyFrom(POT); this.#puffins.position.copyFrom(WALL);
     this.#steam.label = 'steam'; this.#puffins.label = 'puffins'; this.#companion.label = 'companion'; this.#lines.label = 'lines';
-    this.#world.addChild(this.#sprite('land'), this.#sprite('fence-back'), this.#steam, this.#companion, tiles, floor, plants, this.#sprite('fence-front'), this.#sprite('fence-gate-shut'), hazes, marks, this.#lines, clouds, this.#puffins);
+    this.#world.addChild(this.#sprite('land'), this.#sprite('fence-back'), this.#steam, this.#companion, tiles, lights, floor, plants, this.#sprite('fence-front'), this.#sprite('fence-gate-shut'), hazes, marks, this.#lines, clouds, this.#puffins);
     this.view.addChild(this.#sky, this.#world);
     this.#world.onRender = () => { this.#drawn = { x: this.#world.x, y: this.#world.y, scale: this.#world.scale.x }; };
   }
@@ -105,13 +109,14 @@ export class Island {
     // The steam sways about the pot, and whoever lies there breathes. Everything else stands still, so that nothing draws the eye but what tells something.
     this.#steam.skew.x = Math.sin(this.#time * 0.7) * 0.025; this.#companion.scale.y = this.#companion.scale.x * (1 + Math.sin(this.#time * 1.6) * 0.012);
   }
-  #show({ seen: { holes, rings, flies, puffins }, gust, answer, chosen, focused }: Sight): void {
+  #show({ seen: { holes, rings, flies, puffins }, gust, answer, chosen, spoken, focused }: Sight): void {
     this.#dress(this.#steam, gust ? 'gust' : 'steam');
     this.#puffins.visible = puffins !== null; if (puffins !== null) this.#dress(this.#puffins, LOOKS[puffins]);
     const swarmsAt = answer === null ? flies : answer.map((one) => one.flies);
     for (const [id, patch] of this.#patches.entries()) {
       const hole = holes.find(({ at }) => at === id);
       this.#dress(patch.plant, hole === undefined ? 'patch-1' : hole.by === 'you' ? 'hole-1' : 'spade-1');
+      patch.spoken.visible = id !== chosen && spoken.includes(id);
       patch.ring.visible = rings.includes(id); patch.bare.visible = patch.ring.visible; patch.flies.visible = swarmsAt.includes(id); patch.haze.visible = patch.flies.visible;
       // It lies beside its hole once it is out, and at the end where the lines begin.
       patch.found.clear(); if (hole?.truffle === true && hole.torn !== null && answer === null) truffle(patch.found, 0, 11);

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { answerOf, basketsOf, dig, goOn, ISLAND, isDone, lift, newEvening, NOWHERE, seen, type Evening as Played, type Island } from '@game/island';
+import { answerOf, basketsOf, dig, goOn, ISLAND, isDone, lift, newEvening, NOWHERE, seen, spokenOf, type Evening as Played, type Island } from '@game/island';
 import { BLOCKS } from '@game/content';
 import type { Stage } from '@render/Stage';
 import type { Sight } from '@render/Island';
@@ -79,6 +79,9 @@ describe('a dig', () => {
   it('waits with his turn while the rules are read', async () => {
     const evening = await walk(); digAt(evening, bare(now())); evening.read('all'); wait(evening, 5); expect(evening.waiting).toBe(true); evening.read(null); wait(evening, 2); expect(evening.waiting).toBe(false);
   });
+});
+it('shows with a chosen patch what its signs speak of, and nothing more once it is let go', async () => {
+  const evening = await walk(), ring = seen(now()).rings[0] ?? 0; evening.tap(ring); wait(evening, 0.1); expect(sights.at(-1)?.spoken).toEqual(spokenOf(seen(now()), ring, 0)); expect(sights.at(-1)?.spoken.length).toBeGreaterThan(2); evening.tap(ring); wait(evening, 0.1); expect(sights.at(-1)?.spoken).toEqual([]);
 });
 describe('a truffle', () => {
   const found = async (): Promise<Evening> => { const evening = await walk(); digAt(evening, lies(now())[0] ?? -1); return evening; };
