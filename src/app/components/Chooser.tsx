@@ -1,7 +1,7 @@
 /** Who comes home: five to look at, and one button that pays. For the Kennel, and for the box by the road. */
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactElement } from 'react';
 import { COMPANIONS, COSTS, type Companion } from '@game/content';
-import { KIND_NAMES, KIND_SHORT, natureOf, schoolOf } from '../../story/companions';
+import { KIND_NAMES, KIND_SHORT, LESSONS, natureOf, schoolOf } from '../../story/companions';
 import type { Game } from '../Game';
 import { dollars } from '../words';
 import { lead, wait } from './Animal';
@@ -34,7 +34,7 @@ export function Chooser({ game, price, off = false, still, rename, bring }: Prop
     <div className="choose">
       <div className="whos" role="radiogroup" aria-label="Who comes home" ref={tiles} onKeyDown={step}>{COMPANIONS.map((one) => <button key={one} type="button" role="radio" aria-checked={one === who} aria-label={`${game.nameOf(one)}, ${KIND_NAMES[one]}. ${natureOf(one, patient)}`} tabIndex={one === who ? 0 : -1} data-testid={`who-${one}`} onClick={() => { pick(one); }}><span className="animal"><Picture name={`kennel-${one}`} /></span><b>{KIND_SHORT[one]}</b></button>)}</div>
       {/* All five lie on top of each other, so that it is as high for one as for another. The land would jump under the finger otherwise. */}
-      <div className="about" ref={large}>{COMPANIONS.map((one) => <div key={one} className={one === who ? '' : 'away'}><span className="animal"><Picture name={`kennel-${one}`} /></span><p><b>{game.nameOf(one)}{game.nameOf(one) !== KIND_SHORT[one] && <i>, {KIND_SHORT[one].toLowerCase()}</i>}</b> <span>{natureOf(one, patient)}</span> <small>{schoolOf(one)} {dollars(COSTS.dog)} a season in biscuits.</small></p></div>)}</div>
+      <div className="about" ref={large}>{COMPANIONS.map((one) => <div key={one} className={one === who ? '' : 'away'}><span className="animal"><Picture name={`kennel-${one}`} /></span><p><b>{game.nameOf(one)}{game.nameOf(one) !== KIND_SHORT[one] && <i>, {KIND_SHORT[one].toLowerCase()}</i>}</b> <span>{natureOf(one, patient)}</span> <small>{schoolOf(one)}<span className="lessons">{LESSONS}</span>. {dollars(COSTS.dog)} a season in biscuits.</small></p></div>)}</div>
       <div className="row"><button type="button" className="go dim rename" data-testid="rename" onClick={() => { rename(who); }}>Rename</button><button type="button" className="go" data-testid="puppy" disabled={off} aria-label={`Bring ${name} home, ${dollars(price)}`} onClick={() => { bring(who, name); }}><span>Bring <span className="whom">{name} </span>home</span><small>{dollars(price)}</small></button></div>
     </div>
   );

@@ -1,7 +1,7 @@
 /** Every screen and sheet on a tall phone and on a small one, with plain and with large text: all of it can be read, and reached with a thumb. */
 import type { Crop, GameState } from '../../src/game/state';
 import { expect, test, type Page } from '@playwright/test';
-import { BLOCKS, CONTRACTS, KINDS, type StoryId } from '@game/content';
+import { BLOCKS, COMPANIONS, CONTRACTS, KINDS, type StoryId } from '@game/content';
 import { begin } from '@game/events';
 import { newGame } from '@game/newGame';
 import { apply } from '@game/step';
@@ -768,6 +768,13 @@ for (const size of NARROW) test(`the longest name fits wherever it stands, with 
   const field = page.getByTestId('called'), box = await field.boundingBox(); expect(await field.evaluate((one) => parseFloat(getComputedStyle(one).fontSize)), 'or the phone comes nearer').toBeGreaterThanOrEqual(16); expect(await field.evaluate((one: HTMLInputElement) => one.scrollWidth - one.clientWidth)).toBeLessThanOrEqual(0);
   // The keyboard takes about half of the page, from below.
   expect((box?.y ?? NaN) + (box?.height ?? NaN)).toBeLessThan(size.height / 2);
+});
+for (const large of [false, true]) for (const size of SIZES) test(`the picker is whole with other names in it: ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
+  await page.setViewportSize(size); await goOn(page, at('young'), { settings: { ...newProfile().settings, large } }); await settled(page); await tab(page, 'Kennel'); await settled(page);
+  for (const who of COMPANIONS) for (const name of ['Strudel', 'Wilhelmina']) {
+    await tap(page, `who-${who}`); await tap(page, 'rename'); await page.getByTestId('called').fill(name); await tap(page, 'named'); await settled(page);
+    expect.soft(await page.evaluate(() => { const panel = document.querySelector('.panel:has(.choose)'), row = panel?.querySelector('.choose .row')?.getBoundingClientRect(), words = panel?.querySelector('.about > div:not(.away) p')?.getBoundingClientRect(); return panel === null || row === undefined || words === undefined ? null : [Math.max(0, Math.round(panel.scrollHeight - panel.clientHeight)), Math.max(0, Math.round(words.bottom - row.top))]; }), `${who}, ${name}`).toEqual([0, 0]);
+  }
 });
 for (const [moment, change] of [['evening', { cards: ['rest', 'oldDog'] }], ['winter', {}]] as const) for (const size of NARROW) test(`the longest name fits in ${moment}, with large text: ${size.width}x${size.height}`, async ({ page }) => {
   const run = at(moment); Object.assign(run, structuredClone(change)); run.dog = { ...(run.dog ?? newDog('beagle')), called: WIDEST };

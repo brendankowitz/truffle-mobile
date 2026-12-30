@@ -44,7 +44,7 @@ it('says who will not wait, and says nothing of it where nobody digs unasked', (
   expect([digs(false), digs(true)]).toEqual([true, false]);
 });
 it.each(COMPANIONS)('names the seasons that school takes the %s, with good lessons and with plain ones', (who) => {
-  expect(schoolOf(who).toLowerCase()).toBe(`${NUMBERS[seasons(who, 1)] ?? '?'} or ${NUMBERS[seasons(who, 0.4)] ?? '?'} seasons to train, with a lesson in each.`);
+  expect(schoolOf(who).toLowerCase()).toBe(`${NUMBERS[seasons(who, 1)] ?? '?'} or ${NUMBERS[seasons(who, 0.4)] ?? '?'} seasons to train`);
 });
 it('has to say that it means a lesson in each season, as some are done sooner with two', () => {
   expect(COMPANIONS.filter((who) => seasons(who, 1, 2) < seasons(who, 1))).toEqual(expect.arrayContaining(['dachshund', 'piglet']));

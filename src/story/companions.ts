@@ -17,4 +17,6 @@ const NATURES: Readonly<Record<Companion, Nature>> = {
   piglet: { line: 'The best nose of all. Learns fast, will not wait for slow praise, and eats some of what it finds.', patient: 'The best nose of all. Learns fast, and eats some of what it finds.', school: 'Four or five seasons' },
 };
 export const natureOf = (who: Companion, patient: boolean): string => { const { line, patient: calm = line } = NATURES[who]; return patient ? calm : line; };
-export const schoolOf = (who: Companion): string => `${NATURES[who].school} to train, with a lesson in each.`;
+/** What may be left out behind it where there is little room. */
+export const LESSONS = ', with a lesson in each';
+export const schoolOf = (who: Companion): string => `${NATURES[who].school} to train`;
