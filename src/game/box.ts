@@ -1,5 +1,5 @@
 /** The box that truffle is flown out in: what is in it, what it brings today, and what a morning of waiting costs. The screens show these sums and the rules pay by them. */
-import { COSTS, PLACES, PRICE, SALE, type Goal, type Place, type PlaceId } from './content';
+import { COSTS, PLACES, PRICE, SALE, yearOf, type Goal, type Place, type PlaceId } from './content';
 import { book, roll, type Box, type GameState, type Winter } from './state';
 
 export const newBox = (place: PlaceId): Box | null => ((PLACES[place] as Place).box === null ? null : { kg: 0, grade: 1, rate: 1, asks: false, served: 0, tenth: false, gone: null, winters: [] });
@@ -13,7 +13,7 @@ const rulesOf = (place: PlaceId): Place['box'] => (PLACES[place] as Place).box;
 const NEW = (year: number): Winter => ({ year, soft: 0, flown: 0, home: 0, lost: 0, flights: 0, money: 0 });
 /** The line of this winter, which begins with its first morning. */
 function winterOf(state: GameState, box: Box): Winter {
-  const year = Math.floor(state.season / 4), last = box.winters.at(-1);
+  const year = yearOf(state.season), last = box.winters.at(-1);
   if (last?.year === year) return last;
   const next = NEW(year);
   box.winters.push(next);
