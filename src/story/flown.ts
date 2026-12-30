@@ -1,4 +1,4 @@
-/** What the screens add to the words of the fourth orchard, where truffle is flown out. They come into the game with those: see `apart.ts`. */
+/** What the screens add to the words of the fourth orchard, where truffle is flown out. */
 export const FLOWN = {
   goal: '{kg} kg flown out, over all winters together, and the loan paid back.',
   /** The end of a harvest, before it is sold. */

@@ -1,4 +1,4 @@
-/** The screens of an orchard that flies its truffle out and stands beside a forest, with the gate and the words that the published game does not have yet. */
+/** The screens of an orchard that flies its truffle out and stands beside a forest. */
 import '@testing-library/jest-dom/vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
