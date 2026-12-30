@@ -1,4 +1,4 @@
-/** The words of the evening on the island that smells of cabbage. The rules are in `src/game/island.ts`, and what is said of a sign here has to be so there. Nothing asks for them yet. */
+/** The words of the evening on the island that smells of cabbage. The rules are in `src/game/island.ts`, and what is said of a sign here has to be so there. Only the build with the island in it has them. */
 import type { Hole, Side, wonBy } from '@game/island';
 import type { Page } from './almanac';
 import type { KindWords } from './visits';
@@ -18,7 +18,7 @@ export const ARRIVAL = [
 export const GOAL = 'You and Ferris dig in turn, up to six times each. Whoever has more truffles after three fields has won.';
 /** What is new on each field, said as it begins. */
 export const FIELDS = [
-  'A bare ring means that a truffle is, or was, in that patch or in one that shares an edge with it. Flies have been blown one patch up and to the right of their truffle.',
+  'A bare ring means that a truffle is, or was, in that patch or in one that shares an edge with it. The wind blows flies up and to the right, so their truffle is one patch down and to the left.',
   'Three puffins have come to sit on the wall. They look left, right or straight ahead, to where the most truffles still lie. If no side has the most, they look straight ahead.',
   'The wind has got up. Flies are one patch away from their truffle now, or two.',
 ] as const;

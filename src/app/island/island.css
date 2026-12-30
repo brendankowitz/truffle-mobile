@@ -9,6 +9,7 @@
 .baskets > span { display: flex; align-items: center; gap: 5px; }
 .baskets b { font: 900 calc(23px * var(--k)) / 1 Vollkorn, Georgia, serif; min-width: .6em; text-align: center; }
 .baskets small { color: var(--quiet); }
+.head.isle .when b { white-space: nowrap; }
 .head.isle .face { width: 40px; height: 40px; }
 .head.isle .baskets span:has(.face) small { display: none; }
 .sheet.isle .baskets { justify-content: center; gap: 30px; }

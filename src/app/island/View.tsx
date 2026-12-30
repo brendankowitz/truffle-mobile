@@ -4,7 +4,7 @@ import { ACROSS, BLOCKS } from '@game/content';
 import { basketsOf, fieldOf, ISLAND, type Seen } from '@game/island';
 import { leanOf } from '@render/layout';
 import LOOKS_UP from '../../../design/art/cabbage-face-ferris-up.webp?url';
-import { ALL, ARRIVAL, BUTTONS, CARD, CHOOSE, ENDS, FERRIS, FIELDS, LOOKS, MAGS, MISSING, STILL, TOP } from '../../story/island';
+import { ALL, ARRIVAL, BUTTONS, CARD, CHOOSE, ENDS, FERRIS, FIELDS, GOAL, LOOKS, MAGS, MAGS_FROM, MISSING, STILL, TOP } from '../../story/island';
 import type { Game } from '../Game';
 import { Animal } from '../components/Animal';
 import { Lift } from '../components/Lift';
@@ -41,8 +41,8 @@ function Rules({ game, on, field, all }: Props & { readonly field: number; reado
   return (
     <Sheet title={all ? BUTTONS.how : fieldName(field)} label={all ? BUTTONS.how : fieldName(field)} name="isle">
       {all ? <div className="rules">{rulesOn(field).map(({ title, text }) => <section key={title}><h3>{title}</h3><p>{text}</p></section>)}</div>
-        : <><p className="goal">{FIELDS[field]}</p><Says who="ferris" line={FERRIS.fields[field] ?? ''} still={game.calm} /></>}
-      <div className={all ? 'foot' : ''}><button type="button" className="go whole" data-testid="read" onClick={() => { on.read(null); }}>{all ? 'Back to the field' : BUTTONS.arrive}</button></div>
+        : <>{field === 0 && <p>{GOAL}</p>}<p className="goal">{FIELDS[field]}</p><Says who="ferris" line={FERRIS.fields[field] ?? ''} still={game.calm} /></>}
+      <div className={all ? 'foot' : ''}><button type="button" className="go whole" data-testid="read" onClick={() => { on.read(null); }}>{all ? BUTTONS.back : BUTTONS.begin}</button></div>
     </Sheet>
   );
 }
@@ -55,11 +55,11 @@ function Field({ game, on }: Props): ReactElement | null {
   const was = useRef(covered);
   useLayoutEffect(() => { const { activeElement: at } = document; if (was.current && !covered && (at === null || at === document.body)) next.current?.focus({ preventScroll: true }); was.current = covered; }, [covered]);
   if (evening === null || now === null) return null;
-  const field = fieldOf(evening), digs = ISLAND.digs - (evening.digs.at(-1)?.length ?? 0), told = toldOf({ mine, his, waiting, now }), patch = chosen === null ? null : patchOf(now, chosen, field), dug = chosen !== null && now.holes.some(({ at }) => at === chosen);
+  const field = fieldOf(evening), digs = ISLAND.digs - (evening.digs.at(-1)?.length ?? 0), told = toldOf({ mine, his, waiting, now, field }), patch = chosen === null ? null : patchOf(now, chosen, field), dug = chosen !== null && now.holes.some(({ at }) => at === chosen);
   return (
     <>
       <div className="head isle" ref={top} inert={covered}>
-        <div className="when"><b>{fieldName(field)}</b><small>{over ? 'This field is done' : <>{still(STILL.digs, digs)}, {still(STILL.truffles, now.left)}</>}</small></div>
+        <div className="when"><b>{fieldName(field)}</b><small>{over ? TOP.done : <>{still(STILL.digs, digs)}, {still(STILL.truffles, now.left)}</>}</small></div>
         <Baskets {...on.baskets} line={told.ferris} still={game.calm} up={waiting} />
         <button type="button" className="go slim dim ask" data-testid="how" aria-label={BUTTONS.how} onClick={() => { on.read('all'); }}>?</button>
         {now.puffins !== null && <p className="look" role="status" data-testid="look">{LOOKS[now.puffins]}</p>}
@@ -120,7 +120,7 @@ function End({ game, on }: Props): ReactElement | null {
       <Baskets you={you} ferris={ferris} line="" still={game.calm} />
       <Says who="ferris" line={said} still={game.calm} /><p>{fill(told, { name: on.lent.name })}</p>
       {you === ISLAND.fields * ISLAND.truffles && <p><b>{ALL}</b></p>}
-      {island.evenings === 1 && <div className="goal">{MAGS.map((line) => <p key={line}>{line}</p>)}</div>}
+      {island.evenings === 1 && <div className="goal"><p><b>{MAGS_FROM}</b></p>{MAGS.map((line) => <p key={line}>{line}</p>)}</div>}
       <p><b>{fill(CARD.best, { best: island.best })}</b></p><Missing on={on} /><Unsaved saves={game.saves} />
       <button type="button" className="go whole" data-testid="leave" onClick={() => { on.leave(); }}>{BUTTONS.leave}</button>
       <button type="button" className="go dim whole" data-testid="again" disabled={on.arrival === 'coming'} onClick={() => { void on.lookAround(); }}>{BUTTONS.again}</button>

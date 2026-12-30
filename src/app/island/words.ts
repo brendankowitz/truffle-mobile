@@ -1,7 +1,7 @@
 /** What is said in the bar, put together from what is to be seen. The words themselves are in `src/story/island.ts`. */
 import { ACROSS } from '@game/content';
 import { basketsOf, ISLAND, wonBy, type Evening, type Hole, type Seen } from '@game/island';
-import { DUG, ENDS, FERRIS, HOLES, HOW, LEFT, LINES, MEANS, PATCHES, ROWS, SIGNS } from '../../story/island';
+import { DUG, ENDS, FERRIS, HIS, HOLES, HOW, LEFT, LINES, MEANS, PATCHES, ROWS, SIGNS } from '../../story/island';
 
 const pick = <T>(of: readonly T[], by: number): T => of[by % of.length] as T;
 const heap = ({ truffle, torn }: Pick<Hole, 'truffle' | 'torn'>): 'cabbage' | 'truffle' | 'torn' => (!truffle ? 'cabbage' : torn === true ? 'torn' : 'truffle');
@@ -16,10 +16,10 @@ export function patchOf({ rings, flies, holes }: Seen, at: number, field: number
 export const heard = (now: Seen, at: number, field: number): string => { const { name, signs } = patchOf(now, at, field); return `${name} ${signs}`; };
 
 export interface Told { /** Shown first, and larger. */ readonly first: string; readonly then: string; /** What Ferris says of it, or nothing. */ readonly ferris: string }
-/** What came of the last dig of each. `turn` is how many holes there are, so that he does not say the same thing twice in a row. */
-export function toldOf({ mine, his, waiting, now }: { readonly mine: Hole | null; readonly his: Hole | null; readonly waiting: boolean; readonly now: Seen }): Told {
-  const turn = now.holes.filter(({ by }) => by === 'ferris').length, end = now.over ? `${LEFT[now.left] ?? ''} ${LINES}` : '';
-  if (his !== null) return { first: his.truffle ? HOLES.ferris.truffle : HOLES.ferris.cabbage, then: [placeOf(his.at), end].filter((one) => one !== '').join(' '), ferris: his.truffle ? FERRIS.truffle : pick(FERRIS.cabbage, turn) };
+/** What came of the last dig of each. Which of his lines it is goes by the field and by how often he has dug there, so that he does not say the same thing twice in a row, nor the same row on every field. */
+export function toldOf({ mine, his, waiting, now, field }: { readonly mine: Hole | null; readonly his: Hole | null; readonly waiting: boolean; readonly now: Seen; readonly field: number }): Told {
+  const turn = now.holes.filter(({ by }) => by === 'ferris').length + field, end = now.over ? `${LEFT[now.left] ?? ''} ${LINES}` : '';
+  if (his !== null) return { first: HIS[his.truffle ? 'truffle' : 'cabbage'], then: [placeOf(his.at), end].filter((one) => one !== '').join(' '), ferris: his.truffle ? FERRIS.truffle : pick(FERRIS.cabbage, turn) };
   if (mine !== null) return { first: DUG[heap(mine)], then: waiting ? FERRIS.turn : end, ferris: !mine.truffle ? '' : mine.torn === true ? FERRIS.torn : pick(FERRIS.yours, turn) };
   return { first: now.over ? LEFT[now.left] ?? '' : '', then: now.over ? LINES : '', ferris: '' };
 }

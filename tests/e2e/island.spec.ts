@@ -34,6 +34,8 @@ const patch = async (page: Page, at: number): Promise<void> => { await tapBlock(
 for (const [width, height, large] of [[320, 568, true], [390, 844, false]] as const) test(`is played with a thumb on ${String(width)} × ${String(height)}, and goes on after the page was closed`, async ({ page, tried }) => {
   await page.setViewportSize({ width, height }); await open(page, tried, large); await arrive(page); await expect(page.getByRole('dialog')).toContainText('A bare ring means'); await tap(page, 'read');
   await expect(page.getByTestId('told')).toBeVisible(); await awake(page);
+  // The title of the bar keeps to one line, also with large text, so that the land has the room.
+  expect(await page.locator('.head .when b').evaluate((one) => one.getClientRects().length + Number(one.clientHeight > parseFloat(getComputedStyle(one).fontSize) * 1.6))).toBe(1);
   // Nothing of the panels is wider than the phone, and each button is large enough for a thumb.
   expect(await page.evaluate(() => [...document.querySelectorAll('.head, .dock, .dock *, .head *')].filter((one) => { const { left, right } = one.getBoundingClientRect(); return right > innerWidth + 1 || left < -1; }).length)).toBe(0);
   for (const button of await page.locator('.head button, .dock button').all()) { const box = await button.boundingBox(); expect(Math.min(box?.width ?? 0, box?.height ?? 0)).toBeGreaterThanOrEqual(44); }

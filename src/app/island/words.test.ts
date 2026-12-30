@@ -17,11 +17,13 @@ it('says what a sign means on this field, and nothing where there is none', () =
 });
 it('tells of a dig, then of Ferris’s, and of the end of a field only once he has dug', () => {
   const mine = hole(4, 'you', false), his = hole(5, 'ferris', true), now = { ...NONE, holes: [mine] };
-  expect(toldOf({ mine: null, his: null, waiting: false, now: NONE }).first).toBe(''); expect(toldOf({ mine, his: null, waiting: true, now })).toEqual({ first: 'A cabbage.', then: FERRIS.turn, ferris: '' });
-  const after = { ...now, holes: [mine, his], left: 2 }; expect(toldOf({ mine, his, waiting: false, now: after })).toEqual({ first: 'Ferris found a truffle here.', then: 'Second row, second patch.', ferris: '“Naturally.”' });
-  expect(toldOf({ mine, his, waiting: false, now: { ...after, over: true } }).then).toBe(`Second row, second patch. ${LEFT[2]} ${LINES}`); expect(toldOf({ mine: null, his: null, waiting: false, now: { ...after, left: 0, over: true } })).toEqual({ first: LEFT[0], then: LINES, ferris: '' });
-  expect(toldOf({ mine: hole(4, 'you', true, true), his: null, waiting: true, now }).first).toMatch(/^In pieces/); expect(toldOf({ mine: hole(4, 'you', true), his: null, waiting: false, now: { ...now, left: 0, over: true } }).then).toBe(`${LEFT[0]} ${LINES}`);
-  const says = [1, 2, 3, 4].map((n) => toldOf({ mine, his: hole(5, 'ferris', false), waiting: false, now: { ...now, holes: Array.from({ length: n }, (_, at) => hole(at, 'ferris', false)) } }).ferris); expect(new Set(says).size).toBe(4);
+  const told = (what: Omit<Parameters<typeof toldOf>[0], 'field'>, field = 0): ReturnType<typeof toldOf> => toldOf({ ...what, field });
+  expect(told({ mine: null, his: null, waiting: false, now: NONE }).first).toBe(''); expect(told({ mine, his: null, waiting: true, now })).toEqual({ first: 'A cabbage.', then: FERRIS.turn, ferris: '' });
+  const after = { ...now, holes: [mine, his], left: 2 }; expect(told({ mine, his, waiting: false, now: after })).toEqual({ first: 'Ferris has found a truffle.', then: 'Second row, second patch.', ferris: '“Naturally.”' });
+  expect(told({ mine, his, waiting: false, now: { ...after, over: true } }).then).toBe(`Second row, second patch. ${LEFT[2]} ${LINES}`); expect(told({ mine: null, his: null, waiting: false, now: { ...after, left: 0, over: true } })).toEqual({ first: LEFT[0], then: LINES, ferris: '' });
+  expect(told({ mine: hole(4, 'you', true, true), his: null, waiting: true, now }).first).toMatch(/^In pieces/); expect(told({ mine: hole(4, 'you', true), his: null, waiting: false, now: { ...now, left: 0, over: true } }).then).toBe(`${LEFT[0]} ${LINES}`);
+  const says = (field: number): readonly string[] => [1, 2, 3, 4].map((n) => told({ mine, his: hole(5, 'ferris', false), waiting: false, now: { ...now, holes: Array.from({ length: n }, (_, at) => hole(at, 'ferris', false)) } }, field).ferris);
+  expect(new Set(says(0)).size).toBe(4); expect(new Set([0, 1, 2].map((field) => says(field)[0])).size).toBe(3);
 });
 it('has behind the question mark what is so on that field', () => {
   expect([0, 1, 2].map((field) => rulesOn(field).map(({ title }) => title).filter((title) => /Flies|puffins/.test(title)))).toEqual([['Flies'], ['Flies', 'The puffins'], ['Flies in a gust', 'The puffins']]);

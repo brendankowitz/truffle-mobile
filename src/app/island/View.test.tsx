@@ -40,7 +40,7 @@ const runs = (kept: Kept): string => JSON.stringify({ ...kept.profile(), island:
 describe('the way there and back', () => {
   it('says that none of it is true, has the companion of the orchard along, and saves nothing before somebody looks around', async () => {
     const { kept } = await there(); expect(screen.getByRole('dialog')).toHaveTextContent('Tall tale'); expect(screen.getByRole('dialog')).toHaveTextContent('So Mudge lies down beside the pot'); expect(kept.profile().island.evening).toBeNull();
-    tap('arrive'); await screen.findByTestId('read'); expect(stage.openEvening).toHaveBeenCalledWith('mudge', true); expect(evening(kept).digs).toEqual([[]]); expect(screen.getByRole('dialog')).toHaveTextContent('A bare ring means');
+    tap('arrive'); await screen.findByTestId('read'); expect(stage.openEvening).toHaveBeenCalledWith('mudge', true); expect(evening(kept).digs).toEqual([[]]); expect(screen.getByRole('dialog')).toHaveTextContent(/Whoever has more truffles after three fields has won\..*A bare ring means/); expect(screen.getByTestId('read')).toHaveTextContent('To the field');
   });
   it('has Biscotti along where nobody lives at the orchard', async () => { await there({ run: null }); expect(screen.getByRole('dialog')).toHaveTextContent('So Biscotti lies down'); });
   it('says so where the pictures do not come, and can be tried again', async () => {
@@ -60,7 +60,7 @@ describe('the way there and back', () => {
   it('changes no orchard, no purse and no star, and no pages, from the first dig to the last', async () => {
     const { kept, pass } = await walk(on(5)), was = runs(kept);
     for (let field = 0; field < 3; field += 1) { if (screen.queryByTestId('read') !== null) tap('read'); for (let turn = 0; turn < 6 && screen.queryByTestId('next') === null; turn += 1) { digAt(bare(evening(kept))); pass(2); } tap('next'); }
-    expect(await screen.findByTestId('again')).toBeInTheDocument(); expect(screen.getByRole('dialog')).toHaveTextContent('The unsolved bit'); expect(runs(kept)).toBe(was); expect(kept.profile().island).toMatchObject({ evening: null, best: 0, evenings: 1 });
+    expect(await screen.findByTestId('again')).toBeInTheDocument(); expect(screen.getByRole('dialog')).toHaveTextContent(/In Mags’s notebook.*The unsolved bit/); expect(runs(kept)).toBe(was); expect(kept.profile().island).toMatchObject({ evening: null, best: 0, evenings: 1 });
     tap('leave'); expect(screen.getByTestId('continue')).toBeInTheDocument(); expect(runs(kept)).toBe(was);
   });
 });
@@ -77,7 +77,7 @@ describe('a field', () => {
   it('has saved the dig, and Ferris’s with it, while he still looks up', async () => {
     const { kept, pass } = await walk(on(5)); digAt(bare(evening(kept))); expect(evening(kept).digs[0]).toHaveLength(1); const his = seen(evening(kept)).holes[1]?.at ?? -1;
     expect(screen.getByTestId('told')).toHaveTextContent('A cabbage. Ferris looks up'); expect(screen.getByTestId(`patch-${his}`)).not.toHaveTextContent('Ferris'); expect(screen.getByTestId('dig')).toHaveTextContent('Skip');
-    pass(1.6); expect(screen.getByTestId('told')).toHaveTextContent(/^Ferris (?:dug|found)/); expect(screen.getByTestId(`patch-${his}`)).toHaveTextContent('Ferris'); expect(screen.getByTestId('dig')).toHaveTextContent('Dig here');
+    pass(1.6); expect(screen.getByTestId('told')).toHaveTextContent(/^Ferris has (?:dug|found)/); expect(screen.getByTestId(`patch-${his}`)).toHaveTextContent('Ferris'); expect(screen.getByTestId('dig')).toHaveTextContent('Dig here');
   });
   it('can go on without waiting for him', async () => { const { kept } = await walk(on(5)); digAt(bare(evening(kept))); tap('dig'); expect(screen.getByTestId('told')).toHaveTextContent(/^Ferris/); });
   it('has a truffle lifted by a button too, and only then in the basket', async () => {
@@ -86,7 +86,7 @@ describe('a field', () => {
   });
   it('says where the puffins look from the second field on, and has its rules behind the question mark', async () => {
     const { kept, pass } = await walk(on(5)); expect(screen.queryByTestId('look')).toBeNull(); tap('how'); expect(screen.getByRole('dialog')).not.toHaveTextContent('puffins'); tap('read');
-    for (let turn = 0; turn < 6; turn += 1) { digAt(bare(evening(kept))); pass(2); } expect(screen.getByTestId('told')).toHaveTextContent('The lines run from each truffle'); tap('next'); expect(screen.getByRole('dialog')).toHaveTextContent('Three puffins'); tap('read');
+    for (let turn = 0; turn < 6; turn += 1) { digAt(bare(evening(kept))); pass(2); } expect(screen.getByTestId('told')).toHaveTextContent('Thick lines lead to a ring next door'); tap('next'); expect(screen.getByRole('dialog')).toHaveTextContent(/^Field 2 of 3Three puffins/); tap('read');
     expect(screen.getByTestId('look')).toHaveTextContent(`The puffins look ${{ left: 'left', middle: 'straight ahead', right: 'right' }[seen(evening(kept)).puffins ?? 'left']}`); tap('how'); expect(screen.getByRole('dialog')).toHaveTextContent('They look left or right if');
   });
   it('goes by keys: one stop for all patches, and the arrows from one to the next', async () => {
