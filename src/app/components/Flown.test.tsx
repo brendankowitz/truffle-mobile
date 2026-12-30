@@ -75,7 +75,7 @@ it.each([
   const run = south((s) => s.phase === 'work' && s.crop !== null && s.crop.over > 0 && s.labour > 0); Object.assign(run, more); if (run.box !== null) Object.assign(run.box, { served: 0, rate: 1, grade: 1, tenth: false }, inside);
   const { game, state } = await at(run), { cash } = state, sumOf = (testid: string, minus: RegExp): number => { const text = screen.queryByTestId(testid)?.textContent ?? ''; return Number(/\$([\d,]+)/.exec(text)?.[1]?.replaceAll(',', '') ?? 0) * (minus.test(text) ? -1 : 1); };
   act(() => { game.weigh(true); }); wait();
-  const told = sumOf('last', /costs you \$[\d,]+\. It counts/) + sumOf('beside', /costs/) + sumOf('short', /pay/), due = more.signed > ('served' in inside ? inside.served : 0) + inside.kg; expect(screen.queryByTestId('short') !== null).toBe(due);
+  const told = sumOf('last', /costs you \$[\d,]+\. It counts/) + sumOf('beside', /costs/) + sumOf('short', /costs/), due = more.signed > ('served' in inside ? inside.served : 0) + inside.kg; expect(screen.queryByTestId('short') !== null).toBe(due);
   tap('sell'); expect(state.cash - cash).toBe(told);
 });
 it('says that a box flies only for the promise, where home would bring more', async () => {

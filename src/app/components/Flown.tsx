@@ -81,7 +81,7 @@ export function LastBox({ game, state, more }: Props & { readonly more: boolean 
       <p><b>{box.kg > 0 ? filled(BOX.holds, { kg: onBox(box.kg) }) : BOX.empty}</b></p>
       {box.kg > 0 && <p data-testid="last">{filled(!flies ? end.stays : takes.arrives < 0 ? end.costs : end.flies, { money: dollars(Math.abs(takes.arrives)) })}{flies && spares > 0 && takes.arrives < takesOf(state, false).arrives && ` ${filled(end.spares, { money: dollars(spares) })}`}</p>}
       {beside > 0 && <p data-testid="beside">{filled(SOUTH.AFTER.beside, { kg: onBox(beside) })} {filled(brings < 0 ? end.loses : end.beside, { money: dollars(Math.abs(brings)) })}</p>}
-      {sale.fine > 0 && <p data-testid="short">{filled(end.short, { kg: onBox(sale.missing), money: dollars(sale.fine) })}</p>}
+      {sale.fine > 0 && <p data-testid="short">{filled(end.short, { kg: onBox(sale.missing), fine: dollars(sale.fine) })}</p>}
       {more && <p className="goal">{end.over}</p>}
       <div className="row"><button type="button" className="go dim" data-testid="keep" onClick={() => { game.weigh(false); }}>Not yet</button><button type="button" className="go" data-testid="sell" onClick={() => { game.sell(); }}>{end.name}</button></div>
     </Sheet>
@@ -97,9 +97,10 @@ export function AfterWinter({ state }: { readonly state: GameState }): ReactElem
   const all = ([[AFTER.flown, winter.flown], [AFTER.home, winter.home], [AFTER.lost, winter.lost], [AFTER.soft, winter.soft], [AFTER.beside, winter.beside]] as const).map(([line, kg]) => [line, Number(kilos(kg))] as const).filter(([, kg]) => kg > 0), parts = all.length === 0 ? [] : [[AFTER.dug, Math.round(all.reduce((sum, [, kg]) => sum + kg, 0) * 10) / 10] as const, ...all];
   return (
     <div data-testid="winter">
-      {gone !== null && gone.why === 'ended' && winter.flown + winter.home > 0 && <p>{goneWords(SOUTH, state, gone)}</p>}
+      {gone !== null && (gone.why === 'ended' || gone.why === 'goal') && winter.flown + winter.home > 0 && <p>{goneWords(SOUTH, state, gone)}</p>}
       {parts.length > 0 && <p>{parts.map(([line, kg]) => filled(line, { kg })).join(' ')}</p>}
       <p>{filled(flights === 0 ? AFTER.flights.none : flights === 1 ? AFTER.flights.one : AFTER.flights.more, { count: flights, money: dollars(money) })}</p>
+      {fine > 0 && <p data-testid="broken">{filled(SOUTH.FLOWN.end.broken, { fine: dollars(fine) })}</p>}
     </div>
   );
 }

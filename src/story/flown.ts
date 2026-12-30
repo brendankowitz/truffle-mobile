@@ -3,7 +3,7 @@ export const FLOWN = {
   goal: '{kg} kg flown out, over all winters together, and the loan paid back.',
   /** The end of a harvest, before it is sold. */
   end: { name: 'End the harvest', hint: 'End the harvest now, or End season does it for you.', flies: 'It flies. {money}, with the flight and the washing paid, and it counts.', costs: 'It flies, and that costs you {money}. It counts all the same.', stays: 'It is not worth a flight, and is sold at home: {money}, with the washing paid. That does not count towards the goal.', over: 'After this there are no more hunts this winter.',
-    /** Where the box flies only for the promise. */ spares: 'Sold at home, the broken promise would cost you {money} more.', short: 'You are {kg} kg short of what you promised, and pay {money} for that.',
+    /** Where the box flies only for the promise. */ spares: 'Sold at home, the broken promise would cost you {money} more.', short: 'You are {kg} kg short of your promise to the restaurants. That costs {fine}, and some of your good name.', /** The same on the evening after. */ broken: 'The broken promise cost {fine}, and some of your good name.',
     /** After what is sold beside the box. */ beside: 'It brings {money}, with the washing paid.', loses: 'After the washing, it costs you {money}.' },
   /** What a box did, for whoever cannot see its picture. */
   gone: { flew: 'The box has flown', home: 'The box was sold at home' },
