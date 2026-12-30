@@ -65,7 +65,7 @@ export const FERRIS = {
 
 /** When a field is over, by how many are left in the ground. */
 export const LEFT = ['All three are out.', 'One was left in the ground.', 'Two were left in the ground.', 'All three were left in the ground.'] as const;
-export const LINES = 'The lines run from each truffle to its ring, and to its flies, or out over the sea after them.';
+export const LINES = 'Thick lines lead to a ring next door, thin ones to the flies.';
 
 /** How it ends. `pieces` is a level one that a torn truffle gives to Ferris. */
 export const ENDS = {
