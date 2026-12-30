@@ -37,7 +37,7 @@ const leaveOut = (): Plugin => ({ name: 'leave-out', enforce: 'pre', transform: 
 } });
 /** For trying a place out before it opens: `ORCHARDS=all npm run dev`. It changes the list of places, their words, and which pictures are left out, in the source on its way into the page, so that nothing of it is in the game itself. */
 const openAll = (): Plugin => ({ name: 'open-all', enforce: 'pre', transform: (code, id) => {
-  if (!ORCHARDS) return null;
+  if (process.env['ORCHARDS'] !== 'all') return null;
   if (id.endsWith('src/story/apart.ts')) return "import { FLOWN } from './flown';\nimport * as WORDS from './manjimup';\nexport const SOUTH = { ...WORDS, FLOWN };";
   if (id.endsWith('src/render/urls.ts')) {
     const drawn = code.replace(/, '!\.\.\/\.\.\/design\/(?:art|cards)\/([^']*?)(?:-\*)?\.webp'/g, (left, name: string) => (ISLES.includes(name) ? left : ''));
