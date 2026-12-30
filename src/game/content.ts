@@ -160,10 +160,20 @@ export type Companion = (typeof COMPANIONS)[number];
 export const COMPANION_NAMES = { mudge: 'Mudge', dachshund: 'Waldi', cavalier: 'Duchess', beagle: 'Waffles', piglet: 'Piglet' } as const satisfies Record<Companion, string>;
 /** How many letters a name has at the most. */
 export const NAME_MOST = 10;
-/** A name as it is kept: letters of any script, without what could upset the line that it stands in. Where nothing is left, the one to start with. */
+/** What nobody sees, or what upsets the line that it stands in. The joiners and the two marks that choose how a sign is drawn are seen to by themselves. */
+const UNSEEN = /(?!\u200C|\u200D|\uFE0E|\uFE0F)[\p{Default_Ignorable_Code_Point}\p{Cs}\p{Co}\u2800\uFFF9-\uFFFB]|(?!\s)\p{Cc}/gu;
+/** The scripts that write with joiners. In any other nobody sees them. */
+const JOINING = new RegExp(`[${['Arab', 'Syrc', 'Mong', 'Deva', 'Beng', 'Guru', 'Gujr', 'Orya', 'Taml', 'Telu', 'Knda', 'Mlym', 'Sinh', 'Khmr', 'Mymr', 'Tibt'].map((name) => `\\p{scx=${name}}`).join('')}]`, 'u');
+/** A joiner stays between two letters of such a script, and one of the two also between pictures. The marks for how a sign is drawn stay after a picture, and in a number on a key. Nothing here looks behind itself, as a phone from before 2023 would not start with that. */
+const joined = (text: string): string => text
+  .replace(/(\p{Extended_Pictographic}?)([\uFE0E\uFE0F])(?!\u20E3)/gu, (all: string, sign: string) => (sign === '' ? '' : all))
+  .replace(/(.?)([\u200C\u200D])(?=(.?))/gu, (all: string, before: string, joiner: string, after: string) => ((JOINING.test(before) && JOINING.test(after)) || (joiner === '\u200D' && /[\p{Extended_Pictographic}\p{Emoji_Modifier}\uFE0F]/u.test(before) && /\p{Extended_Pictographic}/u.test(after)) ? all : before));
+/** A name as it is kept: at most so many letters of any script, and nothing in it that nobody sees. Where nothing is left, the one to start with. */
 export function nameFor(who: Companion, wanted: unknown): string {
-  // The last few are letters by their class, and an empty place to the eye.
-  const tidy = (text: string): string => text.replace(/\s+/gu, ' ').trim(), name = typeof wanted !== 'string' ? '' : tidy(Array.from(tidy(wanted.replace(/[\p{Cs}\p{Co}\u200E\u200F\u202A-\u202E\u2066-\u2069\u115F\u1160\u2800\u3164\uFFA0]|(?!\s)\p{Cc}/gu, ''))).slice(0, NAME_MOST).join(''));
+  const tidy = (text: string): string => joined(text.replace(UNSEEN, '')).replace(/\s+/gu, ' ').trim(), cut = (text: string): string => Array.from(text).slice(0, NAME_MOST).join('');
+  let name = '', next = typeof wanted === 'string' ? wanted : '';
+  // What is taken out or cut off can leave a joiner alone, so this goes on until nothing changes, and cuts only what is tidy.
+  while (next !== name) { name = next; next = tidy(name); if (next === name) next = cut(name); }
   return /[\p{L}\p{N}\p{P}\p{S}]/u.test(name) ? name : COMPANION_NAMES[who];
 }
 export const isCompanion = (value: unknown): value is Companion => (COMPANIONS as readonly unknown[]).includes(value);

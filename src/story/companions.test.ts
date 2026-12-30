@@ -23,6 +23,14 @@ it('gives each a name to start with, and says beside it what it is', () => {
   for (const empty of ['\u115F', '\u1160', '\u2800', '\u3164', '\uFFA0', '\u3164 \u2800']) expect(nameFor('beagle', empty)).toBe('Waffles');
   expect(nameFor('beagle', '\u3164Pip\u2800')).toBe('Pip'); expect(nameFor('beagle', '한나')).toBe('한나');
 });
+it('keeps nothing in a name that nobody sees, and what its script needs', () => {
+  const named = (text: string): string => nameFor('beagle', text), HEART = '\u2764\uFE0F', FARMER = '\u{1F469}\u200D\u{1F33E}', KSHA = '\u0915\u094D\u200D\u0937', MI = '\u0645\u06CC\u200C\u062E';
+  for (const unseen of ['\u200B', '\u061C', '\u00AD', '\u034F', '\u2060', '\uFEFF', '\u180E', '\uFFF9', '\u{E0041}', '\u200C', '\u200D', '\uFE0F']) { expect(named(`Pi${unseen}p`), unseen).toBe('Pip'); expect(named(`${unseen}Waldi${unseen.repeat(20)}ne${unseen}`), unseen).toBe('Waldine'); expect(named(unseen.repeat(3)), unseen).toBe('Waffles'); }
+  for (const whole of [HEART, `Pip ${HEART}`, FARMER, KSHA, MI, '1\uFE0F\u20E3']) expect(named(whole)).toBe(whole);
+  // One that is cut in the middle of a joined sign loses the joiner too, and what was kept once stays as it is.
+  expect(named(`Waffles1${FARMER}`)).toBe('Waffles1\u{1F469}');
+  const parts = ['a', '\uFE0F', '\u200D', '\u200C', '\u{1F469}', '\u0915', '\u094D', ' ', '\u200B', '1', '\u20E3', '\u2764']; for (let i = 0; i < 20_000; i += 1) { let of = i * 7919 + 13; const text = Array.from({ length: 13 }, () => { of = (of * 1_103_515 + 12_345) % 2_147_483_647; return parts[of % parts.length] ?? ''; }).join(''), once = named(text); if (named(once) !== once || Array.from(once).length > 10) expect.fail(JSON.stringify(text)); }
+});
 it('says of each only what its nature bears out', () => {
   const first = (who: Companion): number => findRate({ ...newGame(1), dog: newDog(who) }, 'mudge');
   expect(saying(/Slow to start/)).toEqual([...COMPANIONS].sort((a, b) => first(a) - first(b)).slice(0, 1));
