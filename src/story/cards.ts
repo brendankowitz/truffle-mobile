@@ -7,7 +7,7 @@ export interface CardWords { readonly title: string; readonly line: string; read
 /** The two that speak of whoever lives in the Kennel. */
 const OF_THEIRS = {
   rest: (who) => ({ title: 'A day at the river', line: `${CALLED[who].The} finds a stick. Then a better stick.`, does: `${CALLED[who].The} trusts you more` }),
-  oldDog: (who) => ({ title: 'An old hand', line: `A retired truffle dog visits. ${CALLED[who].The} copies everything, limp included.`, does: `Half a season’s schooling for ${CALLED[who].the}` }),
+  oldDog: (who) => ({ title: 'An old hand', line: `A retired truffle dog visits. ${CALLED[who].The} copies everything, naps included.`, does: `Half a season’s schooling for ${CALLED[who].the}` }),
 } as const satisfies Partial<Record<CardId, (who: Companion) => CardWords>>;
 export const CARD_WORDS: Readonly<Record<CardId, CardWords>> = {
   bore: { title: 'A cheap bore', line: 'The driller is in the district, and bored.', does: 'Irrigation at half price: $2,500' },

@@ -19,6 +19,7 @@ const LOOKS: Readonly<Record<Kind, { readonly back: string; readonly front: stri
   kereru: { back: '#3d7168', front: '#f4f1e8', head: '#2f5f5a', bill: '#c8452f', eye: '#c8452f', legs: 6, tail: 16 },
   pukeko: { back: '#20242c', front: '#33539c', head: '#2b3f78', bill: '#cf3a28', eye: '#cf3a28', legs: 24, tail: 8 },
   tui: { back: '#1e3438', front: '#2f5a5c', head: '#1b2c30', bill: '#23201e', eye: '#5a4a3a', legs: 9, tail: 18 },
+  harrier: { back: '#6b4a30', front: '#c79a68', head: '#7a5a3c', bill: '#23201e', eye: '#e0b030', legs: 27, tail: 20 },
 };
 const INK = { stroke: '#231b18', strokeWidth: 1.6, strokeLinejoin: 'round', strokeLinecap: 'round' } as const;
 /** What each is busy with, beside its bill, unless it is busy by itself. */
@@ -31,7 +32,7 @@ const THINGS: Readonly<Partial<Record<Kind, ReactElement>>> = {
 };
 /** A plain bird with the colours of its kind, until the real ones are painted. */
 function StandIn({ kind, facing, doing, wary }: { readonly kind: Kind } & Posed): ReactElement {
-  const { back, front, head, bill, eye, legs, tail } = LOOKS[kind], low = 88 - legs, post = kind === 'kingfisher', body = low - 18, up = wary ? -9 : doing ? 3 : 0, x = 50 + (doing ? 14 : 0), y = body - 25 + up, round = 12;
+  const { back, front, head, bill, eye, legs, tail } = LOOKS[kind], low = 88 - legs, post = kind === 'kingfisher' || kind === 'harrier', body = low - 18, up = wary ? -9 : doing ? 3 : 0, x = 50 + (doing ? 14 : 0), y = body - 25 + up, round = 12;
   const fan = <path {...INK} fill={kind === 'fantail' ? '#f4eedd' : back} d={facing ? `M50 ${body}L${50 - tail} ${body - tail}Q50 ${body - tail * 1.7} ${50 + tail} ${body - tail}Z` : `M50 ${body}L${50 - tail * 0.7} ${body + 14 + tail * 0.4}Q50 ${body + 20 + tail * 0.6} ${50 + tail * 0.7} ${body + 14 + tail * 0.4}Z`} />;
   const one = (at: number, r: number): ReactElement => <g><circle {...INK} cx={at} cy={y - 1} r={r} fill={eye} /><circle cx={at} cy={y - 1} r={r * 0.5} fill="#231b18" /></g>;
   return (

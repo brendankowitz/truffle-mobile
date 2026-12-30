@@ -1,11 +1,12 @@
 /** The rules and the words are written apart. These hold the one to the other. */
 import { describe, expect, it } from 'vitest';
 import { CARDS } from '@game/cards';
-import { LIFELINES, type Lifeline } from '@game/content';
+import { LIFELINES, STORY, STORY_IDS, type Lifeline } from '@game/content';
 import { begin, choicesOf, LABELS } from '@game/events';
 import { newGame } from '@game/newGame';
 import type { EventId, GameState } from '@game/state';
 import { apply } from '@game/step';
+import { STORIES, storiesEnd } from '@game/stories';
 import { CARD_WORDS } from '../../src/story/cards';
 import { LIFELINE_WORDS, TALES } from '../../src/story/endings';
 import { PLACE_WORDS } from '../../src/story/places';
@@ -16,7 +17,7 @@ const EVENTS = Object.keys(LABELS) as EventId[];
 
 /** An orchard in its sixth winter, with fruit enough for any event. */
 function orchard(fence: boolean): GameState {
-  const state: GameState = { ...newGame(1), season: 23, late: 0, fence };
+  const state: GameState = { ...newGame(1), season: 23, late: 0, fence, takings: 5_000 };
   state.years = Array.from({ length: 6 }, (_, year) => ({ year, kg: 0, income: 0, costs: 0, borrowed: 0, repaid: 0, cash: 0 }));
   for (const block of state.blocks) Object.assign(block, { tree: 'hazel', stock: 'certified', planted: 3, ph: 7.9, roots: 80, room: 90 });
   return state;
@@ -25,7 +26,7 @@ function orchard(fence: boolean): GameState {
 describe('the words for the events', () => {
   it.each(EVENTS)('%s has words for every outcome that can happen, and none for one that cannot', (id) => {
     const met = new Set<string>();
-    for (const fence of [false, true]) for (const choice of [0, 1, 2]) for (let rng = 0; rng < 200; rng += 1) {
+    for (const fence of [false, true]) for (const choice of EVENT_WORDS[id].choices.keys()) for (let rng = 0; rng < 200; rng += 1) {
       const state = orchard(fence);
       begin(state, id);
       state.rng = rng;
@@ -40,11 +41,18 @@ describe('the words for the events', () => {
       const choices = EVENT_WORDS[id].choices, costs = choicesOf(orchard(fence), id);
       expect(choices).toHaveLength(costs.length);
       choices.forEach((words, i) => {
-        const shown = fence && words.fenced !== undefined ? words.fenced : words, { cash, labour } = costs[i] ?? {};
-        expect(dollars(shown.does), shown.label).toEqual(cash === undefined ? [] : [cash]);
+        const shown = fence && words.fenced !== undefined ? words.fenced : words, { cash, pays, labour } = costs[i] ?? {}, waits = id === 'promise' && i === 1 ? [STORY.promise.kept, STORY.promise.broken] : [];
+        expect(dollars(shown.does), shown.label).toEqual([cash, pays, ...waits].filter((sum) => sum !== undefined));
+        if (pays !== undefined) expect(shown.does, shown.label).toContain(`$${pays.toLocaleString('en')} for you`);
         if (labour !== undefined) expect(shown.does, shown.label).toContain(`${['No', 'One', 'Two'][labour] ?? ''} labour`);
       });
     }
+  });
+
+  it.each(STORY_IDS)('%s says of each answer what it does to the good name, and with what odds', (id) => {
+    STORIES[id].answers.forEach(({ fame = 0 }, i) => { expect(/Reputation (up|down)/.exec(EVENT_WORDS[id].choices[i]?.does ?? '')?.[1]).toBe(fame > 0 ? 'up' : fame < 0 ? 'down' : undefined); });
+    expect([STORY.promise.chance, STORY.wet.share, STORY.load.blocks]).toEqual([1 / 5, 1 / 10, 3]);
+    for (const { does } of EVENT_WORDS[id].choices) if (does.includes('Costs nothing')) expect(STORIES[id].answers[EVENT_WORDS[id].choices.findIndex((one) => one.does === does)]).not.toHaveProperty('cash');
   });
 
   it('name what it costs to be found out, and promise nothing for the truffle', () => {
@@ -103,6 +111,13 @@ describe('the tales of a season', () => {
     Object.assign(second.blocks[0] ?? {}, { brule: true });
     apply(second, { type: 'end' });
     for (const tale of second.tale) told.add(tale);
+    // Whatever can come back from the smaller events, in a wet winter after a storm.
+    for (const id of STORY_IDS) for (const choice of STORIES[id].answers.keys()) for (let rng = 0; rng < 30; rng += 1) {
+      const state = Object.assign(orchard(false), { rng, seed: rng, takings: 5_000, sky: 'wet' as const, tale: ['storm'], firstTruffle: 19, seen: [id], later: [{ id, choice, since: 3, block: rng % 2 }] });
+      state.wild.last = state.season; for (const block of state.blocks.slice(1)) block.roots = 40;
+      storiesEnd(state);
+      for (const tale of state.tale) told.add(tale);
+    }
     expect([...told].sort()).toEqual(Object.keys(TALES).sort());
   });
 

@@ -4,7 +4,8 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { newDog } from '@game/cards';
 import type { Hunt } from '@game/hunt';
-import { COMPANIONS } from '@game/content';
+import { COMPANIONS, STORY_IDS } from '@game/content';
+import { begin, LABELS } from '@game/events';
 import { newGame } from '@game/newGame';
 import { saleOf } from '@game/money';
 import type { Cause } from '@game/replay';
@@ -18,8 +19,10 @@ import type { CardId } from '@game/cards';
 import { CAUSES, SKY_WORDS, TALES, THIN_FROM_THE_FIRST } from '../../story/endings';
 import { PLACE_WORDS } from '../../story/places';
 import { EVENT_WORDS, LABEL_WORDS } from '../../story/events';
+import { NAMED } from '../../story/stories';
+import { nameOf } from '@render/layout';
 import { App } from '../App';
-import { reach, StageStub, store, stubMedia, type Kept } from '../drive.testkit';
+import { reach, StageStub, store, stubMedia, type Kept, type Laid } from '../drive.testkit';
 import { Game, type Outing } from '../Game';
 import { kilos } from '../words';
 import { Sheets } from './Sheets';
@@ -35,8 +38,8 @@ const wait = (): void => { clock += 500; };
 /** A winter's day with something in the basket. */
 const laden = (s: GameState): boolean => s.phase === 'work' && s.crop !== null;
 const heading = (): string => screen.getByRole('heading', { level: 2 }).textContent;
-async function at(run: GameState): Promise<{ game: Game; state: GameState; kept: Kept }> {
-  const kept = store({ run }), game = new Game(kept);
+async function at(run: GameState, more: Laid = {}): Promise<{ game: Game; state: GameState; kept: Kept }> {
+  const kept = store({ run, ...more }), game = new Game(kept);
   render(<App game={game} />);
   fireEvent.click(await screen.findByTestId('continue')); wait();
   return { game, state: game.state as GameState, kept };
@@ -91,6 +94,17 @@ it.each(['pigs', 'wrong', 'cabbage'] as const)('tells of %s, hears the answer, a
   expect(Object.values(LABEL_WORDS)).toContain(screen.getByRole('heading', { level: 3 }).textContent);
   tap('goon');
   expect(state.event).toBeNull();
+});
+it.each(STORY_IDS)('tells of %s, with every answer, what came of it and what was true, and promises no word of it', async (id) => {
+  const { choices, title, outcomes, truth } = EVENT_WORDS[id], run = reach((s) => s.phase === 'work' && s.season === 20); run.event = null; begin(run, id); run.cash = 5_000; run.labour = 4;
+  const { state } = await at(run), { reputation } = state; expect(heading()).toBe(title); expect(screen.getAllByTestId(/^choice-/)).toHaveLength(choices.length);
+  const label = LABELS[id]; tap('choice-0'); wait(); const before = state.reputation, block = state.later.find((one) => one.id === id)?.block ?? null; expect(before).toBeGreaterThanOrEqual(reputation);
+  expect(document.querySelector('.came')).toHaveTextContent(`${outcomes[state.event?.outcome ?? ''] ?? 'none'}${block === null ? '' : ` ${NAMED[id] ?? 'none'} ${nameOf(block)}.`}`);
+  tap(`guess-${label}`); wait(); const said = screen.getByRole('dialog'); expect(said).toHaveTextContent(truth); expect(said).toHaveTextContent('You had it right.'); expect(said).not.toHaveTextContent('Word gets round'); expect(state.reputation).toBe(before);
+  expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent(LABEL_WORDS[label]); tap('goon'); expect(state.event).toBeNull();
+});
+it('tells in the evening what comes back', async () => {
+  const run = reach((s) => s.phase === 'evening'); run.tale = ['friends', 'page']; await at(run); expect(screen.getByText(TALES['friends'] ?? '')).toBeVisible(); expect(screen.getByText(TALES['page'] ?? '')).toBeVisible();
 });
 it('greys out an answer that cannot be paid for', async () => {
   const run = reach((s) => s.phase === 'event' && s.event?.id === 'pigs' && s.event.step === 'ask');
@@ -250,8 +264,9 @@ it('takes a lifeline only when asked twice', async () => {
   tap('way-caravan');
   expect([state.lifeline, state.owed, state.phase === 'lifeline']).toEqual(['caravan', 9000, false]);
 });
-it.each([['before there ever was a truffle', null, 'gate-old'], ['from the first truffle on', 30, 'gate-new']] as const)('shows the gate at an ending as the land does, %s', async (_, firstTruffle, gate) => {
-  await at(Object.assign(ended({}), { firstTruffle } satisfies Partial<GameState>));
+const ELSEWHERE = { feats: { gisborne: { bestKg: 21, wins: 1 } }, bestKg: 21, painted: true };
+it.each([['before there ever was a truffle', null, {}, 'gate-old'], ['from the first truffle on', 30, {}, 'gate-new'], ['also when it was found at another place', null, ELSEWHERE, 'gate-new']] as const)('shows the gate at an ending as the land does, %s', async (_, firstTruffle, more, gate) => {
+  await at(Object.assign(ended({}), { firstTruffle } satisfies Partial<GameState>), more);
   expect(screen.getByRole('dialog').querySelector('img.gate')?.getAttribute('src')).toContain(gate);
 });
 it('lets the winner stay', async () => {
@@ -401,7 +416,7 @@ const CLOSES: readonly (readonly [string, () => Promise<unknown>, () => void])[]
   ['the evening, for the box by the road', () => at(roadside()), () => { tap('card-1'); }],
   ['the box by the road', async () => { await at(roadside()); tap('card-1'); }, () => { tap('puppy'); }],
   ['the box by the road, left as it is', async () => { await at(roadside()); tap('card-1'); }, () => { tap('cards'); }],
-  ['an event that asks', () => at(reach((s) => s.phase === 'event' && s.event?.step === 'ask')), () => { tap('choice-2'); }],
+  ['an event that asks', () => at(reach((s) => s.event?.id === 'pigs' && s.event.step === 'ask')), () => { tap('choice-2'); }],
   ['an event that has been told', () => at(reach((s) => s.phase === 'event' && s.event?.step === 'told')), () => { tap('guess-true'); }],
   ['an event that is over', () => at(reach((s) => s.phase === 'event' && s.event?.step === 'guessed')), () => { tap('goon'); }],
   ['the market', () => weigh(reach(laden)), () => { tap('sell'); }],

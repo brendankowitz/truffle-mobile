@@ -1,8 +1,8 @@
 import '@testing-library/jest-dom/vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { FARM } from '@game/content';
-import { newGame } from '@game/newGame';
+import { FARM, type PlaceId } from '@game/content';
+import { quietGame as newGame } from '@game/quiet.testkit';
 import type { GameState } from '@game/state';
 import { apply } from '@game/step';
 import { FRAME_WORDS } from '../../story/farm';
@@ -16,11 +16,11 @@ let clock = 0;
 beforeEach(() => { stubMedia(); clock = 1000; vi.spyOn(performance, 'now').mockImplementation(() => clock); });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 const RIPE = [true, false, true, true, false, true, true, false];
-async function at(season: number, set: (run: GameState) => void = () => undefined): Promise<{ readonly game: Game; readonly run: () => GameState }> {
-  const run = newGame(5);
-  for (let guard = 0; (run.season < season || run.phase !== 'work') && guard < 90; guard += 1) for (const command of [{ type: 'end' }, { type: 'card', pick: 0 }, { type: 'answer', choice: 2 }, { type: 'guess', label: 'true' }, { type: 'goOn' }] as const) if (run.season < season || run.phase !== 'work') apply(run, command);
+async function at(season: number, set: (run: GameState) => void = () => undefined, place: PlaceId = 'gisborne'): Promise<{ readonly game: Game; readonly run: () => GameState }> {
+  const run = newGame(5, undefined, place);
+  for (let guard = 0; (run.season < season || run.phase !== 'work') && guard < 90; guard += 1) for (const command of [{ type: 'end' }, { type: 'card', pick: 0 }, { type: 'answer', choice: 2 }, { type: 'answer', choice: 1 }, { type: 'guess', label: 'true' }, { type: 'goOn' }] as const) if (run.season < season || run.phase !== 'work') apply(run, command);
   run.wild.visit = null; set(run);
-  const game = new Game(store({ run })); render(<App game={game} />); await screen.findByTestId('start'); tap('continue');
+  const game = new Game(store({ run, feats: { plenty: { bestKg: 40, wins: 1 }, gisborne: { bestKg: 40, wins: 1 } } })); render(<App game={game} />); await screen.findByTestId('start'); tap('continue');
   return { game, run: () => { if (game.state === null) throw new Error('no run'); return game.state; } };
 }
 const tap = (id: string): void => { clock += 600; fireEvent.click(screen.getByTestId(id)); };
@@ -102,7 +102,7 @@ it('closes with all eight left to the bees, by a second tap, and says so', async
 });
 it('takes by a stroke upwards, leaves by one downwards, and asks before the bees go short', async () => {
   const { run } = await at(5, (state) => { hives(state); state.farm.frames = [...RIPE]; }); tap('asks');
-  const stroke = (id: number, by: number): void => { tap(`frame-${id}`); const on = screen.getByTestId('lifted'); fireEvent.pointerDown(on, { clientY: 100 }); fireEvent.pointerUp(on, { clientY: 100 + by }); };
+  const stroke = (id: number, by: number): void => { tap(`frame-${id}`); const held = vi.fn(), on = Object.assign(screen.getByTestId('lifted'), { setPointerCapture: held }); fireEvent.pointerDown(on, { clientY: 100 }); expect(held).toHaveBeenCalledOnce(); fireEvent.pointerUp(on, { clientY: 100 + by }); };
   stroke(0, -10); expect(screen.getByTestId('frame-0')).toHaveAttribute('aria-pressed', 'true'); stroke(0, -60); expect(screen.getByTestId('frame-0')).toHaveTextContent('taken'); stroke(0, 60); expect(screen.getByTestId('frame-0')).toHaveTextContent('left');
   for (let i = 0; i < 6; i += 1) stroke(i, -60);
   tap('harvest'); expect(run().farm.taken).toBeNull(); expect(screen.getByTestId('harvest')).toHaveTextContent('Half the honey next year?'); tap('harvest'); expect(run().farm.taken).toEqual({ ripe: 4, open: 2 });
@@ -110,13 +110,20 @@ it('takes by a stroke upwards, leaves by one downwards, and asks before the bees
 it('lets ten blocks be grazed, which are marked to begin with', async () => {
   const { game, run } = await at(8, (state) => { state.farm.places[1] = { what: 'sheep', since: 4 }; });
   for (const block of run().blocks.slice(0, 14)) { block.tree = 'hazel'; block.tended = block.id < 2; if (block.id === 9) block.known.roots = { lo: 40, hi: 60, at: 6 }; }
+  for (const { id } of run().blocks.slice(4, 14)) { const block = run().blocks[id]; if (block) block.tended = true; } expect(grazed(run()), 'only what nobody has weeded').toEqual([2, 3]); for (const block of run().blocks.slice(4, 14)) block.tended = false;
   expect(grazed(run())[0]).toBe(9); expect(grazed(run())).not.toContain(0); act(() => { game.openFarm('graze'); });
   const plots = within(within(screen.getByRole('dialog')).getByRole('group', { name: 'Blocks' })).getAllByRole('button'); expect(plots.filter((plot) => plot.getAttribute('aria-pressed') === 'true')).toHaveLength(10);
   expect(screen.getByTestId('graze-13')).toBeDisabled(); expect(screen.getByTestId('graze-19')).toBeDisabled(); tap('graze-2'); tap('graze-13'); tap('graze');
   expect(run().farm.grazed).toBe(true); expect(run().blocks[2]?.tended).toBe(false); expect(run().blocks[13]?.tended).toBe(true);
 });
+it('lets three blocks be grazed in dry country, and says so everywhere', async () => {
+  const { game, run } = await at(8, (state) => { state.cash = 9_000; }, 'canterbury'), says = /up to three blocks/i, dialog = (): HTMLElement => screen.getByRole('dialog');
+  act(() => { game.openFarm(1); }); expect(screen.getByTestId('put-sheep')).toHaveTextContent(/up to three blocks each spring.*Grass is short in dry country/);
+  tap('put-sheep'); tap('put-sheep'); expect(run().farm.places[1]?.what).toBe('sheep'); act(() => { game.leaveFarm(); }); act(() => { game.openFarm(1); }); expect(dialog()).toHaveTextContent(says); for (const block of run().blocks) block.tree = 'hazel';
+  act(() => { game.openFarm('graze'); }); expect(dialog()).toHaveTextContent(says); expect(dialog()).toHaveTextContent('3 of 3 marked'); expect(screen.getByTestId('farm-back')).toHaveTextContent('up to three that'); expect(dialog()).not.toHaveTextContent(/\bten\b/);
+});
 it.each([[14, 'sell-now', 112, 0], [14, 'keep-jars', 0, 14], [40, 'sell-now', 200, 15], [40, 'keep-jars', 120, 25]] as const)('sells or keeps %d jars by %s, for the sum on the button', async (jars, by, now, left) => {
   const { run } = await at(6, (state) => { hives(state); state.farm.jars = jars; }), { cash } = run(); tap('asks');
-  expect(screen.getByTestId(by)).toHaveTextContent([now > 0 ? `$${now} now` : '', left > 0 ? `$${left * FARM.winterHoney} in winter` : ''].filter((one) => one !== '').join(', '));
+  expect(screen.getByTestId(by)).toHaveTextContent([now > 0 ? `$${now} now` : '', left > 0 ? `$${left * 5} to $${left * 12} in winter` : ''].filter((one) => one !== '').join(', '));
   tap(by); expect(run().cash).toBe(cash + now); expect(run().farm.jars).toBe(left);
 });

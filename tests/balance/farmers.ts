@@ -1,6 +1,6 @@
 /** People who furnish the two places beside the orchard, and look after what stands there, or do not. */
-import { FARM, seasonOf, type Thing } from '@game/content';
-import { canGraze, canStock, costOf, has, mostKept } from '@game/farm';
+import { FARM, PLACES, seasonOf, type Thing } from '@game/content';
+import { canGraze, canStock, costOf, has, mostKept, winterWorth } from '@game/farm';
 import type { GameState } from '@game/state';
 import { apply } from '@game/step';
 
@@ -15,9 +15,10 @@ export const farms = (things: readonly Thing[], cares = true, also: (state: Game
       apply(state, { type: 'box' });
       const { frames } = state.farm;
       if (frames !== null) apply(state, { type: 'honey', take: frames.flatMap((ripe, at) => (ripe ? [at] : [])).slice(0, FARM.frames - FARM.leave) });
-      if (canStock(state)) apply(state, { type: 'shelf', keep: mostKept(state) });
+      // Last winter's harvest is all that is known of the next one.
+      if (canStock(state)) { const most = mostKept(state), kg = state.years.at(-2)?.kg ?? 0; apply(state, { type: 'shelf', keep: winterWorth(most, kg) > most * FARM.honey ? most : 0 }); }
       // Where a test found the roots thin, the sheep stay away.
-      if (canGraze(state) && seasonOf(state.season) === 'spring') apply(state, { type: 'graze', blocks: state.blocks.filter(({ tree }) => tree !== null).sort((a, b) => (b.known.roots?.lo ?? 50) - (a.known.roots?.lo ?? 50)).slice(0, FARM.graze).map(({ id }) => id) });
+      if (canGraze(state) && seasonOf(state.season) === 'spring') apply(state, { type: 'graze', blocks: state.blocks.filter(({ tree }) => tree !== null).sort((a, b) => (b.known.roots?.lo ?? 50) - (a.known.roots?.lo ?? 50)).slice(0, PLACES[state.place].graze).map(({ id }) => id) });
     }
   }
   return also(state);

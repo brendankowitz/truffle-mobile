@@ -1,15 +1,22 @@
-/** The three things that happen to an orchard in its first map, and what comes of each answer. */
-import { FENCE, seasonOf, yearOf } from './content';
+/** What happens to an orchard, and what comes of each answer. The five large events, two of them at one place alone, have rules of their own here, and the smaller ones are in stories.ts. */
+import { FENCE, seasonOf, STORY_IDS, yearOf, type StoryId } from './content';
+import { tourPays } from './money';
+import { giveLot, isLow, usualPrice } from './water';
 import { cropOf, note } from './ground';
 import { book, roll, type EventId, type GameState, type Outcome } from './state';
+import { STORIES, storyFor, tell, type Choice } from './stories';
 
 /** What the books call it when passing off the wrong truffle was found out. */
 export const APOLOGY = 'Money back, with an apology';
 /** What each really was. It is asked afterwards. */
-export const LABELS: Readonly<Record<EventId, 'true' | 'inspired' | 'tall'>> = { pigs: 'true', wrong: 'inspired', cabbage: 'tall' };
-export interface Choice { readonly labour?: number; readonly cash?: number }
+export const LABELS: Readonly<Record<EventId, 'true' | 'inspired' | 'tall'>> = { pigs: 'true', wrong: 'inspired', cabbage: 'tall', neighbour: 'inspired', weeks: 'true', ...(Object.fromEntries(STORY_IDS.map((id) => [id, STORIES[id].label])) as Record<StoryId, 'true' | 'inspired' | 'tall'>) };
+export const isStory = (id: EventId): id is StoryId => (STORY_IDS as readonly EventId[]).includes(id);
+/** What the farmer next door pays for a lot. Visitors of the Truffle Weeks pay what a tour does. */
+export const lotSells = ({ water }: GameState): number => (water === null ? 0 : usualPrice(water));
 export function choicesOf(state: GameState, id: EventId): readonly Choice[] {
+  if (isStory(id)) return STORIES[id].answers;
   if (id === 'pigs') return [state.fence ? { labour: 1 } : { cash: FENCE }, { labour: 2 }, {}];
+  if (id === 'weeks') return [{ labour: 1 }, {}];
   return id === 'cabbage' ? [{ labour: 1 }, { cash: 150 }, {}] : [{}, {}, {}];
 }
 export const canChoose = (state: GameState, id: EventId, choice: number): boolean => {
@@ -19,11 +26,17 @@ export const canChoose = (state: GameState, id: EventId, choice: number): boolea
 
 /** What a new season brings, if anything. */
 export function happens(state: GameState): EventId | null {
-  const season = seasonOf(state.season), next = { ...state, season: state.season + (season === 'autumn' ? 1 : 0) }, fruit = state.blocks.some((block) => cropOf(next, block).black > 0.02);
-  if (season === 'autumn' && fruit && !state.seen.includes('pigs')) return 'pigs';
-  return season === 'winter' && yearOf(state.season) >= 6 && fruit && !state.seen.includes('cabbage') && roll(state) < 0.5 ? 'cabbage' : null;
+  // The crop of a winter is that of its year, so the seasons before it can ask as well.
+  const season = seasonOf(state.season), next = { ...state, season: yearOf(state.season) * 4 + 3 }, fruit = state.blocks.some((block) => cropOf(next, block).black > 0.02), pigs = fruit && !state.seen.includes('pigs'), ran = state.lastEvent === state.season - 1;
+  if (season === 'autumn' && pigs) return 'pigs';
+  if (season === 'winter' && !ran && state.water !== null && fruit && state.firstTruffle !== null && !state.seen.includes('weeks')) return 'weeks';
+  if (season === 'winter' && yearOf(state.season) >= 6 && fruit && !state.seen.includes('cabbage') && !ran && roll(state) < 0.5) return 'cabbage';
+  // It goes by the outlook and by last summer, as nobody knows yet what this one will be.
+  if (season === 'summer' && !pigs && !ran && state.water !== null && isLow(state.water) && state.water.outlook === 2 && state.water.lots > 0 && !state.seen.includes('neighbour')) return 'neighbour';
+  // The pigs come next, and no two seasons running have an event.
+  return season === 'summer' && pigs ? null : storyFor(state);
 }
-export function begin(state: GameState, id: EventId): void { state.event = { id, step: 'ask', choice: -1, outcome: '', right: false }; state.seen.push(id); state.phase = 'event'; }
+export function begin(state: GameState, id: EventId): void { state.lastEvent = state.season; state.event = { id, step: 'ask', choice: -1, outcome: '', right: false }; state.seen.push(id); state.phase = 'event'; }
 
 function rooted(state: GameState, blocks: number, harm: number): void {
   const fruit = state.blocks.filter(({ tree }) => tree !== null).sort((a, b) => b.roots - a.roots);
@@ -33,8 +46,10 @@ function rooted(state: GameState, blocks: number, harm: number): void {
 export function answer(state: GameState, choice: number): Outcome | '' {
   const { event } = state;
   if (event === null) return '';
-  const { labour = 0, cash = 0 } = choicesOf(state, event.id)[choice] ?? {}, luck = roll(state);
+  const { labour = 0, cash = 0 } = choicesOf(state, event.id)[choice] ?? {};
   state.labour -= labour;
+  if (isStory(event.id)) return tell(state, event.id, choice);
+  const luck = roll(state);
   if (event.id === 'pigs') {
     if (choice === 0) { if (cash > 0) { state.fence = true; book(state, 'A fence, in a hurry', -cash); } return state.fence && cash === 0 ? 'walked' : 'fenced'; }
     if (choice === 1) { if (luck < 0.25) { rooted(state, 3, 0.15); return 'guardedSome'; } return 'guarded'; }
@@ -47,6 +62,16 @@ export function answer(state: GameState, choice: number): Outcome | '' {
     if (choice === 1) { book(state, 'A roast for next door', -cash); return 'bribed'; }
     state.luck = luck < 0.35 ? 1.1 : 0.7;
     return luck < 0.35 ? 'ferrisRight' : 'ferrisWrong';
+  }
+  if (event.id === 'neighbour') {
+    if (choice === 0) { giveLot(state); state.reputation = Math.min(10, state.reputation + 1); return 'gave'; }
+    if (choice === 1) { book(state, 'A lot of water, sold', lotSells(state)); giveLot(state); return 'sold'; }
+    return 'kept';
+  }
+  if (event.id === 'weeks') {
+    if (choice !== 0) return 'peace';
+    book(state, 'Truffle Weeks', tourPays(state)); state.reputation = Math.min(10, state.reputation + 1);
+    return 'opened';
   }
   if (choice === 0) { state.reputation = Math.min(10, state.reputation + 1); return 'honest'; }
   if (choice === 1) { state.reputation = Math.min(10, state.reputation + 1); return 'pulled'; }

@@ -12,13 +12,16 @@ import { randomRun } from '@game/testing';
 import save1 from './__fixtures__/save-1.json?raw';
 import save2 from './__fixtures__/save-2.json?raw';
 import save3 from './__fixtures__/save-3.json?raw';
-import { isOpen, newProfile, openRun, parseProfile, runOf, withFeats, withPhotos, withRun, withStars, type Profile } from './profile';
+import { isOpen, isPainted, newProfile, openRun, parseProfile, runOf, withFeats, withPhotos, withRun, withStars, type Profile } from './profile';
 
 const carry: Carry = { cash: 4_000, reputation: 1, mudge: true };
 const kept: Profile = { ...newProfile(), settings: { sound: false, music: false, voices: true, patient: true, large: true, calm: true }, pages: ['brule'], unread: ['brule'], note: 'Lime first.', orchards: 3, bestKg: 12, wins: 1, feats: { gisborne: { bestKg: 12, wins: 1 } }, carry };
 const reload = (run: unknown): Profile => parseProfile(JSON.stringify({ ...kept, runs: { gisborne: run } })).profile;
 /** The run of a save of any version, once it is read. */
 const readRun = (save: object): GameState | null => openRun(parseProfile(JSON.stringify(save)).profile);
+
+/** What a run from before the smaller events holds of them. */
+const NO_STORIES = { lastEvent: null, later: [], takings: 0 } as const;
 
 const year = (n: number): GameState['years'][number] => ({ year: n, kg: 0, income: 0, costs: 0, borrowed: 0, repaid: 0, cash: 0 });
 const event: GameState['event'] = { id: 'pigs', step: 'ask', choice: -1, outcome: '', right: false };
@@ -163,7 +166,7 @@ describe('the version of a save', () => {
   // Written by the release that knew only Mudge.
   const old = JSON.parse(save1) as Omit<Profile, 'version'> & { version: number; run: GameState };
   /** What each save before version 4 is read as, with this run. */
-  const read = (save: typeof old, run: object | null): object => { const { run: before, ...rest } = save; expect(before).toBeTypeOf('object'); return { ...rest, version: 7, stars: {}, photos: {}, place: 'gisborne', runs: run === null ? {} : { gisborne: { wild: NO_VISITS(), farm: NO_FARM(), ...run, place: 'gisborne' } }, feats: { gisborne: { bestKg: rest.bestKg, wins: rest.wins } } }; };
+  const read = (save: typeof old, run: object | null): object => { const { run: before, ...rest } = save; expect(before).toBeTypeOf('object'); return { ...rest, version: 9, painted: false, daily: null, stars: {}, photos: {}, place: 'gisborne', runs: run === null ? {} : { gisborne: { wild: NO_VISITS(), farm: NO_FARM(), ...NO_STORIES, ...run, place: 'gisborne', water: null } }, feats: { gisborne: { bestKg: rest.bestKg, wins: rest.wins } } }; };
 
   it('takes over a version 1 save unchanged, but for the borrowing and the harm of sour ground that it did not keep', () => {
     expect(old.version).toBe(1);
@@ -260,7 +263,7 @@ describe('the version of a save', () => {
     // Written by that release: one orchard before a harvest and at each step of it.
     const { runs, ...rest } = JSON.parse(save2) as Omit<Profile, 'version' | 'runs'> & { version: number; runs: Readonly<Record<'before' | 'hunt' | 'wrong' | 'market' | 'sold', GameState & { harvested?: boolean }>> };
     const taken = (run: object): GameState => { const { profile, writable } = parseProfile(JSON.stringify({ ...rest, run })); const read = openRun(profile); if (read === null || !writable) throw new Error('dropped'); expect(profile.note).toBe('Lime first.'); return read; };
-    const now = ({ harvested, ...run }: GameState & { harvested?: boolean }, more: object): object => { expect(harvested).toBeTypeOf('boolean'); return { ...run, wild: NO_VISITS(), farm: NO_FARM(), place: 'gisborne', blocks: run.blocks.map((block) => ({ ...block, last: null })), ...more }; };
+    const now = ({ harvested, ...run }: GameState & { harvested?: boolean }, more: object): object => { expect(harvested).toBeTypeOf('boolean'); return { ...run, wild: NO_VISITS(), farm: NO_FARM(), ...NO_STORIES, lastEvent: run.event === null ? null : run.season, place: 'gisborne', blocks: run.blocks.map((block) => ({ ...block, last: null })), water: null, ...more }; };
     const every = runs.before.blocks.map(({ id }) => id);
 
     it('goes on with a winter in which nobody has looked yet', () => { expect(taken(runs.before)).toStrictEqual(now(runs.before, { hunted: [], sold: false })); });
@@ -271,7 +274,8 @@ describe('the version of a save', () => {
       expect(run).toStrictEqual(now(runs.market, { phase: 'work', hunted: every, sold: false }));
       apply(run, { type: 'sell' });
       expect(run.cash - cash).toBe(runs.sold.cash - runs.market.cash);
-      expect(run).toStrictEqual(taken(runs.sold));
+      expect(run.takings).toBeGreaterThan(0);
+      expect({ ...run, takings: 0 }).toStrictEqual(taken(runs.sold));
     });
     it.each([['a day of work', 'before'], ['a morning out', 'hunt'], ['the market', 'market']] as const)('leaves the flies over the blocks that have a rich year, and over no other: %s', (_, when) => {
       const met = new Set<string>();
@@ -348,6 +352,10 @@ describe('the version of a save', () => {
   it('opens the next place as soon as a run has won, whatever version saved it, and counts that run once', () => {
     const won = { ...newGame(5), won: true }, going = withRun(newProfile(), won); expect(isOpen(newProfile(), 'plenty')).toBe(false); expect(isOpen(withRun(newProfile(), newGame(5)), 'plenty')).toBe(false); expect(isOpen(going, 'plenty')).toBe(true);
     for (const [version, held] of [[3, { run: won }], [4, { runs: { gisborne: won }, feats: {} }]] as const) expect(isOpen(parseProfile(JSON.stringify({ ...old, version, bestKg: 0, wins: 0, ...held })).profile, 'plenty'), String(version)).toBe(true);
+    const byBay = { ...newProfile(), feats: { gisborne: { bestKg: 40, wins: 3 } } }; expect(isOpen(byBay, 'canterbury')).toBe(false); expect(isOpen({ ...byBay, feats: { ...byBay.feats, plenty: { bestKg: 40, wins: 1 } } }, 'canterbury')).toBe(true);
+    // Whoever had won the Bay before there was anything after it.
+    const { painted, daily, ...before } = byBay, bay = { ...newGame(5, undefined, 'plenty'), won: true }; expect([painted, daily]).toEqual([false, null]);
+    for (const version of [5, 6, 7, 8]) for (const held of [{ feats: { ...byBay.feats, plenty: { bestKg: 40, wins: 1 } } }, { place: 'plenty', runs: { plenty: bay } }]) expect(isOpen(parseProfile(JSON.stringify({ ...before, version, ...held })).profile, 'canterbury'), String(version)).toBe(true);
     expect(withFeats(going, { ...won, phase: 'over', ending: 'won' }).wins).toBe(1); expect(withFeats(going, won).wins).toBe(1);
   });
   describe('with a run at each of two places', () => {
@@ -377,7 +385,7 @@ describe('the version of a save', () => {
       apply(state, command);
       if (state.phase === 'over') return;
       const text = JSON.stringify(withRun(profile, state));
-      expect(JSON.parse(text)).toHaveProperty('version', 7);
+      expect(JSON.parse(text)).toHaveProperty('version', 9);
       expect(openRun(parseProfile(text).profile)).toStrictEqual(state);
       saves += 1;
     }, first);
@@ -397,17 +405,39 @@ describe('the version of a save', () => {
     const state = newGame(1); block(state, 0, { tree: 'hazel', stock: 'certified', planted: 0, roots: 20, room: 90, unsoured: 85, notes: [{ at: 0, kind: 'sour', value: 6 }] });
     const before = structuredClone(state);
     for (const version of [2, 3]) expect(runOf(version, state)).toEqual(state);
-    for (const version of [4, 5, 6]) expect(runOf(version, state)).toStrictEqual(state);
-    expect(runOf(7, state)).toBe(state);
+    for (const version of [4, 5, 6, 7, 8]) expect(runOf(version, state)).toStrictEqual(state);
+    expect(runOf(9, state)).toBe(state);
     expect(state).toEqual(before);
     for (const version of [1, 0, 1.5, '2', null, undefined]) expect((runOf(version, state) as GameState).blocks[0]?.unsoured).toBeLessThan(85);
   });
+  it('takes a run of versions 5 to 8 for one with a pump, at both places that there were', () => {
+    for (const version of [5, 6, 7, 8]) for (const place of ['gisborne', 'plenty'] as const) {
+      const state = newGame(3, undefined, place), { water, ...before } = state; expect(water).toBeNull();
+      const { painted, ...rest } = kept; expect(painted).toBe(false);
+      expect(parseProfile(JSON.stringify({ ...rest, version, place, runs: { [place]: before } }))).toStrictEqual({ writable: true, profile: { ...kept, place, runs: { [place]: state } } });
+    }
+  });
   it('goes up with every new place, as an older release would drop the run there', () => {
     // Whoever adds a place puts it here, with the version that first knew it.
-    const since: Readonly<Record<PlaceId, number>> = { gisborne: 1, plenty: 5 };
-    expect(Object.keys(since)).toEqual(PLACE_IDS); expect(newProfile().version).toBeGreaterThanOrEqual(Math.max(...Object.values(since)));
+    const since: Readonly<Record<PlaceId, number>> = { gisborne: 1, plenty: 5, canterbury: 9 };
+    expect(Object.keys(since)).toEqual(expect.arrayContaining([...PLACE_IDS])); expect(newProfile().version).toBeGreaterThanOrEqual(Math.max(...Object.values(since)));
   });
   it('leaves a save of a later version alone', () => {
-    expect(parseProfile(JSON.stringify({ ...kept, version: 8 }))).toStrictEqual({ writable: false, profile: newProfile() });
+    expect(parseProfile(JSON.stringify({ ...kept, version: 10 }))).toStrictEqual({ writable: false, profile: newProfile() });
+  });
+});
+
+describe('the sign at the gates', () => {
+  const found = { ...newGame(5), firstTruffle: 19 };
+  it('is painted once a truffle has been found, at any place', () => {
+    expect(isPainted(newProfile())).toBe(false); expect(isPainted(withRun(newProfile(), newGame(5)))).toBe(false);
+    expect(isPainted(withRun(newProfile(), found))).toBe(true); expect(isPainted({ ...newProfile(), bestKg: 0.4 })).toBe(true);
+    const elsewhere: Profile = { ...withRun(newProfile(), found), place: 'plenty' }; expect(isPainted(elsewhere)).toBe(true);
+  });
+  it('stays painted when the run with that truffle is given up, and in the save after it', () => {
+    for (const next of [null, newGame(6)]) {
+      const after = withRun(withRun(newProfile(), found), next); expect([after.bestKg, isPainted(after)]).toEqual([0, true]);
+      expect(isPainted(withRun(parseProfile(JSON.stringify(after)).profile, newGame(7)))).toBe(true);
+    }
   });
 });

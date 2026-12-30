@@ -14,6 +14,7 @@ import { PLACE_WORDS } from './places';
 import { VOICES } from './voices';
 import { EVENT_WORDS, LABEL_WORDS } from './events';
 import { PEOPLE } from './people';
+import { STORY_TALES } from './stories';
 
 const worded = (words: object, name: string): void => { for (const [key, value] of Object.entries(words)) if (!(name === 'empty' && key === 'could')) expect(value, `${name}.${key}`).not.toBe(''); };
 
@@ -30,7 +31,7 @@ it('has words for every event, each of its choices and everything that can come 
     expect(words.told.length).toBeGreaterThan(0);
     for (const text of texts) expect(text.trim(), id).not.toBe('');
     for (const fence of [false, true]) for (let seed = 1; seed <= 60; seed += 1) {
-      const state = Object.assign(newGame(seed), { fence });
+      const state = Object.assign(newGame(seed), { fence, takings: 5_000 });
       begin(state, id);
       const choices = choicesOf(state, id);
       expect(words.choices).toHaveLength(choices.length);
@@ -62,7 +63,9 @@ it('has a tale for every one that a season can leave, and no spare ones', () => 
   apply(lazy, { type: 'end' });
   expect(lazy.tale).toContain('unharvested');
   for (const id of lazy.tale) told.add(id);
-  expect([...told].sort()).toEqual(Object.keys(TALES).sort());
+  // What comes back from the smaller events is rarer than that, and held in tests/balance/words.
+  const rare = Object.keys(STORY_TALES); for (const id of told) expect(Object.keys(TALES)).toContain(id);
+  expect([...told].filter((id) => !rare.includes(id)).sort()).toEqual(Object.keys(TALES).filter((id) => !rare.includes(id)).sort());
 });
 it('does not say that nothing fruited when the trees with the fruit were pulled out', () => {
   const state = Object.assign(reach((s) => s.phase === 'work' && hasFruit(s) && s.hunted.length === 0 && s.labour >= 4), { signed: 5, cash: 5_000 });
@@ -85,7 +88,7 @@ it('tells of truffle left in the ground only when there was some', () => {
 });
 it('has a name for every sky in every season, and words for every ending and cause', () => {
   for (const season of SEASONS) for (const sky of ['fair', 'dry', 'wet', 'frost', 'storm', 'still'] as const) expect(SKY_WORDS[season][sky]).toBeTruthy();
-  for (const [name, words] of [...Object.values(PLACE_WORDS).flatMap(({ endings }) => Object.entries(endings)), ...Object.entries(CAUSES)]) worded(words, name);
+  for (const [name, words] of [...Object.values(PLACE_WORDS).flatMap(({ endings }) => Object.entries(endings).flatMap(([name, { clear, ...words }]) => [[name, words] as const, ...(clear === undefined ? [] : [[name, clear] as const])])), ...Object.entries(CAUSES)]) worded(words, name);
 });
 it('says of sour ground only what holds however often it was limed', () => {
   const state = Object.assign(newGame(1), { season: 3 });

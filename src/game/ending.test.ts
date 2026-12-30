@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Lifeline } from './content';
-import { newGame } from './newGame';
+import { quietGame as newGame } from './quiet.testkit';
 import type { GameState } from './state';
 import { apply } from './step';
 
