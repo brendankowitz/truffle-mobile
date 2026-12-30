@@ -479,13 +479,16 @@ If time is short: without the second tile, the trees in between and the closed b
 |---|---|
 | Label | Inspired |
 | Opens | After a win in Manjimup |
-| Years | Year 0 and seven more. The first sheet had one more |
-| Goal | 65 kg well sold in all, and the loan cleared. "Well sold" is a basket that went the way that brought more |
-| Start | $5,000 and a loan of $110,000. Twenty blocks of old oak, all of them bearing, and all of them tired |
+| Years | Year 0 and six more, so seven winters. The first sheet had two more |
+| Goal | Twelve baskets well sold, and the loan cleared. There are about twenty market days in a run |
+| Start | The grove costs $41,000. After that $15,000 is left in hand, and $46,000 is owed. Twenty blocks of old oak, all of them bearing, and all of them tired |
 | Ground | pH 7.7 to 8.1. Nobody has to lime |
 | Great storm | None. The gale is this place's disaster |
+| Not sold here | Pipes, new or second-hand |
 
-**The goal of the design is another one:** the top market price three times. I played that first. Whoever always waits for the rope then wins 97 of 100, and whoever reads the street and the offer 96. It rewards deafness. Kilograms well sold reward the reading.
+**What "well sold" is, in one line, as the game says it:** "A basket is well sold if you took the better of the two prices." It has to hold a kilogram at least. The line stands on the first market day and beside the count of baskets. After every basket the game says whether it was one.
+
+**The goal of the design is another one:** the top market price three times. I played that first. Whoever always waits for the rope then wins 97 of 100, and whoever reads the street and the offer 96. It rewards deafness. Baskets well sold reward the reading.
 
 ### The rope
 
@@ -499,9 +502,9 @@ There is no sum to do, no second question and no timer. The two hints together:
 
 | Street | A low offer | A high offer |
 |---|---|---|
-| Few baskets | Wait. The rope is better in 98 of 100 | Wait, 86 of 100 |
-| Some | Nod. The rope is better in 28 of 100 | Wait, 64 of 100 |
-| Many | Nod, 18 of 100 | Nod, 5 of 100 |
+| Few baskets | Wait. The rope is better in 90 of 100 | Wait, 86 of 100 |
+| Some | Nod. The rope is better in 31 of 100 | Wait, 65 of 100 |
+| Many | Nod, 17 of 100 | Nod, 13 of 100 |
 
 **The high offer is the trap, and the joke of the place.** It looks like the one to take. But a buyer who offers much before the rope is afraid of what comes after it. Whoever nods to high offers and waits after low ones does worst of all, worse than a coin. So somebody has to say it once, on the second market day: Ferris, who is certain of the opposite, and Ms Okafor, who asks: "If it is only worth that, why the hurry?"
 
@@ -537,9 +540,9 @@ It follows [the rules for all disasters](#disasters-as-one-system-middle). It is
 | Hit, at the end of autumn | Thirteen blocks on the windward side, with props three. The clearing up costs $9,000, with props $2,000. No roots are lost |
 | Mending | A block that was hit bears nothing this winter. If nobody tended it that year, nothing in the next either |
 
-- **45 in 100 runs meet a gale.**
+- **39 in 100 runs meet a gale.**
 - **Not the oldest blocks any more, as the sheet had it.** The most tired trees bear least, so losing them hurt nobody, and never propping came out as good as propping.
-- **A winter with a gale** brings the careful player 15 kg with props and 10 without, against 16 before.
+- **A winter with a gale** brings the careful player 14 kg if they prop by the odds, and 8 if they never do, against 16 the year before.
 
 ### A year as it is played
 
@@ -550,7 +553,7 @@ It follows [the rules for all disasters](#disasters-as-one-system-middle). It is
 | Autumn | A card at the top: "Wind: about. A gale before the harvest: 1 in 8." | Props, against a labour and $800 |
 | Winter | Five or so mornings, and three market days between them | Which block, and at the rope: nod or wait |
 
-There is truffle from the first winter on, about 15 kg each year. That is the difference from every place before: no waiting for trees. A careful player wins in year 4 or 5, a learner in year 6.
+There is truffle from the first winter on, about 15 kg each year. That is the difference from every place before: no waiting for trees. A win mostly comes in years 4 to 6.
 
 **A market day,** year 2, in the words of the screen:
 
@@ -561,68 +564,82 @@ There is truffle from the first winter on, about 15 kg each year. That is the di
 
 And after it:
 
-> The rope drops. It brings $980 a kilogram. **Well sold:** 5.2 kg. 21 of 65.
+> The rope drops. It brings $980 a kilogram. **Well sold.** 5 of 12 baskets.
 
-Or, for somebody who nodded: "The rope drops. It would have brought $980."
+Or, for somebody who nodded: "The rope drops. It would have brought $980. Not well sold: the rope was better."
 
 ### Who should win
 
 Played in a throw-away copy of the rules: 2,000 orchards each, over two sets of seeds, which can be off by about 2 points either way. The events and wishes that the game has today were in it. The learner hunts less well, neither tests nor tends, trains Mudge, props only at a gale warning, and goes by the street alone.
 
-| Player | Wins | Well sold | Cash less loan at the end |
+| Player | Wins | Baskets well sold | Cash less loan at the end |
 |---|---|---|---|
-| Careful: reads the street and the offer, props unless it is calm | 99.1% | 102 kg | $93,700 |
-| The same, with Mudge | 99.7% | 112 kg | $103,900 |
-| The same, reads only the street | 94.3% | 91 kg | $92,600 |
-| Nods to a low offer, waits after a high one, never looks at the street | 53.1% | 67 kg | $81,700 |
-| Always nods | 46.7% | 64 kg | $79,400 |
-| Tosses a coin | 45.4% | 64 kg | $81,600 |
-| Always waits | 40.8% | 62 kg | $83,300 |
-| Nods to a high offer, waits after a low one | 33.3% | 59 kg | $81,100 |
-| Careful, props every autumn | 99.2% | 102 kg | $92,300 |
-| Careful, never props | 99.0% | 101 kg | $90,500 |
-| Careful, does not tend | 96.9% | 91 kg | $83,000 |
-| Careful, no pipes | 99.4% | 99 kg | $94,500 |
-| Learner | 74.6% | 76 kg | $72,800 |
-| Learner who heeds the offer too from year 3 on | 87.3% | 82 kg | $73,300 |
-| Learner who tends | 89.3% | 85 kg | $81,600 |
-| Learner who never props | 70.2% | 74 kg | $69,500 |
-| Learner who always nods | 17.1% | 52 kg | $59,500 |
-| Learner who always waits | 13.7% | 50 kg | $62,300 |
-| Does nothing | 0% | 0 kg | −$19,700 |
+| Careful: reads the street and the offer, props unless it is calm | 90.5% | 14.4 | $44,300 |
+| The same, with Mudge | 91.5% | 14.6 | $50,900 |
+| The same, reads only the street | 76.3% | 13.1 | $44,800 |
+| Nods to a low offer, waits after a high one, never looks at the street | 27.8% | 10.2 | $33,400 |
+| Always nods | 15.7% | 9.2 | $29,100 |
+| Always waits | 14.5% | 9.1 | $36,200 |
+| Tosses a coin | 14.5% | 9.3 | $33,000 |
+| Nods to a high offer, waits after a low one | 7.8% | 8.2 | $32,000 |
+| Careful, props every autumn | 90.6% | 14.4 | $43,300 |
+| Careful, never props | 87.7% | 14.4 | $41,000 |
+| Careful, does not tend | 87.1% | 14.2 | $35,500 |
+| Careful, if pipes were sold and bought | 90.8% | 14.6 | $42,000 |
+| Learner | 65.5% | 12.6 | $26,200 |
+| Learner who heeds the offer too from year 3 on | 73.1% | 13.4 | $25,900 |
+| Learner who tends | 71.8% | 12.9 | $33,700 |
+| Learner who never props | 59.7% | 12.5 | $23,400 |
+| Learner who tosses a coin | 9.9% | 8.9 | $14,000 |
+| Learner who always nods | 9.3% | 8.9 | $10,900 |
+| Learner who always waits | 9.1% | 8.7 | $16,600 |
+| Does nothing | 0% | 0 | −$60,200 |
 
-But for the last one, who always did, fewer than 1 in 200 needed the Lifeline.
+Over five sets of seeds, 1,000 orchards each, the careful player wins 90.4%, between 89.0 and 92.0, and the learner 64.5%, between 62.4 and 66.7. But for the last one, who always did, fewer than 1 in 100 needed the Lifeline.
 
-| With | Learner | Careful |
+| With, first set of seeds | Learner | Careful |
 |---|---|---|
-| Nothing more, first set of seeds | 75.3% | 98.8% |
-| Hives and sheep, and patient pictures | 78.3% | 98.9% |
-| Hives and shelter, and patient pictures | 76.3% | 99.4% |
-| Sheep and shelter, and patient pictures | 81.0% | 98.7% |
-| Wishes granted wherever it can be done | 76.1% | 99.1% |
-| Wishes, hives, sheep and pictures | 80.7% | 99.2% |
+| Nothing more | 65.8% | 92.0% |
+| Hives and sheep, and patient pictures | 64.3% | 91.5% |
+| Hives and shelter, and patient pictures | 62.2% | 91.7% |
+| Sheep and shelter, and patient pictures | 67.7% | 91.9% |
+| Wishes granted wherever it can be done | 63.3% | 90.9% |
+| Wishes, hives, sheep and pictures | 64.3% | 91.2% |
 
-The limit is 7 points for the learner and 3 for everybody else.
+The limit is 7 points for the learner and 3 for everybody else. The most is 2 for the learner.
+
+**How the numbers were found.** The careful player should win about 85 to 92 of 100, the learner 60 to 75.
+
+| Tried | Winters | Careful | Learner | Always nods | Orchards each |
+|---|---|---|---|---|---|
+| 65 kg well sold, and the loan as cash in hand | 8 | 99% | 75% | 47% | 2,000 |
+| 80 kg, the same | 8 | 93% | 42% | 20% | 300 |
+| 60 kg, the same | 6 | 90% | 47% | 22% | 300 |
+| 16 baskets, the same | 8 | 77% | 38% | 2% | 300 |
+| 11 baskets, the grove costs $32,000 | 6 | 91% | 62% | 16% | 600 |
+| 13 baskets, the grove costs $35,000 | 7 | 89% | 56% | 8% | 500 |
+| 12 baskets, the grove costs $35,000 | 7 | 95% | 69% | 20% | 500 |
+| 12 baskets, the grove costs $45,000 | 7 | 93% | 59% | 18% | 500 |
+| 12 baskets, the grove costs $41,000, the rope wilder | 7 | 91% | 60% | 19% | 5,000 |
+| **The same, and the rope a little better on middling days** | **7** | **90%** | **65%** | **15%** | **5,000** |
+
+- **Baskets, not kilograms.** With kilograms a bigger crop counted twice, for the money and for the goal. Then no goal suited both the careful player and the learner.
+- **The first version of this page had the loan wrong.** The game hands a loan out as cash. So the player began with $115,000, gave most of it back, and money was never short. Now the grove has a price, as at the Bay.
 
 **What it shows:**
 
-- **Reading beats both habits by more than 50 points of wins,** and by $10,000 to $14,000. For the learner it is about 60 points.
-- **The street is most of it.** The offer adds 5 points for the careful player and 13 for the learner. That is the right way round: the picture is learnt first, the buyer later.
-- **How much is luck:** the reader sells 81 of 100 baskets well, a coin 50. Over a run that is 102 kg, give or take 16. One bad market day never decides a run.
-- **Props pay when the odds say so:** $1,400 more than every autumn and $3,200 more than never. In wins it is the same for the careful player, and 4 points for the learner.
+- **Reading beats nodding, waiting and a coin by about 75 points of wins,** and by $8,000 to $15,000. For the learner it is about 56 points.
+- **The street is most of it.** The offer adds 14 points for the careful player and 8 for the learner, though no money: it saves baskets from the wrong side of a close call.
+- **How much is luck:** the reader is right on 79 market days of 100, the street alone on 71, a coin on 50.
+- **Props pay when the odds say so:** $1,000 more than every autumn and $3,300 more than never. Never propping costs the careful player 3 points of wins and the learner 6.
+- **Pipes are not sold here.** At the usual $5,000 they cost the careful player $2,300 in the end, and as the second-hand pump at half price still $500, and brought no wins. A thing that is always wrong does not belong in the shop. So the card with the second-hand bore stays out of the pack too. The inventory says that the old growers advised against watering. It also says that today, with the climate as it is, water has to be managed, so the game must not call watering wrong.
 
-**What I do not like about it:**
-
-- **The careful player nearly always wins.** In Manjimup it is 86.5%. A higher goal does not mend that without losing the learner: at 70 kg, with numbers close to these, the learner had 64% and the careful player still 99%. What is left for the careful player is the stars.
-- **Money is never short.** The loan slows the win and frightens nobody.
-- **Pipes are not worth their price here.** That may be true of old oaks. The shop should not praise them.
-
-**The trap from Manjimup again:** with ten blocks grazed a year and weaker roots, sheep brought the learner 13 points. So the flock grazes six blocks here, and the roots start at 50 to 70 with 5 points of room. Whoever changes that has to play the farm again.
+**The trap from Manjimup again:** in the first numbers, with ten blocks grazed a year and weaker roots, sheep brought the learner 13 points. So the flock grazes six blocks here, and the roots start at 50 to 70 with 5 points of room. Whoever changes that has to play the farm again.
 
 ### Can a phone player see why they lost?
 
 - **At once:** after each rope the two prices stand side by side, and the basket is marked "well sold" or not.
-- **After the winter:** "Three market days, two well sold. 11 of 16 kg."
+- **After the winter:** "Three market days, two baskets well sold. 7 of 12."
 - **At the end:** "What the ground knew" shows the market days by street: "Many baskets: you waited 6 times in 8. The rope was better once." That is the lesson in one line. For the gale it says what the forecast was, whether there were props, and how many blocks they saved or would have saved.
 
 ### Events, people and words
@@ -633,8 +650,9 @@ The limit is 7 points for the learner and 3 for everybody else.
 | The Giant Omelette | True | Every July the village [cooks one with truffle in it](https://www.culture.gouv.fr/fr/Media/Medias-creation-rapide/La-culture-de-la-truffe-noire-du-Quercy-a-Lalbenque.pdf) | Help to stir (one labour, good name), or bring your own fork (nothing, and a good evening) |
 | A Price for the Winter | Inspired | Sterling Vance offers one price for every basket of the coming winter: 85 of 100 of what the market is worth, rope or no rope | Take it, or show him the street |
 
-- **A Price for the Winter was played,** for the winter of year 4, on one set of seeds. It is a fair price and still a choice. Whoever always nods gains $1,700 and 3 points of wins. The learner gains nothing in money and loses 5 points, as fewer baskets are well sold. The careful player loses 1 point. A basket of his counts as well sold if the rope would have brought less. At 75 of 100 it was a bad deal for everybody.
-- **The omelette was not played.** It costs one labour in one summer.
+- **A Price for the Winter was played** for the winter of year 4, on five sets of seeds, 1,000 orchards each. In money it is a fair price: the careful player and the learner end within $400 of what they had, and whoever always nods gains $1,700. In wins it costs the careful player 6 points and the learner 7, and gives 2 to whoever always nods. A basket of his counts as well sold only if the rope would have brought less, so he takes away the winter in which one could have read the street. The card has to say that: "A fair price, and no market days this winter." At 75 of 100 it was a bad deal in money as well.
+- **The omelette was played** on the same five sets, for the labour and one step of good name in year 3. It moves the wins by 0.2 on average, and brings about $400 with the visitors. It is there for the evening.
+- **An early win was played.** Of 600 careful orchards 558 won, 415 of them before the last year. All went on to the end and none lost the win again. Whoever stops at once gets the ending too.
 - **It is winter truffle in a July omelette,** so ours comes out of a jar, and the card says so. How the village really does it is not verified. Nobody is asked for a fresh one.
 - **Gaston** is at home here at last. He is retired and well fed, lies in the sun by the wall, and gives the baskets a mark by lifting his nose or not. He does not hunt.
 - **Ferris** stands behind the rope and is certain: "A high price is a high price. Shake his hand!" He is wrong, and the replay shows how often.
@@ -677,11 +695,11 @@ As in [the sheet](#6-quercy-france-inspired): guitar picking a slow mazurka, a f
 | Cutting a tree to the ground in March or November gives strong shoots and makes the roots young again. The wood should cover 40 to 60 of 100 of the ground. Without care the crop probably falls | [Forestry leaflet](https://ofme.org/documents/Sylvi/FicheTK_CRPF-LR_Sylviculture-truffiere.pdf) |
 | The storm of 24 January 2009 did its worst damage in the south-west of France, and much of it in the woods | [Wikipedia on Klaus](https://en.wikipedia.org/wiki/Cyclone_Klaus) |
 
-**So the murmur is real,** and not ours as I had feared. **Ours are** all the numbers: how many baskets, what they do to the price, how often a buyer tells the truth by their offer, and that you have only one buyer and one offer.
+**So the murmur is real,** and not ours. **Ours are** all the numbers: how many baskets, what they do to the price, how often a buyer tells the truth by their offer, and that you have only one buyer and one offer.
 
 **Not verified:** that a full street makes truffle cheaper on the same day. The inventory says it only of the whole supply. That buyers offer more when they are afraid of the rope is common sense, and no source says it. That a gale costs truffle oaks a winter's crop, or that props help. How fast a tree tires, by numbers. How long a tree that was cut to the ground needs until it bears again: the leaflet does not say. The page of the French parliament on the storm of 2009 was down for maintenance, so its line on early warning could not be read again.
 
-"Game vs Real" must say that the numbers of the rope and of the gale are ours, and that a gale in almost every second run is far too often.
+"Game vs Real" must say that the numbers of the rope and of the gale are ours, and that a gale in four runs of ten is far too often.
 
 **Careful with:** the three registered marks and the invented name, as in [the sheet](#6-quercy-france-inspired). The pig is well fed and retired, and no page tells what became of working pigs. In real life the price is agreed between two people who will meet again next Tuesday. The game should not make a cheat of either.
 
@@ -689,14 +707,14 @@ As in [the sheet](#6-quercy-france-inspired): guitar picking a slow mazurka, a f
 
 | Where | What | Size |
 |---|---|---|
-| `content.ts` | The place, a `STREET` and a `GALE` table, and a goal of kilograms well sold | Small |
+| `content.ts` | The place, a `STREET` and a `GALE` table, and a goal of baskets well sold. What the shop does not sell there, pipes for now | Small |
 | `box.ts` | The basket is the box of Manjimup without loss and without a flight. New: opening a market day, and selling at the offer or at the rope | Middle |
-| `state.ts`, `profile.ts` | On the box: today's street and offer, kilograms well sold, the market days so far. On each block `tired`. A check in `isState`, a higher `VERSION`, and values for older saves | Small |
+| `state.ts`, `profile.ts` | On the box: today's street and offer, baskets well sold, the market days so far. On each block `tired`. A check in `isState`, a higher `VERSION`, and values for older saves | Small |
 | `step.ts` | A market day after every second morning and after the last. Blocks tire as winter ends | Small |
 | `ground.ts` | A tired block bears less | Small |
 | `disaster.ts` | A season for each disaster, and its own name and words. Now they are the fire's | Small |
 | `money.ts`, `stars.ts` | The goal, and stars for it | Small |
-| `events.ts` | The three events, and a winter at Sterling's price | Middle |
+| `events.ts`, `cards.ts` | The three events, and a winter at Sterling's price. No card with a bore | Middle |
 | App and render | The market card in place of the box card, the forecast card, props, blocks after the gale, the evening page, the replay's market days | Middle |
 
 **The rope's price must not show before the choice,** not in a save that is shown, not in a label for a screen reader, and not by a sound. The day is drawn from the seed, the season and the number of the market day, and not by `roll(state)`. So a nod today changes nothing about next week.
@@ -707,9 +725,10 @@ These are the ones that were played. Change one, and the table under "Who should
 
 ```ts
 const QUERCY = {
-  // Year 0 and seven more.
-  years: 8, goal: { kind: 'sold', kg: 65 }, price: 0,
-  cash: 5_000, loan: 110_000,
+  // Year 0 and six more.
+  years: 7, goal: { kind: 'sold', times: 12 },
+  // The grove is paid from cash and loan together, which leaves $15,000.
+  cash: 10_000, loan: 46_000, price: 41_000,
   ground: { ph: 7.9, spread: 0.2, water: 50 },
   // `tired` is where the blocks start. `tires` is what a year adds: not tended, and tended.
   tired: [50, 70], tires: [1, 0],
@@ -727,6 +746,8 @@ const QUERCY = {
   storms: [],
   // Blocks that the flock grazes in a year.
   graze: 6,
+  // Neither new pipes nor the card with the second-hand bore.
+  pipes: false,
 };
 const STREET = {
   // A market day after so many mornings, and after the last.
@@ -738,9 +759,11 @@ const STREET = {
   // The offer when it is low and when it is high, as a share of the winter's price.
   offer: [0.65, 0.85],
   // What the rope brings, by baskets: with few buyers, and with many.
-  rope: [[0.85, 1.3], [0.45, 1.05], [0.35, 0.7]],
+  rope: [[0.85, 1.3], [0.5, 1.15], [0.35, 0.7]],
   // And up to so much to either side, evenly.
-  noise: 0.25,
+  noise: 0.33,
+  // The kilograms that a basket must hold to count.
+  least: 1,
   // Sterling Vance's price for a whole winter.
   winter: 0.85,
 };
@@ -764,24 +787,25 @@ const TIRES = { from: 16, year: [3, 2], most: 85 };
 - **The winter's price, the grade of the basket and the washing** at $25 a kilogram count as everywhere.
 - **There is no contract with the restaurant here.** All of it goes to the market.
 - **Which blocks the gale hits:** the windward side first, a column of five (0, 4, 8, 12, 16), then the next (1, 5, 9, 13, 17), then three of the third (2, 6, 10). With props, three of the first.
-- **Not played:** the omelette; an early win, after which the orchard goes on; the Long Lease in the rules; a new player with the screens in front of them. The last one matters most here, as everything hangs on whether people read a picture of a street.
+- **Not played:** the Long Lease in the rules; a new player with the screens in front of them. The last one matters most here, as everything hangs on whether people read a picture of a street.
 
 **The tests that must hold,** at 1,000 orchards each, with the players of the table:
 
-1. Careful: at least 95% wins.
-2. Learner: between 70% and 80%.
-3. Always nods and always waits: each at least 40 points behind careful. Measured 52 and 58.
-4. The learner who does either: at least 40 points behind the learner. Measured 58 and 61.
-5. Nods to high offers: not better than a coin. Measured 12 points worse.
-6. The learner who heeds the offer from year 3 on: at least 6 points better than the learner. Measured 13.
-7. Never props: at least $1,500 less than careful. Measured $3,200.
-8. Props every autumn: not richer than whoever goes by the odds. Measured $1,400 less.
-9. Farm and pictures: the learner gains at most 7 points and the careful player at most 3. Measured 6 and 1.
-10. Each forecast keeps its odds, give or take 3 in 100. No gale before year 3, and never two.
+1. Careful: between 85% and 93% wins. Measured 90.4 over five sets.
+2. Learner: between 60% and 75%. Measured 64.5 over five sets, with 62.4 as the lowest.
+3. Always nods, always waits and a coin: each at least 60 points behind careful. Measured 75 and 76.
+4. The learner who does one of the three: at least 45 points behind the learner. Measured 56.
+5. Nods to high offers: not better than a coin. Measured 7 points worse.
+6. The learner who heeds the offer from year 3 on: at least 3 points better than the learner. Measured 8.
+7. Never props: at least $1,500 less than careful. Measured $3,300.
+8. Props every autumn: not richer than whoever goes by the odds. Measured $1,000 less.
+9. Farm and pictures: the learner gains at most 7 points and the careful player at most 3. Measured 2 and none.
+10. Each forecast keeps its odds, give or take 3 in 100. No gale before year 3, and never two. Measured 50, 35 and 15 autumns, and a gale in 2, 12 and 42 of 100.
 11. The street and the offer keep the odds of the table under "The rope", give or take 3 in 100.
 12. What one chooses today changes no later street, offer or rope.
+13. Nobody loses a win by playing on.
 
-Numbers 10 and 12 were not measured and are demands.
+Number 12 was not measured and is a demand.
 
 ### The pictures it needs
 
@@ -1109,7 +1133,7 @@ I laid what is packed on the board by its own numbers, with rings and flies. It 
 | 3 | North Canterbury | 10 | Bare, sweet ground | What to offer for water | Drought |
 | 4 | Manjimup | 9 | Young trees, two years in | Fly the box now, or fill it first | Bushfire |
 | 5 | Tasmania | 7 | Bare, sour ground | Where the covers go | Flood |
-| 6 | [Quercy](#quercy-ready-to-build) | 7 | Old trees that bear | Nod to a murmured price, or wait for the rope | Gale |
+| 6 | [Quercy](#quercy-ready-to-build) | 6 | Old trees that bear | Nod to a murmured price, or wait for the rope | Gale |
 | 7 | Provence | 8 | Trees that bear | What to give away | Heat and boar |
 | 8 | Teruel | 8 | Trees that bear | Where the traps stand | Dry summer, water cut |
 | 9 | Oregon | 6 | A young forest | Dig today, or come back | Ice storm |
