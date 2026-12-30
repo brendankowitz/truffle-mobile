@@ -313,6 +313,10 @@ it.each([...COMPANIONS, undefined])('says on the title that the %s comes along',
   await title({ carry: { cash: 100, reputation: 1, mudge: true, ...(who === undefined ? {} : { who }) } });
   expect(screen.getByTestId('start')).toHaveTextContent(`You bring some savings, ${COMPANION_NAMES[who ?? 'mudge']} and a good name`);
 });
+it('leaves a comma alone that is part of a name', async () => {
+  await title({ carry: { cash: 0, reputation: 0, mudge: true, called: 'Hi, Bob' } }); expect(screen.getByTestId('start')).toHaveTextContent(/You bring Hi, Bob$/); cleanup();
+  await title({ carry: { cash: 100, reputation: 0, mudge: true, called: 'Hi, Bob' } }); expect(screen.getByTestId('start')).toHaveTextContent(/You bring some savings and Hi, Bob$/);
+});
 it.each(COMPANIONS.flatMap((who) => [[who, false], [who, true]] as const))('speaks on a morning of the %s, with patient animals %s', async (who, patient) => {
   const { game } = await at(orchard({ dog: { ...newDog(who), schooling: 4 } }), 'Kennel'), The = COMPANION_NAMES[who], the = The, kind = sortOf(who);
   game.set({ patient });
@@ -1143,8 +1147,10 @@ it('says that no black truffle came of a block that gave only the other one, and
 it('takes ten letters of any script for a name, and leaves one alone that is still being put together', async () => {
   await at(orchard({ cash: 9_000 }), 'Kennel'); tap('rename'); wait(); const field = (): HTMLInputElement => screen.getByTestId('called'), type = (value: string): string => { fireEvent.change(field(), { target: { value } }); return field().value; }, DOG = '\u{1F415}';
   expect(field()).not.toHaveAttribute('maxlength'); expect(type(DOG.repeat(10))).toBe(DOG.repeat(10)); expect(type(DOG.repeat(11))).toBe(DOG.repeat(10));
-  // One letter too many in the middle takes nothing off the end.
-  expect(type('Wilhelmina')).toBe('Wilhelmina'); expect(type('Wilhhelmina')).toBe('Wilhelmina'); expect(type('Wil')).toBe('Wil'); expect(type('Bartholomew the dog')).toBe('Bartholome');
+  // As a browser has it: the caret stands after what was typed or pasted.
+  const put = (value: string, caret: number): readonly [string, number | null] => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field(), value); field().setSelectionRange(caret, caret); fireEvent.input(field()); return [field().value, field().selectionStart]; };
+  expect(type('Wilhelmina')).toBe('Wilhelmina'); expect(put('Wilhhelmina', 5)).toEqual(['Wilhelmina', 4]); expect(put('WilXYZhelmina', 6)).toEqual(['Wilhelmina', 3]);
+  expect(put('Bartholomew the dog', 19)).toEqual(['Bartholome', 10]); expect(type('Wilma')).toBe('Wilma'); expect(put('WiXXXXXXXXXXlma', 12)).toEqual(['WiXXXXXlma', 7]); expect(put('Bartholomew the china', 21)).toEqual(['Bartholome', 10]); expect(type('Wil')).toBe('Wil');
   type('한나한나한나한나한'); fireEvent.compositionStart(field()); fireEvent.input(field(), { target: { value: '한나한나한나한나한ㄴㅏㅁ' }, isComposing: true }); expect(field().value).toBe('한나한나한나한나한ㄴㅏㅁ');
   fireEvent.input(field(), { target: { value: '한나한나한나한나한남' }, isComposing: true }); fireEvent.compositionEnd(field()); expect(field().value).toBe('한나한나한나한나한남');
   fireEvent.compositionStart(field()); fireEvent.input(field(), { target: { value: '한나한나한나한나한남가' }, isComposing: true }); fireEvent.compositionEnd(field()); expect(field().value).toBe('한나한나한나한나한남');

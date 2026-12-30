@@ -19,7 +19,7 @@ export function Title({ game }: { readonly game: Game }): ReactElement {
   useSlipsAfter(true);
   const sure = asked === card, locked = card !== ground, here = game.arrival === 'here' && !locked;
   const left = [carry.cash > 0 ? 'some savings' : '', carry.mudge ? carry.called ?? COMPANION_NAMES[carry.who ?? 'mudge'] : '', carry.reputation > 0 ? 'a good name' : ''].filter((one) => one !== '');
-  const brings = left.length > 0 && <small>You bring {left.join(', ').replace(/, ([^,]*)$/, ' and $1')}</small>;
+  const brings = left.length > 0 && <small>You bring {left.length === 1 ? left[0] : `${left.slice(0, -1).join(', ')} and ${left.at(-1) ?? ''}`}</small>;
   return (
     <>
       <div className="title" inert={leaving}>
