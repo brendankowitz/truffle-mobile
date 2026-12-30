@@ -39,6 +39,10 @@ it('names on both buttons of the box what the rules then do', async () => {
   tap('send');
   expect(state.cash - cash).toBe(arrives); expect(screen.queryByRole('dialog')).toBeNull(); expect(screen.getAllByText(filled(WORDS.BOX.goal, { kg: kilos(flownBy(state)) }))[0]).toBeVisible();
 });
+it.each([['the quarter', { lifeline: 'share' }, {}], ['the co-op', { lifeline: 'coop' }, {}], ['the tenth', {}, { tenth: true }], ['the quarter and a promise', { lifeline: 'share', signed: 10 }, { served: 8.4 }]] as const)('asks with the sum that the books then take, also with %s', async (_, more, inside) => {
+  const run = south((s) => asked(s) && takesOf(s, true).arrives > 2_000 && flights(s) > 0); Object.assign(run, more); Object.assign(run.box ?? {}, inside);
+  const { state } = await at(run), { cash } = state, told = /\$([\d,]+)/.exec(screen.getByTestId('send').textContent)?.[1]?.replaceAll(',', ''); tap('send'); expect(state.cash - cash).toBe(Number(told));
+});
 it('says that a flight costs more than the box brings, and keeps the box where it is filled on', async () => {
   const { state } = await at(south((s) => s.phase === 'box' && takesOf(s, true).arrives < 0)), { arrives } = takesOf(state, true), kg = state.box?.kg;
   expect(screen.getByTestId('send')).toHaveTextContent(filled(WORDS.BOX.send.loses, { money: dollars(-arrives) }));
@@ -62,6 +66,20 @@ it('takes a harvest to its end only when asked twice', async () => {
   const { game, state } = await at(south((s) => s.phase === 'work' && s.crop !== null && (s.box?.kg ?? 0) > 0 && s.labour > 0)), { cash } = state;
   act(() => { game.weigh(true); }); wait(); expect(sheet()).toHaveAccessibleName(FLOWN.end.name); tap('keep'); expect(state.cash).toBe(cash); expect(state.crop).not.toBeNull();
   act(() => { game.weigh(true); }); wait(); tap('sell'); expect(state.sold).toBe(true); expect(state.box?.kg).toBe(0);
+});
+it.each([
+  ['a promise that no box has met', { signed: 5 }, { kg: 1.2, rate: 1 }], ['an empty box', { signed: 5 }, { kg: 0 }], ['a promise met in part', { signed: 5 }, { kg: 3, served: 1.3 }], ['a promise met by this box', { signed: 5 }, { kg: 6 }], ['no promise', { signed: 0 }, { kg: 4 }], ['next to nothing', { signed: 0 }, { kg: 0.1 }],
+  ['a quarter that was sold', { signed: 10, lifeline: 'share' }, { kg: 3.3 }], ['the co-op', { signed: 10, lifeline: 'coop' }, { kg: 3.3 }], ['the tenth that was sold', { signed: 10 }, { kg: 3.3, tenth: true }],
+] as const)('names before the end of a harvest all that the books then take, with %s', async (_, more, inside) => {
+  const run = south((s) => s.phase === 'work' && s.crop !== null && s.crop.over > 0 && s.labour > 0); Object.assign(run, more); if (run.box !== null) Object.assign(run.box, { served: 0, rate: 1, grade: 1, tenth: false }, inside);
+  const { game, state } = await at(run), { cash } = state, sumOf = (testid: string, minus: RegExp): number => { const text = screen.queryByTestId(testid)?.textContent ?? ''; return Number(/\$([\d,]+)/.exec(text)?.[1]?.replaceAll(',', '') ?? 0) * (minus.test(text) ? -1 : 1); };
+  act(() => { game.weigh(true); }); wait();
+  const told = sumOf('last', /costs you \$[\d,]+\. It counts/) + sumOf('beside', /costs/) + sumOf('short', /pay/), due = more.signed > ('served' in inside ? inside.served : 0) + inside.kg; expect(screen.queryByTestId('short') !== null).toBe(due);
+  tap('sell'); expect(state.cash - cash).toBe(told);
+});
+it('says that a box flies only for the promise, where home would bring more', async () => {
+  const run = south((s) => s.phase === 'work' && s.crop !== null && s.labour > 0); run.signed = 5; if (run.box !== null) Object.assign(run.box, { kg: 1.2, served: 0, rate: 0.9, grade: 1, tenth: false });
+  const { game } = await at(run); act(() => { game.weigh(true); }); wait(); expect(screen.getByTestId('last')).toHaveTextContent('Sold at home, the broken promise would cost you $');
 });
 it('gives the same weight in the header and on the page of the evening', async () => {
   for (const kg of [1.36, 1.34, 9.96, 12.4]) { const run = south((s) => s.phase === 'evening' && s.season % 4 === 3 && s.box?.winters.length === 1); Object.assign(run.box?.winters[0] ?? {}, { flown: kg }); await at(run); expect(screen.getByTestId('winter')).toHaveTextContent(`Flown ${kilos(kg)} kg.`); expect(screen.getAllByTestId('flown').at(-1)).toHaveTextContent(`${kilos(kg)} of 100 kg flown`); cleanup(); }

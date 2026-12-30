@@ -1,8 +1,9 @@
 /** Where truffle is flown out: the box between the mornings, what becomes of it, and what the forest has in mind. All words are in SOUTH, and without them nothing here is shown. */
 import type { ReactElement } from 'react';
 import { PLACES, seasonOf, yearOf, type Goal, type Place } from '@game/content';
-import { bestFlown, endsTheGoal, flownBy, isWorthFlying, keptOf, takesOf, waitingCosts } from '@game/box';
+import { bestFlown, flownBy, keptOf, takesOf, waitingCosts } from '@game/box';
 import { canPrepare, savedBy } from '@game/disaster';
+import { lastOf } from '@game/money';
 import type { Block, Box, Danger, GameState, Winter } from '@game/state';
 import { canHunt, HUNT_LABOUR } from '@game/step';
 import { huntsOf } from '@game/stories';
@@ -69,17 +70,18 @@ export function BoxGone({ game, state }: Props): ReactElement | null {
   );
 }
 
-/** The end of the harvest: the box goes by itself, and what never gets into it is sold beside it. */
+/** The end of the harvest: the box goes by itself, and what never gets into it is sold beside it. Each sum is to the dollar what the books then take. */
 export function LastBox({ game, state, more }: Props & { readonly more: boolean }): ReactElement | null {
   const { box, crop } = state;
   if (SOUTH === null || box === null || crop === null) return null;
-  const { BOX, FLOWN: { end } } = SOUTH, flies = isWorthFlying(state) || endsTheGoal(state), takes = takesOf(state, flies), beside = crop.over + crop.unripe + crop.rival;
+  const { BOX, FLOWN: { end } } = SOUTH, { flies, takes, sale, spares } = lastOf(state), beside = crop.over + crop.unripe + crop.rival, brings = sale.money - sale.lost - sale.freight;
   return (
     <Sheet title={BOX.name} name="flies" label={end.name}>
       <Picture name={boxPicture(box.kg)} place={state.place} className="box" />
       <p><b>{box.kg > 0 ? filled(BOX.holds, { kg: onBox(box.kg) }) : BOX.empty}</b></p>
-      {box.kg > 0 && <p data-testid="last">{filled(!flies ? end.stays : takes.arrives < 0 ? end.costs : end.flies, { money: dollars(Math.abs(takes.arrives)) })}</p>}
-      {beside > 0 && <p>{filled(SOUTH.AFTER.beside, { kg: onBox(beside) })}</p>}
+      {box.kg > 0 && <p data-testid="last">{filled(!flies ? end.stays : takes.arrives < 0 ? end.costs : end.flies, { money: dollars(Math.abs(takes.arrives)) })}{flies && spares > 0 && takes.arrives < takesOf(state, false).arrives && ` ${filled(end.spares, { money: dollars(spares) })}`}</p>}
+      {beside > 0 && <p data-testid="beside">{filled(SOUTH.AFTER.beside, { kg: onBox(beside) })} {filled(brings < 0 ? end.loses : end.beside, { money: dollars(Math.abs(brings)) })}</p>}
+      {sale.fine > 0 && <p data-testid="short">{filled(end.short, { kg: onBox(sale.missing), money: dollars(sale.fine) })}</p>}
       {more && <p className="goal">{end.over}</p>}
       <div className="row"><button type="button" className="go dim" data-testid="keep" onClick={() => { game.weigh(false); }}>Not yet</button><button type="button" className="go" data-testid="sell" onClick={() => { game.sell(); }}>{end.name}</button></div>
     </Sheet>
