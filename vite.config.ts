@@ -27,14 +27,19 @@ const openIsland = (): Plugin => ({ name: 'open-island', enforce: 'pre', transfo
   if (open === code) throw new Error('The way to the island is not where it was');
   return open;
 } });
+/** Those of them that belong to the island and to no orchard. */
+const isOnIsland = (name: string): boolean => /cabbage|puffin/.test(name), waits = (begins: string): boolean => (isOnIsland(begins) ? !(ISLAND && begins === 'cabbage') : process.env['ORCHARDS'] !== 'all');
 /** The page knows a picture by its frame too, so those go as well. */
 const leaveOut = (): Plugin => ({ name: 'leave-out', enforce: 'pre', transform: (code, id) => {
   if (!id.endsWith('design/art/frames.json')) return null;
-  return JSON.stringify(Object.fromEntries(Object.entries(JSON.parse(code) as Record<string, unknown>).filter(([name]) => !UNOPENED.some((begins) => !(ISLAND && begins === 'cabbage') && (name === begins || name.startsWith(`${begins}-`))))));
+  return JSON.stringify(Object.fromEntries(Object.entries(JSON.parse(code) as Record<string, unknown>).filter(([name]) => !UNOPENED.some((begins) => waits(begins) && (name === begins || name.startsWith(`${begins}-`))))));
 } });
-/** For trying a place out before it opens: `ORCHARDS=all npm run dev`. It changes the list in the source on its way into the page, so that nothing of it is in the game itself. */
+/** For trying a place out before it opens: `ORCHARDS=all npm run dev`. It changes the list of places, their words and their pictures in the source on its way into the page, so that nothing of it is in the game itself. */
 const openAll = (): Plugin => ({ name: 'open-all', enforce: 'pre', transform: (code, id) => {
-  if (process.env['ORCHARDS'] !== 'all' || !id.endsWith('src/game/content.ts')) return null;
+  if (process.env['ORCHARDS'] !== 'all') return null;
+  if (id.endsWith('src/story/apart.ts')) return "import { FLOWN } from './flown';\nimport * as WORDS from './manjimup';\nexport const SOUTH = { ...WORDS, FLOWN };";
+  if (id.endsWith('src/render/urls.ts')) return code.replace(/, '!\.\.\/\.\.\/design\/art\/([a-z-]+?)(?:-\*)?\.webp'/g, (whole, name: string) => (isOnIsland(name) ? whole : ''));
+  if (!id.endsWith('src/game/content.ts')) return null;
   const all = code.replace(/(PLACE_IDS: readonly PlaceId\[\] = )\[[^\]]*\]/, '$1Object.keys(PLACES) as PlaceId[]');
   if (all === code) throw new Error('The list of open places is not where it was');
   return all;

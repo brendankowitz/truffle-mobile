@@ -42,7 +42,7 @@ it('gives a source for every fact, and says what is ours wherever the game leave
   for (const { source, game } of Object.values(WORDS.PAGES)) { expect(source?.url).toMatch(/^https:/); expect(game).toMatch(/ours|made up/); }
   for (const { source } of Object.values(WORDS.ANIMALS)) expect(source.url).toMatch(/^https:/);
 });
-it('is asked for by nothing in the game yet', () => {
+it('is asked for by the switch and by nothing else', () => {
   const files = (readdirSync('src', { recursive: true }) as string[]).map((name) => name.replaceAll('\\', '/')).filter((name) => /\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name) && name !== 'story/manjimup.ts');
-  expect(files.length).toBeGreaterThan(60); expect(files.filter((name) => /story\/manjimup|\.\/manjimup['"]|sterling vance/i.test(readFileSync(join('src', name), 'utf8')))).toEqual([]);
+  expect(files.length).toBeGreaterThan(60); expect(files.filter((name) => /story\/manjimup|\.\/manjimup['"]|sterling vance/i.test(readFileSync(join('src', name), 'utf8')))).toEqual(['story/apart.ts']);
 });
