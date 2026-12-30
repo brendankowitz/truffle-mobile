@@ -26,4 +26,7 @@ it('has nothing of the island in the game, and all of it where it is asked for',
   for (const name of ['cabbage-land', 'cabbage-gust', 'cabbage-puffins-left', 'cabbage-lie-mudge']) expect(tried).toContain(name);
   // What only the Almanac will show is asked for by nothing yet.
   const later = linesOf([WORDS.PUFFIN, WORDS.SMELL, WORDS.CARD]); expect(LINES.filter((line) => !later.includes(line) && !tried.includes(line))).toEqual([]);
+  // No piece of the program may be fetched ahead by a `<link>`: see `modulePreload` in vite.config.ts. Styles are, and the island has some.
+  const ahead = (made: string): readonly string[] => [...made.matchAll(/m\.f=\[([^\]]*)\]/g)].flatMap(([, list = '']) => list.split(',').filter((one) => one !== ''));
+  expect([...ahead(published), ...ahead(tried)].filter((one) => !one.endsWith('.css"'))).toEqual([]); expect(ahead(tried)).toContainEqual(expect.stringMatching(/island-[^/]*\.css"$/));
 }, 180_000);

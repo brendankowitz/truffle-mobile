@@ -1,21 +1,14 @@
 /** The evening on the island, in a build that was asked for it. The game that is published has no way there: see `src/app/apart.ts`. */
-import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { expect, test as base, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { answerOf, dig, fieldOf, goOn, lift, newEvening, seen, type Evening } from '@game/island';
 import { newProfile, type Profile } from '@progress/profile';
 import { awake, placesOf, press, tap, tapBlock } from './playing';
 import { KEY } from './saves';
-import { listen, serve, TYPES } from './server';
+import { listen, serve, test, TYPES } from './server';
 
 const FREE = Array.from({ length: 20 }, (_, at) => at), SEED = 5;
-const test = base.extend<object, { tried: string }>({
-  // Built once for each worker, in a folder of its own.
-  // eslint-disable-next-line no-empty-pattern -- Playwright asks for the braces.
-  tried: [async ({}, give) => { const dir = mkdtempSync(join(tmpdir(), 'trufflewick-')); execFileSync(process.execPath, ['node_modules/vite/bin/vite.js', 'build', '--outDir', dir, '--emptyOutDir', '--logLevel', 'silent'], { env: { ...process.env, ISLAND: 'yes', NODE_ENV: 'production' } }); await give(dir); rmSync(dir, { recursive: true }); }, { scope: 'worker', timeout: 120_000 }],
-});
 test.setTimeout(150_000);
 
 const kept = async (page: Page): Promise<Profile> => JSON.parse(await page.evaluate((key) => localStorage.getItem(key) ?? '', KEY)) as Profile;

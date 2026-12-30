@@ -1,9 +1,9 @@
 /** What the page does round the game: when it cannot load all of it, and when somebody wants to see it larger. */
-import { expect, test, type CDPSession, type Page } from '@playwright/test';
+import { expect, type CDPSession, type Page } from '@playwright/test';
 import { newProfile, openRun } from '@progress/profile';
 import { awake, comes, ease, free, lead, placesOf, press, tap, tapBlock } from './playing';
 import { at, goOn, kept, lay, morningOf, walk } from './saves';
-import { listen, serve } from './server';
+import { listen, serve, test } from './server';
 
 test('says so when the styles do not arrive though the game does, and can be tried again', async ({ page }) => {
   const failed = page.getByText('Could not load.');
@@ -16,9 +16,10 @@ test('says so when the styles do not arrive though the game does, and can be tri
   await expect(page.getByTestId('start')).toBeInViewport();
   await expect(failed).toBeHidden();
 });
-for (const [how, why] of [['drop', 'the net fails'], ['gone', 'there is no such file']] as const) test(`opens after a start at which ${why} for the piece of the program that draws`, async ({ page }) => {
-  // The first piece is there, or nothing of the game could say what is wrong.
-  const site = await serve('dist'), later = /assets\/(?!index-)[^/]*\.js/, told = listen(page, later); site.lacks = { what: later, how };
+/** All that is fetched after the first piece, or nothing of the game could say what is wrong. And only what the second one asks for itself, once that is there. */
+const PIECES = [['the pieces of the program that draw', /assets\/(?!index-)[^/]*\.js/], ['what those ask for themselves', /assets\/(?!index-|Stage-)[^/]*\.js/]] as const;
+for (const island of [false, true]) for (const [which, what] of PIECES) for (const [how, why] of [['drop', 'the net fails'], ['gone', 'there is no such file']] as const) test(`opens after a start at which ${why} for ${which}${island ? ', with the island' : ''}`, async ({ page, tried }) => {
+  const site = await serve(island ? tried : 'dist'), told = listen(page, /assets\/(?!index-)[^/]*\.js/); site.lacks = { what, how };
   try {
     await page.goto(site.url); const again = page.getByRole('button', { name: 'Try again' }), start = page.getByTestId('start'); await expect(page.getByRole('heading', { name: 'The game could not start' })).toBeVisible(); site.lacks = null;
     // The first try asks again from the same page, which not every browser does, and the second begins it anew.
