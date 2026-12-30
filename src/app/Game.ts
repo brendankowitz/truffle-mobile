@@ -470,11 +470,11 @@ export class Game {
   // ---------------------------------------------------------------- the farm beside the orchard
   openFarm(what: Beside): void { if (this.state?.phase !== 'work') return; this.held = null; this.chosen = null; this.way = null; this.visit = null; this.beside = what; this.sound('card'); this.#changed(); }
   #nameOf({ place, seed, season }: GameState, ask: Beside): string { return `${place} ${seed} ${season} ${ask}`; }
-  /** Back to the work. A question that was open is not put above the jobs again this season, but it still waits in the Farm. */
   /** In the evening the box by the road has a page of its own for it. */
   openName(who: Companion): void { this.naming = who; if (this.state?.phase === 'work') this.openFarm('name'); else this.sound('card'); }
   nameOf(who: Companion): string { const { dog } = this.state ?? { dog: null }; return dog?.name === who ? dog.called : nameFor(who, this.#names[who]); }
   call(name: string): void { if (this.state?.dog != null) this.do({ type: 'rename', called: name }); else this.#names[this.naming] = name; }
+  /** Back to the work. A question that was open is not put above the jobs again this season, but it still waits in the Farm. */
   leaveFarm(): void { const { beside, state } = this; if (state !== null && beside !== null && asksOf(state).some((ask) => ask === beside)) this.#putOff.add(this.#nameOf(state, beside)); this.beside = null; this.sound('tap'); this.#changed(); }
   /** The question to put above the jobs. */
   get asks(): Ask | null { const { state } = this; return state?.phase !== 'work' ? null : asksOf(state).find((ask) => !this.#putOff.has(this.#nameOf(state, ask))) ?? null; }
