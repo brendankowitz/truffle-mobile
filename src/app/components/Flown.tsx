@@ -6,6 +6,7 @@ import { canPrepare, savedBy } from '@game/disaster';
 import type { Block, Box, Danger, GameState, Winter } from '@game/state';
 import { canHunt, HUNT_LABOUR } from '@game/step';
 import { huntsOf } from '@game/stories';
+import { boxOf } from '@render/urls';
 import { SOUTH } from '../../story/apart';
 import type { Game } from '../Game';
 import { count, dollars, filled, kilos, onBox } from '../words';
@@ -15,8 +16,8 @@ import { useSlipsAfter } from './useSlips';
 interface Props { readonly game: Game; readonly state: GameState }
 type Words = NonNullable<typeof SOUTH>;
 const flightOf = ({ place }: GameState): number => (PLACES[place] as Place).box?.flight ?? 0, waits = ({ place }: GameState): number => (PLACES[place] as Place).box?.waits ?? 0;
-/** The same three as on the land: none, some of it, and full. */
-export const boxPicture = (kg: number): string => (kg <= 0 ? 'box-empty' : kg <= 3 ? 'box-half' : 'box-full');
+/** What a box with so much in it looks like, the same as on the land. */
+const boxPicture = (kg: number): string => `box-${boxOf({ kg, gone: null })}`;
 const flightsOf = ({ winters }: Box): number => winters.reduce((sum, { flights }) => sum + flights, 0);
 /** This winter's line, once there has been a morning. */
 const winterNow = ({ box, season }: GameState): Winter | null => { const last = box?.winters.at(-1); return last?.year === yearOf(season) ? last : null; };
@@ -60,7 +61,7 @@ export function BoxGone({ game, state }: Props): ReactElement | null {
   const banker = SOUTH.REGULARS.find(({ who }) => who === 'okafor');
   return (
     <Sheet title={SOUTH.BOX.name} name="flies" label={gone.flew ? SOUTH.FLOWN.gone.flew : SOUTH.FLOWN.gone.home} step="gone">
-      <Picture name={gone.flew ? 'box-shut' : 'box-empty'} place={state.place} className="box" />
+      <Picture name={`box-${boxOf({ kg: 0, gone })}`} place={state.place} className="box" />
       <p data-testid="gone">{goneWords(SOUTH, state, gone)}</p>
       {gone.flew && flightsOf(box) === 1 && banker !== undefined && <Says who={banker.who} line={banker.said} still={game.calm} />}
       <button type="button" className="go whole" data-testid="goon" onClick={() => { game.seeGone(); }}>{SOUTH.FIRE.button}</button>
@@ -165,7 +166,7 @@ export function KnewOfBoth({ state }: { readonly state: GameState }): ReactEleme
     <>
       <h3>{KNEW.box.title}</h3>
       <p data-testid="knew-box">{[lost > 0 ? filled(KNEW.box.was, { kg: onBox(lost) }) : KNEW.box.none, short <= 0 ? lost > 0 ? KNEW.box.met : '' : lost >= short ? filled(KNEW.box.enough, { short: onBox(short) }) : lost > 0 ? filled(KNEW.box.less, { short: onBox(short) }) : '', home > 0 ? filled(KNEW.box.home, { kg: onBox(home) }) : '', short > 0 && lost > 0 ? KNEW.box.could : ''].filter((one) => one !== '').join(' ')}</p>
-      {struck !== null && forest !== null && <><h3>{KNEW.fire.title}</h3><p data-testid="knew-fire">{[filled(KNEW.fire.was, { outlook: forest.name, odds: forest.odds }), saved === 0 ? '' : filled(struck.ready ? KNEW.fire.strip : KNEW.fire.none, { blocks: count(saved, 'block') }), struck.outlook === 0 ? KNEW.fire.luck : struck.ready || saved === 0 ? '' : KNEW.fire.could].filter((one) => one !== '').join(' ')}</p></>}
+      {struck !== null && forest !== null && <><h3>{KNEW.fire.title}</h3><p data-testid="knew-fire">{[filled(KNEW.fire.was, { outlook: forest.name, odds: forest.odds }), saved === 0 ? KNEW.fire.few[struck.ready ? 'strip' : 'none'] : filled(struck.ready ? KNEW.fire.strip : KNEW.fire.none, { blocks: count(saved, 'block') }), struck.outlook === 0 ? KNEW.fire.luck : struck.ready ? '' : KNEW.fire.could].filter((one) => one !== '').join(' ')}</p></>}
     </>
   );
 }

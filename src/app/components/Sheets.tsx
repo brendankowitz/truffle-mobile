@@ -140,7 +140,7 @@ function Evening({ game, state }: Props): ReactElement {
       {state.tale.filter((id) => id !== 'thirst' || water === null).map((id) => <p key={id}>{taleOf(id, state.dog?.called ?? '')}{(id === 'storm' || id === 'bigStorm') && ` ${dollars(repairs)} ${MENDING[isGrown(state) ? 'halved' : 'whole']}`}</p>)}
       <details><summary>{last && state.cash < 0 ? 'The year ends below zero' : 'This season'}<b className={sum < 0 ? 'red' : 'green'}>{sum > 0 ? '+' : ''}{dollars(sum)}</b></summary><Entries news={state.news} /></details>
       <h3>Pick one</h3>
-      <div className="cards">{state.cards.map((id, pick) => { if (!isCard(id)) return null; const { title, line, does } = cardWordsFor(id, state.dog?.called ?? ''); return <button key={id} type="button" data-testid={`card-${pick}`} onClick={() => { game.sound('card'); if (id === 'puppy') setBox(pick); else game.do({ type: 'card', pick }); }}><b>{title}</b><em>{line}</em><small>{does}</small></button>; })}</div>
+      <div className="cards">{state.cards.map((id, pick) => { if (!isCard(id)) return null; const { title, line, does } = { ...cardWordsFor(id, state.dog?.called ?? ''), ...(id === 'chef' && state.box !== null ? SOUTH?.CARDS.chef : {}) }; return <button key={id} type="button" data-testid={`card-${pick}`} onClick={() => { game.sound('card'); if (id === 'puppy') setBox(pick); else game.do({ type: 'card', pick }); }}><b>{title}</b><em>{line}</em><small>{does}</small></button>; })}</div>
     </Sheet>
   );
 }

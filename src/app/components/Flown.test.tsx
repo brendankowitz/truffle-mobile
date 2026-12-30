@@ -90,9 +90,12 @@ it.each([
   expect(sheet()).toHaveTextContent(told); if (kept === null) expect(sheet()).not.toHaveTextContent('The strip kept'); else expect(sheet()).toHaveTextContent(kept);
   if (near === 0) expect(sheet()).not.toHaveTextContent('A scorched block'); else expect(sheet()).toHaveTextContent(WORDS.FIRE.next);
 });
-it.each([[0, false, null], [3, true, null], [4, true, 'There was a strip, and it saved 1 block.'], [4, false, 'There was no strip. One would have saved 1 block.'], [12, false, 'There was no strip. One would have saved 7 blocks.']] as const)('says the same at the end, with %d and strip %s', async (near, ready, told) => {
+it.each([[0, false, WORDS.KNEW.fire.few.none], [3, true, WORDS.KNEW.fire.few.strip], [4, true, 'There was a strip, and it saved 1 block.'], [4, false, 'There was no strip. One would have saved 1 block.'], [12, false, 'There was no strip. One would have saved 7 blocks.']] as const)('says the same at the end, with %d and strip %s', async (near, ready, told) => {
   const run = south((s) => s.phase === 'over' && s.ending !== 'won'); after(run, near, ready, 5); await at(run); tap('ground');
-  const knew = screen.getByTestId('knew-fire'); expect(knew).toHaveTextContent('The forecast in spring was dry: 1 in 8.'); if (told === null) expect(knew).not.toHaveTextContent(/strip/i); else expect(knew).toHaveTextContent(told);
+  const knew = screen.getByTestId('knew-fire'); expect(knew).toHaveTextContent('The forecast in spring was dry: 1 in 8.'); expect(knew).toHaveTextContent(told); if (ready) expect(knew).not.toHaveTextContent(WORDS.KNEW.fire.could); else expect(knew).toHaveTextContent(WORDS.KNEW.fire.could);
+});
+it('says of the chef’s card what it does where truffle is flown', async () => {
+  const run = south((s) => s.phase === 'evening' && s.season % 4 !== 1); run.cards = ['chef', 'sleep']; await at(run); expect(screen.getByTestId('card-0')).toHaveTextContent('Every box you fly brings 5% more until winter is out'); expect(screen.getByTestId('card-0')).toHaveTextContent('A chef at the gate');
 });
 it('says on a scorched block what tending does, and says so on the list too', async () => {
   const { state } = await at(south((s) => s.phase === 'work' && s.season % 4 === 2 && s.danger?.struck?.year === yearOf(s.season) && s.blocks.some(({ barren, tended }) => barren > 0 && !tended))), burnt = state.blocks.find(({ barren, tended }) => barren > 0 && !tended)?.id ?? 0;
