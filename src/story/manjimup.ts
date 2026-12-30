@@ -64,9 +64,10 @@ export const STRIP = {
 export const FIRE = {
   title: 'After the fire', who: 'pip',
   said: '“Everybody is well, on two legs and on four. The rest is wood and soil, and we can work on that.”',
-  told: 'Late in the summer, lightning set the forest alight, and the fire came as far as your trees. It is out now.',
-  strip: 'It scorched {blocks} on the side of the van. The strip kept it from {saved} more.', none: 'It scorched {blocks} on the side of the van.',
+  told: 'Late in the summer, lightning set the forest alight, and the fire came as far as your land. It is out now.', /** Where nothing was hit. The bill stays, as repairs are for the land. */ bare: 'No tree stood on that side, so none was scorched.',
+  hit: 'It scorched {blocks} on the side of the van.', /** After that, unless it is none. */ strip: 'The strip kept it from {saved} more.',
   bill: 'Repairs cost {money}.',
+  /** Only where a block was hit. */
   next: 'A scorched block has lost some of its fungus, and bears nothing this winter. If it is tended this year, it can bear again in the winter after.',
   button: 'Go on',
 } as const;
@@ -78,7 +79,7 @@ export const SCORCHED = {
   still: 'Nobody tended it in the year of the fire. It bears nothing this winter either.',
 } as const;
 /** In the ledger. */
-export const TALE = 'A fire came out of the forest as far as the trees. Everybody is well. There are repairs to pay for.';
+export const TALE = 'A fire came out of the forest as far as your land. Everybody is well. There are repairs to pay for.';
 
 /** “What the ground knew”: the box and the fire, beside what is said of the poorest block. */
 export const KNEW = {
@@ -90,6 +91,7 @@ export const KNEW = {
   },
   fire: {
     title: 'The fire', was: 'The forecast in spring was {outlook}: {odds}.',
+    /** Both only where it is more than none. */
     strip: 'There was a strip, and it saved {blocks}.', none: 'There was no strip. One would have saved {blocks}.',
     /** Only where it came out of a quiet forest. */
     luck: 'Bad luck. One in fifty.', could: 'The forecast in spring gives the odds. A strip pays when they are bad.',

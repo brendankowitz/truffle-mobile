@@ -27,6 +27,9 @@ const dig = (state: GameState, block: number): void => { apply(state, { type: 'h
 /** A question about a box with so much in it. */
 const asked = (kg: number, more: Partial<GameState> = {}): Flying => { const state = orchard(kg, { phase: 'box', ...more }); state.box.asks = true; return state; };
 
+/** A fire of year 5, with a strip. */
+const hit = (state: GameState, blocks: readonly number[], near = 12): void => { if (state.danger !== null) state.danger.struck = { year: 5, outlook: 2, ready: true, near, blocks }; };
+
 describe('the box', () => {
   it('is there where truffle is flown out, and nowhere else', () => {
     for (const place of ['gisborne', 'plenty', 'canterbury'] as const) { const state = newGame(3, undefined, place), before = copy(state); expect(state.box).toBeNull(); apply(state, { type: 'fly', now: true }); expect(state).toEqual(before); expect(takesOf(state, true, 5).arrives).toBe(0); }
@@ -90,6 +93,25 @@ describe('the box', () => {
   it('gives the star of a full basket for what flew in one winter', () => {
     const { full } = PLACES.manjimup.stars, state = orchard(0, { bestKg: full + 9 }); expect(starsOf(state)).not.toContain('full'); state.box.winters.push({ year: 5, soft: 0, flown: full, home: 0, lost: 0, beside: 0, flights: 9, money: 9 }); expect(bestFlown(state.box)).toBe(full); expect(starsOf(state)).toContain('full');
   });
+  it('counts the wrong truffle that is passed off, once it has flown, by just what the box says', () => {
+    const passed = (rng: number): Flying => { const state = orchard(1, { rng, hunted: [0] }); if (state.crop !== null) state.crop.rival = 2; begin(state, 'wrong'); apply(state, { type: 'answer', choice: 2 }); return state; }, runs = Array.from({ length: 60 }, (_, n) => passed(n * 7_919 + 1));
+    const away = runs.find(({ event }) => event?.outcome === 'away'), caught = runs.find(({ event }) => event?.outcome === 'caught'); if (away === undefined || caught === undefined) expect.fail('only one of the two');
+    expect([away.box.kg, away.crop?.rival, away.box.asks]).toEqual([3, 0, true]); expect([caught.box.kg, caught.crop?.rival]).toEqual([1, 0]);
+    apply(away, { type: 'guess', label: 'true' }); apply(away, { type: 'goOn' }); expect(away.phase).toBe('box'); apply(away, { type: 'fly', now: true }); expect([flownBy(away), bestFlown(away.box)]).toEqual([3, 3]);
+  });
+  it('is graded by weight over all its mornings, not by the last', () => {
+    const fresh = orchard(0), mixed = orchard(5); mixed.box.grade = 0.5; dig(fresh, 0); dig(mixed, 0); const { kg, grade } = fresh.box; expect(grade).toBeGreaterThan(0.9);
+    expect(mixed.box.kg).toBeCloseTo(4 + kg, 6); expect(mixed.box.grade).toBeCloseTo((0.5 * 4 + grade * kg) / (4 + kg), 9);
+  });
+  it('flies by itself where only the fine that it saves is worth the flight', () => {
+    const kg = 1_000 / (0.8 * PRICE), state = orchard(kg); expect(isWorthFlying(state)).toBe(false); state.signed = 2;
+    expect(takesOf(state, true).arrives).toBeLessThan(takesOf(state, false).arrives); expect(isWorthFlying(state)).toBe(true); state.box.served = 2; expect(isWorthFlying(state)).toBe(false);
+  });
+  it('forgets the takings of a winter with the first morning of the next', () => {
+    const state = orchard(0); dig(state, 0); apply(state, { type: 'fly', now: true }); const before = state.takings; expect(before).toBeGreaterThan(0);
+    Object.assign(state, { season: state.season + 4, hunted: [], sold: false, crop: null, years: [...state.years, { ...state.years[0], year: 7 }] }); dig(state, 1); expect(state.takings).toBe(0);
+    const { money } = takesOf(state, true); apply(state, { type: 'fly', now: true }); expect(state.takings).toBe(money);
+  });
   it('can be saved and read at every step of a run, and leaves none that cannot end', () => {
     const phases = new Set<string>();
     for (let seed = 1; seed <= 60; seed += 1) { const end = randomRun(seed, (state, command) => { apply(state, command); phases.add(state.phase); if (!isRun(copy(state))) throw new Error(`${seed}: ${JSON.stringify(command)}`); }, newGame(seed, undefined, 'manjimup')); expect(end.phase).toBe('over'); }
@@ -97,7 +119,10 @@ describe('the box', () => {
   });
   it.each<readonly [string, (state: Flying) => void]>([
     ['a question about nothing', (s) => { s.phase = 'box'; }], ['less than nothing in it', (s) => { s.box.kg = -1; }], ['a rate that no day has', (s) => { s.box.rate = 2; }], ['no box at all', (s) => { Object.assign(s, { box: null }); }], ['no danger at all', (s) => { s.danger = null; }], ['a block that bears nothing for ever', (s) => { Object.assign(s.blocks[0] ?? {}, { barren: 9 }); }],
+    ['a forecast in winter', (s) => { if (s.danger !== null) s.danger.outlook = 1; }], ['more served than was promised', (s) => { s.signed = 2; s.box.served = 3; }], ['kilograms and no basket', (s) => { s.crop = null; }],
+    ['a fire where none can come', (s) => { hit(s, [0, 1, 12]); }], ['a block that burnt twice', (s) => { hit(s, [0, 1, 1]); }], ['more hit than trees stood there', (s) => { hit(s, [0, 1, 2], 2); }], ['fewer hit than a fire takes', (s) => { hit(s, [0, 1], 9); }],
   ])('is no run with %s', (_, damage) => { const state = orchard(1); expect(isRun(copy(state))).toBe(true); damage(state); expect(isRun(copy(state))).toBe(false); });
+  it('is a run with a fire that was', () => { const state = orchard(1); hit(state, [0, 2, 3]); expect(isRun(copy(state))).toBe(true); hit(state, [], 0); expect(isRun(copy(state))).toBe(true); });
 });
 
 describe('its three events', () => {
@@ -111,6 +136,10 @@ describe('its three events', () => {
     expect(share(orchard())).toBe(0); expect(share(answered('soft', 0))).toBeCloseTo(STORY.soft.loose, 1); expect(share(answered('soft', 1))).toBeCloseTo(STORY.soft.sorted, 1); expect(answered('soft', 0).labour).toBe(6 - STORY.soft.labour);
     const next = (choice: number, sky: 'wet' | 'still'): number => { const state = answered('soft', choice); state.later = choice === 0 ? [] : state.later.map((owed) => ({ ...owed, since: owed.since - 4 })); return share(Object.assign(state, { sky })); };
     expect([next(0, 'wet'), next(1, 'still')]).toEqual([0, 0]); expect(next(1, 'wet')).toBeCloseTo(STORY.soft.wet, 1);
+  });
+  it('are told of again only as a later winter ends that was wet', () => {
+    const told = (sky: 'wet' | 'still', later: boolean): boolean => { const state = answered('soft', 1); if (later) state.later = state.later.map((owed) => ({ ...owed, since: owed.since - 4 })); dig(state, 3); apply(state, { type: 'fly', now: true }); Object.assign(state, { sky }); apply(state, { type: 'end' }); expect(state.phase).toBe('evening'); return state.tale.includes('soft'); };
+    expect([told('wet', true), told('still', true), told('wet', false)]).toEqual([true, false, false]);
   });
   it('the scales cost a labour, and do the good name good', () => { const state = answered('labrador', 0); expect([state.labour, state.cash]).toEqual([5, 60_000]); expect(state.reputation).toBeGreaterThan(orchard().reputation); });
   it('a tenth is paid for at once, taken of every flight before the flight itself, and all of it still counts', () => {

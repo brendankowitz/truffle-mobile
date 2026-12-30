@@ -630,7 +630,7 @@ Its blocks look old until something is done for them: tending, a top-up of lime 
 
 **Nothing may give the summer away.** Until it ends, `sky` says fair, and the outlook is all that anybody can know, the save included. What all this comes to for different players is under "Balance".
 
-**Manjimup** has its rules, and nothing to be seen of it yet. It is in `PLACES` but not in `PLACE_IDS`, so it is on no card and in no save. Its words wait in `src/story/manjimup.ts`, and the tables of the game have an empty row for the place and for its events (`WAITING`). `src/render/urls.test.ts` holds that nothing else names it, and `tests/balance/words.test.ts` holds the waiting words to the rules. The [plan](plans/orchards.md#manjimup-ready-to-build) says how it is meant. The numbers are `BOX` and `FIRE` in `content.ts`.
+**Manjimup** has its rules, and nothing to be seen of it yet. It is in `PLACES` but not in `PLACE_IDS`, so it is on no card and in no save. Its words wait in `src/story/manjimup.ts`, and the tables of the game have an empty row for the place and for its events (`WAITING`). `src/render/urls.test.ts` holds that nothing else names it, and `tests/balance/words.test.ts` holds the waiting words to the rules. The [plan](plans/orchards.md#manjimup-ready-to-build) says how it is meant. The numbers are `BOX` and `FIRE` in `content.ts`. The wrong truffle that is passed off goes into the box and counts towards the goal and the star Full once it has flown, on purpose and unlike anywhere else: the goal is what flies, and the header goes up by the number on the box.
 
 *The box* (`src/game/box.ts`, and `box` in the run). What is dug goes into it, and after each morning the phase is `box` until the player has said whether it flies now.
 

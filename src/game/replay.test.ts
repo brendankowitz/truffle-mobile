@@ -16,6 +16,11 @@ function orchard(season: number, late: number, notes: Note[], hurt = 0): GameSta
 }
 const note = (kind: Note['kind'], at: number): Note => ({ kind, at, value: 1 });
 
+it('blames the fire where it took the roots, or the crop, and not where something else is worse', () => {
+  const of = (more: Partial<Block>): Cause | undefined => { const run = orchard(43, 0, [note('planted', 3), { at: 25, kind: 'burnt', value: 25 }]); Object.assign(run.blocks[0] ?? {}, more); return replayOf(run)?.cause; };
+  expect(of({ roots: 40 })).toBe('burnt'); expect(of({ barren: 1 })).toBe('burnt'); expect(of({ roots: 40, hurt: 0.8 })).toBe('hurt');
+});
+
 describe('when torn roots could have been caught', () => {
   it.each([
     ['raked', [note('planted', 3), note('raked', 23)], 23],

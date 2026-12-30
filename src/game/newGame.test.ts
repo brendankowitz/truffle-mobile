@@ -47,3 +47,5 @@ describe('a new orchard', () => {
     expect(newGame(1, { cash: 0, reputation: 0, mudge: false, who }).dog).toBeNull();
   });
 });
+
+it('hands over the found trees of Manjimup on ground that has had its three doses of lime', () => { for (let seed = 1; seed <= 20; seed += 1) for (const { tree, doses } of newGame(seed, undefined, 'manjimup').blocks) expect([tree === null, doses]).toEqual([false, 3]); });
