@@ -318,12 +318,13 @@ Fifteen small things that somebody would like. The rules are in `src/game/wishes
 
 - **Two at the start, two at the most.** Each spring brings one if there is room. Each comes once in a run, and the two are of different people where that can be.
 - **None has an end date, and none fails.** One that cannot be done any more makes way at once for another. That brings no word and costs nothing.
-- **Asked for only where it can be done,** and never when it is done already. Honey needs hives, a truffle needs a first winter with fruit, and play needs a companion.
+- **Asked for only where it can be done,** and not when the orchard shows that it is done already. Ms Okafor asks for a year without a new loan only while there is a loan, but whoever then pays all of it back gets her thanks too. Honey needs hives, a truffle needs a first winter with fruit, and play needs a companion.
 - **North Canterbury differs in two.** A year without a new loan always brings reputation there, as the outlook for the summer is told to everybody. And Mags asks for a test after lime only once some has been put on, as nobody has to lime there.
-- **Counted from what the run holds,** such as the tests of this year. Only what leaves no trace is counted in the wish itself (`count`): a picture, a fine truffle, the lime of a season, and the seasons of work and of play.
+- **Counted from what the run holds,** such as the tests of this year. Only what leaves no trace is counted in the wish itself (`count`): a picture, a fine truffle, the lime of a season, and the seasons of work and of play. A test after lime is counted there too, as only the player's own counts, and not one that Dr Pip gives as thanks.
 - **They go by what the player can know.** A test changes everything hidden, and the same wishes come.
 - **Their chance is their own.** It comes from the seed and the season, so a run goes as it would without them. The one exception is Ms Okafor's forecast, which rolls next summer's weather when she tells it.
 - **The thanks come in the evening,** once the bills are paid. "Done" on the sheet is said only of what the end of the season cannot undo.
+- **With a reputation of 10** nothing can go up, so the sheet promises a good word instead (`bringsOf`).
 - **Mags's loose pages** stand in her notebook while the orchard is open. They are a matter of that run, and are not kept in the Almanac.
 - **Nothing calls out.** The tag on the land says how far the nearest one has come. It has no mark and no sound, and makes room for an animal that comes by.
 

@@ -525,7 +525,7 @@ Somebody wants something small. **Two are open at a time,** and a run begins wit
 | Dr Pip | Test the roots of two blocks in one year | The mating types of two more |
 | Dr Pip | A picture of any bird, for the laboratory wall | $50 |
 | Ms Okafor | A year without a new loan | Next summer's weather. Reputation up if that is known already, and always in North Canterbury |
-| Ms Okafor | $5,000 in the bank at the end of a winter | Reputation up |
+| Ms Okafor | $5,000 in the bank once a winter's bills are paid | Reputation up |
 | Trevor | Lime for five blocks in one season | His next lime at half price |
 | Trevor | Work in town in two seasons of one year | Reputation up |
 | Trevor | A jar of honey, if you have hives | $50, and he admits that he was wrong once |
