@@ -51,6 +51,15 @@ describe('spring', () => {
     expect(state.cash).toBe(before - price); expect(text('answer')).toBe('The water is yours. 2 lots, enough for 10 blocks. Opening the pipes takes 1 labour in summer.');
     expect(screen.queryByTestId('bid')).toBeNull(); expect(screen.queryByRole('button', { name: 'Farm, water is for sale' })).toBeNull();
   });
+  // With an offer that won: eight blocks, or twenty with one lot or three. The words name both sums only where the pond makes a difference.
+  it.each([[8, 1, 'takes 1 labour in summer.'], [20, 1, 'takes 1 labour in summer, 2 if the pond fills.'], [20, 3, 'takes 2 labour in summer.'], [20, 0, 'If the pond fills, opening the pipes takes 1 labour in summer.']] as const)('says what the pipes take, also if an empty pond fills before summer: %d blocks, %d lots', (planted, lots, words) => {
+    const state = dryLand(planted, (now) => { for (const block of now.blocks.slice(0, planted)) if (block.tree === null) Object.assign(block, { tree: 'hazel', stock: 'certified', planted: 0 }); if (now.water !== null) Object.assign(now.water, { pond: true, lots, bid: { lots: Math.max(1, lots), offer: 1, won: lots > 0 } }); }); open(state); farm(); tap('water');
+    const said = text('answer'), sums = [...said.matchAll(/takes (\d)|, (\d) if/g)].map(([, a, b]) => Number(a ?? b)); expect(said).toContain(words);
+    for (const sky of ['fair', 'wet'] as const) {
+      const after = structuredClone(state); after.sky = sky; closeWater(after); after.season = 1; after.labour = 5; openSummer(after);
+      expect(5 - after.labour, sky).toBe(sky === 'wet' ? sums.at(-1) : said.includes('If the pond') ? 0 : sums[0]);
+    }
+  });
   it('takes nothing for an offer that loses, and says what is left to do', () => {
     // Which way it goes hangs on the seed alone, so one is looked for that loses.
     for (let seed = 1; seed < 60; seed += 1) {
@@ -85,7 +94,7 @@ describe('summer', () => {
     open(dryLand(8)); farm(); tap('water'); expect(document.querySelector('.water')?.textContent).toContain(`Only if it loses can a tanker come: ${WATER.tanker.blocks} blocks, ${dollars(WATER.tanker.cost)}.`); cleanup();
     open(dryLand(8, summer)); farm(); tap('water'); expect(screen.queryByTestId('tanker')).toBeNull();
   });
-  it.each([[true, ['The pond is full: 8 blocks, and 1 labour to open the pipes.', 'The pond is feeding the pipes.']], [false, ['The pond is empty.', 'The pond is empty.']]] as const)('says in words whether the pond is full, in spring and in summer: %s', (full, says) => {
+  it.each([[true, ['The pond is full: 8 blocks for 1 labour.', 'The pond is feeding the pipes.']], [false, ['The pond is empty.', 'The pond is empty.']]] as const)('says in words whether the pond is full, in spring and in summer: %s', (full, says) => {
     for (const season of [0, 1]) { open(dryLand(8, (one) => { one.season = season; if (one.water !== null) { one.water.pond = true; one.water.full = full; } })); farm(); tap('water'); expect(document.querySelector('.water')?.textContent).toContain(says[season]); expect(document.querySelector('.water')?.textContent.includes('The pond is empty')).toBe(!full); expect(screen.queryByTestId('pond')).toBeNull(); cleanup(); }
   });
   it.each([[1, true, 'The river is low.'], [0, true, null], [1, false, 'The river is low: a lot waters less and costs more.']] as const)('says why a lot waters less where the river is low, with a full pond too (%i, %s)', (low, full, says) => {

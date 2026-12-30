@@ -10,6 +10,7 @@ import { canWork, type Work } from '../works';
 import { SWEET_TOP } from '../../story/water';
 import { count, dollars, drinkOf, JOB_WORDS, limedOut, limedOutWords, searchedNow, searchedWords, springComes, STOCK_WORDS, TREE_WORDS, whyNot, yearNameOf } from '../words';
 import { Picture } from './Parts';
+import { Picks } from './Picks';
 
 export function Ground({ game, state }: { readonly game: Game; readonly state: GameState }): ReactElement {
   const { held, chosen } = game, block = chosen === null ? undefined : state.blocks[chosen];
@@ -40,8 +41,8 @@ function Holding({ game, state, held }: { readonly game: Game; readonly state: G
       <div className="top"><Picture name={pictureFor(job)} place={state.place} /><div><b>{JOB_WORDS[job].name}</b><small className="why" role="status">{game.refused ?? (capped ? `${out === '' ? 'Past 8.3 is too much' : out.replace(/^.*: /, '')}. All skips ${GROUND.cap}` : out === '' ? job === 'top' && state.water !== null ? SWEET_TOP : JOB_WORDS[job].does : out)}</small></div><button type="button" className="link" onClick={() => { game.hold(null); }}>Back</button></div>
       {job === 'plant' && (
         <>
-          <div className="picks trees" role="radiogroup" aria-label="Tree">{(Object.keys(TREES) as Tree[]).map((one) => <button key={one} type="button" role="radio" aria-checked={tree === one} onClick={() => { game.choose({ tree: one }); }}><b>{TREE_WORDS[one].name}</b><small>{TREE_WORDS[one].does}</small></button>)}</div>
-          <div className="picks" role="radiogroup" aria-label="Seedlings">{(Object.keys(STOCKS) as Stock[]).map((one) => <button key={one} type="button" role="radio" aria-checked={stock === one} onClick={() => { game.choose({ stock: one }); }}><b>{STOCK_WORDS[one].name}</b><small>{dollars(Math.round(STOCKS[one].price * TREES_A_BLOCK * (state.perks.treesOff ? 0.85 : 1)))}</small></button>)}</div>
+          <Picks className="trees" name="Tree" of={Object.keys(TREES) as Tree[]} chosen={tree} pick={(one) => { game.choose({ tree: one }); }}>{(one) => <><b>{TREE_WORDS[one].name}</b><small>{TREE_WORDS[one].does}</small></>}</Picks>
+          <Picks name="Seedlings" of={Object.keys(STOCKS) as Stock[]} chosen={stock} pick={(one) => { game.choose({ stock: one }); }}>{(one) => <><b>{STOCK_WORDS[one].name}</b><small>{dollars(Math.round(STOCKS[one].price * TREES_A_BLOCK * (state.perks.treesOff ? 0.85 : 1)))}</small></>}</Picks>
           <p className="aside"><span className="short">{TREE_WORDS[tree].does}. </span>{STOCK_WORDS[stock].does}.</p>
         </>
       )}

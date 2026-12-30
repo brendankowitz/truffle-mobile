@@ -5,6 +5,7 @@ import type { GameState } from '@game/state';
 import type { Game } from '../Game';
 import { count, dollars } from '../words';
 import { useSlipsWhen } from './useSlips';
+import { Picks } from './Picks';
 
 export function Bank({ game, state }: { readonly game: Game; readonly state: GameState }): ReactElement {
   const credit = creditLeft(state), { upkeep, interest, dog } = seasonCosts(state), left = runway(state), lend = Math.min(2_000, credit), pay = [2_000, 10_000].filter((amount) => amount < Math.min(state.loan, state.cash)), whole = Math.min(state.loan, Math.max(0, state.cash));
@@ -19,7 +20,7 @@ export function Bank({ game, state }: { readonly game: Game; readonly state: Gam
       {/* Above the loan, which can be five buttons: a promise below the edge of a small screen would look like no choice at all. */}
       {seasonOf(state.season) === 'autumn' && (state.season > 12 || state.bestKg > 0) && (
         <div className="contract"><p><b>Promise the restaurants</b> <small>They pay the full price, the broker {SALE.broker * 100}%. Each kilo you miss costs {SALE.penalty * 100}%.</small></p>
-          <div className="picks" role="radiogroup" aria-label="Kilograms to promise">{CONTRACTS.map((kg) => <button key={kg} type="button" role="radio" aria-checked={state.signed === kg} onClick={() => { game.do({ type: 'sign', kg }); game.sound('tap'); }}><b>{kg === 0 ? 'None' : kg}</b></button>)}</div></div>
+          <Picks name="Kilograms to promise" of={CONTRACTS} chosen={state.signed} pick={(kg) => { game.do({ type: 'sign', kg }); game.sound('tap'); }}>{(kg) => <b>{kg === 0 ? 'None' : kg}</b>}</Picks></div>
       )}
       <div className="row">
         <button type="button" className="go dim" data-testid="borrow" disabled={lend <= 0} onClick={() => { game.do({ type: 'borrow', amount: lend }); }}>{lend > 0 ? `Borrow ${dollars(lend)}` : 'Borrow'}<small>{credit > 0 ? `Up to ${dollars(credit)}` : 'No credit left'}</small></button>
