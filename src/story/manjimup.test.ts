@@ -3,11 +3,12 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
+import { PLACES } from '@game/content';
 import * as WORDS from './manjimup';
 import { PEOPLE } from './people';
 
 const linesOf = (of: unknown): readonly string[] => (typeof of === 'string' ? [of] : typeof of === 'object' && of !== null ? Object.values(of).flatMap(linesOf) : []);
-const ALL = linesOf(WORDS);
+const ALL = linesOf(WORDS), { goal } = PLACES.manjimup;
 
 it('leaves nothing empty, and room only for what can be filled in', () => {
   expect(ALL.length).toBeGreaterThan(120);
@@ -28,6 +29,9 @@ it('gives the same odds, blocks and kilograms everywhere', () => {
 });
 it('says of the soft ones the same loss everywhere', () => {
   expect(WORDS.EVENTS.soft.choices.map(({ does }) => does.match(/a (?:tenth|twentieth)/g))).toEqual([['a twentieth'], ['a tenth', 'a twentieth']]); expect(WORDS.ROT).toContain('a twentieth'); expect(WORDS.PAGES.rot.game).toContain('a tenth at most');
+});
+it('names the same goal in the box, at the end and in what the ground knew', () => {
+  for (const text of [WORDS.BOX.first, WORDS.BOX.goal, WORDS.BOX.alone.goal, WORDS.BOX.sold, WORDS.PLACE.endings.won.told]) expect(text).toContain(`${goal.kg} kg`); for (const text of [WORDS.KNEW.box.enough, WORDS.KNEW.box.less]) expect(text).toContain(`short of ${goal.kg}`);
 });
 it('gives each event two choices, an outcome for each, and somebody who is there to say it', () => {
   for (const { who, choices, outcomes, told, truth } of Object.values(WORDS.EVENTS)) {

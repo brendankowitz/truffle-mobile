@@ -28,23 +28,24 @@ export const REGULARS: readonly { readonly who: Person; readonly when: string; r
 export const BOX = {
   name: 'The box',
   /** Before the first choice of a run. */
-  first: 'What you dig goes into the box, and shrinks while it waits. A flight costs {flight}, however full the box is. Only what flies counts towards the 100 kg.',
+  first: 'Ripe truffle goes into the box, and shrinks while it waits. A flight costs {flight}, however full the box is. Only what flies counts towards the 100 kg.',
   morning: 'Morning {morning} of {mornings}', holds: 'In the box: {kg} kg.', empty: 'The box is empty.',
   rate: 'Today they pay {price} a kilogram.', tomorrow: 'Nobody knows what they will pay next week.',
   /** While something is promised that has not flown yet. */
   promised: 'The next {kg} kg go to the restaurant, at the full price.',
   sum: 'Waiting costs about {waiting}. A flight costs {flight}.',
-  send: { label: 'Send it', does: '{money}, with the flight and the washing paid', /** The flight costs more than the box brings. */ loses: 'Costs you {money}: the flight is dearer than the box' },
+  send: { label: 'Send it', does: '{money}, with the flight and the washing paid', /** The flight costs more than the box brings. */ loses: 'Costs you {money}: the box brings less than it takes to send it' },
   fill: { label: 'Fill it first', does: 'What is in it now will be {kg} kg by next week' },
-  /** When it goes by itself, why, and then whether it flew or was sold here, whichever brings more. */
-  alone: { last: 'That was the last morning.', labour: 'There is no labour left for another morning.', ended: 'The winter is over.' },
-  sent: 'The box is on its way. {kg} kg have flown.', sold: 'It was not worth a flight. It was sold at home for half of what it would bring abroad: {money}. That does not count towards the 100 kg.', waited: 'A week in the box: {before} kg have become {after} kg.',
+  /** When it goes by itself: why, and then whether it flew or was sold here. */
+  alone: { last: 'That was the last morning.', labour: 'There is no labour left for another morning.', ended: 'The winter is over.', /** After one of these, where it flew only because the goal lacked no more than it held. */ goal: 'With this box the 100 kg are complete, so it flew, though it would have brought more at home.' },
+  sent: 'The box is on its way. {kg} kg have flown.', sold: 'It was not worth a flight. At home they pay half of what they pay abroad: {money}, with the washing paid. That does not count towards the 100 kg.', waited: 'A week in the box: {before} kg have become {after} kg.',
   goal: '{kg} of 100 kg flown',
 } as const;
 /** After the harvest. Each line only where its number is not nothing. */
 export const AFTER = {
-  dug: 'Dug {kg} kg.', flown: 'Flown {kg} kg.', home: 'Sold at home {kg} kg.', lost: 'Lost to waiting {kg} kg.',
-  flights: { none: 'No flight this winter.', one: 'One flight, {money}.', more: '{count} flights, {money}.' },
+  dug: 'Dug {kg} kg.', flown: 'Flown {kg} kg.', home: 'Sold at home {kg} kg.', lost: 'Lost to waiting {kg} kg.', soft: 'Soft and thrown away {kg} kg.', /** What never goes into the box. */ beside: 'Past its best or unripe, and sold beside the box, {kg} kg.',
+  /** The money before any costs. */
+  flights: { none: 'No flight this winter.', one: 'One flight. The box sold for {money}, before costs.', more: '{count} flights. The boxes sold for {money}, before costs.' },
 } as const;
 
 /** Nothing is said in years 0 to 2, nor once there has been a fire. Else the three outlooks of a spring, from the least likely fire to the likeliest. `odds` is how the rules have to come out in words. */
@@ -84,7 +85,7 @@ export const KNEW = {
   box: {
     title: 'The box', was: 'Waiting cost {kg} kg in all.', none: 'Nothing was lost to waiting.',
     /** By how many were missing in the end. */
-    enough: 'You were {short} kg short of 100. Flown sooner, what was lost to waiting would have been enough.', less: 'You were {short} kg short of 100. Waiting was only a part of that.', met: 'You had your 100 kg all the same.',
+    enough: 'You were {short} kg short of 100. Flown sooner, what was lost to waiting would have been enough.', less: 'You were {short} kg short of 100, and that is more than waiting cost.', home: 'You sold {kg} kg at home, which did not count.', met: 'You had your 100 kg all the same.',
     could: 'Each morning the box shows what waiting costs, beside the price of a flight. Send it once waiting costs more.',
   },
   fire: {
@@ -103,7 +104,7 @@ export const LIMED_CAUSES = {
 /** In the ledger, in a wet winter after the soft ones were only sorted. */
 export const ROT = 'It was a wet winter, and a twentieth of the truffle was soft again.';
 /** What each star is for here. Only what has flown fills the second. */
-export const STARS = { early: 'Won by the end of year {year}', full: '{kg} kg flown in one winter', small: 'Won with work on no more than {blocks}' } as const;
+export const STARS = { early: 'Won by the end of year {year}', full: '{kg} kg flown in one winter', small: 'Won with no more than {blocks} limed, weeded, given spores or cleared by then' } as const;
 
 type Told = Omit<EventWords, 'who'> & { readonly who: Person | 'sterling'; readonly label: 'true' | 'inspired' };
 export const EVENTS: Readonly<Record<'soft' | 'labrador' | 'ten', Told>> = {
