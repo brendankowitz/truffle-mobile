@@ -1,5 +1,5 @@
 /** Every screen and sheet on a tall phone and on a small one, with plain and with large text: all of it can be read, and reached with a thumb. */
-import type { Crop, GameState } from '../../src/game/state';
+import type { Crop, GameState, Outlook } from '../../src/game/state';
 import { expect, test, type Page } from '@playwright/test';
 import { BLOCKS, CONTRACTS, KINDS, PLACE_IDS, type StoryId } from '@game/content';
 import { begin } from '@game/events';
@@ -13,7 +13,7 @@ import { CARD_WORDS, cardWordsFor } from '../../src/story/cards';
 import { CAUSES, TALES } from '../../src/story/endings';
 import { PLACE_WORDS } from '../../src/story/places';
 import { EVENT_WORDS } from '../../src/story/events';
-import { answer, awake, comes, drawn, ease, graphics, lead, pick, placesOf, press as touch, sure, tab, tap, tapBlock } from './playing';
+import { answer, awake, comes, drawn, ease, free, graphics, lead, pick, placesOf, press as touch, sure, tab, tap, tapBlock } from './playing';
 import { after, at, dig, EVERY_PAGE, goOn, kept, KEY, lay, morningOf, TOO_SOON, walk, type Moment } from './saves';
 
 const SIZES = [{ width: 390, height: 844 }, { width: 360, height: 640 }] as const;
@@ -494,14 +494,28 @@ for (const large of [false, true]) for (const [width, height] of [[320, 568], [3
   await touch(animal); await expect(page.locator(sheet('A pūkeko'))).toBeVisible(); await tap(page, 'let-be'); await expect(animal).toBeFocused();
 });
 
-// The longest word is the one that ran into the button. The year and the money may differ in height, so the line is held against all that stands above it.
-for (const large of [false, true]) for (const [width, height] of [[320, 568], [360, 640], [390, 844]] as const) for (const [outlook, word] of ['unlikely', 'possible', 'likely'].entries()) test(`the outlook has a line of its own in the header: ${word}, ${width}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
+/** The words of the header, each with the box round its letters, and how high the header is. */
+const header = (page: Page): Promise<{ readonly words: readonly { readonly text: string; readonly left: number; readonly right: number; readonly top: number; readonly bottom: number }[]; readonly height: number }> => page.evaluate(() => ({
+  words: [...document.querySelectorAll('.when b, .when small, .cash b, .cash small, .forecast, .aim span')].map((one) => { const letters = document.createRange(); letters.selectNodeContents(one); const { left, right, top, bottom } = letters.getBoundingClientRect(); return { text: one.textContent, left, right, top, bottom }; }), height: document.querySelector('.head')?.getBoundingClientRect().height ?? NaN,
+}));
+/** Which words of the header come nearer than four pixels to others on the same line. The boxes of two lines may touch, as no letter fills its own. */
+const crowded = ({ words }: Awaited<ReturnType<typeof header>>): string[] => words.flatMap((a, i) => words.slice(i + 1).filter((b) => a.left < b.right + 4 && b.left < a.right + 4 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > Math.min(a.bottom - a.top, b.bottom - b.top) / 3).map((b) => `${a.text} | ${b.text}`));
+const SUMS: readonly (readonly [name: string, season: number, cash: number, outlook: Outlook])[] = [
+  ...(['unlikely', 'possible', 'likely'] as const).map((word, outlook) => [`a dry summer ${word}`, 41, 123_456, outlook as Outlook] as const),
+  ...[102_859, -11_859].flatMap((cash) => [['summer, unlikely', 41, 0], ['summer, likely', 41, 2], ['autumn', 42, 0]].map(([name, season, outlook]) => [`${String(name)}, ${String(cash)}`, Number(season), cash, outlook as Outlook] as const)),
+];
+for (const large of [false, true]) for (const [width, height] of [[320, 568], [360, 640], [390, 844]] as const) for (const [name, season, cash, outlook] of SUMS) test(`the words of the header keep apart: ${name}, ${width}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
   await page.setViewportSize({ width, height });
-  await inDry(() => dryLand(41, (state, water) => { Object.assign(state, { cash: 123_456 }); Object.assign(water, { outlook }); }))(page, { settings: { ...newProfile().settings, large } }); await settled(page); await expect(page.getByTestId('forecast')).toHaveText(`Dry summer: ${word}`);
-  const { line, others, head } = await page.evaluate(() => { const box = (one: Element | null): DOMRect => { const words = document.createRange(); words.selectNodeContents(one ?? document.body); return words.getBoundingClientRect(); }; return { line: box(document.querySelector('.forecast')).toJSON() as DOMRect, others: [...document.querySelectorAll('.when b, .when small:not(.forecast), .cash b, .cash small, .aim span')].map((one) => box(one).toJSON() as DOMRect), head: document.querySelector('.head')?.getBoundingClientRect().height ?? NaN }; });
-  expect(others.length).toBeGreaterThan(4); expect(others.filter((other) => other.left < line.right + 4 && line.left < other.right + 4 && other.top < line.bottom - 1 && line.top < other.bottom - 1)).toEqual([]);
-  // No higher than with the line under the year, where it stood before: the land loses nothing.
-  expect(head).toBeLessThanOrEqual(!large ? 92.6 : width === 320 ? 123.9 : 105);
+  await inDry(() => dryLand(season, (state, water) => { state.cash = cash; water.outlook = outlook; }))(page, { settings: { ...newProfile().settings, large } }); await settled(page);
+  if (season === 41) await expect(page.getByTestId('forecast')).toHaveText(`Dry summer: ${['unlikely', 'possible', 'likely'][outlook] ?? ''}`);
+  const head = await header(page); expect(head.words.length).toBeGreaterThan(5); expect(crowded(head)).toEqual([]);
+  // No higher than with the outlook under the year, where it stood before: the land loses nothing.
+  expect(head.height).toBeLessThanOrEqual(!large ? 92.6 : width === 320 ? 123.9 : 105);
+});
+for (const large of [false, true]) for (const name of ['water for sale', 'water for sale, with an empty pond', 'water for sale, with a full pond']) test(`an offer for water is seen whole before it is paid, on the smallest screen: ${name}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 }); await DRY_SCREENS[name]?.[1](page, { settings: { ...newProfile().settings, large } }); await settled(page);
+  expect(await page.locator('.panel').evaluate((panel) => panel.scrollHeight - panel.clientHeight)).toBeLessThanOrEqual(0); await expect(page.getByTestId('bid')).toBeInViewport({ ratio: 1 });
+  const { top } = await free(page); expect((await page.locator('.dock').boundingBox())?.y).toBeGreaterThan(top);
 });
 for (const large of [false, true]) for (const width of [320, 360, 390]) test(`the padlock keeps off the name of the place: ${width}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
   await page.setViewportSize({ width, height: width === 320 ? 568 : 640 }); await lay(page, null, { settings: { ...newProfile().settings, large } }); await page.goto('./');

@@ -80,7 +80,7 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 .dot { position: absolute; top: 4px; right: 3px; width: 12px; height: 12px; border-radius: 50%; background: var(--clay); border: 2px solid var(--paper); }
 .aim { flex: 1 0 100%; display: flex; align-items: center; gap: 9px; padding-right: 6px; font-size: calc(14px * var(--k)); white-space: nowrap; }
 .aim b { font-weight: 800; }
-@media (max-width: 340px) { .large .aim .meter { display: none; } }
+@media (max-width: 340px) { .large .aim .meter { display: none; } .large .cash { padding: 0 2px !important; } /* A hundred thousand beside the longest season. */ .tw.large .cash.long b { font-size: 20px; } }
 .below { position: absolute; right: 8px; }
 .tw .below { top: calc(var(--head, 92px) + 12px); bottom: auto; min-height: 44px; padding: 0 13px; border-radius: 10px 13px 11px 12px; border: 2.5px solid var(--ink); background: var(--paper); font-weight: 700; font-size: calc(15px * var(--k)); }
 /* Out of the flow while it says nothing, or it would take a gap of its own. */
@@ -492,6 +492,8 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 .years td i { margin-right: 3px; color: var(--deep); font-style: normal; font-weight: 800; }
 .tw .holding.water { gap: 4px; }
 .water .row > .dim { flex: 1 1 0; width: auto; }
+/* On a short screen all of an offer is to be seen before money goes out, so the advice makes way for it, and with large text a button of which only the top would be free. */
+@media (max-height: 600px) { .dock:has([data-testid=bid]) :is(.advice, .instead) { display: none; } .tw .panel:has([data-testid=bid]) { max-height: calc(var(--screen, 100vh) - var(--head, 92px) - 96px); } .large:has([data-testid=bid]) .below { display: none; } }
 .water .drinks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .water .drinks > div { display: block; padding: 4px 6px; border-radius: 9px; background: var(--shade); text-align: center; }
 .drinks dt { color: var(--quiet); font-size: calc(13px * var(--k)); }
