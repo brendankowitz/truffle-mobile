@@ -197,7 +197,7 @@ export class Game {
     const { state, outing, screen } = this;
     if (outing !== null || (screen === 'daily' && this.morning?.step === 'between' && document.visibilityState !== 'hidden')) return true;
     if (state === null || screen === 'title' || document.visibilityState === 'hidden') return false;
-    return state.phase === 'hunt' || ((state.phase === 'work' || state.phase === 'event') && state.labour >= HUNT_LABOUR && state.blocks.some((block) => canHunt(state, block)));
+    return state.phase === 'hunt' || ((state.phase === 'work' || state.phase === 'event' || state.phase === 'box') && state.labour >= HUNT_LABOUR && state.blocks.some((block) => canHunt(state, block)));
   }
   #go(screen: Screen): void { this.screen = screen; this.#changed(); }
   /** Takes what another tab has saved for the later game, also one that only a newer version can read, and goes back to the title. */
@@ -343,7 +343,7 @@ export class Game {
     const run = openRun(this.profile);
     if (run === null) return;
     // A morning that was cut short is walked again.
-    this.state = run; this.tab = (run.phase === 'work' || run.phase === 'hunt' || run.phase === 'event') && seasonOf(run.season) === 'winter' ? 'kennel' : 'ground'; this.sound('pluck'); this.#go('play');
+    this.state = run; this.tab = (run.phase === 'work' || run.phase === 'hunt' || run.phase === 'event' || run.phase === 'box') && seasonOf(run.season) === 'winter' ? 'kennel' : 'ground'; this.sound('pluck'); this.#go('play');
     if (run.phase === 'hunt') void this.#openHunt(false);
   }
   open(screen: 'almanac' | 'settings'): void { if (this.screen === 'title' || this.screen === 'play') this.#from = this.screen; if (screen === 'almanac') this.fresh = null; this.#go(screen); }
