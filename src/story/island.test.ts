@@ -60,5 +60,5 @@ it('has an end for every evening, and tells of torn ones only where they decide 
 });
 it('leaves nothing empty, and room only for a name and for numbers', () => {
   const all: string[] = [], walk = (of: unknown): void => { if (typeof of === 'string') all.push(of); else if (typeof of === 'object' && of !== null) Object.values(of).forEach(walk); }; walk(WORDS);
-  expect(all.length).toBeGreaterThan(60); for (const text of all) { expect(text.trim()).toBe(text); expect(text).not.toBe(''); expect(text.replace(/\{(?:name|best|field)\}/g, '')).not.toMatch(/[{}]/); }
+  expect(all.length).toBeGreaterThan(60); for (const text of all) { expect(text.trim()).toBe(text); expect(text).not.toBe(''); expect(text.replace(/\{(?:name|best|field|count)\}/g, '')).not.toMatch(/[{}]/); }
 });

@@ -79,8 +79,14 @@ export const ALL = 'Nine of nine. The puffins are looking at you now.';
 /** Mags Hale's page on it, for whoever has been there, won or not. */
 export const MAGS = ['The island. I am not sure that I was ever there.', 'I had a very good nose in those days, and it was no use at all.', 'The unsolved bit: what were the birds looking at?'] as const;
 
-export const BUTTONS = { arrive: 'Look around', dig: 'Dig here', how: 'How to read the ground', next: 'On to the next field', end: 'See how it ended', again: 'Another evening', resume: 'Go on with the evening', leave: 'Back to the gates' } as const;
+export const BUTTONS = { arrive: 'Look around', dig: 'Dig here', /** On a patch with a hole, where it cannot be pressed. */ dug: 'Already dug', /** Past the second in which Ferris digs. */ skip: 'Skip', how: 'How to read the ground', next: 'On to the next field', end: 'See how it ended', again: 'Another evening', resume: 'Go on with the evening', leave: 'Back to the gates' } as const;
 export const TOP = { field: 'Field {field} of 3', you: 'You', ferris: 'Ferris' } as const;
+/** What is left to the player on a field, and what is left in it. Once either is nothing the field is over, and `LEFT` says the rest. */
+export const STILL = { digs: { one: '1 dig left', more: '{count} digs left' }, truffles: { one: '1 truffle in the ground', more: '{count} truffles in the ground' } } as const;
+/** In the bar while no patch is chosen. */
+export const CHOOSE = 'Tap a patch to see what is there.';
+/** Where the pictures could not be had. */
+export const MISSING = { said: 'The pictures of the island did not come.', todo: 'Try again.' } as const;
 
 /** For its picture in the Almanac. Nothing but this and the smell is true of the island. */
 export const PUFFIN: KindWords = {
