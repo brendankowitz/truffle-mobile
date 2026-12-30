@@ -253,7 +253,7 @@ It follows [the rules for all disasters](#disasters-as-one-system-middle), and t
 | | |
 |---|---|
 | Forecast, in spring | *Quiet* (1 in 50), *dry forest* (1 in 8) or *fire weather* (2 in 5). They come in 50, 35 and 15 springs of a hundred. Only from year 3 on, and never again after a fire |
-| Preparation, in spring | One labour and $1,000: mow and clear a strip along the edge towards the forest. It lasts one summer |
+| Preparation, in spring | One labour and $1,000: mow and clear a strip along the edge towards the forest, behind blocks A1 to A4, on the side of the van. It lasts one summer |
 | Hit, at the end of summer | Ten blocks along that edge are scorched, with a strip three. Each loses 25 points of roots. Repairs cost $8,000, with a strip $2,000 |
 | Mending | A scorched block bears nothing next winter. If nobody tended it that year, it bears nothing in the winter after that either |
 
@@ -425,7 +425,7 @@ const FIRE = {
 - **Overripe truffle, and any of a rival fungus,** is sold at home after the winter, as now.
 - **The chef's card,** a tenth more for the restaurant until now, was played as a twentieth more on every box.
 - **The weight that counts** is what flies, not what was dug.
-- **Which blocks burn:** the row of five towards the forest first, then the row behind it. With a strip, three of the first row.
+- **Which blocks burn:** the row of four towards the forest first (blocks 0 to 3, on the side of the van), then the next row (4 to 7), then two of the third (8 to 11). With a strip, three of the first row. The numbers above were played with rows of five along the side of the shed.
 - **Trees tended by sheep** count as tended, as everywhere.
 - **Not played:** the three events; the end by an early win, after which the orchard goes on; a new player with the screens in front of them.
 
@@ -451,7 +451,7 @@ For whoever draws it. The look of the place is written down in `looks.md`, which
 | Picture | How many | Drawn | Shown |
 |---|---|---|---|
 | Land and sky, with the packing shed and the blue van | 4 seasons each | as the other places | as the other places |
-| The mown strip, along the long edge of the orchard towards the karri: short pale grass and bare red soil, seen in spring and summer | 1 | 1000 × 1000, over the land as the fence is | 500 × 500 |
+| The mown strip, along the short edge of the orchard towards the karri, on the side of the van: short pale grass and bare red soil, seen in spring and summer | 1 | 1000 × 1000, over the land as the fence is | 500 × 500 |
 | Tile, scorched: grey-brown ground with ash and burnt grass. No flames, no smoke, no glow | 1 | 276 × 180 | 92 × 60 |
 | Tile, the year after: the same with first green | 1 | 276 × 180 | 92 × 60 |
 | Hazel and oak, scorched: brown leaves that still hang, dark stems. For the sizes that trees have from year 3 on | 2 kinds, 3 sizes | as the trees that are there | as the trees that are there |

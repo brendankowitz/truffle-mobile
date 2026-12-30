@@ -83,7 +83,7 @@ The harrier before the camera:
 | **Red-capped parrot** (new) | Yes. The state's parks service [writes of it in the district of Manjimup](https://library.dbca.wa.gov.au/static/Journals/082168/082168-23.pdf) | [Holds a seed capsule in one foot, turns it, and picks out the seeds](https://www.birdsinbackyards.net/species/Purpureicephalus-spurius) with its long upper bill |
 | **Western grey kangaroo** (new) | Yes. Its strongholds are [the state forests of jarrah and karri](https://library.dbca.wa.gov.au/static/Journals/082168/082168-29.pdf), and it was counted in [a reserve 45 km east of Manjimup](https://archive.org/download/biostor-256603/biostor-256603.pdf) | Grazes. By day it rests in the shade, and comes out from late afternoon on |
 | **Quenda** (new), a small bandicoot | Yes, in [the same reserve](https://exploreparks.dbca.wa.gov.au/park/tone-perup-nature-reserve) | Digs with its nose in the hole. It [makes cone-shaped holes, and is about by day and by night](https://natureconservation.org.au/naturecon/wp-content/uploads/2019/11/Quenda-Our-Ecosystem-Engineers.pdf) |
-| **Splendid fairy-wren** (new) | Yes, in [the forests of the south-west](https://library.dbca.wa.gov.au/static/Journals/080291/080291-05.pdf). The list does not name Manjimup, and in old karri forest it is rare | Hops after insects, tail up. It [feeds on the ground and in shrubs, in a group](https://australian.museum/learn/animals/birds/splendid-fairy-wren/) |
+| **Splendid fairy-wren** (new) | Yes, in [the forests of the south-west](https://library.dbca.wa.gov.au/static/Journals/080291/080291-05.pdf). The list does not name Manjimup, and in old karri forest it is rare | Carries a petal: the male [plucks them, mostly pink and purple, and shows them to females](https://en.wikipedia.org/wiki/Splendid_fairywren) |
 | Sacred kingfisher | In spring and summer only. It is [all through the forest and on farmland, from September to January](https://library.dbca.wa.gov.au/static/Journals/080291/080291-05.pdf) | Dives from a post, as in New Zealand |
 | Swamp harrier | Yes. The same list has it [often on farmland, and breeding there](https://library.dbca.wa.gov.au/static/Journals/080291/080291-05.pdf) | Glides low over the grass, looking down |
 
@@ -96,9 +96,9 @@ The four new kinds before the camera:
 | Pose | Red-capped parrot | Western grey kangaroo | Quenda | Splendid fairy-wren |
 |---|---|---|---|---|
 | Face | On a low branch, upright: [red cap, lime green cheeks, blue-purple breast](https://www.birdsinbackyards.net/species/Purpureicephalus-spurius) | Standing, forepaws together, ears up, looking past you | On all fours, long pointed face and small round ears towards you | On a stem, tail straight up, all blue with a black band through the eye |
-| Busy | One foot up, with a seed capsule in it, bill in the opening | Bent down on its forepaws, mouth in the grass | Nose in a small round hole, soil behind it | On the ground in mid-hop, an insect in front of it, not in its bill |
+| Busy | One foot up, with a seed capsule in it, bill in the opening | Bent down on its forepaws, mouth in the grass | Nose in a small round hole, soil behind it | On its stem, with a pink petal in its bill, as the male [shows them to females](https://en.wikipedia.org/wiki/Splendid_fairywren) |
 | Away | From behind: green back, long tail | From behind: broad back, long thick tail on the ground | From behind: round back, short tail | From behind: blue back, tail up |
-| Away and busy | From behind, head bent to its foot | From behind, bent down, only back and tail | From behind, half in the hole | From behind, hopping off after an insect |
+| Away and busy | From behind, head bent to its foot | From behind, bent down, only back and tail | From behind, half in the hole | From behind, the petal just seen beside its head |
 | Looking up | Flat on the branch, both eyes on you | Bolt upright and stiff, both ears on you | Head out of the hole, soil on its nose, quite still | Low on the stem, tail down |
 
 - **What the four look like** beyond the sources above is from memory. Whoever draws them looks at photographs first.
