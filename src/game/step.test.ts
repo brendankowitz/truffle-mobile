@@ -5,6 +5,7 @@ import { expectedPh, readPh } from './ground';
 import { kiloPrice } from './money';
 import { quietGame as newGame } from './quiet.testkit';
 import type { Block, Crop, GameState, Way } from './state';
+import { isRun } from './saved';
 import { apply, type Command } from './step';
 
 /** A state that each of the commands below would change, were its number a real one. */
@@ -393,15 +394,22 @@ describe('buying', () => {
     expect(spent(state, buy)).toEqual([0, 0]);
   });
 
-  it.each([['mudge', 'Mudge'], ['dachshund', 'Dachshund'], ['cavalier', 'Cavalier'], ['beagle', 'Beagle'], ['piglet', 'Piglet']] as const)('a %s costs what any other does, and is called %s in the ledger', (who, line) => {
+  it.each([['mudge', 'Mudge'], ['dachshund', 'Waldi'], ['cavalier', 'Duchess'], ['beagle', 'Waffles'], ['piglet', 'Piglet']] as const)('a %s costs what any other does, and is called %s in the ledger', (who, line) => {
     const state = newGame(1);
     expect(spent(state, () => { apply(state, { type: 'buy', what: 'puppy', who }); })).toEqual([0, 2_500]);
-    expect([state.dog?.name, state.news]).toEqual([who, [{ what: line, amount: -2_500 }]]);
+    expect([state.dog?.name, state.news]).toEqual([who, [{ what: `${line} comes home`, amount: -2_500 }]]);
     // One a run, whichever is asked for next.
     for (const other of COMPANIONS) expect(spent(state, () => { apply(state, { type: 'buy', what: 'puppy', who: other }); })).toEqual([0, 0]);
     expect(state.dog?.name).toBe(who);
   });
 
+  it('takes the name that the player gives, then and later, for nothing', () => {
+    const state = newGame(1); apply(state, { type: 'buy', what: 'puppy', who: 'beagle', called: ' Señor  Truffleworth ' }); expect([state.dog?.called, state.news]).toEqual(['Señor Truf', [{ what: 'Señor Truf comes home', amount: -2_500 }]]);
+    const { cash, labour } = state; for (const [wanted, called] of [['Жук', 'Жук'], ['犬', '犬'], ['   ', 'Waffles'], ['', 'Waffles'], ['\u200D', 'Waffles'], ['a\nb', 'a b'], ['\u202Erex', 'rex'], ['👑'.repeat(12), '👑'.repeat(10)], ['ten chars x', 'ten chars']] as const) { apply(state, { type: 'rename', called: wanted }); expect(state.dog?.called).toBe(called); expect(isRun(state)).toBe(true); }
+    expect([state.cash, state.labour]).toEqual([cash, labour]); apply(state, { type: 'rename', called: 7 as unknown as string }); expect(state.dog?.called).toBe('Waffles');
+    for (const called of ['', ' Rex', 'Rex\n', 'eleven char', 7]) expect(isRun({ ...state, dog: { ...state.dog, called } }), String(called)).toBe(false);
+    const alone = newGame(1); apply(alone, { type: 'rename', called: 'Rex' }); expect(alone.dog).toBeNull();
+  });
   it('brings Mudge when nobody is named', () => {
     const [unsaid, said] = [{}, { who: 'mudge' }].map((who) => { const state = newGame(1); apply(state, { type: 'buy', what: 'puppy', ...who } as Command); return state; });
     expect(unsaid?.dog?.name).toBe('mudge');
@@ -501,6 +509,13 @@ describe('the box by the road', () => {
     const state = play({ who }), plain = play({});
     expect([state.dog, state.cash, state.phase, state.season]).toEqual([newDog(who), evening().cash - 800, 'work', 6]);
     expect({ ...state, dog: null }).toEqual({ ...plain, dog: null });
+  });
+  it('takes the name that the player gives, then and later, for nothing', () => {
+    const state = newGame(1); apply(state, { type: 'buy', what: 'puppy', who: 'beagle', called: ' Señor  Truffleworth ' }); expect([state.dog?.called, state.news]).toEqual(['Señor Truf', [{ what: 'Señor Truf comes home', amount: -2_500 }]]);
+    const { cash, labour } = state; for (const [wanted, called] of [['Жук', 'Жук'], ['犬', '犬'], ['   ', 'Waffles'], ['', 'Waffles'], ['\u200D', 'Waffles'], ['a\nb', 'a b'], ['\u202Erex', 'rex'], ['👑'.repeat(12), '👑'.repeat(10)], ['ten chars x', 'ten chars']] as const) { apply(state, { type: 'rename', called: wanted }); expect(state.dog?.called).toBe(called); expect(isRun(state)).toBe(true); }
+    expect([state.cash, state.labour]).toEqual([cash, labour]); apply(state, { type: 'rename', called: 7 as unknown as string }); expect(state.dog?.called).toBe('Waffles');
+    for (const called of ['', ' Rex', 'Rex\n', 'eleven char', 7]) expect(isRun({ ...state, dog: { ...state.dog, called } }), String(called)).toBe(false);
+    const alone = newGame(1); apply(alone, { type: 'rename', called: 'Rex' }); expect(alone.dog).toBeNull();
   });
   it('brings Mudge when nobody is named', () => { expect(play({}).dog).toEqual(newDog('mudge')); });
   it.each(['ferret', 'toString', '__proto__', 'hire', '', null, 0])('stays on the table when there is no companion called %j', (who) => { expect(play({ who })).toEqual(evening()); });
@@ -669,7 +684,7 @@ describe('what a block tells of its last hunt', () => {
     apply(state, { type: 'hunted', result: { found: 0, of: 1, quality: 0 } });
     expect(lastOf(state)).toEqual({ at: state.season, kg: 0, way: 'hire' });
   });
-  it('makes way for the next winter’s, and goes with the trees', () => {
+  it('makes way for the next winter’s, and goes with the trees once this one is over', () => {
     const state = ready('work');
     hunt(state, 0);
     state.season += 4; state.hunted = []; state.labour = 6; state.crop = null;
@@ -677,9 +692,11 @@ describe('what a block tells of its last hunt', () => {
     expect(lastOf(state)).toMatchObject({ at: state.season, way: 'rake' });
     state.cash = 50_000; state.labour = 6; state.phase = 'work';
     apply(state, { type: 'job', job: 'clear', blocks: [0] });
-    expect([state.blocks[0]?.tree, lastOf(state)]).toEqual([null, null]);
+    expect([state.blocks[0]?.tree, lastOf(state)]).toMatchObject([null, { at: state.season, way: 'rake' }]);
     apply(state, { type: 'job', job: 'plant', blocks: [0], tree: 'hazel', stock: 'certified' });
-    expect([state.blocks[0]?.tree, lastOf(state)]).toEqual(['hazel', null]);
+    expect([state.blocks[0]?.tree, lastOf(state)]).toMatchObject(['hazel', { at: state.season, way: 'rake' }]);
+    apply(state, { type: 'end' }); apply(state, { type: 'card', pick: 0 }); expect([state.season % 4, state.blocks[0]?.tree, lastOf(state)]).toEqual([0, 'hazel', null]);
+    const older = ready('work'); hunt(older, 0); older.season += 2; older.hunted = []; older.crop = null; older.labour = 6; older.phase = 'work'; apply(older, { type: 'job', job: 'clear', blocks: [0] }); expect([older.blocks[0]?.tree, lastOf(older)]).toEqual([null, null]);
   });
 });
 

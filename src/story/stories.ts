@@ -35,7 +35,7 @@ export const STORY_WORDS: Readonly<Record<StoryId, EventWords>> = {
     title: 'Trevor’s spare load', who: 'trevor',
     told: ['“It’s a spare. It fell off nothing.”', 'There is a trailer of lime at the gate. There is no paper with it, and Trevor is in a hurry.'],
     choices: [{ label: 'Take it', does: '$50. The three sourest blocks get a little sweeter. He will want a favour' }, { label: 'No, thank you', does: 'Costs nothing' }],
-    outcomes: { first: 'It goes on before breakfast. “You’ll do the same for me one day,” says Trevor, and it sounds like a date.', second: 'Trevor drives on. An hour later the trailer is at the gate next door.' },
+    outcomes: { first: 'It goes on before breakfast. “You’ll do the same for me one day,” says Trevor, and it sounds like a date. A soil test will show where it went.', second: 'Trevor drives on. An hour later the trailer is at the gate next door.' },
     truth: 'We made this one up. Trevor would like that to be known.',
   },
   tin: {

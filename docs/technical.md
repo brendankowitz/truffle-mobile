@@ -34,11 +34,12 @@ The design was checked against itself before and while building. It is left as i
 | Rake | Finds 60% | Finds 40%, nearly half of it unripe |
 | Grants | 10 to 25% of the setup | One card, worth $1,500 |
 | Music | Tightens at harvest | One piece for spring and summer, one for autumn and winter and one for a hunt. It falls silent for a win, and never tightens |
-| Who hunts for you | Mudge. Several dogs, and pigs that hunt, are left out of the first version | Mudge, a dachshund, a cavalier, a beagle or a piglet, one a run and all at $2,500. The owner asked for them later. See "The five companions" |
+| Who hunts for you | Mudge. Several dogs, and pigs that hunt, are left out of the first version | Mudge, a dachshund, a cavalier, a beagle or a piglet, one a run and all at $2,500, by the name that the player gives it. The owner asked for them later. See "The five companions" |
 | Cultural advice | To be taken before the Bay of Plenty map | Not taken yet. The owner decided to publish the map before it, and it is still to be sought. Until then the words of the map use real place names only. They have no Māori characters, patterns or stories, and say nothing about whose land it is. The only other Māori words are the names of four birds, weka, kererū, tūī and pūkeko, which the pages that they were checked against use too |
 | Wild animals | None | Eight kinds of birds come by and can be photographed. The owner asked for them later. See "The photograph" |
 | The land beside the orchard | None | A stand, and two places for hives, sheep or shelter trees. The owner asked for more to do in the quiet years. See "The small farm" |
 | Events | Thirteen, for all maps together | Five of them, two at North Canterbury alone, and sixteen smaller ones. Night Visitors, the Car-Park Broker and the Influencer Chef are the design's. The owner asked for more to do in the quiet years. See "The smaller events" |
+| What people want | None | Small wishes, two open at a time. The owner asked for them later. See "The wishes" |
 | After the win | The next map | Also three stars for each place. The owner asked for them later. See "The stars" |
 | Event labels | True, Inspired, Tall tale | The buttons say "It happened", "Half and half" and "Tall tale" |
 
@@ -110,6 +111,7 @@ Three checks guard the first layer. ESLint refuses imports from every other laye
 | `src/game/money.ts` | Credit, costs, sales and the end of a year |
 | `src/game/cards.ts`, `events.ts` | What the 23 Season Cards and the five large events do |
 | `src/game/stories.ts` | The sixteen smaller events: when each fits, what an answer does, and what comes of it later |
+| `src/game/wishes.ts` | What people wish for: who asks, when it fits, how far it has come, and the thanks |
 | `src/game/water.ts` | Water that is bought: the outlook, the offer, the pond, the tanker and the straw |
 | `src/game/hunt.ts`, `dog.ts` | A morning with a dog, and how a dog learns |
 | `src/game/farm.ts` | The small farm beside the orchard: what it costs, what it asks and what it brings |
@@ -160,7 +162,7 @@ A block holds the truth: `ph`, `water`, `roots`, `rival` (winter truffle), `mati
 | Root test, $90 a block | A range for black truffle and one for winter truffle, and the mating balance. The black truffle range is at most 18 points wide, or 10 the second time. It is shifted a little, but always holds the truth of that day. Winter truffle that is not there is reported as none |
 | Bare ring | In spring or summer, on a block that is doing well, from three years old for hazel and four for oak, later if the run's fruit is late. A block that qualifies has a 75% chance each time |
 | Flies | In winter, on blocks with more than 50 g of ripe truffle. Over a rich year on 90% of still mornings and 70% of others, over a fair one on 15% and 10%, and never over a poor one. No flies is no proof: about half of the blocks without them have a fair year or a rich one |
-| The last hunt | What it brought home, in which year, and whether it was raked (`block.last`). It goes when the trees are cleared |
+| The last hunt | What it brought home, in which year, and whether it was raked (`block.last`). It goes when the trees are cleared, or as spring opens if they were searched this winter. Until then the wishes still count it, and the card says it where new trees stand by now |
 | Ferris | The best block 35% of the time, and otherwise any block |
 
 Two things are decided by the seed, and not told beforehand. In 38% of runs the fruit comes a year or two late, and half of the runs have a storm that costs $5,000.
@@ -246,6 +248,12 @@ A run has one companion. Mudge is the measure, and `NATURE` in `src/game/dog.ts`
 - **Fully trained**, none finds more than Mudge. The others are ahead only while they learn.
 - **The card "A day at the river"** wins trust, so it is dealt only while there is some left to win.
 
+**Its name is the player's.** Each has one to start with: Mudge, Waldi the dachshund, Duchess the cavalier, Waffles the beagle, and Piglet. A tap on the name in the Kennel, or on Rename before one comes home, changes it for nothing and as often as anybody likes.
+
+- **`dog.name` says which of the five it is, and `dog.called` what it answers to.** Everything that follows a rule goes by the first, and every sentence by the second. What it is stands beside its name where one is chosen.
+- **`nameFor` tidies a name** wherever one comes in: from the field, from a command and from a save. It keeps ten letters of any script, and pictures. It takes out what nobody sees or what turns the line round. The signs that join letters or pictures stay only where they do that. Spaces at the ends go, and several in a row become one. Where nothing is left it is the name to start with. The field counts ten in the same way, and leaves a letter alone that is still being put together from several keys. A run whose name it would change is not a sound save.
+- **It goes along** to the next orchard with its owner.
+
 A save or a next orchard that has a companion but does not say which has Mudge. An open run that names an unknown companion is dropped, like any run that fails its checks.
 
 ## The photograph
@@ -305,6 +313,22 @@ Sixteen small stories, each with two or three answers. The rules are in `src/gam
 - **The takings of a winter** are kept until the next one ends (`takings`). Night visitors and the wet winter take a share of them.
 - **No animal is drunk, ill or hurt in one, not even as a joke.**
 - **Neither kindness nor the quick dollar is the right answer.** `tests/balance/stories.test.ts` holds that.
+
+## The wishes
+
+Fifteen small things that somebody would like. The rules are in `src/game/wishes.ts`, the numbers in `WISH`, and the words in `src/story/wishes.ts`. Who asks for what, and what it brings, is in the [plan](plans/side-jobs.md#wishes).
+
+- **Two at the start, two at the most.** Each spring brings one if there is room. Each comes once in a run, and the two are of different people where that can be.
+- **None has an end date, and none fails.** One that cannot be done any more makes way for another as the next season opens. That brings no word and costs nothing. It is not asked for again in that run (`gone`).
+- **Asked for only where it can be done,** and not when the orchard shows that it is done already. Ms Okafor asks for a year without a new loan only while there is a loan, but whoever then pays all of it back gets her thanks too. Honey needs hives, a truffle needs a first winter with fruit, and play needs a companion.
+- **North Canterbury differs in two.** A year without a new loan always brings reputation there, as the outlook for the summer is told to everybody. And Mags asks for a test after lime only once some has been put on, as nobody has to lime there.
+- **Counted from what the run holds,** such as the tests of this year and the hunts of this winter, also on a block that was cleared after them. What Gaston ate is no hunt. Only what leaves no trace is counted in the wish itself (`count`): a picture, a fine truffle, the lime of a season, and the seasons of work and of play. A test after lime is counted there too, as only the player's own counts, and not one that Dr Pip gives as thanks.
+- **They go by what the player can know.** A test changes everything hidden, and the same wishes come.
+- **Their chance is their own.** It comes from the seed and the season, so a run goes as it would without them. The one exception is Ms Okafor's forecast, which rolls next summer's weather when she tells it.
+- **The thanks come in the evening,** once the bills are paid. "Done" on the sheet is said of what the season's end will bring thanks for, as things are (`isMet`). Tested roots and two kinds of trees can still be undone by clearing, so there it says "Done, as long as those trees stay" (`isSure`). What only a whole year can settle is never called done.
+- **With a reputation of 10** nothing can go up, so the sheet promises a good word instead (`bringsOf`).
+- **Mags's loose pages** stand in her notebook while the orchard is open. They are a matter of that run, and are not kept in the Almanac.
+- **Nothing calls out.** The tag on the land says how far the nearest one has come. It has no mark and no sound, and makes room for an animal that comes by.
 
 ## The stars
 
@@ -466,7 +490,7 @@ These players went there 10,000 times, in `tests/balance/island.ts`, and tore no
 
 ### Versions
 
-Saves are written as version 9. Version 1 is what the first release wrote, version 2 came with the companions, version 3 with a winter that goes block by block, version 4 with places, version 5 with the Bay of Plenty, version 6 with the stars and the wild animals, version 7 with the small farm, version 8 with the smaller events, and version 9 with water that is bought, the hunt of a day and a sign that is painted once. Each older version has a step of its own in `profile.ts`, and `runOf` takes them in turn: 1 to 2, 2 to 3, 3 to 4, 4 or 5 to 6, 6 to 7, 7 to 8, then 8 to 9. Version 5 changes nothing in an older save. It only keeps an older release from dropping a run at a place that it does not know.
+Saves are written as version 10. Version 1 is what the first release wrote, version 2 came with the companions, version 3 with a winter that goes block by block, version 4 with places, version 5 with the Bay of Plenty, version 6 with the stars and the wild animals, version 7 with the small farm, version 8 with the smaller events, version 9 with water that is bought, the hunt of a day and a sign that is painted once, and version 10 with the wishes and a companion's own name. Each older version has a step of its own in `profile.ts`, and `runOf` takes them in turn: 1 to 2, 2 to 3, 3 to 4, 4 or 5 to 6, 6 to 7, 7 to 8, 8 to 9, then 9 to 10. Version 5 changes nothing in an older save. It only keeps an older release from dropping a run at a place that it does not know.
 
 From version 1, `fromFirst` adds:
 
@@ -522,6 +546,13 @@ From version 8, `fromEighth` and `parseProfile` add:
 | `painted`, in the profile | False. The sign still counts as painted where the save knows of a truffle |
 | `daily`, in the profile | Null. No day has been hunted |
 
+From version 9, `fromNinth` adds, in the run:
+
+| Field | What it gets |
+|---|---|
+| `wishes` | None open, none granted and none that made way. The first comes with the next spring |
+| `dog.called`, where there is a companion | The name to start with. So a dachshund that was only called that is Waldi now, until somebody renames it |
+
 **A save from a newer version is never written over**, and the game offers no way to clear it. The title says what to do.
 
 **To add a field to the state**, give it a check in `isState` and raise `VERSION`. Then add a step to `runOf`, which `parseProfile` calls before `isRun` looks at the run, or everybody's open orchard is dropped. An earlier step would not do, because it would put guesses in place of what a later save knows.
@@ -558,6 +589,27 @@ Which place is open belongs to the profile (`place`), and a run knows its own. T
 - **No storm** is set in a summer or in the first year.
 
 Its blocks look old until something is done for them: tending, a top-up of lime or spores, but not a test. The note `rescued` says when that was. Which of the four old looks a block gets goes by its place and the age of its trees, so it gives away nothing of what is on the roots. The land turns from old to cared for once more than half of the blocks have been worked on (`framed.ts`).
+
+**North Canterbury** has water that is bought, for one summer at a time. The rules are in `src/game/water.ts`, the numbers in `WATER` (`content.ts`), and `water` in the run holds what was bought. At the other places it is null, and rain or a pump does the work. No source gives these numbers: they are the game's.
+
+| When | What happens |
+|---|---|
+| Spring opens | The outlook says how likely a dry summer is: unlikely (1 in 10), possible (4 in 10) or likely (3 in 4). After a dry summer it is likely more often, 60 times in 100 instead of 35 |
+| Spring | One offer, for one to three lots of 5 blocks each. The usual price is $800, $900 or $1,100 a lot, by the outlook |
+| Summer opens | The pipes run, at one labour for every 10 blocks that get water. An empty pond may still fill in spring, and then they reach further. So the water page names both sums where they differ |
+| Summer | After an offer that lost, a tanker: 3 blocks for $1,800, once. Straw: $100 and one labour for 5 blocks |
+| Summer ends | Only now is it rolled whether it was dry. A block without water goes thirsty if it was. The summer goes into the notes, and the pond is empty |
+
+- **The offer** is 0.85, 1.1 or 1.3 times the usual price. What the neighbours bid lies anywhere from 0.7 to 1.3 times. So a low offer wins 1 time in 4, a fair one 2 in 3, and a high one always. Whoever loses pays nothing. The neighbours' bid is thrown away at once, and no save holds it.
+- **The river is low** in the year after a dry summer: 3 blocks to a lot, at 1.4 times the price.
+- **The pond** costs $4,000 and one labour, once, and waters 10 blocks. Any wet or stormy autumn, winter or spring fills it.
+- **Which blocks get water** nobody chooses. The pipes go first to those that would lose most by thirst, as far as the player can know (`wouldLose`): the crop that trees of that kind and age bear, times what thirst takes of it, by the tests that were made. Where nothing was tested it takes a middling guess, so the order gives nothing away. Bare blocks get none. A block that has water keeps it when the tanker comes.
+- **A lot that goes next door** takes its water with it, from the blocks that came last.
+- **Clearing trees** takes the block's water and straw away (`leaveBare`). In summer the water that is left over goes to the next block with trees at once, without labour. If straw lies there, it is no longer counted, and its price is not paid back.
+- **Straw** can lie only under trees without water. A thirsty hazel bears 25% of its crop, and 55% with straw. An oak bears 45%, and 65% with straw.
+- **Thirst also takes roots**: 5 points, half of that from oak in its fourth year or older, and with straw a tenth of either.
+
+**Nothing may give the summer away.** Until it ends, `sky` says fair, and the outlook is all that anybody can know, the save included. What all this comes to for different players is under "Balance".
 
 ## Without a net
 
@@ -807,27 +859,24 @@ About 14 animals come in a run, and all six kinds of the place. The money is muc
 - **Hives bring about $1,300 in a run**, and $1,500 behind shelter trees. Left alone they bring about $350, a little more than they cost.
 - **Sheep cost the learner in the Bay** up to 2 points, because of what they tread. Left alone they are no trap: there they cost 1 point at most, as they then leave out what is weeded.
 
-**With everything that is built**: two things on the places, patient pictures and the smaller events. Each figure is the points of wins over the empty farm without pictures or events, for whoever always gives the kind answer to an event, and for whoever always takes the quick one. Also 12,000 orchards for each, measured by hand:
+**With everything that is built**: two things on the places, patient pictures, the smaller events and the wishes. **Both games have the same events.** An empty farm without them, set against a full one with them, gives gains and losses that are not the farm's. Each row was measured for all three pairs of things, with the kind answers and with the quick ones, and with wishes granted or left alone. The figures are points of wins over the same player with an empty farm, from the worst of those cases to the best:
 
-| Beside the orchard | Learner, Gisborne | Careful, Gisborne | Learner, Bay | Tester, Bay |
-|---|---|---|---|---|
-| Nothing: wins | 78.6% | 91.2% | 73.2% | 87.9% |
-| Hives and sheep | +6.4, +5.4 | +1.2, +0.9 | +1.8, +1.6 | +1.8, +0.5 |
-| Hives and shelter trees | +2.7, +2.1 | +1.4, +0.9 | +2.4, +1.9 | +2.0, +0.6 |
-| Sheep and shelter trees | +5.2, +4.0 | +0.8, +1.0 | −0.2, +0.2 | +1.0, −0.2 |
-
-The aim is at most 7 for the learner at Gisborne and at most 3 for the others, and it holds. The kind answers are worth up to 1.4 points more than the quick ones.
-
-**North Canterbury, with everything**, 5,000 orchards for each. Here the events are in both games: each figure is the points of wins over the same player with the same events, but with an empty farm and no pictures. The first is with the kind answers and the second with the quick ones.
-
-| Beside the orchard | Learner | Learner with straw | Buys by the outlook |
+| Player | Nothing: wins | With everything | Meant at most |
 |---|---|---|---|
-| Nothing: wins | 39.6%, 39.3% | 50.1%, 51.3% | 83.3%, 83.0% |
-| Hives and sheep | +5.0, +4.8 | +4.0, +2.7 | +0.6, +0.5 |
-| Hives and shelter trees | +0.3, +0.2 | +0.0, −0.3 | +0.0, +1.2 |
-| Sheep and shelter trees | +3.0, +3.2 | +3.9, +3.4 | −0.3, −0.2 |
+| Learner, Gisborne | 78.8% | +2.8 to +6.7 | 7 |
+| Careful, Gisborne | 91.4% | +0.6 to +1.1 | 3 |
+| Learner, Bay | 72.7% | +0.9 to **+3.6** | 3 |
+| Tester, Bay | 88.1% | +0.5 to +2.1 | 3 |
+| Learner, North Canterbury | 39.9% | −1.1 to +3.9 | 7 |
+| Learner with straw, North Canterbury | 49.8% | −0.8 to +4.5 | 7 |
+| Buys by the outlook, North Canterbury | 83.3% | −0.3 to +0.5 | 3 |
 
-Without any events the three win 41.2%, 53.4% and 84.3%. The limits are 7 points for a learner and 3 for the reader, and `farm.test.ts` holds them, each one point wider, as at the other places. Two rules keep a flock from being worth more there. It grazes three blocks. And the evening card with the neighbour's sheep, which costs every block 1.5 points of roots, is dealt to whoever has sheep too. Elsewhere it is not. Without that second rule a flock was worth up to 9 points to a learner, three to five of them for keeping the card away.
+- **The learner in the Bay is over the limit** in three cases, by 3.6, 3.5 and 3.1 points instead of 3. A figure can be off by 0.3 to 0.65, so it is about at the limit or a little above. That was accepted. It leaves no room there for anything more that brings money.
+- **Granting wishes decides nothing.** The simulated players do what is asked with labour that is left over (`tests/balance/wishers.ts`). Against leaving them alone it is worth −1.1 to +0.7 points over 42 cases, in no clear direction.
+- **At North Canterbury shelter trees do not help a learner win.** With hives beside them the learner is no better off than with an empty farm.
+- **The wins with nothing** are with the kind answers, over 36,000 orchards for the learner in the Bay, 5,000 for the last row and 12,000 for the others.
+
+Without any events the three at North Canterbury win 41.2%, 53.4% and 84.3%. `farm.test.ts` holds the limits, with the events in both games and each limit one point wider. Two rules keep a flock from being worth more there. It grazes three blocks. And the evening card with the neighbour's sheep, which costs every block 1.5 points of roots, is dealt to whoever has sheep too. Elsewhere it is not. Without that second rule a flock was worth up to 9 points to a learner, three to five of them for keeping the card away.
 
 **The stars**, from the same 1,200 orchards as the pictures, but without them:
 

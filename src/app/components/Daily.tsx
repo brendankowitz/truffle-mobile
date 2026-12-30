@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { DAILY, totalOf, wentOf, type Daily as Day, type FieldDone } from '@game/daily';
 import { openRun } from '@progress/profile';
-import { CALLED } from '../../story/companions';
+import { HIRED } from '../../story/companions';
 import { DAILY_LINES, MARKS } from '../../story/daily';
 import { dateWords, marksOf, saidOf, shareText, soFar, sumWords } from '../daily';
 import type { Game, Morning } from '../Game';
@@ -30,14 +30,14 @@ function Field({ game }: { readonly game: Game }): ReactElement | null {
 const Missing = ({ morning }: { readonly morning: Morning }): ReactElement | null => (morning.missing ? <p role="alert"><b>The pictures of the field did not come.</b> Try again.</p> : null);
 
 function Start({ game, morning }: Props): ReactElement {
-  const { day, fun, fields } = morning, own = openRun(game.profile)?.dog?.name, now = useToday();
+  const { day, fun, fields } = morning, own = openRun(game.profile)?.dog ?? null, now = useToday();
   useEffect(() => { if (now !== day) game.turnDay(); }, [game, now, day]);
   return (
     <Sheet title={fun ? 'Again, for fun' : 'Today’s hunt'} kicker={dateWords(day)} name="daily" step={String(day)} solid>
       <div className="plots" aria-hidden="true">{Array.from({ length: DAILY.fields }, (_, i) => <span key={i} className={i < fields.length ? 'plot done' : 'plot'}><Picture name="hunt-hazel" />{i < fields.length && <i>✓</i>}</span>)}<span className="animal"><Animal who="biscotti" still={game.calm} /></span></div>
       <p><b>Three fields. The same for everybody today.</b> Biscotti comes with you, and waits until you praise her.</p>
       <p className="goal">{fun ? 'This time does not count.' : fields.length > 0 ? `${fields.length === 1 ? 'Field 1 is' : 'Fields 1 and 2 are'} done, and what you found there counts.` : 'You get one try that counts. After that you can walk the fields again for fun.'} Your orchard stays as it is.</p>
-      {own !== undefined && <p className="gatekeeper"><span className="animal" aria-hidden="true"><Animal who={own} still={game.calm} aside /></span><span>{CALLED[own].The} minds the gate.</span></p>}
+      {own !== null && <p className="gatekeeper"><span className="animal" aria-hidden="true"><Animal who={own.name} still={game.calm} aside /></span><span>{own.called} minds the gate.</span></p>}
       <Missing morning={morning} />
       <button type="button" className="go whole" data-testid="set-out" onClick={() => { game.goHunting(); }}>Set out{fields.length > 0 && <small>{`Field ${fields.length + 1} of ${DAILY.fields}`}</small>}</button>
       <button type="button" className="go dim whole" data-testid="leave" onClick={() => { game.leaveDaily(); }}>Back</button>
@@ -67,7 +67,7 @@ function End({ game, morning }: Props): ReactElement {
     <Sheet title={fun ? 'That was for fun' : 'The day’s hunt'} kicker={dateWords(day)} name="daily" solid>
       <Marks fields={fields} /><p>{sumWords({ fields })}</p><Unsaved saves={game.saves || fun} />
       {stands !== null && <p className="goal">This time does not count. Your {stands}% from the first time stands.</p>}
-      {who === 'biscotti' ? <div className="says"><span className="animal" aria-hidden="true"><Animal who={who} still={game.calm} /></span><div><small>{CALLED[who].name}’s card</small><p>{line}</p></div></div> : <Says who={who} line={line} still={game.calm} />}
+      {who === 'biscotti' ? <div className="says"><span className="animal" aria-hidden="true"><Animal who={who} still={game.calm} /></span><div><small>{HIRED}’s card</small><p>{line}</p></div></div> : <Says who={who} line={line} still={game.calm} />}
       {first !== null && <Send text={shareText(first)} />}
       <div className="row"><button type="button" className="go dim" data-testid="for-fun" onClick={() => { game.huntForFun(); }}>Again, for fun</button><button type="button" className={first === null ? 'go' : 'go dim'} data-testid="leave" onClick={() => { game.leaveDaily(); }}>Back</button></div>
     </Sheet>
