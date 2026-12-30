@@ -30,7 +30,7 @@ function Arrival({ game, on }: Props): ReactElement {
       <div className="keeper"><span className="animal" aria-hidden="true"><Animal who={who} still={game.calm} aside /></span><p>{fill(ARRIVAL.at(-1) ?? '', { name })}</p></div>
       {evening === null && <Says who="ferris" line={FERRIS.start} still={game.calm} />}
       <Missing on={on} /><Unsaved saves={game.saves} />
-      <button type="button" className="go whole" data-testid="arrive" disabled={on.arrival === 'coming'} onClick={() => { void on.lookAround(); }}>{evening === null ? BUTTONS.arrive : <>{BUTTONS.resume}<small>{fieldName(fieldOf(evening))}</small></>}</button>
+      <button type="button" className="go whole" data-testid="arrive" aria-disabled={on.arrival === 'coming' || undefined} onClick={() => { void on.lookAround(); }}>{evening === null ? BUTTONS.arrive : <>{BUTTONS.resume}<small>{fieldName(fieldOf(evening))}</small></>}</button>
       <button type="button" className="go dim whole" data-testid="leave" onClick={() => { on.leave(); }}>{BUTTONS.leave}</button>
     </Sheet>
   );
@@ -51,8 +51,8 @@ function Field({ game, on }: Props): ReactElement | null {
   const top = useRef<HTMLDivElement>(null), bottom = useRef<HTMLDivElement>(null), next = useRef<HTMLButtonElement>(null), { evening, seen: now, up, chosen, page, waiting, mine, his } = on, covered = up !== null || page !== null, over = now?.over === true;
   useRoom(game, top, bottom, true);
   useSlipsWhen(over ? 'over' : 'on');
-  // Whoever goes by keys lands on what is to be done next, once a page or the lift is gone, or the button to dig because the field is over.
-  const was = useRef({ covered, over });
+  // Whoever goes by keys lands on what is to be done next, once a page or the lift is gone, or the button to dig because the field is over. That page is also the one before the field.
+  const was = useRef({ covered: true, over });
   useLayoutEffect(() => { const { activeElement: at } = document; if (!covered && (was.current.covered || (over && !was.current.over)) && (at === null || at === document.body)) next.current?.focus({ preventScroll: true }); was.current = { covered, over }; }, [covered, over]);
   if (evening === null || now === null) return null;
   const field = fieldOf(evening), digs = ISLAND.digs - (evening.digs.at(-1)?.length ?? 0), told = toldOf({ mine, his, waiting, now, field }), patch = chosen === null ? null : patchOf(now, chosen, field), dug = chosen !== null && now.holes.some(({ at }) => at === chosen);
@@ -123,7 +123,7 @@ function End({ game, on }: Props): ReactElement | null {
       {island.evenings === 1 && <div className="goal"><p><b>{MAGS_FROM}</b></p>{MAGS.map((line) => <p key={line}>{line}</p>)}</div>}
       <p><b>{fill(CARD.best, { best: island.best })}</b></p><Missing on={on} /><Unsaved saves={game.saves} />
       <button type="button" className="go whole" data-testid="leave" onClick={() => { on.leave(); }}>{BUTTONS.leave}</button>
-      <button type="button" className="go dim whole" data-testid="again" disabled={on.arrival === 'coming'} onClick={() => { void on.lookAround(); }}>{BUTTONS.again}</button>
+      <button type="button" className="go dim whole" data-testid="again" aria-disabled={on.arrival === 'coming' || undefined} onClick={() => { void on.lookAround(); }}>{BUTTONS.again}</button>
     </Sheet>
   );
 }
