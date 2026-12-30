@@ -582,12 +582,12 @@ Three simple players hunted the first 1,000 days, in `tests/balance/daily.ts`. H
 2. No nose helps there. Your companion shrugs and lies down by the pot. Ferris is delighted, and digs beside you.
 3. So you read the ground instead: bare rings, flies that the wind has blown along, and four puffins that all look to where the most truffle lies.
 4. It is a small puzzle, not a walk with a dog. Three fields, three truffles in each, and each field adds one thing to think about.
-5. Whoever digs up more, you or Ferris, has won the evening. Either way you keep a page of Mags's notebook and a picture of a puffin, and every visit has new fields.
+5. Whoever digs up more, you or Ferris, has won the evening. If it is level, a truffle that you tore decides it for him. Either way you keep a page of Mags's notebook and a picture of a puffin, and every visit has new fields.
 
-**Two questions for the owner:**
+**Decided by the owner on 30 December 2026:** the hunt is a puzzle on the board, with no dog to lead, and Ferris can win sometimes.
 
-1. **May this hunt be a puzzle on the board, with no dog to lead?** I recommend yes. Leading a dog that smells nothing would be the hunt we have with its best part taken out. The other way is to walk the field yourself with a finger. That is closer to the hunt, but slow, and most of it is searching and not thinking.
-2. **May Ferris win?** I recommend yes. Somebody who digs without looking loses to him about one evening in four. It costs nothing, he is unbearable about it for one sentence, and the page is yours all the same. Without that the evening has no tension at all.
+- **A puzzle,** because leading a dog that smells nothing would be the hunt we have with its best part taken out.
+- **Ferris can win.** Somebody who digs without looking loses to him about one evening in four. It costs nothing, he is unbearable about it for one sentence, and the page is the player's all the same. Without that the evening would have no tension at all.
 
 **In one sentence:** everything smells of truffle, so for once you have to look.
 
@@ -611,16 +611,18 @@ Three simple players hunted the first 1,000 days, in `tests/balance/daily.ts`. H
 | Title | A card like the others: the great cabbage in front of the sea, and "Tall tale" | Taps it |
 | Arrival | One page. The pot, the steam, the companion lying beside it with its nose in the grass | "Look around" |
 | A field | The board with twenty cabbage patches. At the top: "Field 1 of 3", and two baskets, yours and Ferris's | Taps a patch, then "Dig here" |
+| A patch is chosen | The bar says in words, for everybody, what is there: "Third row, second patch. A bare ring, and flies." Nobody has to make out a small ring by eye | Digs, or taps another |
 | A truffle | The lift as it is in the hunt | Pulls gently |
 | No truffle | "A cabbage." | |
-| After each dig | Ferris walks to a patch of his choice, digs, and holds up what he has | Watches, about a second. A tap skips it |
+| After each dig | Ferris is no figure on the land. His face beside his basket looks up, his spade stands in the patch of his choice, and what he has is said in a line | Watches, about a second. A tap skips it |
 | End of a field | The truffles that are left show themselves, and a line runs from each of the three to its ring and to its flies | Sees how it could have been read, then goes on |
 | End | Both baskets, one line from Ferris, Mags's page the first time | "Another evening", or back to the gates |
 
 - **A field ends** when all three truffles are out, or after six digs each.
 - **At most 36 taps and nine pulls** in the whole evening, and mostly fewer.
 - **No clock.** Ferris moves only after the player has. Whoever thinks for an hour has lost nothing.
-- **A torn truffle counts** like a whole one. The basket counts truffles, not grams.
+- **A torn truffle counts, but it loses a level evening.** The basket counts truffles, not grams. If both have as many at the end and one of the player's is torn, Ferris has won. So the pull matters, and still no truffle is lost by it. The question mark says so, and so does the bar when one tears: "Torn. It counts, but not if it is level."
+- **A dig is saved before Ferris's turn is shown,** and his dig with it. Whoever closes the game in that second finds both holes when they come back.
 
 ### How the ground is read
 
@@ -628,7 +630,7 @@ Three simple players hunted the first 1,000 days, in `tests/balance/daily.ts`. H
 |---|---|---|
 | **A bare ring** | Its truffle is in that patch, or in one that shares an edge with it | Field 1 |
 | **Flies** | The wind carried them one patch along, the way the steam goes: up and to the right. So their truffle is one patch down and to the left. At the far edge they are blown out over the sea, and nobody sees them | Field 1 |
-| **The puffins** | All four look to the side of the field that has the most truffles still in the ground: left, right, or straight ahead for the middle. If no side has the most, they look straight ahead. They look anew after every dig | Field 2 |
+| **The puffins** | All four look to the side of the field that has the most truffles still in the ground: left, right, or straight ahead for the middle. If no side has the most, they look straight ahead. They look anew after every dig. **A line at the top says it as well:** "The puffins look left", "right" or "straight ahead" | Field 2 |
 | **A gust** | The steam lies flatter and reaches farther. Flies are now one patch along or two | Field 3 |
 
 - **Each truffle has one ring and one swarm.** Two can share one, which happens to the rings in one field of eight. So there are never more signs than truffles, but there can be fewer.
@@ -656,6 +658,7 @@ Played in a throw-away copy of these rules: 20,000 evenings each, and 1,000 for 
 - **Winning is easy, and nine of nine is not.** That is what a second visit is for. Even perfect play has to be quicker than Ferris's luck, so nobody can be sure of nine.
 - **The fields get harder in the right order.** For who works out everything, six in ten of the first fields have a single answer from the start. Of the third fields it is one in ten: the middle one leaves four answers, on six patches, and one in twenty leaves sixteen or more.
 - **Five digs or seven** change little: the careful player has 7.9 or 8.2, the hasty one 3.2 or 4.0.
+- **A torn truffle was not played.** It can only turn an evening that is level, so at most 15 in 100 for the hasty player, and none for the careful one.
 - **Not measured:** a real person. The question to ask one is whether the wind is understood in the first field. If not, that field shows its lines after the first dig, and not only at the end.
 
 ### A second visit
@@ -692,7 +695,7 @@ The place says at once that none of it is true. First drafts:
 - **Ferris:** "At last! A place that smells of nothing else. Take a spade. Try to keep up."
 - **Ferris with an empty hole:** "A cabbage. I said it would be round." / "It was here a moment ago." / "I dug that one for the exercise."
 - **Ferris with a truffle:** "Naturally." The same word every time.
-- **The end, player ahead:** "You looked. I call that reading over the island's shoulder." **Level:** "Even. One of us was trying." **Ferris ahead:** "I shall not mention it again. I shall have it printed."
+- **The end, player ahead:** "You looked. I call that reading over the island's shoulder." **Level:** "Even. One of us was trying." **Level, with one torn:** "Even, until one counts the pieces. I have counted the pieces." **Ferris ahead:** "I shall not mention it again. I shall have it printed."
 - **Nine of nine:** the puffins look at the player.
 - **Mags's page:** "The island. I am not sure that I was ever there. / I had a very good nose in those days, and it was no use at all. / The unsolved bit: what were the birds looking at?"
 - **The photograph:** a puffin with grass and a yellow flower across its bill. It can be taken in the end, once an evening, with the camera as it is.
@@ -713,9 +716,9 @@ The place says at once that none of it is true. First drafts:
 | Where | What | Size |
 |---|---|---|
 | `src/game/island.ts`, new | A field from a seed, its signs, a dig, Ferris's dig, where the puffins look, the end | Small |
-| `src/progress/profile.ts` | One field `island`: the evening under way (seed, and the patches that the player has dug in each field) or `null`, the best, and how many evenings were played. A higher `VERSION`, and a value for older saves. A new kind for the picture of the puffin | Small |
-| `src/render` | The board without an orchard. Today `Orchard.ts` draws the blocks of a run, so this is the real work: patches, rings, swarms, holes, Ferris's marks, steam, and the row of puffins with its three pictures | Middle |
-| `src/app` | A card on the title that opens no run, the arrival, the bar with the two baskets, the end. The lift, outside a hunt | Middle |
+| `src/progress/profile.ts` | One field `island`: the evening under way (seed, the patches that the player has dug in each field, and which of the truffles were torn) or `null`, the best, and how many evenings were played. A higher `VERSION`, and a value for older saves. A new kind for the picture of the puffin | Small |
+| `src/render` | The board without an orchard. Today `Orchard.ts` draws the blocks of a run, so this is the real work: patches, rings, swarms, holes, Ferris's spade, steam, and the row of puffins with its three pictures, about twice as large as they stand on the land today | Middle |
+| `src/app` | A card on the title that opens no run, the arrival, the bar with the two baskets, the words for the chosen patch and Ferris's face, the end. The lift, outside a hunt | Middle |
 | `src/story` | The words above, and the song's name | Small |
 | `vite.config.ts` | The island's pictures leave `UNOPENED` and go to those that are fetched later | Small |
 
@@ -727,10 +730,17 @@ The place says at once that none of it is true. First drafts:
 2. The puffins look by the rule in the table, before and after each dig, and also when Ferris has taken one.
 3. Whoever works out every possibility never rules out the patch where a truffle lies.
 4. The careful player wins at least 98 evenings in 100, and has at least 3 truffles more than the hasty one. The hasty one wins between 50 and 75.
-5. An evening that is left and opened again goes on at the same dig, with the same holes, and Ferris digs as he would have.
+5. An evening that is left and opened again goes on at the same dig, with the same holes, and Ferris digs as he would have. That is also so when it is closed while his turn is being shown.
 6. No orchard, no purse and no star is changed by it, byte for byte. An older save opens without it and loses nothing.
-7. Without colour, with large text and read aloud: each patch says its row, its place in the row, what is seen there and who has dug. "Third row, second patch. A bare ring. Flies."
-8. With calm pictures the steam and the flies stand still, and still show the way the wind goes.
+7. Without colour, with large text and read aloud: the chosen patch says its row, its place in the row, what is seen there and who has dug, on the screen as well as to a screen reader. So does the line on the puffins. "Third row, second patch. A bare ring, and flies."
+8. A torn truffle turns a level evening and no other.
+9. With calm pictures the steam and the flies stand still, and still show the way the wind goes.
+
+**In three pull requests:**
+
+1. The rules and the save: `island.ts`, the field in the profile, and all tests above that need no screen.
+2. The evening itself, behind a switch of the build, so that nobody comes upon it half done.
+3. The card on the title, the photograph, the page in the Almanac and the song. This one opens it.
 
 ### The pictures it needs
 
@@ -738,7 +748,8 @@ I laid what is packed on the board by its own numbers, with rings and flies. It 
 
 | Picture | How many | Drawn | Shown |
 |---|---|---|---|
-| Land, sky, sea, steam, wall, puffins, butterfly, card, the camera's puffin | all there | | |
+| Land, sky, sea, steam, wall, butterfly, card, the camera's puffin | all there | | |
+| The row of puffins | there, but too small to see where they look. **Shown about twice as large,** and baked anew at that size if they get soft | | twice of today |
 | Cabbage patch | there. **Use the small one only.** Under the large one the bare ring is hidden | | |
 | Bare ring | there, from the orchards. On this green it can be seen between the small cabbages. It gains from being a little wider, so that it goes round all five | 276 × 180 | 92 × 60 |
 | Flies | there, drawn by the game | | |
