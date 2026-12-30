@@ -160,6 +160,39 @@ The old one: groves that somebody's grandfather planted, stone walls and a small
 
 **Invented.** The hut right beside the orchard. The pockets of red clay are how such rock usually weathers; no photograph of a cut at Lalbenque was found. The jays.
 
+**Drafts, not packed.** `tools/models/quercy.py` draws them, and nothing of it is in the game: [the land in summer](drafts/quercy-land.webp) and [the street](drafts/quercy-street.webp). Drawn after photographs 1, 3, 4, 6 and 8.
+
+- **One oak stands for a block** here, in three looks, with its bare ring on the tile. Elsewhere a block shows five trees. Five old crowns would hide the rings.
+- **The street has eight benches.** Few: two are taken. Some: five. Many: all eight, with two baskets on each, and a second row of people behind. The houses, the rope and the light are the same in all three.
+- **Nobody who buys is in the picture.** The player does not know how many buyers came, so the picture must not show it.
+- **Your own basket is not in it either.** It would be counted with the others, so it belongs beside the street.
+- The houses, the people, the red of the rope and the trailer with oak logs are invented.
+
+**What else it needs.** Weights in kB. Those with a star are measured on the drafts, the others go by pictures of the same kind that are there.
+
+| Pictures | How many | kB |
+| --- | --- | --- |
+| Land, 104* in summer | 4 | 420 |
+| Sky and hills, 35* in summer | 8 | 140 |
+| Back of the fence, round the hut | 1 | 22* |
+| Old oak, three looks in four seasons, 7* each | 12 | 85 |
+| Tile with the ring, and the same with weeds, 6* each | 2 | 13 |
+| Street: few, some, many | 3 | 293* |
+| Street with the rope down | 1 | 115 |
+| The buyer in the grey cap: calm, and a little too calm, each looking, blinking and talking | 6 | 140 |
+| Your basket: nearly empty, half, full | 3 | 30 |
+| Icons: nod, wait for the rope, props, and three for the forecast | 6 | 50 |
+| Oak with a prop, in autumn and winter | 2 | 15 |
+| Oak after the gale, in four seasons | 4 | 28 |
+| Tile after the gale | 1 | 7 |
+| The evening after the gale | 1 | 60 |
+| Gaston at home, and with his nose up | 2 | 20 |
+| Six animals, five pictures each | 30 | 390 |
+| The card of the place | 1 | 90 |
+| **Together** | **87** | **about 1,920** |
+
+The three streets differ only in the benches and the people. One empty street with the people laid over it would save a part of the 293, if weight matters.
+
 ## 7. Provence, France
 
 The one with rows: lavender between the oaks.
