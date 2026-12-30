@@ -168,11 +168,13 @@ const JOINING = new RegExp(`[${['Arab', 'Syrc', 'Mong', 'Deva', 'Beng', 'Guru', 
 const joined = (text: string): string => text
   .replace(/(\p{Extended_Pictographic}?)([\uFE0E\uFE0F])(?!\u20E3)/gu, (all: string, sign: string) => (sign === '' ? '' : all))
   .replace(/(.?)([\u200C\u200D])(?=(.?))/gu, (all: string, before: string, joiner: string, after: string) => ((JOINING.test(before) && JOINING.test(after)) || (joiner === '\u200D' && /[\p{Extended_Pictographic}\p{Emoji_Modifier}\uFE0F]/u.test(before) && /\p{Extended_Pictographic}/u.test(after)) ? all : before));
+/** A text without anything that nobody sees. What is taken out can leave a joiner alone, so this goes on until nothing changes. */
+export function visible(text: string): string { let was = '', now = text; while (now !== was) { was = now; now = joined(now.replace(UNSEEN, '')); } return now; }
 /** A name as it is kept: at most so many letters of any script, and nothing in it that nobody sees. Where nothing is left, the one to start with. */
 export function nameFor(who: Companion, wanted: unknown): string {
-  const tidy = (text: string): string => joined(text.replace(UNSEEN, '')).replace(/\s+/gu, ' ').trim(), cut = (text: string): string => Array.from(text).slice(0, NAME_MOST).join('');
+  const tidy = (text: string): string => visible(text).replace(/\s+/gu, ' ').trim(), cut = (text: string): string => Array.from(text).slice(0, NAME_MOST).join('');
   let name = '', next = typeof wanted === 'string' ? wanted : '';
-  // What is taken out or cut off can leave a joiner alone, so this goes on until nothing changes, and cuts only what is tidy.
+  // The cut can leave a joiner alone too, and is only made in what is tidy.
   while (next !== name) { name = next; next = tidy(name); if (next === name) next = cut(name); }
   return /[\p{L}\p{N}\p{P}\p{S}]/u.test(name) ? name : COMPANION_NAMES[who];
 }
