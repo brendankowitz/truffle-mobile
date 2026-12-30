@@ -1,4 +1,4 @@
-/** The words of the fourth orchard, at Manjimup. Nothing in the published game asks for them yet. What stands in braces is filled in by whoever shows it, with money, kilograms and odds already written out. The rules are in “Manjimup, ready to build” in docs/plans/orchards.md. */
+/** The words of the fourth orchard, at Manjimup. What stands in braces is filled in by whoever shows it, with money, kilograms and odds already written out. The rules are in “Manjimup, ready to build” in docs/plans/orchards.md. */
 import { BOX as RULES, FIRE as DANGER, PLACES } from '@game/content';
 import type { Page } from './almanac';
 import type { EventWords } from './events';
@@ -8,7 +8,7 @@ import type { KindWords } from './visits';
 
 const dollars = (sum: number): string => `$${sum.toLocaleString('en')}`, [UNPREPARED, PREPARED] = DANGER.bill, { cash, loan } = PLACES.manjimup;
 
-/** New here. He goes into people.ts on the day that the place opens, as that file is in the published game. */
+/** Met here alone, in one event. So he is not among the people of people.ts, who are everywhere: see speakers.ts. */
 export const STERLING = { name: 'Sterling Vance', job: 'Aurum Ground Holdings' } as const;
 
 export const PLACE: PlaceWords = {

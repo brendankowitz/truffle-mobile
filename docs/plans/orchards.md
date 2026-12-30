@@ -219,6 +219,8 @@ Step 1 needs nothing in the save. Step 2 probably needs nothing either: it holds
 
 ## Manjimup, ready to build
 
+**Built.** How it works now stands in [the technical notes](../technical.md#places), and where the two differ, those are true. Its song is still to come.
+
 **In one sentence:** the truffle is easy to grow here and hard to get to the plate in time.
 
 **New to decide:** after each morning of the harvest, send the box now, or fill it first?
@@ -324,7 +326,7 @@ Played in a throw-away copy of the rules: 2,000 orchards each, over two sets of 
 | The Labrador's Find | True | In 2003 [a labrador found one of 168 g](https://spearswms.com/wealth/how-australia-created-the-worlds-biggest-truffle-producer-2/), and people whispered that [it had been brought in and buried](https://www.sbs.com.au/news/article/exploring-the-truffles-dark-underbelly/wvr4ks4cy) | Weigh it in public (good name, one labour), or let them talk |
 | Ten Years of Yours | Inspired | Sterling Vance offers cash now for a tenth of all that flies from here on | Take it, or show him the gate |
 
-- **Ten Years of Yours is not played yet.** His cash must be worth less than what he takes, and the card says so in numbers. Nobody signs away the goal: what he takes still counts as flown.
+- **Ten Years of Yours** was played when it was built. His cash must be worth less than what he takes, and the card says so in numbers. Nobody signs away the goal: what he takes still counts as flown.
 - **Sterling Vance:** "You wait for trees. I buy waiting." It is the design's line, and here for once waiting really has a price.
 - **Dr Pip** on the rot: "I can tell you what helps. I cannot tell you why. That should worry you less than it worries me."
 - **Ms Okafor** on the first flight: "A thousand dollars, for a box I could carry."
@@ -1838,7 +1840,7 @@ The owner agreed to this order on 29 December 2026. The four things left out com
 | 1 | [North Canterbury](#north-canterbury-ready-to-build), with [the gate sign's first two steps](#the-gate-sign-first-two-steps) | Large | It is nearly drawn up, and it ends the New Zealand act |
 | 2 | [Daily Hunt](#daily-hunt-ready-to-build) | Small | A reason to open the game tomorrow, out of what is there |
 | 3 | [The Island That Smells of Cabbage](#the-island-that-smells-of-cabbage-ready-to-build) | Middle | A holiday after three earnest places, and the second release is whole. Built, but for its song |
-| 4 | [Manjimup](#manjimup-ready-to-build), [disasters as one system](#disasters-as-one-system-middle), and what counts towards the endings | Large | The second disaster shows what is shared. Sterling arrives. Later sales build on export |
+| 4 | [Manjimup](#manjimup-ready-to-build), [disasters as one system](#disasters-as-one-system-middle), and what counts towards the endings | Large | The second disaster shows what is shared. Sterling arrives. Later sales build on export. Manjimup and its fire are built, but for the song |
 | 5 | [Quercy](#quercy-ready-to-build) and Long Lease | Large | Both need trees that grow old |
 | 6 | [Teruel](#teruel-ready-to-build) | Large | Traps on a board are the most puzzle-like of all |
 | 7 | The Orchard Under the Golf Course | Small to middle | A rest |
