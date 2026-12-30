@@ -39,6 +39,8 @@ export const waitingCosts = (state: GameState): number => takesOf(state, true).a
 export function fill(state: GameState, kg: number, quality: number, soft: number): void {
   const { box } = state, rules = rulesOf(state.place);
   if (box === null || rules === null) return;
+  // The first morning of a winter: what the last one brought no longer counts.
+  if (box.winters.at(-1)?.year !== yearOf(state.season)) state.takings = 0;
   const winter = winterOf(state, box), kept = keptOf(state);
   winter.lost = weigh(winter.lost + box.kg - kept); winter.soft = weigh(winter.soft + soft);
   if (kept + kg > 0) box.grade = (box.grade * kept + quality * kg) / (kept + kg);

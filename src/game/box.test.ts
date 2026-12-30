@@ -72,6 +72,10 @@ describe('the box', () => {
     // It says so, as home would have paid more. Where flying pays anyway, the reason is why nobody was asked.
     near.hunted = [0]; const rich = copy(near); rich.box.kg = 5; apply(near, { type: 'end' }); expect(near.box.gone).toMatchObject({ flew: true, why: 'goal', kg: 0.5 }); apply(rich, { type: 'end' }); expect(rich.box.gone).toMatchObject({ flew: true, why: 'ended', kg: 5 });
   });
+  it('counts the takings of one winter only, over all its flights', () => {
+    const state = orchard(0, { takings: 4_715 }); dig(state, 0); expect(state.takings).toBe(0); const sent = (): number => { const { money, quarter, tenth } = takesOf(state, true); apply(state, { type: 'fly', now: true }); return money - quarter - tenth; };
+    const first = sent(); expect(first).toBeGreaterThan(0); expect(state.takings).toBe(first); dig(state, 1); expect(state.takings).toBe(first); const second = sent(); expect(state.takings).toBe(first + second);
+  });
   it('counts a promise over all flights of a winter, and fines what is still short when it ends', () => {
     const state = asked(2, { signed: 5, hunted: [0] }); apply(state, { type: 'fly', now: true }); expect(state.box.served).toBe(2); expect(state.news.some(({ what }) => what === 'Short on the contract')).toBe(false);
     state.box.kg = 4; Object.assign(state, { phase: 'box' }); state.box.asks = true; apply(state, { type: 'fly', now: true }); expect(state.box.served).toBe(5); const full = copy(state); apply(full, { type: 'sell' }); expect(full.news.some(({ what }) => what === 'Short on the contract')).toBe(false);
