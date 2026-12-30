@@ -1,9 +1,8 @@
-import { useRef, useState, type ReactElement } from 'react';
+import { useRef, type ReactElement } from 'react';
 import { COMPANION_NAMES, type PlaceId } from '@game/content';
-import { GATE } from '../../story/island';
 import type { Game } from '../Game';
-import { startAfresh } from '../afresh';
 import { ISLAND } from '../apart';
+import { Gate } from '../island/Gate';
 import { dailyWords } from '../daily';
 import { count, whenOf } from '../words';
 import { isWrapped } from '../wrapped';
@@ -14,17 +13,6 @@ import { Places } from './Places';
 import { useRoom } from './useRoom';
 import { useSlipsAfter } from './useSlips';
 import { useSure } from './useSure';
-
-/** The way to the island. Safari keeps a failure for as long as the page is open, and a new release may have replaced that piece. So trying again begins the page anew, unless nothing can be saved: then all that was played is in this page alone. */
-function Away({ game }: { readonly game: Game }): ReactElement {
-  const [going, setGoing] = useState(false), { evenings, saves } = game, failed = evenings === 0 ? '' : evenings > 1 && !saves ? GATE.stuck : GATE.failed;
-  return (
-    <>
-      <button type="button" className="go dim whole" data-testid="evening" disabled={going} onClick={() => { if (evenings > 0 && saves) { setGoing(true); startAfresh(false); } else void game.openEvening(); }}>{going ? 'One moment' : evenings > 0 ? <>Try again<small>{failed}</small></> : GATE.go}</button>
-      <p className="unseen" role="status">{failed}</p>
-    </>
-  );
-}
 
 export function Title({ game }: { readonly game: Game }): ReactElement {
   const now = useToday();
@@ -59,7 +47,7 @@ export function Title({ game }: { readonly game: Game }): ReactElement {
             <button type="button" className="go dim" onClick={() => { game.open('settings'); }}>Settings</button>
           </div>
           {/* Only where the build was asked for it, until it has a card of its own. */}
-          {ISLAND !== null && <Away game={game} />}
+          {ISLAND !== null && <Gate game={game} />}
           {!game.kept && <p className="best">This save is from a newer version. {isWrapped() ? 'Update the app' : 'Close this window'} and open the game again. Until then nothing you play here is saved, and nothing is written over it.</p>}
         </div>
       </div>
