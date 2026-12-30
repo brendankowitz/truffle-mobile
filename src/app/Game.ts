@@ -324,7 +324,7 @@ export class Game {
     if (on === this.swiping) return;
     const still = on && this.live ? this.#stage?.picture() : null;
     if (still) this.stills.set(this.ground, still);
-    this.swiping = on; this.#changed();
+    this.swiping = on; if (!on) { this.#rests?.(); this.#rests = null; } this.#changed();
   }
   frame(frame: Frame | null): void { this.#stage?.frame(frame); }
   /** What of the page the rain can hit. */
@@ -600,15 +600,20 @@ export class Game {
   // ---------------------------------------------------------------- an evening away
   /** How often in a row that piece of the program could not be had, and whether it is on its way. */
   evenings = 0; setsOut = false;
-  /** As for the hunt of a day, not while the pictures of a place are on their way. Nor while the page is about to start afresh: its cover lies on the title, and the load would come in the middle of the evening. Nothing else leaves the title later than the tap that asked for it. */
-  get canSetOut(): boolean { return this.screen === 'title' && offline.leaving === null && this.arrival !== 'coming' && !this.setsOut && isOpen(this.profile, AWAY); }
+  /** Waits for the row of cards to come to rest. */
+  #rests: (() => void) | null = null;
+  /** As for the hunt of a day, not while the pictures of a place are on their way. Nor while the page is about to start afresh: its cover lies on the title, and the load would come in the middle of the evening. And only from its own card, as whoever has turned to another place meanwhile does not want to go there any more. Nothing else leaves the title later than the tap that asked for it. */
+  get canSetOut(): boolean { return this.screen === 'title' && this.card === AWAY && offline.leaving === null && this.arrival !== 'coming' && !this.setsOut && isOpen(this.profile, AWAY); }
   async openEvening(): Promise<void> {
     const stage = this.#stage, free = (): boolean => this.canSetOut; if (stage === null || !free()) return;
     this.setsOut = true; this.#changed();
     // A request may hang for good, and then nothing would ever come of the tap.
     let late = 0; const piece = await Promise.race([fetchPiece(), new Promise<never>((_, no) => { late = window.setTimeout(() => { no(new Error('The evening away takes too long')); }, STUCK_MS); })]).catch((error: unknown) => { console.error(error); this.evenings += 1; return null; });
-    window.clearTimeout(late); this.setsOut = false; this.#changed(); if (piece === null) return;
-    this.evenings = 0; const { begin, View } = piece, dog = this.profile.runs[this.ground]?.dog ?? null; if (!free()) return;
+    window.clearTimeout(late);
+    // A row that still moves does not say yet at which card it ends.
+    if (piece !== null) { this.evenings = 0; if (this.swiping) await new Promise<void>((done) => { this.#rests = done; }); }
+    this.setsOut = false; this.#changed(); if (piece === null) return;
+    const { begin, View } = piece, dog = this.profile.runs[this.ground]?.dog ?? null; if (!free()) return;
     this.evening = { View, on: begin({ stage, who: dog?.name ?? 'biscotti', name: dog?.called ?? HIRED, calm: () => this.calm, patient: () => this.profile.settings.patient, changed: () => { this.#changed(); }, sound: (cue) => { this.sound(cue); }, seed: freshSeed, kept: () => this.profile.island, keep: (island) => { this.#keepIsland(island); }, best: () => this.profile.photos[PUFFIN], photo: (photo) => { this.#keepAway(withPuffin(this.profile, photo)); }, leave: () => { this.evening = null; stage.closeHunt(); this.title(); } }) };
     this.sound('card'); this.#go('evening');
   }

@@ -73,6 +73,20 @@ for (const [field, large] of [[0, false], [0, true], [2, false], [2, true]] as c
     await expect.poll(async () => { const low = await page.locator('.dock').boundingBox(), head = await page.locator('.head').boundingBox(); return (await placesOf(page, FREE, 'patch')).every(({ x, y, up }) => y - up * 0.5 > (head?.y ?? 0) + (head?.height ?? 0) && y + up * 0.5 < (low?.y ?? 0) && Math.min(x, width - x) > 5); }).toBe(true);
   }
 });
+for (const way of ['keys', 'swipe'] as const) test(`takes nobody there who has gone to another card meanwhile, by ${way}, and stays for whoever has come back`, async ({ page }) => {
+  let pass = (): void => undefined; const held = new Promise<void>((go) => { pass = go; }); await page.route(/assets\/island-.*\.js$/, async (route) => { await held; await route.fallback(); });
+  await open(page, false); const gate = page.getByTestId('start'), row = page.getByRole('radiogroup', { name: 'Places' }); await tap(page, 'start'); await expect(gate).toHaveText('One moment');
+  // The piece comes while the row is still on its way to the other card.
+  if (way === 'keys') { await page.getByTestId('place-cabbage').focus(); await page.keyboard.press('ArrowLeft'); } else { const box = await row.boundingBox(); await page.mouse.move((box?.x ?? 0) + 150, (box?.y ?? 0) + 100); await page.mouse.wheel(-330, 0); await expect(page.locator('.wash.off')).toHaveCount(1); }
+  pass(); await expect(page.getByTestId('place-canterbury')).toHaveAttribute('aria-checked', 'true'); await expect(gate).toHaveText(/^Open the gate/); await expect(gate).toBeEnabled({ timeout: 30_000 }); await page.waitForTimeout(500);
+  await expect(page.locator('main')).toHaveAttribute('data-screen', 'title'); await expect(page.getByTestId('arrive')).toHaveCount(0);
+  await page.getByRole('radio', { checked: true }).focus(); await page.keyboard.press('ArrowRight'); await expect(gate).toHaveText('Back to the island'); await setOut(page);
+});
+test('says beside the picture of the puffin that it is not saved, on a small phone with large text', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 }); await open(page, true, { island: { evening: last(), best: 0, evenings: 0 } }); await page.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; });
+  await arrive(page); await tap(page, 'next'); await tap(page, 'aim'); await tap(page, 'shoot'); const sheet = page.getByRole('dialog'); await expect(sheet.getByTestId('kept')).toContainText('only for as long as this page is open'); await expect(sheet.getByTestId('unsaved')).toHaveText('Nothing is saved');
+  await sheet.getByTestId('unsaved').scrollIntoViewIfNeeded(); await expect(sheet.getByTestId('unsaved')).toBeInViewport({ ratio: 1 }); expect(await sheet.evaluate((one) => one.scrollWidth <= one.clientWidth)).toBe(true); await tap(page, 'keep'); await expect(page.getByTestId('again')).toBeVisible();
+});
 test('needs no more of the program once its first page is up, and brings its pictures at another try', async ({ page }) => {
   await open(page, false); await setOut(page);
   let down = true; const asked: string[] = []; await page.route(/assets\/.*\.(?:js|css|webp)$/, async (route) => { asked.push(route.request().url()); if (down) await route.abort(); else await route.fallback(); });

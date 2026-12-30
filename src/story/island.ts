@@ -87,5 +87,5 @@ export const MISSING = { said: 'The pictures of the island did not come.', todo:
 /** The bird that can be photographed at the end. No paper pays for it. */
 export const BIRD = {
   there: 'A puffin has come down from the wall. You may take one picture of it.', take: 'Take the camera', once: 'Then it goes on its way',
-  best: 'No paper would believe it, so none pays for it. It is in your Almanac now.', less: 'No paper would believe it, so none pays for it. The one in your Almanac is as good or better, and stays there.', keep: 'Put it away',
+  best: 'No paper would believe it, so none pays for it. It is in your Almanac now.', /** Where nothing can be saved. */ unsaved: 'No paper would believe it, so none pays for it. It is in your Almanac only for as long as this page is open.', less: 'No paper would believe it, so none pays for it. The one in your Almanac is as good or better, and stays there.', keep: 'Put it away',
 } as const;
