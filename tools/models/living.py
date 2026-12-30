@@ -3,7 +3,7 @@
 The parts of a sky laid over one another, with the sun at SUN_AT, are the sky that things.py draws in one piece.
 Usage: living.py <out dir> <sky:season | cloud:number | air | walk:who | lie:who> ...
 """
-import math, os, sys
+import math, os, shutil, sys, tempfile
 from press import *
 import press
 from things import SKIES
@@ -103,7 +103,8 @@ TILT = math.degrees(ELEV)   # as the land is seen, which is lower than in the hu
 LYING = 6   # along the fence, as the grass between it and the end of the land is narrow
 def lie(out, who):
     """One cell like those of a walk, for the evening beside the pot: it lies there and looks towards us, to the left."""
-    walk(out, who, [LYING], [('lie', 0)]); os.replace(f'{out}/walk-{who}.png', f'{out}/cabbage-lie-{who}.png')
+    # In a folder of its own, as its walk may be baked at the same time under the same names.
+    with tempfile.TemporaryDirectory() as own: walk(own, who, [LYING], [('lie', 0)]); shutil.move(f'{own}/walk-{who}.png', f'{out}/cabbage-lie-{who}.png')
 
 def walk(out, who, headings=range(HEADINGS), columns=COLUMNS):
     # Printed at twice the size with a thick outline, so that they are clear and even when it is halved.
