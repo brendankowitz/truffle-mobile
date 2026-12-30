@@ -46,7 +46,7 @@ export const BOX = {
   fill: { label: 'Fill it first', does: 'What is in it now will be {kg} kg by next week' },
   /** When it goes by itself: why, and then whether it flew or was sold here. */
   alone: { last: 'That was the last morning.', labour: 'There is no labour left for another morning.', ended: 'The winter is over.', /** After one of these, where it flew only because the goal lacked no more than it held. */ goal: 'With this box the 100 kg are complete, so it flew, though it would have brought more at home.' },
-  sent: 'The box is on its way. {kg} kg have flown.', sold: 'It was not worth a flight. At home they pay half of what they pay abroad: {money}, with the washing paid. That does not count towards the 100 kg.', waited: 'A week in the box: {before} kg have become {after} kg.',
+  sent: 'The box is on its way. {kg} kg have flown.', sold: 'It was not worth a flight. At home they pay half of what the other buyers abroad do: {money}, with the washing paid. That does not count towards the 100 kg.', waited: 'A week in the box: {before} kg have become {after} kg.',
   goal: '{kg} of 100 kg flown',
 } as const;
 /** After the harvest. Each line only where its number is not nothing. */
