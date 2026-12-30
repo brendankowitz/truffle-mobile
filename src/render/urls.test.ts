@@ -50,8 +50,9 @@ it('leaves out of the build whatever waits for a place that is not open, and not
 });
 it('names no place in the game that nobody can come to', () => {
   const files = (readdirSync('src', { recursive: true }) as string[]).filter((name) => /\.(ts|tsx|css)$/.test(name) && !/\.test\.|fixtures/.test(name) && !name.endsWith('urls.ts'));
-  const read = (name: string): string => readFileSync(`src/${name}`, 'utf8'), rules = 'game/island.ts';
-  // The rules of the island are there before the island is. They may name it for as long as nothing in the game asks for them.
-  expect(files).toContain(rules); expect(files.filter((name) => /from '[^']*\/island'|import\('[^']*\/island'\)/.test(read(name)))).toEqual([]);
-  expect(files.length).toBeGreaterThan(60); expect(files.filter((name) => name !== rules && /manjimup|karri|sterling vance|kangaroo|quenda|puffin|smells of cabbage/i.test(read(name)))).toEqual([]);
+  const read = (name: string): string => readFileSync(`src/${name}`, 'utf8'), waits = ['game/island.ts', 'render/Island.ts'];
+  // The island is there before anybody can go to it. Its rules and its picture may name it for as long as nothing in the game asks for them, but for their types.
+  expect(files).toEqual(expect.arrayContaining(waits)); expect(files.filter((name) => !waits.includes(name) && /^(?:import|export) (?!type\b)[^;]*from '[^']*\/island'|import\('[^']*\/island'\)/im.test(read(name)))).toEqual([]);
+  expect(read('render/apart.ts')).toMatch(/export const ISLAND: .* = null;/);
+  expect(files.length).toBeGreaterThan(60); expect(files.filter((name) => !waits.includes(name) && /manjimup|karri|sterling vance|kangaroo|quenda|puffin|smells of cabbage/i.test(read(name)))).toEqual([]);
 });

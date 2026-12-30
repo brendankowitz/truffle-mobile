@@ -10,6 +10,8 @@ import { skyOf } from './Heavens';
 import { besideAt, blockAt, type Frame, type Perch, type Point } from './layout';
 import { isWild, wildLand } from './framed';
 import { opensIn } from './life';
+import { ISLAND } from './apart';
+import type { Island, Sight } from './Island';
 import { Morning } from './Morning';
 import { Orchard, type Look } from './Orchard';
 import type { Surface } from './rain';
@@ -34,8 +36,8 @@ export class Stage {
   readonly #app: Application; #art: Art; #orchard: Orchard;
   /** The place that was asked for last, and when the last change of places is over. */
   #to: PlaceId; #moved: Promise<void> = Promise.resolve();
-  #morning: Morning | null = null;
-  /** Counts up whenever a morning is opened or closed, so that one whose pictures come too late is not shown. */
+  #morning: Morning | null = null; #evening: Island | null = null;
+  /** Counts up whenever a morning or the island is opened or closed, so that one whose pictures come too late is not shown. */
   #turn = 0;
   #room = { top: 0, bottom: 0, near: false, spare: 0 }; #frame: Frame | null = null;
   #fitted: () => void = () => undefined;
@@ -82,14 +84,14 @@ export class Stage {
     if (place !== this.#to) { leave(art); return; }
     const { still, surfaces, view } = this.#orchard;
     this.#art = art; this.#orchard = new Orchard(art, Math.floor(Math.random() * 2 ** 31)); this.#orchard.still = still; this.#orchard.surfaces = surfaces;
-    this.#app.stage.addChildAt(this.#orchard.view, 0); view.destroy({ children: true }); this.#fit();
+    this.#orchard.view.visible = view.visible; this.#app.stage.addChildAt(this.#orchard.view, 0); view.destroy({ children: true }); this.#fit();
     leave(old);
   }
-  set still(still: boolean) { this.#orchard.still = still; if (this.#morning !== null) this.#morning.still = still; }
+  set still(still: boolean) { this.#orchard.still = still; if (this.#morning !== null) this.#morning.still = still; if (this.#evening !== null) this.#evening.still = still; }
 
   /** The panels say how much of the screen they cover, and whether the blocks are there to be tapped. */
   room(top: number, bottom: number, near: boolean, spare = 0): void { if (top === this.#room.top && bottom === this.#room.bottom && near === this.#room.near && spare === this.#room.spare) return; this.#room = { top, bottom, near, spare }; this.#fit(); }
-  #fit(): void { const { width, height } = this.#app.screen, { top, bottom } = this.#room; this.#orchard.fit({ w: width, h: height, ...this.#room, frame: this.#frame }); this.#morning?.fit(width, height, top, bottom); this.#fitted(); }
+  #fit(): void { const { width, height } = this.#app.screen, { top, bottom } = this.#room; this.#orchard.fit({ w: width, h: height, ...this.#room, frame: this.#frame }); this.#evening?.fit({ w: width, h: height, ...this.#room }); this.#morning?.fit(width, height, top, bottom); this.#fitted(); }
   /** The opening on the page that the land shows through, or null where it has the page to itself. */
   frame(frame: Frame | null): void { const was = this.#frame; if (frame === was || (frame !== null && was !== null && frame.x === was.x && frame.y === was.y && frame.w === was.w && frame.h === was.h)) return; this.#frame = frame; this.#fit(); }
   /** What of the page the rain can hit. */
@@ -100,11 +102,11 @@ export class Stage {
 
   drawOrchard(state: GameState, look: Look, seconds: number): Season { return this.#orchard.draw(state, look, seconds); }
   puff(ids: readonly number[], color: number): void { this.#orchard.puff(ids, color); }
-  blockAt(point: Point): number | null { return blockAt(this.#orchard.toLand(point)); }
+  blockAt(point: Point): number | null { return blockAt((this.#evening ?? this.#orchard).toLand(point)); }
 
   /** The stand, which is 0, or one of the places beside the orchard, where they are there. */
   besideAt(point: Point, places: boolean): number | null { return besideAt(this.#orchard.toLand(point), places ? undefined : 1); }
-  spotOf(id: number): ReturnType<Orchard['spotOf']> { return this.#orchard.spotOf(id); }
+  spotOf(id: number): ReturnType<Orchard['spotOf']> { return (this.#evening ?? this.#orchard).spotOf(id); }
   perch(): Perch | null { return this.#orchard.perch(); }
   /** Whether a finger can get at the farm stand on the land. */
   get standFree(): boolean { return this.#orchard.standFree; }
@@ -117,7 +119,19 @@ export class Stage {
     if (turn !== this.#turn) return;
     this.#morning = new Morning(this.#art, hunt, tree, who); this.#morning.still = still; this.#app.stage.addChild(this.#morning.view); this.#orchard.view.visible = false; this.#fit(); this.rest(false);
   }
-  closeHunt(): void { this.#turn += 1; this.#morning?.view.destroy({ children: true }); this.#morning = null; this.#orchard.home(); this.#orchard.view.visible = true; this.rest(false); }
+  /** The evening on the island, where the build has one. `who` lies down there, so the companion is not at the orchard meanwhile. */
+  async openEvening(who: DogName, still: boolean): Promise<void> {
+    if (ISLAND === null) throw new Error('This build has no such evening');
+    this.closeHunt();
+    const turn = this.#turn;
+    this.#orchard.away();
+    const { Island } = await ISLAND(), island = await Island.load(who);
+    if (turn !== this.#turn) { await island.close(); return; }
+    this.#evening = island; island.still = still; this.#app.stage.addChild(island.view); this.#orchard.view.visible = false; this.#fit();
+  }
+  drawEvening(sight: Sight, seconds: number): void { this.#evening?.draw(sight, seconds); }
+  /** Back to the orchard, from a hunt or from the island. */
+  closeHunt(): void { this.#turn += 1; this.#morning?.view.destroy({ children: true }); this.#morning = null; this.#evening?.close().catch((error: unknown) => { console.error(error); }); this.#evening = null; this.#orchard.home(); this.#orchard.view.visible = true; this.rest(false); }
   /** Lets go of the pictures of a hunt, which `closeHunt` keeps for the next one. Not while one is being opened or is on. */
   freeHunt(): void { this.#art.home(); }
   drawHunt(hunt: Hunt, lead: Spot | null, seconds: number): void { this.#morning?.draw(hunt, lead, seconds); }

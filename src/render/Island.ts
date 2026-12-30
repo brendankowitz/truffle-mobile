@@ -1,0 +1,126 @@
+/** One evening on the island that smells of cabbage. It shows what `seen` tells, and never changes it. Only the build with the island in it has this file: see `apart.ts`. */
+import { Container, Graphics, Sprite, Texture } from 'pixi.js';
+import type { Buried, Seen, Side } from '@game/island';
+import { HALF, BACK_TO_FRONT, fitOf, placeOf, spotIn, type Point, type Room, type Spot } from './layout';
+import { lay, type DogName } from './art';
+import { FRAMES, kindOf, type Kind } from './framed';
+import { skyFit } from './Heavens';
+import { CLOUD, drawMark, INK, PAPER, swarm, swarms } from './signs';
+import { give, take } from './store';
+import { urlOf } from './urls';
+
+const URLS = import.meta.glob<string>('../../design/art/cabbage-*.webp', { eager: true, query: '?url', import: 'default' });
+/** Its own pictures go without the first part of their names, and the others are those of the orchards. */
+const OWN = ['land', 'fence-back', 'sky-back', 'hills', 'patch-1', 'hole-1', 'spade-1', 'steam', 'gust', 'puffins-left', 'puffins-ahead', 'puffins-right'], SHARED = ['brule', 'fence-front', 'fence-gate-shut'];
+const LOOKS: Readonly<Record<Side, string>> = { left: 'puffins-left', middle: 'puffins-ahead', right: 'puffins-right' };
+const POT = { x: -117.6, y: -74.9 }, WALL = { x: 171.8, y: -61.6 }, BESIDE_THE_POT = { x: -152, y: -31.7 };
+const KINDS: Readonly<Record<string, Kind>> = { steam: { fine: 2, x: 18, y: 159 }, gust: { fine: 2, x: 18, y: 119 }, puffins: { fine: 3, x: 62, y: 72 }, lie: { fine: 2, x: 26, y: 36 } };
+const kind = (name: string): Kind => KINDS[/^[a-z]+/.exec(name)?.[0] ?? ''] ?? kindOf(name);
+const addressOf = (name: string): string => URLS[`../../design/art/cabbage-${name}.webp`] ?? urlOf(name);
+const frameOf = (name: string): readonly number[] => FRAMES[`cabbage-${name}`] ?? FRAMES[name] ?? [0, 0, 1, 1];
+
+/** What there is to see, and what the player is doing with it. */
+export interface Sight {
+  readonly seen: Seen;
+  /** Whether the wind may carry flies farther than one patch. */
+  readonly gust: boolean;
+  /** Where everything lay, once the field is over. */
+  readonly answer: readonly Buried[] | null;
+  readonly chosen: number | null;
+  /** The patch that the keys are on. */
+  readonly focused: number | null;
+}
+interface Patch { readonly plant: Sprite; readonly ring: Sprite; readonly bare: Graphics; readonly flies: Container; readonly found: Graphics; readonly mark: Graphics }
+
+/** The ring goes round all five cabbages of a patch, on the turf between them and those next door. */
+const RING = { w: HALF.w * 0.8, h: HALF.h * 0.8, wide: 1.12 } as const, STRAW = 0xf0c886;
+/** Flies are a clue in every field here, also over the brown of a ring, so they are drawn larger than in an orchard. No higher, or they would seem to be over the patch behind. */
+const NEAR = 1.45;
+/** Where the way from the middle of a ring to `from` crosses it. */
+const edgeOf = ({ x, y }: Point, from: Point): Point => { const a = from.x - x, b = from.y - y, far = Math.sqrt((a / RING.w) ** 2 + (b / RING.h) ** 2); return { x: x + a / far, y: y + b / far }; };
+/** One truffle, as it lies beside its hole or under the turf. */
+const truffle = (on: Graphics, x: number, y: number, size = 1): Graphics => on.ellipse(x, y, 8 * size, 6.4 * size).fill(PAPER).ellipse(x, y, 6.2 * size, 4.9 * size).fill(INK).circle(x - 2.2 * size, y - 1.4 * size, 1 * size).circle(x + 1.6 * size, y - 1.9 * size, 0.9 * size).circle(x + 0.2 * size, y + 1.2 * size, 1 * size).fill(0x7a6152);
+
+export class Island {
+  readonly view = new Container();
+  readonly #textures: ReadonlyMap<string, Texture>;
+  readonly #sky = new Container(); readonly #world = new Container();
+  readonly #steam = new Sprite(); readonly #puffins = new Sprite(); readonly #companion: Sprite; readonly #lines = new Graphics();
+  readonly #patches: Patch[] = [];
+  #room: Room = { w: 390, h: 844, top: 0, bottom: 0, near: true };
+  #drawn = { x: 0, y: 0, scale: 1 };
+  #time = 0; #shown = '';
+  still = false;
+
+  /** Fetches the pictures. If one cannot be had, the others are given back. `who` lies beside the pot. */
+  static async load(who: DogName): Promise<Island> {
+    const names = [...OWN, ...SHARED, `lie-${who}`], ends = await Promise.allSettled(names.map(async (name) => [name, await take(addressOf(name))] as const)), here = new Map(ends.flatMap((end) => (end.status === 'fulfilled' ? [end.value] : []))), failed = ends.find((end) => end.status === 'rejected');
+    if (failed !== undefined) { await give([...here.keys()].map(addressOf)); throw failed.reason; }
+    return new Island(here, who);
+  }
+  /** Goes for good, with its pictures. */
+  async close(): Promise<void> { this.view.destroy({ children: true }); await give([...this.#textures.keys()].map(addressOf)); }
+
+  private constructor(textures: ReadonlyMap<string, Texture>, who: DogName) {
+    this.#textures = textures;
+    const sea = new Sprite(this.#texture('hills')), [left = 0, top = 0] = frameOf('hills'), floor = new Container(), plants = new Container(), marks = new Container(), clouds = new Container(), newSwarm = swarms();
+    sea.position.set(left, top); this.#sky.addChild(new Sprite(this.#texture('sky-back')), sea);
+    for (const id of BACK_TO_FRONT) {
+      const { x, y } = placeOf(id), ring = this.#sprite('brule'), bare = new Graphics(), plant = this.#sprite('patch-1'), mark = new Graphics(), found = new Graphics(), flies = newSwarm(id);
+      ring.scale.set(ring.scale.x * RING.wide);
+      for (const [color, width] of [[INK, 5.4], [STRAW, 3]] as const) bare.ellipse(0, 0, RING.w, RING.h).stroke({ color, width });
+      for (const [one, name] of [[ring, 'ring'], [plant, 'plant'], [mark, 'mark'], [flies, 'flies']] as const) one.label = `${name}-${String(id)}`;
+      for (const one of [ring, bare, plant, mark, found]) one.position.set(x, y);
+      flies.position.set(x, y - CLOUD.up); flies.scale.set(NEAR); floor.addChild(ring, bare); plants.addChild(plant); marks.addChild(mark, found); clouds.addChild(flies);
+      this.#patches[id] = { plant, ring, bare, flies, found, mark };
+    }
+    this.#companion = this.#sprite(`lie-${who}`); this.#companion.position.copyFrom(BESIDE_THE_POT); this.#steam.position.copyFrom(POT); this.#puffins.position.copyFrom(WALL);
+    this.#steam.label = 'steam'; this.#puffins.label = 'puffins'; this.#companion.label = 'companion'; this.#lines.label = 'lines';
+    this.#world.addChild(this.#sprite('land'), this.#sprite('fence-back'), this.#steam, this.#puffins, this.#companion, floor, plants, this.#sprite('fence-front'), this.#sprite('fence-gate-shut'), marks, clouds, this.#lines);
+    this.view.addChild(this.#sky, this.#world);
+    this.#world.onRender = () => { this.#drawn = { x: this.#world.x, y: this.#world.y, scale: this.#world.scale.x }; };
+  }
+  #texture(name: string): Texture { return this.#textures.get(name) ?? Texture.EMPTY; }
+  #dress(sprite: Sprite, name: string): Sprite { return lay(sprite, this.#texture(name), frameOf(name), kind(name)); }
+  #sprite(name: string): Sprite { return this.#dress(new Sprite(), name); }
+
+  /** The patches are always there to be tapped. */
+  fit(room: Room): void {
+    this.#room = { ...room, near: true, frame: null };
+    const land = fitOf(this.#room), sky = skyFit(this.#room);
+    this.#world.scale.set(land.scale); this.#world.position.set(land.x, land.y); this.#sky.scale.set(sky.scale); this.#sky.position.set(sky.x, sky.y);
+  }
+  toLand({ x, y }: Point): Point { const { x: left, y: top, scale } = this.#drawn; return { x: (x - left) / scale, y: (y - top) / scale }; }
+  spotOf(id: number): Spot { const { x, y, scale } = this.#world; return spotIn({ x, y, scale: scale.x }, this.#room, id); }
+
+  draw(sight: Sight, seconds: number): void {
+    this.#time = this.still ? 0 : this.#time + seconds;
+    const shown = JSON.stringify(sight); if (shown !== this.#shown) { this.#shown = shown; this.#show(sight); }
+    for (const [id, { flies }] of this.#patches.entries()) if (flies.visible) swarm(flies, this.#time, id);
+    // The steam sways about the pot, and whoever lies there breathes. Everything else stands still, so that nothing draws the eye but what tells something.
+    this.#steam.skew.x = Math.sin(this.#time * 0.7) * 0.025; this.#companion.scale.y = this.#companion.scale.x * (1 + Math.sin(this.#time * 1.6) * 0.012);
+  }
+  #show({ seen: { holes, rings, flies, puffins }, gust, answer, chosen, focused }: Sight): void {
+    this.#dress(this.#steam, gust ? 'gust' : 'steam');
+    this.#puffins.visible = puffins !== null; if (puffins !== null) this.#dress(this.#puffins, LOOKS[puffins]);
+    const swarmsAt = answer === null ? flies : answer.map((one) => one.flies);
+    for (const [id, patch] of this.#patches.entries()) {
+      const hole = holes.find(({ at }) => at === id);
+      this.#dress(patch.plant, hole === undefined ? 'patch-1' : hole.by === 'you' ? 'hole-1' : 'spade-1');
+      patch.ring.visible = rings.includes(id); patch.bare.visible = patch.ring.visible; patch.flies.visible = swarmsAt.includes(id);
+      // At the end it lies where the lines begin.
+      patch.found.clear(); if (hole?.truffle === true && answer === null) truffle(patch.found, 0, 11);
+      drawMark(patch.mark, { below: false, open: false, shut: false, marked: false, chosen: chosen === id, searched: false, focused: focused === id, empty: false });
+    }
+    this.#answer(answer ?? [], holes.map(({ at }) => at));
+  }
+  /** From each truffle a line to its ring and one to its flies, out over the sea where they went there. */
+  #answer(answer: readonly Buried[], dug: readonly number[]): void {
+    const lines = this.#lines; lines.clear();
+    for (const [color, width] of [[INK, 6], [PAPER, 3]] as const) for (const { at, ring, flies } of answer) {
+      const from = placeOf(at), up = flies === null ? { x: from.x + 2 * HALF.w, y: from.y - 2 * HALF.h } : placeOf(flies);
+      for (const to of [...(ring === at ? [] : [edgeOf(placeOf(ring), from)]), { x: up.x, y: up.y - CLOUD.up }]) lines.moveTo(from.x, from.y).lineTo(to.x, to.y).stroke({ color, width, cap: 'round' });
+    }
+    for (const { at } of answer) { const { x, y } = placeOf(at); truffle(lines, x, y, dug.includes(at) ? 1 : 1.5); }
+  }
+}

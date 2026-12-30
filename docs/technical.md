@@ -127,6 +127,8 @@ Three checks guard the first layer. ESLint refuses imports from every other laye
 | `src/app/alive.ts`, `life.ts` | Portraits that move, see "The portraits" |
 | `src/app/slips.ts`, `pull.ts` | What counts as a tap, and as a gentle pull |
 | `src/render/Stage.ts` | The one canvas |
+| `src/render/signs.ts` | Flies and the outline of a patch, for the orchard and the island |
+| `src/render/apart.ts` | The way to what nobody can come to yet. See "The island that smells of cabbage" |
 | `src/render/Orchard.ts`, `Morning.ts` | The two pictures it shows: the orchard, and the hunt |
 | `src/render/life.ts` | What moves over the orchard by itself, see "The living orchard" |
 | `src/render/art.ts`, `shelf.ts` | Which pictures are loaded, and when they go again |
@@ -437,7 +439,11 @@ Reading the dog is worth 7 to 14 points on average in the same rows. How the fie
 
 ### The island that smells of cabbage
 
-`src/game/island.ts` holds the rules of one evening: three fields, three truffles in each, six digs for you and six for Ferris. No orchard has a part in it, and nothing of it is on the screen yet. The plan is in `docs/plans/orchards.md`.
+`src/game/island.ts` holds the rules of one evening: three fields, three truffles in each, six digs for you and six for Ferris. No orchard has a part in it, and nobody can go there yet. The plan is in `docs/plans/orchards.md`.
+
+`src/render/Island.ts` is the picture of it, and draws only what `seen` tells. It is no `Orchard`: it has its own pictures, and `Stage` puts it over the orchard as it does a hunt. Only the flies, the steam and the breath of whoever lies beside the pot move. Where nothing may move, every clue is still there.
+
+**The game that is published has nothing of it**, no picture and no name. `ISLAND=yes npm run dev`, or `build`, puts it in, by changing `src/render/apart.ts` on its way into the page. `tests/lint/apart.test.ts` builds the game both ways and searches it. So nothing outside `src/render/Island.ts` may import `src/game/island.ts` but for types, and what is seen from outside, such as the methods of `Stage`, may not be called after the island.
 
 - **An evening is a seed and the player's digs,** each with whether its truffle tore. The fields, the signs and Ferris's digs all follow from that. So nothing changes by leaving and coming back, and a dig that is saved before Ferris's turn is shown has his turn in it.
 - **What is drawn or said comes from `seen`.** It holds the signs and the holes, and never where a truffle lies. `answerOf` tells that once the field is over.

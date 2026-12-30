@@ -22,12 +22,18 @@ vi.mock('./Morning', () => ({
     fit = (): void => undefined;
   },
 }));
+/** The evenings elsewhere: which have come, and which were given back. */
+const { evenings } = vi.hoisted(() => ({ evenings: [] as { who: string; done: () => void; closed: boolean }[] }));
+vi.mock('./apart', () => ({ ISLAND: () => Promise.resolve({ Island: { load: (who: string) => new Promise((done) => {
+  const view = {}, one = { who, closed: false, done: () => { done({ view, still: false, fit: () => undefined, close: () => { one.closed = true; shown.delete(view); return Promise.resolve(); } }); } };
+  evenings.push(one);
+}) } }) }));
 import { Stage } from './Stage';
 
 const hunt = (name: string): Hunt => ({ name }) as unknown as Hunt, up = (): unknown[] => made.filter(({ gone }) => !gone).map((one) => one.hunt);
 let stage: Stage;
 beforeEach(async () => {
-  loads.length = 0; made.length = 0; sent.length = 0; freed.length = 0; shown.clear();
+  loads.length = 0; made.length = 0; sent.length = 0; freed.length = 0; evenings.length = 0; shown.clear();
   Object.defineProperty(document, 'fonts', { configurable: true, value: { load: () => Promise.resolve([]) } });
   stage = await Stage.create(document.createElement('div'), () => undefined, null, true, 'gisborne');
 });
@@ -57,6 +63,18 @@ it('takes the morning that is up away before it asks for another animal, whose c
   expect(loads.map(({ who, up: left }) => [who, left])).toEqual([['mudge', 0], ['biscotti', 0]]);
 });
 it('sends the companion of the orchard home before it asks for the animal of a hunt, so that only one is held', () => { void open(hunt('one')); expect([sent, loads.length]).toEqual([[0], 1]); stage.closeHunt(); expect(sent).toEqual([]); });
+it('shows an evening elsewhere in place of the orchard, and gives it back when it is over', async () => {
+  const wait = stage.openEvening('mudge', true); await vi.waitFor(() => { expect(evenings).toHaveLength(1); });
+  expect([sent.length, shown.size]).toEqual([1, 1]);
+  evenings[0]?.done(); await wait; expect(shown.size).toBe(2);
+  stage.closeHunt(); expect([evenings[0]?.closed, shown.size, sent.length]).toEqual([true, 1, 0]);
+});
+it('gives back an evening that was left before its pictures came, and shows the later of two', async () => {
+  const first = stage.openEvening('mudge', true); await vi.waitFor(() => { expect(evenings).toHaveLength(1); });
+  const second = stage.openEvening('piglet', true); await vi.waitFor(() => { expect(evenings).toHaveLength(2); });
+  evenings[1]?.done(); await second; evenings[0]?.done(); await first;
+  expect([evenings.map(({ closed }) => closed), shown.size]).toEqual([[true, false], 2]);
+});
 it('lets go of the pictures once the morning that draws from them is gone, however it ends', async () => {
   const wait = open(hunt('one'));
   loads[0]?.done(); await wait;
