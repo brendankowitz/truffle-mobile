@@ -5,7 +5,7 @@ import { haveOf, isSure, RULES } from '@game/wishes';
 import { nameOf, PERCH } from '@render/layout';
 import { urlOf } from '@render/urls';
 import { PEOPLE } from '../../story/people';
-import { withName, WISH_WORDS } from '../../story/wishes';
+import { bringsOf, withName, WISH_WORDS } from '../../story/wishes';
 import type { Game } from '../Game';
 import { Animal } from './Animal';
 import { Picture, Sheet } from './Parts';
@@ -37,7 +37,7 @@ export function WishSheet({ game, state }: Props): ReactElement {
   );
 }
 function One({ game, state, wish }: Props & { readonly wish: Wish }): ReactElement {
-  const { who, of } = RULES[wish.id], words = WISH_WORDS[wish.id], { said, asks } = words, brings = state.water === null ? words.brings : words.bringsDry ?? words.brings, have = haveOf(state, wish), sure = isSure(state, wish), dog = state.dog?.name ?? 'mudge';
+  const { who, of } = RULES[wish.id], { said, asks } = WISH_WORDS[wish.id], brings = bringsOf(wish.id, state.water !== null, state.reputation >= 10), have = haveOf(state, wish), sure = isSure(state, wish), dog = state.dog?.name ?? 'mudge';
   const far = sure ? 'Done. The thanks come as the season ends.' : wish.id === 'named' && state.ferris !== null ? `This winter it is block ${nameOf(state.ferris)}.` : of > 1 && have > 0 ? `${String(have)} of ${String(of)} so far.` : '';
   return (
     <section className="wish" data-testid={`wish-${wish.id}`}>

@@ -1,7 +1,7 @@
 /** The rules and the words are written apart. These hold the one to the other. */
 import { describe, expect, it } from 'vitest';
 import { CARDS, newDog } from '@game/cards';
-import { LIFELINES, STORY, STORY_IDS, WISH, WISH_IDS, type Lifeline } from '@game/content';
+import { LIFELINES, PLACE_IDS, STORY, STORY_IDS, WISH, WISH_IDS, type Lifeline } from '@game/content';
 import { begin, choicesOf, LABELS } from '@game/events';
 import { newGame } from '@game/newGame';
 import type { EventId, GameState } from '@game/state';
@@ -12,7 +12,7 @@ import { CARD_WORDS } from '../../src/story/cards';
 import { LIFELINE_WORDS, TALES } from '../../src/story/endings';
 import { PLACE_WORDS } from '../../src/story/places';
 import { EVENT_WORDS, LABEL_WORDS } from '../../src/story/events';
-import { WISH_WORDS } from '../../src/story/wishes';
+import { bringsOf, WISH_WORDS } from '../../src/story/wishes';
 
 const dollars = (words: string): number[] => [...words.matchAll(/\$([\d,]+)/g)].map(([, n]) => Number(n?.replaceAll(',', '')));
 const EVENTS = Object.keys(LABELS) as EventId[];
@@ -100,6 +100,13 @@ describe('the words for the wishes', () => {
     const tale = TALES[RULES[id].thanks(state)] ?? '', paid = state.cash - cash, { asks, brings } = WISH_WORDS[id];
     expect(dollars(brings)).toEqual(paid > 0 ? [paid] : []); expect(dollars(tale)).toEqual(paid > 0 ? [paid] : []); if (id !== 'noLoan') expect(brings.includes('Reputation up')).toBe(state.reputation > reputation); expect(dollars(asks)).toEqual(id === 'savings' ? [WISH.savings] : []);
     expect(asks.includes('three') ? 3 : asks.includes('two') || asks.includes('Hazel and oak') ? 2 : asks.includes('five') ? 5 : 1).toBe(RULES[id].of);
+  });
+  it.each(WISH_IDS)('%s promises no better name where it is at its best', (id) => {
+    for (const place of PLACE_IDS) for (const known of [false, true]) {
+      const state = Object.assign(orchard(false), { dog: newDog(), ferris: 1, hunted: [1], reputation: 10, water: newGame(1, undefined, place).water }), dry = state.water !== null; if (known) state.perks.forecast = 'fair'; for (const block of state.blocks) block.last = { at: 23, kg: 1, way: 'hire' };
+      const tale = TALES[RULES[id].thanks(state)] ?? '', brings = bringsOf(id, dry, true); expect(state.reputation).toBe(10); expect(brings).not.toMatch(/Reputation up/); expect(tale).not.toMatch(/does you good/);
+      expect(bringsOf(id, dry, false).includes('Reputation up')).toBe(brings.toLowerCase().includes('good word'));
+    }
   });
   it('names the good word alone where water is bought, and no weather', () => {
     const state = newGame(1, undefined, 'canterbury'), { reputation } = state; expect(TALES[RULES.noLoan.thanks(state)]).toContain('good word'); expect([state.reputation > reputation, state.perks.forecast, WISH_WORDS.noLoan.bringsDry]).toEqual([true, null, 'Reputation up']);

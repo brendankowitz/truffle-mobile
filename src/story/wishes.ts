@@ -3,18 +3,24 @@ import type { WishId } from '@game/content';
 
 /** Puts the companion's name where the words leave room for it. */
 export const withName = (words: string, name: string): string => words.replaceAll('{name}', () => name);
-export interface WishWords { readonly said: string; readonly asks: string; readonly brings: string; /** Where water is bought, if it is something else there. */ readonly bringsDry?: string }
+export interface WishWords { readonly said: string; readonly asks: string; readonly brings: string; /** Where water is bought, if it is something else there. */ readonly bringsDry?: string; /** Where the good name cannot get any better, if that needs words of its own. */ readonly bringsFull?: string }
+const UP = 'Reputation up';
+/** What it brings, as it is now: where water is bought, and where the good name is as good as it gets. */
+export function bringsOf(id: WishId, dry: boolean, full: boolean): string {
+  const { brings, bringsDry, bringsFull = brings } = WISH_WORDS[id], now = dry ? bringsDry ?? brings : brings;
+  return !full ? now : now === UP ? 'A good word. Your reputation is at its best already' : bringsFull;
+}
 export const WISH_WORDS: Readonly<Record<WishId, WishWords>> = {
   soil: { said: '“Three holes in one year. I will bring the jars.”', asks: 'Test the soil of three blocks in one year', brings: 'The soil of one more, for nothing' },
   roots: { said: '“I only ever get to see the leaves.”', asks: 'Test the roots of two blocks in one year', brings: 'The mating types of two more, for nothing' },
   bird: { said: '“There is a nail in the laboratory wall, and nothing on it.”', asks: 'A picture of any bird that comes by', brings: '$50' },
-  noLoan: { said: '“One year in which you do not ask. I would frame it.”', asks: 'No new loan from spring to the end of winter', brings: 'Next summer’s weather. Reputation up if you know it already', bringsDry: 'Reputation up' },
-  savings: { said: '“I would like to see a comma in it.”', asks: '$5,000 in the bank as a winter ends', brings: 'Reputation up' },
+  noLoan: { said: '“One year in which you do not ask. I would frame it.”', asks: 'No new loan from spring to the end of winter', brings: 'Next summer’s weather. Reputation up if you know it already', bringsDry: UP, bringsFull: 'Next summer’s weather. A good word if you know it already' },
+  savings: { said: '“I would like to see a comma in it.”', asks: '$5,000 in the bank once a winter’s bills are paid', brings: UP },
   lime: { said: '“Five’s a nice round number. In lime.”', asks: 'Lime for five blocks in one season', brings: 'Your next lime at half price' },
-  town: { said: '“The depot is two hands short. You have two.”', asks: 'Work in town in two seasons of one year', brings: 'Reputation up' },
+  town: { said: '“The depot is two hands short. You have two.”', asks: 'Work in town in two seasons of one year', brings: UP },
   jar: { said: '“I’ve said things about bees. I’d like to taste what I was wrong about.”', asks: 'A jar of honey from your hives', brings: '$50 for the jar' },
   both: { said: '“Hazel is in a hurry. Oak is not. I should like to watch them side by side.”', asks: 'Hazel and oak in the ground at the same time', brings: 'The mating types of one block of each, for nothing' },
-  named: { said: '“I name a block every winter. Nobody writes it down.”', asks: 'Search the block that he names in winter', brings: 'Reputation up, if none that you search gives more' },
+  named: { said: '“I name a block every winter. Nobody writes it down.”', asks: 'Search the block that he names in winter', brings: 'Reputation up, if none that you search gives more', bringsFull: 'A good word, if none that you search gives more' },
   best: { said: '“One of the finest, only to smell. You shall have it back.”', asks: 'Find a truffle of extra grade', brings: '$50' },
   play: { said: '{name} has put the ball at your feet again. It is wet.', asks: 'Play in three seasons of one year', brings: 'More trust, if there is any left to win' },
   again: { said: '“I limed it, and then I asked it again. It is only polite.”', asks: 'Test the soil of a block after you have limed it', brings: 'A loose page of the notebook' },
@@ -39,7 +45,7 @@ export const WISH_TALES = {
   wishTown: 'The depot has got through its busy weeks. Trevor tells everybody there who it was that helped.',
   wishJar: 'Trevor takes his jar and leaves $50. “I was wrong about bees,” he says. “Once.”',
   wishBoth: 'Hazel and oak, side by side. Ferris sends Dr Pip over at his own cost, and you learn the mating types of one block of each.',
-  wishNamed: 'Ferris was right: of all that you searched, no block gave more than his. He tells everybody, and it does you good.',
+  wishNamed: 'Ferris was right: of all that you searched, no block gave more than his. He tells everybody, and says a good word for you.',
   wishNamedWrong: 'You have searched the block that Ferris had named. “I was wrong,” he says, and that is new.',
   wishBest: 'Ferris has sat with your best truffle for an hour, with his eyes shut. He gives it back, and $50 with it.',
   wishPlay: 'Three seasons of play in one year, and {name} trusts you more for it.',
