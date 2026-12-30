@@ -140,8 +140,6 @@ export function starSoFar(state: GameState, star: Star): string {
   if (star === 'early') return `It is ${yearNameOf(state.season, state.place).replace(/^(?=prep|first)/, 'the ')}`;
   return `${workedOn(state)} of ${PLACES[state.place].stars.small} blocks so far`;
 }
-/** Puts a name or a number into a line. */
-export const fill = (line: string, by: Readonly<Record<string, string | number>>): string => line.replace(/\{([a-z]+)\}/g, (whole, key: string) => String(by[key] ?? whole));
 /** What is said of whoever can be photographed. */
 export const sitterWords = (kind: Sitter): KindWords => (kind === PUFFIN ? PUFFIN_WORDS : KIND_WORDS[kind]);
 /** All that can be seen of an animal in a moment, for whoever hears it and does not see it. */
