@@ -71,7 +71,7 @@ describe('a day', () => {
   });
   it('begins a field again that was broken off, and keeps those that are done, also after a reload', async () => {
     const { game, kept } = await title(), before = runs(kept); tap('daily'); await field(game, 3); const first = kept.profile().daily; await setOut(game);
-    expect(screen.getByTestId('skip')).toHaveTextContent('This field begins again next time'); tap('skip'); tap('skip'); expect([game.screen, game.outing]).toEqual(['title', null]); expect(kept.profile().daily).toEqual(first); expect(runs(kept)).toBe(before);
+    expect(screen.getByTestId('skip')).toHaveTextContent('Later today this field begins again'); tap('skip'); tap('skip'); expect([game.screen, game.outing]).toEqual(['title', null]); expect(kept.profile().daily).toEqual(first); expect(runs(kept)).toBe(before);
     expect(screen.getByTestId('daily')).toHaveTextContent('Today’s hunt: 1 of 3');
     const later = new Game(store(kept.text ?? '')); later.attach(document.createElement('div')); await waitFor(() => { expect(later.screen).toBe('title'); });
     later.openDaily(); later.goHunting(); expect(later.outing?.hunt).toEqual(dailyHunt(DAY, 1));
@@ -85,7 +85,21 @@ describe('a day', () => {
   it('stays the first over midnight, and is the next one for whoever has not set out', async () => {
     vi.setSystemTime(new Date(2027, 2, 14, 23, 58)); const { game, kept } = await title(); tap('daily'); await field(game, 1); vi.setSystemTime(new Date(2027, 2, 15, 0, 10));
     await field(game, 1); await field(game, 1); expect(kept.profile().daily?.day).toBe(DAY); expect(screen.getByRole('dialog')).toHaveTextContent('14 March'); tap('leave'); expect(screen.getByTestId('daily')).toHaveTextContent(/^Today’s hunt$/);
-    tap('daily'); expect(game.morning?.day).toBe(DAY + 1); vi.setSystemTime(new Date(2027, 2, 16, 0, 1)); expect(await setOut(game)).toEqual(dailyHunt(DAY + 2, 0));
+    tap('daily'); expect(game.morning?.day).toBe(DAY + 1);
+  });
+  it('puts up the card of the new day before anybody sets out on it, where the old one was still there at midnight', async () => {
+    const { game } = await title(); tap('daily'); await field(game, 1); tap('leave'); tap('daily'); expect(screen.getByTestId('set-out')).toHaveTextContent('Field 2 of 3');
+    vi.setSystemTime(new Date(2027, 2, 15, 0, 1)); tap('set-out'); expect(game.outing).toBeNull(); expect(screen.getByRole('dialog')).toHaveTextContent('15 March'); expect(screen.getByTestId('set-out')).toHaveTextContent(/^Set out$/); expect(await setOut(game)).toEqual(dailyHunt(DAY + 1, 0));
+  });
+  it('promises to go on later only while that day lasts', async () => {
+    vi.setSystemTime(new Date(2027, 2, 14, 23, 50)); const { game, frame } = await title(); tap('daily'); await setOut(game); expect(screen.getByTestId('skip')).toHaveTextContent('Later today this field begins again'); act(() => { game.finishField(); });
+    expect(screen.getByTestId('leave')).toHaveTextContent('Later today you can go on from here'); vi.setSystemTime(new Date(2027, 2, 15, 0, 5)); const hunt = await setOut(game); hunt.left = 0.5; frame(1 / 30); expect(screen.getByTestId('skip')).toHaveTextContent('The day is over, and its hunt ends here');
+    act(() => { game.finishField(); }); expect(screen.getByTestId('leave')).toHaveTextContent('The day is over, and its hunt ends here'); tap('leave'); expect(screen.getByTestId('daily')).toHaveTextContent(/^Today’s hunt$/);
+  });
+  it('turns by itself at midnight on a screen that is still up', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'], shouldAdvanceTime: true, now: new Date(2027, 2, 14, 23, 59) }); const { game } = await title(); tap('daily'); for (const lifts of [1, 1, 1]) await field(game, lifts); tap('leave'); expect(screen.getByTestId('daily')).toHaveTextContent('%');
+    act(() => { vi.advanceTimersByTime(61_000); }); expect(screen.getByTestId('daily')).toHaveTextContent(/^Today’s hunt$/);
+    tap('daily'); expect(screen.getByRole('dialog')).toHaveTextContent('15 March'); act(() => { vi.advanceTimersByTime(86_400_000); }); expect(screen.getByRole('dialog')).toHaveTextContent('16 March');
   });
   it('says so where the pictures of a field do not come, and can be tried again', async () => {
     const { game } = await title(); vi.spyOn(console, 'error').mockImplementation(() => undefined); StageStub.last.openHunt.mockRejectedValueOnce(new Error('no net')); tap('daily'); tap('set-out'); await screen.findByRole('alert');

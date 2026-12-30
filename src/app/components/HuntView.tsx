@@ -9,6 +9,7 @@ import { count } from '../words';
 import { Meter, Picture } from './Parts';
 import { useSlips, useSlipsWhen } from './useSlips';
 import { useSure } from './useSure';
+import { useToday } from './useToday';
 
 export const GRADE_WORDS: Readonly<Record<Grade, { readonly name: string; readonly art: string }>> = { extra: { name: 'Extra grade', art: 'truffle-extra' }, first: { name: 'First grade', art: 'truffle-good' }, second: { name: 'Second grade', art: 'truffle-nicked' }, pieces: { name: 'Pieces', art: 'truffle-pieces' } };
 /** Whoever goes by keys lands on what has come up over the rows. */
@@ -16,6 +17,7 @@ const land = (element: HTMLElement | null): void => { element?.focus({ preventSc
 interface Props { readonly game: Game; readonly outing: Outing; readonly top: RefObject<HTMLDivElement | null>; readonly bottom: RefObject<HTMLDivElement | null> }
 
 export function HuntView({ game, outing, top, bottom }: Props): ReactElement {
+  const now = useToday();
   // Whoever waits less long than a dog for hire, which knows the work, says so.
   const { morning } = game, { hunt, lesson, who, ready } = outing, { the: name, The, kind } = CALLED[who], { dog, lift, over, grades } = hunt, sits = dog.mood === 'sit' && lift === null, hasty = !hunt.setup.patient && hunt.setup.steadiness < NATURE.hire.steadiness, covered = lift !== null || over;
   const enjoyed = `The ${kind} enjoyed it anyway.`, targets = count(hunt.truffles.length, 'target');
@@ -39,7 +41,7 @@ export function HuntView({ game, outing, top, bottom }: Props): ReactElement {
         <p className="mood" role="status" data-mood={dog.mood}>{line}</p>
         <div className="row">{sits ? <button key="praise" ref={praise} type="button" className="go whole" data-testid="praise" onClick={() => { game.praise(); }}>Good {kind}</button>
           : <button key="leave" type="button" className={`go whole ${leaving ? 'hot' : 'dim'}`} data-testid="skip" disabled={!ready} onFocus={() => { there.current = true; }} onBlur={() => { there.current = false; }} onClick={(event) => { if (lesson) game.skipOuting(); else ask(event, leave, () => { game.skipOuting(); }); }}>
-            {morning !== null ? <>Stop for now{leaving && '?'}<small>{morning.fun ? 'It does not count' : 'This field begins again next time'}</small></> :
+            {morning !== null ? <>Stop for now{leaving && '?'}<small>{morning.fun ? 'It does not count' : morning.day === now ? 'Later today this field begins again' : 'The day is over, and its hunt ends here'}</small></> :
             /* It is worth more than a morning that has hardly begun, and less than a good one. So neither line may speak of a loss. */
             <>Leave it to {name}{leaving && '?'}<small>{lesson ? 'A plain lesson' : leaving ? `${The}'s basket counts, not yours` : 'Finds a little less than a good morning'}</small></>}</button>}</div>
       </div>

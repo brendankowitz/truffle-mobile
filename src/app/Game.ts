@@ -536,11 +536,17 @@ export class Game {
   #doneOn(day: number): readonly FieldDone[] { const was = this.profile.daily; return nextField(was, day) === 0 ? [] : (was?.fields ?? []); }
   #startOf(day: number): Morning { const fields = this.#doneOn(day); return { day, fun: false, fields, step: fields.length >= DAILY.fields ? 'end' : 'start', missing: false }; }
   openDaily(): void { if (!this.hasDaily || this.screen !== 'title') return; this.morning = this.#startOf(today()); this.sound('card'); this.#go('daily'); }
-  /** The day is taken as the player sets out, and stays the same over midnight until the last field is done. */
+  /** Puts up the card of the new day where nobody has set out yet, and says whether it did. What stood on the old one is not true any more. */
+  turnDay(): boolean {
+    const { morning } = this, day = today();
+    if (morning?.step !== 'start' || morning.fun || morning.day === day) return false;
+    this.morning = this.#startOf(day); this.#changed(); return true;
+  }
+  /** The day is the one on the card as the player sets out, and stays the same over midnight until the last field is done. */
   goHunting(): void {
     const { morning } = this;
     if (morning === null || this.outing !== null || (morning.step !== 'start' && morning.step !== 'between')) return;
-    if (morning.step === 'start' && !morning.fun) { const now = this.#startOf(today()); if (now.step === 'end') { this.morning = now; this.#changed(); return; } this.morning = now; }
+    if (this.turnDay()) return;
     void this.#openField();
   }
   /** The same fields again. That changes nothing that is kept. */

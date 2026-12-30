@@ -414,7 +414,7 @@ Everything is in one entry of `localStorage`, `trufflewick.profile.1`: one open 
 
 The screens are in `Daily.tsx`, and `Game.morning` holds the day while it is being hunted.
 
-- **The day is the date on the phone.** `today()` in `src/app/daily.ts` takes year, month and day as the phone shows them, never by UTC. It is read when somebody sets out, and kept from then on: a day that is begun before midnight is finished as that day.
+- **The day is the date on the phone.** `today()` in `src/app/daily.ts` takes year, month and day as the phone shows them, never by UTC. A day that is begun before midnight is finished as that day. Whoever has not set out by then gets the card of the new day first.
 - **An orchard is not open meanwhile.** `game.state` is null, so no command can reach a run. The tests compare the saved run before and after, letter by letter.
 - **It is there once a truffle has ever been found,** which is when the sign on the title is painted. Before that nothing says that it is missing.
 - **One try counts.** A field counts when it is done. One that was left in the middle begins again, as a hunt is never saved halfway. So somebody could leave a poor field and walk it again. That is let be: there is no table to climb.

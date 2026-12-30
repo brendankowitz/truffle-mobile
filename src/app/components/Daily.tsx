@@ -1,5 +1,5 @@
 /** The hunt of a day: a card to set out from, a morning on each of three fields, and what came of it. */
-import { useRef, useState, type ReactElement } from 'react';
+import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { DAILY, totalOf, wentOf, type Daily as Day, type FieldDone } from '@game/daily';
 import { openRun } from '@progress/profile';
 import { CALLED } from '../../story/companions';
@@ -11,6 +11,7 @@ import { Animal } from './Animal';
 import { HuntView } from './HuntView';
 import { Picture, Says, Sheet, Unsaved } from './Parts';
 import { useRoom } from './useRoom';
+import { useToday } from './useToday';
 
 interface Props { readonly game: Game; readonly morning: Morning }
 export function Daily({ game }: { readonly game: Game }): ReactElement | null {
@@ -29,9 +30,10 @@ function Field({ game }: { readonly game: Game }): ReactElement | null {
 const Missing = ({ morning }: { readonly morning: Morning }): ReactElement | null => (morning.missing ? <p role="alert"><b>The pictures of the field did not come.</b> Try again.</p> : null);
 
 function Start({ game, morning }: Props): ReactElement {
-  const { day, fun, fields } = morning, own = openRun(game.profile)?.dog?.name;
+  const { day, fun, fields } = morning, own = openRun(game.profile)?.dog?.name, now = useToday();
+  useEffect(() => { if (now !== day) game.turnDay(); }, [game, now, day]);
   return (
-    <Sheet title={fun ? 'Again, for fun' : 'Today’s hunt'} kicker={dateWords(day)} name="daily" solid>
+    <Sheet title={fun ? 'Again, for fun' : 'Today’s hunt'} kicker={dateWords(day)} name="daily" step={String(day)} solid>
       <div className="plots" aria-hidden="true">{Array.from({ length: DAILY.fields }, (_, i) => <span key={i} className={i < fields.length ? 'plot done' : 'plot'}><Picture name="hunt-hazel" />{i < fields.length && <i>✓</i>}</span>)}<span className="animal"><Animal who="biscotti" still={game.calm} /></span></div>
       <p><b>Three fields. The same for everybody today.</b> Biscotti comes with you, and waits until you praise her.</p>
       <p className="goal">{fun ? 'This time does not count.' : fields.length > 0 ? `${fields.length === 1 ? 'Field 1 is' : 'Fields 1 and 2 are'} done, and what you found there counts.` : 'You get one try that counts. After that you can walk the fields again for fun.'} Your orchard stays as it is.</p>
@@ -49,12 +51,12 @@ function Marks({ fields }: { readonly fields: readonly FieldDone[] }): ReactElem
 }
 
 function Between({ game, morning }: Props): ReactElement {
-  const { fields, fun, day } = morning, next = fields.length + 1;
+  const { fields, fun, day } = morning, next = fields.length + 1, late = useToday() !== day;
   return (
     <Sheet title={`Field ${fields.length} is done`} kicker={fun ? 'Again, for fun' : dateWords(day)} name="daily" step={`${next}`} solid>
       <Marks fields={fields} /><p>{soFar(fields)}</p><Missing morning={morning} />
       <button type="button" className="go whole" data-testid="set-out" onClick={() => { game.goHunting(); }}>On to field {next}</button>
-      <button type="button" className="go dim whole" data-testid="leave" onClick={() => { game.leaveDaily(); }}>Stop for now{!fun && <small>Today you can go on from here</small>}</button>
+      <button type="button" className="go dim whole" data-testid="leave" onClick={() => { game.leaveDaily(); }}>Stop for now{!fun && <small>{late ? 'The day is over, and its hunt ends here' : 'Later today you can go on from here'}</small>}</button>
     </Sheet>
   );
 }

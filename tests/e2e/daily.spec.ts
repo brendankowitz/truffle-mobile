@@ -3,12 +3,13 @@ import { expect, test, type Page } from '@playwright/test';
 import { dailyHunt, dayOf, type Daily, type FieldDone } from '../../src/game/daily';
 import { newProfile } from '../../src/progress/profile';
 import { ease, free, lead, tap } from './playing';
+import { PAGE_IDS } from '../../src/story/almanac';
 import { at, dig, kept, lay, walk } from './saves';
 
 const done = (grades: FieldDone['grades']): FieldDone => ({ grades, lay: 5, found: grades.length * 60, of: 440, worth: grades.length * 9_000, best: 50_000 });
 const NOW = new Date('2027-03-13T19:30:00Z'), DAY = dayOf(2027, 2, 14), WHOLE: Daily = { day: DAY, kind: 1, fields: [done(['extra', 'first', 'first', 'second']), done(['extra', 'extra', 'first']), done(['first', 'second', 'pieces'])] };
 const runs = async (page: Page): Promise<string> => JSON.stringify((await kept(page)).runs);
-async function open(page: Page, daily: Daily | null = null, large = false): Promise<void> { await page.clock.install({ time: NOW }); await lay(page, at('winter'), { settings: { ...newProfile().settings, large }, daily }); await page.goto('./'); await expect(page.getByTestId('daily')).toBeVisible(); }
+async function open(page: Page, daily: Daily | null = null, large = false): Promise<void> { await page.clock.install({ time: NOW }); await lay(page, at('winter'), { settings: { ...newProfile().settings, large }, daily, pages: PAGE_IDS, unread: PAGE_IDS.slice(0, 12) }); await page.goto('./'); await expect(page.getByTestId('daily')).toBeVisible(); }
 
 /** Says that a field is done. It asks first, and a second tap that comes at once is a slip. */
 async function leaveField(page: Page): Promise<void> {
@@ -47,6 +48,11 @@ for (const large of [false, true]) for (const [width, height] of [[390, 844], [3
     await open(page, daily, large); await page.getByTestId('daily').tap();
     for (const one of await page.locator('.sheet.daily button').all()) await expect(one).toBeInViewport({ ratio: 1 });
     expect(await page.locator('.sheet.daily').evaluate((sheet) => sheet.scrollWidth - sheet.clientWidth)).toBeLessThanOrEqual(0);
+  });
+  test('its words fit after midnight too', async ({ page }) => {
+    await open(page, { ...WHOLE, fields: WHOLE.fields.slice(0, 1) }, large); await page.getByTestId('daily').tap(); await tap(page, 'set-out'); await expect(page.getByTestId('skip')).toBeEnabled(); await page.clock.fastForward('24:00:00');
+    await expect(page.getByTestId('skip')).toContainText('its hunt ends here'); await expect(page.getByTestId('skip')).toBeInViewport({ ratio: 1 }); expect((await free(page)).bottom - (await free(page)).top).toBeGreaterThan(250);
+    await leaveField(page); await expect(page.getByTestId('leave')).toContainText('its hunt ends here'); for (const one of await page.locator('.sheet.daily button').all()) await expect(one).toBeInViewport({ ratio: 1 });
   });
   test('its field has words that fit', async ({ page }) => {
     await open(page, null, large); await page.getByTestId('daily').tap(); await tap(page, 'set-out'); await expect(page.getByTestId('skip')).toBeEnabled(); await tap(page, 'home'); await expect(page.locator('.head.hunt .tag')).toBeInViewport({ ratio: 1 });
