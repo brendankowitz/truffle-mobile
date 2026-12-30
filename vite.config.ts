@@ -22,8 +22,8 @@ export const UNOPENED: readonly string[] = ['manjimup', 'cabbage', 'face-sterlin
 /** For trying out the island before it opens: `ISLAND=yes npm run dev`. It has to be asked for, so that nothing of it is in the game itself. */
 const ISLAND = process.env['ISLAND'] === 'yes';
 const openIsland = (): Plugin => ({ name: 'open-island', enforce: 'pre', transform: (code, id) => {
-  if (!ISLAND || !id.endsWith('src/render/apart.ts')) return null;
-  const open = code.replace(/(ISLAND: [^=]*(?:=>[^=]*)?= )null;/, "$1() => import('./Island');");
+  if (!ISLAND || !/src\/(?:render|app)\/apart\.ts$/.test(id)) return null;
+  const open = code.replace(/(ISLAND: .* = )null;/, id.includes('src/app') ? "$1() => import('./island/index');" : "$1() => import('./Island');");
   if (open === code) throw new Error('The way to the island is not where it was');
   return open;
 } });

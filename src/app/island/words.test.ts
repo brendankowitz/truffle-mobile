@@ -1,0 +1,38 @@
+import { expect, it } from 'vitest';
+import { BLOCKS } from '@game/content';
+import { basketsOf, dig, goOn, isDone, ISLAND, lift, newEvening, seen, type Evening, type Hole, type Seen } from '@game/island';
+import { FERRIS, LEFT, LINES } from '../../story/island';
+import { endOf, fill, heard, patchOf, placeOf, rulesOn, toldOf } from './words';
+
+const NONE: Seen = { holes: [], rings: [9], flies: [9, 3], puffins: null, left: 3, lifting: null, over: false };
+const hole = (at: number, by: Hole['by'], truffle: boolean, torn = false): Hole => ({ at, by, truffle, torn });
+it('says of a patch its row, its place in the row, what is seen there and who has dug', () => {
+  expect(heard(NONE, 9, 0)).toBe('Third row, second patch. A bare ring, and flies.'); expect(heard(NONE, 3, 0)).toBe('First row, fourth patch. Flies.'); expect(heard(NONE, 19, 0)).toBe('Fifth row, fourth patch. No ring and no flies.');
+  const now = { ...NONE, holes: [hole(9, 'you', true, true), hole(0, 'ferris', false), hole(4, 'you', false), hole(5, 'ferris', true), hole(6, 'you', true)] };
+  expect([9, 0, 4, 5, 6].map((at) => patchOf(now, at, 0).signs)).toEqual(['A bare ring, and flies. You found a truffle here, and it broke.', 'Ferris dug here: a cabbage.', 'You dug here: a cabbage.', 'Ferris found a truffle here.', 'You found a truffle here.']);
+  expect(new Set(Array.from({ length: BLOCKS }, (_, at) => placeOf(at))).size).toBe(BLOCKS);
+});
+it('says what a sign means on this field, and nothing where there is none', () => {
+  expect(patchOf(NONE, 19, 0).means).toBe(''); expect(patchOf(NONE, 3, 0).means).toMatch(/one patch down and to the left/); expect(patchOf(NONE, 3, 2).means).toMatch(/one patch away or two/); expect(patchOf(NONE, 9, 0).means).toMatch(/shares an edge.*down and to the left/);
+});
+it('tells of a dig, then of Ferris’s, and of the end of a field only once he has dug', () => {
+  const mine = hole(4, 'you', false), his = hole(5, 'ferris', true), now = { ...NONE, holes: [mine] };
+  expect(toldOf({ mine: null, his: null, waiting: false, now: NONE }).first).toBe(''); expect(toldOf({ mine, his: null, waiting: true, now })).toEqual({ first: 'A cabbage.', then: FERRIS.turn, ferris: '' });
+  const after = { ...now, holes: [mine, his], left: 2 }; expect(toldOf({ mine, his, waiting: false, now: after })).toEqual({ first: 'Ferris found a truffle here.', then: 'Second row, second patch.', ferris: '“Naturally.”' });
+  expect(toldOf({ mine, his, waiting: false, now: { ...after, over: true } }).then).toBe(`Second row, second patch. ${LEFT[2]} ${LINES}`); expect(toldOf({ mine: null, his: null, waiting: false, now: { ...after, left: 0, over: true } })).toEqual({ first: LEFT[0], then: LINES, ferris: '' });
+  expect(toldOf({ mine: hole(4, 'you', true, true), his: null, waiting: true, now }).first).toMatch(/^In pieces/); expect(toldOf({ mine: hole(4, 'you', true), his: null, waiting: false, now: { ...now, left: 0, over: true } }).then).toBe(`${LEFT[0]} ${LINES}`);
+  const says = [1, 2, 3, 4].map((n) => toldOf({ mine, his: hole(5, 'ferris', false), waiting: false, now: { ...now, holes: Array.from({ length: n }, (_, at) => hole(at, 'ferris', false)) } }).ferris); expect(new Set(says).size).toBe(4);
+});
+it('has behind the question mark what is so on that field', () => {
+  expect([0, 1, 2].map((field) => rulesOn(field).map(({ title }) => title).filter((title) => /Flies|puffins/.test(title)))).toEqual([['Flies'], ['Flies', 'The puffins'], ['Flies in a gust', 'The puffins']]);
+});
+it('ends in pieces only where both have as many', () => {
+  const seenEnds = new Set<string | null>();
+  for (let seed = 0; seed < 400; seed += 1) {
+    let evening: Evening = newEvening(seed); expect(endOf(evening)).toBeNull();
+    for (let turn = seed; !isDone(evening); turn += 1) { const { over, lifting, holes } = seen(evening); evening = over ? goOn(evening) : lifting !== null ? lift(evening, seed % 2 === 0) : dig(evening, Array.from({ length: BLOCKS }, (_, i) => (i + turn) % BLOCKS).find((at) => holes.every((one) => one.at !== at)) ?? 0); }
+    const { you, ferris, torn } = basketsOf(evening), end = endOf(evening); seenEnds.add(end); expect(end).toBe(you > ferris ? 'you' : you < ferris ? 'ferris' : torn > 0 ? 'pieces' : 'level');
+  }
+  expect(seenEnds.size).toBe(4); expect(ISLAND.fields).toBe(3);
+});
+it('puts numbers into a line, and leaves alone what it does not know', () => { expect(fill('Field {field} of 3, {name}', { field: 2 })).toBe('Field 2 of 3, {name}'); });

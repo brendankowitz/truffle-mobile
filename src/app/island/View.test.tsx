@@ -1,0 +1,96 @@
+/** The evening on the island as it is played, from the title and back to it, with an orchard beside it. */
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { BLOCKS } from '@game/content';
+import { newDog } from '@game/cards';
+import { answerOf, dig, lift, newEvening, seen, type Evening } from '@game/island';
+import { newGame } from '@game/newGame';
+import { newProfile, type Profile } from '@progress/profile';
+import { App } from '../App';
+import { StageStub, store, stubMedia, type Kept } from '../drive.testkit';
+import { Game } from '../Game';
+
+vi.mock('@render/Stage', async () => ({ Stage: (await import('../drive.testkit')).StageStub }));
+vi.mock('../apart', () => ({ ISLAND: () => import('./index') }));
+let clock = 0;
+const wait = (): void => { clock += 600; };
+const RUN = { ...newGame(5), season: 0, dog: newDog() };
+beforeEach(() => { stubMedia(); clock = 1000; vi.spyOn(performance, 'now').mockImplementation(() => clock); });
+afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+
+const stage = { openEvening: vi.fn<(who: string, still: boolean) => Promise<void>>(), drawEvening: vi.fn() };
+const tap = (id: string): void => { wait(); fireEvent.click(screen.getByTestId(id)); };
+async function there(more: Partial<Profile> & { run?: typeof RUN | null } = {}): Promise<{ game: Game; kept: Kept; pass: (seconds: number) => void }> {
+  const kept = store({ run: RUN, ...more }), game = new Game(kept); render(<App game={game} />); await screen.findByTestId('evening');
+  stage.openEvening.mockReset().mockResolvedValue(); Object.assign(StageStub.last, stage);
+  const frame = StageStub.last.onFrame.mock.calls[0]?.[0] as (seconds: number) => void;
+  tap('evening'); await screen.findByTestId('arrive');
+  return { game, kept, pass: (seconds) => { act(() => { for (let past = 0; past < seconds; past += 0.1) frame(0.1); }); } };
+}
+const walk = async (more: Parameters<typeof there>[0] = {}): Promise<Awaited<ReturnType<typeof there>>> => { const all = await there(more); tap('arrive'); await screen.findByTestId('dig'); if (screen.queryByTestId('read') !== null) tap('read'); return all; };
+const evening = (kept: Kept): Evening => kept.profile().island.evening ?? expect.fail('no evening');
+const FREE = Array.from({ length: BLOCKS }, (_, at) => at);
+/** Where a truffle lies, by playing the field to its end. */
+const lies = (from: Evening): number[] => { let now = from; while (!seen(now).over) now = seen(now).lifting !== null ? lift(now, false) : dig(now, FREE.find((at) => seen(now).holes.every((hole) => hole.at !== at)) ?? 0); return (answerOf(now) ?? []).map(({ at }) => at).filter((at) => seen(from).holes.every((hole) => hole.at !== at)); };
+const bare = (from: Evening): number => FREE.find((at) => !lies(from).includes(at) && seen(from).holes.every((hole) => hole.at !== at)) ?? -1;
+const digAt = (at: number): void => { tap(`patch-${at}`); tap('dig'); };
+const on = (seed: number): Partial<Profile> => ({ island: { ...newProfile().island, evening: newEvening(seed) } });
+const runs = (kept: Kept): string => JSON.stringify({ ...kept.profile(), island: null });
+
+describe('the way there and back', () => {
+  it('says that none of it is true, has the companion of the orchard along, and saves nothing before somebody looks around', async () => {
+    const { kept } = await there(); expect(screen.getByRole('dialog')).toHaveTextContent('Tall tale'); expect(screen.getByRole('dialog')).toHaveTextContent('So Mudge lies down beside the pot'); expect(kept.profile().island.evening).toBeNull();
+    tap('arrive'); await screen.findByTestId('read'); expect(stage.openEvening).toHaveBeenCalledWith('mudge', true); expect(evening(kept).digs).toEqual([[]]); expect(screen.getByRole('dialog')).toHaveTextContent('A bare ring means');
+  });
+  it('has Biscotti along where nobody lives at the orchard', async () => { await there({ run: null }); expect(screen.getByRole('dialog')).toHaveTextContent('So Biscotti lies down'); });
+  it('says so where the pictures do not come, and can be tried again', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined); await there(); stage.openEvening.mockRejectedValueOnce(new Error('no net')); tap('arrive'); expect(await screen.findByRole('alert')).toHaveTextContent('The pictures of the island did not come.');
+    tap('arrive'); await screen.findByTestId('read');
+  });
+  it('goes back to the title at any time, and on again from the same dig', async () => {
+    const { game, kept, pass } = await walk(on(5)); digAt(bare(evening(kept))); pass(2); const was = evening(kept); tap('leave'); expect([game.screen, game.evening]).toEqual(['title', null]); expect(StageStub.last.closeHunt).toHaveBeenCalled();
+    tap('evening'); expect(await screen.findByTestId('arrive')).toHaveTextContent('Go on with the eveningField 1 of 3'); tap('arrive'); await screen.findByTestId('dig'); expect(screen.queryByTestId('read')).toBeNull(); expect(evening(kept)).toEqual(was); expect(screen.getByText(/^5 digs left/)).toBeInTheDocument();
+  });
+  it('is left where another window has a later game, also while its pictures are on the way', async () => {
+    let come = (): void => undefined; const { game, kept } = await there(); stage.openEvening.mockReturnValueOnce(new Promise((done) => { come = done; })); tap('arrive');
+    const text = JSON.stringify({ ...kept.profile(), note: 'later' }); kept.text = text; act(() => { window.dispatchEvent(new StorageEvent('storage', { key: null, newValue: text })); }); expect([game.screen, game.evening]).toEqual(['title', null]);
+    await act(async () => { come(); await Promise.resolve(); }); expect(kept.profile().island.evening).toBeNull(); expect(kept.profile().note).toBe('later');
+  });
+  it('says so where the phone cannot save it', async () => { const { kept, game } = await walk(on(5)); expect(game.saves).toBe(true); kept.full = true; digAt(bare(evening(kept))); expect(game.saves).toBe(false); await waitFor(() => { expect(screen.getByTestId('unsaved')).toHaveTextContent('Nothing is saved'); }); });
+  it('changes no orchard, no purse and no star, and no pages, from the first dig to the last', async () => {
+    const { kept, pass } = await walk(on(5)), was = runs(kept);
+    for (let field = 0; field < 3; field += 1) { if (screen.queryByTestId('read') !== null) tap('read'); for (let turn = 0; turn < 6 && screen.queryByTestId('next') === null; turn += 1) { digAt(bare(evening(kept))); pass(2); } tap('next'); }
+    expect(await screen.findByTestId('again')).toBeInTheDocument(); expect(screen.getByRole('dialog')).toHaveTextContent('The unsolved bit'); expect(runs(kept)).toBe(was); expect(kept.profile().island).toMatchObject({ evening: null, best: 0, evenings: 1 });
+    tap('leave'); expect(screen.getByTestId('continue')).toBeInTheDocument(); expect(runs(kept)).toBe(was);
+  });
+});
+describe('a field', () => {
+  it('says in words what is on the patch that is chosen, for everybody', async () => {
+    const { kept } = await walk(on(5)), ring = seen(evening(kept)).rings[0] ?? 0; expect(screen.getByTestId('told')).toHaveTextContent('Tap a patch to see what is there.'); expect(screen.getByTestId('dig')).toHaveAttribute('aria-disabled', 'true');
+    tap(`patch-${ring}`); expect(screen.getByTestId('told')).toHaveTextContent(/patch\. A bare ring.*shares an edge/); expect(screen.getByTestId(`patch-${ring}`)).toHaveAttribute('aria-pressed', 'true'); expect(screen.getByTestId('dig')).toHaveAttribute('aria-disabled', 'false');
+  });
+  it('takes a finger on the land, and gives back what it chose when the browser takes the finger away', async () => {
+    const { game } = await walk(on(5)), board = screen.getByTestId('board'); board.setPointerCapture = vi.fn(); StageStub.last.blockAt.mockReturnValue(7); wait();
+    fireEvent.pointerDown(board, { isPrimary: true, clientX: 5, clientY: 5 }); expect(game.evening?.on.chosen).toBe(7); fireEvent.pointerCancel(board, { isPrimary: true }); expect(game.evening?.on.chosen).toBeNull();
+    fireEvent.pointerDown(board, { isPrimary: true, clientX: 5, clientY: 5 }); fireEvent.pointerUp(board, { isPrimary: true }); expect(game.evening?.on.chosen).toBe(7);
+  });
+  it('has saved the dig, and Ferris’s with it, while he still looks up', async () => {
+    const { kept, pass } = await walk(on(5)); digAt(bare(evening(kept))); expect(evening(kept).digs[0]).toHaveLength(1); const his = seen(evening(kept)).holes[1]?.at ?? -1;
+    expect(screen.getByTestId('told')).toHaveTextContent('A cabbage. Ferris looks up'); expect(screen.getByTestId(`patch-${his}`)).not.toHaveTextContent('Ferris'); expect(screen.getByTestId('dig')).toHaveTextContent('Skip');
+    pass(1.6); expect(screen.getByTestId('told')).toHaveTextContent(/^Ferris (?:dug|found)/); expect(screen.getByTestId(`patch-${his}`)).toHaveTextContent('Ferris'); expect(screen.getByTestId('dig')).toHaveTextContent('Dig here');
+  });
+  it('can go on without waiting for him', async () => { const { kept } = await walk(on(5)); digAt(bare(evening(kept))); tap('dig'); expect(screen.getByTestId('told')).toHaveTextContent(/^Ferris/); });
+  it('has a truffle lifted by a button too, and only then in the basket', async () => {
+    const { kept, pass } = await walk(on(5)); digAt(lies(evening(kept))[0] ?? -1); expect(screen.getByRole('dialog', { name: 'Lift the truffle' })).toHaveFocus(); expect(screen.getByTestId('yours')).toHaveTextContent('0');
+    wait(); fireEvent.click(screen.getByText('Lift it for me')); pass(2.5); expect(screen.queryByTestId('lift')).toBeNull(); expect(screen.getByTestId('yours')).toHaveTextContent('1'); await waitFor(() => { expect(screen.getByTestId('dig')).toHaveFocus(); });
+  });
+  it('says where the puffins look from the second field on, and has its rules behind the question mark', async () => {
+    const { kept, pass } = await walk(on(5)); expect(screen.queryByTestId('look')).toBeNull(); tap('how'); expect(screen.getByRole('dialog')).not.toHaveTextContent('puffins'); tap('read');
+    for (let turn = 0; turn < 6; turn += 1) { digAt(bare(evening(kept))); pass(2); } expect(screen.getByTestId('told')).toHaveTextContent('The lines run from each truffle'); tap('next'); expect(screen.getByRole('dialog')).toHaveTextContent('Three puffins'); tap('read');
+    expect(screen.getByTestId('look')).toHaveTextContent(`The puffins look ${{ left: 'left', middle: 'straight ahead', right: 'right' }[seen(evening(kept)).puffins ?? 'left']}`); tap('how'); expect(screen.getByRole('dialog')).toHaveTextContent('They look left or right if');
+  });
+  it('goes by keys: one stop for all patches, and the arrows from one to the next', async () => {
+    await walk(on(5)); expect(FREE.filter((at) => screen.getByTestId(`patch-${at}`).tabIndex === 0)).toEqual([0]); const at = (id: number): HTMLElement => screen.getByTestId(`patch-${id}`); act(() => { at(0).focus(); });
+    for (const [key, to] of [['ArrowRight', 1], ['ArrowDown', 5], ['ArrowLeft', 4], ['ArrowLeft', 4], ['ArrowUp', 0], ['ArrowUp', 0], ['ArrowRight', 1], ['ArrowRight', 2], ['ArrowRight', 3], ['ArrowRight', 3]] as const) { fireEvent.keyDown(document.activeElement ?? document.body, { key }); expect(at(to)).toHaveFocus(); } expect(at(3).tabIndex).toBe(0);
+  });
+});

@@ -1,0 +1,20 @@
+/* The evening on the island. What it shares with the orchards and the hunts is in app.css. */
+.sheet.isle p { margin: 0; }
+.keeper { display: flex; align-items: center; gap: 12px; }
+.keeper .animal { width: 92px; height: 84px; }
+.sheet.isle .goal p + p { margin-top: 6px; }
+.rules { display: flex; flex-direction: column; gap: 11px; }
+.rules h3 { font-size: calc(18px * var(--k)); margin-bottom: 2px; }
+.baskets { display: flex; align-items: center; gap: 10px; }
+.baskets > span { display: flex; align-items: center; gap: 5px; }
+.baskets b { font: 900 calc(23px * var(--k)) / 1 Vollkorn, Georgia, serif; min-width: .6em; text-align: center; }
+.baskets small { color: var(--quiet); }
+.head.isle .face { width: 40px; height: 40px; }
+.head.isle .baskets span:has(.face) small { display: none; }
+.sheet.isle .baskets { justify-content: center; gap: 30px; }
+.head.isle .ask { min-width: 44px; padding: 0 !important; }
+.head.isle .look { flex-basis: 100%; margin: 0; padding-top: 4px; border-top: 1.5px solid var(--shade); font-weight: 700; }
+/* As high whatever is chosen, or the land would move under the finger with every tap. */
+.dock.isle .ground { min-height: calc(5.2em + 4px); margin-bottom: 8px; }
+.dock.isle .ground p { margin: 0; line-height: 1.25; }
+.dock.isle .ground small { display: block; margin-top: 3px; color: var(--quiet); line-height: 1.25; }
