@@ -47,7 +47,7 @@ function Letter({ game, state }: Props): ReactElement {
   const aim: Goal = PLACES[state.place].goal;
   return (
     <Sheet title="Trufflewick is yours" name="letter">
-      <Picture name="gate-old" place={state.place} className="gate" />{PLACE_WORDS[state.place].opening.map((line) => <p key={line}>{line}</p>)}
+      <Picture name={game.painted ? 'gate-new' : 'gate-old'} place={state.place} className="gate" />{PLACE_WORDS[state.place].opening.map((line) => <p key={line}>{line}</p>)}
       <p className="goal">{goalKgOf(state.place) === null ? <>By the end of the last winter the orchard has to have <b>earned back all you put into it</b>, its price too, and the <b>loan has to be paid back</b>. It is counted when each winter ends.</> : <>{aim.kind === 'winters' ? <><b>Two winters</b> with</> : 'One winter with'} <b>{goalKgOf(state.place)} kg</b> of black truffle{aim.kind === 'winters' ? ' in each, in a row or not' : ''}, and the <b>loan paid back</b>.</>}</p>
       <button type="button" className="go whole" data-testid="letter" onClick={() => { game.readLetter(); }}>Walk in</button>
     </Sheet>
@@ -167,7 +167,7 @@ function Over({ game, state }: Props): ReactElement {
   const { ending } = state, [page, setPage] = useState<'end' | 'ground'>('end'), [text, setText] = useState(game.profile.note), replay = replayOf(state), summers = state.water?.summers ?? [], dry = summers.filter((one) => one.dry);
   const { endings, mags } = PLACE_WORDS[state.place], aim: Goal = PLACES[state.place].goal, whole = endings[ending ?? 'short'], words = { ...whole, ...(state.loan === 0 && aim.kind === 'winters' && goodWinters(state) < aim.times ? whole.clear : undefined) }, cause = replay?.cause ?? 'empty', why = (state.water === null ? undefined : DRY_CAUSES[cause]) ?? CAUSES[cause], leave = (): void => { if (text !== game.profile.note) game.write(text); game.title(); };
   if (page === 'end') return (
-    <Sheet title={words.title} kicker={nameOfYear(state)} name="ending" solid>{/* Mended from the first truffle on, as on the land and the title. */}<Picture name={state.firstTruffle === null ? 'gate-old' : 'gate-new'} place={state.place} className="gate" /><Says who={words.who} line={words.said} still={game.calm} glad={ending === 'won'} /><p>{words.told}</p>
+    <Sheet title={words.title} kicker={nameOfYear(state)} name="ending" solid>{/* As on the land and the title. */}<Picture name={game.painted ? 'gate-new' : 'gate-old'} place={state.place} className="gate" /><Says who={words.who} line={words.said} still={game.calm} glad={ending === 'won'} /><p>{words.told}</p>
       <dl><div><dt>Best winter</dt><dd>{kilos(state.bestKg)} kg</dd></div><div><dt>In all</dt><dd>{kilos(state.years.reduce((all, { kg }) => all + kg, 0))} kg</dd></div><div><dt>Loan left</dt><dd>{dollars(state.loan)}</dd></div></dl>
       {isWon(game.profile, state.place) && <StarList profile={game.profile} state={state} />}
       <button type="button" className="go whole" data-testid="ground" onClick={() => { game.sound('card'); setPage('ground'); }}>What the ground knew</button></Sheet>

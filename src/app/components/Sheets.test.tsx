@@ -22,7 +22,7 @@ import { EVENT_WORDS, LABEL_WORDS } from '../../story/events';
 import { NAMED } from '../../story/stories';
 import { nameOf } from '@render/layout';
 import { App } from '../App';
-import { reach, StageStub, store, stubMedia, type Kept } from '../drive.testkit';
+import { reach, StageStub, store, stubMedia, type Kept, type Laid } from '../drive.testkit';
 import { Game, type Outing } from '../Game';
 import { kilos } from '../words';
 import { Sheets } from './Sheets';
@@ -38,8 +38,8 @@ const wait = (): void => { clock += 500; };
 /** A winter's day with something in the basket. */
 const laden = (s: GameState): boolean => s.phase === 'work' && s.crop !== null;
 const heading = (): string => screen.getByRole('heading', { level: 2 }).textContent;
-async function at(run: GameState): Promise<{ game: Game; state: GameState; kept: Kept }> {
-  const kept = store({ run }), game = new Game(kept);
+async function at(run: GameState, more: Laid = {}): Promise<{ game: Game; state: GameState; kept: Kept }> {
+  const kept = store({ run, ...more }), game = new Game(kept);
   render(<App game={game} />);
   fireEvent.click(await screen.findByTestId('continue')); wait();
   return { game, state: game.state as GameState, kept };
@@ -264,8 +264,9 @@ it('takes a lifeline only when asked twice', async () => {
   tap('way-caravan');
   expect([state.lifeline, state.owed, state.phase === 'lifeline']).toEqual(['caravan', 9000, false]);
 });
-it.each([['before there ever was a truffle', null, 'gate-old'], ['from the first truffle on', 30, 'gate-new']] as const)('shows the gate at an ending as the land does, %s', async (_, firstTruffle, gate) => {
-  await at(Object.assign(ended({}), { firstTruffle } satisfies Partial<GameState>));
+const ELSEWHERE = { feats: { gisborne: { bestKg: 21, wins: 1 } }, bestKg: 21, painted: true };
+it.each([['before there ever was a truffle', null, {}, 'gate-old'], ['from the first truffle on', 30, {}, 'gate-new'], ['also when it was found at another place', null, ELSEWHERE, 'gate-new']] as const)('shows the gate at an ending as the land does, %s', async (_, firstTruffle, more, gate) => {
+  await at(Object.assign(ended({}), { firstTruffle } satisfies Partial<GameState>), more);
   expect(screen.getByRole('dialog').querySelector('img.gate')?.getAttribute('src')).toContain(gate);
 });
 it('lets the winner stay', async () => {

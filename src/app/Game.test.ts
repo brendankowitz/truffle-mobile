@@ -1169,6 +1169,16 @@ describe('from one orchard to another', () => {
     game.turnTo('plenty'); expect(stage.go).toHaveBeenLastCalledWith('plenty', expect.objectContaining({ place: 'plenty', season: 1 })); await vi.waitFor(() => { expect(game.live).toBe(true); });
     expect(drawn()).toEqual(['plenty', true, 'title']); game.goOn(); expect(game.state).toBeNull();
   });
+  it('has the sign at the gate painted at every place, from the first truffle at any on', async () => {
+    const feats = { gisborne: { bestKg: 21, wins: 1 } }, sign = async (more: Parameters<typeof store>[0], place: 'plenty' | null): Promise<unknown[]> => {
+      const { game, stage } = await open(store(more)), frame = stage.onFrame.mock.calls[0]?.[0] as (seconds: number) => void, drawn = (): unknown => { frame(1 / 30); return (stage.drawOrchard.mock.lastCall?.[1] as { painted: unknown }).painted; };
+      const title = drawn(); if (place === null) game.goOn(); else { game.turnTo(place); await vi.waitFor(() => { expect(game.live).toBe(true); }); game.begin(); } return [title, game.state?.firstTruffle ?? null, drawn(), game.painted];
+    };
+    expect(await sign({ feats, run: newGame(5) }, null)).toEqual([false, null, false, false]);
+    expect(await sign({ feats, painted: true }, 'plenty')).toEqual([true, null, true, true]);
+    expect(await sign({ feats, bestKg: 0.4 }, 'plenty')).toEqual([true, null, true, true]);
+    expect(await sign({ run: { ...newGame(5), firstTruffle: 0 } }, null)).toEqual([true, 0, true, true]);
+  });
   const won = { feats: { gisborne: { bestKg: 21, wins: 1 } } }, here = newGame(5), there = newGame(9, undefined, 'plenty'), both = { ...won, runs: { gisborne: here, plenty: there } };
   it('opens the next place at the win, also for whoever stays a while, and counts the win once', async () => {
     const keep = vi.spyOn(offline, 'keepPlace').mockImplementation(() => undefined);

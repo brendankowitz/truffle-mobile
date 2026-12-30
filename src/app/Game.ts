@@ -8,7 +8,7 @@ import { newGame } from '@game/newGame';
 import { mixSeed } from '@game/rng';
 import type { GameState, Way } from '@game/state';
 import { apply, canHunt, HUNT_LABOUR, truffleCount, type Bill, type Command } from '@game/step';
-import { carryFrom, isOpen, KEY, newProfile, openRun, parseProfile, runsOf, withFeats, withPhotos, withRun, withStars, type Profile, type ProfileStore, type Settings } from '@progress/profile';
+import { carryFrom, isOpen, isPainted as isSignPainted, KEY, newProfile, openRun, parseProfile, runsOf, withFeats, withPhotos, withRun, withStars, type Profile, type ProfileStore, type Settings } from '@progress/profile';
 import type { DogName } from '@render/art';
 import type { Frame } from '@render/layout';
 import type { Surface } from '@render/rain';
@@ -490,6 +490,8 @@ export class Game {
   holdMoment(still: boolean): void { this.#camera?.hold(still); this.sound('tap'); this.#changed(); }
   waitMoment(): void { const camera = this.#camera; if (camera === null) return; camera.wait(); if (camera.late) this.#picture({ nearer: camera.nearer, at: null }, 'late'); else { this.sound('tap'); this.#changed(); } }
   nearer(): void { const camera = this.#camera; if (camera === null) return; if (camera.step()) { this.sound('tap'); this.#changed(); } else this.#picture({ nearer: camera.nearer, at: null }, 'scared'); }
+  /** Whether the sign at the gates is painted. The save hears of the first truffle a little later than the land. */
+  get painted(): boolean { return this.state?.firstTruffle != null || isSignPainted(this.profile); }
   shoot(): void { const camera = this.#camera; if (camera !== null) this.#picture(camera.shoot(), 'taken'); }
   /** The animal goes too, as its card says. */
   leaveCamera(): void { const camera = this.#camera; if (camera === null) return; this.visit = null; this.do({ type: 'photo', nearer: camera.nearer, at: null }); }
@@ -578,7 +580,7 @@ export class Game {
     }
     if (this.visit instanceof Camera && this.screen === 'play' && this.visit.tick(seconds)) { if (this.visit.late) this.#picture({ nearer: this.visit.nearer, at: null }, 'late'); else this.#changed(); }
     const state = this.screen === 'title' || this.state === null ? (this.#behind(this.ground) ?? this.#show) : this.state;
-    if (state !== null) { const playing = this.screen === 'play', look: Look = { away: this.screen === 'title' && !this.live, season: this.screen === 'title' && this.card !== this.ground ? 'summer' : null, below: playing && this.below, open: playing ? this.openBlocks : null, marked: playing ? (this.held?.blocks ?? []) : [], lime: playing && (this.held?.job === 'lime' || this.held?.job === 'top') ? this.held.job : null, chosen: playing ? this.chosen : null, searched: playing ? this.#marks(state) : new Map(), focused: playing ? this.focused : null, clues: !playing ? 'off' : this.way !== null ? 'plain' : 'seen', evening: playing && state.phase === 'evening', place: playing || this.state !== null ? 'work' : state === this.#show ? 'show' : 'title' }; this.#murmur(stage.drawOrchard(state, look, seconds), seconds); }
+    if (state !== null) { const playing = this.screen === 'play', look: Look = { away: this.screen === 'title' && !this.live, season: this.screen === 'title' && this.card !== this.ground ? 'summer' : null, below: playing && this.below, painted: this.painted, open: playing ? this.openBlocks : null, marked: playing ? (this.held?.blocks ?? []) : [], lime: playing && (this.held?.job === 'lime' || this.held?.job === 'top') ? this.held.job : null, chosen: playing ? this.chosen : null, searched: playing ? this.#marks(state) : new Map(), focused: playing ? this.focused : null, clues: !playing ? 'off' : this.way !== null ? 'plain' : 'seen', evening: playing && state.phase === 'evening', place: playing || this.state !== null ? 'work' : state === this.#show ? 'show' : 'title' }; this.#murmur(stage.drawOrchard(state, look, seconds), seconds); }
   }
   /** Birds by day, crickets in summer, a far bell in winter, and now and then a string. */
   #murmur(season: Season, seconds: number): void {
@@ -606,6 +608,6 @@ function foundAt(place: PlaceId): GameState { const state = newGame(41, undefine
 /** The orchard of the show behind the title. The show grows its own trees, and nothing here tells how: no lime, no water, no rings. */
 export function showpiece(): GameState {
   const state = newGame(41);
-  state.season = 34; state.fence = true; state.firstTruffle = 23;
+  state.season = 34; state.fence = true;
   return state;
 }
