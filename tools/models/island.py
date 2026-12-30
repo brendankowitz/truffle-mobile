@@ -157,9 +157,9 @@ def puffin(at, body, head, size=1.0, eyes=False):
 
 LOOKS = {'left': -118, 'ahead': -76, 'right': 24}
 def puffins(out, look):
-    """Four on top of the wall, at a 1.12, b 2.97 and 0.29 up, doing nothing. They are as large as geese, so that a phone shows which way they look. The wall is narrow, so they have no shadow on the ground. Only their heads turn, all together, after whoever walks by."""
+    """Three on top of the wall, at a 0.65, b 2.97 and 0.29 up, doing nothing: a fourth would be off the screen of a small phone. They are as large as geese, so that a phone shows which way they look. The wall is narrow, so they have no shadow on the ground. Only their heads turn, all together, after whoever walks by."""
     reset(); stage(124, 112, 62, 72)
-    for i, (y, turned, size) in enumerate(((.02, -58, 2.75), (-.01, -40, 2.60), (.01, -52, 2.85), (-.01, -38, 2.70))): puffin((-.78 + i * .52, y, 0), turned, LOOKS[look] + (i * 7) % 5 - 2, size, eyes=True)
+    for i, (y, turned, size) in enumerate(((.02, -58, 2.75), (-.01, -40, 2.60), (.01, -52, 2.85))): puffin((-.52 + i * .52, y, 0), turned, LOOKS[look] + (i * 7) % 5 - 2, size, eyes=True)
     pull(f'{out}/cabbage-puffins-{look}.png', 124, 112, shadow=0, seed=9)
 
 def card(out):
@@ -221,7 +221,7 @@ def sea(out):
         from PIL import ImageDraw
         m = Image.new('L', (SKY_W * 2, SKY_H * 2)); ImageDraw.Draw(m).polygon([(a * 2, b * 2) for a, b in points], fill=255); d = np.asarray(m.resize((SKY_W, SKY_H), Image.LANCZOS)) / 255.
         o = Image.new('L', (SKY_W * 2, SKY_H * 2)); ImageDraw.Draw(o).line([(a * 2, b * 2) for a, b in points + points[:2]], fill=255, width=7, joint='curve'); im = over(over(im, np.array(rgb(colour)), d), ink_, np.asarray(o.resize((SKY_W, SKY_H), Image.LANCZOS)) / 255.)
-    x, y = 176, HORIZON + 20
+    x, y = 262, HORIZON + 20   # far enough in for a tall phone, which shows the sky only from 198 on, and still to the left of the steam
     shape([(x - 98, y), (x - 84, y - 26), (x - 58, y - 44), (x - 20, y - 60), (x + 22, y - 57), (x + 58, y - 34), (x + 82, y - 22), (x + 104, y)], '#a9a59d')
     shape([(x - 62, y - 43), (x - 20, y - 60), (x + 22, y - 57), (x + 60, y - 33), (x + 36, y - 36), (x + 16, y - 42), (x - 12, y - 40), (x - 34, y - 35)], '#8fb05a')
     for a, b, c, d in ((-52, -30, -44, -4), (-8, -38, -2, -6), (34, -34, 42, -4)): shape([(x + a, y + b), (x + c, y + d)], '#a9a59d')
