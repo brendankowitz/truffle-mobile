@@ -53,7 +53,7 @@ export const RULES: Readonly<Record<WishId, Rule>> = {
   bird: { who: 'pip', can: () => true, of: 1, have: counted, thanks: (state) => { pays(state, 'A picture for Dr Pip'); return 'wishBird'; } },
   // It is told as a winter ends, so there has to be a summer after it.
   // Nobody borrows more in the year for the ground, so there it would come true by itself.
-  noLoan: { who: 'okafor', can: (state) => state.loan > 0 && !lastYear(state), asks: ({ season }) => yearOf(season) >= 1, of: 1, atYearsEnd: true, have: (state, { since }) => Number(winter(state) && since <= opening(state.season) && borrowed(state) === 0), thanks: (state) => {
+  noLoan: { who: 'okafor', can: (state) => !lastYear(state), asks: ({ season, loan }) => loan > 0 && yearOf(season) >= 1, of: 1, atYearsEnd: true, have: (state, { since }) => Number(winter(state) && since <= opening(state.season) && borrowed(state) === 0), thanks: (state) => {
     // Where water is bought, the outlook is told to everybody, and nobody is told more.
     if (state.water !== null) { fame(state); return 'wishNoLoanWord'; }
     if (state.perks.forecast !== null) { fame(state); return 'wishNoLoanKnown'; }
@@ -78,7 +78,7 @@ export const RULES: Readonly<Record<WishId, Rule>> = {
   play: { who: 'dog', can: (state, wish) => state.dog !== null && inOneYear(state, wish?.count ?? 0, 3), asks: ({ dog }) => dog !== null && NATURE[dog.name].trust - dog.bond > 0.01, of: 3, have: ({ dog }, { count }) => count + Number(dog?.played === true),
     thanks: ({ dog }) => { const before = dog?.bond ?? 0; if (dog !== null) befriend(dog, WISH.trust); return (dog?.bond ?? 0) > before ? 'wishPlay' : 'wishPlayFull'; } },
   // Where the ground is sweet by itself, nobody has to lime.
-  again: { who: 'mags', can: ({ place, blocks }) => PLACES[place].ground.ph < GROUND.full || blocks.some(({ doses }) => doses > 0), of: 1, have: (state) => Number(state.blocks.some(({ doses, known: { ph } }) => doses > 0 && ph !== null && ph.added === 0 && thisYear(state, ph.at))), thanks: () => 'wishAgain' },
+  again: { who: 'mags', can: ({ place, blocks }) => PLACES[place].ground.ph < GROUND.full || blocks.some(({ doses }) => doses > 0), of: 1, have: counted, thanks: () => 'wishAgain' },
   noRake: { who: 'mags', can: bore, of: 1, atYearsEnd: true, have: (state) => Number(winter(state) && huntsOf(state).length > 0 && !state.blocks.some(({ last }) => last?.at === state.season && last.way === 'rake')), thanks: () => 'wishNoRake' },
   three: { who: 'mags', can: bore, of: 3, have: (state) => state.blocks.filter(({ last }) => last?.at === state.season && last.kg > 0).length, thanks: () => 'wishThree' },
 };
@@ -89,8 +89,8 @@ export const isSure = (state: GameState, wish: Wish): boolean => RULES[wish.id].
 /** The pages of Mags's that have come to light, in the order in which they did. */
 export const pagesFound = ({ wishes }: GameState): number => wishes.done.filter((id) => RULES[id].who === 'mags').length;
 
-/** For what leaves no trace in the orchard itself. */
-export function heed(state: GameState, id: 'bird' | 'best' | 'lime', count = 1): void { for (const wish of state.wishes.open) if (wish.id === id) wish.count = Math.max(wish.count, count); }
+/** For what leaves no trace in the orchard itself, or one that somebody else can leave there too. */
+export function heed(state: GameState, id: 'bird' | 'best' | 'lime' | 'again', count = 1): void { for (const wish of state.wishes.open) if (wish.id === id) wish.count = Math.max(wish.count, count); }
 
 /** One that nobody has asked for yet in this run, and which is not done already. It has a chance of its own, so that nothing else hangs on it. */
 function drawn(state: GameState): Wish | null {

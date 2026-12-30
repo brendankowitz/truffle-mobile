@@ -107,7 +107,7 @@ function doJob(state: GameState, job: JobId, ids: readonly number[], tree: Tree,
       block.hurt = 0; block.brule = false; block.notes = []; block.known.roots = null; block.known.rival = null; block.known.mating = null;
       note(state, block, 'planted', block.ph);
       if (block.rival > 0) note(state, block, 'rival', block.rival);
-    } else if (job === 'soil') { block.known.ph = { value: readPh(block.ph), at, added: 0 }; block.known.water = { value: Math.round(block.water), at }; }
+    } else if (job === 'soil') { if (block.doses > 0) heed(state, 'again'); block.known.ph = { value: readPh(block.ph), at, added: 0 }; block.known.water = { value: Math.round(block.water), at }; }
     else if (job === 'roots') readRoots(state, block.id);
     else if (job === 'tend') block.tended = true;
     else if (job === 'traps') { block.mating += Math.sign(50 - block.mating) * Math.min(10, Math.abs(50 - block.mating)); if (block.known.mating !== null) block.known.mating = { value: Math.round(block.mating), at }; }

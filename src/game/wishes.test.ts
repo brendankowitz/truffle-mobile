@@ -85,13 +85,16 @@ describe('what counts, and what it brings', () => {
     const told = asked('noLoan', 23, { loan: 30_000, reputation: 5, years: [{ borrowed: 0 } as GameState['years'][number]] }); told.perks.forecast = 'wet'; wishesEnd(told); expect([told.perks.forecast, told.reputation, told.tale.at(-1)]).toEqual(['wet', 5 + WISH.fame, 'wishNoLoanKnown']);
     const dry = newGame(5, undefined, 'canterbury'); Object.assign(dry, { season: 23, reputation: 5, wishes: { open: [{ id: 'noLoan', since: 20, count: 0 }], done: [], half: false } }); wishesEnd(dry); expect([dry.perks.forecast, dry.reputation, dry.tale.at(-1)]).toEqual([null, 5 + WISH.fame, 'wishNoLoanWord']);
     const last = asked('noLoan', 40, { loan: 30_000 }); wishesOpen(last); expect(ids(last)).not.toContain('noLoan');
+    // Whoever pays back all of it in autumn has done it best of all.
+    const free = asked('noLoan', 22, { loan: 30_000, cash: 60_000, years: [{ borrowed: 0 } as GameState['years'][number]] }); apply(free, { type: 'repay', amount: 30_000 }); expect(free.loan).toBe(0); wishesEnd(free); free.season = 23; wishesOpen(free); expect(ids(free)).toContain('noLoan'); wishesEnd(free); expect(free.wishes.done).toEqual(['noLoan']); expect(free.tale).toContain('wishNoLoan');
+    const none = asked('noLoan', 24, { loan: 0 }); none.wishes = { open: [], done: [], half: false }; for (none.season = 24; none.season < 40; none.season += 4) { wishesOpen(none); expect(ids(none)).not.toContain('noLoan'); none.wishes.open.length = 0; }
     expect(have(asked('noLoan', 22, { loan: 30_000, years: [{ borrowed: 0 } as GameState['years'][number]] }))).toBe(0);
   });
   it('savings: what is in the bank as the winter ends', () => {
     for (const [season, cash, granted] of [[23, 5_000, true], [23, 4_999, false], [22, 9_000, false]] as const) { const state = asked('savings', season, { cash, reputation: 5 }); wishesEnd(state); expect(state.reputation).toBe(granted ? 5 + WISH.fame : 5); }
     const top = asked('savings', 23, { reputation: 9.8 }); wishesEnd(top); expect(top.reputation).toBe(10);
   });
-  it('town: two seasons of the same year, for one more labour in the next', () => {
+  it('town: two seasons of the same year, for a better name', () => {
     const state = asked('town', 20); state.worked = 1; expect(have(state)).toBe(1); wishesEnd(state); state.season = 21; state.worked = 0; expect(have(state)).toBe(1); state.worked = 2; expect(have(state)).toBe(2); const { reputation, perks: { labour } } = state; wishesEnd(state); expect([state.reputation, state.perks.labour, state.tale.at(-1)]).toEqual([reputation + WISH.fame, labour, 'wishTown']);
     const winter = asked('town', 23); winter.worked = 1; wishesEnd(winter); winter.season = 24; winter.worked = 0; expect(have(winter)).toBe(0);
   });
@@ -102,6 +105,8 @@ describe('what counts, and what it brings', () => {
   it('again: a test since the last lime, and none where nobody has to lime', () => {
     const state = asked('again', 20); block(state, 2, { tree: null, ph: 6.5 }); apply(state, { type: 'job', job: 'soil', blocks: [2, 3] }); expect(have(state)).toBe(0); apply(state, { type: 'job', job: 'lime', blocks: [2] }); expect(have(state)).toBe(0); state.season = 21; apply(state, { type: 'job', job: 'soil', blocks: [2] }); expect(have(state)).toBe(1);
     wishesEnd(state); expect([pagesFound(state), state.tale.at(-1)]).toEqual([1, 'wishAgain']);
+    // A test that Dr Pip gives as thanks is not the player's own.
+    const both = asked('again', 20); both.wishes.open.push({ id: 'soil', since: 20, count: 0 }); for (const one of both.blocks) Object.assign(one, { doses: 1 }); for (const id of [0, 1, 2]) block(both, id, { doses: 0 }); apply(both, { type: 'job', job: 'soil', blocks: [0, 1, 2] }); for (const at of [20, 21]) { both.season = at; wishesEnd(both); expect(both.wishes.done).toEqual(['soil']); } expect(both.blocks.filter(({ doses, known: { ph } }) => doses > 0 && ph !== null)).toHaveLength(1);
   });
   it('jar: one of the jars, for $50', () => { const state = asked('jar', 21); state.farm.jars = 3; const { cash } = state; wishesEnd(state); expect([state.farm.jars, state.cash]).toEqual([2, cash + WISH.pays]); });
   it('named: he is right when nothing else that was searched gave more, and says so when he was not', () => {
