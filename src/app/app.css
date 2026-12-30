@@ -215,7 +215,7 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 .naming .animal { width: 84px; height: 96px; }
 .naming .row { grid-column: 1 / -1; }
 .naming label { font-weight: 700; }
-.naming input { display: block; width: 100%; min-height: 46px; margin: 4px 0; padding: 6px 10px; border: 2px solid var(--ink); border-radius: 9px; background: #fbf7ea; color: inherit; font: 700 max(18px, calc(16px * var(--k))) / 1.2 inherit; font-family: inherit; user-select: text; -webkit-user-select: text; }
+.naming input { display: block; width: 100%; min-height: 46px; margin: 4px 0; padding: 6px 10px; border: 2px solid var(--ink); border-radius: 9px; background: #fbf7ea; color: inherit; font-family: inherit; font-size: max(18px, calc(16px * var(--k))); font-weight: 700; line-height: 1.2; user-select: text; -webkit-user-select: text; }
 /* The name stands right above it in the same small panel. */
 .large :is(.whom, .lessons) { display: none; }
 @media (max-height: 779px), (max-width: 380px) { .whom, .lessons { display: none; } }

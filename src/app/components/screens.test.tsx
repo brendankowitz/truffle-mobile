@@ -1140,6 +1140,20 @@ it('says that no black truffle came of a block that gave only the other one, and
   expect(screen.getByTestId('searched').textContent).toMatch(/^Searched this winter: no black truffle\. Raked/);
 });
 
+it('takes ten letters of any script for a name, and leaves one alone that is still being put together', async () => {
+  await at(orchard({ cash: 9_000 }), 'Kennel'); tap('rename'); wait(); const field = (): HTMLInputElement => screen.getByTestId('called'), type = (value: string): string => { fireEvent.change(field(), { target: { value } }); return field().value; }, DOG = '\u{1F415}';
+  expect(field()).not.toHaveAttribute('maxlength'); expect(type(DOG.repeat(10))).toBe(DOG.repeat(10)); expect(type(DOG.repeat(11))).toBe(DOG.repeat(10));
+  // One letter too many in the middle takes nothing off the end.
+  expect(type('Wilhelmina')).toBe('Wilhelmina'); expect(type('Wilhhelmina')).toBe('Wilhelmina'); expect(type('Wil')).toBe('Wil'); expect(type('Bartholomew the dog')).toBe('Bartholome');
+  type('한나한나한나한나한'); fireEvent.compositionStart(field()); fireEvent.input(field(), { target: { value: '한나한나한나한나한ㄴㅏㅁ' }, isComposing: true }); expect(field().value).toBe('한나한나한나한나한ㄴㅏㅁ');
+  fireEvent.input(field(), { target: { value: '한나한나한나한나한남' }, isComposing: true }); fireEvent.compositionEnd(field()); expect(field().value).toBe('한나한나한나한나한남');
+  fireEvent.compositionStart(field()); fireEvent.input(field(), { target: { value: '한나한나한나한나한남가' }, isComposing: true }); fireEvent.compositionEnd(field()); expect(field().value).toBe('한나한나한나한나한남');
+});
+it('says of a wish that it is done, and what that hangs on', async () => {
+  const run = reach((s) => s.phase === 'work' && s.season === 5); run.wild.visit = null; run.wishes = { open: [{ id: 'soil', since: 4, count: 0 }, { id: 'both', since: 4, count: 0 }], done: [], gone: [], half: false }; const trees = run.blocks.filter(({ tree }) => tree !== null); if (trees[0] === undefined || trees.length < 2) expect.fail('two trees'); trees.forEach((block, i) => { block.tree = i === 0 ? 'oak' : 'hazel'; }); for (const block of run.blocks.slice(0, 3)) block.known.ph = { value: 7.5, at: 5, added: 0 };
+  await at(run);
+  tap('wishes'); wait(); expect(screen.getByTestId('wish-soil')).toHaveTextContent('Done. The thanks come as the season ends.'); expect(screen.getByTestId('wish-both')).toHaveTextContent('Done, as long as those trees stay. The thanks come as the season ends.');
+});
 it('brings a companion home with one tap by the name to start with, or by another, which the Kennel can change', async () => {
   const { game, state } = await at(orchard({ cash: 9_000 }), 'Kennel');
   tap('who-beagle'); expect(screen.getByTestId('puppy')).toHaveTextContent('Bring Waffles home$2,500');

@@ -806,7 +806,7 @@ for (const large of [false, true]) {
 
 const NARROW = [...SIZES, { width: 320, height: 568 }] as const;
 for (const large of [false, true]) for (const size of NARROW) test(`the wishes lie beside the land, and open with a tap: ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
-  const run = at('young'); run.wishes = { open: [{ id: 'named', since: 0, count: 0 }, { id: 'play', since: 0, count: 1 }], done: [], half: false };
+  const run = at('young'); run.wishes = { open: [{ id: 'named', since: 0, count: 0 }, { id: 'play', since: 0, count: 1 }], done: [], gone: [], half: false };
   await page.setViewportSize(size); await goOn(page, run, { settings: { ...newProfile().settings, large } }); await settled(page);
   const tag = page.getByTestId('wishes'), box = await tag.boundingBox(), look = await page.getByRole('button', { name: 'Look below' }).boundingBox(); if (box === null || look === null) throw new Error('It is not on the screen');
   expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44); expect(box.x + box.width + 8).toBeLessThan(look.x);
@@ -814,14 +814,14 @@ for (const large of [false, true]) for (const size of NARROW) test(`the wishes l
   await tap(page, 'wishes'); await settled(page); expect(await faults(page)).toEqual([]); await expect(page.getByTestId('wish-play')).toContainText('1 of 3 so far.'); await tap(page, 'farm-back'); await expect(tag).toHaveText('Wishes1 of 3');
 });
 for (const size of NARROW) test(`the longest wishes fit with large text, also where the good name is at its best: ${size.width}x${size.height}`, async ({ page }) => {
-  const run = at('young'); run.reputation = 10; run.wishes = { open: [{ id: 'savings', since: 0, count: 0 }, { id: 'named', since: 0, count: 0 }], done: [], half: false };
+  const run = at('young'); run.reputation = 10; run.wishes = { open: [{ id: 'savings', since: 0, count: 0 }, { id: 'named', since: 0, count: 0 }], done: [], gone: [], half: false };
   await page.setViewportSize(size); await goOn(page, run, { settings: { ...newProfile().settings, large: true } }); await tap(page, 'wishes'); await settled(page); expect(await faults(page)).toEqual([]);
   await expect(page.getByTestId('wish-savings')).toContainText('Thanks: a good word. Your reputation is at its best already.'); await tap(page, 'farm-back');
 });
 // The header has a line more there, for the outlook.
 for (const large of [false, true]) for (const size of NARROW) test(`the wishes lie clear of the header where water is bought, and promise no weather: ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
   await page.setViewportSize(size);
-  await inDry(() => { const run = newGame(5, undefined, 'canterbury'); run.wishes = { open: [{ id: 'noLoan', since: 0, count: 0 }, { id: 'both', since: 0, count: 0 }], done: [], half: false }; return run; })(page, { settings: { ...newProfile().settings, large } }); await settled(page);
+  await inDry(() => { const run = newGame(5, undefined, 'canterbury'); run.wishes = { open: [{ id: 'noLoan', since: 0, count: 0 }, { id: 'both', since: 0, count: 0 }], done: [], gone: [], half: false }; return run; })(page, { settings: { ...newProfile().settings, large } }); await settled(page);
   const box = await page.getByTestId('wishes').boundingBox(), head = await page.locator('.head').boundingBox(), look = await page.getByRole('button', { name: 'Look below' }).boundingBox(); if (box === null || head === null || look === null) throw new Error('It is not on the screen');
   expect([box.y >= head.y + head.height, box.x + box.width + 8 < look.x, Math.min(box.width, box.height) >= 44]).toEqual([true, true, true]); expect(await faults(page)).toEqual([]);
   await tap(page, 'wishes'); await settled(page); expect(await faults(page)).toEqual([]); await expect(page.getByTestId('wish-noLoan')).toContainText('Thanks: reputation up.');
@@ -836,7 +836,7 @@ for (const size of NARROW) test(`the longest name fits wherever it stands, with 
   const run = at('untrained'); if (run.dog !== null) run.dog.called = WIDEST; await goOn(page, run, { settings: { ...newProfile().settings, large: true } }); await settled(page); await tab(page, 'Kennel'); await settled(page); expect(await cut()).toEqual([]); await expect(page.getByTestId('rename')).toHaveText(WIDEST);
   expect((await page.getByTestId('rename').boundingBox())?.height).toBeGreaterThanOrEqual(44);
   await tap(page, 'rename'); await settled(page); expect(await cut()).toEqual([]); expect(await faults(page)).toEqual([]);
-  const field = page.getByTestId('called'), box = await field.boundingBox(); expect(await field.evaluate((one) => parseFloat(getComputedStyle(one).fontSize)), 'or the phone comes nearer').toBeGreaterThanOrEqual(16); expect(await field.evaluate((one: HTMLInputElement) => one.scrollWidth - one.clientWidth)).toBeLessThanOrEqual(0);
+  const field = page.getByTestId('called'), box = await field.boundingBox(); expect(await field.evaluate((one) => parseFloat(getComputedStyle(one).fontSize)), 'or the phone comes nearer').toBeGreaterThanOrEqual(18); expect(await field.evaluate((one) => getComputedStyle(one).fontWeight)).toBe('700'); expect(await field.evaluate((one: HTMLInputElement) => one.scrollWidth - one.clientWidth)).toBeLessThanOrEqual(0);
   // The keyboard takes about half of the page, from below.
   expect((box?.y ?? NaN) + (box?.height ?? NaN)).toBeLessThan(size.height / 2);
 });
