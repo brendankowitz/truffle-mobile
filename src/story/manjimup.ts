@@ -56,7 +56,7 @@ export const FOREST = {
 export const FORECAST = { card: 'Forest: {outlook}. A fire this summer: {odds}.' } as const;
 export const STRIP = {
   label: 'Clear a strip', does: '1 labour and $1,000. If a fire comes, it scorches 3 blocks and not 10, and repairs cost $2,000 and not $8,000',
-  more: 'You mow the edge towards the karri, behind row A, and clear it down to the soil. It lasts for this summer.',
+  more: 'You mow the edge towards the forest, behind row A, and clear it down to the soil. It lasts for this summer.',
   done: 'The strip is clear for this summer.',
 } as const;
 /** The evening of the fire. Nobody jokes here, nobody is blamed, and what is first is that everybody is well. */

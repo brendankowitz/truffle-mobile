@@ -96,9 +96,9 @@ The four new kinds before the camera:
 | Pose | Red-capped parrot | Western grey kangaroo | Quenda | Splendid fairy-wren |
 |---|---|---|---|---|
 | Face | On a low branch, upright: [red cap, lime green cheeks, blue-purple breast](https://www.birdsinbackyards.net/species/Purpureicephalus-spurius) | Standing, forepaws together, ears up, looking past you | On all fours, long pointed face and small round ears towards you | On a stem, tail straight up, all blue with a black band through the eye |
-| Busy | One foot up, with a seed capsule in it, bill in the opening | Bent down on its forepaws, mouth in the grass | Nose in a small round hole, soil behind it | On its stem, with a pink petal in its bill, as the male [shows them to females](https://en.wikipedia.org/wiki/Splendid_fairywren) |
+| Busy | Both feet on the branch, a seed capsule at its bill | Bent down on its forepaws, mouth in the grass | Nose in a small round hole, soil behind it | On its stem, with a pink petal in its bill, as the male [shows them to females](https://en.wikipedia.org/wiki/Splendid_fairywren) |
 | Away | From behind: green back, long tail | From behind: broad back, long thick tail on the ground | From behind: round back, short tail | From behind: blue back, tail up |
-| Away and busy | From behind, head bent to its foot | From behind, bent down, only back and tail | From behind, half in the hole | From behind, the petal just seen beside its head |
+| Away and busy | From behind, the capsule just seen beside its head | From behind, bent down, only back and tail | From behind, half in the hole | From behind, the petal just seen beside its head |
 | Looking up | Flat on the branch, both eyes on you | Bolt upright and stiff, both ears on you | Head out of the hole, soil on its nose, quite still | Low on the stem, tail down |
 
 - **What the four look like** beyond the sources above is from memory. Whoever draws them looks at photographs first.
