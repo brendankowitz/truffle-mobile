@@ -246,7 +246,7 @@ it('says lime, not top-up, of ground that had full dressings since its test', ()
 it('speaks of the training tin only while the Kennel can show the companion', () => {
   const winter = (change: Edit): string => { const state = newGame(3); later(31, (s) => { s.dog = newDog(); s.cash = 50_000; s.signed = 0; s.years = []; each(s, (b) => { b.roots = 80; b.ph = 7.8; }); change(s); })(state); state.firstTruffle = 19; return adviceFor(state).line; };
   const all = (s: GameState): void => { s.hunted = s.blocks.map(({ id }) => id); };
-  const basket = (black: number): GameState['crop'] => ({ black, over: 0, unripe: 0, rival: 0, quality: 1, way: 'rake' });
+  const basket = (black: number): GameState['crop'] => ({ black, small: 0, over: 0, unripe: 0, rival: 0, quality: 1, way: 'rake' });
   // Blocks to search, and no labour to do it with: there is a hunt on the screen, not a lesson.
   expect(winter((s) => { s.labour = 0; })).not.toMatch(/training tin/);
   expect(winter((s) => { all(s); s.crop = basket(1); })).not.toMatch(/training tin/);

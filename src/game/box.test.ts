@@ -19,7 +19,7 @@ function orchard(kg = 0, more: Partial<GameState> = {}, season = 27): Flying {
   if (box === null) throw new Error('no box');
   Object.assign(state, { season, cash: 60_000, labour: 6, years: Array.from({ length: Math.floor(season / 4) + 1 }, (_, year) => ({ year, kg: 0, income: 0, costs: 0, borrowed: 0, repaid: 0, cash: 0 })), seen: ['pigs', 'cabbage', 'neighbour', 'weeks', 'wrong'], lastEvent: season, sky: 'still', market: 1, firstTruffle: 11 }, more);
   for (const block of state.blocks) Object.assign(block, { tree: 'hazel', stock: null, roots: 90, room: 95, unsoured: 90, rival: 0, ph: 7.9, water: 60 });
-  box.kg = kg; if (kg > 0) state.crop = { black: 0, over: 0, unripe: 0, rival: 0, quality: 1, way: 'hire' };
+  box.kg = kg; if (kg > 0) state.crop = { black: 0, small: 0, over: 0, unripe: 0, rival: 0, quality: 1, way: 'hire' };
   return { ...state, box };
 }
 const cashOf = (state: GameState, does: () => void): number => { const { cash } = state; does(); return state.cash - cash; };
@@ -42,14 +42,14 @@ describe('the box', () => {
   });
   it('reckons by the dollar as the market does: the price of a kilogram, and what one costs to wash and carry', () => {
     for (const kg of [0.01, 0.1, 0.3, 4.37]) for (const market of [0.9034, 1.1477]) {
-      const state = orchard(kg, { market, signed: 5 }), box = takesOf(state, true), sale = saleOf({ ...state, crop: { black: kg, over: 0, unripe: 0, rival: 0, quality: 1, way: 'hire' } });
+      const state = orchard(kg, { market, signed: 5 }), box = takesOf(state, true), sale = saleOf({ ...state, crop: { black: kg, small: 0, over: 0, unripe: 0, rival: 0, quality: 1, way: 'hire' } });
       expect([box.money, box.washing]).toEqual([sale.money, sale.freight]);
     }
   });
   it('gives a Lifeline the same share of a box as of the market, to the dollar', () => {
     // A quarter of 1,001.60 is 250.40, and one of the 1,002 that are paid would be 250.50.
     for (const lifeline of ['share', 'coop', 'caravan', null] as const) for (const quality of [1.0016, 0.8713, 1]) {
-      const state = orchard(1, { signed: 1, lifeline }); state.box.grade = quality; const box = takesOf(state, true), sale = saleOf({ ...state, crop: { black: 1, over: 0, unripe: 0, rival: 0, quality, way: 'hire' } });
+      const state = orchard(1, { signed: 1, lifeline }); state.box.grade = quality; const box = takesOf(state, true), sale = saleOf({ ...state, crop: { black: 1, small: 0, over: 0, unripe: 0, rival: 0, quality, way: 'hire' } });
       expect([box.money, box.quarter]).toEqual([sale.money, sale.lost]); if (quality === 1.0016) expect([box.money, box.quarter]).toEqual([lifeline === 'coop' ? 901 : 1_002, lifeline === 'share' ? 250 : 0]);
     }
     const sold = orchard(1, { signed: 1 }); Object.assign(sold.box, { tenth: true, grade: 1.0046 }); expect(takesOf(sold, true)).toMatchObject({ money: 1_005, tenth: 100 });
@@ -176,7 +176,7 @@ describe('its three events', () => {
   });
   it('the scales cost a labour, and do the good name good', () => { const state = answered('labrador', 0); expect([state.labour, state.cash]).toEqual([5, 60_000]); expect(state.reputation).toBeGreaterThan(orchard().reputation); });
   it('a tenth is paid for at once, taken of every flight before the flight itself, and all of it still counts', () => {
-    const state = answered('ten', 0); expect([state.cash, state.box.tenth]).toEqual([60_000 + STORY.tenth, true]); state.crop = { black: 0, over: 0, unripe: 0, rival: 0, quality: 1, way: 'hire' }; state.box.kg = 5; state.box.asks = true; state.phase = 'box';
+    const state = answered('ten', 0); expect([state.cash, state.box.tenth]).toEqual([60_000 + STORY.tenth, true]); state.crop = { black: 0, small: 0, over: 0, unripe: 0, rival: 0, quality: 1, way: 'hire' }; state.box.kg = 5; state.box.asks = true; state.phase = 'box';
     const { money, tenth, arrives } = takesOf(state, true); expect(tenth).toBe(Math.round(money / 10)); expect(cashOf(state, () => { apply(state, { type: 'fly', now: true }); })).toBe(arrives); expect(flownBy(state)).toBe(5);
     expect(answered('ten', 1).box.tenth).toBe(false); expect(takesOf(state, false, 5).tenth).toBe(0);
   });

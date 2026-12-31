@@ -79,7 +79,7 @@ describe('the words for the events', () => {
   it('name what it costs to be found out, and promise nothing for the truffle', () => {
     for (let rng = 0; rng < 200; rng += 1) {
       const state = orchard(true), before = state.cash;
-      state.crop = { black: 4, over: 0, unripe: 0, rival: 2, quality: 1, way: 'hire' };
+      state.crop = { black: 4, small: 0, over: 0, unripe: 0, rival: 2, quality: 1, way: 'hire' };
       begin(state, 'wrong');
       state.rng = rng;
       apply(state, { type: 'answer', choice: 2 });
@@ -105,7 +105,7 @@ describe('the words on the cards', () => {
   });
   it.each(Object.keys(PLACES) as (keyof typeof PLACES)[])('say of the chef at %s what a sale then brings, and for whom', (place) => {
     const sold = (chef: boolean, signed: number): number => {
-      const state = { ...newGame(1, undefined, place), signed, crop: { black: 1_000, over: 0, unripe: 0, rival: 0, quality: 1, way: 'hire' as const } }; if (chef) CARDS.chef.play(state);
+      const state = { ...newGame(1, undefined, place), signed, crop: { black: 1_000, small: 0, over: 0, unripe: 0, rival: 0, quality: 1, way: 'hire' as const } }; if (chef) CARDS.chef.play(state);
       if (state.box === null) return saleOf(state).money;
       state.box.kg = 1_000; return takesOf(state, true).money;
     };

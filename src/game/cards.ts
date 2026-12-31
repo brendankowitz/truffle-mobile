@@ -43,7 +43,7 @@ export const CARDS = {
   spores: { when: (s) => planted(s), play: (s) => { for (const block of s.blocks) block.mating += Math.sign(50 - block.mating) * Math.min(4, Math.abs(50 - block.mating)); } },
   school: { when: planted, play: (s) => { s.reputation = Math.min(10, s.reputation + 1); s.perks.labour -= 1; } },
   paper: { when: (s) => fruiting(s), play: (s) => { s.perks.tours = 4; } },
-  butter: { when: fruiting, play: (s) => { book(s, 'Truffle butter', 120 + 25 * Math.round(s.reputation)); } },
+  butter: { when: fruiting, play: (s) => { book(s, 'A stall in town', 120 + 25 * Math.round(s.reputation)); } },
   chef: { when: (s) => fruiting(s) || yearOf(s.season) >= 4, play: (s) => { s.perks.chef = true; } },
   holiday: { when: (s) => s.loan > 0, play: (s) => { s.perks.noInterest = true; } },
   grant: { when: (s) => s.season < 8 && known(s), play: (s) => { book(s, 'The Long Furrow Fund', 1_500); s.perks.labour -= 2; } },

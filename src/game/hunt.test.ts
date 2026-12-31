@@ -293,7 +293,7 @@ describe('what came of a morning', () => {
   it('is the mean worth of the grades, extra above first and pieces far below', () => {
     const of = hunt();
     of.grades.push('extra', 'first', 'second', 'pieces');
-    expect(resultOf(of)).toEqual({ found: 4, of: 4, quality: (1.2 + 1 + 0.75 + 0.45) / 4, extra: true });
+    expect(resultOf(of)).toEqual({ found: 4, of: 4, quality: (1.2 + 1 + 0.75 + 0.45) / 4, extra: true, small: 0.5 });
   });
 });
 

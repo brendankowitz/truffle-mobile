@@ -27,7 +27,7 @@ const readRun = (save: object): GameState | null => openRun(parseProfile(JSON.st
 /** Until version 10 a companion was only called by what it is. */
 const named = (run: { dog?: GameState['dog'] }): object => (run.dog == null ? {} : { dog: { ...run.dog, called: 'Mudge' } });
 /** Until version 12 nothing was flown out and nothing had burnt. */
-const unburnt = (run: { blocks: readonly object[] }): object => ({ ...run, box: null, danger: null, blocks: run.blocks.map((one) => ({ ...one, barren: 0 })) });
+const unburnt = (run: { blocks: readonly object[]; crop?: object | null }): object => ({ ...run, ...(run.crop == null ? {} : { crop: { small: 0, ...run.crop } }), box: null, danger: null, blocks: run.blocks.map((one) => ({ ...one, barren: 0 })) });
 const NO_STORIES = { lastEvent: null, later: [], takings: 0 } as const;
 
 const year = (n: number): GameState['years'][number] => ({ year: n, kg: 0, income: 0, costs: 0, borrowed: 0, repaid: 0, cash: 0 });
@@ -36,7 +36,7 @@ const block = (state: GameState, id: number, more: object): void => { Object.ass
 
 /** The second winter, with a block that was searched in the first. */
 const searched = (state: GameState, last: object, more: object = {}): void => { state.season = 7; state.years.push(year(1)); block(state, 0, { tree: 'hazel', stock: 'diy', planted: 0, last: { at: 3, kg: 0, way: 'rake', ...last }, ...more }); };
-const CROP = { black: 1, over: 0, unripe: 0, rival: 0, quality: 1, way: 'hire' } as const;
+const CROP = { black: 1, small: 0, over: 0, unripe: 0, rival: 0, quality: 1, way: 'hire' } as const;
 /** Each leaves every field sound by itself, and a run that cannot be gone on with. */
 const DAMAGE: Readonly<Record<string, (state: GameState) => void>> = {
   '19 blocks': (s) => { s.blocks.pop(); },
@@ -96,10 +96,10 @@ function rich(taken = false): GameState {
   const state = newGame(5), reading = { value: 7, at: 0 }, range = { lo: 1, hi: 2, at: 0 };
   Object.assign(state, {
     season: 7, years: [0, 1].map((year) => ({ ...state.years[0], year })), hunted: [0], phase: 'event', event: { ...event }, seen: ['pigs'], cards: ['honey'], dealt: ['sleep'], tale: ['storm'], news: [{ what: 'Upkeep', amount: -700 }], storm: 14, start: 0, ferris: 0, firstTruffle: 0, lifeline: 'coop', ending: 'short',
-    dog: { name: 'mudge', called: 'Rex', schooling: 1, bond: 3, lessons: 0, played: false }, crop: { black: 1, over: 0, unripe: 0, rival: 0, quality: 1, way: 'hire' },
+    dog: { name: 'mudge', called: 'Rex', schooling: 1, bond: 3, lessons: 0, played: false }, crop: { black: 1, small: 0.4, over: 0, unripe: 0, rival: 0, quality: 1, way: 'hire' },
   });
   state.perks.forecast = 'dry';
-  Object.assign(state.farm, { places: [{ what: 'hives', since: 4 }, { what: 'sheep', since: 5 }], boxes: 2, frames: taken ? null : Array.from({ length: 8 }, (_, frame) => frame < 5), taken: taken ? { ripe: 3, open: 0 } : null, jars: 4 });
+  Object.assign(state.farm, { places: [{ what: 'hives', since: 4 }, { what: 'sheep', since: 5 }], boxes: 2, frames: taken ? null : Array.from({ length: 8 }, (_, frame) => frame < 5), taken: taken ? { ripe: 3, open: 0 } : null, jars: 4, batch: { what: 'cheese', ready: 10 } });
   block(state, 0, { tree: 'hazel', stock: 'certified', planted: 0, last: { at: 3, kg: 0.4, way: 'hire' }, known: { ph: { ...reading, added: 0.3 }, water: reading, roots: range, rival: range, mating: reading }, notes: [{ at: 0, kind: 'planted', value: 6 }] });
   return state;
 }
@@ -173,7 +173,7 @@ describe('the version of a save', () => {
   // Written by the release that knew only Mudge.
   const old = JSON.parse(save1) as Omit<Profile, 'version'> & { version: number; run: GameState };
   /** What each save before version 4 is read as, with this run. */
-  const read = (save: typeof old, run: object | null): object => { const { run: before, ...rest } = save; expect(before).toBeTypeOf('object'); return { ...rest, version: 13, painted: false, daily: null, island: NOWHERE, stars: {}, photos: {}, place: 'gisborne', runs: run === null ? {} : { gisborne: { wild: NO_VISITS(), farm: NO_FARM(), ...NO_STORIES, wishes: NO_WISHES(), ...unburnt(run as GameState), ...named(run), place: 'gisborne', water: null } }, feats: { gisborne: { bestKg: rest.bestKg, wins: rest.wins } } }; };
+  const read = (save: typeof old, run: object | null): object => { const { run: before, ...rest } = save; expect(before).toBeTypeOf('object'); return { ...rest, version: 14, painted: false, daily: null, island: NOWHERE, stars: {}, photos: {}, place: 'gisborne', runs: run === null ? {} : { gisborne: { wild: NO_VISITS(), farm: NO_FARM(), ...NO_STORIES, wishes: NO_WISHES(), ...unburnt(run as GameState), ...named(run), place: 'gisborne', water: null } }, feats: { gisborne: { bestKg: rest.bestKg, wins: rest.wins } } }; };
 
   it('takes over a version 1 save unchanged, but for the borrowing and the harm of sour ground that it did not keep', () => {
     expect(old.version).toBe(1);
@@ -252,7 +252,7 @@ describe('the version of a save', () => {
     const market = (state: GameState): void => { Object.assign(state, { phase: 'market' as Phase, event: null }); };
 
     it.each([['when it is told', () => undefined], ['at the market after it', market]])('takes out of the basket what was found out, %s', (_, change) => {
-      expect(passed('caught', change)?.crop).toEqual({ black: 3.9, over: 0.2, unripe: 0, rival: 0, quality: 1, way: 'hire' });
+      expect(passed('caught', change)?.crop).toEqual({ black: 3.9, small: 0, over: 0.2, unripe: 0, rival: 0, quality: 1, way: 'hire' });
     });
     it.each([['when it is told', () => undefined], ['at the market after it', market]])('leaves in it what nobody noticed, %s', (_, change) => {
       expect(passed('away', change)?.crop?.black).toBe(5.3);
@@ -270,7 +270,7 @@ describe('the version of a save', () => {
     // Written by that release: one orchard before a harvest and at each step of it.
     const { runs, ...rest } = JSON.parse(save2) as Omit<Profile, 'version' | 'runs'> & { version: number; runs: Readonly<Record<'before' | 'hunt' | 'wrong' | 'market' | 'sold', GameState & { harvested?: boolean }>> };
     const taken = (run: object): GameState => { const { profile, writable } = parseProfile(JSON.stringify({ ...rest, run })); const read = openRun(profile); if (read === null || !writable) throw new Error('dropped'); expect(profile.note).toBe('Lime first.'); return read; };
-    const now = ({ harvested, ...run }: GameState & { harvested?: boolean }, more: object): object => { expect(harvested).toBeTypeOf('boolean'); return { ...run, wild: NO_VISITS(), farm: NO_FARM(), ...NO_STORIES, wishes: NO_WISHES(), ...named(run), lastEvent: run.event === null ? null : run.season, place: 'gisborne', ...unburnt({ blocks: run.blocks.map((block) => ({ ...block, last: null })) }), water: null, ...more }; };
+    const now = ({ harvested, ...run }: GameState & { harvested?: boolean }, more: object): object => { expect(harvested).toBeTypeOf('boolean'); return { ...run, wild: NO_VISITS(), farm: NO_FARM(), ...NO_STORIES, wishes: NO_WISHES(), ...named(run), lastEvent: run.event === null ? null : run.season, place: 'gisborne', ...unburnt({ crop: run.crop, blocks: run.blocks.map((block) => ({ ...block, last: null })) }), water: null, ...more }; };
     const every = runs.before.blocks.map(({ id }) => id);
 
     it('goes on with a winter in which nobody has looked yet', () => { expect(taken(runs.before)).toStrictEqual(now(runs.before, { hunted: [], sold: false })); });
@@ -399,7 +399,7 @@ describe('the version of a save', () => {
       apply(state, command);
       if (state.phase === 'over') return;
       const text = JSON.stringify(withRun(profile, state));
-      expect(JSON.parse(text)).toHaveProperty('version', 13);
+      expect(JSON.parse(text)).toHaveProperty('version', 14);
       expect(openRun(parseProfile(text).profile)).toStrictEqual(state);
       saves += 1;
     }, first);
@@ -420,7 +420,7 @@ describe('the version of a save', () => {
     const before = structuredClone(state);
     for (const version of [2, 3]) expect(runOf(version, state)).toEqual(state);
     for (const version of [4, 5, 6, 7, 8]) expect(runOf(version, state)).toStrictEqual(state);
-    expect(runOf(9, state)).toBe(state);
+    expect(runOf(9, state)).toStrictEqual(state); expect(runOf(14, state)).toBe(state);
     expect(state).toEqual(before);
     for (const version of [1, 0, 1.5, '2', null, undefined]) expect((runOf(version, state) as GameState).blocks[0]?.unsoured).toBeLessThan(85);
   });
@@ -445,7 +445,7 @@ describe('the version of a save', () => {
     }
   });
   it('leaves a save of a later version alone', () => {
-    expect(parseProfile(JSON.stringify({ ...kept, version: 14 }))).toStrictEqual({ writable: false, profile: newProfile() });
+    expect(parseProfile(JSON.stringify({ ...kept, version: 15 }))).toStrictEqual({ writable: false, profile: newProfile() });
   });
 });
 
@@ -495,11 +495,18 @@ describe('the sign at the gates', () => {
 it.each([11, 12, 13])('goes on with an evening on the island and with a run beside it, from a save of version %i', (version) => {
   const run = newGame(3), { box, danger, ...older } = run, island = { evening: newEvening(3), best: 8, evenings: 2 }; expect([box, danger]).toEqual([null, null]);
   const saved = version >= 12 ? run : { ...older, blocks: run.blocks.map(({ barren, ...one }) => { expect(barren).toBe(0); return one; }) };
-  const { profile, writable } = parseProfile(JSON.stringify({ ...newProfile(), version, island, runs: { gisborne: saved } })); expect([writable, profile.version]).toEqual([true, 13]); expect(profile.island).toStrictEqual(island); expect(openRun(profile)).toStrictEqual(run);
+  const { profile, writable } = parseProfile(JSON.stringify({ ...newProfile(), version, island, runs: { gisborne: saved } })); expect([writable, profile.version]).toEqual([true, 14]); expect(profile.island).toStrictEqual(island); expect(openRun(profile)).toStrictEqual(run);
 });
 it('opens the island by the same rule as an orchard, also for an older save, and changes nothing else in it', () => {
   const won = { bestKg: 40, wins: 1 }, two = { gisborne: won, plenty: won }, dry = { ...newGame(5, undefined, 'canterbury'), won: true };
   expect(isOpen(newProfile(), AWAY)).toBe(false); expect(isOpen({ ...newProfile(), feats: { ...two, canterbury: { bestKg: 12, wins: 0 } } }, AWAY)).toBe(false); expect(isOpen({ ...newProfile(), feats: { canterbury: won } }, AWAY)).toBe(true); expect(isOpen(withRun({ ...newProfile(), place: 'canterbury' }, dry), AWAY)).toBe(true);
   const before = { ...newProfile(), island: undefined, version: 10, feats: { ...two, canterbury: won }, runs: { canterbury: dry }, orchards: 4, stars: {} } as unknown as Profile, read = parseProfile(JSON.stringify(before));
   expect(read.writable).toBe(true); expect(isOpen(read.profile, AWAY)).toBe(true); expect(read.profile.island).toEqual(NOWHERE); expect([read.profile.feats, read.profile.orchards, read.profile.runs.canterbury]).toEqual([before.feats, 4, dry]);
+});
+it.each([12, 13])('takes over a run of version %i, whose basket has nothing counted as small, with an empty kitchen, at every place', (version) => {
+  for (const [place, laden] of [...PLACE_IDS.map((one) => [one, false] as const), ['gisborne', true], ['plenty', true]] as const) {
+    const run = newGame(5, undefined, place); if (laden) Object.assign(run, { season: 7, years: [0, 1].map((year) => ({ ...run.years[0], year })), crop: { black: 3, small: 0, over: 0.2, unripe: 0, rival: 0, quality: 1, way: 'hire' } });
+    const { batch, ...farm } = run.farm, { small, ...crop } = run.crop ?? { small: 0 }; expect([batch, small]).toEqual([null, 0]);
+    const { profile, writable } = parseProfile(JSON.stringify({ ...newProfile(), version, place, runs: { [place]: { ...run, farm, crop: run.crop === null ? null : crop } } })); expect(writable).toBe(true); expect(openRun(profile)).toStrictEqual(run);
+  }
 });
