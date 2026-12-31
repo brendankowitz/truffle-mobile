@@ -852,7 +852,9 @@ for (const large of [false, true]) for (const size of NARROW) for (const [has, s
 });
 for (const large of [false, true]) for (const size of NARROW) for (const loan of [60_000, 168_450]) for (const place of PLACE_IDS) test(`no value breaks on the last page, with a loan of ${loan}: ${place}, ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
   await page.setViewportSize(size); const run = { ...newGame(5, undefined, place), phase: 'over', ending: 'short', loan, bestKg: 34.6 } satisfies GameState; run.years = run.years.map((year) => ({ ...year, kg: 1_034.6 }));
-  await goOn(page, run, { settings: { ...newProfile().settings, large } }); await expect(page.locator('.sheet dl dd').last()).toHaveText(loan === 60_000 ? '$60,000' : '$168,450'); expect(await split(page)).toEqual([]);
+  // Where truffle is flown out, the page tells of that alone.
+  if (run.box !== null) run.box.winters.push({ year: 0, soft: 0, flown: 1_034.6, home: 0, lost: 0, beside: 0, flights: 4, money: 0 });
+  await goOn(page, run, { settings: { ...newProfile().settings, large } }); await expect(page.locator('.sheet dl dd')).toHaveText([run.box === null ? '34.6 kg' : '1035 kg', '1035 kg', loan === 60_000 ? '$60,000' : '$168,450']); expect(await split(page)).toEqual([]);
 });
 for (const size of NARROW) test(`the longest name fits wherever it stands, with large text: ${size.width}x${size.height}`, async ({ page }) => {
   await page.setViewportSize(size);

@@ -115,7 +115,7 @@ function Advice({ game, state, covered, saidRef, passing }: { readonly game: Gam
 }
 
 function End({ game, state }: { readonly game: Game; readonly state: GameState }): ReactElement {
-  const { asked, ask } = useSure<string>(), wasted = state.labour >= HUNT_LABOUR && state.blocks.some((block) => canHunt(state, block)), unsold = laden(state.crop);
+  const { asked, ask } = useSure<string>(), wasted = state.labour >= HUNT_LABOUR && state.blocks.some((block) => canHunt(state, block)), unsold = laden(state);
   // The question is what it asks and what had happened by then, so that after a hunt or a sale it is asked afresh.
   const question = `${state.season} ${unsold ? 'sell' : 'leave'} ${state.hunted.length}`, sure = asked === question;
   return (

@@ -1,10 +1,11 @@
-/** The screens of an orchard that flies its truffle out and stands beside a forest, with the gate and the words that the published game does not have yet. */
+/** The screens of an orchard that flies its truffle out and stands beside a forest. */
 import '@testing-library/jest-dom/vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { fill, flownBy, keptOf, takesOf } from '@game/box';
-import { yearOf } from '@game/content';
+import { PLACES, yearOf } from '@game/content';
 import { cropOf } from '@game/ground';
+import { newGame } from '@game/newGame';
 import type { GameState } from '@game/state';
 import { apply, canHunt } from '@game/step';
 import { KEY } from '@progress/profile';
@@ -18,8 +19,6 @@ import { dollars, filled, huntWhen, kilos, onBox, starSoFar } from '../words';
 import { AfterWinter, scorchedWords } from './Flown';
 
 vi.mock('@render/Stage', async () => ({ Stage: (await import('../drive.testkit')).StageStub }));
-vi.mock('../../story/apart', async () => ({ SOUTH: { ...await import('../../story/manjimup'), FLOWN: (await import('../../story/flown')).FLOWN } }));
-vi.mock('@game/content', async (original) => { const all = await original<object & { PLACES: object }>(); return { ...all, PLACE_IDS: Object.keys(all.PLACES) }; });
 let clock = 0;
 beforeEach(() => { stubMedia(); clock = 1000; vi.spyOn(performance, 'now').mockImplementation(() => clock); });
 afterEach(() => { vi.restoreAllMocks(); });
@@ -66,6 +65,18 @@ it('says why a box went by itself, and whether it flew', async () => {
   const gone = state.box?.gone; expect(gone?.why).not.toBe('sent');
   const told = screen.getByTestId('gone'); expect(told).toHaveTextContent(gone?.why === 'goal' ? WORDS.BOX.alone.goal : WORDS.BOX.alone[gone?.why as 'labour']); expect(told).toHaveTextContent(gone?.flew === true ? 'have flown' : 'not worth a flight');
 });
+const waiting = (s: GameState): boolean => s.phase === 'work' && s.season % 4 === 3 && (s.box?.kg ?? 0) > 0 && s.labour > 1 && s.blocks.some((block) => canHunt(s, block));
+it('can end the harvest wherever something waits in the box, also where nothing lies beside it', async () => {
+  const { game, state } = await at(south((s) => waiting(s) && s.crop !== null && s.crop.over + s.crop.unripe + s.crop.rival === 0)), kennel = (): void => { fireEvent.click(screen.getByRole('button', { name: /^Kennel/ })); wait(); };
+  kennel(); expect(screen.getByTestId('market')).toHaveTextContent(FLOWN.end.name); act(() => { game.look('rake'); }); expect(screen.getByTestId('market')).toBeVisible();
+  // The labour can go elsewhere, and then the box still waits.
+  Object.assign(state, { labour: 1 }); act(() => { game.do({ type: 'work', what: 'offFarm' }); }); kennel(); expect(state.labour).toBe(0); expect(state.box?.kg).toBeGreaterThan(0); expect(screen.getByRole('main')).toHaveTextContent(FLOWN.end.hint); expect(screen.getByTestId('end')).toBeVisible();
+  tap('end'); expect(screen.getByTestId('end')).toHaveTextContent('Sell and end?'); tap('market'); tap('sell'); expect(state.box?.kg).toBe(0); expect(screen.queryByTestId('market')).toBeNull();
+});
+it('says of a harvest that is ended by hand that it is over, and not that the winter is', async () => {
+  const { game, state } = await at(south(waiting)); act(() => { game.weigh(true); }); wait(); tap('sell');
+  expect([state.phase, state.season % 4, state.labour > 0, state.box?.gone?.why]).toEqual(['work', 3, true, 'ended']); expect(screen.getByTestId('gone')).toHaveTextContent('The harvest is over.'); expect(sheet()).not.toHaveTextContent('winter is over');
+});
 it.each([['the box that has flown', 'gone', (s: GameState): boolean => s.phase === 'box' && flights(s) === 0, 'send'], ['the strip', 'strip', (s: GameState): boolean => s.phase === 'work' && s.danger?.outlook === 2 && !s.danger.ready && s.season % 4 === 0, 'job-strip']] as const)('leaves nothing covered in the next orchard when another window saves over %s', async (_, shown, wanted, press) => {
   const kept = store({ run: south(wanted) }), game = new Game(kept); render(<App game={game} />); fireEvent.click(await screen.findByTestId('continue')); wait(); tap(press); expect(screen.getByTestId(shown)).toBeVisible();
   kept.text = store({ run: reach((s) => s.phase === 'work' && s.season === 12) }).text; act(() => { window.dispatchEvent(new StorageEvent('storage', { key: KEY })); }); expect([game.screen, game.boxGone, game.strip]).toEqual(['title', false, false]); wait();
@@ -109,11 +120,24 @@ function idle(run: GameState, kg: number, clear = false): GameState {
   if (clear) { run.cash = 9_000; run.labour = 6; apply(run, { type: 'job', job: 'clear', blocks: run.blocks.filter(({ tree }) => tree !== null).map(({ id }) => id) }); }
   expect([run.phase, run.season % 4, run.hunted.length]).toEqual(['work', 3, 0]); apply(run, { type: 'end' }); expect(run.phase).toBe('evening'); return run;
 }
+const before = { gisborne: { bestKg: 21, wins: 1 }, plenty: { bestKg: 30, wins: 1 }, canterbury: { bestKg: 40, wins: 1 } };
+it('says on the card of the place what flew in the best winter, and reads that star from it', async () => {
+  const { full } = PLACES.manjimup.stars;
+  for (const kg of [full, full - 0.1]) {
+    const game = new Game(store({ place: 'manjimup', feats: { ...before, manjimup: { bestKg: kg, wins: 1 } } })); render(<App game={game} />); const card = await screen.findByTestId('place-manjimup');
+    expect(card).toHaveTextContent(`Best winter, flown, ${kilos(kg)} kg. 1 win`); expect(screen.getByTestId('place-gisborne')).toHaveTextContent('Best winter 21 kg'); expect(game.profile.stars.manjimup).toEqual(kg === full ? ['full'] : undefined); cleanup();
+  }
+});
 const autumn = (s: GameState): boolean => s.phase === 'work' && s.season === 22 && s.signed === 0, fined = ({ news }: GameState): number => -(news.find(({ what }) => what === 'Short on the contract')?.amount ?? 0);
 it.each([['with fruit in the ground', 5, false, 'unharvested'], ['with nothing to dig', 5, true, 'barren'], ['and nothing promised', 0, false, null]] as const)('says after a winter without a morning that nothing flew, and what the promise cost, %s', async (_, kg, clear, tale) => {
   const { state } = await at(idle(south(autumn), kg, clear)), fine = fined(state); expect(state.box?.winters.at(-1)?.year).not.toBe(yearOf(state.season)); expect(state.tale.filter((id) => id === 'unharvested' || id === 'barren')).toEqual(tale === null ? [] : [tale]);
   expect(screen.getByTestId('winter')).toHaveTextContent(WORDS.AFTER.flights.none); expect(screen.getByTestId('winter')).not.toHaveTextContent('Dug'); expect(fine > 0).toBe(kg > 0);
   if (fine > 0) expect(screen.getByTestId('broken')).toHaveTextContent(filled(FLOWN.end.broken, { fine: dollars(fine) })); else expect(screen.queryByTestId('broken')).toBeNull();
+});
+it('says nothing of flights after a winter that had no fruit, unless a promise was broken in it', async () => {
+  const early = (s: GameState): boolean => s.phase === 'work' && s.season === 2; for (const kg of [0, 5]) {
+    const { state } = await at(idle(south(early), kg)); expect(state.ferris).toBeNull(); if (kg === 0) expect(screen.queryByTestId('winter')).toBeNull(); else { expect(screen.getByTestId('winter')).toHaveTextContent(WORDS.AFTER.flights.none); expect(screen.getByTestId('broken')).toBeVisible(); } cleanup();
+  }
 });
 it('says nothing of flights on the evening of another season, nor where nothing is flown', async () => {
   await at(south((s) => s.phase === 'evening' && s.season === 22)); expect(screen.queryByTestId('winter')).toBeNull(); cleanup();
@@ -123,11 +147,12 @@ it('tells on every evening of a winter how often something flew, and the fine to
   const met = new Set<string>();
   for (let seed = 1; seed <= 12; seed += 1) for (const state of orchard(seed, 'manjimup')) {
     if (state.phase !== 'evening' || state.season % 4 !== 3) continue;
-    render(<AfterWinter state={state} />); const own = state.box?.winters.find(({ year }) => year === yearOf(state.season)), flew = own?.flights ?? 0, fine = fined(state), { none, one, more } = WORDS.AFTER.flights;
+    render(<AfterWinter state={state} />); if (state.ferris === null && fined(state) === 0) { expect(screen.queryByTestId('winter')).toBeNull(); expect(state.box?.winters.at(-1)?.year).not.toBe(yearOf(state.season)); met.add('no fruit'); cleanup(); continue; }
+    const own = state.box?.winters.find(({ year }) => year === yearOf(state.season)), flew = own?.flights ?? 0, fine = fined(state), { none, one, more } = WORDS.AFTER.flights;
     expect(screen.getByTestId('winter')).toHaveTextContent(filled(flew === 0 ? none : flew === 1 ? one : more, { count: flew, money: dollars(own?.money ?? 0) }));
     expect(screen.queryByTestId('broken')?.textContent ?? '').toBe(fine > 0 ? filled(FLOWN.end.broken, { fine: dollars(fine) }) : ''); met.add(`${own === undefined ? 'no morning' : flew === 0 ? 'no flight' : 'flown'}${fine > 0 ? ', fined' : ''}`); cleanup();
   }
-  expect([...met].sort()).toEqual(expect.arrayContaining(['flown', 'flown, fined', 'no flight', 'no morning']));
+  expect([...met].sort()).toEqual(expect.arrayContaining(['flown', 'flown, fined', 'no flight', 'no fruit']));
 });
 it('names the wrong truffle among what is sold beside the box, before and after', async () => {
   const run = south((s) => s.phase === 'work' && s.season % 4 === 3 && s.crop !== null && s.box !== null); Object.assign(run.crop ?? {}, { over: 0, unripe: 0, rival: 1.2 });
@@ -176,6 +201,10 @@ it('speaks of the box and of what flew, not of a basket', async () => {
   Object.assign(run.box?.winters[0] ?? {}, { flown: 7.3 }); expect(starSoFar(run, 'full')).toBe('Best winter so far, flown, 7.3 kg'); Object.assign(run.box?.winters[0] ?? {}, { flown: 0 }); expect(starSoFar(run, 'full')).toBe('Nothing flown yet');
   const early = south((s) => s.phase === 'work' && s.season % 4 === 3 && s.labour > 1 && s.blocks.some((block) => canHunt(s, block) && cropOf(s, block).black > 0.2)), block = early.blocks.find((one) => canHunt(early, one) && cropOf(early, one).black > 0.2)?.id ?? 0; early.firstTruffle = null;
   const { game } = await at(early); act(() => { game.do({ type: 'harvest', way: 'rake', block }); }); expect(screen.getByTestId('first')).toHaveTextContent('Put it in the box');
+});
+it('says in the letter what is in hand and what of it is borrowed, as the books have it', async () => {
+  const run = newGame(5, undefined, 'manjimup'); expect(WORDS.START).toContain(`${dollars(run.cash)} in hand`); expect(WORDS.START).toContain(`${dollars(run.loan)} is borrowed`);
+  const { game } = await at(run); act(() => { game.letter = true; game.sound('tap'); game.write('x'); }); expect(screen.getByTestId('letter').closest('section, dialog, [role=dialog]')).toHaveTextContent(WORDS.START);
 });
 it('tells of a week in the box as the box has it, also where a tenth hangs on the rounding', async () => {
   const later = south(asked); if (later.box !== null) Object.assign(later.box, { kg: 1.06, was: 0 }); fill(later, 0, 0.8, 0); expect(later.box).toMatchObject({ was: 1.06, kg: 0.85 }); expect(onBox(1.06 * 0.8)).not.toBe(onBox(0.85));

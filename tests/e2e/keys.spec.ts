@@ -149,4 +149,6 @@ test('an offer for water is put together by keys: Tab goes from one choice to th
   await press(page, 'ArrowRight', 'ArrowRight'); await expect(page.getByTestId('lots-3')).toBeFocused(); await expect(page.getByTestId('lots-3')).toHaveAttribute('aria-checked', 'true');
   await press(page, 'Tab'); await expect(page.getByTestId('offer-1')).toBeFocused(); await press(page, 'ArrowRight'); await expect(page.getByTestId('offer-2')).toHaveAttribute('aria-checked', 'true');
   await expect(page.getByTestId('bid')).toContainText('15 blocks'); await press(page, 'Tab'); await expect(page.getByTestId('pond')).toBeFocused(); await press(page, 'Shift+Tab'); await expect(page.getByTestId('offer-2')).toBeFocused();
+  // The button goes once the offer is made, and the answer takes its place.
+  await page.getByTestId('bid').focus(); await awake(page); await press(page, 'Enter'); await expect(page.getByTestId('answer')).toBeVisible(); await expect(page.getByTestId('bid')).toHaveCount(0); await expect(back).toBeFocused();
 });

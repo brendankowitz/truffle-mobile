@@ -20,7 +20,8 @@ it('has the song of a place that has one, and else that of Gisborne', () => {
   list('sound/music-title.mp3?v=1'); expect([songOf('gisborne'), songOf('plenty')]).toEqual(['title', 'title']);
   list('sound/music-title.mp3?v=1 sound/music-plenty.mp3?v=1'); expect([songOf('gisborne'), songOf('plenty')]).toEqual(['title', 'plenty']); expect(songOf('canterbury')).toBe('title');
   list('sound/music-title.mp3?v=1 sound/music-plenty.mp3?v=1 sound/music-canterbury.mp3?v=1'); expect([songOf('plenty'), songOf('canterbury')]).toEqual(['plenty', 'canterbury']);
-  expect(songOf('cabbage')).toBe('title'); list('sound/voice-cabbage.mp3?v=1 sound/music-cabbage.mp3?v=1'); expect(songOf('cabbage')).toBe('cabbage');
+  expect(songOf('manjimup')).toBe('title'); list('sound/music-title.mp3?v=1 sound/music-manjimup.mp3?v=1'); expect(songOf('manjimup')).toBe('manjimup');
+  list('sound/music-title.mp3?v=1'); expect(songOf('cabbage')).toBe('title'); list('sound/voice-cabbage.mp3?v=1 sound/music-cabbage.mp3?v=1'); expect(songOf('cabbage')).toBe('cabbage');
 });
 it('finds a place for every file in the folder, and room on a phone for those of a new player and for those of each place', () => {
   const files = existsSync('public/sound') ? readdirSync('public/sound').filter((name) => name !== 'LICENSE.txt') : [];

@@ -13,35 +13,14 @@ const sounds = (): Record<string, string> => Object.fromEntries((existsSync(SOUN
 /** Tells the page which of them there are. */
 const listSounds = (): Plugin => ({ name: 'list-sounds', transformIndexHtml: () => [{ tag: 'meta', attrs: { name: 'sounds', content: Object.keys(sounds()).join(' ') }, injectTo: 'head' }] });
 
-/** The places whose gate does not stand open from the first, and those that nobody can come to yet. A test holds this to the places there are. */
+/** The places whose gate does not stand open from the first. A test holds this to the places there are. */
 export const LATER: readonly string[] = ['plenty', 'canterbury', 'manjimup'];
 /** What else is listed apart: the island, and the wild animals, whose pictures come with the first of them. */
 const APART: readonly string[] = [...LATER, 'cabbage', 'wild'];
-/** Of the wild ones, those that only the island has. */
-const ISLANDS = /^wild-(?:puffin-|back-cabbage$)/;
-/** Which of them a picture belongs to, if any. */
-function placeOf(name: string): string | undefined { const place = ISLANDS.test(name) ? 'cabbage' : /^[a-z]+(?=-)/.exec(name)?.[0]; return place !== undefined && APART.includes(place) ? place : undefined; }
-/** What the names of pictures begin with that wait for a place nobody can come to yet. `src/render/urls.ts` leaves the files out, and a test holds the two together. */
-export const UNOPENED: readonly string[] = ['manjimup', 'face-sterling', 'icon-send', 'icon-fill', 'icon-mow', 'icon-forest', 'wild-parrot', 'wild-wren', 'wild-kangaroo', 'wild-quenda', 'wild-back-manjimup'];
-/** The page knows a picture by its frame too, so those go as well. */
-const leaveOut = (): Plugin => ({ name: 'leave-out', enforce: 'pre', transform: (code, id) => {
-  if (process.env['ORCHARDS'] === 'all' || !id.endsWith('design/art/frames.json')) return null;
-  return JSON.stringify(Object.fromEntries(Object.entries(JSON.parse(code) as Record<string, unknown>).filter(([name]) => !UNOPENED.some((begins) => name === begins || name.startsWith(`${begins}-`)))));
-} });
-/** For trying a place out before it opens: `ORCHARDS=all npm run dev`. It changes the list of places, their words, and which pictures are left out, in the source on its way into the page, so that nothing of it is in the game itself. */
-const openAll = (): Plugin => ({ name: 'open-all', enforce: 'pre', transform: (code, id) => {
-  if (process.env['ORCHARDS'] !== 'all') return null;
-  if (id.endsWith('src/story/apart.ts')) return "import { FLOWN } from './flown';\nimport * as WORDS from './manjimup';\nexport const SOUTH = { ...WORDS, FLOWN };";
-  if (id.endsWith('src/render/urls.ts')) {
-    const drawn = code.replace(/, '!\.\.\/\.\.\/design\/(?:art|cards)\/[^']*'/g, '');
-    if (drawn === code) throw new Error('The pictures that are left out are not where they were');
-    return drawn;
-  }
-  if (!id.endsWith('src/game/content.ts')) return null;
-  const all = code.replace(/(PLACE_IDS: readonly PlaceId\[\] = )\[[^\]]*\]/, '$1Object.keys(PLACES) as PlaceId[]');
-  if (all === code) throw new Error('The list of open places is not where it was');
-  return all;
-} });
+/** What is not named after a place, but is seen at one alone and comes with it: the island's bird, and at Manjimup the four that live nowhere else, Sterling Vance, and the pictures of the box and the forest. A test holds the animals to where they live. */
+const OWN = { cabbage: /^wild-(?:puffin-|back-cabbage$)/, manjimup: /^(?:wild-(?:(?:parrot|wren|kangaroo|quenda)-|back-manjimup$)|face-sterling-|icon-(?:send$|fill$|mow$|forest-))/ };
+/** Which of them a picture belongs to, if any. The perch of the wild ones comes with the game itself, as animals of more than one list sit on it. */
+function placeOf(name: string): string | undefined { const place = Object.entries(OWN).find(([, own]) => own.test(name))?.[0] ?? /^(?!wild-post$)[a-z]+(?=-)/.exec(name)?.[0]; return place !== undefined && APART.includes(place) ? place : undefined; }
 /** Tells the service worker, once everything else is written, which files make up this release and what each must contain. */
 function listRelease(): Plugin {
   return {
@@ -72,7 +51,7 @@ function listRelease(): Plugin {
 export default defineConfig({
   // Relative, so that one build runs from a GitHub Pages folder, a local preview and an app's own files alike.
   base: './',
-  plugins: [openAll(), leaveOut(), react(), tsconfigPaths(), listSounds(), listRelease()],
+  plugins: [react(), tsconfigPaths(), listSounds(), listRelease()],
   build: {
     assetsInlineLimit: 0, chunkSizeWarningLimit: 700,
     // Otherwise each piece of the program is fetched ahead by a `<link>` too, and when one of the island had failed so, WebKit did not ask for it again, not even after a new load. The styles of a piece still come before it.
