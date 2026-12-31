@@ -3,6 +3,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
+import { PLACE_IDS } from '@game/content';
 import { PEOPLE } from './people';
 import * as WORDS from './quercy';
 
@@ -66,7 +67,10 @@ it('gives a source for every fact, and says what is ours wherever the game leave
   for (const { source, game } of Object.values(WORDS.PAGES)) { expect(source?.url).toMatch(/^https:/); expect(game).toMatch(/\bours\b|our choice|^Here/); }
   for (const { source } of Object.values(WORDS.ANIMALS)) expect(source.url).toMatch(/^https:/);
 });
-it('is asked for by nothing in the game yet', () => {
+it('is nowhere that anybody can come to, and named nowhere, as long as it is not one of the places', () => {
+  if ((PLACE_IDS as readonly string[]).includes('quercy')) return;
   const files = (readdirSync('src', { recursive: true }) as string[]).map((name) => name.replaceAll('\\', '/')).filter((name) => /\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name) && name !== 'story/quercy.ts');
-  expect(files.length).toBeGreaterThan(60); expect(files.filter((name) => /story\/quercy|\.\/quercy['"]|saint-patient/i.test(readFileSync(join('src', name), 'utf8')))).toEqual([]);
+  // What is only said to whoever reads the code does not count, nor does a fact about the real Quercy. The views may be there before the place is.
+  const spoken = (name: string): string => readFileSync(join('src', name), 'utf8').replace(/\/\*[\s\S]*?\*\/|(?<=^|\s)\/\/.*$/gm, '');
+  expect(files.length).toBeGreaterThan(60); expect(files.filter((name) => /['"`]Quercy['"`]|Saint-Patient/.test(spoken(name)))).toEqual([]);
 });
