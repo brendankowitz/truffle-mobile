@@ -12,7 +12,7 @@ const ALL = linesOf(WORDS), { MARKET, KNEW, AFTER, STREET, OFFER, EVENTS, PROPS,
 
 it('leaves nothing empty, and room only for what can be filled in', () => {
   expect(ALL.length).toBeGreaterThan(150);
-  for (const text of ALL) { expect(text.trim()).toBe(text); expect(text).not.toBe(''); expect(text.replace(/\{(?:price|rope|money|kg|day|days|count|street|outlook|odds|blocks|saved|year|place)\}/g, '')).not.toMatch(/[{}]/); }
+  for (const text of ALL) { expect(text.trim()).toBe(text); expect(text).not.toBe(''); expect(text.replace(/\{(?:price|rope|money|kg|day|count|street|outlook|odds|blocks|saved|year|place)\}/g, '')).not.toMatch(/[{}]/); }
 });
 it('has nothing of what was agreed to leave out', () => {
   // None of the registered names, no oil, no accent written out, nobody who drinks, and no cheat.
@@ -26,23 +26,29 @@ it('says the state of the street in words, and each offer as what it is', () => 
   expect(OFFER.low.said).toContain('not much'); expect(OFFER.high.said).toContain('a good deal'); for (const { said } of Object.values(OFFER)) expect(said).toContain('{price} a kilogram');
 });
 it('does not let on before the choice what the rope will bring', () => {
-  for (const text of [...linesOf(STREET), ...linesOf(OFFER), ...linesOf([MARKET.first, MARKET.day, MARKET.holds, MARKET.small, MARKET.empty, MARKET.nod, MARKET.wait])]) expect(text).not.toContain('{rope}');
-  for (const text of Object.values(MARKET.rope)) { expect(text).toContain('{rope} a kilogram'); expect(text).toContain('{price}'); }
+  for (const text of [...linesOf(STREET), ...linesOf(OFFER), ...linesOf([MARKET.first, MARKET.top, MARKET.holds, MARKET.small, MARKET.empty, MARKET.nod, MARKET.wait])]) expect(text).not.toContain('{rope}');
+  for (const text of [...Object.values(MARKET.rope), MARKET.fixedRope]) { expect(text).toContain('{rope} a kilogram'); expect(text).toContain('{price}'); }
+});
+it('promises no number of market days, and says well sold only where it counts', () => {
+  for (const text of Object.values(MARKET.top)) { expect(text).toMatch(/^Market day \{day\} this winter/); expect(text.length).toBeLessThanOrEqual(60); }
+  for (const text of [MARKET.light, MARKET.even, MARKET.only, ...linesOf(MARKET.boxes), ...linesOf(MARKET.marks)]) expect(text).not.toMatch(/well sold/i);
+  for (const text of [...linesOf(MARKET.boxes), ...linesOf(MARKET.marks)]) expect(text.length).toBeLessThanOrEqual(26);
+  expect(WORDS.REGULARS.filter(({ when }) => when === 'The second market day').map(({ who }) => who)).toEqual(['ferris', 'okafor']);
 });
 it('says in one line what well sold is, and the same number of baskets everywhere', () => {
   const one = 'A basket is well sold if you took the better of the two prices.'; expect(MARKET.first).toContain(one); expect(PLACE.opening.join(' ')).toContain(one); expect(one.length).toBeLessThan(80);
   expect(MARKET.goal).toContain('of 12 baskets'); for (const text of [PLACE.opening[2], MARKET.small, MARKET.over, MARKET.owes, MARKET.done, PLACE.endings.won.said, PLACE.endings.won.told, PLACE.endings.short.told, PLACE.endings.short.clear?.told, ...Object.values(KNEW.market.short), KNEW.market.met]) expect(text).toMatch(/twelve|twelfth/i);
-  for (const text of [MARKET.first, MARKET.small, MARKET.light]) expect(text).toContain('1 kg');
+  for (const text of [MARKET.first, MARKET.small, MARKET.light, MARKET.even]) expect(text).toContain('1 kg');
 });
 it('has a line of its own for one of a thing', () => {
   const counted = [AFTER.days, AFTER.well, KNEW.market.days, KNEW.market.waits, KNEW.market.rope, KNEW.market.high, KNEW.market.short];
   for (const { one, more } of counted) { expect(one).toMatch(/\b(?:one|once)\b/i); expect(one).not.toContain('{count}'); expect(one).not.toMatch(/\b(?:days|baskets short|times)\b/); expect(more).toContain('{count}'); }
   // Nothing else is counted, but for the goal, which is always out of twelve, and what is only said of more than twelve.
-  const own = counted.map(({ more }) => more); expect(ALL.filter((text) => text.includes('{count}') && !own.includes(text as never))).toEqual([MARKET.goal, MARKET.over]);
+  const own = counted.map(({ more }) => more); expect(ALL.filter((text) => text.includes('{count}') && !own.includes(text as never))).toEqual([MARKET.top.so, MARKET.top.over, MARKET.goal, MARKET.over]); expect(MARKET.top.so).toContain('of 12 well sold'); expect(MARKET.top.over).not.toContain('12');
 });
 it('keeps buttons short enough for a phone, and says below them what they do', () => {
   for (const { label, does } of [MARKET.nod, MARKET.wait]) { expect(label.length).toBeLessThanOrEqual(18); expect(does.length).toBeLessThanOrEqual(60); }
-  for (const label of [MARKET.watch, PROPS.label, WORDS.EVENING.button, WORDS.WHISTLE.button, ...Object.values(EVENTS).flatMap(({ choices }) => choices.map((choice) => choice.label))]) expect(label.length).toBeLessThanOrEqual(24);
+  for (const label of [MARKET.watch, PROPS.label, WORDS.EVENING.button, WORDS.WHISTLE.button, WORDS.SECOND.button, ...Object.values(EVENTS).flatMap(({ choices }) => choices.map((choice) => choice.label))]) expect(label.length).toBeLessThanOrEqual(24);
   for (const does of [PROPS.does, ...Object.values(EVENTS).flatMap(({ choices }) => choices.map((choice) => choice.does))]) { expect(does.length).toBeLessThanOrEqual(150); expect(does).not.toMatch(/\.$/); }
 });
 it('says first on the evening of the gale that nobody was hurt, and nothing in jest', () => {

@@ -653,8 +653,8 @@ The words are in `src/story/kitchen.ts`. Built since. What the game does now is 
 
 | | On the sheet |
 |---|---|
-| New row in the table | "Small and torn · 0.8 kg" |
-| Under the table, only when the kitchen can cook | "300 g of them can go to the kitchen. Sold with the rest, they bring $135." The sum is what the sale loses without them, worked out by the same rule |
+| New row in the table | "Small and torn, of these · 0.8 kg" |
+| Under the table, only when the kitchen can cook | "300 g of the small and torn ones can go to the kitchen. Sold with the rest, they bring $135." The sum is what the sale loses without them, worked out by the same rule |
 | Tile 1 | **Butter and salt** · "$150 at the stand, in spring" |
 | Tile 2, only with hives | **Truffle honey** · "$240 at the stand, in spring. Takes ten jars" |
 | Tile 3 | **Cheese** · "$160 at the stand, next autumn. The dairy down the road makes it" |
