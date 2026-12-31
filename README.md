@@ -114,7 +114,8 @@ More places, more trees and more ways to play are in [the design](docs/functiona
 To try something out, add `?test=all` to the game's address: every orchard, the island, the hunt of a day and the whole
 Almanac are open. `?test=bay` begins a new game there at once, and so do `gisborne`, `canterbury`, `manjimup` and `island`.
 With an orchard, `&year=5&season=winter` goes on where somebody has worked it until then, and `&money=500000` sets the cash.
-A test game says so at the top and has a save of its own, so yours is not touched.
+A test game says so at the top and has a save of its own, so yours is not touched. If the line is not there, the phone still
+has an older version: open the game, take the new one, and try again.
 
 After one visit it also plays without a connection, and it can go on the home screen. Saves stay on your phone.
 
