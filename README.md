@@ -94,8 +94,9 @@ Canterbury a swamp harrier. At Manjimup it may be a kangaroo.
 You may take one picture of each visitor. The paper pays for a good one, and your best of each goes into the Almanac.
 
 **A small farm fits beside the orchard.** There is a stand by the gate, and room for two of three things: hives, sheep or
-shelter trees. Bees make honey to sell, sheep do some of the weeding, and the trees take the worst out of a storm. You can
-win without any of it.
+shelter trees. Bees make honey to sell, sheep do some of the weeding, and the trees take the worst out of a storm.
+Everywhere but at Manjimup, some of a winter's small and torn truffles can become butter and salt, honey or cheese for the
+stand. You can win without any of it.
 
 **People have wishes.** Two at a time, and small ones: three soil tests in one year for Dr Pip, a jar of honey for Trevor, or a
 winter without the rake. Nobody is cross if it takes years. The thanks are small too: some money, a good word, or a test for

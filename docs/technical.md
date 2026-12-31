@@ -985,7 +985,7 @@ About 14 animals come in a run, and all six kinds of the place. The money is muc
 - **Hives bring about $1,300 in a run**, and $1,500 behind shelter trees. Left alone they bring about $350, a little more than they cost.
 - **Sheep cost the learner in the Bay** up to 2 points, because of what they tread. Left alone they are no trap: there they cost 1 point at most, as they then leave out what is weeded.
 
-**With everything that is built**: two things on the places, patient pictures, the smaller events and the wishes. **Both games have the same events.** An empty farm without them, set against a full one with them, gives gains and losses that are not the farm's. Each row was measured for all three pairs of things, with the kind answers and with the quick ones, and with wishes granted or left alone. The figures are points of wins over the same player with an empty farm, from the worst of those cases to the best:
+**With everything but the kitchen, which comes below**: two things on the places, patient pictures, the smaller events and the wishes. **Both games have the same events.** An empty farm without them, set against a full one with them, gives gains and losses that are not the farm's. Each row was measured for all three pairs of things, with the kind answers and with the quick ones, and with wishes granted or left alone. The figures are points of wins over the same player with an empty farm, from the worst of those cases to the best:
 
 | Player | Nothing: wins | With everything | Meant at most |
 |---|---|---|---|
@@ -999,7 +999,7 @@ About 14 animals come in a run, and all six kinds of the place. The money is muc
 | Learner, Manjimup | 80.7% | −0.7 to +6.1 | 7 |
 | Careful, Manjimup | 86.3% | −0.7 to +0.3 | 3 |
 
-- **The learner in the Bay is over the limit** in three cases, by 3.6, 3.5 and 3.1 points instead of 3. A figure can be off by 0.3 to 0.65, so it is about at the limit or a little above. That was accepted. It leaves no room there for anything more that brings money.
+- **The learner in the Bay is over the limit** in three cases, by 3.6, 3.5 and 3.1 points instead of 3. A figure can be off by 0.3 to 0.65, so it is about at the limit or a little above. That was accepted. The kitchen has added 0.3 since. It leaves no room there for anything more that brings money.
 - **Granting wishes decides nothing.** The simulated players do what is asked with labour that is left over (`tests/balance/wishers.ts`). Against leaving them alone it is worth −1.1 to +0.7 points over 42 cases, in no clear direction.
 - **At North Canterbury shelter trees do not help a learner win.** With hives beside them the learner is no better off than with an empty farm.
 - **The wins with nothing** are with the kind answers, over 36,000 orchards for the learner in the Bay, 5,000 for the reader at North Canterbury, 4,000 at Manjimup and 12,000 for the others.

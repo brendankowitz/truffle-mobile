@@ -36,7 +36,7 @@ export const STAND = {
   keep: 'In winter ten jars can go into truffle honey, with 300 g of small or torn truffle.',
 } as const;
 
-/** Each comes with the first batch of its kind. They are in no Almanac until the kitchen is in the rules: a page that nothing brings would stay closed for ever. */
+/** Each comes with the first batch of its kind. */
 export const PAGES = {
   salt: { title: 'Salt of the earth', text: ['In the eastern Bay of Plenty, a truffle grower sells salt with black truffle in it.'], source: { name: 'Ohiwa Black Diamonds', url: 'https://truffles-ohiwa.myshopify.com/products/pink-himalayan-truffle-salt' }, game: 'How much truffle goes into a batch here, and what it brings, is ours. So is the butter.' },
   jar: { title: 'Two harvests in a jar', text: ['A truffle farm in Tasmania puts black truffle into raw honey from its own beehives.'], source: { name: 'Truffledore', url: 'https://www.truffledore.com.au/product/truffle-honey' }, game: 'Ten jars to a batch, and what it brings, are ours.' },
