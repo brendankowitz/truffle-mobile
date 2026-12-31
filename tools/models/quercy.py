@@ -1,7 +1,7 @@
 """Drafts for the sixth orchard, in Quercy in the south-west of France: a grove that somebody's grandfather planted, on thin ground over limestone, and the street of its market.
 
 Nothing here is packed yet. The slab, the blocks and the hut have the places of Gisborne's land and shed. docs/plans/looks.md tells what the look goes back to.
-Usage: quercy.py <out dir> <land:<season> | sky:<season> | oak:0-<season> ... oak:2-<season> | oak:k0-<season> ... oak:k2-<season> | tile:ring | fence | street:few | street:some | street:many> ...
+Usage: quercy.py <out dir> <land:<season> | sky:<season> | oak:0-<season> ... oak:2-<season> | oak:k0-<season> ... oak:k2-<season> | tile:ring | fence | street:few | street:some | street:many | street:down> ...
 """
 import math, random, sys
 from press import *
@@ -177,10 +177,10 @@ def sky(out, season):
 SW, SH = 350, 200
 STEP, FIRST, PLACES = .94, -3.29, 8            # eight places at the benches, and all of them are seen
 # Which places are taken, by how full the street is. Nothing else in the picture changes with it.
-TAKEN = {'few': (2, 5), 'some': (2, 3, 5, 7), 'many': tuple(range(8))}
+TAKEN = {'few': (2, 5), 'some': (0, 2, 3, 5, 7), 'many': tuple(range(8))}
 
 def shade(colour, k): return '#' + ''.join(f'{min(255, round(c * k * 255)):02x}' for c in rgb(colour))
-def person(x, y, turn=0.0, skin='#d9a27c', coat='#4d6272', legs='#3f434c', hair='#3b2c24', cut='short', hat=None, scarf=None, under=None, beard=None, tall=1.0, wide=1.0, long=False, lean=.0, look=(0, 0, 0), left=None, right=None, mouth=True, shift=0.0, lids=False, seat=False, cup=False):
+def person(x, y, turn=0.0, skin='#d9a27c', coat='#4d6272', legs='#3f434c', hair='#3b2c24', cut='short', hat=None, scarf=None, under=None, beard=None, tall=1.0, wide=1.0, long=False, lean=.0, look=(0, 0, 0), left=None, right=None, mouth=True, shift=0.0, lids=False, seat=False, cup=False, smile=.5):
     """Somebody in a winter coat behind the benches, no larger than a thumbnail: a shape first, then a head that looks somewhere, and hardly a face.
 
     look is how far the head is turned, bowed and tilted. left and right say, on the street and not on the body, where the hands are: the side is the one we see.
@@ -211,8 +211,8 @@ def person(x, y, turn=0.0, skin='#d9a27c', coat='#4d6272', legs='#3f434c', hair=
     # Any stroke gets an outline when it is printed. So an eye is one dot, and brow and mouth are hardly darker than the skin.
     dim = lambda k: shade(skin, k)
     f += [ball(.028, (b * .046, -.0640, .070), dim(1.06), (1.1, .9, .95)) for b in (-1, 1)]   # light on the cheeks
-    for b in (-1, 1): f += [ball(.0072, (b * .034, -.0865, .100), '#2f2420', (1, .6, .7 if lids else 1.15)), tube([(b * .018, -.0900, .127), (b * .036, -.0875, .131), (b * .054, -.0750, .125)], .0050, dim(.80))]
-    if mouth and not beard: f.append(tube([(-.020, -.0880, .036), (.002, -.0920, .0335), (.022, -.0870, .037)], .0045, dim(.76)))
+    for b in (-1, 1): f += [ball(.0072, (b * .034, -.0865, .100), '#2f2420', (1, .6, .7 if lids else 1.15)), tube([(b * .021, -.0860, .1345), (b * .038, -.0815, .1395), (b * .057, -.0700, .1335)], .0046, dim(.86))]
+    if mouth and not beard: f.append(tube([(-.019, -.0875, .0350 + .008 * smile), (0, -.0920, .0335), (.019, -.0875, .0350 + .008 * smile)], .0042, dim(.84)))
     if beard: f.append(ball(.070, (0, -.028, .030), beard, (1.0, .94, .78), rough=.12, size=.5))
     if hat != 'headscarf' and cut != 'bald':
         f.append(ball(.106, (0, .030, .130), hair, (.92, .94, 1.0), rough=.08, size=.5))
@@ -242,10 +242,10 @@ def chair(legs):
     return s + [box((.38, .40, .035), (0, 0, .415), '#2f3b45'), box((.38, .03, .36), (0, .20, .47), '#2f3b45'), box((.26, .13, .018), (0, -.39, .06), frame)]
 def _band(r, z, col): o = tube([(r * .95 * math.cos(a), r * math.sin(a) + .012, 0) for a in (math.tau * i / 24 for i in range(25))], .019, col, smooth=False); o.location = (0, 0, z); return o
 
-def bench(x, y):
+def bench(x, y, wide=STEP):
     """Two boards on trestles, low. Empty, all of its pale top is seen."""
-    s = [box((STEP - .06, .19, .035), (0, b * .100, .41), ('#e3c897', '#dcbf8c')[b > 0]) for b in (-1, 1)]
-    for a in (-1, 1): s += [box((.05, .36, .04), (a * (STEP / 2 - .15), 0, .37), '#b08a5d'), *(tube([(a * (STEP / 2 - .15), b * .10, .38), (a * (STEP / 2 - .15), b * .17, 0)], .024, '#b08a5d', smooth=False) for b in (-1, 1))]
+    s = [box((wide - .06, .19, .035), (0, b * .100, .41), ('#e3c897', '#dcbf8c')[b > 0]) for b in (-1, 1)]
+    for a in (-1, 1): s += [box((.05, .36, .04), (a * (wide / 2 - min(.15, wide * .2)), 0, .37), '#b08a5d'), *(tube([(a * (wide / 2 - min(.15, wide * .2)), b * .10, .38), (a * (wide / 2 - min(.15, wide * .2)), b * .17, 0)], .024, '#b08a5d', smooth=False) for b in (-1, 1))]
     group(s, (x, y, 0))
 TOP = .445
 def basket(x, y, r, much=6, turn=0.0, up=TOP):
@@ -270,19 +270,20 @@ SKINS = ('#e6bd98', '#d09a76', '#a8703f', '#8a5a41', '#ecc9ab', '#c08a60')
 at = lambda i: FIRST + STEP * i
 # Who stands at each place, how, and where their basket is. The same people stand there on every market day.
 GRIP = TOP + .335
+GAP = .27           # the fifth bench is a short one, and beside it a wheelchair has room
 SELLERS = {
     # Hands folded, and an eye on her basket.
-    0: (.24, dict(turn=.10, skin=SKINS[0], coat='#4f6473', long=True, hair='#e3dccd', cut='bun', scarf='#a5563f', tall=.93, look=(.25, .34, .05), lean=.05, left=(-.045, .20, .84), right=(.035, .18, .83), lids=True)),
+    0: (.24, dict(turn=.10, skin=SKINS[0], coat='#4f6473', long=True, hair='#e3dccd', cut='bun', scarf='#a5563f', tall=.93, look=(.25, .34, .05), lean=.05, smile=1, left=(-.045, .20, .84), right=(.035, .18, .83), lids=True)),
     # Arms folded, and in no hurry.
     1: (-.21, dict(turn=-.12, skin=SKINS[2], coat='#7a5a3c', legs='#3b4350', hair='#241a17', hat='wool', beard='#2f2420', tall=1.03, wide=1.10, look=(.30, .02, -.05), left=(.10, .22, .97), right=(-.09, .19, .93))),
     # He tells her something, and has his thumb on the handle meanwhile.
-    2: (-.17, dict(turn=.55, skin=SKINS[1], coat='#5b6445', legs='#5a4a3a', hair='#a59b8e', hat='brim', under='#d9cdb0', tall=1.04, wide=1.12, look=(.45, .08, -.06), shift=.03, left=(-.17, .02, GRIP), right=(.26, .10, 1.02))),
+    2: (-.17, dict(turn=.55, skin=SKINS[1], coat='#5b6445', legs='#5a4a3a', hair='#a59b8e', hat='brim', under='#d9cdb0', tall=1.04, wide=1.12, look=(.45, .04, -.06), smile=1, shift=.03, left=(-.17, .02, GRIP), right=(.26, .10, 1.02))),
     # She listens.
-    3: (.18, dict(turn=-.42, skin=SKINS[5], coat='#6d5468', long=True, scarf='#4a7f86', hat='headscarf', tall=.97, look=(-.45, .02, .10), left=(-.02, .20, 1.02), right=(.24, .02, GRIP), shift=.02)),
+    3: (.18, dict(turn=-.42, skin=SKINS[5], coat='#6d5468', long=True, scarf='#4a7f86', hat='headscarf', tall=.97, look=(-.45, .02, .10), smile=1, left=(-.02, .20, 1.02), right=(.24, .02, GRIP), shift=.02)),
     # Has the basket in the lap, and turns to whoever stands at the next bench.
-    4: (.29, dict(turn=.34, seat=True, skin=SKINS[0], coat='#8c6a34', legs='#41506a', hair='#8d8278', cut='short', under='#ece3cf', look=(.30, .10, -.05), left=(-.17, .42, .87), right=(.16, .34, .84))),
+    4: (.27, dict(turn=.30, seat=True, skin=SKINS[0], coat='#8c6a34', legs='#41506a', hair='#8d8278', cut='short', under='#ece3cf', look=(.30, .06, -.05), left=(-.33, .02, .87), right=(.0, -.05, .84), smile=1)),
     # Puts the cloth straight.
-    5: (-.10, dict(turn=-.06, skin=SKINS[3], coat='#8a4a3c', hair='#2a1d18', cut='curls', under='#d8c08a', tall=1.0, lean=.24, look=(-.12, .34, 0), left=(-.24, -.03, TOP + .20), right=(.04, .0, GRIP - .03), lids=True)),
+    5: (-.10, dict(turn=-.06, skin=SKINS[3], coat='#8a4a3c', hair='#2a1d18', cut='curls', under='#d8c08a', tall=1.0, lean=.24, look=(-.12, .26, 0), smile=1, left=(-.24, -.03, TOP + .20), right=(.04, .0, GRIP - .03), lids=True)),
     # Something hot between two hands.
     6: (.22, dict(turn=.20, skin=SKINS[4], coat='#46587a', long=True, hair='#a8602f', cut='long', scarf='#d8cba6', tall=.98, look=(.10, .16, .06), left=(-.05, .10, 1.10), right=(.05, .10, 1.10), cup=True)),
     # Too young to stand still, and there is something to be seen up the street.
@@ -293,7 +294,7 @@ BEHIND = [
     dict(turn=-.25, skin=SKINS[1], coat='#5a5348', hair='#4a372b', cut='side', tall=1.10, look=(-.35, .22, .04), left='down'),
     dict(turn=.50, skin=SKINS[5], coat='#7c4550', hair='#2a1d18', cut='long', tall=1.05, look=(.45, .04, .08), scarf='#c9b88e', left='down', right='down'),
     dict(turn=-.45, skin=SKINS[0], coat='#3f4c5c', hair='#d8d1c4', beard='#d8d1c4', tall=1.10, wide=1.05, look=(-.45, .02, -.04)),
-    dict(turn=.10, skin=SKINS[4], coat='#6c7a55', hair='#c9a560', cut='bun', tall=1.07, look=(.55, -.02, 0), right='down'),
+    dict(turn=.10, skin=SKINS[4], coat='#6c7a55', hair='#c9a560', cut='bun', tall=1.07, look=(.55, -.02, 0), smile=1, right='down'),
     dict(turn=-.15, skin=SKINS[3], coat='#4a6670', hair='#241a17', cut='curls', tall=1.12, look=(-.20, .28, .05), under='#d9cdb0', left='down', right='down'),
     dict(turn=.05, skin=SKINS[1], coat='#5f4a60', hair='#8d8278', hat='wool', tall=1.09, wide=1.06, look=(-.50, .05, .06)),
     dict(turn=.40, skin=SKINS[2], coat='#8b6b45', hair='#1f1716', cut='short', tall=1.10, look=(.35, .20, -.05), under='#ece3cf', left='down'),
@@ -322,17 +323,45 @@ def houses(r):
     # A step runs along under them.
     box((9.6, .42, .07), (0, y - .20, 0), '#c9bda0')
 
+def _print(out, full):
+    pull(f'{out}/quercy-street-{full}.png', SW, SH, spp=32, denoise=4, shadow=0, seed=7, pitch=13, outline=4, calm=tuple(shade(c, k) for c in SKINS for k in (1, 1.06, .80, .76)))
+    # Printed at twice the size, as a face of thirty pixels breaks up otherwise.
+    path = f'{out}/quercy-street-{full}.png'; Image.open(path).resize((SW * 3, SH * 3), Image.LANCZOS).save(path)
+
+def down(out):
+    """The rope has dropped, and people bend over baskets. Seen from nearer than the other three, so that it does not tell how full the street is: this one is shown after all of them."""
+    reset(); r = random.Random(44); stage(SW, SH, 184, 150, px=61, elev=math.radians(21), azim=80, scale=6, ground=False, sun=(-.7, 1.7, 1.5))
+    prism([(-9, -7), (9, -7), (9, 3), (-9, 3)], .02, (0, 0, -.02), '#cdc4b0')
+    for bx, by in apart(r, 200, (-3.6, 3.6), (-2.4, 1.40), (.32, .24)): ball(r.uniform(.05, .10), (bx, by, 0), r.choice(('#bdb39c', '#d9d1be', '#b3a88f')), (1.4, 1, .10), rough=.2, seed=r.random() * 9)
+    houses(r)
+    for x in (-3.0, -2.06, -1.12, .30, 1.24, 2.18, 3.12): bench(x, 0)
+    for x, n, turn in ((-1.42, 5, .2), (.26, 6, -.15), (1.60, 5, .25)): basket(x, 0, random.Random(n + int(x * 9)), n, turn)
+    # Behind the benches two of those who sell, before them three who look at what there is.
+    who = lambda i, **k: {**SELLERS[i][1], **k}
+    person(-1.02, .44, **who(2, turn=-.45, look=(-.40, .22, .04), left=(-1.36, .02, GRIP), right=None, shift=0)); person(1.10, .46, **who(3, turn=.35, look=(.35, .20, -.05), left=(.95, .22, .98), right=(1.52, .02, GRIP)))
+    person(-1.98, -.10, turn=.95, skin=SKINS[3], coat='#a07a3a', legs='#3c4656', hair='#241a17', cut='short', under='#ece3cf', lean=.42, look=(.20, .10, 0), left='down', right=(-1.55, -.06, .72), tall=.98)
+    person(-.28, -.16, turn=1.05, skin=SKINS[4], coat='#6a4a5c', legs='#41506a', hair='#8a5a34', cut='bun', lean=.44, look=(.15, .10, 0), left=(.02, -.18, .72), right=(.20, .00, .80), tall=.95)
+    person(2.18, -.12, turn=-1.0, skin=SKINS[1], coat='#4c6b5a', legs='#4b4540', hair='#d8d1c4', cut='side', scarf='#b98a35', lean=.40, look=(-.18, .10, 0), left=(1.68, -.04, .78), right='down', tall=1.0)
+    # It hangs from its hooks and lies on the stones between the posts.
+    posts = (-2.70, -.62, 1.46, 3.54); y = -.98
+    for x in posts: cyl(.085, .03, (x, y, 0), '#4b4643', n=18); cyl(.022, .62, (x, y, 0), '#4b4643', n=10); ball(.040, (x, y, .64), '#4b4643')
+    for k, (a, b) in enumerate(zip(posts, posts[1:])):
+        wave = [(a + .10 + (b - a - .20) * t, y - .06 + .16 * math.sin(t * math.tau * 1.5 + k * 2) * math.sin(math.pi * t), .022) for t in np.linspace(0, 1, 17)]
+        tube([(a, y - .02, .58), (a + .035, y - .05, .34), (a + .05, y - .06, .10), *wave, (b - .05, y - .06, .10), (b - .035, y - .05, .34), (b, y - .02, .58)] if k == 0 else [(a + .30, y - .16, .022), *wave[3:], (b - .05, y - .06, .10), (b - .035, y - .05, .34), (b, y - .02, .58)], .022, '#c8402f').visible_shadow = False
+    _print(out, 'down')
+
 def street(out, full):
     """A village street in winter, just before the sale: the rope is up, and nobody who buys is in the picture, as the player does not know how many came. How full it is shows by the benches, the baskets and the people behind them, all of the same measure."""
+    if full == 'down': return down(out)
     reset(); r = random.Random(31); stage(SW, SH, 178, 154, px=45.5, elev=math.radians(21), azim=80, scale=6, ground=False, sun=(-.7, 1.7, 1.5))
     prism([(-9, -7), (9, -7), (9, 3), (-9, 3)], .02, (0, 0, -.02), '#cdc4b0')
     for bx, by in apart(r, 220, (-4.6, 4.6), (-2.6, 1.40), (.32, .24)): ball(r.uniform(.05, .10), (bx, by, 0), r.choice(('#bdb39c', '#d9d1be', '#b3a88f')), (1.4, 1, .10), rough=.2, seed=r.random() * 9)
     houses(r); taken = TAKEN[full]
     for i in range(PLACES):
-        bench(at(i), 0)
+        bench(at(i) + GAP, 0, .38) if i == 4 else bench(at(i), 0)
         if i not in taken: continue
-        beside, who = SELLERS[i]; move = lambda p: p if p in (None, 'down') else (at(i) + p[0], p[1], p[2]); person(at(i), .72 if i == 4 else .43, **{**who, 'left': move(who.get('left')), 'right': move(who.get('right'))}); turns = (.25, -.2, .1); basket(at(i) + beside, .0, random.Random(i + 3), 5, turns[i % 3])
-        if full == 'many' and i == 4: basket(at(i) - .03, .43, random.Random(33), 4, .34, up=.60)
+        beside, who = SELLERS[i]; move = lambda p: p if p in (None, 'down') else (at(i) + p[0], p[1], p[2]); person(*((at(i) - .16, .30) if i == 4 else (at(i), .43)), **{**who, 'left': move(who.get('left')), 'right': move(who.get('right'))}); turns = (.25, -.2, .1); basket(at(i) + beside, .0, random.Random(i + 3), 5, turns[i % 3])
+        if full == 'many' and i == 4: basket(at(i) - .16, -.02, random.Random(33), 4, .30, up=.60)
         elif full == 'many': basket(at(i) + beside - math.copysign(.40, beside), .0, random.Random(i + 23), 4 + i % 2, turns[(i + 1) % 3])
     if full == 'many':
         for i, who in enumerate(BEHIND): person(at(i + .5) + (.06, -.05, .03)[i % 3], 1.08, **who)
@@ -340,9 +369,8 @@ def street(out, full):
     posts = [FIRST - .55 + k * (STEP * PLACES + .16) / 3 for k in range(4)]; y = -.98
     for x in posts: cyl(.085, .03, (x, y, 0), '#4b4643', n=18); cyl(.022, .62, (x, y, 0), '#4b4643', n=10); ball(.040, (x, y, .64), '#4b4643')
     for a, b in zip(posts, posts[1:]): tube([(a + (b - a) * t, y - .01, .59 - .19 * math.sin(math.pi * t)) for t in np.linspace(0, 1, 9)], .027, '#c8402f').visible_shadow = False
-    pull(f'{out}/quercy-street-{full}.png', SW, SH, spp=32, denoise=4, shadow=0, seed=7, pitch=13, outline=4, calm=tuple(shade(c, k) for c in SKINS for k in (1, 1.06, .80, .76)))
-    # Printed at twice the size, as a face of thirty pixels breaks up otherwise.
-    path = f'{out}/quercy-street-{full}.png'; Image.open(path).resize((SW * 3, SH * 3), Image.LANCZOS).save(path)
+    _print(out, full)
+
 
 if __name__ == '__main__':
     out = sys.argv[1]
