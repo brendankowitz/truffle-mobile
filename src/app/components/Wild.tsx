@@ -25,6 +25,12 @@ const LOOKS: Readonly<Record<Sitter, { readonly back: string; readonly front: st
   wren: { back: '#2a4fae', front: '#3f7fd0', head: '#2a4fae', bill: '#23201e', eye: '#23201e', legs: 12, tail: 22 },
   kangaroo: { back: '#7a6a58', front: '#a8977e', head: '#7a6a58', bill: '#4a3d33', eye: '#23201e', legs: 24, tail: 30 },
   quenda: { back: '#6f5a3e', front: '#cdbb98', head: '#6f5a3e', bill: '#8a6f5c', eye: '#23201e', legs: 8, tail: 12 },
+  jay: { back: '#a98a78', front: '#c9a898', head: '#b8988a', bill: '#23201e', eye: '#8fb8d8', legs: 11, tail: 16 },
+  squirrel: { back: '#a8502a', front: '#f1e6d2', head: '#a8502a', bill: '#5a3222', eye: '#23201e', legs: 8, tail: 28 },
+  deer: { back: '#9a6a44', front: '#c9a27c', head: '#8d6242', bill: '#2a2320', eye: '#23201e', legs: 28, tail: 5 },
+  robin: { back: '#7a6a50', front: '#d8622e', head: '#d8622e', bill: '#3a2d22', eye: '#23201e', legs: 12, tail: 10 },
+  owl: { back: '#7c6750', front: '#e2d6be', head: '#86705a', bill: '#c9b26a', eye: '#e8c832', legs: 14, tail: 7 },
+  lizard: { back: '#5f8a3c', front: '#c8cf8a', head: '#6b8a44', bill: '#4a5a30', eye: '#23201e', legs: 6, tail: 34 },
 };
 const INK = { stroke: '#231b18', strokeWidth: 1.6, strokeLinejoin: 'round', strokeLinecap: 'round' } as const;
 /** What each is busy with, beside its bill, unless it is busy by itself. */

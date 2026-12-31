@@ -4,12 +4,12 @@ import { weigh } from './box';
 import { book, type Crop, type GameState } from './state';
 
 /** Whether something can be made of this basket. Shut is where there is too little, nobody to come back for it in spring, or no basket at all, and then there is nothing to say. The restaurants come first. */
-export function kitchenOf({ crop, box, farm, signed, season, place }: GameState): 'open' | 'promised' | 'shut' {
-  if (crop === null || box !== null || farm.batch !== null || season >= lastSeasonOf(place) || crop.small < KITCHEN.takes) return 'shut';
+export function kitchenOf({ crop, box, rope, farm, signed, season, place }: GameState): 'open' | 'promised' | 'shut' {
+  if (crop === null || box !== null || rope !== null || farm.batch !== null || season >= lastSeasonOf(place) || crop.small < KITCHEN.takes) return 'shut';
   return weigh(crop.black - KITCHEN.takes) >= signed ? 'open' : 'promised';
 }
 /** Whether there is a kitchen to come home to in the winter after this autumn. */
-export const mayCook = ({ box, season, place }: GameState): boolean => box === null && season + 1 < lastSeasonOf(place);
+export const mayCook = ({ box, rope, season, place }: GameState): boolean => box === null && rope === null && season + 1 < lastSeasonOf(place);
 export const hasJars = ({ farm }: GameState): boolean => farm.jars >= KITCHEN.jars;
 export const canCook = (state: GameState, what: Good): boolean => (GOODS as readonly unknown[]).includes(what) && kitchenOf(state) === 'open' && (what !== 'honey' || hasJars(state));
 /** What is left of a basket for the market. The small ones were the worst of it, so the rest is better, but never worth less than nothing. */

@@ -4,9 +4,10 @@ import { isGrown } from '@game/farm';
 import type { Stop } from '@game/island';
 import type { Box, GameState } from '@game/state';
 
-const URLS = import.meta.glob<string>('../../design/art/*.webp', { eager: true, query: '?url', import: 'default' });
+/** What is drawn for later stays out of the build: a name goes from this list, and from that in `vite.config.ts`, with what shows it. */
+const URLS = import.meta.glob<string>(['../../design/art/*.webp', '!../../design/art/quercy-*.webp', '!../../design/art/face-buyer-*.webp', '!../../design/art/icon-nod.webp', '!../../design/art/icon-rope.webp', '!../../design/art/icon-props.webp', '!../../design/art/icon-wind-*.webp', '!../../design/art/wild-jay-*.webp', '!../../design/art/wild-squirrel-*.webp', '!../../design/art/wild-deer-*.webp', '!../../design/art/wild-robin-*.webp', '!../../design/art/wild-owl-*.webp', '!../../design/art/wild-lizard-*.webp', '!../../design/art/wild-back-quercy.webp'], { eager: true, query: '?url', import: 'default' });
 export const urlOf = (name: string): string => URLS[`../../design/art/${name}.webp`] ?? '';
-const CARDS = import.meta.glob<string>('../../design/cards/*.webp', { eager: true, query: '?url', import: 'default' });
+const CARDS = import.meta.glob<string>(['../../design/cards/*.webp', '!../../design/cards/quercy.webp'], { eager: true, query: '?url', import: 'default' });
 /** The small picture of the land of a place, for the title. */
 export const cardOf = (place: Stop): string => CARDS[`../../design/cards/${place}.webp`] ?? '';
 /** The name of a place's own picture, `<place>-<name>`, or of the shared one where it has none. */
