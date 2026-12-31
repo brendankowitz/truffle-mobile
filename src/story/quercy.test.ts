@@ -59,6 +59,9 @@ it('gives the same odds, blocks and costs everywhere', () => {
   for (const text of Object.values(KNEW.gale.few)) expect(text).toContain('$2,000 and not $9,000');
   expect(PROPS.does).toMatch(/^1 labour and \$800\. .* 3 blocks and not 13, .* \$2,000 and not \$9,000$/);
 });
+it('says of old oaks that they are tired, and what helps, without a number', () => {
+  expect(WORDS.OLD.line).toMatch(/old and tired, and bear less/); expect(WORDS.OLD.line).toContain('keeps them from tiring further'); expect(WORDS.OLD.line).not.toMatch(/\d|half|percent|years old/); expect(WORDS.OLD.line.length).toBeLessThanOrEqual(130);
+});
 it('says what the offer for a winter takes away', () => {
   const [take] = EVENTS.winter.choices; expect(take?.does).toMatch(/^The money is sure: 90%/); expect(take?.does).toMatch(/not asked on market days/); expect(take?.does).toMatch(/well sold only if the rope brings less/);
 });
