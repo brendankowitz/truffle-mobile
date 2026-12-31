@@ -2,7 +2,7 @@
 import { expect, test } from '@playwright/test';
 import type { GameState } from '@game/state';
 import { awake, tap } from './playing';
-import { open, reach, saved } from './southern';
+import { open, PAINTED, painted, reach, saved } from './southern';
 
 /** A question with all that it can have to say: the promise, the sums at their longest, and either how it works or what a week has cost. */
 function fullest(first: boolean): GameState {
@@ -36,6 +36,7 @@ test('has the strip mown by keys alone: into its card, out of it again, and on i
   await page.keyboard.press('Enter'); await expect(back).toBeFocused(); await page.keyboard.press('Tab'); await expect(page.getByTestId('strip')).toBeFocused(); await awake(page); await page.keyboard.press('Enter');
   await expect(card).toHaveCount(0); await expect(tile).toBeDisabled(); await expect(page.locator('.panel')).toBeFocused(); expect((await saved(page)).danger?.ready).toBe(true);
 });
+for (const [name, wanted, go, where, count] of PAINTED) test(`has its own pictures before any of them are kept: ${name}`, async ({ page }) => { await open(page, reach(wanted), false); await go(page); await painted(page, where, count); });
 test('has an animal of the place come by, painted, with the land of that place behind it', async ({ page }) => {
   const run = reach((s) => s.phase === 'work' && s.wild.visit?.kind === 'wren'); await open(page, run, false); await tap(page, 'visitor'); await expect(page.locator('.over')).toContainText('fairy-wren'); await tap(page, 'aim');
   const drawn = page.locator('.view img.wild'); await expect(drawn).toBeVisible(); expect(await drawn.evaluate((one) => (one as HTMLImageElement).naturalWidth)).toBeGreaterThan(100);

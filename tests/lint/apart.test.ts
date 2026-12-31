@@ -1,12 +1,13 @@
 // @vitest-environment node
 /** What belongs to the island and to the later orchards comes after the game itself: this builds the game as `npm run build` does, and looks at what the service worker is told. */
-import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { build } from 'vite';
 import { LIVING, PLACE_IDS, PLACES, type Kind } from '@game/content';
 import type { Release } from '../../src/offline/release';
+import { EVENT_WORDS } from '../../src/story/events';
 import * as WORDS from '../../src/story/island';
 import { PLACE_WORDS } from '../../src/story/places';
 
@@ -35,7 +36,17 @@ it('lists the animals that live at Manjimup alone with its pictures, and those t
   const lives = (kind: Kind, place: (typeof PLACE_IDS)[number]): boolean => (PLACES[place].wild as readonly Kind[]).includes(kind), own = LIVING.filter((kind) => PLACE_IDS.every((place) => lives(kind, place) === (place === 'manjimup')));
   const posed = (kinds: readonly Kind[]): readonly string[] => kinds.flatMap((kind) => ['face', 'face-doing', 'away', 'away-doing', 'wary'].map((pose) => `wild-${kind}-${pose}`));
   expect(own).toHaveLength(4); expect(namesOf('manjimup')).toEqual([...posed(own), 'wild-back-manjimup'].sort());
-  expect(namesOf('wild')).toEqual([...posed(LIVING.filter((kind) => !own.includes(kind))), ...PLACE_IDS.filter((place) => place !== 'manjimup').map((place) => `wild-back-${place}`), 'wild-post'].sort());
+  expect(namesOf('wild')).toEqual([...posed(LIVING.filter((kind) => !own.includes(kind))), ...PLACE_IDS.filter((place) => place !== 'manjimup').map((place) => `wild-back-${place}`)].sort());
+  // Animals of both lists sit on the perch.
+  expect(Object.keys(release.files).filter((file) => file.startsWith('assets/wild-')).map((file) => file.replace(/-[\w-]{8}\.webp$/, ''))).toEqual(['assets/wild-post']);
+});
+it('lists the faces of Sterling Vance and the pictures of the box and the forest with Manjimup, and nobody else asks for them', () => {
+  const namesOf = (files: object = {}): readonly string[] => Object.keys(files).flatMap((file) => /^assets\/((?:face-sterling|icon-(?:send|fill|mow|forest)).*)-[\w-]{8}\.webp$/.exec(file)?.[1] ?? []).sort();
+  expect(namesOf(release.places?.['manjimup'])).toEqual(['face-sterling-blink', 'face-sterling-look', 'face-sterling-more', 'face-sterling-talk', 'icon-fill', 'icon-forest-dry', 'icon-forest-quiet', 'icon-forest-windy', 'icon-mow', 'icon-send']); expect(namesOf(release.files)).toEqual([]);
+  // The panels of the box and the strip are in one file, which shows nothing at a place without them. The face goes by whoever speaks, and that is Sterling Vance in one event of Manjimup alone.
+  const files = (readdirSync('src', { recursive: true }) as string[]).filter((name) => /\.tsx?$/.test(name) && !/\.test\./.test(name)); expect(files.length).toBeGreaterThan(60);
+  expect(files.filter((name) => /icon-(?:send|fill|mow|forest)/.test(readFileSync(join('src', name), 'utf8'))).map((name) => name.replaceAll('\\', '/'))).toEqual(['app/components/Flown.tsx']);
+  expect(Object.entries(EVENT_WORDS).filter(([, { who }]) => who === 'sterling').map(([id]) => id)).toEqual(['ten']);
 });
 it('has the words of the evening in that piece, and not in the game that everybody fetches', () => {
   const first = scripts(release.files).map(read).join('\n'), piece = scripts(release.places?.['cabbage'] ?? {}).map(read).join('\n');
