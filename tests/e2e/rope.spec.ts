@@ -42,7 +42,7 @@ test('the same by keys alone', async ({ page }) => {
 });
 test('the last market day comes before the season ends, and then it ends', async ({ page }) => {
   await open(page, winter({ mornings: 1, days: 2 })); const end = page.getByTestId('end'); await press(end); await expect(end).toContainText('Market day first'); await expect(async () => { if (await page.getByTestId('nod').count() === 0) await end.tap({ timeout: 1_000 }); await expect(page.getByTestId('nod')).toBeVisible({ timeout: 500 }); }).toPass();
-  await tap(page, 'nod'); await expect(page.getByRole('dialog')).toContainText('The harvest is in.'); await tap(page, 'onward'); await press(end); await comes(page, 'evening'); await expect(page.getByTestId('markets')).toBeVisible();
+  await tap(page, 'nod'); await expect(page.getByRole('dialog')).toContainText(MARKET.ends.after); await tap(page, 'onward'); await press(end); await comes(page, 'evening'); await expect(page.getByTestId('markets')).toBeVisible();
 });
 test('the gale: its forecast, the props, and the evening after it', async ({ page }) => {
   await open(page, autumn(2)); await expect(page.getByTestId('wind')).toContainText('gale warning'); await tab(page, 'Ground'); await tap(page, 'job-props'); await tap(page, 'props'); await expect(page.getByTestId('job-props')).toBeDisabled(); expect((await kept(page)).runs.quercy?.danger?.ready).toBe(true);
@@ -64,4 +64,8 @@ test('the forecast and the button of the props are whole on the smallest screen 
   await page.setViewportSize({ width: 320, height: 568 }); const run = autumn(2); if (run.danger !== null) run.danger.outlook = 1; await open(page, run, true); const wind = page.getByTestId('wind');
   const inside = await wind.evaluate((one) => { const range = document.createRange(); range.selectNodeContents(one); const head = one.closest('.head')?.getBoundingClientRect(); return (head?.right ?? 0) - range.getBoundingClientRect().right; }); expect(inside).toBeGreaterThan(4);
   await tab(page, 'Ground'); await tap(page, 'job-props'); await expect(page.getByTestId('props')).toBeInViewport({ ratio: 1 }); const end = await page.getByTestId('end').boundingBox(), props = await page.getByTestId('props').boundingBox(); expect((props?.y ?? 0) + (props?.height ?? 0)).toBeLessThanOrEqual(end?.y ?? 0);
+});
+test('the last day has a line more, and its price and buttons are still in sight on the smallest screen', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 }); const run = winter({ mornings: 1, days: 2 }); await open(page, after(run, { type: 'end' }), true); await expect(page.getByTestId('ends')).toBeInViewport({ ratio: 1 });
+  const foot = await page.locator('.foot').boundingBox(), murmur = await page.getByTestId('murmur').boundingBox(); expect((murmur?.y ?? 0) + (murmur?.height ?? 0)).toBeLessThanOrEqual(foot?.y ?? 0); await tap(page, 'wait'); await expect(page.getByTestId('ended')).toBeInViewport({ ratio: 1 });
 });

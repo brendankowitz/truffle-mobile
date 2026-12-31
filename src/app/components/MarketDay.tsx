@@ -21,9 +21,11 @@ export interface Seen {
   readonly money: number;
   /** Baskets well sold so far. */
   readonly well: number;
+  /** The harvest ends with it, though somebody could still go out: whoever ends the season with truffle in the basket has this day first. */
+  readonly ends: boolean;
 }
 /** And once it is down. */
-export interface Dropped extends Seen {
+export interface Dropped extends Omit<Seen, 'ends'> {
   readonly rope: number;
   /** `none` for whoever only watched. */
   readonly took: 'offer' | 'rope' | 'sterling' | 'none';
@@ -33,7 +35,7 @@ export interface Dropped extends Seen {
   readonly owes: boolean;
   /** It was the first basket of the run that was not well sold. */
   readonly first: boolean;
-  /** The harvest is over with it. */
+  /** The harvest is over with it, and the season is not yet. */
   readonly last: boolean;
 }
 
@@ -41,7 +43,7 @@ export interface Dropped extends Seen {
 export const askedAt = (place: PlaceId): number => { const goal: Goal = PLACES[place].goal; return goal.kind === 'sold' ? goal.times : 0; };
 const saidOn = (when: string): NonNullable<typeof ROPED>['REGULARS'] => (ROPED?.REGULARS ?? []).filter((one) => one.when === when);
 /** How many baskets are well sold by now. */
-const countOf = ({ MARKET }: NonNullable<typeof ROPED>, { well, place }: Seen): string => `${filled(well > askedAt(place) ? MARKET.over : MARKET.goal, { count: well })}.`;
+const countOf = ({ MARKET }: NonNullable<typeof ROPED>, { well, place }: Dropped): string => `${filled(well > askedAt(place) ? MARKET.over : MARKET.goal, { count: well })}.`;
 
 /** The street, which the title says in words. Until it is painted a drawing stands in for it: benches, and baskets on some of them. */
 function Street({ place, street, down = false }: { readonly place: PlaceId; readonly street: Baskets; readonly down?: boolean }): ReactElement {
@@ -78,10 +80,11 @@ export function MarketEve({ nth, still, onward }: { readonly nth: 1 | 2; readonl
 /** The rope is up. */
 export function MarketDay({ day, choose }: { readonly day: Seen; readonly choose: (nod: boolean) => void }): ReactElement | null {
   if (ROPED === null) return null;
-  const { MARKET, OFFER, STREET } = ROPED, { place, street, offer, kg, money, well } = day, { buyer, said } = OFFER[offer.level], empty = kg <= 0;
+  const { MARKET, OFFER, STREET } = ROPED, { place, street, offer, kg, money, well, ends } = day, { buyer, said } = OFFER[offer.level], empty = kg <= 0;
   return (
     <Sheet title={STREET[street].today} kicker={filled(well > askedAt(place) ? MARKET.top.over : MARKET.top.so, { day: day.day, count: well })} name="day" label={MARKET.name} step={`up ${day.day}`}>
       <Street place={place} street={street} />
+      {ends && <p className="goal" data-testid="ends">{MARKET.ends.first}</p>}
       <p data-testid="holds">{empty ? MARKET.empty : <>{filled(MARKET.holds, { kg: kilos(kg) })}{kg < RULES.least && ` ${MARKET.small}`}</>}</p>
       <div><p>{buyer}</p><p className="murmur" data-testid="murmur">{filled(said, { price: dollars(offer.price) })}</p></div>
       {/* Two buttons that look the same: a green one would be advice. */}
@@ -111,7 +114,7 @@ export function RopeDown({ day, onward }: { readonly day: Dropped; readonly onwa
       <p>{filled(line, { rope: dollars(rope), price: dollars(offer.price) })}{money > 0 && took !== 'sterling' && ` ${filled(MARKET.got, { money: dollars(money) })}`}</p>
       <p data-testid="count">{countOf(ROPED, day)}{verdict === 'well' && well === askedAt(place) && ` ${owes ? MARKET.owes : MARKET.done}`}</p>
       {first && saidOn('The first basket that was not well sold').map(({ who, said }) => <Says key={who} who={who} line={said} still />)}
-      {last && <p className="goal">The harvest is in.</p>}
+      {last && <p className="goal" data-testid="ended">{MARKET.ends.after}</p>}
       <Foot><button type="button" data-testid="onward" onClick={onward}><b>{MARKET.button}</b></button></Foot>
     </Sheet>
   );

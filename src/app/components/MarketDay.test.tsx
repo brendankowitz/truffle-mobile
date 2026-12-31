@@ -7,7 +7,7 @@ import { stubMedia } from '../drive.testkit';
 import { MarketDay, MarketEve, RopeDown, type Dropped, type Seen } from './MarketDay';
 
 vi.mock('../../story/apart', async () => ({ ROPED: await import('../../story/quercy') }));
-const DAY: Seen = { place: 'quercy', day: 2, street: 'few', offer: { level: 'high', price: 650 }, kg: 5.2, money: 3380, well: 4 };
+const DAY: Seen = { place: 'quercy', day: 2, street: 'few', offer: { level: 'high', price: 650 }, kg: 5.2, money: 3380, well: 4, ends: false };
 const DOWN: Dropped = { ...DAY, rope: 980, took: 'offer', verdict: 'not', owes: true, first: false, last: false };
 const up = (day: Partial<Seen> = {}): ReturnType<typeof vi.fn> => { const choose = vi.fn(); render(<MarketDay day={{ ...DAY, ...day }} choose={choose} />); return choose; };
 const down = (day: Partial<Dropped> = {}): void => { render(<RopeDown day={{ ...DOWN, ...day }} onward={vi.fn()} />); };
@@ -39,4 +39,5 @@ it('says once what a basket well sold is, and lets the regulars disagree the day
   const onward = vi.fn(); render(<MarketEve nth={1} still onward={onward} />); expect(screen.getByTestId('aim')).toHaveTextContent(MARKET.first); fireEvent.click(screen.getByTestId('stand-by')); expect(onward).toHaveBeenCalledOnce(); cleanup();
   render(<MarketEve nth={2} still onward={onward} />); expect(screen.getByRole('dialog')).toHaveTextContent('Shake the hand!'); expect(screen.getByRole('dialog')).toHaveTextContent('why the hurry?'); expect(screen.queryByTestId('aim')).toBeNull();
 });
-it('has a word of Ms Okafor’s after the first one that was not well sold, and says when the harvest is over', () => { down(); expect(screen.getByRole('dialog')).not.toHaveTextContent('The harvest is in.'); expect(screen.getByRole('dialog')).not.toHaveTextContent('you would know'); cleanup(); down({ first: true, last: true }); expect(screen.getByRole('dialog')).toHaveTextContent('If they wrote it down, you would know.'); expect(screen.getByRole('dialog')).toHaveTextContent('The harvest is in.'); });
+it('has a word of Ms Okafor’s after the first one that was not well sold, and says after the last one that the season has not ended', () => { down(); expect(screen.getByRole('dialog')).not.toHaveTextContent(MARKET.ends.after); expect(screen.getByRole('dialog')).not.toHaveTextContent('you would know'); cleanup(); down({ first: true, last: true }); expect(screen.getByRole('dialog')).toHaveTextContent('If they wrote it down, you would know.'); expect(screen.getByRole('dialog')).toHaveTextContent(MARKET.ends.after); });
+it('says why there is a market day when somebody ends the season with a basket', () => { up(); expect(screen.queryByTestId('ends')).toBeNull(); cleanup(); up({ ends: true }); expect(screen.getByTestId('ends').textContent).toBe(MARKET.ends.first); });

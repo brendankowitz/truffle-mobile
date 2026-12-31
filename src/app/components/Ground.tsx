@@ -12,7 +12,7 @@ import { count, dollars, drinkOf, JOB_WORDS, limedOut, limedOutWords, searchedNo
 import { hasStrip, scorchedWords, Strip, StripTile } from './Flown';
 import { Picture } from './Parts';
 import { Picks } from './Picks';
-import { hasProps, PropsJob, PropUp } from './Roped';
+import { hasProps, OldOaks, PropsJob, PropUp } from './Roped';
 
 export function Ground({ game, state }: { readonly game: Game; readonly state: GameState }): ReactElement {
   const { held, chosen } = game, block = chosen === null ? undefined : state.blocks[chosen];
@@ -91,6 +91,7 @@ function Known({ game, state, block }: { readonly game: Game; readonly state: Ga
         {tree !== null && <><div><dt>Black truffle</dt><dd>{known.roots === null ? 'Not tested' : between(known.roots) + old(known.roots.at)}</dd></div><div><dt>Other truffle</dt><dd className={(known.rival?.hi ?? 0) > 0 ? 'red' : ''}>{known.rival === null ? 'Not tested' : between(known.rival)}</dd></div><div><dt>Mating types</dt><dd>{known.mating === null ? 'Not tested' : `${known.mating.value} to ${100 - known.mating.value}`}</dd></div></>}
       </dl>
       {scorched.length > 0 && <p data-testid="scorched"><b>{scorched[0]}</b> {scorched.slice(1).join(' ')}</p>}
+      {scorched.length === 0 && <OldOaks state={state} block={block} />}
       {/* A searched block's clues would only invite somebody there again. */}
       <p className="aside">{!done && <>{block.brule ? 'A bare ring. The fungus is doing well.' : block.flies ? 'Small flies hang over the ground.' : tree !== null && yearOf(state.season) >= 4 ? 'No ring yet.' : tree !== null && !block.tended ? 'Weeds.' : 'Nothing to see.'}{block.flies && block.brule ? ' Small flies hang over it.' : ''} </>}<span data-testid="searched">{searched}</span>{!more && !lean && <span data-testid="limed"> {whyNot(state, lime, block)}.</span>}</p>
     </div>
