@@ -157,7 +157,7 @@ describe('the share that never comes home', () => {
   /** The basket after one winter's morning, with the same dice and a dog that finds the same. */
   const basket = (who: Companion, way: Way): number[] => {
     const state = owner({ ...newDog(who), schooling: 5, bond: 7 }), years = Array.from({ length: 11 }, (_, year) => ({ year, kg: 0, income: 0, costs: 0, borrowed: 0, repaid: 0, cash: 0 }));
-    Object.assign(state, { season: 43, late: 0, years, phase: 'hunt', start: 0, hunted: [0], crop: { black: 0, over: 0, unripe: 0, rival: 0, quality: 1, way } });
+    Object.assign(state, { season: 43, late: 0, years, phase: 'hunt', start: 0, hunted: [0], crop: { black: 0, small: 0, over: 0, unripe: 0, rival: 0, quality: 1, way } });
     for (const block of state.blocks) Object.assign(block, { tree: 'hazel', stock: 'certified', planted: 0, ph: 7.9, roots: 80, room: 90, mating: 50, rival: 30 });
     state.luck = 0.9 / findRate(state, way);
     apply(state, { type: 'hunted', result: null });

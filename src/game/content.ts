@@ -290,6 +290,18 @@ export const FARM = {
   card: 5,
 } as const;
 
+/** What the kitchen can make of small and torn truffles. */
+export const GOODS = ['butter', 'honey', 'cheese'] as const;
+export type Good = (typeof GOODS)[number];
+export const KITCHEN = {
+  /** The kilograms that go into a batch, what these truffles count for in the quality of a basket, and the jars of plain honey that truffle honey takes. */
+  takes: 0.3, small: 0.75, jars: 10,
+  /** The share of a morning's truffle that is small or torn where nobody has counted it, and of what a rake brings up. */
+  usual: 0.125, raked: 0.5,
+  /** What the stand gets for a batch, and after how many seasons: as spring ends, or as the next autumn does. */
+  pays: { butter: 150, honey: 240, cheese: 160 }, waits: { butter: 1, honey: 1, cheese: 3 },
+} as const;
+
 /** The smaller events, in the order of the plan. Their rules are in stories.ts. */
 export const STORY_IDS = ['gale', 'slip', 'gaveUp', 'survey', 'load', 'tin', 'roots', 'visitors', 'broker', 'promise', 'lunch', 'guests', 'wet', 'bottle', 'chef', 'gaston', 'soft', 'labrador', 'ten'] as const;
 export type StoryId = (typeof STORY_IDS)[number];

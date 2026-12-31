@@ -169,7 +169,7 @@ describe('the wrong truffle', () => {
   const ready = (): GameState => {
     const state = orchard(winter(5));
     [50, 15].forEach((rival, id) => { Object.assign(state.blocks[id] ?? {}, { rival }); });
-    return Object.assign(state, { crop: { black: 4, over: 0, unripe: 0, rival: 2, quality: 1, way: 'hire' as const } });
+    return Object.assign(state, { crop: { black: 4, small: 0, over: 0, unripe: 0, rival: 2, quality: 1, way: 'hire' as const } });
   };
   const after = (choice: number, rng = 1): GameState => {
     const state = ready();

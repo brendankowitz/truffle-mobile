@@ -41,7 +41,7 @@ describe('winning', () => {
   });
 
   it('can come from the sale of the winter that does it', () => {
-    const state = winter(8, { bestKg: 20, loan: 0, crop: { black: 20, over: 0, unripe: 0, rival: 0, quality: 1, way: 'hire' } });
+    const state = winter(8, { bestKg: 20, loan: 0, crop: { black: 20, small: 0, over: 0, unripe: 0, rival: 0, quality: 1, way: 'hire' } });
     apply(state, { type: 'sell' });
     expect(state.phase).toBe('won');
   });

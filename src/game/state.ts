@@ -1,6 +1,6 @@
 /** Everything there is to know about one run. It is plain data, so that it can be saved as it is. */
 import { count, flag, isRecord, list, number, one, orNull, shape, text, upTo, type Check } from './check';
-import { ACROSS, BLOCKS, FARM, isCompanion, JOBS, KINDS, LIFELINES, PHOTO, PLACES, RATINGS, STOCKS, STORY_IDS, THINGS, TREES, WISH_IDS, type Companion, type Kind, type Lifeline, type PlaceId, type Rating, type Season, type Stock, type StoryId, type Thing, type Tree, type WishId } from './content';
+import { ACROSS, BLOCKS, FARM, GOODS, isCompanion, JOBS, KINDS, LIFELINES, PHOTO, PLACES, RATINGS, STOCKS, STORY_IDS, THINGS, TREES, WISH_IDS, type Companion, type Good, type Kind, type Lifeline, type PlaceId, type Rating, type Season, type Stock, type StoryId, type Thing, type Tree, type WishId } from './content';
 import { createRng } from './rng';
 
 export type Sky = 'fair' | 'dry' | 'wet' | 'frost' | 'storm' | 'still';
@@ -58,7 +58,7 @@ export interface Dog { /** Which of the five it is. */ name: Companion; /** What
 export interface Year { readonly year: number; kg: number; income: number; costs: number; /** From the bank. */ borrowed: number; /** To the bank, and to Ferris. */ repaid: number; cash: number }
 /** One line of money in or out. */
 export interface Entry { readonly what: string; readonly amount: number }
-export interface Crop { black: number; over: number; unripe: number; rival: number; /** Price against that of first grade. */ quality: number; /** Who went looking last. */ way: Way }
+export interface Crop { black: number; /** The kilograms of that which came out small or torn. Not counted where truffle is flown out. */ small: number; over: number; unripe: number; rival: number; /** Price against that of first grade. */ quality: number; /** Who went looking last. */ way: Way }
 /** 'mudge' is the player's own companion, whoever that is. */
 export type Way = 'mudge' | 'hire' | 'rake';
 export type EventId = 'pigs' | 'wrong' | 'cabbage' | 'neighbour' | 'weeks' | StoryId;
@@ -152,6 +152,8 @@ export interface Farm {
   jars: number; minded: boolean;
   /** Whether the sheep have been on the orchard this year. */
   grazed: boolean;
+  /** What the kitchen has made, and the season as which ends the stand sells it. */
+  batch: { readonly what: Good; readonly ready: number } | null;
 }
 
 export interface GameState {
@@ -270,13 +272,13 @@ export const isFarPhoto: Check = shape<FarPhoto>({ ...picture, place: (value) =>
 const wild = shape<Wild>({ visit: orNull(shape<NonNullable<Wild['visit']>>({ kind: one(...KINDS), seed: count })), last: orNull(count), empty: count, photos: (value) => isRecord(value) && Object.entries(value).every(([kind, photo]) => one(...KINDS)(kind) && isPhoto(photo)) });
 const farm = shape<Farm>({
   places: (value) => list(orNull(shape<NonNullable<Farm['places'][number]>>({ what: one(...THINGS), since: count })))(value) && (value as unknown[]).length === FARM.places && THINGS.every((what) => (value as Farm['places']).filter((place) => place?.what === what).length < 2),
-  boxes: upTo(FARM.boxes), weak: flag, tired: flag, crowded: flag, frames: orNull((value) => list(flag)(value) && (value as unknown[]).length === FARM.frames), taken: orNull(shape<NonNullable<Farm['taken']>>({ ripe: upTo(FARM.frames), open: upTo(FARM.frames) })), jars: count, minded: flag, grazed: flag,
+  boxes: upTo(FARM.boxes), weak: flag, tired: flag, crowded: flag, frames: orNull((value) => list(flag)(value) && (value as unknown[]).length === FARM.frames), taken: orNull(shape<NonNullable<Farm['taken']>>({ ripe: upTo(FARM.frames), open: upTo(FARM.frames) })), jars: count, minded: flag, grazed: flag, batch: orNull(shape<NonNullable<Farm['batch']>>({ what: one(...GOODS), ready: count })),
 });
 /** Whether a save holds a run that can be gone on with. One bad field can stop a game for good, so each is looked at. */
 export const isState: Check = shape<GameState>({
   version: one(1), place: keysOf(PLACES), seed: count, rng: count, season: count, phase: one('work', 'event', 'hunt', 'box', 'evening', 'lifeline', 'won', 'over'), labour: count, cash: number, loan: number, owed: number, rating: keysOf(RATINGS), strikes: count, goodYears: count,
   reputation: number, blocks: (value) => list(block)(value) && (value as unknown[]).length === BLOCKS, fence: flag, irrigation: flag, water: orNull(water), box: orNull(box), danger: orNull(danger), dog: orNull(shape<Dog>({ name: isCompanion, called: text, schooling: number, bond: number, lessons: count, played: flag })), sky, late: count, wild, farm, storm: orNull(count), dryYear: flag, market: number, signed: number,
-  worked: count, tours: count, hunted: list(count), sold: flag, start: orNull(count), ferris: orNull(count), crop: orNull(shape<Crop>({ black: number, over: number, unripe: number, rival: number, quality: number, way })), luck: number,
+  worked: count, tours: count, hunted: list(count), sold: flag, start: orNull(count), ferris: orNull(count), crop: orNull(shape<Crop>({ black: number, small: least, over: number, unripe: number, rival: number, quality: number, way })), luck: number,
   event: orNull(shape<Happening>({ id: event, step: one('ask', 'told', 'guessed'), choice: number, outcome: one('', ...OUTCOMES), right: flag })), seen: list(event), lastEvent: orNull(count), later: list(shape<Owed>({ id: one(...STORY_IDS), choice: upTo(2), since: count, block: orNull(upTo(BLOCKS - 1)) })), takings: least, wishes: shape<Wishes>({ open: list(shape<Wish>({ id: one(...WISH_IDS), since: count, count: upTo(5) })), done: list(one(...WISH_IDS)), gone: list(one(...WISH_IDS)), half: flag }), cards: list(text), dealt: list(text),
   perks: shape<GameState['perks']>({ limeHalf: flag, treesOff: flag, labour: number, rain: number, chef: flag, forecast: orNull(sky), tours: count, noInterest: flag }),
   news: list(shape<Entry>({ what: text, amount: number })), tale: list(one(...TALES)), years: list(shape<Year>({ year: count, kg: number, income: number, costs: number, borrowed: number, repaid: number, cash: number })), bestKg: number, firstTruffle: orNull(count),

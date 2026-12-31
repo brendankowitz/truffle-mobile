@@ -165,7 +165,7 @@ describe('the pictures of a hunt', () => {
   };
   it('are kept between the hunts of one winter, and let go at home, when the season ends and when the page is hidden', async () => {
     for (const leave of [(game: Game) => { game.title(); }, (game: Game) => { game.do({ type: 'end' }); }, (game: Game) => { game.sell(); }]) {
-      const { game, stage } = await out({ ...winter(), crop: { black: 1, over: 0, unripe: 0, rival: 0, quality: 1, way: 'rake' } });
+      const { game, stage } = await out({ ...winter(), crop: { black: 1, small: 0, over: 0, unripe: 0, rival: 0, quality: 1, way: 'rake' } });
       game.tapBlock(3); game.setOut();
       expect(stage.freeHunt).not.toHaveBeenCalled();
       leave(game);

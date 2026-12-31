@@ -1,9 +1,10 @@
 /** The small farm beside the orchard: a stand, and two places for three things. Nobody needs it to win, and chance is asked only for what is there. */
 import { isWhole } from './check';
 import { FARM, PLACES, seasonOf, THINGS, type Thing } from './content';
+import { sellBatch } from './kitchen';
 import { book, clamp, roll, type Block, type Farm, type GameState } from './state';
 
-export const NO_FARM = (): Farm => ({ places: Array.from({ length: FARM.places }, () => null), boxes: 0, weak: false, tired: false, crowded: false, frames: null, taken: null, jars: 0, minded: false, grazed: false });
+export const NO_FARM = (): Farm => ({ places: Array.from({ length: FARM.places }, () => null), boxes: 0, weak: false, tired: false, crowded: false, frames: null, taken: null, jars: 0, minded: false, grazed: false, batch: null });
 const placeOf = ({ farm }: GameState, what: Thing): Farm['places'][number] => farm.places.find((place) => place?.what === what) ?? null;
 export const has = (state: GameState, what: Thing): boolean => placeOf(state, what) !== null;
 /** Whether the shelter trees are tall enough to help. */
@@ -107,6 +108,7 @@ export function farmOpens(state: GameState): void {
 /** What becomes of a question that nobody has answered, and of the summer's honey. */
 export function farmEnds(state: GameState): void {
   const { farm } = state, now = seasonOf(state.season);
+  if (farm.batch?.ready === state.season) sellBatch(state);
   if (now === 'spring') {
     if (farm.crowded && roll(state) < FARM.swarms) farm.weak = true;
     farm.crowded = false;

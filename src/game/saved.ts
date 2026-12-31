@@ -1,7 +1,7 @@
 /** Whether a saved run can be gone on with. Each field can be sound by itself and the parts still disagree. */
 import { isCard } from './cards';
 import { isWhole, type Check } from './check';
-import { BLOCKS, FARM, LABOUR, lastSeasonOf, PLACES, nameFor, seasonOf, WATER, WISH, yearOf, type Place } from './content';
+import { BLOCKS, FARM, KITCHEN, LABOUR, lastSeasonOf, PLACES, nameFor, seasonOf, WATER, WISH, yearOf, type Place } from './content';
 import { SCHOOL } from './dog';
 import { has } from './farm';
 import { isState, type GameState } from './state';
@@ -23,8 +23,10 @@ function canLeave({ phase, place, season, crop, start, hunted, cards, lifeline, 
 
 /** Whether the farm holds together: what belongs to the hives is there only with them, and nothing is newer than today. */
 function farmAgrees(state: GameState): boolean {
-  const { places, boxes, crowded, frames, taken } = state.farm, hives = has(state, 'hives');
+  const { places, boxes, crowded, frames, taken, batch } = state.farm, hives = has(state, 'hives');
   if (places.some((place) => place !== null && (place.since < FARM.from || place.since > state.season)) || hives !== boxes > 0) return false;
+  // A batch is made in winter, before the last one, and waits until its season.
+  if (batch !== null && (state.box !== null || batch.ready < state.season || batch.ready > lastSeasonOf(state.place) || batch.ready - KITCHEN.waits[batch.what] > state.season || seasonOf(batch.ready - KITCHEN.waits[batch.what]) !== 'winter')) return false;
   // The frames are there until they are taken, and there are no more of them taken than there were.
   return hives ? taken === null || (frames === null && taken.ripe + taken.open <= FARM.frames) : !crowded && frames === null && taken === null;
 }
@@ -59,7 +61,7 @@ function agrees(state: GameState): boolean {
   if (blocks.some(({ id, planted, last }) => last !== null && ((last.at !== season && (planted === null || last.at < planted)) || last.at > season || seasonOf(last.at) !== 'winter' || (last.at === season && !hunted.includes(id))))) return false;
   if (new Set(hunted).size !== hunted.length || !hunted.every((id) => isWhole(id, 0, BLOCKS - 1))) return false;
   // There is a basket in winter alone, and none once it is sold.
-  if (crop !== null && (sold || seasonOf(season) !== 'winter')) return false;
+  if (crop !== null && (sold || seasonOf(season) !== 'winter' || crop.small > (state.box === null ? crop.black + 1e-9 : 0))) return false;
   // Something is owed only from an event that has been, and each comes once.
   if (state.later.some(({ id, since }, i) => since > season || !state.seen.includes(id) || state.later.findIndex((one) => one.id === id) !== i) || (state.lastEvent !== null && state.lastEvent > season)) return false;
   // Each wish is there once, whether it is open, granted or gone.

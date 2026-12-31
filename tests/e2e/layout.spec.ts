@@ -159,7 +159,7 @@ const overtaken = (page: Page): Promise<void> => page.evaluate(([key, text]) => 
 const full = (page: Page): Promise<void> => page.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; });
 /** To the scales, with this much of each on them and nothing else. */
 const scales = (lies: Partial<Crop>): Go => async (page, more) => {
-  const state = at('market'), crop: Crop = { black: 0, over: 0, unripe: 0, rival: 0, quality: 1, way: 'hire', ...lies };
+  const state = at('market'), crop: Crop = { black: 0, small: 0, over: 0, unripe: 0, rival: 0, quality: 1, way: 'hire', ...lies };
   Object.assign(state, { signed: 0, crop }); Object.assign(state.years.at(-1) ?? {}, { kg: crop.black + crop.over });
   await goOn(page, state, more);
   await weigh(page);
