@@ -107,8 +107,6 @@ What must hold, as tests: reading the outlook beats buying everything by 10 poin
 
 A plucked guitar in front, dry and unhurried, perhaps on twelve strings, with a banjo or piano accordion far behind: instruments that [a Christchurch collector of South Island songs](https://audioculture.co.nz/articles/phil-garland-song-collector) recorded with. Those songs are about shearers, swaggers and gold miners. Write a new tune, and quote none. Under it, a hot wind in dry grass that drops before the last verse.
 
-The land here is in the takiwā of [Ngāi Tūāhuriri](https://ngaitahu.iwi.nz/ngai-tahu/papatipu-runanga/ngai-tuahuriri), from the Hurunui River to the Hakatere, within Ngāi Tahu. Their influence should stay as loose as in the Bay. No words in Māori, no chant and no traditional instruments, unless somebody from there is asked and agrees. Which rūnanga speaks for a place near the river: ask, not verified.
-
 ### Facts, and what could be wrong
 
 | Fact | Source |
@@ -219,7 +217,7 @@ Step 1 needs nothing in the save. Step 2 probably needs nothing either: it holds
 
 ## Manjimup, ready to build
 
-**Built.** How it works now stands in [the technical notes](../technical.md#places), and where the two differ, those are true. Its song is still to come.
+**Built.** How it works now stands in [the technical notes](../technical.md#places), and where the two differ, those are true.
 
 **In one sentence:** the truffle is easy to grow here and hard to get to the plate in time.
 
@@ -336,7 +334,7 @@ Played in a throw-away copy of the rules: 2,000 orchards each, over two sets of 
 
 ### The song
 
-Flat-picked guitar with a fiddle behind it, brisk, as if there were a truck to meet. [The sheet](#4-manjimup-western-australia-inspired) says what it leans on, and what has to be asked and paid for first. No didgeridoo.
+**Built.** "A Truck to Meet", a bush ballad on a plucked guitar, with wobble board, didgeridoo and birds. The owner chose it, and it was made with Suno. The plan was a flat-picked guitar with a fiddle behind it. [The sheet](#4-manjimup-western-australia-inspired) says what that leant on.
 
 ### Facts, and what could be wrong
 
@@ -358,7 +356,7 @@ Flat-picked guitar with a fiddle behind it, brisk, as if there were a truck to m
 
 **The odds are ours too,** and far too high for a real farm. "Game vs Real" says that as well, so that nobody thinks every second orchard there burns.
 
-**Careful with:** people lost homes in 2015. Name neither that fire nor the towns in play. The Noongar people have their own knowledge of fire. It is not ours to use: no card, no tool and no line of Dr Pip's refers to it. No Noongar words or stories either, unless [Karri Karrak Aboriginal Corporation](https://karrikarrak-rc.squarespace.com/about-1) is asked and agrees. Place names stay as they are on the map.
+**Careful with:** people lost homes in 2015. Name neither that fire nor the towns it reached.
 
 ### What it changes in the code
 
@@ -1550,7 +1548,7 @@ I laid what is packed on the board by its own numbers, with rings and flies. It 
 
 **On the years.** The owner wants fewer in later places. A tree cannot be hurried, so a short map starts with trees that stand already, as the Bay does. Three later places start bare and are short all the same: Tasmania and the last one, because one truffle is enough there, and Murcia, because its plants bear after two years. All years, money and starts below are proposals, and only North Canterbury's and Manjimup's have been played.
 
-**For all of them.** A disaster never takes more than about a year's crop, never kills an animal or a person, and never ends a run alone. A song quotes no existing tune. Words, songs, stories and signs of a people of the land are used only when their own organisation agrees, and it is asked first. The companion may be a piglet, and three places have no room for one: Oregon wants a *dog-harvested* label, Murcia needs no nose, and Piedmont bans pigs. There the piglet keeps the caravan warm and a dog is hired, or the design finds something better. Quotes from pages in other languages were read by a tool: have a speaker check them before they are printed.
+**For all of them.** A disaster never takes more than about a year's crop, never kills an animal or a person, and never ends a run alone. Tunes are new, and nothing sacred is used as decoration. The companion may be a piglet, and three places have no room for one: Oregon wants a *dog-harvested* label, Murcia needs no nose, and Piedmont bans pigs. There the piglet keeps the caravan warm and a dog is hired, or the design finds something better. Quotes from pages in other languages were read by a tool: have a speaker check them before they are printed.
 
 ### 4. Manjimup, Western Australia (Inspired)
 
@@ -1564,9 +1562,9 @@ I laid what is packed on the board by its own numbers, with rings and flies. It 
 - The cause of the rot was not found. Truffles near the surface rotted far more often, and [loosening the soil between the rows halved it](https://researchportal.murdoch.edu.au/esploro/outputs/conferencePresentation/Trouble-in-the-truffière-Investigating-the/991005544615507891).
 - In 2015 lightning set off a fire nearby that burnt [about 98,650 ha in 20 days](https://library.dbca.wa.gov.au/FullTextFiles/628115.pdf). **Not verified:** harm to truffle orchards by fire, and the soil's own pH in figures.
 
-**Careful:** fire is real loss here, so no flames for show and no jokes. "Ancient fire wisdom" is not ours to hand out as a tool. The people are Noongar, and [Karri Karrak Aboriginal Corporation](https://karrikarrak-rc.squarespace.com/about-1) speaks for the area.
+**Careful:** fire is real loss here, so no flames for show and no jokes.
 
-**Song:** flat-picked guitar with fiddle, as at the town's [bluegrass and old-time weekend](https://www.trybooking.com/events/landing/1251917). A Noongar professor of music says that guitar and fiddle [have been in Noongar country for well over a hundred years](https://uwa.edu.au/news/Article/2022/November/Travelling-song-Noongar-heritage-and-the-Kronos-Quartet), so the best way to the influence the owner wants is a Noongar guitarist who is asked, paid and named. No didgeridoo: it is [from the far north](https://www.sbs.com.au/nitv/article/the-remarkable-yidaki-and-no-its-not-a-didge/e2g8zlvor).
+**Song:** built as a bush ballad, with wobble board and didgeridoo beside the guitar. Planned was a flat-picked guitar with fiddle, as at the town's [bluegrass and old-time weekend](https://www.trybooking.com/events/landing/1251917). Guitar and fiddle [have been in that country for well over a hundred years](https://uwa.edu.au/news/Article/2022/November/Travelling-song-Noongar-heritage-and-the-Kronos-Quartet). The didgeridoo is [from the far north](https://www.sbs.com.au/nitv/article/the-remarkable-yidaki-and-no-its-not-a-didge/e2g8zlvor).
 
 ### 5. Tasmania (Inspired)
 
@@ -1588,9 +1586,9 @@ I laid what is packed on the board by its own numbers, with rings and flies. It 
 - In June 2016 Deloraine had [107.6 mm in a day](https://www.bom.gov.au/climate/current/month/tas/archive/201606.summary.shtml). A truffle farm [stopped for about a week and found little rot after it](https://www.stockandland.com.au/story/3968775/rain-delays-truffle-harvest/).
 - **Not verified:** that frost or heat harms young truffle trees here. Winter frost is a friend: growers say [it ripens the truffle](https://www.examiner.com.au/story/6201016/truffle-farms-aromatic-awakening/). So the covers are the design's idea and a game rule, and "Game vs Real" must say so.
 
-**Careful:** the fires of 1967 and the floods of 2016 cost lives, so name neither in play. Sources differ on who found the first truffle: name nobody. Never suggest that the Aboriginal people of Tasmania are gone. Their language, palawa kani, [needs written permission](https://tacinc.com.au/the-policy-and-protocol-for-use-of-palawa-kani-aboriginal-language/) beyond place names.
+**Careful:** the fires of 1967 and the floods of 2016 cost lives, so name neither in play. Sources differ on who found the first truffle: name nobody. Never suggest that the Aboriginal people of Tasmania are gone.
 
-**Song:** a new waltz: guitar in front, fiddle and button accordion behind, as in the island's [shed dances](https://www.huonvalley.tas.gov.au/explore/steve-gadd/). The fiddle music of Cape Barren Island is [a style of the Tasmanian Aborigines](https://vfmc.org.au/workshops/TASMANIAN%20TUNES%20SESSION.pdf): do not imitate it, ask there first.
+**Song:** a new waltz: guitar in front, fiddle and button accordion behind, as in the island's [shed dances](https://www.huonvalley.tas.gov.au/explore/steve-gadd/). The fiddle music of Cape Barren Island is [a style of the Tasmanian Aborigines](https://vfmc.org.au/workshops/TASMANIAN%20TUNES%20SESSION.pdf): this waltz does not imitate it.
 
 ### 6. Quercy, France (Inspired)
 
@@ -1664,7 +1662,7 @@ I laid what is packed on the board by its own numbers, with rings and flies. It 
 - Raked truffles [bring less than those found by dogs](https://lookouteugene-springfield.com/story/food-dining/2026/02/25/the-hunt-for-oregons-funkiest-edible-jewels-involves-four-legged-friends/). The over-liming is in a [2009 study](https://oregontrufflefestival.org/app/uploads/2014/08/truffles_feasibility_final.pdf).
 - In February 2021 [young conifers suffered most from the ice](https://oregonforests.org/node/9664).
 
-**Careful:** raking is a poor choice in this game, not a crime, and whoever rakes is no villain. No fire here: people died in 2020. The valley is the homeland of the Kalapuya, who were [removed by force](https://www.grandronde.org/culture-history/trail-of-tears/). No empty land and no jolly pioneers. The Confederated Tribes of Grand Ronde say that [their story is theirs to tell](https://www.grandronde.org/culture-history/). Ask them and the Confederated Tribes of Siletz.
+**Careful:** raking is a poor choice in this game, not a crime, and whoever rakes is no villain. No fire here: people died in 2020. The valley is the homeland of the Kalapuya, who were [removed by force](https://www.grandronde.org/culture-history/trail-of-tears/). No empty land and no jolly pioneers.
 
 **Song:** guitar and [old-time fiddle](https://www.ootfa.org/), played in Oregon's halls to this day, with frogs and rain on needles. No flute, drum or chant that stands for "Native".
 
@@ -1688,9 +1686,9 @@ I laid what is packed on the board by its own numbers, with rings and flies. It 
 - In 2018 a hurricane destroyed [30 to 40% of the pecans in three counties](https://fieldreport.caes.uga.edu/news/7752/).
 - **Not verified:** whether sprays, shakers or sweepers harm the truffle, and when a dog may go in after spraying. The game says neither.
 
-**Careful:** the hardest place to get right. This land was [taken from the Muscogee](https://www.georgiaencyclopedia.org/articles/history-archaeology/creek-indians/) and worked by [enslaved people](https://www.georgiaencyclopedia.org/articles/counties-cities-neighborhoods/albany/). No "plantation", no big white house, no nameless labourers in the picture. The Almanac says it plainly in one page, and tells of [New Communities](https://www.wfae.org/2019-10-03/5-decades-later-new-communities-land-trust-still-helps-black-farmers), a Black-led land trust that grows pecans near Albany. Take advice there before drawing. The hurricane gets an invented name.
+**Careful:** the hardest place to get right. This land was [taken from the Muscogee](https://www.georgiaencyclopedia.org/articles/history-archaeology/creek-indians/) and worked by [enslaved people](https://www.georgiaencyclopedia.org/articles/counties-cities-neighborhoods/albany/). No "plantation", no big white house, no nameless labourers in the picture. The Almanac says it plainly in one page, and tells of [New Communities](https://www.wfae.org/2019-10-03/5-decades-later-new-communities-land-trust-still-helps-black-farmers), a Black-led land trust that grows pecans near Albany. The hurricane gets an invented name.
 
-**Song:** fingerpicked country blues, as the late [Precious Bryant](https://www.georgiaencyclopedia.org/articles/arts-culture/precious-bryant-1942-2013) of west Georgia played it, by a player from Georgia who is hired and named. Not the freedom songs that Albany is known for, nor those of the Sea Islands. Those are not background music.
+**Song:** fingerpicked country blues, as the late [Precious Bryant](https://www.georgiaencyclopedia.org/articles/arts-culture/precious-bryant-1942-2013) of west Georgia played it. Not the freedom songs that Albany is known for, nor those of the Sea Islands. Those are not background music.
 
 ### 11. Murcia, Spain (Inspired)
 
@@ -1840,7 +1838,7 @@ The owner agreed to this order on 29 December 2026. The four things left out com
 | 1 | [North Canterbury](#north-canterbury-ready-to-build), with [the gate sign's first two steps](#the-gate-sign-first-two-steps) | Large | It is nearly drawn up, and it ends the New Zealand act |
 | 2 | [Daily Hunt](#daily-hunt-ready-to-build) | Small | A reason to open the game tomorrow, out of what is there |
 | 3 | [The Island That Smells of Cabbage](#the-island-that-smells-of-cabbage-ready-to-build) | Middle | A holiday after three earnest places, and the second release is whole. Built |
-| 4 | [Manjimup](#manjimup-ready-to-build), [disasters as one system](#disasters-as-one-system-middle), and what counts towards the endings | Large | The second disaster shows what is shared. Sterling arrives. Later sales build on export. Manjimup and its fire are built, but for the song |
+| 4 | [Manjimup](#manjimup-ready-to-build), [disasters as one system](#disasters-as-one-system-middle), and what counts towards the endings | Large | The second disaster shows what is shared. Sterling arrives. Later sales build on export. Manjimup and its fire are built |
 | 5 | [Quercy](#quercy-ready-to-build) and Long Lease | Large | Both need trees that grow old |
 | 6 | [Teruel](#teruel-ready-to-build) | Large | Traps on a board are the most puzzle-like of all |
 | 7 | The Orchard Under the Golf Course | Small to middle | A rest |
@@ -1852,12 +1850,10 @@ The owner agreed to this order on 29 December 2026. The four things left out com
 
 **A place opens after the one before it that is built.** Its number is never shown, so a gap is not seen.
 
-**Start asking now, not when it is built.** The Aboriginal organisations for Manjimup and Tasmania, Grand Ronde and Siletz for Oregon, and people in Albany for South Georgia. Answers take months. An answer may be no, and then the place is changed or left out.
-
 **What I would leave out, at least at first:**
 
 - **Tasmania.** Its one new rule, covers against frost and heat, is the one for which no source was found, and the rest is Gisborne again. If the flood proves a good disaster, it can carry the place later.
-- **South Georgia,** until somebody from there helps to make it. The idea is good. Done without that help it could do harm.
+- **South Georgia.** The idea is good, and it can come later.
 - **The Midnight Market.** It shares nothing with the rest of the game. A fine extra once the campaign is whole.
 - **Weekly Orchard.** Daily Hunt does its work for a tenth of the effort.
 
