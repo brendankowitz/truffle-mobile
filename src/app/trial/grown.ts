@@ -6,8 +6,8 @@ import { CANTERBURY } from '../../../tests/balance/canterbury';
 import { MANJIMUP } from '../../../tests/balance/manjimup';
 import { CAREFUL, play, raises, type Habits } from '../../../tests/balance/players';
 
-/** Each does well at its place, and has raised Mudge. */
-const GROWERS: Readonly<Record<PlaceId, Habits | undefined>> = { gisborne: { ...CAREFUL, ...raises('mudge') }, plenty: BAY['withDog']?.(), canterbury: CANTERBURY['readerWithDog'], manjimup: MANJIMUP['withDog'] };
+/** Each does well at its place, and has raised Mudge. Nobody can come to the last one yet. */
+const GROWERS: Readonly<Record<PlaceId, Habits | undefined>> = { gisborne: { ...CAREFUL, ...raises('mudge') }, plenty: BAY['withDog']?.(), canterbury: CANTERBURY['readerWithDog'], manjimup: MANJIMUP['withDog'], quercy: undefined };
 /** Some go broke on the way, and then another tries. */
 const TRIES = 60;
 

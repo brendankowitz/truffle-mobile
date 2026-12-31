@@ -37,6 +37,7 @@ export const ANY: Readonly<Record<Command['type'], (rng: Rng) => Command>> = {
   hunted: (rng) => ({ type: 'hunted', result: rng.next() < 0.2 ? null : { found: oddOr(rng, Math.floor(rng.next() * 6)), of: oddOr(rng, 5), quality: oddOr(rng, 0.45 + 0.75 * rng.next()) } }),
   sell: () => ({ type: 'sell' }),
   fly: (rng) => ({ type: 'fly', now: rng.next() < 0.5 }),
+  rope: (rng) => ({ type: 'rope', nod: rng.next() < 0.5 }),
   prepare: () => ({ type: 'prepare' }),
   photo: (rng) => ({ type: 'photo', nearer: rng.next() < 0.5 ? null : oddOr(rng, Math.floor(rng.next() * 8)), at: rng.next() < 0.1 ? null : oddOr(rng, Math.floor(rng.next() * 8)) }),
   place: (rng) => ({ type: 'place', at: oddOr(rng, Math.floor(rng.next() * 2)), what: pick<Thing | null>(rng, [...THINGS, ...THINGS, null, 'toString' as Thing]) }),
@@ -61,6 +62,7 @@ function sensible(rng: Rng, state: GameState): Command {
     case 'event': return ANY[state.event?.step === 'ask' ? 'answer' : state.event?.step === 'told' ? 'guess' : 'goOn'](rng);
     case 'hunt': return ANY.hunted(rng);
     case 'box': return ANY.fly(rng);
+    case 'rope': return ANY.rope(rng);
     case 'evening': return ANY.card(rng);
     case 'lifeline': return ANY.lifeline(rng);
     case 'won': return ANY[rng.next() < 0.5 ? 'stay' : 'finish'](rng);

@@ -15,7 +15,7 @@ import { VOICES } from './voices';
 import { EVENT_WORDS, LABEL_WORDS } from './events';
 import { nameOfSpeaker } from './speakers';
 import { EVENTS as SOUTH } from './manjimup';
-import { STORY_TALES } from './stories';
+import { STORY_TALES, WAITING } from './stories';
 import { WISH_TALES } from './wishes';
 
 const worded = (words: object, name: string): void => { for (const [key, value] of Object.entries(words)) if (!(name === 'empty' && key === 'could')) expect(value, `${name}.${key}`).not.toBe(''); };
@@ -25,7 +25,7 @@ it('has a title, a line and what it does for every card', () => {
   expect(Object.keys(CARD_WORDS).sort()).toEqual(Object.keys(CARDS).sort());
 });
 it('has words for every event, each of its choices and everything that can come of them', () => {
-  for (const id of Object.keys(LABELS) as EventId[]) {
+  for (const id of (Object.keys(LABELS) as EventId[]).filter((one) => !WAITING.some((waits) => waits === one))) {
     const words = EVENT_WORDS[id], came = new Set<string>();
     expect(nameOfSpeaker(words.who)).toBeTruthy();
     expect(LABEL_WORDS[LABELS[id]]).toBeTruthy();
@@ -90,9 +90,10 @@ it('tells of truffle left in the ground only when there was some', () => {
   }
   expect(bare).toBeGreaterThan(5);
 });
+// No branch breaks at a place that anybody can come to. Its words are held in `quercy.test.ts`.
 it('has a name for every sky in every season, and words for every ending and cause', () => {
   for (const season of SEASONS) for (const sky of ['fair', 'dry', 'wet', 'frost', 'storm', 'still'] as const) expect(SKY_WORDS[season][sky]).toBeTruthy();
-  for (const [name, words] of [...Object.values(PLACE_WORDS).flatMap(({ endings }) => Object.entries(endings).flatMap(([name, { clear, ...words }]) => [[name, words] as const, ...(clear === undefined ? [] : [[name, clear] as const])])), ...Object.entries(CAUSES)]) worded(words, name);
+  for (const [name, words] of [...Object.values(PLACE_WORDS).flatMap(({ endings }) => Object.entries(endings).flatMap(([name, { clear, ...words }]) => [[name, words] as const, ...(clear === undefined ? [] : [[name, clear] as const])])), ...Object.entries(CAUSES).filter(([name]) => name !== 'broken')]) worded(words, name);
 });
 it('says of sour ground only what holds however often it was limed', () => {
   const state = Object.assign(newGame(1), { season: 3 });

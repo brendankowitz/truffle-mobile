@@ -1,6 +1,6 @@
 /** The animals that come by, and the one picture of each. */
 import { describe, expect, it } from 'vitest';
-import { FARM, KINDS, PHOTO, PLACES, seasonOf, VISITS, yearOf, type Kind } from './content';
+import { FARM, KINDS, PHOTO, PLACE_IDS, PLACES, seasonOf, VISITS, yearOf, type Kind } from './content';
 import { choicesOf } from './events';
 import { newGame } from './newGame';
 import { marksOf, momentsOf, paysFor, PUFFIN, scares, takenAway, worthOf, type Shot } from './photo';
@@ -75,7 +75,7 @@ describe('a visit', () => {
   it('is mostly by a kind that has not been photographed yet, and brings all that live at a place, and nobody else', () => {
     let fresh = 0, both = 0; const kinds = new Set<Kind>();
     for (let seed = 1; seed <= 300; seed += 1) { const { state, met } = seasons(seed, (now) => { apply(now, { type: 'photo', nearer: null, at: 0 }); }); for (const { kind } of met) if (kind !== null) expect(PLACES[state.place].wild).toContain(kind); let known = 0; for (const { kind, seen } of met) if (kind !== null) { kinds.add(kind); if (known > 0 && known < PLACES[state.place].wild.length) { both += 1; if (!seen) fresh += 1; } if (!seen) known += 1; } expect(Object.keys(state.wild.photos)).toHaveLength(known); }
-    expect([...kinds].sort()).toEqual([...KINDS].sort()); expect(Math.abs(fresh / both - VISITS.fresh)).toBeLessThan(0.05);
+    expect([...kinds].sort()).toEqual(KINDS.filter((kind) => PLACE_IDS.some((place) => PLACES[place].wild.some((one) => one === kind))).sort()); expect(Math.abs(fresh / both - VISITS.fresh)).toBeLessThan(0.05);
   });
   it('is by a kingfisher at Manjimup only in spring and summer, and by all others there at any time', () => {
     const when = new Map<Kind, Set<string>>(); for (let seed = 3; seed <= 2_400; seed += 4) for (const { kind, season } of seasons(seed).met) if (kind !== null) when.set(kind, (when.get(kind) ?? new Set()).add(seasonOf(season)));

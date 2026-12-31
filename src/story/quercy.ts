@@ -144,6 +144,7 @@ export const KNEW = {
 export const OLD_CAUSES = {
   thin: { was: 'The oaks were old, and there was never much truffle left in them.', could: 'Weeding and pruning keeps them from getting worse. What they have lost does not come back here.' },
   dry: { was: 'The summer was too dry. What should have swollen, shrivelled.', could: 'Nobody sells pipes here, so there was little to be done about it.' },
+  broken: { was: 'The gale broke limbs here, and in the last winter it bore nothing.', could: 'Props under the heavy limbs in autumn keep most of a gale out. Weeding and pruning in the same year brings a block back a winter sooner.' },
 } as const;
 /** What each star is for here. */
 export const STARS = { early: 'Won by the end of year {year}', full: '{kg} kg sold in one winter', small: 'Won with no more than {blocks} limed, weeded, given spores or cleared by then' } as const;
