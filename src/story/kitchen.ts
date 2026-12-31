@@ -1,20 +1,18 @@
-/** The words of the kitchen: what 300 g of the small and torn truffles of a winter can become. What stands in braces is filled in by whoever shows it, with money and kilograms already written out. The rules are in “Goods from the kitchen, ready to build” in docs/plans/side-jobs.md. */
+/** The words of the kitchen, which is at every place but Manjimup, as what does not fly is sold there by itself: what 300 g of the small and torn truffles of a winter can become. What stands in braces is filled in by whoever shows it, with money and kilograms already written out. The rules are in “Goods from the kitchen, ready to build” in docs/plans/side-jobs.md. */
 import type { Page } from './almanac';
 
 export type Good = 'butter' | 'honey' | 'cheese';
 
 /** The sheet where the winter's truffle is sold. */
 export const KITCHEN = {
-  /** The row in the table, or where there is no table, the line. */
-  row: 'Small and torn', line: 'Small and torn: {kg}.',
-  /** Over the tiles. The sum is what the sale loses without them. It is said like this because at one place they are sold at home and not on the scales. */
+  /** The row in the table. */
+  row: 'Small and torn',
+  /** Over the tiles. The sum is what the sale loses without them. */
   sum: '300 g of them can go to the kitchen. Sold with the rest, they bring {money}.',
   /** The name of the tiles together, for whoever cannot see them. */
   tiles: 'For the kitchen',
   /** In place of the tiles, where there would be enough but for the promise. */
   promised: 'Once the restaurants have theirs, too little is left for the kitchen.',
-  /** The same, where the box is about to fly. */
-  flies: 'The box flies. Only what stays at home can go to the kitchen.',
   /** With a tile chosen, where a winter has to come to so many kilograms. */
   counts: 'What goes to the kitchen still counts towards this winter’s harvest.',
   sell: 'Sell', rest: 'Sell the rest',
@@ -31,14 +29,12 @@ export const TILE = {
   /** Under honey, with hives and too few jars. `have` is a word, from one to nine. */
   few: 'Needs ten jars, and you have {have}', none: 'Needs ten jars, and you have none',
 } as const;
-/** The stand and the shelf. */
+/** The stand and the shelf, only where there is a kitchen. */
 export const STAND = {
   empty: 'The shelf is empty. It sells honey, postcards of the animals you photograph, and what comes out of your kitchen.',
   /** In autumn, where it is asked whether to keep honey, and only if ten jars or more could be kept. */
   keep: 'In winter ten jars can go into truffle honey, with 300 g of small or torn truffle.',
 } as const;
-/** Where the evening of a winter says what became of all that was dug. Without it the parts would not make up the sum. */
-export const AFTER = { kitchen: 'To the kitchen {kg} kg.' } as const;
 
 /** Each comes with the first batch of its kind. They are in no Almanac until the kitchen is in the rules: a page that nothing brings would stay closed for ever. */
 export const PAGES = {

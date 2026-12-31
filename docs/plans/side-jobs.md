@@ -665,7 +665,9 @@ The words are in `src/story/kitchen.ts`.
 - **Truffle honey with fewer than ten jars** stands there greyed out: "Needs ten jars, and you have four". Without hives it is not there at all.
 - **Nothing for the kitchen:** with less than 300 g of small and torn ones there are no tiles, only the row. So there are none while the harvest is tiny.
 - **A promise comes first.** The kitchen takes only from what the restaurants were not promised. If too little is left after that, the line says so in place of the tiles: "Once the restaurants have theirs, too little is left for the kitchen."
-- **At Manjimup** only what does not fly can go to the kitchen. The evening after the harvest then names it as well, or its parts would not make up what was dug.
+- **Not at Manjimup.** What does not fly is sold there by itself, before any sheet could ask. So nothing at that place speaks of a kitchen.
+- **Truffle that has gone soft** never goes in.
+- **After a win** a batch that still waits is paid at the end. None is ever lost.
 - **Later:** the evening of that season has a line in the sums, "Truffle butter and salt, $150", and the stand's sheet says what waits there: "Truffle honey, sold as spring ends."
 - **At a small screen with large text** the sheet scrolls, as it does now. "Sell" stays in reach at the bottom.
 
