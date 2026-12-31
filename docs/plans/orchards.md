@@ -217,7 +217,7 @@ Step 1 needs nothing in the save. Step 2 probably needs nothing either: it holds
 
 ## Manjimup, ready to build
 
-**Built.** How it works now stands in [the technical notes](../technical.md#places), and where the two differ, those are true. Its song is still to come. In the game it is called Long Timber, an imagined orchard near the real town. This plan and the code keep the first name.
+**Built.** How it works now stands in [the technical notes](../technical.md#places), and where the two differ, those are true.
 
 **In one sentence:** the truffle is easy to grow here and hard to get to the plate in time.
 
@@ -334,7 +334,7 @@ Played in a throw-away copy of the rules: 2,000 orchards each, over two sets of 
 
 ### The song
 
-Flat-picked guitar with a fiddle behind it, brisk, as if there were a truck to meet. [The sheet](#4-manjimup-western-australia-inspired) says what it leans on. No didgeridoo.
+**Built.** "A Truck to Meet", a bush ballad on a plucked guitar, with wobble board, didgeridoo and birds. The owner chose it, and it was made with Suno. The plan was a flat-picked guitar with a fiddle behind it. [The sheet](#4-manjimup-western-australia-inspired) says what that leant on.
 
 ### Facts, and what could be wrong
 
@@ -1564,7 +1564,7 @@ I laid what is packed on the board by its own numbers, with rings and flies. It 
 
 **Careful:** fire is real loss here, so no flames for show and no jokes.
 
-**Song:** flat-picked guitar with fiddle, as at the town's [bluegrass and old-time weekend](https://www.trybooking.com/events/landing/1251917). Guitar and fiddle [have been in that country for well over a hundred years](https://uwa.edu.au/news/Article/2022/November/Travelling-song-Noongar-heritage-and-the-Kronos-Quartet). No didgeridoo: it is [from the far north](https://www.sbs.com.au/nitv/article/the-remarkable-yidaki-and-no-its-not-a-didge/e2g8zlvor).
+**Song:** built as a bush ballad, with wobble board and didgeridoo beside the guitar. Planned was a flat-picked guitar with fiddle, as at the town's [bluegrass and old-time weekend](https://www.trybooking.com/events/landing/1251917). Guitar and fiddle [have been in that country for well over a hundred years](https://uwa.edu.au/news/Article/2022/November/Travelling-song-Noongar-heritage-and-the-Kronos-Quartet). The didgeridoo is [from the far north](https://www.sbs.com.au/nitv/article/the-remarkable-yidaki-and-no-its-not-a-didge/e2g8zlvor).
 
 ### 5. Tasmania (Inspired)
 
@@ -1838,7 +1838,7 @@ The owner agreed to this order on 29 December 2026. The four things left out com
 | 1 | [North Canterbury](#north-canterbury-ready-to-build), with [the gate sign's first two steps](#the-gate-sign-first-two-steps) | Large | It is nearly drawn up, and it ends the New Zealand act |
 | 2 | [Daily Hunt](#daily-hunt-ready-to-build) | Small | A reason to open the game tomorrow, out of what is there |
 | 3 | [The Island That Smells of Cabbage](#the-island-that-smells-of-cabbage-ready-to-build) | Middle | A holiday after three earnest places, and the second release is whole. Built |
-| 4 | [Manjimup](#manjimup-ready-to-build), [disasters as one system](#disasters-as-one-system-middle), and what counts towards the endings | Large | The second disaster shows what is shared. Sterling arrives. Later sales build on export. Manjimup and its fire are built, but for the song |
+| 4 | [Manjimup](#manjimup-ready-to-build), [disasters as one system](#disasters-as-one-system-middle), and what counts towards the endings | Large | The second disaster shows what is shared. Sterling arrives. Later sales build on export. Manjimup and its fire are built |
 | 5 | [Quercy](#quercy-ready-to-build) and Long Lease | Large | Both need trees that grow old |
 | 6 | [Teruel](#teruel-ready-to-build) | Large | Traps on a board are the most puzzle-like of all |
 | 7 | The Orchard Under the Golf Course | Small to middle | A rest |

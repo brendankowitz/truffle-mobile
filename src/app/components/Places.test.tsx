@@ -57,7 +57,7 @@ describe('the cards', () => {
   it('say of a won orchard without one that there is none yet', async () => { await title(won); expect(card('gisborne')).toHaveAccessibleName(/No star yet/); });
   it('tell of a locked place that it is locked and why, and let nobody begin', async () => {
     const game = await title();
-    expect(card('plenty')).toHaveAccessibleName(/Locked\.\s*Win at Gisborne once/); expect(card('canterbury')).toHaveAccessibleName(/^North Canterbury.*Locked\.\s*Win in the Bay of Plenty once/); expect(card('manjimup')).toHaveAccessibleName(/^Long Timber.*Locked\.\s*Win in North Canterbury once/);
+    expect(card('plenty')).toHaveAccessibleName(/Locked\.\s*Win at Gisborne once/); expect(card('canterbury')).toHaveAccessibleName(/^North Canterbury.*Locked\.\s*Win in the Bay of Plenty once/); expect(card('manjimup')).toHaveAccessibleName(/^Manjimup.*Locked\.\s*Win in North Canterbury once/);
     fireEvent.click(card('plenty'));
     await vi.waitFor(() => { expect(screen.getByTestId('start')).toHaveTextContent('Locked'); });
     expect(screen.getByTestId('start')).toBeDisabled(); fireEvent.click(screen.getByTestId('start')); expect(game.state).toBeNull();
