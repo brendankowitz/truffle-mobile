@@ -169,3 +169,13 @@ test('what an iPhone may keep back below the page has the colour of the dock, wh
   await expect(page.getByRole('dialog')).toBeVisible();
   expect(await under(), 'under a sheet').toBe(TAN);
 });
+
+test("from an iPhone's home screen, the line of a test game keeps clear of the status bar, and the game below it does not do so again", async ({ page }) => {
+  await install(page); await page.goto('./?test=gisborne'); await tap(page, 'letter');
+  const measure = (): Promise<readonly number[]> => page.evaluate(() => {
+    const box = (name: string): DOMRect => document.querySelector(name)?.getBoundingClientRect() ?? new DOMRect(), probe = document.createElement('i'); probe.style.cssText = 'position:absolute;height:var(--screen)'; document.querySelector('main')?.append(probe); const screen = probe.getBoundingClientRect().height; probe.remove();
+    return [box('#trial').height, box('#trial a').top, box('main').top, box('.head').top - box('main').top, box('main').bottom, box('.dock').bottom, screen].map((n) => Math.round(n * 10) / 10);
+  });
+  const line = 28 + 1.4 * BAR, all = [line, 1.4 * BAR, line, 8, WHOLE, WHOLE, WHOLE - line].map((n) => Math.round(n * 10) / 10);
+  await expect.poll(measure).toEqual(all); await page.setViewportSize(FULL); await settled(page); expect(await measure()).toEqual(all);
+});

@@ -662,7 +662,7 @@ The words are in `src/story/kitchen.ts`. Built since. What the game does now is 
 
 - **A tile is chosen by a tap and let go by another.** The table above changes with it, so what is given up is always to be seen. Nothing has happened until "Sell".
 - **Whoever does not care** taps "Sell" as today and loses nothing. The same goes for a basket that is sold by itself as the winter ends.
-- **Truffle honey with fewer than ten jars** stands there greyed out: "Needs ten jars, and you have four". Without hives it is not there at all.
+- **Truffle honey with fewer than ten jars** stands there greyed out: "Needs ten jars, and you have four". Without hives it is not there at all, unless ten jars or more are still on the shelf from hives that have gone.
 - **Nothing for the kitchen:** with less than 300 g of small and torn ones there are no tiles, only the row. So there are none while the harvest is tiny.
 - **A promise comes first.** The kitchen takes only from what the restaurants were not promised. If too little is left after that, the line says so in place of the tiles: "Once the restaurants have theirs, too little is left for the kitchen."
 - **Not at Manjimup.** What does not fly is sold there by itself, before any sheet could ask. So nothing at that place speaks of a kitchen.
