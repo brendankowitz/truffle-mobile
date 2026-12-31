@@ -28,7 +28,7 @@ def bird(k, pose, camera):
         h = (p - skull) @ H.T / R; b = (p - mid) @ B.T / V(rx, ry, rz); t = (p - chest) @ axis; fore = (p - chest - np.multiply.outer(t, axis)) @ unit(under - axis * (under @ axis))
         c = dict(p=p, f=h[:, 0], w=np.abs(h[:, 1]), u=h[:, 2], bx=b[:, 0], bz=b[:, 2], up=(p - chest) @ axis / max(np.linalg.norm(skull - chest), 1e-6), fore=fore, head=tags == 1, wing=tags == 2, neck=tags == 3, thigh=tags == 4, soft=ripple(p, .06) * .06, strokes=ripple((p - mid) @ B.T * V(.30, 1, 1), .034, 3))
         return pick(len(p), k['coat'], *k['paint'](c))
-    out = [carve(solids, paint, fine=.0044)] + eyes(solids, skull, H, R, k.get('eye', (.60, .76, .16)), k['eyes'], camera, k.get('iris'), k=.035)
+    out = [carve(solids, paint, fine=.0044)] + eyes(solids, skull, H, R, k.get('eye', (.60, .76, .16)), k['eyes'], camera, k.get('iris'), k=.035, pupil=k.get('pupil', .84))
     beak = surface(solids, skull, unit(H[0] - H[2] * .12), .035)[0]; more, tip = k['bill'](beak, H, R); out += more
     along = turn(B, y=-k.get('lift', 0))[0] * -1; root = mid - B[0] * rx * .92 + B[2] * rz * .16; normal = unit(np.cross(along, V(0, 1, 0))); long, wide, tail, edge = k['tail']
     for i in range(7): m = abs(i - 3); a = (i - 3) * k.get('fan', .09); w = unit(along * math.cos(a) + V(0, 1, 0) * math.sin(a)); out += feather(root + normal * m * .006, w, unit(np.cross(normal, w)) * -1, long - .010 * m, wide, tail, edge if m == 3 else None)
