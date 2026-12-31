@@ -1,7 +1,7 @@
 """Drafts for the sixth orchard, in Quercy in the south-west of France: a grove that somebody's grandfather planted, on thin ground over limestone, and the street of its market.
 
 Nothing here is packed yet. The slab, the blocks and the hut have the places of Gisborne's land and shed. docs/plans/looks.md tells what the look goes back to.
-Usage: quercy.py <out dir> <land:<season> | sky:<season> | oak:0-<season> ... oak:2-<season> | oak:k0-<season> ... oak:k2-<season> | tile:ring | fence | street:few | street:some | street:many | street:down> ...
+Usage: quercy.py <out dir> <land:<season> | sky:<season> | oak:0-<season> ... oak:2-<season> | oak:k0-<season> ... oak:k2-<season> | oak:p0-<season> ... | oak:g0-<season> ... | tile:ring | tile:weeds | tile:gale | fence | basket:empty | basket:low | basket:half | basket:full | street:few | street:some | street:many | street:down> ...
 """
 import math, random, sys
 from press import *
@@ -17,11 +17,11 @@ LEAF = {'spring': ('#8b9c4c', '#9dac58', '#7c8d45'), 'summer': ('#66753f', '#788
 MAPLE = {'spring': ('#c0cc7c', '#cdd78c', '#b1be6f'), 'summer': ('#a2b67c', '#b1c38b', '#94a870'), 'autumn': ('#c9704a', '#d58a58', '#b95f42')}
 SILVER = '#d3ccbc'
 STONE = ('#e2dccb', '#cfc8b4', '#f0ecdf')
-BARK, DEAD = '#57493e', '#a79c8c'
+BARK, DEAD, TORN, POLE = '#57493e', '#a79c8c', '#ecc58c', '#dcb683'
 CLAY, LIME = '#a2593a', '#dedacb'
 
-def oak(x, y, size, r, season='summer', spread=1.0, bare=(-2.6,), leaf=None):
-    """An old one: a short thick trunk that leans, heavy limbs that start low, a crown with holes in it, and dead wood that nobody took out."""
+def oak(x, y, size, r, season='summer', spread=1.0, bare=(-2.6,), leaf=None, props=(), torn=None):
+    """An old one: a short thick trunk that leans, heavy limbs that start low, a crown with holes in it, and dead wood that nobody took out. props are the limbs that stand on a pole, and torn is the one that the gale took: only its stump is left."""
     lx, ly = r.uniform(-.05, .05) * size, r.uniform(-.05, .05) * size; fork = (x + lx, y + ly, .36 * size)
     tube([(x, y, -.01), (x + lx * .2, y + ly * .2, .15 * size), fork], .070 * size, BARK, tip=.78); cyl(.105 * size, .06 * size, (x, y, 0), BARK, r2=.07 * size, n=10)
     n = 7; dead = {round((b % math.tau) / math.tau * n) % n for b in bare}
@@ -33,10 +33,19 @@ def oak(x, y, size, r, season='summer', spread=1.0, bare=(-2.6,), leaf=None):
             top = (fork[0] + size * .40 * c, fork[1] + size * .40 * s, size * .86); tube([fork, elbow, top], .034 * size, DEAD, tip=.35)
             for b, k in ((r.uniform(-1.6, -.4), r.uniform(.40, .62)), (r.uniform(.4, 1.6), r.uniform(.62, .85))): tube([tuple(p + (q - p) * k for p, q in zip(elbow, top)), (top[0] + .12 * size * math.cos(a + b), top[1] + .12 * size * math.sin(a + b), size * r.uniform(.72, 1.0))], .017 * size, DEAD, tip=.4)
             continue
+        if i == torn:
+            stump = tuple(p + (q - p) * .62 for p, q in zip(fork, elbow)); tube([fork, stump], .040 * size, BARK, tip=.9); ball(.042 * size, stump, TORN, (.9, .9, 1.1), rough=.35, size=.4, seed=i); tube([stump, (stump[0] + .05 * size * c, stump[1] + .05 * size * s, stump[2] + .06 * size)], .016 * size, TORN, tip=.2)
+            continue
+        if i in props:
+            # Leans in against the limb, and holds it in a fork.
+            hold = (fork[0] + far * .72 * c, fork[1] + far * .72 * s, elbow[2] + .02 * size); base = (fork[0] + (far * .72 + .10 * size) * c, fork[1] + (far * .72 + .10 * size) * s, 0); tube([base, hold], .021 * size, POLE, smooth=False)
+            for b in (-1, 1): tube([hold, (hold[0] - b * .045 * size * s, hold[1] + b * .045 * size * c, hold[2] + .07 * size)], .017 * size, POLE, smooth=False)
         tube([fork, elbow, tip], .036 * size, BARK, tip=.45)
         ball(size * r.uniform(.120, .160), (*tip[:2], tip[2] + .03 * size), LEAF[leaf or season][i % 3], (1.15, 1.15, .66), rough=.36, size=.40, seed=i + r.random() * 9)
     for i in range(3):
-        a = math.tau * i / 3 + r.uniform(0, 1); ball(size * r.uniform(.12, .155), (fork[0] + .16 * size * math.cos(a), fork[1] + .14 * size * math.sin(a), size * r.uniform(.76, .86)), LEAF[leaf or season][(i + 1) % 3], (1.1, 1.1, .70), rough=.36, size=.40, seed=r.random() * 9)
+        a = math.tau * i / 3 + r.uniform(0, 1)
+        if torn is not None and math.cos(a - math.tau * torn / n) > .35: continue   # the sky shows where the limb was
+        ball(size * r.uniform(.12, .155), (fork[0] + .16 * size * math.cos(a), fork[1] + .14 * size * math.sin(a), size * r.uniform(.76, .86)), LEAF[leaf or season][(i + 1) % 3], (1.1, 1.1, .70), rough=.36, size=.40, seed=r.random() * 9)
 
 def maple(x, y, size, r, season):
     """Not one of ours: a Montpellier maple. Several thin grey stems from one foot, and close above them one dense round dome."""
@@ -59,13 +68,24 @@ def maple(x, y, size, r, season):
         ball(big * size, tuple(heart + across * a * d * size + up * h * size), leaf[i % 3], (1, 1, .95), rough=.30, size=.30, seed=i + size * 3)
 
 def block(out, rest):
-    """One oak stands for a block here, as they are planted so far apart. Its ring is on the tile. With a k before the number it has been pruned, and the dead wood is out."""
-    which, season = rest.split('-'); kept = which.startswith('k'); which = which[-1]; reset(); r = random.Random(5 + int(which)); stage(110, 112, 52, 82); oak(0, .02, .92, r, season, bare=() if kept else ((-2.5,), (.7,), (2.2,))[int(which)]); pull(f'{out}/quercy-oak-{"kept" if kept else "old"}-{which}-{season}.png', 110, 112, seed=6)
+    """One oak stands for a block here, as they are planted so far apart. Its ring is on the tile. With a k before the number it has been pruned, and the dead wood is out. With a p it has props besides, and with a g it stood in the gale."""
+    which, season = rest.split('-'); how, which = which[:-1], int(which[-1]); reset(); r = random.Random(5 + which); stage(110, 112, 52, 82)
+    oak(0, .02, .92, r, season, bare=() if how else ((-2.5,), (.7,), (2.2,))[which], props=(1, 4) if how == 'p' else (), torn=(4, 1, 5)[which] if how == 'g' else None)
+    if how == 'g': fallen(*((-.03, -.38, .35), (.26, -.16, 1.2), (-.30, -.24, -.35))[which], .60, random.Random(which), season)
+    pull(f'{out}/quercy-oak-{ {"": "old", "k": "kept", "p": "prop", "g": "gale"}[how]}-{which}-{season}.png', 110, 112, seed=6)
+def fallen(x, y, turn, size, r, season):
+    """A limb as it lies on the ground: pale where it broke off, and its leaves brown, and gone by spring."""
+    s = [tube([(-.42 * size, 0, .05 * size), (-.08 * size, .03 * size, .06 * size), (.30 * size, -.02 * size, .05 * size)], .055 * size, BARK, tip=.5), ball(.058 * size, (-.43 * size, 0, .05 * size), TORN, (.6, 1, 1), rough=.35, size=.4)]
+    for u, v, z in ((.10, .22, .12), (.22, -.20, .10), (.46, .10, .10), (.44, -.12, .16)):
+        s.append(tube([(u * size * .45, 0, .06 * size), (u * size, v * size, z * size)], .024 * size, BARK, tip=.4))
+        if season in ('autumn', 'winter'): s.append(ball(r.uniform(.10, .13) * size, (u * size, v * size, z * size), LEAF['winter'][r.randrange(3)], (1.2, 1.1, .62), rough=.38, size=.4, seed=u * 9))
+        else: s += [tube([(u * size * .8, v * size * .8, z * size * .9), (u * size + .10 * size * math.cos(a), v * size + .10 * size * math.sin(a), z * size + .05 * size)], .013 * size, BARK, tip=.4) for a in (-.9, .2, 1.4)]
+    group(s, (x, y, 0), (0, 0, turn))
 
 def stone(x, y, r, wide=.05, z=0): ball(wide, (x, y, z), r.choice(STONE), (1.35, 1.0, .55), rough=.25, size=.7, seed=x * 9 + y * 5, rot=(0, 0, r.uniform(0, 3)))
 
-def tile(out):
-    """Thin grass at the corners, and round the oak the bare ring in which nothing grows while there is truffle under it."""
+def tile(out, name):
+    """Thin grass at the corners, and round the oak the bare ring in which nothing grows while there is truffle under it. weeds: nobody has weeded it. gale: twigs and leaves lie on it."""
     reset(); r = random.Random(3); w, h = 92, 60; stage(w, h, 46, 30, ground=False); s = .455
     prism([(-s, -s), (s, -s), (s, s), (-s, s)], .02, (0, 0, 0), '#a9a678')
     prism([((.415 + .022 * math.sin(a * 3 + 1) + r.uniform(-.008, .008)) * math.cos(a), (.415 + .022 * math.sin(a * 3 + 1)) * math.sin(a)) for a in (math.tau * i / 40 for i in range(40))], .008, (0, 0, .02), '#cdb99b')
@@ -75,7 +95,17 @@ def tile(out):
         x, y = r.uniform(-.43, .43), r.uniform(-.43, .43)
         if math.hypot(x, y) < .455: continue
         for k in (-1, 0, 1): tube([(x, y, .02), (x + .02 * k, y + .012 * k, .075)], .009, r.choice(BLADES['summer']), tip=.4)
-    pull(f'{out}/quercy-tile-ring.png', w, h, shadow=0, seed=11)
+    if name == 'weeds':
+        for i in range(34):
+            a, d = i * 2.4 + r.uniform(-.2, .2), .40 * math.sqrt(r.uniform(.05, 1)); x, y = d * math.cos(a), d * math.sin(a); col = r.choice(('#7f9a56', '#93aa62', '#6f8a4e'))
+            for k in (-1, 0, 1): tube([(x, y, .025), (x + .020 * k, y + .014 * k, .075), (x + .045 * k, y + .030 * k, .10 if k else .125)], .0105, col, tip=.4)
+            if i % 7 == 0: ball(.017, (x, y, .135), '#efe3a4')
+    if name == 'gale':
+        for i in range(30): a, d = i * 2.4, .42 * math.sqrt((i + .5) / 30); ball(.024, (d * math.cos(a), d * math.sin(a), .030), LEAF['winter'][i % 3], (1.5, .8, .35), rot=(0, 0, i * 1.7))
+        for i in range(9):
+            a, d, t = i * 2.1 + .5, r.uniform(.14, .36), r.uniform(0, 3); x, y = d * math.cos(a), d * math.sin(a); u, v = .085 * math.cos(t), .085 * math.sin(t)
+            tube([(x - u, y - v, .035), (x + u, y + v, .040)], .010, BARK, tip=.5); tube([(x, y, .037), (x + u * .5 - v * .5, y + v * .5 + u * .5, .042)], .007, BARK, tip=.5)
+    pull(f'{out}/quercy-tile-{name}.png', w, h, shadow=0, seed=11)
 
 def hut(x, y):
     """Round, of stones laid without mortar, under a pointed roof of flat ones. Its door looks onto the grove."""
@@ -177,7 +207,7 @@ def sky(out, season):
 SW, SH = 350, 200
 STEP, FIRST, PLACES = .94, -3.29, 8            # eight places at the benches, and all of them are seen
 # Which places are taken, by how full the street is. Nothing else in the picture changes with it.
-TAKEN = {'few': (2, 5), 'some': (0, 2, 3, 5, 7), 'many': tuple(range(8))}
+TAKEN = {'few': (2, 5), 'some': (0, 2, 5, 7), 'many': tuple(range(8))}
 
 def shade(colour, k): return '#' + ''.join(f'{min(255, round(c * k * 255)):02x}' for c in rgb(colour))
 def person(x, y, turn=0.0, skin='#d9a27c', coat='#4d6272', legs='#3f434c', hair='#3b2c24', cut='short', hat=None, scarf=None, under=None, beard=None, tall=1.0, wide=1.0, long=False, lean=.0, look=(0, 0, 0), left=None, right=None, mouth=True, shift=0.0, lids=False, seat=False, cup=False, smile=.5):
@@ -264,6 +294,12 @@ def basket(x, y, r, much=6, turn=0.0, up=TOP):
     o = press._obj(bm, linen, sharp=80); o.data.materials.append(ink(border)); o.rotation_euler = (0, 0, r.uniform(.5, 1.1)); s.append(o)
     for i in range(much): a = i * 2.4 + seed; d = .054 * math.sqrt(i); s.append(ball(r.uniform(.032, .043), (d * math.cos(a), d * math.sin(a), .178 - d * .10), ('#3a302a', '#4a3d34', '#2f2723')[i % 3], (1, 1, .86), rough=.22, size=.4, seed=i + x))
     s.append(tube([(-.158, 0, .12), (-.150, 0, .24), (-.085, 0, .325), (.085, 0, .325), (.150, 0, .24), (.158, 0, .12)], .0135, '#9a6d42')); group(s, (x, y, up), (0, 0, turn))
+def yours(out, name):
+    """The player's own basket, in the frame of the boxes: empty, nearly empty, half full and full."""
+    reset(); stage(92, 84, 44, 66, px=158, elev=math.radians(36), azim=62, sun=(-1, .7, 2.2)); basket(0, 0, random.Random(5), 0, 1.15, up=0); q = random.Random(8)
+    lies = {'empty': [], 'low': [(-.03, .02, 0), (.055, -.02, 0)], 'half': [(.08 * math.cos(a), .08 * math.sin(a), 0) for a in (.3, 1.6, 2.8, 4.0, 5.2)] + [(0, 0, .015)], 'full': [(.105 * math.cos(a), .105 * math.sin(a), .008) for a in (math.tau * i / 8 for i in range(8))] + [(.055 * math.cos(a), .055 * math.sin(a), .050) for a in (.4, 1.7, 2.9, 4.2, 5.4)] + [(0, .0, .088)]}[name]
+    for i, (x, y, z) in enumerate(lies): ball(q.uniform(.036, .046), (x, y, .168 + z), ('#3a302a', '#4a3d34', '#2f2723')[i % 3], (1, 1, .88), rough=.22, size=.4, seed=i)
+    pull(f'{out}/quercy-basket-{name}.png', 92, 84, spp=40, seed=3, pitch=6, outline=2, shadow=.4)
 def _ringed(rad, z, col): o = tube([(rad * math.cos(a), rad * math.sin(a), 0) for a in (math.tau * i / 24 for i in range(25))], .010, col, smooth=False); o.location = (0, 0, z); return o
 
 SKINS = ('#e6bd98', '#d09a76', '#a8703f', '#8a5a41', '#ecc9ab', '#c08a60')
@@ -374,4 +410,4 @@ def street(out, full):
 
 if __name__ == '__main__':
     out = sys.argv[1]
-    for name in sys.argv[2:]: kind, _, rest = name.partition(':'); {'land': land, 'sky': sky, 'oak': block, 'tile': lambda out, _: tile(out), 'fence': lambda out, _: fence(out), 'street': street}[kind](out, rest)
+    for name in sys.argv[2:]: kind, _, rest = name.partition(':'); {'land': land, 'sky': sky, 'oak': block, 'tile': tile, 'fence': lambda out, _: fence(out), 'street': street, 'basket': yours}[kind](out, rest)
