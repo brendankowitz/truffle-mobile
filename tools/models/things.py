@@ -66,6 +66,40 @@ def icon(out, name):
     elif name == 'bank': box((.46, .66, .30), (0, 0, -.1), '#d8cba9'); [cyl(.045, .30, (.25, y, -.1), '#fbf6e8', n=10) for y in (-.26, -.09, .09, .26)]; prism([(-.40, 0), (.40, 0), (0, .24)], .54, (.28, 0, .20), '#b5482f', rot=(math.pi / 2, 0, -math.pi / 2))
     elif name == 'book': box((.44, .60, .14), (0, 0, .0), '#4f6a3a', rot=(0, -.35, .1)); box((.41, .57, .10), (.02, 0, .02), '#f4eedd', rot=(0, -.35, .1)); box((.45, .10, .15), (0, -.20, .0), '#b5482f', rot=(0, -.35, .1)) if False else None
     pull(f'{out}/icon-{name}.png', 64, 64, spp=32, seed=3, pitch=6, outline=2, shadow=.4)
+def kitchen(out, name):
+    """What is made of the small and torn truffles, for the tiles of the sale. The same frame and light as the icons."""
+    reset(); stage(64, 64, 31, 40, px=43, elev=math.radians(30), azim=60, scale=3, sun=(-1, .6, 2.4)); bpy.data.objects['ground'].location.z = -.1; dark = '#2e2420'; q = random.Random(4)
+    # In a group x goes to the right and y away from us.
+    faced = lambda parts, x=0, scale=1: group(parts, (x * math.cos(math.pi / 6), x * math.sin(math.pi / 6), -.1), (0, 0, math.pi / 6), scale)
+    speck = lambda x, y, z, s=1: ball(.021 * s, (x, y, z), dark, (1.2, 1.2, .9), rough=.2, seed=x * 9 + z * 5)
+    if name == 'butter':
+        # The pat lies a little askew, so that two sides of it are seen. Small specks, close together: big ones look like the holes of a cheese.
+        l, w, h = .54, .32, .24; pat = [box((l, w, h), (0, 0, 0), '#f6dd84', taper=.95), box((.045, w, h * .96), (-l / 2 - .13, -.01, .0), '#f6dd84', rot=(0, -.75, 0), taper=.95)]
+        pat += [speck(q.uniform(-.44, .44) * l, -w / 2 + .004, (.14 + .72 * (i + .5) / 11) * h, q.uniform(.7, 1.15)) for i in range(11)] + [speck((-.42 + .84 * (i + .5) / 10) * l, (-.30, .22, -.05, .36, -.38)[i % 5] * w, h, q.uniform(.7, 1.15)) for i in range(10)] + [speck(l / 2 - .006, y * w, z * h, .9) for y, z in ((-.25, .3), (.1, .7), (.3, .35))]
+        faced([box((.92, .56, .06), (-.10, -.14, 0), '#a5763f', rot=(0, 0, -.22)), group(pat, (-.06, -.13, .06), (0, 0, -.22)),
+               # Salt, with the same specks in it, under a cork.
+               cyl(.185, .30, (.36, .28, 0), '#fffaf0', n=30), cyl(.187, .16, (.36, .28, .30), '#a9cdd0', n=30), cyl(.145, .13, (.36, .28, .44), '#b98a52', r2=.165, n=24), *[speck(.36 + .185 * math.sin(a), .28 - .185 * math.cos(a), z, .8) for a, z in ((-.5, .25), (.2, .20), (.7, .26), (-.05, .27), (.45, .12), (1.0, .17))]], -.06, .97)
+    elif name == 'honey':
+        def shaving(a, z, r, turn):
+            """A slice against the glass, seen a little from the side: dark at its skin, brown within, with pale veins."""
+            c, s = math.cos(turn), math.sin(turn); at = lambda u, v, k: ((.335 + k) * math.sin(a + (u * c - v * s) / .335), -(.335 + k) * math.cos(a + (u * c - v * s) / .335), z + u * s + v * c)
+            def leaf(k, size, col):
+                rim = [(size * math.cos(v) * (1 + .07 * math.sin(3 * v + a * 4)), size * .88 * math.sin(v) * (1 + .07 * math.cos(2 * v + a))) for v in (math.tau * i / 20 for i in range(20))]; bm = bmesh.new(); mid = bm.verts.new(at(0, 0, k)); ring = [bm.verts.new(at(*one, k)) for one in rim]
+                for i in range(20): bm.faces.new((mid, ring[i], ring[(i + 1) % 20]))
+                return press._obj(bm, col)
+            return [leaf(.006, r, dark), leaf(.012, r * .82, '#5a4034'), *[tube([at(x * r, y * r, .016) for x, y in line], .008, '#ecdcc0') for line in (((-.66, .22), (-.25, .10), (.05, .30), (.30, .62)), ((-.25, .10), (-.05, -.25), (-.30, -.62)), ((-.05, -.25), (.35, -.15), (.68, -.30)))]]
+        faced([lathe([(.29, 0), (.335, .05), (.335, .56), (.27, .66)], (0, 0, 0), '#e8a330'), cyl(.29, .12, (0, 0, .67), '#b5482f', n=36),
+               # One above the other like leaves that sink, never two side by side with one below: that was a face.
+               *shaving(-.50, .43, .125, .4), *shaving(.34, .33, .150, 2.2), *shaving(-.42, .155, .110, 4.0), *shaving(1.02, .15, .10, 1.2)], -.06, .97)
+    elif name == 'cheese':
+        r, h, a0, a1 = .45, .25, -2.40, -1.40; paste, rind = '#f8e6b0', '#e8b95a'; rim = lambda k, a, b, n=30: [(k * math.cos(a + (b - a) * i / n), k * math.sin(a + (b - a) * i / n)) for i in range(n + 1)]
+        def part(a, b, n):
+            """From one angle to another: the paste, its rind, and specks on both cut faces."""
+            out = [prism([(0, 0)] + rim(r - .02, a, b, n), h - .01, (0, 0, .005), paste), prism(rim(r, a, b, n) + rim(r - .045, b, a, n), h, (0, 0, 0), rind), prism([(0, 0)] + rim(r - .03, a, b, n), .012, (0, 0, h - .006), rind)]
+            for i in range(8): out += [speck(k * r * math.cos(c), k * r * math.sin(c), z * h, q.uniform(.8, 1.3)) for c in (a, b) for k, z in ((.14 + .74 * (i + .5) / 8, .18 + .62 * ((i * 3 % 8) / 7)),)]
+            return out
+        faced([cyl(.55, .05, (-.02, .10, 0), '#a5763f', n=40), group(part(a1, a0 + math.tau, 30), (-.02, .16, .05)), group(part(a0 + .08, a1 - .08, 10), (.10, -.40, 0), (0, 0, 2.02), .96)], -.05, .92)
+    pull(f'{out}/kitchen-{name}.png', 64, 64, spp=32, seed=3, pitch=6, outline=2, shadow=.4)
 def press_ring(r, t, loc, col):
     o = tube([(0, r * math.cos(a), r * math.sin(a)) for a in (math.tau * i / 24 for i in range(25))], t, col, smooth=False); o.location = loc; return o
 
@@ -136,5 +170,5 @@ def appicon(out):
 if __name__ == '__main__':
     out = sys.argv[1]
     for a in sys.argv[2:]:
-        kind, _, name = a.partition(':'); f = {'truffle': truffle, 'icon': icon, 'hunt': hunt_tree, 'ground': ground, 'sky': sky, 'roots': roots, 'app': appicon}[kind]
+        kind, _, name = a.partition(':'); f = {'truffle': truffle, 'icon': icon, 'kitchen': kitchen, 'hunt': hunt_tree, 'ground': ground, 'sky': sky, 'roots': roots, 'app': appicon}[kind]
         f(out) if not name else f(out, int(name) if kind == 'roots' else name)
