@@ -4,7 +4,7 @@ import { PLACE_IDS } from '@game/content';
 import { newProfile, openRun, withRun, type Profile } from '@progress/profile';
 import { PAGE_IDS } from '../../src/story/almanac';
 import { PLACE_WORDS } from '../../src/story/places';
-import { awake, phase, placesOf, press, tap } from './playing';
+import { awake, graphics, phase, placesOf, press, tap } from './playing';
 import { at, KEY } from './saves';
 
 const OWN = 'trufflewick.test.1';
@@ -91,4 +91,10 @@ test('a tap on the land finds the block under the finger, below the line', async
   await page.goto('./?test=gisborne'); await tap(page, 'letter'); await awake(page);
   const top = await page.locator('main').evaluate((main) => main.getBoundingClientRect().top); expect(top).toBeGreaterThan(20);
   for (const id of [0, 10, 19]) { const [place] = await placesOf(page, [id]); if (place === undefined) throw new Error('No such block'); await page.touchscreen.tap(place.x, top + place.y); await expect(page.getByTestId(`block-${String(id)}`)).toHaveAttribute('aria-pressed', 'true'); }
+});
+
+test('its line and the way back stay in reach when the picture is gone', async ({ page }) => {
+  await real(page); await page.goto('./?test=gisborne'); await tap(page, 'letter'); await graphics(page, true); const alert = page.getByRole('alert').filter({ visible: true }); await expect(alert).toBeVisible();
+  expect(await page.evaluate(() => { const over = document.querySelector('body > .tw')?.getBoundingClientRect(), top = document.querySelector('#trial')?.getBoundingClientRect(); return [(over?.top ?? -1) - (top?.bottom ?? 0), (over?.bottom ?? 0) - innerHeight]; })).toEqual([0, 0]);
+  await press(line(page).getByRole('link')); await expect(line(page)).toHaveCount(0); await expect(page.getByTestId('continue')).toBeVisible();
 });

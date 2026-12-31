@@ -17,5 +17,5 @@ export function strip(wrong: readonly string[]): void {
   const root = document.getElementById('root');
   root?.before(line);
   // Two panels are measured by the screen, and it is less by this line.
-  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => { root?.style.setProperty('--trial', `${String(line.offsetHeight)}px`); }).observe(line);
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => { document.body.style.setProperty('--trial', `${String(line.getBoundingClientRect().height)}px`); }).observe(line, { box: 'border-box' });
 }
