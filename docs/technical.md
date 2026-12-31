@@ -750,7 +750,7 @@ Music and voices are recordings, MP3 files in `public/sound`. Each of them may b
 
 | File | Where |
 |---|---|
-| `music-title` | The title, with the card of Gisborne in the middle, or of a place that is locked or has no song |
+| `music-title` | The title, with the card of Gisborne in the middle, or of an open place that has no song. A locked card changes nothing |
 | `music-plenty` | The title, with the card of the Bay of Plenty in the middle |
 | `music-canterbury` | The title, with the card of North Canterbury in the middle |
 | `music-cabbage` | The title, with the card of the island in the middle once it is open, and an evening there. There is no such file yet, and until then `music-title` plays |
