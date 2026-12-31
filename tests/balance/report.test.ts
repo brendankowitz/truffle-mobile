@@ -1,10 +1,12 @@
 import { it } from 'vitest';
 import { COMPANIONS, PLACES } from '@game/content';
 import { earned } from '@game/money';
+import { wellSold } from '@game/rope';
 import { starsOf } from '@game/stars';
 import { BAY } from './bay';
 import { CANTERBURY } from './canterbury';
 import { MANJIMUP } from './manjimup';
+import { QUERCY } from './quercy';
 import { evening, type IslandPlayer } from './island';
 import { CAREFUL, NO_WATER, play, raises, type Habits } from './players';
 const N = 120;
@@ -42,6 +44,12 @@ it.skipIf(!process.env['REPORT'])('reports on Manjimup', () => {
     console.log(name.padEnd(20), `won ${part(({ state }) => state.won)} y${mean(runs.flatMap(({ wonIn }) => (wonIn === null ? [] : [wonIn]))).toFixed(1)}  lifeline ${part(({ lifelineIn }) => lifelineIn !== null)}  flights ${winters('flights').toFixed(1)}  flown ${winters('flown').toFixed(0)} kg  lost ${winters('lost').toFixed(0)} kg  money ${Math.round(mean(runs.map(({ state }) => state.cash - state.loan - state.owed)) / 100) / 10}  early ${part(({ wonIn }) => wonIn !== null && wonIn <= PLACES.manjimup.stars.early)} full ${part(({ state }) => starsOf(state).includes('full'))} small ${part(({ state }) => starsOf(state).includes('small'))}`);
   }
 }, 600_000);
+it.skipIf(!process.env['REPORT'])('reports on Quercy', () => {
+  for (const [name, habits] of Object.entries(QUERCY)) {
+    const runs = [0, 5_000_011, 11_000_003, 17_000_003, 23_000_003].flatMap((set) => Array.from({ length: 1_000 }, (_, i) => play(i * 977 + 5 + set, habits, undefined, 'quercy'))), part = (of: (run: (typeof runs)[number]) => boolean): string => `${(100 * runs.filter(of).length / runs.length).toFixed(1)}%`;
+    console.log(name.padEnd(18), `won ${part(({ state }) => state.won)} y${mean(runs.flatMap(({ wonIn }) => (wonIn === null ? [] : [wonIn]))).toFixed(1)}  lifeline ${part(({ lifelineIn }) => lifelineIn !== null)}  well sold ${mean(runs.map(({ state }) => wellSold(state))).toFixed(1)} of ${mean(runs.map(({ state }) => state.rope?.days.length ?? 0)).toFixed(1)}  money ${Math.round(mean(runs.map(({ state }) => state.cash - state.loan - state.owed)) / 100) / 10}  gale ${part(({ state }) => state.danger?.struck != null)}  early ${part(({ wonIn }) => wonIn !== null && wonIn <= PLACES.quercy.stars.early)} full ${part(({ state }) => starsOf(state).includes('full'))} small ${part(({ state }) => starsOf(state).includes('small'))}`);
+  }
+}, 900_000);
 it.skipIf(!process.env['REPORT'])('reports on the island that smells of cabbage', () => {
   for (const who of ['guesses', 'hasty', 'rings', 'learns', 'wind', 'careful', 'exact'] as const satisfies readonly IslandPlayer[]) {
     const all = Array.from({ length: who === 'exact' ? 1_000 : 10_000 }, (_, i) => evening(who, i * 7919 + 3)), part = (of: (one: (typeof all)[number]) => boolean): string => `${((100 * all.filter(of).length) / all.length).toFixed(1)}%`;
