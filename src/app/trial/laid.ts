@@ -14,6 +14,9 @@ export const trialStore: ProfileStore = {
   write: (text) => { try { localStorage.setItem(TRIAL_KEY, text); return true; } catch { return false; } },
 };
 
+/** The store with that in it. Where the phone keeps nothing it is remembered for as long as the page is open, and the game still says that nothing is saved. */
+export function stored(text: string): ProfileStore { let now = text; return trialStore.write(text) ? trialStore : { read: () => now, write: (next) => { now = next; return false; } }; }
+
 /** With everything open that can be locked: a win at each place opens the next one, and the island. The hunt of a day comes with the first truffle, as the painted sign does. What has been won or seen besides, such as stars and photographs, opens nothing and stays as it is. */
 export function opened(profile: Profile): Profile {
   return { ...profile, painted: true, pages: [...PAGE_IDS], unread: [], feats: Object.fromEntries(PLACE_IDS.map((place) => { const { bestKg, wins } = profile.feats[place] ?? { bestKg: 0, wins: 0 }; return [place, { bestKg, wins: Math.max(1, wins) }] as const; })) };

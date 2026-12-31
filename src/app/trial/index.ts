@@ -4,7 +4,7 @@ import type { ProfileStore } from '@progress/profile';
 import type { Game } from '../Game';
 import { offline } from '../offline';
 import { askedOf } from './asked';
-import { laid, TRIAL_KEY, trialStore } from './laid';
+import { laid, stored, TRIAL_KEY, trialStore } from './laid';
 import { strip } from './strip';
 
 const freshSeed = (): number => crypto.getRandomValues(new Uint32Array(1))[0] ?? 1;
@@ -30,11 +30,11 @@ function goTo(game: Game, stop: Stop, isNew: boolean): void {
 /** Lays out the test game that is asked for and starts it. `start` is how the page starts any game. */
 export function open(search: string, start: (store: ProfileStore, key: string) => Game): void {
   const asked = askedOf(search), { profile, wrong } = laid(trialStore.read(), asked, freshSeed);
-  trialStore.write(JSON.stringify(profile));
+  const store = stored(JSON.stringify(profile));
   // From here on the address asks for no new game, so that a reload goes on with this one.
   history.replaceState(null, '', `${location.pathname}?test`);
   strip(wrong);
-  const game = start(trialStore, TRIAL_KEY);
+  const game = start(store, TRIAL_KEY);
   // For another time without a net.
   offline.keepPlace('trial');
   if (asked.stop !== null) goTo(game, asked.stop, asked.stop !== AWAY && profile.runs[asked.stop]?.season === 0);

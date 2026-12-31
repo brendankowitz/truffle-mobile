@@ -6,7 +6,7 @@ import { isOpen, isPainted, KEY, newProfile, parseProfile } from '@progress/prof
 import { PAGE_IDS } from '../../story/almanac';
 import { askedOf } from './asked';
 import { grown } from './grown';
-import { laid, TRIAL_KEY, trialStore } from './laid';
+import { laid, stored, TRIAL_KEY, trialStore } from './laid';
 
 const seeds = (from: number): (() => number) => { let seed = from; return () => (seed += 1); };
 /** As the game reads it. */
@@ -47,4 +47,9 @@ it('has a store that neither reads nor writes the real save', () => {
   localStorage.setItem(KEY, 'real'); const get = vi.spyOn(Storage.prototype, 'getItem'), set = vi.spyOn(Storage.prototype, 'setItem');
   trialStore.write('test'); expect(trialStore.read()).toBe('test');
   expect(TRIAL_KEY).not.toBe(KEY); expect([...get.mock.calls, ...set.mock.calls].map(([key]) => key)).not.toContain(KEY); get.mockRestore(); expect(localStorage.getItem(KEY)).toBe('real');
+});
+
+it('remembers the test game where the phone keeps nothing, and says that it is not saved', () => {
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('full'); });
+  const store = stored('one'); expect(store.read()).toBe('one'); expect(store.write('two')).toBe(false); expect(store.read()).toBe('two');
 });
