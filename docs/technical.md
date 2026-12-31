@@ -119,11 +119,12 @@ Three checks guard the first layer. ESLint refuses imports from every other laye
 | `src/game/ground.ts` | What goes on under the trees |
 | `src/game/money.ts` | Credit, costs, sales and the end of a year |
 | `src/game/cards.ts`, `events.ts` | What the 23 Season Cards and the five large events do |
-| `src/game/stories.ts` | The nineteen smaller events: when each fits, what an answer does, and what comes of it later |
+| `src/game/stories.ts` | The nineteen smaller events, and two that wait for Quercy: when each fits, what an answer does, and what comes of it later |
 | `src/game/wishes.ts` | What people wish for: who asks, when it fits, how far it has come, and the thanks |
 | `src/game/water.ts` | Water that is bought: the outlook, the offer, the pond, the tanker and the straw |
 | `src/game/box.ts` | The box that truffle is flown out in: what it brings today, what waiting costs, and what has flown |
-| `src/game/disaster.ts` | What can befall an orchard once: the forecast, the preparation, the hit and the mending. The bushfire is the only one |
+| `src/game/rope.ts` | The market behind the rope: when there is a day, what can be known before it, and what is paid |
+| `src/game/disaster.ts` | What can befall an orchard once: the forecast, the preparation, the hit and the mending. The bushfire, and the gale of a place that is not open yet |
 | `src/game/hunt.ts`, `dog.ts` | A morning with a dog, and how a dog learns |
 | `src/game/farm.ts` | The small farm beside the orchard: what it costs, what it asks and what it brings |
 | `src/game/photo.ts` | The wild animals: when one comes, what it does, and what a picture of it is worth |
@@ -696,7 +697,7 @@ Its blocks look old until something is done for them: tending, a top-up of lime 
 - **The goal is asked for after every flight.** Whoever wins in the middle of a winter can go on with it.
 - **The star Full** goes by what flew in one winter.
 
-*The fire* (`src/game/disaster.ts`, and `danger` in the run). A place names its disaster in `PLACES`, and there is one row so far.
+*The fire* (`src/game/disaster.ts`, and `danger` in the run). A place names its disaster in `PLACES`, with the season that it is foretold in and the one at whose end it comes. The gale of Quercy goes by the same rules.
 
 - **Its dice are its own**, made from the seed and the year. Nothing that a player does moves them, and they move nothing else.
 - **It comes as summer ends**, after the season's growth and bills. The state gives only the outlook until then.
@@ -705,6 +706,21 @@ Its blocks look old until something is done for them: tending, a top-up of lime 
 - **Nobody and no animal is hurt by it**, and it names no real fire and no real town.
 
 *Its three events* come as soon as they fit, before all others, as they belong to this place. The Labrador's Find comes in a winter of years 4 to 6, after the first truffle. The Soft Ones comes in a winter from year 5 on. Ten Years of Yours comes between winters from year 5 to year 7, and never to whoever has sold a quarter in the Lifeline. The card names the cash and `STORY.worth`, which is what the tenth comes to by measure. The sliding bank, the survey, the night visitors, the drains and Trevor's load are left out there: they speak of New Zealand, or of ground that is not like this. What each answer is worth is under "Balance".
+
+**Quercy** has its rules and is not open. Its trees were there long before the player and are tired, and its truffle is sold on market days, for the better or the worse of two prices. The goal is twelve baskets well sold, with the loan paid. The plan is in [orchards.md](plans/orchards.md#quercy-ready-to-build).
+
+*The rope* (`src/game/rope.ts`, and `rope` in the run). It has a field of its own and is not the box: wherever there is a box, truffle is flown abroad.
+
+- **A market day** comes after every second morning and after the last, and the phase is `rope` until the player has nodded or waited. Whoever sells the basket or ends the winter with a morning unsold has the last day first, and then presses again.
+- **What the rope brings is in no state before the choice.** One function in `rope.ts` knows it, and nothing outside can ask. Then the day is written down with both prices, whichever was taken.
+- **Its dice are its own**, made from the seed, the season and the number of the day in that winter. What is chosen today changes nothing about a later day, and one winter with fewer mornings changes no other winter.
+- **An empty basket** makes a day like any other, without a choice that matters. **A winter that was sold beforehand** asks nobody, and pays the one price on each day.
+- **Well sold** is a basket of 1 kg or more that got the better price, or the same. The count is taken from the days and is not kept beside them.
+- **There is no restaurant, no kitchen, no pipe and no card with a bore or a chef.** The survey, the night visitors and Gaston's holiday do not come there.
+
+*Old trees* are `tired`, from 0 to 85 of 100, and bear so much less. A winter's end adds one point where nobody tended in that year. What the player plants is not tired, and no tree is at any other place.
+
+*The gale* is foretold in autumn and comes as autumn ends. It takes no roots.
 
 ## Without a net
 
@@ -960,6 +976,33 @@ What the events are worth, over the same 12,000 orchards, and the Lifeline over 
 
 The $8,000 are 56% of what the tenth comes to for the careful grower, $14,400. For the learner it comes to $11,800, so the card says $13,000. At first loosening took two labour, and sorting lost a tenth again in every wet winter. Then loosening was right for everybody. Now it takes one labour, and a wet winter a twentieth.
 
+**Quercy**, five sets of 1,000 orchards each, with nothing beside the orchard and with its events. The place is not open, and nobody has played it with the screens in front of them. The players are in `tests/balance/quercy.ts`, and `quercy.test.ts` holds what the plan asks for. A share of wins can be off by about 1 point.
+
+| Player | Wins | In the plan | Baskets well sold | Cash less loan at the end |
+|---|---|---|---|---|
+| Careful: reads the street and the offer, props unless it is calm | 90.3% | 90.5% | 14.2 | $44,600 |
+| The same, with Mudge | 89.9% | 91.5% | 14.2 | $51,800 |
+| The same, reads only the street | 73.8% | 76.3% | 12.9 | $45,400 |
+| Nods to a low offer, waits after a high one | 25.3% | 27.8% | 10.0 | $33,700 |
+| Always nods | 14.6% | 15.7% | 9.1 | $29,500 |
+| Always waits | 13.9% | 14.5% | 9.0 | $36,900 |
+| Tosses a coin | 12.7% | 14.5% | 9.0 | $33,100 |
+| Nods to a high offer, waits after a low one | 6.7% | 7.8% | 8.1 | $32,700 |
+| Careful, props every autumn | 90.5% | 90.6% | 14.2 | $43,700 |
+| Careful, never props | 88.4% | 87.7% | 14.1 | $41,100 |
+| Careful, does not tend | 88.2% | 87.1% | 14.0 | $36,500 |
+| Learner | 64.2% | 65.5% | 12.4 | $27,000 |
+| Learner who heeds the offer too from year 3 on | 75.7% | 73.1% | 13.1 | $26,700 |
+| Learner who tends | 69.9% | 71.8% | 12.7 | $34,200 |
+| Learner who never props | 60.9% | 59.7% | 12.2 | $24,300 |
+| Learner who tosses a coin, nods, or waits | 8.9% to 9.5% | 9.1% to 9.9% | 8.6 | $11,500 to $17,500 |
+| Does nothing | 0% | 0% | 0 | −$60,200 |
+
+- **The loan has to be paid, and not only covered.** The game asks for a loan of nothing, while the plan counted cash in hand. The players of the other places always keep $9,000 back. Here whoever has the twelve baskets pays all of it as soon as the money is there. Without that the learner won 61.3%.
+- **The four events that do not come there** cost about a point of wins. The plan was measured with them.
+- **Sterling Vance's winter**, over three sets: the careful player wins 86.4% with it instead of 90.4%, and has $700 more. The learner wins 61.6% instead of 64.6%, and has $600 more. Whoever always nods wins 17.0% instead of 13.9%, and has $2,700 more.
+- **The omelette** moves the wins by 0.2 points at most, and wishes that are granted by 0.6.
+
 **The pictures.** `tests/balance/photo.test.ts` has people with a camera, who see each moment and nothing of the ones to come (`hands.ts`). These are means of 1,200 orchards for each player. A visit is counted without what a better picture was paid already. The postcards are not in it, and add an eighth:
 
 | With the camera | One visit | A whole run |
@@ -1046,8 +1089,11 @@ Without any events the three at North Canterbury win 41.2%, 53.4% and 84.3%. `fa
 | Manjimup: careful, with Mudge | 65% | 73% | 0% |
 | Manjimup: careful, works on five blocks | 41% | 27% | 80% |
 | Manjimup: learner | 39% | 28% | 0% |
+| Quercy: careful | 24% | 62% | 0% |
+| Quercy: careful, does not tend | 21% | 34% | 86% |
+| Quercy: learner | 8% | 33% | 0% |
 
-At Gisborne Full and Small pull against each other. With ten blocks one run in ten brings all three. Small in the Bay needs a plan of its own, which none of these players has. The rows of Manjimup are from 3,000 orchards of their own, with events and wishes. Early is easier there than elsewhere: by the end of year 7 hardly 1 in 100 has won, so there was nothing between.
+At Gisborne Full and Small pull against each other. With ten blocks one run in ten brings all three. Small in the Bay needs a plan of its own, which none of these players has. The rows of Manjimup are from 3,000 orchards of their own, with events and wishes, and those of Quercy from 5,000. Early is by the end of year 4 there, Full 20 kg sold in one winter, and Small five blocks worked on. None of the three is in the plan. Early is easier at Manjimup than elsewhere: by the end of year 7 hardly 1 in 100 has won, so there was nothing between.
 
 **Does irrigation pay?** On hazel, yes, unless the summers are kind. This compares cash less all debts at the end, for the careful grower with and without it, over 2,400 other seeds:
 
