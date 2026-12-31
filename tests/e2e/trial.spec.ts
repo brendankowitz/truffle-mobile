@@ -24,7 +24,9 @@ test('the real save stays byte for byte what it was, through a test game, a relo
   await real(trial); await trial.goto('./?test=all'); await expect(trial.getByTestId('start')).toBeEnabled({ timeout: 30_000 }); await same();
   await page.goto('./'); await expect(page.getByTestId('continue')).toBeEnabled({ timeout: 30_000 }); text = (await saves(page))[KEY] ?? ''; expect(openRun(JSON.parse(text) as Profile)).toEqual(openRun(JSON.parse(REAL) as Profile));
   await trial.goto('./?test=manjimup&year=5&season=winter&money=500000'); await expect(trial.locator('main')).toHaveAttribute('data-phase', 'work', { timeout: 30_000 }); await same();
-  await trial.getByRole('button', { name: 'Menu' }).tap(); await trial.getByRole('button', { name: 'Settings' }).tap(); await trial.getByRole('switch').first().tap(); expect((await played(trial)).settings).not.toEqual(newProfile().settings); await same();
+  // By `press`, as the game takes no tap in the half second after a sheet has opened.
+  const sound = trial.getByRole('switch', { name: /^Sound/ }); await press(trial.getByRole('button', { name: 'Menu' })); await press(trial.getByRole('button', { name: 'Settings' })); await expect(sound).toHaveAttribute('aria-checked', 'true'); await press(sound); await expect(sound).toHaveAttribute('aria-checked', 'false');
+  await expect.poll(async () => (await played(trial)).settings.sound).toBe(false); await same();
   const before = openRun(await played(trial)); await trial.reload(); await expect(trial.getByTestId('continue')).toBeEnabled({ timeout: 30_000 }); expect(new URL(trial.url()).search).toBe('?test'); expect(openRun(await played(trial))).toEqual(before); await same();
   await tap(trial, 'continue'); await expect(trial.locator('main')).toHaveAttribute('data-phase', 'work');
   // A second window with a test game, which begins another.
@@ -44,7 +46,7 @@ test('without the word nothing is fetched for it, shown of it or saved by it', a
 test('opens the title with every place, the hunt of a day and every page', async ({ page }) => {
   await page.goto('./?test=all'); await expect(page.getByTestId('start')).toBeEnabled({ timeout: 30_000 });
   await expect(line(page)).toContainText('Test game'); await expect(page.getByRole('radio')).toHaveCount(PLACE_IDS.length + 1); await expect(page.locator('.padlock')).toHaveCount(0); await expect(page.getByTestId('daily')).toBeEnabled();
-  await page.getByRole('button', { name: 'Almanac' }).tap(); await expect(page.getByRole('dialog')).toContainText(`${String(PAGE_IDS.length)} of ${String(PAGE_IDS.length)} pages found`); await expect(page.getByText('A blank page')).toHaveCount(0);
+  await press(page.getByRole('button', { name: 'Almanac' })); await expect(page.getByRole('dialog')).toContainText(`${String(PAGE_IDS.length)} of ${String(PAGE_IDS.length)} pages found`); await expect(page.getByText('A blank page')).toHaveCount(0);
 });
 
 for (const [typed, place] of [['gisborne', 'gisborne'], ['Bay-of-Plenty', 'plenty'], ['north-canterbury', 'canterbury'], ['MANJIMUP', 'manjimup']] as const) {
