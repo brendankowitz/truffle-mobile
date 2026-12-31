@@ -47,6 +47,11 @@ describe('a market day', () => {
     for (const block of [0, 1, 2, 3]) morning(state, block); expect([state.phase, state.rope.days.map(({ how }) => how)]).toEqual(['work', ['fixed', 'fixed']]); expect(new Set(state.rope.days.map((day) => day.price)).size).toBe(1);
     morning(state, 4); expect([state.sold, state.rope.days.length]).toEqual([true, 3]); expect(isRun(state)).toBe(true);
   });
+  it('can be won with a morning unsold, and whoever stops there has it sold at the rope', () => {
+    const state = winter(9); state.loan = 1_000; const day = { year: 3, street: 'few', offer: 'low', how: 'wait', kg: 1.5, price: 700, rope: 900, money: 1_350, well: true } as const; state.rope.days.push(...Array.from({ length: 12 }, () => day));
+    morning(state, 0); expect([state.phase, state.crop === null]).toEqual(['work', false]); apply(state, { type: 'repay', amount: 1_000 }); expect(state.phase).toBe('won'); apply(state, { type: 'finish' });
+    expect([state.phase, state.ending, state.crop]).toEqual(['over', 'won', null]); expect(daysOf(state)).toMatchObject([{ how: 'wait' }]);
+  });
   it('counts towards the goal when it is well sold, and the best winter is what was sold in it', () => {
     const { goal } = PLACES.quercy, state = winter(5); expect(goal).toEqual({ kind: 'sold', times: 12 });
     const day = { year: 2, street: 'few', offer: 'low', how: 'wait', kg: 1.5, price: 700, rope: 900, money: 1_350, well: true } as const;
