@@ -1,4 +1,4 @@
-/** The words of the fourth orchard, at Manjimup. What stands in braces is filled in by whoever shows it, with money, kilograms and odds already written out. The rules are in “Manjimup, ready to build” in docs/plans/orchards.md. */
+/** The words of the fourth orchard, Long Timber. The place is imagined, and the code calls it `manjimup`, after the real town near by. What stands in braces is filled in by whoever shows it, with money, kilograms and odds already written out. The rules are in “Manjimup, ready to build” in docs/plans/orchards.md. */
 import { BOX as RULES, FIRE as DANGER, PLACES } from '@game/content';
 import type { Page } from './almanac';
 import type { EventWords } from './events';
@@ -12,9 +12,9 @@ const dollars = (sum: number): string => `$${sum.toLocaleString('en')}`, [UNPREP
 export const STERLING = { name: 'Sterling Vance', job: 'Aurum Ground Holdings' } as const;
 
 export const PLACE: PlaceWords = {
-  name: 'Manjimup', problem: 'Easy ground, and a plane to catch', locked: 'Win in North Canterbury once to open this gate',
-  opening: ['Near Manjimup, in Western Australia, truffle is not hard to grow. The trees went in two years ago, and the ground is limed.', 'The buyers are overseas, and a truffle that is out of the ground does not wait. After each morning of the harvest you choose: send the box, or fill it first.', 'Behind row A, by the van, the forest begins. From year 3 on, look at its forecast each spring.'],
-  mags: ['Manjimup. Easy ground, once it is limed. I grew more than I could sell.', 'I had a cool room, and thought I had time.', 'The unsolved bit: how do you hurry something that took five years?'],
+  name: 'Long Timber', problem: 'Easy ground, and a plane to catch', locked: 'Win in North Canterbury once to open this gate',
+  opening: ['Long Timber lies among the tall trees in the south-west of Western Australia. Truffle is not hard to grow there. The trees went in two years ago, and the ground is limed.', 'The buyers are overseas, and a truffle that is out of the ground does not wait. After each morning of the harvest you choose: send the box, or fill it first.', 'Behind row A, by the van, the forest begins. From year 3 on, look at its forecast each spring.'],
+  mags: ['Long Timber. Easy ground, once it is limed. I grew more than I could sell.', 'I had a cool room, and thought I had time.', 'The unsolved bit: how do you hurry something that took five years?'],
   endings: {
     won: { title: 'A hundred kilograms', who: 'okafor', said: '“One hundred kilograms, by air. I have filed the receipts under birds.”', told: '100 kg have flown, and the loan is cleared. Where they land it is summer, and somebody is grating your winter over an egg.' },
     short: { title: 'The plane has left', who: 'okafor', said: '“It is a good orchard. It is a little behind its own truffles.”', told: 'The 100 kg or the last of the loan did not come in time. The gate is still yours, and the box is clean and dry.', clear: { said: '“You owe me nothing. I looked for something, out of habit.”', told: 'The loan is cleared, but 100 kg did not fly in time. The gate is still yours, and the box is clean and dry.' } },
@@ -147,7 +147,7 @@ export const EVENTS: Readonly<Record<'soft' | 'labrador' | 'ten', Told>> = {
 export const PAGES: Readonly<Record<'box' | 'rot' | 'fire' | 'south', Page>> = {
   south: {
     title: 'Winter in June', text: ['Western Australia grows about 80% of the country’s truffles. In 2022 it sent 8.7 tonnes of them overseas.', 'The harvest there runs from about May to September, when it is summer in Europe and North America.'],
-    source: { name: 'Government of Western Australia, 2023', url: 'https://www.wa.gov.au/government/media-statements/Cook-Labor-Government/Supporting-WA\'s-truffle-industry-to-unearth-market-opportunities--20230624' }, game: 'The orchard, its numbers and its people are made up. The months are from a report by SBS News in 2014.',
+    source: { name: 'Government of Western Australia, 2023', url: 'https://www.wa.gov.au/government/media-statements/Cook-Labor-Government/Supporting-WA\'s-truffle-industry-to-unearth-market-opportunities--20230624' }, game: 'Long Timber, its numbers and its people are made up. The months are from a report by SBS News in 2014.',
   },
   box: {
     title: 'A week, or ten days', text: ['Fresh truffle normally keeps for only 7 to 10 days, and loses its scent in that time.'],
