@@ -16,11 +16,13 @@ import { LIFELINE_WORDS, TALES } from '../../src/story/endings';
 import { CARDS as THERE, EVENTS as MANJIMUP, FOREST, ROT, STRIP } from '../../src/story/manjimup';
 import { PLACE_WORDS } from '../../src/story/places';
 import { EVENT_WORDS, LABEL_WORDS } from '../../src/story/events';
+import { EVENTS as QUERCY } from '../../src/story/quercy';
+import { WAITING } from '../../src/story/stories';
 import { bringsOf, WISH_WORDS } from '../../src/story/wishes';
 
 const dollars = (words: string): number[] => [...words.matchAll(/\$([\d,]+)/g)].map(([, n]) => Number(n?.replaceAll(',', '')));
 /** Those of Manjimup are asked of an orchard there. */
-const SOUTHERN = Object.keys(MANJIMUP) as (keyof typeof MANJIMUP)[], isThere = (id: string): boolean => id in MANJIMUP;
+const SOUTHERN = Object.keys(MANJIMUP) as (keyof typeof MANJIMUP)[], isThere = (id: string): boolean => id in MANJIMUP || id in QUERCY;
 const EVENTS = (Object.keys(LABELS) as EventId[]).filter((id) => !isThere(id)), TOLD = STORY_IDS.filter((id) => !isThere(id));
 
 /** An orchard in its sixth winter, with fruit enough for any event. */
@@ -68,6 +70,13 @@ describe('the words for the events', () => {
     STORIES[id].answers.forEach(({ labour = 0, fame = 0, pays }, choice) => {
       const { does } = words.choices[choice] ?? { does: '' }, state = newGame(1, undefined, 'manjimup'); begin(state, id); state.labour = 5; apply(state, { type: 'answer', choice }); expect(Object.keys(words.outcomes)[choice]).toBe(state.event?.outcome);
       expect(/(One|Two) labour/.exec(does)?.[1]).toBe([undefined, 'One', 'Two'][labour]); expect(does.includes('Reputation up')).toBe(fame > 0); expect(does.includes('{cash} now')).toBe(pays !== undefined);
+    });
+  });
+  it.each(WAITING)('%s, which waits for its place, has the outcomes, the labour and the good name of the rules', (id) => {
+    const words = QUERCY[id as keyof typeof QUERCY]; expect(words.label).toBe(LABELS[id]);
+    STORIES[id].answers.forEach(({ labour = 0, fame = 0 }, choice) => {
+      const { does } = words.choices[choice] ?? { does: '' }, state = newGame(1, undefined, 'quercy'); begin(state, id); state.labour = 5; apply(state, { type: 'answer', choice }); expect(Object.keys(words.outcomes)[choice]).toBe(state.event?.outcome);
+      expect(/(One|Two) labour/.exec(does)?.[1]).toBe([undefined, 'One', 'Two'][labour]); expect(does.includes('Reputation up')).toBe(fame > 0);
     });
   });
   it('say of the soft ones and of the fire what the rules do', () => {

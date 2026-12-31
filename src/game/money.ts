@@ -1,6 +1,7 @@
 /** Credit, costs and sales. */
 import { COSTS, FENCE, goalKgOf, IRRIGATION, LAND, LIFELINES, PLACES, PRICE, RATINGS, SALE, STOCKS, TOUR, TREES_A_BLOCK, type Goal, type Good, type Rating } from './content';
 import { endsTheGoal, flownBy, isWorthFlying, takesOf, weigh, type Takes } from './box';
+import { wellSold } from './rope';
 import { canCook, cook, without } from './kitchen';
 import { fineOn, freightOf, kiloPrice, paidFor } from './price';
 import { book, type GameState } from './state';
@@ -64,7 +65,7 @@ export const goodWinters = ({ place, years }: Pick<GameState, 'place' | 'years'>
 /** An orchard that has to earn its money back is judged when a year closes, and any other as soon as it has what it needs. */
 export function goalMet(state: GameState): boolean {
   const goal: Goal = PLACES[state.place].goal;
-  return (goal.kind === 'winter' ? state.bestKg >= goal.kg : goal.kind === 'winters' ? goodWinters(state) >= goal.times : goal.kind === 'flown' ? flownBy(state) >= goal.kg : earned(state) >= 0) && state.loan <= 0 && state.owed <= 0;
+  return (goal.kind === 'winter' ? state.bestKg >= goal.kg : goal.kind === 'winters' ? goodWinters(state) >= goal.times : goal.kind === 'flown' ? flownBy(state) >= goal.kg : goal.kind === 'sold' ? wellSold(state) >= goal.times : earned(state) >= 0) && state.loan <= 0 && state.owed <= 0;
 }
 
 // One losing year takes a rating no lower than C. D is for two in a row.

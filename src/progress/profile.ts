@@ -15,8 +15,8 @@ import { STARS, starsOf, type Star } from '@game/stars';
 import { isFarPhoto, isPhoto, type Block, type FarPhoto, type GameState, type Photo } from '@game/state';
 
 export interface Settings { readonly sound: boolean; /** The recorded ones, which are only heard with the sound on. */ readonly music: boolean; readonly voices: boolean; /** The dog waits as long as it takes. */ readonly patient: boolean; readonly large: boolean; readonly calm: boolean }
-// A release drops a run that it cannot read, and leaves a save with a higher number than its own alone. So the number goes up when a run holds something new: 2 for the other companions, 3 for a winter that goes block by block, 4 for a place to each run, 5 for a second place. And when a release that does not know a field would lose it: 6 for the stars, and the animals that come by, 7 for the farm, 8 for what is still to come of an event, 9 for water that is bought, the hunt of a day and a sign that is painted once, 10 for what people wish for and a companion's own name, 11 for an evening away from the orchards, 12 for a box that flies and a fire, 13 for a fourth place, which version 12 knew and yet dropped, and 14 for the kitchen.
-const VERSION = 14;
+// A release drops a run that it cannot read, and leaves a save with a higher number than its own alone. So the number goes up when a run holds something new: 2 for the other companions, 3 for a winter that goes block by block, 4 for a place to each run, 5 for a second place. And when a release that does not know a field would lose it: 6 for the stars, and the animals that come by, 7 for the farm, 8 for what is still to come of an event, 9 for water that is bought, the hunt of a day and a sign that is painted once, 10 for what people wish for and a companion's own name, 11 for an evening away from the orchards, 12 for a box that flies and a fire, 13 for a fourth place, which version 12 knew and yet dropped, 14 for the kitchen, and 15 for a rope, old trees and a gale.
+const VERSION = 15;
 /** What has been done at one place. */
 export interface Feats { readonly bestKg: number; readonly wins: number }
 export interface Profile {
@@ -53,7 +53,7 @@ export const browserStore: ProfileStore = {
 };
 export const newProfile = (): Profile => ({ version: VERSION, settings: { sound: true, music: true, voices: true, patient: false, large: false, calm: false }, place: 'gisborne', runs: {}, feats: {}, stars: {}, photos: {}, pages: [], unread: [], note: '', orchards: 0, bestKg: 0, wins: 0, painted: false, carry: NOTHING, daily: null, island: NOWHERE });
 /** The place that must have been won once before another opens, or the island. */
-const AFTER: Readonly<Partial<Record<Stop, PlaceId>>> = { plenty: 'gisborne', canterbury: 'plenty', manjimup: 'canterbury', [AWAY]: 'canterbury' };
+const AFTER: Readonly<Partial<Record<Stop, PlaceId>>> = { plenty: 'gisborne', canterbury: 'plenty', manjimup: 'canterbury', quercy: 'manjimup', [AWAY]: 'canterbury' };
 /** A run that has won opens it too, as it may go on for years before it is over and counted. */
 export function isOpen({ feats, runs }: Profile, place: Stop): boolean { const first = AFTER[place]; return first === undefined || (feats[first]?.wins ?? 0) > 0 || runs[first]?.won === true; }
 /** The run at the place that is open. */
@@ -165,8 +165,10 @@ const fromNinth = (run: unknown): unknown => (isRecord(run) && run['wishes'] ===
 const fromEleventh = (run: unknown): unknown => (isRecord(run) && run['box'] === undefined ? { box: null, danger: null, ...run, ...(Array.isArray(run['blocks']) ? { blocks: run['blocks'].map((block: unknown) => (isRecord(block) ? { barren: 0, ...block } : block)) } : {}) } : run);
 /** A run as versions 12 and 13 saved it. Nobody had counted the small truffles in a basket, and there was no kitchen. */
 const fromThirteenth = (run: unknown): unknown => (isRecord(run) ? { ...run, ...(isRecord(run['farm']) ? { farm: { batch: null, ...run['farm'] } } : {}), ...(isRecord(run['crop']) ? { crop: { small: 0, ...run['crop'] } } : {}) } : run);
+/** A run as version 14 saved it. Nothing was sold behind a rope, and no trees were old enough to be tired. */
+const fromFourteenth = (run: unknown): unknown => (isRecord(run) ? { rope: null, ...run, ...(Array.isArray(run['blocks']) ? { blocks: run['blocks'].map((block: unknown) => (isRecord(block) ? { tired: 0, ...block } : block)) } : {}) } : run);
 /** A run as this version plays it, from a save of any version so far. Each version that lacks something has a step of its own here, and they are taken in turn: an earlier one would put guesses in place of what a later save knows. */
-export const runOf = (version: unknown, run: unknown): unknown => (isWhole(version, 14) ? run : fromThirteenth(isWhole(version, 12) ? run : fromEleventh(fromNinth(isWhole(version, 9) ? run : fromEighth(isWhole(version, 8) ? run : fromSeventh(isWhole(version, 7) ? run : fromSixth(isWhole(version, 6) ? run : fromFifth(isWhole(version, 4) ? run : fromThird(isWhole(version, 3) ? run : fromSecond(isWhole(version, 2) ? run : fromFirst(run)))))))))));
+export const runOf = (version: unknown, run: unknown): unknown => (isWhole(version, 15) ? run : fromFourteenth(isWhole(version, 14) ? run : fromThirteenth(isWhole(version, 12) ? run : fromEleventh(fromNinth(isWhole(version, 9) ? run : fromEighth(isWhole(version, 8) ? run : fromSeventh(isWhole(version, 7) ? run : fromSixth(isWhole(version, 6) ? run : fromFifth(isWhole(version, 4) ? run : fromThird(isWhole(version, 3) ? run : fromSecond(isWhole(version, 2) ? run : fromFirst(run))))))))))));
 /** The runs of a save, by their place, or null where it does not say. Until version 4 there was one of them. */
 export function runsOf(raw: Record<string, unknown>): Record<string, unknown> | null {
   if (!isWhole(raw['version'], 4)) return raw['run'] === undefined ? null : raw['run'] === null ? {} : { gisborne: runOf(raw['version'], raw['run']) };

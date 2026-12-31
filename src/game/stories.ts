@@ -26,6 +26,9 @@ const planted = ({ blocks }: GameState): Block[] => blocks.filter(({ tree }) => 
 const winter = during('winter');
 /** Everywhere but where the box is, which has events of its own. */
 const home: Test = ({ box }) => box === null;
+/** Everywhere but where the rope is. */
+const open: Test = ({ rope }) => rope === null;
+const roped: Test = ({ rope }) => rope !== null;
 const flies: Test = ({ box }) => box !== null;
 const fruits: Test = (state) => state.blocks.some((block) => cropOf(state, block).black > 0.05);
 
@@ -51,7 +54,7 @@ export const STORIES: Readonly<Record<StoryId, Story>> = {
     { pays: STORY.tools },
   ] },
   // The survey and the night visitors speak of New Zealand.
-  survey: { label: 'inspired', books: 'The survey', when: all(home, years(1, 6)), answers: [
+  survey: { label: 'inspired', books: 'The survey', when: all(home, open, years(1, 6)), answers: [
     // Those that nobody has tested come first, and then the oldest tests.
     { later: { due: (state, owed) => after(8)(state, owed) && planted(state).length > 0, comes: (state) => { for (const { id } of planted(state).sort((a, b) => (a.known.roots?.at ?? -1) - (b.known.roots?.at ?? -1)).slice(0, STORY.tests)) readRoots(state, id); return 'tests'; } } },
     { fame: 1, later: { due: after(8), comes: (state) => { fame(state, -1); return 'printed'; } } },
@@ -75,7 +78,7 @@ export const STORIES: Readonly<Record<StoryId, Story>> = {
       } } },
     {},
   ] },
-  visitors: { label: 'inspired', books: 'Lights and a gate', when: all(home, during('autumn', 'winter'), ({ takings }) => takings >= STORY.raid.from), answers: [
+  visitors: { label: 'inspired', books: 'Lights and a gate', when: all(home, open, during('autumn', 'winter'), ({ takings }) => takings >= STORY.raid.from), answers: [
     { cash: STORY.raid.gate },
     { does: (state) => (raided(state) ? 'robbed' : 'second'), later: { due: nextWinter, comes: (state) => (raided(state) ? 'robbed' : 'spared') } },
   ] },
@@ -99,7 +102,8 @@ export const STORIES: Readonly<Record<StoryId, Story>> = {
     { pays: STORY.bottle, later: { due: after(4), comes: (state) => { fame(state, -2); return 'label'; } } },
   ] },
   chef: { label: 'tall', books: 'The influencer chef', when: all(winter, bore), answers: [{ pays: STORY.chef.ugly, fame: 1 }, { pays: STORY.chef.best }] },
-  gaston: { label: 'tall', books: 'Gaston’s holiday', when: all(during('autumn', 'winter'), years(4, Infinity), (state) => state.blocks.some((block) => cropOf(state, block).black > 0.02)), answers: [
+  // In Quercy he is at home, and has no holiday to take.
+  gaston: { label: 'tall', books: 'Gaston’s holiday', when: all(open, during('autumn', 'winter'), years(4, Infinity), (state) => state.blocks.some((block) => cropOf(state, block).black > 0.02)), answers: [
     // One of the best blocks, and of those the one with least in it this winter. Nobody else goes looking there.
     { pays: STORY.pig, does: (state, owed) => { const block = planted(state).sort((a, b) => vigour(b) - vigour(a)).slice(0, 5).sort((a, b) => cropOf(state, a).black - cropOf(state, b).black)[0]; if (block !== undefined) { owed.block = block.id; readRoots(state, block.id); } gastonEats(state, owed); return undefined; },
       later: { due: winter, comes: () => 'gaston' } },
@@ -114,6 +118,12 @@ export const STORIES: Readonly<Record<StoryId, Story>> = {
   // Whoever has given a quarter away already is asked for no more.
   ten: { label: 'inspired', books: 'A tenth, sold ahead', sure: true, when: all(flies, during('spring', 'summer', 'autumn'), years(5, 7), bore, ({ lifeline }) => lifeline !== 'share'), answers: [
     { pays: STORY.tenth, does: (state) => { if (state.box !== null) state.box.tenth = true; return 'taken'; } },
+    { does: () => 'refused' },
+  ] },
+  omelette: { label: 'true', books: 'The giant omelette', sure: true, when: all(roped, during('summer'), years(3, Infinity), bore), answers: [{ labour: 1, fame: 1, does: () => 'stirred' }, { does: () => 'ate' }] },
+  // It is asked in autumn, for the winter that comes after it.
+  winter: { label: 'inspired', books: 'A price for the winter', sure: true, when: all(roped, during('autumn'), years(4, 6), bore), answers: [
+    { does: (state) => { if (state.rope !== null) state.rope.fixed = yearOf(state.season); return 'taken'; } },
     { does: () => 'refused' },
   ] },
 };

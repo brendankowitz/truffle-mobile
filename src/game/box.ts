@@ -1,7 +1,7 @@
 /** The box that truffle is flown out in: what is in it, what it brings today, and what a morning of waiting costs. The screens show these sums and the rules pay by them. */
 import { PLACES, yearOf, type Goal, type Place, type PlaceId } from './content';
 import { fineOn, freightOf, kiloPrice, paidFor } from './price';
-import { book, roll, type Box, type GameState, type Winter } from './state';
+import { book, roll, type Box, type GameState, type Rope, type Winter } from './state';
 
 export const newBox = (place: PlaceId): Box | null => ((PLACES[place] as Place).box === null ? null : { kg: 0, grade: 1, rate: 1, asks: false, was: 0, served: 0, tenth: false, gone: null, winters: [] });
 /** To the ten grams that the scales show. */
@@ -10,8 +10,10 @@ export const weigh = (kg: number): number => Math.round(kg * 100) / 100;
 export const flownBy = ({ box }: Pick<GameState, 'box'>): number => weigh((box?.winters ?? []).reduce((sum, { flown }) => sum + flown, 0));
 /** The most that has flown in one winter. */
 export const bestFlown = ({ winters }: Box): number => winters.reduce((best, { flown }) => Math.max(best, flown), 0);
-/** The best winter by what counts at the place: what has flown where truffle is flown out, and what was dug anywhere else. */
-export const bestOf = ({ box, bestKg }: Pick<GameState, 'box' | 'bestKg'>): number => (box === null ? bestKg : bestFlown(box));
+/** The most that was sold behind the rope in one winter. */
+const bestSold = ({ days }: Rope): number => days.reduce((best, { year }) => Math.max(best, weigh(days.reduce((sum, day) => sum + (day.year === year ? day.kg : 0), 0))), 0);
+/** The best winter by what counts at the place: what has flown where truffle is flown out, what was sold behind the rope where there is one, and what was dug anywhere else. */
+export const bestOf = ({ box, rope, bestKg }: Pick<GameState, 'box' | 'rope' | 'bestKg'>): number => (box !== null ? bestFlown(box) : rope !== null ? bestSold(rope) : bestKg);
 const rulesOf = (place: PlaceId): Place['box'] => (PLACES[place] as Place).box;
 const NEW = (year: number): Winter => ({ year, soft: 0, flown: 0, home: 0, lost: 0, beside: 0, flights: 0, money: 0 });
 /** What this winter has brought so far, to be read: nothing at all before its first morning, or without one. */

@@ -19,7 +19,7 @@ function burnt(ready: boolean): Exposed { for (let seed = 1; ; seed += 1) { cons
 describe('a fire', () => {
   it('has a forecast that keeps its odds, and one that comes as often as the plan says', () => {
     const N = 30_000, told = [0, 0, 0], came = [0, 0, 0];
-    for (let seed = 1; seed <= N; seed += 1) { const state = orchard(seed, 4); foretellDanger(state); const { outlook } = state.danger; if (outlook === null) expect.fail('nothing foretold'); expect(oddsOf(state)).toBe(FIRE.odds[outlook]); told[outlook] = (told[outlook] ?? 0) + 1; strikes(state); if (state.danger.struck !== null) came[outlook] = (came[outlook] ?? 0) + 1; }
+    for (let seed = 1; seed <= N; seed += 1) { const state = orchard(seed, 4); foretellDanger(state); const { outlook } = state.danger; if (outlook === null) expect.fail('nothing foretold'); state.season += 1; expect(oddsOf(state)).toBe(FIRE.odds[outlook]); told[outlook] = (told[outlook] ?? 0) + 1; strikes(state); if (state.danger.struck !== null) came[outlook] = (came[outlook] ?? 0) + 1; }
     for (const outlook of [0, 1, 2] as const) { expect(Math.abs((told[outlook] ?? 0) / N - FIRE.outlook[outlook])).toBeLessThan(0.01); expect(Math.abs((came[outlook] ?? 0) / (told[outlook] ?? 1) - FIRE.odds[outlook]), String(outlook)).toBeLessThan(0.03); }
   });
   it('is not foretold before its first year, nor after it has been, nor where there is none', () => {
