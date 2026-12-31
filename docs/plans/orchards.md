@@ -485,6 +485,7 @@ If time is short: without the second tile, the trees in between and the closed b
 | Ground | pH 7.7 to 8.1. Nobody has to lime |
 | Great storm | None. The gale is this place's disaster |
 | Not sold here | Pipes, new or second-hand |
+| Kitchen | None in the first version. A basket has to reach 1 kg here, and the choice of buyer is the winter's decision |
 
 **What "well sold" is, in one line, as the game says it:** "A basket is well sold if you took the better of the two prices." It has to hold a kilogram at least. The line stands on the first market day and beside the count of baskets. After every basket the game says whether it was one.
 

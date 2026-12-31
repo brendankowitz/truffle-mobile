@@ -1,4 +1,5 @@
 /** The Almanac fills in through play. The sources, and what could not be checked, are in docs/technical.md. */
+import { PAGES as KITCHEN } from './kitchen';
 import { PAGES as SOUTH } from './manjimup';
 
 export interface Page { readonly title: string; readonly text: readonly string[]; readonly source?: { readonly name: string; readonly url: string }; readonly disputed?: true; readonly game?: string }
@@ -23,6 +24,7 @@ export const PAGES = {
   ugly: { title: 'The most personality', text: ['A truffle with a nose, two chins and a look of Trevor. We made it up, and the chef with it.'], game: 'Here it was filmed for an evening, and has more friends than you.' },
   /** Nothing in a run brings it: it comes with the first evening on the island. */
   smell: { title: 'Truffle and cabbage', text: ['Dimethyl sulphide gives cooked cabbage its smell. It is also in the scent of black truffle, and in a study dogs and pigs could detect it.'], source: { name: 'University of Bristol, on dimethyl sulphide', url: 'https://www.chm.bris.ac.uk/motm/dimethylsulphide/dmsh.htm' }, game: 'The island is made up. So are its truffles, the rings and flies that speak for the patch next door, and the puffins that know.' },
+  ...KITCHEN,
   ...SOUTH,
 } as const satisfies Record<string, Page>;
 export type PageId = keyof typeof PAGES;

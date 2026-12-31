@@ -1,7 +1,7 @@
 /** Every screen and sheet on a tall phone and on a small one, with plain and with large text: all of it can be read, and reached with a thumb. */
 import type { Crop, GameState, Outlook } from '../../src/game/state';
 import { expect, test, type Page } from '@playwright/test';
-import { BLOCKS, COMPANIONS, CONTRACTS, KINDS, PLACE_IDS, type StoryId } from '@game/content';
+import { BLOCKS, COMPANIONS, CONTRACTS, KINDS, PLACE_IDS, type Good, type StoryId } from '@game/content';
 import { begin } from '@game/events';
 import { newGame } from '@game/newGame';
 import { isRun } from '@game/saved';
@@ -159,10 +159,17 @@ const overtaken = (page: Page): Promise<void> => page.evaluate(([key, text]) => 
 const full = (page: Page): Promise<void> => page.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; });
 /** To the scales, with this much of each on them and nothing else. */
 const scales = (lies: Partial<Crop>): Go => async (page, more) => {
-  const state = at('market'), crop: Crop = { black: 0, over: 0, unripe: 0, rival: 0, quality: 1, way: 'hire', ...lies };
+  const state = at('market'), crop: Crop = { black: 0, small: 0, over: 0, unripe: 0, rival: 0, quality: 1, way: 'hire', ...lies };
   Object.assign(state, { signed: 0, crop }); Object.assign(state.years.at(-1) ?? {}, { kg: crop.black + crop.over });
   await goOn(page, state, more);
   await weigh(page);
+};
+
+/** To the scales with 3 kg, some of it small, and hives with so many jars. A tile may be chosen, or so much be promised. */
+const kitchen = (jars: number, good: Good | null = null, signed = 0): Go => async (page, more) => {
+  const state = at('market'); state.wild.visit = null; Object.assign(state.farm, { places: [{ what: 'hives', since: 4 }, null], boxes: 2, weak: false, tired: false, crowded: false, frames: null, taken: null, jars, batch: null });
+  Object.assign(state, { signed, crop: { black: 3, small: 0.8, over: 0.2, unripe: 0.1, rival: 0, quality: 0.95, way: 'hire' } satisfies Crop }); Object.assign(state.years.at(-1) ?? {}, { kg: 3.2 });
+  await goOn(page, state, more); await tab(page, 'Kennel'); await weigh(page); if (good !== null) await tap(page, `cook-${good}`);
 };
 
 /** The same orchard, with the first ten blocks at that pH, and just tested. */
@@ -326,6 +333,10 @@ const SCREENS = {
   'the market, with a few grams': [`${sheet('Market')}:has(h2:has-text("Under 50 g"))`, scales({ black: 0.03, rival: 0.2 })],
   'the market, with the wrong truffle passed off': [`${sheet('Market')} p:has-text("of it is black truffle")`, from('unnoticed', async (page) => { await answer(page, 2); await tap(page, 'guess-true'); await tap(page, 'goon'); await tab(page, 'Kennel'); await weigh(page); })],
   'the market, when passing it off was found out': [`${sheet('Market')}:not(:has-text("of it is black truffle")):not(:has(tr:has-text("The wrong truffle")))`, from('foundOut', async (page) => { await answer(page, 2); await tap(page, 'guess-true'); await tap(page, 'goon'); await tab(page, 'Kennel'); await weigh(page); })],
+  'the market, with something for the kitchen': [`${sheet('Market')}:has([data-testid=cook-honey]:disabled) [data-testid=cook-cheese]`, kitchen(4)],
+  'the market, with a good for the kitchen chosen': [`${sheet('Market')}:has([data-testid=sell]:has-text("Sell the rest")) [data-testid=cook-honey][aria-pressed=true]`, kitchen(14, 'honey')],
+  'the market, with all of it promised': [`${sheet('Market')} [data-testid=promised]`, kitchen(14, null, 3)],
+  'the farm stand with truffle cheese': [`${sheet('The farm stand')} p:has-text("sold as autumn ends")`, async (page, more) => { await farmed(8, (run) => { run.farm.batch = { what: 'cheese', ready: 10 }; })(page, more); await page.getByTestId('stand').dispatchEvent('click'); }],
   'an evening': [`${sheet('Evening')} details[open]`, from('evening', (page) => touch(page.locator('summary')))],
   'an evening after a promise too soon': [`${sheet('Evening')} p:has-text("${TALES['barren'] ?? 'no such tale'}")`, async (page, more) => { await goOn(page, after(at('barrenComing'), ...TOO_SOON), more); }],
   'the Lifeline': [`${sheet('A second bad year')}:not(:has(.hot))`, from('lifeline')],
@@ -885,3 +896,22 @@ for (const [moment, change] of [['evening', { cards: ['rest', 'oldDog'] }], ['wi
   expect(await faults(page)).toEqual([]); await expect(page.getByText(WIDEST).first()).toBeVisible();
   expect(await page.evaluate((name) => [...document.querySelectorAll<HTMLElement>('.tw *')].filter((one) => one.childElementCount === 0 && one.textContent.includes(name) && one.getClientRects().length > 0 && one.closest('.unseen') === null).filter((one) => one.getBoundingClientRect().right > innerWidth || one.scrollWidth > one.clientWidth + 1 && getComputedStyle(one).display !== 'inline').map((one) => one.textContent), WIDEST)).toEqual([]);
 });
+for (const [width, height, large] of [[320, 568, true], [320, 568, false], [360, 640, true], [390, 844, false]] as const) for (const signed of [0, 2]) test(`the scales say above the buttons that no more hunts will come: ${width}x${height}, ${large ? 'large' : 'plain'}, ${signed} kg promised`, async ({ page }) => {
+  await page.setViewportSize({ width, height }); await kitchen(14, null, signed)(page, { settings: { ...newProfile().settings, large } }); await settled(page);
+  const [line, table, gives, foot] = await page.evaluate(() => ['.market .goal', '.market table', '[data-testid=gives]', '.market .foot'].map((name) => document.querySelector(name)?.getBoundingClientRect()));
+  expect(line?.top).toBeGreaterThanOrEqual(0); expect(line?.bottom).toBeLessThanOrEqual(foot?.top ?? 0); expect(line?.bottom).toBeLessThanOrEqual(table?.top ?? 0);
+  // Something of the kitchen shows too, so that one sees that there is more below.
+  expect(gives?.top).toBeLessThan((foot?.top ?? 0) - 16);
+});
+for (const [width, height, large] of [[320, 568, true], [320, 568, false], [360, 640, true], [667, 375, true], [390, 844, false]] as const) test(`every good for the kitchen can be chosen, and the rest be sold: ${width}x${height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
+  await page.setViewportSize({ width, height }); await kitchen(14)(page, { settings: { ...newProfile().settings, large } }); await settled(page);
+  const button = page.getByTestId('sell');
+  for (const good of ['cook-butter', 'cook-honey', 'cook-cheese']) {
+    const tile = page.getByTestId(good); await tap(page, good); await expect(tile).toHaveAttribute('aria-pressed', 'true'); await expect(button).toHaveText('Sell the rest');
+    const box = await tile.boundingBox(); if (box === null) throw new Error('no tile'); expect(box.height).toBeGreaterThanOrEqual(44); expect(box.x).toBeGreaterThanOrEqual(0); expect(box.x + box.width).toBeLessThanOrEqual(width);
+    expect(await tile.evaluate((one) => [...one.querySelectorAll('b, small')].every((text) => text.scrollWidth <= text.clientWidth + 1))).toBe(true);
+  }
+  await button.scrollIntoViewIfNeeded(); await tap(page, 'sell'); await expect(page.getByRole('dialog', { name: 'Market' })).toBeHidden();
+  await expect.poll(async () => page.evaluate((key) => localStorage.getItem(key), KEY)).toContain('"batch":{"what":"cheese"');
+});
+

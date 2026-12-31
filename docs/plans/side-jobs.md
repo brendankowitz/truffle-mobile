@@ -561,7 +561,7 @@ Somebody wants something small. **Two are open at a time,** and a run begins wit
 **Decided:** with everything built, the learner at Gisborne may win at most 7 points more than with an empty farm, and everybody else at most 3. The parts are built one after another and measured after each: stars and growing trees, the photograph, the stand with hives, sheep and shelter trees, the events, the wishes.
 
 - **It fits, on paper.** Events and wishes add about 1 point to the farm and the pictures. As built, the farm, the pictures and the events together took 6.4 of the learner's 7, and at most 2.4 of the 3 of the others, set against an empty farm without events. So little was left for the wishes.
-- **As built, wishes included, it is tighter in the Bay than on paper.** Set against an empty farm with the same events, the learner there is up to 3.6 points up, where 3 were meant. That was accepted, and leaves no room there for more money.
+- **As built, wishes included, it is tighter in the Bay than on paper.** Set against an empty farm with the same events, the learner there is up to 3.6 points up, where 3 were meant, and up to 3.9 with the kitchen. That was accepted, and leaves no room there for more money.
 - **The careful player is the tight one here,** not the learner: 2.9 of 3, and in one of the two sets alone it was 3.3. If it goes over when it is built, make the wishes' thanks things to know instead of money first. After that, a little more upkeep at Gisborne.
 - With the first amounts the careful player was about 3.6 points up, which is over the limit.
 - The Lifeline all but disappears for whoever does everything. The people in this table do everything, every season, and do it well.
@@ -626,6 +626,8 @@ The row with 20 was also played at $200 and at $300 a block, with my first learn
 
 ### Goods from the kitchen, ready to build
 
+The words are in `src/story/kitchen.ts`. Built since. What the game does now is under "The kitchen" in [the technical notes](../technical.md).
+
 **For the owner, in five lines:**
 
 1. When you sell the winter's basket, 300 g of the small and torn truffles can go to the kitchen instead. One tap, once a year, and only if you like.
@@ -634,10 +636,10 @@ The row with 20 was also played at $200 and at $300 a block, with my first learn
 4. The first of each kind brings a new page in the Almanac, about people who really make it.
 5. No labour, nothing to refill, nothing that spoils, and no truffle oil. In the last winter nobody asks.
 
-**Two questions for the owner:**
+**Decided by the owner:**
 
-1. **May small truffles go to the kitchen too, and not only broken ones?** I recommend yes. A truffle breaks only when the digging goes wrong, so a careful player would never have a broken one, and never see the kitchen. About one in eight is small however well it is dug.
-2. **Is it all right that the kitchen hardly makes anybody richer: $150 a batch?** I recommend yes. Beginners in the Bay of Plenty already get more help from the farm than was meant, so there is no room for a better price. What the kitchen gives is a small choice each winter, three pages and a use for the ugly ones. The other way is $170 and less money for pictures of animals.
+1. **Small truffles go to the kitchen too, and not only broken ones.** A truffle breaks only when the digging goes wrong, so a careful player would never have a broken one, and never see the kitchen. About one in eight is small however well it is dug.
+2. **The kitchen hardly makes anybody richer:** $150 for butter and salt, $240 for honey, $160 for cheese. Beginners in the Bay of Plenty already get more help from the farm than was meant, so there is no room for a better price. What the kitchen gives is a small choice each winter, three pages and a use for the ugly ones.
 
 **In one sentence:** what is too ugly for a restaurant is good enough for butter.
 
@@ -652,7 +654,7 @@ The row with 20 was also played at $200 and at $300 a block, with my first learn
 | | On the sheet |
 |---|---|
 | New row in the table | "Small and torn · 0.8 kg" |
-| Under the table, only when the kitchen can cook | "300 g of them can go to the kitchen. Here they bring $135." The sum is what the sale loses without them, worked out by the same rule |
+| Under the table, only when the kitchen can cook | "300 g of them can go to the kitchen. Sold with the rest, they bring $135." The sum is what the sale loses without them, worked out by the same rule |
 | Tile 1 | **Butter and salt** · "$150 at the stand, in spring" |
 | Tile 2, only with hives | **Truffle honey** · "$240 at the stand, in spring. Takes ten jars" |
 | Tile 3 | **Cheese** · "$160 at the stand, next autumn. The dairy down the road makes it" |
@@ -660,9 +662,12 @@ The row with 20 was also played at $200 and at $300 a block, with my first learn
 
 - **A tile is chosen by a tap and let go by another.** The table above changes with it, so what is given up is always to be seen. Nothing has happened until "Sell".
 - **Whoever does not care** taps "Sell" as today and loses nothing. The same goes for a basket that is sold by itself as the winter ends.
-- **Truffle honey with fewer than ten jars** stands there greyed out: "Needs ten jars, and you have four". Without hives it is not there at all.
+- **Truffle honey with fewer than ten jars** stands there greyed out: "Needs ten jars, and you have four". Without hives it is not there at all, unless ten jars or more are still on the shelf from hives that have gone.
 - **Nothing for the kitchen:** with less than 300 g of small and torn ones there are no tiles, only the row. So there are none while the harvest is tiny.
-- **A promise comes first.** The kitchen takes only from what the restaurants were not promised. If all is promised, the line says so in place of the tiles: "All of it is promised."
+- **A promise comes first.** The kitchen takes only from what the restaurants were not promised. If too little is left after that, the line says so in place of the tiles: "Once the restaurants have theirs, too little is left for the kitchen."
+- **Not at Manjimup.** What does not fly is sold there by itself, before any sheet could ask. So nothing at that place speaks of a kitchen.
+- **Truffle that has gone soft** never goes in.
+- **After a win** a batch that still waits is paid at the end. If the bank sells the land, the batch goes with it. In no other way is one lost.
 - **Later:** the evening of that season has a line in the sums, "Truffle butter and salt, $150", and the stand's sheet says what waits there: "Truffle honey, sold as spring ends."
 - **At a small screen with large text** the sheet scrolls, as it does now. "Sell" stays in reach at the bottom.
 
@@ -683,11 +688,13 @@ The row with 20 was also played at $200 and at $300 a block, with my first learn
 
 #### Is it real?
 
-| Good | What I found |
+Opened again on 31 December 2026:
+
+| Good | What the page says |
 |---|---|
-| Butter or salt | A New Zealand grower sells [truffle salt](https://truffles-ohiwa.myshopify.com/collections/ohiwa-kitchen) |
-| Truffle honey | An Australian farm makes it [from its own hives and its own truffle](https://www.truffledore.com.au/product/truffle-honey) |
-| Truffle cheese | A New Zealand [black truffle brie](https://nzherald.co.nz/eatwell/food-news/over-the-moon/XCPLFZWQINS5PPBHAHTSDEMK3A) won a prize in Britain, and there is [sheep's cheese with 4% truffle](https://www.lovecheese.co.uk/?p=15041) from Sardinia |
+| Salt | A grower in the eastern Bay of Plenty sells [salt with black truffle in it](https://truffles-ohiwa.myshopify.com/products/pink-himalayan-truffle-salt). That it is made in a kitchen of its own is not said, so the page leaves it out. For butter nothing was looked up |
+| Truffle honey | A farm in Tasmania with a truffle orchard makes it from [its own beehives and black winter truffle](https://www.truffledore.com.au/product/truffle-honey). That the truffle is its own is likely, but not said in so many words |
+| Truffle cheese | A New Zealand [black truffle brie](https://nzherald.co.nz/eatwell/food-news/over-the-moon/XCPLFZWQINS5PPBHAHTSDEMK3A) was named Best New Zealand Cheese at Nantwich in Britain, by the dairy's [own list](https://overthemoondairy.co.nz/pages/awards) in 2017. The dairy says that it has closed since, so the game says "was once named". There is also [sheep's cheese with 4% truffle](https://www.lovecheese.co.uk/?p=15041) from Sardinia. It is not in the game, as a page there has one source |
 
 - **Not checked:** what a farm in New Zealand must do before it may sell butter or cheese, and how long each keeps. The game says nothing about either. How much truffle goes into a batch, the prices and the seasons are ours, and the pages say so.
 - **Sheep give no milk here.** They keep the weeds down. The milk and the cheese come from the dairy, and the tile says so.
@@ -697,9 +704,9 @@ The row with 20 was also played at $200 and at $300 a block, with my first learn
 
 | Page | Text | Under "In the game" |
 |---|---|---|
-| Salt of the earth | A New Zealand grower sells truffle salt from a kitchen of its own. | How much truffle goes in, and what it brings, is ours. |
-| Two harvests in a jar | A farm in Australia puts its own truffle into honey from its own hives. | Ten jars to a batch is ours. |
-| The dairy down the road | A New Zealand brie with black truffle has won a prize in Britain. In Sardinia, truffle goes into sheep's cheese. | Our sheep are not milked. The dairy is made up. |
+| Salt of the earth | In the eastern Bay of Plenty, a truffle grower sells salt with black truffle in it. | How much truffle goes into a batch here, and what it brings, is ours. So is the butter. |
+| Two harvests in a jar | A truffle farm in Tasmania puts black truffle into raw honey from its own beehives. | Ten jars to a batch, and what it brings, are ours. |
+| The dairy down the road | A brie with black truffle, made by a dairy in New Zealand, was once named the best New Zealand cheese at a competition in Britain. | The dairy down the road is made up, and so is its cheese. Our sheep are not milked. |
 
 #### Does it fit?
 
@@ -716,6 +723,7 @@ Played with the real rules and all three orchards. **Both games have the same ev
 | Learner, North Canterbury | 39.9% | +2.6 | +2.6 | +2.6 | 7 |
 | Learner with straw, North Canterbury | 49.8% | +4.0 | +3.9 | +4.0 | 7 |
 
+- **As built, measured again:** in the Bay the kitchen adds 0.3 points for the learner with hives and sheep, and 0.2 with hives and shelter trees. With everything the learner there is up to 3.9 points up, instead of 3.6. Elsewhere it adds 0.1 at most. The table above is from before it was built, and so are the points below.
 - **At $150 a batch the kitchen adds 0.2 points at most,** in the Bay, and nothing that can be measured elsewhere. In the Bay trees bear from the start, so there is something to cook in most winters.
 - **The learner in the Bay is over the limit without any kitchen.** That was accepted when the wishes were built. It is why the price has to be this low.
 - **$170 adds 0.4 in the Bay,** and $300, which the first sketch had, added 1.5 to 2 for the kitchen alone (measured before the wishes). Both are too much there.
@@ -745,7 +753,7 @@ Played with the real rules and all three orchards. **Both games have the same ev
 
 - The number on the line is what the sale loses, to the dollar, also with a promise, a good word from the chef, the co-op and a dear winter.
 - Without `cook` a sale is the same as before, to the dollar.
-- Never a batch from less than 300 g, from what is promised, in the last winter, or without the ten jars. Never two at a time, and none is ever lost.
+- Never a batch from less than 300 g, from what is promised, in the last winter, or without the ten jars. Never two at a time, and none is lost unless the bank sells the land.
 - No promise is ever broken by the kitchen.
 - Trevor's wish for a jar still counts the jars that are left.
 - An old save opens, and a basket that was on the scales in it has no tiles.

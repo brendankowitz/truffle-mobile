@@ -94,8 +94,9 @@ Canterbury a swamp harrier. At Manjimup it may be a kangaroo.
 You may take one picture of each visitor. The paper pays for a good one, and your best of each goes into the Almanac.
 
 **A small farm fits beside the orchard.** There is a stand by the gate, and room for two of three things: hives, sheep or
-shelter trees. Bees make honey to sell, sheep do some of the weeding, and the trees take the worst out of a storm. You can
-win without any of it.
+shelter trees. Bees make honey to sell, sheep do some of the weeding, and the trees take the worst out of a storm.
+Everywhere but at Manjimup, some of a winter's small and torn truffles can become butter and salt, honey or cheese for the
+stand. You can win without any of it.
 
 **People have wishes.** Two at a time, and small ones: three soil tests in one year for Dr Pip, a jar of honey for Trevor, or a
 winter without the rake. Nobody is cross if it takes years. The thanks are small too: some money, a good word, or a test for
@@ -110,6 +111,12 @@ The Almanac has real facts about truffles. [The technical notes](docs/technical.
 of each, and what could not be checked. The numbers in the game are made to play well, not to plan an orchard with.
 
 More places, more trees and more ways to play are in [the design](docs/functional-design.md), but not in the game yet.
+
+To try something out, add `?test=all` to the game's address: every orchard, the island, the hunt of a day and the whole
+Almanac are open. `?test=bay` begins a new game there at once, and so do `gisborne`, `canterbury`, `manjimup` and `island`.
+With an orchard, `&year=5&season=winter` goes on where somebody has worked it until then, and `&money=500000` sets the cash.
+A test game says so at the top and has a save of its own, so yours is not touched. If the line is not there, the phone still
+has an older version: open the game, take the new one, and try again.
 
 After one visit it also plays without a connection, and it can go on the home screen. Saves stay on your phone.
 

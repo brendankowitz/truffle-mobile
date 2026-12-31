@@ -1,6 +1,8 @@
 /** People who furnish the two places beside the orchard, and look after what stands there, or do not. */
-import { FARM, PLACES, seasonOf, type Thing } from '@game/content';
+import { FARM, GOODS, KITCHEN, PLACES, seasonOf, type Good, type Thing } from '@game/content';
 import { canGraze, canStock, costOf, has, mostKept, winterWorth } from '@game/farm';
+import { canCook } from '@game/kitchen';
+import { givesUp } from '@game/money';
 import type { GameState } from '@game/state';
 import { apply } from '@game/step';
 
@@ -23,3 +25,8 @@ export const farms = (things: readonly Thing[], cares = true, also: (state: Game
   }
   return also(state);
 };
+/** For the habits: cooks what brings the most, where that is more than the truffles and the ten jars would bring this winter. Both numbers are on the sheet, but what the jars would bring has to be known. */
+export function cooks(state: GameState): Good | null {
+  const jars = mostKept(state), kg = state.years.at(-1)?.kg ?? 0, gain = (good: Good): number => KITCHEN.pays[good] - givesUp(state) - (good === 'honey' ? winterWorth(jars, kg) - winterWorth(Math.min(state.farm.jars - KITCHEN.jars, FARM.sold), kg) : 0);
+  return GOODS.filter((good) => canCook(state, good) && gain(good) > 0).sort((a, b) => gain(b) - gain(a))[0] ?? null;
+}

@@ -133,7 +133,7 @@ describe('what comes of them', () => {
     for (const id of ['visitors', 'wet'] as const) {
       let lost = 0;
       for (let rng = 0; rng < 12; rng += 1) {
-        const state = orchard(27, { rng: rng * 7_919, takings: 100_000, sky: 'wet', crop: { black: 4, over: 0, unripe: 0, rival: 0, quality: 1, way: 'hire' }, start: 0, hunted: [0], seen: [id], lastEvent: 23, later: [{ id, choice: 1, since: 23, block: null }] });
+        const state = orchard(27, { rng: rng * 7_919, takings: 100_000, sky: 'wet', crop: { black: 4, small: 0, over: 0, unripe: 0, rival: 0, quality: 1, way: 'hire' }, start: 0, hunted: [0], seen: [id], lastEvent: 23, later: [{ id, choice: 1, since: 23, block: null }] });
         for (const command of commands) { apply(state, command); if (state.phase === 'won') apply(state, { type: 'stay' }); }
         if (state.phase === 'work') apply(state, { type: 'end' });
         const bill = state.news.find(({ what }) => what === (id === 'wet' ? 'Rotten truffles' : 'Night visitors')); expect(state.takings).toBeLessThan(20_000); expect(state.takings).toBeGreaterThan(0);
@@ -147,7 +147,7 @@ describe('what comes of them', () => {
     apply(state, { type: 'card', pick: 0 }); expect([state.season, state.hunted]).toEqual([27, [block]]);
   });
   it('the takings of a winter are what came home from the sale, less the share that somebody else has in it', () => {
-    const sold = (lifeline: GameState['lifeline']): number => { const state = orchard(27, { takings: 9_000, lifeline, crop: { black: 4, over: 0, unripe: 0, rival: 0, quality: 1, way: 'hire' }, start: 0, hunted: [0] }); apply(state, { type: 'sell' }); return state.takings; };
+    const sold = (lifeline: GameState['lifeline']): number => { const state = orchard(27, { takings: 9_000, lifeline, crop: { black: 4, small: 0, over: 0, unripe: 0, rival: 0, quality: 1, way: 'hire' }, start: 0, hunted: [0] }); apply(state, { type: 'sell' }); return state.takings; };
     expect(sold('share')).toBeCloseTo(sold(null) * 0.75, -1); expect(sold(null)).toBeGreaterThan(1_000);
   });
   it('nobody comes at night for a winter that brought nothing, and nothing rots', () => {

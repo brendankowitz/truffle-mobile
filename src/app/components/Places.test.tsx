@@ -148,3 +148,8 @@ describe('the cards', () => {
     fireEvent.click(screen.getByTestId('start')); expect(game.state?.place).toBe('plenty'); expect(game.profile.runs.gisborne?.seed).toBe(5);
   });
 });
+
+it('tells the canvas where the frame is from the top of the game, also where a line stands above that', async () => {
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) { return new DOMRect(0, this.matches('main') ? 28 : 128, 0, 0); });
+  await title(); expect(StageStub.last.frame).toHaveBeenLastCalledWith(expect.objectContaining({ y: 100 }));
+});
