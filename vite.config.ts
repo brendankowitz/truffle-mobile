@@ -19,8 +19,8 @@ export const LATER: readonly string[] = ['plenty', 'canterbury', 'manjimup'];
 const APART: readonly string[] = [...LATER, 'cabbage', 'wild'];
 /** Of the wild ones, those that only one of them has, and that come with it: the island's bird, and the four that live at Manjimup alone. A test holds this to where they live. */
 const OWN = { cabbage: /^wild-(?:puffin-|back-cabbage$)/, manjimup: /^wild-(?:(?:parrot|wren|kangaroo|quenda)-|back-manjimup$)/ };
-/** Which of them a picture belongs to, if any. */
-function placeOf(name: string): string | undefined { const place = Object.entries(OWN).find(([, own]) => own.test(name))?.[0] ?? /^[a-z]+(?=-)/.exec(name)?.[0]; return place !== undefined && APART.includes(place) ? place : undefined; }
+/** Which of them a picture belongs to, if any. The perch of the wild ones comes with the game itself, as animals of more than one list sit on it. */
+function placeOf(name: string): string | undefined { const place = Object.entries(OWN).find(([, own]) => own.test(name))?.[0] ?? /^(?!wild-post$)[a-z]+(?=-)/.exec(name)?.[0]; return place !== undefined && APART.includes(place) ? place : undefined; }
 /** Tells the service worker, once everything else is written, which files make up this release and what each must contain. */
 function listRelease(): Plugin {
   return {

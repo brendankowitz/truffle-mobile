@@ -35,7 +35,9 @@ it('lists the animals that live at Manjimup alone with its pictures, and those t
   const lives = (kind: Kind, place: (typeof PLACE_IDS)[number]): boolean => (PLACES[place].wild as readonly Kind[]).includes(kind), own = LIVING.filter((kind) => PLACE_IDS.every((place) => lives(kind, place) === (place === 'manjimup')));
   const posed = (kinds: readonly Kind[]): readonly string[] => kinds.flatMap((kind) => ['face', 'face-doing', 'away', 'away-doing', 'wary'].map((pose) => `wild-${kind}-${pose}`));
   expect(own).toHaveLength(4); expect(namesOf('manjimup')).toEqual([...posed(own), 'wild-back-manjimup'].sort());
-  expect(namesOf('wild')).toEqual([...posed(LIVING.filter((kind) => !own.includes(kind))), ...PLACE_IDS.filter((place) => place !== 'manjimup').map((place) => `wild-back-${place}`), 'wild-post'].sort());
+  expect(namesOf('wild')).toEqual([...posed(LIVING.filter((kind) => !own.includes(kind))), ...PLACE_IDS.filter((place) => place !== 'manjimup').map((place) => `wild-back-${place}`)].sort());
+  // Animals of both lists sit on the perch.
+  expect(Object.keys(release.files).filter((file) => file.startsWith('assets/wild-')).map((file) => file.replace(/-[\w-]{8}\.webp$/, ''))).toEqual(['assets/wild-post']);
 });
 it('has the words of the evening in that piece, and not in the game that everybody fetches', () => {
   const first = scripts(release.files).map(read).join('\n'), piece = scripts(release.places?.['cabbage'] ?? {}).map(read).join('\n');
