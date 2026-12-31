@@ -561,7 +561,7 @@ Somebody wants something small. **Two are open at a time,** and a run begins wit
 **Decided:** with everything built, the learner at Gisborne may win at most 7 points more than with an empty farm, and everybody else at most 3. The parts are built one after another and measured after each: stars and growing trees, the photograph, the stand with hives, sheep and shelter trees, the events, the wishes.
 
 - **It fits, on paper.** Events and wishes add about 1 point to the farm and the pictures. As built, the farm, the pictures and the events together took 6.4 of the learner's 7, and at most 2.4 of the 3 of the others, set against an empty farm without events. So little was left for the wishes.
-- **As built, wishes included, it is tighter in the Bay than on paper.** Set against an empty farm with the same events, the learner there is up to 3.6 points up, where 3 were meant. That was accepted, and leaves no room there for more money.
+- **As built, wishes included, it is tighter in the Bay than on paper.** Set against an empty farm with the same events, the learner there is up to 3.6 points up, where 3 were meant, and up to 3.9 with the kitchen. That was accepted, and leaves no room there for more money.
 - **The careful player is the tight one here,** not the learner: 2.9 of 3, and in one of the two sets alone it was 3.3. If it goes over when it is built, make the wishes' thanks things to know instead of money first. After that, a little more upkeep at Gisborne.
 - With the first amounts the careful player was about 3.6 points up, which is over the limit.
 - The Lifeline all but disappears for whoever does everything. The people in this table do everything, every season, and do it well.
@@ -626,7 +626,7 @@ The row with 20 was also played at $200 and at $300 a block, with my first learn
 
 ### Goods from the kitchen, ready to build
 
-The words are in `src/story/kitchen.ts`.
+The words are in `src/story/kitchen.ts`. Built since. What the game does now is under "The kitchen" in [the technical notes](../technical.md).
 
 **For the owner, in five lines:**
 
@@ -667,7 +667,7 @@ The words are in `src/story/kitchen.ts`.
 - **A promise comes first.** The kitchen takes only from what the restaurants were not promised. If too little is left after that, the line says so in place of the tiles: "Once the restaurants have theirs, too little is left for the kitchen."
 - **Not at Manjimup.** What does not fly is sold there by itself, before any sheet could ask. So nothing at that place speaks of a kitchen.
 - **Truffle that has gone soft** never goes in.
-- **After a win** a batch that still waits is paid at the end. None is ever lost.
+- **After a win** a batch that still waits is paid at the end. If the bank sells the land, the batch goes with it. In no other way is one lost.
 - **Later:** the evening of that season has a line in the sums, "Truffle butter and salt, $150", and the stand's sheet says what waits there: "Truffle honey, sold as spring ends."
 - **At a small screen with large text** the sheet scrolls, as it does now. "Sell" stays in reach at the bottom.
 
@@ -723,6 +723,7 @@ Played with the real rules and all three orchards. **Both games have the same ev
 | Learner, North Canterbury | 39.9% | +2.6 | +2.6 | +2.6 | 7 |
 | Learner with straw, North Canterbury | 49.8% | +4.0 | +3.9 | +4.0 | 7 |
 
+- **As built, measured again:** in the Bay the kitchen adds 0.3 points for the learner with hives and sheep, and 0.2 with hives and shelter trees. With everything the learner there is up to 3.9 points up, instead of 3.6. Elsewhere it adds 0.1 at most. The table above is from before it was built, and so are the points below.
 - **At $150 a batch the kitchen adds 0.2 points at most,** in the Bay, and nothing that can be measured elsewhere. In the Bay trees bear from the start, so there is something to cook in most winters.
 - **The learner in the Bay is over the limit without any kitchen.** That was accepted when the wishes were built. It is why the price has to be this low.
 - **$170 adds 0.4 in the Bay,** and $300, which the first sketch had, added 1.5 to 2 for the kitchen alone (measured before the wishes). Both are too much there.
@@ -752,7 +753,7 @@ Played with the real rules and all three orchards. **Both games have the same ev
 
 - The number on the line is what the sale loses, to the dollar, also with a promise, a good word from the chef, the co-op and a dear winter.
 - Without `cook` a sale is the same as before, to the dollar.
-- Never a batch from less than 300 g, from what is promised, in the last winter, or without the ten jars. Never two at a time, and none is ever lost.
+- Never a batch from less than 300 g, from what is promised, in the last winter, or without the ten jars. Never two at a time, and none is lost unless the bank sells the land.
 - No promise is ever broken by the kitchen.
 - Trevor's wish for a jar still counts the jars that are left.
 - An old save opens, and a basket that was on the scales in it has no tiles.
