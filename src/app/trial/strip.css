@@ -1,0 +1,14 @@
+/* The page is shared out between this line and the game. */
+:root { --page: var(--screen, 100vh); }
+body { display: flex; flex-direction: column; }
+#trial { flex: none; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; padding: calc(var(--top) + var(--blur)) 14px 0; background: #231b18; color: #f4eedd; font: 700 14px/18px 'Alegreya Sans', system-ui, sans-serif; }
+#trial > :not(div) { padding: 5px 0; }
+#trial > div { flex: 1 0 100%; display: flex; align-items: center; gap: 12px; padding-bottom: 7px; }
+#trial button { min-height: 44px; }
+#trial :is(a, button) { min-width: 44px; padding-left: 14px; border: 0; background: none; color: #f1c96b; font: inherit; text-align: right; text-decoration: underline; cursor: pointer; }
+#trial p { flex: 1; margin: 0; min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
+#trial :focus-visible { outline: 2px solid #f1c96b; outline-offset: -3px; }
+/* The line keeps clear of the status bar, so the game below it need not. When the picture is gone, what says so hangs on the page itself. */
+#root { flex: 1; position: relative; min-height: 0; }
+body > .tw { top: var(--trial, 28px); }
+#root, body > .tw { --top: 0px; --blur: 0px; --screen: calc(var(--page) - var(--trial, 28px)); }

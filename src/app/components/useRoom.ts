@@ -6,7 +6,7 @@ export function useRoom(game: Game, top: RefObject<HTMLElement | null>, bottom: 
   useEffect(() => {
     const measure = (): void => {
       // Not by the height of the window: on an iPhone that is less while somebody has made the page larger.
-      const head = top.current?.getBoundingClientRect().bottom ?? 0, dock = bottom.current, floor = dock?.parentElement?.getBoundingClientRect().bottom ?? 0;
+      const head = (top.current?.getBoundingClientRect().bottom ?? 0) - (top.current?.parentElement?.getBoundingClientRect().top ?? 0), dock = bottom.current, floor = dock?.parentElement?.getBoundingClientRect().bottom ?? 0;
       top.current?.parentElement?.style.setProperty('--head', `${head}px`);
       // The advice stands up above the dock, and is the first thing in it.
       const covers = (): number => (dock === null ? 0 : floor - Math.min(dock.getBoundingClientRect().top, (dock.firstElementChild ?? dock).getBoundingClientRect().top)), all = covers(), tile = dock?.querySelector<HTMLElement>('.tile.yard') ?? null;

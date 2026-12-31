@@ -30,8 +30,8 @@ function listRelease(): Plugin {
       const places: Record<string, Record<string, string>> = {}, apart = new Map<string, string>();
       for (const file of Object.values(bundle)) {
         if (file.type === 'asset') { const place = placeOf(/design\/art\/([^/]+)\.webp$/.exec(file.originalFileNames[0] ?? '')?.[1] ?? ''); if (place !== undefined) apart.set(file.fileName, place); }
-        // The evening on the island is a piece of the program that nobody else needs, with a style of its own.
-        else if (/src\/app\/island\/index\.ts$/.test(file.facadeModuleId ?? '')) for (const name of [file.fileName, ...file.viteMetadata?.importedCss ?? []]) apart.set(name, 'cabbage');
+        // The evening on the island is a piece of the program that nobody else needs, with a style of its own. So are the test games.
+        else { const piece = /src\/app\/(island|trial)\/index\.ts$/.exec(file.facadeModuleId ?? '')?.[1]; if (piece !== undefined) for (const name of [file.fileName, ...file.viteMetadata?.importedCss ?? []]) apart.set(name, piece === 'island' ? 'cabbage' : piece); }
       }
       const worker = join(dir, 'sw.js');
       const page = join(dir, 'index.html'), list = (): Record<string, string> => Object.fromEntries(readdirSync(dir, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile())

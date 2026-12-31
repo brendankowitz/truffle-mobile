@@ -10,6 +10,7 @@ import type { Release } from '../../src/offline/release';
 import { EVENT_WORDS } from '../../src/story/events';
 import * as WORDS from '../../src/story/island';
 import { PLACE_WORDS } from '../../src/story/places';
+import { TRIAL } from '../../src/story/trial';
 
 const DIR = mkdtempSync(join(tmpdir(), 'trufflewick-'));
 let release: Release;
@@ -59,4 +60,9 @@ it('lists the pictures of every orchard but the first apart, in no more than two
 it('fetches no piece of the program ahead by a `<link>`, only styles: see `modulePreload` in vite.config.ts', () => {
   const ahead = scripts({ ...release.files, ...release.places?.['cabbage'] }).flatMap((file) => [...read(file).matchAll(/m\.f=\[([^\]]*)\]/g)]).flatMap(([, list = '']) => list.split(',').filter((one) => one !== ''));
   expect(ahead.filter((one) => !one.endsWith('.css"'))).toEqual([]); expect(ahead).toContainEqual(expect.stringMatching(/island-[^/]*\.css"$/));
+});
+it('has the test games in a small piece of their own, with their words, that is not in the list of what everybody fetches', () => {
+  const own = Object.keys(release.places?.['trial'] ?? {}), said = linesOf(TRIAL).filter((line) => line.length > 24), first = scripts(release.files).map(read).join('\n'), piece = scripts(release.places?.['trial'] ?? {}).map(read).join('\n');
+  expect(own.map((file) => file.replace(/-[\w-]{8}\./, '.')).sort()).toEqual(['assets/trial.css', 'assets/trial.js']); expect(own.reduce((all, file) => all + statSync(join(DIR, file)).size, 0)).toBeLessThanOrEqual(32 * 1024);
+  expect(said.length).toBeGreaterThan(3); expect(said.filter((line) => first.includes(line))).toEqual([]); expect(said.filter((line) => !piece.includes(line))).toEqual([]);
 });
