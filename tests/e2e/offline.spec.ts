@@ -365,7 +365,7 @@ test('the island is fetched only by whoever may go there, and an evening there i
   await page.goto(site.url); await title(page); await kept(page); expect(await pictures(page)).toBe(0);
   await touch(page); await expect.poll(() => songs(page), { timeout: 60_000 }).toEqual(['cold', 'hunt', 'title', 'warm']);
   await may(page); await page.reload(); await title(page); const all = listed('plenty') + listed('canterbury') + listed('manjimup') + listed('cabbage'); expect(listed('cabbage')).toBeGreaterThan(25); await expect.poll(() => pictures(page), { timeout: 60_000 }).toBe(all); expect((await cached(page)).filter((name) => name.includes('wild-puffin'))).toHaveLength(5);
-  await touch(page); await expect.poll(() => songs(page), { timeout: 60_000 }).toEqual(['cabbage', 'canterbury', 'cold', 'hunt', 'plenty', 'title', 'warm']);
+  await touch(page); await expect.poll(() => songs(page), { timeout: 60_000 }).toEqual(['cabbage', 'canterbury', 'cold', 'hunt', 'manjimup', 'plenty', 'title', 'warm']);
   await page.close(); site.down = true;
   const again = await context.newPage(); await again.goto(site.url); await title(again); await toIsland(again);
   await expect(again.getByTestId('start')).toHaveText('To the island'); await tap(again, 'start'); await tap(again, 'arrive'); await tap(again, 'read'); await expect(again.getByTestId('dig')).toBeVisible();
