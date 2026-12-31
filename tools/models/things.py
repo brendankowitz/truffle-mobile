@@ -76,6 +76,8 @@ def kitchen(out, name):
         # The pat lies a little askew, so that two sides of it are seen. Small specks, close together: big ones look like the holes of a cheese.
         l, w, h = .54, .32, .24; pat = [box((l, w, h), (0, 0, 0), '#f6dd84', taper=.95), box((.045, w, h * .96), (-l / 2 - .13, -.01, .0), '#f6dd84', rot=(0, -.75, 0), taper=.95)]
         pat += [speck(q.uniform(-.44, .44) * l, -w / 2 + .004, (.14 + .72 * (i + .5) / 11) * h, q.uniform(.7, 1.15)) for i in range(11)] + [speck((-.42 + .84 * (i + .5) / 10) * l, (-.30, .22, -.05, .36, -.38)[i % 5] * w, h, q.uniform(.7, 1.15)) for i in range(10)] + [speck(l / 2 - .006, y * w, z * h, .9) for y, z in ((-.25, .3), (.1, .7), (.3, .35))]
+        # The slice is of the same butter.
+        pat.append(group([speck(.021, y * w, z * h, s) for y, z, s in ((-.24, .30, .7), (.22, .20, .8), (-.12, .76, .8), (.26, .66, .6))], (-l / 2 - .13, -.01, 0), (0, -.75, 0)))
         faced([box((.92, .56, .06), (-.10, -.14, 0), '#a5763f', rot=(0, 0, -.22)), group(pat, (-.06, -.13, .06), (0, 0, -.22)),
                # Salt, with the same specks in it, under a cork.
                cyl(.185, .30, (.36, .28, 0), '#fffaf0', n=30), cyl(.187, .16, (.36, .28, .30), '#a9cdd0', n=30), cyl(.145, .13, (.36, .28, .44), '#b98a52', r2=.165, n=24), *[speck(.36 + .185 * math.sin(a), .28 - .185 * math.cos(a), z, .8) for a, z in ((-.5, .25), (.2, .20), (.7, .26), (-.05, .27), (.45, .12), (1.0, .17))]], -.06, .97)
