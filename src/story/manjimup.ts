@@ -1,11 +1,14 @@
-/** The words of the fourth orchard, at Manjimup. Nothing in the published game asks for them yet. What stands in braces is filled in by whoever shows it, with money, kilograms and odds already written out. The rules are in “Manjimup, ready to build” in docs/plans/orchards.md. */
+/** The words of the fourth orchard, at Manjimup. What stands in braces is filled in by whoever shows it, with money, kilograms and odds already written out. The rules are in “Manjimup, ready to build” in docs/plans/orchards.md. */
+import { BOX as RULES, FIRE as DANGER, PLACES } from '@game/content';
 import type { Page } from './almanac';
 import type { EventWords } from './events';
 import type { Person } from './people';
 import type { PlaceWords } from './places';
 import type { KindWords } from './visits';
 
-/** New here. He goes into people.ts on the day that the place opens, as that file is in the published game. */
+const dollars = (sum: number): string => `$${sum.toLocaleString('en')}`, [UNPREPARED, PREPARED] = DANGER.bill, { cash, loan } = PLACES.manjimup;
+
+/** Met here alone, in one event. So he is not among the people of people.ts, who are everywhere: see speakers.ts. */
 export const STERLING = { name: 'Sterling Vance', job: 'Aurum Ground Holdings' } as const;
 
 export const PLACE: PlaceWords = {
@@ -18,6 +21,11 @@ export const PLACE: PlaceWords = {
     fallow: { title: 'Fallow', who: 'pip', said: '“The lime wears off. The trees do not hold it against you.”', told: 'The bank sells the land. You keep the animals, the notebook and the good boots. By spring there is grass in the tracks of the van.' },
   },
 };
+
+/** For the card that opens the place. The bank hands the loan out at once, and what was saved elsewhere comes on top. */
+export const START = `You begin with ${dollars(cash + loan)} in hand, and any savings on top. ${dollars(loan)} is borrowed.`;
+/** A Season Card that does something else here than at every other place. The others are as true here. */
+export const CARDS = { chef: { does: `Every box you fly brings ${String(Math.round((RULES.chef - 1) * 100))}% more until winter is out` } } as const;
 
 /** What the regulars say here, each at most once a run. */
 export const REGULARS: readonly { readonly who: Person; readonly when: string; readonly said: string }[] = [
@@ -37,13 +45,13 @@ export const BOX = {
   send: { label: 'Send it', does: '{money}, with the flight and the washing paid', /** The flight costs more than the box brings. */ loses: 'Costs you {money}: the box brings less than it takes to send it' },
   fill: { label: 'Fill it first', does: 'What is in it now will be {kg} kg by next week' },
   /** When it goes by itself: why, and then whether it flew or was sold here. */
-  alone: { last: 'That was the last morning.', labour: 'There is no labour left for another morning.', ended: 'The winter is over.', /** After one of these, where it flew only because the goal lacked no more than it held. */ goal: 'With this box the 100 kg are complete, so it flew, though it would have brought more at home.' },
-  sent: 'The box is on its way. {kg} kg have flown.', sold: 'It was not worth a flight. At home they pay half of what they pay abroad: {money}, with the washing paid. That does not count towards the 100 kg.', waited: 'A week in the box: {before} kg have become {after} kg.',
+  alone: { last: 'That was the last morning.', labour: 'There is no labour left for another morning.', ended: 'The harvest is over.', /** After one of these, where it flew only because the goal lacked no more than it held. */ goal: 'With this box the 100 kg are complete, so it flew, though it would have brought more at home.' },
+  sent: 'The box is on its way. {kg} kg have flown.', sold: 'It was not worth a flight. At home they pay half of what the other buyers abroad do: {money}, with the washing paid. That does not count towards the 100 kg.', waited: 'A week in the box: {before} kg have become {after} kg.',
   goal: '{kg} of 100 kg flown',
 } as const;
 /** After the harvest. Each line only where its number is not nothing. */
 export const AFTER = {
-  dug: 'Dug {kg} kg.', flown: 'Flown {kg} kg.', home: 'Sold at home {kg} kg.', lost: 'Lost to waiting {kg} kg.', soft: 'Soft and thrown away {kg} kg.', /** What never goes into the box. */ beside: 'Past its best or unripe, and sold beside the box, {kg} kg.',
+  dug: 'Dug {kg} kg.', flown: 'Flown {kg} kg.', home: 'Sold at home {kg} kg.', lost: 'Lost to waiting {kg} kg.', soft: 'Soft and thrown away {kg} kg.', /** What never goes into the box. */ beside: 'Past its best, unripe or the wrong truffle, and sold beside the box, {kg} kg.',
   /** The money before any costs. */
   flights: { none: 'No flight this winter.', one: 'One flight. The box sold for {money}, before costs.', more: '{count} flights. The boxes sold for {money}, before costs.' },
 } as const;
@@ -56,7 +64,7 @@ export const FOREST = {
 } as const;
 export const FORECAST = { card: 'Forest: {outlook}. A fire this summer: {odds}.' } as const;
 export const STRIP = {
-  label: 'Clear a strip', does: '1 labour and $1,000. If a fire comes, it scorches 3 blocks and not 10, and repairs cost $2,000 and not $8,000',
+  label: 'Clear a strip', does: '1 labour and $1,000. If a fire comes, it scorches up to 3 blocks and not up to 10, and repairs cost $2,000 and not $8,000',
   more: 'You mow the edge towards the forest, behind row A, and clear it down to the soil. It lasts for this summer.',
   done: 'The strip is clear for this summer.',
 } as const;
@@ -64,11 +72,11 @@ export const STRIP = {
 export const FIRE = {
   title: 'After the fire', who: 'pip',
   said: '“Everybody is well, on two legs and on four. The rest is wood and soil, and we can work on that.”',
-  told: 'Late in the summer, lightning set the forest alight, and the fire came as far as your land. It is out now.', /** Where nothing was hit. The bill stays, as repairs are for the land. */ bare: 'No tree stood on that side, so none was scorched.',
+  told: 'Late in the summer, lightning set the forest alight, and the fire came as far as your land. It is out now.', /** Where nothing was hit. The bill stays, as repairs are for the land. */ bare: 'No tree stood on the side of the van, so none was scorched.',
   hit: 'It scorched {blocks} on the side of the van.', /** After that, unless it is none. */ strip: 'The strip kept it from {saved} more.',
   bill: 'Repairs cost {money}.',
   /** Only where a block was hit. */
-  next: 'A scorched block has lost some of its fungus, and bears nothing this winter. If it is tended this year, it can bear again in the winter after.',
+  next: 'A scorched block has lost some of its fungus, and bears nothing this winter.', /** After that, while there is a winter after. */ again: 'If it is tended this year, it can bear again in the winter after.',
   button: 'Go on',
 } as const;
 /** On a scorched block, and on the list of blocks. */
@@ -93,6 +101,8 @@ export const KNEW = {
     title: 'The fire', was: 'The forecast in spring was {outlook}: {odds}.',
     /** Both only where it is more than none. */
     strip: 'There was a strip, and it saved {blocks}.', none: 'There was no strip. One would have saved {blocks}.',
+    /** Where it is none, as only a few trees stood there. The bill is another all the same. */
+    few: { strip: `There was a strip. Too few trees stood there for it to save one, but repairs cost ${dollars(PREPARED)} and not ${dollars(UNPREPARED)}.`, none: `There was no strip. Too few trees stood there for it to save one, but repairs would have cost ${dollars(PREPARED)} and not ${dollars(UNPREPARED)}.` },
     /** Only where it came out of a quiet forest. */
     luck: 'Bad luck. One in fifty.', could: 'The forecast in spring gives the odds. A strip pays when they are bad.',
   },
@@ -104,7 +114,7 @@ export const LIMED_CAUSES = {
 } as const;
 
 /** In the ledger, in a wet winter after the soft ones were only sorted. */
-export const ROT = 'It was a wet winter, and a twentieth of the truffle was soft again.';
+export const ROT = 'It was a wet winter, and a twentieth of the ripe truffle was soft again.';
 /** What each star is for here. Only what has flown fills the second. */
 export const STARS = { early: 'Won by the end of year {year}', full: '{kg} kg flown in one winter', small: 'Won with no more than {blocks} limed, weeded, given spores or cleared by then' } as const;
 
@@ -113,7 +123,7 @@ export const EVENTS: Readonly<Record<'soft' | 'labrador' | 'ten', Told>> = {
   soft: {
     title: 'The soft ones', who: 'pip', label: 'inspired',
     told: ['“I can tell you what helps. I cannot tell you why. That should worry you less than it worries me.”', 'Some of the truffles near the top of the soil have gone soft. You can find them without a dog, and wish that you had not.'],
-    choices: [{ label: 'Loosen the soil between the rows', does: 'One labour. You lose a twentieth of this winter’s truffle, and none in later winters' }, { label: 'Sort harder', does: 'You lose a tenth of this winter’s truffle, and a twentieth again in each wet winter' }],
+    choices: [{ label: 'Loosen the soil between the rows', does: 'One labour. You lose a twentieth of this winter’s ripe truffle, and none in later winters' }, { label: 'Sort harder', does: 'You lose a tenth of this winter’s ripe truffle, and a twentieth again in each wet winter' }],
     outcomes: { loosened: 'Up one row and down the next, not too near the trees. Dr Pip writes down everything, including the weather.', sorted: 'Two buckets. One of them goes a long way from the house.' },
     truth: 'Your soft ones are made up, but the rot is real. In 2011 it was believed to take more than a third of Australia’s truffles. In a trial, loosening the soil between the rows halved it, and nobody could say quite how. That it ends the rot for good is ours.',
   },

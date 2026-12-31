@@ -35,8 +35,8 @@ The design was checked against itself before and while building. It is left as i
 | Grants | 10 to 25% of the setup | One card, worth $1,500 |
 | Music | Tightens at harvest | One piece for spring and summer, one for autumn and winter and one for a hunt. It falls silent for a win, and never tightens |
 | Who hunts for you | Mudge. Several dogs, and pigs that hunt, are left out of the first version | Mudge, a dachshund, a cavalier, a beagle or a piglet, one a run and all at $2,500, by the name that the player gives it. The owner asked for them later. See "The five companions" |
-| Cultural advice | To be taken before the Bay of Plenty map | Not taken yet. The owner decided to publish the map before it, and it is still to be sought. Until then the words of the map use real place names only. They have no Māori characters, patterns or stories, and say nothing about whose land it is. The only other Māori words are the names of four birds, weka, kererū, tūī and pūkeko, which the pages that they were checked against use too |
-| Wild animals | None | Eight kinds of birds come by and can be photographed. The owner asked for them later. See "The photograph" |
+| Cultural advice | To be taken before the Bay of Plenty map | None is taken. The owner decided that no place waits for it. As a matter of taste, tunes are new and nothing sacred is used as decoration. The New Zealand maps have no Māori characters, patterns or stories. The only Māori words are place names and the names of four birds, weka, kererū, tūī and pūkeko, which the pages that they were checked against use too |
+| Wild animals | None | Eight kinds of birds come by and can be photographed, and at Manjimup four more kinds, two of them no birds. The owner asked for them later. See "The photograph" |
 | The land beside the orchard | None | A stand, and two places for hives, sheep or shelter trees. The owner asked for more to do in the quiet years. See "The small farm" |
 | Events | Thirteen, for all maps together | Five of them, two at North Canterbury alone, and sixteen smaller ones. Night Visitors, the Car-Park Broker and the Influencer Chef are the design's. The owner asked for more to do in the quiet years. See "The smaller events" |
 | What people want | None | Small wishes, two open at a time. The owner asked for them later. See "The wishes" |
@@ -71,6 +71,12 @@ The figures come from the design document. In December 2026 the sources were ope
 | `noses` | [The 1989 study](https://pubmed.ncbi.nlm.nih.gov/2813372/), its summary only |
 | The cabbage event | [Bristol University](https://www.chm.bris.ac.uk/motm/dimethylsulphide/dmsh.htm): dimethyl sulphide is in truffles and is the smell of cooked cabbage |
 | The eight birds, in `src/story/visits.ts` | The Department of Conservation on the [fantail](https://www.doc.govt.nz/nature/native-animals/birds/birds-a-z/fantail-piwakawaka) and the [kererū](https://www.doc.govt.nz/nature/native-animals/birds/birds-a-z/nz-pigeon-kereru), and New Zealand Birds Online on the [weka](https://www.nzbirdsonline.org.nz/species/weka), [pūkeko](https://www.nzbirdsonline.org.nz/species/pukeko), [kingfisher](https://www.nzbirdsonline.org.nz/species/sacred-kingfisher), [paradise shelduck](https://www.nzbirdsonline.org.nz/species/paradise-shelduck), [swamp harrier](https://www.nzbirdsonline.org.nz/species/swamp-harrier) and [tūī](https://www.nzbirdsonline.org.nz/species/tui): what each eats and does. How often one comes is the game's |
+| The four animals that are new at Manjimup, in `src/story/manjimup.ts` | Birds in Backyards on the [red-capped parrot](https://www.birdsinbackyards.net/species/Purpureicephalus-spurius), Western Australia’s parks service on the [western grey kangaroo](https://library.dbca.wa.gov.au/static/Journals/082168/082168-29.pdf), Nature Conservation Margaret River Region on the [quenda](https://natureconservation.org.au/naturecon/wp-content/uploads/2019/11/Quenda-Our-Ecosystem-Engineers.pdf) and Wikipedia on the [splendid fairywren](https://en.wikipedia.org/wiki/Splendid_fairywren): where each lives and what it does. The kingfisher comes there in spring and summer only (`away` in `content.ts`) |
+| `south` | [The government of Western Australia, 2023](https://www.wa.gov.au/government/media-statements/Cook-Labor-Government/Supporting-WA's-truffle-industry-to-unearth-market-opportunities--20230624): about 80% of the country's truffles, and 8.7 tonnes sent overseas in 2022. The months of the harvest are from [SBS News](https://www.sbs.com.au/news/article/exploring-the-truffles-dark-underbelly/wvr4ks4cy) |
+| `box` | [Journal of Fungi, 2024](https://www.mdpi.com/2309-608X/10/5/354): fresh truffle normally keeps for 7 to 10 days. That a box waits for a week and loses a fifth of its weight is the game's, and so are the price of a flight and the rates |
+| `rot`, the event of the soft ones | [Murdoch University, 2011](https://researchportal.murdoch.edu.au/esploro/outputs/conferencePresentation/Trouble-in-the-truffi%C3%A8re-Investigating-the/991005544615507891): how much rot was believed to take, that it is worst near the surface, and that working the soil between the rows halved it. That this ends it for good is the game's |
+| `fire` | [Hort Innovation, AS19002](https://www.horticulture.com.au/information-hub/our-projects/project-reports/as19002), on orchards that were mostly apple. Nothing was found on fire in a truffle orchard, so the odds, the damage, the bill, the strip and the mending are the game's |
+| The labrador's event | [A report on Australia's growers](https://spearswms.com/wealth/how-australia-created-the-worlds-biggest-truffle-producer-2/) for the 168 g, and [SBS News](https://www.sbs.com.au/news/article/exploring-the-truffles-dark-underbelly/wvr4ks4cy) for the whispers. Neither says that both were the same truffle |
 | `bees` | [The Waikato Domestic Beekeepers Association](https://waikatobeekeepers.org.nz/bee-information/beekeeping-calendar): about 25 kg of honey or more is left for the winter, and a strong hive that is short of room gets ready to swarm |
 | `flock` | [Saint-Géry](https://www.saint-gery.com/en/des-animaux-en-symbiose/), a truffle farm in Quercy: 400 kg on four hooves pressed the ground too hard, and 20 kg does so less |
 | `lee` | [The EU CAP Network](https://eu-cap-network.ec.europa.eu/projects/practice-abstracts/ensuring-presence-trees-or-other-barriers-create-protection-against_en): trees at least three metres high shelter hives, and bees can fly even in strong wind. That shelter halves the cost of a storm is the game's |
@@ -132,7 +138,7 @@ Three checks guard the first layer. ESLint refuses imports from every other laye
 | `src/app/slips.ts`, `pull.ts` | What counts as a tap, and as a gentle pull |
 | `src/render/Stage.ts` | The one canvas |
 | `src/render/signs.ts` | Flies and the outline of a patch, for the orchard and the island |
-| `src/render/apart.ts` | The way to what nobody can come to yet. See "The island that smells of cabbage" |
+| `src/render/Island.ts`, `src/app/island` | The evening on the island: its picture, and how it is played |
 | `src/render/Orchard.ts`, `Morning.ts` | The two pictures it shows: the orchard, and the hunt |
 | `src/render/life.ts` | What moves over the orchard by itself, see "The living orchard" |
 | `src/render/art.ts`, `shelf.ts` | Which pictures are loaded, and when they go again |
@@ -306,9 +312,9 @@ What it is worth is under "Balance".
 
 ## The smaller events
 
-Sixteen small stories, each with two or three answers, and three more for Manjimup, which nobody can go to yet. The rules are in `src/game/stories.ts`, the numbers in `STORY`, and the words in `src/story/stories.ts`. What each asks, does and brings back is in the [plan](plans/side-jobs.md#sixteen-events), with its label and its source.
+Sixteen small stories, each with two or three answers, and three more that come at Manjimup alone. The rules are in `src/game/stories.ts`, the numbers in `STORY`, and the words in `src/story/stories.ts`, those of Manjimup in `manjimup.ts` beside it. What each asks, does and brings back is in the [plan](plans/side-jobs.md#sixteen-events), with its label and its source.
 
-- **How often.** Each comes once in a run at most, and none in the season after another event. When one fits, it comes three times in ten, and for certain after three seasons without any. The three large events keep their own rules, and count as events here. About ten smaller ones come in a run.
+- **How often.** Each comes once in a run at most, and none in the season after another event. When one fits, it comes three times in ten, and for certain after three seasons without any. The three large events keep their own rules, and count as events here. The three of Manjimup come as soon as they fit, and before Cabbage Day, as the scales have only three winters. An event of the season before can still take the last of them: 4% of the careful growers never see the scales. About ten smaller ones come in a run.
 - **What an answer brings later** waits in `state.later` as the event, the answer and the season, and with Ferris and Gaston the block. It is told in the evening on which it comes. Only a wet winter without drains, and soft truffles that are only sorted, come back more than once.
 - **None asks for more than one labour**, and all but three have an answer that costs nothing. Those three are the guests, the wet winter and the soft ones.
 - **A right guess brings no reputation**, unlike after the three large events. With ten more of them it was the largest help of all.
@@ -336,13 +342,13 @@ Fifteen small things that somebody would like. The rules are in `src/game/wishes
 
 Each place has three small aims beside its goal, for whoever wants more than the win. They change nothing in a run (`src/game/stars.ts`, and the numbers in `PLACES`).
 
-| Star | Gisborne | The Bay of Plenty | North Canterbury |
-|---|---|---|---|
-| Early | Won by the end of year 8 | Won by the end of year 7 | Won by the end of year 8 |
-| Full | 50 kg of black truffle in one winter | 35 kg | 60 kg |
-| Small | Won with no more than 10 blocks planted by then | Won with no more than 5 blocks worked on by then | Won with no more than 12 blocks planted by then |
+| Star | Gisborne | The Bay of Plenty | North Canterbury | Manjimup |
+|---|---|---|---|---|
+| Early | Won by the end of year 8 | Won by the end of year 7 | Won by the end of year 8 | Won by the end of year 8 |
+| Full | 50 kg of black truffle in one winter | 35 kg | 60 kg | 55 kg flown in one winter |
+| Small | Won with no more than 10 blocks planted by then | Won with no more than 5 blocks worked on by then | Won with no more than 12 blocks planted by then | Won with no more than 5 blocks worked on by then |
 
-- **What counts for Small.** At Gisborne and in North Canterbury each block that was ever planted, cleared since or not. In the Bay each that was limed, weeded, given spores or cleared. Tests and hunts do not count.
+- **What counts for Small.** At Gisborne and in North Canterbury each block that was ever planted, cleared since or not. In the Bay and at Manjimup each that was limed, weeded, given spores or cleared. Tests and hunts do not count.
 - **Full does not need a win.** The other two are settled in the moment of the win, and what is planted later takes nothing away.
 - **They are asked for after every command**, and one that is won stays, whatever becomes of the run. No run has to bring all three.
 - **Where they show.** The ledger always has the list, and how this run stands. The card on the title and the end of a run show them once the place has been won.
@@ -465,13 +471,23 @@ Reading the dog is worth 7 to 14 points on average in the same rows. How the fie
 
 ### The island that smells of cabbage
 
-`src/game/island.ts` holds the rules of one evening: three fields, three truffles in each, six digs for you and six for Ferris. No orchard has a part in it, and nobody can go there yet. The plan is in `docs/plans/orchards.md`. Its words wait in `src/story/island.ts`, and `island.test.ts` beside them holds what they say of the signs against the rules.
+`src/game/island.ts` holds the rules of one evening: three fields, three truffles in each, six digs for you and six for Ferris. No orchard has a part in it. The plan is in `docs/plans/orchards.md`. Its words are in `src/story/island.ts`, and `island.test.ts` beside them holds what they say of the signs against the rules.
 
 `src/render/Island.ts` is the picture of it, and draws only what `seen` tells. It is no `Orchard`: it has its own pictures, and `Stage` puts it over the orchard as it does a hunt. Only the flies, the steam and the breath of whoever lies beside the pot move. Where nothing may move, every clue is still there.
 
-**The game that is published has nothing of it** that a player could come upon: no picture, no sound and no word that is shown. `ISLAND=yes npm run dev`, or `build`, puts it in, by changing `src/render/apart.ts` on its way into the page. `tests/lint/apart.test.ts` builds the game both ways and searches it. The names of fields are not searched for, as a save may hold an evening before anybody can have one. When the island gets words of its own, that test has to look for them too.
+`src/app/island/Evening.ts` is how an evening is played: whose turn it is, what is chosen, the lift, and when it is kept. Ferris's dig is kept together with the player's, and shown a moment later: until then `seen` is asked to stop short of it, so neither the picture nor the baskets give it away, and leaving does not give the dig back. A truffle is torn where the Daily Hunt would call it so, by three jerks and not by a scratch. One thing can be had by leaving: the jerks are not kept, so whoever goes in the middle of a lift begins it anew. That only matters for an evening that ends level.
 
-**The save knows it already** (`island` in the profile): the evening that is on, the most truffles of one evening, and how many were played. So the rules of the island are in the script that is published, and no word or picture of it is. No screen begins an evening there yet.
+The page around it is `View.tsx` in the same folder, and the button under its card opens it through `openEvening` in `Game.ts`. The piece of the program that it needs may take a while, and the evening opens only if the row of cards then rests on the island. Whoever has turned to another place stays there. `Lift.tsx` is the one of the hunt. The panel under the land says in words what is on the chosen patch and what the wind means for it, for everybody, and keeps its height while a field is on, so the land never moves under a thumb. Once the field is over it may grow, as nothing is to be tapped any more. The patches that its signs speak of are lit on the turf meanwhile (`spokenOf`). That goes by the signs alone, so it tells no more than the words do. For keys and screen readers the patches are one stop, with arrow keys from one to the next. `begin`, the page and what draws the island come in one piece of the program, which is fetched when somebody opens an evening. Where it does not come within ten seconds, the title says so, and trying again begins the page anew: not every browser asks a second time for a piece that did not come, and a new release may have replaced it. Where nothing can be saved the page stays, as all that was played is in it alone, and the button says what loading it again would cost.
+
+**Its card is the last in the row of the gates** (`AWAY` in `src/game/island.ts`). It opens by the rule of the orchards, `isOpen` in `profile.ts`: once North Canterbury was won, also in a run that still goes on. So an older save may find it open. It has no land behind it on the title, and the orchard before it stays there. What is said of the island outside of the evening, on the card and in the Almanac, is in `src/story/away.ts`, as the page needs it from the start.
+
+**The puffin comes once an evening, at its end,** and sits for one picture. The camera is that of the orchards (`Lens` in `camera.ts` is what it asks of whoever holds it), with the same moments and marks. Where its pictures do not come, nobody hears of it. Nobody pays for the picture. It stands in the Almanac beside those of the animals, and does not count as one of the eight.
+
+**An evening that is done brings two things to the Almanac:** the page on the smell, and Mags's lines on the island in her notebook. Winning is not asked for. No run, purse or star changes, and `View.test.tsx` holds that.
+
+**What belongs to an evening is fetched apart,** like the pictures of a place: 30 pictures and the piece of the program with its style, 32 files of 0.4 MB. `tests/lint/apart.test.ts` builds the game and holds that list to a megabyte, and looks that none of it, nor a longer line of `src/story/island.ts`, is in what everybody fetches. The rules of the island are there, as the save needs them.
+
+**In the save** (`island` in the profile) are the evening that is on, the most truffles of one evening, and how many were played.
 
 - **An evening from a save is played over by the rules** (`eveningOf` in `profile.ts`). One that could not have gone like that is dropped alone: the best, the count, and every orchard stay.
 - **The puffin is a picture of no orchard** (`takenAway` in `photo.ts`). It is kept with the others as `puffin`, with `place: null` and no side of the land. No run holds it and no paper pays for it. The best one stays (`withPuffin`).
@@ -496,7 +512,7 @@ These players went there 10,000 times, in `tests/balance/island.ts`, and tore no
 
 ### Versions
 
-Saves are written as version 12. Version 1 is what the first release wrote, version 2 came with the companions, version 3 with a winter that goes block by block, version 4 with places, version 5 with the Bay of Plenty, version 6 with the stars and the wild animals, version 7 with the small farm, version 8 with the smaller events, version 9 with water that is bought, the hunt of a day and a sign that is painted once, version 10 with the wishes and a companion's own name, version 11 with an evening away from the orchards, and version 12 with a box that flies and a fire. Each older version has a step of its own in `profile.ts`, and `runOf` takes them in turn: 1 to 2, 2 to 3, 3 to 4, 4 or 5 to 6, 6 to 7, 7 to 8, 8 to 9, 9 to 10, then 10 or 11 to 12. Version 11 changes nothing in a run, so it has no step there. Version 5 changes nothing in an older save. It only keeps an older release from dropping a run at a place that it does not know.
+Saves are written as version 13. Version 1 is what the first release wrote, version 2 came with the companions, version 3 with a winter that goes block by block, version 4 with places, version 5 with the Bay of Plenty, version 6 with the stars and the wild animals, version 7 with the small farm, version 8 with the smaller events, version 9 with water that is bought, the hunt of a day and a sign that is painted once, version 10 with the wishes and a companion's own name, version 11 with an evening away from the orchards, version 12 with a box that flies and a fire, and version 13 with Manjimup. Each older version has a step of its own in `profile.ts`, and `runOf` takes them in turn: 1 to 2, 2 to 3, 3 to 4, 4 or 5 to 6, 6 to 7, 7 to 8, 8 to 9, 9 to 10, then 10 or 11 to 12. Version 11 changes nothing in a run, so it has no step there. Version 5 changes nothing in an older save. It only keeps an older release from dropping a run at a place that it does not know. Version 13 is there for the same reason. The release before it writes version 12, and has the rules of Manjimup but not the place among those that are open. It would read a save of version 12, drop the run there without a word, and write the save again without it. A higher number it leaves alone. The opening of the island needed no version of its own: what it writes, the evening, the picture of the puffin and the page `smell`, has the shape that version 12 had before, and the release before that opening reads and saves all of it unchanged. That was tried with that release on 1,500 saves.
 
 From version 1, `fromFirst` adds:
 
@@ -576,7 +592,7 @@ From versions 10 and 11, `fromEleventh` adds, in the run:
 
 **To add a field to the state**, give it a check in `isState` and raise `VERSION`. Then add a step to `runOf`, which `parseProfile` calls before `isRun` looks at the run, or everybody's open orchard is dropped. An earlier step would not do, because it would put guesses in place of what a later save knows.
 
-**A new place** raises `VERSION` too. An older release would otherwise read the save, find a run at a place that it does not know, and drop it.
+**A new place** raises `VERSION` too, on the day that it opens and not on the day that its rules come. An older release would otherwise read the save, find a run at a place that is not open there, and drop it.
 
 ### Two windows
 
@@ -589,7 +605,7 @@ A window left open from before an update still writes the older version. Two rul
 
 ### Places
 
-An orchard stands at a place: Gisborne, the Bay of Plenty, which opens after a win at Gisborne, or North Canterbury, which opens after a win in the Bay (`isOpen`). What belongs to it is data in three layers, all by the same `PlaceId`:
+An orchard stands at a place: Gisborne, the Bay of Plenty, North Canterbury or Manjimup. Each opens after a win at the one before (`isOpen`). What belongs to it is data in three layers, all by the same `PlaceId`:
 
 | What | Where |
 |---|---|
@@ -599,7 +615,7 @@ An orchard stands at a place: Gisborne, the Bay of Plenty, which opens after a w
 
 Which place is open belongs to the profile (`place`), and a run knows its own. The rules never ask what is open. The Almanac, the settings, the notebook, and the money, name and dog that a run leaves to the next are shared by all places.
 
-**The title** shows a card for each place, the last one played first (`Places.tsx`). The canvas itself lies behind the card in the middle: `Game` tells the stage where the opening is, and `fitOf` lays the whole land into it. While the row is swiped, the card shows a picture of what the canvas last showed, or the small one from `design/cards`, which `tools/cards.py` puts together. A locked place can be looked at, but its pictures are not loaded. At another place the pictures of the one before are freed. In Chromium the graphics card held about 18 MB of pictures on the title, 20 after six changes, and 26 at the most in between.
+**The title** shows a card for each place, the last one played first, and that of the island at the end (`Places.tsx`). The canvas itself lies behind the card in the middle: `Game` tells the stage where the opening is, and `fitOf` lays the whole land into it. While the row is swiped, the card shows a picture of what the canvas last showed, or the small one from `design/cards`, which `tools/cards.py` puts together. A locked place can be looked at, but its pictures are not loaded. At another place the pictures of the one before are freed. In Chromium the graphics card held about 18 MB of pictures on the title, 20 after six changes, and 26 at the most in between.
 
 **The Bay of Plenty** has rules of its own only in what stands there at the start and in its goal:
 
@@ -630,7 +646,7 @@ Its blocks look old until something is done for them: tending, a top-up of lime 
 
 **Nothing may give the summer away.** Until it ends, `sky` says fair, and the outlook is all that anybody can know, the save included. What all this comes to for different players is under "Balance".
 
-**Manjimup** has its rules and its land, and nobody can come there yet. `ORCHARDS=all npm run dev`, or `build`, opens it for trying out, with its pictures, which are not in the game that is published. It is in `PLACES` but not in `PLACE_IDS`, so it is on no card and in no save. Its words wait in `src/story/manjimup.ts`, and the tables of the game have an empty row for the place and for its events (`WAITING`). `src/render/urls.test.ts` holds that nothing else names it, and `tests/balance/words.test.ts` holds the waiting words to the rules. The [plan](plans/orchards.md#manjimup-ready-to-build) says how it is meant. The numbers are `BOX` and `FIRE` in `content.ts`. The land shows both: a strip that is mown, scorched trees while a block bears nothing, green in old ash after that (`framed.ts`), and in winter the box, by `boxOf` in `src/render/urls.ts`. The wrong truffle that is passed off goes into the box and counts towards the goal and the star Full once it has flown, on purpose and unlike anywhere else: the goal is what flies, and the header goes up by the number on the box.
+**Manjimup** flies its truffle out, and lies beside a forest that can burn. Its goal is what has flown, over all winters together, with the loan paid. So wherever another place counts the best winter that was dug, here it is the best that flew (`bestOf` in `box.ts`): on its card, for the star Full and at the end of a run. Its words are in `src/story/manjimup.ts`, and what the screens add to them in `flown.ts` beside it. `tests/balance/words.test.ts` holds them to the rules. The [plan](plans/orchards.md#manjimup-ready-to-build) says how it is meant. The numbers are `BOX` and `FIRE` in `content.ts`. The land shows both: a strip that is mown, scorched trees while a block bears nothing, green in old ash after that (`framed.ts`), and in winter the box, by `boxOf` in `src/render/urls.ts`. The wrong truffle that is passed off goes into the box and counts towards the goal and the star Full once it has flown, on purpose and unlike anywhere else: the goal is what flies, and the header goes up by the number on the box.
 
 *The box* (`src/game/box.ts`, and `box` in the run). What is dug goes into it, and after each morning the phase is `box` until the player has said whether it flies now.
 
@@ -657,8 +673,9 @@ Its blocks look old until something is done for them: tending, a top-up of lime 
 
 - **Once the title is up**, it fetches the whole game but the recordings, three files at a time. It goes to work only when all of them are there and match their hashes.
 - **Each release has its own cache**, and a page gets files of one release only, `index.html` too. Otherwise an older game could meet a newer save. Only a recording that has changed and is not on the phone comes to an old window from the newer release. The net is asked only when the phone has lost a file or its storage has not answered for three seconds.
-- **The pictures of the Bay of Plenty and of North Canterbury** are in a list for each and a cache of their own, about 1.4 and 0.6 MB. Those of the Bay are fetched once its gate is open, which is the moment a run at Gisborne has won, or when somebody goes there before that is done. Its voices and its song come after them, and a new release brings those that have changed to whoever has them. It waits ten seconds at most for them, so that a request that hangs does not hold it up. Only the small picture on its card comes with the game. Without them its card says so and offers another try, and Gisborne never waits for them. Whoever was last there starts at Gisborne instead when no picture of the Bay has come for ten seconds, and the Bay follows when it can. North Canterbury goes the same way, after a win in the Bay. It has a song and no voices.
-- **The pictures of the wild animals** are listed apart in the same way, 44 files of 0.5 MB together. The page fetches the five of the animal that has come, and the worker then all of them, for every place, those of that animal before the others. So the next kind can come without a net. A new release brings those that have changed to whoever has any.
+- **The pictures of the Bay of Plenty, North Canterbury and Manjimup** are in a list for each and a cache of their own, about 1.4, 0.6 and 1.7 MB. Those of the Bay are fetched once its gate is open, which is the moment a run at Gisborne has won, or when somebody goes there before that is done. Its voices and its song come after them, and a new release brings those that have changed to whoever has them. It waits ten seconds at most for them, so that a request that hangs does not hold it up. Only the small picture on its card comes with the game. Without them its card says so and offers another try, and Gisborne never waits for them. Whoever was last there starts at Gisborne instead when no picture of the Bay has come for ten seconds, and the Bay follows when it can. North Canterbury goes the same way, after a win in the Bay. It has a song and no voices. Manjimup goes the same way too, after a win in North Canterbury, and has a song and no voices as well. The faces of Sterling Vance and the pictures of the box, the strip and the forecast are in its list too, as they are seen there alone.
+- **What belongs to the island** is one more such list, 0.4 MB with its piece of the program. It is fetched once its card is open. After that an evening can be played without a net. Its song comes after it, once there has been a touch, and to nobody whose card is still locked.
+- **The pictures of the wild animals** are listed apart in the same way, 43 files of 0.5 MB together: the eight kinds of birds, and what lies behind them. The perch comes with the game itself, as animals of more than one list sit on it. The page fetches the five of the animal that has come, and the worker then all of this list, those of that animal before the others. So the next kind can come without a net. The four kinds that live at Manjimup alone are not in it. They come with the pictures of Manjimup, as the puffin does with the island (`OWN` in `vite.config.ts`). A new release brings those that have changed to whoever has any.
 - **A new release** is looked for at every start, and when the player comes back to a game that last looked an hour ago or more. It takes over when the game is closed everywhere, or when the player taps "A new version is ready" on the title. It never reloads a game being played.
 - **Old caches go** at a later start, once no other window or release wants them.
 - **Without a worker**, as in some private windows, the game loads as any page does.
@@ -689,12 +706,13 @@ The pictures are modelled in Python, rendered with Blender and printed like a li
 | `wild.py`, `birds.py` | The wild animals, large, for the camera |
 | `backdrop.py` | What lies behind them, for each place |
 | `canterbury.py`, `farm.py` | North Canterbury, and what stands beside an orchard |
-| `manjimup.py`, `bush.py`, `island.py` | Places that the game does not have yet |
+| `island.py` | The Island That Smells of Cabbage: its land, sea, puffins and what is dug there |
+| `manjimup.py`, `bush.py` | Manjimup: its land, forest, skies and boxes, and its four animals |
 | `bay.py` | The Bay of Plenty: its land, hills and skies, and the old trees and ground |
 | `companions.py` | The five companions and the hired dog, Biscotti: for the hunt, and their portraits |
 | `living.py` | What moves over the orchard: the parts of the skies, clouds, small things in the air, and the companions on a walk |
 | `idle.py` | Small movements for the portraits |
-| `people.py` | The four people: looking, blinking and talking |
+| `people.py` | The four people, and Sterling Vance of Manjimup: looking, blinking and talking |
 | `things.py` | Truffles, icons, the trees and ground of the hunt, skies, roots |
 | `pack.py` | Trims them and writes the small files |
 | `contact.py`, `look.py`, `idle-look.py` | Lay finished pictures side by side to be looked at. They make nothing for the game |
@@ -707,7 +725,9 @@ The pictures are modelled in Python, rendered with Blender and printed like a li
 
 **Packing.** `pack.py` cuts the empty margins off land, trees, tiles and roots, because they cost memory on the graphics chip, and notes what it cut in `design/art/frames.json`. `src/render/art.ts` uses that to put each picture in its place. The 378 pictures in `design/art` are 10.7 MB. When each is loaded is under "Memory".
 
-**What is drawn for later stays out of the build.** 93 pictures in `design/art`, 2.0 MB, and two cards wait for places that nobody can come to yet. `src/render/urls.ts` leaves out their files, and `UNOPENED` in `vite.config.ts` their names in `frames.json`. The service worker fetches the whole build, so each of them would be fetched by every phone for nothing. `src/render/urls.test.ts` holds the two lists together, and looks for the names of such places in the source of the game. A name goes from both with the change that shows it.
+**All of them are in the build**, and `src/render/urls.test.ts` holds that. The service worker fetches the whole build, or a list of it once a place is open, so a picture that nothing shows costs every phone something.
+
+**A place that is built but not open** is kept shut by `PLACE_IDS` in `content.ts` alone: what is in `PLACES` and not there is on no card and in no save. Its words stay out of the build for as long as no file of the game imports them. `src/story/quercy.ts` waits like that, and `quercy.test.ts` holds it. For its pictures there is nothing left. While Manjimup waited, a list in `urls.ts` and one in `vite.config.ts` kept its pictures out, `src/story/apart.ts` its words, and `ORCHARDS=all` opened it for trying out. All of that went on the day it opened. For Quercy or Teruel it has to come back before their first picture does. `git log -- src/story/apart.ts` finds the change that took it out.
 
 To bake them again:
 
@@ -730,9 +750,11 @@ Music and voices are recordings, MP3 files in `public/sound`. Each of them may b
 
 | File | Where |
 |---|---|
-| `music-title` | The title, with the card of Gisborne in the middle, or of a place that is locked or has no song |
+| `music-title` | The title, with the card of Gisborne in the middle, or of an open place that has no song. A locked card changes nothing |
 | `music-plenty` | The title, with the card of the Bay of Plenty in the middle |
 | `music-canterbury` | The title, with the card of North Canterbury in the middle |
+| `music-cabbage` | The title, with the card of the island in the middle once it is open, and an evening there |
+| `music-manjimup` | The title, with the card of Manjimup in the middle |
 | `music-warm`, `music-cold` | The orchard in spring and summer, and in autumn and winter |
 | `music-hunt` | A morning with a dog or a pig, and a lesson |
 | `music-won` | The end of a run that was won. There is no such file yet |
@@ -742,7 +764,7 @@ Music and voices are recordings, MP3 files in `public/sound`. Each of them may b
 - **A voice says only what stands on its sheet**, once in a season. `src/app/recorded.test.tsx` compares the two, so a changed word on the screen fails until it is recorded anew. A tap stops it.
 - **Through Web Audio, not an `<audio>` element**, because by the draft of the [Audio Session API](https://www.w3.org/TR/audio-session/) that one counts as `playback`, which should not mix with other sound, and Web Audio as `ambient`, which does. How a real iPhone treats either, the switch at its side included, has not been tried.
 - **Unpacked music is large**, about 8 MB a minute in mono at 32 kHz. So only the piece of this place is held, and a second one while they change over. Nothing is fetched before the first touch.
-- **Each orchard has its song on the title**, by the name of the place. It changes once the row of cards has come to rest, and not while it is swiped. The new one waits another 0.3 seconds (`LEAFING_MS` in `Game.ts`) before the page fetches and unpacks it, so whoever leafs through the places unpacks no song on the way. Whoever comes back to a card waits anew. A title in a hidden window fetches no song, but one that plays already goes on. The service worker keeps the songs of the open places all the same, for playing without a net. The pieces of the seasons and of a hunt are shared.
+- **Each orchard has its song on the title**, by the name of the place, and so has the island. It changes once the row of cards has come to rest, and not while it is swiped. The new one waits another 0.3 seconds (`LEAFING_MS` in `Game.ts`) before the page fetches and unpacks it, so whoever leafs through the places unpacks no song on the way. Whoever comes back to a card waits anew. A title in a hidden window fetches no song, but one that plays already goes on. The service worker keeps the songs of the open places all the same, for playing without a net. The pieces of the seasons and of a hunt are shared.
 - **A piece ends, rests for 12 seconds and starts again.** An MP3 cannot promise a loop without a gap. After a hunt, the orchard's piece goes on where it was. One fades out and the next one in, over a second and a half. Music makes room for a voice and for a sitting dog.
 - **Without a net**, the service worker plays them from a cache of their own, which it fills after the first touch, as far as there is room. A new release keeps what has not changed. A release does not wait for them.
 
@@ -871,7 +893,7 @@ Reading the outlook beats buying everything, a pond and straw both pay, and oak 
 | The same, only by the sum on the screen | 86% | 2% | 15.2 | $131,800 |
 | The same, with Mudge | 92% | 1% | 16.9 | $161,300 |
 | Flies every morning | 86% | 66% | 29.9 | $107,300 |
-| Flies every second morning | 84% | 11% | 16.0 | $121,600 |
+| Flies every second morning | 84% | 10% | 15.7 | $121,500 |
 | Flies once, after the last morning | 52% | 2% | 5.4 | $98,600 |
 | Mows every spring | 86% | 1% | 15.9 | $130,300 |
 | Mows only in fire weather | 85% | 7% | 15.6 | $131,000 |
@@ -879,9 +901,9 @@ Reading the outlook beats buying everything, a pond and straw both pay, and oak 
 | Neither tests nor tends | 80% | 1% | 14.9 | $124,800 |
 | No pipes | 66% | 0% | 14.3 | $105,400 |
 | Works on no more than five blocks | 80% | 0% | 15.2 | $125,700 |
-| Goes out three times a winter at most | 54% | 1% | 10.9 | $96,200 |
-| Learner: a dog of their own, neither tests nor tends, flies every second morning, mows in fire weather | 81% | 7% | 15.8 | $117,000 |
-| The same learner, who tends in autumn what a fire has scorched | 82% | 7% | 15.9 | $118,400 |
+| Goes out three times a winter at most | 60% | 1% | 11.4 | $100,400 |
+| Learner: a dog of their own, neither tests nor tends, flies every second morning, mows in fire weather | 81% | 7% | 15.4 | $116,900 |
+| The same learner, who tends in autumn what a fire has scorched | 82% | 7% | 15.5 | $118,300 |
 | The same learner, who flies once a winter and never mows | 37% | 4% | 5.2 | $92,000 |
 | Does nothing | 0% | 87% | 0 | $8,300 |
 
@@ -889,15 +911,15 @@ Reading the outlook beats buying everything, a pond and straw both pay, and oak 
 - **A fire comes in more than half of all runs.** The careful grower wins hardly less often after one. The strip is worth $5,600 against never mowing, and $2,100 more than one every spring. Tending what is scorched is worth $1,400 to a learner. No run ends by a fire.
 - **With events and wishes** the plan's numbers still hold, except that the learner wins 3 points more often.
 
-What the events are worth, over the same 4,000 orchards. A difference in wins under half a point may be chance:
+What the events are worth, over the same 12,000 orchards, and the Lifeline over 4,000. A difference in wins under half a point may be chance, and so may one of $500:
 
 | Event | Answer | Careful | Learner | Whoever is short, or goes out seldom |
 |---|---|---|---|---|
-| Ten Years of Yours | The $8,000 taken | $6,100 less, 0.2 points less | $3,700 less, 0.6 points less | Never mows: 0.9 points more, the Lifeline 5% and not 14%. Flies every morning: 1.4 points more, 35% and not 66% |
-| The Soft Ones | Sorted, not loosened | $800 less, 0.2 points less | $800 less, 0.1 points more | Goes out three times a winter: 4.2 points less |
-| The Labrador's Find | Not weighed | $900 more, 0.5 points more | $300 less, 0.5 points more | Flies every morning: $1,500 less, 0.3 points less |
+| Ten Years of Yours | The $8,000 taken | $6,000 less, 0.1 points less | $3,600 less, 0.6 points less | Never mows: 1.1 points more, the Lifeline 5% and not 14%. Flies every morning: 1.2 points more, 35% and not 66% |
+| The Soft Ones | Sorted, not loosened | $2,100 less, 0.7 points less | $1,700 less, 0.8 points less | Goes out three times a winter: $2,700 less, 3.4 points less |
+| The Labrador's Find | Not weighed | $100 more, 0.2 points more | $100 more, 0.6 points more | Flies every morning: $1,200 less, 0.2 points more |
 
-The $8,000 are 56% of what the tenth comes to for the careful grower, $14,300. For the learner it comes to $11,700, so the card says $13,000. At first loosening took two labour, and sorting lost a tenth again in every wet winter. Then loosening was right for everybody. Now it takes one labour, and a wet winter a twentieth.
+The $8,000 are 56% of what the tenth comes to for the careful grower, $14,400. For the learner it comes to $11,800, so the card says $13,000. At first loosening took two labour, and sorting lost a tenth again in every wet winter. Then loosening was right for everybody. Now it takes one labour, and a wet winter a twentieth.
 
 **The pictures.** `tests/balance/photo.test.ts` has people with a camera, who see each moment and nothing of the ones to come (`hands.ts`). These are means of 1,200 orchards for each player. A visit is counted without what a better picture was paid already. The postcards are not in it, and add an eighth:
 
@@ -908,7 +930,7 @@ The $8,000 are 56% of what the tenth comes to for the careful grower, $14,300. F
 | Waits for a good moment, from afar | $94 | Not measured |
 | Waits, and steps nearer when it is safe | $134 | $870 |
 
-About 14 animals come in a run, and all six kinds of the place. The money is much the same for every player at Gisborne and in the Bay. Nobody wins by it: the learner and the careful player at Gisborne, and the learner and two who test in the Bay, win at most 1 point more often with it. The test fails above 3.
+About 14 animals come in a run, and all six kinds of the place. The money is much the same for every player at Gisborne and in the Bay. Nobody wins by it: the learner and the careful player at Gisborne, and the learner and two who test in the Bay, win at most 1 point more often with it. The test fails above 3. At Manjimup, over 4,000 orchards, any moment brings $470 and patience $940, and neither the learner nor the careful grower wins more than 0.1 points more often.
 
 **The small farm.** `tests/balance/farm.test.ts` holds its limits, with the people in `farmers.ts`. The figures here are from 12,000 orchards for each, without the smaller events, measured by hand and not part of the report. A share of wins can be off by a little under 1 point. Each cell has the wins, then the Lifeline at Gisborne or the mean money at the end in the Bay, less the loan.
 
@@ -952,7 +974,7 @@ About 14 animals come in a run, and all six kinds of the place. The money is muc
 - **The learner in the Bay is over the limit** in three cases, by 3.6, 3.5 and 3.1 points instead of 3. A figure can be off by 0.3 to 0.65, so it is about at the limit or a little above. That was accepted. It leaves no room there for anything more that brings money.
 - **Granting wishes decides nothing.** The simulated players do what is asked with labour that is left over (`tests/balance/wishers.ts`). Against leaving them alone it is worth −1.1 to +0.7 points over 42 cases, in no clear direction.
 - **At North Canterbury shelter trees do not help a learner win.** With hives beside them the learner is no better off than with an empty farm.
-- **The wins with nothing** are with the kind answers, over 36,000 orchards for the learner in the Bay, 5,000 for the reader at North Canterbury, 4,000 at Manjimup and 12,000 for the others. No animal has been drawn for Manjimup yet, so four of the others stood in for them.
+- **The wins with nothing** are with the kind answers, over 36,000 orchards for the learner in the Bay, 5,000 for the reader at North Canterbury, 4,000 at Manjimup and 12,000 for the others.
 
 Without any events the three at North Canterbury win 41.2%, 53.4% and 84.3%. `farm.test.ts` holds the limits, with the events in both games and each limit one point wider. Two rules keep a flock from being worth more there. It grazes three blocks. And the evening card with the neighbour's sheep, which costs every block 1.5 points of roots, is dealt to whoever has sheep too. Elsewhere it is not. Without that second rule a flock was worth up to 9 points to a learner, three to five of them for keeping the card away.
 

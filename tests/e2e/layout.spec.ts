@@ -671,12 +671,13 @@ for (const large of [false, true]) for (const size of SIZES) test(`what says so 
 const rich = (state: GameState): GameState => ({ ...state, cash: 99_000, labour: 7 }), poor = (state: GameState): GameState => ({ ...rich(state), perks: { ...state.perks, limeHalf: true } });
 const trees = (): GameState => { const state = at('tested'); return { ...state, blocks: state.blocks.map((block) => ({ ...block, limed: false, topped: 0, tended: false, known: { ...block.known, ph: null, roots: null, mating: { value: 80, at: 0 } } })) }; };
 const JOBS_ON = [['trees', trees, ['top', 'soil', 'roots', 'tend', 'traps', 'clear']], ['bare ground', () => newGame(5), ['lime', 'soil', 'plant']]] as const;
-for (const large of [false, true]) for (const size of SIZES) for (const [on, orchard, jobs] of JOBS_ON) test(`the land stays where it is while blocks are marked: ${on}, ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
+// One test for each job, as all of them together take minutes where there is no graphics chip.
+for (const large of [false, true]) for (const size of SIZES) for (const [on, orchard, jobs] of JOBS_ON) for (const job of jobs) test(`the land stays where it is while blocks are marked: ${on}, ${job}, ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
   await page.setViewportSize(size);
   await goOn(page, (jobs.length > 3 ? rich : poor)(orchard()), { settings: { ...newProfile().settings, large } });
   await tab(page, 'Ground');
   const marked = page.locator('[data-testid^=block-][aria-pressed=true]'), lies = async (): Promise<unknown> => (await placesOf(page, [9]))[0];
-  for (const job of jobs) for (const stock of job === 'plant' ? ['Certified', 'Bargain nursery', 'Do it yourself'] : [null]) {
+  for (const stock of job === 'plant' ? ['Certified', 'Bargain nursery', 'Do it yourself'] : [null]) {
     await tap(page, `job-${job}`);
     if (stock !== null) await touch(page.getByRole('radio', { name: stock }));
     const what = `${job}${stock === null ? '' : `, ${stock}`}`, still = await lies();
@@ -698,19 +699,17 @@ for (const large of [false, true]) for (const size of SIZES) for (const [on, orc
 
 /** Both sizes, and phones between and beyond them, one of them only just tall enough for the tabs to stay. */
 const PHONES = [...SIZES, { width: 360, height: 710 }, { width: 360, height: 740 }, { width: 375, height: 812 }, { width: 412, height: 915 }, { width: 430, height: 932 }];
-for (const large of [false, true]) test(`the land stays where it is whatever is to be planted: ${large ? 'large' : 'plain'}`, async ({ page }) => {
+for (const large of [false, true]) for (const size of PHONES) test(`the land stays where it is whatever is to be planted: ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
   await goOn(page, rich(newGame(5)), { settings: { ...newProfile().settings, large } });
   await tap(page, 'job-plant');
-  for (const size of PHONES) {
-    await page.setViewportSize(size);
-    await expect.poll(() => page.evaluate(() => { const canvas = document.querySelector('canvas')?.getBoundingClientRect(); return [canvas?.width, canvas?.height]; })).toEqual([size.width, size.height]);
-    const lies: Record<string, unknown> = {};
-    for (const tree of ['Hazel', 'English oak']) for (const stock of ['Certified', 'Bargain nursery', 'Do it yourself']) {
-      for (const name of [tree, stock]) await touch(page.getByRole('radio', { name }));
-      lies[`${tree}, ${stock}`] = (await placesOf(page, [9]))[0];
-    }
-    expect.soft(lies, `${size.width}x${size.height}`).toEqual(Object.fromEntries(Object.keys(lies).map((what) => [what, lies['Hazel, Certified']])));
+  await page.setViewportSize(size);
+  await expect.poll(() => page.evaluate(() => { const canvas = document.querySelector('canvas')?.getBoundingClientRect(); return [canvas?.width, canvas?.height]; })).toEqual([size.width, size.height]);
+  const lies: Record<string, unknown> = {};
+  for (const tree of ['Hazel', 'English oak']) for (const stock of ['Certified', 'Bargain nursery', 'Do it yourself']) {
+    for (const name of [tree, stock]) await touch(page.getByRole('radio', { name }));
+    lies[`${tree}, ${stock}`] = (await placesOf(page, [9]))[0];
   }
+  expect(lies).toEqual(Object.fromEntries(Object.keys(lies).map((what) => [what, lies['Hazel, Certified']])));
 });
 
 /** The screens on which the land is only looked at: from where, and the tab. */
@@ -829,6 +828,34 @@ for (const large of [false, true]) for (const size of NARROW) test(`the wishes l
 
 /** Ten of the widest letters. */
 const WIDEST = 'WWWWWWWWWW';
+/** What is wrong with the values that stand beside a label, or below it: a word or an amount that goes on in the next line, or that leaves its row or lies over its label. */
+const split = (page: Page): Promise<string[]> => page.locator('.tw dl > div').evaluateAll((rows) => rows.flatMap((row) => {
+  const [label, value] = row.children, words = row.ownerDocument.createTreeWalker(row, NodeFilter.SHOW_TEXT), wrong: string[] = []; if (label === undefined || value === undefined) return ['a row without a value'];
+  for (let text = words.nextNode(); text !== null; text = words.nextNode()) for (const { index, 0: word } of (text.textContent ?? '').matchAll(/\S+/g)) { const range = document.createRange(); range.setStart(text, index); range.setEnd(text, index + word.length); if (new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size > 1) wrong.push(`${word} breaks`); }
+  const own = document.createRange(), beside = document.createRange(); own.selectNodeContents(value); beside.selectNodeContents(label); const box = own.getBoundingClientRect(), whole = row.getBoundingClientRect(), said = beside.getBoundingClientRect(), what = `${label.textContent}: ${value.textContent}`;
+  if (box.right > whole.right + 0.5 || said.left < whole.left - 0.5 || whole.right > innerWidth) wrong.push(`${what} leaves its row`); if (said.right > box.left + 0.5 && label.getBoundingClientRect().bottom > value.getBoundingClientRect().top + 0.5) wrong.push(`${what} lies over its label`);
+  if (/^[−$\d.,]+( kg| blocks?)?$/.test(value.textContent) && new Set([...own.getClientRects()].map(({ top }) => Math.round(top))).size > 1) wrong.push(`${what} is in two lines`);
+  return wrong;
+}));
+for (const large of [false, true]) for (const size of NARROW) for (const loan of [60_000, 168_450]) test(`no value breaks beside its label, with a loan of ${loan}: ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
+  await page.setViewportSize(size); const more = { settings: { ...newProfile().settings, large } };
+  // The bank, and all that a soil card can say.
+  const run = at('winter'); run.loan = loan; const block = run.blocks.find(({ tree }) => tree !== null); if (block === undefined) throw new Error('No block has a tree');
+  block.known = { ph: { value: 7.4, added: 0.3, at: 0 }, water: { value: 45, at: 0 }, roots: { lo: 12, hi: 34, at: 0 }, rival: { lo: 12, hi: 34, at: 0 }, mating: { value: 50, at: 0 } };
+  await goOn(page, run, more); await tab(page, 'Bank'); expect(await split(page)).toEqual([]);
+  await tab(page, 'Ground'); await tapBlock(page, block.id); await expect(page.locator('.known dl > div')).toHaveCount(5); expect(await split(page)).toEqual([]);
+});
+for (const large of [false, true]) for (const size of NARROW) for (const [has, straw] of [[20, 0], [0, 20], [10, 10], [0, 0]] as const) test(`no value breaks below its label, where ${has} blocks have water and ${straw} straw: ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
+  await page.setViewportSize(size);
+  await inDry(() => dryLand(5, (state, water) => { const [planted] = state.blocks, all = state.blocks.map(({ id }) => id); for (const block of state.blocks) Object.assign(block, structuredClone({ ...planted, id: block.id })); water.pond = water.full = true; water.watered = all.slice(0, has); water.straw = all.slice(has, has + straw); }), toWater)(page, { settings: { ...newProfile().settings, large } });
+  await expect(page.locator('.drinks dd')).toHaveText([has, straw, 20 - has - straw].map((many) => `${many} blocks`)); expect(await split(page)).toEqual([]);
+});
+for (const large of [false, true]) for (const size of NARROW) for (const loan of [60_000, 168_450]) for (const place of PLACE_IDS) test(`no value breaks on the last page, with a loan of ${loan}: ${place}, ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
+  await page.setViewportSize(size); const run = { ...newGame(5, undefined, place), phase: 'over', ending: 'short', loan, bestKg: 34.6 } satisfies GameState; run.years = run.years.map((year) => ({ ...year, kg: 1_034.6 }));
+  // Where truffle is flown out, the page tells of that alone.
+  if (run.box !== null) run.box.winters.push({ year: 0, soft: 0, flown: 1_034.6, home: 0, lost: 0, beside: 0, flights: 4, money: 0 });
+  await goOn(page, run, { settings: { ...newProfile().settings, large } }); await expect(page.locator('.sheet dl dd')).toHaveText([run.box === null ? '34.6 kg' : '1035 kg', '1035 kg', loan === 60_000 ? '$60,000' : '$168,450']); expect(await split(page)).toEqual([]);
+});
 for (const size of NARROW) test(`the longest name fits wherever it stands, with large text: ${size.width}x${size.height}`, async ({ page }) => {
   await page.setViewportSize(size);
   /** Whether each piece of text with the name in it lies inside what it stands in, and that inside the page. */

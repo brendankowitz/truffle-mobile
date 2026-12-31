@@ -64,7 +64,7 @@ flies. A setting keeps everything still.
 
 ## How far along it is
 
-Three orchards can be played. Gisborne begins with bare ground and runs to the end of year 10. After that, "What the ground
+Four orchards can be played. Gisborne begins with bare ground and runs to the end of year 10. After that, "What the ground
 knew" shows your poorest block, and when you could have noticed. The next orchard starts with a little of what you had.
 
 The Bay of Plenty opens after a win at Gisborne. Grown trees stand there already, and nobody knows what is on their
@@ -76,13 +76,22 @@ helps the blocks that have no water. To win, bring in 30 kg in each of two winte
 
 ![Three screens from North Canterbury in year 6. Spring: twenty blocks of hazel above pale limestone, and a dry summer is likely. Water for sale: one lot for 3 blocks, at a low, a fair or a high offer, and the fair one costs $1,694. Summer: six blocks have water, and the other 14 blocks are ticked for straw.](docs/screenshots/dry.jpg)
 
+Manjimup, in Western Australia, opens after a win in North Canterbury. Truffle grows easily there, but the buyers are overseas.
+After each morning of the harvest you choose: send the box, or fill it first. A flight costs the same however full the box
+is, and what waits shrinks. The forest beside the orchard can burn. From year 3 on each
+spring has a forecast, and a mown strip keeps most of a fire out. To win, fly out 100 kg over all winters together and pay the loan.
+
+The Island That Smells of Cabbage opens after a win in North Canterbury. It is a tall tale and no orchard: one evening,
+three small fields, no money and nothing to lose. No nose is of any use there. You read rings, flies and three puffins,
+and dig in turn with Ferris, a rival who is always certain.
+
 ![Three screens. The market: 28.5 kg on the scales, sold for $23,744. Year 9 is won: the gate stands straight, and Ms Adaeze Okafor of the bank says that the loan is cleared in full. The end of another run: What the ground knew, where block A1 gave nothing because it was planted at pH 6.9, too sour.](docs/screenshots/harvest.jpg)
 
 ## Something to look out for
 
-**Birds come by.** Now and then one sits by the edge of the orchard: a fantail, a kererū, in the Bay of Plenty a weka, or in North
-Canterbury a swamp harrier.
-You may take one picture of it. The paper pays for a good one, and your best of each goes into the Almanac.
+**Animals come by.** Now and then one sits by the edge of the orchard: a fantail, a kererū, in the Bay of Plenty a weka, in North
+Canterbury a swamp harrier. At Manjimup it may be a kangaroo.
+You may take one picture of each visitor. The paper pays for a good one, and your best of each goes into the Almanac.
 
 **A small farm fits beside the orchard.** There is a stand by the gate, and room for two of three things: hives, sheep or
 shelter trees. Bees make honey to sell, sheep do some of the weeding, and the trees take the worst out of a storm. You can
@@ -92,7 +101,7 @@ win without any of it.
 winter without the rake. Nobody is cross if it takes years. The thanks are small too: some money, a good word, or a test for
 nothing.
 
-**Three stars for each place** are for whoever wants more than the win. Early is for winning soon, Full for a great winter,
+**Three stars for each orchard** are for whoever wants more than the win. Early is for winning soon, Full for a great winter,
 and Small for winning with few blocks.
 
 ![Three screens. Spring of year 9: grown hazels in full leaf, and a fantail on a branch at the edge of the land. The picture: the fantail close up with its tail spread, ticked for all four things that the paper pays for, $160 in all, and $20 for postcards at the stand. The ledger: the stars Early and Full are won, and Small is out of reach for this run.](docs/screenshots/more.jpg)

@@ -1,5 +1,5 @@
 /** One evening on the island that smells of cabbage: three fields to be read, with Ferris digging beside you. No orchard has a part in it. */
-import { ACROSS, ALONG, BLOCKS } from './content';
+import { ACROSS, ALONG, BLOCKS, type PlaceId } from './content';
 import { createRng, mixSeed } from './rng';
 
 export const ISLAND = {
@@ -48,13 +48,14 @@ function ferris(seed: number, field: number, turn: number, holes: readonly Hole[
   return free[Math.floor(createRng(mixSeed(mixSeed(mixSeed(seed, 977), field), turn)).next() * free.length)] ?? 0;
 }
 interface Stand { readonly holes: readonly Hole[]; readonly left: readonly Buried[]; readonly lifting: number | null; readonly over: boolean }
-/** How a field stands, with every turn played over again. While a truffle is being lifted it is not yet Ferris's turn, and nothing is over. */
-function standOf({ seed, digs }: Evening, field: number): Stand {
+/** How a field stands, with every turn played over again. While a truffle is being lifted it is not yet Ferris's turn, and nothing is over. `short` stops before his last dig. */
+function standOf({ seed, digs }: Evening, field: number, short = false): Stand {
   const mine = digs[field] ?? [], holes: Hole[] = []; let left = buriedIn(seed, field);
   const open = (at: number, by: Hole['by'], torn: boolean): void => { const truffle = left.some((one) => one.at === at); holes.push({ at, by, truffle, torn: truffle && torn }); left = left.filter((one) => one.at !== at); };
   for (const [turn, { at, torn }] of mine.entries()) {
     if (torn === null && left.some((one) => one.at === at)) return { holes: [...holes, { at, by: 'you', truffle: true, torn }], left, lifting: at, over: false };
-    open(at, 'you', torn === true); if (left.length > 0) open(ferris(seed, field, turn, holes), 'ferris', false);
+    open(at, 'you', torn === true); if (short && turn === mine.length - 1) return { holes, left, lifting: null, over: left.length === 0 };
+    if (left.length > 0) open(ferris(seed, field, turn, holes), 'ferris', false);
   }
   return { holes, left, lifting: null, over: left.length === 0 || mine.length >= ISLAND.digs };
 }
@@ -69,11 +70,15 @@ export interface Seen {
   readonly over: boolean;
 }
 const each = (of: readonly (number | null)[]): readonly number[] => [...new Set(of.filter((at) => at !== null))].sort((a, b) => a - b);
-/** Of a field that is not begun there is nothing to be seen but how much lies there. */
-export function seen(evening: Evening, field = fieldOf(evening)): Seen {
+/** Of a field that is not begun there is nothing to be seen but how much lies there. `short` is for while Ferris is about to dig: he has done it, but it is not shown yet. */
+export function seen(evening: Evening, field = fieldOf(evening), short = false): Seen {
   if (evening.digs[field] === undefined) return { holes: [], rings: [], flies: [], puffins: null, left: ISLAND.truffles, lifting: null, over: false };
-  const { holes, left, lifting, over } = standOf(evening, field);
+  const { holes, left, lifting, over } = standOf(evening, field, short);
   return { holes, rings: each(buriedIn(evening.seed, field).map(({ ring }) => ring)), flies: each(left.map(({ flies }) => flies)), puffins: field >= ISLAND.puffins ? lookOf(left) : null, left: left.length, lifting, over };
+}
+/** The patches that the signs on this one speak of: for a ring its own and those that share an edge, and for flies those that the wind can have brought them from. It goes by the signs alone, so it knows no more than whoever reads them. */
+export function spokenOf({ rings, flies }: Pick<Seen, 'rings' | 'flies'>, at: number, field: number): readonly number[] {
+  return each([...(rings.includes(at) ? around(at) : []), ...(flies.includes(at) ? (ISLAND.wind[field] ?? []).map((by) => at + by * ACROSS).filter((from) => from < BLOCKS) : [])]);
 }
 /** Where everything lay and what spoke for it, once the field is over. Null before that. */
 export const answerOf = (evening: Evening, field = fieldOf(evening)): readonly Buried[] | null => (standOf(evening, field).over ? buriedIn(evening.seed, field) : null);
@@ -108,6 +113,10 @@ export function wonBy(evening: Evening): 'you' | 'level' | 'ferris' | null {
   return you > his ? 'you' : you < his || torn > 0 ? 'ferris' : 'level';
 }
 
+/** The island among the cards of the title, and in the names of its files. It is none of `PLACES`: nothing of an orchard is there. */
+export const AWAY = 'cabbage' as const;
+/** Whatever has a card on the title. */
+export type Stop = PlaceId | typeof AWAY;
 /** What is kept of the island. The page of the notebook and the picture of a puffin are for whoever has been there, and not for winning. */
 export interface Island { /** The evening that is on. */ readonly evening: Evening | null; /** The most truffles of one evening. */ readonly best: number; readonly evenings: number }
 export const NOWHERE: Island = { evening: null, best: 0, evenings: 0 };

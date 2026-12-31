@@ -1,20 +1,29 @@
 /** How numbers and seasons are put. */
+import { bestOf } from '@game/box';
 import { canHunt } from '@game/step';
-import { goalKgOf, GROUND, PLACE_IDS, PLACES, seasonOf, TREES, yearOf, type Kind, type PlaceId, type Season } from '@game/content';
+import { GROUND, PLACE_IDS, PLACES, seasonOf, TREES, yearOf, type Goal, type PlaceId, type Season } from '@game/content';
 import { ageOf, isFound } from '@game/ground';
-import type { Moment } from '@game/photo';
+import { PUFFIN, type Moment } from '@game/photo';
 import { workedOn, type Star } from '@game/stars';
 import type { Block, Crop, GameState } from '@game/state';
 import { gastonsBlock, huntsOf } from '@game/stories';
 import { isParched } from '@game/water';
 import { limeOn } from '@render/layout';
-import { KIND_WORDS } from '../story/visits';
+import { PUFFIN as PUFFIN_WORDS } from '../story/away';
+import { FLOWN } from '../story/flown';
+import * as SOUTH from '../story/manjimup';
+import { KIND_WORDS, type KindWords } from '../story/visits';
+import type { Sitter } from './camera';
 import type { Work } from './works';
 export const dollars = (amount: number): string => `${amount < 0 ? '−' : ''}$${Math.abs(Math.round(amount)).toLocaleString('en-NZ')}`;
 /** Whether a weight that falls short of a goal would look as if it had reached it. */
-const flatters = (kg: number, shown: number): boolean => PLACE_IDS.some((place) => { const goal = goalKgOf(place); return [goal, PLACES[place].stars.full].some((mark) => mark !== null && kg < mark && shown >= mark); });
+const flatters = (kg: number, shown: number): boolean => PLACE_IDS.some((place) => { const goal: Goal = PLACES[place].goal; return ['kg' in goal ? goal.kg : null, PLACES[place].stars.full].some((mark) => mark !== null && kg < mark && shown >= mark); });
 /** Whole from 10 on, but what falls short of a goal or a star is never rounded up to it. */
 export const kilos = (kg: number): string => `${kg < 10 ? Math.round(kg * 10) / 10 : flatters(kg, Math.round(kg)) ? Math.floor(kg * 10) / 10 : Math.round(kg)}`;
+/** A weight in the box, for a line that says the unit itself. What is there is never nothing, however little. */
+export const onBox = (kg: number): string => (kg > 0 && kilos(kg) === '0' ? 'under 0.1' : kilos(kg));
+/** A line with room for sums, once they are in it. */
+export const filled = (line: string, sums: Readonly<Record<string, string | number>>): string => line.replace(/\{([a-z]+)\}/g, (gap, name: string) => `${sums[name] ?? gap}`);
 /** A weight on the scales. What is there is never nothing, however little. */
 export const weighed = (kg: number): string => (kg > 0 && kilos(kg) === '0' ? 'Under 50 g' : `${kilos(kg)} kg`);
 /** What is written beside the tick on a searched block: no unit, for the room there is. */
@@ -27,10 +36,10 @@ export function inBasket(kg: number): string {
   if (kg === 0) return '0 kg';
   return tenths === 0 ? 'Under 50 g' : `${(flatters(kg, tenths) ? Math.floor(kg * 10) / 10 : tenths).toFixed(1)} kg`;
 }
-/** Whether there is anything in it to take to market. */
-export const laden = (crop: Crop | null): boolean => crop !== null && crop.black + crop.over + crop.unripe + crop.rival > 0;
-/** Whether the Kennel is taken up by the hunt: a basket to weigh, or a block that can still be searched. Only then is the companion not there to be taught. */
-export const huntOn = (state: GameState): boolean => laden(state.crop) || state.blocks.some((block) => canHunt(state, block));
+/** Whether there is anything to sell, in the basket or in the box that is flown out. */
+export const laden = ({ crop, box }: Pick<GameState, 'crop' | 'box'>): boolean => crop !== null && crop.black + crop.over + crop.unripe + crop.rival + (box?.kg ?? 0) > 0;
+/** Whether the Kennel is taken up by the hunt: a basket or a box to sell, or a block that can still be searched. Only then is the companion not there to be taught. */
+export const huntOn = (state: GameState): boolean => laden(state) || state.blocks.some((block) => canHunt(state, block));
 export const count = (n: number, one: string, more = `${one}s`): string => `${n} ${n === 1 ? one : more}`;
 export const SEASON_NAMES: Readonly<Record<Season, string>> = { spring: 'Spring', summer: 'Summer', autumn: 'Autumn', winter: 'Winter' };
 /** What the year of a season is called. The one before the count is for preparing bare ground, and in an orchard that was there before it is simply the first. */
@@ -104,7 +113,7 @@ export function huntWhen(state: GameState): { readonly line: string; readonly mo
   const { place, season, sold, firstTruffle, blocks } = state, winter = seasonOf(season) === 'winter', last = !springComes({ place, season }), never = firstTruffle === null ? (blocks.some(isFound) ? 'These trees are old enough. It is the roots that decide.' : 'Hazel from about year 4 or 5, oak later.') : '';
   // Another winter is promised only where a tree will be old enough for it: all may have been cleared and planted again since the sale.
   if (winter && sold) return { line: !last && blocks.some((block) => oldEnough(block, season + 4)) ? 'The harvest is in. Next one next winter.' : 'The harvest is in.', more: '' };
-  if (winter && huntsOf(state).length > 0) return { line: 'Nothing more to dig this winter. The basket is empty.', more: '' };
+  if (winter && huntsOf(state).length > 0) return { line: `Nothing more to dig this winter. ${state.box === null ? 'The basket is empty.' : SOUTH.BOX.empty}`, more: '' };
   if (winter) return { line: 'Nothing to dig. End the season.', more: last ? '' : never };
   return { line: 'Hunts come in winter, once trees bear.', more: never };
 }
@@ -118,16 +127,21 @@ export function drinkOf(state: Pick<GameState, 'water' | 'season'>, block: Block
 }
 /** What a star is for, and all that counts for it. */
 export function starWords(place: PlaceId, star: Star): string {
-  const { found, stars: { early, full, small } } = PLACES[place];
+  const { found, goal, stars: { early, full, small } } = PLACES[place];
+  if (goal.kind === 'flown') return filled(SOUTH.STARS[star], { year: early, kg: full, blocks: `${small} blocks` });
   if (star === 'full') return `${full} kg of black truffle in one winter`;
   if (star === 'early') return `Won by the end of year ${early}`;
   return found === null ? `Won with no more than ${small} blocks planted by then` : `Won with no more than ${small} blocks limed, weeded, given spores or cleared by then`;
 }
 /** How a run stands with a star that it can still win. */
 export function starSoFar(state: GameState, star: Star): string {
-  if (star === 'full') return state.bestKg > 0 ? `Best winter so far ${kilos(state.bestKg)} kg` : 'No truffle yet';
+  const best = bestOf(state);
+  if (star === 'full' && state.box !== null) return best > 0 ? filled(FLOWN.soFar, { kg: kilos(best) }) : FLOWN.nothing;
+  if (star === 'full') return best > 0 ? `Best winter so far ${kilos(best)} kg` : 'No truffle yet';
   if (star === 'early') return `It is ${yearNameOf(state.season, state.place).replace(/^(?=prep|first)/, 'the ')}`;
   return `${workedOn(state)} of ${PLACES[state.place].stars.small} blocks so far`;
 }
+/** What is said of whoever can be photographed. */
+export const sitterWords = (kind: Sitter): KindWords => (kind === PUFFIN ? PUFFIN_WORDS : KIND_WORDS[kind]);
 /** All that can be seen of an animal in a moment, for whoever hears it and does not see it. */
-export const momentWords = (kind: Kind, { whole, facing, doing, wary }: Moment): string => [whole ? 'All of it in the frame' : 'Half out of the frame', facing ? 'Facing you' : 'Its back to you', ...doing ? [KIND_WORDS[kind].doing] : [], ...wary ? ['Looking up at you'] : []].map((one) => `${one}.`).join(' ');
+export const momentWords = (kind: Sitter, { whole, facing, doing, wary }: Moment): string => [whole ? 'All of it in the frame' : 'Half out of the frame', facing ? 'Facing you' : 'Its back to you', ...doing ? [sitterWords(kind).doing] : [], ...wary ? ['Looking up at you'] : []].map((one) => `${one}.`).join(' ');

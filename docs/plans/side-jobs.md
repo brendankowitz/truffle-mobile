@@ -76,7 +76,7 @@ The harrier before the camera:
 - **Not the falcon.** It is known for chasing small birds and for diving at people near its nest, which does not suit a quiet moment.
 - If a second new kind is ever wanted, take the [bellbird](https://www.nzbirdsonline.org.nz/species/bellbird). It is the most widespread honeyeater of the South Island, and would do there what the tūī does in the north.
 
-**Manjimup,** for when it is built. Two that are drawn for New Zealand, and four new kinds:
+**Manjimup,** built since. Two that are drawn for New Zealand, and four new kinds:
 
 | Animal | Lives there? | What it does when it is busy |
 |---|---|---|

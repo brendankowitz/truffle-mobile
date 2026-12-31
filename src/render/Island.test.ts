@@ -16,7 +16,7 @@ vi.stubGlobal('Image', Picture);
 beforeEach(() => { refused = ''; slow = ''; Assets.reset(); pictures.clear(); });
 
 const ROOM = { w: 390, h: 844, top: 64, bottom: 200, near: true }, SEEN: Seen = { holes: [], rings: [], flies: [], puffins: null, left: 3, lifting: null, over: false };
-const sight = (part: Partial<Seen>, more: Partial<Sight> = {}): Sight => ({ seen: { ...SEEN, ...part }, gust: false, answer: null, chosen: null, focused: null, ...more });
+const sight = (part: Partial<Seen>, more: Partial<Sight> = {}): Sight => ({ seen: { ...SEEN, ...part }, gust: false, answer: null, chosen: null, spoken: [], focused: null, ...more });
 const all = (of: Container): readonly Container[] => [of, ...of.children.flatMap((one) => all(one))];
 const named = (island: Island, label: string): Container => { const one = all(island.view).find((each) => each.label === label); if (one === undefined) throw new Error(label); return one; };
 const nameOf = ({ source }: Texture): string => /([^/]*)\.webp/.exec(source.label)?.[1] ?? '';
@@ -33,6 +33,11 @@ it('shows the rings, the flies, the holes and whose they are, where they are', a
   expect([wears(island, 'plant-3'), wears(island, 'plant-4'), wears(island, 'plant-9')]).toEqual(['cabbage-patch-1', 'cabbage-hole-1', 'cabbage-spade-1']);
   island.draw(sight({}), 0.1);
   expect([shown(island, 'ring'), shown(island, 'flies'), wears(island, 'plant-4')]).toEqual([[], [], 'cabbage-patch-1']);
+});
+it('lights what the chosen patch speaks of, on the turf under the rings and the flies, and never the patch itself', async () => {
+  const island = await make(); island.draw(sight({ rings: [9] }, { chosen: 9, spoken: [5, 8, 9, 10, 13] }), 0.1); expect(shown(island, 'spoken')).toEqual([5, 8, 10, 13]);
+  const order = all(island.view).map(({ label }) => label); expect(order.indexOf('spoken-5')).toBeGreaterThan(order.indexOf('tile-19')); for (const over of ['ring-0', 'plant-0', 'mark-0', 'flies-0']) expect(order.indexOf('spoken-19')).toBeLessThan(order.indexOf(over));
+  island.draw(sight({ rings: [9] }), 0.1); expect(shown(island, 'spoken')).toEqual([]);
 });
 it('lays a truffle beside its hole once it is out, and not while it is being lifted', async () => {
   const island = await make(), lies = (torn: boolean | null): number => { island.draw(sight({ holes: [{ at: 4, by: 'you', truffle: true, torn }] }), 0.1); const one = named(island, 'found-4'); return one instanceof Graphics ? one.context.instructions.length : -1; };

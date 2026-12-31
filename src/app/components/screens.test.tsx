@@ -1016,7 +1016,7 @@ it('offers no All when every block that can be topped up is at the most, and tak
   expect(game.held?.blocks).toEqual([]);
 });
 /** A block that the rake brings something out of, as the rules have it. */
-const giving = (run: GameState): number => run.blocks.find((block) => { const twin = structuredClone(run); apply(twin, { type: 'harvest', way: 'rake', block: block.id }); return laden(twin.crop) && twin.phase === 'work'; })?.id ?? -1;
+const giving = (run: GameState): number => run.blocks.find((block) => { const twin = structuredClone(run); apply(twin, { type: 'harvest', way: 'rake', block: block.id }); return laden(twin) && twin.phase === 'work'; })?.id ?? -1;
 it('asks End season afresh once the basket it asked about is sold', async () => {
   const { state } = await at(fresh(), 'Kennel');
   tap('way-rake'); tap('block-6'); tap('setout'); past();

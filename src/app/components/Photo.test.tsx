@@ -12,6 +12,7 @@ import { App } from '../App';
 import { StageStub, store, stubMedia, type Kept, type Laid } from '../drive.testkit';
 import { Game } from '../Game';
 import { STAYS } from '../camera';
+import { KIND_WORDS } from '../../story/visits';
 import { momentWords } from '../words';
 
 vi.mock('@render/Stage', async () => ({ Stage: (await import('../drive.testkit')).StageStub }));
@@ -77,7 +78,7 @@ describe('the camera', () => {
     const seed = seedOf((one) => { const first = shows(one, 0), then = shows(one, 1); return !first.wary && then.whole && then.facing && then.doing; }), { state, kept } = await met(seed), { cash, labour } = state;
     tap('visitor'); tap('aim'); tap('nearer'); expect(screen.getByTestId('nearer')).toBeDisabled(); tap('wait'); tap('shoot');
     expect(screen.getByTestId('paid')).toHaveTextContent('The paper takes it: $160. The stand sells postcards of it: $20.'); expect(screen.getByText(/^Close/, { selector: 'li' })).toHaveTextContent('yes'); expect([state.cash, state.labour]).toEqual([cash + 180, labour]); expect(kept.profile().photos.weka).toEqual({ marks: 4, seed, at: 1, close: true, place: 'gisborne' });
-    tap('keep'); expect(there('visitor')).toBe(false); clock += 600; fireEvent.click(screen.getByRole('button', { name: 'Almanac' })); expect(screen.getByRole('heading', { name: 'Weka' })).toBeVisible(); expect(screen.getByText(/1 of 8\./)).toBeVisible();
+    tap('keep'); expect(there('visitor')).toBe(false); clock += 600; fireEvent.click(screen.getByRole('button', { name: 'Almanac' })); expect(screen.getByRole('heading', { name: 'Weka' })).toBeVisible(); expect(screen.getByText(/1 of 12\./)).toBeVisible();
   });
   it('loses the animal by a step while it looks up, and says so', async () => { const { state } = await met(seedOf((one) => shows(one, 0).wary)); tap('visitor'); tap('aim'); tap('nearer'); expect(screen.getByRole('dialog', { name: 'No picture' })).toHaveTextContent('It looked straight at you, and you moved.'); expect(state.wild).toMatchObject({ visit: null, photos: {} }); });
   it('says what a second picture brings', async () => {
@@ -94,7 +95,7 @@ it('has behind it what lies at the place where it is taken, in the finder and in
   expect(behind()).toContain('wild-back-gisborne'); tap('shoot'); expect(behind()).toContain('wild-back-gisborne');
 });
 it.each(KINDS)('stands a %s on a post only if it sits on a branch, which nothing else holds up', async (kind) => {
-  await met(1, {}, ({ wild }) => { wild.visit = { kind, seed: 1 }; }); expect(there('post')).toBe(['fantail', 'kereru', 'tui'].includes(kind)); tap('visitor'); expect(there('aim')).toBe(true);
+  await met(1, {}, ({ wild }) => { wild.visit = { kind, seed: 1 }; }); expect(there('post')).toBe(KIND_WORDS[kind].on === 'branch'); tap('visitor'); expect(there('aim')).toBe(true);
 });
 it('leaves out the name of the animal where the header would cover it, and is still there to be tapped', async () => {
   await met(1); expect(screen.getByTestId('visitor')).toHaveTextContent('A weka'); cleanup();

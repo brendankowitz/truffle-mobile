@@ -3,6 +3,7 @@ import { takesOf, waitingCosts } from '@game/box';
 import { BOX, seasonOf, yearOf } from '@game/content';
 import type { GameState, Outlook } from '@game/state';
 import { apply } from '@game/step';
+import { huntsOf } from '@game/stories';
 import { CAREFUL, raises, workAll, type Habits } from './players';
 
 /** Gets a strip ready from that outlook on, or never. */
@@ -14,7 +15,8 @@ type Sends = NonNullable<Habits['sends']>;
 const bySum: Sends = (state) => waitingCosts(state) >= BOX.flight;
 /** Knows as well that after a good day's rate an ordinary one is to be expected. */
 const byRate: Sends = (state) => { const rate = state.box?.rate ?? 1, now = takesOf(state, true).arrives + BOX.flight; return bySum(state) || now - (now - waitingCosts(state)) / rate >= BOX.flight; };
-const second: Sends = ({ hunted }) => hunted.length % 2 === 0, never: Sends = () => false;
+/** Gaston's block was searched by nobody, and is no morning. */
+const second: Sends = (state) => huntsOf(state).length % 2 === 0, never: Sends = () => false;
 const grower = (more: Partial<Habits> = {}, from: Outlook | null = 1): Habits => ({ ...CAREFUL, doses: 0, sends: byRate, rounds: mows(from), answers: { ten: 1 }, ...more });
 /** The learner of the other places: trains Mudge, hunts less well, and neither tests nor tends. */
 const LEARNER: Partial<Habits> = { tests: false, tends: false, well: 0.5, signs: 0.5, way: 'mudge', sends: second };

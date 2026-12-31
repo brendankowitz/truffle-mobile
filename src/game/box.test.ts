@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { bestFlown, endsTheGoal, flownBy, isWorthFlying, keptOf, takesOf, waitingCosts } from './box';
-import { BOX, COSTS, PLACES, PRICE, STORY } from './content';
-import { begin } from './events';
-import { goalMet } from './money';
+import { bestFlown, endsTheGoal, flownBy, go, isWorthFlying, keptOf, takesOf, waitingCosts, weigh } from './box';
+import { BOX, COSTS, PLACE_IDS, PLACES, PRICE, STORY, type PlaceId } from './content';
+import { begin, happens } from './events';
+import { goalMet, saleOf } from './money';
 import { newGame } from './newGame';
 import { isRun } from './saved';
 import { starsOf } from './stars';
-import type { Box, GameState } from './state';
+import { roll, type Box, type EventId, type GameState } from './state';
 import { apply, HUNT_LABOUR } from './step';
 import { storyFor } from './stories';
 import { randomRun } from './testing';
@@ -33,12 +33,26 @@ const hit = (state: GameState, blocks: readonly number[], near = 12): void => { 
 describe('the box', () => {
   it('is there where truffle is flown out, and nowhere else', () => {
     for (const place of ['gisborne', 'plenty', 'canterbury'] as const) { const state = newGame(3, undefined, place), before = copy(state); expect(state.box).toBeNull(); apply(state, { type: 'fly', now: true }); expect(state).toEqual(before); expect(takesOf(state, true, 5).arrives).toBe(0); }
-    expect(newGame(3, undefined, 'manjimup').box).toEqual({ kg: 0, grade: 1, rate: 1, asks: false, served: 0, tenth: false, gone: null, winters: [] });
+    expect(newGame(3, undefined, 'manjimup').box).toEqual({ kg: 0, grade: 1, rate: 1, asks: false, was: 0, served: 0, tenth: false, gone: null, winters: [] });
   });
   it('names the sums of the plan: so much a flight, a fifth lost by waiting, and less away from the restaurant and at home', () => {
     const state = orchard(5); expect(takesOf(state, true)).toMatchObject({ promised: 0, money: PRICE * 5 * 0.8, washing: 5 * COSTS.kilo, flight: 1_000, arrives: PRICE * 4 - 5 * COSTS.kilo - 1_000 });
     const out = takesOf(state, true), home = takesOf(state, false); expect(home.money).toBe(out.money / 2); expect(home.flight).toBe(0); expect(keptOf(state)).toBe(4);
     state.signed = 2; expect(takesOf(state, true).money / out.money).toBeCloseTo((2 + 3 * 0.8) / 4, 3); state.box.served = 2; expect(takesOf(state, true)).toEqual(out);
+  });
+  it('reckons by the dollar as the market does: the price of a kilogram, and what one costs to wash and carry', () => {
+    for (const kg of [0.01, 0.1, 0.3, 4.37]) for (const market of [0.9034, 1.1477]) {
+      const state = orchard(kg, { market, signed: 5 }), box = takesOf(state, true), sale = saleOf({ ...state, crop: { black: kg, over: 0, unripe: 0, rival: 0, quality: 1, way: 'hire' } });
+      expect([box.money, box.washing]).toEqual([sale.money, sale.freight]);
+    }
+  });
+  it('gives a Lifeline the same share of a box as of the market, to the dollar', () => {
+    // A quarter of 1,001.60 is 250.40, and one of the 1,002 that are paid would be 250.50.
+    for (const lifeline of ['share', 'coop', 'caravan', null] as const) for (const quality of [1.0016, 0.8713, 1]) {
+      const state = orchard(1, { signed: 1, lifeline }); state.box.grade = quality; const box = takesOf(state, true), sale = saleOf({ ...state, crop: { black: 1, over: 0, unripe: 0, rival: 0, quality, way: 'hire' } });
+      expect([box.money, box.quarter]).toEqual([sale.money, sale.lost]); if (quality === 1.0016) expect([box.money, box.quarter]).toEqual([lifeline === 'coop' ? 901 : 1_002, lifeline === 'share' ? 250 : 0]);
+    }
+    const sold = orchard(1, { signed: 1 }); Object.assign(sold.box, { tenth: true, grade: 1.0046 }); expect(takesOf(sold, true)).toMatchObject({ money: 1_005, tenth: 100 });
   });
   it.each<readonly [string, (state: Flying) => void]>([
     ['nothing else', () => undefined], ['a promise', (s) => { s.signed = 3; }], ['the Lifeline that takes a quarter', (s) => { s.lifeline = 'share'; }], ['the Lifeline that pays less', (s) => { s.lifeline = 'coop'; }], ['a tenth that is sold', (s) => { s.box.tenth = true; }],
@@ -71,7 +85,7 @@ describe('the box', () => {
   it('sells at home by itself what is not worth a flight, unless the goal still lacks it', () => {
     const state = orchard(0.5); expect(isWorthFlying(state)).toBe(false); expect(isWorthFlying(orchard(5))).toBe(true);
     state.hunted = [0]; expect(cashOf(state, () => { apply(state, { type: 'sell' }); })).toBe(takesOf(orchard(0.5), false).arrives); expect(state.box.gone).toMatchObject({ flew: false, kg: 0.5 }); expect(flownBy(state)).toBe(0);
-    const near = orchard(0.5); near.box.winters.push({ year: 5, soft: 0, flown: 99.5, home: 0, lost: 0, flights: 9, money: 9 }); expect([isWorthFlying(near), endsTheGoal(near)]).toEqual([false, true]); const less = copy(near); less.box.kg = 0.49; expect(endsTheGoal(less)).toBe(false);
+    const near = orchard(0.5); near.box.winters.push({ year: 5, soft: 0, flown: 99.5, home: 0, lost: 0, beside: 0, flights: 9, money: 9 }); expect([isWorthFlying(near), endsTheGoal(near)]).toEqual([false, true]); const less = copy(near); less.box.kg = 0.49; expect(endsTheGoal(less)).toBe(false);
     // It says so, as home would have paid more. Where flying pays anyway, the reason is why nobody was asked.
     near.hunted = [0]; const rich = copy(near); rich.box.kg = 5; apply(near, { type: 'end' }); expect(near.box.gone).toMatchObject({ flew: true, why: 'goal', kg: 0.5 }); apply(rich, { type: 'end' }); expect(rich.box.gone).toMatchObject({ flew: true, why: 'ended', kg: 5 });
   });
@@ -85,13 +99,13 @@ describe('the box', () => {
     state.box.served = 4; apply(state, { type: 'sell' }); expect(state.news.find(({ what }) => what === 'Short on the contract')?.amount).toBeLessThan(0);
   });
   it('wins with the hundredth kilogram that flies, once both loans are paid, and the winter goes on', () => {
-    const near = (more: Partial<GameState>): Flying => { const state = asked(3, { loan: 0, owed: 0, hunted: [0], ...more }); state.box.winters.push({ year: 5, soft: 0, flown: 97, home: 0, lost: 0, flights: 9, money: 9 }); return state; };
+    const near = (more: Partial<GameState>): Flying => { const state = asked(3, { loan: 0, owed: 0, hunted: [0], ...more }); state.box.winters.push({ year: 5, soft: 0, flown: 97, home: 0, lost: 0, beside: 0, flights: 9, money: 9 }); return state; };
     const won = near({}); apply(won, { type: 'fly', now: true }); expect([won.phase, won.won, flownBy(won)]).toEqual(['won', true, 100]); apply(won, { type: 'stay' }); expect(won.phase).toBe('work'); dig(won, 1); expect(won.phase).toBe('box');
     for (const more of [{ loan: 1_000 }, { owed: 1_000 }]) { const state = near(more); apply(state, { type: 'fly', now: true }); expect([state.phase, goalMet(state)]).toEqual(['work', false]); }
-    const home = near({}); home.box.winters.push({ year: 6, soft: 0, flown: 0, home: 50, lost: 0, flights: 0, money: 0 }); expect(goalMet(home)).toBe(false);
+    const home = near({}); home.box.winters.push({ year: 6, soft: 0, flown: 0, home: 50, lost: 0, beside: 0, flights: 0, money: 0 }); expect(goalMet(home)).toBe(false);
   });
   it('gives the star of a full basket for what flew in one winter', () => {
-    const { full } = PLACES.manjimup.stars, state = orchard(0, { bestKg: full + 9 }); expect(starsOf(state)).not.toContain('full'); state.box.winters.push({ year: 5, soft: 0, flown: full, home: 0, lost: 0, flights: 9, money: 9 }); expect(bestFlown(state.box)).toBe(full); expect(starsOf(state)).toContain('full');
+    const { full } = PLACES.manjimup.stars, state = orchard(0, { bestKg: full + 9 }); expect(starsOf(state)).not.toContain('full'); state.box.winters.push({ year: 5, soft: 0, flown: full, home: 0, lost: 0, beside: 0, flights: 9, money: 9 }); expect(bestFlown(state.box)).toBe(full); expect(starsOf(state)).toContain('full');
   });
   it('counts the wrong truffle that is passed off, once it has flown, by just what the box says', () => {
     const passed = (rng: number): Flying => { const state = orchard(1, { rng, hunted: [0] }); if (state.crop !== null) state.crop.rival = 2; begin(state, 'wrong'); apply(state, { type: 'answer', choice: 2 }); return state; }, runs = Array.from({ length: 60 }, (_, n) => passed(n * 7_919 + 1));
@@ -106,6 +120,18 @@ describe('the box', () => {
   it('flies by itself where only the fine that it saves is worth the flight', () => {
     const kg = 1_000 / (0.8 * PRICE), state = orchard(kg); expect(isWorthFlying(state)).toBe(false); state.signed = 2;
     expect(takesOf(state, true).arrives).toBeLessThan(takesOf(state, false).arrives); expect(isWorthFlying(state)).toBe(true); state.box.served = 2; expect(isWorthFlying(state)).toBe(false);
+  });
+  it('goes the way that leaves more once the fine is paid, to the dollar, by itself and whatever is promised', () => {
+    const left = (state: Flying, flies: boolean): number => { const after = copy(state); go(after, flies, 'last'); apply(after, { type: 'sell' }); return after.cash; };
+    const one = (kg: number, market: number, signed: number, rate: number, served: number): void => {
+      const state = orchard(kg, { market, signed, hunted: [0] }); Object.assign(state.box, { rate, served }); const alone = copy(state), said = [kg, market, signed, rate, served].join(); apply(alone, { type: 'sell' });
+      const [out, home] = [left(state, true), left(state, false)]; expect(alone.cash, said).toBe(Math.max(out, home)); expect(alone.box.gone?.flew, said).toBe(out >= home);
+    };
+    one(0.62, 1.6105, 5, 1, 0); for (let kg = 0.4; kg < 1.6; kg += 0.02) for (const market of [0.8, 1, 1.0371, 1.3, 1.6105]) for (const signed of [0, 1, 5]) for (const rate of [0.8, 1, 1.1337]) one(weigh(kg), market, signed, rate, signed > 1 ? 0.37 : 0);
+  });
+  it('loses only ripe truffle to the rot, and as much of it as is said', () => {
+    const { loose, sorted } = STORY.soft, all = orchard(0, { sky: 'wet' }); dig(all, 0);
+    for (const [choice, share] of [[0, loose], [1, sorted]] as const) { const state = orchard(0, { sky: 'wet' }); begin(state, 'soft'); apply(state, { type: 'answer', choice }); apply(state, { type: 'guess', label: 'true' }); apply(state, { type: 'goOn' }); state.rng = orchard(0).rng; dig(state, 0); expect(state.box.winters[0]?.soft).toBeCloseTo(all.box.kg * share, 1); expect(state.box.kg).toBeCloseTo(all.box.kg * (1 - share), 1); expect(state.crop?.over).toBe(all.crop?.over); expect(state.crop?.over).toBeGreaterThan(0); }
   });
   it('forgets the takings of a winter with the first morning of the next', () => {
     const state = orchard(0); dig(state, 0); apply(state, { type: 'fly', now: true }); const before = state.takings; expect(before).toBeGreaterThan(0);
@@ -129,6 +155,13 @@ describe('its three events', () => {
   const comes = (season: number, more: Partial<GameState> = {}): string | null => storyFor(orchard(0, { lastEvent: null, ...more }, season));
   it('come as soon as they fit, one after the other', () => {
     expect(comes(19)).toBe('labrador'); expect(comes(19, { firstTruffle: null })).not.toBe('labrador'); expect(comes(23, { seen: ['labrador'] })).toBe('soft'); expect(comes(20)).toBe('ten'); expect(comes(20, { lifeline: 'share' })).not.toBe('ten'); expect(comes(32)).not.toBe('ten');
+  });
+  it('does not lose one of them to Cabbage Day, which has other winters', () => {
+    const last = (rng: number, seen: readonly EventId[], place: PlaceId = 'manjimup'): readonly [EventId | null, boolean] => { const state: GameState = orchard(0, { place, rng, lastEvent: 20, seen: [...seen] }); if (place !== 'manjimup') state.box = null; const id = happens(state); return [id, state.rng === rng]; }, all = Array.from({ length: 100 }, (_, i) => i * 7_919);
+    for (const rng of all) { expect(last(rng, ['pigs', 'soft', 'ten'])).toEqual(['labrador', true]); expect(last(rng, ['pigs', 'labrador', 'ten'])).toEqual(['soft', true]); }
+    const cabbages = all.filter((rng) => last(rng, ['pigs', 'labrador', 'soft', 'ten'])[0] === 'cabbage'); expect(cabbages.length).toBeGreaterThan(30); expect(cabbages.length).toBeLessThan(70);
+    // Where nothing is sure the same roll as ever decides.
+    for (const place of PLACE_IDS.filter((one) => PLACES[one].box === null)) expect(all.filter((rng) => last(rng, ['pigs', 'weeks'], place)[0] === 'cabbage')).toEqual(all.filter((rng) => roll(orchard(0, { rng })) < 0.5));
   });
   const answered = (id: 'soft' | 'labrador' | 'ten', choice: number, more: Partial<GameState> = {}): Flying => { const state = orchard(0, more); begin(state, id); apply(state, { type: 'answer', choice }); Object.assign(state, { phase: 'work', event: null }); return state; };
   it('the soft ones are few where the soil is loosened, and more and again where they are only sorted', () => {

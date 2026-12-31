@@ -1,15 +1,17 @@
 /** Mags's notebook on one side, and what is really known on the other. */
 import { useState, type ReactElement } from 'react';
 import { KINDS, LIVING } from '@game/content';
-import { momentsOf } from '@game/photo';
+import { AWAY, wasThere } from '@game/island';
+import { momentsOf, PUFFIN } from '@game/photo';
 import { pagesFound } from '@game/wishes';
 import { openRun, type Profile } from '@progress/profile';
 import { PAGE_IDS, PAGES, type Page } from '../../story/almanac';
+import { MAGS } from '../../story/away';
 import { PLACE_WORDS } from '../../story/places';
-import { KIND_WORDS } from '../../story/visits';
 import { LOOSE_PAGES } from '../../story/wishes';
 import type { Game } from '../Game';
 import { Sheet, Unsaved } from './Parts';
+import { sitterWords } from '../words';
 import { MarkList, View } from './Photo';
 
 export function Almanac({ game }: { readonly game: Game }): ReactElement {
@@ -33,7 +35,7 @@ export function Almanac({ game }: { readonly game: Game }): ReactElement {
           <Seen photos={game.profile.photos} />
         </>
       ) : (
-        <div className="notebook">{PLACE_WORDS[game.profile.place].mags.map((line) => <p key={line}>{line}</p>)}{LOOSE_PAGES.slice(0, found).map((line) => <p key={line}>{line}</p>)}<label htmlFor="note">Your line</label><textarea id="note" value={text} maxLength={400} rows={4} placeholder="Something the ground has taught you" onChange={(event) => { setText(event.target.value); }} onBlur={() => { game.write(text); }} /></div>
+        <div className="notebook">{PLACE_WORDS[game.profile.place].mags.map((line) => <p key={line}>{line}</p>)}{LOOSE_PAGES.slice(0, found).map((line) => <p key={line}>{line}</p>)}{wasThere(game.profile.island) && MAGS.map((line) => <p key={line}>{line}</p>)}<label htmlFor="note">Your line</label><textarea id="note" value={text} maxLength={400} rows={4} placeholder="Something the ground has taught you" onChange={(event) => { setText(event.target.value); }} onBlur={() => { game.write(text); }} /></div>
       )}
       <div className="foot"><Unsaved saves={game.saves} says="Nothing is saved, your notebook line included" /><button type="button" className="go whole" onClick={() => { if (text !== note) game.write(text); game.back(); }}>Close</button></div>
     </Sheet>
@@ -41,10 +43,10 @@ export function Almanac({ game }: { readonly game: Game }): ReactElement {
 }
 /** The best picture of each kind, drawn again from its moment. */
 function Seen({ photos }: Pick<Profile, 'photos'>): ReactElement {
-  const had = KINDS.flatMap((kind) => { const photo = photos[kind], moment = photo === undefined ? undefined : momentsOf(photo.seed)[photo.at]; return photo === undefined || moment === undefined ? [] : [{ kind, photo, moment, marks: { whole: moment.whole, facing: moment.facing, doing: moment.doing, close: photo.close } }]; });
+  const had = ([...KINDS, PUFFIN] as const).flatMap((kind) => { const photo = photos[kind], moment = photo === undefined ? undefined : momentsOf(photo.seed)[photo.at]; return photo === undefined || moment === undefined ? [] : [{ kind, photo, moment, marks: { whole: moment.whole, facing: moment.facing, doing: moment.doing, close: photo.close } }]; });
   return (
-    <section className="album"><h3>Who came by</h3><p className="aside">Your best picture of each, from all your orchards. {had.length} of {LIVING.length}.</p>
-      {had.map(({ kind, photo, moment, marks }) => { const { name, fact, source } = KIND_WORDS[kind]; return <article key={kind}><h4>{name}</h4><View kind={kind} moment={moment} close={photo.close} place={photo.place} side={photo.at} /><MarkList marks={marks} /><p>{fact}</p><a href={source.url} target="_blank" rel="noreferrer">{source.name}</a></article>; })}
+    <section className="album"><h3>Who came by</h3><p className="aside">Your best picture of each, from all your orchards. {had.filter(({ kind }) => kind !== PUFFIN).length} of {LIVING.length}{photos[PUFFIN] !== undefined && ', and one from the island'}.</p>
+      {had.map(({ kind, photo, moment, marks }) => { const { name, fact, source } = sitterWords(kind); return <article key={kind}><h4>{name}</h4><View kind={kind} moment={moment} close={photo.close} place={photo.place ?? AWAY} side={photo.at} /><MarkList marks={marks} /><p>{fact}</p><a href={source.url} target="_blank" rel="noreferrer">{source.name}</a></article>; })}
     </section>
   );
 }
