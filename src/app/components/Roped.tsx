@@ -1,0 +1,84 @@
+/** What the rules say of the rope and the gale, for the pages that show it. The hooks of the game's own sheets lead here, and all of it is nothing where there is no rope. */
+import { useState, type ReactElement } from 'react';
+import { PLACES, seasonOf, yearOf, type Place } from '@game/content';
+import { canPrepare, savedBy } from '@game/disaster';
+import { daysOf, morningsSince, offerOf, paysAt, wellSold } from '@game/rope';
+import type { Day, GameState } from '@game/state';
+import { canHunt, HUNT_LABOUR } from '@game/step';
+import { ROPED } from '../../story/apart';
+import type { Game } from '../Game';
+import { count, dollars, filled, inBasket } from '../words';
+import { AfterGale, KnewOfGale, Props as PropsCard, PropsTile, WindLine, type WindId } from './Gale';
+import { KnewOfRope } from './KnewOfRope';
+import { askedAt, MarketDay, MarketEve, RopeDown, type Dropped } from './MarketDay';
+import { Sheet } from './Parts';
+
+interface Props { readonly game: Game; readonly state: GameState }
+// ---------------------------------------------------------------- the rope
+/** The first two market days of a run have a page before them. How many there have been says so, and nothing else keeps it. */
+export function RopeUp({ game, state }: Props): ReactElement | null {
+  const { rope, crop, place } = state, nth = (rope?.days.length ?? 0) + 1, [read, setRead] = useState(false);
+  if (rope?.today == null || crop === null) return null;
+  if (!read && (nth === 1 || nth === 2)) return <MarketEve nth={nth} still={game.calm} onward={() => { game.sound('card'); setRead(true); }} />;
+  const { street, offer } = rope.today, price = offerOf(state, offer);
+  return <MarketDay day={{ place, day: daysOf(state).length + 1, street, offer: { level: offer, price }, kg: crop.black, money: paysAt(state, price).money, well: wellSold(state) }} choose={(nod) => { game.do({ type: 'rope', nod }); }} />;
+}
+const isWrong = ({ how, price, rope }: Day): boolean => (how === 'wait' ? rope < price : how !== 'watch' && rope > price);
+/** The day that has just gone by, as the page tells it. */
+function fellOf(state: GameState): Dropped | null {
+  const days = state.rope?.days ?? [], day = days.at(-1);
+  if (day === undefined) return null;
+  const { street, offer, price, rope, kg, money, how, well } = day, wrong = isWrong(day);
+  return { place: state.place, day: daysOf(state, day.year).length, street, offer: { level: offer, price }, rope, kg, money, well: wellSold(state), took: ({ nod: 'offer', wait: 'rope', fixed: 'sterling', watch: 'none' } as const)[how], verdict: how === 'watch' ? 'none' : well ? 'well' : wrong ? 'not' : 'light', owes: state.loan > 0, first: wrong && how !== 'fixed' && days.filter((one) => one.how !== 'fixed' && isWrong(one)).length === 1, last: state.sold };
+}
+export function RopeFell({ game, state }: Props): ReactElement | null { const day = fellOf(state); return day === null ? null : <RopeDown day={day} onward={() => { game.seeDay(); }} />; }
+/** Whether there is a market day still to come before the harvest can be over. */
+export const hasDayLeft = (state: GameState): boolean => state.rope !== null && state.crop !== null && !state.sold && morningsSince(state) > 0;
+/** Whoever goes to market of their own accord ends the harvest with it. No price is known before the street is. */
+export function LastDay({ game, state }: Props): ReactElement | null {
+  if (ROPED === null) return null;
+  const more = state.labour >= HUNT_LABOUR && state.blocks.some((block) => canHunt(state, block));
+  return (
+    <Sheet title={`${inBasket(state.crop?.black ?? 0)} in the basket`} kicker={ROPED.MARKET.name} name="market" label="Market">
+      {more && <p className="goal">Once it is sold, there are no more hunts this winter.</p>}
+      <div className="row"><button type="button" className="go dim" data-testid="keep" onClick={() => { game.weigh(false); }}>Not yet</button><button type="button" className="go" data-testid="sell" onClick={() => { game.sell(); }}>{ROPED.SECOND.button}</button></div>
+    </Sheet>
+  );
+}
+/** The evening of a winter: how many market days there were, and how many baskets were well sold on them. */
+export function AfterMarkets({ state }: { readonly state: GameState }): ReactElement | null {
+  if (ROPED === null || state.rope === null) return null;
+  const { AFTER } = ROPED, days = daysOf(state), told = (words: { readonly none: string; readonly one: string; readonly more: string }, many: number): string => filled(many === 0 ? words.none : many === 1 ? words.one : words.more, { count: many });
+  return <p data-testid="markets">{told(AFTER.days, days.length)}{days.length > 0 && ` ${told(AFTER.well, days.filter(({ well }) => well).length)}`}</p>;
+}
+
+// ---------------------------------------------------------------- the gale
+const WINDS: readonly WindId[] = ['calm', 'about', 'gale'];
+const galeOf = ({ place }: GameState): NonNullable<Place['danger']> | null => { const { danger } = PLACES[place] as Place; return danger?.kind === 'gale' ? danger : null; };
+const windOf = (state: GameState): WindId | null => (galeOf(state) === null || state.danger?.outlook == null ? null : WINDS[state.danger.outlook] ?? null);
+/** In the header, in an autumn with a forecast. */
+export function Wind({ state }: { readonly state: GameState }): ReactElement | null { const wind = windOf(state); return wind === null ? null : <WindLine wind={wind} />; }
+export const hasProps = (state: GameState): boolean => ROPED !== null && windOf(state) !== null && seasonOf(state.season) === galeOf(state)?.told;
+/** Among the jobs. */
+export function PropsJob({ game, state }: Props): ReactElement | null {
+  const wind = windOf(state), rules = galeOf(state);
+  return wind === null || rules === null || !hasProps(state) ? null : <PropsTile wind={wind} ready={state.danger?.ready === true} able={canPrepare(state)} cost={rules.prepare.cost} open={() => { game.openStrip(true); }} />;
+}
+export function PropUp({ game, state }: Props): ReactElement | null {
+  const wind = windOf(state), rules = galeOf(state), close = (): void => { game.openStrip(false); };
+  return wind === null || rules === null ? null : <PropsCard wind={wind} able={canPrepare(state)} price={`${count(rules.prepare.labour, 'labour', 'labour')}, ${dollars(rules.prepare.cost)}`} prop={() => { game.do({ type: 'prepare' }); close(); }} close={close} />;
+}
+/** Whether the gale has come in the season that is just over. */
+export const hasBlown = (state: GameState): boolean => ROPED !== null && state.danger?.struck?.year === yearOf(state.season) && seasonOf(state.season) === galeOf(state)?.comes;
+export function GaleEvening({ game, state, done }: Props & { readonly done: () => void }): ReactElement | null {
+  const struck = state.danger?.struck ?? null, rules = galeOf(state);
+  return struck === null || rules === null ? null : <AfterGale place={state.place} still={game.calm} done={done} gale={{ wind: WINDS[struck.outlook] ?? 'calm', ready: struck.ready, hit: struck.blocks.length, saved: savedBy(state), bill: rules.bill[struck.ready ? 1 : 0] }} />;
+}
+
+/** At the end of a run: what each kind of street did, and what the wind had said. */
+export function KnewOfRoped({ state }: { readonly state: GameState }): ReactElement | null {
+  const { rope, place } = state, struck = state.danger?.struck ?? null;
+  if (ROPED === null || rope === null) return null;
+  const sold = rope.days.filter(({ how }) => how === 'nod' || how === 'wait').map((day) => ({ street: day.street, level: day.offer, waited: day.how === 'wait', rope: day.rope > day.price, wrong: isWrong(day) }));
+  return <><KnewOfRope sold={sold} well={wellSold(state)} asked={askedAt(place)} />{struck !== null && galeOf(state) !== null && <KnewOfGale gale={{ wind: WINDS[struck.outlook] ?? 'calm', ready: struck.ready, saved: savedBy(state) }} />}</>;
+}

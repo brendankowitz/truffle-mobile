@@ -1,4 +1,4 @@
-/* The market days of Quercy. */
+/* The market days of the rope. */
 .sheet.day { gap: 8px; }
 .day .kicker { margin-bottom: -4px !important; }
 .day .street { flex: none; display: block; box-sizing: border-box; width: 100%; height: auto; aspect-ratio: 7 / 4; object-fit: cover; object-position: 50% 100%; border: 2.5px solid var(--ink); border-radius: 10px 13px 9px 12px; }
@@ -31,3 +31,8 @@
 @media (max-width: 340px) { .tw .day .kicker { font-size: 14.5px; } }
 /* At the end of a run. */
 .streets { display: flex; flex-direction: column; gap: 5px; }
+/* The wind in the header is a long line, and stays on one. */
+@media (max-width: 370px) { .tw .forecast.wind { font-size: 14px; letter-spacing: -.01em; } }
+@media (max-width: 340px) { .tw .forecast.wind { font-size: 12.5px; } }
+/* With large text on a small screen the button matters more than how it is done. */
+@media (max-height: 600px) { .large .holding.props .aside { display: none; } }

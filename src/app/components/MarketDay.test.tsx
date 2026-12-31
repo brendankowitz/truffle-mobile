@@ -4,11 +4,12 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { MARKET, OFFER, STREET } from '../../story/quercy';
 import { stubMedia } from '../drive.testkit';
-import { MarketDay, MarketEve, RopeDown, type Day, type Dropped } from './MarketDay';
+import { MarketDay, MarketEve, RopeDown, type Dropped, type Seen } from './MarketDay';
 
-const DAY: Day = { day: 2, nth: 5, street: 'few', offer: { level: 'high', price: 650 }, kg: 5.2, money: 3380, well: 4, fixed: false };
-const DOWN: Dropped = { ...DAY, rope: 980, took: 'offer', verdict: 'not', owes: true };
-const up = (day: Partial<Day> = {}): ReturnType<typeof vi.fn> => { const choose = vi.fn(); render(<MarketDay day={{ ...DAY, ...day }} choose={choose} />); return choose; };
+vi.mock('../../story/apart', async () => ({ ROPED: await import('../../story/quercy') }));
+const DAY: Seen = { place: 'quercy', day: 2, street: 'few', offer: { level: 'high', price: 650 }, kg: 5.2, money: 3380, well: 4 };
+const DOWN: Dropped = { ...DAY, rope: 980, took: 'offer', verdict: 'not', owes: true, first: false, last: false };
+const up = (day: Partial<Seen> = {}): ReturnType<typeof vi.fn> => { const choose = vi.fn(); render(<MarketDay day={{ ...DAY, ...day }} choose={choose} />); return choose; };
 const down = (day: Partial<Dropped> = {}): void => { render(<RopeDown day={{ ...DOWN, ...day }} onward={vi.fn()} />); };
 beforeEach(() => { stubMedia(); }); afterEach(cleanup);
 
@@ -20,7 +21,7 @@ it('says the street and how the offer is meant in words, and the two buttons loo
 });
 it('nods or waits by its buttons', () => { const choose = up(); expect(screen.getByTestId('nod')).toHaveTextContent('$3,380'); fireEvent.click(screen.getByTestId('nod')); fireEvent.click(screen.getByTestId('wait')); expect(choose.mock.calls).toEqual([[true], [false]]); });
 it('says before the choice that a small basket does not count, and only then', () => { up({ kg: 0.6 }); expect(screen.getByTestId('holds')).toHaveTextContent(MARKET.small); cleanup(); up({ kg: 1 }); expect(screen.getByTestId('holds')).toHaveTextContent('Your basket holds 1 kg.'); });
-it.each([['an empty basket', { kg: 0, money: 0 }, MARKET.empty], ['a winter that is sold', { fixed: true }, 'Sterling has this winter’s baskets. $3,380']] as const)('has only the rope to watch with %s', (_, day, says) => { up(day); expect(screen.getByRole('dialog')).toHaveTextContent(says); expect(screen.getAllByRole('button').map((one) => one.dataset['testid'])).toEqual(['watch']); });
+it('has only the rope to watch with an empty basket', () => { up({ kg: 0, money: 0 }); expect(screen.getByRole('dialog')).toHaveTextContent(MARKET.empty); expect(screen.getAllByRole('button').map((one) => one.dataset['testid'])).toEqual(['watch']); });
 
 it.each([
   ['offer', 'not', 650, 980, MARKET.nodded, 'It would have brought $980'], ['offer', 'not', 650, 980, MARKET.nodded, 'You took $650'], ['sterling', 'not', 650, 980, MARKET.nodded, 'Sterling pays $650'], ['sterling', 'well', 980, 650, MARKET.well, 'It brings $650'], ['rope', 'well', 650, 980, MARKET.well, 'It brings $980'], ['rope', 'not', 980, 650, MARKET.waited, 'You were offered $980'],
@@ -38,3 +39,4 @@ it('says once what a basket well sold is, and lets the regulars disagree the day
   const onward = vi.fn(); render(<MarketEve nth={1} still onward={onward} />); expect(screen.getByTestId('aim')).toHaveTextContent(MARKET.first); fireEvent.click(screen.getByTestId('stand-by')); expect(onward).toHaveBeenCalledOnce(); cleanup();
   render(<MarketEve nth={2} still onward={onward} />); expect(screen.getByRole('dialog')).toHaveTextContent('Shake the hand!'); expect(screen.getByRole('dialog')).toHaveTextContent('why the hurry?'); expect(screen.queryByTestId('aim')).toBeNull();
 });
+it('has a word of Ms Okafor’s after the first one that was not well sold, and says when the harvest is over', () => { down(); expect(screen.getByRole('dialog')).not.toHaveTextContent('The harvest is in.'); expect(screen.getByRole('dialog')).not.toHaveTextContent('you would know'); cleanup(); down({ first: true, last: true }); expect(screen.getByRole('dialog')).toHaveTextContent('If they wrote it down, you would know.'); expect(screen.getByRole('dialog')).toHaveTextContent('The harvest is in.'); });
