@@ -132,6 +132,7 @@ Three checks guard the first layer. ESLint refuses imports from every other laye
 | `src/app/advice.ts` | The one line of advice above the panels |
 | `src/app/works.ts` | The jobs that can be held over the blocks, and straw among them, with what each costs |
 | `src/app/components/Water.tsx` | The water panel, at a place where water is bought |
+| `src/app/trial` | Test games, see "Test games" |
 | `src/app/pages.ts` | When each page of the Almanac turns up |
 | `src/app/camera.ts`, `wild.ts` | The moments of the camera in time, and the pictures of the wild animals |
 | `src/app/alive.ts`, `life.ts` | Portraits that move, see "The portraits" |
@@ -509,6 +510,16 @@ These players went there 10,000 times, in `tests/balance/island.ts`, and tore no
 | Reads rings and wind, and never looks at the puffins | 7.7 | 0.9 | 99.9% | 0.1% | 0% | 22% |
 | Reads all three signs, by rule of thumb | 8.1 | 0.7 | 100% | 0% | 0% | 36% |
 | Works out every way in which they may lie | 8.4 | 0.6 | 100% | 0% | 0% | 52% |
+
+### Test games
+
+`?test` in the address opens a game to try things out in. `src/main.tsx` looks for the word, and only then fetches `src/app/trial`, a piece of the program of its own of about 14 KB. It is listed apart like the island (`listRelease`), so nobody else fetches it, and once it is there it works without a net.
+
+- **It has a save of its own**, `trufflewick.test.1`, for everything that is saved: runs, settings and the hunt of a day too. `Game` gets the store and its key, and listens to other windows by that key only. The real save is neither read nor written. Where the piece does not come, the page says "Could not load" and does not open the real game instead.
+- **What it opens**: a win at every place, which opens the next one and the island, the hunt of a day, which comes with the first truffle, and all pages of the Almanac. Companions have no lock. Stars and photographs open nothing, and neither does Mags's page about the island, so they stay to be won.
+- **`?test=bay&year=5&season=winter`** is not made up: `grown.ts` plays an orchard there through `apply`, with the people of the balance tests, and takes another seed when one goes broke. So these people belong to the game's build, though only to this piece. `money` is the one thing that is simply set. `year=0` is the first one, before the count.
+- **Opening a full link** begins a new game at its place, and leaves those at the others. The address then becomes `?test`, which goes on with what is there. So a reload loses nothing.
+- **The line at the top** has a place of its own in the page, and the game gets the rest. So whatever tells the canvas about the screen measures from the top of the game, not of the window.
 
 ### Versions
 

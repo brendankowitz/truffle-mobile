@@ -1,0 +1,41 @@
+/** Test games, for whoever opens the game with `?test` in its address. All of it is one piece that nobody else fetches. */
+import { AWAY, type Stop } from '@game/island';
+import type { ProfileStore } from '@progress/profile';
+import type { Game } from '../Game';
+import { offline } from '../offline';
+import { askedOf } from './asked';
+import { laid, TRIAL_KEY, trialStore } from './laid';
+import { strip } from './strip';
+
+const freshSeed = (): number => crypto.getRandomValues(new Uint32Array(1))[0] ?? 1;
+
+/** Goes there as soon as the title is up and has the pictures, once. Whoever has turned to another card by then stays there. */
+function goTo(game: Game, stop: Stop, isNew: boolean): void {
+  let turned = false;
+  const quiet = game.watch(() => {
+    if (game.screen === 'loading' || game.screen === 'failed') return;
+    if (game.screen !== 'title') { quiet(); return; }
+    if (stop === AWAY) {
+      if (!turned) { turned = true; game.turnTo(stop); return; }
+      if (game.card !== stop) { quiet(); return; }
+      if (game.canSetOut) { quiet(); void game.openEvening(); }
+      return;
+    }
+    if (game.card !== stop) { quiet(); return; }
+    if (game.arrival !== 'here') return;
+    quiet(); game.letter = isNew; game.goOn();
+  });
+}
+
+/** Lays out the test game that is asked for and starts it. `start` is how the page starts any game. */
+export function open(search: string, start: (store: ProfileStore, key: string) => Game): void {
+  const asked = askedOf(search), { profile, wrong } = laid(trialStore.read(), asked, freshSeed);
+  trialStore.write(JSON.stringify(profile));
+  // From here on the address asks for no new game, so that a reload goes on with this one.
+  history.replaceState(null, '', `${location.pathname}?test`);
+  strip(wrong);
+  const game = start(trialStore, TRIAL_KEY);
+  // For another time without a net.
+  offline.keepPlace('trial');
+  if (asked.stop !== null) goTo(game, asked.stop, asked.stop !== AWAY && profile.runs[asked.stop]?.season === 0);
+}
