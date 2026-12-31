@@ -626,6 +626,8 @@ The row with 20 was also played at $200 and at $300 a block, with my first learn
 
 ### Goods from the kitchen, ready to build
 
+The words are in `src/story/kitchen.ts`.
+
 **For the owner, in five lines:**
 
 1. When you sell the winter's basket, 300 g of the small and torn truffles can go to the kitchen instead. One tap, once a year, and only if you like.
@@ -634,10 +636,10 @@ The row with 20 was also played at $200 and at $300 a block, with my first learn
 4. The first of each kind brings a new page in the Almanac, about people who really make it.
 5. No labour, nothing to refill, nothing that spoils, and no truffle oil. In the last winter nobody asks.
 
-**Two questions for the owner:**
+**Decided by the owner:**
 
-1. **May small truffles go to the kitchen too, and not only broken ones?** I recommend yes. A truffle breaks only when the digging goes wrong, so a careful player would never have a broken one, and never see the kitchen. About one in eight is small however well it is dug.
-2. **Is it all right that the kitchen hardly makes anybody richer: $150 a batch?** I recommend yes. Beginners in the Bay of Plenty already get more help from the farm than was meant, so there is no room for a better price. What the kitchen gives is a small choice each winter, three pages and a use for the ugly ones. The other way is $170 and less money for pictures of animals.
+1. **Small truffles go to the kitchen too, and not only broken ones.** A truffle breaks only when the digging goes wrong, so a careful player would never have a broken one, and never see the kitchen. About one in eight is small however well it is dug.
+2. **The kitchen hardly makes anybody richer:** $150 for butter and salt, $240 for honey, $160 for cheese. Beginners in the Bay of Plenty already get more help from the farm than was meant, so there is no room for a better price. What the kitchen gives is a small choice each winter, three pages and a use for the ugly ones.
 
 **In one sentence:** what is too ugly for a restaurant is good enough for butter.
 
@@ -652,7 +654,7 @@ The row with 20 was also played at $200 and at $300 a block, with my first learn
 | | On the sheet |
 |---|---|
 | New row in the table | "Small and torn · 0.8 kg" |
-| Under the table, only when the kitchen can cook | "300 g of them can go to the kitchen. Here they bring $135." The sum is what the sale loses without them, worked out by the same rule |
+| Under the table, only when the kitchen can cook | "300 g of them can go to the kitchen. Sold with the rest, they bring $135." The sum is what the sale loses without them, worked out by the same rule |
 | Tile 1 | **Butter and salt** · "$150 at the stand, in spring" |
 | Tile 2, only with hives | **Truffle honey** · "$240 at the stand, in spring. Takes ten jars" |
 | Tile 3 | **Cheese** · "$160 at the stand, next autumn. The dairy down the road makes it" |
@@ -662,7 +664,8 @@ The row with 20 was also played at $200 and at $300 a block, with my first learn
 - **Whoever does not care** taps "Sell" as today and loses nothing. The same goes for a basket that is sold by itself as the winter ends.
 - **Truffle honey with fewer than ten jars** stands there greyed out: "Needs ten jars, and you have four". Without hives it is not there at all.
 - **Nothing for the kitchen:** with less than 300 g of small and torn ones there are no tiles, only the row. So there are none while the harvest is tiny.
-- **A promise comes first.** The kitchen takes only from what the restaurants were not promised. If all is promised, the line says so in place of the tiles: "All of it is promised."
+- **A promise comes first.** The kitchen takes only from what the restaurants were not promised. If too little is left after that, the line says so in place of the tiles: "Once the restaurants have theirs, too little is left for the kitchen."
+- **At Manjimup** only what does not fly can go to the kitchen. The evening after the harvest then names it as well, or its parts would not make up what was dug.
 - **Later:** the evening of that season has a line in the sums, "Truffle butter and salt, $150", and the stand's sheet says what waits there: "Truffle honey, sold as spring ends."
 - **At a small screen with large text** the sheet scrolls, as it does now. "Sell" stays in reach at the bottom.
 
@@ -683,11 +686,13 @@ The row with 20 was also played at $200 and at $300 a block, with my first learn
 
 #### Is it real?
 
-| Good | What I found |
+Opened again on 31 December 2026:
+
+| Good | What the page says |
 |---|---|
-| Butter or salt | A New Zealand grower sells [truffle salt](https://truffles-ohiwa.myshopify.com/collections/ohiwa-kitchen) |
-| Truffle honey | An Australian farm makes it [from its own hives and its own truffle](https://www.truffledore.com.au/product/truffle-honey) |
-| Truffle cheese | A New Zealand [black truffle brie](https://nzherald.co.nz/eatwell/food-news/over-the-moon/XCPLFZWQINS5PPBHAHTSDEMK3A) won a prize in Britain, and there is [sheep's cheese with 4% truffle](https://www.lovecheese.co.uk/?p=15041) from Sardinia |
+| Salt | A grower in the eastern Bay of Plenty sells [salt with black truffle in it](https://truffles-ohiwa.myshopify.com/products/pink-himalayan-truffle-salt). That it is made in a kitchen of its own is not said, so the page leaves it out. For butter nothing was looked up |
+| Truffle honey | A farm in Tasmania with a truffle orchard makes it from [its own beehives and black winter truffle](https://www.truffledore.com.au/product/truffle-honey). That the truffle is its own is likely, but not said in so many words |
+| Truffle cheese | A New Zealand [black truffle brie](https://nzherald.co.nz/eatwell/food-news/over-the-moon/XCPLFZWQINS5PPBHAHTSDEMK3A) was named Best New Zealand Cheese at Nantwich in Britain, by the dairy's [own list](https://overthemoondairy.co.nz/pages/awards) in 2017. The dairy says that it has closed since, so the game says "was once named". There is also [sheep's cheese with 4% truffle](https://www.lovecheese.co.uk/?p=15041) from Sardinia. It is not in the game, as a page there has one source |
 
 - **Not checked:** what a farm in New Zealand must do before it may sell butter or cheese, and how long each keeps. The game says nothing about either. How much truffle goes into a batch, the prices and the seasons are ours, and the pages say so.
 - **Sheep give no milk here.** They keep the weeds down. The milk and the cheese come from the dairy, and the tile says so.
@@ -697,9 +702,9 @@ The row with 20 was also played at $200 and at $300 a block, with my first learn
 
 | Page | Text | Under "In the game" |
 |---|---|---|
-| Salt of the earth | A New Zealand grower sells truffle salt from a kitchen of its own. | How much truffle goes in, and what it brings, is ours. |
-| Two harvests in a jar | A farm in Australia puts its own truffle into honey from its own hives. | Ten jars to a batch is ours. |
-| The dairy down the road | A New Zealand brie with black truffle has won a prize in Britain. In Sardinia, truffle goes into sheep's cheese. | Our sheep are not milked. The dairy is made up. |
+| Salt of the earth | In the eastern Bay of Plenty, a truffle grower sells salt with black truffle in it. | How much truffle goes into a batch here, and what it brings, is ours. So is the butter. |
+| Two harvests in a jar | A truffle farm in Tasmania puts black truffle into raw honey from its own beehives. | Ten jars to a batch, and what it brings, are ours. |
+| The dairy down the road | A brie with black truffle, made by a dairy in New Zealand, was once named the best New Zealand cheese at a competition in Britain. | The dairy down the road is made up, and so is its cheese. Our sheep are not milked. |
 
 #### Does it fit?
 
