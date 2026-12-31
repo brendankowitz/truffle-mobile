@@ -1,0 +1,28 @@
+/* The market days of Quercy. */
+.sheet.day { gap: 8px; }
+.day .kicker { margin-bottom: -4px !important; }
+.day .street { flex: none; display: block; box-sizing: border-box; width: 100%; height: auto; aspect-ratio: 7 / 4; object-fit: cover; object-position: 50% 100%; border: 2.5px solid var(--ink); border-radius: 10px 13px 9px 12px; }
+.tw .day .murmur { margin-top: 5px; font-weight: 700; font-size: calc(17px * var(--k)); }
+.tw .day .choices button { min-height: 50px; }
+.sheet .prices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; }
+.sheet .prices > div { display: block; padding: 5px 10px 6px; border: 2.5px solid var(--shade); border-radius: 10px 12px 9px 11px; }
+.sheet .prices > .higher { border-color: var(--leaf); background: var(--tan); }
+.sheet .prices dt { color: var(--ink); font-weight: 400; font-size: calc(14px * var(--k)); }
+.sheet .prices dd { margin: 0; text-align: left; white-space: normal; font-weight: 400; }
+.prices b { font-weight: 800; font-size: calc(21px * var(--k)); }
+.prices small { white-space: nowrap; font-size: calc(13px * var(--k)); }
+.prices :is(.mark, .mine) { display: block; }
+.prices .mark { color: var(--deep); font-weight: 800; }
+/* The rope is down at once. Only the picture comes in, and for nobody who wants no movement. */
+@media (prefers-reduced-motion: no-preference) { .tw:not(.calm) .prices { animation: rope .3s ease-out; } @keyframes rope { from { opacity: 0; } } }
+/* On a small phone the picture loses its sky, so that street, offer and buttons are all in sight. */
+@media (max-height: 660px) { .tw .sheet.day { gap: 5px; padding-top: 11px; } .tw .day h2 { font-size: 24px; line-height: 1.1; } .day .street { aspect-ratio: 2.2; } .tw .day .choices button { padding-block: 5px; } }
+/* On its side: the picture on the left, and what is said on the right. */
+@media (min-width: 560px) and (max-height: 420px) {
+  .sheet.day { max-width: 620px; }
+  .sheet.day:has(.street) { display: grid; grid-template-columns: 5fr 7fr; grid-auto-rows: auto; column-gap: 14px; align-items: start; }
+  .sheet.day:has(.street) > * { grid-column: 2; }
+  .sheet.day:has(.street) > :is(.kicker, h2, .foot) { grid-column: 1 / -1; }
+  .sheet.day .street { grid-column: 1; grid-row: 3 / span 3; aspect-ratio: 7 / 4; }
+  .day .foot { flex-direction: row; } .tw .day .foot button { flex: 1; }
+}

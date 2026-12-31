@@ -1,0 +1,39 @@
+/** Market days, with examples of what the rules will give. */
+import '@testing-library/jest-dom/vitest';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { MARKET, OFFER, STREET } from '../../story/quercy';
+import { stubMedia } from '../drive.testkit';
+import { MarketDay, MarketEve, RopeDown, type Day, type Dropped } from './MarketDay';
+
+const DAY: Day = { day: 2, days: 3, nth: 5, street: 'few', offer: { level: 'high', price: 650 }, kg: 5.2, money: 3380, well: 4, fixed: false };
+const DOWN: Dropped = { ...DAY, rope: 980, took: 'offer', verdict: 'not', owes: true };
+const up = (day: Partial<Day> = {}): ReturnType<typeof vi.fn> => { const choose = vi.fn(); render(<MarketDay day={{ ...DAY, ...day }} choose={choose} />); return choose; };
+const down = (day: Partial<Dropped> = {}): void => { render(<RopeDown day={{ ...DOWN, ...day }} onward={vi.fn()} />); };
+beforeEach(() => { stubMedia(); }); afterEach(cleanup);
+
+it('says the street and how the offer is meant in words, and the two buttons look the same', () => {
+  for (const street of ['few', 'some', 'many'] as const) for (const level of ['low', 'high'] as const) {
+    up({ street, offer: { level, price: 650 } }); expect(screen.getByRole('heading', { name: STREET[street].today })).toHaveFocus();
+    expect(screen.getByTestId('murmur')).toHaveTextContent(OFFER[level].said.replace('{price}', '$650')); expect(screen.getByTestId('nod').className).toBe(screen.getByTestId('wait').className); cleanup();
+  }
+});
+it('nods or waits by its buttons', () => { const choose = up(); expect(screen.getByTestId('nod')).toHaveTextContent('$3,380'); fireEvent.click(screen.getByTestId('nod')); fireEvent.click(screen.getByTestId('wait')); expect(choose.mock.calls).toEqual([[true], [false]]); });
+it('says before the choice that a small basket does not count, and only then', () => { up({ kg: 0.6 }); expect(screen.getByTestId('holds')).toHaveTextContent(MARKET.small); cleanup(); up({ kg: 1 }); expect(screen.getByTestId('holds')).not.toHaveTextContent(MARKET.small); });
+it.each([['an empty basket', { kg: 0, money: 0 }, MARKET.empty], ['a winter that is sold', { fixed: true }, 'Sterling has this winter’s baskets. $3,380']] as const)('has only the rope to watch with %s', (_, day, says) => { up(day); expect(screen.getByRole('dialog')).toHaveTextContent(says); expect(screen.getAllByRole('button').map((one) => one.dataset['testid'])).toEqual(['watch']); });
+
+it.each([
+  ['offer', 'not', 650, 980, MARKET.nodded, 'It would have brought $980'], ['rope', 'well', 650, 980, MARKET.well, 'It brings $980'], ['rope', 'not', 980, 650, MARKET.waited, 'You were offered $980'],
+  ['offer', 'well', 980, 650, MARKET.well, 'You took $980'], ['offer', 'light', 980, 650, MARKET.light, 'You took $980'], ['none', 'none', 980, 650, STREET.few.today, 'The offer was $980'],
+] as const)('shows both prices, and which was better, after %s, %s', (took, verdict, price, rope, title, line) => {
+  down({ took, verdict, offer: { level: 'high', price }, rope }); const [offer, other] = screen.getAllByRole('definition');
+  expect(screen.getByRole('heading', { name: title })).toHaveFocus(); expect(screen.getByRole('dialog')).toHaveTextContent(line);
+  if (offer === undefined || other === undefined) throw new Error('two prices'); expect(within(price > rope ? offer : other).getByText('Better')).toBeVisible(); expect(screen.getAllByText('Better')).toHaveLength(1);
+  expect(screen.queryAllByText('You took it')).toHaveLength(took === 'none' ? 0 : 1);
+});
+it('calls neither better when they are the same to the dollar', () => { down({ rope: 650.2, verdict: 'well' }); expect(screen.queryByText('Better')).toBeNull(); expect(screen.getAllByText('The same')).toHaveLength(2); });
+it.each([[11, false, 'well', '11 of 12 baskets well sold.'], [12, true, 'well', `12 of 12 baskets well sold. ${MARKET.owes}`], [12, false, 'well', `12 of 12 baskets well sold. ${MARKET.done}`], [12, false, 'not', '12 of 12 baskets well sold'], [13, false, 'well', '13 baskets well sold, and twelve were enough']] as const)('counts to %i, owing %s, after %s', (well, owes, verdict, says) => { down({ well, owes, verdict }); expect(screen.getByTestId('count').textContent).toBe(says); });
+it('says once what a basket well sold is, and lets the regulars disagree the day after', () => {
+  const onward = vi.fn(); render(<MarketEve nth={1} still onward={onward} />); expect(screen.getByTestId('aim')).toHaveTextContent(MARKET.first); fireEvent.click(screen.getByTestId('stand-by')); expect(onward).toHaveBeenCalledOnce(); cleanup();
+  render(<MarketEve nth={2} still onward={onward} />); expect(screen.getByRole('dialog')).toHaveTextContent('Shake the hand!'); expect(screen.getByRole('dialog')).toHaveTextContent('why the hurry?'); expect(screen.queryByTestId('aim')).toBeNull();
+});
