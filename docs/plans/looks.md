@@ -146,7 +146,9 @@ The old one: groves that somebody's grandfather planted, stone walls and a small
 
 **Behind it.** Almost level. One long, low line of oak wood, rounded crown by crown, and a second one behind it.
 
-**Trees and buildings.** The round hut with its pointed stone roof stands where the shed is. At the back two old, wide oaks and a few junipers. In winter the oaks keep their brown leaves.
+**Trees and buildings.** The round hut with its pointed stone roof stands where the shed is. At the back, beyond the wall, two walnuts, and a few junipers beside it. In winter the oaks keep their brown leaves and the walnuts are bare.
+
+**Why walnuts.** Oaks behind the wall looked like two more of the player's own. The [guide to the landscapes of these plateaus](https://www.lot.gouv.fr/contenu/telechargement/10649/91287/file/les_causses_compressed.pdf) counts walnuts and truffle groves among the marks of the country, and describes stone walls lined with walnuts near Padirac. It gives the tree a dome with a toothed edge, light shade, and a trunk the colour of the limestone. So: round where the oaks are flat, pale where they are dark, smaller, and on a high bare trunk. Pale yellow-green in spring, grey-green in summer, clear yellow in autumn, bare and silver in winter.
 
 **Ground.** Truffles grow here in clay with limestone, on ground that a botanist of 1869 called ["lean, rocky, shallow and always gravelly"](https://www.culture.gouv.fr/fr/Media/Medias-creation-rapide/La-culture-de-la-truffe-noire-du-Quercy-a-Lalbenque.pdf). So grey-brown with stones, then a red clay that fills the holes of the rock below, then grey-white limestone with deep, uneven pockets. The border between red and white goes up and down; no other place has that.
 
@@ -160,7 +162,7 @@ The old one: groves that somebody's grandfather planted, stone walls and a small
 
 **Invented.** The hut right beside the orchard. The pockets of red clay are how such rock usually weathers; no photograph of a cut at Lalbenque was found. The jays.
 
-**Drafts, not packed.** `tools/models/quercy.py` draws them, and nothing of it is in the game: [the land in summer](drafts/quercy-land.webp) and [the street](drafts/quercy-street.webp) with few, some and many baskets. Drawn after photographs 1, 3, 4, 6 and 8.
+**Drafts, not packed.** `tools/models/quercy.py` draws them, and nothing of it is in the game: [the land in summer and in winter](drafts/quercy-land.webp) and [the street](drafts/quercy-street.webp) with few, some and many baskets. Drawn after photographs 1, 3, 4, 6 and 8.
 
 - **One oak stands for a block** here, in three looks, with its bare ring on the tile. Elsewhere a block shows five trees. Five old crowns would hide the rings. Each look is there twice: with dead wood in the crown, and without it once the block has been weeded and pruned.
 - **The street has eight benches.** Few: two are taken. Some: four, so half of them are empty. Many: all eight, with two baskets on each, and a second row of people behind. The houses, the rope and the light are the same in all three.
