@@ -1346,7 +1346,7 @@ Three simple players hunted the first 1,000 days, in `tests/balance/daily.ts`. H
 
 ## The Island That Smells of Cabbage, ready to build
 
-**Built.** How it works now stands in [the technical notes](../technical.md#the-island-that-smells-of-cabbage), and where the two differ, those are true. Its song is still to come.
+**Built.** How it works now stands in [the technical notes](../technical.md#the-island-that-smells-of-cabbage), and where the two differ, those are true.
 
 **For the owner, in five lines:**
 
@@ -1839,7 +1839,7 @@ The owner agreed to this order on 29 December 2026. The four things left out com
 |---|---|---|---|
 | 1 | [North Canterbury](#north-canterbury-ready-to-build), with [the gate sign's first two steps](#the-gate-sign-first-two-steps) | Large | It is nearly drawn up, and it ends the New Zealand act |
 | 2 | [Daily Hunt](#daily-hunt-ready-to-build) | Small | A reason to open the game tomorrow, out of what is there |
-| 3 | [The Island That Smells of Cabbage](#the-island-that-smells-of-cabbage-ready-to-build) | Middle | A holiday after three earnest places, and the second release is whole. Built, but for its song |
+| 3 | [The Island That Smells of Cabbage](#the-island-that-smells-of-cabbage-ready-to-build) | Middle | A holiday after three earnest places, and the second release is whole. Built |
 | 4 | [Manjimup](#manjimup-ready-to-build), [disasters as one system](#disasters-as-one-system-middle), and what counts towards the endings | Large | The second disaster shows what is shared. Sterling arrives. Later sales build on export. Manjimup and its fire are built, but for the song |
 | 5 | [Quercy](#quercy-ready-to-build) and Long Lease | Large | Both need trees that grow old |
 | 6 | [Teruel](#teruel-ready-to-build) | Large | Traps on a board are the most puzzle-like of all |

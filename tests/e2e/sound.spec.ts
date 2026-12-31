@@ -1,6 +1,6 @@
 /** Recorded music and voices in a real browser. Most files are made up here, so that it does not matter which of them a build has. */
 import { expect, test, type Page } from '@playwright/test';
-import { comes, press, setOut, sure, tap } from './playing';
+import { comes, press, setOut, sure, tap, toIsland } from './playing';
 import { at, goOn, lay } from './saves';
 import { TONE } from './tone';
 
@@ -110,6 +110,18 @@ test('the song of the title goes with the orchard in the middle, and comes only 
   await tap(page, 'place-canterbury'); await plays('music-canterbury');
   await tap(page, 'place-plenty'); await plays('music-plenty');
   await tap(page, 'place-gisborne'); await plays('music-title');
+});
+for (const isOpen of [true, false]) test(`the song of the island ${isOpen ? 'goes with its card, and on through an evening there' : 'is not fetched while its card is locked'}`, async ({ page }) => {
+  const asked: string[] = []; page.on('request', (request) => { const name = /sound\/(music-\w+)\.mp3/.exec(request.url())?.[1]; if (name !== undefined) asked.push(name); });
+  const plays = (name: string): Promise<void> => expect.poll(async () => [asked.at(-1), (await heard(page)).filter(({ stopped, seconds }) => !stopped && seconds > 30).length], { timeout: 20_000 }).toEqual([name, 1]);
+  const won = { bestKg: 31, wins: 1 }; await listen(page); await lay(page, null, { feats: { gisborne: won, plenty: won, canterbury: { bestKg: 31, wins: isOpen ? 1 : 0 } } }); await page.goto('./'); await expect(page.getByTestId('start')).toBeEnabled({ timeout: 30_000 });
+  // No sound before the first touch.
+  await tap(page, 'place-gisborne'); await plays('music-title'); await toIsland(page);
+  // A locked card leaves the song of the orchard before it.
+  if (!isOpen) { await plays('music-canterbury'); await page.waitForTimeout(1500); expect(asked).not.toContain('music-cabbage'); return; }
+  await plays('music-cabbage'); const [song] = (await heard(page)).filter(({ stopped, seconds }) => !stopped && seconds > 30); expect(song?.seconds).toBeGreaterThan(60);
+  await tap(page, 'start'); await tap(page, 'arrive'); await tap(page, 'read'); await expect(page.getByTestId('dig')).toBeVisible(); await page.waitForTimeout(1500); await plays('music-cabbage');
+  await tap(page, 'leave'); await expect(page.getByTestId('place-cabbage')).toHaveAttribute('aria-checked', 'true'); await tap(page, 'place-canterbury'); await plays('music-canterbury');
 });
 test('a voice of this build speaks over its music', async ({ page }) => {
   await listen(page);
