@@ -1,7 +1,5 @@
 // @vitest-environment node
-/** What is said of Manjimup keeps to what was agreed for it, and is not in the published game yet. */
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+/** What is said of Manjimup keeps to what was agreed for it. */
 import { expect, it } from 'vitest';
 import { FIRE, PLACES } from '@game/content';
 import { newGame, NOTHING } from '@game/newGame';
@@ -45,8 +43,4 @@ it('gives each event two choices, an outcome for each, and somebody who is there
 it('gives a source for every fact, and says what is ours wherever the game leaves it', () => {
   for (const { source, game } of Object.values(WORDS.PAGES)) { expect(source?.url).toMatch(/^https:/); expect(game).toMatch(/ours|made up/); }
   for (const { source } of Object.values(WORDS.ANIMALS)) expect(source.url).toMatch(/^https:/);
-});
-it('is asked for by the switch and by nothing else', () => {
-  const files = (readdirSync('src', { recursive: true }) as string[]).map((name) => name.replaceAll('\\', '/')).filter((name) => /\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name) && name !== 'story/manjimup.ts');
-  expect(files.length).toBeGreaterThan(60); expect(files.filter((name) => /story\/manjimup|\.\/manjimup['"]|sterling vance/i.test(readFileSync(join('src', name), 'utf8')))).toEqual(['story/apart.ts']);
 });

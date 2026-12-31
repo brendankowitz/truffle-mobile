@@ -10,17 +10,18 @@ import type { EventId, GameState } from '@game/state';
 import { apply } from '@game/step';
 import { STORIES, storiesEnd } from '@game/stories';
 import { RULES } from '@game/wishes';
+import { orchard as grown } from '../../src/app/drive.testkit';
 import { CARD_WORDS } from '../../src/story/cards';
 import { LIFELINE_WORDS, TALES } from '../../src/story/endings';
 import { CARDS as THERE, EVENTS as MANJIMUP, FOREST, ROT, STRIP } from '../../src/story/manjimup';
 import { PLACE_WORDS } from '../../src/story/places';
-import { WAITING } from '../../src/story/stories';
 import { EVENT_WORDS, LABEL_WORDS } from '../../src/story/events';
 import { bringsOf, WISH_WORDS } from '../../src/story/wishes';
 
 const dollars = (words: string): number[] => [...words.matchAll(/\$([\d,]+)/g)].map(([, n]) => Number(n?.replaceAll(',', '')));
-/** The events of a place that is not open have their words apart, which come last here. */
-const EVENTS = (Object.keys(LABELS) as EventId[]).filter((id) => !WAITING.some((waits) => waits === id)), TOLD = STORY_IDS.filter((id) => !WAITING.includes(id));
+/** Those of Manjimup are asked of an orchard there. */
+const SOUTHERN = Object.keys(MANJIMUP) as (keyof typeof MANJIMUP)[], isThere = (id: string): boolean => id in MANJIMUP;
+const EVENTS = (Object.keys(LABELS) as EventId[]).filter((id) => !isThere(id)), TOLD = STORY_IDS.filter((id) => !isThere(id));
 
 /** An orchard in its sixth winter, with fruit enough for any event. */
 function orchard(fence: boolean): GameState {
@@ -62,8 +63,8 @@ describe('the words for the events', () => {
     for (const { does } of EVENT_WORDS[id].choices) if (does.includes('Costs nothing')) expect(STORIES[id].answers[EVENT_WORDS[id].choices.findIndex((one) => one.does === does)]).not.toHaveProperty('cash');
   });
 
-  it.each(WAITING)('%s, which waits for its place, has the outcomes, the labour and the good name of the rules', (id) => {
-    const words = MANJIMUP[id as keyof typeof MANJIMUP]; expect(words.label).toBe(LABELS[id]);
+  it.each(SOUTHERN)('%s, which comes at Manjimup alone, has the outcomes, the labour and the good name of the rules', (id) => {
+    const words = MANJIMUP[id]; expect(words.label).toBe(LABELS[id]);
     STORIES[id].answers.forEach(({ labour = 0, fame = 0, pays }, choice) => {
       const { does } = words.choices[choice] ?? { does: '' }, state = newGame(1, undefined, 'manjimup'); begin(state, id); state.labour = 5; apply(state, { type: 'answer', choice }); expect(Object.keys(words.outcomes)[choice]).toBe(state.event?.outcome);
       expect(/(One|Two) labour/.exec(does)?.[1]).toBe([undefined, 'One', 'Two'][labour]); expect(does.includes('Reputation up')).toBe(fame > 0); expect(does.includes('{cash} now')).toBe(pays !== undefined);
@@ -170,6 +171,8 @@ describe('the tales of a season', () => {
       storiesEnd(state);
       for (const tale of state.tale) told.add(tale);
     }
+    // What a fire and the soft ones leave behind.
+    for (let seed = 1; seed <= 20; seed += 1) for (const state of grown(seed, 'manjimup')) for (const tale of state.tale) told.add(tale);
     expect([...told].sort()).toEqual(Object.keys(TALES).sort());
   });
 

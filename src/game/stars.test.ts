@@ -7,7 +7,8 @@ import type { GameState } from './state';
 import { apply, type Command } from './step';
 import { randomRun } from './testing';
 
-const at = (place: PlaceId, more: Partial<GameState> = {}): GameState => ({ ...newGame(9, undefined, place), ...more }), does = (state: GameState, ...jobs: Command[]): number => { for (const job of jobs) { state.labour = 99; state.cash = 99_000; apply(state, job); } return workedOn(state); };
+/** The best winter is the best that flew where truffle is flown out. */
+const at = (place: PlaceId, more: Partial<GameState> = {}): GameState => { const state = { ...newGame(9, undefined, place), ...more }; state.box?.winters.push({ year: 5, soft: 0, flown: state.bestKg, home: 0, lost: 0, beside: 0, flights: 1, money: 0 }); return state; }, does = (state: GameState, ...jobs: Command[]): number => { for (const job of jobs) { state.labour = 99; state.cash = 99_000; apply(state, job); } return workedOn(state); };
 const job = (what: 'top' | 'tend' | 'traps' | 'clear' | 'soil' | 'roots', ...blocks: number[]): Command => ({ type: 'job', job: what, blocks }), plant = (...blocks: number[]): Command => ({ type: 'job', job: 'plant', blocks, tree: 'hazel', stock: 'certified' });
 describe('the blocks that count', () => {
   it('are those that were ever planted on bare ground, once each, whatever became of them', () => {

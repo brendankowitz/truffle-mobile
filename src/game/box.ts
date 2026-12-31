@@ -10,6 +10,8 @@ export const weigh = (kg: number): number => Math.round(kg * 100) / 100;
 export const flownBy = ({ box }: Pick<GameState, 'box'>): number => weigh((box?.winters ?? []).reduce((sum, { flown }) => sum + flown, 0));
 /** The most that has flown in one winter. */
 export const bestFlown = ({ winters }: Box): number => winters.reduce((best, { flown }) => Math.max(best, flown), 0);
+/** The best winter by what counts at the place: what has flown where truffle is flown out, and what was dug anywhere else. */
+export const bestOf = ({ box, bestKg }: Pick<GameState, 'box' | 'bestKg'>): number => (box === null ? bestKg : bestFlown(box));
 const rulesOf = (place: PlaceId): Place['box'] => (PLACES[place] as Place).box;
 const NEW = (year: number): Winter => ({ year, soft: 0, flown: 0, home: 0, lost: 0, beside: 0, flights: 0, money: 0 });
 /** What this winter has brought so far, to be read: nothing at all before its first morning, or without one. */

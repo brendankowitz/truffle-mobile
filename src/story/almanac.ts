@@ -1,4 +1,6 @@
 /** The Almanac fills in through play. The sources, and what could not be checked, are in docs/technical.md. */
+import { PAGES as SOUTH } from './manjimup';
+
 export interface Page { readonly title: string; readonly text: readonly string[]; readonly source?: { readonly name: string; readonly url: string }; readonly disputed?: true; readonly game?: string }
 export const PAGES = {
   soil: { title: 'Sweet ground', text: ['Black truffle wants alkaline soil, best at about pH 7.9. Much of New Zealand is sour, so growers work in lime by the tonne before they plant.', 'Lime can also leave the trees short of iron and other trace elements. Adding small amounts of them generally puts that right.'], source: { name: 'Italian Journal of Mycology, 2017', url: 'https://italianmycology.unibo.it/article/download/6794/6583' }, game: 'Here pH 7.5 to 8.3 is best, and past that a block gives nearly a third less. Lime works in a season and three dressings do. How fast it works in real Gisborne soil we could not confirm.' },
@@ -21,6 +23,7 @@ export const PAGES = {
   ugly: { title: 'The most personality', text: ['A truffle with a nose, two chins and a look of Trevor. We made it up, and the chef with it.'], game: 'Here it was filmed for an evening, and has more friends than you.' },
   /** Nothing in a run brings it: it comes with the first evening on the island. */
   smell: { title: 'Truffle and cabbage', text: ['Dimethyl sulphide gives cooked cabbage its smell. It is also in the scent of black truffle, and in a study dogs and pigs could detect it.'], source: { name: 'University of Bristol, on dimethyl sulphide', url: 'https://www.chm.bris.ac.uk/motm/dimethylsulphide/dmsh.htm' }, game: 'The island is made up. So are its truffles, the rings and flies that speak for the patch next door, and the puffins that know.' },
+  ...SOUTH,
 } as const satisfies Record<string, Page>;
 export type PageId = keyof typeof PAGES;
 export const PAGE_IDS = Object.keys(PAGES) as PageId[];

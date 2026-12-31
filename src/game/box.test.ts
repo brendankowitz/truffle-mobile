@@ -161,7 +161,7 @@ describe('its three events', () => {
     for (const rng of all) { expect(last(rng, ['pigs', 'soft', 'ten'])).toEqual(['labrador', true]); expect(last(rng, ['pigs', 'labrador', 'ten'])).toEqual(['soft', true]); }
     const cabbages = all.filter((rng) => last(rng, ['pigs', 'labrador', 'soft', 'ten'])[0] === 'cabbage'); expect(cabbages.length).toBeGreaterThan(30); expect(cabbages.length).toBeLessThan(70);
     // Where nothing is sure the same roll as ever decides.
-    for (const place of PLACE_IDS) expect(all.filter((rng) => last(rng, ['pigs', 'weeks'], place)[0] === 'cabbage')).toEqual(all.filter((rng) => roll(orchard(0, { rng })) < 0.5));
+    for (const place of PLACE_IDS.filter((one) => PLACES[one].box === null)) expect(all.filter((rng) => last(rng, ['pigs', 'weeks'], place)[0] === 'cabbage')).toEqual(all.filter((rng) => roll(orchard(0, { rng })) < 0.5));
   });
   const answered = (id: 'soft' | 'labrador' | 'ten', choice: number, more: Partial<GameState> = {}): Flying => { const state = orchard(0, more); begin(state, id); apply(state, { type: 'answer', choice }); Object.assign(state, { phase: 'work', event: null }); return state; };
   it('the soft ones are few where the soil is loosened, and more and again where they are only sorted', () => {

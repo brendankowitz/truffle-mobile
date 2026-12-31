@@ -73,7 +73,7 @@ export async function pick(page: Page, card = 0): Promise<void> {
  * Leaves a morning to the dog. One may sit at once, and even dig before anybody has said a word: then there is no leaving it
  * to the dog until that truffle is up. Each look taps once, and no sooner than a tap that is meant.
  */
-async function morning(page: Page): Promise<void> {
+export async function morning(page: Page): Promise<void> {
   const praise = page.getByTestId('praise'), lifting = page.getByTestId('lift'), done = page.getByTestId('done');
   await expect(async () => {
     if (await lifting.count() > 0) await lift(page);
@@ -212,6 +212,6 @@ export async function lead(page: Page, spot: Spot): Promise<void> {
 /** Turns the row of the gates to its last card, one after the other. */
 export async function toIsland(page: Page): Promise<void> {
   await expect(page.getByTestId('start')).toBeEnabled({ timeout: 30_000 }); await page.getByRole('radio', { checked: true }).focus();
-  for (const at of [1, 2, 3]) { await page.keyboard.press('ArrowRight'); await expect(page.getByRole('radio').nth(at)).toHaveAttribute('aria-checked', 'true'); }
+  for (let at = 1, all = await page.getByRole('radio').count(); at < all; at += 1) { await page.keyboard.press('ArrowRight'); await expect(page.getByRole('radio').nth(at)).toHaveAttribute('aria-checked', 'true'); }
   await expect(page.getByTestId('place-cabbage')).toHaveAttribute('aria-checked', 'true');
 }

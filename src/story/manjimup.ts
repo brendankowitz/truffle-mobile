@@ -1,4 +1,4 @@
-/** The words of the fourth orchard, at Manjimup. Nothing in the published game asks for them yet. What stands in braces is filled in by whoever shows it, with money, kilograms and odds already written out. The rules are in “Manjimup, ready to build” in docs/plans/orchards.md. */
+/** The words of the fourth orchard, at Manjimup. What stands in braces is filled in by whoever shows it, with money, kilograms and odds already written out. The rules are in “Manjimup, ready to build” in docs/plans/orchards.md. */
 import { BOX as RULES, FIRE as DANGER, PLACES } from '@game/content';
 import type { Page } from './almanac';
 import type { EventWords } from './events';
@@ -8,7 +8,7 @@ import type { KindWords } from './visits';
 
 const dollars = (sum: number): string => `$${sum.toLocaleString('en')}`, [UNPREPARED, PREPARED] = DANGER.bill, { cash, loan } = PLACES.manjimup;
 
-/** New here. He goes into people.ts on the day that the place opens, as that file is in the published game. */
+/** Met here alone, in one event. So he is not among the people of people.ts, who are everywhere: see speakers.ts. */
 export const STERLING = { name: 'Sterling Vance', job: 'Aurum Ground Holdings' } as const;
 
 export const PLACE: PlaceWords = {
@@ -45,7 +45,7 @@ export const BOX = {
   send: { label: 'Send it', does: '{money}, with the flight and the washing paid', /** The flight costs more than the box brings. */ loses: 'Costs you {money}: the box brings less than it takes to send it' },
   fill: { label: 'Fill it first', does: 'What is in it now will be {kg} kg by next week' },
   /** When it goes by itself: why, and then whether it flew or was sold here. */
-  alone: { last: 'That was the last morning.', labour: 'There is no labour left for another morning.', ended: 'The winter is over.', /** After one of these, where it flew only because the goal lacked no more than it held. */ goal: 'With this box the 100 kg are complete, so it flew, though it would have brought more at home.' },
+  alone: { last: 'That was the last morning.', labour: 'There is no labour left for another morning.', ended: 'The harvest is over.', /** After one of these, where it flew only because the goal lacked no more than it held. */ goal: 'With this box the 100 kg are complete, so it flew, though it would have brought more at home.' },
   sent: 'The box is on its way. {kg} kg have flown.', sold: 'It was not worth a flight. At home they pay half of what the other buyers abroad do: {money}, with the washing paid. That does not count towards the 100 kg.', waited: 'A week in the box: {before} kg have become {after} kg.',
   goal: '{kg} of 100 kg flown',
 } as const;

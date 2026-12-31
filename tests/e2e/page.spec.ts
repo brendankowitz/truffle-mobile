@@ -38,7 +38,7 @@ test('turns to the next card also when a key comes before the page has said of i
 });
 test('goes one card on for each key, however quickly they come', async ({ page }) => {
   await page.goto('./'); await expect(page.getByTestId('start')).toBeVisible({ timeout: 60_000 }); await page.getByTestId('place-gisborne').focus();
-  for (let i = 0; i < 3; i += 1) await page.keyboard.press('ArrowRight', { delay: 20 });
+  for (let left = await page.getByRole('radio').count() - 1; left > 0; left -= 1) await page.keyboard.press('ArrowRight', { delay: 20 });
   await expect(page.getByTestId('place-cabbage')).toBeFocused(); await expect(page.getByTestId('place-cabbage')).toHaveAttribute('aria-checked', 'true');
 });
 test('shows the card that the button speaks of after another window has saved', async ({ page, context }) => {

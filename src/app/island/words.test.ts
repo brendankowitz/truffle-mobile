@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { BLOCKS } from '@game/content';
 import { basketsOf, dig, goOn, isDone, ISLAND, lift, newEvening, seen, type Evening, type Hole, type Seen } from '@game/island';
 import { FERRIS, LEFT, LINES } from '../../story/island';
-import { fill } from '../words';
+import { filled } from '../words';
 import { endOf, heard, patchOf, placeOf, rulesOn, toldOf } from './words';
 
 const NONE: Seen = { holes: [], rings: [9], flies: [9, 3], puffins: null, left: 3, lifting: null, over: false };
@@ -43,4 +43,4 @@ it('ends in pieces only where both have as many', () => {
   }
   expect(seenEnds.size).toBe(4); expect(ISLAND.fields).toBe(3);
 });
-it('puts numbers into a line, and leaves alone what it does not know', () => { expect(fill('Field {field} of 3, {name}', { field: 2 })).toBe('Field 2 of 3, {name}'); });
+it('puts numbers into a line, and leaves alone what it does not know', () => { expect(filled('Field {field} of 3, {name}', { field: 2 })).toBe('Field 2 of 3, {name}'); });

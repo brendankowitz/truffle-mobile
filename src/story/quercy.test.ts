@@ -1,0 +1,72 @@
+// @vitest-environment node
+/** What is said of Quercy keeps to what was agreed for it, and is not in the published game yet. Its rules are not built, so the numbers here are those of “The numbers to build” in docs/plans/orchards.md. */
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { expect, it } from 'vitest';
+import { PEOPLE } from './people';
+import * as WORDS from './quercy';
+
+const linesOf = (of: unknown): readonly string[] => (typeof of === 'string' ? [of] : typeof of === 'object' && of !== null ? Object.values(of).flatMap(linesOf) : []);
+const ALL = linesOf(WORDS), { MARKET, KNEW, AFTER, STREET, OFFER, EVENTS, PROPS, PLACE } = WORDS;
+
+it('leaves nothing empty, and room only for what can be filled in', () => {
+  expect(ALL.length).toBeGreaterThan(150);
+  for (const text of ALL) { expect(text.trim()).toBe(text); expect(text).not.toBe(''); expect(text.replace(/\{(?:price|rope|money|kg|day|days|count|street|outlook|odds|blocks|saved|year|place)\}/g, '')).not.toMatch(/[{}]/); }
+});
+it('has nothing of what was agreed to leave out', () => {
+  // None of the registered names, no oil, no accent written out, nobody who drinks, and no cheat.
+  expect(ALL.join('\n')).not.toMatch(/truffe noire|black truffle of|du lot\b|de lalbenque|truffle oil|\bzis\b|\bzee\b|sacr[eé]|mon dieu|ooh la|monsieur|madame|\bwine\b|drunk|cheat|crook|\bsly\b|moustache|beret/i);
+  // The real market is named only where a true thing is said of it, and never as the place of the game.
+  const real = [WORDS.WHISTLE.truth, EVENTS.omelette.truth, ...linesOf(WORDS.PAGES)]; expect(ALL.filter((text) => text.includes('Lalbenque') && !real.includes(text))).toEqual([]);
+});
+it('says the state of the street in words, and each offer as what it is', () => {
+  for (const [key, { name, today }] of Object.entries(STREET)) { expect(name.toLowerCase()).toBe(`${key} baskets`); expect(today).toBe(`${name} today.`); }
+  expect(new Set(Object.values(STREET).map(({ more }) => more)).size).toBe(3);
+  expect(OFFER.low.said).toContain('not much'); expect(OFFER.high.said).toContain('a good deal'); for (const { said } of Object.values(OFFER)) expect(said).toContain('{price} a kilogram');
+});
+it('does not let on before the choice what the rope will bring', () => {
+  for (const text of [...linesOf(STREET), ...linesOf(OFFER), ...linesOf([MARKET.first, MARKET.day, MARKET.holds, MARKET.small, MARKET.empty, MARKET.nod, MARKET.wait])]) expect(text).not.toContain('{rope}');
+  for (const text of Object.values(MARKET.rope)) { expect(text).toContain('{rope} a kilogram'); expect(text).toContain('{price}'); }
+});
+it('says in one line what well sold is, and the same number of baskets everywhere', () => {
+  const one = 'A basket is well sold if you took the better of the two prices.'; expect(MARKET.first).toContain(one); expect(PLACE.opening.join(' ')).toContain(one); expect(one.length).toBeLessThan(80);
+  expect(MARKET.goal).toContain('of 12 baskets'); for (const text of [PLACE.opening[2], MARKET.small, MARKET.over, MARKET.owes, MARKET.done, PLACE.endings.won.said, PLACE.endings.won.told, PLACE.endings.short.told, PLACE.endings.short.clear?.told, ...Object.values(KNEW.market.short), KNEW.market.met]) expect(text).toMatch(/twelve|twelfth/i);
+  for (const text of [MARKET.first, MARKET.small, MARKET.light]) expect(text).toContain('1 kg');
+});
+it('has a line of its own for one of a thing', () => {
+  const counted = [AFTER.days, AFTER.well, KNEW.market.days, KNEW.market.waits, KNEW.market.rope, KNEW.market.high, KNEW.market.short];
+  for (const { one, more } of counted) { expect(one).toMatch(/\b(?:one|once)\b/i); expect(one).not.toContain('{count}'); expect(one).not.toMatch(/\b(?:days|baskets short|times)\b/); expect(more).toContain('{count}'); }
+  // Nothing else is counted, but for the goal, which is always out of twelve, and what is only said of more than twelve.
+  const own = counted.map(({ more }) => more); expect(ALL.filter((text) => text.includes('{count}') && !own.includes(text as never))).toEqual([MARKET.goal, MARKET.over]);
+});
+it('keeps buttons short enough for a phone, and says below them what they do', () => {
+  for (const { label, does } of [MARKET.nod, MARKET.wait]) { expect(label.length).toBeLessThanOrEqual(18); expect(does.length).toBeLessThanOrEqual(60); }
+  for (const label of [MARKET.watch, PROPS.label, WORDS.EVENING.button, WORDS.WHISTLE.button, ...Object.values(EVENTS).flatMap(({ choices }) => choices.map((choice) => choice.label))]) expect(label.length).toBeLessThanOrEqual(24);
+  for (const does of [PROPS.does, ...Object.values(EVENTS).flatMap(({ choices }) => choices.map((choice) => choice.does))]) { expect(does.length).toBeLessThanOrEqual(150); expect(does).not.toMatch(/\.$/); }
+});
+it('says first on the evening of the gale that nobody was hurt, and nothing in jest', () => {
+  const { said, ...rest } = WORDS.EVENING; expect(said).toMatch(/^“Nobody was out in it, and everybody is well,/);
+  expect(linesOf(rest).join(' ')).not.toMatch(/[“”!?]|should|could have|if only|ferris|trevor/i); expect(WORDS.TALE).toContain('Everybody is well.');
+});
+it('gives the same odds, blocks and costs everywhere', () => {
+  expect(Object.values(WORDS.WIND).map(({ odds }) => odds)).toEqual(['1 in 50', '1 in 8', '2 in 5']); expect(KNEW.gale.luck).toContain('One in fifty');
+  for (const text of Object.values(KNEW.gale.few)) expect(text).toContain('$2,000 and not $9,000');
+  expect(PROPS.does).toMatch(/^1 labour and \$800\. .* 3 blocks and not 13, .* \$2,000 and not \$9,000$/);
+});
+it('says what the offer for a winter takes away', () => {
+  const [take] = EVENTS.winter.choices; expect(take?.does).toMatch(/^The money is sure: 90%/); expect(take?.does).toMatch(/not asked on market days/); expect(take?.does).toMatch(/well sold only if the rope brings less/);
+});
+it('gives each event two choices, an outcome for each, and somebody who is there to say it', () => {
+  for (const { who, choices, outcomes, told, truth } of Object.values(EVENTS)) {
+    expect([...Object.keys(PEOPLE), 'sterling']).toContain(who); expect([choices.length, Object.keys(outcomes).length]).toEqual([2, 2]); expect(told[0]).toMatch(/^“.*”$/); expect(truth).toMatch(/made up|is ours/);
+  }
+  for (const who of [WORDS.WHISTLE.who, WORDS.EVENING.who, ...WORDS.REGULARS.map((one) => one.who)]) expect(Object.keys(PEOPLE)).toContain(who); expect(WORDS.WHISTLE.truth).toContain('made up');
+});
+it('gives a source for every fact, and says what is ours wherever the game leaves it', () => {
+  for (const { source, game } of Object.values(WORDS.PAGES)) { expect(source?.url).toMatch(/^https:/); expect(game).toMatch(/\bours\b|our choice|^Here/); }
+  for (const { source } of Object.values(WORDS.ANIMALS)) expect(source.url).toMatch(/^https:/);
+});
+it('is asked for by nothing in the game yet', () => {
+  const files = (readdirSync('src', { recursive: true }) as string[]).map((name) => name.replaceAll('\\', '/')).filter((name) => /\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name) && name !== 'story/quercy.ts');
+  expect(files.length).toBeGreaterThan(60); expect(files.filter((name) => /story\/quercy|\.\/quercy['"]|saint-patient/i.test(readFileSync(join('src', name), 'utf8')))).toEqual([]);
+});

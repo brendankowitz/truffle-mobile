@@ -8,7 +8,7 @@ import { CARD, MAGS, MAGS_FROM } from '../../story/away';
 import { ALL, ARRIVAL, BIRD, BUTTONS, CHOOSE, ENDS, FERRIS, FIELDS, GOAL, LOOKS, MISSING, STILL, TOP } from '../../story/island';
 import type { Camera } from '../camera';
 import type { Game } from '../Game';
-import { fill, sitterWords } from '../words';
+import { filled, sitterWords } from '../words';
 import { Animal } from '../components/Animal';
 import { Lift } from '../components/Lift';
 import { Face, Says, Sheet, Unsaved } from '../components/Parts';
@@ -20,8 +20,8 @@ import { endOf, heard, patchOf, rulesOn, toldOf } from './words';
 import './island.css';
 
 interface Props { readonly game: Game; readonly on: Evening }
-const fieldName = (field: number): string => fill(TOP.field, { field: field + 1 });
-const still = ({ one, more }: { readonly one: string; readonly more: string }, n: number): string => (n === 1 ? one : fill(more, { count: n }));
+const fieldName = (field: number): string => filled(TOP.field, { field: field + 1 });
+const still = ({ one, more }: { readonly one: string; readonly more: string }, n: number): string => (n === 1 ? one : filled(more, { count: n }));
 const Missing = ({ on }: { readonly on: Evening }): ReactElement | null => (on.arrival === 'missing' ? <p role="alert"><b>{MISSING.said}</b> {MISSING.todo}</p> : null);
 
 export function View({ game, on }: Props): ReactElement { return on.step === 'arrival' ? <Arrival game={game} on={on} /> : on.camera !== null ? <Snap game={game} on={on} camera={on.camera} /> : on.step === 'end' ? <End game={game} on={on} /> : <Field game={game} on={on} />; }
@@ -31,7 +31,7 @@ function Arrival({ game, on }: Props): ReactElement {
   return (
     <Sheet title={CARD.name} kicker={CARD.label} name="isle" solid>
       {ARRIVAL.slice(0, -1).map((line) => <p key={line}>{line}</p>)}
-      <div className="keeper"><span className="animal" aria-hidden="true"><Animal who={who} still={game.calm} aside /></span><p>{fill(ARRIVAL.at(-1) ?? '', { name })}</p></div>
+      <div className="keeper"><span className="animal" aria-hidden="true"><Animal who={who} still={game.calm} aside /></span><p>{filled(ARRIVAL.at(-1) ?? '', { name })}</p></div>
       {evening === null && <Says who="ferris" line={FERRIS.start} still={game.calm} />}
       <Missing on={on} /><Unsaved saves={game.saves} />
       <button type="button" className="go whole" data-testid="arrive" aria-disabled={on.arrival === 'coming' || undefined} onClick={() => { void on.lookAround(); }}>{evening === null ? BUTTONS.arrive : <>{BUTTONS.resume}<small>{fieldName(fieldOf(evening))}</small></>}</button>
@@ -131,10 +131,10 @@ function End({ game, on }: Props): ReactElement | null {
   return (
     <Sheet title={title} kicker={CARD.name} name="isle" solid>
       <Baskets you={you} ferris={ferris} line="" still={game.calm} />
-      <Says who="ferris" line={said} still={game.calm} /><p>{fill(told, { name: on.lent.name })}</p>
+      <Says who="ferris" line={said} still={game.calm} /><p>{filled(told, { name: on.lent.name })}</p>
       {you === ISLAND.fields * ISLAND.truffles && <p><b>{ALL}</b></p>}
       {island.evenings === 1 && <div className="goal"><p><b>{MAGS_FROM}</b></p>{MAGS.map((line) => <p key={line}>{line}</p>)}</div>}
-      <p><b>{fill(CARD.best, { best: island.best })}</b></p>
+      <p><b>{filled(CARD.best, { best: island.best })}</b></p>
       {on.bird && <><p>{BIRD.there}</p><button type="button" className="go dim whole" data-testid="aim" onClick={() => { on.aim(); }}>{BIRD.take}<small>{BIRD.once}</small></button></>}
       <Missing on={on} /><Unsaved saves={game.saves} />
       <button type="button" className="go whole" data-testid="leave" onClick={() => { on.leave(); }}>{BUTTONS.leave}</button>

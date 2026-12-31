@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
-import { PLACE_IDS, PLACES as ORCHARDS, type PlaceId } from '@game/content';
+import { PLACE_IDS } from '@game/content';
 import { isOpen, newProfile } from '@progress/profile';
 import { Keeper, type Release } from './release';
 
@@ -349,13 +349,8 @@ describe('the pictures of a place that is not open from the first', () => {
     await keeper(shelf, two, net('two')).fill();
     expect(kept(shelf)).toContain(HILL);
   });
-  it('are listed apart by the build for every place that is locked at first, or not in the game yet', () => {
+  it('are listed apart by the build for every place that is locked at first', () => {
     const listed = /LATER: readonly string\[\] = \[([^\]]*)\]/.exec(readFileSync('vite.config.ts', 'utf8'))?.[1];
-    expect(listed).toBe((Object.keys(ORCHARDS) as PlaceId[]).filter((place) => !PLACE_IDS.includes(place) || !isOpen(newProfile(), place)).map((place) => `'${place}'`).join(', '));
+    expect(listed).toBe(PLACE_IDS.filter((place) => !isOpen(newProfile(), place)).map((place) => `'${place}'`).join(', '));
   });
-});
-
-it('has a switch for trying out places that are closed, which finds the list it opens and does nothing by itself', () => {
-  expect(readFileSync('src/game/content.ts', 'utf8').match(/PLACE_IDS: readonly PlaceId\[\] = \[[^\]]*\]/g)).toHaveLength(1);
-  expect(readFileSync('vite.config.ts', 'utf8')).toContain("if (process.env['ORCHARDS'] !== 'all'");
 });
