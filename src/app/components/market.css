@@ -10,7 +10,8 @@
 .sheet .prices dt { color: var(--ink); font-weight: 400; font-size: calc(14px * var(--k)); }
 .sheet .prices dd { margin: 0; text-align: left; white-space: normal; font-weight: 400; }
 .prices b { font-weight: 800; font-size: calc(21px * var(--k)); }
-.prices small { white-space: nowrap; font-size: calc(13px * var(--k)); }
+.prices .each { white-space: pre; }
+.prices small { font-size: calc(13px * var(--k)); }
 .prices :is(.mark, .mine) { display: block; }
 .prices .mark { color: var(--deep); font-weight: 800; }
 /* The rope is down at once. Only the picture comes in, and for nobody who wants no movement. */
@@ -26,3 +27,5 @@
   .sheet.day .street { grid-column: 1; grid-row: 3 / span 3; aspect-ratio: 7 / 4; }
   .day .foot { flex-direction: row; } .tw .day .foot button { flex: 1; }
 }
+/* The day and the count on one line. */
+@media (max-width: 340px) { .tw .day .kicker { font-size: 14.5px; } }
