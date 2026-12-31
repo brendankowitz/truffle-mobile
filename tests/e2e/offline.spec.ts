@@ -7,7 +7,7 @@ import { expect, test as base, type Page } from '@playwright/test';
 import { LIVING, PLACE_IDS, PLACES, type Kind } from '@game/content';
 import { newGame } from '@game/newGame';
 import type { GameState } from '@game/state';
-import { newProfile, openRun, withRun } from '@progress/profile';
+import { newProfile, openRun, withRun, type Profile } from '@progress/profile';
 import { awake, tap, toIsland } from './playing';
 import { kept as saved } from './saves';
 import { PAINTED, painted, reach } from './southern';
@@ -386,4 +386,15 @@ test('without a net and without its pictures the second orchard says so, and Gis
   const again = await context.newPage(); await inBay(again); await again.goto(site.url);
   await expect(again.getByTestId('again')).toBeVisible({ timeout: 60_000 }); await expect(again.getByTestId('again')).toContainText('The pictures of this place did not come');
   await again.locator('[data-testid=place-gisborne]').tap(); await expect(again.getByTestId('start')).toBeEnabled({ timeout: 30_000 });
+});
+test('a test game is fetched by nobody else, goes on without a net, and leaves the real save alone while a new version comes', async ({ page, site, context }) => {
+  const REAL = 'trufflewick.profile.1', of = (one: Page): Promise<string | null> => one.evaluate((key) => localStorage.getItem(key), REAL), lies = (one: Page): Promise<boolean> => one.evaluate(async () => { for (const name of await caches.keys()) if (name.startsWith('trufflewick-places ')) return (await (await caches.open(name)).keys()).some(({ url }) => url.includes('/assets/trial-')); return false; });
+  await page.goto(site.url); await title(page); await kept(page); await tap(page, 'start'); await tap(page, 'letter'); const real = await of(page); expect(real).not.toBeNull();
+  expect(site.asked.filter((name) => name.includes('trial-'))).toEqual([]);
+  await page.goto(`${site.url}?test=plenty&year=4`); await expect(page.locator('main')).toHaveAttribute('data-phase', 'work', { timeout: 60_000 }); await expect.poll(() => lies(page), { timeout: 60_000 }).toBe(true); await expect.poll(() => pictures(page), { timeout: 60_000 }).toBeGreaterThanOrEqual(listed('plenty') + listed('trial')); expect(await of(page)).toBe(real);
+  // A new version comes, and is taken from within the test game.
+  site.release = 'second'; await page.reload(); await title(page); await takeOver(page, 'second'); await title(page); expect(new URL(page.url()).searchParams.has('test')).toBe(true); await expect(page.locator('#trial')).toBeVisible(); await expect(page.getByTestId('continue')).toBeVisible(); expect(await of(page)).toBe(real);
+  await page.close(); site.down = true;
+  const again = await context.newPage(); await again.goto(`${site.url}?test=bay&year=6&season=autumn`); await expect(again.locator('main')).toHaveAttribute('data-phase', 'work', { timeout: 60_000 }); expect(await of(again)).toBe(real);
+  await again.goto(site.url); await title(again); await expect(again.locator('#trial')).toHaveCount(0); await tap(again, 'continue'); await expect(again.locator('main')).toHaveAttribute('data-phase', 'work'); expect(openRun(JSON.parse(await of(again) ?? '') as Profile)?.seed).toBe(openRun(JSON.parse(real ?? '') as Profile)?.seed);
 });

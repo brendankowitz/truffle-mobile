@@ -38,9 +38,9 @@ export function Places({ game }: { readonly game: Game }): ReactElement {
   const settle = (): void => {
     const row = strip.current, one = boxOf(now.current), scene = one?.querySelector<HTMLElement>('.scene');
     if (row === null || one === null || scene === null || scene === undefined) return;
-    const { left, top } = row.getBoundingClientRect(), hole = gap.current?.style;
+    const { left, top } = row.getBoundingClientRect(), above = row.closest('main')?.getBoundingClientRect().top ?? 0, hole = gap.current?.style;
     if (hole !== undefined) { hole.left = `${row.offsetLeft + (row.clientWidth - one.offsetWidth) / 2}px`; hole.top = `${row.offsetTop + one.offsetTop}px`; hole.width = `${one.offsetWidth}px`; hole.height = `${one.offsetHeight}px`; }
-    game.frame({ x: left + (row.clientWidth - one.offsetWidth) / 2 + one.clientLeft, y: top + one.offsetTop + one.clientTop, w: scene.clientWidth, h: scene.clientHeight }); game.swipe(false);
+    game.frame({ x: left + (row.clientWidth - one.offsetWidth) / 2 + one.clientLeft, y: top - above + one.offsetTop + one.clientTop, w: scene.clientWidth, h: scene.clientHeight }); game.swipe(false);
   };
   /** At a card at once, wherever the row stands. */
   const arrive = (place: Stop): void => { going.current = null; if (place !== now.current) { game.swipe(true); game.turnTo(place); now.current = place; } if (strip.current !== null) strip.current.scrollLeft = spot(place); settle(); };

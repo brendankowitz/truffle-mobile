@@ -98,3 +98,9 @@ it('claims nothing of a newest version in the app, where the same files start ag
   expect(screen.getByRole('alert')).toHaveTextContent('Your save is from a newer version. Update the app and open the game again.');
   expect(screen.queryByRole('button', { name: 'Clear the save' })).toBeNull();
 });
+
+it('looks at the save that it is given, and not at the real one', () => {
+  triedAfresh(); localStorage.setItem(KEY, JSON.stringify({ ...newProfile(), version: 999 }));
+  render(<Boundary broke={broke} clear={clear} store={{ read: () => JSON.stringify(newProfile()), write: () => true }}><Child breaks /></Boundary>);
+  expect(screen.getByRole('alert')).not.toHaveTextContent('newer version'); expect(screen.getByRole('button', { name: /^Clear/ })).toBeVisible();
+});
