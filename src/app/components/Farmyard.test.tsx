@@ -1,11 +1,12 @@
 import '@testing-library/jest-dom/vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { FARM, type PlaceId } from '@game/content';
+import { FARM, lastSeasonOf, type PlaceId } from '@game/content';
 import { quietGame as newGame } from '@game/quiet.testkit';
 import type { GameState } from '@game/state';
 import { apply } from '@game/step';
 import { FRAME_WORDS } from '../../story/farm';
+import { STAND } from '../../story/kitchen';
 import { App } from '../App';
 import { StageStub, store, stubMedia } from '../drive.testkit';
 import { Game } from '../Game';
@@ -126,4 +127,13 @@ it.each([[14, 'sell-now', 112, 0], [14, 'keep-jars', 0, 14], [40, 'sell-now', 20
   const { run } = await at(6, (state) => { hives(state); state.farm.jars = jars; }), { cash } = run(); tap('asks');
   expect(screen.getByTestId(by)).toHaveTextContent([now > 0 ? `$${now} now` : '', left > 0 ? `$${left * 5} to $${left * 12} in winter` : ''].filter((one) => one !== '').join(', '));
   tap(by); expect(run().cash).toBe(cash + now); expect(run().farm.jars).toBe(left);
+});
+it('names the kitchen where there is one, and nowhere else', async () => {
+  const empty = async (place: PlaceId): Promise<string> => { const { game } = await at(8, (run) => { Object.assign(run.wild, { photos: {} }); }, place); act(() => { game.openFarm('all'); }); const says = screen.getByTestId('goods').textContent; cleanup(); return says; };
+  for (const place of ['gisborne', 'plenty', 'canterbury'] as const) expect(await empty(place)).toBe(STAND.empty); expect(await empty('manjimup')).toBe('The shelf is empty. It sells honey, and postcards of the animals you photograph.');
+});
+it('says of ten jars for the kitchen only where it hangs on the answer, and a winter with a kitchen comes', async () => {
+  for (const [jars, season, place, says] of [[9, 6, 'gisborne', false], [10, 6, 'gisborne', true], [34, 6, 'gisborne', true], [35, 6, 'gisborne', false], [14, 6, 'manjimup', false], [14, lastSeasonOf('gisborne') - 1, 'gisborne', false]] as const) {
+    const { game } = await at(season, (run) => { hives(run); run.farm.jars = jars; run.farm.minded = false; }, place); act(() => { game.openFarm('shelf'); }); expect(screen.getByTestId('keep-jars')).toBeVisible(); expect(screen.queryByText(STAND.keep) !== null, `${jars} ${season} ${place}`).toBe(says); cleanup();
+  }
 });

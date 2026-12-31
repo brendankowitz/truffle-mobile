@@ -63,6 +63,7 @@ people.py sterling
 things.py truffle:extra truffle:good truffle:nicked truffle:pieces app
 things.py icon:lime icon:plant icon:soil icon:roots icon:tend icon:traps icon:fence icon:water icon:work icon:tour icon:clear icon:dog icon:basket icon:bank icon:book
 things.py icon:send icon:fill icon:mow icon:forest-quiet icon:forest-dry icon:forest-windy
+things.py kitchen:butter kitchen:honey kitchen:cheese
 things.py hunt:hazel hunt:oak ground sky:spring sky:summer sky:autumn sky:winter roots:0 roots:1 roots:2
 companions.py mudge-kennel biscotti-kennel
 companions.py mudge-sit mudge-dig

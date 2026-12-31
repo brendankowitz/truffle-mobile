@@ -1,6 +1,7 @@
 /** The farm stand, and what stands on the two places beside the orchard. */
 import { Container, Graphics, Sprite } from 'pixi.js';
 import { FARM, seasonOf } from '@game/content';
+import { hasGoods } from '@game/farm';
 import type { GameState } from '@game/state';
 import type { Art } from './art';
 import { sheepAt } from './flock';
@@ -29,7 +30,7 @@ export class Beside {
   draw(state: GameState, { shown, faint, still, time }: { readonly shown: boolean; /** While somebody looks at the blocks themselves, some of which lie behind it. */ readonly faint: boolean; readonly still: boolean; readonly time: number }): void {
     this.view.visible = shown; this.view.alpha = faint ? 0.35 : 1;
     if (!shown) return;
-    const { places, jars } = state.farm, goods = jars > 0 || Object.keys(state.wild.photos).length > 0;
+    const { places } = state.farm, goods = hasGoods(state);
     this.#spots.forEach(({ thing, pegs, sheep, bees }, i) => {
       const what = i === 0 ? null : places[i - 1]?.what ?? null, along = what === 'sheep' ? TROUGH : 0;
       pegs.visible = i > 0 && what === null && state.season >= FARM.from; thing.visible = i === 0 || what !== null;

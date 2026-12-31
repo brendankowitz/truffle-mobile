@@ -178,11 +178,11 @@ const SCALES: readonly (readonly [string, Partial<Crop>, string, string])[] = [
   ['nothing at all', {}, '0 kg', 'There is next to nothing on the scales. A kilo'],
   ['only the wrong truffle', { rival: 0.2 }, '0 kg', 'None of it is black truffle, and only that counts. A kilo'],
   ['a few grams', { black: 0.01 }, 'Under 50 g', 'It is not much. It is not nothing, either. A kilo'],
-  ['a few grams more', { black: 0.03, over: 0.01, rival: 0.2 }, 'Under 50 g', 'It is not much. It is not nothing, either. A kilo'],
+  ['a few grams more', { black: 0.03, small: 0, over: 0.01, rival: 0.2 }, 'Under 50 g', 'It is not much. It is not nothing, either. A kilo'],
   ['enough to weigh', { black: 0.05 }, '0.1 kg', 'It is not much. It is not nothing, either. A kilo'],
 ];
 it.each(SCALES)('says only what is true of %s', async (_, lies, title, line) => {
-  const run = reach((s) => laden(s) && s.season > 26), crop: Crop = { black: 0, over: 0, unripe: 0, rival: 0, quality: 1, way: 'hire', ...lies };
+  const run = reach((s) => laden(s) && s.season > 26), crop: Crop = { black: 0, small: 0, over: 0, unripe: 0, rival: 0, quality: 1, way: 'hire', ...lies };
   Object.assign(run, { signed: 0, crop }); Object.assign(run.years.at(-1) ?? {}, { kg: crop.black + crop.over });
   await weigh(run);
   const sheet = screen.getByRole('dialog', { name: 'Market' });
@@ -203,7 +203,7 @@ it('goes by the black truffle when it says that a winter was not much', async ()
 });
 it('does not call it a winter that reaches the goal when it only does with the wrong truffle', async () => {
   const run = reach((s) => laden(s) && s.season > 26);
-  Object.assign(run, { bestKg: 19, crop: { ...run.crop, black: 21, over: 0, rival: 0 } });
+  Object.assign(run, { bestKg: 19, crop: { ...run.crop, black: 21, small: 0, over: 0, rival: 0 } });
   Object.assign(run.years.at(-1) ?? {}, { kg: 19 });
   await weigh(run);
   const sheet = screen.getByRole('dialog', { name: 'Market' });
@@ -232,7 +232,7 @@ it('adds the money rows up to what the sale books', async () => {
 });
 it('leaves out the freight row when there is no crop to weigh', async () => {
   const run = reach((s) => laden(s) && s.season > 26);
-  Object.assign(run, { signed: 0, crop: { ...run.crop, black: 0, over: 0, unripe: 0, rival: 0 } });
+  Object.assign(run, { signed: 0, crop: { ...run.crop, black: 0, small: 0, over: 0, unripe: 0, rival: 0 } });
   await weigh(run);
   expect(screen.getByRole('dialog', { name: 'Market' }).querySelector('tr')).not.toBeNull();
   expect(screen.queryByRole('rowheader', { name: 'Washing, grading, freight' })).toBeNull();
@@ -452,7 +452,7 @@ it.each(CLOSES)('takes no second tap when it closes: %s', async (_, open, close)
 });
 it('names the rows that the title does not count', async () => {
   const run = reach((s) => laden(s) && s.season > 26);
-  Object.assign(run, { signed: 0, crop: { black: 0.4, over: 0, unripe: 0.2, rival: 0.2, quality: 1, way: 'hire' } satisfies Crop });
+  Object.assign(run, { signed: 0, crop: { black: 0.4, small: 0, over: 0, unripe: 0.2, rival: 0.2, quality: 1, way: 'hire' } satisfies Crop });
   await weigh(run);
   const sheet = screen.getByRole('dialog', { name: 'Market' });
   for (const name of ['Unripe, not counted above', 'The wrong truffle, not counted above']) expect(within(sheet).getByRole('rowheader', { name })).toBeInTheDocument();

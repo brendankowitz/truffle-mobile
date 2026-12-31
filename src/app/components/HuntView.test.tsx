@@ -178,6 +178,6 @@ it.each(['skip', 'home', 'done'])('has no truffle to lift in a block with nothin
     expect(screen.getByRole('dialog', { name: 'The basket' })).toHaveTextContent(/^The morning is over/);
     tap(id);
   } else { tap(id); wait(); tap(id); }
-  expect(game.state).toMatchObject({ phase: 'work', crop: { black: 0, over: 0, unripe: 0, rival: 0 } });
+  expect(game.state).toMatchObject({ phase: 'work', crop: { black: 0, small: 0, over: 0, unripe: 0, rival: 0 } });
   expect(game.state?.blocks[start]?.last?.kg).toBe(0);
 });

@@ -23,7 +23,7 @@ export const CARD_WORDS: Readonly<Record<CardId, CardWords>> = {
   spores: { title: 'Mags’s jam jar', line: 'The label says SPORES, NOT JAM. The jar has been licked.', does: 'Every block’s mating balance moves towards even' },
   school: { title: 'The school visit', line: 'Thirty children and one question: “When does it do something?”', does: 'Reputation up. One less labour next season' },
   paper: { title: 'Page seven', line: 'LOCAL ORCHARD STILL THERE, says the Herald.', does: 'Tours pay $100 more for a year' },
-  butter: { title: 'Truffle butter', line: 'The broken ones, some salt, and a borrowed churn.', does: 'Cash from the kitchen, more with a good name' },
+  butter: { title: 'A stall in town', line: 'Soup, bread and a folding table.', does: 'Cash from the stall, more with a good name' },
   chef: { title: 'A chef at the gate', line: 'She smells the soil, nods, and leaves a card.', does: 'Restaurants pay 10% more until winter is out' },
   holiday: { title: 'Ms Okafor’s memo', line: '“An error in your favour. It will not happen again.”', does: 'No interest next season' },
   grant: { title: 'The Long Furrow Fund', line: 'Forty-one pages, and a box for your hopes.', does: '$1,500 now. Two less labour next season' },

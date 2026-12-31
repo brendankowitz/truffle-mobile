@@ -1,11 +1,13 @@
 /** The cards of the small farm: the stand and the two places, and what each season asks of them. */
 import { useRef, useState, type PointerEvent, type ReactElement } from 'react';
-import { FARM, PLACES, THINGS, type Thing } from '@game/content';
-import { asksOf, backAt, canBox, costOf, isGrown, isSettled, mostKept, priceAt, shelfPlan, tires, toGraze, winterWorth, type Ask } from '@game/farm';
+import { FARM, KITCHEN, PLACES, THINGS, type Thing } from '@game/content';
+import { asksOf, backAt, canBox, costOf, hasGoods, isGrown, isSettled, mostKept, priceAt, shelfPlan, tires, toGraze, winterWorth, type Ask } from '@game/farm';
+import { mayCook } from '@game/kitchen';
 import type { GameState } from '@game/state';
 import { nameOf } from '@render/layout';
 import { thingOf } from '@render/urls';
 import { ASKS, FRAME_WORDS, NUMBERS, SHORT_GRASS, THING_WORDS } from '../../story/farm';
+import { GOODS, STAND } from '../../story/kitchen';
 import type { Game } from '../Game';
 import { count, dollars } from '../words';
 import { Naming } from './Naming';
@@ -16,7 +18,7 @@ import { WishSheet } from './Wishes';
 interface Props { readonly game: Game; readonly state: GameState }
 /** A thing as it stands on the land, but the sheep instead of their trough. */
 const thing = (state: GameState, what: Thing): ReactElement => <Picture name={what === 'sheep' ? 'farm-sheep-stand-right' : thingOf(state, what)} />;
-export const stand = ({ farm, wild }: GameState): ReactElement => <Picture name={farm.jars > 0 || Object.keys(wild.photos).length > 0 ? 'farm-stand-goods' : 'farm-stand-empty'} />;
+export const stand = (state: GameState): ReactElement => <Picture name={hasGoods(state) ? 'farm-stand-goods' : 'farm-stand-empty'} />;
 export const asking = (state: GameState, ask: Ask): ReactElement => (ask === 'shelf' ? stand(state) : thing(state, ask === 'graze' ? 'sheep' : 'hives'));
 /** Two pegs and a string, as on the land. */
 const Pegs = (): ReactElement => <svg viewBox="0 0 46 46" className="pegs" aria-hidden="true"><path d="M8 30Q24 27 38 15" fill="none" stroke="#231b18" strokeWidth="1.6" /><path d="M5.5 24h5v14h-5zM35.5 9h5v14h-5z" fill="#b98a5a" stroke="#231b18" strokeWidth="1.6" strokeLinejoin="round" /></svg>;
@@ -56,10 +58,10 @@ function standing(state: GameState, what: Thing): string {
   return isGrown(state) ? 'Tall enough to help' : `Tall enough in ${count(FARM.grown - (state.season - (there?.since ?? state.season)), 'season')}`;
 }
 function All({ game, state }: Props): ReactElement {
-  const { places, jars } = state.farm, pictures = Object.keys(state.wild.photos).length, early = state.season < FARM.from, goods = [jars > 0 ? count(jars, 'jar of honey', 'jars of honey') : '', pictures > 0 ? 'postcards of your pictures' : ''].filter((one) => one !== '');
+  const { places, jars, batch } = state.farm, pictures = Object.keys(state.wild.photos).length, early = state.season < FARM.from, goods = [jars > 0 ? count(jars, 'jar of honey', 'jars of honey') : '', pictures > 0 ? 'postcards of your pictures' : ''].filter((one) => one !== '');
   return (
     <Sheet title="The farm stand" kicker="Beside the orchard" name="yard">
-      <p data-testid="goods">{goods.length === 0 ? 'The shelf is empty. It sells honey, and postcards of the animals you photograph.' : `On the shelf: ${goods.join(' and ')}.`}</p>
+      <p data-testid="goods">{goods.length > 0 && `On the shelf: ${goods.join(' and ')}. `}{batch !== null ? GOODS[batch.what].waits : goods.length > 0 ? '' : state.box === null ? STAND.empty : 'The shelf is empty. It sells honey, and postcards of the animals you photograph.'}</p>
       <p className="aside">{early ? 'There is room beside it for two things. They can come from the spring of year 1 on.' : 'There is room beside it for two things out of three. Nothing here is needed to win.'}</p>
       <div className="tiles">{asksOf(state).map((ask) => <button key={ask} type="button" className="tile wide sure" data-testid={`ask-${ask}`} onClick={() => { game.openFarm(ask); }}>{asking(state, ask)}<span><b>{ASKS[ask].about}</b><small>{ASKS[ask].line}</small></span></button>)}{places.map((place, at) => <button key={at} type="button" className="tile wide" data-testid={`place-${at}`} disabled={early} onClick={() => { game.openFarm(at === 0 ? 0 : 1); }}>{place === null ? <Pegs /> : thing(state, place.what)}<span><b>{place === null ? 'An empty place' : THING_WORDS[place.what].name}</b><small>{place === null ? early ? 'From next spring' : 'Room for one thing' : standing(state, place.what)}</small></span></button>)}</div>
       <Back game={game} />
@@ -156,6 +158,8 @@ function Shelf({ game, state }: Props): ReactElement {
   return (
     <Sheet title={count(jars, 'jar of honey', 'jars of honey')} kicker="The stand" name="yard">
       <p>{dollars(FARM.honey)} a jar now. In winter {dollars(FARM.withTruffle)}, but only one jar for every two kilos of truffle you find. The rest go for {dollars(FARM.without)}.{jars > FARM.sold && ` No more than ${FARM.sold} are sold in a season.`}</p>
+      {/* Said only where it hangs on the answer whether there will be ten jars. */}
+      {most >= KITCHEN.jars && shelfPlan(state, 0).later < KITCHEN.jars && mayCook(state) && <p className="aside">{STAND.keep}</p>}
       <button type="button" className="go whole" data-testid="sell-now" onClick={() => { choose(0); }}>{jars > FARM.sold ? `Sell ${FARM.sold} now` : 'Sell all now'}<small>{worth(0)}</small></button>
       <button type="button" className="go whole" data-testid="keep-jars" onClick={() => { choose(most); }}>{most < jars ? `Keep ${most} for winter` : 'Keep all for winter'}<small>{worth(most)}</small></button>
       <Back game={game} says="Not now" hint="Nobody minds the stand then, and it sells for a fifth less" />

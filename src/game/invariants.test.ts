@@ -296,7 +296,7 @@ describe('the market sheet', () => {
     for (let seed = 0; seed < 2_000; seed += 1) {
       const rng = createRng(seed), upTo = (most: number): number => (rng.next() < 0.2 ? 0 : Math.round(rng.next() * most * 100) / 100);
       const state = newGame(seed);
-      state.crop = { black: upTo(60), over: upTo(8), unripe: upTo(20), rival: upTo(10), quality: 0.4 + rng.next() * 0.8, way: 'hire' };
+      state.crop = { black: upTo(60), small: 0, over: upTo(8), unripe: upTo(20), rival: upTo(10), quality: 0.4 + rng.next() * 0.8, way: 'hire' };
       state.signed = CONTRACTS[Math.floor(rng.next() * CONTRACTS.length)] ?? 0;
       state.market = 0.5 + rng.next() * 1.5;
       state.perks.chef = rng.next() < 0.5;
@@ -314,7 +314,7 @@ describe('the worth of a morning', () => {
   it('is never above that of the best grade, so that a sale cannot book more than a save can hold', () => {
     const state = newGame(1);
     Object.assign(state, { phase: 'hunt', start: 0, hunted: [0] });
-    state.crop = { black: 0, over: 0, unripe: 0, rival: 0, quality: 1, way: 'hire' };
+    state.crop = { black: 0, small: 0, over: 0, unripe: 0, rival: 0, quality: 1, way: 'hire' };
     apply(state, { type: 'hunted', result: { found: 3, of: 5, quality: 1e308 } });
     expect(state.crop.quality).toBeCloseTo(0.4 + 0.6 * 1.2, 10);
   });

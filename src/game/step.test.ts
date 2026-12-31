@@ -15,7 +15,7 @@ function ready(phase: 'work' | 'hunt'): GameState {
   state.years = Array.from({ length: 8 }, (_, year) => ({ year, kg: 0, income: 0, costs: 0, borrowed: 0, repaid: 0, cash: 0 }));
   for (const block of state.blocks) Object.assign(block, { tree: 'hazel', stock: 'certified', planted: 3, ph: 7.9, roots: 80, room: 90 });
   if (phase === 'hunt') Object.assign(state, { start: 0, hunted: [0] });
-  if (phase === 'hunt') state.crop = { black: 0, over: 0, unripe: 0, rival: 0, quality: 1, way: 'hire' };
+  if (phase === 'hunt') state.crop = { black: 0, small: 0, over: 0, unripe: 0, rival: 0, quality: 1, way: 'hire' };
   return state;
 }
 const unchanged = (phase: 'work' | 'hunt', command: Command): void => {

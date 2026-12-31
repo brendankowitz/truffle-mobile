@@ -1,12 +1,13 @@
 /** Whatever wants an answer before the work goes on. */
 import { useEffect, useRef, useState, type ReactElement } from 'react';
-import { goalKgOf, LIFELINES, PLACES, seasonOf, STORY, yearOf, type Goal, type Lifeline, type PlaceId } from '@game/content';
-import { isGrown } from '@game/farm';
+import { goalKgOf, GOODS, KITCHEN, LIFELINES, PLACES, seasonOf, STORY, yearOf, type Goal, type Good, type Lifeline, type PlaceId } from '@game/content';
+import { has, isGrown } from '@game/farm';
+import { canCook, hasJars, kitchenOf } from '@game/kitchen';
 import { BOX, isCard } from '@game/cards';
 import { canChoose, isStory, LABELS } from '@game/events';
 import { readPh, isFound } from '@game/ground';
 import { bestOf, flownBy } from '@game/box';
-import { goodWinters, saleOf } from '@game/money';
+import { givesUp, goodWinters, saleOf } from '@game/money';
 import { kiloPrice } from '@game/price';
 import { replayOf } from '@game/replay';
 import type { Crop, GameState, Note } from '@game/state';
@@ -15,6 +16,8 @@ import { nameOf, rootsOf } from '@render/layout';
 import { pictureOf, urlOf } from '@render/urls';
 import { cardWordsFor } from '../../story/cards';
 import { FLOWN } from '../../story/flown';
+import { NUMBERS } from '../../story/farm';
+import { GOODS as GOOD_WORDS, KITCHEN as KITCHEN_WORDS, TILE } from '../../story/kitchen';
 import * as SOUTH from '../../story/manjimup';
 import { DRY_CAUSES } from '../../story/water';
 import { CAUSES, LIFELINE_WORDS, MENDING, SKY_WORDS, taleOf, THIN_FROM_THE_FIRST } from '../../story/endings';
@@ -92,6 +95,8 @@ function Event({ game, state }: Props): ReactElement | null {
   );
 }
 
+/** Down to a tenth, so that 0.29 kg does not look like enough for the kitchen. */
+const tenths = (kg: number): number => Math.floor(Math.round(kg * 100) / 10) / 10;
 /** What there is to say of a winter that brought `own` of the `kg` in the title, the rest of them being winter truffle that is passed off. */
 function harvestLine(own: number, kg: number, { rival }: Crop, { place, bestKg }: GameState): string {
   const goal = goalKgOf(place);
@@ -100,23 +105,41 @@ function harvestLine(own: number, kg: number, { rival }: Crop, { place, bestKg }
   if (passed && kilos(own) === '0') return 'Next to none of it is black truffle, and only that counts.';
   return `${passed ? `${kilos(own)} kg of it is black truffle, and only that counts. ` : ''}${goal !== null && own >= goal ? `That is a ${goal} kilo winter.` : own < 0.5 ? 'It is not much. It is not nothing, either.' : `The best winter so far is ${kilos(bestKg)} kg.`}`;
 }
+/** What the kitchen could make of the small ones. A tile is chosen by a tap and let go by another, and nothing happens until the rest is sold. */
+function Kitchen({ game, state, chosen, choose }: Props & { readonly chosen: Good | null; readonly choose: (good: Good | null) => void }): ReactElement | null {
+  const kitchen = kitchenOf(state), { jars } = state.farm;
+  if (kitchen === 'shut') return null;
+  if (kitchen === 'promised') return <p className="aside" data-testid="promised">{KITCHEN_WORDS.promised}</p>;
+  return (
+    <>
+      <p data-testid="gives">{filled(KITCHEN_WORDS.sum, { money: dollars(givesUp(state)) })}</p>
+      <div className="tiles" role="group" aria-label={KITCHEN_WORDS.tiles}>{GOODS.filter((good) => good !== 'honey' || has(state, 'hives') || hasJars(state)).map((good) => {
+        const can = canCook(state, good), { name, does } = GOOD_WORDS[good];
+        return <button key={good} type="button" className={`tile wide ${chosen === good ? 'sure' : ''}`} data-testid={`cook-${good}`} aria-pressed={chosen === good} disabled={!can} onClick={() => { game.sound('tap'); choose(chosen === good ? null : good); }}><Picture name={`kitchen-${good}`} /><span><b>{name}</b><small>{can ? filled(does, { money: dollars(KITCHEN.pays[good]) }) : jars === 0 ? TILE.none : filled(TILE.few, { have: NUMBERS[jars - 1] ?? String(jars) })}</small>{chosen === good && <small>{TILE.chosen}</small>}</span></button>;
+      })}</div>
+      {chosen !== null && goalKgOf(state.place) !== null && <p className="aside">{KITCHEN_WORDS.counts}</p>}
+    </>
+  );
+}
 function Market({ game, state }: Props): ReactElement | null {
-  const { crop } = state;
+  const { crop } = state, [chosen, choose] = useState<Good | null>(null);
   if (crop === null) return null;
   if (state.box !== null) return <LastBox game={game} state={state} more={state.labour >= HUNT_LABOUR && state.blocks.some((block) => canHunt(state, block))} />;
-  const sale = saleOf(state), kg = onScales(crop), more = state.labour >= HUNT_LABOUR && state.blocks.some((block) => canHunt(state, block)), own = Math.min(kg, state.years.at(-1)?.kg ?? kg), rows: readonly (readonly [string, string])[] = [
-    ['Ripe', crop.black > 0 ? weighed(crop.black) : ''], ['Past its best', crop.over >= 0.05 ? `${kilos(crop.over)} kg` : ''], ['Unripe, not counted above', crop.unripe >= 0.05 ? `${kilos(crop.unripe)} kg` : ''], ['The wrong truffle, not counted above', crop.rival >= 0.05 ? `${kilos(crop.rival)} kg` : ''],
-    ['To the restaurants', sale.restaurant > 0 ? weighed(sale.restaurant) : ''], ['To the broker', sale.broker > 0 ? weighed(sale.broker) : ''], ['Short of your promise', sale.missing > 0 ? weighed(sale.missing) : ''],
+  // A row that the whole basket has stays when a tile is chosen, so that nothing moves under the finger.
+  const all = saleOf(state), sale = saleOf(state, chosen), some = (was: number, now: number): string => (was > 0 ? now > 0 ? weighed(now) : 'None' : ''), kg = onScales(crop), more = state.labour >= HUNT_LABOUR && state.blocks.some((block) => canHunt(state, block)), own = Math.min(kg, state.years.at(-1)?.kg ?? kg), rows: readonly (readonly [string, string])[] = [
+    ['Ripe', crop.black > 0 ? weighed(crop.black) : ''], [KITCHEN_WORDS.row, tenths(crop.small) >= 0.1 ? `${tenths(crop.small)} kg` : ''], ['Past its best', crop.over >= 0.05 ? `${kilos(crop.over)} kg` : ''], ['Unripe, not counted above', crop.unripe >= 0.05 ? `${kilos(crop.unripe)} kg` : ''], ['The wrong truffle, not counted above', crop.rival >= 0.05 ? `${kilos(crop.rival)} kg` : ''],
+    ['To the restaurants', some(all.restaurant, sale.restaurant)], ['To the broker', some(all.broker, sale.broker)], ['Short of your promise', sale.missing > 0 ? weighed(sale.missing) : ''],
   ];
   return (
     <Sheet title={inBasket(kg)} kicker="On the scales" name="market" label="Market">
       <Picture name={crop.quality >= 0.95 ? 'truffle-extra' : crop.quality >= 0.8 ? 'truffle-good' : 'truffle-nicked'} className="big" />
+      {more && <p className="goal">Once it is sold, there are no more hunts this winter.</p>}
       {/* Winter truffle that is passed off is on the scales, but not in the books. */}
       <p>{harvestLine(own, kg, crop, state)} A kilo fetches {dollars(kiloPrice(state))} this year.</p>
       <table className="entries"><tbody>{rows.filter(([, value]) => value !== '').map(([what, value]) => <tr key={what}><th scope="row">{what}</th><td>{value}</td></tr>)}
-        <tr className="sum"><th scope="row">Sold for</th><td className="green">{dollars(sale.money - sale.lost)}</td></tr>{sale.freight > 0 && <tr><th scope="row">Washing, grading, freight</th><td className="red">{dollars(-sale.freight)}</td></tr>}{sale.fine > 0 && <tr><th scope="row">For the broken promise</th><td className="red">{dollars(-sale.fine)}</td></tr>}</tbody></table>
-      {more && <p className="goal">Once it is sold, there are no more hunts this winter.</p>}
-      <div className="row"><button type="button" className="go dim" data-testid="keep" onClick={() => { game.weigh(false); }}>Not yet</button><button type="button" className="go" data-testid="sell" onClick={() => { game.sell(); }}>Sell</button></div>
+        <tr className="sum"><th scope="row">Sold for</th><td className="green">{dollars(sale.money - sale.lost)}</td></tr>{all.freight > 0 && <tr><th scope="row">Washing, grading, freight</th><td className="red">{dollars(sale.freight > 0 ? -sale.freight : 0)}</td></tr>}{sale.fine > 0 && <tr><th scope="row">For the broken promise</th><td className="red">{dollars(-sale.fine)}</td></tr>}</tbody></table>
+      <Kitchen game={game} state={state} chosen={chosen} choose={choose} />
+      <div className={`row ${kitchenOf(state) === 'open' ? 'foot' : ''}`}><button type="button" className="go dim" data-testid="keep" onClick={() => { game.weigh(false); }}>Not yet</button><button type="button" className="go" data-testid="sell" onClick={() => { game.sell(chosen); }}>{chosen === null ? KITCHEN_WORDS.sell : KITCHEN_WORDS.rest}</button></div>
     </Sheet>
   );
 }

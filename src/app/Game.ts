@@ -1,6 +1,6 @@
 /** Runs everything outside the interface: which screen is up, what is saved, what is held, and what is on the canvas. */
 import { isRecord, isWhole } from '@game/check';
-import { COSTS, FARM, GROUND, nameFor, PLACE_IDS, PLACES, seasonOf, type Companion, type Kind, type Place, type PlaceId, type Season, type Stock, type Tree, type Lifeline } from '@game/content';
+import { COSTS, FARM, GROUND, nameFor, PLACE_IDS, PLACES, seasonOf, type Companion, type Good, type Kind, type Place, type PlaceId, type Season, type Stock, type Tree, type Lifeline } from '@game/content';
 import { DAILY, dailyHunt, fieldDone, nextField, withField, type FieldDone } from '@game/daily';
 import { findRate, NATURE, type Nature } from '@game/dog';
 import { expectedPh, cropOf } from '@game/ground';
@@ -535,7 +535,8 @@ export class Game {
   look(way: Way | null): void { this.way = way; this.chosen = null; this.held = null; this.sound('tap'); this.#changed(); }
   /** Shows what the basket would bring, or goes back to the work with it. */
   weigh(selling: boolean): void { this.selling = selling; this.sound('card'); this.#changed(); }
-  sell(): void { this.selling = false; this.chosen = null; this.do({ type: 'sell' }); }
+  /** Sells the basket, but for what goes to the kitchen. */
+  sell(cook: Good | null = null): void { this.selling = false; this.chosen = null; this.do(cook === null ? { type: 'sell' } : { type: 'sell', cook }); }
   setOut(): void { const { way, chosen, state } = this; if (way === null || chosen === null || state === null) return; this.chosen = null; this.do({ type: 'harvest', way, block: chosen }); if (this.now() === 'hunt') void this.#openHunt(false); }
   /** The phase as it is by now. A command may have changed it. */
   now(): GameState['phase'] | null { return this.state?.phase ?? null; }
