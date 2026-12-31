@@ -350,8 +350,13 @@ test('the second orchard is fetched only by whoever may go there, and is then pl
 test('the island is fetched only by whoever may go there, and an evening there is then played without a net', async ({ page, site, context }) => {
   const may = async (one: Page): Promise<void> => { await one.addInitScript(() => { const won = { bestKg: 31, wins: 1 }; if (localStorage.getItem('may') !== null) return; localStorage.setItem('may', 'yes'); localStorage.setItem('trufflewick.profile.1', JSON.stringify({ version: 10, feats: { gisborne: won, plenty: won, canterbury: won } })); }); };
   const cached = (one: Page): Promise<readonly string[]> => one.evaluate(async () => { for (const name of await caches.keys()) if (name.startsWith('trufflewick-places ')) return (await (await caches.open(name)).keys()).map(({ url }) => url); return []; });
+  /** Which songs lie ready, once the first touch has sent the worker for them. */
+  const songs = (one: Page): Promise<readonly string[]> => one.evaluate(async () => { for (const name of await caches.keys()) if (name.startsWith('trufflewick-sound ')) return (await (await caches.open(name)).keys()).flatMap(({ url }) => /music-(\w+)/.exec(url)?.[1] ?? []).sort(); return []; });
+  const touch = (one: Page): Promise<void> => one.locator('main').tap({ position: { x: 5, y: 5 } });
   await page.goto(site.url); await title(page); await kept(page); expect(await pictures(page)).toBe(0);
+  await touch(page); await expect.poll(() => songs(page), { timeout: 60_000 }).toEqual(['cold', 'hunt', 'title', 'warm']);
   await may(page); await page.reload(); await title(page); const all = listed('plenty') + listed('canterbury') + listed('cabbage'); expect(listed('cabbage')).toBeGreaterThan(25); await expect.poll(() => pictures(page), { timeout: 60_000 }).toBe(all); expect((await cached(page)).filter((name) => name.includes('wild-puffin'))).toHaveLength(5);
+  await touch(page); await expect.poll(() => songs(page), { timeout: 60_000 }).toEqual(['cabbage', 'canterbury', 'cold', 'hunt', 'plenty', 'title', 'warm']);
   await page.close(); site.down = true;
   const again = await context.newPage(); await again.goto(site.url); await title(again); await toIsland(again);
   await expect(again.getByTestId('start')).toHaveText('To the island'); await tap(again, 'start'); await tap(again, 'arrive'); await tap(again, 'read'); await expect(again.getByTestId('dig')).toBeVisible();
