@@ -896,6 +896,13 @@ for (const [moment, change] of [['evening', { cards: ['rest', 'oldDog'] }], ['wi
   expect(await faults(page)).toEqual([]); await expect(page.getByText(WIDEST).first()).toBeVisible();
   expect(await page.evaluate((name) => [...document.querySelectorAll<HTMLElement>('.tw *')].filter((one) => one.childElementCount === 0 && one.textContent.includes(name) && one.getClientRects().length > 0 && one.closest('.unseen') === null).filter((one) => one.getBoundingClientRect().right > innerWidth || one.scrollWidth > one.clientWidth + 1 && getComputedStyle(one).display !== 'inline').map((one) => one.textContent), WIDEST)).toEqual([]);
 });
+for (const [width, height, large] of [[320, 568, true], [320, 568, false], [360, 640, true], [390, 844, false]] as const) for (const signed of [0, 2]) test(`the scales say above the buttons that no more hunts will come: ${width}x${height}, ${large ? 'large' : 'plain'}, ${signed} kg promised`, async ({ page }) => {
+  await page.setViewportSize({ width, height }); await kitchen(14, null, signed)(page, { settings: { ...newProfile().settings, large } }); await settled(page);
+  const [line, table, gives, foot] = await page.evaluate(() => ['.market .goal', '.market table', '[data-testid=gives]', '.market .foot'].map((name) => document.querySelector(name)?.getBoundingClientRect()));
+  expect(line?.top).toBeGreaterThanOrEqual(0); expect(line?.bottom).toBeLessThanOrEqual(foot?.top ?? 0); expect(line?.bottom).toBeLessThanOrEqual(table?.top ?? 0);
+  // Something of the kitchen shows too, so that one sees that there is more below.
+  expect(gives?.top).toBeLessThan((foot?.top ?? 0) - 16);
+});
 for (const [width, height, large] of [[320, 568, true], [320, 568, false], [360, 640, true], [667, 375, true], [390, 844, false]] as const) test(`every good for the kitchen can be chosen, and the rest be sold: ${width}x${height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
   await page.setViewportSize({ width, height }); await kitchen(14)(page, { settings: { ...newProfile().settings, large } }); await settled(page);
   const button = page.getByTestId('sell');
