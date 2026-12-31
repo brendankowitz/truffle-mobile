@@ -755,7 +755,7 @@ For the title, as `music-quercy`: guitar picking a slow mazurka, a fiddle, and a
 | Where | What | Size |
 |---|---|---|
 | `content.ts` | The place, a `STREET` and a `GALE` table, and a goal of baskets well sold. What the shop does not sell there, pipes for now | Small |
-| `box.ts` or a file of its own | The basket is like the box of Manjimup without loss and without a flight, but better a field of its own: wherever the game finds a box, it now speaks of flying. New: opening a market day, and selling at the offer or at the rope. With a field of its own, the kitchen, the sale at the end of winter and the stories that are told only where there is no box have to be shut here by hand | Middle |
+| A file of its own | The basket is like the box of Manjimup without loss and without a flight, but it is a field of its own, `street`, and `box` stays null: wherever the game finds a box, it speaks of flying. New: opening a market day, and selling at the offer or at the rope. The kitchen, the sale at the end of winter and the stories that are told only where there is no box have to be shut here by hand | Middle |
 | `state.ts`, `profile.ts` | On the box: today's street and offer, baskets well sold, the market days so far. On each block `tired`. A check in `isState`, `VERSION` 15, and values for older saves: 0 for `tired` | Small |
 | `step.ts` | A market day after every second morning, after the last, and before the season ends if the basket is not empty. No contract. Blocks tire as winter ends | Small |
 | `ground.ts` | A tired block bears less | Small |
@@ -837,7 +837,7 @@ const TIRES = { from: 16, year: [3, 2], most: 85 };
 
 - **The order in a winter:** a morning's truffle goes into the basket, then perhaps a market day. The street and the offer are shown, the player chooses, the rope's price is shown.
 - **The winter's price, the grade of the basket and the washing** at $25 a kilogram count as everywhere.
-- **There is no contract with the restaurant here.** All of it goes to the market.
+- **There is no contract with the restaurant here.** All of it goes to the market. The co-op keeps its 10% here too, and whoever bought a quarter gets theirs. The co-op's share was left out by mistake when the table was measured. Fewer than 1 in 100 took a Lifeline.
 - **Which blocks the gale hits:** the windward side first, a column of five (0, 4, 8, 12, 16), then the next (1, 5, 9, 13, 17), then three of the third (2, 6, 10, 14, 18), by lot. With props, three of the first, by lot too, as with the fire.
 - **The stars,** over 1,000 orchards. Won by the end of year 4: careful 24%, learner 8%. 22 kg in one winter: careful 33%, with a dog of their own 63%, learner 14%. Small is easy here: whoever goes by the street and the offer, and neither tests nor tends, wins 90% with no block worked on. That costs money, not the win.
 - **Market days in a winter,** over the same orchards, for the careful player: two in 22% of winters, three in 71%, four in 7%.
