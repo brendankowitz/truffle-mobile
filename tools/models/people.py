@@ -120,6 +120,4 @@ def press_wobble(n):
 if __name__ == '__main__':
     for name in sys.argv[2:]:
         who, _, up = name.partition(':'); bake(sys.argv[1], who, UP if up else FRAMES)
-        if who.startswith('buyer'):
-            for frame in FRAMES: os.replace(f'{sys.argv[1]}/face-{who}-{frame}.png', f'{sys.argv[1]}/quercy-face-{who}-{frame}.png')   # only Quercy shows them
         if up: os.replace(f'{sys.argv[1]}/face-{who}-up.png', f'{sys.argv[1]}/cabbage-face-{who}-up.png')   # only the island shows it

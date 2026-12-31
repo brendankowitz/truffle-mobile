@@ -74,7 +74,7 @@ def evening(out):
         ridge = y0 + amp * np.sin(xx[0] / 210 + y0) - tall * np.abs(np.sin(xx[0] / (tall * 1.5) + np.sin(xx[0] / 67))); below = yy - ridge[None, :]; m = smooth(-1, 1, below)[..., None]; im = im * (1 - m) + c(col) * m; e = smooth(3, 1.2, np.abs(below))[..., None] * .6; im = im * (1 - e) + c(INK) * e
     low = smooth(600, 640, yy)[..., None]; im = im * (1 - low) + c('#8d8c72') * low
     a = front[..., 3:]; dusk = front[..., :3] * c('#d3cbd0') * .99; at = 640 - front.shape[0]; part = im[at:at + front.shape[0]]; im[at:at + front.shape[0]] = part * (1 - a) + dusk * a
-    Image.fromarray((im.clip(0, 1) * 255).round().astype(np.uint8)).save(f'{out}/quercy-sky-evening.png')
+    Image.fromarray((im.clip(0, 1) * 255).round().astype(np.uint8)).save(f'{out}/quercy-sky-gale.png')
 
 if __name__ == '__main__':
     out = sys.argv[1]
