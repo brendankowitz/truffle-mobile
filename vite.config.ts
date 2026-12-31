@@ -17,8 +17,8 @@ const listSounds = (): Plugin => ({ name: 'list-sounds', transformIndexHtml: () 
 export const LATER: readonly string[] = ['plenty', 'canterbury', 'manjimup'];
 /** What else is listed apart: the island, and the wild animals, whose pictures come with the first of them. */
 const APART: readonly string[] = [...LATER, 'cabbage', 'wild'];
-/** Of the wild ones, those that only one of them has, and that come with it: the island's bird, and the four that live at Manjimup alone. A test holds this to where they live. */
-const OWN = { cabbage: /^wild-(?:puffin-|back-cabbage$)/, manjimup: /^wild-(?:(?:parrot|wren|kangaroo|quenda)-|back-manjimup$)/ };
+/** What is not named after a place, but is seen at one alone and comes with it: the island's bird, and at Manjimup the four that live nowhere else, Sterling Vance, and the pictures of the box and the forest. A test holds the animals to where they live. */
+const OWN = { cabbage: /^wild-(?:puffin-|back-cabbage$)/, manjimup: /^(?:wild-(?:(?:parrot|wren|kangaroo|quenda)-|back-manjimup$)|face-sterling-|icon-(?:send$|fill$|mow$|forest-))/ };
 /** Which of them a picture belongs to, if any. The perch of the wild ones comes with the game itself, as animals of more than one list sit on it. */
 function placeOf(name: string): string | undefined { const place = Object.entries(OWN).find(([, own]) => own.test(name))?.[0] ?? /^(?!wild-post$)[a-z]+(?=-)/.exec(name)?.[0]; return place !== undefined && APART.includes(place) ? place : undefined; }
 /** Tells the service worker, once everything else is written, which files make up this release and what each must contain. */

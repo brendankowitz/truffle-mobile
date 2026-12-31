@@ -6,10 +6,11 @@ import type { AddressInfo } from 'node:net';
 import { expect, test as base, type Page } from '@playwright/test';
 import { LIVING, PLACE_IDS, PLACES, type Kind } from '@game/content';
 import { newGame } from '@game/newGame';
+import type { GameState } from '@game/state';
 import { newProfile, openRun, withRun } from '@progress/profile';
-import { tap, toIsland } from './playing';
+import { awake, tap, toIsland } from './playing';
 import { kept as saved } from './saves';
-import { reach } from './southern';
+import { PAINTED, painted, reach } from './southern';
 import { TONE } from './tone';
 
 const HOME = '/truffle-mobile/', TYPES: Readonly<Record<string, string>> = { html: 'text/html', js: 'text/javascript', css: 'text/css', webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png', woff2: 'font/woff2', webmanifest: 'application/manifest+json' };
@@ -347,6 +348,14 @@ test('the animals of Manjimup come with its pictures, and one can be photographe
   // It sits on a branch, and none of the other wild ones have ever been fetched.
   const post = again.getByTestId('post'); await expect(post).toBeVisible(); await expect.poll(() => post.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth)).toBeGreaterThan(0); await tap(again, 'visitor'); await tap(again, 'aim');
   const seen = again.locator('.view img'); await expect(seen).toHaveAttribute('src', /wild-parrot/); expect(await seen.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth)).toBeGreaterThan(200);
+});
+test('the box, the strip and Sterling Vance come with the pictures of Manjimup, and are seen there without a net', async ({ page, site, context }) => {
+  const won = { bestKg: 31, wins: 1 }, at = async (one: Page, wanted: (state: GameState) => boolean): Promise<void> => { await one.addInitScript((text) => { localStorage.setItem('trufflewick.profile.1', text); }, JSON.stringify({ ...withRun({ ...newProfile(), place: 'manjimup' }, reach(wanted)), feats: { gisborne: won, plenty: won, canterbury: won } })); };
+  const theirs = (): readonly string[] => site.asked.filter((name) => /face-sterling|icon-(?:send|fill|mow|forest)/.test(name));
+  await page.goto(site.url); await title(page); await kept(page); expect(theirs()).toEqual([]);
+  await at(page, ({ phase }) => phase === 'work'); await page.reload(); await title(page); await expect.poll(() => pictures(page), { timeout: 60_000 }).toBe(listed('plenty') + listed('canterbury') + listed('manjimup') + listed('cabbage')); expect(theirs()).toHaveLength(10);
+  await page.close(); site.down = true;
+  for (const [, wanted, go, where, count] of PAINTED) { const again = await context.newPage(); await at(again, wanted); await again.goto(site.url); await title(again); await tap(again, 'continue'); await awake(again); await go(again); await painted(again, where, count); await again.close(); }
 });
 test('the second orchard is fetched only by whoever may go there, and is then played without a net', async ({ page, site, context }) => {
   await page.goto(site.url); await title(page); await kept(page); expect(await pictures(page)).toBe(0);

@@ -39,6 +39,17 @@ export async function open(page: Page, run: GameState, large: boolean, more: Par
   await page.addInitScript(([key, save]) => { if (localStorage.getItem(key) === null) localStorage.setItem(key, save); }, [KEY, text] as const);
   await page.goto('./'); await tap(page, 'continue'); await awake(page);
 }
+/** Where the pictures are that Manjimup alone has beside its land: the box, the strip, and a face. Each with the way to them and how many there are at least, as a face that moves has more of them. */
+export const PAINTED: readonly (readonly [string, (state: GameState) => boolean, (page: Page) => Promise<void>, string, number])[] = [
+  ['the box', ({ phase }) => phase === 'box', () => Promise.resolve(), '[data-testid=send] img, [data-testid=fill] img', 2],
+  ['the strip', ({ phase, season, danger }) => phase === 'work' && danger?.outlook === 1 && season % 4 === 0, async (page) => { await expect(page.locator('[data-testid=job-strip] img')).toHaveJSProperty('complete', true); expect(await page.locator('[data-testid=job-strip] img').evaluate((one) => (one as HTMLImageElement).naturalWidth)).toBeGreaterThan(0); await tap(page, 'job-strip'); }, '.strips .top img', 1],
+  ['Sterling Vance', ({ event }) => event?.id === 'ten' && event.step === 'ask', () => Promise.resolve(), '.over .face img', 1],
+];
+/** All of them have come, and are pictures. */
+export async function painted(page: Page, where: string, count: number): Promise<void> {
+  const all = page.locator(where); await expect.poll(() => all.count()).toBeGreaterThanOrEqual(count);
+  for (const one of await all.all()) await expect.poll(() => one.evaluate((image) => (image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+}
 export const saved = async (page: Page): Promise<GameState> => (JSON.parse(await page.evaluate((key) => localStorage.getItem(key) ?? '', KEY)) as Profile).runs.manjimup as GameState;
 /**
  * What somebody does next who goes by what is on the screen: lays pipes, tends, limes, digs where flies dance, sends the
