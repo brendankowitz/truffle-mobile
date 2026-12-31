@@ -62,7 +62,9 @@ const MOMENTS: readonly (readonly [string, (state: GameState, by: Command) => bo
 ];
 for (const [name, wanted] of MOMENTS) test(`goes on after a reload: ${name}`, async ({ page }) => {
   const at = ({ steps }: Run): number => steps.findIndex(({ state }, i) => { const by = steps[i - 1]?.command; return by !== undefined && wanted(state, by); }), run = find(true, (one) => at(one) > 0), into = run.steps[at(run) - 1], out = run.steps[at(run)]; if (into === undefined || out === undefined) throw new Error('Nothing led there');
-  await open(page, into.state, false); await touch(page, into.state, into.command); await again(page, out.state); await touch(page, out.state, out.command);
+  await open(page, into.state, false);
+  // Not always what node has come to: a truffle may have been dug on the morning before.
+  const now = await touch(page, into.state, into.command); expect(wanted(now, into.command)).toBe(true); await again(page, now); await touch(page, now, next(now, true));
 });
 test('goes on after a reload: the bank that calls it in', async ({ page }) => {
   // Neither of the two players ever comes to that, so the debt is laid there.
