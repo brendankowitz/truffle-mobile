@@ -68,6 +68,8 @@ export const MARKET = {
   marks: { took: 'You took it', agreed: 'Agreed beforehand', better: 'Better', same: 'Both prices are the same.' },
   well: 'Well sold.', /** Where it was the wrong one of the two. */ nodded: 'Not well sold: the rope was better.', waited: 'Not well sold: the offer was better.', /** Where it was the right one, but in a basket too small to count. */ light: 'The better price, but under 1 kg it does not count.', /** Too small as well, where neither was better. */ even: 'Both the same, but under 1 kg it does not count.', /** Where the basket was empty. */ only: 'You only watched today.',
   goal: '{count} of 12 baskets well sold', /** Once there are more. */ over: '{count} baskets well sold, and twelve were enough', done: 'That was the twelfth.', /** The baskets are there, and the loan is not cleared. */ owes: 'Twelve baskets are well sold. Now clear the loan.',
+  /** Where somebody ends the season and there is still truffle in the basket. The first is said before the choice. The second comes after the rope, as the season has not ended by that. */
+  ends: { first: 'There is still truffle in your basket, so there is one more market day before the season ends.', after: 'That was the last market day of this winter. End the season when you are ready.' },
   /** Closes the page after the rope. */ button: 'Go on',
   /** In a winter that was sold beforehand. */
   fixed: 'Sterling has this winter’s baskets. {money} for this one, at his price.', /** In place of the lines under `rope`. */ fixedRope: 'The rope drops. It brings {rope} a kilogram. Sterling pays {price}.',
@@ -78,11 +80,8 @@ export const AFTER = {
   well: { none: 'No basket well sold.', one: 'One basket well sold.', more: '{count} baskets well sold.' },
 } as const;
 
-/** What stands on a block of old oak. The first is true of every block here, in every year. */
-export const OLD = {
-  name: 'Old oak', now: 'It bears no more than half of what it did in its best years.',
-  untended: 'Not weeded and pruned yet this year. Left like that, it tires a little more.', tended: 'Weeded and pruned. It gets no more tired this year.',
-} as const;
+/** On the card of a block whose oaks stood there from the start, and not of one that was planted anew. It gives no number and no levels, as nobody measures how tired a tree is. */
+export const OLD = { name: 'Old oaks', line: 'These oaks are old and tired, and bear less than they did. Weeding and pruning them every year keeps them from tiring further.' } as const;
 /** Weeding and pruning goes on under its usual name. This is what it does here besides. */
 export const PRUNE = { does: 'The old oaks get no more tired this year', more: 'Dead wood comes out and light comes in. It does not make them young again.' } as const;
 
@@ -144,7 +143,7 @@ export const KNEW = {
 export const OLD_CAUSES = {
   thin: { was: 'The oaks were old, and there was never much truffle left in them.', could: 'Weeding and pruning keeps them from getting worse. What they have lost does not come back here.' },
   dry: { was: 'The summer was too dry. What should have swollen, shrivelled.', could: 'Nobody sells pipes here, so there was little to be done about it.' },
-  broken: { was: 'The gale broke limbs here, and in the last winter it bore nothing.', could: 'Props under the heavy limbs in autumn keep most of a gale out. Weeding and pruning in the same year brings a block back a winter sooner.' },
+  broken: { was: 'The gale broke limbs here, and nothing grew in the winter after it.', could: 'With props set in autumn, a gale breaks limbs in 3 blocks and not 13. A block that is weeded and pruned in the year of the gale can bear again the next winter.' },
 } as const;
 /** What each star is for here. */
 export const STARS = { early: 'Won by the end of year {year}', full: '{kg} kg sold in one winter', small: 'Won with no more than {blocks} limed, weeded, given spores or cleared by then' } as const;
