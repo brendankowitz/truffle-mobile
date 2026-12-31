@@ -80,6 +80,9 @@ The figures come from the design document. In December 2026 the sources were ope
 | `bees` | [The Waikato Domestic Beekeepers Association](https://waikatobeekeepers.org.nz/bee-information/beekeeping-calendar): about 25 kg of honey or more is left for the winter, and a strong hive that is short of room gets ready to swarm |
 | `flock` | [Saint-Géry](https://www.saint-gery.com/en/des-animaux-en-symbiose/), a truffle farm in Quercy: 400 kg on four hooves pressed the ground too hard, and 20 kg does so less |
 | `lee` | [The EU CAP Network](https://eu-cap-network.ec.europa.eu/projects/practice-abstracts/ensuring-presence-trees-or-other-barriers-create-protection-against_en): trees at least three metres high shelter hives, and bees can fly even in strong wind. That shelter halves the cost of a storm is the game's |
+| `salt` | [Ohiwa Black Diamonds](https://truffles-ohiwa.myshopify.com/products/pink-himalayan-truffle-salt), a grower in the eastern Bay of Plenty that sells salt with black truffle in it. For butter nothing was looked up, and the page says that it is ours |
+| `jar` | [Truffledore](https://www.truffledore.com.au/product/truffle-honey), in Tasmania: honey from its own hives with black truffle. Ten jars to a batch is the game's |
+| `dairy` | [NZ Herald](https://nzherald.co.nz/eatwell/food-news/over-the-moon/XCPLFZWQINS5PPBHAHTSDEMK3A): a New Zealand brie with black truffle won in Britain. The dairy says that it has closed since, so the page says "was once named" |
 | The words of the hives, in `src/story/farm.ts` | [Countryfile](https://www.countryfile.com/wildlife/trees-plants/hazel): the wind carries the pollen of hazel, so nothing in the game may say that bees help the crop. A ripe frame is [closed for about 80%](https://www.dummies.com/article/home-auto-hobbies/hobby-farming/beekeeping/how-to-know-when-to-harvest-honey-from-your-beehive-188377). That every beekeeper has to register, and the places of the hives with it: [AsureQuality](https://www.asurequality.com/industries/apiculture/apiary-register) |
 
 **Not checked:**
@@ -289,7 +292,7 @@ Beside the orchard, outside the fence in front, is a stand with room for two mor
 
 | | Price | What it does | What it asks |
 |---|---|---|---|
-| The stand | None, it is there from the first day | Sells honey, and postcards of pictures | In autumn: sell the honey now for $8 a jar, or keep up to 25 jars for the winter? |
+| The stand | None, it is there from the first day | Sells honey, postcards of pictures, and what the kitchen makes | In autumn: sell the honey now for $8 a jar, or keep up to 25 jars for the winter? |
 | Hives | $300 with two boxes, $40 for a third | Seven jars a box from five ripe frames, in a fair summer. A dry one leaves 70% of that and a wet one 60% | In 7 strong springs of 10: more room, or let them be? In summer: the honey harvest |
 | Sheep | $300 | Up to ten blocks count as weeded for the year, and up to three in North Canterbury, where dry country has less grass (`graze` in `PLACES`). Each loses 2.5 points of its roots | In spring: which blocks? |
 | Shelter trees | $1,000 | After eight seasons a storm costs half, and hives bring a quarter more | Nothing |
@@ -307,6 +310,24 @@ Beside the orchard, outside the fence in front, is a stand with room for two mor
 - **On the land** (`Beside.ts`, `flock.ts`) two sheep walk about by the time alone, and bees fly, few of them in winter. With less movement they stand still and no bees are drawn. An empty place has two pegs and a string.
 
 What it is worth is under "Balance".
+
+### The kitchen
+
+As the winter's basket is sold, 300 g of the small and torn truffles in it can go to the kitchen instead. The rules are in `src/game/kitchen.ts`, the numbers in `KITCHEN`, and the words in `src/story/kitchen.ts`. It takes no labour, asks nothing in any other season, and nobody needs it.
+
+| | Pays | When | Takes besides |
+|---|---|---|---|
+| Butter and salt | $150 | As the spring after ends | Nothing |
+| Truffle honey | $240 | As the spring after ends | Ten jars from the shelf |
+| Cheese | $160 | As the autumn after ends | Nothing |
+
+- **How much is small or torn** is counted morning by morning (`small` in `Crop`): the share of what was lifted that came out as second grade or in pieces, and half of what a rake brings up. Where nobody has counted, on a morning left to the dog or one on which nothing was lifted, it is one in eight. That and the half are our figures.
+- **The sum on the sheet is what the sale loses**, to the dollar: `givesUp` is the difference between two sales, with the promise, the co-op's tenth, the freight and the fine in both. The small ones were the worst of the basket, so the rest of it is of better quality. It is never worth less than nothing.
+- **The restaurants come first.** Of what is promised to them the kitchen takes nothing.
+- **There is one batch at a time.** It is sold before the next winter. Whoever has won and goes is paid for it at once. If the bank sells the land, it goes with the land. In the last winter there is no kitchen, as nobody would be there in spring.
+- **A Lifeline takes nothing** of what the kitchen brings, and thieves and rot take a share of the sale only.
+- **Manjimup has none.** What does not fly is sold there by itself after the last morning, before anybody could be asked, and at home it brings half, so there would be little to choose. If it is ever wanted, the way is to count `small` in the box.
+- **A tile is only a choice.** Nothing happens until "Sell the rest". What is chosen is kept by the sheet, not in the state.
 
 **The fence** round the blocks stands 0.063 of a block outside them behind and 0.206 in front (`FENCE` in `layout.ts`, and `land.py`). The rails have height and are seen from above, so those in front hide the grass behind them. With these distances as much bare grass is seen before the rails on all four sides.
 
@@ -512,7 +533,7 @@ These players went there 10,000 times, in `tests/balance/island.ts`, and tore no
 
 ### Versions
 
-Saves are written as version 13. Version 1 is what the first release wrote, version 2 came with the companions, version 3 with a winter that goes block by block, version 4 with places, version 5 with the Bay of Plenty, version 6 with the stars and the wild animals, version 7 with the small farm, version 8 with the smaller events, version 9 with water that is bought, the hunt of a day and a sign that is painted once, version 10 with the wishes and a companion's own name, version 11 with an evening away from the orchards, version 12 with a box that flies and a fire, and version 13 with Manjimup. Each older version has a step of its own in `profile.ts`, and `runOf` takes them in turn: 1 to 2, 2 to 3, 3 to 4, 4 or 5 to 6, 6 to 7, 7 to 8, 8 to 9, 9 to 10, then 10 or 11 to 12. Version 11 changes nothing in a run, so it has no step there. Version 5 changes nothing in an older save. It only keeps an older release from dropping a run at a place that it does not know. Version 13 is there for the same reason. The release before it writes version 12, and has the rules of Manjimup but not the place among those that are open. It would read a save of version 12, drop the run there without a word, and write the save again without it. A higher number it leaves alone. The opening of the island needed no version of its own: what it writes, the evening, the picture of the puffin and the page `smell`, has the shape that version 12 had before, and the release before that opening reads and saves all of it unchanged. That was tried with that release on 1,500 saves.
+Saves are written as version 14. Version 1 is what the first release wrote, version 2 came with the companions, version 3 with a winter that goes block by block, version 4 with places, version 5 with the Bay of Plenty, version 6 with the stars and the wild animals, version 7 with the small farm, version 8 with the smaller events, version 9 with water that is bought, the hunt of a day and a sign that is painted once, version 10 with the wishes and a companion's own name, version 11 with an evening away from the orchards, version 12 with a box that flies and a fire, version 13 with Manjimup, and version 14 with the kitchen. Each older version has a step of its own in `profile.ts`, and `runOf` takes them in turn: 1 to 2, 2 to 3, 3 to 4, 4 or 5 to 6, 6 to 7, 7 to 8, 8 to 9, 9 to 10, then 10 or 11 to 12, and 12 or 13 to 14. Version 11 changes nothing in a run, so it has no step there. Version 5 changes nothing in an older save. It only keeps an older release from dropping a run at a place that it does not know. Version 13 is there for the same reason. The release before it writes version 12, and has the rules of Manjimup but not the place among those that are open. It would read a save of version 12, drop the run there without a word, and write the save again without it. A higher number it leaves alone. The opening of the island needed no version of its own: what it writes, the evening, the picture of the puffin and the page `smell`, has the shape that version 12 had before, and the release before that opening reads and saves all of it unchanged. That was tried with that release on 1,500 saves.
 
 From version 1, `fromFirst` adds:
 
@@ -587,6 +608,13 @@ From versions 10 and 11, `fromEleventh` adds, in the run:
 |---|---|
 | `box`, `danger` | Null. At the places there were, a winter's basket went to market at once, and nothing burnt |
 | `barren`, for each block | 0. Every block bears |
+
+From versions 12 and 13, `fromThirteenth` adds, in the run:
+
+| Field | What it gets |
+|---|---|
+| `farm.batch` | Null. There was no kitchen |
+| `crop.small`, where there is a basket | 0. Nobody had counted them, so what was on the scales then goes to market whole |
 
 **A save from a newer version is never written over**, and the game offers no way to clear it. The title says what to do.
 
@@ -713,7 +741,7 @@ The pictures are modelled in Python, rendered with Blender and printed like a li
 | `living.py` | What moves over the orchard: the parts of the skies, clouds, small things in the air, and the companions on a walk |
 | `idle.py` | Small movements for the portraits |
 | `people.py` | The four people, and Sterling Vance of Manjimup: looking, blinking and talking |
-| `things.py` | Truffles, icons, the trees and ground of the hunt, skies, roots |
+| `things.py` | Truffles, icons, the goods of the kitchen, the trees and ground of the hunt, skies, roots |
 | `pack.py` | Trims them and writes the small files |
 | `contact.py`, `look.py`, `idle-look.py` | Lay finished pictures side by side to be looked at. They make nothing for the game |
 
@@ -975,6 +1003,21 @@ About 14 animals come in a run, and all six kinds of the place. The money is muc
 - **Granting wishes decides nothing.** The simulated players do what is asked with labour that is left over (`tests/balance/wishers.ts`). Against leaving them alone it is worth −1.1 to +0.7 points over 42 cases, in no clear direction.
 - **At North Canterbury shelter trees do not help a learner win.** With hives beside them the learner is no better off than with an empty farm.
 - **The wins with nothing** are with the kind answers, over 36,000 orchards for the learner in the Bay, 5,000 for the reader at North Canterbury, 4,000 at Manjimup and 12,000 for the others.
+
+**The kitchen**, with the same events in both games, two things on the places, patient pictures and wishes that are granted. The players look at both sums and cook when it pays. That 40 in 100 truffles are small or torn for the learners, and 15 in 100 for the others, is a guess. Over 12,000 orchards for each player and each pair of things:
+
+| Player | Batches in a run | Wins, with hives and sheep | Wins, with hives and shelter trees |
+|---|---|---|---|
+| Learner, Gisborne | 2.2 | 0.0 | +0.1 |
+| Careful, Gisborne | 2.1 | 0.0 | +0.1 |
+| Learner, Bay | 6.1 | +0.3 | +0.2 |
+| Tester, Bay | 5.8 | +0.1 | +0.1 |
+| Learner, North Canterbury | 2.1 | 0.0 | 0.0 |
+| Learner with straw, North Canterbury | 2.1 | 0.0 | 0.0 |
+| Buys by the outlook, North Canterbury | 2.0 | 0.0 | +0.1 |
+
+- **It may add half a point at most**, and `tests/balance/kitchen.test.ts` holds that. In the Bay trees bear from the start, so there is something to cook in most winters. There the learner comes to +3.9 points with everything, instead of +3.6.
+- **Whoever does not cook plays the same game as before.** 52 kinds of player at the four places were played 300 times each with these rules and with those before them, and every run came out the same, but for the new name in the books of what was the card "Truffle butter".
 
 Without any events the three at North Canterbury win 41.2%, 53.4% and 84.3%. `farm.test.ts` holds the limits, with the events in both games and each limit one point wider. Two rules keep a flock from being worth more there. It grazes three blocks. And the evening card with the neighbour's sheep, which costs every block 1.5 points of roots, is dealt to whoever has sheep too. Elsewhere it is not. Without that second rule a flock was worth up to 9 points to a learner, three to five of them for keeping the card away.
 
