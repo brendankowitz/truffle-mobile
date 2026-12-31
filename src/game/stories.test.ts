@@ -25,8 +25,8 @@ const later = (state: GameState, seasons: number, more: Partial<GameState> = {})
 const money = (state: GameState, does: () => void): number => { const { cash } = state; does(); return state.cash - cash; };
 const good = (state: GameState, does: () => void): number => { const { reputation } = state; does(); return state.reputation - reputation; };
 
-/** They come only where truffle is flown out. See `box.test.ts`. */
-const BOXED: readonly StoryId[] = ['soft', 'labrador', 'ten'];
+/** They come only where truffle is flown out, or only behind the rope. See `box.test.ts` and `rope.test.ts`. */
+const ROPED: readonly StoryId[] = ['omelette', 'winter'], BOXED: readonly StoryId[] = ['soft', 'labrador', 'ten', ...ROPED];
 interface Seen { readonly events: readonly { readonly id: EventId; readonly season: number }[]; readonly state: GameState; readonly tales: ReadonlyMap<number, readonly Tale[]> }
 const played = (seed: number, more: Pick<Habits, 'stories'>, place: PlaceId): Seen => {
   const events: { id: EventId; season: number }[] = [], tales = new Map<number, readonly Tale[]>();
@@ -46,7 +46,7 @@ describe('the smaller events', () => {
       expect(new Set(events.map(({ id }) => id)).size).toBe(events.length);
       events.forEach(({ id, season }, i) => { met.add(id); const before = events[i - 1]; if (isStory(id) && before !== undefined) expect(season - before.season, `${before.id}, ${id}`).toBeGreaterThan(1); });
     }
-    expect(STORY_IDS.filter((id) => !met.has(id))).toEqual([]);
+    expect(STORY_IDS.filter((id) => !met.has(id))).toEqual(ROPED);
   });
   it('are about ten in a run, and hardly two runs have the same', () => {
     const many = RUNS.map(({ events }) => events.filter(({ id }) => isStory(id)).length), mean = many.reduce((sum, one) => sum + one, 0) / many.length;

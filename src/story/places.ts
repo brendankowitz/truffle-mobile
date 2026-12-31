@@ -1,6 +1,7 @@
 /** What a place has of its own to say. All else in this folder is told everywhere. */
 import type { PlaceId } from '@game/content';
 import type { Ending } from '@game/state';
+import { ROPED } from './apart';
 import { PLACE as MANJIMUP } from './manjimup';
 import type { Person } from './people';
 import type { VoiceId } from './voices';
@@ -28,6 +29,7 @@ const GISBORNE: PlaceWords = {
     fallow: { title: 'Fallow', who: 'pip', voice: 'fallow', said: '“The ground doesn’t mind, you know. It’s very good at waiting.”', told: 'The bank sells the land. You keep the animals, the notebook and the good boots. The next spring a bare ring appears beneath the gate sign.' },
   },
 };
+const SHUT = { title: 'Not open yet', who: 'pip', said: '“Not yet.”', told: 'Not open yet' } as const;
 export const PLACE_WORDS: Readonly<Record<PlaceId, PlaceWords>> = {
   gisborne: GISBORNE,
   plenty: {
@@ -52,4 +54,6 @@ export const PLACE_WORDS: Readonly<Record<PlaceId, PlaceWords>> = {
     },
   },
   manjimup: MANJIMUP,
+  // Not open yet. Its words are there, and come in with it.
+  quercy: ROPED?.PLACE ?? { name: 'Not open yet', problem: 'Not open yet', locked: 'Not open yet', opening: ['Not open yet'], mags: ['Not open yet'], endings: { won: SHUT, short: SHUT, fallow: SHUT } },
 };

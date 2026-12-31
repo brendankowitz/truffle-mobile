@@ -1,0 +1,62 @@
+/** The market behind the rope: when there is one, what can be seen and heard before it, and what is paid. The screens show these sums and the rules pay by them. */
+import { PLACES, STREET, yearOf, type PlaceId } from './content';
+import { weigh } from './box';
+import { freightOf, kiloPrice, paidFor } from './price';
+import { createRng, mixSeed } from './rng';
+import { huntsOf } from './stories';
+import { book, type Day, type GameState, type Murmur, type Rope, type Street } from './state';
+
+export const newRope = (place: PlaceId): Rope | null => (PLACES[place].rope === null ? null : { today: null, fixed: null, days: [] });
+/** The baskets that count towards the goal. */
+export const wellSold = ({ rope }: Pick<GameState, 'rope'>): number => (rope?.days ?? []).filter(({ well }) => well).length;
+/** The market days of a winter that are over, and of this one if no year is named. */
+export const daysOf = ({ rope, season }: Pick<GameState, 'rope' | 'season'>, year = yearOf(season)): readonly Day[] => (rope?.days ?? []).filter((day) => day.year === year);
+/** The mornings since the last market day of this winter. */
+export const morningsSince = (state: GameState): number => huntsOf(state).length - STREET.every * daysOf(state).length;
+
+/** Dice of its own for each market day, by the winter and the number of the day in it. Nothing that anybody does moves them, and they move nothing else. */
+function diceOf({ seed, season }: GameState, day: number): { readonly street: Street; readonly many: boolean; readonly offer: Murmur; readonly noise: number } {
+  const rng = createRng(mixSeed(mixSeed(seed, 9_001 + season), day));
+  // The first number of neighbouring days is too much alike.
+  rng.next();
+  const baskets = rng.next(), [few, some] = STREET.baskets, many = rng.next() < STREET.buyers, honest = rng.next() < STREET.honest;
+  return { street: baskets < few ? 'few' : baskets < few + some ? 'some' : 'many', many, offer: many === honest ? 'high' : 'low', noise: 2 * rng.next() - 1 };
+}
+/** What the rope brings for a kilogram. Nobody outside this file can ask for it: a screen is told once the day is over. */
+function dropsAt(state: GameState, street: Street, day: number): number {
+  const { many, noise } = diceOf(state, day);
+  return Math.round(kiloPrice(state) * STREET.rope[street][many ? 1 : 0] * (1 + STREET.noise * noise));
+}
+/** What is offered for a kilogram of first grade today, or what was agreed for the winter. */
+export const offerOf = (state: GameState, offer: Murmur): number => Math.round(kiloPrice(state) * STREET.offer[offer]);
+export const fixedPrice = (state: GameState): number => Math.round(kiloPrice(state) * STREET.winter);
+export interface Paid { readonly money: number; /** What a Lifeline takes of it. */ readonly quarter: number; readonly washing: number; /** What is left of all that. */ readonly arrives: number }
+/** What the basket brings at such a price for a kilogram of first grade. */
+export function paysAt(state: GameState, price: number): Paid {
+  const kg = state.crop?.black ?? 0, { money, quarter } = paidFor(state, price * kg * (state.crop?.quality ?? 1)), washing = freightOf(kg);
+  return { money, quarter, washing, arrives: money - quarter - washing };
+}
+/** Whether what lies in the basket is enough to count, if it is well sold. */
+export const isEnough = ({ crop }: Pick<GameState, 'crop'>): boolean => (crop?.black ?? 0) >= STREET.least;
+
+/** The baskets are out. True where somebody has to nod or wait. Where the winter was sold beforehand nobody is asked, and the day is over at once. */
+export function openDay(state: GameState, last: boolean): boolean {
+  const { rope } = state;
+  if (rope === null) return false;
+  const { street, offer } = diceOf(state, daysOf(state).length + 1);
+  rope.today = { street, offer, last };
+  if (rope.fixed === yearOf(state.season)) { closeDay(state, false); return false; }
+  state.phase = 'rope'; return true;
+}
+/** The rope drops. The basket is sold whole, at the one price or the other, and the day says what both of them were. */
+export function closeDay(state: GameState, nods: boolean): void {
+  const { rope, crop, season } = state;
+  if (rope?.today == null || crop === null) return;
+  const { street, offer } = rope.today, year = yearOf(season), kg = crop.black, fixed = rope.fixed === year, how = kg <= 0 ? 'watch' : fixed ? 'fixed' : nods ? 'nod' : 'wait';
+  const price = fixed ? fixedPrice(state) : offerOf(state, offer), drops = dropsAt(state, street, daysOf(state).length + 1), waits = how === 'wait', { money, quarter, washing } = paysAt(state, waits ? drops : price);
+  book(state, 'Truffles sold', money); book(state, 'Aurum’s quarter', -quarter); book(state, 'Washing, grading, freight', -washing);
+  state.takings += money - quarter;
+  // The same to the dollar is well sold, whatever was chosen.
+  rope.days.push({ year, street, offer, how, kg: weigh(kg), price, rope: drops, money, well: isEnough(state) && (waits ? drops >= price : price >= drops) });
+  rope.today = null; crop.black = 0; crop.small = 0; crop.quality = 1;
+}

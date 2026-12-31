@@ -1,5 +1,5 @@
 /** What goes on under the trees. The player sees none of it, only what they have paid or waited to learn. */
-import { GROUND, PLACES, seasonOf, TREES, WATER, yearOf, type Tree } from './content';
+import { GROUND, PLACES, seasonOf, TIRED_MOST, TREES, WATER, yearOf, type Place, type Tree } from './content';
 import { createRng, mixSeed } from './rng';
 import { between, clamp, roll, type Block, type GameState, type Note } from './state';
 
@@ -67,7 +67,7 @@ export const canBear = (tree: Tree, age: number): boolean => (TREES[tree].crop[c
 export function bearsOf(state: GameState, block: Block): { readonly black: number; readonly rival: number } {
   if (block.tree === null || block.barren > 0) return { black: 0, rival: 0 };
   const { crop } = TREES[block.tree], age = ageOf(block, state.season) - state.late, share = crop[clamp(age, 0, crop.length - 1)] ?? 0;
-  const base = FULL * share * thirstShare(state, block), rival = block.rival / 100;
+  const base = FULL * share * thirstShare(state, block) * (1 - block.tired / 100), rival = block.rival / 100;
   return { black: base * vigour(block) * rivalShare(block.rival), rival: base * rival * 0.8 * (1 - block.hurt) };
 }
 
@@ -79,6 +79,12 @@ export function note(state: GameState, block: Block, kind: Note['kind'], value: 
 export const isFound = ({ tree, planted }: Pick<Block, 'tree' | 'planted'>): boolean => tree !== null && planted !== null && planted < 0;
 /** Whether nobody has done anything for them yet. A test does nothing for them. */
 export const isUntouched = (block: Pick<Block, 'tree' | 'planted' | 'notes'>): boolean => isFound(block) && !block.notes.some(({ kind }) => kind === 'rescued');
+
+/** As a year ends: old trees are a little more tired, unless they were tended at any time in it. What was planted since is young. */
+export function tire(state: GameState): void {
+  const { old } = PLACES[state.place] as Place;
+  if (old !== null) for (const block of state.blocks) if (isFound(block)) block.tired = Math.min(TIRED_MOST, block.tired + old.year[block.tended ? 1 : 0]);
+}
 
 /** One season under the ground, after the weather. */
 export function growGround(state: GameState): void {
