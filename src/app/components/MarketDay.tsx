@@ -88,7 +88,7 @@ export function MarketDay({ day, choose }: { readonly day: Day; readonly choose:
 
 function Price({ name, price, other, mark }: { readonly name: string; readonly price: number; readonly other: number; readonly mark: string }): ReactElement {
   const best = Math.round(price) > Math.round(other), [, each = ''] = MARKET.boxes.each.split('{price}');
-  return <div className={best ? 'higher' : ''}><dt>{name}</dt><dd><b>{dollars(price)}</b><small className="each">{each}</small>{best && <small className="mark">{MARKET.marks.better}</small>}{mark !== '' && <small className="mine">{mark}</small>}</dd></div>;
+  return <div className={best ? 'higher' : ''}><dt>{name}</dt><dd><b>{dollars(price)}</b> <small className="each">{each.trim()}</small>{best && <small className="mark">{MARKET.marks.better}</small>}{mark !== '' && <small className="mine">{mark}</small>}</dd></div>;
 }
 /** The rope is down, and both prices stand side by side, whatever was chosen. */
 export function RopeDown({ day, onward }: { readonly day: Dropped; readonly onward: () => void }): ReactElement {
