@@ -13,8 +13,8 @@ GRASS = {'spring': '#adb983', 'summer': '#b7b284', 'autumn': '#b8ab7e', 'winter'
 BLADES = {'spring': ('#7f9a56', '#cdd59c'), 'summer': ('#8f8f5e', '#d6cfa0'), 'autumn': ('#94875a', '#d8c797'), 'winter': ('#8b8b69', '#d3d0b4')}
 # An oak here keeps its dead leaves until spring.
 LEAF = {'spring': ('#8b9c4c', '#9dac58', '#7c8d45'), 'summer': ('#66753f', '#78874a', '#59683a'), 'autumn': ('#a98a40', '#b8984a', '#8f7c3e'), 'winter': ('#98704c', '#a57c56', '#856041')}
-# A walnut comes into leaf late, turns a clear yellow, and is bare by winter.
-WALNUT = {'spring': ('#c3c986', '#d0d494', '#b5bd7a'), 'summer': ('#a3b581', '#b2c290', '#95a876'), 'autumn': ('#dcc169', '#e6cf7f', '#ceb159')}
+# The maple beyond the wall: fresh green, a paler green, a foxy red, and bare by winter.
+MAPLE = {'spring': ('#c0cc7c', '#cdd78c', '#b1be6f'), 'summer': ('#a2b67c', '#b1c38b', '#94a870'), 'autumn': ('#c9704a', '#d58a58', '#b95f42')}
 SILVER = '#d3ccbc'
 STONE = ('#e2dccb', '#cfc8b4', '#f0ecdf')
 BARK, DEAD = '#57493e', '#a79c8c'
@@ -38,24 +38,25 @@ def oak(x, y, size, r, season='summer', spread=1.0, bare=(-2.6,), leaf=None):
     for i in range(3):
         a = math.tau * i / 3 + r.uniform(0, 1); ball(size * r.uniform(.12, .155), (fork[0] + .16 * size * math.cos(a), fork[1] + .14 * size * math.sin(a), size * r.uniform(.76, .86)), LEAF[leaf or season][(i + 1) % 3], (1.1, 1.1, .70), rough=.36, size=.40, seed=r.random() * 9)
 
-def walnut(x, y, size, r, season, lean=.05):
-    """Not one of ours: a straight pale trunk, bare for nearly half its height, and on it an even dome of loose bunches that lets the sky through."""
-    fork = Vector((x + lean * size, y - lean * size, .47 * size)); tube([(x, y, -.01), (x + lean * .3 * size, y - lean * .3 * size, .22 * size), tuple(fork)], .040 * size, SILVER, tip=.85)
+def maple(x, y, size, r, season):
+    """Not one of ours: a Montpellier maple. Several thin grey stems from one foot, and close above them one dense round dome."""
+    foot = Vector((x, y, -.01)); across, up = Vector((1, 1, 0)).normalized(), Vector((0, 0, 1)); way = lambda a: across * math.sin(a) + up * math.cos(a)
     if season == 'winter':
-        # Each limb forks twice, and all of it is spread out across the picture, as twigs one behind another would run into a black knot.
-        across, up = Vector((1, 1, 0)).normalized(), Vector((0, 0, 1))
+        # Each stem forks twice, and all of it is spread out across the picture, as twigs one behind another would run into a black knot. The tips end on the outline of the dome.
         def limb(p, a, long, thick, forks):
-            bend = a + (.16 if a < 0 else -.16) * (forks > 0); q = p + (across * math.sin(a) + up * math.cos(a)) * long * .55 * size; e = q + (across * math.sin(bend) + up * math.cos(bend)) * long * .45 * size
-            tube([tuple(p), tuple(q), tuple(e)], thick * size, SILVER, tip=.72)
+            bend = a - .10 * a * (forks > 0); q = p + way(a) * long * .55 * size; e = q + way(bend) * long * .45 * size
+            tube([tuple(p), tuple(q), tuple(e)], thick * size, SILVER, tip=.74)
             if forks:
-                wide = r.uniform(.44, .60); lead = r.uniform(.30, .60)
-                limb(e, bend - wide * lead, long * r.uniform(.66, .80), thick * .70, forks - 1); limb(e, bend + wide * (1 - lead), long * r.uniform(.56, .74), thick * .66, forks - 1)
-        for t, a, long in ((-.10, -1.18, .25), (0, -.50, .27), (.02, .10, .26), (-.02, .66, .26), (-.13, 1.24, .22)): limb(fork + up * t * size, a, long, .026, 2)
+                wide = r.uniform(.44, .58); lead = r.uniform(.35, .60)
+                limb(e, bend - wide * lead, long * r.uniform(.62, .72), thick * .70, forks - 1); limb(e, bend + wide * (1 - lead), long * r.uniform(.56, .68), thick * .66, forks - 1)
+        for a, long in ((-.44, .42), (-.06, .47), (.34, .43)): limb(foot, a, long, .030, 2)
+        for a, t in ((-.90, .24), (.86, .22)): limb(foot + way(-.44 if a < 0 else .34) * t * size, a, .25, .020, 1)
         return
-    ends = [(fork.x + wide * size * math.cos(a), fork.y + wide * size * math.sin(a), fork.z + (high + r.uniform(-.02, .02)) * size) for high, n, wide in ((.19, 8, .37), (.36, 7, .32), (.50, 4, .17)) for a in (math.tau * (i + r.uniform(-.12, .12)) / n + high * 9 for i in range(n))]
-    for i, e in enumerate(ends):
-        mid = fork + (Vector(e) - fork) * .5 - Vector((0, 0, .02 * size)); tube([tuple(fork), tuple(mid), e], .016 * size, SILVER, tip=.45)
-        ball(r.uniform(.088, .106) * size, e, WALNUT[season][i % 3], (1.05, 1.05, .82), rough=.42, size=.30, seed=i + size)
+    for a in (-.50, -.05, .42): tube([tuple(foot), tuple(foot + way(a * .8) * .20 * size), tuple(foot + way(a) * .46 * size)], .034 * size, SILVER, tip=.8)
+    # The dome is as high as wide, where our oaks are flat, but level below so that the stems are seen, and made of a few big bulges.
+    leaf = MAPLE[season]; heart = foot + up * .56 * size
+    for i, (a, d, h, big) in enumerate(((0, 0, .20, .25), (-1, .17, .02, .19), (1, .18, .04, .18), (-.60, .16, .24, .18), (.66, .16, .22, .17), (-.1, .10, .36, .17), (.05, .05, -.01, .19))):
+        ball(big * size, tuple(heart + across * a * d * size + up * h * size), leaf[i % 3], (1, 1, .95), rough=.30, size=.30, seed=i + size * 3)
 
 def block(out, rest):
     """One oak stands for a block here, as they are planted so far apart. Its ring is on the tile. With a k before the number it has been pruned, and the dead wood is out."""
@@ -140,7 +141,7 @@ def land(out, season):
     for _ in range(18):
         a = r.uniform(-.93, .93); side = r.random() < .5; d = r.uniform(.2, .55); s = r.uniform(-.09, .09); tube([cut(a, -.09, side, .03), cut(a + s, -.09 - d * .5, side, .03), cut(a + s * .5, -.09 - d, side, .03)], .012, '#cbb79a', tip=.3)
     wall([(-2.52, 1.46), (-2.52, 2.98), (HX - .12, 2.98)], r, gaps=((.55, 1.6), (-1.05, -.72), (1.9, 2.15))); wall([(-2.52, -1.30), (-2.52, .50)], r, gaps=((-.75, -.45),))
-    walnut(-2.36, 3.07, .88, random.Random(2), season); walnut(-.86, 3.08, .78, random.Random(5), season, -.05)   # beyond the wall, and of another kind, so that nobody takes them for two more of ours
+    maple(-2.36, 3.06, .90, random.Random(2), season); maple(-.86, 3.08, .74, random.Random(8), season)   # beyond the wall, and of another kind, so that nobody takes them for two more of ours
     for x, y, high in ((-1.32, 2.78, .52), (.32, 2.80, .60), (1.92, 2.78, .50), (2.30, 2.74, .66), (-2.40, -1.55, .55)): juniper(x, y, high, r)
     hut(-2.34, .95); trailer((1.05, 2.72, 0), math.pi)
     for _ in range(330):

@@ -146,9 +146,9 @@ The old one: groves that somebody's grandfather planted, stone walls and a small
 
 **Behind it.** Almost level. One long, low line of oak wood, rounded crown by crown, and a second one behind it.
 
-**Trees and buildings.** The round hut with its pointed stone roof stands where the shed is. At the back, beyond the wall, two walnuts, and a few junipers beside it. In winter the oaks keep their brown leaves and the walnuts are bare.
+**Trees and buildings.** The round hut with its pointed stone roof stands where the shed is. At the back, beyond the wall, two small maples, and a few junipers beside it. In winter the oaks keep their brown leaves and the maples are bare.
 
-**Why walnuts.** Oaks behind the wall looked like two more of the player's own. The [guide to the landscapes of these plateaus](https://www.lot.gouv.fr/contenu/telechargement/10649/91287/file/les_causses_compressed.pdf) counts walnuts and truffle groves among the marks of the country, and describes stone walls lined with walnuts near Padirac. It gives the tree a dome with a toothed edge, light shade, and a trunk the colour of the limestone. So: round where the oaks are flat, pale where they are dark, smaller, and on a high bare trunk. Pale yellow-green in spring, grey-green in summer, clear yellow in autumn, bare and silver in winter.
+**Why maples.** Oaks behind the wall looked like two more of the player's own. The [list of trees for these plateaus](https://www.les-caue-occitanie.fr/sites/default/files/fichiers/ressource/field_fichiers/liste_causses_quercy.pdf), made by the planning advisers of the Lot, calls two trees symbols of the country: the downy oak, and the Montpellier maple with its "very fine autumn colour". Shape and colour after [one in autumn](https://commons.wikimedia.org/wiki/File:Santa_Ana_de_Pusa_(2004)_10.jpg), [one with many stems](https://commons.wikimedia.org/wiki/File:Aur%C3%B3_negre_-_Santa_Perp%C3%A8tua_1.jpg) and [a very old one in snow](https://commons.wikimedia.org/wiki/File:Acer_monspessulanum,_Sassoferrato,_albero_monumentale_001-I461-AN-11.jpg), in Spain and Italy. So: a tall dome where the oaks are flat, on several thin grey stems, smaller and paler. Yellow-green in spring, light green in summer, foxy red in autumn while the oaks are ochre, bare in winter. In France its autumn is often more yellow than red.
 
 **Ground.** Truffles grow here in clay with limestone, on ground that a botanist of 1869 called ["lean, rocky, shallow and always gravelly"](https://www.culture.gouv.fr/fr/Media/Medias-creation-rapide/La-culture-de-la-truffe-noire-du-Quercy-a-Lalbenque.pdf). So grey-brown with stones, then a red clay that fills the holes of the rock below, then grey-white limestone with deep, uneven pockets. The border between red and white goes up and down; no other place has that.
 
@@ -162,7 +162,7 @@ The old one: groves that somebody's grandfather planted, stone walls and a small
 
 **Invented.** The hut right beside the orchard. The pockets of red clay are how such rock usually weathers; no photograph of a cut at Lalbenque was found. The jays.
 
-**Drafts, not packed.** `tools/models/quercy.py` draws them, and nothing of it is in the game: [the land in summer and in winter](drafts/quercy-land.webp) and [the street](drafts/quercy-street.webp) with few, some and many baskets. Drawn after photographs 1, 3, 4, 6 and 8.
+**Drafts, not packed.** `tools/models/quercy.py` draws them, and nothing of it is in the game: [the land in summer, autumn and winter](drafts/quercy-land.webp) and [the street](drafts/quercy-street.webp) with few, some and many baskets. Drawn after photographs 1, 3, 4, 6 and 8.
 
 - **One oak stands for a block** here, in three looks, with its bare ring on the tile. Elsewhere a block shows five trees. Five old crowns would hide the rings. Each look is there twice: with dead wood in the crown, and without it once the block has been weeded and pruned.
 - **The street has eight benches.** Few: two are taken. Some: four, so half of them are empty. Many: all eight, with two baskets on each, and a second row of people behind. The houses, the rope and the light are the same in all three.
