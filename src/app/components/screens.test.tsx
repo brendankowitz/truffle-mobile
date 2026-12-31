@@ -1194,3 +1194,10 @@ it('brings a companion home with one tap by the name to start with, or by anothe
   const { cash, labour } = state; tap('rename'); wait(); fireEvent.change(field(), { target: { value: 'Nobody' } }); tap('unnamed'); wait(); expect(state.dog?.called).toBe('Biscuit Th');
   tap('rename'); wait(); fireEvent.change(field(), { target: { value: ' ' } }); fireEvent.submit(field()); wait(); expect([state.dog?.called, state.cash, state.labour]).toEqual(['Waffles', cash, labour]);
 });
+
+it('hears of its own save from other windows, by the name that the store keeps it under, and of no other', async () => {
+  const kept = store({ note: 'old' }), game = new Game(kept, 'another'); render(<App game={game} />); await screen.findByTestId('start');
+  kept.text = JSON.stringify({ ...kept.profile(), note: 'later' });
+  act(() => { window.dispatchEvent(new StorageEvent('storage', { key: KEY })); }); expect(game.profile.note).toBe('old');
+  act(() => { window.dispatchEvent(new StorageEvent('storage', { key: 'another' })); }); expect(game.profile.note).toBe('later');
+});

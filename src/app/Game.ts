@@ -154,7 +154,8 @@ export class Game {
   /** What was held and chosen before the finger came down, and how things stood after the last that it did. */
   #before: { readonly held: Held; readonly chosen: number | null; readonly beside: Beside | null; /** Of an evening away. */ readonly patch: number | null; readonly now: readonly unknown[] } | null = null;
 
-  constructor(store: ProfileStore) {
+  /** `key` is the name that the store keeps the save under, as other windows tell of it. */
+  constructor(store: ProfileStore, key = KEY) {
     this.#store = store;
     this.#seen = store.read();
     const { profile, writable } = parseProfile(this.#seen);
@@ -166,8 +167,8 @@ export class Game {
     window.addEventListener('storage', ({ newValue }) => { this.#own = this.#own.filter((text) => text !== newValue); });
     window.addEventListener('pageshow', () => { this.#stepBack(); });
     // Other pages of the same site write things too.
-    window.addEventListener('storage', ({ key, oldValue, newValue }) => {
-      if ((key !== KEY && key !== null) || this.#stepBack()) return;
+    window.addEventListener('storage', ({ key: of, oldValue, newValue }) => {
+      if ((of !== key && of !== null) || this.#stepBack()) return;
       // An old window has written over just what this page holds, so it is put back before a third one takes that up. An old window never answers a newer save, and a page only ever answers an old one, so this ends.
       if (oldValue !== null && oldValue === this.#seen && newValue === this.#store.read() && isOld(newValue)) this.#save();
     });
