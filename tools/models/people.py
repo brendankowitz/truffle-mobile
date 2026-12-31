@@ -84,11 +84,23 @@ def sterling(**k):
     p += [prism([(0, .03), (x * .36, .07), (x * .20, -.16), (x * .26, -.20), (x * .06, -.60)], .05, (.055 * x, .36, -.88), '#6f737d', rot=(math.pi / 2 - .30, 0, 0)) for x in (-1, 1)]
     return p + [prism([(-.07, 0), (.08, -.01), (.05, .12), (.0, .07), (-.05, .13)], .03, (.42, .40, -1.10), '#fbf6e8', rot=(math.pi / 2 - .30, 0, 0))]
 
+def buyer(high=False, **k):
+    """Whoever buys in the street of Quercy, in a grey cap and a warm coat. Good at the work, and friendly. Eyes open and straight at us, so that nobody looks sly. With a high offer they are a little too calm: the brows a touch higher, and a smile that is held. No more than that, as the face may not tell more than the offer."""
+    s = '#c99470'; hair = '#7d7469'; p = head(s, '#7a3f30', .92, 1.04, .96, (1.25, 1.3, 1.05), brow=s if high else '#5f554c', smile=.075 if high else .045, iris='#4f5d4a', **k)
+    p += [ball(.43, (0, -.14, .10), hair, (.98, .94, 1.02), rough=.10, size=.35)] + [ball(.13, (.375 * x, .06, .13), hair, (.60, .95, 1.25), rough=.15, size=.4) for x in (-1, 1)]
+    # The cap: soft and full behind, drawn down to a short stiff peak.
+    p += [ball(.47, (0, -.10, .425), '#8b9094', (1.05, 1.0, .58), rough=.04, size=.5), ball(.36, (0, .20, .425), '#8b9094', (1.10, .72, .40)), ball(.33, (0, .300, .385), '#6f757a', (1.10, .66, .16), rot=(.12, 0, 0)), ball(.045, (0, -.08, .70), '#6f757a', (1, 1, .5))]
+    if high: p += [tube([(x * .080, .425, .262), (x * .165, .435, .290), (x * .265, .375, .262)], .026, '#5f554c') for x in (-1, 1)]
+    p += [ball(.10, (x * .215, .335, -.115), s, (1.1, .75, .8)) for x in (-1, 1)]
+    p += shoulders('#5d4a3a', 1.0) + [ball(.29, (0, .02, -.80), '#a9b98a', (1.12, 1.02, .52), rough=.10, size=.35), ball(.13, (-.13, .28, -.93), '#a9b98a', (.95, .55, 1.35), rough=.10, size=.35)]
+    for x in (-1, 1): p.append(prism([(0, .05), (x * .40, .08), (x * .26, -.30), (x * .05, -.62)], .06, (.10 * x, .33, -.93), '#4a3a2d', rot=(math.pi / 2 - .32, 0, 0)))
+    return p
+
 def _ring(r, t, loc, col, flat=False):
     pts = [(r * math.cos(a), r * math.sin(a), 0) if flat else (r * math.cos(a), 0, r * math.sin(a)) for a in (math.tau * i / 28 for i in range(29))]
     o = tube(pts, t, col, smooth=False); o.location = loc; return o
 
-WHO = {'ferris': (ferris, '#cdbfd8', -.52), 'pip': (pip, '#c7d3a4', .42), 'okafor': (okafor, '#e6c79a', -.40), 'trevor': (trevor, '#b9cdd0', .42), 'sterling': (sterling, '#dfb9a6', -.42)}
+WHO = {'ferris': (ferris, '#cdbfd8', -.52), 'pip': (pip, '#c7d3a4', .42), 'okafor': (okafor, '#e6c79a', -.40), 'trevor': (trevor, '#b9cdd0', .42), 'sterling': (sterling, '#dfb9a6', -.42), 'buyer-low': (buyer, '#c9ccb8', -.40), 'buyer-high': (lambda **k: buyer(True, **k), '#c9ccb8', -.40)}
 FRAMES = {'look': {}, 'blink': {'eyes': 'closed'}, 'talk': {'mouth': 'open'}}
 MORE = {'glance': {'gaze': (-.058, .026)}, 'smile': {'mouth': 'smile'}, 'talk2': {'mouth': 'wide'}}   # printed by idle.py, which keeps only what moves
 UP = {'up': {'gaze': (-.006, .040)}}   # over the land, at whatever the wind brings
@@ -108,4 +120,6 @@ def press_wobble(n):
 if __name__ == '__main__':
     for name in sys.argv[2:]:
         who, _, up = name.partition(':'); bake(sys.argv[1], who, UP if up else FRAMES)
+        if who.startswith('buyer'):
+            for frame in FRAMES: os.replace(f'{sys.argv[1]}/face-{who}-{frame}.png', f'{sys.argv[1]}/quercy-face-{who}-{frame}.png')   # only Quercy shows them
         if up: os.replace(f'{sys.argv[1]}/face-{who}-up.png', f'{sys.argv[1]}/cabbage-face-{who}-up.png')   # only the island shows it
