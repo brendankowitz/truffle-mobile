@@ -69,6 +69,8 @@ export const winterWorth = (jars: number, kg: number): number => { const along =
 export const canStock = ({ season, farm }: GameState): boolean => seasonOf(season) === 'autumn' && farm.jars > 0 && !farm.minded;
 /** The most that can be kept, so that all is sold by the end of the winter. */
 export const mostKept = ({ farm }: GameState): number => Math.min(farm.jars, FARM.sold);
+/** Whether anything is on the shelf of the stand: honey, a batch from the kitchen, or postcards. */
+export const hasGoods = ({ farm, wild }: GameState): boolean => farm.jars > 0 || farm.batch !== null || Object.keys(wild.photos).length > 0;
 /** How many jars go now and how many in winter, when so many are kept. */
 export const shelfPlan = ({ farm }: GameState, keep: number): { readonly now: number; readonly later: number } => { const now = Math.min(farm.jars - keep, FARM.sold); return { now, later: Math.min(farm.jars - now, FARM.sold) }; };
 export function stock(state: GameState, keep: number): void {

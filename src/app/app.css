@@ -146,6 +146,7 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 .tw .tile.wide { flex-direction: row; justify-content: flex-start; gap: 7px; padding: 7px 8px; text-align: left; }
 .tile.wide > :is(img, .animal) { width: 46px; height: 46px; flex: none; }
 .tile.wide > img[src*='icon-'] { transform: scale(1.45); }
+.tile.wide > img[src*='kitchen-'] { transform: scale(1.2); }
 .tile.wide small { display: block; margin-top: 2px; }
 .tabs { display: flex; gap: 2px; padding: 5px 0 8px; border-top: 2px solid var(--shade); }
 .tw .tabs button { flex: 1; min-width: 0; min-height: 56px; border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 700; font-size: calc(14px * var(--k)); line-height: 1.1; }
@@ -265,6 +266,8 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 .kicker { font-weight: 700; color: var(--clay); margin-bottom: -8px !important; }
 .sheet .big { width: 150px; height: 130px; object-fit: contain; margin: 0 auto; }
 .sheet .gate { width: 190px; margin: 0 auto; }
+/* With tiles for the kitchen the sheet is longer than most phones, and whoever wants none of them is not to scroll for it. */
+.market:has(.tiles) .big { width: 90px; height: 72px; }
 .sheet .sky { width: 100%; height: 104px; object-fit: cover; object-position: 50% 24%; border: 2.5px solid var(--ink); border-radius: 10px 13px 9px 12px; }
 .sheet .goal { background: var(--tan); padding: 9px 12px; border-left: 5px solid var(--leaf); }
 .sheet .goal b { font-weight: 800; }
@@ -484,14 +487,14 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 /* The small farm beside the orchard. Its line stands where the advice does, and its tile takes the whole row. */
 .tw .advice.asks { padding-left: 10px; background: var(--ochre); text-align: left; }
 .advice.asks > img { height: 46px; margin: 0; transform: none; object-fit: contain; }
-.advice.asks small, .yard .tile.sure small { color: var(--ink); }
+.advice.asks small, :is(.yard, .market) .tile.sure small { color: var(--ink); }
 .pegs { flex: none; width: 46px; height: 46px; }
 .tile:disabled .pegs { opacity: .45; }
 .tw .tile.yard { min-height: 48px; }
 .yard .tiles { margin: 8px 0; }
 .yard .tile { width: 100%; }
 .yard .tile small, .yard .go small { display: block; }
-.yard .tile.sure { background: var(--ochre); }
+:is(.yard, .market) .tile.sure { background: var(--ochre); }
 .yard > .go { margin-top: 8px; }
 .plots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
 .frames { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-top: 8px; }
