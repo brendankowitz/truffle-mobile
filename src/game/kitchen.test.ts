@@ -10,7 +10,7 @@ import { randomRun } from './testing';
 import { asksOf } from './farm';
 import { cropOf } from './ground';
 
-const copy = <T>(value: T): T => structuredClone(value);
+const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 /** A winter day with a full basket. */
 function laden(crop: Partial<Crop> = {}, more: Partial<GameState> = {}, place: PlaceId = 'gisborne'): GameState {
   const state = newGame(3, undefined, place), season = more.season ?? 19;
