@@ -5,7 +5,7 @@ import { GOODS, KITCHEN, lastSeasonOf } from '@game/content';
 import { givesUp, saleOf } from '@game/money';
 import type { Crop, GameState } from '@game/state';
 import { apply } from '@game/step';
-import { GOODS as WORDS } from '../../story/kitchen';
+import { GOODS as WORDS, KITCHEN as SAID } from '../../story/kitchen';
 import { App } from '../App';
 import { reach, store, stubMedia } from '../drive.testkit';
 import { Game } from '../Game';
@@ -27,7 +27,7 @@ const row = (name: string): string => screen.getByRole('rowheader', { name }).cl
 const tiles = (): readonly string[] => GOODS.filter((good) => screen.queryByTestId(`cook-${good}`) !== null);
 
 it('says what the 300 g would bring, and what each good brings and when', async () => {
-  const { run } = await weigh(); expect(row('Small and torn')).toBe('0.8 kg'); expect(screen.getByTestId('gives')).toHaveTextContent(dollars(givesUp(run()))); expect(tiles()).toEqual(['butter', 'honey', 'cheese']);
+  const { run } = await weigh(); expect(row(SAID.row)).toBe('0.8 kg'); expect(screen.getByTestId('gives')).toHaveTextContent(dollars(givesUp(run()))); expect(tiles()).toEqual(['butter', 'honey', 'cheese']);
   for (const good of GOODS) { const tile = screen.getByTestId(`cook-${good}`); expect(tile).toBeEnabled(); expect(tile).toHaveAttribute('aria-pressed', 'false'); expect(tile).toHaveTextContent(`${WORDS[good].name}${dollars(KITCHEN.pays[good])} at the stand`); expect(tile.querySelector('img')?.src).toContain(`kitchen-${good}`); }
 });
 it('chooses by a tap and lets go by another, and nothing happens until the rest is sold', async () => {
@@ -47,8 +47,8 @@ it('keeps every row where it is when all that the broker had goes to the kitchen
 });
 it.each<readonly [string, Partial<Crop>, (run: GameState) => void, string]>([
   ['with less than 300 g, and never says that it looks like 300', { small: 0.29 }, () => undefined, '0.2 kg'], ['in the last winter', {}, (run) => { const last = lastSeasonOf('gisborne'), years = run.years.at(-1); while (run.season < last) { run.season += 4; if (years !== undefined) run.years.push({ ...years, year: Math.floor(run.season / 4) }); } }, '0.8 kg'],
-])('has no tiles %s', async (_, crop, set, shown) => { await weigh(crop, set); expect(tiles()).toEqual([]); expect(screen.queryByTestId('gives')).toBeNull(); expect(screen.queryByTestId('promised')).toBeNull(); expect(row('Small and torn')).toBe(shown); });
-it('has not even the row for a basket from an older save', async () => { await weigh({ small: 0 }); expect(tiles()).toEqual([]); expect(screen.queryByRole('rowheader', { name: 'Small and torn' })).toBeNull(); });
+])('has no tiles %s', async (_, crop, set, shown) => { await weigh(crop, set); expect(tiles()).toEqual([]); expect(screen.queryByTestId('gives')).toBeNull(); expect(screen.queryByTestId('promised')).toBeNull(); expect(row(SAID.row)).toBe(shown); });
+it('has not even the row for a basket from an older save', async () => { await weigh({ small: 0 }); expect(tiles()).toEqual([]); expect(screen.queryByRole('rowheader', { name: SAID.row })).toBeNull(); });
 it('has a line in place of the tiles when all of it is promised', async () => { await weigh({}, (run) => { run.signed = 3; }); expect(tiles()).toEqual([]); expect(screen.getByTestId('promised')).toBeVisible(); });
 it.each([[4, 'you have four'], [9, 'you have nine'], [0, 'you have none']] as const)('greys the honey out with %i jars, and has none without hives', async (jars, says) => {
   await weigh({}, (run) => { run.farm.jars = jars; }); expect(screen.getByTestId('cook-honey')).toBeDisabled(); expect(screen.getByTestId('cook-honey')).toHaveTextContent(says); cleanup();

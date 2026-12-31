@@ -6,9 +6,9 @@ export type Good = 'butter' | 'honey' | 'cheese';
 /** The sheet where the winter's truffle is sold. */
 export const KITCHEN = {
   /** The row in the table. */
-  row: 'Small and torn',
+  row: 'Small and torn, of these',
   /** Over the tiles. The sum is what the sale loses without them. */
-  sum: '300 g of them can go to the kitchen. Sold with the rest, they bring {money}.',
+  sum: '300 g of the small and torn ones can go to the kitchen. Sold with the rest, they bring {money}.',
   /** The name of the tiles together, for whoever cannot see them. */
   tiles: 'For the kitchen',
   /** In place of the tiles, where there would be enough but for the promise. */
