@@ -1,17 +1,17 @@
 /** A wild animal, as large as whatever it is put in. */
 import { useState, type ReactElement } from 'react';
-import type { Kind } from '@game/content';
 import { urlOf } from '@render/urls';
+import type { Sitter } from '../camera';
 import { isPainted, poseOf, RESTING, wildName, type Posed } from '../wild';
 
 /** THE SEAM FOR THE ART: `wild-<kind>-<pose>.webp`, five for each kind, square, with the feet in the middle at 88% of the height. Half out of the frame, and close, are made of the same five. A kind of which one is missing in the build is drawn below. */
-export function Wild({ kind, moment = RESTING }: { readonly kind: Kind; readonly moment?: Posed }): ReactElement {
+export function Wild({ kind, moment = RESTING }: { readonly kind: Sitter; readonly moment?: Posed }): ReactElement {
   const [lost, setLost] = useState<string | null>(null), url = urlOf(wildName(kind, poseOf(moment)));
   if (!isPainted(kind)) return <StandIn kind={kind} {...moment} />;
   return lost === url ? <small className="wild">The picture is not here just now.</small> : <img className="wild" src={url} alt="" draggable={false} onError={() => { setLost(url); }} />;
 }
 
-const LOOKS: Readonly<Record<Kind, { readonly back: string; readonly front: string; readonly head: string; readonly bill: string; readonly eye: string; readonly legs: number; readonly tail: number }>> = {
+const LOOKS: Readonly<Record<Sitter, { readonly back: string; readonly front: string; readonly head: string; readonly bill: string; readonly eye: string; readonly legs: number; readonly tail: number }>> = {
   fantail: { back: '#7d6a4e', front: '#d9a35c', head: '#4f4a45', bill: '#2a2320', eye: '#fffaf0', legs: 10, tail: 30 },
   weka: { back: '#7a5230', front: '#a9845a', head: '#8b6238', bill: '#c98f78', eye: '#c0392b', legs: 14, tail: 10 },
   kingfisher: { back: '#2f6f73', front: '#ead9ae', head: '#2b5f68', bill: '#23201e', eye: '#3a2d22', legs: 27, tail: 9 },
@@ -20,6 +20,7 @@ const LOOKS: Readonly<Record<Kind, { readonly back: string; readonly front: stri
   pukeko: { back: '#20242c', front: '#33539c', head: '#2b3f78', bill: '#cf3a28', eye: '#cf3a28', legs: 24, tail: 8 },
   tui: { back: '#1e3438', front: '#2f5a5c', head: '#1b2c30', bill: '#23201e', eye: '#5a4a3a', legs: 9, tail: 18 },
   harrier: { back: '#6b4a30', front: '#c79a68', head: '#7a5a3c', bill: '#23201e', eye: '#e0b030', legs: 27, tail: 20 },
+  puffin: { back: '#23252b', front: '#f6f3ea', head: '#d9d6cc', bill: '#e0662a', eye: '#3a2d22', legs: 8, tail: 6 },
   parrot: { back: '#3f7a3a', front: '#5b4a9a', head: '#a83228', bill: '#b9b4a6', eye: '#3a2d22', legs: 9, tail: 24 },
   wren: { back: '#2a4fae', front: '#3f7fd0', head: '#2a4fae', bill: '#23201e', eye: '#23201e', legs: 12, tail: 22 },
   kangaroo: { back: '#7a6a58', front: '#a8977e', head: '#7a6a58', bill: '#4a3d33', eye: '#23201e', legs: 24, tail: 30 },
@@ -27,7 +28,7 @@ const LOOKS: Readonly<Record<Kind, { readonly back: string; readonly front: stri
 };
 const INK = { stroke: '#231b18', strokeWidth: 1.6, strokeLinejoin: 'round', strokeLinecap: 'round' } as const;
 /** What each is busy with, beside its bill, unless it is busy by itself. */
-const THINGS: Readonly<Partial<Record<Kind, ReactElement>>> = {
+const THINGS: Readonly<Partial<Record<Sitter, ReactElement>>> = {
   weka: <g {...INK} fill="#b5762f"><path d="M70 88q6-14 18-10q-4 12-18 10z" /><path d="M80 90q8-9 16-3q-6 7-16 3z" fill="#8a9a3c" /></g>,
   shelduck: <path {...INK} stroke="#4f7a3a" strokeWidth="3" fill="none" d="M76 88q0-16-4-26m10 26q0-14 4-24m4 24q2-10 8-16" />,
   kereru: <g {...INK} fill="#7a2f5a"><path d="M96 28q-8 4-12 14" fill="none" stroke="#4f7a3a" strokeWidth="3" /><circle cx="85" cy="46" r="6.5" /></g>,
@@ -35,7 +36,7 @@ const THINGS: Readonly<Partial<Record<Kind, ReactElement>>> = {
   tui: <g {...INK} fill="#e0a030"><path d="M98 24q-8 6-10 14" fill="none" stroke="#4f7a3a" strokeWidth="3" /><path d="M80 44q2-9 11-8q3 8-3 13z" /></g>,
 };
 /** A plain bird with the colours of its kind, until the real ones are painted. */
-function StandIn({ kind, facing, doing, wary }: { readonly kind: Kind } & Posed): ReactElement {
+function StandIn({ kind, facing, doing, wary }: { readonly kind: Sitter } & Posed): ReactElement {
   const { back, front, head, bill, eye, legs, tail } = LOOKS[kind], low = 88 - legs, post = kind === 'kingfisher' || kind === 'harrier', body = low - 18, up = wary ? -9 : doing ? 3 : 0, x = 50 + (doing ? 14 : 0), y = body - 25 + up, round = 12;
   const fan = <path {...INK} fill={kind === 'fantail' ? '#f4eedd' : back} d={facing ? `M50 ${body}L${50 - tail} ${body - tail}Q50 ${body - tail * 1.7} ${50 + tail} ${body - tail}Z` : `M50 ${body}L${50 - tail * 0.7} ${body + 14 + tail * 0.4}Q50 ${body + 20 + tail * 0.6} ${50 + tail * 0.7} ${body + 14 + tail * 0.4}Z`} />;
   const one = (at: number, r: number): ReactElement => <g><circle {...INK} cx={at} cy={y - 1} r={r} fill={eye} /><circle cx={at} cy={y - 1} r={r * 0.5} fill="#231b18" /></g>;

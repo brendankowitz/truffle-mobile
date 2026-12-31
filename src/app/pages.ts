@@ -21,6 +21,8 @@ const WHEN: Readonly<Record<PageId, (state: GameState) => boolean>> = {
   bees: (state) => has(state, 'hives'),
   flock: (state) => has(state, 'sheep'),
   lee: (state) => has(state, 'shelter'),
+  // No orchard brings it, but an evening on the island: see `#keepIsland` in `Game.ts`.
+  smell: () => false,
   // Only of the ugliest one is there anything to tell.
   ugly: ({ event }) => event?.id === 'chef' && event.step === 'guessed' && event.choice === 0,
 };

@@ -1,9 +1,9 @@
 /** What the page does round the game: when it cannot load all of it, and when somebody wants to see it larger. */
-import { expect, type CDPSession, type Page } from '@playwright/test';
+import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { newProfile, openRun } from '@progress/profile';
 import { awake, comes, ease, free, lead, placesOf, press, tap, tapBlock } from './playing';
 import { at, goOn, kept, lay, morningOf, walk } from './saves';
-import { listen, serve, test } from './server';
+import { listen, serve } from './server';
 
 test('says so when the styles do not arrive though the game does, and can be tried again', async ({ page }) => {
   const failed = page.getByText('Could not load.');
@@ -18,14 +18,35 @@ test('says so when the styles do not arrive though the game does, and can be tri
 });
 /** All that is fetched after the first piece, or nothing of the game could say what is wrong. And only what the second one asks for itself, once that is there. */
 const PIECES = [['the pieces of the program that draw', /assets\/(?!index-)[^/]*\.js/], ['what those ask for themselves', /assets\/(?!index-|Stage-)[^/]*\.js/]] as const;
-for (const island of [false, true]) for (const [which, what] of PIECES) for (const [how, why] of [['drop', 'the net fails'], ['gone', 'there is no such file']] as const) test(`opens after a start at which ${why} for ${which}${island ? ', with the island' : ''}`, async ({ page, tried }) => {
-  const site = await serve(island ? tried : 'dist'), told = listen(page, /assets\/(?!index-)[^/]*\.js/); site.lacks = { what, how };
+for (const [which, what] of PIECES) for (const [how, why] of [['drop', 'the net fails'], ['gone', 'there is no such file']] as const) test(`opens after a start at which ${why} for ${which}`, async ({ page }) => {
+  const site = await serve('dist'), told = listen(page, /assets\/(?!index-)[^/]*\.js/); site.lacks = { what, how };
   try {
     await page.goto(site.url); const again = page.getByRole('button', { name: 'Try again' }), start = page.getByTestId('start'); await expect(page.getByRole('heading', { name: 'The game could not start' })).toBeVisible(); site.lacks = null;
     // The first try asks again from the same page, which not every browser does, and the second begins it anew.
     await press(again); await expect(start.or(again)).toBeVisible({ timeout: 60_000 }); if (!await start.isVisible()) { const anew = page.waitForEvent('load'); await press(again); await anew; await expect(start.or(again)).toBeVisible({ timeout: 60_000 }); }
     expect(await start.isVisible(), `Opened neither from the same page nor anew. The page: ${told.join('\n')}`).toBe(true);
   } finally { site.close(); }
+});
+test('turns to the next card also when a key comes before the page has said of its sizes', async ({ page }) => {
+  // On a slow machine the first picture of the page takes so long. Here the key comes as soon as the row is watched.
+  await page.addInitScript(() => {
+    let pressed = false; const Watch = ResizeObserver;
+    window.ResizeObserver = class extends Watch { override observe(one: Element): void { super.observe(one); if (pressed || !one.classList.contains('places')) return; pressed = true; queueMicrotask(() => { const card = one.querySelector<HTMLElement>('[aria-checked=true]'); card?.focus(); card?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true })); }); } };
+  });
+  await page.goto('./'); await expect(page.getByTestId('place-plenty')).toBeFocused({ timeout: 60_000 }); await expect(page.getByTestId('place-plenty')).toHaveAttribute('aria-checked', 'true');
+  await expect.poll(async () => { const card = await page.getByTestId('place-plenty').boundingBox(), wide = page.viewportSize()?.width ?? NaN; return Math.abs((card?.x ?? NaN) + ((card?.width ?? NaN) - wide) / 2); }).toBeLessThan(1.5);
+});
+test('goes one card on for each key, however quickly they come', async ({ page }) => {
+  await page.goto('./'); await expect(page.getByTestId('start')).toBeVisible({ timeout: 60_000 }); await page.getByTestId('place-gisborne').focus();
+  for (let i = 0; i < 3; i += 1) await page.keyboard.press('ArrowRight', { delay: 20 });
+  await expect(page.getByTestId('place-cabbage')).toBeFocused(); await expect(page.getByTestId('place-cabbage')).toHaveAttribute('aria-checked', 'true');
+});
+test('shows the card that the button speaks of after another window has saved', async ({ page, context }) => {
+  // Something that changes no size, as the row is put right by that anyway.
+  await lay(page, null, { feats: { gisborne: { bestKg: 21, wins: 1 } } }); await page.goto('./'); await tap(page, 'place-plenty'); await expect(page.getByTestId('place-plenty')).toHaveAttribute('aria-checked', 'true');
+  const other = await context.newPage(); await other.goto('./'); await press(other.getByRole('button', { name: 'Settings' })); await press(other.getByRole('switch', { name: /^Music/ }));
+  await expect(page.getByTestId('place-gisborne')).toHaveAttribute('aria-checked', 'true');
+  await expect.poll(async () => { const card = await page.getByTestId('place-gisborne').boundingBox(), wide = page.viewportSize()?.width ?? NaN; return Math.abs((card?.x ?? NaN) + ((card?.width ?? NaN) - wide) / 2); }).toBeLessThan(1.5);
 });
 test('goes away once the game and its styles are there after all', async ({ page }) => {
   await page.goto('./');

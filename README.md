@@ -76,6 +76,10 @@ helps the blocks that have no water. To win, bring in 30 kg in each of two winte
 
 ![Three screens from North Canterbury in year 6. Spring: twenty blocks of hazel above pale limestone, and a dry summer is likely. Water for sale: one lot for 3 blocks, at a low, a fair or a high offer, and the fair one costs $1,694. Summer: six blocks have water, and the other 14 blocks are ticked for straw.](docs/screenshots/dry.jpg)
 
+The Island That Smells of Cabbage opens after a win in North Canterbury. It is a tall tale and no orchard: one evening,
+three small fields, no money and nothing to lose. No nose is of any use there. You read rings, flies and three puffins,
+and dig in turn with Ferris, a rival who is always certain.
+
 ![Three screens. The market: 28.5 kg on the scales, sold for $23,744. Year 9 is won: the gate stands straight, and Ms Adaeze Okafor of the bank says that the loan is cleared in full. The end of another run: What the ground knew, where block A1 gave nothing because it was planted at pH 6.9, too sour.](docs/screenshots/harvest.jpg)
 
 ## Something to look out for
@@ -92,7 +96,7 @@ win without any of it.
 winter without the rake. Nobody is cross if it takes years. The thanks are small too: some money, a good word, or a test for
 nothing.
 
-**Three stars for each place** are for whoever wants more than the win. Early is for winning soon, Full for a great winter,
+**Three stars for each orchard** are for whoever wants more than the win. Early is for winning soon, Full for a great winter,
 and Small for winning with few blocks.
 
 ![Three screens. Spring of year 9: grown hazels in full leaf, and a fantail on a branch at the edge of the land. The picture: the fantail close up with its tail spread, ticked for all four things that the paper pays for, $160 in all, and $20 for postcards at the stand. The ledger: the stars Early and Full are won, and Small is out of reach for this run.](docs/screenshots/more.jpg)
