@@ -6,7 +6,7 @@ import { MARKET, OFFER, STREET } from '../../story/quercy';
 import { stubMedia } from '../drive.testkit';
 import { MarketDay, MarketEve, RopeDown, type Day, type Dropped } from './MarketDay';
 
-const DAY: Day = { day: 2, days: 3, nth: 5, street: 'few', offer: { level: 'high', price: 650 }, kg: 5.2, money: 3380, well: 4, fixed: false };
+const DAY: Day = { day: 2, nth: 5, street: 'few', offer: { level: 'high', price: 650 }, kg: 5.2, money: 3380, well: 4, fixed: false };
 const DOWN: Dropped = { ...DAY, rope: 980, took: 'offer', verdict: 'not', owes: true };
 const up = (day: Partial<Day> = {}): ReturnType<typeof vi.fn> => { const choose = vi.fn(); render(<MarketDay day={{ ...DAY, ...day }} choose={choose} />); return choose; };
 const down = (day: Partial<Dropped> = {}): void => { render(<RopeDown day={{ ...DOWN, ...day }} onward={vi.fn()} />); };
@@ -19,7 +19,7 @@ it('says the street and how the offer is meant in words, and the two buttons loo
   }
 });
 it('nods or waits by its buttons', () => { const choose = up(); expect(screen.getByTestId('nod')).toHaveTextContent('$3,380'); fireEvent.click(screen.getByTestId('nod')); fireEvent.click(screen.getByTestId('wait')); expect(choose.mock.calls).toEqual([[true], [false]]); });
-it('says before the choice that a small basket does not count, and only then', () => { up({ kg: 0.6 }); expect(screen.getByTestId('holds')).toHaveTextContent(MARKET.small); cleanup(); up({ kg: 1 }); expect(screen.getByTestId('holds')).not.toHaveTextContent(MARKET.small); });
+it('says before the choice that a small basket does not count, and only then', () => { up({ kg: 0.6 }); expect(screen.getByTestId('holds')).toHaveTextContent(MARKET.small); cleanup(); up({ kg: 1 }); expect(screen.getByTestId('holds')).toHaveTextContent('Your basket holds 1 kg. 4 of 12 baskets well sold.'); });
 it.each([['an empty basket', { kg: 0, money: 0 }, MARKET.empty], ['a winter that is sold', { fixed: true }, 'Sterling has this winter’s baskets. $3,380']] as const)('has only the rope to watch with %s', (_, day, says) => { up(day); expect(screen.getByRole('dialog')).toHaveTextContent(says); expect(screen.getAllByRole('button').map((one) => one.dataset['testid'])).toEqual(['watch']); });
 
 it.each([
@@ -32,7 +32,7 @@ it.each([
   expect(screen.queryAllByText('You took it')).toHaveLength(took === 'none' ? 0 : 1);
 });
 it('calls neither better when they are the same to the dollar', () => { down({ rope: 650.2, verdict: 'well' }); expect(screen.queryByText('Better')).toBeNull(); expect(screen.getAllByText('The same')).toHaveLength(2); });
-it.each([[11, false, 'well', '11 of 12 baskets well sold.'], [12, true, 'well', `12 of 12 baskets well sold. ${MARKET.owes}`], [12, false, 'well', `12 of 12 baskets well sold. ${MARKET.done}`], [12, false, 'not', '12 of 12 baskets well sold'], [13, false, 'well', '13 baskets well sold, and twelve were enough']] as const)('counts to %i, owing %s, after %s', (well, owes, verdict, says) => { down({ well, owes, verdict }); expect(screen.getByTestId('count').textContent).toBe(says); });
+it.each([[11, false, 'well', '11 of 12 baskets well sold.'], [12, true, 'well', `12 of 12 baskets well sold. ${MARKET.owes}`], [12, false, 'well', `12 of 12 baskets well sold. ${MARKET.done}`], [12, false, 'not', '12 of 12 baskets well sold.'], [13, false, 'well', '13 baskets well sold, and twelve were enough.']] as const)('counts to %i, owing %s, after %s', (well, owes, verdict, says) => { down({ well, owes, verdict }); expect(screen.getByTestId('count').textContent).toBe(says); });
 it('says once what a basket well sold is, and lets the regulars disagree the day after', () => {
   const onward = vi.fn(); render(<MarketEve nth={1} still onward={onward} />); expect(screen.getByTestId('aim')).toHaveTextContent(MARKET.first); fireEvent.click(screen.getByTestId('stand-by')); expect(onward).toHaveBeenCalledOnce(); cleanup();
   render(<MarketEve nth={2} still onward={onward} />); expect(screen.getByRole('dialog')).toHaveTextContent('Shake the hand!'); expect(screen.getByRole('dialog')).toHaveTextContent('why the hurry?'); expect(screen.queryByTestId('aim')).toBeNull();
