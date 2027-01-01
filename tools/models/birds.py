@@ -75,7 +75,7 @@ def hook(b, H, R):
     return [ball(.0165, tuple(b + H[0] * .002 + H[2] * .004), '#e3bf52', (1.05, .95, .85)), tube([tuple(b + H[0] * .004 + H[2] * .002), tuple(b + H[0] * .026 - H[2] * .003), tuple(b + H[0] * .036 - H[2] * .018), tuple(tip)], .0140, '#3a3638', tip=.25)], tip
 
 # ---------------------------------------------------------------- what each does when nobody looks
-def fruit(tip, H, R, camera): return [ball(.034, tuple(tip + H[0] * .010 - H[2] * .010), '#93324f'), ball(.006, tuple(tip + H[0] * .042 - H[2] * .012), '#4d2233', n=10)]
+def fruit(tip, H, R, camera): return [ball(.024, tuple(tip + H[0] * .015 - H[2] * .006), '#93324f'), ball(.005, tuple(tip + H[0] * .037 - H[2] * .008), '#4d2233', n=10)]
 def shoot(tip, H, R, camera):
     c = tip + V(-.012, -.004, -.010); return [tube([tuple(c + V(-.03, 0, -.15)), tuple(c + V(-.012, 0, -.06)), tuple(c + V(.012, 0, .05))], .011, '#9cbf5c', tip=.5)] + [tube([tuple(c + V(-.012, 0, -.06)), tuple(c + V(d * .5, 0, .02)), tuple(c + V(d, 0, .05))], .007, '#7fa646', tip=.3) for d in (-.075, .075)]
 def bedding(tip, H, R, camera):

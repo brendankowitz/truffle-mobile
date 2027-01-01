@@ -83,11 +83,11 @@ def fantail(pose, camera):
     for y in (-1, 1): hip = mid + V(-.005, y * .045, -.080); toe = V(.012, y * .050, 0) @ feet + V(0, 0, top); out += [tube([tuple(hip), tuple((hip + toe) / 2 + V(-.018, 0, 0)), tuple(toe)], .0075, '#2b2220')] + foot(toe, V(1, 0, 0) @ feet, .0070, '#2b2220', .050, True)
     return out, top
 
-def twig(turned):
-    """Across the picture, whichever way the bird looks."""
+def twig(turned, leaves=((.31, .15, -.5), (.25, .09, -1.2), (-.24, .062, .7))):
+    """Across the picture, whichever way the bird looks. leaves: where each grows, and how it leans."""
     r = V(math.cos(turned), math.sin(turned), 0); q = lambda x, z: tuple(r * x + V(0, 0, z))
     out = [tube([q(-.36, .036), q(-.18, .052), q(0, .058), q(.18, .048), q(.36, .072)], .030, '#8a6a4c', tip=.66), tube([q(.17, .05), q(.26, .10), q(.31, .15)], .013, '#8a6a4c', tip=.6)]
-    for x, z, lean in ((.31, .15, -.5), (.25, .09, -1.2), (-.24, .062, .7)):
+    for x, z, lean in leaves:
         root = V(*q(x, z)); up = unit(r * math.sin(lean) + V(0, 0, math.cos(lean))); side = unit(np.cross(up, V(0, 0, 1)) + r * .3)
         L, _ = leaf([(0, 0), (.040, .05), (.034, .12), (0, .165), (-.034, .12), (-.040, .05)], root, unit(np.cross(up, unit(np.cross(r, up)))), up, .005); out.append(carve([L], lambda p, t: pick(len(p), '#84a24c'), fine=.004))
     return out

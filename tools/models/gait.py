@@ -64,11 +64,11 @@ def tips(who, poses, own=False):
 
 # ---------------------------------------------------------------- the New Zealand pigeon: heavy and slow, sits for hours, swallows its berries whole
 def kereru():
-    R = rests('kereru', .95, -1.0); f = {k: dict(v) for k, v in R.items()}
+    R = rests('kereru', .95, -1.0); R['face-doing']['look'] = .40; f = {k: dict(v) for k, v in R.items()}
     for k, side in (('face', -.62), ('away', .50)):
         f[f'{k}:b1'], f[f'{k}:b2'] = add(R[k], puff=.030, pitch=.006), add(R[k], puff=.058, pitch=.012); glance(f, k, R[k], side, (.25, .72, 1), -.06)
-        # It bends down to the berries, has one, throws its head back, and it is gone.
-        d = R[f'{k}-doing']; f[f'{k}-doing:d1'] = add(d, pitch=-.14, nx=.025, nz=-.035, nod=-.16, hold=-1); f[f'{k}-doing:d2'] = add(d, pitch=-.28, nx=.050, nz=-.075, nod=-.34, hold=-1, lift=.10); f[f'{k}-doing:d3'] = add(d, pitch=-.28, nx=.050, nz=-.075, nod=-.34, lift=.10); f[f'{k}-doing:d4'] = add(d, pitch=-.13, nx=.025, nz=-.035, nod=-.14)
+        # It bends down to the berries, has one, holds it clear of its face, throws its head back, and it is gone.
+        d = R[f'{k}-doing']; down = add(d, look=-.52 * (k == 'face')); f[f'{k}-doing:d1'] = add(down, pitch=-.14, nx=.025, nz=-.035, nod=-.16, hold=-1); f[f'{k}-doing:d2'] = add(down, pitch=-.28, nx=.050, nz=-.075, nod=-.34, hold=-1, lift=.10); f[f'{k}-doing:d3'] = add(down, pitch=-.28, nx=.050, nz=-.075, nod=-.34, lift=.10); f[f'{k}-doing:d4'] = add(d, look=-.16 * (k == 'face'), pitch=-.13, nx=.025, nz=-.035, nod=-.14)
         f[f'{k}-doing:u1'] = add(d, nz=.012, nod=.24); f[f'{k}-doing:u2'] = add(d, nz=.022, nod=.46, hold=-.5); f[f'{k}-doing:u3'] = add(d, nz=.006, nod=.20, hold=-1, puff=.03)
     for k in ('face', 'wary'): f[f'{k}:shut'] = R[k] | dict(shut=True)
     f['wary:n1'], f['wary:n2'] = add(R['wary'], nz=-.018, nod=-.05), add(R['wary'], nz=.010, nod=.03)
@@ -134,7 +134,7 @@ def tui():
     sip = lambda k: line(k, ('c1', 1), ('c2', 2), ('', 1), ('c1', 1), ('c2', 3)); up = lambda k: line(k, ('c1', 1), ('b1', 6), ('c1', 1)); look = lambda k: there(k, 'g', 2, 6) + line(k, ('', 1), ('q1', 5)); shake = lambda k: line(k, ('p1', 1), ('p2', 1), ('p1', 1), ('p2', 1), ('p1', 2))
     return f, {'face': [look('face'), shake('face'), line('face', ('shut', 2))], 'away': [look('away'), shake('away')], **{k: [sip(k), up(k), sip(k)] for k in ('face-doing', 'away-doing')}, 'wary': [line('wary', ('', 3), ('n1', 5)), line('wary', ('shut', 2))]}, {}
 SPRAY = V(.340, 0, .305)   # where the bill goes in. A spray of the kowhai bends over from the twig, far enough away for the bird to sit up beside it
-def blossom(): return [wild.twig(0), *birds.bells(SPRAY, None, None, None)[1:], tube([(.27, .01, .07), (.43, .02, .22), (.47, .025, .40), (.42, .02, .475), (.34, .01, .455), (.30, .01, .435)], .013, '#7d6650', smooth=True, tip=.6)]
+def blossom(): return [wild.twig(0, ((.25, .09, -1.2), (-.24, .062, .7))), *birds.bells(SPRAY, None, None, None)[1:], tube([(.27, .01, .07), (.43, .02, .22), (.47, .025, .40), (.42, .02, .475), (.34, .01, .455), (.30, .01, .435)], .013, '#7d6650', smooth=True, tip=.6)]
 
 # ---------------------------------------------------------------- the pukeko: flicks the white under its tail at every step, and holds its food in one foot, as a parrot does
 def pukeko():
@@ -304,7 +304,7 @@ def jay():
     for k, side in (('face', -.75), ('away', .60)):
         a = f[k] = dict(R[k]); d = f[f'{k}-doing'] = R[f'{k}-doing'] | (dict(lift=-.34, fan=.10) if k == 'away' else dict(lift=.10, fan=.075)); glance(f, k, a, side, (.5, 1), -.08); f[f'{k}:t1'], f[f'{k}:t2'] = add(a, lift=.34, open=.05), add(a, lift=.10, fan=.05)
         f[f'{k}:j1'] = add(a, tall=-.018, pitch=-.08, nz=-.020, lift=.10); f[f'{k}:j2'] = add(a, hop=.065, pitch=.04, lift=-.06, open=.10)
-        f[f'{k}-doing:c1'] = add(d, pitch=.10, nz=.040, nx=-.012, nod=.08); f[f'{k}-doing:c2'] = add(d, pitch=-.03, nz=-.014, nod=-.05); f[f'{k}-doing:u1'] = add(d, pitch=.30, nz=.090, nx=-.050, nod=.42, look=side * .30); f[f'{k}-doing:u2'] = add(d, pitch=.36, nz=.110, nx=-.060, nod=.52, look=side * .75)
+        f[f'{k}-doing:c1'] = add(d, pitch=.10, nz=.040, nx=-.012, nod=.08); f[f'{k}-doing:c2'] = add(d, pitch=-.03, nz=-.014, nod=-.05); f[f'{k}-doing:u1'] = add(d, pitch=.30, nz=.090, nx=-.050, nod=.42, look=.16); f[f'{k}-doing:u2'] = add(d, pitch=.36, nz=.110, nx=-.060, nod=.52, look=.44 if k == 'face' else .20)
         for i in range(1, 5): t = i / 5; f[f'{k}>{k}-doing:{i}'] = move(a, d, dict(all=ease(t), pitch=part(t, 0, .8), nz=part(t, .05, .9), nod=part(t, .15, 1))) | dict(hold=float(i > 1))
     f['wary'] = dict(R['wary']); f['wary:t1'] = add(f['wary'], lift=.30)
     for k in ('face', 'wary'): f[f'{k}:shut'] = f[k] | dict(shut=True)
