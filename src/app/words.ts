@@ -37,6 +37,8 @@ export function inBasket(kg: number): string {
   if (kg === 0) return '0 kg';
   return tenths === 0 ? 'Under 50 g' : `${(flatters(kg, tenths) ? Math.floor(kg * 10) / 10 : tenths).toFixed(1)} kg`;
 }
+/** How high the row under the header is, with the gap above it and one below. */
+export const ROW = 60;
 /** Whether there is anything to sell, in the basket or in the box that is flown out. Behind the rope only ripe black truffle is bought. */
 export const laden = ({ crop, box, rope }: Pick<GameState, 'crop' | 'box' | 'rope'>): boolean => crop !== null && (crop.black > 0 || (rope === null && crop.black + crop.over + crop.unripe + crop.rival + (box?.kg ?? 0) > 0));
 /** Whether the Kennel is taken up by the hunt: a basket or a box to sell, or a block that can still be searched. Only then is the companion not there to be taught. */

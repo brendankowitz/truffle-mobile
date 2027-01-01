@@ -212,6 +212,12 @@ The ground keeps notes as things go wrong. At the end of a run, `replay.ts` take
 
 **The basket.** What each hunt brings goes into one basket (`state.crop`), and that is sold once. After that nobody goes out again until next winter. End season sells what is left in it, and asks first. It also asks when there is truffle in the ground and labour for another hunt.
 
+**What there is, and what to do with it** (`Basket.tsx`, and its words in `src/story/basket.ts`). As long as the basket holds something, a button over the land shows a truffle and the weight, on every tab and while blocks are picked. Where truffle is flown out, it shows the box. A tap opens the sheet of the sale, where the basket can be sold, have its small ones made into something, or be kept. "Keep it" leads back to the same tab. Where nothing in it is ripe black truffle, the button says so and not "0 kg". It grows for a moment when a hunt has added something, but not with less movement. Nothing of it is in the save.
+
+- **On a small screen,** up to 740 high or under 360 wide, the row under the header has room for two. The basket then stands in the place of the wishes, which come back after the sale. Until then a link in the Kennel opens them, as some are met by hunting: what has to go is only what something else opens. An animal that would stand in this row has a line in the dock for as long as there is a basket, as it does where the land has no room for it.
+- **On its side** the dock covers that row, so the basket stands in the middle of the header.
+- **With large text,** on a screen up to 600 high or on its side, the panel scrolls a little sooner, or the advice would lie over the basket.
+
 **Marks.** A searched block turns dark, with a tick and the kilos that it gave, and its flies are gone. Its card says "Searched this winter: 2.1 kg. Again next winter." and in later years "Last searched in year 7: 2.1 kg." The game never calls a block empty: a hunt that brings nothing gave "no black truffle", because the dog may have missed it, and next year is another year.
 
 **Who looks** can change from block to block. A hired dog costs $150 each time.
