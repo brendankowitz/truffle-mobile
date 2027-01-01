@@ -95,9 +95,9 @@ def twig(turned):
 # ---------------------------------------------------------------- the weka
 def weka(pose, camera):
     s = dict(face=dict(pitch=.20, neck=(.110, .225), look=.46, nod=.04, tilt=.10, step=.05), away=dict(pitch=.05, neck=(.215, .130), look=-.12, nod=-.05, tilt=0, step=.105), own=dict(pitch=-.20, neck=(.225, -.075), look=-.16, nod=-.62, tilt=.10, step=.06),
-        up=dict(pitch=.26, neck=(.080, .275), look=-.16, nod=.12, tilt=.05, step=.03))[pose]
+        up=dict(pitch=.26, neck=(.080, .275), look=-.16, nod=.12, tilt=.05, step=.03)); s = s[pose] if isinstance(pose, str) else pose; puff = 1 + s.get('puff', 0)   # or a dict of numbers between them, as for birds.bird
     B = turn(np.eye(3), y=s['pitch']); mid = V(0, 0, .345); chest = mid + B[0] * .135 + B[2] * .010; skull = chest + V(s['neck'][0], 0, s['neck'][1]); H = turn(np.eye(3), z=s['look'], y=s['nod'], x=s['tilt']); R = .090
-    solids = [egg(mid - B[0] * .02, (.235, .150, .152), B, k=.05), egg(chest, (.130, .124, .128), B, k=.06), limb(chest + unit(skull - chest) * .05, skull - H[0] * .015, .092, .054, k=.06, tag=3), egg(skull, (R * 1.18, R * .92, R * .95), H, k=.035, tag=1),
+    solids = [egg(mid - B[0] * .02, (.235, .150 * puff, .152 * puff), B, k=.05), egg(chest, (.130, .124 * puff, .128 * puff), B, k=.06), limb(chest + unit(skull - chest) * .05, skull - H[0] * .015, .092, .054, k=.06, tag=3), egg(skull, (R * 1.18, R * .92, R * .95), H, k=.035, tag=1),
               limb(mid - B[0] * .16 + B[2] * .02, mid - B[0] * .30 + B[2] * .015, .085, .030, k=.05)]
     for y in (-1, 1):
         a, b = mid + B[0] * .10 + V(0, y * .125, .018), mid - B[0] * .215 + V(0, y * .098, .010); solids.append(limb(a, b, .078, .026, flat=(V(.05, y, .30), .40), k=.014, tag=2))
@@ -111,15 +111,16 @@ def weka(pose, camera):
         bars = np.sin((b[:, 0] + b[:, 2] * .5) * math.tau / .034) > .2
         return pick(len(p), '#8f5b34', (streak & (back | (tags == 2)), '#3a2820'), ((tags == 2) & (b[:, 0] < -.10), '#7a4a2b'), ((tags == 2) & (b[:, 0] < -.10) & bars, '#33231c'), (~back & (tags != 2) & (b[:, 0] < -.05), '#6a4a37'), (grey, '#99948c'), (grey & (ripple((p - chest) * V(1, 1, .34), .030, 5) > .40), '#8a857d'), (tags == 4, '#6a4a37'),
             (head, '#8a5733'), (head & (u < -.18), '#a8a39a'), (head & (np.abs(u - .50 - .10 * f + .30 * (w - .6) ** 2) < .075) & (f > -.35) & (w > .30), '#beb7aa'), (head & (np.abs(u - .10) < .16) & (w > .35) & (f > -.2), '#6f4227'))
-    out = [carve(solids, paint, fine=.0046)]; out += eyes(solids, skull, H, R, (.62, .74, .16), .0265, camera, '#b5562f', k=.035)
+    out = [carve(solids, paint, fine=.0046)]; out += eyes(solids, skull, H, R, (.62, .74, .16), .0265, camera, '#b5562f', k=.035, shut='#7a4c30' if s.get('shut') else None)
     beak = surface(solids, skull, unit(H[0] - H[2] * .12), .035)[0]; tip = beak + H[0] * .098 - H[2] * .020
     out += [tube([tuple(beak - H[0] * .03 + H[2] * .004), tuple(beak + H[0] * .045 + H[2] * .006), tuple(tip)], .0245, '#b08a7c', tip=.30), tube([tuple(beak - H[0] * .02 - H[2] * .014), tuple(beak + H[0] * .04 - H[2] * .017), tuple(tip - H[0] * .010 - H[2] * .004)], .016, '#8d6a60', tip=.35)]
     # A short, loose tail that is never quite still.
-    along = turn(B, y=-.10 if pose != 'away' else .16)[0] * -1; root = mid - B[0] * .215 + B[2] * .030; normal = unit(np.cross(along, V(0, 1, 0)))
+    along = turn(B, z=s.get('wag', 0), y=s.get('lift', -.10 if pose != 'away' else .16))[0] * -1; root = mid - B[0] * .215 + B[2] * .030; normal = unit(np.cross(along, V(0, 1, 0)))
     for i in range(7): a = (i - 3) * .15; w = along * math.cos(a) + V(0, 1, 0) * math.sin(a) - V(0, 0, .02 * abs(i - 3)); w = unit(w); out += feather(root + normal * abs(i - 3) * .006, w, unit(np.cross(normal, w)) * -1, .225 - .012 * abs(i - 3), .038, '#5a3a28' if i % 2 else '#3a2820')
     for y in (-1, 1):
-        hip = mid + V(-.025 + s['step'] * y * .7, y * .078, -.150); toe = V(.012 + s['step'] * y * 1.1, y * .074, .012); knee = (hip + toe) / 2 + V(-.030, 0, .012); out += [tube([tuple(hip), tuple(knee), tuple(toe)], .0165, '#a3705a', smooth=True)] + foot(toe, V(1, y * -.05, 0), .0115, '#a3705a', .115)
-    if pose == 'own':
+        hip = mid + V(-.025 + s['step'] * y * .7, y * .078, -.150); toe, ahead = s['feet'][y] if 'feet' in s else (V(.012 + s['step'] * y * 1.1, y * .074, .012), V(1, y * -.05, 0)); knee = (hip + toe) / 2 + V(-.030, 0, .012); out += [tube([tuple(hip), tuple(knee), tuple(toe)], .0165, '#a3705a', smooth=True)] + foot(toe, ahead, .0115, '#a3705a', .115)
+    weka.tip = tip
+    if pose == 'own' or not isinstance(pose, str) and s['hold'] > 0:
         # It turns a leaf over with its bill, to see who lives under it.
         across = unit(np.cross(V(0, 0, 1), camera)); up = unit(across * .75 - V(0, 0, .62)); L, _ = leaf([(x * .78, y * .78) for x, y in ((0, -.02), (.055, .02), (.080, .085), (.045, .105), (.048, .165), (0, .225), (-.048, .165), (-.045, .105), (-.080, .085), (-.055, .02))], tip - up * .012, unit(np.cross(up, camera)), up, .005)
         out.append(carve([L], lambda p, t: pick(len(p), '#c9843a', (np.abs((p - tip) @ unit(np.cross(up, camera))) < .0045, '#8a5527')), fine=.004))

@@ -35,8 +35,8 @@ def wren(c):
         (head & (c['u'] > .28), '#3f8fe0'), (head & (c['u'] > .28) & (c['strokes'] > .55), '#62a9ec'), (head & (c['u'] <= .0) & (c['u'] > -.62) & (c['w'] > .40) & (c['f'] < .58) & (c['f'] > -.62), '#9ad6f3'), (head & (c['u'] <= .0) & (c['u'] > -.62) & (c['w'] > .40) & (c['f'] < .58) & (c['f'] > -.62) & (c['strokes'] > .5), '#7cc3ea'), (head & line, '#1e1f2a'), (head & (c['f'] < -.62) & (c['u'] < .42), '#1e1f2a'))
 
 birds.KINDS |= {
-    'parrot': dict(body=(.185, .118, .122), head=.082, neck=(.062, .150), thick=(.96, .98), long=1.06, pitch=.50, lift=.14, leg=.042, top=.085, coat='#3f9455', paint=parrot, bill=nutcracker, eyes=.0195, iris='#5a4030', eye=(.52, .80, .02), tail=(.330, .040, '#3a8a6a', '#4a78b8'), fan=.035, shank=.0120, feet='#8d8580', toes=.060, does=nut, wing=1.30, up=dict(pitch=.64, tall=.036, look=-.10), own=dict(nod=-.06, look=.10, tilt=.06, neck=(.075, .140)), face=dict(look=.14, tilt=.14, nod=.02)),
-    'wren': dict(body=(.128, .108, .110), head=.080, neck=(.062, .112), thick=(.98, 1.0), long=1.04, pitch=.42, leg=.125, top=.085, coat='#4a86d2', paint=wren, bill=needle, eyes=.0230, iris='#b9d2ee', eye=(.62, .74, .10), tail=(.300, .024, '#2f6fb4', '#8fb8dc'), fan=.05, lift=1.02, shank=.0072, feet='#54433c', toes=.052, does=petal, wing=1.05, own=dict(pitch=.30, look=.12, tilt=.10), face=dict(look=.12, tilt=.16), up=dict(look=.12, nod=.14, tall=.034, pitch=.62)),
+    'parrot': dict(lid='#c9cfa0', grip=(.002, -.020, -.050), body=(.185, .118, .122), head=.082, neck=(.062, .150), thick=(.96, .98), long=1.06, pitch=.50, lift=.14, leg=.042, top=.085, coat='#3f9455', paint=parrot, bill=nutcracker, eyes=.0195, iris='#5a4030', eye=(.52, .80, .02), tail=(.330, .040, '#3a8a6a', '#4a78b8'), fan=.035, shank=.0120, feet='#8d8580', toes=.060, does=nut, wing=1.30, up=dict(pitch=.64, tall=.036, look=-.10), own=dict(nod=-.06, look=.10, tilt=.06, neck=(.075, .140)), face=dict(look=.14, tilt=.14, nod=.02)),
+    'wren': dict(lid='#35507a', body=(.128, .108, .110), head=.080, neck=(.062, .112), thick=(.98, 1.0), long=1.04, pitch=.42, leg=.125, top=.085, coat='#4a86d2', paint=wren, bill=needle, eyes=.0230, iris='#b9d2ee', eye=(.62, .74, .10), tail=(.300, .024, '#2f6fb4', '#8fb8dc'), fan=.05, lift=1.02, shank=.0072, feet='#54433c', toes=.052, does=petal, wing=1.05, own=dict(pitch=.30, look=.12, tilt=.10), face=dict(look=.12, tilt=.16), up=dict(look=.12, nod=.14, tall=.034, pitch=.62)),
 }
 
 # ---------------------------------------------------------------- the two with fur
@@ -90,26 +90,28 @@ def kangaroo(pose, camera):
 
 def quenda(pose, camera):
     """A bandicoot: a round back, a long pointed snout, small round ears, and front claws for digging."""
-    s = dict(face=dict(pitch=.10, neck=(.155, .035), look=.10, nod=-.16, tilt=.10), away=dict(pitch=.02, neck=(.165, .010), look=-.12, nod=-.25, tilt=0), own=dict(pitch=-.20, neck=(.150, -.015), look=-.22, nod=-.62, tilt=.10), up=dict(pitch=.95, neck=(.090, .130), look=.34, nod=.04, tilt=0))[pose]
-    tall = pose == 'up'; B = turn(np.eye(3), y=s['pitch']); mid = V(-.04, 0, .192 if not tall else .240); chest = mid + B[0] * .140 - B[2] * .020; skull = chest + V(s['neck'][0] * .85, 0, s['neck'][1]); H = turn(np.eye(3), z=s['look'], y=s['nod'], x=s['tilt']); R = .076
+    s = dict(face=dict(pitch=.10, neck=(.155, .035), look=.10, nod=-.16, tilt=.10), away=dict(pitch=.02, neck=(.165, .010), look=-.12, nod=-.25, tilt=0), own=dict(pitch=-.20, neck=(.150, -.015), look=-.22, nod=-.62, tilt=.10), up=dict(pitch=.95, neck=(.090, .130), look=.34, nod=.04, tilt=0)); moved = not isinstance(pose, str); s = pose if moved else s[pose]
+    # A dict of numbers between them, for moving.py: tall is how far it stands up, and dig where each front paw is, against its place on the ground.
+    tall = s['tall'] if moved else float(pose == 'up'); dig = s['dig'] if moved else {1: V(0, 0, 0), -1: V(0, 0, 0)}; puff = 1 + s.get('puff', 0); sat = 0 if moved else tall; B = turn(np.eye(3), y=s['pitch']); mid = V(-.04, 0, .192 + .048 * tall); chest = mid + B[0] * .140 - B[2] * .020; skull = chest + V(s['neck'][0] * .85, 0, s['neck'][1]); H = turn(np.eye(3), z=s['look'], y=s['nod'], x=s['tilt']); R = .076
     nose = skull + H[0] * .178 - H[2] * .034
-    solids = [egg(mid - B[0] * .045, (.205, .150, .162), B, k=.06), egg(chest, (.125, .108, .112), B, k=.08), limb(chest, skull - H[0] * .02, .092, .064, k=.07, tag=3), egg(skull, (R * 1.15, R * .92, R * .94), H, k=.045, tag=1), limb(skull + H[0] * .030 - H[2] * .006, nose, .058, .0165, k=.045, tag=1)]
+    solids = [egg(mid - B[0] * .045, (.205, .150 * puff, .162 * puff), B, k=.06), egg(chest, (.125, .108, .112), B, k=.08), limb(chest, skull - H[0] * .02, .092, .064, k=.07, tag=3), egg(skull, (R * 1.15, R * .92, R * .94), H, k=.045, tag=1), limb(skull + H[0] * .030 - H[2] * .006, nose, .058, .0165, k=.045, tag=1)]
     for y in (-1, 1):
-        hip = mid - B[0] * .085 + V(0, y * .085, -.050); heel = V(-.125 if not tall else -.115, y * .118, .024); toe = V(.045 if not tall else .060, y * .134, .016); solids += [limb(hip, (hip + V(.06, y * .035, -.045)), .098, .066, k=.05, tag=4), limb(heel, toe, .024, .016, k=.03, tag=6)]
-        shoulder = chest + V(0, y * .070, -.045); paw = V(chest[0] + .040, y * .068, .022) if not tall else shoulder + V(.080, y * -.022, -.060); solids.append(limb(shoulder, paw, .040, .017, k=.035, tag=7))
+        hip = mid - B[0] * .085 + V(0, y * .085, -.050); heel = V(-.125 + .010 * sat, y * .118, .024); toe = V(.045 + .015 * sat, y * .134, .016); solids += [limb(hip, (hip + V(.06, y * .035, -.045)), .098, .066, k=.05, tag=4), limb(heel, toe, .024, .016, k=.03, tag=6)]
+        shoulder = chest + V(0, y * .070, -.045); paw = (V(chest[0] + .040, y * .068, .022) + dig[y]) * (1 - tall) + (shoulder + V(.080, y * -.022, -.060)) * tall; solids.append(limb(shoulder, paw, .040, .017, k=.035, tag=7))
     tail = [mid - B[0] * .215 - V(0, 0, .05), V(-.36, .02, .060), V(-.50, .05, .030)]; solids += [limb(tail[0], tail[1], .034, .017, k=.03, tag=5), limb(tail[1], tail[2], .017, .008, k=.02, tag=5)]
     def paint(p, tags):
         h = (p - skull) @ H.T / R; f, w, u = h[:, 0], np.abs(h[:, 1]), h[:, 2]; q = (p - mid) @ B.T; soft = ripple(p, .06) * .014; head = tags == 1; hair = ripple(q * V(.30, 1, 1), .013, 3); under = ((tags == 0) | (tags == 3)) & (q[:, 2] < -.088 + soft)
-        return pick(len(p), '#94784f', (hair > .42, '#7a6242'), (hair < -.62, '#a98c5e'), (under, '#e6dbc3'), (head, '#8a7252'), (head & (hair > .60), '#756148'), (head & (f > 1.25), '#8d7a66'), (head & (u < -.36 - .05 * f), '#dccfb6'), (tags == 5, '#6a5746'), ((tags == 6) | (tags == 7) & (p[:, 2] < .09 if not tall else (p - chest) @ V(1, 0, 0) > .03), '#b59a80'))
-    out = [carve(solids, paint, fine=.0042)] + eyes(solids, skull, H, R, (.72, .72, .24), .0200, camera, k=.045)
+        return pick(len(p), '#94784f', (hair > .42, '#7a6242'), (hair < -.62, '#a98c5e'), (under, '#e6dbc3'), (head, '#8a7252'), (head & (hair > .60), '#756148'), (head & (f > 1.25), '#8d7a66'), (head & (u < -.36 - .05 * f), '#dccfb6'), (tags == 5, '#6a5746'), ((tags == 6) | (tags == 7) & (p[:, 2] < .09 if tall < .5 else (p - chest) @ V(1, 0, 0) > .03), '#b59a80'))
+    out = [carve(solids, paint, fine=.0042)] + eyes(solids, skull, H, R, (.72, .72, .24), .0200, camera, k=.045, shut='#a98c5e' if s.get('shut') else None)
     out.append(ball(.0185, tuple(nose + H[0] * .010), '#5a3b3a', (1.0, 1.0, .85), rot=(0, 0, s['look'])))
     for y in (-1, 1):
         root = skull + H[2] * R * .66 + H[1] * y * R * .58 - H[0] * R * .45; out += ear(root, unit(H[2] + H[1] * y * .55 - H[0] * .25), unit(H[0] + H[1] * y * .5), .074, .034, '#8a7252', '#d9ab94', .56)
-        w = V(chest[0] + .040, y * .068, .022) if not tall else chest + V(.080, y * .048, -.105)
-        for k in (-1, 0, 1): out.append(tube([tuple(w), tuple(w + V(.024, k * .012, .002)), tuple(w + V(.046, k * .016, -.012 if not tall else -.026))], .0075, '#d8c6ae', tip=.35))
-        t = V(.040 if not tall else .054, y * .134, .014)
+        w = (V(chest[0] + .040, y * .068, .022) + dig[y]) * (1 - tall) + (chest + V(.080, y * .048, -.105)) * tall
+        for k in (-1, 0, 1): out.append(tube([tuple(w), tuple(w + V(.024, k * .012, .002)), tuple(w + V(.046, k * .016, -.012 - .014 * tall))], .0075, '#d8c6ae', tip=.35))
+        t = V(.040 + .014 * sat, y * .134, .014)
         for k in (-1, 1): out.append(tube([tuple(t), tuple(t + V(.026, k * .010, .002)), tuple(t + V(.048, k * .014, -.008))], .0095, '#b59a80', tip=.4))
-    if pose == 'own':
+    quenda.nose = nose
+    if not moved and pose == 'own':
         # It has dug a small round pit, and found what it could smell.
         c = V(nose[0] + .012, nose[1], 0); out += [ball(.085, tuple(c + V(.01, 0, -.004)), '#5b4030', (1, .9, .12)), ball(.032, tuple(c + V(.030, .012, .016)), '#c9a676', rough=.16, size=.5, seed=3)] + [ball(.018, tuple(c + V(.095 * math.cos(a), .080 * math.sin(a), .004)), ('#7a5640', '#8d6a50')[i % 2], (1.2, 1.2, .7), rough=.3, seed=i) for i, a in enumerate(math.tau * k / 9 for k in range(9))]
     return out, 0

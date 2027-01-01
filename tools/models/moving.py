@@ -4,8 +4,9 @@ Every frame is a pose of the model that lies between two others, printed like th
 Around the five poses of wild.py, which are the places of rest, there are: small movements that begin and end at a rest (a breath, a glance, a blink, a bite), and ways from one rest to the next. A way is played backwards for the way back.
 Usage: moving.py frames <out dir> <who> [name ...]   prints the frames, or only those named
        moving.py strip <frames dir> <out dir> <who>  packs them
+       moving.py sheet <frames dir> <out file> <who>  shows all frames in the order in which they are played
        moving.py film <art dir> <strip dir> <out dir> <who> <place>  shows a visit with them
-Writes wild-<who>-moving.webp, wild-<who>-ground.webp (what stands still: the twig, the grass) and wild-<who>-moving.json:
+Writes moving-<who>-strip.webp, moving-<who>-ground.webp (what stands still: the twig, the grass) and moving-<who>-strip.json:
   tick: seconds of one step.  size: how large the square of a still is in these pixels.
   ground: [x, y, width, height] of the ground picture. All places are counted from the left top of that square, and may lie outside it.
   frames: name: [[left, top, width, height, x, y], ...]   the first cell is drawn; each that follows clears its rectangle and takes its place.
@@ -15,13 +16,12 @@ Writes wild-<who>-moving.webp, wild-<who>-ground.webp (what stands still: the tw
 import json, math, os, sys
 import numpy as np
 from press import *
-import wild, bush
+import wild, bush, gait
+from gait import ease, move, part
 from wild import HIGH, FOOT, SIZE
 from companions import V, seen_from, unit
 
-TICK, FILM, WIDE, TALL, LEFT, TOP = .075, 400, 330, 262, 45, 20   # the square of a still lies LEFT and TOP inside a larger one, as a tail needs room in a turn
-ease = lambda t: t * t * (3 - 2 * t)
-part = lambda t, a, b: ease(min(1, max(0, (t - a) / (b - a))))    # a part of the body that moves only from a to b of the way
+TICK, FILM, WIDE, TALL, LEFT, TOP = .075, 320, 330, 262, 45, 20   # the square of a still lies LEFT and TOP inside a larger one, as a tail needs room in a turn
 
 def tail_way(turned):
     side = unit(np.cross(V(0, 0, 1), seen_from(turned, HIGH))); side = side * (1 if side[0] > 0 else -1); return math.atan2(*(-V(-1, 0, 0) + side * .55)[[1, 0]])   # as an angle from straight back
@@ -35,9 +35,6 @@ for k, v in K.items(): v.update(tail=tail_way(v['turned']), dip=0, puff=0, lift=
 GRAZE = dict(lean=-.10, far=.201, up=-.464, look=-.20, nod=-.72, tilt=.06, prick=.62, down=1)
 K['face-doing'] = K['face'] | GRAZE; K['away-doing'] = K['away'] | GRAZE
 
-def move(a, b, when):
-    """Between two poses, every number with its own share of the way."""
-    return {k: a[k] + (b[k] - a[k]) * (when[k] if k in when else when['all']) for k in a if k != 'shut'}
 def stoop(a, b, t):
     """The back leans first, the hands reach the ground, and the head comes last, in a round path."""
     return move(a, b, dict(all=ease(t), lean=part(t, 0, .85), down=part(t, .05, .9), up=part(t, .10, 1), far=part(t, .1, 1), nod=part(t, .2, 1), look=part(t, .3, 1))) | dict(dip=.018 * math.sin(math.pi * t))
@@ -110,16 +107,23 @@ def fantail_small():
 def fantail(s, camera): return wild.fantail({k: v for k, v in s.items() if k not in ('hop', 'turned')}, camera)[0]
 
 WHO = {'kangaroo': (kangaroo, kangaroo_frames, kangaroo_small, tufts, 'lift'), 'fantail': (fantail, fantail_frames, fantail_small, lambda: wild.twig(0), 'hop')}
+HERE = {who: (*(lambda f=f, i=i: f()[i] for i in (0, 1)), lambda f=f: f()[2], still) for who, (f, still) in gait.GAIT.items()}   # frames, small movements, ways of their own, and what stands still
+frames_of = lambda who: (WHO[who][1] if who in WHO else HERE[who][0])()
+small_of = lambda who: (WHO[who][2] if who in WHO else HERE[who][1])()
 WAYS = ('face>face-doing', 'away>away-doing', 'face>away', 'face>wary')
 
 def scene(out, who, name, s, spp=40):
-    make, _, _, ground, high = WHO[who]; on = who in wild.GROUND; reset(); stage(WIDE, TALL, LEFT + SIZE / 2, TOP + FOOT, px=wild.WHO[who][1], elev=math.radians(HIGH), azim=90, scale=3, sun=(-.75, 1.0, 2.0), ground=on)
-    if s: g = group(make(s, seen_from(s['turned'], HIGH))); g.rotation_euler = (0, 0, -s['turned']); g.location = (0, 0, s[high])
+    ground = WHO[who][3] if who in WHO else HERE[who][3](); on = who in wild.GROUND; reset(); stage(WIDE, TALL, LEFT + SIZE / 2, TOP + FOOT, px=wild.WHO[who][1], elev=math.radians(HIGH), azim=90, scale=3, sun=(-.75, 1.0, 2.0), ground=on)
+    if s and who in WHO: make, high = WHO[who][0], WHO[who][4]; g = group(make(s, seen_from(s['turned'], HIGH))); g.rotation_euler = (0, 0, -s['turned']); g.location = (0, 0, s[high])
+    elif s: gait.PLACE[who](s)
     ground(); path = f'{out}/{name.replace(">", "-to-").replace(":", ".")}.png'; pull(path, WIDE, TALL, spp=spp, seed=4, line=2, outline=3, pitch=9, hatch=.8, shadow=.42 if on else 0)
     im = np.asarray(Image.open(path)).astype(np.float32); a = im[..., 3]
     if on: x = np.arange(a.shape[1]) - LEFT * 3; far = np.clip(np.minimum(x, SIZE * 3 - x) / 70, 0, 1); im[..., 3] = np.where(a > 160, a, a * far[None])
     solid = np.nonzero(im[..., 3] > 160)
     if min(solid[1].min(), solid[0].min(), a.shape[1] - 1 - solid[1].max()) < 3: print(who, name, 'runs over the edge')
+    if name in wild.STANCE and not (isinstance(s, dict) and s.get('fly')):   # the still is the same picture, cut to its square, so that the two never differ
+        b = [LEFT * 3, TOP * 3, (LEFT + SIZE) * 3, (TOP + SIZE) * 3]; os.makedirs(f'{out}/still', exist_ok=True); Image.fromarray(im.astype(np.uint8), 'RGBA').crop(b).resize((wild.LARGE,) * 2, Image.LANCZOS).save(f'{out}/still/wild-{who}-{name}.png')
+        if solid[1].min() < b[0] + 3 or solid[1].max() > b[2] - 4: print(who, name, 'runs over the edge of its still')
     k = FILM / (SIZE * 3); Image.fromarray(im.astype(np.uint8), 'RGBA').resize((round(a.shape[1] * k), round(a.shape[0] * k)), Image.LANCZOS).save(path)
 
 # ---------------------------------------------------------------- the strip
@@ -129,7 +133,7 @@ flat = lambda x: np.dstack([x[..., :3] * (x[..., 3:] / 255), x[..., 3]])
 from press import _blur, _grow
 
 def strip(src, out, who, quality=38):
-    _, frames, small, _, _ = WHO[who]; names = list(frames()); load = lambda n: np.asarray(Image.open(f'{src}/{n.replace(">", "-to-").replace(":", ".")}.png').convert('RGBA')).astype(np.float32); ground = load('ground'); cells, places = [], {}
+    names = list(frames_of(who)); own = HERE[who][2]() if who in HERE else {}; load = lambda n: np.asarray(Image.open(f'{src}/{n.replace(">", "-to-").replace(":", ".")}.png').convert('RGBA')).astype(np.float32); ground = load('ground'); cells, places = [], {}
     def cut(im, rest=None):
         """What is not the ground, and with rest only the rectangle in which something moved."""
         same = np.abs(flat(im) - flat(ground)).max(-1) < 20; own = _grow((~same & (im[..., 3] > 6) & (_blur((~same).astype(np.float32), 1) > .3)).astype(np.float32), 2) > 0; im = np.where(own[..., None], im, 0)
@@ -149,10 +153,14 @@ def strip(src, out, who, quality=38):
     full = Image.new('RGBA', (wide, y + row))
     for i, (x, y) in at.items(): full.paste(Image.fromarray(cells[i].astype(np.uint8), 'RGBA'), (x, y))
     k = FILM / SIZE; ox, oy = round(LEFT * k), round(TOP * k); entry = lambda n: [*map(int, (*at[places[n][0]], cells[places[n][0]].shape[1], cells[places[n][0]].shape[0], places[n][1] - ox, places[n][2] - oy))]
-    gl, gt, gr, gb = box_of(ground[..., 3] > 6); Image.fromarray(ground[gt:gb, gl:gr].astype(np.uint8), 'RGBA').save(f'{out}/wild-{who}-ground.webp', quality=58, method=6, alpha_quality=60); path = f'{out}/wild-{who}-moving.webp'; full.save(path, quality=quality, method=6, alpha_quality=50)
+    gl, gt, gr, gb = box_of(ground[..., 3] > 6); Image.fromarray(ground[gt:gb, gl:gr].astype(np.uint8), 'RGBA').save(f'{out}/moving-{who}-ground.webp', quality=58, method=6, alpha_quality=60); path = f'{out}/moving-{who}-strip.webp'; full.save(path, quality=quality, method=6, alpha_quality=50)
     data = dict(tick=TICK, size=FILM, ground=[int(v) for v in (gl - ox, gt - oy, gr - gl, gb - gt)], frames={n: [entry(n)] if ':' not in n or '>' in n else [entry(n.split(':')[0]), entry(n)] for n in names},
-        rests={k: dict(still=[[k, 1]], small=v) for k, v in small().items()}, ways={w: sorted(n for n in names if n.startswith(w + ':')) for w in WAYS})
-    json.dump(data, open(f'{out}/wild-{who}-moving.json', 'w'), separators=(',', ':')); print(who, len(names), 'frames', full.size, *(f'{n} {os.path.getsize(f"{out}/wild-{who}-{n}") / 1000:.1f} kB' for n in ('moving.webp', 'ground.webp', 'moving.json')))
+        rests={k: dict(still=[[k, 1]], small=v) for k, v in small_of(who).items()}, ways={w: own.get(w) or sorted(n for n in names if n.startswith(w + ':')) for w in WAYS})
+    json.dump(data, open(f'{out}/moving-{who}-strip.json', 'w'), separators=(',', ':'))
+    # Among the game's pictures every one has its place written down, as pack.py does it.
+    if os.path.exists(f'{out}/frames.json'):
+        known = json.load(open(f'{out}/frames.json')); known |= {f'moving-{who}-{n}': [0, 0, *Image.open(f'{out}/moving-{who}-{n}.webp').size] for n in ('strip', 'ground')}; json.dump(known, open(f'{out}/frames.json', 'w'), separators=(',', ':'), sort_keys=True)
+    print(who, len(names), 'frames', full.size, *(f'{n} {os.path.getsize(f"{out}/moving-{who}-{n}") / 1000:.1f} kB' for n in ('strip.webp', 'ground.webp', 'strip.json')))
 
 # ---------------------------------------------------------------- a visit, as the camera shows it
 class Player:
@@ -175,10 +183,22 @@ class Player:
             small = self.d['rests'][self.pose]['small']; self.queue = [self.pose] * self.PAUSES[self.count % 4] + [f for f, n in small[self.turns.get(self.pose, 0) % len(small)] for _ in range(n)]; self.count += 1; self.turns[self.pose] = self.turns.get(self.pose, 0) + 1
         return self.queue.pop(0)
 
+def sheet(src, out, who, across=8):
+    """All of them in the order in which they are played: every way, then every small movement, from rest to rest."""
+    from PIL import ImageDraw
+    names = list(frames_of(who)); own = HERE[who][2]() if who in HERE else {}; rows = []
+    for w in WAYS: a, b = w.split('>'); rows.append((w, [a, *(own.get(w) or sorted(n for n in names if n.startswith(w + ':'))), b]))
+    for k, v in small_of(who).items(): rows += [(k, [k, *(f for f, _ in m), k]) for m in v]
+    load = lambda n: Image.open(f'{src}/{n.replace(">", "-to-").replace(":", ".")}.png').convert('RGBA'); pics = {n: load(n) for n in {n for _, r in rows for n in r}}; boxes = [im.getchannel('A').point(lambda v: 255 * (v > 90)).getbbox() for im in pics.values()]; l, t, r, b = (f(x) for f, x in zip((min, min, max, max), zip(*boxes))); w, h = r - l, b - t
+    lines = [(t if i == 0 else '', r[i:i + across]) for t, r in rows for i in range(0, len(r), across)]; full = Image.new('RGB', (across * (w + 4), len(lines) * (h + 16)), '#dce3c6'); d = ImageDraw.Draw(full)
+    for y, (title, row) in enumerate(lines):
+        for x, n in enumerate(row): im = pics[n].crop((l, t, r, b)); full.paste(im, (x * (w + 4), y * (h + 16) + 14), im); d.text((x * (w + 4) + 3, y * (h + 16) + 1), n.split(':')[-1] if ':' in n else n, fill='#3a3a30')
+    full.save(out, quality=70, method=6)
+
 VISIT = [('face', 0), ('face-doing', 0), ('face', 0), ('away', 0), ('away-doing', 0), ('away', 1), ('face', 0), ('wary', 0), ('face-doing', 0), ('away', 0), ('face', 0), ('wary', 0)]   # and 1 for half out of the picture
 def film(art, src, out, who, back):
     """390 by 245 points, two pixels each, as in the game on a phone. The camera swings, the land with it, where the animal is half out of the picture, and is a step nearer from the sixth moment."""
-    import subprocess; W, H, Z, stay = 390, 246, 2, 1.8; data = json.load(open(f'{src}/wild-{who}-moving.json')); cells, ground = (Image.open(f'{src}/wild-{who}-{n}.webp').convert('RGBA') for n in ('moving', 'ground')); player = Player(data, VISIT[0][0]); size = data['size']
+    import subprocess; W, H, Z, stay = 390, 246, 2, 1.8; data = json.load(open(f'{src}/moving-{who}-strip.json')); cells, ground = (Image.open(f'{src}/moving-{who}-{n}.webp').convert('RGBA') for n in ('strip', 'ground')); player = Player(data, VISIT[0][0]); size = data['size']
     land = Image.open(f'{art}/wild-back-{back}.webp').convert('RGBA').resize((W * Z, W * Z), Image.LANCZOS); mirror = land.transpose(Image.FLIP_LEFT_RIGHT); wide = Image.new('RGB', (3 * W * Z, W * Z), '#cfe0dc'); [wide.paste(im, (i * W * Z, 0), im) for i, im in enumerate((mirror, land, mirror))]
     rate = 1 / data['tick'] * 2; n = round(len(VISIT) * stay * rate); frame = None; off = near = 0; os.makedirs(f'{out}/_{who}', exist_ok=True)
     for i in range(n):
@@ -195,8 +215,9 @@ def film(art, src, out, who, back):
 
 if __name__ == '__main__':
     if sys.argv[1] == 'strip': strip(*sys.argv[2:5], *(int(q) for q in sys.argv[5:]))
+    elif sys.argv[1] == 'sheet': sheet(*sys.argv[2:5])
     elif sys.argv[1] == 'film': film(*sys.argv[2:7])
     else:
         out, who, only = sys.argv[2], sys.argv[3], sys.argv[4:]; os.makedirs(out, exist_ok=True)
-        for n, s in {'ground': None, **WHO[who][1]()}.items():
+        for n, s in {'ground': None, **frames_of(who)}.items():
             if not only or n in only: scene(out, who, n, s, int(os.environ.get('SPP', 40)))
