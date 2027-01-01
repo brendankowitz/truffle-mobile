@@ -2,12 +2,14 @@
 import '@testing-library/jest-dom/vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { STREET } from '@game/content';
 import { newGame } from '@game/newGame';
 import { offerOf, paysAt } from '@game/rope';
 import { isRun } from '@game/saved';
 import type { GameState } from '@game/state';
 import { apply } from '@game/step';
 import { BROKEN, EVENING, FORECAST, GOAL, KNEW, MARKET, OLD, PLACE, PROPS, PRUNE, REGULARS, SECOND, START, WHISTLE, WIND } from '../../story/quercy';
+import { BASKET } from '../../story/basket';
 import { autumn, blows, winter } from '../../../tests/e2e/roped';
 import { App } from '../App';
 import { StageStub, store, stubMedia, type Kept } from '../drive.testkit';
@@ -54,7 +56,14 @@ it('has a last market day before the season ends, and says so on the button', as
   expect(state.phase).toBe('rope'); expect(page()).toHaveTextContent(MARKET.ends.first); tap('nod'); expect(page()).toHaveTextContent(MARKET.ends.after); expect(state.season).toBe(19); tap('onward'); expect(screen.getByTestId('end')).toHaveTextContent('End season'); tap('end'); expect(state.phase).toBe('evening'); expect(screen.getByTestId('markets')).toHaveTextContent(/^One market day\. /);
 });
 it('goes to the last market day by the basket too, without a price before it', async () => {
-  const { game, state } = await at(winter({ mornings: 1, days: 2 })); act(() => { game.weigh(true); }); wait(); expect(page()).toHaveTextContent('there are no more hunts this winter'); expect(page().textContent).not.toContain('$'); tap('sell'); expect(state.phase).toBe('rope'); expect(state.rope?.today?.last).toBe(true);
+  const { game, state } = await at(winter({ mornings: 1, days: 2 })); act(() => { game.weigh(true); }); wait(); expect(page()).toHaveTextContent(MARKET.next); expect(screen.getByTestId('keep')).toHaveTextContent(BASKET.sheet.keep); expect(page().textContent).not.toContain('$'); tap('sell'); expect(state.phase).toBe('rope'); expect(state.rope?.today?.last).toBe(true);
+});
+it('shows on the button over the land what the rope buys, and leads to the last market day by it', async () => {
+  // “After one more hunt” is true because a day is left only where there has been a hunt since the last one, and every second hunt brings one.
+  expect(STREET.every).toBe(2);
+  const run = winter({ mornings: 1, days: 2 }); Object.assign(run.crop ?? {}, { black: 3.14, over: 0.7 }); await at(run); const button = screen.getByTestId('basket');
+  expect(button).toHaveTextContent(/^3\.14 kg$/); expect(button).toHaveAccessibleName(filled(MARKET.basket, { kg: '3.14' })); expect(screen.getByTestId('market')).toHaveTextContent('3.14 kg'); tap('basket');
+  expect(screen.getByRole('dialog', { name: 'Market' })).toHaveTextContent('3.14 kg in the basket'); tap('keep'); expect(screen.queryByRole('dialog')).toBeNull();
 });
 it('tells of the day where the winter was sold beforehand, with his price and nothing to choose', async () => {
   const run = winter({ mornings: 1, days: 2 }); run.rope.fixed = 4; const { state } = await at(run); fireEvent.click(screen.getByTestId('end')); expect(screen.getByTestId('end')).toHaveTextContent('Sell and end?'); wait(); fireEvent.click(screen.getByTestId('end')); wait();

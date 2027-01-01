@@ -8,6 +8,7 @@ import { daysOf, hasDayLeft, offerOf, paysAt, wellSold } from '@game/rope';
 import type { Block, Day, GameState } from '@game/state';
 import { canHunt, HUNT_LABOUR } from '@game/step';
 import { ROPED } from '../../story/apart';
+import { BASKET } from '../../story/basket';
 import type { Game } from '../Game';
 import { count, dollars, filled } from '../words';
 import { AfterGale, KnewOfGale, Props as PropsCard, PropsTile, WindLine, type WindId } from './Gale';
@@ -60,8 +61,8 @@ export function LastDay({ game, state }: Props): ReactElement | null {
   if (ROPED === null) return null;
   return (
     <Sheet title={`${toTheGram(state.crop?.black ?? 0)} kg in the basket`} kicker={ROPED.MARKET.name} name="market" label="Market">
-      {isMorningLeft(state) && <p className="goal">Once it is sold, there are no more hunts this winter.</p>}
-      <div className="row"><button type="button" className="go dim" data-testid="keep" onClick={() => { game.weigh(false); }}>Not yet</button><button type="button" className="go" data-testid="sell" onClick={() => { game.sell(); }}>{ROPED.SECOND.button}</button></div>
+      {isMorningLeft(state) && <p className="goal">{ROPED.MARKET.next}</p>}
+      <div className="row"><button type="button" className="go dim" data-testid="keep" onClick={() => { game.weigh(false); }}>{BASKET.sheet.keep}</button><button type="button" className="go" data-testid="sell" onClick={() => { game.sell(); }}>{ROPED.SECOND.button}</button></div>
     </Sheet>
   );
 }
