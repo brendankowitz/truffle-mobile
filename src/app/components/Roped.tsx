@@ -1,6 +1,7 @@
 /** What the rules say of the rope and the gale, for the pages that show it. The hooks of the game's own sheets lead here, and all of it is nothing where there is no rope. */
 import { useState, type ReactElement } from 'react';
 import { PLACES, seasonOf, yearOf, type Place } from '@game/content';
+import { weigh } from '@game/box';
 import { canPrepare, savedBy } from '@game/disaster';
 import { isFound } from '@game/ground';
 import { daysOf, offerOf, paysAt, wellSold } from '@game/rope';
@@ -23,7 +24,7 @@ export function RopeUp({ game, state }: Props): ReactElement | null {
   if (rope?.today == null || crop === null) return null;
   if (!read && (nth === 1 || nth === 2)) return <MarketEve nth={nth} still={game.calm} onward={() => { game.sound('card'); setRead(true); }} />;
   const { street, offer, last } = rope.today, price = offerOf(state, offer);
-  return <MarketDay still={game.calm} day={{ place, day: daysOf(state).length + 1, street, offer: { level: offer, price }, kg: crop.black, money: paysAt(state, price).money, well: wellSold(state), ends: last && isMorningLeft(state) }} choose={(nod) => { game.do({ type: 'rope', nod }); }} />;
+  return <MarketDay still={game.calm} day={{ place, day: daysOf(state).length + 1, street, offer: { level: offer, price }, kg: crop.black, past: weigh(crop.over + crop.unripe + crop.rival), money: paysAt(state, price).money, well: wellSold(state), ends: last && isMorningLeft(state) }} choose={(nod) => { game.do({ type: 'rope', nod }); }} />;
 }
 const isWrong = ({ how, price, rope }: Day): boolean => (how === 'wait' ? rope < price : how !== 'watch' && rope > price);
 /** The day that has just gone by, as the page tells it. */
