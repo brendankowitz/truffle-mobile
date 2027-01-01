@@ -39,7 +39,7 @@ def jay(c):
         (c['neck'], '#bb8b7a'), ((c['neck'] | c['head']) & (c['fore'] > .012) & (c['u'] < -.30), '#f4eee2'), (c['head'], '#bf917f'), (c['head'] & (c['u'] > .46 + c['soft']) & (c['f'] > -.55), '#ece2d6'), (c['head'] & (c['u'] > .46 + c['soft']) & (c['f'] > -.55) & (c['strokes'] > .25), '#3d3638'), (c['head'] & (np.abs(c['u'] + .40 + .10 * c['f']) < .21) & (c['w'] > .24) & (c['f'] > .02) & (c['f'] < .95), '#26242a'))
 def robin(c):
     w = c['wing']; face = c['head'] & (c['f'] > .16 + .55 * np.clip(c['u'], 0, 1) - .25 * np.clip(-c['u'], 0, 1)) & (c['u'] < .52); bib = ~w & ((c['neck'] & (c['fore'] > -.005)) | ~c['neck'] & ~c['head'] & (c['bx'] > .30 + c['soft']) & (c['bz'] < .62)); belly = ~w & ~c['neck'] & ~c['head'] & (c['bz'] < .18 + c['soft'] + .4 * np.clip(c['bx'], 0, 1))
-    return ((~w, '#8d7b59'), (~w & (c['strokes'] > .60), '#7f6e50'), (belly, '#f3ecdd'), (belly & (c['bz'] > -.10) & (c['bx'] < .30), '#cbb68f'), (~w & ~c['neck'] & ~c['head'] & (c['bx'] > .14) & (c['bz'] < .75), '#a9b0ac'), (belly & (c['bz'] < -.25), '#f3ecdd'), (w, '#85724f'), (w & (c['strokes'] > .5), '#6f5e41'), (w & (c['bx'] < -.55), '#65553c'),
+    return ((~w, '#8d7b59'), (~w & (c['strokes'] > .60), '#7f6e50'), (belly, '#f3ecdd'), (belly & (c['bz'] > -.10) & (c['bx'] < .30), '#cbb68f'), (~w & ~c['neck'] & ~c['head'] & (c['bx'] > .14) & (c['bz'] < .55), '#a9b0ac'), (belly & (c['bz'] < -.25), '#f3ecdd'), (w, '#85724f'), (w & (c['strokes'] > .5), '#6f5e41'), (w & (c['bx'] < -.55), '#65553c'),
         (c['neck'], '#8d7b59'), (c['head'], '#8d7b59'), ((c['head'] | c['neck']) & (np.hypot((c['f'] - .30) / .62, (c['u'] + .15) / .78) < 1 + c['soft']) & (c['w'] > .45), '#a9b0ac'), (bib, '#df7429'), (face, '#df7429'), ((bib | face) & (c['strokes'] > .66), '#cf6520'))
 def owl(c):
     w, h = c['wing'], c['head']; front = ~w & ~h & (c['bz'] < .52 + c['soft']) & (c['bx'] > -.75); spots = ripple(c['p'], .036, 9); face = h & (c['f'] > .40) & (c['u'] < .50); brow = h & (c['f'] > .36) & (np.abs(c['u'] - .50 + .10 * c['w']) < .10) & (c['w'] > .08)
@@ -51,8 +51,8 @@ birds.KINDS |= {
     'owl': dict(body=(.158, .150, .150), head=.142, neck=(.040, .108), thick=(1.0, .92), long=.92, pitch=.98, leg=.045, top=.20, coat='#80624a', paint=owl, bill=small, eyes=.0400, pupil=.66, iris='#f0cf45', eye=(.80, .46, .12), tail=(.120, .036, '#70543f', '#8f7359'), fan=.05, shank=.0190, feet='#dccbaa', toes=.052, wing=1.12, face=dict(look=-.18, tilt=.14, nod=.0), away=dict(look=-.75), up=dict(tall=.050, look=-.30, tilt=0, nod=.05, pitch=1.15)),
 }
 def starer(pose, camera):
-    """The owl. When it stares back it has turned its whole face to us, even from over its own back, as owls can."""
-    k = birds.KINDS['owl']; k = k | {'own': dict(look=math.atan2(camera[1], camera[0]), nod=.10, tilt=0)}
+    """The owl. When it stares it turns its face to us. With its back to us that is about three quarters of the way round, so that one sees it look over its shoulder."""
+    k = birds.KINDS['owl']; far = math.atan2(camera[1], camera[0]); k = k | {'own': dict(look=far if abs(far) < 1.6 else math.copysign(min(abs(far), 2.08), far), nod=.10, tilt=0)}
     return birds.bird(k, pose, camera)
 
 def singer(pose, camera):

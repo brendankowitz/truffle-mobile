@@ -37,7 +37,10 @@ def nod():
     skin, turn = '#c98f66', -.30
     head = [ball(.21, (0, 0, .17), skin, (.98, .85, 1.08)), ball(.045, (-.205, 0, .14), skin, (1.1, .8, .9)), ball(.045, (.045, -.175, .14), skin, (.8, .5, 1.25)), ball(.018, (-.125, -.150, .20), INK, (1, .5, 1.2)),
             tube([(-.155, -.09, .045), (-.12, -.12, .040), (-.08, -.14, .060)], .012, '#7a3d2e'), ball(.205, (.055, 0, .225), '#4a372b', (.98, .96, .92), rough=.08, size=.5), ball(.12, (-.09, -.03, .335), '#4a372b', (1.2, 1, .55), rough=.12, size=.5)]
-    ball(.34, (.10, 0, -.02), '#8a4a3c', (1.15, .8, .85)); cyl(.10, .20, (.05, 0, .20), skin, n=16); ball(.13, (.06, 0, .26), '#d9a23a', (1.15, 1, .5), rough=.15, size=.4)
+    # Shoulders in a coat, cut off by the lower edge. The near sleeve has a tone of its own, as it has no edge before the body, and the collar stands up at the back.
+    coat = lathe([(.30, -.50), (.285, -.16), (.275, .02), (.225, .13), (.135, .205), (.090, .24)], (.10, 0, 0), '#8a4a3c', 30); coat.scale = (.92, 1.15, 1)
+    ball(.115, (.13, -.20, .045), '#743b30', (1, .8, 1)); tube([(.13, -.23, .05), (.17, -.27, -.18), (.16, -.27, -.50)], .105, '#743b30', smooth=False)
+    cyl(.10, .20, (.05, 0, .20), skin, n=16); tube([(.04 + .135 * math.cos(t), .135 * math.sin(t), .205 + .045 * math.cos(t)) for t in np.linspace(0, math.tau, 25)], .050, '#743b30')
     group(head, (.04, 0, .36), (0, turn, 0), 1.12)
     for r, a0, a1 in ((.44, 2.35, 3.30), (.56, 2.50, 3.20)): tube([(.10 + r * math.cos(a), 0, .52 + r * math.sin(a)) for a in np.linspace(a0, a1, 9)], .026, '#d9762c')
 

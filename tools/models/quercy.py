@@ -210,11 +210,11 @@ STEP, FIRST, PLACES = .94, -3.29, 8            # eight places at the benches, an
 TAKEN = {'few': (2, 5), 'some': (0, 2, 5, 7), 'many': tuple(range(8))}
 
 def shade(colour, k): return '#' + ''.join(f'{min(255, round(c * k * 255)):02x}' for c in rgb(colour))
-def person(x, y, turn=0.0, skin='#d9a27c', coat='#4d6272', legs='#3f434c', hair='#3b2c24', cut='short', hat=None, scarf=None, under=None, beard=None, tall=1.0, wide=1.0, long=False, lean=.0, look=(0, 0, 0), left=None, right=None, mouth=True, shift=0.0, lids=False, seat=False, cup=False, smile=.5):
+def person(x, y, turn=0.0, skin='#d9a27c', coat='#4d6272', legs='#3f434c', hair='#3b2c24', cut='short', hat=None, scarf=None, under=None, beard=None, tall=1.0, wide=1.0, long=False, lean=.0, look=(0, 0, 0), left=None, right=None, mouth=True, shift=0.0, lids=False, seat=False, cup=False, smile=.5, sleeve=None):
     """Somebody in a winter coat behind the benches, no larger than a thumbnail: a shape first, then a head that looks somewhere, and hardly a face.
 
     look is how far the head is turned, bowed and tilted. left and right say, on the street and not on the body, where the hands are: the side is the one we see.
-    None is a hand in its pocket, 'down' an arm that hangs. shift puts the weight on one leg."""
+    None is a hand in its pocket, 'down' an arm that hangs. An arm before the body needs a sleeve of another tone, or it has no edge there. shift puts the weight on one leg."""
     low = .28 if seat else 0; hip = .80; cs, sn = math.cos(turn), math.sin(turn); lower, upper = [], []
     bend = lambda p: (p[0] + shift, p[1] * math.cos(lean) - (p[2] - hip) * math.sin(lean), hip + (p[2] - hip) * math.cos(lean) + p[1] * math.sin(lean))
     mine = lambda p: ((p[0] - x) * cs + (p[1] - y) * sn, -(p[0] - x) * sn + (p[1] - y) * cs, p[2] / tall + low)
@@ -230,10 +230,10 @@ def person(x, y, turn=0.0, skin='#d9a27c', coat='#4d6272', legs='#3f434c', hair=
     parts = lower + [group(upper, (shift, 0, hip), (lean, 0, 0))]
     # An arm is two straight parts and an elbow. Its hand is where it was told to be, or as near as it can come.
     for b, goal in ((-1, left), (1, right)):
-        a = Vector(bend((b * .152 * wide, 0, 1.165))); hidden = goal is None; g = Vector((b * .168 * wide + shift, front(.8) * .60, .745)) if hidden else Vector((b * .200 * wide + shift, -.03, .640)) if goal == 'down' else Vector(mine(goal)); up, fore = .275, .265
+        near = bool(sleeve) and goal == 'down'; a = Vector(bend((b * (.185 if near else .152) * wide, 0, 1.165))); hidden = goal is None; g = Vector((b * .168 * wide + shift, front(.8) * .60, .745)) if hidden else Vector((b * (.225 if near else .200) * wide + shift, -.20 if near else -.03, .640)) if goal == 'down' else Vector(mine(goal)); up, fore = .275, .265
         d = g - a; reach = min(d.length, (up + fore) * .985); d.normalize(); g = a + d * reach; k = (up * up - fore * fore + reach * reach) / (2 * reach); rise = math.sqrt(max(0, up * up - k * k))
-        out = Vector((b * 1.0, .55, -.55)); out -= d * out.dot(d); out.normalize(); elbow = a + d * k + out * rise; cuff = elbow + (g - elbow) * .86
-        parts += [tube([a, elbow], .050 * wide, coat, smooth=False, tip=.88), ball(.0445 * wide, elbow, coat), tube([elbow, cuff], .044 * wide, coat, smooth=False, tip=.86)]
+        out = Vector((b * .30, .55, -1.0) if seat else (b * 1.0, .55, -.55)); out -= d * out.dot(d); out.normalize(); elbow = a + d * k + out * rise; cuff = elbow + (g - elbow) * .86
+        arm = sleeve if near else coat; parts += [*([ball(.056 * wide, a, arm)] if near else []), tube([a, elbow], .050 * wide, arm, smooth=False, tip=.88), ball(.0445 * wide, elbow, arm), tube([elbow, cuff], .044 * wide, arm, smooth=False, tip=.86)]
         if not hidden: h = g - elbow; parts.append(ball(.034, g, skin, (.86, .95, 1.25), rot=h.to_track_quat('Z', 'Y').to_euler()))
     # The head. Its face is a brow, a nose and two short strokes.
     f = [cyl(.043, .12, (0, .008, -.085), skin, n=14), ball(.100, (0, .008, .112), skin, (.86, .98, 1.06)), ball(.066, (0, -.030, .052), skin, (.98, .92, .86)), tube([(0, -.086, .118), (0, -.112, .076), (0, -.092, .070)], .0145, skin, tip=1.15)]
@@ -278,15 +278,15 @@ def bench(x, y, wide=STEP):
     for a in (-1, 1): s += [box((.05, .36, .04), (a * (wide / 2 - min(.15, wide * .2)), 0, .37), '#b08a5d'), *(tube([(a * (wide / 2 - min(.15, wide * .2)), b * .10, .38), (a * (wide / 2 - min(.15, wide * .2)), b * .17, 0)], .024, '#b08a5d', smooth=False) for b in (-1, 1))]
     group(s, (x, y, 0))
 TOP = .445
-def basket(x, y, r, much=6, turn=0.0, up=TOP):
-    """Wicker, and in it a linen cloth in folds with a blue-grey border. The truffles lie on that. The top of its handle is at TOP + .33."""
+def basket(x, y, r, much=6, turn=0.0, up=TOP, room=0):
+    """Wicker, and in it a linen cloth in folds with a blue-grey border. room keeps the cloth off the rim, where one sees it large. The truffles lie on that. The top of its handle is at TOP + .33."""
     s = [lathe([(.110, 0), (.140, .060), (.155, .125), (.162, .130)], (0, 0, 0), '#9a6d42', 26), *(_ringed(.121 + .014 * k, .026 + .036 * k, '#76502f') for k in range(3)), _ringed(.160, .130, '#b98a58')]
     # A square cloth: it dips in the middle, comes over the rim, and its corners hang down outside, each in its own way.
     seed = r.uniform(0, 9); n, half = 44, .190; bm = bmesh.new(); grid = []
     def drop(u, v):
         d = math.hypot(u, v); a = math.atan2(v, u); fold = .012 * math.sin(a * 5 + seed) + .006 * math.sin(a * 9 + seed * 2)
         if d < .150: return (u, v, .150 + .020 * math.cos(d / .150 * math.pi) * -.6 + fold * d / .150)
-        over = d - .150; out = .150 + .028 * (1 - math.exp(-over * 22)) + fold * 1.2; return (out * math.cos(a), out * math.sin(a), .162 + fold - over * .95)
+        over = d - .150; out = .150 + (.028 + room) * (1 - math.exp(-over * 22)) + fold * 1.2; return (out * math.cos(a), out * math.sin(a), .162 + room * .6 + fold - over * .95)
     for i in range(n + 1): grid.append([bm.verts.new(drop((i / n * 2 - 1) * half, (k / n * 2 - 1) * half)) for k in range(n + 1)])
     linen, border = '#ece5d3', '#8b9ba6'; o = None
     for i in range(n):
@@ -296,7 +296,7 @@ def basket(x, y, r, much=6, turn=0.0, up=TOP):
     s.append(tube([(-.158, 0, .12), (-.150, 0, .24), (-.085, 0, .325), (.085, 0, .325), (.150, 0, .24), (.158, 0, .12)], .0135, '#9a6d42')); group(s, (x, y, up), (0, 0, turn))
 def yours(out, name):
     """The player's own basket, in the frame of the boxes: empty, nearly empty, half full and full."""
-    reset(); stage(92, 84, 44, 66, px=158, elev=math.radians(36), azim=62, sun=(-1, .7, 2.2)); basket(0, 0, random.Random(5), 0, 1.15, up=0); q = random.Random(8)
+    reset(); stage(92, 84, 44, 66, px=158, elev=math.radians(36), azim=62, sun=(-1, .7, 2.2)); basket(0, 0, random.Random(5), 0, 1.15, up=0, room=.050); q = random.Random(8)
     lies = {'empty': [], 'low': [(-.03, .02, 0), (.055, -.02, 0)], 'half': [(.08 * math.cos(a), .08 * math.sin(a), 0) for a in (.3, 1.6, 2.8, 4.0, 5.2)] + [(0, 0, .015)], 'full': [(.105 * math.cos(a), .105 * math.sin(a), .008) for a in (math.tau * i / 8 for i in range(8))] + [(.055 * math.cos(a), .055 * math.sin(a), .050) for a in (.4, 1.7, 2.9, 4.2, 5.4)] + [(0, .0, .088)]}[name]
     for i, (x, y, z) in enumerate(lies): ball(q.uniform(.036, .046), (x, y, .168 + z), ('#3a302a', '#4a3d34', '#2f2723')[i % 3], (1, 1, .88), rough=.22, size=.4, seed=i)
     pull(f'{out}/quercy-basket-{name}.png', 92, 84, spp=40, seed=3, pitch=6, outline=2, shadow=.4)
@@ -374,10 +374,11 @@ def down(out):
     for x, n, turn in ((-1.42, 5, .2), (.26, 6, -.15), (1.60, 5, .25)): basket(x, 0, random.Random(n + int(x * 9)), n, turn)
     # Behind the benches two of those who sell, before them three who look at what there is.
     who = lambda i, **k: {**SELLERS[i][1], **k}
-    person(-1.02, .44, **who(2, turn=-.45, look=(-.40, .22, .04), left=(-1.36, .02, GRIP), right=None, shift=0)); person(1.10, .46, **who(3, turn=.35, look=(.35, .20, -.05), left=(.95, .22, .98), right=(1.52, .02, GRIP)))
-    person(-1.98, -.10, turn=.95, skin=SKINS[3], coat='#a07a3a', legs='#3c4656', hair='#241a17', cut='short', under='#ece3cf', lean=.42, look=(.20, .10, 0), left='down', right=(-1.55, -.06, .72), tall=.98)
-    person(-.28, -.16, turn=1.05, skin=SKINS[4], coat='#6a4a5c', legs='#41506a', hair='#8a5a34', cut='bun', lean=.44, look=(.15, .10, 0), left=(.02, -.18, .72), right=(.20, .00, .80), tall=.95)
-    person(2.18, -.12, turn=-1.0, skin=SKINS[1], coat='#4c6b5a', legs='#4b4540', hair='#d8d1c4', cut='side', scarf='#b98a35', lean=.40, look=(-.18, .10, 0), left=(1.68, -.04, .78), right='down', tall=1.0)
+    person(-1.02, .44, **who(2, turn=-.45, look=(-.40, .22, .04), left=(-1.36, .02, GRIP), right=None, shift=0)); person(1.10, .46, **who(3, turn=.35, look=(.35, .20, -.05), left=None, right=(1.52, .02, GRIP)))
+    # They stand wholly before the benches and seen from the side: the far hand is on the basket, and the near arm hangs beside the coat.
+    person(-1.95, -.38, turn=1.30, sleeve='#85632c', skin=SKINS[3], coat='#a07a3a', legs='#3c4656', hair='#241a17', cut='short', under='#ece3cf', lean=.42, look=(-.25, .10, 0), left='down', right=(-1.55, -.06, GRIP), tall=.98)
+    person(-.27, -.38, turn=1.30, sleeve='#543848', skin=SKINS[4], coat='#6a4a5c', legs='#41506a', hair='#8a5a34', cut='bun', lean=.44, look=(-.25, .10, 0), left='down', right=(.13, -.06, GRIP), tall=.95)
+    person(2.13, -.38, turn=-1.30, sleeve='#375343', skin=SKINS[1], coat='#4c6b5a', legs='#4b4540', hair='#d8d1c4', cut='side', scarf='#b98a35', lean=.40, look=(.25, .10, 0), left=(1.73, -.06, GRIP), right='down', tall=1.0)
     # It hangs from its hooks and lies on the stones between the posts.
     posts = (-2.70, -.62, 1.46, 3.54); y = -.98
     for x in posts: cyl(.085, .03, (x, y, 0), '#4b4643', n=18); cyl(.022, .62, (x, y, 0), '#4b4643', n=10); ball(.040, (x, y, .64), '#4b4643')
