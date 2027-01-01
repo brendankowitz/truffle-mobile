@@ -71,6 +71,8 @@ export const PERCH = { size: 50, name: 26 } as const;
 export interface Perch extends Point { readonly named: boolean; /** How much room there is between it and the header. */ readonly above: number }
 /** The post that holds up the branch of a bird: how wide it is, how far its foot is in front of the bird's place, and how far its top is behind it, where the branch lies across. The bird is drawn a little lower with it than what a finger hits. In pixels of the screen, as 4 by 5 like its picture, and all of it on the grass. */
 export const POST = { wide: 14, foot: 11, under: 6.5, drop: 4 } as const;
+/** How far the kangaroo is drawn to the right and down from what a finger hits, as its tail would hang over the edge of the land. That cannot move with it, or it would cover a block. In pixels of the screen. */
+export const TAIL = { right: 6, down: 6 } as const;
 /** Where its feet are on the screen: on the grass behind the blocks, as far to the left as the screen shows it and as the grass has room for a post, and never so that it covers a block. Without its name (`named`) where that would lie over the header, and null where there is no land to see, or not enough of it for a finger. */
 export function perchOf(room: Room): Perch | null {
   const { x, y, scale } = fitOf(room), half = PERCH.size / 2, [backX = 0, backY = 0] = GRASS, leftX = GRASS[6] ?? 0, leftY = GRASS[7] ?? 0;

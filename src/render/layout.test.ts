@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BLOCKS } from '@game/content';
-import { BACK_TO_FRONT, besideAt, BESIDE, blockAt, BOARD, fitOf, goesUnder, HALF, LAIR, lairOf, leanOf, FINGER, GRASS, PERCH, perchOf, POST, placeOf, SLAB, standFree, type Room } from './layout';
+import { BACK_TO_FRONT, besideAt, BESIDE, blockAt, BOARD, FENCE, fitOf, goesUnder, HALF, LAIR, lairOf, leanOf, FINGER, GRASS, PERCH, perchOf, POST, placeOf, SLAB, standFree, TAIL, type Room } from './layout';
 
 describe('blocks on the picture', () => {
   it('a tap anywhere well inside a block finds that block', () => {
@@ -61,6 +61,13 @@ it.each([[360, 640], [390, 844], [430, 932], [806, 900], [820, 1180], [1000, 700
 it.each([[0, 0], [0, 844], [390, 0], [-1, 844]])('no animal has a place on a screen of %i by %i', (w, h) => {
   for (const near of [true, false]) expect(perchOf({ w, h, top: 90, bottom: 300, near })).toBeNull();
   expect(perchOf({ w: 390, h: 844, top: 90, bottom: 300, near: true, frame: { x: 0, y: 0, w: 0, h: 0 } })).toBeNull();
+});
+it.each([[320, 568], [360, 640], [390, 844], [430, 932], [768, 1024]])('the kangaroo sits on the land, but for the tip of its tail, and its feet are behind the fence, at %i by %i', (w, h) => {
+  const room: Room = { w, h, top: 94, bottom: Math.round(h * 0.45), near: true }, at = perchOf(room), { x: midX, y: midY, scale } = fitOf(room); if (at === null) throw new Error('no place');
+  const [backX = 0, backY = 0] = GRASS, leftX = GRASS[6] ?? 0, leftY = GRASS[7] ?? 0, on = (x: number, y: number): { x: number; y: number } => ({ x: (at.x - PERCH.size / 2 + TAIL.right + x - midX) / scale, y: (at.y - PERCH.size + TAIL.down + y - midY) / scale });
+  // Where its picture ends below, as measured in wild-kangaroo-face.webp: along the tail from its tip, and both feet.
+  for (const [x, y] of [[1, 40], [3, 41.2], [6, 41.4], [12, 42.3]] as const) { const it = on(x, y), edge = leftY + (backY - leftY) * (it.x - leftX) / (backX - leftX); expect((it.y - edge) * scale, `tail at ${x}`).toBeGreaterThan(x < 6 ? -5 : -3); }
+  for (const [x, y] of [[24, 45.1], [33, 44.1]] as const) { const it = on(x, y); expect(blockAt(it)).toBeNull(); expect(it.x / HALF.w + it.y / HALF.h, `foot at ${x}`).toBeLessThan(2 * FENCE.back.a); }
 });
 // As measured in the game: the header, and the jobs with the advice.
 it.each([[320, 568, 90, 294, 'name'], [320, 568, 94, 303, 'name'], [320, 568, 94, 386, 'none'], [360, 560, 90, 308, 'name'], [360, 560, 94, 335, 'animal'], [667, 375, 90, 291, 'none'], [844, 390, 94, 307, 'none']])('an animal at %i by %i, %i and %i covered, is shown as far as there is room under the header: %s', (w, h, top, bottom, shows) => {
