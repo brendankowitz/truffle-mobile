@@ -10,9 +10,7 @@ import './market.css';
 
 /** What Gaston makes of a basket. He goes by its grade alone, and so he is no hint about the rope. */
 export type Nose = 'good' | 'fair' | 'poor';
-/** From which grade on, where truffle of first grade throughout is 1. Somebody who nicks every second truffle hears each of the three now and then. */
-const NOSE = { good: 0.99, fair: 0.92 } as const;
-export const noseFor = (quality: number): Nose => (quality >= NOSE.good ? 'good' : quality >= NOSE.fair ? 'fair' : 'poor');
+export const noseFor = (quality: number): Nose => (quality >= RULES.nose.good ? 'good' : quality >= RULES.nose.fair ? 'fair' : 'poor');
 
 /** What can be seen while the rope is up. */
 export interface Seen {

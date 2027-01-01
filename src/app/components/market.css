@@ -1,10 +1,12 @@
 /* The market days of the rope. */
-/* No higher than the screen, so that the picture knows how much it has to give. */
-.sheet.day { gap: 8px; box-sizing: border-box; max-height: calc(100dvh - 28px); overflow-y: auto; }
+/* No higher than the screen, so that the picture knows how much it has to give. Where there is none, or it stands beside the words, the page may reach a little further. */
+.sheet.day { gap: 8px; box-sizing: border-box; }
+@media (min-height: 601px) { .tw:not(.large) .sheet.day { max-height: calc(100dvh - 28px); overflow-y: auto; } }
+@media (min-height: 701px) { .tw.large .sheet.day { max-height: calc(100dvh - 28px); overflow-y: auto; } }
 .sheet.day > * { flex-shrink: 0; }
 .day .kicker { margin-bottom: -4px !important; }
 /* Where there is little room the street gives way first, as the title says it in words. */
-.sheet.day > .street { flex: 0 1 auto; min-height: 84px; display: block; box-sizing: border-box; width: 100%; height: auto; aspect-ratio: 7 / 4; object-fit: cover; object-position: 50% 100%; border: 2.5px solid var(--ink); border-radius: 10px 13px 9px 12px; }
+.sheet.day > .street { flex: 0 1 auto; min-height: 118px; display: block; box-sizing: border-box; width: 100%; height: auto; aspect-ratio: 7 / 4; object-fit: cover; object-position: 50% 100%; border: 2.5px solid var(--ink); border-radius: 10px 13px 9px 12px; }
 /* A small picture, and beside it what it is of. */
 .day .beside { display: flex; align-items: center; gap: 10px; }
 .day .beside > :last-child { flex: 1; min-width: 0; }
@@ -40,6 +42,8 @@
   .sheet.day:has(.street) > * { grid-column: 2; }
   .sheet.day:has(.street) > :is(.kicker, h2, .foot) { grid-column: 1 / -1; }
   .sheet.day .street { grid-column: 1; grid-row: 3 / span 3; aspect-ratio: 7 / 4; }
+  /* The line of the last day goes across, above both. */
+  .tw .sheet.day:has(.street) > .goal { grid-column: 1 / -1; grid-row: 3; padding: 2px 8px; font-size: calc(14px * var(--k)); } .sheet.day:has(.goal) .street { grid-row: 4 / span 3; }
   .day .foot { flex-direction: row; } .tw .day .foot button { flex: 1; }
 }
 /* The day and the count on one line. */
@@ -60,4 +64,7 @@
 /* His opinion is the first line to go where the price would be out of sight. */
 @media (max-height: 660px) { .day .nose { display: none; } }
 @media (max-height: 760px) { .large .day .nose, .day:has(.goal) .nose { display: none; } }
+@media (max-height: 860px) { .large .day:has(.goal) .nose { display: none; } }
+/* And then the picture, of which nothing but feet would be left. */
+@media (max-height: 700px) and (orientation: portrait) { .large .day .street:not(.down) { display: none; } }
 .day .gaston { flex: none; width: 52px; height: 34px; object-fit: contain; }

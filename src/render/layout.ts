@@ -86,16 +86,18 @@ export function perchOf(room: Room): Perch | null {
   return above < 0 || feet > room.h - room.bottom ? null : { x: at, y: feet, named: above >= PERCH.name, above };
 }
 /** How large somebody is who lies by the wall, and what a finger gets to hit him. In pixels of the screen. */
-export const LIES = { w: 38, h: 25, finger: 44 } as const;
+export const LIES = { w: 32, h: 21, finger: 44 } as const;
 /** Somebody who lies there: his right side and his feet, and how far above those the part that takes a tap begins. */
 export interface Lair extends Point { readonly up: number }
 /** On the grass before the wall, at the corner on the right: as low as he covers no block, and neither does what takes his tap. Null where that would lie under the header or the button there, or under the jobs. */
 export function lairOf(room: Room): Lair | null {
-  const { x, y, scale } = fitOf(room), [, , cornerX = 0, cornerY = 0] = GRASS;
+  const { x, y, scale } = fitOf(room), [, , cornerX = 0, cornerY = 0, frontX = 0, frontY = 0] = GRASS;
   if (!(scale > 0)) return null;
-  const right = Math.min((cornerX - 6) * scale + x, room.w - 5), steps = Array.from({ length: 12 }, (_, i) => i / 11);
-  const free = (w: number, h: number, feet: number): boolean => steps.every((step) => [[right - w * step, feet], [right - w, feet - h * step], [right, feet - h * step]].every(([across = 0, down = 0]) => blockAt({ x: (across - x) / scale, y: (down - y) / scale }) === null));
-  let feet = Math.floor(y + cornerY * scale), up = 0;
+  const right = Math.min((cornerX - 6) * scale + x, room.w - 3), steps = Array.from({ length: 12 }, (_, i) => i / 11);
+  const free = (w: number, h: number, feet: number): boolean => steps.every((step) => [[right - w * step, feet], [right - w, feet - h * step], [right, feet - h * step]].every(([across = 0, down = 0]) => { const point = { x: (across - x) / scale, y: (down - y) / scale }; return blockAt(point) === null && besideAt(point) === null; }));
+  // The edge of the grass in front, under the middle of him.
+  const along = ((right - LIES.w / 2 - x) / scale - cornerX) / (frontX - cornerX);
+  let feet = Math.floor(y + (cornerY + (frontY - cornerY) * along) * scale) - 2, up = 0;
   // Above the land there is no block, so that it ends there whatever happens.
   while (feet > y - SLAB.h * scale && !free(LIES.w, LIES.h, feet)) feet -= 1;
   while (up < SLAB.h * scale && !free(LIES.finger, LIES.finger, feet - up)) up += 1;

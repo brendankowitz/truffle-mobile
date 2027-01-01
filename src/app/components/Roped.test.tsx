@@ -57,7 +57,7 @@ it('goes to the last market day by the basket too, without a price before it', a
 });
 it('tells of the day where the winter was sold beforehand, with his price and nothing to choose', async () => {
   const run = winter({ mornings: 1, days: 2 }); run.rope.fixed = 4; const { state } = await at(run); fireEvent.click(screen.getByTestId('end')); expect(screen.getByTestId('end')).toHaveTextContent('Sell and end?'); wait(); fireEvent.click(screen.getByTestId('end')); wait();
-  const day = state.rope?.days.at(-1); expect(day?.how).toBe('fixed'); expect(page()).toHaveTextContent(MARKET.boxes.sterling); expect(page()).toHaveTextContent(`Sterling pays ${dollars(day?.price ?? 0)}`); expect(screen.queryByTestId('nod')).toBeNull(); expect(screen.queryByTestId('ended')).toBeNull(); tap('onward'); expect(state.phase).toBe('evening'); expect(screen.getByTestId('markets')).toBeVisible();
+  const day = state.rope?.days.at(-1); expect(day?.how).toBe('fixed'); expect(page()).toHaveTextContent(MARKET.boxes.sterling); expect(page()).toHaveTextContent(`Sterling pays ${dollars(day?.price ?? 0)}`); expect(screen.queryByTestId('nod')).toBeNull(); expect(screen.queryByTestId('nose')).toBeNull(); expect(screen.queryByTestId('ended')).toBeNull(); tap('onward'); expect(state.phase).toBe('evening'); expect(screen.getByTestId('markets')).toBeVisible();
 });
 
 it('says in the header what the wind has in mind, and props the limbs from a card', async () => {

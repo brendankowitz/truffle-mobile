@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BLOCKS } from '@game/content';
-import { BACK_TO_FRONT, besideAt, BESIDE, blockAt, BOARD, fitOf, goesUnder, HALF, leanOf, GRASS, PERCH, perchOf, POST, placeOf, SLAB, standFree, type Room } from './layout';
+import { BACK_TO_FRONT, besideAt, BESIDE, blockAt, BOARD, fitOf, goesUnder, HALF, lairOf, leanOf, LIES, GRASS, PERCH, perchOf, POST, placeOf, SLAB, standFree, type Room } from './layout';
 
 describe('blocks on the picture', () => {
   it('a tap anywhere well inside a block finds that block', () => {
@@ -110,4 +110,14 @@ describe('what stands beside the orchard', () => {
     for (let bottom = 100; bottom < 560; bottom += 1) for (const spare of [48, 71]) expect(standFree({ w: 360, h: 640, top: 94, bottom: bottom + spare, near: true, spare })).toBe(standFree({ w: 360, h: 640, top: 94, bottom, near: true }));
   });
   it('is one thing at a time, and nothing is far out on the grass', () => { for (const [x, y] of [[-150, 120], [0, -200], [239, -60]] as const) expect(besideAt({ x, y })).toBeNull(); });
+});
+it('whoever lies by the wall covers no block, with his picture or with what takes his tap, and lies on the land under the header', () => {
+  let seen = 0;
+  for (let w = 300; w <= 900; w += 30) for (let h = 360; h <= 960; h += 40) for (const top of [90, 135]) for (const bottom of [150, 300, 420]) {
+    const room: Room = { w, h, top, bottom, near: true }, at = lairOf(room); if (at === null) continue;
+    seen += 1; const { x, y, scale } = fitOf(room), base = at.y - at.up;
+    expect(at.x).toBeLessThanOrEqual(w - 3); expect(base - LIES.finger).toBeGreaterThanOrEqual(top); expect(at.y).toBeLessThanOrEqual(h - bottom); expect(at.up).toBeLessThan(LIES.finger - LIES.h);
+    for (const [wide, high, feet] of [[LIES.w, LIES.h, at.y], [LIES.finger, LIES.finger, base]] as const) for (let across = 0; across <= wide; across += 2) for (let up = 0; up <= high; up += 2) expect(blockAt({ x: (at.x - across - x) / scale, y: (feet - up - y) / scale })).toBeNull();
+  }
+  expect(seen).toBeGreaterThan(100); expect(lairOf({ w: 320, h: 568, top: 90, bottom: 300, near: true })).toBeNull(); expect(lairOf({ w: 390, h: 844, top: 90, bottom: 300, near: true, frame: { x: 0, y: 0, w: 0, h: 0 } })).toBeNull();
 });

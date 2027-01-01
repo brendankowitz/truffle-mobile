@@ -8,7 +8,7 @@ import { offerOf } from '@game/rope';
 import type { GameState } from '@game/state';
 import { newProfile } from '@progress/profile';
 import { dollars } from '../../src/app/words';
-import { EVENING, MARKET, STREET, WHISTLE } from '../../src/story/quercy';
+import { EVENING, GASTON, MARKET, STREET, WHISTLE } from '../../src/story/quercy';
 import { comes, press, tab, tap } from './playing';
 import { blows, autumn, winter } from './roped';
 import { after, goOn, kept } from './saves';
@@ -79,4 +79,15 @@ for (const [width, height, large] of [[320, 568, true], [667, 375, false], [667,
 test('a basket with something in it that is not fit for the rope still has its price and buttons in sight on the smallest screen', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 }); const run = winter({ days: 2 }); if (run.crop !== null) run.crop.over = 0.4; await open(page, run, true); await expect(page.getByTestId('holds')).toContainText('0.40 kg');
   const foot = await page.locator('.foot').boundingBox(), murmur = await page.getByTestId('murmur').boundingBox(); expect((murmur?.y ?? 0) + (murmur?.height ?? 0)).toBeLessThanOrEqual(foot?.y ?? 0);
+});
+test('Gaston lies by the wall, says who he is at a tap, and is in nobody’s way', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 }); const run = autumn(1); run.wild.visit = null; await open(page, run); const him = page.getByTestId('gaston'), is = page.getByTestId('gaston-is'); await expect(him).toBeVisible();
+  const box = await him.boundingBox(); expect(box?.width).toBeGreaterThanOrEqual(44); expect(box?.height).toBeGreaterThanOrEqual(44); await tap(page, 'gaston'); await expect(is).toHaveText(GASTON.is);
+  await tab(page, 'Farm'); await expect(is).toBeHidden(); await him.focus(); await page.keyboard.press('Enter'); await expect(is).toHaveText(GASTON.is);
+  await page.setViewportSize({ width: 320, height: 568 }); await expect(him).toHaveCount(0);
+});
+for (const [width, height, large] of [[320, 568, false], [320, 568, true], [360, 640, true], [375, 667, false], [375, 667, true], [390, 844, false], [390, 844, true], [667, 375, false]] as const) for (const ends of [false, true]) test(`what Gaston thinks of a basket never pushes the price away at ${width} by ${height}${large ? ', large' : ''}${ends ? ', on the last day' : ''}`, async ({ page }) => {
+  await page.setViewportSize({ width, height }); await open(page, ends ? after(winter({ mornings: 1, days: 2 }), { type: 'end' }) : winter({ days: 2 }), large); await expect(page.getByTestId('nod')).toBeVisible();
+  const room = await page.evaluate(() => { const at = (one: string): DOMRect => { const found = document.querySelector(one); if (found === null) throw new Error(one); return found.getBoundingClientRect(); }; return { free: at('.foot').top - at('[data-testid=murmur]').bottom, over: innerHeight - at('[data-testid=wait]').bottom }; });
+  expect(room.free).toBeGreaterThanOrEqual(-1); expect(room.over).toBeGreaterThanOrEqual(0); if (height > 800 && !ends) await expect(page.getByTestId('nose')).toBeVisible();
 });
