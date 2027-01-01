@@ -55,6 +55,7 @@ export const MARKET = {
   /** At the top of every market day. How many a winter will have is not known beforehand, so it is not said. The second is for more than twelve. */
   top: { so: 'Market day {day} this winter · {count} of 12 well sold', over: 'Market day {day} this winter · {count} well sold' },
   holds: 'Your basket holds {kg} kg.', small: 'That is under 1 kg, so it does not count towards the twelve.',
+  /** Beside what it holds. */ past: 'Another {kg} kg is not fit for sale.',
   /** Nothing was dug since the last one. There is nothing to choose, but the street and the rope can still be seen. */
   empty: 'Your basket is empty, so today you only watch.', watch: 'Watch the rope',
   nod: { label: 'Nod', does: 'Sold now, for {money}' },
@@ -73,6 +74,13 @@ export const MARKET = {
   /** Closes the page after the rope. */ button: 'Go on',
   /** In a winter that was sold beforehand. */
   fixed: 'Sterling has this winter’s baskets. {money} for this one, at his price.', /** In place of the lines under `rope`. */ fixedRope: 'The rope drops. It brings {rope} a kilogram. Sterling pays {price}.',
+} as const;
+/** What has to be done here, wherever the game says it: in the letter, in the header, and in what Ms Okafor says. */
+export const GOAL = {
+  letter: 'Twelve baskets well sold, over all winters together, and the loan paid back.',
+  head: { so: 'Well sold {count} of 12', over: 'Well sold {count}' },
+  cleared: { line: 'Twelve baskets are well sold. Now clear the loan: {money}.', more: 'That is all that is missing. You can do it at the Bank.' },
+  best: 'Best winter, sold', all: 'Sold in all', soFar: 'Best winter so far, sold, {kg} kg', nothing: 'Nothing sold yet',
 } as const;
 /** After the harvest. */
 export const AFTER = {

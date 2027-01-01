@@ -7,7 +7,7 @@ import { stubMedia } from '../drive.testkit';
 import { MarketDay, MarketEve, RopeDown, type Dropped, type Seen } from './MarketDay';
 
 vi.mock('../../story/apart', async () => ({ ROPED: await import('../../story/quercy') }));
-const DAY: Seen = { place: 'quercy', day: 2, street: 'few', offer: { level: 'high', price: 650 }, kg: 5.2, money: 3380, well: 4, ends: false };
+const DAY: Seen = { place: 'quercy', day: 2, street: 'few', offer: { level: 'high', price: 650 }, kg: 5.2, past: 0, money: 3380, well: 4, ends: false };
 const DOWN: Dropped = { ...DAY, rope: 980, took: 'offer', verdict: 'not', owes: true, first: false, last: false };
 const up = (day: Partial<Seen> = {}): ReturnType<typeof vi.fn> => { const choose = vi.fn(); render(<MarketDay day={{ ...DAY, ...day }} choose={choose} />); return choose; };
 const down = (day: Partial<Dropped> = {}): void => { render(<RopeDown day={{ ...DOWN, ...day }} onward={vi.fn()} />); };
@@ -21,7 +21,7 @@ it('says the street and how the offer is meant in words, and the two buttons loo
 });
 it('nods or waits by its buttons', () => { const choose = up(); expect(screen.getByTestId('nod')).toHaveTextContent('$3,380'); fireEvent.click(screen.getByTestId('nod')); fireEvent.click(screen.getByTestId('wait')); expect(choose.mock.calls).toEqual([[true], [false]]); });
 it('says before the choice that a small basket does not count, and only then', () => { up({ kg: 0.6 }); expect(screen.getByTestId('holds')).toHaveTextContent(MARKET.small); cleanup(); up({ kg: 1 }); expect(screen.getByTestId('holds')).toHaveTextContent('Your basket holds 1 kg.'); });
-it('has only the rope to watch with an empty basket', () => { up({ kg: 0, money: 0 }); expect(screen.getByRole('dialog')).toHaveTextContent(MARKET.empty); expect(screen.getAllByRole('button').map((one) => one.dataset['testid'])).toEqual(['watch']); });
+it('has only the rope to watch with an empty basket', () => { up({ kg: 0, past: 0, money: 0 }); expect(screen.getByRole('dialog')).toHaveTextContent(MARKET.empty); expect(screen.getAllByRole('button').map((one) => one.dataset['testid'])).toEqual(['watch']); });
 
 it.each([
   ['offer', 'not', 650, 980, MARKET.nodded, 'It would have brought $980'], ['offer', 'not', 650, 980, MARKET.nodded, 'You took $650'], ['sterling', 'not', 650, 980, MARKET.nodded, 'Sterling pays $650'], ['sterling', 'well', 980, 650, MARKET.well, 'It brings $650'], ['rope', 'well', 650, 980, MARKET.well, 'It brings $980'], ['rope', 'not', 980, 650, MARKET.waited, 'You were offered $980'],

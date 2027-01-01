@@ -1,5 +1,6 @@
 /** The orchard: a line of numbers above it, the work below it, and now and then a sheet of paper over it. */
 import { earned, goodWinters } from '@game/money';
+import { hasDayLeft } from '@game/rope';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactElement, type RefObject } from 'react';
 import { goalKgOf, LABOUR, PLACES, seasonOf, yearOf, type Goal } from '@game/content';
 import type { Block, GameState } from '@game/state';
@@ -18,7 +19,7 @@ import { Bank } from './Bank';
 import { Farm } from './Farm';
 import { asking, AskLine, Beside } from './Farmyard';
 import { FlownSoFar, ForestLine, scorchedWords } from './Flown';
-import { hasDayLeft, Wind } from './Roped';
+import { WellSold, Wind } from './Roped';
 import { Ground } from './Ground';
 import { HuntView } from './HuntView';
 import { Kennel } from './Kennel';
@@ -64,7 +65,7 @@ function Farmstead({ game, state }: Props): ReactElement {
         <button type="button" className="round" aria-label="Almanac" onClick={() => { game.open('almanac'); }}><Picture name="icon-book" />{game.profile.unread.length > 0 && <i className="dot" />}</button>
         <button type="button" className="round" aria-label="Menu" onClick={() => { game.title(); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg></button>
         <Forecast state={state} /><ForestLine state={state} /><Wind state={state} />
-        <div className="aim">{aim.kind === 'flown' ? <FlownSoFar state={state} /> : aim.kind === 'winters' ? <><span>{aim.kg} kg winters <b>{Math.min(good, aim.times)}</b> of {aim.times}</span><Meter of={good / aim.times} name={`Winters with ${aim.kg} kg`} /></> : goal === null ? <><span>{back < 0 ? <>Still to earn back <b>{dollars(-back)}</b></> : <b>All earned back</b>}</span><Meter of={1 + Math.min(0, back) / Math.max(1, PLACES[state.place].price)} name="Earned back" /></> : <><span>Best winter <b>{kilos(state.bestKg)}</b> of {goal} kg</span><Meter of={state.bestKg / goal} name="Best winter" /></>}<span>{state.loan > 0 ? <>Loan <b>{dollars(state.loan)}</b></> : <b>Loan cleared</b>}</span></div>
+        <div className="aim">{aim.kind === 'flown' ? <FlownSoFar state={state} /> : aim.kind === 'sold' ? <WellSold state={state} /> : aim.kind === 'winters' ? <><span>{aim.kg} kg winters <b>{Math.min(good, aim.times)}</b> of {aim.times}</span><Meter of={good / aim.times} name={`Winters with ${aim.kg} kg`} /></> : goal === null ? <><span>{back < 0 ? <>Still to earn back <b>{dollars(-back)}</b></> : <b>All earned back</b>}</span><Meter of={1 + Math.min(0, back) / Math.max(1, PLACES[state.place].price)} name="Earned back" /></> : <><span>Best winter <b>{kilos(state.bestKg)}</b> of {goal} kg</span><Meter of={state.bestKg / goal} name="Best winter" /></>}<span>{state.loan > 0 ? <>Loan <b>{dollars(state.loan)}</b></> : <b>Loan cleared</b>}</span></div>
       </div>
       <Blocks game={game} state={state} inert={covered} />
       {working && !picking && !game.below && <Beside game={game} state={state} inert={covered} />}

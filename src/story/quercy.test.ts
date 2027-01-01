@@ -43,7 +43,7 @@ it('has a line of its own for one of a thing', () => {
   const counted = [AFTER.days, AFTER.well, KNEW.market.days, KNEW.market.waits, KNEW.market.rope, KNEW.market.high, KNEW.market.short];
   for (const { one, more } of counted) { expect(one).toMatch(/\b(?:one|once)\b/i); expect(one).not.toContain('{count}'); expect(one).not.toMatch(/\b(?:days|baskets short|times)\b/); expect(more).toContain('{count}'); }
   // Nothing else is counted, but for the goal, which is always out of twelve, and what is only said of more than twelve.
-  const own = counted.map(({ more }) => more); expect(ALL.filter((text) => text.includes('{count}') && !own.includes(text as never))).toEqual([MARKET.top.so, MARKET.top.over, MARKET.goal, MARKET.over]); expect(MARKET.top.so).toContain('of 12 well sold'); expect(MARKET.top.over).not.toContain('12');
+  const own = counted.map(({ more }) => more); expect(ALL.filter((text) => text.includes('{count}') && !own.includes(text as never))).toEqual([MARKET.top.so, MARKET.top.over, MARKET.goal, MARKET.over, WORDS.GOAL.head.so, WORDS.GOAL.head.over]); expect(WORDS.GOAL.head.so).toContain('of 12'); expect(WORDS.GOAL.letter).toMatch(/^Twelve/); expect(MARKET.top.so).toContain('of 12 well sold'); expect(MARKET.top.over).not.toContain('12');
 });
 it('keeps buttons short enough for a phone, and says below them what they do', () => {
   for (const { label, does } of [MARKET.nod, MARKET.wait]) { expect(label.length).toBeLessThanOrEqual(18); expect(does.length).toBeLessThanOrEqual(60); }
