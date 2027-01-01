@@ -72,7 +72,7 @@ def tufts():
     """The grass it eats, one tuft where its nose is when it faces us, and one where it is when it is turned away."""
     for who in ('face', 'away'):
         s = K[f'{who}-doing']; r = np.random.default_rng(5); out = []; D = turn_y(s['lean']); skull = V(-.10, 0, .335) + D * .345 + V(s['far'] * math.cos(s['up']), 0, s['far'] * math.sin(s['up'])); nose = skull + V(math.cos(s['look']) * .075, math.sin(s['look']) * .075, 0)
-        for i in range(15): x, y = nose[0] + r.uniform(-.02, .15), nose[1] + r.uniform(-.10, .10); d = r.uniform(-.05, .05); up = r.uniform(.05, .11); out.append(tube([(x, y, 0), (x + d * .4, y, up * .6), (x + d, y, up)], .0066, ('#7d9a45', '#94ae5a', '#a9b565')[i % 3], tip=.3))
+        for i in range(9): x, y = nose[0] + .165 * (i % 3) / 2 + r.uniform(-.02, .02), nose[1] + (i // 3 - 1) * .085 + r.uniform(-.02, .02); d = r.uniform(-.05, .05); up = r.uniform(.07, .12); out.append(tube([(x, y, 0), (x + d * .4, y, up * .6), (x + d, y, up)], .0135, ('#9dbb5c', '#b3c96e', '#c2cf7c')[i % 3], tip=.3))
         g = group(out); g.rotation_euler = (0, 0, -s['turned'])
 def turn_y(a): return V(math.cos(a), 0, math.sin(a))
 
@@ -128,7 +128,7 @@ def box_of(m, room=3):
 flat = lambda x: np.dstack([x[..., :3] * (x[..., 3:] / 255), x[..., 3]])
 from press import _blur, _grow
 
-def strip(src, out, who, quality=52):
+def strip(src, out, who, quality=38):
     _, frames, small, _, _ = WHO[who]; names = list(frames()); load = lambda n: np.asarray(Image.open(f'{src}/{n.replace(">", "-to-").replace(":", ".")}.png').convert('RGBA')).astype(np.float32); ground = load('ground'); cells, places = [], {}
     def cut(im, rest=None):
         """What is not the ground, and with rest only the rectangle in which something moved."""

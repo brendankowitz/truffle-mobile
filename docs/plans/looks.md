@@ -443,6 +443,19 @@ The first tall tale comes between places 3 and 4. The island is made up, but it 
 
 **Invented.** Everything but the cabbage, the granite and the puffins. Truffles do not grow in granite, and nobody there boils cabbage in a pot that size.
 
+## How the wild animals move
+
+A trial with two of them, the kangaroo and the fantail. Every picture is a pose of the model, made with `tools/models/moving.py`. The five stills stay as they are, for less motion and for the printed picture.
+
+**How the real ones move.**
+
+- **A kangaroo** that looks up from its grass, by a study of the eastern grey, [lifts its head above level, crouched or upright, and looks round without moving its feet](https://pmc.ncbi.nlm.nih.gov/articles/PMC6719249/). Going slowly it [rests on its hands and tail and brings its hind feet forward](https://en.wikipedia.org/wiki/Kangaroo). So ours bends its back first, puts its hands down, and lowers its head last. It keeps its feet where they are to eat and to look up, and turns round only in a low hop, its tail after it. Wary, it is up within a quarter of a second, and then quite still.
+- **A fantail** is [almost never still](https://en.wikipedia.org/wiki/New_Zealand_fantail). In the leaves it [flicks its wings and fans its tail, it seems to frighten insects into moving](https://nzbirdsonline.org.nz/species/new-zealand-fantail). So ours throws its tail up and open with a small hop, half shuts and opens it, and twists over its feet with its face where it was. Its head goes in jerks, with a stop after each.
+
+The rest is our own choice, as no page that could be read gave it: that the kangaroo leads with its back, that the fantail throws its tail up, and how long each movement takes.
+
+**What it costs.** One file of cells and one with what stands still, the twig or the grass, for each animal. Together they are under 300 kB, and about 13 pictures a second are shown. The numbers to play them stand at the top of `moving.py`.
+
 ## What each place needs
 
 A guess from the notes above, to plan with. Bay of Plenty has 52 files of its own, as it also has old trees in every season. A place that shares Gisborne's young trees needs 12: a land, a sky and hills for each season.
