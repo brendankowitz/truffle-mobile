@@ -52,8 +52,8 @@ export function adviceFor(state: GameState): Advice {
     if (least < 3 && season < 3 && water === null) {
       if (!blocks.some(({ limed }) => limed)) return say('trevor', '“Another dressing. I’d say that even if I didn’t sell it.”', 'He is right about 60% of the time. This is one of the times.', true);
       // Nothing that is in already is talked of as still to come.
-      const later = [state.fence ? '' : 'A fence keeps next door’s pigs out for good.', state.irrigation ? '' : 'Irrigation keeps the ground from drying in summer.'].filter((one) => one !== '');
-      return say('trevor', state.fence ? '“That’s the stuff. Same again next season.”' : '“That’s the stuff. While it settles: got a fence?”', later.length === 0 ? 'The fence and the water are in. What is left is lime and patience.' : `${later.join(' ')} ${later.length > 1 ? 'Neither can wait for ever, and neither has' : 'It cannot wait for ever, and does not have'} to be today.`, true);
+      const later = [state.fence ? '' : 'A fence keeps next door’s pigs out for good.', state.irrigation || !PLACES[state.place].pipes ? '' : 'Irrigation keeps the ground from drying in summer.'].filter((one) => one !== '');
+      return say('trevor', state.fence ? '“That’s the stuff. Same again next season.”' : '“That’s the stuff. While it settles: got a fence?”', later.length === 0 ? `${state.irrigation ? 'The fence and the water are in' : 'The fence is in'}. What is left is lime and patience.` : `${later.join(' ')} ${later.length > 1 ? 'Neither can wait for ever, and neither has' : 'It cannot wait for ever, and does not have'} to be today.`, true);
     }
     const cheapest = billOf(state, 'plant', 1, 'diy').cash, credit = creditLeft(state);
     if (when !== 'summer' && state.cash < cheapest) return say('okafor', `A block of trees costs ${dollars(cheapest)} at the least. You have ${dollars(state.cash)}.`, credit > 0 ? `You could borrow ${dollars(credit)} at the Bank, or take work in town: see the Farm.` : 'There is no credit left. Work in town, on the Farm, pays the same day.');
