@@ -5,7 +5,7 @@ import type { Murmur, Street as Baskets } from '@game/state';
 import { pictureOf, urlOf } from '@render/urls';
 import { ROPED } from '../../story/apart';
 import { dollars, filled } from '../words';
-import { Says, Sheet } from './Parts';
+import { Face, Picture, Says, Sheet } from './Parts';
 import './market.css';
 
 /** What can be seen while the rope is up. */
@@ -59,6 +59,11 @@ function Street({ place, street, down = false }: { readonly place: PlaceId; read
     </svg>
   );
 }
+/** From how many kilograms the basket looks full. Below what counts there is hardly anything in it. */
+const FULL = 5;
+export const basketOf = (kg: number): 'empty' | 'low' | 'half' | 'full' => (kg <= 0 ? 'empty' : kg < RULES.least ? 'low' : kg < FULL ? 'half' : 'full');
+/** A picture that is left out until it is painted. */
+const Painted = ({ name, place, className }: { readonly name: string; readonly place: PlaceId; readonly className: string }): ReactElement | null => (urlOf(pictureOf(place, name)) === '' ? null : <Picture name={name} place={place} className={className} />);
 const Foot = ({ children }: { readonly children: ReactNode }): ReactElement => <div className="choices foot">{children}</div>;
 
 /** Before the first two market days of a run: what a basket well sold is, and what two regulars make of a high price. */
@@ -80,19 +85,20 @@ export function MarketEve({ nth, still, onward }: { readonly nth: 1 | 2; readonl
 }
 
 /** The rope is up. */
-export function MarketDay({ day, choose }: { readonly day: Seen; readonly choose: (nod: boolean) => void }): ReactElement | null {
+export function MarketDay({ day, still, choose }: { readonly day: Seen; readonly still: boolean; readonly choose: (nod: boolean) => void }): ReactElement | null {
   if (ROPED === null) return null;
-  const { MARKET, OFFER, STREET } = ROPED, { place, street, offer, kg, money, well, ends } = day, { buyer, said } = OFFER[offer.level], empty = kg <= 0;
+  const { MARKET, OFFER, STREET } = ROPED, { place, street, offer, kg, money, well, ends } = day, { buyer, said } = OFFER[offer.level], empty = kg <= 0, murmur = filled(said, { price: dollars(offer.price) });
   return (
     <Sheet title={STREET[street].today} kicker={filled(well > askedAt(place) ? MARKET.top.over : MARKET.top.so, { day: day.day, count: well })} name="day" label={MARKET.name} step={`up ${day.day}`}>
       <Street place={place} street={street} />
       {ends && <p className="goal" data-testid="ends">{MARKET.ends.first}</p>}
-      <p data-testid="holds">{empty ? MARKET.empty : <>{filled(MARKET.holds, { kg: toTheGram(kg) })}{kg < RULES.least && ` ${MARKET.small}`}</>}</p>
-      <div><p>{buyer}</p><p className="murmur" data-testid="murmur">{filled(said, { price: dollars(offer.price) })}</p></div>
+      <div className="beside"><Painted name={`basket-${basketOf(kg)}`} place={place} className="basket" /><p data-testid="holds">{empty ? MARKET.empty : <>{filled(MARKET.holds, { kg: toTheGram(kg) })}{kg < RULES.least && ` ${MARKET.small}`}</>}</p></div>
+      {/* The face goes by the offer alone, as the words do. */}
+      <div className="beside">{urlOf(`face-buyer-${offer.level}-look`) !== '' && <Face who={`buyer-${offer.level}`} line={murmur} still={still} small />}<div><p>{buyer}</p><p className="murmur" data-testid="murmur">{murmur}</p></div></div>
       {/* Two buttons that look the same: a green one would be advice. */}
       <Foot>{empty ? <button type="button" data-testid="watch" onClick={() => { choose(false); }}><b>{MARKET.watch}</b></button> : <>
-        <button type="button" data-testid="nod" onClick={() => { choose(true); }}><b>{MARKET.nod.label}</b><small>{filled(MARKET.nod.does, { money: dollars(money) })}</small></button>
-        <button type="button" data-testid="wait" onClick={() => { choose(false); }}><b>{MARKET.wait.label}</b><small>{MARKET.wait.does}</small></button></>}</Foot>
+        <button type="button" data-testid="nod" onClick={() => { choose(true); }}><Painted name="icon-nod" place={place} className="sign" /><b>{MARKET.nod.label}</b><small>{filled(MARKET.nod.does, { money: dollars(money) })}</small></button>
+        <button type="button" data-testid="wait" onClick={() => { choose(false); }}><Painted name="icon-rope" place={place} className="sign" /><b>{MARKET.wait.label}</b><small>{MARKET.wait.does}</small></button></>}</Foot>
     </Sheet>
   );
 }

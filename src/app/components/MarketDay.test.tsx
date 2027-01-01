@@ -9,7 +9,7 @@ import { MarketDay, MarketEve, RopeDown, type Dropped, type Seen } from './Marke
 vi.mock('../../story/apart', async () => ({ ROPED: await import('../../story/quercy') }));
 const DAY: Seen = { place: 'quercy', day: 2, street: 'few', offer: { level: 'high', price: 650 }, kg: 5.2, money: 3380, well: 4, ends: false };
 const DOWN: Dropped = { ...DAY, rope: 980, took: 'offer', verdict: 'not', owes: true, remark: null, last: false };
-const up = (day: Partial<Seen> = {}): ReturnType<typeof vi.fn> => { const choose = vi.fn(); render(<MarketDay day={{ ...DAY, ...day }} choose={choose} />); return choose; };
+const up = (day: Partial<Seen> = {}): ReturnType<typeof vi.fn> => { const choose = vi.fn(); render(<MarketDay still day={{ ...DAY, ...day }} choose={choose} />); return choose; };
 const down = (day: Partial<Dropped> = {}): void => { render(<RopeDown day={{ ...DOWN, ...day }} onward={vi.fn()} />); };
 beforeEach(() => { stubMedia(); }); afterEach(cleanup);
 

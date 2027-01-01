@@ -23,7 +23,7 @@ export function RopeUp({ game, state }: Props): ReactElement | null {
   if (rope?.today == null || crop === null) return null;
   if (!read && (nth === 1 || nth === 2)) return <MarketEve nth={nth} still={game.calm} onward={() => { game.sound('card'); setRead(true); }} />;
   const { street, offer, last } = rope.today, price = offerOf(state, offer);
-  return <MarketDay day={{ place, day: daysOf(state).length + 1, street, offer: { level: offer, price }, kg: crop.black, money: paysAt(state, price).money, well: wellSold(state), ends: last && isMorningLeft(state) }} choose={(nod) => { game.do({ type: 'rope', nod }); }} />;
+  return <MarketDay still={game.calm} day={{ place, day: daysOf(state).length + 1, street, offer: { level: offer, price }, kg: crop.black, money: paysAt(state, price).money, well: wellSold(state), ends: last && isMorningLeft(state) }} choose={(nod) => { game.do({ type: 'rope', nod }); }} />;
 }
 const isWrong = ({ how, price, rope }: Day): boolean => (how === 'wait' ? rope < price : how !== 'watch' && rope > price);
 /** The day that has just gone by, as the page tells it. */
@@ -72,7 +72,7 @@ export const hasProps = (state: GameState): boolean => ROPED !== null && windOf(
 /** Among the jobs. */
 export function PropsJob({ game, state }: Props): ReactElement | null {
   const wind = windOf(state), rules = galeOf(state);
-  return wind === null || rules === null || !hasProps(state) ? null : <PropsTile wind={wind} ready={state.danger?.ready === true} able={canPrepare(state)} cost={rules.prepare.cost} open={() => { game.openStrip(true); }} />;
+  return wind === null || rules === null || !hasProps(state) ? null : <PropsTile ready={state.danger?.ready === true} able={canPrepare(state)} cost={rules.prepare.cost} open={() => { game.openStrip(true); }} />;
 }
 export function PropUp({ game, state }: Props): ReactElement | null {
   const wind = windOf(state), rules = galeOf(state), close = (): void => { game.openStrip(false); };
