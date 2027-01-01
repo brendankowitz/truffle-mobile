@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { openRun } from '@progress/profile';
 import { startAfresh } from './afresh';
 import type { Game } from './Game';
+import { tellOfInset } from './inset';
 import { Almanac } from './components/Almanac';
 import { Daily } from './components/Daily';
 import { Play } from './components/Play';
@@ -49,15 +50,10 @@ export function App({ game }: { readonly game: Game }): ReactElement {
     measure(); view?.addEventListener('resize', measure);
     return () => { view?.removeEventListener('resize', measure); };
   }, []);
-  // The height of the page and the place of the header go by the status bar too, and an iPhone may tell of that later than of the window. The canvas and `useRoom` hear of neither unless the window says so.
   useEffect(() => {
     const one = inset.current;
     if (one === null || typeof ResizeObserver === 'undefined') return;
-    const size = (): string => `${one.clientWidth} ${one.clientHeight}`;
-    let was = size();
-    const heard = (): void => { was = size(); }, watch = new ResizeObserver(() => { if (size() !== was) window.dispatchEvent(new Event('resize')); });
-    window.addEventListener('resize', heard); watch.observe(one);
-    return () => { watch.disconnect(); window.removeEventListener('resize', heard); };
+    return tellOfInset(one);
   }, []);
   return (
     <main className={look} ref={page} inert={lost} data-screen={screen} data-phase={game.state?.phase}>
