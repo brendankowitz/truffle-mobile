@@ -46,6 +46,7 @@ it('has a line of its own for one of a thing', () => {
   // Nothing else is counted, but for the goal, which is always out of twelve, and what is only said of more than twelve.
   const own = counted.map(({ more }) => more); expect(ALL.filter((text) => text.includes('{count}') && !own.includes(text as never))).toEqual([MARKET.top.so, MARKET.top.over, MARKET.aim.so, MARKET.aim.over, MARKET.goal, MARKET.over]); expect(MARKET.top.so).toContain('of 12 well sold'); expect(MARKET.top.over).not.toContain('12');
 });
+it('promises no money for what is not fit for the rope', () => { for (const text of [MARKET.beside, MARKET.unfit, MARKET.left]) { expect(text).toContain('{kg} kg'); expect(text).toContain('not fit for the rope'); expect(text).toContain('Nobody pays for it'); expect(text).not.toMatch(/\bsold\b|harvest/); } });
 it('says twice and not two times', () => { for (const { two } of [KNEW.market.waits, KNEW.market.rope, KNEW.market.high]) { expect(two).toMatch(/\btwice\b/i); expect(two).not.toContain('{count}'); } });
 it('says how often the offer is right where the street does not say it, by the numbers of the rules', () => {
   const { honest, offer, rope: { some: [few, many] }, noise } = RULES, above = (mean: number, price: number): number => Math.min(1, Math.max(0, (mean * (1 + noise) - price) / (2 * mean * noise)));

@@ -502,8 +502,10 @@ If time is short: without the second tile, the trees in between and the closed b
 Three small cases:
 
 - **Both prices the same to the dollar:** well sold, whatever was chosen. What counts is the price of a kilogram as it stands on the screen, in whole dollars.
+- **The grade of the basket is in the price already.** The buyer has looked at it. So both prices are worked out for this basket, grade included, and rounded to whole dollars. What is paid is the kilograms times that price, rounded once more, so that anybody can check it. A Lifeline and the washing are taken off after that.
 - **Under 1 kg:** it is sold like any other, and does not count. The game says so before the choice.
 - **An empty basket:** there is nothing to choose. The player watches the street and the rope, and learns from it.
+- **What is not fit for the rope,** as it is past its best, unripe or another truffle: nobody buys it here, and it is gone after the market day. The game says how much it is before the choice. It changes neither price, and does not count towards the 1 kg.
 
 There is no sum to do, no second question and no timer. The two hints together:
 
@@ -674,6 +676,11 @@ The limit is 7 points for the learner and 3 for everybody else. The most is 2 fo
 - **When the two come.** As they were played: the omelette in the summer of year 3, and Sterling in the autumn of year 4 for the winter after it. Sterling asks only somebody who has seen two market days.
 - **Not told here:** "Gaston's holiday", as he lives here and does not hunt. "The neighbour's fence", as it speaks of another gale, a creek and Gisborne. The card of the chef at the gate, as there is no restaurant to pay more. The wish for lime on five blocks, as the ground does not need it.
 - **Gaston** is at home here at last. He is retired and well fed, lies in the sun by the wall, and gives the baskets a mark by lifting his nose or not. He does not hunt.
+  - **Where he is to appear,** once he is painted. His words wait as `GASTON` in `src/story/quercy.ts`, and nothing shows them yet.
+    1. *On the land, always:* he lies by the dry stone wall, with his nose down. He can be tapped, and `is` says who he is. He takes no place on the farm, costs nothing and asks for nothing.
+    2. *On a market day, before the choice:* one line under the weight of the basket, `good`, `fair` or `poor`, and his picture with the nose up for `good`. It goes by the grade of the basket, and by nothing else. Not with an empty basket, and not in the winter that Sterling has bought.
+  - **He is no hint.** He must say the same whatever the street, the offer and the rope are, and a test should hold that.
+  - **Still open:** from which grade on each of the three is said. Each should come up for an ordinary player, so measure before choosing.
 - **Ferris** stands behind the rope and is certain: "A high price is a high price. Shake his hand!" He is wrong, and the replay shows how often.
 - **Ms Okafor:** "Why does nobody write the price down?" And later: "Ah. Because then you would know it."
 - **Sterling Vance:** "You are paying for suspense. I sell sleep."
