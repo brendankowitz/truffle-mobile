@@ -62,8 +62,10 @@ test('an animal and the basket never lie over each other, however high the dock 
   await open(page, false, true); await page.setViewportSize({ width: 360, height: 640 }); let lines = 0, seen = 0;
   for (let high = 150; high <= 460; high += 10) {
     await page.addStyleTag({ content: `.dock { box-sizing: border-box; min-height: 0 !important; height: ${high}px !important; overflow: hidden; }` }); await drawn(page); await drawn(page);
-    const box = await page.getByTestId('basket').boundingBox(), its = await page.getByTestId('visitor').boundingBox({ timeout: 300 }).catch(() => null); if (box === null) throw new Error('No basket');
-    if (its === null) { lines += 1; await expect(page.getByTestId('passing')).toHaveCount(1); } else { seen += 1; expect(meet(box, its), `a dock of ${high}`).toBe(false); }
+    // All three at one moment, so that no slow machine can take them for missing.
+    const [box, its, line] = await page.evaluate(() => ['basket', 'visitor', 'passing'].map((id) => { const one = document.querySelector(`[data-testid=${id}]`)?.getBoundingClientRect(); return one === undefined ? null : { x: one.x, y: one.y, width: one.width, height: one.height }; })); if (box == null) throw new Error('No basket');
+    expect([its, line].filter((one) => one != null), `one animal beside a dock of ${high}`).toHaveLength(1);
+    if (its == null) lines += 1; else { seen += 1; expect(meet(box, its), `a dock of ${high}`).toBe(false); }
   }
   expect([lines > 0, seen > 0]).toEqual([true, true]);
 });
