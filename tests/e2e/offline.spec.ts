@@ -6,6 +6,7 @@ import type { AddressInfo } from 'node:net';
 import { expect, test as base, type Page } from '@playwright/test';
 import { LIVING, PLACE_IDS, PLACES, type Kind } from '@game/content';
 import { newGame } from '@game/newGame';
+import { momentsOf } from '@game/photo';
 import type { GameState } from '@game/state';
 import { newProfile, openRun, withRun, type Profile } from '@progress/profile';
 import { awake, tap, toIsland } from './playing';
@@ -328,8 +329,10 @@ const inBay = async (page: Page): Promise<void> => { await page.addInitScript(()
 const pictures = (page: Page): Promise<number> => page.evaluate(async () => { for (const name of await caches.keys()) if (name.startsWith('trufflewick-places ')) return (await (await caches.open(name)).keys()).length; return 0; });
 /** How many pictures the release lists apart under this name. */
 const listed = (name: string): number => new RegExp(`"${name}":\\{[^}]*\\}`).exec(readFileSync('dist/sw.js', 'utf8'))?.[0].match(/sha256-/g)?.length ?? 0;
+/** A visit in which it faces whoever holds the camera, and then turns away. */
+const TURNS = Array.from({ length: 500 }, (_, seed) => seed).find((seed) => { const [first, second] = momentsOf(seed); return first?.facing === true && !first.wary && second?.facing === false; }) ?? 0;
 /** An orchard with this animal by it, unless the page has a save already. It is seen in its stills, unless it is to move. */
-const visited = async (page: Page, kind: Kind, calm = true): Promise<void> => { const run = newGame(5); run.season = 1; run.wild.visit = { kind, seed: 21 }; await page.addInitScript((text) => { localStorage.setItem('trufflewick.profile.1', text); }, JSON.stringify(withRun({ ...newProfile(), settings: { ...newProfile().settings, calm } }, run))); };
+const visited = async (page: Page, kind: Kind, calm = true): Promise<void> => { const run = newGame(5); run.season = 1; run.wild.visit = { kind, seed: calm ? 21 : TURNS }; await page.addInitScript((text) => { localStorage.setItem('trufflewick.profile.1', text); }, JSON.stringify(withRun({ ...newProfile(), settings: { ...newProfile().settings, calm } }, run))); };
 test('all the wild animals but those of Manjimup are fetched with the first that comes, and another kind then comes without a net', async ({ page, site, context }) => {
   await page.goto(site.url); await title(page); await kept(page); expect(await pictures(page)).toBe(0); expect(site.asked.filter((name) => /wild-(?!post)/.test(name))).toEqual([]);
   await visited(page, 'weka'); await page.reload(); await title(page); await tap(page, 'continue'); await expect(page.getByTestId('visitor').locator('img')).toBeVisible();
@@ -345,7 +348,7 @@ test('an animal that moves is fetched when one comes by, and then moves without 
   await visited(page, 'weka', false); await page.reload(); await title(page); await tap(page, 'continue'); await expect.poll(() => pictures(page), { timeout: 60_000 }).toBe(listed('wild') + count); expect(moving().filter((name) => name.includes('kangaroo'))).toEqual([]);
   await page.close(); site.down = true;
   const again = await context.newPage(); await visited(again, 'fantail', false); await again.goto(site.url); await title(again); await tap(again, 'continue'); await expect(again.getByTestId('visitor').locator('canvas')).toHaveAttribute('data-frame', /^face/);
-  await tap(again, 'visitor'); await tap(again, 'aim'); const frame = again.locator('.view canvas'), first = await frame.getAttribute('data-frame'); await expect.poll(() => frame.getAttribute('data-frame')).not.toBe(first);
+  await tap(again, 'visitor'); await tap(again, 'aim'); const frame = again.locator('.view canvas'), first = await frame.getAttribute('data-frame'); expect(first).toMatch(/^face/); await expect.poll(() => frame.getAttribute('data-frame')).toMatch(/^away/);
   await tap(again, 'shoot'); await expect(again.getByRole('dialog', { name: 'The picture' })).toBeVisible(); const seen = await frame.getAttribute('data-frame'); await again.waitForTimeout(1_000); expect(await frame.getAttribute('data-frame')).toBe(seen);
 });
 test('the animals of Manjimup come with its pictures, and one can be photographed there without a net', async ({ page, site, context }) => {
