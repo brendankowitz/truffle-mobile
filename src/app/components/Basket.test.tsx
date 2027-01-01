@@ -52,3 +52,7 @@ it('welcomes what was added, once and not for a save that is opened with it, nor
   const grow = (calm = false): void => { act(() => { if (state.crop !== null) state.crop.black += 1; if (calm) game.set({ calm: true }); else game.go(game.tab === 'bank' ? 'farm' : 'bank'); }); };
   expect(moves).not.toHaveBeenCalled(); grow(); expect(moves).toHaveBeenCalledTimes(1); act(() => { game.go('ground'); }); expect(moves).toHaveBeenCalledTimes(1); grow(true); expect(moves).toHaveBeenCalledTimes(1);
 });
+it('leads to the wishes from the Kennel too, as on a small screen it takes the place of their tag, but not to none', async () => {
+  const some = run(); some.wishes = { open: [{ id: 'named', since: 0, count: 0 }], done: [], gone: [], half: false }; const { game } = await at(some); act(() => { game.go('kennel'); }); tap('wishlink'); expect(screen.getByRole('dialog', { name: 'One wish' })).toBeVisible(); cleanup();
+  const none = run(); none.wishes = { ...none.wishes, open: [] }; const { game: other } = await at(none); act(() => { other.go('kennel'); }); expect(screen.queryByTestId('wishlink')).toBeNull();
+});

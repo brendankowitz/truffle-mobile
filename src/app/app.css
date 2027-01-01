@@ -97,9 +97,9 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 .tw .below { top: calc(var(--head, 92px) + 12px); bottom: auto; min-height: 44px; padding: 0 13px; border-radius: 10px 13px 11px 12px; border: 2.5px solid var(--ink); background: var(--paper); font-weight: 700; font-size: calc(15px * var(--k)); }
 .tw .carried { display: flex; align-items: center; gap: 4px; height: 44px; padding: 0 9px 0 4px; white-space: nowrap; }
 .carried img { width: 34px; height: 34px; object-fit: contain; }
-/* On a small screen the blocks leave room for two. The basket goes to the other side, or beside an animal there, and the wishes come back once it is sold. On the smallest one an animal and the basket are two already. */
-@container game (orientation: portrait) and ((max-height: 740px) or (max-width: 359px)) { .wishes:has(~ .corner .carried) { display: none; } .corner:has(.carried) { left: 8px; justify-content: space-between; } .visitor + .corner > .carried { margin-left: 54px; } .visitor:has(+ .corner .carried) small { display: none; } .corner:has(.carried) ~ .unsaved.beside:not(:empty) { top: calc(var(--head, 92px) + 60px); } .large .visitor + .corner > .carried { gap: 1px; padding: 0 5px 0 1px; } }
-@container game (orientation: portrait) and (max-width: 359px) { .visitor + .corner:has(.carried) { justify-content: flex-end; } .visitor + .corner > .carried + .below { display: none; } }
+/* On a small screen the blocks leave room for two. The basket goes to the other side, or beside an animal there, and the wishes come back once it is sold. Until then the Kennel leads to them. On the smallest one an animal and the basket are two already. */
+@container game (orientation: portrait) and ((max-height: 740px) or (max-width: 359px)) { .wishes:has(~ .corner .carried) { display: none; } .tw .corner:has(.carried) ~ .dock .wishlink { display: block; } .corner:has(.carried) { left: 8px; justify-content: space-between; } .visitor + .corner > .carried { margin-left: 54px; } .visitor:has(+ .corner .carried) small { display: none; } .corner:has(.carried) ~ .unsaved.beside:not(:empty) { top: calc(var(--head, 92px) + 60px); } .large .visitor + .corner > .carried { gap: 1px; padding: 0 5px 0 1px; } }
+@container game (orientation: portrait) and (max-width: 359px) { .visitor + .corner:has(.carried) { justify-content: flex-end; } .visitor + .corner > .carried + .below { display: none; } /* One line beside the link. */ .corner:has(.carried) ~ .dock .asks:has(.wishlink) .ask { font-size: 0.92em; } }
 /* Out of the flow while it says nothing, or it would take a gap of its own. */
 .unsaved:empty { position: absolute; }
 .unsaved:not(:empty) { align-self: center; padding: 3px 7px; border: 2.5px solid var(--clay); border-radius: 12px 10px 13px 11px; background: var(--paper); color: var(--clay); font-weight: 700; font-size: calc(15px * var(--k)); line-height: 1.15; text-align: center; text-wrap: balance; }
@@ -265,6 +265,7 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 .large:has(.forecast) .choose + .hunts .more { display: none; }
 .line span:first-child { width: 104px; font-size: calc(15px * var(--k)); }
 .ask { margin-bottom: 7px !important; font-weight: 700; }
+.asks { display: flex; align-items: center; } .asks > div { flex: 1; } .tw .wishlink { display: none; flex: none; }
 
 .over { position: absolute; inset: 0; z-index: 5; display: flex; overflow-y: auto; padding: calc(12px + var(--top) + var(--blur)) 12px calc(12px + env(safe-area-inset-bottom)); background: #231b1866; }
 .over:has(.foot) { scroll-padding-bottom: 100px; }
@@ -538,11 +539,11 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 .years td i { margin-right: 3px; color: var(--deep); font-style: normal; font-weight: 800; }
 .tw .holding.water { gap: 4px; }
 .water .row > .dim { flex: 1 1 0; width: auto; }
-/* On a short screen all of an offer is to be seen before money goes out, so the advice makes way for it, and with large text a button of which only the top would be free. */
 /* On the smallest screen the panel scrolls a little sooner, so that the advice does not lie over the basket. */
 @container game (orientation: portrait) and (max-height: 600px) { .corner:has(.carried) ~ .dock .panel { max-height: calc(var(--screen, 100vh) - var(--head, 92px) - 246px); overflow-y: auto; } }
 /* On its side the dock lies over the row under the header, and the header has room to spare in its middle. */
 @container game (max-height: 480px) and (min-width: 480px) { .tw .corner > .carried { position: absolute; top: calc(-4px - var(--head, 92px)); right: 260px; width: max-content; } .large .corner:has(.carried) ~ .dock .panel { min-height: 0; max-height: calc(var(--screen, 100vh) - 224px); } }
+/* On a short screen all of an offer is to be seen before money goes out, so the advice makes way for it, and with large text a button of which only the top would be free. */
 @media (max-height: 600px) { .dock:has([data-testid=bid]) :is(.advice, .instead) { display: none; } .tw .panel:has([data-testid=bid]) { max-height: calc(var(--screen, 100vh) - var(--head, 92px) - 96px); } .large:has([data-testid=bid]) .below { display: none; } }
 .water .drinks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .water .drinks > div { display: block; padding: 4px 6px; border-radius: 9px; background: var(--shade); text-align: center; }

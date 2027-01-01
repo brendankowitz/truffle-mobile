@@ -42,3 +42,10 @@ for (const [width, height, large] of SIZES) test(`the box of the fourth orchard 
   for (const name of TABS) { await tab(page, name); await free(page, name); } await expect(page.getByTestId('basket')).toHaveAccessibleName(/^Box, [\d.]+ kg/);
   await tap(page, 'basket'); await expect(page.getByRole('dialog')).toBeVisible(); await tap(page, 'keep'); await expect(page.getByTestId('basket')).toBeVisible();
 });
+for (const [width, height, large] of [[375, 667, false], [360, 640, true], [320, 568, true], [390, 844, false]] as const) for (const visit of [false, true]) test(`a wish can still be opened while the basket waits at ${width} by ${height}${large ? ' with large text' : ''}${visit ? ', beside an animal' : ''}`, async ({ page }) => {
+  const run = laden(visit); run.wishes = { open: [{ id: 'named', since: 0, count: 0 }, { id: 'three', since: 0, count: 1 }], done: [], gone: [], half: false }; expect(isRun(run)).toBe(true);
+  await page.setViewportSize({ width, height }); await goOn(page, run, { settings: { ...newProfile().settings, large } }); await tab(page, 'Kennel'); await free(page, 'Kennel');
+  // Just one way in: the tag over the land where it has room, or else the link.
+  const way = page.locator('[data-testid=wishes]:visible, [data-testid=wishlink]:visible'); await expect(way).toHaveCount(1); const box = await way.boundingBox(); expect(box?.width).toBeGreaterThanOrEqual(44); expect(box?.height).toBeGreaterThanOrEqual(43.9);
+  await way.tap(); await expect(page.getByRole('dialog', { name: 'Two wishes' })).toBeVisible(); await tap(page, 'farm-back'); await expect(page.getByTestId('basket')).toBeVisible();
+});
