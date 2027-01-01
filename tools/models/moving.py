@@ -48,7 +48,7 @@ def hop(a, b, t, high=.060):
 
 def kangaroo_frames():
     f = {k: dict(v) for k, v in K.items()}
-    for k in ('face', 'away', 'wary'): f[f'{k}:b1'], f[f'{k}:b2'] = K[k] | dict(puff=.022, lean=K[k]['lean'] + .006), K[k] | dict(puff=.045, lean=K[k]['lean'] + .013)
+    for k in ('face', 'away', 'wary'): f[f'{k}:b1'], f[f'{k}:b2'] = K[k] | dict(puff=.050, lean=K[k]['lean'] + .016), K[k] | dict(puff=.095, lean=K[k]['lean'] + .034)
     f['face:shut'] = K['face'] | dict(shut=True); f['wary:shut'] = K['wary'] | dict(shut=True)
     for i, t in enumerate((.25, .70, 1)): f[f'face:g{i+1}'] = K['face'] | dict(look=.06 + .46 * t, tilt=.09 - .07 * t, nod=-.04 + .05 * t); f[f'away:g{i+1}'] = K['away'] | dict(look=-.10 + .52 * t, nod=-.04 + .06 * t, tilt=.05 * t)
     f['face:g3s'] = f['face:g3'] | dict(shut=True)
@@ -62,8 +62,8 @@ def kangaroo_frames():
 breath = lambda k: [[f'{k}:b1', 3], [f'{k}:b2', 4], [f'{k}:b1', 3]]
 def kangaroo_small():
     bite = lambda k: [[f'{k}:c3', 2], [f'{k}:c1', 1], [f'{k}:c2', 2], [f'{k}:c1', 1], [f'{k}:c3', 2], [k, 1], [f'{k}:c1', 1], [f'{k}:c2', 3], [f'{k}:c1', 1]]; on = lambda k: [[f'{k}:m1', 1], [f'{k}:m2', 3], [f'{k}:m1', 1], [f'{k}:m2', 2], [f'{k}:m1', 1]]
-    return {'face': [breath('face'), [['face:g1', 1], ['face:g2', 1], ['face:g3', 6], ['face:g3s', 2], ['face:g3', 5], ['face:g2', 1], ['face:g1', 1]], breath('face'), [['face:shut', 2]]],
-        'away': [breath('away'), [['away:g1', 1], ['away:g2', 1], ['away:g3', 10], ['away:g2', 1], ['away:g1', 1]]], 'face-doing': [bite('face-doing'), on('face-doing')], 'away-doing': [bite('away-doing'), on('away-doing')],
+    return {'face': [[['face:g1', 1], ['face:g2', 1], ['face:g3', 4], ['face:g3s', 2], ['face:g3', 4], ['face:g2', 1], ['face:g1', 1]], breath('face'), [['face:shut', 2], ['face', 2], *breath('face')]],
+        'away': [[['away:g1', 1], ['away:g2', 1], ['away:g3', 7], ['away:g2', 1], ['away:g1', 1]], breath('away')], 'face-doing': [bite('face-doing'), on('face-doing')], 'away-doing': [bite('away-doing'), on('away-doing')],
         'wary': [[['wary', 9], ['wary:shut', 2]], breath('wary')]}
 
 def kangaroo(s, camera):
@@ -157,8 +157,8 @@ def strip(src, out, who, quality=38):
 # ---------------------------------------------------------------- a visit, as the camera shows it
 class Player:
     """What the game would do with the numbers. After a change it takes the ways to the new rest, and there plays the small movements in turn, with pauses that are never the same twice running."""
-    PAUSES = (5, 9, 4, 7)
-    def __init__(self, data, pose): self.d, self.pose, self.queue, self.count = data, pose, [], 0
+    PAUSES = (3, 6, 2, 5)
+    def __init__(self, data, pose): self.d, self.pose, self.queue, self.count, self.turns = data, pose, [], 0, {}
     def road(self, a, b):
         ways = {}
         for w, f in self.d['ways'].items(): x, y = w.split('>'); ways.setdefault(x, []).append((y, f)); ways.setdefault(y, []).append((x, f[::-1]))
@@ -172,10 +172,10 @@ class Player:
         if pose != self.pose: self.queue = self.road(self.pose, pose); self.pose = pose
     def step(self):
         if not self.queue:
-            small = self.d['rests'][self.pose]['small']; self.queue = [self.pose] * self.PAUSES[self.count % 4] + [f for f, n in small[self.count % len(small)] for _ in range(n)]; self.count += 1
+            small = self.d['rests'][self.pose]['small']; self.queue = [self.pose] * self.PAUSES[self.count % 4] + [f for f, n in small[self.turns.get(self.pose, 0) % len(small)] for _ in range(n)]; self.count += 1; self.turns[self.pose] = self.turns.get(self.pose, 0) + 1
         return self.queue.pop(0)
 
-VISIT = [('face', 0), ('face-doing', 0), ('face', 0), ('away', 0), ('away-doing', 0), ('away', 1), ('face', 1), ('wary', 0), ('face-doing', 0), ('away', 0), ('face', 0), ('wary', 0)]   # and 1 for half out of the picture
+VISIT = [('face', 0), ('face-doing', 0), ('face', 0), ('away', 0), ('away-doing', 0), ('away', 1), ('face', 0), ('wary', 0), ('face-doing', 0), ('away', 0), ('face', 0), ('wary', 0)]   # and 1 for half out of the picture
 def film(art, src, out, who, back):
     """390 by 245 points, two pixels each, as in the game on a phone. The camera swings, the land with it, where the animal is half out of the picture, and is a step nearer from the sixth moment."""
     import subprocess; W, H, Z, stay = 390, 246, 2, 1.8; data = json.load(open(f'{src}/wild-{who}-moving.json')); cells, ground = (Image.open(f'{src}/wild-{who}-{n}.webp').convert('RGBA') for n in ('moving', 'ground')); player = Player(data, VISIT[0][0]); size = data['size']
