@@ -7,13 +7,11 @@ import { urlOf } from '@render/urls';
 import { PEOPLE } from '../../story/people';
 import { bringsOf, withName, WISH_WORDS } from '../../story/wishes';
 import type { Game } from '../Game';
-import { laden } from '../words';
+import { laden, ROW } from '../words';
 import { Animal } from './Animal';
 import { Picture, Sheet } from './Parts';
 
 interface Props { readonly game: Game; readonly state: GameState }
-/** How high it is on the screen, with the gap above it and one below. */
-const HIGH = 60;
 /** What the tag says of the two: the one that has come furthest, or how many there are. */
 function nearest(state: GameState): string {
   const { open } = state.wishes, ready = open.filter((wish) => isMet(state, wish)).length;
@@ -24,7 +22,7 @@ function nearest(state: GameState): string {
 /** Across from the button that looks below. An animal goes first, and so does the word that nothing is being saved: where either would lie under it, it is not there. */
 export function WishTag({ game, state, inert }: Props & { readonly inert: boolean }): ReactElement | null {
   const at = state.wild.visit === null ? null : game.perch();
-  if (state.wishes.open.length === 0 || !game.saves || (at !== null && at.above - (at.named ? PERCH.name : 0) < HIGH)) return null;
+  if (state.wishes.open.length === 0 || !game.saves || (at !== null && at.above - (at.named ? PERCH.name : 0) < ROW)) return null;
   return <button type="button" className="below wishes" data-testid="wishes" inert={inert} onClick={() => { game.openFarm('wishes'); }}><b>Wishes</b><small>{nearest(state)}</small></button>;
 }
 /** The same way in, from the Kennel, as some wishes are met by hunting. Only there beside a basket, and only to be seen where that has taken the place of the tag. Without one it may not be there at all, or the keys would be sent to what nobody sees. */

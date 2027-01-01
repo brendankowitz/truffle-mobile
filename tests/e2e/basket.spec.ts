@@ -24,7 +24,7 @@ async function free(page: Page, where: string): Promise<void> {
 }
 for (const [width, height, large] of SIZES) for (const visit of [false, true]) test(`the basket can be seen and tapped on every tab at ${width} by ${height}${large ? ' with large text' : ''}${visit ? ', beside an animal' : ''}`, async ({ page }) => {
   await page.setViewportSize({ width, height }); await open(page, large, visit);
-  for (const name of TABS) { await tab(page, name); await free(page, name); await expect(page.getByTestId('basket')).toHaveText('28.5 kg'); }
+  for (const name of TABS) { await tab(page, name); await free(page, name); await expect(page.getByTestId('basket')).toHaveText('28.5 kg'); await expect(page.locator('[data-testid=visitor], [data-testid=passing]')).toHaveCount(visit ? 1 : 0); if (height > width) await expect(page.getByRole('button', { name: 'Look below' })).toBeVisible(); }
   await tap(page, 'way-rake'); await free(page, 'while a block is picked');
 });
 for (const [width, height, large] of SIZES) test(`the basket is kept, and then sold, from another tab at ${width} by ${height}${large ? ' with large text' : ''}`, async ({ page }) => {
@@ -57,4 +57,13 @@ for (const [width, height, large] of [[320, 568, true], [320, 568, false], [360,
   expect(sum.y + sum.height).toBeLessThanOrEqual(sell.y); if (!long) expect(sum.y + sum.height).toBeLessThanOrEqual(height);
   // And the sum is not broken in two.
   expect(sum.height).toBeLessThan(44);
+});
+test('an animal and the basket never lie over each other, however high the dock is', async ({ page }) => {
+  await open(page, false, true); await page.setViewportSize({ width: 360, height: 640 }); let lines = 0, seen = 0;
+  for (let high = 150; high <= 460; high += 10) {
+    await page.addStyleTag({ content: `.dock { box-sizing: border-box; min-height: 0 !important; height: ${high}px !important; overflow: hidden; }` }); await drawn(page); await drawn(page);
+    const box = await page.getByTestId('basket').boundingBox(), its = await page.getByTestId('visitor').boundingBox({ timeout: 300 }).catch(() => null); if (box === null) throw new Error('No basket');
+    if (its === null) { lines += 1; await expect(page.getByTestId('passing')).toHaveCount(1); } else { seen += 1; expect(meet(box, its), `a dock of ${high}`).toBe(false); }
+  }
+  expect([lines > 0, seen > 0]).toEqual([true, true]);
 });

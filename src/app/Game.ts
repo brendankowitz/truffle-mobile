@@ -26,7 +26,7 @@ import { offline } from './offline';
 import { asksOf, type Ask } from '@game/farm';
 import { AWAY, wasThere, type Island, type Stop } from '@game/island';
 import { marksOf, paysFor, PUFFIN, type Shot } from '@game/photo';
-import type { Perch } from '@render/layout';
+import { PERCH, type Perch } from '@render/layout';
 import { anyPainted, fetchWild, isPainted } from './wild';
 import { fetchPiece } from './island/piece';
 import { Camera, type Taken } from './camera';
@@ -35,7 +35,7 @@ import type { Evening } from './island/Evening';
 import type { View } from './island/View';
 import { newPages } from './pages';
 import { Pull } from './pull';
-import { gaveNow, markOf, searchedNow, whyNot } from './words';
+import { gaveNow, laden, markOf, ROW, searchedNow, whyNot } from './words';
 import { canWork, commandOf, workBill, type Work } from './works';
 
 export type Screen = 'loading' | 'failed' | 'title' | 'play' | 'daily' | 'evening' | 'almanac' | 'settings';
@@ -507,8 +507,12 @@ export class Game {
   }
   /** Whether the animal that is here can be seen. */
   get shown(): boolean { const here = this.state?.wild.visit ?? null; return here !== null && here.seed === this.#came; }
-  /** Where it sits on the screen. */
-  perch(): Perch | null { return this.#stage?.perch() ?? null; }
+  /** Where it sits on the screen. It goes to the right as the land gets small, so that no place for the basket is beside it at every size. It is below that row, or else a line in the dock, as where the land has no room for it. */
+  perch(): Perch | null {
+    const at = this.#stage?.perch() ?? null;
+    if (at === null || this.state === null || !laden(this.state)) return at;
+    return at.above < ROW ? null : { ...at, named: at.named && at.above - PERCH.name >= ROW };
+  }
   /** Only shows its card. Nothing has come of it yet. */
   meet(): void { if (this.state?.phase !== 'work' || this.state.wild.visit === null) return; this.held = null; this.chosen = null; this.way = null; this.visit = 'card'; this.sound('card'); this.#changed(); }
   /** Goes back to the work, with the animal where it was, or with its picture in the bag. */
