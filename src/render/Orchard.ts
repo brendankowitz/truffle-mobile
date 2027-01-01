@@ -1,7 +1,7 @@
 /** The orchard on its slab of earth. It reads the state and never changes it. */
 import { Container, Graphics, Rectangle, type Renderer, Sprite, Text, Texture } from 'pixi.js';
 import { seasonOf, type Season } from '@game/content';
-import { expectedPh } from '@game/ground';
+import { expectedPh, isRinged } from '@game/ground';
 import type { Block, GameState } from '@game/state';
 import { isParched } from '@game/water';
 import type { Art } from './art';
@@ -219,14 +219,14 @@ export class Orchard {
     const parched = change === undefined && (isParched(state, block) || (block.barren > 0 && size === 0 && old === null));
     const mid = known.roots === null ? 0 : (known.roots.lo + known.roots.hi) / 2, bad = known.rival !== null && known.rival.hi > 0, acid = expectedPh(block, state.season), ph = acid === null ? '' : `${(known.ph?.added ?? 0) > 0 ? '~' : ''}${acid.toFixed(1)}`;
     const lime = look.lime === null ? { of: 0, left: 0 } : limeOn(block, look.lime, state.season);
-    const shown = [below, tile, tree, growth, block.brule, block.flies, open, marked, chosen, searched, done, focused, look.clues, look.open === null, lime.of, lime.left, block.limed, mid, bad, ph, change?.was, parched].join();
+    const ringed = isRinged(block), shown = [below, tile, tree, growth, ringed, block.flies, open, marked, chosen, searched, done, focused, look.clues, look.open === null, lime.of, lime.left, block.limed, mid, bad, ph, change?.was, parched].join();
     if (shown !== plot.shown) {
       plot.shown = shown;
       plot.tile.visible = !below && tile !== null; if (tile !== null) this.#art.dress(plot.tile, tile);
       plot.dust.visible = !below && change === undefined && block.limed;
       this.#pips(plot, lime);
       // Under old oaks the ground has its own ring, or what a gale has left on it.
-      plot.ring.visible = !below && block.brule && size > 0 && (tile === null || !OWN_RING.has(tile));
+      plot.ring.visible = !below && ringed && size > 0 && (tile === null || !OWN_RING.has(tile));
       // About the point that it stands on, so that its foot and its shadow stay where they are.
       plot.stand.scale.set(growth);
       plot.tree.visible = tree !== null; if (tree !== null) this.#art.dress(plot.tree, tree);
@@ -238,7 +238,7 @@ export class Orchard {
       plot.words.visible = below; plot.words.text = ph === '' && known.roots === null ? '?' : ph; plot.words.alpha = !open || (below && ph === '' && known.roots === null) ? 0.5 : 1; plot.words.tint = acid === null ? 0xffffff : acid < 7 ? 0xff9d86 : acid < 7.5 ? 0xffd58a : acid <= 8.3 ? 0xcdf0a4 : 0xffd58a;
       this.#done(plot, done);
       plot.flies.visible = block.flies && !below && !searched && look.clues !== 'off';
-      this.#bare(plot.bare, !below && !searched && block.brule ? look.clues : 'off');
+      this.#bare(plot.bare, !below && !searched && ringed ? look.clues : 'off');
       drawMark(plot.mark, { below, open: look.open !== null && open, shut: !open, marked, chosen, searched, focused, empty: block.tree === null && tile === null });
     }
     // One of the two is always whole, so that nothing shows through. A run's own trees are always whole, whatever a show was at when it ended.

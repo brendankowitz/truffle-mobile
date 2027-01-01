@@ -1,7 +1,7 @@
 /** Work on the blocks: pick a job, tap the blocks, do it. Or tap a block and hear what is known of it. */
 import type { ReactElement } from 'react';
 import { GROUND, JOBS, PLACES, seasonOf, STOCKS, TREES, TREES_A_BLOCK, WATER, yearOf, type JobId, type Stock, type Tree } from '@game/content';
-import { ageOf, expectedPh, spread } from '@game/ground';
+import { ageOf, expectedPh, isRinged, spread } from '@game/ground';
 import type { Block, GameState } from '@game/state';
 import { fits, isLimeHalf } from '@game/step';
 import { nameOf } from '@render/layout';
@@ -94,7 +94,7 @@ function Known({ game, state, block }: { readonly game: Game; readonly state: Ga
       {scorched.length > 0 && <p data-testid="scorched"><b>{scorched[0]}</b> {scorched.slice(1).join(' ')}</p>}
       {scorched.length === 0 && <OldOaks state={state} block={block} />}
       {/* A searched block's clues would only invite somebody there again. */}
-      <p className="aside">{!done && <>{block.brule ? 'A bare ring. The fungus is doing well.' : block.flies ? 'Small flies hang over the ground.' : tree !== null && yearOf(state.season) >= 4 ? 'No ring yet.' : tree !== null && !block.tended ? 'Weeds.' : 'Nothing to see.'}{block.flies && block.brule ? ' Small flies hang over it.' : ''} </>}<span data-testid="searched">{searched}</span>{!more && !lean && <span data-testid="limed"> {whyNot(state, lime, block)}.</span>}</p>
+      <p className="aside">{!done && <>{isRinged(block) ? 'A bare ring. The fungus is doing well.' : block.flies ? 'Small flies hang over the ground.' : tree !== null && block.barren === 0 && yearOf(state.season) >= 4 ? 'No ring yet.' : tree !== null && !block.tended ? 'Weeds.' : 'Nothing to see.'}{block.flies && isRinged(block) ? ' Small flies hang over it.' : ''} </>}<span data-testid="searched">{searched}</span>{!more && !lean && <span data-testid="limed"> {whyNot(state, lime, block)}.</span>}</p>
     </div>
   );
 }
