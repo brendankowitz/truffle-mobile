@@ -70,7 +70,7 @@ export const STRIP = {
 } as const;
 /** The evening of the fire. Nobody jokes here, nobody is blamed, and what is first is that everybody is well. */
 export const FIRE = {
-  title: 'After the fire', who: 'pip',
+  title: 'After the fire', who: 'pip', /** On the page of the season, in place of the weather. */ evening: 'The summer of the fire',
   said: '“Everybody is well, on two legs and on four. The rest is wood and soil, and we can work on that.”',
   told: 'Late in the summer, lightning set the forest alight, and the fire came as far as your land. It is out now.', /** Where nothing was hit. The bill stays, as repairs are for the land. */ bare: 'No tree stood on the side of the van, so none was scorched.',
   hit: 'It scorched {blocks} on the side of the van.', /** After that, unless it is none. */ strip: 'The strip kept it from {saved} more.',

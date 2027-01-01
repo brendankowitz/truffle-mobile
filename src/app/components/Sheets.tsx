@@ -154,9 +154,9 @@ function Evening({ game, state }: Props): ReactElement {
   const { water } = state, season = seasonOf(state.season), sum = state.news.reduce((all, { amount }) => all + amount, 0), repairs = -(state.news.find(({ what }) => what === 'Storm repairs')?.amount ?? 0), last = season === 'winter', [box, setBox] = useState<number | null>(null), [naming, setNaming] = useState(false), [read, setRead] = useState(false), was = useRef<number | null>(null);
   // Opened, the box has the keys on whoever is chosen in it. Closed again, they are back on its card.
   useEffect(() => { if (box !== was.current) document.querySelector<HTMLElement>(box !== null ? '.box [aria-checked=true]' : `[data-testid=card-${was.current ?? 0}]`)?.focus(); was.current = box; }, [box]);
-  const blown = hasBlown(state);
+  const burnt = hasBurnt(state), blown = hasBlown(state), after = burnt ? SOUTH.FIRE.evening : blown ? ROPED?.EVENING.season : undefined;
   // Nothing is paid and nothing saved until somebody has been chosen, so it is no phase of the game: a page that is closed here opens on the two cards.
-  if (hasBurnt(state) && !read) return <AfterFire game={game} state={state} done={() => { game.sound('card'); setRead(true); }} />;
+  if (burnt && !read) return <AfterFire game={game} state={state} done={() => { game.sound('card'); setRead(true); }} />;
   if (blown && !read) return <GaleEvening game={game} state={state} done={() => { game.sound('card'); setRead(true); }} />;
   if (naming) return <Naming game={game} done={() => { game.sound('tap'); setNaming(false); }} />;
   if (box !== null) return (
@@ -166,9 +166,9 @@ function Evening({ game, state }: Props): ReactElement {
     </Sheet>
   );
   return (
-    <Sheet title={blown ? ROPED?.EVENING.season ?? '' : SKY_WORDS[season][state.sky]} kicker={`${whenOf(state.season, state.place)} is over`} name="evening" label="Evening">
-      {/* No golden autumn and no sun in a season with a gale. */}
-      <Picture name={`sky-${season}${blown ? '-back' : ''}`} place={state.place} className="sky" />
+    <Sheet title={after ?? SKY_WORDS[season][state.sky]} kicker={`${whenOf(state.season, state.place)} is over`} name="evening" label="Evening">
+      {/* No kind summer, no golden autumn and no sun in a season with a fire or a gale. */}
+      <Picture name={`sky-${season}${after === undefined ? '' : '-back'}`} place={state.place} className="sky" />
       {water !== null && season === 'summer' && <AfterSummer state={state} water={water} />}
       {last && <AfterWinter state={state} />}
       {last && <AfterMarkets state={state} />}
