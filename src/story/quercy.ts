@@ -108,7 +108,7 @@ export const PROPS = {
 } as const;
 /** The evening after the gale. Nobody jokes here, nobody is blamed, and what is first is that nobody was hurt. */
 export const EVENING = {
-  title: 'After the gale', who: 'pip',
+  title: 'After the gale', who: 'pip', /** On the page of the season, in place of the weather. */ season: 'The morning after',
   said: '“Nobody was out in it, and everybody is well, on two legs and on four. An oak that loses a limb is not a dead oak.”',
   told: 'The gale came over the woods in the night. It is quiet now.', /** Where nothing was hit. The bill stays, as clearing up is for the land. */ bare: 'No tree stood on the windward side, so none was broken.',
   hit: 'It broke limbs in {blocks} on the windward side.', /** After that, unless it is none. */ props: 'The props kept it from {saved} more.',
