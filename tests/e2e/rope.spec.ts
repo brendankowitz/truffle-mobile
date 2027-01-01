@@ -41,7 +41,7 @@ test('the same by keys alone', async ({ page }) => {
   await page.keyboard.press('Enter'); await expect(page.getByTestId('onward')).toBeVisible(); await expect(page.getByRole('dialog').getByRole('heading')).toBeFocused(); await page.keyboard.press('Tab'); await expect(page.getByTestId('onward')).toBeFocused();
 });
 test('the last market day comes before the season ends, and then it ends', async ({ page }) => {
-  await open(page, winter({ mornings: 1, days: 2 })); const end = page.getByTestId('end'); await press(end); await expect(end).toContainText('Market day first'); await expect(async () => { if (await page.getByTestId('nod').count() === 0) await end.tap({ timeout: 1_000 }); await expect(page.getByTestId('nod')).toBeVisible({ timeout: 500 }); }).toPass();
+  await open(page, winter({ mornings: 1, days: 2 })); const end = page.getByTestId('end'); await press(end); await expect(end).toContainText(MARKET.ends.sure); await expect(async () => { if (await page.getByTestId('nod').count() === 0) await end.tap({ timeout: 1_000 }); await expect(page.getByTestId('nod')).toBeVisible({ timeout: 500 }); }).toPass();
   await tap(page, 'nod'); await expect(page.getByRole('dialog')).toContainText(MARKET.ends.after); await tap(page, 'onward'); await press(end); await comes(page, 'evening'); await expect(page.getByTestId('markets')).toBeVisible();
 });
 test('the gale: its forecast, the props, and the evening after it', async ({ page }) => {
@@ -68,4 +68,8 @@ test('the forecast and the button of the props are whole on the smallest screen 
 test('the last day has a line more, and its price and buttons are still in sight on the smallest screen', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 }); const run = winter({ mornings: 1, days: 2 }); await open(page, after(run, { type: 'end' }), true); await expect(page.getByTestId('ends')).toBeInViewport({ ratio: 1 });
   const foot = await page.locator('.foot').boundingBox(), murmur = await page.getByTestId('murmur').boundingBox(); expect((murmur?.y ?? 0) + (murmur?.height ?? 0)).toBeLessThanOrEqual(foot?.y ?? 0); await tap(page, 'wait'); await expect(page.getByTestId('ended')).toBeInViewport({ ratio: 1 });
+});
+for (const [width, height] of [[320, 568], [360, 640], [390, 844]] as const) test(`the word of a regular after the first market day is in sight without scrolling at ${width} × ${height} with large text`, async ({ page }) => {
+  await page.setViewportSize({ width, height }); await open(page, winter(), true); await tap(page, 'stand-by'); await tap(page, 'nod'); const sheet = page.getByRole('dialog'), foot = await page.locator('.foot').boundingBox(), word = await sheet.locator('.says').boundingBox();
+  expect((word?.y ?? 0) + (word?.height ?? Infinity)).toBeLessThanOrEqual(foot?.y ?? 0); expect(await page.evaluate(() => { const over = document.querySelector('.over'); return over === null ? -1 : over.scrollHeight - over.clientHeight; })).toBe(0);
 });

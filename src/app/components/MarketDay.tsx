@@ -4,7 +4,7 @@ import { PLACES, STREET as RULES, type Goal, type PlaceId } from '@game/content'
 import type { Murmur, Street as Baskets } from '@game/state';
 import { pictureOf, urlOf } from '@render/urls';
 import { ROPED } from '../../story/apart';
-import { dollars, filled, kilos } from '../words';
+import { dollars, filled } from '../words';
 import { Says, Sheet } from './Parts';
 import './market.css';
 
@@ -33,12 +33,14 @@ export interface Dropped extends Omit<Seen, 'ends'> {
   readonly verdict: 'well' | 'not' | 'light' | 'none';
   /** The loan is still there. */
   readonly owes: boolean;
-  /** It was the first basket of the run that was not well sold. */
-  readonly first: boolean;
+  /** What a regular has a word about: the first market day of a run, or the first basket of it that was not well sold. */
+  readonly remark: 'day' | 'wrong' | null;
   /** The harvest is over with it, and the season is not yet. */
   readonly last: boolean;
 }
 
+/** To ten grams, so that kilograms times the price can be checked by eye. */
+export const toTheGram = (kg: number): string => kg.toFixed(2);
 /** How many baskets the place asks for. */
 export const askedAt = (place: PlaceId): number => { const goal: Goal = PLACES[place].goal; return goal.kind === 'sold' ? goal.times : 0; };
 const saidOn = (when: string): NonNullable<typeof ROPED>['REGULARS'] => (ROPED?.REGULARS ?? []).filter((one) => one.when === when);
@@ -85,7 +87,7 @@ export function MarketDay({ day, choose }: { readonly day: Seen; readonly choose
     <Sheet title={STREET[street].today} kicker={filled(well > askedAt(place) ? MARKET.top.over : MARKET.top.so, { day: day.day, count: well })} name="day" label={MARKET.name} step={`up ${day.day}`}>
       <Street place={place} street={street} />
       {ends && <p className="goal" data-testid="ends">{MARKET.ends.first}</p>}
-      <p data-testid="holds">{empty ? MARKET.empty : <>{filled(MARKET.holds, { kg: kilos(kg) })}{kg < RULES.least && ` ${MARKET.small}`}</>}</p>
+      <p data-testid="holds">{empty ? MARKET.empty : <>{filled(MARKET.holds, { kg: toTheGram(kg) })}{kg < RULES.least && ` ${MARKET.small}`}</>}</p>
       <div><p>{buyer}</p><p className="murmur" data-testid="murmur">{filled(said, { price: dollars(offer.price) })}</p></div>
       {/* Two buttons that look the same: a green one would be advice. */}
       <Foot>{empty ? <button type="button" data-testid="watch" onClick={() => { choose(false); }}><b>{MARKET.watch}</b></button> : <>
@@ -102,7 +104,7 @@ function Price({ words: { MARKET }, name, price, other, mark }: { readonly words
 /** The rope is down, and both prices stand side by side, whatever was chosen. */
 export function RopeDown({ day, onward }: { readonly day: Dropped; readonly onward: () => void }): ReactElement | null {
   if (ROPED === null) return null;
-  const { MARKET } = ROPED, { place, offer, rope, took, verdict, well, money, owes, first, last } = day, { boxes, marks } = MARKET, same = Math.round(offer.price) === Math.round(rope);
+  const { MARKET } = ROPED, { place, offer, rope, took, verdict, well, money, owes, remark, last } = day, { boxes, marks } = MARKET, same = Math.round(offer.price) === Math.round(rope);
   const line = { offer: MARKET.rope.nodded, rope: MARKET.rope.waited, sterling: MARKET.fixedRope, none: MARKET.rope.watched }[took];
   const title = { well: MARKET.well, light: same ? MARKET.even : MARKET.light, not: took === 'rope' ? MARKET.waited : MARKET.nodded, none: MARKET.only }[verdict];
   return (
@@ -113,7 +115,7 @@ export function RopeDown({ day, onward }: { readonly day: Dropped; readonly onwa
       {took === 'sterling' && <p>{filled(MARKET.fixed, { money: dollars(money) })}</p>}
       <p>{filled(line, { rope: dollars(rope), price: dollars(offer.price) })}{money > 0 && took !== 'sterling' && ` ${filled(MARKET.got, { money: dollars(money) })}`}</p>
       <p data-testid="count">{countOf(ROPED, day)}{verdict === 'well' && well === askedAt(place) && ` ${owes ? MARKET.owes : MARKET.done}`}</p>
-      {first && saidOn('The first basket that was not well sold').map(({ who, said }) => <Says key={who} who={who} line={said} still />)}
+      {remark !== null && saidOn(remark === 'day' ? 'The first market day' : 'The first basket that was not well sold').map(({ who, said }) => <Says key={who} who={who} line={said} still />)}
       {last && <p className="goal" data-testid="ended">{MARKET.ends.after}</p>}
       <Foot><button type="button" data-testid="onward" onClick={onward}><b>{MARKET.button}</b></button></Foot>
     </Sheet>

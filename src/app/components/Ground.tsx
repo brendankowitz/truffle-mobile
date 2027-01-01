@@ -12,7 +12,7 @@ import { count, dollars, drinkOf, JOB_WORDS, limedOut, limedOutWords, searchedNo
 import { hasStrip, scorchedWords, Strip, StripTile } from './Flown';
 import { Picture } from './Parts';
 import { Picks } from './Picks';
-import { hasProps, OldOaks, PropsJob, PropUp } from './Roped';
+import { hasProps, OldOaks, PropsJob, PropUp, pruneOf } from './Roped';
 
 export function Ground({ game, state }: { readonly game: Game; readonly state: GameState }): ReactElement {
   const { held, chosen } = game, block = chosen === null ? undefined : state.blocks[chosen];
@@ -39,10 +39,11 @@ const pictureFor = (job: Work): string => (job === 'straw' ? 'tile-straw' : `ico
 
 function Holding({ game, state, held }: { readonly game: Game; readonly state: GameState; readonly held: NonNullable<Game['held']> }): ReactElement {
   const { job, blocks, tree, stock } = held, { labour, cash } = game.bill(), all = game.openBlocks?.length ?? 0;
-  const out = job === 'top' ? limedOutWords(state) : '', capped = game.capped.length > 0;
+  const out = job === 'top' ? limedOutWords(state) : '', capped = game.capped.length > 0, prune = job === 'tend' ? pruneOf(state) : null;
   return (
     <div className="holding">
-      <div className="top"><Picture name={pictureFor(job)} place={state.place} /><div><b>{JOB_WORDS[job].name}</b><small className="why" role="status">{game.refused ?? (capped ? `${out === '' ? 'Past 8.3 is too much' : out.replace(/^.*: /, '')}. All skips ${GROUND.cap}` : out === '' ? job === 'top' && state.water !== null ? SWEET_TOP : JOB_WORDS[job].does : out)}</small></div><button type="button" className="link" onClick={() => { game.hold(null); }}>Back</button></div>
+      <div className="top"><Picture name={pictureFor(job)} place={state.place} /><div><b>{JOB_WORDS[job].name}</b><small className="why" role="status">{game.refused ?? (capped ? `${out === '' ? 'Past 8.3 is too much' : out.replace(/^.*: /, '')}. All skips ${GROUND.cap}` : out === '' ? job === 'top' && state.water !== null ? SWEET_TOP : prune !== null ? `${JOB_WORDS[job].does}. ${prune.does}` : JOB_WORDS[job].does : out)}</small></div><button type="button" className="link" onClick={() => { game.hold(null); }}>Back</button></div>
+      {prune !== null && <p className="aside prune">{prune.more}</p>}
       {job === 'plant' && (
         <>
           <Picks className="trees" name="Tree" of={Object.keys(TREES) as Tree[]} chosen={tree} pick={(one) => { game.choose({ tree: one }); }}>{(one) => <><b>{TREE_WORDS[one].name}</b><small>{TREE_WORDS[one].does}</small></>}</Picks>

@@ -18,7 +18,7 @@ import { Bank } from './Bank';
 import { Farm } from './Farm';
 import { asking, AskLine, Beside } from './Farmyard';
 import { FlownSoFar, ForestLine, scorchedWords } from './Flown';
-import { hasDayLeft, Wind } from './Roped';
+import { sureOf, Wind } from './Roped';
 import { Ground } from './Ground';
 import { HuntView } from './HuntView';
 import { Kennel } from './Kennel';
@@ -121,7 +121,7 @@ function End({ game, state }: { readonly game: Game; readonly state: GameState }
   const question = `${state.season} ${unsold ? 'sell' : 'leave'} ${state.hunted.length}`, sure = asked === question;
   return (
     <button type="button" className={`end ${sure ? 'hot' : ''}`} data-testid="end" onClick={(event) => { if (wasted || unsold) ask(event, question, () => { game.do({ type: 'end' }); }); else game.do({ type: 'end' }); }}>
-      {sure ? <b>{unsold ? hasDayLeft(state) ? 'Market day first' : 'Sell and end?' : 'Leave the truffles?'}</b> : <><b>End season</b><small aria-label={`${count(state.labour, 'labour', 'labour')} left`}><span className="pips" aria-hidden="true">{Array.from({ length: Math.max(LABOUR, state.labour) }, (_, i) => <i key={i} className={i < state.labour ? 'on' : ''} />)}</span></small></>}
+      {sure ? <b>{unsold ? sureOf(state) : 'Leave the truffles?'}</b> : <><b>End season</b><small aria-label={`${count(state.labour, 'labour', 'labour')} left`}><span className="pips" aria-hidden="true">{Array.from({ length: Math.max(LABOUR, state.labour) }, (_, i) => <i key={i} className={i < state.labour ? 'on' : ''} />)}</span></small></>}
     </button>
   );
 }

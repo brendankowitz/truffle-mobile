@@ -3,15 +3,15 @@ import { useState, type ReactElement } from 'react';
 import { PLACES, seasonOf, yearOf, type Place } from '@game/content';
 import { canPrepare, savedBy } from '@game/disaster';
 import { isFound } from '@game/ground';
-import { daysOf, morningsSince, offerOf, paysAt, wellSold } from '@game/rope';
+import { daysOf, offerOf, paysAt, wellSold } from '@game/rope';
 import type { Block, Day, GameState } from '@game/state';
-import { canHunt, HUNT_LABOUR } from '@game/step';
+import { apply, canHunt, HUNT_LABOUR } from '@game/step';
 import { ROPED } from '../../story/apart';
 import type { Game } from '../Game';
-import { count, dollars, filled, inBasket } from '../words';
+import { count, dollars, filled } from '../words';
 import { AfterGale, KnewOfGale, Props as PropsCard, PropsTile, WindLine, type WindId } from './Gale';
 import { KnewOfRope } from './KnewOfRope';
-import { askedAt, MarketDay, MarketEve, RopeDown, type Dropped } from './MarketDay';
+import { askedAt, MarketDay, MarketEve, RopeDown, toTheGram, type Dropped } from './MarketDay';
 import { Sheet } from './Parts';
 
 interface Props { readonly game: Game; readonly state: GameState }
@@ -31,16 +31,22 @@ function fellOf(state: GameState): Dropped | null {
   const days = state.rope?.days ?? [], day = days.at(-1);
   if (day === undefined) return null;
   const { street, offer, price, rope, kg, money, how, well } = day, wrong = isWrong(day);
-  return { place: state.place, day: daysOf(state, day.year).length, street, offer: { level: offer, price }, rope, kg, money, well: wellSold(state), took: ({ nod: 'offer', wait: 'rope', fixed: 'sterling', watch: 'none' } as const)[how], verdict: how === 'watch' ? 'none' : well ? 'well' : wrong ? 'not' : 'light', owes: state.loan > 0, first: wrong && how !== 'fixed' && days.filter((one) => one.how !== 'fixed' && isWrong(one)).length === 1, last: state.sold && state.phase === 'work' };
+  return { place: state.place, day: daysOf(state, day.year).length, street, offer: { level: offer, price }, rope, kg, money, well: wellSold(state), took: ({ nod: 'offer', wait: 'rope', fixed: 'sterling', watch: 'none' } as const)[how], verdict: how === 'watch' ? 'none' : well ? 'well' : wrong ? 'not' : 'light', owes: state.loan > 0, remark: wrong && how !== 'fixed' && days.filter((one) => one.how !== 'fixed' && isWrong(one)).length === 1 ? 'wrong' : days.length === 1 ? 'day' : null, last: state.sold && state.phase === 'work' };
 }
 export function RopeFell({ game, state }: Props): ReactElement | null { const day = fellOf(state); return day === null ? null : <RopeDown day={day} onward={() => { game.seeDay(); }} />; }
-/** Whether there is a market day still to come before the harvest can be over. */
-export const hasDayLeft = (state: GameState): boolean => state.rope !== null && state.crop !== null && !state.sold && morningsSince(state) > 0;
+/** Whether the season stops for a market day first. Asked of the rules, as none is opened where the winter was sold beforehand. */
+export function hasDayLeft(state: GameState): boolean { if (state.rope === null || state.phase !== 'work') return false; const next = structuredClone(state); apply(next, { type: 'end' }); return next.phase === 'rope'; }
+/** Whether the basket still goes behind the rope, and so not on the scales. */
+export const isForRope = ({ rope, crop, sold }: GameState): boolean => rope !== null && !sold && (crop?.black ?? 0) > 0;
+/** On the button that ends the season, at the first tap. */
+export const sureOf = (state: GameState): string => (ROPED !== null && hasDayLeft(state) ? ROPED.MARKET.ends.sure : 'Sell and end?');
+/** What weeding and pruning does besides where old oaks stand. */
+export const pruneOf = ({ place }: GameState): { readonly does: string; readonly more: string } | null => (ROPED !== null && (PLACES[place] as Place).old !== null ? ROPED.PRUNE : null);
 /** Whoever goes to market of their own accord ends the harvest with it. No price is known before the street is. */
 export function LastDay({ game, state }: Props): ReactElement | null {
   if (ROPED === null) return null;
   return (
-    <Sheet title={`${inBasket(state.crop?.black ?? 0)} in the basket`} kicker={ROPED.MARKET.name} name="market" label="Market">
+    <Sheet title={`${toTheGram(state.crop?.black ?? 0)} kg in the basket`} kicker={ROPED.MARKET.name} name="market" label="Market">
       {isMorningLeft(state) && <p className="goal">Once it is sold, there are no more hunts this winter.</p>}
       <div className="row"><button type="button" className="go dim" data-testid="keep" onClick={() => { game.weigh(false); }}>Not yet</button><button type="button" className="go" data-testid="sell" onClick={() => { game.sell(); }}>{ROPED.SECOND.button}</button></div>
     </Sheet>

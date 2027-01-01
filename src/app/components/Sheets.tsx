@@ -35,7 +35,7 @@ import { AfterSummer } from './Water';
 import { isWon, StarList } from './Stars';
 import { Picture, Says, Sheet } from './Parts';
 import { Photo } from './Photo';
-import { AfterMarkets, GaleEvening, hasBlown, hasDayLeft, KnewOfRoped, LastDay, RopeFell, RopeUp } from './Roped';
+import { AfterMarkets, GaleEvening, hasBlown, isForRope, KnewOfRoped, LastDay, RopeFell, RopeUp } from './Roped';
 import { Naming } from './Naming';
 import { useSure } from './useSure';
 
@@ -129,7 +129,7 @@ function Market({ game, state }: Props): ReactElement | null {
   const { crop } = state, [chosen, choose] = useState<Good | null>(null);
   if (crop === null) return null;
   if (state.box !== null) return <LastBox game={game} state={state} more={state.labour >= HUNT_LABOUR && state.blocks.some((block) => canHunt(state, block))} />;
-  if (hasDayLeft(state)) return <LastDay game={game} state={state} />;
+  if (isForRope(state)) return <LastDay game={game} state={state} />;
   // A row that the whole basket has stays when a tile is chosen, so that nothing moves under the finger.
   const all = saleOf(state), sale = saleOf(state, chosen), some = (was: number, now: number): string => (was > 0 ? now > 0 ? weighed(now) : 'None' : ''), kg = onScales(crop), more = state.labour >= HUNT_LABOUR && state.blocks.some((block) => canHunt(state, block)), own = Math.min(kg, state.years.at(-1)?.kg ?? kg), rows: readonly (readonly [string, string])[] = [
     ['Ripe', crop.black > 0 ? weighed(crop.black) : ''], [KITCHEN_WORDS.row, tenths(crop.small) >= 0.1 ? `${tenths(crop.small)} kg` : ''], ['Past its best', crop.over >= 0.05 ? `${kilos(crop.over)} kg` : ''], ['Unripe, not counted above', crop.unripe >= 0.05 ? `${kilos(crop.unripe)} kg` : ''], ['The wrong truffle, not counted above', crop.rival >= 0.05 ? `${kilos(crop.rival)} kg` : ''],
