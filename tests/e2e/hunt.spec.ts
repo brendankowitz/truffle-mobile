@@ -119,7 +119,7 @@ test('two blocks are searched in one winter, and the basket is sold', async ({ p
   await expect(found).toContainText(nameOf(second));
   expect(openRun(await kept(page))).toMatchObject({ hunted: [first, second], labour: (labour ?? 0) - 1, sold: false });
   await tap(page, 'market');
-  await expect(page.getByRole('dialog', { name: 'Market' })).toContainText('there are no more hunts this winter');
+  await expect(page.getByRole('dialog', { name: 'Market' })).toContainText('A sale ends this winter’s hunts');
   await tap(page, 'sell');
   await settle(page);
   await expect(page.getByTestId('hunts')).toHaveText(/The harvest is in/);

@@ -15,6 +15,7 @@ import { canHunt, HUNT_LABOUR } from '@game/step';
 import { nameOf, rootsOf } from '@render/layout';
 import { pictureOf, urlOf } from '@render/urls';
 import { ROPED } from '../../story/apart';
+import { BASKET } from '../../story/basket';
 import { cardWordsFor } from '../../story/cards';
 import { FLOWN } from '../../story/flown';
 import { NUMBERS } from '../../story/farm';
@@ -136,15 +137,15 @@ function Market({ game, state }: Props): ReactElement | null {
     ['To the restaurants', some(all.restaurant, sale.restaurant)], ['To the broker', some(all.broker, sale.broker)], ['Short of your promise', sale.missing > 0 ? weighed(sale.missing) : ''],
   ];
   return (
-    <Sheet title={inBasket(kg)} kicker="On the scales" name="market" label="Market">
+    <Sheet title={inBasket(kg)} kicker={BASKET.sheet.top} name="market" label="Market">
       <Picture name={crop.quality >= 0.95 ? 'truffle-extra' : crop.quality >= 0.8 ? 'truffle-good' : 'truffle-nicked'} className="big" />
-      {more && <p className="goal">Once it is sold, there are no more hunts this winter.</p>}
+      {more && <p className="goal">{BASKET.sheet.more}</p>}
       {/* Winter truffle that is passed off is on the scales, but not in the books. */}
       <p>{harvestLine(own, kg, crop, state)} A kilo fetches {dollars(kiloPrice(state))} this year.</p>
       <table className="entries"><tbody>{rows.filter(([, value]) => value !== '').map(([what, value]) => <tr key={what}><th scope="row">{what}</th><td>{value}</td></tr>)}
         <tr className="sum"><th scope="row">Sold for</th><td className="green">{dollars(sale.money - sale.lost)}</td></tr>{all.freight > 0 && <tr><th scope="row">Washing, grading, freight</th><td className="red">{dollars(sale.freight > 0 ? -sale.freight : 0)}</td></tr>}{sale.fine > 0 && <tr><th scope="row">For the broken promise</th><td className="red">{dollars(-sale.fine)}</td></tr>}</tbody></table>
       <Kitchen game={game} state={state} chosen={chosen} choose={choose} />
-      <div className={`row ${kitchenOf(state) === 'open' ? 'foot' : ''}`}><button type="button" className="go dim" data-testid="keep" onClick={() => { game.weigh(false); }}>Not yet</button><button type="button" className="go" data-testid="sell" onClick={() => { game.sell(chosen); }}>{chosen === null ? KITCHEN_WORDS.sell : KITCHEN_WORDS.rest}</button></div>
+      <div className={`row ${kitchenOf(state) === 'open' ? 'foot' : ''}`}><button type="button" className="go dim" data-testid="keep" onClick={() => { game.weigh(false); }}>{BASKET.sheet.keep}</button><button type="button" className="go" data-testid="sell" onClick={() => { game.sell(chosen); }}>{chosen === null ? KITCHEN_WORDS.sell : KITCHEN_WORDS.rest}</button></div>
     </Sheet>
   );
 }
