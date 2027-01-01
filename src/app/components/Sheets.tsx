@@ -139,7 +139,7 @@ function Market({ game, state }: Props): ReactElement | null {
     ['To the restaurants', some(all.restaurant, sale.restaurant)], ['To the broker', some(all.broker, sale.broker)], ['Short of your promise', sale.missing > 0 ? weighed(sale.missing) : ''],
   ];
   return (
-    <Sheet title={kg > 0 ? inBasket(kg) : noneRipe(crop).short} kicker={BASKET.sheet.top} name="market" label="Market">
+    <Sheet title={kg > 0 || crop.unripe + crop.rival === 0 ? inBasket(kg) : noneRipe(crop).short} kicker={BASKET.sheet.top} name="market" label="Market">
       <Picture name={crop.quality >= 0.95 ? 'truffle-extra' : crop.quality >= 0.8 ? 'truffle-good' : 'truffle-nicked'} className="big" />
       {more && <p className="goal">{BASKET.sheet.more}</p>}
       {/* Winter truffle that is passed off is on the scales, but not in the books. */}
