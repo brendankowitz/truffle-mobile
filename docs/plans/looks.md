@@ -162,41 +162,49 @@ The old one: groves that somebody's grandfather planted, stone walls and a small
 
 **Invented.** The hut right beside the orchard. The pockets of red clay are how such rock usually weathers; no photograph of a cut at Lalbenque was found. The jays.
 
-**Drafts, not packed.** `tools/models/quercy.py` draws them, and nothing of it is in the game: [the land in summer, autumn and winter](drafts/quercy-land.webp) and [the street](drafts/quercy-street.webp) with few, some and many baskets. Drawn after photographs 1, 3, 4, 6 and 8.
+**Baked and packed, and left out of the published game** until the place opens: `UNOPENED` in `vite.config.ts` names them. Two sheets to look at: [the land in summer, autumn and winter](drafts/quercy-land.webp) and [the street](drafts/quercy-street.webp). Drawn after photographs 1, 3, 4, 6 and 8. `tools/models/quercy.py` has the land, the oaks, the street and the baskets, `gale.py` the forecast, the props and the evening, `gaston.py` Gaston, `causse.py` the animals, `people.py` the buyer and `backdrop.py` what lies behind an animal.
 
 - **One oak stands for a block** here, in three looks, with its bare ring on the tile. Elsewhere a block shows five trees. Five old crowns would hide the rings. Each look is there twice: with dead wood in the crown, and without it once the block has been weeded and pruned.
-- **The street has eight benches.** Few: two are taken. Some: four, so half of them are empty. Many: all eight, with two baskets on each, and a second row of people behind. The houses, the rope and the light are the same in all three.
+- **The street has eight benches.** Few: two are taken. Some: four, spread along the street, as the words say that about half are empty. Many: all eight, with two baskets on each but the short one, and a second row of people behind. The houses, the rope and the light are the same in all three.
+- **One of the sellers sits in a wheelchair.** The bench beside it is short, so that no basket hides it.
+- **After the rope has dropped** the picture comes nearer: the rope lies on the ground and three people bend over baskets. It does not say how many baskets there were.
 - **People, not dolls.** Each stands, looks and holds the hands in a way of their own, and a face is two dots and a nose. The whole street is printed at twice its size and made small, as such faces break up otherwise. Skin is not hatched, since a line across so small a face looks like a scar.
 - **The cloth in the basket is plain linen with a blue-grey border.** At Lalbenque it is checked in red and white, but so small that looks like teeth.
 - **Nobody who buys is in the picture.** The player does not know how many buyers came, so the picture must not show it.
 - **Your own basket is not in it either.** It would be counted with the others, so it belongs beside the street.
 - The houses, the people, the red of the rope and the trailer with oak logs are invented.
 
-**What else it needs.** Weights in kB. Those with a star are measured on the drafts, the others go by pictures of the same kind that are there.
+**What it has.** Measured as packed, in kB.
 
 | Pictures | How many | kB |
 | --- | --- | --- |
-| Land, 104* in summer | 4 | 420 |
-| Sky and hills, 35* in summer | 8 | 140 |
-| Back of the fence, round the hut | 1 | 22* |
-| Old oak, three looks in four seasons, 7* each | 12 | 85 |
-| The same, pruned, 7* each | 12 | 85 |
-| Tile with the ring, and the same with weeds, 6* each | 2 | 13 |
-| Street: few, some, many: 65*, 71* and 101* | 3 | 237 |
-| Street with the rope down | 1 | 90 |
-| The buyer in the grey cap: calm, and a little too calm, each looking, blinking and talking | 6 | 140 |
-| Your basket: nearly empty, half, full | 3 | 30 |
-| Icons: nod, wait for the rope, props, and three for the forecast | 6 | 50 |
-| Oak with a prop, in autumn and winter | 2 | 15 |
-| Oak after the gale, in four seasons | 4 | 28 |
-| Tile after the gale | 1 | 7 |
-| The evening after the gale | 1 | 60 |
-| Gaston at home, and with his nose up | 2 | 20 |
-| Six animals, five pictures each | 30 | 390 |
-| The card of the place | 1 | 90 |
-| **Together** | **99** | **about 1,920** |
+| Land `quercy-land-…` | 4 | 404 |
+| Sky and hills `quercy-sky-…-back`, `quercy-hills-…` | 8 | 138 |
+| Back of the fence, round the hut | 1 | 22 |
+| Old oak `quercy-oak-old-0…2-…` in four seasons | 12 | 93 |
+| The same, pruned, `-kept-` | 12 | 87 |
+| The same with props, `-prop-`, in autumn and winter | 6 | 52 |
+| The same after the gale, `-gale-`, in four seasons | 12 | 110 |
+| Tile with the ring, with weeds, and after the gale | 3 | 24 |
+| Street `quercy-street-few`, `-some`, `-many`, `-down` | 4 | 311 |
+| Your basket `quercy-basket-empty`, `-low`, `-half`, `-full` | 4 | 37 |
+| The buyer `face-buyer-low-…`, and a little too calm `face-buyer-high-…`, each `look`, `blink`, `talk` | 6 | 132 |
+| Icons `icon-nod`, `icon-rope`, `icon-props`, `icon-wind-calm`, `-about`, `-gale` | 6 | 41 |
+| The evening after the gale `quercy-sky-gale` | 1 | 58 |
+| Gaston `quercy-gaston-lie`, and with his nose up `-nose` | 2 | 15 |
+| `wild-jay`, `-squirrel`, `-deer`, `-robin`, `-owl`, `-lizard`, five pictures each | 30 | 410 |
+| What lies behind them, `wild-back-quercy` | 1 | 4 |
+| The card of the place | 1 | 82 |
+| **Together** | **113** | **about 2,020** |
 
-The three streets differ only in the benches and the people. One empty street with the people laid over it would save a part of the 237, if weight matters.
+- **A prop or a lost limb changes nothing else about an oak.** So there are three of each: with one alone, a block would turn into another tree overnight.
+- **After the gale** the limb lies on the ground with its brown leaves, and is bare from spring on. The trunk stands, and the scar is pale.
+- **The three forecasts differ in outline:** a round disc behind a tree that stands, one stroke of wind and a tree that leans a little, three curls and leaves flying off.
+- **The buyer** looks straight at us with open eyes. With the high offer the brows are a little higher and the smile is held, and no more than that.
+- **Gaston is not the piglet grown large.** He is an old pig with a long snout and hanging ears, on straw, and shuts his eyes when he lifts his nose.
+- **The deer is a doe,** as a buck has no antlers for a part of the year and the picture is the same in all of them. **The owl** turns its whole face to us when it stares back, also from over its own back. **The lizard** has its whole tail. It is shown from spring to autumn only, which the game has to see to.
+
+The three streets differ only in the benches and the people. One empty street with the people laid over it would save a part of the 311, if weight matters.
 
 ## 7. Provence, France
 
