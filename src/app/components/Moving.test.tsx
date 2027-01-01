@@ -16,13 +16,13 @@ import { offline } from '../offline';
 import { poseOf } from '../wild';
 
 const numbers = JSON.parse(readFileSync('design/art/moving-fantail-strip.json', 'utf8')) as Strip, bird: Moving = { kind: 'fantail', numbers, cells: {} as CanvasImageSource, ground: {} as CanvasImageSource, room: roomOf(numbers) };
-const net = vi.hoisted(() => ({ here: true, asked: [] as string[], drawn: 0 }));
+const net = vi.hoisted(() => ({ here: true, taken: false, asked: [] as string[], drawn: 0 }));
 vi.mock('@render/Stage', async () => ({ Stage: (await import('../drive.testkit')).StageStub }));
 vi.mock('../wild', async (load) => ({ ...await load<typeof import('../wild')>(), fetchWild: () => Promise.resolve() }));
-vi.mock('../moving', async (load) => ({ ...await load<typeof import('../moving')>(), movingOf: (kind: string) => (net.here && kind === 'fantail' ? bird : null), fetchMoving: (kind: string) => { net.asked.push(kind); return Promise.resolve(net.here); } }));
+vi.mock('../moving', async (load) => ({ ...await load<typeof import('../moving')>(), movingOf: (kind: string) => (net.here && !net.taken && kind === 'fantail' ? bird : null), fetchMoving: (kind: string) => { net.asked.push(kind); net.taken = false; return Promise.resolve(net.here); } }));
 let clock = 0, frames: FrameRequestCallback[] = [];
 beforeEach(() => {
-  stubMedia(); net.here = true; net.asked = []; net.drawn = 0; frames = []; clock = 1000; vi.spyOn(performance, 'now').mockImplementation(() => clock);
+  stubMedia(); net.here = true; net.taken = true; net.asked = []; net.drawn = 0; frames = []; clock = 1000; vi.spyOn(performance, 'now').mockImplementation(() => clock);
   vi.spyOn(window, 'requestAnimationFrame').mockImplementation((next) => frames.push(next)); vi.spyOn(window, 'cancelAnimationFrame').mockImplementation((id) => { frames[id - 1] = () => undefined; });
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ clearRect: () => undefined, drawImage: () => { net.drawn += 1; } } as never);
 });
@@ -64,6 +64,12 @@ describe('an animal that moves', () => {
     net.here = false; await met(turns); expect(screen.getByTestId('visitor').querySelector('img.wild')).toBeInTheDocument(); tap('visitor'); tap('aim'); net.here = true; pass(STAYS + 0.1); expect(document.querySelector('.view canvas')).toBeNull(); expect(document.querySelector('.view img.wild')).toBeInTheDocument(); tap('shoot'); expect(document.querySelector('.view canvas')).toBeNull();
   });
   it('is fetched when it comes, before the others of its orchard, which are kept for later', async () => { const keep = vi.spyOn(offline, 'keepPlace'); await met(3); expect(net.asked).toEqual(['fantail']); const kept = keep.mock.calls.map(([place]) => place).filter((place) => place.startsWith('moving-')); expect(kept[0]).toBe('moving-fantail'); expect(kept).not.toContain('moving-kangaroo'); });
+  it('is fetched again once another has taken its place at hand, but not on the evening away of that one, and not where it cannot be had', async () => {
+    const game = await met(3); expect(net.asked).toEqual(['fantail']); act(() => { game.go('farm'); }); expect(net.asked).toHaveLength(1);
+    net.taken = true; const away = { on: { chosen: null, focused: null } } as never; game.evening = away; act(() => { game.go('ground'); }); expect(net.asked).toHaveLength(1);
+    game.evening = null; await act(async () => { game.go('farm'); await Promise.resolve(); }); expect(net.asked).toHaveLength(2); expect(canvas()).not.toBeNull();
+    cleanup(); net.asked = []; net.here = false; const none = await met(3); for (const tab of ['farm', 'ground', 'bank'] as const) await act(async () => { none.go(tab); await Promise.resolve(); }); expect(net.asked).toHaveLength(1);
+  });
   it.each([1, 2, 3])('is drawn on the land in the pixels of a screen with %i to a point, never to less than a third in one step, and again once that changes', async (dense) => {
     const steps: number[] = []; vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(50); vi.stubGlobal('devicePixelRatio', dense);
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ clearRect: () => undefined, drawImage: (from: unknown, ...at: number[]) => { if (from instanceof HTMLCanvasElement) steps.push(from.width / (at[2] ?? 0)); } } as never);

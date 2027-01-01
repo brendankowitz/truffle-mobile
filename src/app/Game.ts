@@ -98,7 +98,7 @@ export class Game {
   /** The questions that were put off, each with its run and its season. */
   readonly #putOff = new Set<string>();
   /** The visit whose pictures were asked for, and the one that has them. */
-  #called: number | null = null; #came: number | null = null; #moved: number | null = null;
+  #called: number | null = null; #came: number | null = null; #moved: number | null = null; /** Whether its strip has been asked for, and is on its way or not to be had. */ #asked = false;
   /** Whether the basket is on the scales, and not yet sold. */
   selling = false;
   outing: Outing | null = null;
@@ -523,10 +523,12 @@ export class Game {
   /** Has the animal that is here at hand as it moves, and then those of the same orchard kept for later. Until it is, or without it, it is seen as it always was. */
   #callMoving(): void {
     const { state } = this, here = state?.wild.visit ?? null;
-    if (state === null || here === null || this.calm || here.seed === this.#moved) return;
-    this.#moved = here.seed;
-    for (const kind of [here.kind, ...PLACES[state.place].wild]) if (canMove(kind)) offline.keepPlace(`moving-${kind}`);
-    void fetchMoving(here.kind).then((done) => { if (done && this.#moved === here.seed) this.#changed(); });
+    // Only one strip is kept at hand, and on an evening away that is another's. It is fetched again after that.
+    if (state === null || here === null || this.calm || this.evening !== null) return;
+    if (here.seed !== this.#moved) { this.#moved = here.seed; this.#asked = false; for (const kind of [here.kind, ...PLACES[state.place].wild]) if (canMove(kind)) offline.keepPlace(`moving-${kind}`); }
+    if (this.#asked || movingOf(here.kind) !== null) return;
+    this.#asked = true;
+    void fetchMoving(here.kind).then((done) => { if (this.#moved !== here.seed) return; this.#asked = !done; if (done) this.#changed(); });
   }
   /** Whether the animal that is here can be seen. */
   get shown(): boolean { const here = this.state?.wild.visit ?? null; return here !== null && here.seed === this.#came; }
