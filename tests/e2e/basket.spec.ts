@@ -49,3 +49,12 @@ for (const [width, height, large] of [[375, 667, false], [360, 640, true], [320,
   const way = page.locator('[data-testid=wishes]:visible, [data-testid=wishlink]:visible'); await expect(way).toHaveCount(1); const box = await way.boundingBox(); expect(box?.width).toBeGreaterThanOrEqual(44); expect(box?.height).toBeGreaterThanOrEqual(43.9);
   await way.tap(); await expect(page.getByRole('dialog', { name: 'Two wishes' })).toBeVisible(); await tap(page, 'farm-back'); await expect(page.getByTestId('basket')).toBeVisible();
 });
+for (const [width, height, large] of [[320, 568, true], [320, 568, false], [360, 640, true], [667, 375, false], [667, 375, true]] as const) for (const long of [false, true]) test(`without a kitchen nobody can sell before the sum is to be seen at ${width} by ${height}${large ? ' with large text' : ''}${long ? ', with a broken promise' : ''}`, async ({ page }) => {
+  const run = laden(false); Object.assign(run.farm, { places: [null, null] }); if (long) { run.signed = 40; Object.assign(run.crop ?? {}, { small: 0.8, unripe: 0.4, rival: 0.3 }); } expect(isRun(run)).toBe(true);
+  await page.setViewportSize({ width, height }); await goOn(page, run, { settings: { ...newProfile().settings, large } }); await tap(page, 'basket'); await expect(page.locator('.market')).toBeVisible(); await expect(page.locator('.market .tiles')).toHaveCount(0);
+  await page.evaluate(async () => Promise.all(document.getAnimations().map(async (one) => one.finished.catch(() => undefined))));
+  const sum = await page.locator('.market .sum').boundingBox(), sell = await page.getByTestId('sell').boundingBox(); if (sum === null || sell === null) throw new Error('No sum or no button');
+  expect(sum.y + sum.height).toBeLessThanOrEqual(sell.y); if (!long) expect(sum.y + sum.height).toBeLessThanOrEqual(height);
+  // And the sum is not broken in two.
+  expect(sum.height).toBeLessThan(44);
+});
