@@ -711,16 +711,19 @@ Its blocks look old until something is done for them: tending, a top-up of lime 
 
 *The rope* (`src/game/rope.ts`, and `rope` in the run). It has a field of its own and is not the box: wherever there is a box, truffle is flown abroad.
 
-- **A market day** comes after every second morning and after the last, and the phase is `rope` until the player has nodded or waited. Whoever sells the basket or ends the winter with a morning unsold has the last day first, and then presses again.
+- **A market day** comes after every second morning and after the last, and the phase is `rope` until the player has nodded or waited. Whoever sells the basket or ends the winter with truffle still in it has the last day first, and then presses again.
 - **What the rope brings is in no state before the choice.** One function in `rope.ts` knows it, and nothing outside can ask. Then the day is written down with both prices, whichever was taken.
 - **Its dice are its own**, made from the seed, the season and the number of the day in that winter. What is chosen today changes nothing about a later day, and one winter with fewer mornings changes no other winter.
+- **Both prices have the grade of the basket in them,** in whole dollars for a kilogram, and the kilograms times that price are what is paid. So the sum on the button can be checked by eye. The co-op's tenth comes off it where there is one.
+- **Nobody buys what is past its best or unripe.** It is gone with the market day, so that the basket is empty after it.
+- **Whoever stops at a win in mid-winter** has the basket sold at the rope, and the day says `left`. It counts as no choice of the player's.
 - **An empty basket** makes a day like any other, without a choice that matters. **A winter that was sold beforehand** asks nobody, and pays the one price on each day.
 - **Well sold** is a basket of 1 kg or more that got the better price, or the same. The count is taken from the days and is not kept beside them.
-- **There is no restaurant, no kitchen, no pipe and no card with a bore or a chef.** The survey, the night visitors and Gaston's holiday do not come there.
+- **There is no restaurant, no kitchen, no pipe and no card with a bore or a chef.** The survey, the night visitors, the spare load, the drains, the neighbour's fence and Gaston's holiday do not come there, and nobody wishes for lime. Sterling Vance asks only after two market days.
 
 *Old trees* are `tired`, from 0 to 85 of 100, and bear so much less. A winter's end adds one point where nobody tended in that year. What the player plants is not tired, and no tree is at any other place.
 
-*The gale* is foretold in autumn and comes as autumn ends. It takes no roots.
+*The gale* is foretold in autumn and comes as autumn ends. It takes no roots. It hits the two columns on the windward side, and three blocks of the third by lot.
 
 ## Without a net
 
@@ -980,28 +983,29 @@ The $8,000 are 56% of what the tenth comes to for the careful grower, $14,400. F
 
 | Player | Wins | In the plan | Baskets well sold | Cash less loan at the end |
 |---|---|---|---|---|
-| Careful: reads the street and the offer, props unless it is calm | 90.3% | 90.5% | 14.2 | $44,600 |
-| The same, with Mudge | 89.9% | 91.5% | 14.2 | $51,800 |
-| The same, reads only the street | 73.8% | 76.3% | 12.9 | $45,400 |
-| Nods to a low offer, waits after a high one | 25.3% | 27.8% | 10.0 | $33,700 |
-| Always nods | 14.6% | 15.7% | 9.1 | $29,500 |
-| Always waits | 13.9% | 14.5% | 9.0 | $36,900 |
-| Tosses a coin | 12.7% | 14.5% | 9.0 | $33,100 |
-| Nods to a high offer, waits after a low one | 6.7% | 7.8% | 8.1 | $32,700 |
-| Careful, props every autumn | 90.5% | 90.6% | 14.2 | $43,700 |
-| Careful, never props | 88.4% | 87.7% | 14.1 | $41,100 |
-| Careful, does not tend | 88.2% | 87.1% | 14.0 | $36,500 |
-| Learner | 64.2% | 65.5% | 12.4 | $27,000 |
-| Learner who heeds the offer too from year 3 on | 75.7% | 73.1% | 13.1 | $26,700 |
-| Learner who tends | 69.9% | 71.8% | 12.7 | $34,200 |
-| Learner who never props | 60.9% | 59.7% | 12.2 | $24,300 |
-| Learner who tosses a coin, nods, or waits | 8.9% to 9.5% | 9.1% to 9.9% | 8.6 | $11,500 to $17,500 |
+| Careful: reads the street and the offer, props unless it is calm | 90.3% | 90.5% | 14.2 | $42,500 |
+| The same, with Mudge | 90.0% | 91.5% | 14.2 | $49,600 |
+| The same, reads only the street | 73.9% | 76.3% | 12.9 | $43,300 |
+| Nods to a low offer, waits after a high one | 25.4% | 27.8% | 10.0 | $31,600 |
+| Always nods | 14.6% | 15.7% | 9.1 | $27,300 |
+| Always waits | 13.8% | 14.5% | 9.0 | $34,700 |
+| Tosses a coin | 12.8% | 14.5% | 9.0 | $30,900 |
+| Nods to a high offer, waits after a low one | 6.8% | 7.8% | 8.1 | $30,500 |
+| Careful, props every autumn | 90.5% | 90.6% | 14.2 | $41,600 |
+| Careful, never props | 87.9% | 87.7% | 14.1 | $38,900 |
+| Careful, does not tend | 88.4% | 87.1% | 14.0 | $34,500 |
+| Learner | 64.0% | 65.5% | 12.4 | $25,200 |
+| Learner who heeds the offer too from year 3 on | 75.4% | 73.1% | 13.1 | $24,800 |
+| Learner who tends | 69.7% | 71.8% | 12.7 | $32,200 |
+| Learner who never props | 60.5% | 59.7% | 12.2 | $22,500 |
+| Learner who tosses a coin, nods, or waits | 9.1% to 9.3% | 9.1% to 9.9% | 8.6 | $9,600 to $15,600 |
 | Does nothing | 0% | 0% | 0 | −$60,200 |
 
-- **The loan has to be paid, and not only covered.** The game asks for a loan of nothing, while the plan counted cash in hand. The players of the other places always keep $9,000 back. Here whoever has the twelve baskets pays all of it as soon as the money is there. Without that the learner won 61.3%.
+- **The loan has to be paid, and not only covered.** The game asks for a loan of nothing, while the plan counted cash in hand. The players of the other places always keep $9,000 back. Here whoever has the twelve baskets pays all of it as soon as the money is there. Before some smaller changes the learner won 61.3% without that and 64.2% with it.
 - **The four events that do not come there** cost about a point of wins. The plan was measured with them.
-- **Sterling Vance's winter**, over three sets: the careful player wins 86.4% with it instead of 90.4%, and has $700 more. The learner wins 61.6% instead of 64.6%, and has $600 more. Whoever always nods wins 17.0% instead of 13.9%, and has $2,700 more.
-- **The omelette** moves the wins by 0.2 points at most, and wishes that are granted by 0.6.
+- **Sterling Vance's winter**, over the five sets: the careful player wins 85.8% with it instead of 90.3%, and has $500 more. The learner wins 61.3% instead of 64.0%, and has $500 more. Whoever always nods wins 17.5% instead of 14.6%, and has $2,700 more.
+- **The omelette** moves the wins by 0.2 points at most, and wishes that are granted by 0.6. These two were measured before the grade was in the price.
+- **What would make it easier,** tried and not taken: with eleven baskets the learner wins 78% and the careful player 96%. With a grove and a loan that are $3,000 or $4,000 smaller, the learner wins 64.4% or 64.5%. The baskets decide here, and not the money.
 
 **The pictures.** `tests/balance/photo.test.ts` has people with a camera, who see each moment and nothing of the ones to come (`hands.ts`). These are means of 1,200 orchards for each player. A visit is counted without what a better picture was paid already. The postcards are not in it, and add an eighth:
 
@@ -1089,11 +1093,11 @@ Without any events the three at North Canterbury win 41.2%, 53.4% and 84.3%. `fa
 | Manjimup: careful, with Mudge | 65% | 73% | 0% |
 | Manjimup: careful, works on five blocks | 41% | 27% | 80% |
 | Manjimup: learner | 39% | 28% | 0% |
-| Quercy: careful | 24% | 62% | 0% |
-| Quercy: careful, does not tend | 21% | 34% | 86% |
-| Quercy: learner | 8% | 33% | 0% |
+| Quercy: careful | 24% | 34% | 0% |
+| Quercy: careful, does not tend | 21% | 13% | 87% |
+| Quercy: learner | 8% | 15% | 0% |
 
-At Gisborne Full and Small pull against each other. With ten blocks one run in ten brings all three. Small in the Bay needs a plan of its own, which none of these players has. The rows of Manjimup are from 3,000 orchards of their own, with events and wishes, and those of Quercy from 5,000. Early is by the end of year 4 there, Full 20 kg sold in one winter, and Small five blocks worked on. None of the three is in the plan. Early is easier at Manjimup than elsewhere: by the end of year 7 hardly 1 in 100 has won, so there was nothing between.
+At Gisborne Full and Small pull against each other. With ten blocks one run in ten brings all three. Small in the Bay needs a plan of its own, which none of these players has. The rows of Manjimup are from 3,000 orchards of their own, with events and wishes, and those of Quercy from 5,000. Early is by the end of year 4 there, Full 22 kg sold in one winter, and Small five blocks worked on. Early is easier at Manjimup than elsewhere: by the end of year 7 hardly 1 in 100 has won, so there was nothing between.
 
 **Does irrigation pay?** On hazel, yes, unless the summers are kind. This compares cash less all debts at the end, for the careful grower with and without it, over 2,400 other seeds:
 
