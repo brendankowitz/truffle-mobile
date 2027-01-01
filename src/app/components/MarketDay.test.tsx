@@ -7,7 +7,7 @@ import { stubMedia } from '../drive.testkit';
 import { MarketDay, MarketEve, RopeDown, type Dropped, type Seen } from './MarketDay';
 
 vi.mock('../../story/apart', async () => ({ ROPED: await import('../../story/quercy') }));
-const DAY: Seen = { place: 'quercy', day: 2, street: 'few', offer: { level: 'high', price: 650 }, kg: 5.2, money: 3380, well: 4, ends: false };
+const DAY: Seen = { place: 'quercy', day: 2, street: 'few', offer: { level: 'high', price: 650 }, kg: 5.2, past: 0, money: 3380, well: 4, ends: false };
 const DOWN: Dropped = { ...DAY, rope: 980, took: 'offer', verdict: 'not', owes: true, remark: null, last: false };
 const up = (day: Partial<Seen> = {}): ReturnType<typeof vi.fn> => { const choose = vi.fn(); render(<MarketDay day={{ ...DAY, ...day }} choose={choose} />); return choose; };
 const down = (day: Partial<Dropped> = {}): void => { render(<RopeDown day={{ ...DOWN, ...day }} onward={vi.fn()} />); };
@@ -41,3 +41,8 @@ it('says once what a basket well sold is, and lets the regulars disagree the day
 });
 it('has a word of Ms Okafor’s after the first one that was not well sold, and says after the last one that the season has not ended', () => { down(); expect(screen.getByRole('dialog')).not.toHaveTextContent(MARKET.ends.after); expect(screen.getByRole('dialog')).not.toHaveTextContent('you would know'); cleanup(); down({ remark: 'wrong', last: true }); expect(screen.getByRole('dialog')).toHaveTextContent('If they wrote it down, you would know.'); expect(screen.getByRole('dialog')).toHaveTextContent(MARKET.ends.after); });
 it('says why there is a market day when somebody ends the season with a basket', () => { up(); expect(screen.queryByTestId('ends')).toBeNull(); cleanup(); up({ ends: true }); expect(screen.getByTestId('ends').textContent).toBe(MARKET.ends.first); });
+it('says of what is not fit for the rope that nobody pays for it, and not where that is next to nothing', () => {
+  const holds = (day: Partial<Seen>): string => { cleanup(); up(day); return screen.getByTestId('holds').textContent; };
+  expect(holds({ past: 0.4 })).toBe(`Your basket holds 5.20 kg. ${MARKET.beside.replace('{kg}', '0.40')}`); expect(holds({ past: 0.04 })).toBe('Your basket holds 5.20 kg.');
+  expect(holds({ kg: 0, past: 0.4 })).toBe(MARKET.unfit.replace('{kg}', '0.40')); expect(screen.queryByTestId('nod')).toBeNull(); expect(holds({ kg: 0 })).toBe(MARKET.empty);
+});

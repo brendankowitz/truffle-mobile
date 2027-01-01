@@ -17,6 +17,8 @@ export interface Seen {
   /** The buyer's, or Sterling's price in a winter that was sold beforehand. */
   readonly offer: { readonly level: Murmur; readonly price: number };
   readonly kg: number;
+  /** What lies beside it and nobody buys. */
+  readonly past: number;
   /** What the basket brings at a nod, and afterwards what it did bring. */
   readonly money: number;
   /** Baskets well sold so far. */
@@ -25,7 +27,7 @@ export interface Seen {
   readonly ends: boolean;
 }
 /** And once it is down. */
-export interface Dropped extends Omit<Seen, 'ends'> {
+export interface Dropped extends Omit<Seen, 'ends' | 'past'> {
   readonly rope: number;
   /** `none` for whoever only watched. */
   readonly took: 'offer' | 'rope' | 'sterling' | 'none';
@@ -82,12 +84,12 @@ export function MarketEve({ nth, still, onward }: { readonly nth: 1 | 2; readonl
 /** The rope is up. */
 export function MarketDay({ day, choose }: { readonly day: Seen; readonly choose: (nod: boolean) => void }): ReactElement | null {
   if (ROPED === null) return null;
-  const { MARKET, OFFER, STREET } = ROPED, { place, street, offer, kg, money, well, ends } = day, { buyer, said } = OFFER[offer.level], empty = kg <= 0;
+  const { MARKET, OFFER, STREET } = ROPED, { place, street, offer, kg, past, money, well, ends } = day, { buyer, said } = OFFER[offer.level], empty = kg <= 0, beside = past >= 0.05;
   return (
     <Sheet title={STREET[street].today} kicker={filled(well > askedAt(place) ? MARKET.top.over : MARKET.top.so, { day: day.day, count: well })} name="day" label={MARKET.name} step={`up ${day.day}`}>
       <Street place={place} street={street} />
       {ends && <p className="goal" data-testid="ends">{MARKET.ends.first}</p>}
-      <p data-testid="holds">{empty ? MARKET.empty : <>{filled(MARKET.holds, { kg: toTheGram(kg) })}{kg < RULES.least && ` ${MARKET.small}`}</>}</p>
+      <p data-testid="holds" className={beside ? 'more' : ''}>{empty ? beside ? filled(MARKET.unfit, { kg: toTheGram(past) }) : MARKET.empty : [filled(MARKET.holds, { kg: toTheGram(kg) }), ...kg < RULES.least ? [MARKET.small] : [], ...beside ? [filled(MARKET.beside, { kg: toTheGram(past) })] : []].join(' ')}</p>
       <div><p>{buyer}</p><p className="murmur" data-testid="murmur">{filled(said, { price: dollars(offer.price) })}</p></div>
       {/* Two buttons that look the same: a green one would be advice. */}
       <Foot>{empty ? <button type="button" data-testid="watch" onClick={() => { choose(false); }}><b>{MARKET.watch}</b></button> : <>

@@ -76,3 +76,7 @@ for (const [width, height] of [[320, 568], [360, 640], [390, 844]] as const) tes
 for (const [width, height, large] of [[320, 568, true], [667, 375, false], [667, 375, true]] as const) test(`the way on from the evening of a gale is in sight at ${width} × ${height}${large ? ' with large text' : ''}`, async ({ page }) => {
   await page.setViewportSize({ width, height }); await open(page, blows(), large); await tap(page, 'end'); await expect(page.getByTestId('goon')).toBeInViewport({ ratio: 1 }); await tap(page, 'goon'); await expect(page.getByRole('dialog')).toContainText('Pick one');
 });
+test('a basket with something in it that is not fit for the rope still has its price and buttons in sight on the smallest screen', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 }); const run = winter({ days: 2 }); if (run.crop !== null) run.crop.over = 0.4; await open(page, run, true); await expect(page.getByTestId('holds')).toContainText('0.40 kg');
+  const foot = await page.locator('.foot').boundingBox(), murmur = await page.getByTestId('murmur').boundingBox(); expect((murmur?.y ?? 0) + (murmur?.height ?? 0)).toBeLessThanOrEqual(foot?.y ?? 0);
+});

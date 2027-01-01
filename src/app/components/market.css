@@ -19,7 +19,8 @@
 /* On a small phone the picture loses its sky, so that street, offer and buttons are all in sight. */
 @media (max-height: 660px) { .tw .sheet.day { gap: 5px; padding-top: 11px; } .tw .day h2 { font-size: 24px; line-height: 1.1; } .day .street { aspect-ratio: 2.2; } .day .street.down { object-position: 50% 50%; } .tw .day .choices button { padding-block: 5px; } }
 /* On the last day there is a line more to read, and the title says the street in words. */
-@media (max-height: 600px) and (orientation: portrait) { .day:has(.goal) .street { display: none; } }
+@media (max-height: 600px) and (orientation: portrait) { .day:has(.goal, .more) .street { display: none; }
+  .tw .sheet.day:has(.goal):has(.more) { gap: 3px; } .tw .day:has(.goal):has(.more) :is(p, small) { line-height: 1.12; } .tw .day:has(.more) .goal { padding-block: 3px; } .tw .day:has(.goal):has(.more) .choices { gap: 5px; padding-top: 6px; } }
 @media (max-height: 660px) and (orientation: portrait) { .day:has(.says) .street { display: none; } }
 @media (max-height: 700px) { .holding .aside.prune { display: none; } }
 /* On its side: the picture on the left, and what is said on the right. */
