@@ -7,7 +7,7 @@ import { isFound } from '@game/ground';
 import { daysOf, offerOf, paysAt, wellSold } from '@game/rope';
 import type { Block, Day, GameState } from '@game/state';
 import { apply, canHunt, HUNT_LABOUR } from '@game/step';
-import { LIES } from '@render/layout';
+import { FINGER } from '@render/layout';
 import { pictureOf, urlOf } from '@render/urls';
 import { ROPED } from '../../story/apart';
 import type { Game } from '../Game';
@@ -41,8 +41,8 @@ export function Gaston({ game, state, inert }: Props & { readonly inert: boolean
   if (ROPED === null || state.rope === null || url === '' || at === null) return null;
   return (
     <>
-      <button type="button" ref={own} className="gastons" data-testid="gaston" inert={inert} aria-label="Gaston, by the wall" aria-expanded={shown} aria-controls={id} style={{ left: at.x - LIES.finger, top: at.y - at.up - LIES.finger, width: LIES.finger, height: LIES.finger }} onClick={() => { game.sound('tap'); setOpen(!shown); }}><img src={url} alt="" draggable={false} style={{ width: LIES.w, height: LIES.h, bottom: -at.up }} /></button>
-      <p id={id} className="gaston-is" role="status" data-testid="gaston-is" style={{ top: at.y + 6 }}>{shown ? ROPED.GASTON.is : ''}</p>
+      <button type="button" ref={own} className="gastons" data-testid="gaston" inert={inert} aria-label="Gaston, by the wall" aria-expanded={shown} aria-controls={id} style={{ left: at.at.x, top: at.at.y, width: FINGER, height: FINGER }} onClick={() => { game.sound('tap'); setOpen(!shown); }}><span className="shade" style={{ left: 0.12 * at.w, top: 0.44 * at.h, width: 0.95 * at.w, height: 0.3 * at.h }} /><img src={url} alt="" draggable={false} style={{ left: at.left - at.at.x, top: at.top - at.at.y, width: at.w, height: at.h }} /></button>
+      <p id={id} className="gaston-is" role="status" data-testid="gaston-is" style={{ top: at.top + at.h + 6 }}>{shown ? ROPED.GASTON.is : ''}</p>
     </>
   );
 }

@@ -58,7 +58,9 @@
 @media (max-height: 420px) { .holding.props { gap: 4px; } .holding.props p { line-height: 1.15; } }
 /* Gaston by the wall, and what he makes of a basket. */
 .tw .gastons { position: absolute; padding: 0; background: none; border: 0; }
-.gastons img { position: absolute; right: 0; object-fit: contain; object-position: bottom; pointer-events: none; }
+.gastons :is(img, .shade) { position: absolute; max-width: none; pointer-events: none; }
+/* As the trees throw it: to the right, with a clear edge. */
+.gastons .shade { border-radius: 50%; background: #231b18; opacity: .38; transform: rotate(-8deg); }
 .gaston-is { position: absolute; z-index: 2; right: 8px; max-width: min(250px, 70vw); margin: 0; padding: 7px 11px; border: 2px solid var(--ink); border-radius: 9px 11px 8px 10px; background: var(--paper); pointer-events: none; }
 .gaston-is:empty { display: none; }
 /* His opinion is the first line to go where the price would be out of sight. */

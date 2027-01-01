@@ -4,6 +4,7 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { GameState } from '@game/state';
+import type { Lair } from '@render/layout';
 import { GASTON } from '../../story/quercy';
 import { winter } from '../../../tests/e2e/roped';
 import type { Game } from '../Game';
@@ -41,7 +42,7 @@ it('has no hint from Gaston: he says the same whatever the street, the offer and
 });
 it('has Gaston say nothing of an empty basket', () => { const run = winter({ days: 2 }); if (run.crop !== null) run.crop.black = 0; expect(upOf(run)).toEqual({ said: null, picture: undefined }); });
 
-const lying = (state: GameState, at: { x: number; y: number; up: number } | null = { x: 385, y: 280, up: 4 }, inert = false): void => { cleanup(); render(<Gaston game={{ lair: () => at, sound: () => undefined } as unknown as Game} state={state} inert={inert} />); };
+const lying = (state: GameState, at: Lair | null = { left: 336, top: 260, w: 25, h: 16, at: { x: 339, y: 265 } }, inert = false): void => { cleanup(); render(<Gaston game={{ lair: () => at, sound: () => undefined } as unknown as Game} state={state} inert={inert} />); };
 it('says who Gaston is at a tap on him, until the next thing is done', () => {
   lying(winter()); const him = screen.getByRole('button', { name: 'Gaston, by the wall' }), is = screen.getByTestId('gaston-is'); expect(him.querySelector('img')).toHaveAttribute('src', 'quercy-gaston-lie'); expect(is).toHaveTextContent(/^$/); expect(him).toHaveStyle({ width: '44px', height: '44px' });
   fireEvent.pointerDown(him); fireEvent.click(him); expect(is).toHaveTextContent(GASTON.is); expect(him).toHaveAttribute('aria-expanded', 'true'); fireEvent.click(him); expect(is).toHaveTextContent(/^$/);

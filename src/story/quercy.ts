@@ -32,7 +32,7 @@ export const REGULARS: readonly { readonly who: Person; readonly when: string; r
 
 /** Gaston is at home here. He is retired, does not hunt, and gives his opinion of a basket by its grade. */
 export const GASTON = {
-  is: 'Gaston lies in the sun by the wall. He has retired, and he is well fed.',
+  is: 'Gaston lies by the wall. He has retired, and he is well fed.',
   good: 'Gaston lifts his nose at your basket, and keeps it there.', fair: 'Gaston lifts his nose at your basket, and puts it down again.', poor: 'Gaston looks at your basket, and then at the wall.',
 } as const;
 

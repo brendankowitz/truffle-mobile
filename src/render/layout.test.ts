@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BLOCKS } from '@game/content';
-import { BACK_TO_FRONT, besideAt, BESIDE, blockAt, BOARD, fitOf, goesUnder, HALF, lairOf, leanOf, LIES, GRASS, PERCH, perchOf, POST, placeOf, SLAB, standFree, type Room } from './layout';
+import { BACK_TO_FRONT, besideAt, BESIDE, blockAt, BOARD, fitOf, goesUnder, HALF, LAIR, lairOf, leanOf, FINGER, GRASS, PERCH, perchOf, POST, placeOf, SLAB, standFree, type Room } from './layout';
 
 describe('blocks on the picture', () => {
   it('a tap anywhere well inside a block finds that block', () => {
@@ -111,13 +111,21 @@ describe('what stands beside the orchard', () => {
   });
   it('is one thing at a time, and nothing is far out on the grass', () => { for (const [x, y] of [[-150, 120], [0, -200], [239, -60]] as const) expect(besideAt({ x, y })).toBeNull(); });
 });
-it('whoever lies by the wall covers no block, with his picture or with what takes his tap, and lies on the land under the header', () => {
+/** The bush that `tools/models/quercy.py` plants at the right end of the wall: where its foot is, and how far it reaches to the sides and up. Measured in the picture of the land. The others stand further back. */
+const BUSHES = [{ x: 209.5, y: -5, aside: 18, up: 43 }] as const;
+it('whoever lies by the wall is on open grass, all of him: not on a block, a bush or the edge of the land', () => {
+  const { x, y, w, h, filled } = LAIR, left = x + filled.left * w, right = x + filled.right * w, top = y - h + filled.top * h, foot = y - h + filled.bottom * h, [, , cornerX = 0, cornerY = 0, frontX = 0, frontY = 0] = GRASS;
+  for (const across of [left, (left + right) / 2, right]) for (const down of [top, (top + foot) / 2, foot]) { expect(blockAt({ x: across, y: down })).toBeNull(); expect(down).toBeLessThan(cornerY + (frontY - cornerY) * (across - cornerX) / (frontX - cornerX)); }
+  for (const bush of BUSHES) expect(right < bush.x - bush.aside || left > bush.x + bush.aside || top > bush.y || foot < bush.y - bush.up).toBe(true);
+});
+it('a tap on whoever lies by the wall takes none from a block or the farm, on any screen on which he is seen', () => {
   let seen = 0;
   for (let w = 300; w <= 900; w += 30) for (let h = 360; h <= 960; h += 40) for (const top of [90, 135]) for (const bottom of [150, 300, 420]) {
-    const room: Room = { w, h, top, bottom, near: true }, at = lairOf(room); if (at === null) continue;
-    seen += 1; const { x, y, scale } = fitOf(room), base = at.y - at.up;
-    expect(at.x).toBeLessThanOrEqual(w - 3); expect(base - LIES.finger).toBeGreaterThanOrEqual(top); expect(at.y).toBeLessThanOrEqual(h - bottom); expect(at.up).toBeLessThan(LIES.finger - LIES.h);
-    for (const [wide, high, feet] of [[LIES.w, LIES.h, at.y], [LIES.finger, LIES.finger, base]] as const) for (let across = 0; across <= wide; across += 2) for (let up = 0; up <= high; up += 2) expect(blockAt({ x: (at.x - across - x) / scale, y: (feet - up - y) / scale })).toBeNull();
+    const room: Room = { w, h, top, bottom, near: true }, lair = lairOf(room); if (lair === null) continue;
+    seen += 1; const { x, y, scale } = fitOf(room), { at } = lair, { filled } = LAIR;
+    expect(at.x + FINGER).toBeLessThanOrEqual(w); expect(at.y).toBeGreaterThanOrEqual(top); expect(at.y + FINGER).toBeLessThanOrEqual(h - bottom);
+    expect(lair.left + filled.right * lair.w).toBeLessThanOrEqual(w);
+    for (let across = 0; across <= FINGER; across += 2) for (let down = 0; down <= FINGER; down += 2) { const point = { x: (at.x + across - x) / scale, y: (at.y + down - y) / scale }; expect(blockAt(point)).toBeNull(); expect(besideAt(point)).toBeNull(); }
   }
   expect(seen).toBeGreaterThan(100); expect(lairOf({ w: 320, h: 568, top: 90, bottom: 300, near: true })).toBeNull(); expect(lairOf({ w: 390, h: 844, top: 90, bottom: 300, near: true, frame: { x: 0, y: 0, w: 0, h: 0 } })).toBeNull();
 });

@@ -85,23 +85,17 @@ export function perchOf(room: Room): Perch | null {
   const above = feet - PERCH.size - room.top;
   return above < 0 || feet > room.h - room.bottom ? null : { x: at, y: feet, named: above >= PERCH.name, above };
 }
-/** How large somebody is who lies by the wall, and what a finger gets to hit him. In pixels of the screen. */
-export const LIES = { w: 32, h: 21, finger: 44 } as const;
-/** Somebody who lies there: his right side and his feet, and how far above those the part that takes a tap begins. */
-export interface Lair extends Point { readonly up: number }
-/** On the grass before the wall, at the corner on the right: as low as he covers no block, and neither does what takes his tap. Null where that would lie under the header or the button there, or under the jobs. */
+/** Who lies by the wall: on open grass left of the last bush and in front of it, between the blocks and the edge of the land. His picture by its left side and its feet, on the land and as large as the land is, and the part of it that he fills. */
+export const LAIR = { x: 168.9, y: 13.4, w: 30, h: 19.6, filled: { left: 0.087, right: 0.975, top: 0.29, bottom: 0.92 } } as const;
+/** The least that a finger gets to hit, in pixels of the screen. */
+export const FINGER = 44;
+/** His picture on the screen, and the left and the top of what takes his tap: that goes to the right and down from him, as no block is on those sides. */
+export interface Lair { readonly left: number; readonly top: number; readonly w: number; readonly h: number; readonly at: Point }
+/** Null where he would lie under the header or the button there, under the jobs or off the screen. */
 export function lairOf(room: Room): Lair | null {
-  const { x, y, scale } = fitOf(room), [, , cornerX = 0, cornerY = 0, frontX = 0, frontY = 0] = GRASS;
-  if (!(scale > 0)) return null;
-  const right = Math.min((cornerX - 6) * scale + x, room.w - 3), steps = Array.from({ length: 12 }, (_, i) => i / 11);
-  const free = (w: number, h: number, feet: number): boolean => steps.every((step) => [[right - w * step, feet], [right - w, feet - h * step], [right, feet - h * step]].every(([across = 0, down = 0]) => { const point = { x: (across - x) / scale, y: (down - y) / scale }; return blockAt(point) === null && besideAt(point) === null; }));
-  // The edge of the grass in front, under the middle of him.
-  const along = ((right - LIES.w / 2 - x) / scale - cornerX) / (frontX - cornerX);
-  let feet = Math.floor(y + (cornerY + (frontY - cornerY) * along) * scale) - 2, up = 0;
-  // Above the land there is no block, so that it ends there whatever happens.
-  while (feet > y - SLAB.h * scale && !free(LIES.w, LIES.h, feet)) feet -= 1;
-  while (up < SLAB.h * scale && !free(LIES.finger, LIES.finger, feet - up)) up += 1;
-  return feet - up - LIES.finger < room.top + BUTTON || feet > room.h - room.bottom ? null : { x: right, y: feet, up };
+  const { x, y, scale } = fitOf(room), left = LAIR.x * scale + x, top = (LAIR.y - LAIR.h) * scale + y, w = LAIR.w * scale, h = LAIR.h * scale, at = { x: left + LAIR.filled.left * w, y: top + LAIR.filled.top * h };
+  if (!(scale > 0) || at.y < room.top + BUTTON || at.y + FINGER > room.h - room.bottom || at.x + FINGER > room.w) return null;
+  return { left, top, w, h, at };
 }
 /** Where the fence stands, as `land.py` draws it, in blocks from the middle: closer behind the orchard than in front of it, so that as much bare grass is seen before the rails on all four sides. */
 export const FENCE = { back: { a: -(ACROSS / 2 + 0.063), b: ALONG / 2 + 0.063 }, front: { a: ACROSS / 2 + 0.206, b: -(ALONG / 2 + 0.206) } } as const;
@@ -112,7 +106,7 @@ const REACH = [{ aside: 22, up: 42 }, { aside: 17, up: 26 }, { aside: 17, up: 26
 /** How far out from the middle of a block, of the way to its edge, things may take a tap that goes over it, and how far to the side. Straight above and below its middle all of it is the block's, as that is where a thumb needs its height. */
 const EDGE = 0.7, SIDE = 0.3;
 /** How much more of the bare grass round them takes a tap, and the least height in pixels that a finger is given, as for a button. */
-const ROUND = 14, FINGER = 44;
+const ROUND = 14;
 /** Which of the first `many` of them is under a point of the picture, or null: before the places are there, only the stand is. They stand up over the outermost corners of the blocks behind them, and there the thing that is seen takes the tap. Further in it is the block's. */
 export function besideAt(point: Point, many: number = BESIDE.length): number | null {
   const id = blockAt(point);
