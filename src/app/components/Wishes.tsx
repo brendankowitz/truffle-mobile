@@ -26,6 +26,10 @@ export function WishTag({ game, state, inert }: Props & { readonly inert: boolea
   if (state.wishes.open.length === 0 || !game.saves || (at !== null && at.above - (at.named ? PERCH.name : 0) < HIGH)) return null;
   return <button type="button" className="below wishes" data-testid="wishes" inert={inert} onClick={() => { game.openFarm('wishes'); }}><b>Wishes</b><small>{nearest(state)}</small></button>;
 }
+/** The same way in, from the Kennel. Only to be seen where the basket has taken the place of the tag: some wishes are met by hunting. */
+export function WishLink({ game, state }: Props): ReactElement | false {
+  return state.wishes.open.length > 0 && game.saves && <button type="button" className="link wishlink" data-testid="wishlink" onClick={() => { game.openFarm('wishes'); }}>Wishes</button>;
+}
 export function WishSheet({ game, state }: Props): ReactElement {
   const { open } = state.wishes;
   return (

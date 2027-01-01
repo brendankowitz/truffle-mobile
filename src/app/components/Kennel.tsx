@@ -15,6 +15,7 @@ import { Animal } from './Animal';
 import { Chooser } from './Chooser';
 import { Fitted, Meter, Pencil, Picture } from './Parts';
 import { useSlipsWhen } from './useSlips';
+import { WishLink } from './Wishes';
 
 /** `still` is for less movement, and for as long as something lies over it. */
 export function Kennel({ game, state, still }: { readonly game: Game; readonly state: GameState; readonly still: boolean }): ReactElement {
@@ -63,16 +64,14 @@ function Harvest({ game, state, still }: { readonly game: Game; readonly state: 
   );
   if (weak || none) return (
     <div className="holding">
-      {found}
-      <p className="ask">{weak ? 'No labour left for a hunt.' : state.blocks.every(({ id, tree }) => tree === null || hunts.includes(id)) ? 'Every planted block has been searched this winter.' : 'Nothing more to dig this winter.'}</p>
+      <div className="asks"><div>{found}<p className="ask">{weak ? 'No labour left for a hunt.' : state.blocks.every(({ id, tree }) => tree === null || hunts.includes(id)) ? 'Every planted block has been searched this winter.' : 'Nothing more to dig this winter.'}</p></div><WishLink game={game} state={state} /></div>
       <p className="aside">{laden(state) ? state.box !== null ? FLOWN.end.hint : 'Take the basket to market now, or End season sells it for you.' : 'End the season when you are ready.'}</p>
       {market('Take the basket to market', true)}
     </div>
   );
   return (
     <>
-      {found}
-      <p className="ask">Who goes looking? {HUNT_LABOUR} labour a block.</p>
+      <div className="asks"><div>{found}<p className="ask">Who goes looking? {HUNT_LABOUR} labour a block.</p></div><WishLink game={game} state={state} /></div>
       <div className="tiles two">
         {choice('mudge', dog === null ? <Picture name="icon-dog" /> : <span className="animal"><Animal who={dog.name} still={still} /></span>, dog === null ? 'Your own' : dog.called, dog === null ? 'Nobody in the Kennel yet' : `${STAGES[stageOf(dog)]}. ${finds >= 0.9 ? 'Finds nearly all' : finds >= findRate(state, 'hire') ? 'Finds most' : 'Misses some'}`, dog === null)}
         {choice('hire', <span className="animal"><Animal who="biscotti" still={still} aside={dog !== null} /></span>, 'Hire Biscotti', `${dollars(COSTS.hire)} a block`, state.cash < COSTS.hire)}
