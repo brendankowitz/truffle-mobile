@@ -18,7 +18,7 @@ import { Bank } from './Bank';
 import { Farm } from './Farm';
 import { asking, AskLine, Beside } from './Farmyard';
 import { FlownSoFar, ForestLine, scorchedWords } from './Flown';
-import { sureOf, Wind } from './Roped';
+import { Gaston, sureOf, Wind } from './Roped';
 import { Ground } from './Ground';
 import { HuntView } from './HuntView';
 import { Kennel } from './Kennel';
@@ -69,6 +69,7 @@ function Farmstead({ game, state }: Props): ReactElement {
       <Blocks game={game} state={state} inert={covered} />
       {working && !picking && !game.below && <Beside game={game} state={state} inert={covered} />}
       {working && !picking && !game.below && <WishTag game={game} state={state} inert={covered} />}
+      {working && !picking && !game.below && <Gaston game={game} state={state} inert={covered} />}
       {about && <Visitor game={game} state={state} inert={covered} />}
       <button type="button" className="below" aria-pressed={game.below} inert={covered} onClick={() => { game.lift(); }}>{game.below ? 'Put the grass back' : 'Look below'}</button>
       <div className={`dock ${picking ? 'picking' : ''}`} ref={bottom} inert={covered}>

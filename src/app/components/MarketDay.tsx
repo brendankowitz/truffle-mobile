@@ -8,6 +8,12 @@ import { dollars, filled } from '../words';
 import { Face, Picture, Says, Sheet } from './Parts';
 import './market.css';
 
+/** What Gaston makes of a basket. He goes by its grade alone, and so he is no hint about the rope. */
+export type Nose = 'good' | 'fair' | 'poor';
+/** From which grade on, where truffle of first grade throughout is 1. Somebody who nicks every second truffle hears each of the three now and then. */
+const NOSE = { good: 0.99, fair: 0.92 } as const;
+export const noseFor = (quality: number): Nose => (quality >= NOSE.good ? 'good' : quality >= NOSE.fair ? 'fair' : 'poor');
+
 /** What can be seen while the rope is up. */
 export interface Seen {
   readonly place: PlaceId;
@@ -19,6 +25,8 @@ export interface Seen {
   readonly kg: number;
   /** What lies beside it and nobody buys. */
   readonly past: number;
+  /** What Gaston makes of it. */
+  readonly nose: Nose;
   /** What the basket brings at a nod, and afterwards what it did bring. */
   readonly money: number;
   /** Baskets well sold so far. */
@@ -27,7 +35,7 @@ export interface Seen {
   readonly ends: boolean;
 }
 /** And once it is down. */
-export interface Dropped extends Omit<Seen, 'ends' | 'past'> {
+export interface Dropped extends Omit<Seen, 'ends' | 'past' | 'nose'> {
   readonly rope: number;
   /** `none` for whoever only watched. */
   readonly took: 'offer' | 'rope' | 'sterling' | 'none';
@@ -89,12 +97,13 @@ export function MarketEve({ nth, still, onward }: { readonly nth: 1 | 2; readonl
 /** The rope is up. */
 export function MarketDay({ day, still, choose }: { readonly day: Seen; readonly still: boolean; readonly choose: (nod: boolean) => void }): ReactElement | null {
   if (ROPED === null) return null;
-  const { MARKET, OFFER, STREET } = ROPED, { place, street, offer, kg, past, money, well, ends } = day, { buyer, said } = OFFER[offer.level], empty = kg <= 0, beside = past >= 0.05, murmur = filled(said, { price: dollars(offer.price) });
+  const { GASTON, MARKET, OFFER, STREET } = ROPED, { place, street, offer, kg, past, nose, money, well, ends } = day, { buyer, said } = OFFER[offer.level], empty = kg <= 0, beside = past >= 0.05, murmur = filled(said, { price: dollars(offer.price) });
   return (
     <Sheet title={STREET[street].today} kicker={filled(well > askedAt(place) ? MARKET.top.over : MARKET.top.so, { day: day.day, count: well })} name="day" label={MARKET.name} step={`up ${day.day}`}>
       <Street place={place} street={street} />
       {ends && <p className="goal" data-testid="ends">{MARKET.ends.first}</p>}
       <div className="beside"><Painted name={`basket-${basketOf(kg)}`} place={place} className="basket" /><p data-testid="holds" className={beside ? 'more' : ''}>{empty ? beside ? filled(MARKET.unfit, { kg: toTheGram(past) }) : MARKET.empty : [filled(MARKET.holds, { kg: toTheGram(kg) }), ...kg < RULES.least ? [MARKET.small] : [], ...beside ? [filled(MARKET.beside, { kg: toTheGram(past) })] : []].join(' ')}</p></div>
+      {!empty && <div className="beside nose"><Painted name={`gaston-${nose === 'good' ? 'nose' : 'lie'}`} place={place} className="gaston" /><p data-testid="nose">{GASTON[nose]}</p></div>}
       {/* The face goes by the offer alone, as the words do. */}
       <div className="beside">{urlOf(`face-buyer-${offer.level}-look`) !== '' && <Face who={`buyer-${offer.level}`} line={murmur} still={still} small />}<div><p>{buyer}</p><p className="murmur" data-testid="murmur">{murmur}</p></div></div>
       {/* Two buttons that look the same: a green one would be advice. */}

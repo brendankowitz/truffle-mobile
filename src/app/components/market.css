@@ -1,7 +1,10 @@
 /* The market days of the rope. */
-.sheet.day { gap: 8px; }
+/* No higher than the screen, so that the picture knows how much it has to give. */
+.sheet.day { gap: 8px; box-sizing: border-box; max-height: calc(100dvh - 28px); overflow-y: auto; }
+.sheet.day > * { flex-shrink: 0; }
 .day .kicker { margin-bottom: -4px !important; }
-.day .street { flex: none; display: block; box-sizing: border-box; width: 100%; height: auto; aspect-ratio: 7 / 4; object-fit: cover; object-position: 50% 100%; border: 2.5px solid var(--ink); border-radius: 10px 13px 9px 12px; }
+/* Where there is little room the street gives way first, as the title says it in words. */
+.sheet.day > .street { flex: 0 1 auto; min-height: 84px; display: block; box-sizing: border-box; width: 100%; height: auto; aspect-ratio: 7 / 4; object-fit: cover; object-position: 50% 100%; border: 2.5px solid var(--ink); border-radius: 10px 13px 9px 12px; }
 /* A small picture, and beside it what it is of. */
 .day .beside { display: flex; align-items: center; gap: 10px; }
 .day .beside > :last-child { flex: 1; min-width: 0; }
@@ -49,3 +52,12 @@
 /* On a low screen the button matters more than how it is done. */
 @media (max-height: 600px) { .holding.props .aside { display: none; } }
 @media (max-height: 420px) { .holding.props { gap: 4px; } .holding.props p { line-height: 1.15; } }
+/* Gaston by the wall, and what he makes of a basket. */
+.tw .gastons { position: absolute; padding: 0; background: none; border: 0; }
+.gastons img { position: absolute; right: 0; object-fit: contain; object-position: bottom; pointer-events: none; }
+.gaston-is { position: absolute; z-index: 2; right: 8px; max-width: min(250px, 70vw); margin: 0; padding: 7px 11px; border: 2px solid var(--ink); border-radius: 9px 11px 8px 10px; background: var(--paper); pointer-events: none; }
+.gaston-is:empty { display: none; }
+/* His opinion is the first line to go where the price would be out of sight. */
+@media (max-height: 660px) { .day .nose { display: none; } }
+@media (max-height: 760px) { .large .day .nose, .day:has(.goal) .nose { display: none; } }
+.day .gaston { flex: none; width: 52px; height: 34px; object-fit: contain; }

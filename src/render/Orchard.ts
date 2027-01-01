@@ -7,7 +7,7 @@ import { isParched } from '@game/water';
 import type { Art } from './art';
 import { Heavens } from './Heavens';
 import { coverOf, growthOf, landOf, oldOf, sizeOf, tileOf, treeOf } from './framed';
-import { BACK_TO_FRONT, FENCE, fitOf, HALF, limeOn, perchOf, standFree, placeOf, rootsOf, spotIn, type Perch, type Point, type Room, type Spot } from './layout';
+import { BACK_TO_FRONT, FENCE, fitOf, HALF, lairOf, limeOn, perchOf, standFree, placeOf, rootsOf, spotIn, type Lair, type Perch, type Point, type Room, type Spot } from './layout';
 import { Beside } from './Beside';
 import { Life, type Moment } from './life';
 import { Passing } from './Passing';
@@ -152,6 +152,7 @@ export class Orchard {
   spotOf(id: number): Spot { const { x, y, scale } = this.#world; return spotIn({ x, y, scale: scale.x }, this.#room, id); }
 
   perch(): Perch | null { return perchOf(this.#room); }
+  lair(): Lair | null { return lairOf(this.#room); }
   get standFree(): boolean { return standFree(this.#room); }
 
   /** Returns the season that is on the picture, which behind the title need not be the one of `state`. */

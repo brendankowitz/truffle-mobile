@@ -7,7 +7,7 @@ import type { Hunt, Spot } from '@game/hunt';
 import type { GameState } from '@game/state';
 import { Art, type DogName } from './art';
 import { skyOf } from './Heavens';
-import { besideAt, blockAt, type Frame, type Perch, type Point } from './layout';
+import { besideAt, blockAt, type Frame, type Lair, type Perch, type Point } from './layout';
 import { landOf } from './framed';
 import { opensIn } from './life';
 import type { Island, Sight } from './Island';
@@ -107,6 +107,7 @@ export class Stage {
   besideAt(point: Point, places: boolean): number | null { return besideAt(this.#orchard.toLand(point), places ? undefined : 1); }
   spotOf(id: number): ReturnType<Orchard['spotOf']> { return (this.#evening ?? this.#orchard).spotOf(id); }
   perch(): Perch | null { return this.#orchard.perch(); }
+  lair(): Lair | null { return this.#orchard.lair(); }
   /** Whether a finger can get at the farm stand on the land. */
   get standFree(): boolean { return this.#orchard.standFree; }
 

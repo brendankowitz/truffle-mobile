@@ -1,5 +1,5 @@
 /** What the rules say of the rope and the gale, for the pages that show it. The hooks of the game's own sheets lead here, and all of it is nothing where there is no rope. */
-import { useState, type ReactElement } from 'react';
+import { useEffect, useId, useRef, useState, type ReactElement } from 'react';
 import { PLACES, seasonOf, yearOf, type Place } from '@game/content';
 import { weigh } from '@game/box';
 import { canPrepare, savedBy } from '@game/disaster';
@@ -7,12 +7,14 @@ import { isFound } from '@game/ground';
 import { daysOf, offerOf, paysAt, wellSold } from '@game/rope';
 import type { Block, Day, GameState } from '@game/state';
 import { apply, canHunt, HUNT_LABOUR } from '@game/step';
+import { LIES } from '@render/layout';
+import { pictureOf, urlOf } from '@render/urls';
 import { ROPED } from '../../story/apart';
 import type { Game } from '../Game';
 import { count, dollars, filled } from '../words';
 import { AfterGale, KnewOfGale, Props as PropsCard, PropsTile, WindLine, type WindId } from './Gale';
 import { KnewOfRope } from './KnewOfRope';
-import { askedAt, MarketDay, MarketEve, RopeDown, toTheGram, type Dropped } from './MarketDay';
+import { askedAt, MarketDay, MarketEve, noseFor, RopeDown, toTheGram, type Dropped } from './MarketDay';
 import { Sheet } from './Parts';
 
 interface Props { readonly game: Game; readonly state: GameState }
@@ -24,7 +26,25 @@ export function RopeUp({ game, state }: Props): ReactElement | null {
   if (rope?.today == null || crop === null) return null;
   if (!read && (nth === 1 || nth === 2)) return <MarketEve nth={nth} still={game.calm} onward={() => { game.sound('card'); setRead(true); }} />;
   const { street, offer, last } = rope.today, price = offerOf(state, offer);
-  return <MarketDay still={game.calm} day={{ place, day: daysOf(state).length + 1, street, offer: { level: offer, price }, kg: crop.black, past: weigh(crop.over + crop.unripe + crop.rival), money: paysAt(state, price).money, well: wellSold(state), ends: last && isMorningLeft(state) }} choose={(nod) => { game.do({ type: 'rope', nod }); }} />;
+  return <MarketDay still={game.calm} day={{ place, day: daysOf(state).length + 1, street, offer: { level: offer, price }, kg: crop.black, past: weigh(crop.over + crop.unripe + crop.rival), nose: noseFor(crop.quality), money: paysAt(state, price).money, well: wellSold(state), ends: last && isMorningLeft(state) }} choose={(nod) => { game.do({ type: 'rope', nod }); }} />;
+}
+/** Gaston lies by the wall, and a tap says who he is. He asks for nothing. Like an animal that comes by he covers no block, and where there is no room for that he is not seen. */
+export function Gaston({ game, state, inert }: Props & { readonly inert: boolean }): ReactElement | null {
+  const [open, setOpen] = useState(false), own = useRef<HTMLButtonElement>(null), id = useId(), url = urlOf(pictureOf(state.place, 'gaston-lie')), at = game.lair(), shown = open && !inert;
+  // Whatever is done next takes the words away again, and is done all the same.
+  useEffect(() => {
+    if (!shown) return;
+    const away = ({ target }: Event): void => { if (!(target instanceof Node && own.current?.contains(target) === true)) setOpen(false); };
+    for (const what of ['pointerdown', 'keydown'] as const) window.addEventListener(what, away, true);
+    return () => { for (const what of ['pointerdown', 'keydown'] as const) window.removeEventListener(what, away, true); };
+  }, [shown]);
+  if (ROPED === null || state.rope === null || url === '' || at === null) return null;
+  return (
+    <>
+      <button type="button" ref={own} className="gastons" data-testid="gaston" inert={inert} aria-label="Gaston, by the wall" aria-expanded={shown} aria-controls={id} style={{ left: at.x - LIES.finger, top: at.y - at.up - LIES.finger, width: LIES.finger, height: LIES.finger }} onClick={() => { game.sound('tap'); setOpen(!shown); }}><img src={url} alt="" draggable={false} style={{ width: LIES.w, height: LIES.h, bottom: -at.up }} /></button>
+      <p id={id} className="gaston-is" role="status" data-testid="gaston-is" style={{ top: at.y + 6 }}>{shown ? ROPED.GASTON.is : ''}</p>
+    </>
+  );
 }
 const isWrong = ({ how, price, rope }: Day): boolean => (how === 'wait' ? rope < price : how !== 'watch' && rope > price);
 /** The day that has just gone by, as the page tells it. */

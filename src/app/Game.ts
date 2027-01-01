@@ -27,7 +27,7 @@ import { offline } from './offline';
 import { asksOf, type Ask } from '@game/farm';
 import { AWAY, wasThere, type Island, type Stop } from '@game/island';
 import { marksOf, paysFor, PUFFIN, type Shot } from '@game/photo';
-import type { Perch } from '@render/layout';
+import type { Lair, Perch } from '@render/layout';
 import { anyPainted, fetchWild, isPainted } from './wild';
 import { fetchPiece } from './island/piece';
 import { Camera, type Taken } from './camera';
@@ -522,6 +522,8 @@ export class Game {
   get shown(): boolean { const here = this.state?.wild.visit ?? null; return here !== null && here.seed === this.#came; }
   /** Where it sits on the screen. */
   perch(): Perch | null { return this.#stage?.perch() ?? null; }
+  /** Where somebody lies by the wall, if there is room for him. */
+  lair(): Lair | null { return this.#stage?.lair() ?? null; }
   /** Only shows its card. Nothing has come of it yet. */
   meet(): void { if (this.state?.phase !== 'work' || this.state.wild.visit === null) return; this.held = null; this.chosen = null; this.way = null; this.visit = 'card'; this.sound('card'); this.#changed(); }
   /** Goes back to the work, with the animal where it was, or with its picture in the bag. */
