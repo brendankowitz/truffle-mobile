@@ -6,7 +6,9 @@ export type Grade = 'extra' | 'first' | 'second' | 'pieces';
 /** What each grade fetches, against first grade. */
 export const GRADES: Readonly<Record<Grade, number>> = { extra: 1.2, first: 1, second: 0.75, pieces: 0.45 };
 export interface Spot { readonly x: number; readonly y: number }
-export interface Truffle extends Spot { readonly grams: number; readonly fine: number; found: boolean }
+export interface Truffle extends Spot { readonly grams: number; readonly fine: number; found: boolean; /** What it came out as. */ grade?: Grade }
+/** What a truffle comes out as, by how fine it grew and how often it was nicked. */
+export function gradeOf(fine: number, nicks = 0): Grade { const worth = (fine > 0.45 ? 3 : fine > 0.12 ? 2 : 1) - nicks; return worth >= 3 ? 'extra' : worth === 2 ? 'first' : worth === 1 ? 'second' : 'pieces'; }
 export interface HuntSetup {
   readonly seed: number;
   readonly truffles: number;
@@ -32,7 +34,7 @@ export interface Hunt {
   waited: number;
   near: number;
   at: Truffle | null;
-  lift: { up: number; nicks: number; calm: number; dug: boolean } | null;
+  lift: (Lift & { readonly dug: boolean }) | null;
   readonly grades: Grade[];
   over: boolean;
   tick: number;
@@ -113,20 +115,27 @@ export function praise(hunt: Hunt): HuntEvent[] {
 }
 /** How far a finger may pull in a tick, of a whole lift, before the skin tears. */
 export const GENTLE = 0.035;
-export function pull(hunt: Hunt, by: number): HuntEvent[] {
-  const { lift, at } = hunt, events: HuntEvent[] = [];
-  if (lift === null || at === null) return events;
+/** A truffle on its way out of the ground: how far it is, of 1, how often it was nicked, and for how many ticks no other nick counts. */
+export interface Lift { up: number; nicks: number; calm: number }
+/** One tick of a pull, with a morning around it or without. */
+export function raise(lift: Lift, by: number): ('nick' | 'out')[] {
+  const events: ('nick' | 'out')[] = [];
   if (lift.calm > 0) lift.calm -= 1;
   if (by <= 0) return events;
   if (by > GENTLE && lift.calm === 0) { lift.nicks += 1; lift.calm = 12; events.push('nick'); }
   lift.up = Math.min(1, lift.up + Math.min(by, GENTLE));
-  if (lift.up < 1) return events;
-  const worth = (at.fine > 0.45 ? 3 : at.fine > 0.12 ? 2 : 1) - lift.nicks;
-  hunt.grades.push(worth >= 3 ? 'extra' : worth === 2 ? 'first' : worth === 1 ? 'second' : 'pieces');
+  if (lift.up >= 1) events.push('out');
+  return events;
+}
+export function pull(hunt: Hunt, by: number): HuntEvent[] {
+  const { lift, at } = hunt;
+  if (lift === null || at === null) return [];
+  const events: HuntEvent[] = raise(lift, by);
+  if (!events.includes('out')) return events;
+  at.grade = gradeOf(at.fine, lift.nicks); hunt.grades.push(at.grade);
   at.found = true; hunt.lift = null; hunt.at = null; hunt.scent = 0; hunt.dog.mood = 'trot';
-  events.push('out');
   if (hunt.truffles.every(({ found }) => found)) { hunt.over = true; events.push('over'); }
   return events;
 }
-export interface HuntResult { readonly found: number; readonly of: number; /** The mean worth of what was lifted. */ readonly quality: number }
-export const resultOf = ({ grades, truffles }: Hunt): HuntResult => ({ found: grades.length, of: truffles.length, quality: grades.length === 0 ? 0.9 : grades.reduce((sum, grade) => sum + GRADES[grade], 0) / grades.length });
+export interface HuntResult { readonly found: number; readonly of: number; /** The mean worth of what was lifted. */ readonly quality: number; /** The share of them that came out as second grade or in pieces, unless nothing was lifted. */ readonly small?: number; /** Whether one of them was of the best grade. */ readonly extra?: boolean }
+export const resultOf = ({ grades, truffles }: Hunt): HuntResult => ({ found: grades.length, of: truffles.length, quality: grades.length === 0 ? 0.9 : grades.reduce((sum, grade) => sum + GRADES[grade], 0) / grades.length, extra: grades.includes('extra'), ...(grades.length === 0 ? {} : { small: grades.filter((grade) => grade === 'second' || grade === 'pieces').length / grades.length }) });

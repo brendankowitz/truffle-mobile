@@ -24,7 +24,7 @@ jobs:
   # Every browser test, in both engines, spread over machines that have no graphics chip.
   phones:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
@@ -37,6 +37,32 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium webkit
+      # Only the engine of this project. The usual mirror for its system packages has crept along at a few kB a second,
+      # which apt puts up with for ever. So a try that takes too long ends, and the next goes on with other mirrors and
+      # with what has already arrived. A cache would not hold those packages, and Playwright advises against one.
+      - name: Install the browser
+        timeout-minutes: 15
+        env:
+          ENGINE: ${{ matrix.project == 'phone' && 'chromium' || 'webkit' }}
+        run: |
+          for try in 1 2 3; do
+            if sudo timeout -k 10 180 "$(command -v node)" node_modules/playwright/cli.js install-deps "$ENGINE" &&
+              timeout -k 10 90 npx playwright install "$ENGINE"; then exit 0; fi
+            echo "::warning::Try $try to install $ENGINE failed or took too long"
+            sudo sed -i '/azure\.archive/d' /etc/apt/apt-mirrors.txt || true
+            sudo dpkg --configure -a || true
+          done
+          exit 1
       # They build and serve the production bundle themselves.
       - run: npm run test:e2e -- --project=${{ matrix.project }} --shard=${{ matrix.part }}/5
+      # What a failed test has written down, such as the pictures that were not alike, also when it passed at the second try. There is nothing otherwise.
+      # The builds in there can be made again.
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-${{ matrix.project }}-${{ matrix.part }}-${{ github.run_attempt }}
+          path: |
+            test-results
+            !test-results/all-*/**
+          if-no-files-found: ignore
+          retention-days: 5

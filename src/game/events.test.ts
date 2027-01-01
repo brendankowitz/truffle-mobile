@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { answer, begin, canChoose, happens, LABELS } from './events';
-import { newGame } from './newGame';
+import { quietGame as newGame } from './quiet.testkit';
 import type { EventId, GameState } from './state';
 import { apply } from './step';
 
@@ -169,7 +169,7 @@ describe('the wrong truffle', () => {
   const ready = (): GameState => {
     const state = orchard(winter(5));
     [50, 15].forEach((rival, id) => { Object.assign(state.blocks[id] ?? {}, { rival }); });
-    return Object.assign(state, { crop: { black: 4, over: 0, unripe: 0, rival: 2, quality: 1, way: 'hire' as const } });
+    return Object.assign(state, { crop: { black: 4, small: 0, over: 0, unripe: 0, rival: 2, quality: 1, way: 'hire' as const } });
   };
   const after = (choice: number, rng = 1): GameState => {
     const state = ready();
@@ -184,7 +184,7 @@ describe('the wrong truffle', () => {
     for (const block of state.blocks) block.rival = 60;
     apply(state, { type: 'harvest', way: 'hire', block: 0 });
     apply(state, { type: 'hunted', result: { found: 5, of: 5, quality: 1 } });
-    expect([state.phase, state.event?.id, state.seen]).toEqual(['event', 'wrong', ['wrong']]);
+    expect([state.phase, state.event?.id, state.seen.at(-1), state.seen.filter((id) => id === 'wrong').length]).toEqual(['event', 'wrong', 'wrong', 1]);
   });
 
   /** The morning of a winter in which every block has plenty of it. */
@@ -251,8 +251,12 @@ describe('True or Truffle?', () => {
     return state.reputation - before;
   };
 
-  it('pigs are true, the wrong truffle half and half, and the cabbage a tall tale', () => {
-    expect(LABELS).toEqual({ pigs: 'true', wrong: 'inspired', cabbage: 'tall' });
+  it('each has the label that its source allows', () => {
+    expect(LABELS).toEqual({
+      pigs: 'true', wrong: 'inspired', cabbage: 'tall', neighbour: 'inspired', weeks: 'true', gaveUp: 'true', load: 'tall', tin: 'tall', roots: 'tall', chef: 'tall', gaston: 'tall',
+      gale: 'inspired', slip: 'inspired', survey: 'inspired', visitors: 'inspired', broker: 'inspired', promise: 'inspired', lunch: 'inspired', guests: 'inspired', wet: 'inspired', bottle: 'inspired',
+      soft: 'inspired', labrador: 'true', ten: 'inspired',
+    });
   });
 
   it('a right guess earns half a point, and a wrong one nothing', () => {

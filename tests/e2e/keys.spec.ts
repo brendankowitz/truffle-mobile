@@ -1,6 +1,7 @@
 /** The game without a finger: what the keys reach, and what they must not. */
 import { expect, test, type Page } from '@playwright/test';
-import { newProfile } from '@progress/profile';
+import { newGame } from '@game/newGame';
+import { newProfile, openRun } from '@progress/profile';
 import { FIELD, stepHunt, type Hunt } from '@game/hunt';
 import { awake, comes, graphics, lead, tab } from './playing';
 import { after, at, dig, goOn, kept, morningOf, walk } from './saves';
@@ -19,7 +20,7 @@ test('nothing behind the word that the picture is gone can be reached by keys, a
   await awake(page);
   await press(page, 'Enter', 'Space');
   for (let i = 0; i < 6; i += 1) { await press(page, 'Tab'); expect(await page.evaluate(() => document.activeElement?.closest('main') === null || document.activeElement === document.body)).toBe(true); }
-  expect((await kept(page)).run).toEqual(run);
+  expect(openRun(await kept(page))).toEqual(run);
   // It comes back just as somebody presses: neither that press nor its end is for the button behind it.
   await gone(page).focus();
   await page.keyboard.down('Space');
@@ -28,9 +29,9 @@ test('nothing behind the word that the picture is gone can be reached by keys, a
   await expect(borrow).toBeFocused();
   await page.keyboard.up('Space');
   await awake(page);
-  expect((await kept(page)).run).toEqual(run);
+  expect(openRun(await kept(page))).toEqual(run);
   await press(page, 'Enter');
-  await expect.poll(async () => (await kept(page)).run?.loan).toBe(after(run, { type: 'borrow', amount: 2_000 }).loan);
+  await expect.poll(async () => openRun(await kept(page))?.loan).toBe(after(run, { type: 'borrow', amount: 2_000 }).loan);
 });
 test('the block that the keys were on says so again once the picture is back', async ({ page }) => {
   await goOn(page, at('young'));
@@ -59,7 +60,7 @@ test('Enter pressed at the moment when the picture comes back spends nothing', a
   await press(page, 'Enter', 'Space');
   await page.clock.resume();
   await awake(page);
-  expect((await kept(page)).run).toEqual(run);
+  expect(openRun(await kept(page))).toEqual(run);
 });
 test('no dog loses its patience while the picture is gone, and the keys are on the praise again afterwards', async ({ page }) => {
   const run = at('hunt');
@@ -139,4 +140,15 @@ for (const large of [false, true]) for (const size of [{ width: 390, height: 844
   const hint = page.getByText('Arrow keys lead Biscotti'), box = await hint.boundingBox(), head = await page.locator('.head').boundingBox(), dock = await page.locator('.dock').boundingBox();
   if (box === null || head === null || dock === null) throw new Error('It is not on the screen');
   expect([box.x > 0, box.x + box.width < size.width, box.y >= head.y + head.height, box.y + box.height <= dock.y]).toEqual([true, true, true, true]);
+});
+test('an offer for water is put together by keys: Tab goes from one choice to the next, and the arrows choose', async ({ page }) => {
+  await goOn(page, newGame(5, undefined, 'canterbury'), { feats: { gisborne: { bestKg: 21, wins: 1 }, plenty: { bestKg: 21, wins: 1 } } });
+  await tab(page, 'Farm'); const tile = page.getByTestId('water'), back = page.locator('.water').getByRole('button', { name: 'Back' });
+  for (const key of ['Enter', 'Escape']) { await tile.focus(); await press(page, 'Enter'); await expect(back).toBeFocused(); await awake(page); await press(page, key); await expect(tile).toBeFocused(); await awake(page); }
+  await press(page, 'Enter'); await expect(back).toBeFocused(); await page.getByTestId('lots-1').focus();
+  await press(page, 'ArrowRight', 'ArrowRight'); await expect(page.getByTestId('lots-3')).toBeFocused(); await expect(page.getByTestId('lots-3')).toHaveAttribute('aria-checked', 'true');
+  await press(page, 'Tab'); await expect(page.getByTestId('offer-1')).toBeFocused(); await press(page, 'ArrowRight'); await expect(page.getByTestId('offer-2')).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByTestId('bid')).toContainText('15 blocks'); await press(page, 'Tab'); await expect(page.getByTestId('pond')).toBeFocused(); await press(page, 'Shift+Tab'); await expect(page.getByTestId('offer-2')).toBeFocused();
+  // The button goes once the offer is made, and the answer takes its place.
+  await page.getByTestId('bid').focus(); await awake(page); await press(page, 'Enter'); await expect(page.getByTestId('answer')).toBeVisible(); await expect(page.getByTestId('bid')).toHaveCount(0); await expect(back).toBeFocused();
 });

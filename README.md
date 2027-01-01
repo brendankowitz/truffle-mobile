@@ -14,7 +14,7 @@ Sweeten sour soil, plant trees, raise a dog or a piglet, and dig up the first tr
 ## The game
 
 Mags Hale has left you Trufflewick: one hectare near Gisborne, New Zealand, a $30,000 loan, and a notebook with the word
-PATIENT on the front. You have ten orchard years, and one before them to get the ground ready. To win, bring in 20 kg of
+PATIENT on the front. You get one year to prepare the soil, then ten orchard years. To win, bring in 20 kg of
 black truffle in one winter and pay the loan back. It is played upright, on a phone, with one thumb.
 
 ![Three screens. The title: an orchard in autumn colours on a block of land, with Mudge sitting in front. The first job: all 20 blocks ticked for lime, which takes 4 labour and $1,300. The Kennel: Mudge, a dachshund, a cavalier, a beagle and a piglet side by side, with the piglet chosen for $2,500.](docs/screenshots/start.jpg)
@@ -50,7 +50,7 @@ You bring home one companion for a run, and train it for some seasons before it 
 - **The beagle** has a fine nose, and goes where that goes.
 - **The piglet** has the best nose of all, and eats some of what it finds.
 
-None of them is a wrong choice. If you have nobody, you can hire a dog called Biscotti
+Each has a name to start with, and you can give it your own. None of them is a wrong choice. If you have nobody, you can hire a dog called Biscotti
 for $150 a block.
 
 ![Three screens. Which block? The piglet can go out for 1 labour. Two dark blocks with a tick have been searched, and small flies dance over others. A winter morning: a cavalier sits under a bare hazel, over a button that says Good dog. The lift: a black truffle halfway out of the ground, and the words Draw it up slowly.](docs/screenshots/hunt.jpg)
@@ -64,15 +64,59 @@ flies. A setting keeps everything still.
 
 ## How far along it is
 
-One orchard, Gisborne, can be played from the first lime to the end of year 10. After that, "What the ground knew"
-shows your poorest block, and when you could have noticed. The next orchard starts with a little of what you had.
+Four orchards can be played. Gisborne begins with bare ground and runs to the end of year 10. After that, "What the ground
+knew" shows your poorest block, and when you could have noticed. The next orchard starts with a little of what you had.
+
+The Bay of Plenty opens after a win at Gisborne. Grown trees stand there already, and nobody knows what is on their
+roots. To win, earn back what the place has cost and pay the loan.
+
+North Canterbury opens after a win in the Bay of Plenty. The soil there is right from the first day, but the summers are
+dry, and water has to be bought. Each spring you make one offer, before anybody knows what the summer will be. Straw
+helps the blocks that have no water. To win, bring in 30 kg in each of two winters and pay the loan.
+
+![Three screens from North Canterbury in year 6. Spring: twenty blocks of hazel above pale limestone, and a dry summer is likely. Water for sale: one lot for 3 blocks, at a low, a fair or a high offer, and the fair one costs $1,694. Summer: six blocks have water, and the other 14 blocks are ticked for straw.](docs/screenshots/dry.jpg)
+
+Manjimup, in Western Australia, opens after a win in North Canterbury. Truffle grows easily there, but the buyers are overseas.
+After each morning of the harvest you choose: send the box, or fill it first. A flight costs the same however full the box
+is, and what waits shrinks. The forest beside the orchard can burn. From year 3 on each
+spring has a forecast, and a mown strip keeps most of a fire out. To win, fly out 100 kg over all winters together and pay the loan.
+
+The Island That Smells of Cabbage opens after a win in North Canterbury. It is a tall tale and no orchard: one evening,
+three small fields, no money and nothing to lose. No nose is of any use there. You read rings, flies and three puffins,
+and dig in turn with Ferris, a rival who is always certain.
 
 ![Three screens. The market: 28.5 kg on the scales, sold for $23,744. Year 9 is won: the gate stands straight, and Ms Adaeze Okafor of the bank says that the loan is cleared in full. The end of another run: What the ground knew, where block A1 gave nothing because it was planted at pH 6.9, too sour.](docs/screenshots/harvest.jpg)
+
+## Something to look out for
+
+**Animals come by.** Now and then one sits by the edge of the orchard: a fantail, a kererū, in the Bay of Plenty a weka, in North
+Canterbury a swamp harrier. At Manjimup it may be a kangaroo.
+You may take one picture of each visitor. The paper pays for a good one, and your best of each goes into the Almanac.
+
+**A small farm fits beside the orchard.** There is a stand by the gate, and room for two of three things: hives, sheep or
+shelter trees. Bees make honey to sell, sheep do some of the weeding, and the trees take the worst out of a storm.
+Everywhere but at Manjimup, some of a winter's small and torn truffles can become butter and salt, honey or cheese for the
+stand. You can win without any of it.
+
+**People have wishes.** Two at a time, and small ones: three soil tests in one year for Dr Pip, a jar of honey for Trevor, or a
+winter without the rake. Nobody is cross if it takes years. The thanks are small too: some money, a good word, or a test for
+nothing.
+
+**Three stars for each orchard** are for whoever wants more than the win. Early is for winning soon, Full for a great winter,
+and Small for winning with few blocks.
+
+![Three screens. Spring of year 9: grown hazels in full leaf, and a fantail on a branch at the edge of the land. The picture: the fantail close up with its tail spread, ticked for all four things that the paper pays for, $160 in all, and $20 for postcards at the stand. The ledger: the stars Early and Full are won, and Small is out of reach for this run.](docs/screenshots/more.jpg)
 
 The Almanac has real facts about truffles. [The technical notes](docs/technical.md#the-almanacs-facts) list the source
 of each, and what could not be checked. The numbers in the game are made to play well, not to plan an orchard with.
 
-Other places, more trees and more ways to play are in [the design](docs/functional-design.md), but not in the game yet.
+More places, more trees and more ways to play are in [the design](docs/functional-design.md), but not in the game yet.
+
+To try something out, add `?test=all` to the game's address: every orchard, the island, the hunt of a day and the whole
+Almanac are open. `?test=bay` begins a new game there at once, and so do `gisborne`, `canterbury`, `manjimup` and `island`.
+With an orchard, `&year=5&season=winter` goes on where somebody has worked it until then, and `&money=500000` sets the cash.
+A test game says so at the top and has a save of its own, so yours is not touched. If the line is not there, the phone still
+has an older version: open the game, take the new one, and try again.
 
 After one visit it also plays without a connection, and it can go on the home screen. Saves stay on your phone.
 

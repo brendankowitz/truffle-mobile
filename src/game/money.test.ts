@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { closeYear, creditLeft, kiloPrice, saleOf, seasonCosts, sell, tourPays, worth } from './money';
+import { closeYear, creditLeft, saleOf, seasonCosts, sell, tourPays, worth } from './money';
+import { kiloPrice } from './price';
 import { newGame } from './newGame';
 import type { Rating } from './content';
 import type { Crop, GameState } from './state';
 
-const winter = (crop: Partial<Crop>): GameState => ({ ...newGame(1), crop: { black: 0, over: 0, unripe: 0, rival: 0, quality: 1, way: 'hire', ...crop } });
+const winter = (crop: Partial<Crop>): GameState => ({ ...newGame(1), crop: { black: 0, small: 0, over: 0, unripe: 0, rival: 0, quality: 1, way: 'hire', ...crop } });
 
 describe('washing, grading and freight', () => {
   it('is on the sale sheet, and is what selling books', () => {
-    const state = winter({ black: 4, over: 1, unripe: 2, rival: 3 }), sale = saleOf(state), before = state.cash;
+    const state = winter({ black: 4, small: 0, over: 1, unripe: 2, rival: 3 }), sale = saleOf(state), before = state.cash;
     expect(sale.freight).toBe(250);
     sell(state);
     expect(state.news.find(({ what }) => what === 'Washing, grading, freight')?.amount).toBe(-sale.freight);

@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type PointerEvent, type ReactElement, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
+import { openRun } from '@progress/profile';
 import { startAfresh } from './afresh';
 import type { Game } from './Game';
 import { Almanac } from './components/Almanac';
+import { Daily } from './components/Daily';
 import { Play } from './components/Play';
 import { SettingsScreen } from './components/Settings';
 import { Title } from './components/Title';
 import { useSlips } from './components/useSlips';
+import { useSurfaces } from './components/useSurfaces';
 import { slips } from './slips';
 import { isWrapped } from './wrapped';
 
@@ -16,7 +19,7 @@ function where(event: PointerEvent): readonly [number, number] { const box = eve
 /** It goes by itself when the picture comes back, perhaps just as somebody taps. */
 function Lost({ game, heading }: { readonly game: Game; readonly heading: RefObject<HTMLHeadingElement | null> }): ReactElement {
   useSlips();
-  const { saves, outing } = game, orchard = game.state ?? game.profile.run, what = outing?.lesson === true ? 'lesson' : 'morning';
+  const { saves, outing } = game, orchard = game.state ?? openRun(game.profile), what = game.morning !== null ? 'field' : outing?.lesson === true ? 'lesson' : 'morning';
   return <div className="over" role="alert"><div className="sheet"><h2 ref={heading} tabIndex={-1}>The picture is gone</h2><p>Your phone needed the memory.{!saves ? ' Nothing is saved just now. If you bring the picture back, whatever was not saved is lost. It may also come back by itself.' : orchard === null ? '' : ' The orchard is saved.'}{saves && outing !== null && ` If the picture comes back by itself, this ${what} goes on. If you bring it back, the ${what} ${outing.lesson ? 'has to begin' : 'starts'} again.`}</p><button type="button" className="go whole" onClick={() => { location.reload(); }}>Bring it back</button></div></div>;
 }
 
@@ -39,6 +42,7 @@ export function App({ game }: { readonly game: Game }): ReactElement {
   const host = useCallback((element: HTMLDivElement | null) => { if (element !== null) game.attach(element); }, [game]), [failed, setFailed] = useState(false), { screen } = game;
   const lost = game.graphics === 'lost', page = useRef<HTMLElement>(null), inset = useRef<HTMLElement>(null), heading = useRef<HTMLHeadingElement>(null), look = `tw ${game.calm ? 'calm' : 'lively'} ${game.profile.settings.large ? 'large' : ''}`;
   useAside(lost, page, heading);
+  useSurfaces(game, page);
   useEffect(() => slips.listen(document), []);
   useEffect(() => {
     const view = window.visualViewport, measure = (): void => { document.documentElement.toggleAttribute('data-zoomed', (view?.scale ?? 1) > 1.01); };
@@ -59,7 +63,7 @@ export function App({ game }: { readonly game: Game }): ReactElement {
     <main className={look} ref={page} inert={lost} data-screen={screen} data-phase={game.state?.phase}>
       <i className="inset" ref={inset} />
       {/* The click does nothing. But browsers move a touch to the nearest thing that can be clicked, and without it a tap on a block went to the button beside it. */}
-      <div className="canvas" ref={host} data-testid="board" data-free={game.outing === null ? undefined : ''} onClick={() => undefined}
+      <div className="canvas" ref={host} data-testid="board" data-land="" data-free={game.outing === null ? undefined : ''} onClick={() => undefined}
         /* A second finger makes the land larger. If the first had slid before, no browser need say that it was taken away. In a hunt nothing gets larger, and the first goes on leading until it is lifted itself. */
         onPointerDown={(event) => { if (!event.isPrimary) { if (game.outing === null) game.cancel(); return; } event.currentTarget.setPointerCapture(event.pointerId); game.press(...where(event)); }} onPointerMove={(event) => { if (event.isPrimary) game.drag(...where(event)); }}
         onPointerUp={(event) => { if (event.isPrimary) game.release(); }} onPointerCancel={(event) => { if (event.isPrimary || game.outing === null) game.cancel(); }} />
@@ -73,6 +77,8 @@ export function App({ game }: { readonly game: Game }): ReactElement {
       )}
       {screen === 'title' && <Title game={game} />}
       {screen === 'play' && game.state !== null && <Play game={game} state={game.state} />}
+      {screen === 'daily' && <Daily game={game} />}
+      {screen === 'evening' && game.evening !== null && <game.evening.View game={game} on={game.evening.on} />}
       {screen === 'almanac' && <Almanac game={game} />}
       {screen === 'settings' && <SettingsScreen game={game} />}
       {/* Beside all the rest, which is inert. */}

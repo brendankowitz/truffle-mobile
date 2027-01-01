@@ -6,18 +6,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { newDog } from '@game/cards';
 import { findRate } from '@game/dog';
 import type { Hunt } from '@game/hunt';
-import { COMPANIONS, GOAL, LAST_SEASON, yearOf } from '@game/content';
+import { COMPANION_NAMES, COMPANIONS, PLACES, lastSeasonOf, yearOf, NAME_MOST, nameFor } from '@game/content';
 import { newGame } from '@game/newGame';
-import type { Crop, GameState } from '@game/state';
-import { apply, hasFruit, HUNT_LABOUR, type Command } from '@game/step';
-import { KEY, newProfile, type Profile } from '@progress/profile';
+import type { Block, Crop, GameState } from '@game/state';
+import { apply, fits, hasFruit, HUNT_LABOUR, type Command } from '@game/step';
+import { huntsOf, storiesOpen } from '@game/stories';
+import { KEY, newProfile, openRun } from '@progress/profile';
 import { nameOf } from '@render/layout';
 import { PAGE_IDS, PAGES } from '../../story/almanac';
-import { CALLED, natureOf } from '../../story/companions';
+import { KIND_NAMES, natureOf, sortOf } from '../../story/companions';
+import { adviceFor } from '../advice';
 import { App } from '../App';
-import { reach, StageStub, store, stubMedia, tapMade, type Kept } from '../drive.testkit';
+import { reach, StageStub, store, stubMedia, tapMade, type Kept, type Laid } from '../drive.testkit';
 import { Game, type Outing } from '../Game';
-import { laden } from '../words';
+import { huntWhen, laden, searchedWords } from '../words';
 import { offline } from '../offline';
 
 vi.mock('@render/Stage', async () => ({ Stage: (await import('../drive.testkit')).StageStub }));
@@ -29,7 +31,7 @@ const click = (name: string | RegExp, role = 'button'): void => { fireEvent.clic
 const tap = (testid: string): void => { fireEvent.click(screen.getByTestId(testid)); };
 /** For half a second after a sheet has opened, closed or changed, no tap gets through. */
 const wait = (): void => { clock += 500; };
-async function title(profile: Partial<Profile> = {}): Promise<{ game: Game; kept: Kept }> {
+async function title(profile: Laid = {}): Promise<{ game: Game; kept: Kept }> {
   const kept = store(profile), game = new Game(kept);
   render(<App game={game} />);
   await screen.findByTestId('start');
@@ -49,7 +51,41 @@ it.each([[7.4, true], [7.5, false], [8.3, false], [8.4, true]])('shows a tested 
   Object.assign(run.blocks[5] ?? {}, { known: { ...run.blocks[5]?.known, ph: { value, at: 1, added: 0 } } });
   await at(run);
   tap('block-5');
-  expect(screen.getByText(value.toFixed(1)).classList.contains('red')).toBe(red);
+  expect(screen.getByText(value.toFixed(1), { selector: 'dd' }).classList.contains('red')).toBe(red);
+});
+it.each([
+  ['not tested', { ph: 7.9, known: null }, 'pH not tested. Good is 7.5 to 8.3.'],
+  ['tested, with a top-up to come', { ph: 6.1, known: [7.4, 0] }, 'pH 7.4. Good is 7.5 to 8.3. More lime now would make it about 7.7.'],
+  ['close to the most', { ph: 6.1, known: [8.5, 0] }, 'pH 8.5. Good is 7.5 to 8.3. More lime now would make it about 8.6.'],
+  ['at the most', { ph: 6.1, known: [8.6, 0] }, 'pH 8.6. Good is 7.5 to 8.3.'],
+  ['tested a season ago, on limed ground', { ph: 6.1, known: [7.2, 0], at: 5 }, 'pH 7.2. Good is 7.5 to 8.3. More lime now would make it about 7.4.'],
+  ['near the most, in the fourth year', { ph: 6.1, known: [7.8, 0.3], at: 10, season: 15 }, 'pH about 8.0. Good is 7.5 to 8.3. More lime now would make it about 8.4.'],
+  ['bare, where nothing holds the lime back', { ph: 6.1, known: [8.5, 0], tree: null, stock: null, planted: null }, 'pH 8.5. Good is 7.5 to 8.3. More lime now would make it about 9.1.'],
+  ['limed since the test', { ph: 6.1, known: [7, 0.3], limed: true, topped: 1 }, 'pH about 7.3. Good is 7.5 to 8.3.'],
+] as const)('says on a block what lime has done and could do, and only what the player knows: %s', async (_, { ph, known, ...given }, says) => {
+  const { at: tested, season, ...more } = { at: 6, season: 6, ...given }, run = reach((s) => s.phase === 'work' && s.season === season && s.blocks[5]?.tree !== null), block = run.blocks[5];
+  if (block !== undefined) Object.assign(block, { topped: 0, limed: false, doses: 1, ph, ...more, known: { ...block.known, ph: known === null ? null : { value: known[0], at: tested, added: known[1] } } });
+  const { game } = await at(run), before = JSON.stringify(game.state);
+  click('Ground');
+  tap('block-5');
+  expect(JSON.stringify(game.state), 'looking changes nothing').toBe(before);
+  expect(screen.getByRole('img', { name: /^pH/ })).toHaveAccessibleName(says);
+  expect(screen.queryByTestId('limed')?.textContent).toBe('limed' in more ? ' Limed this season. Lime on top sinks in slowly, so once a season.' : undefined);
+});
+it.each([['Next season', 2, 1], ['In spring', 3, 1], ['All done', 2, 3]] as const)('says on the tile of lime when more can go on: %s', async (says, season, doses) => {
+  const run = orchard({ season });
+  for (const block of run.blocks) Object.assign(block, { tree: null, stock: null, planted: null, limed: true, doses });
+  await at(run);
+  if (screen.queryByTestId('job-lime') === null) click('Ground');
+  expect(screen.getByTestId('job-lime')).toHaveTextContent(`Lime${says}`);
+  expect(screen.getByTestId('job-lime')).toBeDisabled();
+});
+it('promises no spring on the tiles of lime in the last winter', async () => {
+  const run = reach((s) => s.phase === 'work' && s.season === 43);
+  for (const block of run.blocks) Object.assign(block, block.id === 5 ? { ...newGame(1).blocks[5], limed: true, doses: 1 } : { limed: true, topped: Math.max(1, block.topped) });
+  await at(run);
+  click('Ground');
+  for (const id of ['job-lime', 'job-top']) expect(screen.getByTestId(id)).toHaveTextContent('All done');
 });
 it('opens a first orchard with one tap', async () => {
   const { game } = await title();
@@ -59,7 +95,7 @@ it('opens a first orchard with one tap', async () => {
 });
 it('asks twice before leaving an orchard for a new one, and goes on with the old one', async () => {
   const { game } = await title({ run: orchard({ cash: 1234 }), orchards: 1 });
-  expect(screen.getByTestId('continue')).toHaveTextContent('Spring, year 0');
+  expect(screen.getByTestId('continue')).toHaveTextContent('Spring, prep year');
   tap('start');
   expect(screen.getByTestId('start')).toHaveTextContent(/^Leave the old one\?It cannot be brought back$/);
   clock += 499;
@@ -85,7 +121,7 @@ it('goes on where it was', async () => {
 });
 
 it('does not say that the goal is reached a few grams before it is', async () => {
-  const { state } = await at(reach((s) => s.phase === 'work' && s.bestKg >= 19.5 && s.bestKg < GOAL.kg, 2000)), aim = (): string => document.querySelector('.aim')?.textContent ?? '';
+  const { state } = await at(reach((s) => s.phase === 'work' && s.bestKg >= 19.5 && s.bestKg < PLACES.gisborne.goal.kg, 2000)), aim = (): string => document.querySelector('.aim')?.textContent ?? '';
   expect(aim()).toContain(`Best winter ${Math.floor(state.bestKg * 10) / 10} of 20 kg`);
 });
 it.each([[0, '0'], [19.96, '99'], [20, '100'], [25, '100']])('fills the meter of the goal only with the last gram, and never says more than full: %s kg', async (bestKg, says) => {
@@ -113,7 +149,7 @@ it('gives the land the same room while somebody has made the page larger, when a
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) { return { top: this.closest('.dock') !== null ? 600 : 0, bottom: this.matches('.head') ? 90 : 844 } as DOMRect; });
   vi.stubGlobal('innerHeight', 400);
   await at(orchard({}));
-  expect(StageStub.last.room).toHaveBeenLastCalledWith(90, 244, true);
+  expect(StageStub.last.room).toHaveBeenLastCalledWith(90, 244, true, 0);
   vi.unstubAllGlobals();
 });
 it('borrows, repays a part and clears the loan at the bank', async () => {
@@ -240,16 +276,16 @@ it.each(COMPANIONS)('lets the %s be looked at for nothing, and brings it home fo
   tap(`who-${who}`);
   expect(state).toEqual(before);
   expect(screen.getByRole('radio', { checked: true })).toBe(screen.getByTestId(`who-${who}`));
-  expect(screen.getByTestId('puppy')).toHaveTextContent(`Bring ${CALLED[who].the} home$2,500`);
+  expect(screen.getByTestId('puppy')).toHaveTextContent(`Bring ${COMPANION_NAMES[who]} home$2,500`);
   tap('puppy'); wait();
   expect([state.dog?.name, state.cash]).toEqual([who, 67_500]);
   expect(said).toHaveBeenLastCalledWith(who === 'piglet' ? 'oink' : 'bark');
-  expect(screen.getByText(CALLED[who].name).tagName).toBe('B');
+  expect(screen.getByText(COMPANION_NAMES[who]).tagName).toBe('B');
   expect(document.querySelector('.kennel > img')).toHaveAttribute('src', expect.stringContaining(`kennel-${who}`));
 });
 it('chooses by the arrow keys, round and round, with one stop for Tab, and says of each who it is and what it is like', async () => {
   const { game } = await at(orchard({}), 'Kennel'), chosen = (): string | null => screen.getByRole('radio', { checked: true }).getAttribute('data-testid'), key = (name: string, more: object = {}): boolean => fireEvent.keyDown(document.activeElement ?? document.body, { key: name, ...more });
-  expect(within(screen.getByRole('radiogroup', { name: 'Who comes home' })).getAllByRole('radio').map((one) => one.getAttribute('aria-label'))).toEqual(COMPANIONS.map((who) => `${CALLED[who].name}. ${natureOf(who, false)}`));
+  expect(within(screen.getByRole('radiogroup', { name: 'Who comes home' })).getAllByRole('radio').map((one) => one.getAttribute('aria-label'))).toEqual(COMPANIONS.map((who) => `${COMPANION_NAMES[who]}, ${KIND_NAMES[who]}. ${natureOf(who, false)}`));
   expect(chosen()).toBe('who-mudge');
   screen.getByTestId('who-mudge').focus();
   const met = ['ArrowRight', 'ArrowDown', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowLeft', 'ArrowUp'].map((name) => { expect(key(name)).toBe(false); expect(document.activeElement).toBe(screen.getByRole('radio', { checked: true })); expect(screen.getAllByRole('radio').filter((one) => one.tabIndex === 0)).toEqual([document.activeElement]); return chosen()?.slice(4); });
@@ -262,7 +298,7 @@ it('chooses by the arrow keys, round and round, with one stop for Tab, and says 
 it('lets somebody who cannot pay look, and no more', async () => {
   const { state } = await at(orchard({ cash: 2_499 }), 'Kennel');
   tap('who-piglet');
-  expect(screen.getByTestId('puppy')).toHaveTextContent('Bring the piglet home');
+  expect(screen.getByTestId('puppy')).toHaveTextContent('Bring Piglet home');
   expect(screen.getByTestId('puppy')).toBeDisabled();
   tap('puppy');
   expect(state.dog).toBeNull();
@@ -270,15 +306,19 @@ it('lets somebody who cannot pay look, and no more', async () => {
 it.each(COMPANIONS)('asks in winter whether the %s goes looking, by its name and picture', async (who) => {
   await at(Object.assign(reach((s) => s.phase === 'work' && hasFruit(s) && s.hunted.length === 0), { dog: newDog(who) }), 'Kennel');
   const way = screen.getByTestId('way-mudge');
-  expect(way).toHaveTextContent(new RegExp(`^${CALLED[who].name}Imprint`));
+  expect(way).toHaveTextContent(new RegExp(`^${COMPANION_NAMES[who]}Imprint`));
   expect(way.querySelector('img')).toHaveAttribute('src', expect.stringContaining(`kennel-${who}`));
 });
 it.each([...COMPANIONS, undefined])('says on the title that the %s comes along', async (who) => {
   await title({ carry: { cash: 100, reputation: 1, mudge: true, ...(who === undefined ? {} : { who }) } });
-  expect(screen.getByTestId('start')).toHaveTextContent(`You bring some savings, ${CALLED[who ?? 'mudge'].the} and a good name`);
+  expect(screen.getByTestId('start')).toHaveTextContent(`You bring some savings, ${COMPANION_NAMES[who ?? 'mudge']} and a good name`);
+});
+it('leaves a comma alone that is part of a name', async () => {
+  await title({ carry: { cash: 0, reputation: 0, mudge: true, called: 'Hi, Bob' } }); expect(screen.getByTestId('start')).toHaveTextContent(/You bring Hi, Bob$/); cleanup();
+  await title({ carry: { cash: 100, reputation: 0, mudge: true, called: 'Hi, Bob' } }); expect(screen.getByTestId('start')).toHaveTextContent(/You bring some savings and Hi, Bob$/);
 });
 it.each(COMPANIONS.flatMap((who) => [[who, false], [who, true]] as const))('speaks on a morning of the %s, with patient animals %s', async (who, patient) => {
-  const { game } = await at(orchard({ dog: { ...newDog(who), schooling: 4 } }), 'Kennel'), { The, the, kind } = CALLED[who];
+  const { game } = await at(orchard({ dog: { ...newDog(who), schooling: 4 } }), 'Kennel'), The = COMPANION_NAMES[who], the = The, kind = sortOf(who);
   game.set({ patient });
   tap('train');
   await vi.waitFor(() => { expect(game.outing?.ready).toBe(true); });
@@ -495,7 +535,7 @@ it.each(['evening', 'over', 'lifeline', 'market'] as const)('says that the orcha
   if (sheet === 'market') { act(() => { game.weigh(true); }); expect(screen.getByRole('dialog', { name: 'Market' })).toBeVisible(); }
   act(() => { (StageStub.last.onGraphics.mock.calls[0]?.[0] as (lost: boolean) => void)(true); });
   expect(screen.getByRole('alert').querySelector('p')).toHaveTextContent(/^Your phone needed the memory. The orchard is saved.$/);
-  expect(kept.profile().run).toEqual(JSON.parse(JSON.stringify(game.state)));
+  expect(openRun(kept.profile())).toEqual(JSON.parse(JSON.stringify(game.state)));
 });
 it('says nothing of an orchard whose gate has been closed', async () => {
   const { game } = await title({ run: reach((s) => s.phase === 'over') });
@@ -513,6 +553,27 @@ it('asks who goes looking and in which block', async () => {
   expect(screen.getByRole('button', { name: /^Rake it/ })).toBeEnabled();
   tap('setout');
   expect([state.hunted, game.way, game.chosen]).toEqual([[6], 'rake', null]);
+});
+it('says before a hunt which block Ferris heard, and where Gaston has eaten', async () => {
+  const winter = reach((s) => s.phase === 'work' && hasFruit(s) && s.hunted.length === 0 && s.labour >= 2 && s.ferris !== null); winter.labour = 5;
+  winter.later = [{ id: 'roots', choice: 0, since: 8, block: 9 }]; const { state } = await at(winter, 'Kennel'); tap('way-rake'); expect(screen.getByText(`Ferris heard block ${nameOf(9)} hum.`)).toBeVisible(); expect(screen.queryByText(/swears by/)).toBeNull();
+  state.later.push({ id: 'gaston', choice: 0, since: state.season, block: 6 }); state.hunted = [6]; tap('block-6'); expect(screen.getByText(/hum\.$/)).toBeVisible(); state.hunted = [6, 8]; tap('block-6'); tap('block-6');
+  expect(screen.getByText('Gaston was here first')).toBeVisible(); expect(screen.getByTestId('setout')).toBeDisabled(); expect(screen.queryByText(/hum\.$/)).toBeNull();
+});
+it('counts no hunt where Gaston has eaten: what is said before the first one stays, and his block names him', async () => {
+  const winter = reach((s) => s.phase === 'work' && hasFruit(s) && s.hunted.length === 0 && s.labour >= 3 && s.cash > 1_000); Object.assign(winter, { labour: 5, loan: 0 }); winter.wild.visit = null;
+  // The opening of a season puts his block among those that are done for this winter.
+  winter.later = [{ id: 'gaston', choice: 0, since: winter.season - 1, block: 6 }]; winter.seen.push('gaston'); storiesOpen(winter); expect([winter.hunted, huntsOf(winter)]).toEqual([[6], []]);
+  expect(adviceFor(winter).line).toContain('I would stake my caravan on it');
+  const { state } = await at(winter, 'Kennel'); expect(screen.queryByTestId('found')).toBeNull(); tap('way-rake');
+  expect(screen.getByRole('button', { name: 'Back' })).toBeVisible(); expect(screen.queryByText(/basket is empty/)).toBeNull(); expect(screen.getByText(/^(Start where flies dance|No flies does not mean)/)).toBeVisible(); expect(screen.getByText(/^Ferris swears by block/)).toBeVisible();
+  expect(screen.getByTestId('block-6')).toHaveTextContent(/Gaston was here, done for this winter/); expect(screen.getByTestId('block-6')).not.toHaveTextContent('searched');
+  tap('block-6'); expect(screen.getByText('Gaston was here first')).toBeVisible(); tap('block-7'); tap('setout'); wait(); if (screen.queryByTestId('first') !== null) { tap('first'); wait(); }
+  expect(huntsOf(state)).toEqual([7]); expect(searchedWords(state.blocks[6] as Block, state)).toBe('Gaston was here, and left nothing for this winter.'); expect(searchedWords(state.blocks[7] as Block, state)).toMatch(/^Searched this winter: /);
+});
+it('says nothing of a basket, or of a search of every block, where only Gaston was', () => {
+  const winter = reach((s) => s.phase === 'work' && hasFruit(s) && s.hunted.length === 0); winter.seen.push('gaston'); winter.later = [{ id: 'gaston', choice: 0, since: winter.season, block: 6 }]; winter.hunted = [6];
+  expect(huntWhen(winter).line).toBe('Nothing to dig. End the season.'); winter.hunted = [6, 7]; expect(huntWhen(winter).line).toBe('Nothing more to dig this winter. The basket is empty.');
 });
 it('does not send anybody to a block that was searched already, or that is bare', async () => {
   const winter = reach((s) => s.phase === 'work' && hasFruit(s) && s.hunted.length === 0 && s.labour >= 2 && s.seen.includes('wrong'));
@@ -561,13 +622,13 @@ it('stays on the failed start when another tab saves, and has that save on tryin
   const kept = store({ note: 'old' }), game = new Game(kept);
   render(<App game={game} />);
   await screen.findByRole('button', { name: 'Try again' });
-  kept.text = JSON.stringify({ ...newProfile(), note: 'from next door', run: newGame(9) });
+  kept.text = JSON.stringify({ ...newProfile(), note: 'from next door', runs: { gisborne: newGame(9) } });
   act(() => { window.dispatchEvent(new StorageEvent('storage', { key: KEY })); });
   expect(game.screen).toBe('failed');
   expect(screen.getByRole('alert')).toHaveTextContent('The game could not start');
   click('Try again');
   await screen.findByTestId('continue');
-  expect([game.screen, game.profile.note, kept.profile().run?.seed]).toEqual(['title', 'from next door', 9]);
+  expect([game.screen, game.profile.note, openRun(kept.profile())?.seed]).toEqual(['title', 'from next door', 9]);
 });
 
 it('keeps each switch as it is flipped', async () => {
@@ -619,7 +680,7 @@ it('offers the ending again on the title, until the gate has been closed', async
   tap('ground'); wait();
   expect(screen.getByRole('dialog', { name: 'What the ground knew' })).toBeInTheDocument();
   tap('leave');
-  expect([game.screen, game.profile.run, game.profile.wins]).toEqual(['title', null, 1]);
+  expect([game.screen, openRun(game.profile), game.profile.wins]).toEqual(['title', null, 1]);
   expect(screen.queryByTestId('continue')).toBeNull();
 });
 it('shows how the morning goes by and what the dog is doing while nothing else happens, and draws no more than that takes', async () => {
@@ -798,7 +859,7 @@ const WINTERS: readonly (readonly [string, Partial<GameState>, string])[] = [
   ['in autumn, after the first one', { season: 30, firstTruffle: 19 }, 'Hunts come in winter, once trees bear.'],
   ['in a winter with nothing to dig', { season: 3 }, 'Nothing to dig. End the season. Hazel from about year 4 or 5, oak later.'],
   ['in such a winter after the first one', { season: 27, firstTruffle: 19 }, 'Nothing to dig. End the season.'],
-  ['in such a winter, and the last', { season: LAST_SEASON }, 'Nothing to dig. End the season.'],
+  ['in such a winter, and the last', { season: lastSeasonOf('gisborne') }, 'Nothing to dig. End the season.'],
 ];
 it.each(WINTERS)('says in the Kennel when the hunt comes, %s', async (_, change, words) => {
   for (const dog of [null, newDog()]) {
@@ -807,7 +868,7 @@ it.each(WINTERS)('says in the Kennel when the hunt comes, %s', async (_, change,
     expect(screen.getByTestId('hunts').textContent).toBe(words);
   }
 });
-it.each([['another winter to come', 0, false, 'The harvest is in. Next one next winter.'], ['all planted again since', 0, true, 'The harvest is in.'], ['none to come', LAST_SEASON, false, 'The harvest is in.']])('says after the harvest, with %s', async (_, season, young, words) => {
+it.each([['another winter to come', 0, false, 'The harvest is in. Next one next winter.'], ['all planted again since', 0, true, 'The harvest is in.'], ['none to come', lastSeasonOf('gisborne'), false, 'The harvest is in.']])('says after the harvest, with %s', async (_, season, young, words) => {
   const run = reach((s) => s.phase === 'work' && hasFruit(s) && !s.sold && s.hunted.length === 0);
   Object.assign(run, { sold: true, season: season === 0 ? run.season : season });
   if (young) for (const block of run.blocks) if (block.tree !== null) block.planted = run.season;
@@ -816,7 +877,7 @@ it.each([['another winter to come', 0, false, 'The harvest is in. Next one next 
 });
 
 /** A winter with a few planted blocks, labour and money to spare, and no event in the way. */
-const fresh = (): GameState => Object.assign(reach((s) => s.phase === 'work' && hasFruit(s) && !s.sold && s.hunted.length === 0 && s.seen.includes('wrong') && s.blocks.filter((block) => block.tree !== null).length > 3), { labour: 4, cash: 5_000, crop: { black: 1, over: 0, unripe: 0, rival: 0, quality: 1, way: 'rake' } satisfies Crop });
+const fresh = (): GameState => Object.assign(reach((s) => s.phase === 'work' && hasFruit(s) && !s.sold && s.hunted.length === 0 && s.seen.includes('wrong') && s.blocks.filter((block) => block.tree !== null).length > 3), { labour: 4, cash: 5_000, crop: { black: 1, small: 0, over: 0, unripe: 0, rival: 0, quality: 1, way: 'rake' } satisfies Crop });
 const past = (): void => { wait(); if (screen.queryByTestId('first') !== null) { tap('first'); wait(); } };
 it('comes back from a hunt to the choice of a block, and says what it brought', async () => {
   const { game, state } = await at(fresh(), 'Kennel');
@@ -877,7 +938,7 @@ it('warns that a sale ends the hunting, and asks before End season sells', async
   const { state } = await at(fresh(), 'Kennel');
   tap('way-rake'); tap('block-6'); tap('setout'); past();
   tap('market'); wait();
-  expect(screen.getByRole('dialog', { name: 'Market' })).toHaveTextContent('there are no more hunts this winter');
+  expect(screen.getByRole('dialog', { name: 'Market' })).toHaveTextContent('A sale ends this winter’s hunts');
   tap('keep'); wait();
   tap('end');
   expect(screen.getByTestId('end')).toHaveTextContent('Sell and end?');
@@ -924,6 +985,25 @@ it('leaves out of All a block that the last test read at the most a top-up goes 
   expect(game.openBlocks).toContain(first);
 });
 
+it('says which blocks have had their lime, answers a tap on one of them, and has them all back in spring', async () => {
+  const run = reach((s) => s.phase === 'work' && s.season % 4 === 3 && s.labour >= 3 && s.cash > 5_000 && s.season < 30 && s.blocks.filter((block) => block.tree !== null).length > 5), planted = run.blocks.filter(({ tree }) => tree !== null), [first] = planted;
+  for (const block of planted) Object.assign(block, { topped: block === first ? 0 : 2, limed: false, known: { ...block.known, ph: null } });
+  const { game, state } = await at(run);
+  click('Ground'); tap('job-top');
+  expect(screen.getByRole('status', { name: '' })).toHaveTextContent(`Limed already: ${planted.length - 1} blocks wait for spring`);
+  tap(`block-${planted[1]?.id ?? -1}`);
+  expect(screen.getByText('Topped up twice this year. Lime on top sinks in slowly. Again in spring')).toBeVisible();
+  expect(game.held?.blocks).toEqual([]);
+  tap(`block-${first?.id ?? -1}`);
+  expect(screen.queryByText('Topped up twice this year. Lime on top sinks in slowly. Again in spring')).toBeNull();
+  click('Back'); if (first !== undefined) act(() => { Object.assign(first, { topped: 2 }); Object.assign(state.blocks[first.id] ?? {}, { topped: 2 }); game.go('ground'); });
+  expect(screen.getByTestId('job-top')).toBeDisabled();
+  expect(screen.getByTestId('job-top')).toHaveTextContent('In spring');
+  for (let i = 0; i < 9 && state.season === run.season; i += 1) apply(state, state.phase === 'evening' ? { type: 'card', pick: 0 } : state.phase === 'work' ? { type: 'end' } : { type: 'goOn' });
+  expect(state.season % 4).toBe(0);
+  expect(planted.every(({ id }) => { const block = state.blocks[id]; return block !== undefined && fits(state, 'top', block); })).toBe(true);
+});
+
 it('offers no All when every block that can be topped up is at the most, and takes back what was marked by hand', async () => {
   const run = reach((s) => s.phase === 'work' && s.labour >= 3 && s.cash > 2_000 && s.blocks.some((block) => block.tree !== null && !block.limed && block.topped === 0));
   for (const block of run.blocks) block.known.ph = { value: 8.6, at: run.season, added: 0 };
@@ -936,7 +1016,7 @@ it('offers no All when every block that can be topped up is at the most, and tak
   expect(game.held?.blocks).toEqual([]);
 });
 /** A block that the rake brings something out of, as the rules have it. */
-const giving = (run: GameState): number => run.blocks.find((block) => { const twin = structuredClone(run); apply(twin, { type: 'harvest', way: 'rake', block: block.id }); return laden(twin.crop) && twin.phase === 'work'; })?.id ?? -1;
+const giving = (run: GameState): number => run.blocks.find((block) => { const twin = structuredClone(run); apply(twin, { type: 'harvest', way: 'rake', block: block.id }); return laden(twin) && twin.phase === 'work'; })?.id ?? -1;
 it('asks End season afresh once the basket it asked about is sold', async () => {
   const { state } = await at(fresh(), 'Kennel');
   tap('way-rake'); tap('block-6'); tap('setout'); past();
@@ -958,7 +1038,7 @@ it('asks End season afresh after a hunt, so that one tap never sells what it did
 });
 it('shows the companion again once every block has been searched and nothing came home', async () => {
   const run = fresh(), planted = run.blocks.filter((block) => block.tree !== null).map(({ id }) => id);
-  Object.assign(run, { dog: newDog(), hunted: planted, crop: { black: 0, over: 0, unripe: 0, rival: 0, quality: 1, way: 'rake' } satisfies Crop });
+  Object.assign(run, { dog: newDog(), hunted: planted, crop: { black: 0, small: 0, over: 0, unripe: 0, rival: 0, quality: 1, way: 'rake' } satisfies Crop });
   await at(run, 'Kennel');
   expect(screen.getByTestId('train')).toBeVisible();
   expect(screen.getByTestId('play')).toBeVisible();
@@ -966,7 +1046,7 @@ it('shows the companion again once every block has been searched and nothing cam
 });
 it.each([['nothing at all is in it', 0, 0, 'The basket is empty.'], ['all of it is unripe', 0, 0.2, 'No ripe black truffle in the basket.']])('tells of the basket truly where %s', async (_, black, unripe, words) => {
   const run = fresh();
-  Object.assign(run, { crop: { black, over: 0, unripe, rival: 0, quality: 1, way: 'rake' } satisfies Crop, hunted: [run.blocks.find((block) => block.tree !== null)?.id ?? 0], start: null });
+  Object.assign(run, { crop: { black, small: 0, over: 0, unripe, rival: 0, quality: 1, way: 'rake' } satisfies Crop, hunted: [run.blocks.find((block) => block.tree !== null)?.id ?? 0], start: null });
   await at(run, 'Kennel');
   expect(screen.getByTestId('found').textContent).toBe(words);
 });
@@ -1003,7 +1083,7 @@ it('gives the focus to the panel after a sale made with no way chosen', async ()
   act(() => { screen.getByTestId('sell').focus(); }); tap('sell'); wait();
   expect(document.activeElement).toHaveClass('panel');
 });
-it.each([['with a way chosen', 'rake', 'Back'], ['with none', null, 'Take the basket to market']] as const)('keeps the keys out of the farm while the first truffle is shown, and gives them back %s', async (_, way, to) => {
+it.each([['with a way chosen', 'rake', 'Back'], ['with none', null, /^Take the basket to market/]] as const)('keeps the keys out of the farm while the first truffle is shown, and gives them back %s', async (_, way, to) => {
   const { game } = await at(fresh(), 'Kennel');
   act(() => { game.look(way); game.firstEver = true; game.seeFresh(); }); wait();
   expect(['end', 'cash', 'block-6'].map((id) => screen.getByTestId(id).closest('[inert]') !== null)).toEqual([true, true, true]);
@@ -1014,7 +1094,7 @@ it.each([['with a way chosen', 'rake', 'Back'], ['with none', null, 'Take the ba
 });
 it.each([['labour and blocks to search are left', 2, 1, 'work'], ['no labour is left', 0, 1, 'on'], ['every block has been searched', 2, 0, 'on']] as const)('asks End season after a hunt that brought nothing home only where another could be had: %s', async (_, labour, left, then) => {
   const run = fresh(), planted = run.blocks.filter((block) => block.tree !== null).map(({ id }) => id);
-  Object.assign(run, { labour, hunted: planted.slice(left), crop: { black: 0, over: 0, unripe: 0, rival: 0, quality: 1, way: 'rake' } satisfies Crop });
+  Object.assign(run, { labour, hunted: planted.slice(left), crop: { black: 0, small: 0, over: 0, unripe: 0, rival: 0, quality: 1, way: 'rake' } satisfies Crop });
   const { state } = await at(run, 'Kennel'), { season } = state;
   tap('end');
   expect(state.phase === 'work' && state.season === season ? 'work' : 'on').toBe(then);
@@ -1042,14 +1122,14 @@ it.each([['old enough by then', 0, true], ['planted again this winter', 1, false
   click('Ground'); tap(`block-${block.id}`);
   expect(screen.getByTestId('searched').textContent).toBe(`Searched this winter: 0.4 kg.${again ? ' Again next winter.' : ''}`);
 });
-it.each([['biscotti', 'Anything Biscotti found still counts.'], ['mudge', 'Anything Mudge found still counts.'], ['piglet', 'Anything the piglet found still counts.']] as const)('says after a morning with %s who found something, and that it is over', async (who, words) => {
+it.each([['biscotti', 'Anything Biscotti found still counts.'], ['mudge', 'Anything Mudge found still counts.'], ['piglet', 'Anything Piglet found still counts.']] as const)('says after a morning with %s who found something, and that it is over', async (who, words) => {
   const run = Object.assign(fresh(), who === 'biscotti' ? {} : { dog: newDog(who) }), { game } = await at(run, 'Kennel');
   tap(who === 'biscotti' ? 'way-hire' : 'way-mudge'); tap(`block-${giving({ ...run, crop: null })}`); tap('setout');
   await vi.waitFor(() => { expect(game.outing?.ready).toBe(true); });
   const { hunt } = game.outing as Outing, sheet = (truffles: Hunt['truffles'], grades: Hunt['grades']): string | null => { Object.assign(hunt, { over: true, truffles, grades }); act(() => { game.seeFresh(); }); return screen.getByRole('dialog', { name: 'The basket' }).textContent; }, one = hunt.truffles.slice(0, 1);
   expect(one).toHaveLength(1);
   expect(sheet(one, [])).toBe(`The morning is overNone by your own hand. ${words}Weigh it`);
-  expect(sheet([], [])).toBe(`The morning is overNothing this time. The ${CALLED[who].kind} enjoyed it anyway.Home`);
+  expect(sheet([], [])).toBe(`The morning is overNothing this time. The ${sortOf(who)} enjoyed it anyway.Home`);
   expect(sheet(one, ['extra'])).toMatch(/^That was all of it.*Only this block was searched\. It is done for this winter\.Weigh it$/);
 });
 it('says that no black truffle came of a block that gave only the other one, and not that nothing did', async () => {
@@ -1062,4 +1142,62 @@ it('says that no black truffle came of a block that gave only the other one, and
   expect(screen.getByTestId(`block-${id}`)).toHaveTextContent(/searched this winter, no black truffle, done for this winter/);
   click('Ground'); wait(); tap(`block-${id}`);
   expect(screen.getByTestId('searched').textContent).toMatch(/^Searched this winter: no black truffle\. Raked/);
+});
+
+it('takes ten letters of any script for a name, and leaves one alone that is still being put together', async () => {
+  await at(orchard({ cash: 9_000 }), 'Kennel'); tap('rename'); wait(); const field = (): HTMLInputElement => screen.getByTestId('called'), type = (value: string): string => { fireEvent.change(field(), { target: { value } }); return field().value; }, DOG = '\u{1F415}';
+  expect(field()).not.toHaveAttribute('maxlength'); expect(type(DOG.repeat(10))).toBe(DOG.repeat(10)); expect(type(DOG.repeat(11))).toBe(DOG.repeat(10));
+  // As a browser has it: the caret stands after what was typed or pasted.
+  const put = (value: string, caret: number): readonly [string, number | null] => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field(), value); field().setSelectionRange(caret, caret); fireEvent.input(field()); return [field().value, field().selectionStart]; };
+  expect(type('Wilhelmina')).toBe('Wilhelmina'); expect(put('Wilhhelmina', 5)).toEqual(['Wilhelmina', 4]); expect(put('WilXYZhelmina', 6)).toEqual(['Wilhelmina', 3]);
+  expect(put('Bartholomew the dog', 19)).toEqual(['Bartholome', 10]); expect(type('Wilma')).toBe('Wilma'); expect(put('WiXXXXXXXXXXlma', 12)).toEqual(['WiXXXXXlma', 7]); expect(put('Bartholomew the china', 21)).toEqual(['Bartholome', 10]);
+  // What nobody sees takes no room from what can be seen.
+  expect(put('\u200BWil\u200B\u200Bhelmina', 13)[0]).toMatch(/Wil.*helmina$/); tap('named'); wait(); expect(screen.getByTestId('puppy')).toHaveTextContent('Wilhelmina'); tap('rename'); wait(); expect(put(`${'\u200B'.repeat(12)}Bartholomew`, 23)).toEqual(['Bartholome', 10]); expect(type('Wil')).toBe('Wil');
+  // The caret may stand inside a picture that is put together from several. That stays whole, or goes whole.
+  const FLIER = '\u{1F469}\u200D\u{1F680}'; expect(put(`${FLIER}abcdefgh`, 2)).toEqual(['abcdefgh', 0]); expect(put(`ab${FLIER}cdefghij`, 7)).toEqual(['abcdefghij', 2]); expect(put(`Wilhelmin${FLIER}`, 14)).toEqual(['Wilhelmin', 9]); expect(put(`a\u200Bb${FLIER}cdefghijk`, 5)).toEqual(['acdefghijk', 1]); expect(type('Wil')).toBe('Wil');
+  type('한나한나한나한나한'); fireEvent.compositionStart(field()); fireEvent.input(field(), { target: { value: '한나한나한나한나한ㄴㅏㅁ' }, isComposing: true }); expect(field().value).toBe('한나한나한나한나한ㄴㅏㅁ');
+  fireEvent.input(field(), { target: { value: '한나한나한나한나한남' }, isComposing: true }); fireEvent.compositionEnd(field()); expect(field().value).toBe('한나한나한나한나한남');
+  fireEvent.compositionStart(field()); fireEvent.input(field(), { target: { value: '한나한나한나한나한남가' }, isComposing: true }); fireEvent.compositionEnd(field()); expect(field().value).toBe('한나한나한나한나한남');
+});
+it('cuts a name between its signs, wherever the caret stands, and leaves nothing for the save to take out', async () => {
+  const run = orchard({ cash: 9_000 }); await at(run, 'Kennel'); tap('rename'); wait(); const field = (): HTMLInputElement => screen.getByTestId('called');
+  const put = (value: string, caret: number): readonly [string, number] => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field(), ''); fireEvent.input(field()); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field(), value); field().setSelectionRange(caret, caret); fireEvent.input(field()); return [field().value, field().selectionStart ?? -1]; };
+  const CLEF = '\u{1D11E}', UNSEEN = '\u{1D173}', FLAG = '\u{1F1F3}\u{1F1FF}', KEY = '1\uFE0F\u20E3', HAND = '\u{1F44B}\u{1F3FD}', FLIER = '\u{1F469}\u200D\u{1F680}', COMBINED = 'e\u0301';
+  // The first half of what nobody sees here is the first half of the clef too.
+  expect(put(`AX${UNSEEN}${CLEF}BCDEFGHI`, 4)).toEqual([`A${CLEF}BCDEFGHI`, 1]);
+  expect(put(`Wilhelmin${FLAG}`, 13)).toEqual(['Wilhelmin', 9]); expect(put(`Wilhelmi${FLAG}`, 12)).toEqual([`Wilhelmi${FLAG}`, 12]); expect(put(`${FLAG}Wilhelmin`, 2)).toEqual(['Wilhelmin', 0]);
+  // Whatever is left are signs that were there, in their order, and as many as fit.
+  const SIGNS = ['A', UNSEEN, CLEF, FLAG, '\u200B', KEY, HAND, FLIER, COMBINED, 'b', FLAG, UNSEEN, CLEF, 'c'];
+  for (let from = 0; from < SIGNS.length; from += 1) {
+    const signs = [...SIGNS.slice(from), ...SIGNS.slice(0, from)], text = signs.join(''), seen = signs.filter((one) => one !== UNSEEN && one !== '\u200B');
+    for (let caret = 0; caret <= text.length; caret += 1) {
+      const [name, at] = put(text, caret), says = `${String(from)} ${String(caret)}`; let rest = name;
+      for (const one of seen) if (rest.startsWith(one)) rest = rest.slice(one.length);
+      expect(rest, says).toBe(''); expect(Array.from(name).length, says).toBeLessThanOrEqual(NAME_MOST); expect(nameFor('mudge', name), says).toBe(name); expect(at >= 0 && at <= name.length && Array.from(name.slice(0, at)).join('') === name.slice(0, at), says).toBe(true);
+    }
+  }
+  // A browser that knows nothing of signs still halves no letter.
+  vi.stubGlobal('Intl', { ...Intl, Segmenter: undefined }); try { expect(put(`AX${UNSEEN}${CLEF}BCDEFGHI`, 4)).toEqual([`A${CLEF}BCDEFGHI`, 1]); } finally { vi.unstubAllGlobals(); }
+});
+it('says of a wish that it is done, and what that hangs on', async () => {
+  const run = reach((s) => s.phase === 'work' && s.season === 5); run.wild.visit = null; run.wishes = { open: [{ id: 'soil', since: 4, count: 0 }, { id: 'both', since: 4, count: 0 }], done: [], gone: [], half: false }; const trees = run.blocks.filter(({ tree }) => tree !== null); if (trees[0] === undefined || trees.length < 2) expect.fail('two trees'); trees.forEach((block, i) => { block.tree = i === 0 ? 'oak' : 'hazel'; }); for (const block of run.blocks.slice(0, 3)) block.known.ph = { value: 7.5, at: 5, added: 0 };
+  await at(run);
+  tap('wishes'); wait(); expect(screen.getByTestId('wish-soil')).toHaveTextContent('Done. The thanks come as the season ends.'); expect(screen.getByTestId('wish-both')).toHaveTextContent('Done, as long as those trees stay. The thanks come as the season ends.');
+});
+it('brings a companion home with one tap by the name to start with, or by another, which the Kennel can change', async () => {
+  const { game, state } = await at(orchard({ cash: 9_000 }), 'Kennel');
+  tap('who-beagle'); expect(screen.getByTestId('puppy')).toHaveTextContent('Bring Waffles home$2,500');
+  tap('rename'); wait(); const field = (): HTMLInputElement => screen.getByTestId('called'); expect([screen.getByRole('heading', { level: 2 }).textContent, field().value]).toEqual(['A name', 'Waffles']);
+  fireEvent.change(field(), { target: { value: '  Biscuit   Thief ' } }); tap('named'); wait();
+  expect(game.beside).toBeNull(); expect(screen.getByTestId('puppy')).toHaveTextContent('Bring Biscuit Th home$2,500'); tap('who-piglet'); expect(screen.getByTestId('puppy')).toHaveTextContent('Bring Piglet home');
+  tap('who-beagle'); wait(); tap('puppy'); wait(); expect([state.dog?.name, state.dog?.called]).toEqual(['beagle', 'Biscuit Th']);
+  const { cash, labour } = state; tap('rename'); wait(); fireEvent.change(field(), { target: { value: 'Nobody' } }); tap('unnamed'); wait(); expect(state.dog?.called).toBe('Biscuit Th');
+  tap('rename'); wait(); fireEvent.change(field(), { target: { value: ' ' } }); fireEvent.submit(field()); wait(); expect([state.dog?.called, state.cash, state.labour]).toEqual(['Waffles', cash, labour]);
+});
+
+it('hears of its own save from other windows, by the name that the store keeps it under, and of no other', async () => {
+  const kept = store({ note: 'old' }), game = new Game(kept, 'another'); render(<App game={game} />); await screen.findByTestId('start');
+  kept.text = JSON.stringify({ ...kept.profile(), note: 'later' });
+  act(() => { window.dispatchEvent(new StorageEvent('storage', { key: KEY })); }); expect(game.profile.note).toBe('old');
+  act(() => { window.dispatchEvent(new StorageEvent('storage', { key: 'another' })); }); expect(game.profile.note).toBe('later');
 });

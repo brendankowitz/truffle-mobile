@@ -42,7 +42,8 @@ function comesTo(from: GameState, found: number | null, grade: Grade = 'first', 
   return { kg: black, worth: black * quality };
 }
 it('is worth more when it is left to the dog early, and less later on, so no word of it speaks of a loss', () => {
-  const state = reach((s) => s.phase === 'hunt' && s.luck === 1 && s.season > 28), left = comesTo(state, null), more = (grade: Grade): number[] => [0, 1, 2, 3, 4, 5].filter((found) => comesTo(state, found, grade).worth > left.worth);
+  // A basket is weighed to ten grams, so a small one would hide the difference, and so would a dog that misses next to nothing either way.
+  const state = reach((s) => s.phase === 'hunt' && s.luck === 1 && s.season > 28 && comesTo(s, null).kg > 0.4 && comesTo(s, 5).kg > comesTo(s, null).kg * 1.16), left = comesTo(state, null), more = (grade: Grade): number[] => [0, 1, 2, 3, 4, 5].filter((found) => comesTo(state, found, grade).worth > left.worth);
   // From how many of five on it pays to have gone on: the finest from the first, good ones from the third, torn ones never.
   expect({ extra: more('extra'), first: more('first'), second: more('second'), pieces: more('pieces') }).toEqual({ extra: [1, 2, 3, 4, 5], first: [3, 4, 5], second: [5], pieces: [] });
   // By weight the dog finds less than a good morning, and more than one that is broken off.
@@ -65,7 +66,7 @@ it.each([['skip', "Leave it to Biscotti?Biscotti's basket counts, not yours", nu
   expect(state.phase).not.toBe('hunt');
   expect(does.mock.calls[0]?.[0]).toMatchObject({ type: 'hunted', result });
 });
-it.each([['mudge', "Leave it to Mudge?Mudge's basket counts, not yours"], ['dachshund', "Leave it to the dachshund?The dachshund's basket counts, not yours"], ['piglet', "Leave it to the piglet?The piglet's basket counts, not yours"]] as const)('asks by the name of whoever is out: %s', async (who, says) => {
+it.each([['mudge', "Leave it to Mudge?Mudge's basket counts, not yours"], ['dachshund', "Leave it to Waldi?Waldi's basket counts, not yours"], ['piglet', "Leave it to Piglet?Piglet's basket counts, not yours"]] as const)('asks by the name of whoever is out: %s', async (who, says) => {
   const run = reach((s) => s.phase === 'hunt' && s.crop?.way === 'hire'), game = new Game(store({ run: { ...run, dog: { ...newDog(who), schooling: 4 }, crop: run.crop && { ...run.crop, way: 'mudge' } } }));
   render(<App game={game} />);
   await screen.findByTestId('continue');
@@ -177,6 +178,6 @@ it.each(['skip', 'home', 'done'])('has no truffle to lift in a block with nothin
     expect(screen.getByRole('dialog', { name: 'The basket' })).toHaveTextContent(/^The morning is over/);
     tap(id);
   } else { tap(id); wait(); tap(id); }
-  expect(game.state).toMatchObject({ phase: 'work', crop: { black: 0, over: 0, unripe: 0, rival: 0 } });
+  expect(game.state).toMatchObject({ phase: 'work', crop: { black: 0, small: 0, over: 0, unripe: 0, rival: 0 } });
   expect(game.state?.blocks[start]?.last?.kg).toBe(0);
 });

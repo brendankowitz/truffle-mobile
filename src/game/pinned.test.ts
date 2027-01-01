@@ -1,11 +1,12 @@
 /**
- * What the rules make of Mudge and of a hired dog. The figures were taken again when the harvest came to go block by block, with shorter mornings.
+ * What the rules make of Mudge and of a hired dog. The figures were taken again when the harvest came to go block by block, with shorter mornings, and three of them when cabbage day stopped coming straight after the pigs.
  * The player here is its own, so that nothing done to the other scripted players can move it. A number changed on purpose means new figures: a failure shows them.
  */
+import { WISH_IDS } from './content';
 import { expect, it } from 'vitest';
 import { findRate, NATURE } from './dog';
 import { FIELD, GENTLE, newHunt, praise, pull, resultOf, stepHunt } from './hunt';
-import { newGame } from './newGame';
+import { quietGame as newGame } from './quiet.testkit';
 import { createRng } from './rng';
 import type { GameState } from './state';
 import { apply } from './step';
@@ -21,6 +22,8 @@ function digest(numbers: readonly number[]): number {
 /** Plays a whole run, and tells of its end and of every step on the way. Mudge is bought, comes by the roadside card, or came along from an orchard before. */
 function run(seed: number, way: 'mudge' | 'hire', from: 'bought' | 'card' | 'carried'): number[] {
   const state: GameState = newGame(seed, { cash: 0, reputation: 0, mudge: from === 'carried' }), dice = createRng(seed), seen: number[] = [];
+  // They have a test of their own, and nobody here grants one on purpose.
+  state.wishes = { open: [], done: [...WISH_IDS], gone: [], half: false };
   for (let guard = 0; state.phase !== 'over' && guard < 2_000; guard += 1) {
     const { phase, season } = state;
     if (phase === 'event') apply(state, state.event?.step === 'ask' ? { type: 'answer', choice: 2 } : state.event?.step === 'told' ? { type: 'guess', label: 'true' } : { type: 'goOn' });
@@ -67,19 +70,19 @@ it('has the same nature for Mudge as ever', () => {
 // The last season, the dice, the bank, the best harvest, and a digest of every step.
 it('goes the same way as ever for a run with Mudge or a hired dog', () => {
   expect(RUNS.map(([from, way, seed]) => `${from} ${way} ${seed}: ${run(seed, way, from).join(' ')}`)).toEqual([
-    'bought mudge 1: 43 324063724 1499 6.87 3381280293',
+    'bought mudge 1: 43 891958197 4038 6.8 3255559865',
     'bought mudge 2: 43 3085986552 6659 7.91 924499713',
     'bought mudge 3: 43 101854174 9105 6.67 1094091737',
     'bought hire 2: 43 3717822222 391 5.13 2081127561',
     'bought hire 3: 43 541866253 1899 3.88 823172187',
     'bought hire 5: 43 447539097 14051 6.51 350889346',
-    'card mudge 1: 43 2787465207 5207 6.97 1755645708',
+    'card mudge 1: 43 1523793867 2292 6.4 3099335307',
     'card mudge 2: 43 2014138803 10713 8.58 734233590',
     'card mudge 3: 43 3764985800 5550 6.02 764313734',
     'card hire 2: 43 2014138803 5481 7.23 373963507',
     'card hire 3: 43 3764985800 1158 5.11 2392004744',
     'card hire 5: 43 2343046107 -4469 2.69 2083752423',
-    'carried mudge 1: 43 764075803 4931 7.59 1756190971',
+    'carried mudge 1: 43 2027747143 1541 7.72 1300124087',
     'carried mudge 2: 43 3085986552 7007 8.14 2636793728',
     'carried mudge 3: 43 1805537593 2983 5.6 819393793',
     'carried hire 2: 43 1254420739 1231 5.69 2626673355',

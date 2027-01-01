@@ -1,22 +1,28 @@
 /** Every sheet that wants an answer, and what the answer does. */
 import '@testing-library/jest-dom/vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { newDog } from '@game/cards';
 import type { Hunt } from '@game/hunt';
-import { COMPANIONS } from '@game/content';
+import { COMPANION_NAMES, COMPANIONS, STORY_IDS } from '@game/content';
+import { begin, LABELS } from '@game/events';
 import { newGame } from '@game/newGame';
 import { saleOf } from '@game/money';
 import type { Cause } from '@game/replay';
 import type { Block, Crop, GameState, Note } from '@game/state';
+import { workedOn } from '@game/stars';
 import { apply, type Command } from '@game/step';
+import { openRun } from '@progress/profile';
 import { CARD_WORDS, cardWordsFor } from '../../story/cards';
-import { CALLED } from '../../story/companions';
 import type { CardId } from '@game/cards';
-import { CAUSES, ENDINGS, SKY_WORDS, TALES } from '../../story/endings';
+import { CAUSES, SKY_WORDS, TALES, THIN_FROM_THE_FIRST } from '../../story/endings';
+import { PLACE_WORDS } from '../../story/places';
 import { EVENT_WORDS, LABEL_WORDS } from '../../story/events';
+import { EVENTS as SOUTH } from '../../story/manjimup';
+import { NAMED } from '../../story/stories';
+import { nameOf } from '@render/layout';
 import { App } from '../App';
-import { reach, StageStub, store, stubMedia, type Kept } from '../drive.testkit';
+import { reach, StageStub, store, stubMedia, type Kept, type Laid } from '../drive.testkit';
 import { Game, type Outing } from '../Game';
 import { kilos } from '../words';
 import { Sheets } from './Sheets';
@@ -32,8 +38,8 @@ const wait = (): void => { clock += 500; };
 /** A winter's day with something in the basket. */
 const laden = (s: GameState): boolean => s.phase === 'work' && s.crop !== null;
 const heading = (): string => screen.getByRole('heading', { level: 2 }).textContent;
-async function at(run: GameState): Promise<{ game: Game; state: GameState; kept: Kept }> {
-  const kept = store({ run }), game = new Game(kept);
+async function at(run: GameState, more: Laid = {}): Promise<{ game: Game; state: GameState; kept: Kept }> {
+  const kept = store({ run, ...more }), game = new Game(kept);
   render(<App game={game} />);
   fireEvent.click(await screen.findByTestId('continue')); wait();
   return { game, state: game.state as GameState, kept };
@@ -88,6 +94,17 @@ it.each(['pigs', 'wrong', 'cabbage'] as const)('tells of %s, hears the answer, a
   expect(Object.values(LABEL_WORDS)).toContain(screen.getByRole('heading', { level: 3 }).textContent);
   tap('goon');
   expect(state.event).toBeNull();
+});
+it.each(STORY_IDS)('tells of %s, with every answer, what came of it and what was true, and promises no word of it', async (id) => {
+  const { choices, title, outcomes, truth } = EVENT_WORDS[id], run = reach((s) => s.phase === 'work' && s.season === 20, undefined, id in SOUTH ? 'manjimup' : undefined); run.event = null; begin(run, id); run.cash = 5_000; run.labour = 4;
+  const { state } = await at(run), { reputation } = state; expect(heading()).toBe(title); expect(screen.getAllByTestId(/^choice-/)).toHaveLength(choices.length);
+  const label = LABELS[id]; tap('choice-0'); wait(); const before = state.reputation, block = state.later.find((one) => one.id === id)?.block ?? null; expect(before).toBeGreaterThanOrEqual(reputation);
+  expect(document.querySelector('.came')).toHaveTextContent(`${outcomes[state.event?.outcome ?? ''] ?? 'none'}${block === null ? '' : ` ${NAMED[id] ?? 'none'} ${nameOf(block)}.`}`);
+  tap(`guess-${label}`); wait(); const said = screen.getByRole('dialog'); expect(said).toHaveTextContent(truth); expect(said).toHaveTextContent('You had it right.'); expect(said).not.toHaveTextContent('Word gets round'); expect(state.reputation).toBe(before);
+  expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent(LABEL_WORDS[label]); tap('goon'); expect(state.event).toBeNull();
+});
+it('tells in the evening what comes back', async () => {
+  const run = reach((s) => s.phase === 'evening'); run.tale = ['friends', 'page']; await at(run); expect(screen.getByText(TALES['friends'] ?? '')).toBeVisible(); expect(screen.getByText(TALES['page'] ?? '')).toBeVisible();
 });
 it('greys out an answer that cannot be paid for', async () => {
   const run = reach((s) => s.phase === 'event' && s.event?.id === 'pigs' && s.event.step === 'ask');
@@ -161,11 +178,11 @@ const SCALES: readonly (readonly [string, Partial<Crop>, string, string])[] = [
   ['nothing at all', {}, '0 kg', 'There is next to nothing on the scales. A kilo'],
   ['only the wrong truffle', { rival: 0.2 }, '0 kg', 'None of it is black truffle, and only that counts. A kilo'],
   ['a few grams', { black: 0.01 }, 'Under 50 g', 'It is not much. It is not nothing, either. A kilo'],
-  ['a few grams more', { black: 0.03, over: 0.01, rival: 0.2 }, 'Under 50 g', 'It is not much. It is not nothing, either. A kilo'],
+  ['a few grams more', { black: 0.03, small: 0, over: 0.01, rival: 0.2 }, 'Under 50 g', 'It is not much. It is not nothing, either. A kilo'],
   ['enough to weigh', { black: 0.05 }, '0.1 kg', 'It is not much. It is not nothing, either. A kilo'],
 ];
 it.each(SCALES)('says only what is true of %s', async (_, lies, title, line) => {
-  const run = reach((s) => laden(s) && s.season > 26), crop: Crop = { black: 0, over: 0, unripe: 0, rival: 0, quality: 1, way: 'hire', ...lies };
+  const run = reach((s) => laden(s) && s.season > 26), crop: Crop = { black: 0, small: 0, over: 0, unripe: 0, rival: 0, quality: 1, way: 'hire', ...lies };
   Object.assign(run, { signed: 0, crop }); Object.assign(run.years.at(-1) ?? {}, { kg: crop.black + crop.over });
   await weigh(run);
   const sheet = screen.getByRole('dialog', { name: 'Market' });
@@ -186,7 +203,7 @@ it('goes by the black truffle when it says that a winter was not much', async ()
 });
 it('does not call it a winter that reaches the goal when it only does with the wrong truffle', async () => {
   const run = reach((s) => laden(s) && s.season > 26);
-  Object.assign(run, { bestKg: 19, crop: { ...run.crop, black: 21, over: 0, rival: 0 } });
+  Object.assign(run, { bestKg: 19, crop: { ...run.crop, black: 21, small: 0, over: 0, rival: 0 } });
   Object.assign(run.years.at(-1) ?? {}, { kg: 19 });
   await weigh(run);
   const sheet = screen.getByRole('dialog', { name: 'Market' });
@@ -215,16 +232,20 @@ it('adds the money rows up to what the sale books', async () => {
 });
 it('leaves out the freight row when there is no crop to weigh', async () => {
   const run = reach((s) => laden(s) && s.season > 26);
-  Object.assign(run, { signed: 0, crop: { ...run.crop, black: 0, over: 0, unripe: 0, rival: 0 } });
+  Object.assign(run, { signed: 0, crop: { ...run.crop, black: 0, small: 0, over: 0, unripe: 0, rival: 0 } });
   await weigh(run);
   expect(screen.getByRole('dialog', { name: 'Market' }).querySelector('tr')).not.toBeNull();
   expect(screen.queryByRole('rowheader', { name: 'Washing, grading, freight' })).toBeNull();
+});
+it.each([['storm', 500, 5, '$500 to mend.'], ['storm', 250, 12, '$250 to mend. Without the shelter trees it would be twice as much.'], ['bigStorm', 5_000, 5, '$5,000 to mend.'], ['bigStorm', 2_500, 12, '$2,500 to mend. Without the shelter trees it would be twice as much.']] as const)('names what a %s really cost: $%d', async (tale, cost, season, says) => {
+  const run = reach((s) => s.phase === 'evening' && s.season === season); run.tale = [tale]; run.news = [{ what: 'Storm repairs', amount: -cost }]; Object.assign(run.farm, { places: [{ what: 'shelter', since: 4 }, null] });
+  await at(run); const line = screen.getByText(TALES[tale] ?? '', { exact: false }).textContent; expect(line.endsWith(`. ${says}`)).toBe(true); expect(line.match(/\$/g)).toHaveLength(1);
 });
 it('sums up the evening and deals the cards', async () => {
   const { game, state } = await at(reach((s) => s.phase === 'evening' && s.tale.length > 0 && s.cards.length === 2)), sent = vi.spyOn(game, 'do');
   const { season, sky, tale, cards } = structuredClone(state);
   expect(heading()).toBe(SKY_WORDS[(['spring', 'summer', 'autumn', 'winter'] as const)[season % 4] ?? 'spring'][sky]);
-  for (const id of tale) expect(screen.getByText(TALES[id] ?? 'no such tale')).toBeInTheDocument();
+  for (const id of tale) expect(screen.getByText(TALES[id] ?? 'no such tale', { exact: false })).toBeInTheDocument();
   cards.forEach((id, pick) => { expect(screen.getByTestId(`card-${pick}`)).toHaveTextContent(CARD_WORDS[id as CardId].title); });
   tap('card-1');
   expect(sent).toHaveBeenCalledExactlyOnceWith({ type: 'card', pick: 1 });
@@ -243,13 +264,14 @@ it('takes a lifeline only when asked twice', async () => {
   tap('way-caravan');
   expect([state.lifeline, state.owed, state.phase === 'lifeline']).toEqual(['caravan', 9000, false]);
 });
-it.each([['before there ever was a truffle', null, 'gate-old'], ['from the first truffle on', 30, 'gate-new']] as const)('shows the gate at an ending as the land does, %s', async (_, firstTruffle, gate) => {
-  await at(Object.assign(ended({}), { firstTruffle } satisfies Partial<GameState>));
+const ELSEWHERE = { feats: { gisborne: { bestKg: 21, wins: 1 } }, bestKg: 21, painted: true };
+it.each([['before there ever was a truffle', null, {}, 'gate-old'], ['from the first truffle on', 30, {}, 'gate-new'], ['also when it was found at another place', null, ELSEWHERE, 'gate-new']] as const)('shows the gate at an ending as the land does, %s', async (_, firstTruffle, more, gate) => {
+  await at(Object.assign(ended({}), { firstTruffle } satisfies Partial<GameState>), more);
   expect(screen.getByRole('dialog').querySelector('img.gate')?.getAttribute('src')).toContain(gate);
 });
 it('lets the winner stay', async () => {
   const { state } = await at(reach((s) => s.phase === 'won'));
-  expect(heading()).toBe(ENDINGS.won.title);
+  expect(heading()).toBe(PLACE_WORDS.gisborne.endings.won.title);
   tap('stay');
   expect(state.phase).toBe('work');
 });
@@ -262,10 +284,10 @@ it.each(COMPANIONS)('lets the %s out of the box by the road for its price, and t
   expect(heading()).toBe('A box by the road');
   expect(screen.getByRole('radio', { checked: true })).toHaveFocus();
   tap(`who-${who}`);
-  expect(screen.getByTestId('puppy')).toHaveTextContent(`Bring ${CALLED[who].the} home$800`);
+  expect(screen.getByTestId('puppy')).toHaveTextContent(`Bring ${COMPANION_NAMES[who]} home$800`);
   expect([state, kept.writes]).toEqual([before, writes]);
   tap('puppy');
-  expect([state.dog?.name, state.cash, state.season, kept.profile().run?.dog?.name]).toEqual([who, before.cash - 800, before.season + 1, who]);
+  expect([state.dog?.name, state.cash, state.season, openRun(kept.profile())?.dog?.name]).toEqual([who, before.cash - 800, before.season + 1, who]);
   expect(said).toHaveBeenLastCalledWith(who === 'piglet' ? 'oink' : 'bark');
 });
 it('goes back from the box to the two cards, with the keys on it again', async () => {
@@ -287,12 +309,12 @@ it('takes a second tap on the box, and one on its way back, for a slip', async (
 });
 it.each(COMPANIONS)('deals the cards of the Kennel by the name of the %s', async (who) => {
   await at(Object.assign(roadside(), { cards: ['rest', 'oldDog'], dog: newDog(who) }));
-  for (const [pick, id] of (['rest', 'oldDog'] as const).entries()) { const { title, line, does } = cardWordsFor(id, who); expect(screen.getByTestId(`card-${pick}`)).toHaveTextContent(`${title}${line}${does}`); }
+  for (const [pick, id] of (['rest', 'oldDog'] as const).entries()) { const { title, line, does } = cardWordsFor(id, COMPANION_NAMES[who]); expect(screen.getByTestId(`card-${pick}`)).toHaveTextContent(`${title}${line}${does}`); }
 });
 const lastEvening = (change: Partial<GameState>): GameState => Object.assign(reach((s) => s.phase === 'evening' && s.season % 4 === 3 && s.season > 26), { won: false }, change);
 const ENDS: readonly (readonly ['won' | 'short' | 'fallow', () => GameState, string])[] = [
   ['won', () => reach((s) => s.phase === 'won'), 'finish'],
-  ['short', () => reach((s) => s.phase === 'evening' && s.season === 43 && !s.won), 'card-0'],
+  ['short', () => reach((s) => s.phase === 'evening' && s.season === 43 && !s.won && s.lifeline === null), 'card-0'],
   ['fallow', () => lastEvening({ cash: -90_000, strikes: 1, lifeline: 'coop' }), 'card-0'],
 ];
 it.each(ENDS)('ends the run %s, tells what the ground knew, and keeps the notebook line', async (ending, run, last) => {
@@ -300,13 +322,13 @@ it.each(ENDS)('ends the run %s, tells what the ground knew, and keeps the notebo
   tap(last); wait();
   expect(state.ending).toBe(ending);
   expect(kept.profile().wins).toBe(ending === 'won' ? 1 : 0);
-  expect(heading()).toBe(ENDINGS[ending].title);
-  expect(screen.getByRole('dialog')).toHaveTextContent(ENDINGS[ending].told);
+  expect(heading()).toBe(PLACE_WORDS.gisborne.endings[ending].title);
+  expect(screen.getByRole('dialog')).toHaveTextContent(PLACE_WORDS.gisborne.endings[ending].told);
   tap('ground'); wait();
   expect(heading()).toBe('What the ground knew');
   fireEvent.change(screen.getByRole('textbox'), { target: { value: `after ${ending}` } });
   tap('leave');
-  expect([game.screen, kept.profile().note, kept.profile().run]).toEqual(['title', `after ${ending}`, null]);
+  expect([game.screen, kept.profile().note, openRun(kept.profile())]).toEqual(['title', `after ${ending}`, null]);
 });
 
 /** One planted block in good order that has given a little, eleven years in the books, and then the one thing wrong with it. */
@@ -328,6 +350,9 @@ it.each(WHY)('says why the worst block was %s', (cause, state) => {
   expect(sheet).toHaveTextContent(CAUSES[cause].was);
   expect(sheet).toHaveTextContent(CAUSES[cause].could);
 });
+it('sends nobody to the price of trees that were there before', () => {
+  expect(replay(Object.assign(ended({ roots: 10, stock: null, planted: -50 }), { place: 'plenty' }))).toHaveTextContent(CAUSES.thin.was); expect(screen.getByRole('dialog')).toHaveTextContent(THIN_FROM_THE_FIRST); expect(screen.getByRole('dialog')).not.toHaveTextContent('price');
+});
 it.each([
   ['the poorest block, with what was found there', () => ended({ given: 3.2 }), 'Block A1 was the poorest: in an ordinary year, no other planted block would bear less. Over the years, 3.2 kg was found there.'],
   ['the poorest block, where nothing was found', () => { const state = ended({ given: 0, roots: 10 }); state.blocks[1] = { ...(state.blocks[0] as Block), id: 1, roots: 80, given: 1 }; return state; }, 'Block A1 was the poorest: in an ordinary year, no other planted block would bear less. Nothing was ever found there.'],
@@ -340,7 +365,7 @@ it.each(['never planted', 'cleared'])('has nothing to say where nothing grows an
   expect(replay(Object.assign(state, { phase: 'over', ending: 'fallow' }))).toHaveTextContent('Nothing is growing here now, so the ground has nothing to say.');
 });
 it('puts every kind of note into words', () => {
-  const kinds: readonly Note['kind'][] = ['planted', 'sour', 'dry', 'rival', 'thin', 'raked', 'pigs', 'brule', 'mating', 'limed'];
+  const kinds: readonly Note['kind'][] = ['planted', 'sour', 'dry', 'rival', 'thin', 'raked', 'pigs', 'brule', 'mating', 'limed', 'rescued'];
   replay(ended({ notes: kinds.map((kind) => note(kind, 40)) }));
   const lines = screen.getAllByRole('listitem').map((line) => line.textContent);
   expect(lines).toHaveLength(kinds.length);
@@ -359,6 +384,27 @@ it('shows what was borrowed and paid back under the year, so that the year adds 
   expect(within(screen.getByRole('dialog')).getAllByRole('row').slice(1).map((row) => row.textContent.replace(/^\d\$100.*/, 'year'))).toEqual(['year', 'year', 'Borrowed $5,000', 'year', 'Repaid $1,000', 'year', 'Borrowed $5,000, repaid $1,000']);
 });
 
+describe('the three stars', () => {
+  const lines = (): (string | null)[] => within(screen.getByTestId('stars')).getAllByRole('listitem').map((line) => line.textContent), run = (place: 'gisborne' | 'plenty', more: Partial<GameState> = {}): GameState => ({ ...newGame(5, undefined, place), years: Array.from({ length: (more.season ?? 0) / 4 + 1 }, (_, n) => ({ year: n, kg: 0, income: 0, costs: 0, borrowed: 0, repaid: 0, cash: 0 })), ...more });
+  it('are in the ledger with what each is for and how the run stands', async () => {
+    await at(run('gisborne', { season: 12, bestKg: 49.7 })); tap('cash');
+    expect(lines()).toEqual(['Early Won by the end of year 8It is year 3', 'Full 50 kg of black truffle in one winterBest winter so far 49.7 kg', 'Small Won with no more than 10 blocks planted by then0 of 10 blocks so far']);
+  });
+  it('say at the Bay which work counts, and count it', async () => {
+    const state = run('plenty', { labour: 6 }); apply(state, { type: 'job', job: 'tend', blocks: [0, 1] }); expect(workedOn(state)).toBe(2); await at(state); tap('cash');
+    expect(lines()).toEqual(['Early Won by the end of year 7It is the first year', 'Full 35 kg of black truffle in one winterNo truffle yet', 'Small Won with no more than 5 blocks limed, weeded, given spores or cleared by then2 of 5 blocks so far']);
+  });
+  it('say so when a run can no longer win one', async () => {
+    await at(run('gisborne', { season: 36, blocks: newGame(5).blocks.map((block) => ({ ...block, tree: 'hazel', stock: 'certified', planted: 0 })) })); tap('cash');
+    expect(lines().map((line) => line?.endsWith('Not in this run any more'))).toEqual([true, false, true]);
+  });
+  it('stand on the end card of an orchard that has been won, those that are kept and those still open, and on no other', async () => {
+    const { game } = await at(reach((s) => s.phase === 'won', 2000)); tap('finish'); wait(); const mine = game.profile.stars.gisborne ?? [];
+    expect(lines().map((line) => /(Won, and kept|Still open)$/.exec(line ?? '')?.[1])).toEqual(['early', 'full', 'small'].map((star) => (mine.includes(star as never) ? 'Won, and kept' : 'Still open')));
+  });
+  it('are no word on the end card of an orchard that was never won', async () => { await at(reach((s) => s.phase === 'over' && !s.won, 2000)); expect(screen.getByTestId('ground')).toBeInTheDocument(); expect(screen.queryByTestId('stars')).toBeNull(); });
+});
+
 const button = (name: string | RegExp): void => { fireEvent.click(screen.getByRole('button', { name })); };
 const lost = (is: boolean): void => { const tell = StageStub.last.onGraphics.mock.calls[0]?.[0] as (lost: boolean) => void; act(() => { tell(is); }); };
 const fresh = async (): Promise<void> => { render(<App game={new Game(store())} />); await screen.findByTestId('start'); };
@@ -370,7 +416,7 @@ const CLOSES: readonly (readonly [string, () => Promise<unknown>, () => void])[]
   ['the evening, for the box by the road', () => at(roadside()), () => { tap('card-1'); }],
   ['the box by the road', async () => { await at(roadside()); tap('card-1'); }, () => { tap('puppy'); }],
   ['the box by the road, left as it is', async () => { await at(roadside()); tap('card-1'); }, () => { tap('cards'); }],
-  ['an event that asks', () => at(reach((s) => s.phase === 'event' && s.event?.step === 'ask')), () => { tap('choice-2'); }],
+  ['an event that asks', () => at(reach((s) => s.event?.id === 'pigs' && s.event.step === 'ask')), () => { tap('choice-2'); }],
   ['an event that has been told', () => at(reach((s) => s.phase === 'event' && s.event?.step === 'told')), () => { tap('guess-true'); }],
   ['an event that is over', () => at(reach((s) => s.phase === 'event' && s.event?.step === 'guessed')), () => { tap('goon'); }],
   ['the market', () => weigh(reach(laden)), () => { tap('sell'); }],
@@ -406,8 +452,13 @@ it.each(CLOSES)('takes no second tap when it closes: %s', async (_, open, close)
 });
 it('names the rows that the title does not count', async () => {
   const run = reach((s) => laden(s) && s.season > 26);
-  Object.assign(run, { signed: 0, crop: { black: 0.4, over: 0, unripe: 0.2, rival: 0.2, quality: 1, way: 'hire' } satisfies Crop });
+  Object.assign(run, { signed: 0, crop: { black: 0.4, small: 0, over: 0, unripe: 0.2, rival: 0.2, quality: 1, way: 'hire' } satisfies Crop });
   await weigh(run);
   const sheet = screen.getByRole('dialog', { name: 'Market' });
   for (const name of ['Unripe, not counted above', 'The wrong truffle, not counted above']) expect(within(sheet).getByRole('rowheader', { name })).toBeInTheDocument();
+});
+
+it('lets the one in the box by the road have another name, and goes back to the same one', async () => {
+  const { state } = await at(roadside()); tap('card-1'); wait(); tap('who-cavalier'); tap('rename'); wait(); fireEvent.change(screen.getByTestId('called'), { target: { value: 'Countess' } }); tap('named'); wait();
+  expect(screen.getByTestId('puppy')).toHaveTextContent('Bring Countess home$800'); tap('puppy'); expect([state.dog?.name, state.dog?.called]).toEqual(['cavalier', 'Countess']);
 });

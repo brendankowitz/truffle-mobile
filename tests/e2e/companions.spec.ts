@@ -1,20 +1,20 @@
 /** Any of the five can be chosen, taught, taken out on a morning, and carried into the next orchard. */
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { COMPANIONS, type Companion } from '@game/content';
+import { COMPANION_NAMES, COMPANIONS, type Companion } from '@game/content';
 import { newGame } from '@game/newGame';
 import type { GameState } from '@game/state';
-import { newProfile, parseProfile, type Profile } from '@progress/profile';
-import { CALLED, natureOf } from '../../src/story/companions';
+import { newProfile, openRun, parseProfile, type Profile } from '@progress/profile';
+import { KIND_NAMES, natureOf, sortOf } from '../../src/story/companions';
 import { begin, comes, ease, lead, setOut, settle, sure, tab, tap } from './playing';
 import { after, at, dig, goOn, kept, KEY, morningOf, walk, type Moment } from './saves';
 
 const PATIENT: Partial<Profile> = { settings: { ...newProfile().settings, patient: true, calm: true } };
-const having = (moment: Moment, who: Companion): GameState => { const run = at(moment); if (run.dog === null) throw new Error('Nobody lives there'); return { ...run, dog: { ...run.dog, name: who } }; };
+const having = (moment: Moment, who: Companion): GameState => { const run = at(moment); if (run.dog === null) throw new Error('Nobody lives there'); return { ...run, dog: { ...run.dog, name: who, called: COMPANION_NAMES[who] } }; };
 const said = (page: Page): ReturnType<Page['getByRole']> => page.getByRole('status');
 
 for (const who of COMPANIONS) test.describe(who, () => {
-  const { name, the, The, kind } = CALLED[who];
+  const name = COMPANION_NAMES[who], the = name, The = name, kind = sortOf(who);
   test('comes home, and learns something', async ({ page }) => {
     const run = newGame(5), owned = after(run, { type: 'buy', what: 'puppy', who });
     await goOn(page, run, PATIENT);
@@ -24,7 +24,7 @@ for (const who of COMPANIONS) test.describe(who, () => {
     await tap(page, 'puppy');
     await expect(page.locator('.kennel').getByText(name, { exact: true })).toBeVisible();
     await expect(page.locator('.kennel > img')).toHaveAttribute('src', new RegExp(`kennel-${who}`));
-    expect((await kept(page)).run).toEqual(owned);
+    expect(openRun(await kept(page))).toEqual(owned);
     const twin = morningOf(owned, { lesson: true, patient: true });
     await tap(page, 'train');
     await expect(said(page)).toContainText(`Lead ${the} with your finger. Watch how fast the ${kind} goes.`);
@@ -34,7 +34,7 @@ for (const who of COMPANIONS) test.describe(who, () => {
     await tap(page, 'praise'); await ease(page);
     await tap(page, 'done');
     await expect(page.getByTestId('train')).toBeVisible();
-    const { dog } = (await kept(page)).run ?? {};
+    const { dog } = openRun(await kept(page)) ?? {};
     expect(dog).toMatchObject({ name: who, lessons: 1 });
     expect(dog?.schooling).toBeGreaterThan(0);
   });
@@ -63,7 +63,7 @@ for (const who of COMPANIONS) test.describe(who, () => {
     await tab(page, 'Kennel');
     await expect(page.getByTestId('train')).toBeVisible();
     await expect(page.locator('.kennel').getByText(name, { exact: true })).toBeVisible();
-    expect((await kept(page)).run?.dog?.name).toBe(who);
+    expect(openRun(await kept(page))?.dog?.name).toBe(who);
   });
 });
 
@@ -133,7 +133,7 @@ for (const large of [false, true]) for (const size of [{ width: 390, height: 844
     const words = range.getBoundingClientRect();
     return { text: line.textContent, over: words.height - box.height, beside: Math.max(-words.left, words.right - innerWidth, top - words.top, words.bottom - bottom), now: height };
   });
-  expect(text).toBe(`${CALLED[who].The} sits down on the spot. It will not wait long.`);
+  expect(text).toBe(`${COMPANION_NAMES[who]} sits down on the spot. It will not wait long.`);
   // A font draws in a taller box than its line has, so a third line is what this would find.
   expect(over).toBeLessThan(10);
   expect(beside).toBeLessThan(0);
@@ -144,7 +144,7 @@ test('the choice is read out and made by keys', async ({ page }) => {
   await begin(page);
   await tab(page, 'Kennel');
   const all = page.getByRole('radiogroup', { name: 'Who comes home' }).getByRole('radio'), chosen = page.getByRole('radio', { checked: true });
-  expect(await all.evaluateAll((tiles) => tiles.map((one) => one.getAttribute('aria-label')))).toEqual(COMPANIONS.map((who) => `${CALLED[who].name}. ${natureOf(who, false)}`));
+  expect(await all.evaluateAll((tiles) => tiles.map((one) => one.getAttribute('aria-label')))).toEqual(COMPANIONS.map((who) => `${COMPANION_NAMES[who]}, ${KIND_NAMES[who]}. ${natureOf(who, false)}`));
   await chosen.focus();
   for (const [key, who] of [['ArrowLeft', 'piglet'], ['ArrowRight', 'mudge'], ['ArrowDown', 'dachshund'], ['ArrowRight', 'cavalier'], ['ArrowRight', 'beagle']] as const) {
     await page.keyboard.press(key);
@@ -152,8 +152,8 @@ test('the choice is read out and made by keys', async ({ page }) => {
     await expect(chosen).toHaveAttribute('data-testid', `who-${who}`);
   }
   await page.keyboard.press('Enter');
-  expect((await kept(page)).run?.dog, 'choosing buys nobody').toBeNull();
-  await expect(page.getByRole('button', { name: /^Bring the beagle home/ })).toBeEnabled();
+  expect(openRun(await kept(page))?.dog, 'choosing buys nobody').toBeNull();
+  await expect(page.getByRole('button', { name: /^Bring Waffles home/ })).toBeEnabled();
 });
 
 test('the box by the road leads to the same choice, and back from it', async ({ page }) => {
@@ -165,18 +165,18 @@ test('the box by the road leads to the same choice, and back from it', async ({ 
   await expect(page.getByTestId('card-1')).toBeFocused();
   await tap(page, 'card-1');
   await tap(page, 'who-beagle');
-  expect((await kept(page)).run).toEqual(run);
+  expect(openRun(await kept(page))).toEqual(run);
   // Closed in the middle of it, the game opens on the two cards.
   await page.reload();
   await tap(page, 'continue');
   await expect(page.getByRole('dialog', { name: 'Evening' })).toBeVisible();
-  expect((await kept(page)).run).toEqual(run);
+  expect(openRun(await kept(page))).toEqual(run);
   await tap(page, 'card-1');
   await tap(page, 'who-beagle');
-  await expect(page.getByTestId('puppy')).toHaveText('Bring the beagle home$800');
+  await expect(page.getByTestId('puppy')).toHaveText('Bring Waffles home$800');
   await tap(page, 'puppy');
   await expect(page.getByRole('dialog', { name: 'A box by the road' })).toHaveCount(0);
-  expect((await kept(page)).run).toEqual(after(run, { type: 'card', pick: 1, who: 'beagle' }));
+  expect(openRun(await kept(page))).toEqual(after(run, { type: 'card', pick: 1, who: 'beagle' }));
 });
 
 /** Laid as text, as an older release wrote it. */
@@ -187,11 +187,11 @@ const OLD = {
 for (const [version, text] of Object.entries(OLD)) test(`a save of ${version} with Mudge goes on as before`, async ({ page }) => {
   await page.addInitScript(([key, value]) => { if (localStorage.getItem(key) === null) localStorage.setItem(key, value); }, [KEY, text] as const);
   // As the game reads it: a morning of the older rules is one of the newer by then.
-  const { run } = parseProfile(text).profile;
+  const run = openRun(parseProfile(text).profile);
   await page.goto('./');
   await tap(page, 'continue');
   await comes(page, run?.phase ?? '');
-  expect((await kept(page)).run).toMatchObject({ season: run?.season, cash: run?.cash, dog: run?.dog });
+  expect(openRun(await kept(page))).toMatchObject({ season: run?.season, cash: run?.cash, dog: run?.dog });
   // The older one was laid down on a morning.
   if (run?.phase === 'hunt') { await sure(page, 'skip'); await settle(page); }
   await tab(page, 'Kennel');
@@ -201,5 +201,5 @@ for (const [version, text] of Object.entries(OLD)) test(`a save of ${version} wi
     await expect(page.locator('.kennel').getByText('Mudge', { exact: true })).toBeVisible();
     await expect(page.locator('.kennel > img')).toHaveAttribute('src', /kennel-mudge/);
   }
-  expect((await kept(page)).run?.dog?.name).toBe('mudge');
+  expect(openRun(await kept(page))?.dog?.name).toBe('mudge');
 });

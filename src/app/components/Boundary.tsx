@@ -1,13 +1,13 @@
 import { Component, useEffect, useState, type ReactElement, type ReactNode } from 'react';
-import { browserStore, parseProfile } from '@progress/profile';
+import { browserStore, parseProfile, type ProfileStore } from '@progress/profile';
 import { startAfresh, startedAfresh, worksAgain } from '../afresh';
 import { slips } from '../slips';
 import { isWrapped } from '../wrapped';
 import { useSure } from './useSure';
 
 /** The last resort. A bad release is likelier than a bad save, so clearing is offered only once the newest release has broken too. An app from a shop can only start the same one again, so it speaks of an update first. It asks twice, because it cannot be undone. */
-function Broken({ clear }: { readonly clear: () => boolean }): ReactElement {
-  const { asked, ask } = useSure<'clear'>(), sure = asked !== null, [tried] = useState(startedAfresh), [going, setGoing] = useState(false), [stuck, setStuck] = useState(false), [newer] = useState(() => !parseProfile(browserStore.read()).writable);
+function Broken({ clear, store }: { readonly clear: () => boolean; readonly store: ProfileStore }): ReactElement {
+  const { asked, ask } = useSure<'clear'>(), sure = asked !== null, [tried] = useState(startedAfresh), [going, setGoing] = useState(false), [stuck, setStuck] = useState(false), [newer] = useState(() => !parseProfile(store.read()).writable);
   const wrapped = isWrapped();
   // The game is gone, and what it had to say of when a finger came down went with it.
   useEffect(() => slips.listen(document), []);
@@ -26,7 +26,7 @@ function Broken({ clear }: { readonly clear: () => boolean }): ReactElement {
 
 /** What breaks because of a bad save or a bad release breaks sooner than this. */
 const WORKS_MS = 60_000;
-interface Props { readonly children: ReactNode; readonly broke: () => void; readonly clear: () => boolean }
+interface Props { readonly children: ReactNode; readonly broke: () => void; readonly clear: () => boolean; /** Where the save is. */ readonly store?: ProfileStore }
 /** Catches whatever goes wrong while drawing the interface, which would otherwise leave the page blank. */
 export class Boundary extends Component<Props, { readonly broken: boolean }> {
   override state = { broken: false };
@@ -35,5 +35,5 @@ export class Boundary extends Component<Props, { readonly broken: boolean }> {
   override componentWillUnmount(): void { clearTimeout(this.#works); }
   static getDerivedStateFromError(): { broken: boolean } { return { broken: true }; }
   override componentDidCatch(): void { clearTimeout(this.#works); this.props.broke(); }
-  override render(): ReactNode { return this.state.broken ? <Broken clear={this.props.clear} /> : this.props.children; }
+  override render(): ReactNode { return this.state.broken ? <Broken clear={this.props.clear} store={this.props.store ?? browserStore} /> : this.props.children; }
 }

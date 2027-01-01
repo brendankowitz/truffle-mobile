@@ -38,6 +38,26 @@ def icon(out, name):
     elif name == 'work': lathe([(.30, 0), (.30, .04), (.20, .08), (.22, .30), (0, .38)], (0, 0, .1), '#e0b03c'); box((.5, .62, .05), (0, 0, -.08), '#8a5a35'); [tube([(.12, y, -.02), (.14, y, .16)], .03, '#76706a') for y in (-.24, .24)]
     elif name == 'tour': [cyl(.05, .60, (0, y, -.1), '#8a5a35', n=10) for y in (-.0,)]; box((.05, .62, .20), (.03, .06, .42), '#4f7a3a', rot=(0, 0, 0)); box((.05, .46, .16), (.03, -.05, .18), '#e0b03c'); ball(.1, (0, 0, .70), '#b5482f')
     elif name == 'clear': group([tube([(0, -.40, .05), (0, .22, .82)], .04, '#a5763f', smooth=False), prism([(-.14, 0), (.16, -.05), (.20, .26), (-.12, .18)], .05, (.02, .26, .72), '#76706a', rot=(math.pi / 2, 0, math.pi / 2)), cyl(.22, .16, (.1, -.12, 0), '#a5763f', n=20)], (0, 0, -.1), scale=.84)
+    elif name == 'send':
+        # A small plane, a little nose up.
+        group([ball(.15, (0, 0, 0), '#f6f3ea', (1, 3.3, 1)), prism([(-.68, -.10), (-.68, .02), (0, .22), (.68, .02), (.68, -.10), (0, -.02)], .035, (0, -.02, -.05), '#5d8f94'), prism([(-.25, .02), (-.25, .10), (0, .16), (.25, .10), (.25, .02), (0, .02)], .03, (0, -.50, .04), '#5d8f94'), prism([(0, 0), (.20, 0), (.05, .24), (-.03, .24)], .035, (.018, -.53, .05), '#b5482f', rot=(math.pi / 2, 0, -math.pi / 2)),
+               *[box((.10, .07, .06), (x, .30, .07), '#3c5563') for x in (-.05, .05)], *[ball(.065, (x, .10, -.09), '#e0b03c', (1, 1.7, 1)) for x in (-.33, .33)]], (0, 0, .34), (.20, -.10, 2.35))
+    elif name == 'fill':
+        group([box((.66, .06, .36), (0, y, 0), '#f6f5f0') for y in (-.42, .42)] + [box((.06, .80, .36), (x, 0, 0), '#f6f5f0') for x in (-.30, .30)] + [box((.56, .78, .16), (0, 0, .04), '#b9c4c9')] + [ball(.15, (x, y, z), '#2e2420', rough=.2, seed=x * 9 + y) for x, y, z in ((-.08, -.22, .28), (.06, .10, .29), (-.14, .22, .27), (.12, -.10, .33))], (0, 0, -.1))
+    elif name == 'mow':
+        group([box((.44, .56, .15), (0, 0, .07), '#b5482f', taper=.9), cyl(.14, .15, (0, .04, .21), '#4a4641', n=18), cyl(.09, .05, (0, .04, .36), '#8f8a82', n=16), *[cyl(.105, .06, (x, y, .10), '#2b2623', rot=(0, math.pi / 2, 0), n=18) for x in (-.29, .23) for y in (-.21, .21)], *[tube([(x, -.24, .16), (x, -.62, .66)], .026, '#76706a', smooth=False) for x in (-.15, .15)], tube([(-.17, -.62, .66), (.17, -.62, .66)], .038, '#2b2623', smooth=False)], (-.16, .10, -.1), (0, 0, 1.15), 1.22)
+    elif name.startswith('forest-'):
+        # A karri before three skies. They differ in outline too: a round one, one in level bars, and none at all where the wind curls.
+        reset(); stage(64, 64, 32, 55, px=50, elev=math.radians(6), azim=90, scale=3, sun=(-1, .8, 1.8), ground=False); kind = name[7:]; lean = .22 if kind == 'windy' else 0; flat = (math.pi / 2, 0, 0)
+        if kind == 'quiet': cyl(.50, .04, (0, .5, .52), '#a9d0dc', n=48, rot=flat)
+        elif kind == 'dry': [box((w, .04, .125), (x, .5, z), c) for w, x, z, c in ((.62, .02, .90, '#ecd9b0'), (.98, -.03, .72, '#e3c994'), (1.10, .03, .54, '#ecd9b0'), (.94, -.04, .36, '#e3c994'), (1.08, .02, .18, '#ecd9b0'))]
+        at = lambda z: (lean * (z * z - .5), 0, z); tube([at(z) for z in (0, .25, .5, .8)], .050, '#efe3d0', tip=.5)
+        for x, z, s in ((-.17, .76, .13), (.17, .80, .14), (0, .93, .16)): far = lean * 1.1; tube([at(.55), (x * .6 + far * .2, 0, z - .08)], .018, '#efe3d0'); ball(s, (x + far * .5 + (.05 if lean and x > 0 else 0), 0, z - lean * .25), '#56724a', (1.45 if lean else 1.15, .8, .62), rough=.3, size=.5, seed=z * 9)
+        if lean:
+            # Wind that curls, and leaves that fly with it. There is no ground of colour behind it: a yellow one looked like a fire.
+            for x0, x1, z, c in ((-.60, -.26, .80, .085), (-.62, -.06, .52, .085), (-.58, .28, .24, .075)): tube([(x0, .3, z), ((x0 + x1) / 2, .3, z + .02), (x1, .3, z)] + [(x1 + c * math.sin(u), .3, z + c - c * math.cos(u)) for u in (.8, 1.6, 2.4, 3.2, 4.0, 4.7)], .026, '#8fb0ba')
+            for x, z, a in ((.44, .56, .5), (.54, .34, -.4), (.50, .14, .9)): ball(.055, (x, -.1, z), '#6f8f54', (1.5, .4, .6), rot=(0, a, 0))
+        ball(.30, (0, 0, -.02), '#7fa04c' if kind == 'quiet' else '#c2ae62', (1.5, .8, .22)); return pull(f'{out}/icon-{name}.png', 64, 64, spp=32, seed=3, pitch=6, outline=2, shadow=0)
     elif name == 'dog':
         from companions import animal, printing, stance
         # Half turned to us, or one ear is all that shows.
@@ -46,6 +66,42 @@ def icon(out, name):
     elif name == 'bank': box((.46, .66, .30), (0, 0, -.1), '#d8cba9'); [cyl(.045, .30, (.25, y, -.1), '#fbf6e8', n=10) for y in (-.26, -.09, .09, .26)]; prism([(-.40, 0), (.40, 0), (0, .24)], .54, (.28, 0, .20), '#b5482f', rot=(math.pi / 2, 0, -math.pi / 2))
     elif name == 'book': box((.44, .60, .14), (0, 0, .0), '#4f6a3a', rot=(0, -.35, .1)); box((.41, .57, .10), (.02, 0, .02), '#f4eedd', rot=(0, -.35, .1)); box((.45, .10, .15), (0, -.20, .0), '#b5482f', rot=(0, -.35, .1)) if False else None
     pull(f'{out}/icon-{name}.png', 64, 64, spp=32, seed=3, pitch=6, outline=2, shadow=.4)
+def kitchen(out, name):
+    """What is made of the small and torn truffles, for the tiles of the sale. The same frame and light as the icons."""
+    reset(); stage(64, 64, 31, 40, px=43, elev=math.radians(30), azim=60, scale=3, sun=(-1, .6, 2.4)); bpy.data.objects['ground'].location.z = -.1; dark = '#2e2420'; q = random.Random(4)
+    # In a group x goes to the right and y away from us.
+    faced = lambda parts, x=0, scale=1: group(parts, (x * math.cos(math.pi / 6), x * math.sin(math.pi / 6), -.1), (0, 0, math.pi / 6), scale)
+    speck = lambda x, y, z, s=1: ball(.021 * s, (x, y, z), dark, (1.2, 1.2, .9), rough=.2, seed=x * 9 + z * 5)
+    if name == 'butter':
+        # The pat lies a little askew, so that two sides of it are seen. Small specks, close together: big ones look like the holes of a cheese.
+        l, w, h = .54, .32, .24; pat = [box((l, w, h), (0, 0, 0), '#f6dd84', taper=.95), box((.045, w, h * .96), (-l / 2 - .13, -.01, .0), '#f6dd84', rot=(0, -.75, 0), taper=.95)]
+        pat += [speck(q.uniform(-.44, .44) * l, -w / 2 + .004, (.14 + .72 * (i + .5) / 11) * h, q.uniform(.7, 1.15)) for i in range(11)] + [speck((-.42 + .84 * (i + .5) / 10) * l, (-.30, .22, -.05, .36, -.38)[i % 5] * w, h, q.uniform(.7, 1.15)) for i in range(10)] + [speck(l / 2 - .006, y * w, z * h, .9) for y, z in ((-.25, .3), (.1, .7), (.3, .35))]
+        # The slice is of the same butter.
+        pat.append(group([speck(.021, y * w, z * h, s) for y, z, s in ((-.24, .30, .7), (.22, .20, .8), (-.12, .76, .8), (.26, .66, .6))], (-l / 2 - .13, -.01, 0), (0, -.75, 0)))
+        faced([box((.92, .56, .06), (-.10, -.14, 0), '#a5763f', rot=(0, 0, -.22)), group(pat, (-.06, -.13, .06), (0, 0, -.22)),
+               # Salt, with the same specks in it, under a cork.
+               cyl(.185, .30, (.36, .28, 0), '#fffaf0', n=30), cyl(.187, .16, (.36, .28, .30), '#a9cdd0', n=30), cyl(.145, .13, (.36, .28, .44), '#b98a52', r2=.165, n=24), *[speck(.36 + .185 * math.sin(a), .28 - .185 * math.cos(a), z, .8) for a, z in ((-.5, .25), (.2, .20), (.7, .26), (-.05, .27), (.45, .12), (1.0, .17))]], -.06, .97)
+    elif name == 'honey':
+        def shaving(a, z, r, turn):
+            """A slice against the glass, seen a little from the side: dark at its skin, brown within, with pale veins."""
+            c, s = math.cos(turn), math.sin(turn); at = lambda u, v, k: ((.335 + k) * math.sin(a + (u * c - v * s) / .335), -(.335 + k) * math.cos(a + (u * c - v * s) / .335), z + u * s + v * c)
+            def leaf(k, size, col):
+                rim = [(size * math.cos(v) * (1 + .07 * math.sin(3 * v + a * 4)), size * .88 * math.sin(v) * (1 + .07 * math.cos(2 * v + a))) for v in (math.tau * i / 20 for i in range(20))]; bm = bmesh.new(); mid = bm.verts.new(at(0, 0, k)); ring = [bm.verts.new(at(*one, k)) for one in rim]
+                for i in range(20): bm.faces.new((mid, ring[i], ring[(i + 1) % 20]))
+                return press._obj(bm, col)
+            return [leaf(.006, r, dark), leaf(.012, r * .82, '#5a4034'), *[tube([at(x * r, y * r, .016) for x, y in line], .008, '#ecdcc0') for line in (((-.66, .22), (-.25, .10), (.05, .30), (.30, .62)), ((-.25, .10), (-.05, -.25), (-.30, -.62)), ((-.05, -.25), (.35, -.15), (.68, -.30)))]]
+        faced([lathe([(.29, 0), (.335, .05), (.335, .56), (.27, .66)], (0, 0, 0), '#e8a330'), cyl(.29, .12, (0, 0, .67), '#b5482f', n=36),
+               # One above the other like leaves that sink, never two side by side with one below: that was a face.
+               *shaving(-.50, .43, .125, .4), *shaving(.34, .33, .150, 2.2), *shaving(-.42, .155, .110, 4.0), *shaving(1.02, .15, .10, 1.2)], -.06, .97)
+    elif name == 'cheese':
+        r, h, a0, a1 = .45, .25, -2.40, -1.40; paste, rind = '#f8e6b0', '#e8b95a'; rim = lambda k, a, b, n=30: [(k * math.cos(a + (b - a) * i / n), k * math.sin(a + (b - a) * i / n)) for i in range(n + 1)]
+        def part(a, b, n):
+            """From one angle to another: the paste, its rind, and specks on both cut faces."""
+            out = [prism([(0, 0)] + rim(r - .02, a, b, n), h - .01, (0, 0, .005), paste), prism(rim(r, a, b, n) + rim(r - .045, b, a, n), h, (0, 0, 0), rind), prism([(0, 0)] + rim(r - .03, a, b, n), .012, (0, 0, h - .006), rind)]
+            for i in range(8): out += [speck(k * r * math.cos(c), k * r * math.sin(c), z * h, q.uniform(.8, 1.3)) for c in (a, b) for k, z in ((.14 + .74 * (i + .5) / 8, .18 + .62 * ((i * 3 % 8) / 7)),)]
+            return out
+        faced([cyl(.55, .05, (-.02, .10, 0), '#a5763f', n=40), group(part(a1, a0 + math.tau, 30), (-.02, .16, .05)), group(part(a0 + .08, a1 - .08, 10), (.10, -.40, 0), (0, 0, 2.02), .96)], -.05, .92)
+    pull(f'{out}/kitchen-{name}.png', 64, 64, spp=32, seed=3, pitch=6, outline=2, shadow=.4)
 def press_ring(r, t, loc, col):
     o = tube([(0, r * math.cos(a), r * math.sin(a)) for a in (math.tau * i / 24 for i in range(25))], t, col, smooth=False); o.location = loc; return o
 
@@ -116,5 +172,5 @@ def appicon(out):
 if __name__ == '__main__':
     out = sys.argv[1]
     for a in sys.argv[2:]:
-        kind, _, name = a.partition(':'); f = {'truffle': truffle, 'icon': icon, 'hunt': hunt_tree, 'ground': ground, 'sky': sky, 'roots': roots, 'app': appicon}[kind]
+        kind, _, name = a.partition(':'); f = {'truffle': truffle, 'icon': icon, 'kitchen': kitchen, 'hunt': hunt_tree, 'ground': ground, 'sky': sky, 'roots': roots, 'app': appicon}[kind]
         f(out) if not name else f(out, int(name) if kind == 'roots' else name)

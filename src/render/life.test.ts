@@ -20,8 +20,9 @@ function secretly(state: GameState): GameState {
   return other;
 }
 const PLACES = [{ x: -105, y: 0 }, { x: 0, y: 0 }, { x: 105, y: 0 }];
+/** All but the wind, which only rain and what moves can show. */
 const told = (moment: Moment): string => JSON.stringify([moment, PLACES.map((at) => moment.lean(at, 1))]);
-const scene = (run: GameState | null, more: Partial<Scene> = {}): Scene => ({ run, title: run === null, free: true, ...more });
+const scene = (run: GameState | null, more: Partial<Scene> = {}): Scene => ({ run, title: run === null, free: true, storm: false, ...more });
 /** What is to be seen in so many seconds. */
 const watch = (life: Life, of: Scene, seconds: number, each = FRAME): readonly string[] => Array.from({ length: Math.round(seconds / each) }, () => told(life.pass(of, each, false)));
 
@@ -44,6 +45,32 @@ describe('life in the orchard', () => {
     const life = new Life(1), noon = { ...grown(17), labour: 2 }, other: GameState = { ...noon, seed: 99, labour: 5 };
     life.pass(scene(noon), FRAME, false);
     expect(life.pass(scene(other), FRAME, false).sun).toEqual(stillOf(scene(other)).sun);
+  });
+});
+describe('a storm that is to be seen', () => {
+  const run = grown(19, 'beagle', 'storm'), at = { x: 0, y: 0 };
+  it('bends the trees the way that its rain falls, little by little, and lets them stand up again', () => {
+    const winds = new Set<number>();
+    for (let seed = 1; seed <= 12; seed += 1) {
+      const life = new Life(seed); let last = life.pass(scene(run), FRAME, false).lean(at, 0);
+      const pass = (storm: boolean, seconds: number): Moment => { let moment = life.pass(scene(run, { storm }), FRAME, false); for (let time = 0; time < seconds; time += FRAME) { const lean = moment.lean(at, 0); expect(Math.abs(lean - last)).toBeLessThan(0.035); last = lean; moment = life.pass(scene(run, { storm }), FRAME, false); } return moment; };
+      const { wind, lean, squall } = pass(true, 4); winds.add(wind); for (const size of [0, 1, 2, 3]) expect(lean(at, size) * wind).toBeGreaterThan(0.02);
+      expect(Math.max(...Array.from({ length: 60 }, (_, ago) => squall(ago)))).toBeGreaterThan(0.3);
+      const after = pass(false, 4); expect(Array.from({ length: 60 }, (_, ago) => after.squall(ago)).every((push) => push === 0)).toBe(true);
+      let calm = Infinity; for (let time = 0; time < 40; time += FRAME) calm = Math.min(calm, Math.abs(life.pass(scene(run), FRAME, false).lean(at, 0))); expect(calm).toBe(0);
+    }
+    expect(winds).toEqual(new Set([1, -1]));
+  });
+  it('tells beforehand how a tree will stand, while a storm comes up and while it goes', () => {
+    for (let seed = 1; seed <= 4; seed += 1) for (const first of [true, false]) {
+      const life = new Life(seed), pass = (storm: boolean, frames: number): Moment => { let moment = life.pass(scene(run, { storm }), FRAME, false); for (let i = 1; i < frames; i += 1) moment = life.pass(scene(run, { storm }), FRAME, false); return moment; };
+      if (!first) pass(true, 5 / FRAME);
+      const told = pass(first, 16), said = [0, 1, 2, 3].map((size) => told.lean(at, size, 1)), then = pass(first, 1 / FRAME); said.forEach((lean, size) => { expect(lean).toBeCloseTo(then.lean(at, size), 9); });
+    }
+  });
+  it('stands still with less movement, and its rain falls to the same side on every visit', () => {
+    const stills = Array.from({ length: 30 }, (_, seed) => new Life(seed).pass(scene(run, { storm: true }), FRAME, true)); expect(new Set(stills.map(({ wind }) => wind)).size).toBe(1);
+    for (const still of stills) expect([still.lean(at, 0), still.squall(1)]).toEqual([0, 0]);
   });
 });
 describe('where nothing may move', () => {

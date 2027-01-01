@@ -2,19 +2,19 @@
  * The companion out for a walk by itself. Where it goes and where it sits comes from a seed alone. No function here is given the orchard,
  * so there is nothing that it could give away. It walks along the lanes and round the outside, never over the middle of a block, and through the fence only at its gate.
  */
-import { ACROSS, ALONG, type Companion } from '@game/content';
+import { ACROSS, ALONG, type Companion, type PlaceId } from '@game/content';
 import { createRng, type Rng } from '@game/rng';
-import { BACK_TO_FRONT, HALF, placeOf, type Point } from './layout';
+import { BACK_TO_FRONT, FENCE, HALF, placeOf, type Point } from './layout';
 
 /** A place on the ground, in blocks from the middle: `a` along the rows that go down to the right, `b` along those that go up to the right. */
 interface Ground { readonly a: number; readonly b: number }
 const onPicture = ({ a, b }: Ground): Point => ({ x: (a + b) * HALF.w, y: (a - b) * HALF.h });
-/** The fence stands this far out, and the strip outside it is wide enough to walk on. */
-const FENCE = { a: ACROSS / 2 + 0.14, b: ALONG / 2 + 0.14 }, STRIP = { a: -(ACROSS / 2 + 0.38), b: -(ALONG / 2 + 0.38) };
-/** By the end wall of the shed, which looks onto the orchard, where it comes from. */
-const DOOR: Ground = { a: -1.75, b: 1.5 };
+/** Where it walks outside the fence: behind it, and in front in the middle between the rails and the end of the grass. */
+const STRIP = { a: -(ACROSS / 2 + 0.38), b: -(ALONG / 2 + 0.41) };
+/** By the end wall of the shed, which looks onto the orchard, where it comes from. Where the shed is longer, that is further down the lane. */
+const DOOR: Ground = { a: -1.75, b: 1.5 }, DOORS: Readonly<Partial<Record<PlaceId, Ground>>> = { manjimup: { a: -1.5, b: DOOR.b } };
 /** The gate in the fence in front, at the end of the lane in the middle. Its leaf opens outwards and to the right, so whoever comes out goes to the left. */
-const GATE: Ground = { a: 0, b: -FENCE.b };
+const GATE: Ground = { a: 0, b: FENCE.front.b };
 /** How near the companion is when the gate opens for it, and how far when it shuts again. The leaf swings past it with room to spare. */
 const NEAR = 0.75;
 /** On the strip behind the fence, before the tank. Full trees hide most of it there. */
@@ -44,20 +44,20 @@ const TO_US = Math.PI / 2;
 
 function drawn(who: Companion, at: Ground, heading: number, column: number, alpha: number): Walker {
   const { x, y } = onPicture(at), row = ((Math.round((heading / (2 * Math.PI)) * HEADINGS) % HEADINGS) + HEADINGS) % HEADINGS;
-  return { who, x, y, row, column, alpha, layer: at.b <= -ALONG / 2 && at.a > -0.3 && at.a < 0.35 ? 'gate' : at.b < -FENCE.b || at.a > FENCE.a ? 'front' : at.a < -FENCE.a || at.b > FENCE.b ? 'back' : 'trees', over: BACK_TO_FRONT.filter((id) => placeOf(id).y <= y).length, gate: Math.hypot(at.a - GATE.a, at.b - GATE.b) < NEAR };
+  return { who, x, y, row, column, alpha, layer: at.b <= -ALONG / 2 && at.a > -0.3 && at.a < 0.35 ? 'gate' : at.b < FENCE.front.b || at.a > FENCE.front.a ? 'front' : at.a < FENCE.back.a || at.b > FENCE.back.b ? 'back' : 'trees', over: BACK_TO_FRONT.filter((id) => placeOf(id).y <= y).length, gate: Math.hypot(at.a - GATE.a, at.b - GATE.b) < NEAR };
 }
 /** Where it sits when nothing on the picture may move. */
 export const sitting = (who: Companion): Walker => drawn(who, IN_SIGHT, TO_US, SIT, 1);
 
 interface Leg { readonly to: Ground; /** Seconds that it sits there. */ readonly rest: number }
 /** Down the lanes to the gate, out to a place in front, now and then on round the corner to the strip behind, and home the same way. It never rests among the trees: in a hunt, sitting there means that it has found something. */
-function routeOf(rng: Rng): readonly Leg[] {
+function routeOf(rng: Rng, door: Ground): readonly Leg[] {
   const rest = (): number => 3 + rng.next() * 4, go = (a: number, b: number, sits = 0): Leg => ({ to: { a, b }, rest: sits });
   /** Between the shed and the lane in the middle, by one of the lanes across. */
-  const lanes = (): readonly Leg[] => { const b = 1.5 - Math.floor(rng.next() * 4); return [go(-1, DOOR.b), go(-1, b), go(GATE.a, b)]; };
+  const lanes = (): readonly Leg[] => { const b = 1.5 - Math.floor(rng.next() * 4); return [go(-1, door.b), go(-1, b), go(GATE.a, b)]; };
   const outside = go(GATE.a, STRIP.b), corner = go(STRIP.a, STRIP.b), front = go(-0.9 - rng.next() * 0.8, STRIP.b, rest());
   const behind = rng.next() < 0.4 ? [corner, go(SEAT.a, SEAT.b, rest()), corner] : [];
-  return [...lanes(), outside, front, ...behind, outside, ...[...lanes()].reverse(), go(DOOR.a, DOOR.b)];
+  return [...lanes(), outside, front, ...behind, outside, ...[...lanes()].reverse(), go(door.a, door.b)];
 }
 
 /** How long it stays away, in seconds: at first, and between two walks. */
@@ -70,8 +70,9 @@ export class Stroll {
   #who: Companion | null = null;
   #wait = 0;
   #legs: readonly Leg[] = []; #leg = 0;
-  #at: Ground = DOOR; #heading = 0; #walked = 0; #sat = 0; #alpha = 0;
-  constructor(seed: number) { this.#rng = createRng(seed); }
+  readonly #door: Ground; #at: Ground; #heading = 0; #walked = 0; #sat = 0; #alpha = 0;
+  /** The place says where its shed ends, and nothing else. */
+  constructor(seed: number, place: PlaceId = 'gisborne') { this.#rng = createRng(seed); this.#door = DOORS[place] ?? DOOR; this.#at = this.#door; }
 
   /** Goes home at once, without being seen to. */
   leave(): void { this.#legs = []; this.#alpha = 0; this.#wait = this.#rest(); }
@@ -92,7 +93,7 @@ export class Stroll {
     if (!out) {
       this.#wait -= seconds;
       if (this.#wait > 0) return null;
-      this.#legs = routeOf(this.#rng); this.#leg = 0; this.#at = DOOR; this.#heading = TO_US; this.#walked = 0; this.#sat = 0; this.#alpha = 0;
+      this.#legs = routeOf(this.#rng, this.#door); this.#leg = 0; this.#at = this.#door; this.#heading = TO_US; this.#walked = 0; this.#sat = 0; this.#alpha = 0;
     }
     this.#move(who, seconds);
     if (this.#leg >= this.#legs.length) { this.leave(); return null; }

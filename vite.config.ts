@@ -13,11 +13,26 @@ const sounds = (): Record<string, string> => Object.fromEntries((existsSync(SOUN
 /** Tells the page which of them there are. */
 const listSounds = (): Plugin => ({ name: 'list-sounds', transformIndexHtml: () => [{ tag: 'meta', attrs: { name: 'sounds', content: Object.keys(sounds()).join(' ') }, injectTo: 'head' }] });
 
+/** The places whose gate does not stand open from the first. A test holds this to the places there are. */
+export const LATER: readonly string[] = ['plenty', 'canterbury', 'manjimup'];
+/** What else is listed apart: the island, and the wild animals, whose pictures come with the first of them. */
+const APART: readonly string[] = [...LATER, 'cabbage', 'wild'];
+/** What is not named after a place, but is seen at one alone and comes with it: the island's bird, and at Manjimup the four that live nowhere else, Sterling Vance, and the pictures of the box and the forest. A test holds the animals to where they live. */
+const OWN = { cabbage: /^wild-(?:puffin-|back-cabbage$)/, manjimup: /^(?:wild-(?:(?:parrot|wren|kangaroo|quenda)-|back-manjimup$)|face-sterling-|icon-(?:send$|fill$|mow$|forest-))/ };
+/** Which of them a picture belongs to, if any. The perch of the wild ones comes with the game itself, as animals of more than one list sit on it. */
+function placeOf(name: string): string | undefined { const place = Object.entries(OWN).find(([, own]) => own.test(name))?.[0] ?? /^(?!wild-post$)[a-z]+(?=-)/.exec(name)?.[0]; return place !== undefined && APART.includes(place) ? place : undefined; }
 /** Tells the service worker, once everything else is written, which files make up this release and what each must contain. */
 function listRelease(): Plugin {
   return {
     name: 'list-release', apply: 'build',
-    writeBundle({ dir = 'dist' }) {
+    writeBundle({ dir = 'dist' }, bundle) {
+      // The pictures of a place that is not open from the first are listed apart, as not everybody fetches them.
+      const places: Record<string, Record<string, string>> = {}, apart = new Map<string, string>();
+      for (const file of Object.values(bundle)) {
+        if (file.type === 'asset') { const place = placeOf(/design\/art\/([^/]+)\.webp$/.exec(file.originalFileNames[0] ?? '')?.[1] ?? ''); if (place !== undefined) apart.set(file.fileName, place); }
+        // The evening on the island is a piece of the program that nobody else needs, with a style of its own. So are the test games.
+        else { const piece = /src\/app\/(island|trial)\/index\.ts$/.exec(file.facadeModuleId ?? '')?.[1]; if (piece !== undefined) for (const name of [file.fileName, ...file.viteMetadata?.importedCss ?? []]) apart.set(name, piece === 'island' ? 'cabbage' : piece); }
+      }
       const worker = join(dir, 'sw.js');
       const page = join(dir, 'index.html'), list = (): Record<string, string> => Object.fromEntries(readdirSync(dir, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile())
         .map((entry) => join(entry.parentPath, entry.name)).filter((path) => path !== worker && !path.startsWith(join(dir, 'sound') + sep)).sort()
@@ -25,7 +40,9 @@ function listRelease(): Plugin {
       // The page says which release it is, so that it knows a new one from its own. A worker that was mended is a new one too.
       const version = hash(JSON.stringify(list()) + readFileSync(worker, 'utf8')).toString('hex').slice(0, 12);
       writeFileSync(page, readFileSync(page, 'utf8').replace('<head>', `<head>\n    <meta name="release" content="${version}" />`));
-      const release = { version, files: list(), sounds: sounds() };
+      const all = list(), files = Object.fromEntries(Object.entries(all).filter(([file]) => !apart.has(file)));
+      for (const [file, place] of apart) (places[place] ??= {})[file] = all[file] ?? '';
+      const release = { version, files, sounds: sounds(), places };
       writeFileSync(worker, readFileSync(worker, 'utf8').replace('__RELEASE__', () => JSON.stringify(release)));
     },
   };
@@ -37,6 +54,8 @@ export default defineConfig({
   plugins: [react(), tsconfigPaths(), listSounds(), listRelease()],
   build: {
     assetsInlineLimit: 0, chunkSizeWarningLimit: 700,
+    // Otherwise each piece of the program is fetched ahead by a `<link>` too, and when one of the island had failed so, WebKit did not ask for it again, not even after a new load. The styles of a piece still come before it.
+    modulePreload: false,
     rollupOptions: {
       input: { index: 'index.html', sw: 'src/offline/worker.ts' },
       // A worker rules over the folder it is in, and is looked up by a name that never changes.

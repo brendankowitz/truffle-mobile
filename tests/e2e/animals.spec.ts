@@ -1,5 +1,6 @@
 /** The animals move where one of them is chosen and where one lives. Nothing else on the page moves for it, and nothing is seen of how it is done. */
-import { expect, test, type Page } from '@playwright/test';
+import { writeFile } from 'node:fs/promises';
+import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { COMPANIONS, type Companion } from '@game/content';
 import type { GameState } from '@game/state';
 import { newProfile } from '@progress/profile';
@@ -41,6 +42,8 @@ async function shot(page: Page, where: string): Promise<string> {
   const clip = await page.locator(`${where} > img`).first().evaluate((one) => { const { x, y, width, height } = one.getBoundingClientRect(); return { x, y, width, height }; });
   return (await page.screenshot({ clip })).toString('base64');
 }
+/** Pictures for whoever looks into it. */
+const keep = async (info: TestInfo, pictures: Readonly<Record<string, string>>): Promise<void> => { for (const [name, picture] of Object.entries(pictures)) await writeFile(info.outputPath(`${name}.png`), picture, 'base64'); };
 /** Where the strip of the one that is looked at came from. */
 const strips = new WeakMap<Page, string>();
 /** What the picture at rest looks like with those patches in it, pixel for pixel from the files, shown by the browser as it shows that one. */
@@ -65,7 +68,7 @@ async function wanted(page: Page, where: string, who: string, pose: string): Pro
 // As phones have them. With 2.625 no edge of the box lies on a whole pixel.
 for (const fine of [2.625, 3]) test.describe(`${fine} pixels to a point`, () => {
   test.use({ deviceScaleFactor: fine });
-  for (const who of [...COMPANIONS, 'biscotti'] as const) test(`the ${who} changes only where a patch lies, without a ghost or a seam`, async ({ page }) => {
+  for (const who of [...COMPANIONS, 'biscotti'] as const) test(`the ${who} changes only where a patch lies, without a ghost or a seam`, async ({ page }, info) => {
     test.slow();
     page.on('requestfinished', (asked) => { if (asked.url().includes(`/idle-${who}-`)) strips.set(page, asked.url()); });
     // Biscotti is only ever hired. With nobody in the Kennel it is the one to look at.
@@ -79,11 +82,16 @@ for (const fine of [2.625, 3]) test.describe(`${fine} pixels to a point`, () => 
         await until(page, where, pose);
         const now = await shot(page, where);
         expect(await apart(page, now, rest), `${pose} is seen`).toBeGreaterThan(40);
-        expect(await apart(page, now, await wanted(page, where, who, pose)), pose).toBeLessThanOrEqual(2);
+        const should = await wanted(page, where, who, pose), off = await apart(page, now, should);
+        // Rarely and only on a busy machine it is off by a shade. What was seen, what should be, and both once more tell which of the two it was.
+        if (off > 2) await keep(info, { [`${pose}-seen`]: now, [`${pose}-should`]: should, [`${pose}-seen-again`]: await shot(page, where), [`${pose}-should-again`]: await wanted(page, where, who, pose) });
+        expect(off, pose).toBeLessThanOrEqual(2);
       }
     }
     await until(page, where, 'rest');
-    expect(await apart(page, await shot(page, where), rest)).toBe(0);
+    const back = await shot(page, where), off = await apart(page, back, rest);
+    if (off > 0) await keep(info, { 'rest-first': rest, 'rest-back': back, 'rest-back-again': await shot(page, where) });
+    expect(off, 'rest').toBe(0);
   });
 });
 

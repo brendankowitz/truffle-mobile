@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { BOX, CARDS, COMPANION_NAMES, deal, isCard, newDog, type CardId } from './cards';
-import { COMPANIONS } from './content';
+import { BOX, CARDS, deal, isCard, newDog, type CardId } from './cards';
+import { COMPANION_NAMES, COMPANIONS } from './content';
 import { NATURE, playWith, teach } from './dog';
-import { newGame } from './newGame';
+import { quietGame as newGame } from './quiet.testkit';
 import type { GameState } from './state';
 import { apply, billOf } from './step';
 import { randomRun } from './testing';
@@ -146,7 +146,7 @@ const played = (id: CardId, more: Partial<GameState> = {}): { state: GameState; 
 // One row for every card: a new card does not get past without saying here what it does.
 const DOES: Readonly<Record<CardId, () => void>> = {
   bore: () => { const { state, money } = played('bore'); expect([state.irrigation, money]).toEqual([true, -2_500]); },
-  puppy: () => { const { state, money } = played('puppy'); expect([state.dog?.name, money]).toEqual(['mudge', -800]); for (const who of COMPANIONS) { const other = orchard(); CARDS.puppy.play(other, who); expect([other.dog?.name, other.news]).toEqual([who, [{ what: COMPANION_NAMES[who], amount: -BOX }]]); } },
+  puppy: () => { const { state, money } = played('puppy'); expect([state.dog?.name, money]).toEqual(['mudge', -800]); for (const who of COMPANIONS) { const other = orchard(); CARDS.puppy.play(other, who); expect([other.dog?.name, other.news]).toEqual([who, [{ what: `${COMPANION_NAMES[who]} comes home`, amount: -BOX }]]); } },
   limeTruck: () => { const { state } = played('limeTruck'); expect(billOf(state, 'lime', 5).cash).toBe(163); expect(billOf(state, 'top', 10).cash).toBe(125); },
   shells: () => { const { state } = played('shells'); expect(state.blocks[0]?.ph).toBeGreaterThan(7); expect(state.perks.labour).toBe(-1); },
   sheep: () => { const { state, money } = played('sheep'); expect(money).toBe(400); expect(state.blocks[0]?.roots).toBeLessThan(40); expect(state.blocks[1]?.roots).toBeLessThan(60); expect(state.blocks[2]?.roots).toBe(0); },

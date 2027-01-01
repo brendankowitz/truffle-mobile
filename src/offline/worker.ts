@@ -42,6 +42,8 @@ if (RETIRED) {
     if (event.data === 'take over') event.waitUntil(here.skipWaiting());
     else if (event.data === 'mend') event.waitUntil(keeper.mend());
     else if (event.data === 'keep sounds') event.waitUntil(keeper.keepSounds());
+    else if (typeof event.data === 'string' && event.data.startsWith('first ')) keeper.first = event.data.slice(6);
+    else if (typeof event.data === 'string' && event.data.startsWith('keep place ')) event.waitUntil(keeper.keepPlace(event.data.slice(11)));
     else if (event.data === 'which') event.ports[0]?.postMessage(keeper.version);
   });
   here.addEventListener('fetch', (event) => {

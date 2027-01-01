@@ -1,14 +1,12 @@
 /** The words on the Season Cards. What they do is in src/game/cards.ts, and the second line has to say it truly. */
 import type { CardId } from '@game/cards';
-import type { Companion } from '@game/content';
-import { CALLED } from './companions';
 
 export interface CardWords { readonly title: string; readonly line: string; readonly does: string }
 /** The two that speak of whoever lives in the Kennel. */
 const OF_THEIRS = {
-  rest: (who) => ({ title: 'A day at the river', line: `${CALLED[who].The} finds a stick. Then a better stick.`, does: `${CALLED[who].The} trusts you more` }),
-  oldDog: (who) => ({ title: 'An old hand', line: `A retired truffle dog visits. ${CALLED[who].The} copies everything, limp included.`, does: `Half a season’s schooling for ${CALLED[who].the}` }),
-} as const satisfies Partial<Record<CardId, (who: Companion) => CardWords>>;
+  rest: (name) => ({ title: 'A day at the river', line: `${name} finds a stick. Then a better stick.`, does: `${name} trusts you more` }),
+  oldDog: (name) => ({ title: 'An old hand', line: `A retired truffle dog visits. ${name} copies everything, naps included.`, does: `Half a season’s schooling for ${name}` }),
+} as const satisfies Partial<Record<CardId, (name: string) => CardWords>>;
 export const CARD_WORDS: Readonly<Record<CardId, CardWords>> = {
   bore: { title: 'A cheap bore', line: 'The driller is in the district, and bored.', does: 'Irrigation at half price: $2,500' },
   puppy: { title: 'A box by the road', line: 'Something inside has an opinion of you already.', does: 'Choose who comes home, for $800' },
@@ -25,7 +23,7 @@ export const CARD_WORDS: Readonly<Record<CardId, CardWords>> = {
   spores: { title: 'Mags’s jam jar', line: 'The label says SPORES, NOT JAM. The jar has been licked.', does: 'Every block’s mating balance moves towards even' },
   school: { title: 'The school visit', line: 'Thirty children and one question: “When does it do something?”', does: 'Reputation up. One less labour next season' },
   paper: { title: 'Page seven', line: 'LOCAL ORCHARD STILL THERE, says the Herald.', does: 'Tours pay $100 more for a year' },
-  butter: { title: 'Truffle butter', line: 'The broken ones, some salt, and a borrowed churn.', does: 'Cash from the kitchen, more with a good name' },
+  butter: { title: 'A stall in town', line: 'Soup, bread and a folding table.', does: 'Cash from the stall, more with a good name' },
   chef: { title: 'A chef at the gate', line: 'She smells the soil, nods, and leaves a card.', does: 'Restaurants pay 10% more until winter is out' },
   holiday: { title: 'Ms Okafor’s memo', line: '“An error in your favour. It will not happen again.”', does: 'No interest next season' },
   grant: { title: 'The Long Furrow Fund', line: 'Forty-one pages, and a box for your hopes.', does: '$1,500 now. Two less labour next season' },
@@ -35,4 +33,4 @@ export const CARD_WORDS: Readonly<Record<CardId, CardWords>> = {
   sleep: { title: 'An early night', line: 'Nothing happened, and it was lovely.', does: 'One more labour next season' },
 };
 /** The same, by the name of the player's own companion. */
-export const cardWordsFor = (id: CardId, who: Companion): CardWords => (id === 'rest' || id === 'oldDog' ? OF_THEIRS[id](who) : CARD_WORDS[id]);
+export const cardWordsFor = (id: CardId, name: string): CardWords => (id === 'rest' || id === 'oldDog' ? OF_THEIRS[id](name) : CARD_WORDS[id]);

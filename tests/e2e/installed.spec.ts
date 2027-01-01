@@ -94,7 +94,8 @@ test("the header keeps clear of an iPhone's status bar, and the buttons of its h
   await install(page);
   await goOn(page, at('young'));
   const { head, tabs, dock } = await page.evaluate(() => { const box = (name: string): DOMRect => document.querySelector(name)?.getBoundingClientRect() ?? new DOMRect(); return { head: box('.head').top, tabs: box('.tabs').bottom, dock: box('.dock').bottom }; });
-  expect(head).toBe(BAR + 8);
+  // Two fifths more, for the blur that the phone lays over the page there.
+  expect(head).toBeCloseTo(1.4 * BAR + 8, 1);
   expect(dock - tabs).toBe(HOME);
   await press(page.getByRole('button', { name: 'Menu' }));
   await expect(page.getByTestId('start')).toBeVisible();
@@ -167,4 +168,14 @@ test('what an iPhone may keep back below the page has the colour of the dock, wh
   await tap(page, 'cash');
   await expect(page.getByRole('dialog')).toBeVisible();
   expect(await under(), 'under a sheet').toBe(TAN);
+});
+
+test("from an iPhone's home screen, the line of a test game keeps clear of the status bar, and the game below it does not do so again", async ({ page }) => {
+  await install(page); await page.goto('./?test=gisborne'); await tap(page, 'letter');
+  const measure = (): Promise<readonly number[]> => page.evaluate(() => {
+    const box = (name: string): DOMRect => document.querySelector(name)?.getBoundingClientRect() ?? new DOMRect(), probe = document.createElement('i'); probe.style.cssText = 'position:absolute;height:var(--screen)'; document.querySelector('main')?.append(probe); const screen = probe.getBoundingClientRect().height; probe.remove();
+    return [box('#trial').height, box('#trial a').top, box('main').top, box('.head').top - box('main').top, box('main').bottom, box('.dock').bottom, screen].map((n) => Math.round(n * 10) / 10);
+  });
+  const line = 28 + 1.4 * BAR, all = [line, 1.4 * BAR, line, 8, WHOLE, WHOLE, WHOLE - line].map((n) => Math.round(n * 10) / 10);
+  await expect.poll(measure).toEqual(all); await page.setViewportSize(FULL); await settled(page); expect(await measure()).toEqual(all);
 });

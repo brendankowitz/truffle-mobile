@@ -1,3 +1,19 @@
 /** Where the pictures are. Apart from the rest, so that the panels can show them without waiting for Pixi. */
+import type { PlaceId, Thing } from '@game/content';
+import { isGrown } from '@game/farm';
+import type { Stop } from '@game/island';
+import type { Box, GameState } from '@game/state';
+
 const URLS = import.meta.glob<string>('../../design/art/*.webp', { eager: true, query: '?url', import: 'default' });
 export const urlOf = (name: string): string => URLS[`../../design/art/${name}.webp`] ?? '';
+const CARDS = import.meta.glob<string>('../../design/cards/*.webp', { eager: true, query: '?url', import: 'default' });
+/** The small picture of the land of a place, for the title. */
+export const cardOf = (place: Stop): string => CARDS[`../../design/cards/${place}.webp`] ?? '';
+/** The name of a place's own picture, `<place>-<name>`, or of the shared one where it has none. */
+export const pictureOf = (place: PlaceId, name: string): string => (urlOf(`${place}-${name}`) === '' ? name : `${place}-${name}`);
+/** Up to how many kilograms the box looks half full. Above that it is full. */
+export const HALF_FULL = 3;
+/** What the box that flies looks like: shut once it has flown this winter and nothing new is in it. The land shows `crate-…` by this, and the card about it `box-…`. */
+export const boxOf = ({ kg, gone }: Pick<Box, 'kg' | 'gone'>): 'empty' | 'half' | 'full' | 'shut' => (kg > 0 ? (kg > HALF_FULL ? 'full' : 'half') : gone?.flew === true ? 'shut' : 'empty');
+/** What a thing of the farm looks like by now. The sheep themselves walk about beside their trough. */
+export const thingOf = (state: GameState, what: Thing): string => (what === 'hives' ? `farm-hive-${Math.max(1, state.farm.boxes)}` : what === 'sheep' ? 'farm-trough' : `farm-shelter-${isGrown(state) ? 'grown' : 'young'}`);

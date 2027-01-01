@@ -1,4 +1,7 @@
 /** The Almanac fills in through play. The sources, and what could not be checked, are in docs/technical.md. */
+import { PAGES as KITCHEN } from './kitchen';
+import { PAGES as SOUTH } from './manjimup';
+
 export interface Page { readonly title: string; readonly text: readonly string[]; readonly source?: { readonly name: string; readonly url: string }; readonly disputed?: true; readonly game?: string }
 export const PAGES = {
   soil: { title: 'Sweet ground', text: ['Black truffle wants alkaline soil, best at about pH 7.9. Much of New Zealand is sour, so growers work in lime by the tonne before they plant.', 'Lime can also leave the trees short of iron and other trace elements. Adding small amounts of them generally puts that right.'], source: { name: 'Italian Journal of Mycology, 2017', url: 'https://italianmycology.unibo.it/article/download/6794/6583' }, game: 'Here pH 7.5 to 8.3 is best, and past that a block gives nearly a third less. Lime works in a season and three dressings do. How fast it works in real Gisborne soil we could not confirm.' },
@@ -15,10 +18,14 @@ export const PAGES = {
   barren: { title: 'Many never fruit', text: ['In a 2017 survey of 75 New Zealand growers, about a third could produce truffles. Most had waited at least six years for the first.'], source: { name: 'RNZ', url: 'https://www.rnz.co.nz/news/country/445448/truffle-hunt-in-full-swing-with-expectations-of-supply-outstripping-demand' } },
   price: { title: 'A thousand a kilo', text: ['New Zealand black truffles average about NZ$1,000 a kilogram, and up to NZ$2,500 for the best.'], source: { name: 'Scoop', url: 'https://www.scoop.co.nz/stories/BU2605/S00058/400-truffieres-and-growing-nz-truffle-sector-launches-first-national-truffle-day.htm' } },
   noses: { title: 'Ferris’s nose', text: ['In a 1989 study, 10 of 20 people who could not smell androstenone, a scent found in boars and in truffles, learned to by sniffing it again and again.', 'We found no study in which anybody smelled a truffle through soil.'], source: { name: 'PNAS, 1989', url: 'https://pubmed.ncbi.nlm.nih.gov/2813372/' }, game: 'Ferris is right about one time in three. He is looking at rings and flies, and does not know it.' },
+  bees: { title: 'What the bees keep', text: ['Beekeepers in the Waikato leave a hive about 25 kg of honey or more for the winter.', 'In spring a strong hive that is short of room may swarm.'], source: { name: 'Waikato Domestic Beekeepers Association', url: 'https://waikatobeekeepers.org.nz/bee-information/beekeeping-calendar' }, game: 'The jars, the prices and the chances are ours. Hives do nothing for the truffle trees.' },
+  flock: { title: 'Lambs, not horses', text: ['At a truffle farm in Quercy, in France, horses kept the grass short until their weight pressed the ground too hard. Lambs do it now: they are far lighter.'], source: { name: 'Saint-Géry', url: 'https://www.saint-gery.com/en/des-animaux-en-symbiose/' }, game: 'Here they graze up to ten blocks each spring, and cost the roots a little. How much is ours.' },
+  lee: { title: 'Out of the wind', text: ['Rows of trees at least three metres high shelter beehives, and let the bees fly even in strong wind.'], source: { name: 'EU CAP Network', url: 'https://eu-cap-network.ec.europa.eu/projects/practice-abstracts/ensuring-presence-trees-or-other-barriers-create-protection-against_en' }, game: 'Here they need two years. Then hives bring a quarter more, and storms cost half. Those amounts are ours.' },
+  ugly: { title: 'The most personality', text: ['A truffle with a nose, two chins and a look of Trevor. We made it up, and the chef with it.'], game: 'Here it was filmed for an evening, and has more friends than you.' },
+  /** Nothing in a run brings it: it comes with the first evening on the island. */
+  smell: { title: 'Truffle and cabbage', text: ['Dimethyl sulphide gives cooked cabbage its smell. It is also in the scent of black truffle, and in a study dogs and pigs could detect it.'], source: { name: 'University of Bristol, on dimethyl sulphide', url: 'https://www.chm.bris.ac.uk/motm/dimethylsulphide/dmsh.htm' }, game: 'The island is made up. So are its truffles, the rings and flies that speak for the patch next door, and the puffins that know.' },
+  ...KITCHEN,
+  ...SOUTH,
 } as const satisfies Record<string, Page>;
 export type PageId = keyof typeof PAGES;
 export const PAGE_IDS = Object.keys(PAGES) as PageId[];
-
-/** Mags Hale's page on Gisborne, from the notebook called Patient Ground. */
-export const MAGS = ['Gisborne. Clay, sun, wind off the bay. The soil is polite and says yes to everything.', 'Do not trust a soil that agrees with you too quickly.', 'I limed it, then I hurried. I have always been good at the first part.', 'The unsolved bit: how do you wait for something without looking at it every day?'] as const;
-export const OPENING = ['Mags Hale has left you Trufflewick: one hectare near Gisborne, a debt, and a notebook with the word PATIENT on the front.', 'You have ten orchard years, and a year before them to get the ground ready.'] as const;

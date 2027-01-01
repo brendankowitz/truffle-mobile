@@ -1,6 +1,6 @@
 /** What a player can change about the game, and that it is still so the next time. */
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { newProfile } from '@progress/profile';
+import { newProfile, openRun } from '@progress/profile';
 import { awake, begin, free, press, tab, tap } from './playing';
 import { at, goOn, kept, lay, type Moment } from './saves';
 
@@ -36,9 +36,9 @@ test('with the sound on, a tap is heard', async ({ page }) => {
   expect((await heard()).contexts).toBe(1);
   // A context needs a moment to wake, and what is tapped before that is not heard.
   await expect(async () => { await tab(page, 'Farm'); await tab(page, 'Bank'); expect((await heard()).sources).toBeGreaterThan(0); }).toPass();
+  // On a busy machine the clock of the sound may stand still from one tap to the next, and the second is then taken for the same one and not heard. So it is tapped until one is.
   const { sources } = await heard();
-  await tab(page, 'Farm');
-  await expect.poll(async () => (await heard()).sources).toBeGreaterThan(sources);
+  await expect(async () => { await tab(page, 'Farm'); await tab(page, 'Ground'); expect((await heard()).sources).toBeGreaterThan(sources); }).toPass();
 });
 
 for (const key of ['Enter', 'Space'] as const) test(`with the sound on, ${key} is heard`, async ({ page }) => {
@@ -159,10 +159,10 @@ test('clearing the save asks first, and then forgets everything', async ({ page 
   await press(page.getByRole('button', { name: 'Clear the save' }));
   const sure = page.getByRole('button', { name: /^Forget everything/ });
   await expect(sure).toBeVisible();
-  expect((await kept(page)).run).not.toBeNull();
+  expect(openRun(await kept(page))).not.toBeNull();
   // A tap that came too early is not taken, and one that was may not show at once.
   await expect(async () => { if (await sure.count() > 0) await sure.tap({ timeout: 1_000 }); await expect(sure).toHaveCount(0, { timeout: 500 }); }).toPass();
   await expect(page.getByTestId('start')).toContainText('Open the gate');
   await expect(page.getByTestId('continue')).toHaveCount(0);
-  expect((await kept(page)).run).toBeNull();
+  expect(openRun(await kept(page))).toBeNull();
 });

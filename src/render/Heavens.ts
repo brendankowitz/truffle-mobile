@@ -3,7 +3,7 @@ import { Container, Graphics, Sprite, Texture } from 'pixi.js';
 import type { Season } from '@game/content';
 import type { Art } from './art';
 import type { Sun } from './day';
-import { fitOf, type Room } from './layout';
+import { fitOf, type Point, type Room } from './layout';
 
 /** The size of the pictures, and how far down the hills begin once their empty top was cut off. */
 const SKY = { w: 1040, h: 1500 };
@@ -15,6 +15,8 @@ const DISC = 105;
 const TURN = (2 * Math.PI) / 480;
 
 export const skyOf = (season: Season): readonly string[] => [`sky-${season}-back`, `sun-${season === 'winter' ? 'winter' : 'spring'}`, `hills-${season}`];
+/** Where the pictures of a sky go on a screen. */
+export function skyFit({ w, h, top }: Room): Point & { readonly scale: number } { const y = Math.min(0, top * 0.4 - 90), scale = Math.max(w / SKY.w, (h * 1.04) / SKY.h, (h - y) / SKY.h); return { x: (w - SKY.w * scale) / 2, y, scale }; }
 interface Part { readonly back: Sprite; readonly sun: Sprite; readonly hills: Sprite }
 const part = (): Part => ({ back: new Sprite(), sun: new Sprite(), hills: new Sprite() });
 
@@ -40,8 +42,7 @@ export class Heavens {
   }
   fit(room: Room): void {
     this.#room = room;
-    const { w, h, top } = room, y = Math.min(0, top * 0.4 - 90), scale = Math.max(w / SKY.w, (h * 1.04) / SKY.h, (h - y) / SKY.h);
-    this.view.scale.set(scale); this.view.position.set((w - SKY.w * scale) / 2, y);
+    const { x, y, scale } = skyFit(room); this.view.scale.set(scale); this.view.position.set(x, y);
     // Where the land reaches higher than the hills, the sun would spend half of the day behind it.
     const land = fitOf(room); this.#low = Math.min(HORIZON, this.#to(0, land.y - 20 * land.scale).y);
   }

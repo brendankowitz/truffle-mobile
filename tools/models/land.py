@@ -46,8 +46,8 @@ def caravan(loc, turn):
          cyl(.07, .03, (-.12, .17, .07), INK, rot=(-math.pi / 2, 0, 0)), cyl(.07, .03, (.14, .17, .07), INK, rot=(-math.pi / 2, 0, 0)), cyl(.018, .12, (-.18, -.05, .40), '#6b6259', n=8), tube([(.31, 0, .1), (.46, 0, .08)], .014, INK)]
     group(c, loc, (0, 0, turn))
 
-def shed(loc, turn):
-    s = [box((.62, .46, .30), (0, 0, 0), '#a5492f'), prism([(-.27, 0), (.27, 0), (0, .17)], .70, (-.35, 0, .30), '#76706a', rot=(math.pi / 2, 0, math.pi / 2)),
+def shed(loc, turn, wall='#a5492f', roof='#76706a'):
+    s = [box((.62, .46, .30), (0, 0, 0), wall), prism([(-.27, 0), (.27, 0), (0, .17)], .70, (-.35, 0, .30), roof, rot=(math.pi / 2, 0, math.pi / 2)),
          box((.02, .18, .22), (.315, .05, 0), '#5a3a2b'), box((.02, .10, .09), (.315, -.14, .13), '#f0d58a'), box((.16, .02, .10), (-.1, .235, .13), '#f0d58a')]
     group(s, loc, (0, 0, turn))
 
@@ -78,50 +78,100 @@ def land(out, season):
         for k in (-1, 0, 1): tube([(x, y, 0), (x + .03 * k, y + .03 * k, .08)], .008, '#5e7a3c' if season != 'summer' else '#8a8440', tip=.4)
     pull(f'{out}/land-{season}.png', W, H, shadow=0, seed=3)
 
-FX, FY, GAP = 2.14, 2.64, .35     # how far out the fence stands, and half the way through it
+# The rails hang above the ground, and what hangs is higher up on the picture. So on the ground the fence is nearer to the blocks at the back than in front, and as much bare grass is seen on all four sides.
+RAILS, POST, CLEAR = (.05, .13), .155, 7.0             # how high they are, and how many pixels of grass are seen between the blocks and the rails
+DOWN, UP = 52, 46.6                                    # pixels for one block outwards, and for one upwards
+EDGE, THICK = (X / 2 - .045, Y / 2 - .045), .02        # where the blocks end, and how high their ground lies
+near, far = (CLEAR + RAILS[-1] * UP) / DOWN, (CLEAR + (THICK - RAILS[0]) * UP) / DOWN
+FRONT, BACK = (round(EDGE[0] + near, 3), round(-EDGE[1] - near, 3)), (round(-EDGE[0] - far, 3), round(EDGE[1] + far, 3))
+GAP = .35                                              # half the way through it
+
+def post(x, y, wide=.05, high=POST): box((wide, wide, high), (x, y, 0), '#c9a877')
+def rails(ax, ay, bx, by):
+    for z in RAILS: tube([(ax, ay, z), (bx, by, z)], .007, '#8f8578', smooth=False)
+def posts(ax, ay, bx, by):
+    n = round(math.dist((ax, ay), (bx, by)) / .5)
+    for i in range(n + 1): post(ax + (bx - ax) * i / n, ay + (by - ay) * i / n)
+
+def fence_back(path, building=lambda: shed((-2.34, .95, 0), 0), side=(.66, .73, 1.17, 1.33), van=(.66, 1.54)):
+    """The building stands in the line of the fence, and its end wall looks onto the orchard. side is, along the fence, the last post before it, where the rails go into its walls, and the first post after it. It is not drawn, but what goes on behind it is hidden. The rails go on before the caravan, below its door, and van is the last post before it and the first after it."""
+    reset(); stage(W, H, OX, OY, ground=False); (x, y), before, near, far, after = BACK, *side
+    posts(x, FRONT[1], x, before); rails(x, FRONT[1], x, near); rails(x, far, x, y); posts(x, after, x, y)
+    posts(x, y, van[0], y); posts(van[1], y, FRONT[0], y); rails(x, y, FRONT[0], y)
+    others = set(bpy.data.objects); building()
+    for one in set(bpy.data.objects) - others: one.is_holdout = True
+    pull(path, W, H, shadow=0, seed=6)
 
 def fence(out):
     """Drawn over the land once it is paid for. The back goes behind the trees, the front before them. In front on the left there is a way through, round the middle lane, and what closes it is a picture of its own."""
-    post = lambda x, y, wide=.05, high=.25: box((wide, wide, high), (x, y, 0), '#c9a877')
-    def run(ax, ay, bx, by, posts):
-        for i in posts: post(ax + (bx - ax) * i / 9, ay + (by - ay) * i / 9)
-        for z in (.08, .15, .22): tube([(ax, ay, z), (bx, by, z)], .007, '#8f8578', smooth=False)
-    def back(): run(-FX, -FY, -FX, FY, range(10)); run(-FX, FY, FX, FY, range(10))
+    x, y = FRONT
     def front():
-        run(FX, -FY, FX, FY, range(10))
-        for side in (-1, 1):
-            # The stout ones stand outside the opening, and the two that stood in it are gone.
-            end = GAP + .045; post(side * end, -FY, .09, .30)
-            for i in range(4): post(side * (FX - 2 * FX * i / 9), -FY)
-            for z in (.08, .15, .22): tube([(side * FX, -FY, z), (side * end, -FY, z)], .007, '#8f8578', smooth=False)
+        posts(x, y, x, BACK[1]); rails(x, y, x, BACK[1])
+        for corner, end in ((BACK[0], -GAP - .045), (x, GAP + .045)):
+            # The stout ones stand on either side of the way through.
+            post(end, y, .09, .20); n = round(abs(corner - end) / .5)
+            for i in range(n): post(corner + (end - corner) * i / n, y)
+            rails(corner, y, end, y)
     def leaf(at, turn):
         """Hangs on the post at the right, which is on the side that nobody walks along."""
-        long = 2 * GAP - .07; wood = '#c9a877'
-        group([box((.04, .035, .22), (-x, 0, .025), wood) for x in (.02, long - .02)] + [tube([(0, 0, z), (-long, 0, z)], .012, wood, smooth=False) for z in (.08, .15, .22)] + [tube([(-.02, 0, .08), (.02 - long, 0, .22)], .011, wood, smooth=False)], at, (0, 0, turn))
+        long = 2 * GAP - .07; wood = '#c9a877'; low, high = RAILS[0], RAILS[-1]
+        group([box((.04, .035, high + .005), (-u, 0, .02), wood) for u in (.02, long - .02)] + [tube([(0, 0, z), (-long, 0, z)], .012, wood, smooth=False) for z in RAILS] + [tube([(-.02, 0, low), (.02 - long, 0, high)], .011, wood, smooth=False)], at, (0, 0, turn))
     # Open it lies along the fence outside, as straight out it would reach over the edge of the land.
-    for name, draw in (('back', back), ('front', front), ('gate-shut', lambda: leaf((GAP - .035, -FY, 0), 0)), ('gate-open', lambda: leaf((GAP + .05, -FY - .065, 0), math.radians(168)))):
+    fence_back(f'{out}/fence-back.png')
+    for name, draw in (('front', front), ('gate-shut', lambda: leaf((GAP - .035, y, 0), 0)), ('gate-open', lambda: leaf((GAP + .05, y - .065, 0), math.radians(168)))):
         reset(); stage(W, H, OX, OY, ground=False); draw()
         pull(f'{out}/fence-{name}.png', W, H, shadow=0, seed=6)
 
 def irrigation(out):
-    reset(); stage(W, H, OX, OY, ground=False)
+    """The pipes lie in the lanes, and round the outside under the edge of the blocks, so that the grass before the fence stays bare. One goes under the fence to the tank."""
+    reset(); stage(W, H, OX, OY, ground=False); main, end = -1.92, 2.42
     cyl(.24, .40, (-2.36, -.32, 0), '#5d8f94'); cyl(.25, .05, (-2.36, -.32, .40), '#3f6a70', r2=.05)
-    for y in range(6): tube([(-2.15, -2.5 + y, .015), (2.0, -2.5 + y, .015)], .012, '#3f6a70', smooth=False)
-    tube([(-2.15, -2.5, .015), (-2.15, 2.5, .015)], .016, '#3f6a70', smooth=False)
+    for y in (-end, -1.5, -.5, .5, 1.5, end): tube([(main, y, .015), (1.92, y, .015)], .012, '#3f6a70', smooth=False)
+    tube([(main, -end, .015), (main, end, .015)], .016, '#3f6a70', smooth=False); tube([(-2.2, -.5, .015), (main, -.5, .015)], .016, '#3f6a70', smooth=False)
     pull(f'{out}/irrigation.png', W, H, shadow=0, seed=6)
+
+def letters(text, size, mat, gap, font):
+    """Each letter by itself, all the same distance apart: how far along it stands, and the letter, which has its middle where it is put."""
+    made = []; at = 0
+    for one in text:
+        o = words(one, size, (0, 0, 0), mat, rot=(math.pi / 2, 0, math.pi), font=font); bpy.context.view_layer.update(); xs, ys = [[v[i] for v in o.bound_box] for i in (0, 1)]
+        o.location = ((min(xs) + max(xs)) / 2, 0, -(min(ys) + max(ys)) / 2); wide = max(xs) - min(xs); made.append((at + wide / 2, o)); at += wide + gap
+    return [(x - (at - gap) / 2, o) for x, o in made]
 
 def gate(out, state):
     """The name on the gate. It faces whoever comes in."""
     reset(); w, h, ox, oy = 150, 104, 75, 84; stage(w, h, ox, oy, azim=-90, elev=math.radians(12), px=118, ground=False)
-    old = state == 'old'; wood = '#a08a6c' if old else '#8a5a35'
-    for x in (-.52, .52): box((.07, .07, .62), (x, 0, 0), '#6d5038', rot=(0, .05 * (1 if x > 0 else 0) * old, 0))
-    board = [box((1.06, .05, .25), (0, .05, -.125), wood), words('TRU FLEW  K' if old else 'TRUFFLEWICK', .155, (0, .082, .0), '#5c4a38' if old else '#f4eedd', rot=(math.pi / 2, 0, math.pi), font=sign_font())]
-    if old: board.append(tube([(.40, .08, .1), (.30, .08, -.02), (.34, .08, -.1)], .006, INK))
-    group(board, (0, 0, .47), (0, math.radians(7) if old else 0, 0))
-    if not old:
+    if state == 'old': neglected()
+    else:
+        for x in (-.52, .52): box((.07, .07, .62), (x, 0, 0), '#6d5038')
+        group([box((1.06, .05, .25), (0, .05, -.125), '#8a5a35'), words('TRUFFLEWICK', .155, (0, .082, .0), '#f4eedd', rot=(math.pi / 2, 0, math.pi), font=sign_font())], (0, 0, .47))
         for x in (-.52, .52): ball(.055, (x, 0, .65), '#d9a23a')
         for i in range(5): ball(.05, (-.55 + .03 * i, .08, .04 + .02 * (i % 2)), ['#5f8f3c', '#b8662c'][i % 2], rough=.4, seed=i)
-    pull(f'{out}/gate-{state}.png', w, h, shadow=0, seed=9)
+    pull(f'{out}/gate-{state}.png', w, h, shadow=0, seed=9, hatch=.3 if state == 'old' else 1)
+
+def neglected():
+    """Nobody has looked after it for years, but the name can still be read. Whoever looks at it has +x on their left."""
+    grey, moss, green = '#a89d8a', ('#7f9148', '#94a556', '#6c7f3e'), ('#5f7f3a', '#789647')
+    box((.07, .07, .62), (-.52, 0, 0), '#7d7263'); box((.07, .07, .62), (.52, 0, 0), '#7d7263', rot=(0, .05, 0))
+    board = [box((1.06, .05, .25), (0, .05, -.125), grey)]
+    for i, (x, o) in enumerate(letters('TRUFFLEWICK', .138, '#40322a', .014, sign_font())):
+        if i != 4: board.append(group([o], (-x, .082, .03))); continue
+        # This one hangs from its last nail. The wood behind it never saw the sun.
+        board.append(group([o], (-x + .002, .09, -.042), (0, math.radians(-24), 0)))
+        board.append(group([letters('F', .138, '#cfc6b2', 0, sign_font())[0][1]], (-x, .0665, .03)))
+        board += [ball(.007, (-x + .018, .078, .058), INK), ball(.009, (-x + .006, .105, -.012), '#d8d0c0')]
+    # A split, from the end inwards.
+    board.append(prism([(.531, -.075), (.531, -.092), (.43, -.088)], .004, (0, .079, 0), INK, rot=(math.pi / 2, 0, 0)))
+    for i, (x, r) in enumerate(((.47, .034), (.42, .042), (.36, .030), (.10, .026), (.05, .034), (-.01, .024))): board.append(ball(r, (x, .055, .125), moss[i % 3], (1.35, .9, .62), rough=.25, size=.5, seed=i))
+    group(board, (0, 0, .47), (0, math.radians(7), 0))
+    for i, (x, z, r) in enumerate(((.555, .02, .036), (.51, .03, .046), (.46, .015, .032), (.53, .07, .028))): ball(r, (x, .045, z), moss[i % 3], (1.2, .9, .8), rough=.25, size=.5, seed=i + 9)
+    # A vine goes up the other post, round it, and over the corner of the board.
+    turn = [(-.52 + .055 * math.sin(i * 1.25), .06, i * .05) for i in range(9)]; over = [(-.55, .09, .46), (-.515, .09, .55), (-.50, .10, .635), (-.45, .09, .672), (-.38, .09, .66), (-.32, .09, .632)]
+    tube(turn + over, .009, '#5c5a34', tip=.6)
+    for i, (x, y, z) in enumerate((turn + over)[1:]):
+        if z in (.55, .672): continue   # clear of the K, and of the bend
+        side = 1 if i % 2 else -1; leaf = [(0, 0), (.022, .018), (.020, .038), (0, .062), (-.020, .038), (-.022, .018)]
+        prism(leaf, .006, (x, y + .012, z), green[i % 2], rot=(math.pi / 2, side * 1.1, 0))
 
 def tile(out, name):
     """What lies on one block, under its trees."""

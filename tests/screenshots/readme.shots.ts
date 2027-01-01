@@ -1,10 +1,13 @@
 /** The pictures in the README. Each orchard is played to its moment by the game's own rules, and the real game draws it. */
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { seasonOf, yearOf } from '@game/content';
+import { seasonOf, yearOf, type PlaceId } from '@game/content';
+import { momentsOf } from '@game/photo';
 import { FIELD, stepHunt, type Spot } from '@game/hunt';
 import { replayOf } from '@game/replay';
+import { starsOf } from '@game/stars';
 import type { GameState } from '@game/state';
+import { CANTERBURY } from '../balance/canterbury';
 import { CAREFUL, play, raises, type Habits } from '../balance/players';
 import { awake, comes, lead, onScreen, press, tab, tap, tapBlock } from '../e2e/playing';
 import { goOn, morningOf, walk } from '../e2e/saves';
@@ -29,9 +32,9 @@ const seen = (word: string): boolean => [...document.querySelectorAll('main *')]
 });
 
 type Stop = (state: GameState) => boolean;
-/** The first orchard with these habits that comes to the moment. It is the same one every time. */
-function when(habits: Partial<Habits>, stop: Stop): GameState {
-  for (let seed = 1; seed < 500; seed += 1) { const { state } = play(seed, { ...CAREFUL, ...habits }, stop); if (stop(state)) return state; }
+/** The first orchard with these habits that comes to the moment. It is the same one every time. None of the smaller events come, so that a new one does not change every picture. */
+function when(habits: Partial<Habits>, stop: Stop, place: PlaceId = 'gisborne'): GameState {
+  for (let seed = 1; seed < 500; seed += 1) { const { state } = play(seed, { ...CAREFUL, stories: 'none', ...habits }, stop, place); if (stop(state)) return state; }
   throw new Error('No orchard comes to this moment any more');
 }
 const sweet: Stop = ({ blocks }) => blocks.every(({ known }) => known.ph !== null && known.ph.value >= 7.5 && known.ph.value <= 8.3);
@@ -61,6 +64,20 @@ function down(state: GameState): { readonly up: Spot; readonly to: Spot } | null
 const UP = 9;
 const evening: Stop = (s) => s.phase === 'evening' && seasonOf(s.season) === 'autumn' && s.tale.length > 0 && s.cash > 3_000 && yearOf(s.season) > 4;
 const sour: Stop = (s) => s.phase === 'over' && s.ending === 'short' && replayOf(s)?.cause === 'sour';
+
+/** A fantail by grown trees, and the moment in which all of it is seen, busy and with its face to us. Null where it has none, or where nobody can step nearer first. */
+const poses = ({ wild }: GameState): { readonly near: number; readonly at: number } | null => {
+  if (wild.visit?.kind !== 'fantail') return null;
+  const moments = momentsOf(wild.visit.seed), at = moments.findIndex((one) => one.whole && one.facing && one.doing), near = moments.findIndex(({ wary }) => !wary);
+  return at < 0 || near > at ? null : { near, at };
+};
+const visited: Stop = (s) => s.phase === 'work' && seasonOf(s.season) === 'spring' && yearOf(s.season) >= 8 && s.wild.photos.fantail === undefined && poses(s) !== null;
+/** Two stars are won, and the third is out of reach. */
+const starry: Stop = (s) => s.phase === 'work' && s.won && starsOf(s).join() === 'early,full';
+
+/** A spring or a summer in North Canterbury, after a dry summer and before another that is likely, with somebody at home. */
+const parched = (season: 'spring' | 'summer', also: Stop = () => true): Stop => (s) => s.phase === 'work' && seasonOf(s.season) === season && yearOf(s.season) === 6 && s.water !== null && s.water.outlook === 2 && s.water.dry > 0 && s.dog !== null && s.cash > 6_000 && also(s);
+const dry = (stop: Stop): GameState => when({ ...CANTERBURY['readerWithDog'], ...raises('dachshund') }, stop, 'canterbury');
 
 test('title', async ({ page }) => { await open(page); await snap(page, 'title'); });
 test('lime', async ({ page }) => {
@@ -111,3 +128,28 @@ test('lift', async ({ page }) => {
 test('market', async ({ page }) => { await goOn(page, when({}, scales)); await tap(page, 'market'); await says(page, '28.5 kg', '$23,744'); await snap(page, 'market'); });
 test('won', async ({ page }) => { await goOn(page, when({}, cleared)); await comes(page, 'won'); await says(page, 'Ms Adaeze Okafor', 'Year 9'); await snap(page, 'won'); });
 test('knew', async ({ page }) => { await goOn(page, when({ doses: 2, top: false }, sour)); await comes(page, 'over'); await tap(page, 'ground'); await says(page, 'A1', '6.9'); await snap(page, 'knew'); });
+test('visitor', async ({ page }) => { await goOn(page, when({}, visited)); await expect(page.getByTestId('visitor').locator('img.wild')).toBeVisible(); await expect(page.getByTestId('visitor')).toHaveText('A fantail'); await snap(page, 'visitor'); });
+test('picture', async ({ page }) => {
+  const state = when({}, visited), way = poses(state);
+  if (way === null) throw new Error('The fantail never poses');
+  await goOn(page, state); await tap(page, 'visitor'); await tap(page, 'aim');
+  for (let at = 0; at <= way.at; at += 1) { if (at === way.near) await tap(page, 'nearer'); if (at < way.at) await tap(page, 'wait'); }
+  await tap(page, 'shoot');
+  await says(page, '$160');
+  await snap(page, 'picture');
+});
+test('stars', async ({ page }) => {
+  await goOn(page, when({}, starry)); await press(page.getByRole('button', { name: 'Ledger' }));
+  await page.getByTestId('stars').evaluate((list) => { list.scrollIntoView({ block: 'center' }); });
+  await says(page, 'Early', 'Full', 'Small');
+  await snap(page, 'stars');
+});
+// The land, the offer of one spring, and what is left to do when the pipes do not reach every block.
+test('canterbury', async ({ page }) => { await goOn(page, dry(parched('spring'))); await says(page, 'likely'); await snap(page, 'canterbury'); });
+test('water', async ({ page }) => { await goOn(page, dry(parched('spring'))); await tab(page, 'Farm'); await tap(page, 'water'); await says(page, '$1,694'); await snap(page, 'water'); });
+test('straw', async ({ page }) => {
+  await goOn(page, dry(parched('summer', ({ water }) => water !== null && water.watered.length > 0 && water.watered.length < 14 && water.straw.length === 0)));
+  await tab(page, 'Farm'); await tap(page, 'water'); await tap(page, 'straw'); await tap(page, 'all');
+  await says(page, '14 blocks');
+  await snap(page, 'straw');
+});

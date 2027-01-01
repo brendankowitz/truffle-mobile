@@ -4,9 +4,13 @@ import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { expect, test as base, type Page } from '@playwright/test';
-import { newProfile } from '@progress/profile';
-import { tap } from './playing';
+import { LIVING, PLACE_IDS, PLACES, type Kind } from '@game/content';
+import { newGame } from '@game/newGame';
+import type { GameState } from '@game/state';
+import { newProfile, openRun, withRun, type Profile } from '@progress/profile';
+import { awake, tap, toIsland } from './playing';
 import { kept as saved } from './saves';
+import { PAINTED, painted, reach } from './southern';
 import { TONE } from './tone';
 
 const HOME = '/truffle-mobile/', TYPES: Readonly<Record<string, string>> = { html: 'text/html', js: 'text/javascript', css: 'text/css', webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png', woff2: 'font/woff2', webmanifest: 'application/manifest+json' };
@@ -119,7 +123,7 @@ test('a new version waits until the player taps, and keeps the save', async ({ p
   await kept(page);
   await tap(page, 'start');
   await tap(page, 'letter');
-  const save = (await saved(page)).run?.seed;
+  const save = openRun(await saved(page))?.seed;
   expect(save).toBeDefined();
 
   site.release = 'second';
@@ -142,7 +146,7 @@ test('a new version waits until the player taps, and keeps the save', async ({ p
   await title(page);
   await expect(page.getByTestId('fresh')).toHaveCount(0);
   await expect(page.getByTestId('continue')).toContainText('Go on');
-  expect((await saved(page)).run?.seed).toBe(save);
+  expect(openRun(await saved(page))?.seed).toBe(save);
   await page.reload();
   await expect.poll(async () => (await releases(page)).length).toBe(1);
 });
@@ -225,7 +229,7 @@ test('the save is only blamed once the newest release has broken too, and not fo
   await expect(clear).toBeVisible({ timeout: 60_000 });
 
   const before = await saved(page);
-  expect([before.orchards, before.run?.phase]).toEqual([1, 'work']);
+  expect([before.orchards, openRun(before)?.phase]).toEqual([1, 'work']);
   await clear.tap();
   // Half a second has to go by between the two, or the second counts as a slip.
   await page.waitForTimeout(700);
@@ -318,4 +322,79 @@ test('music and voices are fetched after the first touch, and play without a net
   expect(await page.evaluate(async () => (await (await fetch('sound/voice-letter.mp3?v=1')).arrayBuffer()).byteLength)).toBe(TONE.length);
   await tap(page, 'start');
   await expect(page.getByTestId('letter')).toBeVisible();
+});
+
+const inBay = async (page: Page): Promise<void> => { await page.addInitScript(() => { const key = 'trufflewick.profile.1', now = JSON.parse(localStorage.getItem(key) ?? '{"version":5}') as Record<string, unknown>; localStorage.setItem(key, JSON.stringify({ ...now, place: 'plenty', feats: { gisborne: { bestKg: 21, wins: 1 } } })); }); };
+const pictures = (page: Page): Promise<number> => page.evaluate(async () => { for (const name of await caches.keys()) if (name.startsWith('trufflewick-places ')) return (await (await caches.open(name)).keys()).length; return 0; });
+/** How many pictures the release lists apart under this name. */
+const listed = (name: string): number => new RegExp(`"${name}":\\{[^}]*\\}`).exec(readFileSync('dist/sw.js', 'utf8'))?.[0].match(/sha256-/g)?.length ?? 0;
+/** An orchard with this animal by it, unless the page has a save already. */
+const visited = async (page: Page, kind: Kind): Promise<void> => { const run = newGame(5); run.season = 1; run.wild.visit = { kind, seed: 21 }; await page.addInitScript((text) => { localStorage.setItem('trufflewick.profile.1', text); }, JSON.stringify(withRun(newProfile(), run))); };
+test('all the wild animals but those of Manjimup are fetched with the first that comes, and another kind then comes without a net', async ({ page, site, context }) => {
+  await page.goto(site.url); await title(page); await kept(page); expect(await pictures(page)).toBe(0); expect(site.asked.filter((name) => /wild-(?!post)/.test(name))).toEqual([]);
+  await visited(page, 'weka'); await page.reload(); await title(page); await tap(page, 'continue'); await expect(page.getByTestId('visitor').locator('img')).toBeVisible();
+  const others = PLACE_IDS.filter((place) => place !== 'manjimup'), all = listed('wild'); expect(all).toBe(LIVING.filter((kind) => others.some((place) => (PLACES[place].wild as readonly Kind[]).includes(kind))).length * 5 + others.length); await expect.poll(() => pictures(page), { timeout: 60_000 }).toBe(all);
+  await page.close(); site.down = true;
+  const again = await context.newPage(); await visited(again, 'pukeko'); await again.goto(site.url); await title(again); await tap(again, 'continue');
+  await tap(again, 'visitor'); await tap(again, 'aim');
+  const seen = again.locator('.view img'); await expect(seen).toHaveAttribute('src', /wild-pukeko/); expect(await seen.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth)).toBeGreaterThan(300);
+});
+test('the animals of Manjimup come with its pictures, and one can be photographed there without a net', async ({ page, site, context }) => {
+  const south = async (one: Page): Promise<void> => { const run = reach(({ phase, season }) => phase === 'work' && season > 0); run.wild.visit = { kind: 'parrot', seed: 21 }; await one.addInitScript((text) => { localStorage.setItem('trufflewick.profile.1', text); }, JSON.stringify({ ...withRun({ ...newProfile(), place: 'manjimup' }, run), feats: { gisborne: { bestKg: 21, wins: 1 }, plenty: { bestKg: 21, wins: 1 }, canterbury: { bestKg: 31, wins: 1 } } })); };
+  await page.goto(site.url); await title(page); await kept(page); expect(site.asked.filter((name) => /wild-(?!post)/.test(name))).toEqual([]);
+  await south(page); await page.reload(); await title(page); await expect.poll(() => pictures(page), { timeout: 60_000 }).toBe(listed('plenty') + listed('canterbury') + listed('manjimup') + listed('cabbage'));
+  await page.close(); site.down = true;
+  const again = await context.newPage(); await south(again); await again.goto(site.url); await title(again); await tap(again, 'continue');
+  // It sits on a branch, and none of the other wild ones have ever been fetched.
+  const post = again.getByTestId('post'); await expect(post).toBeVisible(); await expect.poll(() => post.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth)).toBeGreaterThan(0); await tap(again, 'visitor'); await tap(again, 'aim');
+  const seen = again.locator('.view img'); await expect(seen).toHaveAttribute('src', /wild-parrot/); expect(await seen.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth)).toBeGreaterThan(200);
+});
+test('the box, the strip and Sterling Vance come with the pictures of Manjimup, and are seen there without a net', async ({ page, site, context }) => {
+  const won = { bestKg: 31, wins: 1 }, at = async (one: Page, wanted: (state: GameState) => boolean): Promise<void> => { await one.addInitScript((text) => { localStorage.setItem('trufflewick.profile.1', text); }, JSON.stringify({ ...withRun({ ...newProfile(), place: 'manjimup' }, reach(wanted)), feats: { gisborne: won, plenty: won, canterbury: won } })); };
+  const theirs = (): readonly string[] => site.asked.filter((name) => /face-sterling|icon-(?:send|fill|mow|forest)/.test(name));
+  await page.goto(site.url); await title(page); await kept(page); expect(theirs()).toEqual([]);
+  await at(page, ({ phase }) => phase === 'work'); await page.reload(); await title(page); await expect.poll(() => pictures(page), { timeout: 60_000 }).toBe(listed('plenty') + listed('canterbury') + listed('manjimup') + listed('cabbage')); expect(theirs()).toHaveLength(10);
+  await page.close(); site.down = true;
+  for (const [, wanted, go, where, count] of PAINTED) { const again = await context.newPage(); await at(again, wanted); await again.goto(site.url); await title(again); await tap(again, 'continue'); await awake(again); await go(again); await painted(again, where, count); await again.close(); }
+});
+test('the second orchard is fetched only by whoever may go there, and is then played without a net', async ({ page, site, context }) => {
+  await page.goto(site.url); await title(page); await kept(page); expect(await pictures(page)).toBe(0);
+  await inBay(page); await page.reload(); await title(page);
+  const all = listed('plenty'); expect(all).toBeGreaterThan(40);
+  await expect.poll(() => pictures(page), { timeout: 60_000 }).toBe(all);
+  await page.close(); site.down = true;
+  const again = await context.newPage(); await inBay(again); await again.goto(site.url); await title(again);
+  await tap(again, 'start'); await tap(again, 'letter'); await tap(again, 'end'); await tap(again, 'card-0');
+  await expect(again.locator('main')).toHaveAttribute('data-phase', 'work');
+});
+test('the island is fetched only by whoever may go there, and an evening there is then played without a net', async ({ page, site, context }) => {
+  const may = async (one: Page): Promise<void> => { await one.addInitScript(() => { const won = { bestKg: 31, wins: 1 }; if (localStorage.getItem('may') !== null) return; localStorage.setItem('may', 'yes'); localStorage.setItem('trufflewick.profile.1', JSON.stringify({ version: 10, feats: { gisborne: won, plenty: won, canterbury: won } })); }); };
+  const cached = (one: Page): Promise<readonly string[]> => one.evaluate(async () => { for (const name of await caches.keys()) if (name.startsWith('trufflewick-places ')) return (await (await caches.open(name)).keys()).map(({ url }) => url); return []; });
+  /** Which songs lie ready, once the first touch has sent the worker for them. */
+  const songs = (one: Page): Promise<readonly string[]> => one.evaluate(async () => { for (const name of await caches.keys()) if (name.startsWith('trufflewick-sound ')) return (await (await caches.open(name)).keys()).flatMap(({ url }) => /music-(\w+)/.exec(url)?.[1] ?? []).sort(); return []; });
+  const touch = (one: Page): Promise<void> => one.locator('main').tap({ position: { x: 5, y: 5 } });
+  await page.goto(site.url); await title(page); await kept(page); expect(await pictures(page)).toBe(0);
+  await touch(page); await expect.poll(() => songs(page), { timeout: 60_000 }).toEqual(['cold', 'hunt', 'title', 'warm']);
+  await may(page); await page.reload(); await title(page); const all = listed('plenty') + listed('canterbury') + listed('manjimup') + listed('cabbage'); expect(listed('cabbage')).toBeGreaterThan(25); await expect.poll(() => pictures(page), { timeout: 60_000 }).toBe(all); expect((await cached(page)).filter((name) => name.includes('wild-puffin'))).toHaveLength(5);
+  await touch(page); await expect.poll(() => songs(page), { timeout: 60_000 }).toEqual(['cabbage', 'canterbury', 'cold', 'hunt', 'manjimup', 'plenty', 'title', 'warm']);
+  await page.close(); site.down = true;
+  const again = await context.newPage(); await again.goto(site.url); await title(again); await toIsland(again);
+  await expect(again.getByTestId('start')).toHaveText('To the island'); await tap(again, 'start'); await tap(again, 'arrive'); await tap(again, 'read'); await expect(again.getByTestId('dig')).toBeVisible();
+});
+test('without a net and without its pictures the second orchard says so, and Gisborne still opens', async ({ page, site, context }) => {
+  await page.goto(site.url); await title(page); await kept(page); await page.close(); site.down = true;
+  const again = await context.newPage(); await inBay(again); await again.goto(site.url);
+  await expect(again.getByTestId('again')).toBeVisible({ timeout: 60_000 }); await expect(again.getByTestId('again')).toContainText('The pictures of this place did not come');
+  await again.locator('[data-testid=place-gisborne]').tap(); await expect(again.getByTestId('start')).toBeEnabled({ timeout: 30_000 });
+});
+test('a test game is fetched by nobody else, goes on without a net, and leaves the real save alone while a new version comes', async ({ page, site, context }) => {
+  const REAL = 'trufflewick.profile.1', of = (one: Page): Promise<string | null> => one.evaluate((key) => localStorage.getItem(key), REAL), lies = (one: Page): Promise<boolean> => one.evaluate(async () => { for (const name of await caches.keys()) if (name.startsWith('trufflewick-places ')) return (await (await caches.open(name)).keys()).some(({ url }) => url.includes('/assets/trial-')); return false; });
+  await page.goto(site.url); await title(page); await kept(page); await tap(page, 'start'); await tap(page, 'letter'); const real = await of(page); expect(real).not.toBeNull();
+  expect(site.asked.filter((name) => name.includes('trial-'))).toEqual([]);
+  await page.goto(`${site.url}?test=plenty&year=4`); await expect(page.locator('main')).toHaveAttribute('data-phase', 'work', { timeout: 60_000 }); await expect.poll(() => lies(page), { timeout: 60_000 }).toBe(true); await expect.poll(() => pictures(page), { timeout: 60_000 }).toBeGreaterThanOrEqual(listed('plenty') + listed('trial')); expect(await of(page)).toBe(real);
+  // A new version comes, and is taken from within the test game.
+  site.release = 'second'; await page.reload(); await title(page); await takeOver(page, 'second'); await title(page); expect(new URL(page.url()).searchParams.has('test')).toBe(true); await expect(page.locator('#trial')).toBeVisible(); await expect(page.getByTestId('continue')).toBeVisible(); expect(await of(page)).toBe(real);
+  await page.close(); site.down = true;
+  const again = await context.newPage(); await again.goto(`${site.url}?test=bay&year=6&season=autumn`); await expect(again.locator('main')).toHaveAttribute('data-phase', 'work', { timeout: 60_000 }); expect(await of(again)).toBe(real);
+  await again.goto(site.url); await title(again); await expect(again.locator('#trial')).toHaveCount(0); await tap(again, 'continue'); await expect(again.locator('main')).toHaveAttribute('data-phase', 'work'); expect(openRun(JSON.parse(await of(again) ?? '') as Profile)?.seed).toBe(openRun(JSON.parse(real ?? '') as Profile)?.seed);
 });

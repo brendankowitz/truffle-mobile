@@ -1,13 +1,9 @@
 import type { Cause } from '@game/replay';
 import type { Lifeline } from '@game/content';
-import type { Ending } from '@game/state';
-import type { Person } from './people';
+import { ROT, TALE } from './manjimup';
+import { STORY_TALES } from './stories';
+import { WISH_TALES, withName } from './wishes';
 
-export const ENDINGS: Readonly<Record<Ending, { readonly title: string; readonly who: Person; readonly said: string; readonly told: string }>> = {
-  won: { title: 'The gate stands straight', who: 'okafor', said: '“Cleared. In full. I had to look up the form.”', told: 'Trufflewick pays its way. In the notebook, under Mags’s last line on Gisborne, there is room for one of yours.' },
-  short: { title: 'Still here', who: 'okafor', said: '“It’s a lovely orchard. It’s also still partly mine.”', told: 'Ten years, and the trees are only getting started. The loan or the harvest was not there in time, but nobody has taken the sign down.' },
-  fallow: { title: 'Fallow', who: 'pip', said: '“The ground doesn’t mind, you know. It’s very good at waiting.”', told: 'The bank sells the land. You keep the animals, the notebook and the good boots. The next spring a bare ring appears beneath the gate sign.' },
-};
 export const LIFELINE_WORDS: Readonly<Record<Lifeline, { readonly title: string; readonly line: string; readonly does: string }>> = {
   share: { title: 'Sell a quarter', line: 'Aurum Ground Holdings. Glossy folder. “You wait for trees. I buy waiting.”', does: '$20,000 now. A quarter of all truffle money goes to them' },
   coop: { title: 'Join the co-op', line: 'Eleven growers, one kettle, a great deal of advice.', does: '$13,000 now. They keep 10% of what you sell' },
@@ -27,11 +23,20 @@ export const CAUSES: Readonly<Record<Cause, { readonly was: string; readonly cou
   fine: { was: 'Nothing much was wrong. This was the worst of a good lot.', could: 'You did not miss much here.' },
   empty: { was: 'Nothing was planted here.', could: '' },
   left: { was: 'There was truffle down here, and it never came up.', could: 'It was there in winter, for a dog to find. Even a rake would have found some.' },
+  burnt: { was: 'The fire went over these roots.', could: 'A strip along the forest keeps most of a fire out. It has to be mown in spring.' },
 };
+/** Of trees that were there before the player: there was no nursery to ask, and no price to go by. */
+export const THIN_FROM_THE_FIRST = 'A root test in the first year tells you. From above, nothing does.';
 export const TALES: Readonly<Record<string, string>> = {
-  bigStorm: 'The storm takes the shed roof, two gates and a good part of the bank balance.', storm: 'A gale. Branches down, a gate off, $500 gone.', firstRing: 'There is a bare ring under one of the trees. The grass has simply given up. Dr Pip is delighted.', rings: 'More bare rings have come up overnight.',
+  bigStorm: 'The storm takes the shed roof, two gates and a good part of the bank balance.', storm: 'A gale. Branches down, and a gate off.', firstRing: 'There is a bare ring under one of the trees. The grass has simply given up. Dr Pip is delighted.', rings: 'More bare rings have come up overnight.',
   thirst: 'The trees went thirsty this summer. You will hear about it in winter.', unharvested: 'Truffle was left in the ground, and the restaurant was left waiting.', barren: 'There was nothing to dig this winter, and the restaurant was left waiting.',
+  fire: TALE, soft: ROT,
+  ...STORY_TALES,
+  ...WISH_TALES,
 };
+export const taleOf = (id: string, name: string): string => withName(TALES[id] ?? '', name);
+/** What a storm's bill is followed by: as it is, or with grown shelter trees. */
+export const MENDING = { whole: 'to mend.', halved: 'to mend. Without the shelter trees it would be twice as much.' } as const;
 export const SKY_WORDS = {
   spring: { fair: 'A mild spring', wet: 'A wet spring', storm: 'A stormy spring', dry: 'A dry spring', frost: 'A cold spring', still: 'A still spring' },
   summer: { fair: 'A kind summer', wet: 'A wet summer', dry: 'A long dry summer', storm: 'A stormy summer', frost: 'A cool summer', still: 'A still summer' },
