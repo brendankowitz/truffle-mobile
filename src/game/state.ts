@@ -113,17 +113,17 @@ export interface Box {
   readonly winters: Winter[];
 }
 /** How many baskets there are in the street, and what the buyer murmurs. */
-const STREETS = ['few', 'some', 'many'] as const, MURMURS = ['low', 'high'] as const, HOW = ['nod', 'wait', 'watch', 'fixed'] as const;
+const STREETS = ['few', 'some', 'many'] as const, MURMURS = ['low', 'high'] as const, HOW = ['nod', 'wait', 'watch', 'fixed', 'left'] as const;
 export type Street = (typeof STREETS)[number];
 export type Murmur = (typeof MURMURS)[number];
 /** A market day that is over. All prices are for a kilogram of first grade, in whole dollars. */
 export interface Day {
   readonly year: number; readonly street: Street; readonly offer: Murmur;
-  /** Sold before the rope, or at it. With an empty basket there was nothing to choose, and in a winter sold beforehand nobody was asked. */
+  /** Sold before the rope, or at it. With an empty basket there was nothing to choose, and in a winter sold beforehand nobody was asked. What was left in the basket by whoever stopped at a win went at the rope, and that was no choice either. */
   readonly how: (typeof HOW)[number];
   /** What the basket held. */
   readonly kg: number;
-  /** What was offered, or was agreed for the winter, and what the rope brought, whoever sold at it. */
+  /** For a kilogram of what was in the basket: what was offered, or was agreed for the winter, and what the rope brought, whoever sold at it. */
   readonly price: number; readonly rope: number;
   /** What was paid for the basket, before washing and before what a Lifeline takes. */
   readonly money: number;

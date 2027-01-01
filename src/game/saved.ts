@@ -48,7 +48,7 @@ function hasRope({ place, season, signed, crop, rope, blocks }: GameState): bool
   if (rope === null || rules === null) return true;
   const { today, fixed, days } = rope;
   if (signed !== 0 || (fixed !== null && fixed > yearOf(season)) || (today !== null && (crop === null || seasonOf(season) !== 'winter'))) return false;
-  return days.every(({ year, how, kg, price, rope: drops, well }, i) => year <= yearOf(season) && year >= (days[i - 1]?.year ?? 0) && (how === 'watch') === (kg === 0) && (how !== 'fixed' || year === fixed) && well === (kg >= rules.least && (how === 'wait' ? drops >= price : price >= drops)) && days.filter((day) => day.year === year).length <= BLOCKS / rules.every);
+  return days.every(({ year, how, kg, price, rope: drops, well }, i) => year <= yearOf(season) && year >= (days[i - 1]?.year ?? 0) && (how === 'watch') === (kg === 0) && (how !== 'fixed' || year === fixed) && well === (kg >= rules.least && (how === 'wait' || how === 'left' ? drops >= price : price >= drops)) && days.filter((day) => day.year === year).length <= BLOCKS / rules.every);
 }
 /** The box and what can befall a place, where they are and nowhere else: a line for each winter with a morning in it, and only blocks that it can reach. */
 function hasBox({ place, season, signed, crop, box, danger, blocks }: GameState): boolean {

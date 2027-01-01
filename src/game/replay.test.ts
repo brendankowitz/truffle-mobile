@@ -23,6 +23,11 @@ it('blames the fire where it took the roots, or the crop, and not where somethin
   expect([39.9, 40].map((roots) => of({ stock: 'bargain', roots, room: 40 }))).toEqual(['burnt', 'thin']); expect(of({ stock: 'bargain', roots: 40, room: 40, barren: 1 })).toBe('burnt');
 });
 
+it('blames a gale for the winter of its year, tended since or not, and for the next one only where nothing could grow in it', () => {
+  const of = (at: number, more: Partial<Block> = {}): Cause | undefined => { const run = orchard(27, 0, [note('planted', 3), note('broken', at)]); Object.assign(run.blocks[0] ?? {}, { planted: -80, tree: 'oak', stock: null, room: 95, ...more }); return replayOf(run)?.cause; };
+  expect(of(26, { tended: true })).toBe('broken'); expect(of(26, { barren: 1 })).toBe('broken'); expect(of(22, { barren: 1 })).toBe('broken'); expect(of(22)).not.toBe('broken');
+});
+
 describe('when torn roots could have been caught', () => {
   it.each([
     ['raked', [note('planted', 3), note('raked', 23)], 23],

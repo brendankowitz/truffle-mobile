@@ -1,5 +1,5 @@
 /** "What the ground knew": which block was the poorest ground, or which was left unpicked, why, and the first moment somebody could have seen it. */
-import { GROUND, STOCKS, TREES } from './content';
+import { GROUND, STOCKS, TREES, yearOf } from './content';
 import { ageOf, bearsOf, cropOf, matingShare, phShare, rivalShare, thirstShare } from './ground';
 import type { Block, GameState, Note } from './state';
 
@@ -20,8 +20,8 @@ function whyOf(state: GameState, block: Block): Cause {
   if (ageOf(block, state.season) < TREES[block.tree].first) return 'young';
   // Roots that have filled their room again are no longer the fire's, however little room there is.
   if (had('burnt') && (block.barren > 0 || (block.roots < block.room && shares.every(([cause, share]) => cause === 'thin' || share >= thin / 100 + 0.1)))) return 'burnt';
-  // A gale takes no roots, so it answers only for a winter in which nothing could grow.
-  if (had('broken') && block.barren > 0) return 'broken';
+  // A gale takes no roots, so it answers only for a winter in which nothing could grow. That is the one of its year, even if the block has been tended since, and the next one where it has not.
+  if (block.notes.some(({ kind, at }) => kind === 'broken' && (block.barren > 0 || yearOf(at) === yearOf(state.season)))) return 'broken';
   // Slowness is named only when nothing else is much wrong, since its words say so.
   const [worst] = shares.sort((a, b) => a[1] - b[1]);
   // Where water is bought a dry summer takes roots too, so trees that came with good ones are not blamed for having few.
