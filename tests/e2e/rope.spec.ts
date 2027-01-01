@@ -80,3 +80,8 @@ test('a basket with something in it that is not fit for the rope still has its p
   await page.setViewportSize({ width: 320, height: 568 }); const run = winter({ days: 2 }); if (run.crop !== null) run.crop.over = 0.4; await open(page, run, true); await expect(page.getByTestId('holds')).toContainText('0.40 kg');
   const foot = await page.locator('.foot').boundingBox(), murmur = await page.getByTestId('murmur').boundingBox(); expect((murmur?.y ?? 0) + (murmur?.height ?? 0)).toBeLessThanOrEqual(foot?.y ?? 0);
 });
+test('the basket over the land leads to the last market day, with both ways on in sight on the smallest screen', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 }); const run = winter({ mornings: 1, days: 2 }); await open(page, run, true); await expect(page.getByTestId('basket')).toHaveText(`${(run.crop?.black ?? 0).toFixed(2)} kg`);
+  await tap(page, 'basket'); for (const id of ['keep', 'sell']) await expect(page.getByTestId(id)).toBeInViewport({ ratio: 1 });
+  await tap(page, 'sell'); await expect(page.getByTestId('nod')).toBeVisible();
+});
