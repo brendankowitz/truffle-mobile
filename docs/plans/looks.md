@@ -146,7 +146,9 @@ The old one: groves that somebody's grandfather planted, stone walls and a small
 
 **Behind it.** Almost level. One long, low line of oak wood, rounded crown by crown, and a second one behind it.
 
-**Trees and buildings.** The round hut with its pointed stone roof stands where the shed is. At the back two old, wide oaks and a few junipers. In winter the oaks keep their brown leaves. The trees outside the wall are of another kind than ours: Montpellier maples. A [list of trees of the Causses](https://www.les-caue-occitanie.fr/sites/default/files/fichiers/ressource/field_fichiers/liste_causses_quercy.pdf) by the Lot's planning advisers calls that maple a symbol of the Causses, with very fine autumn colours. The walnut is at home there too, but as a planted tree in rows and orchards, and it [hosts rivals of the black truffle](https://micofora.com/en/tuber-melanosporum-truffle-farming-guide/).
+**Trees and buildings.** The round hut with its pointed stone roof stands where the shed is. At the back, beyond the wall, two small maples, and a few junipers beside it. In winter the oaks keep their brown leaves and the maples are bare.
+
+**Why maples.** Oaks behind the wall looked like two more of the player's own. The [list of trees for these plateaus](https://www.les-caue-occitanie.fr/sites/default/files/fichiers/ressource/field_fichiers/liste_causses_quercy.pdf), made by the planning advisers of the Lot, calls two trees symbols of the country: the downy oak, and the Montpellier maple with its "very fine autumn colour". Shape and colour after [one in autumn](https://commons.wikimedia.org/wiki/File:Santa_Ana_de_Pusa_(2004)_10.jpg), [one with many stems](https://commons.wikimedia.org/wiki/File:Aur%C3%B3_negre_-_Santa_Perp%C3%A8tua_1.jpg) and [a very old one in snow](https://commons.wikimedia.org/wiki/File:Acer_monspessulanum,_Sassoferrato,_albero_monumentale_001-I461-AN-11.jpg), in Spain and Italy. So: a tall dome where the oaks are flat, on several thin grey stems, smaller and paler. Yellow-green in spring, light green in summer, foxy red in autumn while the oaks are ochre, bare in winter. In France its autumn is often more yellow than red.
 
 **Ground.** Truffles grow here in clay with limestone, on ground that a botanist of 1869 called ["lean, rocky, shallow and always gravelly"](https://www.culture.gouv.fr/fr/Media/Medias-creation-rapide/La-culture-de-la-truffe-noire-du-Quercy-a-Lalbenque.pdf). So grey-brown with stones, then a red clay that fills the holes of the rock below, then grey-white limestone with deep, uneven pockets. The border between red and white goes up and down; no other place has that.
 
@@ -159,6 +161,50 @@ The old one: groves that somebody's grandfather planted, stone walls and a small
 **Its card.** The pointed stone roof at the back, brown oaks, and a cut side in which red and white bite into each other.
 
 **Invented.** The hut right beside the orchard. The pockets of red clay are how such rock usually weathers; no photograph of a cut at Lalbenque was found. The jays.
+
+**Baked and packed, and left out of the published game** until the place opens: `UNOPENED` in `vite.config.ts` names them. Two sheets to look at: [the land in summer, autumn and winter](drafts/quercy-land.webp) and [the street](drafts/quercy-street.webp). Drawn after photographs 1, 3, 4, 6 and 8. `tools/models/quercy.py` has the land, the oaks, the street and the baskets, `gale.py` the forecast, the props and the evening, `gaston.py` Gaston, `causse.py` the animals, `people.py` the buyer and `backdrop.py` what lies behind an animal.
+
+- **One oak stands for a block** here, in three looks, with its bare ring on the tile. Elsewhere a block shows five trees. Five old crowns would hide the rings. Each look is there twice: with dead wood in the crown, and without it once the block has been weeded and pruned.
+- **The street has eight benches.** Few: two are taken. Some: four, spread along the street, as the words say that about half are empty. Many: all eight, with two baskets on each but the short one, and a second row of people behind. The houses, the rope and the light are the same in all three.
+- **One of the sellers sits in a wheelchair.** The bench beside it is short, so that no basket hides it.
+- **After the rope has dropped** the picture comes nearer: the rope lies on the ground and three people bend over baskets. It does not say how many baskets there were.
+- **People, not dolls.** Each stands, looks and holds the hands in a way of their own, and a face is two dots and a nose. The whole street is printed at twice its size and made small, as such faces break up otherwise. Skin is not hatched, since a line across so small a face looks like a scar.
+- **The cloth in the basket is plain linen with a blue-grey border.** At Lalbenque it is checked in red and white, but so small that looks like teeth.
+- **Nobody who buys is in the picture.** The player does not know how many buyers came, so the picture must not show it.
+- **Your own basket is not in it either.** It would be counted with the others, so it belongs beside the street.
+- The houses, the people, the red of the rope and the trailer with oak logs are invented.
+
+**What it has.** Measured as packed, in kB.
+
+| Pictures | How many | kB |
+| --- | --- | --- |
+| Land `quercy-land-…` | 4 | 404 |
+| Sky and hills `quercy-sky-…-back`, `quercy-hills-…` | 8 | 138 |
+| Back of the fence, round the hut | 1 | 22 |
+| Old oak `quercy-oak-old-0…2-…` in four seasons | 12 | 93 |
+| The same, pruned, `-kept-` | 12 | 87 |
+| The same with props, `-prop-`, in autumn and winter | 6 | 52 |
+| The same after the gale, `-gale-`, in four seasons | 12 | 110 |
+| Tile with the ring, with weeds, and after the gale | 3 | 24 |
+| Street `quercy-street-few`, `-some`, `-many`, `-down` | 4 | 311 |
+| Your basket `quercy-basket-empty`, `-low`, `-half`, `-full` | 4 | 37 |
+| The buyer `face-buyer-low-…`, and a little too calm `face-buyer-high-…`, each `look`, `blink`, `talk` | 6 | 132 |
+| Icons `icon-nod`, `icon-rope`, `icon-props`, `icon-wind-calm`, `-about`, `-gale` | 6 | 41 |
+| The evening after the gale `quercy-sky-gale` | 1 | 58 |
+| Gaston `quercy-gaston-lie`, and with his nose up `-nose` | 2 | 15 |
+| `wild-jay`, `-squirrel`, `-deer`, `-robin`, `-owl`, `-lizard`, five pictures each | 30 | 410 |
+| What lies behind them, `wild-back-quercy` | 1 | 4 |
+| The card of the place | 1 | 82 |
+| **Together** | **113** | **about 2,020** |
+
+- **A prop or a lost limb changes nothing else about an oak.** So there are three of each: with one alone, a block would turn into another tree overnight.
+- **After the gale** the limb lies on the ground with its brown leaves, and is bare from spring on. The trunk stands, and the scar is pale.
+- **The three forecasts differ in outline:** a round disc behind a tree that stands, one stroke of wind and a tree that leans a little, three curls and leaves flying off.
+- **The buyer** looks straight at us with open eyes. With the high offer the brows are a little higher and the smile is held, and no more than that.
+- **Gaston is not the piglet grown large.** He is an old pig with a long snout and hanging ears, on straw, and shuts his eyes when he lifts his nose.
+- **The deer is a doe,** as a buck has no antlers for a part of the year and the picture is the same in all of them. **The owl** turns its whole face to us when it stares back, also from over its own back. **The lizard** has its whole tail. It is shown from spring to autumn only, which the game has to see to.
+
+The three streets differ only in the benches and the people. One empty street with the people laid over it would save a part of the 311, if weight matters.
 
 ## 7. Provence, France
 

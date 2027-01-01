@@ -2,7 +2,7 @@
 
 Every bird must stand out against it, the dark ones and those with a white head. So it has no ink and no hard edge, and all its tones lie between a white feather and a black one, nearer to the white.
 The finder shows the lowest three quarters at most, over the full width. The ground begins at 70 % of the height.
-Usage: backdrop.py <out dir> <place> ...   place: gisborne plenty canterbury manjimup cabbage
+Usage: backdrop.py <out dir> <place> ...   place: gisborne plenty canterbury manjimup cabbage quercy
 """
 import random, sys
 import numpy as np
@@ -20,6 +20,8 @@ PLACES = {
     'manjimup': dict(sky=('#c2cfd2', '#f0dfcb'), hills=(('#b3c4bd', .400, .022, 1.0), ('#9db49c', .470, .026, 3.2)), mist=((.450, .030), (.640, .050)), stems=('#ecdfca', .27), trees='#86a272', meadow=('#b4c987', '#9db768'), light='#dbe2a8'),
     # The sea with its level line, and before it the short turf with wild cabbage in flower.
     'cabbage': dict(sky=('#b7d0d2', '#f3ead0'), sea=('#8fb9b9', '#76a9ab', .435), hills=(('#b3c988', .640, .030, 4.2),), trees='#adc685', meadow=('#b6cc7e', '#98b761'), light='#e6d873'),
+    # Pale limestone hills with oaks and juniper, and the low wall before them.
+    'quercy': dict(sky=('#bccfd4', '#f1e4cc'), hills=(('#c9bfa6', .480, .034, 2.4), ('#b9b58c', .560, .030, 5.2), ('#c6bb95', .640, .020, .9)), trees='#94a077', wall='#dfd6c4', meadow=('#d0c79a', '#bdb683'), light='#eae2c4'),
 }
 
 rgb = lambda h: np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)], np.float32)
@@ -44,6 +46,7 @@ def backdrop(out, place):
     im = blur(im, 9)
     for i in range(15):
         a, b, s = (i + r.uniform(-.3, .3)) / 14, GROUND - .012 + r.uniform(-.006, .006), r.uniform(.026, .046); im = mix(im, c['trees'], smooth(1.1, .9, np.hypot((x - a) / s, (y - b + s * .5) / (s * .8))) * .8)
+    if 'wall' in c: im = mix(im, c['wall'], smooth(.004, -.004, np.abs(y - GROUND + .020) - .018 - .003 * np.sin(x * 60) * np.sin(x * 23)) * .9)
     if 'stems' in c:
         colour, crown = c['stems']
         for i in range(9):
