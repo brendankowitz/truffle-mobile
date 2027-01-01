@@ -56,7 +56,7 @@ export const MARKET = {
   top: { so: 'Market day {day} this winter · {count} of 12 well sold', over: 'Market day {day} this winter · {count} well sold' },
   holds: 'Your basket holds {kg} kg.', small: 'That is under 1 kg, so it does not count towards the twelve.',
   /** Under `holds`, where something in the basket does not go behind the rope: what is past its best, unripe or the wrong truffle. Nobody buys it here, and the basket is empty after every market day. Not where it is under 50 g. */
-  beside: 'Another {kg} kg is not fit for the rope. Nobody pays for it, and it is gone after today.', /** In place of `empty`, where that is all there is in the basket. */ unfit: 'The {kg} kg in your basket is not fit for the rope, so today you only watch. Nobody pays for it, and it is gone after today.', /** The same at the Kennel, where there is no market day yet. */ left: 'The basket holds only {kg} kg that is not fit for the rope. Nobody pays for it, and it does not keep.',
+  beside: 'Another {kg} kg is not fit for the rope. Nobody pays for it, and it is gone after today.', /** In place of `empty`, where that is all there is in the basket. */ unfit: 'The {kg} kg in your basket is not fit for the rope, so today you only watch. Nobody pays for it, and it is gone after today.', /** In the Kennel, where the market day may be another morning. */ besides: 'Another {kg} kg is not fit for the rope. Nobody pays for it, and it does not keep.', /** The same at the Kennel, where there is no market day yet. */ left: 'The basket holds only {kg} kg that is not fit for the rope. Nobody pays for it, and it does not keep.',
   /** Nothing was dug since the last one. There is nothing to choose, but the street and the rope can still be seen. */
   empty: 'Your basket is empty, so today you only watch.', watch: 'Watch the rope',
   nod: { label: 'Nod', does: 'Sold now, for {money}' },
@@ -69,7 +69,6 @@ export const MARKET = {
   /** On a box. “Took” is on the one that the basket went for, and on neither if there was no basket. His has “agreed” instead. “Better” is on the higher one, taken or not. Where both are the same to the dollar, it is on neither, and “same” stands under them. */
   marks: { took: 'You took it', agreed: 'Agreed beforehand', better: 'Better', same: 'Both prices are the same.' },
   well: 'Well sold.', /** Where it was the wrong one of the two. */ nodded: 'Not well sold: the rope was better.', waited: 'Not well sold: the offer was better.', /** Where it was the right one, but in a basket too small to count. */ light: 'The better price, but under 1 kg it does not count.', /** Too small as well, where neither was better. */ even: 'Both the same, but under 1 kg it does not count.', /** Where the basket was empty. */ only: 'You only watched today.',
-  /** In the header, beside the loan. */ aim: { so: '{count} of 12 well sold', over: '{count} well sold' },
   goal: '{count} of 12 baskets well sold', /** Once there are more. */ over: '{count} baskets well sold, and twelve were enough', done: 'That was the twelfth.', /** The baskets are there, and the loan is not cleared. */ owes: 'Twelve baskets are well sold. Now clear the loan.',
   /** Where somebody ends the season and there is still truffle in the basket. The first is said before the choice. The second comes after the rope, as the season has not ended by that. */
   ends: { /** On the button that ends the season, at the first tap. */ sure: 'Market day first?', first: 'There is still truffle in your basket, so there is one more market day before the season ends.', after: 'That was the last market day of this winter. End the season when you are ready.' },
@@ -77,8 +76,11 @@ export const MARKET = {
   /** In a winter that was sold beforehand. */
   fixed: 'Sterling has this winter’s baskets. {money} for this one, at his price.', /** In place of the lines under `rope`. */ fixedRope: 'The rope drops. It brings {rope} a kilogram. Sterling pays {price}.',
 } as const;
-/** What was sold, on the last page and beside a star. */
-export const TOTALS = {
+/** What has to be done here, wherever the game says it: in the letter, in the header, and in what Ms Okafor says. */
+export const GOAL = {
+  letter: 'Twelve baskets well sold, over all winters together, and the loan paid back.',
+  head: { so: 'Well sold {count} of 12', over: 'Well sold {count}' },
+  cleared: { line: 'Twelve baskets are well sold. Now clear the loan: {money}.', more: 'That is all that is missing. You can do it at the Bank.' },
   best: 'Best winter, sold', all: 'Sold in all', soFar: 'Best winter so far, sold, {kg} kg', nothing: 'Nothing sold yet',
 } as const;
 /** After the harvest. */

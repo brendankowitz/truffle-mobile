@@ -32,13 +32,15 @@ export const soldInAll = ({ rope }: GameState): number => (rope?.days ?? []).red
 export function WellSold({ state }: { readonly state: GameState }): ReactElement | null {
   const count = wellSold(state), of = askedAt(state.place);
   if (ROPED === null) return null;
-  const words = filled(count > of ? ROPED.MARKET.aim.over : ROPED.MARKET.aim.so, { count });
+  const words = filled(count > of ? ROPED.GOAL.head.over : ROPED.GOAL.head.so, { count });
   return <><span data-testid="well">{words}</span><Meter of={count / of} name={words} /></>;
 }
 /** In the kennel: the same weight as on the market day, and apart from it what nobody buys there. */
 export function basketSays({ crop }: GameState): string {
   const past = weigh((crop?.over ?? 0) + (crop?.unripe ?? 0));
-  return [(crop?.black ?? 0) > 0 ? `${toTheGram(crop?.black ?? 0)} kg in the basket.` : 'The basket is empty.', ...past > 0 && ROPED !== null ? [filled(ROPED.MARKET.beside, { kg: toTheGram(past) })] : []].join(' ');
+  if (ROPED === null) return '';
+  const { besides, left } = ROPED.MARKET, black = crop?.black ?? 0, other = filled(black > 0 ? besides : left, { kg: toTheGram(past) });
+  return [...black > 0 ? [`${toTheGram(black)} kg in the basket.`] : past < 0.05 ? ['The basket is empty.'] : [], ...past < 0.05 ? [] : [other]].join(' ');
 }
 const isWrong = ({ how, price, rope }: Day): boolean => (how === 'wait' || how === 'left' ? rope < price : how !== 'watch' && rope > price);
 /** The day that has just gone by, as the page tells it. */

@@ -7,7 +7,7 @@ import { offerOf, paysAt } from '@game/rope';
 import { isRun } from '@game/saved';
 import type { GameState } from '@game/state';
 import { apply } from '@game/step';
-import { BROKEN, EVENING, FORECAST, KNEW, MARKET, OLD, PLACE, PROPS, PRUNE, REGULARS, SECOND, START, WHISTLE, WIND } from '../../story/quercy';
+import { BROKEN, EVENING, FORECAST, GOAL, KNEW, MARKET, OLD, PLACE, PROPS, PRUNE, REGULARS, SECOND, START, WHISTLE, WIND } from '../../story/quercy';
 import { autumn, blows, winter } from '../../../tests/e2e/roped';
 import { App } from '../App';
 import { StageStub, store, stubMedia, type Kept } from '../drive.testkit';
@@ -74,15 +74,15 @@ it('says of the last day that comes by itself nothing about ending the season', 
 it('says of oaks that stood there that they are tired, and nothing of a tree that was planted', async () => { const run = autumn(0); Object.assign(run.blocks[1] ?? {}, { planted: 10, stock: 'diy' }); const { game } = await at(run); act(() => { game.tapBlock(0); }); wait(); expect(screen.getByTestId('old').textContent).toBe(OLD.line); act(() => { game.tapBlock(1); }); wait(); expect(screen.queryByTestId('old')).toBeNull(); });
 it('speaks of baskets wherever it says what has to be done: header, letter, ledger, Ms Okafor, the Bank and the last page', async () => {
   const run = winter({ days: 12, mornings: 0, labour: 0 }); Object.assign(run, { loan: 9_000, rope: { ...run.rope, days: run.rope.days.map((day, i) => ({ ...day, year: i < 6 ? 2 : 3 })) } }); const { game, state } = await at(run), all = (): string => document.body.textContent;
-  expect(screen.getByTestId('well')).toHaveTextContent('12 of 12 well sold'); expect(screen.getByTestId('advice')).toHaveTextContent(MARKET.owes); expect(all()).not.toMatch(/earned back|earn back|best winter/i);
+  expect(screen.getByTestId('well')).toHaveTextContent('Well sold 12 of 12'); expect(screen.getByTestId('advice')).toHaveTextContent('Twelve baskets are well sold. Now clear the loan: $9,000.'); expect(all()).not.toMatch(/earned back|earn back|best winter/i);
   tap('cash'); expect(screen.getByTestId('baskets')).toHaveTextContent('12 of 12 baskets well sold'); cleanup();
   const autumnal = await at(autumn(2)); act(() => { fireEvent.click(screen.getByRole('button', { name: /^Bank/ })); }); expect(all()).not.toMatch(/restaurant|broker/i); expect(screen.getByTestId('advice')).toHaveTextContent(WIND.gale.pip); expect(autumnal.state.rope).not.toBeNull(); cleanup();
   const last = await at(winter({ days: 3 })); act(() => { Object.assign(last.state, { phase: 'over', ending: 'short', cards: [], season: 27, loan: 0, crop: null }); last.game.weigh(false); }); wait();
   expect(page()).toHaveTextContent(PLACE.endings.short.clear?.told ?? '-'); expect(page()).toHaveTextContent('Best winter, sold12 kg'); expect(page()).toHaveTextContent('Sold in all12 kg'); cleanup();
-  const fresh = newGame(1, undefined, 'quercy'), first = await at(fresh); act(() => { first.game.letter = true; first.game.weigh(false); }); expect(page()).toHaveTextContent(PLACE.opening[2] ?? '-'); expect(page()).not.toHaveTextContent('earned back'); expect(page()).toHaveTextContent(START); expect([game.state, state.won]).toEqual([state, false]);
+  const fresh = newGame(1, undefined, 'quercy'), first = await at(fresh); act(() => { first.game.letter = true; first.game.weigh(false); }); expect(page()).toHaveTextContent(GOAL.letter); expect(page()).not.toHaveTextContent('earned back'); expect(page()).toHaveTextContent(START); expect([game.state, state.won]).toEqual([state, false]);
 });
 it('shows one weight in the kennel and on the market day, and after it an empty basket without a button', async () => {
-  const run = winter({ mornings: 1, days: 2 }); Object.assign(run.crop ?? {}, { black: 3.14, over: 0.7 }); const { state } = await at(run); expect(screen.getByTestId('found')).toHaveTextContent(`3.14 kg in the basket. ${filled(MARKET.beside, { kg: '0.70' })}`);
+  const run = winter({ mornings: 1, days: 2 }); Object.assign(run.crop ?? {}, { black: 3.14, over: 0.7 }); const { state } = await at(run); expect(screen.getByTestId('found')).toHaveTextContent(`3.14 kg in the basket. ${filled(MARKET.besides, { kg: '0.70' })}`);
   act(() => { apply(state, { type: 'sell' }); }); cleanup(); await at(state); expect(page()).toHaveTextContent(`Your basket holds 3.14 kg. ${filled(MARKET.beside, { kg: '0.70' })}`); const paid = Math.round(3.14 * offerOf(state, state.rope?.today?.offer ?? 'low')); expect(screen.getByTestId('nod')).toHaveTextContent(dollars(paid)); cleanup();
   const two = await at(winter({ days: 2 })); tap('nod'); tap('onward'); expect(two.state.sold).toBe(false); expect(screen.getByTestId('found')).toHaveTextContent('The basket is empty.'); expect(screen.getByTestId('found')).not.toHaveTextContent('not fit'); expect(screen.queryByTestId('market')).toBeNull();
 });
@@ -90,3 +90,4 @@ it('lets Ms Okafor wonder at the first market day, and at no later one that went
 it('says to ten grams what the basket holds', async () => { const run = winter({ days: 2 }); if (run.crop !== null) run.crop.black = 12.59; await at(run); expect(screen.getByTestId('holds')).toHaveTextContent('Your basket holds 12.59 kg.'); });
 it('says what weeding and pruning does for old oaks', async () => { const { game } = await at(autumn(0)); act(() => { game.hold('tend'); }); wait(); expect(screen.getByText(new RegExp(PRUNE.does))).toBeVisible(); expect(screen.getByText(PRUNE.more)).toBeVisible(); });
 it('offers no pipes where the rules sell none', async () => { await at(autumn(0)); act(() => { fireEvent.click(screen.getByRole('button', { name: /^Farm/ })); }); expect(screen.getByTestId('fence')).toBeVisible(); expect(screen.queryByTestId('water')).toBeNull(); });
+it('says in the kennel when nothing in the basket is fit for the rope, and nothing of less than 50 g', async () => { const unfit = winter({ mornings: 1, days: 2 }); Object.assign(unfit.crop ?? {}, { black: 0, over: 0.4, unripe: 0.3 }); await at(unfit); expect(screen.getByTestId('found').textContent).toBe(filled(MARKET.left, { kg: '0.70' })); cleanup(); const crumb = winter({ mornings: 1, days: 2 }); Object.assign(crumb.crop ?? {}, { black: 2, over: 0.04, unripe: 0 }); await at(crumb); expect(screen.getByTestId('found').textContent).toBe('2.00 kg in the basket.'); });

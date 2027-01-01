@@ -139,7 +139,7 @@ export function starWords(place: PlaceId, star: Star): string {
 export function starSoFar(state: GameState, star: Star): string {
   const best = bestOf(state);
   if (star === 'full' && state.box !== null) return best > 0 ? filled(FLOWN.soFar, { kg: kilos(best) }) : FLOWN.nothing;
-  if (star === 'full' && state.rope !== null) return best > 0 ? filled(ROPED?.TOTALS.soFar ?? '', { kg: kilos(best) }) : ROPED?.TOTALS.nothing ?? '';
+  if (star === 'full' && state.rope !== null) return best > 0 ? filled(ROPED?.GOAL.soFar ?? '', { kg: kilos(best) }) : ROPED?.GOAL.nothing ?? '';
   if (star === 'full') return best > 0 ? `Best winter so far ${kilos(best)} kg` : 'No truffle yet';
   if (star === 'early') return `It is ${yearNameOf(state.season, state.place).replace(/^(?=prep|first)/, 'the ')}`;
   return `${workedOn(state)} of ${PLACES[state.place].stars.small} blocks so far`;
