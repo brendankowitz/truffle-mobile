@@ -7,6 +7,7 @@ import { urlOf } from '@render/urls';
 import { PEOPLE } from '../../story/people';
 import { bringsOf, withName, WISH_WORDS } from '../../story/wishes';
 import type { Game } from '../Game';
+import { laden } from '../words';
 import { Animal } from './Animal';
 import { Picture, Sheet } from './Parts';
 
@@ -26,9 +27,9 @@ export function WishTag({ game, state, inert }: Props & { readonly inert: boolea
   if (state.wishes.open.length === 0 || !game.saves || (at !== null && at.above - (at.named ? PERCH.name : 0) < HIGH)) return null;
   return <button type="button" className="below wishes" data-testid="wishes" inert={inert} onClick={() => { game.openFarm('wishes'); }}><b>Wishes</b><small>{nearest(state)}</small></button>;
 }
-/** The same way in, from the Kennel. Only to be seen where the basket has taken the place of the tag: some wishes are met by hunting. */
+/** The same way in, from the Kennel, as some wishes are met by hunting. Only there beside a basket, and only to be seen where that has taken the place of the tag. Without one it may not be there at all, or the keys would be sent to what nobody sees. */
 export function WishLink({ game, state }: Props): ReactElement | false {
-  return state.wishes.open.length > 0 && game.saves && <button type="button" className="link wishlink" data-testid="wishlink" onClick={() => { game.openFarm('wishes'); }}>Wishes</button>;
+  return laden(state) && state.wishes.open.length > 0 && game.saves && <button type="button" className="link wishlink" data-testid="wishlink" onClick={() => { game.openFarm('wishes'); }}>Wishes</button>;
 }
 export function WishSheet({ game, state }: Props): ReactElement {
   const { open } = state.wishes;
