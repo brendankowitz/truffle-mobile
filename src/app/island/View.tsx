@@ -8,6 +8,7 @@ import { CARD, MAGS, MAGS_FROM } from '../../story/away';
 import { ALL, ARRIVAL, BIRD, BUTTONS, CHOOSE, ENDS, FERRIS, FIELDS, GOAL, LOOKS, MISSING, STILL, TOP } from '../../story/island';
 import type { Camera } from '../camera';
 import type { Game } from '../Game';
+import { sideOf } from '../moving';
 import { filled, sitterWords } from '../words';
 import { Animal } from '../components/Animal';
 import { Lift } from '../components/Lift';
@@ -121,7 +122,7 @@ function Snap({ game, on, camera }: Props & { readonly camera: Camera }): ReactE
   if (taken === null) return <Finder game={on} place={AWAY} camera={camera} />;
   const keep = (): void => { on.leaveCamera(); };
   if (taken.marks === null || moment === undefined) return <Sheet title="Off it went" label="No picture" name="photo"><Gone why={taken.why} /><button type="button" className="go whole" data-testid="keep" onClick={keep}>{BIRD.keep}</button></Sheet>;
-  return <Sheet title={sitterWords(kind).name} label="The picture" name="photo print"><Photo kind={kind} moment={moment} close={taken.marks.close} place={AWAY} side={taken.shot.at ?? 0} /><MarkList marks={taken.marks} /><p data-testid="kept">{!on.better ? BIRD.less : game.saves ? BIRD.best : BIRD.unsaved}</p><Unsaved saves={game.saves} /><button type="button" className="go whole" data-testid="keep" onClick={keep}>{BIRD.keep}</button></Sheet>;
+  return <Sheet title={sitterWords(kind).name} label="The picture" name="photo print"><Photo kind={kind} moment={moment} close={taken.marks.close} place={AWAY} side={sideOf(camera.moments, taken.shot.at ?? 0)} camera={camera} /><MarkList marks={taken.marks} /><p data-testid="kept">{!on.better ? BIRD.less : game.saves ? BIRD.best : BIRD.unsaved}</p><Unsaved saves={game.saves} /><button type="button" className="go whole" data-testid="keep" onClick={keep}>{BIRD.keep}</button></Sheet>;
 }
 
 function End({ game, on }: Props): ReactElement | null {

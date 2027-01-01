@@ -1,0 +1,67 @@
+/** The animal that moves, on the land, in the camera and in the picture. jsdom has no canvas, so what is drawn is read off the frame's name. */
+import '@testing-library/jest-dom/vitest';
+import { readFileSync } from 'node:fs';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Kind } from '@game/content';
+import { newGame } from '@game/newGame';
+import { momentsOf } from '@game/photo';
+import type { Settings } from '@progress/profile';
+import { App } from '../App';
+import { GRACE, STAYS } from '../camera';
+import { StageStub, store, stubMedia } from '../drive.testkit';
+import { Game } from '../Game';
+import { roomOf, type Moving, type Strip } from '../moving';
+import { offline } from '../offline';
+import { poseOf } from '../wild';
+
+const numbers = JSON.parse(readFileSync('design/art/moving-fantail-strip.json', 'utf8')) as Strip, bird: Moving = { kind: 'fantail', numbers, cells: {} as CanvasImageSource, ground: {} as CanvasImageSource, room: roomOf(numbers) };
+const net = vi.hoisted(() => ({ here: true, asked: [] as string[], drawn: 0 }));
+vi.mock('@render/Stage', async () => ({ Stage: (await import('../drive.testkit')).StageStub }));
+vi.mock('../wild', async (load) => ({ ...await load<typeof import('../wild')>(), fetchWild: () => Promise.resolve() }));
+vi.mock('../moving', async (load) => ({ ...await load<typeof import('../moving')>(), movingOf: (kind: string) => (net.here && kind === 'fantail' ? bird : null), fetchMoving: (kind: string) => { net.asked.push(kind); return Promise.resolve(net.here); } }));
+let clock = 0, frames: FrameRequestCallback[] = [];
+beforeEach(() => {
+  stubMedia(); net.here = true; net.asked = []; net.drawn = 0; frames = []; clock = 1000; vi.spyOn(performance, 'now').mockImplementation(() => clock);
+  vi.spyOn(window, 'requestAnimationFrame').mockImplementation((next) => frames.push(next)); vi.spyOn(window, 'cancelAnimationFrame').mockImplementation((id) => { frames[id - 1] = () => undefined; });
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ clearRect: () => undefined, drawImage: () => { net.drawn += 1; } } as never);
+});
+afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); });
+const tap = (testid: string): void => { clock += 600; fireEvent.click(screen.getByTestId(testid)); }, canvas = (): HTMLCanvasElement | null => document.querySelector('canvas[data-frame]'), frame = (): string => canvas()?.dataset['frame'] ?? '';
+const look = (): void => { act(() => { const now = frames; frames = []; for (const next of now) next(clock); }); };
+const pass = (seconds: number): void => { const [on] = StageStub.last.onFrame.mock.calls[0] as [(seconds: number) => void]; act(() => { for (let left = seconds; left > 1e-6; left -= 0.05) on(Math.min(0.05, left)); }); look(); };
+async function met(seed: number, settings: Partial<Settings> = {}, kind: Kind = 'fantail'): Promise<Game> {
+  const run = newGame(5); run.season = 1; run.wild.visit = { kind, seed };
+  const kept = store({ run, settings: { ...store().profile().settings, calm: false, ...settings } }), game = new Game(kept); render(<App game={game} />); await screen.findByTestId('start'); tap('continue'); return game;
+}
+const SEEDS = Array.from({ length: 5_000 }, (_, i) => i), seedOf = (will: (moments: ReturnType<typeof momentsOf>) => boolean): number => SEEDS.find((seed) => will(momentsOf(seed))) ?? -1;
+const turns = seedOf(([a, b]) => a !== undefined && b !== undefined && a.whole && !b.whole && poseOf(a) === 'face' && poseOf(b) === 'away'), swing = (): string => document.querySelector<HTMLElement>('.swing')?.style.transform ?? '';
+
+describe('an animal that moves', () => {
+  it('sits on the land, moves now and then, and is still under a card', async () => {
+    await met(3); expect(screen.getByTestId('visitor').querySelector('img.wild')).toBeNull(); expect(frame()).toBe('face'); cleanup();
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] }); render(<App game={await met(3)} />); const seen = new Set<string>(); for (let i = 0; i < 400; i += 1) { vi.advanceTimersByTime(75); seen.add(frame()); }
+    expect(seen.size).toBeGreaterThan(3); for (const one of seen) expect(one.split(':')[0]).toBe('face');
+  });
+  it('is drawn only when its frame is another', async () => { await met(turns); tap('visitor'); tap('aim'); const before = net.drawn; look(); look(); look(); expect(net.drawn).toBe(before); });
+  it('goes over from one moment to the next, while the camera swings', async () => {
+    await met(turns); tap('visitor'); tap('aim'); expect(frame()).toBe('face'); expect(swing()).toBe('translateX(0%)'); expect(document.querySelector('.view')).toHaveClass('living');
+    pass(STAYS); pass(0.16); expect(frame()).toMatch(/^face>away:/); const some = Math.abs(Number(/-?[\d.]+/.exec(swing())?.[0])); expect(some).toBeGreaterThan(0); expect(some).toBeLessThan(50);
+    pass(1); expect(frame().split(':')[0]).toBe('away'); expect(swing()).toMatch(/translateX\(-?50%\)/);
+  });
+  it('is in the picture as it was seen at the tap', async () => {
+    await met(turns); tap('visitor'); tap('aim'); pass(STAYS + 0.01); pass(GRACE + 0.01); const seen = frame(); expect(seen).toMatch(/^face>away:/); tap('shoot'); expect(screen.getByRole('dialog', { name: 'The picture' })).toBeVisible(); expect(frame()).toBe(seen); expect(swing()).toMatch(/translateX\(-?50%\)/); expect(document.querySelector('.view')).toHaveAttribute('data-whole', 'false');
+    pass(3); expect(frame()).toBe(seen);
+  });
+  it('is in the picture as it was before, where the tap was meant for that', async () => { await met(turns); tap('visitor'); tap('aim'); pass(STAYS + 0.1); tap('shoot'); expect(frame()).toBe('face'); expect(swing()).toBe('translateX(0%)'); expect(document.querySelector('.view')).toHaveAttribute('data-whole', 'true'); });
+  it('stands still one moment at a time, and moves again from the one that is here', async () => {
+    await met(turns); tap('visitor'); tap('aim'); pass(STAYS + 0.1); tap('still'); expect(canvas()).toBeNull(); expect(document.querySelector('.view img.wild')).toHaveAttribute('src', expect.stringContaining('wild-fantail-away')); expect(document.querySelector('.view')).not.toHaveClass('living');
+    tap('still'); expect(frame()).toBe('away'); expect(swing()).toMatch(/translateX\(-?50%\)/);
+  });
+  it.each([['calm', { calm: true }], ['one moment at a time', { patient: true }]] as const)('is the still in the camera of whoever has %s on', async (_, settings) => { await met(turns, settings); tap('visitor'); tap('aim'); expect(document.querySelector('.view canvas')).toBeNull(); expect(document.querySelector('.view img.wild')).toBeInTheDocument(); tap('shoot'); expect(document.querySelector('.view canvas')).toBeNull(); });
+  it('is the still on the land of whoever wants it calm, and nothing is fetched for that', async () => { const keep = vi.spyOn(offline, 'keepPlace'); await met(3, { calm: true }); expect(canvas()).toBeNull(); expect(screen.getByTestId('visitor').querySelector('img.wild')).toBeInTheDocument(); expect(net.asked).toEqual([]); expect(keep.mock.calls.filter(([place]) => place.startsWith('moving-'))).toEqual([]); });
+  it('is the still while its strip is not here, and does not begin to move in the middle of a visit to the camera', async () => {
+    net.here = false; await met(turns); expect(screen.getByTestId('visitor').querySelector('img.wild')).toBeInTheDocument(); tap('visitor'); tap('aim'); net.here = true; pass(STAYS + 0.1); expect(document.querySelector('.view canvas')).toBeNull(); expect(document.querySelector('.view img.wild')).toBeInTheDocument(); tap('shoot'); expect(document.querySelector('.view canvas')).toBeNull();
+  });
+  it('is fetched when it comes, before the others of its orchard, which are kept for later', async () => { const keep = vi.spyOn(offline, 'keepPlace'); await met(3); expect(net.asked).toEqual(['fantail']); const kept = keep.mock.calls.map(([place]) => place).filter((place) => place.startsWith('moving-')); expect(kept[0]).toBe('moving-fantail'); expect(kept).not.toContain('moving-kangaroo'); });
+});

@@ -18,11 +18,13 @@ export const LATER: readonly string[] = ['plenty', 'canterbury', 'manjimup'];
 /** What else is listed apart: the island, and the wild animals, whose pictures come with the first of them. */
 const APART: readonly string[] = [...LATER, 'cabbage', 'wild'];
 /** What is not named after a place, but is seen at one alone and comes with it: the island's bird, and at Manjimup the four that live nowhere else, Sterling Vance, and the pictures of the box and the forest. A test holds the animals to where they live. */
-const OWN = { cabbage: /^wild-(?:puffin-|back-cabbage$)/, manjimup: /^(?:wild-(?:(?:parrot|wren|kangaroo|quenda)-|back-manjimup$)|face-sterling-|icon-(?:send$|fill$|mow$|forest-))/ };
+const OWN = { cabbage: /^(?:wild-(?:puffin-|back-cabbage$)|moving-puffin-)/, manjimup: /^(?:wild-(?:(?:parrot|wren|kangaroo|quenda)-|back-manjimup$)|face-sterling-|icon-(?:send$|fill$|mow$|forest-))/ };
+/** Each wild animal as it moves is a list of its own, `moving-<kind>`. */
+const MOVING = /^moving-[a-z]+(?=-)/;
 /** Which of them a picture belongs to, if any. The perch of the wild ones comes with the game itself, as animals of more than one list sit on it. */
-function placeOf(name: string): string | undefined { const place = Object.entries(OWN).find(([, own]) => own.test(name))?.[0] ?? /^(?!wild-post$)[a-z]+(?=-)/.exec(name)?.[0]; return place !== undefined && APART.includes(place) ? place : undefined; }
+function placeOf(name: string): string | undefined { const place = Object.entries(OWN).find(([, own]) => own.test(name))?.[0] ?? (MOVING.exec(name) ?? /^(?!wild-post$)[a-z]+(?=-)/.exec(name))?.[0]; return place !== undefined && (APART.includes(place) || MOVING.test(name)) ? place : undefined; }
 /** What the names of pictures begin with that wait for a place nobody can come to yet. `src/render/urls.ts` leaves the files out, and a test holds the two together. */
-export const UNOPENED: readonly string[] = ['quercy', 'face-buyer', 'icon-nod', 'icon-rope', 'icon-props', 'icon-wind', 'wild-jay', 'wild-squirrel', 'wild-deer', 'wild-robin', 'wild-owl', 'wild-lizard', 'wild-back-quercy'];
+export const UNOPENED: readonly string[] = ['quercy', 'face-buyer', 'icon-nod', 'icon-rope', 'icon-props', 'icon-wind', 'wild-jay', 'wild-squirrel', 'wild-deer', 'wild-robin', 'wild-owl', 'wild-lizard', 'wild-back-quercy', 'moving-jay', 'moving-squirrel', 'moving-deer', 'moving-robin', 'moving-owl', 'moving-lizard'];
 /** The page knows a picture by its frame too, so those go as well. */
 const leaveOut = (): Plugin => ({ name: 'leave-out', enforce: 'pre', transform: (code, id) => {
   if (process.env['ORCHARDS'] === 'all' || !id.endsWith('design/art/frames.json')) return null;
@@ -50,7 +52,7 @@ function listRelease(): Plugin {
       // The pictures of a place that is not open from the first are listed apart, as not everybody fetches them.
       const places: Record<string, Record<string, string>> = {}, apart = new Map<string, string>();
       for (const file of Object.values(bundle)) {
-        if (file.type === 'asset') { const place = placeOf(/design\/art\/([^/]+)\.webp$/.exec(file.originalFileNames[0] ?? '')?.[1] ?? ''); if (place !== undefined) apart.set(file.fileName, place); }
+        if (file.type === 'asset') { const place = placeOf(/design\/art\/([^/]+)\.(?:webp|json)$/.exec(file.originalFileNames[0] ?? '')?.[1] ?? ''); if (place !== undefined) apart.set(file.fileName, place); }
         // The evening on the island is a piece of the program that nobody else needs, with a style of its own. So are the test games.
         else { const piece = /src\/app\/(island|trial)\/index\.ts$/.exec(file.facadeModuleId ?? '')?.[1]; if (piece !== undefined) for (const name of [file.fileName, ...file.viteMetadata?.importedCss ?? []]) apart.set(name, piece === 'island' ? 'cabbage' : piece); }
       }
