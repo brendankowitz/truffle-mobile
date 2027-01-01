@@ -15,6 +15,7 @@ import { adviceFor } from '../advice';
 import type { Game, Tab } from '../Game';
 import { count, dollars, drinkOf, kilos, laden, limeLeft, SEASON_NAMES, TREE_WORDS, gaveNow, searchedNow, weighed } from '../words';
 import { Bank } from './Bank';
+import { Basket } from './Basket';
 import { Farm } from './Farm';
 import { asking, AskLine, Beside } from './Farmyard';
 import { FlownSoFar, ForestLine, scorchedWords } from './Flown';
@@ -69,7 +70,7 @@ function Farmstead({ game, state }: Props): ReactElement {
       {working && !picking && !game.below && <Beside game={game} state={state} inert={covered} />}
       {working && !picking && !game.below && <WishTag game={game} state={state} inert={covered} />}
       {about && <Visitor game={game} state={state} inert={covered} />}
-      <button type="button" className="below" aria-pressed={game.below} inert={covered} onClick={() => { game.lift(); }}>{game.below ? 'Put the grass back' : 'Look below'}</button>
+      <div className="corner"><Basket game={game} state={state} inert={covered} /><button type="button" className="below" aria-pressed={game.below} inert={covered} onClick={() => { game.lift(); }}>{game.below ? 'Put the grass back' : 'Look below'}</button></div>
       <div className={`dock ${picking ? 'picking' : ''}`} ref={bottom} inert={covered}>
         {!picking && <Advice game={game} state={state} covered={covered} saidRef={game.said} passing={about && game.tab !== 'ground'} />}
         <div className="panel" key={game.tab} tabIndex={-1}>

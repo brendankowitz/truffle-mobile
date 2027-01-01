@@ -1,0 +1,44 @@
+/** What has been dug is seen on every tab with its weight, and a tap on it asks what to do with it. */
+import { expect, test, type Page } from '@playwright/test';
+import { isRun } from '@game/saved';
+import type { GameState } from '@game/state';
+import { newProfile } from '@progress/profile';
+import { drawn, placesOf, tab, tap } from './playing';
+import { at, goOn, kept } from './saves';
+import { open as openSouth, reach } from './southern';
+
+const SIZES = [[390, 844, false], [360, 640, false], [360, 640, true], [320, 568, true], [667, 375, false], [667, 375, true]] as const, TABS = ['Ground', 'Farm', 'Bank', 'Kennel'] as const;
+interface Box { readonly x: number; readonly y: number; readonly width: number; readonly height: number }
+const meet = (one: Box, other: Box): boolean => one.x < other.x + other.width && other.x < one.x + one.width && one.y < other.y + other.height && other.y < one.y + one.height;
+const laden = (visit: boolean): GameState => { const run = at('market'); run.cash = 128_400; run.wild.visit = visit ? { kind: 'pukeko', seed: 21 } : null; Object.assign(run.crop ?? {}, { black: 28.4, small: 0, over: 0.1, unripe: 0, rival: 0 }); expect(isRun(run)).toBe(true); return run; };
+const open = async (page: Page, large: boolean, visit: boolean): Promise<void> => { await goOn(page, laden(visit), { settings: { ...newProfile().settings, large } }); };
+/** That a finger gets at the basket, and that it lies over nothing else that takes a tap. */
+async function free(page: Page, where: string): Promise<void> {
+  await drawn(page); const box = await page.getByTestId('basket').boundingBox(); if (box === null) throw new Error(`No basket: ${where}`);
+  expect(box.width, where).toBeGreaterThanOrEqual(44); expect(box.height, where).toBeGreaterThanOrEqual(44);
+  const { over, inside } = await page.getByTestId('basket').evaluate((one) => { const { left, top, width, height } = one.getBoundingClientRect(); return { over: [[0.1, 0.1], [0.9, 0.1], [0.5, 0.5], [0.1, 0.9], [0.9, 0.9]].every(([x = 0, y = 0]) => one.contains(document.elementFromPoint(left + width * x, top + height * y))), inside: one.scrollWidth <= one.clientWidth + 1 }; }); expect([over, inside], where).toEqual([true, true]);
+  for (const other of await page.locator('.head button, [data-testid=wishes], [data-testid=visitor], .corner .below:not([data-testid=basket])').all()) { const its = await other.boundingBox(); if (its !== null) expect(meet(box, its), `${where}: over ${await other.innerText()}`).toBe(false); }
+  // The middle of each block. Where the land at rest is so small that no finger tells its blocks apart, they are picked on a larger one.
+  const places = await placesOf(page, Array.from({ length: 20 }, (_, one) => one)); if ((places[0]?.up ?? 0) * 2 < 36) return;
+  for (const [id, { x, y }] of places.entries()) expect(meet(box, { x, y, width: 0, height: 0 }), `${where}: over block ${id}`).toBe(false);
+}
+for (const [width, height, large] of SIZES) for (const visit of [false, true]) test(`the basket can be seen and tapped on every tab at ${width} by ${height}${large ? ' with large text' : ''}${visit ? ', beside an animal' : ''}`, async ({ page }) => {
+  await page.setViewportSize({ width, height }); await open(page, large, visit);
+  for (const name of TABS) { await tab(page, name); await free(page, name); await expect(page.getByTestId('basket')).toHaveText('28.5 kg'); }
+  await tap(page, 'way-rake'); await free(page, 'while a block is picked');
+});
+for (const [width, height, large] of SIZES) test(`the basket is kept, and then sold, from another tab at ${width} by ${height}${large ? ' with large text' : ''}`, async ({ page }) => {
+  await page.setViewportSize({ width, height }); await open(page, large, false); await tab(page, 'Bank');
+  await tap(page, 'basket'); await expect(page.getByRole('dialog', { name: 'Market' })).toContainText('A sale ends this winter’s hunts.'); await tap(page, 'keep');
+  await expect(page.getByRole('navigation').getByRole('button', { name: 'Bank' })).toHaveAttribute('aria-current', 'page'); await expect(page.getByTestId('basket')).toBeVisible();
+  await tap(page, 'basket'); await tap(page, 'sell'); await expect(page.getByTestId('basket')).toHaveCount(0); expect((await kept(page)).runs.gisborne).toMatchObject({ sold: true });
+});
+test('the basket is there as soon as a hunt is over', async ({ page }) => {
+  const run = at('winter'); run.wild.visit = null; await goOn(page, run); await expect(page.getByTestId('basket')).toHaveCount(0);
+  await tab(page, 'Kennel'); await tap(page, 'way-rake'); await page.getByTestId(`block-${run.blocks.findIndex(({ flies }) => flies)}`).dispatchEvent('click'); await tap(page, 'setout'); await expect(page.getByTestId('basket')).toBeVisible();
+});
+for (const [width, height, large] of SIZES) test(`the box of the fourth orchard is shown in the same place at ${width} by ${height}${large ? ' with large text' : ''}`, async ({ page }) => {
+  const run = reach(({ phase, crop, box }) => phase === 'work' && crop !== null && (box?.kg ?? 0) > 1); run.wild.visit = null; await page.setViewportSize({ width, height }); await openSouth(page, run, large);
+  for (const name of TABS) { await tab(page, name); await free(page, name); } await expect(page.getByTestId('basket')).toHaveAccessibleName(/^Box, [\d.]+ kg/);
+  await tap(page, 'basket'); await expect(page.getByRole('dialog')).toBeVisible(); await tap(page, 'keep'); await expect(page.getByTestId('basket')).toBeVisible();
+});
