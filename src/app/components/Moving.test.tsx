@@ -26,7 +26,7 @@ beforeEach(() => {
   vi.spyOn(window, 'requestAnimationFrame').mockImplementation((next) => frames.push(next)); vi.spyOn(window, 'cancelAnimationFrame').mockImplementation((id) => { frames[id - 1] = () => undefined; });
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ clearRect: () => undefined, drawImage: () => { net.drawn += 1; } } as never);
 });
-afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); });
+afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 const tap = (testid: string): void => { clock += 600; fireEvent.click(screen.getByTestId(testid)); }, canvas = (): HTMLCanvasElement | null => document.querySelector('canvas[data-frame]'), frame = (): string => canvas()?.dataset['frame'] ?? '';
 const look = (): void => { act(() => { const now = frames; frames = []; for (const next of now) next(clock); }); };
 const pass = (seconds: number): void => { const [on] = StageStub.last.onFrame.mock.calls[0] as [(seconds: number) => void]; act(() => { for (let left = seconds; left > 1e-6; left -= 0.05) on(Math.min(0.05, left)); }); look(); };
@@ -64,4 +64,12 @@ describe('an animal that moves', () => {
     net.here = false; await met(turns); expect(screen.getByTestId('visitor').querySelector('img.wild')).toBeInTheDocument(); tap('visitor'); tap('aim'); net.here = true; pass(STAYS + 0.1); expect(document.querySelector('.view canvas')).toBeNull(); expect(document.querySelector('.view img.wild')).toBeInTheDocument(); tap('shoot'); expect(document.querySelector('.view canvas')).toBeNull();
   });
   it('is fetched when it comes, before the others of its orchard, which are kept for later', async () => { const keep = vi.spyOn(offline, 'keepPlace'); await met(3); expect(net.asked).toEqual(['fantail']); const kept = keep.mock.calls.map(([place]) => place).filter((place) => place.startsWith('moving-')); expect(kept[0]).toBe('moving-fantail'); expect(kept).not.toContain('moving-kangaroo'); });
+  it.each([1, 2, 3])('is drawn on the land in the pixels of a screen with %i to a point, never to less than a third in one step, and again once that changes', async (dense) => {
+    const steps: number[] = []; vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(50); vi.stubGlobal('devicePixelRatio', dense);
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ clearRect: () => undefined, drawImage: (from: unknown, ...at: number[]) => { if (from instanceof HTMLCanvasElement) steps.push(from.width / (at[2] ?? 0)); } } as never);
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] }); await met(3);
+    const wide = (): number[] => [canvas()?.width ?? 0, parseFloat(canvas()?.style.width ?? '') * window.devicePixelRatio], [, , room] = bird.room;
+    const now = Math.round(room * 50 * dense / numbers.size); expect(wide()).toEqual([now, now]); expect(steps.length).toBeGreaterThan(0); expect(Math.max(...steps)).toBeLessThan(3); expect(steps.reduce((all, one) => all * one, 1)).toBeCloseTo(room / now, 5);
+    vi.stubGlobal('devicePixelRatio', dense + 1); act(() => { vi.advanceTimersByTime(75); }); const then = Math.round(room * 50 * (dense + 1) / numbers.size); expect(wide()).toEqual([then, expect.closeTo(then, 5)]);
+  });
 });

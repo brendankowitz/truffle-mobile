@@ -1,5 +1,5 @@
 /** A wild animal that moves, as large as whatever it is put in, and the camera that swings after it. */
-import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactElement, type RefObject } from 'react';
+import { useLayoutEffect, useRef, type CSSProperties, type ReactElement, type RefObject } from 'react';
 import type { Camera, Sitter } from '../camera';
 import { drawFrame, movingOf, printOf, restingOf, sightOf, type Moving, type Sight } from '../moving';
 import { Wild } from './Wild';
@@ -16,6 +16,21 @@ function paint(at: HTMLCanvasElement | null, moving: Moving, frame: string): voi
   on.globalCompositeOperation = 'destination-over'; on.drawImage(ground, x - left, y - top, w, h);
   at.dataset['frame'] = frame;
 }
+const blank = (wide: number, high: number): HTMLCanvasElement => { const made = document.createElement('canvas'); made.width = wide; made.height = high; return made; };
+/** The same picture in as many pixels as the screen has for it, as a browser that shrinks a canvas takes only some of its pixels and leaves the fine lines ragged. It is put together at its full size first, so that nothing of the cells beside it gets in, and halved for as long as it is three times as large or more, as not every browser looks at all of the pixels then. Less than that is best done at once: each step more makes it softer. `box` is how large the square of a still is, in points. */
+function shrink(at: HTMLCanvasElement | null, whole: HTMLCanvasElement, { room: [, , wide, high], numbers: { size } }: Moving, box: number): void {
+  const dense = window.devicePixelRatio || 1, scale = box * dense / size, w = Math.max(1, Math.round(wide * scale)), h = Math.max(1, Math.round(high * scale)), now = `${whole.dataset['frame'] ?? ''} ${w} ${h} ${dense}`;
+  if (at === null || at.dataset['drawn'] === now) return;
+  if (at.width !== w) at.width = w;
+  if (at.height !== h) at.height = h;
+  // A whole number of pixels on the screen too, or the browser would stretch it after all.
+  at.style.width = `${w / dense}px`; at.style.height = `${h / dense}px`;
+  const on = at.getContext('2d'); if (on === null) return;
+  let from = whole;
+  while (from.width >= 3 * w) { const half = blank(Math.round(from.width / 2), Math.round(from.height / 2)); half.getContext('2d')?.drawImage(from, 0, 0, half.width, half.height); from = half; }
+  on.imageSmoothingQuality = 'high'; on.clearRect(0, 0, w, h); on.drawImage(from, 0, 0, w, h);
+  at.dataset['drawn'] = now; at.dataset['frame'] = whole.dataset['frame'] ?? '';
+}
 function Sheet({ moving: { room: [left, top, wide, high], numbers: { size } }, canvas }: { readonly moving: Moving; readonly canvas: RefObject<HTMLCanvasElement | null> }): ReactElement {
   return <span className="wild alive"><canvas ref={canvas} width={wide} height={high} style={placed(left, top, wide, high, size)} /></span>;
 }
@@ -27,10 +42,12 @@ export function Resting({ kind, seed, still }: { readonly kind: Sitter; readonly
 }
 function Quiet({ moving, seed }: { readonly moving: Moving; readonly seed: number }): ReactElement {
   const canvas = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const { numbers } = moving; let step = 0;
-    paint(canvas.current, moving, 'face');
-    const clock = window.setInterval(() => { if (document.hidden) return; step += 1; paint(canvas.current, moving, restingOf(numbers, step * numbers.tick, seed)); }, numbers.tick * 1000);
+  useLayoutEffect(() => {
+    const { numbers, room: [, , wide, high] } = moving, whole = blank(wide, high); let step = 0;
+    // Its size is asked for each time, as the page can be zoomed or taken to another screen.
+    const show = (frame: string): void => { paint(whole, moving, frame); shrink(canvas.current, whole, moving, canvas.current?.parentElement?.clientWidth ?? 0); };
+    show('face');
+    const clock = window.setInterval(() => { if (document.hidden) return; step += 1; show(restingOf(numbers, step * numbers.tick, seed)); }, numbers.tick * 1000);
     return () => { window.clearInterval(clock); };
   }, [moving, seed]);
   return <Sheet moving={moving} canvas={canvas} />;
