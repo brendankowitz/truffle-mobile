@@ -1,0 +1,71 @@
+/** The market days and the gale in a browser. Nobody can come to the place yet, so this builds the game with every orchard open, as `ORCHARDS=all` makes it, and serves that. */
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { expect, test as base, type Page } from '@playwright/test';
+import { offerOf } from '@game/rope';
+import type { GameState } from '@game/state';
+import { newProfile } from '@progress/profile';
+import { dollars } from '../../src/app/words';
+import { EVENING, MARKET, STREET, WHISTLE } from '../../src/story/quercy';
+import { comes, press, tab, tap } from './playing';
+import { blows, autumn, winter } from './roped';
+import { after, goOn, kept } from './saves';
+import { serve } from './server';
+
+const test = base.extend<object, { readonly opened: string }>({
+  opened: [async ({ browserName }, give) => {
+    const dir = mkdtempSync(join(tmpdir(), `opened-${browserName}-`));
+    execFileSync('npx', ['vite', 'build', '--outDir', dir, '--emptyOutDir', '--logLevel', 'error'], { env: { ...process.env, ORCHARDS: 'all' } });
+    const site = await serve(dir); await give(site.url); site.close(); rmSync(dir, { recursive: true, force: true });
+  }, { scope: 'worker', timeout: 240_000 }],
+  baseURL: async ({ opened }, give) => { await give(opened); },
+});
+// One build does for all of it.
+test.describe.configure({ mode: 'default' });
+
+const quiet = { ...newProfile().settings, sound: false, calm: true }, open = async (page: Page, run: GameState, large = false): Promise<void> => { await goOn(page, run, { settings: { ...quiet, large } }); };
+/** Where the rope of today will drop, by the rules. */
+const dropsOf = (run: GameState): string => dollars(after(run, { type: 'rope', nod: false }).rope?.days.at(-1)?.rope ?? 0);
+
+test('a first market day by touch, from the whistle to the rope, with a reload on the way', async ({ page }) => {
+  const run = winter(), drops = dropsOf(run); await open(page, run); await expect(page.getByRole('dialog')).toContainText(WHISTLE.title); await expect(page.getByTestId('aim')).toContainText(MARKET.first); await tap(page, 'stand-by');
+  const { today } = run.rope; if (today === null) throw new Error('No market day'); await expect(page.getByRole('heading', { name: STREET[today.street].today })).toBeFocused(); await expect(page.getByTestId('murmur')).toContainText(dollars(offerOf(run, today.offer)));
+  expect(await page.content()).not.toContain(drops); expect(await page.locator('body').ariaSnapshot()).not.toContain(drops);
+  await tap(page, 'wait'); await expect(page.getByRole('dialog')).toContainText(drops); await page.reload(); await tap(page, 'continue'); await expect(page.getByRole('dialog')).toContainText(drops); expect((await kept(page)).runs.quercy?.rope?.days).toHaveLength(1);
+  await tap(page, 'onward'); await expect(page.getByRole('dialog')).toHaveCount(0); await comes(page, 'work');
+});
+test('the same by keys alone', async ({ page }) => {
+  await open(page, winter({ days: 2 })); await expect(page.getByTestId('nod')).toBeVisible(); await page.keyboard.press('Tab'); await expect(page.getByTestId('nod')).toBeFocused(); await page.keyboard.press('Tab'); await expect(page.getByTestId('wait')).toBeFocused();
+  await page.keyboard.press('Enter'); await expect(page.getByTestId('onward')).toBeVisible(); await expect(page.getByRole('dialog').getByRole('heading')).toBeFocused(); await page.keyboard.press('Tab'); await expect(page.getByTestId('onward')).toBeFocused();
+});
+test('the last market day comes before the season ends, and then it ends', async ({ page }) => {
+  await open(page, winter({ mornings: 1, days: 2 })); const end = page.getByTestId('end'); await press(end); await expect(end).toContainText('Market day first'); await expect(async () => { if (await page.getByTestId('nod').count() === 0) await end.tap({ timeout: 1_000 }); await expect(page.getByTestId('nod')).toBeVisible({ timeout: 500 }); }).toPass();
+  await tap(page, 'nod'); await expect(page.getByRole('dialog')).toContainText(MARKET.ends.after); await tap(page, 'onward'); await press(end); await comes(page, 'evening'); await expect(page.getByTestId('markets')).toBeVisible();
+});
+test('the gale: its forecast, the props, and the evening after it', async ({ page }) => {
+  await open(page, autumn(2)); await expect(page.getByTestId('wind')).toContainText('gale warning'); await tab(page, 'Ground'); await tap(page, 'job-props'); await tap(page, 'props'); await expect(page.getByTestId('job-props')).toBeDisabled(); expect((await kept(page)).runs.quercy?.danger?.ready).toBe(true);
+});
+test('the evening after a gale tells of it first', async ({ page }) => { await open(page, blows()); await tap(page, 'end'); await expect(page.getByRole('dialog')).toContainText(EVENING.said); await tap(page, 'goon'); await expect(page.getByRole('dialog')).toContainText('Pick one'); });
+
+for (const [width, height, large] of [[390, 844, false], [360, 640, true], [320, 568, false], [320, 568, true], [667, 375, true]] as const) test(`all of a market day is in reach at ${width} × ${height}${large ? ' with large text' : ''}`, async ({ page }) => {
+  await page.setViewportSize({ width, height });
+  const holds = async (...ids: readonly string[]): Promise<void> => {
+    for (const id of ids) { const box = await page.getByTestId(id).boundingBox(); if (box === null) throw new Error(id); expect(box.height).toBeGreaterThanOrEqual(44); expect(box.x).toBeGreaterThanOrEqual(0); expect(box.x + box.width).toBeLessThanOrEqual(width); expect(box.y + box.height).toBeLessThanOrEqual(height); }
+    expect(await page.evaluate(() => [...document.querySelectorAll('.sheet, .sheet *')].filter((one) => one.getBoundingClientRect().right > innerWidth + 0.5).length)).toBe(0);
+  };
+  await open(page, winter(), large); await holds('stand-by'); await tap(page, 'stand-by'); await holds('nod', 'wait'); await expect(page.getByTestId('murmur')).toBeInViewport({ ratio: 1 });
+  // Two buttons that look the same, so that neither is advice.
+  const looks = async (id: string): Promise<string> => page.getByTestId(id).evaluate((one) => { const { backgroundColor, color, borderColor } = getComputedStyle(one); return [backgroundColor, color, borderColor].join(); }); expect(await looks('nod')).toBe(await looks('wait'));
+  await tap(page, 'nod'); await holds('onward'); for (const price of await page.locator('.prices > div').all()) await expect(price).toBeInViewport({ ratio: 1 });
+});
+test('the forecast and the button of the props are whole on the smallest screen with large text', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 }); const run = autumn(2); if (run.danger !== null) run.danger.outlook = 1; await open(page, run, true); const wind = page.getByTestId('wind');
+  const inside = await wind.evaluate((one) => { const range = document.createRange(); range.selectNodeContents(one); const head = one.closest('.head')?.getBoundingClientRect(); return (head?.right ?? 0) - range.getBoundingClientRect().right; }); expect(inside).toBeGreaterThan(4);
+  await tab(page, 'Ground'); await tap(page, 'job-props'); await expect(page.getByTestId('props')).toBeInViewport({ ratio: 1 }); const end = await page.getByTestId('end').boundingBox(), props = await page.getByTestId('props').boundingBox(); expect((props?.y ?? 0) + (props?.height ?? 0)).toBeLessThanOrEqual(end?.y ?? 0);
+});
+test('the last day has a line more, and its price and buttons are still in sight on the smallest screen', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 }); const run = winter({ mornings: 1, days: 2 }); await open(page, after(run, { type: 'end' }), true); await expect(page.getByTestId('ends')).toBeInViewport({ ratio: 1 });
+  const foot = await page.locator('.foot').boundingBox(), murmur = await page.getByTestId('murmur').boundingBox(); expect((murmur?.y ?? 0) + (murmur?.height ?? 0)).toBeLessThanOrEqual(foot?.y ?? 0); await tap(page, 'wait'); await expect(page.getByTestId('ended')).toBeInViewport({ ratio: 1 });
+});

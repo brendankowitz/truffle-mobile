@@ -8,6 +8,7 @@ import type { Block, Box, Danger, GameState } from '@game/state';
 import { canHunt, HUNT_LABOUR } from '@game/step';
 import { huntsOf } from '@game/stories';
 import { boxOf } from '@render/urls';
+import { ROPED } from '../../story/apart';
 import { FLOWN } from '../../story/flown';
 import * as SOUTH from '../../story/manjimup';
 import type { Game } from '../Game';
@@ -110,7 +111,7 @@ const FORESTS = ['quiet', 'dry', 'weather'] as const, PICTURES = ['quiet', 'dry'
 const forestOf = ({ outlook }: Pick<Danger, 'outlook'>): (typeof SOUTH.FOREST)[(typeof FORESTS)[number]] | null => (outlook === null ? null : SOUTH.FOREST[FORESTS[outlook]]);
 /** What is foretold, in the header, from spring until the summer is over. */
 export function ForestLine({ state }: { readonly state: GameState }): ReactElement | null {
-  const forest = state.danger === null ? null : forestOf(state.danger);
+  const forest = state.danger === null || state.box === null ? null : forestOf(state.danger);
   return forest === null ? null : <small className="forecast" data-testid="forest">{filled(SOUTH.FORECAST.card, { outlook: forest.name, odds: forest.odds })}</small>;
 }
 const isDue = (state: GameState): boolean => seasonOf(state.season) === 'spring' && state.danger?.outlook != null;
@@ -154,10 +155,10 @@ export function AfterFire({ game, state, done }: Props & { readonly done: () => 
     </Sheet>
   );
 }
-/** What is said of a scorched block, on its card and in the list. */
+/** What is said of a scorched block, or of one that lost its limbs, on its card and in the list. */
 export function scorchedWords({ danger, season, place }: Pick<GameState, 'danger' | 'season' | 'place'>, { barren, tended }: Pick<Block, 'barren' | 'tended'>): readonly string[] {
   if (barren === 0) return [];
-  const { name, now, untended, tended: helped, still } = SOUTH.SCORCHED;
+  const { name, now, untended, tended: helped, still } = ROPED !== null && (PLACES[place] as Place).danger?.kind === 'gale' ? ROPED.BROKEN : SOUTH.SCORCHED;
   return danger?.struck?.year === yearOf(season) ? [`${name}.`, now, ...springComes({ place, season }) ? [tended ? helped : untended] : []] : [`${name}.`, still];
 }
 

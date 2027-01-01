@@ -35,6 +35,7 @@ import { AfterSummer } from './Water';
 import { isWon, StarList } from './Stars';
 import { Picture, Says, Sheet } from './Parts';
 import { Photo } from './Photo';
+import { AfterMarkets, GaleEvening, hasBlown, hasDayLeft, KnewOfRoped, LastDay, RopeFell, RopeUp } from './Roped';
 import { Naming } from './Naming';
 import { useSure } from './useSure';
 
@@ -43,8 +44,10 @@ export function Sheets({ game, state }: Props): ReactElement | null {
   if (game.letter) return <Letter game={game} state={state} />;
   if (game.firstEver) return <First game={game} state={state} />;
   if (game.boxGone) return <BoxGone game={game} state={state} />;
+  if (game.dayOver) return <RopeFell game={game} state={state} />;
   switch (state.phase) {
     case 'box': return <BoxCard game={game} state={state} />;
+    case 'rope': return <RopeUp game={game} state={state} />;
     case 'event': return <Event game={game} state={state} />;
     case 'work': return game.visit !== null ? <Photo game={game} state={state} /> : game.beside !== null ? <Farmyard game={game} state={state} /> : game.selling ? <Market game={game} state={state} /> : null;
     case 'evening': return <Evening game={game} state={state} />;
@@ -126,6 +129,7 @@ function Market({ game, state }: Props): ReactElement | null {
   const { crop } = state, [chosen, choose] = useState<Good | null>(null);
   if (crop === null) return null;
   if (state.box !== null) return <LastBox game={game} state={state} more={state.labour >= HUNT_LABOUR && state.blocks.some((block) => canHunt(state, block))} />;
+  if (hasDayLeft(state)) return <LastDay game={game} state={state} />;
   // A row that the whole basket has stays when a tile is chosen, so that nothing moves under the finger.
   const all = saleOf(state), sale = saleOf(state, chosen), some = (was: number, now: number): string => (was > 0 ? now > 0 ? weighed(now) : 'None' : ''), kg = onScales(crop), more = state.labour >= HUNT_LABOUR && state.blocks.some((block) => canHunt(state, block)), own = Math.min(kg, state.years.at(-1)?.kg ?? kg), rows: readonly (readonly [string, string])[] = [
     ['Ripe', crop.black > 0 ? weighed(crop.black) : ''], [KITCHEN_WORDS.row, tenths(crop.small) >= 0.1 ? `${tenths(crop.small)} kg` : ''], ['Past its best', crop.over >= 0.05 ? `${kilos(crop.over)} kg` : ''], ['Unripe, not counted above', crop.unripe >= 0.05 ? `${kilos(crop.unripe)} kg` : ''], ['The wrong truffle, not counted above', crop.rival >= 0.05 ? `${kilos(crop.rival)} kg` : ''],
@@ -151,6 +155,7 @@ function Evening({ game, state }: Props): ReactElement {
   useEffect(() => { if (box !== was.current) document.querySelector<HTMLElement>(box !== null ? '.box [aria-checked=true]' : `[data-testid=card-${was.current ?? 0}]`)?.focus(); was.current = box; }, [box]);
   // Nothing is paid and nothing saved until somebody has been chosen, so it is no phase of the game: a page that is closed here opens on the two cards.
   if (hasBurnt(state) && !read) return <AfterFire game={game} state={state} done={() => { game.sound('card'); setRead(true); }} />;
+  if (hasBlown(state) && !read) return <GaleEvening game={game} state={state} done={() => { game.sound('card'); setRead(true); }} />;
   if (naming) return <Naming game={game} done={() => { game.sound('tap'); setNaming(false); }} />;
   if (box !== null) return (
     <Sheet title={cardWordsFor('puppy', '').title} name="box">
@@ -163,6 +168,7 @@ function Evening({ game, state }: Props): ReactElement {
       <Picture name={`sky-${season}`} place={state.place} className="sky" />
       {water !== null && season === 'summer' && <AfterSummer state={state} water={water} />}
       {last && <AfterWinter state={state} />}
+      {last && <AfterMarkets state={state} />}
       {state.tale.filter((id) => id !== 'thirst' || water === null).map((id) => <p key={id}>{taleOf(id, state.dog?.called ?? '')}{(id === 'storm' || id === 'bigStorm') && ` ${dollars(repairs)} ${MENDING[isGrown(state) ? 'halved' : 'whole']}`}</p>)}
       <details><summary>{last && state.cash < 0 ? 'The year ends below zero' : 'This season'}<b className={sum < 0 ? 'red' : 'green'}>{sum > 0 ? '+' : ''}{dollars(sum)}</b></summary><Entries news={state.news} /></details>
       <h3>Pick one</h3>
@@ -220,6 +226,7 @@ function Over({ game, state }: Props): ReactElement {
         </>
       )}
       <KnewOfBoth state={state} />
+      <KnewOfRoped state={state} />
       {summers.length > 0 && <p data-testid="summers">{dry.length === 0 ? `None of the ${count(summers.length, 'summer')} was dry.` : `${dry.length === summers.length ? `All ${count(summers.length, 'summer')} were` : `${dry.length} of the ${count(summers.length, 'summer')} ${dry.length === 1 ? 'was' : 'were'}`} dry. ${dry.length === 1 ? 'In it' : 'In the worst'}, ${count(Math.max(...dry.map(({ thirsty }) => thirsty)), 'block')} went thirsty.`}</p>}
       <label htmlFor="own">In the notebook, under Mags’s last line</label><p className="aside">{mags.at(-1)}</p><textarea id="own" rows={2} maxLength={400} value={text} onChange={(event) => { setText(event.target.value); }} />
       <button type="button" className="go whole" data-testid="leave" onClick={leave}>Close the gate</button>
