@@ -6,7 +6,7 @@ import type { Block, GameState } from '@game/state';
 import { isParched } from '@game/water';
 import type { Art } from './art';
 import { Heavens } from './Heavens';
-import { coverOf, growthOf, landOf, sizeOf, tileOf, treeOf } from './framed';
+import { coverOf, growthOf, landOf, oldOf, sizeOf, tileOf, treeOf } from './framed';
 import { BACK_TO_FRONT, FENCE, fitOf, HALF, limeOn, perchOf, standFree, placeOf, rootsOf, spotIn, type Perch, type Point, type Room, type Spot } from './layout';
 import { Beside } from './Beside';
 import { Life, type Moment } from './life';
@@ -49,6 +49,8 @@ const RAIN = [PAPER, 0x3c5563] as const, colorOf = (i: number): number => RAIN[i
 /** The outline of all the blocks together, a little wider than they are. */
 const CORNERS = [[0, 1], [3, 2], [19, -1], [16, -2]].flatMap(([id = 0, side = 0]) => { const { x, y } = placeOf(id); return Math.abs(side) === 1 ? [x, y - side * HALF.h * 1.16] : [x + (side / 2) * HALF.w * 1.16, y]; });
 
+/** The ground that shows a ring by itself. */
+const OWN_RING: ReadonlySet<string> = new Set(['tile-ring', 'tile-weeds', 'tile-gale']);
 interface Plot { readonly at: Container; readonly tile: Sprite; readonly ring: Sprite; /** Its trees, and those before them while a show turns one into the other. */ readonly stand: Container; readonly tree: Sprite; readonly gone: Sprite; readonly roots: Sprite; readonly rival: Sprite; readonly words: Text; readonly done: Container; readonly kg: Text; readonly tick: Graphics; readonly bare: Graphics; readonly mark: Graphics; readonly dust: Graphics; readonly pips: Graphics; readonly flies: Container; shown: string }
 /** Lime as it lies on the ground in the season it was put there. Strewn by the golden angle, each block's own way round. */
 const strewn = (dust: Graphics, id: number): void => {
@@ -212,8 +214,8 @@ export class Orchard {
   #plot(state: GameState, block: Block, look: Look, { show }: Moment): void {
     const plot = this.#plots[block.id];
     if (plot === undefined) return;
-    const { below } = look, { known } = block, change = show?.trees[block.id], tile = change === undefined ? coverOf(state, block) ?? tileOf(block, state.season) : 'tile-planted', size = show?.size ?? sizeOf(block, state.season), tree = change === undefined ? treeOf(block, state.season) : change.now, growth = change === undefined ? growthOf(block, state.season) : 1, open = look.open === null || look.open.includes(block.id), marked = look.marked.includes(block.id), chosen = look.chosen === block.id, focused = look.focused === block.id, done = below ? undefined : look.searched.get(block.id), searched = done !== undefined;
-    const parched = change === undefined && (isParched(state, block) || (block.barren > 0 && size === 0));
+    const { below } = look, { known } = block, change = show?.trees[block.id], old = change === undefined ? oldOf(state, block) : null, tile = old !== null ? old.tile : change === undefined ? coverOf(state, block) ?? tileOf(block, state.season) : 'tile-planted', size = show?.size ?? sizeOf(block, state.season), tree = old !== null ? old.tree : change === undefined ? treeOf(block, state.season) : change.now, growth = change === undefined ? growthOf(block, state.season) : 1, open = look.open === null || look.open.includes(block.id), marked = look.marked.includes(block.id), chosen = look.chosen === block.id, focused = look.focused === block.id, done = below ? undefined : look.searched.get(block.id), searched = done !== undefined;
+    const parched = change === undefined && (isParched(state, block) || (block.barren > 0 && size === 0 && old === null));
     const mid = known.roots === null ? 0 : (known.roots.lo + known.roots.hi) / 2, bad = known.rival !== null && known.rival.hi > 0, acid = expectedPh(block, state.season), ph = acid === null ? '' : `${(known.ph?.added ?? 0) > 0 ? '~' : ''}${acid.toFixed(1)}`;
     const lime = look.lime === null ? { of: 0, left: 0 } : limeOn(block, look.lime, state.season);
     const shown = [below, tile, tree, growth, block.brule, block.flies, open, marked, chosen, searched, done, focused, look.clues, look.open === null, lime.of, lime.left, block.limed, mid, bad, ph, change?.was, parched].join();
@@ -222,7 +224,8 @@ export class Orchard {
       plot.tile.visible = !below && tile !== null; if (tile !== null) this.#art.dress(plot.tile, tile);
       plot.dust.visible = !below && change === undefined && block.limed;
       this.#pips(plot, lime);
-      plot.ring.visible = !below && block.brule && size > 0;
+      // Under old oaks the ground has its own ring, or what a gale has left on it.
+      plot.ring.visible = !below && block.brule && size > 0 && (tile === null || !OWN_RING.has(tile));
       // About the point that it stands on, so that its foot and its shadow stay where they are.
       plot.stand.scale.set(growth);
       plot.tree.visible = tree !== null; if (tree !== null) this.#art.dress(plot.tree, tree);
