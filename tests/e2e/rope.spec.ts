@@ -60,8 +60,8 @@ for (const [width, height, large] of [[390, 844, false], [360, 640, true], [320,
   const looks = async (id: string): Promise<string> => page.getByTestId(id).evaluate((one) => { const { backgroundColor, color, borderColor } = getComputedStyle(one); return [backgroundColor, color, borderColor].join(); }); expect(await looks('nod')).toBe(await looks('wait'));
   await tap(page, 'nod'); await holds('onward'); for (const price of await page.locator('.prices > div').all()) await expect(price).toBeInViewport({ ratio: 1 });
 });
-test('the forecast and the button of the props are whole on the smallest screen with large text', async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 568 }); const run = autumn(2); if (run.danger !== null) run.danger.outlook = 1; await open(page, run, true); const wind = page.getByTestId('wind');
+for (const [width, height, large] of [[320, 568, true], [320, 568, false], [667, 375, false], [667, 375, true]] as const) test(`the forecast and the button of the props are whole at ${width} × ${height}${large ? ' with large text' : ''}`, async ({ page }) => {
+  await page.setViewportSize({ width, height }); const run = autumn(2); if (run.danger !== null) run.danger.outlook = 1; await open(page, run, large); const wind = page.getByTestId('wind');
   const inside = await wind.evaluate((one) => { const range = document.createRange(); range.selectNodeContents(one); const head = one.closest('.head')?.getBoundingClientRect(); return (head?.right ?? 0) - range.getBoundingClientRect().right; }); expect(inside).toBeGreaterThan(4);
   await tab(page, 'Ground'); await tap(page, 'job-props'); await expect(page.getByTestId('props')).toBeInViewport({ ratio: 1 }); const end = await page.getByTestId('end').boundingBox(), props = await page.getByTestId('props').boundingBox(); expect((props?.y ?? 0) + (props?.height ?? 0)).toBeLessThanOrEqual(end?.y ?? 0);
 });
@@ -72,4 +72,7 @@ test('the last day has a line more, and its price and buttons are still in sight
 for (const [width, height] of [[320, 568], [360, 640], [390, 844]] as const) test(`the word of a regular after the first market day is in sight without scrolling at ${width} × ${height} with large text`, async ({ page }) => {
   await page.setViewportSize({ width, height }); await open(page, winter(), true); await tap(page, 'stand-by'); await tap(page, 'nod'); const sheet = page.getByRole('dialog'), foot = await page.locator('.foot').boundingBox(), word = await sheet.locator('.says').boundingBox();
   expect((word?.y ?? 0) + (word?.height ?? Infinity)).toBeLessThanOrEqual(foot?.y ?? 0); expect(await page.evaluate(() => { const over = document.querySelector('.over'); return over === null ? -1 : over.scrollHeight - over.clientHeight; })).toBe(0);
+});
+for (const [width, height, large] of [[320, 568, true], [667, 375, false], [667, 375, true]] as const) test(`the way on from the evening of a gale is in sight at ${width} × ${height}${large ? ' with large text' : ''}`, async ({ page }) => {
+  await page.setViewportSize({ width, height }); await open(page, blows(), large); await tap(page, 'end'); await expect(page.getByTestId('goon')).toBeInViewport({ ratio: 1 }); await tap(page, 'goon'); await expect(page.getByRole('dialog')).toContainText('Pick one');
 });

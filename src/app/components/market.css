@@ -17,7 +17,7 @@
 /* The rope is down at once. Only the picture comes in, and for nobody who wants no movement. */
 @media (prefers-reduced-motion: no-preference) { .tw:not(.calm) .prices { animation: rope .3s ease-out; } @keyframes rope { from { opacity: 0; } } }
 /* On a small phone the picture loses its sky, so that street, offer and buttons are all in sight. */
-@media (max-height: 660px) { .tw .sheet.day { gap: 5px; padding-top: 11px; } .tw .day h2 { font-size: 24px; line-height: 1.1; } .day .street { aspect-ratio: 2.2; } .tw .day .choices button { padding-block: 5px; } }
+@media (max-height: 660px) { .tw .sheet.day { gap: 5px; padding-top: 11px; } .tw .day h2 { font-size: 24px; line-height: 1.1; } .day .street { aspect-ratio: 2.2; } .day .street.down { object-position: 50% 50%; } .tw .day .choices button { padding-block: 5px; } }
 /* On the last day there is a line more to read, and the title says the street in words. */
 @media (max-height: 600px) and (orientation: portrait) { .day:has(.goal) .street { display: none; } }
 @media (max-height: 660px) and (orientation: portrait) { .day:has(.says) .street { display: none; } }
@@ -38,5 +38,6 @@
 /* The wind in the header is a long line, and stays on one. */
 @media (max-width: 370px) { .tw .forecast.wind { font-size: 14px; letter-spacing: -.01em; } }
 @media (max-width: 340px) { .tw .forecast.wind { font-size: 12.5px; } }
-/* With large text on a small screen the button matters more than how it is done. */
-@media (max-height: 600px) { .large .holding.props .aside { display: none; } }
+/* On a low screen the button matters more than how it is done. */
+@media (max-height: 600px) { .holding.props .aside { display: none; } }
+@media (max-height: 420px) { .holding.props { gap: 4px; } .holding.props p { line-height: 1.15; } }
