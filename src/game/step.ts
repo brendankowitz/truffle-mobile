@@ -7,7 +7,7 @@ import { closeDay, morningsSince, openDay } from './rope';
 import { foretellDanger, mend, prepare, strikes } from './disaster';
 import { findRate, NATURE, playWith, teach } from './dog';
 import { answer, begin, canChoose, happens, isStory, LABELS } from './events';
-import { cropOf, growGround, note, phShare, readPh, showFlies, spread, isUntouched, tire } from './ground';
+import { cropOf, growGround, isRinged, note, phShare, readPh, showFlies, spread, isUntouched, tire } from './ground';
 import { addBox, farmEnds, farmOpens, graze, settleOn, stock, stormBill, takeHoney } from './farm';
 import { GRADES, type HuntResult } from './hunt';
 import { sellBatch } from './kitchen';
@@ -154,12 +154,11 @@ function endSeason(state: GameState): void {
   if (state.season === state.storm) { state.tale.push('bigStorm'); book(state, 'Storm repairs', -stormBill(state, 5_000)); }
   else if (state.sky === 'storm') { state.tale.push('storm'); book(state, 'Storm repairs', -stormBill(state, 500)); }
   storiesEnd(state);
-  const rings = state.blocks.filter(({ brule }) => brule).length;
+  const rings = state.blocks.filter(isRinged).length;
   farmEnds(state);
   growGround(state);
   closeWater(state);
-  const now = state.blocks.filter(({ brule }) => brule).length;
-  if (now > rings) state.tale.push(rings === 0 ? 'firstRing' : 'rings');
+  const after = state.tale.length;
   if (season === 'summer' && state.blocks.some(({ thirsty, tree }) => thirsty && tree !== null)) state.tale.push('thirst');
   const costs = seasonCosts(state);
   book(state, 'Upkeep', -costs.upkeep); book(state, 'Interest', -costs.interest); book(state, 'Biscuits', -costs.dog);
@@ -167,6 +166,8 @@ function endSeason(state: GameState): void {
   book(state, 'Hay off the headlands', COSTS.hay);
   strikes(state);
   if (season === 'winter') { mend(state); tire(state); }
+  // Only now, as a fire or a gale takes the rings of the blocks that it hits, and those that came back under them are first seen once they bear again.
+  if (state.blocks.filter(isRinged).length > rings) state.tale.splice(after, 0, rings === 0 ? 'firstRing' : 'rings');
   state.perks.noInterest = false;
   if (season === 'summer') state.perks.rain = 0;
   if (season === 'winter') state.perks.chef = false;

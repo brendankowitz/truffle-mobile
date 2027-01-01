@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { FIRE } from './content';
 import { canPrepare, foretellDanger, oddsOf, prepare, savedBy, strikes } from './disaster';
-import { cropOf } from './ground';
+import { cropOf, isRinged } from './ground';
 import { newGame } from './newGame';
 import type { Danger, GameState, Outlook } from './state';
 import { apply } from './step';
 
 type Exposed = GameState & { danger: Danger };
-function orchard(seed: number, year: number, season = 0): Exposed {
-  const state = newGame(seed, undefined, 'manjimup'), { danger } = state; if (danger === null) throw new Error('no danger');
+function orchard(seed: number, year: number, season = 0, place: 'manjimup' | 'quercy' = 'manjimup'): Exposed {
+  const state = newGame(seed, undefined, place), { danger } = state; if (danger === null) throw new Error('no danger');
   Object.assign(state, { season: year * 4 + season, cash: 30_000, labour: 5, years: Array.from({ length: year + 1 }, (_, n) => ({ year: n, kg: 0, income: 0, costs: 0, borrowed: 0, repaid: 0, cash: 0 })) });
   for (const block of state.blocks) Object.assign(block, { tree: 'hazel', stock: 'certified', roots: 90, room: 95, unsoured: 90, rival: 0, ph: 7.9, water: 60 });
   return { ...state, danger };
@@ -76,4 +76,29 @@ describe('a fire', () => {
     expect(fires / 300).toBeGreaterThan(0.45); expect(fires / 300).toBeLessThan(0.66);
   });
   it('knows no outlook but three', () => { const all: readonly Outlook[] = [0, 1, 2]; expect(FIRE.odds).toHaveLength(all.length); expect(FIRE.outlook.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 9); });
+});
+
+describe.each(['manjimup', 'quercy'] as const)('the bare rings at %s', (place) => {
+  /** The season ends and the next one is there to be worked in, with nothing else in between. */
+  const end = (state: GameState): readonly string[] => { apply(state, { type: 'end' }); const { tale } = state; expect(state.phase).toBe('evening'); Object.assign(state, { phase: 'work', season: state.season + 1, labour: 5, event: null, sky: 'fair' }); return tale.filter((one) => /ring/i.test(one)); };
+  const shown = (state: GameState): number => state.blocks.filter(isRinged).length;
+  it('are told of when they can first be seen, once, and not while the blocks bear nothing', () => {
+    let hidden = 0;
+    for (let seed = 1; seed <= 20; seed += 1) {
+      const state = orchard(seed, 5, 0, place); state.danger.outlook = null; for (const block of state.blocks) Object.assign(block, { planted: 1, barren: 1, brule: false });
+      for (let n = 0; n < 3; n += 1) { state.danger.outlook = null; expect([shown(state), end(state), shown(state)]).toEqual([0, [], 0]); }
+      if (state.blocks.some(({ brule }) => brule)) { hidden += 1; expect([end(state), shown(state) > 0]).toEqual([['firstRing'], true]); }
+      const had = shown(state), told = end(state); expect(told).toEqual(shown(state) > had ? [had > 0 ? 'rings' : 'firstRing'] : []);
+    }
+    expect(hidden).toBeGreaterThan(15);
+  });
+});
+it('tells of no ring that came up in the summer of a fire under the trees that it took', () => {
+  let fires = 0;
+  for (let seed = 1; seed <= 300; seed += 1) {
+    const state = orchard(seed, 5, 1); Object.assign(state.danger, { outlook: 2, ready: false }); for (const block of state.blocks) { block.planted = 1; if (block.id >= FIRE.blocks[0]) Object.assign(block, { tree: null, stock: null, planted: null, roots: 0, unsoured: 0, room: 0 }); }
+    apply(state, { type: 'end' }); if (state.danger.struck === null) continue;
+    fires += 1; expect(state.tale.some((one) => /ring/i.test(one))).toBe(state.blocks.some(isRinged));
+  }
+  expect(fires).toBeGreaterThan(10);
 });
