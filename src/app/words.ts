@@ -37,8 +37,6 @@ export function inBasket(kg: number): string {
   if (kg === 0) return '0 kg';
   return tenths === 0 ? 'Under 50 g' : `${(flatters(kg, tenths) ? Math.floor(kg * 10) / 10 : tenths).toFixed(1)} kg`;
 }
-/** What a basket for the market days holds, as it is paid for. */
-export const forMarket = (crop: Crop | null): string => `${crop?.black ?? 0} kg`;
 /** Whether there is anything to sell, in the basket or in the box that is flown out. Behind the rope only ripe black truffle is bought. */
 export const laden = ({ crop, box, rope }: Pick<GameState, 'crop' | 'box' | 'rope'>): boolean => crop !== null && (crop.black > 0 || (rope === null && crop.black + crop.over + crop.unripe + crop.rival + (box?.kg ?? 0) > 0));
 /** Whether the Kennel is taken up by the hunt: a basket or a box to sell, or a block that can still be searched. Only then is the companion not there to be taught. */
@@ -141,7 +139,7 @@ export function starWords(place: PlaceId, star: Star): string {
 export function starSoFar(state: GameState, star: Star): string {
   const best = bestOf(state);
   if (star === 'full' && state.box !== null) return best > 0 ? filled(FLOWN.soFar, { kg: kilos(best) }) : FLOWN.nothing;
-  if (star === 'full' && state.rope !== null) return best > 0 ? filled(ROPED?.GOAL.soFar ?? '', { kg: kilos(best) }) : ROPED?.GOAL.nothing ?? '';
+  if (star === 'full' && state.rope !== null) return best > 0 ? filled(ROPED?.TOTALS.soFar ?? '', { kg: kilos(best) }) : ROPED?.TOTALS.nothing ?? '';
   if (star === 'full') return best > 0 ? `Best winter so far ${kilos(best)} kg` : 'No truffle yet';
   if (star === 'early') return `It is ${yearNameOf(state.season, state.place).replace(/^(?=prep|first)/, 'the ')}`;
   return `${workedOn(state)} of ${PLACES[state.place].stars.small} blocks so far`;

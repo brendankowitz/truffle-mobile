@@ -3,6 +3,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
+import { STREET as RULES } from '@game/content';
 import { PEOPLE } from './people';
 import * as WORDS from './quercy';
 
@@ -43,7 +44,17 @@ it('has a line of its own for one of a thing', () => {
   const counted = [AFTER.days, AFTER.well, KNEW.market.days, KNEW.market.waits, KNEW.market.rope, KNEW.market.high, KNEW.market.short];
   for (const { one, more } of counted) { expect(one).toMatch(/\b(?:one|once)\b/i); expect(one).not.toContain('{count}'); expect(one).not.toMatch(/\b(?:days|baskets short|times)\b/); expect(more).toContain('{count}'); }
   // Nothing else is counted, but for the goal, which is always out of twelve, and what is only said of more than twelve.
-  const own = counted.map(({ more }) => more); expect(ALL.filter((text) => text.includes('{count}') && !own.includes(text as never))).toEqual([MARKET.top.so, MARKET.top.over, MARKET.goal, MARKET.over, WORDS.GOAL.head.so, WORDS.GOAL.head.over]); expect(WORDS.GOAL.head.so).toContain('of 12'); expect(WORDS.GOAL.letter).toMatch(/^Twelve/); expect(MARKET.top.so).toContain('of 12 well sold'); expect(MARKET.top.over).not.toContain('12');
+  const own = counted.map(({ more }) => more); expect(ALL.filter((text) => text.includes('{count}') && !own.includes(text as never))).toEqual([MARKET.top.so, MARKET.top.over, MARKET.aim.so, MARKET.aim.over, MARKET.goal, MARKET.over]); expect(MARKET.top.so).toContain('of 12 well sold'); expect(MARKET.top.over).not.toContain('12');
+});
+it('says twice and not two times', () => { for (const { two } of [KNEW.market.waits, KNEW.market.rope, KNEW.market.high]) { expect(two).toMatch(/\btwice\b/i); expect(two).not.toContain('{count}'); } });
+it('says how often the offer is right where the street does not say it, by the numbers of the rules', () => {
+  const { honest, offer, rope: { some: [few, many] }, noise } = RULES, above = (mean: number, price: number): number => Math.min(1, Math.max(0, (mean * (1 + noise) - price) / (2 * mean * noise)));
+  const waits = honest * above(many, offer.high) + (1 - honest) * above(few, offer.high), nods = 1 - (1 - honest) * above(many, offer.low) - honest * above(few, offer.low);
+  expect(KNEW.market.could).toContain('about two times in three'); for (const right of [waits, nods]) expect(Math.abs(right - 2 / 3)).toBeLessThan(0.04);
+});
+it('has a goal that is short enough for the header, and a gate that says where to win', () => {
+  for (const text of Object.values(MARKET.aim)) expect(text.replace('{count}', '12').length).toBeLessThanOrEqual(18);
+  expect(WORDS.WIND.about.name).not.toContain('wind'); expect(PLACE.locked).not.toContain('{'); expect(MARKET.ends.sure.length).toBeLessThanOrEqual('Leave the truffles?'.length);
 });
 it('keeps buttons short enough for a phone, and says below them what they do', () => {
   for (const { label, does } of [MARKET.nod, MARKET.wait]) { expect(label.length).toBeLessThanOrEqual(18); expect(does.length).toBeLessThanOrEqual(60); }

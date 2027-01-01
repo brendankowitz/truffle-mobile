@@ -542,7 +542,7 @@ It follows [the rules for all disasters](#disasters-as-one-system-middle). It is
 
 | | |
 |---|---|
-| Forecast, in autumn | *Calm* (1 in 50), *wind about* (1 in 8) or *gale warning* (2 in 5). They come in 50, 35 and 15 autumns of a hundred. Only from year 3 on, and never twice |
+| Forecast, in autumn | *Calm* (1 in 50), *unsettled* (1 in 8) or *gale warning* (2 in 5). They come in 50, 35 and 15 autumns of a hundred. Only from year 3 on, and never twice |
 | Preparation, in autumn | One labour and $800: prop the heavy limbs on the windward side, and take out dead wood. It lasts one winter |
 | Hit, at the end of autumn | Thirteen blocks on the windward side, with props three. The clearing up costs $9,000, with props $2,000. No roots are lost |
 | Mending | A block that was hit bears nothing this winter. If nobody tended it that year, nothing in the next either |
@@ -821,7 +821,7 @@ const STREET = {
 };
 const GALE = {
   season: 'autumn',
-  // Calm, wind about, gale warning: how likely each is, and how likely a gale is then.
+  // Calm, unsettled, gale warning: how likely each is, and how likely a gale is then.
   outlook: [0.5, 0.35, 0.15], odds: [0.02, 0.125, 0.4],
   from: 3, most: 1,
   prepare: { labour: 1, cost: 800 },
@@ -864,7 +864,7 @@ const TIRES = { from: 16, year: [3, 2], most: 85 };
 | Player | What they do |
 |---|---|
 | All | No lime at the start, no signing for the restaurant, no pipes, and they refuse the card with the bore |
-| Careful | Hires a dog and hunts well (`well: 0.7`), tests and tends as at the other places. Nods if there are many baskets, or some and a low offer. Else waits. Props from *wind about* on, if there is a labour and $800 |
+| Careful | Hires a dog and hunts well (`well: 0.7`), tests and tends as at the other places. Nods if there are many baskets, or some and a low offer. Else waits. Props from *unsettled* on, if there is a labour and $800 |
 | Reads only the street | Nods if there are many baskets, else waits |
 | Learner | The street only. Hunts less well (`well: 0.5`), with Mudge (`way: 'mudge'`). Neither tests nor tends. Props at a gale warning only |
 | Learner who heeds the offer | The same, and from season 12 on nods as the careful one does |

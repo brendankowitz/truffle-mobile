@@ -9,7 +9,7 @@ import type { KindWords } from './visits';
 export const VILLAGE = 'Saint-Patient';
 
 export const PLACE: PlaceWords = {
-  name: 'Quercy', problem: 'Old trees, and a price nobody says aloud', locked: 'Win in {place} once to open this gate',
+  name: 'Quercy', problem: 'Old trees, and a price nobody says aloud', locked: 'Win at Manjimup once to open this gate',
   opening: ['Quercy, in the south-west of France. The oaks have borne truffle for longer than you have known the word. They are tired now, but they still bear, from the first winter on.', 'In winter the baskets stand behind a rope in the village street, without a price. Before it drops, a buyer murmurs one. You nod, or you wait for the rope.', 'Twelve baskets well sold, and the loan cleared. A basket is well sold if you took the better of the two prices.'],
   mags: ['Quercy. The trees were older than my mother, and in a better mood.', 'I nodded at the first good price, for eight winters.', 'The unsolved bit: what did they know?'],
   endings: {
@@ -55,7 +55,8 @@ export const MARKET = {
   /** At the top of every market day. How many a winter will have is not known beforehand, so it is not said. The second is for more than twelve. */
   top: { so: 'Market day {day} this winter · {count} of 12 well sold', over: 'Market day {day} this winter · {count} well sold' },
   holds: 'Your basket holds {kg} kg.', small: 'That is under 1 kg, so it does not count towards the twelve.',
-  /** Beside what it holds. */ past: 'Another {kg} kg is not fit for sale.',
+  /** Under `holds`, where something in the basket does not go behind the rope: what is past its best, unripe or the wrong truffle. It is sold when the harvest ends, and never on a market day. Not where it is under 50 g. */
+  beside: 'Another {kg} kg is not fit for the rope. It is sold when the harvest ends.', /** At the Kennel, where that is all there is in the basket. */ left: 'The basket holds only {kg} kg that is not fit for the rope.',
   /** Nothing was dug since the last one. There is nothing to choose, but the street and the rope can still be seen. */
   empty: 'Your basket is empty, so today you only watch.', watch: 'Watch the rope',
   nod: { label: 'Nod', does: 'Sold now, for {money}' },
@@ -68,18 +69,16 @@ export const MARKET = {
   /** On a box. “Took” is on the one that the basket went for, and on neither if there was no basket. His has “agreed” instead. “Better” is on the higher one, taken or not. Where both are the same to the dollar, it is on neither, and “same” stands under them. */
   marks: { took: 'You took it', agreed: 'Agreed beforehand', better: 'Better', same: 'Both prices are the same.' },
   well: 'Well sold.', /** Where it was the wrong one of the two. */ nodded: 'Not well sold: the rope was better.', waited: 'Not well sold: the offer was better.', /** Where it was the right one, but in a basket too small to count. */ light: 'The better price, but under 1 kg it does not count.', /** Too small as well, where neither was better. */ even: 'Both the same, but under 1 kg it does not count.', /** Where the basket was empty. */ only: 'You only watched today.',
+  /** In the header, beside the loan. */ aim: { so: '{count} of 12 well sold', over: '{count} well sold' },
   goal: '{count} of 12 baskets well sold', /** Once there are more. */ over: '{count} baskets well sold, and twelve were enough', done: 'That was the twelfth.', /** The baskets are there, and the loan is not cleared. */ owes: 'Twelve baskets are well sold. Now clear the loan.',
   /** Where somebody ends the season and there is still truffle in the basket. The first is said before the choice. The second comes after the rope, as the season has not ended by that. */
-  ends: { first: 'There is still truffle in your basket, so there is one more market day before the season ends.', after: 'That was the last market day of this winter. End the season when you are ready.' },
+  ends: { /** On the button that ends the season, at the first tap. */ sure: 'Market day first?', first: 'There is still truffle in your basket, so there is one more market day before the season ends.', after: 'That was the last market day of this winter. End the season when you are ready.' },
   /** Closes the page after the rope. */ button: 'Go on',
   /** In a winter that was sold beforehand. */
   fixed: 'Sterling has this winter’s baskets. {money} for this one, at his price.', /** In place of the lines under `rope`. */ fixedRope: 'The rope drops. It brings {rope} a kilogram. Sterling pays {price}.',
 } as const;
-/** What has to be done here, wherever the game says it: in the letter, in the header, and in what Ms Okafor says. */
-export const GOAL = {
-  letter: 'Twelve baskets well sold, over all winters together, and the loan paid back.',
-  head: { so: 'Well sold {count} of 12', over: 'Well sold {count}' },
-  cleared: { line: 'Twelve baskets are well sold. Now clear the loan: {money}.', more: 'That is all that is missing. You can do it at the Bank.' },
+/** What was sold, on the last page and beside a star. */
+export const TOTALS = {
   best: 'Best winter, sold', all: 'Sold in all', soFar: 'Best winter so far, sold, {kg} kg', nothing: 'Nothing sold yet',
 } as const;
 /** After the harvest. */
@@ -96,7 +95,7 @@ export const PRUNE = { does: 'The old oaks get no more tired this year', more: '
 /** Nothing is said in years 0 to 2, nor once there has been a gale. Else the three outlooks of an autumn, from the least likely gale to the likeliest. `odds` is how the rules have to come out in words. */
 export const WIND = {
   calm: { name: 'calm', odds: '1 in 50', pip: '“Smoke goes straight up. I have nothing to add.”' },
-  about: { name: 'wind about', odds: '1 in 8', pip: '“The old limbs creak. They have creaked before, and they were right once.”' },
+  about: { name: 'unsettled', odds: '1 in 8', pip: '“The old limbs creak. They have creaked before, and they were right once.”' },
   gale: { name: 'gale warning', odds: '2 in 5', pip: '“I do not like this one. I would prop the heavy limbs.”' },
 } as const;
 export const FORECAST = { card: 'Wind: {outlook}. A gale before the harvest: {odds}.' } as const;
@@ -131,14 +130,15 @@ export const KNEW = {
   market: {
     title: 'The rope',
     /** One line for each kind of street there was: its name, the days, how often they waited, how often the rope was better. Days without a basket, and a winter that was sold beforehand, are left out. */
-    days: { one: '{street}: one market day.', more: '{street}: {count} market days.' }, waits: { none: 'You never waited.', one: 'You waited once.', more: 'You waited {count} times.' }, rope: { none: 'The rope was never better.', one: 'The rope was better once.', more: 'The rope was better {count} times.' },
+    days: { one: '{street}: one market day.', more: '{street}: {count} market days.' }, waits: { none: 'You never waited.', one: 'You waited once.', two: 'You waited twice.', more: 'You waited {count} times.' }, rope: { none: 'The rope was never better.', one: 'The rope was better once.', two: 'The rope was better twice.', more: 'The rope was better {count} times.' },
+    /** `two` is for exactly two. */
     /** Nodded to a high offer, and the rope was better. Not where it is none. */
-    high: { one: 'Once you nodded to a high offer, and the rope was better.', more: '{count} times you nodded to a high offer, and the rope was better.' },
+    high: { one: 'Once you nodded to a high offer, and the rope was better.', two: 'Twice you nodded to a high offer, and the rope was better.', more: '{count} times you nodded to a high offer, and the rope was better.' },
     short: { one: 'You were one basket short of twelve.', more: 'You were {count} baskets short of twelve.' }, met: 'You had your twelve baskets all the same.',
-    could: 'With few baskets, wait. With many, nod. In between, listen to the offer: a high one is a reason to wait. It is right about four times in five.',
+    could: 'With few baskets, wait. With many, nod. In between, listen to the offer: a high one is a reason to wait. It is right about two times in three.',
   },
   gale: {
-    title: 'The gale', was: 'The forecast in autumn was {outlook}: {odds}.',
+    title: 'The gale', was: 'The forecast in autumn was “{outlook}”: {odds}.',
     /** Both only where it is more than none. */
     props: 'There were props, and they saved {blocks}.', none: 'There were no props. They would have saved {blocks}.',
     /** Instead of those two, where it is none. */

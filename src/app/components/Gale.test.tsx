@@ -35,7 +35,7 @@ it.each<readonly [string, Partial<Gale>, string]>([
 const day = (street: Sold['street'], level: Sold['level'], waited: boolean, better: 'rope' | 'offer' | 'same'): Sold => ({ street, level, waited, rope: better === 'rope', wrong: better === (waited ? 'offer' : 'rope') });
 it('counts the days by street, and says what was missed', () => {
   render(<KnewOfRope asked={12} well={11} sold={[day('many', 'low', true, 'offer'), day('many', 'low', true, 'rope'), day('few', 'high', false, 'rope'), day('few', 'high', false, 'rope'), day('few', 'low', false, 'rope')]} />);
-  expect(screen.getAllByRole('listitem').map((one) => one.textContent)).toEqual(['Few baskets: 3 market days. You never waited. The rope was better 3 times.', 'Many baskets: 2 market days. You waited 2 times. The rope was better once.']);
-  expect(screen.getByTestId('knew-end').textContent).toBe(`2 times you nodded to a high offer, and the rope was better. You were one basket short of twelve. ${KNEW.market.could}`);
+  expect(screen.getAllByRole('listitem').map((one) => one.textContent)).toEqual(['Few baskets: 3 market days. You never waited. The rope was better 3 times.', 'Many baskets: 2 market days. You waited twice. The rope was better once.']);
+  expect(screen.getByTestId('knew-end').textContent).toBe(`Twice you nodded to a high offer, and the rope was better. You were one basket short of twelve. ${KNEW.market.could}`);
 });
 it('has nothing to blame in a run without a wrong choice, also where both prices were the same', () => { render(<KnewOfRope asked={12} well={12} sold={[day('some', 'high', true, 'same'), day('some', 'high', false, 'same'), day('some', 'low', false, 'offer')]} />); expect(screen.queryByTestId('knew-end')).toBeNull(); cleanup(); render(<KnewOfRope asked={12} well={12} sold={[day('some', 'low', true, 'offer')]} />); expect(screen.getByTestId('knew-end').textContent).toBe(KNEW.market.met); });

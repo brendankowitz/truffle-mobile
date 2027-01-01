@@ -10,8 +10,9 @@ import { FLOWN } from '../../story/flown';
 import * as SOUTH from '../../story/manjimup';
 import { HIRED } from '../../story/companions';
 import type { Game } from '../Game';
+import { toTheGram } from './MarketDay';
 import { basketSays } from './Roped';
-import { dollars, filled, forMarket, gaveNow, huntOn, huntWhen, inBasket, laden, onBox, onScales, weighed } from '../words';
+import { dollars, filled, gaveNow, huntOn, huntWhen, inBasket, laden, onBox, onScales, weighed } from '../words';
 import { Animal } from './Animal';
 import { Chooser } from './Chooser';
 import { Fitted, Meter, Pencil, Picture } from './Parts';
@@ -52,7 +53,7 @@ function Harvest({ game, state, still }: { readonly game: Game; readonly state: 
   const choice = (id: Way, icon: ReactElement, name: string, line: string, off: boolean): ReactElement => <button type="button" className="tile wide" data-testid={`way-${id}`} disabled={off} onClick={() => { game.look(id); }}>{icon}<span><b>{name}</b><small>{line}</small></span></button>;
   const block = chosen === null ? undefined : state.blocks[chosen], open = block !== undefined && canHunt(state, block), done = chosen !== null && state.hunted.includes(chosen);
   const picked = (by: StoryId): number | null => state.later.find(({ id }) => id === by)?.block ?? null, hums = picked('roots'), eaten = chosen !== null && gastonsBlock(state) === chosen;
-  const market = (words: string, whole: boolean): ReactElement | false => laden(state) && <button type="button" className={`go ${whole ? 'whole' : 'dim'}`} data-testid="market" onClick={() => { game.weigh(true); }}>{state.box === null ? words : FLOWN.end.name}{!whole && state.box === null && <small>{state.rope !== null ? forMarket(crop) : inBasket(onScales(crop))}</small>}</button>;
+  const market = (words: string, whole: boolean): ReactElement | false => laden(state) && <button type="button" className={`go ${whole ? 'whole' : 'dim'}`} data-testid="market" onClick={() => { game.weigh(true); }}>{state.box === null ? words : FLOWN.end.name}{!whole && state.box === null && <small>{state.rope !== null ? `${toTheGram(crop?.black ?? 0)} kg` : inBasket(onScales(crop))}</small>}</button>;
   if (way !== null) return (
     <div className="holding">
       <div className="top">{way === 'rake' ? <Picture name="icon-basket" /> : way === 'mudge' && dog === null ? <Picture name="icon-dog" /> : <span className="animal"><Animal who={way === 'mudge' && dog !== null ? dog.name : 'biscotti'} still={still} picked /></span>}<div><b>{chosen === null ? 'Pick a block' : open ? `Block ${nameOf(chosen)}` : eaten ? 'Gaston was here first' : done ? 'Searched this winter already' : 'Nothing is planted there'}</b><small>{done ? 'Done for this winter.' : `${way === 'rake' ? 'You rake' : `${way === 'hire' || dog === null ? HIRED : dog.called} goes`}. ${state.labour} labour left`}</small></div><button type="button" className="link" onClick={() => { game.look(null); }}>{again ? 'Change or stop' : 'Back'}</button></div>

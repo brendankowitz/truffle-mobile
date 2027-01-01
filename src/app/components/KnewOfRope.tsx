@@ -8,7 +8,7 @@ import './market.css';
 /** A market day with a basket that the player sold. Days without one, and a winter that was sold beforehand, are left out by whoever makes the list. */
 export interface Sold { readonly street: Street; readonly level: Murmur; readonly waited: boolean; /** Whether the rope brought more, and whether the player took the lower of the two. Where both were the same, neither. */ readonly rope: boolean; readonly wrong: boolean }
 const STREETS: readonly Street[] = ['few', 'some', 'many'];
-const told = (words: { readonly none?: string; readonly one: string; readonly more: string }, count: number, more: Readonly<Record<string, string>> = {}): string => filled(count === 0 ? words.none ?? '' : count === 1 ? words.one : words.more, { ...more, count });
+const told = (words: { readonly none?: string; readonly one: string; readonly two?: string; readonly more: string }, count: number, more: Readonly<Record<string, string>> = {}): string => filled(count === 0 ? words.none ?? '' : count === 1 ? words.one : count === 2 && words.two !== undefined ? words.two : words.more, { ...more, count });
 
 export function KnewOfRope({ sold, well, asked }: { readonly sold: readonly Sold[]; readonly well: number; /** How many it takes. */ readonly asked: number }): ReactElement | null {
   if (ROPED === null) return null;
