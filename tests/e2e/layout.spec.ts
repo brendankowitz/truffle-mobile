@@ -303,7 +303,7 @@ const SCREENS = {
   'the Kennel with Mudge': [`${FREE} [data-testid=train]`, from('untrained', (page) => tab(page, 'Kennel'))],
   'the Kennel in winter': [`${FREE} [data-testid=way-hire]`, from('winter')],
   'where to start looking': ['.holding [data-testid=setout]', from('winter', (page) => tap(page, 'way-hire'))],
-  'back at the choice of who goes, with a basket': [`${FREE} [data-testid=found] ~ .tiles [data-testid=way-rake]`, from('market')],
+  'back at the choice of who goes, with a basket': [`${FREE} .asks:has([data-testid=found]) ~ .tiles [data-testid=way-rake]`, from('market')],
   'back at the choice of a block, with a basket': ['.holding:has([data-testid=found]) [data-testid=market]', from('market', (page) => tap(page, 'way-rake'))],
   'a searched block tapped for a hunt': ['.holding:has-text("Searched this winter already") [data-testid=market]', from('market', async (page) => { await tap(page, 'way-rake'); await searched(page); })],
   'the card of a searched block': ['.known [data-testid=searched]:has-text("Searched this winter")', from('market', async (page) => { await tab(page, 'Ground'); await searched(page); })],
