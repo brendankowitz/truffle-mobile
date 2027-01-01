@@ -89,8 +89,10 @@ export function MarketDay({ day, choose }: { readonly day: Seen; readonly choose
     <Sheet title={STREET[street].today} kicker={filled(well > askedAt(place) ? MARKET.top.over : MARKET.top.so, { day: day.day, count: well })} name="day" label={MARKET.name} step={`up ${day.day}`}>
       <Street place={place} street={street} />
       {ends && <p className="goal" data-testid="ends">{MARKET.ends.first}</p>}
-      <p data-testid="holds">{empty ? MARKET.empty : <>{filled(MARKET.holds, { kg: toTheGram(kg) })}{kg < RULES.least && ` ${MARKET.small}`}</>}{past > 0 && ` ${filled(MARKET.beside, { kg: toTheGram(past) })}`}</p>
+      <p data-testid="holds">{empty ? MARKET.empty : <>{filled(MARKET.holds, { kg: toTheGram(kg) })}{kg < RULES.least && ` ${MARKET.small}`}</>}</p>
       <div><p>{buyer}</p><p className="murmur" data-testid="murmur">{filled(said, { price: dollars(offer.price) })}</p></div>
+      {/* Below the offer, as on the smallest screens it would push the price out of sight. */}
+      {past >= 0.05 && <p data-testid="beside">{filled(MARKET.beside, { kg: toTheGram(past) })}</p>}
       {/* Two buttons that look the same: a green one would be advice. */}
       <Foot>{empty ? <button type="button" data-testid="watch" onClick={() => { choose(false); }}><b>{MARKET.watch}</b></button> : <>
         <button type="button" data-testid="nod" onClick={() => { choose(true); }}><b>{MARKET.nod.label}</b><small>{filled(MARKET.nod.does, { money: dollars(money) })}</small></button>
