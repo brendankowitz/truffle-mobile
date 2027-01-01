@@ -232,7 +232,7 @@ def person(x, y, turn=0.0, skin='#d9a27c', coat='#4d6272', legs='#3f434c', hair=
     for b, goal in ((-1, left), (1, right)):
         near = bool(sleeve) and goal == 'down'; a = Vector(bend((b * (.185 if near else .152) * wide, 0, 1.165))); hidden = goal is None; g = Vector((b * .168 * wide + shift, front(.8) * .60, .745)) if hidden else Vector((b * (.225 if near else .200) * wide + shift, -.20 if near else -.03, .640)) if goal == 'down' else Vector(mine(goal)); up, fore = .275, .265
         d = g - a; reach = min(d.length, (up + fore) * .985); d.normalize(); g = a + d * reach; k = (up * up - fore * fore + reach * reach) / (2 * reach); rise = math.sqrt(max(0, up * up - k * k))
-        out = Vector((b * 1.0, .55, -.55)); out -= d * out.dot(d); out.normalize(); elbow = a + d * k + out * rise; cuff = elbow + (g - elbow) * .86
+        out = Vector((b * .30, .55, -1.0) if seat else (b * 1.0, .55, -.55)); out -= d * out.dot(d); out.normalize(); elbow = a + d * k + out * rise; cuff = elbow + (g - elbow) * .86
         arm = sleeve if near else coat; parts += [*([ball(.056 * wide, a, arm)] if near else []), tube([a, elbow], .050 * wide, arm, smooth=False, tip=.88), ball(.0445 * wide, elbow, arm), tube([elbow, cuff], .044 * wide, arm, smooth=False, tip=.86)]
         if not hidden: h = g - elbow; parts.append(ball(.034, g, skin, (.86, .95, 1.25), rot=h.to_track_quat('Z', 'Y').to_euler()))
     # The head. Its face is a brow, a nose and two short strokes.
