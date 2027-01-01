@@ -55,8 +55,8 @@ export const MARKET = {
   /** At the top of every market day. How many a winter will have is not known beforehand, so it is not said. The second is for more than twelve. */
   top: { so: 'Market day {day} this winter · {count} of 12 well sold', over: 'Market day {day} this winter · {count} well sold' },
   holds: 'Your basket holds {kg} kg.', small: 'That is under 1 kg, so it does not count towards the twelve.',
-  /** Under `holds`, where something in the basket does not go behind the rope: what is past its best, unripe or the wrong truffle. It is sold when the harvest ends, and never on a market day. Not where it is under 50 g. */
-  beside: 'Another {kg} kg is not fit for the rope. It is sold when the harvest ends.', /** At the Kennel, where that is all there is in the basket. */ left: 'The basket holds only {kg} kg that is not fit for the rope.',
+  /** Under `holds`, where something in the basket does not go behind the rope: what is past its best, unripe or the wrong truffle. Nobody buys it here, and the basket is empty after every market day. Not where it is under 50 g. */
+  beside: 'Another {kg} kg is not fit for the rope. Nobody pays for it, and it is gone after today.', /** In place of `empty`, where that is all there is in the basket. */ unfit: 'The {kg} kg in your basket is not fit for the rope, so today you only watch. Nobody pays for it, and it is gone after today.', /** The same at the Kennel, where there is no market day yet. */ left: 'The basket holds only {kg} kg that is not fit for the rope. Nobody pays for it, and it does not keep.',
   /** Nothing was dug since the last one. There is nothing to choose, but the street and the rope can still be seen. */
   empty: 'Your basket is empty, so today you only watch.', watch: 'Watch the rope',
   nod: { label: 'Nod', does: 'Sold now, for {money}' },
