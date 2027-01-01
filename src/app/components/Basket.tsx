@@ -1,6 +1,6 @@
 /** What has been dug and not sold: a button over the land, on every tab, for as long as there is something in the basket or the box. A tap on it asks what to do with that. */
 import { useEffect, useLayoutEffect, useRef, type ReactElement } from 'react';
-import type { GameState } from '@game/state';
+import type { Crop, GameState } from '@game/state';
 import { boxOf } from '@render/urls';
 import { BASKET } from '../../story/basket';
 import type { Game } from '../Game';
@@ -8,6 +8,8 @@ import { filled, inBasket, laden, onBox, onScales } from '../words';
 import { Picture } from './Parts';
 
 interface Held { readonly picture: string; /** On the button. */ readonly shows: string; /** For whoever does not see it. */ readonly name: string }
+/** The words for a basket with nothing in it that can be weighed as black truffle. */
+export const noneRipe = ({ unripe }: Pick<Crop, 'unripe'>): typeof BASKET.unripe | typeof BASKET.wrong => (unripe > 0 ? BASKET.unripe : BASKET.wrong);
 /** What there is, or null. Where nothing in it is ripe black truffle it says so, as “0 kg” would look like a fault. */
 export function heldIn(state: GameState): Held | null {
   const { crop, box } = state;
@@ -15,7 +17,7 @@ export function heldIn(state: GameState): Held | null {
   if (box !== null) return box.kg > 0 ? { picture: `box-${boxOf({ kg: box.kg, gone: null })}`, shows: `${onBox(box.kg)} kg`, name: filled(BASKET.box.holds, { kg: onBox(box.kg) }) } : { picture: 'box-empty', shows: BASKET.box.short, name: BASKET.box.none };
   const kg = onScales(crop);
   if (kg > 0) return { picture: crop.quality >= 0.8 ? 'truffle-good' : 'truffle-nicked', shows: inBasket(kg), name: filled(BASKET.holds, { weight: inBasket(kg) }) };
-  const { short, none } = crop.unripe > 0 ? BASKET.unripe : BASKET.wrong;
+  const { short, none } = noneRipe(crop);
   return { picture: 'truffle-nicked', shows: short, name: none };
 }
 

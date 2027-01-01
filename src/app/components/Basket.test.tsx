@@ -1,6 +1,6 @@
 /** The button with what has been dug and not sold, and what a tap on it leads to. */
 import '@testing-library/jest-dom/vitest';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { Crop, GameState } from '@game/state';
 import { BASKET } from '../../story/basket';
@@ -34,6 +34,7 @@ it('goes with the sale', async () => { const { state } = await at(run()); tap('b
 it('is not there before anything is dug', async () => { const state = run(); state.crop = null; await at(state); expect(screen.queryByTestId('basket')).toBeNull(); });
 it.each([['unripe', { ...NONE, unripe: 0.4 }, BASKET.unripe], ['another truffle', { ...NONE, rival: 0.4 }, BASKET.wrong]] as const)('says it where all there is is %s, and never 0 kg', async (_, crop, { short, none }) => {
   await at(run(crop)); const button = screen.getByTestId('basket'); expect(button).toHaveTextContent(short); expect(button).toHaveAccessibleName(none); expect(button).not.toHaveTextContent('0 kg');
+  tap('basket'); const sheet = screen.getByRole('dialog', { name: 'Market' }); expect(within(sheet).getByRole('heading', { level: 2 })).toHaveTextContent(short); expect(sheet).not.toHaveTextContent(/(^|[^.\d])0 kg/);
 });
 it('shows the box where truffle is flown out, with words of its own', async () => {
   const { state } = await at(boxed(2.4)); const button = screen.getByTestId('basket'), kg = onBox(state.box?.kg ?? 0); expect(button).toHaveTextContent(`${kg} kg`); expect(button).toHaveAccessibleName(filled(BASKET.box.holds, { kg }));
