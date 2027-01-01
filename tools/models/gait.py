@@ -134,7 +134,7 @@ def tui():
     sip = lambda k: line(k, ('c1', 1), ('c2', 2), ('', 1), ('c1', 1), ('c2', 3)); up = lambda k: line(k, ('c1', 1), ('b1', 6), ('c1', 1)); look = lambda k: there(k, 'g', 2, 6) + line(k, ('', 1), ('q1', 5)); shake = lambda k: line(k, ('p1', 1), ('p2', 1), ('p1', 1), ('p2', 1), ('p1', 2))
     return f, {'face': [look('face'), shake('face'), line('face', ('shut', 2))], 'away': [look('away'), shake('away')], **{k: [sip(k), up(k), sip(k)] for k in ('face-doing', 'away-doing')}, 'wary': [line('wary', ('', 3), ('n1', 5)), line('wary', ('shut', 2))]}, {}
 SPRAY = V(.340, 0, .305)   # where the bill goes in. A spray of the kowhai bends over from the twig, far enough away for the bird to sit up beside it
-def blossom(): return [wild.twig(0, ((.25, .09, -1.2), (-.24, .062, .7))), *birds.bells(SPRAY, None, None, None)[1:], tube([(.27, .01, .07), (.43, .02, .22), (.47, .025, .40), (.42, .02, .475), (.34, .01, .455), (.30, .01, .435)], .013, '#7d6650', smooth=True, tip=.6)]
+def blossom(): return [wild.twig(0, ((.25, .09, -1.2), (-.24, .062, .7))), *birds.bells(SPRAY, None, None, None)[1:], tube([(.27, .01, .07), (.405, .02, .20), (.435, .025, .37), (.405, .02, .465), (.34, .01, .455), (.30, .01, .435)], .013, '#7d6650', smooth=True, tip=.6)]
 
 # ---------------------------------------------------------------- the pukeko: flicks the white under its tail at every step, and holds its food in one foot, as a parrot does
 def pukeko():
