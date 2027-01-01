@@ -24,7 +24,7 @@ export function RopeUp({ game, state }: Props): ReactElement | null {
   if (rope?.today == null || crop === null) return null;
   if (!read && (nth === 1 || nth === 2)) return <MarketEve nth={nth} still={game.calm} onward={() => { game.sound('card'); setRead(true); }} />;
   const { street, offer, last } = rope.today, price = offerOf(state, offer);
-  return <MarketDay day={{ place, day: daysOf(state).length + 1, street, offer: { level: offer, price }, kg: crop.black, past: weigh(crop.over + crop.unripe), money: paysAt(state, price).money, well: wellSold(state), ends: last && isMorningLeft(state) }} choose={(nod) => { game.do({ type: 'rope', nod }); }} />;
+  return <MarketDay day={{ place, day: daysOf(state).length + 1, street, offer: { level: offer, price }, kg: crop.black, past: weigh(crop.over + crop.unripe + crop.rival), money: paysAt(state, price).money, well: wellSold(state), ends: last && isMorningLeft(state) }} choose={(nod) => { game.do({ type: 'rope', nod }); }} />;
 }
 /** The basket of a winter's best is what was sold, and so is the sum of all of them. */
 export const soldInAll = ({ rope }: GameState): number => (rope?.days ?? []).reduce((all, { kg }) => all + kg, 0);
@@ -37,7 +37,7 @@ export function WellSold({ state }: { readonly state: GameState }): ReactElement
 }
 /** In the kennel: the same weight as on the market day, and apart from it what nobody buys there. */
 export function basketSays({ crop }: GameState): string {
-  const past = weigh((crop?.over ?? 0) + (crop?.unripe ?? 0));
+  const past = weigh((crop?.over ?? 0) + (crop?.unripe ?? 0) + (crop?.rival ?? 0));
   if (ROPED === null) return '';
   const { besides, left } = ROPED.MARKET, black = crop?.black ?? 0, other = filled(black > 0 ? besides : left, { kg: toTheGram(past) });
   return [...black > 0 ? [`${toTheGram(black)} kg in the basket.`] : past < 0.05 ? ['The basket is empty.'] : [], ...past < 0.05 ? [] : [other]].join(' ');

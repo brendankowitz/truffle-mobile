@@ -55,7 +55,7 @@ export function AfterGale({ place, gale: { ready, hit, saved, bill }, still, don
       <p data-testid="hit">{[EVENING.told, hit === 0 ? EVENING.bare : filled(EVENING.hit, { blocks: count(hit, 'block') }), ...ready && saved > 0 ? [filled(EVENING.props, { saved })] : []].join(' ')}</p>
       <p>{filled(EVENING.bill, { money: dollars(bill) })}</p>
       {hit > 0 && <p className="goal">{EVENING.next}</p>}
-      <button type="button" className="go whole" data-testid="goon" onClick={done}>{EVENING.button}</button>
+      <div className="foot"><button type="button" className="go whole" data-testid="goon" onClick={done}>{EVENING.button}</button></div>
     </Sheet>
   );
 }

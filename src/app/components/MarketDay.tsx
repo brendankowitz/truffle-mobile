@@ -52,7 +52,7 @@ const countOf = ({ MARKET }: NonNullable<typeof ROPED>, { well, place }: Dropped
 /** The street, which the title says in words. Until it is painted a drawing stands in for it: benches, and baskets on some of them. */
 function Street({ place, street, down = false }: { readonly place: PlaceId; readonly street: Baskets; readonly down?: boolean }): ReactElement {
   const url = urlOf(pictureOf(place, `street-${down ? 'down' : street}`)), on = { few: [1, 8], some: [0, 2, 4, 7, 9, 11], many: [...Array(12).keys()] }[street];
-  if (url !== '') return <img src={url} alt="" draggable={false} className="street" />;
+  if (url !== '') return <img src={url} alt="" draggable={false} className={`street ${down ? 'down' : ''}`} />;
   return (
     <svg viewBox="0 0 1050 600" preserveAspectRatio="xMidYMax slice" className="street" aria-hidden="true">
       <path d="M0 0h1050v600H0z" fill="#d9c79c" /><path d="M0 0h1050v150H0z" fill="#b98f63" />
@@ -84,15 +84,13 @@ export function MarketEve({ nth, still, onward }: { readonly nth: 1 | 2; readonl
 /** The rope is up. */
 export function MarketDay({ day, choose }: { readonly day: Seen; readonly choose: (nod: boolean) => void }): ReactElement | null {
   if (ROPED === null) return null;
-  const { MARKET, OFFER, STREET } = ROPED, { place, street, offer, kg, past, money, well, ends } = day, { buyer, said } = OFFER[offer.level], empty = kg <= 0;
+  const { MARKET, OFFER, STREET } = ROPED, { place, street, offer, kg, past, money, well, ends } = day, { buyer, said } = OFFER[offer.level], empty = kg <= 0, beside = past >= 0.05;
   return (
     <Sheet title={STREET[street].today} kicker={filled(well > askedAt(place) ? MARKET.top.over : MARKET.top.so, { day: day.day, count: well })} name="day" label={MARKET.name} step={`up ${day.day}`}>
       <Street place={place} street={street} />
       {ends && <p className="goal" data-testid="ends">{MARKET.ends.first}</p>}
-      <p data-testid="holds">{empty ? MARKET.empty : <>{filled(MARKET.holds, { kg: toTheGram(kg) })}{kg < RULES.least && ` ${MARKET.small}`}</>}</p>
+      <p data-testid="holds" className={beside ? 'more' : ''}>{empty ? beside ? filled(MARKET.unfit, { kg: toTheGram(past) }) : MARKET.empty : [filled(MARKET.holds, { kg: toTheGram(kg) }), ...kg < RULES.least ? [MARKET.small] : [], ...beside ? [filled(MARKET.beside, { kg: toTheGram(past) })] : []].join(' ')}</p>
       <div><p>{buyer}</p><p className="murmur" data-testid="murmur">{filled(said, { price: dollars(offer.price) })}</p></div>
-      {/* Below the offer, as on the smallest screens it would push the price out of sight. */}
-      {past >= 0.05 && <p data-testid="beside">{filled(MARKET.beside, { kg: toTheGram(past) })}</p>}
       {/* Two buttons that look the same: a green one would be advice. */}
       <Foot>{empty ? <button type="button" data-testid="watch" onClick={() => { choose(false); }}><b>{MARKET.watch}</b></button> : <>
         <button type="button" data-testid="nod" onClick={() => { choose(true); }}><b>{MARKET.nod.label}</b><small>{filled(MARKET.nod.does, { money: dollars(money) })}</small></button>
@@ -112,13 +110,13 @@ export function RopeDown({ day, onward }: { readonly day: Dropped; readonly onwa
   const line = { offer: MARKET.rope.nodded, rope: MARKET.rope.waited, sterling: MARKET.fixedRope, none: MARKET.rope.watched }[took];
   const title = { well: MARKET.well, light: same ? MARKET.even : MARKET.light, not: took === 'rope' ? MARKET.waited : MARKET.nodded, none: MARKET.only }[verdict];
   return (
-    <Sheet title={title} kicker={MARKET.name} name="day" label={MARKET.name} step={`down ${day.day}`}>
+    <Sheet title={title} kicker={`${MARKET.name} · ${ROPED.STREET[day.street].name}`} name="day" label={MARKET.name} step={`down ${day.day}`}>
       <Street place={place} street={day.street} down />
       <dl className="prices"><Price words={ROPED} name={took === 'sterling' ? boxes.sterling : boxes.offer} price={offer.price} other={rope} mark={took === 'sterling' ? marks.agreed : took === 'offer' ? marks.took : ''} /><Price words={ROPED} name={boxes.rope} price={rope} other={offer.price} mark={took === 'rope' ? marks.took : ''} /></dl>
       {same && <p className="same">{marks.same}</p>}
       {took === 'sterling' && <p>{filled(MARKET.fixed, { money: dollars(money) })}</p>}
       <p>{filled(line, { rope: dollars(rope), price: dollars(offer.price) })}{money > 0 && took !== 'sterling' && ` ${filled(MARKET.got, { money: dollars(money) })}`}</p>
-      <p data-testid="count">{countOf(ROPED, day)}{verdict === 'well' && well === askedAt(place) && ` ${owes ? MARKET.owes : MARKET.done}`}</p>
+      <p data-testid="count">{verdict === 'well' && well === askedAt(place) ? owes ? MARKET.owes : MARKET.done : countOf(ROPED, day)}</p>
       {remark !== null && saidOn(remark === 'day' ? 'The first market day' : 'The first basket that was not well sold').map(({ who, said }) => <Says key={who} who={who} line={said} still />)}
       {last && <p className="goal" data-testid="ended">{MARKET.ends.after}</p>}
       <Foot><button type="button" data-testid="onward" onClick={onward}><b>{MARKET.button}</b></button></Foot>
