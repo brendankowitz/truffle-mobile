@@ -505,6 +505,7 @@ Three small cases:
 - **The grade of the basket is in the price already.** The buyer has looked at it. So both prices are worked out for this basket, grade included, and rounded to whole dollars. What is paid is the kilograms times that price, rounded once more, so that anybody can check it. A Lifeline and the washing are taken off after that.
 - **Under 1 kg:** it is sold like any other, and does not count. The game says so before the choice.
 - **An empty basket:** there is nothing to choose. The player watches the street and the rope, and learns from it.
+- **What is not fit for the rope,** as it is past its best, unripe or another truffle: nobody buys it here, and it is gone after the market day. The game says how much it is before the choice. It changes neither price, and does not count towards the 1 kg.
 
 There is no sum to do, no second question and no timer. The two hints together:
 
