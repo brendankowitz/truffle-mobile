@@ -25,13 +25,17 @@ def feather(root, along, across, length, wide, colour, edge=None, tip=.72):
         o = prism(pts, .003, (0, 0, 0), c); o.matrix_basis = Matrix.Translation(root) @ Matrix(np.stack([along, across, normal], 1).tolist()).to_4x4(); out.append(o)
     return out
 
-def eyes(solids, skull, H, R, at, r, camera, iris=None, k=.03, pupil=.84):
+def eyes(solids, skull, H, R, at, r, camera, iris=None, k=.03, pupil=.84, shut=None):
+    """shut is the colour of the lids while it blinks."""
     out = []
     if H[0] @ camera < -.55: return out   # it has turned its back: no part of an eye, so that one glance is enough
     for y in (-1, 1):
         way = unit(H[0] * at[0] + H[1] * at[1] * y + H[2] * at[2]); spot, n = surface(solids, skull, way, k)
         if n @ camera < .12: continue   # behind the edge of the head, where it would stand out as a bump
         c = spot - n * r * (.60 if iris else .42)
+        if shut:
+            ahead = unit(H[0] - n * (H[0] @ n)); down = unit(np.cross(n, ahead)); down = down if down @ H[2] < 0 else -down; line = [c + unit(n + ahead * a * .85 + down * (.42 - .30 * a * a)) * r * 1.02 for a in np.linspace(-1, 1, 7)]
+            out += [ball(r, c, shut), tube([tuple(q) for q in line], r * .16, EYE)]; continue
         if iris: out += [ball(r * 1.0, c, iris), ball(r * pupil, c + n * r * (.27 + (.84 - pupil) * .95), EYE)]
         else: out.append(ball(r, c, EYE))
         up = unit(n + camera * .9 + V(0, 0, .55)); out.append(ball(r * .27, c + (n * r * .27 if iris else 0) + up * r * (.76 if iris else .90), SHINE))
@@ -47,12 +51,13 @@ def foot(at, ahead, r, colour, long=.10, grip=False):
 
 # ---------------------------------------------------------------- the fantail
 def fantail(pose, camera):
-    s = dict(face=dict(pitch=.30, look=-.42, nod=-.02, tilt=.16, spread=.20, lift=.80), away=dict(pitch=.22, look=-.05, nod=.04, tilt=.04, spread=.24, lift=.70), own=dict(pitch=.06, look=-.22, nod=.04, tilt=.20, spread=1.25, lift=1.22),
+    """pose is the name of a stance, or a dict of its numbers with what lies between them, for moving.py. There yaw turns the bird over its feet, which stay where they are."""
+    s = pose if isinstance(pose, dict) else dict(face=dict(pitch=.30, look=-.42, nod=-.02, tilt=.16, spread=.20, lift=.80), away=dict(pitch=.22, look=-.05, nod=.04, tilt=.04, spread=.24, lift=.70), own=dict(pitch=.06, look=-.22, nod=.04, tilt=.20, spread=1.25, lift=1.22),
         up=dict(pitch=.52, look=-.44, nod=.10, tilt=.04, spread=.16, lift=1.62, tall=.034))[pose]   # alarmed: on straight legs, with a long neck and its tail straight up
-    B = turn(np.eye(3), y=s['pitch']); tall = s.get('tall', 0); mid = V(0, 0, .272 + tall); R = .108
+    B = turn(np.eye(3), y=s['pitch']); tall = s.get('tall', 0); puff = 1 + s.get('puff', 0); mid = V(0, 0, .272 + tall); R = .108
     chest = mid + B[0] * .075 + B[2] * .02; skull = mid + B[0] * .150 + V(.012, 0, .098 + tall * .8); H = turn(np.eye(3), z=s['look'], y=s['nod'], x=s['tilt'])
-    solids = [egg(mid, (.170, .128, .126), B, k=.05), egg(chest - V(0, 0, .012), (.112, .118, .112), B, k=.05), egg(skull, (R * 1.04, R * .98, R * .96), H, k=.055, tag=1), limb(mid - B[0] * .10, mid - B[0] * .20 + B[2] * .02, .075, .040, k=.05)]
-    drop = .05 if pose == 'own' else 0
+    solids = [egg(mid, (.170, .128 * puff, .126 * puff), B, k=.05), egg(chest - V(0, 0, .012), (.112, .118 * puff, .112 * puff), B, k=.05), egg(skull, (R * 1.04, R * .98, R * .96), H, k=.055, tag=1), limb(mid - B[0] * .10, mid - B[0] * .20 + B[2] * .02, .075, .040, k=.05)]
+    drop = s.get('drop', .05 if pose == 'own' else 0); feet = turn(np.eye(3), z=-s.get('yaw', 0))
     for y in (-1, 1):
         a, b = mid + B[0] * .075 + V(0, y * .106, .030), mid - B[0] * (.255 - drop) + V(0, y * (.088 + drop * 1.2), -.045 - drop); solids.append(limb(a, b, .070, .020, flat=(V(.16, y, .25), .42), k=.012, tag=2))
     def paint(p, tags):
@@ -63,7 +68,7 @@ def fantail(pose, camera):
             ((neck > .30) & (neck < .86 + soft * 4) & (f > -.05) & (w < 1.05) & (tags != 2) & (u < -.18), '#f6efe0'), ((neck >= .84 + soft * 4) & (neck < 1.16 + soft * 6) & front & (tags != 2), '#2b2422'),
             (head & (np.abs(u - .47 - .16 * f + 1.5 * (w - .60) ** 2) < .066) & (f > .22) & (w > .26), '#f6efe0'),
             (tags == 2, '#4a372c'), ((tags == 2) & (np.abs(b[:, 0] + .03 + .5 * (b[:, 2] + .03)) < .008), '#e9dcc4'), ((tags == 2) & (np.abs(b[:, 0] + .085 + .5 * (b[:, 2] + .03)) < .007), '#e9dcc4'))
-    out = [carve(solids, paint, fine=.0042)]; out += eyes(solids, skull, H, R, (.66, .66, .16), .0275, camera)
+    out = [carve(solids, paint, fine=.0042)]; out += eyes(solids, skull, H, R, (.66, .66, .16), .0275, camera, shut='#5d504a' if s.get('shut') else None)
     beak = surface(solids, skull, unit(H[0] - H[2] * .10))[0]
     out += [tube([tuple(beak - H[0] * .02), tuple(beak + H[0] * .024), tuple(beak + H[0] * .062 - H[2] * .008)], .0205, '#1f1816', tip=.20), ball(.0050, tuple(beak + H[0] * .026 + H[2] * .0165 - H[1] * .004), '#b9aca0', (1.7, .7, .6), rot=(0, 0, s['look']))]
     for y in (-1, 1): out += [tube([tuple(beak - H[0] * .004 + H[1] * y * .012), tuple(beak + H[0] * .012 + H[1] * y * .030 - H[2] * .004)], .0016, EYE)]   # the bristles that help it to catch flies
@@ -75,7 +80,7 @@ def fantail(pose, camera):
         out += feather(root + normal * m * .0070, w, x if np.dot(x, V(0, 1, 0)) > 0 else -x, length, .040 * (1 if d > 0 else -1), colour, edge)
     # The twig it sits on, and its thin black legs.
     top = .085
-    for y in (-1, 1): hip = mid + V(-.005, y * .045, -.080); toe = V(.012, y * .050, top); out += [tube([tuple(hip), tuple((hip + toe) / 2 + V(-.018, 0, 0)), tuple(toe)], .0075, '#2b2220')] + foot(toe, V(1, 0, 0), .0070, '#2b2220', .050, True)
+    for y in (-1, 1): hip = mid + V(-.005, y * .045, -.080); toe = V(.012, y * .050, 0) @ feet + V(0, 0, top); out += [tube([tuple(hip), tuple((hip + toe) / 2 + V(-.018, 0, 0)), tuple(toe)], .0075, '#2b2220')] + foot(toe, V(1, 0, 0) @ feet, .0070, '#2b2220', .050, True)
     return out, top
 
 def twig(turned):

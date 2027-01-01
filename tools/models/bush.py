@@ -50,38 +50,40 @@ def ear(root, up, front, long, wide, coat, inside, deep=.74):
     return [carve(skin, paint, fine=.0036)]
 
 def kangaroo(pose, camera):
-    """lean is how far the back rises from level. It stands, looks up from its grass, or has its head down in it."""
-    s = dict(face=dict(lean=.74, neck=(.085, .215), look=.06, nod=-.04, tilt=.09, prick=.34), away=dict(lean=.66, neck=(.110, .190), look=-.10, nod=-.04, tilt=0, prick=.30), own=dict(lean=-.10, neck=(.180, -.090), look=-.20, nod=-.72, tilt=.06, prick=.62),
+    """lean is how far the back rises from level. It stands, looks up from its grass, or has its head down in it.
+
+    pose is the name of one of those, or a dict of its numbers with what lies between them, for moving.py: down is how far it is on its hands, way where the tail points, dip how low the hips sink, and puff a breath."""
+    s = pose if isinstance(pose, dict) else dict(face=dict(lean=.74, neck=(.085, .215), look=.06, nod=-.04, tilt=.09, prick=.34), away=dict(lean=.66, neck=(.110, .190), look=-.10, nod=-.04, tilt=0, prick=.30), own=dict(lean=-.10, neck=(.180, -.090), look=-.20, nod=-.72, tilt=.06, prick=.62),
         up=dict(lean=1.18, neck=(.060, .225), look=-.05, nod=.02, tilt=0, prick=.20))[pose]
-    down = pose == 'own'; hips = V(-.10, 0, .335); D = turn(np.eye(3), y=s['lean']); chest = hips + D[0] * .345; skull = chest + V(s['neck'][0], 0, s['neck'][1]); H = turn(np.eye(3), z=s['look'], y=s['nod'], x=s['tilt']); R = .084
+    low = s.get('down', float(pose == 'own')); down = low == 1; between = 0 < low < 1; mix = lambda a, b: a + (b - a) * low; puff = 1 + s.get('puff', 0); hips = V(-.10, 0, .335 - s.get('dip', 0)); D = turn(np.eye(3), y=s['lean']); chest = hips + D[0] * .345; skull = chest + V(s['neck'][0], 0, s['neck'][1]); H = turn(np.eye(3), z=s['look'], y=s['nod'], x=s['tilt']); R = .084
     nose = skull + H[0] * .142 - H[2] * .048
-    solids = [egg(hips, (.200, .150, .165), D, k=.07), egg(hips + D[0] * .17 - D[2] * .012, (.190, .122, .128), D, k=.08), egg(chest, (.115, .098, .108), D, k=.07), limb(chest + unit(skull - chest) * .03, skull - H[0] * .020 - H[2] * .010, .082, .056, k=.06, tag=3),
+    solids = [egg(hips, (.200, .150, .165), D, k=.07), egg(hips + D[0] * .17 - D[2] * .012, (.190, .122 * puff, .128 * puff), D, k=.08), egg(chest, (.115, .098 * puff, .108 * puff), D, k=.07), limb(chest + unit(skull - chest) * .03, skull - H[0] * .020 - H[2] * .010, .082, .056, k=.06, tag=3),
         egg(skull, (R * 1.12, R * .90, R * .98), H, k=.04, tag=1), limb(skull + H[0] * .040 - H[2] * .016, nose - H[0] * .012, .059, .040, k=.045, tag=1)]
     # The tail is thick at its root and lies on the ground: it carries weight like a fifth leg.
-    side = unit(np.cross(V(0, 0, 1), camera)); side = side * (1 if side[0] > 0 else -1); way = unit(V(-1, 0, 0) - side * .55); a = hips - D[0] * .10 - V(0, 0, .03); l = .54 if down else .70; b, c = V(-.10, 0, .088) + way * l * .43, V(-.10, 0, .036) + way * l; solids += [limb(a, b, .118, .070, k=.07, tag=5), limb(b, c, .070, .030, k=.05, tag=5)]
+    side = unit(np.cross(V(0, 0, 1), camera)); side = side * (1 if side[0] > 0 else -1); way = s['way'] if 'way' in s else unit(V(-1, 0, 0) - side * .55); a = hips - D[0] * .10 - V(0, 0, .03); l = mix(.70, .54) if between else .54 if down else .70; b, c = V(-.10, 0, .088) + way * l * .43, V(-.10, 0, .036) + way * l; solids += [limb(a, b, .118, .070, k=.07, tag=5), limb(b, c, .070, .030, k=.05, tag=5)]
+    wrists = []
     for y in (-1, 1):
         hip = hips + V(.00, y * .095, -.01); knee = V(.085, y * .150, .215); heel = V(-.115, y * .135, .060); toe = V(.150, y * .150, .022)
         solids += [limb(hip, knee, .118, .076, k=.05, tag=4), limb(knee, heel, .064, .034, k=.035, tag=4), limb(heel, toe, .034, .021, k=.03, tag=6)]
         shoulder = chest + D[0] * .010 + V(0, y * .082, -.02)
-        if down: elbow, wrist = shoulder + V(-.030, y * .020, -.105), V(chest[0] + .050, y * .075, .030)
-        else: elbow, wrist = shoulder + V(-.015, y * .022, -.130), shoulder + V(.085, y * -.016, -.205)
+        hangs, stands = (shoulder + V(-.015, y * .022, -.130), shoulder + V(.085, y * -.016, -.205)), (shoulder + V(-.030, y * .020, -.105), V(chest[0] + .050, y * .075, .030)); elbow, wrist = stands if down else hangs if not between else (mix(a, b) for a, b in zip(hangs, stands)); wrists.append(wrist)
         solids += [limb(shoulder, elbow, .044, .030, k=.03, tag=7), limb(elbow, wrist, .029, .019, k=.02, tag=7)]
     def paint(p, tags):
         h = (p - skull) @ H.T / R; f, w, u = h[:, 0], np.abs(h[:, 1]), h[:, 2]; q = (p - hips) @ D.T; soft = ripple(p, .06) * .012; head = tags == 1
         hair = ripple((p - hips) @ D.T * V(.35, 1, 1), .036, 3); trunk = (tags == 0) | (tags == 3); axis = unit(skull - chest); t = (p - chest) @ axis; fore = (p - chest - np.multiply.outer(t, axis)) @ unit(D[0] * .8 - D[2] - axis * ((D[0] * .8 - D[2]) @ axis))
-        pale = (tags == 0) & (np.abs(q[:, 1]) < .080 + soft) & (q[:, 2] < -.050 + soft + .06 * np.clip(q[:, 0] / .3, 0, 1)) & (q[:, 0] < (.26 if down else 9)) | (tags == 3) & (fore > .012 + soft) & (not down)
+        pale = (tags == 0) & (np.abs(q[:, 1]) < .080 + soft) & (q[:, 2] < -.050 + soft + .06 * np.clip(q[:, 0] / .3, 0, 1)) & (q[:, 0] < (mix(.56, .26) if between else .26 if down else 9)) | (tags == 3) & (fore > .012 + soft + low * .05) & (not down)
         return pick(len(p), '#92765f', (hair > .55, '#7f6552'), (tags == 5, '#876c57'), ((tags == 5) & ((p - V(-.10, 0, 0)) @ way > l - .20 + soft), '#54423a'), (pale, '#dccfba'), (pale & (hair > .60), '#cbbca6'), ((trunk | (tags == 7)) & ~pale & (q[:, 2] + .035 * hair > .115), '#7f6552'),
-            (tags == 6, '#8a7160'), ((tags == 6) & (p[:, 0] > .080), '#4c3c35'), ((tags == 7) & (hair > .55), '#7f6552'), ((tags == 7) & (((p - (chest + V(.085, 0, -.225))) @ V(0, 0, 1) < .03) if not down else p[:, 2] < .075), '#4c3c35'),
-            (head, '#84695a'), (head & (f > .75) & (u > -.42), '#6b5347'), (head & (u < -.50 + .12 * np.clip(f, 0, 2)) & (f > (.25 if down else -9)), '#d6c8b4'), (head & (f > 1.40) & (u < -.45), '#cdbfab'))
-    out = [carve(solids, paint, fine=.0050)] + eyes(solids, skull, H, R, (.52, .80, .26), .0245, camera, k=.04)
+            (tags == 6, '#8a7160'), ((tags == 6) & (p[:, 0] > .080), '#4c3c35'), ((tags == 7) & (hair > .55), '#7f6552'), ((tags == 7) & (np.minimum(*(np.linalg.norm(p - w, axis=1) for w in wrists)) < .050 if between else ((p - (chest + V(.085, 0, -.225))) @ V(0, 0, 1) < .03) if not down else p[:, 2] < .075), '#4c3c35'),
+            (head, '#84695a'), (head & (f > .75) & (u > -.42), '#6b5347'), (head & (u < -.50 + .12 * np.clip(f, 0, 2)) & (f > (mix(-1.2, .25) if between else .25 if down else -9)), '#d6c8b4'), (head & (f > 1.40) & (u < -.45), '#cdbfab'))
+    out = [carve(solids, paint, fine=.0050)] + eyes(solids, skull, H, R, (.52, .80, .26), .0245, camera, k=.04, shut='#6b5347' if s.get('shut') else None)
     n = surface(solids, skull, unit(nose - skull), .045)[0]; out.append(ball(.0265, tuple(n - H[0] * .008 + H[2] * .010), '#2b2321', (.75, 1.0, .72), rot=(0, 0, s['look'])))
     for y in (-1, 1):
         root = skull + H[2] * R * .72 + H[1] * y * R * .50 - H[0] * R * .30; out += ear(root, unit(H[2] + H[1] * y * s['prick'] - H[0] * .10), unit(H[0] + H[1] * y * .35), .150, .038, '#75594b', '#e4d3c2')
         # Small dark hands, with claws that hang down.
-        w = V(chest[0] + .050, y * .075, .030) if down else chest + D[0] * .010 + V(.085, y * .066, -.225)
-        for k in (-1, 0, 1): out.append(tube([tuple(w), tuple(w + V(.022, k * .012, -.012)), tuple(w + V(.034, k * .016, -.022 if down else -.040))], .0085, '#3d302b', tip=.45))
+        w = V(chest[0] + .050, y * .075, .030) if down else chest + D[0] * .010 + V(.085, y * .066, -.225) if not between else wrists[(y + 1) // 2]
+        for k in (-1, 0, 1): out.append(tube([tuple(w), tuple(w + V(.022, k * .012, -.012)), tuple(w + V(.034, k * .016, mix(-.040, -.022) if between else -.022 if down else -.040))], .0085, '#3d302b', tip=.45))
         for k, l in ((-.018, .040), (.008, .058)): t = V(.140, y * .150 + k, .020); out.append(tube([tuple(t), tuple(t + V(l * .6, 0, .004)), tuple(t + V(l, 0, -.010))], .0140, '#3d302b', tip=.45))
-    if down:
+    if down and 'down' not in s:
         r = np.random.default_rng(5)
         for i in range(26): x, y = nose[0] + r.uniform(-.12, .15), nose[1] + r.uniform(-.13, .13); d = r.uniform(-.05, .05); up = r.uniform(.07, .14); out.append(tube([(x, y, 0), (x + d * .4, y, up * .6), (x + d, y, up)], .0066, ('#7d9a45', '#94ae5a', '#a9b565')[i % 3], tip=.3))
     return out, 0
