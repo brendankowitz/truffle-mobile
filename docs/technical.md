@@ -1001,10 +1001,12 @@ The $8,000 are 56% of what the tenth comes to for the careful grower, $14,400. F
 | Learner who tosses a coin, nods, or waits | 9.1% to 9.3% | 9.1% to 9.9% | 8.6 | $9,600 to $15,600 |
 | Does nothing | 0% | 0% | 0 | −$60,200 |
 
-- **The loan has to be paid, and not only covered.** The game asks for a loan of nothing, while the plan counted cash in hand. The players of the other places always keep $9,000 back. Here whoever has the twelve baskets pays all of it as soon as the money is there. Before some smaller changes the learner won 61.3% without that and 64.2% with it.
+- **The loan has to be paid, and not only covered.** The game asks for a loan of nothing, while the plan counted cash in hand. The players of the other places always keep $9,000 back. Here whoever has the twelve baskets pays all of it as soon as the money is there. That is fair to a real player, as Ms Okafor says so at that very moment. The learner wins 64.0% with it and 60.3% without, and the careful player 90.3% and 89.1%.
 - **The four events that do not come there** cost about a point of wins. The plan was measured with them.
 - **Sterling Vance's winter**, over the five sets: the careful player wins 85.8% with it instead of 90.3%, and has $500 more. The learner wins 61.3% instead of 64.0%, and has $500 more. Whoever always nods wins 17.5% instead of 14.6%, and has $2,700 more.
-- **The omelette** moves the wins by 0.2 points at most, and wishes that are granted by 0.6. These two were measured before the grade was in the price.
+- **The omelette** moves the wins by 0.2 points at most, measured before the grade was in the price.
+- **What stands beside the orchard** moves wins by about 2 points for the learner and 1.5 for the careful player. For the learner, who wins 64.0% with nothing there: hives and sheep 65.2%, hives and shelter 62.8%, sheep and shelter 66.0%, and with patient pictures too 65.2%, 63.2% and 66.4%. Pictures alone 63.9%, and wishes granted 65.0%. For the careful player, from 90.3%: 88.8%, 90.7% and 89.5%, with pictures 88.9%, 90.6% and 89.6%, pictures alone 90.2%, wishes granted 90.2%.
+- **Market days in a winter:** two in a quarter of them, three in two thirds, and four in 6 to 7 of 100.
 - **What would make it easier,** tried and not taken: with eleven baskets the learner wins 78% and the careful player 96%. With a grove and a loan that are $3,000 or $4,000 smaller, the learner wins 64.4% or 64.5%. The baskets decide here, and not the money.
 
 **The pictures.** `tests/balance/photo.test.ts` has people with a camera, who see each moment and nothing of the ones to come (`hands.ts`). These are means of 1,200 orchards for each player. A visit is counted without what a better picture was paid already. The postcards are not in it, and add an eighth:
