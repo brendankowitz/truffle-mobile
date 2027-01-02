@@ -1,6 +1,7 @@
 /** Which picture a block and the land get, above all where trees stood before the player came. */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { PLACES, SEASONS, type PlaceId } from '@game/content';
 import { newGame } from '@game/newGame';
 import { ageOf, isUntouched } from '@game/ground';
 import type { Block, GameState } from '@game/state';
@@ -116,4 +117,13 @@ describe('old oaks that bear', () => {
   it('have a picture for every look, in every season and shape', () => {
     for (const ready of [false, true]) for (const tended of [false, true]) for (const barren of [0, 1]) for (const brule of [false, true]) for (let season = 0; season < 4; season += 1) { const state = grove(season); if (state.danger !== null) state.danger.ready = ready; for (const block of state.blocks) { const look = oldOf(state, Object.assign(block, { tended, barren, brule })); for (const name of [look?.tile, look?.tree]) expect(drawn[`quercy-${name ?? ''}`] ?? drawn[name ?? ''], name ?? '').toBeDefined(); } }
   });
+});
+it('asks for no land that is not painted, at any place, in any season, and whether or not somebody got ready for the worst', () => {
+  const drawn = JSON.parse(readFileSync('design/art/frames.json', 'utf8')) as Readonly<Record<string, readonly number[]>>, mown: string[] = [];
+  for (const place of Object.keys(PLACES) as PlaceId[]) for (const ready of [false, true]) for (const season of SEASONS) {
+    const state = newGame(5, undefined, place); if (state.danger !== null) state.danger.ready = ready;
+    const name = landOf(state, season); if (name === null) continue;
+    expect(drawn[`${place}-${name}`] ?? drawn[name], `${place} ${name}`).toBeDefined(); if (name.includes('mown')) mown.push(`${place} ${season}`);
+  }
+  expect(mown).toEqual(['manjimup spring', 'manjimup summer']);
 });
