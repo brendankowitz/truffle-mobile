@@ -6,12 +6,12 @@ import { givesUp } from '@game/money';
 import type { GameState } from '@game/state';
 import { apply } from '@game/step';
 
-/** For `play`, which asks this before each thing it does. They buy when enough is left for the orchard. */
-export const farms = (things: readonly Thing[], cares = true, also: (state: GameState) => boolean = () => false) => (state: GameState): boolean => {
+/** For `play`, which asks this before each thing it does. They buy when `keeps` dollars are left for the orchard. */
+export const farms = (things: readonly Thing[], cares = true, also: (state: GameState) => boolean = () => false, keeps = 1_500) => (state: GameState): boolean => {
   if (state.phase === 'work') {
     for (const what of things) {
       const at = state.farm.places.findIndex((place) => place === null), cost = has(state, what) ? null : costOf(state, at, what);
-      if (cost !== null && state.cash >= cost + 1_500) apply(state, { type: 'place', at, what });
+      if (cost !== null && state.cash >= cost + keeps) apply(state, { type: 'place', at, what });
     }
     if (cares) {
       apply(state, { type: 'box' });

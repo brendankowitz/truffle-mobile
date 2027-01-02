@@ -82,10 +82,10 @@ const any = (state: GameState, week: number, many: number): readonly number[] =>
 const anywhere = winter((state, many) => any(state, 0, many), wanders((state, { week }) => any(state, week, 1)[0] ?? 0));
 
 /** The block that is worth most, and any among equals. */
-const pick = (worth: (state: GameState, id: number) => number) => (state: GameState): number | undefined => { const chance = createRng(mixSeed(mixSeed(state.seed, state.season), state.hunted.length)); return state.blocks.filter((block) => canHunt(state, block)).map(({ id }) => ({ id, by: worth(state, id) + 0.1 * chance.next() })).sort((a, b) => b.by - a.by)[0]?.id; };
+const pick = (weighs: (state: GameState) => (id: number) => number) => (state: GameState): number | undefined => { const worth = weighs(state), chance = createRng(mixSeed(mixSeed(state.seed, state.season), state.hunted.length)); return state.blocks.filter((block) => canHunt(state, block)).map(({ id }) => ({ id, by: worth(id) + 0.1 * chance.next() })).sort((a, b) => b.by - a.by)[0]?.id; };
 /** How much is likely to be spoiled there. */
-const danger = ({ beetles }: GameState, id: number): number => (beetles === null ? 0 : Math.min(0.7, likely(beetles).reduce((sum, nest) => sum + ([0.25, 0.12][apart(nest, id)] ?? 0), 0) * (beetles.traps.some((trap) => apart(trap, id) <= 1) ? 0.4 : 1)));
-const byCrop = pick(looks), wary = pick((state, id) => looks(state, id) * (1 - danger(state, id)));
+const dangers = ({ beetles }: GameState): ((id: number) => number) => { const nests = beetles === null ? [] : likely(beetles), traps = beetles?.traps ?? []; return (id) => Math.min(0.7, nests.reduce((sum, nest) => sum + ([0.25, 0.12][apart(nest, id)] ?? 0), 0) * (traps.some((trap) => apart(trap, id) <= 1) ? 0.4 : 1)); };
+const byCrop = pick((state) => (id) => looks(state, id)), wary = pick((state) => { const danger = dangers(state); return (id) => looks(state, id) * (1 - danger(id)); });
 /** Orders two more traps from that outlook on, or never. */
 const orders = (from: Outlook | null) => (state: GameState): void => { remembers(state); if (seasonOf(state.season) === 'autumn' && from !== null && (state.danger?.outlook ?? -1) >= from) apply(state, { type: 'prepare' }); };
 /** No lime, no promise to the restaurant, no pipes. The gift stays at home, and so do the traps. */
