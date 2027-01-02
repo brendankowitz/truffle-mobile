@@ -28,7 +28,10 @@ const winter = during('winter');
 const open: Test = ({ rope }) => rope === null;
 /** Everywhere but where the box or the rope is, which have events of their own. */
 const home: Test = ({ box, rope }) => box === null && rope === null;
+/** Where New Zealand is, and the people these tell of. */
+const near: Test = (state) => home(state) && state.beetles === null;
 const roped: Test = ({ rope }) => rope !== null;
+const beetled: Test = ({ beetles }) => beetles !== null;
 const flies: Test = ({ box }) => box !== null;
 const fruits: Test = (state) => state.blocks.some((block) => cropOf(state, block).black > 0.05);
 
@@ -54,7 +57,7 @@ export const STORIES: Readonly<Record<StoryId, Story>> = {
     { pays: STORY.tools },
   ] },
   // The survey and the night visitors speak of New Zealand.
-  survey: { label: 'inspired', books: 'The survey', when: all(home, years(1, 6)), answers: [
+  survey: { label: 'inspired', books: 'The survey', when: all(near, years(1, 6)), answers: [
     // Those that nobody has tested come first, and then the oldest tests.
     { later: { due: (state, owed) => after(8)(state, owed) && planted(state).length > 0, comes: (state) => { for (const { id } of planted(state).sort((a, b) => (a.known.roots?.at ?? -1) - (b.known.roots?.at ?? -1)).slice(0, STORY.tests)) readRoots(state, id); return 'tests'; } } },
     { fame: 1, later: { due: after(8), comes: (state) => { fame(state, -1); return 'printed'; } } },
@@ -80,7 +83,7 @@ export const STORIES: Readonly<Record<StoryId, Story>> = {
       } } },
     {},
   ] },
-  visitors: { label: 'inspired', books: 'Lights and a gate', when: all(home, during('autumn', 'winter'), ({ takings }) => takings >= STORY.raid.from), answers: [
+  visitors: { label: 'inspired', books: 'Lights and a gate', when: all(near, during('autumn', 'winter'), ({ takings }) => takings >= STORY.raid.from), answers: [
     { cash: STORY.raid.gate },
     { does: (state) => (raided(state) ? 'robbed' : 'second'), later: { due: nextWinter, comes: (state) => (raided(state) ? 'robbed' : 'spared') } },
   ] },
@@ -127,6 +130,12 @@ export const STORIES: Readonly<Record<StoryId, Story>> = {
   winter: { label: 'inspired', books: 'A price for the winter', sure: true, when: all(roped, during('autumn'), years(4, 6), ({ rope }) => (rope?.days.length ?? 0) >= 2), answers: [
     { does: (state) => { if (state.rope !== null) state.rope.fixed = yearOf(state.season); return 'taken'; } },
     { does: () => 'refused' },
+  ] },
+  fair: { label: 'true', books: 'A truffle for the auction', sure: true, when: all(beetled, winter, years(1, Infinity), bore), answers: [{ cash: STORY.gift, fame: 1, does: () => 'given' }, { does: () => 'looked' }] },
+  // Late enough that some have their four clean winters already and others do not.
+  shiny: { label: 'inspired', books: 'A trap in a window', sure: true, when: all(beetled, during('autumn'), years(5, 6), bore), answers: [
+    { pays: STORY.window, does: (state) => { if (state.beetles !== null) state.beetles.lent = true; return 'lent'; } },
+    { does: () => 'kept' },
   ] },
 };
 /** The share of a morning's truffle that is soft. */

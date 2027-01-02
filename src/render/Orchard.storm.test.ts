@@ -24,7 +24,7 @@ it('tells the rain of each tree as it stands, now and when a drop will land, als
   const orchard = new Orchard(await Art.load(() => undefined, skyOf('winter')), 3); orchard.fit({ w: 390, h: 844, top: 90, bottom: 400, near: false });
   /** The same, from the trees as they are drawn: their middle in the picture, moved as Pixi moves it. */
   const drawn = (): readonly number[] => [...BACK_TO_FRONT].reverse().map((id) => {
-    const at = placeOf(id), stand = all(orchard.view).find((one) => one.children.length === 2 && one.children[1] instanceof Sprite && one.children[1].visible && one.x === at.x && one.y === at.y), tree = stand?.children[1];
+    const at = placeOf(id), stand = all(orchard.view).find((one) => one.label === `trees-${id}` && one.children[1]?.visible === true && one.parent?.x === at.x && one.parent.y === at.y), tree = stand?.children[1];
     if (stand === undefined || !(tree instanceof Sprite)) throw new Error('no tree');
     return at.x + (0.5 - tree.anchor.x) * tree.width * stand.scale.x + Math.tan(stand.skew.x) * (0.4 - tree.anchor.y) * tree.height * stand.scale.y;
   });
@@ -43,7 +43,7 @@ it.each([1, 5, 11, 13])('tells the rain how high and how wide each tree is in se
   for (let i = 0; i < 1.5 / FRAME; i += 1) orchard.draw(state, { ...PLAIN, evening: true }, FRAME);
   const stands = (told.shower?.ground?.stands(0) ?? []).slice(0, BACK_TO_FRONT.length); expect(stands).toHaveLength(BACK_TO_FRONT.length);
   [...BACK_TO_FRONT].reverse().forEach((id, k) => {
-    const at = placeOf(id), stand = all(orchard.view).find((one) => one.children.length === 2 && one.children[1] instanceof Sprite && one.children[1].visible && one.x === at.x && one.y === at.y), tree = stand?.children[1], crown = stands[k];
+    const at = placeOf(id), stand = all(orchard.view).find((one) => one.label === `trees-${id}` && one.children[1]?.visible === true && one.parent?.x === at.x && one.parent.y === at.y), tree = stand?.children[1], crown = stands[k];
     if (stand === undefined || !(tree instanceof Sprite) || crown === undefined) throw new Error('no tree');
     expect(stand.scale.y).toBeCloseTo(growthOf(state.blocks[id] ?? state.blocks[0] as never, season)); expect(stand.scale.y).toBeLessThan(1);
     // The rain has the crown a little narrower and lower than the picture's edge.

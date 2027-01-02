@@ -11,13 +11,15 @@ const MOST_LABOUR = 2;
 const isBlockOrNone = (id: number | null): boolean => id === null || isWhole(id, 0, BLOCKS - 1);
 
 /** Whether there is what the phase needs, so that the player has a way out of it. */
-function canLeave({ phase, place, season, crop, start, hunted, cards, lifeline, ending, box, rope }: GameState): boolean {
+function canLeave({ phase, place, season, crop, start, hunted, cards, lifeline, ending, box, rope, beetles }: GameState): boolean {
   if (phase === 'hunt') return crop !== null && start !== null && hunted.includes(start);
   if (phase === 'evening') return cards.some(isCard);
   // The question about the box stands for as long as it is not answered, and is asked again after an event.
   if (box?.asks === true ? phase !== 'box' && phase !== 'event' : phase === 'box') return false;
   // It is for the seasons after it, and after the last there are none.
   if ((rope?.today != null) !== (phase === 'rope')) return false;
+  // Traps are put out in winter alone, and nobody is asked about them once the last week of it is over.
+  if (phase === 'traps') return beetles !== null && seasonOf(season) === 'winter' && !beetles.last;
   if (phase === 'lifeline') return lifeline === null && season < lastSeasonOf(place);
   return phase !== 'over' || ending !== null;
 }
@@ -58,9 +60,20 @@ function hasBox({ place, season, signed, crop, box, danger, blocks }: GameState)
   if (danger === null || comes === null) return blocks.every(({ barren }) => barren === 0);
   if (danger.outlook !== null && (danger.struck !== null || yearOf(season) < comes.from || season % 4 < SEASONS.indexOf(comes.told) || season % 4 > SEASONS.indexOf(comes.comes))) return false;
   const { struck } = danger;
+  if (comes.kind === 'beetles') return blocks.every(({ barren }) => barren === 0) && (struck === null || (struck.year >= comes.from && struck.year <= yearOf(season) && struck.near === 0 && struck.blocks.length === 0));
   if (struck === null) return blocks.every(({ barren }) => barren === 0);
   const edge: readonly number[] = comes.edge.flat();
   return struck.year >= comes.from && struck.year <= yearOf(season) && struck.near <= edge.length && new Set(struck.blocks).size === struck.blocks.length && struck.blocks.every((id) => edge.includes(id)) && struck.blocks.length === Math.min(struck.near, comes.blocks[struck.ready ? 1 : 0]);
+}
+/** The beetles where they are and nowhere else: a board for every winter that has begun, each nest on a block of its own, no more traps than there can be, and counts of this winter alone. */
+function hasBeetles({ place, season, beetles, danger }: GameState): boolean {
+  const { beetles: rules, danger: comes } = PLACES[place] as Place;
+  if ((beetles === null) !== (rules === null)) return false;
+  if (beetles === null || rules === null || comes?.kind !== 'beetles') return true;
+  const { traps, spare, moved, week, last, counts, lent, boards } = beetles, winter = seasonOf(season) === 'winter', once = (ids: readonly number[]): boolean => new Set(ids).size === ids.length;
+  if (boards.length !== yearOf(season) + (winter ? 1 : 0) || boards.some(({ year, nests }, i) => year !== i || !once(nests.map(({ block }) => block)) || nests.length > rules.most + comes.nests)) return false;
+  const most = rules.traps + (danger?.ready === true || !winter ? comes.traps : 0) - (lent && winter ? 1 : 0);
+  return once(traps) && traps.length + spare <= most && (moved === null || (winter && week > 0 && traps.includes(moved.to) && moved.from !== moved.to)) && (!last || week > 0) && counts.every((one, i) => one.week < week && one.week >= (counts[i - 1]?.week ?? 0));
 }
 function agrees(state: GameState): boolean {
   const { place, season, years, blocks, hunted, sold, crop } = state, old = (PLACES[place] as Place).found !== null;
@@ -77,7 +90,7 @@ function agrees(state: GameState): boolean {
   // Each wish is there once, whether it is open, granted or gone.
   const { open, done, gone } = state.wishes, asked = [...open.map(({ id }) => id), ...done, ...gone];
   if (open.length > WISH.open || new Set(asked).size !== asked.length || open.some(({ since }) => since > season)) return false;
-  return isBlockOrNone(state.start) && isBlockOrNone(state.ferris) && (state.phase === 'event') === (state.event !== null) && farmAgrees(state) && hasWater(state) && hasBox(state) && hasRope(state) && canLeave(state);
+  return isBlockOrNone(state.start) && isBlockOrNone(state.ferris) && (state.phase === 'event') === (state.event !== null) && farmAgrees(state) && hasWater(state) && hasBox(state) && hasRope(state) && hasBeetles(state) && canLeave(state);
 }
 
 /** What the screens draw one by one, or a morning hides one by one: a number that no play leads to could stop them for good. */

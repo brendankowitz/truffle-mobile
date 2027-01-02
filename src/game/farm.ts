@@ -1,6 +1,6 @@
 /** The small farm beside the orchard: a stand, and two places for three things. Nobody needs it to win, and chance is asked only for what is there. */
 import { isWhole } from './check';
-import { FARM, PLACES, seasonOf, THINGS, type Thing } from './content';
+import { BEETLES, FARM, PLACES, seasonOf, THINGS, type Thing } from './content';
 import { sellBatch } from './kitchen';
 import { book, clamp, roll, type Block, type Farm, type GameState } from './state';
 
@@ -29,6 +29,11 @@ export function costOf(state: GameState, at: number, what: Thing | null): number
   return cost > 0 && cost > state.cash ? null : cost;
 }
 const NAMES = { hives: 'Hives', sheep: 'Sheep', shelter: 'Shelter trees' } as const satisfies Record<Thing, string>;
+/** What would be left where somebody buys the second thing for the farm in the first year that has any, and it leaves too little to stand on. Only for a place that says so. */
+export function leavesShort(state: GameState, at: number, what: Thing): number | null {
+  const { beetles, season, farm, cash } = state, left = cash - priceAt(state, at, what);
+  return beetles !== null && season < FARM.from + 4 && farm.places[at] === null && farm.places.some((place) => place !== null) && left < BEETLES.keep ? left : null;
+}
 export function settleOn(state: GameState, at: number, what: Thing | null): void {
   const { farm } = state;
   if (costOf(state, at, what) === null) return;

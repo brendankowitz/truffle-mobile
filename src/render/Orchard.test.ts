@@ -355,3 +355,9 @@ describe('where a fire can come and truffle is flown out', () => {
     orchard.draw(there(3), SHOW, FRAME); expect(box.visible).toBe(false); orchard.draw(grown(3), PLAIN, FRAME); expect(box.visible).toBe(false);
   });
 });
+
+it('has the traps on the land while they are out, in front of their trees, and not where Dr Pip lifts the grass', async () => {
+  const state = newGame(3, undefined, 'teruel'); state.season = 3; if (state.beetles !== null) Object.assign(state.beetles, { traps: [5, 7], spare: 2 }); const { orchard } = await make(1, state);
+  const out = (look: Look): readonly number[] => { orchard.draw(state, look, FRAME); return state.blocks.map(({ id }) => id).filter((id) => all(orchard.view).find((one) => one.label === `trap-${id}`)?.visible); };
+  expect(out({ ...PLAIN })).toEqual([5, 7]); expect(out({ ...PLAIN, below: true })).toEqual([]); state.season = 4; expect(out({ ...PLAIN })).toEqual([]);
+});

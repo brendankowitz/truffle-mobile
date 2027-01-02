@@ -337,7 +337,7 @@ describe('a root test', () => {
   });
 });
 
-describe('spore traps', () => {
+describe('spores', () => {
   const trapped = (mating: number, seen = mating): { state: GameState; block: Block; cash: number } => {
     const state = newGame(1), block = at(state, 0);
     sown(state, 0);

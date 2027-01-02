@@ -9,6 +9,7 @@ import { PLACE_WORDS } from '../story/places';
 import { EVENT_WORDS } from '../story/events';
 import { EVENTS as SOUTH } from '../story/manjimup';
 import * as ROPED from '../story/quercy';
+import { WAITING } from '../story/stories';
 import { Play } from './components/Play';
 import { reach, stubMedia } from './drive.testkit';
 import { Game } from './Game';
@@ -20,7 +21,7 @@ beforeEach(() => { stubMedia(); told.length = 0; });
 afterEach(cleanup);
 
 const show = (state: GameState, how: (game: Game) => void = () => undefined): void => { const game = new Game({ read: () => null, write: () => true }); how(game); render(<Play game={game} state={state} />); };
-it.each(Object.entries(EVENT_WORDS))('lets nobody smile at an event but Ferris on cabbage day: %s', (id, { told: [line = ''] }) => {
+it.each(Object.entries(EVENT_WORDS).filter(([id]) => !WAITING.some((one) => one === id)))('lets nobody smile at an event but Ferris on cabbage day: %s', (id, { told: [line = ''] }) => {
   // Two of them belong to North Canterbury.
   const here = newGame(5, undefined, 'canterbury'), only = id === 'neighbour' || id === 'weeks'; if (only) begin(here, id);
   show(only ? here : reach((s) => s.phase === 'event' && s.event?.id === id && s.event.step === 'ask', undefined, id in ROPED.EVENTS ? 'quercy' : id in SOUTH ? 'manjimup' : undefined));

@@ -12,7 +12,7 @@ import { useSlips, useSlipsWhen } from './useSlips';
 export const Picture = ({ name, place, className = '' }: { readonly name: string; readonly place?: PlaceId; readonly className?: string }): ReactElement => <img src={urlOf(place === undefined ? name : pictureOf(place, name))} alt="" draggable={false} className={className} />;
 
 /** Somebody's face. It talks for as long as it takes to say the line, unless that has been `said`, and then blinks, looks at the land now and then, and smiles if the line is a `glad` one. */
-export function Face({ who, line, still, glad = false, small = false, said }: { readonly who: Speaker | `buyer-${Murmur}`; readonly line: string; readonly still: boolean; readonly glad?: boolean; readonly small?: boolean; readonly said?: RefObject<string> }): ReactElement {
+export function Face({ who, line, still, glad = false, small = false, said }: { readonly who: Speaker | 'bea' | `buyer-${Murmur}`; readonly line: string; readonly still: boolean; readonly glad?: boolean; readonly small?: boolean; readonly said?: RefObject<string> }): ReactElement {
   const image = useRef<HTMLImageElement>(null);
   // Before the next picture, or the one who spoke last could still blink over the new face.
   useLayoutEffect(() => {

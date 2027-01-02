@@ -28,6 +28,27 @@ function placesOf(name: string): readonly string[] {
   const place = (MOVING.exec(name) ?? /^(?!wild-post$)[a-z]+(?=-)/.exec(name))?.[0];
   return place !== undefined && (APART.includes(place) || MOVING.test(name)) ? [place] : [];
 }
+/** What the names of pictures begin with that wait for a place nobody can come to yet. `src/render/urls.ts` leaves the files out, and a test holds the two together. */
+export const UNOPENED: readonly string[] = ['teruel', 'face-bea'];
+/** The page knows a picture by its frame too, so those go as well. */
+const leaveOut = (): Plugin => ({ name: 'leave-out', enforce: 'pre', transform: (code, id) => {
+  if (process.env['ORCHARDS'] === 'all' || !id.endsWith('design/art/frames.json')) return null;
+  return JSON.stringify(Object.fromEntries(Object.entries(JSON.parse(code) as Record<string, unknown>).filter(([name]) => !UNOPENED.some((begins) => name.startsWith(`${begins}-`)))));
+} });
+/** For trying a place out before it opens: `ORCHARDS=all npm run dev`. It changes the list of places, their words, and which pictures are left out, in the source on its way into the page, so that nothing of it is in the game itself. */
+const openAll = (): Plugin => ({ name: 'open-all', enforce: 'pre', transform: (code, id) => {
+  if (process.env['ORCHARDS'] !== 'all') return null;
+  if (id.endsWith('src/story/apart.ts')) return "import * as WORDS from './teruel';\nexport const TRAPPED = WORDS;";
+  if (id.endsWith('src/render/urls.ts')) {
+    const drawn = code.replace(/, '!\.\.\/\.\.\/design\/(?:art|cards)\/[^']*'/g, '');
+    if (drawn === code) throw new Error('The pictures that are left out are not where they were');
+    return drawn;
+  }
+  if (!id.endsWith('src/game/content.ts')) return null;
+  const all = code.replace(/(PLACE_IDS: readonly PlaceId\[\] = )\[[^\]]*\]/, '$1Object.keys(PLACES) as PlaceId[]');
+  if (all === code) throw new Error('The list of open places is not where it was');
+  return all;
+} });
 /** Tells the service worker, once everything else is written, which files make up this release and what each must contain. */
 function listRelease(): Plugin {
   return {
@@ -58,7 +79,7 @@ function listRelease(): Plugin {
 export default defineConfig({
   // Relative, so that one build runs from a GitHub Pages folder, a local preview and an app's own files alike.
   base: './',
-  plugins: [react(), tsconfigPaths(), listSounds(), listRelease()],
+  plugins: [openAll(), leaveOut(), react(), tsconfigPaths(), listSounds(), listRelease()],
   build: {
     assetsInlineLimit: 0, chunkSizeWarningLimit: 700,
     // Otherwise each piece of the program is fetched ahead by a `<link>` too, and when one of the island had failed so, WebKit did not ask for it again, not even after a new load. The styles of a piece still come before it.

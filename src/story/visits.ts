@@ -1,12 +1,15 @@
 /** The wild animals that come by. What each one does has a source, and says no more than that. */
 import type { Kind } from '@game/content';
 import * as ROPED from './quercy';
+import { TRAPPED } from './apart';
 import { ANIMALS } from './manjimup';
 
 export interface KindWords { readonly name: string; /** With its article, inside a sentence. */ readonly a: string; /** What it is busy with. */ readonly doing: string; /** What it sits on in its pictures. A branch needs something to hold it up on the land. */ readonly on: 'ground' | 'branch' | 'post'; readonly fact: string; readonly source: { readonly name: string; readonly url: string } }
 const birds = (page: string): KindWords['source'] => ({ name: 'New Zealand Birds Online', url: `https://www.nzbirdsonline.org.nz/species/${page}` });
 /** What can be in a picture, as the marks are called in the rules. */
 export const MARK_NAMES = { whole: 'All of it in the frame', facing: 'Facing you', doing: 'Busy', close: 'Close' } as const;
+/** For an animal of a place that nobody can come to. It is never met. */
+const UNMET: KindWords = { name: '', a: '', doing: '', on: 'ground', fact: '', source: { name: '', url: '' } };
 export const KIND_WORDS: Readonly<Record<Kind, KindWords>> = {
   fantail: { name: 'Fantail', a: 'a fantail', doing: 'Fanning its tail', on: 'branch', fact: 'It takes insects that people stir up, and so it may follow you about.', source: { name: 'Department of Conservation', url: 'https://www.doc.govt.nz/nature/native-animals/birds/birds-a-z/fantail-piwakawaka' } },
   weka: { name: 'Weka', a: 'a weka', doing: 'Turning over leaves with its bill', on: 'ground', fact: 'It moves the leaves with its bill, never with its feet, to get at what lives there. It eats fruit, invertebrates, eggs, lizards and more.', source: birds('weka') },
@@ -18,4 +21,5 @@ export const KIND_WORDS: Readonly<Record<Kind, KindWords>> = {
   harrier: { name: 'Swamp harrier', a: 'a swamp harrier', doing: 'Gliding low, looking down', on: 'post', fact: 'It looks for food low over open land, with its wings held in a shallow V, and often sits on a fence post beside the road.', source: birds('swamp-harrier') },
   ...ANIMALS,
   ...ROPED.ANIMALS,
+  ...TRAPPED?.ANIMALS ?? { vulture: UNMET, hare: UNMET, ibex: UNMET, redstart: UNMET, chough: UNMET, lark: UNMET },
 };

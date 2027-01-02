@@ -270,6 +270,8 @@ The wide one: a cold, high plain with more truffle trees than anywhere else, in 
 
 **Its card.** Bare pink-ochre land with dark round trees, and stripes of cream and orange in the cut.
 
+**What it has.** Baked with `tools/models/teruel.py` and packed: the land and the sky in four seasons, the oaks, the bare earth raked or with rime in it, the back of the fence, the trap with an empty flag or with one, two or three knots, the three flags by themselves, the forecast, the gilded trap, a spoiled truffle, and Bea. All in all 830 kB with its card, which `tools/cards.py` puts together once the place can be shown. Its six animals are not made yet. The round oaks are the orchard's own, so at the edge stand only two old junipers, silver on one side and blown to the other. Each block has three oaks in rows that run straight through, and the fourth place, in front, is free for the trap. What a trap has counted hangs on its stick as one, two or three knots. Where truffle has taken the ground, the earth is darker, with no line round it: the pale patches of the other orchards looked like loaves here. Where nobody has weeded, thin dry stalks stand, and the earth stays in sight.
+
 **Invented.** The basin and the shed. The red clay under the orchard: the photographs of it are from the country round the town of Teruel, not from Sarrión, where most orchards are.
 
 ## 9. Willamette Valley, Oregon

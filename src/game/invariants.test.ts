@@ -20,11 +20,12 @@ const at = (seed: number, state: GameState, command: Command): string => `seed $
 
 /** Which commands a phase listens to. Every other one is to be ignored. */
 const HEARD: Readonly<Record<Phase, readonly Command['type'][]>> = {
-  work: ['job', 'buy', 'rename', 'work', 'train', 'borrow', 'repay', 'repayFerris', 'sign', 'harvest', 'sell', 'photo', 'place', 'box', 'honey', 'shelf', 'graze', 'end', 'bid', 'tanker', 'straw', 'prepare'],
+  work: ['job', 'buy', 'rename', 'work', 'train', 'borrow', 'repay', 'repayFerris', 'sign', 'harvest', 'sell', 'photo', 'place', 'box', 'honey', 'shelf', 'graze', 'end', 'bid', 'tanker', 'straw', 'prepare', 'warned'],
   event: ['answer', 'guess', 'goOn'],
   hunt: ['hunted'],
   box: ['fly'],
   rope: ['rope'],
+  traps: ['trap', 'week'],
   evening: ['card'],
   lifeline: ['lifeline'],
   won: ['stay', 'finish'],
@@ -119,7 +120,7 @@ function refused(state: GameState, command: Command): string | null {
       if (![0, 1, 2].includes(command.choice)) return 'no such answer';
       const price = { pigs: [state.fence ? { labour: 1 } : { cash: 6_000 }, { labour: 2 }, {}], cabbage: [{ labour: 1 }, { cash: 150 }, {}], wrong: [{}, {}, {}], neighbour: [{}, {}, {}], weeks: [{ labour: 1 }, {}],
         gale: [{ labour: 1 }, {}], slip: [{ cash: 250 }, {}], gaveUp: [{ labour: 1 }, {}], survey: [{}, {}], load: [{ cash: 50 }, {}], tin: [{}, {}], roots: [{}, {}], visitors: [{ cash: 600 }, {}],
-        broker: [{}, {}], promise: [{}, {}], lunch: [{ labour: 1 }, { labour: 1 }, {}], guests: [{ cash: 100 }, { cash: 60 }], wet: [{ cash: 500 }, {}], bottle: [{}, {}], chef: [{}, {}], gaston: [{}, {}], soft: [{ labour: 1 }, {}], labrador: [{ labour: 1 }, {}], ten: [{}, {}], omelette: [{ labour: 1 }, {}], winter: [{}, {}] }[event.id][command.choice] as { labour?: number; cash?: number } | undefined;
+        broker: [{}, {}], promise: [{}, {}], lunch: [{ labour: 1 }, { labour: 1 }, {}], guests: [{ cash: 100 }, { cash: 60 }], wet: [{ cash: 500 }, {}], bottle: [{}, {}], chef: [{}, {}], gaston: [{}, {}], soft: [{ labour: 1 }, {}], labrador: [{ labour: 1 }, {}], ten: [{}, {}], omelette: [{ labour: 1 }, {}], winter: [{}, {}], fair: [{ cash: 200 }, {}], shiny: [{}, {}] }[event.id][command.choice] as { labour?: number; cash?: number } | undefined;
       if (price === undefined) return 'no such answer';
       return (price.labour ?? 0) > labour || (price.cash !== undefined && price.cash > cash) ? 'an answer that cannot be afforded' : null;
     }
@@ -140,9 +141,10 @@ function refused(state: GameState, command: Command): string | null {
       const lot = Math.round(Math.round(([800, 900, 1_100][water.outlook] ?? 0) * (water.dry > 0 ? 1.4 : 1)) * ([0.85, 1.1, 1.3][command.offer] ?? 0));
       return lot * command.lots > cash ? 'cannot pay for it' : null;
     }
+    case 'warned': return state.beetles === null ? 'nobody to say it here' : null;
     case 'prepare': {
       const { danger, rope } = state;
-      return danger === null ? 'nothing to be ready for here' : danger.outlook === null || danger.ready || seasonOf(state.season) !== (rope === null ? 'spring' : 'autumn') ? 'nothing foretold' : labour < 1 || cash < (rope === null ? 1_000 : 800) ? 'cannot pay for a strip' : null;
+      return danger === null ? 'nothing to be ready for here' : danger.outlook === null || danger.ready || seasonOf(state.season) !== (rope === null && state.beetles === null ? 'spring' : 'autumn') ? 'nothing foretold' : labour < 1 || cash < (state.beetles !== null ? 2_000 : rope === null ? 1_000 : 800) ? 'cannot pay for a strip' : null;
     }
     default: return null;
   }
@@ -198,9 +200,9 @@ describe('a run', () => {
     for (const seed of SEEDS) {
       const over = run(seed);
       for (const make of Object.values(ANY)) tryOn(seed, over, make(rng));
-      run(seed, nearWin(seed)); run(seed, newGame(seed, undefined, 'manjimup')); run(seed, newGame(seed, undefined, 'quercy'));
+      run(seed, nearWin(seed)); run(seed, newGame(seed, undefined, 'manjimup')); run(seed, newGame(seed, undefined, 'quercy')); run(seed, newGame(seed, undefined, 'teruel'));
     }
-    expect([...phases].sort()).toEqual(['box', 'evening', 'event', 'hunt', 'lifeline', 'rope', 'won', 'work']);
+    expect([...phases].sort()).toEqual(['box', 'evening', 'event', 'hunt', 'lifeline', 'rope', 'traps', 'won', 'work']);
     // Or else the test would prove less than it says.
     const unheard = Object.entries(HEARD).flatMap(([phase, heard]) => Object.keys(ANY).filter((type) => !(heard as readonly string[]).includes(type)).map((type) => `${type} in ${phase}`));
     expect(unheard.filter((why) => !met.has(why))).toEqual([]);
