@@ -73,7 +73,7 @@ export const MARKET = {
   well: 'Well sold.', /** Where it was the wrong one of the two. */ nodded: 'Not well sold: the rope was better.', waited: 'Not well sold: the offer was better.', /** Where it was the right one, but in a basket too small to count. */ light: 'The better price, but under 1 kg it does not count.', /** Too small as well, where neither was better. */ even: 'Both the same, but under 1 kg it does not count.', /** Where the basket was empty. */ only: 'You only watched today.',
   goal: '{count} of 12 baskets well sold', /** Once there are more. */ over: '{count} baskets well sold, and twelve were enough', done: 'That was the twelfth.', /** The baskets are there, and the loan is not cleared. */ owes: 'Twelve baskets are well sold. Now clear the loan.',
   /** Where somebody ends the season and there is still truffle in the basket. The first is said before the choice. The second comes after the rope, as the season has not ended by that. */
-  ends: { /** On the button that ends the season, at the first tap. */ sure: 'Market day first?', first: 'There is still truffle in your basket, so there is one more market day before the season ends.', after: 'That was the last market day of this winter. End the season when you are ready.' },
+  ends: { /** On the button that ends the season, at the first tap. */ sure: 'Market day first?', first: 'There is still truffle in your basket, so there is one more market day before the season ends.', after: 'That was the last market day of this winter. End the season when you are ready.', /** In the Kennel, with truffle in the basket and no more hunts. */ hint: 'Take the basket to market now, or End season opens the last market day first.' },
   /** Closes the page after the rope. */ button: 'Go on',
   /** In a winter that was sold beforehand. */
   fixed: 'Sterling has this winter’s baskets. {money} for this one, at his price.', /** In place of the lines under `rope`. */ fixedRope: 'The rope drops. It brings {rope} a kilogram. Sterling pays {price}.',
@@ -154,8 +154,13 @@ export const KNEW = {
 /** The end of a run: what is not so here in the words for every other place. */
 export const OLD_CAUSES = {
   thin: { was: 'The oaks were old, and there was never much truffle left in them.', could: 'Weeding and pruning keeps them from getting worse. What they have lost does not come back here.' },
-  dry: { was: 'The summer was too dry. What should have swollen, shrivelled.', could: 'Nobody sells pipes here, so there was little to be done about it.' },
+  dry: { was: 'The summer was too dry. What should have swollen, shrivelled.', could: 'Nobody sells pipes here. A rain tank helps for one summer, when there is one to be had.' },
   broken: { was: 'The gale broke limbs here, and nothing grew in the winter after it.', could: 'With props set in autumn, a gale breaks limbs in 3 blocks and not 13. A block that is weeded and pruned in the year of the gale can bear again the next winter.' },
+} as const;
+/** The same for trees that were planted here, where the words for every other place are wrong. Nobody has to wait for lime on this ground. */
+export const NEW_CAUSES = {
+  young: { was: 'The trees were still too young to bear.', could: 'The only cure was planting sooner. This ground needs no lime, so they could go in on the first day, once the old ones were out.' },
+  dry: OLD_CAUSES.dry, broken: OLD_CAUSES.broken,
 } as const;
 /** What each star is for here. */
 export const STARS = { early: 'Won by the end of year {year}', full: '{kg} kg sold in one winter', small: 'Won with no more than {blocks} limed, weeded, given spores or cleared by then' } as const;
@@ -186,6 +191,23 @@ export const EVENTS: Readonly<Record<'omelette' | 'winter', Told>> = {
     truth: 'Sterling, his firm and his offer are made up. That people would like to know a price beforehand is not.',
   },
 };
+
+/** The wrong truffle, in place of its choices and outcomes elsewhere. It can only come from trees that were planted here. Nobody behind the rope buys it for what it is, and no broker or restaurant is there. Only what is different stands here, the choices by their number. The rest is so here too. */
+export const WRONG: { readonly choices: Readonly<Record<number, EventWords['choices'][number]>>; readonly outcomes: EventWords['outcomes'] } = {
+  choices: { 0: { label: 'Say what it is', does: 'It brings nothing, as nobody here buys it. Reputation up' }, 2: { label: 'Say nothing', does: 'It goes in with the rest, at the same price, if nobody looks closely' } },
+  outcomes: {
+    honest: 'You lay it beside the basket and say what it is. Nobody buys it, but one grey cap is lifted. Word of it gets round.',
+    caught: 'A buyer cuts one open in the street. The truffle goes in the bin, $1,500 goes back with an apology, and the word goes round.',
+  },
+};
+/** Older words that are not so here. */
+export const HERE = {
+  /** A storm's bill, in an ordinary stormy spring or autumn, so that nobody takes it for the gale that is foretold. The sum follows, and “to mend”. The second is for the evening of that gale. */
+  storm: { alone: 'A stormy night. Branches down, and a gate off.', besides: 'The wind took a gate as well.' },
+  /** What Dr Pip says to whoever taps, while trees are not weeded. */ tend: 'Weed and prune once a year. In a year in which they are looked after, the old oaks get no more tired.',
+  /** On the page of the first truffle, in place of its last line. */ first: 'The oaks have done this for longer than you have known the word. This is the first one of yours.',
+  /** With the shelter trees beside the orchard, which halve the bill of a storm. */ shelter: 'Against a gale they are no help.',
+} as const;
 
 /** For the Almanac. “In this game” says what is ours. */
 export const PAGES: Readonly<Record<'rope' | 'grove' | 'prune' | 'gale', Page>> = {

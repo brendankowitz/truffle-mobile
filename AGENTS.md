@@ -34,6 +34,7 @@ REPORT=1 npx vitest run tests/balance/report.test.ts --reporter=verbose   # who 
 - The game changes only through `apply(state, command)` in `src/game/step.ts`. Randomness comes from `roll(state)`.
 - Show the player `block.known`, never the true values of a block. The end-of-run replay is the exception.
 - Shared numbers belong in `src/game/content.ts`, and the words of cards, events and endings in `src/story`. The words on a button or card must say truly what it does.
+- Whoever changes something that a player will notice adds a note to `NEWS` in `src/story/news.ts`.
 - A new field in `GameState` needs a check in `isState`, a higher `VERSION` in `src/progress/profile.ts`, and a value in `parseProfile` for older saves. See "Versions" in the technical notes.
 - Facts in the Almanac and labels on events must match the design. Say so where something is not verified. Do not add a fact without a source.
 - After changing a number, look at the balance report, and mend the tables in the technical notes.

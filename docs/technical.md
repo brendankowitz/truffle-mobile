@@ -294,6 +294,19 @@ Now and then a wild animal sits on the grass behind the blocks. Whoever taps it 
 
 What it brings is under "Balance".
 
+### How they move
+
+With the moments running, the animal moves from one to the next, and on the land it stirs every few seconds. `src/app/moving.ts` says what is to be seen when, and `Moving.tsx` draws it. Nothing of this is in the rules: `GameState`, the numbers and what a picture pays are as they were.
+
+- **Each kind has three files**: a strip of small frames (`moving-<kind>-strip.webp`), a list of where each lies in it and where it goes (the same name with `.json`), and the ground under the animal. A frame is the still with patches laid over it, so nothing jumps.
+- **What is seen follows from the camera's clock alone**: the moment before, the moment now, and the seconds since it came. So the picture and its marks cannot part. First comes the way from the last pose to the new one, in about half a second at most. Then the pose rests, with a small movement now and then. None begins that would not be over before the next moment.
+- **The camera swings** in 0.55 seconds when the animal goes half out of the frame or comes back, and steps nearer in 0.6. Two such moments in a row are at the same edge, in the stills too, or the camera would swing right across the animal.
+- **A late tap** still counts for the moment before, as said above. Then the print shows the pose of that moment, and otherwise the very frame that was seen.
+- **The stills are shown** to whoever asks for less movement, and for a kind whose strip is not there or has not come yet. A strip that arrives during a visit to the camera waits for the next one. With "One moment at a time" the moments stand still, and the animal with them.
+- **Only the strip of the last animal is held**, as one takes 5 to 16 MB unpacked. The harrier's is the largest, as it flies.
+
+It hardly changes what people are paid, as far as a simple model of players can say. That is not people, and it is not kept as a test. An ordinary thumb gets the same marks within about one in a hundred. A very quick one, 0.3 seconds after the change, gets more than with the stills: most of its taps used to count for the moment before, and now it has to see the movement first.
+
 ## The small farm
 
 Beside the orchard, outside the fence in front, is a stand with room for two more things. There are three to choose from, each to be had once, so one is always left out. The rules are in `src/game/farm.ts`, the numbers in `FARM`, and the words in `src/story/farm.ts`. Nothing here is needed to win, none of it costs labour, and no animal is ever lost or hurt.
@@ -514,7 +527,7 @@ The page around it is `View.tsx` in the same folder, and the button under its ca
 
 **An evening that is done brings two things to the Almanac:** the page on the smell, and Mags's lines on the island in her notebook. Winning is not asked for. No run, purse or star changes, and `View.test.tsx` holds that.
 
-**What belongs to an evening is fetched apart,** like the pictures of a place: 30 pictures and the piece of the program with its style, 32 files of 0.4 MB. `tests/lint/apart.test.ts` builds the game and holds that list to a megabyte, and looks that none of it, nor a longer line of `src/story/island.ts`, is in what everybody fetches. The rules of the island are there, as the save needs them.
+**What belongs to an evening is fetched apart,** like the pictures of a place: 32 pictures, how the puffin moves, and the piece of the program with its style, 35 files of 0.6 MB. `tests/lint/apart.test.ts` builds the game and holds that list to a megabyte, and looks that none of it, nor a longer line of `src/story/island.ts`, is in what everybody fetches. The rules of the island are there, as the save needs them.
 
 **In the save** (`island` in the profile) are the evening that is on, the most truffles of one evening, and how many were played.
 
@@ -738,8 +751,9 @@ Its blocks look old until something is done for them: tending, a top-up of lime 
 - **Once the title is up**, it fetches the whole game but the recordings, three files at a time. It goes to work only when all of them are there and match their hashes.
 - **Each release has its own cache**, and a page gets files of one release only, `index.html` too. Otherwise an older game could meet a newer save. Only a recording that has changed and is not on the phone comes to an old window from the newer release. The net is asked only when the phone has lost a file or its storage has not answered for three seconds.
 - **The pictures of the Bay of Plenty, North Canterbury and Manjimup** are in a list for each and a cache of their own, about 1.4, 0.6 and 1.7 MB. Those of the Bay are fetched once its gate is open, which is the moment a run at Gisborne has won, or when somebody goes there before that is done. Its voices and its song come after them, and a new release brings those that have changed to whoever has them. It waits ten seconds at most for them, so that a request that hangs does not hold it up. Only the small picture on its card comes with the game. Without them its card says so and offers another try, and Gisborne never waits for them. Whoever was last there starts at Gisborne instead when no picture of the Bay has come for ten seconds, and the Bay follows when it can. North Canterbury goes the same way, after a win in the Bay. It has a song and no voices. Manjimup goes the same way too, after a win in North Canterbury, and has a song and no voices as well. The faces of Sterling Vance and the pictures of the box, the strip and the forecast are in its list too, as they are seen there alone.
-- **What belongs to the island** is one more such list, 0.4 MB with its piece of the program. It is fetched once its card is open. After that an evening can be played without a net. Its song comes after it, once there has been a touch, and to nobody whose card is still locked.
-- **The pictures of the wild animals** are listed apart in the same way, 43 files of 0.5 MB together: the eight kinds of birds, and what lies behind them. The perch comes with the game itself, as animals of more than one list sit on it. The page fetches the five of the animal that has come, and the worker then all of this list, those of that animal before the others. So the next kind can come without a net. The four kinds that live at Manjimup alone are not in it. They come with the pictures of Manjimup, as the puffin does with the island (`OWN` in `vite.config.ts`). A new release brings those that have changed to whoever has any.
+- **What belongs to the island** is one more such list, 0.6 MB with its piece of the program and the puffin as it moves. It is fetched once its card is open. After that an evening can be played without a net. Its song comes after it, once there has been a touch, and to nobody whose card is still locked.
+- **The pictures of the wild animals** are listed apart in the same way, 43 files of 0.6 MB together: the eight kinds of birds, and what lies behind them. The perch comes with the game itself, as animals of more than one list sit on it. The page fetches the five of the animal that has come, and the worker then all of this list, those of that animal before the others. So the next kind can come without a net. The four kinds that live at Manjimup alone are not in it. They come with the pictures of Manjimup, as the puffin does with the island (`OWN` in `vite.config.ts`). A new release brings those that have changed to whoever has any.
+- **The wild animals as they move** are not in the first download. Each kind is a list of its own, 0.1 to 0.3 MB, but for the puffin, which comes with the island. Once one has come by, the worker keeps the strips of all kinds of that orchard, its own first. Nobody who asks for less movement fetches any of these lists.
 - **A new release** is looked for at every start, and when the player comes back to a game that last looked an hour ago or more. It takes over when the game is closed everywhere, or when the player taps "A new version is ready" on the title. It never reloads a game being played.
 - **Old caches go** at a later start, once no other window or release wants them.
 - **Without a worker**, as in some private windows, the game loads as any page does.
@@ -1120,6 +1134,8 @@ At Gisborne Full and Small pull against each other. With ten blocks one run in t
 The first row rests on about 270 runs a side, so it says little more than that irrigation then does not pay for itself.
 
 ## Publishing
+
+**Whoever changes something that a player will notice adds a note** to `NEWS` in `src/story/news.ts`, with the day it goes live. Small mends get none, and nothing is told before it can be played.
 
 `vite build` writes a site with relative links, so one build runs from GitHub Pages or a preview. `deploy-pages.yml` tests and publishes every push to `main`. It needs **Settings, Pages, Source: GitHub Actions** turned on once.
 
