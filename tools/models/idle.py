@@ -11,7 +11,7 @@ import companions, people
 from companions import V
 
 BLOCK = 16   # patches lie on the squares in which a picture is packed, in the strip and on the portrait, so that packing changes both in the same way
-FACES = ('ferris', 'pip', 'okafor', 'trevor', 'sterling')
+FACES = ('ferris', 'pip', 'okafor', 'trevor', 'sterling', 'bea')
 
 def tail(by): return {'tail': lambda t: (t[0], t[1] + by)}
 def tilt(by): return {'tilt': lambda t: t + by, 'skull': lambda p: p - V(0, 0, by * .13)}   # it sinks a little, or the higher ear would leave the picture
