@@ -372,6 +372,11 @@ describe('the version of a save', () => {
     for (const version of [5, 6, 7, 8]) for (const held of [{ feats: { ...byBay.feats, plenty: { bestKg: 40, wins: 1 } } }, { place: 'plenty', runs: { plenty: bay } }]) expect(isOpen(parseProfile(JSON.stringify({ ...before, version, ...held })).profile, 'canterbury'), String(version)).toBe(true);
     expect(withFeats(going, { ...won, phase: 'over', ending: 'won' }).wins).toBe(1); expect(withFeats(going, won).wins).toBe(1);
   });
+  it('opens Quercy to whoever has won at Manjimup, whether that run is over or goes on', () => {
+    const mine = { bestKg: 40, wins: 1 }, over = { ...newProfile(), feats: { manjimup: mine } }, going = withRun({ ...newProfile(), place: 'manjimup' }, { ...newGame(5, undefined, 'manjimup'), won: true });
+    expect([isOpen(newProfile(), 'quercy'), isOpen({ ...newProfile(), feats: { canterbury: mine } }, 'quercy'), isOpen(withRun({ ...newProfile(), place: 'manjimup' }, newGame(5, undefined, 'manjimup')), 'quercy')]).toEqual([false, false, false]);
+    expect([isOpen(over, 'quercy'), isOpen(going, 'quercy')]).toEqual([true, true]);
+  });
   describe('with a run at each of two places', () => {
     const won = { ...kept, feats: { gisborne: { bestKg: 21, wins: 1 } } }, there = newGame(9, undefined, 'plenty'), here = newGame(5), both = withRun({ ...withRun(won, here), place: 'plenty' }, there), again = (profile: Profile): Profile => parseProfile(JSON.stringify(profile)).profile;
     it('keeps both, and the place that was open', () => { expect(again(both)).toEqual(both); expect(openRun(again(both))).toEqual(there); expect(openRun({ ...again(both), place: 'gisborne' })).toEqual(here); });
