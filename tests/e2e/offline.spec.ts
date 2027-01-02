@@ -8,8 +8,9 @@ import { LIVING, PLACE_IDS, PLACES, type Kind } from '@game/content';
 import { newGame } from '@game/newGame';
 import type { GameState } from '@game/state';
 import { newProfile, openRun, withRun, type Profile } from '@progress/profile';
+import { NEWS_WORDS } from '../../src/story/news';
 import { awake, tap, toIsland } from './playing';
-import { kept as saved, READ } from './saves';
+import { KEY, kept as saved, READ } from './saves';
 import { PAINTED, painted, reach } from './southern';
 import { TONE } from './tone';
 
@@ -151,6 +152,34 @@ test('a new version waits until the player taps, and keeps the save', async ({ p
   await expect.poll(async () => (await releases(page)).length).toBe(1);
 });
 
+test('what is new is told once the release that brings it is taken up, and only once, also without a net', async ({ page, site, context }) => {
+  const sheet = page.getByRole('dialog', { name: NEWS_WORDS.title });
+  await page.goto(site.url);
+  await title(page);
+  await kept(page);
+  site.release = 'second';
+  await page.reload();
+  await title(page);
+  await expect(page.getByTestId('fresh')).toBeVisible({ timeout: 60_000 });
+  // A save from before there were notes. The page that is open keeps its own hands off it, as it is later than what that page holds.
+  await page.evaluate(([key, text]) => { localStorage.setItem(key, text); }, [KEY, JSON.stringify({ ...newProfile(), news: [] })] as const);
+  await expect(sheet).toHaveCount(0);
+
+  await takeOver(page, 'second');
+  await expect(sheet).toBeVisible({ timeout: 60_000 });
+  await tap(page, 'news-close');
+  await expect(sheet).toHaveCount(0);
+  await expect.poll(async () => (await saved(page)).news.length).toBe(READ.length);
+
+  await page.close();
+  site.down = true;
+  const again = await context.newPage();
+  await again.goto(site.url);
+  await title(again);
+  expect(await release(again)).toBe('second');
+  await expect(again.getByRole('dialog', { name: NEWS_WORDS.title })).toHaveCount(0);
+});
+
 test('a new version takes over by itself once the game has been closed', async ({ page, site, context }) => {
   await page.goto(site.url);
   await title(page);
@@ -234,7 +263,8 @@ test('the save is only blamed once the newest release has broken too, and not fo
   // Half a second has to go by between the two, or the second counts as a slip.
   await page.waitForTimeout(700);
   await Promise.all([page.waitForEvent('load'), page.getByText('Really lose everything?').tap()]);
-  expect(await saved(page)).toEqual(newProfile());
+  // Nothing is new to whoever has just cleared the save.
+  expect(await saved(page)).toEqual({ ...newProfile(), news: READ });
 });
 
 test('going back to an earlier release finds all its files, also after two windows', async ({ page, site, context }) => {
