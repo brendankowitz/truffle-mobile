@@ -23,7 +23,7 @@ const BRINGS: Readonly<Record<Exclude<PageId, 'smell'>, (state: GameState) => vo
   spores: (s) => { first(s).known.mating = { value: 50, at: 0 }; }, cash: (s) => { s.season = 12; }, yields: (s) => { s.bestKg = 8; }, barren: (s) => { s.strikes = 1; }, price: (s) => { s.years = [{ year: 0, kg: 1, income: 0, costs: 0, borrowed: 0, repaid: 0, cash: 0 }]; }, noses: (s) => { s.ferris = 0; },
   bees: (s) => { s.farm.places[0] = { what: 'hives', since: 4 }; }, flock: (s) => { s.farm.places[0] = { what: 'sheep', since: 4 }; }, lee: (s) => { s.farm.places[0] = { what: 'shelter', since: 4 }; }, ugly: (s) => { s.event = { ...told, id: 'chef' }; },
   salt: (s) => { s.farm.batch = { what: 'butter', ready: 20 }; }, jar: (s) => { s.farm.batch = { what: 'honey', ready: 20 }; }, dairy: (s) => { s.farm.batch = { what: 'cheese', ready: 22 }; },
-  south: (s) => { Object.assign(s, newGame(1, undefined, 'manjimup')); }, box: (s) => { flew(s, 1); }, rot: (s) => { s.seen = ['soft']; s.event = { ...told, id: 'soft' }; }, fire: (s) => { s.danger = { outlook: null, ready: false, struck: { year: 5, outlook: 1, ready: false, near: 0, blocks: [] } }; },
+  south: (s) => { Object.assign(s, newGame(1, undefined, 'manjimup')); }, box: (s) => { flew(s, 1); }, rot: (s) => { s.seen = ['soft']; s.event = { ...told, id: 'soft' }; }, fire: (s) => { s.place = 'manjimup'; s.danger = { outlook: null, ready: false, struck: { year: 5, outlook: 1, ready: false, near: 0, blocks: [] } }; },
 };
 
 it('has nothing to say on the first day', () => { expect(newPages(newGame(1), [])).toEqual([]); });
@@ -58,3 +58,4 @@ it('can fill the whole Almanac through play, but for the page of the island', ()
   }
   expect([...had].sort()).toEqual([...OURS].sort());
 });
+it('has no page on fire after a gale', () => { const state = newGame(1, undefined, 'quercy'); state.danger = { outlook: null, ready: false, struck: { year: 4, outlook: 1, ready: false, near: 0, blocks: [] } }; expect(newPages(state, [])).not.toContain('fire'); });
