@@ -14,9 +14,10 @@ export interface Taken { readonly shot: Shot; readonly marks: Marks | null; read
 export class Camera<Who extends Sitter = Sitter> {
   readonly moments: readonly Moment[];
   at = 0; nearer: number | null = null; still: boolean; taken: Taken | null = null;
-  #since = 0; #from = 0; #close = 0;
+  #since = 0; #from = 0; #close = 0; #moving: Moving | null;
   /** With `moving` it is seen to move for as long as the moments run. */
-  constructor(readonly kind: Who, readonly seed: number, still: boolean, readonly moving: Moving | null = null) { this.moments = momentsOf(seed); this.still = still; }
+  constructor(readonly kind: Who, readonly seed: number, still: boolean, moving: Moving | null = null) { this.#moving = moving; this.moments = momentsOf(seed); this.still = still; }
+  get moving(): Moving | null { return this.#moving; }
   get moment(): Moment { return this.moments[Math.min(this.at, PHOTO.moments - 1)] as Moment; }
   /** For whoever draws it: the moment that it came from, and the seconds since this one came and since the step nearer. */
   get clock(): { readonly from: number; readonly since: number; readonly close: number } { return { from: this.#from, since: this.#since, close: this.#close }; }
@@ -34,6 +35,8 @@ export class Camera<Who extends Sitter = Sitter> {
   wait(): void { if (this.late) return; this.#from = this.at; this.at += 1; this.#since = 0; }
   /** Stops the moments, or lets them run from the one that is here. A step nearer that has been taken is over then. */
   hold(still: boolean): void { this.still = still; this.#since = GRACE; this.#from = this.at; if (this.nearer !== null) this.#close = STAYS; }
+  /** Less movement was asked for while it is open. It stops, and where somebody lets the moments run again, they are seen in stills. A picture that is taken stays as it is. */
+  quiet(): void { if (this.taken !== null) return; this.#moving = null; this.hold(true); }
   /** The moment that a tap was meant for. One that somebody asked for is not mistaken for the one before. */
   get meant(): number { return !this.still && this.#since < GRACE && this.at > 0 ? this.at - 1 : this.at; }
   /** Whether it is still there after a step nearer. A late thumb is no excuse to scare it: where the moment before would, the one that is seen counts. */

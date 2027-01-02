@@ -89,6 +89,12 @@ export function store(profile: Laid | string = {}): Kept {
 }
 /** What jsdom lacks: media queries, and anything that moves. */
 export function stubMedia(): void { Element.prototype.animate = () => ({}) as Animation; window.matchMedia = (media) => ({ matches: false, media, addEventListener: () => undefined, removeEventListener: () => undefined }) as unknown as MediaQueryList; }
+/** The same, and hands back what switches less movement on or off in the settings of the phone. */
+export function stubPhone(): (calm: boolean) => void {
+  stubMedia(); const phone = { matches: false }, heard: (() => void)[] = [];
+  window.matchMedia = (media) => ({ get matches() { return media.includes('reduced-motion') && phone.matches; }, media, addEventListener: (_: string, hear: () => void) => { heard.push(hear); }, removeEventListener: () => undefined }) as unknown as MediaQueryList;
+  return (calm) => { phone.matches = calm; for (const hear of heard) hear(); };
+}
 /** The canvas, which jsdom cannot draw. Each test sees what was asked of the last one made. */
 export class StageStub {
   static last: StageStub;
