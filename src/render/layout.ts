@@ -73,6 +73,8 @@ export interface Perch extends Point { readonly named: boolean; /** How much roo
 export const POST = { wide: 14, foot: 11, under: 6.5, drop: 4 } as const;
 /** How far the kangaroo is drawn to the right and down from what a finger hits, as its tail would hang over the edge of the land. That cannot move with it, or it would cover a block. In pixels of the screen. */
 export const TAIL = { right: 6, down: 6 } as const;
+/** How far down whoever stands on the ground is drawn at Plenty: the edge of the land is drawn lower there than elsewhere, and on a small screen they would stand beside it. */
+export const DIP = 4;
 /** Where its feet are on the screen: on the grass behind the blocks, as far to the left as the screen shows it and as the grass has room for a post, and never so that it covers a block. Without its name (`named`) where that would lie over the header, and null where there is no land to see, or not enough of it for a finger. */
 export function perchOf(room: Room): Perch | null {
   const { x, y, scale } = fitOf(room), half = PERCH.size / 2, [backX = 0, backY = 0] = GRASS, leftX = GRASS[6] ?? 0, leftY = GRASS[7] ?? 0;
