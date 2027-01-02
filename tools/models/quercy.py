@@ -1,7 +1,7 @@
 """Drafts for the sixth orchard, in Quercy in the south-west of France: a grove that somebody's grandfather planted, on thin ground over limestone, and the street of its market.
 
 Nothing here is packed yet. The slab, the blocks and the hut have the places of Gisborne's land and shed. docs/plans/looks.md tells what the look goes back to.
-Usage: quercy.py <out dir> <land:<season> | sky:<season> | oak:0-<season> ... oak:2-<season> | oak:k0-<season> ... oak:k2-<season> | oak:p0-<season> ... | oak:g0-<season> ... | tile:ring | tile:weeds | tile:gale | fence | basket:empty | basket:low | basket:half | basket:full | street:few | street:some | street:many | street:down> ...
+Usage: quercy.py <out dir> <land:<season> | sky:<season> | oak:0-<season> ... oak:2-<season> | oak:k0-<season> ... oak:k2-<season> | oak:p0-<season> ... | oak:g0-<season> ... | tile:ring | tile:weeds | tile:gale | fence | basket:empty | basket:low | basket:half | basket:full | street:few | street:some | street:many | street:down | street:down-few | street:down-many> ...
 """
 import math, random, sys
 from press import *
@@ -364,32 +364,39 @@ def _print(out, full):
     # Printed at twice the size, as a face of thirty pixels breaks up otherwise.
     path = f'{out}/quercy-street-{full}.png'; Image.open(path).resize((SW * 3, SH * 3), Image.LANCZOS).save(path)
 
-def down(out):
-    """The rope has dropped, and people bend over baskets. Seen from nearer than the other three, so that it does not tell how full the street is: this one is shown after all of them."""
+def down(out, full='some'):
+    """The rope has dropped, and people bend over baskets. Seen from nearer than before, and as full as the street was: 'few' and 'many' have the same benches, light and rope, and sellers who stood there before."""
     reset(); r = random.Random(44); stage(SW, SH, 184, 150, px=61, elev=math.radians(21), azim=80, scale=6, ground=False, sun=(-.7, 1.7, 1.5))
     prism([(-9, -7), (9, -7), (9, 3), (-9, 3)], .02, (0, 0, -.02), '#cdc4b0')
     for bx, by in apart(r, 200, (-3.6, 3.6), (-2.4, 1.40), (.32, .24)): ball(r.uniform(.05, .10), (bx, by, 0), r.choice(('#bdb39c', '#d9d1be', '#b3a88f')), (1.4, 1, .10), rough=.2, seed=r.random() * 9)
     houses(r)
     for x in (-3.0, -2.06, -1.12, .30, 1.24, 2.18, 3.12): bench(x, 0)
-    for x, n, turn in ((-1.42, 5, .2), (.26, 6, -.15), (1.60, 5, .25)): basket(x, 0, random.Random(n + int(x * 9)), n, turn)
-    # Behind the benches two of those who sell, before them three who look at what there is.
     who = lambda i, **k: {**SELLERS[i][1], **k}
-    person(-1.02, .44, **who(2, turn=-.45, look=(-.40, .22, .04), left=(-1.36, .02, GRIP), right=None, shift=0)); person(1.10, .46, **who(3, turn=.35, look=(.35, .20, -.05), left=None, right=(1.52, .02, GRIP)))
-    # They stand wholly before the benches and seen from the side: the far hand is on the basket, and the near arm hangs beside the coat.
-    person(-1.95, -.38, turn=1.30, sleeve='#85632c', skin=SKINS[3], coat='#a07a3a', legs='#3c4656', hair='#241a17', cut='short', under='#ece3cf', lean=.42, look=(-.25, .10, 0), left='down', right=(-1.55, -.06, GRIP), tall=.98)
-    person(-.27, -.38, turn=1.30, sleeve='#543848', skin=SKINS[4], coat='#6a4a5c', legs='#41506a', hair='#8a5a34', cut='bun', lean=.44, look=(-.25, .10, 0), left='down', right=(.13, -.06, GRIP), tall=.95)
-    person(2.13, -.38, turn=-1.30, sleeve='#375343', skin=SKINS[1], coat='#4c6b5a', legs='#4b4540', hair='#d8d1c4', cut='side', scarf='#b98a35', lean=.40, look=(.25, .10, 0), left=(1.73, -.06, GRIP), right='down', tall=1.0)
+    # Those who look stand wholly before the benches and are seen from the side: the far hand is on the basket, and the near arm hangs beside the coat.
+    mustard = lambda x: person(x - .53, -.38, turn=1.30, sleeve='#85632c', skin=SKINS[3], coat='#a07a3a', legs='#3c4656', hair='#241a17', cut='short', under='#ece3cf', lean=.42, look=(-.25, .10, 0), left='down', right=(x - .13, -.06, GRIP), tall=.98)
+    plum = lambda x: person(x - .53, -.38, turn=1.30, sleeve='#543848', skin=SKINS[4], coat='#6a4a5c', legs='#41506a', hair='#8a5a34', cut='bun', lean=.44, look=(-.25, .10, 0), left='down', right=(x - .13, -.06, GRIP), tall=.95)
+    green = lambda x: person(x + .53, -.38, turn=-1.30, sleeve='#375343', skin=SKINS[1], coat='#4c6b5a', legs='#4b4540', hair='#d8d1c4', cut='side', scarf='#b98a35', lean=.40, look=(.25, .10, 0), left=(x + .13, -.06, GRIP), right='down', tall=1.0)
+    brim = lambda x: person(x + .40, .44, **who(2, turn=-.45, look=(-.40, .22, .04), left=(x + .06, .02, GRIP), right=None, shift=0))
+    beside = lambda i, x: person(x - .50, .46, **who(i, turn=.35, look=(.35, .20, -.05), lean=0, lids=False, cup=False, left=None, right=(x - .08, .02, GRIP)))
+    baskets = {'few': ((-1.42, 5, .2), (1.60, 5, .25)), 'some': ((-1.42, 5, .2), (.26, 6, -.15), (1.60, 5, .25)),
+               'many': ((-3.22, 4, .1), (-2.80, 5, -.2), (-2.26, 5, .2), (-1.86, 4, 0), (-1.34, 5, .2), (-.92, 4, -.1), (.12, 6, -.15), (.54, 4, .2), (1.03, 5, 0), (1.46, 5, .25), (1.98, 4, -.2), (2.40, 5, .1), (2.90, 5, .2), (3.32, 4, -.1))}[full]
+    for x, n, turn in baskets: basket(x, 0, random.Random(n + int(x * 9)), n, turn)
+    if full == 'few': brim(-1.42); beside(5, 1.60); mustard(-1.42); green(1.60)
+    elif full == 'some': brim(-1.42); beside(3, 1.60); mustard(-1.42); plum(.26); green(1.60)
+    else:
+        brim(-1.34); beside(3, 1.46); beside(1, -1.86); beside(5, .54); beside(6, 2.40); mustard(-1.34); plum(.12); green(1.46)
+        for i, (x, one) in enumerate(zip((-2.85, -1.66, -.42, .50, 1.44, 2.38, 3.05), BEHIND)): person(x, 1.08, **(one if i != 1 else {**one, 'left': None, 'right': None}))   # her hand hung at the mouth of the one before her
     # It hangs from its hooks and lies on the stones between the posts.
     posts = (-2.70, -.62, 1.46, 3.54); y = -.98
     for x in posts: cyl(.085, .03, (x, y, 0), '#4b4643', n=18); cyl(.022, .62, (x, y, 0), '#4b4643', n=10); ball(.040, (x, y, .64), '#4b4643')
     for k, (a, b) in enumerate(zip(posts, posts[1:])):
         wave = [(a + .10 + (b - a - .20) * t, y - .06 + .16 * math.sin(t * math.tau * 1.5 + k * 2) * math.sin(math.pi * t), .022) for t in np.linspace(0, 1, 17)]
         tube([(a, y - .02, .58), (a + .035, y - .05, .34), (a + .05, y - .06, .10), *wave, (b - .05, y - .06, .10), (b - .035, y - .05, .34), (b, y - .02, .58)] if k == 0 else [(a + .30, y - .16, .022), *wave[3:], (b - .05, y - .06, .10), (b - .035, y - .05, .34), (b, y - .02, .58)], .022, '#c8402f').visible_shadow = False
-    _print(out, 'down')
+    _print(out, 'down' if full == 'some' else f'down-{full}')
 
 def street(out, full):
     """A village street in winter, just before the sale: the rope is up, and nobody who buys is in the picture, as the player does not know how many came. How full it is shows by the benches, the baskets and the people behind them, all of the same measure."""
-    if full == 'down': return down(out)
+    if full.startswith('down'): return down(out, full[5:] or 'some')
     reset(); r = random.Random(31); stage(SW, SH, 178, 154, px=45.5, elev=math.radians(21), azim=80, scale=6, ground=False, sun=(-.7, 1.7, 1.5))
     prism([(-9, -7), (9, -7), (9, 3), (-9, 3)], .02, (0, 0, -.02), '#cdc4b0')
     for bx, by in apart(r, 220, (-4.6, 4.6), (-2.6, 1.40), (.32, .24)): ball(r.uniform(.05, .10), (bx, by, 0), r.choice(('#bdb39c', '#d9d1be', '#b3a88f')), (1.4, 1, .10), rough=.2, seed=r.random() * 9)
