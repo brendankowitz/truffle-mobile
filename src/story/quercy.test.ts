@@ -1,7 +1,11 @@
 // @vitest-environment node
-/** What is said of Quercy keeps to what was agreed for it, and is not in the published game yet. Its rules are not built, so the numbers here are those of “The numbers to build” in docs/plans/orchards.md. */
+/** What is said of Quercy keeps to what was agreed for it in docs/plans/orchards.md. */
 import { expect, it } from 'vitest';
 import { STREET as RULES } from '@game/content';
+import { mend } from '@game/disaster';
+import { graze } from '@game/farm';
+import { tire } from '@game/ground';
+import { newGame } from '@game/newGame';
 import { PEOPLE } from './people';
 import * as WORDS from './quercy';
 
@@ -92,4 +96,16 @@ it('sends nobody for lime or pipes, and takes no ordinary storm for the gale', (
 it('gives a source for every fact, and says what is ours wherever the game leaves it', () => {
   for (const { source, game } of Object.values(WORDS.PAGES)) { expect(source?.url).toMatch(/^https:/); expect(game).toMatch(/\bours\b|our choice|^Here/); }
   for (const { source } of Object.values(WORDS.ANIMALS)) expect(source.url).toMatch(/^https:/);
+});
+it('says of a block that the gale hit only what is true of sheep too, which weed and do not prune', () => {
+  const { BROKEN, EVENING, OLD_CAUSES } = WORDS;
+  for (const text of [EVENING.next, BROKEN.tended, BROKEN.still, OLD_CAUSES.broken.could]) { expect(text).toMatch(/\bweeded\b/); expect(text).not.toMatch(/prun/i); }
+  // What is still to do goes by the name of the job.
+  expect(BROKEN.untended).toMatch(/^Weed and prune it before the winter ends/); expect(EVENING.next.length).toBeLessThanOrEqual(136);
+});
+it('promises of the sheep what they do: an old oak tires no further, and bears again sooner after a gale', () => {
+  const state = newGame(3, undefined, 'quercy'), [eaten, left] = state.blocks; if (eaten === undefined || left === undefined) throw new Error('No blocks');
+  state.season = 4; state.farm.places[0] = { what: 'sheep', since: 0 }; graze(state, [eaten.id]); for (const block of [eaten, left]) block.barren = 2;
+  const tired = [eaten.tired, left.tired]; tire(state); mend(state); expect([eaten.tired, left.tired]).toEqual([tired[0], (tired[1] ?? 0) + 1]); expect([eaten.barren, left.barren]).toEqual([0, 1]);
+  expect(WORDS.HERE.sheep).toContain('tire no further that year'); expect(WORDS.HERE.sheep).toContain('sooner after a gale'); expect(WORDS.HERE.sheep.length).toBeLessThanOrEqual(WORDS.HERE.shelter.length);
 });
