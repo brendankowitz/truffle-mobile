@@ -925,6 +925,7 @@ The look of the place is in [looks.md](looks.md#6-quercy-france). Sizes are pixe
 | Goal | Four clean winters, and the loan cleared. A winter is clean with 18 kg of sound truffle or more, and less than 15% spoiled |
 | Start | The grove costs $105,000, and all of it is owed. $15,000 is in hand, and any savings from another orchard on top. Twenty blocks of holm oak, 14 to 18 years old, all of them bearing |
 | Ground | pH 7.7 to 8.1. Nobody has to lime |
+| Stars | Won by the end of year 4, 53 kg of sound truffle in one winter, won with no more than 3 blocks cared for |
 | Great storm | None. The beetle year is this place's disaster |
 | Sold here | Everything that is sold elsewhere. Pipes bring a little money, and cost about a point of wins |
 
@@ -939,7 +940,7 @@ The look of the place is in [looks.md](looks.md#6-quercy-france). Sizes are pixe
 2. **As winter opens you put out four traps.** Each guards its own block and those that share an edge with it. Six would be enough for all twenty blocks. Four are not.
 3. **A week goes by, and each trap shows its count:** none, few or many.
 4. **You hunt one block,** as everywhere. What the beetles left is sound, and the game says how much they spoiled.
-5. **Then you may move one trap,** to any block. Another week goes by. And so on, about five mornings a winter. After the last one there is one more move and one more week, for the sake of next year. In the eighth winter there is not, as no year follows. It was played with that week, and has to be played again without it.
+5. **Then you may move one trap,** to any block. Another week goes by. And so on, about five mornings a winter. After the last one there is one more move and one more week, for the sake of next year. In the eighth winter there is not, as no year follows.
 6. **A trap that stands on the nest for a week clears it.** The game says so.
 7. **A nest that is left alone** has a second one beside it next winter. A few new ones come somewhere every year, whatever was done.
 
@@ -948,12 +949,19 @@ The look of the place is in [looks.md](looks.md#6-quercy-france). Sizes are pixe
 | Count | It means | How true |
 |---|---|---|
 | **None** | No nest within two blocks | Always, in 1,000 runs |
-| **Few** | No nest here or beside it, but one two blocks away | The first half in 99 of 100, the second in 88 |
+| **Few** | No nest here or beside it, but one two blocks away | The first half in 99 of 100, both in 87 |
 | **Many** | A nest here or right beside it | In 86 of 100. Else there are several, two blocks away |
 
 So two traps that show many, two blocks apart, point at the block between them. A trap that shows none has cleared up to twelve blocks at a stroke. And each move is a choice between two good things: stand guard where the flies promise most truffle, or go and look for the nest.
 
 **No sum to do, no timer.** Nothing happens until the player says "on to the next morning".
+
+**To the letter, for whoever builds it:**
+
+- A week goes by after every hunt while another is possible, and a hunt with hired people or the rake counts as one. The last move and its week come when the winter is ended.
+- The spoiled share is what was spoiled, divided by sound and spoiled together. Only the ripe black truffle that was dug that winter counts, before the kitchen or a gift takes any. What stays in the ground does not.
+- A winter is judged once its harvest is sold or the winter is over, and not before. Until then a later hunt can still spoil it, so no win may come in the middle of a winter.
+- A player may go on with a trap that is not put out.
 
 ### It is not the cabbage island again
 
@@ -1021,7 +1029,7 @@ There is truffle from the first winter on, about 34 kg a year for the careful pl
 
 ### Who should win
 
-Played in a throw-away copy of the rules: 1,000 orchards each over five sets of seeds, so 5,000 for each player. The events that the game has today were in it.
+Played in a throw-away copy of the rules: 1,000 orchards each over five sets of seeds, so 5,000 for each player. The events that the game has today were in it. Played again in January 2027 on the rules as they were then, without the last move and week of the eighth winter: every figure of this table came out the same, and so did those with wishes and animals below. Nothing is dug after that week, so it could not change a win.
 
 | Player | Wins | Clean winters | Spoiled | Money at the end |
 |---|---|---|---|---|
@@ -1060,6 +1068,19 @@ Over the five sets the careful player wins between 90.2 and 91.8, and the learne
 | Wishes, hives, sheep and pictures | **68.3%** | 92.6% |
 
 **The limit here is 7 points for all extras together,** as at Gisborne, North Canterbury, Manjimup and Quercy, and 3 for the careful player. Wishes bring the learner 6, and with them the learner stays between 60 and 75.
+
+**The stars,** over the same 5,000 orchards, in every 100 runs:
+
+| Player | Won by the end of year 4 | 53 kg of sound truffle in one winter | Won with no more than 3 blocks cared for |
+|---|---|---|---|
+| Careful | 31 | 31 | 0, as this player tends and gives spores everywhere |
+| Careful, and does neither | 24 | 23 | 90 |
+| Learner | 2 | 25 | 0, as this player gives spores everywhere |
+| Learner, and does not | 3 | 35 | 65 |
+| Learner who reads the counts | 9 | 31 | 0, for the same reason |
+
+- **The first is for reading.** Nobody won before year 3. With year 5 it would be 64 and 19, which is no star any more for the careful player.
+- **The third is easy, as at Quercy.** Whoever leaves the ground alone has it nearly as often as the win. For the careful player that costs about $6,000, and the other two stars come less often. A lower number would not make it harder: 70 win without one block cared for, and most of the others with one or two.
 
 **Other things that were played,** four sets of seeds, against the careful player without slips:
 
@@ -1115,10 +1136,24 @@ The careful player should win 85 to 92 of 100, the learner 60 to 75, and the car
   | Four clean winters there already | No win lost, and money gained | No win lost, and money gained |
   | Not there yet | 2.2 points of wins lost | 1.6 points lost |
 
-  So the card has a right answer, and it is not always the same one. It has to say: "Three traps this winter, and not four."
+  So the card has a right answer, and it is not always the same one. It has to say that there is one trap fewer this winter.
+- **Lending one and ordering two in the same autumn** makes five traps. Played on 5,000 orchards each, in that one year, and in all other years as usual:
+
+  | | Careful, wins | That winter clean | Learner, wins | That winter clean |
+  |---|---|---|---|---|
+  | Year 3: neither | 90.2% | 55% | 61.9% | 42% |
+  | Lends one | 88.1% | 36% | 60.1% | 34% |
+  | Orders two | 91.8% | 68% | 64.0% | 52% |
+  | **Both** | **91.4%** | **64%** | **63.7%** | **47%** |
+  | Year 6: neither | 90.3% | 54% | 61.9% | 44% |
+  | Lends one | 87.5% | 32% | 60.5% | 36% |
+  | Orders two | 92.5% | 67% | 63.7% | 54% |
+  | **Both** | **91.9%** | **63%** | **63.4%** | **50%** |
+
+  Both together is the best bargain on this page: $3,000 comes in, $2,000 and a labour go out, and there is one trap more than usual. It wins 1 to 2 points more than doing neither, and leaves $1,100 to $2,100 more at the end. That stays. It happens once in a run, and somebody has to think of it.
 - **Beetle Bea** is in her element, on the side of the beetles and of the grower both. "They are not wicked. They have taste. Put it there, dear, and look again on Friday."
 - **Ferris** does not point at blocks, as once was planned. A tip that is wrong as often as not would spoil the counts, which are there to be trusted.
-- **Ms Okafor:** "Two traps that shout, and one block between them. What would you say?" It comes once, in the second winter, to somebody who has not moved a trap yet.
+- **Ms Okafor:** "Two traps say 'many', and there is one block between them. Where would you look?" It comes once, in the second winter or later, to somebody who has not moved a trap yet, and only when it is so on the board.
 - **No joke is made about beetles that are caught,** and none is seen, dead or alive, in picture or word. The trap and its count are all there is.
 - **Nobody steals anything here.** The sheet's cautions hold.
 
@@ -1226,7 +1261,7 @@ const BEETLE_YEAR = {
 
 - **As winter opens:** each nest that is left puts one on a free block beside it, while there are fewer than `most`. Then, if there are still fewer, `fresh` new ones come on any free blocks. A beetle year adds its three after that. There are never more than ten. Last winter's nests stay where they are.
 - **A week:** on each block add up what the nests do there, times `guard` if a trap stands there or beside it, 0.9 at most. That share of what is still sound is spoiled. The counts are taken by the same sums without `guard`. Then every nest with a trap on it is gone.
-- **The order:** traps, a week, counts, a hunt, a move, a week, counts, a hunt, and so on. After the last hunt, one more move and one more week. That is how it was played: five hunts in most winters, between three and seven.
+- **The order:** traps, a week, counts, a hunt, a move, a week, counts, a hunt, and so on. After the last hunt, one more move and one more week, but not in the eighth winter. That is how it was played: five hunts in most winters, between three and seven.
 - **A block's truffle is weighed whole first,** and then the spoiled share is taken off. Spoiled truffle cannot be sold.
 - **A move changes no dice.** They are made from the seed and the year (`mixSeed(mixSeed(seed, 12_001 + year), n)`, the first number thrown away), with *n* = 1 for the forecast, 2 for the nests, 3 for whether it comes true, and 10 + the week for the counts.
 

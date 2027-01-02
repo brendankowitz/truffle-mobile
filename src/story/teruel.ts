@@ -93,7 +93,7 @@ export const TALE = 'It was a beetle year. Three more nests came with the winter
 /** What the regulars say here, each at most once a run. */
 export const REGULARS: readonly { readonly who: Here; readonly when: string; readonly said: string }[] = [
   { who: 'bea', when: 'The first counts', said: '“They are not wicked. They have taste. Put it there, dear, and look again in a week.”' },
-  { who: 'okafor', when: 'The second winter, and no trap moved yet', said: '“Two traps say ‘many’, and there is one block between them. Where would you look?”' },
+  { who: 'okafor', when: 'From the second winter on, no trap moved yet, and it is so on the board', said: '“Two traps say ‘many’, and there is one block between them. Where would you look?”' },
   { who: 'ferris', when: 'The first nest cleared', said: '“I smelled it from the road. I did not want to say.”' },
   { who: 'okafor', when: 'The first winter that was not clean', said: '“Spoiled is a word I know from accounts. What did the traps say?”' },
 ];
@@ -123,7 +123,7 @@ export const CAUSES = {
   eaten: { was: 'The truffle grew here, and beetles spoiled {share}% of it.', could: 'A trap on this block or beside it keeps most of it sound. Once the nest is cleared, it spoils nothing more.' },
   young: { was: 'The trees you planted were still too young to bear.', could: 'The only cure was planting sooner. Nobody has to lime here, so a block could be planted as soon as it was cleared.' },
 } as const;
-/** What each star is for here. Nobody has played for them yet. */
+/** What each star is for here. The numbers are in the plan. */
 export const STARS = { early: 'Won by the end of year {year}', full: '{kg} kg of sound truffle in one winter', small: 'Won with no more than {blocks} limed, weeded, given spores or cleared by then' } as const;
 
 type Told = Omit<EventWords, 'who'> & { readonly who: Person | 'sterling'; readonly label: 'true' | 'inspired' };
