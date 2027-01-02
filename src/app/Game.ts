@@ -28,7 +28,7 @@ import { asksOf, type Ask } from '@game/farm';
 import { AWAY, wasThere, type Island, type Stop } from '@game/island';
 import { marksOf, paysFor, PUFFIN, type Shot } from '@game/photo';
 import { PERCH, type Lair, type Perch } from '@render/layout';
-import { canMove, fetchMoving, movingOf } from './moving';
+import { canMove, fetchMoving, movingOf, wantMoving } from './moving';
 import { anyPainted, fetchWild, isPainted } from './wild';
 import { fetchPiece } from './island/piece';
 import { Camera, type Taken } from './camera';
@@ -535,7 +535,7 @@ export class Game {
     // Only one strip is kept at hand, and on an evening away that is another's. It is fetched again after that.
     if (state === null || here === null || this.calm || this.evening !== null) return;
     if (here.seed !== this.#moved) { this.#moved = here.seed; this.#asked = false; for (const kind of [here.kind, ...PLACES[state.place].wild]) if (canMove(kind)) offline.keepPlace(`moving-${kind}`); }
-    if (this.#asked || movingOf(here.kind) !== null) return;
+    if (wantMoving(here.kind) !== null || this.#asked) return;
     this.#asked = true;
     void fetchMoving(here.kind).then((done) => { if (this.#moved !== here.seed) return; this.#asked = !done; if (done) this.#changed(); });
   }

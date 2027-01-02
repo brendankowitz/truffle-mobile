@@ -104,15 +104,17 @@ export const canMove = (kind: Sitter): boolean => numbersOf(named(kind, 'strip')
 async function pictureAt(url: string): Promise<HTMLImageElement> { const image = new Image(); image.src = url; await image.decode(); return image; }
 async function numbersAt(url: string): Promise<Strip> { const answer = await fetch(url); if (!answer.ok) throw new Error(url); return await answer.json() as Strip; }
 /** Only the last one is kept, as its strip is large once it is unpacked. */
-let ready: Moving | null = null;
+let ready: Moving | null = null, wanted: Sitter | null = null;
 export const movingOf = (kind: Sitter): Moving | null => (ready?.kind === kind ? ready : null);
-/** Has a kind at hand as it moves, and says whether it does. Where anything of it cannot be had, it is seen as it always was. */
+/** The same, and from now on no other that is still on its way takes its place. */
+export function wantMoving(kind: Sitter): Moving | null { wanted = kind; return movingOf(kind); }
+/** Has a kind at hand as it moves, unless another is wanted by the time that it comes, and says whether its files can be had. Where they cannot, it is seen as it always was. */
 export async function fetchMoving(kind: Sitter, picture: (url: string) => Promise<CanvasImageSource> = pictureAt, numbersFrom = numbersAt): Promise<boolean> {
-  if (movingOf(kind) !== null) return true;
+  if (wantMoving(kind) !== null) return true;
   if (!canMove(kind)) return false;
   try {
     const [cells, ground, numbers] = await Promise.all([picture(urlOf(named(kind, 'strip'))), picture(urlOf(named(kind, 'ground'))), numbersFrom(numbersOf(named(kind, 'strip')))]);
-    ready = { kind, numbers, cells, ground, room: roomOf(numbers) };
+    if (wanted === kind) ready = { kind, numbers, cells, ground, room: roomOf(numbers) };
     return true;
   } catch { return false; }
 }
