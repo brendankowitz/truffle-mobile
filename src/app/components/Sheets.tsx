@@ -41,6 +41,7 @@ import { isWon, StarList } from './Stars';
 import { Picture, Says, Sheet } from './Parts';
 import { Photo } from './Photo';
 import { KnewOfNests } from './KnewOfNests';
+import { TrapBoard } from './Traps';
 import { AfterMarkets, GaleEvening, hasBlown, KnewOfRoped, LastDay, RopeFell, RopeUp, soldInAll } from './Roped';
 import { Naming } from './Naming';
 import { useSure } from './useSure';
@@ -54,6 +55,7 @@ export function Sheets({ game, state }: Props): ReactElement | null {
   switch (state.phase) {
     case 'box': return <BoxCard game={game} state={state} />;
     case 'rope': return <RopeUp game={game} state={state} />;
+    case 'traps': return <TrapBoard game={game} state={state} />;
     case 'event': return <Event game={game} state={state} />;
     case 'work': return game.visit !== null ? <Photo game={game} state={state} /> : game.beside !== null ? <Farmyard game={game} state={state} /> : game.selling ? <Market game={game} state={state} /> : null;
     case 'evening': return <Evening game={game} state={state} />;

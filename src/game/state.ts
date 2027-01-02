@@ -167,6 +167,8 @@ export interface Beetles {
   counts: Counted[];
   /** Whether one of the traps stands in a window this winter. */
   lent: boolean;
+  /** Whether the one hint at a block between two traps was given. */
+  hinted: boolean;
   /** One for each winter so far. */
   readonly boards: Board[];
 }
@@ -335,7 +337,7 @@ const rope = shape<Rope>({
 });
 const aBlock = upTo(BLOCKS - 1), each = (check: Check): Check => (value) => list(check)(value) && (value as unknown[]).length === BLOCKS, share: Check = (value) => least(value) && Number(value) <= 1;
 const beetles = shape<Beetles>({
-  traps: list(aBlock), spare: count, moved: orNull(shape<NonNullable<Beetles['moved']>>({ from: orNull(aBlock), to: aBlock })), week: count, last: flag, lent: flag,
+  traps: list(aBlock), spare: count, moved: orNull(shape<NonNullable<Beetles['moved']>>({ from: orNull(aBlock), to: aBlock })), week: count, last: flag, lent: flag, hinted: flag,
   counts: list(shape<Counted>({ block: aBlock, tally: one(...TALLIES), week: count, cleared: flag })),
   boards: list(shape<Board>({ year: count, traps: count, sound: least, spoiled: least, nests: list(shape<Board['nests'][number]>({ block: aBlock, from: orNull(aBlock), cleared: flag })), stood: each(count), harm: each(share) })),
 });

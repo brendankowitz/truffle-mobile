@@ -272,8 +272,9 @@ const hasMorning = (state: GameState): boolean => state.labour >= HUNT_LABOUR &&
 function afterMorning(state: GameState): void { askBox(state); askRope(state); askTraps(state); }
 /** Where traps stand, a week goes by before each morning. It is asked for as winter opens, and then after every morning that another can follow. */
 function askTraps(state: GameState): void { if (state.beetles !== null && state.phase === 'work' && hasFruit(state) && !state.sold && state.beetles.week <= huntsOf(state).length && (state.beetles.week === 0 || hasMorning(state))) state.phase = 'traps'; }
-/** After the last week of a winter nobody goes out any more, and the season ends. */
-function week(state: GameState): void { const { beetles } = state; if (beetles === null) return; const last = beetles.week > 0 && (state.sold || !hasMorning(state) || beetles.week > huntsOf(state).length); weekGoesBy(state); state.phase = 'work'; if (last) { beetles.last = true; endSeason(state); } }
+/** Whether the week that is to go by is the last one of this winter. Nobody goes out any more after it, and the season ends. */
+export const isLastWeek = (state: GameState): boolean => state.beetles !== null && state.beetles.week > 0 && (state.sold || !hasMorning(state) || state.beetles.week > huntsOf(state).length);
+function week(state: GameState): void { const { beetles } = state; if (beetles === null) return; const last = isLastWeek(state); weekGoesBy(state); state.phase = 'work'; if (last) { beetles.last = true; endSeason(state); } }
 /** A market day comes after every second morning, and after the last. */
 function askRope(state: GameState): void {
   if (state.rope === null || state.phase !== 'work') return;
