@@ -48,6 +48,15 @@ it('gives the same odds and costs everywhere', () => {
   expect(MORE.does).toBe('1 labour and $2,000. Six traps this winter, and not four'); expect(MORE.lent).toBe('1 labour and $2,000. Five traps this winter, and not three'); expect(MORE.more).toContain('cost more than they bring in');
   for (const text of [WORDS.FORECAST.what, WORDS.SURGE.told, WORDS.TALE]) expect(text).toMatch(/three more nests/i);
 });
+it('gives the first winter a name, as no year has a number yet', () => { expect(KNEW.first).toBe('The first winter'); expect(KNEW.first).not.toMatch(/year|\{/); });
+it('says of a nest in the key what became of it, and nothing of dying', () => {
+  expect(KNEW.legend.cleared).toBe('A nest that was cleared'); expect(KNEW.legend.cleared).not.toBe(KNEW.legend.nest);
+});
+it('lets Ms Okafor advise against an early second buy, and not forbid it', () => {
+  const { who, said, more } = WORDS.SECOND; expect(CAST).toContain(who); expect(said).toMatch(/^“.*”$/); expect(more).toMatch(/^You can buy it all the same\./); expect(more).toContain('{money}');
+  // One or two short lines on a small phone with large text.
+  expect(said.length).toBeLessThanOrEqual(90); expect(more.length).toBeLessThanOrEqual(140);
+});
 it('keeps buttons short enough for a phone, and says below them what they do', () => {
   for (const { choices } of Object.values(EVENTS)) for (const { label, does } of choices) { expect(label.length).toBeLessThanOrEqual(24); expect(does.length).toBeLessThanOrEqual(100); expect(does).not.toMatch(/\.$/); }
   for (const label of [MORE.label, WORDS.SURGE.button]) expect(label.length).toBeLessThanOrEqual(24); for (const label of Object.values(TRAPS.go)) expect(label.length).toBeLessThanOrEqual(36);
