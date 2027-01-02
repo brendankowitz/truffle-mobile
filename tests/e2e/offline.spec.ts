@@ -345,7 +345,7 @@ test('all the wild animals but those of Manjimup are fetched with the first that
 test('an animal that moves is fetched when one comes by, and then moves without a net', async ({ page, site, context }) => {
   const moving = (): readonly string[] => site.asked.filter((name) => name.includes('moving-')), count = PLACES.gisborne.wild.reduce((sum, kind) => sum + listed(`moving-${kind}`), 0); expect(listed('moving-fantail')).toBe(3);
   await page.goto(site.url); await title(page); await kept(page); expect(moving()).toEqual([]);
-  await visited(page, 'weka', false); await page.reload(); await title(page); await tap(page, 'continue'); await expect.poll(() => pictures(page), { timeout: 60_000 }).toBe(listed('wild') + count); expect(moving().filter((name) => name.includes('kangaroo'))).toEqual([]);
+  await visited(page, 'pukeko', false); await page.reload(); await title(page); await tap(page, 'continue'); await expect.poll(() => pictures(page), { timeout: 60_000 }).toBe(listed('wild') + count); expect(moving().filter((name) => name.includes('kangaroo'))).toEqual([]);
   await page.close(); site.down = true;
   const again = await context.newPage(); await visited(again, 'fantail', false); await again.goto(site.url); await title(again); await tap(again, 'continue'); await expect(again.getByTestId('visitor').locator('canvas')).toHaveAttribute('data-frame', /^face/);
   await tap(again, 'visitor'); await tap(again, 'aim'); const frame = again.locator('.view canvas'), first = await frame.getAttribute('data-frame'); expect(first).toMatch(/^face/); await expect.poll(() => frame.getAttribute('data-frame')).toMatch(/^away/);
