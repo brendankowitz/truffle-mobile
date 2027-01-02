@@ -3,7 +3,7 @@ import { ACROSS, BEETLE_YEAR, BEETLES, BLOCKS, lastSeasonOf, PLACES, seasonOf, y
 import { createRng, mixSeed, type Rng } from './rng';
 import { neighbours, type Beetles, type Board, type Danger, type GameState, type Tally } from './state';
 
-export const newBeetles = (place: PlaceId): Beetles | null => ((PLACES[place] as Place).beetles === null ? null : { traps: [], spare: 0, moved: null, week: 0, last: false, counts: [], lent: false, hinted: false, boards: [] });
+export const newBeetles = (place: PlaceId): Beetles | null => ((PLACES[place] as Place).beetles === null ? null : { traps: [], spare: 0, moved: null, week: 0, last: false, counts: [], lent: false, hinted: false, dug: null, boards: [] });
 /** There are never more nests than that, whatever comes together. */
 export const MOST = BEETLES.most + BEETLE_YEAR.nests;
 /** How many blocks lie between two of them, along the edges. */
@@ -15,6 +15,8 @@ const boardOf = ({ beetles }: Pick<GameState, 'beetles'>): Board | undefined => 
 const nestsOn = (board: Board): readonly number[] => board.nests.filter(({ cleared }) => !cleared).map(({ block }) => block);
 
 /** The traps that there are this winter: two more if they were ordered, and one fewer if it was lent. */
+/** How many nests were cleared in all the winters so far, which the player was told of each time. */
+export const clearedOf = ({ boards }: Beetles): number => boards.reduce((all, { nests }) => all + nests.filter(({ cleared }) => cleared).length, 0);
 export const trapsOf = ({ beetles, danger }: { readonly beetles: Beetles | null; readonly danger: Danger | null }, more: number): number => (beetles === null ? 0 : BEETLES.traps + (danger?.ready === true ? more : 0) - (beetles.lent ? 1 : 0));
 /** As winter opens. What was left alone last winter stays, and has another beside it. Then a few new ones come anywhere, and a beetle year has `surge` more. The traps lie where they stood last. */
 export function beetlesOpen(state: GameState, surge: number, more: number): void {
@@ -33,7 +35,7 @@ export function beetlesOpen(state: GameState, surge: number, more: number): void
   const traps = trapsOf(state, more);
   beetles.boards.push({ year: yearOf(state.season), traps, sound: 0, spoiled: 0, nests, stood: Array<number>(BLOCKS).fill(0), harm: Array<number>(BLOCKS).fill(0) });
   beetles.traps = beetles.traps.slice(0, traps); beetles.spare = traps - beetles.traps.length;
-  Object.assign(beetles, { moved: null, week: 0, last: false, counts: [] });
+  Object.assign(beetles, { moved: null, week: 0, last: false, counts: [], dug: null });
 }
 /** As winter ends, the one that was lent comes back. */
 export function beetlesEnd({ beetles }: GameState): void { if (beetles !== null) { beetles.lent = false; beetles.moved = null; } }
@@ -56,19 +58,23 @@ export function weekGoesBy(state: GameState): void {
   for (const nest of board.nests) if (beetles.traps.includes(nest.block)) nest.cleared = true;
   beetles.week += 1; beetles.moved = null;
 }
-/** The block that lies in a straight line between two traps that have just shown many. It is pointed out once, from the second winter on, and only to somebody who has never moved a trap after a hunt. */
+/** The block that lies in a straight line between two traps that have just shown many. */
+export function amid({ counts, traps, week: now }: Beetles): number | null {
+  const many = counts.filter(({ tally, week }) => tally === 'many' && week === now - 1).map(({ block }) => block);
+  for (const one of many) for (const other of many) { const step = other - one, mid = one + step / 2; if (((step === 2 && one % ACROSS < ACROSS - 2) || step === 2 * ACROSS) && !traps.includes(mid)) return mid; }
+  return null;
+}
+/** It is pointed out once, from the second winter on, and only to somebody who has never moved a trap after a hunt. */
 export function between({ beetles }: Pick<GameState, 'beetles'>): number | null {
   if (beetles === null || beetles.hinted || beetles.moved !== null || beetles.boards.length < 2 || beetles.boards.some(({ stood, traps }) => stood.filter((weeks) => weeks > 0).length > traps)) return null;
-  const many = beetles.counts.filter(({ tally, week }) => tally === 'many' && week === beetles.week - 1).map(({ block }) => block);
-  for (const one of many) for (const other of many) { const step = other - one, mid = one + step / 2; if (((step === 2 && one % ACROSS < ACROSS - 2) || step === 2 * ACROSS) && !beetles.traps.includes(mid)) return mid; }
-  return null;
+  return amid(beetles);
 }
 /** The share of a block's truffle that is spoiled by now. */
 export const spoiledOn = (state: GameState, block: number): number => boardOf(state)?.harm[block] ?? 0;
 /** Writes down what a morning dug. */
-export function dug(state: GameState, sound: number, spoiled: number): void {
-  const board = boardOf(state);
-  if (board !== undefined) { board.sound = Math.round((board.sound + sound) * 100) / 100; board.spoiled = Math.round((board.spoiled + spoiled) * 100) / 100; }
+export function dug(state: GameState, block: number, sound: number, spoiled: number): void {
+  const { beetles } = state, board = boardOf(state);
+  if (beetles !== null && board !== undefined) { beetles.dug = { block, sound, spoiled, guarded: isGuarded(beetles, block) }; board.sound = Math.round((board.sound + sound) * 100) / 100; board.spoiled = Math.round((board.spoiled + spoiled) * 100) / 100; }
 }
 
 /** Puts a trap somewhere else, or one that lies beside the board on a block: `null` is beside it. Before the first week any of them go anywhere, and after that one a week does, which can be put back or elsewhere until the week goes by. */

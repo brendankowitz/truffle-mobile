@@ -252,7 +252,7 @@ function hunted(state: GameState, result: HuntResult | null): void {
   // What beetles spoiled is the block's too, as the ground gave it.
   block.given += kg;
   const found = weigh(kg * (raked ? 0.45 : 0.95 * home)), soft = weigh(found * softShare(state)), bad = state.beetles === null ? 0 : spoiledOn(state, block.id), spoiled = weigh(found * bad), ripe = weigh(found - soft - spoiled), over = weigh(kg * (1 - bad) * (raked ? 0.1 : 0.05 * home));
-  dug(state, ripe, spoiled);
+  dug(state, block.id, ripe, spoiled);
   block.last = { at: state.season, kg: weigh(ripe + over), way: crop.way };
   const quality = raked ? 0.85 : result === null ? 0.95 : 0.4 + 0.6 * Math.min(result.quality, GRADES.extra);
   // The black truffle of a basket brings what that of each morning would by itself. No other truffle is paid by its grade.
