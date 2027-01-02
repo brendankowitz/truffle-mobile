@@ -359,7 +359,7 @@ export class Game {
     const run = openRun(this.profile);
     if (run === null) return;
     // A morning that was cut short is walked again.
-    this.state = run; this.tab = (run.phase === 'work' || run.phase === 'hunt' || run.phase === 'event' || run.phase === 'box' || run.phase === 'rope') && seasonOf(run.season) === 'winter' ? 'kennel' : 'ground'; this.dayOver = isJustOver(run) && dayName(run) !== this.#dayRead; this.sound('pluck'); this.#go('play');
+    this.state = run; this.tab = (run.phase === 'work' || run.phase === 'traps' || run.phase === 'hunt' || run.phase === 'event' || run.phase === 'box' || run.phase === 'rope') && seasonOf(run.season) === 'winter' ? 'kennel' : 'ground'; this.dayOver = isJustOver(run) && dayName(run) !== this.#dayRead; this.sound('pluck'); this.#go('play');
     if (run.phase === 'hunt') void this.#openHunt(false);
   }
   /** What has not been read of the updates. A test game is told of none unasked, nor is anybody over a save from a newer version, of which nothing is known here. */

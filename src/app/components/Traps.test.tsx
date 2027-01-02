@@ -8,8 +8,10 @@ import type { Beetles, GameState } from '@game/state';
 import { apply } from '@game/step';
 import * as WORDS from '../../story/teruel';
 import { stubMedia } from '../drive.testkit';
+import { newProfile, withRun } from '@progress/profile';
 import { Game } from '../Game';
 import { treeName, treeWords } from '../words';
+import { Kennel } from './Kennel';
 import { TrapBoard } from './Traps';
 
 vi.mock('../../story/apart', async () => ({ TRAPPED: await import('../../story/teruel') }));
@@ -82,3 +84,15 @@ it('calls the oaks there what they are, those that stand and those that are plan
   const state = opened(), home = newGame(3), block = state.blocks[0]; if (block === undefined) throw new Error('no block');
   expect([treeName(state, block), treeWords(state, 'oak').name, treeWords(state, 'hazel').name, treeWords(home, 'oak').name]).toEqual(['Holm oak', 'Holm oak', 'Hazel', 'English oak']);
 });
+it('says what the flags mean before the first hunt of a run, and not once there has been one, nor where nothing stands', () => {
+  const said = (traps: readonly number[], hunt: boolean): boolean => {
+    const state = opened(), game = new Game({ read: () => null, write: () => true }); game.state = state; game.way = 'hire'; for (const to of traps) apply(state, { type: 'trap', from: null, to }); apply(state, { type: 'week' });
+    if (hunt) { apply(state, { type: 'harvest', way: 'hire', block: 0 }); if (state.phase === 'hunt') apply(state, { type: 'hunted', result: null }); apply(state, { type: 'week' }); }
+    render(<Kennel game={game} state={state} still />); const is = screen.queryByTestId('flags')?.textContent === TRAPS.flags; cleanup(); return is;
+  };
+  expect([said([5, 7], false), said([5, 7], true), said([], false)]).toEqual([true, false, false]);
+});
+it('has the hunts under it when a game is opened again at the traps, as when the winter comes', () => {
+  const state = opened(), game = new Game({ read: () => null, write: () => true }); Object.assign(game, { profile: withRun({ ...newProfile(), place: 'teruel' }, state), card: 'teruel', ground: 'teruel' }); game.goOn(); expect([game.state?.phase, game.tab]).toEqual(['traps', 'kennel']);
+});
+it('sizes the pictures of the traps alone, and not the marks of them on the boards at the end', () => { expect(readFileSync('src/app/components/traps.css', 'utf8')).not.toMatch(/^\.trap\b/m); });

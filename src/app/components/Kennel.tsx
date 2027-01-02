@@ -7,6 +7,7 @@ import { canHunt, HUNT_LABOUR } from '@game/step';
 import { gastonsBlock, huntsOf } from '@game/stories';
 import { nameOf } from '@render/layout';
 import * as ROPED from '../../story/quercy';
+import { TRAPPED } from '../../story/apart';
 import { FLOWN } from '../../story/flown';
 import * as SOUTH from '../../story/manjimup';
 import { HIRED } from '../../story/companions';
@@ -63,6 +64,8 @@ function Harvest({ game, state, still }: { readonly game: Game; readonly state: 
   if (way !== null) return (
     <div className="holding">
       <div className="top">{way === 'rake' ? <Picture name="icon-basket" /> : way === 'mudge' && dog === null ? <Picture name="icon-dog" /> : <span className="animal"><Animal who={way === 'mudge' && dog !== null ? dog.name : 'biscotti'} still={still} picked /></span>}<div><b>{chosen === null ? 'Pick a block' : open ? `Block ${nameOf(chosen)}` : eaten ? 'Gaston was here first' : done ? 'Searched this winter already' : 'Nothing is planted there'}</b><small>{done ? 'Done for this winter.' : `${way === 'rake' ? 'You rake' : `${way === 'hire' || dog === null ? HIRED : dog.called} goes`}. ${state.labour} labour left`}</small></div><button type="button" className="link" onClick={() => { game.look(null); }}>{again ? 'Change or stop' : 'Back'}</button></div>
+      {/* The flags are on the land by now, and nobody has said yet what they mean. */}
+      {TRAPPED !== null && !again && state.beetles?.boards.length === 1 && state.beetles.counts.length > 0 && <p className="aside flags" data-testid="flags">{TRAPPED.TRAPS.flags}</p>}
       {/* One line of advice before the first hunt of a winter, and after it what has come home. */}
       {found || <p className="aside">{state.firstTruffle === null ? 'Start where flies dance: nearly always a rich year, never a poor one. No flies? Try a bare ring.' : 'No flies does not mean no truffle. About half of those blocks still have an ordinary year or better.'}</p>}
       {/* What he heard goes first, as he names a block in every winter with fruit. */}
