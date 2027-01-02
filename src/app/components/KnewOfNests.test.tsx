@@ -22,7 +22,7 @@ const TWO = [winter(0, { nests: [{ block: 0, from: null, cleared: false }, { blo
 describe('the nests at the end', () => {
   it('have a small board for each winter, with a line from a nest that was left alone to the one that came of it', () => {
     const page = show(ended(TWO)), [first, second] = [...page.querySelectorAll('.boards svg')]; if (first === undefined || second === undefined) throw new Error('no boards');
-    const marks = (of: Element): number[] => ['.ground', '.nest', '.nest.gone', '.trap', '.spoiled', 'line'].map((mark) => of.querySelectorAll(mark).length);
+    const marks = (of: Element): number[] => ['.ground', '.nest', '.nest.cleared', '.trap', '.spoiled', 'line'].map((mark) => of.querySelectorAll(mark).length);
     expect(marks(first)).toEqual([BLOCKS, 2, 1, 4, 1, 0]); expect(marks(second)).toEqual([BLOCKS, 2, 0, 4, 0, 1]);
     const line = second.querySelector('line'); expect(['x1', 'y1', 'x2', 'y2'].map((name) => line?.getAttribute(name))).toEqual(['5', '5', '15', '5']);
   });

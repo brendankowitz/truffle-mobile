@@ -17,7 +17,7 @@ const middle = (block: number): { readonly x: number; readonly y: number } => ({
 const told = (words: { readonly none?: string; readonly one: string; readonly more: string }, count: number, more: Readonly<Record<string, string>> = {}): string => filled(count === 0 ? words.none ?? '' : count === 1 ? words.one : words.more, { ...more, count });
 
 /** The marks differ in their shape too, for whoever does not tell the colours apart. */
-const Nest = ({ x, y, cleared }: { readonly x: number; readonly y: number; readonly cleared: boolean }): ReactElement => <circle cx={x} cy={y} r={2.4} className={cleared ? 'nest gone' : 'nest'} />;
+const Nest = ({ x, y, cleared }: { readonly x: number; readonly y: number; readonly cleared: boolean }): ReactElement => <circle cx={x} cy={y} r={2.4} className={cleared ? 'nest cleared' : 'nest'} />;
 const Trap = ({ x, y }: { readonly x: number; readonly y: number }): ReactElement => <rect x={x - 3.9} y={y - 3.9} width={7.8} height={7.8} rx={1.6} className="trap" />;
 const Spoiled = ({ x, y }: { readonly x: number; readonly y: number }): ReactElement => <rect x={x - CELL / 2} y={y - CELL / 2} width={CELL} height={CELL} className="spoiled" />;
 
@@ -49,13 +49,16 @@ function Surge({ words: { KNEW: { surge }, WARMTH }, outlook, ready }: { readonl
   const warmth = WARMTHS[outlook] ?? 'cold';
   return <p data-testid="knew-surge">{[filled(surge.was, { outlook: WARMTH[warmth].name, odds: WARMTH[warmth].odds }), ready ? surge.more : surge.none, ...warmth === 'cold' ? [surge.luck] : ready ? [] : [surge.could]].join(' ')}</p>;
 }
-/** What it came to, and where it says so, what could have been done. */
+/** What came, how the goal was met or missed, and what could have been done: a paragraph each. */
 function linesOf({ all, cleared, spread, dirty, little, still, bare }: Nests, clean: number, asked: number, words: Words['KNEW']): readonly string[] {
-  return [
-    told(words.all, all), told(words.cleared, cleared), told(words.spread, spread), told(words.dirty, dirty), told(words.little, little),
+  return [[
+    told(words.all, all), told(words.cleared, cleared), told(words.spread, spread),
+  ], [
+    told(words.dirty, dirty), told(words.little, little),
     clean < asked ? told(words.short, asked - clean) : dirty + little > 0 ? words.met : '',
+  ], [
     bare ? words.bare : still ? words.still : '', clean < asked && !bare ? words.could : '',
-  ].filter((line) => line !== '');
+  ]].map((lines) => lines.filter((line) => line !== '').join(' ')).filter((line) => line !== '');
 }
 export function KnewOfNests({ state, clean, asked }: { readonly state: GameState; /** How many winters were clean, and how many it takes. */ readonly clean: number; readonly asked: number }): ReactElement | null {
   const nests = nestsOf(state); if (nests === null || TRAPPED === null) return null;
@@ -65,7 +68,7 @@ export function KnewOfNests({ state, clean, asked }: { readonly state: GameState
       <h3>{words.title}</h3>
       <Key words={words} />
       <ul className="boards" data-testid="boards">{nests.winters.map((winter) => <Board key={winter.year} winter={winter} words={words} />)}</ul>
-      <p data-testid="knew-nests">{linesOf(nests, clean, asked, words).join(' ')}</p>
+      <div className="lines" data-testid="knew-nests">{linesOf(nests, clean, asked, words).map((line) => <p key={line}>{line}</p>)}</div>
       {struck !== null && <Surge words={TRAPPED} outlook={struck.outlook} ready={struck.ready} />}
     </>
   );
