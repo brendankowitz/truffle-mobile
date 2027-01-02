@@ -97,6 +97,8 @@ export const REGULARS: readonly { readonly who: Here; readonly when: string; rea
   { who: 'ferris', when: 'The first nest cleared', said: '“I smelled it from the road. I did not want to say.”' },
   { who: 'okafor', when: 'The first winter that was not clean', said: '“Spoiled is a word I know from accounts. What did the traps say?”' },
 ];
+/** Once a run, in the first year, before a second thing is bought for the farm that would leave less than $10,000. It holds nobody back. That early buyers are short was played with the rules. */
+export const SECOND = { who: 'okafor', said: '“It will be just as useful next year. I should like you to have some money left by then.”', more: 'You can buy it all the same. It would leave {money}, and most who buy this early here are short of money in the first winters.' } as const;
 /** What Dr Pip says to whoever taps, while it is so. None of it goes by a count from an earlier week, as that may be out of date. */
 export const HERE = {
   flies: 'Flies show where the truffle is. A trap on that block or beside it keeps most of it sound.', between: 'Where two traps say “many”, look at the block that lies between them.', cleared: 'A trap that says “none” has shown that there is no nest within two blocks. If it guards nothing you want to dig, it can go elsewhere.',
@@ -106,7 +108,8 @@ export const HERE = {
 
 /** “What the ground knew”: the nests, winter by winter. This is the one place where they are ever shown. */
 export const KNEW = {
-  title: 'The nests', winter: 'Winter of year {year}', legend: { nest: 'A nest', trap: 'A trap, where it stood longest', spoiled: 'Much was spoiled here', line: 'It came from the nest beside it' },
+  title: 'The nests', winter: 'Winter of year {year}', /** In place of it for the winter before year 1, which has no number. */ first: 'The first winter',
+  legend: { nest: 'A nest', /** Drawn hollow, with a broken rim. */ cleared: 'A nest that was cleared', trap: 'A trap, where it stood longest', spoiled: 'Much was spoiled here', line: 'It came from the nest beside it' },
   /** The same in words, for each winter. */
   aloud: { nests: { one: 'One nest, on {blocks}.', more: '{count} nests, on {blocks}.' }, cleared: { none: 'None was cleared.', one: 'One was cleared.', more: '{count} were cleared.' }, free: 'No nest at all.' },
   all: { one: 'One nest came in all these winters.', more: '{count} nests came in all these winters.' }, cleared: { none: 'You cleared none of them.', one: 'You cleared one of them.', more: 'You cleared {count} of them.' },
