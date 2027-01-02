@@ -1,4 +1,4 @@
-/** The words of the sixth orchard, in Teruel. Nothing in the published game asks for them yet. What stands in braces is filled in by whoever shows it, with money, kilograms, blocks and odds already written out. Where a number can be one, there is a line for one. The rules are in “Teruel, ready to build” in docs/plans/orchards.md. The odds said here were played there, and have to be measured again once the rules are built. */
+/** The words of the sixth orchard, in Teruel. What stands in braces is filled in by whoever shows it, with money, kilograms, blocks and odds already written out. Where a number can be one, there is a line for one. The rules are in “Teruel, ready to build” in docs/plans/orchards.md. The odds said here were played with the rules as they are, and stand in the technical notes. */
 import type { Page } from './almanac';
 import type { EventWords } from './events';
 import type { Note } from './news';
@@ -16,7 +16,7 @@ export const PLACE: PlaceWords = {
     fallow: { title: 'Fallow', who: 'pip', said: '“The beetles will be very pleased. Somebody should be.”', told: 'The bank sells the land. You keep the animals, the notebook and the good boots. At night the sky over the grove is full of stars.' },
   },
 };
-/** Beetle Bea, who is in the design and has not been met yet. She comes in with this place, and needs a face. */
+/** Beetle Bea, who is in the design. She comes in with this place. */
 export const BEA = { name: 'Beetle Bea', job: 'Retired entomologist' } as const;
 /** What the oaks are, those that stand there and those that are planted beside them. */
 export const OAK = 'Holm oak';
