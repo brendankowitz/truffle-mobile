@@ -45,8 +45,8 @@ it('lists the animals that live at one of the last two places alone with its pic
 it('lists the pictures of the box and the forest with Manjimup, and the faces of Sterling Vance there and with Quercy', () => {
   const namesOf = (files: object = {}): readonly string[] => Object.keys(files).flatMap((file) => /^assets\/((?:face-sterling|icon-(?:send|fill|mow|forest)).*)-[\w-]{8}\.webp$/.exec(file)?.[1] ?? []).sort();
   expect(namesOf(release.places?.['manjimup'])).toEqual(['face-sterling-blink', 'face-sterling-look', 'face-sterling-more', 'face-sterling-talk', 'icon-fill', 'icon-forest-dry', 'icon-forest-quiet', 'icon-forest-windy', 'icon-mow', 'icon-send']); expect(namesOf(release.files)).toEqual([]);
-  // The face goes by whoever speaks, and that is Sterling Vance in one event of Manjimup and one of Quercy. Whoever has been to Manjimup may still not have all of its pictures, so both lists name them.
-  expect(namesOf(release.places?.['quercy'])).toEqual(['face-sterling-blink', 'face-sterling-look', 'face-sterling-more', 'face-sterling-talk']);
+  // The face goes by whoever speaks, and that is Sterling Vance in one event of Manjimup and one of Quercy. Whoever has been to Manjimup may still not have all of its pictures, so both lists name him. Quercy's leaves out the strip of small movements, which would take it past its two megabytes: without it he still blinks and talks.
+  expect(namesOf(release.places?.['quercy'])).toEqual(['face-sterling-blink', 'face-sterling-look', 'face-sterling-talk']);
   // The panels of the box and the strip are in one file, which shows nothing at a place without them.
   const files = (readdirSync('src', { recursive: true }) as string[]).filter((name) => /\.tsx?$/.test(name) && !/\.test\./.test(name)); expect(files.length).toBeGreaterThan(60);
   expect(files.filter((name) => /icon-(?:send|fill|mow|forest)/.test(readFileSync(join('src', name), 'utf8'))).map((name) => name.replaceAll('\\', '/'))).toEqual(['app/components/Flown.tsx']);
