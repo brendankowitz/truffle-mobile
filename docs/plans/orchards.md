@@ -581,9 +581,11 @@ Or, for somebody who nodded: "The rope drops. It would have brought $980. Not we
 
 Measured with the rules as they are built: five sets of 1,000 orchards each, with the events of the place and nothing beside the orchard. A share of wins can be off by about 1 point. The learner hunts less well, neither tests nor tends, trains Mudge, props only at a gale warning, and goes by the street alone. Whatever below is marked *first copy* comes from a throw-away copy of the rules, played before they were built, and was not measured again. There the careful player won 90.4% and the learner 64.5%.
 
+The careful player and the learner were measured again when the card for cheap lime was no longer dealt there. Every other figure is from before that, when the careful player won 90.3%, and is to be compared with that.
+
 | Player | Wins | Baskets well sold | Cash less loan at the end |
 |---|---|---|---|
-| Careful: reads the street and the offer, props unless it is calm | 90.3% | 14.2 | $42,500 |
+| Careful: reads the street and the offer, props unless it is calm | 89.9% | 14.2 | $42,900 |
 | The same, with Mudge | 90.0% | 14.2 | $49,600 |
 | The same, reads only the street | 73.9% | 12.9 | $43,300 |
 | Nods to a low offer, waits after a high one, never looks at the street | 25.4% | 10.0 | $31,600 |
@@ -594,14 +596,14 @@ Measured with the rules as they are built: five sets of 1,000 orchards each, wit
 | Careful, props every autumn | 90.5% | 14.2 | $41,600 |
 | Careful, never props | 87.9% | 14.1 | $38,900 |
 | Careful, does not tend | 88.4% | 14.0 | $34,500 |
-| Learner | 64.0% | 12.4 | $25,200 |
+| Learner | 64.0% | 12.4 | $25,300 |
 | Learner who heeds the offer too from year 3 on | 75.4% | 13.1 | $24,800 |
 | Learner who tends | 69.7% | 12.7 | $32,200 |
 | Learner who never props | 60.5% | 12.2 | $22,500 |
 | Learner who tosses a coin, always nods, or always waits | 9.1% to 9.3% | 8.6 | $9,600 to $15,600 |
 | Does nothing | 0% | 0 | −$60,200 |
 
-Over the five sets the learner's wins lie between 62.9% and 65.3%.
+Over the five sets the learner's wins lie between 62.8% and 65.7%, and the careful player's between 88.8% and 91.5%.
 
 **The loan has to be paid, and not only covered.** The game asks for a loan of nothing, where the first copy counted cash in hand. So whoever has the twelve baskets pays all of it as soon as the money is there. Ms Okafor says at that moment that it is all that is missing. Players who keep $9,000 back, as at the other places, win less: the learner 60.3% and the careful player 89.1%.
 
@@ -852,8 +854,8 @@ const TIRES = { from: 16, year: [3, 2], most: 85 };
 
 **The tests that must hold,** at 1,000 orchards each, with the players of the table. They are in `tests/balance/quercy.test.ts`, and the ninth in `farm.test.ts`:
 
-1. Careful: between 85% and 93% wins. Measured 90.3 over five sets.
-2. Learner: between 60% and 75%. Measured 64.0 over five sets, with 62.9 as the lowest.
+1. Careful: between 85% and 93% wins. Measured 89.9 over five sets.
+2. Learner: between 60% and 75%. Measured 64.0 over five sets, with 62.8 as the lowest.
 3. Always nods, always waits and a coin: each at least 60 points behind careful. Measured 76 to 78.
 4. The learner who does one of the three: at least 45 points behind the learner. Measured 55.
 5. Nods to high offers: not better than a coin. Measured 6 points worse.
