@@ -15,7 +15,8 @@ import { VOICES } from './voices';
 import { EVENT_WORDS, LABEL_WORDS } from './events';
 import { nameOfSpeaker } from './speakers';
 import { EVENTS as SOUTH } from './manjimup';
-import { STORY_TALES, WAITING } from './stories';
+import * as ROPED from './quercy';
+import { STORY_TALES } from './stories';
 import { WISH_TALES } from './wishes';
 
 const worded = (words: object, name: string): void => { for (const [key, value] of Object.entries(words)) if (!(name === 'empty' && key === 'could')) expect(value, `${name}.${key}`).not.toBe(''); };
@@ -25,7 +26,7 @@ it('has a title, a line and what it does for every card', () => {
   expect(Object.keys(CARD_WORDS).sort()).toEqual(Object.keys(CARDS).sort());
 });
 it('has words for every event, each of its choices and everything that can come of them', () => {
-  for (const id of (Object.keys(LABELS) as EventId[]).filter((one) => !WAITING.some((waits) => waits === one))) {
+  for (const id of Object.keys(LABELS) as EventId[]) {
     const words = EVENT_WORDS[id], came = new Set<string>();
     expect(nameOfSpeaker(words.who)).toBeTruthy();
     expect(LABEL_WORDS[LABELS[id]]).toBeTruthy();
@@ -33,7 +34,7 @@ it('has words for every event, each of its choices and everything that can come 
     expect(words.told.length).toBeGreaterThan(0);
     for (const text of texts) expect(text.trim(), id).not.toBe('');
     for (const fence of [false, true]) for (let seed = 1; seed <= 60; seed += 1) {
-      const state = Object.assign(newGame(seed, undefined, id in SOUTH ? 'manjimup' : undefined), { fence, takings: 5_000 });
+      const state = Object.assign(newGame(seed, undefined, id in ROPED.EVENTS ? 'quercy' : id in SOUTH ? 'manjimup' : undefined), { fence, takings: 5_000 });
       begin(state, id);
       const choices = choicesOf(state, id);
       expect(words.choices).toHaveLength(choices.length);
@@ -91,7 +92,7 @@ it('tells of truffle left in the ground only when there was some', () => {
   }
   expect(bare).toBeGreaterThan(5);
 });
-// No branch breaks at a place that anybody can come to. Its words are held in `quercy.test.ts`.
+// The words for a branch that the gale breaks are held in `quercy.test.ts`.
 it('has a name for every sky in every season, and words for every ending and cause', () => {
   for (const season of SEASONS) for (const sky of ['fair', 'dry', 'wet', 'frost', 'storm', 'still'] as const) expect(SKY_WORDS[season][sky]).toBeTruthy();
   for (const [name, words] of [...Object.values(PLACE_WORDS).flatMap(({ endings }) => Object.entries(endings).flatMap(([name, { clear, ...words }]) => [[name, words] as const, ...(clear === undefined ? [] : [[name, clear] as const])])), ...Object.entries(CAUSES).filter(([name]) => name !== 'broken')]) worded(words, name);
