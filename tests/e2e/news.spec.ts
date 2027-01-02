@@ -36,6 +36,22 @@ test('the sheet that opens by itself has the focus on its heading, and draws no 
   expect(await heading.evaluate((one) => getComputedStyle(one).outlineStyle)).toBe('none');
 });
 
+test.describe('where the picture of an animal has not come', () => {
+  test.use({ serviceWorkers: 'block' });
+  test('its note stands whole, with no gap where the picture would be', async ({ page }) => {
+    let asked = 0;
+    await page.route(/wild-kereru-face[^/]*\.webp/, (route) => { asked += 1; return route.abort(); });
+    await lay(page, null, { orchards: 1, news: [] });
+    await page.goto('./');
+    const note = page.locator('.news article', { hasText: 'Somebody is at the fence' });
+    await note.scrollIntoViewIfNeeded();
+    await expect(note.locator('img')).toBeHidden();
+    expect(asked).toBeGreaterThan(0);
+    const left = async (of: string): Promise<number> => (await note.locator(of).boundingBox())?.x ?? -1, whole = (await note.boundingBox())?.x ?? -2;
+    expect(await left('div')).toBe(whole);
+  });
+});
+
 test('somebody new is told nothing, and can read it all from the settings', async ({ page }) => {
   await page.goto('./');
   await expect(page.getByTestId('start')).toBeEnabled();

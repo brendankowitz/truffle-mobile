@@ -590,6 +590,8 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 /* What came with the updates. */
 .news article { display: flex; gap: 10px; align-items: flex-start; padding-bottom: 10px; border-bottom: 2px solid var(--shade); }
 .news article > img { flex: none; width: 52px; height: 52px; object-fit: contain; }
+/* Every picture is a block here, which would show one that has been hidden. */
+.news article > img[hidden] { display: none; }
 .news article > img.gate-card { object-fit: cover; border: 2px solid var(--ink); border-radius: 8px; }
 .news article > div { flex: 1; min-width: 0; }
 .news article :is(h3, p) { margin: 2px 0 0; }
