@@ -54,7 +54,7 @@ it('says of a hunt what was sound and what was not, and whether a trap guarded t
 describe('the beetle year', () => {
   const autumn = (outlook: 0 | 1 | 2 | null): Beetled => { const state = after(board(2, 20, 1)); state.season = 14; state.labour = 3; state.cash = 50_000; state.danger = { outlook, ready: false, struck: null }; return state; };
   it('is foretold in autumn, and two more traps can be ordered against it', () => {
-    const state = autumn(2), game = gameOf(state); render(<><Warmth state={state} /><MoreJob game={game} state={state} /><MoreTraps game={game} state={state} /></>); expect(screen.getByTestId('warmth')).toHaveTextContent('Autumn: as warm as September. A beetle year: 2 in 5.');
+    const state = autumn(2), game = gameOf(state); render(<><Warmth state={state} /><MoreJob game={game} state={state} /><MoreTraps game={game} state={state} /></>); expect(screen.getByTestId('warmth')).toHaveTextContent('As warm as September. Beetle year: 2 in 5.');
     expect(screen.getByText(WORDS.MORE.more)).toBeVisible(); act(() => { fireEvent.click(screen.getByTestId('more')); }); expect([state.danger?.ready, state.labour, state.cash]).toEqual([true, 2, 48_000]); cleanup(); render(<MoreJob game={game} state={state} />); expect(screen.getByTestId('job-more')).toBeDisabled(); expect(screen.getByTestId('job-more')).toHaveTextContent(WORDS.MORE.done);
   });
   it('is not spoken of where nothing is foretold, and Dr Pip brings it up only where it may come', () => {

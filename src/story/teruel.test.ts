@@ -36,11 +36,11 @@ it('promises no more of a count than was measured', () => {
 });
 it('lets on nowhere before the end where a nest is, but for one that was cleared', () => {
   const before = linesOf([GOAL, TRAPS, WORDS.HUNT, AFTER, WORDS.SURGE, WORDS.FORECAST, MORE]); expect(before.filter((text) => /nests? (?:is|are|lies?) (?:on|under) \{/.test(text))).toEqual([]);
-  expect(before.filter((text) => text.includes('{blocks}'))).toEqual([TRAPS.cleared.more]);
+  expect(before.filter((text) => text.includes('{blocks}'))).toEqual([TRAPS.cleared.more, AFTER.cleared.more]);
 });
 it('has a line of its own for one of a thing', () => {
-  const counted = [TRAPS.say, TRAPS.left, TRAPS.cleared, KNEW.aloud.nests, KNEW.aloud.cleared, KNEW.all, KNEW.cleared, KNEW.spread, KNEW.dirty, KNEW.little, KNEW.short].filter((of): of is typeof of & { one: string; more: string } => 'one' in of && 'more' in of);
-  expect(counted.length).toBe(10); for (const { one } of counted) expect(one).not.toContain('{count}');
+  const counted = [TRAPS.say, TRAPS.left, TRAPS.cleared, AFTER.cleared, KNEW.aloud.nests, KNEW.aloud.cleared, KNEW.all, KNEW.cleared, KNEW.spread, KNEW.dirty, KNEW.little, KNEW.short].filter((of): of is typeof of & { one: string; more: string } => 'one' in of && 'more' in of);
+  expect(counted.length).toBe(11); for (const { one } of counted) expect(one).not.toContain('{count}');
   expect(KNEW.winter).toContain('{year}');
 });
 it('gives the same odds and costs everywhere', () => {
@@ -57,6 +57,14 @@ it('lets Ms Okafor advise against an early second buy, and not forbid it', () =>
   // One or two short lines on a small phone with large text.
   expect(said.length).toBeLessThanOrEqual(90); expect(more.length).toBeLessThanOrEqual(140);
 });
+it('says with the traps what has to be tapped, and that a week goes by only with the button', () => {
+  for (const text of [TRAPS.say.fresh, TRAPS.say.open]) expect(text).toMatch(/let a week go by\.$/); expect(TRAPS.say.fresh).toMatch(/^Tap a block to put a trap there\./);
+  expect(TRAPS.go.none).toContain('without traps');
+  // Above the board on a small phone with large text, where the title takes one line of some 16 letters.
+  expect(TRAPS.top.last.length).toBeLessThanOrEqual(16); for (const text of Object.values(TRAPS.say)) expect(text.length).toBeLessThanOrEqual(120);
+});
+it('says the forecast in one line of the header, in the smallest and in large text', () => { for (const { name, odds } of Object.values(WORDS.WARMTH)) expect(WORDS.FORECAST.card.replace('{outlook}', name).replace('{odds}', odds).length).toBeLessThanOrEqual(43); });
+it('tells in the evening what the last week cleared, as no count is shown after it', () => { for (const text of Object.values(AFTER.cleared)) expect(text).toMatch(/^In the last week .* next winter\.$/); });
 it('keeps buttons short enough for a phone, and says below them what they do', () => {
   for (const { choices } of Object.values(EVENTS)) for (const { label, does } of choices) { expect(label.length).toBeLessThanOrEqual(24); expect(does.length).toBeLessThanOrEqual(100); expect(does).not.toMatch(/\.$/); }
   for (const label of [MORE.label, WORDS.SURGE.button]) expect(label.length).toBeLessThanOrEqual(24); for (const label of Object.values(TRAPS.go)) expect(label.length).toBeLessThanOrEqual(36);

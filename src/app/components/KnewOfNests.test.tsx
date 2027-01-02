@@ -39,7 +39,7 @@ describe('the nests at the end', () => {
   it('say to whoever won that it was enough, and give no advice', () => { show(ended(TWO), 4); const says = screen.getByTestId('knew-nests'); expect(says).toHaveTextContent(WORDS.KNEW.met); expect(says).not.toHaveTextContent('short of four'); expect(says).not.toHaveTextContent(WORDS.KNEW.could); });
   it('say what the autumn had said of a beetle year, and of bad luck only after a cold one', () => {
     const of = (outlook: 0 | 1 | 2, ready: boolean): string => { cleanup(); show(ended(TWO, { danger: { outlook: null, ready: false, struck: { year: 1, outlook, ready, near: 0, blocks: [] } } })); return screen.getByTestId('knew-surge').textContent; };
-    expect(of(0, false)).toBe('The forecast in autumn was “cold early”: 1 in 50. You had no more traps than usual that winter. That was bad luck: one in fifty.');
+    expect(of(0, false)).toBe('The forecast in autumn was “Cold early”: 1 in 50. You had no more traps than usual that winter. That was bad luck: one in fifty.');
     expect(of(2, false)).toContain(WORDS.KNEW.surge.could); expect(of(2, true)).toContain(WORDS.KNEW.surge.more); expect(of(2, true)).not.toContain(WORDS.KNEW.surge.could);
     cleanup(); show(ended(TWO)); expect(screen.queryByTestId('knew-surge')).toBeNull();
   });
