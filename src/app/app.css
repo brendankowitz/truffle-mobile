@@ -584,3 +584,10 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 .tw .flies .choices button { flex: 1 1 0; min-width: 0; padding: 7px 9px 9px; display: flex; flex-direction: column; align-items: center; text-align: center; }
 .flies .choices img { width: 62px; height: 46px; object-fit: contain; }
 @media (max-height: 700px) { .strips .aside { display: none; } .sheet.flies { padding: 11px 12px 13px; gap: 7px; } .flies p { line-height: 1.17; } .flies .goal { padding: 5px 9px; } .flies .choices img { height: 32px; } .tw .flies .choices button { padding: 4px 6px 7px; line-height: 1.12; } .over:has(.flies) { padding-block: 6px; } }
+
+/* What came with the updates. */
+.news article { display: flex; gap: 10px; align-items: flex-start; padding-bottom: 10px; border-bottom: 2px solid var(--shade); }
+.news article > img { flex: none; width: 52px; height: 52px; object-fit: contain; }
+.news article > img.gate-card { object-fit: cover; border: 2px solid var(--ink); border-radius: 8px; }
+.news article > div { flex: 1; min-width: 0; }
+.news article :is(h3, p) { margin: 2px 0 0; }

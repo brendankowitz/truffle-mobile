@@ -10,6 +10,7 @@ import type { EventId, GameState, Way } from '@game/state';
 import { apply, billOf, fits, hasFruit, truffleCount, type Command } from '@game/step';
 import { newProfile, withRun, type Profile } from '@progress/profile';
 import { PAGE_IDS } from '../../src/story/almanac';
+import { NEWS } from '../../src/story/news';
 import { awake } from './playing';
 
 export const KEY = 'trufflewick.profile.1';
@@ -124,7 +125,7 @@ export function at(moment: Moment): GameState {
 
 /** A save, put there before the page opens and only when there is none, so that a reload finds what the game itself has saved. */
 export async function lay(page: Page, run: GameState | null, more: Partial<Profile> = {}): Promise<void> {
-  const text = JSON.stringify({ ...withRun({ ...newProfile(), place: run?.place ?? 'gisborne' }, run), orchards: run === null ? 0 : 1, ...more });
+  const text = JSON.stringify({ ...withRun({ ...newProfile(), place: run?.place ?? 'gisborne' }, run), orchards: run === null ? 0 : 1, news: NEWS.map(({ id }) => id), ...more });
   await page.addInitScript(([key, value]) => { if (localStorage.getItem(key) === null) localStorage.setItem(key, value); }, [KEY, text] as const);
 }
 /** What the game has saved by now. */

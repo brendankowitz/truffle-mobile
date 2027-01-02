@@ -1,4 +1,4 @@
-import { useRef, type ReactElement } from 'react';
+import { useCallback, useEffect, useRef, type ReactElement } from 'react';
 import { COMPANION_NAMES } from '@game/content';
 import { AWAY, type Stop } from '@game/island';
 import { isOpen } from '@progress/profile';
@@ -10,6 +10,7 @@ import { count, whenOf } from '../words';
 import { isWrapped } from '../wrapped';
 import { Picture, Unsaved } from './Parts';
 import { useToday } from './useToday';
+import { News } from './News';
 import { Leaving, NewVersion, useLeaving } from './Phone';
 import { Places } from './Places';
 import { useRoom } from './useRoom';
@@ -20,6 +21,13 @@ export function Title({ game }: { readonly game: Game }): ReactElement {
   const now = useToday();
   const { orchards, unread, carry, runs, feats } = game.profile, { card, ground } = game, run = card === ground ? runs[ground] ?? null : null, ended = run?.phase === 'over', { asked, ask } = useSure<Stop>(), leaving = useLeaving(), top = useRef<HTMLElement>(null), bottom = useRef<HTMLDivElement>(null);
   useRoom(game, top, bottom);
+  // Once after an update, and over the title alone.
+  const news = leaving === null ? game.news : [], telling = news.length > 0, told = useRef(false), read = useCallback(() => { game.readNews(); }, [game]);
+  useEffect(() => {
+    // Whoever plays by keys is not left nowhere when it closes.
+    if (told.current && !telling) bottom.current?.querySelector<HTMLButtonElement>('button:enabled')?.focus({ preventScroll: true });
+    told.current = telling;
+  }, [telling]);
   useSlipsAfter(true);
   // The land of the island is not behind its card, so the orchard before it stays there.
   const away = card === AWAY && isOpen(game.profile, AWAY), sure = asked === card, locked = card !== ground, here = game.arrival === 'here' && !locked;
@@ -30,7 +38,7 @@ export function Title({ game }: { readonly game: Game }): ReactElement {
   const failed = !away || game.evenings === 0 ? '' : game.evenings > 1 && !game.saves ? CARD.stuck : CARD.failed;
   return (
     <>
-      <div className="title" inert={leaving !== null}>
+      <div className="title" inert={leaving !== null || telling}>
         <header ref={top}><h1>Trufflewick</h1><p>A truffle orchard story</p></header>
         <Places game={game} />
         <div className="menu" ref={bottom}>
@@ -57,6 +65,7 @@ export function Title({ game }: { readonly game: Game }): ReactElement {
           {!game.kept && <p className="best">This save is from a newer version. {isWrapped() ? 'Update the app' : 'Close this window'} and open the game again. Until then nothing you play here is saved, and nothing is written over it.</p>}
         </div>
       </div>
+      {telling && <News notes={news} close={read} />}
       {leaving !== null && <Leaving why={leaving} />}
     </>
   );

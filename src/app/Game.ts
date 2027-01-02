@@ -34,6 +34,7 @@ import { Camera, type Taken } from './camera';
 import { today } from './daily';
 import type { Evening } from './island/Evening';
 import type { View } from './island/View';
+import { unreadNotes, withRead } from './news';
 import { newPages } from './pages';
 import { Pull } from './pull';
 import { gaveNow, laden, markOf, ROW, searchedNow, whyNot } from './words';
@@ -125,6 +126,8 @@ export class Game {
   version = 0;
   kept: boolean;
   readonly #store: ProfileStore;
+  /** A test game, which has a save of its own. */
+  readonly #trial: boolean;
   /** What this page last read or wrote there, to the letter. Anything else that can be read is a later game. */
   #seen: string | null;
   /** What is here is as an older version left it, or there was nothing: nobody has played on from it in this window. Then what that version saves is still later. */
@@ -163,9 +166,12 @@ export class Game {
   /** `key` is the name that the store keeps the save under, as other windows tell of it. */
   constructor(store: ProfileStore, key = KEY) {
     this.#store = store;
+    this.#trial = key !== KEY;
     this.#seen = store.read();
     const { profile, writable } = parseProfile(this.#seen);
     this.profile = profile; this.kept = writable; this.card = this.ground = profile.place; this.#untouched = isForeign(this.#seen);
+    // Where nothing was ever saved, nothing is new to whoever comes. Any save at all is somebody who has been here.
+    if (this.#seen === null) this.profile = withRead(this.profile);
     this.#lessMotion.addEventListener('change', () => { this.#settle(); });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') this.#leave(); else { this.#sound.resume(); this.#stepBack(); } this.#changed(); this.#stage?.rest(document.visibilityState === 'hidden'); });
     window.addEventListener('pagehide', () => { this.#leave(); });
@@ -354,6 +360,9 @@ export class Game {
     this.state = run; this.tab = (run.phase === 'work' || run.phase === 'hunt' || run.phase === 'event' || run.phase === 'box' || run.phase === 'rope') && seasonOf(run.season) === 'winter' ? 'kennel' : 'ground'; this.dayOver = isJustOver(run) && dayName(run) !== this.#dayRead; this.sound('pluck'); this.#go('play');
     if (run.phase === 'hunt') void this.#openHunt(false);
   }
+  /** What has not been read of the updates. A test game is told of none unasked, nor is anybody over a save from a newer version, of which nothing is known here. */
+  get news(): ReturnType<typeof unreadNotes> { return this.#trial || !this.kept ? [] : unreadNotes(this.profile); }
+  readNews(): void { this.profile = withRead(this.profile); this.sound('card'); if (this.#save()) this.#changed(); }
   open(screen: 'almanac' | 'settings'): void { if (this.screen === 'title' || this.screen === 'play') this.#from = this.screen; if (screen === 'almanac') this.fresh = null; this.#go(screen); }
   back(): void { if (this.screen === 'almanac') this.profile = { ...this.profile, unread: [] }; if (this.#save()) this.#go(this.#from); }
   set(settings: Partial<Settings>): void { this.profile = { ...this.profile, settings: { ...this.profile.settings, ...settings } }; if (!this.profile.settings.sound) this.#sound.close(); this.#settle(); this.#save(); }
@@ -364,7 +373,7 @@ export class Game {
   clear(): boolean {
     if (this.#stepBack()) return false;
     const { profile } = this;
-    this.profile = newProfile();
+    this.profile = withRead(newProfile());
     if (!this.#write() || this.#full) { this.profile = profile; return false; }
     this.state = null; this.outing = null; this.morning = null; this.#untouched = false; this.stills.clear(); this.#travel(this.profile.place);
     return true;

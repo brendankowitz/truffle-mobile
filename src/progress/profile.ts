@@ -15,8 +15,8 @@ import { STARS, starsOf, type Star } from '@game/stars';
 import { isFarPhoto, isPhoto, type Block, type FarPhoto, type GameState, type Photo } from '@game/state';
 
 export interface Settings { readonly sound: boolean; /** The recorded ones, which are only heard with the sound on. */ readonly music: boolean; readonly voices: boolean; /** The dog waits as long as it takes. */ readonly patient: boolean; readonly large: boolean; readonly calm: boolean }
-// A release drops a run that it cannot read, and leaves a save with a higher number than its own alone. So the number goes up when a run holds something new: 2 for the other companions, 3 for a winter that goes block by block, 4 for a place to each run, 5 for a second place. And when a release that does not know a field would lose it: 6 for the stars, and the animals that come by, 7 for the farm, 8 for what is still to come of an event, 9 for water that is bought, the hunt of a day and a sign that is painted once, 10 for what people wish for and a companion's own name, 11 for an evening away from the orchards, 12 for a box that flies and a fire, 13 for a fourth place, which version 12 knew and yet dropped, 14 for the kitchen, and 15 for a rope, old trees and a gale.
-const VERSION = 15;
+// A release drops a run that it cannot read, and leaves a save with a higher number than its own alone. So the number goes up when a run holds something new: 2 for the other companions, 3 for a winter that goes block by block, 4 for a place to each run, 5 for a second place. And when a release that does not know a field would lose it: 6 for the stars, and the animals that come by, 7 for the farm, 8 for what is still to come of an event, 9 for water that is bought, the hunt of a day and a sign that is painted once, 10 for what people wish for and a companion's own name, 11 for an evening away from the orchards, 12 for a box that flies and a fire, 13 for a fourth place, which version 12 knew and yet dropped, 14 for the kitchen, 15 for a rope, old trees and a gale, and 16 for the news that has been read.
+const VERSION = 16;
 /** What has been done at one place. */
 export interface Feats { readonly bestKg: number; readonly wins: number }
 export interface Profile {
@@ -43,6 +43,8 @@ export interface Profile {
   readonly daily: Daily | null;
   /** The evening that is on away from the orchards, and what came of those before it. No orchard has a part in this either. */
   readonly island: Island;
+  /** The notes on updates that have been read, by their ids. */
+  readonly news: readonly string[];
 }
 export interface ProfileStore { read(): string | null; /** Whether it is stored now. */ write(text: string): boolean }
 export const KEY = 'trufflewick.profile.1';
@@ -51,7 +53,7 @@ export const browserStore: ProfileStore = {
   // A full or forbidden store must not stop the game.
   write: (text) => { try { localStorage.setItem(KEY, text); return true; } catch { return false; } },
 };
-export const newProfile = (): Profile => ({ version: VERSION, settings: { sound: true, music: true, voices: true, patient: false, large: false, calm: false }, place: 'gisborne', runs: {}, feats: {}, stars: {}, photos: {}, pages: [], unread: [], note: '', orchards: 0, bestKg: 0, wins: 0, painted: false, carry: NOTHING, daily: null, island: NOWHERE });
+export const newProfile = (): Profile => ({ version: VERSION, settings: { sound: true, music: true, voices: true, patient: false, large: false, calm: false }, place: 'gisborne', runs: {}, feats: {}, stars: {}, photos: {}, pages: [], unread: [], note: '', orchards: 0, bestKg: 0, wins: 0, painted: false, carry: NOTHING, daily: null, island: NOWHERE, news: [] });
 /** The place that must have been won once before another opens, or the island. */
 const AFTER: Readonly<Partial<Record<Stop, PlaceId>>> = { plenty: 'gisborne', canterbury: 'plenty', manjimup: 'canterbury', quercy: 'manjimup', [AWAY]: 'canterbury' };
 /** A run that has won opens it too, as it may go on for years before it is over and counted. */
@@ -220,7 +222,7 @@ export function parseProfile(text: string | null): { readonly profile: Profile; 
     pages: words(raw['pages']), unread: words(raw['unread']),
     note: typeof raw['note'] === 'string' ? raw['note'].slice(0, 400) : '', orchards: amount(raw['orchards']), ...total, painted: raw['painted'] === true,
     carry: { cash: Math.min(12_000, amount(carry['cash'])), reputation: Math.min(2, amount(carry['reputation'])), mudge: carry['mudge'] === true, ...(isCompanion(carry['who']) ? { who: carry['who'] } : {}), ...(typeof carry['called'] === 'string' ? { called: nameFor(isCompanion(carry['who']) ? carry['who'] : 'mudge', carry['called']) } : {}) },
-    daily: isDaily(raw['daily']) ? raw['daily'] : null, island: islandOf(raw['island']),
+    daily: isDaily(raw['daily']) ? raw['daily'] : null, island: islandOf(raw['island']), news: words(raw['news']),
   };
   // A run under way may still show what it has won.
   return { writable: true, profile: Object.values(profile.runs).reduce((all, run) => withPhotos(withStars(all, run), run), profile) };
