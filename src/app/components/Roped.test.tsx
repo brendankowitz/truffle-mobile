@@ -1,7 +1,7 @@
 /** Market days, the gale and the last page as the game itself opens them, by the rules and through the save. */
 import '@testing-library/jest-dom/vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { STREET } from '@game/content';
 import { begin } from '@game/events';
 import { newGame } from '@game/newGame';
@@ -14,6 +14,7 @@ import { BASKET } from '../../story/basket';
 import { CAUSES } from '../../story/endings';
 import { SWEET_TOP } from '../../story/water';
 import { autumn, blows, winter } from '../../../tests/e2e/roped';
+import { adviceFor } from '../advice';
 import { App } from '../App';
 import { StageStub, store, stubMedia, type Kept } from '../drive.testkit';
 import { Game } from '../Game';
@@ -148,4 +149,16 @@ it('says that the ground needs no lime when a top-up is held, and after the last
 });
 it('has a last line of its own on the page of the first truffle', async () => {
   const { game } = await at(winter({ mornings: 1, days: 2 })); act(() => { game.firstEver = true; game.weigh(false); }); expect(page()).toHaveTextContent(HERE.first); expect(page()).not.toHaveTextContent('All those years');
+});
+describe('what Dr Pip says there', () => {
+  const said = (change: (run: GameState) => void): string => { const run = autumn(0); change(run); const { line, more } = adviceFor(run); return `${line} ${more}`; }, known = (run: GameState, roots: boolean): void => { for (const block of run.blocks) Object.assign(block.known, { roots: roots ? { lo: 50, hi: 60, at: 0 } : null, mating: { value: 50, at: 0 }, rival: { lo: 0, hi: 5, at: 0 } }); };
+  it('calls no ground there sour that nobody has tested', () => { expect(said((run) => { run.season = 2; known(run, true); })).not.toMatch(/sour|lime/i); });
+  it('says of weeding what it does for the old oaks, and the usual where only planted trees want it', () => {
+    const weeds = (run: GameState): void => { run.season = 0; known(run, true); }; expect(said(weeds)).toContain(HERE.tend);
+    expect(said((run) => { weeds(run); for (const block of run.blocks) block.tended = true; Object.assign(run.blocks[0] ?? {}, { planted: 0, stock: 'certified', tended: false }); })).toContain('four times as fast');
+  });
+  it('tells nobody to plant what can bear nothing before the last winter', () => {
+    const bare = (season: number): string => said((run) => { run.season = season; known(run, true); for (const block of run.blocks) block.tended = true; Object.assign(run.blocks[0] ?? {}, { tree: null, stock: null, planted: null }); });
+    for (const season of [4, 6, 8]) expect(bare(season), `season ${season}`).toContain('still bare'); for (const season of [10, 12, 14]) expect(bare(season), `season ${season}`).not.toContain('still bare');
+  });
 });

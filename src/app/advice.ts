@@ -1,6 +1,6 @@
 /** One line, from whoever knows most about what matters now. It only ever goes by what the player can see. */
 import { flownBy } from '@game/box';
-import { goalKgOf, LABOUR, PLACES, seasonOf, TREES, WATER, yearOf, type Goal, type Place } from '@game/content';
+import { goalKgOf, LABOUR, lastSeasonOf, PLACES, seasonOf, TREES, WATER, yearOf, type Goal, type Place } from '@game/content';
 import { canPrepare } from '@game/disaster';
 import { stageOf } from '@game/dog';
 import { ageOf, expectedPh, isFound, isRinged } from '@game/ground';
@@ -15,7 +15,7 @@ import { FLOWN } from '../story/flown';
 import { FOREST, REGULARS, STRIP } from '../story/manjimup';
 import type { Person } from '../story/people';
 import { OUTLOOK_WORDS } from '../story/water';
-import { count, dollars, filled, huntOn, kilos } from './words';
+import { count, dollars, filled, huntOn, isOldOak, isSour, kilos } from './words';
 
 export interface Advice { readonly who: Person; readonly line: string; /** For whoever taps. */ readonly more: string; /** Good news or a joke, which whoever says it may smile at. All else is told with a straight face, so a line that nobody thought about hurts nobody. */ readonly glad: boolean }
 const say = (who: Person, line: string, more: string, glad = false): Advice => ({ who, line, more, glad });
@@ -26,7 +26,7 @@ const isLost = (block: Block): boolean => isFound(block) && block.known.roots !=
 function rescue(state: GameState): Advice | null {
   const old = state.blocks.filter(isFound), year = yearOf(state.season), sided = old.filter((block) => !isLost(block) && Math.abs((block.known.mating?.value ?? 50) - 50) > 14 && fits(state, 'traps', block)).length;
   if (year < 2 && old.some(({ known }) => known.roots === null)) return say('pip', 'Nobody wrote down what these roots carry. Test them first.', 'A root test costs $90 a block. It shows how much truffle is there, whether something else is, and if spore traps would help. From above, one block looks like the next.');
-  if (year < 2 && old.some((block) => !isLost(block) && block.known.ph === null)) return say('pip', 'Good roots starve in sour ground. Test the soil under them too.', 'A soil test costs $25 a block. Where it says less than pH 7.5, a top-up of lime helps.');
+  if (year < 2 && isSour(state) && old.some((block) => !isLost(block) && block.known.ph === null)) return say('pip', 'Good roots starve in sour ground. Test the soil under them too.', 'A soil test costs $25 a block. Where it says less than pH 7.5, a top-up of lime helps.');
   if (sided > 0) return say('pip', `${count(sided, 'block has', 'blocks have')} too much of one mating type. Try spore traps.`, 'It takes both types to make a truffle. Every round of spores brings a block closer to even.');
   return null;
 }
@@ -42,7 +42,7 @@ export function adviceFor(state: GameState): Advice {
   const { blocks, season } = state, when = seasonOf(season), year = yearOf(season), planted = blocks.filter(({ tree }) => tree !== null), bare = blocks.length - planted.length, least = Math.min(...blocks.map(({ doses }) => doses)), left = runway(state);
   // Lime put on since a test counts, and only ground that can take more of it now is asked after.
   const sour = planted.filter((block) => !isLost(block) && (expectedPh(block, season) ?? 7.5) < 7.5 && fits(state, 'top', block)), limed = sour.filter(({ known }) => (known.ph?.added ?? 0) > 0).length;
-  const unproven = planted.some((block) => !block.limed && (block.known.ph?.added ?? 0) > 0 && (expectedPh(block, season) ?? 0) >= 7.5), old = planted.filter(({ known }) => known.ph === null || season - known.ph.at > 11).length;
+  const unproven = planted.some((block) => !block.limed && (block.known.ph?.added ?? 0) > 0 && (expectedPh(block, season) ?? 0) >= 7.5), old = planted.filter(({ known }) => known.ph === null || season - known.ph.at > 11), washes = old.some(({ doses }) => doses > 0);
   // Where water is bought, the ground is sweet from the first day, and nobody sells lime, pipes or patience for it.
   const { water } = state;
   if (state.cash < 0) return say('okafor', 'You are overdrawn. If the year ends like this, it is a strike.', 'Two strikes in a row and the bank steps in. Work in town and tours bring cash today. Borrowing is possible only while there is credit left.');
@@ -83,16 +83,19 @@ export function adviceFor(state: GameState): Advice {
   const first = rescue(state);
   if (first !== null) return first;
   if (sour.length > 0) return say('pip', limed === sour.length ? `${count(sour.length, 'block is', 'blocks are')} still below pH 7.5, even with the lime since the test.` : `${count(sour.length, 'block is', 'blocks are')} below pH 7.5. Top ${sour.length === 1 ? 'it' : 'them'} up.`, 'Under 7.5 the fungus shrinks back a little every season. Under 7.0 it goes fast. A top-up adds 0.3, twice a year at most, and past pH 8.3 is too much.');
+  // The rain takes lime only from ground that has had some. Without any, only sour ground that nobody has ever tested is worth a word.
   // One slot for either, so that a test is never asked for more often than it was.
-  if ((unproven || old > 0) && year >= 2 && year % 2 === 0 && when !== 'winter') return say('pip', unproven ? 'Some time, a soil test would show what the lime did.' : water !== null ? 'When did you last test the soil? Good ground drifts too.' : 'Rain washes lime out. When did you last test the soil?', 'A soil test is cheap: $25 a block, and one labour does ten. What you do not measure, you find out at harvest.');
-  if (bare > 0 && when !== 'summer' && year < 4) return say('pip', `${count(bare, 'block is', 'blocks are')} still bare.`, 'A tree planted now fruits a year sooner than one planted next year. That is most of what there is to know about trees.');
+  if ((unproven || washes || (isSour(state) && old.some(({ known }) => known.ph === null))) && year >= 2 && year % 2 === 0 && when !== 'winter') return say('pip', unproven ? 'Some time, a soil test would show what the lime did.' : washes ? 'Rain washes lime out. When did you last test the soil?' : 'When did you last test the soil?', 'A soil test is cheap: $25 a block, and one labour does ten. What you do not measure, you find out at harvest.');
+  // Not where a hazel planted now would still be too young in the last winter of the run.
+  const bears = ageOf({ planted: season }, lastSeasonOf(state.place)) >= TREES.hazel.first;
+  if (bare > 0 && when !== 'summer' && year < 4 && bears) return say('pip', `${count(bare, 'block is', 'blocks are')} still bare.`, 'A tree planted now fruits a year sooner than one planted next year. That is most of what there is to know about trees.');
   // Said until the first of them has been started again. After that it would only talk somebody into too many.
   const lost = blocks.every(isFound) ? blocks.filter(isLost).length : 0;
   if (lost > 0 && year === 1 && when !== 'winter') return say('pip', `${count(lost, 'block has', 'blocks have')} little to rescue. Leave ${lost === 1 ? 'it, or start it again' : 'them, or start a few again'}.`, 'Look after the good blocks first. New trees fill the late winters, but they cost lime, money and years. Three or four come out about even. With many more you lose by it.');
   if (water !== null && !water.pond && when === 'autumn' && year >= 3 && state.cash >= WATER.pond.cost && state.labour > 0) return say('trevor', '“Ever thought about a pond?”', `${dollars(WATER.pond.cost)}. It fills in a wet or stormy autumn, winter or spring, and waters ${WATER.pond.blocks} blocks the next summer. If no rain comes, it stays empty.`);
   if (state.dog === null && year >= 1 && year <= 5) return say('ferris', '“You won’t need a dog. You have me.”', `Raising a companion of your own takes about four to seven seasons, with a lesson in each, so the time is now. You can hire a dog instead, each morning. Dr Pip wishes it to be known that Ferris is not a dog.`, true);
   if (state.dog !== null && state.dog.lessons === 0 && state.dog.schooling < 5 && !huntOn(state)) return say('pip', `${state.dog.called} is staring at the training tin.`, `One lesson a season is plenty. ${state.dog.called} is ${['learning the scent', 'on buried targets', 'working beside a mentor', 'nearly ready to hunt alone'][stageOf(state.dog)] ?? 'learning'}. Play builds trust, and trust makes the signals clearer.`, true);
-  if (planted.some(({ tended }) => !tended) && (when === 'spring' || when === 'summer')) return say('pip', 'Weeds are drinking what the trees should have.', 'Weed and prune once a year. The roots spread four times as fast under trees that are looked after.');
+  if (planted.some(({ tended }) => !tended) && (when === 'spring' || when === 'summer')) return say('pip', 'Weeds are drinking what the trees should have.', ROPED !== null && planted.some((block) => isOldOak(state, block) && !block.tended) ? ROPED.HERE.tend : 'Weed and prune once a year. The roots spread four times as fast under trees that are looked after.');
   if (planted.some(({ known }) => known.roots === null) && year >= 1 && year <= 5) return say('pip', 'We are guessing about the roots. I dislike guessing.', 'A root test costs $90 a block. It shows how much truffle is there, whether something else is, and if spore traps would help.');
   const rings = blocks.filter(isRinged).length;
   if (rings > 0 && state.firstTruffle === null) return say('pip', `${count(rings, 'bare ring')}! The fungus is winning. ${blocks.some((block) => isRinged(block) && isFound(block)) ? 'Look there in winter.' : 'Fruit in a year or two.'}`, 'It looks like something died. Something did: the grass. That is the best news in the valley.', true);
