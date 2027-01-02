@@ -1,7 +1,7 @@
 /** How numbers and seasons are put. */
 import { bestOf } from '@game/box';
 import { canHunt } from '@game/step';
-import { GROUND, PLACE_IDS, PLACES, seasonOf, TREES, yearOf, type Goal, type PlaceId, type Season } from '@game/content';
+import { GROUND, PLACE_IDS, PLACES, seasonOf, TREES, yearOf, type Goal, type Place, type PlaceId, type Season } from '@game/content';
 import { ageOf, isFound } from '@game/ground';
 import { PUFFIN, type Moment } from '@game/photo';
 import { workedOn, type Star } from '@game/stars';
@@ -10,6 +10,7 @@ import { gastonsBlock, huntsOf } from '@game/stories';
 import { isParched } from '@game/water';
 import { limeOn } from '@render/layout';
 import { PUFFIN as PUFFIN_WORDS } from '../story/away';
+import { ROPED } from '../story/apart';
 import { FLOWN } from '../story/flown';
 import * as SOUTH from '../story/manjimup';
 import { KIND_WORDS, type KindWords } from '../story/visits';
@@ -36,8 +37,10 @@ export function inBasket(kg: number): string {
   if (kg === 0) return '0 kg';
   return tenths === 0 ? 'Under 50 g' : `${(flatters(kg, tenths) ? Math.floor(kg * 10) / 10 : tenths).toFixed(1)} kg`;
 }
-/** Whether there is anything to sell, in the basket or in the box that is flown out. */
-export const laden = ({ crop, box }: Pick<GameState, 'crop' | 'box'>): boolean => crop !== null && crop.black + crop.over + crop.unripe + crop.rival + (box?.kg ?? 0) > 0;
+/** How high the row under the header is, with the gap above it and one below. */
+export const ROW = 60;
+/** Whether there is anything to sell, in the basket or in the box that is flown out. Behind the rope only ripe black truffle is bought. */
+export const laden = ({ crop, box, rope }: Pick<GameState, 'crop' | 'box' | 'rope'>): boolean => crop !== null && (crop.black > 0 || (rope === null && crop.black + crop.over + crop.unripe + crop.rival + (box?.kg ?? 0) > 0));
 /** Whether the Kennel is taken up by the hunt: a basket or a box to sell, or a block that can still be searched. Only then is the companion not there to be taught. */
 export const huntOn = (state: GameState): boolean => laden(state) || state.blocks.some((block) => canHunt(state, block));
 export const count = (n: number, one: string, more = `${one}s`): string => `${n} ${n === 1 ? one : more}`;
@@ -56,6 +59,12 @@ export const STOCK_WORDS = {
   certified: { name: 'Certified', does: 'Good roots, hardly ever the wrong ones' }, bargain: { name: 'Bargain nursery', does: 'Roots by luck. One in four is wrong' }, diy: { name: 'Do it yourself', does: 'Plain trees and a jar of spores. Slow to plant' },
 } as const;
 export const TREE_WORDS = { hazel: { name: 'Hazel', does: 'First fruit about year 5. Thirsty' }, oak: { name: 'English oak', does: 'First fruit about year 6. Bears drought' } } as const;
+/** Whether these are the oaks of a place where they were old from the start. */
+export const isOldOak = ({ place }: Pick<GameState, 'place'>, block: Block): boolean => (PLACES[place] as Place).old !== null && isFound(block);
+/** What a block's trees are called. Old oaks go by what they are, and not by the kind that is planted today. */
+export const treeName = (state: Pick<GameState, 'place'>, block: Block): string => (ROPED !== null && isOldOak(state, block) ? ROPED.OLD.name : block.tree === null ? '' : TREE_WORDS[block.tree].name);
+/** Whether the ground has to be limed before truffle grows in it. */
+export const isSour = ({ place }: Pick<GameState, 'place'>): boolean => PLACES[place].ground.ph < GROUND.full;
 /** Whether trees are old enough to have truffle under them in that season. */
 const oldEnough = (block: Block, season: number): boolean => block.tree !== null && ageOf(block, season) >= TREES[block.tree].first;
 /** What a block gave when it was searched this winter. Unknown where only the search was saved, as by an older game. */
@@ -129,6 +138,7 @@ export function drinkOf(state: Pick<GameState, 'water' | 'season'>, block: Block
 export function starWords(place: PlaceId, star: Star): string {
   const { found, goal, stars: { early, full, small } } = PLACES[place];
   if (goal.kind === 'flown') return filled(SOUTH.STARS[star], { year: early, kg: full, blocks: `${small} blocks` });
+  if (goal.kind === 'sold') return filled(ROPED?.STARS[star] ?? '', { year: early, kg: full, blocks: `${small} blocks` });
   if (star === 'full') return `${full} kg of black truffle in one winter`;
   if (star === 'early') return `Won by the end of year ${early}`;
   return found === null ? `Won with no more than ${small} blocks planted by then` : `Won with no more than ${small} blocks limed, weeded, given spores or cleared by then`;
@@ -137,6 +147,7 @@ export function starWords(place: PlaceId, star: Star): string {
 export function starSoFar(state: GameState, star: Star): string {
   const best = bestOf(state);
   if (star === 'full' && state.box !== null) return best > 0 ? filled(FLOWN.soFar, { kg: kilos(best) }) : FLOWN.nothing;
+  if (star === 'full' && state.rope !== null) return best > 0 ? filled(ROPED?.GOAL.soFar ?? '', { kg: kilos(best) }) : ROPED?.GOAL.nothing ?? '';
   if (star === 'full') return best > 0 ? `Best winter so far ${kilos(best)} kg` : 'No truffle yet';
   if (star === 'early') return `It is ${yearNameOf(state.season, state.place).replace(/^(?=prep|first)/, 'the ')}`;
   return `${workedOn(state)} of ${PLACES[state.place].stars.small} blocks so far`;

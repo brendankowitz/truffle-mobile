@@ -40,6 +40,11 @@ describe('a fire', () => {
     expect(ready.danger.struck?.blocks).toHaveLength(FIRE.blocks[1]); expect(ready.danger.struck?.blocks.every((id) => id < 4)).toBe(true); expect(bill(ready)).toBe(FIRE.bill[1]); expect(ready.tale).toContain('fire');
     for (const { id, roots, barren } of open.blocks) expect([roots, barren]).toEqual(open.danger.struck?.blocks.includes(id) === true ? [90 - FIRE.roots, 2] : [90, 0]);
   });
+  it('blows along the windward side, and by lot into three blocks of the third column', () => {
+    const met = new Set<number>(); let gales = 0;
+    for (let seed = 1; gales < 60; seed += 1) { const state = Object.assign(newGame(seed, undefined, 'quercy'), { season: 18 }); if (state.danger === null) throw new Error('no danger'); state.danger.outlook = 2; strikes(state); const { struck } = state.danger; if (struck === null) continue; gales += 1; expect(struck.blocks.filter((id) => id % 4 < 2)).toHaveLength(10); const third = struck.blocks.filter((id) => id % 4 === 2); expect([third.length, struck.blocks.length]).toEqual([3, 13]); for (const id of third) met.add(id); }
+    expect([...met].sort((a, b) => a - b)).toEqual([2, 6, 10, 14, 18]);
+  });
   it('burns only where a tree stands, goes on into the next row for what is missing, and names what burnt', () => {
     const struck = (bare: readonly number[], ready: boolean): Exposed => { for (let seed = 1; ; seed += 1) { const state = orchard(seed, 5, 1); for (const id of bare) Object.assign(state.blocks[id] ?? {}, { tree: null, stock: null, planted: null, roots: 0, unsoured: 0, room: 0 }); Object.assign(state.danger, { outlook: 2, ready }); strikes(state); if (state.danger.struck !== null) return state; } };
     const hit = (state: Exposed): readonly number[] => { const all = state.blocks.filter(({ barren }) => barren > 0).map(({ id }) => id); expect(state.danger.struck?.blocks).toEqual(all); return all; };

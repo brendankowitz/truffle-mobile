@@ -56,7 +56,9 @@ export const MARKET = {
   top: { so: 'Market day {day} this winter · {count} of 12 well sold', over: 'Market day {day} this winter · {count} well sold' },
   holds: 'Your basket holds {kg} kg.', small: 'That is under 1 kg, so it does not count towards the twelve.',
   /** Under `holds`, where something in the basket does not go behind the rope: what is past its best, unripe or the wrong truffle. Nobody buys it here, and the basket is empty after every market day. Not where it is under 50 g. */
-  beside: 'Another {kg} kg is not fit for the rope. Nobody pays for it, and it is gone after today.', /** In place of `empty`, where that is all there is in the basket. */ unfit: 'The {kg} kg in your basket is not fit for the rope, so today you only watch. Nobody pays for it, and it is gone after today.', /** The same at the Kennel, where there is no market day yet. */ left: 'The basket holds only {kg} kg that is not fit for the rope. Nobody pays for it, and it does not keep.',
+  beside: 'Another {kg} kg is not fit for the rope. Nobody pays for it, and it is gone after today.', /** In place of `empty`, where that is all there is in the basket. */ unfit: 'The {kg} kg in your basket is not fit for the rope, so today you only watch. Nobody pays for it, and it is gone after today.', /** In the Kennel, where the market day may be another morning. */ besides: 'Another {kg} kg is not fit for the rope. Nobody pays for it, and it does not keep.', /** The same at the Kennel, where there is no market day yet. */ left: 'The basket holds only {kg} kg that is not fit for the rope. Nobody pays for it, and it does not keep.',
+  /** For whoever does not see the button over the land that shows what is in the basket. */ basket: 'Basket, {kg} kg. Last market day now, or keep it',
+  /** On going to the last market day of a winter by choice, where there are hunts left. */ next: 'There is a market day after one more hunt. Go today, and it is the last one this winter, with no more hunts after it.',
   /** Nothing was dug since the last one. There is nothing to choose, but the street and the rope can still be seen. */
   empty: 'Your basket is empty, so today you only watch.', watch: 'Watch the rope',
   nod: { label: 'Nod', does: 'Sold now, for {money}' },
@@ -69,13 +71,19 @@ export const MARKET = {
   /** On a box. “Took” is on the one that the basket went for, and on neither if there was no basket. His has “agreed” instead. “Better” is on the higher one, taken or not. Where both are the same to the dollar, it is on neither, and “same” stands under them. */
   marks: { took: 'You took it', agreed: 'Agreed beforehand', better: 'Better', same: 'Both prices are the same.' },
   well: 'Well sold.', /** Where it was the wrong one of the two. */ nodded: 'Not well sold: the rope was better.', waited: 'Not well sold: the offer was better.', /** Where it was the right one, but in a basket too small to count. */ light: 'The better price, but under 1 kg it does not count.', /** Too small as well, where neither was better. */ even: 'Both the same, but under 1 kg it does not count.', /** Where the basket was empty. */ only: 'You only watched today.',
-  /** In the header, beside the loan. */ aim: { so: '{count} of 12 well sold', over: '{count} well sold' },
   goal: '{count} of 12 baskets well sold', /** Once there are more. */ over: '{count} baskets well sold, and twelve were enough', done: 'That was the twelfth.', /** The baskets are there, and the loan is not cleared. */ owes: 'Twelve baskets are well sold. Now clear the loan.',
   /** Where somebody ends the season and there is still truffle in the basket. The first is said before the choice. The second comes after the rope, as the season has not ended by that. */
-  ends: { /** On the button that ends the season, at the first tap. */ sure: 'Market day first?', first: 'There is still truffle in your basket, so there is one more market day before the season ends.', after: 'That was the last market day of this winter. End the season when you are ready.' },
+  ends: { /** On the button that ends the season, at the first tap. */ sure: 'Market day first?', first: 'There is still truffle in your basket, so there is one more market day before the season ends.', after: 'That was the last market day of this winter. End the season when you are ready.', /** In the Kennel, with truffle in the basket and no more hunts. */ hint: 'Take the basket to market now, or End season opens the last market day first.' },
   /** Closes the page after the rope. */ button: 'Go on',
   /** In a winter that was sold beforehand. */
   fixed: 'Sterling has this winter’s baskets. {money} for this one, at his price.', /** In place of the lines under `rope`. */ fixedRope: 'The rope drops. It brings {rope} a kilogram. Sterling pays {price}.',
+} as const;
+/** What has to be done here, wherever the game says it: in the letter, in the header, and in what Ms Okafor says. */
+export const GOAL = {
+  letter: 'Twelve baskets well sold, over all winters together, and the loan paid back.',
+  head: { so: 'Well sold {count} of 12', over: 'Well sold {count}' },
+  cleared: { line: 'Twelve baskets are well sold. Now clear the loan: {money}.', more: 'That is all that is missing. You can do it at the Bank.' },
+  best: 'Best winter, sold', all: 'Sold in all', soFar: 'Best winter so far, sold, {kg} kg', nothing: 'Nothing sold yet',
 } as const;
 /** After the harvest. */
 export const AFTER = {
@@ -102,7 +110,7 @@ export const PROPS = {
 } as const;
 /** The evening after the gale. Nobody jokes here, nobody is blamed, and what is first is that nobody was hurt. */
 export const EVENING = {
-  title: 'After the gale', who: 'pip',
+  title: 'After the gale', who: 'pip', /** On the page of the season, in place of the weather. */ season: 'The morning after',
   said: '“Nobody was out in it, and everybody is well, on two legs and on four. An oak that loses a limb is not a dead oak.”',
   told: 'The gale came over the woods in the night. It is quiet now.', /** Where nothing was hit. The bill stays, as clearing up is for the land. */ bare: 'No tree stood on the windward side, so none was broken.',
   hit: 'It broke limbs in {blocks} on the windward side.', /** After that, unless it is none. */ props: 'The props kept it from {saved} more.',
@@ -145,9 +153,14 @@ export const KNEW = {
 } as const;
 /** The end of a run: what is not so here in the words for every other place. */
 export const OLD_CAUSES = {
-  thin: { was: 'The oaks were old, and there was never much truffle left in them.', could: 'Weeding and pruning keeps them from getting worse. What they have lost does not come back here.' },
-  dry: { was: 'The summer was too dry. What should have swollen, shrivelled.', could: 'Nobody sells pipes here, so there was little to be done about it.' },
+  thin: { was: 'The oaks were old, and for years nobody weeded or pruned here.', could: 'Weeding and pruning keeps them from getting worse. What they have lost does not come back here.' },
+  dry: { was: 'The summer was too dry. What should have swollen, shrivelled.', could: 'Nobody sells pipes here. A rain tank helps for one summer, when there is one to be had.' },
   broken: { was: 'The gale broke limbs here, and nothing grew in the winter after it.', could: 'With props set in autumn, a gale breaks limbs in 3 blocks and not 13. A block that is weeded and pruned in the year of the gale can bear again the next winter.' },
+} as const;
+/** The same for trees that were planted here, where the words for every other place are wrong. Nobody has to wait for lime on this ground. */
+export const NEW_CAUSES = {
+  young: { was: 'The trees were still too young to bear.', could: 'The only cure was planting sooner. This ground needs no lime, so they could go in on the first day, once the old ones were out.' },
+  dry: OLD_CAUSES.dry, broken: OLD_CAUSES.broken,
 } as const;
 /** What each star is for here. */
 export const STARS = { early: 'Won by the end of year {year}', full: '{kg} kg sold in one winter', small: 'Won with no more than {blocks} limed, weeded, given spores or cleared by then' } as const;
@@ -179,22 +192,39 @@ export const EVENTS: Readonly<Record<'omelette' | 'winter', Told>> = {
   },
 };
 
+/** The wrong truffle, in place of its choices and outcomes elsewhere. It can only come from trees that were planted here. Nobody behind the rope buys it for what it is, and no broker or restaurant is there. Only what is different stands here, the choices by their number. The rest is so here too. */
+export const WRONG: { readonly choices: Readonly<Record<number, EventWords['choices'][number]>>; readonly outcomes: EventWords['outcomes'] } = {
+  choices: { 0: { label: 'Say what it is', does: 'It brings nothing, as nobody here buys it. Reputation up' }, 2: { label: 'Say nothing', does: 'It goes in with the rest, at the same price, if nobody looks closely' } },
+  outcomes: {
+    honest: 'You lay it beside the basket and say what it is. Nobody buys it, but one grey cap is lifted. Word of it gets round.',
+    caught: 'A buyer cuts one open in the street. The truffle goes in the bin, $1,500 goes back with an apology, and the word goes round.',
+  },
+};
+/** Older words that are not so here. */
+export const HERE = {
+  /** A storm's bill, in an ordinary stormy spring or autumn, so that nobody takes it for the gale that is foretold. The sum follows, and “to mend”. The second is for the evening of that gale. */
+  storm: { alone: 'A stormy night. Branches down, and a gate off.', besides: 'The wind took a gate as well.' },
+  /** What Dr Pip says to whoever taps, while trees are not weeded. */ tend: 'Weed and prune once a year. In a year in which they are looked after, the old oaks get no more tired.',
+  /** On the page of the first truffle, in place of its last line. */ first: 'The oaks have done this for longer than you have known the word. This is the first one of yours.',
+  /** Below what the shelter trees do elsewhere. They halve the bill of an ordinary stormy season, and not that of the gale. */ shelter: 'Here that is the bill of a stormy night. They do nothing against the gale, and its bill stays whole.',
+} as const;
+
 /** For the Almanac. “In this game” says what is ours. */
 export const PAGES: Readonly<Record<'rope' | 'grove' | 'prune' | 'gale', Page>> = {
   rope: {
-    title: 'Before the rope', text: ['At the truffle market of Lalbenque the baskets stand behind a rope, without a price. Before it drops, the first buyers choose their baskets, talk about the price with the sellers in low voices, and agree.', 'A basket is sold whole. Officially nobody knows the price.'],
+    title: 'Before the rope', text: ['At the truffle market of Lalbenque the baskets stand behind a rope, without a price. Before it drops, the first buyers choose their baskets, talk about the price with the sellers, and agree.', 'A basket is sold whole. Officially nobody knows the price.'],
     source: { name: 'French inventory of living heritage', url: 'https://www.culture.gouv.fr/fr/Media/Medias-creation-rapide/La-culture-de-la-truffe-noire-du-Quercy-a-Lalbenque.pdf' }, game: `${VILLAGE}, its buyer and all the prices are ours. So is what a street full of baskets does to the price of that day, and that a high offer hints at a better rope. We found no source for either.`,
   },
   grove: {
     title: 'Three hundred tonnes', text: ['Around 1900 the Lot, the part of France that Lalbenque lies in, gave about 300 tonnes of truffle a year. Now it gives about 3.', 'A tree there bears after 5 to 10 years, and goes on for 10 to 20.'],
-    source: { name: 'French inventory of living heritage', url: 'https://www.culture.gouv.fr/fr/Media/Medias-creation-rapide/La-culture-de-la-truffe-noire-du-Quercy-a-Lalbenque.pdf' }, game: 'How fast our oaks tire is ours. No pipes are sold here, and that is our choice too: the old growers advised against watering, but today some groves are watered, and bear more for it.',
+    source: { name: 'French inventory of living heritage', url: 'https://www.culture.gouv.fr/fr/Media/Medias-creation-rapide/La-culture-de-la-truffe-noire-du-Quercy-a-Lalbenque.pdf' }, game: 'How fast our oaks tire is ours. No pipes are sold here, and that is our choice too: the old growers advised against watering, but today some groves are watered, and often bear more for it.',
   },
   prune: {
     title: 'Cut back', text: ['A forestry leaflet from the south of France advises keeping a truffle grove open, with the trees over 40 to 60% of the ground. Without care the crop probably falls.', 'A tree that is cut to the ground in March or November shoots again, and its roots become young.'],
     source: { name: 'CRPF Languedoc-Roussillon, on truffle groves', url: 'https://ofme.org/documents/Sylvi/FicheTK_CRPF-LR_Sylviculture-truffiere.pdf' }, game: 'Here weeding and pruning only keeps an oak from getting more tired. You cannot cut one to the ground, and the leaflet does not say how long it takes to bear again.',
   },
   gale: {
-    title: 'January 2009', text: ['On 24 January 2009 a great storm, called Klaus, crossed the south-west of France. Much of the damage was in the woods.'],
+    title: 'January 2009', text: ['On 24 January 2009 a great storm, called Klaus, crossed the south-west of France. It did great damage in the woods.'],
     source: { name: 'Wikipedia, on Cyclone Klaus', url: 'https://en.wikipedia.org/wiki/Cyclone_Klaus' }, game: 'We found nothing on what a gale does to a truffle grove. The odds, the damage, the bill, the props and the time to mend are all ours, and a gale is far likelier here than on a real farm. For real advice, ask the weather service.',
   },
 };

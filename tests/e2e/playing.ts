@@ -137,8 +137,9 @@ export async function placesOf(page: Page, ids: readonly number[], what: 'block'
       if (label === null) throw new Error(`Block ${one} has no label when the keys are on it`);
       return { x: parseFloat(label.style.left), y: parseFloat(label.style.top), side: label.style.transform.includes('calc') ? -1 : 1 };
     };
-    const said: { x: number; y: number; side: number }[] = [];
-    for (const id of all) for (const one of [id, id % 4 < 3 ? id + 1 : id - 1]) said.push(await corner(one));
+    // Neighbours share their corners, and each ask waits for a picture, which is slow without a graphics chip. So each is asked once.
+    const said: { x: number; y: number; side: number }[] = [], asked = new Map<number, { x: number; y: number; side: number }>();
+    for (const id of all) for (const one of [id, id % 4 < 3 ? id + 1 : id - 1]) { const known = asked.get(one) ?? await corner(one); asked.set(one, known); said.push(known); }
     (document.activeElement as HTMLElement | null)?.blur();
     return said;
   }, [ids, what] as const);

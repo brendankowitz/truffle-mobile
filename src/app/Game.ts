@@ -27,7 +27,7 @@ import { offline } from './offline';
 import { asksOf, type Ask } from '@game/farm';
 import { AWAY, wasThere, type Island, type Stop } from '@game/island';
 import { marksOf, paysFor, PUFFIN, type Shot } from '@game/photo';
-import type { Lair, Perch } from '@render/layout';
+import { PERCH, type Lair, type Perch } from '@render/layout';
 import { canMove, fetchMoving, movingOf } from './moving';
 import { anyPainted, fetchWild, isPainted } from './wild';
 import { fetchPiece } from './island/piece';
@@ -35,9 +35,10 @@ import { Camera, type Taken } from './camera';
 import { today } from './daily';
 import type { Evening } from './island/Evening';
 import type { View } from './island/View';
+import { unreadNotes, withRead } from './news';
 import { newPages } from './pages';
 import { Pull } from './pull';
-import { gaveNow, markOf, searchedNow, whyNot } from './words';
+import { gaveNow, laden, markOf, ROW, searchedNow, whyNot } from './words';
 import { canWork, commandOf, workBill, type Work } from './works';
 
 export type Screen = 'loading' | 'failed' | 'title' | 'play' | 'daily' | 'evening' | 'almanac' | 'settings';
@@ -60,7 +61,7 @@ const PLAYS: readonly string[] = ['Tab', 'Enter', ' ', 'ArrowLeft', 'ArrowRight'
 /** Whether the last market day is one to be told of. Nobody goes with an empty basket where the price is settled. */
 const isTold = ({ rope }: GameState): boolean => { const day = rope?.days.at(-1); return day !== undefined && (day.kg > 0 || day.how !== 'watch' || rope?.fixed !== day.year); };
 /** Whether nobody has been out since the last market day of this winter, so that somebody who comes back may not have read what became of it. */
-const isJustOver = (state: GameState): boolean => (state.phase === 'work' || state.phase === 'won') && seasonOf(state.season) === 'winter' && daysOf(state).length > 0 && morningsSince(state) <= 0 && isTold(state);
+const isJustOver = (state: GameState): boolean => (state.phase === 'work' || state.phase === 'won' || state.phase === 'evening') && seasonOf(state.season) === 'winter' && daysOf(state).length > 0 && morningsSince(state) <= 0 && isTold(state);
 const dayName = ({ seed, rope }: GameState): string => `${seed} ${rope?.days.length ?? 0}`;
 const freshSeed = (): number => crypto.getRandomValues(new Uint32Array(1))[0] ?? 1;
 const JOB_CUES: Readonly<Record<Work, CueName>> = { straw: 'spread', lime: 'spread', top: 'spread', plant: 'plant', soil: 'test', roots: 'test', tend: 'spread', traps: 'plant', clear: 'plant' };
@@ -126,6 +127,8 @@ export class Game {
   version = 0;
   kept: boolean;
   readonly #store: ProfileStore;
+  /** A test game, which has a save of its own. */
+  readonly #trial: boolean;
   /** What this page last read or wrote there, to the letter. Anything else that can be read is a later game. */
   #seen: string | null;
   /** What is here is as an older version left it, or there was nothing: nobody has played on from it in this window. Then what that version saves is still later. */
@@ -164,9 +167,12 @@ export class Game {
   /** `key` is the name that the store keeps the save under, as other windows tell of it. */
   constructor(store: ProfileStore, key = KEY) {
     this.#store = store;
+    this.#trial = key !== KEY;
     this.#seen = store.read();
     const { profile, writable } = parseProfile(this.#seen);
     this.profile = profile; this.kept = writable; this.card = this.ground = profile.place; this.#untouched = isForeign(this.#seen);
+    // Where nothing was ever saved, nothing is new to whoever comes. Any save at all is somebody who has been here.
+    if (this.#seen === null) this.profile = withRead(this.profile);
     this.#lessMotion.addEventListener('change', () => { this.#settle(); });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') this.#leave(); else { this.#sound.resume(); this.#stepBack(); } this.#changed(); this.#stage?.rest(document.visibilityState === 'hidden'); });
     window.addEventListener('pagehide', () => { this.#leave(); });
@@ -294,7 +300,7 @@ export class Game {
       this.#stage = stage; stage.surfaces(this.#surfaces);
       stage.onFrame((seconds) => { this.#frame(seconds); });
       stage.onGraphics((lost) => { this.graphics = lost ? 'lost' : 'back'; this.#letLead(); this.#pull.clear(); this.evening?.on.dropPull(); this.#owed = 0; this.#changed(); });
-      stage.onFit(() => { const was = this.standFree; this.standFree = stage.standFree; if (this.standFree !== was || this.focused !== null || this.evening?.on.focused != null || this.state?.wild.visit != null) this.#changed(); });
+      stage.onFit(() => { const was = this.standFree; this.standFree = stage.standFree; if (this.standFree !== was || this.focused !== null || this.evening?.on.focused != null || this.state?.wild.visit != null || this.state?.rope != null) this.#changed(); });
       stage.rest(false);
       this.#settle();
       this.#travel(this.ground);
@@ -355,6 +361,9 @@ export class Game {
     this.state = run; this.tab = (run.phase === 'work' || run.phase === 'hunt' || run.phase === 'event' || run.phase === 'box' || run.phase === 'rope') && seasonOf(run.season) === 'winter' ? 'kennel' : 'ground'; this.dayOver = isJustOver(run) && dayName(run) !== this.#dayRead; this.sound('pluck'); this.#go('play');
     if (run.phase === 'hunt') void this.#openHunt(false);
   }
+  /** What has not been read of the updates. A test game is told of none unasked, nor is anybody over a save from a newer version, of which nothing is known here. */
+  get news(): ReturnType<typeof unreadNotes> { return this.#trial || !this.kept ? [] : unreadNotes(this.profile); }
+  readNews(): void { this.profile = withRead(this.profile); this.sound('card'); if (this.#save()) this.#changed(); }
   open(screen: 'almanac' | 'settings'): void { if (this.screen === 'title' || this.screen === 'play') this.#from = this.screen; if (screen === 'almanac') this.fresh = null; this.#go(screen); }
   back(): void { if (this.screen === 'almanac') this.profile = { ...this.profile, unread: [] }; if (this.#save()) this.#go(this.#from); }
   set(settings: Partial<Settings>): void { this.profile = { ...this.profile, settings: { ...this.profile.settings, ...settings } }; if (!this.profile.settings.sound) this.#sound.close(); this.#settle(); this.#save(); }
@@ -365,7 +374,7 @@ export class Game {
   clear(): boolean {
     if (this.#stepBack()) return false;
     const { profile } = this;
-    this.profile = newProfile();
+    this.profile = withRead(newProfile());
     if (!this.#write() || this.#full) { this.profile = profile; return false; }
     this.state = null; this.outing = null; this.morning = null; this.#untouched = false; this.stills.clear(); this.#travel(this.profile.place);
     return true;
@@ -532,8 +541,12 @@ export class Game {
   }
   /** Whether the animal that is here can be seen. */
   get shown(): boolean { const here = this.state?.wild.visit ?? null; return here !== null && here.seed === this.#came; }
-  /** Where it sits on the screen. */
-  perch(): Perch | null { return this.#stage?.perch() ?? null; }
+  /** Where it sits on the screen. It goes to the right as the land gets small, so that no place for the basket is beside it at every size. It is below that row, or else a line in the dock, as where the land has no room for it. */
+  perch(): Perch | null {
+    const at = this.#stage?.perch() ?? null;
+    if (at === null || this.state === null || !laden(this.state)) return at;
+    return at.above < ROW ? null : { ...at, named: at.named && at.above - PERCH.name >= ROW };
+  }
   /** Where somebody lies by the wall, if there is room for him. */
   lair(): Lair | null { return this.#stage?.lair() ?? null; }
   /** Only shows its card. Nothing has come of it yet. */

@@ -4,7 +4,7 @@ import { answerOf, dig, fieldOf, goOn, ISLAND, lift, newEvening, seen, type Even
 import { newGame } from '@game/newGame';
 import { newProfile, withRun, type Profile } from '@progress/profile';
 import { awake, placesOf, press, tap, tapBlock, toIsland } from './playing';
-import { KEY } from './saves';
+import { KEY, READ } from './saves';
 import { listen, serve } from './server';
 
 const FREE = Array.from({ length: 20 }, (_, at) => at), SEED = 5;
@@ -20,7 +20,7 @@ const last = (): Evening => { let now = newEvening(SEED); for (let field = 1; fi
 /** What opens the island: a win in North Canterbury, for which the other two were won. */
 const WON = { bestKg: 31, wins: 1 }, FEATS = { gisborne: WON, plenty: WON, canterbury: WON };
 async function open(page: Page, large: boolean, more: Partial<Profile> = {}, from = './'): Promise<void> {
-  const fresh = newProfile(), text = JSON.stringify({ ...fresh, settings: { ...fresh.settings, large, sound: false }, feats: FEATS, island: { evening: newEvening(SEED), best: 0, evenings: 0 }, ...more } satisfies Profile);
+  const fresh = newProfile(), text = JSON.stringify({ ...fresh, news: READ, settings: { ...fresh.settings, large, sound: false }, feats: FEATS, island: { evening: newEvening(SEED), best: 0, evenings: 0 }, ...more } satisfies Profile);
   await page.addInitScript(([key, save]) => { if (localStorage.getItem(key) === null) localStorage.setItem(key, save); }, [KEY, text] as const); await page.goto(from); await toIsland(page);
 }
 /** Taps the way there. Where nothing comes of it, says what the button says and what the page has written down. */
@@ -113,8 +113,8 @@ test('is played to its end with keys alone, and shows its best, with a picture o
   }
   const { island } = await kept(page); expect(island).toMatchObject({ evening: null, evenings: 1 }); expect(island.best).toBeGreaterThan(5);
   await expect(page.getByRole('dialog')).toContainText('Your evening'); await expect(page.getByRole('dialog')).toContainText(`Your best: ${String(island.best)} of 9`);
-  // The puffin sits for one picture, which nobody buys. All of it goes by keys too.
-  await awake(page); await page.getByTestId('aim').focus(); await page.keyboard.press('Enter'); await expect(page.getByRole('dialog', { name: 'The camera' })).toBeVisible(); await expect.poll(() => page.locator('.view img').first().evaluate((one: HTMLImageElement) => one.complete && one.naturalWidth)).toBeGreaterThan(200); await awake(page);
+  // The puffin moves for one picture, which nobody buys. All of it goes by keys too.
+  await awake(page); await page.getByTestId('aim').focus(); await page.keyboard.press('Enter'); await expect(page.getByRole('dialog', { name: 'The camera' })).toBeVisible(); await expect.poll(() => page.locator('.view canvas[data-frame]').evaluate((one: HTMLCanvasElement) => one.getContext('2d')?.getImageData(0, 0, one.width, one.height).data.filter((part, at) => at % 4 === 3 && part > 0).length ?? 0)).toBeGreaterThan(5000); await awake(page);
   await page.getByTestId('shoot').focus(); await page.keyboard.press('Enter'); await expect(page.getByTestId('kept')).toContainText('Almanac'); await expect(page.getByRole('dialog')).not.toContainText('$'); await awake(page); await page.getByTestId('keep').focus(); await page.keyboard.press('Enter');
   await expect(page.getByTestId('aim')).toHaveCount(0); await awake(page); await page.getByTestId('leave').focus(); await page.keyboard.press('Enter'); await expect(page.getByTestId('place-cabbage')).toContainText(`Your best: ${String(island.best)} of 9`);
   // Nothing of the orchards has changed for it.

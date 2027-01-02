@@ -938,7 +938,7 @@ it('warns that a sale ends the hunting, and asks before End season sells', async
   const { state } = await at(fresh(), 'Kennel');
   tap('way-rake'); tap('block-6'); tap('setout'); past();
   tap('market'); wait();
-  expect(screen.getByRole('dialog', { name: 'Market' })).toHaveTextContent('there are no more hunts this winter');
+  expect(screen.getByRole('dialog', { name: 'Market' })).toHaveTextContent('A sale ends this winter’s hunts');
   tap('keep'); wait();
   tap('end');
   expect(screen.getByTestId('end')).toHaveTextContent('Sell and end?');
@@ -1083,7 +1083,7 @@ it('gives the focus to the panel after a sale made with no way chosen', async ()
   act(() => { screen.getByTestId('sell').focus(); }); tap('sell'); wait();
   expect(document.activeElement).toHaveClass('panel');
 });
-it.each([['with a way chosen', 'rake', 'Back'], ['with none', null, 'Take the basket to market']] as const)('keeps the keys out of the farm while the first truffle is shown, and gives them back %s', async (_, way, to) => {
+it.each([['with a way chosen', 'rake', 'Back'], ['with none', null, /^Take the basket to market/]] as const)('keeps the keys out of the farm while the first truffle is shown, and gives them back %s', async (_, way, to) => {
   const { game } = await at(fresh(), 'Kennel');
   act(() => { game.look(way); game.firstEver = true; game.seeFresh(); }); wait();
   expect(['end', 'cash', 'block-6'].map((id) => screen.getByTestId(id).closest('[inert]') !== null)).toEqual([true, true, true]);

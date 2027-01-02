@@ -24,10 +24,10 @@ const bore: Test = ({ firstTruffle }) => firstTruffle !== null;
 const blew: Test = ({ tale }) => tale.includes('storm') || tale.includes('bigStorm');
 const planted = ({ blocks }: GameState): Block[] => blocks.filter(({ tree }) => tree !== null);
 const winter = during('winter');
-/** Everywhere but where the box is, which has events of its own. */
-const home: Test = ({ box }) => box === null;
 /** Everywhere but where the rope is. */
 const open: Test = ({ rope }) => rope === null;
+/** Everywhere but where the box or the rope is, which have events of their own. */
+const home: Test = ({ box, rope }) => box === null && rope === null;
 const roped: Test = ({ rope }) => rope !== null;
 const flies: Test = ({ box }) => box !== null;
 const fruits: Test = (state) => state.blocks.some((block) => cropOf(state, block).black > 0.05);
@@ -41,7 +41,7 @@ const loses = (state: GameState, what: string, share: number): void => { book(st
 const raided = (state: GameState): boolean => { const come = roll(state) < STORY.raid.chance && state.takings > 0; if (come) loses(state, 'Night visitors', STORY.raid.share); return come; };
 
 export const STORIES: Readonly<Record<StoryId, Story>> = {
-  gale: { label: 'inspired', books: 'The neighbours’ help', when: blew, answers: [
+  gale: { label: 'inspired', books: 'The neighbours’ help', when: all(open, blew), answers: [
     { labour: 1, later: { due: blew, comes: (state) => { book(state, 'The neighbours’ help', Math.min(STORY.friends, -(state.news.find(({ what }) => what === 'Storm repairs')?.amount ?? 0))); return 'friends'; } } },
     {},
   ] },
@@ -54,7 +54,7 @@ export const STORIES: Readonly<Record<StoryId, Story>> = {
     { pays: STORY.tools },
   ] },
   // The survey and the night visitors speak of New Zealand.
-  survey: { label: 'inspired', books: 'The survey', when: all(home, open, years(1, 6)), answers: [
+  survey: { label: 'inspired', books: 'The survey', when: all(home, years(1, 6)), answers: [
     // Those that nobody has tested come first, and then the oldest tests.
     { later: { due: (state, owed) => after(8)(state, owed) && planted(state).length > 0, comes: (state) => { for (const { id } of planted(state).sort((a, b) => (a.known.roots?.at ?? -1) - (b.known.roots?.at ?? -1)).slice(0, STORY.tests)) readRoots(state, id); return 'tests'; } } },
     { fame: 1, later: { due: after(8), comes: (state) => { fame(state, -1); return 'printed'; } } },
@@ -74,11 +74,13 @@ export const STORIES: Readonly<Record<StoryId, Story>> = {
     { does: (state, owed) => { const trees = planted(state), best = [...trees].sort((a, b) => vigour(b) - vigour(a))[0]; owed.block = (roll(state) < 0.35 ? best : trees[Math.floor(roll(state) * trees.length)])?.id ?? null; return undefined; },
       later: { due: (state) => winter(state) && state.blocks.some((block) => cropOf(state, block).black > 0.05), comes: (state, { block }) => {
         const crops = planted(state).map((one) => cropOf(state, one).black), his = state.blocks[block ?? -1];
+        // What a gale broke bears nothing, and that says nothing about his ears.
+        if (his !== undefined && his.barren > 0 && his.notes.some(({ kind }) => kind === 'broken')) return null;
         return his !== undefined && cropOf(state, his).black > 1.5 * crops.reduce((sum, one) => sum + one, 0) / crops.length ? 'heardRight' : 'heardWrong';
       } } },
     {},
   ] },
-  visitors: { label: 'inspired', books: 'Lights and a gate', when: all(home, open, during('autumn', 'winter'), ({ takings }) => takings >= STORY.raid.from), answers: [
+  visitors: { label: 'inspired', books: 'Lights and a gate', when: all(home, during('autumn', 'winter'), ({ takings }) => takings >= STORY.raid.from), answers: [
     { cash: STORY.raid.gate },
     { does: (state) => (raided(state) ? 'robbed' : 'second'), later: { due: nextWinter, comes: (state) => (raided(state) ? 'robbed' : 'spared') } },
   ] },
@@ -121,8 +123,8 @@ export const STORIES: Readonly<Record<StoryId, Story>> = {
     { does: () => 'refused' },
   ] },
   omelette: { label: 'true', books: 'The giant omelette', sure: true, when: all(roped, during('summer'), years(3, Infinity), bore), answers: [{ labour: 1, fame: 1, does: () => 'stirred' }, { does: () => 'ate' }] },
-  // It is asked in autumn, for the winter that comes after it.
-  winter: { label: 'inspired', books: 'A price for the winter', sure: true, when: all(roped, during('autumn'), years(4, 6), bore), answers: [
+  // It is asked in autumn, for the winter that comes after it, and only of somebody who has seen two market days.
+  winter: { label: 'inspired', books: 'A price for the winter', sure: true, when: all(roped, during('autumn'), years(4, 6), ({ rope }) => (rope?.days.length ?? 0) >= 2), answers: [
     { does: (state) => { if (state.rope !== null) state.rope.fixed = yearOf(state.season); return 'taken'; } },
     { does: () => 'refused' },
   ] },

@@ -189,6 +189,8 @@ for (const [version, text] of Object.entries(OLD)) test(`a save of ${version} wi
   // As the game reads it: a morning of the older rules is one of the newer by then.
   const run = openRun(parseProfile(text).profile);
   await page.goto('./');
+  // Whoever comes from an older release is told what is new first, once.
+  await tap(page, 'news-close');
   await tap(page, 'continue');
   await comes(page, run?.phase ?? '');
   expect(openRun(await kept(page))).toMatchObject({ season: run?.season, cash: run?.cash, dog: run?.dog });

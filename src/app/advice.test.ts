@@ -268,7 +268,10 @@ describe('where the ground is good and water is bought', () => {
     expect(advice.who).toBe('pip'); expect(all(advice)).not.toMatch(/sour|dressing|Irrigation|patience/i); expect(advice.line).toBe(season === 0 ? 'The soil is sweet already, about pH 7.75. You can plant today.' : season % 4 === 1 ? 'Too hot to plant now. Wait for autumn.' : 'The ground is sweet. Time to plant.');
   });
   const rested = (state: GameState): void => { if (state.water !== null) { state.water.outlook = 0; state.water.bid = { lots: 1, offer: 1, won: true }; } };
-  it('asks for a test, not for lime that was washed out', () => { expect(asked((state) => { grown(state, 24); rested(state); for (const block of state.blocks) if (block.known.ph !== null) block.known = { ...block.known, ph: { ...block.known.ph, at: 0 } }; }).line).toBe('When did you last test the soil? Good ground drifts too.'); });
+  it('asks for another test only where there is lime for the rain to wash out', () => {
+    const line = (doses: number): string => asked((state) => { grown(state, 24); rested(state); for (const block of state.blocks) { block.doses = doses; if (block.known.ph !== null) block.known = { ...block.known, ph: { ...block.known.ph, at: 0 } }; } }).line;
+    expect(line(1)).toBe('Rain washes lime out. When did you last test the soil?'); expect(line(0)).not.toMatch(/test|lime|drift/);
+  });
   it('counts winters of 30 kg, and not the best one', () => {
     const winters = (n: number, season = 30) => (state: GameState): void => { grown(state, season); rested(state); const year = state.years[0] ?? { year: 0, kg: 0, income: 0, costs: 0, borrowed: 0, repaid: 0, cash: 0 }; state.years = Array.from({ length: n }, (_, i) => ({ ...year, year: i, kg: 40 })); state.bestKg = 40; state.cash = 90_000; state.signed = 5; if (state.water !== null) state.water.pond = true; state.firstTruffle = { season: 20, block: 0 } as never; };
     expect(asked(winters(1)).line).toBe('One winter of 30 kg is in the books. It takes two.'); expect(asked(winters(2)).line).toBe('You have had your two winters of 30 kg. Now clear the loan: $30,000.'); expect(asked(winters(0)).line).not.toMatch(/winter of 30/);
@@ -290,4 +293,8 @@ describe('where the ground is good and water is bought', () => {
     expect(asked(autumn(20_000))).toMatchObject({ who: 'trevor', line: '“Ever thought about a pond?”' }); for (const quiet of [autumn(3_999), autumn(20_000, true)]) expect(asked(quiet).line).not.toMatch(/pond/);
   });
   it('gives nothing away of the sky', () => { for (const season of [16, 17]) expect(new Set((['dry', 'fair', 'wet'] as const).map((sky) => all(asked((state) => { grown(state, season); state.sky = sky; })))).size).toBe(1); });
+});
+it('still asks for a first test of sour ground that had no lime, without a word of any', () => {
+  const state = newGame(9, undefined, 'plenty'); state.season = 8; for (const block of state.blocks) Object.assign(block, { tended: true, known: { ph: null, water: null, roots: { lo: 45, hi: 60, at: 0 }, rival: { lo: 0, hi: 5, at: 0 }, mating: { value: 50, at: 0 } } });
+  expect(adviceFor(state).line).toBe('When did you last test the soil?'); for (const block of state.blocks) block.doses = 1; expect(adviceFor(state).line).toBe('Rain washes lime out. When did you last test the soil?');
 });

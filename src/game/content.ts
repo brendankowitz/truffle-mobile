@@ -99,8 +99,8 @@ export const GALE = {
   outlook: [0.5, 0.35, 0.15], odds: [0.02, 0.125, 0.4],
   from: 3, most: 1,
   prepare: { labour: 1, cost: 800 },
-  // The windward side is a column, and of the third column it only ever reaches these three.
-  edge: [[0, 4, 8, 12, 16], [1, 5, 9, 13, 17], [2, 6, 10]],
+  // The windward side is a column, and the third column is only reached in some of its blocks, by lot.
+  edge: [[0, 4, 8, 12, 16], [1, 5, 9, 13, 17], [2, 6, 10, 14, 18]],
   blocks: [13, 3], bill: [9_000, 2_000],
   roots: 0, barren: [1, 2],
 } as const satisfies Disaster;
@@ -195,7 +195,7 @@ const MANJIMUP = {
 } as const satisfies Place;
 /** Old trees, and a price that nobody says aloud. The gale is its disaster, so it has no great storm. */
 const QUERCY = {
-  years: 7, goal: { kind: 'sold', times: 12 }, stars: { early: 4, full: 20, small: 5 }, wild: ['jay', 'squirrel', 'deer', 'robin', 'owl', 'lizard'], away: { lizard: ['winter'] },
+  years: 7, goal: { kind: 'sold', times: 12 }, stars: { early: 4, full: 22, small: 5 }, wild: ['jay', 'squirrel', 'deer', 'robin', 'owl', 'lizard'], away: { lizard: ['winter'] },
   // The grove is paid from cash and loan together, which leaves $15,000.
   price: 41_000, cash: 10_000, loan: 46_000, ground: { ph: 7.9, spread: 0.2, water: 50 },
   // Weaker roots with more room to grow would make a flock of sheep worth far too much to whoever never weeds.

@@ -9,11 +9,11 @@ import type { GameState } from '@game/state';
 import { PAGES } from '../../story/almanac';
 import { ASKS } from '../../story/farm';
 import { App } from '../App';
-import { StageStub, store, stubMedia, type Kept, type Laid } from '../drive.testkit';
+import { reach, StageStub, store, stubMedia, type Kept, type Laid } from '../drive.testkit';
 import { Game } from '../Game';
 import { STAYS } from '../camera';
 import { KIND_WORDS } from '../../story/visits';
-import { momentWords } from '../words';
+import { huntOn, momentWords } from '../words';
 
 vi.mock('@render/Stage', async () => ({ Stage: (await import('../drive.testkit')).StageStub }));
 // No picture ever arrives in jsdom. What becomes of one that is late or missing is in Shy.test.tsx.
@@ -63,6 +63,10 @@ describe('an animal on the land', () => {
     await met(3, { settings: { ...store().profile().settings, patient: true } }); tap('visitor'); tap('let-be'); expect(screen.getByTestId('visitor')).toHaveFocus();
     tap('visitor'); tap('aim'); tap('shoot'); tap('keep'); expect(there('visitor')).toBe(false); expect(document.activeElement).toHaveClass('panel');
   });
+  it('leaves the focus on the work in the Kennel too, in a winter with a wish and no basket yet', async () => {
+    const { game } = await met(3, { settings: { ...store().profile().settings, patient: true } }, (run) => { Object.assign(run, reach((one) => one.phase === 'work' && one.crop === null && huntOn(one)), { wild: run.wild }); run.wishes = { open: [{ id: 'named', since: 0, count: 0 }], done: [], gone: [], half: false }; }); act(() => { game.go('kennel'); }); expect(there('way-rake')).toBe(true);
+    tap('visitor'); tap('aim'); tap('shoot'); tap('keep'); expect(there('visitor')).toBe(false); expect(document.activeElement).toHaveClass('panel');
+  });
   it('is not there without one, or while blocks are picked, or below the grass', async () => { const { game, state } = await met(3); act(() => { game.hold('lime'); }); expect(there('visitor')).toBe(false); act(() => { game.hold(null); game.lift(); }); expect(there('visitor')).toBe(false); act(() => { game.lift(); }); expect(there('visitor')).toBe(true); act(() => { state.wild.visit = null; game.go('farm'); }); expect(there('visitor')).toBe(false); });
 });
 describe('the camera', () => {
@@ -99,7 +103,7 @@ it.each(KINDS)('stands a %s on a post only if it sits on a branch, which nothing
 });
 it('leaves out the name of the animal where the header would cover it, and is still there to be tapped', async () => {
   await met(1); expect(screen.getByTestId('visitor')).toHaveTextContent('A weka'); cleanup();
-  const place = vi.spyOn(Game.prototype, 'perch').mockReturnValue({ x: 40, y: 150, named: false, above: 0 }); await met(1); expect(screen.getByTestId('visitor')).toHaveTextContent(/^$/); expect(screen.getByRole('button', { name: 'A weka by the edge of the orchard' })).toBeVisible();
+  const place = vi.spyOn(Game.prototype, 'perch').mockReturnValue({ x: 40, y: 150, named: false, above: 0, scale: 0.86 }); await met(1); expect(screen.getByTestId('visitor')).toHaveTextContent(/^$/); expect(screen.getByRole('button', { name: 'A weka by the edge of the orchard' })).toBeVisible();
   cleanup(); place.mockReturnValue(null); await met(1); expect(there('visitor')).toBe(false);
 });
 it('stays behind with the orchard that is left, and its camera too', async () => {

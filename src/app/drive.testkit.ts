@@ -97,7 +97,7 @@ export class StageStub {
   place = 'gisborne'; frame = vi.fn(); surfaces = vi.fn(); picture = vi.fn(() => null);
   go = vi.fn<(place: string, run: GameState | null) => Promise<void>>((place) => { this.place = place; return Promise.resolve(); });
   openHunt = vi.fn<(hunt: Hunt, tree: string, who: string, calm: boolean) => Promise<void>>(() => Promise.resolve());
-  lair = vi.fn<() => Lair | null>(() => ({ left: 336, top: 260, w: 25, h: 16, at: { x: 339, y: 265 } })); perch = vi.fn(() => ({ x: 40, y: 200, named: true })); standFree = true; spotOf = vi.fn(() => null); toField = vi.fn(() => null); blockAt = vi.fn<() => number | null>(() => null); besideAt = vi.fn<(point: unknown, places: boolean) => number | null>(() => null);
+  lair = vi.fn<() => Lair | null>(() => ({ left: 336, top: 260, w: 25, h: 16, at: { x: 339, y: 265 } })); perch = vi.fn(() => ({ x: 40, y: 200, named: true, scale: 0.86 })); standFree = true; spotOf = vi.fn(() => null); toField = vi.fn(() => null); blockAt = vi.fn<() => number | null>(() => null); besideAt = vi.fn<(point: unknown, places: boolean) => number | null>(() => null);
 }
 /** A tap as the browser sends it: the finger came down at `down` and left at `up`, whenever the page gets to it. */
 export function tapMade(on: Element, down: number, up = down): void {

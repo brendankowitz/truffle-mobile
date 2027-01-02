@@ -1,11 +1,20 @@
 /** "What the ground knew": which block was the poorest ground, or which was left unpicked, why, and the first moment somebody could have seen it. */
-import { GROUND, STOCKS, TREES } from './content';
-import { ageOf, bearsOf, cropOf, matingShare, phShare, rivalShare, thirstShare } from './ground';
+import { GROUND, PLACES, STOCKS, TREES, yearOf, type Place } from './content';
+import { ageOf, bearsOf, cropOf, isFound, matingShare, phShare, rivalShare, thirstShare } from './ground';
+import { newGame } from './newGame';
 import type { Block, GameState, Note } from './state';
 
 export type Cause = 'sour' | 'thin' | 'rival' | 'mating' | 'dry' | 'hurt' | 'limed' | 'late' | 'young' | 'fine' | 'empty' | 'left' | 'burnt' | 'broken';
 export interface Replay { readonly block: number; readonly cause: Cause; readonly notes: readonly Note[]; /** The season in which it could have been caught. */ readonly caught: number | null; readonly given: number; readonly ph: number; readonly roots: number; readonly rival: number }
 
+/** From how many points on that is worth a word. Where nobody tends, a year adds one. */
+const LEFT_ALONE = 3;
+const isOld = (state: GameState, block: Block): boolean => (PLACES[state.place] as Place).old !== null && isFound(block);
+/** What has become of old trees since the first day, which the seed still knows: the points by which they are more tired, and how much they still bear of what they would without those, or with the roots that they had. */
+function wornOf(state: GameState, block: Block): { readonly points: number; readonly share: number } {
+  const first = newGame(state.seed, undefined, state.place).blocks[block.id], tired = first?.tired ?? 0, points = Math.max(0, block.tired - tired);
+  return { points, share: Math.min(1 - points / (100 - tired), block.roots / Math.max(1, first?.roots ?? 0)) };
+}
 function whyOf(state: GameState, block: Block): Cause {
   if (block.tree === null) return 'empty';
   const had = (kind: Note['kind']): boolean => block.notes.some((note) => note.kind === kind);
@@ -15,18 +24,23 @@ function whyOf(state: GameState, block: Block): Cause {
   const wasSour = had('sour'), came = block.stock === null ? 0 : block.room - STOCKS[block.stock].room, first = Math.max(1, block.roots, came), thin = !wasSour ? block.roots : came < 40 ? first : 100;
   // Lime and tending mend it, so sour ground answers for what is still wrong: the pH now, and the roots that there would be without it.
   const sour = wasSour ? Math.min(block.ph < GROUND.full ? phShare(block.ph) : 1, Math.max(0.2, block.roots / Math.max(first, block.unsoured))) : 1;
-  const shares: [Cause, number][] = [['sour', sour], ['thin', thin / 100 + 0.1], ['rival', rivalShare(block.rival)], ['mating', matingShare(block.mating)], ['dry', thirstShare(state, block)], ['hurt', 1 - block.hurt], ['limed', limed]];
+  // That old trees bear less and came with few roots is nobody's fault, so only what has become worse since counts.
+  const worn = isOld(state, block) ? wornOf(state, block) : null;
+  const shares: [Cause, number][] = [['sour', sour], ['thin', worn === null ? thin / 100 + 0.1 : worn.share], ['rival', rivalShare(block.rival)], ['mating', matingShare(block.mating)], ['dry', thirstShare(state, block)], ['hurt', 1 - block.hurt], ['limed', limed]];
   // Trees too young to fruit anywhere are young, however slow the ground.
   if (ageOf(block, state.season) < TREES[block.tree].first) return 'young';
   // Roots that have filled their room again are no longer the fire's, however little room there is.
   if (had('burnt') && (block.barren > 0 || (block.roots < block.room && shares.every(([cause, share]) => cause === 'thin' || share >= thin / 100 + 0.1)))) return 'burnt';
-  // A gale takes no roots, so it answers only for a winter in which nothing could grow.
-  if (had('broken') && block.barren > 0) return 'broken';
+  // A gale takes no roots, so it answers only for a winter in which nothing could grow. That is the one of its year, even if the block has been tended since, and the next one where it has not.
+  if (block.notes.some(({ kind, at, value }) => kind === 'broken' && (block.barren > 0 || yearOf(at) === yearOf(state.season) || (value === 2 && yearOf(at) === yearOf(state.season) - 1)))) return 'broken';
   // Slowness is named only when nothing else is much wrong, since its words say so.
   const [worst] = shares.sort((a, b) => a[1] - b[1]);
   // Where water is bought a dry summer takes roots too, so trees that came with good ones are not blamed for having few.
   if (state.water !== null && worst?.[0] === 'thin' && worst[1] <= 0.8 && came >= 40 && had('dry')) return 'dry';
-  return worst === undefined || worst[1] > 0.8 ? (state.late > 0 ? 'late' : 'fine') : worst[0];
+  if (worst !== undefined && worst[1] <= 0.8) return worst[0];
+  // Old trees came into their age long ago, so no ground is slow for them. Years of neglect take less than all of the above, and are named where there is nothing else.
+  if (worn !== null) return worn.points >= LEFT_ALONE ? 'thin' : 'fine';
+  return state.late > 0 ? 'late' : 'fine';
 }
 export function replayOf(state: GameState): Replay | null {
   // A run that never brought anything home is shown the most that was there to find, whatever else was wrong.

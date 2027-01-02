@@ -44,9 +44,9 @@ it('has a line of its own for one of a thing', () => {
   const counted = [AFTER.days, AFTER.well, KNEW.market.days, KNEW.market.waits, KNEW.market.rope, KNEW.market.high, KNEW.market.short];
   for (const { one, more } of counted) { expect(one).toMatch(/\b(?:one|once)\b/i); expect(one).not.toContain('{count}'); expect(one).not.toMatch(/\b(?:days|baskets short|times)\b/); expect(more).toContain('{count}'); }
   // Nothing else is counted, but for the goal, which is always out of twelve, and what is only said of more than twelve.
-  const own = counted.map(({ more }) => more); expect(ALL.filter((text) => text.includes('{count}') && !own.includes(text as never))).toEqual([MARKET.top.so, MARKET.top.over, MARKET.aim.so, MARKET.aim.over, MARKET.goal, MARKET.over]); expect(MARKET.top.so).toContain('of 12 well sold'); expect(MARKET.top.over).not.toContain('12');
+  const own = counted.map(({ more }) => more); expect(ALL.filter((text) => text.includes('{count}') && !own.includes(text as never))).toEqual([MARKET.top.so, MARKET.top.over, MARKET.goal, MARKET.over, WORDS.GOAL.head.so, WORDS.GOAL.head.over]); expect(MARKET.top.so).toContain('of 12 well sold'); expect(MARKET.top.over).not.toContain('12');
 });
-it('promises no money for what is not fit for the rope', () => { for (const text of [MARKET.beside, MARKET.unfit, MARKET.left]) { expect(text).toContain('{kg} kg'); expect(text).toContain('not fit for the rope'); expect(text).toContain('Nobody pays for it'); expect(text).not.toMatch(/\bsold\b|harvest/); } });
+it('promises no money for what is not fit for the rope', () => { for (const text of [MARKET.beside, MARKET.unfit, MARKET.besides, MARKET.left]) { expect(text).toContain('{kg} kg'); expect(text).toContain('not fit for the rope'); expect(text).toContain('Nobody pays for it'); expect(text).not.toMatch(/\bsold\b|harvest/); } });
 it('says twice and not two times', () => { for (const { two } of [KNEW.market.waits, KNEW.market.rope, KNEW.market.high]) { expect(two).toMatch(/\btwice\b/i); expect(two).not.toContain('{count}'); } });
 it('says how often the offer is right where the street does not say it, by the numbers of the rules', () => {
   const { honest, offer, rope: { some: [few, many] }, noise } = RULES, above = (mean: number, price: number): number => Math.min(1, Math.max(0, (mean * (1 + noise) - price) / (2 * mean * noise)));
@@ -54,7 +54,7 @@ it('says how often the offer is right where the street does not say it, by the n
   expect(KNEW.market.could).toContain('about two times in three'); for (const right of [waits, nods]) expect(Math.abs(right - 2 / 3)).toBeLessThan(0.04);
 });
 it('has a goal that is short enough for the header, and a gate that says where to win', () => {
-  for (const text of Object.values(MARKET.aim)) expect(text.replace('{count}', '12').length).toBeLessThanOrEqual(18);
+  for (const text of Object.values(WORDS.GOAL.head)) expect(text.replace('{count}', '12').length).toBeLessThanOrEqual(18);
   expect(WORDS.WIND.about.name).not.toContain('wind'); expect(PLACE.locked).not.toContain('{'); expect(MARKET.ends.sure.length).toBeLessThanOrEqual('Leave the truffles?'.length);
 });
 it('keeps buttons short enough for a phone, and says below them what they do', () => {
@@ -82,6 +82,14 @@ it('gives each event two choices, an outcome for each, and somebody who is there
     expect([...Object.keys(PEOPLE), 'sterling']).toContain(who); expect([choices.length, Object.keys(outcomes).length]).toEqual([2, 2]); expect(told[0]).toMatch(/^“.*”$/); expect(truth).toMatch(/made up|is ours/);
   }
   for (const who of [WORDS.WHISTLE.who, WORDS.EVENING.who, ...WORDS.REGULARS.map((one) => one.who)]) expect(Object.keys(PEOPLE)).toContain(who); expect(WORDS.WHISTLE.truth).toContain('made up');
+});
+it('promises nothing for the wrong truffle but what that market gives', () => {
+  const { choices, outcomes } = WORDS.WRONG; expect(Object.keys(outcomes)).toEqual(['honest', 'caught']); expect(Object.keys(choices)).toEqual(['0', '2']); expect(choices[0]?.does).toMatch(/^It brings nothing/);
+  expect(linesOf(WORDS.WRONG).join(' ')).not.toMatch(/broker|chef|restaurant|quarter|full price/i); expect(outcomes['caught']).toContain('$1,500');
+  for (const { label, does } of Object.values(choices)) { expect(label.length).toBeLessThanOrEqual(24); expect(does.length).toBeLessThanOrEqual(100); expect(does).not.toMatch(/\.$/); }
+});
+it('sends nobody for lime or pipes, and takes no ordinary storm for the gale', () => {
+  expect(WORDS.NEW_CAUSES.young.could).toContain('needs no lime'); expect(WORDS.OLD_CAUSES.dry.could).toContain('Nobody sells pipes here'); expect(linesOf(WORDS.HERE.storm).join(' ')).not.toMatch(/gale|[“”!?]/i); expect(WORDS.MARKET.ends.hint).not.toContain('sells');
 });
 it('gives a source for every fact, and says what is ours wherever the game leaves it', () => {
   for (const { source, game } of Object.values(WORDS.PAGES)) { expect(source?.url).toMatch(/^https:/); expect(game).toMatch(/\bours\b|our choice|^Here/); }

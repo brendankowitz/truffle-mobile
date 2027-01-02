@@ -3,10 +3,11 @@ import '@testing-library/jest-dom/vitest';
 import { readFileSync } from 'node:fs';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Kind } from '@game/content';
+import type { Kind, PlaceId } from '@game/content';
 import { newGame } from '@game/newGame';
 import { momentsOf } from '@game/photo';
 import type { Settings } from '@progress/profile';
+import { DIP, POST, TAIL } from '@render/layout';
 import { App } from '../App';
 import { GRACE, STAYS } from '../camera';
 import { StageStub, store, stubMedia } from '../drive.testkit';
@@ -30,8 +31,8 @@ afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); vi.unstub
 const tap = (testid: string): void => { clock += 600; fireEvent.click(screen.getByTestId(testid)); }, canvas = (): HTMLCanvasElement | null => document.querySelector('canvas[data-frame]'), frame = (): string => canvas()?.dataset['frame'] ?? '';
 const look = (): void => { act(() => { const now = frames; frames = []; for (const next of now) next(clock); }); };
 const pass = (seconds: number): void => { const [on] = StageStub.last.onFrame.mock.calls[0] as [(seconds: number) => void]; act(() => { for (let left = seconds; left > 1e-6; left -= 0.05) on(Math.min(0.05, left)); }); look(); };
-async function met(seed: number, settings: Partial<Settings> = {}, kind: Kind = 'fantail'): Promise<Game> {
-  const run = newGame(5); run.season = 1; run.wild.visit = { kind, seed };
+async function met(seed: number, settings: Partial<Settings> = {}, kind: Kind = 'fantail', place: PlaceId = 'gisborne'): Promise<Game> {
+  const run = newGame(5, undefined, place); run.season = 1; run.wild.visit = { kind, seed };
   const kept = store({ run, settings: { ...store().profile().settings, calm: false, ...settings } }), game = new Game(kept); render(<App game={game} />); await screen.findByTestId('start'); tap('continue'); return game;
 }
 const SEEDS = Array.from({ length: 5_000 }, (_, i) => i), seedOf = (will: (moments: ReturnType<typeof momentsOf>) => boolean): number => SEEDS.find((seed) => will(momentsOf(seed))) ?? -1;
@@ -77,5 +78,9 @@ describe('an animal that moves', () => {
     const wide = (): number[] => [canvas()?.width ?? 0, parseFloat(canvas()?.style.width ?? '') * window.devicePixelRatio], [, , room] = bird.room;
     const now = Math.round(room * 50 * dense / numbers.size); expect(wide()).toEqual([now, now]); expect(steps.length).toBeGreaterThan(0); expect(Math.max(...steps)).toBeLessThan(3); expect(steps.reduce((all, one) => all * one, 1)).toBeCloseTo(room / now, 5);
     vi.stubGlobal('devicePixelRatio', dense + 1); act(() => { vi.advanceTimersByTime(75); }); const then = Math.round(room * 50 * (dense + 1) / numbers.size); expect(wide()).toEqual([then, expect.closeTo(then, 5)]);
+  });
+  it.each([['gisborne', 'pukeko', 0, 0], ['plenty', 'pukeko', DIP, 0], ['plenty', 'weka', DIP, 0], ['plenty', 'tui', POST.drop, 0], ['manjimup', 'kangaroo', TAIL.kangaroo.down, TAIL.kangaroo.right], ['manjimup', 'quenda', TAIL.quenda.down, TAIL.quenda.right], ['manjimup', 'kingfisher', 0, 0]] as const)('stands on the land as that is drawn at %s: %s', async (place, kind, down, right) => {
+    net.here = false; await met(3, {}, kind, place);
+    const { top, bottom, left, right: aside } = (screen.getByTestId('visitor').querySelector('.wild')?.parentElement as HTMLElement).style; expect([top, bottom, left, aside].map(parseFloat)).toEqual([down, 0 - down, right, 0 - right]);
   });
 });
