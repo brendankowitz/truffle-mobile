@@ -4,7 +4,7 @@ import { flownBy } from '@game/box';
 import { goodWinters } from '@game/money';
 import { wellSold } from '@game/rope';
 import type { Entry, GameState } from '@game/state';
-import { ROPED } from '../../story/apart';
+import * as ROPED from '../../story/quercy';
 import { FLOWN } from '../../story/flown';
 import * as SOUTH from '../../story/manjimup';
 import { dollars, filled, kilos } from '../words';
@@ -25,7 +25,7 @@ export function Ledger({ state, profile, close }: { readonly state: GameState; r
         <tbody>{state.years.map(({ year, kg: dug, income, costs, borrowed, repaid, cash }, i) => { const kg = state.box === null ? dug : flownIn(state, year), now = i === state.years.length - 1, left = now ? state.cash : cash; return <Fragment key={year}><tr className={now ? 'now' : ''}><th scope="row">{year}</th><td>{kg >= least && <><i aria-hidden="true">✓</i><span className="unseen">Counts: </span></>}{kg > 0 ? kilos(kg) : ''}</td><td>{dollars(income)}</td><td>{dollars(costs)}</td><td className={left < 0 ? 'red' : ''}>{dollars(left)}</td></tr>{(borrowed > 0 || repaid > 0) && <tr className={`moved ${now ? 'now' : ''}`}><td colSpan={5}>{moved(borrowed, repaid)}</td></tr>}</Fragment>; })}</tbody></table>
       {goal.kind === 'winters' && <p data-testid="winters"><b>{goodWinters(state)} of {goal.times}</b> winters of {goal.kg} kg or more.</p>}
       {goal.kind === 'flown' && <p data-testid="flying"><b>{filled(SOUTH.BOX.goal, { kg: kilos(flownBy(state)) })}</b></p>}
-      {goal.kind === 'sold' && <p data-testid="baskets"><b>{filled(wellSold(state) > goal.times ? ROPED?.MARKET.over ?? '' : ROPED?.MARKET.goal ?? '', { count: wellSold(state) })}</b></p>}
+      {goal.kind === 'sold' && <p data-testid="baskets"><b>{filled(wellSold(state) > goal.times ? ROPED.MARKET.over : ROPED.MARKET.goal, { count: wellSold(state) })}</b></p>}
       <p className="aside">A year that ends below zero is a strike. Two in a row, and the bank steps in.</p>
       {state.news.length > 0 && <><h3>This season</h3><Entries news={state.news} /></>}
       <StarList profile={profile} state={state} />

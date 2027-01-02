@@ -65,8 +65,9 @@ it('has a tale for every one that a season can leave, and no spare ones', () => 
   apply(lazy, { type: 'end' });
   expect(lazy.tale).toContain('unharvested');
   for (const id of lazy.tale) told.add(id);
-  // Only beside a forest is there a fire, and only where truffle is boxed one that is soft.
+  // Only beside a forest is there a fire, and only where truffle is boxed one that is soft. A gale is behind the rope alone.
   for (let seed = 1; seed <= 20; seed += 1) for (const state of orchard(seed, 'manjimup')) for (const id of state.tale) told.add(id);
+  for (let seed = 1; seed <= 20; seed += 1) for (const state of orchard(seed, 'quercy')) for (const id of state.tale) told.add(id);
   // What comes back from the smaller events and from wishes is rarer than that, and held in tests/balance/words.
   const rare = Object.keys({ ...STORY_TALES, ...WISH_TALES }); for (const id of told) expect(Object.keys(TALES)).toContain(id);
   expect([...told].filter((id) => !rare.includes(id)).sort()).toEqual(Object.keys(TALES).filter((id) => !rare.includes(id)).sort());

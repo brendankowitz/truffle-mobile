@@ -50,7 +50,7 @@ describe('a picture', () => {
 function seasons(seed: number, does: (state: GameState) => void = () => undefined): { readonly state: GameState; readonly met: readonly { readonly season: number; readonly kind: Kind | null; readonly event: boolean; readonly seen: boolean }[] } {
   const met: { season: number; kind: Kind | null; event: boolean; seen: boolean }[] = []; let last = -1;
   const look = (state: GameState): void => { if (state.season === last) return; last = state.season; met.push({ season: last, kind: state.wild.visit?.kind ?? null, event: state.event !== null, seen: state.wild.visit !== null && state.wild.photos[state.wild.visit.kind] !== undefined }); };
-  const state = newGame(seed, undefined, (['gisborne', 'plenty', 'canterbury', 'manjimup'] as const)[seed % 4]); look(state);
+  const state = newGame(seed, undefined, PLACE_IDS[seed % PLACE_IDS.length]); look(state);
   for (let guard = 0; state.phase !== 'over' && guard < 400; guard += 1) {
     if (state.phase === 'work') { does(state); apply(state, { type: 'end' }); } else if (state.phase === 'event') apply(state, state.event?.step === 'ask' ? { type: 'answer', choice: choicesOf(state, state.event.id).length - 1 } : state.event?.step === 'told' ? { type: 'guess', label: 'true' } : { type: 'goOn' });
     else apply(state, state.phase === 'evening' ? { type: 'card', pick: 0 } : state.phase === 'lifeline' ? { type: 'lifeline', way: 'share' } : { type: 'stay' });
@@ -77,8 +77,12 @@ describe('a visit', () => {
     for (let seed = 1; seed <= 300; seed += 1) { const { state, met } = seasons(seed, (now) => { apply(now, { type: 'photo', nearer: null, at: 0 }); }); for (const { kind } of met) if (kind !== null) expect(PLACES[state.place].wild).toContain(kind); let known = 0; for (const { kind, seen } of met) if (kind !== null) { kinds.add(kind); if (known > 0 && known < PLACES[state.place].wild.length) { both += 1; if (!seen) fresh += 1; } if (!seen) known += 1; } expect(Object.keys(state.wild.photos)).toHaveLength(known); }
     expect([...kinds].sort()).toEqual(KINDS.filter((kind) => PLACE_IDS.some((place) => PLACES[place].wild.some((one) => one === kind))).sort()); expect(Math.abs(fresh / both - VISITS.fresh)).toBeLessThan(0.05);
   });
+  it('is by a lizard at Quercy from spring to autumn, and never in winter', () => {
+    const when = new Set<string>(); for (let seed = 4; seed <= 3_000; seed += 5) for (const { kind, season } of seasons(seed).met) if (kind === 'lizard') when.add(seasonOf(season));
+    expect([...when].sort()).toEqual(['autumn', 'spring', 'summer']);
+  });
   it('is by a kingfisher at Manjimup only in spring and summer, and by all others there at any time', () => {
-    const when = new Map<Kind, Set<string>>(); for (let seed = 3; seed <= 2_400; seed += 4) for (const { kind, season } of seasons(seed).met) if (kind !== null) when.set(kind, (when.get(kind) ?? new Set()).add(seasonOf(season)));
+    const when = new Map<Kind, Set<string>>(); for (let seed = 3; seed <= 3_000; seed += 5) for (const { kind, season } of seasons(seed).met) if (kind !== null) when.set(kind, (when.get(kind) ?? new Set()).add(seasonOf(season)));
     expect([...when.keys()].sort()).toEqual([...PLACES.manjimup.wild].sort()); for (const [kind, met] of when) expect([...met].sort(), kind).toEqual(kind === 'kingfisher' ? ['spring', 'summer'] : ['autumn', 'spring', 'summer', 'winter']);
   });
   it('never takes money, whatever is pressed', () => { for (let seed = 1; seed <= 20; seed += 1) randomRun(seed, (state, command) => { const { cash } = state; apply(state, command); if (command.type === 'photo') { expect(state.cash).toBeGreaterThanOrEqual(cash); expect((state.cash - cash) % (PHOTO.mark + FARM.card)).toBe(0); } }); });

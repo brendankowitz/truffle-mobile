@@ -14,36 +14,15 @@ const sounds = (): Record<string, string> => Object.fromEntries((existsSync(SOUN
 const listSounds = (): Plugin => ({ name: 'list-sounds', transformIndexHtml: () => [{ tag: 'meta', attrs: { name: 'sounds', content: Object.keys(sounds()).join(' ') }, injectTo: 'head' }] });
 
 /** The places whose gate does not stand open from the first. A test holds this to the places there are. */
-export const LATER: readonly string[] = ['plenty', 'canterbury', 'manjimup'];
+export const LATER: readonly string[] = ['plenty', 'canterbury', 'manjimup', 'quercy'];
 /** What else is listed apart: the island, and the wild animals, whose pictures come with the first of them. */
 const APART: readonly string[] = [...LATER, 'cabbage', 'wild'];
-/** What is not named after a place, but is seen at one alone and comes with it: the island's bird, and at Manjimup the four that live nowhere else, Sterling Vance, and the pictures of the box and the forest. A test holds the animals to where they live. */
-const OWN = { cabbage: /^(?:wild-(?:puffin-|back-cabbage$)|moving-puffin-)/, manjimup: /^(?:wild-(?:(?:parrot|wren|kangaroo|quenda)-|back-manjimup$)|face-sterling-|icon-(?:send$|fill$|mow$|forest-))/ };
+/** What is not named after a place, but is seen at one alone and comes with it: the island's bird, and at Manjimup the four that live nowhere else, Sterling Vance, and the pictures of the box and the forest, and at Quercy its six, the buyer, and the pictures of the rope and the gale. A test holds the animals to where they live. */
+const OWN = { cabbage: /^(?:wild-(?:puffin-|back-cabbage$)|moving-puffin-)/, manjimup: /^(?:wild-(?:(?:parrot|wren|kangaroo|quenda)-|back-manjimup$)|face-sterling-|icon-(?:send$|fill$|mow$|forest-))/, quercy: /^(?:wild-(?:(?:jay|squirrel|deer|robin|owl|lizard)-|back-quercy$)|face-buyer-|icon-(?:nod$|rope$|props$|wind-))/ };
 /** Each wild animal as it moves is a list of its own, `moving-<kind>`. */
 const MOVING = /^moving-[a-z]+(?=-)/;
 /** Which of them a picture belongs to, if any. The perch of the wild ones comes with the game itself, as animals of more than one list sit on it. */
 function placeOf(name: string): string | undefined { const place = Object.entries(OWN).find(([, own]) => own.test(name))?.[0] ?? (MOVING.exec(name) ?? /^(?!wild-post$)[a-z]+(?=-)/.exec(name))?.[0]; return place !== undefined && (APART.includes(place) || MOVING.test(name)) ? place : undefined; }
-/** What the names of pictures begin with that wait for a place nobody can come to yet. `src/render/urls.ts` leaves the files out, and a test holds the two together. */
-export const UNOPENED: readonly string[] = ['quercy', 'face-buyer', 'icon-nod', 'icon-rope', 'icon-props', 'icon-wind', 'wild-jay', 'wild-squirrel', 'wild-deer', 'wild-robin', 'wild-owl', 'wild-lizard', 'wild-back-quercy', 'moving-jay', 'moving-squirrel', 'moving-deer', 'moving-robin', 'moving-owl', 'moving-lizard'];
-/** The page knows a picture by its frame too, so those go as well. */
-const leaveOut = (): Plugin => ({ name: 'leave-out', enforce: 'pre', transform: (code, id) => {
-  if (process.env['ORCHARDS'] === 'all' || !id.endsWith('design/art/frames.json')) return null;
-  return JSON.stringify(Object.fromEntries(Object.entries(JSON.parse(code) as Record<string, unknown>).filter(([name]) => !UNOPENED.some((begins) => name === begins || name.startsWith(`${begins}-`)))));
-} });
-/** For trying a place out before it opens: `ORCHARDS=all npm run dev`. It changes the list of places, their words, and which pictures are left out, in the source on its way into the page, so that nothing of it is in the game itself. */
-const openAll = (): Plugin => ({ name: 'open-all', enforce: 'pre', transform: (code, id) => {
-  if (process.env['ORCHARDS'] !== 'all') return null;
-  if (id.endsWith('src/story/apart.ts')) return "import * as WORDS from './quercy';\nexport const ROPED = WORDS;";
-  if (id.endsWith('src/render/urls.ts')) {
-    const drawn = code.replace(/, '!\.\.\/\.\.\/design\/(?:art|cards)\/[^']*'/g, '');
-    if (drawn === code) throw new Error('The pictures that are left out are not where they were');
-    return drawn;
-  }
-  if (!id.endsWith('src/game/content.ts')) return null;
-  const all = code.replace(/(PLACE_IDS: readonly PlaceId\[\] = )\[[^\]]*\]/, '$1Object.keys(PLACES) as PlaceId[]');
-  if (all === code) throw new Error('The list of open places is not where it was');
-  return all;
-} });
 /** Tells the service worker, once everything else is written, which files make up this release and what each must contain. */
 function listRelease(): Plugin {
   return {
@@ -74,7 +53,7 @@ function listRelease(): Plugin {
 export default defineConfig({
   // Relative, so that one build runs from a GitHub Pages folder, a local preview and an app's own files alike.
   base: './',
-  plugins: [openAll(), leaveOut(), react(), tsconfigPaths(), listSounds(), listRelease()],
+  plugins: [react(), tsconfigPaths(), listSounds(), listRelease()],
   build: {
     assetsInlineLimit: 0, chunkSizeWarningLimit: 700,
     // Otherwise each piece of the program is fetched ahead by a `<link>` too, and when one of the island had failed so, WebKit did not ask for it again, not even after a new load. The styles of a piece still come before it.

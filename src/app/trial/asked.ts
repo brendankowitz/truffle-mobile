@@ -15,7 +15,7 @@ export interface Asked {
 export const MOST = 10_000_000;
 const ALL = 'all', plain = (text: string): string => text.toLowerCase().replace(/[^a-z0-9]/g, '');
 /** The words that are told, and what else is understood: the name on the card, with or without what stands between its parts. */
-const WORDS: readonly string[] = [ALL, 'gisborne', 'bay', 'canterbury', 'manjimup', 'island'];
+const WORDS: readonly string[] = [ALL, 'gisborne', 'bay', 'canterbury', 'manjimup', 'quercy', 'island'];
 const NAMES: ReadonlyMap<string, Stop> = new Map<string, Stop>([...PLACE_IDS.flatMap((place) => [[place, place], [plain(PLACE_WORDS[place].name), place]] as const), ['bay', 'plenty'], ['island', AWAY], [AWAY, AWAY]]);
 
 const whole = (text: string, most: number): number | null => (/^\d{1,9}$/.test(text) && Number(text) <= most ? Number(text) : null);

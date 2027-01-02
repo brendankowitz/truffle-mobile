@@ -1,13 +1,11 @@
 /** The words of the smaller events. What each does, and when, is in the rules, and the amounts here have to be the same. */
 import type { StoryId } from '@game/content';
-import { ROPED } from './apart';
+import * as ROPED from './quercy';
 import { EVENTS as SOUTH } from './manjimup';
 import type { EventWords } from './events';
 
-/** The events of a place that is not open. */
 export const WAITING: readonly StoryId[] = ['omelette', 'winter'];
 /** For those events. Their words are there, and come in with it. */
-export const UNTOLD: EventWords = { title: 'Not told yet', who: 'pip', told: ['Not told yet'], choices: [{ label: 'First', does: 'Not told yet' }, { label: 'Second', does: 'Not told yet' }], outcomes: {}, truth: 'Not told yet' };
 export const STORY_WORDS: Readonly<Record<StoryId, EventWords>> = {
   gale: {
     title: 'The neighbour’s fence', who: 'trevor',
@@ -122,7 +120,7 @@ export const STORY_WORDS: Readonly<Record<StoryId, EventWords>> = {
     truth: 'We made this one up. Gaston would say the same of us.',
   },
   ...SOUTH,
-  ...ROPED?.EVENTS ?? { omelette: UNTOLD, winter: UNTOLD },
+  ...ROPED.EVENTS,
 };
 /** What goes before the name of the block that somebody has picked out. */
 export const NAMED: Readonly<Partial<Record<StoryId, string>>> = { roots: 'It is block', gaston: 'He sits in block' };

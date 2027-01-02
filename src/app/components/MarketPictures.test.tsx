@@ -11,7 +11,6 @@ import type { Game } from '../Game';
 import { basketOf, MarketDay, noseFor, type Seen } from './MarketDay';
 import { Gaston, RopeUp } from './Roped';
 
-vi.mock('../../story/apart', async () => ({ ROPED: await import('../../story/quercy') }));
 vi.mock('@render/urls', async () => ({ ...await vi.importActual<object>('@render/urls'), urlOf: (name: string) => name, pictureOf: (place: string, name: string) => `${place}-${name}` }));
 afterEach(cleanup);
 it('shows a basket by its weight, and a face that goes by the offer and by nothing else', () => {

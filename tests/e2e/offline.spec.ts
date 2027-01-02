@@ -363,10 +363,10 @@ const listed = (name: string): number => new RegExp(`"${name}":\\{[^}]*\\}`).exe
 const TURNS = Array.from({ length: 500 }, (_, seed) => seed).find((seed) => { const [first, second] = momentsOf(seed); return first?.facing === true && !first.wary && second?.facing === false; }) ?? 0;
 /** An orchard with this animal by it, unless the page has a save already. It is seen in its stills, unless it is to move. */
 const visited = async (page: Page, kind: Kind, calm = true): Promise<void> => { const run = newGame(5); run.season = 1; run.wild.visit = { kind, seed: calm ? 21 : TURNS }; await page.addInitScript((text) => { localStorage.setItem('trufflewick.profile.1', text); }, JSON.stringify({ ...withRun({ ...newProfile(), settings: { ...newProfile().settings, calm } }, run), news: READ })); };
-test('all the wild animals but those of Manjimup are fetched with the first that comes, and another kind then comes without a net', async ({ page, site, context }) => {
+test('all the wild animals but those of Manjimup and Quercy are fetched with the first that comes, and another kind then comes without a net', async ({ page, site, context }) => {
   await page.goto(site.url); await title(page); await kept(page); expect(await pictures(page)).toBe(0); expect(site.asked.filter((name) => /wild-(?!post)/.test(name))).toEqual([]);
   await visited(page, 'weka'); await page.reload(); await title(page); await tap(page, 'continue'); await expect(page.getByTestId('visitor').locator('img')).toBeVisible();
-  const others = PLACE_IDS.filter((place) => place !== 'manjimup'), all = listed('wild'); expect(all).toBe(LIVING.filter((kind) => others.some((place) => (PLACES[place].wild as readonly Kind[]).includes(kind))).length * 5 + others.length); await expect.poll(() => pictures(page), { timeout: 60_000 }).toBe(all);
+  const others = PLACE_IDS.filter((place) => place !== 'manjimup' && place !== 'quercy'), all = listed('wild'); expect(all).toBe(LIVING.filter((kind) => others.some((place) => (PLACES[place].wild as readonly Kind[]).includes(kind))).length * 5 + others.length); await expect.poll(() => pictures(page), { timeout: 60_000 }).toBe(all);
   await page.close(); site.down = true;
   const again = await context.newPage(); await visited(again, 'pukeko'); await again.goto(site.url); await title(again); await tap(again, 'continue');
   await tap(again, 'visitor'); await tap(again, 'aim');

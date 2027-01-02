@@ -14,6 +14,7 @@ import { CAUSES, TALES } from '../../src/story/endings';
 import { PLACE_WORDS } from '../../src/story/places';
 import { EVENT_WORDS } from '../../src/story/events';
 import { answer, awake, comes, drawn, ease, free, graphics, lead, pick, placesOf, press as touch, sure, tab, tap, tapBlock } from './playing';
+import { open as southern, reach } from './southern';
 import { after, at, dig, EVERY_PAGE, goOn, kept, KEY, lay, morningOf, TOO_SOON, walk, type Moment } from './saves';
 
 const SIZES = [{ width: 390, height: 844 }, { width: 360, height: 640 }] as const;
@@ -524,6 +525,14 @@ for (const large of [false, true]) for (const [width, height] of [[320, 568], [3
   // No higher than with the outlook under the year, where it stood before: the land loses nothing.
   expect(head.height).toBeLessThanOrEqual(!large ? 92.6 : width === 320 ? 123.9 : 105);
 });
+// Beside a forest two outlooks stand in the header in spring, one under the other.
+for (const large of [false, true]) for (const [width, height] of [[320, 568], [360, 640], [390, 844]] as const) test(`the two outlooks of a spring keep apart: ${width}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
+  await page.setViewportSize({ width, height });
+  const run = reach(({ phase, season, danger }) => phase === 'work' && season % 4 === 0 && danger?.outlook != null); run.perks.forecast = 'fair';
+  await southern(page, run, large); await settled(page);
+  const rain = await page.getByTestId('forecast').boundingBox(), fire = await page.getByTestId('forest').boundingBox();
+  expect((fire?.y ?? 0) - ((rain?.y ?? 0) + (rain?.height ?? 0))).toBeGreaterThanOrEqual(2); expect(crowded(await header(page))).toEqual([]);
+});
 for (const large of [false, true]) for (const name of ['water for sale', 'water for sale, with an empty pond', 'water for sale, with a full pond']) test(`an offer for water is seen whole before it is paid, on the smallest screen: ${name}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 }); await DRY_SCREENS[name]?.[1](page, { settings: { ...newProfile().settings, large } }); await settled(page);
   expect(await page.locator('.panel').evaluate((panel) => panel.scrollHeight - panel.clientHeight)).toBeLessThanOrEqual(0); await expect(page.getByTestId('bid')).toBeInViewport({ ratio: 1 });
@@ -863,9 +872,10 @@ for (const large of [false, true]) for (const size of NARROW) for (const [has, s
 });
 for (const large of [false, true]) for (const size of NARROW) for (const loan of [60_000, 168_450]) for (const place of PLACE_IDS) test(`no value breaks on the last page, with a loan of ${loan}: ${place}, ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
   await page.setViewportSize(size); const run = { ...newGame(5, undefined, place), phase: 'over', ending: 'short', loan, bestKg: 34.6 } satisfies GameState; run.years = run.years.map((year) => ({ ...year, kg: 1_034.6 }));
-  // Where truffle is flown out, the page tells of that alone.
+  // Where truffle is flown out, or sold behind the rope, the page tells of that alone.
   if (run.box !== null) run.box.winters.push({ year: 0, soft: 0, flown: 1_034.6, home: 0, lost: 0, beside: 0, flights: 4, money: 0 });
-  await goOn(page, run, { settings: { ...newProfile().settings, large } }); await expect(page.locator('.sheet dl dd')).toHaveText([run.box === null ? '34.6 kg' : '1035 kg', '1035 kg', loan === 60_000 ? '$60,000' : '$168,450']); expect(await split(page)).toEqual([]);
+  run.rope?.days.push({ year: 0, street: 'some', offer: 'low', how: 'nod', kg: 1_034.6, price: 700, rope: 800, money: 0, well: false });
+  await goOn(page, run, { settings: { ...newProfile().settings, large } }); await expect(page.locator('.sheet dl dd')).toHaveText([run.box === null && run.rope === null ? '34.6 kg' : '1035 kg', '1035 kg', loan === 60_000 ? '$60,000' : '$168,450']); expect(await split(page)).toEqual([]);
 });
 for (const size of NARROW) test(`the longest name fits wherever it stands, with large text: ${size.width}x${size.height}`, async ({ page }) => {
   await page.setViewportSize(size);

@@ -7,7 +7,7 @@ import type { GameState } from '@game/state';
 import { nameOf } from '@render/layout';
 import { thingOf } from '@render/urls';
 import { ASKS, FRAME_WORDS, NUMBERS, SHORT_GRASS, THING_WORDS } from '../../story/farm';
-import { ROPED } from '../../story/apart';
+import * as ROPED from '../../story/quercy';
 import { GOODS, STAND } from '../../story/kitchen';
 import type { Game } from '../Game';
 import { count, dollars } from '../words';
@@ -50,7 +50,7 @@ export const Beside = ({ game, state, inert }: Props & { readonly inert: boolean
 /** The most blocks that the sheep graze here, as a number and in words. */
 const most = ({ place }: GameState): number => PLACES[place].graze;
 const mostWord = (state: GameState): string => NUMBERS[most(state) - 1] ?? String(most(state));
-const doesOf = (state: GameState, what: Thing): string => `${THING_WORDS[what].does.replace('{blocks}', mostWord(state))}${what === 'sheep' && state.water !== null ? ` ${SHORT_GRASS}` : ''}${what === 'shelter' && state.rope !== null && ROPED !== null ? ` ${ROPED.HERE.shelter}` : ''}`;
+const doesOf = (state: GameState, what: Thing): string => `${THING_WORDS[what].does.replace('{blocks}', mostWord(state))}${what === 'sheep' && state.water !== null ? ` ${SHORT_GRASS}` : ''}${what === 'shelter' && state.rope !== null ? ` ${ROPED.HERE.shelter}` : ''}`;
 /** How a thing is doing. */
 function standing(state: GameState, what: Thing): string {
   const { farm } = state, there = farm.places.find((place) => place?.what === what);

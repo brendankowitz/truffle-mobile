@@ -1,7 +1,5 @@
 // @vitest-environment node
 /** What is said of Quercy keeps to what was agreed for it, and is not in the published game yet. Its rules are not built, so the numbers here are those of “The numbers to build” in docs/plans/orchards.md. */
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { expect, it } from 'vitest';
 import { STREET as RULES } from '@game/content';
 import { PEOPLE } from './people';
@@ -94,8 +92,4 @@ it('sends nobody for lime or pipes, and takes no ordinary storm for the gale', (
 it('gives a source for every fact, and says what is ours wherever the game leaves it', () => {
   for (const { source, game } of Object.values(WORDS.PAGES)) { expect(source?.url).toMatch(/^https:/); expect(game).toMatch(/\bours\b|our choice|^Here/); }
   for (const { source } of Object.values(WORDS.ANIMALS)) expect(source.url).toMatch(/^https:/);
-});
-it('is asked for by nothing in the game but the one file that keeps it apart', () => {
-  const files = (readdirSync('src', { recursive: true }) as string[]).map((name) => name.replaceAll('\\', '/')).filter((name) => /\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name) && name !== 'story/quercy.ts' && name !== 'story/apart.ts');
-  expect(files.length).toBeGreaterThan(60); expect(files.filter((name) => /story\/quercy|\.\/quercy['"]|saint-patient/i.test(readFileSync(join('src', name), 'utf8')))).toEqual([]);
 });

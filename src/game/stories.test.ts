@@ -46,7 +46,7 @@ describe('the smaller events', () => {
       expect(new Set(events.map(({ id }) => id)).size).toBe(events.length);
       events.forEach(({ id, season }, i) => { met.add(id); const before = events[i - 1]; if (isStory(id) && before !== undefined) expect(season - before.season, `${before.id}, ${id}`).toBeGreaterThan(1); });
     }
-    expect(STORY_IDS.filter((id) => !met.has(id))).toEqual(ROPED);
+    expect(STORY_IDS.filter((id) => !met.has(id))).toEqual([]);
   });
   it('are about ten in a run, and hardly two runs have the same', () => {
     const many = RUNS.map(({ events }) => events.filter(({ id }) => isStory(id)).length), mean = many.reduce((sum, one) => sum + one, 0) / many.length;
