@@ -72,6 +72,8 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 .when small, .cash small { color: var(--quiet); display: block; }
 /* A line across the header, below the button of the ledger. */
 .tw .forecast { flex: 1 0 100%; margin: -5px 0; white-space: nowrap; color: var(--ink); }
+/* Two of them, one under the other, take back most of what each is drawn in by, or their letters meet. */
+.tw .forecast + .forecast { margin-top: 3px; }
 .tw .forecast b { display: inline; font: inherit; font-weight: 800; }
 .cash { min-height: 44px; padding: 0 10px !important; text-align: right !important; }
 .cash b { display: block; font-size: calc(20px * var(--k)); font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }

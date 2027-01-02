@@ -14,6 +14,7 @@ import { CAUSES, TALES } from '../../src/story/endings';
 import { PLACE_WORDS } from '../../src/story/places';
 import { EVENT_WORDS } from '../../src/story/events';
 import { answer, awake, comes, drawn, ease, free, graphics, lead, pick, placesOf, press as touch, sure, tab, tap, tapBlock } from './playing';
+import { open as southern, reach } from './southern';
 import { after, at, dig, EVERY_PAGE, goOn, kept, KEY, lay, morningOf, TOO_SOON, walk, type Moment } from './saves';
 
 const SIZES = [{ width: 390, height: 844 }, { width: 360, height: 640 }] as const;
@@ -523,6 +524,14 @@ for (const large of [false, true]) for (const [width, height] of [[320, 568], [3
   const head = await header(page); expect(head.words.length).toBeGreaterThan(5); expect(crowded(head)).toEqual([]);
   // No higher than with the outlook under the year, where it stood before: the land loses nothing.
   expect(head.height).toBeLessThanOrEqual(!large ? 92.6 : width === 320 ? 123.9 : 105);
+});
+// Beside a forest two outlooks stand in the header in spring, one under the other.
+for (const large of [false, true]) for (const [width, height] of [[320, 568], [360, 640], [390, 844]] as const) test(`the two outlooks of a spring keep apart: ${width}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
+  await page.setViewportSize({ width, height });
+  const run = reach(({ phase, season, danger }) => phase === 'work' && season % 4 === 0 && danger?.outlook != null); run.perks.forecast = 'fair';
+  await southern(page, run, large); await settled(page);
+  const rain = await page.getByTestId('forecast').boundingBox(), fire = await page.getByTestId('forest').boundingBox();
+  expect((fire?.y ?? 0) - ((rain?.y ?? 0) + (rain?.height ?? 0))).toBeGreaterThanOrEqual(2); expect(crowded(await header(page))).toEqual([]);
 });
 for (const large of [false, true]) for (const name of ['water for sale', 'water for sale, with an empty pond', 'water for sale, with a full pond']) test(`an offer for water is seen whole before it is paid, on the smallest screen: ${name}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 }); await DRY_SCREENS[name]?.[1](page, { settings: { ...newProfile().settings, large } }); await settled(page);
