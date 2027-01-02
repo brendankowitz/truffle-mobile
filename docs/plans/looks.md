@@ -493,3 +493,11 @@ A guess from the notes above, to plan with. Bay of Plenty has 52 files of its ow
 | 4 | Nothing for the look; a road for the export, if play wants it |
 | 11 | Low bushes instead of trees, in a green, a flowering and a dry state |
 | 12 | A second land for the wood |
+
+## The Orchard Under the Golf Course: first looks
+
+Drafts only. Nothing of it is in the game, and no bake line names it. The model is `tools/models/links.py`; the pictures are `links-card.webp`, `links-hunt.webp` and `links-ball.webp` in the drafts.
+
+- **The land.** Night is mixed into the colours and not laid over them: blue greens of a middle depth, so that the ink still reads in daylight. Below it is plum-coloured earth, full of lost golf balls. Everything that is not orchard stands outside the blocks: the green with its flag at the back corner, the clubhouse with two lit windows, the bunkers, and a lantern in front. A round piece of night sky with a thin moon stands behind the card only.
+- **The hunt.** A trial, put together over a screen of the game as it is. Outside the light, every colour goes to a scale from ink (`#191b2c`) to moonlit green (`#437b85`), so that trees and leaves can still be made out. Inside, the colours are the usual ones, a little warmer. The edge of the light is cut in hatching, as every shadow here is: a soft edge looks like a fault of the screen. The light is about 128 points from the middle to the edge on a phone 390 wide, and 104 on one 320 wide.
+- **Truffle and ball.** Light and smooth against dark and rough, so that they can be told apart without any colour, and at 46 points across. The hole with its earth is the same for both.
