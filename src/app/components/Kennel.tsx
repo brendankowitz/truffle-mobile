@@ -1,6 +1,6 @@
 /** The player's companion: five to choose from, one to teach, and in winter somebody to go looking with. */
 import type { ReactElement } from 'react';
-import { COSTS, PUPPY, type StoryId } from '@game/content';
+import { COSTS, PUPPY, yearOf, type StoryId } from '@game/content';
 import { findRate, SCHOOL, STAGES, stageOf } from '@game/dog';
 import type { GameState, Way } from '@game/state';
 import { canHunt, HUNT_LABOUR } from '@game/step';
@@ -65,7 +65,7 @@ function Harvest({ game, state, still }: { readonly game: Game; readonly state: 
     <div className="holding">
       <div className="top">{way === 'rake' ? <Picture name="icon-basket" /> : way === 'mudge' && dog === null ? <Picture name="icon-dog" /> : <span className="animal"><Animal who={way === 'mudge' && dog !== null ? dog.name : 'biscotti'} still={still} picked /></span>}<div><b>{chosen === null ? 'Pick a block' : open ? `Block ${nameOf(chosen)}` : eaten ? 'Gaston was here first' : done ? 'Searched this winter already' : 'Nothing is planted there'}</b><small>{done ? 'Done for this winter.' : `${way === 'rake' ? 'You rake' : `${way === 'hire' || dog === null ? HIRED : dog.called} goes`}. ${state.labour} labour left`}</small></div><button type="button" className="link" onClick={() => { game.look(null); }}>{again ? 'Change or stop' : 'Back'}</button></div>
       {/* The flags are on the land by now, and nobody has said yet what they mean. */}
-      {TRAPPED !== null && !again && state.beetles?.boards.length === 1 && state.beetles.counts.length > 0 && <p className="aside flags" data-testid="flags">{TRAPPED.TRAPS.flags}</p>}
+      {TRAPPED !== null && !again && yearOf(state.season) === 0 && state.beetles !== null && state.beetles.counts.length > 0 && <p className="aside flags" data-testid="flags">{TRAPPED.TRAPS.flags}</p>}
       {/* One line of advice before the first hunt of a winter, and after it what has come home. */}
       {found || <p className="aside">{state.firstTruffle === null ? 'Start where flies dance: nearly always a rich year, never a poor one. No flies? Try a bare ring.' : 'No flies does not mean no truffle. About half of those blocks still have an ordinary year or better.'}</p>}
       {/* What he heard goes first, as he names a block in every winter with fruit. */}
