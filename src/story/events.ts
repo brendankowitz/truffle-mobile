@@ -44,7 +44,7 @@ export const EVENT_WORDS: Readonly<Record<EventId, EventWords>> = {
   },
   cabbage: {
     title: 'Cabbage day', who: 'ferris', voice: 'cabbage',
-    told: ['“Nobody panic. It’s cabbage.”', 'Next door is boiling a great deal of it. The whole valley smells of sulphur, and every dog in it has sat down.'],
+    told: ['“Nobody panic. It’s cabbage.”', 'Next door is boiling a great deal of it. The whole district smells of sulphur, and every dog in it has sat down.'],
     choices: [
       { label: 'Wait for it to blow over', does: 'One labour' },
       { label: 'Bribe the cook', does: '$150 for a roast instead' },
