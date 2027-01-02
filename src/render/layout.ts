@@ -80,7 +80,7 @@ export const dipOf = (scale: number): number => Math.max(0, Math.min(10, (0.9 - 
 /** How much further down the wide ones are drawn: the edge goes down to the left, and the tuft by the deer and the foot of the second duck would still be past it. And how far at most in all, or the tuft by the ducks would be on the fence of a small screen. In pixels of the screen. */
 const WIDE: Readonly<Record<string, { readonly more: number; readonly most: number }>> = { deer: { more: 4, most: 14 }, shelduck: { more: 4, most: 8 } };
 /** What is seen of the harrier on the land of Manjimup: the grass round its post is wider than the strip between the edge and the rails, so that of its two ends nothing is shown. As shares of its picture, for CSS. */
-export const TUFT = 'polygon(0 0, 100% 0, 100% 66%, 68% 72%, 64% 100%, 32% 100%, 28% 74%, 0 66%)';
+export const TUFT = 'polygon(0 0, 100% 0, 100% 58%, 70% 66%, 66% 84%, 63% 100%, 34% 100%, 30% 84%, 26% 72%, 20% 62%, 0 58%)';
 /** How far to the right and down from what a finger hits an animal on the ground is drawn, so that it stands on the land as that is drawn at each place. At North Canterbury it does so by itself. */
 export function standsAt(place: PlaceId, kind: string, scale: number): { readonly right: number; readonly down: number } {
   if (kind === 'kangaroo' || kind === 'quenda') return TAIL[kind];

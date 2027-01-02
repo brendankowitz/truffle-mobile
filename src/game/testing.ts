@@ -39,7 +39,7 @@ export const ANY: Readonly<Record<Command['type'], (rng: Rng) => Command>> = {
   fly: (rng) => ({ type: 'fly', now: rng.next() < 0.5 }),
   rope: (rng) => ({ type: 'rope', nod: rng.next() < 0.5 }),
   trap: (rng) => ({ type: 'trap', from: pick(rng, [null, oddOr(rng, Math.floor(rng.next() * BLOCKS))]), to: pick(rng, [null, oddOr(rng, Math.floor(rng.next() * BLOCKS))]) }),
-  week: () => ({ type: 'week' }),
+  week: () => ({ type: 'week' }), warned: () => ({ type: 'warned' }),
   prepare: () => ({ type: 'prepare' }),
   photo: (rng) => ({ type: 'photo', nearer: rng.next() < 0.5 ? null : oddOr(rng, Math.floor(rng.next() * 8)), at: rng.next() < 0.1 ? null : oddOr(rng, Math.floor(rng.next() * 8)) }),
   place: (rng) => ({ type: 'place', at: oddOr(rng, Math.floor(rng.next() * 2)), what: pick<Thing | null>(rng, [...THINGS, ...THINGS, null, 'toString' as Thing]) }),

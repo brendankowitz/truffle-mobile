@@ -71,7 +71,7 @@ export function adviceFor(state: GameState): Advice {
   // Such an orchard is judged only as the year closes, and until then every bill can undo it.
   if (aim.kind === 'earned' && !state.won && goalMet(state)) return say('okafor', 'It has all come back. Now it has to hold until the winter ends.', 'I count it when the year closes. What you spend before then counts against you.', true);
   const warm = (['cold', 'mild', 'warm'] as const)[state.danger?.outlook ?? 0];
-  if (state.beetles !== null && TRAPPED !== null && warm !== 'cold' && canPrepare(state)) return say('pip', TRAPPED.WARMTH[warm].pip, `${TRAPPED.MORE.does}. ${TRAPPED.MORE.more}`);
+  if (state.beetles !== null && TRAPPED !== null && warm !== 'cold' && canPrepare(state)) return say('pip', TRAPPED.WARMTH[warm].pip, `${state.beetles.lent ? TRAPPED.MORE.lent : TRAPPED.MORE.does}. ${TRAPPED.MORE.more}`);
   if (state.box !== null) {
     const told = southern(state);
     if (told !== null) return told;

@@ -49,6 +49,8 @@ export type Command =
   | { readonly type: 'trap'; readonly from: number | null; readonly to: number | null }
   /** Lets a week go by with the traps where they are. */
   | { readonly type: 'week' }
+  /** What is said once in a run about the money for the farm has been read. */
+  | { readonly type: 'warned' }
   /** Gets ready for what is foretold. */
   | { readonly type: 'prepare' }
   /** Takes the whole basket to market, but for what the kitchen makes something of. Where it cannot, all of it is sold. Where truffle is flown out, the box goes before it, and behind the rope there is a last market day before it. */
@@ -374,6 +376,7 @@ export function apply(state: GameState, command: Command): void {
     case 'fly': if (phase !== 'box' || state.box === null) return; state.phase = 'work'; if (command.now) { go(state, true, 'sent'); checkGoal(state); } else state.box.asks = false; return;
     case 'rope': { const last = state.rope?.today?.last; if (phase !== 'rope' || last === undefined) return; state.phase = 'work'; closeDay(state, command.nod); dayIsOver(state, last); return; }
     case 'trap': if (phase === 'traps' && state.beetles !== null && [command.from, command.to].every((id) => id === null || isWhole(id, 0, BLOCKS - 1))) setTrap(state.beetles, command.from, command.to); return;
+    case 'warned': if (phase === 'work' && state.beetles !== null) state.beetles.warned = true; return;
     case 'week': if (phase === 'traps') week(state); return;
     case 'prepare': if (phase === 'work') prepare(state); return;
     case 'sell': if (phase === 'work' && state.crop !== null && !hasLastDay(state)) market(state, command.cook ?? null); return;

@@ -270,6 +270,8 @@ The wide one: a cold, high plain with more truffle trees than anywhere else, in 
 
 **Its card.** Bare pink-ochre land with dark round trees, and stripes of cream and orange in the cut.
 
+**What it has.** Baked with `tools/models/teruel.py` and packed: the land and the sky in four seasons, the oaks, the bare earth raked or with rime in it, the back of the fence, the trap with an empty flag or with one, two or three knots, the three flags by themselves, the forecast, the gilded trap, a spoiled truffle, the mark of a nest, and Bea. All in all 830 kB with its card, which `tools/cards.py` puts together once the place can be shown. Its six animals are not made yet. The round oaks are the orchard's own, so at the edge stand only two old junipers, silver on one side and blown to the other. Each block has three oaks in rows that run straight through, and the fourth place, in front, is free for the trap. What a trap has counted hangs on its stick as one, two or three knots.
+
 **Invented.** The basin and the shed. The red clay under the orchard: the photographs of it are from the country round the town of Teruel, not from Sarrión, where most orchards are.
 
 ## 9. Willamette Valley, Oregon
@@ -445,7 +447,7 @@ The first tall tale comes between places 3 and 4. The island is made up, but it 
 
 ## How the wild animals move
 
-Every picture is a pose of the model, made with `tools/models/moving.py`; `tools/models/gait.py` has the poses. The five stills keep their names, for less motion and for the printed picture, and are cut from the same pictures, so that the two never differ. What an animal takes, a berry or a leaf, comes from something that stands there all the time.
+Every picture is a pose of the model, made with `tools/models/moving.py`; `tools/models/gait.py` has the poses. The five stills keep their names, for less motion and for the printed picture, and are cut from the same pictures, so that the two never differ. Only the kangaroo's are older and come from `bush.py`, and the harrier's two in flight from `birds.py`. `bake-all.sh` prints them all, with the quality that each strip is packed with. What an animal takes, a berry or a leaf, comes from something that stands there all the time.
 
 **How the real ones move.**
 

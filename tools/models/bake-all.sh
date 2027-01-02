@@ -1,7 +1,7 @@
 #!/bin/sh
 # Bakes every picture the game loads. Usage: bake-all.sh <python with bpy, numpy, pillow, fonttools, brotli> <out dir>
-# Then pack.py <out dir> <art dir>. The small movements are cut from packed portraits, so they come after that:
-# idle.py <art dir> <other out dir> mudge dachshund cavalier beagle biscotti piglet ferris pip okafor trevor sterling, and pack.py <other out dir> <art dir>. JOBS is how many bakes run at once. Fails if any of them failed.
+# Then pack.py <out dir> <art dir>, and ../cards.py for the cards of the places. The small movements are cut from packed portraits, so they come after that:
+# idle.py <art dir> <other out dir> mudge dachshund cavalier beagle biscotti piglet ferris pip okafor trevor sterling bea, and pack.py <other out dir> <art dir>. A wild animal takes longest by far: moving.py prints some fifty pictures of each, its five stills are among them (but for the kangaroo's, and the harrier's in flight), and the number behind its name is the quality of its strip. JOBS is how many bakes run at once. Fails if any of them failed.
 PY=$(command -v "$1") OUT=$2
 # Both are meant from where the caller is, and not from the folder of this script.
 case $PY in ''|/*) ;; *) PY=$PWD/$PY ;; esac
@@ -36,30 +36,56 @@ manjimup.py land:autumn land:winter
 manjimup.py mown:spring mown:summer
 manjimup.py fence sky:spring sky:summer sky:autumn sky:winter evening
 manjimup.py tile:scorched tile:after tree:hazel-1 tree:hazel-2 tree:hazel-3 tree:oak-1 tree:oak-2 tree:oak-3 box:empty box:half box:full box:shut crate:empty crate:half crate:full crate:shut
+quercy.py land:spring land:summer
+quercy.py land:autumn land:winter
+quercy.py fence sky:spring sky:summer sky:autumn sky:winter tile:ring tile:weeds tile:gale
+quercy.py oak:0-spring oak:0-summer oak:0-autumn oak:0-winter oak:1-spring oak:1-summer oak:1-autumn oak:1-winter oak:2-spring oak:2-summer oak:2-autumn oak:2-winter
+quercy.py oak:k0-spring oak:k0-summer oak:k0-autumn oak:k0-winter oak:k1-spring oak:k1-summer oak:k1-autumn oak:k1-winter oak:k2-spring oak:k2-summer oak:k2-autumn oak:k2-winter
+quercy.py oak:g0-spring oak:g0-summer oak:g0-autumn oak:g0-winter oak:g1-spring oak:g1-summer oak:g1-autumn oak:g1-winter oak:g2-spring oak:g2-summer oak:g2-autumn oak:g2-winter
+quercy.py oak:p0-autumn oak:p0-winter oak:p1-autumn oak:p1-winter oak:p2-autumn oak:p2-winter
+quercy.py basket:empty basket:low basket:half basket:full
+quercy.py street:few street:some street:many
+quercy.py street:down-few street:down street:down-many
+gale.py calm about gale props nod rope evening
+gaston.py lie nose
+teruel.py land:spring land:summer
+teruel.py land:autumn land:winter
+teruel.py fence sky:spring sky:summer sky:autumn sky:winter oak:spring oak:summer oak:autumn oak:winter tile:raked tile:frost
+teruel.py trap:0 trap:1 trap:2 trap:3 flag:1 flag:2 flag:3 truffle:spoiled forecast:cold forecast:mild forecast:warm gilded nest
 island.py land fence butterfly
 island.py sky sea steam gust dug-hole-1 dug-hole-2 dug-spade-1 dug-spade-2 patch-1 patch-2 puffins-left puffins-ahead puffins-right card
 farm.py stand-empty stand-goods hive-1 hive-2 hive-3
 farm.py trough shelter-young shelter-grown sheep-stand-right sheep-graze-right sheep-walk-right-1 sheep-walk-right-2 sheep-walk-right-3 sheep-walk-right-4 sheep-stand-left sheep-graze-left sheep-walk-left-1 sheep-walk-left-2 sheep-walk-left-3 sheep-walk-left-4
-wild.py fantail-face fantail-face-doing fantail-away fantail-away-doing fantail-wary
-wild.py weka-face weka-face-doing weka-away weka-away-doing weka-wary
-birds.py kereru-face kereru-face-doing kereru-away kereru-away-doing kereru-wary
-birds.py tui-face tui-face-doing tui-away tui-away-doing tui-wary
-birds.py kingfisher-face kingfisher-face-doing kingfisher-away kingfisher-away-doing kingfisher-wary
-birds.py pukeko-face pukeko-face-doing pukeko-away pukeko-away-doing pukeko-wary
-birds.py shelduck-face shelduck-face-doing shelduck-away shelduck-away-doing shelduck-wary
-birds.py harrier-face harrier-face-doing harrier-away harrier-away-doing harrier-wary
 birds.py post
-birds.py puffin-face puffin-face-doing puffin-away puffin-away-doing puffin-wary
-bush.py parrot-face parrot-face-doing parrot-away parrot-away-doing parrot-wary
-bush.py wren-face wren-face-doing wren-away wren-away-doing wren-wary
+moving.py fantail:31
+moving.py weka:42
+moving.py kereru:42
+moving.py tui:42
+moving.py kingfisher:42
+moving.py pukeko:42
+moving.py shelduck:42
+moving.py harrier:32
+birds.py harrier-face-doing harrier-away-doing
+moving.py puffin:41
+moving.py parrot:42
+moving.py wren:42
+moving.py kangaroo:40
 bush.py kangaroo-face kangaroo-face-doing kangaroo-away kangaroo-away-doing kangaroo-wary
-bush.py quenda-face quenda-face-doing quenda-away quenda-away-doing quenda-wary
-backdrop.py gisborne plenty canterbury manjimup cabbage
+moving.py quenda:42
+moving.py jay:42
+moving.py squirrel:42
+moving.py deer:42
+moving.py robin:42
+moving.py owl:42
+moving.py lizard:42
+backdrop.py gisborne plenty canterbury manjimup cabbage quercy
 people.py ferris ferris:up
 people.py pip
 people.py okafor
 people.py trevor
 people.py sterling
+people.py buyer-low buyer-high
+people.py bea
 things.py truffle:extra truffle:good truffle:nicked truffle:pieces app
 things.py icon:lime icon:plant icon:soil icon:roots icon:tend icon:traps icon:fence icon:water icon:work icon:tour icon:clear icon:dog icon:basket icon:bank icon:book
 things.py icon:send icon:fill icon:mow icon:forest-quiet icon:forest-dry icon:forest-windy

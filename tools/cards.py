@@ -57,3 +57,4 @@ bake('canterbury', 'canterbury-land-summer', dict.fromkeys(every, 'canterbury-ti
 bake('manjimup', 'manjimup-land-summer', dict.fromkeys(every, 'tile-planted'), {block: f"{'oak' if block % 7 == 3 else 'hazel'}-1-summer" for block in every})
 # In winter, as its oaks keep their brown leaves then. The rings lie bare under them.
 bake('quercy', 'quercy-land-winter', dict.fromkeys(every, 'quercy-tile-ring'), {block: f'quercy-oak-old-{block * 7 % 3}-winter' for block in every})
+bake('teruel', 'teruel-land-summer', dict.fromkeys(every, 'teruel-tile-raked'), dict.fromkeys(every, 'teruel-oak-summer'))

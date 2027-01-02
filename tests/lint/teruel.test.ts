@@ -31,5 +31,7 @@ it('tells of the nests nowhere but in the rules, the saves and the last sheet', 
   const files = (readdirSync('src', { recursive: true }) as string[]).map((name) => name.replaceAll('\\', '/')).filter((name) => /\.tsx?$/.test(name) && !/\.test\./.test(name) && !name.startsWith('story/')), asks = (what: RegExp): readonly string[] => files.filter((name) => what.test(readFileSync(join('src', name), 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''))).sort();
   expect(files.length).toBeGreaterThan(60);
   expect(asks(/\bboards\b/)).toEqual(['app/components/KnewOfNests.tsx', 'game/beetles.ts', 'game/replay.ts', 'game/saved.ts', 'game/state.ts']);
+  // What a block would lose, which tells where the nests are just as well.
+  expect(asks(/\bspoiledOn\b/)).toEqual(['game/beetles.ts', 'game/step.ts']);
   expect(asks(/\bnestsOf\b/)).toEqual(['app/components/KnewOfNests.tsx', 'game/replay.ts']);
 });

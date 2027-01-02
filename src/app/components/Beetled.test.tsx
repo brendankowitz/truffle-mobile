@@ -1,7 +1,7 @@
 /** What is said of the beetles beside the sheet with the traps, as it is played. */
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PLACES, type Goal } from '@game/content';
+import { lastSeasonOf, PLACES, type Goal } from '@game/content';
 import { newGame } from '@game/newGame';
 import type { Beetles, GameState } from '@game/state';
 import * as WORDS from '../../story/teruel';
@@ -20,7 +20,7 @@ const board = (year: number, sound: number, spoiled: number): Board => ({ year, 
 /** In the winter of the last of these. */
 function after(...boards: readonly Board[]): Beetled { const state = newGame(3, undefined, 'teruel') as Beetled; state.beetles.boards.push(...boards); state.season = 4 * (boards.at(-1)?.year ?? 0) + 3; state.sold = true; return state; }
 const gameOf = (state: GameState): Game => { const game = new Game({ read: () => null, write: () => true }); game.state = state; return game; };
-const says = (state: Beetled): string => { cleanup(); render(<AfterClean game={gameOf(state)} state={state} />); return screen.getByTestId('after-clean').textContent; };
+const says = (state: Beetled): string => { cleanup(); render(<AfterClean game={gameOf(state)} state={state} />); return screen.getByTestId('after-clean').textContent.replace(WORDS.HERE.spring, ''); };
 
 describe('the goal', () => {
   const goal: Goal = PLACES.teruel.goal;
@@ -34,6 +34,13 @@ describe('the goal', () => {
     expect(says(after(board(0, 20, 3.52)))).toContain('14% spoiled. A clean winter'); expect(says(after(board(1, 20, 3.54), board(2, 20, 3.54)))).toBe('20 kg sound, 15% spoiled. Not clean: it has to be under 15%.');
     expect(says(after(board(1, 2, 2), board(2, 2, 2)))).toBe('2 kg sound, 50% spoiled. Not clean: it takes 18 kg, and less than 15% spoiled.'); expect(says(after(board(0, 0, 0)))).toBe(WORDS.AFTER.none);
     expect(says(after(...[0, 1, 2, 3, 4].map((year) => board(year, 20, 1))))).toContain('four were enough'); expect(goal).toMatchObject({ kg: 18, share: 0.15, times: 4 });
+  });
+  it('says once, after the first winter, where the traps are and what becomes of a nest', () => {
+    says(after(board(0, 20, 2))); expect(screen.getByTestId('shed')).toHaveTextContent(WORDS.HERE.spring); says(after(board(0, 20, 2), board(1, 20, 2))); expect(screen.queryByTestId('shed')).toBeNull();
+  });
+  it('tells in the evening which nests the last week cleared, as nobody is asked for the traps again', () => {
+    const told = (last: boolean, ...cleared: readonly number[]): string | null => { const state = after(board(0, 20, 2)); Object.assign(state.beetles, { week: 3, last, counts: [{ block: 1, tally: 'many', week: 1, cleared: true }, ...[5, 7].map((block) => ({ block, tally: 'many', week: 2, cleared: cleared.includes(block) }))] }); says(state); return screen.queryByTestId('gone')?.textContent ?? null; };
+    expect(told(true, 5)).toBe('In the last week the trap on B2 cleared a nest. It will not be there next winter.'); expect(told(true, 5, 7)).toBe('In the last week the traps on B2, B4 cleared nests. They will not be there next winter.'); expect(told(true)).toBeNull(); expect(told(false, 5)).toBeNull();
   });
   it('has Ms Okafor ask of the first winter that was spoiled, and of no other', () => {
     expect(says(after(board(0, 20, 9)))).toContain('What did the traps say?'); expect(says(after(board(0, 20, 9), board(1, 20, 9)))).not.toContain('What did the traps say?'); expect(says(after(board(0, 2, 0)))).not.toContain('What did the traps say?');
@@ -61,10 +68,14 @@ describe('the beetle year', () => {
     render(<><Warmth state={autumn(null)} /><MoreJob game={gameOf(autumn(null))} state={autumn(null)} /></>); expect(screen.queryByTestId('warmth')).toBeNull(); expect(screen.queryByTestId('job-more')).toBeNull();
     expect([adviceFor(autumn(1)).line, adviceFor(autumn(2)).line]).toEqual([WORDS.WARMTH.mild.pip, WORDS.WARMTH.warm.pip]); expect(adviceFor(autumn(0)).line).not.toBe(WORDS.WARMTH.cold.pip);
   });
-  it('says the truth of a trap that is lent', () => { const state = autumn(1); state.beetles.lent = true; render(<MoreTraps game={gameOf(state)} state={state} />); expect(screen.getByText(/Five traps this winter, and not three/)).toBeVisible(); });
+  it('says the truth of a trap that is lent', () => { const state = autumn(1); state.beetles.lent = true; render(<MoreTraps game={gameOf(state)} state={state} />); expect(screen.getByText(/Five traps this winter, and not three/)).toBeVisible(); expect(adviceFor(state).more).toMatch(/^1 labour and \$2,000\. Five traps this winter, and not three/); expect(adviceFor(autumn(1)).more).toMatch(/Six traps this winter, and not four/); });
+  it('speaks of no next winter in the last one', () => {
+    const next = (season: number): boolean => { cleanup(); const state = after(board(0, 0, 0)); state.season = season; render(<SurgeCard state={state} still done={() => undefined} />); return screen.queryByText(WORDS.SURGE.next) !== null; };
+    expect([next(lastSeasonOf('teruel') - 4), next(lastSeasonOf('teruel'))]).toEqual([true, false]);
+  });
   it('comes before the traps are put out, and only in its own winter', () => {
     const state = after(board(3, 0, 0)), struck = { year: 3, outlook: 1, ready: true, near: 0, blocks: [] } as const; state.beetles.boards.splice(0, 1, { ...board(3, 0, 0), traps: 6 }); state.beetles.traps = [5, 7, 12, 14]; state.beetles.spare = 2; state.danger = { outlook: null, ready: true, struck: { ...struck, blocks: [] } }; expect(hasSurged(state)).toBe(true);
-    const done = vi.fn(); render(<SurgeCard state={state} done={done} />); expect(screen.getByText(/You have 6 traps to put out/)).toBeVisible(); fireEvent.click(screen.getByTestId('goon')); expect(done).toHaveBeenCalled();
+    const done = vi.fn(); render(<SurgeCard state={state} still done={done} />); expect(screen.getByText(/You have 6 traps to put out/)).toBeVisible(); fireEvent.click(screen.getByTestId('goon')); expect(done).toHaveBeenCalled();
     state.beetles.week = 1; expect(hasSurged(state)).toBe(false); state.beetles.week = 0; state.season += 4; expect(hasSurged(state)).toBe(false);
   });
 });
