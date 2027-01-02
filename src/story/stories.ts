@@ -1,13 +1,18 @@
 /** The words of the smaller events. What each does, and when, is in the rules, and the amounts here have to be the same. */
 import type { StoryId } from '@game/content';
 import * as ROPED from './quercy';
+import { TRAPPED } from './apart';
 import { EVENTS as SOUTH } from './manjimup';
 import type { EventWords } from './events';
 
+/** The events of a place that is not open. */
+export const WAITING: readonly StoryId[] = ['fair', 'shiny'];
+/** For those events. Their words are there, and come in with it. */
+const UNTOLD: EventWords = { title: 'Not told yet', who: 'pip', told: ['Not told yet'], choices: [{ label: 'First', does: 'Not told yet' }, { label: 'Second', does: 'Not told yet' }], outcomes: {}, truth: 'Not told yet' };
 export const STORY_WORDS: Readonly<Record<StoryId, EventWords>> = {
   gale: {
     title: 'The neighbour’s fence', who: 'trevor',
-    told: ['“Next door has a very long thin pile of wood. It was a fence last night.”', 'The gale has laid it flat from the road to the creek. They are out there with one hammer.'],
+    told: ['“Next door has a very long thin pile of wood. It was a fence last night.”', 'The gale has laid it flat from the road to the far corner. They are out there with one hammer.'],
     choices: [{ label: 'Help them', does: 'One labour' }, { label: 'Not this time', does: 'Costs nothing' }],
     outcomes: { first: 'It takes all day, and the last post is nearly straight. They write your name on it.', second: 'They manage. You can hear them managing until dark.' },
     truth: 'This fence is made up. Farmers round Gisborne do turn out to mend each other’s fences after bad weather, though.',
@@ -119,6 +124,7 @@ export const STORY_WORDS: Readonly<Record<StoryId, EventWords>> = {
   },
   ...SOUTH,
   ...ROPED.EVENTS,
+  ...TRAPPED?.EVENTS ?? { fair: UNTOLD, shiny: UNTOLD },
 };
 /** What goes before the name of the block that somebody has picked out. */
 export const NAMED: Readonly<Partial<Record<StoryId, string>>> = { roots: 'It is block', gaston: 'He sits in block' };

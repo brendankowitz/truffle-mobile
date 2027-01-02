@@ -38,6 +38,8 @@ export const ANY: Readonly<Record<Command['type'], (rng: Rng) => Command>> = {
   sell: () => ({ type: 'sell' }),
   fly: (rng) => ({ type: 'fly', now: rng.next() < 0.5 }),
   rope: (rng) => ({ type: 'rope', nod: rng.next() < 0.5 }),
+  trap: (rng) => ({ type: 'trap', from: pick(rng, [null, oddOr(rng, Math.floor(rng.next() * BLOCKS))]), to: pick(rng, [null, oddOr(rng, Math.floor(rng.next() * BLOCKS))]) }),
+  week: () => ({ type: 'week' }), warned: () => ({ type: 'warned' }),
   prepare: () => ({ type: 'prepare' }),
   photo: (rng) => ({ type: 'photo', nearer: rng.next() < 0.5 ? null : oddOr(rng, Math.floor(rng.next() * 8)), at: rng.next() < 0.1 ? null : oddOr(rng, Math.floor(rng.next() * 8)) }),
   place: (rng) => ({ type: 'place', at: oddOr(rng, Math.floor(rng.next() * 2)), what: pick<Thing | null>(rng, [...THINGS, ...THINGS, null, 'toString' as Thing]) }),
@@ -63,6 +65,7 @@ function sensible(rng: Rng, state: GameState): Command {
     case 'hunt': return ANY.hunted(rng);
     case 'box': return ANY.fly(rng);
     case 'rope': return ANY.rope(rng);
+    case 'traps': return rng.next() < 0.5 ? ANY.week(rng) : { type: 'trap', from: state.beetles?.spare === 0 ? pick(rng, state.beetles.traps) : null, to: Math.floor(rng.next() * BLOCKS) };
     case 'evening': return ANY.card(rng);
     case 'lifeline': return ANY.lifeline(rng);
     case 'won': return ANY[rng.next() < 0.5 ? 'stay' : 'finish'](rng);

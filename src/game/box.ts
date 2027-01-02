@@ -1,5 +1,6 @@
 /** The box that truffle is flown out in: what is in it, what it brings today, and what a morning of waiting costs. The screens show these sums and the rules pay by them. */
 import { PLACES, yearOf, type Goal, type Place, type PlaceId } from './content';
+import { bestSound } from './beetles';
 import { fineOn, freightOf, kiloPrice, paidFor } from './price';
 import { book, roll, type Box, type GameState, type Rope, type Winter } from './state';
 
@@ -12,8 +13,8 @@ export const flownBy = ({ box }: Pick<GameState, 'box'>): number => weigh((box?.
 export const bestFlown = ({ winters }: Box): number => winters.reduce((best, { flown }) => Math.max(best, flown), 0);
 /** The most that was sold behind the rope in one winter. */
 const bestSold = ({ days }: Rope): number => days.reduce((best, { year }) => Math.max(best, weigh(days.reduce((sum, day) => sum + (day.year === year ? day.kg : 0), 0))), 0);
-/** The best winter by what counts at the place: what has flown where truffle is flown out, what was sold behind the rope where there is one, and what was dug anywhere else. */
-export const bestOf = ({ box, rope, bestKg }: Pick<GameState, 'box' | 'rope' | 'bestKg'>): number => (box !== null ? bestFlown(box) : rope !== null ? bestSold(rope) : bestKg);
+/** The best winter by what counts at the place: what has flown where truffle is flown out, what was sold behind the rope where there is one, what was sound where beetles are, and what was dug anywhere else. */
+export const bestOf = ({ box, rope, beetles, bestKg }: Pick<GameState, 'box' | 'rope' | 'beetles' | 'bestKg'>): number => (box !== null ? bestFlown(box) : rope !== null ? bestSold(rope) : beetles !== null ? bestSound(beetles) : bestKg);
 const rulesOf = (place: PlaceId): Place['box'] => (PLACES[place] as Place).box;
 const NEW = (year: number): Winter => ({ year, soft: 0, flown: 0, home: 0, lost: 0, beside: 0, flights: 0, money: 0 });
 /** What this winter has brought so far, to be read: nothing at all before its first morning, or without one. */

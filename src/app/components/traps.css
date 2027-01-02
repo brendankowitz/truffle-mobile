@@ -1,0 +1,49 @@
+/* The board with the traps. Twenty blocks, each wide enough for a thumb. */
+.sheet.trapping { display: flex; flex-direction: column; gap: 8px; }
+.trapping .say { display: flex; align-items: center; gap: 8px; }
+.trapping .say p { flex: 1; margin: 0; line-height: 1.2; }
+.tw .trapping .ask { flex: none; width: 44px; height: 44px; padding: 0; border: 2.5px solid var(--ink); border-radius: 50%; background: var(--tan); font-weight: 800; font-size: 19px; text-align: center; }
+.trapping .aside { margin: 0; }
+.posts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.tw .posts button { position: relative; min-width: 0; height: 52px; padding: 0; border: 2px solid #8b7a50; border-radius: 9px 7px 10px 8px; background: #cdbd8f; color: var(--ink); font-size: 13px; line-height: 1; }
+/* What a trap guards is hatched as well as green. */
+.tw .posts .safe { border-color: var(--deep); background: repeating-linear-gradient(135deg, #b9c487 0 6px, #aebb7c 6px 12px); }
+.tw .posts .dug { opacity: 0.62; }
+.tw .posts button[aria-pressed='true'] { border-color: var(--ink); outline: 3px solid var(--ochre); }
+.posts small { position: absolute; left: 5px; top: 4px; font-weight: 700; font-size: 12px; }
+.posts em { position: absolute; right: 5px; top: 4px; font-style: normal; font-weight: 700; font-size: 12px; }
+.posts .trap { position: absolute; left: 4px; bottom: 4px; width: 29px; height: 26px; }
+.posts span { position: absolute; right: 5px; bottom: 5px; font-weight: 800; font-size: 14px; }
+.posts .faint { opacity: 0.62; font-weight: 600; }
+img.trap { flex: none; width: 38px; height: 32px; object-fit: contain; }
+/* Without its long shadow. */
+img.trap.whole { object-fit: cover; object-position: left; }
+.tw .trapping .beside { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 46px; padding: 5px 10px; border: 2px dashed var(--ink); border-radius: 10px; background: none; }
+.tw .trapping .beside[aria-pressed='true'] { outline: 3px solid var(--ochre); }
+.tw .trapping .status { margin: 0; padding: 7px 10px; background: var(--tan); border-left: 5px solid var(--ochre); line-height: 1.2; font-weight: 700; }
+.tw .means ul { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; }
+.means li { display: flex; align-items: center; gap: 8px; line-height: 1.15; }
+.means b { flex: none; width: 2.8em; }
+.means p { margin: 7px 0 0; line-height: 1.2; }
+/* The sheet keeps its button in sight, and what is scrolled to has to end above it. */
+.means { scroll-margin-bottom: 110px; }
+/* On a narrow phone the flag would run into the word beside it. */
+@media (max-width: 379px) { .posts .trap { left: 3px; width: 25px; height: 22px; } .posts span { right: 4px; font-size: 13px; } }
+@media (max-width: 339px) { .posts .trap { left: 2px; bottom: 2px; width: 22px; height: 20px; } .posts span { right: 3px; font-size: 12px; } }
+@media (max-height: 600px) { .tw .posts button { height: 46px; } .sheet.trapping { gap: 6px; } }
+.trapping .brought { margin: 0; line-height: 1.2; }
+/* The same box as the other pictures there, with the room round it that those have of their own. */
+.tile > .trap { width: 46px; height: 42px; padding: 5px 4px 7px; }
+.bea p { margin: 0; font-weight: 700; }
+/* One line in the header, however long the month is. */
+@media (max-width: 400px) { .tw.large .forecast.warmth { font-size: 14.5px; letter-spacing: -.01em; } }
+@media (max-width: 370px) { .tw .forecast.warmth { font-size: 13.5px; } }
+@media (max-width: 340px) { .tw.large .forecast.warmth { font-size: 13.5px; } }
+.aside + .aside[data-testid='clean-now'] { margin-top: 5px; }
+.trapping .brought:has(img) { display: flex; align-items: center; gap: 8px; }
+.brought img { flex: none; width: 40px; height: 40px; }
+/* One of them in a window, with a name on it. */
+.gilded { display: block; width: 138px; height: 126px; margin: 2px auto 6px; }
+.top .outlook { flex: none; width: 52px; height: 52px; }
+/* What the flags mean goes before whose block Ferris swears by, where there is no room for both above the button. */
+@media (max-height: 600px) { .flags + .aside + .aside { display: none; } }

@@ -8,10 +8,11 @@ import { nameOf } from '@render/layout';
 import type { Game } from '../Game';
 import { canWork, type Work } from '../works';
 import { SWEET_TOP } from '../../story/water';
-import { count, dollars, drinkOf, isOldOak, isSour, JOB_WORDS, limedOut, limedOutWords, searchedNow, searchedWords, springComes, STOCK_WORDS, TREE_WORDS, treeName, whyNot, yearNameOf } from '../words';
+import { count, dollars, drinkOf, isOldOak, isSour, JOB_WORDS, limedOut, limedOutWords, searchedNow, searchedWords, springComes, STOCK_WORDS, treeName, treeWords, whyNot, yearNameOf } from '../words';
 import { hasStrip, scorchedWords, Strip, StripTile } from './Flown';
 import { Picture } from './Parts';
 import { Picks } from './Picks';
+import { hasMore, MoreJob, MoreTraps } from './Beetled';
 import { hasProps, OldOaks, PropsJob, PropUp, pruneOf } from './Roped';
 
 export function Ground({ game, state }: { readonly game: Game; readonly state: GameState }): ReactElement {
@@ -19,14 +20,15 @@ export function Ground({ game, state }: { readonly game: Game; readonly state: G
   if (held !== null) return <Holding game={game} state={state} held={held} />;
   if (game.strip && hasStrip(state)) return <Strip game={game} state={state} />;
   if (game.strip && hasProps(state)) return <PropUp game={game} state={state} />;
+  if (game.strip && hasMore(state)) return <MoreTraps game={game} state={state} />;
   if (block !== undefined) return <Known game={game} state={state} block={block} />;
   const planted = state.blocks.some(({ tree }) => tree !== null), bare = state.blocks.some(({ tree }) => tree === null);
-  const jobs = (Object.keys(JOBS) as JobId[]).filter((job) => (job === 'lime' ? bare && isSour(state) : job === 'plant' ? bare : job === 'soil' ? true : planted)), straw = state.water !== null && planted && seasonOf(state.season) === 'summer', tiles = jobs.length + (straw ? 1 : 0) + (hasStrip(state) || hasProps(state) ? 1 : 0);
+  const jobs = (Object.keys(JOBS) as JobId[]).filter((job) => (job === 'lime' ? bare && isSour(state) : job === 'plant' ? bare : job === 'soil' ? true : planted)), straw = state.water !== null && planted && seasonOf(state.season) === 'summer', tiles = jobs.length + (straw ? 1 : 0) + (hasStrip(state) || hasProps(state) || hasMore(state) ? 1 : 0);
   return (
     <div className="tiles" style={{ gridTemplateColumns: `repeat(${tiles > 4 ? Math.ceil(tiles / 2) : tiles}, 1fr)` }}>{jobs.map((job) => {
       const open = state.blocks.filter((one) => fits(state, job, one)).length, { price } = JOBS[job], why = job === 'plant' && seasonOf(state.season) === 'summer' ? 'Too hot' : job === 'top' && open === 0 ? (limedOut(state).now > 0 ? 'Next season' : springComes(state) ? 'In spring' : 'All done') : job === 'lime' && open === 0 && state.blocks.some(({ tree, limed, doses }) => tree === null && limed && doses < GROUND.doses) ? (seasonOf(state.season) !== 'winter' ? 'Next season' : springComes(state) ? 'In spring' : 'All done') : job === 'traps' && !state.blocks.some(({ known }) => known.mating !== null) ? 'Test roots first' : open === 0 ? 'All done' : null;
       return <button key={job} type="button" className="tile" data-testid={`job-${job}`} disabled={open === 0 || state.labour < 1} onClick={() => { game.hold(job); }}><Picture name={`icon-${job === 'top' ? 'lime' : job}`} /><b>{JOB_WORDS[job].name}</b><small>{why ?? (job === 'plant' ? `from ${dollars(STOCKS.diy.price * TREES_A_BLOCK)}` : price === 0 ? 'Free' : `${dollars(isLimeHalf(state) && (job === 'lime' || job === 'top') ? price / 2 : price)} a block`)}</small></button>;
-    })}{straw && <Straw game={game} state={state} />}<StripTile game={game} state={state} /><PropsJob game={game} state={state} /></div>
+    })}{straw && <Straw game={game} state={state} />}<StripTile game={game} state={state} /><PropsJob game={game} state={state} /><MoreJob game={game} state={state} /></div>
   );
 }
 function Straw({ game, state }: { readonly game: Game; readonly state: GameState }): ReactElement {
@@ -44,13 +46,13 @@ function Holding({ game, state, held }: { readonly game: Game; readonly state: G
       {prune !== null && <p className="aside prune">{prune.more}</p>}
       {job === 'plant' && (
         <>
-          <Picks className="trees" name="Tree" of={Object.keys(TREES) as Tree[]} chosen={tree} pick={(one) => { game.choose({ tree: one }); }}>{(one) => <><b>{TREE_WORDS[one].name}</b><small>{TREE_WORDS[one].does}</small></>}</Picks>
+          <Picks className="trees" name="Tree" of={Object.keys(TREES) as Tree[]} chosen={tree} pick={(one) => { game.choose({ tree: one }); }}>{(one) => <><b>{treeWords(state, one).name}</b><small>{treeWords(state, one).does}</small></>}</Picks>
           <Picks name="Seedlings" of={Object.keys(STOCKS) as Stock[]} chosen={stock} pick={(one) => { game.choose({ stock: one }); }}>{(one) => <><b>{STOCK_WORDS[one].name}</b><small>{dollars(Math.round(STOCKS[one].price * TREES_A_BLOCK * (state.perks.treesOff ? 0.85 : 1)))}</small></>}</Picks>
-          <p className="aside"><span className="short">{TREE_WORDS[tree].does}. </span>{STOCK_WORDS[stock].does}.</p>
+          <p className="aside"><span className="short">{treeWords(state, tree).does}. </span>{STOCK_WORDS[stock].does}.</p>
         </>
       )}
       <div className="row"><button type="button" className="go dim" data-testid="all" disabled={all === 0 || (blocks.length === 0 && game.most.length === 0 && game.capped.length > 0)} onClick={() => { game.markAll(); }}>{blocks.length > 0 && (blocks.length === game.most.length || game.most.length === 0) ? 'None' : 'All'}</button>
-        <button type="button" className="go" data-testid="do" disabled={blocks.length === 0} onClick={() => { game.doHeld(); }}>{blocks.length === 0 ? 'Pick the blocks' : <>{JOB_WORDS[job].name} {count(blocks.length, 'block')}<small>{count(labour, 'labour', 'labour')}{cash > 0 ? `, ${dollars(cash)}` : ''}</small></>}</button></div>
+        <button type="button" className="go" data-testid="do" disabled={blocks.length === 0} onClick={() => { game.doHeld(); }}>{blocks.length === 0 ? 'Pick the blocks' : <>{JOB_WORDS[job].name}{job === 'traps' ? ' to' : ''} {count(blocks.length, 'block')}<small>{count(labour, 'labour', 'labour')}{cash > 0 ? `, ${dollars(cash)}` : ''}</small></>}</button></div>
     </div>
   );
 }

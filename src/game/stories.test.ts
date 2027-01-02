@@ -25,8 +25,8 @@ const later = (state: GameState, seasons: number, more: Partial<GameState> = {})
 const money = (state: GameState, does: () => void): number => { const { cash } = state; does(); return state.cash - cash; };
 const good = (state: GameState, does: () => void): number => { const { reputation } = state; does(); return state.reputation - reputation; };
 
-/** They come only where truffle is flown out, or only behind the rope. See `box.test.ts` and `rope.test.ts`. */
-const ROPED: readonly StoryId[] = ['omelette', 'winter'], BOXED: readonly StoryId[] = ['soft', 'labrador', 'ten', ...ROPED];
+/** They come only where truffle is flown out, only behind the rope, or only where beetles are. See `box.test.ts`, `rope.test.ts` and `beetles.test.ts`. */
+const ROPED: readonly StoryId[] = ['omelette', 'winter'], BOXED: readonly StoryId[] = ['soft', 'labrador', 'ten', ...ROPED, 'fair', 'shiny'];
 interface Seen { readonly events: readonly { readonly id: EventId; readonly season: number }[]; readonly state: GameState; readonly tales: ReadonlyMap<number, readonly Tale[]> }
 const played = (seed: number, more: Pick<Habits, 'stories'>, place: PlaceId): Seen => {
   const events: { id: EventId; season: number }[] = [], tales = new Map<number, readonly Tale[]>();
@@ -37,7 +37,8 @@ const played = (seed: number, more: Pick<Habits, 'stories'>, place: PlaceId): Se
   }, place);
   return { events, state, tales };
 };
-const RUNS = PLACE_IDS.flatMap((place) => [undefined, [1, 0], [2, 1, 0]].flatMap((stories) => Array.from({ length: 40 }, (_, seed) => played(seed + 1, stories === undefined ? {} : { stories }, place))));
+/** Where nobody can come yet, the events are asked all the same. */
+const RUNS = ([...PLACE_IDS, 'teruel'] as const).flatMap((place) => [undefined, [1, 0], [2, 1, 0]].flatMap((stories) => Array.from({ length: 40 }, (_, seed) => played(seed + 1, stories === undefined ? {} : { stories }, place))));
 
 describe('the smaller events', () => {
   it('come once a run each, and none straight after another event', () => {
@@ -61,6 +62,9 @@ describe('the smaller events', () => {
   it('leave out of North Canterbury what is not true there: a sliding bank, and lime for ground that stands on it', () => {
     const asked = (place: PlaceId): StoryId[] => STORY_IDS.filter((id) => [5, 6, 7, 21, 22, 23].some((season) => { const state = orchard(season, { place, sky: 'wet', tale: ['storm'], takings: 9_000, reputation: 6, firstTruffle: season > 7 ? 7 : null }); for (const block of state.blocks) block.ph = 7.5; return STORIES[id].when(state); }));
     const here = STORY_IDS.filter((id) => !BOXED.includes(id)); expect(asked('gisborne')).toEqual(here); expect(asked('canterbury')).toEqual(here.filter((id) => id !== 'slip' && id !== 'load'));
+  });
+  it('leave out where the beetles are what speaks of New Zealand: its survey, and its visitors by night', () => {
+    for (const id of ['survey', 'visitors'] as const) expect((['gisborne', 'teruel'] as const).map((place) => { const { beetles } = newGame(1, undefined, place); return [6, 7].some((season) => STORIES[id].when(orchard(season, { place, beetles, takings: 9_000 }))); })).toEqual([true, false]);
   });
   it('ask for one labour at most, and all but two can be answered for nothing', () => {
     const paid: StoryId[] = [];

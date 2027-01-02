@@ -6,7 +6,7 @@ export type Grade = 'extra' | 'first' | 'second' | 'pieces';
 /** What each grade fetches, against first grade. */
 export const GRADES: Readonly<Record<Grade, number>> = { extra: 1.2, first: 1, second: 0.75, pieces: 0.45 };
 export interface Spot { readonly x: number; readonly y: number }
-export interface Truffle extends Spot { readonly grams: number; readonly fine: number; found: boolean; /** What it came out as. */ grade?: Grade }
+export interface Truffle extends Spot { readonly grams: number; readonly fine: number; found: boolean; /** What it came out as. */ grade?: Grade; /** Whether beetles have got into it, which shows as it comes up. */ tunnelled?: boolean }
 /** What a truffle comes out as, by how fine it grew and how often it was nicked. */
 export function gradeOf(fine: number, nicks = 0): Grade { const worth = (fine > 0.45 ? 3 : fine > 0.12 ? 2 : 1) - nicks; return worth >= 3 ? 'extra' : worth === 2 ? 'first' : worth === 1 ? 'second' : 'pieces'; }
 export interface HuntSetup {
@@ -18,6 +18,7 @@ export interface HuntSetup {
   /** How long its morning is, from 1 to 5. A whole one if not said. */ readonly stamina?: number;
   /** How far it leans towards what it smells, against where it is led. Between 0 and 0.8, and not at all if not said. */ readonly wander?: number;
   /** How often it nicks what it digs up by itself. Once if not said. */ readonly bite?: number;
+  /** How many of the truffles beetles have got into. None if not said. */ readonly tunnelled?: number;
 }
 export type Mood = 'trot' | 'sniff' | 'sit' | 'dig';
 export interface Hunt {
@@ -36,6 +37,8 @@ export interface Hunt {
   at: Truffle | null;
   lift: (Lift & { readonly dug: boolean }) | null;
   readonly grades: Grade[];
+  /** The truffles that have been lifted, in the order of their grades. */
+  readonly lifted: Truffle[];
   over: boolean;
   tick: number;
 }
@@ -56,8 +59,11 @@ export function newHunt(setup: HuntSetup): Hunt {
     if (spot.x < 6 || spot.x > FIELD.w - 6 || spot.y < 10 || spot.y > FIELD.h - 8 || length(spot.x - tree.x, spot.y - tree.y) < 6 || truffles.some((other) => length(other.x - spot.x, other.y - spot.y) < 19)) continue;
     truffles.push({ ...spot, grams: Math.round(18 + rng.next() * rng.next() * 160), fine: rng.next(), found: false });
   }
+  // Which of them are tunnelled is drawn apart, so that the field lies as it would without.
+  const bad = createRng(~setup.seed), sound = [...truffles];
+  for (let left = setup.tunnelled ?? 0; left > 0 && sound.length > 0; left -= 1) { const [one] = sound.splice(Math.floor(bad.next() * sound.length), 1); if (one !== undefined) one.tunnelled = true; }
   const winds: readonly Spot[] = [{ x: 1, y: 0 }, { x: -1, y: 0 }, { x: 0.8, y: 0.6 }, { x: -0.8, y: 0.6 }];
-  return { setup, trees, truffles, wind: winds[Math.floor(rng.next() * winds.length)] ?? { x: 1, y: 0 }, dog: { x: 50, y: FIELD.h - 6, dx: 0, dy: -1, mood: 'trot' }, scent: 0, left: 1, waited: 0, near: 0, at: null, lift: null, grades: [], over: false, tick: 0 };
+  return { setup, trees, truffles, wind: winds[Math.floor(rng.next() * winds.length)] ?? { x: 1, y: 0 }, dog: { x: 50, y: FIELD.h - 6, dx: 0, dy: -1, mood: 'trot' }, scent: 0, left: 1, waited: 0, near: 0, at: null, lift: null, grades: [], lifted: [], over: false, tick: 0 };
 }
 
 /** Scent drifts with the wind: it reaches far downwind, and hardly at all upwind. */
@@ -132,7 +138,7 @@ export function pull(hunt: Hunt, by: number): HuntEvent[] {
   if (lift === null || at === null) return [];
   const events: HuntEvent[] = raise(lift, by);
   if (!events.includes('out')) return events;
-  at.grade = gradeOf(at.fine, lift.nicks); hunt.grades.push(at.grade);
+  at.grade = gradeOf(at.fine, lift.nicks); hunt.grades.push(at.grade); hunt.lifted.push(at);
   at.found = true; hunt.lift = null; hunt.at = null; hunt.scent = 0; hunt.dog.mood = 'trot';
   if (hunt.truffles.every(({ found }) => found)) { hunt.over = true; events.push('over'); }
   return events;

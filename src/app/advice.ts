@@ -1,4 +1,5 @@
 /** One line, from whoever knows most about what matters now. It only ever goes by what the player can see. */
+import { cleanWinters } from '@game/beetles';
 import { flownBy } from '@game/box';
 import { goalKgOf, LABOUR, lastSeasonOf, PLACES, seasonOf, TREES, WATER, yearOf, type Goal, type Place } from '@game/content';
 import { canPrepare } from '@game/disaster';
@@ -11,6 +12,7 @@ import { billOf, canHunt, fits, HUNT_LABOUR } from '@game/step';
 import { huntsOf } from '@game/stories';
 import { canStraw, isLow } from '@game/water';
 import * as ROPED from '../story/quercy';
+import { TRAPPED } from '../story/apart';
 import { FLOWN } from '../story/flown';
 import { FOREST, REGULARS, STRIP } from '../story/manjimup';
 import type { Person } from '../story/people';
@@ -25,9 +27,9 @@ const isLost = (block: Block): boolean => isFound(block) && block.known.roots !=
 /** What an old orchard asks for: tests first, then rescue. Starting a few blocks again comes out about even with leaving them, and more than that loses money, so it is not pressed on anybody. */
 function rescue(state: GameState): Advice | null {
   const old = state.blocks.filter(isFound), year = yearOf(state.season), sided = old.filter((block) => !isLost(block) && Math.abs((block.known.mating?.value ?? 50) - 50) > 14 && fits(state, 'traps', block)).length;
-  if (year < 2 && old.some(({ known }) => known.roots === null)) return say('pip', 'Nobody wrote down what these roots carry. Test them first.', 'A root test costs $90 a block. It shows how much truffle is there, whether something else is, and if spore traps would help. From above, one block looks like the next.');
+  if (year < 2 && old.some(({ known }) => known.roots === null)) return say('pip', 'Nobody wrote down what these roots carry. Test them first.', 'A root test costs $90 a block. It shows how much truffle is there, whether something else is, and if adding spores would help. From above, one block looks like the next.');
   if (year < 2 && isSour(state) && old.some((block) => !isLost(block) && block.known.ph === null)) return say('pip', 'Good roots starve in sour ground. Test the soil under them too.', 'A soil test costs $25 a block. Where it says less than pH 7.5, a top-up of lime helps.');
-  if (sided > 0) return say('pip', `${count(sided, 'block has', 'blocks have')} too much of one mating type. Try spore traps.`, 'It takes both types to make a truffle. Every round of spores brings a block closer to even.');
+  if (sided > 0) return say('pip', `${count(sided, 'block has', 'blocks have')} too much of one mating type. Try adding spores.`, 'It takes both types to make a truffle. Every round of spores brings a block closer to even.');
   return null;
 }
 /** What only an orchard that flies its truffle out, beside a forest, has to be told. */
@@ -60,13 +62,16 @@ export function adviceFor(state: GameState): Advice {
     return say('pip', when === 'summer' ? 'Too hot to plant now. Wait for autumn.' : water !== null ? 'The ground is sweet. Time to plant.' : least >= 3 ? 'The ground is as sweet as it will get. Time to plant.' : 'You can plant now, but the ground is still sour.', 'Hazel fruits first and oak lasts longer, so many growers mix them. Certified trees cost more, and you know what you are getting.', when !== 'summer' && (least >= 3 || water !== null));
   }
   if (state.labour >= HUNT_LABOUR && huntsOf(state).length === 0 && blocks.some((block) => canHunt(state, block))) return say('ferris', '“There is truffle down there. I would stake my caravan on it.”', 'For once everybody agrees. Go to the Kennel and choose who looks for it. Start in a block with a bare ring, or flies.', true);
-  const goal = goalKgOf(state.place), aim: Goal = PLACES[state.place].goal, twice = aim.kind === 'winters', flown = aim.kind === 'flown' ? flownBy(state) : 0, nearly = aim.kind === 'flown' ? flown >= aim.kg : aim.kind === 'sold' ? wellSold(state) >= aim.times : goal === null ? earned(state) >= 0 : twice ? goodWinters(state) >= aim.times : state.bestKg >= goal;
+  const goal = goalKgOf(state.place), aim: Goal = PLACES[state.place].goal, twice = aim.kind === 'winters', flown = aim.kind === 'flown' ? flownBy(state) : 0, nearly = aim.kind === 'flown' ? flown >= aim.kg : aim.kind === 'sold' ? wellSold(state) >= aim.times : aim.kind === 'clean' ? cleanWinters(state) >= aim.times : goal === null ? earned(state) >= 0 : twice ? goodWinters(state) >= aim.times : state.bestKg >= goal;
   if (left !== null && left <= 3 && !nearly) return say('okafor', `At this rate the money lasts ${count(left, 'season')}.`, `Upkeep and interest come out every season, whether anything grows or not. ${creditLeft(state) > 0 ? `You could still borrow ${dollars(creditLeft(state))}.` : 'There is no credit left.'} Work in town helps a little.`);
   if (aim.kind === 'flown' && nearly && state.loan > 0) return say('okafor', filled(FLOWN.cleared.line, { goal: aim.kg, loan: dollars(state.loan) }), FLOWN.cleared.more, left === null || left > 1);
   if (aim.kind === 'sold' && nearly && state.loan > 0) return say('okafor', filled(ROPED.GOAL.cleared.line, { money: dollars(state.loan) }), ROPED.GOAL.cleared.more, left === null || left > 1);
+  if (aim.kind === 'clean' && nearly && state.loan > 0 && TRAPPED !== null) return say('okafor', filled(TRAPPED.GOAL.cleared.line, { money: dollars(state.loan) }), TRAPPED.GOAL.cleared.more, left === null || left > 1);
   if (nearly && state.loan > 0) return say('okafor', `${goal === null ? 'It has earned back what you put in' : twice ? `You have had your two winters of ${goal} kg` : `You have had your ${goal} kg`}. Now clear the loan: ${dollars(state.loan)}.`, 'Pay it back at the Bank as soon as you can spare it. The year still has to end above zero.', left === null || left > 1);
   // Such an orchard is judged only as the year closes, and until then every bill can undo it.
   if (aim.kind === 'earned' && !state.won && goalMet(state)) return say('okafor', 'It has all come back. Now it has to hold until the winter ends.', 'I count it when the year closes. What you spend before then counts against you.', true);
+  const warm = (['cold', 'mild', 'warm'] as const)[state.danger?.outlook ?? 0];
+  if (state.beetles !== null && TRAPPED !== null && warm !== 'cold' && canPrepare(state)) return say('pip', TRAPPED.WARMTH[warm].pip, `${state.beetles.lent ? TRAPPED.MORE.lent : TRAPPED.MORE.does}. ${TRAPPED.MORE.more}`);
   if (state.box !== null) {
     const told = southern(state);
     if (told !== null) return told;
@@ -96,13 +101,13 @@ export function adviceFor(state: GameState): Advice {
   if (state.dog === null && year >= 1 && year <= 5) return say('ferris', '“You won’t need a dog. You have me.”', `Raising a companion of your own takes about four to seven seasons, with a lesson in each, so the time is now. You can hire a dog instead, each morning. Dr Pip wishes it to be known that Ferris is not a dog.`, true);
   if (state.dog !== null && state.dog.lessons === 0 && state.dog.schooling < 5 && !huntOn(state)) return say('pip', `${state.dog.called} is staring at the training tin.`, `One lesson a season is plenty. ${state.dog.called} is ${['learning the scent', 'on buried targets', 'working beside a mentor', 'nearly ready to hunt alone'][stageOf(state.dog)] ?? 'learning'}. Play builds trust, and trust makes the signals clearer.`, true);
   if (planted.some(({ tended }) => !tended) && (when === 'spring' || when === 'summer')) return say('pip', 'Weeds are drinking what the trees should have.', planted.some((block) => isOldOak(state, block) && !block.tended) ? ROPED.HERE.tend : 'Weed and prune once a year. The roots spread four times as fast under trees that are looked after.');
-  if (planted.some(({ known }) => known.roots === null) && year >= 1 && year <= 5) return say('pip', 'We are guessing about the roots. I dislike guessing.', 'A root test costs $90 a block. It shows how much truffle is there, whether something else is, and if spore traps would help.');
+  if (planted.some(({ known }) => known.roots === null) && year >= 1 && year <= 5) return say('pip', 'We are guessing about the roots. I dislike guessing.', 'A root test costs $90 a block. It shows how much truffle is there, whether something else is, and if adding spores would help.');
   const rings = blocks.filter(isRinged).length;
   if (rings > 0 && state.firstTruffle === null) return say('pip', `${count(rings, 'bare ring')}! The fungus is winning. ${blocks.some((block) => isRinged(block) && isFound(block)) ? 'Look there in winter.' : 'Fruit in a year or two.'}`, 'It looks like something died. Something did: the grass. That is the best news in the valley.', true);
   // A ring that has died back was still seen, and after a ring or a truffle nobody can call the ground slow.
   const shown = state.firstTruffle !== null || blocks.some(({ brule, notes }) => brule || notes.some(({ kind }) => kind === 'brule'));
   if (!shown && planted.some((block) => block.tree === 'hazel' && !isFound(block) && ageOf(block, season) >= TREES.hazel.first - 1)) return say('pip', 'No rings yet. This may be slow ground.', `Hazel usually shows them by the time it is ${TREES.hazel.first - 1} years old. If they are late, the fruit will be too, so keep some money back.`);
-  if (state.rope === null && state.danger?.ready === true && season % 4 < 2) return say('pip', STRIP.done, FLOWN.forest.ready, true);
+  if (state.box !== null && state.danger?.ready === true && season % 4 < 2) return say('pip', STRIP.done, FLOWN.forest.ready, true);
   if (aim.kind === 'flown' && flown > 0 && !nearly) return say('okafor', filled(FLOWN.halfway.line, { kg: kilos(flown), left: kilos(aim.kg - flown) }), FLOWN.halfway.more);
   if (twice && goodWinters(state) === 1) return say('okafor', `One winter of ${goal ?? 0} kg is in the books. It takes two.`, 'They need not follow each other. The loan has to be cleared as well.');
   // In winter this comes up when there is nothing to dig. Only then is the promise broken, and to smile in autumn would tell the one from the other.

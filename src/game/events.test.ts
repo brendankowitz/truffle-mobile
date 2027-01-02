@@ -267,7 +267,7 @@ describe('True or Truffle?', () => {
     expect(LABELS).toEqual({
       pigs: 'true', wrong: 'inspired', cabbage: 'tall', neighbour: 'inspired', weeks: 'true', gaveUp: 'true', load: 'tall', tin: 'tall', roots: 'tall', chef: 'tall', gaston: 'tall',
       gale: 'inspired', slip: 'inspired', survey: 'inspired', visitors: 'inspired', broker: 'inspired', promise: 'inspired', lunch: 'inspired', guests: 'inspired', wet: 'inspired', bottle: 'inspired',
-      soft: 'inspired', labrador: 'true', ten: 'inspired', omelette: 'true', winter: 'inspired',
+      soft: 'inspired', labrador: 'true', ten: 'inspired', omelette: 'true', winter: 'inspired', fair: 'true', shiny: 'inspired',
     });
   });
 

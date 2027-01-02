@@ -28,6 +28,8 @@ The design was checked against itself before and while building. It is left as i
 |---|---|---|
 | A dry summer | Halves the next winter's fruit | Halves it for hazel, which the design calls thirsty. Oak loses 15% |
 | Too much lime | Full strength from pH 7.5 to 8.3. It does not say what happens above that | Above 8.3 a block gives 70% of its crop. No top-up lifts a block past 8.6. Both are the game's own numbers, see "Lime" |
+| Teruel | Shared water and a water quota, a grid of traps, 60 kg a hectare with less than 15% damage, and a Beetle Surge that can also be met by an early harvest | No water to share. Four traps for twenty blocks, and four winters with 18 kg of sound truffle and less than 15% spoiled. The answer to a beetle year is two more traps. Built, and not open yet |
+| Spore traps | The name of the job | “Add spores”, as the traps of Teruel are for beetles. An older save keeps the old name in the ledger of the season that it was written in |
 | Chinese truffle | A second contaminant, sold at 10% | Not in the game. The only contaminant is winter truffle |
 | Good and bad years | Not mentioned | Each block has a poor, a fair or a rich year of its own. This is the game's rule and not a finding. See "The winter" |
 | Flies | They show 15% of the ripe spots, on still mornings only | They dance over most blocks with a rich year, a few with a fair one and none with a poor one. On other mornings there are fewer |
@@ -64,7 +66,7 @@ The figures come from the design document. In December 2026 the sources were ope
 | `rivals`, the wrong-truffle event | [A paper in Mycorrhiza, 2023](https://par.nsf.gov/servlets/purl/10486748): looks alike, sells for much less, most likely comes from the nursery |
 | `dogs` | [truffle-shop.com](https://www.truffle-shop.com/truffle-dog-truffle-pig/): it says **three years**, not the 12 to 18 months for which the design cites it |
 | `ripe` | [Oregon State University](https://extension.oregonstate.edu/catalog/em-9369-oregon-native-edible-truffles), on Oregon's truffles. That raking hurts the roots is from the design |
-| `spores` | [A paper in Scientific Reports, 2020](https://pmc.ncbi.nlm.nih.gov/articles/PMC7064507/): how they are made, that Spain uses them widely, and that how they work is open |
+| `spores` | [A paper in Scientific Reports, 2020](https://pmc.ncbi.nlm.nih.gov/articles/PMC7064507/): how they are made, that Spain uses them widely, that growers call them truffle nests, wells or traps, and that how they work is open. In the orchard that it looked at, in the province of Teruel, beetles had fed on 23.1% of the truffles, and on a smaller share of those in the pockets. The Almanac says “in Spain” for as long as Teruel is shut |
 | `cash` | [NZ Herald](https://www.nzherald.co.nz/nz/bay-of-plenty-truffle-company-encouraging-landowners-to-grow-black-diamonds/DZKSOGWYW2VSXKRAPPKHIDQHRY/): the cost. That it takes many years to pay is on Matarau, not there |
 | `barren` | [RNZ](https://www.rnz.co.nz/news/country/445448/truffle-hunt-in-full-swing-with-expectations-of-supply-outstripping-demand): a third of 75 growers could produce truffles in 2017 |
 | `price` | [Scoop](https://www.scoop.co.nz/stories/BU2605/S00058/400-truffieres-and-growing-nz-truffle-sector-launches-first-national-truffle-day.htm) |
@@ -77,6 +79,9 @@ The figures come from the design document. In December 2026 the sources were ope
 | `grove` | The same inventory: about 300 tonnes a year in the Lot around 1900, and about 3 now. How fast an old oak tires is the game's |
 | `prune` | [A forestry leaflet from the south of France](https://ofme.org/documents/Sylvi/FicheTK_CRPF-LR_Sylviculture-truffiere.pdf): an open grove, and trees that are cut to the ground |
 | `gale` | [Wikipedia on the storm Klaus](https://en.wikipedia.org/wiki/Cyclone_Klaus), of January 2009. Nothing was found on what a gale does to a truffle grove, so the odds, the damage, the props and the mending are the game's |
+| The beetle and the traps of Teruel, in `src/story/teruel.ts` | The [research centre of Aragon](https://citateruel.cita-aragon.es/wp-content/uploads/sites/19/2026/06/A2-FITE-2021-ColeopTE.pdf): the beetle eats truffle and nothing else, and the province grows 25 to 35% of the world's black truffle. The [Polytechnic University of Valencia](https://www.upv.es/noticias-upv/noticia-12667-contra-el-esca-es.html): the tunnels rot, and growers are advised to harvest often. Of [the trial with 40 and 80 traps a hectare](https://doi.org/10.1093/jee/toaa317) only the summary was read. The nests, that they spread, what a trap guards, clears and counts, the beetle year and all the numbers are the game's. No source was found that says beetles gather in some places of an orchard |
+| `fair` | [Festivales de España](https://www.festivalesdeespana.com/festival/fitruf-feria-internacional-de-la-trufa-negra-sarrion), on the fair of Sarrión in December and its auction for the Spanish cancer association |
+| The six animals of Teruel, in `src/story/teruel.ts` | Wikipedia on the [griffon vulture](https://en.wikipedia.org/wiki/Griffon_vulture), the [Granada hare](https://en.wikipedia.org/wiki/Granada_hare), the [Iberian ibex](https://en.wikipedia.org/wiki/Iberian_ibex), the [black redstart](https://en.wikipedia.org/wiki/Black_redstart), the [red-billed chough](https://en.wikipedia.org/wiki/Red-billed_chough) and [Dupont's lark](https://en.wikipedia.org/wiki/Dupont%27s_lark): what each does |
 | `south` | [The government of Western Australia, 2023](https://www.wa.gov.au/government/media-statements/Cook-Labor-Government/Supporting-WA's-truffle-industry-to-unearth-market-opportunities--20230624): about 80% of the country's truffles, and 8.7 tonnes sent overseas in 2022. The months of the harvest are from [SBS News](https://www.sbs.com.au/news/article/exploring-the-truffles-dark-underbelly/wvr4ks4cy) |
 | `box` | [Journal of Fungi, 2024](https://www.mdpi.com/2309-608X/10/5/354): fresh truffle normally keeps for 7 to 10 days. That a box waits for a week and loses a fifth of its weight is the game's, and so are the price of a flight and the rates |
 | `rot`, the event of the soft ones | [Murdoch University, 2011](https://researchportal.murdoch.edu.au/esploro/outputs/conferencePresentation/Trouble-in-the-truffi%C3%A8re-Investigating-the/991005544615507891): how much rot was believed to take, that it is worst near the surface, and that working the soil between the rows halved it. That this ends it for good is the game's |
@@ -124,12 +129,13 @@ Three checks guard the first layer. ESLint refuses imports from every other laye
 | `src/game/ground.ts` | What goes on under the trees |
 | `src/game/money.ts` | Credit, costs, sales and the end of a year |
 | `src/game/cards.ts`, `events.ts` | What the 23 Season Cards and the five large events do |
-| `src/game/stories.ts` | The twenty-one smaller events: when each fits, what an answer does, and what comes of it later |
+| `src/game/stories.ts` | The twenty-one smaller events, and two that wait for Teruel: when each fits, what an answer does, and what comes of it later |
 | `src/game/wishes.ts` | What people wish for: who asks, when it fits, how far it has come, and the thanks |
 | `src/game/water.ts` | Water that is bought: the outlook, the offer, the pond, the tanker and the straw |
 | `src/game/box.ts` | The box that truffle is flown out in: what it brings today, what waiting costs, and what has flown |
 | `src/game/rope.ts` | The market behind the rope: when there is a day, what can be known before it, and what is paid |
-| `src/game/disaster.ts` | What can befall an orchard once: the forecast, the preparation, the hit and the mending. The bushfire, and the gale |
+| `src/game/disaster.ts` | What can befall an orchard once: the forecast, the preparation, the hit and the mending. The bushfire, the gale, and the beetle year of a place that is not open yet |
+| `src/game/beetles.ts` | The nests and the traps of Teruel: a week, what a trap shows, and which winters were clean |
 | `src/game/hunt.ts`, `dog.ts` | A morning with a dog, and how a dog learns |
 | `src/game/farm.ts` | The small farm beside the orchard: what it costs, what it asks and what it brings |
 | `src/game/photo.ts` | The wild animals: when one comes, what it does, and what a picture of it is worth |
@@ -359,7 +365,7 @@ As the winter's basket is sold, 300 g of the small and torn truffles in it can g
 
 ## The smaller events
 
-Sixteen small stories, each with two or three answers, three more that come at Manjimup alone, and two at Quercy alone. The rules are in `src/game/stories.ts`, the numbers in `STORY`, and the words in `src/story/stories.ts`, those of Manjimup and Quercy in `manjimup.ts` and `quercy.ts` beside it. What each asks, does and brings back is in the [plan](plans/side-jobs.md#sixteen-events), with its label and its source.
+Sixteen small stories, each with two or three answers, three more that come at Manjimup alone, and two at Quercy alone. Two for Teruel are written and wait for it. The rules are in `src/game/stories.ts`, the numbers in `STORY`, and the words in `src/story/stories.ts`, those of Manjimup and Quercy in `manjimup.ts` and `quercy.ts` beside it. What each asks, does and brings back is in the [plan](plans/side-jobs.md#sixteen-events), with its label and its source.
 
 - **How often.** Each comes once in a run at most, and none in the season after another event. When one fits, it comes three times in ten, and for certain after three seasons without any. The three large events keep their own rules, and count as events here. The three of Manjimup come as soon as they fit, and before Cabbage Day, as the scales have only three winters. An event of the season before can still take the last of them: 4% of the careful growers never see the scales. About ten smaller ones come in a run.
 - **What an answer brings later** waits in `state.later` as the event, the answer and the season, and with Ferris and Gaston the block. It is told in the evening on which it comes. Only a wet winter without drains, and soft truffles that are only sorted, come back more than once.
@@ -569,7 +575,7 @@ These players went there 10,000 times, in `tests/balance/island.ts`, and tore no
 
 ### Versions
 
-Saves are written as version 17. Version 1 is what the first release wrote, version 2 came with the companions, version 3 with a winter that goes block by block, version 4 with places, version 5 with the Bay of Plenty, version 6 with the stars and the wild animals, version 7 with the small farm, version 8 with the smaller events, version 9 with water that is bought, the hunt of a day and a sign that is painted once, version 10 with the wishes and a companion's own name, version 11 with an evening away from the orchards, version 12 with a box that flies and a fire, version 13 with Manjimup, version 14 with the kitchen, version 15 with a rope, old trees and a gale, version 16 with the notes on updates that have been read, and version 17 with Quercy. Each older version has a step of its own in `profile.ts`, and `runOf` takes them in turn: 1 to 2, 2 to 3, 3 to 4, 4 or 5 to 6, 6 to 7, 7 to 8, 8 to 9, 9 to 10, then 10 or 11 to 12, 12 or 13 to 14, and 14 to 15. Version 11 changes nothing in a run, so it has no step there. Version 5 changes nothing in an older save. It only keeps an older release from dropping a run at a place that it does not know. Version 13 is there for the same reason. The release before it writes version 12, and has the rules of Manjimup but not the place among those that are open. It would read a save of version 12, drop the run there without a word, and write the save again without it. A higher number it leaves alone. Version 16 changes nothing in a run, so it has no step in `runOf`: a save without the notes has read none of them. Version 17 changes nothing in an older save. It is there for the same reason as 5 and 13: the release before it has the rules of Quercy, but not the place among those that are open. The opening of the island needed no version of its own: what it writes, the evening, the picture of the puffin and the page `smell`, has the shape that version 12 had before, and the release before that opening reads and saves all of it unchanged. That was tried with that release on 1,500 saves.
+Saves are written as version 18. Version 1 is what the first release wrote, version 2 came with the companions, version 3 with a winter that goes block by block, version 4 with places, version 5 with the Bay of Plenty, version 6 with the stars and the wild animals, version 7 with the small farm, version 8 with the smaller events, version 9 with water that is bought, the hunt of a day and a sign that is painted once, version 10 with the wishes and a companion's own name, version 11 with an evening away from the orchards, version 12 with a box that flies and a fire, version 13 with Manjimup, version 14 with the kitchen, version 15 with a rope, old trees and a gale, version 16 with the notes on updates that have been read, version 17 with Quercy, and version 18 with the beetles and the traps. Each older version has a step of its own in `profile.ts`, and `runOf` takes them in turn: 1 to 2, 2 to 3, 3 to 4, 4 or 5 to 6, 6 to 7, 7 to 8, 8 to 9, 9 to 10, then 10 or 11 to 12, 12 or 13 to 14, 14 to 15, and 15, 16 or 17 to 18. Version 11 changes nothing in a run, so it has no step there. Version 5 changes nothing in an older save. It only keeps an older release from dropping a run at a place that it does not know. Version 13 is there for the same reason. The release before it writes version 12, and has the rules of Manjimup but not the place among those that are open. It would read a save of version 12, drop the run there without a word, and write the save again without it. A higher number it leaves alone. Version 16 changes nothing in a run, so it has no step in `runOf`: a save without the notes has read none of them. Version 17 changes nothing in an older save. It is there for the same reason as 5 and 13: the release before it has the rules of Quercy, but not the place among those that are open. The opening of the island needed no version of its own: what it writes, the evening, the picture of the puffin and the page `smell`, has the shape that version 12 had before, and the release before that opening reads and saves all of it unchanged. That was tried with that release on 1,500 saves.
 
 From version 1, `fromFirst` adds:
 
@@ -652,6 +658,12 @@ From versions 12 and 13, `fromThirteenth` adds, in the run:
 | `farm.batch` | Null. There was no kitchen |
 | `crop.small`, where there is a basket | 0. Nobody had counted them, so what was on the scales then goes to market whole |
 
+From versions 15, 16 and 17, `fromSeventeenth` adds, in the run:
+
+| Field | What it gets |
+|---|---|
+| `beetles` | Null. No place that was open had any |
+
 **A save from a newer version is never written over**, and the game offers no way to clear it. The title says what to do.
 
 **To add a field to the state**, give it a check in `isState` and raise `VERSION`. Then add a step to `runOf`, which `parseProfile` calls before `isRun` looks at the run, or everybody's open orchard is dropped. An earlier step would not do, because it would put guesses in place of what a later save knows.
@@ -721,7 +733,7 @@ Its blocks look old until something is done for them: tending, a top-up of lime 
 - **The goal is asked for after every flight.** Whoever wins in the middle of a winter can go on with it.
 - **The star Full** goes by what flew in one winter.
 
-*The fire* (`src/game/disaster.ts`, and `danger` in the run). A place names its disaster in `PLACES`, with the season that it is foretold in and the one at whose end it comes. The gale of Quercy goes by the same rules.
+*The fire* (`src/game/disaster.ts`, and `danger` in the run). A place names its disaster in `PLACES`, with the season that it is foretold in and the one at whose end it comes. The gale of Quercy and the beetle year of Teruel go by the same rules.
 
 - **Its dice are its own**, made from the seed and the year. Nothing that a player does moves them, and they move nothing else.
 - **It comes as summer ends**, after the season's growth and bills. The state gives only the outlook until then.
@@ -748,6 +760,26 @@ Its blocks look old until something is done for them: tending, a top-up of lime 
 *Old trees* are `tired`, from 0 to 85 of 100, and bear so much less. A winter's end adds one point where nobody tended in that year. What the player plants is not tired, and no tree is at any other place. At the end of a run, the tiredness and the few roots that old trees came with are never named as what was wrong with a block, since nobody could have done anything about them. Only what was lost since the first day counts, and the seed still knows that day. Three years without weeding are named where nothing else is much wrong. Over 250 runs each, the careful player reads in 237 that the poorest block was the worst of a good lot. Whoever plays with the same care but never weeds reads of the weeding in 207. The learner does not weed either, but adds too much lime, and reads of the lime in 205.
 
 *The gale* is foretold in autumn and comes as autumn ends. It takes no roots. It hits the two columns on the windward side, and three blocks of the third by lot.
+
+**Teruel** has its rules, screens and pictures, and is not open. Its oaks all bear, but beetles in the ground spoil what ripens, and nobody is told where their nests are. The goal is four clean winters, with the loan paid: at least 18 kg of sound truffle, and less than 15% spoiled. The plan is in [orchards.md](plans/orchards.md#teruel-ready-to-build).
+
+*The traps* (`src/game/beetles.ts`, and `beetles` in the run). The numbers are in `BEETLES`.
+
+- **The phase is `traps`** as winter opens and after every hunt that another can follow. Before the first week the traps go anywhere. After that, one of them may be moved in a week, and put back until the week goes by.
+- **A week** spoils a share of what is still sound on each block that has not been dug: 40% on a nest, 18% beside it and 4% two blocks away, added up, and 90% at most. On a block with a trap on it or beside it that is multiplied by 0.17.
+- **A trap shows none, few or many.** That is what the nests do on its block and those beside it, give or take 15%. None is always right, and the other two about nine times in ten. What a trap guards does not change its count.
+- **A trap that stands on a nest for a week clears it.** The player is told so on the next sheet, or in the evening where it was the last week.
+- **The last week** comes after the last hunt, with one more move, for the good of the next winter. In the eighth winter there is none.
+- **As the next winter opens,** each nest that was left alone has another beside it, and three new ones come anywhere. From seven nests on no more are added, but for those of a beetle year.
+- **The nests are in `boards`,** and no screen may read them but "What the ground knew", after the run. `tests/lint/teruel.test.ts` looks through the source for whoever asks.
+- **On the land** a trap shows its last count in winter, and the oaks stand in raked earth, with rime on a frosty winter day and weeds from summer on until they are pulled (`trapOf` and `oldOf` in `src/render/framed.ts`).
+- **What is said once in a run** is kept in `hinted` and `warned`, so it is not said again after the game was closed.
+- **Its dice are its own**, made from the seed and the year, as with the fire. What is done with the traps changes no count but through where they stand.
+- **A winter is judged** once its harvest is sold or the winter is over. Until then a later hunt can still spoil it. Only what was dug counts, and not what stayed in the ground.
+
+*The beetle year* is foretold in autumn from year 3 on, and comes at most once in a run, as winter opens: 1 time in 50 after a cold autumn, 1 in 8 after a mild one, and 2 in 5 after one as warm as September. It brings three more nests. Two more traps can be ordered in any such autumn, for one labour and $2,000, and stand for that winter.
+
+*Its two events* come as soon as they fit. At the fair a truffle can be given to the auction, from the winter of year 1 on. In autumn of year 5 or 6 Sterling Vance pays for one of the traps to stand in his window, and there is one fewer that winter.
 
 ## Without a net
 
@@ -810,7 +842,7 @@ The pictures are modelled in Python, rendered with Blender and printed like a li
 
 **All of them are in the build**, and `src/render/urls.test.ts` holds that. The service worker fetches the whole build, or a list of it once a place is open, so a picture that nothing shows costs every phone something.
 
-**A place that is built but not open** is kept shut by `PLACE_IDS` in `content.ts` alone: what is in `PLACES` and not there is on no card and in no save. Its words, pictures and song have to be kept out of the build as well. No place is built and shut now, so what did that for Quercy went on the day that it opened. `git log -p -- src/story/apart.ts` finds the change that took it out, and with it all that has to come back for the next one: that file between the words and the game, the list of pictures in `urls.ts`, `UNOPENED` and `ORCHARDS=all` in `vite.config.ts`, and the test that builds the game and looks for the words.
+**A place that is built but not open** is kept shut by `PLACE_IDS` in `content.ts` alone: what is in `PLACES` and not there is on no card and in no save. Its words, pictures and song have to be kept out of the build as well. Teruel is such a place now. Its words wait in `src/story/teruel.ts`, and `src/story/apart.ts` stands between them and the game: it holds nothing, and the tables of words have a line of their own for what is missing. `ORCHARDS=all npm run dev` puts the words there and opens every place, for trying it out. Its pictures and those of Beetle Bea are kept out by the patterns in `urls.ts` and by `UNOPENED` in `vite.config.ts`, which also takes their frames out of the page. `tests/lint/teruel.test.ts` builds the game both ways and looks for the words. Only the lines of the ledger and the numbers are in the published game, as they are part of the rules. All of that goes on the day the place opens. `git log -p -- src/story/apart.ts` finds the change that did so for Quercy.
 
 To bake them again:
 
@@ -1042,6 +1074,32 @@ The table was measured again before the place opened. The points below it are fr
 - **Market days in a winter:** two in a quarter of them, three in two thirds, and four in 6 to 7 of 100.
 - **What would make it easier,** tried and not taken: with eleven baskets the learner wins 78% and the careful player 96%. With a grove and a loan that are $3,000 or $4,000 smaller, the learner wins 64.4% or 64.5%. The baskets decide here, and not the money.
 
+**Teruel**, which is not open yet, five sets of 1,000 orchards each, with nothing beside the orchard. The players are in `tests/balance/teruel.ts`, and `teruel.test.ts` holds what the plan asks for.
+
+| Player | Wins | Clean winters | Spoiled | Cash less debts at the end |
+|---|---|---|---|---|
+| Careful: reads the counts and the flies, orders traps unless the autumn was cold | 91.0% | 5.4 | 12% | $81,000 |
+| The same, and never leaves a trap where it was by mistake | 95.0% | 6.0 | 11% | $84,900 |
+| That one, orders two more traps every autumn | 96.6% | 6.4 | 9% | $83,200 |
+| That one, never orders any | 92.9% | 5.6 | 12% | $86,500 |
+| Guards the best crop, moves a trap as the crop is dug | 74.2% | 4.4 | 14% | $74,900 |
+| Guards the best crop, never moves a trap in winter | 72.9% | 4.3 | 14% | $74,400 |
+| Goes by the counts alone, not by the flies | 68.1% | 4.4 | 16% | $70,500 |
+| The same four blocks every winter | 19.4% | 2.4 | 23% | $52,400 |
+| Goes round the orchard in a fixed order | 6.9% | 1.9 | 27% | $39,900 |
+| Anywhere | 6.9% | 1.8 | 28% | $37,000 |
+| No traps | 0% | 0.3 | 59% | −$59,700 |
+| Learner: traps by the flies, and one that shows none goes beside one that shows many | 62.3% | 4.0 | 15% | $50,300 |
+| Learner who reads the counts like the careful one | 84.1% | 5.2 | 12% | $55,800 |
+| Learner, the same four blocks | 10.3% | 2.0 | 24% | $29,200 |
+| Learner, no traps | 0% | 0.3 | 61% | −$62,500 |
+| Does nothing | 0% | 0 | 0% | −$132,500 |
+
+- **Two more traps** are a better chance to win, and no gain in money. Whoever orders them every autumn wins 96.6% instead of 92.9%, and ends with $3,300 less. The card says so.
+- **A beetle year** comes in 46 of 100 runs.
+- **The Lifeline** comes to 28.1% of those without traps, to 7.3% of the learners without them, and to all who do nothing. It comes to 1.6% of the others at most.
+- **Tending hardly pays here.** Over one set of 1,000 orchards, the careful player wins 90.9% with it and without it, and ends with $1,700 more.
+
 **The pictures.** `tests/balance/photo.test.ts` has people with a camera, who see each moment and nothing of the ones to come (`hands.ts`). These are means of 1,200 orchards for each player. A visit is counted without what a better picture was paid already. The postcards are not in it, and add an eighth:
 
 | With the camera | One visit | A whole run |
@@ -1131,8 +1189,11 @@ Without any events the three at North Canterbury win 41.2%, 53.4% and 84.3%. `fa
 | Quercy: careful | 24% | 35% | 0% |
 | Quercy: careful, does not tend | 22% | 14% | 86% |
 | Quercy: learner | 8% | 15% | 0% |
+| Teruel: careful | 32% | 19% | 0% |
+| Teruel: careful, does not tend, one set of 1,000 | Not measured | Not measured | 91% |
+| Teruel: learner | 2% | 14% | 0% |
 
-At Gisborne Full and Small pull against each other. With ten blocks one run in ten brings all three. Small in the Bay needs a plan of its own, which none of these players has. The rows of Manjimup are from 3,000 orchards of their own, with events and wishes, and those of Quercy from 5,000. Early is by the end of year 4 there, Full 22 kg sold in one winter, and Small five blocks worked on. Early is easier at Manjimup than elsewhere: by the end of year 7 hardly 1 in 100 has won, so there was nothing between.
+At Gisborne Full and Small pull against each other. With ten blocks one run in ten brings all three. Small in the Bay needs a plan of its own, which none of these players has. The rows of Manjimup are from 3,000 orchards of their own, with events and wishes, and those of Quercy and Teruel from 5,000 where no other number is named. Early is by the end of year 4 there, Full 22 kg sold in one winter, and Small five blocks worked on. Early is easier at Manjimup than elsewhere: by the end of year 7 hardly 1 in 100 has won, so there was nothing between. At Teruel Early is by the end of year 4, Full 53 kg of sound truffle in one winter, and Small three blocks worked on. Small is easy there, as tending hardly pays.
 
 **Does irrigation pay?** On hazel, yes, unless the summers are kind. This compares cash less all debts at the end, for the careful grower with and without it, over 2,400 other seeds:
 

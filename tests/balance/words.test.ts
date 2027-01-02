@@ -17,11 +17,12 @@ import { CARDS as THERE, EVENTS as MANJIMUP, FOREST, ROT, STRIP } from '../../sr
 import { PLACE_WORDS } from '../../src/story/places';
 import { EVENT_WORDS, LABEL_WORDS } from '../../src/story/events';
 import { EVENTS as QUERCY } from '../../src/story/quercy';
+import { EVENTS as TERUEL } from '../../src/story/teruel';
 import { bringsOf, WISH_WORDS } from '../../src/story/wishes';
 
 const dollars = (words: string): number[] => [...words.matchAll(/\$([\d,]+)/g)].map(([, n]) => Number(n?.replaceAll(',', '')));
 /** Those of Manjimup are asked of an orchard there. */
-const SOUTHERN = Object.keys(MANJIMUP) as (keyof typeof MANJIMUP)[], isThere = (id: string): boolean => id in MANJIMUP || id in QUERCY;
+const SOUTHERN = Object.keys(MANJIMUP) as (keyof typeof MANJIMUP)[], isThere = (id: string): boolean => id in MANJIMUP || id in QUERCY || id in TERUEL;
 const EVENTS = (Object.keys(LABELS) as EventId[]).filter((id) => !isThere(id)), TOLD = STORY_IDS.filter((id) => !isThere(id));
 
 /** An orchard in its sixth winter, with fruit enough for any event. */
@@ -71,10 +72,10 @@ describe('the words for the events', () => {
       expect(/(One|Two) labour/.exec(does)?.[1]).toBe([undefined, 'One', 'Two'][labour]); expect(does.includes('Reputation up')).toBe(fame > 0); expect(does.includes('{cash} now')).toBe(pays !== undefined);
     });
   });
-  it.each(['omelette', 'winter'] as const)('%s, which comes at Quercy alone, has the outcomes, the labour and the good name of the rules', (id) => {
-    const words = QUERCY[id]; expect(words.label).toBe(LABELS[id]);
+  it.each([...(['omelette', 'winter'] as const).map((id) => ({ id, place: 'quercy', words: QUERCY[id] }) as const), ...(['fair', 'shiny'] as const).map((id) => ({ id, place: 'teruel', words: TERUEL[id] }) as const)])('$id, which comes at $place alone, has the outcomes, the labour and the good name of the rules', ({ id, place, words }) => {
+    expect(words.label).toBe(LABELS[id]);
     STORIES[id].answers.forEach(({ labour = 0, fame = 0 }, choice) => {
-      const { does } = words.choices[choice] ?? { does: '' }, state = newGame(1, undefined, 'quercy'); begin(state, id); state.labour = 5; apply(state, { type: 'answer', choice }); expect(Object.keys(words.outcomes)[choice]).toBe(state.event?.outcome);
+      const { does } = words.choices[choice] ?? { does: '' }, state = newGame(1, undefined, place); begin(state, id); state.labour = 5; apply(state, { type: 'answer', choice }); expect(Object.keys(words.outcomes)[choice]).toBe(state.event?.outcome);
       expect(/(One|Two) labour/.exec(does)?.[1]).toBe([undefined, 'One', 'Two'][labour]); expect(does.includes('Reputation up')).toBe(fame > 0);
     });
   });

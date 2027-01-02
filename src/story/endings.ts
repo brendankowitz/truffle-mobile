@@ -1,6 +1,7 @@
 import type { Cause } from '@game/replay';
 import type { Lifeline } from '@game/content';
 import * as ROPED from './quercy';
+import { TRAPPED } from './apart';
 import { ROT, TALE } from './manjimup';
 import { STORY_TALES } from './stories';
 import { WISH_TALES, withName } from './wishes';
@@ -15,7 +16,7 @@ export const CAUSES: Readonly<Record<Cause, { readonly was: string; readonly cou
   sour: { was: 'The ground was too sour, and the fungus shrank back from it.', could: 'A $25 soil test shows it. Heavy lime has to go in before the trees do, and only top-ups can follow.' },
   thin: { was: 'There was never much truffle on these roots.', could: 'A root test in the first years tells you. So does the price of the trees.' },
   rival: { was: 'Another truffle had the roots first, and kept them.', could: 'A root test finds winter truffle long before the first harvest does.' },
-  mating: { was: 'One mating type had the place to itself, so nothing could fruit well.', could: 'A root test shows the balance, and spore traps nudge it towards even.' },
+  mating: { was: 'One mating type had the place to itself, so nothing could fruit well.', could: 'A root test shows the balance, and adding spores nudges it towards even.' },
   dry: { was: 'The summer was too dry. What should have swollen, shrivelled.', could: 'Irrigation holds the water where it has to be. So does a tank, for one summer.' },
   hurt: { was: 'The roots were torn, by rakes or by pigs.', could: 'A dog does no harm, and a fence keeps pigs out.' },
   limed: { was: 'The ground was too sweet. Past pH 8.3 the fungus gives less.', could: 'A $25 soil test before each top-up shows it. From pH 8.0 on, leave the lime in the shed.' },
@@ -26,6 +27,7 @@ export const CAUSES: Readonly<Record<Cause, { readonly was: string; readonly cou
   left: { was: 'There was truffle down here, and it never came up.', could: 'It was there in winter, for a dog to find. Even a rake would have found some.' },
   burnt: { was: 'The fire went over these roots.', could: 'A strip along the forest keeps most of a fire out. It has to be mown in spring.' },
   broken: ROPED.OLD_CAUSES.broken,
+  eaten: TRAPPED?.CAUSES.eaten ?? { was: 'Not open yet', could: 'Not open yet' },
 };
 /** Of trees that were there before the player: there was no nursery to ask, and no price to go by. */
 export const THIN_FROM_THE_FIRST = 'A root test in the first year tells you. From above, nothing does.';
@@ -34,6 +36,7 @@ export const TALES: Readonly<Record<string, string>> = {
   thirst: 'The trees went thirsty this summer. You will hear about it in winter.', unharvested: 'Truffle was left in the ground, and the restaurant was left waiting.', barren: 'There was nothing to dig this winter, and the restaurant was left waiting.',
   fire: TALE, soft: ROT,
   gale: ROPED.TALE,
+  ...TRAPPED === null ? {} : { surge: TRAPPED.TALE },
   ...STORY_TALES,
   ...WISH_TALES,
 };

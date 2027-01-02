@@ -12,6 +12,12 @@ export function Wild({ kind, moment = RESTING }: { readonly kind: Sitter; readon
 }
 
 const LOOKS: Readonly<Record<Sitter, { readonly back: string; readonly front: string; readonly head: string; readonly bill: string; readonly eye: string; readonly legs: number; readonly tail: number }>> = {
+  vulture: { back: '#8a6f4e', front: '#b59a74', head: '#eee6d6', bill: '#6b6a66', eye: '#3a2d22', legs: 9, tail: 9 },
+  hare: { back: '#a07f52', front: '#f1e8d6', head: '#a07f52', bill: '#4a3626', eye: '#3a2d22', legs: 12, tail: 6 },
+  ibex: { back: '#8f6a45', front: '#c9a983', head: '#8a6542', bill: '#2a2320', eye: '#c9923a', legs: 24, tail: 5 },
+  redstart: { back: '#4a4a4e', front: '#33302e', head: '#3a393c', bill: '#23201e', eye: '#23201e', legs: 11, tail: 16 },
+  chough: { back: '#22232a', front: '#2b2c34', head: '#22232a', bill: '#c8382a', eye: '#3a2d22', legs: 11, tail: 11 },
+  lark: { back: '#8a6a48', front: '#efe4cc', head: '#8a6a48', bill: '#5a4634', eye: '#23201e', legs: 9, tail: 9 },
   fantail: { back: '#7d6a4e', front: '#d9a35c', head: '#4f4a45', bill: '#2a2320', eye: '#fffaf0', legs: 10, tail: 30 },
   weka: { back: '#7a5230', front: '#a9845a', head: '#8b6238', bill: '#c98f78', eye: '#c0392b', legs: 14, tail: 10 },
   kingfisher: { back: '#2f6f73', front: '#ead9ae', head: '#2b5f68', bill: '#23201e', eye: '#3a2d22', legs: 27, tail: 9 },
