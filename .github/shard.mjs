@@ -16,6 +16,8 @@ const SECONDS = {
 const OTHER = 12;
 // A test that takes far longer than the others of its file, by a part of its name.
 const LONG = { 'one run from the gate to the end': 170 };
+// A file that builds the game anew for each worker that gets any of its tests is dealt whole, with the seconds of one build.
+const WHOLE = { 'rope.spec.ts': 60 };
 
 const [project, part, parts, list] = process.argv.slice(2), n = Number(parts), k = Number(part);
 if (!project || !list || !Number.isInteger(n) || !Number.isInteger(k) || k < 1 || k > n) throw new Error('Use: shard.mjs <project> <part> <parts> <list>');
@@ -25,16 +27,25 @@ const listed = playwright();
 const tests = [], total = Number(/^Total: (\d+) tests? in /m.exec(listed)?.[1]);
 for (const line of listed.split('\n')) {
   const found = /^\s+(\[[^\]]+\]) › ([^:]+):\d+:\d+ › (.*)$/.exec(line);
-  if (found) tests.push({ name: `${found[1]} › ${found[2]} › ${found[3]}`, seconds: Object.entries(LONG).find(([some]) => found[3].includes(some))?.[1] ?? SECONDS[found[2]] ?? OTHER });
+  if (found) tests.push({ file: found[2], name: `${found[1]} › ${found[2]} › ${found[3]}`, seconds: Object.entries(LONG).find(([some]) => found[3].includes(some))?.[1] ?? SECONDS[found[2]] ?? OTHER });
 }
 if (tests.length === 0 || tests.length !== total) throw new Error(`Read ${tests.length} tests where Playwright lists ${total}`);
 
+// What is dealt: a test, or all of a file that stays together.
+const units = new Map();
+for (const { file, name, seconds } of tests) {
+  const key = file in WHOLE ? file : name, unit = units.get(key) ?? { key, seconds: WHOLE[file] ?? 0, names: [] };
+  unit.seconds += seconds;
+  unit.names.push(name);
+  units.set(key, unit);
+}
+
 // The longest first, each to the part with the least so far. The same on every machine, as all of it comes from the commit.
 const dealt = Array.from({ length: n }, () => ({ seconds: 0, names: [] }));
-for (const { name, seconds } of tests.sort((a, b) => b.seconds - a.seconds || (a.name < b.name ? -1 : 1))) {
+for (const { names, seconds } of [...units.values()].sort((a, b) => b.seconds - a.seconds || (a.key < b.key ? -1 : 1))) {
   const least = dealt.reduce((a, b) => (b.seconds < a.seconds ? b : a));
   least.seconds += seconds;
-  least.names.push(name);
+  least.names.push(...names);
 }
 writeFileSync(list, `${dealt[k - 1].names.join('\n')}\n`);
 // Playwright says nothing of a name in the list that matches no test, as it may with an awkward title, and that test would run nowhere.
