@@ -27,6 +27,11 @@ it('says it once in a run, and again in another one', () => {
   const said = (run: GameState): boolean => { cleanup(); game.state = run; render(<Farmyard game={game} state={run} />); fireEvent.click(screen.getByTestId('put-sheep')); return screen.queryByTestId('keep') !== null; };
   expect([said(state), said(state), said(spring(8_000))]).toEqual([true, false, true]);
 });
+it('keeps in the save that it was said, and says it nowhere where it does not belong', () => {
+  const kept: string[] = [], state = spring(8_000), game = new Game({ read: () => null, write: (text) => { kept.push(text); return true; } }); game.state = state; game.beside = 1;
+  render(<Farmyard game={game} state={state} />); expect(state.beetles?.warned).toBe(false); fireEvent.click(screen.getByTestId('put-sheep')); expect(state.beetles?.warned).toBe(true); expect(kept.at(-1)).toContain('"warned":true');
+  game.state = newGame(3); expect(game.saysKeep()).toBe(false);
+});
 it('says it only of a second thing, in the first year of the farm, where less than $10,000 is left, and nowhere but at Teruel', () => {
   const left = (...of: Parameters<typeof spring>): number | null => leavesShort(spring(...of), 1, 'sheep');
   expect(left(BEETLES.keep + 299)).toBe(BEETLES.keep - 1); expect(left(BEETLES.keep + 300)).toBeNull(); expect(left(8_000, (run) => { run.season += 3; })).toBe(7_700); expect(left(8_000, (run) => { run.season += 4; })).toBeNull();

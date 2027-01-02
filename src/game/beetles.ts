@@ -3,7 +3,7 @@ import { ACROSS, BEETLE_YEAR, BEETLES, BLOCKS, lastSeasonOf, PLACES, seasonOf, y
 import { createRng, mixSeed, type Rng } from './rng';
 import { neighbours, type Beetles, type Board, type Counted, type Danger, type GameState, type Tally } from './state';
 
-export const newBeetles = (place: PlaceId): Beetles | null => ((PLACES[place] as Place).beetles === null ? null : { traps: [], spare: 0, moved: null, week: 0, last: false, counts: [], lent: false, hinted: false, dug: null, boards: [] });
+export const newBeetles = (place: PlaceId): Beetles | null => ((PLACES[place] as Place).beetles === null ? null : { traps: [], spare: 0, moved: null, week: 0, last: false, counts: [], lent: false, hinted: false, warned: false, dug: null, boards: [] });
 /** There are never more nests than that, whatever comes together. */
 export const MOST = BEETLES.most + BEETLE_YEAR.nests;
 /** How many blocks lie between two of them, along the edges. */

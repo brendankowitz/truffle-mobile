@@ -1,6 +1,6 @@
 /** What is said of the beetles outside the sheet with the traps: how the goal stands, what a hunt and a winter brought, the warm autumn, and the beetle year. All of its words wait in `apart.ts` until the place is open. */
 import type { ReactElement } from 'react';
-import { PLACES, seasonOf, yearOf, type Goal, type Surge } from '@game/content';
+import { lastSeasonOf, PLACES, seasonOf, yearOf, type Goal, type Surge } from '@game/content';
 import { cleanWinters, harvestsOf, type Harvest } from '@game/beetles';
 import { canPrepare, surgeOf } from '@game/disaster';
 import type { GameState } from '@game/state';
@@ -31,6 +31,11 @@ export function CleanNow({ state }: { readonly state: GameState }): ReactElement
   const winter = TRAPPED === null || state.beetles === null ? undefined : thisWinter(state);
   return winter === undefined || TRAPPED === null ? null : <p className="aside" data-testid="clean-now">{winter.sound + winter.spoiled === 0 ? TRAPPED.GOAL.none : filled(TRAPPED.GOAL.now, { ...inWords(winter) })}</p>;
 }
+/** Which nests the traps cleared in the week that has just gone by, or null where it was none. */
+export function goneWords({ beetles }: GameState): string | null {
+  const blocks = (beetles?.counts ?? []).filter((one) => one.cleared && one.week === (beetles?.week ?? 0) - 1).map(({ block }) => nameOf(block));
+  return TRAPPED === null || blocks.length === 0 ? null : filled(blocks.length === 1 ? TRAPPED.TRAPS.cleared.one : TRAPPED.TRAPS.cleared.more, { block: blocks[0] ?? '', blocks: blocks.join(', ') });
+}
 /** What the last hunt brought, sound and not, and whether a trap guarded the block. */
 export function dugWords({ beetles }: GameState): string | null {
   const last = beetles?.dug ?? null;
@@ -46,7 +51,9 @@ export function AfterClean({ game, state }: Props): ReactElement | null {
   const line = !dug ? AFTER.none : winter.clean ? clean > goal.times ? AFTER.over : AFTER.clean : little && much ? AFTER.both : little ? AFTER.little : AFTER.spoiled;
   // She says it of the first winter that had anything to spoil.
   const first = much && harvestsOf(state).every(({ year, share }) => year === winter.year || share < goal.share) ? REGULARS.find(({ who, when }) => who === 'okafor' && when.startsWith('The first winter')) : undefined;
-  return <div data-testid="after-clean"><p>{filled(line, { ...inWords(winter), count: clean })}</p>{first !== undefined && <Says who="okafor" line={first.said} still={game.calm} />}{yearOf(state.season) === 0 && <p className="aside" data-testid="shed">{TRAPPED.HERE.spring}</p>}</div>;
+  // The last week ends the season, so this is where it is told.
+  const gone = state.beetles?.last === true ? goneWords(state) : null;
+  return <div data-testid="after-clean"><p>{filled(line, { ...inWords(winter), count: clean })}</p>{gone !== null && <p data-testid="gone">{gone}</p>}{first !== undefined && <Says who="okafor" line={first.said} still={game.calm} />}{yearOf(state.season) === 0 && <p className="aside" data-testid="shed">{TRAPPED.HERE.spring}</p>}</div>;
 }
 
 // ---------------------------------------------------------------- the beetle year
@@ -90,7 +97,7 @@ export function SurgeCard({ state, done }: { readonly state: GameState; readonly
   const { SURGE } = TRAPPED;
   return (
     <Sheet title={SURGE.title} name="surge">
-      <Bea line={SURGE.said} /><p>{SURGE.told}{state.danger?.struck?.ready === true && ` ${filled(SURGE.more, { count: beetles.traps.length + beetles.spare })}`}</p><p className="goal">{SURGE.next}</p>
+      <Bea line={SURGE.said} /><p>{SURGE.told}{state.danger?.struck?.ready === true && ` ${filled(SURGE.more, { count: beetles.traps.length + beetles.spare })}`}</p>{state.season < lastSeasonOf(state.place) && <p className="goal">{SURGE.next}</p>}
       <div className="foot"><button type="button" className="go whole" data-testid="goon" onClick={done}>{SURGE.button}</button></div>
     </Sheet>
   );
