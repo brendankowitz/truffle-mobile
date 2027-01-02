@@ -110,7 +110,7 @@ function doJob(state: GameState, job: JobId, ids: readonly number[], tree: Tree,
   const blocks = [...new Set(ids)].map((id) => state.blocks[id]).filter((block) => block !== undefined).filter((block) => fits(state, job, block)), bill = billOf(state, job, blocks.length, stock);
   if (blocks.length === 0 || bill.labour > state.labour || (bill.cash > 0 && bill.cash > state.cash)) return;
   state.labour -= bill.labour;
-  book(state, { lime: 'Lime', top: 'Lime', plant: 'Trees', soil: 'Soil tests', roots: 'Root tests', tend: 'Tending', traps: 'Spore traps', clear: 'Clearing' }[job], -bill.cash);
+  book(state, { lime: 'Lime', top: 'Lime', plant: 'Trees', soil: 'Soil tests', roots: 'Root tests', tend: 'Tending', traps: 'Spores', clear: 'Clearing' }[job], -bill.cash);
   // One discount at a time: his next load waits while there is another.
   if ((job === 'lime' || job === 'top') && !state.perks.limeHalf) state.wishes.half = false;
   for (const block of blocks) {

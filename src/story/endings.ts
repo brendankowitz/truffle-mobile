@@ -16,7 +16,7 @@ export const CAUSES: Readonly<Record<Cause, { readonly was: string; readonly cou
   sour: { was: 'The ground was too sour, and the fungus shrank back from it.', could: 'A $25 soil test shows it. Heavy lime has to go in before the trees do, and only top-ups can follow.' },
   thin: { was: 'There was never much truffle on these roots.', could: 'A root test in the first years tells you. So does the price of the trees.' },
   rival: { was: 'Another truffle had the roots first, and kept them.', could: 'A root test finds winter truffle long before the first harvest does.' },
-  mating: { was: 'One mating type had the place to itself, so nothing could fruit well.', could: 'A root test shows the balance, and spore traps nudge it towards even.' },
+  mating: { was: 'One mating type had the place to itself, so nothing could fruit well.', could: 'A root test shows the balance, and adding spores nudges it towards even.' },
   dry: { was: 'The summer was too dry. What should have swollen, shrivelled.', could: 'Irrigation holds the water where it has to be. So does a tank, for one summer.' },
   hurt: { was: 'The roots were torn, by rakes or by pigs.', could: 'A dog does no harm, and a fence keeps pigs out.' },
   limed: { was: 'The ground was too sweet. Past pH 8.3 the fungus gives less.', could: 'A $25 soil test before each top-up shows it. From pH 8.0 on, leave the lime in the shed.' },

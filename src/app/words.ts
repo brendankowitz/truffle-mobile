@@ -54,7 +54,7 @@ export function chance(of: number): string { if (of >= 1) return 'always'; const
 export const JOB_WORDS = {
   straw: { name: 'Straw', does: 'Keeps about half of a thirsty crop. Not needed where water comes' },
   lime: { name: 'Lime', does: 'pH up 0.6, before planting only' }, top: { name: 'Top up lime', does: 'pH up 0.3. Sinks in slowly, so twice a year. Past 8.3 is too much' }, plant: { name: 'Plant', does: 'Twenty trees a block' }, soil: { name: 'Soil test', does: 'pH and water. Best at pH 7.5 to 8.3' }, roots: { name: 'Root test', does: 'What lives on the roots' },
-  tend: { name: 'Weed and prune', does: 'Roots spread faster this year' }, traps: { name: 'Spore traps', does: 'Mating balance towards even' }, clear: { name: 'Clear', does: 'Pulls the trees out' },
+  tend: { name: 'Weed and prune', does: 'Roots spread faster this year' }, traps: { name: 'Add spores', does: 'Mating balance towards even' }, clear: { name: 'Clear', does: 'Pulls the trees out' },
 } as const;
 export const STOCK_WORDS = {
   certified: { name: 'Certified', does: 'Good roots, hardly ever the wrong ones' }, bargain: { name: 'Bargain nursery', does: 'Roots by luck. One in four is wrong' }, diy: { name: 'Do it yourself', does: 'Plain trees and a jar of spores. Slow to plant' },
