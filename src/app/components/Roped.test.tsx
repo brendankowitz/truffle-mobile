@@ -17,6 +17,7 @@ import { autumn, blows, winter } from '../../../tests/e2e/roped';
 import { adviceFor } from '../advice';
 import { App } from '../App';
 import { StageStub, store, stubMedia, type Kept } from '../drive.testkit';
+import { dipOf, POST } from '@render/layout';
 import { Game } from '../Game';
 import { dollars, filled } from '../words';
 
@@ -169,4 +170,8 @@ describe('what Dr Pip says there', () => {
 });
 it('says beside the shelter trees that they do nothing against the gale', async () => {
   const run = autumn(0); run.farm.places[0] = { what: 'shelter', since: 8 }; const { game } = await at(run); act(() => { game.openFarm(0); }); expect(screen.getByTestId('standing')).toHaveTextContent(HERE.shelter);
+});
+it.each([['jay', 0.735, dipOf(0.735)], ['lizard', 1.5, 0], ['robin', 0.735, POST.drop]] as const)('sets the %s on the land as that is drawn there, at a scale of %s', async (kind, scale, down) => {
+  const perch = vi.spyOn(Game.prototype, 'perch').mockReturnValue({ x: 40, y: 200, named: true, above: 90, scale }), run = autumn(0); run.wild.visit = { kind, seed: 3 }; await at(run); expect(perch).toHaveBeenCalled();
+  const { top, left } = (screen.getByTestId('visitor').querySelector('.wild')?.parentElement as HTMLElement).style; expect([top, left].map(parseFloat)).toEqual([expect.closeTo(down, 5), 0]);
 });

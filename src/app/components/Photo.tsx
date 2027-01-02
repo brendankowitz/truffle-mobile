@@ -4,7 +4,7 @@ import { PHOTO } from '@game/content';
 import type { Stop } from '@game/island';
 import { cardsFor, worthOf, type Marks, type Moment } from '@game/photo';
 import type { GameState } from '@game/state';
-import { DIP, PERCH, POST, TAIL } from '@render/layout';
+import { DIP, dipOf, PERCH, POST, TAIL } from '@render/layout';
 import { urlOf } from '@render/urls';
 import { KIND_WORDS, MARK_NAMES } from '../../story/visits';
 import type { Camera, Lens, Sitter, Taken } from '../camera';
@@ -23,7 +23,7 @@ interface Props { readonly game: Game; readonly state: GameState }
 export function Visitor({ game, state, inert }: Props & { readonly inert: boolean }): ReactElement | null {
   const { visit } = state.wild, at = game.perch();
   if (visit === null || at === null) return null;
-  const { a, on } = KIND_WORDS[visit.kind], post = on === 'branch' ? urlOf('wild-post') : '', long = visit.kind === 'kangaroo' || visit.kind === 'quenda' ? TAIL[visit.kind] : null, right = long?.right ?? 0, down = long !== null ? long.down : post !== '' ? POST.drop : state.place === 'plenty' ? DIP : 0;
+  const { a, on } = KIND_WORDS[visit.kind], post = on === 'branch' ? urlOf('wild-post') : '', long = visit.kind === 'kangaroo' || visit.kind === 'quenda' ? TAIL[visit.kind] : null, right = long?.right ?? 0, down = long !== null ? long.down : post !== '' ? POST.drop : state.place === 'plenty' ? DIP : state.rope !== null ? dipOf(at.scale) : 0;
   return <button type="button" className="visitor" data-testid="visitor" inert={inert} style={{ left: at.x - PERCH.size / 2, top: at.y - PERCH.size, width: PERCH.size, height: PERCH.size }} aria-label={`${capital(a)} by the edge of the orchard`} onClick={() => { game.meet(); }}>{post !== '' && <img className="post" data-testid="post" src={post} alt="" draggable={false} style={{ width: POST.wide, height: POST.foot + POST.under, bottom: -POST.foot }} />}<span style={{ position: 'absolute', top: down, right: -right, bottom: -down, left: right, pointerEvents: 'none' }}><Resting kind={visit.kind} seed={visit.seed} still={game.calm || inert} /></span>{game.saves && at.named && <small aria-hidden="true">{capital(a)}</small>}</button>;
 }
 /** The same, as a line above the jobs or in the place of the advice, where the screen has no room for it on the land. */

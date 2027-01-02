@@ -68,13 +68,15 @@ export const BACK_TO_FRONT: readonly number[] = Array.from({ length: BLOCKS }, (
 export const nameOf = (id: number): string => `${'ABCDE'[Math.floor(id / ACROSS)] ?? '?'}${(id % ACROSS) + 1}`;
 /** How large a wild animal is on the land, which is also what a finger has to hit, and how high its name is above it. Both in pixels of the screen. */
 export const PERCH = { size: 50, name: 26 } as const;
-export interface Perch extends Point { readonly named: boolean; /** How much room there is between it and the header. */ readonly above: number }
+export interface Perch extends Point { readonly named: boolean; /** How large the land is there. */ readonly scale: number; /** How much room there is between it and the header. */ readonly above: number }
 /** The post that holds up the branch of a bird: how wide it is, how far its foot is in front of the bird's place, and how far its top is behind it, where the branch lies across. The bird is drawn a little lower with it than what a finger hits. In pixels of the screen, as 4 by 5 like its picture, and all of it on the grass. */
 export const POST = { wide: 14, foot: 11, under: 6.5, drop: 4 } as const;
 /** How far the long ones are drawn to the right and down from what a finger hits, as a tail or a rump would hang over the edge of the land. That cannot move with them, or it would cover a block. The quenda's nose is at the fence already, so it goes less far. In pixels of the screen. */
 export const TAIL = { kangaroo: { right: 6, down: 6 }, quenda: { right: 3, down: 2.5 } } as const;
 /** How far down whoever stands on the ground is drawn at Plenty: the edge of the land is drawn lower there than elsewhere, and on a small screen they would stand beside it. */
 export const DIP = 4;
+/** The same where there is a rope. The corner of that land is drawn round, and the smaller the land is on the screen, the nearer to the corner they stand: by 9 pixels on the smallest phone, by 2 or 3 on most, and not at all on a tablet. */
+export const dipOf = (scale: number): number => Math.max(0, Math.min(10, (0.9 - scale) * 55));
 /** Where its feet are on the screen: on the grass behind the blocks, as far to the left as the screen shows it and as the grass has room for a post, and never so that it covers a block. Without its name (`named`) where that would lie over the header, and null where there is no land to see, or not enough of it for a finger. */
 export function perchOf(room: Room): Perch | null {
   const { x, y, scale } = fitOf(room), half = PERCH.size / 2, [backX = 0, backY = 0] = GRASS, leftX = GRASS[6] ?? 0, leftY = GRASS[7] ?? 0;
@@ -87,7 +89,7 @@ export function perchOf(room: Room): Perch | null {
   // Above the land there is no block, so that it ends there whatever happens.
   while (feet > y - SLAB.h * scale && steps.some((step) => covers(at - half + step, feet) || covers(at + half, feet - step) || covers(at - half, feet - step))) feet -= 1;
   const above = feet - PERCH.size - room.top;
-  return above < 0 || feet > room.h - room.bottom ? null : { x: at, y: feet, named: above >= PERCH.name, above };
+  return above < 0 || feet > room.h - room.bottom ? null : { x: at, y: feet, named: above >= PERCH.name, above, scale };
 }
 /** Who lies by the wall: on open grass left of the last bush and in front of it, between the blocks and the edge of the land. His picture by its left side and its feet, on the land and as large as the land is, and the part of it that he fills. */
 export const LAIR = { x: 168.9, y: 13.4, w: 30, h: 19.6, filled: { left: 0.087, right: 0.975, top: 0.29, bottom: 0.92 } } as const;
