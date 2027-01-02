@@ -33,6 +33,7 @@ for name in sorted(os.listdir(src)):
     if what.startswith('dog'): quality, alpha = 28 if what.endswith(('trot', 'sniff')) else 40, 25
     if what.startswith(('sun', 'hills', 'cloud')) or what.startswith('sky') and what.endswith('back'): quality, alpha = 50, 20 if what.startswith('sun') else 60
     if what.startswith('wild'): quality, alpha = 58, 60   # large, and many of them
+    if what.startswith('street'): quality = 75   # there are six, and an orchard may weigh two megabytes
     if os.path.exists(f'{src}/{key}.json'): quality, alpha = 95, 100   # a patch lies in a picture that was packed before, and may not show
     if what.startswith('walk'): flat(im).save(f'{out}/{key}.webp', lossless=True, quality=100, method=6)
     else: im.save(f'{out}/{key}.webp', quality=quality, method=6, alpha_quality=alpha)

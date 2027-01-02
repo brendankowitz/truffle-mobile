@@ -55,9 +55,13 @@ const saidOn = (when: string): typeof ROPED['REGULARS'] => ROPED.REGULARS.filter
 /** How many baskets are well sold by now. */
 const countOf = ({ MARKET }: typeof ROPED, { well, place }: Dropped): string => `${filled(well > askedAt(place) ? MARKET.over : MARKET.goal, { count: well })}.`;
 
+/** What the street is drawn in, by how many baskets stand there. Once the rope has dropped one sees it from nearer, and it still holds as many as before. */
+const STREETS: Readonly<Record<Baskets, { readonly before: string; readonly after: string }>> = {
+  few: { before: 'street-few', after: 'street-down-few' }, some: { before: 'street-some', after: 'street-down' }, many: { before: 'street-many', after: 'street-down-many' },
+};
 /** The street, which the title says in words. Until it is painted a drawing stands in for it: benches, and baskets on some of them. */
 function Street({ place, street, down = false }: { readonly place: PlaceId; readonly street: Baskets; readonly down?: boolean }): ReactElement {
-  const url = urlOf(pictureOf(place, `street-${down ? 'down' : street}`)), on = { few: [1, 8], some: [0, 2, 4, 7, 9, 11], many: [...Array(12).keys()] }[street];
+  const url = urlOf(pictureOf(place, STREETS[street][down ? 'after' : 'before'])), on = { few: [1, 8], some: [0, 2, 4, 7, 9, 11], many: [...Array(12).keys()] }[street];
   if (url !== '') return <img src={url} alt="" draggable={false} className={`street ${down ? 'down' : ''}`} />;
   return (
     <svg viewBox="0 0 1050 600" preserveAspectRatio="xMidYMax slice" className="street" aria-hidden="true">

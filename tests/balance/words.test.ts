@@ -18,7 +18,6 @@ import { PLACE_WORDS } from '../../src/story/places';
 import { EVENT_WORDS, LABEL_WORDS } from '../../src/story/events';
 import { EVENTS as QUERCY } from '../../src/story/quercy';
 import { EVENTS as TERUEL } from '../../src/story/teruel';
-import { WAITING } from '../../src/story/stories';
 import { bringsOf, WISH_WORDS } from '../../src/story/wishes';
 
 const dollars = (words: string): number[] => [...words.matchAll(/\$([\d,]+)/g)].map(([, n]) => Number(n?.replaceAll(',', '')));
@@ -73,10 +72,10 @@ describe('the words for the events', () => {
       expect(/(One|Two) labour/.exec(does)?.[1]).toBe([undefined, 'One', 'Two'][labour]); expect(does.includes('Reputation up')).toBe(fame > 0); expect(does.includes('{cash} now')).toBe(pays !== undefined);
     });
   });
-  it.each(WAITING)('%s, which waits for its place, has the outcomes, the labour and the good name of the rules', (id) => {
-    const words = TERUEL[id as keyof typeof TERUEL]; expect(words.label).toBe(LABELS[id]);
+  it.each([...(['omelette', 'winter'] as const).map((id) => ({ id, place: 'quercy', words: QUERCY[id] }) as const), ...(['fair', 'shiny'] as const).map((id) => ({ id, place: 'teruel', words: TERUEL[id] }) as const)])('$id, which comes at $place alone, has the outcomes, the labour and the good name of the rules', ({ id, place, words }) => {
+    expect(words.label).toBe(LABELS[id]);
     STORIES[id].answers.forEach(({ labour = 0, fame = 0 }, choice) => {
-      const { does } = words.choices[choice] ?? { does: '' }, state = newGame(1, undefined, 'teruel'); begin(state, id); state.labour = 5; apply(state, { type: 'answer', choice }); expect(Object.keys(words.outcomes)[choice]).toBe(state.event?.outcome);
+      const { does } = words.choices[choice] ?? { does: '' }, state = newGame(1, undefined, place); begin(state, id); state.labour = 5; apply(state, { type: 'answer', choice }); expect(Object.keys(words.outcomes)[choice]).toBe(state.event?.outcome);
       expect(/(One|Two) labour/.exec(does)?.[1]).toBe([undefined, 'One', 'Two'][labour]); expect(does.includes('Reputation up')).toBe(fame > 0);
     });
   });

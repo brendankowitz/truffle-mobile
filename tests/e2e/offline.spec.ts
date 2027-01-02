@@ -5,6 +5,7 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { expect, test as base, type Page } from '@playwright/test';
 import { LIVING, PLACE_IDS, PLACES, type Kind } from '@game/content';
+import { begin } from '@game/events';
 import { newGame } from '@game/newGame';
 import { momentsOf } from '@game/photo';
 import type { GameState } from '@game/state';
@@ -12,6 +13,7 @@ import { newProfile, openRun, withRun, type Profile } from '@progress/profile';
 import { NEWS_WORDS } from '../../src/story/news';
 import { awake, tap, toIsland } from './playing';
 import { KEY, kept as saved, READ } from './saves';
+import { winter } from './roped';
 import { PAINTED, painted, reach } from './southern';
 import { TONE } from './tone';
 
@@ -398,6 +400,14 @@ test('the box, the strip and Sterling Vance come with the pictures of Manjimup, 
   await at(page, ({ phase }) => phase === 'work'); await page.reload(); await title(page); await expect.poll(() => pictures(page), { timeout: 60_000 }).toBe(listed('plenty') + listed('canterbury') + listed('manjimup') + listed('cabbage')); expect(theirs()).toHaveLength(10);
   await page.close(); site.down = true;
   for (const [, wanted, go, where, count] of PAINTED) { const again = await context.newPage(); await at(again, wanted); await again.goto(site.url); await title(again); await tap(again, 'continue'); await awake(again); await go(again); await painted(again, where, count); await again.close(); }
+});
+test('Sterling Vance is seen at Quercy without a net, though the pictures of Manjimup never came', async ({ page, site, context }) => {
+  const at = async (one: Page): Promise<void> => { const run = winter({ mornings: 0 }); begin(run, 'winter'); await one.addInitScript((text) => { localStorage.setItem('trufflewick.profile.1', text); }, JSON.stringify({ ...withRun({ ...newProfile(), place: 'quercy' }, run), news: READ, feats: { manjimup: { bestKg: 31, wins: 1 } } })); };
+  await page.goto(site.url); await title(page); await kept(page);
+  await at(page); await page.reload(); await title(page); await expect.poll(() => pictures(page), { timeout: 60_000 }).toBeGreaterThanOrEqual(listed('quercy'));
+  await page.close(); site.down = true;
+  const again = await context.newPage(); await at(again); await again.goto(site.url); await title(again); await tap(again, 'continue'); await awake(again);
+  await painted(again, '.over .face img', 1);
 });
 test('the second orchard is fetched only by whoever may go there, and is then played without a net', async ({ page, site, context }) => {
   await page.goto(site.url); await title(page); await kept(page); expect(await pictures(page)).toBe(0);
