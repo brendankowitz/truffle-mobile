@@ -3,7 +3,7 @@ import math, random, sys
 from press import *
 SIZE = 220
 
-def head(skin, dark, wide=1.0, tall=1.0, jaw=1.0, nose=(1, 1, 1), eyes='open', mouth='shut', brow=INK, lid=None, smile=.03, iris='#4a3423', gaze=(0, 0), front=0, brows=.035):
+def head(skin, dark, wide=1.0, tall=1.0, jaw=1.0, nose=(1, 1, 1), eyes='open', mouth='shut', brow=INK, lid=None, smile=.03, iris='#4a3423', gaze=(0, 0), front=0, brows=.035, ahead=(0, 0)):
     p = [ball(.5, (0, 0, 0), skin, (.86 * wide, .84, 1.04 * tall)), ball(.36, (0, .10, -.30 * tall), skin, (.98 * jaw, .86, .80)),
          cyl(.19, .5, (0, -.04, -.95), skin), ball(.115, (-.43 * wide, 0, -.05), skin, (.5, .8, 1.2)), ball(.115, (.43 * wide, 0, -.05), skin, (.5, .8, 1.2))]
     nx, ny, nz = nose
@@ -11,7 +11,7 @@ def head(skin, dark, wide=1.0, tall=1.0, jaw=1.0, nose=(1, 1, 1), eyes='open', m
     for x in (-1, 1):
         ex = .175 * wide * x
         if eyes == 'open':
-            p += [ball(.092, (ex, .345, .07), '#fbf6e8', (1.1, .8, .92)), *pupil(ex, gaze, iris), ball(.100, (ex, .338, .098 + (.024 if any(gaze) else 0)), lid or skin, (1.12, .82, .78), rot=(-.2, 0, 0))]
+            p += [ball(.092, (ex, .345, .07), '#fbf6e8', (1.1, .8, .92)), *pupil(ex, (gaze[0] + ahead[x > 0], gaze[1]), iris), ball(.100, (ex, .338, .098 + (.024 if any(gaze) else 0)), lid or skin, (1.12, .82, .78), rot=(-.2, 0, 0))]
         else: p += [ball(.098, (ex, .345, .07), lid or skin, (1.12, .82, .92)), tube([(ex - .085, .405, .055), (ex, .432, .030), (ex + .085, .405, .055)], .010, INK)]
         up = brows if any(gaze) else .012 if mouth == 'smile' else 0   # the brows go up with a glance, unless a hat sits on them
         p.append(tube([(ex - .10, .385, .235 + up - (.03 if x < 0 else -.0)), (ex, .43, .265 + up), (ex + .10, .385, .235 + up - (.03 if x > 0 else -.0))], .026, brow))
@@ -27,7 +27,7 @@ def grin(z, front):
     at = lambda x, v: (x, .452 + front - 2.0 * x * x, z + v); top = [at(x, .058 * (x / .19) ** 2 - .012) for x in np.linspace(-.19, .19, 9)]; low = [at(x, .125 * (x / .19) ** 2 - .079) for x in np.linspace(-.19, .19, 9)]
     return [tube([tuple(a + (b - a) * u for a, b in zip(q, r)) for q, r in zip(top, low)], .013, '#fbf6e8') for u in (.2, .5, .8)] + [tube(top, .014, '#5a2320'), tube(low, .016, '#5a2320')]
 def pupil(ex, gaze, iris):
-    """The coloured part of an eye. gaze moves it over the white: up, and for a negative x to our right, where the land is."""
+    """ahead, in head, moves each of them so that somebody whose head is turned still looks at us. The coloured part of an eye. gaze moves it over the white: up, and for a negative x to our right, where the land is."""
     x, z = gaze; back = (x * x + z * z) * 2.2; return [ball(.052, (ex * .97 + x, .409 - back, .068 + z), iris, (1, .5, 1)), ball(.027, (ex * .97 + x * 1.06, .434 - back, .068 + z * 1.06), INK, (1, .4, 1))]
 def shoulders(col, wide=1.0, z=-1.02): return [ball(.62, (0, -.08, z - .34), col, (1.28 * wide, .72, .82)), ball(.30, (-.62 * wide, -.06, z - .34), col, (1, .9, 1.3)), ball(.30, (.62 * wide, -.06, z - .34), col, (1, .9, 1.3))]
 
@@ -98,8 +98,10 @@ def buyer(high=False, **k):
 
 def bea(**k):
     """Beetle Bea, a retired entomologist with strong views on traps. She looks at us over half-moon glasses, one brow a little higher than the other, and is on the side of both. No beetle is on her, as none is ever shown at Teruel."""
-    s, grey = '#d8a182', '#dcd8ce'; p = head(s, '#8a4034', 1.0, .96, 1.06, (1.15, 1.25, .95), brow=s, smile=.062, iris='#4f6f5a', **k); up = .035 if any(k.get('gaze', (0, 0))) else 0
+    s, grey = '#d8a182', '#dcd8ce'; p = head(s, '#8a4034', 1.0, .96, 1.06, (1.15, 1.25, .95), brow=s, smile=.062, iris='#4f6f5a', ahead=(.004, .024) if any(k.get('gaze', (0, 0))) else (-.030, -.012), **k); up = .035 if any(k.get('gaze', (0, 0))) else 0
     for x, out, mid, low in ((-1, .222, .236, .212), (1, .262, .332, .300)): p.append(tube([(x * .262, .385, out + up), (x * .175, .440, mid + up), (x * .080, .432, low + up)], .023, '#a39c90'))
+    # Soft lids that lie over the upper part of both irises, and a fold at the outer corner, where the white would show.
+    if k.get('eyes', 'open') == 'open': p += [ball(.104, (.175 * x, .372, .156 + up * .55), s, (1.14, .90, .78), rot=(-.2, 0, 0)) for x in (-1, 1)]
     p += [ball(.115, (x * .225, .325, -.135), '#dda389', (1.1, .78, .85)) for x in (-1, 1)]
     # Short silver curls, that leave both ears free.
     p += [ball(.455, (0, -.13, .17), grey, (1.02, .92, .96), rough=.07, size=.3)]
