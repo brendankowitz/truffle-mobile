@@ -1,5 +1,7 @@
 // @vitest-environment node
 /** The sixth orchard waits for its day. This builds the game as it is published, and as `ORCHARDS=all` makes it, and looks in both for its words. */
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, expect, it } from 'vitest';
 import { build, type Rollup } from 'vite';
 import * as WORDS from '../../src/story/teruel';
@@ -24,3 +26,11 @@ it('has not a line of it in the game that is published, and its place, animals a
   // The names of the sources are put together on the page.
   for (const line of linesOf([WORDS.PLACE, WORDS.ANIMALS, WORDS.EVENTS]).filter((one) => !/^(?:Wikipedia|https:)/.test(one))) expect(tried).toContain(line);
 }, 180_000);
+
+it('tells of the nests nowhere but in the rules, the saves and the last sheet', () => {
+  const files = (readdirSync('src', { recursive: true }) as string[]).map((name) => name.replaceAll('\\', '/')).filter((name) => /\.tsx?$/.test(name) && !/\.test\./.test(name) && !name.startsWith('story/')), asks = (what: RegExp): readonly string[] => files.filter((name) => what.test(readFileSync(join('src', name), 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''))).sort();
+  expect(files.length).toBeGreaterThan(60);
+  expect(asks(/\bboards\b/)).toEqual(['game/beetles.ts', 'game/replay.ts', 'game/saved.ts', 'game/state.ts']);
+  // The sheet at the end joins it when there is one.
+  expect(asks(/\bnestsOf\b/)).toEqual(['game/replay.ts']);
+});

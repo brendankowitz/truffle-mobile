@@ -6,6 +6,7 @@ import { foretellDanger, prepare, surges } from './disaster';
 import { begin } from './events';
 import { goalMet } from './money';
 import { newGame } from './newGame';
+import { nestsOf, replayOf } from './replay';
 import { isRun } from './saved';
 import { neighbours, type Beetles, type GameState } from './state';
 import { apply } from './step';
@@ -143,7 +144,7 @@ describe('a clean winter', () => {
     const state = played(30, 0); expect(cleanWinters(state)).toBe(0); state.sold = true; expect(cleanWinters(state)).toBe(1); state.sold = false; state.season += 1; expect(cleanWinters(state)).toBe(1);
   });
   it('wins as the fourth, with the loan paid, and never in the middle of a harvest', () => {
-    const state = opened(5); state.season = 15; state.beetles.boards.length = 0; for (let year = 0; year < 4; year += 1) state.beetles.boards.push({ year, sound: 20, spoiled: 1, nests: [], stood: Array<number>(BLOCKS).fill(0), harm: Array<number>(BLOCKS).fill(0) });
+    const state = opened(5); state.season = 15; state.beetles.boards.length = 0; for (let year = 0; year < 4; year += 1) state.beetles.boards.push({ year, traps: 4, sound: 20, spoiled: 1, nests: [], stood: Array<number>(BLOCKS).fill(0), harm: Array<number>(BLOCKS).fill(0) });
     Object.assign(state, { loan: 0, owed: 0, sold: false }); expect(goalMet(state)).toBe(false); state.sold = true; expect(goalMet(state)).toBe(true); state.loan = 1; expect(goalMet(state)).toBe(false); expect(bestSound(state.beetles)).toBe(20);
   });
   it('weighs all that was dug, and sells what is sound of it', () => {
@@ -165,3 +166,45 @@ it('is at no place that anybody can come to yet', () => {
   expect(PLACE_IDS.filter((place) => newGame(1, undefined, place).beetles !== null)).toEqual([]); expect(Object.keys(PLACES)).toContain('teruel');
 });
 it('can be saved and gone on with at every step', () => { for (let seed = 1; seed <= 6; seed += 1) until(newGame(seed, undefined, 'teruel'), (state) => { expect(isRun(JSON.parse(JSON.stringify(state))), `seed ${seed}, season ${state.season}, ${state.phase}`).toBe(true); return false; }, (at) => { const { beetles } = beetled(at); if (beetles.spare > 0) apply(at, { type: 'trap', from: null, to: (seed * 3) % BLOCKS }); }); });
+
+describe('what the ground knew of them', () => {
+  const ended = (seed: number, sets?: (state: GameState) => void): Beetled => until(newGame(seed, undefined, 'teruel'), ({ phase }) => phase === 'over', sets);
+  /** Four of them out at once, and after that nothing. */
+  const out = (state: GameState): void => { for (const to of [1, 8, 10, 17]) if (state.beetles?.week === 0 && state.beetles.boards.length === 1) apply(state, { type: 'trap', from: null, to }); };
+  it('is told of nobody\'s orchard before the run is over, nor where there are no beetles', () => {
+    const state = opened(5); expect(nestsOf(state)).toBeNull();
+    let told = 0; until(newGame(6, undefined, 'teruel'), (now) => { if (now.phase === 'over') told += 1; else expect(nestsOf(now)).toBeNull(); return now.phase === 'over'; }); expect(told).toBeGreaterThan(0);
+    expect(nestsOf({ ...newGame(5), phase: 'over' })).toBeNull();
+  });
+  it('shows each winter with its nests, and counts a nest once however long it stays', () => {
+    for (let seed = 1; seed <= 20; seed += 1) {
+      const state = ended(seed, out), told = nestsOf(state); if (told === null) throw new Error('nothing told');
+      expect(told.winters).toHaveLength(state.beetles.boards.length);
+      let all = 0, left: readonly number[] = [];
+      for (const { nests, traps } of told.winters) {
+        all += nests.filter(({ block }) => !left.includes(block)).length;
+        // A line runs to the block beside, from a nest that was left alone.
+        for (const { block, from } of nests) if (from !== null) { expect(left).toContain(from); expect(left).not.toContain(block); expect(apart(block, from)).toBe(1); }
+        left = nests.filter(({ cleared }) => !cleared).map(({ block }) => block); expect(traps).toEqual([1, 8, 10, 17]);
+      }
+      expect(told.all).toBe(all); expect(told.cleared).toBe(told.winters.flatMap(({ nests }) => nests).filter(({ cleared }) => cleared).length); expect(told.spread).toBeLessThan(told.all); expect([told.still, told.bare]).toEqual([true, false]);
+      expect(told.dirty + told.little + harvestsOf(state).filter(({ clean }) => clean).length).toBe(told.winters.length);
+    }
+  });
+  it('knows who put none out, and who moved one after a hunt', () => {
+    const bare = nestsOf(ended(3)), moved = nestsOf(ended(3, (state) => { out(state); if (state.beetles?.week === 1) { const { traps: [from = null] } = state.beetles; apply(state, { type: 'trap', from, to: [0, 2].find((id) => id !== from && !state.beetles?.traps.includes(id)) ?? 3 }); } }));
+    expect([bare?.still, bare?.bare]).toEqual([false, true]); expect(bare?.winters.every(({ traps }) => traps.length === 0)).toBe(true); expect([moved?.still, moved?.bare]).toEqual([false, false]);
+  });
+  it('blames beetles for the poorest block only where they took a good part of it, and points at no day for that', () => {
+    const of = (harm: number): ReturnType<typeof replayOf> => { const state = ended(4); for (const block of state.blocks) Object.assign(block, { given: 1, rival: 0, mating: 50, hurt: 0, barren: 0, ph: 7.9 }); for (const each of state.beetles.boards) each.harm.fill(harm); return replayOf(state); };
+    expect(of(0.5)).toMatchObject({ cause: 'eaten', caught: null }); expect(of(0.5)?.spoiled).toBeCloseTo(0.5, 9); expect(of(0.19)?.cause).not.toBe('eaten');
+  });
+  it('leaves what has been dug out of it', () => {
+    let near = 0;
+    for (let seed = 1; seed <= 30; seed += 1) {
+      const state = until(newGame(seed, undefined, 'teruel'), (now) => now.phase === 'traps' && now.hunted.length === 1), [dug = 0] = state.hunted, before = [...board(state).harm]; weekGoesBy(state);
+      expect(board(state).harm[dug]).toBe(before[dug]); near += Number((before[dug] ?? 0) > 0);
+    }
+    expect(near).toBeGreaterThan(5);
+  });
+});

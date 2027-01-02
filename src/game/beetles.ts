@@ -30,8 +30,8 @@ export function beetlesOpen(state: GameState, surge: number, more: number): void
     if (nests.length < BEETLES.most) anywhere(Math.min(BEETLES.fresh, MOST - nests.length));
   }
   anywhere(Math.min(surge, MOST - nests.length));
-  beetles.boards.push({ year: yearOf(state.season), sound: 0, spoiled: 0, nests, stood: Array<number>(BLOCKS).fill(0), harm: Array<number>(BLOCKS).fill(0) });
   const traps = trapsOf(state, more);
+  beetles.boards.push({ year: yearOf(state.season), traps, sound: 0, spoiled: 0, nests, stood: Array<number>(BLOCKS).fill(0), harm: Array<number>(BLOCKS).fill(0) });
   beetles.traps = beetles.traps.slice(0, traps); beetles.spare = traps - beetles.traps.length;
   Object.assign(beetles, { moved: null, week: 0, last: false, counts: [] });
 }
@@ -46,7 +46,8 @@ export function weekGoesBy(state: GameState): void {
   const { beetles } = state, board = boardOf(state);
   if (beetles === null || board === undefined) return;
   const nests = nestsOn(board), harm = harms(nests), rng = diceOf(state, 10 + beetles.week), noise = harm.map(() => 1 - BEETLES.noise + 2 * BEETLES.noise * rng.next());
-  for (const [id, of] of harm.entries()) { const had = board.harm[id] ?? 0; board.harm[id] = had + (1 - had) * of * (isGuarded(beetles, id) ? BEETLES.guard : 1); }
+  // What has been dug is out of their reach.
+  for (const [id, of] of harm.entries()) if (!state.hunted.includes(id)) { const had = board.harm[id] ?? 0; board.harm[id] = had + (1 - had) * of * (isGuarded(beetles, id) ? BEETLES.guard : 1); }
   for (const block of [...beetles.traps].sort((a, b) => a - b)) {
     const signs = [block, ...neighbours(block)].reduce((sum, id) => sum + (harm[id] ?? 0), 0) * (noise[block] ?? 1), tally: Tally = signs >= BEETLES.many ? 'many' : signs >= BEETLES.few ? 'few' : 'none';
     beetles.counts.push({ block, tally, week: beetles.week, cleared: nests.includes(block) }); board.stood[block] = (board.stood[block] ?? 0) + 1;

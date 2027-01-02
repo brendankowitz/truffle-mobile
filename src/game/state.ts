@@ -146,11 +146,13 @@ export interface Counted { readonly block: number; readonly tally: Tally; readon
 /** A winter with beetles in it, for the last sheet. But for its year and its kilograms nobody is told any of it before the run is over. */
 export interface Board {
   readonly year: number;
+  /** How many traps there were. */
+  readonly traps: number;
   /** The ripe black truffle that was dug, before the kitchen or a gift took any: what was sound of it, and what was not. */
   sound: number; spoiled: number;
   /** The nests, the block whose nest each came from, and whether a trap has cleared it. */
   readonly nests: { readonly block: number; readonly from: number | null; cleared: boolean }[];
-  /** For each block the weeks that a trap has stood there, and the share of its truffle that is spoiled by now. */
+  /** For each block the weeks that a trap has stood there, and the share of its truffle that is spoiled by now, or was when it was dug. */
   readonly stood: number[]; readonly harm: number[];
 }
 /** The beetles and the traps. `boards` is kept from the player. The rest may be shown. */
@@ -335,7 +337,7 @@ const aBlock = upTo(BLOCKS - 1), each = (check: Check): Check => (value) => list
 const beetles = shape<Beetles>({
   traps: list(aBlock), spare: count, moved: orNull(shape<NonNullable<Beetles['moved']>>({ from: orNull(aBlock), to: aBlock })), week: count, last: flag, lent: flag,
   counts: list(shape<Counted>({ block: aBlock, tally: one(...TALLIES), week: count, cleared: flag })),
-  boards: list(shape<Board>({ year: count, sound: least, spoiled: least, nests: list(shape<Board['nests'][number]>({ block: aBlock, from: orNull(aBlock), cleared: flag })), stood: each(count), harm: each(share) })),
+  boards: list(shape<Board>({ year: count, traps: count, sound: least, spoiled: least, nests: list(shape<Board['nests'][number]>({ block: aBlock, from: orNull(aBlock), cleared: flag })), stood: each(count), harm: each(share) })),
 });
 const danger = shape<Danger>({ outlook: orNull(third), ready: flag, struck: orNull(shape<NonNullable<Danger['struck']>>({ year: count, outlook: third, ready: flag, near: count, blocks: list(upTo(BLOCKS - 1)) })) });
 const picture = { marks: upTo(4), seed: count, at: upTo(PHOTO.moments - 1), close: flag };
