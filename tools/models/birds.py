@@ -119,7 +119,7 @@ def harrier(c):
 
 def puffin(c):
     # The black of the back goes round the neck as a collar and up over the crown. The breast is white from the collar down.
-    breast = ~c['wing'] & ~c['neck'] & ~c['head'] & (c['bz'] < .30 + c['soft'] + .35 * np.clip(c['bx'], 0, 1)); face = c['head'] & (c['u'] < .56 - .10 * np.clip(c['f'], 0, 1)) & (c['f'] > -.62) & (c['w'] > .16)
+    breast = ~c['wing'] & ~c['neck'] & ~c['head'] & (c['bz'] < .30 + c['soft'] + .35 * np.clip(c['bx'], 0, 1)) & ((c['bz'] < .30 + c['soft']) | (c['fore'] > -.02)); face = c['head'] & (c['u'] < .56 - .10 * np.clip(c['f'], 0, 1)) & (c['f'] > -.62) & (c['w'] > .16)
     return ((c['wing'], '#322f33'), (c['wing'] & (c['strokes'] > .55), '#242226'), (breast & (c['bx'] > -.52) | c['thigh'], '#f8f4e8'), (c['neck'], '#2a282c'), (c['head'], '#2a282c'), (face, '#efece2'), (face & (np.abs(c['u'] + .02 + .22 * c['f']) < .045) & (c['f'] < .30), '#c9c6c0'))
 
 KINDS = {

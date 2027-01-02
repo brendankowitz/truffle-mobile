@@ -213,7 +213,7 @@ def rough_grass():
 
 # ---------------------------------------------------------------- the puffin: upright, on quick small feet. It shakes its wings, and gathers grass for its burrow
 def puffin():
-    R = rests('puffin', .95, -.85, True); f = {}
+    R = rests('puffin', .95, -.85, True); R['face-doing']['look'] = .08; f = {}   # or what it holds would hang across its face like a moustache
     for k, side in (('face', -.60), ('away', .60)):
         a = f[k] = dict(R[k]); d = f[f'{k}-doing'] = R[f'{k}-doing'] | dict(step=a['step']); glance(f, k, a, side, (.5, 1), -.10)
         for i, o in enumerate((.10, .30, .46)): f[f'{k}:v{i+1}'] = add(a, open=o, nz=.014, lift=.06 * i, puff=.02)   # the small wings whirr
