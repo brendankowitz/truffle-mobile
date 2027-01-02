@@ -1615,6 +1615,122 @@ I laid what is packed on the board by its own numbers, with rings and flies. It 
 
 **If time is short:** the hole, the spade and the gust are needed. For the rest the companion's portrait and the ground of the hunt will do.
 
+## The Orchard Under the Golf Course, a proposal
+
+**For the owner, in five lines:**
+
+1. One night on a golf course that is on no map. Somebody laid eighteen holes over an old truffle orchard, and the trees are still there. About ten minutes, no money, nothing to lose.
+2. It is the hunt with your own companion, by lantern. You see a small ring of light and two eyes beyond it.
+3. Half of what the companion finds is golf balls, and it loves golf balls. Its tail tells you which it is this time, if you hold the light still and wait.
+4. You may dig only twelve times. So each time it sits down, you choose: dig, or walk on.
+5. At dawn Ferris takes golf balls for truffle, three at a time. He holds them for the rarest white ones there are.
+
+**In one sentence:** for once the companion is not sure either, and you have to look at it and not at the ground.
+
+**New to decide:** dig here, or walk on.
+
+**Already in the game:** the hunt with its walk, its scent and its lift, all six noses, a night of three fields that can be left and gone on with, a card that opens no run, and the torn truffle.
+
+| | Proposed |
+|---|---|
+| Label | Tall tale, on its card and on the first page |
+| Opens | After a win at Quercy. Nothing waits for it |
+| Length | One night of three greens. About ten minutes: a guess, to be timed with a person |
+| Goal | A basket worth 35 at dawn. It is counted in points and not in money, so nobody takes it for a price |
+| What stays | A page of Mags's notebook, and the best night on the card. No star |
+| Money, loan, wishes, small farm, side jobs | None of them |
+
+### Five minutes of it
+
+| Moment | On the screen | The player |
+|---|---|---|
+| Arrival | One page. Flags in the moonlight, a lantern, and a note on the gate: "Dig by night, play by day. Put the turf back. The Club" | "Light the lantern" |
+| A green | Dark grass, and a ring of light where the finger is. The companion is mostly outside it: two eyes, and now and then a tail | Leads, as in every hunt |
+| It sits down | The ring stays on it. At the bottom: "Dig" and "Walk on". Above: "3 digs left on this green" | Looks, waits if in doubt, chooses |
+| A truffle | The lift as it is | Pulls gently |
+| A ball | It comes up with a small "tock". The companion is beside itself with joy | Puts it in the basket, or throws it once. Both take a tap, and a ball that was thrown comes back |
+| End of a green | What was left there lights up for a moment: truffles and balls | Sees what was walked past |
+| Dawn | Ferris with his own basket, full of golf balls | Gives him three for his truffle, or keeps them |
+
+**How the companion tells.** Nose on the ground and the tail still: truffle. Head up and the tail going: a ball. A glance is right about 85 times in 100, as it fidgets. Whoever keeps the light on it sees it settle, and then it is right about 95 times. Nothing runs out meanwhile, and no word hurries anybody. The bar says it in words too: "Tail going. Looks at you."
+
+**What things are worth:**
+
+| | Points |
+|---|---|
+| A good truffle | 5 |
+| Three golf balls, from Ferris | 6 |
+| One or two balls that are left over | 0 |
+| The wrong truffle, pale inside | 1 |
+
+So one ball of three is worth more than a poor truffle, as the design wants.
+
+### Who should win
+
+Tried with a few lines of throw-away code, and not with the hunt: 20,000 nights each. A green has three good truffles, two wrong ones and five balls. The companion comes to nine of the ten, and there are four digs.
+
+| Player | Basket | Worth 35 or more |
+|---|---|---|
+| Digs wherever it sits | 30.4 | 13% |
+| Goes by a glance, never digs for a ball | 34.4 | 49% |
+| Goes by a glance, and uses up the digs that are left | 35.9 | 62% |
+| The same, and waits until it settles | 38.5 | 86% |
+| The same, and counts balls for Ferris | 38.6 | 89% |
+| Is never wrong about a ball | 40.8 | 100% |
+
+- **Looking pays, and patience pays more.** That is the place in two lines.
+- **Counting balls is a joke and no second puzzle.** With three balls worth 9 it mattered more, but then whoever dug everywhere won 60 times in 100. So 6 stays.
+- **Losing costs nothing.** Ferris says one sentence, and the turf goes back.
+- **Not tried:** the real walk, in which not every truffle is found, and the lift, in which some tear. The goal has to be measured again with both.
+
+### The second night
+
+Each night has one thing of its own, said on the first page. It comes in this order, and then by the seed:
+
+1. **A clear night.** The ring of light is as wide as it gets.
+2. **Mist.** The ring is smaller, and the eyes show farther off than the tail. You have to walk up to it.
+3. **The sprinklers are on.** The scent lies where the wind left it, so the companion goes past a truffle and turns round.
+4. **A full moon.** Everything can be seen, and the balls shine. So does every mushroom, and the companion sits down for those as well.
+
+That is why it is worth another visit: the same twelve digs, and another reason to doubt. The first three are changes of a number in the hunt. The fourth is a third thing to find, and can come later.
+
+### Who is there
+
+- **Your companion,** whoever lives at the orchard that is open, and Biscotti where nobody does. A piglet may come: it likes balls less and eats none.
+- **Ferris,** with a basket of golf balls and no doubt at all. "White. Round. No smell whatever. That is how you know." The event Golf Ball Harvest of the design is this evening, and "Congratulate him, or don't" is its last choice.
+- **A little owl** on a flagstick, which looks at whoever digs. It is baked already, for Quercy. It can be pictured at dawn.
+- **The Club** is never seen. It wants its turf back, and that is all. Everybody is there by leave, so nobody hides, runs or pays a fine.
+
+### What can be used again
+
+| From | What |
+|---|---|
+| The hunt | The walk, the scent, the sitting down, the lift, the noses |
+| The Daily Hunt | Three fields in a row, with a seed of their own, left and gone on with |
+| The island | A card that opens no run, the arrival, the best evening, a save apart from the orchards, a page of Mags |
+| New | The dark with a ring of light, two ways to sit, "Walk on", the ball, the count of digs, the dawn with Ferris, four kinds of night |
+
+**Small to middle,** as the order of building has it. The dark is the part to try first: if the companion cannot be read by a ring of light on a phone in the sun, none of this works. Settings need a brighter night for that, and with calm pictures the two ways to sit have to differ when nothing moves.
+
+### What it must not have
+
+- No clock, no oil that burns down, and no morning that comes too soon. Only digs run out.
+- No trespass, no guard, no torch that catches you, and no fine.
+- No side farm, no ball collection to fill, no reward that grows, no row of nights.
+- No ball that is thrown at anybody, and no animal that swallows one.
+- No bar at the nineteenth hole.
+- No real club, course, player or maker of balls.
+
+**Invented:** all of it. The page says so, and no page of the Almanac comes with it. That orchards and golf go together was not looked up.
+
+### Recommendation, and the two next best
+
+1. **By lantern, as above. I would build this one.** It makes the best part of the game new with one small change: the companion may be wrong, and you can tell.
+2. **The board by lantern.** Twenty patches in the dark. The lantern stands on one and lights those beside it, and you have eight moves to find the truffles among the balls. It is cheaper to draw and easy to play with a screen reader. But it would be the third board with something hidden, after the island and Teruel, and it was meant to be a rest.
+3. **A basket of six.** The hunt as it is, and everything is dug. The basket holds six things, and each new find may push out another: a small truffle for a clean ball, two balls for a chance of a third. It is quick and funny. But the choice is a sum, and the dark has nothing to do with it.
+
+**For the owner to choose:** which of the three, and whether a night can be lost at all.
+
 ## The other places, a sheet each
 
 | # | Place | Years after year 0 | Starts with | New to decide | Disaster |
@@ -1890,7 +2006,7 @@ Each is one short evening, not ten years: about ten minutes, no loan, nothing to
 | | What it gives | Size | Needs first |
 |---|---|---|---|
 | **The Island That Smells of Cabbage** | The hunt turned round. The companion shrugs, scent is everywhere, and the player finds truffles by bare rings, flies and the way the puffins look. Ferris is certain and, for once, no worse than the dog. [Its own page](#the-island-that-smells-of-cabbage-ready-to-build) says how | Middle: a puzzle on the board, one land, one song | North Canterbury |
-| **The Orchard Under the Golf Course** | The hunt in the dark by lantern. Half the finds are golf balls, and one kind of truffle is worth less than a good ball | Small to middle: the hunt as it is, with a second thing to dig up and little light | Quercy |
+| **The Orchard Under the Golf Course** | The hunt in the dark by lantern. Half the finds are golf balls, and one kind of truffle is worth less than a good ball | Small to middle: the hunt as it is, with a second thing to dig up and little light. [Its own page](#the-orchard-under-the-golf-course-a-proposal) says how | Quercy |
 | **The Midnight Market** | A riddle of words. Five sellers, each lies about one thing. Ask, compare, buy one basket. A small set of true rules makes each night solvable | Middle: no hunt at all, a new screen, and a check that every riddle has one answer | Oregon |
 
 The design's joke stands on a real thing. Dimethyl sulphide [gives cooked cabbage its smell](https://doi.org/10.1021/jf901765q), [two North American truffles are rich in it](https://doi.org/10.1080/00275514.2024.2407755), and [in ripe black truffle it is among the most abundant scents](https://doi.org/10.1016/j.foodres.2024.114938) (all three papers by way of PubMed, summaries only).
@@ -1925,7 +2041,7 @@ The owner agreed to this order on 29 December 2026. The four things left out com
 | 4 | [Manjimup](#manjimup-ready-to-build), [disasters as one system](#disasters-as-one-system-middle), and what counts towards the endings | Large | The second disaster shows what is shared. Sterling arrives. Later sales build on export. Manjimup and its fire are built |
 | 5 | [Quercy](#quercy-ready-to-build) and Long Lease | Large | Both need trees that grow old |
 | 6 | [Teruel](#teruel-ready-to-build) | Large | Traps on a board are the most puzzle-like of all |
-| 7 | The Orchard Under the Golf Course | Small to middle | A rest |
+| 7 | [The Orchard Under the Golf Course](#the-orchard-under-the-golf-course-a-proposal) | Small to middle | A rest |
 | 8 | Provence | Middle | Fence, drought and boar are there by then. Only giving is new |
 | 9 | Oregon, with Nose Camp | Middle | The hunt itself becomes the choice |
 | 10 | Murcia | Middle | Few new rules, and a wholly other look |
