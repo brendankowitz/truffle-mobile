@@ -43,7 +43,7 @@ describe('a market day', () => {
   it('is paid by the kilogram as it stands on the screen, with the grade of the basket in both prices', () => {
     for (let seed = 1; seed <= 40; seed += 1) for (const nod of [true, false]) {
       const state = winter(seed); morning(state, 0); morning(state, 1); if (state.crop === null || state.rope.today === null) throw new Error('no basket'); const { offer } = state.rope.today, best = winter(seed); morning(best, 0); morning(best, 1); if (best.crop === null) throw new Error('no basket'); best.crop.quality = 1; state.crop.quality = 0.6; expect(Math.abs(offerOf(state, offer) - 0.6 * offerOf(best, offer))).toBeLessThanOrEqual(1);
-      for (const one of [state, best]) { apply(one, { type: 'rope', nod }); const [day] = one.rope.days; if (day === undefined) throw new Error('no day'); expect(day.money).toBe(Math.round(day.kg * (nod ? day.price : day.rope))); }
+      for (const one of [state, best]) { apply(one, { type: 'rope', nod }); const [day] = one.rope.days; if (day === undefined) throw new Error('no day'); expect(day.money).toBe(Math.round((Math.round(day.kg * 100) * (nod ? day.price : day.rope)) / 100)); }
       expect(Math.abs((state.rope.days[0]?.rope ?? 0) - 0.6 * (best.rope.days[0]?.rope ?? 0))).toBeLessThanOrEqual(1);
     }
   });
@@ -109,4 +109,15 @@ it('is refused in a save that cannot be', () => {
   expect(bad({ phase: 'work' })).toBe(false); expect(bad({ rope: { ...state.rope, today: null } })).toBe(false); expect(bad({ signed: 5 })).toBe(false); expect(bad({ rope: null })).toBe(false); expect(bad({ rope: { ...state.rope, fixed: yearOf(state.season) + 1 } })).toBe(false);
   apply(state, { type: 'rope', nod: true }); const [day] = state.rope.days; if (day === undefined || today === null) throw new Error('no day');
   for (const wrong of [{ well: !day.well }, { year: 9 }, { street: 'none' }, { how: 'watch' }, { how: 'fixed' }]) expect(isRun({ ...state, rope: { ...state.rope, days: [{ ...day, ...wrong }] } }), JSON.stringify(wrong)).toBe(false);
+});
+
+it('pays for what the scales show, to the dollar, whatever the sum of decimals is', () => {
+  const state = winter(1), half = (n: bigint, d: bigint): number => Number((2n * n + d) / (2n * d)), wrong: string[] = []; expect(paysAt(winterWith(4.1), 795).money).toBe(3_260);
+  function winterWith(kg: number): GameState { return { ...state, crop: { black: kg, over: 0, unripe: 0, rival: 0, small: 0, quality: 1 } }; }
+  for (const lifeline of [null, 'coop', 'share'] as const) for (let grams = 1; grams <= 1_500; grams += 1) for (let price = 301; price <= 1_500; price += 17) {
+    const run = winterWith(grams / 100); run.lifeline = lifeline; const { money, quarter, washing } = paysAt(run, price), worth = BigInt(grams * price), due = lifeline === 'coop' ? half(worth * 9n, 1_000n) : half(worth, 100n);
+    // Money that goes out is rounded as the books do it, a half towards zero.
+    if (money !== due || quarter !== (lifeline === 'share' ? half(worth, 400n) : 0) || washing !== Math.ceil((grams * 25 - 50) / 100)) wrong.push(`${lifeline ?? 'alone'} ${grams} x ${price}`);
+  }
+  expect(wrong).toEqual([]);
 });
