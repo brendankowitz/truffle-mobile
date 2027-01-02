@@ -29,6 +29,7 @@ The design was checked against itself before and while building. It is left as i
 | A dry summer | Halves the next winter's fruit | Halves it for hazel, which the design calls thirsty. Oak loses 15% |
 | Too much lime | Full strength from pH 7.5 to 8.3. It does not say what happens above that | Above 8.3 a block gives 70% of its crop. No top-up lifts a block past 8.6. Both are the game's own numbers, see "Lime" |
 | Teruel | Shared water and a water quota, a grid of traps, 60 kg a hectare with less than 15% damage, and a Beetle Surge that can also be met by an early harvest | No water to share. Four traps for twenty blocks, and four winters with 18 kg of sound truffle and less than 15% spoiled. The answer to a beetle year is two more traps. Built, and not open yet |
+| Spore traps | The name of the job | “Add spores”, as the traps of Teruel are for beetles. An older save keeps the old name in the ledger of the season that it was written in |
 | Chinese truffle | A second contaminant, sold at 10% | Not in the game. The only contaminant is winter truffle |
 | Good and bad years | Not mentioned | Each block has a poor, a fair or a rich year of its own. This is the game's rule and not a finding. See "The winter" |
 | Flies | They show 15% of the ripe spots, on still mornings only | They dance over most blocks with a rich year, a few with a fair one and none with a poor one. On other mornings there are fewer |
@@ -65,7 +66,7 @@ The figures come from the design document. In December 2026 the sources were ope
 | `rivals`, the wrong-truffle event | [A paper in Mycorrhiza, 2023](https://par.nsf.gov/servlets/purl/10486748): looks alike, sells for much less, most likely comes from the nursery |
 | `dogs` | [truffle-shop.com](https://www.truffle-shop.com/truffle-dog-truffle-pig/): it says **three years**, not the 12 to 18 months for which the design cites it |
 | `ripe` | [Oregon State University](https://extension.oregonstate.edu/catalog/em-9369-oregon-native-edible-truffles), on Oregon's truffles. That raking hurts the roots is from the design |
-| `spores` | [A paper in Scientific Reports, 2020](https://pmc.ncbi.nlm.nih.gov/articles/PMC7064507/): how they are made, that Spain uses them widely, and that how they work is open |
+| `spores` | [A paper in Scientific Reports, 2020](https://pmc.ncbi.nlm.nih.gov/articles/PMC7064507/): how they are made, that Spain uses them widely, that growers call them truffle nests, wells or traps, and that how they work is open. In the orchard that it looked at, in the province of Teruel, beetles had fed on 23.1% of the truffles, and on a smaller share of those in the pockets. The Almanac says “in Spain” for as long as Teruel is shut |
 | `cash` | [NZ Herald](https://www.nzherald.co.nz/nz/bay-of-plenty-truffle-company-encouraging-landowners-to-grow-black-diamonds/DZKSOGWYW2VSXKRAPPKHIDQHRY/): the cost. That it takes many years to pay is on Matarau, not there |
 | `barren` | [RNZ](https://www.rnz.co.nz/news/country/445448/truffle-hunt-in-full-swing-with-expectations-of-supply-outstripping-demand): a third of 75 growers could produce truffles in 2017 |
 | `price` | [Scoop](https://www.scoop.co.nz/stories/BU2605/S00058/400-truffieres-and-growing-nz-truffle-sector-launches-first-national-truffle-day.htm) |

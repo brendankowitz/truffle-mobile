@@ -12,7 +12,7 @@ const UNTOLD: EventWords = { title: 'Not told yet', who: 'pip', told: ['Not told
 export const STORY_WORDS: Readonly<Record<StoryId, EventWords>> = {
   gale: {
     title: 'The neighbour’s fence', who: 'trevor',
-    told: ['“Next door has a very long thin pile of wood. It was a fence last night.”', 'The gale has laid it flat from the road to the creek. They are out there with one hammer.'],
+    told: ['“Next door has a very long thin pile of wood. It was a fence last night.”', 'The gale has laid it flat from the road to the far corner. They are out there with one hammer.'],
     choices: [{ label: 'Help them', does: 'One labour' }, { label: 'Not this time', does: 'Costs nothing' }],
     outcomes: { first: 'It takes all day, and the last post is nearly straight. They write your name on it.', second: 'They manage. You can hear them managing until dark.' },
     truth: 'This fence is made up. Farmers round Gisborne do turn out to mend each other’s fences after bad weather, though.',
