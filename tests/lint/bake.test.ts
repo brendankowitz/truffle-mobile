@@ -35,10 +35,11 @@ const POSES = ['face', 'face-doing', 'away', 'away-doing', 'wary'];
 const WRITES: readonly (readonly [RegExp, (...of: readonly string[]) => readonly string[]])[] = [
   [/^land\.py fence$/, () => ['back', 'front', 'gate-open', 'gate-shut'].map((part) => `fence-${part}`)], [/^(?:land|trees)\.py (.+)$/, (_, name = '') => [name]],
   [/^bay\.py sky:(.+)$/, (_, season) => [`plenty-sky-${season}-back`, `plenty-hills-${season}`]], [/^bay\.py (.+):(.+)$/, (_, what, rest) => [`plenty-${what}-${rest}`]],
-  [/^(canterbury|manjimup|quercy)\.py sky:(.+)$/, (_, place, season) => [`${place}-sky-${season}-back`, `${place}-hills-${season}`]], [/^(manjimup|quercy)\.py fence$/, (_, place) => [`${place}-fence-back`]],
+  [/^(canterbury|manjimup|quercy|teruel)\.py sky:(.+)$/, (_, place, season) => [`${place}-sky-${season}-back`, `${place}-hills-${season}`]], [/^(manjimup|quercy|teruel)\.py fence$/, (_, place) => [`${place}-fence-back`]],
   [/^manjimup\.py mown:(.+)$/, (_, season) => [`manjimup-land-mown-${season}`]], [/^manjimup\.py evening$/, () => ['manjimup-sky-evening']], [/^manjimup\.py tree:(.+)$/, (_, tree) => [`manjimup-${tree}-scorched`]],
-  [/^quercy\.py oak:([kpg]?)(\d-.+)$/, (_, how = '', rest) => [`quercy-oak-${{ '': 'old', k: 'kept', p: 'prop', g: 'gale' }[how] ?? ''}-${rest}`]], [/^(canterbury|manjimup|quercy)\.py (.+):(.+)$/, (_, place, what, rest) => [`${place}-${what}-${rest}`]],
+  [/^quercy\.py oak:([kpg]?)(\d-.+)$/, (_, how = '', rest) => [`quercy-oak-${{ '': 'old', k: 'kept', p: 'prop', g: 'gale' }[how] ?? ''}-${rest}`]], [/^(canterbury|manjimup|quercy|teruel)\.py (.+):(.+)$/, (_, place, what, rest) => [`${place}-${what}-${rest}`]],
   [/^gale\.py (calm|about|gale)$/, (_, wind) => [`icon-wind-${wind}`]], [/^gale\.py evening$/, () => ['quercy-sky-gale']], [/^gale\.py (props|nod|rope)$/, (_, name) => [`icon-${name}`]], [/^gaston\.py (.+)$/, (_, pose) => [`quercy-gaston-${pose}`]],
+  [/^teruel\.py gilded$/, () => ['teruel-trap-gilded']], [/^teruel\.py nest$/, () => ['teruel-nest']],
   [/^island\.py fence$/, () => ['cabbage-fence-back']], [/^island\.py butterfly$/, () => ['cabbage-butterfly-0', 'cabbage-butterfly-1']], [/^island\.py sky$/, () => ['cabbage-sky-back']], [/^island\.py sea$/, () => ['cabbage-hills']], [/^island\.py card$/, () => []], [/^island\.py (?:dug-)?(.+)$/, (_, name) => [`cabbage-${name}`]],
   [/^farm\.py (.+)$/, (_, name) => [`farm-${name}`]], [/^(?:birds|bush)\.py (.+)$/, (_, name) => [`wild-${name}`]], [/^backdrop\.py (.+)$/, (_, place) => [`wild-back-${place}`]],
   [/^moving\.py (.+):\d+$/, (_, who) => ['strip', 'ground'].map((part) => `moving-${who}-${part}`).concat(who === 'kangaroo' ? [] : POSES.filter((pose) => who !== 'harrier' || !pose.endsWith('doing')).map((pose) => `wild-${who}-${pose}`))],
