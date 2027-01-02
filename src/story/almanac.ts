@@ -1,6 +1,7 @@
 /** The Almanac fills in through play. The sources, and what could not be checked, are in docs/technical.md. */
 import { PAGES as KITCHEN } from './kitchen';
 import { PAGES as SOUTH } from './manjimup';
+import { PAGES as ROPE } from './quercy';
 
 export interface Page { readonly title: string; readonly text: readonly string[]; readonly source?: { readonly name: string; readonly url: string }; readonly disputed?: true; readonly game?: string }
 export const PAGES = {
@@ -26,6 +27,7 @@ export const PAGES = {
   smell: { title: 'Truffle and cabbage', text: ['Dimethyl sulphide gives cooked cabbage its smell. It is also in the scent of black truffle, and in a study dogs and pigs could detect it.'], source: { name: 'University of Bristol, on dimethyl sulphide', url: 'https://www.chm.bris.ac.uk/motm/dimethylsulphide/dmsh.htm' }, game: 'The island is made up. So are its truffles, the rings and flies that speak for the patch next door, and the puffins that know.' },
   ...KITCHEN,
   ...SOUTH,
+  ...ROPE,
 } as const satisfies Record<string, Page>;
 export type PageId = keyof typeof PAGES;
 export const PAGE_IDS = Object.keys(PAGES) as PageId[];

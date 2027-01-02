@@ -32,22 +32,23 @@ it('lists the pictures of the island, its bird and its piece of the program apar
   expect(own.reduce((all, file) => all + statSync(join(DIR, file)).size, 0)).toBeLessThanOrEqual(1024 * 1024);
   expect(Object.keys({ ...release.files, ...release.places?.['wild'] }).filter((file) => /cabbage-(?!-)|puffin/.test(file) && !/^assets\/cabbage-[\w-]{8}\.webp$/.test(file))).toEqual([]);
 });
-it('lists the animals that live at Manjimup alone with its pictures, and those that live elsewhere too with the wild ones', () => {
-  const namesOf = (place: string): readonly string[] => Object.keys(release.places?.[place] ?? {}).flatMap((file) => /^assets\/(wild-.*)-[\w-]{8}\.webp$/.exec(file)?.[1] ?? []).sort();
-  const lives = (kind: Kind, place: (typeof PLACE_IDS)[number]): boolean => (PLACES[place].wild as readonly Kind[]).includes(kind), own = LIVING.filter((kind) => PLACE_IDS.every((place) => lives(kind, place) === (place === 'manjimup')));
+it('lists the animals that live at one of the last two places alone with its pictures, and those that live elsewhere too with the wild ones', () => {
+  const namesOf = (place: string): readonly string[] => Object.keys(release.places?.[place] ?? {}).flatMap((file) => /^assets\/(wild-.*)-[\w-]{8}\.webp$/.exec(file)?.[1] ?? []).sort(), APART = ['manjimup', 'quercy'] as const;
+  const lives = (kind: Kind, place: (typeof PLACE_IDS)[number]): boolean => (PLACES[place].wild as readonly Kind[]).includes(kind), aloneAt = (home: (typeof PLACE_IDS)[number]): readonly Kind[] => LIVING.filter((kind) => PLACE_IDS.every((place) => lives(kind, place) === (place === home)));
   const posed = (kinds: readonly Kind[]): readonly string[] => kinds.flatMap((kind) => ['face', 'face-doing', 'away', 'away-doing', 'wary'].map((pose) => `wild-${kind}-${pose}`));
-  expect(own).toHaveLength(4); expect(namesOf('manjimup')).toEqual([...posed(own), 'wild-back-manjimup'].sort());
-  expect(namesOf('wild')).toEqual([...posed(LIVING.filter((kind) => !own.includes(kind))), ...PLACE_IDS.filter((place) => place !== 'manjimup').map((place) => `wild-back-${place}`)].sort());
+  expect(APART.map((place) => aloneAt(place).length)).toEqual([4, 6]); for (const place of APART) expect(namesOf(place), place).toEqual([...posed(aloneAt(place)), `wild-back-${place}`].sort());
+  const alone = APART.flatMap(aloneAt);
+  expect(namesOf('wild')).toEqual([...posed(LIVING.filter((kind) => !alone.includes(kind))), ...PLACE_IDS.filter((place) => !(APART as readonly string[]).includes(place)).map((place) => `wild-back-${place}`)].sort());
   // Animals of both lists sit on the perch.
   expect(Object.keys(release.files).filter((file) => file.startsWith('assets/wild-')).map((file) => file.replace(/-[\w-]{8}\.webp$/, ''))).toEqual(['assets/wild-post']);
 });
 it('lists the faces of Sterling Vance and the pictures of the box and the forest with Manjimup, and nobody else asks for them', () => {
   const namesOf = (files: object = {}): readonly string[] => Object.keys(files).flatMap((file) => /^assets\/((?:face-sterling|icon-(?:send|fill|mow|forest)).*)-[\w-]{8}\.webp$/.exec(file)?.[1] ?? []).sort();
   expect(namesOf(release.places?.['manjimup'])).toEqual(['face-sterling-blink', 'face-sterling-look', 'face-sterling-more', 'face-sterling-talk', 'icon-fill', 'icon-forest-dry', 'icon-forest-quiet', 'icon-forest-windy', 'icon-mow', 'icon-send']); expect(namesOf(release.files)).toEqual([]);
-  // The panels of the box and the strip are in one file, which shows nothing at a place without them. The face goes by whoever speaks, and that is Sterling Vance in one event of Manjimup alone.
+  // The panels of the box and the strip are in one file, which shows nothing at a place without them. The face goes by whoever speaks, and that is Sterling Vance in one event of Manjimup and one of Quercy, where nobody comes who has not been to Manjimup.
   const files = (readdirSync('src', { recursive: true }) as string[]).filter((name) => /\.tsx?$/.test(name) && !/\.test\./.test(name)); expect(files.length).toBeGreaterThan(60);
   expect(files.filter((name) => /icon-(?:send|fill|mow|forest)/.test(readFileSync(join('src', name), 'utf8'))).map((name) => name.replaceAll('\\', '/'))).toEqual(['app/components/Flown.tsx']);
-  expect(Object.entries(EVENT_WORDS).filter(([, { who }]) => who === 'sterling').map(([id]) => id)).toEqual(['ten']);
+  expect(Object.entries(EVENT_WORDS).filter(([, { who }]) => who === 'sterling').map(([id]) => id)).toEqual(['ten', 'winter']);
 });
 it('has the words of the evening in that piece, and not in the game that everybody fetches', () => {
   const first = scripts(release.files).map(read).join('\n'), piece = scripts(release.places?.['cabbage'] ?? {}).map(read).join('\n');

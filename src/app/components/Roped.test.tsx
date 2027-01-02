@@ -20,7 +20,6 @@ import { StageStub, store, stubMedia, type Kept } from '../drive.testkit';
 import { Game } from '../Game';
 import { dollars, filled } from '../words';
 
-vi.mock('../../story/apart', async () => ({ ROPED: await import('../../story/quercy') }));
 vi.mock('@game/content', async (real) => { const all = await real<typeof import('@game/content')>(); return { ...all, PLACE_IDS: [...all.PLACE_IDS, 'quercy'] }; });
 vi.mock('@render/Stage', () => ({ Stage: StageStub }));
 

@@ -2,7 +2,7 @@
 import { useEffect, useLayoutEffect, useRef, type ReactElement } from 'react';
 import type { Crop, GameState } from '@game/state';
 import { boxOf } from '@render/urls';
-import { ROPED } from '../../story/apart';
+import * as ROPED from '../../story/quercy';
 import { BASKET } from '../../story/basket';
 import type { Game } from '../Game';
 import { filled, inBasket, laden, onBox, onScales } from '../words';
@@ -19,7 +19,7 @@ export function heldIn(state: GameState): Held | null {
   if (box !== null) return box.kg > 0 ? { picture: `box-${boxOf({ kg: box.kg, gone: null })}`, shows: `${onBox(box.kg)} kg`, name: filled(BASKET.box.holds, { kg: onBox(box.kg) }) } : { picture: 'box-empty', shows: BASKET.box.short, name: BASKET.box.none };
   const picture = crop.quality >= 0.8 ? 'truffle-good' : 'truffle-nicked';
   // Behind the rope only ripe black truffle is bought, and it is weighed to ten grams wherever it is said.
-  if (ROPED !== null && state.rope !== null) { const weight = toTheGram(crop.black); return { picture, shows: `${weight} kg`, name: filled(ROPED.MARKET.basket, { kg: weight }) }; }
+  if (state.rope !== null) { const weight = toTheGram(crop.black); return { picture, shows: `${weight} kg`, name: filled(ROPED.MARKET.basket, { kg: weight }) }; }
   const kg = onScales(crop);
   if (kg > 0) return { picture, shows: inBasket(kg), name: filled(BASKET.holds, { weight: inBasket(kg) }) };
   const { short, none } = noneRipe(crop);

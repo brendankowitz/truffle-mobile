@@ -10,7 +10,7 @@ import type { Block, GameState } from '@game/state';
 import { billOf, canHunt, fits, HUNT_LABOUR } from '@game/step';
 import { huntsOf } from '@game/stories';
 import { canStraw, isLow } from '@game/water';
-import { ROPED } from '../story/apart';
+import * as ROPED from '../story/quercy';
 import { FLOWN } from '../story/flown';
 import { FOREST, REGULARS, STRIP } from '../story/manjimup';
 import type { Person } from '../story/people';
@@ -63,7 +63,7 @@ export function adviceFor(state: GameState): Advice {
   const goal = goalKgOf(state.place), aim: Goal = PLACES[state.place].goal, twice = aim.kind === 'winters', flown = aim.kind === 'flown' ? flownBy(state) : 0, nearly = aim.kind === 'flown' ? flown >= aim.kg : aim.kind === 'sold' ? wellSold(state) >= aim.times : goal === null ? earned(state) >= 0 : twice ? goodWinters(state) >= aim.times : state.bestKg >= goal;
   if (left !== null && left <= 3 && !nearly) return say('okafor', `At this rate the money lasts ${count(left, 'season')}.`, `Upkeep and interest come out every season, whether anything grows or not. ${creditLeft(state) > 0 ? `You could still borrow ${dollars(creditLeft(state))}.` : 'There is no credit left.'} Work in town helps a little.`);
   if (aim.kind === 'flown' && nearly && state.loan > 0) return say('okafor', filled(FLOWN.cleared.line, { goal: aim.kg, loan: dollars(state.loan) }), FLOWN.cleared.more, left === null || left > 1);
-  if (aim.kind === 'sold' && nearly && state.loan > 0 && ROPED !== null) return say('okafor', filled(ROPED.GOAL.cleared.line, { money: dollars(state.loan) }), ROPED.GOAL.cleared.more, left === null || left > 1);
+  if (aim.kind === 'sold' && nearly && state.loan > 0) return say('okafor', filled(ROPED.GOAL.cleared.line, { money: dollars(state.loan) }), ROPED.GOAL.cleared.more, left === null || left > 1);
   if (nearly && state.loan > 0) return say('okafor', `${goal === null ? 'It has earned back what you put in' : twice ? `You have had your two winters of ${goal} kg` : `You have had your ${goal} kg`}. Now clear the loan: ${dollars(state.loan)}.`, 'Pay it back at the Bank as soon as you can spare it. The year still has to end above zero.', left === null || left > 1);
   // Such an orchard is judged only as the year closes, and until then every bill can undo it.
   if (aim.kind === 'earned' && !state.won && goalMet(state)) return say('okafor', 'It has all come back. Now it has to hold until the winter ends.', 'I count it when the year closes. What you spend before then counts against you.', true);
@@ -72,7 +72,7 @@ export function adviceFor(state: GameState): Advice {
     if (told !== null) return told;
   } else if (state.rope !== null) {
     const wind = (['calm', 'about', 'gale'] as const)[state.danger?.outlook ?? 0];
-    if (ROPED !== null && wind !== 'calm' && canPrepare(state)) return say('pip', ROPED.WIND[wind].pip, `${ROPED.PROPS.does}.`);
+    if (wind !== 'calm' && canPrepare(state)) return say('pip', ROPED.WIND[wind].pip, `${ROPED.PROPS.does}.`);
   } else if (when === 'autumn' && year >= 5 && state.signed === 0 && state.bestKg > 0) return say('okafor', 'The restaurants are signing for winter. How much will you promise?', 'They pay the full market price. The broker pays 70%. If you come up short, you pay for what is missing. Last winter’s harvest is a fair guide. Rings are not: they come a year or two before the fruit.');
   // Water comes up once there are trees with a crop to lose. In spring until the offer is made, but not when a dry summer is unlikely, as then buying does not pay. In summer only when it is likely to be dry.
   if (water !== null && planted.some((block) => ageOf(block, season) >= 3)) {
@@ -95,7 +95,7 @@ export function adviceFor(state: GameState): Advice {
   if (water !== null && !water.pond && when === 'autumn' && year >= 3 && state.cash >= WATER.pond.cost && state.labour > 0) return say('trevor', '“Ever thought about a pond?”', `${dollars(WATER.pond.cost)}. It fills in a wet or stormy autumn, winter or spring, and waters ${WATER.pond.blocks} blocks the next summer. If no rain comes, it stays empty.`);
   if (state.dog === null && year >= 1 && year <= 5) return say('ferris', '“You won’t need a dog. You have me.”', `Raising a companion of your own takes about four to seven seasons, with a lesson in each, so the time is now. You can hire a dog instead, each morning. Dr Pip wishes it to be known that Ferris is not a dog.`, true);
   if (state.dog !== null && state.dog.lessons === 0 && state.dog.schooling < 5 && !huntOn(state)) return say('pip', `${state.dog.called} is staring at the training tin.`, `One lesson a season is plenty. ${state.dog.called} is ${['learning the scent', 'on buried targets', 'working beside a mentor', 'nearly ready to hunt alone'][stageOf(state.dog)] ?? 'learning'}. Play builds trust, and trust makes the signals clearer.`, true);
-  if (planted.some(({ tended }) => !tended) && (when === 'spring' || when === 'summer')) return say('pip', 'Weeds are drinking what the trees should have.', ROPED !== null && planted.some((block) => isOldOak(state, block) && !block.tended) ? ROPED.HERE.tend : 'Weed and prune once a year. The roots spread four times as fast under trees that are looked after.');
+  if (planted.some(({ tended }) => !tended) && (when === 'spring' || when === 'summer')) return say('pip', 'Weeds are drinking what the trees should have.', planted.some((block) => isOldOak(state, block) && !block.tended) ? ROPED.HERE.tend : 'Weed and prune once a year. The roots spread four times as fast under trees that are looked after.');
   if (planted.some(({ known }) => known.roots === null) && year >= 1 && year <= 5) return say('pip', 'We are guessing about the roots. I dislike guessing.', 'A root test costs $90 a block. It shows how much truffle is there, whether something else is, and if spore traps would help.');
   const rings = blocks.filter(isRinged).length;
   if (rings > 0 && state.firstTruffle === null) return say('pip', `${count(rings, 'bare ring')}! The fungus is winning. ${blocks.some((block) => isRinged(block) && isFound(block)) ? 'Look there in winter.' : 'Fruit in a year or two.'}`, 'It looks like something died. Something did: the grass. That is the best news in the valley.', true);
