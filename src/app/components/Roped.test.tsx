@@ -12,6 +12,7 @@ import { apply } from '@game/step';
 import { BROKEN, EVENING, FORECAST, GOAL, HERE, KNEW, MARKET, NEW_CAUSES, OLD, OLD_CAUSES, PLACE, PROPS, PRUNE, REGULARS, SECOND, START, WHISTLE, WIND, WRONG } from '../../story/quercy';
 import { BASKET } from '../../story/basket';
 import { CAUSES } from '../../story/endings';
+import { SWEET_TOP } from '../../story/water';
 import { autumn, blows, winter } from '../../../tests/e2e/roped';
 import { App } from '../App';
 import { StageStub, store, stubMedia, type Kept } from '../drive.testkit';
@@ -136,6 +137,14 @@ it('promises nothing for the wrong truffle, which nobody there buys', async () =
 it('says of a storm that it was not the gale, and of the evening of both that the wind did this as well', async () => {
   const said = async (tale: GameState['tale']): Promise<HTMLElement> => { const run = blows(); apply(run, { type: 'end' }); run.tale = [...tale]; if (run.danger !== null && !tale.includes('gale')) { run.danger.struck = null; for (const block of run.blocks) block.barren = 0; } await at(run); if (tale.includes('gale')) tap('goon'); return page(); };
   expect(await said(['storm'])).toHaveTextContent(`${HERE.storm.alone} $`); cleanup(); const both = await said(['storm', 'gale']); expect(both).toHaveTextContent(`${HERE.storm.besides} $`); expect(both).not.toHaveTextContent(HERE.storm.alone); expect(both).not.toHaveTextContent('A gale. Branches down');
+});
+it('calls the oaks that stood there by their own name, without an age, and keeps the kind and the age of a planted tree', async () => {
+  const run = autumn(0); Object.assign(run.blocks[1] ?? {}, { planted: 10, stock: 'diy' }); const { game } = await at(run); act(() => { game.tapBlock(0); }); expect(document.querySelector('.known .top')).toHaveTextContent(`${OLD.name}, here before you`); expect(document.querySelector('.known .top')).not.toHaveTextContent(/English|year/);
+  act(() => { game.tapBlock(0); game.tapBlock(1); }); expect(document.querySelector('.known .top')).toHaveTextContent(/^Block A2English oak, do it yourself, 2 years/); expect(screen.getByTestId('block-0')).toHaveAccessibleName(/old oaks/); expect(screen.getByTestId('block-1')).toHaveAccessibleName(/english oak/);
+});
+it('says that the ground needs no lime when a top-up is held, and after the last hunt that a market day comes first', async () => {
+  const { game } = await at(autumn(0)); act(() => { game.hold('top'); }); wait(); expect(document.querySelector('.why')).toHaveTextContent(SWEET_TOP); cleanup();
+  const spent = winter({ mornings: 1, days: 2 }); spent.labour = 0; await at(spent); expect(screen.queryByTestId('setout')).toBeNull(); expect(document.body).toHaveTextContent(MARKET.ends.hint); expect(document.body).not.toHaveTextContent('End season sells it for you');
 });
 it('has a last line of its own on the page of the first truffle', async () => {
   const { game } = await at(winter({ mornings: 1, days: 2 })); act(() => { game.firstEver = true; game.weigh(false); }); expect(page()).toHaveTextContent(HERE.first); expect(page()).not.toHaveTextContent('All those years');

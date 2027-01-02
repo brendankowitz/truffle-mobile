@@ -1,6 +1,6 @@
 /** Work on the blocks: pick a job, tap the blocks, do it. Or tap a block and hear what is known of it. */
 import type { ReactElement } from 'react';
-import { GROUND, JOBS, PLACES, seasonOf, STOCKS, TREES, TREES_A_BLOCK, WATER, yearOf, type JobId, type Stock, type Tree } from '@game/content';
+import { GROUND, JOBS, seasonOf, STOCKS, TREES, TREES_A_BLOCK, WATER, yearOf, type JobId, type Stock, type Tree } from '@game/content';
 import { ageOf, expectedPh, isRinged, spread } from '@game/ground';
 import type { Block, GameState } from '@game/state';
 import { fits, isLimeHalf } from '@game/step';
@@ -8,7 +8,7 @@ import { nameOf } from '@render/layout';
 import type { Game } from '../Game';
 import { canWork, type Work } from '../works';
 import { SWEET_TOP } from '../../story/water';
-import { count, dollars, drinkOf, JOB_WORDS, limedOut, limedOutWords, searchedNow, searchedWords, springComes, STOCK_WORDS, TREE_WORDS, whyNot, yearNameOf } from '../words';
+import { count, dollars, drinkOf, isOldOak, isSour, JOB_WORDS, limedOut, limedOutWords, searchedNow, searchedWords, springComes, STOCK_WORDS, TREE_WORDS, treeName, whyNot, yearNameOf } from '../words';
 import { hasStrip, scorchedWords, Strip, StripTile } from './Flown';
 import { Picture } from './Parts';
 import { Picks } from './Picks';
@@ -29,8 +29,6 @@ export function Ground({ game, state }: { readonly game: Game; readonly state: G
     })}{straw && <Straw game={game} state={state} />}<StripTile game={game} state={state} /><PropsJob game={game} state={state} /></div>
   );
 }
-/** Whether the ground of the place wants lime before anything is planted. */
-const isSour = ({ place }: GameState): boolean => PLACES[place].ground.ph < GROUND.full;
 function Straw({ game, state }: { readonly game: Game; readonly state: GameState }): ReactElement {
   const open = state.blocks.some((block) => canWork(state, 'straw', block));
   return <button type="button" className="tile" data-testid="job-straw" disabled={!open || state.labour < 1} onClick={() => { game.hold('straw'); }}><Picture name="tile-straw" place={state.place} /><b>{JOB_WORDS.straw.name}</b><small>{open ? `${dollars(WATER.straw.cost / WATER.straw.blocks)} a block` : 'All done'}</small></button>;
@@ -42,7 +40,7 @@ function Holding({ game, state, held }: { readonly game: Game; readonly state: G
   const out = job === 'top' ? limedOutWords(state) : '', capped = game.capped.length > 0, prune = job === 'tend' ? pruneOf(state) : null;
   return (
     <div className="holding">
-      <div className="top"><Picture name={pictureFor(job)} place={state.place} /><div><b>{JOB_WORDS[job].name}</b><small className="why" role="status">{game.refused ?? (capped ? `${out === '' ? 'Past 8.3 is too much' : out.replace(/^.*: /, '')}. All skips ${GROUND.cap}` : out === '' ? job === 'top' && state.water !== null ? SWEET_TOP : prune !== null ? `${JOB_WORDS[job].does}. ${prune.does}` : JOB_WORDS[job].does : out)}</small></div><button type="button" className="link" onClick={() => { game.hold(null); }}>Back</button></div>
+      <div className="top"><Picture name={pictureFor(job)} place={state.place} /><div><b>{JOB_WORDS[job].name}</b><small className="why" role="status">{game.refused ?? (capped ? `${out === '' ? 'Past 8.3 is too much' : out.replace(/^.*: /, '')}. All skips ${GROUND.cap}` : out === '' ? job === 'top' && !isSour(state) ? SWEET_TOP : prune !== null ? `${JOB_WORDS[job].does}. ${prune.does}` : JOB_WORDS[job].does : out)}</small></div><button type="button" className="link" onClick={() => { game.hold(null); }}>Back</button></div>
       {prune !== null && <p className="aside prune">{prune.more}</p>}
       {job === 'plant' && (
         <>
@@ -84,7 +82,7 @@ function Known({ game, state, block }: { readonly game: Game; readonly state: Ga
   const lime = tree === null ? 'lime' : 'top', dry = drinkOf(state, block), lean = tree === null && !isSour(state), more = !lean && fits(state, lime, block), next = more ? phAfter(block, lime, state.season) : null;
   return (
     <div className="known">
-      <div className="top"><div><b>Block {nameOf(id)}</b><small>{tree === null ? `Bare ground${block.doses > 0 ? `, limed ${count(block.doses, 'time')}` : ''}` : `${TREE_WORDS[tree].name}, ${stock === null ? 'here before you' : STOCK_WORDS[stock].name.toLowerCase()}, ${age === 0 ? 'just planted' : count(age, 'year')}`}</small></div><button type="button" className="link" onClick={({ detail }) => { game.tapBlock(id); if (detail === 0) document.querySelector<HTMLElement>(`[data-testid=block-${id}]`)?.focus(); }}>Back</button></div>
+      <div className="top"><div><b>Block {nameOf(id)}</b><small>{tree === null ? `Bare ground${block.doses > 0 ? `, limed ${count(block.doses, 'time')}` : ''}` : `${treeName(state, block)}, ${stock === null ? 'here before you' : STOCK_WORDS[stock].name.toLowerCase()}${isOldOak(state, block) ? '' : `, ${age === 0 ? 'just planted' : count(age, 'year')}`}`}</small></div><button type="button" className="link" onClick={({ detail }) => { game.tapBlock(id); if (detail === 0) document.querySelector<HTMLElement>(`[data-testid=block-${id}]`)?.focus(); }}>Back</button></div>
       <Scale ph={ph} about={since} next={next} />
       <dl>
         <div><dt>pH</dt><dd className={ph !== null && (ph < GROUND.full || ph > GROUND.most) ? 'red' : ''}>{known.ph === null || ph === null ? 'Not tested' : since ? <>about {ph.toFixed(1)} <small>limed since the test</small></> : `${ph.toFixed(1)}${old(known.ph.at)}`}</dd></div>

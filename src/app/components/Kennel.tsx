@@ -6,6 +6,7 @@ import type { GameState, Way } from '@game/state';
 import { canHunt, HUNT_LABOUR } from '@game/step';
 import { gastonsBlock, huntsOf } from '@game/stories';
 import { nameOf } from '@render/layout';
+import { ROPED } from '../../story/apart';
 import { FLOWN } from '../../story/flown';
 import * as SOUTH from '../../story/manjimup';
 import { HIRED } from '../../story/companions';
@@ -68,7 +69,7 @@ function Harvest({ game, state, still }: { readonly game: Game; readonly state: 
   if (weak || none) return (
     <div className="holding">
       <div className="asks"><div>{found}<p className="ask">{weak ? 'No labour left for a hunt.' : state.blocks.every(({ id, tree }) => tree === null || hunts.includes(id)) ? 'Every planted block has been searched this winter.' : 'Nothing more to dig this winter.'}</p></div><WishLink game={game} state={state} /></div>
-      <p className="aside">{laden(state) ? state.box !== null ? FLOWN.end.hint : 'Take the basket to market now, or End season sells it for you.' : 'End the season when you are ready.'}</p>
+      <p className="aside">{laden(state) ? state.box !== null ? FLOWN.end.hint : state.rope !== null && ROPED !== null ? ROPED.MARKET.ends.hint : 'Take the basket to market now, or End season sells it for you.' : 'End the season when you are ready.'}</p>
       {market('Take the basket to market', true)}
     </div>
   );

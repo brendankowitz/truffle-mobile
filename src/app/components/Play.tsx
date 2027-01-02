@@ -13,7 +13,7 @@ import { PEOPLE } from '../../story/people';
 import { OUTLOOK_WORDS } from '../../story/water';
 import { adviceFor } from '../advice';
 import type { Game, Tab } from '../Game';
-import { count, dollars, drinkOf, kilos, laden, limeLeft, SEASON_NAMES, TREE_WORDS, gaveNow, searchedNow, weighed } from '../words';
+import { count, dollars, drinkOf, kilos, laden, limeLeft, SEASON_NAMES, treeName, gaveNow, searchedNow, weighed } from '../words';
 import { Bank } from './Bank';
 import { Basket } from './Basket';
 import { Farm } from './Farm';
@@ -133,7 +133,7 @@ function Blocks({ game, state, inert }: { readonly game: Game; readonly state: G
   const open = game.openBlocks, { focused } = game, at = focused === null || inert ? null : game.spotOf(focused);
   useEffect(() => () => { game.focus(null); }, [game]);
   const done = (id: number): string => { const block = state.blocks[id]; if (block === undefined || !searchedNow(block, state)) return ''; const kg = gaveNow(block, state.season); return gastonsBlock(state) === id ? 'Gaston was here, done for this winter' : `searched this winter${kg === undefined ? '' : kg === 0 ? ', no black truffle' : `, gave ${weighed(kg)}`}, done for this winter`; };
-  const says = (block: Block): string => { const { id, tree, flies, known } = block, ph = expectedPh(block, state.season); return [nameOf(id), tree === null ? 'bare' : TREE_WORDS[tree].name.toLowerCase(), done(id), drinkOf(state, block).toLowerCase(), scorchedWords(state, block).join(' ').toLowerCase().replace(/\.$/, ''), isRinged(block) ? 'bare ring' : '', flies && done(id) === '' ? 'flies' : '', ph === null ? '' : `pH ${(known.ph?.added ?? 0) > 0 ? 'about ' : ''}${ph.toFixed(1)}`, game.held === null ? '' : limeLeft(game.held.job, block, state.season)].filter((one) => one !== '').join(', '); };
+  const says = (block: Block): string => { const { id, tree, flies, known } = block, ph = expectedPh(block, state.season); return [nameOf(id), tree === null ? 'bare' : treeName(state, block).toLowerCase(), done(id), drinkOf(state, block).toLowerCase(), scorchedWords(state, block).join(' ').toLowerCase().replace(/\.$/, ''), isRinged(block) ? 'bare ring' : '', flies && done(id) === '' ? 'flies' : '', ph === null ? '' : `pH ${(known.ph?.added ?? 0) > 0 ? 'about ' : ''}${ph.toFixed(1)}`, game.held === null ? '' : limeLeft(game.held.job, block, state.season)].filter((one) => one !== '').join(', '); };
   return (
     <>
       <div className="unseen" role="group" aria-label="Blocks" inert={inert}>{state.blocks.map((block) => { const { id } = block; return <button key={id} type="button" data-testid={`block-${id}`} aria-pressed={game.held?.blocks.includes(id) ?? game.chosen === id} aria-disabled={open !== null && !open.includes(id)} onFocus={() => { game.focus(id); }} onBlur={() => { game.focus(null); }} onClick={() => { game.tapBlock(id); }}>{says(block)}</button>; })}</div>
