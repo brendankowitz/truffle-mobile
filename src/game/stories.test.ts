@@ -63,6 +63,9 @@ describe('the smaller events', () => {
     const asked = (place: PlaceId): StoryId[] => STORY_IDS.filter((id) => [5, 6, 7, 21, 22, 23].some((season) => { const state = orchard(season, { place, sky: 'wet', tale: ['storm'], takings: 9_000, reputation: 6, firstTruffle: season > 7 ? 7 : null }); for (const block of state.blocks) block.ph = 7.5; return STORIES[id].when(state); }));
     const here = STORY_IDS.filter((id) => !BOXED.includes(id)); expect(asked('gisborne')).toEqual(here); expect(asked('canterbury')).toEqual(here.filter((id) => id !== 'slip' && id !== 'load'));
   });
+  it('leave out where the beetles are what speaks of New Zealand: its survey, and its visitors by night', () => {
+    for (const id of ['survey', 'visitors'] as const) expect((['gisborne', 'teruel'] as const).map((place) => { const { beetles } = newGame(1, undefined, place); return [6, 7].some((season) => STORIES[id].when(orchard(season, { place, beetles, takings: 9_000 }))); })).toEqual([true, false]);
+  });
   it('ask for one labour at most, and all but two can be answered for nothing', () => {
     const paid: StoryId[] = [];
     for (const id of STORY_IDS) {
