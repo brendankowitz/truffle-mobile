@@ -84,9 +84,9 @@ it('gives each event two choices, an outcome for each, and somebody who is there
   for (const who of [WORDS.WHISTLE.who, WORDS.EVENING.who, ...WORDS.REGULARS.map((one) => one.who)]) expect(Object.keys(PEOPLE)).toContain(who); expect(WORDS.WHISTLE.truth).toContain('made up');
 });
 it('promises nothing for the wrong truffle but what that market gives', () => {
-  const { choices, outcomes } = WORDS.WRONG; expect(Object.keys(outcomes)).toEqual(['honest', 'pulled', 'caught', 'away']); expect(choices).toHaveLength(3); expect(choices[0]?.does).toMatch(/^It brings nothing/);
+  const { choices, outcomes } = WORDS.WRONG; expect(Object.keys(outcomes)).toEqual(['honest', 'caught']); expect(Object.keys(choices)).toEqual(['0', '2']); expect(choices[0]?.does).toMatch(/^It brings nothing/);
   expect(linesOf(WORDS.WRONG).join(' ')).not.toMatch(/broker|chef|restaurant|quarter|full price/i); expect(outcomes['caught']).toContain('$1,500');
-  for (const { label, does } of choices) { expect(label.length).toBeLessThanOrEqual(24); expect(does.length).toBeLessThanOrEqual(100); expect(does).not.toMatch(/\.$/); }
+  for (const { label, does } of Object.values(choices)) { expect(label.length).toBeLessThanOrEqual(24); expect(does.length).toBeLessThanOrEqual(100); expect(does).not.toMatch(/\.$/); }
 });
 it('sends nobody for lime or pipes, and takes no ordinary storm for the gale', () => {
   expect(WORDS.NEW_CAUSES.young.could).toContain('needs no lime'); expect(WORDS.OLD_CAUSES.dry.could).toContain('Nobody sells pipes here'); expect(linesOf(WORDS.HERE.storm).join(' ')).not.toMatch(/gale|[“”!?]/i); expect(WORDS.MARKET.ends.hint).not.toContain('sells');

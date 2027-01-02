@@ -151,7 +151,7 @@ export const OLD_CAUSES = {
 } as const;
 /** The same for trees that were planted here, where the words for every other place are wrong. Nobody has to wait for lime on this ground. */
 export const NEW_CAUSES = {
-  young: { was: 'The trees were too young.', could: 'The only cure was planting sooner. This ground needs no lime, so they could go in on the first day, once the old ones were out.' },
+  young: { was: 'The trees were still too young to bear.', could: 'The only cure was planting sooner. This ground needs no lime, so they could go in on the first day, once the old ones were out.' },
   dry: OLD_CAUSES.dry, broken: OLD_CAUSES.broken,
 } as const;
 /** What each star is for here. */
@@ -184,12 +184,12 @@ export const EVENTS: Readonly<Record<'omelette' | 'winter', Told>> = {
   },
 };
 
-/** The wrong truffle, in place of its choices and outcomes elsewhere. It can only come from trees that were planted here. Nobody behind the rope buys it for what it is, and no broker or restaurant is there. */
-export const WRONG: Pick<EventWords, 'choices' | 'outcomes'> = {
-  choices: [{ label: 'Say what it is', does: 'It brings nothing, as nobody here buys it. Reputation up' }, { label: 'Pull those blocks out', does: 'The worst of them are cleared. Reputation up' }, { label: 'Say nothing', does: 'It goes in with the rest, at the same price, if nobody looks closely' }],
+/** The wrong truffle, in place of its choices and outcomes elsewhere. It can only come from trees that were planted here. Nobody behind the rope buys it for what it is, and no broker or restaurant is there. Only what is different stands here, the choices by their number. The rest is so here too. */
+export const WRONG: { readonly choices: Readonly<Record<number, EventWords['choices'][number]>>; readonly outcomes: EventWords['outcomes'] } = {
+  choices: { 0: { label: 'Say what it is', does: 'It brings nothing, as nobody here buys it. Reputation up' }, 2: { label: 'Say nothing', does: 'It goes in with the rest, at the same price, if nobody looks closely' } },
   outcomes: {
-    honest: 'You lay it beside the basket and say what it is. Nobody buys it, but one grey cap is lifted. Word of it gets round.', pulled: 'It takes a weekend and most of your pride. The ground is clean, and empty.',
-    caught: 'A buyer cuts one open in the street. The truffle goes in the bin, $1,500 goes back with an apology, and the word goes round.', away: 'Nobody looks closely. You do, every night, for a week.',
+    honest: 'You lay it beside the basket and say what it is. Nobody buys it, but one grey cap is lifted. Word of it gets round.',
+    caught: 'A buyer cuts one open in the street. The truffle goes in the bin, $1,500 goes back with an apology, and the word goes round.',
   },
 };
 /** Older words that are not so here. */
