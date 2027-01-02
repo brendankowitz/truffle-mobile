@@ -45,12 +45,14 @@ export const COUNTS = {
 export const TRAPS = {
   name: 'Traps',
   /** The first time in a run, above the board. */
-  first: 'A trap guards its own block and those that share an edge with it. Less is spoiled there, but not nothing. After a week it shows a count, and the count tells how near a nest is.',
+  first: 'Beetles spoil truffle near their nests. A trap guards its block and those beside it, though not fully. Flies show where the truffle is. After a week, a count tells how near a nest is.',
+  /** While a block is picked for the first hunt of a run. The flags are on the land by then, and nobody has read what they mean. */
+  flags: 'Three knots on a flag: a nest is close by, as a rule, and more is spoiled there every week. One knot: no nest is near.',
   /** Below the three counts, at the first counts of a run, and always behind the small question mark. */
   sure: '“None” is always right. “Few” and “many” are right about nine times in ten.', clears: 'A trap that stands on a nest for a week clears it. You will be told.',
   /** At the top. The first as winter opens, the second after each hunt, the third after the last hunt of a winter. That one is not there in the eighth winter, as no winter follows. */
   top: { open: 'Put out your traps', after: 'After hunt {count}', last: 'One last move' },
-  say: { open: 'They lie where they stood last winter. Move as many as you like, and then let a week go by.', /** In the first winter. */ fresh: 'Tap a block to put a trap there. When all of them are out, let a week go by.', after: 'You may move one trap. Then a week goes by, and you hunt again.', last: 'No more hunts this winter. Move one trap if you like, and one more week goes by. A nest cleared now is gone next winter.' },
+  say: { open: 'They are back where they stood last winter. Move as many as you like, and then let a week go by.', /** In the first winter. */ fresh: 'Tap a block to put a trap there. When all of them are out, let a week go by.', after: 'You may move one trap. Then a week goes by, and you hunt again.', last: 'No more hunts this winter. Move one trap if you like, and one more week goes by. A nest cleared now is gone next winter.' },
   /** On tapping a trap, and then where it goes. */
   take: 'Where should it go?', back: 'Put it back', /** On another trap, once one has been moved. */ one: 'Only one trap can be moved in a week. Put the other one back first.', /** On a block where one stands already. */ taken: 'There is a trap on this block already.', /** On the button that ends it, while one still lies beside the board. */ left: { one: 'One trap is not out yet.', more: '{count} traps are not out yet.' },
   go: { open: 'Leave them there for a week', /** In its place while no trap is out. */ none: 'Let a week go by without traps', stay: 'Leave them all, on to the next hunt', moved: 'On to the next hunt', last: 'Let the last week go by' },
@@ -105,7 +107,7 @@ export const SECOND = { who: 'okafor', said: '“It will still be for sale next 
 /** What Dr Pip says to whoever taps, while it is so. None of it goes by a count from an earlier week, as that may be out of date. */
 export const HERE = {
   flies: 'Flies show where the truffle is. A trap on that block or beside it keeps most of it sound.', between: 'Where two traps say “many”, look at the block that lies between them.', cleared: 'A trap that says “none” has shown that there is no nest within two blocks. If it guards nothing you want to dig, it can go elsewhere.',
-  spring: 'The traps are back in the shed. A nest that was left alone may have another beside it next winter.', lime: 'Nobody has to lime here. The ground is sweet enough from the first day.',
+  spring: 'The traps are back in the shed. A nest that was left alone may have another beside it next winter.',
   /** On the page of the first truffle, in place of its last line. */ first: 'The oaks have done this for years. So have the beetles. This one is yours.',
 } as const;
 
