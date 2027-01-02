@@ -1,5 +1,5 @@
 /** Where the blocks lie on the picture of the land. Kept apart from Pixi, so that it can be tested. */
-import { ACROSS, ALONG, BLOCKS, GROUND } from '@game/content';
+import { ACROSS, ALONG, BLOCKS, GROUND, type PlaceId } from '@game/content';
 import type { Block } from '@game/state';
 
 export interface Point { readonly x: number; readonly y: number }
@@ -75,8 +75,20 @@ export const POST = { wide: 14, foot: 11, under: 6.5, drop: 4 } as const;
 export const TAIL = { kangaroo: { right: 6, down: 6 }, quenda: { right: 3, down: 2.5 } } as const;
 /** How far down whoever stands on the ground is drawn at Plenty: the edge of the land is drawn lower there than elsewhere, and on a small screen they would stand beside it. */
 export const DIP = 4;
-/** The same where there is a rope. The corner of that land is drawn round, and the smaller the land is on the screen, the nearer to the corner they stand: by 9 pixels on the smallest phone, by 2 or 3 on most, and not at all on a tablet. */
+/** The same at Gisborne, Manjimup and Quercy. The smaller the land is on the screen, the nearer to its edge they stand: by 9 pixels on the smallest phone, by 2 or 3 on most, and not at all on a tablet. */
 export const dipOf = (scale: number): number => Math.max(0, Math.min(10, (0.9 - scale) * 55));
+/** How much further down the wide ones are drawn: the edge goes down to the left, and the tuft by the deer and the foot of the second duck would still be past it. And how far at most in all, or the tuft by the ducks would be on the fence of a small screen. In pixels of the screen. */
+const WIDE: Readonly<Record<string, { readonly more: number; readonly most: number }>> = { deer: { more: 4, most: 14 }, shelduck: { more: 4, most: 8 } };
+/** What is seen of the harrier on the land of Manjimup: the grass round its post is wider than the strip between the edge and the rails, so that of its two ends nothing is shown. As shares of its picture, for CSS. */
+export const TUFT = 'polygon(0 0, 100% 0, 100% 66%, 68% 72%, 64% 100%, 32% 100%, 28% 74%, 0 66%)';
+/** How far to the right and down from what a finger hits an animal on the ground is drawn, so that it stands on the land as that is drawn at each place. At North Canterbury it does so by itself. */
+export function standsAt(place: PlaceId, kind: string, scale: number): { readonly right: number; readonly down: number } {
+  if (kind === 'kangaroo' || kind === 'quenda') return TAIL[kind];
+  if (place === 'canterbury') return { right: 0, down: 0 };
+  if (place === 'plenty') return { right: 0, down: DIP };
+  const { more, most } = WIDE[kind] ?? { more: 0, most: 10 };
+  return { right: 0, down: Math.min(most, dipOf(scale) + more) };
+}
 /** How large whoever stands on the ground is drawn, as a share of what a finger hits, which stays as it is. On the smallest phone in large text the land is so small that a stone or a tuft of grass would hang over its edge. It is smaller to the left and at the top, where the edge is. */
 export const sharesOf = (scale: number): number => Math.min(1, 0.6 + 0.55 * scale);
 /** Where its feet are on the screen: on the grass behind the blocks, as far to the left as the screen shows it and as the grass has room for a post, and never so that it covers a block. Without its name (`named`) where that would lie over the header, and null where there is no land to see, or not enough of it for a finger. */
