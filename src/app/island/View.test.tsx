@@ -8,7 +8,7 @@ import { newGame } from '@game/newGame';
 import { newProfile, type Profile } from '@progress/profile';
 import { Island as Picture } from '@render/Island';
 import { App } from '../App';
-import { StageStub, store, stubMedia, type Kept } from '../drive.testkit';
+import { StageStub, store, stubMedia, stubPhone, type Kept } from '../drive.testkit';
 import { Game } from '../Game';
 import { offline } from '../offline';
 
@@ -137,6 +137,12 @@ describe('the way there and back', () => {
     // The Almanac has the page, the picture, and Mags's lines.
     wait(); fireEvent.click(screen.getByRole('button', { name: /^Almanac/ })); expect(screen.getByRole('dialog')).toHaveTextContent('Dimethyl sulphide'); expect(screen.getByRole('dialog')).toHaveTextContent('The island is made up.'); expect(screen.getByRole('dialog')).toHaveTextContent(/0 of 12, and one from the island\..*Atlantic puffin/);
     wait(); fireEvent.click(screen.getByRole('tab', { name: /notebook/ })); expect(screen.getByText('The unsolved bit: what were the birds looking at?')).toBeInTheDocument();
+  });
+  it('has the camera stand still once the phone asks for less movement', async () => {
+    const phone = stubPhone(), { game, kept, pass } = await walk({ ...on(5), settings: { ...newProfile().settings, calm: false } });
+    for (let field = 0; field < 3; field += 1) { if (screen.queryByTestId('read') !== null) tap('read'); for (let turn = 0; turn < 6 && screen.queryByTestId('next') === null; turn += 1) { digAt(bare(evening(kept))); pass(4); } tap('next'); }
+    await screen.findByTestId('aim'); tap('aim'); const camera = game.evening?.on.camera; expect(camera?.still).toBe(false); act(() => { phone(true); }); expect(camera?.still).toBe(true); expect(screen.getByTestId('still')).toHaveAttribute('aria-pressed', 'true'); pass(10); expect(camera?.at).toBe(0);
+    tap('still'); pass(2); expect(camera?.at).toBe(1); tap('shoot'); act(() => { phone(false); phone(true); }); expect(camera?.still).toBe(false);
   });
   it.each([['the first picture', undefined, true], ['one that is no better', { seed: 1, at: 0, place: null, close: true, marks: 4 }, false]] as const)('says beside the picture of the puffin that nothing is saved, and of %s nothing that does not hold', async (_, puffin, better) => {
     const { game, kept, pass } = await walk({ ...on(5), ...puffin === undefined ? {} : { photos: { puffin } } });

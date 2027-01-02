@@ -129,6 +129,8 @@ export class Evening implements Lens {
   get bird(): boolean { return this.step === 'end' && this.over !== null && this.#posed && !this.#gone; }
   aim(): void { if (!this.bird || this.over === null) return; this.#gone = true; this.camera = new Camera(PUFFIN, mixSeed(this.over.seed, 9_003), this.lent.calm() || this.lent.patient(), this.lent.calm() ? null : movingOf(PUFFIN)); this.lent.sound('pluck'); this.lent.changed(); }
   get #held(): Camera | null { return this.camera?.taken === null ? this.camera : null; }
+  /** Less movement was asked for. */
+  quiet(): void { this.#held?.quiet(); }
   holdMoment(still: boolean): void { this.#held?.hold(still); this.lent.sound('tap'); this.lent.changed(); }
   waitMoment(): void { const camera = this.#held; if (camera === null) return; camera.wait(); if (camera.late) this.#picture(camera, null, 'late'); else { this.lent.sound('tap'); this.lent.changed(); } }
   nearer(): void { const camera = this.#held; if (camera === null) return; if (camera.step()) { this.lent.sound('tap'); this.lent.changed(); } else this.#picture(camera, null, 'scared'); }

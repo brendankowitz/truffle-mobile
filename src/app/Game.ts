@@ -99,7 +99,7 @@ export class Game {
   /** The questions that were put off, each with its run and its season. */
   readonly #putOff = new Set<string>();
   /** The visit whose pictures were asked for, and the one that has them. */
-  #called: number | null = null; #came: number | null = null; #moved: number | null = null; /** Whether its strip has been asked for, and is on its way or not to be had. */ #asked = false;
+  #calmed = false; #called: number | null = null; #came: number | null = null; #moved: number | null = null; /** Whether its strip has been asked for, and is on its way or not to be had. */ #asked = false;
   /** Whether the basket is on the scales, and not yet sold. */
   selling = false;
   outing: Outing | null = null;
@@ -310,7 +310,8 @@ export class Game {
   /** The phone itself asks for less movement. */
   get phoneCalm(): boolean { return this.#lessMotion.matches; }
   get calm(): boolean { return this.profile.settings.calm || this.phoneCalm; }
-  #settle(): void { if (this.#stage !== null) this.#stage.still = this.calm; this.#changed(); }
+  /** Only when less movement comes on does an open camera stop, so that it can be let run again. */
+  #settle(): void { const { calm } = this; if (calm && !this.#calmed) { this.#camera?.quiet(); this.evening?.on.quiet(); } this.#calmed = calm; if (this.#stage !== null) this.#stage.still = calm; this.#changed(); }
 
   /** Whatever was picked up belongs to the orchard that is being left. */
   #letGo(): void { this.held = null; this.chosen = null; this.below = false; this.way = null; this.visit = null; this.beside = null; this.naming = 'mudge'; this.#names = {}; this.selling = false; this.letter = false; this.firstEver = false; this.fresh = null; this.boxGone = false; this.dayOver = false; this.strip = false; }
