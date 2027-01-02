@@ -19,7 +19,8 @@ import { CAUSES, SKY_WORDS, TALES, THIN_FROM_THE_FIRST } from '../../story/endin
 import { PLACE_WORDS } from '../../story/places';
 import { EVENT_WORDS, LABEL_WORDS } from '../../story/events';
 import { EVENTS as SOUTH } from '../../story/manjimup';
-import { NAMED, WAITING } from '../../story/stories';
+import * as ROPED from '../../story/quercy';
+import { NAMED } from '../../story/stories';
 import { nameOf } from '@render/layout';
 import { App } from '../App';
 import { reach, StageStub, store, stubMedia, type Kept, type Laid } from '../drive.testkit';
@@ -95,8 +96,8 @@ it.each(['pigs', 'wrong', 'cabbage'] as const)('tells of %s, hears the answer, a
   tap('goon');
   expect(state.event).toBeNull();
 });
-it.each(STORY_IDS.filter((id) => !WAITING.includes(id)))('tells of %s, with every answer, what came of it and what was true, and promises no word of it', async (id) => {
-  const { choices, title, outcomes, truth } = EVENT_WORDS[id], run = reach((s) => s.phase === 'work' && s.season === 20, undefined, id in SOUTH ? 'manjimup' : undefined); run.event = null; begin(run, id); run.cash = 5_000; run.labour = 4;
+it.each(STORY_IDS)('tells of %s, with every answer, what came of it and what was true, and promises no word of it', async (id) => {
+  const { choices, title, outcomes, truth } = EVENT_WORDS[id], run = reach((s) => s.phase === 'work' && s.season === 20, undefined, id in ROPED.EVENTS ? 'quercy' : id in SOUTH ? 'manjimup' : undefined); run.event = null; begin(run, id); run.cash = 5_000; run.labour = 4;
   const { state } = await at(run), { reputation } = state; expect(heading()).toBe(title); expect(screen.getAllByTestId(/^choice-/)).toHaveLength(choices.length);
   const label = LABELS[id]; tap('choice-0'); wait(); const before = state.reputation, block = state.later.find((one) => one.id === id)?.block ?? null; expect(before).toBeGreaterThanOrEqual(reputation);
   expect(document.querySelector('.came')).toHaveTextContent(`${outcomes[state.event?.outcome ?? ''] ?? 'none'}${block === null ? '' : ` ${NAMED[id] ?? 'none'} ${nameOf(block)}.`}`);

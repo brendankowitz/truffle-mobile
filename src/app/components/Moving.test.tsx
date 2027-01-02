@@ -9,8 +9,8 @@ import { momentsOf } from '@game/photo';
 import type { Settings } from '@progress/profile';
 import { DIP, POST, TAIL } from '@render/layout';
 import { App } from '../App';
-import { GRACE, STAYS } from '../camera';
-import { StageStub, store, stubMedia } from '../drive.testkit';
+import { GRACE, STAYS, type Camera } from '../camera';
+import { StageStub, store, stubMedia, stubPhone } from '../drive.testkit';
 import { Game } from '../Game';
 import { roomOf, type Moving, type Strip } from '../moving';
 import { offline } from '../offline';
@@ -60,6 +60,19 @@ describe('an animal that moves', () => {
     tap('still'); expect(frame()).toBe('away'); expect(swing()).toMatch(/translateX\(-?50%\)/);
   });
   it.each([['calm', { calm: true }], ['one moment at a time', { patient: true }]] as const)('is the still in the camera of whoever has %s on', async (_, settings) => { await met(turns, settings); tap('visitor'); tap('aim'); expect(document.querySelector('.view canvas')).toBeNull(); expect(document.querySelector('.view img.wild')).toBeInTheDocument(); tap('shoot'); expect(document.querySelector('.view canvas')).toBeNull(); });
+  it('stands still once the phone asks for less movement with the camera open, and runs again in stills for whoever lets it', async () => {
+    const phone = stubPhone(), game = await met(turns); tap('visitor'); tap('aim'); pass(0.5); expect(canvas()).not.toBeNull(); act(() => { phone(true); });
+    const still = (): string | null => screen.getByTestId('still').getAttribute('aria-pressed'), moment = (): number => (game.visit as Camera).at; expect(document.querySelector('.view canvas')).toBeNull(); expect(document.querySelector('.view')).not.toHaveClass('living'); expect(still()).toBe('true'); pass(2 * STAYS); expect(moment()).toBe(0);
+    // Another setting does not stop it a second time.
+    tap('still'); act(() => { game.set({ large: true }); }); expect(still()).toBe('false'); pass(STAYS + 0.1); expect(moment()).toBe(1); expect(document.querySelector('.view canvas')).toBeNull(); act(() => { phone(false); }); expect(still()).toBe('false');
+  });
+  it('stands still once less movement is switched on in the game', async () => { const game = await met(turns); tap('visitor'); tap('aim'); act(() => { game.set({ calm: true }); }); expect(document.querySelector('.view canvas')).toBeNull(); expect((game.visit as Camera).still).toBe(true); });
+  it('still stops for the phone after everything was forgotten by somebody who had it calm', async () => {
+    const phone = stubPhone(), game = await met(turns, { calm: true }); act(() => { game.forget(); game.begin(); });
+    const run = game.state; if (run === null) throw new Error('No orchard'); run.season = 1; run.wild.visit = { kind: 'fantail', seed: turns };
+    act(() => { game.aim(); }); const camera = game.visit as Camera; expect([game.calm, camera.still]).toEqual([false, false]); act(() => { phone(true); }); expect(camera.still).toBe(true);
+  });
+  it('leaves a picture that is taken as it is when the phone asks for less movement', async () => { const phone = stubPhone(); await met(turns); tap('visitor'); tap('aim'); pass(STAYS + 0.01); pass(GRACE + 0.01); tap('shoot'); const seen = frame(); expect(seen).toMatch(/^face>away:/); act(() => { phone(true); }); expect(frame()).toBe(seen); });
   it('is the still on the land of whoever wants it calm, and nothing is fetched for that', async () => { const keep = vi.spyOn(offline, 'keepPlace'); await met(3, { calm: true }); expect(canvas()).toBeNull(); expect(screen.getByTestId('visitor').querySelector('img.wild')).toBeInTheDocument(); expect(net.asked).toEqual([]); expect(keep.mock.calls.filter(([place]) => place.startsWith('moving-'))).toEqual([]); });
   it('is the still while its strip is not here, and does not begin to move in the middle of a visit to the camera', async () => {
     net.here = false; await met(turns); expect(screen.getByTestId('visitor').querySelector('img.wild')).toBeInTheDocument(); tap('visitor'); tap('aim'); net.here = true; pass(STAYS + 0.1); expect(document.querySelector('.view canvas')).toBeNull(); expect(document.querySelector('.view img.wild')).toBeInTheDocument(); tap('shoot'); expect(document.querySelector('.view canvas')).toBeNull();

@@ -4,8 +4,6 @@ import * as ROPED from './quercy';
 import { EVENTS as SOUTH } from './manjimup';
 import type { EventWords } from './events';
 
-export const WAITING: readonly StoryId[] = ['omelette', 'winter'];
-/** For those events. Their words are there, and come in with it. */
 export const STORY_WORDS: Readonly<Record<StoryId, EventWords>> = {
   gale: {
     title: 'The neighbour’s fence', who: 'trevor',
