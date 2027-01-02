@@ -434,3 +434,11 @@ describe('roots that a drought took where water is bought', () => {
   it('are the fault of the trees where thirst takes no roots', () => { expect(caused('gisborne', {}, [dry, thin])).toEqual(['thin', 30]); });
   it('are not named when something else is worse', () => { expect(caused('canterbury', { mating: 95 }, [dry, thin])).toEqual(['mating', 3]); });
 });
+
+it('says of oaks that were old from the start that there was never much in them, and never that the ground was slow', () => {
+  for (let seed = 1; seed <= 60; seed += 1) for (const late of [0, 2]) {
+    const state = newGame(seed, undefined, 'quercy'); Object.assign(state, { season: lastSeasonOf('quercy'), late }); for (const block of state.blocks) Object.assign(block, { given: 1, roots: 90, room: 95, unsoured: 90 });
+    expect(replayOf(state)?.cause, `seed ${seed}`).toBe('thin');
+  }
+  const state = newGame(1, undefined, 'quercy'), [block] = state.blocks; Object.assign(state, { season: lastSeasonOf('quercy') }); for (const one of state.blocks) Object.assign(one, { given: 1, roots: 90, room: 95, mating: 50 }); Object.assign(block ?? {}, { tired: 60, hurt: 0.9 }); expect(replayOf(state)).toMatchObject({ block: 0, cause: 'hurt' });
+});

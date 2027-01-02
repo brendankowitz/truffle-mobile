@@ -3,13 +3,15 @@ import '@testing-library/jest-dom/vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { STREET } from '@game/content';
+import { begin } from '@game/events';
 import { newGame } from '@game/newGame';
 import { offerOf, paysAt } from '@game/rope';
 import { isRun } from '@game/saved';
 import type { GameState } from '@game/state';
 import { apply } from '@game/step';
-import { BROKEN, EVENING, FORECAST, GOAL, KNEW, MARKET, OLD, PLACE, PROPS, PRUNE, REGULARS, SECOND, START, WHISTLE, WIND } from '../../story/quercy';
+import { BROKEN, EVENING, FORECAST, GOAL, HERE, KNEW, MARKET, NEW_CAUSES, OLD, OLD_CAUSES, PLACE, PROPS, PRUNE, REGULARS, SECOND, START, WHISTLE, WIND, WRONG } from '../../story/quercy';
 import { BASKET } from '../../story/basket';
+import { CAUSES } from '../../story/endings';
 import { autumn, blows, winter } from '../../../tests/e2e/roped';
 import { App } from '../App';
 import { StageStub, store, stubMedia, type Kept } from '../drive.testkit';
@@ -113,4 +115,28 @@ it('counts all that is not fit for the rope, the wrong truffle too', async () =>
 it('has neither a golden autumn nor the sun over the season of a gale, and has them where none came', async () => {
   const sky = (): string => document.querySelector<HTMLImageElement>('.sky')?.src ?? '', gale = blows(); gale.sky = 'fair'; apply(gale, { type: 'end' }); gale.sky = 'fair'; await at(gale); tap('goon'); expect(screen.getByRole('heading', { level: 2 }).textContent).toBe(EVENING.season); expect(sky()).toContain('sky-autumn-back'); cleanup();
   const calm = structuredClone(gale); if (calm.danger !== null) calm.danger.struck = null; calm.tale = []; for (const block of calm.blocks) block.barren = 0; await at(calm); expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('A golden autumn'); expect(sky()).toContain('sky-autumn'); expect(sky()).not.toContain('back');
+});
+
+/** The last page of a run, open at what the ground knew. */
+async function knew(change: (run: GameState) => void): Promise<string> {
+  const run = winter({ mornings: 0 }); Object.assign(run, { phase: 'over', ending: 'short', cards: [], season: 27, sold: true, years: Array.from({ length: 7 }, (_, year) => ({ year, kg: 1, income: 0, costs: 0, borrowed: 0, repaid: 0, cash: 0 })) }); for (const block of run.blocks) block.given = 1; change(run);
+  const { game, state } = await at(winter({ mornings: 0, days: 2 })); act(() => { Object.assign(state, run); game.weigh(false); }); wait(); tap('ground'); const said = page().textContent; cleanup(); return said;
+}
+it('has words of its own at the end for the old oaks, and others for a tree that was planted there', async () => {
+  const planted = { tree: 'oak', stock: 'bargain', planted: 2, room: 30, tired: 0 } as const;
+  const old = await knew((run) => { for (const block of run.blocks) block.tired = 60; }); expect(old).toContain(OLD_CAUSES.thin.was); expect(old).toContain(OLD_CAUSES.thin.could);
+  const thin = await knew((run) => { Object.assign(run.blocks[0] ?? {}, { ...planted, roots: 5, unsoured: 5 }); }); expect(thin).toContain('Block A1'); expect(thin).not.toContain(OLD_CAUSES.thin.was); expect(thin).toContain(CAUSES.thin.was);
+  const young = await knew((run) => { Object.assign(run.blocks[0] ?? {}, { ...planted, planted: 24 }); }); expect(young).toContain(NEW_CAUSES.young.was); expect(young).toContain(NEW_CAUSES.young.could);
+});
+it('promises nothing for the wrong truffle, which nobody there buys', async () => {
+  const run = winter({ mornings: 1, days: 2 }); run.seen = []; begin(run, 'wrong'); Object.assign(run.crop ?? {}, { rival: 1 }); await at(run);
+  for (const choice of [0, 2]) { expect(screen.getByTestId(`choice-${choice}`)).toHaveTextContent(WRONG.choices[choice]?.label ?? '-'); expect(screen.getByTestId(`choice-${choice}`)).toHaveTextContent(WRONG.choices[choice]?.does ?? '-'); }
+  expect(screen.getByTestId('choice-1')).toHaveTextContent('Pull those blocks out'); expect(page()).not.toHaveTextContent(/A quarter of the price|Full price/); tap('choice-0'); expect(page()).toHaveTextContent(WRONG.outcomes.honest ?? '-');
+});
+it('says of a storm that it was not the gale, and of the evening of both that the wind did this as well', async () => {
+  const said = async (tale: GameState['tale']): Promise<HTMLElement> => { const run = blows(); apply(run, { type: 'end' }); run.tale = [...tale]; if (run.danger !== null && !tale.includes('gale')) { run.danger.struck = null; for (const block of run.blocks) block.barren = 0; } await at(run); if (tale.includes('gale')) tap('goon'); return page(); };
+  expect(await said(['storm'])).toHaveTextContent(`${HERE.storm.alone} $`); cleanup(); const both = await said(['storm', 'gale']); expect(both).toHaveTextContent(`${HERE.storm.besides} $`); expect(both).not.toHaveTextContent(HERE.storm.alone); expect(both).not.toHaveTextContent('A gale. Branches down');
+});
+it('has a last line of its own on the page of the first truffle', async () => {
+  const { game } = await at(winter({ mornings: 1, days: 2 })); act(() => { game.firstEver = true; game.weigh(false); }); expect(page()).toHaveTextContent(HERE.first); expect(page()).not.toHaveTextContent('All those years');
 });
