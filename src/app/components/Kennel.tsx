@@ -15,6 +15,7 @@ import { Animal } from './Animal';
 import { Chooser } from './Chooser';
 import { Fitted, Meter, Pencil, Picture } from './Parts';
 import { useSlipsWhen } from './useSlips';
+import { WishLink } from './Wishes';
 
 /** `still` is for less movement, and for as long as something lies over it. */
 export function Kennel({ game, state, still }: { readonly game: Game; readonly state: GameState; readonly still: boolean }): ReactElement {
@@ -50,7 +51,7 @@ function Harvest({ game, state, still }: { readonly game: Game; readonly state: 
   const choice = (id: Way, icon: ReactElement, name: string, line: string, off: boolean): ReactElement => <button type="button" className="tile wide" data-testid={`way-${id}`} disabled={off} onClick={() => { game.look(id); }}>{icon}<span><b>{name}</b><small>{line}</small></span></button>;
   const block = chosen === null ? undefined : state.blocks[chosen], open = block !== undefined && canHunt(state, block), done = chosen !== null && state.hunted.includes(chosen);
   const picked = (by: StoryId): number | null => state.later.find(({ id }) => id === by)?.block ?? null, hums = picked('roots'), eaten = chosen !== null && gastonsBlock(state) === chosen;
-  const market = (words: string, whole: boolean): ReactElement | false => laden(state) && <button type="button" className={`go ${whole ? 'whole' : 'dim'}`} data-testid="market" onClick={() => { game.weigh(true); }}>{state.box === null ? words : FLOWN.end.name}{!whole && state.box === null && <small>{inBasket(onScales(crop))}</small>}</button>;
+  const market = (words: string, whole: boolean): ReactElement | false => laden(state) && <button type="button" className={`go ${whole ? 'whole' : 'dim'}`} data-testid="market" onClick={() => { game.weigh(true); }}>{state.box === null ? words : FLOWN.end.name}{state.box === null ? onScales(crop) > 0 && <small>{inBasket(onScales(crop))}</small> : whole && state.box.kg > 0 && <small>{onBox(state.box.kg)} kg</small>}</button>;
   if (way !== null) return (
     <div className="holding">
       <div className="top">{way === 'rake' ? <Picture name="icon-basket" /> : way === 'mudge' && dog === null ? <Picture name="icon-dog" /> : <span className="animal"><Animal who={way === 'mudge' && dog !== null ? dog.name : 'biscotti'} still={still} picked /></span>}<div><b>{chosen === null ? 'Pick a block' : open ? `Block ${nameOf(chosen)}` : eaten ? 'Gaston was here first' : done ? 'Searched this winter already' : 'Nothing is planted there'}</b><small>{done ? 'Done for this winter.' : `${way === 'rake' ? 'You rake' : `${way === 'hire' || dog === null ? HIRED : dog.called} goes`}. ${state.labour} labour left`}</small></div><button type="button" className="link" onClick={() => { game.look(null); }}>{again ? 'Change or stop' : 'Back'}</button></div>
@@ -63,16 +64,14 @@ function Harvest({ game, state, still }: { readonly game: Game; readonly state: 
   );
   if (weak || none) return (
     <div className="holding">
-      {found}
-      <p className="ask">{weak ? 'No labour left for a hunt.' : state.blocks.every(({ id, tree }) => tree === null || hunts.includes(id)) ? 'Every planted block has been searched this winter.' : 'Nothing more to dig this winter.'}</p>
+      <div className="asks"><div>{found}<p className="ask">{weak ? 'No labour left for a hunt.' : state.blocks.every(({ id, tree }) => tree === null || hunts.includes(id)) ? 'Every planted block has been searched this winter.' : 'Nothing more to dig this winter.'}</p></div><WishLink game={game} state={state} /></div>
       <p className="aside">{laden(state) ? state.box !== null ? FLOWN.end.hint : 'Take the basket to market now, or End season sells it for you.' : 'End the season when you are ready.'}</p>
       {market('Take the basket to market', true)}
     </div>
   );
   return (
     <>
-      {found}
-      <p className="ask">Who goes looking? {HUNT_LABOUR} labour a block.</p>
+      <div className="asks"><div>{found}<p className="ask">Who goes looking? {HUNT_LABOUR} labour a block.</p></div><WishLink game={game} state={state} /></div>
       <div className="tiles two">
         {choice('mudge', dog === null ? <Picture name="icon-dog" /> : <span className="animal"><Animal who={dog.name} still={still} /></span>, dog === null ? 'Your own' : dog.called, dog === null ? 'Nobody in the Kennel yet' : `${STAGES[stageOf(dog)]}. ${finds >= 0.9 ? 'Finds nearly all' : finds >= findRate(state, 'hire') ? 'Finds most' : 'Misses some'}`, dog === null)}
         {choice('hire', <span className="animal"><Animal who="biscotti" still={still} aside={dog !== null} /></span>, 'Hire Biscotti', `${dollars(COSTS.hire)} a block`, state.cash < COSTS.hire)}
