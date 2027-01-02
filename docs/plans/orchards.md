@@ -915,7 +915,7 @@ The look of the place is in [looks.md](looks.md#6-quercy-france). Sizes are pixe
 
 **Already in the game:** trees that stand there, the board of four by five, neighbours, flies, the hunt, tending, and a disaster that is foretold.
 
-**Decided in January 2027:** the owner is content with the traps as they are planned, the trap and its count and nothing else of it. The words are in `src/story/teruel.ts`, and no rule is built yet.
+**Agreed with the owner on 2 January 2027:** the traps as they are planned. What is shown is the trap and whether it caught none, a few or many, and never a dying insect. The words are in `src/story/teruel.ts`.
 
 | | Proposed |
 |---|---|
@@ -1260,7 +1260,7 @@ const BEETLE_YEAR = {
 ```
 
 - **As winter opens:** each nest that is left puts one on a free block beside it, while there are fewer than `most`. Then, if there are still fewer, `fresh` new ones come on any free blocks. A beetle year adds its three after that. There are never more than ten. Last winter's nests stay where they are.
-- **A week:** on each block add up what the nests do there, times `guard` if a trap stands there or beside it, 0.9 at most. That share of what is still sound is spoiled. The counts are taken by the same sums without `guard`. Then every nest with a trap on it is gone.
+- **A week:** on each block add up what the nests do there, 0.9 at most, and then times `guard` if a trap stands there or beside it. That share of what is still sound is spoiled. The counts are taken by the same sums without `guard`. The figures in this chapter were played with `guard` first and the 0.9 after it. Played again in this order, over the same five sets, five of the players win up to 0.7 points more: careful 91.2, learner 62.6. Then every nest with a trap on it is gone.
 - **The order:** traps, a week, counts, a hunt, a move, a week, counts, a hunt, and so on. After the last hunt, one more move and one more week, but not in the eighth winter. That is how it was played: five hunts in most winters, between three and seven.
 - **A block's truffle is weighed whole first,** and then the spoiled share is taken off. Spoiled truffle cannot be sold.
 - **A move changes no dice.** They are made from the seed and the year (`mixSeed(mixSeed(seed, 12_001 + year), n)`, the first number thrown away), with *n* = 1 for the forecast, 2 for the nests, 3 for whether it comes true, and 10 + the week for the counts.
