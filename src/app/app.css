@@ -29,6 +29,8 @@ body { position: fixed; inset: 0; }
 .tw h1, .tw h2, .tw h3 { font-family: Vollkorn, Georgia, serif; font-weight: 900; margin: 0; line-height: 1.05; }
 .tw h2 { font-size: calc(29px * var(--k)); outline: none; }
 .tw h3 { font-size: calc(20px * var(--k)); }
+/* A heading that a sheet focuses of itself, so that a screen reader starts there. Nobody pressed a key, and a ring round it would look like a mistake. */
+.tw :is(h1, h2, h3)[tabindex='-1']:focus-visible { outline: none; }
 .tw p { margin: 0; }
 .tw small { font-size: calc(13.5px * var(--k)); font-weight: 500; line-height: 1.2; }
 .tw dl, .tw dd, .tw ul, .tw ol { margin: 0; padding: 0; list-style: none; }

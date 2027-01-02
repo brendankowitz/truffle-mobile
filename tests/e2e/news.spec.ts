@@ -28,6 +28,14 @@ test('the three newest are in sight at once, and the button with them', async ({
   await expect(page.getByTestId('news-close')).toBeInViewport({ ratio: 1 });
 });
 
+test('the sheet that opens by itself has the focus on its heading, and draws no ring round it', async ({ page }) => {
+  await lay(page, null, { orchards: 1, news: [] });
+  await page.goto('./');
+  const heading = page.getByRole('heading', { name: NEWS_WORDS.title });
+  await expect(heading).toBeFocused();
+  expect(await heading.evaluate((one) => getComputedStyle(one).outlineStyle)).toBe('none');
+});
+
 test('somebody new is told nothing, and can read it all from the settings', async ({ page }) => {
   await page.goto('./');
   await expect(page.getByTestId('start')).toBeEnabled();
