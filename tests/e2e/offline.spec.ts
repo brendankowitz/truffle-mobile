@@ -9,8 +9,9 @@ import { newGame } from '@game/newGame';
 import { momentsOf } from '@game/photo';
 import type { GameState } from '@game/state';
 import { newProfile, openRun, withRun, type Profile } from '@progress/profile';
+import { NEWS_WORDS } from '../../src/story/news';
 import { awake, tap, toIsland } from './playing';
-import { kept as saved } from './saves';
+import { KEY, kept as saved, READ } from './saves';
 import { PAINTED, painted, reach } from './southern';
 import { TONE } from './tone';
 
@@ -152,6 +153,34 @@ test('a new version waits until the player taps, and keeps the save', async ({ p
   await expect.poll(async () => (await releases(page)).length).toBe(1);
 });
 
+test('what is new is told once the release that brings it is taken up, and only once, also without a net', async ({ page, site, context }) => {
+  const sheet = page.getByRole('dialog', { name: NEWS_WORDS.title });
+  await page.goto(site.url);
+  await title(page);
+  await kept(page);
+  site.release = 'second';
+  await page.reload();
+  await title(page);
+  await expect(page.getByTestId('fresh')).toBeVisible({ timeout: 60_000 });
+  // A save from before there were notes. The page that is open keeps its own hands off it, as it is later than what that page holds.
+  await page.evaluate(([key, text]) => { localStorage.setItem(key, text); }, [KEY, JSON.stringify({ ...newProfile(), news: [] })] as const);
+  await expect(sheet).toHaveCount(0);
+
+  await takeOver(page, 'second');
+  await expect(sheet).toBeVisible({ timeout: 60_000 });
+  await tap(page, 'news-close');
+  await expect(sheet).toHaveCount(0);
+  await expect.poll(async () => (await saved(page)).news.length).toBe(READ.length);
+
+  await page.close();
+  site.down = true;
+  const again = await context.newPage();
+  await again.goto(site.url);
+  await title(again);
+  expect(await release(again)).toBe('second');
+  await expect(again.getByRole('dialog', { name: NEWS_WORDS.title })).toHaveCount(0);
+});
+
 test('a new version takes over by itself once the game has been closed', async ({ page, site, context }) => {
   await page.goto(site.url);
   await title(page);
@@ -235,7 +264,8 @@ test('the save is only blamed once the newest release has broken too, and not fo
   // Half a second has to go by between the two, or the second counts as a slip.
   await page.waitForTimeout(700);
   await Promise.all([page.waitForEvent('load'), page.getByText('Really lose everything?').tap()]);
-  expect(await saved(page)).toEqual(newProfile());
+  // Nothing is new to whoever has just cleared the save.
+  expect(await saved(page)).toEqual({ ...newProfile(), news: READ });
 });
 
 test('going back to an earlier release finds all its files, also after two windows', async ({ page, site, context }) => {
@@ -325,14 +355,14 @@ test('music and voices are fetched after the first touch, and play without a net
   await expect(page.getByTestId('letter')).toBeVisible();
 });
 
-const inBay = async (page: Page): Promise<void> => { await page.addInitScript(() => { const key = 'trufflewick.profile.1', now = JSON.parse(localStorage.getItem(key) ?? '{"version":5}') as Record<string, unknown>; localStorage.setItem(key, JSON.stringify({ ...now, place: 'plenty', feats: { gisborne: { bestKg: 21, wins: 1 } } })); }); };
+const inBay = async (page: Page): Promise<void> => { await page.addInitScript((news) => { const key = 'trufflewick.profile.1', now = JSON.parse(localStorage.getItem(key) ?? '{"version":5}') as Record<string, unknown>; localStorage.setItem(key, JSON.stringify({ ...now, place: 'plenty', feats: { gisborne: { bestKg: 21, wins: 1 } }, news })); }, READ); };
 const pictures = (page: Page): Promise<number> => page.evaluate(async () => { for (const name of await caches.keys()) if (name.startsWith('trufflewick-places ')) return (await (await caches.open(name)).keys()).length; return 0; });
 /** How many pictures the release lists apart under this name. */
 const listed = (name: string): number => new RegExp(`"${name}":\\{[^}]*\\}`).exec(readFileSync('dist/sw.js', 'utf8'))?.[0].match(/sha256-/g)?.length ?? 0;
 /** A visit in which it faces whoever holds the camera, and then turns away. */
 const TURNS = Array.from({ length: 500 }, (_, seed) => seed).find((seed) => { const [first, second] = momentsOf(seed); return first?.facing === true && !first.wary && second?.facing === false; }) ?? 0;
 /** An orchard with this animal by it, unless the page has a save already. It is seen in its stills, unless it is to move. */
-const visited = async (page: Page, kind: Kind, calm = true): Promise<void> => { const run = newGame(5); run.season = 1; run.wild.visit = { kind, seed: calm ? 21 : TURNS }; await page.addInitScript((text) => { localStorage.setItem('trufflewick.profile.1', text); }, JSON.stringify(withRun({ ...newProfile(), settings: { ...newProfile().settings, calm } }, run))); };
+const visited = async (page: Page, kind: Kind, calm = true): Promise<void> => { const run = newGame(5); run.season = 1; run.wild.visit = { kind, seed: calm ? 21 : TURNS }; await page.addInitScript((text) => { localStorage.setItem('trufflewick.profile.1', text); }, JSON.stringify({ ...withRun({ ...newProfile(), settings: { ...newProfile().settings, calm } }, run), news: READ })); };
 test('all the wild animals but those of Manjimup are fetched with the first that comes, and another kind then comes without a net', async ({ page, site, context }) => {
   await page.goto(site.url); await title(page); await kept(page); expect(await pictures(page)).toBe(0); expect(site.asked.filter((name) => /wild-(?!post)/.test(name))).toEqual([]);
   await visited(page, 'weka'); await page.reload(); await title(page); await tap(page, 'continue'); await expect(page.getByTestId('visitor').locator('img')).toBeVisible();
@@ -352,7 +382,7 @@ test('an animal that moves is fetched when one comes by, and then moves without 
   await tap(again, 'shoot'); await expect(again.getByRole('dialog', { name: 'The picture' })).toBeVisible(); const seen = await frame.getAttribute('data-frame'); await again.waitForTimeout(1_000); expect(await frame.getAttribute('data-frame')).toBe(seen);
 });
 test('the animals of Manjimup come with its pictures, and one can be photographed there without a net', async ({ page, site, context }) => {
-  const south = async (one: Page): Promise<void> => { const run = reach(({ phase, season }) => phase === 'work' && season > 0); run.wild.visit = { kind: 'parrot', seed: 21 }; await one.addInitScript((text) => { localStorage.setItem('trufflewick.profile.1', text); }, JSON.stringify({ ...withRun({ ...newProfile(), place: 'manjimup', settings: { ...newProfile().settings, calm: true } }, run), feats: { gisborne: { bestKg: 21, wins: 1 }, plenty: { bestKg: 21, wins: 1 }, canterbury: { bestKg: 31, wins: 1 } } })); };
+  const south = async (one: Page): Promise<void> => { const run = reach(({ phase, season }) => phase === 'work' && season > 0); run.wild.visit = { kind: 'parrot', seed: 21 }; await one.addInitScript((text) => { localStorage.setItem('trufflewick.profile.1', text); }, JSON.stringify({ ...withRun({ ...newProfile(), place: 'manjimup', settings: { ...newProfile().settings, calm: true } }, run), news: READ, feats: { gisborne: { bestKg: 21, wins: 1 }, plenty: { bestKg: 21, wins: 1 }, canterbury: { bestKg: 31, wins: 1 } } })); };
   await page.goto(site.url); await title(page); await kept(page); expect(site.asked.filter((name) => /wild-(?!post)/.test(name))).toEqual([]);
   await south(page); await page.reload(); await title(page); await expect.poll(() => pictures(page), { timeout: 60_000 }).toBe(listed('plenty') + listed('canterbury') + listed('manjimup') + listed('cabbage'));
   await page.close(); site.down = true;
@@ -362,7 +392,7 @@ test('the animals of Manjimup come with its pictures, and one can be photographe
   const seen = again.locator('.view img'); await expect(seen).toHaveAttribute('src', /wild-parrot/); expect(await seen.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth)).toBeGreaterThan(200);
 });
 test('the box, the strip and Sterling Vance come with the pictures of Manjimup, and are seen there without a net', async ({ page, site, context }) => {
-  const won = { bestKg: 31, wins: 1 }, at = async (one: Page, wanted: (state: GameState) => boolean): Promise<void> => { await one.addInitScript((text) => { localStorage.setItem('trufflewick.profile.1', text); }, JSON.stringify({ ...withRun({ ...newProfile(), place: 'manjimup' }, reach(wanted)), feats: { gisborne: won, plenty: won, canterbury: won } })); };
+  const won = { bestKg: 31, wins: 1 }, at = async (one: Page, wanted: (state: GameState) => boolean): Promise<void> => { await one.addInitScript((text) => { localStorage.setItem('trufflewick.profile.1', text); }, JSON.stringify({ ...withRun({ ...newProfile(), place: 'manjimup' }, reach(wanted)), news: READ, feats: { gisborne: won, plenty: won, canterbury: won } })); };
   const theirs = (): readonly string[] => site.asked.filter((name) => /face-sterling|icon-(?:send|fill|mow|forest)/.test(name));
   await page.goto(site.url); await title(page); await kept(page); expect(theirs()).toEqual([]);
   await at(page, ({ phase }) => phase === 'work'); await page.reload(); await title(page); await expect.poll(() => pictures(page), { timeout: 60_000 }).toBe(listed('plenty') + listed('canterbury') + listed('manjimup') + listed('cabbage')); expect(theirs()).toHaveLength(10);
@@ -380,7 +410,7 @@ test('the second orchard is fetched only by whoever may go there, and is then pl
   await expect(again.locator('main')).toHaveAttribute('data-phase', 'work');
 });
 test('the island is fetched only by whoever may go there, and an evening there is then played without a net', async ({ page, site, context }) => {
-  const may = async (one: Page): Promise<void> => { await one.addInitScript(() => { const won = { bestKg: 31, wins: 1 }; if (localStorage.getItem('may') !== null) return; localStorage.setItem('may', 'yes'); localStorage.setItem('trufflewick.profile.1', JSON.stringify({ version: 10, feats: { gisborne: won, plenty: won, canterbury: won } })); }); };
+  const may = async (one: Page): Promise<void> => { await one.addInitScript((news) => { const won = { bestKg: 31, wins: 1 }; if (localStorage.getItem('may') !== null) return; localStorage.setItem('may', 'yes'); localStorage.setItem('trufflewick.profile.1', JSON.stringify({ version: 10, feats: { gisborne: won, plenty: won, canterbury: won }, news })); }, READ); };
   const cached = (one: Page): Promise<readonly string[]> => one.evaluate(async () => { for (const name of await caches.keys()) if (name.startsWith('trufflewick-places ')) return (await (await caches.open(name)).keys()).map(({ url }) => url); return []; });
   /** Which songs lie ready, once the first touch has sent the worker for them. */
   const songs = (one: Page): Promise<readonly string[]> => one.evaluate(async () => { for (const name of await caches.keys()) if (name.startsWith('trufflewick-sound ')) return (await (await caches.open(name)).keys()).flatMap(({ url }) => /music-(\w+)/.exec(url)?.[1] ?? []).sort(); return []; });

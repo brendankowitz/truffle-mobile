@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BLOCKS } from '@game/content';
-import { BACK_TO_FRONT, besideAt, BESIDE, blockAt, BOARD, FENCE, fitOf, goesUnder, HALF, LAIR, lairOf, leanOf, FINGER, GRASS, PERCH, perchOf, POST, placeOf, SLAB, standFree, TAIL, type Room } from './layout';
+import { BACK_TO_FRONT, besideAt, BESIDE, blockAt, BOARD, dipOf, FENCE, fitOf, goesUnder, HALF, LAIR, lairOf, leanOf, FINGER, GRASS, PERCH, perchOf, POST, placeOf, SLAB, standFree, TAIL, type Room } from './layout';
 
 describe('blocks on the picture', () => {
   it('a tap anywhere well inside a block finds that block', () => {
@@ -71,6 +71,10 @@ describe.each(['kangaroo', 'quenda'] as const)('the %s', (kind) => {
     for (const [x, y, over] of LONG[kind].back) { const it = on(x, y), edge = leftY + (backY - leftY) * (it.x - leftX) / (backX - leftX); expect((it.y - edge) * scale, `back at ${x}`).toBeGreaterThan(-over); }
     for (const [x, y] of LONG[kind].feet) { const it = on(x, y); expect(blockAt(it)).toBeNull(); expect(it.x / HALF.w + it.y / HALF.h, `foot at ${x}`).toBeLessThan(2 * FENCE.back.a); }
   });
+});
+it('where there is a rope, an animal is drawn lower the smaller the land is, and never so low that it would stand on the fence', () => {
+  const at = (w: number, h: number): number => perchOf({ w, h, top: 94, bottom: 294, near: true })?.scale ?? NaN;
+  expect(dipOf(at(320, 568))).toBeCloseTo(9, 0); expect(dipOf(at(390, 844))).toBeGreaterThan(0); expect(dipOf(at(390, 844))).toBeLessThan(4); expect(dipOf(at(768, 1024))).toBe(0); expect(dipOf(0.1)).toBe(10);
 });
 // As measured in the game: the header, and the jobs with the advice.
 it.each([[320, 568, 90, 294, 'name'], [320, 568, 94, 303, 'name'], [320, 568, 94, 386, 'none'], [360, 560, 90, 308, 'name'], [360, 560, 94, 335, 'animal'], [667, 375, 90, 291, 'none'], [844, 390, 94, 307, 'none']])('an animal at %i by %i, %i and %i covered, is shown as far as there is room under the header: %s', (w, h, top, bottom, shows) => {

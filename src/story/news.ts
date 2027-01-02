@@ -10,7 +10,7 @@ export interface Note {
   readonly title: string;
   /** One or two sentences: what can be done now. */
   readonly text: string;
-  /** The name of a picture in `design/art` that comes with the game itself, and not with a place or the wild animals. */
+  /** The name of a picture in `design/art` that comes with the game itself, and not with a place or the wild animals: the words never wait for it. The note on the animals has one of theirs all the same, and stands whole where it does not come. */
   readonly picture?: string;
   /** Where it is about one orchard. It is shown only once that orchard is open. */
   readonly place?: PlaceId;
@@ -28,6 +28,6 @@ export const NEWS: readonly Note[] = [
   { id: 'daily', date: '2026-12-30', title: 'A hunt for every day', text: 'Three small fields a day, the same for everybody. You find them on the title once you have dug up your first truffle.', picture: 'icon-tour' },
   { id: 'canterbury', date: '2026-12-30', title: 'North Canterbury is open', text: 'The soil is right from the first day, but the water has to be bought. Win in the Bay of Plenty once to go there.', place: 'canterbury' },
   { id: 'farm', date: '2026-12-29', title: 'A small farm of your own', text: 'There is a stand beside the orchard now, with room for two more: hives, sheep or shelter trees. Which one will you leave out?', picture: 'farm-stand-goods' },
-  { id: 'animals', date: '2026-12-29', title: 'Somebody is at the fence', text: 'Wild animals come by. Tap one to take its picture for the Almanac.' },
+  { id: 'animals', date: '2026-12-29', title: 'Somebody is at the fence', text: 'Wild animals come by. Tap one to take its picture for the Almanac.', picture: 'wild-kereru-face' },
   { id: 'plenty', date: '2026-12-29', title: 'The Bay of Plenty is open', text: 'Twenty blocks of old trees that nobody looked after. Win at Gisborne once to go there.', place: 'plenty' },
 ];

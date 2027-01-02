@@ -7,7 +7,7 @@ import type { GameState } from '@game/state';
 import { apply, billOf, canHunt, fits, HUNT_LABOUR, type Command } from '@game/step';
 import { newProfile, withRun, type Profile } from '@progress/profile';
 import { answer, awake, comes, job, leaveChoice, morning, press, setOut, sure, tab, tap } from './playing';
-import { after, KEY } from './saves';
+import { after, KEY, READ } from './saves';
 
 
 /** The first orchard that comes to that, where nobody does more than go on and dig. */
@@ -35,7 +35,7 @@ export function reach(wanted: (state: GameState) => boolean): GameState {
   throw new Error('No orchard comes to that any more');
 }
 export async function open(page: Page, run: GameState, large: boolean, more: Partial<Profile> = {}): Promise<void> {
-  const fresh = newProfile(), text = JSON.stringify({ ...withRun({ ...fresh, place: 'manjimup' }, run), ...more, orchards: 1, settings: { ...fresh.settings, large, sound: false, calm: true } } satisfies Profile);
+  const fresh = newProfile(), text = JSON.stringify({ ...withRun({ ...fresh, place: 'manjimup' }, run), news: READ, ...more, orchards: 1, settings: { ...fresh.settings, large, sound: false, calm: true } } satisfies Profile);
   await page.addInitScript(([key, save]) => { if (localStorage.getItem(key) === null) localStorage.setItem(key, save); }, [KEY, text] as const);
   await page.goto('./'); await tap(page, 'continue'); await awake(page);
 }
