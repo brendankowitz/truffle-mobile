@@ -915,12 +915,12 @@ The look of the place is in [looks.md](looks.md#6-quercy-france). Sizes are pixe
 
 **Already in the game:** trees that stand there, the board of four by five, neighbours, flies, the hunt, tending, and a disaster that is foretold.
 
-**Not decided yet:** whether the owner is content with traps at all. Until then no words are written. If not, the same rules work with something that only attracts and counts, and "guards" becomes "keeps away".
+**Decided in January 2027:** the owner is content with the traps as they are planned, the trap and its count and nothing else of it. The words are in `src/story/teruel.ts`, and no rule is built yet.
 
 | | Proposed |
 |---|---|
 | Label | Inspired |
-| Opens | After a win in Provence, or in the last place before it that is built |
+| Opens | After a win at Quercy, as Provence is not built |
 | Years | Year 0 and seven more, so eight winters |
 | Goal | Four clean winters, and the loan cleared. A winter is clean with 18 kg of sound truffle or more, and less than 15% spoiled |
 | Start | The grove costs $105,000, and all of it is owed. $15,000 is in hand, and any savings from another orchard on top. Twenty blocks of holm oak, 14 to 18 years old, all of them bearing |
@@ -939,7 +939,7 @@ The look of the place is in [looks.md](looks.md#6-quercy-france). Sizes are pixe
 2. **As winter opens you put out four traps.** Each guards its own block and those that share an edge with it. Six would be enough for all twenty blocks. Four are not.
 3. **A week goes by, and each trap shows its count:** none, few or many.
 4. **You hunt one block,** as everywhere. What the beetles left is sound, and the game says how much they spoiled.
-5. **Then you may move one trap,** to any block. Another week goes by. And so on, about five mornings a winter. After the last one there is one more move and one more week, for the sake of next year.
+5. **Then you may move one trap,** to any block. Another week goes by. And so on, about five mornings a winter. After the last one there is one more move and one more week, for the sake of next year. In the eighth winter there is not, as no year follows. It was played with that week, and has to be played again without it.
 6. **A trap that stands on the nest for a week clears it.** The game says so.
 7. **A nest that is left alone** has a second one beside it next winter. A few new ones come somewhere every year, whatever was done.
 
@@ -973,14 +973,14 @@ Both are a board of twenty patches with something hidden, so the difference has 
 The traps have a sheet of their own, with the board as five rows of four buttons, as the Farm tab has it already.
 
 > **After the second morning**
-> Second row, second block: **many.** A nest lies there or right beside it, as a rule.
+> Block B2: **many.** A nest here or right beside it, as a rule.
 > *Twenty blocks. Traps with one, two or three marks and the word "none", "few" or "many". "Flies" where there are flies.*
 > *Leave them, on to the next morning*
 
 - **Two taps move a trap:** the trap, then where it goes. No drag, no third tap to confirm. Until the next morning a trap can be put back.
 - **Measured with a rough drawing** at 360 × 640: each block is 80 by 48 points, and everything ends at 493, so nothing scrolls. It was looked at in Chromium only.
 - **Without a thumb:** the board is one stop for the Tab key. The arrow keys go from block to block, Enter takes the trap and Enter puts it down. Escape lets go of it.
-- **Told in words:** each block has its name, "Second row, second block, trap, many, flies". A mark is never the only sign, and never a colour alone.
+- **Told in words:** each block has its name, "Block B2, trap, many, flies". A mark is never the only sign, and never a colour alone.
 - **At the start of a winter** the four traps lie ready on last winter's blocks, or in the first winter beside the board. So whoever wants to can go on at once.
 - **What was counted stays on the sheet** for the winter, faint, on the blocks where a trap stood. Nobody has to remember it.
 
@@ -1117,7 +1117,7 @@ The careful player should win 85 to 92 of 100, the learner 60 to 75, and the car
 
   So the card has a right answer, and it is not always the same one. It has to say: "Three traps this winter, and not four."
 - **Beetle Bea** is in her element, on the side of the beetles and of the grower both. "They are not wicked. They have taste. Put it there, dear, and look again on Friday."
-- **Ferris** sells torches at the night market and points at a block with one. He is certain. The replay shows how often he was right.
+- **Ferris** does not point at blocks, as once was planned. A tip that is wrong as often as not would spoil the counts, which are there to be trusted.
 - **Ms Okafor:** "Two traps that shout, and one block between them. What would you say?" It comes once, in the second winter, to somebody who has not moved a trap yet.
 - **No joke is made about beetles that are caught,** and none is seen, dead or alive, in picture or word. The trap and its count are all there is.
 - **Nobody steals anything here.** The sheet's cautions hold.
@@ -1275,7 +1275,7 @@ The look of the place is in [looks.md](looks.md#8-teruel-spain). Sizes are pixel
 | Truffle that is spoiled: tunnels in it, no beetle | 1 | as the truffles | as the truffles |
 | The forecast: breath in the air, a coat over an arm, a chair in the sun. They must differ in shape | 3 | 192 × 192 | 46 × 42 |
 | The mark of a nest, for the boards at the end only: a ring of small crumbs of earth | 1 | 96 × 96 | 24 × 24 |
-| The night market: stalls with lamps, breath in the cold, Ferris with a tray of torches | 1 | 1050 × 600 | 350 × 200 |
+| Beetle Bea: retired, kind and quite sure of herself, with a magnifying glass on a cord. Her face as the others have theirs | 1 face | as the faces | as the faces |
 | Animals: the vulture, hare, ibex, redstart, chough and lark from above | 6 kinds, 5 poses | as the fantail, 520 × 520 | as the fantail |
 
 ## Daily Hunt, ready to build

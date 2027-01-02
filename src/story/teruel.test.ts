@@ -1,0 +1,68 @@
+// @vitest-environment node
+/** What is said of Teruel keeps to what was agreed for it, and nothing in the game asks for it yet. Its rules are not built, so the numbers here are those of “The numbers to build” in docs/plans/orchards.md. */
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { expect, it } from 'vitest';
+import { PEOPLE } from './people';
+import * as WORDS from './teruel';
+
+const linesOf = (of: unknown): readonly string[] => (typeof of === 'string' ? [of] : typeof of === 'object' && of !== null ? Object.values(of).flatMap(linesOf) : []);
+const ALL = linesOf(WORDS), { PLACE, GOAL, COUNTS, TRAPS, AFTER, MORE, KNEW, EVENTS } = WORDS, CAST = [...Object.keys(PEOPLE), 'sterling', 'bea'];
+
+it('leaves nothing empty, and room only for what can be filled in', () => {
+  expect(ALL.length).toBeGreaterThan(150);
+  for (const text of ALL) { expect(text.trim()).toBe(text); expect(text).not.toBe(''); expect(text.replace(/\{(?:money|kg|sound|spoiled|share|count|means|block|blocks|weeks|outlook|odds|year)\}/g, '')).not.toMatch(/[{}]/); }
+});
+it('has nothing of what was agreed to leave out', () => {
+  // No protected name, nothing French about it, no theft, no oil, nobody who drinks, and no beetle that is killed or seen.
+  expect(ALL.join('\n')).not.toMatch(/trufa negra|p[ée]rigord|\bstol|\bthie(?:f|ves)\b|\bthefts?\b|truffle oil|\bwine\b|drunk|\bsherry\b|\bdead\b|\bkill|poison|corpse|squash|drown|\bolé\b|señor|siesta|methyl|sulphide|sulfide/i);
+  const real = [EVENTS.fair.truth, ...linesOf(WORDS.PAGES)]; expect(ALL.filter((text) => text.includes('Sarrión') && !real.includes(text))).toEqual([]);
+});
+it('says the goal in the same numbers everywhere', () => {
+  expect(PLACE.opening.join(' ')).toContain(GOAL.clean);
+  for (const text of [GOAL.clean, AFTER.both]) { expect(text).toContain('18 kg'); expect(text).toContain('15%'); }
+  expect(AFTER.spoiled).toContain('15%'); expect(AFTER.little).toContain('18 kg'); expect(GOAL.now).toMatch(/18 kg.*15%/);
+  for (const text of [GOAL.letter, GOAL.cleared.line, PLACE.endings.won.told, PLACE.endings.short.told, PLACE.endings.short.clear?.told, KNEW.met, ...Object.values(KNEW.short)]) expect(text).toMatch(/\bfour\b/i);
+  for (const text of Object.values(GOAL.head)) expect(text.replace('{count}', '4').length).toBeLessThanOrEqual(20);
+});
+it('says what a trap is for before it says what it cannot do', () => {
+  const two = PLACE.opening[1] ?? ''; expect(two).toMatch(/^A trap catches beetles, and its count tells how near a nest is\./); expect(two.indexOf('four traps')).toBeGreaterThan(two.indexOf('guards'));
+});
+it('promises no more of a count than was measured', () => {
+  expect(Object.entries(COUNTS).map(([key, { name }]) => key === name)).toEqual([true, true, true]);
+  expect(COUNTS.none.means).not.toContain('as a rule'); for (const { means } of [COUNTS.few, COUNTS.many]) expect(means).toContain('as a rule');
+  expect(TRAPS.sure).toBe('“None” is always right. “Few” and “many” are right about nine times in ten.');
+});
+it('lets on nowhere before the end where a nest is, but for one that was cleared', () => {
+  const before = linesOf([GOAL, TRAPS, WORDS.HUNT, AFTER, WORDS.SURGE, WORDS.FORECAST, MORE]); expect(before.filter((text) => /nests? (?:is|are|lies?) (?:on|under) \{/.test(text))).toEqual([]);
+  expect(before.filter((text) => text.includes('{blocks}'))).toEqual([TRAPS.cleared.more]);
+});
+it('has a line of its own for one of a thing', () => {
+  const counted = [TRAPS.say, TRAPS.left, TRAPS.cleared, KNEW.aloud.nests, KNEW.aloud.cleared, KNEW.all, KNEW.cleared, KNEW.spread, KNEW.dirty, KNEW.little, KNEW.short].filter((of): of is typeof of & { one: string; more: string } => 'one' in of && 'more' in of);
+  expect(counted.length).toBe(10); for (const { one } of counted) expect(one).not.toContain('{count}');
+  expect(KNEW.winter).toContain('{year}');
+});
+it('gives the same odds and costs everywhere', () => {
+  expect(Object.values(WORDS.WARMTH).map(({ odds }) => odds)).toEqual(['1 in 50', '1 in 8', '2 in 5']); expect(KNEW.surge.luck).toContain('one in fifty');
+  expect(MORE.does).toBe('1 labour and $2,000. Six traps this winter, and not four'); expect(MORE.lent).toBe('1 labour and $2,000. Five traps this winter, and not three'); expect(MORE.more).toContain('cost more than they bring in');
+  for (const text of [WORDS.FORECAST.what, WORDS.SURGE.told, WORDS.TALE]) expect(text).toMatch(/three more nests/i);
+});
+it('keeps buttons short enough for a phone, and says below them what they do', () => {
+  for (const { choices } of Object.values(EVENTS)) for (const { label, does } of choices) { expect(label.length).toBeLessThanOrEqual(24); expect(does.length).toBeLessThanOrEqual(100); expect(does).not.toMatch(/\.$/); }
+  for (const label of [MORE.label, WORDS.SURGE.button]) expect(label.length).toBeLessThanOrEqual(24); for (const label of Object.values(TRAPS.go)) expect(label.length).toBeLessThanOrEqual(36);
+  expect(EVENTS.shiny.choices[0]?.does).toContain('one trap fewer this winter');
+});
+it('gives each event two choices, an outcome for each, and somebody who is there to say it', () => {
+  for (const { who, choices, outcomes, told, truth } of Object.values(EVENTS)) { expect(CAST).toContain(who); expect([choices.length, Object.keys(outcomes).length]).toEqual([2, 2]); expect(told[0]).toMatch(/^“.*”$/); expect(truth).toMatch(/made up|is ours/); }
+  for (const who of [WORDS.SURGE.who, ...WORDS.REGULARS.map((one) => one.who)]) expect(CAST).toContain(who);
+});
+it('gives a source for every fact, and says that the nests and the counts are ours', () => {
+  for (const { source } of Object.values(WORDS.PAGES)) expect(source?.url).toMatch(/^https:/);
+  for (const { source, on } of Object.values(WORDS.ANIMALS)) { expect(source.url).toMatch(/^https:/); expect(['ground', 'branch', 'post']).toContain(on); }
+  expect(WORDS.PAGES.beetle.game).toContain('The nests are ours'); expect(WORDS.PAGES.traps.game).toMatch(/what its count tells you.* all ours/);
+});
+it('has a note that fits the sheet of what is new', () => { expect(WORDS.NOTE.title.length).toBeLessThanOrEqual(30); });
+it('is asked for by nothing in the game', () => {
+  const files = (readdirSync('src', { recursive: true }) as string[]).map((name) => name.replaceAll('\\', '/')).filter((name) => /\.tsx?$/.test(name) && !/^story\/teruel(?:\.test)?\.ts$/.test(name));
+  expect(files.length).toBeGreaterThan(60); expect(files.filter((name) => /story\/teruel|\.\/teruel['"]/i.test(readFileSync(join('src', name), 'utf8')))).toEqual([]);
+});
