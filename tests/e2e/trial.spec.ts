@@ -66,8 +66,8 @@ test('the hunt of a day in a test game is not the one in the real save', async (
 test('begins an evening on the island', async ({ page }) => { await page.goto('./?test=island'); await expect(page.getByTestId('arrive')).toBeVisible({ timeout: 30_000 }); });
 
 test('says which words there are for one that it does not know, and the words can be closed', async ({ page }) => {
-  await page.goto('./?test=quercy'); await expect(page.getByTestId('start')).toBeEnabled({ timeout: 30_000 });
-  await expect(line(page)).toContainText('There is no “quercy”. The words are: all, gisborne, bay, canterbury, manjimup, island.'); await press(line(page).getByRole('button', { name: 'Close' })); await expect(line(page)).toHaveText(/^Test game\s*To the real game$/);
+  await page.goto('./?test=tasmania'); await expect(page.getByTestId('start')).toBeEnabled({ timeout: 30_000 });
+  await expect(line(page)).toContainText('There is no “tasmania”. The words are: all, gisborne, bay, canterbury, manjimup, quercy, island.'); await press(line(page).getByRole('button', { name: 'Close' })); await expect(line(page)).toHaveText(/^Test game\s*To the real game$/);
 });
 
 test('without its piece of the program the page says that it could not load, and never plays the real game instead', async ({ page }) => {
