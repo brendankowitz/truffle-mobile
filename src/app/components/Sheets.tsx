@@ -162,6 +162,8 @@ function Evening({ game, state }: Props): ReactElement {
   const { water } = state, season = seasonOf(state.season), sum = state.news.reduce((all, { amount }) => all + amount, 0), repairs = -(state.news.find(({ what }) => what === 'Storm repairs')?.amount ?? 0), last = season === 'winter', [box, setBox] = useState<number | null>(null), [naming, setNaming] = useState(false), [read, setRead] = useState(false), was = useRef<number | null>(null);
   // Opened, the box has the keys on whoever is chosen in it. Closed again, they are back on its card.
   useEffect(() => { if (box !== was.current) document.querySelector<HTMLElement>(box !== null ? '.box [aria-checked=true]' : `[data-testid=card-${was.current ?? 0}]`)?.focus(); was.current = box; }, [box]);
+  // The gale comes first, as the line of a storm in the same evening says what the wind took besides.
+  const told = state.tale.includes('gale') ? ['gale', ...state.tale.filter((id) => id !== 'gale')] : state.tale;
   const burnt = hasBurnt(state), blown = hasBlown(state), after = burnt ? SOUTH.FIRE.evening : blown ? ROPED?.EVENING.season : undefined;
   // Nothing is paid and nothing saved until somebody has been chosen, so it is no phase of the game: a page that is closed here opens on the two cards.
   if (burnt && !read) return <AfterFire game={game} state={state} done={() => { game.sound('card'); setRead(true); }} />;
@@ -180,7 +182,7 @@ function Evening({ game, state }: Props): ReactElement {
       {water !== null && season === 'summer' && <AfterSummer state={state} water={water} />}
       {last && <AfterWinter state={state} />}
       {last && <AfterMarkets state={state} />}
-      {state.tale.filter((id) => id !== 'thirst' || water === null).map((id) => <p key={id}>{id === 'storm' && state.rope !== null && ROPED !== null ? ROPED.HERE.storm[state.tale.includes('gale') ? 'besides' : 'alone'] : taleOf(id, state.dog?.called ?? '')}{(id === 'storm' || id === 'bigStorm') && ` ${dollars(repairs)} ${MENDING[isGrown(state) ? 'halved' : 'whole']}`}</p>)}
+      {told.filter((id) => id !== 'thirst' || water === null).map((id) => <p key={id}>{id === 'storm' && state.rope !== null && ROPED !== null ? ROPED.HERE.storm[state.tale.includes('gale') ? 'besides' : 'alone'] : taleOf(id, state.dog?.called ?? '')}{(id === 'storm' || id === 'bigStorm') && ` ${dollars(repairs)} ${MENDING[isGrown(state) ? 'halved' : 'whole']}`}</p>)}
       <details><summary>{last && state.cash < 0 ? 'The year ends below zero' : 'This season'}<b className={sum < 0 ? 'red' : 'green'}>{sum > 0 ? '+' : ''}{dollars(sum)}</b></summary><Entries news={state.news} /></details>
       <h3>Pick one</h3>
       <div className="cards">{state.cards.map((id, pick) => { if (!isCard(id)) return null; const { title, line, does } = { ...cardWordsFor(id, state.dog?.called ?? ''), ...(id === 'chef' && state.box !== null ? SOUTH.CARDS.chef : {}) }; return <button key={id} type="button" data-testid={`card-${pick}`} onClick={() => { game.sound('card'); if (id === 'puppy') setBox(pick); else game.do({ type: 'card', pick }); }}><b>{title}</b><em>{line}</em><small>{does}</small></button>; })}</div>
