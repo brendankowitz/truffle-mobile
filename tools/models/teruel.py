@@ -1,7 +1,7 @@
 """Drafts for the eighth orchard, on the high plain near Teruel in Spain: dark evergreen oaks in straight rows on bare earth, and the traps that are set for what eats the truffle.
 
 Nothing here is packed yet. The slab, the blocks and the shed have the places of Gisborne's land and shed. docs/plans/looks.md tells what the look goes back to.
-Usage: teruel.py <out dir> <land:<season> | sky:<season> | oak:<season> | tile:raked | tile:frost | fence | trap:0 ... trap:3 | flag:1 | flag:2 | flag:3 | truffle:spoiled> ...
+Usage: teruel.py <out dir> <land:<season> | sky:<season> | oak:<season> | tile:raked | tile:frost | fence | trap:0 ... trap:3 | flag:1 | flag:2 | flag:3 | truffle:spoiled | forecast:cold|mild|warm | gilded | nest> ...
 """
 import math, random, sys
 from press import *
@@ -147,6 +147,55 @@ def spoiled(out, _):
     for u, v, q in ((-.30, -.50, .030), (-.20, -.535, .038), (-.09, -.50, .026), (.02, -.54, .030), (.12, -.515, .020), (-.39, -.47, .020)): ball(q, at(u, v, .30), ('#85634b', '#3a2c26')[round(q * 1000) % 3 == 0], (1.3, 1, .8), rough=.3, seed=u * 30)
     pull(f'{out}/teruel-truffle-spoiled.png', 120, 120, spp=32, shadow=0, seed=4, pitch=6)
 
+def forecast(out, name):
+    """What the autumn promises, in three things that have a shape of their own: breath in the air, a coat carried over an arm, a chair in the sun. x runs to the right, and what is nearer has less y."""
+    reset(); stage(64, 64, {'cold': 29, 'mild': 33, 'warm': 29}[name], 57 if name == 'warm' else 55, px={'cold': 47, 'mild': 46, 'warm': 45}[name], elev=math.radians(6), azim=90, scale=3, sun=(-1, .8, 1.8), ground=False); flat = (math.pi / 2, 0, 0)
+    if name == 'cold':
+        # Somebody wrapped up, seen from the side, and the cloud of their breath.
+        ball(.25, (-.24, 0, .50), '#c98e68', (1, .9, 1.05)); ball(.062, (.020, 0, .50), '#c98e68', (1.3, .8, .9)); ball(.022, (-.075, -.215, .555), INK)
+        lathe([(0, .30), (.13, .27), (.235, .15), (.262, 0), (.25, -.02)], (-.255, 0, .60), '#3f6a70', 30, rot=(0, -.16, 0)); tube([(-.255 + .262 * math.cos(a), .262 * math.sin(a), .60 + .042 * math.cos(a)) for a in (math.tau * i / 20 for i in range(21))], .055, '#f0e4cb'); ball(.085, (-.31, 0, .93), '#f0e4cb', rough=.25, size=.3)
+        prism([(-.56, -.02), (.06, -.02), (-.02, .13), (-.44, .13)], .40, (0, .20, -.02), '#7a5336', rot=flat)
+        for z, r in ((.13, .225), (.24, .215)): tube([(-.24 + r * math.cos(a), r * math.sin(a), z + .02 * math.cos(a)) for a in (math.tau * i / 20 for i in range(21))], .072, RAG[2])
+        tube([(-.40, -.20, .20), (-.45, -.27, .08), (-.43, -.28, -.06)], .060, RAG[2])
+        for x, z, r in ((.17, .41, .060), (.31, .46, .100), (.47, .50, .125), (.42, .36, .090), (.60, .42, .080)): ball(r, (x, 0, z), '#f4f6f2', (1.1, .7, .92))
+    elif name == 'mild':
+        # A forearm with the sleeve turned up, and the coat that is not needed.
+        tube([(-.66, .02, .70), (-.36, .02, .72)], .125, '#f0e4cb', smooth=False); tube([(-.38, .02, .72), (-.32, .02, .722)], .145, '#f0e4cb', smooth=False); tube([(-.34, .02, .72), (.36, .02, .74)], .085, '#a86d48', smooth=False, tip=.8)
+        ball(.105, (.44, .02, .745), '#a86d48', (1.15, .8, 1)); [tube([(.44 + .03 * i, -.07, .80 - .052 * i), (.545 + .005 * i, -.05, .79 - .052 * i)], .030, '#a86d48') for i in range(3)]; tube([(.40, -.06, .81), (.47, -.10, .835)], .034, '#a86d48')
+        # Folded over once: the lining shows behind, the collar at the top, and a sleeve hangs out below the hem, or it is a towel.
+        coat, deep = '#5d7f86', '#41606a'; prism([(-.30, .78), (.22, .80), (.34, .10), (.22, .05), (.06, .10), (-.12, .04)], .05, (0, .16, 0), '#d9b46a', rot=flat)
+        prism([(-.34, .84), (.20, .855), (.24, .70), (.20, .20), (.06, .16), (-.10, .21), (-.26, .16), (-.42, .21), (-.38, .70)], .06, (0, -.10, 0), coat, rot=flat); tube([(-.33, -.02, .80), (.20, -.02, .815)], .115, coat, smooth=False)
+        tube([(.02, -.20, .74), (.10, -.24, .50), (.07, -.25, .24), (.11, -.25, -.02)], .090, deep, tip=.92); tube([(.104, -.25, .05), (.112, -.25, -.04)], .100, '#d9b46a', smooth=False)
+        prism([(-.33, .92), (-.10, .93), (-.06, .74), (-.16, .62), (-.24, .74), (-.37, .66)], .05, (0, -.17, 0), deep, rot=flat); [ball(.032, (-.27, -.19, z), '#e0b03c', (1, .6, 1)) for z in (.52, .36)]
+    else:
+        # A rush chair, turned a little, before a large sun.
+        cyl(.47, .04, (.06, .60, .56), '#f0bd4a', n=48, rot=flat); [tube([(.06 + .53 * math.cos(a), .58, .56 + .53 * math.sin(a)), (.06 + .62 * math.cos(a), .58, .56 + .62 * math.sin(a))], .022, '#f0bd4a', smooth=False) for a in (math.tau * (i + .5) / 14 for i in range(14)) if math.sin(a) > -.35]
+        wood = '#9a5a34'; p = [(x, y, 0) for x in (-.21, .21) for y in (-.21, .21)]; legs = [tube([(x, y, -.10), (x, y, .30 if x > 0 else .92)], .034, wood, smooth=False) for x, y, _ in p]
+        bars = [tube([(-.21, -.21, z), (-.21, .21, z + .0)], .030, wood, smooth=False) for z in (.56, .72, .87)] + [tube([a, b], .020, wood, smooth=False) for z in (.06,) for a, b in (((-.21, -.21, z), (.21, -.21, z)), ((.21, -.21, z), (.21, .21, z)), ((-.21, .21, z), (.21, .21, z)))]
+        group(legs + bars + [box((.50, .50, .075), (0, 0, .28), '#e6cd8f')], (-.02, 0, .02), (0, 0, .62))
+    pull(f'{out}/teruel-forecast-{name}.png', 64, 64, spp=32, seed=3, pitch=6, outline=2, shadow=0)
+
+def gilded(out, _):
+    """One of the four traps, gilded, on a cushion in a shop window, with the initials of the one who pays for it. A lid and three legs, as on the land, and no more under it."""
+    reset(); stage(92, 84, 46, 75, px=61, elev=math.radians(10), azim=90, scale=3, sun=(-1, .8, 1.8), ground=False); flat = (math.pi / 2, 0, 0); gold, dark = '#e2b13c', '#3a2c4a'
+    box((1.24, .04, 1.10), (0, .98, -.10), dark); [prism([(s * .60, 0), (s * .60, .98), (s * .20, .98), (s * .40, .70), (s * .44, .36), (s * .40, 0)], .05, (0, .92, -.08), '#7c5f96', rot=flat) for s in (-1, 1)]
+    frame = '#8a4a30'; [box((.09, .10, 1.10), (x, .02, 0), frame) for x in (-.62, .62)]; box((1.42, .16, .11), (0, 0, -.06), frame); box((1.42, .14, .10), (0, 0, 1.04), frame)
+    lathe([(.34, 0), (.41, .04), (.39, .09), (.27, .12), (0, .125)], (0, .46, .00), '#8f2f3c', 36); z = .30; y = .46
+    for a in (-2.35, -.79, 1.57): tube([(.27 * math.cos(a), y + .27 * math.sin(a), .11), (.20 * math.cos(a), y + .20 * math.sin(a), z + .01)], .026, '#b8842a', smooth=False)
+    cyl(.16, z, (0, y, 0), '#4a3520', n=26); lathe([(0, z), (.370, z - .01), (.382, z + .022), (.212, z + .175), (.054, z + .318), (0, z + .330)], (0, y, 0), gold, 40)
+    for i in range(12): a = math.tau * i / 12; tube([(d * math.cos(a), y + d * math.sin(a), z + q) for d, q in ((.058, .315), (.219, .171), (.382, .018))], .015, '#f6d878', tip=1.3)
+    box((.44, .03, .155), (0, -.10, -.085), '#f4eedd'); line = lambda pts: tube([(a * 1.15, -.125, b * 1.15 - .083) for a, b in pts], .014, INK)
+    line([(-.045 + .034 * math.cos(t), .088 + .022 * math.sin(t)) for t in (.5, 1.2, 1.9, 2.6, 3.3, 4.0, 4.7)] + [(-.045 + .034 * math.cos(t), .044 + .022 * math.sin(t)) for t in (1.57, .8, 0, -.8, -1.5, -2.2, -2.8)]); line([(.028, .114), (.070, .020), (.070, .020), (.070, .020), (.112, .114)])
+    for x, q, k in ((-.25, .72, .055), (.30, .60, .040)): prism([(k * (1 if i % 2 == 0 else .28) * math.cos(math.pi * i / 4), k * (1 if i % 2 == 0 else .28) * math.sin(math.pi * i / 4)) for i in range(8)], .02, (x, 0, q), '#fff6dc', rot=flat)
+    pull(f'{out}/teruel-trap-gilded.png', 92, 84, spp=32, seed=5, pitch=6, outline=2, shadow=0)
+
+def nest(out, _):
+    """Where there was a nest: a ring of crumbs of earth, as something that came out of the ground leaves it. Only for the boards at the end."""
+    reset(); stage(24, 24, 12, 12, px=21, elev=math.radians(62), azim=90, scale=4, sun=(-1, .8, 1.8), ground=False)
+    # Loose and of many sizes, with gaps between them, or it is a ring to eat.
+    for i, (deg, d, q) in enumerate(((8, .40, .105), (50, .37, .070), (84, .41, .095), (128, .38, .115), (172, .42, .065), (205, .37, .100), (246, .41, .080), (284, .38, .115), (327, .42, .070), (28, .50, .040), (106, .25, .040), (226, .52, .045), (306, .24, .035))): a = math.radians(deg); ball(q, (d * math.cos(a), d * math.sin(a), 0), ('#6b4227', '#8a5a35', '#a8713f')[i % 3], (1.1, .95, .8), rough=.3, size=.5, seed=i)
+    pull(f'{out}/teruel-nest.png', 24, 24, spp=32, seed=3, pitch=6, outline=1, shadow=0)
+
 SKY = {'spring': ('#8fbbd9', '#eaf0ea', '#b9ccd6', '#9bb0b7', '#c9a584', '#e6d3b4'), 'summer': ('#86b4d8', '#f3ead6', '#bccbd1', '#a3afae', '#cf9f78', '#ecd3b2'), 'autumn': ('#8db4d2', '#f1e7d6', '#bcc8cc', '#a5a8a4', '#c79570', '#e4cbab'), 'winter': ('#7fb0da', '#eef3f3', '#a9c1d2', '#8ea6b5', '#c2a08a', '#e9e1d8')}
 def mesas(x, base, rough, high, wide, gap):
     """A line of mountains with flat tops: level, a steep side, a ledge, level again."""
@@ -175,4 +224,4 @@ def sky(out, season):
     save(f'{out}/teruel-hills-{season}.png', hills)
 
 if __name__ == '__main__':
-    for name in sys.argv[2:]: kind, _, rest = name.partition(':'); {'land': land, 'sky': sky, 'oak': block, 'tile': tile, 'fence': fence, 'trap': trap, 'flag': flag, 'truffle': spoiled}[kind](sys.argv[1], rest)
+    for name in sys.argv[2:]: kind, _, rest = name.partition(':'); {'land': land, 'sky': sky, 'oak': block, 'tile': tile, 'fence': fence, 'trap': trap, 'flag': flag, 'truffle': spoiled, 'forecast': forecast, 'gilded': gilded, 'nest': nest}[kind](sys.argv[1], rest)
