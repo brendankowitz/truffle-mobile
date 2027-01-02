@@ -8,7 +8,7 @@ import type { Block, Box, Danger, GameState } from '@game/state';
 import { canHunt, HUNT_LABOUR } from '@game/step';
 import { huntsOf } from '@game/stories';
 import { boxOf } from '@render/urls';
-import { ROPED } from '../../story/apart';
+import * as ROPED from '../../story/quercy';
 import { FLOWN } from '../../story/flown';
 import * as SOUTH from '../../story/manjimup';
 import type { Game } from '../Game';
@@ -158,7 +158,7 @@ export function AfterFire({ game, state, done }: Props & { readonly done: () => 
 /** What is said of a scorched block, or of one that lost its limbs, on its card and in the list. */
 export function scorchedWords({ danger, season, place }: Pick<GameState, 'danger' | 'season' | 'place'>, { barren, tended }: Pick<Block, 'barren' | 'tended'>): readonly string[] {
   if (barren === 0) return [];
-  const { name, now, untended, tended: helped, still } = ROPED !== null && (PLACES[place] as Place).danger?.kind === 'gale' ? ROPED.BROKEN : SOUTH.SCORCHED;
+  const { name, now, untended, tended: helped, still } = (PLACES[place] as Place).danger?.kind === 'gale' ? ROPED.BROKEN : SOUTH.SCORCHED;
   return danger?.struck?.year === yearOf(season) ? [`${name}.`, now, ...springComes({ place, season }) ? [tended ? helped : untended] : []] : [`${name}.`, still];
 }
 

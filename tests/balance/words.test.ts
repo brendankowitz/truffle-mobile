@@ -180,8 +180,9 @@ describe('the tales of a season', () => {
       storiesEnd(state);
       for (const tale of state.tale) told.add(tale);
     }
-    // What a fire and the soft ones leave behind.
+    // What a fire, a gale and the soft ones leave behind.
     for (let seed = 1; seed <= 20; seed += 1) for (const state of grown(seed, 'manjimup')) for (const tale of state.tale) told.add(tale);
+    for (let seed = 1; seed <= 20; seed += 1) for (const state of grown(seed, 'quercy')) for (const tale of state.tale) told.add(tale);
     expect([...told].sort()).toEqual(Object.keys(TALES).sort());
   });
 

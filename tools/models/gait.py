@@ -47,6 +47,7 @@ def round_by_hop(a, b, t, high, open=0, fan=0, lead=.5, crouch=.05):
 def glance(f, k, a, side, steps, tilt=0, nod=0, name='g'):
     for i, t in enumerate(steps): f[f'{k}:{name}{i+1}'] = add(a, look=side * t, tilt=tilt * t, nod=nod * t)
 there = lambda k, name, n, hold: [[f'{k}:{name}{i}', 1] for i in range(1, n)] + [[f'{k}:{name}{n}', hold]] + [[f'{k}:{name}{i}', 1] for i in range(n - 1, 0, -1)]
+# The camera stays for 24 steps with a moment. The longest way there takes 7 of them and the longest pause 6, so a small movement of a busy animal has 11 at most, or it is never seen after some ways.
 def line(k, *steps): return [[k if n == '' else f'{k}:{n}', t] for n, t in steps]
 
 def sward(points, seed=5, tall=1):
@@ -152,8 +153,8 @@ def pukeko():
     f['wary:f1'] = add(f['wary'], lift=.50)
     for i in range(1, 7): t = i / 7; f[f'face>away:{i}'] = round_by_steps(f['face'], f['away'], t, .085); f[f'face>away:{i}']['lift'] += .5 * (i in (2, 5))
     for i, t in enumerate((.45, 1.1)): f[f'face>wary:{i+1}'] = move(f['face'], f['wary'], dict(all=t))
-    flick = lambda k: line(k, ('f1', 1), ('f2', 1), ('f1', 1), ('', 2), ('f1', 1), ('f2', 1)); eat = lambda k: line(k, ('c1', 1), ('c2', 1), ('c1', 1), ('c2', 1), ('c1', 1), ('u1', 2), ('u2', 1), ('u1', 1), ('u2', 1), ('u1', 2), ('c1', 1)); nods = lambda k: line(k, ('n1', 1), ('n2', 1), ('', 1))
-    return f, {'face': [flick('face'), there('face', 'g', 2, 7), nods('face') + flick('face'), line('face', ('shut', 2))], 'away': [flick('away'), there('away', 'g', 2, 7), flick('away')], 'face-doing': [eat('face-doing')], 'away-doing': [eat('away-doing')], 'wary': [line('wary', ('', 4), ('f1', 1), ('', 3), ('f1', 1)), line('wary', ('shut', 2))]}, {}
+    flick = lambda k: line(k, ('f1', 1), ('f2', 1), ('f1', 1), ('', 2), ('f1', 1), ('f2', 1)); bite = lambda k: line(k, ('c1', 1), ('c2', 1), ('c1', 1), ('c2', 1), ('c1', 1)); pull = lambda k: line(k, ('c1', 1), ('u1', 2), ('u2', 1), ('u1', 1), ('u2', 1), ('u1', 2), ('c1', 1)); nods = lambda k: line(k, ('n1', 1), ('n2', 1), ('', 1))
+    return f, {'face': [flick('face'), there('face', 'g', 2, 7), nods('face') + flick('face'), line('face', ('shut', 2))], 'away': [flick('away'), there('away', 'g', 2, 7), flick('away')], **{k: [pull(k), bite(k), pull(k)] for k in ('face-doing', 'away-doing')}, 'wary': [line('wary', ('', 4), ('f1', 1), ('', 3), ('f1', 1)), line('wary', ('shut', 2))]}, {}
 def reeds():
     """Where its bill comes down it finds shoots, and they stand there all the time."""
     f, _, _ = pukeko(); t = tips('pukeko low', {k: f[f'{k}>{k}-doing:3'] for k in ('face', 'away')}); return lambda: sward([p + V(.02, 0, 0) for p in t.values()], 7, 1.45)
@@ -202,8 +203,9 @@ def harrier():
     for k in ('face', 'wary'): f[f'{k}:shut'] = f[k] | dict(shut=True)
     for i in range(1, 7): f[f'face>away:{i}'] = round_by_hop(f['face'], f['away'], i / 7, .070, .55, .12, crouch=.16)
     for i, t in enumerate((.45, 1.08)): f[f'face>wary:{i+1}'] = move(f['face'], w, dict(all=t))
-    rock = lambda k: line(k, ('r1', 3), ('r2', 5), ('r1', 2), ('', 2), ('l1', 3), ('l2', 4), ('l1', 3)); beat = lambda k: line(k, ('w1', 2), ('w2', 1), ('w3', 2), ('w4', 2), ('w5', 2), ('w1', 2), ('w2', 1), ('w3', 2), ('w4', 2), ('w5', 2), ('', 1)); shake = lambda k: line(k, ('p1', 1), ('p2', 2), ('p1', 1), ('p2', 1), ('p1', 2))
-    return f, {'face': [there('face', 'g', 3, 11), shake('face'), line('face', ('shut', 2))], 'away': [there('away', 'g', 3, 9), shake('away')], **{k: [rock(k), beat(k), rock(k)] for k in ('face-doing', 'away-doing')}, 'wary': [line('wary', ('', 5), ('g1', 6)), line('wary', ('shut', 2))]}, {}
+    # To one side, a beat, and to the other, each short enough to be seen after it has taken off. The next one comes before long, so that it never hangs in the air without moving.
+    rock = lambda k, to, a, b, c: line(k, (f'{to}1', a), (f'{to}2', b), (f'{to}1', c)); beat = lambda k: line(k, ('w1', 2), ('w2', 1), ('w3', 2), ('w4', 2), ('w5', 2)); shake = lambda k: line(k, ('p1', 1), ('p2', 2), ('p1', 1), ('p2', 1), ('p1', 2))
+    return f, {'face': [there('face', 'g', 3, 11), shake('face'), line('face', ('shut', 2))], 'away': [there('away', 'g', 3, 9), shake('away')], **{k: [rock(k, 'r', 2, 4, 2), beat(k), rock(k, 'l', 3, 4, 2)] for k in ('face-doing', 'away-doing')}, 'wary': [line('wary', ('', 5), ('g1', 6)), line('wary', ('shut', 2))]}, {}
 def place_harrier(s):
     if 'fly' not in s: return build('harrier', s)
     objects, _ = birds.glide(seen_from(s['turned'], HIGH), s); g = group(objects); g.rotation_euler = (0, 0, -s['turned']); g.location = tuple(V(s['x'], 0, 0) @ spin(-s['turned']) + V(0, 0, s['z']))

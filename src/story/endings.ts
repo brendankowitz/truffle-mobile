@@ -1,6 +1,6 @@
 import type { Cause } from '@game/replay';
 import type { Lifeline } from '@game/content';
-import { ROPED } from './apart';
+import * as ROPED from './quercy';
 import { ROT, TALE } from './manjimup';
 import { STORY_TALES } from './stories';
 import { WISH_TALES, withName } from './wishes';
@@ -25,7 +25,7 @@ export const CAUSES: Readonly<Record<Cause, { readonly was: string; readonly cou
   empty: { was: 'Nothing was planted here.', could: '' },
   left: { was: 'There was truffle down here, and it never came up.', could: 'It was there in winter, for a dog to find. Even a rake would have found some.' },
   burnt: { was: 'The fire went over these roots.', could: 'A strip along the forest keeps most of a fire out. It has to be mown in spring.' },
-  broken: ROPED?.OLD_CAUSES.broken ?? { was: '', could: '' },
+  broken: ROPED.OLD_CAUSES.broken,
 };
 /** Of trees that were there before the player: there was no nursery to ask, and no price to go by. */
 export const THIN_FROM_THE_FIRST = 'A root test in the first year tells you. From above, nothing does.';
@@ -33,7 +33,7 @@ export const TALES: Readonly<Record<string, string>> = {
   bigStorm: 'The storm takes the shed roof, two gates and a good part of the bank balance.', storm: 'A gale. Branches down, and a gate off.', firstRing: 'There is a bare ring under one of the trees. The grass has simply given up. Dr Pip is delighted.', rings: 'More bare rings have come up overnight.',
   thirst: 'The trees went thirsty this summer. You will hear about it in winter.', unharvested: 'Truffle was left in the ground, and the restaurant was left waiting.', barren: 'There was nothing to dig this winter, and the restaurant was left waiting.',
   fire: TALE, soft: ROT,
-  ...ROPED === null ? {} : { gale: ROPED.TALE },
+  gale: ROPED.TALE,
   ...STORY_TALES,
   ...WISH_TALES,
 };

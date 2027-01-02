@@ -103,7 +103,7 @@ it('has its own events and wishes: none of a neighbour’s fence, of drains, of 
 });
 it('sells no pipes and signs no restaurant there, and has no rope and no tired trees anywhere else', () => {
   const state = winter(7), { cash } = state; state.season = 18; apply(state, { type: 'buy', what: 'water' }); apply(state, { type: 'sign', kg: 5 }); expect([state.cash, state.irrigation, state.signed]).toEqual([cash, false, 0]);
-  for (const place of PLACE_IDS) { const there = newGame(7, undefined, place); expect(there.rope).toBeNull(); expect(there.blocks.every(({ tired }) => tired === 0)).toBe(true); expect(isRun({ ...there, rope: { today: null, fixed: null, days: [] } })).toBe(false); }
+  for (const place of PLACE_IDS.filter((one) => one !== 'quercy')) { const there = newGame(7, undefined, place); expect(there.rope).toBeNull(); expect(there.blocks.every(({ tired }) => tired === 0)).toBe(true); expect(isRun({ ...there, rope: { today: null, fixed: null, days: [] } })).toBe(false); }
 });
 it('is refused in a save that cannot be', () => {
   const state = winter(8); morning(state, 0); morning(state, 1); const { today } = state.rope, bad = (more: object): boolean => isRun({ ...state, ...more }); expect(bad({})).toBe(true);

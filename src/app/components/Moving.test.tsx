@@ -20,7 +20,7 @@ const numbers = JSON.parse(readFileSync('design/art/moving-fantail-strip.json', 
 const net = vi.hoisted(() => ({ here: true, taken: false, asked: [] as string[], drawn: 0 }));
 vi.mock('@render/Stage', async () => ({ Stage: (await import('../drive.testkit')).StageStub }));
 vi.mock('../wild', async (load) => ({ ...await load<typeof import('../wild')>(), fetchWild: () => Promise.resolve() }));
-vi.mock('../moving', async (load) => ({ ...await load<typeof import('../moving')>(), movingOf: (kind: string) => (net.here && !net.taken && kind === 'fantail' ? bird : null), fetchMoving: (kind: string) => { net.asked.push(kind); net.taken = false; return Promise.resolve(net.here); } }));
+vi.mock('../moving', async (load) => ({ ...await load<typeof import('../moving')>(), movingOf: (kind: string) => (net.here && !net.taken && kind === 'fantail' ? bird : null), wantMoving: (kind: string) => (net.here && !net.taken && kind === 'fantail' ? bird : null), fetchMoving: (kind: string) => { net.asked.push(kind); net.taken = false; return Promise.resolve(net.here); } }));
 let clock = 0, frames: FrameRequestCallback[] = [];
 beforeEach(() => {
   stubMedia(); net.here = true; net.taken = true; net.asked = []; net.drawn = 0; frames = []; clock = 1000; vi.spyOn(performance, 'now').mockImplementation(() => clock);

@@ -6,7 +6,6 @@ import { MARKET, OFFER, STREET } from '../../story/quercy';
 import { stubMedia } from '../drive.testkit';
 import { MarketDay, MarketEve, RopeDown, type Dropped, type Seen } from './MarketDay';
 
-vi.mock('../../story/apart', async () => ({ ROPED: await import('../../story/quercy') }));
 const DAY: Seen = { place: 'quercy', day: 2, street: 'few', offer: { level: 'high', price: 650 }, kg: 5.2, past: 0, nose: 'fair', money: 3380, well: 4, ends: false };
 const DOWN: Dropped = { ...DAY, rope: 980, took: 'offer', verdict: 'not', owes: true, remark: null, last: false };
 const up = (day: Partial<Seen> = {}): ReturnType<typeof vi.fn> => { const choose = vi.fn(); render(<MarketDay still day={{ ...DAY, ...day }} choose={choose} />); return choose; };

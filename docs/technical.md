@@ -38,7 +38,7 @@ The design was checked against itself before and while building. It is left as i
 | Cultural advice | To be taken before the Bay of Plenty map | None is taken. The owner decided that no place waits for it. As a matter of taste, tunes are new and nothing sacred is used as decoration. The New Zealand maps have no Māori characters, patterns or stories. The only Māori words are place names and the names of four birds, weka, kererū, tūī and pūkeko, which the pages that they were checked against use too |
 | Wild animals | None | Eight kinds of birds come by and can be photographed, and at Manjimup four more kinds, two of them no birds. The owner asked for them later. See "The photograph" |
 | The land beside the orchard | None | A stand, and two places for hives, sheep or shelter trees. The owner asked for more to do in the quiet years. See "The small farm" |
-| Events | Thirteen, for all maps together | Five of them, two at North Canterbury alone, and sixteen smaller ones. Night Visitors, the Car-Park Broker and the Influencer Chef are the design's. The owner asked for more to do in the quiet years. See "The smaller events" |
+| Events | Thirteen, for all maps together | Five of them, two at North Canterbury alone, and twenty-one smaller ones. Night Visitors, the Car-Park Broker and the Influencer Chef are the design's. The owner asked for more to do in the quiet years. See "The smaller events" |
 | What people want | None | Small wishes, two open at a time. The owner asked for them later. See "The wishes" |
 | After the win | The next map | Also three stars for each place. The owner asked for them later. See "The stars" |
 | Event labels | True, Inspired, Tall tale | The buttons say "It happened", "Half and half" and "Tall tale" |
@@ -72,6 +72,11 @@ The figures come from the design document. In December 2026 the sources were ope
 | The cabbage event | [Bristol University](https://www.chm.bris.ac.uk/motm/dimethylsulphide/dmsh.htm): dimethyl sulphide is in truffles and is the smell of cooked cabbage |
 | The eight birds, in `src/story/visits.ts` | The Department of Conservation on the [fantail](https://www.doc.govt.nz/nature/native-animals/birds/birds-a-z/fantail-piwakawaka) and the [kererū](https://www.doc.govt.nz/nature/native-animals/birds/birds-a-z/nz-pigeon-kereru), and New Zealand Birds Online on the [weka](https://www.nzbirdsonline.org.nz/species/weka), [pūkeko](https://www.nzbirdsonline.org.nz/species/pukeko), [kingfisher](https://www.nzbirdsonline.org.nz/species/sacred-kingfisher), [paradise shelduck](https://www.nzbirdsonline.org.nz/species/paradise-shelduck), [swamp harrier](https://www.nzbirdsonline.org.nz/species/swamp-harrier) and [tūī](https://www.nzbirdsonline.org.nz/species/tui): what each eats and does. How often one comes is the game's |
 | The four animals that are new at Manjimup, in `src/story/manjimup.ts` | Birds in Backyards on the [red-capped parrot](https://www.birdsinbackyards.net/species/Purpureicephalus-spurius), Western Australia’s parks service on the [western grey kangaroo](https://library.dbca.wa.gov.au/static/Journals/082168/082168-29.pdf), Nature Conservation Margaret River Region on the [quenda](https://natureconservation.org.au/naturecon/wp-content/uploads/2019/11/Quenda-Our-Ecosystem-Engineers.pdf) and Wikipedia on the [splendid fairywren](https://en.wikipedia.org/wiki/Splendid_fairywren): where each lives and what it does. The kingfisher comes there in spring and summer only (`away` in `content.ts`) |
+| The six animals of Quercy, in `src/story/quercy.ts` | Wikipedia on the [jay](https://en.wikipedia.org/wiki/Eurasian_jay), the [red squirrel](https://en.wikipedia.org/wiki/Red_squirrel), the [roe deer](https://en.wikipedia.org/wiki/Roe_deer), the [robin](https://en.wikipedia.org/wiki/European_robin), the [little owl](https://en.wikipedia.org/wiki/Little_owl) and the [ocellated lizard](https://en.wikipedia.org/wiki/Ocellated_lizard): what each does. The lizard does not come in winter (`away` in `content.ts`) |
+| `rope`, the whistle and the giant omelette | [The French inventory of living heritage](https://www.culture.gouv.fr/fr/Media/Medias-creation-rapide/La-culture-de-la-truffe-noire-du-Quercy-a-Lalbenque.pdf), on the truffle market of Lalbenque. What a full street does to the price of that day, and what a high offer hints at, are the game's. The village is made up |
+| `grove` | The same inventory: about 300 tonnes a year in the Lot around 1900, and about 3 now. How fast an old oak tires is the game's |
+| `prune` | [A forestry leaflet from the south of France](https://ofme.org/documents/Sylvi/FicheTK_CRPF-LR_Sylviculture-truffiere.pdf): an open grove, and trees that are cut to the ground |
+| `gale` | [Wikipedia on the storm Klaus](https://en.wikipedia.org/wiki/Cyclone_Klaus), of January 2009. Nothing was found on what a gale does to a truffle grove, so the odds, the damage, the props and the mending are the game's |
 | `south` | [The government of Western Australia, 2023](https://www.wa.gov.au/government/media-statements/Cook-Labor-Government/Supporting-WA's-truffle-industry-to-unearth-market-opportunities--20230624): about 80% of the country's truffles, and 8.7 tonnes sent overseas in 2022. The months of the harvest are from [SBS News](https://www.sbs.com.au/news/article/exploring-the-truffles-dark-underbelly/wvr4ks4cy) |
 | `box` | [Journal of Fungi, 2024](https://www.mdpi.com/2309-608X/10/5/354): fresh truffle normally keeps for 7 to 10 days. That a box waits for a week and loses a fifth of its weight is the game's, and so are the price of a flight and the rates |
 | `rot`, the event of the soft ones | [Murdoch University, 2011](https://researchportal.murdoch.edu.au/esploro/outputs/conferencePresentation/Trouble-in-the-truffi%C3%A8re-Investigating-the/991005544615507891): how much rot was believed to take, that it is worst near the surface, and that working the soil between the rows halved it. That this ends it for good is the game's |
@@ -119,12 +124,12 @@ Three checks guard the first layer. ESLint refuses imports from every other laye
 | `src/game/ground.ts` | What goes on under the trees |
 | `src/game/money.ts` | Credit, costs, sales and the end of a year |
 | `src/game/cards.ts`, `events.ts` | What the 23 Season Cards and the five large events do |
-| `src/game/stories.ts` | The nineteen smaller events, and two that wait for Quercy: when each fits, what an answer does, and what comes of it later |
+| `src/game/stories.ts` | The twenty-one smaller events: when each fits, what an answer does, and what comes of it later |
 | `src/game/wishes.ts` | What people wish for: who asks, when it fits, how far it has come, and the thanks |
 | `src/game/water.ts` | Water that is bought: the outlook, the offer, the pond, the tanker and the straw |
 | `src/game/box.ts` | The box that truffle is flown out in: what it brings today, what waiting costs, and what has flown |
 | `src/game/rope.ts` | The market behind the rope: when there is a day, what can be known before it, and what is paid |
-| `src/game/disaster.ts` | What can befall an orchard once: the forecast, the preparation, the hit and the mending. The bushfire, and the gale of a place that is not open yet |
+| `src/game/disaster.ts` | What can befall an orchard once: the forecast, the preparation, the hit and the mending. The bushfire, and the gale |
 | `src/game/hunt.ts`, `dog.ts` | A morning with a dog, and how a dog learns |
 | `src/game/farm.ts` | The small farm beside the orchard: what it costs, what it asks and what it brings |
 | `src/game/photo.ts` | The wild animals: when one comes, what it does, and what a picture of it is worth |
@@ -354,7 +359,7 @@ As the winter's basket is sold, 300 g of the small and torn truffles in it can g
 
 ## The smaller events
 
-Sixteen small stories, each with two or three answers, and three more that come at Manjimup alone. The rules are in `src/game/stories.ts`, the numbers in `STORY`, and the words in `src/story/stories.ts`, those of Manjimup in `manjimup.ts` beside it. What each asks, does and brings back is in the [plan](plans/side-jobs.md#sixteen-events), with its label and its source.
+Sixteen small stories, each with two or three answers, three more that come at Manjimup alone, and two at Quercy alone. The rules are in `src/game/stories.ts`, the numbers in `STORY`, and the words in `src/story/stories.ts`, those of Manjimup and Quercy in `manjimup.ts` and `quercy.ts` beside it. What each asks, does and brings back is in the [plan](plans/side-jobs.md#sixteen-events), with its label and its source.
 
 - **How often.** Each comes once in a run at most, and none in the season after another event. When one fits, it comes three times in ten, and for certain after three seasons without any. The three large events keep their own rules, and count as events here. The three of Manjimup come as soon as they fit, and before Cabbage Day, as the scales have only three winters. An event of the season before can still take the last of them: 4% of the careful growers never see the scales. About ten smaller ones come in a run.
 - **What an answer brings later** waits in `state.later` as the event, the answer and the season, and with Ferris and Gaston the block. It is told in the evening on which it comes. Only a wet winter without drains, and soft truffles that are only sorted, come back more than once.
@@ -564,7 +569,7 @@ These players went there 10,000 times, in `tests/balance/island.ts`, and tore no
 
 ### Versions
 
-Saves are written as version 16. Version 1 is what the first release wrote, version 2 came with the companions, version 3 with a winter that goes block by block, version 4 with places, version 5 with the Bay of Plenty, version 6 with the stars and the wild animals, version 7 with the small farm, version 8 with the smaller events, version 9 with water that is bought, the hunt of a day and a sign that is painted once, version 10 with the wishes and a companion's own name, version 11 with an evening away from the orchards, version 12 with a box that flies and a fire, version 13 with Manjimup, version 14 with the kitchen, version 15 with a rope, old trees and a gale, and version 16 with the notes on updates that have been read. Each older version has a step of its own in `profile.ts`, and `runOf` takes them in turn: 1 to 2, 2 to 3, 3 to 4, 4 or 5 to 6, 6 to 7, 7 to 8, 8 to 9, 9 to 10, then 10 or 11 to 12, 12 or 13 to 14, and 14 to 15. Version 11 changes nothing in a run, so it has no step there. Version 5 changes nothing in an older save. It only keeps an older release from dropping a run at a place that it does not know. Version 13 is there for the same reason. The release before it writes version 12, and has the rules of Manjimup but not the place among those that are open. It would read a save of version 12, drop the run there without a word, and write the save again without it. A higher number it leaves alone. Version 16 changes nothing in a run, so it has no step in `runOf`: a save without the notes has read none of them. The opening of the island needed no version of its own: what it writes, the evening, the picture of the puffin and the page `smell`, has the shape that version 12 had before, and the release before that opening reads and saves all of it unchanged. That was tried with that release on 1,500 saves.
+Saves are written as version 17. Version 1 is what the first release wrote, version 2 came with the companions, version 3 with a winter that goes block by block, version 4 with places, version 5 with the Bay of Plenty, version 6 with the stars and the wild animals, version 7 with the small farm, version 8 with the smaller events, version 9 with water that is bought, the hunt of a day and a sign that is painted once, version 10 with the wishes and a companion's own name, version 11 with an evening away from the orchards, version 12 with a box that flies and a fire, version 13 with Manjimup, version 14 with the kitchen, version 15 with a rope, old trees and a gale, version 16 with the notes on updates that have been read, and version 17 with Quercy. Each older version has a step of its own in `profile.ts`, and `runOf` takes them in turn: 1 to 2, 2 to 3, 3 to 4, 4 or 5 to 6, 6 to 7, 7 to 8, 8 to 9, 9 to 10, then 10 or 11 to 12, 12 or 13 to 14, and 14 to 15. Version 11 changes nothing in a run, so it has no step there. Version 5 changes nothing in an older save. It only keeps an older release from dropping a run at a place that it does not know. Version 13 is there for the same reason. The release before it writes version 12, and has the rules of Manjimup but not the place among those that are open. It would read a save of version 12, drop the run there without a word, and write the save again without it. A higher number it leaves alone. Version 16 changes nothing in a run, so it has no step in `runOf`: a save without the notes has read none of them. Version 17 changes nothing in an older save. It is there for the same reason as 5 and 13: the release before it has the rules of Quercy, but not the place among those that are open. The opening of the island needed no version of its own: what it writes, the evening, the picture of the puffin and the page `smell`, has the shape that version 12 had before, and the release before that opening reads and saves all of it unchanged. That was tried with that release on 1,500 saves.
 
 From version 1, `fromFirst` adds:
 
@@ -726,7 +731,7 @@ Its blocks look old until something is done for them: tending, a top-up of lime 
 
 *Its three events* come as soon as they fit, before all others, as they belong to this place. The Labrador's Find comes in a winter of years 4 to 6, after the first truffle. The Soft Ones comes in a winter from year 5 on. Ten Years of Yours comes between winters from year 5 to year 7, and never to whoever has sold a quarter in the Lifeline. The card names the cash and `STORY.worth`, which is what the tenth comes to by measure. The sliding bank, the survey, the night visitors, the drains and Trevor's load are left out there: they speak of New Zealand, or of ground that is not like this. What each answer is worth is under "Balance".
 
-**Quercy** has its rules and is not open. Its trees were there long before the player and are tired, and its truffle is sold on market days, for the better or the worse of two prices. The goal is twelve baskets well sold, with the loan paid. The plan is in [orchards.md](plans/orchards.md#quercy-ready-to-build).
+**Quercy** opens after a win at Manjimup. Its trees were there long before the player and are tired, and its truffle is sold on market days, for the better or the worse of two prices. The goal is twelve baskets well sold, with the loan paid. The plan is in [orchards.md](plans/orchards.md#quercy-ready-to-build).
 
 *The rope* (`src/game/rope.ts`, and `rope` in the run). It has a field of its own and is not the box: wherever there is a box, truffle is flown abroad.
 
@@ -750,9 +755,9 @@ Its blocks look old until something is done for them: tending, a top-up of lime 
 
 - **Once the title is up**, it fetches the whole game but the recordings, three files at a time. It goes to work only when all of them are there and match their hashes.
 - **Each release has its own cache**, and a page gets files of one release only, `index.html` too. Otherwise an older game could meet a newer save. Only a recording that has changed and is not on the phone comes to an old window from the newer release. The net is asked only when the phone has lost a file or its storage has not answered for three seconds.
-- **The pictures of the Bay of Plenty, North Canterbury and Manjimup** are in a list for each and a cache of their own, about 1.4, 0.6 and 1.7 MB. Those of the Bay are fetched once its gate is open, which is the moment a run at Gisborne has won, or when somebody goes there before that is done. Its voices and its song come after them, and a new release brings those that have changed to whoever has them. It waits ten seconds at most for them, so that a request that hangs does not hold it up. Only the small picture on its card comes with the game. Without them its card says so and offers another try, and Gisborne never waits for them. Whoever was last there starts at Gisborne instead when no picture of the Bay has come for ten seconds, and the Bay follows when it can. North Canterbury goes the same way, after a win in the Bay. It has a song and no voices. Manjimup goes the same way too, after a win in North Canterbury, and has a song and no voices as well. The faces of Sterling Vance and the pictures of the box, the strip and the forecast are in its list too, as they are seen there alone.
+- **The pictures of the Bay of Plenty, North Canterbury, Manjimup and Quercy** are in a list for each and a cache of their own, about 1.4, 0.6, 1.7 and 2.0 MB. Those of the Bay are fetched once its gate is open, which is the moment a run at Gisborne has won, or when somebody goes there before that is done. Its voices and its song come after them, and a new release brings those that have changed to whoever has them. It waits ten seconds at most for them, so that a request that hangs does not hold it up. Only the small picture on its card comes with the game. Without them its card says so and offers another try, and Gisborne never waits for them. Whoever was last there starts at Gisborne instead when no picture of the Bay has come for ten seconds, and the Bay follows when it can. North Canterbury goes the same way, after a win in the Bay. It has a song and no voices. Manjimup goes the same way too, after a win in North Canterbury, and has a song and no voices as well. The faces of Sterling Vance and the pictures of the box, the strip and the forecast are in its list too. Quercy goes the same way after a win at Manjimup, with a song and no voices, and its list has the buyer and the pictures of the rope and the gale.
 - **What belongs to the island** is one more such list, 0.6 MB with its piece of the program and the puffin as it moves. It is fetched once its card is open. After that an evening can be played without a net. Its song comes after it, once there has been a touch, and to nobody whose card is still locked.
-- **The pictures of the wild animals** are listed apart in the same way, 43 files of 0.6 MB together: the eight kinds of birds, and what lies behind them. The perch comes with the game itself, as animals of more than one list sit on it. The page fetches the five of the animal that has come, and the worker then all of this list, those of that animal before the others. So the next kind can come without a net. The four kinds that live at Manjimup alone are not in it. They come with the pictures of Manjimup, as the puffin does with the island (`OWN` in `vite.config.ts`). A new release brings those that have changed to whoever has any.
+- **The pictures of the wild animals** are listed apart in the same way, 43 files of 0.6 MB together: the eight kinds of birds, and what lies behind them. The perch comes with the game itself, as animals of more than one list sit on it. The page fetches the five of the animal that has come, and the worker then all of this list, those of that animal before the others. So the next kind can come without a net. The four kinds that live at Manjimup alone are not in it. They come with the pictures of Manjimup, the six of Quercy with those of Quercy, and the puffin with the island (`OWN` in `vite.config.ts`). A new release brings those that have changed to whoever has any.
 - **The wild animals as they move** are not in the first download. Each kind is a list of its own, 0.1 to 0.3 MB, but for the puffin, which comes with the island. Once one has come by, the worker keeps the strips of all kinds of that orchard, its own first. Nobody who asks for less movement fetches any of these lists.
 - **A new release** is looked for at every start, and when the player comes back to a game that last looked an hour ago or more. It takes over when the game is closed everywhere, or when the player taps "A new version is ready" on the title. It never reloads a game being played.
 - **Old caches go** at a later start, once no other window or release wants them.
@@ -805,7 +810,7 @@ The pictures are modelled in Python, rendered with Blender and printed like a li
 
 **All of them are in the build**, and `src/render/urls.test.ts` holds that. The service worker fetches the whole build, or a list of it once a place is open, so a picture that nothing shows costs every phone something.
 
-**A place that is built but not open** is kept shut by `PLACE_IDS` in `content.ts` alone: what is in `PLACES` and not there is on no card and in no save. Its words wait in `src/story/quercy.ts`, and `src/story/apart.ts` stands between them and the game: it holds nothing, and the tables of words have a line of their own for what is missing. `ORCHARDS=all npm run dev` puts the words there and opens every place, for trying it out. Its pictures are kept out by a list in `urls.ts` and by `UNOPENED` in `vite.config.ts`, which also takes their frames out of the page. `urls.test.ts` holds the two lists together, and `tests/lint/quercy.test.ts` builds the game both ways and looks for the words. Only the lines of the ledger and the numbers are in the published game, as they are part of the rules. All of that goes on the day the place opens. `git log -- src/story/apart.ts` finds the change that did so for Manjimup.
+**A place that is built but not open** is kept shut by `PLACE_IDS` in `content.ts` alone: what is in `PLACES` and not there is on no card and in no save. Its words, pictures and song have to be kept out of the build as well. No place is built and shut now, so what did that for Quercy went on the day that it opened. `git log -p -- src/story/apart.ts` finds the change that took it out, and with it all that has to come back for the next one: that file between the words and the game, the list of pictures in `urls.ts`, `UNOPENED` and `ORCHARDS=all` in `vite.config.ts`, and the test that builds the game and looks for the words.
 
 To bake them again:
 
@@ -833,6 +838,7 @@ Music and voices are recordings, MP3 files in `public/sound`. Each of them may b
 | `music-canterbury` | The title, with the card of North Canterbury in the middle |
 | `music-cabbage` | The title, with the card of the island in the middle once it is open, and an evening there |
 | `music-manjimup` | The title, with the card of Manjimup in the middle |
+| `music-quercy` | The title, with the card of Quercy in the middle |
 | `music-warm`, `music-cold` | The orchard in spring and summer, and in autumn and winter |
 | `music-hunt` | A morning with a dog or a pig, and a lesson |
 | `music-won` | The end of a run that was won. There is no such file yet |
@@ -999,28 +1005,28 @@ What the events are worth, over the same 12,000 orchards, and the Lifeline over 
 
 The $8,000 are 56% of what the tenth comes to for the careful grower, $14,400. For the learner it comes to $11,800, so the card says $13,000. At first loosening took two labour, and sorting lost a tenth again in every wet winter. Then loosening was right for everybody. Now it takes one labour, and a wet winter a twentieth.
 
-**Quercy**, five sets of 1,000 orchards each, with nothing beside the orchard and with its events. The place is not open, and nobody has played it with the screens in front of them. The players are in `tests/balance/quercy.ts`, and `quercy.test.ts` holds what the plan asks for. A share of wins can be off by about 1 point. “First copy” is the throw-away copy of the rules that the plan was first measured with.
+**Quercy**, five sets of 1,000 orchards each, with nothing beside the orchard and with its events. The players are in `tests/balance/quercy.ts`, and `quercy.test.ts` holds what the plan asks for. A share of wins can be off by about 1 point. “First copy” is the throw-away copy of the rules that the plan was first measured with.
 
-The careful player and the learner were measured again when the card for cheap lime was no longer dealt there. Every other figure here is from before that, when the careful player won 90.3%, and is to be compared with that.
+The table was measured again before the place opened. The points below it are from before the card for cheap lime was no longer dealt there, when the careful player won 90.3%, and are to be compared with that.
 
 | Player | Wins | First copy | Baskets well sold | Cash less loan at the end |
 |---|---|---|---|---|
 | Careful: reads the street and the offer, props unless it is calm | 89.9% | 90.5% | 14.2 | $42,900 |
-| The same, with Mudge | 90.0% | 91.5% | 14.2 | $49,600 |
-| The same, reads only the street | 73.9% | 76.3% | 12.9 | $43,300 |
-| Nods to a low offer, waits after a high one | 25.4% | 27.8% | 10.0 | $31,600 |
-| Always nods | 14.6% | 15.7% | 9.1 | $27,300 |
-| Always waits | 13.8% | 14.5% | 9.0 | $34,700 |
-| Tosses a coin | 12.8% | 14.5% | 9.0 | $30,900 |
-| Nods to a high offer, waits after a low one | 6.8% | 7.8% | 8.1 | $30,500 |
-| Careful, props every autumn | 90.5% | 90.6% | 14.2 | $41,600 |
-| Careful, never props | 87.9% | 87.7% | 14.1 | $38,900 |
-| Careful, does not tend | 88.4% | 87.1% | 14.0 | $34,500 |
+| The same, with Mudge | 90.2% | 91.5% | 14.2 | $49,900 |
+| The same, reads only the street | 73.9% | 76.3% | 12.9 | $43,700 |
+| Nods to a low offer, waits after a high one | 25.5% | 27.8% | 10.0 | $32,100 |
+| Always nods | 14.6% | 15.7% | 9.1 | $27,800 |
+| Always waits | 13.6% | 14.5% | 9.0 | $35,200 |
+| Tosses a coin | 13.7% | 14.5% | 9.0 | $31,400 |
+| Nods to a high offer, waits after a low one | 6.6% | 7.8% | 8.1 | $31,000 |
+| Careful, props every autumn | 90.2% | 90.6% | 14.2 | $42,000 |
+| Careful, never props | 87.2% | 87.7% | 14.1 | $39,400 |
+| Careful, does not tend | 87.8% | 87.1% | 14.0 | $34,700 |
 | Learner | 64.0% | 65.5% | 12.4 | $25,300 |
-| Learner who heeds the offer too from year 3 on | 75.4% | 73.1% | 13.1 | $24,800 |
-| Learner who tends | 69.7% | 71.8% | 12.7 | $32,200 |
-| Learner who never props | 60.5% | 59.7% | 12.2 | $22,500 |
-| Learner who tosses a coin, nods, or waits | 9.1% to 9.3% | 9.1% to 9.9% | 8.6 | $9,600 to $15,600 |
+| Learner who heeds the offer too from year 3 on | 74.8% | 73.1% | 13.1 | $24,900 |
+| Learner who tends | 69.1% | 71.8% | 12.7 | $32,500 |
+| Learner who never props | 60.5% | 59.7% | 12.2 | $22,600 |
+| Learner who tosses a coin, nods, or waits | 8.6% to 9.3% | 9.1% to 9.9% | 8.6 to 8.7 | $9,800 to $15,700 |
 | Does nothing | 0% | 0% | 0 | −$60,200 |
 
 - **The loan has to be paid, and not only covered.** The game asks for a loan of nothing, while the plan counted cash in hand. The players of the other places always keep $9,000 back. Here whoever has the twelve baskets pays all of it as soon as the money is there. That is fair to a real player, as Ms Okafor says so at that very moment. The learner wins 64.0% with it and 60.3% without, and the careful player 90.3% and 89.1%.
@@ -1117,8 +1123,8 @@ Without any events the three at North Canterbury win 41.2%, 53.4% and 84.3%. `fa
 | Manjimup: careful, with Mudge | 65% | 73% | 0% |
 | Manjimup: careful, works on five blocks | 41% | 27% | 80% |
 | Manjimup: learner | 39% | 28% | 0% |
-| Quercy: careful | 24% | 34% | 0% |
-| Quercy: careful, does not tend | 21% | 13% | 87% |
+| Quercy: careful | 24% | 35% | 0% |
+| Quercy: careful, does not tend | 22% | 14% | 86% |
 | Quercy: learner | 8% | 15% | 0% |
 
 At Gisborne Full and Small pull against each other. With ten blocks one run in ten brings all three. Small in the Bay needs a plan of its own, which none of these players has. The rows of Manjimup are from 3,000 orchards of their own, with events and wishes, and those of Quercy from 5,000. Early is by the end of year 4 there, Full 22 kg sold in one winter, and Small five blocks worked on. Early is easier at Manjimup than elsewhere: by the end of year 7 hardly 1 in 100 has won, so there was nothing between.

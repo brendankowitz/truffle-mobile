@@ -1,10 +1,10 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PHOTO } from '@game/content';
-import { marksOf, momentsOf } from '@game/photo';
+import { marksOf, momentsOf, type Moment } from '@game/photo';
 import { Camera, GRACE, STAYS, type Sitter } from './camera';
 import { canMove, fetchMoving, frameOf, LONGEST, movingOf, printOf, restingOf, roomOf, sideOf, sightOf, wayOf, type Moving, type Strip } from './moving';
-import { POSES, poseOf } from './wild';
+import { POSES, poseOf, type Pose } from './wild';
 
 const KINDS = readdirSync('design/art').flatMap((name) => /^moving-([a-z]+)-strip\.json$/.exec(name)?.[1] ?? []) as Sitter[];
 const numbersIn = (kind: Sitter): Strip => JSON.parse(readFileSync(`design/art/moving-${kind}-strip.json`, 'utf8')) as Strip;
@@ -31,6 +31,14 @@ describe.each(KINDS)('the strip of the %s', (kind) => {
       expect(seen.slice(0, way.length)).toEqual(way); for (const frame of seen.slice(way.length)) expect(frame.split(':')[0]).toBe(pose);
       expect(seen[way.length]).toBe(pose); expect(frameOf(strip, moments, at - 1, at, STAYS + 0.01)).toBe(pose);
     } }
+  });
+  it('makes some small movement in every moment, whatever it comes from and however long it pauses first', () => {
+    const momentIn = (pose: Pose): Moment => ({ facing: !pose.startsWith('away'), doing: pose.endsWith('doing'), wary: pose === 'wary', whole: true }), hung: string[] = [];
+    for (const from of POSES) for (const to of POSES) for (const turn of [0, 1, 2, 3]) {
+      const moments = Array.from({ length: PHOTO.moments }, (_, i) => momentIn(i < turn + 1 ? from : to)), way = wayOf(strip, from, to).length; expect([poseOf(momentIn(from)), poseOf(momentIn(to))]).toEqual([from, to]);
+      const seen = Array.from({ length: Math.floor(STAYS / strip.tick + 1e-6) - way }, (_, i) => frameOf(strip, moments, turn, turn + 1, (way + i + 0.5) * strip.tick)); if (new Set(seen).size === 1) hung.push(`${from}>${to}, turn ${turn}`);
+    }
+    expect(hung).toEqual([]);
   });
   it('is more than half way there when a tap begins to count for the new moment', () => { for (const from of POSES) for (const to of POSES) if (from !== to) { const way = wayOf(strip, from, to); expect(Math.floor(GRACE / strip.tick + 1e-6) + 1, `${from}>${to}`).toBeGreaterThan(way.length / 2); } });
   it('mostly sits still on the land, and moves a little every few seconds', () => {
@@ -63,6 +71,11 @@ describe('what the camera sees', () => {
     for (const seed of SEEDS.slice(0, 20)) { const camera = new Camera(kind, seed, false, ready); run(camera, STAYS + 0.1); camera.hold(true); camera.hold(false); const { frame, swing } = sightOf(ready, camera); expect(frame.split(':')[0]).toBe(poseOf(camera.moment)); expect(Math.abs(swing)).toBe(camera.moment.whole ? 0 : 1); }
   });
   it('comes nearer over more than one frame, and stays there', () => { const camera = new Camera(kind, SEEDS.find((seed) => momentsOf(seed)[0]?.wary === false) ?? 0, false, ready); expect(sightOf(ready, camera).near).toBe(0); camera.step(); run(camera, 0.3); expect(sightOf(ready, camera).near).toBeCloseTo(0.5, 1); run(camera, 2); expect(sightOf(ready, camera).near).toBe(1); });
+  it('comes nearer over as many frames after the moments were stopped and let run again', () => {
+    const calm = SEEDS.find((seed) => momentsOf(seed)[0]?.wary === false) ?? 0, camera = new Camera(kind, calm, false, ready); run(camera, 0.2); camera.hold(true); camera.hold(false); run(camera, 0.2); camera.step(); expect(sightOf(ready, camera).near).toBe(0); run(camera, 0.3); expect(sightOf(ready, camera).near).toBeCloseTo(0.5, 1);
+    camera.hold(true); camera.hold(false); expect(sightOf(ready, camera).near).toBe(1);
+    const held = new Camera(kind, calm, true, ready); held.step(); held.hold(false); expect(sightOf(ready, held).near).toBe(1);
+  });
   it('keeps one half of the animal beyond the same edge for as long as it is half out', () => {
     let runs = 0;
     for (const seed of SEEDS) { const moments = momentsOf(seed); for (let at = 1; at < moments.length; at += 1) if (moments[at]?.whole === false && moments[at - 1]?.whole === false) { runs += 1; expect(sideOf(moments, at)).toBe(sideOf(moments, at - 1)); } else expect(sideOf(moments, at)).toBe(at); }

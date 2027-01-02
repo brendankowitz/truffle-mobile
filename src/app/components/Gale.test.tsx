@@ -7,7 +7,6 @@ import { stubMedia } from '../drive.testkit';
 import { AfterGale, KnewOfGale, Props, PropsTile, WindLine, type Gale } from './Gale';
 import { KnewOfRope, type Sold } from './KnewOfRope';
 
-vi.mock('../../story/apart', async () => ({ ROPED: await import('../../story/quercy') }));
 const GALE: Gale = { wind: 'about', ready: false, hit: 13, saved: 10, bill: 9000 };
 beforeEach(() => { stubMedia(); }); afterEach(cleanup);
 
