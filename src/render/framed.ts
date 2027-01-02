@@ -1,7 +1,8 @@
 /** How the baked pictures were cut, and where their own point lies. */
 import { PLACES, SEASONS, seasonOf, type Place, type PlaceId, type Season } from '@game/content';
 import { ageOf, isFound, isUntouched } from '@game/ground';
-import type { Block, GameState } from '@game/state';
+import { showsNow } from '@game/beetles';
+import type { Block, GameState, Tally } from '@game/state';
 import { isParched } from '@game/water';
 import frames from '../../design/art/frames.json';
 
@@ -10,11 +11,12 @@ export const FRAMES = frames as unknown as Readonly<Record<string, readonly [num
 
 /** Pixels in a picture for one on the board, and the point that stands on the board's own. */
 export interface Kind { readonly fine: number; readonly x: number; readonly y: number }
-const LAND: Kind = { fine: 2, x: 250, y: 236 }, TILE: Kind = { fine: 3, x: 46, y: 30 }, TREE: Kind = { fine: 3, x: 52, y: 82 }, HUNT: Kind = { fine: 3, x: 75, y: 150 }, POND: Kind = { fine: 3, x: 46, y: 32 }, CRATE: Kind = { fine: 3, x: 17, y: 24 };
+const LAND: Kind = { fine: 2, x: 250, y: 236 }, TILE: Kind = { fine: 3, x: 46, y: 30 }, TREE: Kind = { fine: 3, x: 52, y: 82 }, HUNT: Kind = { fine: 3, x: 75, y: 150 }, POND: Kind = { fine: 3, x: 46, y: 32 }, CRATE: Kind = { fine: 3, x: 17, y: 24 }, TRAP: Kind = { fine: 3, x: 46, y: 39 };
 export function kindOf(name: string): Kind {
   if (/^(land|fence|irrigation)/.test(name)) return LAND;
   if (/^(tile|brule)/.test(name)) return TILE;
   if (name.startsWith('pond')) return POND;
+  if (name.startsWith('trap-')) return TRAP;
   if (name.startsWith('crate')) return CRATE;
   if (name.startsWith('gate')) return { fine: 3, x: 75, y: 84 };
   if (name.startsWith('roots')) return { fine: 4, x: 46, y: 38 };
@@ -47,6 +49,13 @@ function ashOf({ danger }: Pick<GameState, 'danger'>, { id, tree, planted, barre
 }
 /** What lies on a block besides grass and weeds: what a fire has left, or, where water is bought, straw or earth that has cracked. */
 export const coverOf = (state: Pick<GameState, 'water' | 'season' | 'danger'>, block: Block): string | null => ashOf(state, block) ?? (state.water?.straw.includes(block.id) === true && block.tree !== null ? 'tile-straw' : isParched(state, block) ? 'tile-dry' : null);
+/** The trap on a block, which is out only in winter. By the cloth on its stick one sees what it showed last: no knot before it has counted there, and then one for none, two for a few and three for many. */
+export function trapOf({ beetles, season }: Pick<GameState, 'beetles' | 'season'>, { id }: Pick<Block, 'id'>): string | null {
+  if (beetles === null || seasonOf(season) !== 'winter' || !beetles.traps.includes(id)) return null;
+  const now = beetles.counts.find((one) => one.block === id && showsNow(beetles, one));
+  return `trap-${now === undefined ? 0 : KNOTS[now.tally]}`;
+}
+const KNOTS: Readonly<Record<Tally, number>> = { none: 1, few: 2, many: 3 };
 export function tileOf(block: Block, season: number): string | null {
   if (isNeglected(block)) return `tile-old-${SEASONS[season % 4] ?? 'spring'}`;
   if (block.tree !== null) return !block.tended && ageOf(block, season) >= 1 && season % 4 !== 0 && season % 4 !== 3 ? 'tile-weedy' : 'tile-planted';

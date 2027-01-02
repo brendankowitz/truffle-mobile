@@ -5,7 +5,7 @@ import { newGame } from '@game/newGame';
 import { ageOf, isUntouched } from '@game/ground';
 import type { Block, GameState } from '@game/state';
 import { apply, type Command } from '@game/step';
-import { coverOf, FRAMES, growthOf, isWild, kindOf, landOf, oldOf, tileOf, treeOf } from './framed';
+import { coverOf, FRAMES, growthOf, isWild, kindOf, landOf, oldOf, tileOf, trapOf, treeOf } from './framed';
 
 const found = (seed = 9): GameState => newGame(seed, undefined, 'plenty'), first = (state: GameState): Block => { const [block] = state.blocks; if (block === undefined) throw new Error('no block'); return block; };
 describe('trees that were there before the player', () => {
@@ -116,4 +116,13 @@ describe('old oaks that bear', () => {
   it('have a picture for every look, in every season and shape', () => {
     for (const ready of [false, true]) for (const tended of [false, true]) for (const barren of [0, 1]) for (const brule of [false, true]) for (let season = 0; season < 4; season += 1) { const state = grove(season); if (state.danger !== null) state.danger.ready = ready; for (const block of state.blocks) { const look = oldOf(state, Object.assign(block, { tended, barren, brule })); for (const name of [look?.tile, look?.tree]) expect(drawn[`quercy-${name ?? ''}`] ?? drawn[name ?? ''], name ?? '').toBeDefined(); } }
   });
+});
+
+it('shows by the cloth on a trap what it counted last, and nothing of an earlier place, in winter alone', () => {
+  const state = newGame(3, undefined, 'teruel'), { beetles } = state; if (beetles === null) throw new Error('no beetles');
+  state.season = 3; Object.assign(beetles, { traps: [5, 7, 12, 14], spare: 0, week: 2, counts: [{ block: 5, tally: 'many', week: 0, cleared: false }, { block: 5, tally: 'none', week: 1, cleared: false }, { block: 7, tally: 'few', week: 1, cleared: false }, { block: 12, tally: 'many', week: 1, cleared: true }, { block: 14, tally: 'many', week: 0, cleared: false }, { block: 9, tally: 'many', week: 1, cleared: false }] });
+  const seen = (): readonly (string | null)[] => [5, 7, 12, 14, 9, 0].map((id) => trapOf(state, { id }));
+  expect(seen()).toEqual(['trap-1', 'trap-2', 'trap-3', 'trap-0', null, null]);
+  for (const season of [0, 1, 2, 4]) { state.season = season; expect(seen()).toEqual([null, null, null, null, null, null]); }
+  expect(trapOf(newGame(3), { id: 5 })).toBeNull();
 });

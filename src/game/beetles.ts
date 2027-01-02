@@ -1,7 +1,7 @@
 /** What eats truffle under the trees, and the traps against it: the nests as winter opens, a week with the traps out, what each of them shows, and which winters were clean. The screens may ask for anything here but the nests. */
 import { ACROSS, BEETLE_YEAR, BEETLES, BLOCKS, lastSeasonOf, PLACES, seasonOf, yearOf, type Goal, type Place, type PlaceId } from './content';
 import { createRng, mixSeed, type Rng } from './rng';
-import { neighbours, type Beetles, type Board, type Danger, type GameState, type Tally } from './state';
+import { neighbours, type Beetles, type Board, type Counted, type Danger, type GameState, type Tally } from './state';
 
 export const newBeetles = (place: PlaceId): Beetles | null => ((PLACES[place] as Place).beetles === null ? null : { traps: [], spare: 0, moved: null, week: 0, last: false, counts: [], lent: false, hinted: false, dug: null, boards: [] });
 /** There are never more nests than that, whatever comes together. */
@@ -58,6 +58,8 @@ export function weekGoesBy(state: GameState): void {
   for (const nest of board.nests) if (beetles.traps.includes(nest.block)) nest.cleared = true;
   beetles.week += 1; beetles.moved = null;
 }
+/** What a trap showed last week, if it still stands there. */
+export const showsNow = ({ week, traps }: Beetles, one: Counted | undefined): boolean => one !== undefined && one.week === week - 1 && traps.includes(one.block);
 /** The block that lies in a straight line between two traps that have just shown many. */
 export function amid({ counts, traps, week: now }: Beetles): number | null {
   const many = counts.filter(({ tally, week }) => tally === 'many' && week === now - 1).map(({ block }) => block);

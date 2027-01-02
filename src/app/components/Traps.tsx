@@ -1,7 +1,7 @@
 /** Where the traps stand: as winter opens, after each hunt, and once more before the next winter. Two taps move one, and nothing goes on before the button is pressed. */
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactElement } from 'react';
 import { ACROSS, BLOCKS } from '@game/content';
-import { amid, between, clearedOf, harvestsOf, isGuarded } from '@game/beetles';
+import { amid, between, clearedOf, harvestsOf, isGuarded, showsNow } from '@game/beetles';
 import type { Beetles, Counted, GameState, Tally } from '@game/state';
 import { isLastWeek } from '@game/step';
 import { nameOf } from '@render/layout';
@@ -19,8 +19,6 @@ interface Held { readonly from: number | null }
 const ARROWS: Readonly<Record<string, readonly [number, number]>> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 /** The newest count of each block this winter. */
 const lastCounts = ({ counts }: Beetles): ReadonlyMap<number, Counted> => new Map(counts.map((one) => [one.block, one]));
-/** What a trap showed last week, if it still stands there. */
-const showsNow = ({ week, traps }: Beetles, one: Counted | undefined): boolean => one !== undefined && one.week === week - 1 && traps.includes(one.block);
 
 /** What the three counts mean. It lies below the board, so whoever asks for it is taken there. */
 function Counts({ words: { COUNTS, TRAPS }, near }: { readonly words: Words; readonly near: boolean }): ReactElement {
