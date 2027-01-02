@@ -15,10 +15,11 @@ PERCH = dict(face=dict(look=.46, nod=.03, tilt=.10), away=dict(look=-.05, nod=.0
 WALK = {k: dict(v, step=s) for (k, v), s in zip(PERCH.items(), (.04, .09, .05, .03))}
 
 def bird(k, pose, camera):
-    s = dict(pitch=k['pitch'], neck=k['neck'], tilt=0, step=0, open=0, legs=2, tall=0) | (WALK if k.get('walks') else PERCH)[pose] | k.get(pose, {})
+    """pose is the name of a stance, or a dict of its numbers with what lies between them, for moving.py: puff a breath, lift, fan and wag the tail, raised how far one leg is up with something for the bill at the point meal, hold whether the bill has something, jaw how far it is open, shut a blink, and feet where each foot is (side: its place, the way it points), if not under the body."""
+    s = dict(pitch=k['pitch'], neck=k['neck'], tilt=0, step=0, open=0, legs=2, tall=0) | (pose if isinstance(pose, dict) else (WALK if k.get('walks') else PERCH)[pose] | k.get(pose, {})); puff = 1 + s.get('puff', 0); raised = s.get('raised', s['legs'] == 1)
     rx, ry, rz = k['body']; R = k['head']; top = k.get('top', 0); B = turn(np.eye(3), y=s['pitch']); mid = V(0, 0, top + k['leg'] + rz * .75)
     chest = mid + B[0] * rx * .52 + B[2] * .008; skull = chest + V(s['neck'][0], 0, s['neck'][1] + s['tall']); H = turn(np.eye(3), z=s['look'], y=s['nod'], x=s['tilt'])
-    thick = k.get('thick', (.85, .80)); solids = [egg(mid, (rx, ry, rz), B, k=.05), egg(chest, (rx * .62, ry * .88, rz * .88), B, k=.06), limb(chest + unit(skull - chest) * .03, skull - H[0] * R * .1, ry * thick[0] * .80, R * thick[1], k=.06, tag=3),
+    thick = k.get('thick', (.85, .80)); solids = [egg(mid, (rx, ry * puff, rz * puff), B, k=.05), egg(chest, (rx * .62, ry * .88 * puff, rz * .88 * puff), B, k=.06), limb(chest + unit(skull - chest) * .03, skull - H[0] * R * .1, ry * thick[0] * .80, R * thick[1], k=.06, tag=3),
         egg(skull, (R * k.get('long', 1.12), R * .94, R * .95), H, k=.035, tag=1), limb(mid - B[0] * rx * .6, mid - B[0] * rx * 1.25 + B[2] * .012, rz * .58, .030, k=.05)]
     for y in (-1, 1):
         a = mid + B[0] * rx * .42 + V(0, y * ry * .92, .012); b = mid - B[0] * rx * (k.get('wing', 1.25) - s['open'] * .5) + V(0, y * (ry * .66 + s['open'] * .26), -.004 + s['open'] * .10); m = (a + b) / 2 + V(0, y * ry * .17, 0); solids.append(limb(a, m, rz * .56, rz * .46, flat=(V(.05, y, .28), .42), k=.014, tag=2)); solids.append(limb(m, b, rz * .46, .022, flat=(V(.05, y, .28), .40), k=.014, tag=2))
@@ -28,18 +29,17 @@ def bird(k, pose, camera):
         h = (p - skull) @ H.T / R; b = (p - mid) @ B.T / V(rx, ry, rz); t = (p - chest) @ axis; fore = (p - chest - np.multiply.outer(t, axis)) @ unit(under - axis * (under @ axis))
         c = dict(p=p, f=h[:, 0], w=np.abs(h[:, 1]), u=h[:, 2], bx=b[:, 0], bz=b[:, 2], up=(p - chest) @ axis / max(np.linalg.norm(skull - chest), 1e-6), fore=fore, head=tags == 1, wing=tags == 2, neck=tags == 3, thigh=tags == 4, soft=ripple(p, .06) * .06, strokes=ripple((p - mid) @ B.T * V(.30, 1, 1), .034, 3))
         return pick(len(p), k['coat'], *k['paint'](c))
-    out = [carve(solids, paint, fine=.0044)] + eyes(solids, skull, H, R, k.get('eye', (.60, .76, .16)), k['eyes'], camera, k.get('iris'), k=.035, pupil=k.get('pupil', .84))
-    beak = surface(solids, skull, unit(H[0] - H[2] * .12), .035)[0]; more, tip = k['bill'](beak, H, R); out += more
-    along = turn(B, y=-k.get('lift', 0))[0] * -1; root = mid - B[0] * rx * .92 + B[2] * rz * .16; normal = unit(np.cross(along, V(0, 1, 0))); long, wide, tail, edge = k['tail']
-    for i in range(7): m = abs(i - 3); a = (i - 3) * k.get('fan', .09); w = unit(along * math.cos(a) + V(0, 1, 0) * math.sin(a)); out += feather(root + normal * m * .006, w, unit(np.cross(normal, w)) * -1, long - .010 * m, wide, tail, edge if m == 3 else None)
+    out = [carve(solids, paint, fine=.0044)] + eyes(solids, skull, H, R, k.get('eye', (.60, .76, .16)), k['eyes'], camera, k.get('iris'), k=.035, pupil=k.get('pupil', .84), shut=k.get('lid', k['coat']) if s.get('shut') else None)
+    beak = surface(solids, skull, unit(H[0] - H[2] * .12), .035)[0]; more, tip = k['bill'](beak, H, R); out += more; bird.tip, bird.head = tip, H
+    along = turn(B, z=s.get('wag', 0), y=-s.get('lift', k.get('lift', 0)))[0] * -1; root = mid - B[0] * rx * .92 + B[2] * rz * .16; normal = unit(np.cross(along, V(0, 1, 0))); long, wide, tail, edge = k['tail']
+    for i in range(7): m = abs(i - 3); a = (i - 3) * s.get('fan', k.get('fan', .09)); w = unit(along * math.cos(a) + V(0, 1, 0) * math.sin(a)); out += feather(root + normal * m * .006, w, unit(np.cross(normal, w)) * -1, long - .010 * m, wide, tail, edge if m == 3 else None)
     # Legs. One of them may be up, with something in its toes.
     for y in (-1, 1):
-        hip = mid + V(-.02 + s['step'] * y * .7, y * ry * .48, -rz * (.80 if k.get('walks') else .55)); toe = V(.012 + s['step'] * y, y * ry * .46, top + .010); r = k['shank']
-        if s['legs'] == 1 and y == -1: toe = tip + V(-.028, -.012, -.105); knee = hip + V(.004, -.012, -.085)   # the joint of a raised leg points back and down
-        else: knee = (hip + toe) / 2 + V(-.026 if k.get('walks') else -.012, 0, .010)
-        out.append(tube([tuple(hip), tuple(knee), tuple(toe)], r, k['feet'], smooth=not (s['legs'] == 1 and y == -1))); held = s['legs'] == 1 and y == -1; out += [ball(r * 1.12, tuple(knee), k['feet'], n=14)] if held else []; out += foot(toe, V(1, y * -.05, 0), r * .75, k['feet'], k['toes'] * (.45 if held else 1), held or not k.get('walks'))
-        if 'web' in k: out.append(ball(k['toes'] * .52, tuple(toe + V(k['toes'] * .50, y * -.004, r * .55)), k['web'], (1, .92, .17)))
-    if pose == 'own' and 'does' in k: out += k['does'](tip, H, R, camera)
+        hip = mid + V(-.02 + s['step'] * y * .7, y * ry * .48, -rz * (.80 if k.get('walks') else .55)); toe, ahead = s['feet'][y] if 'feet' in s else (V(.012 + s['step'] * y, y * ry * .46, top + .010), V(1, y * -.05, 0)); r = k['shank']; knee = (hip + toe) / 2 + V(-.026 if k.get('walks') else -.012, 0, .010); held = raised > 0 and y == -1
+        if held: toe = toe + (V(*s.get('meal', tip)) + V(*k.get('grip', (-.028, -.012, -.105))) - toe) * raised; knee = knee + (hip + V(.004, -.012, -.085) - knee) * raised   # the joint of a raised leg points back and down
+        out.append(tube([tuple(hip), tuple(knee), tuple(toe)], r, k['feet'], smooth=not held)); out += [ball(r * 1.12, tuple(knee), k['feet'], n=14)] if held else []; out += foot(toe, ahead, r * .75, k['feet'], k['toes'] * (.45 if held else 1), held or not k.get('walks'))
+        if 'web' in k: out.append(ball(k['toes'] * .52, tuple(toe + unit(ahead) * k['toes'] * .50 + V(0, y * -.004 if 'feet' not in s else 0, r * .55)), k['web'], (1, .92, .17)))
+    if (s.get('hold') if isinstance(pose, dict) else pose == 'own') and 'does' in k: out += k['does'](V(*s['meal']) if 'meal' in s else tip, H, R, camera)
     return out, top
 
 # ---------------------------------------------------------------- bills. Each gives what it is made of, and where its point is
@@ -75,7 +75,7 @@ def hook(b, H, R):
     return [ball(.0165, tuple(b + H[0] * .002 + H[2] * .004), '#e3bf52', (1.05, .95, .85)), tube([tuple(b + H[0] * .004 + H[2] * .002), tuple(b + H[0] * .026 - H[2] * .003), tuple(b + H[0] * .036 - H[2] * .018), tuple(tip)], .0140, '#3a3638', tip=.25)], tip
 
 # ---------------------------------------------------------------- what each does when nobody looks
-def fruit(tip, H, R, camera): return [ball(.034, tuple(tip + H[0] * .010 - H[2] * .010), '#93324f'), ball(.006, tuple(tip + H[0] * .042 - H[2] * .012), '#4d2233', n=10)]
+def fruit(tip, H, R, camera): return [ball(.024, tuple(tip + H[0] * .015 - H[2] * .006), '#93324f'), ball(.005, tuple(tip + H[0] * .037 - H[2] * .008), '#4d2233', n=10)]
 def shoot(tip, H, R, camera):
     c = tip + V(-.012, -.004, -.010); return [tube([tuple(c + V(-.03, 0, -.15)), tuple(c + V(-.012, 0, -.06)), tuple(c + V(.012, 0, .05))], .011, '#9cbf5c', tip=.5)] + [tube([tuple(c + V(-.012, 0, -.06)), tuple(c + V(d * .5, 0, .02)), tuple(c + V(d, 0, .05))], .007, '#7fa646', tip=.3) for d in (-.075, .075)]
 def bedding(tip, H, R, camera):
@@ -119,31 +119,32 @@ def harrier(c):
 
 def puffin(c):
     # The black of the back goes round the neck as a collar and up over the crown. The breast is white from the collar down.
-    breast = ~c['wing'] & ~c['neck'] & ~c['head'] & (c['bz'] < .30 + c['soft'] + .35 * np.clip(c['bx'], 0, 1)); face = c['head'] & (c['u'] < .56 - .10 * np.clip(c['f'], 0, 1)) & (c['f'] > -.62) & (c['w'] > .16)
+    breast = ~c['wing'] & ~c['neck'] & ~c['head'] & (c['bz'] < .30 + c['soft'] + .35 * np.clip(c['bx'], 0, 1)) & ((c['bz'] < .30 + c['soft']) | (c['fore'] > -.02)); face = c['head'] & (c['u'] < .56 - .10 * np.clip(c['f'], 0, 1)) & (c['f'] > -.62) & (c['w'] > .16)
     return ((c['wing'], '#322f33'), (c['wing'] & (c['strokes'] > .55), '#242226'), (breast & (c['bx'] > -.52) | c['thigh'], '#f8f4e8'), (c['neck'], '#2a282c'), (c['head'], '#2a282c'), (face, '#efece2'), (face & (np.abs(c['u'] + .02 + .22 * c['f']) < .045) & (c['f'] < .30), '#c9c6c0'))
 
 KINDS = {
-    'puffin': dict(body=(.190, .138, .140), head=.088, neck=(.062, .182), thick=(.98, .92), long=1.08, pitch=.80, leg=.150, coat='#2a282c', paint=puffin, bill=sail, eyes=.0190, iris='#c8553a', eye=(.52, .80, .20), tail=(.090, .036, '#242226', '#242226'), fan=.06, shank=.0185, feet='#e8762b', web='#f08a3c', toes=.090, walks=True, does=bedding, wing=1.10, up=dict(look=-.30, nod=.06), own=dict(look=-.34, nod=.02), away=dict(look=-.62, step=.045), **{'lift': .30}),
-    'kereru': dict(up=dict(look=-.36, nod=.10), body=(.205, .148, .150), head=.070, neck=(.070, .185), thick=(.92, .95), pitch=.62, leg=.050, top=.085, coat='#f6f0e2', paint=kereru, bill=pigeon, eyes=.0225, iris='#b8483a', tail=(.225, .046, '#36474a', '#36474a'), fan=.07, lift=.10, shank=.0115, feet='#c4434a', toes=.060, does=fruit, wing=1.20, own=dict(nod=.05)),
+    'puffin': dict(lid='#cdc6bb', body=(.190, .138, .140), head=.088, neck=(.062, .182), thick=(.98, .92), long=1.08, pitch=.80, leg=.150, coat='#2a282c', paint=puffin, bill=sail, eyes=.0190, iris='#c8553a', eye=(.52, .80, .20), tail=(.090, .036, '#242226', '#242226'), fan=.06, shank=.0185, feet='#e8762b', web='#f08a3c', toes=.090, walks=True, does=bedding, wing=1.10, up=dict(look=-.12, nod=.06), own=dict(look=-.34, nod=.02), away=dict(look=-.62, step=.045), **{'lift': .30}),
+    'kereru': dict(lid='#3f7a68', up=dict(look=-.10, nod=.10), body=(.205, .148, .150), head=.070, neck=(.070, .185), thick=(.92, .95), pitch=.62, leg=.050, top=.085, coat='#f6f0e2', paint=kereru, bill=pigeon, eyes=.0225, iris='#b8483a', tail=(.225, .046, '#36474a', '#36474a'), fan=.07, lift=.10, shank=.0115, feet='#c4434a', toes=.060, does=fruit, wing=1.20, own=dict(nod=.05)),
     'tui': dict(up=dict(look=-.04, nod=.10), body=(.180, .112, .112), head=.066, neck=(.085, .145), thick=(.92, .95), pitch=.42, leg=.070, top=.085, coat='#26444c', paint=tui, bill=curved, eyes=.0210, iris='#6a4430', tail=(.245, .040, '#1f4a56', '#1f4a56'), fan=.08, shank=.0100, feet='#3a3634', toes=.058, does=bells, own=dict(neck=(.150, .095), nod=.12, pitch=.22)),
-    'kingfisher': dict(up=dict(look=-.04, nod=.10), body=(.150, .112, .118), head=.088, neck=(.050, .148), thick=(.98, .98), long=1.14, pitch=.66, leg=.026, top=.20, coat='#efc48a', paint=kingfisher, bill=dagger, eyes=.0235, tail=(.125, .030, '#2f7f9c', '#2a6f8c'), fan=.05, shank=.0090, feet='#6a5a50', toes=.045, own=dict(pitch=-.30, neck=(.135, .045), nod=-.62, open=.55)),
+    'kingfisher': dict(lid='#4a4f52', up=dict(look=-.04, nod=.10), body=(.150, .112, .118), head=.088, neck=(.050, .148), thick=(.98, .98), long=1.14, pitch=.66, leg=.026, top=.20, coat='#efc48a', paint=kingfisher, bill=dagger, eyes=.0235, tail=(.125, .030, '#2f7f9c', '#2a6f8c'), fan=.05, shank=.0090, feet='#6a5a50', toes=.045, own=dict(pitch=-.30, neck=(.135, .045), nod=-.62, open=.16)),
     'pukeko': dict(body=(.205, .145, .150), head=.066, neck=(.110, .230), thick=(.80, .90), pitch=.14, leg=.215, coat='#2c2e3a', paint=pukeko, bill=shield, eyes=.0220, iris='#c8553a', eye=(.42, .86, .10), tail=(.130, .040, '#22242e', '#22242e'), lift=.45, shank=.0165, feet='#d0694a', toes=.150, walks=True, does=shoot, own=dict(neck=(.120, .190), nod=-.42, legs=1, step=0), away=dict(step=.11)),
     'drake': dict(body=(.235, .150, .148), head=.068, neck=(.090, .235), thick=(.74, .84), pitch=.10, leg=.130, coat='#44454a', paint=drake, bill=flat, eyes=.0200, iris='#7a5a44', tail=(.120, .042, '#242429', '#242429'), shank=.0150, feet='#4a4a4e', toes=.085, walks=True),
     'duck': dict(body=(.222, .145, .142), head=.066, neck=(.085, .225), thick=(.74, .84), pitch=.10, leg=.125, coat='#a4552f', paint=duck, bill=flat, eyes=.0180, tail=(.115, .040, '#242429', '#242429'), shank=.0145, feet='#4a4a4e', toes=.085, walks=True, own=dict(neck=(.220, -.035), nod=-.54, pitch=-.10), away=dict(look=.10)),
-    'harrier': dict(body=(.190, .128, .130), head=.074, neck=(.055, .150), thick=(.95, .98), long=1.02, pitch=.80, leg=.060, top=.20, coat='#6b4d38', paint=harrier, bill=hook, eyes=.0200, iris='#d9b24a', eye=(.66, .60, .12), tail=(.250, .044, '#7a5b43', '#8c6b50'), fan=.05, shank=.0130, feet='#e0b84c', toes=.062, wing=1.45, up=dict(pitch=.42, neck=(.095, .105), tall=0)),
+    'harrier': dict(lid='#a98562', body=(.190, .128, .130), head=.074, neck=(.055, .150), thick=(.95, .98), long=1.02, pitch=.80, leg=.060, top=.20, coat='#6b4d38', paint=harrier, bill=hook, eyes=.0200, iris='#d9b24a', eye=(.66, .60, .12), tail=(.250, .044, '#7a5b43', '#8c6b50'), fan=.05, shank=.0130, feet='#e0b84c', toes=.062, wing=1.45, up=dict(pitch=.42, neck=(.095, .105), tall=0)),
 }
 
-def glide(camera):
-    """The harrier low over the grass: wings held up in a shallow V, tail half open, and its face down to the ground."""
-    B = turn(np.eye(3), y=.02); rise = .50; mid = V(0, 0, .42); skull = mid + V(.195, 0, .022); H = turn(np.eye(3), z=-.12, y=-.34 - rise); R = .070; k = KINDS['harrier']
+def glide(camera, pose=None):
+    """The harrier low over the grass: wings held up in a shallow V, tail half open, and its face down to the ground. pose has other numbers for moving.py: raise is how far the wings are up, hand how far their outer halves bend from there, rise how upright it hangs, roll how it leans, legs how far they hang down."""
+    q = dict(up=math.radians(20), hand=0, rise=.50, roll=.10, look=-.12, nod=-.34, legs=0, fan=.115) | (pose or {})
+    B = turn(np.eye(3), y=.02); rise = q['rise']; mid = V(0, 0, .42); skull = mid + V(.195, 0, .022); H = turn(np.eye(3), z=q['look'], y=q['nod'] - rise); R = .070; k = KINDS['harrier']
     solids = [egg(mid, (.185, .082, .080), B, k=.05), limb(mid + V(.10, 0, .01), skull, .066, .058, k=.05, tag=3), egg(skull, (R * 1.02, R * .94, R * .95), H, k=.035, tag=1), limb(mid - V(.10, 0, 0), mid - V(.23, 0, -.005), .050, .026, k=.04)]
-    lift = math.radians(20); out = []
+    lift = q['up']; out = []
     for y in (-1, 1):
         arm = V(0, y * math.cos(lift), math.sin(lift)); a = mid + V(.055, y * .050, .035); wrist = a + arm * .215 + V(.030, 0, 0); solids.append(limb(a, wrist, .036, .022, k=.03, tag=2))
         # Ten feathers of the hand, the outer ones apart like fingers, and nine of the arm, which point back.
-        up = unit(np.cross(V(1, 0, 0), arm)) * y
+        bent = V(0, y * math.cos(lift + q['hand']), math.sin(lift + q['hand']))
         for i in range(19):
-            hand = i < 9; t = i / 8 if hand else (i - 9) / 9
+            hand = i < 9; arm = bent if hand else V(0, y * math.cos(lift), math.sin(lift)); up = unit(np.cross(V(1, 0, 0), arm)) * y; t = i / 8 if hand else (i - 9) / 9
             if hand: a2 = math.radians(4 + 78 * t); way = unit(arm * math.cos(a2) - V(1, 0, 0) * math.sin(a2)); root = wrist - arm * .012 * i * .5; long = .270 - .085 * t; wide = .022 + .010 * t
             else: way = unit(-V(1, 0, 0) + arm * (.10 - .10 * t)); root = wrist + (a - wrist) * (.10 + .90 * t) - V(.01, 0, 0); long = .190 - .010 * t; wide = .032
             for s in (-1, 1): out += feather(root - up * .0016 * i, way, unit(np.cross(up, way)), long, wide * s, '#7a5b43' if i % 2 else '#6b4d38', '#5a4131')
@@ -151,9 +152,11 @@ def glide(camera):
         h = (p - skull) @ H.T / R; b = (p - mid); st = ripple(b * V(.30, 1, 1), .034, 3); head = tags == 1; belly = (b[:, 2] < .012) & (tags != 2)
         return pick(len(p), '#6b4d38', (belly, '#c99f72'), (belly & (st > .42), '#7a5239'), ((tags == 2) & (st > .5), '#4d382c'), (b[:, 0] < -.150, '#e6d6b8'), (head, '#7a5840'), (head & (np.abs(h[:, 0] - .22) < .09), '#553c2e'), (head & (h[:, 0] > .28), '#b08a66'))
     out = [carve(solids, paint, fine=.0044)] + eyes(solids, skull, H, R, k['eye'], .0190, camera, k['iris'], k=.035) + hook(surface(solids, skull, unit(H[0] - H[2] * .12), .035)[0], H, R)[0] + out
-    for i in range(9): d = i - 4; a = d * .115; way = unit(V(-math.cos(a), math.sin(a), .02)); [out.extend(feather(mid - V(.200, 0, 0) - V(0, 0, .0016 * abs(d)), way, unit(np.cross(V(0, 0, 1), way)), .235, .026 * s, '#8c6b50' if i % 2 else '#a07d5e', '#6b4d38')) for s in (-1, 1)]
+    for i in range(9): d = i - 4; a = d * q['fan']; way = unit(V(-math.cos(a), math.sin(a), .02)); [out.extend(feather(mid - V(.200, 0, 0) - V(0, 0, .0016 * abs(d)), way, unit(np.cross(V(0, 0, 1), way)), .235, .026 * s, '#8c6b50' if i % 2 else '#a07d5e', '#6b4d38')) for s in (-1, 1)]
+    if q['legs']:
+        for y in (-1, 1): hip = mid + V(-.060, y * .034, -.050); knee = hip + V(.022, 0, -.055) * q['legs']; toe = hip + V(-.045, 0, -.135) * q['legs']; out += [ball(.030, tuple(hip), '#c99f72', (1, 1, 1.3)), tube([tuple(hip), tuple(knee), tuple(toe)], .0130, k['feet'], smooth=True)] + [tube([tuple(toe), tuple(toe + V(.018, d * .010, -.018)), tuple(toe + V(.030, d * .016, -.040))], .0085, k['feet'], tip=.4) for d in (-1, 0, 1)]
     # It hangs in the wind with its breast a little up, so that the width of the wings is seen, and leans into a turn.
-    e = group(out); e.matrix_basis = Matrix.Translation(mid) @ Matrix.Rotation(-rise, 4, 'Y') @ Matrix.Rotation(.10, 4, 'X') @ Matrix.Translation(-Vector(mid)); return [e], 0
+    e = group(out); e.matrix_basis = Matrix.Translation(mid) @ Matrix.Rotation(-rise, 4, 'Y') @ Matrix.Rotation(q['roll'], 4, 'X') @ Matrix.Translation(-Vector(mid)); return [e], 0
 
 def one(who):
     def make(pose, camera):
@@ -161,7 +164,7 @@ def one(who):
         out, top = bird(KINDS[who], pose, camera)
         if who == 'tui':
             # Two white tufts at the throat, curled like a parson's bands.
-            k = KINDS[who]; s = dict(pitch=k['pitch'], neck=k['neck'], tilt=0, tall=0) | PERCH[pose] | k.get(pose, {}); B = turn(np.eye(3), y=s['pitch']); rx, ry, rz = k['body']; mid = V(0, 0, top + k['leg'] + rz * .75); skull = mid + B[0] * rx * .52 + B[2] * .008 + V(s['neck'][0], 0, s['neck'][1] + s['tall']); H = turn(np.eye(3), z=s['look'], y=s['nod'] * .4, x=s['tilt'])
+            k = KINDS[who]; s = dict(pitch=k['pitch'], neck=k['neck'], tilt=0, tall=0) | ({n: v for n, v in pose.items() if n != 'neck'} | dict(neck=pose['neck']) if isinstance(pose, dict) else PERCH[pose] | k.get(pose, {})); B = turn(np.eye(3), y=s['pitch']); rx, ry, rz = k['body']; mid = V(0, 0, top + k['leg'] + rz * .75); skull = mid + B[0] * rx * .52 + B[2] * .008 + V(s['neck'][0], 0, s['neck'][1] + s['tall']); H = turn(np.eye(3), z=s['look'], y=s['nod'] * .4, x=s['tilt'])
             for y in (-1, 1): c = skull + H[0] * .050 + H[1] * y * .024 - H[2] * .072; out += [ball(.0225, tuple(c), '#fbf8ee', (1, .9, 1.15), rough=.14, size=.35, seed=y + 2), ball(.0165, tuple(c - H[2] * .024 + H[0] * .004), '#fbf8ee', (1, .9, 1.1), rough=.16, size=.35, seed=y + 5)]
         return out, top
     return make
