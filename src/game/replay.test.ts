@@ -440,6 +440,11 @@ describe('old oaks', () => {
   const ended = (seed: number, change: (block: Block) => void, late = 0): GameState => { const state = newGame(seed, undefined, 'quercy'); Object.assign(state, { season: lastSeasonOf('quercy'), late }); for (const block of state.blocks) { Object.assign(block, { given: 1, ph: 7.9, roots: 90, room: 95, unsoured: 90, mating: 50 }); change(block); } return state; };
   const caused = (...of: Parameters<typeof ended>): Cause | undefined => replayOf(ended(...of))?.cause;
   it('are not blamed for what they were on the first day, and nobody is told there that the ground is slow', () => { for (let seed = 1; seed <= 60; seed += 1) for (const late of [0, 2]) expect(caused(seed, () => undefined, late), `seed ${seed}`).toBe('fine'); });
+  it('are not blamed for the few roots that they came with, but for those that were lost since', () => {
+    for (let seed = 1; seed <= 60; seed += 1) for (const [left, cause] of [[1, 'fine'], [0.9, 'fine'], [0.7, 'thin']] as const) {
+      const first = newGame(seed, undefined, 'quercy').blocks; expect(caused(seed, (block) => { const roots = (first[block.id]?.roots ?? 0) * left; Object.assign(block, { roots, unsoured: roots, room: (first[block.id]?.room ?? 0) }); }), `seed ${seed}, ${left} left`).toBe(cause);
+    }
+  });
   it('are tired where they were left alone for years, but not after one or two', () => { for (let seed = 1; seed <= 60; seed += 1) for (const [years, cause] of [[2, 'fine'], [3, 'thin'], [7, 'thin']] as const) expect(caused(seed, (block) => { block.tired += years; }, 2), `seed ${seed}, ${years} years`).toBe(cause); });
   it('say that the ground was limed until it was too sweet, however long they were left alone', () => { for (let seed = 1; seed <= 60; seed += 1) for (const years of [0, 7]) expect(caused(seed, (block) => { block.tired += years; block.ph = 8.5; }), `seed ${seed}, ${years} years`).toBe('limed'); });
   it('say so too where they were limed and left alone in play', () => {

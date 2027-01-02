@@ -10,11 +10,10 @@ export interface Replay { readonly block: number; readonly cause: Cause; readonl
 /** From how many points on that is worth a word. Where nobody tends, a year adds one. */
 const LEFT_ALONE = 3;
 const isOld = (state: GameState, block: Block): boolean => (PLACES[state.place] as Place).old !== null && isFound(block);
-/** How many points more tired old trees are than on the first day, which is all that weeding would have spared them. The seed still knows the first day. */
+/** What has become of old trees since the first day, which the seed still knows: the points by which they are more tired, and how much they still bear of what they would without those, or with the roots that they had. */
 function wornOf(state: GameState, block: Block): { readonly points: number; readonly share: number } {
-  if (!isOld(state, block)) return { points: 0, share: 1 };
-  const first = newGame(state.seed, undefined, state.place).blocks[block.id]?.tired ?? 0, points = Math.max(0, block.tired - first);
-  return { points, share: 1 - points / (100 - first) };
+  const first = newGame(state.seed, undefined, state.place).blocks[block.id], tired = first?.tired ?? 0, points = Math.max(0, block.tired - tired);
+  return { points, share: Math.min(1 - points / (100 - tired), block.roots / Math.max(1, first?.roots ?? 0)) };
 }
 function whyOf(state: GameState, block: Block): Cause {
   if (block.tree === null) return 'empty';
@@ -25,9 +24,9 @@ function whyOf(state: GameState, block: Block): Cause {
   const wasSour = had('sour'), came = block.stock === null ? 0 : block.room - STOCKS[block.stock].room, first = Math.max(1, block.roots, came), thin = !wasSour ? block.roots : came < 40 ? first : 100;
   // Lime and tending mend it, so sour ground answers for what is still wrong: the pH now, and the roots that there would be without it.
   const sour = wasSour ? Math.min(block.ph < GROUND.full ? phShare(block.ph) : 1, Math.max(0.2, block.roots / Math.max(first, block.unsoured))) : 1;
-  // That old trees bear less is nobody's fault, so only the years in which they were left alone count.
-  const worn = wornOf(state, block);
-  const shares: [Cause, number][] = [['sour', sour], ['thin', Math.min(thin / 100 + 0.1, worn.share)], ['rival', rivalShare(block.rival)], ['mating', matingShare(block.mating)], ['dry', thirstShare(state, block)], ['hurt', 1 - block.hurt], ['limed', limed]];
+  // That old trees bear less and came with few roots is nobody's fault, so only what has become worse since counts.
+  const worn = isOld(state, block) ? wornOf(state, block) : null;
+  const shares: [Cause, number][] = [['sour', sour], ['thin', worn === null ? thin / 100 + 0.1 : worn.share], ['rival', rivalShare(block.rival)], ['mating', matingShare(block.mating)], ['dry', thirstShare(state, block)], ['hurt', 1 - block.hurt], ['limed', limed]];
   // Trees too young to fruit anywhere are young, however slow the ground.
   if (ageOf(block, state.season) < TREES[block.tree].first) return 'young';
   // Roots that have filled their room again are no longer the fire's, however little room there is.
@@ -40,7 +39,7 @@ function whyOf(state: GameState, block: Block): Cause {
   if (state.water !== null && worst?.[0] === 'thin' && worst[1] <= 0.8 && came >= 40 && had('dry')) return 'dry';
   if (worst !== undefined && worst[1] <= 0.8) return worst[0];
   // Old trees came into their age long ago, so no ground is slow for them. Years of neglect take less than all of the above, and are named where there is nothing else.
-  if (isOld(state, block)) return worn.points >= LEFT_ALONE ? 'thin' : 'fine';
+  if (worn !== null) return worn.points >= LEFT_ALONE ? 'thin' : 'fine';
   return state.late > 0 ? 'late' : 'fine';
 }
 export function replayOf(state: GameState): Replay | null {
