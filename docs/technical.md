@@ -119,11 +119,12 @@ Three checks guard the first layer. ESLint refuses imports from every other laye
 | `src/game/ground.ts` | What goes on under the trees |
 | `src/game/money.ts` | Credit, costs, sales and the end of a year |
 | `src/game/cards.ts`, `events.ts` | What the 23 Season Cards and the five large events do |
-| `src/game/stories.ts` | The nineteen smaller events: when each fits, what an answer does, and what comes of it later |
+| `src/game/stories.ts` | The nineteen smaller events, and two that wait for Quercy: when each fits, what an answer does, and what comes of it later |
 | `src/game/wishes.ts` | What people wish for: who asks, when it fits, how far it has come, and the thanks |
 | `src/game/water.ts` | Water that is bought: the outlook, the offer, the pond, the tanker and the straw |
 | `src/game/box.ts` | The box that truffle is flown out in: what it brings today, what waiting costs, and what has flown |
-| `src/game/disaster.ts` | What can befall an orchard once: the forecast, the preparation, the hit and the mending. The bushfire is the only one |
+| `src/game/rope.ts` | The market behind the rope: when there is a day, what can be known before it, and what is paid |
+| `src/game/disaster.ts` | What can befall an orchard once: the forecast, the preparation, the hit and the mending. The bushfire, and the gale of a place that is not open yet |
 | `src/game/hunt.ts`, `dog.ts` | A morning with a dog, and how a dog learns |
 | `src/game/farm.ts` | The small farm beside the orchard: what it costs, what it asks and what it brings |
 | `src/game/photo.ts` | The wild animals: when one comes, what it does, and what a picture of it is worth |
@@ -550,7 +551,7 @@ These players went there 10,000 times, in `tests/balance/island.ts`, and tore no
 
 ### Versions
 
-Saves are written as version 14. Version 1 is what the first release wrote, version 2 came with the companions, version 3 with a winter that goes block by block, version 4 with places, version 5 with the Bay of Plenty, version 6 with the stars and the wild animals, version 7 with the small farm, version 8 with the smaller events, version 9 with water that is bought, the hunt of a day and a sign that is painted once, version 10 with the wishes and a companion's own name, version 11 with an evening away from the orchards, version 12 with a box that flies and a fire, version 13 with Manjimup, and version 14 with the kitchen. Each older version has a step of its own in `profile.ts`, and `runOf` takes them in turn: 1 to 2, 2 to 3, 3 to 4, 4 or 5 to 6, 6 to 7, 7 to 8, 8 to 9, 9 to 10, then 10 or 11 to 12, and 12 or 13 to 14. Version 11 changes nothing in a run, so it has no step there. Version 5 changes nothing in an older save. It only keeps an older release from dropping a run at a place that it does not know. Version 13 is there for the same reason. The release before it writes version 12, and has the rules of Manjimup but not the place among those that are open. It would read a save of version 12, drop the run there without a word, and write the save again without it. A higher number it leaves alone. The opening of the island needed no version of its own: what it writes, the evening, the picture of the puffin and the page `smell`, has the shape that version 12 had before, and the release before that opening reads and saves all of it unchanged. That was tried with that release on 1,500 saves.
+Saves are written as version 15. Version 1 is what the first release wrote, version 2 came with the companions, version 3 with a winter that goes block by block, version 4 with places, version 5 with the Bay of Plenty, version 6 with the stars and the wild animals, version 7 with the small farm, version 8 with the smaller events, version 9 with water that is bought, the hunt of a day and a sign that is painted once, version 10 with the wishes and a companion's own name, version 11 with an evening away from the orchards, version 12 with a box that flies and a fire, version 13 with Manjimup, version 14 with the kitchen, and version 15 with a rope, old trees and a gale. Each older version has a step of its own in `profile.ts`, and `runOf` takes them in turn: 1 to 2, 2 to 3, 3 to 4, 4 or 5 to 6, 6 to 7, 7 to 8, 8 to 9, 9 to 10, then 10 or 11 to 12, 12 or 13 to 14, and 14 to 15. Version 11 changes nothing in a run, so it has no step there. Version 5 changes nothing in an older save. It only keeps an older release from dropping a run at a place that it does not know. Version 13 is there for the same reason. The release before it writes version 12, and has the rules of Manjimup but not the place among those that are open. It would read a save of version 12, drop the run there without a word, and write the save again without it. A higher number it leaves alone. The opening of the island needed no version of its own: what it writes, the evening, the picture of the puffin and the page `smell`, has the shape that version 12 had before, and the release before that opening reads and saves all of it unchanged. That was tried with that release on 1,500 saves.
 
 From version 1, `fromFirst` adds:
 
@@ -702,7 +703,7 @@ Its blocks look old until something is done for them: tending, a top-up of lime 
 - **The goal is asked for after every flight.** Whoever wins in the middle of a winter can go on with it.
 - **The star Full** goes by what flew in one winter.
 
-*The fire* (`src/game/disaster.ts`, and `danger` in the run). A place names its disaster in `PLACES`, and there is one row so far.
+*The fire* (`src/game/disaster.ts`, and `danger` in the run). A place names its disaster in `PLACES`, with the season that it is foretold in and the one at whose end it comes. The gale of Quercy goes by the same rules.
 
 - **Its dice are its own**, made from the seed and the year. Nothing that a player does moves them, and they move nothing else.
 - **It comes as summer ends**, after the season's growth and bills. The state gives only the outlook until then.
@@ -711,6 +712,24 @@ Its blocks look old until something is done for them: tending, a top-up of lime 
 - **Nobody and no animal is hurt by it**, and it names no real fire and no real town.
 
 *Its three events* come as soon as they fit, before all others, as they belong to this place. The Labrador's Find comes in a winter of years 4 to 6, after the first truffle. The Soft Ones comes in a winter from year 5 on. Ten Years of Yours comes between winters from year 5 to year 7, and never to whoever has sold a quarter in the Lifeline. The card names the cash and `STORY.worth`, which is what the tenth comes to by measure. The sliding bank, the survey, the night visitors, the drains and Trevor's load are left out there: they speak of New Zealand, or of ground that is not like this. What each answer is worth is under "Balance".
+
+**Quercy** has its rules and is not open. Its trees were there long before the player and are tired, and its truffle is sold on market days, for the better or the worse of two prices. The goal is twelve baskets well sold, with the loan paid. The plan is in [orchards.md](plans/orchards.md#quercy-ready-to-build).
+
+*The rope* (`src/game/rope.ts`, and `rope` in the run). It has a field of its own and is not the box: wherever there is a box, truffle is flown abroad.
+
+- **A market day** comes after every second morning and after the last, and the phase is `rope` until the player has nodded or waited. Whoever sells the basket or ends the winter with truffle still in it has the last day first, and then presses again.
+- **What the rope brings is in no state before the choice.** One function in `rope.ts` knows it, and nothing outside can ask. Then the day is written down with both prices, whichever was taken.
+- **Its dice are its own**, made from the seed, the season and the number of the day in that winter. What is chosen today changes nothing about a later day, and one winter with fewer mornings changes no other winter.
+- **Both prices have the grade of the basket in them,** in whole dollars for a kilogram, and the kilograms times that price are what is paid. So the sum on the button can be checked by eye. The co-op's tenth comes off it where there is one.
+- **Nobody buys what is past its best or unripe.** It is gone with the market day, so that the basket is empty after it.
+- **Whoever stops at a win in mid-winter** has the basket sold at the rope, and the day says `left`. It counts as no choice of the player's.
+- **An empty basket** makes a day like any other, without a choice that matters. **A winter that was sold beforehand** asks nobody, and pays the one price on each day.
+- **Well sold** is a basket of 1 kg or more that got the better price, or the same. The count is taken from the days and is not kept beside them.
+- **There is no restaurant, no kitchen, no pipe and no card with a bore or a chef.** The survey, the night visitors, the spare load, the drains, the neighbour's fence and Gaston's holiday do not come there, and nobody wishes for lime. Sterling Vance asks only after two market days.
+
+*Old trees* are `tired`, from 0 to 85 of 100, and bear so much less. A winter's end adds one point where nobody tended in that year. What the player plants is not tired, and no tree is at any other place.
+
+*The gale* is foretold in autumn and comes as autumn ends. It takes no roots. It hits the two columns on the windward side, and three blocks of the third by lot.
 
 ## Without a net
 
@@ -772,7 +791,7 @@ The pictures are modelled in Python, rendered with Blender and printed like a li
 
 **All of them are in the build**, and `src/render/urls.test.ts` holds that. The service worker fetches the whole build, or a list of it once a place is open, so a picture that nothing shows costs every phone something.
 
-**A place that is built but not open** is kept shut by `PLACE_IDS` in `content.ts` alone: what is in `PLACES` and not there is on no card and in no save. Its words stay out of the build for as long as no file of the game imports them. `src/story/quercy.ts` waits like that, and `quercy.test.ts` holds it. For its pictures there is nothing left. While Manjimup waited, a list in `urls.ts` and one in `vite.config.ts` kept its pictures out, `src/story/apart.ts` its words, and `ORCHARDS=all` opened it for trying out. All of that went on the day it opened. For Quercy or Teruel it has to come back before their first picture does. `git log -- src/story/apart.ts` finds the change that took it out.
+**A place that is built but not open** is kept shut by `PLACE_IDS` in `content.ts` alone: what is in `PLACES` and not there is on no card and in no save. Its words wait in `src/story/quercy.ts`, and `src/story/apart.ts` stands between them and the game: it holds nothing, and the tables of words have a line of their own for what is missing. `ORCHARDS=all npm run dev` puts the words there and opens every place, for trying it out. Its pictures are kept out by a list in `urls.ts` and by `UNOPENED` in `vite.config.ts`, which also takes their frames out of the page. `urls.test.ts` holds the two lists together, and `tests/lint/quercy.test.ts` builds the game both ways and looks for the words. Only the lines of the ledger and the numbers are in the published game, as they are part of the rules. All of that goes on the day the place opens. `git log -- src/story/apart.ts` finds the change that did so for Manjimup.
 
 To bake them again:
 
@@ -966,6 +985,36 @@ What the events are worth, over the same 12,000 orchards, and the Lifeline over 
 
 The $8,000 are 56% of what the tenth comes to for the careful grower, $14,400. For the learner it comes to $11,800, so the card says $13,000. At first loosening took two labour, and sorting lost a tenth again in every wet winter. Then loosening was right for everybody. Now it takes one labour, and a wet winter a twentieth.
 
+**Quercy**, five sets of 1,000 orchards each, with nothing beside the orchard and with its events. The place is not open, and nobody has played it with the screens in front of them. The players are in `tests/balance/quercy.ts`, and `quercy.test.ts` holds what the plan asks for. A share of wins can be off by about 1 point.
+
+| Player | Wins | In the plan | Baskets well sold | Cash less loan at the end |
+|---|---|---|---|---|
+| Careful: reads the street and the offer, props unless it is calm | 90.3% | 90.5% | 14.2 | $42,500 |
+| The same, with Mudge | 90.0% | 91.5% | 14.2 | $49,600 |
+| The same, reads only the street | 73.9% | 76.3% | 12.9 | $43,300 |
+| Nods to a low offer, waits after a high one | 25.4% | 27.8% | 10.0 | $31,600 |
+| Always nods | 14.6% | 15.7% | 9.1 | $27,300 |
+| Always waits | 13.8% | 14.5% | 9.0 | $34,700 |
+| Tosses a coin | 12.8% | 14.5% | 9.0 | $30,900 |
+| Nods to a high offer, waits after a low one | 6.8% | 7.8% | 8.1 | $30,500 |
+| Careful, props every autumn | 90.5% | 90.6% | 14.2 | $41,600 |
+| Careful, never props | 87.9% | 87.7% | 14.1 | $38,900 |
+| Careful, does not tend | 88.4% | 87.1% | 14.0 | $34,500 |
+| Learner | 64.0% | 65.5% | 12.4 | $25,200 |
+| Learner who heeds the offer too from year 3 on | 75.4% | 73.1% | 13.1 | $24,800 |
+| Learner who tends | 69.7% | 71.8% | 12.7 | $32,200 |
+| Learner who never props | 60.5% | 59.7% | 12.2 | $22,500 |
+| Learner who tosses a coin, nods, or waits | 9.1% to 9.3% | 9.1% to 9.9% | 8.6 | $9,600 to $15,600 |
+| Does nothing | 0% | 0% | 0 | −$60,200 |
+
+- **The loan has to be paid, and not only covered.** The game asks for a loan of nothing, while the plan counted cash in hand. The players of the other places always keep $9,000 back. Here whoever has the twelve baskets pays all of it as soon as the money is there. That is fair to a real player, as Ms Okafor says so at that very moment. The learner wins 64.0% with it and 60.3% without, and the careful player 90.3% and 89.1%.
+- **The four events that do not come there** cost about a point of wins. The plan was measured with them.
+- **Sterling Vance's winter**, over the five sets: the careful player wins 85.8% with it instead of 90.3%, and has $500 more. The learner wins 61.3% instead of 64.0%, and has $500 more. Whoever always nods wins 17.5% instead of 14.6%, and has $2,700 more.
+- **The omelette** moves the wins by 0.2 points at most, measured before the grade was in the price.
+- **What stands beside the orchard** moves wins by about 2 points for the learner and 1.5 for the careful player. For the learner, who wins 64.0% with nothing there: hives and sheep 65.2%, hives and shelter 62.8%, sheep and shelter 66.0%, and with patient pictures too 65.2%, 63.2% and 66.4%. Pictures alone 63.9%, and wishes granted 65.0%. For the careful player, from 90.3%: 88.8%, 90.7% and 89.5%, with pictures 88.9%, 90.6% and 89.6%, pictures alone 90.2%, wishes granted 90.2%.
+- **Market days in a winter:** two in a quarter of them, three in two thirds, and four in 6 to 7 of 100.
+- **What would make it easier,** tried and not taken: with eleven baskets the learner wins 78% and the careful player 96%. With a grove and a loan that are $3,000 or $4,000 smaller, the learner wins 64.4% or 64.5%. The baskets decide here, and not the money.
+
 **The pictures.** `tests/balance/photo.test.ts` has people with a camera, who see each moment and nothing of the ones to come (`hands.ts`). These are means of 1,200 orchards for each player. A visit is counted without what a better picture was paid already. The postcards are not in it, and add an eighth:
 
 | With the camera | One visit | A whole run |
@@ -1052,8 +1101,11 @@ Without any events the three at North Canterbury win 41.2%, 53.4% and 84.3%. `fa
 | Manjimup: careful, with Mudge | 65% | 73% | 0% |
 | Manjimup: careful, works on five blocks | 41% | 27% | 80% |
 | Manjimup: learner | 39% | 28% | 0% |
+| Quercy: careful | 24% | 34% | 0% |
+| Quercy: careful, does not tend | 21% | 13% | 87% |
+| Quercy: learner | 8% | 15% | 0% |
 
-At Gisborne Full and Small pull against each other. With ten blocks one run in ten brings all three. Small in the Bay needs a plan of its own, which none of these players has. The rows of Manjimup are from 3,000 orchards of their own, with events and wishes. Early is easier there than elsewhere: by the end of year 7 hardly 1 in 100 has won, so there was nothing between.
+At Gisborne Full and Small pull against each other. With ten blocks one run in ten brings all three. Small in the Bay needs a plan of its own, which none of these players has. The rows of Manjimup are from 3,000 orchards of their own, with events and wishes, and those of Quercy from 5,000. Early is by the end of year 4 there, Full 22 kg sold in one winter, and Small five blocks worked on. Early is easier at Manjimup than elsewhere: by the end of year 7 hardly 1 in 100 has won, so there was nothing between.
 
 **Does irrigation pay?** On hazel, yes, unless the summers are kind. This compares cash less all debts at the end, for the careful grower with and without it, over 2,400 other seeds:
 

@@ -1,9 +1,9 @@
 /** "What the ground knew": which block was the poorest ground, or which was left unpicked, why, and the first moment somebody could have seen it. */
-import { GROUND, STOCKS, TREES } from './content';
+import { GROUND, STOCKS, TREES, yearOf } from './content';
 import { ageOf, bearsOf, cropOf, matingShare, phShare, rivalShare, thirstShare } from './ground';
 import type { Block, GameState, Note } from './state';
 
-export type Cause = 'sour' | 'thin' | 'rival' | 'mating' | 'dry' | 'hurt' | 'limed' | 'late' | 'young' | 'fine' | 'empty' | 'left' | 'burnt';
+export type Cause = 'sour' | 'thin' | 'rival' | 'mating' | 'dry' | 'hurt' | 'limed' | 'late' | 'young' | 'fine' | 'empty' | 'left' | 'burnt' | 'broken';
 export interface Replay { readonly block: number; readonly cause: Cause; readonly notes: readonly Note[]; /** The season in which it could have been caught. */ readonly caught: number | null; readonly given: number; readonly ph: number; readonly roots: number; readonly rival: number }
 
 function whyOf(state: GameState, block: Block): Cause {
@@ -20,6 +20,8 @@ function whyOf(state: GameState, block: Block): Cause {
   if (ageOf(block, state.season) < TREES[block.tree].first) return 'young';
   // Roots that have filled their room again are no longer the fire's, however little room there is.
   if (had('burnt') && (block.barren > 0 || (block.roots < block.room && shares.every(([cause, share]) => cause === 'thin' || share >= thin / 100 + 0.1)))) return 'burnt';
+  // A gale takes no roots, so it answers only for a winter in which nothing could grow. That is the one of its year, even if the block has been tended since, and the next one where it has not.
+  if (block.notes.some(({ kind, at, value }) => kind === 'broken' && (block.barren > 0 || yearOf(at) === yearOf(state.season) || (value === 2 && yearOf(at) === yearOf(state.season) - 1)))) return 'broken';
   // Slowness is named only when nothing else is much wrong, since its words say so.
   const [worst] = shares.sort((a, b) => a[1] - b[1]);
   // Where water is bought a dry summer takes roots too, so trees that came with good ones are not blamed for having few.
@@ -35,6 +37,6 @@ export function replayOf(state: GameState): Replay | null {
   const worst = left ?? [...state.blocks].sort((a, b) => Number(a.tree === null) - Number(b.tree === null) || bears(a) - bears(b) || a.given - b.given)[0];
   if (worst === undefined || worst.tree === null) return null;
   // Roots can be torn by a rake or by pigs, and whichever came first was the moment to see it.
-  const cause = left === undefined ? whyOf(state, worst) : 'left', kinds = ({ sour: ['sour'], thin: ['thin'], rival: ['rival'], mating: ['mating'], dry: ['dry'], hurt: ['pigs', 'raked'], limed: ['limed'], left: ['brule'], burnt: ['burnt'] } as Partial<Record<Cause, readonly Note['kind'][]>>)[cause] ?? [], notes = [...worst.notes].sort((a, b) => a.at - b.at);
+  const cause = left === undefined ? whyOf(state, worst) : 'left', kinds = ({ sour: ['sour'], thin: ['thin'], rival: ['rival'], mating: ['mating'], dry: ['dry'], hurt: ['pigs', 'raked'], limed: ['limed'], left: ['brule'], burnt: ['burnt'], broken: ['broken'] } as Partial<Record<Cause, readonly Note['kind'][]>>)[cause] ?? [], notes = [...worst.notes].sort((a, b) => a.at - b.at);
   return { block: worst.id, cause, notes, caught: notes.find((note) => kinds.includes(note.kind))?.at ?? (worst.planted === null ? null : Math.max(0, worst.planted)), given: worst.given, ph: worst.ph, roots: worst.roots, rival: worst.rival };
 }

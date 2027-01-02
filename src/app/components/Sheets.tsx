@@ -10,10 +10,12 @@ import { bestOf, flownBy } from '@game/box';
 import { givesUp, goodWinters, saleOf } from '@game/money';
 import { kiloPrice } from '@game/price';
 import { replayOf } from '@game/replay';
+import { hasDayLeft, wellSold } from '@game/rope';
 import type { Crop, GameState, Note } from '@game/state';
 import { canHunt, HUNT_LABOUR } from '@game/step';
 import { nameOf, rootsOf } from '@render/layout';
 import { pictureOf, urlOf } from '@render/urls';
+import { ROPED } from '../../story/apart';
 import { BASKET } from '../../story/basket';
 import { cardWordsFor } from '../../story/cards';
 import { FLOWN } from '../../story/flown';
@@ -27,6 +29,7 @@ import { EVENT_WORDS, LABEL_WORDS } from '../../story/events';
 import { NAMED } from '../../story/stories';
 import type { Game } from '../Game';
 import { count, dollars, filled, inBasket, kilos, onScales, weighed, whenOf, yearNameOf } from '../words';
+import { noneRipe } from './Basket';
 import { Chooser } from './Chooser';
 import { Farmyard } from './Farmyard';
 import { AfterFire, AfterWinter, BoxCard, BoxGone, hasBurnt, KnewOfBoth, LastBox } from './Flown';
@@ -35,6 +38,7 @@ import { AfterSummer } from './Water';
 import { isWon, StarList } from './Stars';
 import { Picture, Says, Sheet } from './Parts';
 import { Photo } from './Photo';
+import { AfterMarkets, GaleEvening, hasBlown, KnewOfRoped, LastDay, RopeFell, RopeUp, soldInAll } from './Roped';
 import { Naming } from './Naming';
 import { useSure } from './useSure';
 
@@ -43,8 +47,10 @@ export function Sheets({ game, state }: Props): ReactElement | null {
   if (game.letter) return <Letter game={game} state={state} />;
   if (game.firstEver) return <First game={game} state={state} />;
   if (game.boxGone) return <BoxGone game={game} state={state} />;
+  if (game.dayOver) return <RopeFell game={game} state={state} />;
   switch (state.phase) {
     case 'box': return <BoxCard game={game} state={state} />;
+    case 'rope': return <RopeUp game={game} state={state} />;
     case 'event': return <Event game={game} state={state} />;
     case 'work': return game.visit !== null ? <Photo game={game} state={state} /> : game.beside !== null ? <Farmyard game={game} state={state} /> : game.selling ? <Market game={game} state={state} /> : null;
     case 'evening': return <Evening game={game} state={state} />;
@@ -60,8 +66,8 @@ function Letter({ game, state }: Props): ReactElement {
   return (
     <Sheet title="Trufflewick is yours" name="letter">
       <Picture name={game.painted ? 'gate-new' : 'gate-old'} place={state.place} className="gate" />{PLACE_WORDS[state.place].opening.map((line) => <p key={line}>{line}</p>)}
-      <p className="goal">{aim.kind === 'flown' ? filled(FLOWN.goal, { kg: aim.kg }) : goalKgOf(state.place) === null ? <>By the end of the last winter the orchard has to have <b>earned back all you put into it</b>, its price too, and the <b>loan has to be paid back</b>. It is counted when each winter ends.</> : <>{aim.kind === 'winters' ? <><b>Two winters</b> with</> : 'One winter with'} <b>{goalKgOf(state.place)} kg</b> of black truffle{aim.kind === 'winters' ? ' in each, in a row or not' : ''}, and the <b>loan paid back</b>.</>}</p>
-      {state.box !== null && <p>{SOUTH.START}</p>}
+      <p className="goal">{aim.kind === 'flown' ? filled(FLOWN.goal, { kg: aim.kg }) : aim.kind === 'sold' ? ROPED?.GOAL.letter : goalKgOf(state.place) === null ? <>By the end of the last winter the orchard has to have <b>earned back all you put into it</b>, its price too, and the <b>loan has to be paid back</b>. It is counted when each winter ends.</> : <>{aim.kind === 'winters' ? <><b>Two winters</b> with</> : 'One winter with'} <b>{goalKgOf(state.place)} kg</b> of black truffle{aim.kind === 'winters' ? ' in each, in a row or not' : ''}, and the <b>loan paid back</b>.</>}</p>
+      {state.box !== null && <p>{SOUTH.START}</p>}{state.rope !== null && <p>{ROPED?.START}</p>}
       <button type="button" className="go whole" data-testid="letter" onClick={() => { game.readLetter(); }}>Walk in</button>
     </Sheet>
   );
@@ -126,13 +132,14 @@ function Market({ game, state }: Props): ReactElement | null {
   const { crop } = state, [chosen, choose] = useState<Good | null>(null);
   if (crop === null) return null;
   if (state.box !== null) return <LastBox game={game} state={state} more={state.labour >= HUNT_LABOUR && state.blocks.some((block) => canHunt(state, block))} />;
+  if (hasDayLeft(state)) return <LastDay game={game} state={state} />;
   // A row that the whole basket has stays when a tile is chosen, so that nothing moves under the finger.
   const all = saleOf(state), sale = saleOf(state, chosen), some = (was: number, now: number): string => (was > 0 ? now > 0 ? weighed(now) : 'None' : ''), kg = onScales(crop), more = state.labour >= HUNT_LABOUR && state.blocks.some((block) => canHunt(state, block)), own = Math.min(kg, state.years.at(-1)?.kg ?? kg), rows: readonly (readonly [string, string])[] = [
     ['Ripe', crop.black > 0 ? weighed(crop.black) : ''], [KITCHEN_WORDS.row, tenths(crop.small) >= 0.1 ? `${tenths(crop.small)} kg` : ''], ['Past its best', crop.over >= 0.05 ? `${kilos(crop.over)} kg` : ''], ['Unripe, not counted above', crop.unripe >= 0.05 ? `${kilos(crop.unripe)} kg` : ''], ['The wrong truffle, not counted above', crop.rival >= 0.05 ? `${kilos(crop.rival)} kg` : ''],
     ['To the restaurants', some(all.restaurant, sale.restaurant)], ['To the broker', some(all.broker, sale.broker)], ['Short of your promise', sale.missing > 0 ? weighed(sale.missing) : ''],
   ];
   return (
-    <Sheet title={inBasket(kg)} kicker={BASKET.sheet.top} name="market" label="Market">
+    <Sheet title={kg > 0 || crop.unripe + crop.rival === 0 ? inBasket(kg) : noneRipe(crop).short} kicker={BASKET.sheet.top} name="market" label="Market">
       <Picture name={crop.quality >= 0.95 ? 'truffle-extra' : crop.quality >= 0.8 ? 'truffle-good' : 'truffle-nicked'} className="big" />
       {more && <p className="goal">{BASKET.sheet.more}</p>}
       {/* Winter truffle that is passed off is on the scales, but not in the books. */}
@@ -150,8 +157,10 @@ function Evening({ game, state }: Props): ReactElement {
   const { water } = state, season = seasonOf(state.season), sum = state.news.reduce((all, { amount }) => all + amount, 0), repairs = -(state.news.find(({ what }) => what === 'Storm repairs')?.amount ?? 0), last = season === 'winter', [box, setBox] = useState<number | null>(null), [naming, setNaming] = useState(false), [read, setRead] = useState(false), was = useRef<number | null>(null);
   // Opened, the box has the keys on whoever is chosen in it. Closed again, they are back on its card.
   useEffect(() => { if (box !== was.current) document.querySelector<HTMLElement>(box !== null ? '.box [aria-checked=true]' : `[data-testid=card-${was.current ?? 0}]`)?.focus(); was.current = box; }, [box]);
+  const burnt = hasBurnt(state), blown = hasBlown(state), after = burnt ? SOUTH.FIRE.evening : blown ? ROPED?.EVENING.season : undefined;
   // Nothing is paid and nothing saved until somebody has been chosen, so it is no phase of the game: a page that is closed here opens on the two cards.
-  if (hasBurnt(state) && !read) return <AfterFire game={game} state={state} done={() => { game.sound('card'); setRead(true); }} />;
+  if (burnt && !read) return <AfterFire game={game} state={state} done={() => { game.sound('card'); setRead(true); }} />;
+  if (blown && !read) return <GaleEvening game={game} state={state} done={() => { game.sound('card'); setRead(true); }} />;
   if (naming) return <Naming game={game} done={() => { game.sound('tap'); setNaming(false); }} />;
   if (box !== null) return (
     <Sheet title={cardWordsFor('puppy', '').title} name="box">
@@ -160,10 +169,12 @@ function Evening({ game, state }: Props): ReactElement {
     </Sheet>
   );
   return (
-    <Sheet title={SKY_WORDS[season][state.sky]} kicker={`${whenOf(state.season, state.place)} is over`} name="evening" label="Evening">
-      <Picture name={`sky-${season}`} place={state.place} className="sky" />
+    <Sheet title={after ?? SKY_WORDS[season][state.sky]} kicker={`${whenOf(state.season, state.place)} is over`} name="evening" label="Evening">
+      {/* No kind summer, no golden autumn and no sun in a season with a fire or a gale. */}
+      <Picture name={`sky-${season}${after === undefined ? '' : '-back'}`} place={state.place} className="sky" />
       {water !== null && season === 'summer' && <AfterSummer state={state} water={water} />}
       {last && <AfterWinter state={state} />}
+      {last && <AfterMarkets state={state} />}
       {state.tale.filter((id) => id !== 'thirst' || water === null).map((id) => <p key={id}>{taleOf(id, state.dog?.called ?? '')}{(id === 'storm' || id === 'bigStorm') && ` ${dollars(repairs)} ${MENDING[isGrown(state) ? 'halved' : 'whole']}`}</p>)}
       <details><summary>{last && state.cash < 0 ? 'The year ends below zero' : 'This season'}<b className={sum < 0 ? 'red' : 'green'}>{sum > 0 ? '+' : ''}{dollars(sum)}</b></summary><Entries news={state.news} /></details>
       <h3>Pick one</h3>
@@ -193,7 +204,7 @@ const nameOfYear = ({ season, place }: GameState): string => { const name = year
 const NOTE_WORDS: Readonly<Record<Note['kind'], (value: number) => string>> = {
   planted: (ph) => `Planted, at pH ${readPh(ph).toFixed(1)}`, sour: (ph) => `Too sour: pH ${readPh(ph).toFixed(1)}`, dry: () => 'Too little water in summer', rival: (share) => `Winter truffle on ${Math.round(share)}% of the roots`, thin: (share) => `Black truffle on only ${Math.round(share)}% of the roots`,
   raked: () => 'Raked, and torn', pigs: () => 'Turned over by pigs', brule: () => 'A bare ring came up', mating: (share) => `Mating types ${Math.round(share)} to ${100 - Math.round(share)}`, rescued: () => 'You began to look after it',
-  limed: () => 'Limed past pH 8.3', burnt: () => 'Scorched by the fire',
+  limed: () => 'Limed past pH 8.3', burnt: () => 'Scorched by the fire', broken: () => ROPED?.BROKEN.name ?? '',
 };
 /** The roots as they are drawn under the grass: white on the picture, so they get their colour and their earth here. */
 function Roots({ share, place }: { readonly share: number; readonly place: PlaceId }): ReactElement {
@@ -203,10 +214,10 @@ function Roots({ share, place }: { readonly share: number; readonly place: Place
 /** The end of a run, and then what the ground knew all along. */
 function Over({ game, state }: Props): ReactElement {
   const { ending } = state, [page, setPage] = useState<'end' | 'ground'>('end'), [text, setText] = useState(game.profile.note), replay = replayOf(state), summers = state.water?.summers ?? [], dry = summers.filter((one) => one.dry);
-  const { endings, mags } = PLACE_WORDS[state.place], aim: Goal = PLACES[state.place].goal, whole = endings[ending ?? 'short'], words = { ...whole, ...(state.loan === 0 && ((aim.kind === 'winters' && goodWinters(state) < aim.times) || (aim.kind === 'flown' && flownBy(state) < aim.kg)) ? whole.clear : undefined) }, cause = replay?.cause ?? 'empty', why = (state.box === null || (cause !== 'sour' && cause !== 'young') ? undefined : SOUTH.LIMED_CAUSES[cause]) ?? (state.water === null ? undefined : DRY_CAUSES[cause]) ?? CAUSES[cause], leave = (): void => { if (text !== game.profile.note) game.write(text); game.title(); };
+  const { endings, mags } = PLACE_WORDS[state.place], aim: Goal = PLACES[state.place].goal, whole = endings[ending ?? 'short'], words = { ...whole, ...(state.loan === 0 && ((aim.kind === 'winters' && goodWinters(state) < aim.times) || (aim.kind === 'flown' && flownBy(state) < aim.kg) || (aim.kind === 'sold' && wellSold(state) < aim.times)) ? whole.clear : undefined) }, cause = replay?.cause ?? 'empty', why = (state.box === null || (cause !== 'sour' && cause !== 'young') ? undefined : SOUTH.LIMED_CAUSES[cause]) ?? (state.water === null ? undefined : DRY_CAUSES[cause]) ?? (state.rope === null ? undefined : (ROPED?.OLD_CAUSES as Partial<typeof CAUSES> | undefined)?.[cause]) ?? CAUSES[cause], leave = (): void => { if (text !== game.profile.note) game.write(text); game.title(); };
   if (page === 'end') return (
     <Sheet title={words.title} kicker={nameOfYear(state)} name="ending" solid>{/* As on the land and the title. */}<Picture name={game.painted ? 'gate-new' : 'gate-old'} place={state.place} className="gate" /><Says who={words.who} line={words.said} still={game.calm} glad={ending === 'won'} /><p>{words.told}</p>
-      <dl><div><dt>{state.box === null ? 'Best winter' : FLOWN.best}</dt><dd>{kilos(bestOf(state))} kg</dd></div><div><dt>{state.box === null ? 'In all' : FLOWN.all}</dt><dd>{kilos(state.box === null ? state.years.reduce((all, { kg }) => all + kg, 0) : flownBy(state))} kg</dd></div><div><dt>Loan left</dt><dd>{dollars(state.loan)}</dd></div></dl>
+      <dl><div><dt>{state.rope !== null ? ROPED?.GOAL.best : state.box === null ? 'Best winter' : FLOWN.best}</dt><dd>{kilos(bestOf(state))} kg</dd></div><div><dt>{state.rope !== null ? ROPED?.GOAL.all : state.box === null ? 'In all' : FLOWN.all}</dt><dd>{kilos(state.rope !== null ? soldInAll(state) : state.box === null ? state.years.reduce((all, { kg }) => all + kg, 0) : flownBy(state))} kg</dd></div><div><dt>Loan left</dt><dd>{dollars(state.loan)}</dd></div></dl>
       {isWon(game.profile, state.place) && <StarList profile={game.profile} state={state} />}
       <button type="button" className="go whole" data-testid="ground" onClick={() => { game.sound('card'); setPage('ground'); }}>What the ground knew</button></Sheet>
   );
@@ -217,10 +228,11 @@ function Over({ game, state }: Props): ReactElement {
           <p>Block <b>{nameOf(replay.block)}</b> {replay.cause === 'left' ? 'had the most truffle in the last winter, and none of it came home.' : `was the poorest: in an ordinary year, no other planted block would bear less. ${replay.given < 0.05 ? 'Nothing was ever found there.' : `Over the years, ${kilos(replay.given)} kg was found there.`}`}</p>
           <div className="under"><Roots share={replay.roots} place={state.place} /><p className="came">{why.was}</p></div>
           <ol className="notes">{replay.notes.map(({ at, kind, value }) => <li key={kind} className={at === replay.caught ? 'caught' : ''}><small>{whenOf(at, state.place)}</small>{NOTE_WORDS[kind](value)}</li>)}</ol>
-          <p>{replay.cause === 'thin' && state.blocks.some((block) => block.id === replay.block && isFound(block)) ? THIN_FROM_THE_FIRST : why.could}</p>
+          <p>{replay.cause === 'thin' && state.rope === null && state.blocks.some((block) => block.id === replay.block && isFound(block)) ? THIN_FROM_THE_FIRST : why.could}</p>
         </>
       )}
       <KnewOfBoth state={state} />
+      <KnewOfRoped state={state} />
       {summers.length > 0 && <p data-testid="summers">{dry.length === 0 ? `None of the ${count(summers.length, 'summer')} was dry.` : `${dry.length === summers.length ? `All ${count(summers.length, 'summer')} were` : `${dry.length} of the ${count(summers.length, 'summer')} ${dry.length === 1 ? 'was' : 'were'}`} dry. ${dry.length === 1 ? 'In it' : 'In the worst'}, ${count(Math.max(...dry.map(({ thirsty }) => thirsty)), 'block')} went thirsty.`}</p>}
       <label htmlFor="own">In the notebook, under Mags’s last line</label><p className="aside">{mags.at(-1)}</p><textarea id="own" rows={2} maxLength={400} value={text} onChange={(event) => { setText(event.target.value); }} />
       <button type="button" className="go whole" data-testid="leave" onClick={leave}>Close the gate</button>

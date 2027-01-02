@@ -7,6 +7,7 @@ import { expectedPh, cropOf } from '@game/ground';
 import { FIELD, newHunt, praise, pull, resultOf, stepHunt, type Hunt, type HuntEvent, type HuntSetup, type Spot } from '@game/hunt';
 import { newGame } from '@game/newGame';
 import { mixSeed } from '@game/rng';
+import { daysOf, morningsSince } from '@game/rope';
 import type { GameState, Way } from '@game/state';
 import { apply, canHunt, HUNT_LABOUR, truffleCount, type Bill, type Command } from '@game/step';
 import { carryFrom, isOpen, isPainted as isSignPainted, KEY, newProfile, openRun, parseProfile, runsOf, withFeats, withPhotos, withPuffin, withRun, withStars, type Profile, type ProfileStore, type Settings } from '@progress/profile';
@@ -55,6 +56,11 @@ const STUCK_MS = 10_000;
 const LEAFING_MS = 300;
 /** The keys that the game can be played with. Any other is no sign that somebody does. */
 const PLAYS: readonly string[] = ['Tab', 'Enter', ' ', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
+/** Whether the last market day is one to be told of. Nobody goes with an empty basket where the price is settled. */
+const isTold = ({ rope }: GameState): boolean => { const day = rope?.days.at(-1); return day !== undefined && (day.kg > 0 || day.how !== 'watch' || rope?.fixed !== day.year); };
+/** Whether nobody has been out since the last market day of this winter, so that somebody who comes back may not have read what became of it. */
+const isJustOver = (state: GameState): boolean => (state.phase === 'work' || state.phase === 'won' || state.phase === 'evening') && seasonOf(state.season) === 'winter' && daysOf(state).length > 0 && morningsSince(state) <= 0 && isTold(state);
+const dayName = ({ seed, rope }: GameState): string => `${seed} ${rope?.days.length ?? 0}`;
 const freshSeed = (): number => crypto.getRandomValues(new Uint32Array(1))[0] ?? 1;
 const JOB_CUES: Readonly<Record<Work, CueName>> = { straw: 'spread', lime: 'spread', top: 'spread', plant: 'plant', soil: 'test', roots: 'test', tend: 'spread', traps: 'plant', clear: 'plant' };
 const DUST: Readonly<Record<Work, number>> = { straw: 0xeac04a, lime: 0xfffaf0, top: 0xfffaf0, plant: 0x8a6a48, soil: 0xcfe0dd, roots: 0xcfe0dd, tend: 0x8fb06a, traps: 0x4a3a32, clear: 0x8a6a48 };
@@ -199,7 +205,7 @@ export class Game {
     const { state, outing, screen } = this;
     if (outing !== null || (screen === 'daily' && this.morning?.step === 'between' && document.visibilityState !== 'hidden')) return true;
     if (state === null || screen === 'title' || document.visibilityState === 'hidden') return false;
-    return state.phase === 'hunt' || ((state.phase === 'work' || state.phase === 'event' || state.phase === 'box') && state.labour >= HUNT_LABOUR && state.blocks.some((block) => canHunt(state, block)));
+    return state.phase === 'hunt' || ((state.phase === 'work' || state.phase === 'event' || state.phase === 'box' || state.phase === 'rope') && state.labour >= HUNT_LABOUR && state.blocks.some((block) => canHunt(state, block)));
   }
   #go(screen: Screen): void { this.screen = screen; this.#changed(); }
   /** Takes what another tab has saved for the later game, also one that only a newer version can read, and goes back to the title. */
@@ -300,7 +306,7 @@ export class Game {
   #settle(): void { if (this.#stage !== null) this.#stage.still = this.calm; this.#changed(); }
 
   /** Whatever was picked up belongs to the orchard that is being left. */
-  #letGo(): void { this.held = null; this.chosen = null; this.below = false; this.way = null; this.visit = null; this.beside = null; this.naming = 'mudge'; this.#names = {}; this.selling = false; this.letter = false; this.firstEver = false; this.fresh = null; this.boxGone = false; this.strip = false; }
+  #letGo(): void { this.held = null; this.chosen = null; this.below = false; this.way = null; this.visit = null; this.beside = null; this.naming = 'mudge'; this.#names = {}; this.selling = false; this.letter = false; this.firstEver = false; this.fresh = null; this.boxGone = false; this.dayOver = false; this.strip = false; }
   /** Whoever goes there from a run that is over has closed its gate. Until then it stays in the save, to be looked at again. */
   title(): void { if (this.state?.phase === 'over') { this.state = null; this.profile = withRun(this.profile, null); } this.#save(); this.#keepPlaces(); this.#show ??= showpiece(); this.#letGo(); this.state = null; this.#go('title'); }
   /** Has the pictures of every place that is open kept for play without a net. Harmless to call again. */
@@ -345,7 +351,7 @@ export class Game {
     const run = openRun(this.profile);
     if (run === null) return;
     // A morning that was cut short is walked again.
-    this.state = run; this.tab = (run.phase === 'work' || run.phase === 'hunt' || run.phase === 'event' || run.phase === 'box') && seasonOf(run.season) === 'winter' ? 'kennel' : 'ground'; this.sound('pluck'); this.#go('play');
+    this.state = run; this.tab = (run.phase === 'work' || run.phase === 'hunt' || run.phase === 'event' || run.phase === 'box' || run.phase === 'rope') && seasonOf(run.season) === 'winter' ? 'kennel' : 'ground'; this.dayOver = isJustOver(run) && dayName(run) !== this.#dayRead; this.sound('pluck'); this.#go('play');
     if (run.phase === 'hunt') void this.#openHunt(false);
   }
   open(screen: 'almanac' | 'settings'): void { if (this.screen === 'title' || this.screen === 'play') this.#from = this.screen; if (screen === 'almanac') this.fresh = null; this.#go(screen); }
@@ -368,10 +374,12 @@ export class Game {
   do(command: Command): void {
     const { state } = this;
     if (state === null) return;
-    const { phase, cash, season, firstTruffle, won } = state, gone = state.box?.gone ?? null;
+    const { phase, cash, season, firstTruffle, won } = state, gone = state.box?.gone ?? null, days = state.rope?.days.length ?? 0;
     apply(state, command);
     // As the season ends, the evening says it.
     const now = state.box?.gone ?? null; this.boxGone = now !== null && now !== gone && (now.why !== 'sent' || (state.box?.winters ?? []).reduce((all, { flights }) => all + flights, 0) === 1) && (state.phase === 'work' || state.phase === 'won');
+    // Nobody goes to market with nothing where the price is settled, so such a day is not told.
+    this.dayOver = (state.rope?.days.length ?? 0) > days && isTold(state) && state.phase !== 'over';
     this.fresh = null;
     if (state.season !== season) { this.strip = false; this.held = null; this.chosen = null; this.way = null; this.below = false; this.sound('season', { pitch: [0, 2, -2, -5][state.season % 4] ?? 0 }); if (seasonOf(state.season) === 'winter') this.tab = 'kennel'; else if (this.tab === 'kennel') this.tab = 'ground'; }
     if (firstTruffle === null && state.firstTruffle !== null) { this.firstEver = true; this.sound('first'); }
@@ -395,7 +403,12 @@ export class Game {
   /** Whether something has to be said of the box that has just gone: nobody was asked, or it was the first flight. */
   boxGone = false;
   seeGone(): void { this.boxGone = false; this.sound('card'); this.#changed(); }
-  /** Whether the card of the strip is open. */
+  /** Whether a market day has just gone by, and what became of it has not been read. */
+  dayOver = false;
+  /** Which one was read last, so that it is not told again on the way back from the title. */
+  #dayRead = '';
+  seeDay(): void { const { state } = this; this.dayOver = false; if (state !== null) this.#dayRead = dayName(state); this.sound('card'); this.#changed(); }
+  /** Whether the card of the strip, or of the props, is open. */
   strip = false;
   openStrip(open: boolean): void { if (this.state?.phase !== 'work') return; this.strip = open; this.sound('tap'); this.#changed(); }
   readLetter(): void { this.letter = false; this.sound('card'); this.#changed(); }

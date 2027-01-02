@@ -179,6 +179,18 @@ describe('the wrong truffle', () => {
     return state;
   };
 
+  // 1.14 and 2.01 make 3.1499999999999995, which is paid as less than the 3.15 kg that the screen shows.
+  it('leaves a weight to the gram in the basket where it is passed off', () => {
+    let passed = 0;
+    for (let rng = 1; rng <= 20; rng += 1) {
+      const state = ready(); state.rng = rng;
+      Object.assign(state.crop ?? {}, { black: 1.14, rival: 2.01 });
+      begin(state, 'wrong'); apply(state, { type: 'answer', choice: 2 });
+      if (state.event?.outcome !== 'caught') { passed += 1; expect(state.crop?.black).toBe(3.15); }
+    }
+    expect(passed).toBeGreaterThan(0);
+  });
+
   it('is found out at the harvest that brings up enough of it, once', () => {
     const state = orchard(winter(7));
     for (const block of state.blocks) block.rival = 60;
@@ -255,7 +267,7 @@ describe('True or Truffle?', () => {
     expect(LABELS).toEqual({
       pigs: 'true', wrong: 'inspired', cabbage: 'tall', neighbour: 'inspired', weeks: 'true', gaveUp: 'true', load: 'tall', tin: 'tall', roots: 'tall', chef: 'tall', gaston: 'tall',
       gale: 'inspired', slip: 'inspired', survey: 'inspired', visitors: 'inspired', broker: 'inspired', promise: 'inspired', lunch: 'inspired', guests: 'inspired', wet: 'inspired', bottle: 'inspired',
-      soft: 'inspired', labrador: 'true', ten: 'inspired',
+      soft: 'inspired', labrador: 'true', ten: 'inspired', omelette: 'true', winter: 'inspired',
     });
   });
 

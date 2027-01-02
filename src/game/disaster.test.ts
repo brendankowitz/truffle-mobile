@@ -19,7 +19,7 @@ function burnt(ready: boolean): Exposed { for (let seed = 1; ; seed += 1) { cons
 describe('a fire', () => {
   it('has a forecast that keeps its odds, and one that comes as often as the plan says', () => {
     const N = 30_000, told = [0, 0, 0], came = [0, 0, 0];
-    for (let seed = 1; seed <= N; seed += 1) { const state = orchard(seed, 4); foretellDanger(state); const { outlook } = state.danger; if (outlook === null) expect.fail('nothing foretold'); expect(oddsOf(state)).toBe(FIRE.odds[outlook]); told[outlook] = (told[outlook] ?? 0) + 1; strikes(state); if (state.danger.struck !== null) came[outlook] = (came[outlook] ?? 0) + 1; }
+    for (let seed = 1; seed <= N; seed += 1) { const state = orchard(seed, 4); foretellDanger(state); const { outlook } = state.danger; if (outlook === null) expect.fail('nothing foretold'); state.season += 1; expect(oddsOf(state)).toBe(FIRE.odds[outlook]); told[outlook] = (told[outlook] ?? 0) + 1; strikes(state); if (state.danger.struck !== null) came[outlook] = (came[outlook] ?? 0) + 1; }
     for (const outlook of [0, 1, 2] as const) { expect(Math.abs((told[outlook] ?? 0) / N - FIRE.outlook[outlook])).toBeLessThan(0.01); expect(Math.abs((came[outlook] ?? 0) / (told[outlook] ?? 1) - FIRE.odds[outlook]), String(outlook)).toBeLessThan(0.03); }
   });
   it('is not foretold before its first year, nor after it has been, nor where there is none', () => {
@@ -39,6 +39,11 @@ describe('a fire', () => {
     expect(open.danger.struck).toMatchObject({ year: 5, outlook: 2, ready: false }); expect(open.danger.struck?.blocks).toHaveLength(FIRE.blocks[0]); expect(open.danger.struck?.blocks.slice(0, 8)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]); expect(open.danger.struck?.blocks.slice(8).every((id) => id >= 8 && id < 12)).toBe(true); expect(bill(open)).toBe(FIRE.bill[0]);
     expect(ready.danger.struck?.blocks).toHaveLength(FIRE.blocks[1]); expect(ready.danger.struck?.blocks.every((id) => id < 4)).toBe(true); expect(bill(ready)).toBe(FIRE.bill[1]); expect(ready.tale).toContain('fire');
     for (const { id, roots, barren } of open.blocks) expect([roots, barren]).toEqual(open.danger.struck?.blocks.includes(id) === true ? [90 - FIRE.roots, 2] : [90, 0]);
+  });
+  it('blows along the windward side, and by lot into three blocks of the third column', () => {
+    const met = new Set<number>(); let gales = 0;
+    for (let seed = 1; gales < 60; seed += 1) { const state = Object.assign(newGame(seed, undefined, 'quercy'), { season: 18 }); if (state.danger === null) throw new Error('no danger'); state.danger.outlook = 2; strikes(state); const { struck } = state.danger; if (struck === null) continue; gales += 1; expect(struck.blocks.filter((id) => id % 4 < 2)).toHaveLength(10); const third = struck.blocks.filter((id) => id % 4 === 2); expect([third.length, struck.blocks.length]).toEqual([3, 13]); for (const id of third) met.add(id); }
+    expect([...met].sort((a, b) => a - b)).toEqual([2, 6, 10, 14, 18]);
   });
   it('burns only where a tree stands, goes on into the next row for what is missing, and names what burnt', () => {
     const struck = (bare: readonly number[], ready: boolean): Exposed => { for (let seed = 1; ; seed += 1) { const state = orchard(seed, 5, 1); for (const id of bare) Object.assign(state.blocks[id] ?? {}, { tree: null, stock: null, planted: null, roots: 0, unsoured: 0, room: 0 }); Object.assign(state.danger, { outlook: 2, ready }); strikes(state); if (state.danger.struck !== null) return state; } };

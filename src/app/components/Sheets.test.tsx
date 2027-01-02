@@ -19,7 +19,7 @@ import { CAUSES, SKY_WORDS, TALES, THIN_FROM_THE_FIRST } from '../../story/endin
 import { PLACE_WORDS } from '../../story/places';
 import { EVENT_WORDS, LABEL_WORDS } from '../../story/events';
 import { EVENTS as SOUTH } from '../../story/manjimup';
-import { NAMED } from '../../story/stories';
+import { NAMED, WAITING } from '../../story/stories';
 import { nameOf } from '@render/layout';
 import { App } from '../App';
 import { reach, StageStub, store, stubMedia, type Kept, type Laid } from '../drive.testkit';
@@ -95,7 +95,7 @@ it.each(['pigs', 'wrong', 'cabbage'] as const)('tells of %s, hears the answer, a
   tap('goon');
   expect(state.event).toBeNull();
 });
-it.each(STORY_IDS)('tells of %s, with every answer, what came of it and what was true, and promises no word of it', async (id) => {
+it.each(STORY_IDS.filter((id) => !WAITING.includes(id)))('tells of %s, with every answer, what came of it and what was true, and promises no word of it', async (id) => {
   const { choices, title, outcomes, truth } = EVENT_WORDS[id], run = reach((s) => s.phase === 'work' && s.season === 20, undefined, id in SOUTH ? 'manjimup' : undefined); run.event = null; begin(run, id); run.cash = 5_000; run.labour = 4;
   const { state } = await at(run), { reputation } = state; expect(heading()).toBe(title); expect(screen.getAllByTestId(/^choice-/)).toHaveLength(choices.length);
   const label = LABELS[id]; tap('choice-0'); wait(); const before = state.reputation, block = state.later.find((one) => one.id === id)?.block ?? null; expect(before).toBeGreaterThanOrEqual(reputation);
@@ -176,7 +176,7 @@ it('says that there is no black truffle where the wrong one is sold as what it i
 /** What lies on the scales, the title over it, and the line under it. Nothing is passed off. */
 const SCALES: readonly (readonly [string, Partial<Crop>, string, string])[] = [
   ['nothing at all', {}, '0 kg', 'There is next to nothing on the scales. A kilo'],
-  ['only the wrong truffle', { rival: 0.2 }, '0 kg', 'None of it is black truffle, and only that counts. A kilo'],
+  ['only the wrong truffle', { rival: 0.2 }, 'Wrong kind', 'None of it is black truffle, and only that counts. A kilo'],
   ['a few grams', { black: 0.01 }, 'Under 50 g', 'It is not much. It is not nothing, either. A kilo'],
   ['a few grams more', { black: 0.03, small: 0, over: 0.01, rival: 0.2 }, 'Under 50 g', 'It is not much. It is not nothing, either. A kilo'],
   ['enough to weigh', { black: 0.05 }, '0.1 kg', 'It is not much. It is not nothing, either. A kilo'],

@@ -229,3 +229,8 @@ it('fills in both sums of the man who buys waiting, under his own name', async (
 it('never says that the money has come back, or that the broker pays, where neither is so', () => {
   for (let seed = 1; seed <= 12; seed += 1) south((s) => { if (s.phase === 'work') { const { line, more } = adviceFor(s); expect(`${line} ${more}`).not.toMatch(/earned back|all come back|broker|[{}]/i); } return s.season === seed * 3; });
 });
+it('has neither a kind summer nor the sun over the summer of a fire, and has them where none came', async () => {
+  const sky = (): string => document.querySelector<HTMLImageElement>('.sky')?.src ?? '', title = (): string | null => screen.getByRole('heading', { level: 2 }).textContent, run = south((s) => s.phase === 'evening' && s.season === 9 * 4 + 1); run.sky = 'fair';
+  after(run, 5, false, 9); await at(run); tap('goon'); expect(title()).toBe(WORDS.FIRE.evening); expect(sky()).toContain('sky-summer-back'); cleanup();
+  const calm = structuredClone(run); if (calm.danger !== null) calm.danger.struck = null; await at(calm); expect(title()).toBe('A kind summer'); expect(sky()).toContain('sky-summer'); expect(sky()).not.toContain('back');
+});

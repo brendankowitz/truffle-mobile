@@ -493,7 +493,7 @@ If time is short: without the second tile, the trees in between and the closed b
 
 ### The rope
 
-1. **Three market days a winter,** after every second morning and after the last. What was dug since the last one lies in the basket. It does not shrink, and there is nothing to pay for the way.
+1. **Two to four market days a winter,** mostly three: after every second morning and after the last. The number is not known beforehand, so the game does not say it. Whoever ends the season with truffle in the basket has one more market day first. What was dug since the last one lies in the basket. It does not shrink, and there is nothing to pay for the way.
 2. **The street is a picture:** few baskets, some, or many. It is always true.
 3. **One buyer murmurs one price,** a low one or a high one. They know whether many buyers came today, and you do not. If many came, the offer is high in 72 of 100 cases. If few came, it is low in 72 of 100. Now and then somebody tries it on.
 4. **Nod,** and the basket is sold at that price. **Wait,** and it is sold at what the rope brings.
@@ -501,9 +501,11 @@ If time is short: without the second tile, the trees in between and the closed b
 
 Three small cases:
 
-- **Both prices the same to the dollar:** well sold, whatever was chosen.
+- **Both prices the same to the dollar:** well sold, whatever was chosen. What counts is the price of a kilogram as it stands on the screen, in whole dollars.
+- **The grade of the basket is in the price already.** The buyer has looked at it. So both prices are worked out for this basket, grade included, and rounded to whole dollars. What is paid is the kilograms times that price, rounded once more, so that anybody can check it. A Lifeline and the washing are taken off after that.
 - **Under 1 kg:** it is sold like any other, and does not count. The game says so before the choice.
 - **An empty basket:** there is nothing to choose. The player watches the street and the rope, and learns from it.
+- **What is not fit for the rope,** as it is past its best, unripe or another truffle: nobody buys it here, and it is gone after the market day. The game says how much it is before the choice. It changes neither price, and does not count towards the 1 kg.
 
 There is no sum to do, no second question and no timer. The two hints together:
 
@@ -542,7 +544,7 @@ It follows [the rules for all disasters](#disasters-as-one-system-middle). It is
 
 | | |
 |---|---|
-| Forecast, in autumn | *Calm* (1 in 50), *wind about* (1 in 8) or *gale warning* (2 in 5). They come in 50, 35 and 15 autumns of a hundred. Only from year 3 on, and never twice |
+| Forecast, in autumn | *Calm* (1 in 50), *unsettled* (1 in 8) or *gale warning* (2 in 5). They come in 50, 35 and 15 autumns of a hundred. Only from year 3 on, and never twice |
 | Preparation, in autumn | One labour and $800: prop the heavy limbs on the windward side, and take out dead wood. It lasts one winter |
 | Hit, at the end of autumn | Thirteen blocks on the windward side, with props three. The clearing up costs $9,000, with props $2,000. No roots are lost |
 | Mending | A block that was hit bears nothing this winter. If nobody tended it that year, nothing in the next either |
@@ -558,7 +560,7 @@ It follows [the rules for all disasters](#disasters-as-one-system-middle). It is
 | Spring | Old oaks, and what a test says of the ground | Tests, or town |
 | Summer | Dry in one year of three. In July the omelette | Tending or town |
 | Autumn | A card at the top: "Wind: about. A gale before the harvest: 1 in 8." | Props, against a labour and $800 |
-| Winter | Five or so mornings, and three market days between them | Which block, and at the rope: nod or wait |
+| Winter | Five or so mornings, and mostly three market days between them | Which block, and at the rope: nod or wait |
 
 There is truffle from the first winter on, about 15 kg each year. That is the difference from every place before: no waiting for trees. A win mostly comes in years 4 to 6.
 
@@ -671,7 +673,14 @@ The limit is 7 points for the learner and 3 for everybody else. The most is 2 fo
 - **The omelette was played** on the same five sets, for the labour and one step of good name in year 3. It moves the wins by 0.2 on average, and brings about $400 with the visitors. It is there for the evening.
 - **An early win was played.** Of 600 careful orchards 558 won, 415 of them before the last year. All went on to the end and none lost the win again. Whoever stops at once gets the ending too.
 - **It is winter truffle in a July omelette,** so ours comes out of a jar, and the card says so. How the village really does it is not verified. Nobody is asked for a fresh one.
+- **When the two come.** As they were played: the omelette in the summer of year 3, and Sterling in the autumn of year 4 for the winter after it. Sterling asks only somebody who has seen two market days.
+- **Not told here:** "Gaston's holiday", as he lives here and does not hunt. "The neighbour's fence", as it speaks of another gale, a creek and Gisborne. The card of the chef at the gate, as there is no restaurant to pay more. The wish for lime on five blocks, as the ground does not need it.
 - **Gaston** is at home here at last. He is retired and well fed, lies in the sun by the wall, and gives the baskets a mark by lifting his nose or not. He does not hunt.
+  - **Where he is to appear,** once he is painted. His words wait as `GASTON` in `src/story/quercy.ts`, and nothing shows them yet.
+    1. *On the land, always:* he lies by the dry stone wall, with his nose down. He can be tapped, and `is` says who he is. He takes no place on the farm, costs nothing and asks for nothing.
+    2. *On a market day, before the choice:* one line under the weight of the basket, `good`, `fair` or `poor`, and his picture with the nose up for `good`. It goes by the grade of the basket, and by nothing else. Not with an empty basket, and not in the winter that Sterling has bought.
+  - **He is no hint.** He must say the same whatever the street, the offer and the rope are, and a test should hold that.
+  - **Still open:** from which grade on each of the three is said. Each should come up for an ordinary player, so measure before choosing.
 - **Ferris** stands behind the rope and is certain: "A high price is a high price. Shake his hand!" He is wrong, and the replay shows how often.
 - **Ms Okafor:** "Why does nobody write the price down?" And later: "Ah. Because then you would know it."
 - **Sterling Vance:** "You are paying for suspense. I sell sleep."
@@ -696,7 +705,35 @@ The jay and the squirrel were chosen before. The deer and the owl can be used ag
 
 ### The song
 
-As in [the sheet](#6-quercy-france-inspired): guitar picking a slow mazurka, a fiddle, and a breath of cabrette. On a market day it thins out until only the guitar is left, and stops when the rope drops.
+For the title, as `music-quercy`: guitar picking a slow mazurka, a fiddle, and a breath of cabrette. Nothing has been made yet. This is what to ask Suno for.
+
+**Instrumental, no singing.** The place is about what is not said aloud. Words in French or Occitan would need somebody who can check them, and English words would sound like a visitor.
+
+**Style:**
+
+> Instrumental. Slow French mazurka in 3/4, about 100 beats per minute, with a light lift on the second and third beat. Fingerpicked nylon-string guitar in front, close and dry, carrying the tune. A quiet solo fiddle answers it. In the middle part a small, soft, reedy bagpipe plays one phrase far away, once, and is gone. Warm, patient, a little amused in its pauses. Sparse, small room, village street on a cold morning. The last part is guitar alone, and it ends on a held breath, not on a big chord.
+
+**In the box for the words, if it wants any:**
+
+> [Instrumental]
+> [Intro: guitar alone]
+> [Theme: guitar, slow mazurka]
+> [Theme again: fiddle answers]
+> [Middle: one phrase of distant small bagpipe]
+> [Theme: guitar and fiddle, softer]
+> [End: guitar alone, slows, stops]
+
+**To leave out:**
+
+> vocals, choir, humming, accordion, musette waltz, Highland bagpipes, drone, drums, bass, orchestra, piano, synth, whistling, crowd noise, cinematic build, film trailer, jazz manouche, flamenco
+
+- **A new tune.** Name no piece, player or band in the prompt, and quote no known mazurka. If one take sounds like a tune that somebody knows, drop it.
+- **Why no drone:** the French inventory describes how the cabrette is played as [that of a bagpipe without one](https://www.culture.gouv.fr/Media/Thematiques/Patrimoine-culturel-immateriel/Files/Fiches-inventaire-du-PCI/La-pratique-de-la-cabrette-ou-musette). It also counts mazurkas in its repertoire. The tempo, and the guitar in front, are our choice.
+- **Why no accordion and no whistling:** the first is the France of every advertisement. The second would sound like the signal at the rope.
+- **Size:** 60 to 75 seconds, mono, 32 kHz, 64 kbit/s, about 590 kB. A place may take 1 MB with its voices.
+- **Listen for:** a pipe that is loud, a fiddle that turns Irish, a beat that turns into a waltz. Those are the likely faults.
+
+**On a market day** the first plan was that the music thins out to the guitar and stops when the rope drops. One recording cannot do that, and the game has no such piece. If it is wanted, the simplest true version is that the music of the season stops as the street opens. It must never stop differently for a good price and a bad one.
 
 ### Facts, and what could be wrong
 
@@ -725,13 +762,14 @@ As in [the sheet](#6-quercy-france-inspired): guitar picking a slow mazurka, a f
 | Where | What | Size |
 |---|---|---|
 | `content.ts` | The place, a `STREET` and a `GALE` table, and a goal of baskets well sold. What the shop does not sell there, pipes for now | Small |
-| `box.ts` | The basket is the box of Manjimup without loss and without a flight. New: opening a market day, and selling at the offer or at the rope | Middle |
-| `state.ts`, `profile.ts` | On the box: today's street and offer, baskets well sold, the market days so far. On each block `tired`. A check in `isState`, a higher `VERSION`, and values for older saves | Small |
-| `step.ts` | A market day after every second morning and after the last. Blocks tire as winter ends | Small |
+| A file of its own | The basket is like the box of Manjimup without loss and without a flight, but it is a field of its own, `street`, and `box` stays null: wherever the game finds a box, it speaks of flying. New: opening a market day, and selling at the offer or at the rope. The kitchen, the sale at the end of winter and the stories that are told only where there is no box have to be shut here by hand | Middle |
+| `state.ts`, `profile.ts` | On the box: today's street and offer, baskets well sold, the market days so far. On each block `tired`. A check in `isState`, `VERSION` 15, and values for older saves: 0 for `tired` | Small |
+| `step.ts` | A market day after every second morning, after the last, and before the season ends if the basket is not empty. No contract. Blocks tire as winter ends | Small |
 | `ground.ts` | A tired block bears less | Small |
-| `disaster.ts` | A season for each disaster, and its own name and words. Now they are the fire's | Small |
+| `disaster.ts` | A season for each disaster, and its own name, words, lines in the books and mark on a block. Now they are the fire's. Not `gale` as its name in the code: a story has it already | Small |
 | `money.ts`, `stars.ts` | The goal, and stars for it | Small |
 | `events.ts`, `cards.ts` | The three events, and a winter at Sterling's price. No card with a bore | Middle |
+| `src/app/trial` | Test links: the word `quercy`, and somebody who plays there | Small |
 | App and render | The market card in place of the box card, the forecast card, props, blocks after the gale, the evening page, the replay's market days | Middle |
 
 **The rope's price must not show before the choice,** not in a save that is shown, not in a label for a screen reader, and not by a sound. The day is drawn from the seed, the season and the number of the market day in that winter, and not by `roll(state)`. So a nod today changes nothing about next week. It must be the number in that winter and not in the whole run. Else one winter with fewer mornings changes every street after it.
@@ -764,7 +802,11 @@ const QUERCY = {
   // Blocks that the flock grazes in a year.
   graze: 6,
   // Neither new pipes nor the card with the second-hand bore.
-  pipes: false,
+  pipes: false, water: null,
+  // Won by the end of that year, kilograms sold in one winter, and blocks worked on.
+  stars: { early: 4, full: 22, small: 5 },
+  // The lizard is not seen in winter.
+  wild: ['jay', 'squirrel', 'deer', 'robin', 'owl', 'lizard'], away: { lizard: ['winter'] },
 };
 const STREET = {
   // A market day after so many mornings, and after the last.
@@ -786,7 +828,7 @@ const STREET = {
 };
 const GALE = {
   season: 'autumn',
-  // Calm, wind about, gale warning: how likely each is, and how likely a gale is then.
+  // Calm, unsettled, gale warning: how likely each is, and how likely a gale is then.
   outlook: [0.5, 0.35, 0.15], odds: [0.02, 0.125, 0.4],
   from: 3, most: 1,
   prepare: { labour: 1, cost: 800 },
@@ -802,8 +844,10 @@ const TIRES = { from: 16, year: [3, 2], most: 85 };
 
 - **The order in a winter:** a morning's truffle goes into the basket, then perhaps a market day. The street and the offer are shown, the player chooses, the rope's price is shown.
 - **The winter's price, the grade of the basket and the washing** at $25 a kilogram count as everywhere.
-- **There is no contract with the restaurant here.** All of it goes to the market.
-- **Which blocks the gale hits:** the windward side first, a column of five (0, 4, 8, 12, 16), then the next (1, 5, 9, 13, 17), then three of the third (2, 6, 10). With props, three of the first.
+- **There is no contract with the restaurant here.** All of it goes to the market. The co-op keeps its 10% here too, and whoever bought a quarter gets theirs. The co-op's share was left out by mistake when the table was measured. Fewer than 1 in 100 took a Lifeline.
+- **Which blocks the gale hits:** the windward side first, a column of five (0, 4, 8, 12, 16), then the next (1, 5, 9, 13, 17), then three of the third (2, 6, 10, 14, 18), by lot. With props, three of the first, by lot too, as with the fire.
+- **The stars,** over 1,000 orchards. Won by the end of year 4: careful 24%, learner 8%. 22 kg in one winter: careful 33%, with a dog of their own 63%, learner 14%. Small is easy here: whoever goes by the street and the offer, and neither tests nor tends, wins 90% with no block worked on. That costs money, not the win.
+- **Market days in a winter,** over the same orchards, for the careful player: two in 22% of winters, three in 71%, four in 7%.
 - **Not played:** the Long Lease in the rules; a new player with the screens in front of them. The last one matters most here, as everything hangs on whether people read a picture of a street.
 
 **The tests that must hold,** at 1,000 orchards each, with the players of the table:
@@ -827,7 +871,7 @@ const TIRES = { from: 16, year: [3, 2], most: 85 };
 | Player | What they do |
 |---|---|
 | All | No lime at the start, no signing for the restaurant, no pipes, and they refuse the card with the bore |
-| Careful | Hires a dog and hunts well (`well: 0.7`), tests and tends as at the other places. Nods if there are many baskets, or some and a low offer. Else waits. Props from *wind about* on, if there is a labour and $800 |
+| Careful | Hires a dog and hunts well (`well: 0.7`), tests and tends as at the other places. Nods if there are many baskets, or some and a low offer. Else waits. Props from *unsettled* on, if there is a labour and $800 |
 | Reads only the street | Nods if there are many baskets, else waits |
 | Learner | The street only. Hunts less well (`well: 0.5`), with Mudge (`way: 'mudge'`). Neither tests nor tends. Props at a gale warning only |
 | Learner who heeds the offer | The same, and from season 12 on nods as the careful one does |
@@ -1604,7 +1648,7 @@ I laid what is packed on the board by its own numbers, with rings and flies. It 
 
 **Careful:** "Truffe noire du Quercy", "du Lot" and "de Lalbenque" are registered marks: say "black truffle". Give the market an invented name. Gaston is retired and well fed.
 
-**Song:** guitar picking a slow mazurka, a fiddle, and a breath of cabrette, the small bagpipe [played in the Lot](https://www.culture.gouv.fr/Media/Thematiques/Patrimoine-culturel-immateriel/Files/Fiches-inventaire-du-PCI/La-pratique-de-la-cabrette-ou-musette). [Mazurkas were danced there](https://cdt46.media.tourinsoft.eu/upload/Dan-ccedil-arem-2026-Pr-eacute-sentation-Stages-Rencontres-Dan-ccedil-arem-VF1.02.pdf). The guitar is our choice, not the tradition. Under it, a crowd that goes quiet.
+**Song:** guitar picking a slow mazurka, a fiddle, and a breath of cabrette, the small bagpipe [played in the Lot](https://www.culture.gouv.fr/Media/Thematiques/Patrimoine-culturel-immateriel/Files/Fiches-inventaire-du-PCI/La-pratique-de-la-cabrette-ou-musette). [Mazurkas were danced there](https://cdt46.media.tourinsoft.eu/upload/Dan-ccedil-arem-2026-Pr-eacute-sentation-Stages-Rencontres-Dan-ccedil-arem-VF1.02.pdf). The guitar is our choice, not the tradition. What to ask for stands in [its own page](#quercy-ready-to-build).
 
 ### 7. Provence, France (Inspired)
 

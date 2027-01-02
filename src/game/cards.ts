@@ -1,5 +1,5 @@
 /** The Season Cards: what each does, and when it can turn up. Their words are in src/story/cards.ts. */
-import { IRRIGATION, seasonOf, yearOf, nameFor, type Companion } from './content';
+import { IRRIGATION, PLACES, seasonOf, yearOf, nameFor, type Companion } from './content';
 import { befriend, NATURE } from './dog';
 import { has } from './farm';
 import { book, clamp, roll, type Dog, type GameState } from './state';
@@ -18,8 +18,8 @@ const known = (state: GameState): boolean => state.reputation >= 4;
 export function comesHome(state: GameState, price: number, who?: Companion, called?: string): void { state.dog = newDog(who, called); book(state, `${state.dog.called} comes home`, -price); }
 interface Card { readonly when: (state: GameState) => boolean; /** `who` is for the box by the road alone, and Mudge when nobody is named. */ readonly play: (state: GameState, who?: Companion, called?: string) => void; readonly weight?: number }
 export const CARDS = {
-  // Where water is bought, nobody sells a well, and the outlook is told to everybody.
-  bore: { when: (s) => s.water === null && !s.irrigation && yearOf(s.season) < 6 && can(s, 2_600), play: (s) => { s.irrigation = true; book(s, 'A second-hand bore', -IRRIGATION / 2); } },
+  // Where water is bought, nobody sells a well, and the outlook is told to everybody. Nor does anybody where pipes cannot be had.
+  bore: { when: (s) => PLACES[s.place].pipes && s.water === null && !s.irrigation && yearOf(s.season) < 6 && can(s, 2_600), play: (s) => { s.irrigation = true; book(s, 'A second-hand bore', -IRRIGATION / 2); } },
   puppy: { when: (s) => s.dog === null && yearOf(s.season) >= 1 && can(s, 900), weight: 2, play: (s, who?: Companion, called?: string) => { comesHome(s, BOX, who, called); } },
   limeTruck: { when: (s) => s.season < 3 || (planted(s) && s.blocks.some(({ ph }) => ph < 7.6)), play: (s) => { s.perks.limeHalf = true; } },
   shells: { when: planted, play: (s) => { for (const block of s.blocks) block.ph = Math.max(block.ph, Math.min(8.1, block.ph + 0.08)); s.perks.labour -= 1; } },
@@ -44,7 +44,8 @@ export const CARDS = {
   school: { when: planted, play: (s) => { s.reputation = Math.min(10, s.reputation + 1); s.perks.labour -= 1; } },
   paper: { when: (s) => fruiting(s), play: (s) => { s.perks.tours = 4; } },
   butter: { when: fruiting, play: (s) => { book(s, 'A stall in town', 120 + 25 * Math.round(s.reputation)); } },
-  chef: { when: (s) => fruiting(s) || yearOf(s.season) >= 4, play: (s) => { s.perks.chef = true; } },
+  // Behind the rope no restaurant buys.
+  chef: { when: (s) => s.rope === null && (fruiting(s) || yearOf(s.season) >= 4), play: (s) => { s.perks.chef = true; } },
   holiday: { when: (s) => s.loan > 0, play: (s) => { s.perks.noInterest = true; } },
   grant: { when: (s) => s.season < 8 && known(s), play: (s) => { book(s, 'The Long Furrow Fund', 1_500); s.perks.labour -= 2; } },
   // Whoever trusts as far as it ever will has nothing to gain by the river. Trust is a sum of fractions, so a hair under counts as there.
