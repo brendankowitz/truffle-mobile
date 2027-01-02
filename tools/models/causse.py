@@ -123,9 +123,9 @@ def lizard(pose, camera):
     top = .085; low = .056; hips = V(-.110, .0, top + low); B = turn(np.eye(3), y=s['rise'] * .8); chest = hips + B[0] * .255; skull = chest + unit(V(1, 0, s['rise'] * 1.1)) * .172 + V(0, 0, .012); H = turn(np.eye(3), z=s['look'], y=s['nod'], x=s['tilt']); R = .058; nose = skull + H[0] * .118 - H[2] * .018
     flat = lambda a, b, ra, rb, t=.82: limb(a, b, ra, rb, flat=(B[2], t), k=.05); bend = (hips + chest) / 2 + V(0, .018, 0)
     solids = [flat(hips, bend, .066 * puff, .084 * puff), flat(bend, chest, .084 * puff, .070 * puff), limb(chest, skull - H[0] * .010, .064, .054, k=.045, tag=3), egg(skull, (R * 1.12, R * .92, R * .78), H, k=.03, tag=1), limb(skull + H[0] * .020 - H[2] * .004, nose, .046, .024, k=.035, tag=1)]
-    # Seen from in front too, the tail comes out to the left, down from the stone and round in a bow.
+    # Seen from in front too, the tail comes out to the left and curls round towards us on the stone: stretched out it hung over the edge of the land.
     side = unit(np.cross(V(0, 0, 1), camera)); side = side if side[0] < 0 else -side; us = unit(V(camera[0], camera[1], 0)); a = hips - V(.050, 0, 0); on = lambda l, c, z: V(hips[0], 0, 0) + side * l + us * c + V(0, 0, z)
-    tail = [a, on(.130, -.02, top + .034), on(.225, -.04, .072), on(.320, -.03, .040), on(.410, .02 + .03 * sway, .028), on(.490 - .02 * abs(sway), .08 + .08 * sway, .022), on(.560 - .06 * abs(sway), .12 + .15 * sway, .016)]; thick = (.054, .044, .034, .025, .017, .010, .003); solids += [limb(p, q, ra, rb, k=.03, tag=5) for p, q, ra, rb in zip(tail, tail[1:], thick, thick[1:])]
+    tail = [a, on(.120, -.010, top + .034), on(.180, .030, top + .020), on(.205, .100, top + .004), on(.175, .170, top + .010), on(.100, .212, top + .008 + .004 * sway), on(.010 + .006 * sway, .228 + .010 * sway, top + .004 + .010 * sway), on(-.085 + .020 * sway, .222 + .026 * sway, top - .001 + .022 * sway), on(-.165 + .050 * sway, .198 + .055 * sway, top - .004 + .036 * sway)]; thick = (.054, .043, .035, .028, .022, .017, .013, .009, .003); solids += [limb(p, q, ra, rb, k=.03, tag=5) for p, q, ra, rb in zip(tail, tail[1:], thick, thick[1:])]
     toes = []
     for y in (-1, 1):
         hip = hips + V(.004, y * .044, -.006); knee = hip + V(.060, y * .074, .014); foot, way = toe_at((1, y), V(hip[0] - .020, y * .150, top + .010), .35 * y); solids += [limb(hip, knee, .034, .025, k=.025, tag=6), limb(knee, foot, .023, .014, k=.02, tag=6)]; toes.append((foot, way, .064))
@@ -139,11 +139,11 @@ def lizard(pose, camera):
     for foot, turned, long in toes:
         for j in range(5): b = turned + (j - 2) * .40; w = V(math.cos(b), math.sin(b), 0); l = long * (.62, .85, 1, .95, .7)[j]; out.append(tube([tuple(foot), tuple(foot + w * l * .55 + V(0, 0, .006)), tuple(foot + w * l - V(0, 0, .004))], .0068, '#8aa644', tip=.35))
     if not moved: out += stone(.060)
-    return [group(out, tuple(-side * .125))], top
+    return [group(out, tuple(-side * .030))], top
 
-def stone(x, wide=1.10, deep=.80):
+def stone(x, y=0, wide=.90, deep=1.02):
     """Worn flat, with the grass round it."""
-    return [ball(.30, (x, 0, .0357), '#ddd3bf', (wide, deep, .155), rough=.035, size=.7, seed=5)] + tuft(V(x + .24, -.20, 0), 9, .05, .080, 3) + tuft(V(x - .18, .26, 0), 9, .07, .080, 6)
+    return [ball(.30, (x, y, .0357), '#ddd3bf', (wide, deep, .155), rough=.035, size=.7, seed=5)] + tuft(V(x + .20, y - .22, 0), 9, .05, .080, 3) + tuft(V(x - .18, y + .26, 0), 9, .07, .080, 6)
 
 wild.WHO |= {'jay': (birds.one('jay'), 256, birds.turns(**{'away-doing': -.95})), 'robin': (singer, 300, birds.turns()), 'owl': (starer, 268, birds.turns()), 'squirrel': (squirrel, 268, birds.turns(**{'away-doing': -.70})), 'deer': (deer, 200, birds.turns(**{'away-doing': -.80})), 'lizard': (lizard, 216, birds.turns(**{'away': -.80, 'away-doing': -.62}))}
 wild.GROUND |= {'jay', 'deer', 'lizard'}; wild.SEAT |= {'robin': wild.twig, 'squirrel': wild.twig, 'owl': birds.post}
