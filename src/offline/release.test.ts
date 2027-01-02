@@ -349,6 +349,11 @@ describe('the pictures of a place that is not open from the first', () => {
     await keeper(shelf, two, net('two')).fill();
     expect(kept(shelf)).toContain(HILL);
   });
+  it('are kept for one animal that moves without the others, and its changed strip comes with the next release', async () => {
+    const strips = (sum: string): NonNullable<Release['places']> => ({ 'moving-weka': { [`assets/moving-weka-strip-${sum}.webp`]: 'sha256-w', [`assets/moving-weka-strip-${sum}.json`]: 'sha256-w' }, 'moving-tui': { [`assets/moving-tui-strip-${sum}.webp`]: 'sha256-t' } }), shelf = new Shelf();
+    await keeper(shelf, { ...OLD, places: strips('a') }, net('one')).keepPlace('moving-weka'); expect(kept(shelf)).toEqual(['assets/moving-weka-strip-a.json', 'assets/moving-weka-strip-a.webp']);
+    const site = net('two'); await keeper(shelf, { ...NEW, places: strips('b') }, site).fill(); expect(askedOf(site).filter((file) => file.includes('moving-'))).toEqual(['assets/moving-weka-strip-b.json', 'assets/moving-weka-strip-b.webp']);
+  });
   it('are listed apart by the build for every place that is locked at first', () => {
     const listed = /LATER: readonly string\[\] = \[([^\]]*)\]/.exec(readFileSync('vite.config.ts', 'utf8'))?.[1];
     expect(listed).toBe(PLACE_IDS.filter((place) => !isOpen(newProfile(), place)).map((place) => `'${place}'`).join(', '));

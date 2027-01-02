@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BLOCKS } from '@game/content';
-import { BACK_TO_FRONT, besideAt, BESIDE, blockAt, BOARD, fitOf, goesUnder, HALF, leanOf, GRASS, PERCH, perchOf, POST, placeOf, SLAB, standFree, type Room } from './layout';
+import { BACK_TO_FRONT, besideAt, BESIDE, blockAt, BOARD, FENCE, fitOf, goesUnder, HALF, LAIR, lairOf, leanOf, FINGER, GRASS, PERCH, perchOf, POST, placeOf, SLAB, standFree, TAIL, type Room } from './layout';
 
 describe('blocks on the picture', () => {
   it('a tap anywhere well inside a block finds that block', () => {
@@ -62,6 +62,13 @@ it.each([[0, 0], [0, 844], [390, 0], [-1, 844]])('no animal has a place on a scr
   for (const near of [true, false]) expect(perchOf({ w, h, top: 90, bottom: 300, near })).toBeNull();
   expect(perchOf({ w: 390, h: 844, top: 90, bottom: 300, near: true, frame: { x: 0, y: 0, w: 0, h: 0 } })).toBeNull();
 });
+it.each([[320, 568], [360, 640], [390, 844], [430, 932], [768, 1024]])('the kangaroo sits on the land, but for the tip of its tail, and its feet are behind the fence, at %i by %i', (w, h) => {
+  const room: Room = { w, h, top: 94, bottom: Math.round(h * 0.45), near: true }, at = perchOf(room), { x: midX, y: midY, scale } = fitOf(room); if (at === null) throw new Error('no place');
+  const [backX = 0, backY = 0] = GRASS, leftX = GRASS[6] ?? 0, leftY = GRASS[7] ?? 0, on = (x: number, y: number): { x: number; y: number } => ({ x: (at.x - PERCH.size / 2 + TAIL.right + x - midX) / scale, y: (at.y - PERCH.size + TAIL.down + y - midY) / scale });
+  // Where its picture ends below, as measured in wild-kangaroo-face.webp: along the tail from its tip, and both feet.
+  for (const [x, y] of [[1, 40], [3, 41.2], [6, 41.4], [12, 42.3]] as const) { const it = on(x, y), edge = leftY + (backY - leftY) * (it.x - leftX) / (backX - leftX); expect((it.y - edge) * scale, `tail at ${x}`).toBeGreaterThan(x < 6 ? -5 : -3); }
+  for (const [x, y] of [[24, 45.1], [33, 44.1]] as const) { const it = on(x, y); expect(blockAt(it)).toBeNull(); expect(it.x / HALF.w + it.y / HALF.h, `foot at ${x}`).toBeLessThan(2 * FENCE.back.a); }
+});
 // As measured in the game: the header, and the jobs with the advice.
 it.each([[320, 568, 90, 294, 'name'], [320, 568, 94, 303, 'name'], [320, 568, 94, 386, 'none'], [360, 560, 90, 308, 'name'], [360, 560, 94, 335, 'animal'], [667, 375, 90, 291, 'none'], [844, 390, 94, 307, 'none']])('an animal at %i by %i, %i and %i covered, is shown as far as there is room under the header: %s', (w, h, top, bottom, shows) => {
   const at = perchOf({ w, h, top, bottom, near: true }); expect(at === null ? 'none' : at.named ? 'name' : 'animal').toBe(shows);
@@ -110,4 +117,22 @@ describe('what stands beside the orchard', () => {
     for (let bottom = 100; bottom < 560; bottom += 1) for (const spare of [48, 71]) expect(standFree({ w: 360, h: 640, top: 94, bottom: bottom + spare, near: true, spare })).toBe(standFree({ w: 360, h: 640, top: 94, bottom, near: true }));
   });
   it('is one thing at a time, and nothing is far out on the grass', () => { for (const [x, y] of [[-150, 120], [0, -200], [239, -60]] as const) expect(besideAt({ x, y })).toBeNull(); });
+});
+/** The bush that `tools/models/quercy.py` plants at the right end of the wall: where its foot is, and how far it reaches to the sides and up. Measured in the picture of the land. The others stand further back. */
+const BUSHES = [{ x: 209.5, y: -5, aside: 18, up: 43 }] as const;
+it('whoever lies by the wall is on open grass, all of him: not on a block, a bush or the edge of the land', () => {
+  const { x, y, w, h, filled } = LAIR, left = x + filled.left * w, right = x + filled.right * w, top = y - h + filled.top * h, foot = y - h + filled.bottom * h, [, , cornerX = 0, cornerY = 0, frontX = 0, frontY = 0] = GRASS;
+  for (const across of [left, (left + right) / 2, right]) for (const down of [top, (top + foot) / 2, foot]) { expect(blockAt({ x: across, y: down })).toBeNull(); expect(down).toBeLessThan(cornerY + (frontY - cornerY) * (across - cornerX) / (frontX - cornerX)); }
+  for (const bush of BUSHES) expect(right < bush.x - bush.aside || left > bush.x + bush.aside || top > bush.y || foot < bush.y - bush.up).toBe(true);
+});
+it('a tap on whoever lies by the wall takes none from a block or the farm, on any screen on which he is seen', () => {
+  let seen = 0;
+  for (let w = 300; w <= 900; w += 30) for (let h = 360; h <= 960; h += 40) for (const top of [90, 135]) for (const bottom of [150, 300, 420]) {
+    const room: Room = { w, h, top, bottom, near: true }, lair = lairOf(room); if (lair === null) continue;
+    seen += 1; const { x, y, scale } = fitOf(room), { at } = lair, { filled } = LAIR;
+    expect(at.x + FINGER).toBeLessThanOrEqual(w); expect(at.y).toBeGreaterThanOrEqual(top); expect(at.y + FINGER).toBeLessThanOrEqual(h - bottom);
+    expect(lair.left + filled.right * lair.w).toBeLessThanOrEqual(w);
+    for (let across = 0; across <= FINGER; across += 2) for (let down = 0; down <= FINGER; down += 2) { const point = { x: (at.x + across - x) / scale, y: (at.y + down - y) / scale }; expect(blockAt(point)).toBeNull(); expect(besideAt(point)).toBeNull(); }
+  }
+  expect(seen).toBeGreaterThan(100); expect(lairOf({ w: 320, h: 568, top: 90, bottom: 300, near: true })).toBeNull(); expect(lairOf({ w: 390, h: 844, top: 90, bottom: 300, near: true, frame: { x: 0, y: 0, w: 0, h: 0 } })).toBeNull();
 });

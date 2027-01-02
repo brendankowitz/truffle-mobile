@@ -10,6 +10,7 @@ import type { DogName } from '@render/art';
 import type { CueName } from '../audio/cues';
 import { Camera, type Lens, type Taken } from '../camera';
 import { Pull } from '../pull';
+import { fetchMoving, movingOf } from '../moving';
 import { fetchWild } from '../wild';
 
 /** What the game lends it. */
@@ -123,10 +124,10 @@ export class Evening implements Lens {
   drop(): void { this.#left = true; }
 
   /** Has the pictures of the puffin at hand, so that no moment in the camera is without one. Where they do not come, nobody hears of it. */
-  #pose(): void { if (!this.#posed) void fetchWild(PUFFIN).then(() => { this.#posed = true; if (this.step === 'end' && !this.#left) this.lent.changed(); }, () => undefined); }
+  #pose(): void { if (!this.lent.calm()) void fetchMoving(PUFFIN); if (!this.#posed) void fetchWild(PUFFIN).then(() => { this.#posed = true; if (this.step === 'end' && !this.#left) this.lent.changed(); }, () => undefined); }
   /** Whether the puffin sits there to be photographed. */
   get bird(): boolean { return this.step === 'end' && this.over !== null && this.#posed && !this.#gone; }
-  aim(): void { if (!this.bird || this.over === null) return; this.#gone = true; this.camera = new Camera(PUFFIN, mixSeed(this.over.seed, 9_003), this.lent.calm() || this.lent.patient()); this.lent.sound('pluck'); this.lent.changed(); }
+  aim(): void { if (!this.bird || this.over === null) return; this.#gone = true; this.camera = new Camera(PUFFIN, mixSeed(this.over.seed, 9_003), this.lent.calm() || this.lent.patient(), this.lent.calm() ? null : movingOf(PUFFIN)); this.lent.sound('pluck'); this.lent.changed(); }
   get #held(): Camera | null { return this.camera?.taken === null ? this.camera : null; }
   holdMoment(still: boolean): void { this.#held?.hold(still); this.lent.sound('tap'); this.lent.changed(); }
   waitMoment(): void { const camera = this.#held; if (camera === null) return; camera.wait(); if (camera.late) this.#picture(camera, null, 'late'); else { this.lent.sound('tap'); this.lent.changed(); } }

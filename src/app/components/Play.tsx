@@ -3,7 +3,7 @@ import { earned, goodWinters } from '@game/money';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactElement, type RefObject } from 'react';
 import { goalKgOf, LABOUR, PLACES, seasonOf, yearOf, type Goal } from '@game/content';
 import type { Block, GameState } from '@game/state';
-import { expectedPh } from '@game/ground';
+import { expectedPh, isRinged } from '@game/ground';
 import { canHunt, HUNT_LABOUR } from '@game/step';
 import { gastonsBlock } from '@game/stories';
 import { leanOf, nameOf } from '@render/layout';
@@ -18,6 +18,7 @@ import { Bank } from './Bank';
 import { Farm } from './Farm';
 import { asking, AskLine, Beside } from './Farmyard';
 import { FlownSoFar, ForestLine, scorchedWords } from './Flown';
+import { Gaston, sureOf, Wind } from './Roped';
 import { Ground } from './Ground';
 import { HuntView } from './HuntView';
 import { Kennel } from './Kennel';
@@ -49,7 +50,7 @@ function Farmstead({ game, state }: Props): ReactElement {
   const cash = useRef<HTMLButtonElement>(null), read = useRef(false);
   useEffect(() => { if (read.current && !ledger) cash.current?.focus({ preventScroll: true }); read.current = ledger; }, [ledger]);
   // While blocks are being picked, the land gets the room.
-  const picking = game.held !== null || game.way !== null, about = working && !picking && !game.below && game.shown, covered = !working || game.boxGone || ledger || game.letter || game.selling || game.firstEver || game.visit !== null || game.beside !== null;
+  const picking = game.held !== null || game.way !== null, about = working && !picking && !game.below && game.shown, covered = !working || game.boxGone || game.dayOver || ledger || game.letter || game.selling || game.firstEver || game.visit !== null || game.beside !== null;
   useRoom(game, top, bottom, !hunting, picking);
   useBack(game, bottom, covered);
   // The tabs that were away on a small screen come back, with End season among them.
@@ -62,12 +63,13 @@ function Farmstead({ game, state }: Props): ReactElement {
         <button type="button" ref={cash} className={`cash ${state.cash < 0 ? 'red' : ''} ${dollars(state.cash).length > 7 ? 'long' : ''}`} data-testid="cash" aria-label={`Ledger. Cash ${dollars(state.cash)}`} onClick={() => { game.sound('card'); setLedger(true); }}><b>{dollars(state.cash)}</b><small>{state.strikes > 0 ? 'One strike' : 'Ledger'}</small></button>
         <button type="button" className="round" aria-label="Almanac" onClick={() => { game.open('almanac'); }}><Picture name="icon-book" />{game.profile.unread.length > 0 && <i className="dot" />}</button>
         <button type="button" className="round" aria-label="Menu" onClick={() => { game.title(); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg></button>
-        <Forecast state={state} /><ForestLine state={state} />
+        <Forecast state={state} /><ForestLine state={state} /><Wind state={state} />
         <div className="aim">{aim.kind === 'flown' ? <FlownSoFar state={state} /> : aim.kind === 'winters' ? <><span>{aim.kg} kg winters <b>{Math.min(good, aim.times)}</b> of {aim.times}</span><Meter of={good / aim.times} name={`Winters with ${aim.kg} kg`} /></> : goal === null ? <><span>{back < 0 ? <>Still to earn back <b>{dollars(-back)}</b></> : <b>All earned back</b>}</span><Meter of={1 + Math.min(0, back) / Math.max(1, PLACES[state.place].price)} name="Earned back" /></> : <><span>Best winter <b>{kilos(state.bestKg)}</b> of {goal} kg</span><Meter of={state.bestKg / goal} name="Best winter" /></>}<span>{state.loan > 0 ? <>Loan <b>{dollars(state.loan)}</b></> : <b>Loan cleared</b>}</span></div>
       </div>
       <Blocks game={game} state={state} inert={covered} />
       {working && !picking && !game.below && <Beside game={game} state={state} inert={covered} />}
       {working && !picking && !game.below && <WishTag game={game} state={state} inert={covered} />}
+      {working && !picking && !game.below && <Gaston game={game} state={state} inert={covered} />}
       {about && <Visitor game={game} state={state} inert={covered} />}
       <button type="button" className="below" aria-pressed={game.below} inert={covered} onClick={() => { game.lift(); }}>{game.below ? 'Put the grass back' : 'Look below'}</button>
       <div className={`dock ${picking ? 'picking' : ''}`} ref={bottom} inert={covered}>
@@ -120,7 +122,7 @@ function End({ game, state }: { readonly game: Game; readonly state: GameState }
   const question = `${state.season} ${unsold ? 'sell' : 'leave'} ${state.hunted.length}`, sure = asked === question;
   return (
     <button type="button" className={`end ${sure ? 'hot' : ''}`} data-testid="end" onClick={(event) => { if (wasted || unsold) ask(event, question, () => { game.do({ type: 'end' }); }); else game.do({ type: 'end' }); }}>
-      {sure ? <b>{unsold ? 'Sell and end?' : 'Leave the truffles?'}</b> : <><b>End season</b><small aria-label={`${count(state.labour, 'labour', 'labour')} left`}><span className="pips" aria-hidden="true">{Array.from({ length: Math.max(LABOUR, state.labour) }, (_, i) => <i key={i} className={i < state.labour ? 'on' : ''} />)}</span></small></>}
+      {sure ? <b>{unsold ? sureOf(state) : 'Leave the truffles?'}</b> : <><b>End season</b><small aria-label={`${count(state.labour, 'labour', 'labour')} left`}><span className="pips" aria-hidden="true">{Array.from({ length: Math.max(LABOUR, state.labour) }, (_, i) => <i key={i} className={i < state.labour ? 'on' : ''} />)}</span></small></>}
     </button>
   );
 }
@@ -130,7 +132,7 @@ function Blocks({ game, state, inert }: { readonly game: Game; readonly state: G
   const open = game.openBlocks, { focused } = game, at = focused === null || inert ? null : game.spotOf(focused);
   useEffect(() => () => { game.focus(null); }, [game]);
   const done = (id: number): string => { const block = state.blocks[id]; if (block === undefined || !searchedNow(block, state)) return ''; const kg = gaveNow(block, state.season); return gastonsBlock(state) === id ? 'Gaston was here, done for this winter' : `searched this winter${kg === undefined ? '' : kg === 0 ? ', no black truffle' : `, gave ${weighed(kg)}`}, done for this winter`; };
-  const says = (block: Block): string => { const { id, tree, brule, flies, known } = block, ph = expectedPh(block, state.season); return [nameOf(id), tree === null ? 'bare' : TREE_WORDS[tree].name.toLowerCase(), done(id), drinkOf(state, block).toLowerCase(), scorchedWords(state, block).join(' ').toLowerCase().replace(/\.$/, ''), brule ? 'bare ring' : '', flies && done(id) === '' ? 'flies' : '', ph === null ? '' : `pH ${(known.ph?.added ?? 0) > 0 ? 'about ' : ''}${ph.toFixed(1)}`, game.held === null ? '' : limeLeft(game.held.job, block, state.season)].filter((one) => one !== '').join(', '); };
+  const says = (block: Block): string => { const { id, tree, flies, known } = block, ph = expectedPh(block, state.season); return [nameOf(id), tree === null ? 'bare' : TREE_WORDS[tree].name.toLowerCase(), done(id), drinkOf(state, block).toLowerCase(), scorchedWords(state, block).join(' ').toLowerCase().replace(/\.$/, ''), isRinged(block) ? 'bare ring' : '', flies && done(id) === '' ? 'flies' : '', ph === null ? '' : `pH ${(known.ph?.added ?? 0) > 0 ? 'about ' : ''}${ph.toFixed(1)}`, game.held === null ? '' : limeLeft(game.held.job, block, state.season)].filter((one) => one !== '').join(', '); };
   return (
     <>
       <div className="unseen" role="group" aria-label="Blocks" inert={inert}>{state.blocks.map((block) => { const { id } = block; return <button key={id} type="button" data-testid={`block-${id}`} aria-pressed={game.held?.blocks.includes(id) ?? game.chosen === id} aria-disabled={open !== null && !open.includes(id)} onFocus={() => { game.focus(id); }} onBlur={() => { game.focus(null); }} onClick={() => { game.tapBlock(id); }}>{says(block)}</button>; })}</div>

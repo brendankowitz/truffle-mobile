@@ -135,6 +135,11 @@ describe('where things move', () => {
     orchard.draw(state, { ...PLAIN, below: true }, FRAME); expect(faint()).toBe(0);
     orchard.draw(state, { ...PLAIN, below: true, open: [1, 2], marked: [2] }, FRAME); expect(faint()).toBe(state.blocks.length - 2);
   });
+  it.each(['manjimup', 'quercy'] as const)('draws no ring over a block at %s that bears nothing after a fire or a gale, and again once it bears', async (place) => {
+    const state = newGame(7, undefined, place), art = await Art.load(() => undefined, skyOf('summer'), place), orchard = new Orchard(art, 3), ringed = (): number => all(orchard.view).filter((one) => one.visible && ((one instanceof Graphics && /^bare-/.test(one.label) && one.context.instructions.length > 0) || (one instanceof Sprite && names(one.texture) === 'brule'))).length;
+    state.season = 21; for (const block of state.blocks) Object.assign(block, { tree: 'oak', stock: 'certified', planted: 3, brule: true, barren: 1 });
+    orchard.fit(ROOM); for (const clues of ['seen', 'plain'] as const) { for (const block of state.blocks) block.barren = 1; await watch(orchard, state, { ...PLAIN, clues }, 0.1); expect(ringed()).toBe(0); for (const block of state.blocks) block.barren = 0; await watch(orchard, state, { ...PLAIN, clues }, 0.1); expect(ringed()).toBeGreaterThanOrEqual(20); }
+  });
   it('flies are a cloud of small gnats, as many on every block and in every view, and no ring of another block lies over them', async () => {
     const state = grown(19); for (const block of state.blocks) { block.flies = true; block.brule = true; }
     const { orchard } = await make(3), flies = (): readonly Container[] => all(orchard.view).filter((one) => one.visible && one.children.length === 15 && one.children.every((child) => child instanceof Graphics));

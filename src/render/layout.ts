@@ -71,6 +71,8 @@ export const PERCH = { size: 50, name: 26 } as const;
 export interface Perch extends Point { readonly named: boolean; /** How much room there is between it and the header. */ readonly above: number }
 /** The post that holds up the branch of a bird: how wide it is, how far its foot is in front of the bird's place, and how far its top is behind it, where the branch lies across. The bird is drawn a little lower with it than what a finger hits. In pixels of the screen, as 4 by 5 like its picture, and all of it on the grass. */
 export const POST = { wide: 14, foot: 11, under: 6.5, drop: 4 } as const;
+/** How far the kangaroo is drawn to the right and down from what a finger hits, as its tail would hang over the edge of the land. That cannot move with it, or it would cover a block. In pixels of the screen. */
+export const TAIL = { right: 6, down: 6 } as const;
 /** Where its feet are on the screen: on the grass behind the blocks, as far to the left as the screen shows it and as the grass has room for a post, and never so that it covers a block. Without its name (`named`) where that would lie over the header, and null where there is no land to see, or not enough of it for a finger. */
 export function perchOf(room: Room): Perch | null {
   const { x, y, scale } = fitOf(room), half = PERCH.size / 2, [backX = 0, backY = 0] = GRASS, leftX = GRASS[6] ?? 0, leftY = GRASS[7] ?? 0;
@@ -85,6 +87,18 @@ export function perchOf(room: Room): Perch | null {
   const above = feet - PERCH.size - room.top;
   return above < 0 || feet > room.h - room.bottom ? null : { x: at, y: feet, named: above >= PERCH.name, above };
 }
+/** Who lies by the wall: on open grass left of the last bush and in front of it, between the blocks and the edge of the land. His picture by its left side and its feet, on the land and as large as the land is, and the part of it that he fills. */
+export const LAIR = { x: 168.9, y: 13.4, w: 30, h: 19.6, filled: { left: 0.087, right: 0.975, top: 0.29, bottom: 0.92 } } as const;
+/** The least that a finger gets to hit, in pixels of the screen. */
+export const FINGER = 44;
+/** His picture on the screen, and the left and the top of what takes his tap: that goes to the right and down from him, as no block is on those sides. */
+export interface Lair { readonly left: number; readonly top: number; readonly w: number; readonly h: number; readonly at: Point }
+/** Null where he would lie under the header or the button there, under the jobs or off the screen. */
+export function lairOf(room: Room): Lair | null {
+  const { x, y, scale } = fitOf(room), left = LAIR.x * scale + x, top = (LAIR.y - LAIR.h) * scale + y, w = LAIR.w * scale, h = LAIR.h * scale, at = { x: left + LAIR.filled.left * w, y: top + LAIR.filled.top * h };
+  if (!(scale > 0) || at.y < room.top + BUTTON || at.y + FINGER > room.h - room.bottom || at.x + FINGER > room.w) return null;
+  return { left, top, w, h, at };
+}
 /** Where the fence stands, as `land.py` draws it, in blocks from the middle: closer behind the orchard than in front of it, so that as much bare grass is seen before the rails on all four sides. */
 export const FENCE = { back: { a: -(ACROSS / 2 + 0.063), b: ALONG / 2 + 0.063 }, front: { a: ACROSS / 2 + 0.206, b: -(ALONG / 2 + 0.206) } } as const;
 /** What stands beside the orchard: the stand and the two places, on the strip outside the fence in front, on the right. The stand is the nearest, and its front legs are at the edge of the ground. */
@@ -94,7 +108,7 @@ const REACH = [{ aside: 22, up: 42 }, { aside: 17, up: 26 }, { aside: 17, up: 26
 /** How far out from the middle of a block, of the way to its edge, things may take a tap that goes over it, and how far to the side. Straight above and below its middle all of it is the block's, as that is where a thumb needs its height. */
 const EDGE = 0.7, SIDE = 0.3;
 /** How much more of the bare grass round them takes a tap, and the least height in pixels that a finger is given, as for a button. */
-const ROUND = 14, FINGER = 44;
+const ROUND = 14;
 /** Which of the first `many` of them is under a point of the picture, or null: before the places are there, only the stand is. They stand up over the outermost corners of the blocks behind them, and there the thing that is seen takes the tap. Further in it is the block's. */
 export function besideAt(point: Point, many: number = BESIDE.length): number | null {
   const id = blockAt(point);

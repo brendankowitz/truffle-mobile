@@ -3,7 +3,7 @@ import { flownBy } from '@game/box';
 import { goalKgOf, LABOUR, PLACES, seasonOf, TREES, WATER, yearOf, type Goal, type Place } from '@game/content';
 import { canPrepare } from '@game/disaster';
 import { stageOf } from '@game/dog';
-import { ageOf, expectedPh, isFound } from '@game/ground';
+import { ageOf, expectedPh, isFound, isRinged } from '@game/ground';
 import { earned, creditLeft, goalMet, goodWinters, runway } from '@game/money';
 import type { Block, GameState } from '@game/state';
 import { billOf, canHunt, fits, HUNT_LABOUR } from '@game/step';
@@ -88,8 +88,8 @@ export function adviceFor(state: GameState): Advice {
   if (state.dog !== null && state.dog.lessons === 0 && state.dog.schooling < 5 && !huntOn(state)) return say('pip', `${state.dog.called} is staring at the training tin.`, `One lesson a season is plenty. ${state.dog.called} is ${['learning the scent', 'on buried targets', 'working beside a mentor', 'nearly ready to hunt alone'][stageOf(state.dog)] ?? 'learning'}. Play builds trust, and trust makes the signals clearer.`, true);
   if (planted.some(({ tended }) => !tended) && (when === 'spring' || when === 'summer')) return say('pip', 'Weeds are drinking what the trees should have.', 'Weed and prune once a year. The roots spread four times as fast under trees that are looked after.');
   if (planted.some(({ known }) => known.roots === null) && year >= 1 && year <= 5) return say('pip', 'We are guessing about the roots. I dislike guessing.', 'A root test costs $90 a block. It shows how much truffle is there, whether something else is, and if spore traps would help.');
-  const rings = blocks.filter(({ brule }) => brule).length;
-  if (rings > 0 && state.firstTruffle === null) return say('pip', `${count(rings, 'bare ring')}! The fungus is winning. ${blocks.some((block) => block.brule && isFound(block)) ? 'Look there in winter.' : 'Fruit in a year or two.'}`, 'It looks like something died. Something did: the grass. That is the best news in the valley.', true);
+  const rings = blocks.filter(isRinged).length;
+  if (rings > 0 && state.firstTruffle === null) return say('pip', `${count(rings, 'bare ring')}! The fungus is winning. ${blocks.some((block) => isRinged(block) && isFound(block)) ? 'Look there in winter.' : 'Fruit in a year or two.'}`, 'It looks like something died. Something did: the grass. That is the best news in the valley.', true);
   // A ring that has died back was still seen, and after a ring or a truffle nobody can call the ground slow.
   const shown = state.firstTruffle !== null || blocks.some(({ brule, notes }) => brule || notes.some(({ kind }) => kind === 'brule'));
   if (!shown && planted.some((block) => block.tree === 'hazel' && !isFound(block) && ageOf(block, season) >= TREES.hazel.first - 1)) return say('pip', 'No rings yet. This may be slow ground.', `Hazel usually shows them by the time it is ${TREES.hazel.first - 1} years old. If they are late, the fruit will be too, so keep some money back.`);

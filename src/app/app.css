@@ -471,6 +471,14 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 .view.close > span { height: 88%; }
 .view.left > span { left: 0; }
 .view.right > span { left: 100%; }
+/* An animal that moves, and the camera that swings after it, with the land, which goes on in its own mirror image on both sides. */
+.wild.alive { position: relative; }
+.view.living { background: linear-gradient(#cfe0dc 0 52%, #93ab62 52% 100%); }
+.swing { position: absolute; inset: 0; will-change: transform; }
+.swing > i { position: absolute; top: 0; bottom: 0; left: 0; width: 100%; background: var(--behind, none) bottom / 100% auto no-repeat; }
+.swing > i:nth-of-type(1) { transform: translateX(calc(1px - 100%)) scaleX(-1); }
+.swing > i:nth-of-type(2) { transform: translateX(calc(100% - 1px)) scaleX(-1); }
+.swing > span { position: absolute; left: 50%; bottom: 3%; height: 58%; aspect-ratio: 1; transform: translateX(-50%); transform-origin: 50% 100%; will-change: transform; }
 .film { display: flex; gap: 4px; margin: 8px 0; }
 .film i { flex: 1; height: 8px; border: 2px solid var(--ink); border-radius: 5px; background: var(--paper); }
 .film .gone { background: var(--shade); border-color: #a3947a; }

@@ -10,6 +10,7 @@ import { MAGS } from '../../story/away';
 import { PLACE_WORDS } from '../../story/places';
 import { LOOSE_PAGES } from '../../story/wishes';
 import type { Game } from '../Game';
+import { sideOf } from '../moving';
 import { Sheet, Unsaved } from './Parts';
 import { sitterWords } from '../words';
 import { MarkList, View } from './Photo';
@@ -43,10 +44,10 @@ export function Almanac({ game }: { readonly game: Game }): ReactElement {
 }
 /** The best picture of each kind, drawn again from its moment. */
 function Seen({ photos }: Pick<Profile, 'photos'>): ReactElement {
-  const had = ([...KINDS, PUFFIN] as const).flatMap((kind) => { const photo = photos[kind], moment = photo === undefined ? undefined : momentsOf(photo.seed)[photo.at]; return photo === undefined || moment === undefined ? [] : [{ kind, photo, moment, marks: { whole: moment.whole, facing: moment.facing, doing: moment.doing, close: photo.close } }]; });
+  const had = ([...KINDS, PUFFIN] as const).flatMap((kind) => { const photo = photos[kind], moments = photo === undefined ? [] : momentsOf(photo.seed), moment = moments[photo?.at ?? 0]; return photo === undefined || moment === undefined ? [] : [{ kind, photo, moment, side: sideOf(moments, photo.at), marks: { whole: moment.whole, facing: moment.facing, doing: moment.doing, close: photo.close } }]; });
   return (
     <section className="album"><h3>Who came by</h3><p className="aside">Your best picture of each, from all your orchards. {had.filter(({ kind }) => kind !== PUFFIN).length} of {LIVING.length}{photos[PUFFIN] !== undefined && ', and one from the island'}.</p>
-      {had.map(({ kind, photo, moment, marks }) => { const { name, fact, source } = sitterWords(kind); return <article key={kind}><h4>{name}</h4><View kind={kind} moment={moment} close={photo.close} place={photo.place ?? AWAY} side={photo.at} /><MarkList marks={marks} /><p>{fact}</p><a href={source.url} target="_blank" rel="noreferrer">{source.name}</a></article>; })}
+      {had.map(({ kind, photo, moment, side, marks }) => { const { name, fact, source } = sitterWords(kind); return <article key={kind}><h4>{name}</h4><View kind={kind} moment={moment} close={photo.close} place={photo.place ?? AWAY} side={side} /><MarkList marks={marks} /><p>{fact}</p><a href={source.url} target="_blank" rel="noreferrer">{source.name}</a></article>; })}
     </section>
   );
 }
