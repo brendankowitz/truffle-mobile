@@ -19,6 +19,7 @@ export interface Note {
 export const NEWS_WORDS = { title: 'What’s new', close: 'Close', open: 'What’s new', line: 'What has been added, the newest first.' } as const;
 /** The newest first. */
 export const NEWS: readonly Note[] = [
+  { id: 'propped', date: '2027-01-02', title: 'Quercy has its land back', text: 'After the old oaks were propped, the land could be missing in the next spring and summer. Now it is there again.', place: 'quercy' },
   { id: 'quercy', date: '2027-01-02', title: 'Quercy opens its old gate', text: 'Old oaks in France, and a market where nobody says the price aloud. Win at Manjimup once to go there.', place: 'quercy' },
   { id: 'moving', date: '2027-01-02', title: 'The animals move', text: 'The animals that come by now move, on the land and in front of your camera. Watch for the right moment.', picture: 'wild-fantail-face' },
   { id: 'basket', date: '2027-01-02', title: 'Your basket, always in sight', text: 'While there is truffle in your basket, it stands over the land with its weight. Tap it to sell, or keep it and hunt on.', picture: 'icon-basket' },
