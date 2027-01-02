@@ -18,6 +18,8 @@ export const PLACE: PlaceWords = {
 };
 /** Beetle Bea, who is in the design and has not been met yet. She comes in with this place, and needs a face. */
 export const BEA = { name: 'Beetle Bea', job: 'Retired entomologist' } as const;
+/** What the oaks are, those that stand there and those that are planted beside them. */
+export const OAK = 'Holm oak';
 type Here = Person | 'bea';
 /** On the card of the place. As at Quercy, the grove is paid for with the loan, so this is what is in hand after that. */
 export const START = 'You begin with $15,000 in hand, and any savings on top. You owe $105,000 for the grove.';

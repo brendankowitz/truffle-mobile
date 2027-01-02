@@ -9,6 +9,7 @@ import { apply } from '@game/step';
 import * as WORDS from '../../story/teruel';
 import { stubMedia } from '../drive.testkit';
 import { Game } from '../Game';
+import { treeName, treeWords } from '../words';
 import { TrapBoard } from './Traps';
 
 vi.mock('../../story/apart', async () => ({ TRAPPED: await import('../../story/teruel') }));
@@ -76,4 +77,8 @@ it('has Ms Okafor point once at the block between two traps, and only to whoever
 it('has a picture for all that it shows, and for what is foretold', () => {
   const drawn = JSON.parse(readFileSync('design/art/frames.json', 'utf8')) as Readonly<Record<string, unknown>>;
   for (const name of ['trap-0', 'flag-1', 'flag-2', 'flag-3', 'truffle-spoiled', 'forecast-cold', 'forecast-mild', 'forecast-warm']) expect(drawn[`teruel-${name}`], name).toBeDefined();
+});
+it('calls the oaks there what they are, those that stand and those that are planted, and no others', () => {
+  const state = opened(), home = newGame(3), block = state.blocks[0]; if (block === undefined) throw new Error('no block');
+  expect([treeName(state, block), treeWords(state, 'oak').name, treeWords(state, 'hazel').name, treeWords(home, 'oak').name]).toEqual(['Holm oak', 'Holm oak', 'Hazel', 'English oak']);
 });

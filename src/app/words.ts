@@ -1,7 +1,7 @@
 /** How numbers and seasons are put. */
 import { bestOf } from '@game/box';
 import { canHunt } from '@game/step';
-import { GROUND, PLACE_IDS, PLACES, seasonOf, TREES, yearOf, type Goal, type Place, type PlaceId, type Season } from '@game/content';
+import { GROUND, PLACE_IDS, PLACES, seasonOf, TREES, yearOf, type Goal, type Place, type PlaceId, type Season, type Tree } from '@game/content';
 import { ageOf, isFound } from '@game/ground';
 import { PUFFIN, type Moment } from '@game/photo';
 import { workedOn, type Star } from '@game/stars';
@@ -59,11 +59,13 @@ export const JOB_WORDS = {
 export const STOCK_WORDS = {
   certified: { name: 'Certified', does: 'Good roots, hardly ever the wrong ones' }, bargain: { name: 'Bargain nursery', does: 'Roots by luck. One in four is wrong' }, diy: { name: 'Do it yourself', does: 'Plain trees and a jar of spores. Slow to plant' },
 } as const;
-export const TREE_WORDS = { hazel: { name: 'Hazel', does: 'First fruit about year 5. Thirsty' }, oak: { name: 'English oak', does: 'First fruit about year 6. Bears drought' } } as const;
+const TREE_WORDS = { hazel: { name: 'Hazel', does: 'First fruit about year 5. Thirsty' }, oak: { name: 'English oak', does: 'First fruit about year 6. Bears drought' } } as const;
+/** What a tree is called there, and what is said of it. Where the beetles are, the oaks are of another kind. */
+export const treeWords = ({ place }: Pick<GameState, 'place'>, tree: Tree): { readonly name: string; readonly does: string } => (tree === 'oak' && TRAPPED !== null && (PLACES[place] as Place).beetles !== null ? { ...TREE_WORDS.oak, name: TRAPPED.OAK } : TREE_WORDS[tree]);
 /** Whether these are the oaks of a place where they were old from the start. */
 export const isOldOak = ({ place }: Pick<GameState, 'place'>, block: Block): boolean => (PLACES[place] as Place).old !== null && isFound(block);
 /** What a block's trees are called. Old oaks go by what they are, and not by the kind that is planted today. */
-export const treeName = (state: Pick<GameState, 'place'>, block: Block): string => (isOldOak(state, block) ? ROPED.OLD.name : block.tree === null ? '' : TREE_WORDS[block.tree].name);
+export const treeName = (state: Pick<GameState, 'place'>, block: Block): string => (isOldOak(state, block) ? ROPED.OLD.name : block.tree === null ? '' : treeWords(state, block.tree).name);
 /** Whether the ground has to be limed before truffle grows in it. */
 export const isSour = ({ place }: Pick<GameState, 'place'>): boolean => PLACES[place].ground.ph < GROUND.full;
 /** Whether trees are old enough to have truffle under them in that season. */
