@@ -9,6 +9,7 @@ import { starsOf } from '@game/stars';
 import type { GameState } from '@game/state';
 import { CANTERBURY } from '../balance/canterbury';
 import { CAREFUL, play, raises, type Habits } from '../balance/players';
+import { TERUEL } from '../balance/teruel';
 import { awake, comes, lead, onScreen, press, tab, tap, tapBlock } from '../e2e/playing';
 import { goOn, morningOf, walk } from '../e2e/saves';
 
@@ -62,7 +63,7 @@ function down(state: GameState): { readonly up: Spot; readonly to: Spot } | null
 }
 /** Seconds that are enough to get up there. */
 const UP = 9;
-const evening: Stop = (s) => s.phase === 'evening' && seasonOf(s.season) === 'autumn' && s.tale.length > 0 && s.cash > 3_000 && yearOf(s.season) > 4;
+const evening: Stop = (s) => s.phase === 'evening' && seasonOf(s.season) === 'autumn' && s.tale.includes('bigStorm') && s.cash > 3_000 && yearOf(s.season) > 4;
 const sour: Stop = (s) => s.phase === 'over' && s.ending === 'short' && replayOf(s)?.cause === 'sour';
 
 /** A fantail by grown trees, and the moment in which all of it is seen, busy and with its face to us. Null where it has none, or where nobody can step nearer first. */
@@ -88,7 +89,7 @@ test('lime', async ({ page }) => {
 });
 test('orchard', async ({ page }) => { await goOn(page, when(raises('beagle'), summer)); await snap(page, 'orchard'); });
 test('below', async ({ page }) => { await goOn(page, when(raises('beagle'), summer)); await press(page.getByRole('button', { name: 'Look below' })); await snap(page, 'below'); });
-test('evening', async ({ page }) => { await goOn(page, when({}, evening)); await comes(page, 'evening'); await says(page, '$5,753', 'Dr Pip’s students', 'Ms Okafor’s memo'); await snap(page, 'evening'); });
+test('evening', async ({ page }) => { await goOn(page, when({}, evening)); await comes(page, 'evening'); await says(page, '$5,753', 'Somebody’s sheep', 'An old forecaster'); await snap(page, 'evening'); });
 test('kennel', async ({ page }) => {
   await goOn(page, when({}, bare)); await tab(page, 'Kennel');
   await tap(page, 'who-piglet');
@@ -125,7 +126,7 @@ test('lift', async ({ page }) => {
   await page.mouse.up();
   await snap(page, 'lift');
 });
-test('market', async ({ page }) => { await goOn(page, when({}, scales)); await tap(page, 'market'); await says(page, '28.5 kg', '$23,744'); await snap(page, 'market'); });
+test('market', async ({ page }) => { await goOn(page, when({}, scales)); await tap(page, 'market'); await says(page, '33.5 kg', '$30,377'); await snap(page, 'market'); });
 test('won', async ({ page }) => { await goOn(page, when({}, cleared)); await comes(page, 'won'); await says(page, 'Ms Adaeze Okafor', 'Year 9'); await snap(page, 'won'); });
 test('knew', async ({ page }) => { await goOn(page, when({ doses: 2, top: false }, sour)); await comes(page, 'over'); await tap(page, 'ground'); await says(page, 'A1', '6.9'); await snap(page, 'knew'); });
 test('visitor', async ({ page }) => { await goOn(page, when({}, visited)); await expect(page.getByTestId('visitor').locator('img.wild')).toBeVisible(); await expect(page.getByTestId('visitor')).toHaveText('A fantail'); await snap(page, 'visitor'); });
@@ -139,7 +140,7 @@ test('picture', async ({ page }) => {
   await snap(page, 'picture');
 });
 test('stars', async ({ page }) => {
-  await goOn(page, when({}, starry)); await press(page.getByRole('button', { name: 'Ledger' }));
+  await goOn(page, when(raises('beagle'), starry)); await press(page.getByRole('button', { name: 'Ledger' }));
   await page.getByTestId('stars').evaluate((list) => { list.scrollIntoView({ block: 'center' }); });
   await says(page, 'Early', 'Full', 'Small');
   await snap(page, 'stars');
@@ -152,4 +153,14 @@ test('straw', async ({ page }) => {
   await tab(page, 'Farm'); await tap(page, 'water'); await tap(page, 'straw'); await tap(page, 'all');
   await says(page, '14 blocks');
   await snap(page, 'straw');
+});
+/** Teruel: a winter with its traps out and one of each count, and the end of a run that fell short. */
+const trapped = (stop: Stop): GameState => when(TERUEL.withDog, stop, 'teruel');
+const counted: Stop = ({ beetles }) => beetles !== null && beetles.week > 1 && !beetles.last && new Set(beetles.counts.filter(({ week }) => week === beetles.week - 1).map(({ tally }) => tally)).size === 3;
+test('flags', async ({ page }) => { await goOn(page, trapped((s) => s.phase === 'work' && s.labour > 0 && yearOf(s.season) === 3 && counted(s))); await says(page, '9.4 kg', '10% spoiled'); await snap(page, 'flags'); });
+test('traps', async ({ page }) => { await goOn(page, trapped((s) => s.phase === 'traps' && yearOf(s.season) === 3 && counted(s) && (s.beetles?.dug?.spoiled ?? 0) > 0)); await says(page, 'You may move one trap'); await snap(page, 'traps'); });
+test('nests', async ({ page }) => {
+  await goOn(page, when(TERUEL.learner, (s) => s.phase === 'over' && s.ending === 'short', 'teruel')); await comes(page, 'over'); await tap(page, 'ground');
+  await page.getByTestId('boards').evaluate((list) => { list.scrollIntoView({ block: 'center' }); });
+  await says(page, 'It came from the nest beside it'); await snap(page, 'nests');
 });

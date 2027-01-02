@@ -909,6 +909,8 @@ The look of the place is in [looks.md](looks.md#6-quercy-france). Sizes are pixe
 
 ## Teruel, ready to build
 
+**Built.** How it works now stands in [the technical notes](../technical.md#places), and where the two differ, those are true.
+
 **In one sentence:** something in the ground eats truffle, you have four traps for twenty blocks, and after every morning you may move one.
 
 **New to decide:** where. Every other orchard asks what to do, or when. Here the same trap is right on one block and useless two blocks away.

@@ -17,7 +17,7 @@ Mags Hale has left you Trufflewick: one hectare near Gisborne, New Zealand, a $3
 PATIENT on the front. You get one year to prepare the soil, then ten orchard years. To win, bring in 20 kg of
 black truffle in one winter and pay the loan back. It is played upright, on a phone, with one thumb.
 
-![Three screens. The title: an orchard in autumn colours on a block of land, with Mudge sitting in front. The first job: all 20 blocks ticked for lime, which takes 4 labour and $1,300. The Kennel: Mudge, a dachshund, a cavalier, a beagle and a piglet side by side, with the piglet chosen for $2,500.](docs/screenshots/start.jpg)
+![Three screens. The title: an orchard in autumn colours on a block of land, with Mudge sitting in front. The first job: all 20 blocks ticked for lime, which takes 4 labour and $1,300. The Kennel: a kelpie, a dachshund, a cavalier, a beagle and a piglet side by side, with the piglet chosen for $2,500.](docs/screenshots/start.jpg)
 
 **What matters is under the ground.** You cannot see how sour the soil is, or what grows on the roots. A test
 costs money and tells you how things were that day. Bare rings in the grass and flies on a still winter's day are free.
@@ -38,7 +38,7 @@ the truffle slowly.
 **One basket a winter.** A block can be searched once, and is marked with what it gave. Everything goes into the same
 basket, and that is sold once.
 
-![Three screens. Summer of year 4: hazels with bare rings in the grass around them, a beagle sitting in front, and six jobs to choose from. Look below: the same blocks with their roots and the pH of each, with a wave in front of it where lime has gone on since the test. An evening in autumn: a storm has taken the shed roof, the season has cost $5,753, and there are two cards to pick from, Dr Pip’s students and Ms Okafor’s memo.](docs/screenshots/grow.jpg)
+![Three screens. Summer of year 4: hazels with bare rings in the grass around them, a beagle sitting in front, and six jobs to choose from. Look below: the same blocks with their roots and the pH of each, with a wave in front of it where lime has gone on since the test. An evening in autumn: a storm has taken the shed roof, the season has cost $5,753, and there are two cards to pick from, Somebody’s sheep and An old forecaster.](docs/screenshots/grow.jpg)
 
 ## Who hunts with you
 
@@ -64,7 +64,7 @@ flies. A setting keeps everything still.
 
 ## How far along it is
 
-Five orchards can be played. Gisborne begins with bare ground and runs to the end of year 10. After that, "What the ground
+Six orchards can be played. Gisborne begins with bare ground and runs to the end of year 10. After that, "What the ground
 knew" shows your poorest block, and when you could have noticed. The next orchard starts with a little of what you had.
 
 The Bay of Plenty opens after a win at Gisborne. Grown trees stand there already, and nobody knows what is on their
@@ -86,16 +86,23 @@ On market days the baskets stand behind a rope, and nobody says a price aloud. A
 nod, or you wait for the rope. In autumn a gale may come, and props keep most of the old limbs on. To win, sell twelve baskets
 at the better of the two prices and pay the loan.
 
+Teruel, high up in the east of Spain, opens after a win at Quercy. Every oak there bears, but beetles in the ground eat truffle.
+You have four traps for twenty blocks. A trap guards its own block and those beside it, and its count tells how near a nest is.
+After each hunt you may move one. A warm autumn can bring more beetles, and two more traps can be ordered. To win, have four clean
+winters, each with 18 kg or more of sound truffle and less than 15% spoiled, and pay the loan.
+
+![Three screens from Teruel. Winter of year 3: round oaks in raked earth under snow, traps with flags between them, and 9.4 kg in the basket with 10% spoiled. The traps: twenty blocks, each trap with its count, none, few or many, and the words You may move one trap. The end of another run: a small board for every winter with its nests and traps, and a line for each nest of which the key says It came from the nest beside it.](docs/screenshots/traps.jpg)
+
 The Island That Smells of Cabbage opens after a win in North Canterbury. It is a tall tale and no orchard: one evening,
 three small fields, no money and nothing to lose. No nose is of any use there. You read rings, flies and three puffins,
 and dig in turn with Ferris, a rival who is always certain.
 
-![Three screens. The market: 28.5 kg on the scales, sold for $23,744. Year 9 is won: the gate stands straight, and Ms Adaeze Okafor of the bank says that the loan is cleared in full. The end of another run: What the ground knew, where block A1 gave nothing because it was planted at pH 6.9, too sour.](docs/screenshots/harvest.jpg)
+![Three screens. The market: 33.5 kg on the scales, sold for $30,377. Year 9 is won: the gate stands straight, and Ms Adaeze Okafor of the bank says that the loan is cleared in full. The end of another run: What the ground knew, where block A1 gave nothing because it was planted at pH 6.9, too sour.](docs/screenshots/harvest.jpg)
 
 ## Something to look out for
 
 **Animals come by.** Now and then one sits by the edge of the orchard: a fantail, a kererū, in the Bay of Plenty a weka, in North
-Canterbury a swamp harrier. At Manjimup it may be a kangaroo, and at Quercy a red squirrel.
+Canterbury a swamp harrier. At Manjimup it may be a kangaroo, at Quercy a red squirrel, and at Teruel an Iberian ibex.
 You may take one picture of each visitor. The paper pays for a good one, and your best of each goes into the Almanac.
 
 **A small farm fits beside the orchard.** There is a stand by the gate, and room for two of three things: hives, sheep or
@@ -118,7 +125,7 @@ of each, and what could not be checked. The numbers in the game are made to play
 More places, more trees and more ways to play are in [the design](docs/functional-design.md), but not in the game yet.
 
 To try something out, add `?test=all` to the game's address: every orchard, the island, the hunt of a day and the whole
-Almanac are open. `?test=bay` begins a new game there at once, and so do `gisborne`, `canterbury`, `manjimup`, `quercy` and `island`.
+Almanac are open. `?test=bay` begins a new game there at once, and so do `gisborne`, `canterbury`, `manjimup`, `quercy`, `teruel` and `island`.
 With an orchard, `&year=5&season=winter` goes on where somebody has worked it until then, and `&money=500000` sets the cash.
 A test game says so at the top and has a save of its own, so yours is not touched. If the line is not there, the phone still
 has an older version: open the game, take the new one, and try again.
