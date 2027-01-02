@@ -74,6 +74,8 @@ export const STORIES: Readonly<Record<StoryId, Story>> = {
     { does: (state, owed) => { const trees = planted(state), best = [...trees].sort((a, b) => vigour(b) - vigour(a))[0]; owed.block = (roll(state) < 0.35 ? best : trees[Math.floor(roll(state) * trees.length)])?.id ?? null; return undefined; },
       later: { due: (state) => winter(state) && state.blocks.some((block) => cropOf(state, block).black > 0.05), comes: (state, { block }) => {
         const crops = planted(state).map((one) => cropOf(state, one).black), his = state.blocks[block ?? -1];
+        // What a gale broke bears nothing, and that says nothing about his ears.
+        if (his !== undefined && his.barren > 0 && his.notes.some(({ kind }) => kind === 'broken')) return null;
         return his !== undefined && cropOf(state, his).black > 1.5 * crops.reduce((sum, one) => sum + one, 0) / crops.length ? 'heardRight' : 'heardWrong';
       } } },
     {},

@@ -189,6 +189,11 @@ it('promises no winter after the last one, neither on the evening of the fire no
   const run = south((s) => s.phase === 'evening' && s.season === 9 * 4 + 1); after(run, 5, false, 9); await at(run); expect(sheet()).toHaveTextContent(WORDS.FIRE.next); expect(sheet()).not.toHaveTextContent('winter after');
   for (const tended of [true, false]) { expect(scorchedWords(run, { barren: 2, tended })).toEqual(['Scorched.', WORDS.SCORCHED.now]); expect(scorchedWords({ ...run, season: 33, danger: run.danger === null ? null : { ...run.danger, struck: { year: 8, outlook: 1, ready: false, near: 5, blocks: [] } } }, { barren: 2, tended })).toHaveLength(3); }
 });
+it('says nothing of a bare ring on a block that the fire has left with nothing, and says it again once it bears', async () => {
+  const run = south((s) => s.phase === 'work' && s.season % 4 === 1 && s.season > 20 && s.danger?.struck != null && s.blocks.some(({ tree, barren }) => tree !== null && barren > 0)), { id } = run.blocks.find(({ tree, barren }) => tree !== null && barren > 0) ?? { id: -1 }; for (const block of run.blocks) block.brule = true;
+  const { game, state } = await at(run), block = state.blocks[id]; if (block === undefined) throw new Error('no block'); const named = (): string => screen.getByTestId(`block-${String(id)}`).getAttribute('aria-label') ?? screen.getByTestId(`block-${String(id)}`).textContent;
+  expect(named()).toContain('scorched'); expect(named()).not.toContain('bare ring'); act(() => { block.barren = 0; game.go('farm'); }); expect(named()).toContain('bare ring');
+});
 it('says on the evening what a broken promise cost, and why the last box flew', async () => {
   const run = south((s) => s.phase === 'work' && s.crop !== null && s.labour > 0 && (s.box?.winters.length ?? 0) > 1 && s.loan > 0); run.signed = 20; run.hunted = run.blocks.map(({ id }) => id);
   const { box } = run; if (box !== null) { Object.assign(box, { kg: 0.6, rate: 0.8, grade: 0.8, served: 20 }); const flown = flownBy(run); Object.assign(box.winters[0] ?? {}, { flown: (box.winters[0]?.flown ?? 0) + 99.4 - flown }); }

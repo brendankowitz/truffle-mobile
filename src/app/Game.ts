@@ -27,7 +27,8 @@ import { offline } from './offline';
 import { asksOf, type Ask } from '@game/farm';
 import { AWAY, wasThere, type Island, type Stop } from '@game/island';
 import { marksOf, paysFor, PUFFIN, type Shot } from '@game/photo';
-import { PERCH, type Perch } from '@render/layout';
+import { PERCH, type Lair, type Perch } from '@render/layout';
+import { canMove, fetchMoving, movingOf } from './moving';
 import { anyPainted, fetchWild, isPainted } from './wild';
 import { fetchPiece } from './island/piece';
 import { Camera, type Taken } from './camera';
@@ -98,7 +99,7 @@ export class Game {
   /** The questions that were put off, each with its run and its season. */
   readonly #putOff = new Set<string>();
   /** The visit whose pictures were asked for, and the one that has them. */
-  #called: number | null = null; #came: number | null = null;
+  #called: number | null = null; #came: number | null = null; #moved: number | null = null; /** Whether its strip has been asked for, and is on its way or not to be had. */ #asked = false;
   /** Whether the basket is on the scales, and not yet sold. */
   selling = false;
   outing: Outing | null = null;
@@ -299,7 +300,7 @@ export class Game {
       this.#stage = stage; stage.surfaces(this.#surfaces);
       stage.onFrame((seconds) => { this.#frame(seconds); });
       stage.onGraphics((lost) => { this.graphics = lost ? 'lost' : 'back'; this.#letLead(); this.#pull.clear(); this.evening?.on.dropPull(); this.#owed = 0; this.#changed(); });
-      stage.onFit(() => { const was = this.standFree; this.standFree = stage.standFree; if (this.standFree !== was || this.focused !== null || this.evening?.on.focused != null || this.state?.wild.visit != null) this.#changed(); });
+      stage.onFit(() => { const was = this.standFree; this.standFree = stage.standFree; if (this.standFree !== was || this.focused !== null || this.evening?.on.focused != null || this.state?.wild.visit != null || this.state?.rope != null) this.#changed(); });
       stage.rest(false);
       this.#settle();
       this.#travel(this.ground);
@@ -521,11 +522,22 @@ export class Game {
   /** Has its pictures fetched. Without all of them it does not show itself this season, and nothing is lost. */
   #callWild(): void {
     const here = this.state?.wild.visit ?? null;
+    this.#callMoving();
     if (here === null || here.seed === this.#called) return;
     this.#called = here.seed; this.#came = null;
     if (anyPainted()) offline.keepPlace('wild', `wild-${here.kind}-`);
     if (!isPainted(here.kind)) { this.#came = here.seed; return; }
     void fetchWild(here.kind).then(() => { if (this.#called === here.seed) { this.#came = here.seed; this.#changed(); } }, () => undefined);
+  }
+  /** Has the animal that is here at hand as it moves, and then those of the same orchard kept for later. Until it is, or without it, it is seen as it always was. */
+  #callMoving(): void {
+    const { state } = this, here = state?.wild.visit ?? null;
+    // Only one strip is kept at hand, and on an evening away that is another's. It is fetched again after that.
+    if (state === null || here === null || this.calm || this.evening !== null) return;
+    if (here.seed !== this.#moved) { this.#moved = here.seed; this.#asked = false; for (const kind of [here.kind, ...PLACES[state.place].wild]) if (canMove(kind)) offline.keepPlace(`moving-${kind}`); }
+    if (this.#asked || movingOf(here.kind) !== null) return;
+    this.#asked = true;
+    void fetchMoving(here.kind).then((done) => { if (this.#moved !== here.seed) return; this.#asked = !done; if (done) this.#changed(); });
   }
   /** Whether the animal that is here can be seen. */
   get shown(): boolean { const here = this.state?.wild.visit ?? null; return here !== null && here.seed === this.#came; }
@@ -535,12 +547,14 @@ export class Game {
     if (at === null || this.state === null || !laden(this.state)) return at;
     return at.above < ROW ? null : { ...at, named: at.named && at.above - PERCH.name >= ROW };
   }
+  /** Where somebody lies by the wall, if there is room for him. */
+  lair(): Lair | null { return this.#stage?.lair() ?? null; }
   /** Only shows its card. Nothing has come of it yet. */
   meet(): void { if (this.state?.phase !== 'work' || this.state.wild.visit === null) return; this.held = null; this.chosen = null; this.way = null; this.visit = 'card'; this.sound('card'); this.#changed(); }
   /** Goes back to the work, with the animal where it was, or with its picture in the bag. */
   putAway(): void { this.visit = null; this.sound('tap'); this.#changed(); }
   /** Whoever wants no hurry, or no movement, has the moments one at a time. */
-  aim(): void { const here = this.state?.wild.visit; if (here == null) return; this.visit = new Camera(here.kind, here.seed, this.calm || this.profile.settings.patient); this.sound('pluck'); this.#changed(); }
+  aim(): void { const here = this.state?.wild.visit; if (here == null) return; this.visit = new Camera(here.kind, here.seed, this.calm || this.profile.settings.patient, this.calm ? null : movingOf(here.kind)); this.sound('pluck'); this.#changed(); }
   get #camera(): Camera<Kind> | null { return this.visit instanceof Camera && this.visit.taken === null ? this.visit : null; }
   holdMoment(still: boolean): void { this.#camera?.hold(still); this.sound('tap'); this.#changed(); }
   waitMoment(): void { const camera = this.#camera; if (camera === null) return; camera.wait(); if (camera.late) this.#picture({ nearer: camera.nearer, at: null }, 'late'); else { this.sound('tap'); this.#changed(); } }

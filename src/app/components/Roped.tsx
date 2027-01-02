@@ -1,5 +1,5 @@
 /** What the rules say of the rope and the gale, for the pages that show it. The hooks of the game's own sheets lead here, and all of it is nothing where there is no rope. */
-import { useState, type ReactElement } from 'react';
+import { useEffect, useId, useRef, useState, type ReactElement } from 'react';
 import { weigh } from '@game/box';
 import { PLACES, seasonOf, yearOf, type Place } from '@game/content';
 import { canPrepare, savedBy } from '@game/disaster';
@@ -7,13 +7,15 @@ import { isFound } from '@game/ground';
 import { daysOf, hasDayLeft, offerOf, paysAt, wellSold } from '@game/rope';
 import type { Block, Day, GameState } from '@game/state';
 import { canHunt, HUNT_LABOUR } from '@game/step';
+import { FINGER } from '@render/layout';
+import { pictureOf, urlOf } from '@render/urls';
 import { ROPED } from '../../story/apart';
 import { BASKET } from '../../story/basket';
 import type { Game } from '../Game';
 import { count, dollars, filled } from '../words';
 import { AfterGale, KnewOfGale, Props as PropsCard, PropsTile, WindLine, type WindId } from './Gale';
 import { KnewOfRope } from './KnewOfRope';
-import { askedAt, MarketDay, MarketEve, RopeDown, toTheGram, type Dropped } from './MarketDay';
+import { askedAt, MarketDay, MarketEve, noseFor, RopeDown, toTheGram, type Dropped } from './MarketDay';
 import { Meter, Sheet } from './Parts';
 
 interface Props { readonly game: Game; readonly state: GameState }
@@ -25,7 +27,25 @@ export function RopeUp({ game, state }: Props): ReactElement | null {
   if (rope?.today == null || crop === null) return null;
   if (!read && (nth === 1 || nth === 2)) return <MarketEve nth={nth} still={game.calm} onward={() => { game.sound('card'); setRead(true); }} />;
   const { street, offer, last } = rope.today, price = offerOf(state, offer);
-  return <MarketDay day={{ place, day: daysOf(state).length + 1, street, offer: { level: offer, price }, kg: crop.black, past: weigh(crop.over + crop.unripe + crop.rival), money: paysAt(state, price).money, well: wellSold(state), ends: last && isMorningLeft(state) }} choose={(nod) => { game.do({ type: 'rope', nod }); }} />;
+  return <MarketDay still={game.calm} day={{ place, day: daysOf(state).length + 1, street, offer: { level: offer, price }, kg: crop.black, past: weigh(crop.over + crop.unripe + crop.rival), nose: noseFor(crop.quality), money: paysAt(state, price).money, well: wellSold(state), ends: last && isMorningLeft(state) }} choose={(nod) => { game.do({ type: 'rope', nod }); }} />;
+}
+/** Gaston lies by the wall, and a tap says who he is. He asks for nothing. Like an animal that comes by he covers no block, and where there is no room for that he is not seen. */
+export function Gaston({ game, state, inert }: Props & { readonly inert: boolean }): ReactElement | null {
+  const [open, setOpen] = useState(false), own = useRef<HTMLButtonElement>(null), id = useId(), url = urlOf(pictureOf(state.place, 'gaston-lie')), at = game.lair(), shown = open && !inert;
+  // Whatever is done next takes the words away again, and is done all the same.
+  useEffect(() => {
+    if (!shown) return;
+    const away = ({ target }: Event): void => { if (!(target instanceof Node && own.current?.contains(target) === true)) setOpen(false); };
+    for (const what of ['pointerdown', 'keydown'] as const) window.addEventListener(what, away, true);
+    return () => { for (const what of ['pointerdown', 'keydown'] as const) window.removeEventListener(what, away, true); };
+  }, [shown]);
+  if (ROPED === null || state.rope === null || url === '' || at === null) return null;
+  return (
+    <>
+      <button type="button" ref={own} className="gastons" data-testid="gaston" inert={inert} aria-label="Gaston, by the wall" aria-expanded={shown} aria-controls={id} style={{ left: at.at.x, top: at.at.y, width: FINGER, height: FINGER }} onClick={() => { game.sound('tap'); setOpen(!shown); }}><span className="shade" style={{ left: 0.12 * at.w, top: 0.44 * at.h, width: 0.95 * at.w, height: 0.3 * at.h }} /><img src={url} alt="" draggable={false} style={{ left: at.left - at.at.x, top: at.top - at.at.y, width: at.w, height: at.h }} /></button>
+      <p id={id} className="gaston-is" role="status" data-testid="gaston-is" style={{ top: at.top + at.h + 6 }}>{shown ? ROPED.GASTON.is : ''}</p>
+    </>
+  );
 }
 /** The basket of a winter's best is what was sold, and so is the sum of all of them. */
 export const soldInAll = ({ rope }: GameState): number => (rope?.days ?? []).reduce((all, { kg }) => all + kg, 0);
@@ -86,7 +106,7 @@ export const hasProps = (state: GameState): boolean => ROPED !== null && windOf(
 /** Among the jobs. */
 export function PropsJob({ game, state }: Props): ReactElement | null {
   const wind = windOf(state), rules = galeOf(state);
-  return wind === null || rules === null || !hasProps(state) ? null : <PropsTile wind={wind} ready={state.danger?.ready === true} able={canPrepare(state)} cost={rules.prepare.cost} open={() => { game.openStrip(true); }} />;
+  return wind === null || rules === null || !hasProps(state) ? null : <PropsTile ready={state.danger?.ready === true} able={canPrepare(state)} cost={rules.prepare.cost} open={() => { game.openStrip(true); }} />;
 }
 export function PropUp({ game, state }: Props): ReactElement | null {
   const wind = windOf(state), rules = galeOf(state), close = (): void => { game.openStrip(false); };

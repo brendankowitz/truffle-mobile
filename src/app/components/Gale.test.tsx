@@ -18,9 +18,9 @@ it('says what the wind has in mind, with its odds, in the header and on the card
   }
 });
 it('opens the card first, and only its button props the limbs', () => {
-  const open = vi.fn(), prop = vi.fn(), close = vi.fn(); render(<PropsTile wind="gale" ready={false} able cost={800} open={open} />); expect(screen.getByTestId('job-props')).toHaveTextContent('$800'); fireEvent.click(screen.getByTestId('job-props')); expect(open).toHaveBeenCalledOnce(); cleanup();
+  const open = vi.fn(), prop = vi.fn(), close = vi.fn(); render(<PropsTile ready={false} able cost={800} open={open} />); expect(screen.getByTestId('job-props')).toHaveTextContent('$800'); fireEvent.click(screen.getByTestId('job-props')); expect(open).toHaveBeenCalledOnce(); cleanup();
   render(<Props wind="gale" able price="1 labour, $800" prop={prop} close={close} />); expect(prop).not.toHaveBeenCalled(); fireEvent.click(screen.getByTestId('props')); expect(prop).toHaveBeenCalledOnce(); fireEvent.click(screen.getByText('Back')); expect(close).toHaveBeenCalled(); cleanup();
-  render(<PropsTile wind="gale" ready able={false} cost={800} open={open} />); expect(screen.getByTestId('job-props')).toBeDisabled(); expect(screen.getByTestId('job-props')).toHaveTextContent('are propped');
+  render(<PropsTile ready able={false} cost={800} open={open} />); expect(screen.getByTestId('job-props')).toBeDisabled(); expect(screen.getByTestId('job-props')).toHaveTextContent('are propped');
 });
 it.each<readonly [string, Partial<Gale>, string, boolean]>([
   ['without props', {}, 'It broke limbs in 13 blocks on the windward side.', true], ['with props', { ready: true, hit: 3, bill: 2000 }, 'It broke limbs in 3 blocks on the windward side. The props kept it from 10 more.', true],

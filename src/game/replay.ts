@@ -15,7 +15,8 @@ function whyOf(state: GameState, block: Block): Cause {
   const wasSour = had('sour'), came = block.stock === null ? 0 : block.room - STOCKS[block.stock].room, first = Math.max(1, block.roots, came), thin = !wasSour ? block.roots : came < 40 ? first : 100;
   // Lime and tending mend it, so sour ground answers for what is still wrong: the pH now, and the roots that there would be without it.
   const sour = wasSour ? Math.min(block.ph < GROUND.full ? phShare(block.ph) : 1, Math.max(0.2, block.roots / Math.max(first, block.unsoured))) : 1;
-  const shares: [Cause, number][] = [['sour', sour], ['thin', thin / 100 + 0.1], ['rival', rivalShare(block.rival)], ['mating', matingShare(block.mating)], ['dry', thirstShare(state, block)], ['hurt', 1 - block.hurt], ['limed', limed]];
+  // Trees that were old from the start bear less the more tired they are, and their words at the end say that there was never much in them.
+  const shares: [Cause, number][] = [['sour', sour], ['thin', Math.min(thin / 100 + 0.1, 1 - block.tired / 100)], ['rival', rivalShare(block.rival)], ['mating', matingShare(block.mating)], ['dry', thirstShare(state, block)], ['hurt', 1 - block.hurt], ['limed', limed]];
   // Trees too young to fruit anywhere are young, however slow the ground.
   if (ageOf(block, state.season) < TREES[block.tree].first) return 'young';
   // Roots that have filled their room again are no longer the fire's, however little room there is.

@@ -5,7 +5,7 @@ import { PLACE_IDS, PLACES, SEASONS, type PlaceId } from '@game/content';
 import { AWAY } from '@game/island';
 import { Art } from './art';
 import { Shelf } from './shelf';
-import { boxOf, cardOf, HALF_FULL, pictureOf, urlOf } from './urls';
+import { boxOf, cardOf, HALF_FULL, numbersOf, pictureOf, urlOf } from './urls';
 import { FRAMES } from './framed';
 
 // No place has pictures of its own yet. A place that is called "sky" would have: its "summer" is `sky-summer`.
@@ -31,7 +31,7 @@ it('places it by what was trimmed off itself, not off the shared one', async () 
   expect(shared.frameOf('old')).toEqual({ left: 0, top: 0, w: 1, h: 1 });
 });
 /** What is drawn, as the files of `design`. */
-const drawn = (folder: 'art' | 'cards'): readonly string[] => readdirSync(`design/${folder}`).filter((file) => file.endsWith('.webp')).map((file) => file.slice(0, -'.webp'.length));
+const drawn = (folder: 'art' | 'cards'): readonly string[] => readdirSync(`design/${folder}`).filter((file) => file.endsWith('.webp') && !file.startsWith('moving-')).map((file) => file.slice(0, -'.webp'.length));
 it.each(PLACE_IDS)('has every picture of %s in the build, as somebody can come there', (place) => {
   expect(cardOf(place)).not.toBe('');
   // Gisborne is what everything else is called after.
@@ -51,6 +51,13 @@ it('has every picture that is drawn in the build, with its frame, but for what w
   // Both lists have to say the same before the first of them is drawn, and by more than its name if there will be more than one.
   const left = [...readFileSync('src/render/urls.ts', 'utf8').matchAll(/'!\.\.\/\.\.\/design\/art\/([^']*?)(?:-\*)?\.webp'/g)].map(([, name]) => name); expect(left).toEqual(unopened); expect(unopened.length).toBeGreaterThan(5);
   expect(drawn('cards').filter((place) => cardOf(place as PlaceId) !== '').sort()).toEqual([...PLACE_IDS, AWAY].sort());
+});
+it('has all three files of an animal that moves, or none of them where that waits for a place', () => {
+  const all = readdirSync('design/art').filter((file) => file.startsWith('moving-')).sort(), kinds = [...new Set(all.map((file) => file.split('-')[1] ?? ''))]; expect(kinds.length).toBeGreaterThan(1);
+  expect(all).toEqual(kinds.flatMap((kind) => [`moving-${kind}-ground.webp`, `moving-${kind}-strip.json`, `moving-${kind}-strip.webp`]));
+  for (const kind of kinds) expect([urlOf(`moving-${kind}-strip`), urlOf(`moving-${kind}-ground`), numbersOf(`moving-${kind}-strip`)].map((url) => url !== ''), kind).toEqual(Array(3).fill(!unopened.includes(`moving-${kind}`)));
+  // The numbers have a list of their own, which leaves out the same.
+  expect([...readFileSync('src/render/urls.ts', 'utf8').matchAll(/'!\.\.\/\.\.\/design\/art\/([^']*?)-\*\.json'/g)].map(([, name]) => name)).toEqual(unopened.filter((name) => name.startsWith('moving-')));
 });
 it('names no place in the game that nobody can come to', () => {
   const files = (readdirSync('src', { recursive: true }) as string[]).filter((name) => /\.(ts|tsx|css)$/.test(name) && !/\.test\.|fixtures/.test(name) && name !== 'render/urls.ts' && name !== 'story/quercy.ts');

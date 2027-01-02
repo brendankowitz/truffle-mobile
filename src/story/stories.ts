@@ -54,8 +54,8 @@ export const STORY_WORDS: Readonly<Record<StoryId, EventWords>> = {
   roots: {
     title: 'Ferris listens to the roots', who: 'ferris',
     told: ['“Quiet, please. They only talk before ten.”', 'He has brought a stethoscope. He will not say from where.'],
-    choices: [{ label: 'Let him', does: 'Costs nothing. He names a block as the best' }, { label: 'Ask him to mind the seedlings', does: 'Costs nothing' }],
-    outcomes: { first: 'He goes from tree to tree on his knees, and stops. “This one,” he says. “It hums.”', second: 'He minds them all morning. He tells them about Paris.' },
+    choices: [{ label: 'Let him', does: 'Costs nothing. He names a block as the best' }, { label: 'Ask him to mind the gate', does: 'Costs nothing' }],
+    outcomes: { first: 'He goes from tree to tree on his knees, and stops. “This one,” he says. “It hums.”', second: 'He minds it all morning. He tells it about Paris.' },
     truth: 'We made this one up. The stethoscope, too, hears nothing but Ferris.',
   },
   visitors: {
@@ -83,7 +83,7 @@ export const STORY_WORDS: Readonly<Record<StoryId, EventWords>> = {
     title: 'Lunch under the trees', who: 'pip',
     told: ['“Twenty people, one table, and they all want to hold the dog.”', 'They have read about truffles, and would like to see where they come from. Somebody asks whether there will be pudding.'],
     choices: [{ label: 'Cook, and tell them everything', does: 'One labour. $100 for you. Reputation up' }, { label: 'Only show them round', does: 'One labour. $200 for you' }, { label: 'Not today', does: 'Costs nothing' }],
-    outcomes: { first: 'Eggs, butter, and not one word left out. They go home at five, still talking.', second: 'Once round the trees and back to the bus. They photograph the lime.', third: 'They have lunch at the beach. You have a sandwich.' },
+    outcomes: { first: 'Eggs, butter, and not one word left out. They go home at five, still talking.', second: 'Once round the trees and back to the bus. They photograph the sign.', third: 'They have lunch in town. You have a sandwich.' },
     truth: 'This table is made up. A truffle farm in the Bay of Plenty did take visitors out to hunt, though.',
   },
   guests: {
@@ -140,7 +140,7 @@ export const STORY_TALES = {
   heardWrong: 'There was nothing out of the ordinary in the block that Ferris had named. The roots, he says, were joking.',
   robbed: 'There were visitors in the night, and what they took was worth a good slice of this winter.',
   spared: 'There were new prints round the orchard this winter, but nobody came in.',
-  heard: 'A restaurant has heard of the car park, and that you drove on. They think well of you.',
+  heard: 'Word has gone round of the car park, and that you drove on. People think well of you.',
   quiet: 'Nobody has said a word about the car park. You have stopped listening for it.',
   talked: 'Somebody has talked about the car park. People are polite to you, and count their change.',
   kept: 'The buyer is as good as his word. It is the largest this year, and he pays what he named.',

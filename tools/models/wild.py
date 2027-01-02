@@ -25,14 +25,14 @@ def feather(root, along, across, length, wide, colour, edge=None, tip=.72):
         o = prism(pts, .003, (0, 0, 0), c); o.matrix_basis = Matrix.Translation(root) @ Matrix(np.stack([along, across, normal], 1).tolist()).to_4x4(); out.append(o)
     return out
 
-def eyes(solids, skull, H, R, at, r, camera, iris=None, k=.03):
+def eyes(solids, skull, H, R, at, r, camera, iris=None, k=.03, pupil=.84):
     out = []
     if H[0] @ camera < -.55: return out   # it has turned its back: no part of an eye, so that one glance is enough
     for y in (-1, 1):
         way = unit(H[0] * at[0] + H[1] * at[1] * y + H[2] * at[2]); spot, n = surface(solids, skull, way, k)
         if n @ camera < .12: continue   # behind the edge of the head, where it would stand out as a bump
         c = spot - n * r * (.60 if iris else .42)
-        if iris: out += [ball(r * 1.0, c, iris), ball(r * .84, c + n * r * .27, EYE)]
+        if iris: out += [ball(r * 1.0, c, iris), ball(r * pupil, c + n * r * (.27 + (.84 - pupil) * .95), EYE)]
         else: out.append(ball(r, c, EYE))
         up = unit(n + camera * .9 + V(0, 0, .55)); out.append(ball(r * .27, c + (n * r * .27 if iris else 0) + up * r * (.76 if iris else .90), SHINE))
     return out

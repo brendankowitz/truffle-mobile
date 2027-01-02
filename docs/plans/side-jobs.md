@@ -443,7 +443,7 @@ The second version: [fruit in a block, and goods from the kitchen](#second-versi
 | 6 | **The tin under the shed.** Mags wrote on it: "Not before the first truffle." *Tall tale* | Years 1 to 4, before a truffle | **Leave it shut** | After the first truffle: a page of her notebook, and $200 |
 | | | | **Open it:** $250 | The page is not there. It says so, kindly |
 | 7 | **Ferris listens to the roots.** With a stethoscope. *Tall tale* | Years 1 to 6 | **Let him:** he names a block as the best | Its first winter shows whether he was right. It is no better than his nose |
-| | | | **Ask him to mind the seedlings** | |
+| | | | **Ask him to mind the gate** | |
 
 ### Once there are truffles
 

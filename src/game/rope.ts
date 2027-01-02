@@ -1,7 +1,7 @@
 /** The market behind the rope: when there is one, what can be seen and heard before it, and what is paid. The screens show these sums and the rules pay by them. */
-import { PLACES, STREET, yearOf, type PlaceId } from './content';
+import { COSTS, PLACES, STREET, yearOf, type PlaceId } from './content';
 import { weigh } from './box';
-import { freightOf, kiloPrice, paidFor } from './price';
+import { kiloPrice, paidFor } from './price';
 import { createRng, mixSeed } from './rng';
 import { huntsOf } from './stories';
 import { book, type Day, type GameState, type Murmur, type Rope, type Street } from './state';
@@ -33,9 +33,9 @@ function dropsAt(state: GameState, street: Street, day: number): number {
 export const offerOf = (state: GameState, offer: Murmur): number => Math.round(fetches(state) * STREET.offer[offer]);
 export const fixedPrice = (state: GameState): number => Math.round(fetches(state) * STREET.winter);
 export interface Paid { readonly money: number; /** What a Lifeline takes of it. */ readonly quarter: number; readonly washing: number; /** What is left of all that. */ readonly arrives: number }
-/** What the basket brings at such a price for a kilogram. */
+/** What the basket brings at such a price for a kilogram. It is reckoned in the ten grams that the scales show, as sums of decimals are a hair off, and a hair decides about half a dollar. */
 export function paysAt(state: GameState, price: number): Paid {
-  const kg = state.crop?.black ?? 0, { money, quarter } = paidFor(state, price * kg), washing = freightOf(kg);
+  const tens = Math.round((state.crop?.black ?? 0) * 100), { money, quarter } = paidFor(state, (price * tens) / 100), washing = -Math.round((-tens * COSTS.kilo) / 100);
   return { money, quarter, washing, arrives: money - quarter - washing };
 }
 /** Nobody buys anything but ripe black truffle here. */
