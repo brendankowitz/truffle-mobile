@@ -1,5 +1,5 @@
 /** How the baked pictures were cut, and where their own point lies. */
-import { SEASONS, type Season } from '@game/content';
+import { PLACES, SEASONS, seasonOf, type Place, type PlaceId, type Season } from '@game/content';
 import { ageOf, isFound, isUntouched } from '@game/ground';
 import type { Block, GameState } from '@game/state';
 import { isParched } from '@game/water';
@@ -59,8 +59,22 @@ export function treeOf(block: Block, season: number): string | null {
   if (block.barren > 0 && sizeOf(block, season) > 0) return `${block.tree}-${sizeOf(block, season)}-scorched`;
   return isNeglected(block) ? `old-${block.tree}-${(block.id + ageOf(block, 0)) % 4}-${now}` : `${block.tree}-${sizeOf(block, season)}-${now}`;
 }
+/** Whether old oaks stand at a place, which bear and tire. They have looks of their own, and were never left to themselves. */
+const hasOld = (place: PlaceId): boolean => (PLACES[place] as Place).old !== null;
+/**
+ * Where old oaks stand: what lies on a block there, and what stands on it. One oak stands for the block, in one of three shapes that it keeps. It has dead wood in its crown
+ * until it is pruned this year, props while they hold, and a limb on the ground for as long as it bears nothing after a gale. Its ring is on the ground with it.
+ */
+export function oldOf({ place, danger, season }: Pick<GameState, 'place' | 'danger' | 'season'>, block: Block): { readonly tile: string | null; readonly tree: string | null } | null {
+  if (!hasOld(place)) return null;
+  const { barren, brule, id, tended, tree } = block, now = seasonOf(season), broken = tree !== null && barren > 0, mid = now === 'summer' || now === 'autumn', ground = tileOf(block, season);
+  const tile = broken ? 'tile-gale' : isFound(block) ? brule ? !tended && mid ? 'tile-weeds' : 'tile-ring' : !tended && mid ? 'tile-weedy' : 'tile-planted' : ground;
+  if (!isFound(block)) return { tile, tree: treeOf({ ...block, barren: 0 }, season) };
+  const look = broken ? 'gale' : danger?.ready === true && (now === 'autumn' || now === 'winter') ? 'prop' : tended ? 'kept' : 'old';
+  return { tile, tree: `oak-${look}-${id % 3}-${now}` };
+}
 /** Whether the land still looks as it was found: until more than half of the blocks have been worked on. */
-export const isWild = ({ blocks }: Pick<GameState, 'blocks'>): boolean => blocks.filter(isNeglected).length * 2 >= blocks.length;
+export const isWild = ({ blocks, place }: Pick<GameState, 'blocks' | 'place'>): boolean => !hasOld(place) && blocks.filter(isNeglected).length * 2 >= blocks.length;
 export const wildLand = (season: Season): string => `land-old-${season}`;
 /** The picture of the land in place of the season's own, or null: as it was found, or with the strip along the forest that a fire stops at. That is mown in spring, and grown over by autumn. */
-export const landOf = (state: Pick<GameState, 'blocks' | 'danger'>, season: Season): string | null => (isWild(state) ? wildLand(season) : state.danger?.ready === true && (season === 'spring' || season === 'summer') ? `land-mown-${season}` : null);
+export const landOf = (state: Pick<GameState, 'blocks' | 'danger' | 'place'>, season: Season): string | null => (isWild(state) ? wildLand(season) : state.danger?.ready === true && (season === 'spring' || season === 'summer') ? `land-mown-${season}` : null);

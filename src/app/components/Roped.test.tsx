@@ -1,18 +1,23 @@
 /** Market days, the gale and the last page as the game itself opens them, by the rules and through the save. */
 import '@testing-library/jest-dom/vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { STREET } from '@game/content';
+import { begin } from '@game/events';
 import { newGame } from '@game/newGame';
 import { offerOf, paysAt } from '@game/rope';
 import { isRun } from '@game/saved';
 import type { GameState } from '@game/state';
 import { apply } from '@game/step';
-import { BROKEN, EVENING, FORECAST, GOAL, KNEW, MARKET, OLD, PLACE, PROPS, PRUNE, REGULARS, SECOND, START, WHISTLE, WIND } from '../../story/quercy';
+import { BROKEN, EVENING, FORECAST, GOAL, HERE, KNEW, MARKET, NEW_CAUSES, OLD, OLD_CAUSES, PLACE, PROPS, PRUNE, REGULARS, SECOND, START, TALE, WHISTLE, WIND, WRONG } from '../../story/quercy';
 import { BASKET } from '../../story/basket';
+import { CAUSES } from '../../story/endings';
+import { SWEET_TOP } from '../../story/water';
 import { autumn, blows, winter } from '../../../tests/e2e/roped';
+import { adviceFor } from '../advice';
 import { App } from '../App';
 import { StageStub, store, stubMedia, type Kept } from '../drive.testkit';
+import { dipOf, POST } from '@render/layout';
 import { Game } from '../Game';
 import { dollars, filled } from '../words';
 
@@ -76,7 +81,7 @@ it('shows on the button over the land what the rope buys, and leads to the last 
 });
 it('tells of the day where the winter was sold beforehand, with his price and nothing to choose', async () => {
   const run = winter({ mornings: 1, days: 2 }); run.rope.fixed = 4; const { state } = await at(run); fireEvent.click(screen.getByTestId('end')); expect(screen.getByTestId('end')).toHaveTextContent('Sell and end?'); wait(); fireEvent.click(screen.getByTestId('end')); wait();
-  const day = state.rope?.days.at(-1); expect(day?.how).toBe('fixed'); expect(page()).toHaveTextContent(MARKET.boxes.sterling); expect(page()).toHaveTextContent(`Sterling pays ${dollars(day?.price ?? 0)}`); expect(screen.queryByTestId('nod')).toBeNull(); expect(screen.queryByTestId('ended')).toBeNull(); tap('onward'); expect(state.phase).toBe('evening'); expect(screen.getByTestId('markets')).toBeVisible();
+  const day = state.rope?.days.at(-1); expect(day?.how).toBe('fixed'); expect(page()).toHaveTextContent(MARKET.boxes.sterling); expect(page()).toHaveTextContent(`Sterling pays ${dollars(day?.price ?? 0)}`); expect(screen.queryByTestId('nod')).toBeNull(); expect(screen.queryByTestId('nose')).toBeNull(); expect(screen.queryByTestId('ended')).toBeNull(); tap('onward'); expect(state.phase).toBe('evening'); expect(screen.getByTestId('markets')).toBeVisible();
 });
 
 it('says in the header what the wind has in mind, and props the limbs from a card', async () => {
@@ -113,4 +118,60 @@ it('counts all that is not fit for the rope, the wrong truffle too', async () =>
 it('has neither a golden autumn nor the sun over the season of a gale, and has them where none came', async () => {
   const sky = (): string => document.querySelector<HTMLImageElement>('.sky')?.src ?? '', gale = blows(); gale.sky = 'fair'; apply(gale, { type: 'end' }); gale.sky = 'fair'; await at(gale); tap('goon'); expect(screen.getByRole('heading', { level: 2 }).textContent).toBe(EVENING.season); expect(sky()).toContain('sky-autumn-back'); cleanup();
   const calm = structuredClone(gale); if (calm.danger !== null) calm.danger.struck = null; calm.tale = []; for (const block of calm.blocks) block.barren = 0; await at(calm); expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('A golden autumn'); expect(sky()).toContain('sky-autumn'); expect(sky()).not.toContain('back');
+});
+
+/** The last page of a run, open at what the ground knew. */
+async function knew(change: (run: GameState) => void): Promise<string> {
+  const run = winter({ mornings: 0 }); Object.assign(run, { phase: 'over', ending: 'short', cards: [], season: 27, sold: true, years: Array.from({ length: 7 }, (_, year) => ({ year, kg: 1, income: 0, costs: 0, borrowed: 0, repaid: 0, cash: 0 })) }); for (const block of run.blocks) block.given = 1; change(run);
+  const { game, state } = await at(winter({ mornings: 0, days: 2 })); act(() => { Object.assign(state, run); game.weigh(false); }); wait(); tap('ground'); const said = page().textContent; cleanup(); return said;
+}
+it('has words of its own at the end for the old oaks, and others for a tree that was planted there', async () => {
+  const planted = { tree: 'oak', stock: 'bargain', planted: 2, room: 30, tired: 0 } as const;
+  const old = await knew((run) => { for (const block of run.blocks) Object.assign(block, { roots: 90, room: 95, unsoured: 90, rival: 0, mating: 50, hurt: 0, barren: 0, ph: 7.9, notes: [], tired: (newGame(run.seed, undefined, 'quercy').blocks[block.id]?.tired ?? 0) + 7 }); }); expect(old).toContain(OLD_CAUSES.thin.was); expect(old).toContain(OLD_CAUSES.thin.could);
+  const thin = await knew((run) => { Object.assign(run.blocks[0] ?? {}, { ...planted, roots: 5, unsoured: 5 }); }); expect(thin).toContain('Block A1'); expect(thin).not.toContain(OLD_CAUSES.thin.was); expect(thin).toContain(CAUSES.thin.was);
+  const young = await knew((run) => { Object.assign(run.blocks[0] ?? {}, { ...planted, planted: 24 }); }); expect(young).toContain(NEW_CAUSES.young.was); expect(young).toContain(NEW_CAUSES.young.could);
+});
+it('promises nothing for the wrong truffle, which nobody there buys', async () => {
+  const run = winter({ mornings: 1, days: 2 }); run.seen = []; begin(run, 'wrong'); Object.assign(run.crop ?? {}, { rival: 1 }); await at(run);
+  for (const choice of [0, 2]) { expect(screen.getByTestId(`choice-${choice}`)).toHaveTextContent(WRONG.choices[choice]?.label ?? '-'); expect(screen.getByTestId(`choice-${choice}`)).toHaveTextContent(WRONG.choices[choice]?.does ?? '-'); }
+  expect(screen.getByTestId('choice-1')).toHaveTextContent('Pull those blocks out'); expect(page()).not.toHaveTextContent(/A quarter of the price|Full price/); tap('choice-0'); expect(page()).toHaveTextContent(WRONG.outcomes.honest ?? '-');
+});
+it('says of a storm that it was not the gale, and of the evening of both that the wind did this as well', async () => {
+  const said = async (tale: GameState['tale']): Promise<HTMLElement> => { const run = blows(); apply(run, { type: 'end' }); run.tale = [...tale]; if (run.danger !== null && !tale.includes('gale')) { run.danger.struck = null; for (const block of run.blocks) block.barren = 0; } await at(run); if (tale.includes('gale')) tap('goon'); return page(); };
+  expect(await said(['storm'])).toHaveTextContent(`${HERE.storm.alone} $`); cleanup(); const both = await said(['storm', 'gale']); expect(both).toHaveTextContent(`${HERE.storm.besides} $`); expect(both).not.toHaveTextContent(HERE.storm.alone); expect(both).not.toHaveTextContent('A gale. Branches down');
+});
+it('tells of the gale before what the wind of the same evening took besides', async () => {
+  // A whole autumn as it is played, so that the order is the one that the rules tell it in.
+  const run = blows(); run.sky = 'storm'; apply(run, { type: 'end' }); expect(run.phase).toBe('evening'); expect(run.tale).toEqual(expect.arrayContaining(['storm', 'gale'])); expect(run.danger?.struck).not.toBeNull();
+  await at(run); tap('goon'); const said = page().textContent, gale = said.indexOf(TALE), wind = said.indexOf(HERE.storm.besides); expect(gale).toBeGreaterThan(-1); expect(wind).toBeGreaterThan(gale);
+});
+it('calls the oaks that stood there by their own name, without an age, and keeps the kind and the age of a planted tree', async () => {
+  const run = autumn(0); Object.assign(run.blocks[1] ?? {}, { planted: 10, stock: 'diy' }); const { game } = await at(run); act(() => { game.tapBlock(0); }); expect(document.querySelector('.known .top')).toHaveTextContent(`${OLD.name}, here before you`); expect(document.querySelector('.known .top')).not.toHaveTextContent(/English|year/);
+  act(() => { game.tapBlock(0); game.tapBlock(1); }); expect(document.querySelector('.known .top')).toHaveTextContent(/^Block A2English oak, do it yourself, 2 years/); expect(screen.getByTestId('block-0')).toHaveAccessibleName(/old oaks/); expect(screen.getByTestId('block-1')).toHaveAccessibleName(/english oak/);
+});
+it('says that the ground needs no lime when a top-up is held, and after the last hunt that a market day comes first', async () => {
+  const { game } = await at(autumn(0)); act(() => { game.hold('top'); }); wait(); expect(document.querySelector('.why')).toHaveTextContent(SWEET_TOP); cleanup();
+  const spent = winter({ mornings: 1, days: 2 }); spent.labour = 0; await at(spent); expect(screen.queryByTestId('setout')).toBeNull(); expect(document.body).toHaveTextContent(MARKET.ends.hint); expect(document.body).not.toHaveTextContent('End season sells it for you');
+});
+it('has a last line of its own on the page of the first truffle', async () => {
+  const { game } = await at(winter({ mornings: 1, days: 2 })); act(() => { game.firstEver = true; game.weigh(false); }); expect(page()).toHaveTextContent(HERE.first); expect(page()).not.toHaveTextContent('All those years');
+});
+describe('what Dr Pip says there', () => {
+  const said = (change: (run: GameState) => void): string => { const run = autumn(0); change(run); const { line, more } = adviceFor(run); return `${line} ${more}`; }, known = (run: GameState, roots: boolean): void => { for (const block of run.blocks) Object.assign(block.known, { roots: roots ? { lo: 50, hi: 60, at: 0 } : null, mating: { value: 50, at: 0 }, rival: { lo: 0, hi: 5, at: 0 } }); };
+  it('calls no ground there sour that nobody has tested', () => { expect(said((run) => { run.season = 2; known(run, true); })).not.toMatch(/sour|lime/i); });
+  it('says of weeding what it does for the old oaks, and the usual where only planted trees want it', () => {
+    const weeds = (run: GameState): void => { run.season = 0; known(run, true); }; expect(said(weeds)).toContain(HERE.tend);
+    expect(said((run) => { weeds(run); for (const block of run.blocks) block.tended = true; Object.assign(run.blocks[0] ?? {}, { planted: 0, stock: 'certified', tended: false }); })).toContain('four times as fast');
+  });
+  it('tells nobody to plant what can bear nothing before the last winter', () => {
+    const bare = (season: number): string => said((run) => { run.season = season; known(run, true); for (const block of run.blocks) block.tended = true; Object.assign(run.blocks[0] ?? {}, { tree: null, stock: null, planted: null }); });
+    for (const season of [4, 6, 8]) expect(bare(season), `season ${season}`).toContain('still bare'); for (const season of [10, 12, 14]) expect(bare(season), `season ${season}`).not.toContain('still bare');
+  });
+});
+it('says beside the shelter trees that they do nothing against the gale', async () => {
+  const run = autumn(0); run.farm.places[0] = { what: 'shelter', since: 8 }; const { game } = await at(run); act(() => { game.openFarm(0); }); expect(screen.getByTestId('standing')).toHaveTextContent(HERE.shelter);
+});
+it.each([['jay', 0.735, dipOf(0.735)], ['lizard', 1.5, 0], ['robin', 0.735, POST.drop]] as const)('sets the %s on the land as that is drawn there, at a scale of %s', async (kind, scale, down) => {
+  const perch = vi.spyOn(Game.prototype, 'perch').mockReturnValue({ x: 40, y: 200, named: true, above: 90, scale }), run = autumn(0); run.wild.visit = { kind, seed: 3 }; await at(run); expect(perch).toHaveBeenCalled();
+  const { top, left } = (screen.getByTestId('visitor').querySelector('.wild')?.parentElement as HTMLElement).style; expect([top, left].map(parseFloat)).toEqual([expect.closeTo(down, 5), 0]);
 });

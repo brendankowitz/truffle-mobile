@@ -146,7 +146,9 @@ The old one: groves that somebody's grandfather planted, stone walls and a small
 
 **Behind it.** Almost level. One long, low line of oak wood, rounded crown by crown, and a second one behind it.
 
-**Trees and buildings.** The round hut with its pointed stone roof stands where the shed is. At the back two old, wide oaks and a few junipers. In winter the oaks keep their brown leaves. The trees outside the wall are of another kind than ours: Montpellier maples. A [list of trees of the Causses](https://www.les-caue-occitanie.fr/sites/default/files/fichiers/ressource/field_fichiers/liste_causses_quercy.pdf) by the Lot's planning advisers calls that maple a symbol of the Causses, with very fine autumn colours. The walnut is at home there too, but as a planted tree in rows and orchards, and it [hosts rivals of the black truffle](https://micofora.com/en/tuber-melanosporum-truffle-farming-guide/).
+**Trees and buildings.** The round hut with its pointed stone roof stands where the shed is. At the back, beyond the wall, two small maples, and a few junipers beside it. In winter the oaks keep their brown leaves and the maples are bare.
+
+**Why maples.** Oaks behind the wall looked like two more of the player's own. The [list of trees for these plateaus](https://www.les-caue-occitanie.fr/sites/default/files/fichiers/ressource/field_fichiers/liste_causses_quercy.pdf), made by the planning advisers of the Lot, calls two trees symbols of the country: the downy oak, and the Montpellier maple with its "very fine autumn colour". The walnut is at home there too, but as a planted tree in rows and orchards, and it [hosts rivals of the black truffle](https://micofora.com/en/tuber-melanosporum-truffle-farming-guide/). Shape and colour after [one in autumn](https://commons.wikimedia.org/wiki/File:Santa_Ana_de_Pusa_(2004)_10.jpg), [one with many stems](https://commons.wikimedia.org/wiki/File:Aur%C3%B3_negre_-_Santa_Perp%C3%A8tua_1.jpg) and [a very old one in snow](https://commons.wikimedia.org/wiki/File:Acer_monspessulanum,_Sassoferrato,_albero_monumentale_001-I461-AN-11.jpg), in Spain and Italy. So: a tall dome where the oaks are flat, on several thin grey stems, smaller and paler. Yellow-green in spring, light green in summer, foxy red in autumn while the oaks are ochre, bare in winter. In France its autumn is often more yellow than red.
 
 **Ground.** Truffles grow here in clay with limestone, on ground that a botanist of 1869 called ["lean, rocky, shallow and always gravelly"](https://www.culture.gouv.fr/fr/Media/Medias-creation-rapide/La-culture-de-la-truffe-noire-du-Quercy-a-Lalbenque.pdf). So grey-brown with stones, then a red clay that fills the holes of the rock below, then grey-white limestone with deep, uneven pockets. The border between red and white goes up and down; no other place has that.
 
@@ -159,6 +161,50 @@ The old one: groves that somebody's grandfather planted, stone walls and a small
 **Its card.** The pointed stone roof at the back, brown oaks, and a cut side in which red and white bite into each other.
 
 **Invented.** The hut right beside the orchard. The pockets of red clay are how such rock usually weathers; no photograph of a cut at Lalbenque was found. The jays.
+
+**Baked and packed, and left out of the published game** until the place opens: `UNOPENED` in `vite.config.ts` names them. Drawn after photographs 1, 3, 4, 6 and 8. `tools/models/quercy.py` has the land, the oaks, the street and the baskets, `gale.py` the forecast, the props and the evening, `gaston.py` Gaston, `causse.py` the animals, `people.py` the buyer and `backdrop.py` what lies behind an animal.
+
+- **One oak stands for a block** here, in three looks, with its bare ring on the tile. Elsewhere a block shows five trees. Five old crowns would hide the rings. Each look is there twice: with dead wood in the crown, and without it once the block has been weeded and pruned.
+- **The street has eight benches.** Few: two are taken. Some: four, spread along the street, as the words say that about half are empty. Many: all eight, with two baskets on each but the short one, and a second row of people behind. The houses, the rope and the light are the same in all three.
+- **One of the sellers sits in a wheelchair.** The bench beside it is short, so that no basket hides it.
+- **After the rope has dropped** the picture comes nearer: the rope lies on the ground and three people bend over baskets. It does not say how many baskets there were.
+- **People, not dolls.** Each stands, looks and holds the hands in a way of their own, and a face is two dots and a nose. The whole street is printed at twice its size and made small, as such faces break up otherwise. Skin is not hatched, since a line across so small a face looks like a scar.
+- **The cloth in the basket is plain linen with a blue-grey border.** At Lalbenque it is checked in red and white, but so small that looks like teeth.
+- **Nobody who buys is in the picture.** The player does not know how many buyers came, so the picture must not show it.
+- **Your own basket is not in it either.** It would be counted with the others, so it belongs beside the street.
+- The houses, the people, the red of the rope and the trailer with oak logs are invented.
+
+**What it has.** Measured as packed, in kB.
+
+| Pictures | How many | kB |
+| --- | --- | --- |
+| Land `quercy-land-…` | 4 | 404 |
+| Sky and hills `quercy-sky-…-back`, `quercy-hills-…` | 8 | 138 |
+| Back of the fence, round the hut | 1 | 22 |
+| Old oak `quercy-oak-old-0…2-…` in four seasons | 12 | 93 |
+| The same, pruned, `-kept-` | 12 | 87 |
+| The same with props, `-prop-`, in autumn and winter | 6 | 52 |
+| The same after the gale, `-gale-`, in four seasons | 12 | 110 |
+| Tile with the ring, with weeds, and after the gale | 3 | 24 |
+| Street `quercy-street-few`, `-some`, `-many`, `-down` | 4 | 311 |
+| Your basket `quercy-basket-empty`, `-low`, `-half`, `-full` | 4 | 37 |
+| The buyer `face-buyer-low-…`, and a little too calm `face-buyer-high-…`, each `look`, `blink`, `talk` | 6 | 132 |
+| Icons `icon-nod`, `icon-rope`, `icon-props`, `icon-wind-calm`, `-about`, `-gale` | 6 | 41 |
+| The evening after the gale `quercy-sky-gale` | 1 | 58 |
+| Gaston `quercy-gaston-lie`, and with his nose up `-nose` | 2 | 15 |
+| `wild-jay`, `-squirrel`, `-deer`, `-robin`, `-owl`, `-lizard`, five pictures each | 30 | 410 |
+| What lies behind them, `wild-back-quercy` | 1 | 4 |
+| The card of the place | 1 | 82 |
+| **Together** | **113** | **about 2,020** |
+
+- **A prop or a lost limb changes nothing else about an oak.** So there are three of each: with one alone, a block would turn into another tree overnight.
+- **After the gale** the limb lies on the ground with its brown leaves, and is bare from spring on. The trunk stands, and the scar is pale.
+- **The three forecasts differ in outline:** a round disc behind a tree that stands, one stroke of wind and a tree that leans a little, three curls and leaves flying off.
+- **The buyer** looks straight at us with open eyes. With the high offer the brows are a little higher and the smile is held, and no more than that.
+- **Gaston is not the piglet grown large.** He is an old pig with a long snout and hanging ears, on straw, and shuts his eyes when he lifts his nose.
+- **The deer is a doe,** as a buck has no antlers for a part of the year and the picture is the same in all of them. **The owl** stares back with its whole face, and with its back to us it looks over its shoulder. **The lizard** has its whole tail. It is shown from spring to autumn only, which the game has to see to.
+
+The three streets differ only in the benches and the people. One empty street with the people laid over it would save a part of the 311, if weight matters.
 
 ## 7. Provence, France
 
@@ -396,6 +442,36 @@ The first tall tale comes between places 3 and 4. The island is made up, but it 
 **For the evening itself.** A block of either size with a hole where its middle cabbage was, and the same with Ferris's spade standing in it. The steam once more while a gust has it, longer and flatter. The three puffins on the wall are as large as geese, or a phone would not show which way they look, and a fourth would be off the screen of a small one. Ferris's face looking up, and no figure of him. Each companion lying on the grass beside the pot, along the fence and clear of the fire, awake and with its head up. A block with a hole takes the place of the picture of the block, so that it needs no layer of its own.
 
 **Invented.** Everything but the cabbage, the granite and the puffins. Truffles do not grow in granite, and nobody there boils cabbage in a pot that size.
+
+## How the wild animals move
+
+Every picture is a pose of the model, made with `tools/models/moving.py`; `tools/models/gait.py` has the poses. The five stills keep their names, for less motion and for the printed picture, and are cut from the same pictures, so that the two never differ. What an animal takes, a berry or a leaf, comes from something that stands there all the time.
+
+**How the real ones move.**
+
+- **A kangaroo** that looks up from its grass, by a study of the eastern grey, [lifts its head above level, crouched or upright, and looks round without moving its feet](https://pmc.ncbi.nlm.nih.gov/articles/PMC6719249/). Going slowly it [rests on its hands and tail and brings its hind feet forward](https://en.wikipedia.org/wiki/Kangaroo). So ours bends its back first, puts its hands down, and lowers its head last. It keeps its feet where they are to eat and to look up, and turns round only in a low hop, its tail after it. Wary, it is up within a quarter of a second, and then quite still.
+- **A fantail** is [almost never still](https://en.wikipedia.org/wiki/New_Zealand_fantail). In the leaves it [flicks its wings and fans its tail, it seems to frighten insects into moving](https://nzbirdsonline.org.nz/species/new-zealand-fantail). So ours throws its tail up and open with a small hop, half shuts and opens it, and twists over its feet with its face where it was. Its head goes in jerks, with a stop after each.
+
+- **A kererū** [feeds while it clambers about, and rests for hours](https://nzbirdsonline.org.nz/species/new-zealand-pigeon), and [swallows large fruit whole](https://www.doc.govt.nz/our-work/urbannature/dunedin/kereru-landscape). Ours is the slowest of the birds: it bends to its berries, lifts one, throws its head back, and the berry is gone. It turns in one heavy hop.
+- **A kingfisher** waits as a [hunched silhouette](https://nzbirdsonline.org.nz/species/sacred-kingfisher), and its European cousin [bobs its head up and down to judge where its food is](https://www.discoverwildlife.com/animal-facts/birds/kingfisher-guide). Ours bobs twice and is still, or hangs over its post and takes aim.
+- **Paradise shelducks** [graze, and keep together as a pair](https://nzbirdsonline.org.nz/species/paradise-shelduck). She nibbles and he looks out. They turn with small steps, he first. His head goes up before hers.
+- **A tūī** lives [mainly on nectar, as of the kōwhai](https://www.doc.govt.nz/nature/native-animals/birds/birds-a-z/tui/). Ours leans out to a spray of it, drinks, draws back for a look, and shakes itself.
+- **A pūkeko** [flicks its tail as it walks and shows the white under it](https://australian.museum/learn/animals/birds/purple-swamphen/), and [holds its food in one foot](https://nzbirdsonline.org.nz/species/pukeko). Ours pulls a shoot, hands it to its foot, and bites pieces off.
+- **A weka** [flicks its tail nearly all the time](https://en.wikipedia.org/wiki/Weka) and [moves the leaves with its bill, not with its feet](https://nzbirdsonline.org.nz/species/weka). Ours throws a leaf aside and pecks where it lay, or stretches its neck at you.
+- **A swamp harrier** [rocks gently on wings held in a shallow V, with a lazy beat now and then](https://nzbirdsonline.org.nz/species/swamp-harrier). Ours drops off its post, hangs low over the grass, and comes back to it with its legs down.
+- **A puffin** [gathers grass for its burrow, jerks its head, and walks upright](https://en.wikipedia.org/wiki/Atlantic_puffin). Ours bends for the grass, shows it round, treads from foot to foot, and turns with quick small steps.
+- **A red-capped parrot** [holds a seed capsule with one foot and turns it](https://www.birdsinbackyards.net/species/Purpureicephalus-spurius), and sits [upright](https://en.wikipedia.org/wiki/Red-capped_parrot).
+- **A splendid fairy-wren** goes in [jaunty hops and bounces, its tail is rarely still, and he shows her pink petals](https://en.wikipedia.org/wiki/Splendid_fairywren).
+- **A quenda** [digs with its fore-claws and then probes with its nose, its eyes shut](https://library.dbca.wa.gov.au/FullTextFiles/071539.pdf). Ours does that, lifts its nose into the wind, and sits up when it hears something.
+- **A jay** [hops about the ground and hides acorns](https://www.woodlandtrust.org.uk/trees-woods-and-wildlife/animals/birds/jay). Ours pushes one in, and looks who saw it.
+- **A robin** [bobs on its legs and cocks its tail](https://www.oiseaux.net/en/oiseaux/european.robin.html). Ours sings a phrase to one side and another to the other, and listens.
+- **A little owl** [bobs its head up and down when it is alarmed](https://www.woodlandtrust.org.uk/trees-woods-and-wildlife/animals/birds/little-owl/). Ours sits longest without a movement, and then the whole bird goes down and up with its eyes on you.
+- **A squirrel** [sits and turns its food in its forepaws](https://www.wildlifeonline.me.uk/animals/article/squirrels-food-feeding-feeding-behaviour), and [sits upright between its leaps](https://en.wikipedia.org/wiki/Red_squirrel).
+- **A lizard of this family** [basks in the open on rocks](https://www.encyclopedia.com/science/encyclopedias-almanacs-transcripts-and-maps/wall-lizards-rock-lizards-and-relatives-lacertidae). Ours lies flat and breathes. It turns in a quick scuttle, two feet on the stone and two in the air.
+
+The rest is our own choice, as no page that could be read gave it: that the kangaroo leads with its back and the fantail throws its tail up, how the tūī shakes and the puffin whirrs its wings, that the wren turns from side to side with his petal, how the jay hammers, the squirrel's tail, the lizard's tongue, all that the roe deer does (it lifts and stamps a forefoot, and lowers and lifts its head), and how long each movement takes.
+
+**What it costs.** One file of cells and one with what stands still, the twig or the grass, for each animal. Most animals take from 120 to 220 kB, and the harrier about 250, and about 13 pictures a second are shown. The square of a still is 320 pixels in them: 400 cost a third more and looked the same on a phone. The numbers to play them stand at the top of `moving.py`.
 
 ## What each place needs
 

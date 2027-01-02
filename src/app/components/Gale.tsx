@@ -26,8 +26,8 @@ export const WindLine = ({ wind }: { readonly wind: WindId }): ReactElement | nu
 /** Until it is painted there is none. */
 const WindPicture = ({ wind }: { readonly wind: WindId }): ReactElement | null => (urlOf(`icon-wind-${wind}`) === '' ? null : <Picture name={`icon-wind-${wind}`} />);
 /** The props among the jobs, in an autumn with a forecast. */
-export const PropsTile = ({ wind, ready, able, cost, open }: { readonly wind: WindId; readonly ready: boolean; readonly able: boolean; readonly cost: number; readonly open: () => void }): ReactElement | null => (ROPED === null ? null :
-  <button type="button" className="tile" data-testid="job-props" disabled={!able} onClick={open}><WindPicture wind={wind} /><b>{ROPED.PROPS.label}</b><small>{ready ? ROPED.PROPS.done : dollars(cost)}</small></button>
+export const PropsTile = ({ ready, able, cost, open }: { readonly ready: boolean; readonly able: boolean; readonly cost: number; readonly open: () => void }): ReactElement | null => (ROPED === null ? null :
+  <button type="button" className="tile" data-testid="job-props" disabled={!able} onClick={open}>{urlOf('icon-props') !== '' && <Picture name="icon-props" />}<b>{ROPED.PROPS.label}</b><small>{ready ? ROPED.PROPS.done : dollars(cost)}</small></button>
 );
 /** What they cost and what they do, before any money goes out. */
 export function Props({ wind, able, price, prop, close }: { readonly wind: WindId; readonly able: boolean; /** The labour and the money, in words. */ readonly price: string; readonly prop: () => void; readonly close: () => void }): ReactElement | null {

@@ -14,11 +14,6 @@ def box(size, at, colour, rot=(0, 0, 0)):
     """By its middle. press.box stands on its foot."""
     o = press.box(size, (0, 0, -size[2] / 2), colour); return group([o], at, rot)
 
-def jar(x, y, z, label=False):
-    """Tall, and amber nearly to the top, with a thin dark red lid: with a pale one it looks like a mug of beer."""
-    cyl(.032, .078, (x, y, z), '#dd8f1f', n=18); cyl(.029, .013, (x, y, z + .078), '#8e2f22', n=18)
-    if label: box((.006, .036, .034), (x + .031, y, z + .038), '#f6eeda')
-
 def stand(state):
     """A counter with a striped awning behind it. The goods lie in front of the awning, where they can be seen."""
     for x in (-.17, .17):
@@ -34,11 +29,10 @@ def stand(state):
         box((.235, wide, .014), (-.105, y, .495), c, rot=(0, lean, 0))
         cyl(wide / 2, .012, (.006, y, .452), c, rot=(0, math.pi / 2, 0), n=20)
     if state == 'goods':
-        for x, y in ((.055, -.285), (.055, -.195), (.055, -.105)): jar(x, y, .238)
-        for y in (-.245, -.150): jar(.145, y, .238, True)
-        box((.10, .15, .012), (.10, .03, .244), DARK)
-        for i, c in enumerate(('#8fb9c9', '#e6c46a', '#94ae62')):                                              # postcards, leaning in a tray
-            box((.008, .115, .085), (.070 + i * .030, .03, .292), '#fbf6e8', rot=(0, -.30, 0)); box((.004, .092, .062), (.0755 + i * .030, .03, .293), c, rot=(0, -.30, 0))
+        # Two baskets, each under a cloth: there is honey, butter, cheese or postcards in them, and the picture does not say which.
+        for x, y, c, hem in ((.085, -.225, '#f6eeda', '#8fa9b8'), (.085, .030, '#8fa9b8', '#f6eeda')):
+            cyl(.088, .075, (x, y, .238), '#a8743f', r2=.105, n=24); cyl(.118, .022, (x, y, .300), hem, n=24); ball(.108, (x, y, .318), c, (1, 1, .50), rough=.05, size=.5)
+            tube([(x + .0, y + .112 * math.cos(t), .300 + .150 * math.sin(t)) for t in [math.pi * i / 10 for i in range(11)]], .012, '#8a5c30')
         cyl(.036, .058, (.10, .24, .238), '#5f8796', n=20); box((.010, .034, .004), (.10, .24, .298), INK)     # the tin for the money
 
 def hive(boxes):

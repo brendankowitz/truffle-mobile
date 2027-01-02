@@ -113,8 +113,8 @@ test('is played to its end with keys alone, and shows its best, with a picture o
   }
   const { island } = await kept(page); expect(island).toMatchObject({ evening: null, evenings: 1 }); expect(island.best).toBeGreaterThan(5);
   await expect(page.getByRole('dialog')).toContainText('Your evening'); await expect(page.getByRole('dialog')).toContainText(`Your best: ${String(island.best)} of 9`);
-  // The puffin sits for one picture, which nobody buys. All of it goes by keys too.
-  await awake(page); await page.getByTestId('aim').focus(); await page.keyboard.press('Enter'); await expect(page.getByRole('dialog', { name: 'The camera' })).toBeVisible(); await expect.poll(() => page.locator('.view img').first().evaluate((one: HTMLImageElement) => one.complete && one.naturalWidth)).toBeGreaterThan(200); await awake(page);
+  // The puffin moves for one picture, which nobody buys. All of it goes by keys too.
+  await awake(page); await page.getByTestId('aim').focus(); await page.keyboard.press('Enter'); await expect(page.getByRole('dialog', { name: 'The camera' })).toBeVisible(); await expect.poll(() => page.locator('.view canvas[data-frame]').evaluate((one: HTMLCanvasElement) => one.getContext('2d')?.getImageData(0, 0, one.width, one.height).data.filter((part, at) => at % 4 === 3 && part > 0).length ?? 0)).toBeGreaterThan(5000); await awake(page);
   await page.getByTestId('shoot').focus(); await page.keyboard.press('Enter'); await expect(page.getByTestId('kept')).toContainText('Almanac'); await expect(page.getByRole('dialog')).not.toContainText('$'); await awake(page); await page.getByTestId('keep').focus(); await page.keyboard.press('Enter');
   await expect(page.getByTestId('aim')).toHaveCount(0); await awake(page); await page.getByTestId('leave').focus(); await page.keyboard.press('Enter'); await expect(page.getByTestId('place-cabbage')).toContainText(`Your best: ${String(island.best)} of 9`);
   // Nothing of the orchards has changed for it.

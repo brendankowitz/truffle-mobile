@@ -75,6 +75,8 @@ export function note(state: GameState, block: Block, kind: Note['kind'], value: 
   if (!block.notes.some((other) => other.kind === kind)) block.notes.push({ at: state.season, kind, value });
 }
 
+/** Whether a bare ring is to be seen. It means truffle, so there is none on a block that bears nothing after a fire or a gale, however well its roots are. */
+export const isRinged = ({ brule, barren }: Pick<Block, 'brule' | 'barren'>): boolean => brule && barren === 0;
 /** Whether these are trees that were there before the player. */
 export const isFound = ({ tree, planted }: Pick<Block, 'tree' | 'planted'>): boolean => tree !== null && planted !== null && planted < 0;
 /** Whether nobody has done anything for them yet. A test does nothing for them. */

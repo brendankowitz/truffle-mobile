@@ -1,4 +1,5 @@
 /** When each page of the Almanac turns up. */
+import { PLACES, type Place } from '@game/content';
 import { has } from '@game/farm';
 import type { GameState } from '@game/state';
 import { PAGE_IDS, type PageId } from '../story/almanac';
@@ -32,6 +33,7 @@ const WHEN: Readonly<Record<PageId, (state: GameState) => boolean>> = {
   box: ({ box }) => box !== null && box.winters.some(({ flights }) => flights > 0),
   // Not while somebody still has to guess whether it is true.
   rot: ({ seen, event }) => seen.includes('soft') && (event?.id !== 'soft' || event.step === 'guessed'),
-  fire: ({ danger }) => danger !== null && danger.struck !== null,
+  // A gale strikes too, elsewhere.
+  fire: ({ danger, place }) => danger !== null && danger.struck !== null && (PLACES[place] as Place).danger?.kind === 'fire',
 };
 export const newPages = (state: GameState, had: readonly string[]): PageId[] => PAGE_IDS.filter((id) => !had.includes(id) && WHEN[id](state));

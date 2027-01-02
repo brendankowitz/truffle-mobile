@@ -57,7 +57,7 @@ describe('what came with the updates', () => {
   });
   // Without a net, only what comes with the game itself is sure to be there. The kererū is not: its note is about the animals, and stands without it.
   it('shows pictures that are in the game, and has one for every note that is about no orchard', () => {
-    for (const { picture, place } of NEWS) if (picture === undefined) expect(place).toBeDefined(); else { expect(urlOf(picture), picture).not.toBe(''); if (picture !== 'wild-kereru-face') expect(picture).not.toMatch(/^(?:plenty|canterbury|manjimup|cabbage|quercy|wild(?!-post))-|^face-sterling-|^icon-(?:send$|fill$|mow$|forest-)/); }
+    for (const { picture, place } of NEWS) if (picture === undefined) expect(place).toBeDefined(); else { expect(urlOf(picture), picture).not.toBe(''); if (picture !== 'wild-kereru-face' && picture !== 'wild-fantail-face') expect(picture).not.toMatch(/^(?:plenty|canterbury|manjimup|cabbage|quercy|wild(?!-post))-|^face-sterling-|^icon-(?:send$|fill$|mow$|forest-)/); }
   });
   it('writes a day out', () => { expect(dayOf('2027-01-02')).toBe('2 January 2027'); });
 });

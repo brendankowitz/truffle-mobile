@@ -139,8 +139,8 @@ def _grow(m, n):
 
 def smooth(lo, hi, x): t = np.clip((x - lo) / (hi - lo), 0, 1); return t * t * (3 - 2 * t)
 
-def printed(albedo, light, normal, line=1, angle=-32, pitch=7.5, seed=1, outline=2, shadow=.42, hatch=1.0, tint=INK, turn=(.62, .95)):
-    """Four tones: paper cut away, plain ink, hatched, black. Only the last three carry the colour."""
+def printed(albedo, light, normal, line=1, angle=-32, pitch=7.5, seed=1, outline=2, shadow=.42, hatch=1.0, tint=INK, turn=(.62, .95), calm=()):
+    """Four tones: paper cut away, plain ink, hatched, black. Only the last three carry the colour. calm lists colours that are never hatched, such as skin where a face is only a few pixels wide."""
     h, w = light.shape; a = albedo[..., 3]; col = albedo[..., :3] / np.maximum(a[..., None], 1e-3); col = np.clip(col, 0, 1)
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32); t = math.radians(angle)
     across = xx * math.sin(t) + yy * math.cos(t) + _wobble(h, w, 46, seed) * 5 + _wobble(h, w, 13, seed + 1) * 1.1
@@ -148,10 +148,14 @@ def printed(albedo, light, normal, line=1, angle=-32, pitch=7.5, seed=1, outline
     dark, paper = np.array(rgb(tint), np.float32), np.array(rgb(PAPER), np.float32)
     # Highlights are gouged out as strokes, shadows are cut to lines.
     lift = smooth(.10, .34, (light - .80) + wave * .10 * hatch); cut = smooth(-.05, .08, (.47 - light) + wave * .19 * hatch)
+    if calm:
+        still = np.minimum.reduce([np.abs(col - np.array(rgb(c), np.float32)).max(-1) for c in calm]) < .02; still = still & (a > .5)
+        lift = np.where(still, 0, lift); cut = np.where(still, .30 * smooth(.50, .30, light), cut)
     out = col * (1 - .42 * lift[..., None]) + paper * .42 * lift[..., None]
     shade = col * .42 + dark * .58
     out = out * (1 - cut[..., None]) + shade * cut[..., None]
     deep = smooth(-.02, .05, (.17 - light) + wave * .05); out = out * (1 - deep[..., None]) + dark * deep[..., None]
+    if calm: out = np.where(still[..., None], col * (1 - cut[..., None]) + shade * cut[..., None], out)
     # Lines where the surface turns, the colour changes, or the shape ends.
     def edge(im):
         gx = np.abs(np.roll(im, -1, 1) - np.roll(im, 1, 1)); gy = np.abs(np.roll(im, -1, 0) - np.roll(im, 1, 0)); return (gx + gy).max(-1)
@@ -162,6 +166,7 @@ def printed(albedo, light, normal, line=1, angle=-32, pitch=7.5, seed=1, outline
     out = out * (1 - lines[..., None]) + dark * lines[..., None]
     # The ink never takes everywhere.
     grain = np.random.default_rng(seed).uniform(0, 1, (h, w)).astype(np.float32); specks = (_blur(grain, 2) > .635).astype(np.float32) * .5
+    if calm: specks = np.where(still, 0, specks)
     out = out * (1 - specks[..., None] * .5) + paper * specks[..., None] * .5
     alpha = np.maximum(a, 0); rim = _blur(np.clip(rim, 0, 1), 1); out = out * (1 - rim[..., None]) + dark * rim[..., None]; alpha = np.maximum(alpha, rim)
     return np.dstack([np.clip(out, 0, 1), alpha])

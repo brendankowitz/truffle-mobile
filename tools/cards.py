@@ -55,3 +55,5 @@ bake('gisborne', 'land-summer', dict.fromkeys(every, 'tile-planted'), {block: f"
 bake('plenty', 'plenty-land-old-summer', dict.fromkeys(FOUND, 'plenty-tile-old-summer'), {block: f'plenty-old-{tree}-summer' for block, tree in FOUND.items()})
 bake('canterbury', 'canterbury-land-summer', dict.fromkeys(every, 'canterbury-tile-dry'), {block: f"{'oak' if block % 3 == 1 else 'hazel'}-1-summer" for block in every}, 'canterbury-pond-full')
 bake('manjimup', 'manjimup-land-summer', dict.fromkeys(every, 'tile-planted'), {block: f"{'oak' if block % 7 == 3 else 'hazel'}-1-summer" for block in every})
+# In winter, as its oaks keep their brown leaves then. The rings lie bare under them.
+bake('quercy', 'quercy-land-winter', dict.fromkeys(every, 'quercy-tile-ring'), {block: f'quercy-oak-old-{block * 7 % 3}-winter' for block in every})

@@ -116,6 +116,8 @@ export const STREET = {
   offer: { low: 0.65, high: 0.85 },
   /** What the rope brings, as such a share too: with few buyers, and with many. And up to so much of that to either side, evenly. */
   rope: { few: [0.85, 1.3], some: [0.5, 1.15], many: [0.35, 0.7] }, noise: 0.33,
+  /** From which grade of a basket on Gaston thinks well of it, and not too badly. Truffle of first grade throughout is 1. Somebody who nicks one now and then hears each of his three opinions. */
+  nose: { good: 0.99, fair: 0.93 },
   /** The kilograms that a basket must hold to count. */
   least: 1,
   /** Sterling Vance's price for a whole winter. */

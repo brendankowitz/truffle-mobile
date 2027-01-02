@@ -1,7 +1,7 @@
 /** How numbers and seasons are put. */
 import { bestOf } from '@game/box';
 import { canHunt } from '@game/step';
-import { GROUND, PLACE_IDS, PLACES, seasonOf, TREES, yearOf, type Goal, type PlaceId, type Season } from '@game/content';
+import { GROUND, PLACE_IDS, PLACES, seasonOf, TREES, yearOf, type Goal, type Place, type PlaceId, type Season } from '@game/content';
 import { ageOf, isFound } from '@game/ground';
 import { PUFFIN, type Moment } from '@game/photo';
 import { workedOn, type Star } from '@game/stars';
@@ -59,6 +59,12 @@ export const STOCK_WORDS = {
   certified: { name: 'Certified', does: 'Good roots, hardly ever the wrong ones' }, bargain: { name: 'Bargain nursery', does: 'Roots by luck. One in four is wrong' }, diy: { name: 'Do it yourself', does: 'Plain trees and a jar of spores. Slow to plant' },
 } as const;
 export const TREE_WORDS = { hazel: { name: 'Hazel', does: 'First fruit about year 5. Thirsty' }, oak: { name: 'English oak', does: 'First fruit about year 6. Bears drought' } } as const;
+/** Whether these are the oaks of a place where they were old from the start. */
+export const isOldOak = ({ place }: Pick<GameState, 'place'>, block: Block): boolean => (PLACES[place] as Place).old !== null && isFound(block);
+/** What a block's trees are called. Old oaks go by what they are, and not by the kind that is planted today. */
+export const treeName = (state: Pick<GameState, 'place'>, block: Block): string => (ROPED !== null && isOldOak(state, block) ? ROPED.OLD.name : block.tree === null ? '' : TREE_WORDS[block.tree].name);
+/** Whether the ground has to be limed before truffle grows in it. */
+export const isSour = ({ place }: Pick<GameState, 'place'>): boolean => PLACES[place].ground.ph < GROUND.full;
 /** Whether trees are old enough to have truffle under them in that season. */
 const oldEnough = (block: Block, season: number): boolean => block.tree !== null && ageOf(block, season) >= TREES[block.tree].first;
 /** What a block gave when it was searched this winter. Unknown where only the search was saved, as by an older game. */
