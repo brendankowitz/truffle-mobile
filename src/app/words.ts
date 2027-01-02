@@ -100,7 +100,7 @@ export function whyNot({ place, season, water }: Pick<GameState, 'place' | 'seas
     case 'straw': return water?.watered.includes(id) === true ? 'This block has water' : 'Straw lies here already';
     case 'soil': return 'Tested this season already';
     case 'roots': return 'Roots tested this season already';
-    case 'tend': return 'Weeded and pruned this year already';
+    case 'tend': return 'Weeded this year already';
     case 'traps': return known.mating === null ? 'Test the roots here first' : 'The mating types are even enough here';
     case 'clear': return 'Nothing to clear here';
   }
