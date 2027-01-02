@@ -96,3 +96,8 @@ it('has the hunts under it when a game is opened again at the traps, as when the
   const state = opened(), game = new Game({ read: () => null, write: () => true }); Object.assign(game, { profile: withRun({ ...newProfile(), place: 'teruel' }, state), card: 'teruel', ground: 'teruel' }); game.goOn(); expect([game.state?.phase, game.tab]).toEqual(['traps', 'kennel']);
 });
 it('sizes the pictures of the traps alone, and not the marks of them on the boards at the end', () => { expect(readFileSync('src/app/components/traps.css', 'utf8')).not.toMatch(/^\.trap\b/m); });
+it('styles nothing beyond its own sheets: each rule names a class that no other sheet has', () => {
+  const rules = (name: string): string[] => [...readFileSync(name, 'utf8').replace(/\/\*.*?\*\//gs, '').matchAll(/([^{}]+)\{/g)].map(([, one = '']) => one.trim()).filter((one) => !one.startsWith('@')), names = (rule: string): string[] => [...rule.matchAll(/\.([a-z][\w-]*)/g)].map(([, one = '']) => one);
+  const theirs = new Set(rules('src/app/app.css').flatMap(names)), own = ['knew', 'traps'].flatMap((name) => rules(`src/app/components/${name}.css`)).flatMap((rule) => rule.split(/,(?![^(]*\))/)); expect(own.length).toBeGreaterThan(40);
+  expect(own.filter((rule) => !rule.includes('data-testid') && names(rule).every((one) => theirs.has(one)))).toEqual([]);
+});

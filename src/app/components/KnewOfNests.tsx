@@ -39,7 +39,7 @@ function Board({ winter: { year, nests, traps, spoiled }, words }: { readonly wi
 }
 function Key({ words: { legend } }: { readonly words: Words['KNEW'] }): ReactElement {
   const at = { x: 5, y: 5 }, marks = { nest: <Nest {...at} cleared={false} />, cleared: <Nest {...at} cleared />, trap: <Trap {...at} />, spoiled: <Spoiled {...at} />, line: <line x1={1} y1={5} x2={9} y2={5} /> };
-  return <ul className="key" aria-hidden="true">{(Object.keys(marks) as (keyof typeof marks)[]).map((mark) => <li key={mark}><svg viewBox="-0.5 -0.5 11 11">{marks[mark]}</svg>{legend[mark]}</li>)}</ul>;
+  return <ul className="nestkey" aria-hidden="true">{(Object.keys(marks) as (keyof typeof marks)[]).map((mark) => <li key={mark}><svg viewBox="-0.5 -0.5 11 11">{marks[mark]}</svg>{legend[mark]}</li>)}</ul>;
 }
 const WARMTHS = ['cold', 'mild', 'warm'] as const;
 /** What the autumn before a beetle year had said, and whether there were more traps for it. */
