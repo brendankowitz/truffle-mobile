@@ -378,11 +378,11 @@ def down(out, full='some'):
     green = lambda x: person(x + .53, -.38, turn=-1.30, sleeve='#375343', skin=SKINS[1], coat='#4c6b5a', legs='#4b4540', hair='#d8d1c4', cut='side', scarf='#b98a35', lean=.40, look=(.25, .10, 0), left=(x + .13, -.06, GRIP), right='down', tall=1.0)
     brim = lambda x: person(x + .40, .44, **who(2, turn=-.45, look=(-.40, .22, .04), left=(x + .06, .02, GRIP), right=None, shift=0))
     beside = lambda i, x: person(x - .50, .46, **who(i, turn=.35, look=(.35, .20, -.05), lean=0, lids=False, cup=False, left=None, right=(x - .08, .02, GRIP)))
-    baskets = {'few': ((-1.42, 5, .2), (1.60, 5, .25)), 'some': ((-1.42, 5, .2), (.26, 6, -.15), (1.60, 5, .25)),
+    baskets = {'few': ((-1.42, 5, .2), (1.60, 5, .25)), 'some': ((-2.86, 5, -.2), (-1.42, 5, .2), (.26, 6, -.15), (1.60, 5, .25)),
                'many': ((-3.22, 4, .1), (-2.80, 5, -.2), (-2.26, 5, .2), (-1.86, 4, 0), (-1.34, 5, .2), (-.92, 4, -.1), (.12, 6, -.15), (.54, 4, .2), (1.03, 5, 0), (1.46, 5, .25), (1.98, 4, -.2), (2.40, 5, .1), (2.90, 5, .2), (3.32, 4, -.1))}[full]
     for x, n, turn in baskets: basket(x, 0, random.Random(n + int(x * 9)), n, turn)
     if full == 'few': brim(-1.42); beside(5, 1.60); mustard(-1.42); green(1.60)
-    elif full == 'some': brim(-1.42); beside(3, 1.60); mustard(-1.42); plum(.26); green(1.60)
+    elif full == 'some': person(-2.66, .46, **who(0, lean=0, lids=False, turn=.25, look=(.30, .14, .0), left=None, right=(-2.86, .02, GRIP))); brim(-1.42); beside(5, 1.60); mustard(-1.42); plum(.26); green(1.60)
     else:
         brim(-1.34); beside(3, 1.46); beside(1, -1.86); beside(5, .54); beside(6, 2.40); mustard(-1.34); plum(.12); green(1.46)
         for i, (x, one) in enumerate(zip((-2.85, -1.66, -.42, .50, 1.44, 2.38, 3.05), BEHIND)): person(x, 1.08, **(one if i != 1 else {**one, 'left': None, 'right': None}))   # her hand hung at the mouth of the one before her
