@@ -60,6 +60,8 @@ it('lets Ms Okafor advise against an early second buy, and not forbid it', () =>
 it('says with the traps what has to be tapped, and that a week goes by only with the button', () => {
   for (const text of [TRAPS.say.fresh, TRAPS.say.open]) expect(text).toMatch(/let a week go by\.$/); expect(TRAPS.say.fresh).toMatch(/^Tap a block to put a trap there\./);
   expect(TRAPS.go.none).toContain('without traps');
+  // Whoever comes to the board has not read the letter for three seasons, and may take the flies for the beetles.
+  expect(TRAPS.first).toMatch(/^Beetles spoil truffle/); expect(TRAPS.first).toContain('Flies show where the truffle is'); expect(TRAPS.flags.length).toBeLessThanOrEqual(120);
   // Above the board on a small phone with large text, where the title takes one line of some 16 letters.
   expect(TRAPS.top.last.length).toBeLessThanOrEqual(16); for (const text of Object.values(TRAPS.say)) expect(text.length).toBeLessThanOrEqual(120);
 });
