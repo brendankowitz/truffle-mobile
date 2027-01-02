@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { PLACES } from '@game/content';
+import { graze } from '@game/farm';
 import { newBlock, newGame } from '@game/newGame';
 import type { GameState } from '@game/state';
 import { fits } from '@game/step';
@@ -56,4 +57,10 @@ it('tells of the lime that a block may still have what its pips show, and only f
   expect([0, 1, 2].map((id) => left('top', id))).toEqual(['0 of 2 top-ups left this year', '1 of 2 top-ups left this year', '']);
   expect([1, 2, 3].map((id) => left('lime', id))).toEqual(['', '2 of 3 dressings left', '3 of 3 dressings left']);
   expect([0, 2].map((id) => left('soil', id))).toEqual(['', '']);
+});
+
+it('says of a block that sheep have grazed that it is weeded, and not that anybody pruned it', () => {
+  const run = topped(4, [0, false]), [block] = run.blocks; if (block === undefined) throw new Error('No block');
+  run.farm.places[0] = { what: 'sheep', since: 0 }; expect(fits(run, 'tend', block)).toBe(true); graze(run, [block.id]);
+  expect(fits(run, 'tend', block)).toBe(false); expect(whyNot(run, 'tend', block)).toBe('Weeded this year already');
 });
