@@ -29,7 +29,6 @@ for (const line of listed.split('\n')) {
 }
 if (tests.length === 0 || tests.length !== total) throw new Error(`Read ${tests.length} tests where Playwright lists ${total}`);
 
-
 // The longest first, each to the part with the least so far. The same on every machine, as all of it comes from the commit.
 const dealt = Array.from({ length: n }, () => ({ seconds: 0, names: [] }));
 for (const { name, seconds } of tests.sort((a, b) => b.seconds - a.seconds || (a.name < b.name ? -1 : 1))) {
