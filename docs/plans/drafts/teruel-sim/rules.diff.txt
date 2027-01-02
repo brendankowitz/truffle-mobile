@@ -1,0 +1,123 @@
+diff --git a/src/game/content.ts b/src/game/content.ts
+index 435e5f8d..82ef7eb6 100644
+--- a/src/game/content.ts
++++ b/src/game/content.ts
+@@ -203,12 +203,20 @@ const QUERCY = {
+   weather: { spring: [['fair', 0.6], ['wet', 0.95], ['storm', 1]], summer: [['dry', 0.35], ['fair', 0.85], ['wet', 1]], autumn: [['fair', 0.6], ['wet', 0.95], ['storm', 1]], winter: [['still', 0.4], ['frost', 0.75], ['wet', 1]] },
+   storms: [], water: null, graze: 6, box: null, danger: GALE, rope: STREET, pipes: false, old: { tired: [50, 70], year: [1, 0] },
+ } as const satisfies Place;
++export const TERUEL = {
++  years: 8, goal: { kind: 'clean', kg: 25, share: 0.15, times: 3 }, stars: { early: 6, full: 55, small: 8 }, wild: ['fantail', 'kereru', 'tui', 'pukeko'], price: 60_000, cash: 20_000, loan: 60_000, beetles: true,
++  ground: { ph: 7.9, spread: 0.2, water: 45 },
++  found: { age: [14, 18], oaks: 1, doses: 0, room: 8, states: [{ of: 20, ph: [7.7, 8.1], roots: [50, 70], rival: [0, 0], side: [0, 15] }] },
++  weather: { spring: [['fair', 0.7], ['wet', 0.95], ['storm', 1]], summer: [['dry', 0.5], ['fair', 0.92], ['wet', 1]], autumn: [['fair', 0.7], ['wet', 0.95], ['storm', 1]], winter: [['still', 0.45], ['frost', 0.85], ['wet', 1]] },
++  storms: [], water: null, graze: 6, box: null, danger: null, rope: null, pipes: true, old: null,
++};
+ export const PLACES = {
+   gisborne: GISBORNE,
+   plenty: PLENTY,
+   canterbury: CANTERBURY,
+   manjimup: MANJIMUP,
+   quercy: QUERCY,
++  teruel: TERUEL as any,
+ } as const satisfies Readonly<Record<string, Place>>;
+ export type PlaceId = keyof typeof PLACES;
+ /** The places that a player can come to, in order. A place is in no save and on no card until it stands here. Quercy has its rules, and no pictures yet. */
+diff --git a/src/game/money.ts b/src/game/money.ts
+index b0d18d11..93f72859 100644
+--- a/src/game/money.ts
++++ b/src/game/money.ts
+@@ -4,6 +4,7 @@ import { endsTheGoal, flownBy, isWorthFlying, takesOf, weigh, type Takes } from
+ import { wellSold } from './rope';
+ import { canCook, cook, without } from './kitchen';
+ import { fineOn, freightOf, kiloPrice, paidFor } from './price';
++import { cleanOf } from './beetles';
+ import { book, type GameState } from './state';
+ 
+ /** What the bank thinks the orchard is worth. It can count trees, fences and last year's harvest, and nothing else. */
+@@ -65,7 +66,7 @@ export const goodWinters = ({ place, years }: Pick<GameState, 'place' | 'years'>
+ /** An orchard that has to earn its money back is judged when a year closes, and any other as soon as it has what it needs. */
+ export function goalMet(state: GameState): boolean {
+   const goal: Goal = PLACES[state.place].goal;
+-  return (goal.kind === 'winter' ? state.bestKg >= goal.kg : goal.kind === 'winters' ? goodWinters(state) >= goal.times : goal.kind === 'flown' ? flownBy(state) >= goal.kg : goal.kind === 'sold' ? wellSold(state) >= goal.times : earned(state) >= 0) && state.loan <= 0 && state.owed <= 0;
++  return (goal.kind === 'winter' ? state.bestKg >= goal.kg : goal.kind === 'winters' ? goodWinters(state) >= goal.times : (goal as any).kind === 'clean' ? cleanOf(state, goal) >= (goal as any).times : goal.kind === 'flown' ? flownBy(state) >= goal.kg : goal.kind === 'sold' ? wellSold(state) >= goal.times : earned(state) >= 0) && state.loan <= 0 && state.owed <= 0;
+ }
+ 
+ // One losing year takes a rating no lower than C. D is for two in a row.
+diff --git a/src/game/newGame.ts b/src/game/newGame.ts
+index dfcb1b39..0ccf8508 100644
+--- a/src/game/newGame.ts
++++ b/src/game/newGame.ts
+@@ -1,3 +1,4 @@
++import { newBeetles } from './beetles';
+ import { BLOCKS, LABOUR, PLACES, REPUTATION, type Companion, type Place, type PlaceId } from './content';
+ import { newBox } from './box';
+ import { newDog } from './cards';
+@@ -23,7 +24,7 @@ export function newGame(seed: number, carry: Carry = NOTHING, place: PlaceId = '
+   const luck = createRng(mixSeed(seed, 77)), slow = luck.next(), stormy = luck.next(), when = luck.next();
+   const state: GameState = {
+     version: 1, place, seed: seed >>> 0, rng: mixSeed(seed, 1), season: 0, phase: 'work', labour: LABOUR, cash: cash + loan + carry.cash, loan, owed: 0, rating: 'B', strikes: 0, goodYears: 0,
+-    reputation: REPUTATION + carry.reputation, blocks: [], fence: false, irrigation: false, water: null, box: newBox(place), rope: newRope(place), danger: newDanger(place), dog: carry.mudge ? oldFriend(carry) : null, sky: 'fair',
++    reputation: REPUTATION + carry.reputation, blocks: [], fence: false, irrigation: false, water: null, box: newBox(place), rope: newRope(place), danger: newDanger(place), ...({ beetles: newBeetles(place) } as any), dog: carry.mudge ? oldFriend(carry) : null, sky: 'fair',
+     late: slow < 0.62 ? 0 : slow < 0.9 ? 1 : 2, storm: stormy < 0.5 ? storms[Math.floor(when * storms.length)] ?? null : null, wild: NO_VISITS(), farm: NO_FARM(), dryYear: false, market: 1, signed: 0, worked: 0, tours: 0, hunted: [], sold: false, start: null, ferris: null, crop: null, luck: 1,
+     event: null, seen: [], lastEvent: null, later: [], takings: 0, wishes: NO_WISHES(), cards: [], dealt: [], perks: { limeHalf: false, treesOff: false, labour: 0, rain: 0, chef: false, forecast: null, tours: 0, noInterest: false }, news: [], tale: [],
+     years: [{ year: 0, kg: 0, income: 0, costs: 0, borrowed: 0, repaid: 0, cash: cash + loan }], bestKg: 0, firstTruffle: null, lifeline: null, won: false, ending: null,
+diff --git a/src/game/step.ts b/src/game/step.ts
+index 1b39d37a..d29c48d7 100644
+--- a/src/game/step.ts
++++ b/src/game/step.ts
+@@ -1,5 +1,6 @@
+ /** The only way the game moves on: one command from the player at a time. There is no clock. */
+ import { fill, go, goAlone, sellsBeside, weigh } from './box';
++import { foretell, swarm } from './beetles';
+ import { CARDS, comesHome, deal, isCard, readRoots } from './cards';
+ import { isWhole } from './check';
+ import { BLOCKS, COSTS, CONTRACTS, FENCE, GROUND, IRRIGATION, isCompanion, KITCHEN, nameFor, JOBS, LABOUR, lastSeasonOf, LIFELINES, OFF_FARM, PLACES, PUPPY, SALE, seasonOf, STOCKS, STREET, TOUR, TREES_A_BLOCK, WATER, yearOf, type Companion, type Good, type JobId, type Lifeline, type Place, type Season, type Stock, type Thing, type Tree } from './content';
+@@ -196,6 +197,7 @@ function open(state: GameState): void {
+   if (state.box !== null) Object.assign(state.box, { served: 0, gone: null });
+   if (opens) { state.years.push({ year: yearOf(state.season), kg: 0, income: 0, costs: 0, borrowed: 0, repaid: 0, cash: state.cash }); for (const block of state.blocks) { block.topped = 0; block.tended = false; } openSpring(state); }
+   foretellDanger(state);
++  if ((state as any).beetles) { if (seasonOf(state.season) === 'autumn') foretell(state); if (seasonOf(state.season) === 'winter') swarm(state); }
+   state.sky = weather(state);
+   for (const block of state.blocks) block.flies = false;
+   if (seasonOf(state.season) === 'summer') openSummer(state);
+@@ -241,7 +243,8 @@ function hunted(state: GameState, result: HuntResult | null): void {
+   }
+   if (raked) { block.hurt = Math.min(0.8, block.hurt + 0.3); note(state, block, 'raked', 1); }
+   block.given += kg;
+-  const found = weigh(kg * (raked ? 0.45 : 0.95 * home)), soft = weigh(found * softShare(state)), ripe = weigh(found - soft), over = weigh(kg * (raked ? 0.1 : 0.05 * home));
++  const bug = (state as any).beetles, bad = bug ? bug.spoiled[block.id] : 0, all = weigh(kg * (raked ? 0.45 : 0.95 * home)), found = weigh(all * (1 - bad)), soft = weigh(found * softShare(state)), ripe = weigh(found - soft), over = weigh(kg * (raked ? 0.1 : 0.05 * home));
++  if (bug) { const y = bug.years.at(-1); y.kg += found; y.bad += all - found; y.digs.push({ id: block.id, share: bad, all }); }
+   block.last = { at: state.season, kg: weigh(ripe + over), way: crop.way };
+   const quality = raked ? 0.85 : result === null ? 0.95 : 0.4 + 0.6 * Math.min(result.quality, GRADES.extra);
+   // The black truffle of a basket brings what that of each morning would by itself. No other truffle is paid by its grade.
+diff --git a/tests/balance/players.ts b/tests/balance/players.ts
+index 20c5cdc9..cfd426e6 100644
+--- a/tests/balance/players.ts
++++ b/tests/balance/players.ts
+@@ -26,6 +26,7 @@ export interface Habits {
+   readonly hunts?: number;
+   /** Blocks that it does not look through while there are others. */
+   readonly shuns?: (block: Block, season: number) => boolean;
++  readonly traps?: (state: any) => void; readonly digs?: (state: any) => number | undefined;
+   /** What it does on its blocks each season, in place of all that is said above of lime, trees, tests and tending. */
+   readonly rounds?: (state: GameState) => void;
+   /** Whether it flies the box out after a morning, where there is one, or lets it wait. It always does, if not said. */
+@@ -87,7 +88,7 @@ export function play(seed: number, habits: Habits, until: (state: GameState) =>
+       const season = seasonOf(state.season), year = yearOf(state.season);
+       // The mornings come before any other work of the winter, and the basket is sold after the last of them.
+       if (season === 'winter' && !state.sold) {
+-        const block = best(), before = state.labour;
++        habits.traps?.(state); const block = habits.digs ? habits.digs(state) : best(), before = state.labour;
+         if (block !== undefined) for (const way of [habits.way, 'hire', 'rake'] as const) { apply(state, { type: 'harvest', way, block }); if (state.labour < before) break; }
+         if (state.labour < before) continue;
+         if (state.crop !== null) { const cook = habits.cooks?.(state) ?? null; apply(state, cook === null ? { type: 'sell' } : { type: 'sell', cook }); continue; }
+@@ -105,7 +106,7 @@ export function play(seed: number, habits: Habits, until: (state: GameState) =>
+       habits.spare?.(state);
+       if (habits.works) while (state.labour > 0) { const before = state.labour; apply(state, { type: 'work', what: 'tour' }); apply(state, { type: 'work', what: 'offFarm' }); if (state.labour === before) break; }
+       if (habits.borrows && state.cash < 1_500 && creditLeft(state) > 0) apply(state, { type: 'borrow', amount: 5_000 });
+-      if (habits.repays && season === 'winter' && state.bestKg >= (goalKgOf(place) ?? 0) * 0.4) { apply(state, { type: 'repayFerris' }); apply(state, { type: 'repay', amount: Math.max(0, Math.floor((state.cash - 9_000) / 1000) * 1000) }); }
++      if (habits.repays && season === 'winter' && state.bestKg >= (goalKgOf(place) ?? 0) * 0.4) { apply(state, { type: 'repayFerris' }); apply(state, { type: 'repay', amount: Math.max(0, Math.floor((state.cash - ((habits as any).keeps ?? 9_000)) / 1000) * 1000) }); }
+       if ((state.phase as string) === 'work') apply(state, { type: 'end' });
+     }
+   }

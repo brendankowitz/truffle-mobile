@@ -1,0 +1,37 @@
+/* Throw-away: beetles and traps for Teruel. */
+import { ACROSS, PLACES, yearOf } from './content';
+import { createRng, mixSeed } from './rng';
+import { neighbours } from './state';
+import { apply, canHunt } from './step';
+export const FAR = (a: number, b: number): number => Math.abs((a % ACROSS) - (b % ACROSS)) + Math.abs(Math.floor(a / ACROSS) - Math.floor(b / ACROSS));
+export const RULES: any = { traps: 4, more: 2, start: 2, most: 5, near: [0.3, 0.16, 0.05, 0.01], guard: 0.25, noise: 0.25, bins: [0.15, 0.5], weeks: 2, spawn: 1, fresh: 1, surge: { outlook: [0.5, 0.35, 0.15], odds: [0.02, 0.125, 0.4], from: 3, nests: 3, cost: 800, labour: 1 }, before: 1 };
+export const newBeetles = (place: string): any => ((PLACES as any)[place].beetles ? { nests: [], since: [], traps: [], counts: [], spoiled: [], week: 0, years: [], outlook: null, ready: false, struck: null, moved: 0 } : null);
+const dice = (s: any, more: number): any => { const r = createRng(mixSeed(mixSeed(s.seed, 12_001 + yearOf(s.season)), more)); r.next(); return r; };
+export const shields = (id: number): number[] => [id, ...neighbours(id)];
+export function foretell(s: any): void { const b = s.beetles, g = RULES.surge; b.ready = false; b.outlook = null; if (yearOf(s.season) < g.from || b.struck !== null) return; const c = dice(s, 1).next(); b.outlook = c < g.outlook[0] ? 0 : c < g.outlook[0] + g.outlook[1] ? 1 : 2; }
+/** As winter opens. */
+export function swarm(s: any): void {
+  const b = s.beetles, r = dice(s, 2), g = RULES.surge; b.week = 0; b.traps = []; b.counts = []; b.spoiled = Array(20).fill(0); b.moved = 0;
+  const add = (from: number[]): void => { const free = from.filter((id) => !b.nests.includes(id)); if (free.length > 0 && b.nests.length < RULES.most + 3) b.nests.push(free[Math.floor(r.next() * free.length)]); }, all = Array.from({ length: 20 }, (_, i) => i);
+  if (b.years.length === 0) { for (let i = 0; i < RULES.start; i += 1) add(all); }
+  else { for (const old of [...b.nests]) if (b.nests.length < RULES.most && r.next() < RULES.spawn) add(neighbours(old)); if (b.nests.length < RULES.most) for (let i = 0; i < RULES.fresh; i += 1) add(all); }
+  if (b.outlook !== null && dice(s, 3).next() < g.odds[b.outlook]) { b.struck = { year: yearOf(s.season), outlook: b.outlook, ready: b.ready }; for (let i = 0; i < g.nests; i += 1) add(all); }
+  b.since = b.nests.map(() => 0); b.years.push({ year: yearOf(s.season), kg: 0, bad: 0, nests: b.nests.length, digs: [] });
+}
+export const trapsOf = (s: any): number => RULES.traps - (s.beetles.lent === yearOf(s.season) ? 1 : 0) + (s.beetles.ready && (!RULES.surge.booked || s.beetles.struck?.year === yearOf(s.season)) ? RULES.more : 0);
+export const pressure = (nests: number[], id: number): number => nests.reduce((sum, n) => sum + (RULES.near[FAR(n, id)] ?? 0), 0);
+/** A week goes by with the traps as they stand. */
+/** Whether nobody can hunt any more this winter: tried on a copy. */
+const lastOver = (s: any): boolean => { if (RULES.lastWeek || yearOf(s.season) !== (PLACES as any)[s.place].years - 1 || s.hunted.length === 0) return false; for (const way of ['mudge', 'hire', 'rake']) for (const b of s.blocks) if (canHunt(s, b)) { const c = structuredClone(s); apply(c, { type: 'harvest', way, block: b.id } as any); if (c.labour < s.labour) return false; break; } return true; };
+export function week(s: any): void {
+  if (lastOver(s)) return;
+  const b = s.beetles, r = dice(s, 10 + b.week); b.week += 1;
+  const under = new Set(b.traps.flatMap(shields));
+  for (let id = 0; id < 20; id += 1) { const p = Math.min(0.9, pressure(b.nests, id) * (b.struck?.year === yearOf(s.season) ? RULES.surge.fury ?? 1 : 1) * (under.has(id) ? RULES.guard : 1)); b.spoiled[id] = 1 - (1 - b.spoiled[id]) * (1 - p); }
+  const shake = Array.from({ length: 20 }, () => 1 - RULES.noise + 2 * RULES.noise * r.next());
+  b.counts = b.traps.map((t: number) => { const c = shields(t).reduce((sum, id) => sum + pressure(b.nests, id), 0) * shake[t]!; let k = 0; while (k < RULES.bins.length && c >= RULES.bins[k]) k += 1; return k; });
+  b.since = b.nests.map((n: number, i: number) => (b.traps.includes(n) ? b.since[i] + 1 : 0));
+  const stays = b.nests.map((_: number, i: number) => b.since[i] < RULES.weeks); b.nests = b.nests.filter((_: number, i: number) => stays[i]); b.since = b.since.filter((_: number, i: number) => stays[i]);
+}
+/** Good winters so far. */
+export const cleanOf = (s: any, goal: any): number => s.beetles.years.filter(({ year, kg, bad }: any) => (RULES.mid || s.sold || s.phase === 'over' || year < yearOf(s.season)) && kg >= goal.kg && bad / Math.max(0.01, kg + bad) < goal.share).length;

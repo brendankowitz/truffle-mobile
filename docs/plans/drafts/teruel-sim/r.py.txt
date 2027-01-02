@@ -1,0 +1,14 @@
+import json,sys,glob
+R={}
+for f in sys.argv[1:]:
+    for o in json.load(open(f)): R.setdefault(o['name'],[]).append(o)
+for n,L in R.items():
+    s=lambda k: sum(o[k] for o in L)
+    N=s('N'); v=lambda k:[sum(x) for x in zip(*[o[k] for o in L])]
+    a=v('all'); f=v('fewA'); m=v('many'); e=v('early'); c=0; E=[]
+    for x in e: c+=x; E.append(f"{100*c/N:.0f}")
+    b=[x for o in L for x in o['best']]; sm=v('small'); c=0; S=[]
+    for x in sm: c+=x; S.append(f"{100*c/N:.0f}")
+    print(f"{n:15} win {100*s('won')/N:.1f} [{' '.join(format(100*o['won']/o['N'],'.1f') for o in L)}] clean {s('clean')/N:.2f} spoiled {100*s('bad')/(s('bad')+s('kg')):.0f}% ${s('money')/N:.0f} life {100*s('help')/N:.1f} beetle {100*s('struck')/N:.0f}/{100*s('struckWon')/max(1,s('struck')):.0f} yc {100*s('yearClean')/N:.1f}")
+    if '-v' in sys.argv or True:
+        if a[1]: print(f"     none wrong {s('noneBad') if not isinstance(L[0]['noneBad'],list) else v('noneBad')[0]} of {a[0]}; few {100*f[0]/a[1]:.1f}/{100*f[1]/a[1]:.1f}; many {100*m[0]/a[2]:.1f} | early {' '.join(E)} | kg "+' '.join(f"{k}:{100*sum(x>=k for x in b)/N:.0f}" for k in range(38,62,3))+f" | small {' '.join(S[:21])}")

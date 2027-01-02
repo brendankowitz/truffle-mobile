@@ -1,0 +1,110 @@
+/* Throw-away players for Teruel. */
+import { seasonOf } from '@game/content';
+import { apply, canHunt } from '@game/step';
+import { FAR, RULES, shields, trapsOf, week } from '@game/beetles';
+import { createRng, mixSeed } from '@game/rng';
+import { book } from '@game/state';
+import { CAREFUL, type Habits } from './players';
+const ALL = Array.from({ length: 20 }, (_, i) => i);
+const memo = new WeakMap<object, any>();
+const mind = (s: any): any => { let m = memo.get(s); if (!m) { m = { score: Array(20).fill(0), year: -1 }; memo.set(s, m); } return m; };
+/** What a block looks like it bears: flies, then a ring. */
+const looks = (s: any, id: number): number => { const b = s.blocks[id]; return canHunt(s, b) ? (b.flies ? 2.4 : 0.8) * (b.brule ? 1.15 : 1) : 0; };
+/** Where the counts and the last dig point to. Plain points, as a person may keep them in the head. */
+function learn(s: any): void {
+  const m = mind(s), b = s.beetles, y = b.years.length;
+  if (m.year !== y) { m.year = y; m.score = m.score.map((v: number) => (v > 1.5 ? 1.5 : 0)); }
+  for (let i = 0; i < b.traps.length; i += 1) { const t = b.traps[i], k = b.counts[i]; for (const id of ALL) { const d = FAR(t, id); m.score[id] += k === 0 ? (d <= 1 ? -4 : d === 2 ? -1.5 : 0) : k === 1 ? (d === 0 ? -2.5 : d === 1 ? -1 : d === 2 ? 1 : d === 3 ? 0.4 : 0) : d === 0 ? 1.6 : d === 1 ? 1.6 : d === 2 ? 0.3 : -0.2; } }
+  const dug = b.years.at(-1).digs.at(-1); if (dug && b.years.at(-1).digs.length === s.hunted.length) for (const id of ALL) { const d = FAR(dug.id, id); if (dug.share > 0.25) m.score[id] += d <= 1 ? 1.2 : 0; else if (dug.share < 0.06) m.score[id] -= d <= 1 ? 2 : 0; }
+  m.score = m.score.map((v: number) => Math.max(-6, Math.min(8, v)));
+}
+const likely = (s: any): number[] => ALL.filter((id) => mind(s).score[id] >= 1.4).sort((a, b) => mind(s).score[b] - mind(s).score[a]);
+const risk = (s: any, id: number): number => { const n = likely(s).slice(0, 3); let v = 0; for (const q of n) v += [0.45, 0.3, 0.1][FAR(q, id)] ?? 0; const under = s.beetles.traps.some((t: number) => FAR(t, id) <= 1); return Math.min(0.8, v * (under ? 0.4 : 1)); };
+const cover = (traps: number[], w: number[]): number => { const u = new Set(traps.flatMap(shields)); let v = 0; for (const id of u) v += w[id]!; return v; };
+const greedy = (n: number, w: number[]): number[] => { const t: number[] = []; for (let i = 0; i < n; i += 1) t.push(ALL.filter((id) => !t.includes(id)).sort((a, b) => cover([...t, b], w) - cover([...t, a], w))[0]!); return t; };
+const swap = (s: any, w: number[]): void => { const t = s.beetles.traps; let best = cover(t, w) + 1e-6, at = -1, to = -1; for (let i = 0; i < t.length; i += 1) for (const id of ALL) if (!t.includes(id)) { const n = [...t]; n[i] = id; const v = cover(n, w); if (v > best) { best = v; at = i; to = id; } } if (at >= 0) { t[at] = to; s.beetles.moved += 1; } };
+/** Puts one trap on the likeliest nest that has none, and takes the one that matters least. */
+const chase = (s: any, w: number[]): boolean => { const t = s.beetles.traps, q = likely(s).find((id) => !t.includes(id)); if (q === undefined) return false; const spare = t.map((_: number, i: number) => i).filter((i: number) => !(mind(s).score[t[i]] >= 1.4)); if (spare.length === 0) return false; const i = spare.sort((a: number, b: number) => cover(t.filter((_: number, k: number) => k !== b), w) - cover(t.filter((_: number, k: number) => k !== a), w))[0]; t[i] = q; s.beetles.moved += 1; return true; };
+const SPREAD = [1, 8, 10, 17, 4, 14];
+const round = (first: (s: any) => number[], then: (s: any) => void) => (s: any): void => { const b = s.beetles; if (b.week > s.hunted.length) return; if (b.week === 0) b.traps = first(s); else then(s); if (RULES.before || b.week > 0) week(s); if (b.counts.length) learn(s); };
+const crop = (s: any): number[] => ALL.map((id) => looks(s, id));
+/** Reading both: crop where the traps matter, which is where beetles are likely. */
+const both = (s: any): number[] => ALL.map((id) => looks(s, id) + (mind(s).score[id] >= 1.4 ? 1 : 0));
+const pick = (s: any, f: (id: number) => number): number | undefined => { const c = createRng(mixSeed(mixSeed(s.seed, s.season), s.hunted.length)), l = s.blocks.filter((b: any) => canHunt(s, b)).map((b: any) => ({ id: b.id, v: f(b.id) + c.next() * 0.1 })); return l.sort((a: any, b: any) => b.v - a.v)[0]?.id; };
+const byCrop = (s: any): number | undefined => pick(s, (id) => looks(s, id)), byBoth = (s: any): number | undefined => pick(s, (id) => looks(s, id) * (1 - risk(s, id)));
+const rnd = (s: any, n: number): number[] => { const c = createRng(mixSeed(s.seed, 77 + s.season * 7 + s.beetles.week)), t: number[] = []; c.next(); while (t.length < n) { const id = Math.floor(c.next() * 20); if (!t.includes(id)) t.push(id); } return t; };
+const order = (from: number | null) => (s: any): void => { const b = s.beetles, g = RULES.surge; if (seasonOf(s.season) === 'autumn' && from !== null && (b.outlook ?? -1) >= from && !b.ready && s.labour >= g.labour && s.cash >= g.cost) { b.ready = true; s.labour -= g.labour; book(s, 'Traps', -g.cost); } };
+const base = (more: Partial<Habits> = {}, from: number | null = 1): Habits => ({ ...CAREFUL, doses: 0, signs: 0, water: false, refuses: ['bore'], rounds: order(from) as any, traps: round((s) => { const l = likely(s).slice(0, 2); return [...l, ...greedy(trapsOf(s) - l.length, both(s).map((v, id) => (l.some((q) => FAR(q, id) <= 1) ? 0 : v)))]; }, (s) => { if (!chase(s, crop(s))) swap(s, both(s)); }), digs: byBoth, ...more });
+const L: Partial<Habits> = { tests: false, tends: false, well: 0.5, way: 'mudge' };
+/** The learner puts traps by the flies, and moves one next to a trap that shows many. Looks for the best crop. */
+const near = round((s) => greedy(trapsOf(s), crop(s)), (s) => { const b = s.beetles, i = b.counts.indexOf(2), j = b.counts.indexOf(0); if (i < 0 || j < 0) return; const to = shields(b.traps[i]).slice(1).filter((id) => !b.traps.includes(id)); if (to.length) { b.traps[j] = to[(s.seed + b.week) % to.length]; b.moved += 1; } });
+const counts = round((s) => { const l = likely(s).slice(0, 2); return [...l, ...SPREAD.filter((id) => !l.includes(id))].slice(0, trapsOf(s)); }, (s) => { chase(s, Array(20).fill(1)); });
+const spread = round((s) => SPREAD.slice(0, trapsOf(s)), () => undefined);
+export const T: Record<string, Habits> = {
+  reads: base(),
+  counts: base({ traps: counts, digs: byCrop }), countsDigs: base({ traps: counts }),
+  crop: base({ traps: round((s) => greedy(trapsOf(s), crop(s)), (s) => { swap(s, crop(s)); }), digs: byCrop }),
+  spread: base({ traps: spread, digs: byCrop }), spreadReads: base({ traps: spread }),
+  random: base({ traps: round((s) => rnd(s, trapsOf(s)), (s) => { s.beetles.traps = rnd(s, trapsOf(s)); }), digs: byCrop }),
+  none: base({ traps: round(() => [], () => undefined), digs: byCrop }, null),
+  orderAlways: base({}, 0), orderNever: base({}, null), pipes: base({ water: true }), noTend: base({ tends: false }),
+  learner: base({ ...L, traps: near, digs: byCrop }, 2), learnerReads: base({ ...L }, 2), learnerSpread: base({ ...L, traps: spread, digs: byCrop }, null), learnerNone: base({ ...L, traps: round(() => [], () => undefined), digs: byCrop }, null),
+  nothing: base({ hunts: 0, works: false, fence: false, tests: false, tends: false, top: false, digs: () => undefined, traps: () => undefined }, null),
+};
+T['simple'] = base({ traps: near }); T['cropStay'] = base({ traps: round((s) => greedy(trapsOf(s), crop(s)), () => undefined), digs: byCrop }); T['readsStay'] = base({ traps: round((s) => { const l = likely(s).slice(0, 2); return [...l, ...greedy(trapsOf(s) - l.length, both(s).map((v, id) => (l.some((q) => FAR(q, id) <= 1) ? 0 : v)))]; }, () => undefined) });
+T['learnerOrders'] = { ...T['learner']!, rounds: order(1) as any }; T['learnerNever'] = { ...T['learner']!, rounds: order(null) as any }; T['learnerTends'] = { ...T['learner']!, tends: true }; T['learnerPipes'] = { ...T['learner']!, water: true };
+/** One trap a week, to anywhere. */
+const step1 = (f: (s: any) => number) => (s: any): void => { const t = s.beetles.traps, to = f(s); if (!t.includes(to)) { t[(s.beetles.week + s.beetles.years.length) % t.length] = to; s.beetles.moved += 1; } };
+T['random'] = base({ traps: round((s) => rnd(s, trapsOf(s)), step1((s) => rnd(s, 1)[0]!)), digs: byCrop });
+/** Goes over the whole board, block after block, and never looks at anything. */
+const ORDER = [6, 13, 1, 18, 8, 10, 4, 16, 12, 0, 19, 7, 14, 5, 2, 17, 9, 11, 3, 15];
+const nth = (s: any, n: number): number => ORDER[((s.beetles.years.length - 1) * 8 + n) % 20]!;
+T['sweep'] = base({ traps: round((s) => Array.from({ length: trapsOf(s) }, (_, i) => nth(s, i)), step1((s) => nth(s, 3 + s.beetles.week))), digs: byCrop });
+T['sweepReads'] = { ...T['sweep']!, digs: byBoth };
+const buys = (at: number, from: number) => (s: any): void => { order(from)(s); if (s.season === at) apply(s, { type: 'buy', what: 'water' }); };
+T['pipes6'] = base({ rounds: buys(6, 1) as any }); T['pipes9'] = base({ rounds: buys(9, 1) as any }); T['pipes13'] = base({ rounds: buys(13, 1) as any }); T['learnerPipes9'] = { ...T['learner']!, rounds: buys(9, 2) as any };
+for (const at of [3, 7, 11]) T['pipesW' + at] = base({ rounds: buys(at, 1) as any }); T['learnerPipesW7'] = { ...T['learner']!, rounds: buys(7, 2) as any };
+for (const k of [12_000, 15_000, 18_000]) { T['keeps' + k / 1000] = { ...T['reads']!, keeps: k } as any; T['pipesK' + k / 1000] = { ...base({ rounds: buys(5, 1) as any }), keeps: k } as any; T['pipesL' + k / 1000] = { ...base({ rounds: buys(8, 1) as any }), keeps: k } as any; }
+import { pressure } from '@game/beetles';
+/** The best that anybody could read out of the counts: weighs every set of up to four nests. */
+const SETS: number[][] = []; for (let a = 0; a < 20; a += 1) { SETS.push([a]); for (let b = a + 1; b < 20; b += 1) { SETS.push([a, b]); for (let c = b + 1; c < 20; c += 1) { SETS.push([a, b, c]); for (let d = c + 1; d < 20; d += 1) SETS.push([a, b, c, d]); } } }
+const SIZE = [0, 20, 190, 1140, 4845];
+const flow: number[][] = []; const flowOf = (): void => { flow.length = 0; for (let t = 0; t < 20; t += 1) flow.push(ALL.map((n) => shields(t).reduce((v, id) => v + pressure([n], id), 0))); };
+function perfect(s: any): void {
+  const m = mind(s), b = s.beetles; if (m.py !== b.years.length) { if (flow.length === 0 || m.py === undefined) flowOf(); const left = m.post as number[] | undefined; m.py = b.years.length; m.w = SETS.map((q) => (1 / SIZE[q.length]!) * (left ? q.reduce((v, id) => v * (0.5 + 6 * left[id]! + 1.5 * shields(id).slice(1).reduce((u, k) => u + left[k]!, 0)), 1) : 1)); m.alive = SETS.map((q) => (1 << q.length) - 1); }
+  // `traps` stood for the week that has just gone by.
+  const [lo, hi] = RULES.bins, e = RULES.noise, P = (c: number, k: number): number => { const cdf = (x: number): number => (c <= 0 ? 1 : Math.max(0, Math.min(1, (x / c - (1 - e)) / (2 * e)))); return 0.01 + (k === 0 ? cdf(lo) : k === 1 ? cdf(hi) - cdf(lo) : 1 - cdf(hi)); };
+  const post = Array(20).fill(0); let sum = 0;
+  for (let i = 0; i < SETS.length; i += 1) { if (m.w[i] < 1e-12) continue; const q = SETS[i]!; let v = m.w[i], al = m.alive[i]; b.traps.forEach((t: number, k: number) => { let c = 0; for (let j = 0; j < q.length; j += 1) if (al & (1 << j)) c += flow[t]![q[j]!]!; v *= P(c, b.counts[k]); }); for (let j = 0; j < q.length; j += 1) if (b.traps.includes(q[j]!)) al &= ~(1 << j); m.w[i] = v; m.alive[i] = al; sum += v; for (let j = 0; j < q.length; j += 1) if (al & (1 << j)) post[q[j]!] += v; }
+  m.post = post.map((v) => v / Math.max(1e-300, sum)); m.w = m.w.map((v: number) => v / Math.max(1e-300, sum));
+}
+const pRisk = (s: any, id: number): number => { const p = mind(s).post ?? Array(20).fill(0.1); let v = 0; for (const n of ALL) v += p[n] * (RULES.near[FAR(n, id)] ?? 0); return Math.min(0.9, v * (s.beetles.traps.some((t: number) => FAR(t, id) <= 1) ? RULES.guard : 1)); };
+/** One move: the nest that is likeliest, against the crop that a trap would keep. */
+const worth = (s: any, traps: number[]): number => { const p = mind(s).post ?? Array(20).fill(0.1), under = new Set(traps.flatMap(shields)); let v = 0; for (const id of ALL) { let q = 0; for (const n of ALL) q += p[n] * (RULES.near[FAR(n, id)] ?? 0); v += looks(s, id) * Math.min(1, q) * (under.has(id) ? 1 - RULES.guard : 0); } for (const t of traps) v += (RULES.zeal ?? 2.5) * p[t]; return v; };
+const wise = (traps: (s: any, n: number) => number[]) => (s: any): void => { const b = s.beetles; if (b.week > s.hunted.length) return; if (b.week === 0) b.traps = traps(s, trapsOf(s)); else { const t = b.traps; let best = worth(s, t) + 1e-9, at = -1, to = -1; for (let i = 0; i < t.length; i += 1) for (const id of ALL) if (!t.includes(id)) { const n = [...t]; n[i] = id; const v = worth(s, n); if (v > best) { best = v; at = i; to = id; } } if (at >= 0) { t[at] = to; b.moved += 1; } } week(s); perfect(s); };
+T['perfect'] = base({ traps: wise((s, n) => { const t: number[] = []; for (let i = 0; i < n; i += 1) t.push(ALL.filter((id) => !t.includes(id)).sort((a, b) => worth(s, [...t, b]) - worth(s, [...t, a]))[0]!); return t; }), digs: (s) => pick(s, (id) => looks(s, id) * (1 - pRisk(s, id))) });
+/** What a careful person does in the head. Crosses out what a quiet trap clears and where a trap has stood. A nest lies beside a trap that shows many, best beside two of them. Only today's counts are looked at. Last winter's suspects are looked at first. */
+const note = (s: any): any => { const m = mind(s), b = s.beetles; if (m.hy !== b.years.length) { m.hy = b.years.length; m.out = new Set<number>(); m.old = m.hint ? [...m.hint.keys()].filter((id: number) => m.hint.get(id) >= 1) : []; m.hint = new Map(); } return m; };
+const jot = (s: any): void => { const m = note(s), b = s.beetles; b.traps.forEach((t: number, k: number) => { m.out.add(t); if (b.counts[k] === 0) for (const id of ALL) if (FAR(t, id) <= 2) m.out.add(id); if (b.counts[k] === 1) for (const id of shields(t)) m.out.add(id); });
+  m.hint = new Map(); b.traps.forEach((t: number, k: number) => { for (const id of ALL) if (!m.out.has(id)) { const d = FAR(t, id); const v = b.counts[k] === 2 ? (d === 1 ? 1 : d === 2 ? 0.25 : 0) : b.counts[k] === 1 && d === 2 ? 0.5 : 0; if (v > 0) m.hint.set(id, (m.hint.get(id) ?? 0) + v); } }); };
+const danger = (s: any, id: number): number => { const m = mind(s); let v = 0; for (const [q, h] of m.hint ?? []) if (h >= 1) v += FAR(q, id) === 0 ? 0.25 : FAR(q, id) === 1 ? 0.12 : 0; return Math.min(0.7, v * (s.beetles.traps.some((t: number) => FAR(t, id) <= 1) ? 0.4 : 1)); };
+const heads = (heed: (s: any) => number[]) => (s: any): void => { const b = s.beetles; if (b.week > s.hunted.length) return; const m = note(s), w = heed(s);
+  if (b.week === 0) { const l = (m.old as number[]).slice(0, 2); b.traps = [...l, ...greedy(trapsOf(s) - l.length, w.map((v, id) => (l.some((q) => FAR(q, id) <= 1) ? 0 : v)))]; }
+  else { const t = b.traps, best = [...m.hint.entries()].filter(([id, h]: any) => !t.includes(id) && h >= 1).sort((x: any, y: any) => y[1] + 0.2 * w[y[0]]! - x[1] - 0.2 * w[x[0]]!)[0]; if (best) { const i = t.map((_: number, k: number) => k).sort((a: number, c: number) => (cover(t.filter((_: number, k: number) => k !== c), w) + (b.counts[c] === 0 ? 1 : 0)) - (cover(t.filter((_: number, k: number) => k !== a), w) + (b.counts[a] === 0 ? 1 : 0)))[0]; t[i] = best[0]; b.moved += 1; } else swap(s, w); }
+  week(s); jot(s); };
+T['head'] = base({ traps: heads(crop), digs: (s) => pick(s, (id) => looks(s, id) * (1 - danger(s, id))) });
+T['headCounts'] = base({ traps: heads(() => Array(20).fill(1)), digs: byCrop }); T['headNoDig'] = base({ traps: heads(crop), digs: byCrop });
+T['headLearner'] = base({ ...L, traps: heads(crop), digs: byCrop }, 2);
+const HD = (more: Partial<Habits> = {}, from: number | null = 1): Habits => base({ traps: heads(crop), digs: (s: any) => pick(s, (id) => looks(s, id) * (1 - danger(s, id))), ...more }, from);
+/** The careful one, who now and then leaves the traps where they are, or takes a count of some for one of many. */
+const slips = (p: number) => { const f = heads(crop); return (s: any): void => { const b = s.beetles; if (b.week > 0 && b.week <= s.hunted.length && ((mixSeed(s.seed, 77 + b.week + 31 * b.years.length) >>> 0) % 1000) / 1000 < p) { note(s); week(s); jot(s); return; } f(s); }; };
+T['careful'] = HD({ traps: slips(0.25) }); T['careful4'] = HD({ traps: slips(0.4) });
+T['hAlways'] = HD({}, 0); T['hNever'] = HD({}, null); T['hNoTend'] = HD({ tends: false }); T['hNoDig'] = HD({ digs: byCrop });
+for (const k of [5, 9]) T['hPipes' + k] = { ...HD({ rounds: buys(k, 1) as any }), keeps: 15_000 } as any; T['hKeeps'] = { ...HD(), keeps: 15_000 } as any;
+T['lOrders'] = T['learnerOrders']!; T['headLearnerPipes'] = { ...T['headLearner']!, rounds: buys(9, 2) as any, keeps: 15_000 } as any;
+
+const calm = { tends: false, top: false };
+T['c0'] = { ...T['careful']!, ...calm }; T['cTop'] = { ...T['careful']!, tends: false }; T['cTend'] = { ...T['careful']!, top: false };
+for (const n of [3, 5, 8]) T['c' + n] = { ...T['careful']!, plants: n }; 
+T['l0'] = { ...T['learner']!, ...calm }; T['h0'] = { ...T['headLearner']!, ...calm };
+T['oAlways'] = { ...T['careful']!, rounds: order(0) as any }; T['oNever'] = { ...T['careful']!, rounds: order(null) as any };
