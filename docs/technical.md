@@ -778,7 +778,7 @@ Its blocks look old until something is done for them: tending, a top-up of lime 
 - **Its dice are its own**, made from the seed and the year, as with the fire. What is done with the traps changes no count but through where they stand.
 - **A winter is judged** once its harvest is sold or the winter is over. Until then a later hunt can still spoil it. Only what was dug counts, and not what stayed in the ground.
 
-*The beetle year* is foretold in autumn from year 3 on, and comes at most once in a run, as winter opens: 1 time in 50 after a cold autumn, 1 in 8 after a mild one, and 2 in 5 after one as warm as September. It brings three more nests. Two more traps can be ordered in any such autumn, for one labour and $2,000, and stand for that winter.
+*The beetle year* is foretold in autumn from year 3 on, and comes at most once in a run, as winter opens: 1 time in 50 after a cold autumn, 1 in 8 after a mild one, and 2 in 5 after one as warm as September. It brings up to three more nests, as there are never more than ten. Two more traps can be ordered in any such autumn, for one labour and $2,000, and stand for that winter.
 
 *Its two events* come as soon as they fit. At the fair a truffle can be given to the auction, from the winter of year 1 on. In autumn of year 5 or 6 Sterling Vance pays for one of the traps to stand in his window, and there is one fewer that winter.
 

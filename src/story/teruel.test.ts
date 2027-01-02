@@ -39,14 +39,14 @@ it('lets on nowhere before the end where a nest is, but for one that was cleared
   expect(before.filter((text) => text.includes('{blocks}'))).toEqual([TRAPS.cleared.more, AFTER.cleared.more]);
 });
 it('has a line of its own for one of a thing', () => {
-  const counted = [TRAPS.say, TRAPS.left, TRAPS.cleared, AFTER.cleared, KNEW.aloud.nests, KNEW.aloud.cleared, KNEW.all, KNEW.cleared, KNEW.spread, KNEW.dirty, KNEW.little, KNEW.short].filter((of): of is typeof of & { one: string; more: string } => 'one' in of && 'more' in of);
-  expect(counted.length).toBe(11); for (const { one } of counted) expect(one).not.toContain('{count}');
+  const counted = [TRAPS.say, TRAPS.left, TRAPS.cleared, AFTER.cleared, KNEW.aloud.nests, KNEW.aloud.cleared, KNEW.aloud.gone, KNEW.aloud.spread, KNEW.aloud.traps, WORDS.HUNT.basket, KNEW.all, KNEW.cleared, KNEW.spread, KNEW.dirty, KNEW.little, KNEW.short].filter((of): of is typeof of & { one: string; more: string } => 'one' in of && 'more' in of);
+  expect(counted.length).toBe(15); for (const { one } of counted) expect(one).not.toContain('{count}');
   expect(KNEW.winter).toContain('{year}');
 });
 it('gives the same odds and costs everywhere', () => {
   expect(Object.values(WORDS.WARMTH).map(({ odds }) => odds)).toEqual(['1 in 50', '1 in 8', '2 in 5']); expect(KNEW.surge.luck).toContain('one in fifty');
   expect(MORE.does).toBe('1 labour and $2,000. Six traps this winter, and not four'); expect(MORE.lent).toBe('1 labour and $2,000. Five traps this winter, and not three'); expect(MORE.more).toContain('cost more than they bring in');
-  for (const text of [WORDS.FORECAST.what, WORDS.SURGE.told, WORDS.TALE]) expect(text).toMatch(/three more nests/i);
+  for (const text of [WORDS.FORECAST.what, WORDS.SURGE.told, WORDS.TALE]) expect(text).toMatch(/up to three more nests/i);
 });
 it('gives the first winter a name, as no year has a number yet', () => { expect(KNEW.first).toBe('The first winter'); expect(KNEW.first).not.toMatch(/year|\{/); });
 it('says of a nest in the key what became of it, and nothing of dying', () => {

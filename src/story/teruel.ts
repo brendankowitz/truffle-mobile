@@ -54,7 +54,7 @@ export const TRAPS = {
   top: { open: 'Put out your traps', after: 'After hunt {count}', last: 'One last move' },
   say: { open: 'They are back where they stood last winter. Move as many as you like, and then let a week go by.', /** In the first winter. */ fresh: 'Tap a block to put a trap there. When all of them are out, let a week go by.', after: 'You may move one trap. Then a week goes by, and you hunt again.', last: 'No more hunts this winter. Move one trap if you like, and one more week goes by. A nest cleared now is gone next winter.' },
   /** On tapping a trap, and then where it goes. */
-  take: 'Where should it go?', back: 'Put it back', /** On another trap, once one has been moved. */ one: 'Only one trap can be moved in a week. Put the other one back first.', /** On a block where one stands already. */ taken: 'There is a trap on this block already.', /** On the button that ends it, while one still lies beside the board. */ left: { one: 'One trap is not out yet.', more: '{count} traps are not out yet.' },
+  take: 'Where should it go?', back: 'Put it back', /** On the place beside the board, for a trap in the hand, before the first week of a winter. */ beside: 'Leave it beside the board', /** On another trap, once one has been moved. */ one: 'Only one trap can be moved in a week. Put the other one back first.', /** On a block where one stands already. */ taken: 'There is a trap on this block already.', /** On the button that ends it, while one still lies beside the board. */ left: { one: 'One trap is not out yet.', more: '{count} traps are not out yet.' },
   go: { open: 'Leave them there for a week', /** In its place while no trap is out. */ none: 'Let a week go by without traps', stay: 'Leave them all, on to the next hunt', moved: 'On to the next hunt', last: 'Let the last week go by' },
   /** What was learned in the week. */
   count: 'Block {block}: {count}. {means}',
@@ -67,6 +67,7 @@ export const TRAPS = {
 export const HUNT = {
   so: '{sound} kg sound, {spoiled} kg spoiled.', all: '{sound} kg, and all of it sound.', nothing: 'All of it was spoiled, {spoiled} kg.',
   guarded: 'A trap guarded this block.', open: 'No trap guarded this block.', truffle: 'Spoiled', does: 'There are tunnels in it. Nobody buys it.',
+  /** Under the basket of a hunt, where others lie that are sound. */ basket: { one: 'There are tunnels in the spoiled one. Nobody buys that one.', more: 'There are tunnels in the spoiled ones. Nobody buys those.' },
 } as const;
 /** After the harvest. The share is written so that it never seems to be 15 where the winter was clean. */
 export const AFTER = {
@@ -82,18 +83,18 @@ export const WARMTH = {
   mild: { name: 'Mild', odds: '1 in 8', pip: '“No coat before noon. I would call that undecided.”' },
   warm: { name: 'As warm as September', odds: '2 in 5', pip: '“There is a chair in the sun, and I have been sitting in it. That is not a good sign.”' },
 } as const;
-export const FORECAST = { /** One line in the header, right below the season, so it does not say that it is autumn. */ card: '{outlook}. Beetle year: {odds}.', /** The first time. */ what: 'In a beetle year three more nests come as winter opens.' } as const;
+export const FORECAST = { /** One line in the header, right below the season, so it does not say that it is autumn. */ card: '{outlook}. Beetle year: {odds}.', /** The first time. */ what: 'In a beetle year up to three more nests come as winter opens.' } as const;
 export const MORE = {
   label: 'Order two more traps', /** On the small tile among the jobs, above the price. */ tile: 'Two more traps', does: '1 labour and $2,000. Six traps this winter, and not four', /** Where one of the four is lent out. */ lent: '1 labour and $2,000. Five traps this winter, and not three',
   more: 'Two more traps make a clean winter likelier, in any year. They cost more than they bring in.', done: 'Two more traps are ordered for this winter.',
 } as const;
 /** As winter opens in a beetle year. Nobody has done anything wrong. */
 export const SURGE = {
-  title: 'A beetle year', who: 'bea', said: '“It is not your fault, and it is not theirs. It was a lovely autumn, dear.”', told: 'More beetles than usual have come into the grove. There are three more nests, and nobody knows where.',
+  title: 'A beetle year', who: 'bea', said: '“It is not your fault, and it is not theirs. It was a lovely autumn, dear.”', told: 'More beetles than usual have come into the grove. There are up to three more nests, and nobody knows where.',
   /** With the traps that were ordered, and without. */ more: 'You have {count} traps to put out.', next: 'A nest that is left alone is still there next winter, and may have another beside it.', button: 'Put out the traps',
 } as const;
 /** In the ledger. */
-export const TALE = 'It was a beetle year. Three more nests came with the winter.';
+export const TALE = 'It was a beetle year. Up to three more nests came with the winter.';
 
 /** What the regulars say here, each at most once a run. */
 export const REGULARS: readonly { /** What the game asks for it by. */ readonly id: 'counts' | 'between' | 'nest' | 'unclean'; readonly who: Here; readonly when: string; readonly said: string }[] = [
@@ -115,8 +116,8 @@ export const HERE = {
 export const KNEW = {
   title: 'The nests', winter: 'Winter of year {year}', /** In place of it for the winter before year 1, which has no number. */ first: 'The first winter',
   legend: { nest: 'A nest', /** Drawn hollow, with a broken rim. */ cleared: 'A nest that was cleared', trap: 'A trap, where it stood longest', spoiled: 'Much was spoiled here', line: 'It came from the nest beside it' },
-  /** The same in words, for each winter. */
-  aloud: { nests: { one: 'One nest, on {blocks}.', more: '{count} nests, on {blocks}.' }, cleared: { none: 'None was cleared.', one: 'One was cleared.', more: '{count} were cleared.' }, free: 'No nest at all.' },
+  /** The same in words, for each winter, in this order. Where there is none of a thing, only the nests and the clearing say so. `spread` is for those that came from a nest that was left alone. */
+  aloud: { nests: { one: 'One nest, on {blocks}.', more: '{count} nests, on {blocks}.' }, free: 'No nest at all.', cleared: { none: 'None was cleared.', one: 'One was cleared.', more: '{count} were cleared.' }, /** With the blocks, in place of the two before. */ gone: { one: 'Cleared: the one on {blocks}.', more: 'Cleared: those on {blocks}.' }, spread: { one: 'The one on {blocks} came from a nest that was left alone.', more: 'Those on {blocks} came from nests that were left alone.' }, traps: { one: 'A trap stood on {blocks}.', more: 'Traps stood on {blocks}.' }, spoiled: 'Much was spoiled on {blocks}.' },
   all: { one: 'One nest came in all these winters.', more: '{count} nests came in all these winters.' }, cleared: { none: 'You cleared none of them.', one: 'You cleared one of them.', more: 'You cleared {count} of them.' },
   /** From a nest that was left alone. Not where it is none. */ spread: { one: 'One came from a nest that was left alone.', more: '{count} came from nests that were left alone.' },
   /** How the goal was missed. Each only where it is more than none. */
