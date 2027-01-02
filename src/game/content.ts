@@ -11,36 +11,43 @@ export const LABOUR = 5;
 /** The good name that anybody begins with. */
 export const REPUTATION = 3;
 
-export type Goal = { readonly kind: 'winter'; readonly kg: number } | { readonly kind: 'winters'; readonly kg: number; readonly times: number } | { readonly kind: 'flown'; readonly kg: number } | { readonly kind: 'sold'; readonly times: number } | { readonly kind: 'earned' };
+export type Goal = { readonly kind: 'winter'; readonly kg: number } | { readonly kind: 'winters'; readonly kg: number; readonly times: number } | { readonly kind: 'flown'; readonly kg: number } | { readonly kind: 'sold'; readonly times: number } | { readonly kind: 'clean'; readonly kg: number; readonly share: number; readonly times: number } | { readonly kind: 'earned' };
 type Span = readonly [from: number, to: number];
 /** A block as it is found. Every run has `of` of each kind, in a new order. `side` is how far its mating lies from the middle, to either side. */
 export interface Found { readonly of: number; readonly ph: Span; readonly roots: Span; readonly rival: Span; readonly side: Span }
 /** The wild animals that come by, and are only looked at. Which of them live at a place is a thing of the place. */
-export const KINDS = ['fantail', 'kereru', 'tui', 'pukeko', 'kingfisher', 'shelduck', 'weka', 'harrier', 'parrot', 'wren', 'kangaroo', 'quenda', 'jay', 'squirrel', 'deer', 'robin', 'owl', 'lizard'] as const;
+export const KINDS = ['fantail', 'kereru', 'tui', 'pukeko', 'kingfisher', 'shelduck', 'weka', 'harrier', 'parrot', 'wren', 'kangaroo', 'quenda', 'jay', 'squirrel', 'deer', 'robin', 'owl', 'lizard', 'vulture', 'hare', 'ibex', 'redstart', 'chough', 'lark'] as const;
 export type Kind = (typeof KINDS)[number];
 
-/** What can befall a place. The outlook is 0 for the best of the three, and 2 for the worst. */
-export interface Disaster {
-  readonly kind: 'fire' | 'gale';
-  /** The season that it is foretold and prepared for in, and the one as which ends it comes. */
-  readonly told: Season; readonly comes: Season;
+/** What is foretold at a place. The outlook is 0 for the best of the three, and 2 for the worst. */
+interface Foretold {
+  /** The season that it is foretold and prepared for in. */
+  readonly told: Season;
   /** How likely each outlook is, and the disaster under it. */
   readonly outlook: readonly [number, number, number]; readonly odds: readonly [number, number, number];
   /** The first year of it, and how many a run can have. */
   readonly from: number; readonly most: 1;
   readonly prepare: { readonly labour: number; readonly cost: number };
+}
+/** What hits blocks, and can be mended. */
+export interface Disaster extends Foretold {
+  readonly kind: 'fire' | 'gale';
+  /** The season as which ends it comes. */
+  readonly comes: Season;
   /** The rows from the side that it comes from inwards, and how many blocks it hits and what the bill is, without and with preparation. Without, it takes row after row, and the last of them by lot. With it, some of the first, by lot. */
   readonly edge: readonly (readonly number[])[]; readonly blocks: readonly [number, number]; readonly bill: readonly [number, number];
   /** The points of roots that a block loses, and the winters that it bears nothing: where it is tended in that year, and where not. */
   readonly roots: number; readonly barren: readonly [number, number];
 }
+/** A year with more beetles in it. It comes as winter opens: so many more nests, and so many more traps for whoever ordered them. */
+export interface Surge extends Foretold { readonly kind: 'beetles'; readonly comes: 'winter'; readonly nests: number; readonly traps: number }
 /** What the rules of a place have of their own. */
 export interface Place {
   /** Year 0 is for the ground, and is one of them. */
   readonly years: number;
-  /** What wins, once the loan is paid: the kilograms of one winter, those of so many winters, those flown out over all of them, so many baskets well sold, or that the orchard has earned back all that was put into it. */
+  /** What wins, once the loan is paid: the kilograms of one winter, those of so many winters, those flown out over all of them, so many baskets well sold, so many winters with enough sound truffle and little that was spoiled, or that the orchard has earned back all that was put into it. */
   readonly goal: Goal;
-  /** What the three stars are for: won by the end of that year, so many kilograms in one winter (flown out or sold behind the rope, where that is the way), and won with no more blocks worked on than that. */
+  /** What the three stars are for: won by the end of that year, so many kilograms in one winter (flown out, sold behind the rope or sound, where that is what counts), and won with no more blocks worked on than that. */
   readonly stars: { readonly early: number; readonly full: number; readonly small: number };
   /** The wild animals that come by there. */
   readonly wild: readonly Kind[];
@@ -64,7 +71,9 @@ export interface Place {
   /** How truffle is flown out there, or null where a winter's basket goes to market at once. */
   readonly box: typeof BOX | null;
   /** The one disaster that can come there, foretold and prepared for, or null. */
-  readonly danger: Disaster | null;
+  readonly danger: Disaster | Surge | null;
+  /** What eats truffle there, and the traps against it, or null. */
+  readonly beetles: typeof BEETLES | null;
   /** How truffle is sold behind the rope there, or null anywhere else. Where it is, no restaurant is promised any, and there is no kitchen. */
   readonly rope: typeof STREET | null;
   /** Whether pipes can be had there. Where water is bought, they lie in the ground already. */
@@ -123,6 +132,28 @@ export const STREET = {
   /** Sterling Vance's price for a whole winter. */
   winter: 0.9,
 } as const;
+/** The beetles, and the traps. Two blocks that share an edge are beside each other. */
+export const BEETLES = {
+  traps: 4,
+  /** Nests in the first winter, new ones each year after, and from how many on no more are added. */
+  start: 2, fresh: 3, most: 7,
+  /** The share of what is still sound that a nest spoils in a week: on its block, beside it, and two blocks away. All of them together spoil no more than `worst`. */
+  near: [0.4, 0.18, 0.04], worst: 0.9,
+  /** What is left of that on a block that is guarded. */
+  guard: 0.17,
+  /** A count is what the nests do on the block of the trap and on those beside it, give or take `noise`. It is few from the one on, and many from the other. */
+  noise: 0.15, few: 0.1, many: 0.55,
+  /** Whoever has less than this left after the first year here is short of money in the first winters. */
+  keep: 10_000,
+} as const;
+/** The beetle year. The outlook is 0 for cold early, 1 for mild and 2 for as warm as September. */
+export const BEETLE_YEAR = {
+  kind: 'beetles', told: 'autumn', comes: 'winter',
+  outlook: [0.5, 0.35, 0.15], odds: [0.02, 0.125, 0.4],
+  from: 3, most: 1,
+  prepare: { labour: 1, cost: 2_000 },
+  nests: 3, traps: 2,
+} as const satisfies Surge;
 /** The most that a block can be tired, of 100. One that is 60 tired bears 40 of 100 of what it would. */
 export const TIRED_MOST = 85;
 /** Water that is bought in lots, each spring for the summer after it. The outlook is 0 for a dry summer that is unlikely, 1 for one that is possible, and 2 for a likely one. */
@@ -154,7 +185,7 @@ export const WATER = {
 const GISBORNE = {
   years: 11, goal: { kind: 'winter', kg: 20 }, stars: { early: 8, full: 50, small: 10 }, wild: ['fantail', 'kereru', 'tui', 'pukeko', 'kingfisher', 'shelduck'], price: 0, found: null, cash: 40_000, loan: 30_000, ground: { ph: 6.0, spread: 0.25, water: 58 },
   weather: { spring: [['fair', 0.6], ['wet', 0.9], ['storm', 1]], summer: [['dry', 0.3], ['fair', 0.72], ['wet', 1]], autumn: [['fair', 0.6], ['wet', 0.9], ['storm', 1]], winter: [['still', 0.5], ['frost', 0.75], ['wet', 1]] },
-  storms: [14, 15, 18, 19, 22], water: null, graze: 10, box: null, danger: null, rope: null, pipes: true, old: null,
+  storms: [14, 15, 18, 19, 22], water: null, graze: 10, box: null, danger: null, beetles: null, rope: null, pipes: true, old: null,
 } as const satisfies Place;
 /** Old trees that nobody looked after. Nobody can tell the four kinds of block apart by their looks. */
 const PLENTY = {
@@ -170,7 +201,7 @@ const PLENTY = {
     { of: 7, ph: [6.4, 7.2], roots: [2, 12], rival: [0, 0], side: [0, 40] },
   ] },
   weather: { spring: [['fair', 0.5], ['wet', 0.92], ['storm', 1]], summer: [['dry', 0.12], ['fair', 0.55], ['wet', 1]], autumn: [['fair', 0.5], ['wet', 0.92], ['storm', 1]], winter: [['still', 0.45], ['frost', 0.65], ['wet', 1]] },
-  storms: [8, 10, 11, 14, 15, 18], water: null, graze: 10, box: null, danger: null, rope: null, pipes: true, old: null,
+  storms: [8, 10, 11, 14, 15, 18], water: null, graze: 10, box: null, danger: null, beetles: null, rope: null, pipes: true, old: null,
 } as const satisfies Place;
 /** Sweet ground under an uncertain sky. The drought is its disaster, so it has no great storm. */
 const CANTERBURY = {
@@ -178,7 +209,7 @@ const CANTERBURY = {
   // Its summers go by the outlook, in WATER.
   weather: { spring: [['fair', 0.75], ['wet', 0.92], ['storm', 1]], summer: [['dry', 0.4], ['fair', 0.9], ['wet', 1]], autumn: [['fair', 0.7], ['wet', 0.92], ['storm', 1]], winter: [['still', 0.45], ['frost', 0.85], ['wet', 1]] },
   // Dry country has less grass. With ten, a flock would be worth far too much to whoever never weeds.
-  storms: [], water: WATER, graze: 3, box: null, danger: null, rope: null, pipes: true, old: null,
+  storms: [], water: WATER, graze: 3, box: null, danger: null, beetles: null, rope: null, pipes: true, old: null,
 } as const satisfies Place;
 /** Young trees on limed ground, and a long way to the plate. The fire is its disaster, so it has no great storm. */
 const MANJIMUP = {
@@ -191,7 +222,7 @@ const MANJIMUP = {
     { of: 2, ph: [7.8, 8.0], roots: [65, 80], rival: [20, 45], side: [0, 6] },
   ] },
   weather: { spring: [['fair', 0.6], ['wet', 0.95], ['storm', 1]], summer: [['dry', 0.6], ['fair', 0.95], ['wet', 1]], autumn: [['fair', 0.65], ['wet', 0.95], ['storm', 1]], winter: [['still', 0.3], ['frost', 0.45], ['wet', 1]] },
-  storms: [], water: null, graze: 10, box: BOX, danger: FIRE, rope: null, pipes: true, old: null,
+  storms: [], water: null, graze: 10, box: BOX, danger: FIRE, beetles: null, rope: null, pipes: true, old: null,
 } as const satisfies Place;
 /** Old trees, and a price that nobody says aloud. The gale is its disaster, so it has no great storm. */
 const QUERCY = {
@@ -201,7 +232,16 @@ const QUERCY = {
   // Weaker roots with more room to grow would make a flock of sheep worth far too much to whoever never weeds.
   found: { age: [25, 25], oaks: 1, doses: 0, room: 5, states: [{ of: 20, ph: [7.7, 8.1], roots: [50, 70], rival: [0, 0], side: [0, 15] }] },
   weather: { spring: [['fair', 0.6], ['wet', 0.95], ['storm', 1]], summer: [['dry', 0.35], ['fair', 0.85], ['wet', 1]], autumn: [['fair', 0.6], ['wet', 0.95], ['storm', 1]], winter: [['still', 0.4], ['frost', 0.75], ['wet', 1]] },
-  storms: [], water: null, graze: 6, box: null, danger: GALE, rope: STREET, pipes: false, old: { tired: [50, 70], year: [1, 0] },
+  storms: [], water: null, graze: 6, box: null, danger: GALE, beetles: null, rope: STREET, pipes: false, old: { tired: [50, 70], year: [1, 0] },
+} as const satisfies Place;
+/** Oaks that bear from the first winter on, and something in the ground that eats what they bear. The beetle year is its disaster, so it has no great storm. */
+const TERUEL = {
+  years: 8, goal: { kind: 'clean', kg: 18, share: 0.15, times: 4 }, stars: { early: 4, full: 53, small: 3 }, wild: ['vulture', 'hare', 'ibex', 'redstart', 'chough', 'lark'],
+  // The grove is paid with the loan, which leaves the cash in hand.
+  price: 105_000, cash: 15_000, loan: 105_000, ground: { ph: 7.9, spread: 0.2, water: 45 },
+  found: { age: [14, 18], oaks: 1, doses: 0, room: 8, states: [{ of: 20, ph: [7.7, 8.1], roots: [50, 70], rival: [0, 0], side: [0, 15] }] },
+  weather: { spring: [['fair', 0.7], ['wet', 0.95], ['storm', 1]], summer: [['dry', 0.5], ['fair', 0.92], ['wet', 1]], autumn: [['fair', 0.7], ['wet', 0.95], ['storm', 1]], winter: [['still', 0.45], ['frost', 0.85], ['wet', 1]] },
+  storms: [], water: null, graze: 6, box: null, danger: BEETLE_YEAR, beetles: BEETLES, rope: null, pipes: true, old: null,
 } as const satisfies Place;
 export const PLACES = {
   gisborne: GISBORNE,
@@ -209,9 +249,10 @@ export const PLACES = {
   canterbury: CANTERBURY,
   manjimup: MANJIMUP,
   quercy: QUERCY,
+  teruel: TERUEL,
 } as const satisfies Readonly<Record<string, Place>>;
 export type PlaceId = keyof typeof PLACES;
-/** The places that a player can come to, in order. A place is in no save and on no card until it stands here. Quercy has its rules, and no pictures yet. */
+/** The places that a player can come to, in order. A place is in no save and on no card until it stands here. Teruel has its rules, and no screens yet. */
 export const PLACE_IDS: readonly PlaceId[] = ['gisborne', 'plenty', 'canterbury', 'manjimup', 'quercy'];
 /** The wild animals that a player can meet, which are those of the places above. */
 export const LIVING: readonly Kind[] = KINDS.filter((kind) => PLACE_IDS.some((place) => (PLACES[place].wild as readonly Kind[]).includes(kind)));
@@ -364,7 +405,7 @@ export const KITCHEN = {
 } as const;
 
 /** The smaller events, in the order of the plan. Their rules are in stories.ts. */
-export const STORY_IDS = ['gale', 'slip', 'gaveUp', 'survey', 'load', 'tin', 'roots', 'visitors', 'broker', 'promise', 'lunch', 'guests', 'wet', 'bottle', 'chef', 'gaston', 'soft', 'labrador', 'ten', 'omelette', 'winter'] as const;
+export const STORY_IDS = ['gale', 'slip', 'gaveUp', 'survey', 'load', 'tin', 'roots', 'visitors', 'broker', 'promise', 'lunch', 'guests', 'wet', 'bottle', 'chef', 'gaston', 'soft', 'labrador', 'ten', 'omelette', 'winter', 'fair', 'shiny'] as const;
 export type StoryId = (typeof STORY_IDS)[number];
 /** What people wish for. The rules are in wishes.ts. */
 export const WISH_IDS = ['soil', 'roots', 'bird', 'noLoan', 'savings', 'lime', 'town', 'jar', 'both', 'named', 'best', 'play', 'again', 'noRake', 'three'] as const;
@@ -399,4 +440,6 @@ export const STORY = {
   tenth: 8_000,
   /** What that tenth may well come to by the end, as the card says: between what it is for a careful grower and for a learner. */
   worth: 13_000,
+  /** What a truffle for the auction would have brought, and what is paid for a trap in a window. */
+  gift: 200, window: 3_000,
 } as const;

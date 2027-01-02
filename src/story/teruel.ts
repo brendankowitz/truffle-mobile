@@ -47,11 +47,11 @@ export const TRAPS = {
   /** Below the three counts, at the first counts of a run, and always behind the small question mark. */
   sure: '“None” is always right. “Few” and “many” are right about nine times in ten.', clears: 'A trap that stands on a nest for a week clears it. You will be told.',
   /** At the top. The first as winter opens, the second after each hunt, the third after the last hunt of a winter. That one is not there in the eighth winter, as no winter follows. */
-  top: { open: 'Put out your traps', after: 'After hunt {count}', last: 'One more move, for next winter' },
-  say: { open: 'They lie where they stood last winter. Move as many as you like, and then a week goes by.', /** In the first winter. */ fresh: 'Take a trap, and then tap a block. When all of them are out, a week goes by.', after: 'You may move one trap. Then a week goes by, and you hunt again.', last: 'There are no more hunts this winter. You may move one trap, and one more week goes by. A nest that is cleared now is gone next winter.' },
+  top: { open: 'Put out your traps', after: 'After hunt {count}', last: 'One last move' },
+  say: { open: 'They lie where they stood last winter. Move as many as you like, and then let a week go by.', /** In the first winter. */ fresh: 'Tap a block to put a trap there. When all of them are out, let a week go by.', after: 'You may move one trap. Then a week goes by, and you hunt again.', last: 'No more hunts this winter. Move one trap if you like, and one more week goes by. A nest cleared now is gone next winter.' },
   /** On tapping a trap, and then where it goes. */
   take: 'Where should it go?', back: 'Put it back', /** On another trap, once one has been moved. */ one: 'Only one trap can be moved in a week. Put the other one back first.', /** On a block where one stands already. */ taken: 'There is a trap on this block already.', /** On the button that ends it, while one still lies beside the board. */ left: { one: 'One trap is not out yet.', more: '{count} traps are not out yet.' },
-  go: { open: 'Leave them there for a week', stay: 'Leave them all, on to the next hunt', moved: 'On to the next hunt', last: 'Let the last week go by' },
+  go: { open: 'Leave them there for a week', /** In its place while no trap is out. */ none: 'Let a week go by without traps', stay: 'Leave them all, on to the next hunt', moved: 'On to the next hunt', last: 'Let the last week go by' },
   /** What was learned in the week. */
   count: 'Block {block}: {count}. {means}',
   cleared: { one: 'The trap on {block} stood on a nest. The nest is gone.', more: 'The traps on {blocks} stood on nests. The nests are gone.' },
@@ -69,15 +69,16 @@ export const AFTER = {
   clean: '{kg} kg sound, {share}% spoiled. A clean winter: {count} of 4.', /** Once there are more than four. */ over: '{kg} kg sound, {share}% spoiled. A clean winter, and four were enough.',
   spoiled: '{kg} kg sound, {share}% spoiled. Not clean: it has to be under 15%.', little: '{kg} kg sound, {share}% spoiled. Not clean: it takes 18 kg of sound truffle.', both: '{kg} kg sound, {share}% spoiled. Not clean: it takes 18 kg, and less than 15% spoiled.',
   none: 'Nothing was dug this winter, so it was not a clean one.',
+  /** Below that, where the week after the last hunt cleared any, as no count is shown after it. */ cleared: { one: 'In the last week the trap on {block} cleared a nest. It will not be there next winter.', more: 'In the last week the traps on {blocks} cleared nests. They will not be there next winter.' },
 } as const;
 
 /** The three outlooks of an autumn, from the least likely beetle year to the likeliest. Nothing is said in years 0 to 2, nor once there has been one. */
 export const WARMTH = {
-  cold: { name: 'cold early', odds: '1 in 50', pip: '“I can see my breath. So can the beetles, I expect.”' },
-  mild: { name: 'mild', odds: '1 in 8', pip: '“No coat before noon. I would call that undecided.”' },
-  warm: { name: 'as warm as September', odds: '2 in 5', pip: '“There is a chair in the sun, and I have been sitting in it. That is not a good sign.”' },
+  cold: { name: 'Cold early', odds: '1 in 50', pip: '“I can see my breath. So can the beetles, I expect.”' },
+  mild: { name: 'Mild', odds: '1 in 8', pip: '“No coat before noon. I would call that undecided.”' },
+  warm: { name: 'As warm as September', odds: '2 in 5', pip: '“There is a chair in the sun, and I have been sitting in it. That is not a good sign.”' },
 } as const;
-export const FORECAST = { card: 'Autumn: {outlook}. A beetle year: {odds}.', /** The first time. */ what: 'In a beetle year three more nests come as winter opens.' } as const;
+export const FORECAST = { /** One line in the header, right below the season, so it does not say that it is autumn. */ card: '{outlook}. Beetle year: {odds}.', /** The first time. */ what: 'In a beetle year three more nests come as winter opens.' } as const;
 export const MORE = {
   label: 'Order two more traps', does: '1 labour and $2,000. Six traps this winter, and not four', /** Where one of the four is lent out. */ lent: '1 labour and $2,000. Five traps this winter, and not three',
   more: 'Two more traps make a clean winter likelier, in any year. They cost more than they bring in.', done: 'Two more traps are ordered for this winter.',
@@ -98,7 +99,7 @@ export const REGULARS: readonly { readonly who: Here; readonly when: string; rea
   { who: 'okafor', when: 'The first winter that was not clean', said: '“Spoiled is a word I know from accounts. What did the traps say?”' },
 ];
 /** Once a run, in the first year, before a second thing is bought for the farm that would leave less than $10,000. It holds nobody back. That early buyers are short was played with the rules. */
-export const SECOND = { who: 'okafor', said: '“It will be just as useful next year. I should like you to have some money left by then.”', more: 'You can buy it all the same. It would leave {money}, and most who buy this early here are short of money in the first winters.' } as const;
+export const SECOND = { who: 'okafor', said: '“It will still be for sale next year. I should like you to have some money left by then.”', more: 'You can buy it all the same. It would leave {money}, and most who buy this early here are short of money in the first winters.' } as const;
 /** What Dr Pip says to whoever taps, while it is so. None of it goes by a count from an earlier week, as that may be out of date. */
 export const HERE = {
   flies: 'Flies show where the truffle is. A trap on that block or beside it keeps most of it sound.', between: 'Where two traps say “many”, look at the block that lies between them.', cleared: 'A trap that says “none” has shown that there is no nest within two blocks. If it guards nothing you want to dig, it can go elsewhere.',

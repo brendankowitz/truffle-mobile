@@ -3,8 +3,9 @@ import { fill, go, goAlone, sellsBeside, weigh } from './box';
 import { CARDS, comesHome, deal, isCard, readRoots } from './cards';
 import { isWhole } from './check';
 import { BLOCKS, COSTS, CONTRACTS, FENCE, GROUND, IRRIGATION, isCompanion, KITCHEN, nameFor, JOBS, LABOUR, lastSeasonOf, LIFELINES, OFF_FARM, PLACES, PUPPY, SALE, seasonOf, STOCKS, STREET, TOUR, TREES_A_BLOCK, WATER, yearOf, type Companion, type Good, type JobId, type Lifeline, type Place, type Season, type Stock, type Thing, type Tree } from './content';
+import { beetlesEnd, beetlesOpen, dug, hasLastWeek, setTrap, spoiledOn, weekGoesBy } from './beetles';
 import { closeDay, hasDayLeft, leaveRest, morningsSince, openDay } from './rope';
-import { foretellDanger, mend, prepare, strikes } from './disaster';
+import { foretellDanger, mend, prepare, strikes, surgeOf, surges } from './disaster';
 import { findRate, NATURE, playWith, teach } from './dog';
 import { answer, begin, canChoose, happens, isStory, LABELS } from './events';
 import { cropOf, growGround, isRinged, note, phShare, readPh, showFlies, spread, isUntouched, tire } from './ground';
@@ -13,7 +14,7 @@ import { GRADES, type HuntResult } from './hunt';
 import { sellBatch } from './kitchen';
 import { closeYear, creditLeft, goalMet, saleOf, seasonCosts, sell, tourPays } from './money';
 import { photograph, visits } from './photo';
-import { softShare, storiesEnd, storiesOpen } from './stories';
+import { huntsOf, softShare, storiesEnd, storiesOpen } from './stories';
 import { between, book, clamp, roll, type Block, type GameState, type Offer, type Sky, type Way } from './state';
 import { bid, callTanker, closeWater, leaveBare, openSpring, openSummer, spreadStraw, summerSky } from './water';
 import { heed, wishesEnd, wishesOpen } from './wishes';
@@ -44,6 +45,10 @@ export type Command =
   | { readonly type: 'fly'; readonly now: boolean }
   /** On a market day: sold at the offer, or at what the rope brings. With an empty basket it is the same, and the day goes by. */
   | { readonly type: 'rope'; readonly nod: boolean }
+  /** Takes a trap from one block to another. `null` is beside the board. */
+  | { readonly type: 'trap'; readonly from: number | null; readonly to: number | null }
+  /** Lets a week go by with the traps where they are. */
+  | { readonly type: 'week' }
   /** Gets ready for what is foretold. */
   | { readonly type: 'prepare' }
   /** Takes the whole basket to market, but for what the kitchen makes something of. Where it cannot, all of it is sold. Where truffle is flown out, the box goes before it, and behind the rope there is a last market day before it. */
@@ -143,6 +148,8 @@ function weather(state: GameState): Sky {
 function endSeason(state: GameState): void {
   // What was found and not yet sold still goes to market.
   if (state.crop !== null) { if (hasLastDay(state)) return; market(state); if (state.phase !== 'work') return; }
+  // One more move and one more week, for the next winter.
+  if (hasLastWeek(state)) { state.phase = 'traps'; return; }
   const season = seasonOf(state.season);
   state.tale = [];
   // A winter without a basket brought nothing.
@@ -165,7 +172,7 @@ function endSeason(state: GameState): void {
   if (season === 'summer' && state.irrigation) book(state, 'Pumping', -COSTS.pump);
   book(state, 'Hay off the headlands', COSTS.hay);
   strikes(state);
-  if (season === 'winter') { mend(state); tire(state); }
+  if (season === 'winter') { mend(state); tire(state); beetlesEnd(state); }
   // Only now, as a fire or a gale takes the rings of the blocks that it hits, and those that came back under them are first seen once they bear again.
   if (state.blocks.filter(isRinged).length > rings) state.tale.splice(after, 0, rings === 0 ? 'firstRing' : 'rings');
   state.perks.noInterest = false;
@@ -208,12 +215,14 @@ function open(state: GameState): void {
       state.ferris = best !== undefined && roll(state) < 0.35 ? best.id : Math.floor(roll(state) * BLOCKS);
     }
   }
+  if (seasonOf(state.season) === 'winter') beetlesOpen(state, surges(state), surgeOf(state.place)?.traps ?? 0);
   storiesOpen(state);
   const event = happens(state);
   if (event !== null) begin(state, event);
   farmOpens(state);
   visits(state);
   wishesOpen(state);
+  askTraps(state);
 }
 
 function harvest(state: GameState, way: Way, id: number): void {
@@ -240,15 +249,17 @@ function hunted(state: GameState, result: HuntResult | null): void {
     for (const kept of block.notes) if (kept.kind === 'limed') kept.value += kg / phShare(block.ph) - kg;
   }
   if (raked) { block.hurt = Math.min(0.8, block.hurt + 0.3); note(state, block, 'raked', 1); }
+  // What beetles spoiled is the block's too, as the ground gave it.
   block.given += kg;
-  const found = weigh(kg * (raked ? 0.45 : 0.95 * home)), soft = weigh(found * softShare(state)), ripe = weigh(found - soft), over = weigh(kg * (raked ? 0.1 : 0.05 * home));
+  const found = weigh(kg * (raked ? 0.45 : 0.95 * home)), soft = weigh(found * softShare(state)), bad = state.beetles === null ? 0 : spoiledOn(state, block.id), spoiled = weigh(found * bad), ripe = weigh(found - soft - spoiled), over = weigh(kg * (1 - bad) * (raked ? 0.1 : 0.05 * home));
+  dug(state, block.id, ripe, spoiled);
   block.last = { at: state.season, kg: weigh(ripe + over), way: crop.way };
   const quality = raked ? 0.85 : result === null ? 0.95 : 0.4 + 0.6 * Math.min(result.quality, GRADES.extra);
   // The black truffle of a basket brings what that of each morning would by itself. No other truffle is paid by its grade.
   if (state.box !== null) fill(state, ripe, quality, soft);
   else crop.quality = crop.black + ripe > 0 ? (crop.quality * crop.black + quality * ripe) / (crop.black + ripe) : quality;
   if (state.box === null) { crop.black = weigh(crop.black + ripe); crop.small = weigh(crop.small + ripe * (raked ? KITCHEN.raked : Math.min(1, result?.small ?? KITCHEN.usual))); }
-  crop.over = weigh(crop.over + over); crop.unripe = weigh(crop.unripe + (raked ? kg * 0.45 : 0)); crop.rival = weigh(crop.rival + rival * rate * home);
+  crop.over = weigh(crop.over + over); crop.unripe = weigh(crop.unripe + (raked ? kg * (1 - bad) * 0.45 : 0)); crop.rival = weigh(crop.rival + rival * rate * home);
   // Winter truffle that was passed off lies among the black by now, so the year counts what each morning brings.
   year.kg = weigh(year.kg + ripe + over); state.bestKg = Math.max(state.bestKg, year.kg);
   if (result?.extra === true) heed(state, 'best');
@@ -258,7 +269,12 @@ function hunted(state: GameState, result: HuntResult | null): void {
 }
 /** Whether there is somebody to go out with, and anywhere left to go. */
 const hasMorning = (state: GameState): boolean => state.labour >= HUNT_LABOUR && state.blocks.some((block) => canHunt(state, block));
-function afterMorning(state: GameState): void { askBox(state); askRope(state); }
+function afterMorning(state: GameState): void { askBox(state); askRope(state); askTraps(state); }
+/** Where traps stand, a week goes by before each morning. It is asked for as winter opens, and then after every morning that another can follow. */
+function askTraps(state: GameState): void { if (state.beetles !== null && state.phase === 'work' && hasFruit(state) && !state.sold && state.beetles.week <= huntsOf(state).length && (state.beetles.week === 0 || hasMorning(state))) state.phase = 'traps'; }
+/** Whether the week that is to go by is the last one of this winter. Nobody goes out any more after it, and the season ends. */
+export const isLastWeek = (state: GameState): boolean => state.beetles !== null && state.beetles.week > 0 && (state.sold || !hasMorning(state) || state.beetles.week > huntsOf(state).length);
+function week(state: GameState): void { const { beetles } = state; if (beetles === null) return; const last = isLastWeek(state); weekGoesBy(state); state.phase = 'work'; if (last) { beetles.last = true; endSeason(state); } }
 /** A market day comes after every second morning, and after the last. */
 function askRope(state: GameState): void {
   if (state.rope === null || state.phase !== 'work') return;
@@ -357,6 +373,8 @@ export function apply(state: GameState, command: Command): void {
     case 'hunted': if (phase === 'hunt') hunted(state, command.result); return;
     case 'fly': if (phase !== 'box' || state.box === null) return; state.phase = 'work'; if (command.now) { go(state, true, 'sent'); checkGoal(state); } else state.box.asks = false; return;
     case 'rope': { const last = state.rope?.today?.last; if (phase !== 'rope' || last === undefined) return; state.phase = 'work'; closeDay(state, command.nod); dayIsOver(state, last); return; }
+    case 'trap': if (phase === 'traps' && state.beetles !== null && [command.from, command.to].every((id) => id === null || isWhole(id, 0, BLOCKS - 1))) setTrap(state.beetles, command.from, command.to); return;
+    case 'week': if (phase === 'traps') week(state); return;
     case 'prepare': if (phase === 'work') prepare(state); return;
     case 'sell': if (phase === 'work' && state.crop !== null && !hasLastDay(state)) market(state, command.cook ?? null); return;
     case 'photo': if (phase === 'work') if (photograph(state, command)) heed(state, 'bird'); return;

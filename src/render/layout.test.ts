@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BLOCKS } from '@game/content';
-import { BACK_TO_FRONT, besideAt, BESIDE, blockAt, BOARD, dipOf, FENCE, fitOf, goesUnder, HALF, LAIR, lairOf, leanOf, FINGER, GRASS, PERCH, perchOf, POST, placeOf, SLAB, standFree, TAIL, type Room } from './layout';
+import { BACK_TO_FRONT, besideAt, BESIDE, blockAt, BOARD, DIP, dipOf, FENCE, fitOf, goesUnder, HALF, LAIR, lairOf, leanOf, FINGER, GRASS, PERCH, perchOf, POST, placeOf, sharesOf, SLAB, standFree, standsAt, TAIL, type Room } from './layout';
 
 describe('blocks on the picture', () => {
   it('a tap anywhere well inside a block finds that block', () => {
@@ -66,8 +66,8 @@ it.each([[0, 0], [0, 844], [390, 0], [-1, 844]])('no animal has a place on a scr
 const LONG = { kangaroo: { back: [[1, 40, 5], [3, 41.2, 5], [6, 41.4, 3], [12, 42.3, 3]], feet: [[24, 45.1], [33, 44.1]] }, quenda: { back: [[12, 39.2, 4], [14, 40.7, 1.5], [16, 44, 0], [20, 45.1, 0]], feet: [[27, 45.3], [44, 45.6]] } } as const;
 describe.each(['kangaroo', 'quenda'] as const)('the %s', (kind) => {
   it.each([[320, 568], [360, 640], [390, 844], [430, 932], [768, 1024]])('sits on the land, but for the tip of its back, and its feet are behind the fence, at %i by %i', (w, h) => {
-    const room: Room = { w, h, top: 94, bottom: Math.round(h * 0.45), near: true }, at = perchOf(room), { x: midX, y: midY, scale } = fitOf(room), { right, down } = TAIL[kind]; if (at === null) throw new Error('no place');
-    const [backX = 0, backY = 0] = GRASS, leftX = GRASS[6] ?? 0, leftY = GRASS[7] ?? 0, on = (x: number, y: number): { x: number; y: number } => ({ x: (at.x - PERCH.size / 2 + right + x - midX) / scale, y: (at.y - PERCH.size + down + y - midY) / scale });
+    const room: Room = { w, h, top: 94, bottom: Math.round(h * 0.45), near: true }, at = perchOf(room), { x: midX, y: midY, scale } = fitOf(room), { right, down } = TAIL[kind], share = sharesOf(at?.scale ?? 1); if (at === null) throw new Error('no place');
+    const [backX = 0, backY = 0] = GRASS, leftX = GRASS[6] ?? 0, leftY = GRASS[7] ?? 0, on = (x: number, y: number): { x: number; y: number } => ({ x: (at.x + PERCH.size / 2 + right - (PERCH.size - x) * share - midX) / scale, y: (at.y + down - (PERCH.size - y) * share - midY) / scale });
     for (const [x, y, over] of LONG[kind].back) { const it = on(x, y), edge = leftY + (backY - leftY) * (it.x - leftX) / (backX - leftX); expect((it.y - edge) * scale, `back at ${x}`).toBeGreaterThan(-over); }
     for (const [x, y] of LONG[kind].feet) { const it = on(x, y); expect(blockAt(it)).toBeNull(); expect(it.x / HALF.w + it.y / HALF.h, `foot at ${x}`).toBeLessThan(2 * FENCE.back.a); }
   });
@@ -76,6 +76,23 @@ it('where there is a rope, an animal is drawn lower the smaller the land is, and
   const at = (w: number, h: number): number => perchOf({ w, h, top: 94, bottom: 294, near: true })?.scale ?? NaN;
   expect(dipOf(at(320, 568))).toBeCloseTo(9, 0); expect(dipOf(at(390, 844))).toBeGreaterThan(0); expect(dipOf(at(390, 844))).toBeLessThan(4); expect(dipOf(at(768, 1024))).toBe(0); expect(dipOf(0.1)).toBe(10);
 });
+/** Where what stands furthest to the left on the ground is in each picture, as measured in `wild-<kind>-face.webp`: its foot, or a tuft beside it. */
+const LEFT = { pukeko: [20, 43.4], kingfisher: [18, 43.5], shelduck: [13, 42.1], deer: [10, 43.4] } as const;
+it.each([[320, 568], [375, 667], [390, 844], [430, 932]])('whoever stands on the ground has all of it on the land, and is not over a block, at %i by %i', (w, h) => {
+  const room: Room = { w, h, top: 94, bottom: 294, near: true }, at = perchOf(room), mid = fitOf(room); if (at === null) throw new Error('no place');
+  const [backX = 0, backY = 0] = GRASS, leftX = GRASS[6] ?? 0, leftY = GRASS[7] ?? 0, share = sharesOf(at.scale);
+  for (const [place, kind] of [['gisborne', 'pukeko'], ['gisborne', 'kingfisher'], ['gisborne', 'shelduck'], ['manjimup', 'kingfisher'], ['quercy', 'deer']] as const) {
+    const [x, y] = LEFT[kind], { right, down } = standsAt(place, kind, at.scale), on = { x: (at.x + PERCH.size / 2 + right - (PERCH.size - x) * share - mid.x) / at.scale, y: (at.y + down - (PERCH.size - y) * share - mid.y) / at.scale };
+    // A foot may be on the line that is drawn along the edge.
+    expect((on.y - leftY - (backY - leftY) * (on.x - leftX) / (backX - leftX)) * at.scale, `${kind} at ${place}`).toBeGreaterThan(-1.5); expect(blockAt(on)).toBeNull(); expect(blockAt({ ...on, y: (at.y + down - mid.y) / at.scale })).toBeNull();
+  }
+});
+it('only Canterbury and the two with a long back are left as they were', () => { expect(standsAt('canterbury', 'harrier', 0.5)).toEqual({ right: 0, down: 0 }); expect(standsAt('manjimup', 'kangaroo', 0.5)).toEqual(TAIL.kangaroo); expect(standsAt('plenty', 'weka', 0.5)).toEqual({ right: 0, down: DIP }); expect(standsAt('manjimup', 'harrier', 0.5)).toEqual(standsAt('gisborne', 'pukeko', 0.5)); });
+// The corner of the land of Quercy is drawn round, so this was measured in the game and not worked out from the grass: on the smallest phone in large text, where the land is at 0.46 of its size, the left end of the lizard's stone was 4 pixels past the edge. It is this far from the right of its picture.
+it('the stone of the lizard is on the land where that is smallest, and nobody there is so small that it would be lost', () => {
+  const stone = PERCH.size - 14.4, share = sharesOf(0.46); expect(stone * (1 - share)).toBeGreaterThan(4); expect(share).toBeGreaterThan(0.84);
+});
+it('whoever stands on the ground is drawn whole from a usual phone on', () => { expect([0.74, 0.86, 1.4].map(sharesOf)).toEqual([1, 1, 1]); });
 // As measured in the game: the header, and the jobs with the advice.
 it.each([[320, 568, 90, 294, 'name'], [320, 568, 94, 303, 'name'], [320, 568, 94, 386, 'none'], [360, 560, 90, 308, 'name'], [360, 560, 94, 335, 'animal'], [667, 375, 90, 291, 'none'], [844, 390, 94, 307, 'none']])('an animal at %i by %i, %i and %i covered, is shown as far as there is room under the header: %s', (w, h, top, bottom, shows) => {
   const at = perchOf({ w, h, top, bottom, near: true }); expect(at === null ? 'none' : at.named ? 'name' : 'animal').toBe(shows);

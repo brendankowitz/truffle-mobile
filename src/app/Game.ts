@@ -413,6 +413,10 @@ export class Game {
   }
   /** Whether something has to be said of the box that has just gone: nobody was asked, or it was the first flight. */
   boxGone = false;
+  /** The run in which somebody was told to keep some money. It is said once. */
+  #keeps: GameState | null = null;
+  /** Whether it is still to be said in this run. From then on it is not. */
+  saysKeep(): boolean { if (this.state === null || this.#keeps === this.state) return false; this.#keeps = this.state; return true; }
   seeGone(): void { this.boxGone = false; this.sound('card'); this.#changed(); }
   /** Whether a market day has just gone by, and what became of it has not been read. */
   dayOver = false;

@@ -11,6 +11,7 @@ import { isParched } from '@game/water';
 import { limeOn } from '@render/layout';
 import { PUFFIN as PUFFIN_WORDS } from '../story/away';
 import * as ROPED from '../story/quercy';
+import { TRAPPED } from '../story/apart';
 import { FLOWN } from '../story/flown';
 import * as SOUTH from '../story/manjimup';
 import { KIND_WORDS, type KindWords } from '../story/visits';
@@ -139,6 +140,7 @@ export function starWords(place: PlaceId, star: Star): string {
   const { found, goal, stars: { early, full, small } } = PLACES[place];
   if (goal.kind === 'flown') return filled(SOUTH.STARS[star], { year: early, kg: full, blocks: `${small} blocks` });
   if (goal.kind === 'sold') return filled(ROPED.STARS[star], { year: early, kg: full, blocks: `${small} blocks` });
+  if (goal.kind === 'clean' && TRAPPED !== null) return filled(TRAPPED.STARS[star], { year: early, kg: full, blocks: `${small} blocks` });
   if (star === 'full') return `${full} kg of black truffle in one winter`;
   if (star === 'early') return `Won by the end of year ${early}`;
   return found === null ? `Won with no more than ${small} blocks planted by then` : `Won with no more than ${small} blocks limed, weeded, given spores or cleared by then`;
@@ -148,6 +150,7 @@ export function starSoFar(state: GameState, star: Star): string {
   const best = bestOf(state);
   if (star === 'full' && state.box !== null) return best > 0 ? filled(FLOWN.soFar, { kg: kilos(best) }) : FLOWN.nothing;
   if (star === 'full' && state.rope !== null) return best > 0 ? filled(ROPED.GOAL.soFar, { kg: kilos(best) }) : ROPED.GOAL.nothing;
+  if (star === 'full' && state.beetles !== null && TRAPPED !== null) return best > 0 ? filled(TRAPPED.GOAL.soFar, { kg: kilos(best) }) : TRAPPED.GOAL.nothing;
   if (star === 'full') return best > 0 ? `Best winter so far ${kilos(best)} kg` : 'No truffle yet';
   if (star === 'early') return `It is ${yearNameOf(state.season, state.place).replace(/^(?=prep|first)/, 'the ')}`;
   return `${workedOn(state)} of ${PLACES[state.place].stars.small} blocks so far`;

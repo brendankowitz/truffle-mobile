@@ -1,7 +1,7 @@
 /** The cards of the small farm: the stand and the two places, and what each season asks of them. */
 import { useRef, useState, type PointerEvent, type ReactElement } from 'react';
 import { FARM, KITCHEN, PLACES, THINGS, type Thing } from '@game/content';
-import { asksOf, backAt, canBox, costOf, hasGoods, isGrown, isSettled, mostKept, priceAt, shelfPlan, tires, toGraze, winterWorth, type Ask } from '@game/farm';
+import { asksOf, backAt, canBox, costOf, hasGoods, isGrown, isSettled, leavesShort, mostKept, priceAt, shelfPlan, tires, toGraze, winterWorth, type Ask } from '@game/farm';
 import { mayCook } from '@game/kitchen';
 import type { GameState } from '@game/state';
 import { nameOf } from '@render/layout';
@@ -9,10 +9,12 @@ import { thingOf } from '@render/urls';
 import { ASKS, FRAME_WORDS, NUMBERS, SHORT_GRASS, THING_WORDS } from '../../story/farm';
 import * as ROPED from '../../story/quercy';
 import { GOODS, STAND } from '../../story/kitchen';
+import { TRAPPED } from '../../story/apart';
 import type { Game } from '../Game';
-import { count, dollars } from '../words';
+import { count, dollars, filled } from '../words';
 import { Naming } from './Naming';
-import { Picture, Sheet } from './Parts';
+import { Picture, Says, Sheet } from './Parts';
+import { useSlipsWhen } from './useSlips';
 import { useSure } from './useSure';
 import { WishSheet } from './Wishes';
 
@@ -71,7 +73,11 @@ function All({ game, state }: Props): ReactElement {
 }
 /** What stands there, and what could. Money is spent by a second tap. */
 function Place({ game, state, at }: Props & { readonly at: 0 | 1 }): ReactElement {
-  const there = state.farm.places[at] ?? null, { asked, ask } = useSure<Thing | 'none'>(), settled = isSettled(state, at), back = backAt(state, at);
+  const there = state.farm.places[at] ?? null, { asked, ask } = useSure<Thing | 'none'>(), settled = isSettled(state, at), back = backAt(state, at), [left, setLeft] = useState<number | null>(null), early = TRAPPED?.SECOND;
+  // The sheet grows by it, and the tiles are not where they were.
+  useSlipsWhen(left === null ? '' : 'keep');
+  // It comes with the first tap, which buys nothing yet.
+  const warn = (what: Thing): void => { const short = leavesShort(state, at, what); if (left !== null) setLeft(short); else if (short !== null && early !== undefined && game.saysKeep()) setLeft(short); };
   const others = settled ? [] : THINGS.filter((what) => !state.farm.places.some((place) => place?.what === what));
   return (
     <Sheet title={there === null ? 'An empty place' : THING_WORDS[there.what].name} kicker="Beside the orchard" name="yard" step={there?.what ?? 'none'}>
@@ -80,8 +86,9 @@ function Place({ game, state, at }: Props & { readonly at: 0 | 1 }): ReactElemen
         : there !== null && <p>{back > 0 ? `If they go, ${dollars(back)} comes back. It is taken off the price of what comes instead.` : 'If they go, nothing comes back, and new ones need two years again.'}</p>}
       <div className="tiles">{others.map((what) => {
         const cost = costOf(state, at, what), price = priceAt(state, at, what), sure = asked === what;
-        return <button key={what} type="button" className={`tile wide ${sure ? 'sure' : ''}`} data-testid={`put-${what}`} disabled={cost === null} onClick={(event) => { ask(event, what, () => { game.do({ type: 'place', at, what }); }); }}>{thing(state, what)}<span><b>{sure ? `${price < 0 ? 'Change to' : 'Buy'} ${THING_WORDS[what].name.toLowerCase()}?` : `${THING_WORDS[what].name}, ${price < 0 ? `${dollars(-price)} back` : dollars(price)}`}</b><small>{cost === null ? 'Not enough cash' : `${doesOf(state, what)} No labour.`}</small></span></button>;
+        return <button key={what} type="button" className={`tile wide ${sure ? 'sure' : ''}`} data-testid={`put-${what}`} disabled={cost === null} onClick={(event) => { warn(what); ask(event, what, () => { game.do({ type: 'place', at, what }); }); }}>{thing(state, what)}<span><b>{sure ? `${price < 0 ? 'Change to' : 'Buy'} ${THING_WORDS[what].name.toLowerCase()}?` : `${THING_WORDS[what].name}, ${price < 0 ? `${dollars(-price)} back` : dollars(price)}`}</b><small>{cost === null ? 'Not enough cash' : `${doesOf(state, what)} No labour.`}</small></span></button>;
       })}</div>
+      {left !== null && early !== undefined && there === null && <div data-testid="keep"><Says who={early.who} line={early.said} still={game.calm} /><p className="aside">{filled(early.more, { money: dollars(left) })}</p></div>}
       {there !== null && !settled && <button type="button" className={`go whole ${asked === 'none' ? 'hot' : 'dim'}`} data-testid="put-none" onClick={(event) => { ask(event, 'none', () => { game.do({ type: 'place', at, what: null }); }); }}>{asked === 'none' ? 'Really give them up?' : 'Give them up'}<small>{back > 0 ? `${dollars(back)} back` : 'Nothing comes back'}</small></button>}
       <Back game={game} />
     </Sheet>
