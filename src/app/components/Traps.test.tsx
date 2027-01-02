@@ -1,4 +1,5 @@
 /** The sheet with the traps: two taps move one, one a week, and it says what was learned without a picture. */
+import { readFileSync } from 'node:fs';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { weekGoesBy } from '@game/beetles';
@@ -71,4 +72,8 @@ it('has Ms Okafor point once at the block between two traps, and only to whoever
   expect(said(() => undefined)).toBe(true); expect(said(({ beetles }) => { beetles.boards.shift(); })).toBe(false); expect(said(({ beetles }) => { beetles.hinted = true; })).toBe(false); expect(said(({ beetles }) => { beetles.boards[0]?.stood.fill(1); })).toBe(false);
   expect(said(({ beetles }) => { beetles.traps = [5, 7, 6, 14]; })).toBe(false); expect(said(({ beetles }) => { beetles.counts = [3, 5].map((block) => ({ block, tally: 'many', week: 0, cleared: false })); })).toBe(false);
   expect(said((run) => { weekGoesBy(run); expect(run.beetles.hinted).toBe(true); })).toBe(false);
+});
+it('has a picture for all that it shows, and for what is foretold', () => {
+  const drawn = JSON.parse(readFileSync('design/art/frames.json', 'utf8')) as Readonly<Record<string, unknown>>;
+  for (const name of ['trap-0', 'flag-1', 'flag-2', 'flag-3', 'truffle-spoiled', 'forecast-cold', 'forecast-mild', 'forecast-warm']) expect(drawn[`teruel-${name}`], name).toBeDefined();
 });

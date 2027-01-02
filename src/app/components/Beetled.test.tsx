@@ -70,12 +70,12 @@ describe('the beetle year', () => {
   });
   it('says the truth of a trap that is lent', () => { const state = autumn(1); state.beetles.lent = true; render(<MoreTraps game={gameOf(state)} state={state} />); expect(screen.getByText(/Five traps this winter, and not three/)).toBeVisible(); expect(adviceFor(state).more).toMatch(/^1 labour and \$2,000\. Five traps this winter, and not three/); expect(adviceFor(autumn(1)).more).toMatch(/Six traps this winter, and not four/); });
   it('speaks of no next winter in the last one', () => {
-    const next = (season: number): boolean => { cleanup(); const state = after(board(0, 0, 0)); state.season = season; render(<SurgeCard state={state} done={() => undefined} />); return screen.queryByText(WORDS.SURGE.next) !== null; };
+    const next = (season: number): boolean => { cleanup(); const state = after(board(0, 0, 0)); state.season = season; render(<SurgeCard state={state} still done={() => undefined} />); return screen.queryByText(WORDS.SURGE.next) !== null; };
     expect([next(lastSeasonOf('teruel') - 4), next(lastSeasonOf('teruel'))]).toEqual([true, false]);
   });
   it('comes before the traps are put out, and only in its own winter', () => {
     const state = after(board(3, 0, 0)), struck = { year: 3, outlook: 1, ready: true, near: 0, blocks: [] } as const; state.beetles.boards.splice(0, 1, { ...board(3, 0, 0), traps: 6 }); state.beetles.traps = [5, 7, 12, 14]; state.beetles.spare = 2; state.danger = { outlook: null, ready: true, struck: { ...struck, blocks: [] } }; expect(hasSurged(state)).toBe(true);
-    const done = vi.fn(); render(<SurgeCard state={state} done={done} />); expect(screen.getByText(/You have 6 traps to put out/)).toBeVisible(); fireEvent.click(screen.getByTestId('goon')); expect(done).toHaveBeenCalled();
+    const done = vi.fn(); render(<SurgeCard state={state} still done={done} />); expect(screen.getByText(/You have 6 traps to put out/)).toBeVisible(); fireEvent.click(screen.getByTestId('goon')); expect(done).toHaveBeenCalled();
     state.beetles.week = 1; expect(hasSurged(state)).toBe(false); state.beetles.week = 0; state.season += 4; expect(hasSurged(state)).toBe(false);
   });
 });

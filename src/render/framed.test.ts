@@ -125,7 +125,7 @@ describe('oaks over bare earth', () => {
     const state = grove(1); expect(looks(state)).toEqual(['tile-weedy', 'oak-summer']); Object.assign(state.blocks[4] as Block, { tended: true }); expect(looks(state)).toEqual(['tile-raked', 'oak-summer']);
   });
   it('were never left to themselves, and what is planted there later looks like anywhere, over the same earth', () => {
-    const state = grove(1); expect(isWild(state)).toBe(false); expect(landOf(state, 'summer')).toBeNull(); Object.assign(state.blocks[4] as Block, { planted: 0, stock: 'diy' }); expect(looks(state)).toEqual(['tile-raked', 'oak-1-summer']); Object.assign(state.blocks[4] as Block, { tree: null, planted: null, stock: null, doses: 0 }); expect(looks(state)).toEqual([null, null]);
+    const state = grove(1); expect(isWild(state)).toBe(false); expect(landOf(state, 'summer')).toBeNull(); Object.assign(state.blocks[4] as Block, { planted: 0, stock: 'diy', tended: true }); expect(looks(state)).toEqual(['tile-raked', 'oak-1-summer']); Object.assign(state.blocks[4] as Block, { tree: null, planted: null, stock: null, doses: 0 }); expect(looks(state)).toEqual([null, null]);
   });
   it('have a picture for every look', () => {
     const drawn = JSON.parse(readFileSync('design/art/frames.json', 'utf8')) as Readonly<Record<string, readonly number[]>>, own = (name: string | null): unknown => drawn[`teruel-${name ?? ''}`] ?? drawn[name ?? ''];

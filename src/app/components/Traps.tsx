@@ -9,7 +9,7 @@ import { TRAPPED } from '../../story/apart';
 import type { Game } from '../Game';
 import { filled } from '../words';
 import { Bea, dugWords, goneWords } from './Beetled';
-import { Says, Sheet } from './Parts';
+import { Picture, Says, Sheet } from './Parts';
 import { Trap } from './Trap';
 import './traps.css';
 
@@ -63,7 +63,7 @@ export function TrapBoard({ game, state }: { readonly game: Game; readonly state
     <Sheet title={open ? TRAPS.top.open : last ? TRAPS.top.last : filled(TRAPS.top.after, { count: week })} name="trapping" step={String(week)}>
       <div className="say"><p aria-live="polite">{say}</p><button type="button" className="ask" aria-expanded={asks} aria-label={TRAPS.name} data-testid="ask" onClick={() => { setAsks(!asks); }}>?</button></div>
       {open && winters === 1 && <p className="aside">{TRAPS.first}</p>}
-      {brought !== null && held === null && <p className="brought" data-testid="brought">{brought}</p>}
+      {brought !== null && held === null && <p className="brought" data-testid="brought">{(beetles.dug?.spoiled ?? 0) > 0 && <Picture name="teruel-truffle-spoiled" />}<span>{brought}</span></p>}
       {(said ?? news ?? '') !== '' && <p className="status" role="status" data-testid="learned">{said ?? news}</p>}
       <div className="posts" role="group" aria-label={TRAPS.name} ref={board} onKeyDown={key}>{Array.from({ length: BLOCKS }, (_, id) => {
         const one = newest.get(id), has = traps.includes(id), now = showsNow(beetles, one);
@@ -79,7 +79,7 @@ export function TrapBoard({ game, state }: { readonly game: Game; readonly state
       {(asks || (week === 1 && winters === 1)) && <Counts words={TRAPPED} near={asks} />}
       {asks && <p className="aside" data-testid="pip">{counts.some((one) => one.tally === 'none' && showsNow(beetles, one)) ? HERE.cleared : amid(beetles) !== null ? HERE.between : HERE.flies}</p>}
       {/* The block between two traps goes before the others, as it is so only now. */}
-      {held === null && (hint !== undefined ? <Says who="okafor" line={hint.said} still={game.calm} /> : cleared > 0 && cleared === gone ? <Says who="ferris" line={saidBy('ferris')} still={game.calm} /> : week === 1 && winters === 1 && <Bea line={saidBy('bea')} />)}
+      {held === null && (hint !== undefined ? <Says who="okafor" line={hint.said} still={game.calm} /> : cleared > 0 && cleared === gone ? <Says who="ferris" line={saidBy('ferris')} still={game.calm} /> : week === 1 && winters === 1 && <Bea line={saidBy('bea')} still={game.calm} />)}
       <div className="foot">{held === null ? <button type="button" className="go whole" data-testid="week" onClick={() => { setSaid(null); setAsks(false); game.do({ type: 'week' }); }}>{open ? TRAPS.go.open : last ? TRAPS.go.last : moved !== null ? TRAPS.go.moved : TRAPS.go.stay}</button> : <button type="button" className="go whole" data-testid="back" onClick={back}>{TRAPS.back}</button>}</div>
     </Sheet>
   );

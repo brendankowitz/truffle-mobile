@@ -8,7 +8,7 @@ import { nameOf } from '@render/layout';
 import { TRAPPED } from '../../story/apart';
 import type { Game } from '../Game';
 import { count, dollars, filled, kilos } from '../words';
-import { Meter, Says, Sheet } from './Parts';
+import { Face, Meter, Picture, Says, Sheet } from './Parts';
 import { Trap } from './Trap';
 import { useCard } from './useCard';
 import { useSlipsAfter } from './useSlips';
@@ -82,7 +82,7 @@ export function MoreTraps({ game, state }: Props): ReactElement | null {
   const { words: { MORE, FORECAST }, rules: { prepare } } = warm;
   return (
     <div className="holding more-traps" ref={card}>
-      <div className="top"><Trap tally={null} /><div><b>{MORE.label}</b><small>{warm.says}</small></div><button type="button" className="link" onClick={close}>Back</button></div>
+      <div className="top"><Picture name={`teruel-forecast-${warm.name}`} className="outlook" /><div><b>{MORE.label}</b><small>{warm.says}</small></div><button type="button" className="link" onClick={close}>Back</button></div>
       <p>{FORECAST.what} {state.beetles?.lent === true ? MORE.lent : MORE.does}.</p><p className="aside">{MORE.more}</p>
       <button type="button" className="go whole" data-testid="more" disabled={!canPrepare(state)} onClick={() => { game.do({ type: 'prepare' }); close(); }}>{MORE.label}<small>{count(prepare.labour, 'labour', 'labour')}, {dollars(prepare.cost)}</small></button>
     </div>
@@ -91,16 +91,16 @@ export function MoreTraps({ game, state }: Props): ReactElement | null {
 /** Whether the winter that has just opened is that of a beetle year. */
 export const hasSurged = ({ danger, beetles, season }: GameState): boolean => beetles !== null && beetles.week === 0 && danger?.struck?.year === yearOf(season) && seasonOf(season) === 'winter';
 /** It comes before the traps are put out. */
-export function SurgeCard({ state, done }: { readonly state: GameState; readonly done: () => void }): ReactElement | null {
+export function SurgeCard({ state, still, done }: { readonly state: GameState; readonly still: boolean; readonly done: () => void }): ReactElement | null {
   const { beetles } = state;
   if (TRAPPED === null || beetles === null) return null;
   const { SURGE } = TRAPPED;
   return (
     <Sheet title={SURGE.title} name="surge">
-      <Bea line={SURGE.said} /><p>{SURGE.told}{state.danger?.struck?.ready === true && ` ${filled(SURGE.more, { count: beetles.traps.length + beetles.spare })}`}</p>{state.season < lastSeasonOf(state.place) && <p className="goal">{SURGE.next}</p>}
+      <Bea line={SURGE.said} still={still} /><p>{SURGE.told}{state.danger?.struck?.ready === true && ` ${filled(SURGE.more, { count: beetles.traps.length + beetles.spare })}`}</p>{state.season < lastSeasonOf(state.place) && <p className="goal">{SURGE.next}</p>}
       <div className="foot"><button type="button" className="go whole" data-testid="goon" onClick={done}>{SURGE.button}</button></div>
     </Sheet>
   );
 }
-/** She has no face yet, so her name has to do. */
-export const Bea = ({ line }: { readonly line: string }): ReactElement | null => (TRAPPED === null ? null : <div className="says bea"><div><small>{TRAPPED.BEA.name}</small><p>{line}</p></div></div>);
+/** She speaks of beetles and of nothing else, so she is not among those who say what they think of the orchard. */
+export const Bea = ({ line, still }: { readonly line: string; readonly still: boolean }): ReactElement | null => (TRAPPED === null ? null : <div className="says bea"><Face who="bea" line={line} still={still} /><div><small>{TRAPPED.BEA.name}</small><p>{line}</p></div></div>);

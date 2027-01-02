@@ -70,7 +70,7 @@ export function Sheets({ game, state }: Props): ReactElement | null {
 /** As winter opens in a beetle year, that is said before the traps go out. */
 function Trapping({ game, state }: Props): ReactElement | null {
   const [read, setRead] = useState(false);
-  return hasSurged(state) && !read ? <SurgeCard state={state} done={() => { game.sound('card'); setRead(true); }} /> : <TrapBoard game={game} state={state} />;
+  return hasSurged(state) && !read ? <SurgeCard state={state} still={game.calm} done={() => { game.sound('card'); setRead(true); }} /> : <TrapBoard game={game} state={state} />;
 }
 function Letter({ game, state }: Props): ReactElement {
   const aim: Goal = PLACES[state.place].goal;
