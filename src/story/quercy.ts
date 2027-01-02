@@ -153,7 +153,7 @@ export const KNEW = {
 } as const;
 /** The end of a run: what is not so here in the words for every other place. */
 export const OLD_CAUSES = {
-  thin: { was: 'The oaks were old, and there was never much truffle left in them.', could: 'Weeding and pruning keeps them from getting worse. What they have lost does not come back here.' },
+  thin: { was: 'The oaks were old, and for years nobody weeded or pruned here.', could: 'Weeding and pruning keeps them from getting worse. What they have lost does not come back here.' },
   dry: { was: 'The summer was too dry. What should have swollen, shrivelled.', could: 'Nobody sells pipes here. A rain tank helps for one summer, when there is one to be had.' },
   broken: { was: 'The gale broke limbs here, and nothing grew in the winter after it.', could: 'With props set in autumn, a gale breaks limbs in 3 blocks and not 13. A block that is weeded and pruned in the year of the gale can bear again the next winter.' },
 } as const;
