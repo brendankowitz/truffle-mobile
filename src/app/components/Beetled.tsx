@@ -46,7 +46,7 @@ export function AfterClean({ game, state }: Props): ReactElement | null {
   const line = !dug ? AFTER.none : winter.clean ? clean > goal.times ? AFTER.over : AFTER.clean : little && much ? AFTER.both : little ? AFTER.little : AFTER.spoiled;
   // She says it of the first winter that had anything to spoil.
   const first = much && harvestsOf(state).every(({ year, share }) => year === winter.year || share < goal.share) ? REGULARS.find(({ who, when }) => who === 'okafor' && when.startsWith('The first winter')) : undefined;
-  return <div data-testid="after-clean"><p>{filled(line, { ...inWords(winter), count: clean })}</p>{first !== undefined && <Says who="okafor" line={first.said} still={game.calm} />}</div>;
+  return <div data-testid="after-clean"><p>{filled(line, { ...inWords(winter), count: clean })}</p>{first !== undefined && <Says who="okafor" line={first.said} still={game.calm} />}{yearOf(state.season) === 0 && <p className="aside" data-testid="shed">{TRAPPED.HERE.spring}</p>}</div>;
 }
 
 // ---------------------------------------------------------------- the beetle year

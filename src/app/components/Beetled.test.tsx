@@ -20,7 +20,7 @@ const board = (year: number, sound: number, spoiled: number): Board => ({ year, 
 /** In the winter of the last of these. */
 function after(...boards: readonly Board[]): Beetled { const state = newGame(3, undefined, 'teruel') as Beetled; state.beetles.boards.push(...boards); state.season = 4 * (boards.at(-1)?.year ?? 0) + 3; state.sold = true; return state; }
 const gameOf = (state: GameState): Game => { const game = new Game({ read: () => null, write: () => true }); game.state = state; return game; };
-const says = (state: Beetled): string => { cleanup(); render(<AfterClean game={gameOf(state)} state={state} />); return screen.getByTestId('after-clean').textContent; };
+const says = (state: Beetled): string => { cleanup(); render(<AfterClean game={gameOf(state)} state={state} />); return screen.getByTestId('after-clean').textContent.replace(WORDS.HERE.spring, ''); };
 
 describe('the goal', () => {
   const goal: Goal = PLACES.teruel.goal;
@@ -34,6 +34,9 @@ describe('the goal', () => {
     expect(says(after(board(0, 20, 3.52)))).toContain('14% spoiled. A clean winter'); expect(says(after(board(1, 20, 3.54), board(2, 20, 3.54)))).toBe('20 kg sound, 15% spoiled. Not clean: it has to be under 15%.');
     expect(says(after(board(1, 2, 2), board(2, 2, 2)))).toBe('2 kg sound, 50% spoiled. Not clean: it takes 18 kg, and less than 15% spoiled.'); expect(says(after(board(0, 0, 0)))).toBe(WORDS.AFTER.none);
     expect(says(after(...[0, 1, 2, 3, 4].map((year) => board(year, 20, 1))))).toContain('four were enough'); expect(goal).toMatchObject({ kg: 18, share: 0.15, times: 4 });
+  });
+  it('says once, after the first winter, where the traps are and what becomes of a nest', () => {
+    says(after(board(0, 20, 2))); expect(screen.getByTestId('shed')).toHaveTextContent(WORDS.HERE.spring); says(after(board(0, 20, 2), board(1, 20, 2))); expect(screen.queryByTestId('shed')).toBeNull();
   });
   it('has Ms Okafor ask of the first winter that was spoiled, and of no other', () => {
     expect(says(after(board(0, 20, 9)))).toContain('What did the traps say?'); expect(says(after(board(0, 20, 9), board(1, 20, 9)))).not.toContain('What did the traps say?'); expect(says(after(board(0, 2, 0)))).not.toContain('What did the traps say?');
