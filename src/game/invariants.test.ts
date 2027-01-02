@@ -20,7 +20,7 @@ const at = (seed: number, state: GameState, command: Command): string => `seed $
 
 /** Which commands a phase listens to. Every other one is to be ignored. */
 const HEARD: Readonly<Record<Phase, readonly Command['type'][]>> = {
-  work: ['job', 'buy', 'rename', 'work', 'train', 'borrow', 'repay', 'repayFerris', 'sign', 'harvest', 'sell', 'photo', 'place', 'box', 'honey', 'shelf', 'graze', 'end', 'bid', 'tanker', 'straw', 'prepare'],
+  work: ['job', 'buy', 'rename', 'work', 'train', 'borrow', 'repay', 'repayFerris', 'sign', 'harvest', 'sell', 'photo', 'place', 'box', 'honey', 'shelf', 'graze', 'end', 'bid', 'tanker', 'straw', 'prepare', 'warned'],
   event: ['answer', 'guess', 'goOn'],
   hunt: ['hunted'],
   box: ['fly'],
@@ -141,9 +141,10 @@ function refused(state: GameState, command: Command): string | null {
       const lot = Math.round(Math.round(([800, 900, 1_100][water.outlook] ?? 0) * (water.dry > 0 ? 1.4 : 1)) * ([0.85, 1.1, 1.3][command.offer] ?? 0));
       return lot * command.lots > cash ? 'cannot pay for it' : null;
     }
+    case 'warned': return state.beetles === null ? 'nobody to say it here' : null;
     case 'prepare': {
       const { danger, rope } = state;
-      return danger === null ? 'nothing to be ready for here' : danger.outlook === null || danger.ready || seasonOf(state.season) !== (rope === null ? 'spring' : 'autumn') ? 'nothing foretold' : labour < 1 || cash < (rope === null ? 1_000 : 800) ? 'cannot pay for a strip' : null;
+      return danger === null ? 'nothing to be ready for here' : danger.outlook === null || danger.ready || seasonOf(state.season) !== (rope === null && state.beetles === null ? 'spring' : 'autumn') ? 'nothing foretold' : labour < 1 || cash < (state.beetles !== null ? 2_000 : rope === null ? 1_000 : 800) ? 'cannot pay for a strip' : null;
     }
     default: return null;
   }

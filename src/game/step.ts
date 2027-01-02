@@ -376,7 +376,7 @@ export function apply(state: GameState, command: Command): void {
     case 'fly': if (phase !== 'box' || state.box === null) return; state.phase = 'work'; if (command.now) { go(state, true, 'sent'); checkGoal(state); } else state.box.asks = false; return;
     case 'rope': { const last = state.rope?.today?.last; if (phase !== 'rope' || last === undefined) return; state.phase = 'work'; closeDay(state, command.nod); dayIsOver(state, last); return; }
     case 'trap': if (phase === 'traps' && state.beetles !== null && [command.from, command.to].every((id) => id === null || isWhole(id, 0, BLOCKS - 1))) setTrap(state.beetles, command.from, command.to); return;
-    case 'warned': if (state.beetles !== null) state.beetles.warned = true; return;
+    case 'warned': if (phase === 'work' && state.beetles !== null) state.beetles.warned = true; return;
     case 'week': if (phase === 'traps') week(state); return;
     case 'prepare': if (phase === 'work') prepare(state); return;
     case 'sell': if (phase === 'work' && state.crop !== null && !hasLastDay(state)) market(state, command.cook ?? null); return;
