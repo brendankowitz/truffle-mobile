@@ -3,7 +3,7 @@ import { ACROSS, BLOCKS, seasonOf } from '@game/content';
 import { createRng, mixSeed } from '@game/rng';
 import { neighbours, type Beetles, type Counted, type GameState, type Outlook } from '@game/state';
 import { apply, canHunt } from '@game/step';
-import { CAREFUL, type Habits } from './players';
+import { CAREFUL, raises, type Habits } from './players';
 
 const ALL: readonly number[] = Array.from({ length: BLOCKS }, (_, id) => id);
 type Weights = readonly number[];
@@ -96,6 +96,7 @@ const none = (): void => undefined;
 export const TERUEL = {
   careful: grower(reads(crop, 0.25), wary),
   sure: grower(reads(crop), wary),
+  withDog: grower(reads(crop), wary, 1, { ...raises('mudge'), refuses: ['bore', 'puppy'] }),
   ordersAlways: grower(reads(crop), wary, 0),
   ordersNever: grower(reads(crop), wary, null),
   cropOnly: grower(winter((state, many) => bestSpots(many, crop(state)), (state, beetles) => { guardMore(state, beetles, crop(state)); })),
