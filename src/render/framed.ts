@@ -91,5 +91,5 @@ export function oldOf({ place, danger, season, sky }: Pick<GameState, 'place' | 
 /** Whether the land still looks as it was found: until more than half of the blocks have been worked on. */
 export const isWild = ({ blocks, place }: Pick<GameState, 'blocks' | 'place'>): boolean => !hasOld(place) && blocks.filter(isNeglected).length * 2 >= blocks.length;
 export const wildLand = (season: Season): string => `land-old-${season}`;
-/** The picture of the land in place of the season's own, or null: as it was found, or with the strip along the forest that a fire stops at. That is mown in spring, and grown over by autumn. */
-export const landOf = (state: Pick<GameState, 'blocks' | 'danger' | 'place'>, season: Season): string | null => (isWild(state) ? wildLand(season) : state.danger?.ready === true && (season === 'spring' || season === 'summer') ? `land-mown-${season}` : null);
+/** The picture of the land in place of the season's own, or null: as it was found, or with the strip along the forest that a fire stops at. That is mown in spring, and grown over by autumn. Elsewhere being ready is another thing, and it lasts into the next year too. */
+export const landOf = (state: Pick<GameState, 'blocks' | 'danger' | 'place'>, season: Season): string | null => (isWild(state) ? wildLand(season) : state.danger?.ready === true && (PLACES[state.place] as Place).danger?.kind === 'fire' && (season === 'spring' || season === 'summer') ? `land-mown-${season}` : null);
