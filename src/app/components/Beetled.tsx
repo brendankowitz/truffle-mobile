@@ -31,10 +31,10 @@ export function CleanNow({ state }: { readonly state: GameState }): ReactElement
   const winter = TRAPPED === null || state.beetles === null ? undefined : thisWinter(state);
   return winter === undefined || TRAPPED === null ? null : <p className="aside" data-testid="clean-now">{winter.sound + winter.spoiled === 0 ? TRAPPED.GOAL.none : filled(TRAPPED.GOAL.now, { ...inWords(winter) })}</p>;
 }
-/** Which nests the traps cleared in the week that has just gone by, or null where it was none. */
-export function goneWords({ beetles }: GameState): string | null {
+/** Which nests the traps cleared in the week that has just gone by, or null where it was none. In the evening it is said in other words, as no count is shown after the last week. */
+export function goneWords({ beetles }: GameState, { one, more }: { readonly one: string; readonly more: string }): string | null {
   const blocks = (beetles?.counts ?? []).filter((one) => one.cleared && one.week === (beetles?.week ?? 0) - 1).map(({ block }) => nameOf(block));
-  return TRAPPED === null || blocks.length === 0 ? null : filled(blocks.length === 1 ? TRAPPED.TRAPS.cleared.one : TRAPPED.TRAPS.cleared.more, { block: blocks[0] ?? '', blocks: blocks.join(', ') });
+  return blocks.length === 0 ? null : filled(blocks.length === 1 ? one : more, { block: blocks[0] ?? '', blocks: blocks.join(', ') });
 }
 /** What the last hunt brought, sound and not, and whether a trap guarded the block. */
 export function dugWords({ beetles }: GameState): string | null {
@@ -52,7 +52,7 @@ export function AfterClean({ game, state }: Props): ReactElement | null {
   // She says it of the first winter that had anything to spoil.
   const first = much && harvestsOf(state).every(({ year, share }) => year === winter.year || share < goal.share) ? REGULARS.find(({ who, when }) => who === 'okafor' && when.startsWith('The first winter')) : undefined;
   // The last week ends the season, so this is where it is told.
-  const gone = state.beetles?.last === true ? goneWords(state) : null;
+  const gone = state.beetles?.last === true ? goneWords(state, AFTER.cleared) : null;
   return <div data-testid="after-clean"><p>{filled(line, { ...inWords(winter), count: clean })}</p>{gone !== null && <p data-testid="gone">{gone}</p>}{first !== undefined && <Says who="okafor" line={first.said} still={game.calm} />}{yearOf(state.season) === 0 && <p className="aside" data-testid="shed">{TRAPPED.HERE.spring}</p>}</div>;
 }
 

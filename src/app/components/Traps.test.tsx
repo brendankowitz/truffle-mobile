@@ -41,7 +41,7 @@ describe('as winter opens', () => {
     tap('patch-5'); expect(screen.getByText(TRAPS.take)).toBeVisible(); tap('patch-7'); expect(learned()).toBe(TRAPS.taken); tap('patch-9'); expect(state.beetles.traps).toEqual([9, 7]);
     tap('patch-9'); tap('back'); expect(state.beetles.traps).toEqual([9, 7]); expect(screen.getByTestId('week')).toBeVisible(); tap('patch-9'); tap('spare'); expect([state.beetles.traps, state.beetles.spare]).toEqual([[7], 3]);
   });
-  it('goes on with traps left beside the board, for whoever wants to', () => { const state = opened(), { tap } = show(state); tap('week'); expect([state.phase, state.beetles.week]).toEqual(['work', 1]); });
+  it('goes on with traps left beside the board, for whoever wants to, and says so where none is out', () => { const state = opened(), { tap } = show(state); expect(screen.getByTestId('week')).toHaveTextContent(TRAPS.go.none); tap('patch-5'); expect(screen.getByTestId('week')).toHaveTextContent(TRAPS.go.open); tap('week'); expect([state.phase, state.beetles.week]).toEqual(['work', 1]); });
 });
 describe('after a hunt', () => {
   it('says what the week has shown: on each block, in words, and which nest is gone', () => {

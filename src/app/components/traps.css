@@ -42,4 +42,6 @@
 .aside + .aside[data-testid='clean-now'] { margin-top: 5px; }
 .trapping .brought:has(img) { display: flex; align-items: center; gap: 8px; }
 .brought img { flex: none; width: 40px; height: 40px; }
+/* One of them in a window, with a name on it. */
+.gilded { display: block; width: 138px; height: 126px; margin: 2px auto 6px; }
 .top .outlook { flex: none; width: 52px; height: 52px; }

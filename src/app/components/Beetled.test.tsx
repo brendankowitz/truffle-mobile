@@ -40,7 +40,7 @@ describe('the goal', () => {
   });
   it('tells in the evening which nests the last week cleared, as nobody is asked for the traps again', () => {
     const told = (last: boolean, ...cleared: readonly number[]): string | null => { const state = after(board(0, 20, 2)); Object.assign(state.beetles, { week: 3, last, counts: [{ block: 1, tally: 'many', week: 1, cleared: true }, ...[5, 7].map((block) => ({ block, tally: 'many', week: 2, cleared: cleared.includes(block) }))] }); says(state); return screen.queryByTestId('gone')?.textContent ?? null; };
-    expect(told(true, 5)).toBe('The trap on B2 stood on a nest. The nest is gone.'); expect(told(true, 5, 7)).toBe('The traps on B2, B4 stood on nests. The nests are gone.'); expect(told(true)).toBeNull(); expect(told(false, 5)).toBeNull();
+    expect(told(true, 5)).toBe('In the last week the trap on B2 cleared a nest. It will not be there next winter.'); expect(told(true, 5, 7)).toBe('In the last week the traps on B2, B4 cleared nests. They will not be there next winter.'); expect(told(true)).toBeNull(); expect(told(false, 5)).toBeNull();
   });
   it('has Ms Okafor ask of the first winter that was spoiled, and of no other', () => {
     expect(says(after(board(0, 20, 9)))).toContain('What did the traps say?'); expect(says(after(board(0, 20, 9), board(1, 20, 9)))).not.toContain('What did the traps say?'); expect(says(after(board(0, 2, 0)))).not.toContain('What did the traps say?');

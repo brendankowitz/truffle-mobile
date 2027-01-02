@@ -108,6 +108,7 @@ function Event({ game, state }: Props): ReactElement | null {
   );
   return (
     <Sheet title={words.title} kicker={whenOf(state.season, state.place)} name="event" label={`${words.title}, what came of it`} step={event.step}>
+      {event.id === 'shiny' && event.outcome === 'lent' && <Picture name="teruel-trap-gilded" className="gilded" />}
       <p className="came">{words.outcomes[event.outcome]}{named !== undefined && block !== null && ` ${named} ${nameOf(block)}.`}</p>
       {event.step === 'told' ? (
         <div className="guess"><h3>True or Truffle?</h3><p>Did something like this really happen?</p><div className="choices">{(['true', 'inspired', 'tall'] as const).map((label) => <button key={label} type="button" data-testid={`guess-${label}`} onClick={() => { game.do({ type: 'guess', label }); game.sound(state.event?.right === true ? 'praise' : 'card'); }}><b>{LABEL_WORDS[label]}</b></button>)}</div></div>
