@@ -40,14 +40,15 @@ birds.KINDS |= {
 }
 
 # ---------------------------------------------------------------- the two with fur
-def ear(root, up, front, long, wide, coat, inside, deep=.74):
-    """An ear like a spoon: fur behind, and pale in the hollow that looks to the front."""
+def ear(root, up, front, long, wide, coat, inside, deep=.74, rim=0):
+    """An ear like a spoon: fur behind, and pale in the hollow that looks to the front. rim is the width of a dark edge all round, for one that lies against a back of its own colour, where the press finds no line to draw."""
     F = axes(up, unit(np.cross(front, up))); n = F[2] if F[2] @ front > 0 else -F[2]; mid = root + F[0] * long * .5
     skin = [egg(mid, (long * .56, wide, wide * .42), F, k=.02), limb(root - F[0] * long * .12, mid, wide * .55, wide * .70, k=.03)]
     def paint(p, tags):
         q = (p - mid) @ F.T / V(long * .56, wide, 1); hollow = ((p - mid) @ n > wide * .10) & (np.hypot(q[:, 0] + .02, q[:, 1]) < deep)
         return pick(len(p), coat, (hollow, inside))
-    return [carve(skin, paint, fine=.0036)]
+    edge = [carve([egg(mid, (long * .56 + rim, wide + rim, wide * .20), F, k=.01)], lambda p, tags: pick(len(p), INK), fine=.0026)] if rim else []
+    return [carve(skin, paint, fine=.0036)] + edge
 
 def kangaroo(pose, camera):
     """lean is how far the back rises from level. It stands, looks up from its grass, or has its head down in it.
@@ -105,7 +106,7 @@ def quenda(pose, camera):
     out = [carve(solids, paint, fine=.0042)] + eyes(solids, skull, H, R, (.72, .72, .24), .0200, camera, k=.045, shut='#a98c5e' if s.get('shut') else None)
     out.append(ball(.0185, tuple(nose + H[0] * .010), '#5a3b3a', (1.0, 1.0, .85), rot=(0, 0, s['look'])))
     for y in (-1, 1):
-        root = skull + H[2] * R * .66 + H[1] * y * R * .58 - H[0] * R * .45; out += ear(root, unit(H[2] + H[1] * y * .55 - H[0] * .25), unit(H[0] + H[1] * y * .5), .074, .034, '#8a7252', '#d9ab94', .56)
+        root = skull + H[2] * R * .74 + H[1] * y * R * .62 - H[0] * R * .22; out += ear(root, unit(H[2] + H[1] * y * .62 - H[0] * .06), unit(H[0] + H[1] * y * .5), .098, .040, '#8a7252', '#d9ab94', .60, rim=.0035)   # high enough to stand over its round back
         w = (V(chest[0] + .040, y * .068, .022) + dig[y]) * (1 - tall) + (chest + V(.080, y * .048, -.105)) * tall
         for k in (-1, 0, 1): out.append(tube([tuple(w), tuple(w + V(.024, k * .012, .002)), tuple(w + V(.046, k * .016, -.012 - .014 * tall))], .0075, '#d8c6ae', tip=.35))
         t = V(.040 + .014 * sat, y * .134, .014)
