@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { BLOCKS, lastSeasonOf, seasonOf, TREES, type JobId, type Stock } from './content';
 import { begin } from './events';
-import { ageOf, growGround } from './ground';
+import { ageOf, growGround, tire } from './ground';
 import { newGame } from './newGame';
 import { replayOf, type Cause } from './replay';
 import type { Block, GameState, Note } from './state';
@@ -435,10 +435,19 @@ describe('roots that a drought took where water is bought', () => {
   it('are not named when something else is worse', () => { expect(caused('canterbury', { mating: 95 }, [dry, thin])).toEqual(['mating', 3]); });
 });
 
-it('says of oaks that were old from the start that there was never much in them, and never that the ground was slow', () => {
-  for (let seed = 1; seed <= 60; seed += 1) for (const late of [0, 2]) {
-    const state = newGame(seed, undefined, 'quercy'); Object.assign(state, { season: lastSeasonOf('quercy'), late }); for (const block of state.blocks) Object.assign(block, { given: 1, roots: 90, room: 95, unsoured: 90 });
-    expect(replayOf(state)?.cause, `seed ${seed}`).toBe('thin');
-  }
-  const state = newGame(1, undefined, 'quercy'), [block] = state.blocks; Object.assign(state, { season: lastSeasonOf('quercy') }); for (const one of state.blocks) Object.assign(one, { given: 1, roots: 90, room: 95, mating: 50 }); Object.assign(block ?? {}, { tired: 60, hurt: 0.9 }); expect(replayOf(state)).toMatchObject({ block: 0, cause: 'hurt' });
+describe('old oaks', () => {
+  /** A grove at its end in which nothing is wrong, but for what is done to all of it. */
+  const ended = (seed: number, change: (block: Block) => void, late = 0): GameState => { const state = newGame(seed, undefined, 'quercy'); Object.assign(state, { season: lastSeasonOf('quercy'), late }); for (const block of state.blocks) { Object.assign(block, { given: 1, ph: 7.9, roots: 90, room: 95, unsoured: 90, mating: 50 }); change(block); } return state; };
+  const caused = (...of: Parameters<typeof ended>): Cause | undefined => replayOf(ended(...of))?.cause;
+  it('are not blamed for what they were on the first day, and nobody is told there that the ground is slow', () => { for (let seed = 1; seed <= 60; seed += 1) for (const late of [0, 2]) expect(caused(seed, () => undefined, late), `seed ${seed}`).toBe('fine'); });
+  it('are tired where they were left alone for years, but not after one or two', () => { for (let seed = 1; seed <= 60; seed += 1) for (const [years, cause] of [[2, 'fine'], [3, 'thin'], [7, 'thin']] as const) expect(caused(seed, (block) => { block.tired += years; }, 2), `seed ${seed}, ${years} years`).toBe(cause); });
+  it('say that the ground was limed until it was too sweet, however long they were left alone', () => { for (let seed = 1; seed <= 60; seed += 1) for (const years of [0, 7]) expect(caused(seed, (block) => { block.tired += years; block.ph = 8.5; }), `seed ${seed}, ${years} years`).toBe('limed'); });
+  it('say so too where they were limed and left alone in play', () => {
+    const state = newGame(3, undefined, 'quercy'), { tired } = state.blocks[0] ?? { tired: 0 }; let left = 0;
+    for (const block of state.blocks) block.roots = 90;
+    while (state.season < lastSeasonOf('quercy')) { const was = state.blocks[0]?.tired ?? 0; growGround(state); if (seasonOf(state.season) === 'winter') { tire(state); left += 1; expect(state.blocks[0]?.tired).toBe(was + 1); } state.season += 1; }
+    expect(state.blocks[0]?.tired).toBe(tired + left); for (const block of state.blocks) Object.assign(block, { given: 1, roots: 90, room: 95, unsoured: 90, mating: 50, notes: [], thirsty: false }); expect(replayOf(state)?.cause).toBe('thin');
+    for (const block of state.blocks) block.ph = 8.5; expect(replayOf(state)?.cause).toBe('limed');
+  });
+  it('give way to what is worse', () => { expect(replayOf(ended(1, (block) => { block.tired += 7; if (block.id === 0) block.hurt = 0.9; }))).toMatchObject({ block: 0, cause: 'hurt' }); });
 });

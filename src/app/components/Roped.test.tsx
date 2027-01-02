@@ -126,7 +126,7 @@ async function knew(change: (run: GameState) => void): Promise<string> {
 }
 it('has words of its own at the end for the old oaks, and others for a tree that was planted there', async () => {
   const planted = { tree: 'oak', stock: 'bargain', planted: 2, room: 30, tired: 0 } as const;
-  const old = await knew((run) => { for (const block of run.blocks) block.tired = 60; }); expect(old).toContain(OLD_CAUSES.thin.was); expect(old).toContain(OLD_CAUSES.thin.could);
+  const old = await knew((run) => { for (const block of run.blocks) Object.assign(block, { roots: 90, room: 95, unsoured: 90, rival: 0, mating: 50, hurt: 0, barren: 0, ph: 7.9, notes: [], tired: (newGame(run.seed, undefined, 'quercy').blocks[block.id]?.tired ?? 0) + 7 }); }); expect(old).toContain(OLD_CAUSES.thin.was); expect(old).toContain(OLD_CAUSES.thin.could);
   const thin = await knew((run) => { Object.assign(run.blocks[0] ?? {}, { ...planted, roots: 5, unsoured: 5 }); }); expect(thin).toContain('Block A1'); expect(thin).not.toContain(OLD_CAUSES.thin.was); expect(thin).toContain(CAUSES.thin.was);
   const young = await knew((run) => { Object.assign(run.blocks[0] ?? {}, { ...planted, planted: 24 }); }); expect(young).toContain(NEW_CAUSES.young.was); expect(young).toContain(NEW_CAUSES.young.could);
 });
