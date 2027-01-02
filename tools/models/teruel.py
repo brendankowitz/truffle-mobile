@@ -1,7 +1,7 @@
 """Drafts for the eighth orchard, on the high plain near Teruel in Spain: dark evergreen oaks in straight rows on bare earth, and the traps that are set for what eats the truffle.
 
 Nothing here is packed yet. The slab, the blocks and the shed have the places of Gisborne's land and shed. docs/plans/looks.md tells what the look goes back to.
-Usage: teruel.py <out dir> <land:<season> | sky:<season> | oak:<season> | tile:raked | tile:frost | fence | trap:0 ... trap:3 | flag:1 | flag:2 | flag:3> ...
+Usage: teruel.py <out dir> <land:<season> | sky:<season> | oak:<season> | tile:raked | tile:frost | fence | trap:0 ... trap:3 | flag:1 | flag:2 | flag:3 | truffle:spoiled> ...
 """
 import math, random, sys
 from press import *
@@ -129,6 +129,24 @@ def trap(out, n):
 
 def flag(out, n): reset(); stage(64, 64, 32, 60, px=64, ground=False); rags(0, 0, 1.14, int(n), 1.62, hem=False); pull(f'{out}/teruel-flag-{n}.png', 64, 64, shadow=0, seed=5)
 
+def spoiled(out, _):
+    """A truffle cut open: pale veins in brown flesh, and through it the winding tunnels of something that has eaten there, in from the rind. No round holes, as two of them would look back at us. Who did it is nowhere to be seen."""
+    from things import truffle_shape
+    reset(); stage(120, 120, 60, 60, px=84, elev=math.radians(30), azim=-90, ground=False, sun=(-1, .8, 1.5)); truffle_shape(.50, (0, 0, .03), 4, scale=(1.20, 1, .86)); r = random.Random(6)
+    d = Vector((0, math.cos(math.radians(30)), math.sin(math.radians(30)))); up = Vector((0, -d.z, d.y)); lie = d.to_track_quat('Z', 'Y').to_euler()
+    at = lambda u, v, near: tuple(Vector((-u, 0, .03)) + up * v + d * near)   # u to the right and v up, as the picture shows it
+    n = 48; rind = [1 + .035 * math.sin(3 * a + 1) + .025 * math.sin(8 * a) + .015 * math.sin(13 * a + 2) for a in (math.tau * i / n for i in range(n))]; cut = lambda k: [(.475 * k * q * math.cos(math.tau * i / n), .375 * k * q * math.sin(math.tau * i / n)) for i, q in enumerate(rind)]
+    prism(cut(1.06), .04, at(0, 0, .53), '#1c1512', rot=lie); prism(cut(1), .03, at(0, 0, .55), '#85634b', rot=lie)
+    line = lambda points, near: [at(a, b, near) for a, b in points]
+    # The veins run from the rind inwards, and fork.
+    for k in range(17):
+        a = math.tau * k / 17 + r.uniform(-.1, .1); p = (.43 * math.cos(a), .335 * math.sin(a)); far = r.uniform(.25, .65); w = r.uniform(-.07, .07); m = (p[0] * (1 - far * .5) - w * math.sin(a), p[1] * (1 - far * .5) + w * math.cos(a)); e = (p[0] * (1 - far), p[1] * (1 - far)); tube(line((p, m, e), .583), .0075, '#ecdfc8', tip=.5)
+        if k % 2: tube(line((m, (m[0] * .8 - .07 * math.sin(a), m[1] * .8 + .07 * math.cos(a))), .583), .006, '#ecdfc8', tip=.5)
+    for path, wide in ((((-.47, .09), (-.33, .15), (-.22, .07), (-.10, .13), (.02, .07), (.06, -.05), (.17, -.10)), .036), (((.34, .28), (.25, .20), (.27, .09), (.38, .04)), .030), (((-.25, -.34), (-.20, -.22), (-.29, -.13), (-.20, -.06)), .030), (((.17, -.10), (.27, -.13), (.33, -.24)), .030)):
+        tube(line(path, .590), wide * 1.30, '#5d4334'); tube(line(path, .622), wide, '#15100e')
+    for u, v, q in ((-.30, -.50, .030), (-.20, -.535, .038), (-.09, -.50, .026), (.02, -.54, .030), (.12, -.515, .020), (-.39, -.47, .020)): ball(q, at(u, v, .30), ('#85634b', '#3a2c26')[round(q * 1000) % 3 == 0], (1.3, 1, .8), rough=.3, seed=u * 30)
+    pull(f'{out}/teruel-truffle-spoiled.png', 120, 120, spp=32, shadow=0, seed=4, pitch=6)
+
 SKY = {'spring': ('#8fbbd9', '#eaf0ea', '#b9ccd6', '#9bb0b7', '#c9a584', '#e6d3b4'), 'summer': ('#86b4d8', '#f3ead6', '#bccbd1', '#a3afae', '#cf9f78', '#ecd3b2'), 'autumn': ('#8db4d2', '#f1e7d6', '#bcc8cc', '#a5a8a4', '#c79570', '#e4cbab'), 'winter': ('#7fb0da', '#eef3f3', '#a9c1d2', '#8ea6b5', '#c2a08a', '#e9e1d8')}
 def mesas(x, base, rough, high, wide, gap):
     """A line of mountains with flat tops: level, a steep side, a ledge, level again."""
@@ -157,4 +175,4 @@ def sky(out, season):
     save(f'{out}/teruel-hills-{season}.png', hills)
 
 if __name__ == '__main__':
-    for name in sys.argv[2:]: kind, _, rest = name.partition(':'); {'land': land, 'sky': sky, 'oak': block, 'tile': tile, 'fence': fence, 'trap': trap, 'flag': flag}[kind](sys.argv[1], rest)
+    for name in sys.argv[2:]: kind, _, rest = name.partition(':'); {'land': land, 'sky': sky, 'oak': block, 'tile': tile, 'fence': fence, 'trap': trap, 'flag': flag, 'truffle': spoiled}[kind](sys.argv[1], rest)
