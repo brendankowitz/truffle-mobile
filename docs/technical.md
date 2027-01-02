@@ -819,7 +819,12 @@ npm ci   # the gate is lettered with the game's own font
 python3 -m venv .venv && .venv/bin/pip install bpy numpy pillow fonttools brotli
 tools/models/bake-all.sh "$PWD/.venv/bin/python" "$PWD/bake"
 .venv/bin/python tools/models/pack.py bake design/art public
+.venv/bin/python tools/cards.py   # the cards of the places on the title, put together from the packed pictures
 ```
+
+**A full bake takes long.** Each of the nineteen animals that move is about fifty pictures, which is most of the work. To bake one thing only, call its script with its line from `bake-all.sh`. The small movements of the portraits are cut from packed ones, so they come last. The head of `bake-all.sh` says how.
+
+**What is held to the script:** `tests/lint/bake.test.ts` fails if a picture in `design/art` has no line in `bake-all.sh`, or a line has no picture there. It does not look at `design/cards`. So run `cards.py` whenever the land, the tiles or the trees of a place have changed.
 
 **After a new bake of the land**, mend the outlines that were drawn by hand after the picture. They stand in two places: `tests/e2e/life.spec.ts` has the shed, the tank, the caravan and the hedges, and the test that the companion walks past those things is only as good as they are. `src/render/rain.ts` has the shed, the tank, the caravan and the trees at the back of each place, and rain splashes in the air where they are wrong.
 
