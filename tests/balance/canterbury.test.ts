@@ -8,9 +8,13 @@ import { CANTERBURY } from './canterbury';
 import { play, type Run } from './players';
 
 const known = new Map<string, readonly Run[]>();
-function runs(name: string): readonly Run[] {
+/** The orchard of number `i`, as this player leaves it. */
+function one(name: string, i: number): Run {
   const habits = CANTERBURY[name]; if (habits === undefined) throw new Error(name);
-  const all = known.get(name) ?? Array.from({ length: 400 }, (_, i) => play(i * 977 + 5, habits, undefined, 'canterbury')); known.set(name, all); return all;
+  return play(i * 977 + 5, habits, undefined, 'canterbury');
+}
+function runs(name: string): readonly Run[] {
+  const all = known.get(name) ?? Array.from({ length: 400 }, (_, i) => one(name, i)); known.set(name, all); return all;
 }
 const share = (name: string, of: (run: Run) => boolean): number => runs(name).filter(of).length / 400, wins = (name: string): number => share(name, ({ state }) => state.won), helped = (name: string): number => share(name, ({ lifelineIn }) => lifelineIn !== null);
 
@@ -26,7 +30,8 @@ describe('North Canterbury', () => {
   });
   it('brings no more money by low offers and a tanker than by no offer at all, with the trees that do best without', () => {
     // The same orchards for both. The margin is two standard errors of the mean difference, about $1,300. It goes red once a low offer wins 35 times in a hundred and not 25.
-    const money = (name: string, i: number): number => { const { cash, loan, owed } = play(i * 977 + 5, CANTERBURY[name] ?? {} as never, undefined, 'canterbury').state; return cash - loan - owed; };
+    // The first four hundred of each are the ones that the test above has had played.
+    const money = (name: string, i: number): number => { const { cash, loan, owed } = (runs(name)[i] ?? one(name, i)).state; return cash - loan - owed; };
     const more = Array.from({ length: 1_400 }, (_, i) => money('mixedCheap', i) - money('mixedNever', i)), mean = more.reduce((sum, one) => sum + one, 0) / more.length, error = Math.sqrt(more.reduce((sum, one) => sum + (one - mean) ** 2, 0)) / more.length;
     expect(mean).toBeLessThan(2 * error);
   }, 60_000);
