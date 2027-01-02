@@ -738,9 +738,9 @@ Its blocks look old until something is done for them: tending, a top-up of lime 
 - **Whoever stops at a win in mid-winter** has the basket sold at the rope, and the day says `left`. It counts as no choice of the player's.
 - **An empty basket** makes a day like any other, without a choice that matters. **A winter that was sold beforehand** asks nobody, and pays the one price on each day.
 - **Well sold** is a basket of 1 kg or more that got the better price, or the same. The count is taken from the days and is not kept beside them.
-- **There is no restaurant, no kitchen, no pipe and no card with a bore or a chef.** The survey, the night visitors, the spare load, the drains, the neighbour's fence and Gaston's holiday do not come there, and nobody wishes for lime. Sterling Vance asks only after two market days.
+- **There is no restaurant, no kitchen, no pipe and no card with a bore or a chef.** The survey, the night visitors, the spare load, the drains, the neighbour's fence and Gaston's holiday do not come there, and nobody wishes for lime. "Lime at half price" is not dealt, as no ground there needs any. Sterling Vance asks only after two market days.
 
-*Old trees* are `tired`, from 0 to 85 of 100, and bear so much less. A winter's end adds one point where nobody tended in that year. What the player plants is not tired, and no tree is at any other place.
+*Old trees* are `tired`, from 0 to 85 of 100, and bear so much less. A winter's end adds one point where nobody tended in that year. What the player plants is not tired, and no tree is at any other place. At the end of a run tiredness counts among what was wrong with a block, under the same words as few roots. It is nearly always the most of it, so a block that was limed too much is now blamed on its age, and the lime is only in the list of what happened there.
 
 *The gale* is foretold in autumn and comes as autumn ends. It takes no roots. It hits the two columns on the windward side, and three blocks of the third by lot.
 
@@ -999,11 +999,13 @@ What the events are worth, over the same 12,000 orchards, and the Lifeline over 
 
 The $8,000 are 56% of what the tenth comes to for the careful grower, $14,400. For the learner it comes to $11,800, so the card says $13,000. At first loosening took two labour, and sorting lost a tenth again in every wet winter. Then loosening was right for everybody. Now it takes one labour, and a wet winter a twentieth.
 
-**Quercy**, five sets of 1,000 orchards each, with nothing beside the orchard and with its events. The place is not open, and nobody has played it with the screens in front of them. The players are in `tests/balance/quercy.ts`, and `quercy.test.ts` holds what the plan asks for. A share of wins can be off by about 1 point.
+**Quercy**, five sets of 1,000 orchards each, with nothing beside the orchard and with its events. The place is not open, and nobody has played it with the screens in front of them. The players are in `tests/balance/quercy.ts`, and `quercy.test.ts` holds what the plan asks for. A share of wins can be off by about 1 point. “First copy” is the throw-away copy of the rules that the plan was first measured with.
 
-| Player | Wins | In the plan | Baskets well sold | Cash less loan at the end |
+The careful player and the learner were measured again when the card for cheap lime was no longer dealt there. Every other figure here is from before that, when the careful player won 90.3%, and is to be compared with that.
+
+| Player | Wins | First copy | Baskets well sold | Cash less loan at the end |
 |---|---|---|---|---|
-| Careful: reads the street and the offer, props unless it is calm | 90.3% | 90.5% | 14.2 | $42,500 |
+| Careful: reads the street and the offer, props unless it is calm | 89.9% | 90.5% | 14.2 | $42,900 |
 | The same, with Mudge | 90.0% | 91.5% | 14.2 | $49,600 |
 | The same, reads only the street | 73.9% | 76.3% | 12.9 | $43,300 |
 | Nods to a low offer, waits after a high one | 25.4% | 27.8% | 10.0 | $31,600 |
@@ -1014,7 +1016,7 @@ The $8,000 are 56% of what the tenth comes to for the careful grower, $14,400. F
 | Careful, props every autumn | 90.5% | 90.6% | 14.2 | $41,600 |
 | Careful, never props | 87.9% | 87.7% | 14.1 | $38,900 |
 | Careful, does not tend | 88.4% | 87.1% | 14.0 | $34,500 |
-| Learner | 64.0% | 65.5% | 12.4 | $25,200 |
+| Learner | 64.0% | 65.5% | 12.4 | $25,300 |
 | Learner who heeds the offer too from year 3 on | 75.4% | 73.1% | 13.1 | $24,800 |
 | Learner who tends | 69.7% | 71.8% | 12.7 | $32,200 |
 | Learner who never props | 60.5% | 59.7% | 12.2 | $22,500 |
