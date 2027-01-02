@@ -301,8 +301,8 @@ def pit():
 # ---------------------------------------------------------------- the jay: hops and never walks, always on the watch. It pushes an acorn into the ground and hammers it home
 def jay():
     R = rests('jay', .95, -1.0); f = {}
-    for k, side in (('face', -.75), ('away', .60)):
-        a = f[k] = dict(R[k]); d = f[f'{k}-doing'] = R[f'{k}-doing'] | (dict(lift=-.34, fan=.10) if k == 'away' else dict(lift=.10, fan=.075)); glance(f, k, a, side, (.5, 1), -.08); f[f'{k}:t1'], f[f'{k}:t2'] = add(a, lift=.34, open=.05), add(a, lift=.10, fan=.05)
+    for k, side in (('face', -.24), ('away', .60)):
+        a = f[k] = dict(R[k]); d = f[f'{k}-doing'] = R[f'{k}-doing'] | (dict(lift=-.66, fan=.11) if k == 'away' else dict(lift=.10, fan=.075)); glance(f, k, a, side, (.5, 1), -.08); f[f'{k}:t1'], f[f'{k}:t2'] = add(a, lift=.34, open=.05), add(a, lift=.10, fan=.05)
         f[f'{k}:j1'] = add(a, tall=-.018, pitch=-.08, nz=-.020, lift=.10); f[f'{k}:j2'] = add(a, hop=.065, pitch=.04, lift=-.06, open=.10)
         f[f'{k}-doing:c1'] = add(d, pitch=.10, nz=.040, nx=-.012, nod=.08); f[f'{k}-doing:c2'] = add(d, pitch=-.03, nz=-.014, nod=-.05); f[f'{k}-doing:u1'] = add(d, pitch=.30, nz=.090, nx=-.050, nod=.42, look=.16); f[f'{k}-doing:u2'] = add(d, pitch=.36, nz=.110, nx=-.060, nod=.52, look=.44 if k == 'face' else .20)
         for i in range(1, 5): t = i / 5; f[f'{k}>{k}-doing:{i}'] = move(a, d, dict(all=ease(t), pitch=part(t, 0, .8), nz=part(t, .05, .9), nod=part(t, .15, 1))) | dict(hold=float(i > 1))
@@ -320,7 +320,7 @@ def hiding():
 # ---------------------------------------------------------------- the robin: curtsies, flicks its tail, and sings to one side and to the other
 def robin():
     R = rests('robin', .95, -1.0); f = {}
-    for k, side in (('face', -.65), ('away', .55)):
+    for k, side in (('face', -.40), ('away', .55)):
         a = f[k] = dict(R[k]); d = f[f'{k}-doing'] = R[f'{k}-doing'] | dict(look=.62 if k == 'face' else -.95, nod=.30, pitch=.54, tall=.014, tilt=0, hold=1); glance(f, k, a, side, (.5, 1), -.10)
         f[f'{k}:n1'] = add(a, tall=-.020, pitch=-.13, nz=-.010, nod=.06, lift=.16); f[f'{k}:n2'] = add(a, tall=.006, pitch=.03, lift=.34)   # a curtsy, and the tail goes up after it
         # The bill opens and shuts with the notes, the throat swells, the tail trembles; then it listens.
