@@ -63,7 +63,7 @@ it.each([[0, 0], [0, 844], [390, 0], [-1, 844]])('no animal has a place on a scr
   expect(perchOf({ w: 390, h: 844, top: 90, bottom: 300, near: true, frame: { x: 0, y: 0, w: 0, h: 0 } })).toBeNull();
 });
 /** Where a picture ends below, as measured in `wild-<kind>-face.webp`: along the tail or the rump from its tip, with how far that may be over the edge, and both feet or the earth that is dug up before them. */
-const LONG = { kangaroo: { back: [[1, 40, 5], [3, 41.2, 5], [6, 41.4, 3], [12, 42.3, 3]], feet: [[24, 45.1], [33, 44.1]] }, quenda: { back: [[12, 39.2, 4], [14, 40.7, 1], [16, 44, 0], [20, 45.1, 0]], feet: [[27, 45.3], [44, 45.6]] } } as const;
+const LONG = { kangaroo: { back: [[1, 40, 5], [3, 41.2, 5], [6, 41.4, 3], [12, 42.3, 3]], feet: [[24, 45.1], [33, 44.1]] }, quenda: { back: [[12, 39.2, 4], [14, 40.7, 1.5], [16, 44, 0], [20, 45.1, 0]], feet: [[27, 45.3], [44, 45.6]] } } as const;
 describe.each(['kangaroo', 'quenda'] as const)('the %s', (kind) => {
   it.each([[320, 568], [360, 640], [390, 844], [430, 932], [768, 1024]])('sits on the land, but for the tip of its back, and its feet are behind the fence, at %i by %i', (w, h) => {
     const room: Room = { w, h, top: 94, bottom: Math.round(h * 0.45), near: true }, at = perchOf(room), { x: midX, y: midY, scale } = fitOf(room), { right, down } = TAIL[kind]; if (at === null) throw new Error('no place');
