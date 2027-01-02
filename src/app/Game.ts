@@ -413,6 +413,8 @@ export class Game {
   }
   /** Whether something has to be said of the box that has just gone: nobody was asked, or it was the first flight. */
   boxGone = false;
+  /** Whether somebody is still to be told in this run to keep some money. From then on it is not said, also after the page was closed. */
+  saysKeep(): boolean { if (this.state?.beetles?.warned !== false) return false; this.do({ type: 'warned' }); return true; }
   seeGone(): void { this.boxGone = false; this.sound('card'); this.#changed(); }
   /** Whether a market day has just gone by, and what became of it has not been read. */
   dayOver = false;

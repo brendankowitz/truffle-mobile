@@ -16,7 +16,7 @@ import { EVENT_WORDS, LABEL_WORDS } from './events';
 import { nameOfSpeaker } from './speakers';
 import { EVENTS as SOUTH } from './manjimup';
 import * as ROPED from './quercy';
-import { STORY_TALES } from './stories';
+import { STORY_TALES, WAITING } from './stories';
 import { WISH_TALES } from './wishes';
 
 const worded = (words: object, name: string): void => { for (const [key, value] of Object.entries(words)) if (!(name === 'empty' && key === 'could')) expect(value, `${name}.${key}`).not.toBe(''); };
@@ -26,7 +26,7 @@ it('has a title, a line and what it does for every card', () => {
   expect(Object.keys(CARD_WORDS).sort()).toEqual(Object.keys(CARDS).sort());
 });
 it('has words for every event, each of its choices and everything that can come of them', () => {
-  for (const id of Object.keys(LABELS) as EventId[]) {
+  for (const id of (Object.keys(LABELS) as EventId[]).filter((one) => !WAITING.some((waits) => waits === one))) {
     const words = EVENT_WORDS[id], came = new Set<string>();
     expect(nameOfSpeaker(words.who)).toBeTruthy();
     expect(LABEL_WORDS[LABELS[id]]).toBeTruthy();

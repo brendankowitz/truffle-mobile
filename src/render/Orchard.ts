@@ -6,7 +6,7 @@ import type { Block, GameState } from '@game/state';
 import { isParched } from '@game/water';
 import type { Art } from './art';
 import { Heavens } from './Heavens';
-import { coverOf, growthOf, landOf, oldOf, sizeOf, tileOf, treeOf } from './framed';
+import { coverOf, growthOf, landOf, oldOf, sizeOf, tileOf, trapOf, treeOf } from './framed';
 import { BACK_TO_FRONT, FENCE, fitOf, HALF, lairOf, limeOn, perchOf, standFree, placeOf, rootsOf, spotIn, type Lair, type Perch, type Point, type Room, type Spot } from './layout';
 import { Beside } from './Beside';
 import { Life, type Moment } from './life';
@@ -51,7 +51,7 @@ const CORNERS = [[0, 1], [3, 2], [19, -1], [16, -2]].flatMap(([id = 0, side = 0]
 
 /** The ground that shows a ring by itself. */
 const OWN_RING: ReadonlySet<string> = new Set(['tile-ring', 'tile-weeds', 'tile-gale']);
-interface Plot { readonly at: Container; readonly tile: Sprite; readonly ring: Sprite; /** Its trees, and those before them while a show turns one into the other. */ readonly stand: Container; readonly tree: Sprite; readonly gone: Sprite; readonly roots: Sprite; readonly rival: Sprite; readonly words: Text; readonly done: Container; readonly kg: Text; readonly tick: Graphics; readonly bare: Graphics; readonly mark: Graphics; readonly dust: Graphics; readonly pips: Graphics; readonly flies: Container; shown: string }
+interface Plot { readonly at: Container; readonly tile: Sprite; readonly ring: Sprite; /** Its trees, and those before them while a show turns one into the other. */ readonly stand: Container; readonly trap: Sprite; readonly tree: Sprite; readonly gone: Sprite; readonly roots: Sprite; readonly rival: Sprite; readonly words: Text; readonly done: Container; readonly kg: Text; readonly tick: Graphics; readonly bare: Graphics; readonly mark: Graphics; readonly dust: Graphics; readonly pips: Graphics; readonly flies: Container; shown: string }
 /** Lime as it lies on the ground in the season it was put there. Strewn by the golden angle, each block's own way round. */
 const strewn = (dust: Graphics, id: number): void => {
   dust.poly([0, -HALF.h + 2, HALF.w - 3, 0, 0, HALF.h - 2, -HALF.w + 3, 0]).fill({ color: PAPER, alpha: 0.28 });
@@ -115,18 +115,18 @@ export class Orchard {
     this.#shade.poly(CORNERS).fill({ color: 0x3b2a22 }).stroke({ color: INK, width: 2 }); this.#shade.alpha = 0;
     const newSwarm = swarms(), floor = new Container(), trees = new Container(), marks = new Container(), signs = new Container(), clouds = new Container(), labels = new Container();
     for (const id of BACK_TO_FRONT) {
-      const at = placeOf(id), tile = new Sprite(), ring = art.sprite('brule'), roots = art.sprite('roots-0'), rival = art.sprite('roots-1'), tree = new Sprite(), gone = new Sprite(), stand = new Container(), bare = new Graphics(), mark = new Graphics(), dust = new Graphics(), pips = new Graphics(), flies = newSwarm(id), top = new Container(), base = new Container();
+      const at = placeOf(id), tile = new Sprite(), ring = art.sprite('brule'), roots = art.sprite('roots-0'), rival = art.sprite('roots-1'), tree = new Sprite(), trap = new Sprite(), gone = new Sprite(), stand = new Container(), spot = new Container(), bare = new Graphics(), mark = new Graphics(), dust = new Graphics(), pips = new Graphics(), flies = newSwarm(id), top = new Container(), base = new Container();
       const style = { fontFamily: 'Vollkorn', fontWeight: '900', fontSize: 34, fill: PAPER, stroke: { color: INK, width: 8, join: 'round' }, align: 'center' } as const, words = new Text({ text: '', style }), kg = new Text({ text: '', style }), done = new Container(), tick = new Graphics();
       words.anchor.set(0.5); words.scale.set(0.5); words.position.copyFrom(at); kg.anchor.set(0, 0.5); kg.scale.set(0.5);
       // A drawn tick, as not every face has one.
       for (const [color, width] of [[INK, 7], [PAPER, 3.5]] as const) tick.moveTo(-6, 0).lineTo(-2, 5).lineTo(7, -6).stroke({ color, width, cap: 'round', join: 'round' });
       done.visible = false; done.position.copyFrom(at); done.addChild(tick, kg); pips.position.copyFrom(at); labels.addChild(words, pips, done); strewn(dust, id); dust.label = `dust-${id}`; pips.label = `pips-${id}`;
       base.addChild(tile, dust, ring, roots, rival); base.position.copyFrom(at); floor.addChild(base);
-      gone.visible = false; stand.addChild(gone, tree); stand.position.copyFrom(at); trees.addChild(stand);
+      gone.visible = false; stand.addChild(gone, tree); trap.visible = false; trap.label = `trap-${id}`; stand.label = `trees-${id}`; spot.addChild(stand, trap); spot.position.copyFrom(at); trees.addChild(spot);
       top.addChild(bare); top.position.copyFrom(at); marks.addChild(top); bare.label = `bare-${id}`; mark.position.copyFrom(at); mark.label = `mark-${id}`; signs.addChild(mark);
       // Over the middle of the block, and a little up, where what lies behind is lighter.
       flies.position.set(at.x, at.y - CLOUD.up); clouds.addChild(flies);
-      this.#plots[id] = { at: top, tile, ring, stand, tree, gone, roots, rival, words, done, kg, tick, bare, mark, dust, pips, flies, shown: '' };
+      this.#plots[id] = { at: top, tile, ring, stand, trap, tree, gone, roots, rival, words, done, kg, tick, bare, mark, dust, pips, flies, shown: '' };
     }
     this.#gate.scale.set(0.62 / 3); this.#gate.position.set(-24, 166);
     this.#passing = new Passing(art, trees);
@@ -215,11 +215,11 @@ export class Orchard {
   #plot(state: GameState, block: Block, look: Look, { show }: Moment): void {
     const plot = this.#plots[block.id];
     if (plot === undefined) return;
-    const { below } = look, { known } = block, change = show?.trees[block.id], old = change === undefined ? oldOf(state, block) : null, tile = old !== null ? old.tile : change === undefined ? coverOf(state, block) ?? tileOf(block, state.season) : 'tile-planted', size = show?.size ?? sizeOf(block, state.season), tree = old !== null ? old.tree : change === undefined ? treeOf(block, state.season) : change.now, growth = change === undefined ? growthOf(block, state.season) : 1, open = look.open === null || look.open.includes(block.id), marked = look.marked.includes(block.id), chosen = look.chosen === block.id, focused = look.focused === block.id, done = below ? undefined : look.searched.get(block.id), searched = done !== undefined;
+    const { below } = look, { known } = block, change = show?.trees[block.id], old = change === undefined ? oldOf(state, block) : null, tile = old !== null ? old.tile : change === undefined ? coverOf(state, block) ?? tileOf(block, state.season) : 'tile-planted', size = show?.size ?? sizeOf(block, state.season), tree = old !== null ? old.tree : change === undefined ? treeOf(block, state.season) : change.now, growth = change === undefined ? growthOf(block, state.season) : 1, trap = below || change !== undefined ? null : trapOf(state, block), open = look.open === null || look.open.includes(block.id), marked = look.marked.includes(block.id), chosen = look.chosen === block.id, focused = look.focused === block.id, done = below ? undefined : look.searched.get(block.id), searched = done !== undefined;
     const parched = change === undefined && (isParched(state, block) || (block.barren > 0 && size === 0 && old === null));
     const mid = known.roots === null ? 0 : (known.roots.lo + known.roots.hi) / 2, bad = known.rival !== null && known.rival.hi > 0, acid = expectedPh(block, state.season), ph = acid === null ? '' : `${(known.ph?.added ?? 0) > 0 ? '~' : ''}${acid.toFixed(1)}`;
     const lime = look.lime === null ? { of: 0, left: 0 } : limeOn(block, look.lime, state.season);
-    const ringed = isRinged(block), shown = [below, tile, tree, growth, ringed, block.flies, open, marked, chosen, searched, done, focused, look.clues, look.open === null, lime.of, lime.left, block.limed, mid, bad, ph, change?.was, parched].join();
+    const ringed = isRinged(block), shown = [below, tile, tree, trap, growth, ringed, block.flies, open, marked, chosen, searched, done, focused, look.clues, look.open === null, lime.of, lime.left, block.limed, mid, bad, ph, change?.was, parched].join();
     if (shown !== plot.shown) {
       plot.shown = shown;
       plot.tile.visible = !below && tile !== null; if (tile !== null) this.#art.dress(plot.tile, tile);
@@ -230,6 +230,7 @@ export class Orchard {
       // About the point that it stands on, so that its foot and its shadow stay where they are.
       plot.stand.scale.set(growth);
       plot.tree.visible = tree !== null; if (tree !== null) this.#art.dress(plot.tree, tree);
+      plot.trap.visible = trap !== null; if (trap !== null) this.#art.dress(plot.trap, trap);
       plot.tree.tint = parched ? PARCHED : 0xffffff;
       plot.gone.visible = change !== undefined && change.was !== null; if (change !== undefined && change.was !== null) this.#art.dress(plot.gone, change.was);
       plot.stand.alpha = below ? 0.09 : look.clues === 'plain' ? 0.22 : look.open !== null && !marked ? 0.72 : 1;

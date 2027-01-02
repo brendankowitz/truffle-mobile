@@ -1,7 +1,7 @@
 """The eighth orchard, on the high plain near Teruel in Spain: dark evergreen oaks in straight rows on bare earth, and the traps that are set for what eats the truffle.
 
 The slab, the blocks and the shed have the places of Gisborne's land and shed. docs/plans/looks.md tells what the look goes back to.
-Usage: teruel.py <out dir> <land:<season> | sky:<season> | oak:<season> | tile:raked | tile:frost | fence | trap:0 ... trap:3 | flag:1 | flag:2 | flag:3 | truffle:spoiled | forecast:cold|mild|warm | gilded | nest> ...
+Usage: teruel.py <out dir> <land:<season> | sky:<season> | oak:<season> | tile:raked | tile:frost | tile:weedy | brule | fence | trap:0 ... trap:3 | flag:1 | flag:2 | flag:3 | truffle:spoiled | forecast:cold|mild|warm | gilded | nest> ...
 """
 import math, random, sys
 from press import *
@@ -37,13 +37,23 @@ def block(out, season):
 def stone(x, y, r, wide, z=0): ball(wide, (x, y, z), r.choice(STONE), (1.3, 1.0, .6), rough=.25, size=.7, seed=x * 9 + y * 5, rot=(0, 0, r.uniform(0, 3)))
 
 def tile(out, how):
-    """Bare and raked, as the growers keep it, with white stones that come up every year. frost: rime lies in the furrows."""
+    """Bare and raked, as the growers keep it, with white stones that come up every year. frost: rime lies in the furrows. weedy: nobody has raked it this year, and thin dry stalks stand on it, so few that the earth shows everywhere."""
     reset(); r = random.Random(3); w, h, s = 92, 60, .455; stage(w, h, 46, 30, ground=False)
-    prism([(-s, -s), (s, -s), (s, s), (-s, s)], .02, (0, 0, 0), '#cf9a72' if how == 'raked' else '#cdae9c')
-    for k in range(9):
+    prism([(-s, -s), (s, -s), (s, s), (-s, s)], .02, (0, 0, 0), '#cdae9c' if how == 'frost' else '#cf9a72')
+    for k in range(9 if how != 'weedy' else 0):
         x = -.40 + .10 * k; tube([(x + r.uniform(-.006, .006), -.43 + .86 * i / 10, .018) for i in range(11)], .011, ('#e4bd97', '#b9805a')[k % 2 == 0] if how == 'raked' else ('#f6f4f0', '#eae4de')[k % 2])
     for _ in range(26): stone(r.uniform(-.42, .42), r.uniform(-.42, .42), r, r.uniform(.010, .022), .025)
+    for _ in range(30 if how == 'weedy' else 0):
+        x, y = r.uniform(-.38, .38), r.uniform(-.38, .38)
+        for _ in range(r.choice((2, 3))): a, b = r.uniform(-.07, .07), r.uniform(-.07, .07); tube([(x, y, .02), (x + a * .4, y + b * .4, .08), (x + a, y + b, r.uniform(.15, .24))], .0095, r.choice(['#7f8a4a', '#9a9354', '#c2ad6c']), tip=.4)
     pull(f'{out}/teruel-tile-{how}.png', w, h, shadow=0, seed=11)
+
+def brule(out, _):
+    """The ground that truffle has taken for itself. On bare earth a pale patch with a line round it reads as a loaf, so here it is darker than the rest, without a line, and it fades out."""
+    from PIL import ImageFilter
+    reset(); r = random.Random(2); w, h = 92, 60; stage(w, h, 46, 30, ground=False); path = f'{out}/teruel-brule.png'
+    for x, y in ((-.25, .25), (-.25, -.25), (.25, .25)): prism([((.215 + r.uniform(-.015, .015)) * math.cos(math.tau * i / 22) + x, (.215 + r.uniform(-.015, .015)) * math.sin(math.tau * i / 22) + y) for i in range(22)], .024, (0, 0, 0), '#a8744f')
+    pull(path, w, h, shadow=0, seed=12); im = Image.open(path).convert('RGBA'); a = im.getchannel('A').filter(ImageFilter.MinFilter(13)).filter(ImageFilter.GaussianBlur(5)); im.putalpha(a.point(lambda v: round(v * .72))); im.save(path)
 
 def shed(x, y):
     """Long and low, of ochre stone, under a roof of tiles that is nearly flat."""
@@ -224,4 +234,4 @@ def sky(out, season):
     save(f'{out}/teruel-hills-{season}.png', hills)
 
 if __name__ == '__main__':
-    for name in sys.argv[2:]: kind, _, rest = name.partition(':'); {'land': land, 'sky': sky, 'oak': block, 'tile': tile, 'fence': fence, 'trap': trap, 'flag': flag, 'truffle': spoiled, 'forecast': forecast, 'gilded': gilded, 'nest': nest}[kind](sys.argv[1], rest)
+    for name in sys.argv[2:]: kind, _, rest = name.partition(':'); {'land': land, 'sky': sky, 'oak': block, 'tile': tile, 'brule': brule, 'fence': fence, 'trap': trap, 'flag': flag, 'truffle': spoiled, 'forecast': forecast, 'gilded': gilded, 'nest': nest}[kind](sys.argv[1], rest)
