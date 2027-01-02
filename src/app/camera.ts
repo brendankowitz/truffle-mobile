@@ -32,8 +32,8 @@ export class Camera<Who extends Sitter = Sitter> {
     return true;
   }
   wait(): void { if (this.late) return; this.#from = this.at; this.at += 1; this.#since = 0; }
-  /** Stops the moments, or lets them run from the one that is here. */
-  hold(still: boolean): void { this.still = still; this.#since = GRACE; this.#from = this.at; this.#close = STAYS; }
+  /** Stops the moments, or lets them run from the one that is here. A step nearer that has been taken is over then. */
+  hold(still: boolean): void { this.still = still; this.#since = GRACE; this.#from = this.at; if (this.nearer !== null) this.#close = STAYS; }
   /** The moment that a tap was meant for. One that somebody asked for is not mistaken for the one before. */
   get meant(): number { return !this.still && this.#since < GRACE && this.at > 0 ? this.at - 1 : this.at; }
   /** Whether it is still there after a step nearer. A late thumb is no excuse to scare it: where the moment before would, the one that is seen counts. */
