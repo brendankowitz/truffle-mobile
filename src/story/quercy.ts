@@ -206,25 +206,25 @@ export const HERE = {
   storm: { alone: 'A stormy night. Branches down, and a gate off.', besides: 'The wind took a gate as well.' },
   /** What Dr Pip says to whoever taps, while trees are not weeded. */ tend: 'Weed and prune once a year. In a year in which they are looked after, the old oaks get no more tired.',
   /** On the page of the first truffle, in place of its last line. */ first: 'The oaks have done this for longer than you have known the word. This is the first one of yours.',
-  /** With the shelter trees beside the orchard, which halve the bill of a storm. */ shelter: 'Against a gale they are no help.',
+  /** Below what the shelter trees do elsewhere. They halve the bill of an ordinary stormy season, and not that of the gale. */ shelter: 'Here that is the bill of a stormy night. They do nothing against the gale, and its bill stays whole.',
 } as const;
 
 /** For the Almanac. “In this game” says what is ours. */
 export const PAGES: Readonly<Record<'rope' | 'grove' | 'prune' | 'gale', Page>> = {
   rope: {
-    title: 'Before the rope', text: ['At the truffle market of Lalbenque the baskets stand behind a rope, without a price. Before it drops, the first buyers choose their baskets, talk about the price with the sellers in low voices, and agree.', 'A basket is sold whole. Officially nobody knows the price.'],
+    title: 'Before the rope', text: ['At the truffle market of Lalbenque the baskets stand behind a rope, without a price. Before it drops, the first buyers choose their baskets, talk about the price with the sellers, and agree.', 'A basket is sold whole. Officially nobody knows the price.'],
     source: { name: 'French inventory of living heritage', url: 'https://www.culture.gouv.fr/fr/Media/Medias-creation-rapide/La-culture-de-la-truffe-noire-du-Quercy-a-Lalbenque.pdf' }, game: `${VILLAGE}, its buyer and all the prices are ours. So is what a street full of baskets does to the price of that day, and that a high offer hints at a better rope. We found no source for either.`,
   },
   grove: {
     title: 'Three hundred tonnes', text: ['Around 1900 the Lot, the part of France that Lalbenque lies in, gave about 300 tonnes of truffle a year. Now it gives about 3.', 'A tree there bears after 5 to 10 years, and goes on for 10 to 20.'],
-    source: { name: 'French inventory of living heritage', url: 'https://www.culture.gouv.fr/fr/Media/Medias-creation-rapide/La-culture-de-la-truffe-noire-du-Quercy-a-Lalbenque.pdf' }, game: 'How fast our oaks tire is ours. No pipes are sold here, and that is our choice too: the old growers advised against watering, but today some groves are watered, and bear more for it.',
+    source: { name: 'French inventory of living heritage', url: 'https://www.culture.gouv.fr/fr/Media/Medias-creation-rapide/La-culture-de-la-truffe-noire-du-Quercy-a-Lalbenque.pdf' }, game: 'How fast our oaks tire is ours. No pipes are sold here, and that is our choice too: the old growers advised against watering, but today some groves are watered, and often bear more for it.',
   },
   prune: {
     title: 'Cut back', text: ['A forestry leaflet from the south of France advises keeping a truffle grove open, with the trees over 40 to 60% of the ground. Without care the crop probably falls.', 'A tree that is cut to the ground in March or November shoots again, and its roots become young.'],
     source: { name: 'CRPF Languedoc-Roussillon, on truffle groves', url: 'https://ofme.org/documents/Sylvi/FicheTK_CRPF-LR_Sylviculture-truffiere.pdf' }, game: 'Here weeding and pruning only keeps an oak from getting more tired. You cannot cut one to the ground, and the leaflet does not say how long it takes to bear again.',
   },
   gale: {
-    title: 'January 2009', text: ['On 24 January 2009 a great storm, called Klaus, crossed the south-west of France. Much of the damage was in the woods.'],
+    title: 'January 2009', text: ['On 24 January 2009 a great storm, called Klaus, crossed the south-west of France. It did great damage in the woods.'],
     source: { name: 'Wikipedia, on Cyclone Klaus', url: 'https://en.wikipedia.org/wiki/Cyclone_Klaus' }, game: 'We found nothing on what a gale does to a truffle grove. The odds, the damage, the bill, the props and the time to mend are all ours, and a gale is far likelier here than on a real farm. For real advice, ask the weather service.',
   },
 };
