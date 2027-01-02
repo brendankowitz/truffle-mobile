@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import { Assets, Texture } from 'pixi.js';
 import { afterEach, expect, it, vi } from 'vitest';
 import { PLACE_IDS, PLACES, SEASONS, type PlaceId } from '@game/content';
@@ -42,27 +42,15 @@ it.each(PLACE_IDS)('has every picture of %s in the build, as somebody can come t
 it('has every picture of the island in the build, with those of its bird', () => {
   expect(cardOf(AWAY)).not.toBe(''); const all = drawn('art').filter((name) => /^(?:cabbage-|wild-puffin-|wild-back-cabbage$)/.test(name)); expect(all.length).toBeGreaterThan(25); expect(all.filter((name) => urlOf(name) === '')).toEqual([]);
 });
-
-/** What `vite.config.ts` says of places that nobody can come to yet. Not all of it need be drawn. */
-const unopened = (/UNOPENED: readonly string\[\] = \[([^\]]*)\]/.exec(readFileSync('vite.config.ts', 'utf8'))?.[1] ?? '').split(',').map((name) => name.trim().slice(1, -1));
-it('has every picture that is drawn in the build, with its frame, but for what waits for a place that is not open', () => {
-  const waits = (name: string): boolean => unopened.some((begins) => name === begins || name.startsWith(`${begins}-`)), all = drawn('art'); expect(all.length).toBeGreaterThan(300);
-  expect(all.filter((name) => (urlOf(name) === '') !== waits(name))).toEqual([]); expect(all.filter((name) => (name in FRAMES) === waits(name))).toEqual([]);
-  // Both lists have to say the same before the first of them is drawn, and by more than its name if there will be more than one.
-  const left = [...readFileSync('src/render/urls.ts', 'utf8').matchAll(/'!\.\.\/\.\.\/design\/art\/([^']*?)(?:-\*)?\.webp'/g)].map(([, name]) => name); expect(left).toEqual(unopened); expect(unopened.length).toBeGreaterThan(5);
+it('has every picture that is drawn in the build, with its frame', () => {
+  const all = drawn('art'); expect(all.length).toBeGreaterThan(300);
+  expect(all.filter((name) => urlOf(name) === '')).toEqual([]); expect(all.filter((name) => !(name in FRAMES))).toEqual([]);
   expect(drawn('cards').filter((place) => cardOf(place as PlaceId) !== '').sort()).toEqual([...PLACE_IDS, AWAY].sort());
 });
-it('has all three files of an animal that moves, or none of them where that waits for a place', () => {
+it('has all three files of an animal that moves', () => {
   const all = readdirSync('design/art').filter((file) => file.startsWith('moving-')).sort(), kinds = [...new Set(all.map((file) => file.split('-')[1] ?? ''))]; expect(kinds.length).toBeGreaterThan(1);
   expect(all).toEqual(kinds.flatMap((kind) => [`moving-${kind}-ground.webp`, `moving-${kind}-strip.json`, `moving-${kind}-strip.webp`]));
-  for (const kind of kinds) expect([urlOf(`moving-${kind}-strip`), urlOf(`moving-${kind}-ground`), numbersOf(`moving-${kind}-strip`)].map((url) => url !== ''), kind).toEqual(Array(3).fill(!unopened.includes(`moving-${kind}`)));
-  // The numbers have a list of their own, which leaves out the same.
-  expect([...readFileSync('src/render/urls.ts', 'utf8').matchAll(/'!\.\.\/\.\.\/design\/art\/([^']*?)-\*\.json'/g)].map(([, name]) => name)).toEqual(unopened.filter((name) => name.startsWith('moving-')));
-});
-it('names no place in the game that nobody can come to', () => {
-  const files = (readdirSync('src', { recursive: true }) as string[]).filter((name) => /\.(ts|tsx|css)$/.test(name) && !/\.test\.|fixtures/.test(name) && name !== 'render/urls.ts' && name !== 'story/quercy.ts');
-  // The rules of it are there, and the tables that go by place have a row for it. No panel names it, and the Almanac has a farm in that country.
-  expect(files.length).toBeGreaterThan(60); expect(files.filter((name) => /quercy/i.test(readFileSync(`src/${name}`, 'utf8'))).sort()).toEqual(['app/trial/grown.ts', 'game/content.ts', 'game/stories.ts', 'progress/profile.ts', 'render/rain.ts', 'story/almanac.ts', 'story/apart.ts', 'story/places.ts']);
+  for (const kind of kinds) expect([urlOf(`moving-${kind}-strip`), urlOf(`moving-${kind}-ground`), numbersOf(`moving-${kind}-strip`)].map((url) => url !== ''), kind).toEqual([true, true, true]);
 });
 it('shows how full the box is, and shut once it has flown and nothing new is in it', () => {
   const gone = { flew: true, why: 'sent', kg: 5, arrives: 5 } as const;

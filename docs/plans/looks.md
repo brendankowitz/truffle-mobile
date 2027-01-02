@@ -462,7 +462,7 @@ Every picture is a pose of the model, made with `tools/models/moving.py`; `tools
 - **A weka** [flicks its tail nearly all the time](https://en.wikipedia.org/wiki/Weka) and [moves the leaves with its bill, not with its feet](https://nzbirdsonline.org.nz/species/weka). Ours throws a leaf aside and pecks where it lay, or stretches its neck at you.
 - **A swamp harrier** [rocks gently on wings held in a shallow V, with a lazy beat now and then](https://nzbirdsonline.org.nz/species/swamp-harrier). Ours drops off its post, hangs low over the grass, and comes back to it with its legs down.
 - **A puffin** [gathers grass for its burrow, jerks its head, and walks upright](https://en.wikipedia.org/wiki/Atlantic_puffin). Ours bends for the grass, shows it round, treads from foot to foot, and turns with quick small steps.
-- **A red-capped parrot** [holds a nut with one foot and turns it under its bill](https://www.birdsinbackyards.net/species/Purpureicephalus-spurius), and sits [upright](https://en.wikipedia.org/wiki/Red-capped_parrot).
+- **A red-capped parrot** [holds a seed capsule with one foot and turns it](https://www.birdsinbackyards.net/species/Purpureicephalus-spurius), and sits [upright](https://en.wikipedia.org/wiki/Red-capped_parrot).
 - **A splendid fairy-wren** goes in [jaunty hops and bounces, its tail is rarely still, and he shows her pink petals](https://en.wikipedia.org/wiki/Splendid_fairywren).
 - **A quenda** [digs with its fore-claws and then probes with its nose, its eyes shut](https://library.dbca.wa.gov.au/FullTextFiles/071539.pdf). Ours does that, lifts its nose into the wind, and sits up when it hears something.
 - **A jay** [hops about the ground and hides acorns](https://www.woodlandtrust.org.uk/trees-woods-and-wildlife/animals/birds/jay). Ours pushes one in, and looks who saw it.
@@ -473,7 +473,7 @@ Every picture is a pose of the model, made with `tools/models/moving.py`; `tools
 
 The rest is our own choice, as no page that could be read gave it: that the kangaroo leads with its back and the fantail throws its tail up, how the tūī shakes and the puffin whirrs its wings, that the wren turns from side to side with his petal, how the jay hammers, the squirrel's tail, the lizard's tongue, all that the roe deer does (it lifts and stamps a forefoot, and lowers and lifts its head), and how long each movement takes.
 
-**What it costs.** One file of cells and one with what stands still, the twig or the grass, for each animal. An animal takes from 120 to 210 kB, and about 13 pictures a second are shown. The square of a still is 320 pixels in them: 400 cost a third more and looked the same on a phone. The numbers to play them stand at the top of `moving.py`.
+**What it costs.** One file of cells and one with what stands still, the twig or the grass, for each animal. Most animals take from 120 to 220 kB, and the harrier about 250, and about 13 pictures a second are shown. The square of a still is 320 pixels in them: 400 cost a third more and looked the same on a phone. The numbers to play them stand at the top of `moving.py`.
 
 ## What each place needs
 

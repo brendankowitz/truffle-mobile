@@ -9,8 +9,8 @@ it.each([
 
 it.each(['?test', '?test=', '?test=all', '?test=ALL', '?test=%20'])('opens everything for %s, and has nothing to say', (search) => { expect(askedOf(search)).toEqual({ stop: null, season: null, cash: null, wrong: [] }); });
 
-it('says which words there are for one that it does not know, and names no orchard that is not built', () => {
-  for (const typed of ['quercy', 'nowhere', '<b>', '1']) {
+it('says which words there are for one that it does not know, and each word that it tells leads somewhere', () => {
+  for (const typed of ['tasmania', 'nowhere', '<b>', '1']) {
     const { stop, season, cash, wrong } = askedOf(`?test=${encodeURIComponent(typed)}&year=5&money=9`), said = wrong.join(' ');
     expect([stop, season, cash]).toEqual([null, null, null]); expect(said).toContain(`“${typed}”`);
     const words = (/The words are: (.*)\.$/.exec(said)?.[1] ?? '').split(', ');

@@ -35,5 +35,10 @@ const WHEN: Readonly<Record<PageId, (state: GameState) => boolean>> = {
   rot: ({ seen, event }) => seen.includes('soft') && (event?.id !== 'soft' || event.step === 'guessed'),
   // A gale strikes too, elsewhere.
   fire: ({ danger, place }) => danger !== null && danger.struck !== null && (PLACES[place] as Place).danger?.kind === 'fire',
+  // Only a winter that has had its market day has seen the rope drop.
+  rope: ({ rope }) => rope !== null && rope.days.length > 0,
+  grove: ({ place }) => place === 'quercy',
+  prune: ({ place, blocks }) => place === 'quercy' && blocks.some(({ tended }) => tended),
+  gale: ({ danger, place }) => danger !== null && danger.struck !== null && PLACES[place].danger?.kind === 'gale',
 };
 export const newPages = (state: GameState, had: readonly string[]): PageId[] => PAGE_IDS.filter((id) => !had.includes(id) && WHEN[id](state));

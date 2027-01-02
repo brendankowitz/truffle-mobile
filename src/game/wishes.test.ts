@@ -50,7 +50,9 @@ describe('the two that are open', () => {
         expect(state.season).toBe(4); // The students' card may bring root tests, and that card was picked.
         expect(state.wishes.done.filter((id) => id !== 'roots')).toEqual([]);
       }
-      expect(first.size).toBeGreaterThanOrEqual(4); expect(Math.max(...pairs.values())).toBeLessThan(180);
+      // Behind the rope one of the two is always the town’s, and the other is one of three: each of those pairs comes about as often as the others.
+      if (place === 'quercy') { expect([first.size, pairs.size]).toEqual([4, 3]); expect(Math.max(...pairs.values())).toBeLessThan(240); }
+      else { expect(first.size).toBeGreaterThanOrEqual(4); expect(Math.max(...pairs.values())).toBeLessThan(180); }
     }
   });
   it('do not hang on anything that is hidden', () => {
