@@ -84,7 +84,10 @@ test('Gaston lies by the wall, says who he is at a tap, and is in nobody’s way
   await page.setViewportSize({ width: 390, height: 844 }); const run = autumn(1); run.wild.visit = null; await open(page, run); const him = page.getByTestId('gaston'), is = page.getByTestId('gaston-is'); await expect(him).toBeVisible();
   const box = await him.boundingBox(); expect(box?.width).toBeGreaterThanOrEqual(44); expect(box?.height).toBeGreaterThanOrEqual(44); await tap(page, 'gaston'); await expect(is).toHaveText(GASTON.is);
   await tab(page, 'Farm'); await expect(is).toBeHidden(); await him.focus(); await page.keyboard.press('Enter'); await expect(is).toHaveText(GASTON.is);
-  await page.setViewportSize({ width: 320, height: 568 }); await expect(him).toHaveCount(0);
+  // The land and the jobs over it change with the window and with the tab, and he goes by both at once.
+  const jobs = page.locator('.dock > :first-child'); await page.setViewportSize({ width: 320, height: 568 });
+  await expect(async () => { const lies = await him.boundingBox(); expect((lies?.y ?? NaN) + (lies?.height ?? NaN)).toBeLessThanOrEqual((await jobs.boundingBox())?.y ?? 0); }).toPass({ timeout: 10_000 });
+  await tab(page, 'Ground'); await expect(him).toHaveCount(0); await tab(page, 'Farm'); await expect(him).toBeVisible();
 });
 for (const [width, height, large] of [[320, 568, false], [320, 568, true], [360, 640, true], [375, 667, false], [375, 667, true], [390, 844, false], [390, 844, true], [667, 375, false]] as const) for (const ends of [false, true]) test(`what Gaston thinks of a basket never pushes the price away at ${width} by ${height}${large ? ', large' : ''}${ends ? ', on the last day' : ''}`, async ({ page }) => {
   await page.setViewportSize({ width, height }); await open(page, ends ? after(winter({ mornings: 1, days: 2 }), { type: 'end' }) : winter({ days: 2 }), large); await expect(page.getByTestId('nod')).toBeVisible();
