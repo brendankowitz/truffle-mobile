@@ -14,6 +14,8 @@ const SECONDS = {
   'settings.spec.ts': 23, 'slips.spec.ts': 8, 'sound.spec.ts': 13, 'south.spec.ts': 10, 'trial.spec.ts': 7,
 };
 const OTHER = 12;
+// A test that takes far longer than the others of its file, by a part of its name.
+const LONG = { 'one run from the gate to the end': 170 };
 
 const [project, part, parts, list] = process.argv.slice(2), n = Number(parts), k = Number(part);
 if (!project || !list || !Number.isInteger(n) || !Number.isInteger(k) || k < 1 || k > n) throw new Error('Use: shard.mjs <project> <part> <parts> <list>');
@@ -22,7 +24,7 @@ const listed = execFileSync('npx', ['playwright', 'test', '--list', `--project=$
 const tests = [], total = Number(/^Total: (\d+) tests? in /m.exec(listed)?.[1]);
 for (const line of listed.split('\n')) {
   const found = /^\s+(\[[^\]]+\]) › ([^:]+):\d+:\d+ › (.*)$/.exec(line);
-  if (found) tests.push({ name: `${found[1]} › ${found[2]} › ${found[3]}`, seconds: SECONDS[found[2]] ?? OTHER });
+  if (found) tests.push({ name: `${found[1]} › ${found[2]} › ${found[3]}`, seconds: Object.entries(LONG).find(([some]) => found[3].includes(some))?.[1] ?? SECONDS[found[2]] ?? OTHER });
 }
 if (tests.length === 0 || tests.length !== total) throw new Error(`Read ${tests.length} tests where Playwright lists ${total}`);
 
@@ -34,4 +36,4 @@ for (const { name, seconds } of tests.sort((a, b) => b.seconds - a.seconds || (a
   least.names.push(name);
 }
 writeFileSync(list, `${dealt[k - 1].names.join('\n')}\n`);
-console.log(`Part ${k} of ${n}: ${dealt[k - 1].names.length} of ${total} tests, about ${Math.round(dealt[k - 1].seconds / 60)} minutes of them`);
+console.log(`Part ${k} of ${n}: ${dealt[k - 1].names.length} of ${total} tests, about ${Math.round(dealt[k - 1].seconds / 60)} minutes of tests for its workers to share`);

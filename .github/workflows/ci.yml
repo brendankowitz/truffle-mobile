@@ -29,12 +29,16 @@ jobs:
       fail-fast: false
       matrix:
         project: [phone, phone-webkit]
-        part: [1, 2, 3, 4, 5, 6, 7, 8]
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
         # WebKit is done in about half the time, and needs fewer.
         exclude:
           - { project: phone-webkit, part: 6 }
           - { project: phone-webkit, part: 7 }
           - { project: phone-webkit, part: 8 }
+          - { project: phone-webkit, part: 9 }
+          - { project: phone-webkit, part: 10 }
+          - { project: phone-webkit, part: 11 }
+          - { project: phone-webkit, part: 12 }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -61,7 +65,7 @@ jobs:
       # Chromium's tests are dealt by how long they take, as Playwright's own cut left one machine with three times the work of another.
       - name: Choose the tests of this machine
         if: matrix.project == 'phone'
-        run: node .github/shard.mjs phone ${{ matrix.part }} 8 shard.txt
+        run: node .github/shard.mjs phone ${{ matrix.part }} 12 shard.txt
       # They build and serve the production bundle themselves.
       - run: npm run test:e2e -- --project=${{ matrix.project }} ${{ matrix.project == 'phone' && '--test-list=shard.txt' || format('--shard={0}/5', matrix.part) }}
       # What a failed test has written down, such as the pictures that were not alike, also when it passed at the second try. There is nothing otherwise.
