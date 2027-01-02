@@ -270,6 +270,8 @@ The wide one: a cold, high plain with more truffle trees than anywhere else, in 
 
 **Its card.** Bare pink-ochre land with dark round trees, and stripes of cream and orange in the cut.
 
+**First draft.** In `tools/models/teruel.py`, packed nowhere. The round oaks are the orchard's own, so at the edge stand only two old junipers, silver on one side and blown to the other. Each block has three oaks in rows that run straight through, and the fourth place, in front, is free for the trap. What a trap has counted hangs on its stick as one, two or three knots.
+
 **Invented.** The basin and the shed. The red clay under the orchard: the photographs of it are from the country round the town of Teruel, not from Sarrión, where most orchards are.
 
 ## 9. Willamette Valley, Oregon

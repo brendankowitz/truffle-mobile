@@ -1,0 +1,158 @@
+"""Drafts for the eighth orchard, on the high plain near Teruel in Spain: dark evergreen oaks in straight rows on bare earth, and the traps that are set for what eats the truffle.
+
+Nothing here is packed yet. The slab, the blocks and the shed have the places of Gisborne's land and shed. docs/plans/looks.md tells what the look goes back to.
+Usage: teruel.py <out dir> <land:<season> | sky:<season> | oak:<season> | tile:raked | tile:frost | fence | trap:0 ... trap:3 | flag:1 | flag:2 | flag:3> ...
+"""
+import math, random, sys
+from press import *
+import press
+from land import HX, HY, W, H, OX, OY, edge, fence_back, layer
+from living import over, save, W as SKY_W, H as SKY_H, BACK
+
+EARTH = {'spring': '#d8b48d', 'summer': '#dfb38e', 'autumn': '#d6ad86', 'winter': '#e3d8d0'}
+HERB = {'spring': ('#a3a67a', '#b9a6b4'), 'summer': ('#c2a765', '#b3a47e'), 'autumn': ('#b59a6a', '#a8967c'), 'winter': ('#a79e8c', '#c3bdb0')}
+# A holm oak is green all the year. Only its young leaves are paler, and frost greys it.
+LEAF = {'spring': ('#5c7650', '#6d8658', '#4f6647'), 'summer': ('#4b6146', '#577050', '#40543d'), 'autumn': ('#4a5d44', '#55694c', '#3f513b'), 'winter': ('#5d7567', '#8fa398', '#4a6053')}
+BARK, SILVER, NEEDLE = '#5b5148', '#cfc9bd', ('#7d9a94', '#8ba7a0', '#6e8b86')
+STONE = ('#f1ead9', '#e6dcc6', '#d9ccb3')
+CLAY, WOOD = '#bd6a45', '#a98a66'
+RAG = ('#f6ecd4', '#dfa545', '#b93a28')   # light, middle and dark, so that they differ without any colour too
+
+def oak(x, y, size, r, season):
+    """Several thin trunks from one foot, and low on them a wide dense crown, more a great bush than a tree."""
+    for i, a in enumerate((-2.35, -1.2, .2, 1.1)):   # spread across the picture, with daylight between them
+        u = (-.13, -.04, .05, .14)[i] + r.uniform(-.015, .015); c, t = u * .7071, r.uniform(-.03, .03)
+        tube([(x + c * .35 * size, y + c * .35 * size, -.01), (x + (c + t) * size, y + (c - t) * size, .20 * size), (x + (c * 1.7 + t) * size, y + (c * 1.7 - t) * size, .44 * size)], .021 * size + .004, BARK, tip=.75)
+    leaf = LEAF[season]; z = .58 * size; turn = r.uniform(0, math.tau)
+    ball(.29 * size, (x, y, z), leaf[0], (1, 1, .74), rough=.22, size=.30, seed=r.random() * 9)
+    for i in range(7): a = math.tau * i / 7 + turn + r.uniform(-.25, .25); far = r.uniform(.20, .28); ball(r.uniform(.11, .17) * size, (x + far * size * math.cos(a), y + far * size * math.sin(a), z + r.uniform(-.07, .05) * size), leaf[i % 3], (1.1, 1.1, .82), rough=.34, size=.30, seed=i + r.random() * 9)
+    for i in range(3): a = math.tau * i / 3 + turn; far = r.uniform(.07, .15); ball(r.uniform(.12, .16) * size, (x + far * size * math.cos(a), y + far * size * math.sin(a), z + r.uniform(.12, .19) * size), leaf[(i + 1) % 3], (1.1, 1.1, .8), rough=.34, size=.30, seed=i + r.random() * 9)
+
+def block(out, season):
+    """Three stand for a block, as far from those next door as from each other, so that the rows run straight through the whole orchard. The fourth place, in front, is free: there the trap stands, and nothing hides it."""
+    reset(); r = random.Random(8); stage(110, 112, 52, 82)
+    for x, y, size in ((-.25, .25, .50), (-.25, -.25, .55), (.25, .25, .52)): oak(x, y, size, r, season)
+    pull(f'{out}/teruel-oak-{season}.png', 110, 112, seed=6)
+
+def stone(x, y, r, wide, z=0): ball(wide, (x, y, z), r.choice(STONE), (1.3, 1.0, .6), rough=.25, size=.7, seed=x * 9 + y * 5, rot=(0, 0, r.uniform(0, 3)))
+
+def tile(out, how):
+    """Bare and raked, as the growers keep it, with white stones that come up every year. frost: rime lies in the furrows."""
+    reset(); r = random.Random(3); w, h, s = 92, 60, .455; stage(w, h, 46, 30, ground=False)
+    prism([(-s, -s), (s, -s), (s, s), (-s, s)], .02, (0, 0, 0), '#cf9a72' if how == 'raked' else '#cdae9c')
+    for k in range(9):
+        x = -.40 + .10 * k; tube([(x + r.uniform(-.006, .006), -.43 + .86 * i / 10, .018) for i in range(11)], .011, ('#e4bd97', '#b9805a')[k % 2 == 0] if how == 'raked' else ('#f6f4f0', '#eae4de')[k % 2])
+    for _ in range(26): stone(r.uniform(-.42, .42), r.uniform(-.42, .42), r, r.uniform(.010, .022), .025)
+    pull(f'{out}/teruel-tile-{how}.png', w, h, shadow=0, seed=11)
+
+def shed(x, y):
+    """Long and low, of ochre stone, under a roof of tiles that is nearly flat."""
+    r = random.Random(4); long, deep, high = 1.62, .40, .215; s = [box((deep, long, high), (0, 0, 0), '#d9b27e')]
+    for _ in range(44): b, z = r.uniform(-long / 2 + .05, long / 2 - .05), r.uniform(.02, high - .05); s.append(box((.012, r.uniform(.05, .09), .030), (deep / 2 + .002, b, z), r.choice(('#e6c795', '#c79c69', '#edd7ad'))))
+    for _ in range(9): a, z = r.uniform(-deep / 2 + .04, deep / 2 - .04), r.uniform(.02, high - .05); s.append(box((r.uniform(.05, .08), .012, .030), (a, -long / 2 - .002, z), r.choice(('#e6c795', '#c79c69'))))
+    s.append(box((deep + .07, long + .08, .022), (0, 0, high), '#9d5a3c', rot=(0, .11, 0)))
+    for k in range(19): b = -long / 2 + long * k / 18; s.append(tube([(-deep / 2 - .03, b, high + .052), (deep / 2 + .03, b, high + .004)], .017, ('#c98058', '#b96f4a', '#d69470')[k * 7 % 3], smooth=False))
+    for b, wide in ((-.52, .17), (.06, .17), (.56, .11)): s += [box((.016, wide, .165 if wide > .12 else .075), (deep / 2 + .004, b, 0 if wide > .12 else .085), '#4d6b73'), box((.020, wide + .05, .020), (deep / 2 + .004, b, .165), '#8a6a4c')]
+    group(s, (x, y, 0))
+
+def old_juniper(x, y, size, r, lean=1):
+    """Hundreds of years old: a thick twisted trunk, one half dead and silver, and the living half blown to the side."""
+    at = lambda u, v, z: (x + u * size * .7071, y + u * size * .7071, z * size)   # all of it is spread across the picture
+    tube([at(0, 0, -.02), at(.05 * lean, 0, .14), at(-.03 * lean, 0, .28), at(.06 * lean, 0, .44)], .075 * size, SILVER, tip=.7); cyl(.12 * size, .05 * size, (x, y, 0), '#b9b3a6', r2=.08 * size, n=9)
+    for u, z in ((.012, .10), (-.022, .22)): tube([at(u * lean, 0, z), at((u + .05) * lean, 0, z + .16)], .016 * size, '#8f887b', tip=.5)
+    for path in (((.02, .30), (-.14, .48), (-.20, .70), (-.16, .88)), ((-.15, .50), (-.30, .58), (-.38, .72)), ((-.19, .68), (-.30, .80)), ((.05, .42), (.02, .66), (.08, .86))): tube([at(u * lean, 0, z) for u, z in path], .034 * size, SILVER, tip=.25)
+    for path in (((.05, .42), (.20, .52), (.38, .56)), ((.05, .44), (.16, .64), (.30, .72))): tube([at(u * lean, 0, z) for u, z in path], .036 * size, '#a79d8e', tip=.5)
+    for i, (u, z, big) in enumerate(((.20, .56, .085), (.34, .55, .100), (.50, .58, .085), (.62, .62, .055), (.17, .74, .075), (.31, .78, .085), (.43, .75, .060))): ball(big * size, at(u * lean, 0, z), NEEDLE[i % 3], (1.3, 1.3, .50), rough=.5, size=.26, seed=i * 3.1)
+
+def basin(x, y, season):
+    """Round and open, of concrete. The water of the village comes by it."""
+    lathe([(.285, 0), (.285, .10), (.245, .10), (.245, .055)], (x, y, 0), '#d8d2c4', 40); cyl(.246, .004, (x, y, .072), '#dfe9ea' if season == 'winter' else '#6ea7b4', n=40); tube([(x + .30, y - .10, .0), (x + .30, y - .10, .15), (x + .20, y - .06, .15)], .013, '#7b746a', smooth=False)
+
+def tanker(loc, turn):
+    """A water barrel on two wheels. Ferris has borrowed it, and not asked."""
+    s = [cyl(.115, .46, (-.23, 0, .185), '#c9ced0', rot=(0, math.pi / 2, 0), n=22), *(cyl(.120, .018, (u, 0, .185), '#8c9496', rot=(0, math.pi / 2, 0), n=22) for u in (-.15, .02, .17)), cyl(.040, .035, (0, 0, .295), '#8c9496', n=14), box((.50, .16, .025), (0, 0, .060), '#a8482f'), tube([(.25, 0, .07), (.42, 0, .04)], .014, '#a8482f', smooth=False), tube([(-.24, .05, .13), (-.30, .05, .11), (-.31, .05, .03)], .013, '#3c4a50')]
+    s += [cyl(.072, .035, (0, b, .072), INK, rot=(-math.pi / 2, 0, 0), n=18) for b in (.095, -.130)] + [cyl(.032, .012, (0, .130, .072), '#d9c79a', rot=(-math.pi / 2, 0, 0), n=12)]; group(s, loc, (0, 0, turn))
+
+def land(out, season):
+    reset(); r = random.Random(17); g = EARTH[season]; stage(W, H, OX, OY, ground=False)
+    # A thin pale layer full of stones, red clay, and under it bands of cream and orange in turn, each as level as a ruler.
+    for z0, z1, col, i0, i1 in ((-.07, 0, g, .02, 0), (-.21, -.07, '#b98e69', .04, .02), (-.56, -.21, '#b95f38', .08, .04), (-.72, -.56, '#eddcbb', .11, .08), (-.86, -.72, '#d98650', .14, .11), (-1.06, -.86, '#f0e2c6', .17, .14), (-1.16, -1.06, '#cf7646', .20, .17), (-1.34, -1.16, '#ecd9b6', .24, .20), (-1.50, -1.34, '#dd955f', .28, .24)): layer(z0, z1, col, r, i0, i1)
+    def cut(a, z, side, off=0.0): back = .02 + max(0, -z - .2) * .19 - off; return (HX - back, a * HY * .95, z) if side else (a * HX * .95, -HY + back, z)
+    for _ in range(120): z = -r.uniform(.09, .20); ball(r.uniform(.016, .034), cut(r.uniform(-1, 1), z, r.random() < .5), r.choice(STONE), (1.2, 1.2, .8), rough=.3, seed=z * 50)
+    for _ in range(18): z = -r.uniform(.28, .50); ball(r.uniform(.016, .030), cut(r.uniform(-1, 1), z, r.random() < .5), r.choice(('#d98a5a', '#8f4426')), (1.5, 1.5, .7), rough=.3, seed=z * 30)
+    for _ in range(20):
+        a = r.uniform(-.93, .93); side = r.random() < .5; d = r.uniform(.2, .48); s = r.uniform(-.09, .09); tube([cut(a, -.07, side, .03), cut(a + s, -.07 - d * .5, side, .03), cut(a + s * .5, -.07 - d, side, .03)], .012, '#dcb692', tip=.3)
+    # The track goes straight past the back of it: two pale ruts, and a comb of earth between them.
+    for y in (2.80, 2.98): prism([(-2.0, y - .035), (HX - .04, y - .035), (HX - .04, y + .035), (-2.0, y + .035)], .004, (0, 0, .001), '#eed3b2')
+    # Raked, with long lines that run as the rows do.
+    comb = '#cfa17c' if season != 'winter' else '#f4f0ec'
+    for x in (2.28, 2.36, 2.44): prism([(x, -2.9), (x + .022, -2.9), (x + .022, 2.6), (x, 2.6)], .002, (0, 0, .001), comb)
+    for y in (-2.76, -2.84, -2.92): prism([(-2.4, y), (2.28, y), (2.28, y + .022), (-2.4, y + .022)], .002, (0, 0, .001), comb)
+    old_juniper(-2.34, 2.66, 1.34, r, 1); old_juniper(2.22, 2.88, .84, r, -1)
+    basin(-1.30, 2.86, season); tanker((1.05, 2.86, 0), math.pi); shed(-2.37, .95)
+    for x, y, big in ((-2.44, 2.16, .12), (-2.30, 2.34, .09), (-.72, 2.98, .09), (-.10, 2.93, .11), (.34, 3.0, .08), (1.72, 2.94, .10), (-2.46, -.30, .11), (-2.38, -.55, .08), (-2.46, -1.55, .10), (2.48, 2.45, .09)):
+        ball(big, (x, y, .02), r.choice(HERB[season]), (1.15, 1.15, .62), rough=.5, size=.25, seed=x * 3)
+    for _ in range(230):
+        x, y = r.uniform(-HX, HX) * .97, r.uniform(-HY, HY) * .97
+        if (abs(x) < 2.12 and abs(y) < 2.62) or (x < -2.1 and .05 < y < 1.85): continue
+        stone(x, y, r, r.uniform(.016, .046))
+    pull(f'{out}/teruel-land-{season}.png', W, H, shadow=0, seed=3)
+
+def fence(out, _): fence_back(f'{out}/teruel-fence-back.png', lambda: shed(-2.37, .95), (.06, .13, 1.77, 1.85), (.66, 1.46))
+
+def rags(x, y, high, n, k=1.0):
+    """A stick with strips of cloth tied to it, in one, two or three knots. From each knot hang two ends, cut like a swallow's tail. With none it bears the plain flag that only says: here is a trap."""
+    tube([(x, y, -.01), (x + .006 * k, y, high)], .013 * k, WOOD, smooth=False); u = lambda a, z, near=0: (x + a * .7071 + near, y + a * .7071 - near, z)   # a runs across the picture
+    if not n: _sheet([u(.008, high - .01), u(.27, high - .09), u(.19, high - .115), u(.25, high - .20), u(.008, high - .20)], RAG[0])
+    for i in range(n):
+        z = high - (.060 + .190 * i) * k; col = RAG[n - 1]
+        for b, long, low in ((-1, 1.0, .100), (1, .86, .135)):
+            _sheet([u(b * v * k * long, z + w * k, .012 * k) for v, w in ((.00, .030), (.085, .020), (.215, -low + .050), (.165, -low + .030), (.150, -low - .045), (.055, -.045), (.00, -.030))], col)
+        ball(.050 * k, u(0, z, .03 * k), col, (1, 1, 1.05)); tube([u(-.030 * k, z + .030 * k, .065 * k), u(.028 * k, z - .026 * k, .065 * k)], .0075 * k, INK)
+
+def _sheet(points, colour):
+    """A piece of cloth, flat to the picture."""
+    bm = bmesh.new(); off = Vector((.006, -.006, 0)); a, b = [bm.verts.new(Vector(p) + off) for p in points], [bm.verts.new(Vector(p) - off) for p in points]; bm.faces.new(a); bm.faces.new(b[::-1]); n = len(a)
+    for i in range(n): bm.faces.new((a[i], b[i], b[(i + 1) % n], a[(i + 1) % n]))
+    return press._obj(bm, colour)
+
+def trap(out, n):
+    """A lid of clay on three short legs, in the free place of its block. What is under it is not seen, and nothing is drawn there. Only the knots on the stick tell."""
+    n = int(n); reset(); w, h = 92, 60; stage(w, h, 46, 39); x, y, z = .25, -.25, .120
+    for a in (-2.2, -.78, .60): tube([(x + .150 * math.cos(a), y + .150 * math.sin(a), -.005), (x + .105 * math.cos(a), y + .105 * math.sin(a), z + .01)], .019, WOOD, smooth=False)
+    cyl(.088, z, (x, y, 0), '#4a3128', n=26)   # in the shade under the lid
+    lathe([(0, z), (.176, z - .006), (.182, z + .010), (.100, z + .082), (.026, z + .150), (0, z + .156)], (x, y, 0), CLAY, 36)
+    for i in range(12): a = math.tau * i / 12; tube([(x + d * math.cos(a), y + d * math.sin(a), z + q) for d, q in ((.030, .148), (.104, .080), (.182, .006))], .0085, '#d5815a', tip=1.3)   # ribs, as a roof has them
+    rags(x + .15, y + .18, .90, n); pull(f'{out}/teruel-trap-{n}.png', w, h, seed=5)
+
+def flag(out, n): reset(); stage(64, 64, 32, 60, px=64, ground=False); rags(0, 0, 1.14, int(n), 1.62); pull(f'{out}/teruel-flag-{n}.png', 64, 64, shadow=0, seed=5)
+
+SKY = {'spring': ('#8fbbd9', '#eaf0ea', '#b9ccd6', '#9bb0b7', '#c9a584', '#e6d3b4'), 'summer': ('#86b4d8', '#f3ead6', '#bccbd1', '#a3afae', '#cf9f78', '#ecd3b2'), 'autumn': ('#8db4d2', '#f1e7d6', '#bcc8cc', '#a5a8a4', '#c79570', '#e4cbab'), 'winter': ('#7fb0da', '#eef3f3', '#a9c1d2', '#8ea6b5', '#c2a08a', '#e9e1d8')}
+def mesas(x, base, rough, high, wide, gap):
+    """A line of mountains with flat tops: level, a steep side, a ledge, level again."""
+    top = np.full_like(x, base); at = -rough.uniform(.2, .8) * wide
+    while at < SKY_W + wide:
+        long, up = rough.uniform(.7, 1.3) * wide, rough.uniform(.65, 1.0) * high; away = np.maximum(at - x, x - at - long)   # how far outside the flat top
+        top = np.minimum(top, base - up * (1 - .62 * smooth(0, .07 * wide, away) - .10 * smooth(.07 * wide, .17 * wide, away) - .28 * smooth(.16 * wide, .30 * wide, away))); at += long + rough.uniform(.5, 1.2) * gap
+    return top
+
+def sky(out, season):
+    """The only horizon that is ruled: flat tops one row behind another, and the plain before them in level lines, under a thin clear blue."""
+    high, low, far, mid, near, plain = (np.array(rgb(c)) for c in SKY[season]); ink_ = np.array(rgb(INK)); yy, xx = np.mgrid[0:SKY_H, 0:SKY_W].astype(np.float32); wob = press._wobble(SKY_H, SKY_W, 90, 3); x = xx[0]
+    t = smooth(.10, .98, yy / 560)[..., None] ** 1.3; im = high * (1 - t) + low * t
+    Image.fromarray((im[:BACK].clip(0, 1) * 255).round().astype(np.uint8)).save(f'{out}/teruel-sky-{season}-back.png')
+    hills = np.zeros((SKY_H, SKY_W, 4)); rough = np.random.default_rng(11)
+    for i, (base, tall, wide, gap, col) in enumerate(((540, 84, 330, 250, far), (560, 52, 260, 340, mid), (593, 44, 190, 520, near))):
+        ridge = mesas(x, base, rough, tall, wide, gap); below = yy - ridge[None, :]; body = np.broadcast_to(col, (SKY_H, SKY_W, 3)).copy()
+        if i == 2:   # the nearest shows what it is made of
+            bands = smooth(-.2, .25, np.sin((yy + wob * 2) * math.tau / 17)) * .45; body = body * (1 - bands[..., None]) + np.array(rgb('#efdcbc')) * bands[..., None]
+        if i == 0 and season == 'winter': snow = smooth(20, 13, below + wob * 9)[..., None]; body = body * (1 - snow) + np.array(rgb('#f7f8f5')) * snow
+        side = (smooth(.55, .85, np.sin((xx + yy * .55 + wob * 5) * math.tau / 11)) * smooth(tall * .55, tall * .15, below) * (np.gradient(ridge) > .12) * .45)[..., None]   # the sides that turn from the sun are hatched
+        body = body * (1 - side) + ink_ * side; hills = over(over(hills, body, smooth(-1, 1, below)), ink_ * .55 + col * .45, smooth(3.0, 1.2, np.abs(below)) * (.5, .65, .85)[i])
+    below = yy - 592; rule = np.zeros_like(yy); y = 600.0
+    while y < SKY_H: rule = np.maximum(rule, smooth(1.9, .8, np.abs(yy - y - wob * 1.2)) * smooth(-.75, -.2, np.sin(xx / 97 + y * 1.7) + np.sin(xx / 41 + y))); y += 8 + (y - 592) * .22
+    dim = (.30 - .20 * smooth(600, 760, yy)) * rule; field = plain * (1 - dim[..., None]) + ink_ * dim[..., None]; hills = over(over(hills, field, smooth(-1, 1, below)), ink_, smooth(2.6, 1.1, np.abs(below)) * .7)
+    save(f'{out}/teruel-hills-{season}.png', hills)
+
+if __name__ == '__main__':
+    for name in sys.argv[2:]: kind, _, rest = name.partition(':'); {'land': land, 'sky': sky, 'oak': block, 'tile': tile, 'fence': fence, 'trap': trap, 'flag': flag}[kind](sys.argv[1], rest)
