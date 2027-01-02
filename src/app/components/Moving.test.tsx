@@ -79,7 +79,7 @@ describe('an animal that moves', () => {
     const now = Math.round(room * 50 * dense / numbers.size); expect(wide()).toEqual([now, now]); expect(steps.length).toBeGreaterThan(0); expect(Math.max(...steps)).toBeLessThan(3); expect(steps.reduce((all, one) => all * one, 1)).toBeCloseTo(room / now, 5);
     vi.stubGlobal('devicePixelRatio', dense + 1); act(() => { vi.advanceTimersByTime(75); }); const then = Math.round(room * 50 * (dense + 1) / numbers.size); expect(wide()).toEqual([then, expect.closeTo(then, 5)]);
   });
-  it.each([['gisborne', 'pukeko', 0, 0], ['plenty', 'pukeko', DIP, 0], ['plenty', 'weka', DIP, 0], ['plenty', 'tui', POST.drop, 0], ['manjimup', 'kangaroo', TAIL.down, TAIL.right], ['manjimup', 'kingfisher', 0, 0]] as const)('stands on the land as that is drawn at %s: %s', async (place, kind, down, right) => {
+  it.each([['gisborne', 'pukeko', 0, 0], ['plenty', 'pukeko', DIP, 0], ['plenty', 'weka', DIP, 0], ['plenty', 'tui', POST.drop, 0], ['manjimup', 'kangaroo', TAIL.kangaroo.down, TAIL.kangaroo.right], ['manjimup', 'quenda', TAIL.quenda.down, TAIL.quenda.right], ['manjimup', 'kingfisher', 0, 0]] as const)('stands on the land as that is drawn at %s: %s', async (place, kind, down, right) => {
     net.here = false; await met(3, {}, kind, place);
     const { top, bottom, left, right: aside } = (screen.getByTestId('visitor').querySelector('.wild')?.parentElement as HTMLElement).style; expect([top, bottom, left, aside].map(parseFloat)).toEqual([down, 0 - down, right, 0 - right]);
   });
