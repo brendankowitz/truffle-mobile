@@ -4,17 +4,17 @@
 .trapping .say p { flex: 1; margin: 0; line-height: 1.2; }
 .tw .trapping .ask { flex: none; width: 44px; height: 44px; padding: 0; border: 2.5px solid var(--ink); border-radius: 50%; background: var(--tan); font-weight: 800; font-size: 19px; text-align: center; }
 .trapping .aside { margin: 0; }
-.plots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
-.tw .plots button { position: relative; min-width: 0; height: 52px; padding: 0; border: 2px solid #8b7a50; border-radius: 9px 7px 10px 8px; background: #cdbd8f; color: var(--ink); font-size: 13px; line-height: 1; }
+.posts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.tw .posts button { position: relative; min-width: 0; height: 52px; padding: 0; border: 2px solid #8b7a50; border-radius: 9px 7px 10px 8px; background: #cdbd8f; color: var(--ink); font-size: 13px; line-height: 1; }
 /* What a trap guards is hatched as well as green. */
-.tw .plots .safe { border-color: var(--deep); background: repeating-linear-gradient(135deg, #b9c487 0 6px, #aebb7c 6px 12px); }
-.tw .plots .dug { opacity: 0.62; }
-.tw .plots button[aria-pressed='true'] { border-color: var(--ink); outline: 3px solid var(--ochre); }
-.plots small { position: absolute; left: 5px; top: 4px; font-weight: 700; font-size: 12px; }
-.plots em { position: absolute; right: 5px; top: 4px; font-style: normal; font-weight: 700; font-size: 12px; }
-.plots .trap { position: absolute; left: 4px; bottom: 4px; width: 29px; height: 26px; }
-.plots span { position: absolute; right: 5px; bottom: 5px; font-weight: 800; font-size: 14px; }
-.plots .faint { opacity: 0.62; font-weight: 600; }
+.tw .posts .safe { border-color: var(--deep); background: repeating-linear-gradient(135deg, #b9c487 0 6px, #aebb7c 6px 12px); }
+.tw .posts .dug { opacity: 0.62; }
+.tw .posts button[aria-pressed='true'] { border-color: var(--ink); outline: 3px solid var(--ochre); }
+.posts small { position: absolute; left: 5px; top: 4px; font-weight: 700; font-size: 12px; }
+.posts em { position: absolute; right: 5px; top: 4px; font-style: normal; font-weight: 700; font-size: 12px; }
+.posts .trap { position: absolute; left: 4px; bottom: 4px; width: 29px; height: 26px; }
+.posts span { position: absolute; right: 5px; bottom: 5px; font-weight: 800; font-size: 14px; }
+.posts .faint { opacity: 0.62; font-weight: 600; }
 .trap { flex: none; width: 34px; height: 30px; overflow: visible; }
 .trap .legs { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; }
 .trap .lid { fill: #c8704a; stroke: var(--ink); stroke-width: 2; }
@@ -30,6 +30,6 @@
 /* The sheet keeps its button in sight, and what is scrolled to has to end above it. */
 .means { scroll-margin-bottom: 110px; }
 /* On a narrow phone the flag would run into the word beside it. */
-@media (max-width: 379px) { .plots .trap { left: 3px; width: 25px; height: 22px; } .plots span { right: 4px; font-size: 13px; } }
-@media (max-width: 339px) { .plots .trap { left: 2px; width: 22px; height: 20px; } .plots span { right: 3px; font-size: 12px; } }
-@media (max-height: 600px) { .tw .plots button { height: 46px; } .sheet.trapping { gap: 6px; } }
+@media (max-width: 379px) { .posts .trap { left: 3px; width: 25px; height: 22px; } .posts span { right: 4px; font-size: 13px; } }
+@media (max-width: 339px) { .posts .trap { left: 2px; width: 22px; height: 20px; } .posts span { right: 3px; font-size: 12px; } }
+@media (max-height: 600px) { .tw .posts button { height: 46px; } .sheet.trapping { gap: 6px; } }

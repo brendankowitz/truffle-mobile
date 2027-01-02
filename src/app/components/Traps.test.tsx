@@ -60,7 +60,7 @@ describe('after a hunt', () => {
   });
 });
 it('is one stop for the Tab key, goes by the arrows, and lets go with Escape', () => {
-  const state = later(), { tap, key } = show(state), stops = (): string[] => [...document.querySelectorAll<HTMLElement>('.plots button')].filter(({ tabIndex }) => tabIndex === 0).map(({ dataset }) => dataset['testid'] ?? '');
+  const state = later(), { tap, key } = show(state), stops = (): string[] => [...document.querySelectorAll<HTMLElement>('.posts button')].filter(({ tabIndex }) => tabIndex === 0).map(({ dataset }) => dataset['testid'] ?? '');
   expect(stops()).toEqual(['patch-0']); act(() => { screen.getByTestId('patch-0').focus(); }); key('ArrowUp'); key('ArrowLeft'); expect(stops()).toEqual(['patch-0']); key('ArrowDown'); key('ArrowRight'); expect(stops()).toEqual(['patch-5']); expect(document.activeElement).toBe(screen.getByTestId('patch-5'));
   tap('patch-5'); expect(screen.getByText(TRAPS.take)).toBeVisible(); key('Escape'); expect(screen.queryByTestId('back')).toBeNull(); expect(state.beetles.traps).toEqual([5, 7, 12, 14]);
   for (let i = 0; i < 9; i += 1) { key('ArrowDown'); key('ArrowRight'); } expect(stops()).toEqual(['patch-19']);

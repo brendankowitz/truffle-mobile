@@ -8,8 +8,6 @@ import { TRAPPED } from '../../story/apart';
 import { filled } from '../words';
 import './knew.css';
 
-/** The years are counted from the second on, as everywhere at a place that was there before. */
-const FIRST = 'The first winter';
 type Words = NonNullable<typeof TRAPPED>;
 /** One block is this wide in the drawing. */
 const CELL = 10;
@@ -23,7 +21,7 @@ const Spoiled = ({ x, y }: { readonly x: number; readonly y: number }): ReactEle
 
 /** One winter from above, as the rows lie in the names of the blocks: A at the top, and 1 on the left. */
 function Board({ winter: { year, nests, traps, spoiled }, words }: { readonly winter: Nesting; readonly words: Words['KNEW'] }): ReactElement {
-  const { aloud } = words, blocks = nests.map(({ block }) => nameOf(block)).join(', '), name = year === 0 ? FIRST : filled(words.winter, { year });
+  const { aloud } = words, blocks = nests.map(({ block }) => nameOf(block)).join(', '), name = year === 0 ? words.first : filled(words.winter, { year });
   const says = nests.length === 0 ? aloud.free : `${told(aloud.nests, nests.length, { blocks })} ${told(aloud.cleared, nests.filter(({ cleared }) => cleared).length)}`;
   return (
     <li>
@@ -40,7 +38,7 @@ function Board({ winter: { year, nests, traps, spoiled }, words }: { readonly wi
   );
 }
 function Key({ words: { legend } }: { readonly words: Words['KNEW'] }): ReactElement {
-  const at = { x: 5, y: 5 }, marks = { nest: <Nest {...at} cleared={false} />, trap: <Trap {...at} />, spoiled: <Spoiled {...at} />, line: <line x1={1} y1={5} x2={9} y2={5} /> };
+  const at = { x: 5, y: 5 }, marks = { nest: <Nest {...at} cleared={false} />, cleared: <Nest {...at} cleared />, trap: <Trap {...at} />, spoiled: <Spoiled {...at} />, line: <line x1={1} y1={5} x2={9} y2={5} /> };
   return <ul className="key" aria-hidden="true">{(Object.keys(marks) as (keyof typeof marks)[]).map((mark) => <li key={mark}><svg viewBox="-0.5 -0.5 11 11">{marks[mark]}</svg>{legend[mark]}</li>)}</ul>;
 }
 const WARMTHS = ['cold', 'mild', 'warm'] as const;

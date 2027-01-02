@@ -143,6 +143,8 @@ export const BEETLES = {
   guard: 0.17,
   /** A count is what the nests do on the block of the trap and on those beside it, give or take `noise`. It is few from the one on, and many from the other. */
   noise: 0.15, few: 0.1, many: 0.55,
+  /** Whoever has less than this left after the first year here is short of money in the first winters. */
+  keep: 10_000,
 } as const;
 /** The beetle year. The outlook is 0 for cold early, 1 for mild and 2 for as warm as September. */
 export const BEETLE_YEAR = {

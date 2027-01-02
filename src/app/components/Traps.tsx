@@ -73,7 +73,7 @@ export function TrapBoard({ game, state }: { readonly game: Game; readonly state
       <div className="say"><p aria-live="polite">{say}</p><button type="button" className="ask" aria-expanded={asks} aria-label={TRAPS.name} data-testid="ask" onClick={() => { setAsks(!asks); }}>?</button></div>
       {open && winters === 1 && <p className="aside">{TRAPS.first}</p>}
       {(said ?? news ?? '') !== '' && <p className="status" role="status" data-testid="learned">{said ?? news}</p>}
-      <div className="plots" role="group" aria-label={TRAPS.name} ref={board} onKeyDown={key}>{Array.from({ length: BLOCKS }, (_, id) => {
+      <div className="posts" role="group" aria-label={TRAPS.name} ref={board} onKeyDown={key}>{Array.from({ length: BLOCKS }, (_, id) => {
         const one = newest.get(id), has = traps.includes(id), now = showsNow(beetles, one);
         return (
           <button key={id} type="button" data-testid={`patch-${String(id)}`} tabIndex={id === (at ?? 0) ? 0 : -1} aria-label={sayOf(id)} aria-pressed={held !== null && mine === id} className={[isGuarded(beetles, id) ? 'safe' : '', state.hunted.includes(id) ? 'dug' : ''].join(' ')} onFocus={() => { setAt(id); }} onClick={() => { tap(id); }}>
