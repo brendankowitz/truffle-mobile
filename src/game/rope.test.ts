@@ -114,7 +114,7 @@ it('is refused in a save that cannot be', () => {
 
 it('pays for what the scales show, to the dollar, whatever the sum of decimals is', () => {
   const state = winter(1), half = (n: bigint, d: bigint): number => Number((2n * n + d) / (2n * d)), wrong: string[] = []; expect(paysAt(winterWith(4.1), 795).money).toBe(3_260);
-  function winterWith(kg: number): GameState { return { ...state, crop: { black: kg, over: 0, unripe: 0, rival: 0, small: 0, quality: 1 } }; }
+  function winterWith(kg: number): GameState { return { ...state, crop: { way: 'hire', black: kg, over: 0, unripe: 0, rival: 0, small: 0, quality: 1 } }; }
   for (const lifeline of [null, 'coop', 'share'] as const) for (let grams = 1; grams <= 1_500; grams += 1) for (let price = 301; price <= 1_500; price += 17) {
     const run = winterWith(grams / 100); run.lifeline = lifeline; const { money, quarter, washing } = paysAt(run, price), worth = BigInt(grams * price), due = lifeline === 'coop' ? half(worth * 9n, 1_000n) : half(worth, 100n);
     // Money that goes out is rounded as the books do it, a half towards zero.
