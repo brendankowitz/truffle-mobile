@@ -339,7 +339,7 @@ export function apply(state: GameState, command: Command): void {
       event.outcome = answer(state, command.choice); event.choice = command.choice; event.step = 'told';
       // Passing it off sells it as the real thing. Found out, it earns nothing, and it leaves the basket so that the market sheet shows only what is sold.
       // Where truffle is flown out it goes into the box and counts towards the goal once it has flown, unlike anywhere else: there the weight that counts is what flies, and the meter goes up by what the box says.
-      if (event.id === 'wrong' && command.choice === 2 && state.crop !== null) { if (event.outcome !== 'caught') { if (state.box === null) state.crop.black += state.crop.rival; else { state.box.kg = weigh(state.box.kg + state.crop.rival); state.box.asks = true; } } state.crop.rival = 0; }
+      if (event.id === 'wrong' && command.choice === 2 && state.crop !== null) { if (event.outcome !== 'caught') { if (state.box === null) state.crop.black = weigh(state.crop.black + state.crop.rival); else { state.box.kg = weigh(state.box.kg + state.crop.rival); state.box.asks = true; } } state.crop.rival = 0; }
       if (event.id === 'wrong' && command.choice === 1) { for (const block of state.blocks) if (block.rival > 20) uproot(block, state.season); leaveBare(state); }
       return;
     }
