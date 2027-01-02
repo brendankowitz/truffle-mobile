@@ -1,7 +1,7 @@
 """The eighth orchard, on the high plain near Teruel in Spain: dark evergreen oaks in straight rows on bare earth, and the traps that are set for what eats the truffle.
 
 The slab, the blocks and the shed have the places of Gisborne's land and shed. docs/plans/looks.md tells what the look goes back to.
-Usage: teruel.py <out dir> <land:<season> | sky:<season> | oak:<season> | tile:raked | tile:frost | tile:weedy | brule | fence | trap:0 ... trap:3 | flag:1 | flag:2 | flag:3 | truffle:spoiled | forecast:cold|mild|warm | gilded | nest> ...
+Usage: teruel.py <out dir> <land:<season> | sky:<season> | oak:<season> | tile:raked | tile:frost | tile:weedy | brule | fence | trap:0 ... trap:3 | flag:1 | flag:2 | flag:3 | truffle:spoiled | forecast:cold|mild|warm | gilded | hunt:oak | hunt:ground | nest> ...
 """
 import math, random, sys
 from press import *
@@ -199,6 +199,21 @@ def gilded(out, _):
     for x, q, k in ((-.25, .72, .055), (.30, .60, .040)): prism([(k * (1 if i % 2 == 0 else .28) * math.cos(math.pi * i / 4), k * (1 if i % 2 == 0 else .28) * math.sin(math.pi * i / 4)) for i in range(8)], .02, (x, 0, q), '#fff6dc', rot=flat)
     pull(f'{out}/teruel-trap-gilded.png', 92, 84, spp=32, seed=5, pitch=6, outline=2, shadow=0)
 
+def hunt(out, what):
+    """The winter morning from high up. oak: one tree of a row, with a crown that is small enough for a dog to be seen behind it. ground: bare earth, raked along the rows, with white stones and no leaf on it, as these oaks keep theirs. It is drawn flat, and tiled by the game."""
+    if what == 'oak':
+        reset(); stage(182, 190, 75, 150, px=150, elev=math.radians(48)); oak(0, 0, .56, random.Random(5), 'winter'); pull(f'{out}/teruel-hunt-oak.png', 182, 190, seed=4, shadow=.4); return
+    from PIL import ImageDraw
+    n, r = 768, np.random.default_rng(5); base, dark, pale = (np.array(rgb(c)) for c in ('#cfa88a', '#c0957a', '#d8b79b'))
+    def field(size, seed):
+        g = np.random.default_rng(seed).uniform(-1, 1, (size, size)); g = np.pad(g, ((1, 2), (1, 2)), mode='wrap').astype(np.float32); k = n // size
+        return np.asarray(Image.fromarray(g).resize(((size + 3) * k, (size + 3) * k), Image.BICUBIC))[k:k + n, k:k + n]
+    yy, xx = np.mgrid[0:n, 0:n]; rake = np.sin(xx * math.tau / 24 + field(6, 3) * .7); patch = field(6, 1) * .6 + field(24, 2) * .4; worn = field(12, 7) * .5 + field(48, 8) * .6
+    a, b = (np.maximum(.6 * smooth(.15, .55, k * patch), smooth(.90, .97, k * rake - np.maximum(0, worn * 1.5)))[..., None] for k in (1, -1)); im = Image.fromarray((((base * (1 - b) + dark * b) * (1 - a) + pale * a) * 255).clip(0, 255).astype(np.uint8)); d = ImageDraw.Draw(im)
+    for _ in range(120):
+        x, y, s, t = r.uniform(14, n - 14), r.uniform(14, n - 14), r.uniform(3, 8), r.uniform(0, 6.28); pts = [(x + s * 1.3 * q * math.cos(t + k * 1.05), y + s * .85 * q * math.sin(t + k * 1.05)) for k, q in enumerate(r.uniform(.8, 1.15, 6))]; d.polygon([(u + 2, v + 3) for u, v in pts], fill='#9a6f54'); d.polygon(pts, fill=STONE[r.integers(3)], outline=INK)
+    im.save(f'{out}/teruel-hunt-ground.png')
+
 def nest(out, _):
     """Where there was a nest: a ring of crumbs of earth, as something that came out of the ground leaves it. Only for the boards at the end."""
     reset(); stage(24, 24, 12, 12, px=21, elev=math.radians(62), azim=90, scale=4, sun=(-1, .8, 1.8), ground=False)
@@ -234,4 +249,4 @@ def sky(out, season):
     save(f'{out}/teruel-hills-{season}.png', hills)
 
 if __name__ == '__main__':
-    for name in sys.argv[2:]: kind, _, rest = name.partition(':'); {'land': land, 'sky': sky, 'oak': block, 'tile': tile, 'brule': brule, 'fence': fence, 'trap': trap, 'flag': flag, 'truffle': spoiled, 'forecast': forecast, 'gilded': gilded, 'nest': nest}[kind](sys.argv[1], rest)
+    for name in sys.argv[2:]: kind, _, rest = name.partition(':'); {'land': land, 'sky': sky, 'oak': block, 'tile': tile, 'brule': brule, 'fence': fence, 'trap': trap, 'flag': flag, 'truffle': spoiled, 'forecast': forecast, 'gilded': gilded, 'hunt': hunt, 'nest': nest}[kind](sys.argv[1], rest)
