@@ -1,2 +1,0 @@
-tag=$1; shift; rm -f r-$tag-*.json
-for s in 0 5000011 11000003 17000003 23000003; do env "$@" SEED=$s OUTF=r-$tag-$s.json npx vitest run tests/balance/r.test.ts 2>&1 | grep -E "rror" & done; wait; echo "== $tag"; python3 -I r.py r-$tag-*.json
