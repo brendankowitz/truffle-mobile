@@ -77,6 +77,8 @@ export const TAIL = { kangaroo: { right: 6, down: 6 }, quenda: { right: 3, down:
 export const DIP = 4;
 /** The same where there is a rope. The corner of that land is drawn round, and the smaller the land is on the screen, the nearer to the corner they stand: by 9 pixels on the smallest phone, by 2 or 3 on most, and not at all on a tablet. */
 export const dipOf = (scale: number): number => Math.max(0, Math.min(10, (0.9 - scale) * 55));
+/** How large whoever stands on the ground is drawn, as a share of what a finger hits, which stays as it is. On the smallest phone in large text the land is so small that a stone or a tuft of grass would hang over its edge. It is smaller to the left and at the top, where the edge is. */
+export const sharesOf = (scale: number): number => Math.min(1, 0.6 + 0.55 * scale);
 /** Where its feet are on the screen: on the grass behind the blocks, as far to the left as the screen shows it and as the grass has room for a post, and never so that it covers a block. Without its name (`named`) where that would lie over the header, and null where there is no land to see, or not enough of it for a finger. */
 export function perchOf(room: Room): Perch | null {
   const { x, y, scale } = fitOf(room), half = PERCH.size / 2, [backX = 0, backY = 0] = GRASS, leftX = GRASS[6] ?? 0, leftY = GRASS[7] ?? 0;
