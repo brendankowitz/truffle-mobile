@@ -12,6 +12,10 @@ const up = (day: Partial<Seen> = {}): ReturnType<typeof vi.fn> => { const choose
 const down = (day: Partial<Dropped> = {}): void => { render(<RopeDown day={{ ...DOWN, ...day }} onward={vi.fn()} />); };
 beforeEach(() => { stubMedia(); }); afterEach(cleanup);
 
+it.each([['few', 'street-few', 'street-down-few'], ['some', 'street-some', 'street-down'], ['many', 'street-many', 'street-down-many']] as const)('shows as many baskets after the rope as before it: %s', (street, before, after) => {
+  const shown = (): string | undefined => /quercy-([\w-]+)\.webp/.exec(document.querySelector<HTMLImageElement>('img.street')?.src ?? '')?.[1];
+  up({ street }); expect(shown()).toBe(before); cleanup(); down({ street }); expect(shown()).toBe(after);
+});
 it('says the street and how the offer is meant in words, and the two buttons look the same', () => {
   for (const street of ['few', 'some', 'many'] as const) for (const level of ['low', 'high'] as const) {
     up({ street, offer: { level, price: 650 } }); expect(screen.getByRole('heading', { name: STREET[street].today })).toHaveFocus();

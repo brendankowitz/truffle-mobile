@@ -167,7 +167,7 @@ The old one: groves that somebody's grandfather planted, stone walls and a small
 - **One oak stands for a block** here, in three looks, with its bare ring on the tile. Elsewhere a block shows five trees. Five old crowns would hide the rings. Each look is there twice: with dead wood in the crown, and without it once the block has been weeded and pruned.
 - **The street has eight benches.** Few: two are taken. Some: four, spread along the street, as the words say that about half are empty. Many: all eight, with two baskets on each but the short one, and a second row of people behind. The houses, the rope and the light are the same in all three.
 - **One of the sellers sits in a wheelchair.** The bench beside it is short, so that no basket hides it.
-- **After the rope has dropped** the picture comes nearer: the rope lies on the ground and three people bend over baskets. It does not say how many baskets there were.
+- **After the rope has dropped** the picture comes nearer: the rope lies on the ground and people bend over baskets. It is as full as the street was: two baskets for few, four for some, and for many two on every bench with a second row of people behind.
 - **People, not dolls.** Each stands, looks and holds the hands in a way of their own, and a face is two dots and a nose. The whole street is printed at twice its size and made small, as such faces break up otherwise. Skin is not hatched, since a line across so small a face looks like a scar.
 - **The cloth in the basket is plain linen with a blue-grey border.** At Lalbenque it is checked in red and white, but so small that looks like teeth.
 - **Nobody who buys is in the picture.** The player does not know how many buyers came, so the picture must not show it.
@@ -186,7 +186,7 @@ The old one: groves that somebody's grandfather planted, stone walls and a small
 | The same with props, `-prop-`, in autumn and winter | 6 | 52 |
 | The same after the gale, `-gale-`, in four seasons | 12 | 110 |
 | Tile with the ring, with weeds, and after the gale | 3 | 24 |
-| Street `quercy-street-few`, `-some`, `-many`, `-down` | 4 | 311 |
+| Street `quercy-street-few`, `-some`, `-many`, and after the rope `-down-few`, `-down` (some), `-down-many` | 6 | 370 |
 | Your basket `quercy-basket-empty`, `-low`, `-half`, `-full` | 4 | 37 |
 | The buyer `face-buyer-low-…`, and a little too calm `face-buyer-high-…`, each `look`, `blink`, `talk` | 6 | 132 |
 | Icons `icon-nod`, `icon-rope`, `icon-props`, `icon-wind-calm`, `-about`, `-gale` | 6 | 41 |
@@ -202,9 +202,9 @@ The old one: groves that somebody's grandfather planted, stone walls and a small
 - **The three forecasts differ in outline:** a round disc behind a tree that stands, one stroke of wind and a tree that leans a little, three curls and leaves flying off.
 - **The buyer** looks straight at us with open eyes. With the high offer the brows are a little higher and the smile is held, and no more than that.
 - **Gaston is not the piglet grown large.** He is an old pig with a long snout and hanging ears, on straw, and shuts his eyes when he lifts his nose.
-- **The deer is a doe,** as a buck has no antlers for a part of the year and the picture is the same in all of them. **The owl** stares back with its whole face, and with its back to us it looks over its shoulder. **The lizard** has its whole tail. It is shown from spring to autumn only, which the game has to see to.
+- **The deer is a doe,** as a buck has no antlers for a part of the year and the picture is the same in all of them. **The owl** stares back with its whole face, and with its back to us it looks over its shoulder. **The lizard** has its whole tail, curled round in front of it on the stone. Stretched out it hung over the edge of the land. It is shown from spring to autumn only, which the game has to see to.
 
-The three streets differ only in the benches and the people. One empty street with the people laid over it would save a part of the 311, if weight matters.
+The three streets differ only in the benches and the people. One empty street with the people laid over it would save a part of the 370, if weight matters.
 
 ## 7. Provence, France
 

@@ -398,6 +398,7 @@ def deer():
     return f, {'face': [chew('face'), sniff('face'), there('face', 'g', 3, 8), line('face', ('shut', 2))], 'away': [there('away', 'g', 3, 7), breathe('away'), sniff('away')], **{k: [hear(k), stamp(k), bob(k)] for k in ('face-doing', 'away-doing')}, 'wary': [line('wary', ('', 6), ('o1', 2)), line('wary', ('shut', 2))]}, {}
 
 # ---------------------------------------------------------------- the ocellated lizard: flat on its warm stone, the tongue comes out, and a turn is a quick scuttle
+LEFT0 = (lambda side: side if side[0] < 0 else -side)(unit(np.cross(V(0, 0, 1), seen_from(0, HIGH))))
 def lizard():
     far = dict(face=dict(rise=.30, look=.10, nod=.12, tilt=.06), away=dict(rise=.24, look=-.45, nod=.10, tilt=0), own=dict(rise=.02, look=-.20, nod=.05, tilt=.0), up=dict(rise=.52, look=-.05, nod=.02, tilt=0)); f = {}
     for k, stance in wild.STANCE.items(): t = -.80 if k.startswith('away') else .95; f[k] = far[stance] | dict(tongue=0, sway=0, puff=0, hop=0, turned=t, t0=t, t1=t, u0=0, u1=0)
@@ -416,6 +417,7 @@ def lizard():
     for i, t in enumerate((.5, 1.1)): f[f'face>wary:{i+1}'] = move(f['face'], w, dict(all=t))
     lick = lambda k: line(k, ('l1', 1), ('l2', 1), ('l1', 1), ('l2', 1), ('l1', 1)); breathe = lambda k: line(k, ('b1', 2), ('b2', 3), ('b1', 2), ('', 1), ('b1', 2), ('b2', 3), ('b1', 1)); nods = lambda k: line(k, ('n1', 1), ('n2', 1), ('n1', 1), ('n2', 1)); tail = lambda k: line(k, ('w1', 2), ('w2', 4), ('w1', 2))
     return f, {'face': [lick('face'), there('face', 'g', 2, 8), nods('face'), line('face', ('shut', 2))], 'away': [there('away', 'g', 2, 8), lick('away'), breathe('away')], **{k: [breathe(k), lick(k), there(k, 'g', 2, 7), tail(k)] for k in ('face-doing', 'away-doing')}, 'wary': [line('wary', ('b1', 2), ('', 2), ('b1', 2)), line('wary', ('shut', 2))]}, {}
+STONE = .150 + .095 * LEFT0[0], .095 * LEFT0[1]   # as far to the left as the lizard has moved there, now that its tail is no longer in the way
 def place_lizard(s):
     hold = lambda t, u: lambda at, way: (V(*at) @ spin(s['turned'] - t) + V(0, 0, u), way + t * -1 + s['turned'])
     q = dict(s) | dict(feet={(h, y): hold(*((s['t0'], s['u0']) if (h == 1) == (y == 1) else (s['t1'], s['u1']))) for h in (0, 1) for y in (-1, 1)}); objects, _ = causse.lizard(q, seen_from(s['turned'], HIGH)); g = group(objects); g.rotation_euler = (0, 0, -s['turned']); g.location = (0, 0, s['hop'])
@@ -425,4 +427,4 @@ PLACE = {'kereru': lambda s: build('kereru', s), 'kingfisher': lambda s: build('
 # How it moves, and what stands still with it: a function that gives a function, as the first may have to try a pose before the picture is begun.
 GAIT = {'kereru': (kereru, berries), 'kingfisher': (kingfisher, lambda: lambda: birds.post(0)), 'shelduck': (shelduck, meadow('shelduck', shelduck)), 'tui': (tui, lambda: blossom), 'pukeko': (pukeko, reeds), 'weka': (weka, litter),
     'harrier': (harrier, lambda: rough_grass), 'puffin': (puffin, turf), 'parrot': (parrot, nuts), 'wren': (wren, petals), 'quenda': (quenda, pit),
-    'jay': (jay, hiding), 'robin': (robin, lambda: lambda: wild.twig(0)), 'owl': (owl, lambda: lambda: birds.post(0)), 'squirrel': (squirrel, hazel), 'deer': (deer, lambda: lambda: sward([V(.30, -.10, 0), V(-.34, .12, 0)], 4)), 'lizard': (lizard, lambda: lambda: causse.stone(.150))}
+    'jay': (jay, hiding), 'robin': (robin, lambda: lambda: wild.twig(0)), 'owl': (owl, lambda: lambda: birds.post(0)), 'squirrel': (squirrel, hazel), 'deer': (deer, lambda: lambda: sward([V(.30, -.10, 0), V(-.34, .12, 0)], 4)), 'lizard': (lizard, lambda: lambda: causse.stone(*STONE))}
