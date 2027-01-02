@@ -171,7 +171,7 @@ def weka():
         a, d = f[k], f[f'{k}-doing']; f[f'{k}:f1'], f[f'{k}:f2'] = add(a, lift=.38), add(a, lift=.10, wag=.10); glance(f, k, a, side, (.5, 1), -.08)
         f[f'{k}:s1'] = add(a, nx=.050, nz=-.060, nod=-.16, pitch=-.05); f[f'{k}:s2'] = add(a, nx=.075, nz=-.100, nod=-.28, pitch=-.08, lift=.30)   # it stretches its neck to see what that is
         # Takes a leaf, throws it aside with its head, pecks where it lay.
-        f[f'{k}-doing:t1'] = add(d, look=.34, nz=.045, nod=.20, tilt=.14, lift=.20); f[f'{k}-doing:t2'] = add(d, look=.52, nz=.030, nod=.10, tilt=.10, hold=-1); f[f'{k}-doing:p1'] = add(d, nz=-.006, nx=-.016, nod=-.02, hold=-1, lift=.35); f[f'{k}-doing:p2'] = add(d, nz=-.040, nod=-.14, pitch=-.03, hold=-1); f[f'{k}-doing:p3'] = add(d, nz=-.040, nod=-.14, pitch=-.03)
+        f[f'{k}-doing:t1'] = add(d, look=.34, nz=.045, nod=.20, tilt=.14, lift=.20); f[f'{k}-doing:t2'] = add(d, look=.52, nz=.030, nod=.10, tilt=.10, hold=-1); f[f'{k}-doing:p1'] = add(d, nz=-.006, nx=-.016, nod=-.02, hold=-1, lift=.35); f[f'{k}-doing:p2'] = add(d, nz=-.040, nod=-.14, pitch=-.03, hold=-1); f[f'{k}-doing:p3'] = add(d, nz=-.040, nod=-.14, pitch=-.03) if k == 'away' else add(d, nz=.006, nx=-.010, nod=-.02, pitch=-.01)   # no leaf goes into the ground
         for i in range(1, 5): t = i / 5; f[f'{k}>{k}-doing:{i}'] = move(a, d, dict(all=ease(t), pitch=part(t, 0, .8), nz=part(t, 0, .9), nod=part(t, .15, 1), look=part(t, 0, .6))) | dict(hold=0)
     for k in ('face', 'wary'): f[f'{k}:shut'] = f[k] | dict(shut=True)
     f['wary:f1'] = add(f['wary'], lift=.45)
