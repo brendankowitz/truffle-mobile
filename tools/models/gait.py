@@ -301,7 +301,7 @@ def pit():
 # ---------------------------------------------------------------- the jay: hops and never walks, always on the watch. It pushes an acorn into the ground and hammers it home
 def jay():
     R = rests('jay', .95, -1.0); f = {}
-    for k, side in (('face', -.24), ('away', .60)):
+    for k, side in (('face', .42), ('away', .60)):
         a = f[k] = dict(R[k]); d = f[f'{k}-doing'] = R[f'{k}-doing'] | (dict(lift=-.66, fan=.11) if k == 'away' else dict(lift=.10, fan=.075)); glance(f, k, a, side, (.5, 1), -.08); f[f'{k}:t1'], f[f'{k}:t2'] = add(a, lift=.34, open=.05), add(a, lift=.10, fan=.05)
         f[f'{k}:j1'] = add(a, tall=-.018, pitch=-.08, nz=-.020, lift=.10); f[f'{k}:j2'] = add(a, hop=.065, pitch=.04, lift=-.06, open=.10)
         f[f'{k}-doing:c1'] = add(d, pitch=.10, nz=.040, nx=-.012, nod=.08); f[f'{k}-doing:c2'] = add(d, pitch=-.03, nz=-.014, nod=-.05); f[f'{k}-doing:u1'] = add(d, pitch=.30, nz=.090, nx=-.050, nod=.42, look=.16); f[f'{k}-doing:u2'] = add(d, pitch=.36, nz=.110, nx=-.060, nod=.52, look=.44 if k == 'face' else .20)
@@ -320,7 +320,7 @@ def hiding():
 # ---------------------------------------------------------------- the robin: curtsies, flicks its tail, and sings to one side and to the other
 def robin():
     R = rests('robin', .95, -1.0); f = {}
-    for k, side in (('face', -.40), ('away', .55)):
+    for k, side in (('face', -.20), ('away', .55)):
         a = f[k] = dict(R[k]); d = f[f'{k}-doing'] = R[f'{k}-doing'] | dict(look=.62 if k == 'face' else -.95, nod=.30, pitch=.54, tall=.014, tilt=0, hold=1); glance(f, k, a, side, (.5, 1), -.10)
         f[f'{k}:n1'] = add(a, tall=-.020, pitch=-.13, nz=-.010, nod=.06, lift=.16); f[f'{k}:n2'] = add(a, tall=.006, pitch=.03, lift=.34)   # a curtsy, and the tail goes up after it
         # The bill opens and shuts with the notes, the throat swells, the tail trembles; then it listens.
@@ -353,7 +353,7 @@ def squirrel():
     far = dict(face=dict(pitch=.92, nx=.062, nz=.112, look=.05, nod=-.04, tilt=.12), away=dict(pitch=.80, nx=.075, nz=.105, look=-.80, nod=-.02, tilt=0), own=dict(pitch=.86, nx=.078, nz=.096, look=-.05, nod=-.22, tilt=.06), up=dict(pitch=1.22, nx=.040, nz=.145, look=.0, nod=.06, tilt=0)); f = {}
     for k, stance in wild.STANCE.items(): f[k] = far[stance] | dict(paws=float(stance == 'own'), nut=float(stance == 'own'), reach=0, whip=0, puff=0, hop=0, turned=-1.0 if k.startswith('away') else .95)
     f['away-doing']['look'] = -.55
-    for k, side in (('face', -.50), ('away', .45)):
+    for k, side in (('face', -.26), ('away', .45)):
         a, d = f[k], f[f'{k}-doing']; f[f'{k}:w1'], f[f'{k}:w2'] = add(a, whip=.55), add(a, whip=-.35); glance(f, k, a, side, (.5, 1), -.06); f[f'{k}:n1'], f[f'{k}:n2'] = add(a, nod=.07, nz=.004), add(a, nod=-.05)
         f[f'{k}-doing:c1'] = add(d, nod=-.06, nz=-.004, paws=.08); f[f'{k}-doing:c2'] = add(d, nod=.04, nz=.004, paws=-.05); f[f'{k}-doing:c3'] = add(d, nod=-.04, tilt=.12, paws=.06); f[f'{k}-doing:u1'] = add(d, nod=.20, nz=.014, paws=-.32, look=side * .4); f[f'{k}-doing:u2'] = add(f[f'{k}-doing:u1'], nod=-.05, nz=-.004, whip=.45)
         low = a | dict(pitch=.30, nx=.100, nz=.030, nod=-.50, look=-.05, tilt=0, reach=1, paws=.2); f[f'{k}>{k}-doing:1'] = move(a, low, dict(all=.42)); f[f'{k}>{k}-doing:2'] = move(a, low, dict(all=.85)); f[f'{k}>{k}-doing:3'] = low | dict(nut=1); f[f'{k}>{k}-doing:4'] = move(low, d, dict(all=.45)) | dict(nut=1)
@@ -384,7 +384,7 @@ def deer():
     far = dict(face=dict(nx=.130, nz=.225, look=-.12, nod=-.10, tilt=.06), away=dict(nx=.140, nz=.215, look=-.35, nod=-.08, tilt=0), own=dict(nx=.115, nz=.240, look=.12, nod=-.02, tilt=0), up=dict(nx=.085, nz=.262, look=-.10, nod=.04, tilt=0)); f = {}
     for k, stance in wild.STANCE.items(): f[k] = far[stance] | dict(raised=float(stance == 'own'), air=0, puff=0, hop=0, turned=-.96 if k.startswith('away') else .95)
     for k, side in (('face', -.60), ('away', .50)):
-        a, d = f[k], f[f'{k}-doing']; f[f'{k}:b1'], f[f'{k}:b2'] = add(a, puff=.030, nz=.003), add(a, puff=.055, nz=.006); glance(f, k, a, side, (.25, .75, 1)); f[f'{k}:c1'], f[f'{k}:c2'] = add(a, nod=-.06, nx=.004), add(a, nod=.03)   # it chews
+        a, d = f[k], f[f'{k}-doing']; f[f'{k}:b1'], f[f'{k}:b2'] = add(a, puff=.030, nz=.003), add(a, puff=.055, nz=.006); glance(f, k, a, .50, (.25, .75, 1)); f[f'{k}:c1'], f[f'{k}:c2'] = add(a, nod=-.06, nx=.004), add(a, nod=.03)   # it chews
         f[f'{k}:d1'], f[f'{k}:d2'], f[f'{k}:d3'] = add(a, nx=.030, nz=-.040, nod=-.07), add(a, nx=.075, nz=-.120, nod=-.18), add(a, nx=.095, nz=-.170, nod=-.24)
         f[f'{k}-doing:s1'] = add(d, raised=-.45, nz=.006); f[f'{k}-doing:s2'] = add(d, raised=-1, nz=-.004, nod=-.04); f[f'{k}-doing:o1'] = add(d, nx=.030, nz=-.045, nod=-.05); f[f'{k}-doing:o2'] = add(d, nx=.050, nz=-.085, nod=-.06); f[f'{k}-doing:g1'] = add(d, look=side * .35); f[f'{k}-doing:g2'] = add(d, look=side * .70)
         for i in range(1, 4): t = i / 4; f[f'{k}>{k}-doing:{i}'] = move(a, d, dict(all=ease(t), raised=part(t, .15, 1)))
@@ -399,7 +399,8 @@ def deer():
 def lizard():
     far = dict(face=dict(rise=.30, look=.10, nod=.12, tilt=.06), away=dict(rise=.24, look=-.45, nod=.10, tilt=0), own=dict(rise=.02, look=-.20, nod=.05, tilt=.0), up=dict(rise=.52, look=-.05, nod=.02, tilt=0)); f = {}
     for k, stance in wild.STANCE.items(): t = -.80 if k.startswith('away') else .95; f[k] = far[stance] | dict(tongue=0, sway=0, puff=0, hop=0, turned=t, t0=t, t1=t, u0=0, u1=0)
-    for k, side in (('face', -.45), ('away', .40)):
+    f['face-doing']['look'], f['wary']['look'] = .16, .12   # its snout aside, as it has no shape from straight ahead
+    for k, side in (('face', .34), ('away', .40)):
         a, d = f[k], f[f'{k}-doing']; f[f'{k}:b1'], f[f'{k}:b2'] = add(a, puff=.04), add(a, puff=.08); glance(f, k, a, side, (.5, 1)); f[f'{k}:n1'], f[f'{k}:n2'] = add(a, rise=-.12, nod=-.05), add(a, rise=.10, nod=.05)
         for p, q in ((k, a), (f'{k}-doing', d)): f[f'{p}:l1'], f[f'{p}:l2'] = add(q, tongue=.55), add(q, tongue=1, nod=-.05)
         f[f'{k}-doing:b1'], f[f'{k}-doing:b2'] = add(d, puff=.06), add(d, puff=.11); f[f'{k}-doing:g1'], f[f'{k}-doing:g2'] = add(d, look=side * .4, rise=.03), add(d, look=side * .9, rise=.06); f[f'{k}-doing:w1'], f[f'{k}-doing:w2'] = add(d, sway=.5), add(d, sway=1)

@@ -76,7 +76,7 @@ def squirrel(pose, camera):
     def paint(p, tags):
         h = (p - skull) @ H.T / R; q = (p - hips) @ B.T; hair = ripple(q * V(.35, 1, 1), .022, 3); soft = ripple(p, .06) * .010; under = ((tags == 0) | (tags == 3)) & (q[:, 2] < -.045 + soft) & (np.abs(q[:, 1]) < .058 + soft) & (q[:, 0] > -.02); head = tags == 1
         return pick(len(p), '#b9592b', (hair > .55, '#a34a22'), (under, '#f6ecda'), (head, '#b9592b'), (head & (h[:, 2] > .45), '#a34a22'), (head & (h[:, 2] < -.42) & (h[:, 0] > .1), '#f6ecda'), ((tags == 6) | (tags == 7) & (np.linalg.norm(p - hold, axis=1) < .062), '#d0773c'))
-    out = [carve(solids, paint, fine=.0038)] + eyes(solids, skull, H, R, (.50, .82, .22), .0235, camera, k=.035, shut='#d0875a' if s.get('shut') else None); out.append(ball(.0125, tuple(nose + H[0] * .022 + H[2] * .006), '#4a2f2a', (.8, 1.1, .8)))
+    out = [carve(solids, paint, fine=.0038)] + eyes(solids, skull, H, R, (.50, .82, .22), .0235, camera, k=.035, shut='#b9592b' if s.get('shut') else None); out.append(ball(.0125, tuple(nose + H[0] * .022 + H[2] * .006), '#4a2f2a', (.8, 1.1, .8)))
     for y in (-1, 1):
         root = skull + H[2] * R * .70 + H[1] * y * R * .50 - H[0] * R * .25; up = unit(H[2] + H[1] * y * .24 - H[0] * .08); out += ear(root, up, unit(H[0] + H[1] * y * .4), .092, .027, '#a04a24', '#e2b592', .60)
         e = root + up * .070; out.append(tube([tuple(e), tuple(e + up * .036), tuple(e + up * .074 - H[0] * .010)], .0165, '#7e3a1f', tip=.12))
@@ -108,7 +108,7 @@ def deer(pose, camera):
     def paint(p, tags):
         h = (p - skull) @ H.T / R; f, w, u = h[:, 0], np.abs(h[:, 1]), h[:, 2]; q = p - mid; hair = ripple(q * V(.35, 1, 1), .034, 3); soft = ripple(p, .06) * .012; head = tags == 1; trunk = tags == 0
         return pick(len(p), '#ad7446', (hair > .55, '#9a643a'), (trunk & (q[:, 2] < -.088 + soft * .5), '#ba8353'), ((q[:, 0] < -.200) & (np.hypot(q[:, 1] / .064, (q[:, 2] - .012) / .076) < 1 + soft * 9), '#f8f1e2'), ((tags == 6), '#8f6140'), (head, '#a06b43'), (head & (u > .30) & (f < .9), '#8a5936'), (head & (f > 1.95), '#5d463a'), (head & (u + .16 + .30 * np.clip(f - .47, 0, 9) < -.24 + soft * 4) & (f > .55), '#c39a74'))
-    out = [carve(solids, paint, fine=.0048)] + eyes(solids, skull, H, R, (.42, .86, .24), .0215, camera, k=.03, shut='#b98a62' if s.get('shut') else None); n = nose + H[0] * .024; out += [ball(.0215, tuple(n + H[2] * .004), '#231d1c', (.70, 1.05, .80), rot=(0, 0, s['look']))]
+    out = [carve(solids, paint, fine=.0048)] + eyes(solids, skull, H, R, (.42, .86, .24), .0215, camera, k=.03, shut='#a06b43' if s.get('shut') else None); n = nose + H[0] * .024; out += [ball(.0215, tuple(n + H[2] * .004), '#231d1c', (.70, 1.05, .80), rot=(0, 0, s['look']))]
     for y in (-1, 1): root = skull + H[2] * R * .58 + H[1] * y * R * .62 - H[0] * R * .55; out += ear(root, unit(H[2] + H[1] * y * .62 - H[0] * .20), unit(H[0] + H[1] * y * .40), .148, .038, '#8a5936', '#eadbc6', .74)
     for (foot, way) in feet:
         across = V(0, 1, 0); up = unit(np.cross(way, across)) * -1; up = up if up[2] >= 0 else -up; out += [tube([tuple(foot + across * j), tuple(foot + across * j * 1.1 + way * .016 - up * .008), tuple(foot + across * j * .9 + way * .034 - up * .018)], .0140, '#2b2422', tip=.5) for j in (-.008, .008)]
