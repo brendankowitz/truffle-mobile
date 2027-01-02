@@ -64,7 +64,7 @@ flies. A setting keeps everything still.
 
 ## How far along it is
 
-Four orchards can be played. Gisborne begins with bare ground and runs to the end of year 10. After that, "What the ground
+Five orchards can be played. Gisborne begins with bare ground and runs to the end of year 10. After that, "What the ground
 knew" shows your poorest block, and when you could have noticed. The next orchard starts with a little of what you had.
 
 The Bay of Plenty opens after a win at Gisborne. Grown trees stand there already, and nobody knows what is on their
@@ -81,6 +81,11 @@ After each morning of the harvest you choose: send the box, or fill it first. A 
 is, and what waits shrinks. The forest beside the orchard can burn. From year 3 on each
 spring has a forecast, and a mown strip keeps most of a fire out. To win, fly out 100 kg over all winters together and pay the loan.
 
+Quercy, in the south-west of France, opens after a win at Manjimup. The oaks there are old and tired, and bear from the first winter on.
+On market days the baskets stand behind a rope, and nobody says a price aloud. A buyer murmurs one before the rope drops. You
+nod, or you wait for the rope. In autumn a gale may come, and props keep most of the old limbs on. To win, sell twelve baskets
+at the better of the two prices and pay the loan.
+
 The Island That Smells of Cabbage opens after a win in North Canterbury. It is a tall tale and no orchard: one evening,
 three small fields, no money and nothing to lose. No nose is of any use there. You read rings, flies and three puffins,
 and dig in turn with Ferris, a rival who is always certain.
@@ -90,12 +95,12 @@ and dig in turn with Ferris, a rival who is always certain.
 ## Something to look out for
 
 **Animals come by.** Now and then one sits by the edge of the orchard: a fantail, a kererū, in the Bay of Plenty a weka, in North
-Canterbury a swamp harrier. At Manjimup it may be a kangaroo.
+Canterbury a swamp harrier. At Manjimup it may be a kangaroo, and at Quercy a red squirrel.
 You may take one picture of each visitor. The paper pays for a good one, and your best of each goes into the Almanac.
 
 **A small farm fits beside the orchard.** There is a stand by the gate, and room for two of three things: hives, sheep or
 shelter trees. Bees make honey to sell, sheep do some of the weeding, and the trees take the worst out of a storm.
-Everywhere but at Manjimup, some of a winter's small and torn truffles can become butter and salt, honey or cheese for the
+Everywhere but at Manjimup and Quercy, some of a winter's small and torn truffles can become butter and salt, honey or cheese for the
 stand. You can win without any of it.
 
 **People have wishes.** Two at a time, and small ones: three soil tests in one year for Dr Pip, a jar of honey for Trevor, or a
@@ -113,7 +118,7 @@ of each, and what could not be checked. The numbers in the game are made to play
 More places, more trees and more ways to play are in [the design](docs/functional-design.md), but not in the game yet.
 
 To try something out, add `?test=all` to the game's address: every orchard, the island, the hunt of a day and the whole
-Almanac are open. `?test=bay` begins a new game there at once, and so do `gisborne`, `canterbury`, `manjimup` and `island`.
+Almanac are open. `?test=bay` begins a new game there at once, and so do `gisborne`, `canterbury`, `manjimup`, `quercy` and `island`.
 With an orchard, `&year=5&season=winter` goes on where somebody has worked it until then, and `&money=500000` sets the cash.
 A test game says so at the top and has a save of its own, so yours is not touched. If the line is not there, the phone still
 has an older version: open the game, take the new one, and try again.

@@ -162,7 +162,7 @@ The old one: groves that somebody's grandfather planted, stone walls and a small
 
 **Invented.** The hut right beside the orchard. The pockets of red clay are how such rock usually weathers; no photograph of a cut at Lalbenque was found. The jays.
 
-**Baked and packed, and left out of the published game** until the place opens: `UNOPENED` in `vite.config.ts` names them. Drawn after photographs 1, 3, 4, 6 and 8. `tools/models/quercy.py` has the land, the oaks, the street and the baskets, `gale.py` the forecast, the props and the evening, `gaston.py` Gaston, `causse.py` the animals, `people.py` the buyer and `backdrop.py` what lies behind an animal.
+**Baked and packed, and in the game.** Drawn after photographs 1, 3, 4, 6 and 8. `tools/models/quercy.py` has the land, the oaks, the street and the baskets, `gale.py` the forecast, the props and the evening, `gaston.py` Gaston, `causse.py` the animals, `people.py` the buyer and `backdrop.py` what lies behind an animal.
 
 - **One oak stands for a block** here, in three looks, with its bare ring on the tile. Elsewhere a block shows five trees. Five old crowns would hide the rings. Each look is there twice: with dead wood in the crown, and without it once the block has been weeded and pruned.
 - **The street has eight benches.** Few: two are taken. Some: four, spread along the street, as the words say that about half are empty. Many: all eight, with two baskets on each but the short one, and a second row of people behind. The houses, the rope and the light are the same in all three.
