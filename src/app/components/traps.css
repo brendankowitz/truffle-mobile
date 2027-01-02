@@ -36,3 +36,8 @@
 .trapping .brought { margin: 0; line-height: 1.2; }
 .tile .trap { align-self: center; }
 .bea p { margin: 0; font-weight: 700; }
+/* One line in the header, however long the month is. */
+@media (max-width: 400px) { .tw.large .forecast.warmth { font-size: 14.5px; letter-spacing: -.01em; } }
+@media (max-width: 370px) { .tw .forecast.warmth { font-size: 13.5px; } }
+@media (max-width: 340px) { .tw.large .forecast.warmth { font-size: 13.5px; } }
+.aside + .aside[data-testid='clean-now'] { margin-top: 5px; }
