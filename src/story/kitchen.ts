@@ -1,4 +1,4 @@
-/** The words of the kitchen, which is at every place but Manjimup, as what does not fly is sold there by itself: what 300 g of the small and torn truffles of a winter can become. What stands in braces is filled in by whoever shows it, with money and kilograms already written out. The rules are in “Goods from the kitchen, ready to build” in docs/plans/side-jobs.md. */
+/** The words of the kitchen, which is at every place but Manjimup and Quercy, as what does not fly is sold by itself at the one, and a basket goes whole at the other: what 300 g of the small and torn truffles of a winter can become. What stands in braces is filled in by whoever shows it, with money and kilograms already written out. The rules are in “Goods from the kitchen, ready to build” in docs/plans/side-jobs.md. */
 import type { Page } from './almanac';
 
 export type Good = 'butter' | 'honey' | 'cheese';

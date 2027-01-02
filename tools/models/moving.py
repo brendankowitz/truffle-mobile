@@ -6,6 +6,7 @@ Usage: moving.py frames <out dir> <who> [name ...]   prints the frames, or only 
        moving.py strip <frames dir> <out dir> <who>  packs them
        moving.py sheet <frames dir> <out file> <who>  shows all frames in the order in which they are played
        moving.py film <art dir> <strip dir> <out dir> <who> <place>  shows a visit with them
+       moving.py <out dir> <who>:<quality> ...        all that the game has of an animal, for bake-all.sh: the frames in <out dir>/moving, the strip and the stills beside what else is baked
 Writes moving-<who>-strip.webp, moving-<who>-ground.webp (what stands still: the twig, the grass) and moving-<who>-strip.json:
   tick: seconds of one step.  size: how large the square of a still is in these pixels.
   ground: [x, y, width, height] of the ground picture. All places are counted from the left top of that square, and may lie outside it.
@@ -13,7 +14,7 @@ Writes moving-<who>-strip.webp, moving-<who>-ground.webp (what stands still: the
   rests: pose: {still: [[frame, steps], ...], small: [[[frame, steps], ...], ...]}   small movements, to be played one after the other with a pause between.
   ways: "from>to": [frame, ...]   one step each. All others lead over these.
 """
-import json, math, os, sys
+import json, math, os, shutil, sys
 import numpy as np
 from press import *
 import wild, bush, gait
@@ -217,6 +218,13 @@ if __name__ == '__main__':
     if sys.argv[1] == 'strip': strip(*sys.argv[2:5], *(int(q) for q in sys.argv[5:]))
     elif sys.argv[1] == 'sheet': sheet(*sys.argv[2:5])
     elif sys.argv[1] == 'film': film(*sys.argv[2:7])
+    elif sys.argv[1] != 'frames':
+        for name in sys.argv[2:]:
+            who, quality = name.split(':'); own = f'{sys.argv[1]}/moving/{who}'; os.makedirs(own, exist_ok=True)
+            for n, s in {'ground': None, **frames_of(who)}.items(): scene(own, who, n, s, 40)
+            strip(own, sys.argv[1], who, int(quality))
+            # The kangaroo's stills were approved before it moved, and bush.py prints them.
+            for still in () if who == 'kangaroo' else os.listdir(f'{own}/still'): shutil.copy(f'{own}/still/{still}', sys.argv[1])
     else:
         out, who, only = sys.argv[2], sys.argv[3], sys.argv[4:]; os.makedirs(out, exist_ok=True)
         for n, s in {'ground': None, **frames_of(who)}.items():

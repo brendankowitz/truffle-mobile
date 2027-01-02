@@ -678,7 +678,7 @@ The limit is 7 points for the learner and 3 for everybody else. The most is 2.4 
 - **When the two come.** As they were played: the omelette in the summer of year 3, and Sterling in the autumn of year 4 for the winter after it. Sterling asks only somebody who has seen two market days.
 - **Not told here:** "Gaston's holiday", as he lives here and does not hunt. "The neighbour's fence", as it speaks of another gale, a creek and Gisborne. The card of the chef at the gate, as there is no restaurant to pay more. The wish for lime on five blocks, as the ground does not need it.
 - **Gaston** is at home here at last. He is retired and well fed, lies by the wall, and gives the baskets a mark by lifting his nose or not. He does not hunt.
-  - **Where he is to appear,** once he is painted. His words wait as `GASTON` in `src/story/quercy.ts`, and nothing shows them yet.
+  - **Where he appears.** His words are `GASTON` in `src/story/quercy.ts`.
     1. *On the land, always:* he lies by the dry stone wall, with his nose down. He can be tapped, and `is` says who he is. He takes no place on the farm, costs nothing and asks for nothing.
     2. *On a market day, before the choice:* one line under the weight of the basket, `good`, `fair` or `poor`, and his picture with the nose up for `good`. It goes by the grade of the basket, and by nothing else. Not with an empty basket, and not in the winter that Sterling has bought.
   - **He is no hint.** He must say the same whatever the street, the offer and the rope are, and a test should hold that.
@@ -707,7 +707,7 @@ The jay and the squirrel were chosen before. The deer and the owl can be used ag
 
 ### The song
 
-For the title, as `music-quercy`: guitar picking a slow mazurka, a fiddle, and a breath of cabrette. Nothing has been made yet. This is what to ask Suno for.
+For the title, as `music-quercy`: guitar picking a slow mazurka, a fiddle, and a breath of cabrette. It was made from what follows.
 
 **Instrumental, no singing.** The place is about what is not said aloud. Words in French or Occitan would need somebody who can check them, and English words would sound like a visitor.
 
@@ -884,7 +884,7 @@ A coin is not a die: it nods if 7 × the season + the blocks hunted so far this 
 
 ### The words
 
-They stand in [quercy.ts](../../src/story/quercy.ts), and nothing in the game asks for them yet. The village is called Saint-Patient. The French Wikipedia has no page of that name, and it has one for nearly every village, but that is no proof. In the dialogs above the file has the last word.
+They stand in [quercy.ts](../../src/story/quercy.ts). The village is called Saint-Patient. The French Wikipedia has no page of that name, and it has one for nearly every village, but that is no proof. In the dialogs above the file has the last word.
 
 ### The pictures it needs
 

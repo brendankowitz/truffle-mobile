@@ -15,6 +15,7 @@ import { PLACE_WORDS } from '../../src/story/places';
 import { EVENT_WORDS } from '../../src/story/events';
 import { answer, awake, comes, drawn, ease, free, graphics, lead, pick, placesOf, press as touch, sure, tab, tap, tapBlock } from './playing';
 import { open as southern, reach } from './southern';
+import { autumn } from './roped';
 import { after, at, dig, EVERY_PAGE, goOn, kept, KEY, lay, morningOf, TOO_SOON, walk, type Moment } from './saves';
 
 const SIZES = [{ width: 390, height: 844 }, { width: 360, height: 640 }] as const;
@@ -831,6 +832,26 @@ for (const large of [false, true]) for (const size of NARROW) test(`the wishes l
   expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44); expect(box.x + box.width + 8).toBeLessThan(look.x);
   for (const { x, y, up } of await placesOf(page, Array.from({ length: BLOCKS }, (_, id) => id))) { const aside = Math.max(0, x - box.x - box.width), over = y - up + aside * (HALF.h / HALF.w); expect(over, 'a block under it').toBeGreaterThan(box.y + box.height); }
   await tap(page, 'wishes'); await settled(page); expect(await faults(page)).toEqual([]); await expect(page.getByTestId('wish-play')).toContainText('1 of 3 so far.'); await tap(page, 'farm-back'); await expect(tag).toHaveText('Wishes1 of 3');
+});
+// With large text on the smallest screen an autumn at Quercy has a line for the wind, two rows of jobs and three lines of what is said.
+for (const large of [false, true]) for (const size of NARROW) for (const [wind, outlook] of [['calm', 0], ['unsettled', 1], ['a gale warning', 2]] as const) test(`the advice leaves the wishes and the look below whole in an autumn with ${wind}: ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
+  await page.setViewportSize(size);
+  const run = autumn(outlook); run.wishes = { open: [{ id: 'named', since: 0, count: 0 }, { id: 'play', since: 0, count: 1 }], done: [], gone: [], half: false };
+  await goOn(page, run, { settings: { ...newProfile().settings, large } }); await settled(page);
+  const advice = await page.locator('.dock .advice').boundingBox(), above = [page.getByTestId('wishes'), page.getByRole('button', { name: 'Look below' })];
+  for (const button of above) { const box = await button.boundingBox(); expect((advice?.y ?? 0) - ((box?.y ?? NaN) + (box?.height ?? NaN))).toBeGreaterThanOrEqual(0); }
+  expect(await faults(page)).toEqual([]);
+});
+// And at Manjimup, where two outlooks stand in the header in spring and summer.
+for (const large of [false, true]) for (const size of NARROW) for (const [when, quarter] of [['spring', 0], ['summer', 1]] as const) test(`the advice leaves the wishes and the look below whole in a ${when} with two outlooks: ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
+  await page.setViewportSize(size);
+  const run = reach(({ phase, season, danger, crop }) => phase === 'work' && season % 4 === quarter && danger?.outlook != null && crop === null); run.perks.forecast = 'fair';
+  run.wishes = { open: [{ id: 'named', since: 0, count: 0 }, { id: 'play', since: 0, count: 1 }], done: [], gone: [], half: false };
+  await southern(page, run, large); await settled(page);
+  const advice = await page.locator('.dock .advice').boundingBox(), above = [page.getByTestId('wishes'), page.getByRole('button', { name: 'Look below' })];
+  // On a short screen whatever is carried has the place of the wishes until it is gone.
+  for (const button of above) { if (button !== above[1] && !await button.isVisible()) continue; const box = await button.boundingBox(); expect((advice?.y ?? 0) - ((box?.y ?? NaN) + (box?.height ?? NaN))).toBeGreaterThanOrEqual(0); }
+  expect(await faults(page)).toEqual([]);
 });
 for (const size of NARROW) test(`the longest wishes fit with large text, also where the good name is at its best: ${size.width}x${size.height}`, async ({ page }) => {
   const run = at('young'); run.reputation = 10; run.wishes = { open: [{ id: 'savings', since: 0, count: 0 }, { id: 'named', since: 0, count: 0 }], done: [], gone: [], half: false };
