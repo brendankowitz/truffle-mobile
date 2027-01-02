@@ -3,14 +3,14 @@
 .boards li { text-align: center; text-wrap: balance; line-height: 1.1; }
 .boards svg { display: block; width: 100%; max-width: 110px; margin: 0 auto 3px; }
 .boards .ground { fill: #c9b98a; stroke: var(--paper); stroke-width: 0.9; }
-:is(.boards, .key) .spoiled { fill: #8a6a4a; stroke: var(--paper); stroke-width: 0.9; }
-:is(.boards, .key) .trap { fill: none; stroke: var(--ink); stroke-width: 1.2; }
-:is(.boards, .key) .nest { fill: var(--ochre); stroke: var(--ink); stroke-width: 0.9; }
-:is(.boards, .key) .nest.cleared { fill: var(--paper); stroke-dasharray: 2.3 1.47; }
-:is(.boards, .key) line { stroke: var(--clay); stroke-width: 1.8; stroke-linecap: round; }
-.tw .key { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; margin: 8px 0; padding: 0; list-style: none; }
-.key li { display: flex; align-items: center; gap: 6px; line-height: 1.15; }
-.key svg { flex: none; width: 24px; }
+:is(.boards, .nestkey) .spoiled { fill: #8a6a4a; stroke: var(--paper); stroke-width: 0.9; }
+:is(.boards, .nestkey) .trap { fill: none; stroke: var(--ink); stroke-width: 1.2; }
+:is(.boards, .nestkey) .nest { fill: var(--ochre); stroke: var(--ink); stroke-width: 0.9; }
+:is(.boards, .nestkey) .nest.cleared { fill: var(--paper); stroke-dasharray: 2.3 1.47; }
+:is(.boards, .nestkey) line { stroke: var(--clay); stroke-width: 1.8; stroke-linecap: round; }
+.tw .nestkey { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; margin: 8px 0; padding: 0; list-style: none; }
+.nestkey li { display: flex; align-items: center; gap: 6px; line-height: 1.15; }
+.nestkey svg { flex: none; width: 24px; }
 .large .tw .boards, .tw.large .boards { grid-template-columns: repeat(3, 1fr); }
-.tw.large .key { grid-template-columns: 1fr; }
+.tw.large .nestkey { grid-template-columns: 1fr; }
 .tw .lines p + p { margin-top: 8px; }

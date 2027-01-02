@@ -185,3 +185,8 @@ it.each([['jay', 0.735, dipOf(0.735)], ['lizard', 1.5, 0], ['robin', 0.735, POST
   const perch = vi.spyOn(Game.prototype, 'perch').mockReturnValue({ x: 40, y: 200, named: true, above: 90, scale }), run = autumn(0); run.wild.visit = { kind, seed: 3 }; await at(run); expect(perch).toHaveBeenCalled();
   const { top, left } = (screen.getByTestId('visitor').querySelector('.wild')?.parentElement as HTMLElement).style; expect([top, left].map(parseFloat)).toEqual([expect.closeTo(down, 5), 0]);
 });
+it('says on the button to what the spores are added, and the other jobs as they are called', async () => {
+  const run = newGame(1, undefined, 'quercy'); for (const { known } of run.blocks.slice(0, 3)) known.mating = { value: 70, at: 0 };
+  const { game } = await at(run), says = (job: 'traps' | 'soil'): string | null => { act(() => { game.hold(job); }); wait(); act(() => { game.markAll(); }); return screen.getByTestId('do').textContent; };
+  expect(says('traps')).toMatch(/^Add spores to 3 blocks\d/); expect(says('soil')).toMatch(/^Soil test \d+ blocks?\d/);
+});

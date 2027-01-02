@@ -1,4 +1,5 @@
 /** Which picture a block and the land get, above all where trees stood before the player came. */
+import { PLACES, SEASONS, type PlaceId } from '@game/content';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { newGame } from '@game/newGame';
@@ -140,4 +141,13 @@ it('shows by the cloth on a trap what it counted last, and nothing of an earlier
   expect(seen()).toEqual(['trap-1', 'trap-2', 'trap-3', 'trap-0', null, null]);
   for (const season of [0, 1, 2, 4]) { state.season = season; expect(seen()).toEqual([null, null, null, null, null, null]); }
   expect(trapOf(newGame(3), { id: 5 })).toBeNull();
+});
+it('asks for no land that is not painted, at any place, in any season, and whether or not somebody got ready for the worst', () => {
+  const drawn = JSON.parse(readFileSync('design/art/frames.json', 'utf8')) as Readonly<Record<string, readonly number[]>>, mown: string[] = [];
+  for (const place of Object.keys(PLACES) as PlaceId[]) for (const ready of [false, true]) for (const season of SEASONS) {
+    const state = newGame(5, undefined, place); if (state.danger !== null) state.danger.ready = ready;
+    const name = landOf(state, season); if (name === null) continue;
+    expect(drawn[`${place}-${name}`] ?? drawn[name], `${place} ${name}`).toBeDefined(); if (name.includes('mown')) mown.push(`${place} ${season}`);
+  }
+  expect(mown).toEqual(['manjimup spring', 'manjimup summer']);
 });

@@ -7,7 +7,8 @@ import type { GameState } from '@game/state';
 import { nameOf } from '@render/layout';
 import { TRAPPED } from '../../story/apart';
 import type { Game } from '../Game';
-import { count, dollars, filled, kilos } from '../words';
+import { isTunnelled } from '@game/step';
+import { count, dollars, filled, onBox } from '../words';
 import { Face, Meter, Picture, Says, Sheet } from './Parts';
 import { Trap } from './Trap';
 import { useCard } from './useCard';
@@ -37,11 +38,12 @@ export function goneWords({ beetles }: GameState, { one, more }: { readonly one:
   return blocks.length === 0 ? null : filled(blocks.length === 1 ? one : more, { block: blocks[0] ?? '', blocks: blocks.join(', ') });
 }
 /** What the last hunt brought, sound and not, and whether a trap guarded the block. */
-export function dugWords({ beetles }: GameState): string | null {
-  const last = beetles?.dug ?? null;
+export function dugWords(state: GameState): string | null {
+  const last = state.beetles?.dug ?? null;
   if (TRAPPED === null || last === null || last.sound + last.spoiled === 0) return null;
-  const { HUNT } = TRAPPED, kg = { sound: kilos(last.sound), spoiled: kilos(last.spoiled) };
-  return `${nameOf(last.block)}: ${filled(kg.spoiled === '0' ? HUNT.all : kg.sound === '0' ? HUNT.nothing : HUNT.so, kg)} ${last.guarded ? HUNT.guarded : HUNT.open}`;
+  // What the hunt has shown as spoiled is never called sound, however little it weighs.
+  const { HUNT } = TRAPPED, bad = last.spoiled > 0 || isTunnelled(state, last.block), kg = { sound: onBox(last.sound), spoiled: onBox(Math.max(last.spoiled, 0.01)) };
+  return `${nameOf(last.block)}: ${filled(!bad ? HUNT.all : last.sound === 0 ? HUNT.nothing : HUNT.so, kg)} ${last.guarded ? HUNT.guarded : HUNT.open}`;
 }
 /** The evening of a winter: whether it was a clean one, and if not, what it lacked. */
 export function AfterClean({ game, state }: Props): ReactElement | null {
@@ -50,7 +52,7 @@ export function AfterClean({ game, state }: Props): ReactElement | null {
   const { AFTER, REGULARS } = TRAPPED, clean = cleanWinters(state), little = winter.sound < goal.kg, much = winter.share >= goal.share, dug = winter.sound + winter.spoiled > 0;
   const line = !dug ? AFTER.none : winter.clean ? clean > goal.times ? AFTER.over : AFTER.clean : little && much ? AFTER.both : little ? AFTER.little : AFTER.spoiled;
   // She says it of the first winter that had anything to spoil.
-  const first = much && harvestsOf(state).every(({ year, share }) => year === winter.year || share < goal.share) ? REGULARS.find(({ who, when }) => who === 'okafor' && when.startsWith('The first winter')) : undefined;
+  const first = much && harvestsOf(state).every(({ year, share }) => year === winter.year || share < goal.share) ? REGULARS.find(({ id }) => id === 'unclean') : undefined;
   // The last week ends the season, so this is where it is told.
   const gone = state.beetles?.last === true ? goneWords(state, AFTER.cleared) : null;
   return <div data-testid="after-clean"><p>{filled(line, { ...inWords(winter), count: clean })}</p>{gone !== null && <p data-testid="gone">{gone}</p>}{first !== undefined && <Says who="okafor" line={first.said} still={game.calm} />}{yearOf(state.season) === 0 && <p className="aside" data-testid="shed">{TRAPPED.HERE.spring}</p>}</div>;
@@ -71,7 +73,7 @@ export const hasMore = (state: GameState): boolean => { const warm = warmthOf(st
 /** Two more traps among the jobs, in an autumn with a forecast. */
 export function MoreJob({ game, state }: Props): ReactElement | null {
   const warm = warmthOf(state);
-  return warm === null || !hasMore(state) ? null : <button type="button" className="tile" data-testid="job-more" disabled={!canPrepare(state)} onClick={() => { game.openStrip(true); }}><Trap tally={null} /><b>{warm.words.MORE.label}</b><small>{state.danger?.ready === true ? warm.words.MORE.done : dollars(warm.rules.prepare.cost)}</small></button>;
+  return warm === null || !hasMore(state) ? null : <button type="button" className="tile" data-testid="job-more" disabled={!canPrepare(state)} onClick={() => { game.openStrip(true); }}><Trap tally={null} /><b>{warm.words.MORE.tile}</b><small>{state.danger?.ready === true ? warm.words.MORE.done : dollars(warm.rules.prepare.cost)}</small></button>;
 }
 /** What they cost and what they do, before any money goes out. */
 export function MoreTraps({ game, state }: Props): ReactElement | null {

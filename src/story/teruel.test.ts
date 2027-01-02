@@ -83,8 +83,9 @@ it('gives a source for every fact, and says that the nests and the counts are ou
 });
 it('has a note that fits the sheet of what is new', () => { expect(WORDS.NOTE.title.length).toBeLessThanOrEqual(30); });
 it('is asked for by nothing in the game but the one file that keeps it apart', () => {
+  // The people who play there in the tests, and in a test game, go by the same name and say nothing.
   const files = (readdirSync('src', { recursive: true }) as string[]).map((name) => name.replaceAll('\\', '/')).filter((name) => /\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name) && name !== 'story/teruel.ts' && name !== 'story/apart.ts');
-  expect(files.length).toBeGreaterThan(60); expect(files.filter((name) => /['"][^'"]*\/teruel['"]/.test(readFileSync(join('src', name), 'utf8')))).toEqual([]);
+  expect(files.length).toBeGreaterThan(60); expect(files.filter((name) => /['"](?![^'"]*tests\/balance\/)[^'"]*\/teruel['"]/.test(readFileSync(join('src', name), 'utf8')))).toEqual([]);
 });
 it('says the numbers of the rules', () => {
   const { goal, cash, loan, years } = PLACES.teruel, { traps } = BEETLES;

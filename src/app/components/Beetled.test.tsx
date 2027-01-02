@@ -57,6 +57,9 @@ describe('the goal', () => {
 it('says of a hunt what was sound and what was not, and whether a trap guarded the block', () => {
   const state = after(board(0, 0, 0)), of = (sound: number, spoiled: number, guarded = false): string | null => { state.beetles.dug = { block: 5, sound, spoiled, guarded }; return dugWords(state); };
   expect([of(1.2, 0.3), of(1.2, 0, true), of(0, 0.8), of(0, 0)]).toEqual(['B2: 1.2 kg sound, 0.3 kg spoiled. No trap guarded this block.', 'B2: 1.2 kg, and all of it sound. A trap guarded this block.', 'B2: All of it was spoiled, 0.8 kg. No trap guarded this block.', null]);
+  // Never sound throughout where anything was weighed off, or where the hunt has shown a truffle with tunnels.
+  expect([of(1.2, 0.02), of(0.02, 0.5)]).toEqual(['B2: 1.2 kg sound, under 0.1 kg spoiled. No trap guarded this block.', 'B2: under 0.1 kg sound, 0.5 kg spoiled. No trap guarded this block.']);
+  const [now] = state.beetles.boards; if (now === undefined) throw new Error('no board'); now.harm[5] = 0.01; expect(of(0.1, 0)).toContain('0.1 kg sound, under 0.1 kg spoiled'); now.harm[5] = 0.009; expect(of(0.1, 0)).toContain('all of it sound');
 });
 describe('the beetle year', () => {
   const autumn = (outlook: 0 | 1 | 2 | null): Beetled => { const state = after(board(2, 20, 1)); state.season = 14; state.labour = 3; state.cash = 50_000; state.danger = { outlook, ready: false, struck: null }; return state; };

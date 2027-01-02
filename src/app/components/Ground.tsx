@@ -8,7 +8,7 @@ import { nameOf } from '@render/layout';
 import type { Game } from '../Game';
 import { canWork, type Work } from '../works';
 import { SWEET_TOP } from '../../story/water';
-import { count, dollars, drinkOf, isOldOak, isSour, JOB_WORDS, limedOut, limedOutWords, searchedNow, searchedWords, springComes, STOCK_WORDS, TREE_WORDS, treeName, whyNot, yearNameOf } from '../words';
+import { count, dollars, drinkOf, isOldOak, isSour, JOB_WORDS, limedOut, limedOutWords, searchedNow, searchedWords, springComes, STOCK_WORDS, treeName, treeWords, whyNot, yearNameOf } from '../words';
 import { hasStrip, scorchedWords, Strip, StripTile } from './Flown';
 import { Picture } from './Parts';
 import { Picks } from './Picks';
@@ -46,13 +46,13 @@ function Holding({ game, state, held }: { readonly game: Game; readonly state: G
       {prune !== null && <p className="aside prune">{prune.more}</p>}
       {job === 'plant' && (
         <>
-          <Picks className="trees" name="Tree" of={Object.keys(TREES) as Tree[]} chosen={tree} pick={(one) => { game.choose({ tree: one }); }}>{(one) => <><b>{TREE_WORDS[one].name}</b><small>{TREE_WORDS[one].does}</small></>}</Picks>
+          <Picks className="trees" name="Tree" of={Object.keys(TREES) as Tree[]} chosen={tree} pick={(one) => { game.choose({ tree: one }); }}>{(one) => <><b>{treeWords(state, one).name}</b><small>{treeWords(state, one).does}</small></>}</Picks>
           <Picks name="Seedlings" of={Object.keys(STOCKS) as Stock[]} chosen={stock} pick={(one) => { game.choose({ stock: one }); }}>{(one) => <><b>{STOCK_WORDS[one].name}</b><small>{dollars(Math.round(STOCKS[one].price * TREES_A_BLOCK * (state.perks.treesOff ? 0.85 : 1)))}</small></>}</Picks>
-          <p className="aside"><span className="short">{TREE_WORDS[tree].does}. </span>{STOCK_WORDS[stock].does}.</p>
+          <p className="aside"><span className="short">{treeWords(state, tree).does}. </span>{STOCK_WORDS[stock].does}.</p>
         </>
       )}
       <div className="row"><button type="button" className="go dim" data-testid="all" disabled={all === 0 || (blocks.length === 0 && game.most.length === 0 && game.capped.length > 0)} onClick={() => { game.markAll(); }}>{blocks.length > 0 && (blocks.length === game.most.length || game.most.length === 0) ? 'None' : 'All'}</button>
-        <button type="button" className="go" data-testid="do" disabled={blocks.length === 0} onClick={() => { game.doHeld(); }}>{blocks.length === 0 ? 'Pick the blocks' : <>{JOB_WORDS[job].name} {count(blocks.length, 'block')}<small>{count(labour, 'labour', 'labour')}{cash > 0 ? `, ${dollars(cash)}` : ''}</small></>}</button></div>
+        <button type="button" className="go" data-testid="do" disabled={blocks.length === 0} onClick={() => { game.doHeld(); }}>{blocks.length === 0 ? 'Pick the blocks' : <>{JOB_WORDS[job].name}{job === 'traps' ? ' to' : ''} {count(blocks.length, 'block')}<small>{count(labour, 'labour', 'labour')}{cash > 0 ? `, ${dollars(cash)}` : ''}</small></>}</button></div>
     </div>
   );
 }

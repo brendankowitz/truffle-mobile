@@ -31,9 +31,9 @@ export function TrapBoard({ game, state }: { readonly game: Game; readonly state
   const [held, setHeld] = useState<Held | null>(null), [at, setAt] = useState<number | null>(null), [said, setSaid] = useState<string | null>(null), [asks, setAsks] = useState(false), board = useRef<HTMLDivElement>(null), { beetles } = state;
   if (TRAPPED === null || beetles === null) return null;
   const { TRAPS, COUNTS, REGULARS, HERE } = TRAPPED, { traps, spare, week, moved, counts } = beetles, winters = harvestsOf(state).length, open = week === 0, last = isLastWeek(state), newest = lastCounts(beetles), flies = (id: number): boolean => state.blocks[id]?.flies === true && !state.hunted.includes(id);
-  const gone = clearedOf(beetles), saidBy = (one: string): string => REGULARS.find(({ who }) => who === one)?.said ?? '';
+  const gone = clearedOf(beetles), saidBy = (one: (typeof REGULARS)[number]['id']): string => REGULARS.find(({ id }) => id === one)?.said ?? '';
   const told = ({ block, tally }: Counted): string => filled(TRAPS.count, { block: nameOf(block), count: COUNTS[tally].name, means: COUNTS[tally].means }), cleared = counts.filter((one) => one.cleared && one.week === week - 1).length;
-  const news = goneWords(state, TRAPS.cleared), mine = held?.from ?? null, hint = between(state) === null ? undefined : REGULARS.find(({ who, when }) => who === 'okafor' && when.startsWith('From the second'));
+  const news = goneWords(state, TRAPS.cleared), mine = held?.from ?? null, hint = between(state) === null ? undefined : REGULARS.find(({ id }) => id === 'between');
   // After a hunt one of them goes somewhere, and until the week goes by only that one may go on or back.
   const isFixed = (from: number | null): boolean => !open && moved !== null && moved.to !== from;
   const take = (from: number | null): void => { if (isFixed(from)) { setSaid(TRAPS.one); return; } const one = from === null ? undefined : newest.get(from); setHeld({ from }); setSaid(one === undefined ? null : told(one)); game.sound('tap'); };
@@ -79,7 +79,7 @@ export function TrapBoard({ game, state }: { readonly game: Game; readonly state
       {(asks || (week === 1 && winters === 1)) && <Counts words={TRAPPED} near={asks} />}
       {asks && <p className="aside" data-testid="pip">{counts.some((one) => one.tally === 'none' && showsNow(beetles, one)) ? HERE.cleared : amid(beetles) !== null ? HERE.between : HERE.flies}</p>}
       {/* The block between two traps goes before the others, as it is so only now. */}
-      {held === null && (hint !== undefined ? <Says who="okafor" line={hint.said} still={game.calm} /> : cleared > 0 && cleared === gone ? <Says who="ferris" line={saidBy('ferris')} still={game.calm} /> : week === 1 && winters === 1 && <Bea line={saidBy('bea')} still={game.calm} />)}
+      {held === null && (hint !== undefined ? <Says who="okafor" line={hint.said} still={game.calm} /> : cleared > 0 && cleared === gone ? <Says who="ferris" line={saidBy('nest')} still={game.calm} /> : week === 1 && winters === 1 && <Bea line={saidBy('counts')} still={game.calm} />)}
       <div className="foot">{held === null ? <button type="button" className="go whole" data-testid="week" onClick={() => { setSaid(null); setAsks(false); game.do({ type: 'week' }); }}>{open ? traps.length === 0 ? TRAPS.go.none : TRAPS.go.open : last ? TRAPS.go.last : moved !== null ? TRAPS.go.moved : TRAPS.go.stay}</button> : <button type="button" className="go whole" data-testid="back" onClick={back}>{TRAPS.back}</button>}</div>
     </Sheet>
   );

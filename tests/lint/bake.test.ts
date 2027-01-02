@@ -39,7 +39,7 @@ const WRITES: readonly (readonly [RegExp, (...of: readonly string[]) => readonly
   [/^manjimup\.py mown:(.+)$/, (_, season) => [`manjimup-land-mown-${season}`]], [/^manjimup\.py evening$/, () => ['manjimup-sky-evening']], [/^manjimup\.py tree:(.+)$/, (_, tree) => [`manjimup-${tree}-scorched`]],
   [/^quercy\.py oak:([kpg]?)(\d-.+)$/, (_, how = '', rest) => [`quercy-oak-${{ '': 'old', k: 'kept', p: 'prop', g: 'gale' }[how] ?? ''}-${rest}`]], [/^(canterbury|manjimup|quercy|teruel)\.py (.+):(.+)$/, (_, place, what, rest) => [`${place}-${what}-${rest}`]],
   [/^gale\.py (calm|about|gale)$/, (_, wind) => [`icon-wind-${wind}`]], [/^gale\.py evening$/, () => ['quercy-sky-gale']], [/^gale\.py (props|nod|rope)$/, (_, name) => [`icon-${name}`]], [/^gaston\.py (.+)$/, (_, pose) => [`quercy-gaston-${pose}`]],
-  [/^teruel\.py gilded$/, () => ['teruel-trap-gilded']], [/^teruel\.py nest$/, () => ['teruel-nest']],
+  [/^teruel\.py gilded$/, () => ['teruel-trap-gilded']],
   [/^island\.py fence$/, () => ['cabbage-fence-back']], [/^island\.py butterfly$/, () => ['cabbage-butterfly-0', 'cabbage-butterfly-1']], [/^island\.py sky$/, () => ['cabbage-sky-back']], [/^island\.py sea$/, () => ['cabbage-hills']], [/^island\.py card$/, () => []], [/^island\.py (?:dug-)?(.+)$/, (_, name) => [`cabbage-${name}`]],
   [/^farm\.py (.+)$/, (_, name) => [`farm-${name}`]], [/^(?:birds|bush)\.py (.+)$/, (_, name) => [`wild-${name}`]], [/^backdrop\.py (.+)$/, (_, place) => [`wild-back-${place}`]],
   [/^moving\.py (.+):\d+$/, (_, who) => ['strip', 'ground'].map((part) => `moving-${who}-${part}`).concat(who === 'kangaroo' ? [] : POSES.filter((pose) => who !== 'harrier' || !pose.endsWith('doing')).map((pose) => `wild-${who}-${pose}`))],
