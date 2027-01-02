@@ -6,6 +6,7 @@ import { canCook, hasJars, kitchenOf } from '@game/kitchen';
 import { BOX, isCard } from '@game/cards';
 import { canChoose, isStory, LABELS } from '@game/events';
 import { readPh, isFound } from '@game/ground';
+import { cleanWinters } from '@game/beetles';
 import { bestOf, flownBy } from '@game/box';
 import { givesUp, goodWinters, saleOf } from '@game/money';
 import { kiloPrice } from '@game/price';
@@ -22,6 +23,7 @@ import { FLOWN } from '../../story/flown';
 import { NUMBERS } from '../../story/farm';
 import { GOODS as GOOD_WORDS, KITCHEN as KITCHEN_WORDS, TILE } from '../../story/kitchen';
 import * as SOUTH from '../../story/manjimup';
+import { TRAPPED } from '../../story/apart';
 import { DRY_CAUSES } from '../../story/water';
 import { CAUSES, LIFELINE_WORDS, MENDING, SKY_WORDS, taleOf, THIN_FROM_THE_FIRST } from '../../story/endings';
 import { PLACE_WORDS } from '../../story/places';
@@ -38,6 +40,7 @@ import { AfterSummer } from './Water';
 import { isWon, StarList } from './Stars';
 import { Picture, Says, Sheet } from './Parts';
 import { Photo } from './Photo';
+import { KnewOfNests } from './KnewOfNests';
 import { AfterMarkets, GaleEvening, hasBlown, KnewOfRoped, LastDay, RopeFell, RopeUp, soldInAll } from './Roped';
 import { Naming } from './Naming';
 import { useSure } from './useSure';
@@ -221,7 +224,7 @@ function Roots({ share, place }: { readonly share: number; readonly place: Place
 /** The end of a run, and then what the ground knew all along. */
 function Over({ game, state }: Props): ReactElement {
   const { ending } = state, [page, setPage] = useState<'end' | 'ground'>('end'), [text, setText] = useState(game.profile.note), replay = replayOf(state), isOld = state.blocks.some((block) => block.id === replay?.block && isFound(block)), summers = state.water?.summers ?? [], dry = summers.filter((one) => one.dry);
-  const { endings, mags } = PLACE_WORDS[state.place], aim: Goal = PLACES[state.place].goal, whole = endings[ending ?? 'short'], words = { ...whole, ...(state.loan === 0 && ((aim.kind === 'winters' && goodWinters(state) < aim.times) || (aim.kind === 'flown' && flownBy(state) < aim.kg) || (aim.kind === 'sold' && wellSold(state) < aim.times)) ? whole.clear : undefined) }, cause = replay?.cause ?? 'empty', why = (state.box === null || (cause !== 'sour' && cause !== 'young') ? undefined : SOUTH.LIMED_CAUSES[cause]) ?? (state.water === null ? undefined : DRY_CAUSES[cause]) ?? (state.rope === null ? undefined : ((isOld ? ROPED.OLD_CAUSES : ROPED.NEW_CAUSES) as Partial<typeof CAUSES> | undefined)?.[cause]) ?? CAUSES[cause], leave = (): void => { if (text !== game.profile.note) game.write(text); game.title(); };
+  const { endings, mags } = PLACE_WORDS[state.place], aim: Goal = PLACES[state.place].goal, whole = endings[ending ?? 'short'], words = { ...whole, ...(state.loan === 0 && ((aim.kind === 'winters' && goodWinters(state) < aim.times) || (aim.kind === 'flown' && flownBy(state) < aim.kg) || (aim.kind === 'sold' && wellSold(state) < aim.times)) ? whole.clear : undefined) }, cause = replay?.cause ?? 'empty', why = (state.box === null || (cause !== 'sour' && cause !== 'young') ? undefined : SOUTH.LIMED_CAUSES[cause]) ?? (state.water === null ? undefined : DRY_CAUSES[cause]) ?? (state.rope === null ? undefined : ((isOld ? ROPED.OLD_CAUSES : ROPED.NEW_CAUSES) as Partial<typeof CAUSES> | undefined)?.[cause]) ?? (state.beetles === null ? undefined : (TRAPPED?.CAUSES as Partial<typeof CAUSES> | undefined)?.[cause]) ?? CAUSES[cause], leave = (): void => { if (text !== game.profile.note) game.write(text); game.title(); };
   if (page === 'end') return (
     <Sheet title={words.title} kicker={nameOfYear(state)} name="ending" solid>{/* As on the land and the title. */}<Picture name={game.painted ? 'gate-new' : 'gate-old'} place={state.place} className="gate" /><Says who={words.who} line={words.said} still={game.calm} glad={ending === 'won'} /><p>{words.told}</p>
       <dl><div><dt>{state.rope !== null ? ROPED.GOAL.best : state.box === null ? 'Best winter' : FLOWN.best}</dt><dd>{kilos(bestOf(state))} kg</dd></div><div><dt>{state.rope !== null ? ROPED.GOAL.all : state.box === null ? 'In all' : FLOWN.all}</dt><dd>{kilos(state.rope !== null ? soldInAll(state) : state.box === null ? state.years.reduce((all, { kg }) => all + kg, 0) : flownBy(state))} kg</dd></div><div><dt>Loan left</dt><dd>{dollars(state.loan)}</dd></div></dl>
@@ -233,13 +236,14 @@ function Over({ game, state }: Props): ReactElement {
       {replay === null ? <p>Nothing is growing here now, so the ground has nothing to say.</p> : (
         <>
           <p>Block <b>{nameOf(replay.block)}</b> {replay.cause === 'left' ? 'had the most truffle in the last winter, and none of it came home.' : `was the poorest: in an ordinary year, no other planted block would bear less. ${replay.given < 0.05 ? 'Nothing was ever found there.' : `Over the years, ${kilos(replay.given)} kg was found there.`}`}</p>
-          <div className="under"><Roots share={replay.roots} place={state.place} /><p className="came">{why.was}</p></div>
+          <div className="under"><Roots share={replay.roots} place={state.place} /><p className="came">{filled(why.was, { share: Math.round(100 * replay.spoiled) })}</p></div>
           <ol className="notes">{replay.notes.map(({ at, kind, value }) => <li key={kind} className={at === replay.caught ? 'caught' : ''}><small>{whenOf(at, state.place)}</small>{NOTE_WORDS[kind](value)}</li>)}</ol>
           <p>{replay.cause === 'thin' && state.rope === null && isOld ? THIN_FROM_THE_FIRST : why.could}</p>
         </>
       )}
       <KnewOfBoth state={state} />
       <KnewOfRoped state={state} />
+      {state.beetles !== null && aim.kind === 'clean' && <KnewOfNests state={state} clean={cleanWinters(state)} asked={aim.times} />}
       {summers.length > 0 && <p data-testid="summers">{dry.length === 0 ? `None of the ${count(summers.length, 'summer')} was dry.` : `${dry.length === summers.length ? `All ${count(summers.length, 'summer')} were` : `${dry.length} of the ${count(summers.length, 'summer')} ${dry.length === 1 ? 'was' : 'were'}`} dry. ${dry.length === 1 ? 'In it' : 'In the worst'}, ${count(Math.max(...dry.map(({ thirsty }) => thirsty)), 'block')} went thirsty.`}</p>}
       <label htmlFor="own">In the notebook, under Mags’s last line</label><p className="aside">{mags.at(-1)}</p><textarea id="own" rows={2} maxLength={400} value={text} onChange={(event) => { setText(event.target.value); }} />
       <button type="button" className="go whole" data-testid="leave" onClick={leave}>Close the gate</button>
