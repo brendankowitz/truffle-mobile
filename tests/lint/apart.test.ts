@@ -45,8 +45,8 @@ it('lists the animals that live at one of the last two places alone with its pic
 it('lists the pictures of the box and the forest with Manjimup, and the faces of Sterling Vance there and with Quercy', () => {
   const namesOf = (files: object = {}): readonly string[] => Object.keys(files).flatMap((file) => /^assets\/((?:face-sterling|icon-(?:send|fill|mow|forest)).*)-[\w-]{8}\.webp$/.exec(file)?.[1] ?? []).sort();
   expect(namesOf(release.places?.['manjimup'])).toEqual(['face-sterling-blink', 'face-sterling-look', 'face-sterling-more', 'face-sterling-talk', 'icon-fill', 'icon-forest-dry', 'icon-forest-quiet', 'icon-forest-windy', 'icon-mow', 'icon-send']); expect(namesOf(release.files)).toEqual([]);
-  // The face goes by whoever speaks, and that is Sterling Vance in one event of Manjimup and one of Quercy. Whoever has been to Manjimup may still not have all of its pictures, so both lists name him.
-  expect(namesOf(release.places?.['quercy'])).toEqual(['face-sterling-blink', 'face-sterling-look', 'face-sterling-more', 'face-sterling-talk']);
+  // The face goes by whoever speaks, and that is Sterling Vance in one event of Manjimup and one of Quercy. Whoever has been to Manjimup may still not have all of its pictures, so both lists name him. Quercy's leaves out the strip of small movements, which would take it past its two megabytes: without it he still blinks and talks.
+  expect(namesOf(release.places?.['quercy'])).toEqual(['face-sterling-blink', 'face-sterling-look', 'face-sterling-talk']);
   // The panels of the box and the strip are in one file, which shows nothing at a place without them.
   const files = (readdirSync('src', { recursive: true }) as string[]).filter((name) => /\.tsx?$/.test(name) && !/\.test\./.test(name)); expect(files.length).toBeGreaterThan(60);
   expect(files.filter((name) => /icon-(?:send|fill|mow|forest)/.test(readFileSync(join('src', name), 'utf8'))).map((name) => name.replaceAll('\\', '/'))).toEqual(['app/components/Flown.tsx']);
@@ -57,10 +57,7 @@ it('has the words of the evening in that piece, and not in the game that everybo
   expect(LINES.length).toBeGreaterThan(50); expect(LINES.filter((line) => first.includes(line))).toEqual([]); expect(LINES.filter((line) => !piece.includes(line))).toEqual([]);
 });
 it('lists the pictures of every orchard but the first apart, in no more than two megabytes each, and has the words of all of them at once', () => {
-  // What a list before it has is kept by its address and fetched once, so it counts there alone. Nothing but Sterling Vance may be shared, or more could slip past the limit that way.
-  const seen = new Set<string>(), shared: string[] = [];
-  for (const place of PLACE_IDS.slice(1)) { const named = Object.keys(release.places?.[place] ?? {}), own = named.filter((file) => !seen.has(file)); shared.push(...named.filter((file) => seen.has(file))); for (const file of named) seen.add(file); expect(own.length, place).toBeGreaterThan(10); expect(own.reduce((all, file) => all + statSync(join(DIR, file)).size, 0), place).toBeLessThanOrEqual(2 * 1024 * 1024); expect(Object.keys(release.files).filter((file) => file.startsWith(`assets/${place}-`) && !/^assets\/[a-z]+-[\w-]{8}\.webp$/.test(file)), place).toEqual([]); }
-  expect(shared.map((file) => file.replace(/-[\w-]{8}\.webp$/, '')).sort()).toEqual(['blink', 'look', 'more', 'talk'].map((frame) => `assets/face-sterling-${frame}`));
+  for (const place of PLACE_IDS.slice(1)) { const own = Object.keys(release.places?.[place] ?? {}); expect(own.length, place).toBeGreaterThan(10); expect(own.reduce((all, file) => all + statSync(join(DIR, file)).size, 0), place).toBeLessThanOrEqual(2 * 1024 * 1024); expect(Object.keys(release.files).filter((file) => file.startsWith(`assets/${place}-`) && !/^assets\/[a-z]+-[\w-]{8}\.webp$/.test(file)), place).toEqual([]); }
   const first = scripts(release.files).map(read).join('\n'); for (const { name, opening } of Object.values(PLACE_WORDS)) for (const line of [name, ...opening]) expect(first).toContain(line);
 });
 it('fetches no piece of the program ahead by a `<link>`, only styles: see `modulePreload` in vite.config.ts', () => {
