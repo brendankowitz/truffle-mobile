@@ -59,7 +59,7 @@ const PLAYS: readonly string[] = ['Tab', 'Enter', ' ', 'ArrowLeft', 'ArrowRight'
 /** Whether the last market day is one to be told of. Nobody goes with an empty basket where the price is settled. */
 const isTold = ({ rope }: GameState): boolean => { const day = rope?.days.at(-1); return day !== undefined && (day.kg > 0 || day.how !== 'watch' || rope?.fixed !== day.year); };
 /** Whether nobody has been out since the last market day of this winter, so that somebody who comes back may not have read what became of it. */
-const isJustOver = (state: GameState): boolean => (state.phase === 'work' || state.phase === 'won') && seasonOf(state.season) === 'winter' && daysOf(state).length > 0 && morningsSince(state) <= 0 && isTold(state);
+const isJustOver = (state: GameState): boolean => (state.phase === 'work' || state.phase === 'won' || state.phase === 'evening') && seasonOf(state.season) === 'winter' && daysOf(state).length > 0 && morningsSince(state) <= 0 && isTold(state);
 const dayName = ({ seed, rope }: GameState): string => `${seed} ${rope?.days.length ?? 0}`;
 const freshSeed = (): number => crypto.getRandomValues(new Uint32Array(1))[0] ?? 1;
 const JOB_CUES: Readonly<Record<Work, CueName>> = { straw: 'spread', lime: 'spread', top: 'spread', plant: 'plant', soil: 'test', roots: 'test', tend: 'spread', traps: 'plant', clear: 'plant' };

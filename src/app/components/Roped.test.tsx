@@ -50,6 +50,15 @@ it('shows what became of it after a reload, and never asks twice', async () => {
   const { game, state } = await again(kept); expect(page().textContent).toBe(said); expect(state.rope?.days).toHaveLength(3); expect(screen.queryByTestId('nod')).toBeNull();
   tap('onward'); expect(screen.queryByRole('dialog')).toBeNull(); expect(state.phase).toBe('work'); act(() => { game.title(); }); wait(); fireEvent.click(await screen.findByTestId('continue')); wait(); expect(screen.queryByRole('dialog')).toBeNull();
 });
+it('shows the last day of a winter after a reload too, and the evening after it, once', async () => {
+  for (const how of ['nod', 'wait', 'fixed'] as const) {
+    const run = winter({ mornings: 1, days: 2 }); if (how === 'fixed') run.rope.fixed = 4;
+    const { kept } = await at(run); fireEvent.click(screen.getByTestId('end')); wait(); fireEvent.click(screen.getByTestId('end')); wait(); if (how !== 'fixed') tap(how); const said = page().textContent;
+    const { game, state } = await again(kept); // Where somebody chose, the season is still to be ended. Where all was sold beforehand it has ended with the day.
+    expect(state.phase, how).toBe(how === 'fixed' ? 'evening' : 'work'); expect(page().textContent, how).toBe(said); expect(screen.queryByTestId('markets')).toBeNull();
+    tap('onward'); if (how !== 'fixed') tap('end'); expect(screen.getByTestId('markets'), how).toBeVisible(); act(() => { game.title(); }); wait(); fireEvent.click(await screen.findByTestId('continue')); wait(); expect(screen.getByTestId('markets'), how).toBeVisible(); cleanup();
+  }
+});
 it('says no more of a day that is over once somebody has been out again', async () => { const run = winter({ days: 2 }); apply(run, { type: 'rope', nod: true }); apply(run, { type: 'harvest', way: 'hire', block: 7 }); if (run.phase === 'hunt') apply(run, { type: 'hunted', result: null }); await at(run); expect(screen.queryByRole('dialog')).toBeNull(); });
 it('has a last market day before the season ends, and says so on the button', async () => {
   const { state } = await at(winter({ mornings: 1, days: 2 })), end = screen.getByTestId('end'); fireEvent.click(end); expect(end).toHaveTextContent(MARKET.ends.sure); wait(); fireEvent.click(end); wait();
