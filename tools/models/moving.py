@@ -91,7 +91,7 @@ def fantail_frames():
         a = F[k]; f[f'{k}:b1'] = a | dict(puff=.030)
         # The head goes in jerks, with one frame on the way, and stays there.
         side = .62 if k == 'face' else -.50
-        for i, t in enumerate((.5, 1)): f[f'{k}:g{i+1}'] = a | dict(look=a['look'] + side * t, tilt=a['tilt'] - .24 * t, nod=a['nod'] + .05 * t)
+        for i, t in enumerate((.62 if k == 'face' else .5, 1)): f[f'{k}:g{i+1}'] = a | dict(look=a['look'] + side * t, tilt=a['tilt'] - .24 * t, nod=a['nod'] + .05 * t)
         for i, (up, out) in enumerate(((.16, .05), (.34, .16), (-.12, .02))): f[f'{k}:t{i+1}'] = a | dict(lift=a['lift'] + up, spread=a['spread'] + out, pitch=a['pitch'] - .02 * (i < 2))
         d = F[f'{k}-doing']
         for i, t in enumerate((.35, .75, 1)): f[f'{k}-doing:f{i+1}'] = d | dict(spread=1.25 - .55 * t, lift=1.22 - .16 * t, drop=.05 - .05 * t, pitch=.06 + .06 * t)

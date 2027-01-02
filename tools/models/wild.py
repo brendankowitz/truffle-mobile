@@ -29,9 +29,10 @@ def eyes(solids, skull, H, R, at, r, camera, iris=None, k=.03, pupil=.84, shut=N
     """shut is the colour of the lids while it blinks."""
     out = []
     if H[0] @ camera < -.55: return out   # it has turned its back: no part of an eye, so that one glance is enough
+    seen = {y: surface(solids, skull, unit(H[0] * at[0] + H[1] * at[1] * y + H[2] * at[2]), k) for y in (-1, 1)}; near = max((-1, 1), key=lambda y: seen[y][1] @ camera)
     for y in (-1, 1):
-        way = unit(H[0] * at[0] + H[1] * at[1] * y + H[2] * at[2]); spot, n = surface(solids, skull, way, k)
-        if n @ camera < .12: continue   # behind the edge of the head, where it would stand out as a bump
+        spot, n = seen[y]
+        if n @ camera < (.12 if y == near else .30): continue   # at the edge of the head, where it would stand out as a bump, and the far one sooner
         c = spot - n * r * (.60 if iris else .42)
         if shut:
             ahead = unit(H[0] - n * (H[0] @ n)); down = unit(np.cross(n, ahead)); down = down if down @ H[2] < 0 else -down; line = [c + unit(n + ahead * a * .85 + down * (.42 - .30 * a * a)) * r * 1.02 for a in np.linspace(-1, 1, 7)]

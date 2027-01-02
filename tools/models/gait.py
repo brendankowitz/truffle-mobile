@@ -84,7 +84,7 @@ def berries():
 # ---------------------------------------------------------------- the kingfisher: a hunched shape that waits, bobs, and looks straight down
 def kingfisher():
     R = rests('kingfisher', .95, -1.0); f = {k: dict(v) for k, v in R.items()}
-    for k, side in (('face', -.85), ('away', .60)):
+    for k, side in (('face', -.50), ('away', .60)):
         a = R[k]; f[f'{k}:n1'], f[f'{k}:n2'] = add(a, nz=-.026, nod=-.07, pitch=-.05), add(a, nz=.014, nod=.06); glance(f, k, a, side, (.45, 1), -.05); f[f'{k}:t1'] = add(a, lift=.26); f[f'{k}:t2'] = add(a, lift=.50)
         d = R[f'{k}-doing']; f[f'{k}-doing:c1'] = add(d, pitch=-.07, nx=.008, nz=-.016, open=.05, lift=.14); f[f'{k}-doing:c2'] = add(d, pitch=.05, nz=.010, open=-.05); f[f'{k}-doing:g1'] = add(d, look=.26, tilt=.10)
         for i in range(1, 5): t = i / 5; f[f'{k}>{k}-doing:{i}'] = add(move(a, d, dict(all=ease(t), pitch=part(t, 0, .85), nz=part(t, .1, .9), nod=part(t, .2, 1), open=part(t, .25, 1))), hop=0)
@@ -236,7 +236,7 @@ def turf():
 # ---------------------------------------------------------------- the red-capped parrot: upright, slow to leave its food, and turns its nut with care
 def parrot():
     R = rests('parrot', .95, -1.0, True); f = {}
-    for k, side in (('face', -.55), ('away', .55)):
+    for k, side in (('face', -.26), ('away', .55)):
         a = f[k] = dict(R[k]); d = f[f'{k}-doing'] = dict(R[f'{k}-doing']) | dict(raised=1.); m = tips('parrot', {k: d}, True)[k]; d |= dict(mx=m[0], my=m[1], mz=m[2]); a |= dict(mx=m[0], my=m[1], mz=m[2]); glance(f, k, a, side, (.35, .85, 1), .06); f[f'{k}:b1'], f[f'{k}:b2'] = add(a, puff=.035), add(a, puff=.065, pitch=.01); f[f'{k}:t1'], f[f'{k}:t2'] = add(a, wag=.14, lift=.06), add(a, wag=-.14, lift=.06)
         f[f'{k}-doing:c1'], f[f'{k}-doing:c2'] = add(d, nod=-.09, nz=-.008), add(d, nod=.05, nz=.005); f[f'{k}-doing:c3'] = add(d, nod=-.05, nz=-.006, tilt=.26); f[f'{k}-doing:c4'] = add(d, nod=.04, nz=.004, tilt=.20); f[f'{k}-doing:g1'] = add(d, look=side * .55, nz=.016, nod=.05)
         f[f'{k}>{k}-doing:1'] = add(a, pitch=-.16, nx=.035, nz=-.050, nod=-.22, lift=.10); low = f[f'{k}>{k}-doing:2'] = add(a, pitch=-.32, nx=.065, nz=-.095, nod=-.42, lift=.24, tilt=-.10); f[f'{k}>{k}-doing:3'] = low | dict(hold=1, own=1); f[f'{k}>{k}-doing:4'] = move(low, d, dict(all=.55)) | dict(hold=1, own=1)
