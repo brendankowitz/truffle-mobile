@@ -63,6 +63,11 @@ describe('what the camera sees', () => {
     for (const seed of SEEDS.slice(0, 20)) { const camera = new Camera(kind, seed, false, ready); run(camera, STAYS + 0.1); camera.hold(true); camera.hold(false); const { frame, swing } = sightOf(ready, camera); expect(frame.split(':')[0]).toBe(poseOf(camera.moment)); expect(Math.abs(swing)).toBe(camera.moment.whole ? 0 : 1); }
   });
   it('comes nearer over more than one frame, and stays there', () => { const camera = new Camera(kind, SEEDS.find((seed) => momentsOf(seed)[0]?.wary === false) ?? 0, false, ready); expect(sightOf(ready, camera).near).toBe(0); camera.step(); run(camera, 0.3); expect(sightOf(ready, camera).near).toBeCloseTo(0.5, 1); run(camera, 2); expect(sightOf(ready, camera).near).toBe(1); });
+  it('comes nearer over as many frames after the moments were stopped and let run again', () => {
+    const calm = SEEDS.find((seed) => momentsOf(seed)[0]?.wary === false) ?? 0, camera = new Camera(kind, calm, false, ready); run(camera, 0.2); camera.hold(true); camera.hold(false); run(camera, 0.2); camera.step(); expect(sightOf(ready, camera).near).toBe(0); run(camera, 0.3); expect(sightOf(ready, camera).near).toBeCloseTo(0.5, 1);
+    camera.hold(true); camera.hold(false); expect(sightOf(ready, camera).near).toBe(1);
+    const held = new Camera(kind, calm, true, ready); held.step(); held.hold(false); expect(sightOf(ready, held).near).toBe(1);
+  });
   it('keeps one half of the animal beyond the same edge for as long as it is half out', () => {
     let runs = 0;
     for (const seed of SEEDS) { const moments = momentsOf(seed); for (let at = 1; at < moments.length; at += 1) if (moments[at]?.whole === false && moments[at - 1]?.whole === false) { runs += 1; expect(sideOf(moments, at)).toBe(sideOf(moments, at - 1)); } else expect(sideOf(moments, at)).toBe(at); }
