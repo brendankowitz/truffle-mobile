@@ -30,6 +30,8 @@ export interface Habits {
   readonly rounds?: (state: GameState) => void;
   /** Whether it flies the box out after a morning, where there is one, or lets it wait. It always does, if not said. */
   readonly sends?: (state: GameState) => boolean;
+  /** Whether it nods on a market day, where there is a rope. It always does, if not said. */
+  readonly nods?: (state: GameState) => boolean;
   /** What it has made of the small truffles as it sells the basket, and the share of what it digs that is small, where that is not the usual one. */
   readonly cooks?: (state: GameState) => Good | null; readonly small?: number;
   /** What it answers to an event, before it tries the others. The first that it can afford, if not said. */
@@ -73,6 +75,7 @@ export function play(seed: number, habits: Habits, until: (state: GameState) => 
       else apply(state, step === 'told' ? { type: 'guess', label: 'true' } : { type: 'goOn' });
     } else if (state.phase === 'hunt') apply(state, { type: 'hunted', result: { found: Math.round(5 * habits.well), of: 5, quality: 0.6 + 0.5 * habits.well, extra: state.season % 8 < 8 * habits.well, ...(habits.small === undefined ? {} : { small: habits.small }) } });
     else if (state.phase === 'box') apply(state, { type: 'fly', now: habits.sends?.(state) ?? true });
+    else if (state.phase === 'rope') apply(state, { type: 'rope', nod: habits.nods?.(state) ?? true });
     else if (state.phase === 'evening') {
       const year = yearOf(state.season), refused = habits.refuses?.some((id) => id === state.cards[guard % 2]) ?? false;
       if (seasonOf(state.season) === 'summer' && state.sky === 'dry' && year >= 5 && year <= 10) drySummers += 1;

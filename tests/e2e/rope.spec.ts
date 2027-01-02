@@ -66,7 +66,7 @@ for (const [width, height, large] of [[320, 568, true], [320, 568, false], [667,
   await tab(page, 'Ground'); await tap(page, 'job-props'); await expect(page.getByTestId('props')).toBeInViewport({ ratio: 1 }); const end = await page.getByTestId('end').boundingBox(), props = await page.getByTestId('props').boundingBox(); expect((props?.y ?? 0) + (props?.height ?? 0)).toBeLessThanOrEqual(end?.y ?? 0);
 });
 test('the last day has a line more, and its price and buttons are still in sight on the smallest screen', async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 568 }); const run = winter({ mornings: 1, days: 2 }); await open(page, after(run, { type: 'end' }), true); await expect(page.getByTestId('ends')).toBeInViewport({ ratio: 1 });
+  await page.setViewportSize({ width: 320, height: 568 }); const run = winter({ mornings: 1, days: 2 }); await open(page, after(run, { type: 'end' }), true); await expect(page.getByTestId('ends')).toBeInViewport({ ratio: 1 }); await expect(page.getByTestId('holds')).toContainText('not fit for the rope');
   const foot = await page.locator('.foot').boundingBox(), murmur = await page.getByTestId('murmur').boundingBox(); expect((murmur?.y ?? 0) + (murmur?.height ?? 0)).toBeLessThanOrEqual(foot?.y ?? 0); await tap(page, 'wait'); await expect(page.getByTestId('ended')).toBeInViewport({ ratio: 1 });
 });
 for (const [width, height] of [[320, 568], [360, 640], [390, 844]] as const) test(`the word of a regular after the first market day is in sight without scrolling at ${width} × ${height} with large text`, async ({ page }) => {
@@ -74,7 +74,7 @@ for (const [width, height] of [[320, 568], [360, 640], [390, 844]] as const) tes
   expect((word?.y ?? 0) + (word?.height ?? Infinity)).toBeLessThanOrEqual(foot?.y ?? 0); expect(await page.evaluate(() => { const over = document.querySelector('.over'); return over === null ? -1 : over.scrollHeight - over.clientHeight; })).toBe(0);
 });
 for (const [width, height, large] of [[320, 568, true], [667, 375, false], [667, 375, true]] as const) test(`the way on from the evening of a gale is in sight at ${width} × ${height}${large ? ' with large text' : ''}`, async ({ page }) => {
-  await page.setViewportSize({ width, height }); await open(page, blows(), large); await tap(page, 'end'); await expect(page.getByTestId('goon')).toBeInViewport({ ratio: 1 }); await tap(page, 'goon'); await expect(page.getByRole('dialog')).toContainText('Pick one');
+  await page.setViewportSize({ width, height }); await open(page, blows(), large); await tap(page, 'end'); await expect(page.getByTestId('goon')).toBeInViewport({ ratio: 1 }); await tap(page, 'goon'); await expect(page.getByRole('dialog')).toContainText('Pick one'); await expect(page.getByRole('dialog')).toContainText(EVENING.season);
 });
 test('a basket with something in it that is not fit for the rope still has its price and buttons in sight on the smallest screen', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 }); const run = winter({ days: 2 }); if (run.crop !== null) run.crop.over = 0.4; await open(page, run, true); await expect(page.getByTestId('holds')).toContainText('0.40 kg');
@@ -90,4 +90,9 @@ for (const [width, height, large] of [[320, 568, false], [320, 568, true], [360,
   await page.setViewportSize({ width, height }); await open(page, ends ? after(winter({ mornings: 1, days: 2 }), { type: 'end' }) : winter({ days: 2 }), large); await expect(page.getByTestId('nod')).toBeVisible();
   const room = await page.evaluate(() => { const at = (one: string): DOMRect => { const found = document.querySelector(one); if (found === null) throw new Error(one); return found.getBoundingClientRect(); }; return { free: at('.foot').top - at('[data-testid=murmur]').bottom, over: innerHeight - at('[data-testid=wait]').bottom }; });
   expect(room.free).toBeGreaterThanOrEqual(-1); expect(room.over).toBeGreaterThanOrEqual(0); if (height > 800 && !ends) await expect(page.getByTestId('nose')).toBeVisible();
+});
+test('the basket over the land leads to the last market day, with both ways on in sight on the smallest screen', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 }); const run = winter({ mornings: 1, days: 2 }); await open(page, run, true); await expect(page.getByTestId('basket')).toHaveText(`${(run.crop?.black ?? 0).toFixed(2)} kg`);
+  await tap(page, 'basket'); for (const id of ['keep', 'sell']) await expect(page.getByTestId(id)).toBeInViewport({ ratio: 1 });
+  await tap(page, 'sell'); await expect(page.getByTestId('nod')).toBeVisible();
 });

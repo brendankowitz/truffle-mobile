@@ -62,5 +62,10 @@ export function savedBy({ place, danger }: GameState): number {
 export function mend(state: GameState): void {
   const rules = rulesOf(state.place);
   if (rules === null) return;
-  for (const block of state.blocks) block.barren = block.tended ? 0 : Math.max(0, block.barren - 1);
+  for (const block of state.blocks) {
+    block.barren = block.tended ? 0 : Math.max(0, block.barren - 1);
+    // A gale takes no roots, so nothing else would know at the end of the next winter that it bore nothing either: its note counts the two.
+    const gale = block.barren > 0 ? block.notes.find(({ kind }) => kind === 'broken') : undefined;
+    if (gale !== undefined) gale.value = 2;
+  }
 }

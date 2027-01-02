@@ -8,6 +8,8 @@ import { daysOf, fixedPrice, isEnough, morningsSince, offerOf, paysAt, wellSold 
 import { isRun } from './saved';
 import type { GameState, Rope } from './state';
 import { apply } from './step';
+import { STORIES } from './stories';
+import { RULES } from './wishes';
 
 type Roped = GameState & { rope: Rope };
 /** A winter there with trees that bear, and hands enough for so many mornings. */
@@ -38,6 +40,20 @@ describe('a market day', () => {
       expect(day.well).toBe(enough && (nod ? day.price >= day.rope : day.rope >= day.price)); expect(state.takings).toBe(day.money);
     }
   });
+  it('is paid by the kilogram as it stands on the screen, with the grade of the basket in both prices', () => {
+    for (let seed = 1; seed <= 40; seed += 1) for (const nod of [true, false]) {
+      const state = winter(seed); morning(state, 0); morning(state, 1); if (state.crop === null || state.rope.today === null) throw new Error('no basket'); const { offer } = state.rope.today, best = winter(seed); morning(best, 0); morning(best, 1); if (best.crop === null) throw new Error('no basket'); best.crop.quality = 1; state.crop.quality = 0.6; expect(Math.abs(offerOf(state, offer) - 0.6 * offerOf(best, offer))).toBeLessThanOrEqual(1);
+      for (const one of [state, best]) { apply(one, { type: 'rope', nod }); const [day] = one.rope.days; if (day === undefined) throw new Error('no day'); expect(day.money).toBe(Math.round(day.kg * (nod ? day.price : day.rope))); }
+      expect(Math.abs((state.rope.days[0]?.rope ?? 0) - 0.6 * (best.rope.days[0]?.rope ?? 0))).toBeLessThanOrEqual(1);
+    }
+  });
+  it('leaves nothing in the basket, and pays nothing for what was past its best', () => {
+    const state = winter(1); morning(state, 0); morning(state, 1); if (state.crop === null) throw new Error('no basket'); Object.assign(state.crop, { over: 2, unripe: 3, rival: 0.1 }); apply(state, { type: 'rope', nod: true }); expect(state.crop).toMatchObject({ black: 0, over: 0, unripe: 0, rival: 0 });
+    morning(state, 2); Object.assign(state.crop, { black: 0, over: 2, unripe: 3 }); const { cash } = state; apply(state, { type: 'sell' }); expect([state.phase, state.sold, state.cash, daysOf(state).length]).toEqual(['work', true, cash, 1]);
+  });
+  it('comes once more before the season ends only if there is truffle in the basket', () => {
+    const state = winter(3); for (const block of state.blocks) block.roots = 0; morning(state, 0); apply(state, { type: 'end' }); expect(state.phase).not.toBe('rope'); expect(state.rope.days).toEqual([]);
+  });
   it('goes by with an empty basket, and does not count', () => {
     const state = winter(3); for (const block of state.blocks.slice(0, 2)) block.roots = 0; morning(state, 0); morning(state, 1); expect(state.phase).toBe('rope'); const { cash } = state; apply(state, { type: 'rope', nod: true });
     expect(state.rope.days).toMatchObject([{ how: 'watch', kg: 0, money: 0, well: false }]); expect(state.cash).toBe(cash);
@@ -46,6 +62,11 @@ describe('a market day', () => {
     const state = winter(4); state.rope.fixed = 4; const price = fixedPrice(state); expect(price / offerOf(state, 'high')).toBeCloseTo(STREET.winter / STREET.offer.high, 2);
     for (const block of [0, 1, 2, 3]) morning(state, block); expect([state.phase, state.rope.days.map(({ how }) => how)]).toEqual(['work', ['fixed', 'fixed']]); expect(new Set(state.rope.days.map((day) => day.price)).size).toBe(1);
     morning(state, 4); expect([state.sold, state.rope.days.length]).toEqual([true, 3]); expect(isRun(state)).toBe(true);
+  });
+  it('can be won with a morning unsold, and whoever stops there has it sold at the rope', () => {
+    const state = winter(9); state.loan = 1_000; const day = { year: 3, street: 'few', offer: 'low', how: 'wait', kg: 1.5, price: 700, rope: 900, money: 1_350, well: true } as const; state.rope.days.push(...Array.from({ length: 12 }, (_, i) => ({ ...day, year: i < 6 ? 2 : 3 })));
+    morning(state, 0); expect([state.phase, state.crop === null]).toEqual(['work', false]); apply(state, { type: 'repay', amount: 1_000 }); expect(state.phase).toBe('won'); apply(state, { type: 'finish' });
+    expect([state.phase, state.ending, state.crop]).toEqual(['over', 'won', null]); expect(daysOf(state)).toMatchObject([{ how: 'left' }]); expect(isRun(state)).toBe(true); const [sold] = daysOf(state); expect(isRun({ ...state, rope: { ...state.rope, days: [...state.rope.days.slice(0, -1), { ...sold, well: !(sold?.well ?? false) }] } })).toBe(false);
   });
   it('counts towards the goal when it is well sold, and the best winter is what was sold in it', () => {
     const { goal } = PLACES.quercy, state = winter(5); expect(goal).toEqual({ kind: 'sold', times: 12 });
@@ -72,6 +93,12 @@ it('has old trees that get a year older each winter, unless they were tended in 
   const state = winter(6), [kept, left, planted] = state.blocks; if (kept === undefined || left === undefined || planted === undefined) throw new Error('no blocks'); kept.tended = true; Object.assign(planted, { stock: 'certified', planted: 3, tired: 0 });
   apply(state, { type: 'end' }); expect([kept.tired, left.tired, planted.tired]).toEqual([20, 21, 0]);
   for (const { tired, tree } of newGame(7, undefined, 'quercy').blocks) if (tree !== null) { expect(tired).toBeGreaterThanOrEqual(50); expect(tired).toBeLessThanOrEqual(70); } else expect(tired).toBe(0);
+});
+it('has its own events and wishes: none of a neighbour’s fence, of drains, of a spare load or of lime, and Sterling only after two market days', () => {
+  const state = winter(1); Object.assign(state, { tale: ['storm', 'bigStorm'], takings: 9_000, sky: 'wet', lastEvent: null }); for (const block of state.blocks) { block.ph = 5; block.known.ph = { value: 5, at: 16, added: 0 }; }
+  for (const season of [16, 17, 18, 19]) { state.season = season; for (const id of ['gale', 'wet', 'load', 'survey', 'visitors', 'gaston'] as const) expect(STORIES[id].when(state), id).toBe(false); }
+  expect(RULES.lime.can(state, null)).toBe(false); expect(RULES.lime.can({ ...state, rope: null }, null)).toBe(true); state.season = 18; const day = { year: 3, street: 'few', offer: 'low', how: 'wait', kg: 1.5, price: 700, rope: 900, money: 1_350, well: true } as const;
+  state.rope.days.push(day); expect(STORIES.winter.when(state)).toBe(false); state.rope.days.push(day); expect(STORIES.winter.when(state)).toBe(true);
 });
 it('sells no pipes and signs no restaurant there, and has no rope and no tired trees anywhere else', () => {
   const state = winter(7), { cash } = state; state.season = 18; apply(state, { type: 'buy', what: 'water' }); apply(state, { type: 'sign', kg: 5 }); expect([state.cash, state.irrigation, state.signed]).toEqual([cash, false, 0]);

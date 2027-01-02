@@ -3,7 +3,7 @@ import { fill, go, goAlone, sellsBeside, weigh } from './box';
 import { CARDS, comesHome, deal, isCard, readRoots } from './cards';
 import { isWhole } from './check';
 import { BLOCKS, COSTS, CONTRACTS, FENCE, GROUND, IRRIGATION, isCompanion, KITCHEN, nameFor, JOBS, LABOUR, lastSeasonOf, LIFELINES, OFF_FARM, PLACES, PUPPY, SALE, seasonOf, STOCKS, STREET, TOUR, TREES_A_BLOCK, WATER, yearOf, type Companion, type Good, type JobId, type Lifeline, type Place, type Season, type Stock, type Thing, type Tree } from './content';
-import { closeDay, morningsSince, openDay } from './rope';
+import { closeDay, hasDayLeft, leaveRest, morningsSince, openDay } from './rope';
 import { foretellDanger, mend, prepare, strikes } from './disaster';
 import { findRate, NATURE, playWith, teach } from './dog';
 import { answer, begin, canChoose, happens, isStory, LABELS } from './events';
@@ -266,8 +266,8 @@ function askRope(state: GameState): void {
   if (since >= STREET.every || (last && since > 0)) if (!openDay(state, last)) dayIsOver(state, last);
 }
 /** Whoever ends the harvest with a morning's truffle in the basket has a market day before it. True where there is something to choose first. */
-const hasLastDay = (state: GameState): boolean => state.rope !== null && morningsSince(state) > 0 && openDay(state, true);
-/** After the last day the harvest is over, and what never got into a basket is sold with it. */
+const hasLastDay = (state: GameState): boolean => hasDayLeft(state) && openDay(state, true);
+/** After the last day the harvest is over. */
 function dayIsOver(state: GameState, last: boolean): void { if (last) market(state); else checkGoal(state); }
 /** After a morning. The question comes before anything else, and not at all where no other morning can follow. */
 function askBox(state: GameState): void {
@@ -282,7 +282,7 @@ function askBox(state: GameState): void {
 const byYear = ({ place }: GameState): boolean => PLACES[place].goal.kind === 'earned';
 const checkGoal = (state: GameState): void => { if (!byYear(state) && !state.won && goalMet(state) && state.phase === 'work') { state.won = true; state.phase = 'won'; } };
 function market(state: GameState, good: Good | null = null): void {
-  goAlone(state, 'ended'); sellsBeside(state);
+  goAlone(state, 'ended'); sellsBeside(state); leaveRest(state);
   const { money, lost } = saleOf(state, good); state.takings = (state.box === null && state.rope === null ? 0 : state.takings) + Math.max(0, money - lost); sell(state, good); state.sold = true;
   // The promise is over with the winter, and so is what was served of it.
   if (state.box !== null) state.box.served = 0;
@@ -340,7 +340,7 @@ export function apply(state: GameState, command: Command): void {
       event.outcome = answer(state, command.choice); event.choice = command.choice; event.step = 'told';
       // Passing it off sells it as the real thing. Found out, it earns nothing, and it leaves the basket so that the market sheet shows only what is sold.
       // Where truffle is flown out it goes into the box and counts towards the goal once it has flown, unlike anywhere else: there the weight that counts is what flies, and the meter goes up by what the box says.
-      if (event.id === 'wrong' && command.choice === 2 && state.crop !== null) { if (event.outcome !== 'caught') { if (state.box === null) state.crop.black += state.crop.rival; else { state.box.kg = weigh(state.box.kg + state.crop.rival); state.box.asks = true; } } state.crop.rival = 0; }
+      if (event.id === 'wrong' && command.choice === 2 && state.crop !== null) { if (event.outcome !== 'caught') { if (state.box === null) state.crop.black = weigh(state.crop.black + state.crop.rival); else { state.box.kg = weigh(state.box.kg + state.crop.rival); state.box.asks = true; } } state.crop.rival = 0; }
       if (event.id === 'wrong' && command.choice === 1) { for (const block of state.blocks) if (block.rival > 20) uproot(block, state.season); leaveBare(state); }
       return;
     }
@@ -376,6 +376,6 @@ export function apply(state: GameState, command: Command): void {
       return;
     case 'stay': if (phase === 'won') { if (byYear(state)) open(state); else state.phase = 'work'; } return;
     // Whoever has won with a full basket, or with something at the stand, is paid for it before the book is closed.
-    case 'finish': if (phase === 'won') { if (state.crop !== null) { if (morningsSince(state) > 0 && state.rope !== null) { openDay(state, true); closeDay(state, false); } market(state); } sellBatch(state); state.ending = 'won'; state.phase = 'over'; }
+    case 'finish': if (phase === 'won') { if (state.crop !== null) { if (hasDayLeft(state)) { openDay(state, true); closeDay(state, null); } market(state); } sellBatch(state); state.ending = 'won'; state.phase = 'over'; }
   }
 }

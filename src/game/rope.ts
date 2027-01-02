@@ -22,20 +22,28 @@ function diceOf({ seed, season }: GameState, day: number): { readonly street: St
   const baskets = rng.next(), [few, some] = STREET.baskets, many = rng.next() < STREET.buyers, honest = rng.next() < STREET.honest;
   return { street: baskets < few ? 'few' : baskets < few + some ? 'some' : 'many', many, offer: many === honest ? 'high' : 'low', noise: 2 * rng.next() - 1 };
 }
+/** What a kilogram of what lies in the basket is worth this winter. Its grade is in every price that is named, so that the sum can be checked by eye. */
+const fetches = (state: GameState): number => kiloPrice(state) * (isEmpty(state) ? 1 : state.crop?.quality ?? 1);
 /** What the rope brings for a kilogram. Nobody outside this file can ask for it: a screen is told once the day is over. */
 function dropsAt(state: GameState, street: Street, day: number): number {
   const { many, noise } = diceOf(state, day);
-  return Math.round(kiloPrice(state) * STREET.rope[street][many ? 1 : 0] * (1 + STREET.noise * noise));
+  return Math.round(fetches(state) * STREET.rope[street][many ? 1 : 0] * (1 + STREET.noise * noise));
 }
-/** What is offered for a kilogram of first grade today, or what was agreed for the winter. */
-export const offerOf = (state: GameState, offer: Murmur): number => Math.round(kiloPrice(state) * STREET.offer[offer]);
-export const fixedPrice = (state: GameState): number => Math.round(kiloPrice(state) * STREET.winter);
+/** What is offered for a kilogram of the basket today, or what was agreed for the winter. */
+export const offerOf = (state: GameState, offer: Murmur): number => Math.round(fetches(state) * STREET.offer[offer]);
+export const fixedPrice = (state: GameState): number => Math.round(fetches(state) * STREET.winter);
 export interface Paid { readonly money: number; /** What a Lifeline takes of it. */ readonly quarter: number; readonly washing: number; /** What is left of all that. */ readonly arrives: number }
-/** What the basket brings at such a price for a kilogram of first grade. */
+/** What the basket brings at such a price for a kilogram. */
 export function paysAt(state: GameState, price: number): Paid {
-  const kg = state.crop?.black ?? 0, { money, quarter } = paidFor(state, price * kg * (state.crop?.quality ?? 1)), washing = freightOf(kg);
+  const kg = state.crop?.black ?? 0, { money, quarter } = paidFor(state, price * kg), washing = freightOf(kg);
   return { money, quarter, washing, arrives: money - quarter - washing };
 }
+/** Nobody buys anything but ripe black truffle here. */
+const isEmpty = ({ crop }: Pick<GameState, 'crop'>): boolean => (crop?.black ?? 0) <= 0;
+/** Whether there is truffle from a morning since the last market day, which has one more before the harvest can be over. */
+export const hasDayLeft = (state: GameState): boolean => state.rope !== null && !state.sold && !isEmpty(state) && morningsSince(state) > 0;
+/** What was past its best or unripe is gone with the market day, as nobody there buys it. */
+export function leaveRest({ rope, crop }: GameState): void { if (rope !== null && crop !== null) { crop.over = 0; crop.unripe = 0; crop.rival = 0; } }
 /** Whether what lies in the basket is enough to count, if it is well sold. */
 export const isEnough = ({ crop }: Pick<GameState, 'crop'>): boolean => (crop?.black ?? 0) >= STREET.least;
 
@@ -48,15 +56,15 @@ export function openDay(state: GameState, last: boolean): boolean {
   if (rope.fixed === yearOf(state.season)) { closeDay(state, false); return false; }
   state.phase = 'rope'; return true;
 }
-/** The rope drops. The basket is sold whole, at the one price or the other, and the day says what both of them were. */
-export function closeDay(state: GameState, nods: boolean): void {
+/** The rope drops. The basket is sold whole, at the one price or the other, and the day says what both of them were. `nods` is null where nobody was there to choose, and it goes at the rope. */
+export function closeDay(state: GameState, nods: boolean | null): void {
   const { rope, crop, season } = state;
   if (rope?.today == null || crop === null) return;
-  const { street, offer } = rope.today, year = yearOf(season), kg = crop.black, fixed = rope.fixed === year, how = kg <= 0 ? 'watch' : fixed ? 'fixed' : nods ? 'nod' : 'wait';
-  const price = fixed ? fixedPrice(state) : offerOf(state, offer), drops = dropsAt(state, street, daysOf(state).length + 1), waits = how === 'wait', { money, quarter, washing } = paysAt(state, waits ? drops : price);
+  const { street, offer } = rope.today, year = yearOf(season), kg = crop.black, fixed = rope.fixed === year, how = kg <= 0 ? 'watch' : fixed ? 'fixed' : nods === null ? 'left' : nods ? 'nod' : 'wait';
+  const price = fixed ? fixedPrice(state) : offerOf(state, offer), drops = dropsAt(state, street, daysOf(state).length + 1), waits = how === 'wait' || how === 'left', { money, quarter, washing } = paysAt(state, waits ? drops : price);
   book(state, 'Truffles sold', money); book(state, 'Aurum’s quarter', -quarter); book(state, 'Washing, grading, freight', -washing);
   state.takings += money - quarter;
   // The same to the dollar is well sold, whatever was chosen.
   rope.days.push({ year, street, offer, how, kg: weigh(kg), price, rope: drops, money, well: isEnough(state) && (waits ? drops >= price : price >= drops) });
-  rope.today = null; crop.black = 0; crop.small = 0; crop.quality = 1;
+  rope.today = null; crop.black = 0; crop.small = 0; crop.quality = 1; leaveRest(state);
 }
