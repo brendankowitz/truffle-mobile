@@ -162,3 +162,6 @@ describe('what Dr Pip says there', () => {
     for (const season of [4, 6, 8]) expect(bare(season), `season ${season}`).toContain('still bare'); for (const season of [10, 12, 14]) expect(bare(season), `season ${season}`).not.toContain('still bare');
   });
 });
+it('says beside the shelter trees that they do nothing against the gale', async () => {
+  const run = autumn(0); run.farm.places[0] = { what: 'shelter', since: 8 }; const { game } = await at(run); act(() => { game.openFarm(0); }); expect(screen.getByTestId('standing')).toHaveTextContent(HERE.shelter);
+});
