@@ -72,7 +72,7 @@ describe('the words for the events', () => {
     });
   });
   it.each(['omelette', 'winter'] as const)('%s, which comes at Quercy alone, has the outcomes, the labour and the good name of the rules', (id) => {
-    const words = QUERCY[id as keyof typeof QUERCY]; expect(words.label).toBe(LABELS[id]);
+    const words = QUERCY[id]; expect(words.label).toBe(LABELS[id]);
     STORIES[id].answers.forEach(({ labour = 0, fame = 0 }, choice) => {
       const { does } = words.choices[choice] ?? { does: '' }, state = newGame(1, undefined, 'quercy'); begin(state, id); state.labour = 5; apply(state, { type: 'answer', choice }); expect(Object.keys(words.outcomes)[choice]).toBe(state.event?.outcome);
       expect(/(One|Two) labour/.exec(does)?.[1]).toBe([undefined, 'One', 'Two'][labour]); expect(does.includes('Reputation up')).toBe(fame > 0);
