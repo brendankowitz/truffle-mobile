@@ -2,7 +2,7 @@
 import type { ReactElement } from 'react';
 import { PLACES, seasonOf, yearOf, type Goal, type Place } from '@game/content';
 import { flownBy, keptOf, takesOf, waitingCosts, winterNow } from '@game/box';
-import { canPrepare, savedBy } from '@game/disaster';
+import { canPrepare, savedBy, hitsOf } from '@game/disaster';
 import { lastOf } from '@game/money';
 import type { Block, Box, Danger, GameState } from '@game/state';
 import { canHunt, HUNT_LABOUR } from '@game/step';
@@ -141,7 +141,7 @@ export function Strip({ game, state }: Props): ReactElement | null {
 export const hasBurnt = ({ danger, season }: GameState): boolean => danger?.struck?.year === yearOf(season) && seasonOf(season) === 'summer';
 /** The evening of the fire, before anything else. Nobody jokes here. */
 export function AfterFire({ game, state, done }: Props & { readonly done: () => void }): ReactElement | null {
-  const struck = state.danger?.struck ?? null, rules = (PLACES[state.place] as Place).danger;
+  const struck = state.danger?.struck ?? null, rules = hitsOf(state.place);
   if (struck === null || rules === null) return null;
   const { FIRE } = SOUTH, hit = struck.blocks.length, saved = savedBy(state);
   return (

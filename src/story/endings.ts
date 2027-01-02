@@ -1,6 +1,7 @@
 import type { Cause } from '@game/replay';
 import type { Lifeline } from '@game/content';
 import * as ROPED from './quercy';
+import { TRAPPED } from './apart';
 import { ROT, TALE } from './manjimup';
 import { STORY_TALES } from './stories';
 import { WISH_TALES, withName } from './wishes';
@@ -34,6 +35,7 @@ export const TALES: Readonly<Record<string, string>> = {
   thirst: 'The trees went thirsty this summer. You will hear about it in winter.', unharvested: 'Truffle was left in the ground, and the restaurant was left waiting.', barren: 'There was nothing to dig this winter, and the restaurant was left waiting.',
   fire: TALE, soft: ROT,
   gale: ROPED.TALE,
+  ...TRAPPED === null ? {} : { surge: TRAPPED.TALE },
   ...STORY_TALES,
   ...WISH_TALES,
 };

@@ -8,7 +8,7 @@ import { CAREFUL, play, raises, type Habits } from '../../../tests/balance/playe
 import { QUERCY } from '../../../tests/balance/quercy';
 
 /** Each does well at its place, and has raised Mudge. */
-const GROWERS: Readonly<Record<PlaceId, Habits | undefined>> = { gisborne: { ...CAREFUL, ...raises('mudge') }, plenty: BAY['withDog']?.(), canterbury: CANTERBURY['readerWithDog'], manjimup: MANJIMUP['withDog'], quercy: QUERCY['withDog'] };
+const GROWERS: Readonly<Record<PlaceId, Habits | undefined>> = { gisborne: { ...CAREFUL, ...raises('mudge') }, plenty: BAY['withDog']?.(), canterbury: CANTERBURY['readerWithDog'], manjimup: MANJIMUP['withDog'], quercy: QUERCY['withDog'], teruel: undefined };
 /** Some go broke on the way, and then another tries. */
 const TRIES = 60;
 
