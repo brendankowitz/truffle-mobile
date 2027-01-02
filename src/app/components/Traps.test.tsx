@@ -70,7 +70,7 @@ it('is one stop for the Tab key, goes by the arrows, and lets go with Escape', (
   for (let i = 0; i < 9; i += 1) { key('ArrowDown'); key('ArrowRight'); } expect(stops()).toEqual(['patch-19']);
 });
 it('has Ms Okafor point once at the block between two traps, and only to whoever never moved one', () => {
-  const line = WORDS.REGULARS.find(({ when }) => when.startsWith('From the second'))?.said ?? '-', state = later(), [board] = state.beetles.boards; if (board === undefined) throw new Error('no board');
+  const line = WORDS.REGULARS.find(({ id }) => id === 'between')?.said ?? '-', state = later(), [board] = state.beetles.boards; if (board === undefined) throw new Error('no board');
   const said = (change: (run: Beetled) => void): boolean => { cleanup(); const run = JSON.parse(JSON.stringify(state)) as Beetled; run.beetles.boards.unshift({ ...board, stood: [...board.stood], year: -1 }); run.beetles.traps = [5, 7, 12, 14]; run.beetles.counts = [5, 7].map((block) => ({ block, tally: 'many', week: 0, cleared: false })); change(run); show(run); return document.body.textContent.includes(line); };
   expect(said(() => undefined)).toBe(true); expect(said(({ beetles }) => { beetles.boards.shift(); })).toBe(false); expect(said(({ beetles }) => { beetles.hinted = true; })).toBe(false); expect(said(({ beetles }) => { beetles.boards[0]?.stood.fill(1); })).toBe(false);
   expect(said(({ beetles }) => { beetles.traps = [5, 7, 6, 14]; })).toBe(false); expect(said(({ beetles }) => { beetles.counts = [3, 5].map((block) => ({ block, tally: 'many', week: 0, cleared: false })); })).toBe(false);

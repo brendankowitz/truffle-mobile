@@ -32,8 +32,8 @@ img.trap.whole { object-fit: cover; object-position: left; }
 @media (max-width: 339px) { .posts .trap { left: 2px; bottom: 2px; width: 22px; height: 20px; } .posts span { right: 3px; font-size: 12px; } }
 @media (max-height: 600px) { .tw .posts button { height: 46px; } .sheet.trapping { gap: 6px; } }
 .trapping .brought { margin: 0; line-height: 1.2; }
-/* It gives way to the words, as the other pictures there do. */
-.tile > .trap { flex: 0 1 auto; min-height: 0; height: 32px; align-self: center; object-fit: contain; transform: none; }
+/* The same box as the other pictures there, with the room round it that those have of their own. */
+.tile > .trap { width: 46px; height: 42px; padding: 5px 4px 7px; }
 .bea p { margin: 0; font-weight: 700; }
 /* One line in the header, however long the month is. */
 @media (max-width: 400px) { .tw.large .forecast.warmth { font-size: 14.5px; letter-spacing: -.01em; } }

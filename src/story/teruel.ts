@@ -84,7 +84,7 @@ export const WARMTH = {
 } as const;
 export const FORECAST = { /** One line in the header, right below the season, so it does not say that it is autumn. */ card: '{outlook}. Beetle year: {odds}.', /** The first time. */ what: 'In a beetle year three more nests come as winter opens.' } as const;
 export const MORE = {
-  label: 'Order two more traps', does: '1 labour and $2,000. Six traps this winter, and not four', /** Where one of the four is lent out. */ lent: '1 labour and $2,000. Five traps this winter, and not three',
+  label: 'Order two more traps', /** On the small tile among the jobs, above the price. */ tile: 'Two more traps', does: '1 labour and $2,000. Six traps this winter, and not four', /** Where one of the four is lent out. */ lent: '1 labour and $2,000. Five traps this winter, and not three',
   more: 'Two more traps make a clean winter likelier, in any year. They cost more than they bring in.', done: 'Two more traps are ordered for this winter.',
 } as const;
 /** As winter opens in a beetle year. Nobody has done anything wrong. */
@@ -96,11 +96,11 @@ export const SURGE = {
 export const TALE = 'It was a beetle year. Three more nests came with the winter.';
 
 /** What the regulars say here, each at most once a run. */
-export const REGULARS: readonly { readonly who: Here; readonly when: string; readonly said: string }[] = [
-  { who: 'bea', when: 'The first counts', said: '“They are not wicked. They have taste. Put it there, dear, and look again in a week.”' },
-  { who: 'okafor', when: 'From the second winter on, no trap moved yet, and it is so on the board', said: '“Two traps say ‘many’, and there is one block between them. Where would you look?”' },
-  { who: 'ferris', when: 'The first nest cleared', said: '“I smelled it from the road. I did not want to say.”' },
-  { who: 'okafor', when: 'The first winter that was not clean', said: '“Spoiled is a word I know from accounts. What did the traps say?”' },
+export const REGULARS: readonly { /** What the game asks for it by. */ readonly id: 'counts' | 'between' | 'nest' | 'unclean'; readonly who: Here; readonly when: string; readonly said: string }[] = [
+  { id: 'counts', who: 'bea', when: 'The first counts', said: '“They are not wicked. They have taste. Put it there, dear, and look again in a week.”' },
+  { id: 'between', who: 'okafor', when: 'From the second winter on, no trap moved yet, and it is so on the board', said: '“Two traps say ‘many’, and there is one block between them. Where would you look?”' },
+  { id: 'nest', who: 'ferris', when: 'The first nest cleared', said: '“I smelled it from the road. I did not want to say.”' },
+  { id: 'unclean', who: 'okafor', when: 'The first winter that was not clean', said: '“Spoiled is a word I know from accounts. What did the traps say?”' },
 ];
 /** Once a run, in the first year, before a second thing is bought for the farm that would leave less than $10,000. It holds nobody back. That early buyers are short was played with the rules. */
 export const SECOND = { who: 'okafor', said: '“It will still be for sale next year. I should like you to have some money left by then.”', more: 'You can buy it all the same. It would leave {money}, and most who buy this early here are short of money in the first winters.' } as const;
