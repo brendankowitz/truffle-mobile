@@ -16,7 +16,7 @@ import { SWEET_TOP } from '../../story/water';
 import { autumn, blows, winter } from '../../../tests/e2e/roped';
 import { adviceFor } from '../advice';
 import { App } from '../App';
-import { StageStub, store, stubMedia, type Kept } from '../drive.testkit';
+import { reach, StageStub, store, stubMedia, type Kept } from '../drive.testkit';
 import { dipOf, POST } from '@render/layout';
 import { Game } from '../Game';
 import { dollars, filled } from '../words';
@@ -171,6 +171,15 @@ describe('what Dr Pip says there', () => {
 });
 it('says beside the shelter trees that they do nothing against the gale', async () => {
   const run = autumn(0); run.farm.places[0] = { what: 'shelter', since: 8 }; const { game } = await at(run); act(() => { game.openFarm(0); }); expect(screen.getByTestId('standing')).toHaveTextContent(HERE.shelter);
+});
+it('says beside the sheep, and where they are bought, what their weeding does for old oaks', async () => {
+  const spring = (place?: 'quercy'): GameState => { const run = reach((s) => s.phase === 'work' && s.season === 8, undefined, place); run.cash = 20_000; run.farm.places[0] = { what: 'sheep', since: 4 }; return run; }, run = spring('quercy'); const { game } = await at(run); act(() => { game.openFarm(0); }); expect(screen.getByTestId('standing')).toHaveTextContent(`They weed up to six blocks each spring, and tread on the roots a little. ${HERE.sheep}`); cleanup();
+  const bare = structuredClone(run); bare.farm.places[0] = null; const other = await at(bare); act(() => { other.game.openFarm(0); }); expect(screen.getByTestId('put-sheep')).toHaveTextContent(HERE.sheep); cleanup();
+  const { game: gisborne } = await open(store({ run: spring() })); act(() => { gisborne.openFarm(0); }); expect(screen.getByTestId('standing')).not.toHaveTextContent(HERE.sheep);
+});
+it('says of a block that only sheep have weeded that it can bear again after a gale, and not that it was pruned', async () => {
+  const run = blows(); for (const block of run.blocks) block.tended = block.id === 0;
+  apply(run, { type: 'end' }); apply(run, { type: 'card', pick: 0 }); Object.assign(run, { phase: 'work', event: null }); const { game } = await at(run); fireEvent.click(screen.getByRole('button', { name: /^Ground/ })); wait(); act(() => { game.tapBlock(0); }); wait(); expect(screen.getByTestId('scorched').textContent).toBe(`${BROKEN.name}. ${BROKEN.now} ${BROKEN.tended}`); expect(screen.getByTestId('scorched')).not.toHaveTextContent(/prun/i);
 });
 it.each([['jay', 0.735, dipOf(0.735)], ['lizard', 1.5, 0], ['robin', 0.735, POST.drop]] as const)('sets the %s on the land as that is drawn there, at a scale of %s', async (kind, scale, down) => {
   const perch = vi.spyOn(Game.prototype, 'perch').mockReturnValue({ x: 40, y: 200, named: true, above: 90, scale }), run = autumn(0); run.wild.visit = { kind, seed: 3 }; await at(run); expect(perch).toHaveBeenCalled();

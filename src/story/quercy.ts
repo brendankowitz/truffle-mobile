@@ -116,15 +116,15 @@ export const EVENING = {
   hit: 'It broke limbs in {blocks} on the windward side.', /** After that, unless it is none. */ props: 'The props kept it from {saved} more.',
   bill: 'Clearing up costs {money}.',
   /** Only where a block was hit. */
-  next: 'A block that was hit bears nothing this winter. If it has been weeded and pruned by the end of the winter, it can bear again in the next.',
+  next: 'A block that was hit bears nothing this winter. If it has been weeded this year when the winter ends, it can bear again in the next.',
   button: 'Go on',
 } as const;
-/** On a block that was hit, and on the list of blocks. */
+/** On a block that was hit, and on the list of blocks. What is done says “weeded” and no more, as sheep weed too and do not prune. */
 export const BROKEN = {
   name: 'Broken limbs', now: 'It bears nothing this winter.',
-  untended: 'Weed and prune it before the winter ends, or it bears nothing next winter either.', tended: 'It has been weeded and pruned, and can bear again next winter.',
+  untended: 'Weed and prune it before the winter ends, or it bears nothing next winter either.', tended: 'It has been weeded this year, and can bear again next winter.',
   /** In the second winter without a crop. */
-  still: 'Nobody weeded and pruned it in the year of the gale. It bears nothing this winter either.',
+  still: 'Nobody weeded it in the year of the gale. It bears nothing this winter either.',
 } as const;
 /** In the ledger. */
 export const TALE = 'A gale came over the woods. Everybody is well. There is clearing up to pay for.';
@@ -155,7 +155,7 @@ export const KNEW = {
 export const OLD_CAUSES = {
   thin: { was: 'The oaks were old, and for years nobody weeded or pruned here.', could: 'Weeding and pruning keeps them from getting worse. What they have lost does not come back here.' },
   dry: { was: 'The summer was too dry. What should have swollen, shrivelled.', could: 'Nobody sells pipes here. A rain tank helps for one summer, when there is one to be had.' },
-  broken: { was: 'The gale broke limbs here, and nothing grew in the winter after it.', could: 'With props set in autumn, a gale breaks limbs in 3 blocks and not 13. A block that is weeded and pruned in the year of the gale can bear again the next winter.' },
+  broken: { was: 'The gale broke limbs here, and nothing grew in the winter after it.', could: 'With props set in autumn, a gale breaks limbs in 3 blocks and not 13. A block that is weeded in the year of the gale can bear again the next winter.' },
 } as const;
 /** The same for trees that were planted here, where the words for every other place are wrong. Nobody has to wait for lime on this ground. */
 export const NEW_CAUSES = {
@@ -207,6 +207,7 @@ export const HERE = {
   /** What Dr Pip says to whoever taps, while trees are not weeded. */ tend: 'Weed and prune once a year. In a year in which they are looked after, the old oaks get no more tired.',
   /** On the page of the first truffle, in place of its last line. */ first: 'The oaks have done this for longer than you have known the word. This is the first one of yours.',
   /** Below what the shelter trees do elsewhere. They halve the bill of an ordinary stormy season, and not that of the gale. */ shelter: 'Here that is the bill of a stormy night. They do nothing against the gale, and its bill stays whole.',
+  /** Below what the sheep do elsewhere. What they graze counts as weeded. */ sheep: 'Old oaks that they weed tire no further that year, and bear again sooner after a gale.',
 } as const;
 
 /** For the Almanac. “In this game” says what is ours. */
