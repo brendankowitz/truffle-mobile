@@ -21,7 +21,8 @@ export const CARDS = {
   // Where water is bought, nobody sells a well, and the outlook is told to everybody. Nor does anybody where pipes cannot be had.
   bore: { when: (s) => PLACES[s.place].pipes && s.water === null && !s.irrigation && yearOf(s.season) < 6 && can(s, 2_600), play: (s) => { s.irrigation = true; book(s, 'A second-hand bore', -IRRIGATION / 2); } },
   puppy: { when: (s) => s.dog === null && yearOf(s.season) >= 1 && can(s, 900), weight: 2, play: (s, who?: Companion, called?: string) => { comesHome(s, BOX, who, called); } },
-  limeTruck: { when: (s) => s.season < 3 || (planted(s) && s.blocks.some(({ ph }) => ph < 7.6)), play: (s) => { s.perks.limeHalf = true; } },
+  // Behind the rope no ground ever needs lime.
+  limeTruck: { when: (s) => s.rope === null && (s.season < 3 || (planted(s) && s.blocks.some(({ ph }) => ph < 7.6))), play: (s) => { s.perks.limeHalf = true; } },
   shells: { when: planted, play: (s) => { for (const block of s.blocks) block.ph = Math.max(block.ph, Math.min(8.1, block.ph + 0.08)); s.perks.labour -= 1; } },
   // At North Canterbury the neighbour's come in among one's own. Without that, a flock would be worth most for keeping them away.
   sheep: { when: (s) => planted(s) && s.season > 4 && (s.place === 'canterbury' || !has(s, 'sheep')), play: (s) => { book(s, 'Grazing', 400); for (const block of s.blocks) if (block.tree !== null) { block.roots = Math.max(0, block.roots - 1.5); block.unsoured = Math.max(0, block.unsoured - 1.5); } } },

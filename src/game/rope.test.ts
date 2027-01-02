@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { PLACE_IDS, PLACES, STREET, yearOf } from './content';
 import { bestOf } from './box';
+import { CARDS } from './cards';
 import { goalMet } from './money';
 import { newGame } from './newGame';
 import { daysOf, fixedPrice, isEnough, morningsSince, offerOf, paysAt, wellSold } from './rope';
@@ -121,3 +122,4 @@ it('pays for what the scales show, to the dollar, whatever the sum of decimals i
   }
   expect(wrong).toEqual([]);
 });
+it('deals no lime there, where no ground needs any', () => { for (const season of [0, 1, 2, 6, 15]) { const state = winter(1); state.season = season; expect(CARDS.limeTruck.when(state)).toBe(false); } expect(CARDS.limeTruck.when(newGame(1, undefined, 'canterbury'))).toBe(true); });
