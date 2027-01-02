@@ -445,7 +445,7 @@ The first tall tale comes between places 3 and 4. The island is made up, but it 
 
 ## How the wild animals move
 
-Every picture is a pose of the model, made with `tools/models/moving.py`; `tools/models/gait.py` has the poses. The five stills keep their names, for less motion and for the printed picture, and are cut from the same pictures, so that the two never differ. What an animal takes, a berry or a leaf, comes from something that stands there all the time.
+Every picture is a pose of the model, made with `tools/models/moving.py`; `tools/models/gait.py` has the poses. The five stills keep their names, for less motion and for the printed picture, and are cut from the same pictures, so that the two never differ. Only the kangaroo's are older and come from `bush.py`, and the harrier's two in flight from `birds.py`. `bake-all.sh` prints them all, with the quality that each strip is packed with. What an animal takes, a berry or a leaf, comes from something that stands there all the time.
 
 **How the real ones move.**
 
