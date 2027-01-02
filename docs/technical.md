@@ -781,6 +781,8 @@ Its blocks look old until something is done for them: tending, a top-up of lime 
 
 *Its two events* come as soon as they fit. At the fair a truffle can be given to the auction, from the winter of year 1 on. In autumn of year 5 or 6 Sterling Vance pays for one of the traps to stand in his window, and there is one fewer that winter.
 
+*The survey and the night visitors do not come there* (`near` in `stories.ts`). The survey asks the growers of New Zealand, and the visitors are thieves, whose note speaks of New Zealand too. No theft is told of at Teruel.
+
 ## Without a net
 
 `src/offline/worker.ts` is the service worker, and `release.ts` holds its decisions so that they can be tested. The build writes the worker to `sw.js` with a list of every file and its hash, the recordings in a list of their own (`listRelease` in `vite.config.ts`). `vite dev` has none.
@@ -1074,31 +1076,33 @@ The table was measured again before the place opened. The points below it are fr
 - **Market days in a winter:** two in a quarter of them, three in two thirds, and four in 6 to 7 of 100.
 - **What would make it easier,** tried and not taken: with eleven baskets the learner wins 78% and the careful player 96%. With a grove and a loan that are $3,000 or $4,000 smaller, the learner wins 64.4% or 64.5%. The baskets decide here, and not the money.
 
-**Teruel**, which is not open yet, five sets of 1,000 orchards each, with nothing beside the orchard. The players are in `tests/balance/teruel.ts`, and `teruel.test.ts` holds what the plan asks for.
+**Teruel**, which is not open yet, five sets of 1,000 orchards each, with nothing beside the orchard and with its events. The players are in `tests/balance/teruel.ts`, and `teruel.test.ts` holds what the plan asks for.
 
 | Player | Wins | Clean winters | Spoiled | Cash less debts at the end |
 |---|---|---|---|---|
-| Careful: reads the counts and the flies, orders traps unless the autumn was cold | 91.0% | 5.4 | 12% | $81,000 |
-| The same, and never leaves a trap where it was by mistake | 95.0% | 6.0 | 11% | $84,900 |
-| That one, orders two more traps every autumn | 96.6% | 6.4 | 9% | $83,200 |
-| That one, never orders any | 92.9% | 5.6 | 12% | $86,500 |
-| Guards the best crop, moves a trap as the crop is dug | 74.2% | 4.4 | 14% | $74,900 |
-| Guards the best crop, never moves a trap in winter | 72.9% | 4.3 | 14% | $74,400 |
-| Goes by the counts alone, not by the flies | 68.1% | 4.4 | 16% | $70,500 |
-| The same four blocks every winter | 19.4% | 2.4 | 23% | $52,400 |
-| Goes round the orchard in a fixed order | 6.9% | 1.9 | 27% | $39,900 |
-| Anywhere | 6.9% | 1.8 | 28% | $37,000 |
-| No traps | 0% | 0.3 | 59% | −$59,700 |
-| Learner: traps by the flies, and one that shows none goes beside one that shows many | 62.3% | 4.0 | 15% | $50,300 |
-| Learner who reads the counts like the careful one | 84.1% | 5.2 | 12% | $55,800 |
-| Learner, the same four blocks | 10.3% | 2.0 | 24% | $29,200 |
-| Learner, no traps | 0% | 0.3 | 61% | −$62,500 |
+| Careful: reads the counts and the flies, orders traps unless the autumn was cold | 91.2% | 5.5 | 12% | $81,400 |
+| The same, and never leaves a trap where it was by mistake | 95.2% | 6.1 | 10% | $85,300 |
+| That one, with Mudge | 95.7% | 6.1 | 11% | $104,600 |
+| The one without mistakes, orders two more traps every autumn | 96.7% | 6.4 | 9% | $83,500 |
+| The one without mistakes, never orders any | 93.3% | 5.6 | 12% | $86,900 |
+| Guards the best crop, moves a trap as the crop is dug | 74.2% | 4.4 | 14% | $75,300 |
+| Guards the best crop, never moves a trap in winter | 73.3% | 4.4 | 14% | $74,800 |
+| Goes by the counts alone, not by the flies | 67.5% | 4.4 | 16% | $70,800 |
+| The same four blocks every winter | 19.9% | 2.5 | 22% | $52,900 |
+| Goes round the orchard in a fixed order | 7.0% | 1.9 | 27% | $40,600 |
+| Anywhere | 6.1% | 1.8 | 28% | $37,900 |
+| No traps | 0% | 0.3 | 59% | −$59,000 |
+| Learner: traps by the flies, and one that shows none goes beside one that shows many | 62.6% | 4.0 | 15% | $50,000 |
+| Learner who reads the counts like the careful one | 83.4% | 5.2 | 12% | $55,200 |
+| Learner, the same four blocks | 10.6% | 2.0 | 24% | $29,100 |
+| Learner, no traps | 0% | 0.3 | 61% | −$62,000 |
 | Does nothing | 0% | 0 | 0% | −$132,500 |
 
-- **Two more traps** are a better chance to win, and no gain in money. Whoever orders them every autumn wins 96.6% instead of 92.9%, and ends with $3,300 less. The card says so.
+- **Two more traps** are a better chance to win, and no gain in money. Whoever orders them every autumn wins 96.7% instead of 93.3%, and ends with $3,400 less. The card says so.
 - **A beetle year** comes in 46 of 100 runs.
-- **The Lifeline** comes to 28.1% of those without traps, to 7.3% of the learners without them, and to all who do nothing. It comes to 1.6% of the others at most.
-- **Tending hardly pays here.** Over one set of 1,000 orchards, the careful player wins 90.9% with it and without it, and ends with $1,700 more.
+- **The Lifeline** comes to 26.6% of those without traps, to 6.7% of the learners without them, and to all who do nothing. It comes to 1.1% of the others at most.
+- **Tending wins nothing here, but brings more truffle.** The careful player wins 91.2% with it and 91.1% without tending and soil tests. With them they end with $3,300 more, and have a full winter in 18% of the runs and not in 13%.
+- **With Mudge** the one without mistakes has a full winter in 56% of the runs, and with a hired dog in 22%. A test game at Teruel is grown by the one with Mudge.
 
 **The pictures.** `tests/balance/photo.test.ts` has people with a camera, who see each moment and nothing of the ones to come (`hands.ts`). These are means of 1,200 orchards for each player. A visit is counted without what a better picture was paid already. The postcards are not in it, and add an eighth:
 
@@ -1189,11 +1193,11 @@ Without any events the three at North Canterbury win 41.2%, 53.4% and 84.3%. `fa
 | Quercy: careful | 24% | 35% | 0% |
 | Quercy: careful, does not tend | 22% | 14% | 86% |
 | Quercy: learner | 8% | 15% | 0% |
-| Teruel: careful | 32% | 19% | 0% |
-| Teruel: careful, does not tend, one set of 1,000 | Not measured | Not measured | 91% |
-| Teruel: learner | 2% | 14% | 0% |
+| Teruel: careful | 32% | 18% | 0% |
+| Teruel: careful, neither tends nor tests the soil | Not measured | 13% | 91% |
+| Teruel: learner | 3% | 13% | 0% |
 
-At Gisborne Full and Small pull against each other. With ten blocks one run in ten brings all three. Small in the Bay needs a plan of its own, which none of these players has. The rows of Manjimup are from 3,000 orchards of their own, with events and wishes, and those of Quercy and Teruel from 5,000 where no other number is named. Early is by the end of year 4 there, Full 22 kg sold in one winter, and Small five blocks worked on. Early is easier at Manjimup than elsewhere: by the end of year 7 hardly 1 in 100 has won, so there was nothing between. At Teruel Early is by the end of year 4, Full 53 kg of sound truffle in one winter, and Small three blocks worked on. Small is easy there, as tending hardly pays.
+At Gisborne Full and Small pull against each other. With ten blocks one run in ten brings all three. Small in the Bay needs a plan of its own, which none of these players has. The rows of Manjimup are from 3,000 orchards of their own, with events and wishes, and those of Quercy and Teruel from 5,000. Early is by the end of year 4 there, Full 22 kg sold in one winter, and Small five blocks worked on. Early is easier at Manjimup than elsewhere: by the end of year 7 hardly 1 in 100 has won, so there was nothing between. At Teruel Early is by the end of year 4, Full 53 kg of sound truffle in one winter, and Small three blocks worked on. Small is easy there, as nobody has to tend to win.
 
 **Does irrigation pay?** On hazel, yes, unless the summers are kind. This compares cash less all debts at the end, for the careful grower with and without it, over 2,400 other seeds:
 
