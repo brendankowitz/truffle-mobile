@@ -1,6 +1,6 @@
 /** The beetles and the traps: what a week does, what a count may be trusted for, and which winters are clean. */
 import { describe, expect, it } from 'vitest';
-import { bestSound, cleanWinters, harvestsOf, hasLastWeek, isGuarded, setTrap, spoiledOn, trapsOf, weekGoesBy } from './beetles';
+import { bestSound, cleanWinters, harvestsOf, hasLastWeek, isGuarded, MOST, setTrap, spoiledOn, trapsOf, weekGoesBy } from './beetles';
 import { ACROSS, BEETLE_YEAR, BEETLES, BLOCKS, PLACE_IDS, PLACES, seasonOf, yearOf } from './content';
 import { foretellDanger, prepare, surges } from './disaster';
 import { begin } from './events';
@@ -103,7 +103,9 @@ describe('the nests', () => {
         const before = boards[i - 1], left = before?.nests.filter(({ cleared }) => !cleared).map(({ block }) => block) ?? [], year = state.danger?.struck?.year === i ? BEETLE_YEAR.nests : 0;
         expect(new Set(nests.map(({ block }) => block)).size).toBe(nests.length); for (const block of left) expect(nests.some((nest) => nest.block === block)).toBe(true);
         for (const { block, from } of nests) if (from !== null && block !== from) { expect(left).toContain(from); expect(neighbours(from)).toContain(block); }
-        if (i > 0) expect(nests.length).toBeLessThanOrEqual(Math.max(BEETLES.most, left.length) + year);
+        expect(nests.length).toBeLessThanOrEqual(MOST);
+        // All the new ones come where there is room for one, and none where there is not.
+        if (i > 0) { const spread = nests.filter(({ block, from }) => from !== null && !left.includes(block)).length, kept = left.length + spread, fresh = nests.filter(({ from }) => from === null).length; expect(fresh, `seed ${seed}, year ${i}`).toBe(Math.min(MOST - kept, (kept < BEETLES.most ? BEETLES.fresh : 0) + year)); }
       }
     }
   });

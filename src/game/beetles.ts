@@ -1,9 +1,11 @@
 /** What eats truffle under the trees, and the traps against it: the nests as winter opens, a week with the traps out, what each of them shows, and which winters were clean. The screens may ask for anything here but the nests. */
-import { ACROSS, BEETLES, BLOCKS, lastSeasonOf, PLACES, seasonOf, yearOf, type Goal, type Place, type PlaceId } from './content';
+import { ACROSS, BEETLE_YEAR, BEETLES, BLOCKS, lastSeasonOf, PLACES, seasonOf, yearOf, type Goal, type Place, type PlaceId } from './content';
 import { createRng, mixSeed, type Rng } from './rng';
 import { neighbours, type Beetles, type Board, type Danger, type GameState, type Tally } from './state';
 
 export const newBeetles = (place: PlaceId): Beetles | null => ((PLACES[place] as Place).beetles === null ? null : { traps: [], spare: 0, moved: null, week: 0, last: false, counts: [], lent: false, boards: [] });
+/** There are never more nests than that, whatever comes together. */
+export const MOST = BEETLES.most + BEETLE_YEAR.nests;
 /** How many blocks lie between two of them, along the edges. */
 const apart = (one: number, other: number): number => Math.abs((one % ACROSS) - (other % ACROSS)) + Math.abs(Math.floor(one / ACROSS) - Math.floor(other / ACROSS));
 /** Dice of its own for each year and each thing that is cast in it: 1 for the forecast, 2 for the nests, 3 for whether a beetle year comes true, and 10 and the week for the counts. Nothing that anybody does moves them, and they move nothing else. */
@@ -20,13 +22,14 @@ export function beetlesOpen(state: GameState, surge: number, more: number): void
   if (beetles === null) return;
   const was = boardOf(state), rng = diceOf(state, 2), nests: Board['nests'] = (was === undefined ? [] : nestsOn(was)).map((block) => ({ block, from: block, cleared: false }));
   const free = (id: number): boolean => !nests.some(({ block }) => block === id), some = (of: readonly number[]): number | undefined => of[Math.floor(rng.next() * of.length)];
-  const anywhere = (many: number, most: number): void => { for (let i = 0; i < many && nests.length < most; i += 1) { const block = some(Array.from({ length: BLOCKS }, (_, id) => id).filter(free)); if (block !== undefined) nests.push({ block, from: null, cleared: false }); } };
-  if (was === undefined) anywhere(BEETLES.start, BEETLES.most);
+  const anywhere = (many: number): void => { for (let i = 0; i < many; i += 1) { const block = some(Array.from({ length: BLOCKS }, (_, id) => id).filter(free)); if (block !== undefined) nests.push({ block, from: null, cleared: false }); } };
+  if (was === undefined) anywhere(BEETLES.start);
   else {
     for (const { block: from } of [...nests]) { const block = nests.length < BEETLES.most ? some(neighbours(from).filter(free)) : undefined; if (block !== undefined) nests.push({ block, from, cleared: false }); }
-    anywhere(BEETLES.fresh, BEETLES.most);
+    // All of them come or none, so that there can be a few more than `most` after them.
+    if (nests.length < BEETLES.most) anywhere(Math.min(BEETLES.fresh, MOST - nests.length));
   }
-  anywhere(surge, BLOCKS);
+  anywhere(Math.min(surge, MOST - nests.length));
   beetles.boards.push({ year: yearOf(state.season), sound: 0, spoiled: 0, nests, stood: Array<number>(BLOCKS).fill(0), harm: Array<number>(BLOCKS).fill(0) });
   const traps = trapsOf(state, more);
   beetles.traps = beetles.traps.slice(0, traps); beetles.spare = traps - beetles.traps.length;

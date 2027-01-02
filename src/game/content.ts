@@ -135,7 +135,7 @@ export const STREET = {
 /** The beetles, and the traps. Two blocks that share an edge are beside each other. */
 export const BEETLES = {
   traps: 4,
-  /** Nests in the first winter, new ones each year after, and how many there may be before no more are added. */
+  /** Nests in the first winter, new ones each year after, and from how many on no more are added. */
   start: 2, fresh: 3, most: 7,
   /** The share of what is still sound that a nest spoils in a week: on its block, beside it, and two blocks away. All of them together spoil no more than `worst`. */
   near: [0.4, 0.18, 0.04], worst: 0.9,
