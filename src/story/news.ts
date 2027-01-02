@@ -10,7 +10,7 @@ export interface Note {
   readonly title: string;
   /** One or two sentences: what can be done now. */
   readonly text: string;
-  /** The name of a picture in `design/art` that comes with the game itself, and not with a place or the wild animals: the words never wait for it. The note on the animals has one of theirs all the same, and stands whole where it does not come. */
+  /** The name of a picture in `design/art` that comes with the game itself, and not with a place or the wild animals: the words never wait for it. The two notes on the animals have one of theirs all the same, and stand whole where it does not come. */
   readonly picture?: string;
   /** Where it is about one orchard. It is shown only once that orchard is open. */
   readonly place?: PlaceId;
@@ -19,7 +19,7 @@ export interface Note {
 export const NEWS_WORDS = { title: 'What’s new', close: 'Close', open: 'What’s new', line: 'What has been added, the newest first.' } as const;
 /** The newest first. */
 export const NEWS: readonly Note[] = [
-  { id: 'moving', date: '2027-01-02', title: 'The animals move', text: 'The animals that come by now move, on the land and in front of your camera. Watch for the right moment.' },
+  { id: 'moving', date: '2027-01-02', title: 'The animals move', text: 'The animals that come by now move, on the land and in front of your camera. Watch for the right moment.', picture: 'wild-fantail-face' },
   { id: 'basket', date: '2027-01-02', title: 'Your basket, always in sight', text: 'While there is truffle in your basket, it stands over the land with its weight. Tap it to sell, or keep it and hunt on.', picture: 'truffle-good' },
   { id: 'kitchen', date: '2026-12-31', title: 'Butter, honey and cheese', text: 'Once a winter, small and torn truffles can go to the kitchen when you sell your basket. Your stand sells what comes of them.', picture: 'kitchen-butter' },
   { id: 'manjimup', date: '2026-12-31', title: 'Manjimup opens its gate', text: 'Grow truffle beside a forest in Western Australia, and send it overseas by plane. Win in North Canterbury once to go there.', place: 'manjimup' },
