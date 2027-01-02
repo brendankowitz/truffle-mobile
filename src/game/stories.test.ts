@@ -25,8 +25,8 @@ const later = (state: GameState, seasons: number, more: Partial<GameState> = {})
 const money = (state: GameState, does: () => void): number => { const { cash } = state; does(); return state.cash - cash; };
 const good = (state: GameState, does: () => void): number => { const { reputation } = state; does(); return state.reputation - reputation; };
 
-/** They come only where truffle is flown out, or only behind the rope. See `box.test.ts` and `rope.test.ts`. */
-const ROPED: readonly StoryId[] = ['omelette', 'winter'], BOXED: readonly StoryId[] = ['soft', 'labrador', 'ten', ...ROPED];
+/** They come only where truffle is flown out, only behind the rope, or only where beetles are. See `box.test.ts`, `rope.test.ts` and `beetles.test.ts`. */
+const ROPED: readonly StoryId[] = ['omelette', 'winter'], BOXED: readonly StoryId[] = ['soft', 'labrador', 'ten', ...ROPED, 'fair', 'shiny'];
 interface Seen { readonly events: readonly { readonly id: EventId; readonly season: number }[]; readonly state: GameState; readonly tales: ReadonlyMap<number, readonly Tale[]> }
 const played = (seed: number, more: Pick<Habits, 'stories'>, place: PlaceId): Seen => {
   const events: { id: EventId; season: number }[] = [], tales = new Map<number, readonly Tale[]>();
@@ -37,7 +37,8 @@ const played = (seed: number, more: Pick<Habits, 'stories'>, place: PlaceId): Se
   }, place);
   return { events, state, tales };
 };
-const RUNS = PLACE_IDS.flatMap((place) => [undefined, [1, 0], [2, 1, 0]].flatMap((stories) => Array.from({ length: 40 }, (_, seed) => played(seed + 1, stories === undefined ? {} : { stories }, place))));
+/** Where nobody can come yet, the events are asked all the same. */
+const RUNS = ([...PLACE_IDS, 'teruel'] as const).flatMap((place) => [undefined, [1, 0], [2, 1, 0]].flatMap((stories) => Array.from({ length: 40 }, (_, seed) => played(seed + 1, stories === undefined ? {} : { stories }, place))));
 
 describe('the smaller events', () => {
   it('come once a run each, and none straight after another event', () => {

@@ -1,7 +1,7 @@
 /** What the rules say of the rope and the gale, for the pages that show it. The hooks of the game's own sheets lead here, and all of it is nothing where there is no rope. */
 import { useEffect, useId, useRef, useState, type ReactElement } from 'react';
 import { weigh } from '@game/box';
-import { PLACES, seasonOf, yearOf, type Place } from '@game/content';
+import { PLACES, seasonOf, yearOf, type Disaster, type Place } from '@game/content';
 import { canPrepare, savedBy } from '@game/disaster';
 import { isFound } from '@game/ground';
 import { daysOf, hasDayLeft, offerOf, paysAt, wellSold } from '@game/rope';
@@ -95,7 +95,7 @@ export function OldOaks({ state, block }: { readonly state: GameState; readonly 
 
 // ---------------------------------------------------------------- the gale
 const WINDS: readonly WindId[] = ['calm', 'about', 'gale'];
-const galeOf = ({ place }: GameState): NonNullable<Place['danger']> | null => { const { danger } = PLACES[place] as Place; return danger?.kind === 'gale' ? danger : null; };
+const galeOf = ({ place }: GameState): Disaster | null => { const { danger } = PLACES[place] as Place; return danger?.kind === 'gale' ? danger : null; };
 const windOf = (state: GameState): WindId | null => (galeOf(state) === null || state.danger?.outlook == null ? null : WINDS[state.danger.outlook] ?? null);
 /** In the header, in an autumn with a forecast. */
 export function Wind({ state }: { readonly state: GameState }): ReactElement | null { const wind = windOf(state); return wind === null ? null : <WindLine wind={wind} />; }

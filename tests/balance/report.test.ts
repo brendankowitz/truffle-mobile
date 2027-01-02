@@ -1,3 +1,4 @@
+import { harvestsOf } from '@game/beetles';
 import { it } from 'vitest';
 import { COMPANIONS, PLACES } from '@game/content';
 import { earned } from '@game/money';
@@ -7,6 +8,7 @@ import { BAY } from './bay';
 import { CANTERBURY } from './canterbury';
 import { MANJIMUP } from './manjimup';
 import { QUERCY } from './quercy';
+import { TERUEL } from './teruel';
 import { evening, type IslandPlayer } from './island';
 import { CAREFUL, NO_WATER, play, raises, type Habits } from './players';
 const N = 120;
@@ -48,6 +50,13 @@ it.skipIf(!process.env['REPORT'])('reports on Quercy', () => {
   for (const [name, habits] of Object.entries(QUERCY)) {
     const runs = [0, 5_000_011, 11_000_003, 17_000_003, 23_000_003].flatMap((set) => Array.from({ length: 1_000 }, (_, i) => play(i * 977 + 5 + set, habits, undefined, 'quercy'))), part = (of: (run: (typeof runs)[number]) => boolean): string => `${(100 * runs.filter(of).length / runs.length).toFixed(1)}%`;
     console.log(name.padEnd(18), `won ${part(({ state }) => state.won)} y${mean(runs.flatMap(({ wonIn }) => (wonIn === null ? [] : [wonIn]))).toFixed(1)}  lifeline ${part(({ lifelineIn }) => lifelineIn !== null)}  well sold ${mean(runs.map(({ state }) => wellSold(state))).toFixed(1)} of ${mean(runs.map(({ state }) => state.rope?.days.length ?? 0)).toFixed(1)}  money ${Math.round(mean(runs.map(({ state }) => state.cash - state.loan - state.owed)) / 100) / 10}  gale ${part(({ state }) => state.danger?.struck != null)}  early ${part(({ wonIn }) => wonIn !== null && wonIn <= PLACES.quercy.stars.early)} full ${part(({ state }) => starsOf(state).includes('full'))} small ${part(({ state }) => starsOf(state).includes('small'))}`);
+  }
+}, 900_000);
+it.skipIf(!process.env['REPORT'])('reports on Teruel', () => {
+  for (const [name, habits] of Object.entries(TERUEL)) {
+    const runs = [0, 5_000_011, 11_000_003, 17_000_003, 23_000_003].flatMap((set) => Array.from({ length: 1_000 }, (_, i) => play(i * 977 + 5 + set, habits, undefined, 'teruel'))), part = (of: (run: (typeof runs)[number]) => boolean): string => `${(100 * runs.filter(of).length / runs.length).toFixed(1)}%`;
+    const winters = runs.flatMap(({ state }) => harvestsOf(state)), sum = (what: 'sound' | 'spoiled'): number => winters.reduce((all, one) => all + one[what], 0);
+    console.log(name.padEnd(18), `won ${part(({ state }) => state.won)} y${mean(runs.flatMap(({ wonIn }) => (wonIn === null ? [] : [wonIn]))).toFixed(1)}  lifeline ${part(({ lifelineIn }) => lifelineIn !== null)}  clean ${mean(runs.map(({ state }) => harvestsOf(state).filter(({ clean }) => clean).length)).toFixed(1)}  spoiled ${(100 * sum('spoiled') / Math.max(1, sum('sound') + sum('spoiled'))).toFixed(0)}%  money ${Math.round(mean(runs.map(({ state }) => state.cash - state.loan - state.owed)) / 100) / 10}  beetle year ${part(({ state }) => state.danger?.struck != null)}  early ${part(({ wonIn }) => wonIn !== null && wonIn <= PLACES.teruel.stars.early)} full ${part(({ state }) => starsOf(state).includes('full'))} small ${part(({ state }) => starsOf(state).includes('small'))}`);
   }
 }, 900_000);
 it.skipIf(!process.env['REPORT'])('reports on the island that smells of cabbage', () => {

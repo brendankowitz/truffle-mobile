@@ -1,7 +1,7 @@
 #!/bin/sh
 # Bakes every picture the game loads. Usage: bake-all.sh <python with bpy, numpy, pillow, fonttools, brotli> <out dir>
 # Then pack.py <out dir> <art dir>, and ../cards.py for the cards of the places. The small movements are cut from packed portraits, so they come after that:
-# idle.py <art dir> <other out dir> mudge dachshund cavalier beagle biscotti piglet ferris pip okafor trevor sterling, and pack.py <other out dir> <art dir>. A wild animal takes longest by far: moving.py prints some fifty pictures of each, its five stills are among them (but for the kangaroo's, and the harrier's in flight), and the number behind its name is the quality of its strip. JOBS is how many bakes run at once. Fails if any of them failed.
+# idle.py <art dir> <other out dir> mudge dachshund cavalier beagle biscotti piglet ferris pip okafor trevor sterling bea, and pack.py <other out dir> <art dir>. A wild animal takes longest by far: moving.py prints some fifty pictures of each, its five stills are among them (but for the kangaroo's, and the harrier's in flight), and the number behind its name is the quality of its strip. JOBS is how many bakes run at once. Fails if any of them failed.
 PY=$(command -v "$1") OUT=$2
 # Both are meant from where the caller is, and not from the folder of this script.
 case $PY in ''|/*) ;; *) PY=$PWD/$PY ;; esac
@@ -48,6 +48,10 @@ quercy.py street:few street:some street:many
 quercy.py street:down-few street:down street:down-many
 gale.py calm about gale props nod rope evening
 gaston.py lie nose
+teruel.py land:spring land:summer
+teruel.py land:autumn land:winter
+teruel.py fence sky:spring sky:summer sky:autumn sky:winter oak:spring oak:summer oak:autumn oak:winter tile:raked tile:frost
+teruel.py trap:0 trap:1 trap:2 trap:3 flag:1 flag:2 flag:3 truffle:spoiled forecast:cold forecast:mild forecast:warm gilded
 island.py land fence butterfly
 island.py sky sea steam gust dug-hole-1 dug-hole-2 dug-spade-1 dug-spade-2 patch-1 patch-2 puffins-left puffins-ahead puffins-right card
 farm.py stand-empty stand-goods hive-1 hive-2 hive-3
@@ -81,6 +85,7 @@ people.py okafor
 people.py trevor
 people.py sterling
 people.py buyer-low buyer-high
+people.py bea
 things.py truffle:extra truffle:good truffle:nicked truffle:pieces app
 things.py icon:lime icon:plant icon:soil icon:roots icon:tend icon:traps icon:fence icon:water icon:work icon:tour icon:clear icon:dog icon:basket icon:bank icon:book
 things.py icon:send icon:fill icon:mow icon:forest-quiet icon:forest-dry icon:forest-windy

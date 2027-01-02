@@ -32,6 +32,10 @@ export interface Habits {
   readonly sends?: (state: GameState) => boolean;
   /** Whether it nods on a market day, where there is a rope. It always does, if not said. */
   readonly nods?: (state: GameState) => boolean;
+  /** Where it puts its traps before a week goes by, where there are any. It leaves them, if not said. */
+  readonly sets?: (state: GameState) => void;
+  /** Which block it looks through next, where it goes by more than flies and rings. */
+  readonly digs?: (state: GameState) => number | undefined;
   /** What it has made of the small truffles as it sells the basket, and the share of what it digs that is small, where that is not the usual one. */
   readonly cooks?: (state: GameState) => Good | null; readonly small?: number;
   /** What it answers to an event, before it tries the others. The first that it can afford, if not said. */
@@ -76,6 +80,7 @@ export function play(seed: number, habits: Habits, until: (state: GameState) => 
     } else if (state.phase === 'hunt') apply(state, { type: 'hunted', result: { found: Math.round(5 * habits.well), of: 5, quality: 0.6 + 0.5 * habits.well, extra: state.season % 8 < 8 * habits.well, ...(habits.small === undefined ? {} : { small: habits.small }) } });
     else if (state.phase === 'box') apply(state, { type: 'fly', now: habits.sends?.(state) ?? true });
     else if (state.phase === 'rope') apply(state, { type: 'rope', nod: habits.nods?.(state) ?? true });
+    else if (state.phase === 'traps') { habits.sets?.(state); apply(state, { type: 'week' }); }
     else if (state.phase === 'evening') {
       const year = yearOf(state.season), refused = habits.refuses?.some((id) => id === state.cards[guard % 2]) ?? false;
       if (seasonOf(state.season) === 'summer' && state.sky === 'dry' && year >= 5 && year <= 10) drySummers += 1;
@@ -87,7 +92,7 @@ export function play(seed: number, habits: Habits, until: (state: GameState) => 
       const season = seasonOf(state.season), year = yearOf(state.season);
       // The mornings come before any other work of the winter, and the basket is sold after the last of them.
       if (season === 'winter' && !state.sold) {
-        const block = best(), before = state.labour;
+        const block = habits.digs === undefined ? best() : habits.digs(state), before = state.labour;
         if (block !== undefined) for (const way of [habits.way, 'hire', 'rake'] as const) { apply(state, { type: 'harvest', way, block }); if (state.labour < before) break; }
         if (state.labour < before) continue;
         if (state.crop !== null) { const cook = habits.cooks?.(state) ?? null; apply(state, cook === null ? { type: 'sell' } : { type: 'sell', cook }); continue; }

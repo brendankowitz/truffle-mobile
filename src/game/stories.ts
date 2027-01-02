@@ -29,6 +29,7 @@ const open: Test = ({ rope }) => rope === null;
 /** Everywhere but where the box or the rope is, which have events of their own. */
 const home: Test = ({ box, rope }) => box === null && rope === null;
 const roped: Test = ({ rope }) => rope !== null;
+const beetled: Test = ({ beetles }) => beetles !== null;
 const flies: Test = ({ box }) => box !== null;
 const fruits: Test = (state) => state.blocks.some((block) => cropOf(state, block).black > 0.05);
 
@@ -127,6 +128,12 @@ export const STORIES: Readonly<Record<StoryId, Story>> = {
   winter: { label: 'inspired', books: 'A price for the winter', sure: true, when: all(roped, during('autumn'), years(4, 6), ({ rope }) => (rope?.days.length ?? 0) >= 2), answers: [
     { does: (state) => { if (state.rope !== null) state.rope.fixed = yearOf(state.season); return 'taken'; } },
     { does: () => 'refused' },
+  ] },
+  fair: { label: 'true', books: 'A truffle for the auction', sure: true, when: all(beetled, winter, years(1, Infinity), bore), answers: [{ cash: STORY.gift, fame: 1, does: () => 'given' }, { does: () => 'looked' }] },
+  // Late enough that some have their four clean winters already and others do not.
+  shiny: { label: 'inspired', books: 'A trap in a window', sure: true, when: all(beetled, during('autumn'), years(5, 6), bore), answers: [
+    { pays: STORY.window, does: (state) => { if (state.beetles !== null) state.beetles.lent = true; return 'lent'; } },
+    { does: () => 'kept' },
   ] },
 };
 /** The share of a morning's truffle that is soft. */

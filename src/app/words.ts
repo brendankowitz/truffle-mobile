@@ -1,7 +1,7 @@
 /** How numbers and seasons are put. */
 import { bestOf } from '@game/box';
 import { canHunt } from '@game/step';
-import { GROUND, PLACE_IDS, PLACES, seasonOf, TREES, yearOf, type Goal, type Place, type PlaceId, type Season } from '@game/content';
+import { GROUND, PLACE_IDS, PLACES, seasonOf, TREES, yearOf, type Goal, type Place, type PlaceId, type Season, type Tree } from '@game/content';
 import { ageOf, isFound } from '@game/ground';
 import { PUFFIN, type Moment } from '@game/photo';
 import { workedOn, type Star } from '@game/stars';
@@ -11,6 +11,7 @@ import { isParched } from '@game/water';
 import { limeOn } from '@render/layout';
 import { PUFFIN as PUFFIN_WORDS } from '../story/away';
 import * as ROPED from '../story/quercy';
+import { TRAPPED } from '../story/apart';
 import { FLOWN } from '../story/flown';
 import * as SOUTH from '../story/manjimup';
 import { KIND_WORDS, type KindWords } from '../story/visits';
@@ -58,11 +59,13 @@ export const JOB_WORDS = {
 export const STOCK_WORDS = {
   certified: { name: 'Certified', does: 'Good roots, hardly ever the wrong ones' }, bargain: { name: 'Bargain nursery', does: 'Roots by luck. One in four is wrong' }, diy: { name: 'Do it yourself', does: 'Plain trees and a jar of spores. Slow to plant' },
 } as const;
-export const TREE_WORDS = { hazel: { name: 'Hazel', does: 'First fruit about year 5. Thirsty' }, oak: { name: 'English oak', does: 'First fruit about year 6. Bears drought' } } as const;
+const TREE_WORDS = { hazel: { name: 'Hazel', does: 'First fruit about year 5. Thirsty' }, oak: { name: 'English oak', does: 'First fruit about year 6. Bears drought' } } as const;
+/** What a tree is called there, and what is said of it. Where the beetles are, the oaks are of another kind. */
+export const treeWords = ({ place }: Pick<GameState, 'place'>, tree: Tree): { readonly name: string; readonly does: string } => (tree === 'oak' && TRAPPED !== null && (PLACES[place] as Place).beetles !== null ? { ...TREE_WORDS.oak, name: TRAPPED.OAK } : TREE_WORDS[tree]);
 /** Whether these are the oaks of a place where they were old from the start. */
 export const isOldOak = ({ place }: Pick<GameState, 'place'>, block: Block): boolean => (PLACES[place] as Place).old !== null && isFound(block);
 /** What a block's trees are called. Old oaks go by what they are, and not by the kind that is planted today. */
-export const treeName = (state: Pick<GameState, 'place'>, block: Block): string => (isOldOak(state, block) ? ROPED.OLD.name : block.tree === null ? '' : TREE_WORDS[block.tree].name);
+export const treeName = (state: Pick<GameState, 'place'>, block: Block): string => (isOldOak(state, block) ? ROPED.OLD.name : block.tree === null ? '' : treeWords(state, block.tree).name);
 /** Whether the ground has to be limed before truffle grows in it. */
 export const isSour = ({ place }: Pick<GameState, 'place'>): boolean => PLACES[place].ground.ph < GROUND.full;
 /** Whether trees are old enough to have truffle under them in that season. */
@@ -139,6 +142,7 @@ export function starWords(place: PlaceId, star: Star): string {
   const { found, goal, stars: { early, full, small } } = PLACES[place];
   if (goal.kind === 'flown') return filled(SOUTH.STARS[star], { year: early, kg: full, blocks: `${small} blocks` });
   if (goal.kind === 'sold') return filled(ROPED.STARS[star], { year: early, kg: full, blocks: `${small} blocks` });
+  if (goal.kind === 'clean' && TRAPPED !== null) return filled(TRAPPED.STARS[star], { year: early, kg: full, blocks: `${small} blocks` });
   if (star === 'full') return `${full} kg of black truffle in one winter`;
   if (star === 'early') return `Won by the end of year ${early}`;
   return found === null ? `Won with no more than ${small} blocks planted by then` : `Won with no more than ${small} blocks limed, weeded, given spores or cleared by then`;
@@ -148,6 +152,7 @@ export function starSoFar(state: GameState, star: Star): string {
   const best = bestOf(state);
   if (star === 'full' && state.box !== null) return best > 0 ? filled(FLOWN.soFar, { kg: kilos(best) }) : FLOWN.nothing;
   if (star === 'full' && state.rope !== null) return best > 0 ? filled(ROPED.GOAL.soFar, { kg: kilos(best) }) : ROPED.GOAL.nothing;
+  if (star === 'full' && state.beetles !== null && TRAPPED !== null) return best > 0 ? filled(TRAPPED.GOAL.soFar, { kg: kilos(best) }) : TRAPPED.GOAL.nothing;
   if (star === 'full') return best > 0 ? `Best winter so far ${kilos(best)} kg` : 'No truffle yet';
   if (star === 'early') return `It is ${yearNameOf(state.season, state.place).replace(/^(?=prep|first)/, 'the ')}`;
   return `${workedOn(state)} of ${PLACES[state.place].stars.small} blocks so far`;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BLOCKS } from '@game/content';
-import { BACK_TO_FRONT, besideAt, BESIDE, blockAt, BOARD, dipOf, FENCE, fitOf, goesUnder, HALF, LAIR, lairOf, leanOf, FINGER, GRASS, PERCH, perchOf, POST, placeOf, sharesOf, SLAB, standFree, TAIL, type Room } from './layout';
+import { BACK_TO_FRONT, besideAt, BESIDE, blockAt, BOARD, DIP, dipOf, FENCE, fitOf, goesUnder, HALF, LAIR, lairOf, leanOf, FINGER, GRASS, PERCH, perchOf, POST, placeOf, sharesOf, SLAB, standFree, standsAt, TAIL, type Room } from './layout';
 
 describe('blocks on the picture', () => {
   it('a tap anywhere well inside a block finds that block', () => {
@@ -76,6 +76,18 @@ it('where there is a rope, an animal is drawn lower the smaller the land is, and
   const at = (w: number, h: number): number => perchOf({ w, h, top: 94, bottom: 294, near: true })?.scale ?? NaN;
   expect(dipOf(at(320, 568))).toBeCloseTo(9, 0); expect(dipOf(at(390, 844))).toBeGreaterThan(0); expect(dipOf(at(390, 844))).toBeLessThan(4); expect(dipOf(at(768, 1024))).toBe(0); expect(dipOf(0.1)).toBe(10);
 });
+/** Where what stands furthest to the left on the ground is in each picture, as measured in `wild-<kind>-face.webp`: its foot, or a tuft beside it. */
+const LEFT = { pukeko: [20, 43.4], kingfisher: [18, 43.5], shelduck: [13, 42.1], deer: [10, 43.4] } as const;
+it.each([[320, 568], [375, 667], [390, 844], [430, 932]])('whoever stands on the ground has all of it on the land, and is not over a block, at %i by %i', (w, h) => {
+  const room: Room = { w, h, top: 94, bottom: 294, near: true }, at = perchOf(room), mid = fitOf(room); if (at === null) throw new Error('no place');
+  const [backX = 0, backY = 0] = GRASS, leftX = GRASS[6] ?? 0, leftY = GRASS[7] ?? 0, share = sharesOf(at.scale);
+  for (const [place, kind] of [['gisborne', 'pukeko'], ['gisborne', 'kingfisher'], ['gisborne', 'shelduck'], ['manjimup', 'kingfisher'], ['quercy', 'deer']] as const) {
+    const [x, y] = LEFT[kind], { right, down } = standsAt(place, kind, at.scale), on = { x: (at.x + PERCH.size / 2 + right - (PERCH.size - x) * share - mid.x) / at.scale, y: (at.y + down - (PERCH.size - y) * share - mid.y) / at.scale };
+    // A foot may be on the line that is drawn along the edge.
+    expect((on.y - leftY - (backY - leftY) * (on.x - leftX) / (backX - leftX)) * at.scale, `${kind} at ${place}`).toBeGreaterThan(-1.5); expect(blockAt(on)).toBeNull(); expect(blockAt({ ...on, y: (at.y + down - mid.y) / at.scale })).toBeNull();
+  }
+});
+it('only Canterbury and the two with a long back are left as they were', () => { expect(standsAt('canterbury', 'harrier', 0.5)).toEqual({ right: 0, down: 0 }); expect(standsAt('manjimup', 'kangaroo', 0.5)).toEqual(TAIL.kangaroo); expect(standsAt('plenty', 'weka', 0.5)).toEqual({ right: 0, down: DIP }); expect(standsAt('manjimup', 'harrier', 0.5)).toEqual(standsAt('gisborne', 'pukeko', 0.5)); });
 // The corner of the land of Quercy is drawn round, so this was measured in the game and not worked out from the grass: on the smallest phone in large text, where the land is at 0.46 of its size, the left end of the lizard's stone was 4 pixels past the edge. It is this far from the right of its picture.
 it('the stone of the lizard is on the land where that is smallest, and nobody there is so small that it would be lost', () => {
   const stone = PERCH.size - 14.4, share = sharesOf(0.46); expect(stone * (1 - share)).toBeGreaterThan(4); expect(share).toBeGreaterThan(0.84);
