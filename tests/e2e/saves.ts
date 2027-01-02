@@ -14,6 +14,8 @@ import { NEWS } from '../../src/story/news';
 import { awake } from './playing';
 
 export const KEY = 'trufflewick.profile.1';
+/** All the notes on updates, as read. Somebody with a save who has not read them is told of them over the title first: a save that is written by hand says so, unless that sheet is what is tried. */
+export const READ: readonly string[] = NEWS.map(({ id }) => id);
 
 interface Habits { /** Limes before planting, and looks after the trees. */ readonly good: boolean; readonly way: Way; readonly dog: boolean; readonly repays: boolean; readonly lifeline: Lifeline; readonly tests: boolean; /** That nobody has a wish. */ readonly wishes?: 'none' }
 const CAREFUL: Habits = { good: true, way: 'hire', dog: false, repays: true, lifeline: 'caravan', tests: true }, CARELESS: Habits = { ...CAREFUL, good: false };
@@ -125,7 +127,7 @@ export function at(moment: Moment): GameState {
 
 /** A save, put there before the page opens and only when there is none, so that a reload finds what the game itself has saved. */
 export async function lay(page: Page, run: GameState | null, more: Partial<Profile> = {}): Promise<void> {
-  const text = JSON.stringify({ ...withRun({ ...newProfile(), place: run?.place ?? 'gisborne' }, run), orchards: run === null ? 0 : 1, news: NEWS.map(({ id }) => id), ...more });
+  const text = JSON.stringify({ ...withRun({ ...newProfile(), place: run?.place ?? 'gisborne' }, run), orchards: run === null ? 0 : 1, news: READ, ...more });
   await page.addInitScript(([key, value]) => { if (localStorage.getItem(key) === null) localStorage.setItem(key, value); }, [KEY, text] as const);
 }
 /** What the game has saved by now. */

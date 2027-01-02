@@ -4,7 +4,7 @@ import { answerOf, dig, fieldOf, goOn, ISLAND, lift, newEvening, seen, type Even
 import { newGame } from '@game/newGame';
 import { newProfile, withRun, type Profile } from '@progress/profile';
 import { awake, placesOf, press, tap, tapBlock, toIsland } from './playing';
-import { KEY } from './saves';
+import { KEY, READ } from './saves';
 import { listen, serve } from './server';
 
 const FREE = Array.from({ length: 20 }, (_, at) => at), SEED = 5;
@@ -20,7 +20,7 @@ const last = (): Evening => { let now = newEvening(SEED); for (let field = 1; fi
 /** What opens the island: a win in North Canterbury, for which the other two were won. */
 const WON = { bestKg: 31, wins: 1 }, FEATS = { gisborne: WON, plenty: WON, canterbury: WON };
 async function open(page: Page, large: boolean, more: Partial<Profile> = {}, from = './'): Promise<void> {
-  const fresh = newProfile(), text = JSON.stringify({ ...fresh, settings: { ...fresh.settings, large, sound: false }, feats: FEATS, island: { evening: newEvening(SEED), best: 0, evenings: 0 }, ...more } satisfies Profile);
+  const fresh = newProfile(), text = JSON.stringify({ ...fresh, news: READ, settings: { ...fresh.settings, large, sound: false }, feats: FEATS, island: { evening: newEvening(SEED), best: 0, evenings: 0 }, ...more } satisfies Profile);
   await page.addInitScript(([key, save]) => { if (localStorage.getItem(key) === null) localStorage.setItem(key, save); }, [KEY, text] as const); await page.goto(from); await toIsland(page);
 }
 /** Taps the way there. Where nothing comes of it, says what the button says and what the page has written down. */
