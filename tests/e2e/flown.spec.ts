@@ -7,7 +7,7 @@ import { newProfile, type Profile } from '@progress/profile';
 import { dollars } from '../../src/app/words';
 import { PLACE, START } from '../../src/story/manjimup';
 import { comes, tap } from './playing';
-import { after, KEY } from './saves';
+import { after, KEY, READ } from './saves';
 import { next, open, saved, touch } from './southern';
 
 /** All that somebody does in an orchard, from the letter to the last page. */
@@ -40,7 +40,7 @@ test.describe('with a quarter of the drawing', () => {
     const { steps } = find(keen, wanted), from = (one: number): number => (one === 0 ? 0 : one === parts ? Infinity : steps[Math.round(steps.length * one / parts)]?.state.season ?? 0), first = steps.find(({ state }) => state.season === from(part))?.state; if (first === undefined) throw new Error('Nothing was done');
     if (part > 0) await open(page, first, false, before);
     else {
-      const fresh = newProfile(); await page.addInitScript(([key, save, seed]) => { if (localStorage.getItem(key) === null) localStorage.setItem(key, save); crypto.getRandomValues = (into) => { if (into instanceof Uint32Array) into.fill(seed); return into; }; }, [KEY, JSON.stringify({ ...fresh, ...before, place: 'manjimup', settings: { ...fresh.settings, sound: false } } satisfies Profile), first.seed] as const);
+      const fresh = newProfile(); await page.addInitScript(([key, save, seed]) => { if (localStorage.getItem(key) === null) localStorage.setItem(key, save); crypto.getRandomValues = (into) => { if (into instanceof Uint32Array) into.fill(seed); return into; }; }, [KEY, JSON.stringify({ ...fresh, news: READ, ...before, place: 'manjimup', settings: { ...fresh.settings, sound: false } } satisfies Profile), first.seed] as const);
       await page.goto('./'); await tap(page, 'start'); await expect(page.getByRole('dialog', { name: 'Trufflewick is yours' })).toContainText(START); await tap(page, 'letter'); expect(await saved(page)).toEqual(first);
     }
     let state = first; for (let i = 0; i < 400 && state.phase !== 'over' && state.season < from(part + 1); i += 1) state = await touch(page, state, next(state, keen));

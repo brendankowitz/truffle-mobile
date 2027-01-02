@@ -29,6 +29,8 @@ body { position: fixed; inset: 0; }
 .tw h1, .tw h2, .tw h3 { font-family: Vollkorn, Georgia, serif; font-weight: 900; margin: 0; line-height: 1.05; }
 .tw h2 { font-size: calc(29px * var(--k)); outline: none; }
 .tw h3 { font-size: calc(20px * var(--k)); }
+/* A heading that a sheet focuses of itself, so that a screen reader starts there. Nobody pressed a key, and a ring round it would look like a mistake. */
+.tw :is(h1, h2, h3)[tabindex='-1']:focus-visible { outline: none; }
 .tw p { margin: 0; }
 .tw small { font-size: calc(13.5px * var(--k)); font-weight: 500; line-height: 1.2; }
 .tw dl, .tw dd, .tw ul, .tw ol { margin: 0; padding: 0; list-style: none; }
@@ -592,3 +594,12 @@ html:not([data-zoomed]) :is(.canvas[data-free], .lift) { touch-action: none; }
 .tw .flies .choices button { flex: 1 1 0; min-width: 0; padding: 7px 9px 9px; display: flex; flex-direction: column; align-items: center; text-align: center; }
 .flies .choices img { width: 62px; height: 46px; object-fit: contain; }
 @media (max-height: 700px) { .strips .aside { display: none; } .sheet.flies { padding: 11px 12px 13px; gap: 7px; } .flies p { line-height: 1.17; } .flies .goal { padding: 5px 9px; } .flies .choices img { height: 32px; } .tw .flies .choices button { padding: 4px 6px 7px; line-height: 1.12; } .over:has(.flies) { padding-block: 6px; } }
+
+/* What came with the updates. */
+.news article { display: flex; gap: 10px; align-items: flex-start; padding-bottom: 10px; border-bottom: 2px solid var(--shade); }
+.news article > img { flex: none; width: 52px; height: 52px; object-fit: contain; }
+/* Every picture is a block here, which would show one that has been hidden. */
+.news article > img[hidden] { display: none; }
+.news article > img.gate-card { object-fit: cover; border: 2px solid var(--ink); border-radius: 8px; }
+.news article > div { flex: 1; min-width: 0; }
+.news article :is(h3, p) { margin: 2px 0 0; }

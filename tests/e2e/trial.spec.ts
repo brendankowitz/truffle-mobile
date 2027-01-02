@@ -5,11 +5,11 @@ import { newProfile, openRun, withRun, type Profile } from '@progress/profile';
 import { PAGE_IDS } from '../../src/story/almanac';
 import { PLACE_WORDS } from '../../src/story/places';
 import { awake, graphics, phase, placesOf, press, tap } from './playing';
-import { at, KEY } from './saves';
+import { at, KEY, READ } from './saves';
 
 const OWN = 'trufflewick.test.1';
 /** The real save as no game would write it, so that even writing the same again would show. */
-const REAL = JSON.stringify({ ...withRun({ ...newProfile(), note: 'The real one' }, at('tested')), orchards: 1 }, null, 3);
+const REAL = JSON.stringify({ ...withRun({ ...newProfile(), note: 'The real one' }, at('tested')), orchards: 1, news: READ }, null, 3);
 /** Not by `getItem`, which is counted below. */
 const saves = (page: Page): Promise<Record<string, string>> => page.evaluate(() => Object.fromEntries(Object.entries(localStorage) as [string, string][]));
 const played = async (page: Page): Promise<Profile> => JSON.parse((await saves(page))[OWN] ?? 'null') as Profile;
