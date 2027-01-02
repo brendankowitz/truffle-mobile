@@ -22,13 +22,13 @@ export interface Gale {
 const foretold = ({ WIND }: Words, line: string, wind: WindId): string => filled(line, { outlook: WIND[wind].name, odds: WIND[wind].odds });
 
 /** What is foretold, in the header, in autumn. */
-export const WindLine = ({ wind }: { readonly wind: WindId }): ReactElement | null => <small className="forecast wind" data-testid="wind">{foretold(ROPED, ROPED.FORECAST.card, wind)}</small>;
+export const WindLine = ({ wind }: { readonly wind: WindId }): ReactElement => <small className="forecast wind" data-testid="wind">{foretold(ROPED, ROPED.FORECAST.card, wind)}</small>;
 /** Until it is painted there is none. */
 const WindPicture = ({ wind }: { readonly wind: WindId }): ReactElement | null => (urlOf(`icon-wind-${wind}`) === '' ? null : <Picture name={`icon-wind-${wind}`} />);
 /** The props among the jobs, in an autumn with a forecast. */
-export const PropsTile = ({ ready, able, cost, open }: { readonly ready: boolean; readonly able: boolean; readonly cost: number; readonly open: () => void }): ReactElement | null => 
+export const PropsTile = ({ ready, able, cost, open }: { readonly ready: boolean; readonly able: boolean; readonly cost: number; readonly open: () => void }): ReactElement => (
   <button type="button" className="tile" data-testid="job-props" disabled={!able} onClick={open}>{urlOf('icon-props') !== '' && <Picture name="icon-props" />}<b>{ROPED.PROPS.label}</b><small>{ready ? ROPED.PROPS.done : dollars(cost)}</small></button>
-;
+);
 /** What they cost and what they do, before any money goes out. */
 export function Props({ wind, able, price, prop, close }: { readonly wind: WindId; readonly able: boolean; /** The labour and the money, in words. */ readonly price: string; readonly prop: () => void; readonly close: () => void }): ReactElement | null {
   useSlipsAfter(true);
