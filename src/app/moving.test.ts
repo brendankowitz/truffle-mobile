@@ -1,10 +1,10 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PHOTO } from '@game/content';
-import { marksOf, momentsOf } from '@game/photo';
+import { marksOf, momentsOf, type Moment } from '@game/photo';
 import { Camera, GRACE, STAYS, type Sitter } from './camera';
 import { canMove, fetchMoving, frameOf, LONGEST, movingOf, printOf, restingOf, roomOf, sideOf, sightOf, wayOf, type Moving, type Strip } from './moving';
-import { POSES, poseOf } from './wild';
+import { POSES, poseOf, type Pose } from './wild';
 
 const KINDS = readdirSync('design/art').flatMap((name) => /^moving-([a-z]+)-strip\.json$/.exec(name)?.[1] ?? []) as Sitter[];
 const numbersIn = (kind: Sitter): Strip => JSON.parse(readFileSync(`design/art/moving-${kind}-strip.json`, 'utf8')) as Strip;
@@ -31,6 +31,14 @@ describe.each(KINDS)('the strip of the %s', (kind) => {
       expect(seen.slice(0, way.length)).toEqual(way); for (const frame of seen.slice(way.length)) expect(frame.split(':')[0]).toBe(pose);
       expect(seen[way.length]).toBe(pose); expect(frameOf(strip, moments, at - 1, at, STAYS + 0.01)).toBe(pose);
     } }
+  });
+  it('makes some small movement in every moment, whatever it comes from and however long it pauses first', () => {
+    const momentIn = (pose: Pose): Moment => ({ facing: !pose.startsWith('away'), doing: pose.endsWith('doing'), wary: pose === 'wary', whole: true }), hung: string[] = [];
+    for (const from of POSES) for (const to of POSES) for (const turn of [0, 1, 2, 3]) {
+      const moments = Array.from({ length: PHOTO.moments }, (_, i) => momentIn(i < turn + 1 ? from : to)), way = wayOf(strip, from, to).length; expect([poseOf(momentIn(from)), poseOf(momentIn(to))]).toEqual([from, to]);
+      const seen = Array.from({ length: Math.floor(STAYS / strip.tick + 1e-6) - way }, (_, i) => frameOf(strip, moments, turn, turn + 1, (way + i + 0.5) * strip.tick)); if (new Set(seen).size === 1) hung.push(`${from}>${to}, turn ${turn}`);
+    }
+    expect(hung).toEqual([]);
   });
   it('is more than half way there when a tap begins to count for the new moment', () => { for (const from of POSES) for (const to of POSES) if (from !== to) { const way = wayOf(strip, from, to); expect(Math.floor(GRACE / strip.tick + 1e-6) + 1, `${from}>${to}`).toBeGreaterThan(way.length / 2); } });
   it('mostly sits still on the land, and moves a little every few seconds', () => {
