@@ -369,7 +369,7 @@ export class Game {
   back(): void { if (this.screen === 'almanac') this.profile = { ...this.profile, unread: [] }; if (this.#save()) this.#go(this.#from); }
   set(settings: Partial<Settings>): void { this.profile = { ...this.profile, settings: { ...this.profile.settings, ...settings } }; if (!this.profile.settings.sound) this.#sound.close(); this.#settle(); this.#save(); }
   write(note: string): void { this.profile = { ...this.profile, note: note.slice(0, 400) }; this.#save(); this.#changed(); }
-  forget(): boolean { if (!this.clear()) return false; this.#from = 'title'; this.title(); return true; }
+  forget(): boolean { if (!this.clear()) return false; /* Not in `clear`, which also serves a game that has broken and cannot be touched. */ this.#settle(); this.#from = 'title'; this.title(); return true; }
   broke(): void { this.#leave(); }
   /** Whether it worked. It lets go of everything in memory too, or it would be saved again as the page is left. */
   clear(): boolean {
@@ -377,7 +377,7 @@ export class Game {
     const { profile } = this;
     this.profile = withRead(newProfile());
     if (!this.#write() || this.#full) { this.profile = profile; return false; }
-    this.state = null; this.outing = null; this.morning = null; this.#untouched = false; this.stills.clear(); this.#settle(); this.#travel(this.profile.place);
+    this.state = null; this.outing = null; this.morning = null; this.#untouched = false; this.stills.clear(); this.#travel(this.profile.place);
     return true;
   }
 
