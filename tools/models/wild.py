@@ -25,10 +25,10 @@ def feather(root, along, across, length, wide, colour, edge=None, tip=.72):
         o = prism(pts, .003, (0, 0, 0), c); o.matrix_basis = Matrix.Translation(root) @ Matrix(np.stack([along, across, normal], 1).tolist()).to_4x4(); out.append(o)
     return out
 
-def eyes(solids, skull, H, R, at, r, camera, iris=None, k=.03, pupil=.84, shut=None):
-    """shut is the colour of the lids while it blinks."""
+def eyes(solids, skull, H, R, at, r, camera, iris=None, k=.03, pupil=.84, shut=None, back=-.55):
+    """shut is the colour of the lids while it blinks. back is how far it may turn away before no eye is drawn: further for one with a pale ring, which must never be seen empty."""
     out = []
-    if H[0] @ camera < -.55: return out   # it has turned its back: no part of an eye, so that one glance is enough
+    if H[0] @ camera < back: return out   # it has turned its back: no part of an eye, so that one glance is enough
     seen = {y: surface(solids, skull, unit(H[0] * at[0] + H[1] * at[1] * y + H[2] * at[2]), k) for y in (-1, 1)}; near = max((-1, 1), key=lambda y: seen[y][1] @ camera)
     for y in (-1, 1):
         spot, n = seen[y]

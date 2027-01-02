@@ -2,7 +2,7 @@
 
 Every bird must stand out against it, the dark ones and those with a white head. So it has no ink and no hard edge, and all its tones lie between a white feather and a black one, nearer to the white.
 The finder shows the lowest three quarters at most, over the full width. The ground begins at 70 % of the height.
-Usage: backdrop.py <out dir> <place> ...   place: gisborne plenty canterbury manjimup cabbage quercy
+Usage: backdrop.py <out dir> <place> ...   place: gisborne plenty canterbury manjimup cabbage quercy teruel
 """
 import random, sys
 import numpy as np
@@ -22,6 +22,8 @@ PLACES = {
     'cabbage': dict(sky=('#b7d0d2', '#f3ead0'), sea=('#8fb9b9', '#76a9ab', .435), hills=(('#b3c988', .640, .030, 4.2),), trees='#adc685', meadow=('#b6cc7e', '#98b761'), light='#e6d873'),
     # Pale limestone hills with oaks and juniper, and the low wall before them.
     'quercy': dict(sky=('#bccfd4', '#f1e4cc'), hills=(('#c9bfa6', .480, .034, 2.4), ('#b9b58c', .560, .030, 5.2), ('#c6bb95', .640, .020, .9)), trees='#94a077', wall='#dfd6c4', meadow=('#d0c79a', '#bdb683'), light='#eae2c4'),
+    # Table mountains, one pale blue shape behind another with long level lines, and the bare plain before them.
+    'teruel': dict(sky=('#a9cbe0', '#f0e6d4'), tables=(('#9fb6c8', .395, ((-.1, .22), (.50, .90))), ('#b3b0b4', .470, ((.20, .60), (.84, 1.2))), ('#cda888', .545, ((-.2, .30), (.56, .80)))), hills=(('#dcc19a', .640, .014, 2.2),), trees='#8b9a78', meadow=('#e2c8a3', '#d3b38a'), light='#eee0c2'),
 }
 
 rgb = lambda h: np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)], np.float32)
@@ -40,6 +42,11 @@ def backdrop(out, place):
     if 'sea' in c:
         far, near, line = c['sea']; im = mix(im, far, smooth(-.002, .002, y - line)); im = mix(im, near, smooth(line, .66, y))
         for _ in range(26): b = r.uniform(line + .012, .66); im = mix(im, '#eef3ea', np.exp(-((x - r.random()) / (.03 + .5 * (b - line))) ** 2 - ((y - b) / (.0025 + .012 * (b - line))) ** 2) * .7)
+    for colour, at, tables in c.get('tables', ()):
+        # Flat on top, with a steep edge, and the long foot of each runs out into the next.
+        top = np.full_like(x, at + .075)
+        for left, right in tables: out_ = np.maximum(np.maximum(left - x, x - right), 0); top = np.minimum(top, at + np.minimum(.075, 1.6 * np.minimum(out_, .025) + .16 * np.maximum(out_ - .025, 0)))
+        im = mix(im, colour, smooth(-.003, .003, y - top))
     for k, (colour, at, high, turn) in enumerate(c['hills']):
         top = at - high * (.6 * np.sin(x * 5.2 + turn) + .4 * np.sin(x * 9.7 + turn * 2.3)); im = mix(im, colour, smooth(-.004, .004, y - top))
         if k < len(c.get('mist', ())): b, s = c['mist'][k]; im = mix(im, '#e6ebe4', .75 * np.exp(-((y - b - .010 * np.sin(x * 8 + k * 2)) / s) ** 2) * (.65 + .35 * np.sin(x * 5 + k * 3)))

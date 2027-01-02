@@ -78,7 +78,13 @@ moving.py deer:42
 moving.py robin:42
 moving.py owl:42
 moving.py lizard:42
-backdrop.py gisborne plenty canterbury manjimup cabbage quercy
+moving.py redstart:40
+moving.py lark:30
+moving.py hare:32
+moving.py vulture:30
+moving.py ibex:32
+moving.py chough:34
+backdrop.py gisborne plenty canterbury manjimup cabbage quercy teruel
 people.py ferris ferris:up
 people.py pip
 people.py okafor
