@@ -9,7 +9,7 @@ import { daysOf, fixedPrice, isEnough, morningsSince, offerOf, paysAt, wellSold 
 import { isRun } from './saved';
 import type { GameState, Rope } from './state';
 import { apply } from './step';
-import { STORIES } from './stories';
+import { STORIES, storiesEnd } from './stories';
 import { RULES } from './wishes';
 
 type Roped = GameState & { rope: Rope };
@@ -123,3 +123,7 @@ it('pays for what the scales show, to the dollar, whatever the sum of decimals i
   expect(wrong).toEqual([]);
 });
 it('deals no lime there, where no ground needs any', () => { for (const season of [0, 1, 2, 6, 15]) { const state = winter(1); state.season = season; expect(CARDS.limeTruck.when(state)).toBe(false); } expect(CARDS.limeTruck.when(newGame(1, undefined, 'canterbury'))).toBe(true); });
+it('has Ferris say nothing in a winter in which a gale has emptied his block', () => {
+  const tales = (change: (block: GameState['blocks'][number]) => void): readonly string[] => { const state = winter(1); state.later = [{ id: 'roots', choice: 0, since: 10, block: 3 }]; const his = state.blocks[3]; if (his !== undefined) change(his); storiesEnd(state); expect(state.later).toEqual([]); return state.tale; };
+  expect(tales(() => undefined)).toHaveLength(1); expect(tales((block) => { block.barren = 1; block.notes.push({ kind: 'broken', at: 18, value: 1 }); })).toEqual([]);
+});
