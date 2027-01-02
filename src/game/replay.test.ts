@@ -6,6 +6,7 @@ import { ageOf, growGround } from './ground';
 import { newGame } from './newGame';
 import { replayOf, type Cause } from './replay';
 import type { Block, GameState, Note } from './state';
+import { isRun } from './saved';
 import { apply, billOf, fits } from './step';
 
 /** A run whose first block is the only planted one, and so the one looked back on. Something came home from it once. */
@@ -26,6 +27,31 @@ it('blames the fire where it took the roots, or the crop, and not where somethin
 it('blames a gale for the winter of its year, tended since or not, and for the next one only where nothing could grow in it', () => {
   const of = (at: number, more: Partial<Block> = {}): Cause | undefined => { const run = orchard(27, 0, [note('planted', 3), note('broken', at)]); Object.assign(run.blocks[0] ?? {}, { planted: -80, tree: 'oak', stock: null, room: 95, ...more }); return replayOf(run)?.cause; };
   expect(of(26, { tended: true })).toBe('broken'); expect(of(26, { barren: 1 })).toBe('broken'); expect(of(22, { barren: 1 })).toBe('broken'); expect(of(22)).not.toBe('broken');
+});
+
+/** One block of oaks that a gale breaks in the last year but one, and the run played from there to its end. */
+function broken(tended: boolean): GameState {
+  for (let seed = 1; ; seed += 1) {
+    const state = newGame(seed, undefined, 'quercy'), [block] = state.blocks;
+    Object.assign(state, { season: lastSeasonOf('quercy') - 5, cash: 900_000, years: Array.from({ length: 6 }, (_, year) => ({ year, kg: 0, income: 0, costs: 0, borrowed: 0, repaid: 0, cash: 0 })) });
+    for (const other of state.blocks) Object.assign(other, { tree: null, stock: null, planted: null });
+    Object.assign(block ?? {}, { tree: 'oak', stock: null, planted: -80, roots: 90, room: 95, unsoured: 90, ph: 7.9, mating: 50, given: 1 });
+    if (state.danger !== null) state.danger.outlook = 2;
+    apply(state, { type: 'end' });
+    if (state.danger === null || state.danger.struck === null || block === undefined) continue;
+    block.tended = tended;
+    for (let step = 0; step < 40 && state.phase !== 'over'; step += 1) {
+      const { phase, event } = state;
+      apply(state, phase === 'evening' ? { type: 'card', pick: 0 } : phase === 'won' ? { type: 'finish' } : phase === 'lifeline' ? { type: 'lifeline', way: 'caravan' } : phase !== 'event' ? { type: 'end' } : event?.step === 'ask' ? { type: 'answer', choice: 0 } : event?.step === 'told' ? { type: 'guess', label: 'true' } : { type: 'goOn' });
+    }
+    return state;
+  }
+}
+it('still blames the gale at the end of a run whose last winter bore nothing for it, and not where tending had saved that winter', () => {
+  const bare = broken(false), saved = broken(true);
+  expect([bare.phase, bare.season, saved.phase, saved.season]).toEqual(['over', lastSeasonOf('quercy'), 'over', lastSeasonOf('quercy')]);
+  expect(replayOf(bare)?.cause).toBe('broken'); expect(replayOf(saved)?.cause).not.toBe('broken');
+  expect(isRun(bare)).toBe(true);
 });
 
 describe('when torn roots could have been caught', () => {

@@ -21,7 +21,7 @@ function whyOf(state: GameState, block: Block): Cause {
   // Roots that have filled their room again are no longer the fire's, however little room there is.
   if (had('burnt') && (block.barren > 0 || (block.roots < block.room && shares.every(([cause, share]) => cause === 'thin' || share >= thin / 100 + 0.1)))) return 'burnt';
   // A gale takes no roots, so it answers only for a winter in which nothing could grow. That is the one of its year, even if the block has been tended since, and the next one where it has not.
-  if (block.notes.some(({ kind, at }) => kind === 'broken' && (block.barren > 0 || yearOf(at) === yearOf(state.season)))) return 'broken';
+  if (block.notes.some(({ kind, at, value }) => kind === 'broken' && (block.barren > 0 || yearOf(at) === yearOf(state.season) || (value === 2 && yearOf(at) === yearOf(state.season) - 1)))) return 'broken';
   // Slowness is named only when nothing else is much wrong, since its words say so.
   const [worst] = shares.sort((a, b) => a[1] - b[1]);
   // Where water is bought a dry summer takes roots too, so trees that came with good ones are not blamed for having few.
