@@ -274,6 +274,8 @@ const hasMorning = (state: GameState): boolean => state.labour >= HUNT_LABOUR &&
 function afterMorning(state: GameState): void { askBox(state); askRope(state); askTraps(state); }
 /** Where traps stand, a week goes by before each morning. It is asked for as winter opens, and then after every morning that another can follow. */
 function askTraps(state: GameState): void { if (state.beetles !== null && state.phase === 'work' && hasFruit(state) && !state.sold && state.beetles.week <= huntsOf(state).length && (state.beetles.week === 0 || hasMorning(state))) state.phase = 'traps'; }
+/** How many of so many truffles, on the block that is being searched, show that beetles have been there. What is spoiled is weighed off the whole morning, so this only tells of it: about the same share of them, and one at least where it comes to a hundredth. */
+export function tunnelledOf(state: GameState, of: number): number { const share = spoiledOn(state, state.start ?? -1); return share < 0.01 ? 0 : Math.min(of, Math.max(1, Math.round(share * of))); }
 /** Whether the week that is to go by is the last one of this winter. Nobody goes out any more after it, and the season ends. */
 export const isLastWeek = (state: GameState): boolean => state.beetles !== null && state.beetles.week > 0 && (state.sold || !hasMorning(state) || state.beetles.week > huntsOf(state).length);
 function week(state: GameState): void { const { beetles } = state; if (beetles === null) return; const last = isLastWeek(state); weekGoesBy(state); state.phase = 'work'; if (last) { beetles.last = true; endSeason(state); } }

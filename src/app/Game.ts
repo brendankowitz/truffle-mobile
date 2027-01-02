@@ -9,7 +9,7 @@ import { newGame } from '@game/newGame';
 import { mixSeed } from '@game/rng';
 import { daysOf, morningsSince } from '@game/rope';
 import type { GameState, Way } from '@game/state';
-import { apply, canHunt, HUNT_LABOUR, truffleCount, type Bill, type Command } from '@game/step';
+import { apply, canHunt, HUNT_LABOUR, truffleCount, tunnelledOf, type Bill, type Command } from '@game/step';
 import { carryFrom, isOpen, isPainted as isSignPainted, KEY, newProfile, openRun, parseProfile, runsOf, withFeats, withPhotos, withPuffin, withRun, withStars, type Profile, type ProfileStore, type Settings } from '@progress/profile';
 import type { DogName } from '@render/art';
 import type { Frame } from '@render/layout';
@@ -589,7 +589,8 @@ export class Game {
     if (state === null || stage === null) return;
     const hired = !lesson && state.crop?.way === 'hire', own: Companion = state.dog?.name ?? 'mudge', who = hired ? 'biscotti' : own, schooling = state.dog?.schooling ?? 0;
     const start = state.blocks[state.start ?? 0], crop = start === undefined ? { black: 0, rival: 0 } : cropOf(state, start), skill = Math.max(0.15, Math.min(1, findRate(state, hired ? 'hire' : 'mudge')));
-    const hunt = newHunt({ seed: mixSeed(state.seed, state.season * 7 + (lesson ? 3 + (state.dog?.lessons ?? 0) : 1 + 1_000 * (1 + (state.start ?? 0)))), truffles: lesson ? 1 + Math.floor(schooling / 1.7) : truffleCount(crop), skill: lesson ? Math.max(0.5, skill) : skill, ...(hired ? NATURE.hire : outdoors(NATURE[own])), patient: this.profile.settings.patient });
+    const truffles = lesson ? 1 + Math.floor(schooling / 1.7) : truffleCount(crop), tunnelled = lesson ? 0 : tunnelledOf(state, truffles);
+    const hunt = newHunt({ seed: mixSeed(state.seed, state.season * 7 + (lesson ? 3 + (state.dog?.lessons ?? 0) : 1 + 1_000 * (1 + (state.start ?? 0)))), truffles, ...(tunnelled > 0 ? { tunnelled } : {}), skill: lesson ? Math.max(0.5, skill) : skill, ...(hired ? NATURE.hire : outdoors(NATURE[own])), patient: this.profile.settings.patient });
     const outing: Outing = { hunt, lesson, who, ready: false, last: null, steps: 0 };
     this.outing = outing; this.#letLead(); this.#owed = 0; this.#pull.clear(); this.#changed();
     try { await stage.openHunt(hunt, start?.tree ?? 'hazel', who, this.calm); } catch (error) { console.error(error); if (this.outing === outing) this.#skip(); return; }
