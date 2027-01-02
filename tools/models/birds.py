@@ -32,7 +32,7 @@ def bird(k, pose, camera):
     out = [carve(solids, paint, fine=.0044)] + eyes(solids, skull, H, R, k.get('eye', (.60, .76, .16)), k['eyes'], camera, k.get('iris'), k=.035, pupil=k.get('pupil', .84), shut=k.get('lid', k['coat']) if s.get('shut') else None)
     beak = surface(solids, skull, unit(H[0] - H[2] * .12), .035)[0]; more, tip = k['bill'](beak, H, R); out += more; bird.tip, bird.head = tip, H
     along = turn(B, z=s.get('wag', 0), y=-s.get('lift', k.get('lift', 0)))[0] * -1; root = mid - B[0] * rx * .92 + B[2] * rz * .16; normal = unit(np.cross(along, V(0, 1, 0))); long, wide, tail, edge = k['tail']
-    for i in range(7): m = abs(i - 3); a = (i - 3) * s.get('fan', k.get('fan', .09)); w = unit(along * math.cos(a) + V(0, 1, 0) * math.sin(a)); out += feather(root + normal * m * .006, w, unit(np.cross(normal, w)) * -1, long - .010 * m, wide, tail, edge if m == 3 else None)
+    for i in range(7): m = abs(i - 3); a = (i - 3) * s.get('fan', k.get('fan', .09)); w = unit(along * math.cos(a) + V(0, 1, 0) * math.sin(a)); out += feather(root + normal * m * .006, w, unit(np.cross(normal, w)) * -1, long - .010 * m, wide, k.get('middle', tail) if m == 0 else tail, edge if m == 3 else None)
     # Legs. One of them may be up, with something in its toes.
     for y in (-1, 1):
         hip = mid + V(-.02 + s['step'] * y * .7, y * ry * .48, -rz * (.80 if k.get('walks') else .55)); toe, ahead = s['feet'][y] if 'feet' in s else (V(.012 + s['step'] * y, y * ry * .46, top + .010), V(1, y * -.05, 0)); r = k['shank']; knee = (hip + toe) / 2 + V(-.026 if k.get('walks') else -.012, 0, .010); held = raised > 0 and y == -1

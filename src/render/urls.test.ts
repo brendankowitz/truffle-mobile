@@ -45,15 +45,15 @@ it('has every picture of the island in the build, with those of its bird', () =>
 /** What `vite.config.ts` says of places that nobody can come to yet. */
 const unopened = (/UNOPENED: readonly string\[\] = \[([^\]]*)\]/.exec(readFileSync('vite.config.ts', 'utf8'))?.[1] ?? '').split(',').map((name) => name.trim().slice(1, -1));
 it('has every picture that is drawn in the build, with its frame, but for what waits for a place that is not open', () => {
-  const waits = (name: string): boolean => unopened.some((begins) => name.startsWith(`${begins}-`)), all = drawn('art'); expect(all.length).toBeGreaterThan(300); expect(all.filter(waits).length).toBeGreaterThan(30);
+  const waits = (name: string): boolean => unopened.some((begins) => name === begins || name.startsWith(`${begins}-`)), all = drawn('art'); expect(all.length).toBeGreaterThan(300); expect(all.filter(waits).length).toBeGreaterThan(30);
   expect(all.filter((name) => (urlOf(name) === '') !== waits(name))).toEqual([]); expect(all.filter((name) => (name in FRAMES) === waits(name))).toEqual([]);
-  expect([...readFileSync('src/render/urls.ts', 'utf8').matchAll(/'!\.\.\/\.\.\/design\/art\/([^']*?)-\*\.webp'/g)].map(([, name]) => name)).toEqual(unopened); expect(Object.keys(FRAMES).filter((name) => /teruel|bea/.test(name) && !name.includes('beagle'))).toEqual([]);
+  expect([...readFileSync('src/render/urls.ts', 'utf8').matchAll(/'!\.\.\/\.\.\/design\/art\/([^']*?)(?:-\*)?\.webp'/g)].map(([, name]) => name)).toEqual(unopened); expect(Object.keys(FRAMES).filter((name) => /teruel|bea/.test(name) && !name.includes('beagle'))).toEqual([]);
   expect(drawn('cards').filter((place) => cardOf(place as PlaceId) !== '').sort()).toEqual([...PLACE_IDS, AWAY].sort());
 });
 it('has all three files of an animal that moves', () => {
   const all = readdirSync('design/art').filter((file) => file.startsWith('moving-')).sort(), kinds = [...new Set(all.map((file) => file.split('-')[1] ?? ''))]; expect(kinds.length).toBeGreaterThan(1);
   expect(all).toEqual(kinds.flatMap((kind) => [`moving-${kind}-ground.webp`, `moving-${kind}-strip.json`, `moving-${kind}-strip.webp`]));
-  for (const kind of kinds) expect([urlOf(`moving-${kind}-strip`), urlOf(`moving-${kind}-ground`), numbersOf(`moving-${kind}-strip`)].map((url) => url !== ''), kind).toEqual([true, true, true]);
+  for (const kind of kinds) expect([urlOf(`moving-${kind}-strip`), urlOf(`moving-${kind}-ground`), numbersOf(`moving-${kind}-strip`)].map((url) => url !== ''), kind).toEqual(Array(3).fill(!unopened.includes(`moving-${kind}`)));
 });
 it('shows how full the box is, and shut once it has flown and nothing new is in it', () => {
   const gone = { flew: true, why: 'sent', kg: 5, arrives: 5 } as const;

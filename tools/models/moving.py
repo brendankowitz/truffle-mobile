@@ -17,7 +17,7 @@ Writes moving-<who>-strip.webp, moving-<who>-ground.webp (what stands still: the
 import json, math, os, shutil, sys
 import numpy as np
 from press import *
-import wild, bush, gait
+import wild, bush, gait, sierra
 from gait import ease, move, part
 from wild import HIGH, FOOT, SIZE
 from companions import V, seen_from, unit

@@ -28,12 +28,12 @@ function placesOf(name: string): readonly string[] {
   const place = (MOVING.exec(name) ?? /^(?!wild-post$)[a-z]+(?=-)/.exec(name))?.[0];
   return place !== undefined && (APART.includes(place) || MOVING.test(name)) ? [place] : [];
 }
-/** What the names of pictures begin with that wait for a place nobody can come to yet. `src/render/urls.ts` leaves the files out, and a test holds the two together. */
-export const UNOPENED: readonly string[] = ['teruel', 'face-bea'];
+/** What the names of pictures are, or begin with, that wait for a place nobody can come to yet. `src/render/urls.ts` leaves the files out, and a test holds the two together. */
+export const UNOPENED: readonly string[] = ['teruel', 'face-bea', 'wild-vulture', 'wild-hare', 'wild-ibex', 'wild-redstart', 'wild-chough', 'wild-lark', 'wild-back-teruel', 'moving-vulture', 'moving-hare', 'moving-ibex', 'moving-redstart', 'moving-chough', 'moving-lark'];
 /** The page knows a picture by its frame too, so those go as well. */
 const leaveOut = (): Plugin => ({ name: 'leave-out', enforce: 'pre', transform: (code, id) => {
   if (process.env['ORCHARDS'] === 'all' || !id.endsWith('design/art/frames.json')) return null;
-  return JSON.stringify(Object.fromEntries(Object.entries(JSON.parse(code) as Record<string, unknown>).filter(([name]) => !UNOPENED.some((begins) => name.startsWith(`${begins}-`)))));
+  return JSON.stringify(Object.fromEntries(Object.entries(JSON.parse(code) as Record<string, unknown>).filter(([name]) => !UNOPENED.some((begins) => name === begins || name.startsWith(`${begins}-`)))));
 } });
 /** For trying a place out before it opens: `ORCHARDS=all npm run dev`. It changes the list of places, their words, and which pictures are left out, in the source on its way into the page, so that nothing of it is in the game itself. */
 const openAll = (): Plugin => ({ name: 'open-all', enforce: 'pre', transform: (code, id) => {

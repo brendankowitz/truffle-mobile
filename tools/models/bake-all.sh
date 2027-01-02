@@ -51,7 +51,7 @@ gaston.py lie nose
 teruel.py land:spring land:summer
 teruel.py land:autumn land:winter
 teruel.py fence sky:spring sky:summer sky:autumn sky:winter oak:spring oak:summer oak:autumn oak:winter tile:raked tile:frost tile:weedy brule
-teruel.py trap:0 trap:1 trap:2 trap:3 flag:1 flag:2 flag:3 truffle:spoiled forecast:cold forecast:mild forecast:warm gilded
+teruel.py trap:0 trap:1 trap:2 trap:3 flag:1 flag:2 flag:3 truffle:spoiled forecast:cold forecast:mild forecast:warm gilded nest
 island.py land fence butterfly
 island.py sky sea steam gust dug-hole-1 dug-hole-2 dug-spade-1 dug-spade-2 patch-1 patch-2 puffins-left puffins-ahead puffins-right card
 farm.py stand-empty stand-goods hive-1 hive-2 hive-3
@@ -78,7 +78,13 @@ moving.py deer:42
 moving.py robin:42
 moving.py owl:42
 moving.py lizard:42
-backdrop.py gisborne plenty canterbury manjimup cabbage quercy
+moving.py redstart:40
+moving.py lark:30
+moving.py hare:32
+moving.py vulture:30
+moving.py ibex:32
+moving.py chough:34
+backdrop.py gisborne plenty canterbury manjimup cabbage quercy teruel
 people.py ferris ferris:up
 people.py pip
 people.py okafor
