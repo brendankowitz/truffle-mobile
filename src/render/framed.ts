@@ -68,15 +68,21 @@ export function treeOf(block: Block, season: number): string | null {
   if (block.barren > 0 && sizeOf(block, season) > 0) return `${block.tree}-${sizeOf(block, season)}-scorched`;
   return isNeglected(block) ? `old-${block.tree}-${(block.id + ageOf(block, 0)) % 4}-${now}` : `${block.tree}-${sizeOf(block, season)}-${now}`;
 }
-/** Whether old oaks stand at a place, which bear and tire. They have looks of their own, and were never left to themselves. */
-const hasOld = (place: PlaceId): boolean => (PLACES[place] as Place).old !== null;
+/** Whether old oaks stand at a place, which bear and tire, or oaks over bare earth, as where the beetles are. Both have looks of their own, and were never left to themselves. */
+const hasOld = (place: PlaceId): boolean => (PLACES[place] as Place).old !== null || hasBare(place);
+const hasBare = (place: PlaceId): boolean => (PLACES[place] as Place).beetles !== null;
 /**
  * Where old oaks stand: what lies on a block there, and what stands on it. One oak stands for the block, in one of three shapes that it keeps. It has dead wood in its crown
  * until it is pruned this year, props while they hold, and a limb on the ground for as long as it bears nothing after a gale. Its ring is on the ground with it.
  */
-export function oldOf({ place, danger, season }: Pick<GameState, 'place' | 'danger' | 'season'>, block: Block): { readonly tile: string | null; readonly tree: string | null } | null {
+export function oldOf({ place, danger, season, sky }: Pick<GameState, 'place' | 'danger' | 'season' | 'sky'>, block: Block): { readonly tile: string | null; readonly tree: string | null } | null {
   if (!hasOld(place)) return null;
   const { barren, brule, id, tended, tree } = block, now = seasonOf(season), broken = tree !== null && barren > 0, mid = now === 'summer' || now === 'autumn', ground = tileOf(block, season);
+  // Three round oaks over earth that is raked bare, with rime in it on a cold day, and weeds like anywhere where nobody has pulled them.
+  if (hasBare(place)) {
+    const bare = now === 'winter' && sky === 'frost' ? 'tile-frost' : 'tile-raked';
+    return isFound(block) ? { tile: !tended && mid ? 'tile-weedy' : bare, tree: `oak-${now}` } : { tile: ground === 'tile-planted' ? bare : ground, tree: treeOf(block, season) };
+  }
   const tile = broken ? 'tile-gale' : isFound(block) ? brule ? !tended && mid ? 'tile-weeds' : 'tile-ring' : !tended && mid ? 'tile-weedy' : 'tile-planted' : ground;
   if (!isFound(block)) return { tile, tree: treeOf({ ...block, barren: 0 }, season) };
   const look = broken ? 'gale' : danger?.ready === true && (now === 'autumn' || now === 'winter') ? 'prop' : tended ? 'kept' : 'old';
