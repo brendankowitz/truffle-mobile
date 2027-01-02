@@ -1083,6 +1083,8 @@ The first row rests on about 270 runs a side, so it says little more than that i
 
 ## Publishing
 
+**Whoever changes something that a player will notice adds a note** to `NEWS` in `src/story/news.ts`, with the day it goes live. Small mends get none, and nothing is told before it can be played.
+
 `vite build` writes a site with relative links, so one build runs from GitHub Pages or a preview. `deploy-pages.yml` tests and publishes every push to `main`. It needs **Settings, Pages, Source: GitHub Actions** turned on once.
 
 The same build is what the iPhone app carries. Capacitor wraps `dist` in `ios/`, with bundle id `com.brendankowitz.trufflewick`. A wrapped app never registers the service worker: it already has its own files. The **TestFlight** workflow uploads a signed build from `main` when it is started by hand. Signing material stays in the `testflight` environment and is never committed.
