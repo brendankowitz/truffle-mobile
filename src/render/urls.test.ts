@@ -60,7 +60,7 @@ it('has all three files of an animal that moves, or none of them where that wait
   expect([...readFileSync('src/render/urls.ts', 'utf8').matchAll(/'!\.\.\/\.\.\/design\/art\/([^']*?)-\*\.json'/g)].map(([, name]) => name)).toEqual(unopened.filter((name) => name.startsWith('moving-')));
 });
 it('names no place in the game that nobody can come to', () => {
-  const files = (readdirSync('src', { recursive: true }) as string[]).filter((name) => /\.(ts|tsx|css)$/.test(name) && !/\.test\.|fixtures/.test(name) && name !== 'render/urls.ts' && name !== 'story/quercy.ts');
+  const files = (readdirSync('src', { recursive: true }) as string[]).filter((name) => /\.(ts|tsx|css)$/.test(name) && !/\.test\.|fixtures/.test(name) && name !== 'render/urls.ts' && name !== 'story/quercy.ts' && name !== 'story/teruel.ts');
   // The rules of it are there, and the tables that go by place have a row for it. No panel names it, and the Almanac has a farm in that country.
   expect(files.length).toBeGreaterThan(60); expect(files.filter((name) => /quercy/i.test(readFileSync(`src/${name}`, 'utf8'))).sort()).toEqual(['app/trial/grown.ts', 'game/content.ts', 'game/stories.ts', 'progress/profile.ts', 'render/rain.ts', 'story/almanac.ts', 'story/apart.ts', 'story/places.ts']);
 });

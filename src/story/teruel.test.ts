@@ -62,7 +62,7 @@ it('gives a source for every fact, and says that the nests and the counts are ou
   expect(WORDS.PAGES.beetle.game).toContain('The nests are ours'); expect(WORDS.PAGES.traps.game).toMatch(/what its count tells you.* all ours/);
 });
 it('has a note that fits the sheet of what is new', () => { expect(WORDS.NOTE.title.length).toBeLessThanOrEqual(30); });
-it('is asked for by nothing in the game', () => {
-  const files = (readdirSync('src', { recursive: true }) as string[]).map((name) => name.replaceAll('\\', '/')).filter((name) => /\.tsx?$/.test(name) && !/^story\/teruel(?:\.test)?\.ts$/.test(name));
-  expect(files.length).toBeGreaterThan(60); expect(files.filter((name) => /story\/teruel|\.\/teruel['"]/i.test(readFileSync(join('src', name), 'utf8')))).toEqual([]);
+it('is asked for and named by nothing else in the game', () => {
+  const files = (readdirSync('src', { recursive: true }) as string[]).map((name) => name.replaceAll('\\', '/')).filter((name) => /\.(?:tsx?|css)$/.test(name) && !/\.test\.tsx?$/.test(name) && name !== 'story/teruel.ts');
+  expect(files.length).toBeGreaterThan(60); expect(files.filter((name) => /teruel/i.test(readFileSync(join('src', name), 'utf8')))).toEqual([]);
 });
