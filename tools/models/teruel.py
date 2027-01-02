@@ -100,14 +100,16 @@ def land(out, season):
 
 def fence(out, _): fence_back(f'{out}/teruel-fence-back.png', lambda: shed(-2.37, .95), (.06, .13, 1.77, 1.85), (.66, 1.46))
 
-def rags(x, y, high, n, k=1.0):
+def rags(x, y, high, n, k=1.0, hem=True):
     """A stick with strips of cloth tied to it, in one, two or three knots. From each knot hang two ends, cut like a swallow's tail. With none it bears the plain flag that only says: here is a trap."""
     tube([(x, y, -.01), (x + .006 * k, y, high)], .013 * k, WOOD, smooth=False); u = lambda a, z, near=0: (x + a * .7071 + near, y + a * .7071 - near, z)   # a runs across the picture
     if not n: _sheet([u(.008, high - .01), u(.27, high - .09), u(.19, high - .115), u(.25, high - .20), u(.008, high - .20)], RAG[0])
     for i in range(n):
         z = high - (.060 + .190 * i) * k; col = RAG[n - 1]
         for b, long, low in ((-1, 1.0, .100), (1, .86, .135)):
-            _sheet([u(b * v * k * long, z + w * k, .012 * k) for v, w in ((.00, .030), (.085, .020), (.215, -low + .050), (.165, -low + .030), (.150, -low - .045), (.055, -.045), (.00, -.030))], col)
+            # On the land they have a pale hem, or the darker ones are lost before an oak for whoever sees no colour.
+            for cloth, near, cut in ((RAG[0], -.02, ((.00, .046), (.095, .040), (.262, -low + .066), (.196, -low + .012), (.168, -low - .092), (.050, -.066), (.00, -.048))), (col, .012, ((.00, .030), (.085, .020), (.195, -low + .046), (.155, -low + .026), (.138, -low - .036), (.055, -.045), (.00, -.030))))[not hem:]:
+                _sheet([u(b * v * k * long, z + w * k, near * k) for v, w in cut], cloth)
         ball(.050 * k, u(0, z, .03 * k), col, (1, 1, 1.05)); tube([u(-.030 * k, z + .030 * k, .065 * k), u(.028 * k, z - .026 * k, .065 * k)], .0075 * k, INK)
 
 def _sheet(points, colour):
@@ -118,14 +120,14 @@ def _sheet(points, colour):
 
 def trap(out, n):
     """A lid of clay on three short legs, in the free place of its block. What is under it is not seen, and nothing is drawn there. Only the knots on the stick tell."""
-    n = int(n); reset(); w, h = 92, 60; stage(w, h, 46, 39); x, y, z = .25, -.25, .120
+    n = int(n); reset(); w, h = 92, 60; stage(w, h, 46, 39); x, y, z = .05, -.27, .120   # a step to the left of the middle, as the farm stand is in front of the nearest block
     for a in (-2.2, -.78, .60): tube([(x + .150 * math.cos(a), y + .150 * math.sin(a), -.005), (x + .105 * math.cos(a), y + .105 * math.sin(a), z + .01)], .019, WOOD, smooth=False)
     cyl(.088, z, (x, y, 0), '#4a3128', n=26)   # in the shade under the lid
     lathe([(0, z), (.176, z - .006), (.182, z + .010), (.100, z + .082), (.026, z + .150), (0, z + .156)], (x, y, 0), CLAY, 36)
     for i in range(12): a = math.tau * i / 12; tube([(x + d * math.cos(a), y + d * math.sin(a), z + q) for d, q in ((.030, .148), (.104, .080), (.182, .006))], .0085, '#d5815a', tip=1.3)   # ribs, as a roof has them
     rags(x + .15, y + .18, .90, n); pull(f'{out}/teruel-trap-{n}.png', w, h, seed=5)
 
-def flag(out, n): reset(); stage(64, 64, 32, 60, px=64, ground=False); rags(0, 0, 1.14, int(n), 1.62); pull(f'{out}/teruel-flag-{n}.png', 64, 64, shadow=0, seed=5)
+def flag(out, n): reset(); stage(64, 64, 32, 60, px=64, ground=False); rags(0, 0, 1.14, int(n), 1.62, hem=False); pull(f'{out}/teruel-flag-{n}.png', 64, 64, shadow=0, seed=5)
 
 SKY = {'spring': ('#8fbbd9', '#eaf0ea', '#b9ccd6', '#9bb0b7', '#c9a584', '#e6d3b4'), 'summer': ('#86b4d8', '#f3ead6', '#bccbd1', '#a3afae', '#cf9f78', '#ecd3b2'), 'autumn': ('#8db4d2', '#f1e7d6', '#bcc8cc', '#a5a8a4', '#c79570', '#e4cbab'), 'winter': ('#7fb0da', '#eef3f3', '#a9c1d2', '#8ea6b5', '#c2a08a', '#e9e1d8')}
 def mesas(x, base, rough, high, wide, gap):
