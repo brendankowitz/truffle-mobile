@@ -67,6 +67,11 @@ describe('an animal that moves', () => {
     tap('still'); act(() => { game.set({ large: true }); }); expect(still()).toBe('false'); pass(STAYS + 0.1); expect(moment()).toBe(1); expect(document.querySelector('.view canvas')).toBeNull(); act(() => { phone(false); }); expect(still()).toBe('false');
   });
   it('stands still once less movement is switched on in the game', async () => { const game = await met(turns); tap('visitor'); tap('aim'); act(() => { game.set({ calm: true }); }); expect(document.querySelector('.view canvas')).toBeNull(); expect((game.visit as Camera).still).toBe(true); });
+  it('still stops for the phone after everything was forgotten by somebody who had it calm', async () => {
+    const phone = stubPhone(), game = await met(turns, { calm: true }); act(() => { game.forget(); game.begin(); });
+    const run = game.state; if (run === null) throw new Error('No orchard'); run.season = 1; run.wild.visit = { kind: 'fantail', seed: turns };
+    act(() => { game.aim(); }); const camera = game.visit as Camera; expect([game.calm, camera.still]).toEqual([false, false]); act(() => { phone(true); }); expect(camera.still).toBe(true);
+  });
   it('leaves a picture that is taken as it is when the phone asks for less movement', async () => { const phone = stubPhone(); await met(turns); tap('visitor'); tap('aim'); pass(STAYS + 0.01); pass(GRACE + 0.01); tap('shoot'); const seen = frame(); expect(seen).toMatch(/^face>away:/); act(() => { phone(true); }); expect(frame()).toBe(seen); });
   it('is the still on the land of whoever wants it calm, and nothing is fetched for that', async () => { const keep = vi.spyOn(offline, 'keepPlace'); await met(3, { calm: true }); expect(canvas()).toBeNull(); expect(screen.getByTestId('visitor').querySelector('img.wild')).toBeInTheDocument(); expect(net.asked).toEqual([]); expect(keep.mock.calls.filter(([place]) => place.startsWith('moving-'))).toEqual([]); });
   it('is the still while its strip is not here, and does not begin to move in the middle of a visit to the camera', async () => {

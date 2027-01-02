@@ -377,7 +377,7 @@ export class Game {
     const { profile } = this;
     this.profile = withRead(newProfile());
     if (!this.#write() || this.#full) { this.profile = profile; return false; }
-    this.state = null; this.outing = null; this.morning = null; this.#untouched = false; this.stills.clear(); this.#travel(this.profile.place);
+    this.state = null; this.outing = null; this.morning = null; this.#untouched = false; this.stills.clear(); this.#settle(); this.#travel(this.profile.place);
     return true;
   }
 
