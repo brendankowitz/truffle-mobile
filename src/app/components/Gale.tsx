@@ -2,13 +2,13 @@
 import type { ReactElement } from 'react';
 import type { PlaceId } from '@game/content';
 import { pictureOf, urlOf } from '@render/urls';
-import { ROPED } from '../../story/apart';
+import * as ROPED from '../../story/quercy';
 import { count, dollars, filled } from '../words';
 import { Picture, Says, Sheet } from './Parts';
 import { useCard } from './useCard';
 import { useSlipsAfter } from './useSlips';
 
-type Words = NonNullable<typeof ROPED>;
+type Words = typeof ROPED;
 export type WindId = keyof Words['WIND'];
 /** A gale that has come. */
 export interface Gale {
@@ -22,18 +22,17 @@ export interface Gale {
 const foretold = ({ WIND }: Words, line: string, wind: WindId): string => filled(line, { outlook: WIND[wind].name, odds: WIND[wind].odds });
 
 /** What is foretold, in the header, in autumn. */
-export const WindLine = ({ wind }: { readonly wind: WindId }): ReactElement | null => (ROPED === null ? null : <small className="forecast wind" data-testid="wind">{foretold(ROPED, ROPED.FORECAST.card, wind)}</small>);
+export const WindLine = ({ wind }: { readonly wind: WindId }): ReactElement => <small className="forecast wind" data-testid="wind">{foretold(ROPED, ROPED.FORECAST.card, wind)}</small>;
 /** Until it is painted there is none. */
 const WindPicture = ({ wind }: { readonly wind: WindId }): ReactElement | null => (urlOf(`icon-wind-${wind}`) === '' ? null : <Picture name={`icon-wind-${wind}`} />);
 /** The props among the jobs, in an autumn with a forecast. */
-export const PropsTile = ({ ready, able, cost, open }: { readonly ready: boolean; readonly able: boolean; readonly cost: number; readonly open: () => void }): ReactElement | null => (ROPED === null ? null :
+export const PropsTile = ({ ready, able, cost, open }: { readonly ready: boolean; readonly able: boolean; readonly cost: number; readonly open: () => void }): ReactElement => (
   <button type="button" className="tile" data-testid="job-props" disabled={!able} onClick={open}>{urlOf('icon-props') !== '' && <Picture name="icon-props" />}<b>{ROPED.PROPS.label}</b><small>{ready ? ROPED.PROPS.done : dollars(cost)}</small></button>
 );
 /** What they cost and what they do, before any money goes out. */
 export function Props({ wind, able, price, prop, close }: { readonly wind: WindId; readonly able: boolean; /** The labour and the money, in words. */ readonly price: string; readonly prop: () => void; readonly close: () => void }): ReactElement | null {
   useSlipsAfter(true);
   const card = useCard('job-props', close);
-  if (ROPED === null) return null;
   const { FORECAST, PROPS } = ROPED;
   return (
     <div className="holding props" ref={card}>
@@ -46,7 +45,6 @@ export function Props({ wind, able, price, prop, close }: { readonly wind: WindI
 
 /** The evening of the gale, before anything else. Nobody jokes here. */
 export function AfterGale({ place, gale: { ready, hit, saved, bill }, still, done }: { readonly place: PlaceId; readonly gale: Gale; readonly still: boolean; readonly done: () => void }): ReactElement | null {
-  if (ROPED === null) return null;
   const { EVENING } = ROPED;
   return (
     <Sheet title={EVENING.title} name="gale">
@@ -61,7 +59,6 @@ export function AfterGale({ place, gale: { ready, hit, saved, bill }, still, don
 }
 /** At the end: what the wind had said, and what props did or would have done. */
 export function KnewOfGale({ gale: { wind, ready, saved } }: { readonly gale: Omit<Gale, 'hit' | 'bill'> }): ReactElement | null {
-  if (ROPED === null) return null;
   const { gale } = ROPED.KNEW, did = ready ? 'props' : 'none';
   return <><h3>{gale.title}</h3><p data-testid="knew-gale">{[foretold(ROPED, gale.was, wind), saved === 0 ? gale.few[did] : filled(gale[did], { blocks: count(saved, 'block') }), ...wind === 'calm' ? [gale.luck] : ready ? [] : [gale.could]].join(' ')}</p></>;
 }

@@ -5,6 +5,7 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { expect, test as base, type Page } from '@playwright/test';
 import { LIVING, PLACE_IDS, PLACES, type Kind } from '@game/content';
+import { begin } from '@game/events';
 import { newGame } from '@game/newGame';
 import { momentsOf } from '@game/photo';
 import type { GameState } from '@game/state';
@@ -12,6 +13,7 @@ import { newProfile, openRun, withRun, type Profile } from '@progress/profile';
 import { NEWS_WORDS } from '../../src/story/news';
 import { awake, tap, toIsland } from './playing';
 import { KEY, kept as saved, READ } from './saves';
+import { winter } from './roped';
 import { PAINTED, painted, reach } from './southern';
 import { TONE } from './tone';
 
@@ -363,10 +365,10 @@ const listed = (name: string): number => new RegExp(`"${name}":\\{[^}]*\\}`).exe
 const TURNS = Array.from({ length: 500 }, (_, seed) => seed).find((seed) => { const [first, second] = momentsOf(seed); return first?.facing === true && !first.wary && second?.facing === false; }) ?? 0;
 /** An orchard with this animal by it, unless the page has a save already. It is seen in its stills, unless it is to move. */
 const visited = async (page: Page, kind: Kind, calm = true): Promise<void> => { const run = newGame(5); run.season = 1; run.wild.visit = { kind, seed: calm ? 21 : TURNS }; await page.addInitScript((text) => { localStorage.setItem('trufflewick.profile.1', text); }, JSON.stringify({ ...withRun({ ...newProfile(), settings: { ...newProfile().settings, calm } }, run), news: READ })); };
-test('all the wild animals but those of Manjimup are fetched with the first that comes, and another kind then comes without a net', async ({ page, site, context }) => {
+test('all the wild animals but those of Manjimup and Quercy are fetched with the first that comes, and another kind then comes without a net', async ({ page, site, context }) => {
   await page.goto(site.url); await title(page); await kept(page); expect(await pictures(page)).toBe(0); expect(site.asked.filter((name) => /wild-(?!post)/.test(name))).toEqual([]);
   await visited(page, 'weka'); await page.reload(); await title(page); await tap(page, 'continue'); await expect(page.getByTestId('visitor').locator('img')).toBeVisible();
-  const others = PLACE_IDS.filter((place) => place !== 'manjimup'), all = listed('wild'); expect(all).toBe(LIVING.filter((kind) => others.some((place) => (PLACES[place].wild as readonly Kind[]).includes(kind))).length * 5 + others.length); await expect.poll(() => pictures(page), { timeout: 60_000 }).toBe(all);
+  const others = PLACE_IDS.filter((place) => place !== 'manjimup' && place !== 'quercy'), all = listed('wild'); expect(all).toBe(LIVING.filter((kind) => others.some((place) => (PLACES[place].wild as readonly Kind[]).includes(kind))).length * 5 + others.length); await expect.poll(() => pictures(page), { timeout: 60_000 }).toBe(all);
   await page.close(); site.down = true;
   const again = await context.newPage(); await visited(again, 'pukeko'); await again.goto(site.url); await title(again); await tap(again, 'continue');
   await tap(again, 'visitor'); await tap(again, 'aim');
@@ -398,6 +400,14 @@ test('the box, the strip and Sterling Vance come with the pictures of Manjimup, 
   await at(page, ({ phase }) => phase === 'work'); await page.reload(); await title(page); await expect.poll(() => pictures(page), { timeout: 60_000 }).toBe(listed('plenty') + listed('canterbury') + listed('manjimup') + listed('cabbage')); expect(theirs()).toHaveLength(10);
   await page.close(); site.down = true;
   for (const [, wanted, go, where, count] of PAINTED) { const again = await context.newPage(); await at(again, wanted); await again.goto(site.url); await title(again); await tap(again, 'continue'); await awake(again); await go(again); await painted(again, where, count); await again.close(); }
+});
+test('Sterling Vance is seen at Quercy without a net, though the pictures of Manjimup never came', async ({ page, site, context }) => {
+  const at = async (one: Page): Promise<void> => { const run = winter({ mornings: 0 }); begin(run, 'winter'); await one.addInitScript((text) => { localStorage.setItem('trufflewick.profile.1', text); }, JSON.stringify({ ...withRun({ ...newProfile(), place: 'quercy' }, run), news: READ, feats: { manjimup: { bestKg: 31, wins: 1 } } })); };
+  await page.goto(site.url); await title(page); await kept(page);
+  await at(page); await page.reload(); await title(page); await expect.poll(() => pictures(page), { timeout: 60_000 }).toBeGreaterThanOrEqual(listed('quercy'));
+  await page.close(); site.down = true;
+  const again = await context.newPage(); await at(again); await again.goto(site.url); await title(again); await tap(again, 'continue'); await awake(again);
+  await painted(again, '.over .face img', 1);
 });
 test('the second orchard is fetched only by whoever may go there, and is then played without a net', async ({ page, site, context }) => {
   await page.goto(site.url); await title(page); await kept(page); expect(await pictures(page)).toBe(0);

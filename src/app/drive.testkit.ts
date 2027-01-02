@@ -26,7 +26,8 @@ export function* orchard(seed: number, place: PlaceId = 'gisborne'): Generator<G
     if (phase === 'event') {
       if (event?.step === 'ask') for (let c = 0; c < 3 && state.event?.step === 'ask'; c += 1) yield* act({ type: 'answer', choice: (seed + c) % 3 });
       else yield* act(event?.step === 'told' ? { type: 'guess', label: seed % 2 === 0 ? 'true' : 'tall' } : { type: 'goOn' });
-    } else if (phase === 'hunt') yield* act({ type: 'hunted', result: seed % 5 === 0 ? null : { found: 5, of: 5, quality: 1.1 } });
+    } else if (phase === 'rope') yield* act({ type: 'rope', nod: seed % 2 === 0 });
+    else if (phase === 'hunt') yield* act({ type: 'hunted', result: seed % 5 === 0 ? null : { found: 5, of: 5, quality: 1.1 } });
     else if (phase === 'box') yield* act({ type: 'fly', now: seed % 3 === 0 || (state.box?.kg ?? 0) > 3 });
     else if (phase === 'evening') yield* act({ type: 'card', pick: state.cards.length > 1 ? (seed + season) % 2 : 0 });
     else if (phase === 'lifeline') yield* act({ type: 'lifeline', way: (['share', 'coop', 'caravan'] as const)[seed % 3] ?? 'caravan' });
@@ -88,6 +89,12 @@ export function store(profile: Laid | string = {}): Kept {
 }
 /** What jsdom lacks: media queries, and anything that moves. */
 export function stubMedia(): void { Element.prototype.animate = () => ({}) as Animation; window.matchMedia = (media) => ({ matches: false, media, addEventListener: () => undefined, removeEventListener: () => undefined }) as unknown as MediaQueryList; }
+/** The same, and hands back what switches less movement on or off in the settings of the phone. */
+export function stubPhone(): (calm: boolean) => void {
+  stubMedia(); const phone = { matches: false }, heard: (() => void)[] = [];
+  window.matchMedia = (media) => ({ get matches() { return media.includes('reduced-motion') && phone.matches; }, media, addEventListener: (_: string, hear: () => void) => { heard.push(hear); }, removeEventListener: () => undefined }) as unknown as MediaQueryList;
+  return (calm) => { phone.matches = calm; for (const hear of heard) hear(); };
+}
 /** The canvas, which jsdom cannot draw. Each test sees what was asked of the last one made. */
 export class StageStub {
   static last: StageStub;

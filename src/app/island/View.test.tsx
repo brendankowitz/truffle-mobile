@@ -8,7 +8,7 @@ import { newGame } from '@game/newGame';
 import { newProfile, type Profile } from '@progress/profile';
 import { Island as Picture } from '@render/Island';
 import { App } from '../App';
-import { StageStub, store, stubMedia, type Kept } from '../drive.testkit';
+import { StageStub, store, stubMedia, stubPhone, type Kept } from '../drive.testkit';
 import { Game } from '../Game';
 import { offline } from '../offline';
 
@@ -20,7 +20,7 @@ vi.mock('../wild', async (load) => ({ ...await load<typeof import('../wild')>(),
 let clock = 0;
 const wait = (): void => { clock += 600; };
 /** What opens the island. */
-const WON = { gisborne: { bestKg: 21, wins: 1 }, plenty: { bestKg: 21, wins: 1 }, canterbury: { bestKg: 31, wins: 1 } } as const;
+const WON = { gisborne: { bestKg: 21, wins: 1 }, plenty: { bestKg: 21, wins: 1 }, canterbury: { bestKg: 31, wins: 1 }, manjimup: { bestKg: 31, wins: 1 } } as const;
 const RUN = { ...newGame(5), season: 0, dog: newDog() };
 beforeEach(() => { stubMedia(); clock = 1000; net.down = false; net.slow = null; vi.spyOn(performance, 'now').mockImplementation(() => clock); });
 afterEach(() => { offline.leaving = null; vi.unstubAllGlobals(); vi.restoreAllMocks(); });
@@ -64,9 +64,9 @@ describe('the way there and back', () => {
   it.each([['by swipe', false], ['by keys', true]] as const)('takes nobody there who has gone to another card while its piece was on the way, %s, and opens at once for the next tap', async (_, keys) => {
     const game = new Game(store({ run: RUN, feats: WON })); render(<App game={game} />); await toCard(game);
     let come: (piece: object) => void = () => undefined; net.slow = new Promise((yes) => { come = yes; }); tap('start'); expect(game.setsOut).toBe(true);
-    if (keys) fireEvent.keyDown(screen.getByTestId('place-cabbage'), { key: 'ArrowLeft' }); else act(() => { game.swipe(true); game.turnTo('manjimup'); game.swipe(false); });
-    expect(game.card).toBe('manjimup'); expect(screen.getByTestId('start')).toHaveTextContent('Open the gate'); await act(async () => { come(await import('./index')); }); await waitFor(() => { expect(game.setsOut).toBe(false); });
-    expect([game.screen, game.evening, game.card, game.evenings]).toEqual(['title', null, 'manjimup', 0]); act(() => { game.turnTo('cabbage'); }); expect(screen.getByTestId('start')).toHaveTextContent(/^To the island$/); expect(screen.getByTestId('start')).toBeEnabled(); tap('start'); await screen.findByTestId('arrive');
+    if (keys) fireEvent.keyDown(screen.getByTestId('place-cabbage'), { key: 'ArrowLeft' }); else act(() => { game.swipe(true); game.turnTo('quercy'); game.swipe(false); });
+    expect(game.card).toBe('quercy'); expect(screen.getByTestId('start')).toHaveTextContent('Open the gate'); await act(async () => { come(await import('./index')); }); await waitFor(() => { expect(game.setsOut).toBe(false); });
+    expect([game.screen, game.evening, game.card, game.evenings]).toEqual(['title', null, 'quercy', 0]); act(() => { game.turnTo('cabbage'); }); expect(screen.getByTestId('start')).toHaveTextContent(/^To the island$/); expect(screen.getByTestId('start')).toBeEnabled(); tap('start'); await screen.findByTestId('arrive');
   });
   it('waits for a row of cards that still moves, and goes by the card at which it ends', async () => {
     for (const ends of ['cabbage', 'canterbury'] as const) {
@@ -135,8 +135,14 @@ describe('the way there and back', () => {
     expect(kept.profile().photos.puffin).toMatchObject({ place: null, at: 0 }); expect(kept.profile().runs).toEqual(before.runs);
     tap('leave'); expect([game.screen, game.card]).toEqual(['title', 'cabbage']); expect(screen.getByTestId('place-cabbage')).toHaveAccessibleName(/^The Island That Smells of Cabbage.*Tall tale\. Your best: 0 of 9$/); act(() => { game.turnTo('gisborne'); }); expect(screen.getByTestId('continue')).toBeInTheDocument();
     // The Almanac has the page, the picture, and Mags's lines.
-    wait(); fireEvent.click(screen.getByRole('button', { name: /^Almanac/ })); expect(screen.getByRole('dialog')).toHaveTextContent('Dimethyl sulphide'); expect(screen.getByRole('dialog')).toHaveTextContent('The island is made up.'); expect(screen.getByRole('dialog')).toHaveTextContent(/0 of 12, and one from the island\..*Atlantic puffin/);
+    wait(); fireEvent.click(screen.getByRole('button', { name: /^Almanac/ })); expect(screen.getByRole('dialog')).toHaveTextContent('Dimethyl sulphide'); expect(screen.getByRole('dialog')).toHaveTextContent('The island is made up.'); expect(screen.getByRole('dialog')).toHaveTextContent(/0 of 18, and one from the island\..*Atlantic puffin/);
     wait(); fireEvent.click(screen.getByRole('tab', { name: /notebook/ })); expect(screen.getByText('The unsolved bit: what were the birds looking at?')).toBeInTheDocument();
+  });
+  it('has the camera stand still once the phone asks for less movement', async () => {
+    const phone = stubPhone(), { game, kept, pass } = await walk({ ...on(5), settings: { ...newProfile().settings, calm: false } });
+    for (let field = 0; field < 3; field += 1) { if (screen.queryByTestId('read') !== null) tap('read'); for (let turn = 0; turn < 6 && screen.queryByTestId('next') === null; turn += 1) { digAt(bare(evening(kept))); pass(4); } tap('next'); }
+    await screen.findByTestId('aim'); tap('aim'); const camera = game.evening?.on.camera; expect(camera?.still).toBe(false); act(() => { phone(true); }); expect(camera?.still).toBe(true); expect(screen.getByTestId('still')).toHaveAttribute('aria-pressed', 'true'); pass(10); expect(camera?.at).toBe(0);
+    tap('still'); pass(2); expect(camera?.at).toBe(1); tap('shoot'); act(() => { phone(false); phone(true); }); expect(camera?.still).toBe(false);
   });
   it.each([['the first picture', undefined, true], ['one that is no better', { seed: 1, at: 0, place: null, close: true, marks: 4 }, false]] as const)('says beside the picture of the puffin that nothing is saved, and of %s nothing that does not hold', async (_, puffin, better) => {
     const { game, kept, pass } = await walk({ ...on(5), ...puffin === undefined ? {} : { photos: { puffin } } });

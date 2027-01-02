@@ -1,4 +1,4 @@
-/** The words of the fifth orchard, in Quercy. Nothing in the published game asks for them yet. What stands in braces is filled in by whoever shows it, with money, kilograms and odds already written out. Where a number can be one, there is a line for one. The rules are in “Quercy, ready to build” in docs/plans/orchards.md. */
+/** The words of the fifth orchard, in Quercy. What stands in braces is filled in by whoever shows it, with money, kilograms and odds already written out. Where a number can be one, there is a line for one. The rules are in “Quercy, ready to build” in docs/plans/orchards.md. */
 import type { Page } from './almanac';
 import type { EventWords } from './events';
 import type { Person } from './people';

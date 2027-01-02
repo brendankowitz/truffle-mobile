@@ -6,13 +6,16 @@ import { MARKET, OFFER, STREET } from '../../story/quercy';
 import { stubMedia } from '../drive.testkit';
 import { MarketDay, MarketEve, RopeDown, type Dropped, type Seen } from './MarketDay';
 
-vi.mock('../../story/apart', async () => ({ ROPED: await import('../../story/quercy') }));
 const DAY: Seen = { place: 'quercy', day: 2, street: 'few', offer: { level: 'high', price: 650 }, kg: 5.2, past: 0, nose: 'fair', money: 3380, well: 4, ends: false };
 const DOWN: Dropped = { ...DAY, rope: 980, took: 'offer', verdict: 'not', owes: true, remark: null, last: false };
 const up = (day: Partial<Seen> = {}): ReturnType<typeof vi.fn> => { const choose = vi.fn(); render(<MarketDay still day={{ ...DAY, ...day }} choose={choose} />); return choose; };
 const down = (day: Partial<Dropped> = {}): void => { render(<RopeDown day={{ ...DOWN, ...day }} onward={vi.fn()} />); };
 beforeEach(() => { stubMedia(); }); afterEach(cleanup);
 
+it.each([['few', 'street-few', 'street-down-few'], ['some', 'street-some', 'street-down'], ['many', 'street-many', 'street-down-many']] as const)('shows as many baskets after the rope as before it: %s', (street, before, after) => {
+  const shown = (): string | undefined => /quercy-([\w-]+)\.webp/.exec(document.querySelector<HTMLImageElement>('img.street')?.src ?? '')?.[1];
+  up({ street }); expect(shown()).toBe(before); cleanup(); down({ street }); expect(shown()).toBe(after);
+});
 it('says the street and how the offer is meant in words, and the two buttons look the same', () => {
   for (const street of ['few', 'some', 'many'] as const) for (const level of ['low', 'high'] as const) {
     up({ street, offer: { level, price: 650 } }); expect(screen.getByRole('heading', { name: STREET[street].today })).toHaveFocus();

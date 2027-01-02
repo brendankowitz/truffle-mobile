@@ -1,9 +1,5 @@
-/** The market days and the gale in a browser. Nobody can come to the place yet, so this builds the game with every orchard open, as `ORCHARDS=all` makes it, and serves that. */
-import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { expect, test as base, type Page } from '@playwright/test';
+/** The market days and the gale in a browser. */
+import { expect, test, type Page } from '@playwright/test';
 import { offerOf } from '@game/rope';
 import type { GameState } from '@game/state';
 import { newProfile } from '@progress/profile';
@@ -12,18 +8,6 @@ import { EVENING, GASTON, MARKET, STREET, WHISTLE } from '../../src/story/quercy
 import { comes, press, tab, tap } from './playing';
 import { blows, autumn, winter } from './roped';
 import { after, goOn, kept } from './saves';
-import { serve } from './server';
-
-const test = base.extend<object, { readonly opened: string }>({
-  opened: [async ({ browserName }, give) => {
-    const dir = mkdtempSync(join(tmpdir(), `opened-${browserName}-`));
-    execFileSync('npx', ['vite', 'build', '--outDir', dir, '--emptyOutDir', '--logLevel', 'error'], { env: { ...process.env, ORCHARDS: 'all' } });
-    const site = await serve(dir); await give(site.url); site.close(); rmSync(dir, { recursive: true, force: true });
-  }, { scope: 'worker', timeout: 240_000 }],
-  baseURL: async ({ opened }, give) => { await give(opened); },
-});
-// One build does for all of it.
-test.describe.configure({ mode: 'default' });
 
 const quiet = { ...newProfile().settings, sound: false, calm: true }, open = async (page: Page, run: GameState, large = false): Promise<void> => { await goOn(page, run, { settings: { ...quiet, large } }); };
 /** Where the rope of today will drop, by the rules. */

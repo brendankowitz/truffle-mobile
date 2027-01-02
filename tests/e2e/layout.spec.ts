@@ -14,6 +14,8 @@ import { CAUSES, TALES } from '../../src/story/endings';
 import { PLACE_WORDS } from '../../src/story/places';
 import { EVENT_WORDS } from '../../src/story/events';
 import { answer, awake, comes, drawn, ease, free, graphics, lead, pick, placesOf, press as touch, sure, tab, tap, tapBlock } from './playing';
+import { open as southern, reach } from './southern';
+import { autumn } from './roped';
 import { after, at, dig, EVERY_PAGE, goOn, kept, KEY, lay, morningOf, TOO_SOON, walk, type Moment } from './saves';
 
 const SIZES = [{ width: 390, height: 844 }, { width: 360, height: 640 }] as const;
@@ -524,6 +526,14 @@ for (const large of [false, true]) for (const [width, height] of [[320, 568], [3
   // No higher than with the outlook under the year, where it stood before: the land loses nothing.
   expect(head.height).toBeLessThanOrEqual(!large ? 92.6 : width === 320 ? 123.9 : 105);
 });
+// Beside a forest two outlooks stand in the header in spring, one under the other.
+for (const large of [false, true]) for (const [width, height] of [[320, 568], [360, 640], [390, 844]] as const) test(`the two outlooks of a spring keep apart: ${width}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
+  await page.setViewportSize({ width, height });
+  const run = reach(({ phase, season, danger }) => phase === 'work' && season % 4 === 0 && danger?.outlook != null); run.perks.forecast = 'fair';
+  await southern(page, run, large); await settled(page);
+  const rain = await page.getByTestId('forecast').boundingBox(), fire = await page.getByTestId('forest').boundingBox();
+  expect((fire?.y ?? 0) - ((rain?.y ?? 0) + (rain?.height ?? 0))).toBeGreaterThanOrEqual(2); expect(crowded(await header(page))).toEqual([]);
+});
 for (const large of [false, true]) for (const name of ['water for sale', 'water for sale, with an empty pond', 'water for sale, with a full pond']) test(`an offer for water is seen whole before it is paid, on the smallest screen: ${name}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 }); await DRY_SCREENS[name]?.[1](page, { settings: { ...newProfile().settings, large } }); await settled(page);
   expect(await page.locator('.panel').evaluate((panel) => panel.scrollHeight - panel.clientHeight)).toBeLessThanOrEqual(0); await expect(page.getByTestId('bid')).toBeInViewport({ ratio: 1 });
@@ -823,6 +833,26 @@ for (const large of [false, true]) for (const size of NARROW) test(`the wishes l
   for (const { x, y, up } of await placesOf(page, Array.from({ length: BLOCKS }, (_, id) => id))) { const aside = Math.max(0, x - box.x - box.width), over = y - up + aside * (HALF.h / HALF.w); expect(over, 'a block under it').toBeGreaterThan(box.y + box.height); }
   await tap(page, 'wishes'); await settled(page); expect(await faults(page)).toEqual([]); await expect(page.getByTestId('wish-play')).toContainText('1 of 3 so far.'); await tap(page, 'farm-back'); await expect(tag).toHaveText('Wishes1 of 3');
 });
+// With large text on the smallest screen an autumn at Quercy has a line for the wind, two rows of jobs and three lines of what is said.
+for (const large of [false, true]) for (const size of NARROW) for (const [wind, outlook] of [['calm', 0], ['unsettled', 1], ['a gale warning', 2]] as const) test(`the advice leaves the wishes and the look below whole in an autumn with ${wind}: ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
+  await page.setViewportSize(size);
+  const run = autumn(outlook); run.wishes = { open: [{ id: 'named', since: 0, count: 0 }, { id: 'play', since: 0, count: 1 }], done: [], gone: [], half: false };
+  await goOn(page, run, { settings: { ...newProfile().settings, large } }); await settled(page);
+  const advice = await page.locator('.dock .advice').boundingBox(), above = [page.getByTestId('wishes'), page.getByRole('button', { name: 'Look below' })];
+  for (const button of above) { const box = await button.boundingBox(); expect((advice?.y ?? 0) - ((box?.y ?? NaN) + (box?.height ?? NaN))).toBeGreaterThanOrEqual(0); }
+  expect(await faults(page)).toEqual([]);
+});
+// And at Manjimup, where two outlooks stand in the header in spring and summer.
+for (const large of [false, true]) for (const size of NARROW) for (const [when, quarter] of [['spring', 0], ['summer', 1]] as const) test(`the advice leaves the wishes and the look below whole in a ${when} with two outlooks: ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
+  await page.setViewportSize(size);
+  const run = reach(({ phase, season, danger, crop }) => phase === 'work' && season % 4 === quarter && danger?.outlook != null && crop === null); run.perks.forecast = 'fair';
+  run.wishes = { open: [{ id: 'named', since: 0, count: 0 }, { id: 'play', since: 0, count: 1 }], done: [], gone: [], half: false };
+  await southern(page, run, large); await settled(page);
+  const advice = await page.locator('.dock .advice').boundingBox(), above = [page.getByTestId('wishes'), page.getByRole('button', { name: 'Look below' })];
+  // On a short screen whatever is carried has the place of the wishes until it is gone.
+  for (const button of above) { if (button !== above[1] && !await button.isVisible()) continue; const box = await button.boundingBox(); expect((advice?.y ?? 0) - ((box?.y ?? NaN) + (box?.height ?? NaN))).toBeGreaterThanOrEqual(0); }
+  expect(await faults(page)).toEqual([]);
+});
 for (const size of NARROW) test(`the longest wishes fit with large text, also where the good name is at its best: ${size.width}x${size.height}`, async ({ page }) => {
   const run = at('young'); run.reputation = 10; run.wishes = { open: [{ id: 'savings', since: 0, count: 0 }, { id: 'named', since: 0, count: 0 }], done: [], gone: [], half: false };
   await page.setViewportSize(size); await goOn(page, run, { settings: { ...newProfile().settings, large: true } }); await tap(page, 'wishes'); await settled(page); expect(await faults(page)).toEqual([]);
@@ -863,9 +893,10 @@ for (const large of [false, true]) for (const size of NARROW) for (const [has, s
 });
 for (const large of [false, true]) for (const size of NARROW) for (const loan of [60_000, 168_450]) for (const place of PLACE_IDS) test(`no value breaks on the last page, with a loan of ${loan}: ${place}, ${size.width}x${size.height}, ${large ? 'large' : 'plain'}`, async ({ page }) => {
   await page.setViewportSize(size); const run = { ...newGame(5, undefined, place), phase: 'over', ending: 'short', loan, bestKg: 34.6 } satisfies GameState; run.years = run.years.map((year) => ({ ...year, kg: 1_034.6 }));
-  // Where truffle is flown out, the page tells of that alone.
+  // Where truffle is flown out, or sold behind the rope, the page tells of that alone.
   if (run.box !== null) run.box.winters.push({ year: 0, soft: 0, flown: 1_034.6, home: 0, lost: 0, beside: 0, flights: 4, money: 0 });
-  await goOn(page, run, { settings: { ...newProfile().settings, large } }); await expect(page.locator('.sheet dl dd')).toHaveText([run.box === null ? '34.6 kg' : '1035 kg', '1035 kg', loan === 60_000 ? '$60,000' : '$168,450']); expect(await split(page)).toEqual([]);
+  run.rope?.days.push({ year: 0, street: 'some', offer: 'low', how: 'nod', kg: 1_034.6, price: 700, rope: 800, money: 0, well: false });
+  await goOn(page, run, { settings: { ...newProfile().settings, large } }); await expect(page.locator('.sheet dl dd')).toHaveText([run.box === null && run.rope === null ? '34.6 kg' : '1035 kg', '1035 kg', loan === 60_000 ? '$60,000' : '$168,450']); expect(await split(page)).toEqual([]);
 });
 for (const size of NARROW) test(`the longest name fits wherever it stands, with large text: ${size.width}x${size.height}`, async ({ page }) => {
   await page.setViewportSize(size);
